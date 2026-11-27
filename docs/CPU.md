@@ -16,14 +16,14 @@ memory), with ReXGlue's recompilation kept only as the oracle its output is comp
 Whole functions are what a title can run translated, so the share that counts is theirs: a function is translated
 only when all its instructions are covered and every function it calls is translated too.
 
-| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) |
-|---|---:|---:|---:|---:|---:|
-| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) |
-| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% |
-| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) |
-| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% |
-| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 |
-| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% |
+| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) |
+|---|---:|---:|---:|---:|---:|---:|
+| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) |
+| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% |
+| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) |
+| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% |
+| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 |
+| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% |
 
 What keeps the other functions out, by the calls from otherwise translated functions it blocks (Mirror's Edge, after
 the scalar rest): functions that run into the next one (2,998), the vector unit (1,115; VMX128, opcode 4: `lvx128`,
@@ -31,6 +31,11 @@ the scalar rest): functions that run into the next one (2,998), the vector unit 
 function), jump tables whose targets are not labels of the function (219), words that are not instructions (154;
 data in the code), `mffs` (27). The scalar rest took in the atomics of the global-lock sections (`lwarx` / `stwcx.`):
 together with the runtime hooks they let most of Mirror's Edge's lock-holding code through.
+
+The vector batch (vmx128-1) covers 51 of the 138 vector mnemonics the titles use, 93.9% of their vector occurrences.
+The whole-function share grows less than that: most functions with vector code also hold scalar instructions other
+batches add (update forms, `lwarx`, `fcfid` ...). After it the vector unit is out of the first ten (what is left of
+it, `vupkd3d128`, `vslw128`, the compares ..., goes with vmx128-2).
 
 ## Instructions covered
 
@@ -84,6 +89,17 @@ together with the runtime hooks they let most of Mirror's Edge's lock-holding co
 | other `bctr` | XL, opcode 19 xo 528 | a tail call: `ANY360_CPU_CALL_INDIRECT(ctx, base, ctr)`, then a return |
 | `bnectr` (conditional `bcctr` without the count decrement) | XL, opcode 19 xo 528 | the condition of BO / BI, then the tail call above |
 | `blrl` | XL, opcode 19 xo 16, LK 1 | the old lr kept, lr set, then `ANY360_CPU_CALL_INDIRECT(ctx, base, old lr)` |
+| `lvx`, `stvx`, `lvx128`, `stvx128` | X opcode 31 xo 103 / 231; VX128_1 opcode 4 | the 16-byte block at (rA + rB) & ~15, its bytes reversed into the host register (`VectorMaskL`) |
+| `lvlx`, `lvrx`, `lvlx128`, `lvrx128` | X opcode 31 xo 519 / 551; VX128_1 | the bytes from the address to its block's end, then zeros (`lvlx`); zeros, then the bytes from the block's start up to the address (`lvrx`, all zeros when aligned) |
+| `stvewx`, `stvewx128`, `stvlx`, `stvlx128` | X opcode 31 xo 199 / 647; VX128_1 | the element the address selects, at the address & ~3; the first bytes up to the block's end |
+| `vaddfp`, `vsubfp`, `vaddfp128`, `vsubfp128`, `vmulfp128` | VX opcode 4; VX128 opcode 5 | per element, flush mode on |
+| `vmaddfp`, `vnmsubfp`, `vmaddfp128`, `vmaddcfp128`, `vnmsubfp128` | VA opcode 4; VX128 opcode 5 | per element, rounded once (`Vmaddfp`: FMA3, or its emulation rounded to odd); `vnmsubfp` the sign of `vA * vC - vB` flipped; the 128 forms accumulate in vD (`vmaddcfp128`: vA * vD + vB) |
+| `vmsum3fp128`, `vmsum4fp128` | VX128 opcode 5 | the products and sums in double ((x + z) + y, (x + z) + (y + w)) rounded once into every element; a single overflow gives the default NaN |
+| `vcfsx`, `vcsxwfp128` | VX opcode 4; VX128_3 opcode 6 | each signed word to single, times 2^-UIMM |
+| `vor`, `vxor`, `vand`, `vandc`, `vnor`, `vsel` and their 128 forms | VX / VA opcode 4; VX128 opcode 5 | bitwise; `vor vD,vA,vA` a copy, `vxor vD,vA,vA` zero; `vsel128` takes its mask from vD |
+| `vmrghw`, `vmrglw`, `vspltw`, `vspltisw` and their 128 forms | VX opcode 4; VX128 / VX128_3 opcode 6 | merges, a word or a sign-extended 5-bit value in every element |
+| `vpermwi128`, `vrlimi128` | VX128_P / VX128_4 opcode 6 | elements picked by an 8-bit selector; vB rotated by whole elements and inserted where the 4-bit mask says |
+| `vsldoi`, `vsldoi128`, `vperm`, `vperm128` | VA opcode 4; VX128_5 opcode 4, VX128_2 opcode 5 | 16 bytes of vA then vB, from a byte offset or by a control vector (`PermEpi8`) |
 
 Beside the instructions:
 
@@ -121,9 +137,20 @@ Beside the instructions:
   `tools/ppc_model.py` turns the recompiled code's `__imp__<name>(ctx, base)` (library and ordinal from
   `db/system_calls.json`), `REX_*_GLOBAL_LOCK()`, `REX_QUERY_TIMEBASE()` and `ppc_trap(ctx, base, n)` into the same
   macros, so both versions call the same handlers.
-- The floating-point flush mode follows the titles' recompilation: before the first floating-point instruction
-  (loads and stores included) after a label, a call or an indirect call, the translation sets the host's MXCSR to keep
-  denormals (`fpscr.disableFlushMode()`).
+- The floating-point flush mode follows the titles' recompilation: the scalar unit runs with the host's MXCSR keeping
+  denormals, the vector unit with it flushing them (denormals-are-zero and flush-to-zero: VMX's non-Java mode). The
+  translation knows the mode after each instruction (unknown after a label, a call or an indirect call) and sets it
+  before a floating-point instruction (scalar loads and stores included) that needs the other one:
+  `fpscr.disableFlushMode()` / `enableFlushMode()` when the mode is unknown (they test the bit first),
+  `disableFlushModeUnconditional()` / `enableFlushModeUnconditional()` when it is known to be the other one.
+- Vector registers: `Ctx` has v0-v127 (VMX128's 128 registers; the VX128 forms split their numbers over the word's
+  fields). A register holds the guest's 16 bytes reversed: guest element i (big-endian word i in memory) is host lane
+  3 - i, so loads and stores shuffle with `VectorMaskL` and every element index is mirrored.
+- The vector unit's register save and restore helpers (`__savevmx_n` / `__restvmx_n`: v_n..v31 or v_n..v127 at r12
+  minus 16 a register, r11 left at -16) are recognized by their code too and become `SaveVmx` / `RestVmx`.
+- Vector words are named as ReXGlue's disassembler names them (its VMX128 table, in its order:
+  `ppc_translate.VMX128_FORMS`). Every vector word of Mirror's Edge's and Crackdown's functions checked (110,000)
+  decodes to the mnemonic and operands of the recompiled code's comment.
 
 `tools/ppc_translate.py --cases` stops the build when a mnemonic of `COVERED_MNEMONICS` (the list the roadmap marks
 `translated`) has no case in `isa_cases.txt`; `tools/cpu_e2e.py` stops it when a function the translator takes names an
@@ -162,33 +189,51 @@ the quotient of a division by zero or of the most negative value by -1 (0), the 
 `mulhw`, `mulhwu`, `fctiw`, `fctiwz`, the bits of `mfocrf` outside its field (0). `fres` and `frsqrte` give the exact
 result rounded to single, an estimate the ISA allows (the console's own estimate tables give other values).
 
+- A NaN a vector operation makes (inf - inf ...) is the host's default NaN, 0xFFC00000; the PowerPC's is 0x7FC00000.
+- A vector operation with two NaN operands gives one of them, as the host picks (the compiler may swap the operands
+  of an addition or a product); the ISA gives vA's. Not checked by name: the tests draw at most one NaN operand an
+  element.
+
 Changing these makes the translation differ from what the titles run today: it is a decision for the in-game binding,
 not for the translator alone.
 
+The vector unit's own rules are kept and checked by name too: denormals flushed (non-Java mode: 0x00000001 + 0 gives
+0, entered with the flush mode off), `vmaddfp` rounded once ((1 + 2^-12)^2 - 1: 0x3A000400; rounded twice:
+0x3A000000).
+
+The recompilers differ as well: Mirror's Edge was recompiled by an older ReXGlue, whose `vmaddfp` / `vnmsubfp` round
+twice and whose `vmsum3fp128` / `vmsum4fp128` round after every step (`dpps`). The translation follows the current one
+(Crackdown's, and the ISA's single rounding); `tools/cpu_e2e.py` leaves out the Mirror's Edge functions whose
+reference has those statements (12).
+
 ## Tests
 
-- `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (120 cases, encoded words ending in `blr`; `import`
+- `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (141 cases, encoded words ending in `blr`; `import`
   lines make addresses import thunks for the cases) translated at build time, against the ISA's definition of the
-  same instructions written by hand in the test (Power ISA 2.06 Book I; the runtime hooks' calls, in order, as the
-  recorded handlers see them), on 4,096 register states each (491,520 in all), integer edge values included, and edge
-  operands the forced registers do not reach put in the cases themselves (`li` of a zero or -1 divisor, of shift
-  amounts 0 to 127); floating-point cases draw their operands from edge values (zeros, infinities, a NaN, denormals,
-  values that round or overflow). Each floating-point instruction is the first one of a case, so that its flush-mode
-  change is checked. A carry an instruction sets is read by the next one (or captured with `addze`), so that no carry
-  goes unchecked. Every register and every byte of guest memory compared. A line `@<address> <words>` of the cases
-  file is data (a jump table) the translator reads and the test writes into guest memory (`kCaseData` in the
-  generated header): the `bctr` cases expect the ISA's jump to the address read from the table, against the
-  translation's `switch` on the index.
-- `cpu_e2e_tests`: the end-to-end set (300 of the 26,764 Mirror's Edge functions both versions take, spread over the image, and up
-  to 16 more for each runtime hook, of the functions whose own code calls it: 348 functions, 16,060 instructions, 681
-  with their callees), each run from 64 register states on two guest spaces that start with the
-  same memory; every register and every byte either version touched, and every runtime hook's call in order, must
-  match. Runs on made-up
+  same instructions written by hand in the test (Power ISA 2.06 Book I; VMX128 as the Xbox 360's vector unit defines
+  it; the runtime hooks' calls, in order, as the recorded handlers see them), on 4,096 register states each (577,536
+  in all), integer edge values included, and edge operands the forced registers do not reach put in the cases
+  themselves (`li` of a zero or -1 divisor, of shift amounts 0 to 127); floating-point cases draw their operands from
+  edge values (zeros, infinities, a NaN, denormals, values that round or overflow); vector registers draw each element
+  from eighths, data words and edge values (zeros, ones, infinities, quiet and signalling NaNs, denormals, the
+  smallest normal, the largest single), and the vector cases are written on the guest's elements. Each floating-point
+  instruction is the first one of a case, so that its flush-mode change is checked (`flush_switch` checks the changes
+  between the two units). A carry an instruction sets is read by the next one (or captured with `addze`), so that no
+  carry goes unchecked. Every register (v0-v127 included) and every byte of guest memory compared. A line
+  `@<address> <words>` of the cases file is data (a jump table) the translator reads and the test writes into guest
+  memory (`kCaseData` in the generated header): the `bctr` cases expect the ISA's jump to the address read from the
+  table, against the translation's `switch` on the index.
+- `cpu_e2e_tests` (Mirror's Edge) and `cpu_e2e_tests_crackdown`: the end-to-end sets (the titles of
+  `ANY360_CPU_E2E_TITLES`): 300 of the functions both versions take, spread over the image, up to 16 more for each
+  runtime hook, of the functions whose own code calls it, and 100 more among those with vector instructions (one for
+  each vector mnemonic they hold, the rest spread), each run from 64 register states on two guest spaces that start
+  with the same memory; every register and every byte either version touched, and every runtime hook's call in order,
+  must match. Runs on made-up
   data are bounded: both versions pass `ANY360_CPU_STEP()` at each function entry and label and `ANY360_CPU_ENTER()` at
   each entry, and a run that passes 16,384 steps or nests 256 calls stops there, in both at the same point. Built only
-  where the title's files are (`titles/<title>/pipeline.json`: `image`, `generated`; `docs/data/functions-<title>.json`);
-  `ANY360_CPU_E2E_TITLE` picks the title.
-- `cpu_e2e_bench`: each function of the set, Any360's translation against ReXGlue's recompilation, without the steps:
+  where the title's files are (`titles/<title>/pipeline.json`: `image`, `generated`; `docs/data/functions-<title>.json`).
+  The tests and the bench build with SSE4.1, as the titles' recompiled code does.
+- `cpu_e2e_bench` (and `cpu_e2e_bench_crackdown`): each function of the set, Any360's translation against ReXGlue's recompilation, without the steps:
   64 rounds over the states on one memory, every timed run starting from the same memory, on the states whose every
   call of the rounds ends within the bounds; ns a call and host allocations a call.
 
@@ -206,6 +251,7 @@ the time base on the runtime's, traps on its trap handler.
 The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/2026-11-26-cpu-translator-slice1/),
 [perf/archive/2026-11-27-cpu-translator-slice2](perf/archive/2026-11-27-cpu-translator-slice2/),
 [perf/archive/2026-11-27-cpu-runtime-hooks](perf/archive/2026-11-27-cpu-runtime-hooks/),
-[perf/archive/2026-11-27-cpu-bctr](perf/archive/2026-11-27-cpu-bctr/) and
-[perf/archive/2026-11-27-cpu-scalar-rest](perf/archive/2026-11-27-cpu-scalar-rest/) (NOTES.md), and indexed in
+[perf/archive/2026-11-27-cpu-bctr](perf/archive/2026-11-27-cpu-bctr/),
+[perf/archive/2026-11-27-cpu-scalar-rest](perf/archive/2026-11-27-cpu-scalar-rest/) and
+[perf/archive/2026-11-27-cpu-vmx128-1](perf/archive/2026-11-27-cpu-vmx128-1/) (NOTES.md), and indexed in
 [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

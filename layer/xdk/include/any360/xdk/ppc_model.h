@@ -14,10 +14,13 @@
 #include <bit>
 #include <climits>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 
 #include <emmintrin.h>
+#include <smmintrin.h>
 #include <tmmintrin.h>
 
 #include "any360/xdk/crt.h"
@@ -91,6 +94,14 @@ struct Fpscr {
       _mm_setcsr(csr);
     }
   }
+  void enableFlushModeUnconditional() {
+    csr |= kFlushMask;
+    _mm_setcsr(csr);
+  }
+  void disableFlushModeUnconditional() {
+    csr &= ~kFlushMask;
+    _mm_setcsr(csr);
+  }
 };
 
 #define ANY360_PPC_MODEL_REGS(X)                                                                                     \
@@ -104,12 +115,19 @@ struct Ctx {
   ANY360_PPC_MODEL_REGS(ANY360_PPC_MODEL_FPR)
 #undef ANY360_PPC_MODEL_GPR
 #undef ANY360_PPC_MODEL_FPR
-  VReg v0{.u64 = {}}, v1{.u64 = {}}, v2{.u64 = {}}, v3{.u64 = {}}, v4{.u64 = {}}, v5{.u64 = {}}, v6{.u64 = {}},
-      v7{.u64 = {}}, v8{.u64 = {}}, v9{.u64 = {}}, v10{.u64 = {}}, v11{.u64 = {}}, v12{.u64 = {}}, v13{.u64 = {}},
-      v14{.u64 = {}}, v15{.u64 = {}}, v16{.u64 = {}},
-      v17{.u64 = {}}, v18{.u64 = {}}, v19{.u64 = {}}, v20{.u64 = {}}, v21{.u64 = {}}, v22{.u64 = {}},
-      v23{.u64 = {}}, v24{.u64 = {}}, v25{.u64 = {}}, v26{.u64 = {}}, v27{.u64 = {}}, v28{.u64 = {}},
-      v29{.u64 = {}}, v30{.u64 = {}}, v31{.u64 = {}};
+#define ANY360_PPC_MODEL_VR(n) VReg v##n{.u64 = {}};
+#define ANY360_PPC_MODEL_VR10(n) ANY360_PPC_MODEL_VR(n##0) ANY360_PPC_MODEL_VR(n##1) ANY360_PPC_MODEL_VR(n##2) \
+  ANY360_PPC_MODEL_VR(n##3) ANY360_PPC_MODEL_VR(n##4) ANY360_PPC_MODEL_VR(n##5) ANY360_PPC_MODEL_VR(n##6)        \
+  ANY360_PPC_MODEL_VR(n##7) ANY360_PPC_MODEL_VR(n##8) ANY360_PPC_MODEL_VR(n##9)
+  ANY360_PPC_MODEL_VR(0) ANY360_PPC_MODEL_VR(1) ANY360_PPC_MODEL_VR(2) ANY360_PPC_MODEL_VR(3) ANY360_PPC_MODEL_VR(4)
+  ANY360_PPC_MODEL_VR(5) ANY360_PPC_MODEL_VR(6) ANY360_PPC_MODEL_VR(7) ANY360_PPC_MODEL_VR(8) ANY360_PPC_MODEL_VR(9)
+  ANY360_PPC_MODEL_VR10(1) ANY360_PPC_MODEL_VR10(2) ANY360_PPC_MODEL_VR10(3) ANY360_PPC_MODEL_VR10(4)
+  ANY360_PPC_MODEL_VR10(5) ANY360_PPC_MODEL_VR10(6) ANY360_PPC_MODEL_VR10(7) ANY360_PPC_MODEL_VR10(8)
+  ANY360_PPC_MODEL_VR10(9) ANY360_PPC_MODEL_VR10(10) ANY360_PPC_MODEL_VR10(11)
+  ANY360_PPC_MODEL_VR(120) ANY360_PPC_MODEL_VR(121) ANY360_PPC_MODEL_VR(122) ANY360_PPC_MODEL_VR(123)
+  ANY360_PPC_MODEL_VR(124) ANY360_PPC_MODEL_VR(125) ANY360_PPC_MODEL_VR(126) ANY360_PPC_MODEL_VR(127)
+#undef ANY360_PPC_MODEL_VR10
+#undef ANY360_PPC_MODEL_VR
   Cr cr0{}, cr1{}, cr2{}, cr3{}, cr4{}, cr5{}, cr6{}, cr7{};
   Xer xer{};
   Fpscr fpscr{};
@@ -120,6 +138,7 @@ struct Ctx {
 
   Reg& Gpr(int n);
   Reg& Fpr(int n);
+  VReg& Vr(int n);
 };
 // By member, not by pointer arithmetic: a context local to a call stays in host registers.
 #define ANY360_PPC_MODEL_GPR(n) &Ctx::r##n,
@@ -130,6 +149,8 @@ inline constexpr Reg Ctx::*kFprs[32] = {ANY360_PPC_MODEL_REGS(ANY360_PPC_MODEL_F
 #undef ANY360_PPC_MODEL_FPR
 inline Reg& Ctx::Gpr(int n) { return this->*kGprs[n]; }
 inline Reg& Ctx::Fpr(int n) { return this->*kFprs[n]; }
+static_assert(offsetof(Ctx, v127) - offsetof(Ctx, v0) == 127 * sizeof(VReg));
+inline VReg& Ctx::Vr(int n) { return (&v0)[n]; }
 static_assert(sizeof(Reg) == 8);
 
 inline uint8_t* Raw(const Memory& m, uint32_t address) { return m.Host(address); }
@@ -246,6 +267,31 @@ __attribute__((target("ssse3"))) inline __m128i ShuffleEpi8(__m128i a, __m128i m
   return _mm_shuffle_epi8(a, mask);
 }
 
+// __savevmx_N / __restvmx_N: v_N..v31 (N 14-31) or v_N..v127 (N 64-127) at r12 - 16 * (32 - i) (or 128 - i), each
+// 16-byte block in the guest's byte order; r11 keeps the last offset, -16.
+__attribute__((always_inline)) inline void SaveVmx(Ctx& ctx, const Memory& m, int first) {
+  const int top = first < 32 ? 32 : 128;
+#pragma GCC unroll 64
+  for (int i = first; i < top; ++i) {
+    const uint32_t ea = (ctx.r12.u32 - uint32_t(16 * (top - i))) & ~0xFu;
+    _mm_store_si128(reinterpret_cast<__m128i*>(m.Host(ea)),
+                    ShuffleEpi8(_mm_load_si128(reinterpret_cast<const __m128i*>(ctx.Vr(i).u8)),
+                                     _mm_load_si128(reinterpret_cast<const __m128i*>(VectorMaskL))));
+  }
+  ctx.r11.s64 = -16;
+}
+__attribute__((always_inline)) inline void RestVmx(Ctx& ctx, const Memory& m, int first) {
+  const int top = first < 32 ? 32 : 128;
+#pragma GCC unroll 64
+  for (int i = first; i < top; ++i) {
+    const uint32_t ea = (ctx.r12.u32 - uint32_t(16 * (top - i))) & ~0xFu;
+    _mm_store_si128(reinterpret_cast<__m128i*>(ctx.Vr(i).u8),
+                    ShuffleEpi8(_mm_load_si128(reinterpret_cast<const __m128i*>(m.Host(ea))),
+                                     _mm_load_si128(reinterpret_cast<const __m128i*>(VectorMaskL))));
+  }
+  ctx.r11.s64 = -16;
+}
+
 // vmaddfp: a * b + c rounded once, as the recompiler's: FMA3 when the processor has it, else exact double products,
 // the error of the double sum, and that sum rounded to odd before it is rounded to float (the same bits).
 namespace detail {
@@ -290,6 +336,56 @@ inline __m128 Vmaddfp(__m128 a, __m128 b, __m128 c) {
     return a;
   }
   return detail::EmulatedVmaddfp(a, b, c);
+}
+
+// vnmsubfp: -(a * b - c), rounded once, negated by flipping the sign bit.
+inline __m128 Vnmsubfp(__m128 a, __m128 b, __m128 c) {
+  const __m128 sign = _mm_castsi128_ps(_mm_set1_epi32(int(0x80000000)));
+  return _mm_xor_ps(Vmaddfp(a, b, _mm_xor_ps(c, sign)), sign);
+}
+
+// vmsum3fp128 / vmsum4fp128: the products and sums in double, rounded to float once and broadcast; an infinite float
+// from a finite sum gives the default NaN. Host lane 3 - i holds guest element i.
+namespace detail {
+inline __m128 VmsumResult(__m128d sum) {
+  const double total = _mm_cvtsd_f64(sum);
+  float result = float(total);
+  if (std::isinf(result) && std::isfinite(total)) result = std::numeric_limits<float>::quiet_NaN();
+  return _mm_set1_ps(result);
+}
+inline void VmsumProducts(__m128 a, __m128 b, __m128d& wz, __m128d& yx) {
+  wz = _mm_mul_pd(_mm_cvtps_pd(a), _mm_cvtps_pd(b));
+  yx = _mm_mul_pd(_mm_cvtps_pd(_mm_movehl_ps(a, a)), _mm_cvtps_pd(_mm_movehl_ps(b, b)));
+}
+}  // namespace detail
+
+// (x + z) + y
+inline __m128 Vmsum3fp(__m128 a, __m128 b) {
+  __m128d wz, yx;
+  detail::VmsumProducts(a, b, wz, yx);
+  const __m128d pairs = _mm_add_pd(yx, wz);
+  return detail::VmsumResult(_mm_add_sd(_mm_unpackhi_pd(pairs, pairs), yx));
+}
+
+// (x + z) + (y + w)
+inline __m128 Vmsum4fp(__m128 a, __m128 b) {
+  __m128d wz, yx;
+  detail::VmsumProducts(a, b, wz, yx);
+  const __m128d pairs = _mm_add_pd(yx, wz);
+  return detail::VmsumResult(_mm_add_sd(_mm_unpackhi_pd(pairs, pairs), pairs));
+}
+
+// vperm: each byte of c picks a byte of a (0-15) or b (16-31), in the host's reversed byte order.
+__attribute__((target("sse4.1"))) inline __m128i PermEpi8(__m128i a, __m128i b, __m128i c) {
+  const __m128i low = _mm_set1_epi8(0xF);
+  const __m128i index = _mm_sub_epi8(low, _mm_and_si128(c, low));
+  return _mm_blendv_epi8(_mm_shuffle_epi8(a, index), _mm_shuffle_epi8(b, index), _mm_slli_epi32(c, 3));
+}
+
+// _mm_permute_ps(a, imm) with SSE's shuffle.
+template <int imm>
+inline __m128 PermutePs(__m128 a) {
+  return _mm_shuffle_ps(a, a, imm);
 }
 
 }  // namespace any360::xdk::ppc_model

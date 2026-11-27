@@ -60,10 +60,12 @@ int main(int argc, char** argv) {
     if (failed) ++failed_functions;
   }
   const size_t pairs = sizeof e2e::kPairs / sizeof e2e::kPairs[0];
-  std::printf("cpu_e2e_tests: %s, %zu functions (%llu instructions) of the %u both versions take, %llu runs "
+  std::printf("cpu_e2e_tests: %s, %zu functions (%llu instructions; %u vector ones with their callees) of the %u both "
+              "versions take (%u more left out: an older recompiler's), %llu runs "
               "(%llu stopped at %llu steps or %d calls deep), %llu indirect calls, %llu import calls, %llu traps, "
               "%llu global lock checks / enters / leaves %llu / %llu, %llu time base reads: %s\n",
-              e2e::kTitle, pairs, (unsigned long long)instructions, e2e::kCandidates, (unsigned long long)runs,
+              e2e::kTitle, pairs, (unsigned long long)instructions, e2e::kVectorInstructions, e2e::kCandidates,
+              e2e::kOlderRecompiler, (unsigned long long)runs,
               (unsigned long long)stopped, (unsigned long long)kSteps, kMaxDepth, (unsigned long long)g_indirect_calls,
               (unsigned long long)g_hook_counts.imports, (unsigned long long)g_hook_counts.traps,
               (unsigned long long)g_hook_counts.lock_checks, (unsigned long long)g_hook_counts.lock_enters,

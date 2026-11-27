@@ -2,6 +2,7 @@
 // two contexts register by register.
 #pragma once
 
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -26,6 +27,17 @@ inline int g_failures = 0;
     }                                                                        \
   } while (0)
 
+// A vector lane: a float in eighths (8 in 16), a data word (3 in 16), or an edge value (5 in 16): zeros, ones,
+// infinities, quiet and signalling NaNs, denormals, the smallest normal, the largest float.
+inline uint32_t VectorLane(uint32_t h) {
+  static constexpr uint32_t kEdges[] = {0x00000000u, 0x80000000u, 0x3F800000u, 0xBF800000u, 0x7F800000u,
+                                        0xFF800000u, 0x7FC00000u, 0xFFA00001u, 0x00000001u, 0x807FFFFFu,
+                                        0x00800000u, 0x7F7FFFFFu, 0x00400000u};
+  if ((h & 15) < 8) return std::bit_cast<uint32_t>(float(int32_t((h >> 4) % 2001) - 1000) / 8.0f);
+  if ((h & 15) < 11) return DataWord(h >> 4);
+  return kEdges[(h >> 4) % (sizeof kEdges / sizeof kEdges[0])];
+}
+
 inline Ctx RandomState(uint32_t seed) {
   Ctx ctx;
   uint32_t n = 0;
@@ -47,6 +59,9 @@ inline Ctx RandomState(uint32_t seed) {
   ctx.xer.ca = next() & 1;
   ctx.msr = next();
   ctx.reserved.u64 = DataWord(next());
+  for (int r = 0; r < 128; ++r) {
+    for (int lane = 0; lane < 4; ++lane) ctx.Vr(r).u32[lane] = VectorLane(next());
+  }
   return ctx;
 }
 
@@ -71,6 +86,15 @@ inline std::string Differences(const Ctx& a, const Ctx& b) {
   for (int r = 0; r < 32; ++r) {
     const uint64_t x = const_cast<Ctx&>(a).Fpr(r).u64, y = const_cast<Ctx&>(b).Fpr(r).u64;
     if (x != y) std::snprintf(line, sizeof line, " f%d %016llx/%016llx", r, (unsigned long long)x, (unsigned long long)y), out += line;
+  }
+  for (int r = 0; r < 128; ++r) {
+    const auto& x = const_cast<Ctx&>(a).Vr(r);
+    const auto& y = const_cast<Ctx&>(b).Vr(r);
+    if (std::memcmp(&x, &y, sizeof x) != 0) {
+      std::snprintf(line, sizeof line, " v%d %08x%08x%08x%08x/%08x%08x%08x%08x", r, x.u32[3], x.u32[2], x.u32[1], x.u32[0],
+                    y.u32[3], y.u32[2], y.u32[1], y.u32[0]);
+      out += line;
+    }
   }
   const Cr* fa[8] = {&a.cr0, &a.cr1, &a.cr2, &a.cr3, &a.cr4, &a.cr5, &a.cr6, &a.cr7};
   const Cr* fb[8] = {&b.cr0, &b.cr1, &b.cr2, &b.cr3, &b.cr4, &b.cr5, &b.cr6, &b.cr7};

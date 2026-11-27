@@ -27,6 +27,7 @@ using any360::xdk::ppc_model::Store16;
 using any360::xdk::ppc_model::Store32;
 using any360::xdk::ppc_model::Store64;
 using any360::xdk::ppc_model::Store8;
+using any360::xdk::ppc_model::VReg;
 namespace isa = any360::cpu::translated::isa;
 
 namespace {
@@ -886,6 +887,312 @@ void ExpectFnabs(Ctx& c, const Memory&) {
   c.f3.u64 = c.f1.u64 | (1ull << 63);
 }
 
+// The vector cases, written on the guest's elements: element i of a vector register is its i-th big-endian word in
+// memory (host lane 3 - i), byte j its j-th byte. The vector floating-point unit runs with the flush mode on (VMX's
+// non-Java mode): a denormal operand reads as zero and a denormal result is zero, both with their sign.
+uint32_t Word(const VReg& v, int i) { return v.u32[3 - i]; }
+void SetWord(VReg& v, int i, uint32_t x) { v.u32[3 - i] = x; }
+uint8_t Byte(const VReg& v, int j) { return v.u8[15 - j]; }
+void SetByte(VReg& v, int j, uint8_t x) { v.u8[15 - j] = x; }
+void SetAll(VReg& v, uint32_t x) {
+  for (int i = 0; i < 4; ++i) SetWord(v, i, x);
+}
+void EnterVmx(Ctx& c) { c.fpscr.enableFlushMode(); }
+
+bool IsNan(uint32_t x) { return (x & 0x7F800000u) == 0x7F800000u && (x & 0x007FFFFFu); }
+uint32_t Quiet(uint32_t x) { return x | 0x00400000u; }
+constexpr uint32_t kHostDefaultNan = 0xFFC00000u;
+double In(uint32_t x) {
+  if ((x & 0x7F800000u) == 0) x &= 0x80000000u;
+  return double(std::bit_cast<float>(x));
+}
+[[gnu::noinline]] float NarrowNearest(double r) { return float(r); }
+// r rounded to the nearest single (the host's conversion with the flush bits off), then a denormal flushed; a NaN
+// keeps its sign and the top of its payload.
+uint32_t Out(double r) {
+  const uint32_t saved = _mm_getcsr();
+  _mm_setcsr(saved & ~any360::xdk::ppc_model::Fpscr::kFlushMask);
+  uint32_t bits = std::bit_cast<uint32_t>(NarrowNearest(r));
+  _mm_setcsr(saved);
+  if ((bits & 0x7F800000u) == 0) bits &= 0x80000000u;
+  return bits;
+}
+// a op b: the first NaN operand quieted, else the exact result rounded once (a sum, difference or product of two
+// singles in a double rounds to the same single as the exact value); an invalid operation (inf - inf, 0 * inf) gives
+// the host's default NaN.
+template <char kOp>
+uint32_t Arith(uint32_t a, uint32_t b) {
+  if (IsNan(a)) return Quiet(a);
+  if (IsNan(b)) return Quiet(b);
+  const double x = In(a), y = In(b);
+  const double r = kOp == '+' ? x + y : kOp == '-' ? x - y : x * y;
+  return std::isnan(r) ? kHostDefaultNan : Out(r);
+}
+[[gnu::noinline]] float FusedNearest(float a, float b, float c) { return std::fmaf(a, b, c); }
+// a * b + c rounded once; NaN operands in the order a, b, c.
+uint32_t Fused(uint32_t a, uint32_t b, uint32_t c) {
+  for (uint32_t x : {a, b, c}) {
+    if (IsNan(x)) return Quiet(x);
+  }
+  const double x = In(a), y = In(b), z = In(c);
+  if (std::isnan(x * y + z)) return kHostDefaultNan;
+  const uint32_t saved = _mm_getcsr();
+  _mm_setcsr(saved & ~any360::xdk::ppc_model::Fpscr::kFlushMask);
+  uint32_t bits = std::bit_cast<uint32_t>(FusedNearest(float(x), float(y), float(z)));
+  _mm_setcsr(saved);
+  if ((bits & 0x7F800000u) == 0) bits &= 0x80000000u;
+  return bits;
+}
+uint32_t Negated(uint32_t x) { return x ^ 0x80000000u; }
+
+template <char kOp>
+void ExpectVectorArith(VReg& d, const VReg& a, const VReg& b) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) SetWord(r, i, Arith<kOp>(Word(a, i), Word(b, i)));
+  d = r;
+}
+template <bool kNegate>
+void ExpectVectorFused(VReg& d, const VReg& a, const VReg& b, const VReg& c) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t addend = kNegate ? Negated(Word(c, i)) : Word(c, i);
+    const uint32_t x = Fused(Word(a, i), Word(b, i), addend);
+    SetWord(r, i, kNegate ? Negated(x) : x);
+  }
+  d = r;
+}
+// vmsum3fp128 / vmsum4fp128: the products and their sum in double ((x + z) + y, (x + z) + (y + w)), rounded once to
+// every element; an overflow of the single gives the default NaN.
+template <bool kFour>
+void ExpectDot(VReg& d, const VReg& a, const VReg& b) {
+  double p[4];
+  for (int i = 0; i < 4; ++i) p[i] = In(Word(a, i)) * In(Word(b, i));
+  const double sum = kFour ? (p[0] + p[2]) + (p[1] + p[3]) : (p[0] + p[2]) + p[1];
+  uint32_t bits = Out(sum);
+  if ((bits & 0x7FFFFFFFu) == 0x7F800000u && std::isfinite(sum)) bits = 0x7FC00000u;
+  SetAll(d, bits);
+}
+void ExpectConvert(VReg& d, const VReg& b, int scale) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) SetWord(r, i, Out(std::ldexp(double(int32_t(Word(b, i))), -scale)));
+  d = r;
+}
+
+void ExpectVaddfp(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorArith<'+'>(c.v10, c.v11, c.v12);
+  ExpectVectorArith<'+'>(c.v13, c.v13, c.v14);
+}
+void ExpectVaddfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorArith<'+'>(c.v64, c.v65, c.v100);
+}
+void ExpectVsubfp(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorArith<'-'>(c.v15, c.v16, c.v17);
+}
+void ExpectVsubfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorArith<'-'>(c.v67, c.v68, c.v127);
+}
+void ExpectVmulfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorArith<'*'>(c.v69, c.v70, c.v71);
+  ExpectVectorArith<'*'>(c.v3, c.v3, c.v99);
+}
+void ExpectVmaddfp(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorFused<false>(c.v18, c.v19, c.v20, c.v21);
+}
+void ExpectVmaddfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorFused<false>(c.v72, c.v73, c.v74, c.v72);
+}
+void ExpectVmaddcfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorFused<false>(c.v75, c.v76, c.v75, c.v77);
+}
+void ExpectVnmsubfp(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorFused<true>(c.v22, c.v23, c.v24, c.v25);
+}
+void ExpectVnmsubfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectVectorFused<true>(c.v78, c.v79, c.v80, c.v78);
+}
+void ExpectVmsum3fp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectDot<false>(c.v81, c.v82, c.v83);
+}
+void ExpectVmsum4fp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectDot<true>(c.v84, c.v85, c.v86);
+  ExpectDot<true>(c.v87, c.v87, c.v87);
+}
+void ExpectVcfsx(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectConvert(c.v26, c.v27, 0);
+  ExpectConvert(c.v28, c.v29, 7);
+}
+void ExpectVcsxwfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectConvert(c.v88, c.v89, 31);
+}
+void ExpectFlushSwitch(Ctx& c, const Memory&) {
+  c.fpscr.disableFlushMode();
+  c.f1.f64 = Single(c.f2.f64 + c.f3.f64);
+  EnterVmx(c);
+  ExpectVectorArith<'+'>(c.v1, c.v2, c.v3);
+  c.fpscr.disableFlushMode();
+  c.f4.f64 = Single(c.f2.f64 + c.f3.f64);
+}
+
+void ExpectVectorLoads(Ctx& c, const Memory& m, uint32_t ea, VReg& d) {
+  ea &= ~0xFu;
+  for (int i = 0; i < 4; ++i) SetWord(d, i, Load32(m, ea + 4 * i));
+}
+void ExpectVectorStore(const Memory& m, uint32_t ea, const VReg& s) {
+  ea &= ~0xFu;
+  for (int i = 0; i < 4; ++i) Store32(m, ea + 4 * i, Word(s, i));
+}
+void ExpectLvxStvx(Ctx& c, const Memory& m) {
+  c.r5.u64 = 16, c.r6.u64 = 48;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  ExpectVectorLoads(c, m, r4 + 16, c.v1);
+  ExpectVectorLoads(c, m, r4, c.v2);
+  ExpectVectorStore(m, r4 + 48, c.v3);
+  ExpectVectorStore(m, r4, c.v1);
+}
+void ExpectLvx128Stvx128(Ctx& c, const Memory& m) {
+  c.r5.u64 = 32, c.r6.u64 = 64;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  ExpectVectorLoads(c, m, r4 + 32, c.v63);
+  ExpectVectorLoads(c, m, r4, c.v100);
+  ExpectVectorStore(m, r4 + 64, c.v127);
+  ExpectVectorStore(m, r4, c.v5);
+}
+// lvlx: the bytes from ea to the end of its 16-byte block, then zeros; lvrx: zeros, then the bytes from the block's
+// start up to ea (all zeros when ea is aligned).
+void ExpectLeft(const Memory& m, uint32_t ea, VReg& d) {
+  const uint32_t s = ea & 0xF, block = ea & ~0xFu;
+  for (int j = 0; j < 16; ++j) SetByte(d, j, j < int(16 - s) ? Load8(m, block + s + j) : 0);
+}
+void ExpectRight(const Memory& m, uint32_t ea, VReg& d) {
+  const uint32_t s = ea & 0xF, block = ea & ~0xFu;
+  for (int j = 0; j < 16; ++j) SetByte(d, j, j >= int(16 - s) ? Load8(m, block + j - (16 - s)) : 0);
+}
+void ExpectLvlxLvrx(Ctx& c, const Memory& m) {
+  c.r6.u64 = 3, c.r7.u64 = 13;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  ExpectLeft(m, r4 + 3, c.v4);
+  ExpectRight(m, r4 + 13, c.v5);
+  ExpectLeft(m, r4 + 13, c.v70);
+  ExpectRight(m, r4 + 3, c.v101);
+  ExpectRight(m, r4, c.v7);
+  ExpectLeft(m, r4, c.v8);
+}
+// stvewx: the element ea selects, at ea rounded down to a word; stvlx: the first bytes up to the block's end.
+void ExpectStvewx(const Memory& m, uint32_t ea, const VReg& s) {
+  ea &= ~3u;
+  Store32(m, ea, Word(s, int((ea & 0xF) >> 2)));
+}
+void ExpectStvlx(const Memory& m, uint32_t ea, const VReg& s) {
+  for (uint32_t j = 0; j < 16 - (ea & 0xF); ++j) Store8(m, ea + j, Byte(s, int(j)));
+}
+void ExpectStvewxStvlx(Ctx& c, const Memory& m) {
+  c.r6.u64 = 4, c.r7.u64 = 22, c.r8.u64 = 37, c.r9.u64 = 70;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  ExpectStvewx(m, r4 + 4, c.v8);
+  ExpectStvewx(m, r4 + 22, c.v90);
+  ExpectStvlx(m, r4 + 37, c.v9);
+  ExpectStvlx(m, r4 + 70, c.v120);
+  ExpectStvlx(m, r4, c.v10);
+}
+
+template <typename F>
+void Bytewise(VReg& d, const VReg& a, const VReg& b, F f) {
+  VReg r;
+  for (int j = 0; j < 16; ++j) SetByte(r, j, uint8_t(f(Byte(a, j), Byte(b, j))));
+  d = r;
+}
+void ExpectVectorLogical(Ctx& c, const Memory&) {
+  Bytewise(c.v16, c.v17, c.v18, [](int a, int b) { return a | b; });
+  c.v19 = c.v20;
+  Bytewise(c.v21, c.v22, c.v23, [](int a, int b) { return a ^ b; });
+  SetAll(c.v24, 0);
+  Bytewise(c.v25, c.v26, c.v27, [](int a, int b) { return a & b; });
+  Bytewise(c.v28, c.v29, c.v30, [](int a, int b) { return a & ~b; });
+  Bytewise(c.v31, c.v1, c.v2, [](int a, int b) { return ~(a | b); });
+  Bytewise(c.v70, c.v71, c.v72, [](int a, int b) { return a | b; });
+  c.v73 = c.v74;
+  Bytewise(c.v75, c.v76, c.v77, [](int a, int b) { return a ^ b; });
+  SetAll(c.v78, 0);
+  Bytewise(c.v79, c.v80, c.v81, [](int a, int b) { return a & b; });
+  Bytewise(c.v82, c.v83, c.v84, [](int a, int b) { return a & ~b; });
+  Bytewise(c.v85, c.v86, c.v87, [](int a, int b) { return ~(a | b); });
+  VReg r;
+  for (int j = 0; j < 16; ++j) SetByte(r, j, uint8_t((Byte(c.v4, j) & ~Byte(c.v6, j)) | (Byte(c.v5, j) & Byte(c.v6, j))));
+  c.v3 = r;
+  for (int j = 0; j < 16; ++j)
+    SetByte(r, j, uint8_t((Byte(c.v89, j) & ~Byte(c.v88, j)) | (Byte(c.v90, j) & Byte(c.v88, j))));
+  c.v88 = r;
+}
+void MergeHigh(VReg& d, const VReg& a, const VReg& b, int first) {
+  VReg r;
+  SetWord(r, 0, Word(a, first)), SetWord(r, 1, Word(b, first)), SetWord(r, 2, Word(a, first + 1));
+  SetWord(r, 3, Word(b, first + 1));
+  d = r;
+}
+void Splat(VReg& d, const VReg& b, int element) { SetAll(d, Word(b, element)); }
+// vpermwi128: element x of vD is element (imm >> 6) & 3 of vB, y (imm >> 4) & 3, z (imm >> 2) & 3, w imm & 3.
+void PermuteWords(VReg& d, const VReg& b, int imm) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) SetWord(r, i, Word(b, (imm >> (6 - 2 * i)) & 3));
+  d = r;
+}
+// vrlimi128: vB rotated left by `rotate` elements, inserted into vD where the mask (x as its bit 3) is set.
+void RotateInsert(VReg& d, const VReg& b, int mask, int rotate) {
+  VReg r = d;
+  for (int i = 0; i < 4; ++i) {
+    if (mask & (8 >> i)) SetWord(r, i, Word(b, (i + rotate) & 3));
+  }
+  d = r;
+}
+// vsldoi: bytes sh..sh + 15 of vA then vB.
+void ShiftDouble(VReg& d, const VReg& a, const VReg& b, int sh) {
+  VReg r;
+  for (int j = 0; j < 16; ++j) SetByte(r, j, sh + j < 16 ? Byte(a, sh + j) : Byte(b, sh + j - 16));
+  d = r;
+}
+// vperm: byte j of vD is byte (c_j & 31) of vA then vB.
+void PermuteBytes(VReg& d, const VReg& a, const VReg& b, const VReg& c) {
+  VReg r;
+  for (int j = 0; j < 16; ++j) {
+    const int k = Byte(c, j) & 31;
+    SetByte(r, j, k < 16 ? Byte(a, k) : Byte(b, k - 16));
+  }
+  d = r;
+}
+void ExpectVectorPermute(Ctx& c, const Memory&) {
+  MergeHigh(c.v1, c.v2, c.v3, 0);
+  MergeHigh(c.v4, c.v5, c.v6, 2);
+  MergeHigh(c.v100, c.v101, c.v102, 0);
+  MergeHigh(c.v103, c.v104, c.v105, 2);
+  Splat(c.v7, c.v8, 2);
+  Splat(c.v106, c.v107, 1);
+  SetAll(c.v9, uint32_t(-5));
+  SetAll(c.v108, 15);
+  PermuteWords(c.v109, c.v110, 27);
+  PermuteWords(c.v99, c.v98, 228);
+  RotateInsert(c.v111, c.v112, 9, 1);
+  RotateInsert(c.v113, c.v114, 15, 3);
+  ShiftDouble(c.v10, c.v11, c.v12, 5);
+  ShiftDouble(c.v115, c.v116, c.v117, 12);
+  PermuteBytes(c.v13, c.v14, c.v15, c.v16);
+  PermuteBytes(c.v118, c.v119, c.v120, c.v5);
+  MergeHigh(c.v20, c.v20, c.v21, 0);
+}
+
 // Operand values of the floating-point cases. kSingle and kDouble: frA any edge, frB finite and not zero (no
 // operation makes a new NaN; a NaN operand goes through). kFused: values whose products and sums are exact in a
 // double, so that one rounding and two agree. kCompare: any edge for both.
@@ -920,7 +1227,35 @@ struct Case {
   enum R4 { kAnyValue, kPointer, kCount } r4;
   enum Floats { kNoFloats, kSingle, kDouble, kFused, kCompare, kNegatedFused, kIntegerBits, kConvert, kRoot, kSelect };
   Floats floats = kNoFloats;
+  // The vector floating-point operands: at most one of them holds a NaN in each element (in all their elements when
+  // nan_once_in_all, with no infinity beside it), so that no operation picks between two NaNs.
+  uint8_t vector_operands[4] = {};
+  bool nan_once_in_all = false;
 };
+
+void OneNanAmong(Ctx& c, const uint8_t (&operands)[4], bool in_all, uint32_t s) {
+  for (int group = 0; group < (in_all ? 1 : 4); ++group) {
+    uint32_t* nans[16];
+    int count = 0;
+    for (uint8_t r : operands) {
+      if (!r) break;
+      for (int lane = 0; lane < 4; ++lane) {
+        if ((in_all || lane == group) && IsNan(c.Vr(r).u32[lane])) nans[count++] = &c.Vr(r).u32[lane];
+      }
+    }
+    for (int k = 0; k < count; ++k) {
+      if (k != int(s % uint32_t(count ? count : 1))) *nans[k] = std::bit_cast<uint32_t>(2.5f);
+    }
+    if (in_all && count) {
+      for (uint8_t r : operands) {
+        if (!r) break;
+        for (uint32_t& lane : c.Vr(r).u32) {
+          if ((lane & 0x7FFFFFFFu) == 0x7F800000u) lane = std::bit_cast<uint32_t>(-2.5f);
+        }
+      }
+    }
+  }
+}
 
 void DrawFloats(Ctx& c, Case::Floats floats, uint32_t s) {
   if (floats == Case::kSingle || floats == Case::kDouble) {
@@ -1080,6 +1415,27 @@ const Case kCases[] = {
     {"fnmadd", &isa::fnmadd, &ExpectFused<3, false>, Case::kAnyValue, Case::kNegatedFused},
     {"fnmadds", &isa::fnmadds, &ExpectFused<3, true>, Case::kAnyValue, Case::kNegatedFused},
     {"fnmsub", &isa::fnmsub, &ExpectFused<2, false>, Case::kAnyValue, Case::kNegatedFused},
+    {"lvx_stvx", &isa::lvx_stvx, &ExpectLvxStvx, Case::kPointer},
+    {"lvx128_stvx128", &isa::lvx128_stvx128, &ExpectLvx128Stvx128, Case::kPointer},
+    {"lvlx_lvrx", &isa::lvlx_lvrx, &ExpectLvlxLvrx, Case::kPointer},
+    {"stvewx_stvlx", &isa::stvewx_stvlx, &ExpectStvewxStvlx, Case::kPointer},
+    {"vaddfp", &isa::vaddfp, &ExpectVaddfp, Case::kAnyValue, Case::kNoFloats, {11, 12, 13, 14}},
+    {"vaddfp128", &isa::vaddfp128, &ExpectVaddfp128, Case::kAnyValue, Case::kNoFloats, {65, 100}},
+    {"vsubfp", &isa::vsubfp, &ExpectVsubfp, Case::kAnyValue, Case::kNoFloats, {16, 17}},
+    {"vsubfp128", &isa::vsubfp128, &ExpectVsubfp128, Case::kAnyValue, Case::kNoFloats, {68, 127}},
+    {"vmulfp128", &isa::vmulfp128, &ExpectVmulfp128, Case::kAnyValue, Case::kNoFloats, {70, 71, 3, 99}},
+    {"vmaddfp", &isa::vmaddfp, &ExpectVmaddfp, Case::kAnyValue, Case::kNoFloats, {19, 20, 21}},
+    {"vmaddfp128", &isa::vmaddfp128, &ExpectVmaddfp128, Case::kAnyValue, Case::kNoFloats, {73, 74, 72}},
+    {"vmaddcfp128", &isa::vmaddcfp128, &ExpectVmaddcfp128, Case::kAnyValue, Case::kNoFloats, {76, 75, 77}},
+    {"vnmsubfp", &isa::vnmsubfp, &ExpectVnmsubfp, Case::kAnyValue, Case::kNoFloats, {23, 24, 25}},
+    {"vnmsubfp128", &isa::vnmsubfp128, &ExpectVnmsubfp128, Case::kAnyValue, Case::kNoFloats, {79, 80, 78}},
+    {"vmsum3fp128", &isa::vmsum3fp128, &ExpectVmsum3fp128, Case::kAnyValue, Case::kNoFloats, {82, 83}, true},
+    {"vmsum4fp128", &isa::vmsum4fp128, &ExpectVmsum4fp128, Case::kAnyValue, Case::kNoFloats, {85, 86, 87}, true},
+    {"vcfsx", &isa::vcfsx, &ExpectVcfsx, Case::kAnyValue},
+    {"vcsxwfp128", &isa::vcsxwfp128, &ExpectVcsxwfp128, Case::kAnyValue},
+    {"flush_switch", &isa::flush_switch, &ExpectFlushSwitch, Case::kAnyValue, Case::kNoFloats, {2, 3}},
+    {"vector_logical", &isa::vector_logical, &ExpectVectorLogical, Case::kAnyValue},
+    {"vector_permute", &isa::vector_permute, &ExpectVectorPermute, Case::kAnyValue},
 };
 
 uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }
@@ -1166,6 +1522,36 @@ void KnownDifferences(const Memory& m) {
   CHECK(c.cr0.eq == 1 && after == 0x12345678u);
   std::printf("cpu_isa_tests: stwcx. with no lwarx before it, the word %08X equal to the context's reserved value: "
               "stores (%08X, eq %d), the ISA does not (no reservation, eq 0)\n", before, after, c.cr0.eq);
+  c = Ctx{};
+  c.fpscr.csr = _mm_getcsr();
+  volatile float infinity_single = std::numeric_limits<float>::infinity();
+  SetAll(c.v11, std::bit_cast<uint32_t>(float(infinity_single)));
+  SetAll(c.v12, std::bit_cast<uint32_t>(float(-infinity_single)));
+  RunFrom([&](Ctx& x) { isa::vaddfp(x, m); }, c);
+  CHECK(Word(c.v10, 0) == kHostDefaultNan);
+  std::printf("cpu_isa_tests: vaddfp inf + -inf: %08X (the host's default NaN), the ISA %08X\n", Word(c.v10, 0),
+              0x7FC00000u);
+  c = Ctx{};
+  c.fpscr.csr = _mm_getcsr() & ~any360::xdk::ppc_model::Fpscr::kFlushMask;
+  volatile uint32_t denormal = 0x00000001u, zero = 0;
+  SetAll(c.v11, denormal);
+  SetAll(c.v12, zero);
+  RunFrom([&](Ctx& x) { isa::vaddfp(x, m); }, c);
+  CHECK(Word(c.v10, 0) == 0u);
+  std::printf("cpu_isa_tests: vaddfp of the denormal 00000001 and 0, entered with the flush mode off: %08X (non-Java "
+              "mode, flushed), Java mode %08X\n", Word(c.v10, 0), 0x00000001u);
+  c = Ctx{};
+  c.fpscr.csr = _mm_getcsr();
+  const float near_one = 1.0f + std::ldexp(1.0f, -12);
+  SetAll(c.v19, std::bit_cast<uint32_t>(near_one));
+  SetAll(c.v20, std::bit_cast<uint32_t>(near_one));
+  SetAll(c.v21, std::bit_cast<uint32_t>(-1.0f));
+  RunFrom([&](Ctx& x) { isa::vmaddfp(x, m); }, c);
+  volatile float product = near_one * near_one;
+  const float twice = product - 1.0f;
+  CHECK(Word(c.v18, 0) == std::bit_cast<uint32_t>(std::ldexp(1.0f + std::ldexp(1.0f, -13), -11)));
+  std::printf("cpu_isa_tests: vmaddfp (1 + 2^-12)^2 - 1: %08X (rounded once, as the ISA), %08X rounded twice (the "
+              "older recompiler's, Mirror's Edge's reference)\n", Word(c.v18, 0), std::bit_cast<uint32_t>(twice));
 }
 
 }  // namespace
@@ -1185,6 +1571,7 @@ int main() {
       if (c.r4 == Case::kPointer) input.r4.u64 = kWindow + 0x800 + (s % 64) * 8;
       if (c.r4 == Case::kCount) input.r4.u64 = 1 + s % 63;
       DrawFloats(input, c.floats, s);
+      if (c.vector_operands[0]) OneNanAmong(input, c.vector_operands, c.nan_once_in_all, s);
       Ctx translated = input, expected = input;
       ResetHooks(s);
       WriteCaseData(translated_memory);

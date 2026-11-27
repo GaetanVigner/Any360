@@ -5,8 +5,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
 - sys_abi_bench_run*.txt: a system call through the PowerPC ABI against the reference runtime's;
 - sys_step12_bench_run*.txt: a system call against what the host offers for the same work;
 - D3D_PERF.md: a D3D native against the title's own function;
-- cpu_e2e_bench_run*.txt: a title's functions translated by Any360 against the reference runtime's recompilation (the
-  set's total a call of each function).
+- cpu_e2e_bench_run*.txt, cpu_e2e_bench_<title>_run*.txt: a title's functions translated by Any360 against the
+  reference runtime's recompilation (the set's total a call of each function).
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
 of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 
@@ -94,7 +94,7 @@ def cpu_rows(path):
 
 
 SOURCES = [('sys_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
-           ('cpu_e2e_bench_run*.txt', cpu_rows)]
+           ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows)]
 
 
 def collect():

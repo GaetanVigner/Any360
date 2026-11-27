@@ -82,10 +82,17 @@ using any360::xdk::ppc_model::SaveGprLr;
 using any360::xdk::ppc_model::RestGprLr;
 using any360::xdk::ppc_model::SaveFpr;
 using any360::xdk::ppc_model::RestFpr;
+using any360::xdk::ppc_model::SaveVmx;
+using any360::xdk::ppc_model::RestVmx;
 using any360::xdk::ppc_model::VectorMaskL;
 using any360::xdk::ppc_model::VectorMaskR;
 using any360::xdk::ppc_model::ShuffleEpi8;
 using any360::xdk::ppc_model::Vmaddfp;
+using any360::xdk::ppc_model::Vnmsubfp;
+using any360::xdk::ppc_model::Vmsum3fp;
+using any360::xdk::ppc_model::Vmsum4fp;
+using any360::xdk::ppc_model::PermEpi8;
+using any360::xdk::ppc_model::PermutePs;
 using any360::xdk::ppc_model::ApartFromAll;
 using u8 = uint8_t;
 using u16 = uint16_t;
@@ -108,6 +115,11 @@ SUBSTITUTIONS = [
     (r'\bppc_trap\(ctx, base, ', 'ANY360_CPU_TRAP(ctx, base, '),
     (r'\b__imp__(?!sub_)(\w+)\(ctx, base\)', lambda m: import_call(m.group(1))),
     (r'(?:\brex::ppc::)?\bsimde_mm_vmaddfp\(', 'Vmaddfp('),
+    (r'(?:\brex::ppc::)?\bsimde_mm_vnmsubfp\(', 'Vnmsubfp('),
+    (r'(?:\brex::ppc::)?\bsimde_mm_vmsum3fp\(', 'Vmsum3fp('),
+    (r'(?:\brex::ppc::)?\bsimde_mm_vmsum4fp\(', 'Vmsum4fp('),
+    (r'(?:\brex::ppc::)?\bsimde_mm_perm_epi8_\(', 'PermEpi8('),
+    (r'\bsimde_mm_permute_ps\((simde_mm_load_ps\([^()]*\)), (\d+)\)', r'PermutePs<\2>(\1)'),
     (r'\bsimde_mm_shuffle_epi8\(', 'ShuffleEpi8('),
     (r'\bsimde__m128i\b', '__m128i'),
     (r'\bsimde__m128d\b', '__m128d'),
@@ -115,6 +127,7 @@ SUBSTITUTIONS = [
     (r'\bsimde_mm_', '_mm_'),
     (r'\b__(save|rest)gprlr_(\d+)\(ctx, base\)', lambda m: '%sGprLr(ctx, base, %s)' % (m.group(1).capitalize(), m.group(2))),
     (r'\b__(save|rest)fpr_(\d+)\(ctx, base\)', lambda m: '%sFpr(ctx, base, %s)' % (m.group(1).capitalize(), m.group(2))),
+    (r'\b__(save|rest)vmx_(\d+)\(ctx, base\)', lambda m: '%sVmx(ctx, base, %s)' % (m.group(1).capitalize(), m.group(2))),
     # stvlx / stvrx store a vector register's bytes by a variable index: from a copy, so that the context itself is
     # only ever reached at constant offsets (a context local to a native leaf then stays in host registers).
     (r'^([\t ]*)(for \(size_t i = 0; i < [^\n]*; i\+\+\)\n[\t ]*Store8\(base, [^\n]*, )ctx\.(v\d+)\.u8\[([^\]\n]*)\]\);',
@@ -852,7 +865,8 @@ def promote_memory(body, label, slots_written):
 
 
 UNSUPPORTED = re.compile(r'\b(REX_MM_|PPC_CALL_INDIRECT|__imp__(?!sub_)(?!\w+\(ctx, base\))|'
-                         r'rex::(?!ppc::simde_mm_vmaddfp)|REX_LOAD_STRING|simde_mm_v(?!maddfp))')
+                         r'rex::(?!ppc::simde_mm_(?:vmaddfp|vnmsubfp|vmsum3fp|vmsum4fp|perm_epi8_)\()|REX_LOAD_STRING|'
+                         r'simde_mm_v(?!maddfp\(|nmsubfp\(|msum3fp\(|msum4fp\())')
 IMPORT = re.compile(r'\b__imp__(?!sub_)(\w+)\(ctx, base\)')
 _EXPORTS = {}
 
@@ -872,16 +886,24 @@ def import_call(name):
     return 'ANY360_CPU_CALL_IMPORT(ctx, base, %s, %d)' % (library, ordinal)
 
 
+HOOK_DECLARATION = re.compile(r'^extern [\w:&<>* ]*?\b(\w+)\(', re.M)
+_HOOKS = set()
+
+
 def unsupported(line):
-    """Whether a statement of the recompiled code is one the model does not take: an instruction it leaves out, or a
-    call to an import the database does not know by ordinal."""
-    return bool(UNSUPPORTED.search(line)) or any(name not in exports() for name in IMPORT.findall(line))
+    """Whether a statement of the recompiled code is one the model does not take: an instruction it leaves out, a call
+    to an import the database does not know by ordinal, or a call to one of the port's own hooks (a function the
+    generated code declares extern; functions() collects them)."""
+    return (bool(UNSUPPORTED.search(line)) or any(name not in exports() for name in IMPORT.findall(line))
+            or any(name in _HOOKS for name in re.findall(r'\b(\w+)\(', line)))
 
 
 def functions(generated):
     found = {}
     for path in sorted(glob.glob(str(Path(generated) / '*_recomp.*.cpp'))):
-        lines = Path(path).read_text(encoding='utf-8', errors='replace').splitlines(keepends=True)
+        text = Path(path).read_text(encoding='utf-8', errors='replace')
+        _HOOKS.update(HOOK_DECLARATION.findall(text))
+        lines = text.splitlines(keepends=True)
         i = 0
         while i < len(lines):
             m = re.match(r'(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL)\((?:__imp__)?sub_([0-9A-F]{8})\)', lines[i])
