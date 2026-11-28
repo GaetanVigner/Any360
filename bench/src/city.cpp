@@ -154,9 +154,10 @@ void PassState(Pm4& s, uint32_t pitch, uint32_t height, uint32_t color_tile, uin
   s.Reg(0x2205, 0);
 }
 
-void Resolve(Pm4& s, uint32_t rect, uint32_t dest, uint32_t pitch, uint32_t height, bool clear_depth, uint32_t clear_color) {
+void Resolve(Pm4& s, uint32_t rect, uint32_t dest, uint32_t pitch, uint32_t height, bool clear_depth, uint32_t clear_color,
+             bool clear = true) {
   s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
-  s.Put({Type0(0x2318, 4), 0u | 1u << 8 | (clear_depth ? 1u << 9 : 0u), dest, pitch | height << 16, 2u | 6u << 7});
+  s.Put({Type0(0x2318, 4), 0u | (clear ? 1u << 8 : 0u) | (clear_depth ? 1u << 9 : 0u), dest, pitch | height << 16, 2u | 6u << 7});
   s.Reg(0x231E, clear_color);
   s.Reg(0x231D, 0xFFFFFF00);
   s.Reg(0x2208, 6);
@@ -164,12 +165,13 @@ void Resolve(Pm4& s, uint32_t rect, uint32_t dest, uint32_t pitch, uint32_t heig
   s.Reg(0x2208, 4);
 }
 
-void Draw(Pm4& s, const uint32_t* matrix, uint32_t tint, uint32_t index_base, uint32_t count) {
+// `predicated`: the draw runs only in the bins SET_BIN_MASK and SET_BIN_SELECT share (predicated tiling).
+void Draw(Pm4& s, const uint32_t* matrix, uint32_t tint, uint32_t index_base, uint32_t count, bool predicated = false) {
   s.Put({Type3(pm4::SET_CONSTANT, 17), 0u << 16 | 0});
   s.Raw(matrix, kMatrixWords);
   s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits((tint & 0xFF) / 255.0f), Bits(((tint >> 8) & 0xFF) / 255.0f),
          Bits(((tint >> 16) & 0xFF) / 255.0f), Bits(1)});
-  s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u | 0u << 6 | count << 16, index_base, count | 1u << 30});
+  s.Put({Type3(pm4::DRAW_INDX, 4, predicated), 0, 4u | 0u << 6 | count << 16, index_base, count | 1u << 30});
 }
 
 // The texel of a facade: a grid of windows, lit or dark by cell, on a wall colour.
@@ -273,6 +275,7 @@ City::City(const CityOptions& options) : options_(options) {
                      {0, false});
   }
   ps_plain_ = t::BuildTexturedPixelShader(1);
+  ps_constant_ = t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false});
 }
 
 void City::Build(const CityMemory& m) const {
@@ -316,6 +319,13 @@ void City::Build(const CityMemory& m) const {
   for (uint32_t r = 0; r < 2; ++r) {
     for (uint32_t i = 0; i < 6; ++i) StoreBe32(m.physical + m.rects + 32 * r + 4 * i, Bits(rects[r][i]));
   }
+  for (uint32_t band = 0; options_.samples > 1 && band < Bands(); ++band) {
+    uint32_t top, rows;
+    Band(band, top, rows);
+    const float w = float(options_.width), t0 = float(top), t1 = float(top + rows);
+    const float rect[6] = {0, t0, w, t0, w, t1};
+    for (uint32_t i = 0; i < 6; ++i) StoreBe32(m.physical + m.rects + kRectBytes + 32 * band + 4 * i, Bits(rect[i]));
+  }
 }
 
 void City::Animate(uint32_t frame, uint32_t begin, uint32_t end, ObjectSlot* slots) const {
@@ -345,6 +355,29 @@ void City::Animate(uint32_t frame, uint32_t begin, uint32_t end, ObjectSlot* slo
     s.tint = Be(0xFF000000u | (160 + (h >> 14 & 95)) | (160 + (h >> 19 & 95)) << 8 | (160 + (h >> 24 & 95)) << 16);
     main.Store(s.main);
     (top * world).Store(s.minimap);
+    // The bands its box reaches on screen (its 8 corners projected); all when a corner is behind the eye.
+    uint32_t bins = 0;
+    if (options_.samples > 1) {
+      float low = 1e30f, high = -1e30f;
+      bool behind = false;
+      for (uint32_t corner = 0; corner < 8; ++corner) {
+        const float p[4] = {corner & 1 ? 0.5f : -0.5f, corner & 2 ? 1.0f : 0.0f, corner & 4 ? 0.5f : -0.5f, 1};
+        float q[4];
+        main.Apply(p, q);
+        if (q[3] <= 0.01f) {
+          behind = true;
+          break;
+        }
+        const float row = (1 - q[1] / q[3]) * 0.5f * float(options_.height);
+        low = std::min(low, row), high = std::max(high, row);
+      }
+      for (uint32_t band = 0; band < Bands(); ++band) {
+        uint32_t band_top, band_rows;
+        Band(band, band_top, band_rows);
+        if (behind || (high >= float(band_top) && low < float(band_top + band_rows))) bins |= 1u << band;
+      }
+    }
+    s.bins = Be(bins);
   }
 }
 
@@ -361,7 +394,57 @@ void City::Stream(uint32_t frame, const CityMemory& m, std::vector<uint32_t>& wr
   }
 }
 
-uint32_t City::MaxFrameDwords() const { return (2 * options_.objects + 8) * 40 + 8192; }
+// A band of the main pass at MSAA (predicated tiling): the surface at its sample count, colour from tile 0 and depth
+// after it, the window offset moving the band's rows to the top of EDRAM (vertices and scissor), the window scissor
+// over the band's rows.
+void TiledPassState(Pm4& s, uint32_t width, uint32_t height, uint32_t top, uint32_t rows, uint32_t msaa, uint32_t samples) {
+  const uint32_t depth_tile = rows * samples * width * 4 / 5120;
+  s.Put({Type0(0x2000, 3), width | msaa << 16, 0, depth_tile});  // RB_SURFACE_INFO, RB_COLOR_INFO, RB_DEPTH_INFO
+  s.Reg(0x2208, 4);
+  s.Put({Type0(0x2100, 4), 0xFFFFFF, 0, 0, 0});
+  s.Reg(0x2206, 0x3F | 1u << 10);
+  s.Put({Type0(0x210F, 6), Bits(width / 2.0f), Bits(width / 2.0f), Bits(-float(height) / 2.0f), Bits(height / 2.0f),
+         Bits(1), Bits(0)});
+  s.Put({Type0(0x200E, 2), 0, height << 16 | width});
+  // PA_SC_WINDOW_OFFSET (y: -top), the window scissor over the band (moved by the offset).
+  s.Put({Type0(0x2080, 3), (uint32_t(-int32_t(top)) & 0x7FFF) << 16, top << 16, (top + rows) << 16 | width});
+  s.Put({Type0(0x2200, 2), 1u << 1 | 1u << 2 | 3u << 4, 0x00010001});
+  s.Put({Type0(0x2209, 3), 0x00010001, 0x00010001, 0x00010001});
+  s.Reg(0x2104, 0xF);
+  s.Reg(0x2205, 1u << 16);  // PA_SU_SC_MODE_CNTL: the window offset moves vertices
+}
+
+uint32_t City::MaxFrameDwords() const {
+  const uint32_t one_pass = (2 * options_.objects + 8) * 40 + 8192;
+  return options_.samples > 1 ? one_pass + (options_.objects + 8) * 48 * Bands() : one_pass;
+}
+
+uint32_t City::Bands() const { return options_.samples == 4 ? 3 : options_.samples == 2 ? 2 : 1; }
+
+void City::Band(uint32_t k, uint32_t& top, uint32_t& rows) const {
+  const uint32_t height = options_.height;
+  if (options_.samples == 4) top = 256 * k, rows = k < 2 ? 256 : height - 512;
+  else if (options_.samples == 2) top = 384 * k, rows = k == 0 ? 384 : height - 384;
+  else top = 0, rows = height;
+}
+
+uint32_t City::QueryBlock(const CityMemory& m, uint32_t frame, uint32_t band, uint32_t group, bool end) {
+  return m.queries + ((((frame & 1) * kMaxBands + band) * kQueryGroups + group) * 2 + (end ? 1 : 0)) * kQueryBlockBytes;
+}
+
+QueryResults City::ReadQueries(const CityMemory& m, uint32_t frame) const {
+  QueryResults r;
+  for (uint32_t band = 0; band < Bands(); ++band) {
+    for (uint32_t group = 0; group < kQueryGroups; ++group) {
+      uint32_t zpass;
+      std::memcpy(&zpass, m.physical + QueryBlock(m, frame, band, group, true) + 16, 4);  // ZPass_A, host order
+      if (zpass == std::byteswap(0xFFFFFEEDu)) continue;  // D3D's marker: not written yet
+      ++r.answered;
+      r.samples += zpass;
+    }
+  }
+  return r;
+}
 
 uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot* slots, uint8_t* out) const {
   Pm4 s{out};
@@ -384,6 +467,75 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
   Resolve(s, m.rects + 32, m.minimap, kMinimapSize, kMinimapSize, false, 0xFF402010);
   // The main view: ground, buildings by texture, the billboard showing the minimap; resolved to the front buffer.
   const uint32_t width = options_.width, height = options_.height;
+  if (options_.samples > 1) {
+    // At MSAA the main pass is larger than EDRAM: predicated tiling, as the XDK splits it. Each band selects its bin,
+    // clears its rows (a full-screen rectangle at the far plane), draws every object predicated by the bins its box
+    // reaches, counts each texture's buildings in an occlusion query, and resolves its depth and its colour to the
+    // band's rows of the depth buffer and the front buffer.
+    const uint32_t msaa = options_.samples == 4 ? 2 : 1, bands = Bands(), all_bins = (1u << bands) - 1;
+    const float extent = grid_ * kSpacing, angle = float(frame) * 0.003f, radius = extent * 0.55f;
+    const float eye[3] = {std::cos(angle) * radius, 60.0f + 30.0f * std::sin(angle * 2.3f), std::sin(angle) * radius};
+    const float at[3] = {0, 10, 0};
+    const Mat vp = Perspective(1.0f, float(width) / float(height), 1.0f, 4.0f * extent) * LookAt(eye, at);
+    uint32_t ground[kMatrixWords], board[kMatrixWords], clear[kMatrixWords];
+    (vp * World(0, 0, 0, extent * 1.5f, 1, extent * 1.5f)).Store(ground);
+    (vp * World(0, 70, 0, 80, 80, 1)).Store(board);
+    Mat screen;  // the billboard quad over the whole screen at the far plane: clip (2x, 2y - 1, w, w)
+    screen.m[0][0] = 2, screen.m[1][1] = 2, screen.m[1][3] = -1, screen.m[2][3] = 1, screen.m[3][3] = 1;
+    screen.Store(clear);
+    const uint32_t ground_indices = m.geometry + kIndexOffset + 2 * kGroundIndexFirst;
+    const uint32_t board_indices = m.geometry + kIndexOffset + 2 * kBillboardIndexFirst;
+    for (uint32_t band = 0; band < bands; ++band) {
+      for (uint32_t group = 0; group < kQueryGroups; ++group) {
+        std::memset(m.physical + QueryBlock(m, frame, band, group, false), 0, kQueryBlockBytes);
+        for (uint32_t word = 8; word < 24; word += 4) StoreBe32(m.physical + QueryBlock(m, frame, band, group, true) + word, 0xFFFFFEED);
+      }
+    }
+    for (uint32_t band = 0; band < bands; ++band) {
+      uint32_t top, rows;
+      Band(band, top, rows);
+      s.Put({Type3(pm4::SET_BIN_SELECT, 2), 0, 1u << band});
+      TiledPassState(s, width, height, top, rows, msaa, options_.samples);
+      vertices();
+      s.Put({Type3(pm4::SET_BIN_MASK, 2), 0, all_bins});
+      s.Shader(1, ps_constant_);
+      s.Reg(0x2200, 1u << 1 | 1u << 2 | 7u << 4);  // z test ALWAYS, z write
+      Draw(s, clear, 0xFF507A9A, board_indices, kQuadIndices, true);
+      s.Reg(0x2200, 1u << 1 | 1u << 2 | 3u << 4);
+      s.Shader(1, ps_plain_);
+      TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false);
+      Draw(s, ground, 0xFFFFFFFF, ground_indices, kQuadIndices, true);
+      TextureFetch(s, m.minimap, TextureKind::k8888, kMinimapSize, true);
+      Draw(s, board, 0xFFFFFFFF, board_indices, kQuadIndices, true);
+      s.Shader(1, ps_tint_);
+      for (uint32_t texture = 0; texture < kTextureCount; ++texture) {
+        s.Reg(0x2325, QueryBlock(m, frame, band, texture, false));  // RB_SAMPLE_COUNT_ADDR: the query's begin block
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        bool bound = false;
+        for (uint32_t i = 0; i < options_.objects; ++i) {
+          if (!slots[i].visible || Be(slots[i].texture) != texture) continue;
+          if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false), bound = true;
+          s.Put({Type3(pm4::SET_BIN_MASK, 2), 0, Be(slots[i].bins)});
+          Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, true);
+        }
+        s.Reg(0x2325, QueryBlock(m, frame, band, texture, true));  // its end block
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+      }
+      const uint32_t rect = m.rects + kRectBytes + 32 * band;
+      // Depth (RB_COPY_CONTROL source 4) to k_24_8, then colour; neither clears (the next band clears its rows).
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      s.Put({Type0(0x2318, 4), 4u, m.depth + top * width * 4, width | rows << 16, 2u | 22u << 7});
+      s.Reg(0x2208, 6);
+      s.Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 8});
+      s.Reg(0x2208, 4);
+      Resolve(s, rect, m.front + top * width * 4, width, rows, false, 0, false);
+    }
+    s.Put({Type3(pm4::SET_BIN_SELECT, 2), 0xFFFFFFFF, 0xFFFFFFFF});
+    s.Put({Type3(pm4::SET_BIN_MASK, 2), 0xFFFFFFFF, 0xFFFFFFFF});
+    s.Reg(0x2205, 0);
+    s.Put({Type0(0x2080, 1), 0});
+    return s.n;
+  }
   PassState(s, width, height, kMainColorTile, kMainDepthTile, true);
   vertices();
   {

@@ -346,6 +346,29 @@ RunSummary BenchGpu::Summary() {
   r.texture_uploads = (b.texture_uploads - a.texture_uploads) / n, r.pipelines = (b.pipelines - a.pipelines) / n;
   r.failed = (b.failed - a.failed) / n;
   r.total_failed = b.failed;
+  {
+    auto per = [&](auto field) { return double(b.*field - a.*field) / n; };
+    auto gpu_kind = [&](vk::GpuKind k) { return double(b.ns_gpu_kind[k] - a.ns_gpu_kind[k]) / ms; };
+    char line[1024];
+    std::snprintf(line, sizeof(line),
+                  "resolves %.1f (on the GPU %.1f, read back %.1f, depth %.1f, written back later %.1f in %.3f ms), "
+                  "MSAA: sample resolves %.1f (%.0f host pixels), samples dropped %.2f / given back %.2f, "
+                  "2x as views: rows into layers %.1f, layers into rows %.1f (%.0f host pixels, %.1f by rows), resolves "
+                  "from the layers %.1f; EDRAM alias copies %.1f, depth into colour %.1f; GPU ms: draws %.3f, resolves %.3f, "
+                  "sample resolves %.3f, depth resolves %.3f, texture copies %.3f, write-backs %.3f, other %.3f",
+                  per(&vk::RendererStats::resolves), per(&vk::RendererStats::resolves_on_gpu),
+                  per(&vk::RendererStats::resolves_read_back), per(&vk::RendererStats::resolves_depth),
+                  per(&vk::RendererStats::resolve_write_backs), double(b.ns_write_backs - a.ns_write_backs) / ms,
+                  per(&vk::RendererStats::sample_resolves), per(&vk::RendererStats::sample_resolve_pixels),
+                  per(&vk::RendererStats::samples_dropped), per(&vk::RendererStats::samples_given_back),
+                  per(&vk::RendererStats::view_loads), per(&vk::RendererStats::view_resolves),
+                  per(&vk::RendererStats::view_resolve_pixels), per(&vk::RendererStats::view_copies_by_rows),
+                  per(&vk::RendererStats::view_direct_resolves), per(&vk::RendererStats::edram_alias_copies),
+                  per(&vk::RendererStats::edram_depth_to_colour), gpu_kind(vk::kGpuDraws), gpu_kind(vk::kGpuResolves),
+                  gpu_kind(vk::kGpuSampleResolves), gpu_kind(vk::kGpuDepthResolves), gpu_kind(vk::kGpuTextureCopies),
+                  gpu_kind(vk::kGpuWriteBacks), gpu_kind(vk::kGpuOther));
+    r.profile = line;
+  }
   const sys::AllocCounts allocs = sys::ProcessAllocations() - s.run_allocs;
   r.allocations = double(allocs.count) / n, r.allocated_bytes = double(allocs.bytes) / n;
   return r;

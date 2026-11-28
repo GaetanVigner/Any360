@@ -35,6 +35,9 @@ struct TitleResult {
   double main_ms = 0;          // the main thread's work a frame (animation jobs, streaming, allocations), waits excluded
   double render_ms = 0;        // the render thread's work a frame (the command buffer, the ring), waits excluded
   double kernel_calls = 0;     // system calls a frame
+  // msaa, a frame: occlusion queries the title read two frames later (all, when the GPU answered every one), those
+  // already answered when polled one frame later, and their samples summed.
+  double queries_read = 0, queries_next_frame = 0, query_samples = 0;
 };
 constexpr uint32_t kAudioHashFrames = 64;
 

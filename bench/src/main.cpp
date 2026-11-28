@@ -68,6 +68,7 @@ int main(int argc, char** argv) {
     const std::string a = argv[i];
     auto next = [&]() -> const char* { return i + 1 < argc ? argv[++i] : ""; };
     if (a == "--scene") scene = next();
+    else if (a == "--samples") title.city.samples = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--frames") title.frames = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--warmup") title.warmup = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--objects") title.city.objects = uint32_t(std::strtoul(next(), nullptr, 10));
@@ -96,8 +97,12 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
-  if (scene != "city") {
-    std::printf("any360_bench: unknown scene %s (scenes: city)\n", scene.c_str());
+  if (scene == "msaa") {
+    if (title.city.samples != 2) title.city.samples = 4;
+  } else if (scene == "city") {
+    title.city.samples = 1;
+  } else {
+    std::printf("any360_bench: unknown scene %s (scenes: city, msaa)\n", scene.c_str());
     return 2;
   }
   if (!check.empty() || !write_expected.empty()) gpu_options.async_pipelines = false;  // every frame drawn whole
@@ -153,6 +158,14 @@ int main(int argc, char** argv) {
               s.draws, s.resolves, s.texture_uploads, s.pipelines, result.kernel_calls, double(result.write_faults) / n,
               double(result.pm4_dwords) / n, s.allocations, s.allocated_bytes, (unsigned long long)result.audio_frames, (unsigned long long)result.vblanks,
               (unsigned long long)s.total_failed);
+  if (title.city.samples > 1) {
+    const uint32_t bands = title.city.samples == 4 ? 3u : 2u;
+    std::printf("any360_bench: msaa %ux in %u predicated tiles: %u occlusion queries a frame, %.1f read (%.1f answered when "
+                "polled a frame later), %.0f samples passed a frame\n",
+                title.city.samples, bands, bands * kQueryGroups, result.queries_read, result.queries_next_frame,
+                result.query_samples);
+  }
+  std::printf("any360_bench: a frame's renderer paths: %s\n", s.profile.c_str());
   std::printf("any360_bench: hashes: command stream %s, audio %s\n", Hex(result.pm4_hash).c_str(), Hex(result.audio_hash).c_str());
 
   if (!json.empty()) {
@@ -177,6 +190,7 @@ int main(int argc, char** argv) {
   const std::vector<uint32_t> thumb = read ? Thumbnail(pixels, width, height) : std::vector<uint32_t>{};
   if (!write_expected.empty()) {
     std::ofstream out(write_expected);
+    if (scene != "city") out << "scene " << scene << "\nsamples " << title.city.samples << "\n";
     out << "frames " << title.frames << "\nobjects " << title.city.objects << "\npm4_hash " << Hex(result.pm4_hash)
         << "\naudio_hash " << Hex(result.audio_hash) << "\nthumbnail ";
     for (uint32_t v : thumb) {
@@ -199,8 +213,16 @@ int main(int argc, char** argv) {
     const auto it = expected.find(key);
     return it == expected.end() ? std::string() : it->second;
   };
-  expect(value("frames") == std::to_string(title.frames) && value("objects") == std::to_string(title.city.objects),
-         "the expected file's run (" + value("frames") + " frames, " + value("objects") + " objects) is this run's");
+  const std::string expected_scene = value("scene").empty() ? "city" : value("scene");
+  const std::string expected_samples = value("samples").empty() ? "1" : value("samples");
+  expect(expected_scene == scene && expected_samples == std::to_string(title.city.samples) &&
+             value("frames") == std::to_string(title.frames) && value("objects") == std::to_string(title.city.objects),
+         "the expected file's run (" + expected_scene + " " + expected_samples + "x, " + value("frames") + " frames, " +
+             value("objects") + " objects) is this run's");
+  if (title.city.samples > 1) {
+    const double queries = double((title.city.samples == 4 ? 3u : 2u) * kQueryGroups);
+    expect(result.queries_read == queries, "every occlusion query answered and read by the title");
+  }
   expect(result.frames == title.frames, "every frame swapped (" + std::to_string(result.frames) + ")");
   expect(s.total_failed == 0, "no draw failed");
   expect(value("pm4_hash") == Hex(result.pm4_hash), "the command stream is the expected one (deterministic title)");

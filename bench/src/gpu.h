@@ -46,6 +46,8 @@ struct RunSummary {
   double draws = 0, resolves = 0, texture_uploads = 0, pipelines = 0, failed = 0;
   // Host heap allocations a frame, every thread of the process (any360/sys/alloc_meter.h): calls and bytes.
   double allocations = 0, allocated_bytes = 0;
+  // A frame's resolves by kind, the MSAA sample paths, EDRAM copies and the GPU's time by kind of work.
+  std::string profile;
   uint64_t total_failed = 0;
   std::string device;
 };

@@ -30,7 +30,7 @@ optimise Any360's generic subsystems on a workload that repeats exactly, without
 | Scene | What it runs | State |
 |---|---|---|
 | `city` | A grid of procedural buildings (2,000 objects by default, about 1,300 visible a frame plus 512 in a minimap pass), 16 textures (8 DXT1, 4 DXT5, 4 8888, all tiled), one rewritten by the CPU every frame and a DXT1 one every 60 frames (watched writes), a 256x256 minimap pass resolved to a texture and sampled by a billboard, a depth-tested 1280x720 main pass resolved to the front buffer with colour and depth clears, `VdSwap`. Two animation workers driven by events, a render thread fed through semaphores, a critical section, allocation churn. Audio: a render driver client mixing procedural voices, 6 channels, at the audio clock | done |
-| `msaa` | the city at 2x/4x MSAA with predicated tiling (2 and 3 bands), depth resolve, occlusion queries | planned |
+| `msaa` | The city with its main pass at 2x or 4x MSAA (`--samples 2\|4`), larger than EDRAM, so in predicated tiles as the XDK splits it: 2 bands at 2x (384 + 336 rows), 3 at 4x (256 + 256 + 208; a 256-row band's colour and depth fill EDRAM's 10 MB). Each band: SET_BIN_SELECT, the surface at its sample count with the window offset moving the band's rows to EDRAM's top, a clear (a full-screen rectangle at the far plane), the ground and billboard, every building's SET_BIN_MASK (the bands its projected box reaches, computed by the animation workers) and its predicated draw, an occlusion query (EVENT_WRITE_ZPD) around each texture's buildings, then its depth resolved (k_24_8) and its colour resolved to the band's rows of the front buffer. The title polls the queries as D3D's GetData does: the last frame's when it writes a frame, and the frame before's, which the fence says are done, before it reuses their blocks | done |
 | `hdr` | k_2_10_10_10_FLOAT / 16_16_16_16 targets with exponent bias, mip chains, bloom-like resolve chains | planned |
 | `jobs` | main, render and worker threads with job queues, spin locks, `Sleep(0)` pacing, heap churn | planned |
 | `stream` | a procedural pack file streamed with overlapped `NtReadFile` into textures | planned |
@@ -45,9 +45,10 @@ any360_bench --frames 1200            # headless, uncapped
 any360_bench --window --frames 0      # in a window (frames 0: until closed)
 any360_bench --gpu Radeon --objects 4000 --workers 4 --json run.json
 any360_bench --any360_cpu_affinity=0x3 --any360_gpu_device=Radeon   # the small configuration
+any360_bench --scene msaa --samples 2  # the city at 2x MSAA in 2 predicated tiles
 ```
 
-Options: `--scene city`, `--any360_cpu_affinity=MASK` (kept on those processors, as the titles' option),
+Options: `--scene city|msaa`, `--samples 2|4` (msaa, 4 by default), `--any360_cpu_affinity=MASK` (kept on those processors, as the titles' option),
 `--any360_gpu_device=NAME` (as `--gpu`), `--frames N`, `--warmup N` (frames before the measure, 120), `--objects N`, `--workers N`
 (1-4), `--window`, `--gpu NAME`, `--sync-renderer` (no asynchronous renderer), `--sync-pipelines` (every pipeline
 compiled before its draw), `--report-seconds S`, `--json FILE`, `--check FILE`, `--write-expected FILE`.
@@ -59,6 +60,10 @@ compiled before its draw), `--report-seconds S`, `--json FILE`, `--check FILE`, 
   median ..., 10% low ..., 1% low ...; slowest frame ...; <n> MB private; CPU <n>% of a core, <n>% of the <n> allowed
   (mask ...); GPU <n>% (system), <n>% (batches)`, the usage text every runtime writes (`any360/host/usage.h`), which
   `tools/frame_lows.py` turns into CPU%, GPU% and FPS per CPU% and per GPU%.
+- At the end, a line of the renderer's paths a frame: resolves by kind (on the GPU, read back, depth, written back
+  later), the MSAA sample paths (host samples resolved, dropped and given back; 2x drawn as views: copies between
+  rows and layers), EDRAM copies between surfaces and the GPU's time by kind of work. The msaa scene adds its tiles,
+  its queries a frame, those the title read, those already answered a frame later, and the samples they passed.
 - At the end, over the measured frames: FPS, median, 10% and 1% lows, slowest frame; the same usage (CPU% of a core and
   of the allowed processors, GPU% as the system counts it and as the renderer's batches measure it), FPS per CPU% and per GPU%, private memory; ms a frame of
   the title's main and render threads (their waits excluded), the command processor, the renderer's thread, the
@@ -76,8 +81,9 @@ compiled before its draw), `--report-seconds S`, `--json FILE`, `--check FILE`, 
 
 ## Tests
 
-`any360_bench --frames 240 --check bench/expected/city.txt` runs in `layer\sys\test.ps1`, and again under the Vulkan
-validation layer on each GPU given (0 validation messages). It checks that every frame was swapped and no draw failed,
+`any360_bench --frames 240 --check bench/expected/<scene>.txt` runs in `layer\sys\test.ps1` for each scene (`city.txt`,
+`msaa2.txt`, `msaa4.txt`), and each scene again under the Vulkan validation layer on each GPU given (0 validation
+messages). The msaa scene also checks that the title read every occlusion query. It checks that every frame was swapped and no draw failed,
 that the title is deterministic (the command stream's and the audio's hashes), that the CPU's texture writes reached
 the renderer through the write watch, that the last frame matches the expected picture (a 32x18 thumbnail, 12 of 255
 at most apart: GPUs filter differently) and that the process's memory stays bounded.

@@ -129,8 +129,11 @@ try {
     $bench = Join-Path $BuildDir 'bench/any360_bench.exe'
     $benchExpected = Join-Path $Root 'bench/expected'
     if (Test-Path $bench) {
-        & $bench --frames 240 --timeout 120 --check (Join-Path $benchExpected 'city.txt') | Select-String 'any360_bench: (check|scene|[0-9.]+ FPS|[0-9]+ failing|TIMEOUT)' | Out-Host
-        if ($LASTEXITCODE) { throw "any360_bench city failed ($LASTEXITCODE)" }
+        foreach ($scene in @(@('city', 'city.txt'), @('msaa --samples 2', 'msaa2.txt'), @('msaa --samples 4', 'msaa4.txt'))) {
+            $scene_args = @('--scene') + ($scene[0] -split ' ') + @('--frames', '240', '--timeout', '120', '--check', (Join-Path $benchExpected $scene[1]))
+            & $bench @scene_args | Select-String 'any360_bench: (check|scene|[0-9.]+ FPS|[0-9]+ failing|TIMEOUT)' | Out-Host
+            if ($LASTEXITCODE) { throw "any360_bench $($scene[0]) failed ($LASTEXITCODE)" }
+        }
     }
     $capture = Join-Path $BuildDir 'gfx/gfx_render_tests.a360cap'
     & (Join-Path $BuildDir 'gfx/gfx_render_tests.exe') --copy --capture $capture | Out-Host
@@ -155,12 +158,14 @@ try {
                     if ($errors.Count) { ($out | Select-String -SimpleMatch 'VUID' | Select-Object -First 5) | Out-Host; throw "$($test): validation errors on '$gpu'" }
                 }
                 if (Test-Path $bench) {
-                    $bench_args = @('--frames', '120', '--sync-pipelines', '--timeout', '240'); if ($gpu) { $bench_args = @($gpu) + $bench_args }
-                    $out = & $bench @bench_args 2>&1 | ForEach-Object { "$_" }
-                    if ($LASTEXITCODE) { $out | Out-Host; throw "any360_bench failed under validation on '$gpu' ($LASTEXITCODE)" }
-                    $errors = @($out | Select-String -SimpleMatch 'Validation Error')
-                    "any360_bench: validation layer on $(if ($gpu) { $gpu } else { 'the default GPU' }), $($errors.Count) validation messages" | Out-Host
-                    if ($errors.Count) { ($out | Select-String -SimpleMatch 'VUID' | Select-Object -First 5) | Out-Host; throw "any360_bench: validation errors on '$gpu'" }
+                    foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4')) {
+                        $bench_args = @('--scene') + ($scene -split ' ') + @('--frames', '120', '--sync-pipelines', '--timeout', '240'); if ($gpu) { $bench_args = @($gpu) + $bench_args }
+                        $out = & $bench @bench_args 2>&1 | ForEach-Object { "$_" }
+                        if ($LASTEXITCODE) { $out | Out-Host; throw "any360_bench $scene failed under validation on '$gpu' ($LASTEXITCODE)" }
+                        $errors = @($out | Select-String -SimpleMatch 'Validation Error')
+                        "any360_bench $($scene): validation layer on $(if ($gpu) { $gpu } else { 'the default GPU' }), $($errors.Count) validation messages" | Out-Host
+                        if ($errors.Count) { ($out | Select-String -SimpleMatch 'VUID' | Select-Object -First 5) | Out-Host; throw "any360_bench $($scene): validation errors on '$gpu'" }
+                    }
                 }
             }
         } finally {

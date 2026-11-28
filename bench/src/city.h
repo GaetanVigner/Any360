@@ -26,7 +26,9 @@ struct CityMemory {
   uint32_t textures[kTextureCount] = {};
   uint32_t minimap = 0;  // the minimap pass's resolve destination, sampled by the billboard
   uint32_t front = 0;    // the front buffer
-  uint32_t rects = 0;    // the resolve rectangles (main, minimap)
+  uint32_t rects = 0;    // the resolve rectangles (main, minimap, then the bands')
+  uint32_t depth = 0;    // msaa: the main pass's depth resolved, band by band
+  uint32_t queries = 0;  // msaa: the occlusion queries' blocks (QueryBlock)
 };
 uint32_t GeometryBytes();
 constexpr uint32_t kRectBytes = 64;
@@ -34,6 +36,18 @@ constexpr uint32_t kRectBytes = 64;
 struct CityOptions {
   uint32_t objects = 2000;
   uint32_t width = 1280, height = 720;
+  // 1: the city scene. 2 or 4: the msaa scene, the main pass at that MSAA in predicated tiles (Bands).
+  uint32_t samples = 1;
+};
+
+// The msaa scene's occlusion queries: one a texture's buildings and a band, begin and end blocks of 32 bytes (D3D's
+// layout: Total, ZFail, ZPass, StencilFail; A and B), two sets used by alternate frames.
+constexpr uint32_t kMaxBands = 3, kQueryGroups = kTextureCount, kQueryBlockBytes = 0x40;
+constexpr uint32_t kQueryBytes = 2 * kMaxBands * kQueryGroups * 2 * kQueryBlockBytes;
+// What the title read of a frame's queries.
+struct QueryResults {
+  uint32_t answered = 0;  // end blocks the GPU had written
+  uint64_t samples = 0;   // their ZPass counts summed
 };
 
 // Per object, written by the workers each frame: visible (main view), the main and minimap matrices (rows of
@@ -42,7 +56,7 @@ struct ObjectSlot {
   uint32_t visible;  // big-endian 0/1
   uint32_t texture;  // big-endian
   uint32_t tint;     // big-endian packed RGBA8, expanded by the render thread
-  uint32_t pad;
+  uint32_t bins;     // big-endian: the bands (msaa) its box reaches on screen, bit per band
   uint32_t main[kMatrixWords];
   uint32_t minimap[kMatrixWords];
 };
@@ -65,6 +79,14 @@ class City {
   uint32_t WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot* slots, uint8_t* out) const;
   // An upper bound of WriteFrame's dwords.
   uint32_t MaxFrameDwords() const;
+  // The msaa scene's predicated tiles: how many, and band `k`'s first row and rows (32-row aligned, each colour and
+  // depth band within EDRAM's 10 MB: 2 bands at 2x, 3 at 4x). One band of the whole height at 1x.
+  uint32_t Bands() const;
+  void Band(uint32_t k, uint32_t& top, uint32_t& rows) const;
+  // The physical address of query `group`'s block for band `band` in the set of `frame` (end: its end block).
+  static uint32_t QueryBlock(const CityMemory& m, uint32_t frame, uint32_t band, uint32_t group, bool end);
+  // Polls `frame`'s queries as D3D's GetData does: the end blocks the GPU has written and their counts.
+  QueryResults ReadQueries(const CityMemory& m, uint32_t frame) const;
   // The swap's front buffer fetch constant (6 dwords, the front buffer's virtual address), as a title gives VdSwap.
   void FrontBufferFetch(uint32_t front_virtual, uint32_t out[6]) const;
 
@@ -74,7 +96,7 @@ class City {
  private:
   CityOptions options_;
   uint32_t grid_ = 0;
-  std::vector<uint32_t> vs_, ps_tint_, ps_plain_;
+  std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_;
 };
 
 }  // namespace any360::bench

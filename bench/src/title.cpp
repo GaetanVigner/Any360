@@ -79,6 +79,8 @@ struct Title {
   std::vector<uint32_t> written;
   // Where each title thread is (main, render, workers): the wait it is in, or "running".
   std::atomic<const char*> sites[2 + kMaxWorkers] = {};
+  // msaa: the occlusion queries read (GetData-style), a frame later when the GPU had answered, else two.
+  uint64_t queries_read = 0, queries_answered_next_frame = 0, query_samples = 0, query_frames = 0;
 };
 Title* g_title = nullptr;
 
@@ -182,6 +184,15 @@ void RenderThread(PPCContext& ctx, uint8_t*) {
       const Site site(kRenderSite, "yielding until the fence of two frames ago");
       while (frame >= 2 && G().Load32(t.fence) < frame - 1) Yield(ctx);
     }
+    if (t.o.city.samples > 1) {
+      // The occlusion queries, polled as D3D's GetData: last frame's, answered if the GPU got there; the frame
+      // before's, which the fence says are done, read before this frame reuses their blocks.
+      if (frame >= 1) t.queries_answered_next_frame += t.city.ReadQueries(t.mem, frame - 1).answered;
+      if (frame >= 2) {
+        const QueryResults done = t.city.ReadQueries(t.mem, frame - 2);
+        t.queries_read += done.answered, t.query_samples += done.samples, ++t.query_frames;
+      }
+    }
     const uint32_t cb = frame & 1;
     const uint32_t dwords = t.city.WriteFrame(frame, t.mem, reinterpret_cast<const ObjectSlot*>(G().host(t.slots[frame & 1])),
                                               G().host(t.command_buffers[cb]));
@@ -267,6 +278,10 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     G().Store32(kAllocSize, c.objects * uint32_t(sizeof(ObjectSlot)));
     Call(ctx, kNtAllocateVirtualMemory, {kAllocBase, kAllocSize, 0x3000 /* reserve, commit */, 4, 0});
     slots = G().Load32(kAllocBase);
+  }
+  if (c.samples > 1) {
+    t.mem.queries = Physical(ctx, misc) + 0x4000;
+    t.mem.depth = Physical(ctx, AllocatePhysical(ctx, c.width * c.height * 4));
   }
   Trace("memory", t.ring);
   t.city.Build(t.mem);
@@ -469,6 +484,11 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   result.audio_hash = sink.hash();
   result.audio_frames = sink.frames();
   result.vblanks = title.vblanks.load();
+  if (title.query_frames) {
+    result.queries_read = double(title.queries_read) / double(title.query_frames);
+    result.queries_next_frame = double(title.queries_answered_next_frame) / double(title.query_frames);
+    result.query_samples = double(title.query_samples) / double(title.query_frames);
+  }
   result.write_faults = space.write_faults();
   const double frames = std::max(1u, result.frames);
   result.main_ms = title.main_ns / frames / 1e6;
