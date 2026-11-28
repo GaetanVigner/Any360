@@ -4,9 +4,19 @@
 // touched must match, a run that stops at its bound (steps or call depth) must stop at the same point in both, and
 // both must call the runtime's hooks (global lock, time base, traps, imports: cpu_hooks.h) the same way, in order.
 //
-//   cpu_e2e_tests [states a function] [trace]
+// It also measures the blocks of the translated functions its states reach: each state first runs the copy of the
+// translation with block marks (cpu_e2e_blocks.h, ANY360_CPU_BLOCK) from the same memory, then the two versions
+// compared, which carry no marks. After the plain states of every pair, each translated function (root or callee)
+// whose own blocks are not all reached runs aimed states, its versions called directly: registers and memory drawn
+// from the constants its tree compares against (cpu_e2e.py), up to the same bounds.
+//
+//   cpu_e2e_tests [states a pair] [trace] [plain] [blocks=<file>]
+//     plain: the plain states only; blocks=<file>: every block (id, function, its statements' lines in
+//     cpu_e2e_translated.h, state)
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <set>
 #include <string>
 
 #include "cpu_e2e_steps.h"
@@ -17,60 +27,163 @@ using namespace any360::cpu::test;
 namespace e2e = any360::cpu::e2e;
 
 constexpr uint64_t kSteps = 1 << 14;
+constexpr uint32_t kAimedStates = 192;
+constexpr size_t kBlockCount = sizeof e2e::kBlocks / sizeof e2e::kBlocks[0];
+static_assert(kBlockCount <= kMaxBlocks);
+
+namespace {
+
+struct Counts {
+  uint64_t runs = 0, stopped = 0, aimed_runs = 0, aimed_functions = 0;
+};
+
+struct Reach {
+  size_t live = 0, reached = 0, dead = 0;
+};
+
+Reach Measure() {
+  Reach r;
+  for (size_t b = 0; b < kBlockCount; ++b) {
+    if (e2e::kBlocks[b].dead) {
+      ++r.dead;
+    } else {
+      ++r.live;
+      r.reached += g_blocks[b] != 0;
+    }
+  }
+  return r;
+}
+
+e2e::Function Marked(uint32_t address) {
+  for (const e2e::FunctionBlocks& f : e2e::kFunctions) {
+    if (f.address == address) return f.marked;
+  }
+  return nullptr;
+}
+
+bool LeavesBlocks(const e2e::FunctionBlocks& f) {
+  for (uint32_t b = f.first_block; b < f.first_block + f.blocks; ++b) {
+    if (!e2e::kBlocks[b].dead && !g_blocks[b]) return true;
+  }
+  return false;
+}
+
+}  // namespace
 
 int main(int argc, char** argv) {
   const uint32_t states = argc > 1 ? uint32_t(std::stoul(argv[1])) : 64;
-  const bool trace = argc > 2 && std::string(argv[2]) == "trace";
+  bool trace = false, plain = false;
+  const char* blocks_file = nullptr;
+  for (int a = 2; a < argc; ++a) {
+    if (std::strcmp(argv[a], "trace") == 0) trace = true;
+    if (std::strcmp(argv[a], "plain") == 0) plain = true;
+    if (std::strncmp(argv[a], "blocks=", 7) == 0) blocks_file = argv[a] + 7;
+  }
   Space translated_space(11), reference_space(11);
   const Memory translated_memory{translated_space.base()}, reference_memory{reference_space.base()};
-  uint64_t instructions = 0, runs = 0, stopped = 0;
-  int failed_functions = 0;
+  std::set<uint32_t> failed;
+  int printed = 0;
+  Counts counts;
+
+  auto run = [&](uint32_t address, e2e::Function translated_function, e2e::Function reference_function,
+                 e2e::Function marked_function, const Ctx& input, uint32_t seed, uint32_t s) {
+    if (trace) std::fprintf(stderr, "sub_%08X state %u\n", address, s);
+    Ctx marked = input;
+    const HookCounts hook_counts = g_hook_counts;
+    const uint64_t indirect_calls = g_indirect_calls;
+    ResetHooks(seed);
+    RunFrom([&](Ctx& c) { RunWithin(kSteps, [&] { marked_function(c, translated_memory); }); }, marked);
+    translated_space.Reset();
+    g_hook_counts = hook_counts;
+    g_indirect_calls = indirect_calls;
+    Ctx translated = input, reference = input;
+    bool translated_ends = false, reference_ends = false;
+    ResetHooks(seed);
+    RunFrom([&](Ctx& c) { translated_ends = RunWithin(kSteps, [&] { translated_function(c, translated_memory); }); },
+            translated);
+    const uint64_t translated_hooks = g_hook_trace;
+    ResetHooks(seed);
+    RunFrom([&](Ctx& c) { reference_ends = RunWithin(kSteps, [&] { reference_function(c, reference_memory); }); },
+            reference);
+    const std::string registers = Differences(translated, reference);
+    uint32_t where = 0;
+    const bool memory = MemoryDiffers(translated_space, reference_space, &where);
+    const bool hooks = translated_hooks != g_hook_trace;
+    const bool differ = !registers.empty() || memory || hooks || translated_ends != reference_ends;
+    if (differ) failed.insert(address);
+    if (differ && printed++ < 40) {
+      std::printf("FAILED sub_%08X state %u:%s", address, s, registers.c_str());
+      if (memory) std::printf(" memory at %08X", where);
+      if (hooks) std::printf(" runtime hooks");
+      if (translated_ends != reference_ends) std::printf(" one version reached its bound");
+      std::printf("\n");
+    }
+    counts.stopped += !reference_ends;
+    translated_space.Reset();
+    reference_space.Reset();
+    ++counts.runs;
+  };
+
+  uint64_t instructions = 0;
   for (const e2e::Pair& pair : e2e::kPairs) {
-    int failed = 0;
     for (uint32_t s = 0; s < states; ++s) {
-      if (trace) std::fprintf(stderr, "sub_%08X state %u\n", pair.address, s);
-      const Ctx input = RandomState(pair.address ^ (s * 0x01000193u));
-      Ctx translated = input, reference = input;
-      bool translated_ends = false, reference_ends = false;
-      const uint32_t seed = pair.address ^ s;
-      ResetHooks(seed);
-      RunFrom([&](Ctx& c) { translated_ends = RunWithin(kSteps, [&] { pair.translated(c, translated_memory); }); },
-              translated);
-      const uint64_t translated_hooks = g_hook_trace;
-      ResetHooks(seed);
-      RunFrom([&](Ctx& c) { reference_ends = RunWithin(kSteps, [&] { pair.reference(c, reference_memory); }); },
-              reference);
-      const std::string registers = Differences(translated, reference);
-      uint32_t where = 0;
-      const bool memory = MemoryDiffers(translated_space, reference_space, &where);
-      const bool hooks = translated_hooks != g_hook_trace;
-      if ((!registers.empty() || memory || hooks || translated_ends != reference_ends) && failed++ < 2) {
-        std::printf("FAILED sub_%08X state %u:%s", pair.address, s, registers.c_str());
-        if (memory) std::printf(" memory at %08X", where);
-        if (hooks) std::printf(" runtime hooks");
-        if (translated_ends != reference_ends) std::printf(" one version reached its bound");
-        std::printf("\n");
-      }
-      stopped += !reference_ends;
-      translated_space.Reset();
-      reference_space.Reset();
-      ++runs;
+      run(pair.address, pair.translated, pair.reference, Marked(pair.address), RandomState(pair.address ^ (s * 0x01000193u)),
+          pair.address ^ s, s);
     }
     instructions += pair.instructions;
-    if (failed) ++failed_functions;
   }
+  const Reach before = Measure();
+
+  if (!plain) {
+    for (const e2e::FunctionBlocks& f : e2e::kFunctions) {
+      if (!LeavesBlocks(f)) continue;
+      const uint32_t* values = f.constants ? &e2e::kConstants[f.first_constant] : nullptr;
+      translated_space.Aim(values, f.constants);
+      reference_space.Aim(values, f.constants);
+      ++counts.aimed_functions;
+      for (uint32_t s = 0; s < kAimedStates; ++s) {
+        const uint32_t seed = f.address ^ ((states + s) * 0x01000193u) ^ 0xA1u;
+        run(f.address, f.translated, f.reference, f.marked, AimedState(seed, values, f.constants), seed, states + s);
+        ++counts.aimed_runs;
+      }
+      translated_space.Aim(nullptr, 0);
+      reference_space.Aim(nullptr, 0);
+    }
+  }
+  const Reach after = Measure();
+
+  size_t partial = 0;
+  for (const e2e::FunctionBlocks& f : e2e::kFunctions) partial += LeavesBlocks(f);
+  if (blocks_file) {
+    if (FILE* out = std::fopen(blocks_file, "w")) {
+      for (size_t b = 0; b < kBlockCount; ++b) {
+        const e2e::Block& block = e2e::kBlocks[b];
+        std::fprintf(out, "%zu sub_%08X %u %u %s\n", b, e2e::kFunctions[block.function].address, block.first_line,
+                     block.last_line, block.dead ? "dead" : g_blocks[b] ? "reached" : "unreached");
+      }
+      std::fclose(out);
+    }
+  }
+
   const size_t pairs = sizeof e2e::kPairs / sizeof e2e::kPairs[0];
+  const size_t functions = sizeof e2e::kFunctions / sizeof e2e::kFunctions[0];
   std::printf("cpu_e2e_tests: %s, %zu functions (%llu instructions; %u vector ones with their callees) of the %u both "
               "versions take (%u more left out: an older recompiler's), %llu runs "
               "(%llu stopped at %llu steps or %d calls deep), %llu indirect calls, %llu import calls, %llu traps, "
               "%llu global lock checks / enters / leaves %llu / %llu, %llu time base reads: %s\n",
               e2e::kTitle, pairs, (unsigned long long)instructions, e2e::kVectorInstructions, e2e::kCandidates,
-              e2e::kOlderRecompiler, (unsigned long long)runs,
-              (unsigned long long)stopped, (unsigned long long)kSteps, kMaxDepth, (unsigned long long)g_indirect_calls,
-              (unsigned long long)g_hook_counts.imports, (unsigned long long)g_hook_counts.traps,
-              (unsigned long long)g_hook_counts.lock_checks, (unsigned long long)g_hook_counts.lock_enters,
-              (unsigned long long)g_hook_counts.lock_leaves, (unsigned long long)g_hook_counts.timebase_reads,
-              failed_functions ? (std::to_string(failed_functions) + " functions differ").c_str()
-                               : "all match the reference");
-  return failed_functions ? 1 : 0;
+              e2e::kOlderRecompiler, (unsigned long long)counts.runs,
+              (unsigned long long)counts.stopped, (unsigned long long)kSteps, kMaxDepth,
+              (unsigned long long)g_indirect_calls, (unsigned long long)g_hook_counts.imports,
+              (unsigned long long)g_hook_counts.traps, (unsigned long long)g_hook_counts.lock_checks,
+              (unsigned long long)g_hook_counts.lock_enters, (unsigned long long)g_hook_counts.lock_leaves,
+              (unsigned long long)g_hook_counts.timebase_reads,
+              failed.empty() ? "all match the reference" : (std::to_string(failed.size()) + " functions differ").c_str());
+  std::printf("cpu_e2e_tests: blocks reached by %u states a pair: %zu of %zu (%.1f%%); with %llu aimed states on the "
+              "%llu functions that left blocks: %zu (%.1f%%); %zu dead blocks (after a branch, no label) not counted; "
+              "%zu of %zu translated functions still leave blocks\n",
+              states, before.reached, before.live, 100.0 * double(before.reached) / double(before.live),
+              (unsigned long long)counts.aimed_runs, (unsigned long long)counts.aimed_functions, after.reached,
+              100.0 * double(after.reached) / double(after.live), after.dead, partial, functions);
+  return failed.empty() ? 0 : 1;
 }

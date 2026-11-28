@@ -65,6 +65,17 @@ inline Ctx RandomState(uint32_t seed) {
   return ctx;
 }
 
+// RandomState(seed) with about half of r3-r12 and r14-r31 drawn from values (Variant of one), the rest as drawn.
+inline Ctx AimedState(uint32_t seed, const uint32_t* values, uint32_t count) {
+  Ctx ctx = RandomState(seed);
+  if (!count) return ctx;
+  for (int r = 3; r < 32; ++r) {
+    const uint32_t h = Hash(uint32_t(r), seed ^ 0xA1A1u);
+    if (r != 13 && (h & 1)) ctx.Gpr(r).u64 = Variant(values[(h >> 8) % count], h >> 1);
+  }
+  return ctx;
+}
+
 // Runs f on ctx with the host's floating-point mode the context's (the flush mode it enters with), then puts the
 // thread's mode back.
 template <typename F>

@@ -1554,6 +1554,58 @@ void KnownDifferences(const Memory& m) {
               "older recompiler's, Mirror's Edge's reference)\n", Word(c.v18, 0), std::bit_cast<uint32_t>(twice));
 }
 
+// The e2e test's aimed states (cpu_space.h, cpu_test.h): the variants of a value, the memory two spaces aimed alike
+// fill, and the registers an aimed state draws.
+void AimedDraws(Space& a, Space& b) {
+  CHECK(Replicated(0x3D) == 0x3D3D3D3Du);
+  CHECK(Replicated(0x1234) == 0x12341234u);
+  CHECK(Replicated(0x12345) == 0x12345u);
+  uint32_t seen[8] = {};
+  for (uint32_t h = 0; h < 64; ++h) seen[h & 7] = Variant(0x3D, h);
+  CHECK(seen[0] == 0x3D && seen[1] == 0x3E && seen[2] == 0x3C && (seen[3] & ~0x3Du) == 0);
+  CHECK(seen[4] == 0x3D3D3D3Du && seen[5] == 0x3D3D3D3Du && seen[6] == 0x3E3E3E3Eu && seen[7] == 0x3C3C3C3Cu);
+
+  static constexpr uint32_t kValues[] = {0x3D, 0xFF00};
+  const uint32_t page = kWindow / kPage;
+  std::vector<uint8_t> plain(a.Page(page), a.Page(page) + kPage);
+  a.Reset();
+  a.Aim(kValues, 2);
+  b.Aim(kValues, 2);
+  CHECK(std::memcmp(a.Page(page), b.Page(page), kPage) == 0);
+  CHECK(std::memcmp(a.Page(page), plain.data(), kPage) != 0);
+  uint32_t aimed = 0;
+  for (uint32_t i = 0; i < kPage; i += 4) {
+    const uint32_t w = Load32(Memory{a.base()}, kWindow + i);
+    for (uint32_t v : kValues) {
+      for (uint32_t h = 0; h < 8; ++h) aimed += w != 0 && w == Variant(v, h);
+    }
+  }
+  CHECK(aimed > kPage / 4 / 8);
+  a.Reset();
+  b.Reset();
+  a.Aim(nullptr, 0);
+  b.Aim(nullptr, 0);
+  CHECK(std::memcmp(a.Page(page), plain.data(), kPage) == 0);
+  a.Reset();
+  b.Reset();
+
+  const Ctx plain_state = RandomState(99), state = AimedState(99, kValues, 2);
+  int drawn = 0;
+  for (int r = 3; r < 32; ++r) {
+    const uint32_t v = uint32_t(const_cast<Ctx&>(state).Gpr(r).u64);
+    bool from_values = false;
+    for (uint32_t k : kValues) {
+      for (uint32_t h = 0; h < 8; ++h) from_values |= v == Variant(k, h);
+    }
+    drawn += from_values && v != uint32_t(const_cast<Ctx&>(plain_state).Gpr(r).u64);
+  }
+  CHECK(drawn >= 6);
+  CHECK(state.r1.u64 == plain_state.r1.u64 && state.r13.u64 == plain_state.r13.u64);
+  CHECK(Differences(AimedState(5, nullptr, 0), RandomState(5)).empty());
+  std::printf("cpu_isa_tests: aimed draws: %d of 28 registers and %u of %u words of a page from the values\n", drawn,
+              aimed, kPage / 4);
+}
+
 }  // namespace
 
 int main() {
@@ -1596,6 +1648,7 @@ int main() {
   }
   KnownDifferences(translated_memory);
   translated_space.Reset();
+  AimedDraws(translated_space, expected_space);
   std::printf("cpu_isa_tests: %zu cases, %d states, %s\n", sizeof kCases / sizeof kCases[0], checked,
               g_failures ? "FAILED" : "all match the ISA");
   return g_failures ? 1 : 0;

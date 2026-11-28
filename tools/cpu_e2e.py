@@ -12,7 +12,10 @@ other results than the current one (OLDER_RECOMPILER) is left out. Stops when an
 the recompiled code names is not in ppc_translate.COVERED_MNEMONICS (the roadmap would not count it as translated), or
 when a function's two versions differ in their steps or their floating-point mode changes. Writes
 <out>/cpu_e2e_{translated,reference,table}.h, with ANY360_CPU_STEP() at each entry and label (a test bounds a run on made-up
-data with it), and the same without it, cpu_e2e_plain_*.h (the bench times those).
+data with it), ANY360_CPU_BLOCK(n) at each block of the translated functions (a test counts the blocks its states
+reach) and, in the table, every translated function with its blocks and the constants its tree compares against (a
+test draws states aimed at the blocks left unreached); and the same without steps or blocks, cpu_e2e_plain_*.h (the
+bench times those).
 Nothing of the title is kept in the repository: the headers are made in the build folder from the title's own files.
 
   python -I tools/cpu_e2e.py --title <title> --count <n> [--vector <n>] --out <folder>
@@ -94,6 +97,129 @@ def with_steps(text):
     return '\n'.join(out) + '\n'
 
 
+BLOCK_MACRO = ['#ifndef ANY360_CPU_BLOCK', '#define ANY360_CPU_BLOCK(n)', '#endif']
+CALL = re.compile(r'\s+(sub_[0-9A-F]{8}|ANY360_CPU_CALL_INDIRECT|ANY360_CPU_CALL_IMPORT)\(')
+CONDITIONAL_EXIT = re.compile(r'\s+if \(.*\) (goto loc_[0-9A-F]{8};|return;|\{ .*return; \})')
+UNCONDITIONAL_EXIT = re.compile(r'\s+(goto loc_[0-9A-F]{8};|return;|\{ .*return; \})')
+DEFINITION_START = re.compile(r'inline void (sub_[0-9A-F]{8})\(Ctx& ctx, const Memory& base\) \{')
+
+
+def with_blocks(text):
+    """The stepped translated header with ANY360_CPU_BLOCK(n) at the start of each block of its functions: at the
+    entry and at each label (after their steps), and at the statement after a call or a branch that may leave. Returns
+    the header and its blocks, [function, first line, last line, dead] with the returned header's 1-based lines; a
+    block that follows an unconditional branch or a jump table's switch without a label between them is dead (no
+    branch leads to it)."""
+    out, blocks = [], []
+    function, opening, in_switch = None, None, False
+
+    def close():
+        if blocks and blocks[-1][2] is None:
+            blocks[-1][2] = len(out)
+
+    for line in text.splitlines():
+        stripped = line.strip()
+        start = DEFINITION_START.fullmatch(line)
+        if line == '#pragma once':
+            out += [line] + BLOCK_MACRO
+        elif start:
+            function, opening = start.group(1), 'live'
+            out.append(line)
+        elif function is None or stripped in (STEP, ENTER):
+            out.append(line)
+        elif in_switch:
+            out.append(line)
+            if stripped == '}':
+                in_switch, opening = False, 'dead'
+        elif LABEL.fullmatch(line):
+            close()
+            opening = 'live'
+            out.append(line)
+        elif line == '}':
+            close()
+            function, opening = None, None
+            out.append(line)
+        else:
+            if opening:
+                close()
+                out.append(f'  ANY360_CPU_BLOCK({len(blocks)});')
+                blocks.append([function, len(out), None, opening == 'dead'])
+                opening = None
+            out.append(line)
+            if stripped.startswith('switch ('):
+                in_switch = True
+            elif CALL.match(line) or CONDITIONAL_EXIT.fullmatch(line):
+                opening = 'live'
+            elif UNCONDITIONAL_EXIT.fullmatch(line):
+                opening = 'dead'
+    return '\n'.join(out) + '\n', blocks
+
+
+def compared_lines(blocks):
+    """with_blocks' blocks with their statements' lines in the header without the marks and the macro's three lines:
+    [function, first statement's line, last statement's line, dead]."""
+    return [[f, first - len(BLOCK_MACRO) - k, last - len(BLOCK_MACRO) - k - 1, dead]
+            for k, (f, first, last, dead) in enumerate(blocks)]
+
+
+CONSTANT = re.compile(r'compare<u?int(?:32|64)_t>\([^,]+, (-?\d+), ctx\.xer\)|& (0x[0-9A-F]+)ull|& (\d+);'
+                      r'|[=<>] (-?\d+)(?:u|ll|ull)?[ )]')
+
+
+def constants(text, limit=48):
+    """The values the code compares against or masks with (compare immediates, rlwinm / andi. masks, trap bounds), as
+    32-bit words, most frequent first; 0, 1 and all ones left out (made-up data has them already)."""
+    counts = {}
+    for m in CONSTANT.finditer(text):
+        value = int(next(g for g in m.groups() if g is not None), 0) & 0xFFFFFFFF
+        if value not in (0, 1, 0xFFFFFFFF):
+            counts[value] = counts.get(value, 0) + 1
+    return [v for v, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))][:limit]
+
+
+def coverage_tables(order, blocks, trees):
+    """The stepped table's coverage part: every translated function (roots and callees) with both versions and its
+    copy with block marks (cpu_e2e_blocks.h), its blocks (kBlocks: their statements' lines in cpu_e2e_translated.h) and
+    the constants its tree compares against (kConstants), from which a test draws states aimed at the blocks the
+    pairs' states leave unreached."""
+    first, count = {}, {}
+    for i, block in enumerate(blocks):
+        first.setdefault(block[0], i)
+        count[block[0]] = count.get(block[0], 0) + 1
+    names = {f'sub_{a:08X}': i for i, (a, _) in enumerate(order)}
+    block_rows = ',\n'.join(f'    {{{names[f]}u, {lo}u, {hi}u, {"true" if dead else "false"}}}'
+                            for f, lo, hi, dead in blocks)
+    rows, values = [], []
+    for a, _ in order:
+        name = f'sub_{a:08X}'
+        found = constants('\n'.join('\n'.join(body) for _, body in trees[a]))
+        rows.append(f'    {{0x{a:08X}u, {first.get(name, 0)}u, {count.get(name, 0)}u, {len(values)}u, {len(found)}u, '
+                    f'&translated::e2e::{name}, &reference::cpu_e2e::{name}, &translated::e2e_blocks::{name}}}')
+        values += found
+    function_rows = ',\n'.join(rows)
+    constant_rows = ',\n'.join('    ' + ', '.join(f'0x{v:08X}u' for v in values[i:i + 8])
+                               for i in range(0, len(values), 8)) or '    0u'
+    return f'''
+struct FunctionBlocks {{
+  uint32_t address, first_block, blocks, first_constant, constants;
+  Function translated, reference, marked;
+}};
+struct Block {{
+  uint32_t function, first_line, last_line;
+  bool dead;
+}};
+inline constexpr FunctionBlocks kFunctions[] = {{
+{function_rows}
+}};
+inline constexpr Block kBlocks[] = {{
+{block_rows}
+}};
+inline constexpr uint32_t kConstants[] = {{
+{constant_rows}
+}};
+'''
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--title', required=True)
@@ -150,9 +276,12 @@ def main():
     vector_roots = sorted(extra + rest[::step_vector][:args.vector - len(extra)])
     roots += vector_roots
 
-    done, order = set(), []
+    done, order, trees = set(), [], {}
     for root in roots:
         ppc_translate.translate_tree(image, sizes, root, done, order, False, libraries)
+    for a, _ in order:
+        trees[a] = []
+        ppc_translate.translate_tree(image, sizes, a, set(), trees[a], False, libraries)
     bodies = [(f'sub_{a:08X}', body) for a, body in order]
     vector = sum(1 for a, _ in order for i in ppc_translate.decode_function(image, a, sizes[a]) if i.mnemonic)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -161,7 +290,13 @@ def main():
         translated = args.out / f'cpu_e2e{suffix}_translated.h'
         reference = args.out / f'cpu_e2e{suffix}_reference.h'
         text = ppc_translate.header(f'{args.title}\'s image', what, f'any360::cpu::translated::e2e{suffix}', bodies)
-        translated.write_text(with_steps(text) if stepped else text, encoding='utf-8')
+        if stepped:
+            text = with_steps(text)
+            marked, blocks = with_blocks(with_steps(ppc_translate.header(
+                f'{args.title}\'s image', what, 'any360::cpu::translated::e2e_blocks', bodies)))
+            (args.out / 'cpu_e2e_blocks.h').write_text(marked, encoding='utf-8')
+            blocks = compared_lines(blocks)
+        translated.write_text(text, encoding='utf-8')
         subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), pipeline['generated'],
                         f'cpu_e2e{suffix}', str(reference)] + [f'{r:08X}' for r in roots], check=True,
                        stdout=subprocess.DEVNULL)
@@ -174,6 +309,7 @@ def main():
                     sys.exit(f'cpu_e2e: {needle} differs between the two versions of {", ".join(differ[:5])}')
         rows = ',\n'.join(f'    {{0x{r:08X}u, {sizes[r]}u, &translated::e2e{suffix}::sub_{r:08X}, '
                           f'&reference::cpu_e2e{suffix}::sub_{r:08X}}}' for r in roots)
+        coverage = coverage_tables(order, blocks, trees) if stepped else ''
         (args.out / f'cpu_e2e{suffix}_table.h').write_text(f'''// Generated by tools/cpu_e2e.py from {args.title}: the functions both versions take{"" if stepped else ", without steps"}.
 #pragma once
 
@@ -181,7 +317,7 @@ def main():
 #include "cpu_indirect.h"
 
 #include "cpu_e2e{suffix}_reference.h"
-#include "cpu_e2e{suffix}_translated.h"
+#include "cpu_e2e{suffix}_translated.h"{chr(10) + '#include "cpu_e2e_blocks.h"' if stepped else ''}
 
 namespace any360::cpu::e2e{suffix} {{
 
@@ -199,7 +335,7 @@ inline constexpr unsigned kVectorInstructions = {vector};
 inline constexpr Pair kPairs[] = {{
 {rows}
 }};
-
+{coverage}
 }}  // namespace any360::cpu::e2e{suffix}
 ''', encoding='utf-8')
     print(f'cpu_e2e: {args.title}: {len(candidates)} functions both tools take ({older} more left out: their '

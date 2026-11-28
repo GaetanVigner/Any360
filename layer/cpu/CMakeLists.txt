@@ -21,6 +21,7 @@ target_include_directories(cpu_isa_tests PRIVATE ${CPU_GENERATED} tests)
 target_link_libraries(cpu_isa_tests PRIVATE any360_xdk)
 target_compile_options(cpu_isa_tests PRIVATE ${CPU_TEST_OPTIONS})
 add_test(NAME cpu_isa_tests COMMAND cpu_isa_tests)
+add_test(NAME tools_cpu_e2e_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_cpu_e2e.py)
 
 set(ANY360_CPU_E2E_TITLES "mirrorsedge;crackdown" CACHE STRING
     "The titles whose functions cpu_e2e_tests translates (titles/<title>/pipeline.json); the first one's targets are cpu_e2e_tests and cpu_e2e_bench, the others' cpu_e2e_tests_<title> and cpu_e2e_bench_<title>")
@@ -49,7 +50,8 @@ foreach(title ${ANY360_CPU_E2E_TITLES})
   if(CPU_E2E_READY)
     file(MAKE_DIRECTORY ${out})
     set(CPU_E2E_HEADERS ${out}/cpu_e2e_table.h ${out}/cpu_e2e_translated.h ${out}/cpu_e2e_reference.h
-        ${out}/cpu_e2e_plain_table.h ${out}/cpu_e2e_plain_translated.h ${out}/cpu_e2e_plain_reference.h)
+        ${out}/cpu_e2e_plain_table.h ${out}/cpu_e2e_plain_translated.h ${out}/cpu_e2e_plain_reference.h
+        ${out}/cpu_e2e_blocks.h)
     add_custom_command(
       OUTPUT ${CPU_E2E_HEADERS}
       COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/cpu_e2e.py --title ${title} --count 300 --out ${out}

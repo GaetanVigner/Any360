@@ -233,6 +233,17 @@ reference has those statements (12).
   each entry, and a run that passes 16,384 steps or nests 256 calls stops there, in both at the same point. Built only
   where the title's files are (`titles/<title>/pipeline.json`: `image`, `generated`; `docs/data/functions-<title>.json`).
   The tests and the bench build with SSE4.1, as the titles' recompiled code does.
+- Its coverage: a copy of the translated header (`cpu_e2e_blocks.h`, run first on each state; the compared header has no marks, which moved float conversions around the flush-mode changes) marks each block of its functions with `ANY360_CPU_BLOCK(n)` (the entry, each
+  label, and the statement after each call or branch that may leave; a block after an unconditional branch with no
+  label is dead and not counted), and the test prints the share of blocks its states reach. After the 64 states a
+  pair, every translated function (root or callee) whose blocks are not all reached runs 192 aimed states, both
+  versions called directly: about half of r3-r31 (r13 apart) and 5 words in 16 of every page drawn from the constants
+  its tree compares against or masks with (compare immediates, `rlwinm` / `andi.` masks, trap bounds; `cpu_e2e.py`
+  writes them in the table), as the value, one more, one less, some of its bits, or replicated into every byte or
+  halfword of the word for byte and halfword loads. Mirror's Edge: 5,945 blocks, 64.1% reached by the pairs' states,
+  80.5% with the aimed ones; Crackdown 7,311 blocks, 63.7% then 80.6% (2026-12-01). `cpu_e2e_tests 64 plain` runs the pairs' states only, `blocks=<file>` writes
+  each block's lines and state (the mutation campaigns draw from the reached lines).
+  `tools/test_cpu_e2e.py` tests the markers and the constants, `cpu_isa_tests` the aimed draws.
 - `cpu_e2e_bench` (and `cpu_e2e_bench_crackdown`): each function of the set, Any360's translation against ReXGlue's recompilation, without the steps:
   64 rounds over the states on one memory, every timed run starting from the same memory, on the states whose every
   call of the rounds ends within the bounds; ns a call and host allocations a call.
@@ -252,6 +263,7 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-11-27-cpu-translator-slice2](perf/archive/2026-11-27-cpu-translator-slice2/),
 [perf/archive/2026-11-27-cpu-runtime-hooks](perf/archive/2026-11-27-cpu-runtime-hooks/),
 [perf/archive/2026-11-27-cpu-bctr](perf/archive/2026-11-27-cpu-bctr/),
-[perf/archive/2026-11-27-cpu-scalar-rest](perf/archive/2026-11-27-cpu-scalar-rest/) and
-[perf/archive/2026-11-27-cpu-vmx128-1](perf/archive/2026-11-27-cpu-vmx128-1/) (NOTES.md), and indexed in
-[perf/FUNCTIONS.md](perf/FUNCTIONS.md).
+[perf/archive/2026-11-27-cpu-scalar-rest](perf/archive/2026-11-27-cpu-scalar-rest/),
+[perf/archive/2026-11-27-cpu-vmx128-1](perf/archive/2026-11-27-cpu-vmx128-1/) and
+[perf/archive/2026-11-28-cpu-e2e-coverage](perf/archive/2026-11-28-cpu-e2e-coverage/) (NOTES.md), and
+indexed in [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

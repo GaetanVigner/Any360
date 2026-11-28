@@ -63,6 +63,34 @@ inline uint32_t DataWord(uint32_t h) {
   }
 }
 
+// A value in every byte (below 0x100) or both halfwords (below 0x10000) of a word, so that byte and halfword loads
+// at any offset read it; larger values as they are.
+inline uint32_t Replicated(uint32_t value) {
+  return value < 0x100u ? value * 0x01010101u : value < 0x10000u ? value * 0x00010001u : value;
+}
+
+// One of the values a function compares against or masks with, as a state draws it: the value, one more, one less,
+// some of its bits, or the same replicated for byte and halfword loads.
+inline uint32_t Variant(uint32_t value, uint32_t h) {
+  switch (h & 7) {
+    case 0:
+      return value;
+    case 1:
+      return value + 1;
+    case 2:
+      return value - 1;
+    case 3:
+      return value & Hash(h, 0x5EEDu);
+    case 4:
+    case 5:
+      return Replicated(value);
+    case 6:
+      return Replicated(value + 1);
+    default:
+      return Replicated(value - 1);
+  }
+}
+
 class Space {
  public:
   explicit Space(uint32_t seed) : seed_(seed), committed_(kPages / 8) {
@@ -97,6 +125,10 @@ class Space {
     committed_[page >> 3] |= uint8_t(1u << (page & 7));
     touched_.push_back(page);
   }
+
+  // Pages committed from here on take 5 words in 16 from values (Variant of one) in place of 5 of the 6 zeros;
+  // nullptr goes back to the plain fill.
+  void Aim(const uint32_t* values, uint32_t count) { values_ = values, value_count_ = values ? count : 0; }
 
   void Refill() {
     for (uint32_t page : touched_) Fill(page);
@@ -137,7 +169,8 @@ class Space {
     uint8_t* host = base_ + uint64_t(page) * kPage;
     const uint32_t address = page * kPage;
     for (uint32_t i = 0; i < kPage; i += 4) {
-      const uint32_t w = DataWord(Hash(address + i, seed_));
+      const uint32_t h = Hash(address + i, seed_);
+      const uint32_t w = value_count_ && (h & 15) < 5 ? Variant(values_[(h >> 8) % value_count_], h >> 4) : DataWord(h);
       host[i] = uint8_t(w >> 24), host[i + 1] = uint8_t(w >> 16), host[i + 2] = uint8_t(w >> 8), host[i + 3] = uint8_t(w);
     }
   }
@@ -193,6 +226,8 @@ class Space {
 #endif
 
   uint32_t seed_;
+  const uint32_t* values_ = nullptr;
+  uint32_t value_count_ = 0;
   uint8_t* base_ = nullptr;
   std::vector<uint8_t> committed_;
   std::vector<uint32_t> touched_;

@@ -1,0 +1,2 @@
+cpu_e2e_tests: mirrorsedge, 348 functions (16060 instructions) of the 26764 both versions take, 76800 runs (11358 stopped at 16384 steps or 256 calls deep), 61022130 indirect calls, 9149020 import calls, 2016 traps, 2194540 global lock checks / enters / leaves 2194540 / 2194540, 1036 time base reads: all match the reference
+cpu_e2e_tests: blocks reached by 64 states a pair: 4498 of 7035 (63.9%); with 54528 aimed states on the 284 functions that left blocks: 5616 (79.8%); 2 dead blocks (after a branch, no label) not counted; 197 of 681 translated functions still leave blocks

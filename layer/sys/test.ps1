@@ -199,6 +199,9 @@ try {
     if (-not $python) { throw 'tools_frame_lows_tests: no python on the PATH' }
     & $python.Source -I (Join-Path $Root 'tools\test_frame_lows.py') | Out-Host
     if ($LASTEXITCODE) { throw "tools_frame_lows_tests failed ($LASTEXITCODE)" }
+    # The e2e test's block markers and the constants its aimed states draw from (tools/cpu_e2e.py).
+    & $python.Source -I (Join-Path $Root 'tools\test_cpu_e2e.py') | Out-Host
+    if ($LASTEXITCODE) { throw "tools_cpu_e2e_tests failed ($LASTEXITCODE)" }
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
