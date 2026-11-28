@@ -722,6 +722,7 @@ class VulkanRenderer : public gfx::Renderer {
   // Occlusion queries: a host query around each draw of an open guest query (so none spans command buffers or render
   // passes), a range of the pool by batch, reset when the batch begins; the guest query's count is their sum.
   static constexpr uint32_t kQueriesPerBatch = 1024;
+  static constexpr uint32_t kMaxViews = 2;  // query indices a draw takes at most (2x drawn as views)
   VkQueryPool query_pool_ = VK_NULL_HANDLE;
   uint32_t queries_used_ = 0;  // of the open batch's range
   bool query_open_ = false;

@@ -1353,6 +1353,37 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: occlusion queries: %u and %u samples passed\n", counts[0], counts[1]);
     CHECK(counts[0] == kSize * kSize && counts[1] == 0);
   }
+  // Occlusion queries over a 2x MSAA surface: two full-target quads, each in its own query; every guest sample (64x32
+  // pixels, 2 samples each) passes in both.
+  if (renderer.CountsSamples()) {
+    const uint32_t blocks[2][2] = {{0x1F0000, 0x1F0040}, {0x1F0080, 0x1F00C0}};
+    std::memset(g_memory + 0x1F0000, 0, 0x100);
+    for (const auto& b : blocks) {
+      for (uint32_t word = 8; word < 24; word += 4) SetBig(b[1] + word, 0xFFFFFEED);
+    }
+    scenario("occlusion queries at 2x MSAA", nullptr, [&] {
+      s.Reg(0x2000, kSize | 1u << 16);  // RB_SURFACE_INFO: pitch 64, 2x MSAA
+      s.Reg(0x2302, 1);                 // PA_SU_VTX_CNTL: pixel centers at integers (the quad covers every sample)
+      s.Put({Type0(0x210F, 6), Bits(32), Bits(32), Bits(-16), Bits(16), Bits(1), Bits(0)});
+      s.Put({Type0(0x200E, 2), 0, 32u << 16 | 64u});
+      s.Put({Type0(0x2080, 3), 0, 0, 32u << 16 | 64u});
+      s.Vertices(0);
+      for (const auto& b : blocks) {
+        s.Reg(0x2325, b[0]);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        s.Color(90, 40, 200, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2325, b[1]);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+      }
+      s.Reg(0x2302, 0);
+    });
+    renderer.WaitIdle();
+    uint32_t counts[2] = {};
+    for (uint32_t i = 0; i < 2; ++i) std::memcpy(&counts[i], g_memory + blocks[i][1] + 16, 4);
+    std::printf("gfx_render_tests: occlusion queries at 2x MSAA: %u and %u of %u samples\n", counts[0], counts[1], kSize * kSize);
+    CHECK(counts[0] == kSize * kSize && counts[1] == kSize * kSize);
+  }
   // Occlusion counts switched off (SetOcclusionCounts(false)): the renderer no longer counts, and the command
   // processor answers the query at once with its fixed count (every object visible), the draw that passes nothing too.
   {

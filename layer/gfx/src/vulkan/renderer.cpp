@@ -2693,7 +2693,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   const uint32_t samplers_need = uint32_t(stage_textures[0].samplers.size() + stage_textures[1].samplers.size());
   const bool constants_full = constant_head_ + most > batch().constants.size;
   const bool indices_full = index_head_ + index_need + immediate_need > batch().indices.size;
-  if (constants_full || indices_full || draw_sets_ + 2 > kDrawSets || (query_open_ && queries_used_ >= kQueriesPerBatch) ||
+  if (constants_full || indices_full || draw_sets_ + 2 > kDrawSets || (query_open_ && queries_used_ + kMaxViews > kQueriesPerBatch) ||
       draw_images_ + images_need > kDrawDescriptors || draw_samplers_ + samplers_need > kDrawDescriptors) {
     // A ring too small for the frames drawn: the batches grow (each when it is next free), up to their ceiling.
     if (constants_full) GrowRing(constants_capacity_, most, kConstantRingMost);
@@ -3013,8 +3013,11 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   }
 
   if (query_open_) {
-    job.query = kQueriesPerBatch * current_ + queries_used_++;
-    query_parts_.push_back(job.query);
+    // Inside a multiview pass (2x drawn as views) a query takes one index per view, consecutive from job.query.
+    const uint32_t views = as_views ? 2 : 1;
+    job.query = kQueriesPerBatch * current_ + queries_used_;
+    queries_used_ += views;
+    for (uint32_t view = 0; view < views; ++view) query_parts_.push_back(job.query + view);
   }
   job.pipeline = pipeline;
   job.layout = pipeline_layout;
