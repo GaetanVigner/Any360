@@ -316,6 +316,10 @@ class VulkanRenderer : public gfx::Renderer {
   void RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffset3D dst0, VkOffset3D dst1);
 
   const RendererStats& stats() const { return stats_; }
+  // Each occlusion query's time from its end (EVENT_WRITE_ZPD) to its counts written into guest memory, in
+  // microseconds, since the last call (any thread; at most kQueryLatencies kept a period, `dropped` the rest).
+  static constexpr size_t kQueryLatencies = 1 << 16;
+  void TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dropped);
   // With ANY360_DRAW_TIMING set: the GPU's time by pixel shader (its hash; 0: draws without one), from a time stamp
   // before each draw, nanoseconds and draws. A diagnostic: the time stamps cost a little and serialize nothing, so a
   // draw's interval may hold some of its neighbours' work.
@@ -704,6 +708,7 @@ class VulkanRenderer : public gfx::Renderer {
     struct Query {
       uint32_t address;
       std::vector<uint32_t> parts;  // host queries (a draw each), maybe of earlier batches
+      std::chrono::steady_clock::time_point ended{};
     };
     std::vector<Query> queries;
     std::vector<PendingWriteBack> write_backs;
@@ -728,6 +733,9 @@ class VulkanRenderer : public gfx::Renderer {
   bool query_open_ = false;
   std::vector<uint32_t> query_parts_;
   void WriteQuery(const Batch::Query& query);
+  std::mutex query_latency_mutex_;
+  std::vector<uint32_t> query_latency_us_;
+  uint64_t query_latency_dropped_ = 0;
   int32_t last_submitted_ = -1;  // the batch submitted last (its actions take what follows it)
   std::array<Batch, kBatches> batches_;
   uint32_t current_ = 0;  // the batch being recorded (not in flight)

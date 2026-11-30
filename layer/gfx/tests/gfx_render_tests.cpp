@@ -1333,9 +1333,15 @@ int main(int argc, char** argv) {
   if (renderer.CountsSamples()) {
     const uint32_t begin = 0x1F0000, end = 0x1F0040;
     uint32_t counts[2] = {};
+    std::vector<uint32_t> latencies;
+    uint64_t dropped = 0;
+    renderer.WaitIdle();
+    renderer.TakeQueryLatencies(latencies, dropped);  // the queries of earlier scenarios, if any
+    std::chrono::steady_clock::duration kick_to_idle{};  // the longest time from a scenario's start to its run done
     for (uint32_t i = 0; i < 2; ++i) {
       std::memset(g_memory + begin, 0, 0x80);
       for (uint32_t word = 8; word < 24; word += 4) SetBig(end + word, 0xFFFFFEED);
+      const auto started = std::chrono::steady_clock::now();
       scenario("occlusion query", nullptr, [&] {
         s.Reg(0x2325, begin);
         s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
@@ -1348,10 +1354,21 @@ int main(int argc, char** argv) {
         s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
       });
       renderer.WaitIdle();
+      kick_to_idle = std::max(kick_to_idle, std::chrono::steady_clock::now() - started);
       std::memcpy(&counts[i], g_memory + end + 16, 4);  // ZPass_A, host order
     }
     std::printf("gfx_render_tests: occlusion queries: %u and %u samples passed\n", counts[0], counts[1]);
     CHECK(counts[0] == kSize * kSize && counts[1] == 0);
+    // Each query's end-to-result time is taken, within its own kick's run (that kick's Flush and its batch's fence,
+    // never a later one: each scenario waits for the renderer to be idle), then the next period starts empty.
+    renderer.TakeQueryLatencies(latencies, dropped);
+    const auto bound = std::chrono::duration_cast<std::chrono::microseconds>(kick_to_idle).count();
+    std::printf("gfx_render_tests: occlusion query latencies %u and %u us (bound %lld us)\n",
+                latencies.size() > 0 ? latencies[0] : 0u, latencies.size() > 1 ? latencies[1] : 0u, (long long)bound);
+    CHECK(latencies.size() == 2 && dropped == 0);
+    for (uint32_t us : latencies) CHECK(us <= uint64_t(bound));
+    renderer.TakeQueryLatencies(latencies, dropped);
+    CHECK(latencies.empty() && dropped == 0);
   }
   // Occlusion queries over a 2x MSAA surface: two full-target quads, each in its own query; every guest sample (64x32
   // pixels, 2 samples each) passes in both.

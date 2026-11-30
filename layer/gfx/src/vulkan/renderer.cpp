@@ -4366,7 +4366,7 @@ void VulkanRenderer::OcclusionQuery(bool end, uint32_t address) {
     query_parts_.clear();
     return;
   }
-  Batch::Query query{address, {}};
+  Batch::Query query{address, {}, std::chrono::steady_clock::now()};
   if (query_open_) query.parts.swap(query_parts_);
   query_open_ = false;
   if (batch_open_) {
@@ -4397,6 +4397,21 @@ void VulkanRenderer::WriteQuery(const Batch::Query& query) {
     std::memcpy(physical_ + query.address, counts, sizeof(counts));
     GuestMemoryWritten(query.address, query.address + uint32_t(sizeof(counts)));
   }
+  const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - query.ended);
+  std::lock_guard lock(query_latency_mutex_);
+  if (query_latency_us_.size() < kQueryLatencies) {
+    query_latency_us_.push_back(uint32_t(std::clamp<int64_t>(us.count(), 0, UINT32_MAX)));
+  } else {
+    ++query_latency_dropped_;
+  }
+}
+
+void VulkanRenderer::TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dropped) {
+  out.clear();
+  std::lock_guard lock(query_latency_mutex_);
+  out.swap(query_latency_us_);
+  dropped = query_latency_dropped_;
+  query_latency_dropped_ = 0;
 }
 
 void VulkanRenderer::GpuMark(Batch& b, VkCommandBuffer cb, GpuKind kind) {

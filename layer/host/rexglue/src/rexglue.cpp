@@ -675,7 +675,18 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     const double swap_ms = (vector_bytes * swap_cost_.vectorized + (swap_bytes - vector_bytes) * swap_cost_.scalar) / 1e6;
     for (int i = 0; i < 5; ++i) last_swapped_[i] = swapped[i];
     const int64_t batches_ns = int64_t(s.ns_gpu - last_.ns_gpu + s.ns_gpu_upload - last_.ns_gpu_upload);
-    const std::string usage = any360::host::FormatUsage(usage_.Take(batches_ns > 0 ? batches_ns : -1));
+    std::string usage = any360::host::FormatUsage(usage_.Take(batches_ns > 0 ? batches_ns : -1));
+    uint64_t latencies_dropped = 0;
+    TakeQueryLatencies(query_latencies_, latencies_dropped);
+    if (!query_latencies_.empty()) {
+      std::sort(query_latencies_.begin(), query_latencies_.end());
+      char queries[160];
+      std::snprintf(queries, sizeof queries,
+                    "; occlusion queries: %zu, end to result median %.2f ms, max %.2f ms", query_latencies_.size(),
+                    query_latencies_[query_latencies_.size() / 2] / 1e3, query_latencies_.back() / 1e3);
+      usage += queries;
+      if (latencies_dropped) usage += " (" + std::to_string(latencies_dropped) + " more not timed)";
+    }
     if (!gfx::Diagnosing()) {
       const double fps = n / seconds, frame_ms = 1e3 / fps;
       const uint64_t watch_writes = g_watch_writes.load(), watch_bytes = g_watch_bytes.load();
@@ -964,6 +975,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
 
   std::function<void(const std::string&)> log_;
   any360::host::UsageMeter usage_;  // the process's CPU and GPU usage over each report's period
+  std::vector<uint32_t> query_latencies_;  // each report's occlusion query latencies (TakeQueryLatencies), reused
   double stats_seconds_;
  public:
   std::string screenshot_path_;
