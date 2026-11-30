@@ -29,6 +29,7 @@
 #include <rex/system/mmio_handler.h>
 #include <rex/system/xmemory.h>
 #include <rex/system/xthread.h>
+#include <rex/thread/mutex.h>
 
 #ifdef _WIN32
 #include <intrin.h>
@@ -59,6 +60,7 @@
 #include "any360/gfx/vulkan/presenter.h"
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/sys/graphics.h"
+#include "any360/sys/guest_writes.h"
 #include "any360/sys/objects.h"
 
 #ifdef _WIN32
@@ -1410,6 +1412,12 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
     binding->renderer->SetMemoryWatch([memory](uint32_t begin, uint32_t end) {
       memory->EnablePhysicalMemoryAccessCallbacks(begin, end - begin, true, false);
     });
+    // any360::sys's own writes for the title (file reads, LDI): the watched pages reported and unwatched as one range
+    // before they are written, as the runtime's own file reads do.
+    sys::SetGuestWriteHook([](uint32_t address, uint32_t length, void* user) {
+      static_cast<rex::memory::Memory*>(user)->TriggerPhysicalMemoryCallbacks(rex::thread::global_critical_region::AcquireDirect(),
+                                                                              address, length, true, true);
+    }, memory);
   }
   binding->cp = std::make_unique<gfx::CommandProcessor>(physical);
   binding->renderer->SetRecordThreads(options.record_threads < 0 ? gfx::vk::VulkanRenderer::AutoRecordThreads(UsageMeter::AllowedProcessors())
@@ -1521,6 +1529,7 @@ void StopGraphics() {
   if (g_glyph_thread.joinable()) g_glyph_thread.join();
   for (const Hotkey& key : kHotkeys) rex::ui::UnregisterBind(key.bind);
   sys::Graphics().StopVblank();
+  sys::SetGuestWriteHook(nullptr, nullptr);
   g_binding->interrupts.Stop();
   g_binding->sampler.reset();  // its samples written
   g_binding->cp->Stop();

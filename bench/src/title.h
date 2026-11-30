@@ -50,6 +50,7 @@ struct TitleResult {
   uint64_t audio_frames = 0;
   uint64_t vblanks = 0;
   uint64_t write_faults = 0;   // CPU writes the watch reported
+  uint64_t layer_writes = 0;   // watched ranges any360::sys told before writing them (no fault a page)
   double main_ms = 0;          // the main thread's work a frame (animation jobs, streaming, allocations), waits excluded
   double render_ms = 0;        // the render thread's work a frame (the command buffer, the ring), waits excluded
   double kernel_calls = 0;     // system calls a frame

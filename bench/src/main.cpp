@@ -245,8 +245,8 @@ int main(int argc, char** argv) {
               result.main_ms, result.render_ms, s.cp_ms, s.renderer_thread_ms, s.draws_ms, s.textures_ms, s.texture_hash_ms, s.texture_load_ms, s.texture_staging_ms, s.shaders_ms,
               s.pipelines_ms, s.memory_ms, s.submit_ms, s.resolves_ms, s.swaps_ms, s.gpu_ms);
   std::printf("any360_bench: a frame: %.0f draws, %.1f resolves, %.2f texture uploads, %.2f pipelines, %.0f system calls, %.1f watched "
-              "writes, %.0f PM4 dwords, %.1f host allocations (%.0f bytes); %llu audio frames, %llu vertical blanks, %llu draws failed\n",
-              s.draws, s.resolves, s.texture_uploads, s.pipelines, result.kernel_calls, double(result.write_faults) / n,
+              "writes (and %.1f ranges the layer told before writing), %.0f PM4 dwords, %.1f host allocations (%.0f bytes); %llu audio frames, %llu vertical blanks, %llu draws failed\n",
+              s.draws, s.resolves, s.texture_uploads, s.pipelines, result.kernel_calls, double(result.write_faults) / n, double(result.layer_writes) / n,
               double(result.pm4_dwords) / n, s.allocations, s.allocated_bytes, (unsigned long long)result.audio_frames, (unsigned long long)result.vblanks,
               (unsigned long long)s.total_failed);
   if (title.city.samples > 1) {
@@ -466,7 +466,8 @@ int main(int argc, char** argv) {
            "every XMA voice had its 256 samples every audio frame (" + std::to_string(result.xma_short_reads) + " short)");
     expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
   }
-  expect(result.write_faults > 0, "the CPU's texture writes reached the renderer through the write watch");
+  expect(result.write_faults + result.layer_writes > 0,
+         "the texture writes (the title's, and the layer's for it) reached the renderer through the write watch");
   if (title.load) {
     expect(result.load.rounds == LoadCalls::kRounds && result.load.checks > 0 && result.load.wrong == 0,
            "every load-time call answered as it must (" + std::to_string(result.load.wrong) + " of " +

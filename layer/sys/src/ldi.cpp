@@ -1,4 +1,5 @@
 #include "any360/sys/ldi.h"
+#include "any360/sys/guest_writes.h"
 
 #include <algorithm>
 #include <array>
@@ -494,6 +495,7 @@ uint32_t LdiContexts::Decompress(Guest g, uint32_t handle, uint32_t source, uint
   g.Store32(size_ptr, 0);
   if (!context->decoder || size > LzxDecoder::kFrameSize) return kFailed;
   if ((source_size && source + source_size - 1 < source) || destination + size - 1 < destination) return kFailed;
+  BeforeGuestWrite(destination, size);
   if (!context->decoder->Decompress(g.host(source), source_size, g.host(destination), size)) return kFailed;
   g.Store32(size_ptr, size);
   return kNoError;
