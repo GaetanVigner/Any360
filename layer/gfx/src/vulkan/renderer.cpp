@@ -1742,7 +1742,16 @@ VkPipelineLayout VulkanRenderer::PipelineLayout(uint32_t vs_textures, uint32_t v
 VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
   pending = false;
   auto it = pipelines_.find(key);
-  if (it != pipelines_.end()) return it->second;
+  if (it != pipelines_.end()) {
+    if (!warmed_keys_.empty()) {
+      // A warmed pipeline's first draw: its recipe drawn in this launch, with this launch's settings.
+      if (const auto warmed = warmed_keys_.find(key); warmed != warmed_keys_.end()) {
+        warmed_keys_.erase(warmed);
+        RecordRecipe(key);
+      }
+    }
+    return it->second;
+  }
   RecordRecipe(key);
   if (compilers_.empty()) {
     const VkPipeline pipeline = CreatePipeline(key);
@@ -1831,9 +1840,9 @@ void VulkanRenderer::SavePipelineCache() {
 
 // ---- Pipeline recipes (WarmUpPipelines) ----
 
-namespace {
-constexpr char kRecipesMagic[8] = {'A', '3', '6', '0', 'R', 'C', 'P', '1'};
-}  // namespace
+uint64_t VulkanRenderer::RecipeSettings() const {
+  return uint64_t(samples_) | uint64_t(scale_) << 8 | uint64_t(views_2x_ ? 1 : 0) << 16 | uint64_t(depth_format_) << 32;
+}
 
 void VulkanRenderer::RecordRecipe(const PipelineKey& key) {
   if (pipeline_cache_path_.empty()) return;
@@ -1857,68 +1866,20 @@ void VulkanRenderer::RecordRecipe(const PipelineKey& key) {
   r.samples = samples_ == VK_SAMPLE_COUNT_1_BIT ? 2 : key.samples > 1 ? 1 : 0;
   r.view_mask = key.view_mask;
   std::lock_guard lock(recipes_mutex_);
-  if (!recipe_set_.insert(r).second) return;
-  recipe_list_.push_back(r);
-  if (warm_next_ == recipe_list_.size() - 1) ++warm_next_;  // asked for now: nothing to warm up
-  recipe_shaders_.try_emplace({vs->second.first->type, vs->second.first->hash}, vs->second.first->microcode);
-  if (key.ps_module) {
-    recipe_shaders_.try_emplace({ps->second.first->type, ps->second.first->hash}, ps->second.first->microcode);
-  }
-  recipes_dirty_ = true;
+  recipes_.Record(r, vs->second.first->microcode, key.ps_module ? &ps->second.first->microcode : nullptr);
 }
 
 void VulkanRenderer::LoadRecipes() {
   if (pipeline_cache_path_.empty()) return;
-  std::FILE* file = std::fopen((pipeline_cache_path_ + ".recipes").c_str(), "rb");
-  if (!file) return;
-  auto read = [&](void* to, size_t bytes) { return std::fread(to, 1, bytes, file) == bytes; };
-  char magic[8];
-  uint32_t recipe_bytes = 0, shader_count = 0;
-  bool ok = read(magic, 8) && !std::memcmp(magic, kRecipesMagic, 8) && read(&recipe_bytes, 4) &&
-            recipe_bytes == sizeof(PipelineRecipe) && read(&shader_count, 4);
   std::lock_guard lock(recipes_mutex_);
-  for (uint32_t i = 0; ok && i < shader_count; ++i) {
-    uint32_t type = 0, words = 0;
-    uint64_t hash = 0;
-    ok = read(&type, 4) && read(&hash, 8) && read(&words, 4) && words < (1u << 20);
-    std::vector<uint32_t> microcode(ok ? words : 0);
-    ok = ok && read(microcode.data(), size_t(words) * 4);
-    if (ok) recipe_shaders_.try_emplace({type, hash}, std::move(microcode));
-  }
-  uint32_t count = 0;
-  ok = ok && read(&count, 4);
-  for (uint32_t i = 0; ok && i < count; ++i) {
-    PipelineRecipe r;
-    ok = read(&r, sizeof(r));
-    if (ok && recipe_set_.insert(r).second) recipe_list_.push_back(r);
-  }
-  std::fclose(file);
-  recipes_loaded_ = recipe_list_.size();
+  recipes_.Load(pipeline_cache_path_ + ".recipes", RecipeSettings());
+  recipes_loaded_ = recipes_.warm().size();
   warm_next_ = 0;
 }
 
 void VulkanRenderer::SaveRecipes() {
   std::lock_guard lock(recipes_mutex_);
-  if (!recipes_dirty_ || pipeline_cache_path_.empty()) return;
-  const std::string path = pipeline_cache_path_ + ".recipes", temp = path + ".tmp";
-  std::FILE* file = std::fopen(temp.c_str(), "wb");
-  if (!file) return;
-  bool ok = std::fwrite(kRecipesMagic, 1, 8, file) == 8;
-  const uint32_t recipe_bytes = sizeof(PipelineRecipe), shader_count = uint32_t(recipe_shaders_.size());
-  ok = ok && std::fwrite(&recipe_bytes, 4, 1, file) == 1 && std::fwrite(&shader_count, 4, 1, file) == 1;
-  for (const auto& [id, microcode] : recipe_shaders_) {
-    const uint32_t words = uint32_t(microcode.size());
-    ok = ok && std::fwrite(&id.first, 4, 1, file) == 1 && std::fwrite(&id.second, 8, 1, file) == 1 &&
-         std::fwrite(&words, 4, 1, file) == 1 && std::fwrite(microcode.data(), 4, words, file) == words;
-  }
-  const uint32_t count = uint32_t(recipe_list_.size());
-  ok = ok && std::fwrite(&count, 4, 1, file) == 1 &&
-       std::fwrite(recipe_list_.data(), sizeof(PipelineRecipe), count, file) == count;
-  if (std::fclose(file) == 0 && ok) {
-    std::error_code ec;
-    std::filesystem::rename(temp, path, ec);
-    if (!ec) recipes_dirty_ = false;
-  }
+  if (!pipeline_cache_path_.empty()) recipes_.Save(pipeline_cache_path_ + ".recipes");
 }
 
 void VulkanRenderer::FinishPipelines() {
@@ -1930,13 +1891,23 @@ void VulkanRenderer::FinishPipelines() {
 size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
   if (compilers_.empty()) return 0;  // pipelines made at the draw: nothing to gain ahead of it
   const auto end = std::chrono::steady_clock::now() + budget;
-  while (warm_next_ < recipe_list_.size() && std::chrono::steady_clock::now() < end) {
-    const PipelineRecipe r = recipe_list_[warm_next_++];
+  const std::vector<size_t>& warm = recipes_.warm();
+  while (warm_next_ < warm.size() && std::chrono::steady_clock::now() < end) {
+    const size_t index = warm[warm_next_++];
+    PipelineRecipe r;
+    {
+      std::lock_guard lock(recipes_mutex_);
+      r = recipes_.entry(index).recipe;
+    }
     auto translate = [&](uint32_t type, uint64_t hash, uint64_t modification) -> VkShaderModule {
-      const auto it = recipe_shaders_.find({type, hash});
-      if (it == recipe_shaders_.end()) return VK_NULL_HANDLE;
       gfx::Shader source;
-      source.type = type, source.hash = hash, source.microcode = it->second;
+      {
+        std::lock_guard lock(recipes_mutex_);
+        const std::vector<uint32_t>* microcode = recipes_.shader(type, hash);
+        if (!microcode) return VK_NULL_HANDLE;
+        source.microcode = *microcode;
+      }
+      source.type = type, source.hash = hash;
       TranslatedShader* shader = GetShader(source);
       return shader ? GetModule(*shader, modification) : VK_NULL_HANDLE;
     };
@@ -1951,8 +1922,7 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
     std::memcpy(key.color_formats, r.color_formats, sizeof(key.color_formats));
     std::memcpy(key.blend_controls, r.blend_controls, sizeof(key.blend_controls));
     key.color_masks = r.color_masks, key.primitive_restart = r.primitive_restart;
-    // A 2x pass drawn as views is warmed as views only while they are on (ANY360_2X_AS_ROWS).
-    key.view_mask = views_2x_ ? r.view_mask : 0;
+    key.view_mask = r.view_mask;
     // The sample counts this run draws the recipe with: one recorded without host MSAA may be either now.
     uint32_t counts[2] = {1, 0};
     if (samples_ > VK_SAMPLE_COUNT_1_BIT) {
@@ -1967,10 +1937,11 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
       if (pipelines_.count(key) || !compiling_.insert(key).second) continue;
       compile_queue_.push_back(key);
       compile_cv_.notify_one();
+      warmed_keys_.insert(key);
       ++stats_.pipelines_warmed;
     }
   }
-  return recipe_list_.size() - warm_next_;
+  return warm.size() - warm_next_;
 }
 
 VkPipeline VulkanRenderer::CreatePipeline(const PipelineKey& key) {
@@ -5959,7 +5930,7 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
   pipeline_waits_this_frame_ = 0;
   // The recipes of earlier runs, a little each frame until all are queued (2 ms here: menus and loading screens
   // swap too).
-  if (warm_next_ < recipe_list_.size()) WarmUpPipelines(std::chrono::microseconds(2000));
+  if (warm_next_ < recipes_loaded_) WarmUpPipelines(std::chrono::microseconds(2000));
   if (samples_ > VK_SAMPLE_COUNT_1_BIT) {
     for (auto& [key, s] : surfaces_) {
       if (s->unpaired_this_frame && !s->paired && s->ms.image) DropSamples(*s);
