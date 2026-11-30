@@ -30,6 +30,7 @@ struct TitleOptions {
   // title's cache: device), made there first when missing. `hash_stream`: every delivered byte hashed (the check).
   bool stream = false, hash_stream = false;
   bool stream_uncompressed = false;  // stream: the pack's LZX texture stored decompressed (BuildPack's `uncompressed`)
+  bool sync_io = false;  // every file read completes inside its call (any360::sys's overlapped reads off)
   // The jobs scene: a job system beside the city (job_workers threads, a timer thread); call_stats: every system
   // call counted and timed (on in the jobs scene).
   bool jobs = false, call_stats = false;
@@ -81,6 +82,7 @@ struct TitleResult {
   uint64_t stream_bytes = 0, stream_delivered = 0, stream_reads = 0, stream_pending = 0, stream_failures = 0, stream_chunks = 0;
   uint64_t stream_churn_calls = 0, stream_read_ns = 0, stream_wait_ns = 0, stream_decompress_ns = 0, stream_churn_ns = 0;
   uint64_t stream_file_ns = 0, stream_host_reads = 0, stream_hash = 0;
+  uint64_t stream_in_flight = 0;  // reads still in flight when the title began to wait for them, summed
   // jobs: the folded results and the same computed again without the job system, jobs done (all frames), jobs a frame,
   // failures (a pool or virtual allocation refused), spins that found the ring's lock held, RtlTryEnterCriticalSection
   // that found its section owned, the timer's expiries seen.
