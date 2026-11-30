@@ -1,7 +1,7 @@
 // any360_bench: Any360's own benchmark title (docs/BENCH.md). Scripted, deterministic scenes run on any360::sys and
 // any360::gfx the way a recompiled title runs on them, headless or in a window, with the frame report titles give.
 //
-//   any360_bench [--scene city] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
+//   any360_bench [--scene city|msaa|xma] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
 #include <algorithm>
@@ -18,6 +18,7 @@
 #include "gpu.h"
 #include "guest_space.h"
 #include "title.h"
+#include "xma_voices.h"
 
 namespace {
 
@@ -101,8 +102,12 @@ int main(int argc, char** argv) {
     if (title.city.samples != 2) title.city.samples = 4;
   } else if (scene == "city") {
     title.city.samples = 1;
+  } else if (scene == "xma") {
+    title.city.samples = 1;
+    title.xma = true;
+    title.audio_hash_frames = 256;
   } else {
-    std::printf("any360_bench: unknown scene %s (scenes: city, msaa)\n", scene.c_str());
+    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma)\n", scene.c_str());
     return 2;
   }
   if (!check.empty() || !write_expected.empty()) gpu_options.async_pipelines = false;  // every frame drawn whole
@@ -166,6 +171,14 @@ int main(int argc, char** argv) {
                 title.city.samples, bands, bands * kQueryGroups, result.queries_read, result.queries_next_frame,
                 result.query_polls, result.query_samples, s.query_latency_median_ms, s.query_latency_max_ms, s.queries_timed);
   }
+  if (title.xma) {
+    std::printf("any360_bench: xma: %u voices (%u streaming from two %u-packet buffers, %u looping), %llu audio frames "
+                "rendered, %llu voices short of 256 samples when read, %llu input buffers refilled; audio callback %.3f ms "
+                "a frame (the voices' kicks, decoding included, and mixing)\n",
+                kXmaVoices, kXmaStreamingVoices, kXmaStreamPackets, kXmaVoices - kXmaStreamingVoices,
+                (unsigned long long)result.xma_frames, (unsigned long long)result.xma_short_reads,
+                (unsigned long long)result.xma_refills, result.audio_callback_ms);
+  }
   std::printf("any360_bench: a frame's renderer paths: %s\n", s.profile.c_str());
   std::printf("any360_bench: hashes: command stream %s, audio %s\n", Hex(result.pm4_hash).c_str(), Hex(result.audio_hash).c_str());
 
@@ -185,7 +198,7 @@ int main(int argc, char** argv) {
         << ", \"texture_uploads\": " << s.texture_uploads << ", \"system_calls\": " << result.kernel_calls
         << ", \"watched_writes\": " << double(result.write_faults) / n << ", \"host_allocations\": " << s.allocations
         << ", \"host_allocated_bytes\": " << s.allocated_bytes << ", \"occlusion_queries_timed\": " << s.queries_timed
-        << ", \"occlusion_queries_read\": " << result.queries_read << ", \"occlusion_queries_answered_next_frame\": "
+        << ", \"occlusion_queries_read\": " << result.queries_read << ", \"audio_callback_ms\": " << result.audio_callback_ms << ", \"occlusion_queries_answered_next_frame\": "
         << result.queries_next_frame << "},\n  \"occlusion_query_latency_ms\": {\"median\": " << s.query_latency_median_ms
         << ", \"max\": " << s.query_latency_max_ms << "},\n  \"pm4_hash\": \"" << Hex(result.pm4_hash)
         << "\", \"audio_hash\": \"" << Hex(result.audio_hash) << "\"\n}\n";
@@ -230,7 +243,12 @@ int main(int argc, char** argv) {
   expect(result.frames == title.frames, "every frame swapped (" + std::to_string(result.frames) + ")");
   expect(s.total_failed == 0, "no draw failed");
   expect(value("pm4_hash") == Hex(result.pm4_hash), "the command stream is the expected one (deterministic title)");
-  expect(result.audio_frames >= kAudioHashFrames && value("audio_hash") == Hex(result.audio_hash), "the audio is the expected one");
+  expect(result.audio_frames >= title.audio_hash_frames && value("audio_hash") == Hex(result.audio_hash), "the audio is the expected one");
+  if (title.xma) {
+    expect(result.xma_frames >= title.audio_hash_frames && result.xma_short_reads == 0,
+           "every XMA voice had its 256 samples every audio frame (" + std::to_string(result.xma_short_reads) + " short)");
+    expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
+  }
   expect(result.write_faults > 0, "the CPU's texture writes reached the renderer through the write watch");
   uint32_t worst = 0;
   const std::string text = value("thumbnail");

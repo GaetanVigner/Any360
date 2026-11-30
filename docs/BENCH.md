@@ -34,7 +34,7 @@ optimise Any360's generic subsystems on a workload that repeats exactly, without
 | `hdr` | k_2_10_10_10_FLOAT / 16_16_16_16 targets with exponent bias, mip chains, bloom-like resolve chains | planned |
 | `jobs` | main, render and worker threads with job queues, spin locks, `Sleep(0)` pacing, heap churn | planned |
 | `stream` | a procedural pack file streamed with overlapped `NtReadFile` into textures | planned |
-| `xma` | XMA contexts decoding procedural streams (needs an XMA2 encoder of its own), 32 voices | planned |
+| `xma` | The city with 32 XMA voices in its audio, driven as a game's sound engine drives the decoder (`bench/src/xma_voices.h`) through `XMACreateContext`, `XMAInitializeContext` (input buffers, output ring, loop data), `XMASetInputBuffer0/1` and their valid flags, `XMAEnableContext` kicks and the output ring's offsets. 16 streaming voices hold two one-packet input buffers each and refill the one the decoder consumed from their clip, round and round; 16 looping voices play their clip once, then its loop forever. Every audio frame each voice is kicked and 256 of its samples are mixed into the frame over the city's own mix. The clips are procedural (the city's mix, noise bursts, a chirp, a plucked note, looping tones) encoded at start by the bench's own XMA2 encoder; any360::sys's XMA decoder (`XmaDecoder`, FFmpeg's xmaframes decoder) decodes them. The check hashes the first 256 audio frames and requires every voice to have had its 256 samples every frame | code done; its expected results (`bench/expected/xma.txt`) are written when bench runs resume |
 | `records` | the city through the native D3D records (0x7E) instead of PM4 | planned |
 
 ## Running it
@@ -46,9 +46,22 @@ any360_bench --window --frames 0      # in a window (frames 0: until closed)
 any360_bench --gpu Radeon --objects 4000 --workers 4 --json run.json
 any360_bench --any360_cpu_affinity=0x3 --any360_gpu_device=Radeon   # the small configuration
 any360_bench --scene msaa --samples 2  # the city at 2x MSAA in 2 predicated tiles
+any360_bench --scene xma               # the city with 32 XMA voices in its audio
 ```
 
-Options: `--scene city|msaa`, `--samples 2|4` (msaa, 4 by default), `--any360_cpu_affinity=MASK` (kept on those processors, as the titles' option),
+## The XMA2 encoder
+
+No game audio is used: the xma scene's streams come from `bench/src/xma_encoder.h`, a minimal XMA2 encoder written
+from FFmpeg's WMA Pro decoder (the xmaframes path any360::sys decodes with) and the packet parsing of
+`layer/sys/src/xma.cpp`. Mono only. Each 512-sample frame is one full-length WMA Pro subframe: a sine-windowed MDCT of
+samples [(f - 1) * 512, (f + 1) * 512), one quantiser step for the frame (raised until the frame fits 16,000 bits,
+so a frame spans at most two packets), flat scale factors, every coefficient vector-coded with WMA Pro's vec4 / vec2 /
+vec1 tables and their escapes. Frames are packed back to back into 2048-byte XMA2 packets (frame count, first frame's
+bit offset, metadata 1, skip 0); a frame header never straddles a packet. A frame decodes one frame late (512
+samples), a context's output 192 samples earlier (the decoder's start padding). At the default step (72 dB) tones come
+back at 47-54 dB SNR, noise at 38 dB, for 80-410 kbit/s.
+
+Options: `--scene city|msaa|xma`, `--samples 2|4` (msaa, 4 by default), `--any360_cpu_affinity=MASK` (kept on those processors, as the titles' option),
 `--any360_gpu_device=NAME` (as `--gpu`), `--frames N`, `--warmup N` (frames before the measure, 120), `--objects N`, `--workers N`
 (1-4), `--window`, `--gpu NAME`, `--sync-renderer` (no asynchronous renderer), `--sync-pipelines` (every pipeline
 compiled before its draw), `--report-seconds S`, `--json FILE`, `--check FILE`, `--write-expected FILE`.
@@ -88,6 +101,12 @@ that the title is deterministic (the command stream's and the audio's hashes), t
 the renderer through the write watch, that the last frame matches the expected picture (a 32x18 thumbnail, 12 of 255
 at most apart: GPUs filter differently) and that the process's memory stays bounded.
 `--write-expected FILE` writes a scene's expected values after a change that is meant to change them.
+The xma scene runs the same way (`xma.txt`), and also checks that every voice had its 256 samples every audio frame
+and that the streaming voices refilled their buffers. Two unit tests run without the bench: `bench_xma_tests` (the
+encoder's streams decoded frame by frame and through a context: SNR bounds for tones, noise and a mix, silence decoded
+to zeros, packet headers, a frame spanning two input buffers, a loop played three more times) and
+`bench_xma_voices_tests` (the sound engine through any360::sys's exports for 600 audio frames: no voice short, every
+voice within an SNR bound of its clip at the decoder's delay, two runs mixing the same frames).
 
 ## Progress across commits
 

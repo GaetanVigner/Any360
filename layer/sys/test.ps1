@@ -128,7 +128,7 @@ try {
     $bench = Join-Path $BuildDir 'bench/any360_bench.exe'
     $benchExpected = Join-Path $Root 'bench/expected'
     if (Test-Path $bench) {
-        foreach ($scene in @(@('city', 'city.txt'), @('msaa --samples 2', 'msaa2.txt'), @('msaa --samples 4', 'msaa4.txt'))) {
+        foreach ($scene in @(@('city', 'city.txt'), @('msaa --samples 2', 'msaa2.txt'), @('msaa --samples 4', 'msaa4.txt'), @('xma', 'xma.txt'))) {
             $scene_args = @('--scene') + ($scene[0] -split ' ') + @('--frames', '240', '--timeout', '120', '--check', (Join-Path $benchExpected $scene[1]))
             & $bench @scene_args | Select-String 'any360_bench: (check|scene|[0-9.]+ FPS|[0-9]+ failing|TIMEOUT)' | Out-Host
             if ($LASTEXITCODE) { throw "any360_bench $($scene[0]) failed ($LASTEXITCODE)" }
@@ -157,7 +157,7 @@ try {
                     if ($errors.Count) { ($out | Select-String -SimpleMatch 'VUID' | Select-Object -First 5) | Out-Host; throw "$($test): validation errors on '$gpu'" }
                 }
                 if (Test-Path $bench) {
-                    foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4')) {
+                    foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4', 'xma')) {
                         $bench_args = @('--scene') + ($scene -split ' ') + @('--frames', '120', '--sync-pipelines', '--timeout', '240'); if ($gpu) { $bench_args = @($gpu) + $bench_args }
                         $out = & $bench @bench_args 2>&1 | ForEach-Object { "$_" }
                         if ($LASTEXITCODE) { $out | Out-Host; throw "any360_bench $scene failed under validation on '$gpu' ($LASTEXITCODE)" }
@@ -193,6 +193,14 @@ try {
     if (Test-Path $xma) {
         & $xma | Out-Host
         if ($LASTEXITCODE) { throw "xma_tests failed ($LASTEXITCODE)" }
+    }
+    # The bench's XMA2 encoder and the xma scene's sound engine against the XMA decoder (bench/tests).
+    foreach ($test in 'bench_xma_tests', 'bench_xma_voices_tests') {
+        $exe = Join-Path $BuildDir "bench/$test.exe"
+        if (Test-Path $exe) {
+            & $exe | Out-Host
+            if ($LASTEXITCODE) { throw "$test failed ($LASTEXITCODE)" }
+        }
     }
     # The A/B tool's reading of the frame lines: frame figures, usage and efficiency (tools/frame_lows.py).
     $python = Get-Command python -ErrorAction SilentlyContinue

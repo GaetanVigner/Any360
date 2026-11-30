@@ -24,6 +24,10 @@
 #include "any360/sys/scheduler.h"
 #include "gpu.h"
 #include "guest_space.h"
+#include "xma_voices.h"
+#if ANY360_BENCH_XMA
+#include "any360/sys/xma.h"
+#endif
 
 namespace any360::bench {
 
@@ -72,6 +76,10 @@ struct Title {
   std::atomic<bool> stop{false}, quit{false}, finished{false};
   uint64_t audio_sample = 0;
   std::atomic<uint64_t> audio_frames{0};  // frames the audio client submitted
+  double audio_callback_ns = 0;
+  // xma: the voices, rendered by the audio callback until the main thread asks it to stop.
+  XmaVoices voices;
+  std::atomic<bool> xma_stop{false}, xma_stopped{false}, xma_failed{false};
   std::atomic<uint64_t> calls{0};
   uint64_t pm4_hash = 0xCBF29CE484222325ull, pm4_dwords = 0;
   double main_ns = 0, render_ns = 0;
@@ -111,15 +119,18 @@ enum Import : uint32_t {
   kKeReleaseSemaphore, kKeDelayExecutionThread, kNtWaitForSingleObjectEx, kNtClose, kRtlInitializeCriticalSection,
   kRtlEnterCriticalSection, kRtlLeaveCriticalSection, kVdInitializeEngines, kVdInitializeRingBuffer,
   kVdEnableRingBufferRPtrWriteBack, kVdSetGraphicsInterruptCallback, kVdSwap, kXAudioRegisterRenderDriverClient,
-  kXAudioUnregisterRenderDriverClient, kXAudioSubmitRenderDriverFrame, kKeQueryPerformanceFrequency, kImportCount
+  kXAudioUnregisterRenderDriverClient, kXAudioSubmitRenderDriverFrame, kKeQueryPerformanceFrequency, kXmaFirst,
+  kImportCount = kXmaFirst + XmaVoices::kImportCount
 };
-const char* const kImportNames[kImportCount] = {
+const char* const kImportNames[kXmaFirst] = {
     "NtAllocateVirtualMemory", "NtFreeVirtualMemory", "MmAllocatePhysicalMemoryEx", "MmGetPhysicalAddress", "ExCreateThread",
     "KeInitializeEvent", "KeSetEvent", "KeWaitForSingleObject", "KeWaitForMultipleObjects", "KeInitializeSemaphore",
     "KeReleaseSemaphore", "KeDelayExecutionThread", "NtWaitForSingleObjectEx", "NtClose", "RtlInitializeCriticalSection",
     "RtlEnterCriticalSection", "RtlLeaveCriticalSection", "VdInitializeEngines", "VdInitializeRingBuffer",
     "VdEnableRingBufferRPtrWriteBack", "VdSetGraphicsInterruptCallback", "VdSwap", "XAudioRegisterRenderDriverClient",
     "XAudioUnregisterRenderDriverClient", "XAudioSubmitRenderDriverFrame", "KeQueryPerformanceFrequency"};
+static_assert(kImportCount <= 64);
+const char* ImportName(uint32_t i) { return i < kXmaFirst ? kImportNames[i] : XmaVoices::kImportNames[i - kXmaFirst]; }
 
 sys::Guest G() { return sys::Guest{g_title->base}; }
 
@@ -137,6 +148,19 @@ uint64_t Call(PPCContext& ctx, Import import, std::initializer_list<uint64_t> ar
   ctx.r1.u32 += frame;
   g_title->calls.fetch_add(1, std::memory_order_relaxed);
   return ctx.r3.u64;
+}
+
+// The voices' system calls, made as Call makes the title's.
+uint32_t XmaCall(PPCContext& ctx, XmaVoices::Import import, std::initializer_list<uint32_t> args) {
+  PPCRegister* const r[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
+  uint32_t i = 0;
+  for (uint32_t v : args) r[i++]->u64 = v;
+  g_title->imports[uint32_t(kXmaFirst) + uint32_t(import)](ctx, g_title->base);
+  g_title->calls.fetch_add(1, std::memory_order_relaxed);
+  return ctx.r3.u32;
+}
+XmaVoices::Call XmaCalls(PPCContext& ctx) {
+  return [&ctx](XmaVoices::Import import, std::initializer_list<uint32_t> args) { return XmaCall(ctx, import, args); };
 }
 
 uint32_t AllocatePhysical(PPCContext& ctx, uint32_t bytes) {
@@ -253,7 +277,13 @@ void RenderThread(PPCContext& ctx, uint8_t*) {
 
 void AudioCallback(PPCContext& ctx, uint8_t*) {
   Title& t = *g_title;
+  const Clock::time_point start = Clock::now();
   City::Mix(t.audio_sample, G().host(kAudioBuffer));
+  if (t.o.xma) {
+    if (!t.xma_stop.load(std::memory_order_acquire)) t.voices.Render(G(), XmaCalls(ctx), G().host(kAudioBuffer));
+    else t.xma_stopped.store(true, std::memory_order_release);
+  }
+  t.audio_callback_ns += Ns(start, Clock::now());
   t.audio_sample += 256;
   Call(ctx, kXAudioSubmitRenderDriverFrame, {G().Load32(kAudioDriver), kAudioBuffer});
   t.audio_frames.fetch_add(1, std::memory_order_release);
@@ -317,6 +347,12 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   Call(ctx, kKeInitializeSemaphore, {kSemSlots, 2, 2});
   Call(ctx, kRtlInitializeCriticalSection, {kCritical});
   G().Store64(kZeroInterval, 0);
+  // xma: the voices' clips encoded, their contexts created, initialized and fed, before the audio starts.
+  if (t.o.xma && !t.voices.Setup(G(), XmaCalls(ctx), [&ctx](uint32_t bytes) { return AllocatePhysical(ctx, bytes); }, &City::Mix)) {
+    t.xma_failed.store(true, std::memory_order_release);
+    t.finished.store(true, std::memory_order_release);
+    return;
+  }
   // Audio: a render driver client mixing its own voices.
   G().Store32(kAudioClient, kAudioEntry);
   G().Store32(kAudioClient + 4, 0);
@@ -372,7 +408,15 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   // The audio the check hashes, mixed whatever the frame rate (a fast run ends before the audio clock reaches it).
   {
     const Site site(kMainSite, "yielding until the audio client has submitted its hashed frames");
-    while (!t.quit.load(std::memory_order_relaxed) && t.audio_frames.load(std::memory_order_acquire) < kAudioHashFrames) Yield(ctx);
+    while (!t.quit.load(std::memory_order_relaxed) && t.audio_frames.load(std::memory_order_acquire) < t.o.audio_hash_frames) Yield(ctx);
+  }
+  if (t.o.xma) {
+    t.xma_stop.store(true, std::memory_order_release);
+    {
+      const Site site(kMainSite, "yielding until the audio callback has stopped rendering the voices");
+      while (!t.quit.load(std::memory_order_relaxed) && !t.xma_stopped.load(std::memory_order_acquire)) Yield(ctx);
+    }
+    if (t.xma_stopped.load(std::memory_order_acquire)) t.voices.Release(XmaCalls(ctx));
   }
   Call(ctx, kXAudioUnregisterRenderDriverClient, {G().Load32(kAudioDriver)});
   t.finished.store(true, std::memory_order_release);
@@ -403,9 +447,10 @@ uint64_t Dispatch(uint32_t address, uint32_t stack_top, uint32_t pcr, const uint
 
 class Sink : public sys::AudioSink {
  public:
+  explicit Sink(uint32_t hashed) : hashed_(hashed) {}
   void Submit(uint32_t, const float* interleaved) override {
     const uint64_t n = frames_.fetch_add(1, std::memory_order_relaxed);
-    if (n < kAudioHashFrames) {
+    if (n < hashed_.size()) {
       std::lock_guard lock(mutex_);
       hashed_[n] = Fnv(0xCBF29CE484222325ull, reinterpret_cast<const uint8_t*>(interleaved),
                        sizeof(float) * sys::kAudioChannels * sys::kAudioFrameSamples);
@@ -422,7 +467,7 @@ class Sink : public sys::AudioSink {
  private:
   std::atomic<uint64_t> frames_{0};
   std::mutex mutex_;
-  uint64_t hashed_[kAudioHashFrames] = {};
+  std::vector<uint64_t> hashed_;
 };
 
 }  // namespace
@@ -437,10 +482,10 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   g_title = &title;
   for (uint32_t i = 0; i < kImportCount; ++i) {
     for (unsigned e = 0; e < sys::kExportCount; ++e) {
-      if (!std::strcmp(sys::kExports[e].name, kImportNames[i])) title.imports[i] = sys::kExports[e].function;
+      if (!std::strcmp(sys::kExports[e].name, ImportName(i))) title.imports[i] = sys::kExports[e].function;
     }
     if (!title.imports[i]) {
-      error = std::string("any360::sys has no export ") + kImportNames[i];
+      error = std::string("any360::sys has no export ") + ImportName(i);
       return false;
     }
   }
@@ -454,9 +499,18 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   sys::Threads().SetDispatcher(&Dispatch, nullptr);
   sys::Graphics().Reset();
   sys::Graphics().SetBackend(gpu.backend());
-  Sink sink;
+  Sink sink(options.audio_hash_frames);
   sys::Audio().Reset();
   sys::Audio().SetSink(&sink);
+#if ANY360_BENCH_XMA
+  sys::XmaDecoder xma;
+  if (options.xma) sys::Audio().SetXmaBackend(&xma);
+#else
+  if (options.xma) {
+    error = "this build has no XMA decoder (any360_sys_xma)";
+    return false;
+  }
+#endif
   sys::Audio().Start();
   sys::Graphics().StartVblank(options.vblank_hz);
 
@@ -487,7 +541,13 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   }
   sys::Graphics().StopVblank();
   sys::Audio().Stop();
+  sys::Audio().SetXmaBackend(nullptr);
   sys::Threads().Shutdown();
+  if (title.xma_failed.load()) {
+    error = "the xma scene's voices were not set up";
+    g_title = nullptr;
+    return false;
+  }
 
   result.frames = title.render_frame.load();
   result.pm4_hash = title.pm4_hash;
@@ -495,6 +555,9 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   result.audio_hash = sink.hash();
   result.audio_frames = sink.frames();
   result.vblanks = title.vblanks.load();
+  const XmaVoices::Stats& xma_stats = title.voices.stats();
+  result.xma_frames = xma_stats.frames, result.xma_short_reads = xma_stats.short_reads, result.xma_refills = xma_stats.refills;
+  result.audio_callback_ms = title.audio_callback_ns / double(std::max<uint64_t>(1, title.audio_frames.load())) / 1e6;
   if (title.query_frames) {
     result.queries_read = double(title.queries_read) / double(title.query_frames);
     result.queries_next_frame = double(title.queries_answered_next_frame) / double(title.query_frames);

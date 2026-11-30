@@ -27,3 +27,31 @@ endforeach()
 # The city scene end to end: every frame swapped, no draw failed, the title deterministic (command stream and audio
 # hashes), the CPU's texture writes seen through the write watch, the last frame against the expected picture.
 add_test(NAME any360_bench_city COMMAND any360_bench --frames 240 --timeout 120 --check ${CMAKE_CURRENT_SOURCE_DIR}/expected/city.txt)
+
+# The bench's XMA2 encoder and the xma scene's sound engine (title code over any360::sys's XMA calls), their tests
+# against any360::sys's XMA decoder; the title decodes with it in the xma scene.
+add_library(any360_bench_xma STATIC src/xma_encoder.cpp src/xma_voices.cpp)
+target_include_directories(any360_bench_xma PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(any360_bench_xma PUBLIC any360_sys)
+target_compile_options(any360_bench_xma PRIVATE -Wall -Wextra)
+target_link_libraries(any360_bench PRIVATE any360_bench_xma)
+if(TARGET any360_sys_xma)
+    target_link_libraries(any360_bench PRIVATE any360_sys_xma)
+    target_compile_definitions(any360_bench PRIVATE ANY360_BENCH_XMA=1)
+    add_executable(bench_xma_tests tests/xma_encoder_tests.cpp)
+    target_link_libraries(bench_xma_tests PRIVATE any360_bench_xma any360_sys_xma)
+    target_include_directories(bench_xma_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../layer/sys/tests)
+    target_compile_options(bench_xma_tests PRIVATE -Wall -Wextra)
+    add_test(NAME bench_xma_tests COMMAND bench_xma_tests)
+    add_executable(bench_xma_voices_tests tests/xma_voices_tests.cpp)
+    target_link_libraries(bench_xma_voices_tests PRIVATE any360_bench_xma any360_sys_xma any360_sys_ppc
+                          "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib" "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_include_directories(bench_xma_voices_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../layer/sys/tests)
+    target_compile_options(bench_xma_voices_tests PRIVATE -Wall -Wextra)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET bench_xma_voices_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:bench_xma_voices_tests>")
+    endforeach()
+    add_test(NAME bench_xma_voices_tests COMMAND bench_xma_voices_tests)
+endif()

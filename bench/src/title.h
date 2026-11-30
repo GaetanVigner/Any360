@@ -20,6 +20,8 @@ struct TitleOptions {
   uint32_t workers = 2;
   double vblank_hz = 60.0;
   double timeout_seconds = 0;  // > 0: the run ends with a report of where each title thread waits
+  bool xma = false;            // the xma scene: 32 XMA voices mixed into the audio (xma_voices.h)
+  uint32_t audio_hash_frames = 64;  // the audio frames the hash covers (and the title waits for at its end)
   std::function<void()> on_measure;
   std::function<void(const std::string&)> log;
 };
@@ -28,7 +30,7 @@ struct TitleResult {
   uint32_t frames = 0;
   uint64_t pm4_hash = 0;       // every frame's command buffer, in order
   uint64_t pm4_dwords = 0;
-  uint64_t audio_hash = 0;     // the first kAudioHashFrames audio frames the sink got
+  uint64_t audio_hash = 0;     // the first audio_hash_frames audio frames the sink got
   uint64_t audio_frames = 0;
   uint64_t vblanks = 0;
   uint64_t write_faults = 0;   // CPU writes the watch reported
@@ -39,8 +41,11 @@ struct TitleResult {
   // already answered when polled one frame later, and their samples summed.
   double queries_read = 0, queries_next_frame = 0, query_samples = 0;
   double query_polls = 0;  // the polls a frame that found some of them not yet answered
+  // xma: audio frames the voices rendered, voices short of 256 samples when read, input buffers refilled, and the
+  // audio callback's time a frame (the voices' kicks, decoding included, and their mixing).
+  uint64_t xma_frames = 0, xma_short_reads = 0, xma_refills = 0;
+  double audio_callback_ms = 0;
 };
-constexpr uint32_t kAudioHashFrames = 64;
 
 bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, std::string& error);
 
