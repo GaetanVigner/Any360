@@ -14,7 +14,8 @@ the title's D3D range is paired with it, and the two are read instruction by ins
 
 For each field of the layout, the title's value is the one its reference value is paired with: kept when every
 pairing that names it agrees (and the count of agreeing pairings is the evidence), reported as conflicting
-otherwise, missing when no paired function reads it. A field whose value equals its reference value in the paired
+otherwise, missing when no paired function reads it. device_bytes is a bound for the binders' plain-memory check, not a field: it keeps
+the reference's value when every device field read in the title lies below it. A field whose value equals its reference value in the paired
 code (the operand is the same in both) counts as evidence for an unchanged field.
 
 Writes the title's layout as JSON: each field, its value, how many pairings back it and in which functions.
@@ -229,6 +230,14 @@ def main():
             continue
         entry['reference'] = v
         out[f] = entry
+    bound = fields.get('device_bytes')
+    if bound is not None and 'device_bytes' in unknown:
+        read = [(d['value'], f) for f, d in out.items() if d['value'] < 0x80000000]
+        if read and max(read)[0] < bound:
+            unknown.remove('device_bytes')
+            out['device_bytes'] = {'value': bound, 'reference': bound,
+                                   'evidence': f'a bound, not a field: every device field read here lies below it '
+                                               f'(the last, {max(read)[1]}, at {max(read)[0]})'}
     print(f'{len(pairs)} functions paired ({len(ref)} in the D3D range of {args.reference}, {len(tit)} in that of {args.title})')
     print('segments (reference offset: shift, pairings): ' + ' '.join(f'{o}:{s:+d}({n})' for o, s, n in shifts))
     print(f'{len(out)} of {len(fields)} fields read, unknown: {unknown}')
@@ -241,7 +250,8 @@ def main():
                                                           f'paired with those of {args.reference} (whose values are the '
                                                           f'defaults). unknown: no evidence; the natives that read those '
                                                           f'fields are not bound in this title.',
-                                              'reference': args.reference, 'fields': out, 'unknown': unknown},
+                                              'reference': args.reference, 'fields': out, 'unknown': unknown,
+                                              'unknown_reference': {f: fields[f] for f in unknown}},
                                              indent=1) + '\n', encoding='utf-8')
     return 0
 

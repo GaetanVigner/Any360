@@ -746,6 +746,11 @@
     "sub_82668AA0"
    ],
    "reference": 10248
+  },
+  "device_bytes": {
+   "value": 16384,
+   "reference": 16384,
+   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_top, at 13524)"
   }
  },
  "unknown": [
@@ -754,7 +759,6 @@
   "int_constants[0]",
   "int_constants[1]",
   "float_constant_base[1]",
-  "device_bytes",
   "vertex_fetch_last",
   "texture_bound",
   "pixel_shader",
@@ -768,5 +772,25 @@
   "tile_offsets",
   "surface_viewport",
   "surface_scissor"
- ]
+ ],
+ "unknown_reference": {
+  "bool_constants[0]": 9984,
+  "bool_constants[1]": 10000,
+  "int_constants[0]": 10016,
+  "int_constants[1]": 10080,
+  "float_constant_base[1]": 368,
+  "vertex_fetch_last": 1784,
+  "texture_bound": 12264,
+  "pixel_shader": 12412,
+  "vertex_shader": 12416,
+  "tiling_hiz_pitch": 12892,
+  "clip_planes": 10144,
+  "viewport_set": 12368,
+  "scissor_set": 12396,
+  "tiled_size": 12900,
+  "tile_rects": 12472,
+  "tile_offsets": 12712,
+  "surface_viewport": 2181996040,
+  "surface_scissor": 2181996064
+ }
 }
