@@ -40,9 +40,11 @@ std::vector<float> CityClip(XmaVoices::CityMix mix, size_t samples) {
 
 std::vector<float> NoiseBursts(size_t samples) {
   std::mt19937 rng(0x58A2);
-  std::uniform_real_distribution<float> d(-1.0f, 1.0f);
   std::vector<float> out(samples);
-  for (size_t i = 0; i < samples; ++i) out[i] = 0.5f * d(rng) * std::exp(-float(i % 7200) / 1200.0f);
+  for (size_t i = 0; i < samples; ++i) {
+    const float white = float(rng() >> 8) / float(1u << 23) - 1.0f;
+    out[i] = 0.5f * white * std::exp(-float(i % 7200) / 1200.0f);
+  }
   return out;
 }
 
@@ -87,7 +89,7 @@ const char* const XmaVoices::kImportNames[kImportCount] = {
     "XMACreateContext", "XMAReleaseContext", "XMAInitializeContext", "XMASetInputBuffer0", "XMASetInputBuffer1",
     "XMASetInputBuffer0Valid", "XMASetInputBuffer1Valid", "XMAIsInputBuffer0Valid", "XMAIsInputBuffer1Valid",
     "XMAEnableContext", "XMADisableContext", "XMAGetOutputBufferReadOffset", "XMAGetOutputBufferWriteOffset",
-    "XMASetOutputBufferReadOffset", "XMAIsOutputBufferValid", "XMASetOutputBufferValid"};
+    "XMASetOutputBufferReadOffset", "XMAIsOutputBufferValid", "XMASetOutputBufferValid", "XMASetLoopData"};
 
 bool XmaVoices::Setup(sys::Guest g, const Call& call, const Allocate& allocate, CityMix city_mix) {
   clips_.clear(), voices_.clear(), stats_ = {};
@@ -167,6 +169,7 @@ bool XmaVoices::Setup(sys::Guest g, const Call& call, const Allocate& allocate, 
       g.Store8(b + 0x36, 0);
     }
     if (call(kXMAInitializeContext, {v.context, b}) != 0) return false;
+    if (c.loop) call(kXMASetLoopData, {v.context, b + 0x2C});
     if (streaming_voice) {
       Refill(g, call, v, 0);
       Refill(g, call, v, 1);

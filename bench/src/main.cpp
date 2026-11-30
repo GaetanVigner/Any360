@@ -110,7 +110,10 @@ int main(int argc, char** argv) {
     std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma)\n", scene.c_str());
     return 2;
   }
-  if (!check.empty() || !write_expected.empty()) gpu_options.async_pipelines = false;  // every frame drawn whole
+  if (!check.empty() || !write_expected.empty()) {
+    gpu_options.async_pipelines = false;  // every frame drawn whole
+    if (title.xma) _putenv_s("ANY360_XMA_NO_SIMD", "1");  // FFmpeg's C paths: the audio hash whatever its build
+  }
   title.warmup = std::min(title.warmup, title.frames / 2);
   gpu_options.width = title.city.width, gpu_options.height = title.city.height;
   auto log = [](const std::string& line) {

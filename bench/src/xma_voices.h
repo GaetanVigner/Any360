@@ -1,4 +1,4 @@
-// The xma scene's sound engine, title code: 32 mono voices on XMA contexts, fed and mixed the way a game's sound
+﻿// The xma scene's sound engine, title code: 32 mono voices on XMA contexts, fed and mixed the way a game's sound
 // engine drives the hardware decoder. Streaming voices hold two small input buffers each and refill the one the
 // decoder has consumed from their clip's packets, round and round; looping voices play their clip once and then its
 // loop forever (XMASetLoopData). Each audio frame (256 samples) every voice is kicked (XMAEnableContext), then 256 of
@@ -28,11 +28,11 @@ class XmaVoices {
     kXMACreateContext, kXMAReleaseContext, kXMAInitializeContext, kXMASetInputBuffer0, kXMASetInputBuffer1,
     kXMASetInputBuffer0Valid, kXMASetInputBuffer1Valid, kXMAIsInputBuffer0Valid, kXMAIsInputBuffer1Valid,
     kXMAEnableContext, kXMADisableContext, kXMAGetOutputBufferReadOffset, kXMAGetOutputBufferWriteOffset,
-    kXMASetOutputBufferReadOffset, kXMAIsOutputBufferValid, kXMASetOutputBufferValid, kImportCount
+    kXMASetOutputBufferReadOffset, kXMAIsOutputBufferValid, kXMASetOutputBufferValid, kXMASetLoopData, kImportCount
   };
   static const char* const kImportNames[kImportCount];
   using Call = std::function<uint32_t(Import, std::initializer_list<uint32_t>)>;
-  // Physical memory the title allocates (a virtual address in a physical view), zero-filled.
+  // Physical memory the title allocates (a virtual address in a physical view).
   using Allocate = std::function<uint32_t(uint32_t bytes)>;
   // `mix`: the city's audio (256 samples of 6 big-endian float channels from sample `first`), one of the clips.
   using CityMix = void (*)(uint64_t first, uint8_t* out);
