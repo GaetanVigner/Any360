@@ -796,6 +796,26 @@ inline void SamplerLodFlag(const Memory& m, const D3dLayout& l, uint32_t r3, uin
   *m.Host(r8 + l.stage_lod_limit) = uint8_t(r31);
   std_(m, r3 + l.fetch_dirty, r6 | ld(m, r3 + l.fetch_dirty));
 }
+// sub_826B16A0 (word 4: rlwimi r8,r9,12,10,19) / sub_826B15F8 (word 5: rlwimi r8,r9,5,23,26): stw r5,36(r1); lfs the
+// scale (-11016 / -10108 (0x820F0000)) and the value from 36(r1); fmuls; fctidz; stfiwx to r1 - 16; r10 = (1 << 63) >>
+// (r4 + 32, clrldi 32); lwz the word at r3 + 1024 + 24 * r4 + 16 / + 20, rlwimi the integer's low word, stw; ld/or/std
+// the dirty bits at +24.
+inline void SamplerScaled(const Memory& m, const D3dLayout& l, uint32_t r1, uint32_t r3, uint64_t r4, uint64_t r5,
+                          D3dSamplerScaled which) {
+  const bool lod = which == D3dSamplerScaled::kLodBias;
+  stw(m, r1 + 36, uint32_t(r5));
+  const uint64_t r9s = (r4 + 32) & 0xFFFFFFFF;
+  const double f0 = lfs_(m, lod ? l.lod_bias_scale : l.aniso_bias_scale);
+  const uint32_t r11 = uint32_t(r4 * 24) + r3 + l.fetch_constants;
+  const double f13 = lfs_(m, r1 + 36);
+  const double product = double(float(f13 * f0));
+  stw(m, r1 - 16, uint32_t(uint64_t(Fctidz(product))));
+  const uint64_t r10 = (r9s & 127) >= 64 ? 0 : (uint64_t(1) << 63) >> (r9s & 127);
+  const uint32_t at = r11 + (lod ? 16 : 20);
+  const uint32_t r9 = lwz(m, r1 - 16);
+  stw(m, at, lod ? rlwimi(lwz(m, at), r9, 12, 10, 19) : rlwimi(lwz(m, at), r9, 5, 23, 26));
+  std_(m, r3 + l.fetch_dirty, r10 | ld(m, r3 + l.fetch_dirty));
+}
 
 // The predicated-query flag as sub_826B1EE0 (from loc_826B2054) and sub_826B2218 (from loc_826B237C) set it: r10 1
 // or 0 into bit 1 of +10812.

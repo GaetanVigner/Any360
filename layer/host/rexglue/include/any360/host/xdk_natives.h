@@ -1404,6 +1404,32 @@ struct SamplerLodFlag {
     return true;
   }
 };
+// SetSamplerState for a state taken as a float and scaled into the fetch constant (`kWhich`: the LOD bias, the
+// anisotropy bias): r4 the stage, r5 the float's bits; the caller's slot at r1 + 36 and the word at r1 - 16 written too.
+template <any360::xdk::D3dSamplerScaled kWhich>
+struct SamplerScaled {
+  static constexpr Function kFunction = Function::kD3dSamplerFilter;
+  static constexpr bool kVoid = true;
+  static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
+    return any360::xdk::D3dSetSamplerScaled(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r1.u32, kWhich);
+  }
+  static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
+    const uint32_t device = ctx.r3.u32, stage = ctx.r4.u32, r1 = ctx.r1.u32;
+    if (stage >= 32 || !any360::xdk::detail::DeviceAccepts(l, device)) return false;
+    const uint32_t scale_at = any360::xdk::SamplerScaledScale(l, kWhich);
+    if (!any360::xdk::IsPlainMemory(scale_at, 4) || any360::xdk::detail::Overlap(scale_at, 4, device, l.device_bytes) ||
+        !any360::xdk::IsPlainMemory(r1 + 36, 4) || !any360::xdk::IsPlainMemory(r1 - 16, 4) ||
+        any360::xdk::detail::Overlap(r1 + 36, 4, device, l.device_bytes) ||
+        any360::xdk::detail::Overlap(r1 - 16, 4, device, l.device_bytes))
+      return false;
+    AddRange(w, device + l.fetch_constants + 24 * stage + any360::xdk::SamplerScaledField(kWhich).word, 4);
+    AddRange(w, device + l.fetch_dirty, 8);
+    AddRange(w, r1 + 36, 4);
+    AddRange(w, r1 - 16, 4);
+    return true;
+  }
+};
 // SetTexture: r4 the stage, r5 the texture, r6 the dirty bits.
 struct SetTexture {
   static constexpr Function kFunction = Function::kD3dSetTexture;

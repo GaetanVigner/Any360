@@ -309,6 +309,21 @@ struct SamplerStates {
     ctx.r5.u64 = rng() % 2 ? rng() % 8 : rng() % 4 ? rng() % 256 : uint64_t(rng() % 2);
   }
 };
+// The sampler states set as floats (the LOD bias, the anisotropy bias): the stage's fetch constant words 4 and 5 at
+// random now and then; the value as titles pass a bias (a few units either way, fractions) or any bits.
+struct SamplerFloatStates {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
+    const uint32_t stage = uint32_t(rng() % 32);
+    const uint32_t f = s.device + l.fetch_constants + 24 * stage;
+    if (rng() % 3 == 0) Put32(s, f + 16, uint32_t(rng()));
+    if (rng() % 3 == 0) Put32(s, f + 20, uint32_t(rng()));
+    ctx.r3.u64 = s.device;
+    ctx.r4.u64 = stage;
+    ctx.r5.u64 = rng() % 4 ? std::bit_cast<uint32_t>(float(int(rng() % 129) - 64) / 16.0f) : rng();
+  }
+};
 // SetRenderState_ViewportEnable: PA_CL_CLIP_CNTL's word at random now and then, values as titles pass them.
 struct ViewportEnable {
   static void Setup(CallSetup& s, PPCContext& ctx) {

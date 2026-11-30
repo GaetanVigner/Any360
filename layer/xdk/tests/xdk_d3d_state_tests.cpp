@@ -555,6 +555,7 @@ void TestRenderStateFields(xdk::D3dLayout l, uint32_t seed) {
   std::mt19937_64 rng(seed);
   l.zero_float = 0x50000, l.blend_byte_scale = 0x50010, l.blend_float_scale = 0x50014, l.blend_rounding = 0x50018;
   l.slope_scale_factor = 0x5001C, l.sampler_filter_table = 0x70000;
+  l.lod_bias_scale = 0x50020, l.aniso_bias_scale = 0x50024;
   auto value = [&]() -> uint64_t { return rng() % 4 == 0 ? rng() : RandomValue(rng); };
   auto float_bits = [&]() { return std::bit_cast<uint32_t>(RandomFloat(rng)); };
   uint64_t taken = 0;
@@ -565,6 +566,8 @@ void TestRenderStateFields(xdk::D3dLayout l, uint32_t seed) {
     Put32Both(p, l.blend_float_scale, rng() % 4 ? std::bit_cast<uint32_t>(255.0f) : float_bits());
     Put32Both(p, l.blend_rounding, rng() % 4 ? std::bit_cast<uint32_t>(0.5f) : float_bits());
     Put32Both(p, l.slope_scale_factor, rng() % 4 ? std::bit_cast<uint32_t>(16.0f) : float_bits());
+    Put32Both(p, l.lod_bias_scale, rng() % 4 ? std::bit_cast<uint32_t>(32.0f) : float_bits());
+    Put32Both(p, l.aniso_bias_scale, rng() % 4 ? std::bit_cast<uint32_t>(-8.0f) : float_bits());
     for (int call = 0; call < 48; ++call) {
       for (uint32_t k = 0; k < 4; ++k) {
         if (rng() % 4 == 0) Put32Both(p, kDevice + l.blend_color + 4 * k, rng() % 2 ? float_bits() : std::bit_cast<uint32_t>(float(rng() % 256) / 255.0f));
@@ -578,7 +581,7 @@ void TestRenderStateFields(xdk::D3dLayout l, uint32_t seed) {
         if (rng() % 3 == 0) *p.a.Host(kDevice + l.stage_lod_limit + stage) = *p.b.Host(kDevice + l.stage_lod_limit + stage) = uint8_t(rng());
       }
       const uint64_t r4 = value();
-      const uint32_t which = uint32_t(rng() % 21);
+      const uint32_t which = uint32_t(rng() % 23);
       bool expect = true, took = false;
       uint64_t mine = 0, theirs = 0;
       uint32_t got = 0;
@@ -626,6 +629,17 @@ void TestRenderStateFields(xdk::D3dLayout l, uint32_t seed) {
           if (took) ref::SamplerAnisotropy(p.b, l, kDevice, stage, index);
           break;
         }
+        case 21: case 22: {
+          // The value as titles pass a bias (a few units either way, fractions) and now and then any float or bits.
+          const uint64_t bits = rng() % 4 ? std::bit_cast<uint32_t>(float(int(rng() % 129) - 64) / 16.0f)
+                                         : (rng() % 2 ? float_bits() : rng());
+          const uint32_t r1 = 0x60000 + uint32_t(rng() % 256) * 16;
+          const auto kind = which == 21 ? xdk::D3dSamplerScaled::kLodBias : xdk::D3dSamplerScaled::kAnisoBias;
+          expect = stage < 32;
+          took = xdk::D3dSetSamplerScaled(p.a, l, kDevice, stage, uint32_t(bits), r1, kind);
+          if (took) ref::SamplerScaled(p.b, l, r1, kDevice, stage, bits, kind);
+          break;
+        }
         default: {
           const uint32_t bit = which == 19 ? 1 : 0;
           expect = stage < 32;
@@ -654,6 +668,9 @@ void TestRenderStateFields(xdk::D3dLayout l, uint32_t seed) {
   CHECK(!xdk::D3dSetClipPlane(p.a, l, kDevice, 0, kDevice + 8));
   CHECK(!xdk::D3dSetClipPlane(p.a, l, kDevice, 6, 0x60000));
   CHECK(!xdk::D3dSetSamplerLodFlag(p.a, l, kDevice, 32, 1, 0));
+  CHECK(!xdk::D3dSetSamplerScaled(p.a, l, kDevice, 32, 0x3F800000u, 0x60000, xdk::D3dSamplerScaled::kLodBias));
+  CHECK(!xdk::D3dSetSamplerScaled(p.a, l, kDevice, 0, 0x3F800000u, kDevice + 64, xdk::D3dSamplerScaled::kAnisoBias));
+  CHECK(!xdk::D3dSetSamplerScaled(p.a, l, kDevice, 0, 0x3F800000u, 0x7F000000u, xdk::D3dSamplerScaled::kLodBias));
   CHECK(!xdk::D3dSetCullMode(p.a, l, 0x7F000000u - 64, 1));
   CHECK(!xdk::D3dSetSlopeScaleDepthBias(p.a, l, kDevice, 0x3F800000u, kDevice + l.poly_offset + 4));
   CHECK(p.native == q.native);

@@ -50,6 +50,9 @@ struct D3dLayout {
   // The sampler filters (D3dSetSamplerFilter): the runtime's table of anisotropic bits (a guest address in the
   // title's image), each stage's index into it and its LOD limit (a byte each).
   uint32_t sampler_filter_table = 0x820E9E30u, stage_filter_index = 11644, stage_lod_limit = 11722;
+  // The scales of the sampler states set as floats (D3dSetSamplerScaled): the LOD bias's (32.0) and the anisotropy
+  // bias's (-8.0), guest addresses in the title's image.
+  uint32_t lod_bias_scale = 0x820ED4F8u, aniso_bias_scale = 0x820ED884u;
   // The bound vertex declaration and shaders, and the flags byte whose bit 0 a vertex shader clears.
   uint32_t vertex_declaration = 12156, pixel_shader = 12412, vertex_shader = 12416, shader_flags = 10813;
   // The registers' mirror (a word a register): PA_CL_CLIP_CNTL (0x2204), PA_SU_SC_MODE_CNTL (0x2205), PA_CL_VTE_CNTL
@@ -414,6 +417,43 @@ inline bool D3dSetSamplerLodFlag(const Memory& m, const D3dLayout& l, uint32_t d
   const uint32_t low = (((mixed >> 19) & 0xFFFu) & mask) + (limit & ~mask);
   detail::InsertBits(f + 16, 3u, low);
   d[l.stage_lod_limit + stage] = uint8_t(limit);
+  detail::Or64(m, device + l.fetch_dirty, uint64_t(1) << (31 - stage));
+  return true;
+}
+
+// The fields D3dSetSamplerScaled writes: the fetch constant's word (its byte offset in the stage's 24 bytes), the
+// field's shift and width, and the layout's scale.
+enum class D3dSamplerScaled : uint32_t { kLodBias, kAnisoBias };
+struct D3dSamplerScaledField {
+  uint32_t word, shift, width;
+};
+inline D3dSamplerScaledField SamplerScaledField(D3dSamplerScaled which) {
+  return which == D3dSamplerScaled::kLodBias ? D3dSamplerScaledField{16, 12, 10} : D3dSamplerScaledField{20, 5, 4};
+}
+inline uint32_t SamplerScaledScale(const D3dLayout& l, D3dSamplerScaled which) {
+  return which == D3dSamplerScaled::kLodBias ? l.lod_bias_scale : l.aniso_bias_scale;
+}
+// SetSamplerState for a stage's state the runtime takes as a float and scales into a fetch constant field (sub_826B16A0:
+// the LOD bias, x 32.0 into word 4 bits 12-21; sub_826B15F8: the anisotropy bias, x -8.0 into word 5 bits 5-8): the
+// value's bits (r5) times the scale in single precision, truncated to a 64-bit integer, its low bits in the field; the
+// stage's fetch dirty bit. The value's bits are left at r1 + 36 (the caller's parameter slot) and the integer's low word
+// at r1 - 16, as the runtime's code leaves them. Declined: stage past 31, the scale or the two stack words not plain
+// memory, or the stack words over the device.
+inline bool D3dSetSamplerScaled(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t bits,
+                                uint32_t r1, D3dSamplerScaled which) {
+  if (stage >= 32 || !detail::DeviceAccepts(l, device)) return false;
+  const uint32_t scale_at = SamplerScaledScale(l, which);
+  if (!IsPlainMemory(scale_at, 4) || detail::Overlap(scale_at, 4, device, l.device_bytes)) return false;
+  if (!IsPlainMemory(r1 + 36, 4) || !IsPlainMemory(r1 - 16, 4) || detail::Overlap(r1 + 36, 4, device, l.device_bytes) ||
+      detail::Overlap(r1 - 16, 4, device, l.device_bytes))
+    return false;
+  const float product = std::bit_cast<float>(bits) * std::bit_cast<float>(detail::Get32(m, scale_at));
+  const uint32_t value = uint32_t(uint64_t(detail::ConvertToInt64Truncated(double(product))));
+  const D3dSamplerScaledField field = SamplerScaledField(which);
+  uint8_t* f = m.Host(device) + l.fetch_constants + 24 * stage;
+  detail::InsertBits(f + field.word, ((1u << field.width) - 1u) << field.shift, value << field.shift);
+  detail::Set32(m.Host(r1 + 36), bits);
+  detail::Set32(m.Host(r1 - 16), value);
   detail::Or64(m, device + l.fetch_dirty, uint64_t(1) << (31 - stage));
   return true;
 }
