@@ -398,8 +398,13 @@ void Kernel() {
   sys::Graphics().WriteRegister(sys::GpuRegisterIndex(0x7FC80714), 2);
   CHECK(cp.Execute() && cp.reg(0x2050) == 0x51 && sys::Graphics().ReadRegister(reg::CP_RB_RPTR) == 2 && Big(kWriteBack) == 2);
   cp.SetInterruptHandler([](uint32_t, uint32_t) {});
+  // The counter moves: waited for, not read after a fixed 30 ms. The vblank thread's sleeps last a timer tick
+  // (15.6 ms by default on Windows) or longer on a loaded machine, so 30 ms gave 2 vblanks now and then.
   sys::Graphics().StartVblank(1000.0);
-  std::this_thread::sleep_for(std::chrono::milliseconds(30));
+  const auto vblank_start = std::chrono::steady_clock::now();
+  while (cp.counter() <= 5 && std::chrono::steady_clock::now() - vblank_start < std::chrono::seconds(10)) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
   sys::Graphics().StopVblank();
   CHECK(cp.counter() > 5);
   sys::Graphics().Reset();
