@@ -78,7 +78,8 @@ Occlusion queries after the change (msaa 4x, whole machine, 1200 frames): end to
 ## Checks
 
 `--check` with the regenerated `msaa2.txt` and `msaa4.txt` passes on NVIDIA and the Radeon (largest picture
-difference 0 and 1 of 255). The city's check is unchanged. Suite (`layersys	est.ps1 -Gpus NVIDIA,Radeon`, on processors 0x3F00 while no build ran): green, 0 validation messages on each GPU.
+difference 0 and 1 of 255). The city's check is unchanged. Suite (`layer\sys\test.ps1 -Gpus NVIDIA,Radeon`, on
+processors 0x3F00 while no build ran): green, 0 validation messages on each GPU.
 
 ## For the in-game handler
 
