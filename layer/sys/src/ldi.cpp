@@ -91,6 +91,19 @@ struct LzxDecoder::Reader {
   int bits = 0;
 
   void Fill() {
+    if (pos + 8 <= size && bits <= 48) {
+      // The next four words at once (as many as fit: three, or four on an empty buffer), most significant first.
+      uint64_t words;
+      std::memcpy(&words, data + pos, 8);
+      if constexpr (std::endian::native == std::endian::big) words = std::byteswap(words);
+      words = (words & 0x0000FFFF0000FFFFull) << 16 | (words >> 16 & 0x0000FFFF0000FFFFull);
+      words = words << 32 | words >> 32;
+      const int count = (48 - bits) / 16 + 1;
+      buffer |= (words >> (64 - 16 * count)) << (64 - 16 * count - bits);
+      pos += size_t(2 * count);
+      bits += 16 * count;
+      return;
+    }
     while (bits <= 48) {
       uint32_t word = 0;
       if (pos + 1 < size) {

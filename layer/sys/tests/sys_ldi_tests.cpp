@@ -5,6 +5,8 @@
 // hand-built streams of uncompressed blocks (an odd length, a block across chunks) and corrupt input. The contexts:
 // the title's allocator and freer called as the kernel's (sizes, order, the failure path), the handle's magic, the
 // parameter and size results Xenia gives, no host allocation once warm.
+#include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -101,6 +103,23 @@ Bytes Mixed(size_t size, uint32_t seed) {
     ++part;
   }
   out.resize(size);
+  return out;
+}
+
+// Texture blocks as a title streams them (DXT5: an alpha block of two endpoints and 48 index bits, a colour block of
+// two RGB565 endpoints that change smoothly and 32 index bits): mostly literals, few matches.
+Bytes Dxt(size_t size, uint32_t seed) {
+  std::mt19937 rng(seed);
+  Bytes out(size);
+  for (size_t i = 0; i + 16 <= size; i += 16) {
+    const uint32_t block = uint32_t(i / 16), x = block % 64, y = block / 64;
+    out[i] = uint8_t(255 - (y & 63) * 3), out[i + 1] = uint8_t(rng() & 0x7F);
+    for (int k = 2; k < 8; ++k) out[i + k] = uint8_t(rng());
+    const uint16_t c0 = uint16_t((x * 31 / 64) << 11 | (y * 63 / 64) << 5 | ((x + y) & 31));
+    const uint16_t c1 = uint16_t(c0 > 0x0821 ? c0 - 0x0821 : 0);
+    out[i + 8] = uint8_t(c0), out[i + 9] = uint8_t(c0 >> 8), out[i + 10] = uint8_t(c1), out[i + 11] = uint8_t(c1 >> 8);
+    for (int k = 12; k < 16; ++k) out[i + k] = uint8_t(rng());
+  }
   return out;
 }
 
@@ -258,6 +277,8 @@ void CabTests() {
   cases.push_back({"code", Code(400000, 7)});
   cases.push_back({"far repeats", Repeats(600000, 70000, 8)});
   cases.push_back({"mixed", Mixed(2500000, 9)});
+  cases.push_back({"texture blocks", Dxt(65536, 10)});
+  cases.push_back({"texture blocks, long", Dxt(400000, 11)});
   int checked = 0, translated = 0;
   for (const Case& c : cases) {
     for (uint32_t bits = 15; bits <= 21; ++bits) {
@@ -332,6 +353,31 @@ void CabTests() {
       ++g_failures;
     }
     ++checked;
+  }
+  // Short streams one after the other on one decoder, as a title streams textures: sixteen 64 KB streams of texture
+  // blocks with a reset before each, then one reset in the middle of a stream (its first chunk decoded) before the next
+  // stream: each output byte for byte the data.
+  {
+    LzxDecoder decoder;
+    CHECK(decoder.Init(15));
+    Bytes out;
+    for (uint32_t i = 0; i < 16; ++i) {
+      const Bytes data = Dxt(65536, 100 + i);
+      const std::vector<Chunk> chunks = CabChunks(data, 15);
+      decoder.Reset();
+      CHECK(!chunks.empty() && DecodeAll(decoder, chunks, out) && out == data);
+      ++checked;
+    }
+    const Bytes first = Dxt(65536, 200), second = Text(65536, 201);
+    const std::vector<Chunk> first_chunks = CabChunks(first, 15), second_chunks = CabChunks(second, 15);
+    Bytes frame(LzxDecoder::kFrameSize);
+    decoder.Reset();
+    CHECK(first_chunks.size() >= 2 &&
+          decoder.Decompress(first_chunks[0].data.data(), first_chunks[0].data.size(), frame.data(), first_chunks[0].frame));
+    decoder.Reset();
+    CHECK(DecodeAll(decoder, second_chunks, out) && out == second);
+    decoder.Reset();
+    CHECK(DecodeAll(decoder, first_chunks, out) && out == first);
   }
   CHECK(checked > 40);
   // The host's decoder (the benches' host column) gives the data back too.
@@ -477,7 +523,61 @@ void ContextTests() {
 
 }  // namespace
 
-int main() {
+#if defined(_WIN32)
+// sys_ldi_tests --bench: LDIDecompress's speed by stream size and by kind of data, a reset before each stream (as a
+// title decodes one texture after another), and the host allocations a stream. A timing pass: run only when benchmark
+// runs are allowed on the machine.
+void Bench() {
+  using Clock = std::chrono::steady_clock;
+  struct Kind {
+    const char* name;
+    Bytes (*make)(size_t, uint32_t);
+  };
+  const Kind kinds[] = {{"text", Text}, {"code", Code}, {"texture blocks", Dxt}, {"random", Random}};
+  std::printf("LDI by stream: kind, stream size, window, MB/s (median of 7), host allocations and bytes a stream\n");
+  for (const Kind& kind : kinds) {
+    for (const size_t size : {size_t(65536), size_t(262144), size_t(1) << 20}) {
+      for (const uint32_t bits : {15u, 17u}) {
+        const Bytes data = kind.make(size, 7);
+        const std::vector<Chunk> chunks = CabChunks(data, bits);
+        if (chunks.empty()) continue;
+        LzxDecoder decoder;
+        decoder.Init(bits);
+        Bytes out;
+        const bool same = DecodeAll(decoder, chunks, out) && out == data;
+        Bytes frame(LzxDecoder::kFrameSize);
+        const uint32_t streams = uint32_t(std::max<size_t>(1, (16u << 20) / size));
+        std::vector<double> rates;
+        any360::sys::AllocCounts spent{};
+        for (int pass = 0; pass < 7; ++pass) {
+          const auto before = any360::sys::ThreadAllocations();
+          const auto start = Clock::now();
+          for (uint32_t i = 0; i < streams; ++i) {
+            decoder.Reset();
+            for (const Chunk& c : chunks) decoder.Decompress(c.data.data(), c.data.size(), frame.data(), c.frame);
+          }
+          const double seconds = std::chrono::duration<double>(Clock::now() - start).count();
+          spent = any360::sys::ThreadAllocations() - before;
+          rates.push_back(double(size) * streams / seconds / 1e6);
+        }
+        std::sort(rates.begin(), rates.end());
+        std::printf("  %-15s %8zu  2^%u  %7.1f MB/s  %.2f allocations, %.0f bytes a stream%s\n", kind.name, size, bits, rates[3],
+                    double(spent.count) / streams, double(spent.bytes) / streams, same ? "" : "  (DIFFERENT)");
+      }
+    }
+  }
+}
+#endif
+
+int main(int argc, char** argv) {
+#if defined(_WIN32)
+  if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) {
+    Bench();
+    return 0;
+  }
+#else
+  (void)argc, (void)argv;
+#endif
   HandBuiltTests();
 #if defined(_WIN32)
   CabTests();
