@@ -37,7 +37,13 @@
         "Xbox Live and voice (XOnline, XHV)": [756, 0],
         "kernel import thunks": [96, 0]
       },
-      "ready": ["D3D dirty words", "D3DDevice_BeginTiling", "D3DDevice_BeginVertices", "D3DDevice_Clear", "D3DDevice_DrawIndexedVertices", "D3DDevice_DrawVertices", "D3DDevice_DrawVerticesUP", "D3DDevice_EndTiling", "D3DDevice_Resolve", "D3DDevice_SetPixelShader", "D3DDevice_SetPredication", "D3DDevice_SetTexture", "D3DDevice_SetVertexShader", "D3D_InternalClearDraw", "D3D_LoadShaderLiterals", "_add_exp", "_isnan", "_sptype", "mbtowc", "tolower", "toupper", "wcscpy", "wcslen", "wcsncpy", "GetLastError", "SetLastError", "XAudio fill 256", "XAudio fill 512", "XAudio fill 1024", "XAudio fill 2048", "XAudio fill 4096", "png_read_filter_row", "inflate_fast"]
+      "ready": ["D3D dirty words", "D3DDevice_BeginTiling", "D3DDevice_BeginVertices", "D3DDevice_Clear", "D3DDevice_DrawIndexedVertices", "D3DDevice_DrawVertices", "D3DDevice_DrawVerticesUP", "D3DDevice_EndTiling", "D3DDevice_Resolve", "D3DDevice_SetPixelShader", "D3DDevice_SetPredication", "D3DDevice_SetTexture", "D3DDevice_SetVertexShader", "D3D_InternalClearDraw", "D3D_LoadShaderLiterals", "_add_exp", "_isnan", "_sptype", "mbtowc", "tolower", "toupper", "wcscpy", "wcslen", "wcsncpy", "XAudio fill 256", "XAudio fill 512", "XAudio fill 1024", "XAudio fill 2048", "XAudio fill 4096", "png_read_filter_row", "inflate_fast"],
+      "note": "Sorted 2026-11-30: none covered (no D3D parent is bound in this title yet), none pacing. The XAudio fills, png_read_filter_row and inflate_fast were not called on the route (title screen into the first level): bound once a run calls them. The D3D ones need this title's D3D names (titles/simpsons/d3d_names.json) first.",
+      "covered": [],
+      "not_worth": [
+        {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
+        {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
+      ]
     },
     "tdu": {
       "estimated": false,
