@@ -1,0 +1,9 @@
+stream: 5 launches
+  stream-1.log: dip 1% low 497 FPS, slowest 2.6 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 0-0
+  stream-2.log: dip 1% low 420 FPS, slowest 3.3 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 0-0
+  stream-3.log: dip 1% low 492 FPS, slowest 3.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 0-0
+  stream-4.log: dip 1% low 508 FPS, slowest 2.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 0-0
+  stream-5.log: dip 1% low 361 FPS, slowest 4.0 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 617-617
+  steady (1 periods): FPS mean 616.8 (median 616.8, min 616.8), 10% low mean 472.4 (median 472.4, min 472.4), 1% low mean 409.6 (median 409.6, min 409.6); process private memory mean 960 MB, max 960 MB
+  usage: CPU% of a core mean 340 (median 340) [16 processors allowed, mask 0xFFFF]; CPU% of the allowed mean 21 (median 21); GPU% mean 9 (median 9); FPS per CPU% mean 1.81 (median 1.81); FPS per GPU% mean 68.53 (median 68.53)
+  dips (5): 1% low mean 455.8, slowest frame mean 3.2 ms, over 16.7 ms mean 0.0, texture loading mean 0.00 ms a frame

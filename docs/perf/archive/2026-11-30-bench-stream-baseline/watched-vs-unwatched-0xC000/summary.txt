@@ -1,0 +1,6 @@
+watched 1 [load before: _Total=25 14=0 15=3] any360_bench: 293.7 FPS, median 3.43 ms, 10% low 223.6 FPS, 1% low 179.9 FPS, slowest 6.3 ms, 0 over 16.7 ms
+unwatched 1 [load before: _Total=13 14=1 15=1] any360_bench: 334.6 FPS, median 3.02 ms, 10% low 280.9 FPS, 1% low 222.5 FPS, slowest 5.0 ms, 0 over 16.7 ms
+watched 2 [load before: _Total=39 14=8 15=2] any360_bench: 286.9 FPS, median 3.62 ms, 10% low 231.3 FPS, 1% low 187.3 FPS, slowest 6.2 ms, 0 over 16.7 ms
+unwatched 2 [load before: _Total=32 14=0 15=0] any360_bench: 318.8 FPS, median 3.15 ms, 10% low 290.5 FPS, 1% low 241.3 FPS, slowest 4.8 ms, 0 over 16.7 ms
+watched 3 [load before: _Total=12 14=0 15=0] any360_bench: 291.9 FPS, median 3.53 ms, 10% low 236.0 FPS, 1% low 184.5 FPS, slowest 6.0 ms, 0 over 16.7 ms
+unwatched 3 [load before: _Total=52 14=1 15=1] any360_bench: 337.9 FPS, median 3.00 ms, 10% low 281.0 FPS, 1% low 217.0 FPS, slowest 8.1 ms, 0 over 16.7 ms

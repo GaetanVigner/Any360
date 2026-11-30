@@ -15,7 +15,10 @@ if(ANY360_SDL3_DIR AND EXISTS "${ANY360_SDL3_DIR}/include/SDL3/SDL.h" AND EXISTS
                           ole32 oleaut32 user32 gdi32 advapi32 shell32 cfgmgr32 uuid)
 endif()
 
-add_executable(any360_bench src/main.cpp src/title.cpp)
+add_executable(any360_bench src/main.cpp src/title.cpp src/stream.cpp)
+# The stream scene's pack: LZX chunks from the host's encoder (layer/sys/tests/lzx_cab.h, cabinet.dll).
+target_include_directories(any360_bench PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../layer/sys/tests)
+target_link_libraries(any360_bench PRIVATE cabinet)
 target_link_libraries(any360_bench PRIVATE any360_bench_gfx any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                       "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
 target_compile_options(any360_bench PRIVATE -Wall -Wextra)
@@ -55,3 +58,4 @@ if(TARGET any360_sys_xma)
     endforeach()
     add_test(NAME bench_xma_voices_tests COMMAND bench_xma_voices_tests)
 endif()
+add_test(NAME any360_bench_stream COMMAND any360_bench --scene stream --frames 240 --timeout 120 --check ${CMAKE_CURRENT_SOURCE_DIR}/expected/stream.txt)

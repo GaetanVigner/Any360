@@ -384,6 +384,8 @@ void City::Animate(uint32_t frame, uint32_t begin, uint32_t end, ObjectSlot* slo
   }
 }
 
+void City::TextureContent(uint32_t texture, uint32_t seed, uint8_t* out) { WriteTexture(out, 0, texture, seed); }
+
 void City::Stream(uint32_t frame, const CityMemory& m, std::vector<uint32_t>& written) const {
   const uint32_t dynamic = 12 + frame % 4;
   WriteTexture(m.physical, m.textures[dynamic], dynamic, dynamic * 1013 + 7 + frame);

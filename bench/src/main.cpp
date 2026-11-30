@@ -1,7 +1,8 @@
 // any360_bench: Any360's own benchmark title (docs/BENCH.md). Scripted, deterministic scenes run on any360::sys and
 // any360::gfx the way a recompiled title runs on them, headless or in a window, with the frame report titles give.
 //
-//   any360_bench [--scene city|msaa|xma] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
+//   any360_bench [--scene city|msaa|xma|stream] [--cache DIR] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
+//                [--pipeline-cache FILE] [--host-msaa N] [--scale N]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
 //                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
@@ -10,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -18,6 +20,7 @@
 
 #include "gpu.h"
 #include "guest_space.h"
+#include "stream.h"
 #include "title.h"
 #include "xma_voices.h"
 
@@ -94,6 +97,7 @@ int main(int argc, char** argv) {
     else if (a == "--gpu-latency-ms") gpu_options.gpu_latency_ms = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--read-resolves") title.city.read_resolves = true;
     else if (a == "--json") json = next();
+    else if (a == "--cache") title.cache = next();
     else if (a == "--timeout") title.timeout_seconds = std::strtod(next(), nullptr);
     else if (a == "--screenshot") screenshot = next();
     else if (a == "--check") check = next();
@@ -106,14 +110,19 @@ int main(int argc, char** argv) {
   }
   if (scene == "msaa") {
     if (title.city.samples != 2) title.city.samples = 4;
-  } else if (scene == "city") {
+  } else if (scene == "city" || scene == "stream") {
     title.city.samples = 1;
+    title.stream = scene == "stream";
+    title.hash_stream = title.stream && (!check.empty() || !write_expected.empty());
+    if (title.stream && title.cache.empty()) {
+      title.cache = (std::filesystem::absolute(argv[0]).parent_path() / "bench_cache").string();
+    }
   } else if (scene == "xma") {
     title.city.samples = 1;
     title.xma = true;
     title.audio_hash_frames = 256;
   } else {
-    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma)\n", scene.c_str());
+    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream)\n", scene.c_str());
     return 2;
   }
   if (!check.empty() || !write_expected.empty()) {
@@ -188,6 +197,21 @@ int main(int argc, char** argv) {
                 (unsigned long long)result.xma_frames, (unsigned long long)result.xma_short_reads,
                 (unsigned long long)result.xma_refills, result.audio_callback_ms);
   }
+  const double sf = std::max(1u, result.stream_frames);
+  const double stream_seconds = result.stream_frames ? sf / std::max(0.001, s.fps) : 0;
+  const double stream_mb_s = stream_seconds > 0 ? double(result.stream_bytes) / 1e6 / stream_seconds : 0;
+  if (title.stream) {
+    std::printf("any360_bench: stream%s: %.1f MB/s read (%.0f KB a frame, %.0f KB delivered), %.1f reads a frame (%.1f answered "
+                "STATUS_PENDING, all issued before the wait), %.1f LZX chunks, %.0f attribute/open/close calls; ms a frame: in "
+                "NtReadFile %.3f, waiting for the reads %.3f, LDIDecompress %.3f, churn %.3f, the layer's host file time %.3f "
+                "(%.1f host reads); %llu failures\n",
+                result.stream_pack_made ? " (pack made this run)" : "", stream_mb_s, double(result.stream_bytes) / 1024 / sf,
+                double(result.stream_delivered) / 1024 / sf, double(result.stream_reads) / sf, double(result.stream_pending) / sf,
+                double(result.stream_chunks) / sf, double(result.stream_churn_calls) / sf, double(result.stream_read_ns) / 1e6 / sf,
+                double(result.stream_wait_ns) / 1e6 / sf, double(result.stream_decompress_ns) / 1e6 / sf,
+                double(result.stream_churn_ns) / 1e6 / sf, double(result.stream_file_ns) / 1e6 / sf,
+                double(result.stream_host_reads) / sf, (unsigned long long)result.stream_failures);
+  }
   std::printf("any360_bench: a frame's renderer paths: %s\n", s.profile.c_str());
   std::printf("any360_bench: hashes: command stream %s, audio %s\n", Hex(result.pm4_hash).c_str(), Hex(result.audio_hash).c_str());
 
@@ -210,7 +234,16 @@ int main(int argc, char** argv) {
         << ", \"occlusion_queries_read\": " << result.queries_read << ", \"audio_callback_ms\": " << result.audio_callback_ms << ", \"occlusion_queries_answered_next_frame\": "
         << result.queries_next_frame << "},\n  \"occlusion_query_latency_ms\": {\"median\": " << s.query_latency_median_ms
         << ", \"max\": " << s.query_latency_max_ms << "},\n  \"pm4_hash\": \"" << Hex(result.pm4_hash)
-        << "\", \"audio_hash\": \"" << Hex(result.audio_hash) << "\"\n}\n";
+        << "\", \"audio_hash\": \"" << Hex(result.audio_hash) << "\"";
+    if (title.stream) {
+      out << ",\n  \"stream\": {\"mb_per_s\": " << stream_mb_s << ", \"kb_a_frame\": " << double(result.stream_bytes) / 1024 / sf
+          << ", \"reads_a_frame\": " << double(result.stream_reads) / sf << ", \"pending_a_frame\": " << double(result.stream_pending) / sf
+          << ", \"read_ms\": " << double(result.stream_read_ns) / 1e6 / sf << ", \"wait_ms\": " << double(result.stream_wait_ns) / 1e6 / sf
+          << ", \"decompress_ms\": " << double(result.stream_decompress_ns) / 1e6 / sf
+          << ", \"churn_ms\": " << double(result.stream_churn_ns) / 1e6 / sf << ", \"sys_file_ms\": " << double(result.stream_file_ns) / 1e6 / sf
+          << ", \"failures\": " << result.stream_failures << ", \"hash\": \"" << Hex(result.stream_hash) << "\"}";
+    }
+    out << "\n}\n";
   }
 
   const std::vector<uint32_t> thumb = read ? Thumbnail(pixels, width, height) : std::vector<uint32_t>{};
@@ -218,7 +251,9 @@ int main(int argc, char** argv) {
     std::ofstream out(write_expected);
     if (scene != "city") out << "scene " << scene << "\nsamples " << title.city.samples << "\n";
     out << "frames " << title.frames << "\nobjects " << title.city.objects << "\npm4_hash " << Hex(result.pm4_hash)
-        << "\naudio_hash " << Hex(result.audio_hash) << "\nthumbnail ";
+        << "\naudio_hash " << Hex(result.audio_hash);
+    if (title.stream) out << "\nstream_hash " << Hex(result.stream_hash);
+    out << "\nthumbnail ";
     for (uint32_t v : thumb) {
       char text[8];
       std::snprintf(text, sizeof(text), "%06x", v & 0xFFFFFF);
@@ -259,6 +294,14 @@ int main(int argc, char** argv) {
     expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
   }
   expect(result.write_faults > 0, "the CPU's texture writes reached the renderer through the write watch");
+  if (title.stream) {
+    expect(result.stream_failures == 0, "every stream read, wait, completion, decompression and churn call succeeded (" +
+                                            std::to_string(result.stream_failures) + " failures)");
+    expect(result.stream_reads == uint64_t(kStreamPerFrame) * result.stream_frames && result.stream_chunks > 0,
+           "four reads and an LZX texture every measured frame");
+    expect(value("stream_hash") == Hex(result.stream_hash), "every byte the title received is the expected one");
+    expect(s.texture_uploads >= 1.0, "the streamed textures were uploaded again (" + std::to_string(s.texture_uploads) + " a frame)");
+  }
   uint32_t worst = 0;
   const std::string text = value("thumbnail");
   if (read && text.size() == 6 * thumb.size()) {

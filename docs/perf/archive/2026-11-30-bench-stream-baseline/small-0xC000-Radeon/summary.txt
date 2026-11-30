@@ -1,0 +1,5 @@
+stream 1 [load before: _Total=23 14=9 15=0] any360_bench: 229.1 FPS, median 3.53 ms, 10% low 205.9 FPS, 1% low 156.4 FPS, slowest 535.9 ms, 53 over 16.7 ms
+stream 2 [load before: _Total=14 14=0 15=0] any360_bench: 280.4 FPS, median 3.62 ms, 10% low 210.5 FPS, 1% low 179.9 FPS, slowest 7.6 ms, 0 over 16.7 ms
+stream 3 [load before: _Total=19 14=0 15=19] any360_bench: 285.4 FPS, median 3.58 ms, 10% low 209.9 FPS, 1% low 189.5 FPS, slowest 40.1 ms, 1 over 16.7 ms
+stream 4 [load before: _Total=11 14=13 15=0] any360_bench: 289.4 FPS, median 3.54 ms, 10% low 214.9 FPS, 1% low 184.0 FPS, slowest 8.9 ms, 0 over 16.7 ms
+stream 5 [load before: _Total=7 14=1 15=13] any360_bench: 286.0 FPS, median 3.57 ms, 10% low 210.5 FPS, 1% low 184.0 FPS, slowest 7.4 ms, 0 over 16.7 ms

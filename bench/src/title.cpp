@@ -9,11 +9,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <initializer_list>
 #include <mutex>
 #include <thread>
 #include <vector>
 
+#include "any360/sys/activity.h"
 #include "any360/sys/audio.h"
 #include "any360/sys/exports.h"
 #include "any360/sys/files.h"
@@ -28,6 +30,7 @@
 #if ANY360_BENCH_XMA
 #include "any360/sys/xma.h"
 #endif
+#include "stream.h"
 
 namespace any360::bench {
 
@@ -61,6 +64,16 @@ enum : uint32_t {
   kAllocSize = kData + 0x364,
   kAudioBuffer = kData + 0x1000,  // 6 x 256 floats
   kSlotsPointer = kData + 0x3000,
+  // stream: a path (OBJECT_ATTRIBUTES, ANSI_STRING, its text), a file's network open information, the reads' I/O status
+  // blocks and offsets, the handles (pack files, completion port, events), the completion's outputs and timeout, the
+  // LDI context's words.
+  kStreamAttributes = kData + 0x4000, kStreamString = kData + 0x4010, kStreamName = kData + 0x4020,
+  kStreamInfo = kData + 0x4100, kStreamIosb = kData + 0x4140, kStreamOffsets = kData + 0x4180,
+  kStreamFileA = kData + 0x41C0, kStreamFileB = kData + 0x41C4, kStreamPort = kData + 0x41C8, kStreamEvents = kData + 0x41D0,
+  kStreamLevel = kData + 0x41D8, kStreamKey = kData + 0x41E0, kStreamApc = kData + 0x41E4, kStreamTimeout = kData + 0x41E8,
+  kStreamPortInfo = kData + 0x41F0, kStreamLdiBlock = kData + 0x4200, kStreamLdiConfig = kData + 0x4204,
+  kStreamLdiSourceMin = kData + 0x420C, kStreamLdiHandle = kData + 0x4210, kStreamLdiSize = kData + 0x4214,
+  kStreamMiscIosb = kData + 0x4220,
 };
 
 struct Title {
@@ -89,6 +102,14 @@ struct Title {
   std::atomic<const char*> sites[2 + kMaxWorkers] = {};
   // msaa: the occlusion queries read (GetData-style), a frame later when the GPU had answered, else two.
   uint64_t queries_read = 0, queries_answered_next_frame = 0, query_samples = 0, query_frames = 0, query_polls = 0;
+  uint32_t texture_virtual[kTextureCount] = {};
+  // stream: the pack's entries, the staging buffer (an entry's LZX chunks), the blob pools, the LDI scratch.
+  std::vector<StreamEntry> entries;
+  uint32_t staging = 0, pools[2] = {}, ldi_scratch = 0, transfer = 0;
+  uint64_t stream_hash = 0xCBF29CE484222325ull;
+  uint64_t file_ns_at_measure = 0, host_reads_at_measure = 0;
+  TitleResult stream;  // its stream_* figures
+  std::string error;
 };
 Title* g_title = nullptr;
 
@@ -119,7 +140,10 @@ enum Import : uint32_t {
   kKeReleaseSemaphore, kKeDelayExecutionThread, kNtWaitForSingleObjectEx, kNtClose, kRtlInitializeCriticalSection,
   kRtlEnterCriticalSection, kRtlLeaveCriticalSection, kVdInitializeEngines, kVdInitializeRingBuffer,
   kVdEnableRingBufferRPtrWriteBack, kVdSetGraphicsInterruptCallback, kVdSwap, kXAudioRegisterRenderDriverClient,
-  kXAudioUnregisterRenderDriverClient, kXAudioSubmitRenderDriverFrame, kKeQueryPerformanceFrequency, kXmaFirst,
+  kXAudioUnregisterRenderDriverClient, kXAudioSubmitRenderDriverFrame, kKeQueryPerformanceFrequency, kNtCreateFile, kNtReadFile,
+  kNtWriteFile, kNtSetInformationFile, kNtQueryFullAttributesFile, kNtCreateEvent, kNtWaitForMultipleObjectsEx,
+  kNtCreateIoCompletion, kNtRemoveIoCompletion, kLDICreateDecompression, kLDIDecompress, kLDIResetDecompression,
+  kLDIDestroyDecompression, kXmaFirst,
   kImportCount = kXmaFirst + XmaVoices::kImportCount
 };
 const char* const kImportNames[kXmaFirst] = {
@@ -128,7 +152,10 @@ const char* const kImportNames[kXmaFirst] = {
     "KeReleaseSemaphore", "KeDelayExecutionThread", "NtWaitForSingleObjectEx", "NtClose", "RtlInitializeCriticalSection",
     "RtlEnterCriticalSection", "RtlLeaveCriticalSection", "VdInitializeEngines", "VdInitializeRingBuffer",
     "VdEnableRingBufferRPtrWriteBack", "VdSetGraphicsInterruptCallback", "VdSwap", "XAudioRegisterRenderDriverClient",
-    "XAudioUnregisterRenderDriverClient", "XAudioSubmitRenderDriverFrame", "KeQueryPerformanceFrequency"};
+    "XAudioUnregisterRenderDriverClient", "XAudioSubmitRenderDriverFrame", "KeQueryPerformanceFrequency", "NtCreateFile",
+    "NtReadFile", "NtWriteFile", "NtSetInformationFile", "NtQueryFullAttributesFile", "NtCreateEvent",
+    "NtWaitForMultipleObjectsEx", "NtCreateIoCompletion", "NtRemoveIoCompletion", "LDICreateDecompression", "LDIDecompress",
+    "LDIResetDecompression", "LDIDestroyDecompression"};
 static_assert(kImportCount <= 64);
 const char* ImportName(uint32_t i) { return i < kXmaFirst ? kImportNames[i] : XmaVoices::kImportNames[i - kXmaFirst]; }
 
@@ -174,6 +201,209 @@ uint64_t Fnv(uint64_t h, const uint8_t* p, size_t n) {
   return h;
 }
 double Ns(Clock::time_point a, Clock::time_point b) { return double(std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count()); }
+
+// stream: the pack and the level files on the title's cache: device (a host folder RunTitle mounts), the reads a frame
+// makes from it, the LZX textures decompressed through LDI, the attribute and open churn.
+constexpr uint32_t kStatusPending = 0x103, kGenericRead = 0x80000000u, kGenericWrite = 0x40000000u, kSynchronize = 0x100000;
+constexpr uint32_t kShareRead = 1, kOpenExisting = 1, kOverwriteIf = 5, kSynchronousIo = 0x20, kNonDirectory = 0x40;
+constexpr uint32_t kFileCompletionInformation = 30;
+constexpr int64_t kStreamWaitLimit = -50000000;  // 5 s: only a read that never completes reaches it
+
+uint32_t StreamPath(const char* name) {
+  const size_t n = std::strlen(name);
+  std::memcpy(G().host(kStreamName), name, n + 1);
+  G().Store16(kStreamString, uint16_t(n));
+  G().Store16(kStreamString + 2, uint16_t(n + 1));
+  G().Store32(kStreamString + 4, kStreamName);
+  G().Store32(kStreamAttributes, 0);
+  G().Store32(kStreamAttributes + 4, kStreamString);
+  G().Store32(kStreamAttributes + 8, 0);
+  return kStreamAttributes;
+}
+
+uint64_t SizeOf(PPCContext& ctx, const char* name) {
+  if (Call(ctx, kNtQueryFullAttributesFile, {StreamPath(name), kStreamInfo}) != 0) return ~0ull;
+  return G().Load64(kStreamInfo + 40);
+}
+
+// A file of the cache: device opened for reading (asynchronous: no FILE_SYNCHRONOUS_IO_*) or written whole.
+uint32_t OpenStreamFile(PPCContext& ctx, const char* name, bool write, bool asynchronous) {
+  const uint32_t access = write ? kGenericWrite | kSynchronize : kGenericRead | kSynchronize;
+  const uint32_t options = kNonDirectory | (asynchronous ? 0 : kSynchronousIo);
+  if (Call(ctx, kNtCreateFile, {kStreamLevel, access, StreamPath(name), kStreamMiscIosb, 0, 0x80, write ? 0u : kShareRead,
+                                write ? kOverwriteIf : kOpenExisting},
+           {options}) != 0) {
+    return 0;
+  }
+  return G().Load32(kStreamLevel);
+}
+
+// `bytes` written to a new `name` through a guest buffer, the last piece last (a pack's trailer).
+bool WriteStreamFile(PPCContext& ctx, const char* name, const std::vector<uint8_t>& bytes) {
+  Title& t = *g_title;
+  const uint32_t file = OpenStreamFile(ctx, name, true, false);
+  if (!file) return false;
+  bool ok = true;
+  constexpr uint32_t kPiece = 0x100000;
+  for (size_t at = 0; ok && at < bytes.size(); at += kPiece) {
+    const uint32_t n = uint32_t(std::min<size_t>(kPiece, bytes.size() - at));
+    std::memcpy(G().host(t.transfer), bytes.data() + at, n);
+    G().Store64(kStreamOffsets, at);
+    ok = Call(ctx, kNtWriteFile, {file, 0, 0, 0, kStreamMiscIosb, t.transfer, n, kStreamOffsets}) == 0 &&
+         G().Load32(kStreamMiscIosb + 4) == n;
+  }
+  Call(ctx, kNtClose, {file});
+  return ok;
+}
+
+// The pack's header and trailer read back and parsed; false when the pack is missing, cut short or of another version.
+bool ReadPackHeader(PPCContext& ctx) {
+  Title& t = *g_title;
+  const uint64_t size = SizeOf(ctx, "cache:\\stream.pak");
+  if (size == ~0ull || size < kPackHeaderBytes + kPackTrailerBytes) return false;
+  const uint32_t file = OpenStreamFile(ctx, "cache:\\stream.pak", false, false);
+  if (!file) return false;
+  G().Store64(kStreamOffsets, 0);
+  bool ok = Call(ctx, kNtReadFile, {file, 0, 0, 0, kStreamMiscIosb, t.transfer, kPackHeaderBytes, kStreamOffsets}) == 0;
+  G().Store64(kStreamOffsets, size - kPackTrailerBytes);
+  ok = ok && Call(ctx, kNtReadFile, {file, 0, 0, 0, kStreamMiscIosb, t.transfer + kPackHeaderBytes, kPackTrailerBytes,
+                                     kStreamOffsets}) == 0;
+  Call(ctx, kNtClose, {file});
+  return ok && ParsePack(G().host(t.transfer), G().host(t.transfer + kPackHeaderBytes), size, t.entries);
+}
+
+bool SetUpStream(PPCContext& ctx) {
+  Title& t = *g_title;
+  t.staging = AllocatePhysical(ctx, kStreamBlobMaxBytes);
+  for (uint32_t& pool : t.pools) pool = AllocatePhysical(ctx, kStreamBlobMaxBytes);
+  t.ldi_scratch = AllocatePhysical(ctx, 0x10000);
+  t.transfer = AllocatePhysical(ctx, 0x100000);
+  // The pack and the level files, made once (by the title, through its file calls) and kept in the cache folder.
+  if (!ReadPackHeader(ctx)) {
+    std::string error;
+    const std::vector<uint8_t> pack = BuildPack(error);
+    if (pack.empty()) return t.error = error, false;
+    if (!WriteStreamFile(ctx, "cache:\\stream.pak", pack) || !ReadPackHeader(ctx)) return t.error = "the stream pack was not written", false;
+    t.stream.stream_pack_made = true;
+  }
+  for (uint32_t i = 0; i < kLevelFiles; ++i) {
+    char name[64];
+    std::snprintf(name, sizeof name, "cache:\\level_%02u.bin", i);
+    if (SizeOf(ctx, name) != kLevelFileBytes && !WriteStreamFile(ctx, name, LevelFile(i))) return t.error = "a level file was not written", false;
+  }
+  // The pack opened twice for asynchronous reads: the first signals an event a read, the second posts to a completion port.
+  const uint32_t a = OpenStreamFile(ctx, "cache:\\stream.pak", false, true), b = OpenStreamFile(ctx, "cache:\\stream.pak", false, true);
+  G().Store32(kStreamFileA, a);
+  G().Store32(kStreamFileB, b);
+  if (!a || !b || Call(ctx, kNtCreateIoCompletion, {kStreamPort, 0, 0, 0}) != 0) return t.error = "the stream pack was not opened", false;
+  G().Store32(kStreamPortInfo, G().Load32(kStreamPort));
+  G().Store32(kStreamPortInfo + 4, 2);
+  if (Call(ctx, kNtSetInformationFile, {b, kStreamMiscIosb, kStreamPortInfo, 8, kFileCompletionInformation}) != 0) {
+    return t.error = "the completion port was not associated", false;
+  }
+  for (uint32_t i = 0; i < 2; ++i) {
+    if (Call(ctx, kNtCreateEvent, {kStreamEvents + 4 * i, 0, 1 /* synchronization */, 0}) != 0) return t.error = "no event", false;
+  }
+  G().Store64(kStreamTimeout, uint64_t(kStreamWaitLimit));
+  // LDI: a context in the title's scratch memory, a 32 KiB window.
+  G().Store32(kStreamLdiBlock, kLzxFrameBytes);
+  G().Store32(kStreamLdiConfig, 1u << kLzxWindowBits);
+  G().Store32(kStreamLdiConfig + 4, 1);
+  if (Call(ctx, kLDICreateDecompression, {kStreamLdiBlock, kStreamLdiConfig, 0, 0, t.ldi_scratch, kStreamLdiSourceMin,
+                                          kStreamLdiHandle}) != 0) {
+    return t.error = "LDICreateDecompression failed", false;
+  }
+  return true;
+}
+
+uint64_t HashWords(uint64_t h, const uint8_t* p, uint32_t n) {
+  for (uint32_t i = 0; i + 8 <= n; i += 8) {
+    uint64_t w;
+    std::memcpy(&w, p + i, 8);
+    h = (h ^ w) * 0x100000001B3ull;
+  }
+  return h;
+}
+
+// A frame's streaming: its four entries read (the textures' on the event file, the blobs' on the completion port's),
+// waited for, the LZX texture decompressed into its texture, then a level's attributes, a missing file's, and a level
+// file opened and closed.
+void StreamFrame(PPCContext& ctx, uint32_t frame, bool measured) {
+  Title& t = *g_title;
+  TitleResult& r = t.stream;
+  uint32_t destination[kStreamPerFrame];
+  for (uint32_t slot = 0; slot < kStreamPerFrame; ++slot) {
+    const StreamEntry& e = t.entries[StreamEntryIndex(frame, slot)];
+    destination[slot] = e.kind == kStreamRawTexture ? t.texture_virtual[e.target] : e.kind == kStreamLzxTexture ? t.staging : t.pools[e.target];
+    G().Store64(kStreamOffsets + 8 * slot, e.offset);
+    G().Store64(kStreamIosb + 8 * slot, 0xFFFFFFFFFFFFFFFFull);
+    const uint32_t file = G().Load32(slot < 2 ? kStreamFileA : kStreamFileB);
+    const uint32_t event = slot < 2 ? G().Load32(kStreamEvents + 4 * slot) : 0;
+    const Clock::time_point start = Clock::now();
+    const uint32_t status = uint32_t(Call(ctx, kNtReadFile, {file, event, 0, slot, kStreamIosb + 8 * slot, destination[slot], e.stored,
+                                                             kStreamOffsets + 8 * slot}));
+    if (measured) r.stream_read_ns += uint64_t(Ns(start, Clock::now())), ++r.stream_reads, r.stream_bytes += e.stored;
+    if (measured && status == kStatusPending) ++r.stream_pending;
+    if (status != 0 && status != kStatusPending) ++r.stream_failures;
+  }
+  {
+    const Site site(kMainSite, "waiting for the stream's reads");
+    const Clock::time_point start = Clock::now();
+    if (Call(ctx, kNtWaitForMultipleObjectsEx, {2, kStreamEvents, 0 /* all */, 1, 0, kStreamTimeout}) != 0) ++r.stream_failures;
+    for (uint32_t k = 0; k < 2; ++k) {
+      if (Call(ctx, kNtRemoveIoCompletion, {G().Load32(kStreamPort), kStreamKey, kStreamApc, kStreamMiscIosb, kStreamTimeout}) != 0 ||
+          G().Load32(kStreamKey) != 2 || G().Load32(kStreamApc) < 2) {
+        ++r.stream_failures;
+      }
+    }
+    if (measured) r.stream_wait_ns += uint64_t(Ns(start, Clock::now()));
+  }
+  for (uint32_t slot = 0; slot < kStreamPerFrame; ++slot) {
+    const StreamEntry& e = t.entries[StreamEntryIndex(frame, slot)];
+    if (G().Load32(kStreamIosb + 8 * slot) != 0 || G().Load32(kStreamIosb + 8 * slot + 4) != e.stored) ++r.stream_failures;
+  }
+  const StreamEntry& lzx = t.entries[StreamEntryIndex(frame, 1)];
+  {
+    const Clock::time_point start = Clock::now();
+    const uint32_t handle = G().Load32(kStreamLdiHandle);
+    Call(ctx, kLDIResetDecompression, {handle});
+    uint32_t source = t.staging, to = t.texture_virtual[lzx.target];
+    for (uint32_t c = 0; c < lzx.chunks; ++c) {
+      uint16_t sizes[2];
+      std::memcpy(sizes, G().host(source), 4);
+      G().Store32(kStreamLdiSize, sizes[1]);
+      if (Call(ctx, kLDIDecompress, {handle, source + 4, sizes[0], to, kStreamLdiSize}) != 0 || G().Load32(kStreamLdiSize) != sizes[1]) {
+        ++r.stream_failures;
+      }
+      source += 4 + sizes[0], to += sizes[1];
+    }
+    if (measured) r.stream_decompress_ns += uint64_t(Ns(start, Clock::now())), r.stream_chunks += lzx.chunks;
+  }
+  if (t.o.hash_stream) {
+    for (uint32_t slot = 0; slot < kStreamPerFrame; ++slot) {
+      const StreamEntry& e = t.entries[StreamEntryIndex(frame, slot)];
+      const uint32_t from = slot == 1 ? t.texture_virtual[e.target] : destination[slot];
+      t.stream_hash = HashWords(t.stream_hash, G().host(from), e.raw);
+    }
+  }
+  if (measured) {
+    for (uint32_t slot = 0; slot < kStreamPerFrame; ++slot) r.stream_delivered += t.entries[StreamEntryIndex(frame, slot)].raw;
+  }
+  {
+    const Clock::time_point start = Clock::now();
+    char name[64];
+    std::snprintf(name, sizeof name, "cache:\\level_%02u.bin", frame % kLevelFiles);
+    if (SizeOf(ctx, name) != kLevelFileBytes) ++r.stream_failures;
+    std::snprintf(name, sizeof name, "cache:\\missing_%02u.bin", frame % kLevelFiles);
+    if (SizeOf(ctx, name) != ~0ull) ++r.stream_failures;
+    std::snprintf(name, sizeof name, "cache:\\level_%02u.bin", (frame * 7) % kLevelFiles);
+    const uint32_t level = OpenStreamFile(ctx, name, false, false);
+    if (level) Call(ctx, kNtClose, {level});
+    else ++r.stream_failures;
+    if (measured) r.stream_churn_ns += uint64_t(Ns(start, Clock::now())), r.stream_churn_calls += 4;
+  }
+  if (measured) ++r.stream_frames;
+}
 
 void WorkerThread(PPCContext& ctx, uint8_t*) {
   Title& t = *g_title;
@@ -309,7 +539,10 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   const uint32_t geometry = AllocatePhysical(ctx, GeometryBytes());
   t.mem.physical = GuestSpace::Get().base() + 0xA0000000u;  // the CPU's view: its writes go through the watch
   t.mem.geometry = Physical(ctx, geometry);
-  for (uint32_t i = 0; i < kTextureCount; ++i) t.mem.textures[i] = Physical(ctx, AllocatePhysical(ctx, TextureBytes(i)));
+  for (uint32_t i = 0; i < kTextureCount; ++i) {
+    t.texture_virtual[i] = AllocatePhysical(ctx, TextureBytes(i));
+    t.mem.textures[i] = Physical(ctx, t.texture_virtual[i]);
+  }
   t.mem.minimap = Physical(ctx, AllocatePhysical(ctx, kMinimapSize * kMinimapSize * 4));
   t.front = AllocatePhysical(ctx, c.width * c.height * 4);
   t.mem.front = Physical(ctx, t.front);
@@ -327,6 +560,10 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   Trace("memory", t.ring);
   t.city.Build(t.mem);
   Trace("built", 0);
+  if (t.o.stream && !SetUpStream(ctx)) {
+    t.finished.store(true, std::memory_order_release);
+    return;
+  }
   // The GPU: engines, the ring and its read pointer write-back, the interrupt callback; the swap's arguments.
   Call(ctx, kVdInitializeEngines, {0, 0, 0});
   Call(ctx, kVdSetGraphicsInterruptCallback, {kInterruptEntry, 0});
@@ -362,7 +599,11 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   for (uint32_t w = 0; w < t.o.workers; ++w) Call(ctx, kExCreateThread, {kHandles + 4 + 4 * w, 0x20000, 0, 0, kWorkerEntry, w, 0});
 
   for (uint32_t frame = 0; frame < t.o.frames && !t.quit.load(std::memory_order_relaxed); ++frame) {
-    if (frame == t.o.warmup && t.o.on_measure) t.o.on_measure();
+    if (frame == t.o.warmup) {
+      if (t.o.on_measure) t.o.on_measure();
+      t.file_ns_at_measure = sys::SysActivity().file_ns.load();
+      t.host_reads_at_measure = sys::SysActivity().file_reads.load();
+    }
     Trace("main frame", frame);
     {
       const Site site(kMainSite, "KeWaitForSingleObject(free slots semaphore)");
@@ -373,7 +614,11 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     for (uint32_t w = 0; w < t.o.workers; ++w) Call(ctx, kKeSetEvent, {kEvJobStart + 16 * w, 1, 0});
     // While the workers animate: the textures the CPU rewrites this frame, and allocation churn.
     t.written.clear();
-    t.city.Stream(frame, t.mem, t.written);
+    if (t.o.stream) {
+      StreamFrame(ctx, frame, frame >= t.o.warmup);
+    } else {
+      t.city.Stream(frame, t.mem, t.written);
+    }
     for (uint32_t k = 0; k < 3; ++k) {
       G().Store32(kAllocBase, 0);
       G().Store32(kAllocSize, (16u << 10) << (k + frame % 4));
@@ -393,6 +638,14 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     t.produced.store(frame + 1, std::memory_order_release);
     Call(ctx, kKeReleaseSemaphore, {kSemQueued, 1, 1, 0});
     t.main_ns += Ns(start, waiting) + Ns(resumed, Clock::now());
+  }
+  if (t.o.stream) {
+    t.stream.stream_file_ns = sys::SysActivity().file_ns.load() - t.file_ns_at_measure;
+    t.stream.stream_host_reads = sys::SysActivity().file_reads.load() - t.host_reads_at_measure;
+    Call(ctx, kLDIDestroyDecompression, {G().Load32(kStreamLdiHandle)});
+    for (const uint32_t handle : {uint32_t(kStreamFileA), uint32_t(kStreamFileB), uint32_t(kStreamPort), uint32_t(kStreamEvents), uint32_t(kStreamEvents + 4)}) {
+      Call(ctx, kNtClose, {G().Load32(handle)});
+    }
   }
   t.stop.store(true, std::memory_order_release);
   for (uint32_t w = 0; w < t.o.workers; ++w) Call(ctx, kKeSetEvent, {kEvJobStart + 16 * w, 1, 0});
@@ -513,6 +766,12 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
 #endif
   sys::Audio().Start();
   sys::Graphics().StartVblank(options.vblank_hz);
+  if (options.stream) {
+    std::error_code made;
+    std::filesystem::create_directories(options.cache, made);
+    sys::Files().Mount("\\Device\\Harddisk0\\Partition1", options.cache, false);
+    sys::Files().Link("cache:", "\\Device\\Harddisk0\\Partition1");
+  }
 
   uint32_t handle = 0;
   if (sys::Threads().CreateThreadHandle(g, &handle, 0x100000, 0, 0, kMainEntry, 0, 0) != 0) {
@@ -547,6 +806,21 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
     error = "the xma scene's voices were not set up";
     g_title = nullptr;
     return false;
+  }
+  if (!title.error.empty()) {
+    error = "stream: " + title.error;
+    g_title = nullptr;
+    return false;
+  }
+  if (options.stream) {
+    const TitleResult& st = title.stream;
+    result.stream_frames = st.stream_frames, result.stream_bytes = st.stream_bytes, result.stream_delivered = st.stream_delivered;
+    result.stream_reads = st.stream_reads, result.stream_pending = st.stream_pending, result.stream_failures = st.stream_failures;
+    result.stream_chunks = st.stream_chunks, result.stream_churn_calls = st.stream_churn_calls;
+    result.stream_read_ns = st.stream_read_ns, result.stream_wait_ns = st.stream_wait_ns;
+    result.stream_decompress_ns = st.stream_decompress_ns, result.stream_churn_ns = st.stream_churn_ns;
+    result.stream_file_ns = st.stream_file_ns, result.stream_host_reads = st.stream_host_reads;
+    result.stream_hash = title.stream_hash, result.stream_pack_made = st.stream_pack_made;
   }
 
   result.frames = title.render_frame.load();

@@ -1,0 +1,1 @@
+stream: 5 runs; fps median 711.7 (min 657.6, max 831.6), median median 1.2 (min 1.1, max 1.6), p10 median 568.8 (min 487.2, max 696.9), p1 median 486.6 (min 394.8, max 524.2), slowest median 3.3 (min 2.7, max 4.0), over median 0.0 (min 0.0, max 0.0)

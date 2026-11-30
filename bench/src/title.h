@@ -22,6 +22,10 @@ struct TitleOptions {
   double timeout_seconds = 0;  // > 0: the run ends with a report of where each title thread waits
   bool xma = false;            // the xma scene: 32 XMA voices mixed into the audio (xma_voices.h)
   uint32_t audio_hash_frames = 64;  // the audio frames the hash covers (and the title waits for at its end)
+  // The stream scene: textures and blobs read each frame from a pack file in `cache` (a host folder mounted as the
+  // title's cache: device), made there first when missing. `hash_stream`: every delivered byte hashed (the check).
+  bool stream = false, hash_stream = false;
+  std::string cache;
   std::function<void()> on_measure;
   std::function<void(const std::string&)> log;
 };
@@ -45,6 +49,15 @@ struct TitleResult {
   // audio callback's time a frame (the voices' kicks, decoding included, and their mixing).
   uint64_t xma_frames = 0, xma_short_reads = 0, xma_refills = 0;
   double audio_callback_ms = 0;
+  // stream, over the measured frames: bytes read and delivered (decompressed), reads, reads answered STATUS_PENDING,
+  // reads or decompressions that failed, LZX chunks, the attribute / open / close calls; ns inside the NtReadFile calls,
+  // in the waits for them (events, completion port), in LDIDecompress, in the churn's calls; the layer's own file
+  // time (SysActivity's file_ns) and host reads; the hash of every delivered byte (hash_stream: all frames).
+  uint32_t stream_frames = 0;
+  uint64_t stream_bytes = 0, stream_delivered = 0, stream_reads = 0, stream_pending = 0, stream_failures = 0, stream_chunks = 0;
+  uint64_t stream_churn_calls = 0, stream_read_ns = 0, stream_wait_ns = 0, stream_decompress_ns = 0, stream_churn_ns = 0;
+  uint64_t stream_file_ns = 0, stream_host_reads = 0, stream_hash = 0;
+  bool stream_pack_made = false;
 };
 
 bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, std::string& error);

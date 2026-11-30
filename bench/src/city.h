@@ -74,6 +74,9 @@ class City {
   void Build(const CityMemory& m) const;
   // Objects [begin, end) for `frame`: visibility and matrices into `slots` (host pointer to guest memory).
   void Animate(uint32_t frame, uint32_t begin, uint32_t end, ObjectSlot* slots) const;
+  // Texture `texture`'s bytes for `seed` (its guest layout: tiled, big-endian texels, 16-bit-swapped DXT blocks) into
+  // `out` (TextureBytes(texture) bytes), as Build and Stream write them.
+  static void TextureContent(uint32_t texture, uint32_t seed, uint8_t* out);
   // The CPU's texture writes of `frame` (a dynamic texture every frame, a compressed one every 60): the byte ranges
   // written, as physical [begin, end) pairs.
   void Stream(uint32_t frame, const CityMemory& m, std::vector<uint32_t>& written) const;
