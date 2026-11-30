@@ -102,6 +102,7 @@ int main(int argc, char** argv) {
     else if (a == "--memexport") title.city.memexport = true;
     else if (a == "--json") json = next();
     else if (a == "--cache") title.cache = next();
+    else if (a == "--sync-io") title.sync_io = true;
     else if (a == "--job-workers") title.job_workers = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--timeout") title.timeout_seconds = std::strtod(next(), nullptr);
     else if (a == "--screenshot") screenshot = next();
@@ -219,11 +220,11 @@ int main(int argc, char** argv) {
   const double stream_mb_s = stream_seconds > 0 ? double(result.stream_bytes) / 1e6 / stream_seconds : 0;
   if (title.stream) {
     std::printf("any360_bench: stream%s: %.1f MB/s read (%.0f KB a frame, %.0f KB delivered), %.1f reads a frame (%.1f answered "
-                "STATUS_PENDING, all issued before the wait), %.1f LZX chunks, %.0f attribute/open/close calls; ms a frame: in "
+                "STATUS_PENDING, all issued before the wait, %.1f still in flight at the wait), %.1f LZX chunks, %.0f attribute/open/close calls; ms a frame: in "
                 "NtReadFile %.3f, waiting for the reads %.3f, LDIDecompress %.3f, churn %.3f, the layer's host file time %.3f "
                 "(%.1f host reads); %llu failures\n",
                 result.stream_pack_made ? " (pack made this run)" : "", stream_mb_s, double(result.stream_bytes) / 1024 / sf,
-                double(result.stream_delivered) / 1024 / sf, double(result.stream_reads) / sf, double(result.stream_pending) / sf,
+                double(result.stream_delivered) / 1024 / sf, double(result.stream_reads) / sf, double(result.stream_pending) / sf, double(result.stream_in_flight) / sf,
                 double(result.stream_chunks) / sf, double(result.stream_churn_calls) / sf, double(result.stream_read_ns) / 1e6 / sf,
                 double(result.stream_wait_ns) / 1e6 / sf, double(result.stream_decompress_ns) / 1e6 / sf,
                 double(result.stream_churn_ns) / 1e6 / sf, double(result.stream_file_ns) / 1e6 / sf,
@@ -277,7 +278,7 @@ int main(int argc, char** argv) {
         << "\", \"audio_hash\": \"" << Hex(result.audio_hash) << "\"";
     if (title.stream) {
       out << ",\n  \"stream\": {\"mb_per_s\": " << stream_mb_s << ", \"kb_a_frame\": " << double(result.stream_bytes) / 1024 / sf
-          << ", \"reads_a_frame\": " << double(result.stream_reads) / sf << ", \"pending_a_frame\": " << double(result.stream_pending) / sf
+          << ", \"reads_a_frame\": " << double(result.stream_reads) / sf << ", \"pending_a_frame\": " << double(result.stream_pending) / sf << ", \"in_flight_at_wait\": " << double(result.stream_in_flight) / sf
           << ", \"read_ms\": " << double(result.stream_read_ns) / 1e6 / sf << ", \"wait_ms\": " << double(result.stream_wait_ns) / 1e6 / sf
           << ", \"decompress_ms\": " << double(result.stream_decompress_ns) / 1e6 / sf
           << ", \"churn_ms\": " << double(result.stream_churn_ns) / 1e6 / sf << ", \"sys_file_ms\": " << double(result.stream_file_ns) / 1e6 / sf

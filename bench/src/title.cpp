@@ -381,6 +381,7 @@ void StreamFrame(PPCContext& ctx, uint32_t frame, bool measured) {
     if (measured && status == kStatusPending) ++r.stream_pending;
     if (status != 0 && status != kStatusPending) ++r.stream_failures;
   }
+  if (measured) r.stream_in_flight += sys::Files().reads_in_flight();
   {
     const Site site(kMainSite, "waiting for the stream's reads");
     const Clock::time_point start = Clock::now();
@@ -1012,6 +1013,7 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   sys::SetGuestWriteHook([](uint32_t address, uint32_t length, void* user) {
     static_cast<GuestSpace*>(user)->BeforeLayerWrite(address, length);
   }, &space);
+  sys::Files().SetAsyncIo(!options.sync_io);
   if (options.stream) {
     std::error_code made;
     std::filesystem::create_directories(options.cache, made);
@@ -1082,6 +1084,7 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
     result.stream_decompress_ns = st.stream_decompress_ns, result.stream_churn_ns = st.stream_churn_ns;
     result.stream_file_ns = st.stream_file_ns, result.stream_host_reads = st.stream_host_reads;
     result.stream_hash = title.stream_hash, result.stream_pack_made = st.stream_pack_made;
+    result.stream_in_flight = st.stream_in_flight;
   }
 
   result.frames = title.render_frame.load();
