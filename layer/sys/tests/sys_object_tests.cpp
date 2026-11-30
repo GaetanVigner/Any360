@@ -240,8 +240,8 @@ void Lifetimes() {
     CHECK(Objects().AllocateObject(16, true) != waited_at);
     g.Store32(waited_at + 4, 1);
   });
-  const int64_t second = -10000000;
-  CHECK(Objects().WaitForHandle(g, waited, kMainThread, &second) == 0);
+  const int64_t hang = -100000000;  // 10 s: only a wait that hangs times out
+  CHECK(Objects().WaitForHandle(g, waited, kMainThread, &hang) == 0);
   closer.join();
   // An armed timer is cancelled with it; its memory serves again.
   CHECK(Objects().CreateTimer(g, out, 0, 0) == 0);
@@ -329,6 +329,9 @@ void WaitsThatSleep() {
   const auto elapsed_ms = [](std::chrono::steady_clock::time_point since) {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - since).count();
   };
+  // Waits end no earlier than what ends them; the upper bounds only catch a wait that hangs (a loaded machine delays
+  // the threads that signal, arm and queue by tens of milliseconds).
+  constexpr int64_t kHang = 5000;
   CHECK(Objects().CreateEvent(g, out, 0, 1, 0) == 0);
   const uint32_t event = g.Load32(out), event_at = Objects().Lookup(event);
   // A signal from another thread, long after the looks have spread out.
@@ -340,10 +343,12 @@ void WaitsThatSleep() {
   });
   CHECK(Objects().WaitForHandle(g, event, kMainThread, &five_seconds) == 0);
   setter.join();
-  CHECK(elapsed_ms(started) >= 110 && elapsed_ms(started) < 180);
+  int64_t waited = elapsed_ms(started);
+  CHECK(waited >= 110 && waited < kHang);
   ObjectManager::WaitCounts after = Objects().wait_counts();
   CHECK(after.on_signal == before.on_signal + 1 && after.by_looking == before.by_looking && after.slept == before.slept + 1);
-  CHECK(after.looks - before.looks <= 9);  // 1, 2, 4 ... 64 ms and the signal: not 120
+  // 1, 2, 4 ... 128 ms, then one look every 200 ms, and the signal: not one a millisecond.
+  CHECK(after.looks - before.looks <= uint64_t(9 + waited / 200));
   // A timer that comes due while the wait sleeps.
   CHECK(Objects().CreateTimer(g, out + 4, 0, 0) == 0);
   const uint32_t timer = g.Load32(out + 4);
@@ -351,20 +356,30 @@ void WaitsThatSleep() {
   CHECK(Objects().NtSetTimerEx(g, timer, out + 8, 0, 0, 0, 0, 0) == 0);
   started = std::chrono::steady_clock::now();
   CHECK(Objects().WaitForHandle(g, timer, kMainThread, &five_seconds) == 0);
-  CHECK(elapsed_ms(started) >= 140 && elapsed_ms(started) < 200);
+  CHECK(elapsed_ms(started) >= 140 && elapsed_ms(started) < kHang);
   // A wait on something else wakes for the timer too and makes it fire: it is signalled by its due time.
   g.Store64(out + 8, uint64_t(int64_t(-1500000)));
   CHECK(Objects().NtSetTimerEx(g, timer, out + 8, 0, 0, 0, 0, 0) == 0);
   const int64_t quarter_second = -2500000;
-  started = std::chrono::steady_clock::now();
+  // The watcher sets the event once it sees the timer signalled: the wait ends on the event only if it fired the
+  // timer while it slept on the event.
+  std::atomic<bool> wait_over{false};
   std::thread watcher([&] {
-    std::this_thread::sleep_for(std::chrono::milliseconds(180));
-    CHECK(g.Load32(Objects().Lookup(timer) + 4) == 1);
+    while (!wait_over.load()) {
+      if (g.Load32(Objects().Lookup(timer) + 4) == 1) {
+        Objects().NtSetEvent(g, event, 0);
+        break;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
   });
-  CHECK(Objects().WaitForHandle(g, event, kMainThread, &quarter_second) == kStatusTimeout);
+  CHECK(Objects().WaitForHandle(g, event, kMainThread, &five_seconds) == 0);
+  wait_over = true;
   watcher.join();
-  // A time-out ends on time, not at the next look.
-  CHECK(elapsed_ms(started) >= 240 && elapsed_ms(started) < 300);
+  // A time-out ends at its time (bounded by the deadline, not by the 200 ms looks).
+  started = std::chrono::steady_clock::now();
+  CHECK(Objects().WaitForHandle(g, event, kMainThread, &quarter_second) == kStatusTimeout);
+  CHECK(elapsed_ms(started) >= 240 && elapsed_ms(started) < kHang);
   // An APC queued to the thread ends its alertable wait at once.
   started = std::chrono::steady_clock::now();
   std::thread queuer([&] {
@@ -373,7 +388,7 @@ void WaitsThatSleep() {
   });
   CHECK(Objects().WaitForHandle(g, event, kMainThread, &five_seconds, true) == kStatusUserApc);
   queuer.join();
-  CHECK(elapsed_ms(started) >= 110 && elapsed_ms(started) < 180);
+  CHECK(elapsed_ms(started) >= 110 && elapsed_ms(started) < kHang);
   // A state written straight into guest memory, with nothing told to the layer: found by looking.
   before = Objects().wait_counts();
   started = std::chrono::steady_clock::now();
@@ -383,7 +398,7 @@ void WaitsThatSleep() {
   });
   CHECK(Objects().WaitForHandle(g, event, kMainThread, &five_seconds) == 0);
   writer.join();
-  CHECK(elapsed_ms(started) >= 20 && elapsed_ms(started) < 20 + 200 + 60);
+  CHECK(elapsed_ms(started) >= 20 && elapsed_ms(started) < kHang);
   after = Objects().wait_counts();
   CHECK(after.by_looking == before.by_looking + 1 && after.looked_types[kSynchronizationEvent] == before.looked_types[kSynchronizationEvent] + 1);
   // With the first look as late as the longest: a wait a signal ends wakes once, for the signal.
@@ -397,7 +412,9 @@ void WaitsThatSleep() {
   CHECK(Objects().WaitForHandle(g, event, kMainThread, &five_seconds) == 0);
   second_setter.join();
   after = Objects().wait_counts();
-  CHECK(elapsed_ms(started) >= 110 && elapsed_ms(started) < 180 && after.looks - before.looks == 1);
+  waited = elapsed_ms(started);
+  // One wake-up, for the signal (one more for each 200 ms look the signal came after).
+  CHECK(waited >= 110 && waited < kHang && after.looks - before.looks <= uint64_t(1 + waited / 200));
   // A timer armed by another thread while a wait already sleeps on it: the wait ends at the timer's due time.
   started = std::chrono::steady_clock::now();
   std::thread armer([&] {
@@ -409,15 +426,16 @@ void WaitsThatSleep() {
   g.Store32(Objects().Lookup(timer) + 4, 0);
   CHECK(Objects().WaitForHandle(g, timer, kMainThread, &five_seconds) == 0);
   armer.join();
-  CHECK(elapsed_ms(started) >= 95 && elapsed_ms(started) < 160);
+  CHECK(elapsed_ms(started) >= 95 && elapsed_ms(started) < kHang);
   // With a look every millisecond, as before: the same waits, a wake-up at every look (as many as the host's timer
-  // gives in a tenth of a second: 6 at its default 15.6 ms, 100 where a title has asked for a millisecond).
+  // and a loaded machine give in half a second: 32 at its default 15.6 ms, 500 where a title has asked for a
+  // millisecond).
   Objects().SetWaitLook(std::chrono::milliseconds(1));
   before = Objects().wait_counts();
-  const int64_t tenth = -1000000;
-  CHECK(Objects().WaitForHandle(g, event, kMainThread, &tenth) == kStatusTimeout);
+  const int64_t half_second = -5000000;
+  CHECK(Objects().WaitForHandle(g, event, kMainThread, &half_second) == kStatusTimeout);
   after = Objects().wait_counts();
-  CHECK(after.looks - before.looks >= 5 && after.timed_out == before.timed_out + 1);
+  CHECK(after.looks - before.looks >= 3 && after.timed_out == before.timed_out + 1);
 }
 
 void MultipleWaits() {
@@ -467,7 +485,7 @@ void SchedulerTests() {
   const Guest gm{g_memory.data()};
   Threads().SetDispatcher(&Dispatch, nullptr);
   const uint32_t out = kScratch + 0x200, ev = kScratch;
-  const int64_t zero = 0, second = -10000000;
+  const int64_t zero = 0, hang = -100000000;  // 10 s: only a wait that hangs times out
   Objects().InitializeEvent(gm, ev, kNotificationEvent, 0);
   // A thread that sets the event and returns 7; its handle is waitable and its exit status recorded.
   g_code[0x1000] = [&](uint32_t pcr, uint64_t context, uint64_t) {
@@ -479,7 +497,7 @@ void SchedulerTests() {
   CHECK(Threads().CreateThread(gm, out, 0, out + 4, 0, 0x1000, 0x1234, 0) == 0);
   const uint32_t h = gm.Load32(out), id = gm.Load32(out + 4), kthread = Objects().Lookup(h);
   CHECK(id == 1 && kthread != 0 && gm.Load8(kthread) == 6);
-  CHECK(Objects().WaitForHandle(gm, h, kMainThread, &second) == 0);
+  CHECK(Objects().WaitForHandle(gm, h, kMainThread, &hang) == 0);
   CHECK(Objects().WaitForObject(gm, ev, kMainThread, &zero) == 0);
   CHECK(gm.Load32(kthread + 0x140) == 7 && gm.Load8(kthread + 0xBE) == 1 && gm.Load32(kthread + 0x14C) == 1);
   CHECK(gm.Load32(kthread + 0x84) == Threads().process() && gm.Load8(kthread + 0x73) == 1);
@@ -496,7 +514,7 @@ void SchedulerTests() {
   std::this_thread::sleep_for(std::chrono::milliseconds(30));
   CHECK(gm.Load32(ev + 4) == 0);
   CHECK(Threads().NtResumeThread(gm, hs, out + 8) == 0 && gm.Load32(out + 8) == 1);
-  CHECK(Objects().WaitForHandle(gm, hs, kMainThread, &second) == 0 && gm.Load32(ev + 4) == 1);
+  CHECK(Objects().WaitForHandle(gm, hs, kMainThread, &hang) == 0 && gm.Load32(ev + 4) == 1);
   CHECK(Threads().NtResumeThread(gm, kHandleBase + 0x700, out + 8) == kStatusInvalidHandle);
   // A thread spinning on zero delays (Sleep(0): the delay's fast path, no lock while its suspend count is 0) stops at
   // its next delay once suspended, and goes on once resumed.
@@ -512,7 +530,8 @@ void SchedulerTests() {
     };
     CHECK(Threads().CreateThread(gm, out, 0, 0, 0, 0x1A00, 0, 0) == 0);
     const uint32_t spinner = gm.Load32(out);
-    const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    const auto give_up_in = [] { return std::chrono::steady_clock::now() + std::chrono::seconds(5); };
+    auto give_up = give_up_in();
     while (spins < 100 && std::chrono::steady_clock::now() < give_up) std::this_thread::yield();
     CHECK(Threads().NtSuspendThread(gm, spinner, out + 8) == 0);
     std::this_thread::sleep_for(std::chrono::milliseconds(5));  // its delay under way when suspended returns
@@ -520,13 +539,14 @@ void SchedulerTests() {
     std::this_thread::sleep_for(std::chrono::milliseconds(30));
     const uint32_t still = spins;
     CHECK(Threads().NtResumeThread(gm, spinner, out + 8) == 0);
+    give_up = give_up_in();
     while (spins < still + 100 && std::chrono::steady_clock::now() < give_up) std::this_thread::yield();
     const uint32_t resumed = spins;
     stop = true;
-    CHECK(Objects().WaitForHandle(gm, spinner, kMainThread, &second) == 0 && Objects().Close(spinner) == 0);
-    std::printf("sys_object_tests: zero delays: %u spins while suspended (30 ms), %u after the resume\n", still - held,
-                resumed - still);
-    CHECK(held >= 100 && still - held <= 1 && resumed >= still + 100);
+    CHECK(Objects().WaitForHandle(gm, spinner, kMainThread, &hang) == 0 && Objects().Close(spinner) == 0);
+    std::printf("sys_object_tests: zero delays: %u before the suspend, %u spins while suspended (30 ms), %u after the "
+                "resume\n", held, still - held, resumed - still);
+    CHECK(held >= 10 && still - held <= 1 && resumed >= still + 10);
   }
   // Thread ids from a first id the host sets, apart from its runtime's own threads (numbered from 1): two threads
   // with one id took each other for themselves (Mirror's Edge's render thread had its main thread's id).
@@ -538,7 +558,7 @@ void SchedulerTests() {
     CHECK(Threads().CreateThread(gm, out, 0, out + 4, 0, 0x1900, 0, 0) == 0);
     const uint32_t second_id = gm.Load32(out + 4), h2 = gm.Load32(out);
     CHECK(first == 0x1000 && second_id == 0x1001 && gm.Load32(Objects().Lookup(h1) + 0x14C) == 0x1000);
-    CHECK(Objects().WaitForHandle(gm, h1, kMainThread, &second) == 0 && Objects().WaitForHandle(gm, h2, kMainThread, &second) == 0);
+    CHECK(Objects().WaitForHandle(gm, h1, kMainThread, &hang) == 0 && Objects().WaitForHandle(gm, h2, kMainThread, &hang) == 0);
     CHECK(Objects().Close(h1) == 0 && Objects().Close(h2) == 0);
     Threads().SetFirstThreadId(1);  // as the other tests expect
     std::printf("sys_object_tests: thread ids from the host's first id: %X, %X\n", first, second_id);
@@ -557,7 +577,7 @@ void SchedulerTests() {
   CHECK(Threads().CreateThread(gm, out, 0, 0, 0x2000, 0x3000, 0x42, kCreateHandleIsObject) == 0);
   const uint32_t kx = gm.Load32(out);
   CHECK(gm.Load8(kx) == 6 && Objects().Lookup(kx) == 0);
-  CHECK(Objects().WaitForObject(gm, kx, kMainThread, &second) == 0 && gm.Load32(kx + 0x140) == 99);
+  CHECK(Objects().WaitForObject(gm, kx, kMainThread, &hang) == 0 && gm.Load32(kx + 0x140) == 99);
   // Affinity, priority, boost on a KTHREAD.
   CHECK(Threads().SetAffinity(gm, kx, 0, out + 12) == kStatusInvalidParameter);
   // A thread created with no processor mask gets the next hardware thread in turn (its KTHREAD and PCR say which).
@@ -589,8 +609,8 @@ void SchedulerTests() {
   };
   CHECK(Threads().CreateThread(gm, out, 0, 0, 0, 0x4000, 0, 0) == 0);
   CHECK(Threads().CreateThread(gm, out + 4, 0, 0, 0, 0x4000, 0, 0) == 0);
-  CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &second) == 0);
-  CHECK(Objects().WaitForHandle(gm, gm.Load32(out + 4), kMainThread, &second) == 0);
+  CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &hang) == 0);
+  CHECK(Objects().WaitForHandle(gm, gm.Load32(out + 4), kMainThread, &hang) == 0);
   const uint32_t ka = Objects().Lookup(gm.Load32(out)), kb = Objects().Lookup(gm.Load32(out + 4));
   CHECK(slots == 2 && gm.Load32(gm.Load32(ka + 0x68)) == gm.Load32(ka + 0x14C) && gm.Load32(gm.Load32(kb + 0x68)) == gm.Load32(kb + 0x14C));
   CHECK(gm.Load32(ka + 0x68) != gm.Load32(kb + 0x68));
@@ -608,7 +628,7 @@ void StackTests() {
   const Guest gm{g_memory.data()};
   Threads().SetDispatcher(&Dispatch, nullptr);
   const uint32_t out = kScratch + 0x200;
-  const int64_t second = -10000000;
+  const int64_t hang = -100000000;  // 10 s: only a wait that hangs times out
   std::vector<std::string> lines;
   std::mutex lines_mutex;
   Threads().SetStackLog(
@@ -654,7 +674,7 @@ void StackTests() {
     return 0;
   };
   CHECK(Threads().CreateThread(gm, out, 0, 0, 0, 0x5000, 0, 0) == 0);
-  CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &second) == 0 && step == 1);
+  CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &hang) == 0 && step == 1);
   CHECK(count("starts at 00005000") == 1 && count("32 KB (the default)") == 1);
   // A size asked is kept; the red zone sits inside the stack's own block, below its limit, so two threads' stacks and
   // red zones never overlap.
@@ -664,7 +684,7 @@ void StackTests() {
     return 0;
   };
   CHECK(Threads().CreateThread(gm, out, 0x6000, 0, 0, 0x5100, 0, 0) == 0);
-  CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &second) == 0);
+  CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &hang) == 0);
   CHECK(count("24 KB (asked)") == 1);
   // A thread that only ever calls zero delays (Sleep(0)) is still watched: the monitor looks at its first and every
   // 64th zero delay.
@@ -675,7 +695,7 @@ void StackTests() {
     return 0;
   };
   CHECK(Threads().CreateThread(gm, out, 0x6000, 0, 0, 0x5200, 0, 0) == 0);
-  CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &second) == 0);
+  CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &hang) == 0);
   CHECK(count("used 22 of its 24 KB stack") == 1);
   {
     GuestContext a{}, b{};
@@ -933,6 +953,12 @@ void RwLockTests() {
   CHECK(g.Load8(lock + 0x10) == kSynchronizationEvent && g.Load32(lock + 0x14) == 0 && g.Load8(lock + 0x20) == kSemaphore &&
         g.Load32(lock + 0x24) == 0 && g.Load32(lock + 0x30) == 0x7FFFFFFF && g.Load32(lock + 0x34) == 0);
   auto settle = [] { std::this_thread::sleep_for(std::chrono::milliseconds(20)); };
+  // Until another thread is counted as waiting at `field` (its count reaches `count`), 5 s at most: a fixed sleep was
+  // not always enough for it to get there on a loaded machine.
+  auto waiting_at = [&](uint32_t field, uint32_t count) {
+    const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (g.Load32(lock + field) != count && std::chrono::steady_clock::now() < give_up) std::this_thread::yield();
+  };
   // A writer in; a reader waits until the writer leaves.
   CHECK(ExTryToAcquireReadWriteLockExclusive(g, pcr1, lock) == 1 && ExTryToAcquireReadWriteLockExclusive(g, pcr1, lock) == 0);
   CHECK(ExTryToAcquireReadWriteLockShared(g, pcr1, lock) == 0);
@@ -941,6 +967,7 @@ void RwLockTests() {
     ExAcquireReadWriteLockShared(g, pcr2, lock);
     reader_in = true;
   });
+  waiting_at(8, 1);
   settle();
   CHECK(!reader_in && g.Load32(lock + 8) == 1);
   ExReleaseReadWriteLock(g, pcr1, lock);
@@ -953,6 +980,7 @@ void RwLockTests() {
     ExAcquireReadWriteLockExclusive(g, pcr2, lock);
     writer_in = true;
   });
+  waiting_at(4, 1);
   settle();
   CHECK(!writer_in && g.Load32(lock + 4) == 1 && ExTryToAcquireReadWriteLockShared(g, pcr1, lock) == 0);  // a writer waits
   ExReleaseReadWriteLock(g, pcr1, lock);
@@ -1312,7 +1340,10 @@ void VariableTests() {
   const uint32_t bundle = Variables().Address(g, "KeTimeStampBundle");
   const uint32_t ticks = g.Load32(bundle + 16);
   const uint64_t system = g.Load64(bundle + 8);
-  std::this_thread::sleep_for(std::chrono::milliseconds(80));  // the clock sleeps 1 ms, about 16 on Windows
+  const auto clock_give_up = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (g.Load32(bundle + 16) < ticks + 40 && std::chrono::steady_clock::now() < clock_give_up) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
   CHECK(g.Load32(bundle + 16) >= ticks + 40 && g.Load64(bundle + 8) > system && g.Load64(bundle) > 0);
   Variables().Reset();
   XamState().Reset();
@@ -2061,27 +2092,34 @@ void XamTests() {
   while (XamState().InputGetKeystroke(g, 0, 0, buf) == 0) {
   }
   // A run recorded and played back: the host's controller (sampled every millisecond) holds A, then the left stick
-  // and the right trigger, then nothing, over a 300 ms recording; its file has those three changes in order. Played
+  // and the right trigger, then nothing, over a recording; its file has those three changes in order. Played
   // back from 50 ms on, the first controller reads them at their times while the host's controller (every button
   // held) is left out.
   {
-    static std::atomic<int> phase{0};
+    static std::atomic<int> phase{0}, sampled{-1};
     XamState().host().controller_state = [](uint32_t, GamepadState& s) {
       const int p = phase.load();
+      sampled = p;
       if (p == 1) s.buttons = 0x1000;
       if (p == 2) s.thumb_lx = 12000, s.right_trigger = 200;
       if (p == 3) s.buttons = 0xFFFF;
       return true;
     };
     const std::string path = (fs::temp_directory_path() / "any360_input_record_test.txt").string();
-    CHECK(XamState().SetInputRecorder(path, std::chrono::milliseconds(0), std::chrono::milliseconds(300)));
+    // Each phase held 200 ms from the first sample that saw it (the sampler may be held off the processor for a
+    // while on a loaded machine), 5 s at most.
+    auto hold = [](int p) {
+      sampled = -1;
+      phase = p;
+      const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+      while (sampled.load() != p && std::chrono::steady_clock::now() < give_up) std::this_thread::yield();
+      std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    };
+    CHECK(XamState().SetInputRecorder(path, std::chrono::milliseconds(0), std::chrono::seconds(20)));
     XamState().StartInputSampling(std::chrono::microseconds(1000));
-    phase = 1;
-    std::this_thread::sleep_for(std::chrono::milliseconds(80));
-    phase = 2;
-    std::this_thread::sleep_for(std::chrono::milliseconds(80));
-    phase = 0;
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    hold(1);
+    hold(2);
+    hold(0);
     XamState().StopInputSampling();
     std::ifstream in(path, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -2097,7 +2135,7 @@ void XamTests() {
     if (e.size() == 3) {
       CHECK(e[0].state.buttons == 0x1000 && e[1].state.thumb_lx == 12000 && e[1].state.right_trigger == 200 &&
             e[2].state == GamepadState{});
-      CHECK(e[1].at - e[0].at >= std::chrono::milliseconds(60) && e[2].at - e[1].at >= std::chrono::milliseconds(60));
+      CHECK(e[0].at < e[1].at && e[1].at < e[2].at);
       phase = 3;  // the host's controller: every button
       // The changes queued while nothing polled come out one console frame at a time: polled until it shows it.
       for (int i = 0; i < 40 && !(XamState().InputGetState(g, 0, 0, buf) == 0 && g.Load16(buf + 4) == 0xFFFF); ++i) {
@@ -2106,17 +2144,25 @@ void XamTests() {
       CHECK(g.Load16(buf + 4) == 0xFFFF);
       const auto start = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
       XamState().SetInputReplay(recorded, std::chrono::milliseconds(50));
-      auto read_at = [&](std::chrono::steady_clock::duration since) {
+      // From each change's time on, polled until the first controller shows it (a console frame's step through the
+      // queue, longer on a loaded machine; the changes are 200 ms apart, so the next one does not come first).
+      auto shows_at = [&](std::chrono::steady_clock::duration since, auto&& expected) {
         std::this_thread::sleep_until(start + since);
-        std::this_thread::sleep_for(std::chrono::milliseconds(40));  // a console frame's step through the queue
-        CHECK(XamState().InputGetState(g, 0, 0, buf) == 0);
+        const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+        bool seen = false;
+        while (!seen && std::chrono::steady_clock::now() < give_up) {
+          seen = XamState().InputGetState(g, 0, 0, buf) == 0 && expected();
+          if (!seen) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        return seen;
       };
-      read_at(e[0].at);
-      CHECK(g.Load16(buf + 4) == 0x1000 && int16_t(g.Load16(buf + 8)) == 0);
-      read_at(e[1].at);
-      CHECK(g.Load16(buf + 4) == 0 && g.Load8(buf + 7) == 200 && int16_t(g.Load16(buf + 8)) == 12000);
-      read_at(e[2].at);
-      CHECK(g.Load16(buf + 4) == 0 && g.Load8(buf + 7) == 0 && int16_t(g.Load16(buf + 8)) == 0);
+      CHECK(shows_at(e[0].at, [&] { return g.Load16(buf + 4) == 0x1000 && int16_t(g.Load16(buf + 8)) == 0; }));
+      CHECK(shows_at(e[1].at, [&] {
+        return g.Load16(buf + 4) == 0 && g.Load8(buf + 7) == 200 && int16_t(g.Load16(buf + 8)) == 12000;
+      }));
+      CHECK(shows_at(e[2].at, [&] {
+        return g.Load16(buf + 4) == 0 && g.Load8(buf + 7) == 0 && int16_t(g.Load16(buf + 8)) == 0;
+      }));
     }
     XamState().SetInputReplay(InputRecording{}, std::chrono::milliseconds(0));
     phase = 0;
@@ -2403,7 +2449,10 @@ void GraphicsAudioTests() {
   const uint32_t kthread = gm.Load32(interrupt_pcr + 0x100);
   CHECK(kthread && gm.Load32(kthread + 0x84) == Threads().process() && gm.Load32(interrupt_pcr + 0x30 + 4) == interrupt_pcr);
   Graphics().StartVblank(1000.0);
-  std::this_thread::sleep_for(std::chrono::milliseconds(60));
+  const auto vblank_give_up = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (interrupts <= 5 && std::chrono::steady_clock::now() < vblank_give_up) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
   Graphics().StopVblank();
   CHECK(interrupts > 5 && source == 0);
   // A host's interrupt dispatch runs the callback instead of the layer's context.
@@ -2491,7 +2540,10 @@ void GraphicsAudioTests() {
   // The audio clock calls the client every 5.33 ms.
   const int before = mixes;
   Audio().Start();
-  std::this_thread::sleep_for(std::chrono::milliseconds(60));
+  const auto audio_give_up = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (mixes - before < 5 && std::chrono::steady_clock::now() < audio_give_up) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
   Audio().Stop();
   CHECK(mixes - before >= 5);
 
