@@ -31,8 +31,12 @@ The three generic changes the bench title measured (docs/perf/archive/2026-11-28
 - No frame-rate gain on Mirror's Edge: its texture uploads are already 0.5 a frame in both variants (73.6 and 74.0
   watched writes a frame), so the write queue has little to save here.
 - Less processor for the same frames (z 5.5 over periods), hence more frames per CPU%.
-- Private memory +250 MB (every after launch above every before launch). Sent to the bench handler; c530396 is the
-  first suspect (Crackdown went down 312 MB without it).
+- Private memory +250 MB (every after launch above every before launch): not the code. The two build folders had
+  different pipeline-recipe stores: the after one, grown since 2026-11-26, loaded 4,348 recipes and kept 3,536
+  pipelines; the before one, new, 751 to 1,241 recipes and 1,247 pipelines (`logs/`, the start and frame lines).
+  About 2,300 more pipelines in the driver make the 250 MB. The same store may also spare the after launches some
+  pipeline creation in play, so the lows above are not a clean comparison either: to be run again with one recipes
+  file copied into both build folders when benchmarks resume.
 
 ## The 2x elevator walls, the depth pre-pass and the EQUAL colour pass
 
