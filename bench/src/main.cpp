@@ -1,7 +1,7 @@
 // any360_bench: Any360's own benchmark title (docs/BENCH.md). Scripted, deterministic scenes run on any360::sys and
 // any360::gfx the way a recompiled title runs on them, headless or in a window, with the frame report titles give.
 //
-//   any360_bench [--scene city|msaa|xma|stream] [--cache DIR] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
+//   any360_bench [--scene city|msaa|xma|stream|jobs] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
 //                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
@@ -98,6 +98,7 @@ int main(int argc, char** argv) {
     else if (a == "--read-resolves") title.city.read_resolves = true;
     else if (a == "--json") json = next();
     else if (a == "--cache") title.cache = next();
+    else if (a == "--job-workers") title.job_workers = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--timeout") title.timeout_seconds = std::strtod(next(), nullptr);
     else if (a == "--screenshot") screenshot = next();
     else if (a == "--check") check = next();
@@ -110,8 +111,10 @@ int main(int argc, char** argv) {
   }
   if (scene == "msaa") {
     if (title.city.samples != 2) title.city.samples = 4;
-  } else if (scene == "city" || scene == "stream") {
+  } else if (scene == "city" || scene == "stream" || scene == "jobs") {
     title.city.samples = 1;
+    title.jobs = title.call_stats = scene == "jobs";
+    title.job_workers = std::clamp(title.job_workers, 1u, 8u);
     title.stream = scene == "stream";
     title.hash_stream = title.stream && (!check.empty() || !write_expected.empty());
     if (title.stream && title.cache.empty()) {
@@ -122,7 +125,7 @@ int main(int argc, char** argv) {
     title.xma = true;
     title.audio_hash_frames = 256;
   } else {
-    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream)\n", scene.c_str());
+    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream, jobs)\n", scene.c_str());
     return 2;
   }
   if (!check.empty() || !write_expected.empty()) {
@@ -212,6 +215,24 @@ int main(int argc, char** argv) {
                 double(result.stream_churn_ns) / 1e6 / sf, double(result.stream_file_ns) / 1e6 / sf,
                 double(result.stream_host_reads) / sf, (unsigned long long)result.stream_failures);
   }
+  if (title.jobs) {
+    std::printf("any360_bench: jobs: %u workers, %.0f jobs a frame (%llu in all), %.1f spins a frame found the ring's lock held, "
+                "%.1f RtlTryEnterCriticalSection a frame found the section owned, %.1f timer expiries a frame, %llu failures; "
+                "results %s\n",
+                title.job_workers, double(result.jobs_done) / n, (unsigned long long)result.jobs_done,
+                double(result.job_spin_misses) / n, double(result.job_try_misses) / n, double(result.timer_ticks) / n,
+                (unsigned long long)result.job_failures,
+                result.jobs_hash == result.jobs_reference ? "the same as without the job system" : "DIFFERENT");
+  }
+  if (!result.calls.empty()) {
+    std::vector<TitleResult::CallStat> calls = result.calls;
+    std::sort(calls.begin(), calls.end(), [](const auto& a, const auto& b) { return a.ns > b.ns; });
+    std::printf("any360_bench: system calls by their time (all frames): calls a frame, ns a call, ms a frame\n");
+    for (const auto& c : calls) {
+      std::printf("any360_bench:   %-40s %10.1f %9.0f %8.3f\n", c.name, double(c.count) / n, double(c.ns) / double(c.count),
+                  double(c.ns) / 1e6 / n);
+    }
+  }
   std::printf("any360_bench: a frame's renderer paths: %s\n", s.profile.c_str());
   std::printf("any360_bench: hashes: command stream %s, audio %s\n", Hex(result.pm4_hash).c_str(), Hex(result.audio_hash).c_str());
 
@@ -294,6 +315,12 @@ int main(int argc, char** argv) {
     expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
   }
   expect(result.write_faults > 0, "the CPU's texture writes reached the renderer through the write watch");
+  if (title.jobs) {
+    expect(result.jobs_done == uint64_t(result.jobs_per_frame) * result.frames && result.job_failures == 0,
+           "every job of every frame done, no allocation refused (" + std::to_string(result.jobs_done) + " jobs)");
+    expect(result.jobs_hash == result.jobs_reference, "every job's result the same as computed without the job system");
+    expect(result.timer_ticks > 0, "the periodic timer expired and its thread saw it");
+  }
   if (title.stream) {
     expect(result.stream_failures == 0, "every stream read, wait, completion, decompression and churn call succeeded (" +
                                             std::to_string(result.stream_failures) + " failures)");

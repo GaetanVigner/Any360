@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "city.h"
 
@@ -25,6 +26,10 @@ struct TitleOptions {
   // The stream scene: textures and blobs read each frame from a pack file in `cache` (a host folder mounted as the
   // title's cache: device), made there first when missing. `hash_stream`: every delivered byte hashed (the check).
   bool stream = false, hash_stream = false;
+  // The jobs scene: a job system beside the city (job_workers threads, a timer thread); call_stats: every system
+  // call counted and timed (on in the jobs scene).
+  bool jobs = false, call_stats = false;
+  uint32_t job_workers = 4;
   std::string cache;
   std::function<void()> on_measure;
   std::function<void(const std::string&)> log;
@@ -57,6 +62,16 @@ struct TitleResult {
   uint64_t stream_bytes = 0, stream_delivered = 0, stream_reads = 0, stream_pending = 0, stream_failures = 0, stream_chunks = 0;
   uint64_t stream_churn_calls = 0, stream_read_ns = 0, stream_wait_ns = 0, stream_decompress_ns = 0, stream_churn_ns = 0;
   uint64_t stream_file_ns = 0, stream_host_reads = 0, stream_hash = 0;
+  // jobs: the folded results and the same computed again without the job system, jobs done (all frames), jobs a frame,
+  // failures (a pool or virtual allocation refused), spins that found the ring's lock held, RtlTryEnterCriticalSection
+  // that found its section owned, the timer's expiries seen.
+  uint64_t jobs_hash = 0, jobs_reference = 0, jobs_done = 0, jobs_per_frame = 0, job_failures = 0, job_spin_misses = 0;
+  uint64_t job_try_misses = 0, timer_ticks = 0;
+  struct CallStat {
+    const char* name;
+    uint64_t count, ns;
+  };
+  std::vector<CallStat> calls;  // call_stats: every system call made, its count and ns in all
   bool stream_pack_made = false;
 };
 

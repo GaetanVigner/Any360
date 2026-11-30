@@ -41,7 +41,8 @@ using Clock = std::chrono::steady_clock;
 
 // Guest addresses of the title's code (the dispatcher's table) and data (the image's data section).
 constexpr uint32_t kMainEntry = 0x82000000, kRenderEntry = 0x82000010, kWorkerEntry = 0x82000020,
-                   kAudioEntry = 0x82000030, kInterruptEntry = 0x82000040;
+                   kAudioEntry = 0x82000030, kInterruptEntry = 0x82000040, kJobWorkerEntry = 0x82000050,
+                   kTimerEntry = 0x82000060;
 constexpr uint32_t kData = 0x83000000, kKernelHeap = 0x88000000, kKernelHeapSize = 16 << 20;
 constexpr uint32_t kMaxWorkers = 4;
 constexpr uint32_t kGpuRegisterRbWptr = 0x01C5;
@@ -74,14 +75,23 @@ enum : uint32_t {
   kStreamPortInfo = kData + 0x41F0, kStreamLdiBlock = kData + 0x4200, kStreamLdiConfig = kData + 0x4204,
   kStreamLdiSourceMin = kData + 0x420C, kStreamLdiHandle = kData + 0x4210, kStreamLdiSize = kData + 0x4214,
   kStreamMiscIosb = kData + 0x4220,
+  // jobs: the ring (its spin lock, head, tail, job numbers), the critical sections, the read/write lock, the frame's
+  // table, the done count and event, handles (semaphore, timer, threads), the TLS slot, the timer's times, the workers'
+  // virtual allocation words, the results.
+  kJobSpin = kData + 0x5000, kJobHead = kData + 0x5004, kJobTail = kData + 0x5008, kJobRing = kData + 0x5100,
+  kJobCritical = kData + 0x5200, kJobStatsCritical = kData + 0x5240, kJobRwLock = kData + 0x5280, kJobTable = kData + 0x5300,
+  kJobDone = kData + 0x5304, kJobStats = kData + 0x5308, kEvJobsDone = kData + 0x5310, kJobSemaphore = kData + 0x5320,
+  kJobTimer = kData + 0x5324, kJobTls = kData + 0x5328, kJobTimerDue = kData + 0x5330, kJobTimerLimit = kData + 0x5338,
+  kJobDelay = kData + 0x5340, kJobHandles = kData + 0x5360, kJobAlloc = kData + 0x5400, kJobResults = kData + 0x5500,
 };
+constexpr uint32_t kMaxImports = 96;
 
 struct Title {
   TitleOptions o;
   City city{CityOptions{}};
   CityMemory mem;
   uint8_t* base = nullptr;
-  Fn imports[64] = {};
+  Fn imports[kMaxImports] = {};
   uint32_t ring = 0, ring_physical = 0, ring_dwords = 0, write_back = 0, fence = 0, fence_physical = 0;
   uint32_t command_buffers[2] = {}, command_physical[2] = {}, front = 0;
   uint32_t slots[2] = {};  // the object slot buffers (virtual)
@@ -109,6 +119,14 @@ struct Title {
   uint64_t stream_hash = 0xCBF29CE484222325ull;
   uint64_t file_ns_at_measure = 0, host_reads_at_measure = 0;
   TitleResult stream;  // its stream_* figures
+  // jobs: the workers' scratch blocks, the frame published, the stop flag, counts, the folded results.
+  uint32_t job_scratch[8] = {};
+  std::atomic<uint32_t> job_frame_published{0};
+  std::atomic<bool> jobs_stop{false};
+  std::atomic<uint64_t> jobs_done{0}, job_failures{0}, job_spin_misses{0}, job_try_misses{0}, timer_ticks{0};
+  uint64_t jobs_hash = 0xCBF29CE484222325ull;
+  // Every system call's count and ns (call_stats).
+  std::atomic<uint64_t> call_count[kMaxImports] = {}, call_ns[kMaxImports] = {};
   std::string error;
 };
 Title* g_title = nullptr;
@@ -143,7 +161,11 @@ enum Import : uint32_t {
   kXAudioUnregisterRenderDriverClient, kXAudioSubmitRenderDriverFrame, kKeQueryPerformanceFrequency, kNtCreateFile, kNtReadFile,
   kNtWriteFile, kNtSetInformationFile, kNtQueryFullAttributesFile, kNtCreateEvent, kNtWaitForMultipleObjectsEx,
   kNtCreateIoCompletion, kNtRemoveIoCompletion, kLDICreateDecompression, kLDIDecompress, kLDIResetDecompression,
-  kLDIDestroyDecompression, kXmaFirst,
+  kLDIDestroyDecompression, kKeTryToAcquireSpinLockAtRaisedIrql, kKeAcquireSpinLockAtRaisedIrql,
+  kKeReleaseSpinLockFromRaisedIrql, kRtlTryEnterCriticalSection, kRtlInitializeCriticalSectionAndSpinCount,
+  kExInitializeReadWriteLock, kExAcquireReadWriteLockShared, kExAcquireReadWriteLockExclusive, kExReleaseReadWriteLock,
+  kKeTlsAlloc, kKeTlsGetValue, kKeTlsSetValue, kExAllocatePool, kExFreePool, kNtCreateTimer, kNtSetTimerEx,
+  kNtCreateSemaphore, kNtReleaseSemaphore, kXmaFirst,
   kImportCount = kXmaFirst + XmaVoices::kImportCount
 };
 const char* const kImportNames[kXmaFirst] = {
@@ -155,8 +177,12 @@ const char* const kImportNames[kXmaFirst] = {
     "XAudioUnregisterRenderDriverClient", "XAudioSubmitRenderDriverFrame", "KeQueryPerformanceFrequency", "NtCreateFile",
     "NtReadFile", "NtWriteFile", "NtSetInformationFile", "NtQueryFullAttributesFile", "NtCreateEvent",
     "NtWaitForMultipleObjectsEx", "NtCreateIoCompletion", "NtRemoveIoCompletion", "LDICreateDecompression", "LDIDecompress",
-    "LDIResetDecompression", "LDIDestroyDecompression"};
-static_assert(kImportCount <= 64);
+    "LDIResetDecompression", "LDIDestroyDecompression", "KeTryToAcquireSpinLockAtRaisedIrql", "KeAcquireSpinLockAtRaisedIrql",
+    "KeReleaseSpinLockFromRaisedIrql", "RtlTryEnterCriticalSection", "RtlInitializeCriticalSectionAndSpinCount",
+    "ExInitializeReadWriteLock", "ExAcquireReadWriteLockShared", "ExAcquireReadWriteLockExclusive", "ExReleaseReadWriteLock",
+    "KeTlsAlloc", "KeTlsGetValue", "KeTlsSetValue", "ExAllocatePool", "ExFreePool", "NtCreateTimer", "NtSetTimerEx",
+    "NtCreateSemaphore", "NtReleaseSemaphore"};
+static_assert(kImportCount <= kMaxImports);
 const char* ImportName(uint32_t i) { return i < kXmaFirst ? kImportNames[i] : XmaVoices::kImportNames[i - kXmaFirst]; }
 
 sys::Guest G() { return sys::Guest{g_title->base}; }
@@ -171,7 +197,14 @@ uint64_t Call(PPCContext& ctx, Import import, std::initializer_list<uint64_t> ar
   ctx.r1.u32 -= frame;
   i = 0;
   for (uint32_t v : stack) G().Store32(ctx.r1.u32 + 0x54 + 8 * i++, v);
-  g_title->imports[import](ctx, g_title->base);
+  if (g_title->o.call_stats) {
+    const auto start = std::chrono::steady_clock::now();
+    g_title->imports[import](ctx, g_title->base);
+    g_title->call_ns[import].fetch_add(uint64_t((std::chrono::steady_clock::now() - start).count()), std::memory_order_relaxed);
+    g_title->call_count[import].fetch_add(1, std::memory_order_relaxed);
+  } else {
+    g_title->imports[import](ctx, g_title->base);
+  }
   ctx.r1.u32 += frame;
   g_title->calls.fetch_add(1, std::memory_order_relaxed);
   return ctx.r3.u64;
@@ -405,6 +438,192 @@ void StreamFrame(PPCContext& ctx, uint32_t frame, bool measured) {
   if (measured) ++r.stream_frames;
 }
 
+// jobs: a job system as engines build one, beside the city. Each frame the main thread publishes kJobsPerFrame jobs
+// in a ring guarded by a spin lock and wakes the job workers through a semaphore; a worker spins on the ring
+// (KeTryToAcquireSpinLockAtRaisedIrql) before it waits. A job reads the frame's table under a read/write lock (shared;
+// the main thread writes it exclusive before publishing), takes its scratch block from a TLS slot, allocates a pool
+// block (and every eighth job a virtual block), hashes generated data, and counts itself done under a contended
+// critical section; the last one sets the frame's done event. A timer thread waits on a periodic timer and delays
+// itself now and then. Every job's result depends only on (frame, job): the results are folded in job order.
+constexpr uint32_t kJobsPerFrame = 64, kMaxJobWorkers = 8, kJobScratchBytes = 0x1000;
+
+uint32_t JobMix(uint32_t x) {
+  x ^= x >> 16, x *= 0x7FEB352Du, x ^= x >> 15, x *= 0x846CA68Bu, x ^= x >> 16;
+  return x;
+}
+
+uint32_t JobPoolBytes(uint32_t frame, uint32_t job) { return (64 + JobMix(frame * 977 + job) % 961) & ~7u; }
+
+// A job's work: its scratch block and its pool block filled from (frame, job, version), then hashed.
+uint64_t JobWork(uint32_t frame, uint32_t job, uint32_t version, uint8_t* scratch, uint8_t* pool, uint32_t pool_bytes) {
+  uint32_t x = frame * 2654435761u ^ job * 40503u ^ version * 97u;
+  for (uint32_t i = 0; i < kJobScratchBytes; i += 4) {
+    x = JobMix(x + i);
+    std::memcpy(scratch + i, &x, 4);
+  }
+  for (uint32_t i = 0; i < pool_bytes; ++i) pool[i] = uint8_t(scratch[(i * 7) % kJobScratchBytes] ^ i);
+  uint64_t h = 0xCBF29CE484222325ull;
+  h = HashWords(h, scratch, kJobScratchBytes);
+  return HashWords(h, pool, pool_bytes);
+}
+
+bool JobTryPop(PPCContext& ctx, uint32_t& job, bool& empty) {
+  Title& t = *g_title;
+  if (!Call(ctx, kKeTryToAcquireSpinLockAtRaisedIrql, {kJobSpin})) {
+    t.job_spin_misses.fetch_add(1, std::memory_order_relaxed);
+    empty = false;
+    return false;
+  }
+  const uint32_t head = G().Load32(kJobHead), tail = G().Load32(kJobTail);
+  empty = head == tail;
+  if (!empty) {
+    job = G().Load32(kJobRing + 4 * (head % kJobsPerFrame));
+    G().Store32(kJobHead, head + 1);
+  }
+  Call(ctx, kKeReleaseSpinLockFromRaisedIrql, {kJobSpin});
+  return !empty;
+}
+
+void JobWorkerThread(PPCContext& ctx, uint8_t*) {
+  Title& t = *g_title;
+  const uint32_t w = ctx.r3.u32;
+  Call(ctx, kKeTlsSetValue, {G().Load32(kJobTls), t.job_scratch[w]});
+  const uint32_t alloc_words = kJobAlloc + 8 * w;
+  for (;;) {
+    uint32_t job = 0;
+    bool got = false, empty = false;
+    for (uint32_t spin = 0; spin < 64 && !got; ++spin) {
+      got = JobTryPop(ctx, job, empty);
+      if (empty) break;
+    }
+    if (!got) {
+      if (!empty) continue;  // the ring's lock was held: spin again
+      if (t.jobs_stop.load(std::memory_order_acquire)) break;
+      Call(ctx, kNtWaitForSingleObjectEx, {G().Load32(kJobSemaphore), 1, 0, 0});
+      continue;
+    }
+    const uint32_t frame = t.job_frame_published.load(std::memory_order_acquire);
+    Call(ctx, kExAcquireReadWriteLockShared, {kJobRwLock});
+    const uint32_t version = G().Load32(kJobTable);
+    Call(ctx, kExReleaseReadWriteLock, {kJobRwLock});
+    const uint32_t scratch = uint32_t(Call(ctx, kKeTlsGetValue, {G().Load32(kJobTls)}));
+    const uint32_t pool_bytes = JobPoolBytes(frame, job);
+    const uint32_t pool = uint32_t(Call(ctx, kExAllocatePool, {pool_bytes}));
+    const bool usable = pool && scratch == t.job_scratch[w];
+    if (!usable) t.job_failures.fetch_add(1, std::memory_order_relaxed);
+    if (usable && job % 8 == 0) {
+      G().Store32(alloc_words, 0);
+      G().Store32(alloc_words + 4, 0x10000);
+      if (Call(ctx, kNtAllocateVirtualMemory, {alloc_words, alloc_words + 4, 0x3000, 4, 0}) == 0) {
+        std::memset(G().host(G().Load32(alloc_words)), int(job), 0x10000);
+        G().Store32(alloc_words + 4, 0);
+        Call(ctx, kNtFreeVirtualMemory, {alloc_words, alloc_words + 4, 0x8000, 0});
+      } else {
+        t.job_failures.fetch_add(1, std::memory_order_relaxed);
+      }
+    }
+    const uint64_t h = usable ? JobWork(frame, job, version, G().host(scratch), G().host(pool), pool_bytes) : 0;
+    if (pool) Call(ctx, kExFreePool, {pool});
+    G().Store64(kJobResults + 8 * job, h);
+    if (Call(ctx, kRtlTryEnterCriticalSection, {kJobStatsCritical})) {
+      G().Store32(kJobStats, G().Load32(kJobStats) + 1);
+      Call(ctx, kRtlLeaveCriticalSection, {kJobStatsCritical});
+    } else {
+      t.job_try_misses.fetch_add(1, std::memory_order_relaxed);
+    }
+    Call(ctx, kRtlEnterCriticalSection, {kJobCritical});
+    const uint32_t done = G().Load32(kJobDone) + 1;
+    G().Store32(kJobDone, done);
+    Call(ctx, kRtlLeaveCriticalSection, {kJobCritical});
+    t.jobs_done.fetch_add(1, std::memory_order_relaxed);
+    if (done == kJobsPerFrame) Call(ctx, kKeSetEvent, {kEvJobsDone, 1, 0});
+  }
+}
+
+void TimerThread(PPCContext& ctx, uint8_t*) {
+  Title& t = *g_title;
+  const uint32_t timer = G().Load32(kJobTimer);
+  for (uint32_t tick = 0; !t.jobs_stop.load(std::memory_order_acquire); ++tick) {
+    if (Call(ctx, kNtWaitForSingleObjectEx, {timer, 1, 0, kJobTimerLimit}) == 0) t.timer_ticks.fetch_add(1, std::memory_order_relaxed);
+    if (tick % 4 == 3) Call(ctx, kKeDelayExecutionThread, {1, 0, kJobDelay});
+  }
+}
+
+void SetUpJobs(PPCContext& ctx) {
+  Title& t = *g_title;
+  const uint32_t workers = t.o.job_workers;
+  for (uint32_t w = 0; w < workers; ++w) t.job_scratch[w] = AllocatePhysical(ctx, kJobScratchBytes);
+  G().Store32(kJobSpin, 0);
+  G().Store32(kJobHead, 0);
+  G().Store32(kJobTail, 0);
+  Call(ctx, kRtlInitializeCriticalSection, {kJobCritical});
+  Call(ctx, kRtlInitializeCriticalSectionAndSpinCount, {kJobStatsCritical, 256});
+  Call(ctx, kExInitializeReadWriteLock, {kJobRwLock});
+  Call(ctx, kKeInitializeEvent, {kEvJobsDone, 1 /* synchronization */, 0});
+  G().Store32(kJobTls, uint32_t(Call(ctx, kKeTlsAlloc, {})));
+  Call(ctx, kNtCreateSemaphore, {kJobSemaphore, 0, 0, kMaxJobWorkers * 4});
+  Call(ctx, kNtCreateTimer, {kJobTimer, 0, 1 /* synchronization */});
+  G().Store64(kJobTimerDue, uint64_t(int64_t(-20000)));       // 2 ms
+  G().Store64(kJobTimerLimit, uint64_t(int64_t(-500000)));    // 50 ms
+  G().Store64(kJobDelay, uint64_t(int64_t(-10000)));          // 1 ms
+  Call(ctx, kNtSetTimerEx, {G().Load32(kJobTimer), kJobTimerDue, 0, 1, 0, 0, 2, 0});
+  for (uint32_t w = 0; w < workers; ++w) Call(ctx, kExCreateThread, {kJobHandles + 4 * w, 0x20000, 0, 0, kJobWorkerEntry, w, 0});
+  Call(ctx, kExCreateThread, {kJobHandles + 4 * workers, 0x10000, 0, 0, kTimerEntry, 0, 0});
+}
+
+void PublishJobs(PPCContext& ctx, uint32_t frame) {
+  Title& t = *g_title;
+  Call(ctx, kExAcquireReadWriteLockExclusive, {kJobRwLock});
+  G().Store32(kJobTable, frame);
+  Call(ctx, kExReleaseReadWriteLock, {kJobRwLock});
+  t.job_frame_published.store(frame, std::memory_order_release);
+  G().Store32(kJobDone, 0);
+  Call(ctx, kKeAcquireSpinLockAtRaisedIrql, {kJobSpin});
+  const uint32_t tail = G().Load32(kJobTail);
+  for (uint32_t j = 0; j < kJobsPerFrame; ++j) G().Store32(kJobRing + 4 * ((tail + j) % kJobsPerFrame), j);
+  G().Store32(kJobTail, tail + kJobsPerFrame);
+  Call(ctx, kKeReleaseSpinLockFromRaisedIrql, {kJobSpin});
+  Call(ctx, kNtReleaseSemaphore, {G().Load32(kJobSemaphore), t.o.job_workers, 0});
+}
+
+void FinishJobs(PPCContext& ctx) {
+  Title& t = *g_title;
+  {
+    const Site site(kMainSite, "KeWaitForSingleObject(jobs done event)");
+    Call(ctx, kKeWaitForSingleObject, {kEvJobsDone, 0, 1, 0, 0});
+  }
+  for (uint32_t j = 0; j < kJobsPerFrame; ++j) {
+    const uint64_t h = G().Load64(kJobResults + 8 * j);
+    t.jobs_hash = HashWords(t.jobs_hash, reinterpret_cast<const uint8_t*>(&h), 8);
+  }
+}
+
+void StopJobs(PPCContext& ctx) {
+  Title& t = *g_title;
+  t.jobs_stop.store(true, std::memory_order_release);
+  Call(ctx, kNtReleaseSemaphore, {G().Load32(kJobSemaphore), t.o.job_workers, 0});
+  for (uint32_t i = 0; i <= t.o.job_workers; ++i) {
+    const uint32_t handle = G().Load32(kJobHandles + 4 * i);
+    Call(ctx, kNtWaitForSingleObjectEx, {handle, 1, 0, 0});
+    Call(ctx, kNtClose, {handle});
+  }
+  Call(ctx, kNtClose, {G().Load32(kJobTimer)});
+  Call(ctx, kNtClose, {G().Load32(kJobSemaphore)});
+}
+
+// The jobs' results again, without the job system: the same work on host buffers, in job order.
+uint64_t JobsReference(uint32_t frames) {
+  std::vector<uint8_t> scratch(kJobScratchBytes), pool(1024);
+  uint64_t hash = 0xCBF29CE484222325ull;
+  for (uint32_t frame = 0; frame < frames; ++frame) {
+    for (uint32_t j = 0; j < kJobsPerFrame; ++j) {
+      const uint64_t h = JobWork(frame, j, frame, scratch.data(), pool.data(), JobPoolBytes(frame, j));
+      hash = HashWords(hash, reinterpret_cast<const uint8_t*>(&h), 8);
+    }
+  }
+  return hash;
+}
+
 void WorkerThread(PPCContext& ctx, uint8_t*) {
   Title& t = *g_title;
   const uint32_t w = ctx.r3.u32, n = t.o.city.objects;
@@ -560,6 +779,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   Trace("memory", t.ring);
   t.city.Build(t.mem);
   Trace("built", 0);
+  if (t.o.jobs) SetUpJobs(ctx);
   if (t.o.stream && !SetUpStream(ctx)) {
     t.finished.store(true, std::memory_order_release);
     return;
@@ -612,6 +832,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     const Clock::time_point start = Clock::now();
     t.job_frame.store(frame, std::memory_order_release);
     for (uint32_t w = 0; w < t.o.workers; ++w) Call(ctx, kKeSetEvent, {kEvJobStart + 16 * w, 1, 0});
+    if (t.o.jobs) PublishJobs(ctx, frame);
     // While the workers animate: the textures the CPU rewrites this frame, and allocation churn.
     t.written.clear();
     if (t.o.stream) {
@@ -634,6 +855,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
       const Site site(kMainSite, "KeWaitForMultipleObjects(job done events)");
       Call(ctx, kKeWaitForMultipleObjects, {t.o.workers, kDoneArray, 0, 0, 1, 0, 0, 0});
     }
+    if (t.o.jobs) FinishJobs(ctx);
     const Clock::time_point resumed = Clock::now();
     t.produced.store(frame + 1, std::memory_order_release);
     Call(ctx, kKeReleaseSemaphore, {kSemQueued, 1, 1, 0});
@@ -647,6 +869,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
       Call(ctx, kNtClose, {G().Load32(handle)});
     }
   }
+  if (t.o.jobs) StopJobs(ctx);
   t.stop.store(true, std::memory_order_release);
   for (uint32_t w = 0; w < t.o.workers; ++w) Call(ctx, kKeSetEvent, {kEvJobStart + 16 * w, 1, 0});
   Call(ctx, kKeReleaseSemaphore, {kSemQueued, 1, 1, 0});
@@ -680,7 +903,8 @@ struct Entry {
   Fn function;
 };
 const Entry kEntries[] = {{kMainEntry, &TitleMain}, {kRenderEntry, &RenderThread}, {kWorkerEntry, &WorkerThread},
-                          {kAudioEntry, &AudioCallback}, {kInterruptEntry, &GraphicsInterrupt}};
+                          {kAudioEntry, &AudioCallback}, {kInterruptEntry, &GraphicsInterrupt},
+                          {kJobWorkerEntry, &JobWorkerThread}, {kTimerEntry, &TimerThread}};
 
 uint64_t Dispatch(uint32_t address, uint32_t stack_top, uint32_t pcr, const uint64_t* args, uint32_t count, void*) {
   for (const Entry& e : kEntries) {
@@ -811,6 +1035,21 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
     error = "stream: " + title.error;
     g_title = nullptr;
     return false;
+  }
+  if (options.jobs) {
+    result.jobs_hash = title.jobs_hash;
+    result.jobs_reference = JobsReference(uint32_t(title.jobs_done.load() / kJobsPerFrame));
+    result.jobs_done = title.jobs_done.load();
+    result.jobs_per_frame = kJobsPerFrame;
+    result.job_failures = title.job_failures.load();
+    result.job_spin_misses = title.job_spin_misses.load();
+    result.job_try_misses = title.job_try_misses.load();
+    result.timer_ticks = title.timer_ticks.load();
+  }
+  if (options.call_stats) {
+    for (uint32_t i = 0; i < kImportCount; ++i) {
+      if (const uint64_t n = title.call_count[i].load()) result.calls.push_back({ImportName(i), n, title.call_ns[i].load()});
+    }
   }
   if (options.stream) {
     const TitleResult& st = title.stream;
