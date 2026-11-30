@@ -85,7 +85,8 @@ struct BenchGpu::State {
   std::atomic<uint64_t> frames{0};
 
   // On the renderer's thread: swap times, the period's and the run's.
-  Clock::time_point last_swap{}, period_start{};
+  Clock::time_point last_swap{}, period_start{}, first_swap{};
+  bool warm_reported = false;
   std::vector<float> period_ms, run_ms;
   float period_worst = 0;
   uint32_t period_slow = 0;
@@ -112,8 +113,8 @@ struct BenchGpu::State {
 
 class BenchRenderer : public vk::VulkanRenderer {
  public:
-  BenchRenderer(vk::Device& device, uint8_t* physical, BenchGpu::State& owner)
-      : VulkanRenderer(device, physical, 0x20000000), owner_(owner) {}
+  BenchRenderer(vk::Device& device, uint8_t* physical, BenchGpu::State& owner, uint32_t scale)
+      : VulkanRenderer(device, physical, 0x20000000, scale), owner_(owner) {}
   void Swap(uint32_t frontbuffer, uint32_t width, uint32_t height, const uint32_t* registers) override {
     VulkanRenderer::Swap(frontbuffer, width, height, registers);
     owner_.OnSwap(*this);
@@ -135,7 +136,16 @@ void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
   }
   const Clock::time_point now = Clock::now();
   const uint64_t n = frames.fetch_add(1, std::memory_order_relaxed) + 1;
+  if (!warm_reported && r.recipes_loaded() && !r.recipes_left()) {
+    warm_reported = true;
+    if (o.log) {
+      o.log("Any360 bench: pipeline recipes all queued " +
+            std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(now - (n == 1 ? now : first_swap)).count()) +
+            " ms after the first frame (" + std::to_string(r.stats().pipelines_warmed) + " pipelines warmed)");
+    }
+  }
   if (n == 1) {
+    first_swap = now;
     last_swap = period_start = now;
     period_stats = r.stats();
     period_cp_busy = cp->ns_busy();
@@ -258,7 +268,9 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
     error = "device: " + s.device.error();
     return false;
   }
-  s.renderer = std::make_unique<BenchRenderer>(s.device, physical, s);
+  s.renderer = std::make_unique<BenchRenderer>(s.device, physical, s, options.scale);
+  s.renderer->SetMsaa(options.host_msaa);
+  if (!options.pipeline_cache.empty()) s.renderer->SetPipelineCache(options.pipeline_cache);
   s.renderer->SetAsyncPipelines(options.async_pipelines);
   if (!s.renderer->Initialize()) {
     error = "renderer: " + s.renderer->last_error();
@@ -294,6 +306,11 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
                 (options.async_renderer ? "asynchronous renderer" : "renderer on the command processor's thread") + ", " +
                 std::to_string(std::max(1u, s.renderer->record_threads())) + " recording thread(s), " +
                 (options.window ? "windowed" : "headless"));
+    if (!options.pipeline_cache.empty()) {
+      options.log("Any360 bench: pipeline recipes: " + std::to_string(s.renderer->recipes_loaded()) + " to warm of the store's " +
+                  std::to_string(s.renderer->recipes_stored()) + " (" + std::to_string(s.renderer->recipes_dropped()) +
+                  " dropped when read); host MSAA " + std::to_string(options.host_msaa) + ", scale " + std::to_string(options.scale));
+    }
   }
   return true;
 }

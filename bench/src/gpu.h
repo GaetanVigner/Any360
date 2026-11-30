@@ -23,6 +23,8 @@ struct GpuOptions {
   bool validation = false;
   uint32_t width = 1280, height = 720;
   double report_seconds = 5.0;
+  std::string pipeline_cache;  // the renderer's pipeline cache file (and its recipes beside it); empty: none
+  uint32_t host_msaa = 1, scale = 1;  // the renderer's host MSAA samples and resolution scale
   std::function<void(const std::string&)> log;
 };
 
