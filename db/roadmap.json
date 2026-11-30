@@ -16295,10 +16295,11 @@
 "id":"D3D_RingMakeSpace",
 "family":"D3D",
 "state":"missing",
-"uses":142,
+"uses":257,
 "source":"static call sites",
 "titles":{
-"simpsons":142
+"simpsons":142,
+"codbo":115
 }
 },
 {
@@ -16326,11 +16327,23 @@
 "id":"D3DDevice_CreateTexture",
 "family":"D3D",
 "state":"missing",
-"uses":44,
+"uses":47,
 "source":"static call sites",
 "titles":{
 "simpsons":44,
-"tdu":0
+"tdu":0,
+"codbo":3
+}
+},
+{
+"id":"D3D_BlockUntilIdle",
+"family":"D3D",
+"state":"missing",
+"uses":27,
+"source":"static call sites",
+"titles":{
+"simpsons":14,
+"codbo":13
 }
 },
 {
@@ -16351,16 +16364,6 @@
 "source":"static call sites",
 "titles":{
 "simpsons":15
-}
-},
-{
-"id":"D3D_BlockUntilIdle",
-"family":"D3D",
-"state":"missing",
-"uses":14,
-"source":"static call sites",
-"titles":{
-"simpsons":14
 }
 },
 {

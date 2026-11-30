@@ -1,0 +1,47 @@
+{
+ "_comment": "Named address ranges of the Call of Duty: Black Ops (USA/Europe, default.xex, title 41560855) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the game's own code (the IW engine, Treyarch's). Evidence (tools/library_ranges.py over titles/codbo/library_evidence.json): functions with the same instructions inside the same library's range of the other titles (crackdown, simpsons, tdu, mirrorsedge modules.json), and the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*; audio: XAudio*, XMA*; CRT: KeTls*). The audio range rests mostly on those calls (6 functions shared with the other titles: CoD links a newer XDK, xdk-main-jun10). Each range runs from the first to the last proven function of its window; 0x824EFEC8-0x824F62F8 between Xbox Live and audio is not settled and counted as neither.",
+ "modules": [
+  {
+   "start": "0x824A01B8",
+   "end": "0x824C08A8",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x824C09D8",
+   "end": "0x824CE570",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x824CF348",
+   "end": "0x824E6848",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x824E6B60",
+   "end": "0x824EFEC8",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
+  {
+   "start": "0x824F62F8",
+   "end": "0x8251B138",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x825F8240",
+   "end": "0x8260B988",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x8260BC58",
+   "end": "0x8260BFF0",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  }
+ ]
+}

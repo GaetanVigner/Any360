@@ -61,17 +61,22 @@
       ]
     },
     "codbo": {
-      "estimated": true,
+      "estimated": false,
       "counts": {
         "system calls": [255, 255],
-        "D3D runtime": [569, 1],
-        "D3DX / XGraphics": [298, 0],
-        "CRT": [362, 0],
-        "XAPI": [396, 0],
-        "audio (XAudio, XMA)": [695, 0],
-        "Xbox Live and voice (XOnline, XHV)": [179, 0]
+        "D3D runtime": [564, 1],
+        "D3DX / XGraphics": [272, 0],
+        "CRT": [359, 0],
+        "XAPI": [388, 0],
+        "audio (XAudio, XMA)": [668, 0],
+        "Xbox Live and voice (XOnline, XHV)": [142, 0]
       },
-      "ready": ["D3D_GpuFormatBlock", "D3DResource_GetType", "D3DResource_AddRef", "D3DResource_Release", "D3DDevice_SetRenderState_ViewportEnable", "SetLastError", "GetLastError", "strrchr", "memset", "_stricmp", "wcslen", "_get_exp", "mbtowc"]
+      "ready": ["D3DResource_GetType", "D3DResource_AddRef", "D3DResource_Release", "D3D_GpuFormatBlock", "D3D_TextureDimensions", "D3DDevice_SetRenderState_ViewportEnable", "D3DDevice_SetRenderState_AlphaBlendEnable", "D3DDevice_SetRenderState_SeparateAlphaBlendEnable", "D3DDevice_SetIndices", "D3DDevice_SetPredication", "D3D_SetHiZControlByte1", "D3D dirty words", "D3D_LinkShaders", "D3D_UpdateShaderControl", "strrchr", "memset", "_stricmp", "wcslen", "_get_exp", "mbtowc"],
+      "not_worth": [
+        {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
+        {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
+      ],
+      "note": "Counts from titles/codbo/modules.json (tools/library_ranges.py over titles/codbo/library_evidence.json, 2026-11-30), not landmark estimates. D3D: names from titles/codbo/d3d_names.json (18, matched to Crackdown's and xdk_seed's by instructions with addresses and immediates masked: CoD links a newer XDK, xdk-main-jun10, whose device fields moved, mostly by +128) and the device layout from titles/codbo/d3d_layout.json (tools/d3d_layout_map.py: 74 of 101 fields read; a native reading an unknown field, index_buffer for SetIndices among them, is not bound until it is read). Each ready function is bound only after its in-game check on CoD's layout. Frame pacing (refresh-codbo): the GPU wait step is bound (counted as ported); D3D_RingMakeSpace and D3D_BlockUntilIdle are named but have no native yet; D3DQuery_GetData is not found by body."
     },
     "mirrorsedge": {
       "estimated": false,
