@@ -1,6 +1,7 @@
 #include "any360/sys/files.h"
 
 #include "any360/sys/activity.h"
+#include "any360/sys/guest_writes.h"
 
 #include <algorithm>
 #include <atomic>
@@ -693,6 +694,7 @@ uint32_t FileSystem::Transfer(Guest g, uint32_t handle, uint32_t event, uint32_t
   } else if (length) {
     // Nothing read from a file that opens is its end; from one that does not open, nothing and no error.
     bool usable = false;
+    if (file->host_file) BeforeGuestWrite(buffer, length);
     done = ReadHost(*file, offset, g.host(buffer), length, usable);
     if (!done && usable) status = kStatusEndOfFile;
     LogRead(*file, offset, length, done, usable);
@@ -719,6 +721,7 @@ uint32_t FileSystem::ReadFileScatter(Guest g, uint32_t handle, uint32_t event, u
   bool usable = false;
   for (uint32_t page = 0; file->host_file && done < length; ++page) {
     const uint32_t n = std::min<uint32_t>(0x1000, length - done);
+    BeforeGuestWrite(g.Load32(segments + 4 * page), n);
     const uint32_t got = ReadHost(*file, offset + done, g.host(g.Load32(segments + 4 * page)), n, usable);
     done += got;
     if (got != n) break;
