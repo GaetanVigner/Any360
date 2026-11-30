@@ -1,0 +1,18 @@
+before: 5 launches
+  before_002.log: 6 periods, FPS 172.4, median 5.78 ms, 10% low 134.8, 1% low 105.4, slowest 58.0 ms, private max 3462 MB
+  before_003.log: 6 periods, FPS 184.6, median 5.46 ms, 10% low 145.8, 1% low 117.8, slowest 56.3 ms, private max 3489 MB
+  before_004.log: 6 periods, FPS 183.8, median 5.50 ms, 10% low 146.3, 1% low 118.7, slowest 54.3 ms, private max 3470 MB
+  before_005.log: 6 periods, FPS 185.3, median 5.45 ms, 10% low 147.9, 1% low 118.8, slowest 54.4 ms, private max 3468 MB
+  before_006.log: 6 periods, FPS 185.1, median 5.45 ms, 10% low 147.0, 1% low 117.9, slowest 55.7 ms, private max 3475 MB
+  periods 30: FPS mean 182.2 (median 172.4, min 135.1, max 249.5); median ms mean 5.5 (median 5.7, min 3.8, max 7.2); 10% low mean 144.3 (median 138.2, min 105.1, max 184.6); 1% low mean 115.7 (median 109.7, min 88.6, max 146.5); private MB mean 3420.4 (median 3418.5, min 3369.0, max 3489.0)
+after: 5 launches
+  after_429.log: 6 periods, FPS 171.7, median 5.86 ms, 10% low 132.8, 1% low 107.1, slowest 60.8 ms, private max 3739 MB
+  after_430.log: 6 periods, FPS 185.6, median 5.38 ms, 10% low 146.3, 1% low 119.4, slowest 54.7 ms, private max 3727 MB
+  after_431.log: 6 periods, FPS 181.1, median 5.64 ms, 10% low 144.9, 1% low 118.8, slowest 62.4 ms, private max 3731 MB
+  after_432.log: 6 periods, FPS 200.5, median 5.03 ms, 10% low 159.8, 1% low 127.0, slowest 57.3 ms, private max 3718 MB
+  after_433.log: 6 periods, FPS 184.4, median 5.46 ms, 10% low 145.8, 1% low 120.8, slowest 60.1 ms, private max 3740 MB
+  periods 30: FPS mean 184.6 (median 170.8, min 125.7, max 251.0); median ms mean 5.5 (median 5.7, min 3.8, max 7.9); 10% low mean 145.9 (median 137.7, min 103.3, max 208.9); 1% low mean 118.6 (median 113.2, min 85.3, max 168.1); private MB mean 3670.7 (median 3660.5, min 3632.0, max 3740.0)
+after against before, periods (not independent: nested in launches): fps z +0.19, median z +0.05, p10 z +0.09, p1 z +0.52, slowest z -0.39, private z +6.65
+after against before, launch means (the test to quote): fps z +0.10, median z -0.21, p10 z -0.52, p1 z +1.78, slowest z +0.31, private z +2.61
+before: slowest frame of a 5-s period, median 17.9 ms, 90th percentile 54.4 ms
+after: slowest frame of a 5-s period, median 13.2 ms, 90th percentile 60.1 ms

@@ -1,0 +1,20 @@
+before: 5 launches
+  before_002.log: dip 1% low 86 FPS, slowest 12.4 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 135-230
+  before_003.log: dip 1% low 97 FPS, slowest 12.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 137-250
+  before_004.log: dip 1% low 101 FPS, slowest 11.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 135-247
+  before_005.log: dip 1% low 97 FPS, slowest 11.9 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 136-248
+  before_006.log: dip 1% low 95 FPS, slowest 11.6 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 137-248
+  steady (35 periods): FPS mean 179.0 (median 170.5, min 135.1), 10% low mean 143.2 (median 139.1, min 105.1), 1% low mean 116.0 (median 110.2, min 88.6); process private memory mean 3420 MB, max 3489 MB
+  usage: CPU% of a core mean 362 (median 361) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 45 (median 45); GPU% mean 40 (median 40); FPS per CPU% mean 0.50 (median 0.47); FPS per GPU% mean 4.43 (median 4.34)
+  dips (5): 1% low mean 95.1, slowest frame mean 12.0 ms, over 16.7 ms mean 0.0, texture loading mean 0.00 ms a frame
+after: 5 launches
+  after_429.log: dip 1% low 85 FPS, slowest 13.4 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 136-230
+  after_430.log: dip 1% low 98 FPS, slowest 10.8 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 149-242
+  after_431.log: dip 1% low 90 FPS, slowest 12.3 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 126-270
+  after_432.log: dip 1% low 99 FPS, slowest 31.8 ms, 1 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 168-324
+  after_433.log: dip 1% low 102 FPS, slowest 10.9 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 138-247
+  steady (35 periods): FPS mean 192.2 (median 173.6, min 125.7), 10% low mean 153.8 (median 139.8, min 107.7), 1% low mean 125.1 (median 117.3, min 92.3); process private memory mean 3668 MB, max 3740 MB
+  usage: CPU% of a core mean 345 (median 346) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 43 (median 43); GPU% mean 42 (median 41); FPS per CPU% mean 0.56 (median 0.50); FPS per GPU% mean 4.56 (median 4.40)
+  dips (5): 1% low mean 94.7, slowest frame mean 15.8 ms, over 16.7 ms mean 0.2, texture loading mean 0.00 ms a frame
+before against after: steady fps z -1.09, p10 z -0.84, p1 z -1.19; dips 1% low z -0.31, slowest z -0.10
+before against after: usage cpu z +5.47, gpu z -1.27, fps_per_cpu z -2.10, fps_per_gpu z -0.70

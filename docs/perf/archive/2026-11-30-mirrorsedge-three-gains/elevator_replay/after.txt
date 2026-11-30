@@ -1,0 +1,28 @@
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 40 kicks (0 stopped early), 63696 pages (0 outside), 0 reference frames, 0 compared, 12 presented
+gfx_replay: 49 waits on the CPU passed
+gfx_replay: 19891.5 ms in all; renderer ms: draws 19255.2 (setup 850.7 with textures 464.8 and their hashing 48.4, targets 18344.5, constants 11.5 with indices 0.0, record 47.2), submit 138.1, resolves 97.2, swaps 8.4; 550.67 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 34967 draws, 577 skipped, 0 failed; 285 resolves, 444 shaders, 423 pipelines, 11 render targets, 586 texture uploads; 18310.2 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 24 EDRAM alias copies (0 depth into colour); 228 draw extents from their vertices (0.708 ms); 2x as views: layers loaded 26 times, copied back 12 (48.2 Mpixels; 0 copies a row), 24 resolves from the layers
+gfx_replay: texture over a GPU resolve, not using it: fmt 22 864x864 depth 1 dim 1 tiled 1 levels 0-0 pitch 864/864 at +0x0 (source depth 864x512) x1
+gfx_replay: PM4 packets executed:
+     70377  SET_BIN_MASK_LO
+     37073  IM_LOAD
+     34740  DRAW_INDX
+     31395  LOAD_ALU_CONSTANT
+     20513  SET_BIN_MASK_HI
+     10379  EVENT_WRITE
+     10250  SET_CONSTANT
+      9895  EVENT_WRITE_EXT
+      6852  EVENT_WRITE_ZPD
+      2000  WAIT_REG_MEM
+      1089  DRAW_INDX_2
+       757  IM_LOAD_IMMEDIATE
+       672  INVALIDATE_STATE
+       549  INDIRECT_BUFFER
+       444  MEM_WRITE
+       254  EVENT_WRITE_SHD
+        50  SET_BIN_SELECT_LO
+        37  INTERRUPT
+        13  SET_BIN_SELECT_HI
+        12  XE_SWAP
+        12  REG_RMW

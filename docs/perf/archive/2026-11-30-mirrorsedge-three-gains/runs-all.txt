@@ -1,0 +1,26 @@
+﻿=== warmup-before (mirrorsedge_001.log)
+private at kill: 3096 MB
+=== warmup-after (mirrorsedge_428.log)
+private at kill: 3492 MB
+=== before (mirrorsedge_002.log)
+private at kill: 3254 MB
+=== after (mirrorsedge_429.log)
+private at kill: 3486 MB
+=== after (mirrorsedge_430.log)
+private at kill: 3480 MB
+=== before (mirrorsedge_003.log)
+private at kill: 3261 MB
+=== before (mirrorsedge_004.log)
+private at kill: 3251 MB
+=== after (mirrorsedge_431.log)
+private at kill: 3498 MB
+=== after (mirrorsedge_432.log)
+private at kill: 3487 MB
+=== before (mirrorsedge_005.log)
+private at kill: 3239 MB
+=== before (mirrorsedge_006.log)
+private at kill: 3255 MB
+=== after (mirrorsedge_433.log)
+private at kill: 3485 MB
+BATCH DONE
+lock released
