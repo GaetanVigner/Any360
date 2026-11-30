@@ -64,7 +64,7 @@ def build(args):
         git('checkout', '-q', '--detach', sha, cwd=WORKTREE)
         command = (f'start "" /affinity 3F00 /wait /b powershell -NoProfile -File "{WORKTREE / "bench" / "build.ps1"}" '
                    f'-BuildDir "{BUILD_DIR}"')
-        result = subprocess.run(['cmd', '/c', command], capture_output=True, text=True)
+        result = subprocess.run(f'cmd /c {command}', capture_output=True, text=True)
         exe_dir = BUILD_DIR / 'bench'
         if result.returncode or not (exe_dir / 'any360_bench.exe').exists():
             print(f'{sha} {label}: build failed\n{result.stdout[-2000:]}{result.stderr[-2000:]}')
@@ -100,7 +100,7 @@ def run(args):
             else:
                 options += ['--gpu', gpu]
             command = f'start "" /affinity {mask[2:]} /wait /b ' + ' '.join(f'"{o}"' for o in options)
-            result = subprocess.run(['cmd', '/c', command], capture_output=True, text=True, cwd=STORE / sha)
+            result = subprocess.run(f'cmd /c {command}', capture_output=True, text=True, cwd=STORE / sha)
             if result.returncode or not out.exists():
                 print(f'run {r + 1} {sha}: failed ({result.returncode})')
                 continue
