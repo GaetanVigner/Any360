@@ -35,8 +35,8 @@ launches each of 2x and 4x, alternating, `--frames 1200`, headless, uncapped.
 `--any360_cpu_affinity=0x3 --any360_gpu_device=Radeon`. The city scene runs at 600-750 FPS on the whole machine and
 150-215 FPS on the small one at the same commit.
 
-Occlusion queries: every query is answered and read two frames later. None is answered yet when the title polls it
-one frame later, because the title writes the next frame right after its kick.
+Occlusion queries: every query is answered and read two frames later. The "none answered one frame later" measured
+here came from the title's polling order (see the addendum below).
 
 ## The top 3 costs (the next optimisation tasks)
 
@@ -64,3 +64,20 @@ Occlusion queries inside the 2x multiview pass used one query index per draw whe
 (1 of 255). They also check that every occlusion query was answered and read. Registered in `layer\sys\test.ps1`,
 plainly and under the validation layer on each GPU (0 validation messages). The city's command stream and expected
 file are unchanged.
+
+## Addendum (2026-11-30)
+
+- Costs 1 and 2 above came from the bench's own encoding, not the renderer. The colour resolves asked for sample 0
+  of the multisampled surface (RB_COPY_CONTROL copy_sample_select 0). The renderer keeps a colour resolve on the GPU
+  for one sample of a 1x surface or all samples averaged, and D3D resolves a multisampled target averaged. Resolved
+  that way (`../2026-11-30-bench-msaa-resolves/`), every band stays on the GPU: the bands are placed into one image
+  of the front buffer, which the swap presents from the GPU. The CPU path remains for a single sample of an MSAA
+  colour surface, and no game log shows that path.
+- Occlusion queries: "none answered one frame later" was the bench title's polling order, not a delay in Any360. The
+  title polled frame N's queries right after kicking frame N, before its draws could run. It now polls them after
+  writing and kicking N+1, as titles poll a frame later. Uncapped, the title still runs up to two frames ahead of the
+  renderer, so few are answered at that poll; the renderer's own latency is short (end to result median 0.67 ms at 4x
+  on NVIDIA, the counter refresh-codbo added in 4f4926f). Before reusing a set of query blocks, the title polls the
+  frame before's queries until every one is answered: their counts land with their draws' batch, and a frame's fence
+  can pass before that (`SetFencesWhenCaptured`, on by default, as the console's GPU passes a fence once it has fetched
+  what precedes it).

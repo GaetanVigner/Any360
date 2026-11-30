@@ -38,6 +38,7 @@ struct TitleResult {
   // msaa, a frame: occlusion queries the title read two frames later (all, when the GPU answered every one), those
   // already answered when polled one frame later, and their samples summed.
   double queries_read = 0, queries_next_frame = 0, query_samples = 0;
+  double query_polls = 0;  // the polls a frame that found some of them not yet answered
 };
 constexpr uint32_t kAudioHashFrames = 64;
 

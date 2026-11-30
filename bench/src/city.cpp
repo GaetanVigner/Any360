@@ -154,10 +154,12 @@ void PassState(Pm4& s, uint32_t pitch, uint32_t height, uint32_t color_tile, uin
   s.Reg(0x2205, 0);
 }
 
+// `samples`: RB_COPY_CONTROL's copy_sample_select (0: sample 0; 4: samples 0 and 1 averaged; 6: all four averaged).
 void Resolve(Pm4& s, uint32_t rect, uint32_t dest, uint32_t pitch, uint32_t height, bool clear_depth, uint32_t clear_color,
-             bool clear = true) {
+             bool clear = true, uint32_t samples = 0) {
   s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
-  s.Put({Type0(0x2318, 4), 0u | (clear ? 1u << 8 : 0u) | (clear_depth ? 1u << 9 : 0u), dest, pitch | height << 16, 2u | 6u << 7});
+  s.Put({Type0(0x2318, 4), samples << 4 | (clear ? 1u << 8 : 0u) | (clear_depth ? 1u << 9 : 0u), dest, pitch | height << 16,
+         2u | 6u << 7});
   s.Reg(0x231E, clear_color);
   s.Reg(0x231D, 0xFFFFFF00);
   s.Reg(0x2208, 6);
@@ -522,13 +524,14 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
         s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
       }
       const uint32_t rect = m.rects + kRectBytes + 32 * band;
-      // Depth (RB_COPY_CONTROL source 4) to k_24_8, then colour; neither clears (the next band clears its rows).
+      // Depth (RB_COPY_CONTROL source 4, sample 0) to k_24_8, then colour with its samples averaged as D3D resolves
+      // a multisampled target; neither clears (the next band clears its rows).
       s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
       s.Put({Type0(0x2318, 4), 4u, m.depth + top * width * 4, width | rows << 16, 2u | 22u << 7});
       s.Reg(0x2208, 6);
       s.Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 8});
       s.Reg(0x2208, 4);
-      Resolve(s, rect, m.front + top * width * 4, width, rows, false, 0, false);
+      Resolve(s, rect, m.front + top * width * 4, width, rows, false, 0, false, msaa == 2 ? 6u : 4u);
     }
     s.Put({Type3(pm4::SET_BIN_SELECT, 2), 0xFFFFFFFF, 0xFFFFFFFF});
     s.Put({Type3(pm4::SET_BIN_MASK, 2), 0xFFFFFFFF, 0xFFFFFFFF});

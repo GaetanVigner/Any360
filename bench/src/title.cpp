@@ -80,7 +80,7 @@ struct Title {
   // Where each title thread is (main, render, workers): the wait it is in, or "running".
   std::atomic<const char*> sites[2 + kMaxWorkers] = {};
   // msaa: the occlusion queries read (GetData-style), a frame later when the GPU had answered, else two.
-  uint64_t queries_read = 0, queries_answered_next_frame = 0, query_samples = 0, query_frames = 0;
+  uint64_t queries_read = 0, queries_answered_next_frame = 0, query_samples = 0, query_frames = 0, query_polls = 0;
 };
 Title* g_title = nullptr;
 
@@ -185,11 +185,20 @@ void RenderThread(PPCContext& ctx, uint8_t*) {
       while (frame >= 2 && G().Load32(t.fence) < frame - 1) Yield(ctx);
     }
     if (t.o.city.samples > 1) {
-      // The occlusion queries, polled as D3D's GetData: last frame's, answered if the GPU got there; the frame
-      // before's, which the fence says are done, read before this frame reuses their blocks.
-      if (frame >= 1) t.queries_answered_next_frame += t.city.ReadQueries(t.mem, frame - 1).answered;
+      // The occlusion queries of two frames ago, polled as D3D's GetData until every one is answered (a query's
+      // counts land with its draws' batch, which may be after the frame's fence), before this frame reuses their
+      // blocks.
       if (frame >= 2) {
-        const QueryResults done = t.city.ReadQueries(t.mem, frame - 2);
+        const uint32_t expected = t.city.Bands() * kQueryGroups;
+        QueryResults done = t.city.ReadQueries(t.mem, frame - 2);
+        if (done.answered < expected) {
+          const Site site(kRenderSite, "polling the occlusion queries of two frames ago");
+          while (done.answered < expected && !t.quit.load(std::memory_order_relaxed)) {
+            Yield(ctx);
+            ++t.query_polls;
+            done = t.city.ReadQueries(t.mem, frame - 2);
+          }
+        }
         t.queries_read += done.answered, t.query_samples += done.samples, ++t.query_frames;
       }
     }
@@ -232,6 +241,8 @@ void RenderThread(PPCContext& ctx, uint8_t*) {
     Call(ctx, kRtlLeaveCriticalSection, {kCritical});
     sys::Graphics().WriteRegister(kGpuRegisterRbWptr, write);
     Trace("kicked", write);
+    // Last frame's occlusion queries, polled once this frame is kicked, as a title polls them a frame later.
+    if (t.o.city.samples > 1 && frame >= 1) t.queries_answered_next_frame += t.city.ReadQueries(t.mem, frame - 1).answered;
     t.render_ns += Ns(start, Clock::now()) - Ns(waited, resumed);
   }
   // Every frame done on the GPU before the title ends.
@@ -488,6 +499,7 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
     result.queries_read = double(title.queries_read) / double(title.query_frames);
     result.queries_next_frame = double(title.queries_answered_next_frame) / double(title.query_frames);
     result.query_samples = double(title.query_samples) / double(title.query_frames);
+    result.query_polls = double(title.query_polls) / double(title.query_frames);
   }
   result.write_faults = space.write_faults();
   const double frames = std::max(1u, result.frames);

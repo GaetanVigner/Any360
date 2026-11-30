@@ -161,9 +161,10 @@ int main(int argc, char** argv) {
   if (title.city.samples > 1) {
     const uint32_t bands = title.city.samples == 4 ? 3u : 2u;
     std::printf("any360_bench: msaa %ux in %u predicated tiles: %u occlusion queries a frame, %.1f read (%.1f answered when "
-                "polled a frame later), %.0f samples passed a frame\n",
+                "polled after the next frame's kick, %.1f polls waiting for those of two frames ago), %.0f samples passed a "
+                "frame; end to result median %.2f ms, max %.2f ms (%.1f timed a frame)\n",
                 title.city.samples, bands, bands * kQueryGroups, result.queries_read, result.queries_next_frame,
-                result.query_samples);
+                result.query_polls, result.query_samples, s.query_latency_median_ms, s.query_latency_max_ms, s.queries_timed);
   }
   std::printf("any360_bench: a frame's renderer paths: %s\n", s.profile.c_str());
   std::printf("any360_bench: hashes: command stream %s, audio %s\n", Hex(result.pm4_hash).c_str(), Hex(result.audio_hash).c_str());
@@ -183,7 +184,10 @@ int main(int argc, char** argv) {
         << ", \"gpu\": " << s.gpu_ms << "},\n  \"per_frame\": {\"draws\": " << s.draws << ", \"resolves\": " << s.resolves
         << ", \"texture_uploads\": " << s.texture_uploads << ", \"system_calls\": " << result.kernel_calls
         << ", \"watched_writes\": " << double(result.write_faults) / n << ", \"host_allocations\": " << s.allocations
-        << ", \"host_allocated_bytes\": " << s.allocated_bytes << "},\n  \"pm4_hash\": \"" << Hex(result.pm4_hash)
+        << ", \"host_allocated_bytes\": " << s.allocated_bytes << ", \"occlusion_queries_timed\": " << s.queries_timed
+        << ", \"occlusion_queries_read\": " << result.queries_read << ", \"occlusion_queries_answered_next_frame\": "
+        << result.queries_next_frame << "},\n  \"occlusion_query_latency_ms\": {\"median\": " << s.query_latency_median_ms
+        << ", \"max\": " << s.query_latency_max_ms << "},\n  \"pm4_hash\": \"" << Hex(result.pm4_hash)
         << "\", \"audio_hash\": \"" << Hex(result.audio_hash) << "\"\n}\n";
   }
 

@@ -47,6 +47,16 @@ bool KeepAffinity(const std::string& mask) {
   return parsed && host::KeepProcessAffinity(parsed);
 }
 
+// The game host's words for a period's occlusion query latencies (rexglue.cpp's report): sorts `us` in place.
+std::string QueryLatencyText(std::vector<uint32_t>& us, uint64_t dropped) {
+  if (us.empty()) return {};
+  std::sort(us.begin(), us.end());
+  char text[160];
+  std::snprintf(text, sizeof text, "; occlusion queries: %zu, end to result median %.2f ms, max %.2f ms", us.size(),
+                us[us.size() / 2] / 1e3, us.back() / 1e3);
+  return dropped ? text + std::string(" (") + std::to_string(dropped) + " more not timed)" : std::string(text);
+}
+
 bool SavePng(const std::string& path, uint32_t width, uint32_t height, const std::vector<uint32_t>& pixels) {
   return pixels.size() >= size_t(width) * height && gfx::WritePng(path, width, height, pixels.data());
 }
@@ -92,6 +102,9 @@ struct BenchGpu::State {
   float run_worst = 0;
   uint32_t run_slow = 0;
   double peak_private = 0;
+  // Occlusion query latencies (VulkanRenderer::TakeQueryLatencies, microseconds): the period's, the run's.
+  std::vector<uint32_t> period_latencies, run_latencies;
+  uint64_t run_latencies_dropped = 0;
 
   void OnSwap(vk::VulkanRenderer& r);
   void Report(const vk::RendererStats& now, Clock::time_point t);
@@ -141,6 +154,9 @@ void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
     run_stats = r.stats();
     run_cp_busy = cp->ns_busy();
     run_allocs = sys::ProcessAllocations();
+    uint64_t dropped = 0;
+    r.TakeQueryLatencies(period_latencies, dropped);  // the warm-up's, left out of the run
+    run_latencies.clear(), run_latencies_dropped = 0;
     run_async_busy = async ? async->busy_ns() : 0;
     run_ms.clear();
     run_ms.reserve(1 << 16);
@@ -159,7 +175,14 @@ void BenchGpu::State::Report(const vk::RendererStats& s, Clock::time_point t) {
   const vk::RendererStats& l = period_stats;
   const double cp_busy = double(cp->ns_busy() - period_cp_busy);
   const double fps = n / seconds;
-  const std::string usage = host::FormatUsage(period_usage.Take(int64_t(s.ns_gpu - l.ns_gpu)));
+  std::string usage = host::FormatUsage(period_usage.Take(int64_t(s.ns_gpu - l.ns_gpu)));
+  uint64_t latencies_dropped = 0;
+  renderer->TakeQueryLatencies(period_latencies, latencies_dropped);
+  if (measuring) {
+    run_latencies.insert(run_latencies.end(), period_latencies.begin(), period_latencies.end());
+    run_latencies_dropped += latencies_dropped;
+  }
+  usage += QueryLatencyText(period_latencies, latencies_dropped);
   const double private_mb = double(PrivateBytes()) / 1e6;
   peak_private = std::max(peak_private, private_mb);
   const sys::AllocCounts allocs_now = sys::ProcessAllocations(), allocs = allocs_now - period_allocs;
@@ -368,6 +391,19 @@ RunSummary BenchGpu::Summary() {
                   gpu_kind(vk::kGpuSampleResolves), gpu_kind(vk::kGpuDepthResolves), gpu_kind(vk::kGpuTextureCopies),
                   gpu_kind(vk::kGpuWriteBacks), gpu_kind(vk::kGpuOther));
     r.profile = line;
+  }
+  {
+    uint64_t dropped = 0;
+    s.renderer->TakeQueryLatencies(s.period_latencies, dropped);
+    if (s.measuring) {
+      s.run_latencies.insert(s.run_latencies.end(), s.period_latencies.begin(), s.period_latencies.end());
+      s.run_latencies_dropped += dropped;
+    }
+    std::vector<uint32_t>& us = s.run_latencies;
+    std::sort(us.begin(), us.end());
+    r.queries_timed = double(us.size()) / n;
+    r.query_latency_median_ms = us.empty() ? 0 : us[us.size() / 2] / 1e3;
+    r.query_latency_max_ms = us.empty() ? 0 : us.back() / 1e3;
   }
   const sys::AllocCounts allocs = sys::ProcessAllocations() - s.run_allocs;
   r.allocations = double(allocs.count) / n, r.allocated_bytes = double(allocs.bytes) / n;
