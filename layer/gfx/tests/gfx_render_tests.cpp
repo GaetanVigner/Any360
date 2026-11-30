@@ -3740,24 +3740,42 @@ int main(int argc, char** argv) {
       CHECK(first.stats().failed == 0);
     }  // the cache and its recipes written
     CHECK(std::filesystem::exists(cache + ".recipes", error));
-    vk::VulkanRenderer second(device, g_memory, kMemory);
-    second.SetPipelineCache(cache);
-    second.SetAsyncPipelines(true);
-    second.SetMsaa(4);
-    CHECK(second.Initialize());
-    const size_t recipes = second.recipes_loaded();
-    CHECK(recipes >= 2);
-    CHECK(second.WarmUpPipelines(std::chrono::seconds(10)) == 0);
-    second.FinishPipelines();
-    const uint32_t warmed = second.stats().pipelines_warmed, waits_before = second.stats().pipeline_waits;
-    const uint32_t made_before = second.stats().pipelines;
-    CHECK(warmed >= recipes);
-    frame(second);
-    const uint32_t waits = second.stats().pipeline_waits - waits_before, made = second.stats().pipelines - made_before;
-    // Every pipeline the frame drew with was one of the warmed ones: none made at its draw, none waited for.
-    CHECK(waits == 0 && made == 0 && second.stats().failed == 0);
-    std::printf("gfx_render_tests: pipeline warm-up: %zu recipes, %u pipelines compiled ahead at 4x MSAA; the frame "
-                "made %u and waited for %u\n", recipes, warmed, made, waits);
+    size_t recipes = 0;
+    {
+      vk::VulkanRenderer second(device, g_memory, kMemory);
+      second.SetPipelineCache(cache);
+      second.SetAsyncPipelines(true);
+      second.SetMsaa(4);
+      CHECK(second.Initialize());
+      recipes = second.recipes_loaded();
+      CHECK(recipes >= 2);
+      CHECK(second.WarmUpPipelines(std::chrono::seconds(10)) == 0);
+      second.FinishPipelines();
+      const uint32_t warmed = second.stats().pipelines_warmed, waits_before = second.stats().pipeline_waits;
+      const uint32_t made_before = second.stats().pipelines;
+      CHECK(warmed >= recipes);
+      frame(second);
+      const uint32_t waits = second.stats().pipeline_waits - waits_before, made = second.stats().pipelines - made_before;
+      // Every pipeline the frame drew with was one of the warmed ones: none made at its draw, none waited for.
+      CHECK(waits == 0 && made == 0 && second.stats().failed == 0);
+      std::printf("gfx_render_tests: pipeline warm-up: %zu recipes, %u pipelines compiled ahead at 4x MSAA; the frame "
+                  "made %u and waited for %u\n", recipes, warmed, made, waits);
+    }  // its recipes written: those it drew at 4x under their own settings
+    // Back to one sample: the store holds the recipes of both settings, and only those of this one are warmed.
+    {
+      vk::VulkanRenderer third(device, g_memory, kMemory);
+      third.SetPipelineCache(cache);
+      third.SetAsyncPipelines(true);
+      CHECK(third.Initialize());
+      std::printf("gfx_render_tests: pipeline warm-up back at one sample: %zu recipes of %zu warmed\n",
+                  third.recipes_loaded(), recipes);
+      CHECK(third.recipes_loaded() == recipes);
+      CHECK(third.WarmUpPipelines(std::chrono::seconds(10)) == 0);
+      third.FinishPipelines();
+      const uint32_t made_before_third = third.stats().pipelines;
+      frame(third);
+      CHECK(third.stats().pipelines == made_before_third && third.stats().failed == 0);
+    }
     std::filesystem::remove(cache, error);
     std::filesystem::remove(cache + ".recipes", error);
   }

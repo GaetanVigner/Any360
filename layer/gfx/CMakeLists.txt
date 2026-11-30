@@ -90,7 +90,7 @@ add_test(NAME gfx_shader_tests COMMAND gfx_shader_tests)
 # build needs only the vendored Khronos headers (third_party/vulkan-headers) and no Vulkan SDK.
 add_library(any360_gfx_vulkan STATIC src/vulkan/device.cpp src/vulkan/renderer.cpp src/vulkan/textures.cpp
             src/vulkan/presenter.cpp src/vulkan/gamma_shader.cpp src/vulkan/depth_shader.cpp src/vulkan/depth_word_shader.cpp src/vulkan/view_rows_shader.cpp src/vulkan/views_resolve_shader.cpp src/vulkan/draw_extent.cpp
-            src/vulkan/scale_shader.cpp
+            src/vulkan/scale_shader.cpp src/vulkan/recipe_store.cpp
             src/vulkan/fixed16_shader.cpp
             src/vulkan/write_back.cpp)
 target_link_libraries(any360_gfx_vulkan PUBLIC any360_gfx any360_xenos_shader)
@@ -140,6 +140,12 @@ add_executable(gfx_texture_watch_tests tests/gfx_texture_watch_tests.cpp)
 target_link_libraries(gfx_texture_watch_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_texture_watch_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_texture_watch_tests COMMAND gfx_texture_watch_tests)
+
+# The pipeline recipe store (recipe_store.h): its file, the launches and settings it keeps, its bound and pruning.
+add_executable(gfx_recipe_store_tests tests/gfx_recipe_store_tests.cpp)
+target_link_libraries(gfx_recipe_store_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_recipe_store_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_recipe_store_tests COMMAND gfx_recipe_store_tests)
 
 # Replays a frame capture (capture.h) and reports what its frames need: gfx_replay CAPTURE [--gpu NAME] [--out DIR].
 add_executable(gfx_replay tests/gfx_replay.cpp)
