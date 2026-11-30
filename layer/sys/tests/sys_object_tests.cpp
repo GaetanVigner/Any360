@@ -4851,7 +4851,115 @@ void ProcessAllocationTests() {
   CHECK((ThreadAllocations() - quiet).count == 0);
 }
 
-int main() {
+
+// Looking files up: a name not on the host as written is found ignoring case among its directory's names, which are
+// listed once and kept until the directory changes (its last write time) or the layer changes a directory; what the
+// title asks is answered as before. A missing name asked again and again lists its directory once.
+void FileLookupTests() {
+  Fresh();
+  namespace fs = std::filesystem;
+  const fs::path root = fs::temp_directory_path() / "any360-sys-lookups";
+  std::error_code ec;
+  fs::remove_all(root, ec);
+  fs::create_directories(root / "Data");
+  auto put = [&](const fs::path& p, size_t n) { std::ofstream(p, std::ios::binary) << std::string(n, 'x'); };
+  put(root / "Data" / "Level_01.bin", 100);
+  Files().Reset();
+  Files().Mount("\\Device\\Harddisk0\\Partition1", root, false);
+  Files().Link("hdd:", "\\Device\\Harddisk0\\Partition1");
+  const uint32_t info = kScratch + 0x400, iosb = kScratch + 0x480, out = kScratch + 0x490;
+  auto query = [&](const char* name) { return Files().QueryFullAttributes(g, Named(name), info); };
+  // As written, then in another case: the same answer, the size and the attributes.
+  CHECK(query("hdd:\\Data\\Level_01.bin") == 0 && g.Load64(info + 40) == 100 && g.Load32(info + 48) == 0x80);
+  CHECK(query("hdd:\\DATA\\level_01.BIN") == 0 && g.Load64(info + 40) == 100);
+  CHECK(query("hdd:\\data") == 0 && g.Load32(info + 48) == 0x10);
+  // A missing name, asked ten times: not found, the directory listed once.
+  const uint64_t listed = Files().listings_made();
+  for (int i = 0; i < 10; ++i) CHECK(query("hdd:\\Data\\missing.bin") == kStatusObjectNameNotFound);
+  CHECK(Files().listings_made() - listed <= 1);
+  CHECK(query("hdd:\\Nowhere\\missing.bin") == kStatusObjectPathNotFound);
+  // Made on the host (by another program) after it was found missing: found.
+  put(root / "Data" / "Missing.BIN", 7);
+  CHECK(query("hdd:\\Data\\missing.bin") == 0 && g.Load64(info + 40) == 7);
+  // Removed on the host: missing again, in either case.
+  fs::remove(root / "Data" / "Missing.BIN", ec);
+  CHECK(query("hdd:\\Data\\missing.bin") == kStatusObjectNameNotFound && query("hdd:\\Data\\Missing.BIN") == kStatusObjectNameNotFound);
+  // Made by the title (NtCreateFile, create), then opened in another case, then deleted on close: gone.
+  CHECK(Files().CreateFile(g, out, 0xC0000000, Named("hdd:\\Data\\New.dat"), iosb, 0, kCreate, 0x60) == 0 && g.Load32(iosb + 4) == kCreated);
+  const uint32_t made = g.Load32(out);
+  CHECK(Objects().Close(made) == 0);
+  CHECK(Files().CreateFile(g, out, 0x80000000, Named("hdd:\\data\\NEW.DAT"), iosb, 0, kOpen, 0x60) == 0 && g.Load32(iosb + 4) == kOpened);
+  CHECK(Objects().Close(g.Load32(out)) == 0);
+  CHECK(Files().CreateFile(g, out, 0x10000 | 0x80000000, Named("hdd:\\Data\\new.dat"), iosb, 0, kOpen, 0x1060) == 0);
+  CHECK(Objects().Close(g.Load32(out)) == 0);
+  CHECK(query("hdd:\\Data\\New.dat") == kStatusObjectNameNotFound && !fs::exists(root / "Data" / "New.dat"));
+  // A directory opened as one, a file refused as one, a missing file refused to open.
+  CHECK(Files().CreateFile(g, out, 0x80000000, Named("hdd:\\DATA"), iosb, 0, kOpen, 0x1) == 0);
+  CHECK(Objects().Close(g.Load32(out)) == 0);
+  CHECK(Files().CreateFile(g, out, 0x80000000, Named("hdd:\\Data\\Level_01.bin"), iosb, 0, kOpen, 0x1) == kStatusNotADirectory);
+  CHECK(Files().CreateFile(g, out, 0x80000000, Named("hdd:\\Data\\missing.bin"), iosb, 0, kOpen, 0x60) == kStatusObjectNameNotFound);
+  std::printf("sys_object_tests: file lookups: %llu directory listings\n", (unsigned long long)(Files().listings_made() - listed));
+  Files().Reset();
+  fs::remove_all(root, ec);
+}
+
+// sys_object_tests --bench-files: the time and host allocations of the calls a title makes at a level load, a call at
+// a time: NtQueryFullAttributesFile on a file there and on a missing one, NtCreateFile + close. A timing pass: run
+// only when benchmark runs are allowed on the machine.
+void FileBench() {
+  Fresh();
+  namespace fs = std::filesystem;
+  const fs::path root = fs::temp_directory_path() / "any360-sys-file-bench";
+  std::error_code ec;
+  fs::remove_all(root, ec);
+  fs::create_directories(root);
+  for (int i = 0; i < 64; ++i) std::ofstream(root / ("level_" + std::to_string(i) + ".bin"), std::ios::binary) << std::string(512, 'x');
+  Files().Reset();
+  Files().Mount("\\Device\\Harddisk0\\Partition1", root, false);
+  Files().Link("hdd:", "\\Device\\Harddisk0\\Partition1");
+  const uint32_t info = kScratch + 0x400, iosb = kScratch + 0x480, out = kScratch + 0x490;
+  auto time = [&](const char* name, auto&& call) {
+    std::vector<double> ns;
+    AllocCounts spent{};
+    for (int pass = 0; pass < 7; ++pass) {
+      const auto before = ThreadAllocations();
+      const auto start = std::chrono::steady_clock::now();
+      for (int i = 0; i < 2000; ++i) call(i);
+      ns.push_back(std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 2000);
+      spent = ThreadAllocations() - before;
+    }
+    std::sort(ns.begin(), ns.end());
+    std::printf("  %-48s %9.0f ns a call, %.2f allocations, %.0f bytes a call\n", name, ns[3], double(spent.count) / 2000,
+                double(spent.bytes) / 2000);
+  };
+  char name[64];
+  std::printf("file calls a title makes at a level load (median of 7 x 2000):\n");
+  time("NtQueryFullAttributesFile, there", [&](int i) {
+    std::snprintf(name, sizeof name, "hdd:\\level_%d.bin", i % 64);
+    Files().QueryFullAttributes(g, Named(name), info);
+  });
+  time("NtQueryFullAttributesFile, another case", [&](int i) {
+    std::snprintf(name, sizeof name, "hdd:\\LEVEL_%d.BIN", i % 64);
+    Files().QueryFullAttributes(g, Named(name), info);
+  });
+  time("NtQueryFullAttributesFile, missing", [&](int i) {
+    std::snprintf(name, sizeof name, "hdd:\\missing_%d.bin", i % 64);
+    Files().QueryFullAttributes(g, Named(name), info);
+  });
+  time("NtCreateFile (open) + close", [&](int i) {
+    std::snprintf(name, sizeof name, "hdd:\\level_%d.bin", i % 64);
+    if (Files().CreateFile(g, out, 0x80000000, Named(name), iosb, 0, kOpen, 0x60) == 0) Objects().Close(g.Load32(out));
+  });
+  Files().Reset();
+  fs::remove_all(root, ec);
+}
+
+int main(int argc, char** argv) {
+  if (argc > 1 && std::strcmp(argv[1], "--bench-files") == 0) {
+    FileBench();
+    return 0;
+  }
+  FileLookupTests();
   ProcessAllocationTests();
   LinkConcurrencyTests();
   U32MapTests();

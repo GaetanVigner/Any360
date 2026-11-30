@@ -13,6 +13,7 @@
 #include <shared_mutex>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "guest.h"
@@ -128,6 +129,12 @@ class FileSystem {
 
   // The host path a guest path resolves to; empty when the device or a parent directory does not exist.
   std::filesystem::path Resolve(const std::string& guest_path, bool* parent_exists = nullptr) const;
+  // What Resolve found at the path's last part, from the one question it asked the host about it.
+  struct HostEntry {
+    bool exists = false, directory = false;
+    uint64_t creation = 0, access = 0, write = 0, size = 0;
+  };
+  std::filesystem::path Resolve(const std::string& guest_path, bool* parent_exists, HostEntry* entry) const;
   // Called by the object manager when the last handle of an object closes.
   bool OnClose(uint32_t object);  // whether it held state for the object (a link or an open file)
 
@@ -179,6 +186,8 @@ class FileSystem {
   // Whether a handle keeps its host file open between its reads. Off: every read opens the host file, as before
   // the handles kept it; for telling whether a title's trouble comes from that.
   void SetKeepHostFiles(bool keep) { keep_host_files_ = keep; }
+  // Directories listed (read whole from the host) to find a name that is not there as written.
+  uint64_t listings_made() const { return listings_made_.load(std::memory_order_relaxed); }
   // Where the layer says what goes wrong on the host (a host file that does not open for a read: the title gets
   // nothing and no error) and how many files the title holds open at once. With `calls`, also every open and close
   // and every read that gives fewer bytes than asked, by guest path: what a title did with its files before it
@@ -216,6 +225,18 @@ class FileSystem {
   // links_ and link_objects_: a title links content (XamContentCreate) on one thread while others resolve paths.
   // Never held across a call into the object manager.
   mutable std::shared_mutex links_mutex_;
+  // A part of a path that is not on the host as written is looked for, ignoring case, among its directory's names:
+  // each directory's names kept (lower case -> as on the host) with the directory's last write time and the layer's
+  // count of its own changes when they were listed, listed again when either moved.
+  struct Listing {
+    uint64_t stamp = 0, changes = 0;
+    std::unordered_map<std::string, std::string> names;
+  };
+  bool FindIgnoringCase(const std::filesystem::path& directory, const std::string& part, std::string& name) const;
+  mutable std::mutex listings_mutex_;
+  mutable std::unordered_map<std::string, Listing> listings_;
+  std::atomic<uint64_t> changes_{1};
+  mutable std::atomic<uint64_t> listings_made_{0};  // the layer's changes to host directories (creations, removals, renames)
 };
 
 FileSystem& Files();

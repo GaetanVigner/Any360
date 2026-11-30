@@ -135,6 +135,17 @@ Stat StatOf(const std::filesystem::path& path) {
   return s;
 }
 
+Stat StatOf(const FileSystem::HostEntry& e) {
+  Stat s;
+  s.size = e.directory ? 0 : e.size;
+  s.times[0] = e.creation;
+  s.times[1] = e.access;
+  s.times[2] = s.times[3] = e.write;
+  s.allocation = (s.size + kCluster - 1) / kCluster * kCluster;
+  s.attributes = e.directory ? kAttributeDirectory : kAttributeNormal;
+  return s;
+}
+
 // The 56-byte FILE_NETWORK_OPEN_INFORMATION.
 void StoreNetworkOpen(Guest g, uint32_t info, const Stat& s) {
   for (uint32_t i = 0; i < 4; ++i) g.Store64(info + 8 * i, s.times[i]);
@@ -172,6 +183,10 @@ void FileSystem::Reset() {
   {
     std::lock_guard lock(open_mutex_);
     open_.clear();
+  }
+  {
+    std::lock_guard lock(listings_mutex_);
+    listings_.clear();
   }
   Objects().AddCloseHook([](uint32_t object) { return Files().OnClose(object); });
 }
@@ -314,7 +329,36 @@ FileSystem::MountRef FileSystem::MountOf(const std::string& device_path, std::st
 }
 
 std::filesystem::path FileSystem::Resolve(const std::string& guest_path, bool* parent_exists) const {
+  return Resolve(guest_path, parent_exists, nullptr);
+}
+
+bool FileSystem::FindIgnoringCase(const std::filesystem::path& directory, const std::string& part, std::string& name) const {
+  uint64_t creation = 0, access = 0, write = 0, size = 0;
+  bool is_directory = false;
+  if (!HostFileStat(directory, creation, access, write, size, is_directory) || !is_directory) return false;
+  const uint64_t changes = changes_.load(std::memory_order_acquire);
+  std::lock_guard lock(listings_mutex_);
+  Listing& listing = listings_[directory.string()];
+  if (listing.stamp != write || listing.changes != changes) {
+    listing.names.clear();
+    std::error_code error;
+    for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {
+      const std::string on_host = entry.path().filename().string();
+      listing.names.emplace(Lower(on_host), on_host);
+    }
+    listing.stamp = write;
+    listing.changes = changes;
+    listings_made_.fetch_add(1, std::memory_order_relaxed);
+  }
+  const auto it = listing.names.find(Lower(part));
+  if (it == listing.names.end()) return false;
+  name = it->second;
+  return true;
+}
+
+std::filesystem::path FileSystem::Resolve(const std::string& guest_path, bool* parent_exists, HostEntry* entry) const {
   if (parent_exists) *parent_exists = false;
+  if (entry) *entry = HostEntry{};
   std::string rest;
   const MountRef m = MountOf(Canonical(guest_path), rest);
   if (!m) return {};
@@ -325,21 +369,22 @@ std::filesystem::path FileSystem::Resolve(const std::string& guest_path, bool* p
     if (part == ".") continue;
     if (part == "..") return {};  // never above the device's root
     const bool last = i + 1 == parts.size();
-    std::error_code error;
     std::filesystem::path next = host / part;
-    if (!std::filesystem::exists(next, error)) {
-      // Case-insensitive match among the directory's entries.
-      bool found = false;
-      for (const auto& entry : std::filesystem::directory_iterator(host, error)) {
-        if (Lower(entry.path().filename().string()) == Lower(part)) {
-          next = entry.path();
-          found = true;
-          break;
-        }
+    HostEntry here;
+    here.exists = HostFileStat(next, here.creation, here.access, here.write, here.size, here.directory);
+    if (!here.exists) {
+      std::string name;
+      if (FindIgnoringCase(host, part, name)) {
+        next = host / name;
+        here.exists = HostFileStat(next, here.creation, here.access, here.write, here.size, here.directory);
       }
-      if (!found && !last) return {};
+      if (!here.exists && !last) return {};
     }
+    if (last && entry) *entry = here;
     host = next;
+  }
+  if (parts.empty() && entry) {
+    entry->exists = HostFileStat(host, entry->creation, entry->access, entry->write, entry->size, entry->directory);
   }
   if (parent_exists) *parent_exists = true;
   return host;
@@ -458,14 +503,15 @@ uint32_t FileSystem::OpenPath(Guest g, const std::string& guest, uint32_t access
     return kStatusSuccess;
   }
   bool parent = false;
-  const std::filesystem::path host = Resolve(guest, &parent);
+  HostEntry entry;
+  const std::filesystem::path host = Resolve(guest, &parent, &entry);
   if (!mount || !parent) return fail(kStatusObjectPathNotFound, kDoesNotExist);
   if (access & kGenericRead) access |= 0x1;
   if (access & (kGenericWrite | kGenericAll)) access |= kFileWriteData;
   const bool wants_write = (access & (kFileWriteData | kFileAppendData | kDelete)) || disposition != kOpen || (options & kFileDeleteOnClose);
   std::error_code error;
-  const bool exists = std::filesystem::exists(host, error);
-  const bool directory = exists && std::filesystem::is_directory(host, error);
+  const bool exists = entry.exists;
+  const bool directory = exists && entry.directory;
   if (exists && directory && (options & kFileNonDirectoryFile)) return fail(kStatusFileIsADirectory, kExists);
   if (exists && !directory && (options & kFileDirectoryFile)) return fail(kStatusNotADirectory, kExists);
   if (!exists && (disposition == kOpen || disposition == kOverwrite)) return fail(kStatusObjectNameNotFound, kDoesNotExist);
@@ -492,7 +538,7 @@ uint32_t FileSystem::OpenPath(Guest g, const std::string& guest, uint32_t access
   file.guest = guest;
   file.mount = mount;
   file.host_file = std::make_shared<HostFile>();
-  file.directory = std::filesystem::is_directory(host, error);
+  file.directory = exists ? directory : (options & kFileDirectoryFile) != 0 && std::filesystem::is_directory(host, error);
   file.delete_on_close = (options & kFileDeleteOnClose) != 0;
   file.asynchronous = (options & kFileSynchronousIo) == 0;
   size_t open_now = 0;
@@ -573,6 +619,7 @@ struct FileSystem::HostFile {
 };
 
 void FileSystem::HostChanged() {
+  changes_.fetch_add(1, std::memory_order_acq_rel);
   std::lock_guard lock(open_mutex_);
   for (auto& [object, file] : open_) {
     if (file.host_file) file.host_file->Release();
@@ -878,11 +925,11 @@ uint32_t FileSystem::SetInformation(Guest g, uint32_t handle, uint32_t io_status
 
 uint32_t FileSystem::QueryFullAttributes(Guest g, uint32_t attributes, uint32_t info) {
   bool parent = false;
-  const std::filesystem::path host = Resolve(PathOf(g, attributes), &parent);
-  std::error_code error;
+  HostEntry entry;
+  Resolve(PathOf(g, attributes), &parent, &entry);
   if (!parent) return kStatusObjectPathNotFound;
-  if (!std::filesystem::exists(host, error)) return kStatusObjectNameNotFound;
-  StoreNetworkOpen(g, info, StatOf(host));
+  if (!entry.exists) return kStatusObjectNameNotFound;
+  StoreNetworkOpen(g, info, StatOf(entry));
   return kStatusSuccess;
 }
 
@@ -1161,6 +1208,7 @@ uint32_t FileSystem::Win32CreateDirectory(Guest g, uint32_t name) {
   const std::filesystem::path host = Resolve(guest, &parent);
   std::error_code error;
   if (!mount || mount->read_only || !parent || std::filesystem::exists(host, error)) return 0;
+  changes_.fetch_add(1, std::memory_order_acq_rel);
   return std::filesystem::create_directory(host, error) ? 1 : 0;
 }
 
