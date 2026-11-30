@@ -48,7 +48,7 @@ any360_bench --any360_cpu_affinity=0x3 --any360_gpu_device=Radeon   # the small 
 any360_bench --scene msaa --samples 2  # the city at 2x MSAA in 2 predicated tiles
 ```
 
-Options: `--scene city|msaa`, `--samples 2|4` (msaa, 4 by default), `--any360_cpu_affinity=MASK` (kept on those processors, as the titles' option),
+Options: `--scene city|msaa`, `--samples 2|4` (msaa, 4 by default), `--pipeline-cache FILE` (the renderer's pipeline cache and its recipes beside it: the warm-up of earlier runs' pipelines, reported at the start and when every recipe is queued), `--host-msaa N` and `--scale N` (the renderer's host MSAA and resolution scale), `--any360_cpu_affinity=MASK` (kept on those processors, as the titles' option),
 `--any360_gpu_device=NAME` (as `--gpu`), `--frames N`, `--warmup N` (frames before the measure, 120), `--objects N`, `--workers N`
 (1-4), `--window`, `--gpu NAME`, `--sync-renderer` (no asynchronous renderer), `--sync-pipelines` (every pipeline
 compiled before its draw), `--report-seconds S`, `--json FILE`, `--check FILE`, `--write-expected FILE`.

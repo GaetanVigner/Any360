@@ -179,7 +179,10 @@ class VulkanRenderer : public gfx::Renderer {
   // thread; the compiler threads make the pipelines); a title may call it with more in its loading screens.
   // Returns the recipes left.
   size_t WarmUpPipelines(std::chrono::microseconds budget);
-  size_t recipes_loaded() const { return recipes_loaded_; }
+  size_t recipes_loaded() const { return recipes_loaded_; }      // the recipes this run warms
+  size_t recipes_left() const { return recipe_list_.size() - warm_next_; }  // of them, not queued yet
+  size_t recipes_stored() const { return recipe_list_.size(); }  // the store's entries when it was read, and since
+  size_t recipes_dropped() const { return 0; }                    // dropped from the store when it was read
   // Waits until every pipeline queued (by draws or the warm-up) is compiled and ready for the draws.
   void FinishPipelines();
   ~VulkanRenderer() override;
