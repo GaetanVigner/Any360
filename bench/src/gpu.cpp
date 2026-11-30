@@ -270,6 +270,7 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
   }
   s.renderer = std::make_unique<BenchRenderer>(s.device, physical, s, options.scale);
   s.renderer->SetMsaa(options.host_msaa);
+  s.renderer->SetCompletionDelay(std::chrono::milliseconds(options.gpu_latency_ms));
   if (!options.pipeline_cache.empty()) s.renderer->SetPipelineCache(options.pipeline_cache);
   s.renderer->SetAsyncPipelines(options.async_pipelines);
   if (!s.renderer->Initialize()) {
@@ -391,7 +392,8 @@ RunSummary BenchGpu::Summary() {
     auto gpu_kind = [&](vk::GpuKind k) { return double(b.ns_gpu_kind[k] - a.ns_gpu_kind[k]) / ms; };
     char line[1024];
     std::snprintf(line, sizeof(line),
-                  "resolves %.1f (on the GPU %.1f, read back %.1f, depth %.1f, written back later %.1f in %.3f ms), "
+                  "resolves %.1f (on the GPU %.1f, read back %.1f, depth %.1f, written back later %.1f in %.3f ms; texture reads "
+                  "waiting for one %.2f, waits for every batch %.2f), "
                   "MSAA: sample resolves %.1f (%.0f host pixels), samples dropped %.2f / given back %.2f, "
                   "2x as views: rows into layers %.1f, layers into rows %.1f (%.0f host pixels, %.1f by rows), resolves "
                   "from the layers %.1f; EDRAM alias copies %.1f, depth into colour %.1f; GPU ms: draws %.3f, resolves %.3f, "
@@ -399,6 +401,7 @@ RunSummary BenchGpu::Summary() {
                   per(&vk::RendererStats::resolves), per(&vk::RendererStats::resolves_on_gpu),
                   per(&vk::RendererStats::resolves_read_back), per(&vk::RendererStats::resolves_depth),
                   per(&vk::RendererStats::resolve_write_backs), double(b.ns_write_backs - a.ns_write_backs) / ms,
+                  per(&vk::RendererStats::resolve_read_waits), per(&vk::RendererStats::idle_waits),
                   per(&vk::RendererStats::sample_resolves), per(&vk::RendererStats::sample_resolve_pixels),
                   per(&vk::RendererStats::samples_dropped), per(&vk::RendererStats::samples_given_back),
                   per(&vk::RendererStats::view_loads), per(&vk::RendererStats::view_resolves),

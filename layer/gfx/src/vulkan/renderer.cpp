@@ -411,6 +411,7 @@ bool VulkanRenderer::Initialize() {
           if (r.stale) QueueWriteBack(base, r);
           continue;
         }
+        ++stats_.resolve_read_waits;
         if (r.stale) {
           WriteBackResolved(base, r);
         } else {
@@ -4239,7 +4240,13 @@ void VulkanRenderer::WaitBatch(uint32_t index) {
 }
 
 void VulkanRenderer::WaitIdle() {
+  ++stats_.idle_waits;
   for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+}
+
+size_t VulkanRenderer::batches_in_flight() {
+  std::lock_guard lock(done_mutex_);
+  return in_flight_.size();
 }
 
 void VulkanRenderer::ReportCheckpoints() const {
@@ -4285,6 +4292,8 @@ void VulkanRenderer::Complete() {
       });
     }
     complete_phase_ = 3;
+    // SetCompletionDelay: held until that long after its submission, as a GPU that far behind would be.
+    if (completion_delay_.count()) std::this_thread::sleep_until(submitted_at_[index] + completion_delay_);
     // A batch the GPU has not finished after a second (the driver resets the GPU at two): its shaders are reported.
     if (device_.fn().vkWaitForFences(device_.device(), 1, &b.fence, VK_TRUE, 1000000000ull) == VK_TIMEOUT) {
       if (stall_log_) {

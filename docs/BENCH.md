@@ -61,7 +61,7 @@ bit offset, metadata 1, skip 0); a frame header never straddles a packet. A fram
 samples), a context's output 192 samples earlier (the decoder's start padding). At the default step (72 dB) tones come
 back at 47-54 dB SNR, noise at 38 dB, for 80-410 kbit/s.
 
-Options: `--scene city|msaa|xma`, `--samples 2|4` (msaa, 4 by default), `--pipeline-cache FILE` (the renderer's pipeline cache and its recipes beside it: the warm-up of earlier runs' pipelines, reported at the start and when every recipe is queued), `--host-msaa N` and `--scale N` (the renderer's host MSAA and resolution scale), `--any360_cpu_affinity=MASK` (kept on those processors, as the titles' option),
+Options: `--scene city|msaa|xma`, `--samples 2|4` (msaa, 4 by default), `--pipeline-cache FILE` (the renderer's pipeline cache and its recipes beside it: the warm-up of earlier runs' pipelines, reported at the start and when every recipe is queued), `--host-msaa N` and `--scale N` (the renderer's host MSAA and resolution scale), `--gpu-latency-ms N` (each batch's completion held N ms after its submission: a GPU that far behind, deterministic), `--read-resolves` (the billboard reads the minimap's resolve through memory, a linear fetch over its destination, so each frame's texture read waits for that resolve's write into guest memory), `--any360_cpu_affinity=MASK` (kept on those processors, as the titles' option),
 `--any360_gpu_device=NAME` (as `--gpu`), `--frames N`, `--warmup N` (frames before the measure, 120), `--objects N`, `--workers N`
 (1-4), `--window`, `--gpu NAME`, `--sync-renderer` (no asynchronous renderer), `--sync-pipelines` (every pipeline
 compiled before its draw), `--report-seconds S`, `--json FILE`, `--check FILE`, `--write-expected FILE`.

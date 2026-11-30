@@ -38,6 +38,9 @@ struct CityOptions {
   uint32_t width = 1280, height = 720;
   // 1: the city scene. 2 or 4: the msaa scene, the main pass at that MSAA in predicated tiles (Bands).
   uint32_t samples = 1;
+  // The billboard reads the minimap's resolve through memory (a linear fetch over its destination) instead of the
+  // resolve's image: each frame's texture read waits for the resolve's write into guest memory.
+  bool read_resolves = false;
 };
 
 // The msaa scene's occlusion queries: one a texture's buildings and a band, begin and end blocks of 32 bytes (D3D's

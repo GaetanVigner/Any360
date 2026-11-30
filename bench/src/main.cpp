@@ -2,7 +2,7 @@
 // any360::gfx the way a recompiled title runs on them, headless or in a window, with the frame report titles give.
 //
 //   any360_bench [--scene city|msaa|xma] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
-//                [--pipeline-cache FILE] [--host-msaa N] [--scale N]
+//                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
 //                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
 #include <algorithm>
@@ -91,6 +91,8 @@ int main(int argc, char** argv) {
     else if (a == "--pipeline-cache") gpu_options.pipeline_cache = next();
     else if (a == "--host-msaa") gpu_options.host_msaa = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--scale") gpu_options.scale = uint32_t(std::strtoul(next(), nullptr, 10));
+    else if (a == "--gpu-latency-ms") gpu_options.gpu_latency_ms = uint32_t(std::strtoul(next(), nullptr, 10));
+    else if (a == "--read-resolves") title.city.read_resolves = true;
     else if (a == "--json") json = next();
     else if (a == "--timeout") title.timeout_seconds = std::strtod(next(), nullptr);
     else if (a == "--screenshot") screenshot = next();

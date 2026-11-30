@@ -25,6 +25,7 @@ struct GpuOptions {
   double report_seconds = 5.0;
   std::string pipeline_cache;  // the renderer's pipeline cache file (and its recipes beside it); empty: none
   uint32_t host_msaa = 1, scale = 1;  // the renderer's host MSAA samples and resolution scale
+  uint32_t gpu_latency_ms = 0;  // each batch's completion held that long after its submission (SetCompletionDelay)
   std::function<void(const std::string&)> log;
 };
 

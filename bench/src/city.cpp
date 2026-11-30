@@ -130,9 +130,10 @@ struct Pm4 {
 uint32_t TextureFormat(TextureKind kind) { return kind == TextureKind::k8888 ? 6 : kind == TextureKind::kDxt1 ? 18 : 20; }
 uint32_t TextureEndian(TextureKind kind) { return kind == TextureKind::k8888 ? 2 : 1; }
 
-void TextureFetch(Pm4& s, uint32_t base, TextureKind kind, uint32_t size, bool clamp) {
+// `tiled` false: the texels read linearly (a texture the renderer reads from memory even over a resolve it keeps).
+void TextureFetch(Pm4& s, uint32_t base, TextureKind kind, uint32_t size, bool clamp, bool tiled = true) {
   const uint32_t wrap = clamp ? (2u << 10 | 2u << 13) : 0;
-  s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | wrap | (size / 32) << 22 | 1u << 31,
+  s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | wrap | (size / 32) << 22 | (tiled ? 1u << 31 : 0u),
          TextureFormat(kind) | TextureEndian(kind) << 6 | base, (size - 1) | (size - 1) << 13,
          0x688u << 1 | 1u << 19 | 1u << 21, 0, 1u << 9});
 }
@@ -507,7 +508,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
       s.Shader(1, ps_plain_);
       TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false);
       Draw(s, ground, 0xFFFFFFFF, ground_indices, kQuadIndices, true);
-      TextureFetch(s, m.minimap, TextureKind::k8888, kMinimapSize, true);
+      TextureFetch(s, m.minimap, TextureKind::k8888, kMinimapSize, true, !options_.read_resolves);
       Draw(s, board, 0xFFFFFFFF, board_indices, kQuadIndices, true);
       s.Shader(1, ps_tint_);
       for (uint32_t texture = 0; texture < kTextureCount; ++texture) {
@@ -552,7 +553,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     s.Shader(1, ps_plain_);
     TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false);
     Draw(s, ground, 0xFFFFFFFF, m.geometry + kIndexOffset + 2 * kGroundIndexFirst, kQuadIndices);
-    TextureFetch(s, m.minimap, TextureKind::k8888, kMinimapSize, true);
+    TextureFetch(s, m.minimap, TextureKind::k8888, kMinimapSize, true, !options_.read_resolves);
     Draw(s, board, 0xFFFFFFFF, m.geometry + kIndexOffset + 2 * kBillboardIndexFirst, kQuadIndices);
   }
   s.Shader(1, ps_tint_);

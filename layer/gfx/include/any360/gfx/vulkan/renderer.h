@@ -104,6 +104,8 @@ struct RendererStats {
   uint32_t resolves_fixed16_on_gpu = 0;  // k_16_16_16_16 resolves converted on the GPU (Fixed16OnGpu)
   uint32_t resolves_superseded = 0;  // resolves kept on the GPU the CPU wrote over before they were written back
   uint32_t resolve_write_backs = 0;  // GPU resolves written into guest memory later (read by a texture otherwise)
+  uint32_t resolve_read_waits = 0;   // texture reads of memory a resolve still writes: waited for that resolve's batch
+  uint32_t idle_waits = 0;           // waits for every batch in flight (WaitIdle)
   // Their pixels written into guest memory (WriteBackTiled), and with ANY360_WRITE_BACK_BENCH the first version on
   // the same pixels too (each write-back done both ways, in alternating order: the same bytes twice).
   uint64_t ns_write_backs = 0, ns_write_backs_reference = 0;
@@ -198,6 +200,11 @@ class VulkanRenderer : public gfx::Renderer {
   // once the GPU has run it (as the console's GPU passes a fence once it has fetched what precedes it); resolves read
   // back into guest memory land when it has run. Off: once it has run.
   void SetFencesWhenCaptured(bool on) { fences_when_captured_ = on; }
+  // Each batch's completion (what waits for it, its guest memory writes, its fences) held until `delay` after its
+  // submission, as a GPU running that far behind would (0: none). For tests and the bench's --gpu-latency-ms.
+  void SetCompletionDelay(std::chrono::milliseconds delay) { completion_delay_ = delay; }
+  // Batches submitted and not completed yet.
+  size_t batches_in_flight();
   // A texture read from guest memory over a resolve kept on the GPU (one it cannot take from there: a mip chain
   // built from resolves of each level) reads what the resolve wrote a frame or so before, its write-back queued in
   // the batch, instead of the batch flushed and waited for there. Off by default: a title mixing CPU-written and
@@ -742,6 +749,7 @@ class VulkanRenderer : public gfx::Renderer {
   // them is taken into `actions`, in order (under done_mutex_).
   void TakeReleased(std::vector<std::function<void()>>& actions);
   bool fences_when_captured_ = true;
+  std::chrono::milliseconds completion_delay_{0};
   bool late_resolve_reads_ = false;
   // CpuWrote's ranges, applied on the renderer's thread before resolves are written back or read (ApplyCpuWrites).
   std::mutex cpu_writes_mutex_;
