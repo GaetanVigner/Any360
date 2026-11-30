@@ -6,6 +6,9 @@
 
 #include <functional>
 #include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <thread>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -45,7 +48,32 @@ enum VolumeInfo : uint32_t { kFsVolumeInformation = 1, kFsSizeInformation = 3, k
 class FileSystem {
  public:
   FileSystem();
+  ~FileSystem();
   void Reset();
+
+  // Overlapped reads. An NtReadFile on a handle opened without FILE_SYNCHRONOUS_IO_* and given its offset goes to the
+  // layer's I/O threads and answers STATUS_PENDING at once, when something tells the title it ended (an event, an APC
+  // routine, or a completion port the file is bound to); when its bytes are in (the guest write hook told first),
+  // the I/O status block is written, then the event set, the completion port's packet queued and the APC routine
+  // queued on the thread that asked. Synchronous handles, reads at the file's position, NtReadFileScatter and
+  // XAM's Win32 ReadFile complete inside their call, as before. On by default; off: every read completes inside its
+  // call (titles that need it while this is new).
+  struct IoCompletion {
+    uint32_t apc_routine = 0, apc_context = 0, thread = 0;  // thread: the KTHREAD the APC goes to
+  };
+  void SetAsyncIo(bool on) { async_io_.store(on, std::memory_order_relaxed); }
+  bool async_io() const { return async_io_.load(std::memory_order_relaxed); }
+  // NtReadFile with its completion. `queued`: the read went to the I/O threads, whose completion is all theirs;
+  // otherwise it completed in the call and the caller completes it (APC, port packet) as for any read.
+  uint32_t ReadFileOverlapped(Guest g, uint32_t handle, uint32_t event, const IoCompletion& completion, uint32_t io_status,
+                              uint32_t buffer, uint32_t length, uint32_t offset_ptr, bool& queued);
+  // Reads queued and not completed yet; reads queued since the start.
+  size_t reads_in_flight() const;
+  uint64_t reads_queued() const { return reads_queued_.load(std::memory_order_relaxed); }
+  // Until no read is in flight.
+  void DrainIo();
+  // While held, the I/O threads take no queued read (a cancellation or a close then finds them all queued).
+  void HoldIo(bool hold);
   // `device` is a guest device path ("\Device\Cdrom0", "\Device\Harddisk0\Partition1").
   void Mount(std::string device, const std::filesystem::path& host, bool read_only);
   // A raw device titles probe and format but need not keep (the hard drive's Partition0, Cache0, Cache1, as the
@@ -55,8 +83,8 @@ class FileSystem {
   void Link(std::string link, std::string target);
   void Unmount(const std::string& device);
   bool HasLink(const std::string& link) const;  // whether a DOS name ("<name>:") is linked
-  // NtCancelIoFile: a file's transfers all complete before their call returns, so there is nothing to cancel:
-  // STATUS_SUCCESS for an open file's handle, STATUS_INVALID_HANDLE otherwise.
+  // NtCancelIoFile: the handle's queued reads that have not started complete with STATUS_CANCELLED (a started
+  // one completes as it ends); STATUS_SUCCESS for an open file's handle, STATUS_INVALID_HANDLE otherwise.
   uint32_t CancelIo(uint32_t handle);
   // Whether `device` (any case) is mounted, writable, on the folder `root` / `type` / `name` (ASCII parts), compared
   // in place: no host path is built.
@@ -236,7 +264,21 @@ class FileSystem {
   mutable std::mutex listings_mutex_;
   mutable std::unordered_map<std::string, Listing> listings_;
   std::atomic<uint64_t> changes_{1};
-  mutable std::atomic<uint64_t> listings_made_{0};  // the layer's changes to host directories (creations, removals, renames)
+  mutable std::atomic<uint64_t> listings_made_{0};
+
+  // The overlapped reads (ReadFileOverlapped): a queue, the I/O threads, the reads in flight.
+  struct Request;
+  void IoThread();
+  void Complete(Request& r, uint32_t status, uint32_t done);
+  void CancelQueued(uint32_t object);
+  std::atomic<bool> async_io_{true};
+  std::deque<std::shared_ptr<Request>> io_queue_;
+  mutable std::mutex io_mutex_;
+  std::condition_variable io_work_, io_idle_;
+  std::vector<std::thread> io_threads_;
+  bool io_stop_ = false, io_hold_ = false;
+  size_t io_in_flight_ = 0;
+  std::atomic<uint64_t> reads_queued_{0};  // the layer's changes to host directories (creations, removals, renames)
 };
 
 FileSystem& Files();

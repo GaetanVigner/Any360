@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "any360/sys/objects.h"
+#include "any360/sys/scheduler.h"
 
 namespace any360::sys {
 
@@ -171,7 +172,17 @@ FileSystem& Files() {
 
 FileSystem::FileSystem() { Reset(); }
 
+FileSystem::~FileSystem() {
+  {
+    std::lock_guard lock(io_mutex_);
+    io_stop_ = true;
+  }
+  io_work_.notify_all();
+  for (std::thread& t : io_threads_) t.join();
+}
+
 void FileSystem::Reset() {
+  DrainIo();
   {
     std::unique_lock lock(mounts_mutex_);
     mounts_.clear();
@@ -230,7 +241,11 @@ void FileSystem::Link(std::string link, std::string target) {
   links_.insert_or_assign(std::move(link), std::move(target));
 }
 
-uint32_t FileSystem::CancelIo(uint32_t handle) { return Find(handle) ? kStatusSuccess : kStatusInvalidHandle; }
+uint32_t FileSystem::CancelIo(uint32_t handle) {
+  if (!Find(handle)) return kStatusInvalidHandle;
+  CancelQueued(Objects().Lookup(handle));
+  return kStatusSuccess;
+}
 
 bool FileSystem::HasLink(const std::string& link) const {
   std::string name = Lower(link);
@@ -1057,6 +1072,7 @@ bool FileSystem::OnClose(uint32_t object) {
     if (log_ && log_calls_) log_("files: close " + it->second.guest);
     open_.erase(it);
   }
+  CancelQueued(object);
   if (remove) {
     HostChanged();
     std::error_code error;
@@ -1064,6 +1080,126 @@ bool FileSystem::OnClose(uint32_t object) {
   }
   if (port) Objects().DereferenceObject(Objects().guest(), port);
   return true;
+}
+
+// --- overlapped reads ---------------------------------------------------------------------------------------------
+
+constexpr uint32_t kStatusCancelled = 0xC0000120;
+constexpr size_t kIoThreads = 2;
+
+struct FileSystem::Request {
+  Guest g;
+  uint32_t object = 0;  // the file's, for cancelling
+  Open file;            // what the read needs of the open file (its host file shared: a close does not end it)
+  uint64_t offset = 0;
+  uint32_t buffer = 0, length = 0, event = 0, io_status = 0, port = 0, key = 0;
+  IoCompletion completion;
+  bool cancelled = false;  // under io_mutex_
+};
+
+uint32_t FileSystem::ReadFileOverlapped(Guest g, uint32_t handle, uint32_t event, const IoCompletion& completion,
+                                        uint32_t io_status, uint32_t buffer, uint32_t length, uint32_t offset_ptr,
+                                        bool& queued) {
+  queued = false;
+  const Open* file = Find(handle);
+  const uint64_t offset = offset_ptr ? g.Load64(offset_ptr) : ~0ull;
+  const bool told_when_done = event || completion.apc_routine || (file && file->port);
+  if (!async_io() || !file || !file->asynchronous || file->directory || !file->host_file || !length || offset >= 0xFFFFFFFFFFFFFFFEull ||
+      !told_when_done || (event && !Objects().EventHandleValid(event))) {
+    return ReadFile(g, handle, event, io_status, buffer, length, offset_ptr);
+  }
+  auto r = std::make_shared<Request>();
+  r->g = g;
+  r->object = Objects().Lookup(handle);
+  r->file.host = file->host;
+  r->file.guest = file->guest;
+  r->file.mount = file->mount;
+  r->file.host_file = file->host_file;
+  r->offset = offset;
+  r->buffer = buffer;
+  r->length = length;
+  r->event = event;
+  r->io_status = io_status;
+  r->port = file->port;
+  r->key = file->key;
+  r->completion = completion;
+  if (r->port) Objects().ReferenceObject(r->port);
+  if (event) Objects().NtClearEvent(g, event);
+  {
+    std::lock_guard lock(io_mutex_);
+    while (io_threads_.size() < kIoThreads) io_threads_.emplace_back([this] { IoThread(); });
+    io_queue_.push_back(std::move(r));
+    ++io_in_flight_;
+  }
+  reads_queued_.fetch_add(1, std::memory_order_relaxed);
+  io_work_.notify_one();
+  queued = true;
+  return kStatusPending;
+}
+
+void FileSystem::IoThread() {
+  for (;;) {
+    std::shared_ptr<Request> r;
+    bool cancelled = false;
+    {
+      std::unique_lock lock(io_mutex_);
+      io_work_.wait(lock, [this] { return io_stop_ || (!io_hold_ && !io_queue_.empty()); });
+      if (io_queue_.empty() || io_hold_) return;
+      r = std::move(io_queue_.front());
+      io_queue_.pop_front();
+      cancelled = r->cancelled;
+    }
+    if (cancelled) {
+      Complete(*r, kStatusCancelled, 0);
+      continue;
+    }
+    BeforeGuestWrite(r->buffer, r->length);
+    bool usable = false;
+    const uint32_t done = ReadHost(r->file, r->offset, r->g.host(r->buffer), r->length, usable);
+    LogRead(r->file, r->offset, r->length, done, usable);
+    Complete(*r, !done && usable ? kStatusEndOfFile : kStatusSuccess, done);
+  }
+}
+
+// The I/O status block last of what the title reads, then what wakes it.
+void FileSystem::Complete(Request& r, uint32_t status, uint32_t done) {
+  StoreStatus(r.g, r.io_status, status, done);
+  if (r.event) Objects().NtSetEvent(r.g, r.event, 0);
+  if (r.port) {
+    Objects().QueueCompletion(r.port, r.key, r.completion.apc_context, status, done);
+    Objects().DereferenceObject(r.g, r.port);
+  }
+  if (r.completion.apc_routine) Threads().QueueIoApc(r.completion.thread, r.completion.apc_routine, r.completion.apc_context, r.io_status, status);
+  {
+    std::lock_guard lock(io_mutex_);
+    --io_in_flight_;
+  }
+  io_idle_.notify_all();
+}
+
+void FileSystem::CancelQueued(uint32_t object) {
+  std::lock_guard lock(io_mutex_);
+  for (const auto& r : io_queue_) {
+    if (r->object == object) r->cancelled = true;
+  }
+}
+
+size_t FileSystem::reads_in_flight() const {
+  std::lock_guard lock(io_mutex_);
+  return io_in_flight_;
+}
+
+void FileSystem::HoldIo(bool hold) {
+  {
+    std::lock_guard lock(io_mutex_);
+    io_hold_ = hold;
+  }
+  io_work_.notify_all();
+}
+
+void FileSystem::DrainIo() {
+  std::unique_lock lock(io_mutex_);
+  io_idle_.wait(lock, [this] { return io_in_flight_ == 0; });
 }
 
 // --- the Win32 file calls XAM exports, on the same open files ---------------------------------------------------
