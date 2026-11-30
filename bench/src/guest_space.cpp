@@ -71,6 +71,32 @@ void GuestSpace::Watch(uint32_t begin, uint32_t end) {
   if (run != UINT32_MAX) protect(run, end);
 }
 
+void GuestSpace::BeforeLayerWrite(uint32_t address, uint32_t length) {
+  const uint8_t* host = base_ + address;
+  for (uint8_t* view : views_) {
+    if (host < view || host >= view + kPhysicalBytes) continue;
+    const uint32_t begin = uint32_t(host - view) & ~(kPage - 1);
+    const uint32_t end = std::min<uint32_t>(kPhysicalBytes, (uint32_t(host - view) + length + kPage - 1) & ~(kPage - 1));
+    uint32_t first = end, last = begin, run = UINT32_MAX;
+    auto open = [&](uint32_t from, uint32_t to) {
+      DWORD old;
+      for (uint8_t* v : views_) VirtualProtect(v + from, to - from, PAGE_READWRITE, &old);
+    };
+    for (uint32_t p = begin; p < end; p += kPage) {
+      const bool was = watched_[p / kPage].exchange(0) == 1;
+      if (was) first = std::min(first, p), last = p + kPage;
+      if (was && run == UINT32_MAX) run = p;
+      if (!was && run != UINT32_MAX) open(run, p), run = UINT32_MAX;
+    }
+    if (run != UINT32_MAX) open(run, end);
+    if (first < last) {
+      layer_writes_.fetch_add(1, std::memory_order_relaxed);
+      if (hook_) hook_(first, last);
+    }
+    return;
+  }
+}
+
 bool GuestSpace::OnFault(uint8_t* address, bool write) {
   if (address >= base_ && address < base_ + kVirtualEnd) {
     uint8_t* chunk = base_ + ((address - base_) & ~uint64_t(kCommitChunk - 1));

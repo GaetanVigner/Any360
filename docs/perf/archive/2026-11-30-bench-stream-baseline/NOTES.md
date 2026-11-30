@@ -47,7 +47,7 @@ frame: `NtReadFile` 0.36-0.42, waits 0.001, `LDIDecompress` 0.32-0.40, churn 0.1
 any360::sys completes every transfer inside the call (`FileSystem::ReadFile`): an asynchronous file answers
 STATUS_PENDING (all 4 reads a frame), but the bytes are there and the event set before the call returns. So the title
 issues four reads before its wait and the wait costs 0.001 ms: the reads' whole cost is inside `NtReadFile`, on the
-calling thread. Nothing overlaps the title's other work.
+calling thread. Nothing overlaps the title's other work. Real asynchronous I/O (the transfer on another thread, the event or the port packet when it ends) is a separate item, for later.
 
 ## Where the time goes (watched against unwatched, 0xC000 + Radeon, 3 v 3, `watched-vs-unwatched-0xC000/`)
 

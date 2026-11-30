@@ -24,7 +24,11 @@ class GuestSpace {
   // Arms the one-shot write watch over physical [begin, end).
   void Watch(uint32_t begin, uint32_t end);
   void SetWriteHook(std::function<void(uint32_t, uint32_t)> hook) { hook_ = std::move(hook); }
+  // any360::sys's guest write hook (any360/sys/guest_writes.h): the watched pages of guest [address, address + length)
+  // opened for writing and reported to the write hook as one range, before the layer writes them.
+  void BeforeLayerWrite(uint32_t address, uint32_t length);
   uint64_t write_faults() const { return faults_.load(std::memory_order_relaxed); }
+  uint64_t layer_writes() const { return layer_writes_.load(std::memory_order_relaxed); }  // ranges BeforeLayerWrite reported
   uint64_t committed_pages() const { return committed_.load(std::memory_order_relaxed); }
 
  private:
@@ -38,7 +42,7 @@ class GuestSpace {
   uint8_t* views_[3] = {};
   std::atomic<uint8_t>* watched_ = nullptr;  // a byte a 4 KB physical page
   std::function<void(uint32_t, uint32_t)> hook_;
-  std::atomic<uint64_t> faults_{0}, committed_{0};
+  std::atomic<uint64_t> faults_{0}, committed_{0}, layer_writes_{0};
 };
 
 }  // namespace any360::bench

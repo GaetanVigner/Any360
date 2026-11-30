@@ -21,6 +21,7 @@
 #include "any360/sys/files.h"
 #include "any360/sys/graphics.h"
 #include "any360/sys/guest.h"
+#include "any360/sys/guest_writes.h"
 #include "any360/sys/memory.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
@@ -1008,6 +1009,9 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
 #endif
   sys::Audio().Start();
   sys::Graphics().StartVblank(options.vblank_hz);
+  sys::SetGuestWriteHook([](uint32_t address, uint32_t length, void* user) {
+    static_cast<GuestSpace*>(user)->BeforeLayerWrite(address, length);
+  }, &space);
   if (options.stream) {
     std::error_code made;
     std::filesystem::create_directories(options.cache, made);
@@ -1097,6 +1101,8 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
     result.query_polls = double(title.query_polls) / double(title.query_frames);
   }
   result.write_faults = space.write_faults();
+  result.layer_writes = space.layer_writes();
+  sys::SetGuestWriteHook(nullptr, nullptr);
   const double frames = std::max(1u, result.frames);
   result.main_ms = title.main_ns / frames / 1e6;
   result.render_ms = title.render_ns / frames / 1e6;
