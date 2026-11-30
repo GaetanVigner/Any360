@@ -990,6 +990,62 @@ int main(int argc, char** argv) {
       CHECK(wrong == 0);
     }
   }
+  // A texture read of memory a resolve still writes waits for that resolve's batch only. With each batch's completion
+  // held 300 ms after its submission (SetCompletionDelay, a GPU that far behind), a small resolve is written back
+  // once its batch has run; a later kick fills another batch; a linear texture over the resolve's destination (read
+  // from memory, not from the resolve's image) then waits for the first batch, not for every batch (no WaitIdle):
+  // the second is still in flight, and memory holds the resolve's bytes.
+  {
+    const uint32_t rect = kVertices + 0x800, resolved = 0xC8000;
+    std::memset(g_memory + resolved, 0xCD, kSize * kSize * 4);
+    renderer.WaitIdle();
+    renderer.SetCompletionDelay(std::chrono::milliseconds(300));
+    CHECK(renderer.ClearColor(color0, black));
+    s.Defaults();
+    s.Vertices(0);
+    s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(1.0f), Bits(0.0f), Bits(1.0f), Bits(0.0f)});
+    s.DrawAuto(kTriangleStrip, 4);
+    s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+    s.Put({Type0(0x2318, 4), 0u, resolved, kSize | kSize << 16, 6u << 7});  // colour 0 to k_8_8_8_8, no swap
+    s.Reg(0x2208, 6);
+    s.DrawAuto(8, 3);
+    s.Reg(0x2208, 4);
+    s.Run();
+    renderer.Flush();
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));  // the next batch completes 150 ms after it
+    s.Vertices(1);
+    s.DrawAuto(kTriangleStrip, 4);
+    s.Run();
+    renderer.Flush();
+    const vk::RendererStats before = renderer.stats();
+    const uint32_t fetch[6] = {2u | (kSize / 32) << 22, resolved | 6u, (kSize - 1) | (kSize - 1) << 13, 0x688u << 1, 0, 1u << 9};
+    std::string error;
+    const auto read_start = std::chrono::steady_clock::now();
+    const bool viewed = renderer.texture_cache() &&
+                        renderer.texture_cache()->View(fetch, vk::TextureCache::ViewType::k2DArray, error) != VK_NULL_HANDLE;
+    const double read_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - read_start).count();
+    const size_t in_flight = renderer.batches_in_flight();
+    const vk::RendererStats after = renderer.stats();
+    const uint8_t expect[4] = {255, 0, 255, 0};
+    uint32_t wrong = 0;
+    for (uint32_t y = 0; y < kSize; y += 7) {
+      for (uint32_t x = 0; x < kSize; x += 7) {
+        const uint8_t* texel = g_memory + resolved + vk::TiledOffset2D(int32_t(x), int32_t(y), kSize, 2);
+        for (uint32_t c = 0; c < 4; ++c) wrong += texel[c] != expect[c];
+      }
+    }
+    std::printf("gfx_render_tests: a read of a resolve still in flight: waited %.0f ms, %u wait for its batch, %u for "
+                "every batch, %zu batch(es) still in flight after it, %u wrong bytes\n",
+                read_ms, after.resolve_read_waits - before.resolve_read_waits, after.idle_waits - before.idle_waits,
+                in_flight, wrong);
+    CHECK(viewed);
+    CHECK(after.resolve_read_waits - before.resolve_read_waits == 1);
+    CHECK(after.idle_waits == before.idle_waits);
+    CHECK(in_flight >= 1);
+    CHECK(wrong == 0);
+    renderer.WaitIdle();
+    renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+  }
   // Blending: ONE + ONE over a grey clear: (51, 51, 51) + (51, 102, 0) = (102, 153, 51).
   {
     const float grey[4] = {51 / 255.0f, 51 / 255.0f, 51 / 255.0f, 1};
@@ -2053,10 +2109,11 @@ int main(int argc, char** argv) {
   // and the 256-wide k_8_8_8_8 one of the screen bands (17); the depth-under-colour checks' three depth and three
   // colour surfaces and the unclipped rectangle's two colour surfaces (25); the depth pre-pass check's shorter
   // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28).
-  // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 14 && stats.resolves == 89);
+  // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
+  // texture over the resolve still in flight (15).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 15 && stats.resolves == 90);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
-  // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 89 resolves: the four of the scenarios before (one with an exponent bias on the GPU), the six
+  // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
   // Depth resolve: a quad at depth 0.5 written into the D24S8 surface, its depth resolved to guest memory as k_24_8
   // (depth << 8 | stencil, 8-in-32, tiled), then sampled back as a k_24_8 texture into a 16_16_16_16_FLOAT target.

@@ -625,6 +625,7 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t pitch = 0, endian = 0, x = 0, y = 0, width = 0, height = 0;  // the last resolve's rectangle
     bool stale = false;    // guest memory lacks it (a resolve kept on the GPU only)
     std::atomic<bool> pending{false};  // its write into guest memory is recorded in a batch, done when it has run
+    uint32_t pending_batch = 0;        // that batch
     // What guest memory holds of this destination: the Signature of the last write-back that landed there (0: none).
     // A late read (late_resolve_reads) is only right when it is this resolve's: a destination two resolves share in
     // a frame (Call of Duty: Black Ops's shadow depth, then its colour grading table) holds the other one's texels.

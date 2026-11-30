@@ -415,8 +415,10 @@ bool VulkanRenderer::Initialize() {
         if (r.stale) {
           WriteBackResolved(base, r);
         } else {
-          Flush();  // its write is recorded in a batch: done once that has run
-          WaitIdle();
+          // Its write is recorded in a batch: done once that batch has run (the batches after it may still run).
+          const uint32_t index = r.pending_batch;
+          if (index == current_ && batch_open_) Flush();
+          WaitBatch(index);
         }
       }
     }
@@ -5803,6 +5805,7 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   }
   r.pending = true;
+  r.pending_batch = current_;
   batch().write_backs.push_back(w);
   return true;
 }
