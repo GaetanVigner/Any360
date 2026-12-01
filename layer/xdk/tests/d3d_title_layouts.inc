@@ -181,6 +181,19 @@
        l.gpu_done_frame = 10896u;
        l.query_flags = 10941u;
        l.depth_info = 10376u;
+       l.device_bytes = 16384u;
+       l.bool_constants[0] = 9984u;
+       l.bool_constants[1] = 10000u;
+       l.int_constants[0] = 10016u;
+       l.int_constants[1] = 10080u;
+       l.float_constant_base[0] = 112u;
+       l.float_constant_base[1] = 368u;
+       l.fetch_constants = 1024u;
+       l.vertex_fetch_last = 1784u;
+       l.clip_planes = 10144u;
+       l.index_buffer = 11668u;
+       l.query_block_count = 144u;
+       l.query_bytes = 148u;
        return l;
      }()},
     {"tdu", [] {

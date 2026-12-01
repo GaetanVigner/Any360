@@ -1227,6 +1227,13 @@ void TestTitleBindings() {
     CHECK(t != nullptr);
     if (!t) continue;
     const xdk::D3dLayout& l = t->layout;
+    CHECK(l.device_bytes != 0xFFFFFFFFu && l.device_bytes <= (32u << 10));
+    for (uint32_t at : {l.state_dirty, l.blend_control, l.blend_flags, l.vte_control, l.clip_control, l.mode_control,
+                        l.poly_offset, l.command_cursor, l.command_end, l.begin_end, l.segment, l.segment_top,
+                        l.release_cursor, l.release_end, l.tile_count, l.surfaces, l.viewport_set, l.shader_flags,
+                        l.texture_bound, l.stream_bound, l.vertex_declaration, l.pixel_shader, l.vertex_shader}) {
+      if (at != 0xFFFFFFFFu) CHECK(at + 4 <= l.device_bytes);
+    }
     std::mt19937_64 rng(seed);
     uint64_t taken = 0, calls = 0;
     for (Bound n : b.natives) {
