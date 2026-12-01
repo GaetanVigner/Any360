@@ -122,8 +122,9 @@ void Raced(uint32_t waits, bool noise) {
   done = true;
   writer.join();
   other.join();
-  CHECK(timed_out == 0);
-  CHECK(steady_clock::now() - start < seconds(5));
+  CHECK(timed_out == 0);  // no wake was lost
+  // A hang detector, not a speed check: under build load on shared cores the waits took over 5 s now and then.
+  CHECK(steady_clock::now() - start < seconds(60));
   // It slept: the waits were not spun through.
   CHECK(gpu.slept > 0 && steps < uint64_t(waits) * 50);
 }
