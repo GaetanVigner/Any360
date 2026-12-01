@@ -54,6 +54,9 @@ struct TitleResult {
   // audio callback's time a frame (the voices' kicks, decoding included, and their mixing).
   uint64_t xma_frames = 0, xma_short_reads = 0, xma_refills = 0;
   double audio_callback_ms = 0;
+  // --memexport: the frames whose buffer the title read back after their fence, and the elements in them that were
+  // not (index, frame, 20, 30).
+  uint64_t memexport_frames = 0, memexport_wrong = 0;
   // stream, over the measured frames: bytes read and delivered (decompressed), reads, reads answered STATUS_PENDING,
   // reads or decompressions that failed, LZX chunks, the attribute / open / close calls; ns inside the NtReadFile calls,
   // in the waits for them (events, completion port), in LDIDecompress, in the churn's calls; the layer's own file

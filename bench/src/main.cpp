@@ -96,6 +96,7 @@ int main(int argc, char** argv) {
     else if (a == "--gpu-latency-ms") gpu_options.gpu_latency_ms = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--read-resolves") title.city.read_resolves = true;
     else if (a == "--hdr-format") hdr_format = next();
+    else if (a == "--memexport") title.city.memexport = true;
     else if (a == "--json") json = next();
     else if (a == "--cache") title.cache = next();
     else if (a == "--job-workers") title.job_workers = uint32_t(std::strtoul(next(), nullptr, 10));
@@ -243,6 +244,10 @@ int main(int argc, char** argv) {
                   double(c.ns) / 1e6 / n);
     }
   }
+  if (title.city.memexport) {
+    std::printf("any360_bench: memexport: %u elements a frame, %llu frames read back after their fence, %llu wrong elements\n",
+                kMemexportElements, (unsigned long long)result.memexport_frames, (unsigned long long)result.memexport_wrong);
+  }
   std::printf("any360_bench: a frame's renderer paths: %s\n", s.profile.c_str());
   if (!s.shader_times.empty()) std::printf("any360_bench: GPU time by pixel shader (ANY360_DRAW_TIMING): %s\n", s.shader_times.c_str());
   std::printf("any360_bench: hashes: command stream %s, audio %s\n", Hex(result.pm4_hash).c_str(), Hex(result.audio_hash).c_str());
@@ -283,6 +288,7 @@ int main(int argc, char** argv) {
     std::ofstream out(write_expected);
     if (scene != "city") out << "scene " << scene << "\nsamples " << title.city.samples << "\n";
     if (title.city.hdr) out << "hdr " << title.city.hdr << "\n";
+    if (title.city.memexport) out << "memexport 1\n";
     out << "frames " << title.frames << "\nobjects " << title.city.objects << "\npm4_hash " << Hex(result.pm4_hash)
         << "\naudio_hash " << Hex(result.audio_hash);
     if (title.stream) out << "\nstream_hash " << Hex(result.stream_hash);
@@ -311,8 +317,9 @@ int main(int argc, char** argv) {
   const std::string expected_scene = value("scene").empty() ? "city" : value("scene");
   const std::string expected_samples = value("samples").empty() ? "1" : value("samples");
   const std::string expected_hdr = value("hdr").empty() ? "0" : value("hdr");
+  const bool expected_memexport = value("memexport") == "1";
   expect(expected_scene == scene && expected_samples == std::to_string(title.city.samples) &&
-             expected_hdr == std::to_string(title.city.hdr) &&
+             expected_hdr == std::to_string(title.city.hdr) && expected_memexport == title.city.memexport &&
              value("frames") == std::to_string(title.frames) && value("objects") == std::to_string(title.city.objects),
          "the expected file's run (" + expected_scene + " " + expected_samples + "x, " + value("frames") + " frames, " +
              value("objects") + " objects) is this run's");
@@ -359,6 +366,11 @@ int main(int argc, char** argv) {
     expect(worst <= 12, "the last frame matches the expected picture (largest difference " + std::to_string(worst) + " of 255)");
   } else {
     expect(false, "the last frame was read back");
+  }
+  if (title.city.memexport) {
+    expect(result.memexport_frames + 2 >= title.frames && result.memexport_wrong == 0,
+           "every frame's memexport buffer read back as written (" + std::to_string(result.memexport_frames) + " frames, " +
+               std::to_string(result.memexport_wrong) + " wrong elements)");
   }
   if (title.city.records) {
     // The same frame as the city's PM4: its expected picture, beside this file.

@@ -31,6 +31,7 @@ struct CityMemory {
   uint32_t queries = 0;  // msaa: the occlusion queries' blocks (QueryBlock)
   uint32_t hdr_scene = 0;               // hdr: the HDR pass's resolve (HdrSize, 8 bytes a texel, tiled)
   uint32_t bloom[4] = {};               // hdr: the bloom chain's resolves (BloomSize)
+  uint32_t memexport[2] = {};           // --memexport: the buffers of even and odd frames (kMemexportBytes each)
 };
 uint32_t GeometryBytes();
 constexpr uint32_t kRectBytes = 64;
@@ -49,7 +50,11 @@ struct CityOptions {
   uint32_t hdr = 0;
   // The records scene: the frame's commands written as Any360's native D3D records (0x7E packets) instead of PM4.
   bool records = false;
+  // --memexport: a vertex shader writes kMemexportElements elements into a buffer through memexport each frame (drawn
+  // without rasterization), which the title reads back once the frame's fence has passed.
+  bool memexport = false;
 };
+constexpr uint32_t kMemexportElements = 1024, kMemexportBytes = kMemexportElements * 16;
 constexpr uint32_t kBloomLevels = 4;
 
 // The msaa scene's occlusion queries: one a texture's buildings and a band, begin and end blocks of 32 bytes (D3D's
@@ -117,7 +122,7 @@ class City {
  private:
   CityOptions options_;
   uint32_t grid_ = 0;
-  std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_;
+  std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_, vs_memexport_;
 };
 
 }  // namespace any360::bench

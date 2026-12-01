@@ -112,6 +112,7 @@ struct Title {
   std::atomic<const char*> sites[2 + kMaxWorkers] = {};
   // msaa: the occlusion queries read (GetData-style), a frame later when the GPU had answered, else two.
   uint64_t queries_read = 0, queries_answered_next_frame = 0, query_samples = 0, query_frames = 0, query_polls = 0;
+  uint64_t memexport_frames = 0, memexport_wrong = 0;
   uint32_t texture_virtual[kTextureCount] = {};
   // stream: the pack's entries, the staging buffer (an entry's LZX chunks), the blob pools, the LDI scratch.
   std::vector<StreamEntry> entries;
@@ -657,6 +658,16 @@ void RenderThread(PPCContext& ctx, uint8_t*) {
       const Site site(kRenderSite, "yielding until the fence of two frames ago");
       while (frame >= 2 && G().Load32(t.fence) < frame - 1) Yield(ctx);
     }
+    if (t.o.city.memexport && frame >= 2) {
+      // The buffer frame - 2 wrote, read back once its fence has passed (this frame writes it again).
+      const uint8_t* buffer = t.mem.physical + t.mem.memexport[frame & 1];
+      for (uint32_t i = 0; i < kMemexportElements; ++i) {
+        float e[4];
+        std::memcpy(e, buffer + 16 * i, 16);
+        t.memexport_wrong += !(e[0] == float(i) && e[1] == float(frame - 2) && e[2] == 20 && e[3] == 30);
+      }
+      ++t.memexport_frames;
+    }
     if (t.o.city.samples > 1) {
       // The occlusion queries of two frames ago, polled as D3D's GetData until every one is answered (a query's
       // counts land with its draws' batch, which may be after the frame's fence), before this frame reuses their
@@ -775,6 +786,9 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   if (c.samples > 1) {
     t.mem.queries = Physical(ctx, misc) + 0x4000;
     t.mem.depth = Physical(ctx, AllocatePhysical(ctx, c.width * c.height * 4));
+  }
+  if (c.memexport) {
+    for (uint32_t& buffer : t.mem.memexport) buffer = Physical(ctx, AllocatePhysical(ctx, kMemexportBytes));
   }
   if (c.hdr) {
     t.mem.hdr_scene = Physical(ctx, AllocatePhysical(ctx, t.city.HdrSceneBytes()));
@@ -1072,6 +1086,7 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   result.audio_hash = sink.hash();
   result.audio_frames = sink.frames();
   result.vblanks = title.vblanks.load();
+  result.memexport_frames = title.memexport_frames, result.memexport_wrong = title.memexport_wrong;
   const XmaVoices::Stats& xma_stats = title.voices.stats();
   result.xma_frames = xma_stats.frames, result.xma_short_reads = xma_stats.short_reads, result.xma_refills = xma_stats.refills;
   result.audio_callback_ms = title.audio_callback_ns / double(std::max<uint64_t>(1, title.audio_frames.load())) / 1e6;

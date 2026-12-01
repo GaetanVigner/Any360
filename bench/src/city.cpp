@@ -368,6 +368,29 @@ City::City(const CityOptions& options) : options_(options) {
     t::PushAluVector(w, uc::AluVectorOpcode::kMul, uint32_t(uc::ExportRegister::kPSColor0), true, 0b1111, {1, true},
                      {0, false});
   }
+  {
+    // The memexport vertex shader: position c2 (nothing drawn: EDRAM mode 0), then
+    // `mad eA, r0.xxxx, c0 (0, 1, 0, 0), c1 (the stream)` and `mad eM0, r0.xxxx, c3 (1, 0, 0, 0), c4 (0, frame, 20, 30)`:
+    // element r0.x (the vertex index) is (index, frame, 20, 30).
+    std::vector<uint32_t> words;
+    t::Alu position;
+    position.vector_mask = 0b1111, position.is_export = true;
+    position.dest = uint32_t(uc::ExportRegister::kVSPosition), position.src1 = position.src2 = {2, false};
+    t::PushAlu(words, position);
+    const uint32_t xxxx = 0 | 3u << 2 | 2u << 4 | 1u << 6;
+    t::Alu address, data;
+    address.vector = data.vector = uc::AluVectorOpcode::kMad;
+    address.vector_mask = data.vector_mask = 0b1111, address.is_export = data.is_export = true;
+    address.dest = uint32_t(uc::ExportRegister::kExportAddress), data.dest = uint32_t(uc::ExportRegister::kExportData0);
+    address.src1 = data.src1 = {0, true}, address.src1_swizzle = data.src1_swizzle = xxxx;
+    address.src2 = {0, false}, address.src3 = {1, false};
+    data.src2 = {3, false}, data.src3 = {4, false};
+    t::PushAlu(words, address);
+    t::PushAlu(words, data);
+    vs_memexport_ = t::BuildCfShader({t::CfAlloc(uc::AllocType::kVsPosition, 0), t::CfExec(uc::ControlFlowOpcode::kExec, 2, 1, 0),
+                                      t::CfAlloc(uc::AllocType::kMemory, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 3, 2, 0)},
+                                     words);
+  }
   ps_plain_ = t::BuildTexturedPixelShader(1);
   ps_constant_ = t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false});
 }
@@ -697,6 +720,19 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
       if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false), bound = true;
       Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, false, options_.hdr ? kHdrGain : 1.0f);
     }
+  }
+  if (options_.memexport) {
+    // This frame's elements into its buffer through memexport, drawn without rasterization (EDRAM mode 0: the
+    // renderer's compute dispatch): kMemexportElements auto-indexed points.
+    const uint32_t dest = m.memexport[frame & 1];
+    s.Shader(0, vs_memexport_);
+    s.Put({Type3(pm4::SET_CONSTANT, 21), 0u << 16 | 0, Bits(0), Bits(1), Bits(0), Bits(0),
+           1u << 30 | dest >> 2, 0x4B000000u, 0x4B0u << 20 | 7u << 16 | 38u << 8, 0x96u << 23 | kMemexportElements,
+           0, 0, 0, 0, Bits(1), Bits(0), Bits(0), Bits(0), Bits(0), Bits(float(frame)), Bits(20), Bits(30)});
+    s.Reg(0x2208, 0);
+    s.Put({Type3(pm4::DRAW_INDX_2, 1), kMemexportElements << 16 | 2u << 6 | 1u});
+    s.Reg(0x2208, 4);
+    s.Shader(0, vs_);
   }
   if (options_.hdr) {
     const uint32_t format = options_.hdr == 2 ? 26 : 32;  // k_16_16_16_16 or k_16_16_16_16_FLOAT texels, 8-in-16
