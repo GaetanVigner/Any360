@@ -776,6 +776,10 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     t.mem.queries = Physical(ctx, misc) + 0x4000;
     t.mem.depth = Physical(ctx, AllocatePhysical(ctx, c.width * c.height * 4));
   }
+  if (c.hdr) {
+    t.mem.hdr_scene = Physical(ctx, AllocatePhysical(ctx, t.city.HdrSceneBytes()));
+    for (uint32_t level = 0; level < kBloomLevels; ++level) t.mem.bloom[level] = Physical(ctx, AllocatePhysical(ctx, City::BloomBytes(level)));
+  }
   Trace("memory", t.ring);
   t.city.Build(t.mem);
   Trace("built", 0);

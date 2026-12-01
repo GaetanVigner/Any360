@@ -388,6 +388,7 @@ RunSummary BenchGpu::Summary() {
   r.texture_uploads = (b.texture_uploads - a.texture_uploads) / n, r.pipelines = (b.pipelines - a.pipelines) / n;
   r.failed = (b.failed - a.failed) / n;
   r.total_failed = b.failed;
+  if (b.failed) r.last_error = s.renderer->last_error();
   {
     auto per = [&](auto field) { return double(b.*field - a.*field) / n; };
     auto gpu_kind = [&](vk::GpuKind k) { return double(b.ns_gpu_kind[k] - a.ns_gpu_kind[k]) / ms; };

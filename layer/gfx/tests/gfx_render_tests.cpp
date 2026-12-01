@@ -2226,6 +2226,32 @@ int main(int argc, char** argv) {
       std::printf("gfx_render_tests: 7e3 resolve clear: %u wrong texels\n", wrong);
       CHECK(wrong == 0);
     }
+    // A resolve clearing a k_16_16_16_16 target: RB_COLOR_CLEAR (components 0 and 1) and RB_COLOR_CLEAR_LO (2 and 3)
+    // land in the target as the same signed 16-bit words (positive, negative, zero and the largest).
+    {
+      const vk::SurfaceKey fixed{1536, kSize, 5, 0};
+      const uint16_t words[4] = {0x1234, 0xC000, 0x0000, 0x7FFF};
+      scenario("16_16_16_16 resolve clear", nullptr, [&] {
+        s.Reg(0x2001, 1536u | 5u << 16);  // RB_COLOR_INFO: base 1536, k_16_16_16_16
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (kVertices + 0x800) | 3, 2u | 6u << 2});  // vf0: the copy rectangle written above
+        // Control (colour 0, clear colour), base, pitch, info (k_16_16_16_16, 8-in-16).
+        s.Put({Type0(0x2318, 4), 0u | 1u << 8, 0xA0000u, 64u | 64u << 16, 1u | 26u << 7});
+        s.Put({Type0(0x231E, 2), uint32_t(words[0]) | uint32_t(words[1]) << 16, uint32_t(words[2]) | uint32_t(words[3]) << 16});
+        s.Reg(0x2208, 6);  // EDRAM copy mode
+        s.DrawAuto(8, 3);
+        s.Reg(0x2208, 4);
+      });
+      std::vector<uint8_t> bytes;
+      CHECK(renderer.ReadBack(fixed, kSize, kSize, bytes));
+      uint32_t wrong = bytes.size() == size_t(kSize) * kSize * 8 ? 0 : 1;
+      for (size_t i = 0; !wrong && i < size_t(kSize) * kSize; ++i) {
+        uint16_t h[4];
+        std::memcpy(h, bytes.data() + 8 * i, 8);
+        for (uint32_t c = 0; c < 4; ++c) wrong += h[c] != words[c];
+      }
+      std::printf("gfx_render_tests: 16_16_16_16 resolve clear: %u wrong texels (%s)\n", wrong, renderer.last_error().c_str());
+      CHECK(wrong == 0);
+    }
     const uint32_t rect = kVertices + 0x800, quad = kVertices + 0x400, resolved = 0x90000;
     std::memset(g_memory + resolved, 0xCD, 64 * 64 * 4);
     scenario("depth resolve", nullptr, [&] {

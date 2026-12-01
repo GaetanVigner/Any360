@@ -25,6 +25,11 @@ constexpr uint32_t kBoxFirst = 0, kGroundFirst = kBoxVertices, kBillboardFirst =
 constexpr uint32_t kBoxIndexFirst = 0, kGroundIndexFirst = kBoxIndices, kBillboardIndexFirst = kBoxIndices + kQuadIndices;
 constexpr uint32_t kMainColorTile = 0, kMainDepthTile = 720, kMinimapTile = 1440;
 constexpr float kSpacing = 10.0f;
+// hdr: the resolve rectangles (the HDR pass, then each bloom level) after the msaa bands'; the buildings' gain into
+// the HDR target, its resolve's exponent bias, and the tonemap's exposure and bloom weights.
+constexpr uint32_t kHdrRects = 0x200, kBloomDepthTile = 1600;
+constexpr float kHdrGain = 3.0f, kExposure = 1.2f, kBloomWeights[kBloomLevels] = {0.3f, 0.2f, 0.15f, 0.1f};
+constexpr int32_t kHdrBias = -2;
 
 uint32_t Hash(uint32_t x) {
   x ^= x >> 16;
@@ -138,6 +143,23 @@ void TextureFetch(Pm4& s, uint32_t base, TextureKind kind, uint32_t size, bool c
          0x688u << 1 | 1u << 19 | 1u << 21, 0, 1u << 9});
 }
 
+// A clamped, filtered, tiled texture of any format: `pitch` texels a row (a multiple of 32).
+void TextureFetchAt(Pm4& s, uint32_t base, uint32_t format, uint32_t endian, uint32_t width, uint32_t height, uint32_t pitch) {
+  s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | (pitch / 32) << 22 | 1u << 31,
+         format | endian << 6 | base, (width - 1) | (height - 1) << 13, 0x688u << 1 | 1u << 19 | 1u << 21, 0, 1u << 9});
+}
+
+// A resolve of the colour surface to `dest` (RB_COPY_DEST_INFO `dest_info`: endian, format, exponent bias); `clear`:
+// its colour (black, both words of a 64-bit target) and depth cleared after.
+void ResolveTo(Pm4& s, uint32_t rect, uint32_t dest, uint32_t pitch, uint32_t height, uint32_t dest_info, bool clear) {
+  s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+  s.Put({Type0(0x2318, 4), clear ? (1u << 8 | 1u << 9) : 0u, dest, pitch | height << 16, dest_info});
+  s.Put({Type0(0x231D, 3), 0xFFFFFF00, 0, 0});  // RB_DEPTH_CLEAR, RB_COLOR_CLEAR, RB_COLOR_CLEAR_LO
+  s.Reg(0x2208, 6);
+  s.Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 8});
+  s.Reg(0x2208, 4);
+}
+
 // The pass's fixed state: surfaces, viewport, scissors, depth and blending.
 void PassState(Pm4& s, uint32_t pitch, uint32_t height, uint32_t color_tile, uint32_t depth_tile, bool depth) {
   s.Put({Type0(0x2000, 3), pitch, color_tile, depth_tile});  // RB_SURFACE_INFO, RB_COLOR_INFO (k_8_8_8_8), RB_DEPTH_INFO (24_8)
@@ -168,12 +190,14 @@ void Resolve(Pm4& s, uint32_t rect, uint32_t dest, uint32_t pitch, uint32_t heig
   s.Reg(0x2208, 4);
 }
 
-// `predicated`: the draw runs only in the bins SET_BIN_MASK and SET_BIN_SELECT share (predicated tiling).
-void Draw(Pm4& s, const uint32_t* matrix, uint32_t tint, uint32_t index_base, uint32_t count, bool predicated = false) {
+// `predicated`: the draw runs only in the bins SET_BIN_MASK and SET_BIN_SELECT share (predicated tiling). `gain`
+// scales the tint (above 1 in an HDR target).
+void Draw(Pm4& s, const uint32_t* matrix, uint32_t tint, uint32_t index_base, uint32_t count, bool predicated = false,
+          float gain = 1.0f) {
   s.Put({Type3(pm4::SET_CONSTANT, 17), 0u << 16 | 0});
   s.Raw(matrix, kMatrixWords);
-  s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits((tint & 0xFF) / 255.0f), Bits(((tint >> 8) & 0xFF) / 255.0f),
-         Bits(((tint >> 16) & 0xFF) / 255.0f), Bits(1)});
+  s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits((tint & 0xFF) / 255.0f * gain),
+         Bits(((tint >> 8) & 0xFF) / 255.0f * gain), Bits(((tint >> 16) & 0xFF) / 255.0f * gain), Bits(1)});
   s.Put({Type3(pm4::DRAW_INDX, 4, predicated), 0, 4u | 0u << 6 | count << 16, index_base, count | 1u << 30});
 }
 
@@ -322,6 +346,15 @@ void City::Build(const CityMemory& m) const {
   for (uint32_t r = 0; r < 2; ++r) {
     for (uint32_t i = 0; i < 6; ++i) StoreBe32(m.physical + m.rects + 32 * r + 4 * i, Bits(rects[r][i]));
   }
+  if (options_.hdr) {
+    uint32_t w, h, pitch;
+    HdrSize(w, h);
+    for (uint32_t r = 0; r <= kBloomLevels; ++r) {
+      if (r) BloomSize(r - 1, w, h, pitch);
+      const float rect[6] = {0, 0, float(w), 0, float(w), float(h)};
+      for (uint32_t i = 0; i < 6; ++i) StoreBe32(m.physical + m.rects + kHdrRects + 32 * r + 4 * i, Bits(rect[i]));
+    }
+  }
   for (uint32_t band = 0; options_.samples > 1 && band < Bands(); ++band) {
     uint32_t top, rows;
     Band(band, top, rows);
@@ -419,8 +452,30 @@ void TiledPassState(Pm4& s, uint32_t width, uint32_t height, uint32_t top, uint3
   s.Reg(0x2205, 1u << 16);  // PA_SU_SC_MODE_CNTL: the window offset moves vertices
 }
 
+void City::HdrSize(uint32_t& width, uint32_t& height) const {
+  width = options_.hdr == 2 ? 960 : options_.width;
+  height = options_.hdr == 2 ? 544 : options_.height;
+}
+
+void City::BloomSize(uint32_t level, uint32_t& width, uint32_t& height, uint32_t& pitch) {
+  width = 640 >> level, height = 360 >> level;
+  pitch = (width + 31) & ~31u;
+}
+
+uint32_t City::HdrSceneBytes() const {
+  uint32_t w, h;
+  HdrSize(w, h);
+  return w * ((h + 31) & ~31u) * 8;
+}
+
+uint32_t City::BloomBytes(uint32_t level) {
+  uint32_t w, h, pitch;
+  BloomSize(level, w, h, pitch);
+  return pitch * ((h + 31) & ~31u) * 8;
+}
+
 uint32_t City::MaxFrameDwords() const {
-  const uint32_t one_pass = (2 * options_.objects + 8) * 40 + 8192;
+  const uint32_t one_pass = (2 * options_.objects + 8) * 40 + 8192 + (options_.hdr ? 2048 : 0);
   return options_.samples > 1 ? one_pass + (options_.objects + 8) * 48 * Bands() : one_pass;
 }
 
@@ -542,7 +597,15 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     s.Put({Type0(0x2080, 1), 0});
     return s.n;
   }
-  PassState(s, width, height, kMainColorTile, kMainDepthTile, true);
+  uint32_t hdr_width = width, hdr_height = height;
+  if (options_.hdr) {
+    // The HDR pass: k_16_16_16_16 or k_2_10_10_10_FLOAT colour, its depth after it.
+    HdrSize(hdr_width, hdr_height);
+    const uint32_t depth_tile = hdr_width * hdr_height * (options_.hdr == 2 ? 8 : 4) / 5120;
+    PassState(s, hdr_width, hdr_height, (options_.hdr == 2 ? 5u : 3u) << 16 | kMainColorTile, depth_tile, true);
+  } else {
+    PassState(s, width, height, kMainColorTile, kMainDepthTile, true);
+  }
   vertices();
   {
     const float extent = grid_ * kSpacing, angle = float(frame) * 0.003f, radius = extent * 0.55f;
@@ -564,8 +627,46 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     for (uint32_t i = 0; i < options_.objects; ++i) {
       if (!slots[i].visible || Be(slots[i].texture) != texture) continue;
       if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false), bound = true;
-      Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices);
+      Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, false, options_.hdr ? kHdrGain : 1.0f);
     }
+  }
+  if (options_.hdr) {
+    const uint32_t format = options_.hdr == 2 ? 26 : 32;  // k_16_16_16_16 or k_16_16_16_16_FLOAT texels, 8-in-16
+    // The HDR pass resolved with its exponent bias, its colour and depth cleared after.
+    ResolveTo(s, m.rects + kHdrRects, m.hdr_scene, hdr_width, hdr_height,
+              1u | format << 7 | (uint32_t(kHdrBias) & 0x3F) << 16, true);
+    // The bloom chain: each level a pass at half the size before, the level before sampled (filtered), resolved.
+    Mat screen;  // the billboard quad over the whole target: clip (2x, 2y - 1, w, w)
+    screen.m[0][0] = 2, screen.m[1][1] = 2, screen.m[1][3] = -1, screen.m[2][3] = 1, screen.m[3][3] = 1;
+    uint32_t quad[kMatrixWords];
+    screen.Store(quad);
+    const uint32_t board_indices = m.geometry + kIndexOffset + 2 * kBillboardIndexFirst;
+    s.Shader(1, ps_tint_);
+    uint32_t source = m.hdr_scene, source_width = hdr_width, source_height = hdr_height, source_pitch = hdr_width;
+    for (uint32_t level = 0; level < kBloomLevels; ++level) {
+      uint32_t w, h, pitch;
+      BloomSize(level, w, h, pitch);
+      PassState(s, w, h, (options_.hdr == 2 ? 5u : 3u) << 16 | kMainColorTile, kBloomDepthTile, false);
+      vertices();  // a resolve's rectangle replaced them
+      TextureFetchAt(s, source, format, 1, source_width, source_height, source_pitch);
+      Draw(s, quad, 0xFFFFFFFF, board_indices, kQuadIndices);
+      ResolveTo(s, m.rects + kHdrRects + 32 * (1 + level), m.bloom[level], pitch, h, 1u | format << 7, false);
+      source = m.bloom[level], source_width = w, source_height = h, source_pitch = pitch;
+    }
+    // The tonemap into the 8888 target: the scene times its exposure (the bias undone, clamped by the target), each
+    // bloom level added (blending one, one), then resolved to the front buffer as the city is.
+    PassState(s, width, height, kMainColorTile, kMainDepthTile, false);
+    vertices();
+    TextureFetchAt(s, m.hdr_scene, format, 1, hdr_width, hdr_height, hdr_width);
+    Draw(s, quad, 0xFFFFFFFF, board_indices, kQuadIndices, false, kExposure);
+    s.Reg(0x2201, 0x01010101);  // RB_BLENDCONTROL0: one + one
+    for (uint32_t level = 0; level < kBloomLevels; ++level) {
+      uint32_t w, h, pitch;
+      BloomSize(level, w, h, pitch);
+      TextureFetchAt(s, m.bloom[level], format, 1, w, h, pitch);
+      Draw(s, quad, 0xFFFFFFFF, board_indices, kQuadIndices, false, kBloomWeights[level]);
+    }
+    s.Reg(0x2201, 0x00010001);
   }
   Resolve(s, m.rects, m.front, width, height, true, 0xFF9A7A50);
   return s.n;

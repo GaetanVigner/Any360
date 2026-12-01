@@ -5337,6 +5337,11 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
         case 6: case 7:  // 16-bit float
           for (uint32_t j = 0; j < 4; ++j) color_value.color.float32[j] = HalfToFloat(uint16_t(clear >> (16 * j)));
           break;
+        case 4: case 5:  // 16_16 and 16_16_16_16: signed 16-bit words, which the host's SNORM texels hold as they are
+          for (uint32_t j = 0; j < (source_key.format == 5 ? 4u : 2u); ++j) {
+            color_value.color.float32[j] = std::max(float(int16_t(uint16_t(clear >> (16 * j)))) / 32767.0f, -1.0f);
+          }
+          break;
         case 14:
           color_value.color.float32[0] = std::bit_cast<float>(uint32_t(clear));
           break;

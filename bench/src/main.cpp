@@ -1,7 +1,7 @@
 // any360_bench: Any360's own benchmark title (docs/BENCH.md). Scripted, deterministic scenes run on any360::sys and
 // any360::gfx the way a recompiled title runs on them, headless or in a window, with the frame report titles give.
 //
-//   any360_bench [--scene city|msaa|xma|stream|jobs] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
+//   any360_bench [--scene city|msaa|xma|stream|jobs|hdr] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
 //                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
@@ -67,7 +67,7 @@ std::string Hex(uint64_t v) {
 int main(int argc, char** argv) {
   TitleOptions title;
   GpuOptions gpu_options;
-  std::string scene = "city", json, check, write_expected, screenshot;
+  std::string scene = "city", json, check, write_expected, screenshot, hdr_format = "7e3";
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     auto next = [&]() -> const char* { return i + 1 < argc ? argv[++i] : ""; };
@@ -95,6 +95,7 @@ int main(int argc, char** argv) {
     else if (a == "--scale") gpu_options.scale = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--gpu-latency-ms") gpu_options.gpu_latency_ms = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--read-resolves") title.city.read_resolves = true;
+    else if (a == "--hdr-format") hdr_format = next();
     else if (a == "--json") json = next();
     else if (a == "--cache") title.cache = next();
     else if (a == "--job-workers") title.job_workers = uint32_t(std::strtoul(next(), nullptr, 10));
@@ -119,12 +120,19 @@ int main(int argc, char** argv) {
     if (title.stream && title.cache.empty()) {
       title.cache = (std::filesystem::absolute(argv[0]).parent_path() / "bench_cache").string();
     }
+  } else if (scene == "hdr") {
+    title.city.samples = 1;
+    if (hdr_format != "7e3" && hdr_format != "16") {
+      std::printf("any360_bench: unknown --hdr-format %s (7e3, 16)\n", hdr_format.c_str());
+      return 2;
+    }
+    title.city.hdr = hdr_format == "16" ? 2 : 1;
   } else if (scene == "xma") {
     title.city.samples = 1;
     title.xma = true;
     title.audio_hash_frames = 256;
   } else {
-    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream, jobs)\n", scene.c_str());
+    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream, jobs, hdr)\n", scene.c_str());
     return 2;
   }
   if (!check.empty() || !write_expected.empty()) {
@@ -271,6 +279,7 @@ int main(int argc, char** argv) {
   if (!write_expected.empty()) {
     std::ofstream out(write_expected);
     if (scene != "city") out << "scene " << scene << "\nsamples " << title.city.samples << "\n";
+    if (title.city.hdr) out << "hdr " << title.city.hdr << "\n";
     out << "frames " << title.frames << "\nobjects " << title.city.objects << "\npm4_hash " << Hex(result.pm4_hash)
         << "\naudio_hash " << Hex(result.audio_hash);
     if (title.stream) out << "\nstream_hash " << Hex(result.stream_hash);
@@ -283,6 +292,7 @@ int main(int argc, char** argv) {
     out << "\n";
     std::printf("any360_bench: expected values written to %s\n", write_expected.c_str());
   }
+  if (s.total_failed) std::printf("any360_bench: the renderer's last error: %s\n", s.last_error.c_str());
   if (check.empty()) return s.total_failed ? 1 : 0;
 
   int failures = 0;
@@ -297,7 +307,9 @@ int main(int argc, char** argv) {
   };
   const std::string expected_scene = value("scene").empty() ? "city" : value("scene");
   const std::string expected_samples = value("samples").empty() ? "1" : value("samples");
+  const std::string expected_hdr = value("hdr").empty() ? "0" : value("hdr");
   expect(expected_scene == scene && expected_samples == std::to_string(title.city.samples) &&
+             expected_hdr == std::to_string(title.city.hdr) &&
              value("frames") == std::to_string(title.frames) && value("objects") == std::to_string(title.city.objects),
          "the expected file's run (" + expected_scene + " " + expected_samples + "x, " + value("frames") + " frames, " +
              value("objects") + " objects) is this run's");

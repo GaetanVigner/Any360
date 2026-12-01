@@ -55,6 +55,7 @@ struct RunSummary {
   // Occlusion queries timed a frame, from their end (EVENT_WRITE_ZPD) to their counts written: median and max.
   double queries_timed = 0, query_latency_median_ms = 0, query_latency_max_ms = 0;
   uint64_t total_failed = 0;
+  std::string last_error;  // the renderer's, when a draw failed
   std::string device;
 };
 

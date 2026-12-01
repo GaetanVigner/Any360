@@ -29,6 +29,8 @@ struct CityMemory {
   uint32_t rects = 0;    // the resolve rectangles (main, minimap, then the bands')
   uint32_t depth = 0;    // msaa: the main pass's depth resolved, band by band
   uint32_t queries = 0;  // msaa: the occlusion queries' blocks (QueryBlock)
+  uint32_t hdr_scene = 0;               // hdr: the HDR pass's resolve (HdrSize, 8 bytes a texel, tiled)
+  uint32_t bloom[4] = {};               // hdr: the bloom chain's resolves (BloomSize)
 };
 uint32_t GeometryBytes();
 constexpr uint32_t kRectBytes = 64;
@@ -41,7 +43,12 @@ struct CityOptions {
   // The billboard reads the minimap's resolve through memory (a linear fetch over its destination) instead of the
   // resolve's image: each frame's texture read waits for the resolve's write into guest memory.
   bool read_resolves = false;
+  // The hdr scene: 0 none; 1 the city into a k_2_10_10_10_FLOAT target; 2 into a k_16_16_16_16 one (960x544, which
+  // EDRAM holds at 8 bytes a pixel with its depth). Resolved with an exponent bias, a bloom chain of 4 downsampling
+  // passes each resolved and sampled back, then a tonemap pass into the 8888 front buffer.
+  uint32_t hdr = 0;
 };
+constexpr uint32_t kBloomLevels = 4;
 
 // The msaa scene's occlusion queries: one a texture's buildings and a band, begin and end blocks of 32 bytes (D3D's
 // layout: Total, ZFail, ZPass, StencilFail; A and B), two sets used by alternate frames.
@@ -93,6 +100,12 @@ class City {
   static uint32_t QueryBlock(const CityMemory& m, uint32_t frame, uint32_t band, uint32_t group, bool end);
   // Polls `frame`'s queries as D3D's GetData does: the end blocks the GPU has written and their counts.
   QueryResults ReadQueries(const CityMemory& m, uint32_t frame) const;
+  // hdr: the HDR pass's size; bloom level `level`'s size and its resolve's pitch (texels, a multiple of 32).
+  void HdrSize(uint32_t& width, uint32_t& height) const;
+  static void BloomSize(uint32_t level, uint32_t& width, uint32_t& height, uint32_t& pitch);
+  // The bytes of the hdr scene's resolve and of a bloom level's (8 bytes a texel, rows padded to 32).
+  uint32_t HdrSceneBytes() const;
+  static uint32_t BloomBytes(uint32_t level);
   // The swap's front buffer fetch constant (6 dwords, the front buffer's virtual address), as a title gives VdSwap.
   void FrontBufferFetch(uint32_t front_virtual, uint32_t out[6]) const;
 
