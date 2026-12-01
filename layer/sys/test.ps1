@@ -90,6 +90,21 @@ try {
     if ($LASTEXITCODE) { throw "xdk_d3d_state_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'cpu/cpu_isa_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "cpu_isa_tests failed ($LASTEXITCODE)" }
+    $cpuImports = Join-Path $BuildDir 'cpu/cpu_imports_tests.exe'
+    if (Test-Path $cpuImports) {
+        & $cpuImports | Out-Host
+        if ($LASTEXITCODE) { throw "cpu_imports_tests failed ($LASTEXITCODE)" }
+    }
+    $cpuBind = Join-Path $BuildDir 'cpu/cpu_bind_tests.exe'
+    if (Test-Path $cpuBind) {
+        & $cpuBind | Out-Host
+        if ($LASTEXITCODE) { throw "cpu_bind_tests failed ($LASTEXITCODE)" }
+    }
+    $cpuIsaRex = Join-Path $BuildDir 'cpu/cpu_isa_tests_rex.exe'
+    if (Test-Path $cpuIsaRex) {
+        & $cpuIsaRex | Out-Host
+        if ($LASTEXITCODE) { throw "cpu_isa_tests_rex failed ($LASTEXITCODE)" }
+    }
     foreach ($cpuE2e in Get-ChildItem (Join-Path $BuildDir 'cpu') -Filter 'cpu_e2e_tests*.exe' -ErrorAction SilentlyContinue) {
         & $cpuE2e.FullName | Out-Host
         if ($LASTEXITCODE) { throw "$($cpuE2e.BaseName) failed ($LASTEXITCODE)" }

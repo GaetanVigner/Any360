@@ -12,7 +12,8 @@ namespace any360::cpu::test {
 
 inline uint64_t g_indirect_calls = 0;
 
-inline void IndirectCall(any360::xdk::ppc_model::Ctx& ctx, const any360::xdk::Memory& base, uint32_t target) {
+template <typename C>
+void IndirectCall(C& ctx, const any360::xdk::Memory& base, uint32_t target) {
   ++g_indirect_calls;
   ctx.r3.u64 = DataWord(Hash(target, uint32_t(ctx.lr)));
   any360::xdk::ppc_model::Store32(base, kWindow + 0x40 + (target & 0xFC), uint32_t(ctx.lr));

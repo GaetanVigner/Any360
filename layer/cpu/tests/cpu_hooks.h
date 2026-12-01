@@ -1,7 +1,8 @@
 // The tests' runtime behind the instructions the translator leaves to the including code: the global lock of
 // mfmsr / mtmsrd (ANY360_CPU_CHECK_GLOBAL_LOCK, ANY360_CPU_ENTER_GLOBAL_LOCK, ANY360_CPU_LEAVE_GLOBAL_LOCK, and
 // ANY360_CPU_GLOBAL_LOCK_STATE for the sections that hold only a reservation), the time base of mftb
-// (ANY360_CPU_QUERY_TIMEBASE), traps (ANY360_CPU_TRAP) and calls to imports (ANY360_CPU_CALL_IMPORT). Stand-ins that keep
+// (ANY360_CPU_QUERY_TIMEBASE), traps (ANY360_CPU_TRAP), calls to imports (ANY360_CPU_CALL_IMPORT) and memory-mapped
+// I/O (ANY360_CPU_MM_LOADn / ANY360_CPU_MM_STOREn). Stand-ins that keep
 // their state per run (ResetHooks() before each version's run) and fold every call and its arguments into a trace, so
 // two versions of a function compare by the hooks they called, in order: the global lock's calls into g_lock_trace,
 // the others into g_hook_trace. An import
@@ -19,6 +20,7 @@ namespace any360::cpu::test {
 struct HookCounts {
   uint64_t lock_checks = 0, lock_enters = 0, lock_leaves = 0, lock_states = 0, timebase_reads = 0, traps = 0,
            imports = 0;
+  uint64_t mmio_loads = 0, mmio_stores = 0;
 };
 
 inline uint64_t g_hook_trace = 0;
@@ -72,7 +74,8 @@ inline uint64_t QueryTimebase() {
   return g_timebase;
 }
 
-inline void Trap(any360::xdk::ppc_model::Ctx& ctx, const any360::xdk::Memory&, uint32_t type) {
+template <typename C>
+void Trap(C& ctx, const any360::xdk::Memory&, uint32_t type) {
   ++g_hook_counts.traps;
   FoldHook(5, type, ctx.r3.u64);
 }
@@ -83,13 +86,61 @@ inline uint32_t LibraryId(const char* library) {
   return h;
 }
 
-inline void ImportCall(any360::xdk::ppc_model::Ctx& ctx, const any360::xdk::Memory& base, const char* library,
-                       uint32_t ordinal) {
+template <typename C>
+void ImportCall(C& ctx, const any360::xdk::Memory& base, const char* library, uint32_t ordinal) {
   ++g_hook_counts.imports;
   const uint32_t id = LibraryId(library) ^ (ordinal * 0x9E3779B9u);
   FoldHook(6, id, ctx.lr);
   ctx.r3.u64 = DataWord(Hash(id, uint32_t(ctx.lr)));
   any360::xdk::ppc_model::Store32(base, kWindow + 0x200 + (id & 0xFC), uint32_t(ctx.lr) ^ ordinal);
+}
+
+// A stand-in for the GPU's register window (0x7F000000-0x7FFFFFFF) behind ANY360_CPU_MM_LOADn / ANY360_CPU_MM_STOREn,
+// with the runtime's shape: the address tested at run time, the value as a register holds it (not byte-swapped), a
+// 64-bit access as two 32-bit ones (the high word first), any other address plain memory.
+inline bool IsMmio(uint32_t address) { return address >= 0x7F000000u && address < 0x80000000u; }
+inline uint32_t MmRead(uint32_t address) {
+  ++g_hook_counts.mmio_loads;
+  const uint32_t value = Hash(address, 0x4D4D494Fu);
+  FoldHook(7, address, value);
+  return value;
+}
+inline void MmWrite(uint32_t address, uint32_t value) {
+  ++g_hook_counts.mmio_stores;
+  FoldHook(8, address, value);
+}
+template <typename T>
+T MmLoad(const any360::xdk::Memory& m, uint32_t address) {
+  namespace model = any360::xdk::ppc_model;
+  if (!IsMmio(address)) {
+    if constexpr (sizeof(T) == 1) return model::Load8(m, address);
+    if constexpr (sizeof(T) == 2) return model::Load16(m, address);
+    if constexpr (sizeof(T) == 4) return model::Load32(m, address);
+    if constexpr (sizeof(T) == 8) return model::Load64(m, address);
+  }
+  if constexpr (sizeof(T) == 8) {
+    const uint64_t high = MmRead(address);
+    return (high << 32) | MmRead(address + 4);
+  } else {
+    return T(MmRead(address));
+  }
+}
+template <typename T>
+void MmStore(const any360::xdk::Memory& m, uint32_t address, T value) {
+  namespace model = any360::xdk::ppc_model;
+  if (!IsMmio(address)) {
+    if constexpr (sizeof(T) == 1) model::Store8(m, address, value);
+    if constexpr (sizeof(T) == 2) model::Store16(m, address, value);
+    if constexpr (sizeof(T) == 4) model::Store32(m, address, value);
+    if constexpr (sizeof(T) == 8) model::Store64(m, address, value);
+    return;
+  }
+  if constexpr (sizeof(T) == 8) {
+    MmWrite(address, uint32_t(uint64_t(value) >> 32));
+    MmWrite(address + 4, uint32_t(value));
+  } else {
+    MmWrite(address, uint32_t(value));
+  }
 }
 
 }  // namespace any360::cpu::test
@@ -102,3 +153,11 @@ inline void ImportCall(any360::xdk::ppc_model::Ctx& ctx, const any360::xdk::Memo
 #define ANY360_CPU_TRAP(ctx, base, type) ::any360::cpu::test::Trap(ctx, base, type)
 #define ANY360_CPU_CALL_IMPORT(ctx, base, library, ordinal) \
   ::any360::cpu::test::ImportCall(ctx, base, #library, ordinal)
+#define ANY360_CPU_MM_LOAD8(base, address) ::any360::cpu::test::MmLoad<uint8_t>(base, address)
+#define ANY360_CPU_MM_LOAD16(base, address) ::any360::cpu::test::MmLoad<uint16_t>(base, address)
+#define ANY360_CPU_MM_LOAD32(base, address) ::any360::cpu::test::MmLoad<uint32_t>(base, address)
+#define ANY360_CPU_MM_LOAD64(base, address) ::any360::cpu::test::MmLoad<uint64_t>(base, address)
+#define ANY360_CPU_MM_STORE8(base, address, value) ::any360::cpu::test::MmStore<uint8_t>(base, address, value)
+#define ANY360_CPU_MM_STORE16(base, address, value) ::any360::cpu::test::MmStore<uint16_t>(base, address, value)
+#define ANY360_CPU_MM_STORE32(base, address, value) ::any360::cpu::test::MmStore<uint32_t>(base, address, value)
+#define ANY360_CPU_MM_STORE64(base, address, value) ::any360::cpu::test::MmStore<uint64_t>(base, address, value)

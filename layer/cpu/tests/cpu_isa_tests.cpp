@@ -14,6 +14,17 @@
 #include <utility>
 
 #include "cpu_hooks.h"
+#ifdef ANY360_CPU_TEST_REX
+#include "cpu_bridge.h"
+#ifdef ANY360_CPU_VOLATILE_MEMORY
+constexpr char kContext[] = "on the runtime's PPCContext, volatile memory: ";
+#else
+constexpr char kContext[] = "on the runtime's PPCContext: ";
+#endif
+#else
+#define ANY360_CPU_TRANSLATED(f) (f)
+constexpr char kContext[] = "";
+#endif
 #include "cpu_indirect.h"
 #include "cpu_isa_cases.h"
 #include "cpu_test.h"
@@ -1444,6 +1455,23 @@ void ExpectVupkd3d128(Ctx& c, const Memory&) {
   Unpack(c.v90, c.v90, 1);
 }
 
+// Loads and stores whose base holds an address of the GPU's register window go to the device (cpu_hooks.h's stand-in),
+// the others to memory; the device sees each access in program order.
+void ExpectMmio(Ctx& c, const Memory& m) {
+  c.r11.u64 = 0x7FC80000u;
+  c.r3.u64 = MmLoad<uint32_t>(m, 0x7FC80010u);
+  MmStore<uint32_t>(m, 0x7FC80014u, uint32_t(c.r4.u64));
+  c.r10.u64 = c.r11.u64;
+  c.r9.u64 = 8;
+  c.r5.u64 = std::byteswap(MmLoad<uint32_t>(m, 0x7FC80008u));
+  MmStore<uint64_t>(m, 0x7FC80018u, c.r4.u64);
+  c.r11.u64 = 0x40000000u;
+  c.r6.u64 = Load32(m, 0x40000000u);
+  c.r7.u64 = Load32(m, uint32_t(c.r4.u64));
+  c.r12.u64 = c.r10.u64;
+  MmStore<uint8_t>(m, 0x7FC80001u, uint8_t(c.r4.u64));
+}
+
 // Operand values of the floating-point cases. kSingle and kDouble: frA any edge, frB finite and not zero (no
 // operation makes a new NaN; a NaN operand goes through). kFused: values whose products and sums are exact in a
 // double, so that one rounding and two agree. kCompare: any edge for both.
@@ -1552,170 +1580,171 @@ void DrawFloats(Ctx& c, Case::Floats floats, uint32_t s) {
 }
 
 const Case kCases[] = {
-    {"addi_li", &isa::addi_li, &ExpectAddiLi, Case::kAnyValue},
-    {"addis_lis", &isa::addis_lis, &ExpectAddisLis, Case::kAnyValue},
-    {"lwz", &isa::lwz, &ExpectLwz, Case::kPointer},
-    {"stw", &isa::stw, &ExpectStw, Case::kPointer},
-    {"stwu", &isa::stwu, &ExpectStwu, Case::kAnyValue},
-    {"ld_std", &isa::ld_std, &ExpectLdStd, Case::kPointer},
-    {"lfs_fmuls_stfs", &isa::lfs_fmuls_stfs, &ExpectLfsFmulsStfs, Case::kPointer},
-    {"compare", &isa::compare, &ExpectCompare, Case::kAnyValue},
-    {"rlwinm", &isa::rlwinm, &ExpectRlwinm, Case::kAnyValue},
-    {"or_mr", &isa::or_mr, &ExpectOrMr, Case::kAnyValue},
-    {"add", &isa::add, &ExpectAdd, Case::kAnyValue},
-    {"spr", &isa::spr, &ExpectSpr, Case::kAnyValue},
-    {"branch", &isa::branch, &ExpectBranch, Case::kAnyValue},
-    {"bdnz", &isa::bdnz, &ExpectCountedLoop, Case::kCount},
-    {"beqlr", &isa::beqlr, &ExpectBeqlr, Case::kAnyValue},
-    {"conditions", &isa::conditions, &ExpectConditions, Case::kAnyValue},
-    {"bnelr", &isa::bnelr, &ExpectConditionalReturn<Eq, false>, Case::kAnyValue},
-    {"bltlr", &isa::bltlr, &ExpectConditionalReturn<Lt, true>, Case::kAnyValue},
-    {"bgelr", &isa::bgelr, &ExpectConditionalReturn<Lt, false>, Case::kAnyValue},
-    {"bgtlr", &isa::bgtlr, &ExpectConditionalReturn<Gt, true>, Case::kAnyValue},
-    {"blelr", &isa::blelr, &ExpectConditionalReturn<Gt, false>, Case::kAnyValue},
-    {"bdz", &isa::bdz, &ExpectCountedLoop, Case::kCount},
-    {"bdnzf", &isa::bdnzf, &ExpectCountAndCondition<false, Eq, false>, Case::kAnyValue},
-    {"bdnzt", &isa::bdnzt, &ExpectCountAndCondition<false, Lt, true>, Case::kAnyValue},
-    {"bdzf", &isa::bdzf, &ExpectCountAndCondition<true, Eq, false>, Case::kAnyValue},
-    {"bdzlr", &isa::bdzlr, &ExpectBdzlr, Case::kAnyValue},
-    {"bl_self", &isa::bl_self, &ExpectBlSelf, Case::kCount},
-    {"lbz_lhz_stb_sth", &isa::lbz_lhz_stb_sth, &ExpectLbzLhzStbSth, Case::kPointer},
-    {"indexed", &isa::indexed, &ExpectIndexed, Case::kPointer},
-    {"lfd", &isa::lfd, &ExpectLfd, Case::kPointer},
-    {"stfd", &isa::stfd, &ExpectStfd, Case::kPointer, Case::kDouble},
-    {"lfsx", &isa::lfsx, &ExpectLfsx, Case::kPointer},
-    {"stfsx", &isa::stfsx, &ExpectStfsx, Case::kPointer, Case::kSingle},
-    {"stfs", &isa::stfs, &ExpectStfs, Case::kPointer, Case::kSingle},
-    {"fmr", &isa::fmr, &ExpectFmr, Case::kAnyValue, Case::kDouble},
-    {"fneg", &isa::fneg, &ExpectFneg, Case::kAnyValue, Case::kDouble},
-    {"fabs", &isa::fabs, &ExpectFabs, Case::kAnyValue, Case::kDouble},
-    {"frsp", &isa::frsp, &ExpectFrsp, Case::kAnyValue, Case::kDouble},
-    {"fcmpu", &isa::fcmpu, &ExpectFcmpu, Case::kAnyValue, Case::kCompare},
-    {"fadds", &isa::fadds, &ExpectArithmetic<'+', true>, Case::kAnyValue, Case::kSingle},
-    {"fsubs", &isa::fsubs, &ExpectArithmetic<'-', true>, Case::kAnyValue, Case::kSingle},
-    {"fdivs", &isa::fdivs, &ExpectArithmetic<'/', true>, Case::kAnyValue, Case::kSingle},
-    {"fmuls", &isa::fmuls, &ExpectArithmetic<'*', true>, Case::kAnyValue, Case::kSingle},
-    {"fadd", &isa::fadd, &ExpectArithmetic<'+', false>, Case::kAnyValue, Case::kDouble},
-    {"fsub", &isa::fsub, &ExpectArithmetic<'-', false>, Case::kAnyValue, Case::kDouble},
-    {"fmul", &isa::fmul, &ExpectArithmetic<'*', false>, Case::kAnyValue, Case::kDouble},
-    {"fdiv", &isa::fdiv, &ExpectArithmetic<'/', false>, Case::kAnyValue, Case::kDouble},
-    {"fmadds", &isa::fmadds, &ExpectFused<0, true>, Case::kAnyValue, Case::kFused},
-    {"fmsubs", &isa::fmsubs, &ExpectFused<1, true>, Case::kAnyValue, Case::kFused},
-    {"fnmsubs", &isa::fnmsubs, &ExpectFused<2, true>, Case::kAnyValue, Case::kNegatedFused},
-    {"fmadd", &isa::fmadd, &ExpectFused<0, false>, Case::kAnyValue, Case::kFused},
-    {"fmsub", &isa::fmsub, &ExpectFused<1, false>, Case::kAnyValue, Case::kFused},
-    {"logical_immediate", &isa::logical_immediate, &ExpectLogicalImmediate, Case::kAnyValue},
-    {"logical", &isa::logical, &ExpectLogical, Case::kAnyValue},
-    {"arithmetic", &isa::arithmetic, &ExpectIntegerArithmetic, Case::kAnyValue},
-    {"shifts", &isa::shifts, &ExpectShifts, Case::kAnyValue},
-    {"rlwimi", &isa::rlwimi, &ExpectRlwimi, Case::kAnyValue},
-    {"multiply_carry", &isa::multiply_carry, &ExpectMultiplyCarry, Case::kAnyValue},
-    {"addze", &isa::addze, &ExpectAddze, Case::kAnyValue},
-    {"rotate64", &isa::rotate64, &ExpectRotate64, Case::kAnyValue},
-    {"no_effect", &isa::no_effect, &ExpectNoEffect, Case::kAnyValue},
-    {"bctrl", &isa::bctrl, &ExpectBctrl, Case::kAnyValue},
-    {"msr", &isa::msr, &ExpectMsr, Case::kAnyValue},
-    {"mtmsrd_mask", &isa::mtmsrd_mask, &ExpectMtmsrdMask, Case::kAnyValue},
-    {"timebase", &isa::timebase, &ExpectTimebase, Case::kAnyValue},
-    {"trap_immediate", &isa::trap_immediate, &ExpectTrapImmediate, Case::kAnyValue},
-    {"trap_other", &isa::trap_other, &ExpectTrapOther, Case::kAnyValue},
-    {"trap_register", &isa::trap_register, &ExpectTrapRegister, Case::kAnyValue},
-    {"imports", &isa::imports, &ExpectImports, Case::kAnyValue},
-    {"bctr_words", &isa::bctr_words, &ExpectBctrWords, Case::kAnyValue},
-    {"bctr_bytes", &isa::bctr_bytes, &ExpectBctrBytes, Case::kAnyValue},
-    {"bctr_tail", &isa::bctr_tail, &ExpectBctrTail, Case::kAnyValue},
-    {"bnectr", &isa::bnectr, &ExpectBnectr, Case::kAnyValue},
-    {"blrl", &isa::blrl, &ExpectBlrl, Case::kAnyValue},
-    {"update_loads", &isa::update_loads, &ExpectUpdateLoads, Case::kPointer},
-    {"update_stores", &isa::update_stores, &ExpectUpdateStores, Case::kPointer},
-    {"update_indexed", &isa::update_indexed, &ExpectUpdateIndexed, Case::kPointer},
-    {"algebraic", &isa::algebraic, &ExpectAlgebraic, Case::kPointer},
-    {"byte_reverse", &isa::byte_reverse, &ExpectByteReverse, Case::kPointer},
-    {"reservation", &isa::reservation, &ExpectReservation, Case::kPointer},
-    {"lockfree_add", &isa::lockfree_add, &ExpectLockFreeAdd, Case::kPointer},
-    {"lockfree_cas", &isa::lockfree_cas, &ExpectLockFreeCas, Case::kPointer},
-    {"lockfree_cas_hit", &isa::lockfree_cas_hit, &ExpectLockFreeCasHit, Case::kPointer},
-    {"locked_store", &isa::locked_store, &ExpectLockedStore, Case::kPointer},
-    {"entered_section", &isa::entered_section, &ExpectEnteredSection, Case::kPointer},
-    {"cache_zero", &isa::cache_zero, &ExpectCacheZero, Case::kPointer},
-    {"cache_hints", &isa::cache_hints, &ExpectCacheHints, Case::kAnyValue},
-    {"or_hints", &isa::or_hints, &ExpectOrHints, Case::kAnyValue},
-    {"logical_rest", &isa::logical_rest, &ExpectLogicalRest, Case::kAnyValue},
-    {"shift64", &isa::shift64, &ExpectShift64, Case::kAnyValue},
-    {"shift_algebraic", &isa::shift_algebraic, &ExpectShiftAlgebraic, Case::kAnyValue},
-    {"sraw_ca", &isa::sraw_ca, &ExpectSrawCa, Case::kAnyValue},
-    {"srad_ca", &isa::srad_ca, &ExpectSradCa, Case::kAnyValue},
-    {"sradi", &isa::sradi, &ExpectSradi, Case::kAnyValue},
-    {"count_rotate", &isa::count_rotate, &ExpectCountRotate, Case::kAnyValue},
-    {"carry_rest", &isa::carry_rest, &ExpectCarryRest, Case::kAnyValue},
-    {"multiply_high", &isa::multiply_high, &ExpectMultiplyHigh, Case::kAnyValue},
-    {"divide", &isa::divide, &ExpectDivide, Case::kAnyValue},
-    {"cr_logic", &isa::cr_logic, &ExpectCrLogic, Case::kAnyValue},
-    {"cr_moves", &isa::cr_moves, &ExpectCrMoves, Case::kAnyValue},
-    {"lfsu", &isa::lfsu, &ExpectLfsu, Case::kPointer},
-    {"lfdu", &isa::lfdu, &ExpectLfdu, Case::kPointer},
-    {"stfsu", &isa::stfsu, &ExpectStfsu, Case::kPointer, Case::kSingle},
-    {"stfdu", &isa::stfdu, &ExpectStfdu, Case::kPointer, Case::kDouble},
-    {"lfsux", &isa::lfsux, &ExpectLfsux, Case::kPointer},
-    {"lfdux", &isa::lfdux, &ExpectLfdux, Case::kPointer},
-    {"stfsux", &isa::stfsux, &ExpectStfsux, Case::kPointer, Case::kSingle},
-    {"stfdux", &isa::stfdux, &ExpectStfdux, Case::kPointer, Case::kDouble},
-    {"lfdx", &isa::lfdx, &ExpectLfdx, Case::kPointer},
-    {"stfdx", &isa::stfdx, &ExpectStfdx, Case::kPointer, Case::kDouble},
-    {"stfiwx", &isa::stfiwx, &ExpectStfiwx, Case::kPointer, Case::kIntegerBits},
-    {"fcfid", &isa::fcfid, &ExpectFcfid, Case::kAnyValue, Case::kIntegerBits},
-    {"fctiw", &isa::fctiw, &ExpectConvertWord<false>, Case::kAnyValue, Case::kConvert},
-    {"fctiwz", &isa::fctiwz, &ExpectConvertWord<true>, Case::kAnyValue, Case::kConvert},
-    {"fctid", &isa::fctid, &ExpectConvertDouble<false>, Case::kAnyValue, Case::kConvert},
-    {"fctidz", &isa::fctidz, &ExpectConvertDouble<true>, Case::kAnyValue, Case::kConvert},
-    {"fsqrt", &isa::fsqrt, &ExpectSquareRoot<false>, Case::kAnyValue, Case::kRoot},
-    {"fsqrts", &isa::fsqrts, &ExpectSquareRoot<true>, Case::kAnyValue, Case::kRoot},
-    {"fres", &isa::fres, &ExpectFres, Case::kAnyValue, Case::kRoot},
-    {"frsqrte", &isa::frsqrte, &ExpectFrsqrte, Case::kAnyValue, Case::kRoot},
-    {"fsel", &isa::fsel, &ExpectFsel, Case::kAnyValue, Case::kSelect},
-    {"fnabs", &isa::fnabs, &ExpectFnabs, Case::kAnyValue, Case::kDouble},
-    {"fnmadd", &isa::fnmadd, &ExpectFused<3, false>, Case::kAnyValue, Case::kNegatedFused},
-    {"fnmadds", &isa::fnmadds, &ExpectFused<3, true>, Case::kAnyValue, Case::kNegatedFused},
-    {"fnmsub", &isa::fnmsub, &ExpectFused<2, false>, Case::kAnyValue, Case::kNegatedFused},
-    {"lvx_stvx", &isa::lvx_stvx, &ExpectLvxStvx, Case::kPointer},
-    {"lvx128_stvx128", &isa::lvx128_stvx128, &ExpectLvx128Stvx128, Case::kPointer},
-    {"lvlx_lvrx", &isa::lvlx_lvrx, &ExpectLvlxLvrx, Case::kPointer},
-    {"stvewx_stvlx", &isa::stvewx_stvlx, &ExpectStvewxStvlx, Case::kPointer},
-    {"vaddfp", &isa::vaddfp, &ExpectVaddfp, Case::kAnyValue, Case::kNoFloats, {11, 12, 13, 14}},
-    {"vaddfp128", &isa::vaddfp128, &ExpectVaddfp128, Case::kAnyValue, Case::kNoFloats, {65, 100}},
-    {"vsubfp", &isa::vsubfp, &ExpectVsubfp, Case::kAnyValue, Case::kNoFloats, {16, 17}},
-    {"vsubfp128", &isa::vsubfp128, &ExpectVsubfp128, Case::kAnyValue, Case::kNoFloats, {68, 127}},
-    {"vmulfp128", &isa::vmulfp128, &ExpectVmulfp128, Case::kAnyValue, Case::kNoFloats, {70, 71, 3, 99}},
-    {"vmaddfp", &isa::vmaddfp, &ExpectVmaddfp, Case::kAnyValue, Case::kNoFloats, {19, 20, 21}},
-    {"vmaddfp128", &isa::vmaddfp128, &ExpectVmaddfp128, Case::kAnyValue, Case::kNoFloats, {73, 74, 72}},
-    {"vmaddcfp128", &isa::vmaddcfp128, &ExpectVmaddcfp128, Case::kAnyValue, Case::kNoFloats, {76, 75, 77}},
-    {"vnmsubfp", &isa::vnmsubfp, &ExpectVnmsubfp, Case::kAnyValue, Case::kNoFloats, {23, 24, 25}},
-    {"vnmsubfp128", &isa::vnmsubfp128, &ExpectVnmsubfp128, Case::kAnyValue, Case::kNoFloats, {79, 80, 78}},
-    {"vmsum3fp128", &isa::vmsum3fp128, &ExpectVmsum3fp128, Case::kAnyValue, Case::kNoFloats, {82, 83}, true},
-    {"vmsum4fp128", &isa::vmsum4fp128, &ExpectVmsum4fp128, Case::kAnyValue, Case::kNoFloats, {85, 86, 87}, true},
-    {"vcfsx", &isa::vcfsx, &ExpectVcfsx, Case::kAnyValue},
-    {"vcsxwfp128", &isa::vcsxwfp128, &ExpectVcsxwfp128, Case::kAnyValue},
-    {"flush_switch", &isa::flush_switch, &ExpectFlushSwitch, Case::kAnyValue, Case::kNoFloats, {2, 3}},
-    {"vector_logical", &isa::vector_logical, &ExpectVectorLogical, Case::kAnyValue},
-    {"vector_permute", &isa::vector_permute, &ExpectVectorPermute, Case::kAnyValue},
-    {"rounding", &isa::rounding, &ExpectRounding, Case::kAnyValue, Case::kRounding},
-    {"lvsl_lvsr", &isa::lvsl_lvsr, &ExpectLvslLvsr, Case::kPointer},
-    {"stvrx", &isa::stvrx, &ExpectStvrx, Case::kPointer},
-    {"vsplti", &isa::vsplti, &ExpectVsplti, Case::kAnyValue},
-    {"vrefp", &isa::vrefp, &ExpectVrefp, Case::kAnyValue},
-    {"vrefp128", &isa::vrefp128, &ExpectVrefp128, Case::kAnyValue},
-    {"vrsqrtefp", &isa::vrsqrtefp, &ExpectVrsqrtefp, Case::kAnyValue},
-    {"vrsqrtefp128", &isa::vrsqrtefp128, &ExpectVrsqrtefp128, Case::kAnyValue},
-    {"vmaxfp", &isa::vmaxfp, &ExpectVmaxfp, Case::kAnyValue},
-    {"vminfp", &isa::vminfp, &ExpectVminfp, Case::kAnyValue},
-    {"vmaxfp128", &isa::vmaxfp128, &ExpectVmaxfp128, Case::kAnyValue},
-    {"vminfp128", &isa::vminfp128, &ExpectVminfp128, Case::kAnyValue},
-    {"vector_shifts", &isa::vector_shifts, &ExpectVectorShifts, Case::kAnyValue},
-    {"vcfux", &isa::vcfux, &ExpectVcfux, Case::kAnyValue},
-    {"vcuxwfp128", &isa::vcuxwfp128, &ExpectVcuxwfp128, Case::kAnyValue},
-    {"vctsxs", &isa::vctsxs, &ExpectVctsxs, Case::kAnyValue},
-    {"vcfpsxws128", &isa::vcfpsxws128, &ExpectVcfpsxws128, Case::kAnyValue},
-    {"vupkd3d128", &isa::vupkd3d128, &ExpectVupkd3d128, Case::kAnyValue},
+    {"addi_li", ANY360_CPU_TRANSLATED(&isa::addi_li), &ExpectAddiLi, Case::kAnyValue},
+    {"addis_lis", ANY360_CPU_TRANSLATED(&isa::addis_lis), &ExpectAddisLis, Case::kAnyValue},
+    {"lwz", ANY360_CPU_TRANSLATED(&isa::lwz), &ExpectLwz, Case::kPointer},
+    {"stw", ANY360_CPU_TRANSLATED(&isa::stw), &ExpectStw, Case::kPointer},
+    {"stwu", ANY360_CPU_TRANSLATED(&isa::stwu), &ExpectStwu, Case::kAnyValue},
+    {"ld_std", ANY360_CPU_TRANSLATED(&isa::ld_std), &ExpectLdStd, Case::kPointer},
+    {"lfs_fmuls_stfs", ANY360_CPU_TRANSLATED(&isa::lfs_fmuls_stfs), &ExpectLfsFmulsStfs, Case::kPointer},
+    {"compare", ANY360_CPU_TRANSLATED(&isa::compare), &ExpectCompare, Case::kAnyValue},
+    {"rlwinm", ANY360_CPU_TRANSLATED(&isa::rlwinm), &ExpectRlwinm, Case::kAnyValue},
+    {"or_mr", ANY360_CPU_TRANSLATED(&isa::or_mr), &ExpectOrMr, Case::kAnyValue},
+    {"add", ANY360_CPU_TRANSLATED(&isa::add), &ExpectAdd, Case::kAnyValue},
+    {"spr", ANY360_CPU_TRANSLATED(&isa::spr), &ExpectSpr, Case::kAnyValue},
+    {"branch", ANY360_CPU_TRANSLATED(&isa::branch), &ExpectBranch, Case::kAnyValue},
+    {"bdnz", ANY360_CPU_TRANSLATED(&isa::bdnz), &ExpectCountedLoop, Case::kCount},
+    {"beqlr", ANY360_CPU_TRANSLATED(&isa::beqlr), &ExpectBeqlr, Case::kAnyValue},
+    {"conditions", ANY360_CPU_TRANSLATED(&isa::conditions), &ExpectConditions, Case::kAnyValue},
+    {"bnelr", ANY360_CPU_TRANSLATED(&isa::bnelr), &ExpectConditionalReturn<Eq, false>, Case::kAnyValue},
+    {"bltlr", ANY360_CPU_TRANSLATED(&isa::bltlr), &ExpectConditionalReturn<Lt, true>, Case::kAnyValue},
+    {"bgelr", ANY360_CPU_TRANSLATED(&isa::bgelr), &ExpectConditionalReturn<Lt, false>, Case::kAnyValue},
+    {"bgtlr", ANY360_CPU_TRANSLATED(&isa::bgtlr), &ExpectConditionalReturn<Gt, true>, Case::kAnyValue},
+    {"blelr", ANY360_CPU_TRANSLATED(&isa::blelr), &ExpectConditionalReturn<Gt, false>, Case::kAnyValue},
+    {"bdz", ANY360_CPU_TRANSLATED(&isa::bdz), &ExpectCountedLoop, Case::kCount},
+    {"bdnzf", ANY360_CPU_TRANSLATED(&isa::bdnzf), &ExpectCountAndCondition<false, Eq, false>, Case::kAnyValue},
+    {"bdnzt", ANY360_CPU_TRANSLATED(&isa::bdnzt), &ExpectCountAndCondition<false, Lt, true>, Case::kAnyValue},
+    {"bdzf", ANY360_CPU_TRANSLATED(&isa::bdzf), &ExpectCountAndCondition<true, Eq, false>, Case::kAnyValue},
+    {"bdzlr", ANY360_CPU_TRANSLATED(&isa::bdzlr), &ExpectBdzlr, Case::kAnyValue},
+    {"bl_self", ANY360_CPU_TRANSLATED(&isa::bl_self), &ExpectBlSelf, Case::kCount},
+    {"lbz_lhz_stb_sth", ANY360_CPU_TRANSLATED(&isa::lbz_lhz_stb_sth), &ExpectLbzLhzStbSth, Case::kPointer},
+    {"indexed", ANY360_CPU_TRANSLATED(&isa::indexed), &ExpectIndexed, Case::kPointer},
+    {"lfd", ANY360_CPU_TRANSLATED(&isa::lfd), &ExpectLfd, Case::kPointer},
+    {"stfd", ANY360_CPU_TRANSLATED(&isa::stfd), &ExpectStfd, Case::kPointer, Case::kDouble},
+    {"lfsx", ANY360_CPU_TRANSLATED(&isa::lfsx), &ExpectLfsx, Case::kPointer},
+    {"stfsx", ANY360_CPU_TRANSLATED(&isa::stfsx), &ExpectStfsx, Case::kPointer, Case::kSingle},
+    {"stfs", ANY360_CPU_TRANSLATED(&isa::stfs), &ExpectStfs, Case::kPointer, Case::kSingle},
+    {"fmr", ANY360_CPU_TRANSLATED(&isa::fmr), &ExpectFmr, Case::kAnyValue, Case::kDouble},
+    {"fneg", ANY360_CPU_TRANSLATED(&isa::fneg), &ExpectFneg, Case::kAnyValue, Case::kDouble},
+    {"fabs", ANY360_CPU_TRANSLATED(&isa::fabs), &ExpectFabs, Case::kAnyValue, Case::kDouble},
+    {"frsp", ANY360_CPU_TRANSLATED(&isa::frsp), &ExpectFrsp, Case::kAnyValue, Case::kDouble},
+    {"fcmpu", ANY360_CPU_TRANSLATED(&isa::fcmpu), &ExpectFcmpu, Case::kAnyValue, Case::kCompare},
+    {"fadds", ANY360_CPU_TRANSLATED(&isa::fadds), &ExpectArithmetic<'+', true>, Case::kAnyValue, Case::kSingle},
+    {"fsubs", ANY360_CPU_TRANSLATED(&isa::fsubs), &ExpectArithmetic<'-', true>, Case::kAnyValue, Case::kSingle},
+    {"fdivs", ANY360_CPU_TRANSLATED(&isa::fdivs), &ExpectArithmetic<'/', true>, Case::kAnyValue, Case::kSingle},
+    {"fmuls", ANY360_CPU_TRANSLATED(&isa::fmuls), &ExpectArithmetic<'*', true>, Case::kAnyValue, Case::kSingle},
+    {"fadd", ANY360_CPU_TRANSLATED(&isa::fadd), &ExpectArithmetic<'+', false>, Case::kAnyValue, Case::kDouble},
+    {"fsub", ANY360_CPU_TRANSLATED(&isa::fsub), &ExpectArithmetic<'-', false>, Case::kAnyValue, Case::kDouble},
+    {"fmul", ANY360_CPU_TRANSLATED(&isa::fmul), &ExpectArithmetic<'*', false>, Case::kAnyValue, Case::kDouble},
+    {"fdiv", ANY360_CPU_TRANSLATED(&isa::fdiv), &ExpectArithmetic<'/', false>, Case::kAnyValue, Case::kDouble},
+    {"fmadds", ANY360_CPU_TRANSLATED(&isa::fmadds), &ExpectFused<0, true>, Case::kAnyValue, Case::kFused},
+    {"fmsubs", ANY360_CPU_TRANSLATED(&isa::fmsubs), &ExpectFused<1, true>, Case::kAnyValue, Case::kFused},
+    {"fnmsubs", ANY360_CPU_TRANSLATED(&isa::fnmsubs), &ExpectFused<2, true>, Case::kAnyValue, Case::kNegatedFused},
+    {"fmadd", ANY360_CPU_TRANSLATED(&isa::fmadd), &ExpectFused<0, false>, Case::kAnyValue, Case::kFused},
+    {"fmsub", ANY360_CPU_TRANSLATED(&isa::fmsub), &ExpectFused<1, false>, Case::kAnyValue, Case::kFused},
+    {"logical_immediate", ANY360_CPU_TRANSLATED(&isa::logical_immediate), &ExpectLogicalImmediate, Case::kAnyValue},
+    {"logical", ANY360_CPU_TRANSLATED(&isa::logical), &ExpectLogical, Case::kAnyValue},
+    {"arithmetic", ANY360_CPU_TRANSLATED(&isa::arithmetic), &ExpectIntegerArithmetic, Case::kAnyValue},
+    {"shifts", ANY360_CPU_TRANSLATED(&isa::shifts), &ExpectShifts, Case::kAnyValue},
+    {"rlwimi", ANY360_CPU_TRANSLATED(&isa::rlwimi), &ExpectRlwimi, Case::kAnyValue},
+    {"multiply_carry", ANY360_CPU_TRANSLATED(&isa::multiply_carry), &ExpectMultiplyCarry, Case::kAnyValue},
+    {"addze", ANY360_CPU_TRANSLATED(&isa::addze), &ExpectAddze, Case::kAnyValue},
+    {"rotate64", ANY360_CPU_TRANSLATED(&isa::rotate64), &ExpectRotate64, Case::kAnyValue},
+    {"no_effect", ANY360_CPU_TRANSLATED(&isa::no_effect), &ExpectNoEffect, Case::kAnyValue},
+    {"bctrl", ANY360_CPU_TRANSLATED(&isa::bctrl), &ExpectBctrl, Case::kAnyValue},
+    {"msr", ANY360_CPU_TRANSLATED(&isa::msr), &ExpectMsr, Case::kAnyValue},
+    {"mtmsrd_mask", ANY360_CPU_TRANSLATED(&isa::mtmsrd_mask), &ExpectMtmsrdMask, Case::kAnyValue},
+    {"timebase", ANY360_CPU_TRANSLATED(&isa::timebase), &ExpectTimebase, Case::kAnyValue},
+    {"trap_immediate", ANY360_CPU_TRANSLATED(&isa::trap_immediate), &ExpectTrapImmediate, Case::kAnyValue},
+    {"trap_other", ANY360_CPU_TRANSLATED(&isa::trap_other), &ExpectTrapOther, Case::kAnyValue},
+    {"trap_register", ANY360_CPU_TRANSLATED(&isa::trap_register), &ExpectTrapRegister, Case::kAnyValue},
+    {"imports", ANY360_CPU_TRANSLATED(&isa::imports), &ExpectImports, Case::kAnyValue},
+    {"bctr_words", ANY360_CPU_TRANSLATED(&isa::bctr_words), &ExpectBctrWords, Case::kAnyValue},
+    {"bctr_bytes", ANY360_CPU_TRANSLATED(&isa::bctr_bytes), &ExpectBctrBytes, Case::kAnyValue},
+    {"bctr_tail", ANY360_CPU_TRANSLATED(&isa::bctr_tail), &ExpectBctrTail, Case::kAnyValue},
+    {"bnectr", ANY360_CPU_TRANSLATED(&isa::bnectr), &ExpectBnectr, Case::kAnyValue},
+    {"blrl", ANY360_CPU_TRANSLATED(&isa::blrl), &ExpectBlrl, Case::kAnyValue},
+    {"update_loads", ANY360_CPU_TRANSLATED(&isa::update_loads), &ExpectUpdateLoads, Case::kPointer},
+    {"update_stores", ANY360_CPU_TRANSLATED(&isa::update_stores), &ExpectUpdateStores, Case::kPointer},
+    {"update_indexed", ANY360_CPU_TRANSLATED(&isa::update_indexed), &ExpectUpdateIndexed, Case::kPointer},
+    {"algebraic", ANY360_CPU_TRANSLATED(&isa::algebraic), &ExpectAlgebraic, Case::kPointer},
+    {"byte_reverse", ANY360_CPU_TRANSLATED(&isa::byte_reverse), &ExpectByteReverse, Case::kPointer},
+    {"reservation", ANY360_CPU_TRANSLATED(&isa::reservation), &ExpectReservation, Case::kPointer},
+    {"lockfree_add", ANY360_CPU_TRANSLATED(&isa::lockfree_add), &ExpectLockFreeAdd, Case::kPointer},
+    {"lockfree_cas", ANY360_CPU_TRANSLATED(&isa::lockfree_cas), &ExpectLockFreeCas, Case::kPointer},
+    {"lockfree_cas_hit", ANY360_CPU_TRANSLATED(&isa::lockfree_cas_hit), &ExpectLockFreeCasHit, Case::kPointer},
+    {"locked_store", ANY360_CPU_TRANSLATED(&isa::locked_store), &ExpectLockedStore, Case::kPointer},
+    {"entered_section", ANY360_CPU_TRANSLATED(&isa::entered_section), &ExpectEnteredSection, Case::kPointer},
+    {"cache_zero", ANY360_CPU_TRANSLATED(&isa::cache_zero), &ExpectCacheZero, Case::kPointer},
+    {"cache_hints", ANY360_CPU_TRANSLATED(&isa::cache_hints), &ExpectCacheHints, Case::kAnyValue},
+    {"or_hints", ANY360_CPU_TRANSLATED(&isa::or_hints), &ExpectOrHints, Case::kAnyValue},
+    {"logical_rest", ANY360_CPU_TRANSLATED(&isa::logical_rest), &ExpectLogicalRest, Case::kAnyValue},
+    {"shift64", ANY360_CPU_TRANSLATED(&isa::shift64), &ExpectShift64, Case::kAnyValue},
+    {"shift_algebraic", ANY360_CPU_TRANSLATED(&isa::shift_algebraic), &ExpectShiftAlgebraic, Case::kAnyValue},
+    {"sraw_ca", ANY360_CPU_TRANSLATED(&isa::sraw_ca), &ExpectSrawCa, Case::kAnyValue},
+    {"srad_ca", ANY360_CPU_TRANSLATED(&isa::srad_ca), &ExpectSradCa, Case::kAnyValue},
+    {"sradi", ANY360_CPU_TRANSLATED(&isa::sradi), &ExpectSradi, Case::kAnyValue},
+    {"count_rotate", ANY360_CPU_TRANSLATED(&isa::count_rotate), &ExpectCountRotate, Case::kAnyValue},
+    {"carry_rest", ANY360_CPU_TRANSLATED(&isa::carry_rest), &ExpectCarryRest, Case::kAnyValue},
+    {"multiply_high", ANY360_CPU_TRANSLATED(&isa::multiply_high), &ExpectMultiplyHigh, Case::kAnyValue},
+    {"divide", ANY360_CPU_TRANSLATED(&isa::divide), &ExpectDivide, Case::kAnyValue},
+    {"cr_logic", ANY360_CPU_TRANSLATED(&isa::cr_logic), &ExpectCrLogic, Case::kAnyValue},
+    {"cr_moves", ANY360_CPU_TRANSLATED(&isa::cr_moves), &ExpectCrMoves, Case::kAnyValue},
+    {"lfsu", ANY360_CPU_TRANSLATED(&isa::lfsu), &ExpectLfsu, Case::kPointer},
+    {"lfdu", ANY360_CPU_TRANSLATED(&isa::lfdu), &ExpectLfdu, Case::kPointer},
+    {"stfsu", ANY360_CPU_TRANSLATED(&isa::stfsu), &ExpectStfsu, Case::kPointer, Case::kSingle},
+    {"stfdu", ANY360_CPU_TRANSLATED(&isa::stfdu), &ExpectStfdu, Case::kPointer, Case::kDouble},
+    {"lfsux", ANY360_CPU_TRANSLATED(&isa::lfsux), &ExpectLfsux, Case::kPointer},
+    {"lfdux", ANY360_CPU_TRANSLATED(&isa::lfdux), &ExpectLfdux, Case::kPointer},
+    {"stfsux", ANY360_CPU_TRANSLATED(&isa::stfsux), &ExpectStfsux, Case::kPointer, Case::kSingle},
+    {"stfdux", ANY360_CPU_TRANSLATED(&isa::stfdux), &ExpectStfdux, Case::kPointer, Case::kDouble},
+    {"lfdx", ANY360_CPU_TRANSLATED(&isa::lfdx), &ExpectLfdx, Case::kPointer},
+    {"stfdx", ANY360_CPU_TRANSLATED(&isa::stfdx), &ExpectStfdx, Case::kPointer, Case::kDouble},
+    {"stfiwx", ANY360_CPU_TRANSLATED(&isa::stfiwx), &ExpectStfiwx, Case::kPointer, Case::kIntegerBits},
+    {"fcfid", ANY360_CPU_TRANSLATED(&isa::fcfid), &ExpectFcfid, Case::kAnyValue, Case::kIntegerBits},
+    {"fctiw", ANY360_CPU_TRANSLATED(&isa::fctiw), &ExpectConvertWord<false>, Case::kAnyValue, Case::kConvert},
+    {"fctiwz", ANY360_CPU_TRANSLATED(&isa::fctiwz), &ExpectConvertWord<true>, Case::kAnyValue, Case::kConvert},
+    {"fctid", ANY360_CPU_TRANSLATED(&isa::fctid), &ExpectConvertDouble<false>, Case::kAnyValue, Case::kConvert},
+    {"fctidz", ANY360_CPU_TRANSLATED(&isa::fctidz), &ExpectConvertDouble<true>, Case::kAnyValue, Case::kConvert},
+    {"fsqrt", ANY360_CPU_TRANSLATED(&isa::fsqrt), &ExpectSquareRoot<false>, Case::kAnyValue, Case::kRoot},
+    {"fsqrts", ANY360_CPU_TRANSLATED(&isa::fsqrts), &ExpectSquareRoot<true>, Case::kAnyValue, Case::kRoot},
+    {"fres", ANY360_CPU_TRANSLATED(&isa::fres), &ExpectFres, Case::kAnyValue, Case::kRoot},
+    {"frsqrte", ANY360_CPU_TRANSLATED(&isa::frsqrte), &ExpectFrsqrte, Case::kAnyValue, Case::kRoot},
+    {"fsel", ANY360_CPU_TRANSLATED(&isa::fsel), &ExpectFsel, Case::kAnyValue, Case::kSelect},
+    {"fnabs", ANY360_CPU_TRANSLATED(&isa::fnabs), &ExpectFnabs, Case::kAnyValue, Case::kDouble},
+    {"fnmadd", ANY360_CPU_TRANSLATED(&isa::fnmadd), &ExpectFused<3, false>, Case::kAnyValue, Case::kNegatedFused},
+    {"fnmadds", ANY360_CPU_TRANSLATED(&isa::fnmadds), &ExpectFused<3, true>, Case::kAnyValue, Case::kNegatedFused},
+    {"fnmsub", ANY360_CPU_TRANSLATED(&isa::fnmsub), &ExpectFused<2, false>, Case::kAnyValue, Case::kNegatedFused},
+    {"lvx_stvx", ANY360_CPU_TRANSLATED(&isa::lvx_stvx), &ExpectLvxStvx, Case::kPointer},
+    {"lvx128_stvx128", ANY360_CPU_TRANSLATED(&isa::lvx128_stvx128), &ExpectLvx128Stvx128, Case::kPointer},
+    {"lvlx_lvrx", ANY360_CPU_TRANSLATED(&isa::lvlx_lvrx), &ExpectLvlxLvrx, Case::kPointer},
+    {"stvewx_stvlx", ANY360_CPU_TRANSLATED(&isa::stvewx_stvlx), &ExpectStvewxStvlx, Case::kPointer},
+    {"vaddfp", ANY360_CPU_TRANSLATED(&isa::vaddfp), &ExpectVaddfp, Case::kAnyValue, Case::kNoFloats, {11, 12, 13, 14}},
+    {"vaddfp128", ANY360_CPU_TRANSLATED(&isa::vaddfp128), &ExpectVaddfp128, Case::kAnyValue, Case::kNoFloats, {65, 100}},
+    {"vsubfp", ANY360_CPU_TRANSLATED(&isa::vsubfp), &ExpectVsubfp, Case::kAnyValue, Case::kNoFloats, {16, 17}},
+    {"vsubfp128", ANY360_CPU_TRANSLATED(&isa::vsubfp128), &ExpectVsubfp128, Case::kAnyValue, Case::kNoFloats, {68, 127}},
+    {"vmulfp128", ANY360_CPU_TRANSLATED(&isa::vmulfp128), &ExpectVmulfp128, Case::kAnyValue, Case::kNoFloats, {70, 71, 3, 99}},
+    {"vmaddfp", ANY360_CPU_TRANSLATED(&isa::vmaddfp), &ExpectVmaddfp, Case::kAnyValue, Case::kNoFloats, {19, 20, 21}},
+    {"vmaddfp128", ANY360_CPU_TRANSLATED(&isa::vmaddfp128), &ExpectVmaddfp128, Case::kAnyValue, Case::kNoFloats, {73, 74, 72}},
+    {"vmaddcfp128", ANY360_CPU_TRANSLATED(&isa::vmaddcfp128), &ExpectVmaddcfp128, Case::kAnyValue, Case::kNoFloats, {76, 75, 77}},
+    {"vnmsubfp", ANY360_CPU_TRANSLATED(&isa::vnmsubfp), &ExpectVnmsubfp, Case::kAnyValue, Case::kNoFloats, {23, 24, 25}},
+    {"vnmsubfp128", ANY360_CPU_TRANSLATED(&isa::vnmsubfp128), &ExpectVnmsubfp128, Case::kAnyValue, Case::kNoFloats, {79, 80, 78}},
+    {"vmsum3fp128", ANY360_CPU_TRANSLATED(&isa::vmsum3fp128), &ExpectVmsum3fp128, Case::kAnyValue, Case::kNoFloats, {82, 83}, true},
+    {"vmsum4fp128", ANY360_CPU_TRANSLATED(&isa::vmsum4fp128), &ExpectVmsum4fp128, Case::kAnyValue, Case::kNoFloats, {85, 86, 87}, true},
+    {"vcfsx", ANY360_CPU_TRANSLATED(&isa::vcfsx), &ExpectVcfsx, Case::kAnyValue},
+    {"vcsxwfp128", ANY360_CPU_TRANSLATED(&isa::vcsxwfp128), &ExpectVcsxwfp128, Case::kAnyValue},
+    {"flush_switch", ANY360_CPU_TRANSLATED(&isa::flush_switch), &ExpectFlushSwitch, Case::kAnyValue, Case::kNoFloats, {2, 3}},
+    {"vector_logical", ANY360_CPU_TRANSLATED(&isa::vector_logical), &ExpectVectorLogical, Case::kAnyValue},
+    {"vector_permute", ANY360_CPU_TRANSLATED(&isa::vector_permute), &ExpectVectorPermute, Case::kAnyValue},
+    {"rounding", ANY360_CPU_TRANSLATED(&isa::rounding), &ExpectRounding, Case::kAnyValue, Case::kRounding},
+    {"lvsl_lvsr", ANY360_CPU_TRANSLATED(&isa::lvsl_lvsr), &ExpectLvslLvsr, Case::kPointer},
+    {"stvrx", ANY360_CPU_TRANSLATED(&isa::stvrx), &ExpectStvrx, Case::kPointer},
+    {"vsplti", ANY360_CPU_TRANSLATED(&isa::vsplti), &ExpectVsplti, Case::kAnyValue},
+    {"vrefp", ANY360_CPU_TRANSLATED(&isa::vrefp), &ExpectVrefp, Case::kAnyValue},
+    {"vrefp128", ANY360_CPU_TRANSLATED(&isa::vrefp128), &ExpectVrefp128, Case::kAnyValue},
+    {"vrsqrtefp", ANY360_CPU_TRANSLATED(&isa::vrsqrtefp), &ExpectVrsqrtefp, Case::kAnyValue},
+    {"vrsqrtefp128", ANY360_CPU_TRANSLATED(&isa::vrsqrtefp128), &ExpectVrsqrtefp128, Case::kAnyValue},
+    {"vmaxfp", ANY360_CPU_TRANSLATED(&isa::vmaxfp), &ExpectVmaxfp, Case::kAnyValue},
+    {"vminfp", ANY360_CPU_TRANSLATED(&isa::vminfp), &ExpectVminfp, Case::kAnyValue},
+    {"vmaxfp128", ANY360_CPU_TRANSLATED(&isa::vmaxfp128), &ExpectVmaxfp128, Case::kAnyValue},
+    {"vminfp128", ANY360_CPU_TRANSLATED(&isa::vminfp128), &ExpectVminfp128, Case::kAnyValue},
+    {"vector_shifts", ANY360_CPU_TRANSLATED(&isa::vector_shifts), &ExpectVectorShifts, Case::kAnyValue},
+    {"vcfux", ANY360_CPU_TRANSLATED(&isa::vcfux), &ExpectVcfux, Case::kAnyValue},
+    {"vcuxwfp128", ANY360_CPU_TRANSLATED(&isa::vcuxwfp128), &ExpectVcuxwfp128, Case::kAnyValue},
+    {"vctsxs", ANY360_CPU_TRANSLATED(&isa::vctsxs), &ExpectVctsxs, Case::kAnyValue},
+    {"vcfpsxws128", ANY360_CPU_TRANSLATED(&isa::vcfpsxws128), &ExpectVcfpsxws128, Case::kAnyValue},
+    {"vupkd3d128", ANY360_CPU_TRANSLATED(&isa::vupkd3d128), &ExpectVupkd3d128, Case::kAnyValue},
+    {"mmio", ANY360_CPU_TRANSLATED(&isa::mmio), &ExpectMmio, Case::kPointer},
 };
 
 uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }
@@ -1726,7 +1755,7 @@ void KnownDifferences(const Memory& m) {
   Ctx c;
   c.fpscr.csr = _mm_getcsr();
   c.f1.f64 = 641.0, c.f2.f64 = std::ldexp(6700417.0, -56), c.f3.f64 = 1.0;
-  RunFrom([&](Ctx& x) { isa::fmadds(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fmadds)(x, m); }, c);
   const uint32_t single = std::bit_cast<uint32_t>(float(c.f4.f64));
   CHECK(single == 0x3F800000u);
   std::printf("cpu_isa_tests: fmadds 641 * 6700417 * 2^-56 + 1: %08X (rounded to double, then to single), "
@@ -1735,14 +1764,14 @@ void KnownDifferences(const Memory& m) {
   c.fpscr.csr = _mm_getcsr();
   volatile double infinity = std::numeric_limits<double>::infinity();
   c.f1.f64 = infinity, c.f2.f64 = -infinity;
-  RunFrom([&](Ctx& x) { isa::fadd(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fadd)(x, m); }, c);
   CHECK(Bits(c.f3.f64) == 0xFFF8000000000000ull);
   std::printf("cpu_isa_tests: fadd inf + -inf: %016llX (the host's default NaN), the ISA %016llX\n",
               (unsigned long long)Bits(c.f3.f64), 0x7FF8000000000000ull);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   c.r4.u64 = kWindow + 0x800, c.f1.f64 = 1.0 / 3.0;
-  RunFrom([&](Ctx& x) { isa::stfs(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::stfs)(x, m); }, c);
   const uint32_t stored = Load32(m, kWindow + 0x800 + 40);
   const uint64_t f = Bits(1.0 / 3.0);
   const uint32_t truncated = uint32_t((f >> 32) & 0xC0000000u) | uint32_t((f >> 29) & 0x3FFFFFFFu);
@@ -1752,7 +1781,7 @@ void KnownDifferences(const Memory& m) {
     n.fpscr.csr = _mm_getcsr();
     volatile uint64_t nan_a = 0x7FF8000020000000ull, nan_b = 0xFFF8000040000000ull;
     n.f1.u64 = nan_a, n.f2.u64 = nan_b;
-    RunFrom([&](Ctx& x) { isa::fmuls(x, m); }, n);
+    RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fmuls)(x, m); }, n);
     const uint64_t isa_choice = std::bit_cast<uint64_t>(double(std::bit_cast<float>(
         uint32_t(((nan_a >> 32) & 0x80000000u) | 0x7FC00000u | ((nan_a >> 29) & 0x003FFFFFu)))));
     std::printf("cpu_isa_tests: fmuls of two NaNs, frA %016llX and frB %016llX: %016llX (the host compiler's operand "
@@ -1764,13 +1793,13 @@ void KnownDifferences(const Memory& m) {
   c = Ctx{};
   c.msr = 0, c.r4.u64 = 0xFFFFFFFFu;
   ResetHooks(0);
-  isa::mtmsrd_mask(c, m);
+  ANY360_CPU_TRANSLATED(&isa::mtmsrd_mask)(c, m);
   CHECK(c.msr == 0x8020u);
   CHECK(g_lock_depth == -1);
   std::printf("cpu_isa_tests: mtmsrd r4,1 of 0xFFFFFFFF: msr %X (EE and IR) and the global lock released (any register "
               "but r13), the ISA %X (EE and RI), the lock's state not an MSR bit\n",
               c.msr, 0x8002u);
-  const std::pair<const char*, Translated> wide_converts[] = {{"fctidz", &isa::fctidz}, {"fctid", &isa::fctid}};
+  const std::pair<const char*, Translated> wide_converts[] = {{"fctidz", ANY360_CPU_TRANSLATED(&isa::fctidz)}, {"fctid", ANY360_CPU_TRANSLATED(&isa::fctid)}};
   for (const auto& [name, convert] : wide_converts) {
     c = Ctx{};
     c.fpscr.csr = _mm_getcsr();
@@ -1782,18 +1811,18 @@ void KnownDifferences(const Memory& m) {
   }
   c = Ctx{};
   c.r6.u64 = 0x80000000u;
-  isa::sraw_ca(c, m);
+  ANY360_CPU_TRANSLATED(&isa::sraw_ca)(c, m);
   CHECK(c.xer.ca == 0 && c.r5.u64 == ~0ull);
   std::printf("cpu_isa_tests: sraw of 0x80000000 by 32: CA %d (the amount taken as 31), the ISA 1\n", c.xer.ca);
   c = Ctx{};
   c.r6.u64 = 1ull << 63;
-  isa::srad_ca(c, m);
+  ANY360_CPU_TRANSLATED(&isa::srad_ca)(c, m);
   CHECK(c.xer.ca == 0 && c.r15.u64 == ~0ull);
   std::printf("cpu_isa_tests: srad of 2^63 by 64: CA %d (the amount taken as 63), the ISA 1\n", c.xer.ca);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   c.f1.f64 = std::numeric_limits<double>::quiet_NaN(), c.f2.f64 = 1.0, c.f3.f64 = 1.0;
-  RunFrom([&](Ctx& x) { isa::fnmadds(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fnmadds)(x, m); }, c);
   CHECK(Bits(c.f4.f64) == 0xFFF8000000000000ull);
   std::printf("cpu_isa_tests: fnmadds of a NaN frA 7FF8000000000000: %016llX (negated), the ISA %016llX (the NaN)\n",
               (unsigned long long)Bits(c.f4.f64), 0x7FF8000000000000ull);
@@ -1801,7 +1830,7 @@ void KnownDifferences(const Memory& m) {
   c.fpscr.csr = _mm_getcsr();
   volatile double minus_one = -1.0;
   c.f1.f64 = minus_one;
-  RunFrom([&](Ctx& x) { isa::fsqrt(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::fsqrt)(x, m); }, c);
   CHECK(Bits(c.f3.f64) == 0xFFF8000000000000ull);
   std::printf("cpu_isa_tests: fsqrt of -1: %016llX (the host's default NaN), the ISA %016llX\n",
               (unsigned long long)Bits(c.f3.f64), 0x7FF8000000000000ull);
@@ -1809,7 +1838,7 @@ void KnownDifferences(const Memory& m) {
   c.r4.u64 = kWindow + 0x900, c.r3.u64 = 0x12345678u;
   std::memcpy(&c.reserved.u32, any360::xdk::ppc_model::Raw(m, kWindow + 0x900), 4);
   const uint32_t before = Load32(m, kWindow + 0x900);
-  isa::stwcx_alone(c, m);
+  ANY360_CPU_TRANSLATED(&isa::stwcx_alone)(c, m);
   const uint32_t after = Load32(m, kWindow + 0x900);
   CHECK(c.cr0.eq == 1 && after == 0x12345678u);
   std::printf("cpu_isa_tests: stwcx. with no lwarx before it, the word %08X equal to the context's reserved value: "
@@ -1819,7 +1848,7 @@ void KnownDifferences(const Memory& m) {
   volatile float infinity_single = std::numeric_limits<float>::infinity();
   SetAll(c.v11, std::bit_cast<uint32_t>(float(infinity_single)));
   SetAll(c.v12, std::bit_cast<uint32_t>(float(-infinity_single)));
-  RunFrom([&](Ctx& x) { isa::vaddfp(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vaddfp)(x, m); }, c);
   CHECK(Word(c.v10, 0) == kHostDefaultNan);
   std::printf("cpu_isa_tests: vaddfp inf + -inf: %08X (the host's default NaN), the ISA %08X\n", Word(c.v10, 0),
               0x7FC00000u);
@@ -1828,7 +1857,7 @@ void KnownDifferences(const Memory& m) {
   volatile uint32_t denormal = 0x00000001u, zero = 0;
   SetAll(c.v11, denormal);
   SetAll(c.v12, zero);
-  RunFrom([&](Ctx& x) { isa::vaddfp(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vaddfp)(x, m); }, c);
   CHECK(Word(c.v10, 0) == 0u);
   std::printf("cpu_isa_tests: vaddfp of the denormal 00000001 and 0, entered with the flush mode off: %08X (non-Java "
               "mode, flushed), Java mode %08X\n", Word(c.v10, 0), 0x00000001u);
@@ -1838,21 +1867,21 @@ void KnownDifferences(const Memory& m) {
   SetAll(c.v19, std::bit_cast<uint32_t>(near_one));
   SetAll(c.v20, std::bit_cast<uint32_t>(near_one));
   SetAll(c.v21, std::bit_cast<uint32_t>(-1.0f));
-  RunFrom([&](Ctx& x) { isa::vmaddfp(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vmaddfp)(x, m); }, c);
   volatile float product = near_one * near_one;
   const float twice = product - 1.0f;
   CHECK(Word(c.v18, 0) == std::bit_cast<uint32_t>(std::ldexp(1.0f + std::ldexp(1.0f, -13), -11)));
   std::printf("cpu_isa_tests: vmaddfp (1 + 2^-12)^2 - 1: %08X (rounded once, as the ISA), %08X rounded twice (the "
               "older recompiler's, Mirror's Edge's reference)\n", Word(c.v18, 0), std::bit_cast<uint32_t>(twice));
   c.f1.u64 = 0xF9, c.f2.f64 = 1.5;
-  RunFrom([&](Ctx& x) { isa::rounding(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::rounding)(x, m); }, c);
   CHECK(c.f4.u64 == 1);
   std::printf("cpu_isa_tests: mtfsf 255 of 0xF9 then mffs: %llX (only RN kept), the ISA F9 (the enables kept)\n",
               (unsigned long long)c.f4.u64);
   c = Ctx{};
   c.fpscr.csr = _mm_getcsr();
   c.f1.u64 = 3;
-  RunFrom([&](Ctx& x) { isa::mtfsf_field7(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::mtfsf_field7)(x, m); }, c);
   CHECK(c.f4.u64 == 0);
   std::printf("cpu_isa_tests: mtfsf 1 (field 7, RN) of 3 then mffs: RN %llu (FM read from the other end, field 0 "
               "written), the ISA 3\n", (unsigned long long)c.f4.u64);
@@ -1861,7 +1890,7 @@ void KnownDifferences(const Memory& m) {
   volatile uint32_t quiet_nan = 0x7FC00001u, one = 0x3F800000u;
   SetAll(c.v12, quiet_nan);
   SetAll(c.v13, one);
-  RunFrom([&](Ctx& x) { isa::vmaxfp(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vmaxfp)(x, m); }, c);
   CHECK(Word(c.v11, 0) == 0x3F800000u);
   std::printf("cpu_isa_tests: vmaxfp of the NaN 7FC00001 and 1.0: %08X (the host's maxps gives vB), the ISA 7FC00001 "
               "(the NaN)\n", Word(c.v11, 0));
@@ -1869,7 +1898,7 @@ void KnownDifferences(const Memory& m) {
   c.fpscr.csr = _mm_getcsr();
   volatile uint32_t three = 0x40400000u;
   SetAll(c.v8, three);
-  RunFrom([&](Ctx& x) { isa::vrefp(x, m); }, c);
+  RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vrefp)(x, m); }, c);
   CHECK(Word(c.v7, 0) == std::bit_cast<uint32_t>(1.0f / 3.0f));
   std::printf("cpu_isa_tests: vrefp of 3.0: %08X (1 / 3 rounded once), the ISA an estimate within 1/4096 of it\n",
               Word(c.v7, 0));
@@ -1982,7 +2011,7 @@ int main() {
   KnownDifferences(translated_memory);
   translated_space.Reset();
   AimedDraws(translated_space, expected_space);
-  std::printf("cpu_isa_tests: %zu cases, %d states, %s\n", sizeof kCases / sizeof kCases[0], checked,
+  std::printf("cpu_isa_tests: %s%zu cases, %d states, %s\n", kContext, sizeof kCases / sizeof kCases[0], checked,
               g_failures ? "FAILED" : "all match the ISA");
   return g_failures ? 1 : 0;
 }

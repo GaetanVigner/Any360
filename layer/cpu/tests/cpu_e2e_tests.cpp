@@ -4,7 +4,7 @@
 // touched must match (but a register, vector element or memory word holding a NaN in both with another payload:
 // counted apart, the host compiler's choice between two NaN operands), a run that stops at its bound (steps or call
 // depth) must stop at the same point in both, and both must call the runtime's hooks (global lock, time base, traps,
-// imports: cpu_hooks.h) the same way, in order; the global lock's calls apart for a function whose tree has a
+// imports, memory-mapped I/O: cpu_hooks.h) the same way, in order; the global lock's calls apart for a function whose tree has a
 // reservation section the translation runs without the lock (the reference keeps it).
 //
 // It also measures the blocks of the translated functions its states reach: each state first runs the copy of the
@@ -23,6 +23,16 @@
 #include <string>
 
 #include "cpu_e2e_steps.h"
+#ifdef ANY360_CPU_TEST_REX
+#include "cpu_bridge.h"
+#ifdef ANY360_CPU_VOLATILE_MEMORY
+constexpr char kContext[] = "on the runtime's PPCContext, volatile memory: ";
+#else
+constexpr char kContext[] = "on the runtime's PPCContext: ";
+#endif
+#else
+constexpr char kContext[] = "";
+#endif
 #include "cpu_e2e_table.h"
 #include "cpu_test.h"
 
@@ -171,19 +181,20 @@ int main(int argc, char** argv) {
 
   const size_t pairs = sizeof e2e::kPairs / sizeof e2e::kPairs[0];
   const size_t functions = sizeof e2e::kFunctions / sizeof e2e::kFunctions[0];
-  std::printf("cpu_e2e_tests: %s, %zu functions (%llu instructions; %u vector ones with their callees) of the %u both "
+  std::printf("cpu_e2e_tests: %s%s, %zu functions (%llu instructions; %u vector ones with their callees) of the %u both "
               "versions take (%u more left out: an older recompiler's), %llu runs "
               "(%llu stopped at %llu steps or %d calls deep), %llu indirect calls, %llu import calls, %llu traps, "
               "%llu global lock checks / enters / leaves %llu / %llu, %llu lock states read by reservation sections "
-              "without the lock, %llu time base reads, %llu NaN payloads chosen by "
+              "without the lock, %llu time base reads, %llu / %llu I/O loads / stores, %llu NaN payloads chosen by "
               "the host compiler (not failures): %s\n",
-              e2e::kTitle, pairs, (unsigned long long)instructions, e2e::kVectorInstructions, e2e::kCandidates,
+              kContext, e2e::kTitle, pairs, (unsigned long long)instructions, e2e::kVectorInstructions, e2e::kCandidates,
               e2e::kOlderRecompiler, (unsigned long long)counts.runs,
               (unsigned long long)counts.stopped, (unsigned long long)kSteps, kMaxDepth,
               (unsigned long long)g_indirect_calls, (unsigned long long)g_hook_counts.imports,
               (unsigned long long)g_hook_counts.traps, (unsigned long long)g_hook_counts.lock_checks,
               (unsigned long long)g_hook_counts.lock_enters, (unsigned long long)g_hook_counts.lock_leaves,
               (unsigned long long)g_hook_counts.lock_states, (unsigned long long)g_hook_counts.timebase_reads,
+              (unsigned long long)g_hook_counts.mmio_loads, (unsigned long long)g_hook_counts.mmio_stores,
               (unsigned long long)counts.nan_payloads,
               failed.empty() ? "all match the reference" : (std::to_string(failed.size()) + " functions differ").c_str());
   std::printf("cpu_e2e_tests: blocks reached by %u states a pair: %zu of %zu (%.1f%%); with %llu aimed states on the "

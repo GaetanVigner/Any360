@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """tools/ppc_translate.py's translate_tree on a made-up image: a call cycle whose member fails on another callee drops
 every function of the cycle translated meanwhile, and keeps a callee outside the cycle; a cycle with no failure is
-translated whole. Exits 1 on a failure.
+translated whole; with a bind list, a callee outside it is called as the title's own function and not translated.
+Exits 1 on a failure.
 
   python -I tools/test_ppc_translate.py
 """
@@ -63,6 +64,20 @@ def main():
     done, order = set(), []
     t.translate_tree(image, sizes, a, done, order, False)
     check(sorted(f for f, _ in order) == [a, b, c], 'the cycle without a failure translates A, B and C')
+    # A bind list of A and B: C, outside it, is the title's own function, called and not translated.
+    done, order = set(), []
+    t.translate_tree(image, sizes, a, done, order, False, bound={a, b})
+    bodies = {f: chr(10).join(body) for f, body in order}
+    check(sorted(bodies) == [a, b], f'with the bind list A, B: A and B translated ({sorted(hex(f) for f in bodies)})')
+    check(f'ANY360_CPU_CALL_EXTERNAL(ctx, base, {c:08X})' in bodies.get(a, '') and f'sub_{b:08X}(ctx, base)' in bodies.get(a, ''),
+          'A calls C as an external function and B as its translation')
+    # An external callee that is no function start makes the function unbindable.
+    image, sizes = image_of({a: [('bl', missing), BLR]})
+    try:
+        t.translate_tree(image, sizes, a, set(), [], False, bound={a})
+        check(False, 'A binds although it calls an address no function starts at')
+    except t.Unsupported:
+        pass
     print(f'test_ppc_translate: {len(FAILURES)} failing checks')
     return 1 if FAILURES else 0
 

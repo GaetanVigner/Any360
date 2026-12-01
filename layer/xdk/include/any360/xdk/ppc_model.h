@@ -196,6 +196,32 @@ inline void Store64(const Memory& m, uint32_t a, uint64_t v) {
   std::memcpy(m.Host(a), &v, 8);
 }
 
+// The same accesses through volatile pointers, as the runtime's REX_LOAD / REX_STORE: each one a load or a store the
+// compiler keeps (a loop that polls a word another thread writes reads it every time). Translated code a title binds
+// uses these (ANY360_CPU_VOLATILE_MEMORY).
+namespace volatile_memory {
+inline uint8_t Load8(const Memory& m, uint32_t a) { return *reinterpret_cast<volatile uint8_t*>(m.Host(a)); }
+inline uint16_t Load16(const Memory& m, uint32_t a) {
+  return std::byteswap(*reinterpret_cast<volatile uint16_t*>(m.Host(a)));
+}
+inline uint32_t Load32(const Memory& m, uint32_t a) {
+  return std::byteswap(*reinterpret_cast<volatile uint32_t*>(m.Host(a)));
+}
+inline uint64_t Load64(const Memory& m, uint32_t a) {
+  return std::byteswap(*reinterpret_cast<volatile uint64_t*>(m.Host(a)));
+}
+inline void Store8(const Memory& m, uint32_t a, uint8_t v) { *reinterpret_cast<volatile uint8_t*>(m.Host(a)) = v; }
+inline void Store16(const Memory& m, uint32_t a, uint16_t v) {
+  *reinterpret_cast<volatile uint16_t*>(m.Host(a)) = std::byteswap(v);
+}
+inline void Store32(const Memory& m, uint32_t a, uint32_t v) {
+  *reinterpret_cast<volatile uint32_t*>(m.Host(a)) = std::byteswap(v);
+}
+inline void Store64(const Memory& m, uint32_t a, uint64_t v) {
+  *reinterpret_cast<volatile uint64_t*>(m.Host(a)) = std::byteswap(v);
+}
+}  // namespace volatile_memory
+
 // tools/ppc_model.py --promote-memory's check: [lo, hi) shares no byte with any of the n spans
 // [base + spans[i][0], base + spans[i][1]) (guest addresses, unwrapped).
 inline bool ApartFromAll(int64_t lo, int64_t hi, int64_t base, const int64_t (*spans)[2], int n) {
@@ -212,28 +238,48 @@ inline std::atomic<uint64_t> g_promoted_loops{0};
 inline std::atomic<uint64_t> g_plain_loops{0};
 inline std::atomic<bool> g_force_plain_loops{false};
 
+// Register n of any context with ReXGlue's member names (Ctx here, the runtime's PPCContext in a title), by member.
+#define ANY360_PPC_MODEL_MEMBER_GPR(n) &C::r##n,
+#define ANY360_PPC_MODEL_MEMBER_FPR(n) &C::f##n,
+template <typename C>
+inline constexpr decltype(&C::r0) kGprMembers[32] = {ANY360_PPC_MODEL_REGS(ANY360_PPC_MODEL_MEMBER_GPR)};
+template <typename C>
+inline constexpr decltype(&C::f0) kFprMembers[32] = {ANY360_PPC_MODEL_REGS(ANY360_PPC_MODEL_MEMBER_FPR)};
+#undef ANY360_PPC_MODEL_MEMBER_GPR
+#undef ANY360_PPC_MODEL_MEMBER_FPR
+template <typename C>
+inline auto& GprOf(C& ctx, int n) { return ctx.*kGprMembers<C>[n]; }
+template <typename C>
+inline auto& FprOf(C& ctx, int n) { return ctx.*kFprMembers<C>[n]; }
+template <typename C>
+inline auto& VrOf(C& ctx, int n) { return (&ctx.v0)[n]; }
+
 // The PowerPC ABI's register save and restore helpers. Always inlined and unrolled (`first` is a constant where the
 // recompiled code calls them): a call left out of line would take the context's address, and a context local to a
 // native leaf (tools/ppc_model.py --native) would then stay in memory instead of in host registers.
 #define ANY360_PPC_MODEL_HELPER __attribute__((always_inline)) inline
-ANY360_PPC_MODEL_HELPER void SaveGprLr(Ctx& ctx, const Memory& m, int first) {
+template <typename C>
+ANY360_PPC_MODEL_HELPER void SaveGprLr(C& ctx, const Memory& m, int first) {
 #pragma GCC unroll 32
-  for (int i = first; i < 32; ++i) Store64(m, ctx.r1.u32 - 8 * (32 - i) - 8, ctx.Gpr(i).u64);
+  for (int i = first; i < 32; ++i) Store64(m, ctx.r1.u32 - 8 * (32 - i) - 8, GprOf(ctx, i).u64);
   Store32(m, ctx.r1.u32 - 8, ctx.r12.u32);
 }
-ANY360_PPC_MODEL_HELPER void RestGprLr(Ctx& ctx, const Memory& m, int first) {
+template <typename C>
+ANY360_PPC_MODEL_HELPER void RestGprLr(C& ctx, const Memory& m, int first) {
 #pragma GCC unroll 32
-  for (int i = first; i < 32; ++i) ctx.Gpr(i).u64 = Load64(m, ctx.r1.u32 - 8 * (32 - i) - 8);
+  for (int i = first; i < 32; ++i) GprOf(ctx, i).u64 = Load64(m, ctx.r1.u32 - 8 * (32 - i) - 8);
   ctx.r12.u64 = Load32(m, ctx.r1.u32 - 8);
   ctx.lr = ctx.r12.u64;
 }
-ANY360_PPC_MODEL_HELPER void SaveFpr(Ctx& ctx, const Memory& m, int first) {
+template <typename C>
+ANY360_PPC_MODEL_HELPER void SaveFpr(C& ctx, const Memory& m, int first) {
 #pragma GCC unroll 32
-  for (int i = first; i < 32; ++i) Store64(m, ctx.r12.u32 - 8 * (32 - i), ctx.Fpr(i).u64);
+  for (int i = first; i < 32; ++i) Store64(m, ctx.r12.u32 - 8 * (32 - i), FprOf(ctx, i).u64);
 }
-ANY360_PPC_MODEL_HELPER void RestFpr(Ctx& ctx, const Memory& m, int first) {
+template <typename C>
+ANY360_PPC_MODEL_HELPER void RestFpr(C& ctx, const Memory& m, int first) {
 #pragma GCC unroll 32
-  for (int i = first; i < 32; ++i) ctx.Fpr(i).u64 = Load64(m, ctx.r12.u32 - 8 * (32 - i));
+  for (int i = first; i < 32; ++i) FprOf(ctx, i).u64 = Load64(m, ctx.r12.u32 - 8 * (32 - i));
 }
 #undef ANY360_PPC_MODEL_HELPER
 
@@ -281,23 +327,25 @@ __attribute__((target("ssse3"))) inline __m128i ShuffleEpi8(__m128i a, __m128i m
 
 // __savevmx_N / __restvmx_N: v_N..v31 (N 14-31) or v_N..v127 (N 64-127) at r12 - 16 * (32 - i) (or 128 - i), each
 // 16-byte block in the guest's byte order; r11 keeps the last offset, -16.
-__attribute__((always_inline)) inline void SaveVmx(Ctx& ctx, const Memory& m, int first) {
+template <typename C>
+__attribute__((always_inline)) inline void SaveVmx(C& ctx, const Memory& m, int first) {
   const int top = first < 32 ? 32 : 128;
 #pragma GCC unroll 64
   for (int i = first; i < top; ++i) {
     const uint32_t ea = (ctx.r12.u32 - uint32_t(16 * (top - i))) & ~0xFu;
     _mm_store_si128(reinterpret_cast<__m128i*>(m.Host(ea)),
-                    ShuffleEpi8(_mm_load_si128(reinterpret_cast<const __m128i*>(ctx.Vr(i).u8)),
+                    ShuffleEpi8(_mm_load_si128(reinterpret_cast<const __m128i*>(VrOf(ctx, i).u8)),
                                      _mm_load_si128(reinterpret_cast<const __m128i*>(VectorMaskL))));
   }
   ctx.r11.s64 = -16;
 }
-__attribute__((always_inline)) inline void RestVmx(Ctx& ctx, const Memory& m, int first) {
+template <typename C>
+__attribute__((always_inline)) inline void RestVmx(C& ctx, const Memory& m, int first) {
   const int top = first < 32 ? 32 : 128;
 #pragma GCC unroll 64
   for (int i = first; i < top; ++i) {
     const uint32_t ea = (ctx.r12.u32 - uint32_t(16 * (top - i))) & ~0xFu;
-    _mm_store_si128(reinterpret_cast<__m128i*>(ctx.Vr(i).u8),
+    _mm_store_si128(reinterpret_cast<__m128i*>(VrOf(ctx, i).u8),
                     ShuffleEpi8(_mm_load_si128(reinterpret_cast<const __m128i*>(m.Host(ea))),
                                      _mm_load_si128(reinterpret_cast<const __m128i*>(VectorMaskL))));
   }

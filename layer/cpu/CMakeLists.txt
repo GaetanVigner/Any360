@@ -21,6 +21,18 @@ target_include_directories(cpu_isa_tests PRIVATE ${CPU_GENERATED} tests)
 target_link_libraries(cpu_isa_tests PRIVATE any360_xdk)
 target_compile_options(cpu_isa_tests PRIVATE ${CPU_TEST_OPTIONS})
 add_test(NAME cpu_isa_tests COMMAND cpu_isa_tests)
+# The same tests with the translated code on the runtime's context (PPCContext, from the reference SDK's headers), as
+# a title binds it (tests/cpu_bridge.h): the instruction cases also with volatile memory accesses (the e2e functions
+# without, NOTES of docs/perf/archive/2026-12-01-cpu-binding-1).
+if(ANY360_REFERENCE_SDK)
+  add_executable(cpu_isa_tests_rex tests/cpu_isa_tests.cpp ${CPU_GENERATED}/cpu_isa_cases.h)
+  target_include_directories(cpu_isa_tests_rex PRIVATE ${CPU_GENERATED} tests)
+  target_include_directories(cpu_isa_tests_rex SYSTEM PRIVATE "${ANY360_REFERENCE_SDK}/include")
+  target_compile_definitions(cpu_isa_tests_rex PRIVATE ANY360_CPU_TEST_REX ANY360_CPU_VOLATILE_MEMORY)
+  target_link_libraries(cpu_isa_tests_rex PRIVATE any360_xdk)
+  target_compile_options(cpu_isa_tests_rex PRIVATE ${CPU_TEST_OPTIONS})
+  add_test(NAME cpu_isa_tests_rex COMMAND cpu_isa_tests_rex)
+endif()
 add_test(NAME tools_cpu_e2e_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_cpu_e2e.py)
 
 add_custom_command(
@@ -34,6 +46,38 @@ add_executable(cpu_reservation_bench tests/cpu_reservation_bench.cpp ${CPU_GENER
 target_include_directories(cpu_reservation_bench PRIVATE ${CPU_GENERATED} tests)
 target_link_libraries(cpu_reservation_bench PRIVATE any360_xdk)
 target_compile_options(cpu_reservation_bench PRIVATE ${CPU_TEST_OPTIONS})
+# Binding (docs/CPU.md, "Binding"): a title's bind list of translated functions run in place of its recompiled ones.
+# any360_cpu_bind (the target) gives a title's bind file its headers: any360/cpu/rexglue_bind.h (the runtime hooks on
+# the title's runtime) and the import table (tools/cpu_imports.py). any360_cpu_bind(<target> TITLE <title> LIST
+# <addresses file> PCH <the title's generated pch header>) (the function) adds that bind file to the title's target.
+set(CPU_IMPORTS_TABLE ${CPU_GENERATED}/include/any360_cpu_imports_table.h)
+add_custom_command(
+  OUTPUT ${CPU_IMPORTS_TABLE}
+  COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/cpu_imports.py --out ${CPU_IMPORTS_TABLE}
+  DEPENDS ${ANY360_ROOT}/tools/cpu_imports.py ${ANY360_ROOT}/db/system_calls.json ${ANY360_ROOT}/layer/sys/ppc/exports.cpp
+  VERBATIM)
+add_custom_target(any360_cpu_imports_table DEPENDS ${CPU_IMPORTS_TABLE})
+add_library(any360_cpu_bind INTERFACE)
+target_include_directories(any360_cpu_bind INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CPU_GENERATED}/include
+                           ${ANY360_ROOT}/layer/sys/include)
+target_link_libraries(any360_cpu_bind INTERFACE any360_xdk)
+add_dependencies(any360_cpu_bind any360_cpu_imports_table)
+set(ANY360_CPU_TOOLS ${ANY360_ROOT}/tools CACHE INTERNAL "")
+set(ANY360_CPU_PYTHON ${Python3_EXECUTABLE} CACHE INTERNAL "")
+function(any360_cpu_bind target)
+  cmake_parse_arguments(BIND "" "TITLE;LIST;PCH" "" ${ARGN})
+  set(dir ${CMAKE_CURRENT_BINARY_DIR}/any360_cpu_bind_${target})
+  add_custom_command(
+    OUTPUT ${dir}/any360_cpu_bind.cpp ${dir}/any360_cpu_bound.h
+    COMMAND ${ANY360_CPU_PYTHON} -I ${ANY360_CPU_TOOLS}/ppc_bind.py --title ${BIND_TITLE} --list ${BIND_LIST}
+            --pch ${BIND_PCH} --out ${dir}
+    DEPENDS ${BIND_LIST} ${ANY360_CPU_TOOLS}/ppc_bind.py ${ANY360_CPU_TOOLS}/ppc_translate.py
+    VERBATIM)
+  target_sources(${target} PRIVATE ${dir}/any360_cpu_bind.cpp)
+  target_include_directories(${target} PRIVATE ${dir})
+  target_link_libraries(${target} PRIVATE any360_cpu_bind)
+endfunction()
+
 
 set(ANY360_CPU_E2E_TITLES "mirrorsedge;crackdown" CACHE STRING
     "The titles whose functions cpu_e2e_tests translates (titles/<title>/pipeline.json); the first one's targets are cpu_e2e_tests and cpu_e2e_bench, the others' cpu_e2e_tests_<title> and cpu_e2e_bench_<title>")
@@ -63,7 +107,8 @@ foreach(title ${ANY360_CPU_E2E_TITLES})
     file(MAKE_DIRECTORY ${out})
     set(CPU_E2E_HEADERS ${out}/cpu_e2e_table.h ${out}/cpu_e2e_translated.h ${out}/cpu_e2e_reference.h
         ${out}/cpu_e2e_plain_table.h ${out}/cpu_e2e_plain_translated.h ${out}/cpu_e2e_plain_reference.h
-        ${out}/cpu_e2e_blocks.h)
+        ${out}/cpu_e2e_blocks.h ${out}/cpu_e2e_bind_table.h ${out}/cpu_e2e_bind_translated.h
+        ${out}/cpu_e2e_bind_plain_table.h ${out}/cpu_e2e_bind_plain_translated.h ${out}/cpu_e2e_bind_list.txt)
     add_custom_command(
       OUTPUT ${CPU_E2E_HEADERS}
       COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/cpu_e2e.py --title ${title} --count 300 --out ${out}
@@ -78,8 +123,53 @@ foreach(title ${ANY360_CPU_E2E_TITLES})
     endforeach()
     add_test(NAME cpu_e2e_tests${suffix} COMMAND cpu_e2e_tests${suffix})
     set_tests_properties(cpu_e2e_tests${suffix} PROPERTIES TIMEOUT 300)
+    if(CPU_E2E_FIRST)
+      add_executable(cpu_bind_tests tests/cpu_bind_tests.cpp ${CPU_E2E_HEADERS})
+      add_executable(cpu_bind_bench tests/cpu_e2e_bench.cpp ${CPU_E2E_HEADERS})
+      target_compile_definitions(cpu_bind_bench PRIVATE ANY360_CPU_E2E_BIND)
+      foreach(kind cpu_bind_tests cpu_bind_bench)
+        target_include_directories(${kind} PRIVATE ${out} tests)
+        target_link_libraries(${kind} PRIVATE any360_xdk)
+        target_compile_options(${kind} PRIVATE ${CPU_TEST_OPTIONS})
+      endforeach()
+      add_test(NAME cpu_bind_tests COMMAND cpu_bind_tests)
+    endif()
+    if(CPU_E2E_FIRST AND ANY360_REFERENCE_SDK AND EXISTS ${CPU_E2E_SOURCE}/${title}_pch.h)
+      # The e2e set's bind list as a title's bind file, compiled against the title's own generated header and the
+      # runtime's: the overrides, the translations on PPCContext and every hook on the runtime's macros.
+      add_library(cpu_bind_compile OBJECT)
+      target_include_directories(cpu_bind_compile PRIVATE ${CPU_E2E_SOURCE})
+      target_include_directories(cpu_bind_compile SYSTEM PRIVATE "${ANY360_REFERENCE_SDK}/include"
+                                 "${ANY360_REFERENCE_SDK}/include/dxc")
+      target_compile_definitions(cpu_bind_compile PRIVATE NOMINMAX REX_HAS_D3D12=1 SPDLOG_COMPILED_LIB SPDLOG_FMT_EXTERNAL
+                                 WIN32_LEAN_AND_MEAN)
+      target_compile_options(cpu_bind_compile PRIVATE -msse4.1)
+      any360_cpu_bind(cpu_bind_compile TITLE ${title} LIST ${out}/cpu_e2e_bind_list.txt PCH ${title}_pch.h)
+    endif()
+    if(CPU_E2E_FIRST AND ANY360_REFERENCE_SDK)
+      add_executable(cpu_e2e_tests_rex tests/cpu_e2e_tests.cpp ${CPU_E2E_HEADERS})
+      target_include_directories(cpu_e2e_tests_rex PRIVATE ${out} tests)
+      target_include_directories(cpu_e2e_tests_rex SYSTEM PRIVATE "${ANY360_REFERENCE_SDK}/include")
+      target_compile_definitions(cpu_e2e_tests_rex PRIVATE ANY360_CPU_TEST_REX)
+      target_link_libraries(cpu_e2e_tests_rex PRIVATE any360_xdk)
+      target_compile_options(cpu_e2e_tests_rex PRIVATE ${CPU_TEST_OPTIONS})
+      add_test(NAME cpu_e2e_tests_rex COMMAND cpu_e2e_tests_rex)
+      set_tests_properties(cpu_e2e_tests_rex PROPERTIES TIMEOUT 300)
+    endif()
   else()
     message(STATUS "any360 cpu: no ${title} files on this machine, cpu_e2e_tests${suffix} not built")
   endif()
   set(CPU_E2E_FIRST OFF)
 endforeach()
+
+if(ANY360_REFERENCE_SDK AND WIN32)
+  add_executable(cpu_imports_tests tests/cpu_imports_tests.cpp)
+  target_link_libraries(cpu_imports_tests PRIVATE any360_cpu_bind any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                        "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+  target_compile_options(cpu_imports_tests PRIVATE ${CPU_TEST_OPTIONS})
+  foreach(dll rexruntimerd.dll TracyClientrd.dll)
+    add_custom_command(TARGET cpu_imports_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                       "${ANY360_REFERENCE_SDK}/bin/${dll}" "$<TARGET_FILE_DIR:cpu_imports_tests>")
+  endforeach()
+  add_test(NAME cpu_imports_tests COMMAND cpu_imports_tests)
+endif()

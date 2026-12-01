@@ -304,14 +304,45 @@ reference has those statements (12).
   64 rounds over the states on one memory, every timed run starting from the same memory, on the states whose every
   call of the rounds ends within the bounds; ns a call and host allocations a call.
 
+## Binding
+
+What a title needs to run translated functions in place of its recompiled ones, built and tested without a game
+launch (docs/perf/archive/2026-12-01-cpu-binding-1/, NOTES.md there for what the in-game check still has to watch):
+
+- Context: the generated headers take their context type from `ANY360_CPU_CONTEXT` (ppc_model's `Ctx` by default, the
+  runtime's `PPCContext` in a title) and their vector temporaries' type from its members; the save and restore helpers
+  work on either by member. `ANY360_CPU_VOLATILE_MEMORY` makes every load and store volatile, as the runtime's
+  `REX_LOAD` / `REX_STORE` (a loop polling a word another thread writes reads it each time). `cpu_isa_tests_rex` (with
+  volatile memory) and `cpu_e2e_tests_rex` run the same cases and functions compiled on PPCContext, through a copy of
+  the test's context into a `PPCContext` and back (tests/cpu_bridge.h). With volatile memory, which NaN a product of
+  two NaN operands of different payloads returns can differ from the recompiled code's (the host's operand order is
+  the compiler's choice).
+- Memory-mapped I/O: the translator marks the loads and stores whose base may hold an address of the GPU's register
+  window as the recompiler does (lis of 0x7FC8-0x7FCF or 0x7FEA, oris of one, copied by or / mr / ori, an eieio right
+  after the access), and writes them as `ANY360_CPU_MM_LOADn` / `ANY360_CPU_MM_STOREn`; checked against every
+  `REX_MM_` access of Mirror's Edge and Crackdown (0 disagreements), and in the e2e sets, which now take the functions
+  with I/O accesses.
+- Imports: `ANY360_CPU_CALL_IMPORT(ctx, base, library, ordinal)` runs any360::sys's export of that import, found by
+  (library, ordinal) in a table generated from db/system_calls.json (tools/cpu_imports.py) at compile time and by name
+  in `kExports` once a call site (any360/cpu/imports.h; `cpu_imports_tests`).
+- Indirect calls: `ANY360_CPU_CALL_INDIRECT` expands to the title's `REX_CALL_INDIRECT_FUNC`, its function table and
+  fallback lookup, so a call reaches the bound translation or the recompiled function alike.
+- Bind list: `tools/ppc_bind.py` translates a list of a title's functions (a file of addresses) with every callee
+  outside the list called as the title's own `sub_<address>` (natives and bindings already in place keep running) and
+  writes `extern "C" sub_<address>` overrides of the title's weak symbols, which its direct calls and its function
+  table reach; the runtime hooks expand to the title's runtime (any360/cpu/rexglue_bind.h), and reservation sections
+  keep the global lock until the runtime has a lock-state read for them. The CMake function
+  `any360_cpu_bind(<target> TITLE <title> LIST <file> PCH <title>_pch.h)` adds it to a title's build. `cpu_bind_tests`
+  runs the e2e set's bind list (every other function bound, calls out of the list to the reference) against the
+  reference; `cpu_bind_compile` compiles that list as a bind file against Mirror's Edge's own generated header and the
+  runtime's headers.
+
 ## Done
 
 An instruction id turns `native` only when Any360's translation of it runs in a title: the title's functions bound to
 their translations, checked in game (0 different) and measured there. Until then the roadmap shows it as `translated
-(not bound)`. Binding also needs what the recompilation does at run time and the translator does not yet: memory-mapped
-I/O addresses (`REX_MM_` loads and stores), the function table behind `ANY360_CPU_CALL_INDIRECT`, and the title's
-definitions of the runtime hooks: `ANY360_CPU_CALL_IMPORT` on `any360::sys` by library and ordinal, the global lock and
-the time base on the runtime's, traps on its trap handler.
+(not bound)`. The binding above is ready for that check; the in-game step is a title's build with `any360_cpu_bind` and
+a list, halved until the frame and the logs match the recompiled run.
 
 ## Measures
 

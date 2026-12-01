@@ -342,3 +342,5 @@ lockfree_cas_hit E8A40000 7D0000A6 7DA10164 7D2020A8 7F292800 409A0014 7CC021AD 
 locked_store 7D2000A6 7DA10164 7D402028 91440008 7D40212D 7D210164 4E800020
 # A branch into the section from outside keeps the lock: cmpwi cr6,r3,0; beq cr6,+20; mfmsr r9; mtmsrd r13,1; lwarx r10,0,r4; addi r10,r10,1; stwcx. r10,0,r4; mtmsrd r9,1; blr
 entered_section 2F030000 419A0014 7D2000A6 7DA10164 7D402028 394A0001 7D40212D 7D210164 4E800020
+# lis r11,0x7FC8; lwz r3,16(r11); stw r4,20(r11); mr r10,r11; li r9,8; lwbrx r5,r10,r9; std r4,24(r10); lis r11,0x4000; lwz r6,0(r11); lwz r7,0(r4); eieio; ori r12,r10,0; stb r4,1(r12); blr
+mmio 3D607FC8 806B0010 908B0014 7D6A5B78 39200008 7CAA4C2C F88A0018 3D604000 80CB0000 80E40000 7C0006AC 614C0000 988C0001 4E800020

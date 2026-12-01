@@ -8,6 +8,9 @@
 // selection run from the same state.
 //
 //   cpu_e2e_bench [repeats]
+//
+// Built with ANY360_CPU_E2E_BIND (cpu_bind_bench), the functions are the e2e set's bind list (cpu_e2e_bind_table.h):
+// each bound translation, calling the reference for the functions outside the list, against the reference.
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -17,20 +20,28 @@
 #include <vector>
 
 #include "any360/sys/alloc_meter.h"
-#include "cpu_e2e_plain_table.h"
 #include "cpu_e2e_steps.h"
+#ifdef ANY360_CPU_E2E_BIND
+#include "cpu_e2e_bind_plain_table.h"
+#include "cpu_e2e_bind_table.h"
+namespace e2e = any360::cpu::e2e_bind;
+namespace e2e_plain = any360::cpu::e2e_bind_plain;
+#else
+#include "cpu_e2e_plain_table.h"
 #include "cpu_e2e_table.h"
+namespace e2e = any360::cpu::e2e;
+namespace e2e_plain = any360::cpu::e2e_plain;
+#endif
 #include "cpu_test.h"
 
 using namespace any360::cpu::test;
-namespace e2e = any360::cpu::e2e;
 
 namespace {
 
 constexpr uint32_t kStates = 16, kRounds = 64;
 constexpr uint64_t kSteps = 1 << 14;
 
-double Time(any360::cpu::e2e_plain::Function f, const std::vector<Ctx>& inputs, const Memory& memory,
+double Time(e2e_plain::Function f, const std::vector<Ctx>& inputs, const Memory& memory,
             any360::sys::AllocCounts* spent) {
   ResetHooks(0);
   const any360::sys::AllocCounts before = any360::sys::ThreadAllocations();
@@ -75,7 +86,7 @@ int main(int argc, char** argv) {
   size_t timed = 0;
   for (size_t i = 0; i < sizeof e2e::kPairs / sizeof e2e::kPairs[0]; ++i) {
     const e2e::Pair& pair = e2e::kPairs[i];
-    const any360::cpu::e2e_plain::Pair& plain = any360::cpu::e2e_plain::kPairs[i];
+    const e2e_plain::Pair& plain = e2e_plain::kPairs[i];
     std::vector<Ctx> inputs;
     for (uint32_t s = 0; s < kStates; ++s) inputs.push_back(RandomState(pair.address ^ (s * 0x01000193u)));
     while (!inputs.empty()) {

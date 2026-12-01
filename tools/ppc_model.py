@@ -115,6 +115,8 @@ SUBSTITUTIONS = [
     (r'\bREX_LOAD_U(8|16|32|64)\(', r'Load\1(base, '),
     (r'\bREX_STORE_U(8|16|32|64)\(', r'Store\1(base, '),
     (r'\bREX_RAW_ADDR\(', 'Raw(base, '),
+    (r'\bREX_MM_LOAD_U(8|16|32|64)\(', r'ANY360_CPU_MM_LOAD\1(base, '),
+    (r'\bREX_MM_STORE_U(8|16|32|64)\(', r'ANY360_CPU_MM_STORE\1(base, '),
     (r'\bREX_CALL_INDIRECT_FUNC\(', 'ANY360_CPU_CALL_INDIRECT(ctx, base, '),
     (r'\bREX_(CHECK|ENTER|LEAVE)_GLOBAL_LOCK\(\)', r'ANY360_CPU_\1_GLOBAL_LOCK()'),
     (r'\bREX_QUERY_TIMEBASE\(\)', 'ANY360_CPU_QUERY_TIMEBASE()'),
@@ -875,7 +877,7 @@ def promote_memory(body, label, slots_written):
     return '\n'.join(new), declared, stats
 
 
-UNSUPPORTED = re.compile(r'\b(REX_MM_|PPC_CALL_INDIRECT|__imp__(?!sub_)(?!\w+\(ctx, base\))|'
+UNSUPPORTED = re.compile(r'\b(PPC_CALL_INDIRECT|__imp__(?!sub_)(?!\w+\(ctx, base\))|'
                          r'rex::(?!ppc::simde_mm_(?:vmaddfp|vnmsubfp|vmsum3fp|vmsum4fp|perm_epi8_|vrsqrtefp|cvtepu32_ps_|vctsxs)\()|REX_LOAD_STRING|'
                          r'simde_mm_v(?!maddfp\(|nmsubfp\(|msum3fp\(|msum4fp\(|rsqrtefp\(|ctsxs\())')
 IMPORT = re.compile(r'\b__imp__(?!sub_)(\w+)\(ctx, base\)')

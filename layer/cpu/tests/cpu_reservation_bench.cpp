@@ -53,6 +53,14 @@ inline uint64_t GlobalLockState() { return t_depth ? 0 : 0x8000; }
 #define ANY360_CPU_TRAP(ctx, base, type) ((void)0)
 #define ANY360_CPU_CALL_INDIRECT(ctx, base, target) ((void)0)
 #define ANY360_CPU_CALL_IMPORT(ctx, base, library, ordinal) ((void)0)
+#define ANY360_CPU_MM_LOAD8(base, address) ::any360::xdk::ppc_model::Load8(base, address)
+#define ANY360_CPU_MM_LOAD16(base, address) ::any360::xdk::ppc_model::Load16(base, address)
+#define ANY360_CPU_MM_LOAD32(base, address) ::any360::xdk::ppc_model::Load32(base, address)
+#define ANY360_CPU_MM_LOAD64(base, address) ::any360::xdk::ppc_model::Load64(base, address)
+#define ANY360_CPU_MM_STORE8(base, address, value) ::any360::xdk::ppc_model::Store8(base, address, value)
+#define ANY360_CPU_MM_STORE16(base, address, value) ::any360::xdk::ppc_model::Store16(base, address, value)
+#define ANY360_CPU_MM_STORE32(base, address, value) ::any360::xdk::ppc_model::Store32(base, address, value)
+#define ANY360_CPU_MM_STORE64(base, address, value) ::any360::xdk::ppc_model::Store64(base, address, value)
 
 #include "cpu_isa_cases.h"
 #include "cpu_reservation_locked.h"

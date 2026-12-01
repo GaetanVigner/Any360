@@ -1,0 +1,1 @@
+cpu_bind_tests: mirrorsedge, 238 bound functions (10931 instructions), 15232 runs (2270 stopped at 16384 steps), 5065118 indirect calls, 730614 import calls: all match the reference
