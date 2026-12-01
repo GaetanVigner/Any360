@@ -40,10 +40,32 @@ pointer waits at a cadence too, so the gate kept it yielding; dropping the gate 
   with and without a renderer) pass on the folded `WaitProgress`.
 - ctest without the bench (38 tests) on 0x3F00.
 
-## Not measured yet (benchmark runs paused)
+## Measured (2026-12-01, lane lock held, AboveNormal, raw files in this folder)
 
-- `gfx_cp_tests --bench-progress` (written): NotifyProgress's ns a call with no waiter and with one, against the
-  mutex + condition variable it replaced. Expected not slower: one atomic increment and one load against a lock, an
-  increment and a notify.
-- The bench A/B on 0xC000 + Radeon and 0xFFFF + NVIDIA: the gate on (a4cd98e), the gate off (A/B #5's `short`), and
-  this; then Mirror's Edge route2 (1% low), Black Ops route1 (both profiles) and The Simpsons Game in game.
+`gfx_cp_tests --bench-progress` (progress-*.txt, median of 7 x 1,000,000, two runs on each profile):
+
+| call | 0xFF | 0x3 |
+|---|---:|---:|
+| NotifyProgress, no thread waiting | 3.3 ns | 3.3 ns |
+| the mutex + condition variable it replaced, no waiter | 8.3 ns | 8.3-8.8 ns |
+| NotifyProgress, a thread waiting on the word | 32.1-33.2 ns | 32.0-34.4 ns |
+
+No allocation in any of them.
+
+The bench's city scene, 5 alternating runs a variant, 6000 frames, uncapped (gate-small/, gate-laneA/): on = the
+aperiodic gate (50b4f14), off = the same with the gate removed (an experiment build), gpu = the gate keyed on GPU
+progress (this change). z against "on".
+
+| variant | 0x3 + Radeon FPS | 10% low | 1% low | 0xFF + NVIDIA FPS | 10% low | 1% low |
+|---|---:|---:|---:|---:|---:|---:|
+| on | 349.0 | 269.6 | 209.7 | 777.0 | 676.0 | 559.3 |
+| off | 367.3 (z -2.19) | 332.5 (z -2.61) | 251.4 (z -1.78) | 801.9 (z -0.52) | 676.8 | 573.5 |
+| gpu | 369.4 (z -2.19) | 330.1 (z -2.61) | 256.1 (z -1.78) | 802.8 (z -0.94) | 677.1 | 574.1 |
+
+On two cores the GPU-keyed gate gives what removing the gate gives (FPS +5.8%, 10% low +22%, 1% low +22%; gpu
+against off z within 1), while threads waiting on anything else keep the gate. No difference proven on lane A.
+
+## Still to measure
+
+- In game: Mirror's Edge route2 (1% low), Black Ops route1 (both profiles) and The Simpsons Game, once in-game A/Bs
+  resume.
