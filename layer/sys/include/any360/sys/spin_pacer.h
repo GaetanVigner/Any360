@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <chrono>
 #include <cstdint>
 
@@ -61,6 +62,10 @@ class SpinPacer {
   static constexpr int kIdleShare = 8;
   static constexpr Duration kLooseJitter = std::chrono::milliseconds(2);
   static constexpr uint32_t kAperiodicEnds = 16;
+  // A GPU waiter: kGpuEnds of the thread's last 16 streak ends came right after the GPU's progress word moved (it moved
+  // during the streak's last zero delay, Returned's `progress`): a thread polling a fence or the read pointer. Its
+  // long waits are sliced whatever their cadence, each slice waiting on the word (it wakes when the GPU moves).
+  static constexpr int kGpuEnds = 12;
 
   struct Stats {
     uint64_t calls = 0, sleeps = 0, slept_ns = 0, unsafe_ends = 0, streaks = 0;
@@ -82,7 +87,7 @@ class SpinPacer {
     sleep_started_ = now;
     if (!predicted_) {
       const Duration waited = now - idle_start_;
-      if (!idle_backoff_ || aperiodic_ends_ < kAperiodicEnds || waited < kIdleAfter) return Duration::zero();
+      if (!idle_backoff_ || (aperiodic_ends_ < kAperiodicEnds && !gpu_waiter_) || waited < kIdleAfter) return Duration::zero();
       idle_asked_ = std::clamp(waited / kIdleShare, kMinIdleSleep, kMaxIdleSleep);
       return idle_asked_;
     }
@@ -93,6 +98,13 @@ class SpinPacer {
   }
 
   // The zero delay that started with Delay returns at `now` (after the sleep or the yield).
+  // The same, with the GPU's progress word read on return (gpu_progress.h).
+  void Returned(Clock::time_point now, uint32_t progress) {
+    progress_before_ = progress_last_;
+    progress_last_ = progress;
+    progress_known_ = true;
+    Returned(now);
+  }
   void Returned(Clock::time_point now) {
     if (idle_asked_ > Duration::zero()) {
       // A back-off slice: counted apart (its end is not a predicted one: no margin or safety from it).
@@ -120,7 +132,8 @@ class SpinPacer {
 
   Duration margin() const { return margin_; }
   bool predicting() const { return predicted_; }
-  bool backing_off() const { return idle_backoff_ && !predicted_ && aperiodic_ends_ >= kAperiodicEnds; }
+  bool backing_off() const { return idle_backoff_ && !predicted_ && (aperiodic_ends_ >= kAperiodicEnds || gpu_waiter_); }
+  bool gpu_waiter() const { return gpu_waiter_; }
   Duration period() const { return period_; }
   const Stats& stats() const { return stats_; }
 
@@ -128,6 +141,10 @@ class SpinPacer {
   void EndStreak() {
     if (!in_streak_) return;
     in_streak_ = false;
+    if (progress_known_) {
+      gpu_ends_ = uint16_t(gpu_ends_ << 1 | (progress_last_ != progress_before_ ? 1 : 0));
+      gpu_waiter_ = std::popcount(gpu_ends_) >= kGpuEnds;
+    }
     ++stats_.streaks;
     const Clock::time_point end = last_return_;
     if (last_was_sleep_) {
@@ -187,6 +204,9 @@ class SpinPacer {
   std::array<Duration, kPeriods> periods_{};
   std::array<Duration, 16> overshoots_{};
   uint32_t count_ = 0, overshoot_next_ = 0, clean_ends_ = 0, aperiodic_ends_ = 0;
+  uint32_t progress_last_ = 0, progress_before_ = 0;
+  uint16_t gpu_ends_ = 0;
+  bool progress_known_ = false, gpu_waiter_ = false;
 };
 
 }  // namespace any360::sys

@@ -1,4 +1,5 @@
 #include "any360/gfx/command_processor.h"
+#include "any360/sys/gpu_progress.h"
 #include "any360/xdk/d3d_records.h"
 
 #include "any360/gfx/capture.h"
@@ -249,16 +250,19 @@ std::vector<CommandProcessor::WaitSite> CommandProcessor::TakeWaitSites() {
 }
 
 void CommandProcessor::WaitProgress(uint64_t seen, std::chrono::microseconds timeout) {
-  std::unique_lock<std::mutex> lock(progress_mutex_);
-  progress_cv_.wait_for(lock, timeout, [&] { return progress_ != seen || stopping_; });
+  const auto end = std::chrono::steady_clock::now() + timeout;
+  for (;;) {
+    const uint32_t word = sys::GpuProgress().value();
+    if (progress_.load(std::memory_order_acquire) != seen || stopping_) return;
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= end) return;
+    sys::GpuProgress().WaitChange(word, end - now);
+  }
 }
 
 void CommandProcessor::NotifyProgress() {
-  {
-    std::lock_guard<std::mutex> lock(progress_mutex_);
-    ++progress_;
-  }
-  progress_cv_.notify_all();
+  progress_.fetch_add(1, std::memory_order_release);
+  sys::GpuProgress().Bump();
 }
 
 void CommandProcessor::Interrupt(uint32_t source, uint32_t cpu) {
@@ -434,8 +438,7 @@ bool CommandProcessor::Wait(uint32_t wait_info, uint32_t poll, uint32_t referenc
       std::this_thread::yield();
     } else {
       // Progress since the test above is not lost: the count has moved.
-      std::unique_lock<std::mutex> lock(progress_mutex_);
-      progress_cv_.wait_for(lock, std::chrono::milliseconds(1), [&] { return progress_ != progress || stopping_; });
+      WaitProgress(progress, std::chrono::milliseconds(1));
     }
   }
 }

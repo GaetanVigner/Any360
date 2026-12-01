@@ -10,6 +10,7 @@
 
 #include "any360/sys/activity.h"
 #include "any360/sys/alloc_meter.h"
+#include "any360/sys/gpu_progress.h"
 #include "any360/sys/audio.h"
 #include "any360/sys/files.h"
 #include "any360/sys/graphics.h"
@@ -897,6 +898,69 @@ void SpinPacerTests() {
                 100 * slept_ns / idle_ns, late, frames, worst.count() / 1e6);
     CHECK(late == 0 && !pacer.predicting() && !pacer.backing_off());
   }
+  // The same render thread's waits, with the GPU's progress word: when the word moves right as each wait ends (a
+  // thread polling a fence or the read pointer the command processor writes), it is a GPU waiter and its waits are
+  // sliced whatever their cadence, each slice ending when the word moves (the scheduler waits on the word): the work
+  // seen within the wake-up's latency. When the word moves at times unrelated to its waits (every ~150 us), it is
+  // not: it yields as above and is never late.
+  for (const bool on_gpu : {true, false}) {
+    Pacer pacer(true);
+    auto t = start;
+    auto frame = start;
+    uint32_t word = 0;
+    auto next_bump = start;
+    double idle_ns = 0, slept_ns = 0;
+    uint32_t late = 0, frames = 0;
+    nanoseconds worst{0};
+    const nanoseconds wake = microseconds(20);
+    for (int f = 0; f < 600; ++f) {
+      frame += microseconds(16129);
+      const auto posted = frame + microseconds(int(random(2000)) - 1000);
+      const auto idle_start = t;
+      double slept = 0;
+      auto word_at = [&](SpinPacer::Clock::time_point when) {
+        if (on_gpu) return word + (when >= posted ? 1u : 0u);
+        while (next_bump <= when) ++word, next_bump += microseconds(100 + random(100));
+        return word;
+      };
+      while (t < posted) {
+        const uint32_t seen = word_at(t);
+        const nanoseconds d = pacer.Delay(t);
+        const auto before = t;
+        if (d > nanoseconds::zero()) {
+          auto end = t + d + windows_sleep(d);
+          if (pacer.gpu_waiter() && !pacer.predicting()) {
+            end = t + std::chrono::ceil<std::chrono::milliseconds>(d);  // WaitOnAddress' unit
+            if (on_gpu && posted < end) end = posted + wake;
+            if (!on_gpu && word_at(end) != seen) end = std::max(t, next_bump - microseconds(1)) + wake;
+          }
+          t = end;
+          slept += double((t - before).count());
+        } else {
+          t += yield_cost;
+        }
+        pacer.Returned(t, word_at(t));
+      }
+      if (on_gpu) ++word;
+      if (f >= 40) {
+        ++frames;
+        idle_ns += double((t - idle_start).count());
+        slept_ns += slept;
+        if (t - posted > yield_cost) worst = std::max(worst, nanoseconds(t - posted));
+        if (t - posted > wake + yield_cost) ++late;
+      }
+      t += microseconds(4000 + random(1000));
+    }
+    std::printf("sys_object_tests: spin pacer, render thread's waits with the GPU progress word %s: %s, %.0f%% of the "
+                "idle time slept, %u of %u frames' work seen past the wake-up latency (worst %.3f ms)\n",
+                on_gpu ? "moving at their ends" : "moving at other times", pacer.gpu_waiter() ? "a GPU waiter" : "not a GPU waiter",
+                100 * slept_ns / idle_ns, late, frames, worst.count() / 1e6);
+    if (on_gpu) {
+      CHECK(pacer.gpu_waiter() && pacer.backing_off() && slept_ns / idle_ns > 0.5 && late == 0);
+    } else {
+      CHECK(!pacer.gpu_waiter() && !pacer.backing_off() && slept_ns == 0 && late == 0);
+    }
+  }
   // A thread polling memory for work with no cadence (a render thread waiting for its commands): work is posted
   // after random gaps (a fifth under 0.2 ms, most under 2 ms, some 2-8 ms, a few 20-150 ms of idleness). With the
   // back-off it sleeps most of its waits past SpinPacer::kIdleAfter in slices and sees the work at most a slice late
@@ -946,6 +1010,31 @@ void SpinPacerTests() {
       CHECK(pacer.stats().idle_sleeps == 0 && slept_ns == 0 && worst <= yield_cost);
     }
   }
+}
+
+// any360::sys's GPU progress word (gpu_progress.h): a waiter wakes when it moves, a wait times out when it does not, a
+// move with no waiter wakes nothing (no system call).
+void GpuProgressTests() {
+  GpuProgressWord& word = GpuProgress();
+  const uint64_t wakes = word.wakes();
+  for (int i = 0; i < 1000; ++i) word.Bump();
+  CHECK(word.wakes() == wakes);
+  uint32_t seen = word.value();
+  auto t0 = std::chrono::steady_clock::now();
+  CHECK(!word.WaitChange(seen, std::chrono::milliseconds(20)));
+  CHECK(std::chrono::steady_clock::now() - t0 >= std::chrono::milliseconds(19));
+  seen = word.value();
+  std::atomic<bool> moved{false};
+  t0 = std::chrono::steady_clock::now();
+  std::thread waiter([&] { moved = word.WaitChange(seen, std::chrono::seconds(5)); });
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  word.Bump();
+  waiter.join();
+  CHECK(moved && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(5) && word.wakes() > wakes);
+  // A move before the wait starts: no sleep at all.
+  seen = word.value();
+  word.Bump();
+  CHECK(word.WaitChange(seen, std::chrono::seconds(5)));
 }
 
 void RwLockTests() {
@@ -5004,6 +5093,7 @@ int main(int argc, char** argv) {
   SchedulerTests();
   StackTests();
   SpinPacerTests();
+  GpuProgressTests();
   ReclaimTests();
   RwLockTests();
   Timers();

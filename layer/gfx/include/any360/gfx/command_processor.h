@@ -143,7 +143,8 @@ class CommandProcessor : public sys::GpuBackend {
   // For the CPU side: a count that moves after every write the guest can see of the GPU's progress (the read
   // pointer written back, a fence, a memory write, a query's counts, an interrupt's callback), and a wait for it to
   // move, at most `timeout`. A title's own wait loops (the D3D runtime polling the read pointer or a fence) sleep
-  // on it instead of spinning: a thread that read the count before it looked at its word misses no write.
+  // on it instead of spinning: a thread that read the count before it looked at its word misses no write. The wait
+  // is on any360::sys's GPU progress word (sys/gpu_progress.h), which NotifyProgress moves too.
   uint64_t Progress() const { return progress_.load(std::memory_order_acquire); }
   void WaitProgress(uint64_t seen, std::chrono::microseconds timeout);
 
@@ -354,8 +355,6 @@ class CommandProcessor : public sys::GpuBackend {
   std::atomic<uint64_t> direct_kicks_{0};
   std::atomic<uint64_t> direct_bins_{0};
   std::atomic<uint64_t> ring_writes_{0};
-  std::mutex progress_mutex_;
-  std::condition_variable progress_cv_;
   std::atomic<uint64_t> progress_{0};
   std::atomic<bool> spin_waits_{false};
   std::array<std::atomic<uint64_t>, 129> opcode_ticks_{};
