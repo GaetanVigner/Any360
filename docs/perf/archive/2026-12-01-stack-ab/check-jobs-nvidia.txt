@@ -1,0 +1,65 @@
+Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 4 recording thread(s), headless
+any360_bench: scene jobs, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 700.9 FPS, median 1.36 ms, 10% low 596.5 FPS, 1% low 548.5 FPS, slowest 2.0 ms, 0 over 16.7 ms
+any360_bench: CPU 393% of a core, 49% of the 8 allowed (mask 0xFF); GPU 8% (system), 7% (batches); 1.78 FPS per CPU%, 93.26 FPS per GPU%; private 948 MB (peak 948, 755 before the title)
+any360_bench: ms a frame: title main 0.785, title render 1.492, command processor 0.513, renderer thread 1.437, draws 1.302 (textures 0.141, shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.387), resolves 0.028, swaps 0.000, GPU 0.098
+any360_bench: a frame: 2530 draws, 2.0 resolves, 1.00 texture uploads, 0.00 pipelines, 5371 system calls, 63.2 watched writes, 73164 PM4 dwords, 50.9 host allocations (5178 bytes); 68 audio frames, 22 vertical blanks, 0 draws failed
+any360_bench: jobs: 4 workers, 64 jobs a frame (15360 in all), 4.5 spins a frame found the ring's lock held, 1.4 RtlTryEnterCriticalSection a frame found the section owned, 0.7 timer expiries a frame, 0 failures; results DIFFERENT
+any360_bench: system calls by their time (all frames): calls a frame, ns a call, ms a frame
+any360_bench:   NtWaitForSingleObjectEx                         4.7   1400254    6.628
+any360_bench:   KeWaitForSingleObject                           5.0    727249    3.645
+any360_bench:   KeDelayExecutionThread                       4607.0       285    1.311
+any360_bench:   ExAllocatePool                                 64.0      2152    0.138
+any360_bench:   ExFreePool                                     64.0      1283    0.082
+any360_bench:   NtFreeVirtualMemory                            11.0      1551    0.017
+any360_bench:   NtAllocateVirtualMemory                        11.0      1504    0.017
+any360_bench:   RtlEnterCriticalSection                        65.0       215    0.014
+any360_bench:   MmAllocatePhysicalMemoryEx                      0.1     90589    0.010
+any360_bench:   NtReleaseSemaphore                              1.0      8637    0.009
+any360_bench:   KeSetEvent                                      5.0      1017    0.005
+any360_bench:   ExReleaseReadWriteLock                         65.0        53    0.003
+any360_bench:   RtlLeaveCriticalSection                       127.6        25    0.003
+any360_bench:   ExAcquireReadWriteLockShared                   64.0        48    0.003
+any360_bench:   KeTryToAcquireSpinLockAtRaisedIrql             72.6        40    0.003
+any360_bench:   KeReleaseSemaphore                              2.0      1334    0.003
+any360_bench:   RtlTryEnterCriticalSection                     64.0        40    0.003
+any360_bench:   XAudioSubmitRenderDriverFrame                   0.3      8056    0.002
+any360_bench:   KeTlsGetValue                                  64.0        33    0.002
+any360_bench:   ExCreateThread                                  0.0     47938    0.002
+any360_bench:   KeReleaseSpinLockFromRaisedIrql                69.0        23    0.002
+any360_bench:   NtClose                                         0.0     31280    0.001
+any360_bench:   KeWaitForMultipleObjects                        1.0      1009    0.001
+any360_bench:   VdSwap                                          1.0       218    0.000
+any360_bench:   ExAcquireReadWriteLockExclusive                 1.0       114    0.000
+any360_bench:   KeAcquireSpinLockAtRaisedIrql                   1.0        60    0.000
+any360_bench:   VdSetGraphicsInterruptCallback                  0.0     11400    0.000
+any360_bench:   XAudioRegisterRenderDriverClient                0.0     10300    0.000
+any360_bench:   RtlInitializeCriticalSection                    0.0      1000    0.000
+any360_bench:   VdInitializeEngines                             0.0      1500    0.000
+any360_bench:   NtCreateSemaphore                               0.0      1500    0.000
+any360_bench:   ExInitializeReadWriteLock                       0.0      1300    0.000
+any360_bench:   MmGetPhysicalAddress                            0.1        46    0.000
+any360_bench:   RtlInitializeCriticalSectionAndSpinCount        0.0      1100    0.000
+any360_bench:   KeInitializeEvent                               0.0       200    0.000
+any360_bench:   NtSetTimerEx                                    0.0       800    0.000
+any360_bench:   NtCreateTimer                                   0.0       400    0.000
+any360_bench:   XAudioUnregisterRenderDriverClient              0.0       300    0.000
+any360_bench:   VdInitializeRingBuffer                          0.0       300    0.000
+any360_bench:   KeTlsSetValue                                   0.0        75    0.000
+any360_bench:   KeTlsAlloc                                      0.0       200    0.000
+any360_bench:   VdEnableRingBufferRPtrWriteBack                 0.0       100    0.000
+any360_bench:   KeInitializeSemaphore                           0.0         0    0.000
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.047 ms), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.055, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.012, write-backs 0.010, other 0.003
+any360_bench: hashes: command stream 1ccb7ca5dab86db3, audio d690b21f714a3ae8
+any360_bench: check the expected file's run (jobs 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the CPU's texture writes reached the renderer through the write watch: ok
+any360_bench: check every job of every frame done, no allocation refused (15360 jobs): ok
+any360_bench: check every job's result the same as computed without the job system: FAILED
+any360_bench: check the periodic timer expired and its thread saw it: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 1 failing checks

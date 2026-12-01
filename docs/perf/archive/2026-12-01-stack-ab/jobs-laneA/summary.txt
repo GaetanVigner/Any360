@@ -1,0 +1,5 @@
+jobs 1 [] any360_bench: 751.9 FPS, median 1.26 ms, 10% low 620.2 FPS, 1% low 548.6 FPS, slowest 2.7 ms, 0 over 16.7 ms
+jobs 2 [] any360_bench: 729.4 FPS, median 1.30 ms, 10% low 605.7 FPS, 1% low 517.0 FPS, slowest 2.6 ms, 0 over 16.7 ms
+jobs 3 [] any360_bench: 752.7 FPS, median 1.25 ms, 10% low 619.1 FPS, 1% low 545.1 FPS, slowest 2.5 ms, 0 over 16.7 ms
+jobs 4 [] any360_bench: 728.1 FPS, median 1.32 ms, 10% low 603.5 FPS, 1% low 509.1 FPS, slowest 11.3 ms, 0 over 16.7 ms
+jobs 5 [] any360_bench: 738.2 FPS, median 1.29 ms, 10% low 607.5 FPS, 1% low 525.2 FPS, slowest 3.0 ms, 0 over 16.7 ms

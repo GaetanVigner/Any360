@@ -1,4 +1,4 @@
-# LZX in the stream scene: why 175 MB/s, and the bit reader's refill (2026-11-30)
+﻿# LZX in the stream scene: why 175 MB/s, and the bit reader's refill (2026-11-30)
 
 The stream baseline's second cost (`../2026-11-30-bench-stream-baseline/`): `LDIDecompress` took 0.37 ms for a 64 KB
 texture (about 175 MB/s) into unwatched memory, against the 380-400 MB/s `sys_step12_bench` measured on 1 MiB streams
@@ -33,8 +33,8 @@ texture (about 175 MB/s) into unwatched memory, against the 380-400 MB/s `sys_st
 - 94 streams decoded byte for byte (66 with the E8 translation), every hand-built and context test passing; ctest
   without the bench (39 tests) passes on 0x3F00.
 
-## Not measured yet
+## Measured (2026-12-01, archive 2026-12-01-stack-ab)
 
-`sys_ldi_tests --bench` (written, not run): MB/s (median of 7 passes) and host allocations a stream by kind (text, code,
-texture blocks, random), stream size (64 KB, 256 KB, 1 MiB) and window (2^15, 2^17), a reset before each stream. To run
-before and after this change once benchmark runs resume, with the stream scene's A/B.
+The four-word refill against the one-word refill, MB/s: texture blocks 0.72-0.79x on every size and window, random
+2^15 0.73-0.76x, text 64 KB 0.85-0.90x, the rest 0.96-1.17x. It loses on the stream scene's data: ldi.cpp keeps the
+one-word refill. The tests and the benchmark stay.

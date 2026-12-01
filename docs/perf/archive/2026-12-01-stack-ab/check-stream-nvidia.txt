@@ -1,0 +1,22 @@
+Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 4 recording thread(s), headless
+any360_bench: scene stream, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 737.9 FPS, median 1.31 ms, 10% low 631.0 FPS, 1% low 572.6 FPS, slowest 1.8 ms, 0 over 16.7 ms
+any360_bench: CPU 331% of a core, 41% of the 8 allowed (mask 0xFF); GPU 8% (system), 7% (batches); 2.23 FPS per CPU%, 92.93 FPS per GPU%; private 945 MB (peak 945, 754 before the title)
+any360_bench: ms a frame: title main 1.256, title render 1.144, command processor 0.524, renderer thread 1.365, draws 1.242 (textures 0.157, shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.448), resolves 0.024, swaps 0.000, GPU 0.107
+any360_bench: a frame: 2530 draws, 2.0 resolves, 1.98 texture uploads, 0.00 pipelines, 4141 system calls, 78.7 watched writes, 73164 PM4 dwords, 89.4 host allocations (8526 bytes); 76 audio frames, 26 vertical blanks, 0 draws failed
+any360_bench: stream: 468.2 MB/s read (620 KB a frame, 630 KB delivered), 4.0 reads a frame (4.0 answered STATUS_PENDING, all issued before the wait), 2.0 LZX chunks, 4 attribute/open/close calls; ms a frame: in NtReadFile 0.339, waiting for the reads 0.001, LDIDecompress 0.355, churn 0.049, the layer's host file time 0.081 (5.0 host reads); 0 failures
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.040 ms), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.059, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.018, write-backs 0.010, other 0.003
+any360_bench: hashes: command stream 1ccb7ca5dab86db3, audio d690b21f714a3ae8
+any360_bench: check the expected file's run (stream 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the CPU's texture writes reached the renderer through the write watch: ok
+any360_bench: check every stream read, wait, completion, decompression and churn call succeeded (0 failures): ok
+any360_bench: check four reads and an LZX texture every measured frame: ok
+any360_bench: check every byte the title received is the expected one: ok
+any360_bench: check the streamed textures were uploaded again (1.975610 a frame): ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks

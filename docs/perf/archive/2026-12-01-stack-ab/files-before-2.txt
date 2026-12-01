@@ -1,0 +1,5 @@
+file calls a title makes at a level load (median of 7 x 2000):
+  NtQueryFullAttributesFile, there                     66526 ns a call, 10.00 allocations, 718 bytes a call
+  NtQueryFullAttributesFile, another case              62689 ns a call, 10.00 allocations, 718 bytes a call
+  NtQueryFullAttributesFile, missing                   91076 ns a call, 142.00 allocations, 5348 bytes a call
+  NtCreateFile (open) + close                          85037 ns a call, 21.00 allocations, 1710 bytes a call

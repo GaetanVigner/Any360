@@ -1,0 +1,25 @@
+LDI by stream: kind, stream size, window, MB/s (median of 7), host allocations and bytes a stream
+  text               65536  2^15   1195.4 MB/s  0.00 allocations, 0 bytes a stream
+  text               65536  2^17   1299.9 MB/s  0.00 allocations, 0 bytes a stream
+  text              262144  2^15    845.4 MB/s  0.00 allocations, 0 bytes a stream
+  text              262144  2^17    964.2 MB/s  0.00 allocations, 0 bytes a stream
+  text             1048576  2^15    800.6 MB/s  0.00 allocations, 0 bytes a stream
+  text             1048576  2^17    892.7 MB/s  0.00 allocations, 0 bytes a stream
+  code               65536  2^15    463.6 MB/s  0.00 allocations, 0 bytes a stream
+  code               65536  2^17    440.9 MB/s  0.00 allocations, 0 bytes a stream
+  code              262144  2^15    327.5 MB/s  0.00 allocations, 0 bytes a stream
+  code              262144  2^17    339.0 MB/s  0.00 allocations, 0 bytes a stream
+  code             1048576  2^15    309.5 MB/s  0.00 allocations, 0 bytes a stream
+  code             1048576  2^17    333.3 MB/s  0.00 allocations, 0 bytes a stream
+  texture blocks     65536  2^15    263.5 MB/s  0.00 allocations, 0 bytes a stream
+  texture blocks     65536  2^17    261.0 MB/s  0.00 allocations, 0 bytes a stream
+  texture blocks    262144  2^15    261.5 MB/s  0.00 allocations, 0 bytes a stream
+  texture blocks    262144  2^17    260.3 MB/s  0.00 allocations, 0 bytes a stream
+  texture blocks   1048576  2^15    259.0 MB/s  0.00 allocations, 0 bytes a stream
+  texture blocks   1048576  2^17    251.2 MB/s  0.00 allocations, 0 bytes a stream
+  random             65536  2^15    282.3 MB/s  0.00 allocations, 0 bytes a stream
+  random             65536  2^17   3182.6 MB/s  0.00 allocations, 0 bytes a stream
+  random            262144  2^15    281.4 MB/s  0.00 allocations, 0 bytes a stream
+  random            262144  2^17   3149.4 MB/s  0.00 allocations, 0 bytes a stream
+  random           1048576  2^15    280.4 MB/s  0.00 allocations, 0 bytes a stream
+  random           1048576  2^17   3126.7 MB/s  0.00 allocations, 0 bytes a stream
