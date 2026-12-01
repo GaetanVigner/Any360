@@ -1,0 +1,25 @@
+﻿# any360_bench xma scene: expected values, checks, baseline against the city (2026-12-01T19:23:57)
+write-expected exit write-expected.log : any360_bench: 818.1 FPS, median 1.18 ms, 10% low 694.9 FPS, 1% low 595.3 FPS, slowest 1.8 ms, 0 over 16.7 ms write-expected.log : any360_bench: xma: 32 voices (16 streaming from two 1-packet buffers, 16 looping), 256 audio frames rendered, 0 voices short of 256 samples when read, 195 input buffers refilled; audio callback 0.176 ms a frame (the voices' kicks, decoding included, and mixing) write-expected.log : any360_bench: hashes: command stream 1ccb7ca5dab86db3, audio b26a8a69f160175d 0
+check NVIDIA exit check-NVIDIA.log : any360_bench: 621.7 FPS, median 1.60 ms, 10% low 480.1 FPS, 1% low 385.1 FPS, slowest 3.0 ms, 0 over 16.7 ms check-NVIDIA.log : any360_bench: xma: 32 voices (16 streaming from two 1-packet buffers, 16 looping), 256 audio frames rendered, 0 voices short of 256 samples when read, 195 input buffers refilled; audio callback 0.197 ms a frame (the voices' kicks, decoding included, and mixing) check-NVIDIA.log : any360_bench: hashes: command stream 1ccb7ca5dab86db3, audio b26a8a69f160175d check-NVIDIA.log : any360_bench: check the expected file's run (xma 1x, 240 frames, 2000 objects) is this run's: ok check-NVIDIA.log : any360_bench: check every frame swapped (240): ok check-NVIDIA.log : any360_bench: check no draw failed: ok check-NVIDIA.log : any360_bench: check the command stream is the expected one (deterministic title): ok check-NVIDIA.log : any360_bench: check the audio is the expected one: ok check-NVIDIA.log : any360_bench: check every XMA voice had its 256 samples every audio frame (0 short): ok check-NVIDIA.log : any360_bench: check the streaming voices refilled their input buffers: ok check-NVIDIA.log : any360_bench: check the CPU's texture writes reached the renderer through the write watch: ok check-NVIDIA.log : any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok check-NVIDIA.log : any360_bench: check the process's memory stays bounded: ok check-NVIDIA.log : any360_bench: 0 failing checks 0
+check Radeon exit check-Radeon.log : any360_bench: 795.3 FPS, median 1.23 ms, 10% low 682.7 FPS, 1% low 640.5 FPS, slowest 1.7 ms, 0 over 16.7 ms check-Radeon.log : any360_bench: xma: 32 voices (16 streaming from two 1-packet buffers, 16 looping), 256 audio frames rendered, 0 voices short of 256 samples when read, 195 input buffers refilled; audio callback 0.189 ms a frame (the voices' kicks, decoding included, and mixing) check-Radeon.log : any360_bench: hashes: command stream 1ccb7ca5dab86db3, audio b26a8a69f160175d check-Radeon.log : any360_bench: check the expected file's run (xma 1x, 240 frames, 2000 objects) is this run's: ok check-Radeon.log : any360_bench: check every frame swapped (240): ok check-Radeon.log : any360_bench: check no draw failed: ok check-Radeon.log : any360_bench: check the command stream is the expected one (deterministic title): ok check-Radeon.log : any360_bench: check the audio is the expected one: ok check-Radeon.log : any360_bench: check every XMA voice had its 256 samples every audio frame (0 short): ok check-Radeon.log : any360_bench: check the streaming voices refilled their input buffers: ok check-Radeon.log : any360_bench: check the CPU's texture writes reached the renderer through the write watch: ok check-Radeon.log : any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok check-Radeon.log : any360_bench: check the process's memory stays bounded: ok check-Radeon.log : any360_bench: 0 failing checks 0
+profile | scene | run | FPS | median ms | 10% low | 1% low | CPU% | GPU% | audio callback ms | short reads
+lane-a | xma | 0 | 770.9 | 1.25 | 609.5 | 519.8 | 352 | 9 | 0.216 | 0
+lane-a | city | 0 | 717.6 | 1.34 | 574.3 | 492.9 | 337 | 8 | - | -
+lane-a | city | 1 | 624.0 | 1.59 | 535.1 | 444.7 | 333 | 7 | - | -
+lane-a | xma | 1 | 696.1 | 1.38 | 539.5 | 428.3 | 330 | 8 | 0.212 | 0
+lane-a | xma | 2 | 778.2 | 1.22 | 613.2 | 512.1 | 328 | 9 | 0.177 | 0
+lane-a | city | 2 | 805.9 | 1.18 | 637.6 | 545.4 | 339 | 9 | - | -
+lane-a | city | 3 | 764.2 | 1.27 | 621.3 | 499.6 | 339 | 9 | - | -
+lane-a | xma | 3 | 786.4 | 1.23 | 635.2 | 595.1 | 348 | 9 | 0.171 | 0
+lane-a | xma | 4 | 733.6 | 1.34 | 579.1 | 493.9 | 346 | 8 | 0.190 | 0
+lane-a | city | 4 | 766.6 | 1.22 | 588.3 | 493.0 | 324 | 9 | - | -
+small | xma | 0 | 289.1 | 3.50 | 253.0 | 192.3 | 184 | 44 | 0.451 | 0
+small | city | 0 | 277.2 | 3.72 | 224.6 | 194.2 | 169 | 44 | - | -
+small | city | 1 | 277.0 | 3.71 | 232.3 | 191.1 | 186 | 44 | - | -
+small | xma | 1 | 268.2 | 3.77 | 213.4 | 170.8 | 191 | 43 | 0.490 | 0
+small | xma | 2 | 269.7 | 3.75 | 214.1 | 158.7 | 194 | 44 | 0.665 | 0
+small | city | 2 | 268.7 | 3.79 | 226.2 | 187.6 | 193 | 44 | - | -
+small | city | 3 | 281.4 | 3.69 | 222.9 | 181.6 | 194 | 44 | - | -
+small | xma | 3 | 279.7 | 3.69 | 223.4 | 180.9 | 189 | 43 | 0.241 | 0
+small | xma | 4 | 269.5 | 3.80 | 215.3 | 182.3 | 170 | 43 | 0.238 | 0
+small | city | 4 | 247.3 | 4.09 | 200.7 | 150.3 | 166 | 42 | - | -
