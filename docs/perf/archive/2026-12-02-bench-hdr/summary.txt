@@ -1,0 +1,42 @@
+﻿# any360_bench hdr scene: expected values, checks, baseline against the city (2026-12-01T22:45:38)
+write-expected hdr exit 0
+write-expected hdr16 exit 0
+check hdr NVIDIA exit 0
+check hdr Radeon exit 0
+check hdr16 NVIDIA exit 0
+check hdr16 Radeon exit 0
+check city NVIDIA exit 0
+check city Radeon exit 0
+check msaa2 NVIDIA exit 0
+check msaa2 Radeon exit 0
+profile | scene | run | FPS | median ms | 10% low | 1% low | CPU% | GPU% | GPU ms a frame | GPU ms by kind
+lane-a | hdr | 0 | 796.6 | 1.17 | 633.6 | 508.3 | 336 | 17 | 0.205 | draws 0.102, resolves 0.056, sample resolves 0.000, depth resolves 0.000, texture copies 0.023, write-backs 0.018, other 0.003
+lane-a | hdr16 | 0 | 808.9 | 1.17 | 693.3 | 601.0 | 354 | 17 | 0.200 | draws 0.099, resolves 0.052, sample resolves 0.000, depth resolves 0.000, texture copies 0.024, write-backs 0.019, other 0.003
+lane-a | city | 0 | 803.3 | 1.20 | 682.8 | 589.7 | 327 | 9 | 0.096 | draws 0.054, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.012, write-backs 0.010, other 0.003
+lane-a | hdr | 1 | 783.8 | 1.22 | 697.1 | 575.6 | 359 | 17 | 0.205 | draws 0.102, resolves 0.056, sample resolves 0.000, depth resolves 0.000, texture copies 0.023, write-backs 0.018, other 0.003
+lane-a | hdr16 | 1 | 844.7 | 1.11 | 679.3 | 587.4 | 342 | 18 | 0.201 | draws 0.100, resolves 0.052, sample resolves 0.000, depth resolves 0.000, texture copies 0.024, write-backs 0.019, other 0.003
+lane-a | city | 1 | 868.0 | 1.12 | 750.1 | 616.3 | 342 | 9 | 0.096 | draws 0.054, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.012, write-backs 0.010, other 0.003
+lane-a | hdr | 2 | 806.8 | 1.18 | 696.2 | 579.3 | 347 | 17 | 0.205 | draws 0.102, resolves 0.056, sample resolves 0.000, depth resolves 0.000, texture copies 0.023, write-backs 0.018, other 0.003
+lane-a | hdr16 | 2 | 849.6 | 1.13 | 729.9 | 606.2 | 338 | 18 | 0.200 | draws 0.100, resolves 0.052, sample resolves 0.000, depth resolves 0.000, texture copies 0.024, write-backs 0.019, other 0.003
+lane-a | city | 2 | 879.9 | 1.08 | 747.4 | 613.0 | 332 | 9 | 0.096 | draws 0.053, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.012, write-backs 0.010, other 0.003
+lane-a | hdr | 3 | 732.0 | 1.33 | 649.4 | 560.3 | 315 | 16 | 0.206 | draws 0.103, resolves 0.056, sample resolves 0.000, depth resolves 0.000, texture copies 0.023, write-backs 0.018, other 0.003
+lane-a | hdr16 | 3 | 806.7 | 1.18 | 680.3 | 568.8 | 336 | 17 | 0.201 | draws 0.100, resolves 0.052, sample resolves 0.000, depth resolves 0.000, texture copies 0.024, write-backs 0.019, other 0.003
+lane-a | city | 3 | 806.5 | 1.20 | 703.9 | 591.3 | 345 | 9 | 0.096 | draws 0.054, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.012, write-backs 0.010, other 0.003
+lane-a | hdr | 4 | 805.3 | 1.17 | 689.8 | 600.2 | 340 | 17 | 0.205 | draws 0.102, resolves 0.056, sample resolves 0.000, depth resolves 0.000, texture copies 0.023, write-backs 0.018, other 0.003
+lane-a | hdr16 | 4 | 830.8 | 1.14 | 665.2 | 596.4 | 349 | 17 | 0.201 | draws 0.100, resolves 0.052, sample resolves 0.000, depth resolves 0.000, texture copies 0.024, write-backs 0.019, other 0.003
+lane-a | city | 4 | 828.5 | 1.14 | 649.3 | 608.3 | 339 | 9 | 0.096 | draws 0.054, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.012, write-backs 0.010, other 0.003
+small | hdr | 0 | 272.1 | 3.66 | 199.6 | 189.1 | 194 | 80 | 2.907 | draws 1.929, resolves 0.879, sample resolves 0.000, depth resolves 0.000, texture copies 0.059, write-backs 0.032, other 0.007
+small | hdr16 | 0 | 290.7 | 3.41 | 207.3 | 179.1 | 190 | 75 | 2.516 | draws 1.626, resolves 0.777, sample resolves 0.000, depth resolves 0.000, texture copies 0.066, write-backs 0.036, other 0.008
+small | city | 0 | 293.5 | 3.53 | 256.9 | 204.5 | 188 | 44 | 1.318 | draws 0.984, resolves 0.245, sample resolves 0.000, depth resolves 0.000, texture copies 0.040, write-backs 0.036, other 0.009
+small | hdr | 1 | 257.1 | 4.01 | 190.7 | 178.1 | 190 | 79 | 3.032 | draws 2.013, resolves 0.909, sample resolves 0.000, depth resolves 0.000, texture copies 0.065, write-backs 0.035, other 0.008
+small | hdr16 | 1 | 266.1 | 3.92 | 196.0 | 183.8 | 190 | 71 | 2.562 | draws 1.661, resolves 0.779, sample resolves 0.000, depth resolves 0.000, texture copies 0.071, write-backs 0.040, other 0.009
+small | city | 1 | 308.2 | 3.28 | 238.4 | 207.3 | 185 | 46 | 1.252 | draws 0.928, resolves 0.242, sample resolves 0.000, depth resolves 0.000, texture copies 0.037, write-backs 0.033, other 0.009
+small | hdr | 2 | 261.9 | 3.98 | 193.1 | 184.8 | 190 | 78 | 2.958 | draws 1.966, resolves 0.886, sample resolves 0.000, depth resolves 0.000, texture copies 0.062, write-backs 0.033, other 0.008
+small | hdr16 | 2 | 269.4 | 3.81 | 197.5 | 181.8 | 190 | 71 | 2.566 | draws 1.665, resolves 0.778, sample resolves 0.000, depth resolves 0.000, texture copies 0.071, write-backs 0.040, other 0.009
+small | city | 2 | 294.7 | 3.49 | 261.2 | 207.1 | 188 | 44 | 1.318 | draws 0.984, resolves 0.246, sample resolves 0.000, depth resolves 0.000, texture copies 0.039, write-backs 0.035, other 0.010
+small | hdr | 3 | 262.3 | 3.98 | 193.7 | 182.6 | 190 | 78 | 2.957 | draws 1.962, resolves 0.888, sample resolves 0.000, depth resolves 0.000, texture copies 0.064, write-backs 0.034, other 0.008
+small | hdr16 | 3 | 284.2 | 3.63 | 204.2 | 192.6 | 189 | 73 | 2.553 | draws 1.657, resolves 0.778, sample resolves 0.000, depth resolves 0.000, texture copies 0.069, write-backs 0.039, other 0.008
+small | city | 3 | 298.0 | 3.44 | 232.5 | 210.4 | 187 | 45 | 1.263 | draws 0.936, resolves 0.243, sample resolves 0.000, depth resolves 0.000, texture copies 0.038, write-backs 0.033, other 0.009
+small | hdr | 4 | 263.3 | 3.96 | 193.3 | 180.0 | 189 | 79 | 2.947 | draws 1.959, resolves 0.884, sample resolves 0.000, depth resolves 0.000, texture copies 0.061, write-backs 0.033, other 0.008
+small | hdr16 | 4 | 276.3 | 3.76 | 203.0 | 186.1 | 190 | 73 | 2.578 | draws 1.675, resolves 0.780, sample resolves 0.000, depth resolves 0.000, texture copies 0.071, write-backs 0.040, other 0.009
+small | city | 4 | 300.5 | 3.39 | 243.6 | 211.7 | 188 | 45 | 1.274 | draws 0.946, resolves 0.244, sample resolves 0.000, depth resolves 0.000, texture copies 0.038, write-backs 0.034, other 0.009
