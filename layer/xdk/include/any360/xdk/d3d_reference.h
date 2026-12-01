@@ -1520,4 +1520,23 @@ inline uint64_t Run(const Memory& m, const Code& c, uint64_t r3, uint64_t r4, ui
 }
 }  // namespace fields
 
+// The recording buffer's append, as its code reads (Crackdown sub_826B3F30): returns r3.
+inline uint32_t D3dBufferAppend(const Memory& memory, uint32_t r3, uint32_t r4, uint32_t r5) {
+  const auto load32 = [&](uint32_t a) { return std::byteswap(detail::Load32(memory.Host(a))); };
+  const auto store32 = [&](uint32_t a, uint32_t v) { detail::Store32(memory.Host(a), std::byteswap(v)); };
+  const uint32_t r31 = r3, r11 = load32(r31 + 4), r10 = load32(r31 + 8), r30 = r11 + r5;
+  if (r30 <= r10) {
+    if (r4 != 0) {
+      const uint32_t destination = r11 + load32(r31);
+      for (uint32_t i = 0; i < r5; ++i) *memory.Host(destination + i) = *memory.Host(r4 + i);
+      r3 = destination;
+    }
+  } else if (r10 != 0) {
+    store32(r31 + 16, 0x80004005u);
+  }
+  store32(r31 + 4, r30);
+  if (r30 > load32(r31 + 12)) store32(r31 + 12, r30);
+  return r3;
+}
+
 }  // namespace any360::xdk::reference

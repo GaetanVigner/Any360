@@ -1,0 +1,64 @@
+dirty constants mask 8000000000000000 ( 1 constants): replacement    13.1 ns, model     48.0 ns
+dirty words     mask 8000000000000000 ( 1 words):     replacement     4.6 ns, model      2.9 ns
+dirty constants mask F000000000000000 ( 4 constants): replacement    15.8 ns, model    176.2 ns
+dirty words     mask F000000000000000 ( 4 words):     replacement     4.8 ns, model      5.2 ns
+dirty constants mask FFFF000000000000 (16 constants): replacement    20.8 ns, model    684.0 ns
+dirty words     mask FFFF000000000000 (16 words):     replacement     5.5 ns, model     15.3 ns
+dirty constants mask 7FFFFFFFFFFFFFFF (63 constants): replacement    36.9 ns, model   4926.0 ns
+dirty words     mask 7FFFFFFFFFFFFFFF (63 words):     replacement    15.6 ns, model    110.5 ns
+dirty constants mask FFFFFFFFFFFFFFFE (63 constants): replacement    71.7 ns, model   5314.8 ns
+dirty words     mask FFFFFFFFFFFFFFFE (63 words):     replacement    16.2 ns, model    109.4 ns
+dirty constants mask FFFFFFFFFFFFFFFF (64 constants): replacement    73.0 ns, model   5273.5 ns
+dirty words     mask FFFFFFFFFFFFFFFF (64 words):     replacement     7.4 ns, model     67.3 ns
+dirty constants mask 5555555555555555 (32 constants): replacement   152.3 ns, model   1446.4 ns
+dirty words     mask 5555555555555555 (32 words):     replacement    64.4 ns, model     95.5 ns
+dirty constants mask 8000000000000000 ( 1 constants): replacement    13.1 ns, model     48.0 ns
+dirty words     mask 8000000000000000 ( 1 words):     replacement     4.6 ns, model      2.7 ns
+dirty constants mask F000000000000000 ( 4 constants): replacement    16.7 ns, model    175.8 ns
+dirty words     mask F000000000000000 ( 4 words):     replacement     4.8 ns, model      5.3 ns
+dirty constants mask FFFF000000000000 (16 constants): replacement    21.0 ns, model    683.0 ns
+dirty words     mask FFFF000000000000 (16 words):     replacement     5.5 ns, model     15.1 ns
+dirty constants mask 7FFFFFFFFFFFFFFF (63 constants): replacement    36.9 ns, model   4548.2 ns
+dirty words     mask 7FFFFFFFFFFFFFFF (63 words):     replacement    13.6 ns, model    105.9 ns
+dirty constants mask FFFFFFFFFFFFFFFE (63 constants): replacement    66.5 ns, model   4950.5 ns
+dirty words     mask FFFFFFFFFFFFFFFE (63 words):     replacement    16.6 ns, model    113.9 ns
+dirty constants mask FFFFFFFFFFFFFFFF (64 constants): replacement    73.3 ns, model   4919.6 ns
+dirty words     mask FFFFFFFFFFFFFFFF (64 words):     replacement    13.1 ns, model    106.3 ns
+dirty constants mask 5555555555555555 (32 constants): replacement   286.0 ns, model   2090.7 ns
+dirty words     mask 5555555555555555 (32 words):     replacement   127.6 ns, model    155.9 ns
+dirty constants mask 8000000000000000 ( 1 constants): replacement    28.7 ns, model    101.9 ns
+dirty words     mask 8000000000000000 ( 1 words):     replacement     8.9 ns, model      5.5 ns
+dirty constants mask F000000000000000 ( 4 constants): replacement    34.2 ns, model    362.3 ns
+dirty words     mask F000000000000000 ( 4 words):     replacement     9.7 ns, model     10.5 ns
+dirty constants mask FFFF000000000000 (16 constants): replacement    39.1 ns, model   1415.4 ns
+dirty words     mask FFFF000000000000 (16 words):     replacement    11.8 ns, model     32.3 ns
+dirty constants mask 7FFFFFFFFFFFFFFF (63 constants): replacement    38.1 ns, model   5021.3 ns
+dirty words     mask 7FFFFFFFFFFFFFFF (63 words):     replacement    16.1 ns, model    111.5 ns
+dirty constants mask FFFFFFFFFFFFFFFE (63 constants): replacement    72.0 ns, model   3828.5 ns
+dirty words     mask FFFFFFFFFFFFFFFE (63 words):     replacement    16.3 ns, model    109.3 ns
+dirty constants mask FFFFFFFFFFFFFFFF (64 constants): replacement    63.4 ns, model   3096.9 ns
+dirty words     mask FFFFFFFFFFFFFFFF (64 words):     replacement     7.4 ns, model     67.5 ns
+dirty constants mask 5555555555555555 (32 constants): replacement   151.4 ns, model   1444.0 ns
+dirty words     mask 5555555555555555 (32 words):     replacement    64.5 ns, model     80.2 ns
+buffer append    0 bytes (no source): replacement     0.8 ns, first     0.8 ns, model      0.9 ns
+buffer append    4 bytes: replacement     3.3 ns, first     3.3 ns, model      4.2 ns
+buffer append   20 bytes: replacement     3.6 ns, first     3.6 ns, model     13.8 ns
+buffer append   64 bytes: replacement     4.6 ns, first     4.5 ns, model     40.3 ns
+buffer append  256 bytes: replacement     6.0 ns, first     5.8 ns, model    162.4 ns
+buffer append 1024 bytes: replacement    13.6 ns, first    13.6 ns, model    632.8 ns
+buffer append 4096 bytes: replacement    43.9 ns, first    43.9 ns, model   4301.2 ns
+buffer append    0 bytes (no source): replacement     1.4 ns, first     1.4 ns, model      1.4 ns
+buffer append    4 bytes: replacement     6.1 ns, first     6.0 ns, model      7.1 ns
+buffer append   20 bytes: replacement     6.3 ns, first     6.6 ns, model     23.6 ns
+buffer append   64 bytes: replacement     8.3 ns, first     8.3 ns, model     74.3 ns
+buffer append  256 bytes: replacement    10.1 ns, first    10.0 ns, model    284.2 ns
+buffer append 1024 bytes: replacement    16.4 ns, first    16.3 ns, model   1089.9 ns
+buffer append 4096 bytes: replacement    43.7 ns, first    43.6 ns, model   4392.5 ns
+buffer append    0 bytes (no source): replacement     1.5 ns, first     1.5 ns, model      1.5 ns
+buffer append    4 bytes: replacement     6.1 ns, first     5.9 ns, model      6.7 ns
+buffer append   20 bytes: replacement     6.2 ns, first     6.5 ns, model     23.4 ns
+buffer append   64 bytes: replacement     8.3 ns, first     8.2 ns, model     73.9 ns
+buffer append  256 bytes: replacement    10.0 ns, first    10.0 ns, model    286.1 ns
+buffer append 1024 bytes: replacement    16.3 ns, first    16.4 ns, model   1093.5 ns
+buffer append 4096 bytes: replacement    43.9 ns, first    43.8 ns, model   4220.9 ns
+xdk_d3d_bench: allocated per call 0.00 B in 0.0000 allocations over 18060000 timed calls (at most 0.00 B a call in a run)

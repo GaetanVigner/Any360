@@ -69,7 +69,7 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "D3D render state", "atan2", "pow", "D3D surfaces", "XAudio reverb", "D3D viewport",
                                             "D3D query", "D3D resource type", "D3D format block",
                                             "D3D DrawVerticesUP", "D3D texture size",
-                                            "D3D state field"};
+                                            "D3D state field", "D3D buffer append"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -1008,6 +1008,53 @@ void RunFillSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_
     return nullptr;
   };
   s.call = fmt::format("block {:08X} floats {}", block, floats);
+  RunSides(mode, s, ctx, base, original);
+}
+
+void RunBufferAppendSlow(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  constexpr uint32_t f = uint32_t(Function::kD3dBufferAppend);
+  const Mode mode = SlowMode(f, base);
+  const uint32_t buffer = ctx.r3.u32, source = ctx.r4.u32, bytes = ctx.r5.u32;
+  const auto native = [=](PPCContext& c) {
+    uint32_t r3;
+    if (!any360::xdk::D3dBufferAppend(g_memory, buffer, source, bytes, r3)) return false;
+    c.r3.u64 = r3;
+    return true;
+  };
+  if (mode == Mode::kNative) {
+    if (!native(ctx)) original(ctx, base);
+    return;
+  }
+  bool accepted = mode != Mode::kOriginal && any360::xdk::IsPlainMemory(buffer, 20);
+  uint32_t destination = 0;
+  bool copies = false;
+  if (accepted) {
+    const auto at = [&](uint32_t o) { return std::byteswap(any360::xdk::detail::Load32(g_memory.Host(buffer + o))); };
+    const uint32_t used = at(4), after = used + bytes;
+    copies = source && after <= at(8);
+    destination = at(0) + used;
+    if (copies) {
+      accepted = bytes <= kMostChecked && any360::xdk::IsPlainMemory(destination, bytes) &&
+                 any360::xdk::IsPlainMemory(source, bytes) &&
+                 any360::xdk::detail::Disjoint(destination, bytes, source, bytes) &&
+                 any360::xdk::detail::Disjoint(destination, bytes, buffer, 20) &&
+                 any360::xdk::detail::Disjoint(source, bytes, buffer, 20);
+    }
+  }
+  if (!accepted) {
+    original(ctx, base);
+    if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  // The buffer is the recording thread's own.
+  Sides s;
+  s.f = f;
+  s.writes = {{buffer + 4, 16}};
+  if (copies && bytes) s.writes.push_back({destination, bytes});
+  s.work = copies ? bytes : 0;
+  s.native = [&](PPCContext& c) { native(c); };
+  s.differs = [](const PPCContext& a, const PPCContext& b) -> const char* { return a.r3.u64 != b.r3.u64 ? "r3" : nullptr; };
+  s.call = fmt::format("buffer {:08X} source {:08X} bytes {}", buffer, source, bytes);
   RunSides(mode, s, ctx, base, original);
 }
 

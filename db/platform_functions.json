@@ -88,7 +88,7 @@
       "estimated": false,
       "counts": {
         "system calls": [275, 275],
-        "D3D runtime": [538, 8],
+        "D3D runtime": [538, 10],
         "D3DX / XGraphics": [4134, 0],
         "CRT": [389, 14],
         "XAPI": [195, 0],
@@ -97,6 +97,14 @@
         "libpng / zlib": [84, 0]
       },
       "ready": ["strchr"],
+      "other_build": [
+        {"name": "D3DDevice_SetStreamSource", "why": "Mirror's Edge's build (sub_82802790) adds no offset to the buffer and takes none off its size, where Crackdown's (and the native) do"},
+        {"name": "D3DDevice_SetTexture", "why": "sub_828127E0 aligns at 0.76 with Crackdown's: other instructions and object offsets the layout does not explain"},
+        {"name": "D3DDevice_SetViewport", "why": "sub_82802710 (0.89) and sub_828000E0 (0.90, the viewport floats): register-mirror and object offsets the layout does not explain"},
+        {"name": "D3DDevice_SetRenderState_ClipPlaneEnable", "why": "sub_82800DE0 aligns at 0.75: its fields do not pair with Crackdown's"},
+        {"name": "D3DDevice_SetSamplerState (filters)", "why": "sub_82801BF0 aligns at 0.59, and the runtime's filter table (sampler_filter_table) is not read in Mirror's Edge's layout"},
+        {"name": "the viewport of a surface", "why": "sub_827FFD60 aligns at 0.73, and surface_viewport / surface_scissor are not read in Mirror's Edge's layout"}
+      ],
       "not_worth": [
         {"name": "memmove", "why": "0.8x in game (2,424 -> 2,855 ns a call; slower on empty moves and on copies of 16 KB and more); docs/perf/archive/2026-11-27-mirrorsedge-natives"},
         {"name": "_finite", "why": "0.9x in game (10.2 -> 11.1 ns); docs/perf/archive/2026-11-27-mirrorsedge-natives"},

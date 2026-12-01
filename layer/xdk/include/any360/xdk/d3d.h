@@ -491,4 +491,36 @@ inline bool D3dTextureLevelBytes(const Memory& m, uint32_t width_at, uint32_t he
   return true;
 }
 
+// The D3D runtime's append to a recording buffer (named after what it does; Crackdown sub_826B3F30, Mirror's Edge
+// sub_82806CE8, the same instructions): r3 the buffer {+0 its data, +4 the bytes used, +8 its capacity (0: counting
+// only), +12 the most bytes used, +16 an error}, r4 the source (0: nothing to copy), r5 the bytes. When used + bytes
+// fits the capacity and there is a source, the bytes are copied to data + used by the CRT's memcpy (r3 left at that
+// destination); past a non-zero capacity the error becomes 0x80004005 and nothing is copied. Either way the bytes used
+// grow by r5 (32 bits) and the most used follows. Declined: a buffer, source or destination not in plain memory, a
+// source and destination that overlap, a buffer that overlaps either.
+inline bool D3dBufferAppend(const Memory& m, uint32_t buffer, uint32_t source, uint32_t bytes, uint32_t& r3) {
+  if (!IsPlainMemory(buffer, 20)) return false;
+  uint8_t* b = m.Host(buffer);
+  const auto at = [&](uint32_t offset) { return std::byteswap(detail::Load32(b + offset)); };
+  const uint32_t used = at(4), capacity = at(8), after = used + bytes;
+  r3 = buffer;
+  if (after <= capacity) {
+    if (source) {
+      const uint32_t destination = at(0) + used;
+      if (!IsPlainMemory(destination, bytes) || !IsPlainMemory(source, bytes) ||
+          !detail::Disjoint(destination, bytes, source, bytes) || !detail::Disjoint(destination, bytes, buffer, 20) ||
+          !detail::Disjoint(source, bytes, buffer, 20)) {
+        return false;
+      }
+      std::memcpy(m.Host(destination), m.Host(source), bytes);
+      r3 = destination;
+    }
+  } else if (capacity) {
+    detail::Store32(b + 16, std::byteswap(0x80004005u));
+  }
+  detail::Store32(b + 4, std::byteswap(after));
+  if (after > at(12)) detail::Store32(b + 12, std::byteswap(after));
+  return true;
+}
+
 }  // namespace any360::xdk

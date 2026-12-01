@@ -52,7 +52,7 @@ enum class Function : uint32_t {
   kD3dBlend, kD3dBoolConstants, kD3dIntConstants, kD3dPixelConstants, kD3dSetTexture, kD3dSetStreamSource,
   kD3dSamplerFilter, kD3dSetVertexDeclaration, kD3dSetShader, kD3dFlushCpuRange, kInflateFast, kPngFilterRow, kXMemSet, kSin, kCos, kAsin,
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kD3dViewport, kD3dQuery,
-  kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kCount
+  kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -72,6 +72,7 @@ void RunConstantsSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, ui
 void RunSetConstantsSlow(PPCContext& ctx, uint8_t* base, GuestFunction original);
 // And for XAudio's fill (XAudioFill below).
 void RunFillSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t floats);
+void RunBufferAppendSlow(PPCContext& ctx, uint8_t* base, GuestFunction original);
 // And for zlib's inflate_fast (ZlibInflateFast below).
 void RunInflateFastSlow(PPCContext& ctx, uint8_t* base, GuestFunction original);
 // And for the C runtime's sin, cos and asin (CrtSin, CrtCos, CrtAsin below): `function` one of the three.
@@ -93,6 +94,21 @@ using D3dStateWrites = bool (*)(const PPCContext&, std::vector<any360::xdk::Rang
 // last use was (not compared).
 void RunD3dStateSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, D3dStateNative native,
                      D3dStateWrites writes, bool keeps_r3 = true);
+
+// The D3D runtime's append to a recording buffer (any360/xdk/d3d.h, D3dBufferAppend): r3 the buffer, r4 the source,
+// r5 the bytes; r3 left as the function's code leaves it.
+inline void D3dBufferAppend(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    uint32_t r3;
+    if (any360::xdk::D3dBufferAppend(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, r3)) [[likely]] {
+      ctx.r3.u64 = r3;
+      return;
+    }
+    original(ctx, base);
+    return;
+  }
+  RunBufferAppendSlow(ctx, base, original);
+}
 
 // r3 destination, r4 source, r5 size; returns the destination (r3 as it came).
 inline void CrtMemcpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {

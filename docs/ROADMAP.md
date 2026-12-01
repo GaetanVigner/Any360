@@ -16,7 +16,7 @@ Counted on 2026-11-27 from each title's refresh: what the title imports or links
 | category | crackdown | simpsons | tdu | codbo | mirrorsedge |
 |---|---:|---:|---:|---:|---:|
 | system calls | 248 / 248 | 317 / 317 | 303 / 327 | 255 / 255 | 275 / 275 |
-| D3D runtime | 185 / 556 | 1 / 1,636 | 4 / 1,436 | 1 / 564 | 8 / 538 |
+| D3D runtime | 185 / 556 | 1 / 1,636 | 4 / 1,436 | 1 / 564 | 10 / 538 |
 | D3DX / XGraphics | 0 / 4,171 | 0 / 10,871 | - | 0 / 272 | 0 / 4,134 |
 | CRT | 26 / 595 | 15 / 1,092 | 23 / 761 | 0 / 359 | 14 / 389 |
 | XAPI | 2 / 194 | 1 / 349 | 1 / 324 | 0 / 388 | 0 / 195 |
@@ -24,7 +24,7 @@ Counted on 2026-11-27 from each title's refresh: what the title imports or links
 | Xbox Live and voice (XOnline, XHV) | 0 / 378 | 0 / 756 | 0 / 956 | 0 / 142 | 0 / 333 |
 | libpng / zlib | 2 / 194 | - | - | - | 0 / 84 |
 | kernel import thunks | 0 / 2 | 0 / 96 | - | - | - |
-| **all** | **470 / 6,822 (6.9%)** | **334 / 16,547 (2.0%)** | **337 / 5,192 (6.5%)** | **256 / 2,648 (9.7%)** | **297 / 6,279 (4.7%)** |
+| **all** | **470 / 6,822 (6.9%)** | **334 / 16,547 (2.0%)** | **337 / 5,192 (6.5%)** | **256 / 2,648 (9.7%)** | **299 / 6,279 (4.8%)** |
 | covered by a bound parent | 10 | 0 | 0 | 0 | 0 |
 
 System calls are done on every title; the XDK libraries the titles link (D3D runtime first, then the CRT, XAPI and audio) are what remains. Cheapest next steps: functions Any360 already has native but a title does not bind yet, each bound after its in-game check (docs/NATIVE_FUNCTIONS.md):

@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <mutex>
 #include <random>
+#include <utility>
 #include <thread>
 #include <vector>
 
@@ -673,7 +674,65 @@ void TextureSizes() {
               static_cast<unsigned long long>(spent.count));
 }
 
+// The recording buffer's append against its model: used, capacity (0, short, enough), the most used, sources of 0
+// and not, sizes from 0 to 4 KB and some that wrap the 32-bit count; then the declines (the buffer, source or
+// destination not plain, overlaps), which write nothing.
+void BufferAppend() {
+  namespace xdk = any360::xdk;
+  std::mt19937_64 rng(31);
+  constexpr uint32_t kBuffer = 0x1000, kData = 0x40000, kSource = 0xA0000;
+  uint64_t accepted = 0, copied = 0, errors = 0;
+  for (int i = 0; i < 20000; ++i) {
+    xdk_test::Pair p(1000 + i);
+    const uint32_t used = uint32_t(rng() % 0x8000), bytes = rng() % 16 == 0 ? uint32_t(rng()) : uint32_t(rng() % 4096);
+    const uint32_t capacity = rng() % 4 == 0 ? 0 : rng() % 2 ? used + bytes + uint32_t(rng() % 64) : uint32_t(rng() % 0x9000);
+    const uint32_t most = rng() % 2 ? used : uint32_t(rng() % 0x10000);
+    const uint32_t source = rng() % 5 == 0 ? 0 : kSource + uint32_t(rng() % 256);
+    for (xdk::Memory* m : {&p.a, &p.b}) {
+      for (auto [at, v] : {std::pair{0u, kData}, {4u, used}, {8u, capacity}, {12u, most}, {16u, uint32_t(rng())}}) {
+        any360::xdk::detail::Store32(m->Host(kBuffer + at), std::byteswap(v));
+      }
+    }
+    for (uint32_t k = 16; k < 20; ++k) p.model[kBuffer + k] = p.native[kBuffer + k];
+    uint32_t r3 = 0;
+    const bool ok = xdk::D3dBufferAppend(p.a, kBuffer, source, bytes, r3);
+    if (!ok) {
+      CHECK(p.SameEverywhere());
+      CHECK(source && uint32_t(used + bytes) <= capacity);  // only a copy past the arena is declined here
+      continue;
+    }
+    const uint32_t r3_model = xdk::reference::D3dBufferAppend(p.b, kBuffer, source, bytes);
+    CHECK(p.SameEverywhere());
+    CHECK(r3 == r3_model);
+    ++accepted, copied += r3 != kBuffer, errors += capacity && used + bytes > capacity;
+  }
+  CHECK(accepted > 18000 && copied > 5000 && errors > 1000);
+  xdk_test::Pair p(9);
+  const auto set = [&](uint32_t data, uint32_t used, uint32_t capacity) {
+    for (xdk::Memory* m : {&p.a, &p.b}) {
+      any360::xdk::detail::Store32(m->Host(kBuffer), std::byteswap(data));
+      any360::xdk::detail::Store32(m->Host(kBuffer + 4), std::byteswap(used));
+      any360::xdk::detail::Store32(m->Host(kBuffer + 8), std::byteswap(capacity));
+    }
+  };
+  uint32_t r3 = 0;
+  set(kData, 0, 4096);
+  CHECK(!xdk::D3dBufferAppend(p.a, 0x7F000000u, kSource, 16, r3));  // the buffer not plain
+  CHECK(!xdk::D3dBufferAppend(p.a, kBuffer, 0x7F000000u, 16, r3));  // the source not plain
+  CHECK(!xdk::D3dBufferAppend(p.a, kBuffer, kData + 8, 16, r3));     // source and destination overlap
+  CHECK(!xdk::D3dBufferAppend(p.a, kBuffer, kBuffer - 8, 16, r3));   // the source over the buffer
+  set(kBuffer - 8, 0, 4096);
+  CHECK(!xdk::D3dBufferAppend(p.a, kBuffer, kSource, 16, r3));       // the destination over the buffer
+  set(0x7F000000u, 0, 4096);
+  CHECK(!xdk::D3dBufferAppend(p.a, kBuffer, kSource, 16, r3));       // the destination not plain
+  CHECK(p.SameEverywhere());
+  std::printf("xdk_d3d_tests: buffer append: %llu calls compared (%llu copied, %llu past their capacity)\n",
+              static_cast<unsigned long long>(accepted), static_cast<unsigned long long>(copied),
+              static_cast<unsigned long long>(errors));
+}
+
 int main() {
+  BufferAppend();
   ResourceRefCounts();
   ResourceTypesAndBlocks();
   TextureSizes();

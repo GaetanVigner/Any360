@@ -345,6 +345,16 @@
   "note": "the step every wait of the D3D runtime for the GPU loops on (eight db16cyc, the device's stop flag, the ring's read pointer, the hang check after about five seconds); named after what it does. Call of Duty: Black Ops has it at 0x824B3F38. Any360: xdk::D3dGpuWait (sleeps on the GPU's progress count after the step's own code), bound in Test Drive Unlimited, The Simpsons Game, Call of Duty: Black Ops and Mirror's Edge; Crackdown's port keeps its own hook (blocks on the words the GPU writes)"
  },
  {
+  "name": "D3D buffer append",
+  "library": "D3D",
+  "any360": "native",
+  "titles": {
+   "crackdown": "0x826B3F30",
+   "mirrorsedge": "0x82806CE8"
+  },
+  "note": "the D3D runtime's append to a recording buffer (data, used, capacity, most used, error): the bytes copied when they fit, E_FAIL past a capacity, the count grown either way; the same instructions in both titles; named after what it does. Any360: xdk::D3dBufferAppend, bound in Mirror's Edge (in-game check pending)"
+ },
+ {
   "name": "D3D dirty constants",
   "library": "D3D",
   "any360": "native",

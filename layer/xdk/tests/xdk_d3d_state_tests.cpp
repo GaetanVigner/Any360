@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "any360/xdk/d3d.h"
 #include "any360/xdk/d3d_reference.h"
 #include "any360/xdk/d3d_state.h"
 #include "any360/xdk/d3d_tiling.h"
@@ -1207,14 +1208,14 @@ void TestTitleLayouts() {
 const TitleLayout kTitleBindingLayouts[] = {
 #include "d3d_title_binding_layouts.inc"
 };
-enum class Bound { kViewportEnable, kBlendEnable, kSeparateAlphaBlend, kHiZControlByte1 };
+enum class Bound { kViewportEnable, kBlendEnable, kSeparateAlphaBlend, kHiZControlByte1, kDirtyWords };
 struct TitleBinding {
   const char* title;
   std::vector<Bound> natives;
 };
 const TitleBinding kTitleBindings[] = {
     {"codbo", {Bound::kViewportEnable, Bound::kBlendEnable, Bound::kSeparateAlphaBlend, Bound::kHiZControlByte1}},
-    {"mirrorsedge", {Bound::kViewportEnable}},
+    {"mirrorsedge", {Bound::kViewportEnable, Bound::kDirtyWords}},
 };
 
 void TestTitleBindings() {
@@ -1257,6 +1258,20 @@ void TestTitleBindings() {
             ref::SeparateAlphaBlend(p.b, l, kDevice, r4);
             same = p.Same(kDevice, kDevice + (32u << 10));
             break;
+          case Bound::kDirtyWords: {
+            // The upload of 4-byte registers at the title's command cursor: its buffer and source past the device.
+            const uint32_t offset = l.command_cursor, cursor = 0x50000 + 16 * uint32_t(rng() % 64), source = 0x80000;
+            const uint64_t mask = (rng() & rng()) | 1, index = rng() % 1024;
+            for (xdk::Memory* m : {&p.a, &p.b}) {
+              xdk::detail::Put32(*m, kDevice + offset, cursor);
+              xdk::detail::Put32(*m, kDevice + offset + 4, 0x70000);
+            }
+            uint64_t native_index = index, native_cursor = 0, r4 = mask, r5 = index;
+            ok = xdk::D3dDirtyWords(p.a, kDevice, offset, mask, native_index, source, native_cursor);
+            xdk::reference::D3dDirtyWords(p.b, offset, kDevice, r4, r5, source);
+            same = p.SameEverywhere() && r4 == native_cursor && r5 == native_index;
+            break;
+          }
           case Bound::kHiZControlByte1:
             ok = xdk::D3dSetField<xdk::d3d_fields::kHiZControlByte1>(p.a, l, kDevice, r4, 0);
             break;
