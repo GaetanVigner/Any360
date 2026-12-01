@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdio>
 #include <mutex>
+#include <vector>
 
 #include "any360/gfx/async_renderer.h"
 #include "any360/gfx/command_processor.h"
@@ -411,6 +412,21 @@ RunSummary BenchGpu::Summary() {
                   gpu_kind(vk::kGpuSampleResolves), gpu_kind(vk::kGpuDepthResolves), gpu_kind(vk::kGpuTextureCopies),
                   gpu_kind(vk::kGpuWriteBacks), gpu_kind(vk::kGpuOther));
     r.profile = line;
+    std::snprintf(line, sizeof(line), "; host occlusion queries %.1f", per(&vk::RendererStats::host_queries));
+    r.profile += line;
+  }
+  // ANY360_DRAW_TIMING: the GPU's time by pixel shader over the run, the costliest first.
+  if (const auto times = s.renderer->shader_times(); !times.empty()) {
+    std::vector<std::pair<uint64_t, vk::VulkanRenderer::ShaderTime>> sorted(times.begin(), times.end());
+    std::sort(sorted.begin(), sorted.end(), [](const auto& x, const auto& y) { return x.second.ns > y.second.ns; });
+    char line[256];
+    for (size_t i = 0; i < sorted.size() && i < 8; ++i) {
+      const auto& t = sorted[i].second;
+      std::snprintf(line, sizeof(line), "%s%016llx: %.3f ms a frame, %.1f draws, %.0f indices a draw", i ? "; " : "",
+                    (unsigned long long)sorted[i].first, double(t.ns) / 1e6 / std::max(1.0, double(s.frames.load())),
+                    double(t.draws) / std::max(1.0, double(s.frames.load())), t.draws ? double(t.indices) / double(t.draws) : 0.0);
+      r.shader_times += line;
+    }
   }
   {
     uint64_t dropped = 0;

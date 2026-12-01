@@ -233,6 +233,7 @@ int main(int argc, char** argv) {
     }
   }
   std::printf("any360_bench: a frame's renderer paths: %s\n", s.profile.c_str());
+  if (!s.shader_times.empty()) std::printf("any360_bench: GPU time by pixel shader (ANY360_DRAW_TIMING): %s\n", s.shader_times.c_str());
   std::printf("any360_bench: hashes: command stream %s, audio %s\n", Hex(result.pm4_hash).c_str(), Hex(result.audio_hash).c_str());
 
   if (!json.empty()) {

@@ -51,6 +51,7 @@ struct RunSummary {
   double allocations = 0, allocated_bytes = 0;
   // A frame's resolves by kind, the MSAA sample paths, EDRAM copies and the GPU's time by kind of work.
   std::string profile;
+  std::string shader_times;  // ANY360_DRAW_TIMING: the GPU's time by pixel shader, the costliest first
   // Occlusion queries timed a frame, from their end (EVENT_WRITE_ZPD) to their counts written: median and max.
   double queries_timed = 0, query_latency_median_ms = 0, query_latency_max_ms = 0;
   uint64_t total_failed = 0;
