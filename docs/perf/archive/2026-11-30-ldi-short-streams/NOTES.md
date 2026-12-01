@@ -1,4 +1,4 @@
-﻿# LZX in the stream scene: why 175 MB/s, and the bit reader's refill (2026-11-30)
+# LZX in the stream scene: why 175 MB/s, and the bit reader's refill (2026-11-30)
 
 The stream baseline's second cost (`../2026-11-30-bench-stream-baseline/`): `LDIDecompress` took 0.37 ms for a 64 KB
 texture (about 175 MB/s) into unwatched memory, against the 380-400 MB/s `sys_step12_bench` measured on 1 MiB streams
