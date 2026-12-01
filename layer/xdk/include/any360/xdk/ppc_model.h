@@ -400,4 +400,100 @@ inline __m128 PermutePs(__m128 a) {
   return _mm_shuffle_ps(a, a, imm);
 }
 
+// lvsl / lvsr: row s (the address's low four bits) holds the permute control vperm takes, in the host's reversed
+// byte order: L[s][k] = 15 - k + s, R[s][k] = 31 - k - s.
+namespace detail {
+struct ShiftTable {
+  alignas(16) uint8_t v[256];
+};
+constexpr ShiftTable MakeShiftTable(bool left) {
+  ShiftTable t{};
+  for (int s = 0; s < 16; ++s) {
+    for (int k = 0; k < 16; ++k) t.v[s * 16 + k] = uint8_t(left ? 15 - k + s : 31 - k - s);
+  }
+  return t;
+}
+inline constexpr ShiftTable kShiftTableL = MakeShiftTable(true), kShiftTableR = MakeShiftTable(false);
+}  // namespace detail
+inline constexpr const uint8_t* VectorShiftTableL = detail::kShiftTableL.v;
+inline constexpr const uint8_t* VectorShiftTableR = detail::kShiftTableR.v;
+
+// vslw: each word of a shifted left by the same word of shift (0-31).
+inline __m128i SllvEpi32(__m128i a, __m128i shift) {
+  alignas(16) uint32_t x[4], s[4];
+  _mm_store_si128(reinterpret_cast<__m128i*>(x), a);
+  _mm_store_si128(reinterpret_cast<__m128i*>(s), shift);
+  for (int i = 0; i < 4; ++i) x[i] = s[i] < 32 ? x[i] << s[i] : 0;
+  return _mm_load_si128(reinterpret_cast<const __m128i*>(x));
+}
+
+// vcfux: each unsigned word to single, rounded to nearest.
+__attribute__((target("sse4.1"))) inline __m128 CvtEpu32Ps(__m128i src) {
+  __m128i high = _mm_add_epi32(src, _mm_set1_epi32(127));
+  __m128i x = _mm_srli_epi32(_mm_slli_epi32(src, 31 - 8), 31);
+  x = _mm_srai_epi32(_mm_add_epi32(x, high), 8);
+  x = _mm_add_epi32(x, _mm_set1_epi32(0x4F800000));
+  return _mm_blendv_ps(_mm_cvtepi32_ps(src), _mm_castsi128_ps(x), _mm_castsi128_ps(src));
+}
+
+// vctsxs: each single to a signed word, truncated and saturated; NaN gives 0.
+__attribute__((target("sse4.1"))) inline __m128i Vctsxs(__m128 src) {
+  const __m128 nan = _mm_cmpunord_ps(src, src);
+  const __m128i truncated = _mm_cvttps_epi32(src);
+  const __m128i overflow =
+      _mm_andnot_si128(_mm_castps_si128(src), _mm_cmpeq_epi32(truncated, _mm_set1_epi32(INT_MIN)));
+  const __m128 saturated = _mm_blendv_ps(_mm_castsi128_ps(truncated), _mm_castsi128_ps(_mm_set1_epi32(INT_MAX)),
+                                         _mm_castsi128_ps(overflow));
+  return _mm_andnot_si128(_mm_castps_si128(nan), _mm_castps_si128(saturated));
+}
+
+// vrsqrtefp: the vector unit's reciprocal square root estimate (12 bits, below the true value), from 32 coefficients:
+// the exponent's low bit and the mantissa's top 4 bits pick one, the next 10 bits interpolate; denormals read as zero.
+namespace detail {
+inline constexpr uint32_t kVrsqrteCoefficients[32] = {
+    0x568B4FD, 0x4F3AF97, 0x48DAAA5, 0x435A618, 0x3E7A1E4, 0x3A29DFE, 0x3659A5C, 0x32E96F8,
+    0x2FC93CA, 0x2D090CE, 0x2A88DFE, 0x2838B57, 0x26188D4, 0x2438673, 0x2268431, 0x20B820B,
+    0x3D27FFA, 0x3807C29, 0x33878AA, 0x2F97572, 0x2C27279, 0x2926FB7, 0x2666D26, 0x23F6AC0,
+    0x21D6881, 0x1FD6665, 0x1E16468, 0x1C76287, 0x1AF60C1, 0x1995F12, 0x1855D79, 0x1735BF4,
+};
+inline uint32_t VrsqrteTableValue(uint32_t input) {
+  const uint32_t mantissa = input & 0x7FFFFF;
+  const uint32_t coefficient = kVrsqrteCoefficients[(((input >> 23) & 1) << 4) | (mantissa >> 19)];
+  uint32_t estimate = ((coefficient << 10) & 0x3FFFC00) - (((mantissa >> 9) & 1023) * (coefficient >> 16));
+  int32_t exponent_adjust = 0;
+  if (!(estimate & 0x02000000)) {
+    const uint32_t normalized = estimate & 0x1FFFFFF;
+    const uint32_t leading_zeros = uint32_t(std::countl_zero(normalized));
+    exponent_adjust += 6 - int32_t(leading_zeros);
+    estimate <<= leading_zeros - 6;
+  }
+  if ((estimate & 5) && (estimate & 2)) estimate += 4;
+  return (0x3F800000 + uint32_t(exponent_adjust) * 0x00800000) | ((estimate >> 2) & 0x7FFFFF);
+}
+inline const uint32_t* VrsqrteTable() {
+  static const struct Table {
+    alignas(64) uint32_t v[1 << 15];
+    Table() {
+      for (uint32_t i = 0; i < (1u << 15); ++i) v[i] = VrsqrteTableValue(((126 + (i >> 14)) << 23) | ((i & 0x3FFF) << 9));
+    }
+  } table;
+  return table.v;
+}
+inline uint32_t VrsqrtefpBits(uint32_t b, const uint32_t* table) {
+  if (b - 0x00800000u <= 0x7EFFFFFFu) return table[(b >> 9) & 0x7FFF] - (((b >> 24) - 63) << 23);
+  const uint32_t exponent = (b >> 23) & 0xFF;
+  if (exponent == 0) return (b >> 31) ? 0xFF800000u : 0x7F800000u;
+  if (exponent == 0xFF && (b & 0x7FFFFF)) return b | 0x00400000u;
+  if (b == 0x7F800000u) return 0;
+  return 0x7FC00000u;
+}
+}  // namespace detail
+inline __m128 Vrsqrtefp(__m128 src) {
+  const uint32_t* table = detail::VrsqrteTable();
+  alignas(16) uint32_t lanes[4];
+  _mm_store_ps(reinterpret_cast<float*>(lanes), src);
+  for (uint32_t& lane : lanes) lane = detail::VrsqrtefpBits(lane, table);
+  return _mm_load_ps(reinterpret_cast<const float*>(lanes));
+}
+
 }  // namespace any360::xdk::ppc_model

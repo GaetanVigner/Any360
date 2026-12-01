@@ -16,14 +16,14 @@ memory), with ReXGlue's recompilation kept only as the oracle its output is comp
 Whole functions are what a title can run translated, so the share that counts is theirs: a function is translated
 only when all its instructions are covered and every function it calls is translated too.
 
-| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) |
-| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% |
-| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) |
-| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% |
-| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 |
-| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% |
+| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) |
+| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% |
+| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) |
+| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% |
+| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 |
+| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% |
 
 The last column counts strictly (a function with all its callees, to a fixpoint; `vmx128-1` so counted: 31,436 and
 16,257); since the call-cycle fix, `translate_tree` takes exactly those functions (before it, a cycle member could stay
@@ -39,7 +39,9 @@ together with the runtime hooks they let most of Mirror's Edge's lock-holding co
 The vector batch (vmx128-1) covers 51 of the 138 vector mnemonics the titles use, 93.9% of their vector occurrences.
 The whole-function share grows less than that: most functions with vector code also hold scalar instructions other
 batches add (update forms, `lwarx`, `fcfid` ...). After it the vector unit is out of the first ten (what is left of
-it, `vupkd3d128`, `vslw128`, the compares ..., goes with vmx128-2).
+it, `vupkd3d128`, `vslw128`, the compares ..., goes with vmx128-2). vmx128-2 adds 27 more by the calls they blocked
+(`lvsl` / `lvsr`, `stvrx`, `vrsqrtefp`, `vupkd3d128`, `vspltisb`, the vector shifts, `vrefp`, `vmaxfp` / `vminfp`,
+`vcfux`, `vctsxs` and their 128 forms): 75 of the 138, 96.5% of the vector occurrences.
 
 ## Instructions covered
 
@@ -105,6 +107,14 @@ it, `vupkd3d128`, `vslw128`, the compares ..., goes with vmx128-2).
 | `vmrghw`, `vmrglw`, `vspltw`, `vspltisw` and their 128 forms | VX opcode 4; VX128 / VX128_3 opcode 6 | merges, a word or a sign-extended 5-bit value in every element |
 | `vpermwi128`, `vrlimi128` | VX128_P / VX128_4 opcode 6 | elements picked by an 8-bit selector; vB rotated by whole elements and inserted where the 4-bit mask says |
 | `vsldoi`, `vsldoi128`, `vperm`, `vperm128` | VA opcode 4; VX128_5 opcode 4, VX128_2 opcode 5 | 16 bytes of vA then vB, from a byte offset or by a control vector (`PermEpi8`) |
+| `lvsl`, `lvsr` and their 128 forms | X opcode 31 xo 6 / 38; VX128_1 | the permute control for the address's low four bits (`VectorShiftTableL` / `R`) |
+| `stvrx`, `stvrx128` | X opcode 31 xo 679; VX128_1 | the last bytes of vS, from the block's start up to the address (none when aligned) |
+| `vspltisb`, `vspltish` | VX opcode 4 | a sign-extended 5-bit value in every byte or halfword |
+| `vrefp`, `vrsqrtefp` and their 128 forms | VX opcode 4; VX128_3 opcode 6 | 1 / x rounded once; the vector unit's reciprocal square root estimate table (`Vrsqrtefp`) |
+| `vmaxfp`, `vminfp` and their 128 forms | VX opcode 4; VX128 opcode 6 | the host's `maxps` / `minps` |
+| `vslw`, `vsrw`, `vsraw` and their 128 forms | VX opcode 4; VX128 opcode 6 | each word shifted by the low five bits of vB's |
+| `vcfux`, `vcuxwfp128`, `vctsxs`, `vcfpsxws128` | VX opcode 4; VX128_3 opcode 6 | unsigned words to single times 2^-UIMM; singles times 2^UIMM to signed words, truncated and saturated (NaN 0) |
+| `vupkd3d128` | VX128_3 opcode 6 | the D3D vertex formats 0 (D3DCOLOR), 1 (two shorts), 2 (2:10:10:10), 3 (two halves), 5 (four halves) into x, y, z, w; formats 4 and 6 are left out |
 
 Beside the instructions:
 
@@ -172,6 +182,12 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   0x7FF8000000000000.
 - `stfs` of a value that is not a single rounds it; the ISA truncates it (1/3 as a double: 0x3EAAAAAB, the ISA
   0x3EAAAAAA).
+- Between two NaN operands, the ISA propagates frA's, then frB's, then frC's (vA's, vB's, vC's for the vector unit);
+  both the recompilation and the translation leave the choice to the host compiler's operand order (it may swap the
+  operands of an addition or a product), so the same statements can give another payload in each. `cpu_isa_tests`
+  shows it on `fmuls` with two NaN operands (the host's choice printed, not asserted); the ISA cases draw at most one
+  NaN operand an element; `cpu_e2e_tests` counts a register, vector element or memory word (4 bytes as a single, 8 as a
+  double, at any address) that holds a NaN in both versions with another payload apart ("NaN payloads chosen by the host compiler"), not as a failure.
 - `mtmsrd rS,1` copies the bits 0x8020 of rS into msr (EE and IR), where the ISA copies EE and RI (0x8002); the
   interrupts it enables or disables are the runtime's global lock instead, taken when rS is r13 (the kernel's
   `mtmsrd r13,1` that disables interrupts, r13 holding the processor block's address) and released for any other
@@ -191,16 +207,17 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   only use `mtfsf 255`.
 - `stwcx.` / `stdcx.` store whenever the word holds the value in `ctx.reserved`, reservation or not (no `lwarx` before
   it, or one to another address); the ISA stores only while the reservation holds.
+- A NaN a vector operation makes (inf - inf ...) is the host's default NaN, 0xFFC00000; the PowerPC's is 0x7FC00000.
+- `vmaxfp` / `vminfp`: the host's `maxps` / `minps`, which give vB when either is a NaN (vA a NaN, vB 1.0: 1.0); the
+  ISA gives the NaN.
+- `vrefp`: 1 / x rounded once; the ISA's is an estimate within 1/4096 (`vrsqrtefp` is the hardware's estimate table:
+  within 1.96e-4 of 1 / sqrt(x) over a million inputs, above it for most).
 
 Where the ISA leaves a result undefined, the translation gives the recompilation's, which the tests take as expected:
 the quotient of a division by zero or of the most negative value by -1 (0), the high words of `divw`, `divwu`,
 `mulhw`, `mulhwu`, `fctiw`, `fctiwz`, the bits of `mfocrf` outside its field (0). `fres` and `frsqrte` give the exact
 result rounded to single, an estimate the ISA allows (the console's own estimate tables give other values).
 
-- A NaN a vector operation makes (inf - inf ...) is the host's default NaN, 0xFFC00000; the PowerPC's is 0x7FC00000.
-- A vector operation with two NaN operands gives one of them, as the host picks (the compiler may swap the operands
-  of an addition or a product); the ISA gives vA's. Not checked by name: the tests draw at most one NaN operand an
-  element.
 
 Changing these makes the translation differ from what the titles run today: it is a decision for the in-game binding,
 not for the translator alone.
@@ -216,10 +233,10 @@ reference has those statements (12).
 
 ## Tests
 
-- `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (142 cases, encoded words ending in `blr`; `import`
+- `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (159 cases, encoded words ending in `blr`; `import`
   lines make addresses import thunks for the cases) translated at build time, against the ISA's definition of the
   same instructions written by hand in the test (Power ISA 2.06 Book I; VMX128 as the Xbox 360's vector unit defines
-  it; the runtime hooks' calls, in order, as the recorded handlers see them), on 4,096 register states each (581,632
+  it; the runtime hooks' calls, in order, as the recorded handlers see them), on 4,096 register states each (651,264
   in all), integer edge values included, and edge operands the forced registers do not reach put in the cases
   themselves (`li` of a zero or -1 divisor, of shift amounts 0 to 127); floating-point cases draw their operands from
   edge values (zeros, infinities, a NaN, denormals, values that round or overflow); vector registers draw each element
@@ -274,5 +291,6 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-11-27-cpu-scalar-rest](perf/archive/2026-11-27-cpu-scalar-rest/),
 [perf/archive/2026-11-27-cpu-vmx128-1](perf/archive/2026-11-27-cpu-vmx128-1/),
 [perf/archive/2026-11-28-cpu-e2e-coverage](perf/archive/2026-11-28-cpu-e2e-coverage/),
-[perf/archive/2026-12-01-cpu-scalar-rest-2](perf/archive/2026-12-01-cpu-scalar-rest-2/) (NOTES.md), and indexed in
+[perf/archive/2026-12-01-cpu-scalar-rest-2](perf/archive/2026-12-01-cpu-scalar-rest-2/) and
+[perf/archive/2026-12-01-cpu-vmx128-2](perf/archive/2026-12-01-cpu-vmx128-2/) (NOTES.md), and indexed in
 [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

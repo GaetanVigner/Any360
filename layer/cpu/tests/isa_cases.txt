@@ -297,3 +297,37 @@ vector_permute 1022188C 1085318C 1885372F 18E84F6F 10E2428C 19415F3F 113B038C 19
 rounding FDFE0D8E FC80048E FC60101C 4E800020
 # mtfsf 1,f1; mffs f4; blr
 mtfsf_field7 FC020D8E FC80048E 4E800020
+# li r6,3; lvsl v1,r4,r6; lvsr v2,r4,r6; lvsl128 v70,r0,r4; lvsr128 v100,r4,r6; blr
+lvsl_lvsr 38C00003 7C24300C 7C44304C 10C0200B 1084304F 4E800020
+# li r6,5; li r7,40; stvrx v3,r4,r6; stvrx128 v90,r4,r7; stvrx v4,r0,r4; blr
+stvrx 38C00005 38E00028 7C64354E 13443D4B 7C80254E 4E800020
+# vspltisb v5,-3; vspltish v6,7; vspltisb v7,15; vspltish v8,-16; blr
+vsplti 10BD030C 10C7034C 10EF030C 1110034C 4E800020
+# vrefp v7,v8; blr
+vrefp 10E0410A 4E800020
+# vrefp128 v64,v100; blr
+vrefp128 1800263B 4E800020
+# vrsqrtefp v9,v10; blr
+vrsqrtefp 1120514A 4E800020
+# vrsqrtefp128 v101,v102; blr
+vrsqrtefp128 18A0367F 4E800020
+# vmaxfp v11,v12,v13; blr
+vmaxfp 116C6C0A 4E800020
+# vminfp v14,v15,v16; blr
+vminfp 11CF844A 4E800020
+# vmaxfp128 v103,v104,v105; blr
+vmaxfp128 18E84EAF 4E800020
+# vminfp128 v106,v107,v108; blr
+vminfp128 194B66EF 4E800020
+# vslw v17,v18,v19; vsrw v20,v21,v22; vsraw v23,v24,v25; vslw128 v65,v66,v67; vsrw128 v68,v69,v71; vsraw128 v72,v73,v74; vsrw v26,v26,v27; blr
+vector_shifts 12329984 1295B284 12F8CB84 18221CDA 18853DDA 1909555A 135ADA84 4E800020
+# vcfux v28,v29,0; vcfux v30,v31,5; blr
+vcfux 1380EB0A 13C5FB0A 4E800020
+# vcuxwfp128 v75,v76,31; blr
+vcuxwfp128 197F62FA 4E800020
+# vctsxs v1,v2,0; vctsxs v3,v4,3; blr
+vctsxs 102013CA 106323CA 4E800020
+# vcfpsxws128 v77,v78,7; blr
+vcfpsxws128 19A7723A 4E800020
+# vupkd3d128 v80,v81,0; vupkd3d128 v82,v83,4; vupkd3d128 v84,v85,8; vupkd3d128 v86,v87,12; vupkd3d128 v88,v89,20; vupkd3d128 v90,v90,4; blr
+vupkd3d128 1A008FFA 1A449FFA 1A88AFFA 1ACCBFFA 1B14CFFA 1B44D7FA 4E800020

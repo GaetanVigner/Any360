@@ -1205,6 +1205,186 @@ void ExpectVectorPermute(Ctx& c, const Memory&) {
   MergeHigh(c.v20, c.v20, c.v21, 0);
 }
 
+// lvsl / lvsr: byte j of vD is sh + j / 16 - sh + j, sh the address's low four bits.
+void ExpectLvslLvsr(Ctx& c, const Memory&) {
+  c.r6.u64 = 3;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  auto shift = [](VReg& d, uint32_t ea, bool left) {
+    for (int j = 0; j < 16; ++j) SetByte(d, j, uint8_t(left ? (ea & 15) + j : 16 - (ea & 15) + j));
+  };
+  shift(c.v1, r4 + 3, true);
+  shift(c.v2, r4 + 3, false);
+  shift(c.v70, r4, true);
+  shift(c.v100, r4 + 3, false);
+}
+// stvrx: the last sh bytes of vS before ea, at its block's start (sh = ea's low four bits; none when aligned).
+void ExpectStvrxAt(const Memory& m, uint32_t ea, const VReg& s) {
+  const uint32_t sh = ea & 15;
+  for (uint32_t i = 0; i < sh; ++i) Store8(m, ea - sh + i, Byte(s, int(16 - sh + i)));
+}
+void ExpectStvrx(Ctx& c, const Memory& m) {
+  c.r6.u64 = 5, c.r7.u64 = 40;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  ExpectStvrxAt(m, r4 + 5, c.v3);
+  ExpectStvrxAt(m, r4 + 40, c.v90);
+  ExpectStvrxAt(m, r4, c.v4);
+}
+void ExpectVsplti(Ctx& c, const Memory&) {
+  auto bytes = [](VReg& d, int8_t x) {
+    for (int j = 0; j < 16; ++j) SetByte(d, j, uint8_t(x));
+  };
+  auto halves = [](VReg& d, int16_t x) {
+    for (int j = 0; j < 16; j += 2) SetByte(d, j, uint8_t(uint16_t(x) >> 8)), SetByte(d, j + 1, uint8_t(x));
+  };
+  bytes(c.v5, -3);
+  halves(c.v6, 7);
+  bytes(c.v7, 15);
+  halves(c.v8, -16);
+}
+template <typename F>
+void Elementwise(VReg& d, const VReg& b, F f) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) SetWord(r, i, f(Word(b, i)));
+  d = r;
+}
+// vrefp: 1 / x rounded once (the translation's; the ISA's is an estimate within 1/4096).
+uint32_t Reciprocal(uint32_t x) {
+  if (IsNan(x)) return Quiet(x);
+  return Out(1.0 / In(x));
+}
+void ExpectVrefp(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  Elementwise(c.v7, c.v8, Reciprocal);
+}
+void ExpectVrefp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  Elementwise(c.v64, c.v100, Reciprocal);
+}
+// vrsqrtefp: the vector unit's estimate table (ppc_model.h, checked against 1 / sqrt by name below); 0 gives inf, a
+// negative number the default NaN, inf 0, a NaN itself quieted, a denormal what its zero gives.
+uint32_t ReciprocalRoot(uint32_t x) {
+  return any360::xdk::ppc_model::detail::VrsqrtefpBits(x, any360::xdk::ppc_model::detail::VrsqrteTable());
+}
+void ExpectVrsqrtefp(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  Elementwise(c.v9, c.v10, ReciprocalRoot);
+}
+void ExpectVrsqrtefp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  Elementwise(c.v101, c.v102, ReciprocalRoot);
+}
+// vmaxfp / vminfp as the host's maxps / minps: vA when it compares greater (less), else vB as it is (a NaN in either
+// gives vB); a denormal reads as its signed zero.
+uint32_t Flushed(uint32_t x) { return (x & 0x7F800000u) == 0 ? x & 0x80000000u : x; }
+template <bool kMax>
+void ExpectExtreme(VReg& d, const VReg& a, const VReg& b) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t x = Flushed(Word(a, i)), y = Flushed(Word(b, i));
+    const float fx = std::bit_cast<float>(x), fy = std::bit_cast<float>(y);
+    SetWord(r, i, (kMax ? fx > fy : fx < fy) ? x : y);
+  }
+  d = r;
+}
+void ExpectVmaxfp(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectExtreme<true>(c.v11, c.v12, c.v13);
+}
+void ExpectVminfp(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectExtreme<false>(c.v14, c.v15, c.v16);
+}
+void ExpectVmaxfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectExtreme<true>(c.v103, c.v104, c.v105);
+}
+void ExpectVminfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectExtreme<false>(c.v106, c.v107, c.v108);
+}
+// vslw / vsrw / vsraw: each element shifted by the low five bits of the same element of vB.
+template <int kKind>
+void ExpectShift(VReg& d, const VReg& a, const VReg& b) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) {
+    const uint32_t x = Word(a, i), n = Word(b, i) & 31;
+    SetWord(r, i, kKind == 0 ? x << n : kKind == 1 ? x >> n : uint32_t(int32_t(x) >> n));
+  }
+  d = r;
+}
+void ExpectVectorShifts(Ctx& c, const Memory&) {
+  ExpectShift<0>(c.v17, c.v18, c.v19);
+  ExpectShift<1>(c.v20, c.v21, c.v22);
+  ExpectShift<2>(c.v23, c.v24, c.v25);
+  ExpectShift<0>(c.v65, c.v66, c.v67);
+  ExpectShift<1>(c.v68, c.v69, c.v71);
+  ExpectShift<2>(c.v72, c.v73, c.v74);
+  ExpectShift<1>(c.v26, c.v26, c.v27);
+}
+void ExpectUnsignedConvert(VReg& d, const VReg& b, int scale) {
+  Elementwise(d, b, [scale](uint32_t x) { return Out(std::ldexp(double(x), -scale)); });
+}
+void ExpectVcfux(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectUnsignedConvert(c.v28, c.v29, 0);
+  ExpectUnsignedConvert(c.v30, c.v31, 5);
+}
+void ExpectVcuxwfp128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectUnsignedConvert(c.v75, c.v76, 31);
+}
+// vctsxs: x * 2^scale truncated to a signed word, saturated; a NaN gives 0.
+void ExpectToSigned(VReg& d, const VReg& b, int scale) {
+  Elementwise(d, b, [scale](uint32_t x) {
+    if (IsNan(x)) return 0u;
+    const double v = std::trunc(In(x) * std::ldexp(1.0, scale));
+    return uint32_t(v >= 2147483647.0 ? INT32_MAX : v <= -2147483648.0 ? INT32_MIN : int32_t(v));
+  });
+}
+void ExpectVctsxs(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectToSigned(c.v1, c.v2, 0);
+  ExpectToSigned(c.v3, c.v4, 3);
+}
+void ExpectVcfpsxws128(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  ExpectToSigned(c.v77, c.v78, 7);
+}
+// vupkd3d128, from the D3D vertex formats: element 3 of vB (elements 2-3 for four halves) unpacked into x, y, z, w.
+// Integers go into the low mantissa of 3.0 (shorts, 10-bit fields, signed: 3.0 + x * 2^-22) or 1.0 (bytes, the 2-bit
+// field); a 10-bit field of -512 gives the default NaN. Halves are the GPU's: no infinity or NaN (exponent 31 is a
+// number), denormals read as zero.
+uint32_t Short3(int32_t x) { return 0x40400000u + uint32_t(x); }
+uint32_t Half(uint32_t h) {
+  const uint32_t sign = (h & 0x8000u) << 16, exponent = (h >> 10) & 31, mantissa = h & 0x3FF;
+  if (exponent == 0) return sign;
+  return sign | std::bit_cast<uint32_t>(float(std::ldexp(1.0 + mantissa / 1024.0, int(exponent) - 15)));
+}
+void Unpack(VReg& d, const VReg& b, int form) {
+  const uint32_t w3 = Word(b, 3), w2 = Word(b, 2);
+  VReg r = d;
+  auto set = [&](uint32_t x, uint32_t y, uint32_t z, uint32_t w) {
+    SetWord(r, 0, x), SetWord(r, 1, y), SetWord(r, 2, z), SetWord(r, 3, w);
+  };
+  auto field = [](uint32_t v, int shift) { return int32_t(v << (22 - shift)) >> 22; };
+  if (form == 0) set(0x3F800000u | ((w3 >> 16) & 0xFF), 0x3F800000u | ((w3 >> 8) & 0xFF), 0x3F800000u | (w3 & 0xFF),
+                     0x3F800000u | (w3 >> 24));
+  if (form == 1) set(Short3(int16_t(w3 >> 16)), Short3(int16_t(w3)), 0x00000000u, 0x3F800000u);
+  if (form == 2) set(field(w3, 0) == -512 ? 0x7FC00000u : Short3(field(w3, 0)), Short3(field(w3, 10)),
+                     Short3(field(w3, 20)), 0x3F800000u | (w3 >> 30));
+  if (form == 3) set(Half(w3 >> 16), Half(w3 & 0xFFFF), 0x00000000u, 0x3F800000u);
+  if (form == 5) set(Half(w2 >> 16), Half(w2 & 0xFFFF), Half(w3 >> 16), Half(w3 & 0xFFFF));
+  d = r;
+}
+void ExpectVupkd3d128(Ctx& c, const Memory&) {
+  Unpack(c.v80, c.v81, 0);
+  Unpack(c.v82, c.v83, 1);
+  Unpack(c.v84, c.v85, 2);
+  Unpack(c.v86, c.v87, 3);
+  Unpack(c.v88, c.v89, 5);
+  Unpack(c.v90, c.v90, 1);
+}
+
 // Operand values of the floating-point cases. kSingle and kDouble: frA any edge, frB finite and not zero (no
 // operation makes a new NaN; a NaN operand goes through). kFused: values whose products and sums are exact in a
 // double, so that one rounding and two agree. kCompare: any edge for both.
@@ -1455,6 +1635,23 @@ const Case kCases[] = {
     {"vector_logical", &isa::vector_logical, &ExpectVectorLogical, Case::kAnyValue},
     {"vector_permute", &isa::vector_permute, &ExpectVectorPermute, Case::kAnyValue},
     {"rounding", &isa::rounding, &ExpectRounding, Case::kAnyValue, Case::kRounding},
+    {"lvsl_lvsr", &isa::lvsl_lvsr, &ExpectLvslLvsr, Case::kPointer},
+    {"stvrx", &isa::stvrx, &ExpectStvrx, Case::kPointer},
+    {"vsplti", &isa::vsplti, &ExpectVsplti, Case::kAnyValue},
+    {"vrefp", &isa::vrefp, &ExpectVrefp, Case::kAnyValue},
+    {"vrefp128", &isa::vrefp128, &ExpectVrefp128, Case::kAnyValue},
+    {"vrsqrtefp", &isa::vrsqrtefp, &ExpectVrsqrtefp, Case::kAnyValue},
+    {"vrsqrtefp128", &isa::vrsqrtefp128, &ExpectVrsqrtefp128, Case::kAnyValue},
+    {"vmaxfp", &isa::vmaxfp, &ExpectVmaxfp, Case::kAnyValue},
+    {"vminfp", &isa::vminfp, &ExpectVminfp, Case::kAnyValue},
+    {"vmaxfp128", &isa::vmaxfp128, &ExpectVmaxfp128, Case::kAnyValue},
+    {"vminfp128", &isa::vminfp128, &ExpectVminfp128, Case::kAnyValue},
+    {"vector_shifts", &isa::vector_shifts, &ExpectVectorShifts, Case::kAnyValue},
+    {"vcfux", &isa::vcfux, &ExpectVcfux, Case::kAnyValue},
+    {"vcuxwfp128", &isa::vcuxwfp128, &ExpectVcuxwfp128, Case::kAnyValue},
+    {"vctsxs", &isa::vctsxs, &ExpectVctsxs, Case::kAnyValue},
+    {"vcfpsxws128", &isa::vcfpsxws128, &ExpectVcfpsxws128, Case::kAnyValue},
+    {"vupkd3d128", &isa::vupkd3d128, &ExpectVupkd3d128, Case::kAnyValue},
 };
 
 uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }
@@ -1486,6 +1683,18 @@ void KnownDifferences(const Memory& m) {
   const uint64_t f = Bits(1.0 / 3.0);
   const uint32_t truncated = uint32_t((f >> 32) & 0xC0000000u) | uint32_t((f >> 29) & 0x3FFFFFFFu);
   CHECK(stored == std::bit_cast<uint32_t>(float(1.0 / 3.0)));
+  {
+    Ctx n;
+    n.fpscr.csr = _mm_getcsr();
+    volatile uint64_t nan_a = 0x7FF8000020000000ull, nan_b = 0xFFF8000040000000ull;
+    n.f1.u64 = nan_a, n.f2.u64 = nan_b;
+    RunFrom([&](Ctx& x) { isa::fmuls(x, m); }, n);
+    const uint64_t isa_choice = std::bit_cast<uint64_t>(double(std::bit_cast<float>(
+        uint32_t(((nan_a >> 32) & 0x80000000u) | 0x7FC00000u | ((nan_a >> 29) & 0x003FFFFFu)))));
+    std::printf("cpu_isa_tests: fmuls of two NaNs, frA %016llX and frB %016llX: %016llX (the host compiler's operand "
+                "order picks it), the ISA %016llX (frA's)\n", (unsigned long long)nan_a, (unsigned long long)nan_b,
+                (unsigned long long)n.f3.u64, (unsigned long long)isa_choice);
+  }
   std::printf("cpu_isa_tests: stfs of the double 1/3: %08X (rounded to single), the ISA %08X (truncated)\n", stored,
               truncated);
   c = Ctx{};
@@ -1583,6 +1792,35 @@ void KnownDifferences(const Memory& m) {
   CHECK(c.f4.u64 == 0);
   std::printf("cpu_isa_tests: mtfsf 1 (field 7, RN) of 3 then mffs: RN %llu (FM read from the other end, field 0 "
               "written), the ISA 3\n", (unsigned long long)c.f4.u64);
+  c = Ctx{};
+  c.fpscr.csr = _mm_getcsr();
+  volatile uint32_t quiet_nan = 0x7FC00001u, one = 0x3F800000u;
+  SetAll(c.v12, quiet_nan);
+  SetAll(c.v13, one);
+  RunFrom([&](Ctx& x) { isa::vmaxfp(x, m); }, c);
+  CHECK(Word(c.v11, 0) == 0x3F800000u);
+  std::printf("cpu_isa_tests: vmaxfp of the NaN 7FC00001 and 1.0: %08X (the host's maxps gives vB), the ISA 7FC00001 "
+              "(the NaN)\n", Word(c.v11, 0));
+  c = Ctx{};
+  c.fpscr.csr = _mm_getcsr();
+  volatile uint32_t three = 0x40400000u;
+  SetAll(c.v8, three);
+  RunFrom([&](Ctx& x) { isa::vrefp(x, m); }, c);
+  CHECK(Word(c.v7, 0) == std::bit_cast<uint32_t>(1.0f / 3.0f));
+  std::printf("cpu_isa_tests: vrefp of 3.0: %08X (1 / 3 rounded once), the ISA an estimate within 1/4096 of it\n",
+              Word(c.v7, 0));
+  double worst = 0;
+  int above = 0;
+  for (uint32_t i = 0; i < (1u << 20); ++i) {
+    const uint32_t x = 0x00800000u + i * 0x7EF;
+    const double exact = 1.0 / std::sqrt(double(std::bit_cast<float>(x)));
+    const double estimate = double(std::bit_cast<float>(ReciprocalRoot(x)));
+    worst = std::max(worst, std::fabs(estimate - exact) / exact);
+    above += estimate > exact;
+  }
+  CHECK(worst < 1.0 / 4096);
+  std::printf("cpu_isa_tests: vrsqrtefp over 1,048,576 positive normals: relative error at most %.3g (the ISA allows "
+              "1/4096), %d estimates above 1 / sqrt(x)\n", worst, above);
 }
 
 // The e2e test's aimed states (cpu_space.h, cpu_test.h): the variants of a value, the memory two spaces aimed alike

@@ -34,8 +34,10 @@ import ppc_translate  # noqa: E402
 
 
 # The statements of an older recompiler whose results differ from the current one's, which the translation follows:
-# vmaddfp / vnmsubfp rounded twice, vmsum3fp128 / vmsum4fp128 through dpps (rounded after each step).
-OLDER_RECOMPILER = re.compile(r'simde_mm_add_ps\(simde_mm_mul_ps\(|simde_mm_sub_ps\(simde_mm_mul_ps\(|simde_mm_dp_ps\(')
+# vmaddfp / vnmsubfp rounded twice, vmsum3fp128 / vmsum4fp128 through dpps (rounded after each step), vrsqrtefp as an
+# exact 1 / sqrt.
+OLDER_RECOMPILER = re.compile(r'simde_mm_add_ps\(simde_mm_mul_ps\(|simde_mm_sub_ps\(simde_mm_mul_ps\(|simde_mm_dp_ps\(|'
+                              r'simde_mm_div_ps\(simde_mm_set1_ps\(1\), simde_mm_sqrt_ps\(')
 
 
 def supported_by_model(found, address, seen=None, pattern=None):

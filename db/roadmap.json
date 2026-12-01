@@ -2017,7 +2017,7 @@
 {
 "id":"vupkd3d128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":704,
 "source":"static occurrences",
 "titles":{
@@ -2043,7 +2043,7 @@
 {
 "id":"vrsqrtefp",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":678,
 "source":"static occurrences",
 "titles":{
@@ -2272,7 +2272,7 @@
 {
 "id":"vctsxs",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":502,
 "source":"static occurrences",
 "titles":{
@@ -2310,7 +2310,7 @@
 {
 "id":"lvsl",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":485,
 "source":"static occurrences",
 "titles":{
@@ -2373,7 +2373,7 @@
 {
 "id":"vcfux",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":439,
 "source":"static occurrences",
 "titles":{
@@ -2445,7 +2445,7 @@
 {
 "id":"vslw",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":400,
 "source":"static occurrences",
 "titles":{
@@ -2509,7 +2509,7 @@
 {
 "id":"vrefp",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":362,
 "source":"static occurrences",
 "titles":{
@@ -2522,7 +2522,7 @@
 {
 "id":"vspltisb",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":354,
 "source":"static occurrences",
 "titles":{
@@ -2572,7 +2572,7 @@
 {
 "id":"vminfp",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":316,
 "source":"static occurrences",
 "titles":{
@@ -2633,7 +2633,7 @@
 {
 "id":"vmaxfp",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":282,
 "source":"static occurrences",
 "titles":{
@@ -2693,7 +2693,7 @@
 {
 "id":"vslw128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":258,
 "source":"static occurrences",
 "titles":{
@@ -2706,7 +2706,7 @@
 {
 "id":"vsraw",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":256,
 "source":"static occurrences",
 "titles":{
@@ -2803,7 +2803,7 @@
 {
 "id":"stvrx",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":227,
 "source":"static occurrences",
 "titles":{
@@ -2865,7 +2865,7 @@
 {
 "id":"vcuxwfp128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":212,
 "source":"static occurrences",
 "titles":{
@@ -2964,7 +2964,7 @@
 {
 "id":"vsrw",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":161,
 "source":"static occurrences",
 "titles":{
@@ -3045,7 +3045,7 @@
 {
 "id":"lvsr",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":130,
 "source":"static occurrences",
 "titles":{
@@ -3119,7 +3119,7 @@
 {
 "id":"vcfpsxws128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":122,
 "source":"static occurrences",
 "titles":{
@@ -3178,7 +3178,7 @@
 {
 "id":"vmaxfp128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":108,
 "source":"static occurrences",
 "titles":{
@@ -3217,7 +3217,7 @@
 {
 "id":"stvrx128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":101,
 "source":"static occurrences",
 "titles":{
@@ -3292,7 +3292,7 @@
 {
 "id":"vsrw128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":75,
 "source":"static occurrences",
 "titles":{
@@ -3330,7 +3330,7 @@
 {
 "id":"vminfp128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":66,
 "source":"static occurrences",
 "titles":{
@@ -3365,7 +3365,7 @@
 {
 "id":"vrefp128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":57,
 "source":"static occurrences",
 "titles":{
@@ -3402,7 +3402,7 @@
 {
 "id":"vrsqrtefp128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":52,
 "source":"static occurrences",
 "titles":{
@@ -4358,7 +4358,7 @@
 {
 "id":"vsraw128",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":1,
 "source":"static occurrences",
 "titles":{
@@ -9904,7 +9904,7 @@
 {
 "id":"lvsl128",
 "family":"VMX / VMX128",
-"state":"missing",
+"state":"missing, translated (not bound)",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -9912,7 +9912,7 @@
 {
 "id":"lvsr128",
 "family":"VMX / VMX128",
-"state":"missing",
+"state":"missing, translated (not bound)",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -16096,7 +16096,7 @@
 {
 "id":"vspltish",
 "family":"VMX / VMX128",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":0,
 "source":"unused",
 "titles":{}

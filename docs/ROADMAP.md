@@ -54,7 +54,7 @@ Counted apart from "ready" and from what remains:
 
 1842 not native, 352 used by a known title. Owner: this toolkit: an Any360 translator from the XEX's PowerPC words (layer/cpu).
 
-Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 265 of them (state `translated`), 99.9% of the occurrences. A function is translated only when all its instructions and callees are, a smaller share of the titles' code (CPU.md gives it by title). No title runs translated code yet, so none is native.
+Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 289 of them (state `translated`), 99.9% of the occurrences. A function is translated only when all its instructions and callees are, a smaller share of the titles' code (CPU.md gives it by title). No title runs translated code yet, so none is native.
 
 | rank | unit | family | state | use | share | cumulative | source | by title |
 |---:|---|---|---|---:|---:|---:|---|---|
@@ -213,9 +213,9 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 265 of 
 | 153 | bgelr | branch / trap | reference, translated (not bound) | 742 | 0.01% | 99.6% | static occurrences | codbo 105, crackdown 109, mirrorsedge 112, simpsons 416 |
 | 154 | sld | integer | reference, translated (not bound) | 727 | 0.01% | 99.7% | static occurrences | codbo 34, crackdown 129, mirrorsedge 161, simpsons 403 |
 | 155 | lvx | VMX / VMX128 | reference, translated (not bound) | 720 | 0.01% | 99.7% | static occurrences | codbo 180, crackdown 180, mirrorsedge 180, simpsons 180 |
-| 156 | vupkd3d128 | VMX / VMX128 | reference | 704 | 0.01% | 99.7% | static occurrences | codbo 49, crackdown 320, mirrorsedge 59, simpsons 276 |
+| 156 | vupkd3d128 | VMX / VMX128 | reference, translated (not bound) | 704 | 0.01% | 99.7% | static occurrences | codbo 49, crackdown 320, mirrorsedge 59, simpsons 276 |
 | 157 | lha | load / store / cache | reference, translated (not bound) | 693 | 0.01% | 99.7% | static occurrences | codbo 12, crackdown 199, mirrorsedge 67, simpsons 415 |
-| 158 | vrsqrtefp | VMX / VMX128 | reference | 678 | 0.01% | 99.7% | static occurrences | codbo 4, crackdown 586, mirrorsedge 11, simpsons 77 |
+| 158 | vrsqrtefp | VMX / VMX128 | reference, translated (not bound) | 678 | 0.01% | 99.7% | static occurrences | codbo 4, crackdown 586, mirrorsedge 11, simpsons 77 |
 | 159 | fsqrt | floating point | reference, translated (not bound) | 653 | 0.01% | 99.7% | static occurrences | codbo 6, crackdown 14, mirrorsedge 618, simpsons 15 |
 | 160 | vupkhsh | VMX / VMX128 | reference | 638 | 0.01% | 99.7% | static occurrences | codbo 1, crackdown 182, mirrorsedge 4, simpsons 451 |
 | 161 | vadduwm | VMX / VMX128 | reference | 628 | 0.01% | 99.7% | static occurrences | codbo 40, crackdown 196, mirrorsedge 196, simpsons 196 |
@@ -233,42 +233,42 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 265 of 
 | 173 | sraw | integer | reference, translated (not bound) | 528 | 0.01% | 99.8% | static occurrences | codbo 150, crackdown 92, mirrorsedge 93, simpsons 193 |
 | 174 | twi | branch / trap | reference, translated (not bound) | 526 | 0.01% | 99.8% | static occurrences | codbo 12, crackdown 16, mirrorsedge 7, simpsons 491 |
 | 175 | lfdx | floating point | reference, translated (not bound) | 503 | 0.00% | 99.8% | static occurrences | codbo 28, crackdown 86, mirrorsedge 180, simpsons 209 |
-| 176 | vctsxs | VMX / VMX128 | reference | 502 | 0.00% | 99.8% | static occurrences | codbo 2, crackdown 84, simpsons 416 |
+| 176 | vctsxs | VMX / VMX128 | reference, translated (not bound) | 502 | 0.00% | 99.8% | static occurrences | codbo 2, crackdown 84, simpsons 416 |
 | 177 | vmaddfp128 | VMX / VMX128 | reference, translated (not bound) | 494 | 0.00% | 99.8% | static occurrences | codbo 18, crackdown 148, mirrorsedge 67, simpsons 261 |
 | 178 | bltlr | branch / trap | reference, translated (not bound) | 493 | 0.00% | 99.8% | static occurrences | codbo 82, crackdown 86, mirrorsedge 96, simpsons 229 |
-| 179 | lvsl | VMX / VMX128 | reference | 485 | 0.00% | 99.8% | static occurrences | codbo 26, crackdown 61, mirrorsedge 124, simpsons 274 |
+| 179 | lvsl | VMX / VMX128 | reference, translated (not bound) | 485 | 0.00% | 99.8% | static occurrences | codbo 26, crackdown 61, mirrorsedge 124, simpsons 274 |
 | 180 | vupklsb128 | VMX / VMX128 | reference | 481 | 0.00% | 99.8% | static occurrences | codbo 353, mirrorsedge 128 |
 | 181 | fsub | floating point | reference, translated (not bound) | 455 | 0.00% | 99.8% | static occurrences | codbo 61, crackdown 108, mirrorsedge 177, simpsons 109 |
 | 182 | lvrx128 | VMX / VMX128 | reference, translated (not bound) | 448 | 0.00% | 99.8% | static occurrences | codbo 399, crackdown 4, mirrorsedge 41, simpsons 4 |
 | 183 | vand128 | VMX / VMX128 | reference, translated (not bound) | 444 | 0.00% | 99.8% | static occurrences | codbo 433, crackdown 2, mirrorsedge 6, simpsons 3 |
-| 184 | vcfux | VMX / VMX128 | reference | 439 | 0.00% | 99.8% | static occurrences | crackdown 163, mirrorsedge 4, simpsons 272 |
+| 184 | vcfux | VMX / VMX128 | reference, translated (not bound) | 439 | 0.00% | 99.8% | static occurrences | crackdown 163, mirrorsedge 4, simpsons 272 |
 | 185 | stfsu | floating point | reference, translated (not bound) | 432 | 0.00% | 99.8% | static occurrences | codbo 424, simpsons 8 |
 | 186 | vmaddcfp128 | VMX / VMX128 | reference, translated (not bound) | 425 | 0.00% | 99.8% | static occurrences | codbo 34, crackdown 204, mirrorsedge 4, simpsons 183 |
 | 187 | bdz- | branch / trap | reference, translated (not bound) | 417 | 0.00% | 99.8% | static occurrences | codbo 411, crackdown 2, mirrorsedge 2, simpsons 2 |
 | 188 | lwa | load / store / cache | reference, translated (not bound) | 412 | 0.00% | 99.8% | static occurrences | codbo 12, crackdown 142, mirrorsedge 61, simpsons 197 |
 | 189 | bdzf- | branch / trap | reference, translated (not bound) | 409 | 0.00% | 99.8% | static occurrences | codbo 409 |
-| 190 | vslw | VMX / VMX128 | reference | 400 | 0.00% | 99.8% | static occurrences | crackdown 87, mirrorsedge 70, simpsons 243 |
+| 190 | vslw | VMX / VMX128 | reference, translated (not bound) | 400 | 0.00% | 99.8% | static occurrences | crackdown 87, mirrorsedge 70, simpsons 243 |
 | 191 | vsldoi128 | VMX / VMX128 | reference, translated (not bound) | 394 | 0.00% | 99.8% | static occurrences | codbo 101, crackdown 19, mirrorsedge 269, simpsons 5 |
 | 192 | srad | integer | reference, translated (not bound) | 389 | 0.00% | 99.8% | static occurrences | codbo 6, crackdown 152, mirrorsedge 8, simpsons 223 |
 | 193 | stbu | load / store / cache | reference, translated (not bound) | 371 | 0.00% | 99.9% | static occurrences | codbo 349, crackdown 8, mirrorsedge 5, simpsons 9 |
 | 194 | bgtlr | branch / trap | reference, translated (not bound) | 364 | 0.00% | 99.9% | static occurrences | codbo 67, crackdown 56, mirrorsedge 69, simpsons 172 |
-| 195 | vrefp | VMX / VMX128 | reference | 362 | 0.00% | 99.9% | static occurrences | codbo 1, crackdown 141, mirrorsedge 5, simpsons 215 |
-| 196 | vspltisb | VMX / VMX128 | reference | 354 | 0.00% | 99.9% | static occurrences | codbo 2, crackdown 134, mirrorsedge 58, simpsons 160 |
+| 195 | vrefp | VMX / VMX128 | reference, translated (not bound) | 362 | 0.00% | 99.9% | static occurrences | codbo 1, crackdown 141, mirrorsedge 5, simpsons 215 |
+| 196 | vspltisb | VMX / VMX128 | reference, translated (not bound) | 354 | 0.00% | 99.9% | static occurrences | codbo 2, crackdown 134, mirrorsedge 58, simpsons 160 |
 | 197 | lbzu | load / store / cache | reference, translated (not bound) | 347 | 0.00% | 99.9% | static occurrences | codbo 288, crackdown 23, mirrorsedge 14, simpsons 22 |
 | 198 | vsr | VMX / VMX128 | reference | 344 | 0.00% | 99.9% | static occurrences | crackdown 112, mirrorsedge 40, simpsons 192 |
 | 199 | vupklsh | VMX / VMX128 | reference | 343 | 0.00% | 99.9% | static occurrences | codbo 1, crackdown 98, simpsons 244 |
-| 200 | vminfp | VMX / VMX128 | reference | 316 | 0.00% | 99.9% | static occurrences | crackdown 110, mirrorsedge 137, simpsons 69 |
+| 200 | vminfp | VMX / VMX128 | reference, translated (not bound) | 316 | 0.00% | 99.9% | static occurrences | crackdown 110, mirrorsedge 137, simpsons 69 |
 | 201 | mulhwu | integer | reference, translated (not bound) | 310 | 0.00% | 99.9% | static occurrences | codbo 69, crackdown 129, mirrorsedge 64, simpsons 48 |
 | 202 | mfocrf | system | reference, translated (not bound) | 307 | 0.00% | 99.9% | static occurrences | crackdown 68, mirrorsedge 227, simpsons 12 |
 | 203 | vaddubm | VMX / VMX128 | reference | 304 | 0.00% | 99.9% | static occurrences | crackdown 72, mirrorsedge 72, simpsons 160 |
 | 204 | vandc | VMX / VMX128 | reference, translated (not bound) | 288 | 0.00% | 99.9% | static occurrences | crackdown 16, mirrorsedge 166, simpsons 106 |
-| 205 | vmaxfp | VMX / VMX128 | reference | 282 | 0.00% | 99.9% | static occurrences | crackdown 81, mirrorsedge 135, simpsons 66 |
+| 205 | vmaxfp | VMX / VMX128 | reference, translated (not bound) | 282 | 0.00% | 99.9% | static occurrences | crackdown 81, mirrorsedge 135, simpsons 66 |
 | 206 | vpkd3d128 | VMX / VMX128 | reference | 282 | 0.00% | 99.9% | static occurrences | codbo 89, crackdown 178, mirrorsedge 3, simpsons 12 |
 | 207 | lvewx | VMX / VMX128 | reference | 278 | 0.00% | 99.9% | static occurrences | simpsons 278 |
 | 208 | sradi | integer | reference, translated (not bound) | 267 | 0.00% | 99.9% | static occurrences | codbo 28, crackdown 68, mirrorsedge 75, simpsons 96 |
 | 209 | lhax | load / store / cache | reference, translated (not bound) | 264 | 0.00% | 99.9% | static occurrences | crackdown 73, mirrorsedge 56, simpsons 135 |
-| 210 | vslw128 | VMX / VMX128 | reference | 258 | 0.00% | 99.9% | static occurrences | codbo 54, crackdown 13, mirrorsedge 172, simpsons 19 |
-| 211 | vsraw | VMX / VMX128 | reference | 256 | 0.00% | 99.9% | static occurrences | crackdown 2, simpsons 254 |
+| 210 | vslw128 | VMX / VMX128 | reference, translated (not bound) | 258 | 0.00% | 99.9% | static occurrences | codbo 54, crackdown 13, mirrorsedge 172, simpsons 19 |
+| 211 | vsraw | VMX / VMX128 | reference, translated (not bound) | 256 | 0.00% | 99.9% | static occurrences | crackdown 2, simpsons 254 |
 | 212 | mulld | integer | reference, translated (not bound) | 252 | 0.00% | 99.9% | static occurrences | codbo 92, crackdown 41, mirrorsedge 44, simpsons 75 |
 | 213 | cntlzd | integer | reference, translated (not bound) | 250 | 0.00% | 99.9% | static occurrences | codbo 14, crackdown 23, mirrorsedge 23, simpsons 190 |
 | 214 | stfdx | floating point | reference, translated (not bound) | 250 | 0.00% | 99.9% | static occurrences | codbo 19, crackdown 43, mirrorsedge 88, simpsons 100 |
@@ -276,12 +276,12 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 265 of 
 | 216 | vxor128 | VMX / VMX128 | reference, translated (not bound) | 237 | 0.00% | 99.9% | static occurrences | codbo 56, crackdown 45, mirrorsedge 51, simpsons 85 |
 | 217 | lwbrx | load / store / cache | reference, translated (not bound) | 234 | 0.00% | 99.9% | static occurrences | codbo 69, crackdown 66, mirrorsedge 28, simpsons 71 |
 | 218 | vupkhsb | VMX / VMX128 | reference | 233 | 0.00% | 99.9% | static occurrences | crackdown 72, simpsons 161 |
-| 219 | stvrx | VMX / VMX128 | reference | 227 | 0.00% | 99.9% | static occurrences | codbo 3, crackdown 135, mirrorsedge 7, simpsons 82 |
+| 219 | stvrx | VMX / VMX128 | reference, translated (not bound) | 227 | 0.00% | 99.9% | static occurrences | codbo 3, crackdown 135, mirrorsedge 7, simpsons 82 |
 | 220 | vcmpgtfp128 | VMX / VMX128 | reference | 217 | 0.00% | 99.9% | static occurrences | codbo 93, crackdown 14, mirrorsedge 37, simpsons 73 |
 | 221 | stvlx | VMX / VMX128 | reference, translated (not bound) | 215 | 0.00% | 99.9% | static occurrences | codbo 3, crackdown 127, mirrorsedge 3, simpsons 82 |
 | 222 | fnmadds | floating point | reference, translated (not bound) | 213 | 0.00% | 99.9% | static occurrences | codbo 47, crackdown 10, mirrorsedge 137, simpsons 19 |
 | 223 | vaddshs | VMX / VMX128 | reference | 212 | 0.00% | 99.9% | static occurrences | simpsons 212 |
-| 224 | vcuxwfp128 | VMX / VMX128 | reference | 212 | 0.00% | 99.9% | static occurrences | codbo 48, crackdown 16, mirrorsedge 121, simpsons 27 |
+| 224 | vcuxwfp128 | VMX / VMX128 | reference, translated (not bound) | 212 | 0.00% | 99.9% | static occurrences | codbo 48, crackdown 16, mirrorsedge 121, simpsons 27 |
 | 225 | vsel128 | VMX / VMX128 | reference, translated (not bound) | 206 | 0.00% | 99.9% | static occurrences | codbo 3, crackdown 38, mirrorsedge 8, simpsons 157 |
 | 226 | fmsub | floating point | reference, translated (not bound) | 195 | 0.00% | 99.9% | static occurrences | codbo 23, crackdown 39, mirrorsedge 96, simpsons 37 |
 | 227 | vaddsws | VMX / VMX128 | reference | 195 | 0.00% | 99.9% | static occurrences | codbo 2, simpsons 193 |
@@ -289,43 +289,43 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 265 of 
 | 229 | vcmpeqfp128 | VMX / VMX128 | reference | 187 | 0.00% | 99.9% | static occurrences | codbo 14, crackdown 120, mirrorsedge 10, simpsons 43 |
 | 230 | stwux | load / store / cache | reference, translated (not bound) | 184 | 0.00% | 99.9% | static occurrences | codbo 26, crackdown 22, mirrorsedge 110, simpsons 26 |
 | 231 | sthu | load / store / cache | reference, translated (not bound) | 183 | 0.00% | 99.9% | static occurrences | codbo 183 |
-| 232 | vsrw | VMX / VMX128 | reference | 161 | 0.00% | 100.0% | static occurrences | crackdown 56, mirrorsedge 10, simpsons 95 |
+| 232 | vsrw | VMX / VMX128 | reference, translated (not bound) | 161 | 0.00% | 100.0% | static occurrences | crackdown 56, mirrorsedge 10, simpsons 95 |
 | 233 | vsubsws | VMX / VMX128 | reference | 159 | 0.00% | 100.0% | static occurrences | simpsons 159 |
 | 234 | vpkshus | VMX / VMX128 | reference | 152 | 0.00% | 100.0% | static occurrences | simpsons 152 |
 | 235 | dcbzl | load / store / cache | reference, translated (not bound) | 150 | 0.00% | 100.0% | static occurrences | codbo 34, crackdown 19, mirrorsedge 34, simpsons 63 |
 | 236 | divdu | integer | reference, translated (not bound) | 147 | 0.00% | 100.0% | static occurrences | codbo 39, crackdown 33, mirrorsedge 32, simpsons 43 |
 | 237 | vslb | VMX / VMX128 | reference | 145 | 0.00% | 100.0% | static occurrences | codbo 2, crackdown 51, mirrorsedge 18, simpsons 74 |
 | 238 | lhzu | load / store / cache | reference, translated (not bound) | 137 | 0.00% | 100.0% | static occurrences | codbo 137 |
-| 239 | lvsr | VMX / VMX128 | reference | 130 | 0.00% | 100.0% | static occurrences | crackdown 33, mirrorsedge 6, simpsons 91 |
+| 239 | lvsr | VMX / VMX128 | reference, translated (not bound) | 130 | 0.00% | 100.0% | static occurrences | crackdown 33, mirrorsedge 6, simpsons 91 |
 | 240 | vsplth | VMX / VMX128 | reference | 130 | 0.00% | 100.0% | static occurrences | codbo 2, crackdown 120, mirrorsedge 1, simpsons 7 |
 | 241 | vcmpgefp | VMX / VMX128 | reference | 126 | 0.00% | 100.0% | static occurrences | crackdown 47, mirrorsedge 9, simpsons 70 |
 | 242 | divd | integer | reference, translated (not bound) | 124 | 0.00% | 100.0% | static occurrences | codbo 35, crackdown 26, mirrorsedge 34, simpsons 29 |
 | 243 | stvehx | VMX / VMX128 | reference | 124 | 0.00% | 100.0% | static occurrences | crackdown 118, mirrorsedge 1, simpsons 5 |
 | 244 | vcmpequw128 | VMX / VMX128 | reference | 123 | 0.00% | 100.0% | static occurrences | crackdown 3, mirrorsedge 83, simpsons 37 |
-| 245 | vcfpsxws128 | VMX / VMX128 | reference | 122 | 0.00% | 100.0% | static occurrences | codbo 115, mirrorsedge 7 |
+| 245 | vcfpsxws128 | VMX / VMX128 | reference, translated (not bound) | 122 | 0.00% | 100.0% | static occurrences | codbo 115, mirrorsedge 7 |
 | 246 | addme | integer | reference, translated (not bound) | 117 | 0.00% | 100.0% | static occurrences | codbo 117 |
 | 247 | vcmpequw | VMX / VMX128 | reference | 116 | 0.00% | 100.0% | static occurrences | crackdown 8, mirrorsedge 51, simpsons 57 |
 | 248 | stdu | load / store / cache | reference, translated (not bound) | 115 | 0.00% | 100.0% | static occurrences | codbo 106, crackdown 3, mirrorsedge 3, simpsons 3 |
 | 249 | fnmsub | floating point | reference, translated (not bound) | 109 | 0.00% | 100.0% | static occurrences | codbo 19, crackdown 24, mirrorsedge 33, simpsons 33 |
-| 250 | vmaxfp128 | VMX / VMX128 | reference | 108 | 0.00% | 100.0% | static occurrences | codbo 70, crackdown 12, mirrorsedge 9, simpsons 17 |
+| 250 | vmaxfp128 | VMX / VMX128 | reference, translated (not bound) | 108 | 0.00% | 100.0% | static occurrences | codbo 70, crackdown 12, mirrorsedge 9, simpsons 17 |
 | 251 | xoris | integer | reference, translated (not bound) | 104 | 0.00% | 100.0% | static occurrences | codbo 26, crackdown 19, mirrorsedge 25, simpsons 34 |
 | 252 | stdcx. | load / store / cache | reference, translated (not bound) | 102 | 0.00% | 100.0% | static occurrences | codbo 89, crackdown 4, mirrorsedge 5, simpsons 4 |
-| 253 | stvrx128 | VMX / VMX128 | reference | 101 | 0.00% | 100.0% | static occurrences | codbo 60, crackdown 1, mirrorsedge 40 |
+| 253 | stvrx128 | VMX / VMX128 | reference, translated (not bound) | 101 | 0.00% | 100.0% | static occurrences | codbo 60, crackdown 1, mirrorsedge 40 |
 | 254 | tdllei | branch / trap | reference, translated (not bound) | 98 | 0.00% | 100.0% | static occurrences | codbo 21, crackdown 20, mirrorsedge 25, simpsons 32 |
 | 255 | ldu | load / store / cache | reference, translated (not bound) | 95 | 0.00% | 100.0% | static occurrences | codbo 82, crackdown 5, mirrorsedge 3, simpsons 5 |
 | 256 | vupklsb | VMX / VMX128 | reference | 91 | 0.00% | 100.0% | static occurrences | crackdown 30, simpsons 61 |
 | 257 | orc | integer | reference, translated (not bound) | 89 | 0.00% | 100.0% | static occurrences | codbo 14, crackdown 18, mirrorsedge 37, simpsons 20 |
 | 258 | eqv | integer | reference, translated (not bound) | 88 | 0.00% | 100.0% | static occurrences | codbo 68, crackdown 2, mirrorsedge 4, simpsons 14 |
-| 259 | vsrw128 | VMX / VMX128 | reference | 75 | 0.00% | 100.0% | static occurrences | codbo 31, crackdown 4, mirrorsedge 38, simpsons 2 |
+| 259 | vsrw128 | VMX / VMX128 | reference, translated (not bound) | 75 | 0.00% | 100.0% | static occurrences | codbo 31, crackdown 4, mirrorsedge 38, simpsons 2 |
 | 260 | vnmsubfp128 | VMX / VMX128 | reference, translated (not bound) | 74 | 0.00% | 100.0% | static occurrences | crackdown 30, mirrorsedge 1, simpsons 43 |
 | 261 | andis. | integer | reference, translated (not bound) | 69 | 0.00% | 100.0% | static occurrences | codbo 1, crackdown 19, mirrorsedge 17, simpsons 32 |
-| 262 | vminfp128 | VMX / VMX128 | reference | 66 | 0.00% | 100.0% | static occurrences | codbo 29, crackdown 11, mirrorsedge 9, simpsons 17 |
+| 262 | vminfp128 | VMX / VMX128 | reference, translated (not bound) | 66 | 0.00% | 100.0% | static occurrences | codbo 29, crackdown 11, mirrorsedge 9, simpsons 17 |
 | 263 | vrfin | VMX / VMX128 | reference | 60 | 0.00% | 100.0% | static occurrences | crackdown 14, simpsons 46 |
 | 264 | vpkswss128 | VMX / VMX128 | reference | 59 | 0.00% | 100.0% | static occurrences | codbo 57, mirrorsedge 2 |
-| 265 | vrefp128 | VMX / VMX128 | reference | 57 | 0.00% | 100.0% | static occurrences | codbo 9, crackdown 22, mirrorsedge 23, simpsons 3 |
+| 265 | vrefp128 | VMX / VMX128 | reference, translated (not bound) | 57 | 0.00% | 100.0% | static occurrences | codbo 9, crackdown 22, mirrorsedge 23, simpsons 3 |
 | 266 | ldarx | load / store / cache | reference, translated (not bound) | 54 | 0.00% | 100.0% | static occurrences | codbo 47, crackdown 2, mirrorsedge 3, simpsons 2 |
 | 267 | vcmpgefp128 | VMX / VMX128 | reference | 54 | 0.00% | 100.0% | static occurrences | codbo 43, mirrorsedge 11 |
-| 268 | vrsqrtefp128 | VMX / VMX128 | reference | 52 | 0.00% | 100.0% | static occurrences | codbo 33, crackdown 13, mirrorsedge 2, simpsons 4 |
+| 268 | vrsqrtefp128 | VMX / VMX128 | reference, translated (not bound) | 52 | 0.00% | 100.0% | static occurrences | codbo 33, crackdown 13, mirrorsedge 2, simpsons 4 |
 | 269 | vandc128 | VMX / VMX128 | reference, translated (not bound) | 50 | 0.00% | 100.0% | static occurrences | codbo 30, crackdown 1, mirrorsedge 15, simpsons 4 |
 | 270 | lwsync | load / store / cache | reference, translated (not bound) | 48 | 0.00% | 100.0% | static occurrences | codbo 20, mirrorsedge 28 |
 | 271 | nor | integer | reference, translated (not bound) | 43 | 0.00% | 100.0% | static occurrences | codbo 7, crackdown 8, mirrorsedge 14, simpsons 14 |
@@ -409,9 +409,9 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 265 of 
 | 349 | cctpl | integer | reference, translated (not bound) | 1 | 0.00% | 100.0% | static occurrences | mirrorsedge 1 |
 | 350 | mulhd | integer | reference, translated (not bound) | 1 | 0.00% | 100.0% | static occurrences | mirrorsedge 1 |
 | 351 | stfsux | floating point | reference, translated (not bound) | 1 | 0.00% | 100.0% | static occurrences | codbo 1 |
-| 352 | vsraw128 | VMX / VMX128 | reference | 1 | 0.00% | 100.0% | static occurrences | mirrorsedge 1 |
+| 352 | vsraw128 | VMX / VMX128 | reference, translated (not bound) | 1 | 0.00% | 100.0% | static occurrences | mirrorsedge 1 |
 
-Not used by any known title (1490), by family and state: integer (missing) 551, system (missing) 385, branch / trap (missing) 202, load / store / cache (missing) 105, VMX / VMX128 (reference) 58, floating point (missing) 51, branch / trap (reference) 47, VMX / VMX128 (missing) 42, compare / CR (missing) 9, compare / CR (reference, translated (not bound)) 8, load / store / cache (reference, translated (not bound)) 7, integer (reference, translated (not bound)) 5, integer (reference) 4, floating point (reference, translated (not bound)) 4, system (reference, translated (not bound)) 4, branch / trap (reference, translated (not bound)) 3, system (reference) 2, floating point (reference) 1, load / store / cache (reference) 1, VMX / VMX128 (reference, translated (not bound)) 1.
+Not used by any known title (1490), by family and state: integer (missing) 551, system (missing) 385, branch / trap (missing) 202, load / store / cache (missing) 105, VMX / VMX128 (reference) 57, floating point (missing) 51, branch / trap (reference) 47, VMX / VMX128 (missing) 40, compare / CR (missing) 9, compare / CR (reference, translated (not bound)) 8, load / store / cache (reference, translated (not bound)) 7, integer (reference, translated (not bound)) 5, integer (reference) 4, floating point (reference, translated (not bound)) 4, system (reference, translated (not bound)) 4, branch / trap (reference, translated (not bound)) 3, VMX / VMX128 (missing, translated (not bound)) 2, system (reference) 2, VMX / VMX128 (reference, translated (not bound)) 2, floating point (reference) 1, load / store / cache (reference) 1.
 The full list is in db/roadmap.json.
 
 ## XDK library functions

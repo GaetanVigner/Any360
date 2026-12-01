@@ -2,6 +2,7 @@
 // two contexts register by register.
 #pragma once
 
+#include <algorithm>
 #include <bit>
 #include <cstdint>
 #include <cstdio>
@@ -86,8 +87,13 @@ void RunFrom(F&& f, Ctx& ctx) {
   _mm_setcsr(saved);
 }
 
-// The registers where two contexts differ, "" when none.
-inline std::string Differences(const Ctx& a, const Ctx& b) {
+inline bool IsDoubleNan(uint64_t x) { return (x & 0x7FF0000000000000ull) == 0x7FF0000000000000ull && (x << 12); }
+inline bool IsSingleNan(uint32_t x) { return (x & 0x7F800000u) == 0x7F800000u && (x << 9); }
+
+// The registers where two contexts differ, "" when none. With nan_payloads, a floating-point register, or a vector
+// element, that holds a NaN in both with another payload is counted there instead: which operand's NaN an operation
+// gives between two NaN operands is the host compiler's choice in both versions.
+inline std::string Differences(const Ctx& a, const Ctx& b, uint64_t* nan_payloads = nullptr) {
   std::string out;
   char line[96];
   for (int r = 0; r < 32; ++r) {
@@ -96,12 +102,25 @@ inline std::string Differences(const Ctx& a, const Ctx& b) {
   }
   for (int r = 0; r < 32; ++r) {
     const uint64_t x = const_cast<Ctx&>(a).Fpr(r).u64, y = const_cast<Ctx&>(b).Fpr(r).u64;
+    if (x != y && nan_payloads && IsDoubleNan(x) && IsDoubleNan(y)) {
+      ++*nan_payloads;
+      continue;
+    }
     if (x != y) std::snprintf(line, sizeof line, " f%d %016llx/%016llx", r, (unsigned long long)x, (unsigned long long)y), out += line;
   }
   for (int r = 0; r < 128; ++r) {
     const auto& x = const_cast<Ctx&>(a).Vr(r);
     const auto& y = const_cast<Ctx&>(b).Vr(r);
-    if (std::memcmp(&x, &y, sizeof x) != 0) {
+    bool differs = false;
+    for (int lane = 0; lane < 4; ++lane) {
+      if (x.u32[lane] == y.u32[lane]) continue;
+      if (nan_payloads && IsSingleNan(x.u32[lane]) && IsSingleNan(y.u32[lane])) {
+        ++*nan_payloads;
+      } else {
+        differs = true;
+      }
+    }
+    if (differs) {
       std::snprintf(line, sizeof line, " v%d %08x%08x%08x%08x/%08x%08x%08x%08x", r, x.u32[3], x.u32[2], x.u32[1], x.u32[0],
                     y.u32[3], y.u32[2], y.u32[1], y.u32[0]);
       out += line;
@@ -132,18 +151,43 @@ inline std::string Differences(const Ctx& a, const Ctx& b) {
   return out;
 }
 
-// The first guest address where the two spaces differ among the pages either touched, or 0 and false.
-inline bool MemoryDiffers(Space& a, Space& b, uint32_t* where) {
-  for (Space* s : {&a, &b}) {
-    const std::vector<uint32_t> pages = s->touched();
+// The first guest address where the two spaces differ among the pages either touched, or 0 and false. With
+// nan_payloads, a differing byte inside 8 bytes that hold a double NaN in both, or 4 bytes that hold a single NaN in
+// both (big-endian, as the guest stores them; at any address, a store's may be unaligned), is counted there instead,
+// once for those bytes.
+inline bool MemoryDiffers(Space& a, Space& b, uint32_t* where, uint64_t* nan_payloads = nullptr) {
+  auto word = [](const uint8_t* p, uint32_t n) {
+    uint64_t v = 0;
+    for (uint32_t i = 0; i < n; ++i) v = (v << 8) | p[i];
+    return v;
+  };
+  auto nan_in_both = [&](const uint8_t* x, const uint8_t* y, uint32_t start, uint32_t n) {
+    return n == 8 ? IsDoubleNan(word(x + start, 8)) && IsDoubleNan(word(y + start, 8))
+                  : IsSingleNan(uint32_t(word(x + start, 4))) && IsSingleNan(uint32_t(word(y + start, 4)));
+  };
+  std::vector<uint32_t> pages = a.touched();
+  for (uint32_t page : std::vector<uint32_t>(b.touched())) {
+    if (std::find(pages.begin(), pages.end(), page) == pages.end()) pages.push_back(page);
+  }
+  {
     for (uint32_t page : pages) {
       const uint8_t* x = a.Page(page);
       const uint8_t* y = b.Page(page);
-      if (std::memcmp(x, y, kPage) != 0) {
-        uint32_t i = 0;
-        while (x[i] == y[i]) ++i;
-        *where = page * kPage + i;
-        return true;
+      if (std::memcmp(x, y, kPage) == 0) continue;
+      for (uint32_t j = 0; j < kPage; ++j) {
+        if (x[j] == y[j]) continue;
+        uint32_t end = 0;
+        for (uint32_t n : {8u, 4u}) {
+          for (uint32_t start = j >= n - 1 ? j - (n - 1) : 0; nan_payloads && !end && start <= j; ++start) {
+            if (start + n <= kPage && nan_in_both(x, y, start, n)) end = start + n;
+          }
+        }
+        if (!end) {
+          *where = page * kPage + j;
+          return true;
+        }
+        ++*nan_payloads;
+        j = end - 1;
       }
     }
   }

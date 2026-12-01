@@ -1,8 +1,10 @@
 // The CPU translator's end-to-end test: a title's functions as Any360 translates them from the XEX's words, against
 // the same functions as the reference runtime recompiled them (tools/cpu_e2e.py), each pair run from the same
 // register states on two guest spaces that start with the same memory; every register and every byte either version
-// touched must match, a run that stops at its bound (steps or call depth) must stop at the same point in both, and
-// both must call the runtime's hooks (global lock, time base, traps, imports: cpu_hooks.h) the same way, in order.
+// touched must match (but a register, vector element or memory word holding a NaN in both with another payload:
+// counted apart, the host compiler's choice between two NaN operands), a run that stops at its bound (steps or call
+// depth) must stop at the same point in both, and both must call the runtime's hooks (global lock, time base, traps,
+// imports: cpu_hooks.h) the same way, in order.
 //
 // It also measures the blocks of the translated functions its states reach: each state first runs the copy of the
 // translation with block marks (cpu_e2e_blocks.h, ANY360_CPU_BLOCK) from the same memory, then the two versions
@@ -34,7 +36,7 @@ static_assert(kBlockCount <= kMaxBlocks);
 namespace {
 
 struct Counts {
-  uint64_t runs = 0, stopped = 0, aimed_runs = 0, aimed_functions = 0;
+  uint64_t runs = 0, stopped = 0, aimed_runs = 0, aimed_functions = 0, nan_payloads = 0;
 };
 
 struct Reach {
@@ -105,9 +107,9 @@ int main(int argc, char** argv) {
     ResetHooks(seed);
     RunFrom([&](Ctx& c) { reference_ends = RunWithin(kSteps, [&] { reference_function(c, reference_memory); }); },
             reference);
-    const std::string registers = Differences(translated, reference);
+    const std::string registers = Differences(translated, reference, &counts.nan_payloads);
     uint32_t where = 0;
-    const bool memory = MemoryDiffers(translated_space, reference_space, &where);
+    const bool memory = MemoryDiffers(translated_space, reference_space, &where, &counts.nan_payloads);
     const bool hooks = translated_hooks != g_hook_trace;
     const bool differ = !registers.empty() || memory || hooks || translated_ends != reference_ends;
     if (differ) failed.insert(address);
@@ -170,14 +172,15 @@ int main(int argc, char** argv) {
   std::printf("cpu_e2e_tests: %s, %zu functions (%llu instructions; %u vector ones with their callees) of the %u both "
               "versions take (%u more left out: an older recompiler's), %llu runs "
               "(%llu stopped at %llu steps or %d calls deep), %llu indirect calls, %llu import calls, %llu traps, "
-              "%llu global lock checks / enters / leaves %llu / %llu, %llu time base reads: %s\n",
+              "%llu global lock checks / enters / leaves %llu / %llu, %llu time base reads, %llu NaN payloads chosen by "
+              "the host compiler (not failures): %s\n",
               e2e::kTitle, pairs, (unsigned long long)instructions, e2e::kVectorInstructions, e2e::kCandidates,
               e2e::kOlderRecompiler, (unsigned long long)counts.runs,
               (unsigned long long)counts.stopped, (unsigned long long)kSteps, kMaxDepth,
               (unsigned long long)g_indirect_calls, (unsigned long long)g_hook_counts.imports,
               (unsigned long long)g_hook_counts.traps, (unsigned long long)g_hook_counts.lock_checks,
               (unsigned long long)g_hook_counts.lock_enters, (unsigned long long)g_hook_counts.lock_leaves,
-              (unsigned long long)g_hook_counts.timebase_reads,
+              (unsigned long long)g_hook_counts.timebase_reads, (unsigned long long)counts.nan_payloads,
               failed.empty() ? "all match the reference" : (std::to_string(failed.size()) + " functions differ").c_str());
   std::printf("cpu_e2e_tests: blocks reached by %u states a pair: %zu of %zu (%.1f%%); with %llu aimed states on the "
               "%llu functions that left blocks: %zu (%.1f%%); %zu dead blocks (after a branch, no label) not counted; "
