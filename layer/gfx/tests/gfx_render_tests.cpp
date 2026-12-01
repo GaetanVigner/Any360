@@ -1457,6 +1457,56 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: occlusion queries at 2x MSAA: %u and %u of %u samples\n", counts[0], counts[1], kSize * kSize);
     CHECK(counts[0] == kSize * kSize && counts[1] == kSize * kSize);
   }
+  // A guest query around several draws, at 1x and at 2x (drawn as views): a full-target quad, the same quad the alpha
+  // test discards, the full quad again. The count is both full quads' samples, and the three draws share one host
+  // query; a second guest query with one draw takes its own.
+  if (renderer.CountsSamples()) {
+    for (const uint32_t msaa : {0u, 1u}) {
+      const uint32_t blocks[2][2] = {{0x1F0000, 0x1F0040}, {0x1F0080, 0x1F00C0}};
+      std::memset(g_memory + 0x1F0000, 0, 0x100);
+      for (const auto& b : blocks) {
+        for (uint32_t word = 8; word < 24; word += 4) SetBig(b[1] + word, 0xFFFFFEED);
+      }
+      const uint64_t host_before = renderer.stats().host_queries;
+      scenario("occlusion query over several draws", nullptr, [&] {
+        if (msaa) {
+          s.Reg(0x2000, kSize | 1u << 16);  // RB_SURFACE_INFO: pitch 64, 2x MSAA
+          s.Reg(0x2302, 1);                 // PA_SU_VTX_CNTL: pixel centers at integers (the quad covers every sample)
+          s.Put({Type0(0x210F, 6), Bits(32), Bits(32), Bits(-16), Bits(16), Bits(1), Bits(0)});
+          s.Put({Type0(0x200E, 2), 0, 32u << 16 | 64u});
+          s.Put({Type0(0x2080, 3), 0, 0, 32u << 16 | 64u});
+        }
+        s.Vertices(0);
+        s.Reg(0x2325, blocks[0][0]);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        s.Color(90, 40, 200, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x210E, Bits(0.5f)), s.Reg(0x2202, 4u | 1u << 3);
+        s.Color(90, 40, 200, 64);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2202, 0);
+        s.Color(20, 200, 40, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2325, blocks[0][1]);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        s.Reg(0x2325, blocks[1][0]);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2325, blocks[1][1]);
+        s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+        if (msaa) s.Reg(0x2302, 0);
+      });
+      renderer.WaitIdle();
+      uint32_t counts[2] = {};
+      for (uint32_t i = 0; i < 2; ++i) std::memcpy(&counts[i], g_memory + blocks[i][1] + 16, 4);
+      const uint64_t host = renderer.stats().host_queries - host_before;
+      const uint32_t samples = kSize * kSize;  // a full quad: 64x64 pixels at 1x, 64x32 of 2 samples at 2x
+      std::printf("gfx_render_tests: occlusion query over three draws at %ux: %u and %u samples (full quad %u), %llu host queries\n",
+                  msaa ? 2u : 1u, counts[0], counts[1], samples, (unsigned long long)host);
+      CHECK(counts[0] == 2 * samples && counts[1] == samples);
+      CHECK(host == 2);
+    }
+  }
   // Occlusion counts switched off (SetOcclusionCounts(false)): the renderer no longer counts, and the command
   // processor answers the query at once with its fixed count (every object visible), the draw that passes nothing too.
   {

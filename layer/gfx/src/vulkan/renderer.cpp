@@ -2987,11 +2987,17 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   }
 
   if (query_open_) {
-    // Inside a multiview pass (2x drawn as views) a query takes one index per view, consecutive from job.query.
-    const uint32_t views = as_views ? 2 : 1;
-    job.query = kQueriesPerBatch * current_ + queries_used_;
-    queries_used_ += views;
-    for (uint32_t view = 0; view < views; ++view) query_parts_.push_back(job.query + view);
+    // The guest query's consecutive draws in one command buffer and render pass share a host query, open from the
+    // first to the last (RecordJob, EndQuery). Inside a multiview pass (2x drawn as views) it takes one index per view,
+    // consecutive from job.query.
+    if (query_chain_ == UINT32_MAX) {
+      const uint32_t views = as_views ? 2 : 1;
+      query_chain_ = kQueriesPerBatch * current_ + queries_used_;
+      queries_used_ += views;
+      for (uint32_t view = 0; view < views; ++view) query_parts_.push_back(query_chain_ + view);
+      ++stats_.host_queries;
+    }
+    job.query = query_chain_;
   }
   job.pipeline = pipeline;
   job.layout = pipeline_layout;
@@ -3527,8 +3533,12 @@ void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedS
   rs.stencil[0] = job.stencil[0], rs.stencil[1] = job.stencil[1];
   rs.valid = true;
   if (job.timing != UINT32_MAX) f.vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, draw_timing_, job.timing);
-  if (job.query != UINT32_MAX) {
-    f.vkCmdBeginQuery(cb, query_pool_, job.query, device_.occlusion_query_precise() ? VK_QUERY_CONTROL_PRECISE_BIT : 0);
+  if (rs.query != job.query) {
+    EndQuery(cb, rs);
+    if (job.query != UINT32_MAX) {
+      f.vkCmdBeginQuery(cb, query_pool_, job.query, device_.occlusion_query_precise() ? VK_QUERY_CONTROL_PRECISE_BIT : 0);
+      rs.query = job.query;
+    }
   }
   if (job.checkpoint) device_.SetCheckpoint(cb, job.checkpoint);
   if (job.index_type != VK_INDEX_TYPE_NONE_KHR) {
@@ -3537,7 +3547,12 @@ void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedS
   } else {
     f.vkCmdDraw(cb, job.host_index_count, 1, 0, 0);
   }
-  if (job.query != UINT32_MAX) f.vkCmdEndQuery(cb, query_pool_, job.query);
+}
+
+void VulkanRenderer::EndQuery(VkCommandBuffer cb, RecordedState& rs) const {
+  if (rs.query == UINT32_MAX) return;
+  device_.fn().vkCmdEndQuery(cb, query_pool_, rs.query);
+  rs.query = UINT32_MAX;
 }
 
 void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJob& job) const {
@@ -3591,6 +3606,7 @@ void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJob& j
 }
 
 void VulkanRenderer::DispatchChunk() {
+  query_chain_ = UINT32_MAX;
   if (!open_task_ || open_task_->jobs.empty()) return;
   RecordTask* task = open_task_.get();
   segment_tasks_.push_back(std::move(open_task_));
@@ -3654,6 +3670,7 @@ void VulkanRenderer::RecordLoop(uint32_t index) {
         RecordJob(cb, queued, rs, w.scratch);
       }
     }
+    EndQuery(cb, rs);
     f.vkEndCommandBuffer(cb);
     task->cb = cb;
     {
@@ -3701,6 +3718,7 @@ VkCommandBuffer VulkanRenderer::Record() {
       b.timing_indices.clear();
     }
     recorded_.valid = false;  // a new command buffer has no state
+    recorded_.query = UINT32_MAX;
     batch_open_ = true;
     b.pieces_used = 0;
     order_.clear();
@@ -3739,6 +3757,7 @@ VkCommandBuffer VulkanRenderer::NextPiece(Batch& b) {
 void VulkanRenderer::EndRendering() {
   if (!rendering_open_) return;
   rendering_open_ = false;
+  query_chain_ = UINT32_MAX;
   if (segment_secondary_) {
     // The pass's chunks: the last dispatched; the pass is recorded around them at the flush (no wait here).
     DispatchChunk();
@@ -3748,6 +3767,7 @@ void VulkanRenderer::EndRendering() {
     segment_secondary_ = false;
     return;
   }
+  EndQuery(current_piece_, recorded_);
   device_.fn().vkCmdEndRendering(current_piece_);
   GpuMark(batch(), current_piece_, kGpuOther);
 }
@@ -4007,6 +4027,7 @@ void VulkanRenderer::Flush() {
   const uint32_t submitted = current_;
   Submission& submission = submissions_[submitted];
   queries_used_ = 0;
+  query_chain_ = UINT32_MAX;
   std::swap(submission.order, order_);
   std::swap(submission.segments, segments_);
   submission.segment_count = segment_count_;
@@ -4343,6 +4364,7 @@ void VulkanRenderer::Complete() {
 }
 
 void VulkanRenderer::OcclusionQuery(bool end, uint32_t address) {
+  query_chain_ = UINT32_MAX;
   if (!end) {
     query_open_ = true;  // a begin without an end replaces the open query
     query_parts_.clear();

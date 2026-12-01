@@ -85,6 +85,7 @@ struct RendererStats {
   uint32_t view_loads = 0;             // 2x MSAA as views: surfaces' rows copied into their layers before a draw
   uint32_t view_resolves = 0;          // and their layers copied into their rows for a read
   uint64_t view_resolve_pixels = 0;    // the host pixels of those copies (both ways)
+  uint64_t host_queries = 0;  // host occlusion queries begun: one for a guest query's consecutive draws in a command buffer
   uint32_t view_copies_by_rows = 0;    // of those, copies outside a batch (a region a pixel row's sample: slow)
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
   uint32_t edram_alias_copies = 0;     // copies between surfaces over the same EDRAM (SyncAliases)
@@ -736,6 +737,9 @@ class VulkanRenderer : public gfx::Renderer {
   uint32_t queries_used_ = 0;  // of the open batch's range
   bool query_open_ = false;
   std::vector<uint32_t> query_parts_;
+  // The host query the open guest query's draws share while they go into the same command buffer and render pass
+  // (UINT32_MAX: the next one starts a new host query).
+  uint32_t query_chain_ = UINT32_MAX;
   void WriteQuery(const Batch::Query& query);
   std::mutex query_latency_mutex_;
   std::vector<uint32_t> query_latency_us_;
@@ -921,6 +925,7 @@ class VulkanRenderer : public gfx::Renderer {
     VkDescriptorSet sets[4] = {};
     uint32_t offsets[8] = {};
     bool valid = false;
+    uint32_t query = UINT32_MAX;  // the host occlusion query left open after the last draw (EndQuery closes it)
   } recorded_;
   // The last shader and pipeline looked up (consecutive draws mostly use the same: no map search then).
   const void* last_shader_source_[2] = {};
@@ -982,6 +987,8 @@ class VulkanRenderer : public gfx::Renderer {
     VkSampler samplers[2][kMaxBindings];
   };
   void RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedState& rs, std::vector<uint16_t>& scratch) const;
+  // Closes the host occlusion query a command buffer's last draws left open, if any.
+  void EndQuery(VkCommandBuffer cb, RecordedState& rs) const;
   // After a lost device: the draw each pipeline stage last passed (ANY360_GPU_CHECKPOINTS), to the stall log.
   void ReportCheckpoints() const;
   // Recording threads: chunks of the open render pass's draws, each into a secondary command buffer; the pass's
