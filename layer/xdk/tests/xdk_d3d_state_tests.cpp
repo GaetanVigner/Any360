@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <random>
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -1008,7 +1009,7 @@ bool CallField(const xdk::Memory& m, const xdk::D3dLayout& l, uint64_t r3, uint6
     return xdk::D3dSetField<F>(m, l, uint32_t(r3), r4, r5);
   }
 }
-void TestStateFields(uint32_t seed) {
+void TestStateFields(uint32_t seed, const xdk::D3dLayout& l = {}, const std::vector<std::string>* only = nullptr) {
   namespace ref = any360::xdk::reference::fields;
   struct Row {
     const char* name;
@@ -1112,11 +1113,11 @@ void TestStateFields(uint32_t seed) {
       {"GetRenderState_Wrap5", 0x826B0A50U, &CallField<xdk::d3d_fields::kGetWrap5>, {ref::Shape::kGet, 10412, 12, 28, 31, 0, 0, 0, 0, 0x0ULL}},
       {"GetRenderState_Wrap7", 0x826B0A70U, &CallField<xdk::d3d_fields::kGetWrap7>, {ref::Shape::kGet, 10412, 4, 28, 31, 0, 0, 0, 0, 0x0ULL}},
   };
-  const xdk::D3dLayout l;
   std::mt19937_64 rng(seed);
   Pair p(seed);
   uint64_t compared = 0, declined = 0;
   for (const Row& row : kRows) {
+    if (only && std::find(only->begin(), only->end(), row.name) == only->end()) continue;
     for (int call = 0; call < 3000; ++call) {
       if (call % 500 == 0) {
         for (uint32_t i = 0; i < 16384; i += 8) {
@@ -1144,6 +1145,13 @@ void TestStateFields(uint32_t seed) {
                     static_cast<unsigned long long>(r4), static_cast<unsigned long long>(r5),
                     static_cast<unsigned long long>(out), static_cast<unsigned long long>(expect));
     }
+  }
+  if (only) {
+    CHECK(compared > 2000 * only->size());
+    std::printf("xdk_d3d_state_tests: state fields on a title's binding layout: %zu functions, %llu calls compared, "
+                "%llu declined\n", only->size(), static_cast<unsigned long long>(compared),
+                static_cast<unsigned long long>(declined));
+    return;
   }
   CHECK(compared > 250000 && declined > 2000);
   // Time a call of each, and the bytes and allocations (none), the native against the reference.
@@ -1283,6 +1291,29 @@ void TestTitleBindings() {
     }
     std::printf("xdk_d3d_state_tests: %s's binding layout: %llu of %llu calls of %zu bound natives taken\n", b.title,
                 static_cast<unsigned long long>(taken), static_cast<unsigned long long>(calls), b.natives.size());
+  }
+  // The render-state fields a title binds, on its binding layout, against their functions' code.
+  struct TitleFields {
+    const char* title;
+    std::vector<std::string> names;
+  };
+  static const TitleFields kTitleFields[] = {
+      {"tdu",
+       {"SetRenderState_PrimitiveResetEnable", "SetRenderState_FillMode", "SetRenderState_MultiSampleAntiAlias",
+        "GetRenderState_PrimitiveResetEnable", "GetRenderState_FillMode", "GetRenderState_MultiSampleAntiAlias",
+        "GetRenderState_PrimitiveResetIndex", "SetRenderState_StencilFunc", "SetRenderState_StencilPass",
+        "SetRenderState_CCW_StencilFunc", "SetRenderState_CCW_StencilPass", "GetRenderState_ZFunc",
+        "GetRenderState_TwoSidedStencilMode", "GetRenderState_StencilFunc", "GetRenderState_StencilFail",
+        "GetRenderState_StencilPass", "GetRenderState_StencilZFail", "GetRenderState_CCW_StencilFunc",
+        "GetRenderState_CCW_StencilFail", "GetRenderState_CCW_StencilPass", "GetRenderState_CCW_StencilZFail",
+        "SetRenderState_AlphaToMaskEnable", "SetRenderState_AlphaToMaskOffsets", "GetRenderState_AlphaToMaskEnable",
+        "D3D_SetHiZControlBit3", "D3D_SetHiZControlBit2", "D3D_SetHiZControlBit5", "D3D_SetHiZControlByte1",
+        "D3D_GetHiZControlBit3", "D3D_GetHiZControlBit2", "D3D_GetHiZControlBit5"}},
+  };
+  for (const TitleFields& f : kTitleFields) {
+    for (const TitleLayout& c : kTitleBindingLayouts) {
+      if (std::string(c.title) == f.title) TestStateFields(seed++, c.layout, &f.names);
+    }
   }
 }
 
