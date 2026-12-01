@@ -1201,9 +1201,73 @@ void TestTitleLayouts() {
   }
 }
 
+// Each title's layout as its binding sets it (unread fields 0xFFFFFFFF), and the device-checking natives the title
+// binds or has ready to bind on it: every call on a device in plain memory taken (none declined because the layout left
+// a field or a bound unread), with the same bytes as the model where one exists.
+const TitleLayout kTitleBindingLayouts[] = {
+#include "d3d_title_binding_layouts.inc"
+};
+enum class Bound { kViewportEnable, kBlendEnable, kSeparateAlphaBlend, kHiZControlByte1 };
+struct TitleBinding {
+  const char* title;
+  std::vector<Bound> natives;
+};
+const TitleBinding kTitleBindings[] = {
+    {"codbo", {Bound::kViewportEnable, Bound::kBlendEnable, Bound::kSeparateAlphaBlend, Bound::kHiZControlByte1}},
+    {"mirrorsedge", {Bound::kViewportEnable}},
+};
+
+void TestTitleBindings() {
+  uint32_t seed = 6000;
+  for (const TitleBinding& b : kTitleBindings) {
+    const TitleLayout* t = nullptr;
+    for (const TitleLayout& c : kTitleBindingLayouts) {
+      if (std::string(c.title) == b.title) t = &c;
+    }
+    CHECK(t != nullptr);
+    if (!t) continue;
+    const xdk::D3dLayout& l = t->layout;
+    std::mt19937_64 rng(seed);
+    uint64_t taken = 0, calls = 0;
+    for (Bound n : b.natives) {
+      for (int round = 0; round < 200; ++round) {
+        Pair p(seed++);
+        const uint64_t r4 = rng() % 2 ? (rng() & 1) : rng();
+        bool ok = false, same = true;
+        switch (n) {
+          case Bound::kViewportEnable:
+            ok = xdk::D3dSetViewportEnable(p.a, l, kDevice, uint32_t(r4));
+            ref::ViewportEnable(p.b, l, kDevice, uint32_t(r4));
+            same = p.Same(kDevice, kDevice + (32u << 10));
+            break;
+          case Bound::kBlendEnable:
+            ok = xdk::D3dSetBlendEnable(p.a, l, kDevice, uint32_t(r4));
+            ref::BlendEnable(p.b, l, kDevice, r4);
+            same = p.Same(kDevice, kDevice + (32u << 10));
+            break;
+          case Bound::kSeparateAlphaBlend:
+            ok = xdk::D3dSetSeparateAlphaBlend(p.a, l, kDevice, uint32_t(r4));
+            ref::SeparateAlphaBlend(p.b, l, kDevice, r4);
+            same = p.Same(kDevice, kDevice + (32u << 10));
+            break;
+          case Bound::kHiZControlByte1:
+            ok = xdk::D3dSetField<xdk::d3d_fields::kHiZControlByte1>(p.a, l, kDevice, r4, 0);
+            break;
+        }
+        ++calls, taken += ok;
+        CHECK(ok);
+        CHECK(same);
+      }
+    }
+    std::printf("xdk_d3d_state_tests: %s's binding layout: %llu of %llu calls of %zu bound natives taken\n", b.title,
+                static_cast<unsigned long long>(taken), static_cast<unsigned long long>(calls), b.natives.size());
+  }
+}
+
 int main() {
   const xdk::D3dLayout standard, shifted = Shifted();
   TestTitleLayouts();
+  TestTitleBindings();
   TestStateFields(2800);
   TestViewportChain(standard, 2500);
   TestViewportChain(shifted, 2600);

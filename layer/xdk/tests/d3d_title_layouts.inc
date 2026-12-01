@@ -77,6 +77,25 @@
        l.gpu_done_frame = 10896u;
        l.query_flags = 10941u;
        l.depth_info = 10376u;
+       l.device_bytes = 16384u;
+       l.blend_extent = 12032u;
+       l.bool_constants[0] = 9988u;
+       l.bool_constants[1] = 10004u;
+       l.int_constants[0] = 10020u;
+       l.int_constants[1] = 10084u;
+       l.float_constant_base[0] = 112u;
+       l.float_constant_base[1] = 372u;
+       l.fetch_constants = 1028u;
+       l.vertex_fetch_last = 1788u;
+       l.shader_stream_stride = 11680u;
+       l.color_mask_set = 12036u;
+       l.tiling_options = 10943u;
+       l.begin_end = 13532u;
+       l.segment = 13596u;
+       l.clip_planes = 10144u;
+       l.index_buffer = 11668u;
+       l.scissor_enable = 12032u;
+       l.query_block_count = 144u;
        return l;
      }()},
     {"mirrorsedge", [] {

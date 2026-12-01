@@ -588,6 +588,16 @@
    "value": 10376,
    "evidence": "segment +128 (fields 10240 and 10416 of the reference)",
    "reference": 10248
+  },
+  "device_bytes": {
+   "value": 16384,
+   "reference": 16384,
+   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_top, at 15128)"
+  },
+  "blend_extent": {
+   "value": 12032,
+   "reference": 11576,
+   "evidence": "a bound, not a field: the end of the words the blend setters touch (the last, blend_flags, at 12028)"
   }
  },
  "unknown": [
@@ -597,8 +607,6 @@
   "int_constants[1]",
   "float_constant_base[0]",
   "float_constant_base[1]",
-  "blend_extent",
-  "device_bytes",
   "fetch_constants",
   "vertex_fetch_last",
   "shader_stream_stride",
@@ -618,5 +626,32 @@
   "surface_viewport",
   "surface_scissor",
   "query_block_count"
- ]
+ ],
+ "unknown_reference": {
+  "bool_constants[0]": 9984,
+  "bool_constants[1]": 10000,
+  "int_constants[0]": 10016,
+  "int_constants[1]": 10080,
+  "float_constant_base[0]": 112,
+  "float_constant_base[1]": 368,
+  "fetch_constants": 1024,
+  "vertex_fetch_last": 1784,
+  "shader_stream_stride": 11552,
+  "sampler_filter_table": 2181996080,
+  "zero_float": 2181505756,
+  "color_mask_set": 11580,
+  "tiling_options": 10815,
+  "begin_end": 13076,
+  "segment": 13140,
+  "clip_planes": 10144,
+  "index_buffer": 11540,
+  "blend_byte_scale": 2181493716,
+  "blend_float_scale": 2182009956,
+  "blend_rounding": 2181497980,
+  "slope_scale_factor": 2193262132,
+  "scissor_enable": 11576,
+  "surface_viewport": 2181996040,
+  "surface_scissor": 2181996064,
+  "query_block_count": 144
+ }
 }
