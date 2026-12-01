@@ -6,6 +6,7 @@
 #include <cstring>
 #include <vector>
 
+#include "any360/sys/memory.h"
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/xam.h"
@@ -14,7 +15,7 @@ namespace {
 
 using namespace any360::sys;
 
-std::vector<uint8_t> g_memory(0x40000);
+std::vector<uint8_t> g_memory(0x100000);
 const Guest g{g_memory.data()};
 int g_failures = 0;
 
@@ -79,7 +80,7 @@ void XNet() {
   CHECK(Net().XNetQosLookup(g, 1, 0, 0, 0x240) == 0);
   const uint32_t qos = g.Load32(0x240);
   CHECK(qos != 0 && g.Load32(qos) == 1 && g.Load32(qos + 4) == 0 && g.Load8(qos + 8) == 0x01);
-  CHECK(XamState().XNetQosRelease(qos) == 0);
+  CHECK(XamState().XNetQosRelease(g, qos) == 0);
 }
 
 void Datagrams() {
@@ -215,6 +216,7 @@ void PrivilegedPorts() {
 }  // namespace
 
 int main() {
+  Memory().Reset({{0x40000, 0xC0000, 0x1000, false}});
   Objects().SetKernelHeap(0x20000, 0x10000);
   Objects().SetGuest(g);
   Objects().Reset();

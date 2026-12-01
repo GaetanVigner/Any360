@@ -1,0 +1,12 @@
+pool allocate + free (median of 7 x 100000):
+  ExAllocatePool / ExFreePool (pool)      64 B      39.1 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  whole pages (before)                    64 B    1049.1 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  host malloc / free                      64 B       0.0 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  ExAllocatePool / ExFreePool (pool)     256 B      34.3 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  whole pages (before)                   256 B    1043.9 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  host malloc / free                     256 B       0.0 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  ExAllocatePool / ExFreePool (pool)    1024 B      40.7 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  whole pages (before)                  1024 B    1037.4 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  host malloc / free                    1024 B       0.0 ns a pair, 0.000 allocations, 0.0 bytes a pair
+  pool, 2 threads at once: 93.1 ns a pair (wall time / pairs of one thread)
+  pool, 4 threads at once: 200.4 ns a pair (wall time / pairs of one thread)

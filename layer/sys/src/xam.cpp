@@ -13,6 +13,7 @@
 #include "any360/sys/info.h"
 #include "any360/sys/memory.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/pool.h"
 #include "any360/sys/scheduler.h"
 
 namespace any360::sys {
@@ -1850,9 +1851,9 @@ uint32_t Xam::SetCacheElementCount(uint32_t count) {
   return kStatusSuccess;
 }
 
-uint32_t Xam::AllocatePool(Guest g, uint32_t size) { return Memory().AllocatePages(g, size); }
+uint32_t Xam::AllocatePool(Guest g, uint32_t size, uint32_t tag, uint32_t type) { return Pool().Allocate(g, size, tag, type); }
 
-void Xam::FreePool(uint32_t address) { Memory().FreePages(address & ~0xFFFu); }
+void Xam::FreePool(Guest g, uint32_t address) { Pool().Free(g, address); }
 
 uint32_t Xam::CreateDevice(Guest g, uint32_t device_out) {
   const uint32_t device = Objects().AllocateObject(0x24), extension = AllocatePool(g, 0x1000);
@@ -2016,9 +2017,9 @@ uint32_t Xam::XNetCreateKey(Guest g, uint32_t key_id, uint32_t key) {
   return 0;
 }
 
-uint32_t Xam::XNetQosRelease(uint32_t qos) {
+uint32_t Xam::XNetQosRelease(Guest g, uint32_t qos) {
   if (!qos) return kStatusInvalidParameter;
-  FreePool(qos);
+  FreePool(g, qos);
   return 0;
 }
 

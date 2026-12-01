@@ -94,8 +94,8 @@ class MemoryManager {
   // 4 KB pages from 0x90000000 flagged 0x40000000), masked to 0x400FFFFF; 0 outside it.
   static uint32_t ImagePageTableEntry(uint32_t address);
   uint32_t DeleteKernelStack(uint32_t stack_end);
-  // Committed, zeroed read-write pages from the 4 KB heap (the kernel pool, strings the kernel allocates); 0 when full.
-  uint32_t AllocatePages(Guest g, uint32_t size);
+  // Committed, zeroed read-write pages from the 4 KB heap (the kernel pool's slabs and large blocks, strings the kernel allocates), from the heap's top when `top_down`; 0 when full.
+  uint32_t AllocatePages(Guest g, uint32_t size, bool top_down = false);
   void FreePages(uint32_t address);
 
  private:

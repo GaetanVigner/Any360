@@ -1,6 +1,7 @@
 #include "any360/sys/memory.h"
 
 #include "any360/sys/activity.h"
+#include "any360/sys/pool.h"
 
 #include <algorithm>
 #include <cstring>
@@ -45,6 +46,7 @@ void MemoryManager::Reset() {
 }
 
 void MemoryManager::Reset(const std::vector<HeapSpec>& specs) {
+  Pool().Reset();
   std::lock_guard lock(mutex_);
   heaps_.clear();
   physical_space_ = 0;
@@ -484,13 +486,13 @@ uint32_t MemoryManager::XamAlloc(Guest g, uint32_t, uint32_t size, uint32_t out_
   return kStatusSuccess;
 }
 
-uint32_t MemoryManager::AllocatePages(Guest g, uint32_t size) {
+uint32_t MemoryManager::AllocatePages(Guest g, uint32_t size, bool top_down) {
   std::lock_guard lock(mutex_);
   Heap* heap = ByPageSize(false, 0x1000);
   const uint32_t bytes = RoundUp(std::max<uint32_t>(size, 1), 0x1000);
   uint32_t address = 0;
   if (!heap || !AllocRange(*heap, heap->spec.base, heap->spec.base + heap->spec.size - 1, bytes, 0x1000, kCommitted, kPageReadWrite,
-                           false, address)) {
+                           top_down, address)) {
     return 0;
   }
   std::memset(g.host(address), 0, bytes);

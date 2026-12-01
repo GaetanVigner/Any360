@@ -566,7 +566,7 @@ ANY360_SYS_EXPORT(NetDll_XNetQosListen) { ctx.r3.u64 = 0x65B; }  // ERROR_FUNCTI
 ANY360_SYS_EXPORT(NetDll_XNetQosLookup) {
   ctx.r3.u64 = Net().XNetQosLookup({base}, ctx.r4.u32, ctx.r8.u32, StackArgument(ctx, base, 11), StackArgument(ctx, base, 12));
 }
-ANY360_SYS_EXPORT(NetDll_XNetQosRelease) { ctx.r3.u64 = XamState().XNetQosRelease(ctx.r4.u32); }
+ANY360_SYS_EXPORT(NetDll_XNetQosRelease) { ctx.r3.u64 = XamState().XNetQosRelease({base}, ctx.r4.u32); }
 ANY360_SYS_EXPORT(XNetLogonGetTitleID) { ctx.r3.u64 = XamState().TitleId({base}); }
 
 // Batch 14: tasks, voice, the profile's Live answers, guide screens, console keys (sys_object_tests).
@@ -792,7 +792,7 @@ ANY360_SYS_EXPORT(NetDll_XNetXnAddrToMachineId) {
   ctx.r3.u64 = 10022;  // no peer is known offline
 }
 ANY360_SYS_EXPORT(NetDll_XNetDnsLookup) { ctx.r3.u64 = XamState().XNetDnsLookup({base}, ctx.r5.u32, ctx.r6.u32); }
-ANY360_SYS_EXPORT(NetDll_XNetDnsRelease) { ctx.r3.u64 = XamState().XNetQosRelease(ctx.r4.u32); }  // the same pool release
+ANY360_SYS_EXPORT(NetDll_XNetDnsRelease) { ctx.r3.u64 = XamState().XNetQosRelease({base}, ctx.r4.u32); }  // the same pool release
 ANY360_SYS_EXPORT(NetDll_XNetQosServiceLookup) { ctx.r3.u64 = XamState().XNetQosServiceLookup({base}, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(NetDll_XNetGetDebugXnAddr) { ctx.r3.u64 = XamState().XNetGetTitleXnAddr({base}, ctx.r4.u32); }
 ANY360_SYS_EXPORT(NetDll_XNetGetEthernetLinkStatus) { ctx.r3.u64 = 0; }      // no cable
@@ -848,10 +848,10 @@ ANY360_SYS_EXPORT(XexUnloadImageAndExitThread) {
 ANY360_SYS_EXPORT(XexGetModuleSection) { ctx.r3.u64 = XamState().GetModuleSection({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(StfsCreateDevice) { ctx.r3.u64 = 0; }
 ANY360_SYS_EXPORT(StfsControlDevice) { ctx.r3.u64 = 0; }
-ANY360_SYS_EXPORT(ExAllocatePoolTypeWithTag) { ctx.r3.u64 = XamState().AllocatePool({base}, ctx.r3.u32); }
-ANY360_SYS_EXPORT(ExAllocatePoolWithTag) { ctx.r3.u64 = XamState().AllocatePool({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(ExAllocatePoolTypeWithTag) { ctx.r3.u64 = XamState().AllocatePool({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(ExAllocatePoolWithTag) { ctx.r3.u64 = XamState().AllocatePool({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(ExAllocatePool) { ctx.r3.u64 = XamState().AllocatePool({base}, ctx.r3.u32); }
-ANY360_SYS_EXPORT(ExFreePool) { XamState().FreePool(ctx.r3.u32); }
+ANY360_SYS_EXPORT(ExFreePool) { XamState().FreePool({base}, ctx.r3.u32); }
 ANY360_SYS_EXPORT(XeCryptSha) {
   XeCryptSha({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32);
 }

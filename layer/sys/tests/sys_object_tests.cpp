@@ -14,6 +14,7 @@
 #include "any360/sys/files.h"
 #include "any360/sys/graphics.h"
 #include "any360/sys/memory.h"
+#include "any360/sys/pool.h"
 #include <filesystem>
 #include <fstream>
 #include "any360/sys/info.h"
@@ -2204,7 +2205,7 @@ void XamTests() {
     CHECK(nonzero > 32);
   }
   CHECK(XamState().XNetCreateKey(g, buf, buf + 8) == 0 && (g.Load8(buf) & 0xF0) == 0);
-  CHECK(XamState().XNetQosRelease(0) == kStatusInvalidParameter);
+  CHECK(XamState().XNetQosRelease(g, 0) == kStatusInvalidParameter);
   // The profile's Live answers, guide screens, gamer pictures, voice.
   CHECK(XamState().UserAreUsersFriends(g, 0, buf, 0) == 0 && g.Load32(buf) == 0);
   CHECK(XamState().UserAreUsersFriends(g, 1, buf, 0) == kErrorNoSuchUser);
@@ -2297,11 +2298,14 @@ void SonicTests() {
   CHECK(RtlUnicodeStringToAnsiString(gm, astr, ustr, 0) == 0x80000005u && gm.Load16(astr) == 3 && std::strcmp(reinterpret_cast<const char*>(gm.host(buf)), "Son") == 0);
   CHECK(RtlUpcaseUnicodeChar('a') == 'A' && RtlUpcaseUnicodeChar(0xE9) == 0xC9 && RtlUpcaseUnicodeChar(0xF7) == 0xF7 &&
         RtlUpcaseUnicodeChar(0xFF) == 0x178 && RtlUpcaseUnicodeChar('1') == '1');
-  // Pool blocks: whole pages, freed by any address inside.
+  // Pool blocks: freed by any address inside, the slot used again.
   const uint32_t pool = XamState().AllocatePool(gm, 100);
-  CHECK(pool && pool % 0x1000 == 0 && Memory().QueryAllocationSize(pool) == 0x1000);
-  XamState().FreePool(pool + 0x10);
-  CHECK(Memory().QueryAllocationSize(pool) == 0);
+  CHECK(pool && pool % 16 == 0 && Pool().SlotBytes(pool) == 112);
+  XamState().FreePool(gm, pool + 0x10);
+  CHECK(XamState().AllocatePool(gm, 100) == pool);
+  XamState().FreePool(gm, pool);
+  Pool().Trim();
+  CHECK(Pool().SlotBytes(pool) == 0);
   // Launch data.
   CHECK(XamState().LoaderGetLaunchDataSize(gm, out) == kErrorNotFound && gm.Load32(out) == 0);
   std::memcpy(gm.host(s), "level=3", 7);
@@ -2797,10 +2801,10 @@ void SimpsonsTests() {
   CHECK(XamState().WsaGetLastError() == 10035);
   // Lookups complete at once with no answer; their records go back to the pool.
   CHECK(XamState().XNetDnsLookup(gm, ev, out) == 0 && gm.Load32(gm.Load32(out)) == 10050 && gm.Load32(gm.Load32(out) + 4) == 0);
-  CHECK(gm.Load32(Objects().Lookup(ev) + 4) == 1 && XamState().XNetQosRelease(gm.Load32(out)) == 0);
+  CHECK(gm.Load32(Objects().Lookup(ev) + 4) == 1 && XamState().XNetQosRelease(gm, gm.Load32(out)) == 0);
   CHECK(XamState().WsaResetEvent(gm, ev) == 1);
   CHECK(XamState().XNetQosServiceLookup(gm, ev, out) == 0 && gm.Load32(out) != 0 && gm.Load32(gm.Load32(out)) == 0);
-  CHECK(gm.Load32(Objects().Lookup(ev) + 4) == 1 && XamState().XNetQosRelease(gm.Load32(out)) == 0);
+  CHECK(gm.Load32(Objects().Lookup(ev) + 4) == 1 && XamState().XNetQosRelease(gm, gm.Load32(out)) == 0);
   // Startup parameters read back; another option, or a short buffer, refused.
   gm.Store8(buf, 13);
   gm.Store8(buf + 1, 0x01);
@@ -4903,6 +4907,149 @@ void FileLookupTests() {
   fs::remove_all(root, ec);
 }
 
+// The kernel pool: every size from 1 to the largest small block 16-byte aligned, its 8-byte header (the slot's size in
+// 8-byte units, the type + 1, the tag), zeroed; a freed slot reused first; a block freed by an address inside; a
+// second free counted and ignored, its slot never handed out twice; large blocks whole pages; four threads allocating
+// and freeing at once never share a block; rounds of allocations and frees end with the same slabs (no leak), and a
+// steady allocate/free makes no host allocation.
+void PoolTests() {
+  std::vector<uint8_t> memory(0x800000);
+  const Guest pg{memory.data()};
+  Memory().Reset({{0x100000, 0x600000, 0x1000, false}});
+  PoolAllocator& pool = Pool();
+  // Every size: aligned, its header, zeroed (after the slot was dirtied and freed).
+  bool aligned = true, headers = true, zeroed = true;
+  for (uint32_t size = 1; size <= PoolAllocator::kMaxSmall; size += (size < 64 ? 1 : 7)) {
+    const uint32_t a = pool.Allocate(pg, size, 0x54737431, 2);
+    std::memset(pg.host(a), 0xAB, size);
+    pool.Free(pg, a);
+    const uint32_t b = pool.Allocate(pg, size, 0x54737431, 2);
+    aligned &= a % 16 == 0 && b == a;
+    const uint8_t* h = pg.host(b - 8);
+    headers &= h[2] * 8u == pool.SlotBytes(b) && h[2] * 8u >= size + 8 && h[3] == 3 && pg.Load32(b - 4) == 0x54737431 &&
+               (h[0] == 0 || h[0] == h[2]);
+    for (uint32_t i = 0; i < size; ++i) zeroed &= pg.host(b)[i] == 0;
+    pool.Free(pg, b);
+    headers &= pg.host(b - 8)[3] == 0;
+  }
+  CHECK(aligned && headers && zeroed);
+  // The exports' tags: ExAllocatePool's 'None', ExAllocatePoolWithTag's own.
+  const uint32_t untagged = XamState().AllocatePool(pg, 40), tagged = XamState().AllocatePool(pg, 40, 0x41626364);
+  CHECK(pg.Load32(untagged - 4) == PoolAllocator::kTagNone && pg.Load32(tagged - 4) == 0x41626364 && pg.host(tagged - 8)[3] == 1);
+  // Freed by an address inside; a second free counted, the slot handed out once.
+  const uint64_t doubles = pool.stats().double_frees;
+  XamState().FreePool(pg, untagged + 39);
+  XamState().FreePool(pg, untagged);
+  CHECK(pool.stats().double_frees == doubles + 1);
+  const uint32_t again = XamState().AllocatePool(pg, 40), other = XamState().AllocatePool(pg, 40);
+  CHECK(again == untagged && other != untagged && other != tagged);
+  for (uint32_t a : {again, other, tagged}) XamState().FreePool(pg, a);
+  // Large blocks: whole pages, zeroed, freed by an address in their first page.
+  const uint32_t large = XamState().AllocatePool(pg, 0x1800);
+  CHECK(large % 0x1000 == 0 && Memory().QueryAllocationSize(large) == 0x2000 && pool.SlotBytes(large) == 0 && pg.host(large)[0x17FF] == 0);
+  XamState().FreePool(pg, large + 0x234);
+  CHECK(Memory().QueryAllocationSize(large) == 0);
+  // Four threads at once: every live block its own.
+  std::atomic<int> clashes{0};
+  std::vector<std::thread> threads;
+  for (uint32_t t = 0; t < 4; ++t) {
+    threads.emplace_back([&, t] {
+      std::vector<uint32_t> live;
+      for (uint32_t i = 0; i < 20000; ++i) {
+        if (live.size() < 64 && (i % 3 != 2 || live.empty())) {
+          const uint32_t a = pool.Allocate(pg, 16 + (i * 37 + t * 11) % 600);
+          pg.Store32(a, t * 0x1000000 + i);
+          live.push_back(a);
+        } else {
+          const uint32_t a = live[i % live.size()];
+          live[i % live.size()] = live.back();
+          live.pop_back();
+          if (pg.Load32(a) >> 24 != t) ++clashes;
+          pool.Free(pg, a);
+        }
+      }
+      for (uint32_t a : live) pool.Free(pg, a);
+    });
+  }
+  for (auto& th : threads) th.join();
+  CHECK(clashes == 0 && pool.stats().double_frees == doubles + 1 && pool.stats().small_in_use == 0);
+  // No leak: ten rounds of 3000 blocks of mixed sizes end with the slabs of the first round.
+  uint32_t slabs_after_first = 0;
+  for (int round = 0; round < 10; ++round) {
+    std::vector<uint32_t> blocks;
+    for (uint32_t i = 0; i < 3000; ++i) blocks.push_back(pool.Allocate(pg, 8 + (i * 131) % 1500));
+    for (uint32_t a : blocks) pool.Free(pg, a);
+    if (round == 0) slabs_after_first = pool.stats().slabs;
+    CHECK(pool.stats().slabs == slabs_after_first && pool.stats().slabs <= PoolAllocator::kStrides.size());
+  }
+  // Steady allocate/free: no host allocation.
+  const AllocCounts before = ThreadAllocations();
+  for (uint32_t i = 0; i < 10000; ++i) pool.Free(pg, pool.Allocate(pg, 64 + i % 900));
+  CHECK((ThreadAllocations() - before).count == 0);
+  std::printf("sys_object_tests: pool: %u slabs after the rounds, %llu double frees seen\n", pool.stats().slabs,
+              (unsigned long long)pool.stats().double_frees);
+  pool.Trim();
+  CHECK(pool.stats().slabs == 0);
+  Memory().Reset();
+}
+
+// sys_object_tests --bench-pool: an allocate + free pair's ns and host allocations, for 64, 256 and 1024 bytes: the pool,
+// the whole pages it used to hand out (MemoryManager::AllocatePages / FreePages), the host's malloc / free; then four
+// threads at once. A timing pass: run only when benchmark runs are allowed on the machine.
+void PoolBench() {
+  std::vector<uint8_t> memory(0x4000000);
+  const Guest pg{memory.data()};
+  Memory().Reset({{0x100000, 0x3E00000, 0x1000, false}});
+  PoolAllocator& pool = Pool();
+  constexpr int kPairs = 100000;
+  auto time = [&](const char* name, uint32_t size, auto&& pair) {
+    std::vector<double> ns;
+    AllocCounts spent{};
+    for (int pass = 0; pass < 7; ++pass) {
+      const auto before = ThreadAllocations();
+      const auto start = std::chrono::steady_clock::now();
+      for (int i = 0; i < kPairs; ++i) pair(size);
+      ns.push_back(std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / kPairs);
+      spent = ThreadAllocations() - before;
+    }
+    std::sort(ns.begin(), ns.end());
+    std::printf("  %-36s %5u B %9.1f ns a pair, %.3f allocations, %.1f bytes a pair\n", name, size, ns[3],
+                double(spent.count) / kPairs, double(spent.bytes) / kPairs);
+  };
+  std::printf("pool allocate + free (median of 7 x %d):\n", kPairs);
+  for (uint32_t size : {64u, 256u, 1024u}) {
+    std::vector<uint32_t> held;
+    for (int i = 0; i < 200; ++i) held.push_back(pool.Allocate(pg, size));
+    time("ExAllocatePool / ExFreePool (pool)", size, [&](uint32_t s) { pool.Free(pg, pool.Allocate(pg, s)); });
+    for (uint32_t a : held) pool.Free(pg, a);
+    held.clear();
+    for (int i = 0; i < 200; ++i) held.push_back(Memory().AllocatePages(pg, size));
+    time("whole pages (before)", size, [&](uint32_t s) { Memory().FreePages(Memory().AllocatePages(pg, s)); });
+    for (uint32_t a : held) Memory().FreePages(a);
+    time("host malloc / free", size, [&](uint32_t s) {
+      void* volatile p = std::malloc(s);
+      std::memset(p, 0, s);
+      std::free(p);
+    });
+  }
+  for (uint32_t threads : {2u, 4u}) {
+    std::vector<std::thread> ts;
+    std::atomic<int> ready{0};
+    const auto start = std::chrono::steady_clock::now();
+    for (uint32_t t = 0; t < threads; ++t) {
+      ts.emplace_back([&, t] {
+        ++ready;
+        while (ready.load() < int(threads)) std::this_thread::yield();
+        for (int i = 0; i < kPairs; ++i) pool.Free(pg, pool.Allocate(pg, 64 + (i + t) % 960));
+      });
+    }
+    for (auto& th : ts) th.join();
+    std::printf("  pool, %u threads at once: %.1f ns a pair (wall time / pairs of one thread)\n", threads,
+                std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / kPairs);
+  }
+  Memory().Reset();
+}
+
 // sys_object_tests --bench-files: the time and host allocations of the calls a title makes at a level load, a call at
 // a time: NtQueryFullAttributesFile on a file there and on a missing one, NtCreateFile + close. A timing pass: run
 // only when benchmark runs are allowed on the machine.
@@ -4954,11 +5101,74 @@ void FileBench() {
   fs::remove_all(root, ec);
 }
 
+// sys_object_tests --bench-wake: a job system's frame on the dispatcher: the main thread releases a semaphore by 4
+// (KeReleaseSemaphore) to 4 workers waiting on it, each spins 20 us of work, the last to finish sets an event the main
+// thread waits on. Prints the release call's ns (median, mean, 99th percentile) and the frame's. A timing pass: run
+// only when benchmark runs are allowed, with the process on the processors to measure.
+void WakeBench() {
+  Objects().Reset();
+  Objects().SetKernelHeap(0x10000, 0x70000);
+  constexpr uint32_t kSem = 0x2000, kDone = 0x2040, kWorkers = 4, kFrames = 3000;
+  Objects().InitializeSemaphore(g, kSem, 0, 0x7FFFFFFF);
+  Objects().InitializeEvent(g, kDone, 1, 0);
+  std::atomic<uint32_t> finished{0};
+  std::atomic<bool> stop{false};
+  const int64_t forever = -600'000'000;
+  std::vector<std::thread> workers;
+  for (uint32_t w = 0; w < kWorkers; ++w) {
+    workers.emplace_back([&, w] {
+      for (;;) {
+        Objects().WaitForObject(g, kSem, kMainThread + 0x10 * (w + 1), &forever);
+        if (stop.load()) return;
+        const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(20);
+        while (std::chrono::steady_clock::now() < until) {
+        }
+        if (finished.fetch_add(1) + 1 == kWorkers) Objects().SetEvent(g, kDone);
+      }
+    });
+  }
+  std::vector<double> release_ns, frame_ns;
+  for (uint32_t f = 0; f < kFrames; ++f) {
+    finished = 0;
+    const auto start = std::chrono::steady_clock::now();
+    uint32_t status;
+    Objects().ReleaseSemaphore(g, kSem, kWorkers, status);
+    const auto released = std::chrono::steady_clock::now();
+    Objects().WaitForObject(g, kDone, kMainThread, &forever);
+    const auto end = std::chrono::steady_clock::now();
+    release_ns.push_back(std::chrono::duration<double, std::nano>(released - start).count());
+    frame_ns.push_back(std::chrono::duration<double, std::nano>(end - start).count());
+  }
+  stop = true;
+  uint32_t status;
+  Objects().ReleaseSemaphore(g, kSem, kWorkers, status);
+  for (auto& w : workers) w.join();
+  auto show = [](const char* what, std::vector<double> v) {
+    double sum = 0;
+    for (double x : v) sum += x;
+    std::sort(v.begin(), v.end());
+    std::printf("  %-44s median %9.0f ns, mean %9.0f ns, 99%% %9.0f ns\n", what, v[v.size() / 2], sum / double(v.size()),
+                v[v.size() * 99 / 100]);
+  };
+  std::printf("dispatcher wake (%u frames, %u workers, 20 us of work each):\n", kFrames, kWorkers);
+  show("KeReleaseSemaphore(4) with 4 waiters", release_ns);
+  show("frame (release to the last worker's event)", frame_ns);
+}
+
 int main(int argc, char** argv) {
+  if (argc > 1 && std::strcmp(argv[1], "--bench-wake") == 0) {
+    WakeBench();
+    return 0;
+  }
   if (argc > 1 && std::strcmp(argv[1], "--bench-files") == 0) {
     FileBench();
     return 0;
   }
+  if (argc > 1 && std::strcmp(argv[1], "--bench-pool") == 0) {
+    PoolBench();
+    return 0;
+  }
+  PoolTests();
   FileLookupTests();
   ProcessAllocationTests();
   LinkConcurrencyTests();

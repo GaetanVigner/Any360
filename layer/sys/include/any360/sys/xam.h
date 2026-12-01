@@ -505,9 +505,9 @@ class Xam {
   // The file system cache size a title asks for.
   uint32_t SetCacheElementCount(uint32_t count);
   uint32_t GetCacheElementCount() const { return cache_elements_; }
-  // The kernel pool: whole pages, so a block is freed by its address alone.
-  uint32_t AllocatePool(Guest g, uint32_t size);
-  void FreePool(uint32_t address);
+  // The kernel pool (pool.h): a block is freed by any address inside it.
+  uint32_t AllocatePool(Guest g, uint32_t size, uint32_t tag = 0x656E6F4E, uint32_t type = 0);
+  void FreePool(Guest g, uint32_t address);
   // A device object for a title's own driver: 0x24 bytes and a page of extension at +0x18.
   uint32_t CreateDevice(Guest g, uint32_t device_out);
 
@@ -547,7 +547,7 @@ class Xam {
   // as on a console that is not connected (WSAENETDOWN, a lost connection).
   uint32_t XNetRandom(Guest g, uint32_t buffer, uint32_t length);
   uint32_t XNetCreateKey(Guest g, uint32_t key_id, uint32_t key);
-  uint32_t XNetQosRelease(uint32_t qos);
+  uint32_t XNetQosRelease(Guest g, uint32_t qos);
   uint32_t WsaSetLastError(uint32_t error);
   // WSASetEvent / WSAResetEvent: TRUE, or FALSE with the Win32 error of the failure.
   uint32_t WsaSetEvent(Guest g, uint32_t handle);

@@ -1,0 +1,3 @@
+dispatcher wake (3000 frames, 4 workers, 20 us of work each):
+  KeReleaseSemaphore(4) with 4 waiters         median      2200 ns, mean      2352 ns, 99%      4100 ns
+  frame (release to the last worker's event)   median     50700 ns, mean     54121 ns, 99%     94700 ns
