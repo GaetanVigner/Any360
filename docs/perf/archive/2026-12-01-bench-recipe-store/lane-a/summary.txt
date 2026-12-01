@@ -1,0 +1,14 @@
+﻿# any360_bench city, cold start, --frames 30000 --warmup 0 --report-seconds 5, 0xFF, NVIDIA (2026-12-01T19:31:15)
+variant | store | run | to warm / stored | all queued after | private MB (peak) | pipelines made in play (first minute) | frames over 16.7 ms (first minute)
+before | clean | 0 | 3 / 3 | 0 ms | 947 (947) | 0,00 a frame summed over 9 periods | 1
+after | clean | 0 | 3 / 3 | 0 ms | 943 (943) | 0,00 a frame summed over 9 periods | 0
+before | polluted | 0 | 21 / 21 | 0 ms | 947 (947) | 0,00 a frame summed over 8 periods | 0
+after | polluted | 0 | 3 / 48 | 0 ms | 949 (949) | 0,00 a frame summed over 8 periods | 0
+after | clean | 1 | 3 / 3 | 0 ms | 943 (943) | 0,00 a frame summed over 7 periods | 0
+before | clean | 1 | 3 / 3 | 0 ms | 944 (944) | 0,00 a frame summed over 7 periods | 0
+after | polluted | 1 | 3 / 48 | 0 ms | 944 (944) | 0,00 a frame summed over 7 periods | 0
+before | polluted | 1 | 21 / 21 | 0 ms | 949 (949) | 0,00 a frame summed over 7 periods | 0
+before | clean | 2 | 3 / 3 | 0 ms | 944 (944) | 0,00 a frame summed over 7 periods | 0
+after | clean | 2 | 3 / 3 | 0 ms | 943 (943) | 0,00 a frame summed over 7 periods | 0
+before | polluted | 2 | 21 / 21 | 0 ms | 950 (950) | 0,00 a frame summed over 7 periods | 0
+after | polluted | 2 | 3 / 48 | 0 ms | 942 (942) | 0,00 a frame summed over 7 periods | 0
