@@ -231,6 +231,7 @@ bool Device::Create(const DeviceOptions& options) {
   enabled.features.depthClamp = supported.features.depthClamp;
   enabled.features.imageCubeArray = supported.features.imageCubeArray;
   enabled.features.shaderStorageImageWriteWithoutFormat = supported.features.shaderStorageImageWriteWithoutFormat;
+  storage_write_without_format_ = supported.features.shaderStorageImageWriteWithoutFormat;
   enabled.features.sampleRateShading = supported.features.sampleRateShading;
   // Diagnostics: ANY360_GPU_ROBUST=1 makes out-of-bounds buffer accesses defined (a lost device that this cures was
   // a shader reading or writing past a buffer).
@@ -596,6 +597,7 @@ bool CreateImageLayers(const Device& d, uint32_t width, uint32_t height, uint32_
     d.Name(VK_OBJECT_TYPE_IMAGE, uint64_t(out.image), name);
   }
   out.format = format;
+  out.usage = usage;
   out.width = width;
   out.height = height;
   out.layers = layers;

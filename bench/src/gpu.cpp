@@ -412,7 +412,8 @@ RunSummary BenchGpu::Summary() {
                   gpu_kind(vk::kGpuSampleResolves), gpu_kind(vk::kGpuDepthResolves), gpu_kind(vk::kGpuTextureCopies),
                   gpu_kind(vk::kGpuWriteBacks), gpu_kind(vk::kGpuOther));
     r.profile = line;
-    std::snprintf(line, sizeof(line), "; host occlusion queries %.1f", per(&vk::RendererStats::host_queries));
+    std::snprintf(line, sizeof(line), "; host occlusion queries %.1f; 2x as views: alias copies layers into layers %.1f", per(&vk::RendererStats::host_queries),
+                  per(&vk::RendererStats::view_alias_copies));
     r.profile += line;
   }
   // ANY360_DRAW_TIMING: the GPU's time by pixel shader over the run, the costliest first.

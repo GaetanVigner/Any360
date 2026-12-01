@@ -20,7 +20,6 @@
 #include <rex/string/buffer.h>
 
 namespace any360::gfx::vk {
-
 namespace {
 // Bytes a texel of a resolve image: the four-component 16-bit formats 8, the others 4.
 uint32_t ResolveElementBytes(VkFormat format) {
@@ -302,6 +301,7 @@ VulkanRenderer::~VulkanRenderer() {
   if (scale_pipeline_) f.vkDestroyPipeline(d, scale_pipeline_, nullptr);
   if (fixed16_pipeline_) f.vkDestroyPipeline(d, fixed16_pipeline_, nullptr);
   if (views_resolve_pipeline_) f.vkDestroyPipeline(d, views_resolve_pipeline_, nullptr);
+  if (views_resolve_any_pipeline_) f.vkDestroyPipeline(d, views_resolve_any_pipeline_, nullptr);
   if (fixed16_pipeline_layout_) f.vkDestroyPipelineLayout(d, fixed16_pipeline_layout_, nullptr);
   if (scale_pipeline_layout_) f.vkDestroyPipelineLayout(d, scale_pipeline_layout_, nullptr);
   if (scale_layout_) f.vkDestroyDescriptorSetLayout(d, scale_layout_, nullptr);
@@ -833,10 +833,13 @@ bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bott
     const int32_t source_top = int32_t(row - writer->row0) * row_height;
     const int32_t height = std::min({rows, int32_t(s.image.height) - top, int32_t(writer->image.height) - source_top});
     const int32_t width = int32_t(std::min(s.image.width, writer->image.width));
-    if (height > 0 && width > 0) {
+    if (height > 0 && width > 0 && AliasLayers(s, *writer, top, source_top, width, height)) {
+      ++stats_.edram_alias_copies;
+      copied = true;
+    } else if (height > 0 && width > 0) {
       // Between single-sample images: the writer's samples resolved over the rows (it keeps them), this one's dropped
       // (resolved first: nothing lost) when it has any.
-      DropSamples(s, top, top + height);
+      DropSamples(s, top, top + height, width >= int32_t(s.image.width));
       EndRendering();
       const VkCommandBuffer cb = Record();
       ResolveSamples(cb, *writer, 0, source_top, width, source_top + height);
@@ -859,6 +862,51 @@ bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bott
   }
   if (copied) target_memo_.valid = false;
   return copied || from_depth;
+}
+
+bool VulkanRenderer::AliasLayers(Surface& s, Surface& writer, int32_t top, int32_t source_top, int32_t width,
+                                 int32_t height) {
+  if (!s.views.image || !writer.views.image || s.views.format != writer.views.format) return false;
+  const int32_t sc = int32_t(scale_), pixel_rows = 2 * sc;
+  if (width < int32_t(s.image.width) || width > int32_t(writer.image.width) || top % pixel_rows || source_top % pixel_rows ||
+      height % pixel_rows) {
+    return false;
+  }
+  if (writer.StaleViews() && writer.views_stale[0] < source_top + height && writer.views_stale[1] > source_top) return false;
+  // What this one's layers hold newer after the copy: none of it newer in its rows.
+  const int32_t drawn[4] = {std::min(s.drawn[0], 0), std::min(s.drawn[1], top), std::max(s.drawn[2], width),
+                            std::max(s.drawn[3], top + height)};
+  if (s.StaleViews() && s.views_stale[0] < drawn[3] && s.views_stale[1] > drawn[1]) return false;
+  EndRendering();
+  const VkCommandBuffer cb = Record();
+  GpuMark(batch(), cb, kGpuSampleResolves);
+  const Functions& f = device_.fn();
+  VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+  barrier.srcStageMask = barrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+  barrier.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+  barrier.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+  VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+  dependency.memoryBarrierCount = 1;
+  dependency.pMemoryBarriers = &barrier;
+  f.vkCmdPipelineBarrier2(cb, &dependency);
+  const VkImageAspectFlags aspect =
+      s.key.depth ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+  Transition(cb, writer.views, writer.views_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, aspect);
+  Transition(cb, s.views, s.views_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspect);
+  // A layer's host rows are the pixel rows times the scale; both layers in one region.
+  VkImageCopy region{};
+  region.srcSubresource = region.dstSubresource = {aspect, 0, 0, 2};
+  region.srcOffset = {0, source_top / pixel_rows * sc, 0};
+  region.dstOffset = {0, top / pixel_rows * sc, 0};
+  region.extent = {uint32_t(width), uint32_t(height / pixel_rows * sc), 1};
+  f.vkCmdCopyImage(cb, writer.views.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, s.views.image,
+                   VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+  f.vkCmdPipelineBarrier2(cb, &dependency);
+  std::copy(drawn, drawn + 4, s.drawn);
+  int32_t* w = s.written;
+  w[0] = std::min(w[0], 0), w[1] = std::min(w[1], top), w[2] = std::max(w[2], width), w[3] = std::max(w[3], top + height);
+  ++stats_.view_alias_copies;
+  return true;
 }
 
 bool VulkanRenderer::SyncDepthIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
@@ -970,7 +1018,8 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
     write.pBufferInfo = &info;
     f.vkUpdateDescriptorSets(device_.device(), 1, &write, 0, nullptr);
   }
-  DropSamples(colour, colour_top, colour_top + height);  // its samples resolved first (nothing lost), as SyncAliases does
+  // Its samples resolved first (nothing lost), as SyncAliases does.
+  DropSamples(colour, colour_top, colour_top + height, width >= colour.image.width);
   EndRendering();
   const VkCommandBuffer cb = Record();
   // The depth surface's samples into its single-sample image (sample zero), then its depth and stencil copied out.
@@ -1184,11 +1233,15 @@ void VulkanRenderer::FreeSpareSamples(bool all) {
   }
 }
 
-void VulkanRenderer::DropSamples(Surface& s, int32_t top, int32_t bottom) {
+void VulkanRenderer::DropSamples(Surface& s, int32_t top, int32_t bottom, bool whole_rows) {
   if (s.views.image) {
-    // The rows are about to be written outside the layers: what the layers hold newer into them first, the layers
-    // loaded again before the next pass draws them.
-    if (s.drawn[2] > s.drawn[0]) {
+    // The rows are about to be written outside the layers, and loaded into them again before the next pass draws
+    // them. Rows the write replaces whole need nothing from the layers. What the layers hold newer goes into the rows
+    // first when the rows newer in the rows (those written, with any stale already) would reach it: the two sides
+    // never both hold newer rows. Apart, it stays in the layers, copied when something reads it (ResolveSamples).
+    if (whole_rows) ShrinkDrawn(s, INT32_MIN, top, INT32_MAX, bottom);
+    const int32_t stale_top = std::min(s.views_stale[0], top), stale_bottom = std::max(s.views_stale[1], bottom);
+    if (s.drawn[2] > s.drawn[0] && stale_bottom > s.drawn[1] && stale_top < s.drawn[3]) {
       EndRendering();
       ResolveSamples(Record(), s, INT32_MIN, INT32_MIN, INT32_MAX, INT32_MAX);
     }
@@ -4653,8 +4706,11 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   // Half-float images can take an exponent bias in place (ScaleOnGpu: a storage image).
   // So can k_16_16_16_16 ones, written by the conversion (Fixed16Pass).
   const bool fixed16 = format == VK_FORMAT_R16G16B16A16_UNORM;
+  // So can the images a 2x surface drawn as views is resolved into straight from its layers (below).
+  const bool views_candidate = views_resolve_ && surface.views.image && !surface.key.depth && sample_x == 1 && sample_y == 2;
+  const bool views_format = views_candidate && ViewsResolveFormat(format);
   const VkImageUsageFlags storage =
-      format == VK_FORMAT_R16G16B16A16_SFLOAT || fixed16 ? VK_IMAGE_USAGE_STORAGE_BIT : 0;
+      format == VK_FORMAT_R16G16B16A16_SFLOAT || fixed16 || views_format ? VK_IMAGE_USAGE_STORAGE_BIT : 0;
   if (!EnsureResolveImage(r, format, pitch * scale_, rows * scale_,
                           VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
                               storage)) {
@@ -4667,12 +4723,13 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   // A guest 2x surface drawn as views whose layers hold the rectangle (none of its rows written outside them since
   // they last matched): each host texel's two samples averaged straight from the layers, the bias with them, in one
   // compute pass; the layers are not copied into the rows (a transpose of every texel), nor blitted and scaled after.
-  // The destination takes storage writes: half-float ones (any other format copies through the rows as before).
+  // The destination takes storage writes: half-float, or another float or normalized format that takes them
+  // (ViewsResolveFormat), when its image was made with them; any other copies through the rows as before.
   const int32_t rows_top = y0 * 2 * s, rows_bottom = (y0 + int32_t(height)) * 2 * s;
-  const bool from_views = views_resolve_ && surface.views.image && !surface.key.depth && sample_x == 1 &&
-                          sample_y == 2 && format == VK_FORMAT_R16G16B16A16_SFLOAT &&
+  const bool any_format = format != VK_FORMAT_R16G16B16A16_SFLOAT;
+  const bool from_views = views_format && (r.image.usage & VK_IMAGE_USAGE_STORAGE_BIT) &&
                           !(surface.StaleViews() && surface.views_stale[0] < rows_bottom && surface.views_stale[1] > rows_top);
-  if (from_views && !ViewsResolvePass()) return false;
+  if (from_views && !ViewsResolvePass(any_format)) return false;
   if (bias || fixed16 || from_views) {
     if (!from_views && !(fixed16 ? Fixed16Pass() : ScalePass())) return false;
     if (depth_sets_ >= kDepthSets) Flush();
@@ -4712,7 +4769,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
     f.vkUpdateDescriptorSets(device_.device(), 2, writes, 0, nullptr);
     Transition(cb, surface.views, surface.views_layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
-    f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, views_resolve_pipeline_);
+    f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, any_format ? views_resolve_any_pipeline_ : views_resolve_pipeline_);
     f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_layout_, 0, 1, &set, 0, nullptr);
     // A layer's host rows are the guest pixel rows times the scale, as the destination's.
     struct {
@@ -6220,14 +6277,41 @@ bool VulkanRenderer::Fixed16Pass() {
   return true;
 }
 
-std::vector<uint32_t> BuildViewsResolveShader();  // views_resolve_shader.cpp
+std::vector<uint32_t> BuildViewsResolveShader(bool any_format);  // views_resolve_shader.cpp
 
-bool VulkanRenderer::ViewsResolvePass() {
-  if (views_resolve_pipeline_) return true;
+bool VulkanRenderer::ViewsResolveFormat(VkFormat format) {
+  if (format == VK_FORMAT_R16G16B16A16_SFLOAT) return true;
+  if (!device_.storage_write_without_format()) return false;
+  switch (format) {
+    case VK_FORMAT_R8G8B8A8_UNORM:
+    case VK_FORMAT_B8G8R8A8_UNORM:
+    case VK_FORMAT_A2B10G10R10_UNORM_PACK32:
+    case VK_FORMAT_A2R10G10B10_UNORM_PACK32:
+    case VK_FORMAT_B10G11R11_UFLOAT_PACK32:
+    case VK_FORMAT_R16G16_SFLOAT:
+    case VK_FORMAT_R32_SFLOAT:
+    case VK_FORMAT_R32G32_SFLOAT:
+    case VK_FORMAT_R32G32B32A32_SFLOAT:
+      break;
+    default:
+      return false;
+  }
+  const auto known = views_resolve_formats_.find(format);
+  if (known != views_resolve_formats_.end()) return known->second;
+  VkFormatProperties props{};
+  device_.fn().vkGetPhysicalDeviceFormatProperties(device_.physical(), format, &props);
+  const bool storage = (props.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) != 0;
+  views_resolve_formats_[format] = storage;
+  return storage;
+}
+
+bool VulkanRenderer::ViewsResolvePass(bool any_format) {
+  VkPipeline& pipeline = any_format ? views_resolve_any_pipeline_ : views_resolve_pipeline_;
+  if (pipeline) return true;
   if (!DepthPass()) return false;  // its set layout, pipeline layout and per-batch pools
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
-  const std::vector<uint32_t> code = BuildViewsResolveShader();
+  const std::vector<uint32_t> code = BuildViewsResolveShader(any_format);
   VkShaderModuleCreateInfo module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
   module_info.codeSize = code.size() * 4;
   module_info.pCode = code.data();
@@ -6239,7 +6323,7 @@ bool VulkanRenderer::ViewsResolvePass() {
   pipeline_info.stage.module = module;
   pipeline_info.stage.pName = "main";
   pipeline_info.layout = depth_pipeline_layout_;
-  const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &views_resolve_pipeline_);
+  const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &pipeline);
   f.vkDestroyShaderModule(d, module, nullptr);
   if (created != VK_SUCCESS) return Fail("views resolve pipeline");
   return true;

@@ -85,6 +85,7 @@ struct RendererStats {
   uint32_t view_loads = 0;             // 2x MSAA as views: surfaces' rows copied into their layers before a draw
   uint32_t view_resolves = 0;          // and their layers copied into their rows for a read
   uint64_t view_resolve_pixels = 0;    // the host pixels of those copies (both ways)
+  uint64_t view_alias_copies = 0;      // EDRAM alias copies from one surface's layers into another's (AliasLayers)
   uint64_t host_queries = 0;  // host occlusion queries begun: one for a guest query's consecutive draws in a command buffer
   uint32_t view_copies_by_rows = 0;    // of those, copies outside a batch (a region a pixel row's sample: slow)
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
@@ -461,7 +462,8 @@ class VulkanRenderer : public gfx::Renderer {
   // A surface back to one sample: its samples resolved, its multisampled image pooled once the batch has run (nothing
   // of it lost; the next surface of its size and format needing samples takes it, else freed after 2 s).
   // top, bottom: the host rows about to be written in its image (a surface drawn as views loads them again).
-  void DropSamples(Surface& surface, int32_t top = 0, int32_t bottom = INT32_MAX);
+  // `whole_rows`: the write that follows covers rows top to bottom across the surface's width.
+  void DropSamples(Surface& surface, int32_t top = 0, int32_t bottom = INT32_MAX, bool whole_rows = false);
   // A surface's multisampled image (not yet drawn into).
   bool CreateSamples(Surface& surface);
   // A surface drawn back at one sample given its samples again, when a clear over `area` is about to cover all it
@@ -485,6 +487,10 @@ class VulkanRenderer : public gfx::Renderer {
   // Rows within [skip_top, skip_bottom) (host rows) are left: the caller overwrites them whole.
   // `need_bottom`: the host rows the caller uses (depth under the rows below it is converted later, when needed).
   bool SyncAliases(Surface& surface, int32_t skip_top = 0, int32_t skip_bottom = 0, int32_t need_bottom = INT32_MAX);
+  // An EDRAM alias copy between two surfaces drawn as views (SyncAliases): `writer`'s layers into `s`'s, straight,
+  // when the writer's layers hold the rows and the copy replaces whole pixel rows of `s` that its rows do not hold
+  // newer. Neither's rows are touched; `s`'s layers hold the rows newer after it. False: nothing done.
+  bool AliasLayers(Surface& s, Surface& writer, int32_t top, int32_t source_top, int32_t width, int32_t height);
   // Whether a surface over shared EDRAM has rows another one wrote since it last held them: depth words over a colour
   // surface's rows above `need_bottom` (host rows), or rows a surface of its group wrote.
   bool AliasesNewer(const Surface* surface, int32_t need_bottom = INT32_MAX) const {
@@ -841,10 +847,15 @@ class VulkanRenderer : public gfx::Renderer {
   // k_16_16_16_16 targets resolved to k_16_16_16_16 textures on the GPU (fixed16_shader.cpp): the depth copy's set
   // layout (a sampled image, a storage image), when the device stores R16G16B16A16_UNORM in storage images.
   bool Fixed16Pass();
-  // The compute pass averaging a 2x surface's two layers into a half-float resolve image (the depth copy's set
-  // and pipeline layouts).
-  bool ViewsResolvePass();
+  // The compute pass averaging a 2x surface's two layers into a resolve image (the depth copy's set and pipeline
+  // layouts): half-float, or any format ViewsResolveFormat takes (`any_format`).
+  bool ViewsResolvePass(bool any_format);
+  // Whether a colour resolve image of `format` can be written by that pass: half-float, or a float or normalized
+  // colour format that takes storage writes, stored without a format in the shader.
+  bool ViewsResolveFormat(VkFormat format);
   VkPipeline views_resolve_pipeline_ = VK_NULL_HANDLE;
+  VkPipeline views_resolve_any_pipeline_ = VK_NULL_HANDLE;  // its destination of any storage format
+  std::map<VkFormat, bool> views_resolve_formats_;  // ViewsResolveFormat's answers
   bool fixed16_storage_ = false;
   VkPipelineLayout fixed16_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline fixed16_pipeline_ = VK_NULL_HANDLE;

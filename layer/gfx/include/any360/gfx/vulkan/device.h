@@ -63,6 +63,7 @@ class Device {
   const VkPhysicalDeviceProperties& properties() const { return properties_; }
   bool occlusion_query_precise() const { return occlusion_query_precise_; }  // exact sample counts
   bool storage_image_extended_formats() const { return storage_image_extended_formats_; }  // rgba16 storage images
+  bool storage_write_without_format() const { return storage_write_without_format_; }  // stores into any storage format
   bool fill_mode_non_solid() const { return fill_mode_non_solid_; }  // line and point polygon modes (wireframe)
   // After VK_ERROR_DEVICE_LOST: what the driver says faulted (VK_EXT_device_fault), or why it cannot say.
   std::string DescribeFault() const;
@@ -131,6 +132,7 @@ class Device {
   VkDeviceSize host_pointer_alignment_ = 0;
   uint32_t queue_family_ = 0;
   bool occlusion_query_precise_ = false;
+  bool storage_write_without_format_ = false;
   bool storage_image_extended_formats_ = false;
   bool fill_mode_non_solid_ = false;
   bool device_fault_ = false;
@@ -165,6 +167,7 @@ struct Image {
   VkFormat format = VK_FORMAT_UNDEFINED;
   uint32_t width = 0, height = 0;
   uint32_t layers = 1;  // array layers (the view covers them all: a 2D array view when more than one)
+  VkImageUsageFlags usage = 0;
 };
 // `alias`: another format of the same size views of the image may take (VK_FORMAT_UNDEFINED: none).
 bool CreateImage2D(const Device& d, uint32_t width, uint32_t height, VkFormat format, VkImageUsageFlags usage,

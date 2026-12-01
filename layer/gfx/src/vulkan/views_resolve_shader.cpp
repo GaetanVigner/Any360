@@ -6,7 +6,8 @@
 //
 //   layout(local_size_x = 8, local_size_y = 8) in;
 //   layout(set = 0, binding = 0) uniform texture2DArray layers;   // sample 0, then sample 1
-//   layout(set = 0, binding = 1, rgba16f) writeonly uniform image2D dest;
+//   layout(set = 0, binding = 1, rgba16f) writeonly uniform image2D dest;   // or no format (any_format: any colour
+//                                                                          // format that takes storage writes)
 //   layout(push_constant) uniform Region { ivec2 source; ivec2 dest_origin; uvec2 size; float scale; };
 //   void main() {
 //     uvec2 p = gl_GlobalInvocationID.xy;
@@ -23,11 +24,12 @@
 
 namespace any360::gfx::vk {
 
-std::vector<uint32_t> BuildViewsResolveShader() {
+std::vector<uint32_t> BuildViewsResolveShader(bool any_format) {
   spv::SpvBuildLogger logger;
   spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
   b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
   b.addCapability(spv::CapabilityShader);
+  if (any_format) b.addCapability(spv::CapabilityStorageImageWriteWithoutFormat);
 
   const spv::Id t_bool = b.makeBoolType();
   const spv::Id t_uint = b.makeUintType(32), t_int = b.makeIntType(32), t_float = b.makeFloatType(32);
@@ -42,7 +44,7 @@ std::vector<uint32_t> BuildViewsResolveShader() {
   const spv::Id layers = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_layers, "layers");
   b.addDecoration(layers, spv::DecorationDescriptorSet, 0);
   b.addDecoration(layers, spv::DecorationBinding, 0);
-  const spv::Id t_dest = b.makeImageType(t_float, spv::Dim2D, false, false, false, 2, spv::ImageFormatRgba16f);
+  const spv::Id t_dest = b.makeImageType(t_float, spv::Dim2D, false, false, false, 2, any_format ? spv::ImageFormatUnknown : spv::ImageFormatRgba16f);
   const spv::Id dest = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_dest, "dest");
   b.addDecoration(dest, spv::DecorationDescriptorSet, 0);
   b.addDecoration(dest, spv::DecorationBinding, 1);

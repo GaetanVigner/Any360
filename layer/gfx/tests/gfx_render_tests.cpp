@@ -9,6 +9,7 @@
 #include <limits>
 #include <cstdlib>
 #include <cstdio>
+#include <map>
 #include <cstring>
 #include <filesystem>
 #include <chrono>
@@ -3773,6 +3774,82 @@ int main(int argc, char** argv) {
     CHECK(failed == 0 && differ == 0 && pure_a > kSize * kSize / 4 && pure_b > kSize * kSize / 4 && mixed > 0);
     CHECK(direct[0][0] == 1 && backs[0][0] == 0 && direct[0][1] == 0 && backs[0][1] >= 1);
     CHECK(direct[1][0] == 1 && backs[1][0] == 0 && inside > kSize * kSize / 2 && inside_differ == 0);
+  }
+  // The same resolve of a k_8_8_8_8 2x surface (a format the pass stores without a format qualifier): two colours
+  // whose bytes sum to even numbers, so every average is a whole byte (no rounding rule involved). From the layers
+  // and through the rows, every word is the same at scale 1; the one from the layers copies nothing into the rows.
+  if (device.storage_write_without_format()) {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
+    const uint32_t tri = kVertices + 0x3200, rect = kVertices + 0x3300, dest = 0x1D0000;
+    const float colour_a[4] = {255 / 255.0f, 50 / 255.0f, 150 / 255.0f, 255 / 255.0f};
+    const float colour_b[4] = {51 / 255.0f, 200 / 255.0f, 100 / 255.0f, 127 / 255.0f};
+    std::vector<uint32_t> words[2];  // [through the rows]
+    uint32_t direct[2] = {}, backs[2] = {}, failed = 0;
+    for (const bool rows : {false, true}) {
+      set_env("ANY360_VIEWS_RESOLVE_ROWS", rows ? "1" : "");
+      vk::VulkanRenderer r2(device, g_memory, kMemory, 1);
+      CHECK(r2.Initialize());
+      set_env("ANY360_VIEWS_RESOLVE_ROWS", "");
+      CommandProcessor c(g_memory);
+      c.SetRenderer(&r2);
+      c.InitializeRingBuffer({}, kRing, 12);
+      Scene w{c};
+      std::memset(g_memory + dest, 0xCD, kSize * kSize * 4);
+      w.Defaults();
+      w.Reg(0x2000, kSize | 1u << 16);  // RB_SURFACE_INFO: pitch, 2x MSAA
+      w.Reg(0x2001, 0u << 16 | 1536);   // RB_COLOR_INFO: k_8_8_8_8 at tile 1536
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(colour_a[0]), Bits(colour_a[1]), Bits(colour_a[2]), Bits(colour_a[3])});
+      w.Vertices(0);
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(colour_b[0]), Bits(colour_b[1]), Bits(colour_b[2]), Bits(colour_b[3])});
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, tri | 3, 2u | 16u << 2});
+      w.DrawAuto(4, 3);  // a triangle list
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      // Control (colour 0, samples 0 and 1 averaged), base, pitch | height, info: endian 8-in-32, k_8_8_8_8.
+      w.Put({Type0(0x2318, 4), 4u << 4, dest, kSize | kSize << 16, 2u | 6u << 7});
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Run();
+      r2.WriteBackForTools(dest);
+      r2.WaitIdle();
+      for (uint32_t y = 0; y < kSize; ++y) {
+        for (uint32_t x = 0; x < kSize; ++x) {
+          uint32_t word;
+          std::memcpy(&word, g_memory + dest + vk::TiledOffset2D(int32_t(x), int32_t(y), kSize, 2), 4);
+          words[rows].push_back(word);
+        }
+      }
+      direct[rows] = r2.stats().view_direct_resolves;
+      backs[rows] = r2.stats().view_resolves;
+      failed += r2.stats().failed;
+    }
+    std::map<uint32_t, uint32_t> counts;
+    uint32_t differ = 0;
+    for (size_t i = 0; i < words[0].size(); ++i) {
+      differ += words[0][i] != words[1][i];
+      ++counts[words[0][i]];
+    }
+    uint32_t top[2] = {};
+    for (const auto& [word, n] : counts) {
+      if (n > top[0]) top[1] = top[0], top[0] = n;
+      else if (n > top[1]) top[1] = n;
+    }
+    std::printf("gfx_render_tests: 2x k_8_8_8_8 resolve from the layers: %u of %u words differ from the copy through the "
+                "rows (%zu distinct, the two colours %u and %u texels); %u resolves from the layers, %u copies into the "
+                "rows (%u failed)\n",
+                differ, kSize * kSize, counts.size(), top[0], top[1], direct[0], backs[0], failed);
+    CHECK(failed == 0 && differ == 0 && counts.size() >= 3 && top[1] > kSize * kSize / 4);
+    CHECK(direct[0] == 1 && backs[0] == 0 && direct[1] == 0 && backs[1] >= 1);
   }
   // The queue from two threads at once: one-time submits on a thread of their own while the renderer draws and its
   // submitter thread submits batches. Every submit succeeds and no draw fails (Device::queue_mutex: unguarded, two
