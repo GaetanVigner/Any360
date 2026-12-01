@@ -26,6 +26,13 @@
 //       imageStore(dest, dest + ivec2(p), floor(value * 65535.0 + 0.5) / 65535.0);
 //     }
 //   }
+//
+// `half_float`: the same pass for a half-float target into a half-float texture (dest rgba16f): a texel is the sum
+// of its pixel's samples times 2^bias / samples, in one pass (a blit then a scaling pass over the destination before).
+//
+//   vec4 sum = vec4(0);
+//   for (int k = 0; k < samples; ++k) sum += texelFetch(source, at + ivec2(k >> 1, k & 1) * scale, 0);
+//   imageStore(dest, dest + ivec2(p), sum * (bias / float(samples)));
 #include <cstdint>
 #include <vector>
 
@@ -34,7 +41,7 @@
 
 namespace any360::gfx::vk {
 
-std::vector<uint32_t> BuildFixed16ResolveShader() {
+std::vector<uint32_t> BuildFixed16ResolveShader(bool half_float) {
   spv::SpvBuildLogger logger;
   spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
   b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
@@ -55,7 +62,8 @@ std::vector<uint32_t> BuildFixed16ResolveShader() {
   const spv::Id source = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_source, "source");
   b.addDecoration(source, spv::DecorationDescriptorSet, 0);
   b.addDecoration(source, spv::DecorationBinding, 0);
-  const spv::Id t_dest = b.makeImageType(t_float, spv::Dim2D, false, false, false, 2, spv::ImageFormatRgba16);
+  const spv::Id t_dest = b.makeImageType(t_float, spv::Dim2D, false, false, false, 2,
+                                         half_float ? spv::ImageFormatRgba16f : spv::ImageFormatRgba16);
   const spv::Id dest = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_dest, "dest");
   b.addDecoration(dest, spv::DecorationDescriptorSet, 0);
   b.addDecoration(dest, spv::DecorationBinding, 1);
@@ -87,6 +95,7 @@ std::vector<uint32_t> BuildFixed16ResolveShader() {
   auto call = [&](int op, std::vector<spv::Id> args) { return b.createBuiltinCall(t_vec4, glsl, op, args); };
 
   const spv::Id sum = b.createVariable(spv::NoPrecision, spv::StorageClassFunction, t_ivec4, "sum");
+  const spv::Id sum_f = b.createVariable(spv::NoPrecision, spv::StorageClassFunction, t_vec4, "sum_f");
   const spv::Id gid = b.createLoad(global_id, spv::NoPrecision);
   const spv::Id p = b.createOp(spv::OpVectorShuffle, t_uvec2, std::vector<spv::IdImmediate>{{true, gid}, {true, gid}, {false, 0}, {false, 1}});
   const spv::Id size = member(2);
@@ -106,6 +115,7 @@ std::vector<uint32_t> BuildFixed16ResolveShader() {
                                      within);
     const spv::Id zero = b.makeIntConstant(0);
     b.createStore(b.makeCompositeConstant(t_ivec4, {zero, zero, zero, zero}), sum);
+    b.createStore(splat(0.0f), sum_f);
     for (int k = 0; k < 4; ++k) {  // at most four samples a pixel
       spv::Builder::If if_sample(b.createBinOp(spv::OpSLessThan, t_bool, b.makeIntConstant(k), samples),
                                  spv::SelectionControlMaskNone, b);
@@ -118,12 +128,24 @@ std::vector<uint32_t> BuildFixed16ResolveShader() {
                                         {true, b.createBinOp(spv::OpIAdd, t_ivec2, at, offset)},
                                         {false, spv::ImageOperandsLodMask},
                                         {true, zero}});
-      const spv::Id word = b.createUnaryOp(
-          spv::OpConvertFToS, t_ivec4,
-          call(GLSLstd450Floor, {exact(spv::OpFAdd, t_vec4, exact(spv::OpFMul, t_vec4, texel, splat(32767.0f)), splat(0.5f))}));
-      b.createStore(b.createBinOp(spv::OpIAdd, t_ivec4, b.createLoad(sum, spv::NoPrecision), word), sum);
+      if (half_float) {
+        b.createStore(exact(spv::OpFAdd, t_vec4, b.createLoad(sum_f, spv::NoPrecision), texel), sum_f);
+      } else {
+        const spv::Id word = b.createUnaryOp(
+            spv::OpConvertFToS, t_ivec4,
+            call(GLSLstd450Floor, {exact(spv::OpFAdd, t_vec4, exact(spv::OpFMul, t_vec4, texel, splat(32767.0f)), splat(0.5f))}));
+        b.createStore(b.createBinOp(spv::OpIAdd, t_ivec4, b.createLoad(sum, spv::NoPrecision), word), sum);
+      }
       if_sample.makeEndIf();
     }
+    if (half_float) {
+      const spv::Id count = b.createUnaryOp(spv::OpConvertSToF, t_float, samples);
+      const spv::Id factor = exact(spv::OpFDiv, t_float, member(6), count);
+      const spv::Id value = exact(spv::OpFMul, t_vec4, b.createLoad(sum_f, spv::NoPrecision),
+                                  b.createCompositeConstruct(t_vec4, {factor, factor, factor, factor}));
+      const spv::Id to = b.createBinOp(spv::OpIAdd, t_ivec2, member(1), b.createUnaryOp(spv::OpBitcast, t_ivec2, p));
+      b.createNoResultOp(spv::OpImageWrite, {b.createLoad(dest, spv::NoPrecision), to, value});
+    } else {
     const spv::Id count = b.createUnaryOp(spv::OpConvertSToF, t_float, samples);
     const spv::Id average = exact(spv::OpFDiv, t_vec4, b.createUnaryOp(spv::OpConvertSToF, t_vec4, b.createLoad(sum, spv::NoPrecision)),
                                   b.createCompositeConstruct(t_vec4, {count, count, count, count}));
@@ -140,6 +162,7 @@ std::vector<uint32_t> BuildFixed16ResolveShader() {
                                 splat(65535.0f));
     const spv::Id to = b.createBinOp(spv::OpIAdd, t_ivec2, member(1), b.createUnaryOp(spv::OpBitcast, t_ivec2, p));
     b.createNoResultOp(spv::OpImageWrite, {b.createLoad(dest, spv::NoPrecision), to, unorm});
+    }
   }
   if_inside.makeEndIf();
   b.makeReturn(true);

@@ -843,6 +843,7 @@ int main(int argc, char** argv) {
       const float zero[4] = {};
       CHECK(renderer.ClearColor(key, zero));
       const uint32_t biased_before = renderer.stats().resolves_biased_on_gpu;
+      const uint64_t one_pass_before = renderer.stats().half_bias_resolves;
       scenario("k_16_16_16_16_FLOAT resolve with bias", nullptr, [&] {
         s.Reg(0x2001, 7u << 16 | 1536);
         s.Vertices(0);
@@ -866,9 +867,11 @@ int main(int argc, char** argv) {
         }
       }
       const uint32_t on_gpu = renderer.stats().resolves_biased_on_gpu - biased_before;
-      std::printf("gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 64x64 (%u on the GPU): %u wrong halves\n",
-                  on_gpu, wrong);
-      CHECK(wrong == 0 && on_gpu == 1);
+      const uint64_t one_pass = renderer.stats().half_bias_resolves - one_pass_before;
+      std::printf("gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 64x64 (%u on the GPU, %llu in one pass): "
+                  "%u wrong halves\n",
+                  on_gpu, (unsigned long long)one_pass, wrong);
+      CHECK(wrong == 0 && on_gpu == 1 && one_pass == 1);
     }
     // The same on the GPU (ScaleOnGpu): a 256x256 k_16_16_16_16_FLOAT surface (512 KB: not read back), cleared to the
     // values, resolved 70 times in one batch, more than the batch's pool has sets (kDepthSets, 64): the batch

@@ -85,6 +85,7 @@ struct RendererStats {
   uint32_t view_loads = 0;             // 2x MSAA as views: surfaces' rows copied into their layers before a draw
   uint32_t view_resolves = 0;          // and their layers copied into their rows for a read
   uint64_t view_resolve_pixels = 0;    // the host pixels of those copies (both ways)
+  uint64_t half_bias_resolves = 0;     // half-float resolves with an exponent bias, in one compute pass
   uint64_t view_alias_copies = 0;      // EDRAM alias copies from one surface's layers into another's (AliasLayers)
   uint64_t host_queries = 0;  // host occlusion queries begun: one for a guest query's consecutive draws in a command buffer
   uint32_t view_copies_by_rows = 0;    // of those, copies outside a batch (a region a pixel row's sample: slow)
@@ -482,6 +483,7 @@ class VulkanRenderer : public gfx::Renderer {
   bool views_2x_ = true;
   // Colour resolves of a surface drawn as views read its layers (ANY360_VIEWS_RESOLVE_ROWS=1: through its rows, A/B).
   bool views_resolve_ = true;
+  bool half_bias_one_pass_ = true;  // ANY360_HALF_BIAS_TWO_PASSES=1: a blit then ScaleOnGpu (A/B)
   // Before a surface is read or drawn: what the surfaces over the same EDRAM wrote since it last did, copied into it
   // at their rows (their samples first resolved and dropped, its own too). True when something was copied.
   // Rows within [skip_top, skip_bottom) (host rows) are left: the caller overwrites them whole.
@@ -846,7 +848,8 @@ class VulkanRenderer : public gfx::Renderer {
   VkPipeline scale_pipeline_ = VK_NULL_HANDLE;
   // k_16_16_16_16 targets resolved to k_16_16_16_16 textures on the GPU (fixed16_shader.cpp): the depth copy's set
   // layout (a sampled image, a storage image), when the device stores R16G16B16A16_UNORM in storage images.
-  bool Fixed16Pass();
+  // `half_float`: its variant resolving a half-float target into a half-float image with the bias, in one pass.
+  bool Fixed16Pass(bool half_float = false);
   // The compute pass averaging a 2x surface's two layers into a resolve image (the depth copy's set and pipeline
   // layouts): half-float, or any format ViewsResolveFormat takes (`any_format`).
   bool ViewsResolvePass(bool any_format);
@@ -859,6 +862,7 @@ class VulkanRenderer : public gfx::Renderer {
   bool fixed16_storage_ = false;
   VkPipelineLayout fixed16_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline fixed16_pipeline_ = VK_NULL_HANDLE;
+  VkPipeline half_resolve_pipeline_ = VK_NULL_HANDLE;  // Fixed16Pass(true)
   static constexpr uint32_t kDepthSets = 64;
   uint32_t depth_sets_ = 0;
   std::map<uint32_t, Resolved> resolved_;

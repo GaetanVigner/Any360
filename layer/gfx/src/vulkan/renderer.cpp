@@ -300,6 +300,7 @@ VulkanRenderer::~VulkanRenderer() {
   DestroyBuffer(device_, view_rows_buffer_);
   if (scale_pipeline_) f.vkDestroyPipeline(d, scale_pipeline_, nullptr);
   if (fixed16_pipeline_) f.vkDestroyPipeline(d, fixed16_pipeline_, nullptr);
+  if (half_resolve_pipeline_) f.vkDestroyPipeline(d, half_resolve_pipeline_, nullptr);
   if (views_resolve_pipeline_) f.vkDestroyPipeline(d, views_resolve_pipeline_, nullptr);
   if (views_resolve_any_pipeline_) f.vkDestroyPipeline(d, views_resolve_any_pipeline_, nullptr);
   if (fixed16_pipeline_layout_) f.vkDestroyPipelineLayout(d, fixed16_pipeline_layout_, nullptr);
@@ -370,6 +371,7 @@ bool VulkanRenderer::Initialize() {
   MeasureTickRate();  // the diagnostics' clock rate, once
   if (const char* rows = std::getenv("ANY360_2X_AS_ROWS"); rows && *rows == '1') views_2x_ = false;  // A/B
   if (const char* rows = std::getenv("ANY360_VIEWS_RESOLVE_ROWS"); rows && *rows == '1') views_resolve_ = false;  // A/B
+  if (const char* two = std::getenv("ANY360_HALF_BIAS_TWO_PASSES"); two && *two == '1') half_bias_one_pass_ = false;  // A/B
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
   // Compute too: a memory-exporting vertex shader without rasterization runs as a compute dispatch.
@@ -4730,8 +4732,10 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   const bool from_views = views_format && (r.image.usage & VK_IMAGE_USAGE_STORAGE_BIT) &&
                           !(surface.StaleViews() && surface.views_stale[0] < rows_bottom && surface.views_stale[1] > rows_top);
   if (from_views && !ViewsResolvePass(any_format)) return false;
+  // A half-float resolve with a bias: the samples averaged and scaled into the destination in one compute pass.
+  const bool half_bias = half_bias_one_pass_ && bias && !from_views && format == VK_FORMAT_R16G16B16A16_SFLOAT;
   if (bias || fixed16 || from_views) {
-    if (!from_views && !(fixed16 ? Fixed16Pass() : ScalePass())) return false;
+    if (!from_views && !(fixed16 || half_bias ? Fixed16Pass(half_bias) : ScalePass())) return false;
     if (depth_sets_ >= kDepthSets) Flush();
   }
   // After the draws in the batch: the surface's samples over the rectangle into the destination's texels, one sample
@@ -4790,8 +4794,9 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
     done.pMemoryBarriers = &written;
     f.vkCmdPipelineBarrier2(cb, &done);
     ++stats_.view_direct_resolves;
-  } else if (fixed16) {
-    // The samples averaged and converted in a compute pass (the CPU path's words), the bias with them.
+  } else if (fixed16 || half_bias) {
+    // The samples averaged (and for k_16_16_16_16 converted: the CPU path's words) in a compute pass, the bias with
+    // them.
     VkDescriptorSet set = VK_NULL_HANDLE;
     VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
     alloc.descriptorPool = batch().depth_pool;
@@ -4812,7 +4817,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
     f.vkUpdateDescriptorSets(device_.device(), 2, writes, 0, nullptr);
     Transition(cb, surface.image, surface.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
-    f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fixed16_pipeline_);
+    f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, half_bias ? half_resolve_pipeline_ : fixed16_pipeline_);
     f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fixed16_pipeline_layout_, 0, 1, &set, 0, nullptr);
     struct {
       int32_t source[2], dest[2];
@@ -4828,7 +4833,11 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
            std::ldexp(1.0f, bias)};
     f.vkCmdPushConstants(cb, fixed16_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
     f.vkCmdDispatch(cb, (width * uint32_t(s) + 7) / 8, (height * uint32_t(s) + 7) / 8, 1);
-    ++stats_.resolves_fixed16_on_gpu;
+    if (half_bias) {
+      ++stats_.half_bias_resolves, ++stats_.resolves_biased_on_gpu;
+    } else {
+      ++stats_.resolves_fixed16_on_gpu;
+    }
   } else {
   Transition(cb, surface.image, surface.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -4875,7 +4884,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
       f.vkCmdCopyImage(cb, r.image.image, VK_IMAGE_LAYOUT_GENERAL, r.image.image, VK_IMAGE_LAYOUT_GENERAL, 1, &column);
     }
   }
-  if (bias && !fixed16 && !from_views &&
+  if (bias && !fixed16 && !from_views && !half_bias &&
       !ScaleOnGpu(cb, r.image, r.layout, dx0 * s, dy0 * s, width * uint32_t(s), height * uint32_t(s), bias)) {
     return false;
   }
@@ -6248,23 +6257,26 @@ bool VulkanRenderer::ScaleOnGpu(VkCommandBuffer cb, Image& image, VkImageLayout&
   return true;
 }
 
-std::vector<uint32_t> BuildFixed16ResolveShader();  // fixed16_shader.cpp
+std::vector<uint32_t> BuildFixed16ResolveShader(bool half_float);  // fixed16_shader.cpp
 
-bool VulkanRenderer::Fixed16Pass() {
-  if (fixed16_pipeline_) return true;
+bool VulkanRenderer::Fixed16Pass(bool half_float) {
+  VkPipeline& pipeline = half_float ? half_resolve_pipeline_ : fixed16_pipeline_;
+  if (pipeline) return true;
   if (!DepthPass()) return false;  // its set layout and per-batch pools
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
-  const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 44};
-  VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
-  pipeline_layout_info.setLayoutCount = 1;
-  pipeline_layout_info.pSetLayouts = &depth_layout_;
-  pipeline_layout_info.pushConstantRangeCount = 1;
-  pipeline_layout_info.pPushConstantRanges = &push;
-  if (f.vkCreatePipelineLayout(d, &pipeline_layout_info, nullptr, &fixed16_pipeline_layout_) != VK_SUCCESS) {
-    return Fail("fixed16 resolve pipeline layout");
+  if (!fixed16_pipeline_layout_) {
+    const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 44};
+    VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+    pipeline_layout_info.setLayoutCount = 1;
+    pipeline_layout_info.pSetLayouts = &depth_layout_;
+    pipeline_layout_info.pushConstantRangeCount = 1;
+    pipeline_layout_info.pPushConstantRanges = &push;
+    if (f.vkCreatePipelineLayout(d, &pipeline_layout_info, nullptr, &fixed16_pipeline_layout_) != VK_SUCCESS) {
+      return Fail("fixed16 resolve pipeline layout");
+    }
   }
-  const std::vector<uint32_t> code = BuildFixed16ResolveShader();
+  const std::vector<uint32_t> code = BuildFixed16ResolveShader(half_float);
   VkShaderModuleCreateInfo module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
   module_info.codeSize = code.size() * 4;
   module_info.pCode = code.data();
@@ -6276,7 +6288,7 @@ bool VulkanRenderer::Fixed16Pass() {
   pipeline_info.stage.module = module;
   pipeline_info.stage.pName = "main";
   pipeline_info.layout = fixed16_pipeline_layout_;
-  const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &fixed16_pipeline_);
+  const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &pipeline);
   f.vkDestroyShaderModule(d, module, nullptr);
   if (created != VK_SUCCESS) return Fail("fixed16 resolve pipeline");
   return true;
