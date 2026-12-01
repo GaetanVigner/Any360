@@ -1,0 +1,10 @@
+582 falls off its end
+558 opcode 31 xo 6
+69 vector opcode 4 word 004030C
+46 vector vupkd3d128
+27 jump table at X without a bound check
+26 vector vslw128
+19 r1 saved to or loaded from memory off the stack at X (setjmp / longjmp)
+16 vector vrefp128
+10 vector opcode 4 word 1A00080
+7 vector stvrx128

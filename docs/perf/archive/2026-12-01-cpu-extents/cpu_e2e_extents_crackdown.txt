@@ -1,0 +1,1 @@
+cpu_e2e_tests: crackdown, 400 functions (71060 instructions) of the 24841 both versions take, 25600 runs (3158 stopped at 16384 steps or 256 calls deep), 3038800 indirect calls, 154872 import calls, 29276 traps, 458 global lock checks / enters / leaves 458 / 458, 0 time base reads: all match the reference

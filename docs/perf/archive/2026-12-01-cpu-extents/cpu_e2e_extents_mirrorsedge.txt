@@ -1,0 +1,1 @@
+cpu_e2e_tests: mirrorsedge, 400 functions (78901 instructions) of the 47922 both versions take, 25600 runs (5340 stopped at 16384 steps or 256 calls deep), 5789900 indirect calls, 2276314 import calls, 298 traps, 1170836 global lock checks / enters / leaves 1170836 / 1170836, 588 time base reads: all match the reference

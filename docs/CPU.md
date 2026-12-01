@@ -16,25 +16,25 @@ memory), with ReXGlue's recompilation kept only as the oracle its output is comp
 Whole functions are what a title can run translated, so the share that counts is theirs: a function is translated
 only when all its instructions are covered and every function it calls is translated too.
 
-| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) |
-| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% |
-| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) |
-| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% |
-| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 |
+| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) |
+| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% |
+| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) |
+| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% |
+| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 |
 | their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% |
 
-The last column counts strictly (a function with all its callees, to a fixpoint; `vmx128-1` so counted: 31,436 and
-16,257); since the call-cycle fix, `translate_tree` takes exactly those functions (before it, a cycle member could stay
-translated after its partner failed).
+The extents column is the function bounds found from the code (below, "Beside the instructions"), on top of everything
+before it: the instruction count of the function tables had cut short or broken up most functions with a `nop`, a jump
+table or code a branch jumps over. The `mffs` column counts strictly (a function with all its callees, to a fixpoint;
+`vmx128-1` so counted: 31,436 and 16,257); since the call-cycle fix, `translate_tree` takes exactly those functions
+(before it, a cycle member could stay translated after its partner failed).
 
 What keeps the other functions out, by the calls from otherwise translated functions it blocks (Mirror's Edge, after
-the scalar rest): functions that run into the next one (2,998), the vector unit (1,115; VMX128, opcode 4: `lvx128`,
-`stvx128` ...), branches out of the function to anywhere but a function start (648; into the middle of another
-function), jump tables whose targets are not labels of the function (219), words that are not instructions (154;
-data in the code), `mffs` (27). The scalar rest took in the atomics of the global-lock sections (`lwarx` / `stwcx.`):
-together with the runtime hooks they let most of Mirror's Edge's lock-holding code through.
+the extents): blocks that end without a branch (582; most end in a call to a function that does not return, which the
+recompilation lets fall off the C function), `lvsl` (558) and the rest of the vector unit (`vupkd3d128` 46, `vslw128`
+26, `vrefp128` 16 ...), jump tables without a bound check (27), setjmp / longjmp and their callers (19).
 
 The vector batch (vmx128-1) covers 51 of the 138 vector mnemonics the titles use, 93.9% of their vector occurrences.
 The whole-function share grows less than that: most functions with vector code also hold scalar instructions other
@@ -126,12 +126,22 @@ Beside the instructions:
   `clrlwi` index,n: 2^(32 - n)), the table read up to the first entry that is not a word-aligned address in the image
   at or after the function's start (none: a tail call through ctr). Over every `bctr` of Mirror's Edge (1,264) and
   Crackdown (1,319) this gives the recompilation's switch (same index register, same targets) or its tail call,
-  except for the tables without a bound check (10 in each title), which are left out (the function is not
-  translated): their entry count is a guess on both sides.
-- A function whose jump table reaches past its listed end (the function tables come from the image's `.pdata`, which
-  leaves out-of-line case blocks out) takes them in, as the recompilation does: it ends at the first unconditional
-  branch after its last table target, never past the next listed function's start. Words in between that nothing
-  branches to are translated as code no label reaches.
+  except for the tables without a bound check (10 in each title) and the one read shorter than its bound check
+  (Crackdown), which are left out (the function is not translated): their entry count is a guess on both sides, or an
+  index within the bound has no code to go to.
+- A function's instructions are found from its code (`discover`), as the recompilation finds them: from the entry, a
+  block runs to a `blr`, an unconditional branch, a `bctr` or a word 0 / 0xFFFFFFFF, and every internal branch or
+  jump table target starts a block. A target is internal when it lies within the function's `.pdata` length (read
+  from the image's PE headers; without `.pdata`, its code region: the executable sections cut at two or more words
+  0 / 0xFFFFFFFF) and is no other function's start; a jump table target past that end extends it to the target + 4.
+  The instructions are translated in address order, words no block reaches left out. The function table gives only
+  the starts. Over every function of Mirror's Edge and Crackdown this gives the recompilation's instructions and
+  labels, but for the refused jump tables and three data words the tables list as functions.
+- A block that does not end in a branch (the function's last, or one followed by words no block reaches) leaves the
+  function out: the recompilation lets its C function end there or run into the next block, the PowerPC does not.
+- A function that stores r1 to, or loads it from, memory other than the stack (setjmp, longjmp) is left out, and so
+  are its callers: its second return, or its return to another frame, is not a structured call. The recompilation
+  replaces calls to them with `ppc_setjmp` / `ppc_longjmp` from a per-title config.
 - Each `switch` case is a label of the function: a table entry outside it or on another function's start leaves the
   function out.
 
@@ -233,6 +243,10 @@ reference has those statements (12).
 
 ## Tests
 
+- `tools/test_ppc_discover.py` (run by the suite): the function discovery on a made-up image (PE headers, `.text`,
+  `.pdata`): blocks and the words left out, tail calls to a function inside and outside the range, the `.pdata` and
+  the code region bounds, case blocks past `.pdata`, a table shorter than its bound check, setjmp / longjmp, a block
+  that falls off; the translation of each.
 - `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (159 cases, encoded words ending in `blr`; `import`
   lines make addresses import thunks for the cases) translated at build time, against the ISA's definition of the
   same instructions written by hand in the test (Power ISA 2.06 Book I; VMX128 as the Xbox 360's vector unit defines
@@ -291,6 +305,7 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-11-27-cpu-scalar-rest](perf/archive/2026-11-27-cpu-scalar-rest/),
 [perf/archive/2026-11-27-cpu-vmx128-1](perf/archive/2026-11-27-cpu-vmx128-1/),
 [perf/archive/2026-11-28-cpu-e2e-coverage](perf/archive/2026-11-28-cpu-e2e-coverage/),
-[perf/archive/2026-12-01-cpu-scalar-rest-2](perf/archive/2026-12-01-cpu-scalar-rest-2/) and
-[perf/archive/2026-12-01-cpu-vmx128-2](perf/archive/2026-12-01-cpu-vmx128-2/) (NOTES.md), and indexed in
+[perf/archive/2026-12-01-cpu-scalar-rest-2](perf/archive/2026-12-01-cpu-scalar-rest-2/),
+[perf/archive/2026-12-01-cpu-vmx128-2](perf/archive/2026-12-01-cpu-vmx128-2/) and
+[perf/archive/2026-12-01-cpu-extents](perf/archive/2026-12-01-cpu-extents/) (NOTES.md), and indexed in
 [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

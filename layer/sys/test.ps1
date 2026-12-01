@@ -218,6 +218,8 @@ try {
     Invoke-PythonTest 'test_cpu_e2e.py' 'tools_cpu_e2e_tests'
     # The CPU translator's function selection: a call cycle with a failing member drops the cycle (tools/ppc_translate.py).
     Invoke-PythonTest 'test_ppc_translate.py' 'tools_ppc_translate_tests'
+    # The CPU translator's function discovery on a made-up image (tools/ppc_translate.py).
+    Invoke-PythonTest 'test_ppc_discover.py' 'tools_ppc_discover_tests'
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }

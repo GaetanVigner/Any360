@@ -1,0 +1,22 @@
+main before this batch (0b02103, scalar rest; imports with --xex):
+mirrorsedge 30907 53832 57.4% 1069636 3276176 32.6%
+crackdown 14832 41219 36.0% 464339 2667844 17.4%
+this batch:
+mirrorsedge 49403 53832 91.8% 2558552 3276176 78.1%
+crackdown 26422 41219 64.1% 1133785 2667844 42.5%
+
+after the rebase on vmx128-1, the e2e coverage batch and mffs / mtfsf (0e6be71):
+before:
+mirrorsedge 31457 53832 58.4% 1083901 3276176 33.1%
+crackdown 16265 41219 39.5% 570305 2667844 21.4%
+this batch:
+mirrorsedge 50362 53832 93.6% 2631592 3276176 80.3%
+crackdown 28974 41219 70.3% 1378583 2667844 51.7%
+
+after the rebase on vmx128-2 (2d9f63e):
+before:
+mirrorsedge 31519 53832 58.6% 1090291 3276176 33.3%
+crackdown 16489 41219 40.0% 593840 2667844 22.3%
+this batch:
+mirrorsedge 50787 53832 94.3% 2684152 3276176 81.9%
+crackdown 29557 41219 71.7% 1453197 2667844 54.5%

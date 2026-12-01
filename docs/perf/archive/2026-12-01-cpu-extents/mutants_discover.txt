@@ -1,0 +1,10 @@
+caught: table targets do not extend the end | FAIL: F2 blocks with its case blocks: ['0x82001100', '0x82001104', '0x82001108', '0x8200110c', '0x82001110', '0x82001114', '0x82001118', '0x8200111c', '0x82001120', '0x82001124']
+caught: another function start counts as internal | test_ppc_discover: 1 failing checks
+caught: conditional target not followed | \AppData\Local\Temp\tmpky91r4n4\ppc_translate.py", line 556
+    else:
+    ^
+IndentationError: expected an indented block
+caught: no .pdata end (region end always) | test_ppc_discover: 1 failing checks
+caught: short tables kept | test_ppc_discover: 1 failing checks
+caught: unconditional branch does not end a block | test_ppc_discover: 1 failing checks
+discovery mutants: 6 of 6 caught

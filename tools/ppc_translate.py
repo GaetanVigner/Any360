@@ -1028,15 +1028,139 @@ class Instruction:
 
 
 def decode_function(image, address, count, image_base=IMAGE_BASE):
-    start = address - image_base
-    words = struct.unpack(f'>{count}I', image[start:start + 4 * count])
-    instructions = [Instruction(address + 4 * i, w) for i, w in enumerate(words)]
+    return decode_at(image, [address + 4 * i for i in range(count)], image_base)
+
+
+def decode_at(image, addresses, image_base=IMAGE_BASE):
+    """The instructions at addresses (the function's start first), bctr resolved to its jump table. A function that
+    stores r1 to, or loads it from, memory other than the stack (setjmp, longjmp: a return that is not structured) raises
+    Unsupported."""
+    words = [word_at(image, image_base, a) for a in addresses]
+    for a, w in zip(addresses, words):
+        if w >> 26 in (32, 36, 58, 62) and (w >> 21) & 31 == 1 and (w >> 16) & 31 != 1:
+            raise Unsupported(f'r1 saved to or loaded from memory off the stack at {a:08X} (setjmp / longjmp)')
+    instructions = [Instruction(a, w) for a, w in zip(addresses, words)]
     for i in instructions:
         if i.word == BCTR:
-            table = jump_table(image, image_base, i.address, address)
+            table = jump_table(image, image_base, i.address, addresses[0])
             if table:
                 i.set_table(*table)
     return instructions
+
+
+_layouts = {}
+
+
+def layout(image):
+    """The image's `.pdata` function lengths in bytes ({start: bytes}) and its code regions (sorted (start, end) runs of
+    its executable sections between two or more words 0 or 0xFFFFFFFF), from its PE headers; an image without them is
+    one executable section without `.pdata`. Read once an image."""
+    cached = _layouts.get(id(image))
+    if cached and cached[0] is image:
+        return cached[1:]
+    lengths, sections = {}, []
+    if image[:2] == b'MZ':
+        pe = struct.unpack_from('<I', image, 0x3C)[0]
+        count, optional = struct.unpack_from('<H', image, pe + 6)[0], struct.unpack_from('<H', image, pe + 20)[0]
+        for n in range(count):
+            header = pe + 24 + optional + 40 * n
+            name = image[header:header + 8].rstrip(b'\0')
+            size, va = struct.unpack_from('<II', image, header + 8)
+            flags = struct.unpack_from('<I', image, header + 36)[0]
+            if name == b'.pdata':
+                for k in range(size // 8):
+                    begin, data = struct.unpack_from('>II', image, va + 8 * k)
+                    if begin:
+                        lengths[begin] = 4 * max(1, (data >> 8) & 0x3FFFFF)
+            if flags & 0x20000000:
+                sections.append((va, size))
+    else:
+        sections.append((0, len(image) & ~3))
+    regions = []
+    for va, size in sections:
+        words = struct.unpack_from(f'>{size // 4}I', image, va)
+        first, nulls = None, 0
+        for k, w in enumerate(words):
+            if w in (0, 0xFFFFFFFF):
+                nulls += 1
+                if first is not None and nulls == 2:
+                    regions.append((IMAGE_BASE + va + 4 * first, IMAGE_BASE + va + 4 * (k - 1)))
+                    first = None
+            else:
+                if first is None:
+                    first = k
+                nulls = 0
+        if first is not None:
+            regions.append((IMAGE_BASE + va + 4 * first, IMAGE_BASE + va + size))
+    regions.sort()
+    _layouts[id(image)] = (image, lengths, regions, [r[0] for r in regions])
+    return lengths, regions, [r[0] for r in regions]
+
+
+def branch_target(w, address):
+    op = w >> 26
+    if op == 18:
+        return (s26(w) + (0 if w & 2 else address)) & 0xFFFFFFFF
+    if op == 16:
+        return (s14(w) + (0 if w & 2 else address)) & 0xFFFFFFFF
+    return None
+
+
+def discover(image, starts, entry):
+    """The addresses of a function's instructions, in order, as its blocks reach them from its entry: a block runs from
+    its start to a return, an unconditional branch, a bctr or a word 0 or 0xFFFFFFFF, and every internal branch or
+    jump table target starts one. A target is internal when it lies in the function (its `.pdata` length, else its
+    code region) and is no other function's start; a jump table target past that end extends it. A conditional
+    branch's fall-through continues its block. Raises Unsupported outside the image's code regions."""
+    lengths, regions, region_starts = layout(image)
+    k = bisect.bisect_right(region_starts, entry) - 1
+    if k < 0 or not regions[k][0] <= entry < regions[k][1]:
+        raise Unsupported(f'function {entry:08X} outside the code regions')
+    region_end = regions[k][1]
+    end = entry + lengths[entry] if entry in lengths else region_end
+    visited, queued, work = set(), {entry}, [entry]
+
+    def internal(x):
+        return entry <= x < end and (x == entry or x not in starts)
+
+    def queue(x):
+        if x not in visited and x not in queued:
+            queued.add(x)
+            work.append(x)
+
+    while work:
+        address = work.pop()
+        while entry <= address < end and address not in visited:
+            w = word_at(image, IMAGE_BASE, address)
+            visited.add(address)
+            op, xo = w >> 26, (w >> 1) & 0x3FF
+            if op in (16, 18) or (op == 19 and xo in (16, 528)):
+                conditional = (op == 16 and (w >> 21) & 0x14 != 0x14) or (op == 19 and (w >> 21) & 31 != 20)
+                target = branch_target(w, address)
+                if w & 1 or (op == 19 and conditional):
+                    pass
+                elif w == 0x4E800020:
+                    break
+                elif op == 19 and xo == 528:
+                    table = jump_table(image, IMAGE_BASE, address, entry)
+                    for x in table[1] if table else ():
+                        if x != entry and x in starts:
+                            continue
+                        if end <= x < region_end:
+                            end = x + 4
+                        queue(x)
+                    break
+                elif conditional:
+                    if internal(target):
+                        queue(target)
+                else:
+                    if target is not None and internal(target):
+                        queue(target)
+                    break
+            if w in (0, 0xFFFFFFFF):
+                break
+            address += 4
+    return sorted(visited)
 
 
 def word_at(image, image_base, address):
@@ -1097,7 +1221,7 @@ def jump_table(image, image_base, bctr, function_start):
     and the `lis` / `addi` (or `ori`) pairs of the base (between the load and `mtctr`) and of the table (before the
     load). The entries are read up to the bound check's count (table_bound), stopping at the first that is not a
     word-aligned address in the image at or after the function's start; with none, it is a tail call. A table without
-    a bound check, or with an entry on a word 0 or 0xFFFFFFFF, raises Unsupported."""
+    a bound check, shorter than it, or with an entry on a word 0 or 0xFFFFFFFF, raises Unsupported."""
     ctr = index = final = None
     table = base = 0
     pending = {}
@@ -1180,6 +1304,8 @@ def jump_table(image, image_base, bctr, function_start):
         return None
     if count is None:
         raise Unsupported(f'jump table at {bctr:08X} without a bound check')
+    if len(targets) < count:
+        raise Unsupported(f'jump table at {bctr:08X} shorter than its bound check')
     return final, targets
 
 
@@ -1272,17 +1398,18 @@ def find_import(image, address, libraries):
     return (libraries[library], first & 0xFFFF) if library < len(libraries) else None
 
 
-def tail_calls(instructions, end, starts, helpers=None, imports=None):
-    """The branches (not calls) of a function to another function's start: inside the function's range only when a
-    function starts there, a branch to its own start being a loop."""
+def tail_calls(instructions, starts, helpers=None, imports=None):
+    """The branches (not calls) of a function to another function's start, a branch to its own start being a loop.
+    Any other branch has to land on one of the function's instructions."""
     begin = instructions[0].address
+    own = {i.address for i in instructions}
     tails = []
     for i in instructions:
         if i.target is None or i.call or i.target == begin:
             continue
         if i.target in starts or (helpers and i.target in helpers) or (imports and i.target in imports):
             tails.append(i)
-        elif not begin <= i.target < end:
+        elif i.target not in own:
             raise Unsupported(f'branch out of the function to {i.target:08X}, not a function start')
     return tails
 
@@ -1291,9 +1418,9 @@ def import_call(imported):
     return f'ANY360_CPU_CALL_IMPORT(ctx, base, {imported[0]}, {imported[1]})'
 
 
-def function_body(name, instructions, end, starts=frozenset(), helpers=None, imports=None):
+def function_body(name, instructions, starts=frozenset(), helpers=None, imports=None):
     helpers, imports = helpers or {}, imports or {}
-    tails = tail_calls(instructions, end, starts, helpers, imports)
+    tails = tail_calls(instructions, starts, helpers, imports)
     for i in tails:
         callee = (f'{helpers[i.target][0]}(ctx, base, {helpers[i.target][1]})' if i.target in helpers
                   else import_call(imports[i.target]) if i.target in imports
@@ -1307,13 +1434,15 @@ def function_body(name, instructions, end, starts=frozenset(), helpers=None, imp
             i.code = [c.replace(f'sub_{i.target:08X}(ctx, base)', import_call(imports[i.target])) for c in i.code]
     targets = {i.target for i in instructions if i.target is not None and not i.call and i not in tails}
     begin = instructions[0].address
+    own = {i.address for i in instructions}
     for i in instructions:
         for target in i.table or ():
-            if not begin <= target < end or target & 3 or (target != begin and target in starts):
+            if target not in own or (target != begin and target in starts):
                 raise Unsupported(f'jump table at {i.address:08X} to {target:08X}, not a label of the function')
             targets.add(target)
-    if not instructions[-1].ends:
-        raise Unsupported('falls off its end')
+    for i, following in zip(instructions, instructions[1:] + [None]):
+        if not i.ends and (following is None or following.address != i.address + 4):
+            raise Unsupported('falls off its end' if following is None else f'falls off a block at {i.address:08X}')
     lines = [f'inline void {name}(Ctx& ctx, const Memory& base) {{']
     if any('ea =' in c for i in instructions for c in i.code):
         lines.append('  uint32_t ea;')
@@ -1338,48 +1467,17 @@ def function_body(name, instructions, end, starts=frozenset(), helpers=None, imp
     return lines
 
 
-_next_starts = {}
-
-
-def extent(image, sizes, instructions, end):
-    """Where the function ends once the case blocks its jump tables reach past its listed end are taken in: from the
-    last such target to the first unconditional branch, the function then ending there; never past the next listed
-    function's start."""
-    beyond = [t for i in instructions for t in i.table or () if t >= end]
-    if not beyond:
-        return end
-    starts = _next_starts.get(id(sizes))
-    if starts is None or starts[0] is not sizes:
-        starts = _next_starts[id(sizes)] = (sizes, sorted(sizes))
-    n = bisect.bisect_right(starts[1], instructions[0].address)
-    following = starts[1][n] if n < len(starts[1]) else 1 << 32
-    address = max(beyond)
-    while address < following:
-        w = word_at(image, IMAGE_BASE, address)
-        if w is None:
-            break
-        if w >> 26 in (18, 19) and not w & 1 and unconditional_end(w):
-            return address + 4
-        address += 4
-    raise Unsupported(f'jump table to {max(beyond):08X}, past the function and with no end before the next one')
-
-
 def translate_tree(image, sizes, root, done, order, leaves, libraries=()):
     if root in done:
         return
     if root not in sizes:
         raise Unsupported(f'call to {root:08X}, not a known function')
-    instructions = decode_function(image, root, sizes[root])
-    end = root + 4 * sizes[root]
-    stretched = extent(image, sizes, instructions, end)
-    if stretched != end:
-        end = stretched
-        instructions = decode_function(image, root, (end - root) // 4)
+    instructions = decode_at(image, discover(image, sizes, root))
     helpers = {i.target: h for i in instructions if i.target is not None and (h := find_helper(image, i.target))}
     imports = {i.target: m for i in instructions
                if i.target is not None and i.target not in sizes and (m := find_import(image, i.target, libraries))}
     callees = [i.target for i in instructions if i.call] + [
-        i.target for i in tail_calls(instructions, end, sizes, helpers, imports)]
+        i.target for i in tail_calls(instructions, sizes, helpers, imports)]
     callees = [c for c in callees if c not in helpers and c not in imports]
     if leaves and callees:
         raise Unsupported('not a leaf')
@@ -1388,7 +1486,7 @@ def translate_tree(image, sizes, root, done, order, leaves, libraries=()):
     try:
         for callee in callees:
             translate_tree(image, sizes, callee, done, order, leaves, libraries)
-        body = function_body(f'sub_{root:08X}', instructions, end, sizes, helpers, imports)
+        body = function_body(f'sub_{root:08X}', instructions, sizes, helpers, imports)
     except Unsupported:
         done.discard(root)
         drop_dependents(done, order, mark)
@@ -1466,7 +1564,7 @@ def main():
             instructions = decode_function(bytes(memory), 0x10000, len(words), 0x10000)
             if any(i.call and i.target != 0x10000 and i.target not in imports for i in instructions):
                 raise SystemExit(f'ppc_translate: case {name} calls another address than its own start or an import')
-            body = function_body(name, instructions, 0x10000 + 4 * len(instructions), imports=imports)
+            body = function_body(name, instructions, imports=imports)
             bodies.append((name, [line.replace('sub_00010000(', f'{name}(') for line in body]))
         if any(len(values) > 16 for _, values in data):
             raise SystemExit(f'ppc_translate: a data line of {args.cases.name} has more than 16 words')

@@ -265,7 +265,7 @@ def main():
     roots = candidates[::step][:args.count]
     roots += sorted({a for found_in in aimed.values() for a in found_in} - set(roots))
     picked = set(roots)
-    vector_mnemonics = {a: {i.mnemonic for i in ppc_translate.decode_function(image, a, sizes[a]) if i.mnemonic}
+    vector_mnemonics = {a: {i.mnemonic for i in ppc_translate.decode_at(image, ppc_translate.discover(image, sizes, a)) if i.mnemonic}
                         for a in candidates if a not in picked}
     with_vector = [a for a in vector_mnemonics if vector_mnemonics[a]]
     extra = []
@@ -285,7 +285,7 @@ def main():
         trees[a] = []
         ppc_translate.translate_tree(image, sizes, a, set(), trees[a], False, libraries)
     bodies = [(f'sub_{a:08X}', body) for a, body in order]
-    vector = sum(1 for a, _ in order for i in ppc_translate.decode_function(image, a, sizes[a]) if i.mnemonic)
+    vector = sum(1 for a, _ in order for i in ppc_translate.decode_at(image, ppc_translate.discover(image, sizes, a)) if i.mnemonic)
     args.out.mkdir(parents=True, exist_ok=True)
     what = f'{len(roots)} roots, {len(bodies)} functions'
     for suffix, stepped in (('', True), ('_plain', False)):

@@ -325,6 +325,18 @@
 },
 {
 "function":"CPU translation (mirrorsedge)",
+"measure":"351 functions (21,250 instructions), total a call of each",
+"ns":41787.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"reference recompilation",
+"versus_ns":42046.1,
+"speed":1.0061884534848937,
+"archive":"2026-12-01-cpu-extents",
+"first":"2026-12-01-cpu-extents"
+},
+{
+"function":"CPU translation (mirrorsedge)",
 "measure":"400 functions (12,011 instructions), total a call of each",
 "ns":44007.5,
 "bytes":0.0,
