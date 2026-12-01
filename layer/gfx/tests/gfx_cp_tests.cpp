@@ -866,7 +866,72 @@ void CpuWriteMarks() {
   }
 }
 
+// The asynchronous renderer's handoff of draws (the producer's side of every draw a title makes): each draw reaches
+// the target with its shaders, the same stable copy for the same shader and never the producer's own, as the shaders
+// change between runs of draws; and the producer's time a draw.
+struct ShaderTarget : Renderer {
+  std::vector<const Shader*> vertex, pixel;
+  void Draw(const DrawCall& d) override { vertex.push_back(d.vertex_shader), pixel.push_back(d.pixel_shader); }
+};
+
+void AsyncDrawHandoff() {
+  CommandProcessor cp(g_physical.data());
+  ShaderTarget target;
+  constexpr uint32_t kDraws = 200000;
+  target.vertex.reserve(kDraws), target.pixel.reserve(kDraws);
+  Shader shaders[2][3];
+  for (uint32_t type = 0; type < 2; ++type) {
+    for (uint32_t k = 0; k < 3; ++k) {
+      Shader& s = shaders[type][k];
+      s.type = type, s.address = 0x10000 * (1 + k) + 0x100 * type;
+      s.microcode = {0x1000u + k, 0x2000u + type, 0x3000u};
+      s.hash = 0x9E3779B97F4A7C15ull * (1 + k + 3 * type);
+    }
+  }
+  auto vertex_of = [&](uint32_t i) { return &shaders[0][(i / 1000) % 3]; };  // runs of draws, then a change
+  auto pixel_of = [&](uint32_t i) { return &shaders[1][(i / 700 + i / 13 % 2) % 3]; };  // some draws alternating
+  double ns = 0;
+  {
+    // A queue of 1 MB, warmed by a first pass: in a title the queue wraps within the first frames and stays in
+    // memory; a first touch of fresh pages would be timed otherwise.
+    AsyncRenderer async(cp, target, size_t(1) << 20);
+    for (auto& type : shaders) {
+      for (const Shader& s : type) async.ShaderLoaded(s);
+    }
+    DrawCall d;
+    d.primitive_type = 4, d.index_count = 3;
+    for (uint32_t i = 0; i < 20000; ++i) d.vertex_shader = vertex_of(i), d.pixel_shader = pixel_of(i), async.Draw(d);
+    async.Drain();
+    target.vertex.clear(), target.pixel.clear();
+    const auto start = std::chrono::steady_clock::now();
+    for (uint32_t i = 0; i < kDraws; ++i) {
+      d.vertex_shader = vertex_of(i), d.pixel_shader = pixel_of(i);
+      async.Draw(d);
+    }
+    ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / kDraws;
+    async.Drain();
+  }
+  CHECK(target.vertex.size() == kDraws && target.pixel.size() == kDraws);
+  const Shader* stable[2][3] = {};
+  uint32_t wrong = 0;
+  for (uint32_t i = 0; i < kDraws && i < target.vertex.size(); ++i) {
+    for (uint32_t type = 0; type < 2; ++type) {
+      const Shader* sent = type ? pixel_of(i) : vertex_of(i);
+      const Shader* got = type ? target.pixel[i] : target.vertex[i];
+      const uint32_t k = uint32_t(sent - shaders[type]);
+      if (!stable[type][k]) stable[type][k] = got;
+      wrong += !got || got == sent || got != stable[type][k] || got->hash != sent->hash || got->type != type ||
+               got->microcode != sent->microcode;
+    }
+  }
+  CHECK(wrong == 0);
+  std::printf("gfx_cp_tests: the asynchronous renderer's draw handoff: %u draws, %.1f ns a draw on the producer, %u "
+              "shaders wrong\n",
+              kDraws, ns, wrong);
+}
+
 int main() {
+  AsyncDrawHandoff();
   ReferenceDetails();
   GammaRamp();
   RingAndRegisters();

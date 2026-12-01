@@ -29,6 +29,7 @@ AsyncRenderer::AsyncRenderer(CommandProcessor& cp, Renderer& target, size_t queu
 }
 
 AsyncRenderer::~AsyncRenderer() {
+  Announce();
   stopping_ = true;
   {
     std::lock_guard lock(mutex_);
@@ -38,6 +39,7 @@ AsyncRenderer::~AsyncRenderer() {
 }
 
 void AsyncRenderer::Drain() {
+  Announce();
   for (uint32_t spins = 0; consumed_.load(std::memory_order_acquire) != produced_; ++spins) {
     if (spins < 1000) {
       std::this_thread::yield();
@@ -75,6 +77,18 @@ void AsyncRenderer::Publish(uint8_t* at, Op op, uint32_t payload_bytes) {
   const uint32_t bytes = Align8(uint32_t(sizeof(Header)) + payload_bytes);
   write_ += bytes;
   produced_ += bytes;
+  // Draws and their registers are announced to the worker a few kilobytes at a time (each announcement moves the
+  // line the worker watches between the two threads); every other call, a sleeping worker and Drain announce at once.
+  if ((op == Op::kDraw || op == Op::kRegisters) && produced_ - announced_ < kAnnounceBytes &&
+      !worker_waiting_.load(std::memory_order_relaxed)) {
+    return;
+  }
+  Announce();
+}
+
+void AsyncRenderer::Announce() {
+  if (announced_ == produced_) return;
+  announced_ = produced_;
   // A plain release store (a full barrier at every call stalls this thread on its pending stores): the worker going
   // to sleep just then may miss it, and then looks again within a millisecond (the next call wakes it anyway).
   published_.store(produced_, std::memory_order_release);

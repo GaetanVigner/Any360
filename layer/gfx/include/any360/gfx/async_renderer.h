@@ -56,6 +56,8 @@ class AsyncRenderer : public Renderer {
   // and calls Publish.
   uint8_t* Reserve(uint32_t bytes);
   void Publish(uint8_t* at, Op op, uint32_t payload_bytes);
+  // Makes everything queued so far visible to the worker (and wakes it when it sleeps).
+  void Announce();
   void SendRegisters();  // the register blocks written since the last call that reads them
   const Shader* Stable(const Shader* shader);  // a copy that stays while the worker may use it
   void Run();
@@ -69,7 +71,9 @@ class AsyncRenderer : public Renderer {
   alignas(64) std::atomic<size_t> published_{0};  // bytes published (monotonic)
   alignas(64) std::atomic<size_t> consumed_{0};   // bytes the worker is done with (monotonic)
   alignas(64) std::atomic<bool> worker_waiting_{false};
-  alignas(64) size_t produced_ = 0;  // published_, the producer's copy
+  alignas(64) size_t produced_ = 0;  // bytes queued so far, the producer's
+  size_t announced_ = 0;             // produced_ as last stored into published_ (Announce)
+  static constexpr size_t kAnnounceBytes = 2048;
   size_t consumed_seen_ = 0;         // consumed_ as the producer last read it (room is checked against it first)
   std::atomic<bool> stopping_{false};
   uint64_t cpu_mark_sent_ = 0;  // the last CpuWritesVisible mark queued (the producer's)
