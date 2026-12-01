@@ -1,7 +1,7 @@
 // any360_bench: Any360's own benchmark title (docs/BENCH.md). Scripted, deterministic scenes run on any360::sys and
 // any360::gfx the way a recompiled title runs on them, headless or in a window, with the frame report titles give.
 //
-//   any360_bench [--scene city|msaa|xma|stream|jobs|hdr] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
+//   any360_bench [--scene city|msaa|xma|stream|jobs|hdr|records] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
 //                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
@@ -120,6 +120,9 @@ int main(int argc, char** argv) {
     if (title.stream && title.cache.empty()) {
       title.cache = (std::filesystem::absolute(argv[0]).parent_path() / "bench_cache").string();
     }
+  } else if (scene == "records") {
+    title.city.samples = 1;
+    title.city.records = true;
   } else if (scene == "hdr") {
     title.city.samples = 1;
     if (hdr_format != "7e3" && hdr_format != "16") {
@@ -132,7 +135,7 @@ int main(int argc, char** argv) {
     title.xma = true;
     title.audio_hash_frames = 256;
   } else {
-    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream, jobs, hdr)\n", scene.c_str());
+    std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream, jobs, hdr, records)\n", scene.c_str());
     return 2;
   }
   if (!check.empty() || !write_expected.empty()) {
@@ -341,16 +344,29 @@ int main(int argc, char** argv) {
     expect(value("stream_hash") == Hex(result.stream_hash), "every byte the title received is the expected one");
     expect(s.texture_uploads >= 1.0, "the streamed textures were uploaded again (" + std::to_string(s.texture_uploads) + " a frame)");
   }
-  uint32_t worst = 0;
-  const std::string text = value("thumbnail");
-  if (read && text.size() == 6 * thumb.size()) {
+  // The largest difference of a thumbnail's components from an expected file's (256: none to compare).
+  auto worst_against = [&](const std::string& text) {
+    uint32_t worst = 0;
+    if (!read || text.size() != 6 * thumb.size()) return 256u;
     for (size_t i = 0; i < thumb.size(); ++i) {
       const uint32_t e = uint32_t(std::strtoul(text.substr(6 * i, 6).c_str(), nullptr, 16));
       for (int c = 0; c < 3; ++c) worst = std::max<uint32_t>(worst, uint32_t(std::abs(int(e >> (8 * c) & 0xFF) - int(thumb[i] >> (8 * c) & 0xFF))));
     }
+    return worst;
+  };
+  const uint32_t worst = worst_against(value("thumbnail"));
+  if (worst <= 255) {
     expect(worst <= 12, "the last frame matches the expected picture (largest difference " + std::to_string(worst) + " of 255)");
   } else {
     expect(false, "the last frame was read back");
+  }
+  if (title.city.records) {
+    // The same frame as the city's PM4: its expected picture, beside this file.
+    const auto city = ReadExpected((std::filesystem::path(check).parent_path() / "city.txt").string());
+    const auto it = city.find("thumbnail");
+    const uint32_t against_city = worst_against(it == city.end() ? std::string() : it->second);
+    expect(against_city <= 12, "the last frame matches the city's expected picture (largest difference " +
+                                   std::to_string(against_city) + " of 255)");
   }
   expect(s.peak_private_mb - private_before < 1024, "the process's memory stays bounded");
   std::printf("any360_bench: %d failing checks\n", failures);

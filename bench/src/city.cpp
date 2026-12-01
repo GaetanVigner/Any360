@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "any360/gfx/command_processor.h"
+#include "any360/xdk/d3d_records.h"
 #include "any360/gfx/vulkan/textures.h"
 #include "ucode_encode.h"
 
@@ -113,19 +114,85 @@ Mat Perspective(float fov_y, float aspect, float near_z, float far_z) {
   return r;
 }
 
-// A big-endian PM4 stream over guest memory.
+// A big-endian PM4 stream over guest memory. `records`: the same commands written as Any360's native D3D records
+// (any360/xdk/d3d_records.h), as the D3D natives write them: each packet, once complete, becomes its record
+// (registers and constants a register record, draws, bins, events and shaders theirs); any other packet stays PM4.
 struct Pm4 {
   uint8_t* p;
   uint32_t n = 0;
-  void Put(uint32_t v) { StoreBe32(p + 4 * n++, v); }
+  bool records = false;
+  std::vector<uint32_t> pending;  // records: the words of the packet being written
+
+  void Put(uint32_t v) {
+    if (records) pending.push_back(v), Drain();
+    else StoreBe32(p + 4 * n++, v);
+  }
   void Put(std::initializer_list<uint32_t> words) {
-    for (uint32_t w : words) Put(w);
+    if (!records) {
+      for (uint32_t w : words) StoreBe32(p + 4 * n++, w);
+      return;
+    }
+    pending.insert(pending.end(), words.begin(), words.end());
+    Drain();
   }
   void Raw(const uint32_t* big_endian, uint32_t count) {
-    std::memcpy(p + 4 * n, big_endian, 4 * count);
-    n += count;
+    if (!records) {
+      std::memcpy(p + 4 * n, big_endian, 4 * count);
+      n += count;
+      return;
+    }
+    for (uint32_t i = 0; i < count; ++i) pending.push_back(std::byteswap(big_endian[i]));
+    Drain();
   }
   void Reg(uint32_t index, uint32_t value) { Put({Type0(index, 1), value}); }
+
+  void Host(uint32_t v) {  // a record's word, in the host's order
+    std::memcpy(p + 4 * n++, &v, 4);
+  }
+  void Record(xdk::record::Kind kind, uint32_t argument, bool predicated, const uint32_t* words, uint32_t count) {
+    StoreBe32(p + 4 * n++, xdk::record::Header(1 + count, predicated));
+    Host(xdk::record::KindWord(kind, argument));
+    for (uint32_t i = 0; i < count; ++i) Host(words[i]);
+  }
+  // The complete packets at the head of `pending`, each written as its record (or as PM4).
+  void Drain() {
+    size_t at = 0;
+    while (at < pending.size()) {
+      const uint32_t header = pending[at], type = header >> 30;
+      const uint32_t count = type == 0 || type == 3 ? ((header >> 16) & 0x3FFF) + 1 : 0;
+      if (pending.size() - at < 1 + size_t(count)) break;
+      const uint32_t* w = pending.data() + at + 1;
+      const uint32_t opcode = (header >> 8) & 0x7F;
+      const bool predicated = header & 1;
+      if (type == 0 && !(header & 0x8000)) {
+        Record(xdk::record::kRegisters, header & 0x7FFF, false, w, count);
+      } else if (type == 3 && opcode == pm4::SET_CONSTANT && count >= 1) {
+        static constexpr uint32_t kBase[] = {0x4000, 0x4800, 0x4900, 0x4908, 0x2000};  // ALU, fetch, bool, loop, registers
+        const uint32_t kind = (w[0] >> 16) & 0xFF;
+        if (kind < 5) Record(xdk::record::kRegisters, kBase[kind] + (w[0] & 0x7FF), predicated, w + 1, count - 1);
+      } else if (type == 3 && opcode == pm4::DRAW_INDX && count >= 2) {
+        const uint32_t source = (w[1] >> 6) & 3;  // the query dword dropped (PA_SC_VIZ_QUERY gives it)
+        Record(xdk::record::kDraw, source, predicated, w + 1, source == 0 && count >= 4 ? 3 : 1);
+      } else if (type == 3 && opcode == pm4::DRAW_INDX_2 && count >= 1) {
+        Record(xdk::record::kDraw, (w[0] >> 6) & 3, predicated, w, 1);
+      } else if (type == 3 && (opcode == pm4::SET_BIN_MASK || opcode == pm4::SET_BIN_SELECT) && count >= 2) {
+        const uint32_t low = opcode == pm4::SET_BIN_MASK ? 0 : 2;
+        Record(xdk::record::kBins, low + 1, predicated, w, 1);  // the high half first, as the packet has it
+        Record(xdk::record::kBins, low, predicated, w + 1, 1);
+      } else if (type == 3 && opcode == pm4::IM_LOAD_IMMEDIATE && count >= 2) {
+        StoreBe32(p + 4 * n++, xdk::record::Header(1 + (count - 2), predicated));
+        Host(xdk::record::KindWord(xdk::record::kShader, w[0]));
+        for (uint32_t i = 2; i < count; ++i) StoreBe32(p + 4 * n++, w[i]);  // the microcode as in memory
+      } else if (type == 3 && (opcode == pm4::EVENT_WRITE || opcode == pm4::EVENT_WRITE_SHD ||
+                               opcode == pm4::EVENT_WRITE_EXT || opcode == pm4::EVENT_WRITE_ZPD)) {
+        Record(xdk::record::kEvent, opcode, predicated, w, count);
+      } else {
+        for (uint32_t i = 0; i <= count; ++i) StoreBe32(p + 4 * n++, pending[at + i]);
+      }
+      at += 1 + count;
+    }
+    pending.erase(pending.begin(), pending.begin() + at);
+  }
   void Shader(uint32_t type, const std::vector<uint32_t>& words) {
     Put({Type3(pm4::IM_LOAD_IMMEDIATE, 2 + uint32_t(words.size())), type, uint32_t(words.size())});
     for (uint32_t w : words) Put(w);
@@ -508,6 +575,7 @@ QueryResults City::ReadQueries(const CityMemory& m, uint32_t frame) const {
 
 uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot* slots, uint8_t* out) const {
   Pm4 s{out};
+  s.records = options_.records;
   const uint32_t box_indices = m.geometry + kIndexOffset + 2 * kBoxIndexFirst;
   auto vertices = [&] { s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, m.geometry | 3, 2u | (32 * kVertexFloats) << 2}); };
   // The minimap: the first objects seen from above into a 256x256 target, resolved to a texture.

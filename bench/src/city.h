@@ -47,6 +47,8 @@ struct CityOptions {
   // EDRAM holds at 8 bytes a pixel with its depth). Resolved with an exponent bias, a bloom chain of 4 downsampling
   // passes each resolved and sampled back, then a tonemap pass into the 8888 front buffer.
   uint32_t hdr = 0;
+  // The records scene: the frame's commands written as Any360's native D3D records (0x7E packets) instead of PM4.
+  bool records = false;
 };
 constexpr uint32_t kBloomLevels = 4;
 

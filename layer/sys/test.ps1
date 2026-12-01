@@ -130,7 +130,7 @@ try {
     $bench = Join-Path $BuildDir 'bench/any360_bench.exe'
     $benchExpected = Join-Path $Root 'bench/expected'
     if (Test-Path $bench) {
-        foreach ($scene in @(@('city', 'city.txt'), @('msaa --samples 2', 'msaa2.txt'), @('msaa --samples 4', 'msaa4.txt'), @('xma', 'xma.txt'), @('stream', 'stream.txt'), @('jobs', 'jobs.txt'), @('hdr', 'hdr.txt'), @('hdr --hdr-format 16', 'hdr16.txt'))) {
+        foreach ($scene in @(@('city', 'city.txt'), @('msaa --samples 2', 'msaa2.txt'), @('msaa --samples 4', 'msaa4.txt'), @('xma', 'xma.txt'), @('stream', 'stream.txt'), @('jobs', 'jobs.txt'), @('hdr', 'hdr.txt'), @('hdr --hdr-format 16', 'hdr16.txt'), @('records', 'records.txt'))) {
             $scene_args = @('--scene') + ($scene[0] -split ' ') + @('--frames', '240', '--timeout', '120', '--check', (Join-Path $benchExpected $scene[1]))
             & $bench @scene_args | Select-String 'any360_bench: (check|scene|[0-9.]+ FPS|[0-9]+ failing|TIMEOUT)' | Out-Host
             if ($LASTEXITCODE) { throw "any360_bench $($scene[0]) failed ($LASTEXITCODE)" }
@@ -159,7 +159,7 @@ try {
                     if ($errors.Count) { ($out | Select-String -SimpleMatch 'VUID' | Select-Object -First 5) | Out-Host; throw "$($test): validation errors on '$gpu'" }
                 }
                 if (Test-Path $bench) {
-                    foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4', 'xma', 'stream', 'jobs', 'hdr', 'hdr --hdr-format 16')) {
+                    foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4', 'xma', 'stream', 'jobs', 'hdr', 'hdr --hdr-format 16', 'records')) {
                         $bench_args = @('--scene') + ($scene -split ' ') + @('--frames', '120', '--sync-pipelines', '--timeout', '240'); if ($gpu) { $bench_args = @($gpu) + $bench_args }
                         $out = & $bench @bench_args 2>&1 | ForEach-Object { "$_" }
                         if ($LASTEXITCODE) { $out | Out-Host; throw "any360_bench $scene failed under validation on '$gpu' ($LASTEXITCODE)" }
