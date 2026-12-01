@@ -11,6 +11,7 @@
 #include <string>
 #include <thread>
 
+#include "any360/sys/gpu_progress.h"
 #include "any360/sys/ldi.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/spin_pacer.h"
@@ -567,20 +568,23 @@ void Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
   };
   static thread_local Local local;
   const auto start = SpinPacer::Clock::now();
+  const uint32_t progress = GpuProgress().value();
   if (start - local.last_back > SpinPacer::kStreakGap) local.streak_start = start;
   if (local.no_timer) {
     std::this_thread::yield();
   } else {
     local.pacer.set_idle_backoff(idle_backoff_.load(std::memory_order_relaxed));
     const std::chrono::nanoseconds sleep = local.pacer.Delay(start);
-    if (sleep > std::chrono::nanoseconds::zero()) {
+    if (sleep > std::chrono::nanoseconds::zero() && local.pacer.gpu_waiter() && !local.pacer.predicting()) {
+      GpuProgress().WaitChange(progress, sleep);  // a back-off slice that ends when the GPU moves
+    } else if (sleep > std::chrono::nanoseconds::zero()) {
       if (!PreciseSleep(sleep)) local.no_timer = true;  // this thread yields from now on
     } else {
       std::this_thread::yield();
     }
   }
   const auto back = SpinPacer::Clock::now();
-  if (!local.no_timer) local.pacer.Returned(back);
+  if (!local.no_timer) local.pacer.Returned(back, GpuProgress().value());
   local.inside_ns += uint64_t((back - start).count());
   ++local.calls;
   local.longest = std::max(local.longest, SpinPacer::Duration(back - local.streak_start));

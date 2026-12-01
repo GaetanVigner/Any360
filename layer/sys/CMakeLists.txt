@@ -21,12 +21,13 @@ function(any360_copy_glyphs target)
 endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
-            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/address_wait.cpp src/host_scheduling.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
+            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/precise_sleep.cpp src/gpu_progress.cpp src/memory.cpp src/pool.cpp src/address_wait.cpp src/host_scheduling.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp)
 target_include_directories(any360_sys PUBLIC include)
 if(WIN32)
   target_link_libraries(any360_sys PUBLIC ws2_32)  # the host's sockets (src/host_sockets.cpp)
   target_link_libraries(any360_sys PUBLIC bcrypt)  # the host's hashes, CNG (src/crypt_host.cpp)
+  target_link_libraries(any360_sys PUBLIC synchronization)  # WaitOnAddress (src/gpu_progress.cpp)
 endif()
 # std::thread and the condition variables (the scheduler, objects): libpthread on older glibc (Ubuntu 20.04's 2.31).
 find_package(Threads REQUIRED)

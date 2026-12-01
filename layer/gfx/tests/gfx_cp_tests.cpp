@@ -1,7 +1,11 @@
 // Scenario tests of the command processor against the PM4 semantics: packets written by hand into a fake physical
 // memory, executed synchronously (Execute) or by the worker thread, the effects read back from the register file,
 // memory and a recording renderer.
+#include <algorithm>
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <string>
 #include <bit>
 #include <chrono>
 #include <cstdio>
@@ -16,6 +20,7 @@
 #include "any360/gfx/capture.h"
 #include "any360/gfx/command_processor.h"
 #include "any360/xdk/d3d_records.h"
+#include "any360/sys/gpu_progress.h"
 #include "any360/sys/graphics.h"
 
 namespace {
@@ -382,6 +387,77 @@ void GuestWaits(bool with_renderer) {
   CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
   CHECK(cp.reg(0x2060) == 3000);
   cp.Stop();
+}
+
+// any360::sys's GPU progress word moves at each kind of write the guest can see, and wakes a thread waiting on it: a
+// memory write (a fence), the read pointer written back, an interrupt.
+void GpuProgressWord() {
+  CommandProcessor cp(g_physical.data());
+  Ring ring{cp};
+  Fresh(cp, ring);
+  cp.SetInterruptHandler([](uint32_t, uint32_t) {});
+  cp.Start();
+  const uint32_t marker = kData + 0x300;
+  auto wakes_for = [&](auto&& write) {
+    const uint32_t seen = sys::GpuProgress().value();
+    std::atomic<bool> moved{false};
+    std::thread waiter([&] { moved = sys::GpuProgress().WaitChange(seen, std::chrono::seconds(5)); });
+    write();
+    waiter.join();
+    return moved.load() && sys::GpuProgress().value() != seen;
+  };
+  CHECK(wakes_for([&] {
+    ring.Put({Type3(pm4::MEM_WRITE, 2), marker | 2, 7});
+    ring.Kick();
+  }));
+  for (int i = 0; i < 200 && !cp.Idle(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  CHECK(Big(marker) == 7 && Big(kWriteBack) == ring.write);
+  CHECK(wakes_for([&] {
+    ring.Put({Type0(0x2061, 1), 1});
+    ring.Kick();
+  }));
+  CHECK(wakes_for([&] {
+    ring.Put({Type3(pm4::INTERRUPT, 1), 0x1});
+    ring.Kick();
+  }));
+  cp.Stop();
+}
+
+// gfx_cp_tests --bench-progress: NotifyProgress's ns a call with no thread waiting and with one waiting on the word,
+// against the condition variable it replaced (a mutex taken and a notify each call). A timing pass: run only when
+// benchmark runs are allowed on the machine.
+void ProgressBench() {
+  CommandProcessor cp(g_physical.data());
+  auto time = [](const char* name, auto&& call) {
+    std::vector<double> ns;
+    for (int pass = 0; pass < 7; ++pass) {
+      const auto start = std::chrono::steady_clock::now();
+      for (int i = 0; i < 1000000; ++i) call();
+      ns.push_back(std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1e6);
+    }
+    std::sort(ns.begin(), ns.end());
+    std::printf("  %-52s %6.1f ns a call\n", name, ns[3]);
+  };
+  std::printf("NotifyProgress (median of 7 x 1,000,000):\n");
+  time("NotifyProgress, no thread waiting", [&] { cp.NotifyProgress(); });
+  std::mutex mutex;
+  std::condition_variable cv;
+  uint64_t count = 0;
+  time("the mutex + condition variable it replaced, no waiter", [&] {
+    {
+      std::lock_guard<std::mutex> lock(mutex);
+      ++count;
+    }
+    cv.notify_all();
+  });
+  std::atomic<bool> stop{false};
+  std::thread waiter([&] {
+    while (!stop) sys::GpuProgress().WaitChange(sys::GpuProgress().value(), std::chrono::milliseconds(1));
+  });
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  time("NotifyProgress, a thread waiting on the word", [&] { cp.NotifyProgress(); });
+  stop = true;
+  waiter.join();
 }
 
 void Kernel() {
@@ -930,7 +1006,12 @@ void AsyncDrawHandoff() {
               kDraws, ns, wrong);
 }
 
-int main() {
+int main(int argc, char** argv) {
+  if (argc > 1 && std::string(argv[1]) == "--bench-progress") {
+    ProgressBench();
+    return 0;
+  }
+  GpuProgressWord();
   AsyncDrawHandoff();
   ReferenceDetails();
   GammaRamp();
