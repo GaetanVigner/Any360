@@ -88,3 +88,10 @@ that the title is deterministic (the command stream's and the audio's hashes), t
 the renderer through the write watch, that the last frame matches the expected picture (a 32x18 thumbnail, 12 of 255
 at most apart: GPUs filter differently) and that the process's memory stays bounded.
 `--write-expected FILE` writes a scene's expected values after a change that is meant to change them.
+
+## Progress across commits
+
+`tools/bench_history.py` builds the bench at each milestone of `docs/perf/bench-history/commits.txt`, runs them
+round-robin under the same conditions and charts FPS, 1% low and median frame time per commit:
+[docs/perf/bench-history/README.md](perf/bench-history/README.md). Add a milestone line when a step lands, build it,
+run it with the others and chart again.
