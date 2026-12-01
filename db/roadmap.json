@@ -3730,7 +3730,7 @@
 {
 "id":"mffs",
 "family":"floating point",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":20,
 "source":"static occurrences",
 "titles":{
@@ -3743,7 +3743,7 @@
 {
 "id":"mtfsf",
 "family":"floating point",
-"state":"reference",
+"state":"reference, translated (not bound)",
 "uses":20,
 "source":"static occurrences",
 "titles":{

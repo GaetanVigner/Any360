@@ -54,7 +54,7 @@ Counted apart from "ready" and from what remains:
 
 1842 not native, 352 used by a known title. Owner: this toolkit: an Any360 translator from the XEX's PowerPC words (layer/cpu).
 
-Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 263 of them (state `translated`), 99.9% of the occurrences. A function is translated only when all its instructions and callees are, a smaller share of the titles' code (CPU.md gives it by title). No title runs translated code yet, so none is native.
+Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 265 of them (state `translated`), 99.9% of the occurrences. A function is translated only when all its instructions and callees are, a smaller share of the titles' code (CPU.md gives it by title). No title runs translated code yet, so none is native.
 
 | rank | unit | family | state | use | share | cumulative | source | by title |
 |---:|---|---|---|---:|---:|---:|---|---|
@@ -353,8 +353,8 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 263 of 
 | 293 | subfze | integer | reference, translated (not bound) | 23 | 0.00% | 100.0% | static occurrences | codbo 23 |
 | 294 | addc | integer | reference, translated (not bound) | 22 | 0.00% | 100.0% | static occurrences | codbo 22 |
 | 295 | vslo | VMX / VMX128 | reference | 21 | 0.00% | 100.0% | static occurrences | simpsons 21 |
-| 296 | mffs | floating point | reference | 20 | 0.00% | 100.0% | static occurrences | codbo 5, crackdown 5, mirrorsedge 5, simpsons 5 |
-| 297 | mtfsf | floating point | reference | 20 | 0.00% | 100.0% | static occurrences | codbo 5, crackdown 5, mirrorsedge 5, simpsons 5 |
+| 296 | mffs | floating point | reference, translated (not bound) | 20 | 0.00% | 100.0% | static occurrences | codbo 5, crackdown 5, mirrorsedge 5, simpsons 5 |
+| 297 | mtfsf | floating point | reference, translated (not bound) | 20 | 0.00% | 100.0% | static occurrences | codbo 5, crackdown 5, mirrorsedge 5, simpsons 5 |
 | 298 | vnor | VMX / VMX128 | reference, translated (not bound) | 20 | 0.00% | 100.0% | static occurrences | mirrorsedge 20 |
 | 299 | vsubuws | VMX / VMX128 | reference | 18 | 0.00% | 100.0% | static occurrences | codbo 18 |
 | 300 | vcmpbfp | VMX / VMX128 | reference | 16 | 0.00% | 100.0% | static occurrences | crackdown 6, simpsons 10 |

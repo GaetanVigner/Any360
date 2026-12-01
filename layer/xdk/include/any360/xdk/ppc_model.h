@@ -81,7 +81,19 @@ struct Cr {
 // The flush bit (MXCSR's flush-to-zero and denormals-are-zero), set and cleared as the recompiled code does.
 struct Fpscr {
   static constexpr uint32_t kFlushMask = 0x8040;
+  static constexpr uint32_t kRoundMask = 0x6000;
   uint32_t csr = _mm_getcsr();
+  // The guest's rounding mode (FPSCR RN: nearest, toward zero, up, down) from the host's (MXCSR RC), and back.
+  uint32_t loadFromHost() {
+    static constexpr uint32_t kHostToGuest[] = {0, 3, 2, 1};
+    csr = _mm_getcsr();
+    return kHostToGuest[(csr & kRoundMask) >> 13];
+  }
+  void storeFromGuest(uint32_t value) {
+    static constexpr uint32_t kGuestToHost[] = {0x0000, 0x6000, 0x4000, 0x2000};
+    csr = (csr & ~kRoundMask) | kGuestToHost[value & 3];
+    _mm_setcsr(csr);
+  }
   void enableFlushMode() {
     if ((csr & kFlushMask) != kFlushMask) {
       csr |= kFlushMask;

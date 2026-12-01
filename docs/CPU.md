@@ -16,14 +16,18 @@ memory), with ReXGlue's recompilation kept only as the oracle its output is comp
 Whole functions are what a title can run translated, so the share that counts is theirs: a function is translated
 only when all its instructions are covered and every function it calls is translated too.
 
-| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) |
-|---|---:|---:|---:|---:|---:|---:|
-| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) |
-| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% |
-| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) |
-| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% |
-| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 |
-| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% |
+| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) |
+| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% |
+| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) |
+| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% |
+| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 |
+| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% |
+
+The last column counts strictly (a function with all its callees, to a fixpoint; `vmx128-1` so counted: 31,436 and
+16,257); since the call-cycle fix, `translate_tree` takes exactly those functions (before it, a cycle member could stay
+translated after its partner failed).
 
 What keeps the other functions out, by the calls from otherwise translated functions it blocks (Mirror's Edge, after
 the scalar rest): functions that run into the next one (2,998), the vector unit (1,115; VMX128, opcode 4: `lvx128`,
@@ -78,6 +82,7 @@ it, `vupkd3d128`, `vslw128`, the compares ..., goes with vmx128-2).
 | `mulhw`, `mulhwu`, `mulhd`, `mulhdu`, `mulld` | XO, opcode 31 | the high word sign- / zero-extended; the high doubleword of the 128-bit product |
 | `divw`, `divwu`, `divd`, `divdu` | XO, opcode 31 | the quotient (the word ones zero-extended); 0 for a zero divisor and for the most negative value by -1 |
 | `mcrf`, `crand`, `crandc`, `creqv`, `crnand`, `crnor`, `cror`, `crorc`, `crxor`, `mfcr`, `mfocrf`, `mtcrf` (`mtcr`), `mtxer` | XL opcode 19, XFX opcode 31 | the fields and bits of the condition register; `mfocrf` the first field FXM names, the other bits 0 |
+| `mffs`, `mtfsf` | X / XFL, opcode 63 | the rounding mode only: `mffs` reads the host's (MXCSR RC) as RN, every other FPSCR bit 0; `mtfsf 255` sets the host's from frB's RN |
 | `fcfid`, `fctiw`, `fctiwz`, `fctid`, `fctidz` | X, opcode 63 | the conversions; a NaN gives the most negative integer (as a 32-bit value zero-extended for the word ones), values over the largest integer it (over or equal for the word ones) |
 | `fsqrt`, `fsqrts`, `fres`, `frsqrte`, `fsel`, `fnabs`, `fnmadd`, `fnmadds`, `fnmsub` | A / X, opcodes 59 / 63 | `std::sqrt`; the reciprocal and reciprocal square root exact and rounded to single; frA >= 0 ? frC : frB; the sign set; `-std::fma` |
 | `bctrl` | XL, opcode 19 xo 528 | lr set, then `ANY360_CPU_CALL_INDIRECT(ctx, base, ctr)`: the title's function table in a title, a recorded handler in the tests |
@@ -181,6 +186,9 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   one bit); the ISA sets CA to the sign, 1.
 - `fnmadd(s)`, `fnmsub(s)` of a NaN operand: the NaN negated (0xFFF8000000000000 from 0x7FF8000000000000); the ISA
   gives the NaN unchanged.
+- `mffs` keeps only RN (`mtfsf 255` of 0xF9, then `mffs`: 1; the ISA 0xF9), and `mtfsf` with a mask other than 255
+  reads FM from the other end (`mtfsf 1,fB`, field 7 that holds RN, leaves RN as it was; the ISA sets it). The titles
+  only use `mtfsf 255`.
 - `stwcx.` / `stdcx.` store whenever the word holds the value in `ctx.reserved`, reservation or not (no `lwarx` before
   it, or one to another address); the ISA stores only while the reservation holds.
 
@@ -208,10 +216,10 @@ reference has those statements (12).
 
 ## Tests
 
-- `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (141 cases, encoded words ending in `blr`; `import`
+- `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (142 cases, encoded words ending in `blr`; `import`
   lines make addresses import thunks for the cases) translated at build time, against the ISA's definition of the
   same instructions written by hand in the test (Power ISA 2.06 Book I; VMX128 as the Xbox 360's vector unit defines
-  it; the runtime hooks' calls, in order, as the recorded handlers see them), on 4,096 register states each (577,536
+  it; the runtime hooks' calls, in order, as the recorded handlers see them), on 4,096 register states each (581,632
   in all), integer edge values included, and edge operands the forced registers do not reach put in the cases
   themselves (`li` of a zero or -1 divisor, of shift amounts 0 to 127); floating-point cases draw their operands from
   edge values (zeros, infinities, a NaN, denormals, values that round or overflow); vector registers draw each element
@@ -264,6 +272,7 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-11-27-cpu-runtime-hooks](perf/archive/2026-11-27-cpu-runtime-hooks/),
 [perf/archive/2026-11-27-cpu-bctr](perf/archive/2026-11-27-cpu-bctr/),
 [perf/archive/2026-11-27-cpu-scalar-rest](perf/archive/2026-11-27-cpu-scalar-rest/),
-[perf/archive/2026-11-27-cpu-vmx128-1](perf/archive/2026-11-27-cpu-vmx128-1/) and
-[perf/archive/2026-11-28-cpu-e2e-coverage](perf/archive/2026-11-28-cpu-e2e-coverage/) (NOTES.md), and
-indexed in [perf/FUNCTIONS.md](perf/FUNCTIONS.md).
+[perf/archive/2026-11-27-cpu-vmx128-1](perf/archive/2026-11-27-cpu-vmx128-1/),
+[perf/archive/2026-11-28-cpu-e2e-coverage](perf/archive/2026-11-28-cpu-e2e-coverage/),
+[perf/archive/2026-12-01-cpu-scalar-rest-2](perf/archive/2026-12-01-cpu-scalar-rest-2/) (NOTES.md), and indexed in
+[perf/FUNCTIONS.md](perf/FUNCTIONS.md).

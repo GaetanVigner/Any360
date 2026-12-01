@@ -202,6 +202,9 @@ try {
     # The e2e test's block markers and the constants its aimed states draw from (tools/cpu_e2e.py).
     & $python.Source -I (Join-Path $Root 'tools\test_cpu_e2e.py') | Out-Host
     if ($LASTEXITCODE) { throw "tools_cpu_e2e_tests failed ($LASTEXITCODE)" }
+    # The CPU translator's function selection: a call cycle with a failing member drops the cycle (tools/ppc_translate.py).
+    & $python.Source -I (Join-Path $Root 'tools\test_ppc_translate.py') | Out-Host
+    if ($LASTEXITCODE) { throw "tools_ppc_translate_tests failed ($LASTEXITCODE)" }
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }

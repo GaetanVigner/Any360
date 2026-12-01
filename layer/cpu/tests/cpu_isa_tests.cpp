@@ -840,18 +840,30 @@ void ExpectFcfid(Ctx& c, const Memory&) {
 }
 // fctiw / fctiwz: the low word is the ISA's (saturated, 0x80000000 for a NaN); the high word, undefined in the ISA,
 // is here the low word sign-extended, 0 for a NaN.
+// fctiw / fctiwz: the low word is the ISA's (saturated, 0x80000000 for a NaN); the high word, undefined in the ISA,
+// is here the low word sign-extended, 0 for a NaN. mode: the FPSCR's RN (0 nearest, 1 toward zero, 2 up, 3 down).
+uint64_t ConvertWord(double x, int mode) {
+  if (std::isnan(x)) return 0x80000000u;
+  const double r = mode == 0 ? std::nearbyint(x) : mode == 1 ? std::trunc(x) : mode == 2 ? std::ceil(x) : std::floor(x);
+  const uint32_t low = r > 2147483647.0 ? 0x7FFFFFFFu : r < -2147483648.0 ? 0x80000000u : uint32_t(int32_t(r));
+  return Exts(low, 32);
+}
 template <bool kTruncate>
 void ExpectConvertWord(Ctx& c, const Memory&) {
   c.fpscr.disableFlushMode();
-  const double x = c.f1.f64;
-  uint32_t low;
-  if (std::isnan(x)) {
-    low = 0x80000000u;
-  } else {
-    const double r = kTruncate ? std::trunc(x) : std::nearbyint(x);
-    low = r > 2147483647.0 ? 0x7FFFFFFFu : r < -2147483648.0 ? 0x80000000u : uint32_t(int32_t(r));
-  }
-  c.f3.u64 = std::isnan(x) ? low : Exts(low, 32);
+  c.f3.u64 = ConvertWord(c.f1.f64, kTruncate ? 1 : 0);
+}
+// mtfsf 255 writes the FPSCR from frB's low word, mffs reads it back; the host's rounding mode (MXCSR RC) follows RN.
+uint32_t HostRounding(uint32_t rn) {
+  static constexpr uint32_t kModes[] = {0x0000, 0x6000, 0x4000, 0x2000};
+  return kModes[rn & 3];
+}
+void ExpectRounding(Ctx& c, const Memory&) {
+  const uint32_t fpscr = uint32_t(c.f1.u64), rn = fpscr & 3;
+  c.fpscr.csr = (c.fpscr.csr & ~0x6000u) | HostRounding(rn);
+  c.f4.u64 = fpscr;
+  c.fpscr.csr &= ~any360::xdk::ppc_model::Fpscr::kFlushMask;
+  c.f3.u64 = ConvertWord(c.f2.f64, int(rn));
 }
 template <bool kTruncate>
 void ExpectConvertDouble(Ctx& c, const Memory&) {
@@ -1205,7 +1217,8 @@ const double kFusedEdge[] = {0.0, -0.0, 1.5, -2.25, 0.125, 1024.5, -3.0, std::nu
                              std::numeric_limits<double>::infinity()};
 constexpr int kSingleEdges = 11, kSingleFinite = 6;
 // kIntegerBits: frA's bits an integer (fcfid). kConvert: values around the conversions' limits and halves, 2^63 left
-// out (a known difference). kRoot: zeros, infinity, a NaN, denormals and positive values (no operation makes a new
+// out (a known difference). kRounding: frA's low word a rounding mode (0-3), frB halves and values that round
+// apart under each. kRoot: zeros, infinity, a NaN, denormals and positive values (no operation makes a new
 // NaN). kSelect: frA's signs, zeros and NaN, frC and frB any edge. kNegatedFused: kFused without the NaN.
 const uint64_t kIntegerBitsEdge[] = {0, 1, ~0ull, 1ull << 63, ~0ull >> 1, (1ull << 53) + 1, ~(1ull << 53), 0x80000000u,
                                      0x7FFFFFFFu, 0x0123456789ABCDEFull, 0xFFFFFFFF00000001ull};
@@ -1214,6 +1227,7 @@ const double kConvertEdge[] = {std::numeric_limits<double>::quiet_NaN(), std::nu
                                2147483646.5, 2147483647.0, 2147483647.5, 2147483648.0, -2147483648.0, -2147483648.5,
                                -2147483649.0, 9223372036854774784.0, -9223372036854775808.0, -1.8446744073709552e19,
                                1e300, -1e300, 4.9e-324, 1e-310, 123456.789};
+const double kRoundingEdge[] = {2.5, -2.5, 1.5, -1.5, 0.5, -0.5, 2.7, -2.7, 3.0, 2147483646.5, -2147483648.5};
 const double kRootEdge[] = {0.0, -0.0, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN(),
                             4.9e-324, double(1e-40f), 2.0, 0.25, 1e300, double(3.0e38f), 1.0 / 3.0, 1e-300};
 const double kSelectEdge[] = {0.0, -0.0, -1.5, 1.5, std::numeric_limits<double>::quiet_NaN(),
@@ -1225,7 +1239,8 @@ struct Case {
   Translated translated;
   Expected expected;
   enum R4 { kAnyValue, kPointer, kCount } r4;
-  enum Floats { kNoFloats, kSingle, kDouble, kFused, kCompare, kNegatedFused, kIntegerBits, kConvert, kRoot, kSelect };
+  enum Floats { kNoFloats, kSingle, kDouble, kFused, kCompare, kNegatedFused, kIntegerBits, kConvert, kRoot, kSelect,
+               kRounding };
   Floats floats = kNoFloats;
   // The vector floating-point operands: at most one of them holds a NaN in each element (in all their elements when
   // nan_once_in_all, with no infinity beside it), so that no operation picks between two NaNs.
@@ -1271,6 +1286,9 @@ void DrawFloats(Ctx& c, Case::Floats floats, uint32_t s) {
     c.f1.u64 = kIntegerBitsEdge[s % std::size(kIntegerBitsEdge)];
   } else if (floats == Case::kConvert) {
     c.f1.f64 = kConvertEdge[s % std::size(kConvertEdge)];
+  } else if (floats == Case::kRounding) {
+    c.f1.u64 = s % 4;
+    c.f2.f64 = kRoundingEdge[(s / 4) % std::size(kRoundingEdge)];
   } else if (floats == Case::kRoot) {
     c.f1.f64 = kRootEdge[s % std::size(kRootEdge)];
   } else if (floats == Case::kSelect) {
@@ -1436,6 +1454,7 @@ const Case kCases[] = {
     {"flush_switch", &isa::flush_switch, &ExpectFlushSwitch, Case::kAnyValue, Case::kNoFloats, {2, 3}},
     {"vector_logical", &isa::vector_logical, &ExpectVectorLogical, Case::kAnyValue},
     {"vector_permute", &isa::vector_permute, &ExpectVectorPermute, Case::kAnyValue},
+    {"rounding", &isa::rounding, &ExpectRounding, Case::kAnyValue, Case::kRounding},
 };
 
 uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }
@@ -1552,6 +1571,18 @@ void KnownDifferences(const Memory& m) {
   CHECK(Word(c.v18, 0) == std::bit_cast<uint32_t>(std::ldexp(1.0f + std::ldexp(1.0f, -13), -11)));
   std::printf("cpu_isa_tests: vmaddfp (1 + 2^-12)^2 - 1: %08X (rounded once, as the ISA), %08X rounded twice (the "
               "older recompiler's, Mirror's Edge's reference)\n", Word(c.v18, 0), std::bit_cast<uint32_t>(twice));
+  c.f1.u64 = 0xF9, c.f2.f64 = 1.5;
+  RunFrom([&](Ctx& x) { isa::rounding(x, m); }, c);
+  CHECK(c.f4.u64 == 1);
+  std::printf("cpu_isa_tests: mtfsf 255 of 0xF9 then mffs: %llX (only RN kept), the ISA F9 (the enables kept)\n",
+              (unsigned long long)c.f4.u64);
+  c = Ctx{};
+  c.fpscr.csr = _mm_getcsr();
+  c.f1.u64 = 3;
+  RunFrom([&](Ctx& x) { isa::mtfsf_field7(x, m); }, c);
+  CHECK(c.f4.u64 == 0);
+  std::printf("cpu_isa_tests: mtfsf 1 (field 7, RN) of 3 then mffs: RN %llu (FM read from the other end, field 0 "
+              "written), the ISA 3\n", (unsigned long long)c.f4.u64);
 }
 
 // The e2e test's aimed states (cpu_space.h, cpu_test.h): the variants of a value, the memory two spaces aimed alike
