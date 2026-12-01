@@ -207,14 +207,17 @@ try {
     # The A/B tool's reading of the frame lines: frame figures, usage and efficiency (tools/frame_lows.py).
     $python = Get-Command python -ErrorAction SilentlyContinue
     if (-not $python) { throw 'tools_frame_lows_tests: no python on the PATH' }
-    & $python.Source -I (Join-Path $Root 'tools\test_frame_lows.py') | Out-Host
-    if ($LASTEXITCODE) { throw "tools_frame_lows_tests failed ($LASTEXITCODE)" }
+    # A Python test's output, stderr included (unittest reports there), shown as text; its exit code decides.
+    function Invoke-PythonTest([string]$Script, [string]$Name) {
+        $ErrorActionPreference = 'Continue'
+        & $python.Source -I (Join-Path $Root "tools\$Script") 2>&1 | ForEach-Object { "$_" -replace '^System\.Management\.Automation\.RemoteException$', '' } | Out-Host
+        if ($LASTEXITCODE) { throw "$Name failed ($LASTEXITCODE)" }
+    }
+    Invoke-PythonTest 'test_frame_lows.py' 'tools_frame_lows_tests'
     # The e2e test's block markers and the constants its aimed states draw from (tools/cpu_e2e.py).
-    & $python.Source -I (Join-Path $Root 'tools\test_cpu_e2e.py') | Out-Host
-    if ($LASTEXITCODE) { throw "tools_cpu_e2e_tests failed ($LASTEXITCODE)" }
+    Invoke-PythonTest 'test_cpu_e2e.py' 'tools_cpu_e2e_tests'
     # The CPU translator's function selection: a call cycle with a failing member drops the cycle (tools/ppc_translate.py).
-    & $python.Source -I (Join-Path $Root 'tools\test_ppc_translate.py') | Out-Host
-    if ($LASTEXITCODE) { throw "tools_ppc_translate_tests failed ($LASTEXITCODE)" }
+    Invoke-PythonTest 'test_ppc_translate.py' 'tools_ppc_translate_tests'
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
