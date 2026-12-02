@@ -1,0 +1,8 @@
+﻿gfx_present_queue_tests (hidden window, FIFO, 30 CPU frames presented, an empty batch submitted after each and timed
+from vkQueueSubmit to its fence), cores 8-13:
+before (HEAD presenter: the present submit waits on the acquire semaphore on the queue)
+  NVIDIA GeForce RTX 5070 Ti: median 251.668 ms, worst 723.656 ms  -> FAIL
+  AMD Radeon:                 median   0.885 ms, worst   1.122 ms  -> passes (the Radeon's hidden-window acquire signals at once)
+after (the acquire waited on the CPU with a fence; the present submit waits on nothing)
+  NVIDIA GeForce RTX 5070 Ti: median   0.083 ms, worst   0.161 ms
+  AMD Radeon:                 median   0.100 ms, worst   0.150 ms

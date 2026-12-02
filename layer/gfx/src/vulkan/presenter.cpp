@@ -76,7 +76,7 @@ Presenter::~Presenter() {
   DestroySwapchain();
   for (uint32_t i = 0; i < kFrames; ++i) {
     if (fences_[i]) f.vkDestroyFence(d, fences_[i], nullptr);
-    if (acquired_[i]) f.vkDestroySemaphore(d, acquired_[i], nullptr);
+    if (acquired_[i]) f.vkDestroyFence(d, acquired_[i], nullptr);
   }
   if (pool_) f.vkDestroyCommandPool(d, pool_, nullptr);
   DestroyImage(device_, frame_);
@@ -108,14 +108,14 @@ bool Presenter::Resize(uint32_t width, uint32_t height) {
     VkCommandBufferAllocateInfo alloc{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
     alloc.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     alloc.commandBufferCount = kFrames;
-    VkSemaphoreCreateInfo semaphore{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     VkFenceCreateInfo fence{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
     fence.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+    const VkFenceCreateInfo unsignaled{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
     if (f.vkCreateCommandPool(d, &pool_info, nullptr, &pool_) != VK_SUCCESS) return Fail("command pool");
     alloc.commandPool = pool_;
     if (f.vkAllocateCommandBuffers(d, &alloc, cbs_) != VK_SUCCESS) return Fail("presentation objects");
     for (uint32_t i = 0; i < kFrames; ++i) {
-      if (f.vkCreateSemaphore(d, &semaphore, nullptr, &acquired_[i]) != VK_SUCCESS ||
+      if (f.vkCreateFence(d, &unsignaled, nullptr, &acquired_[i]) != VK_SUCCESS ||
           f.vkCreateFence(d, &fence, nullptr, &fences_[i]) != VK_SUCCESS) {
         return Fail("presentation objects");
       }
@@ -217,9 +217,12 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   if (rgba) std::memcpy(staging_.mapped, rgba, size_t(width) * height * 4);
 
   uint32_t index = 0;
-  const VkResult acquired = f.vkAcquireNextImageKHR(d, swapchain_, UINT64_MAX, acquired_[slot], VK_NULL_HANDLE, &index);
+  // The acquired image is waited for on the CPU; the present submit waits on nothing on the queue.
+  const VkResult acquired = f.vkAcquireNextImageKHR(d, swapchain_, UINT64_MAX, VK_NULL_HANDLE, acquired_[slot], &index);
   if (acquired == VK_ERROR_OUT_OF_DATE_KHR) return Fail("swapchain out of date (resize)");
   if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR) return Fail("vkAcquireNextImageKHR failed", acquired);
+  f.vkWaitForFences(d, 1, &acquired_[slot], VK_TRUE, UINT64_MAX);
+  f.vkResetFences(d, 1, &acquired_[slot]);
   f.vkResetFences(d, 1, &fences_[slot]);
 
   f.vkResetCommandBuffer(cb, 0);
@@ -270,11 +273,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   Barrier(f, cb, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
   f.vkEndCommandBuffer(cb);
 
-  const VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_TRANSFER_BIT;
   VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-  submit.waitSemaphoreCount = 1;
-  submit.pWaitSemaphores = &acquired_[slot];
-  submit.pWaitDstStageMask = &wait_stage;
   submit.commandBufferCount = 1;
   submit.pCommandBuffers = &cb;
   submit.signalSemaphoreCount = 1;

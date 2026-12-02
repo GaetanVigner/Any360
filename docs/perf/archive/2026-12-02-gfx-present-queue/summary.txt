@@ -1,0 +1,5 @@
+﻿windowed, NVIDIA, cores 0-7, 240 frames, 3 launches a cell; display vblank ~4 Hz (FIFO median frame 251 ms)
+after   plain  batch submit->completion: median    0.94 ms (min 0.84, max 1.01) after the first period; first period 0.6 0.5 0.6; FPS median 3.9; swapchain recreated [1, 1, 1]
+after   resize batch submit->completion: median    0.94 ms (min 0.82, max 1.15) after the first period; first period 0.5 0.5 0.5; FPS median 3.9; swapchain recreated [48, 38, 41]
+before  plain  batch submit->completion: median  763.92 ms (min 760.70, max 767.12) after the first period; first period 612.5 619.5 620.1; FPS median 3.9; swapchain recreated [1, 1, 1]
+before  resize batch submit->completion: median  761.22 ms (min 760.47, max 766.61) after the first period; first period 159.5 167.5 175.2; FPS median 3.9; swapchain recreated [47, 46, 41]

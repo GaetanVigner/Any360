@@ -1,0 +1,18 @@
+﻿Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 4 recording thread(s), windowed
+Any360: 4.6 FPS; per frame: 2475 draws, 0 skipped, 0 failed, 2 resolves, 1.1 texture uploads, 0.0 pipelines, 714.7 host allocations (6141502 bytes); ms: draws 1.59 (textures 0.21, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.74), resolves 0.05, swaps 0.00; command processor 0.58, GPU 0.34; CPU 108% of a core, 13% of the 8 allowed (mask 0xFF); GPU 0% (system), 0% (batches)
+Any360: 4.6 FPS with the diagnostics off (bench); frame times: median 251.55 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 266.0 ms, 20 over 16.7 ms; 1085 MB private; CPU 108% of a core, 13% of the 8 allowed (mask 0xFF); GPU 0% (system), 0% (batches)
+Any360 bench: batches: 23, submit to completion 0.62 ms on average; swapchain recreated 1 times
+Any360 bench: window flags: hidden 0, minimized 0, occluded 0, input focus 1
+Any360: 3.9 FPS; per frame: 2478 draws, 0 skipped, 0 failed, 2 resolves, 1.1 texture uploads, 0.0 pipelines, 43.5 host allocations (2831 bytes); ms: draws 1.19 (textures 0.18, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.38), resolves 0.04, swaps 0.00; command processor 0.55, GPU 0.56; CPU 102% of a core, 13% of the 8 allowed (mask 0xFF); GPU 1% (system), 0% (batches)
+Any360: 3.9 FPS with the diagnostics off (bench); frame times: median 252.12 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.7 FPS; slowest frame 266.9 ms, 20 over 16.7 ms; 1085 MB private; CPU 102% of a core, 13% of the 8 allowed (mask 0xFF); GPU 1% (system), 0% (batches)
+Any360 bench: batches: 20, submit to completion 0.90 ms on average; swapchain recreated 1 times
+Any360 bench: window flags: hidden 0, minimized 0, occluded 0, input focus 1
+Any360: 3.9 FPS; per frame: 2480 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 43.9 host allocations (2779 bytes); ms: draws 1.28 (textures 0.20, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.40), resolves 0.05, swaps 0.00; command processor 0.62, GPU 0.56; CPU 100% of a core, 13% of the 8 allowed (mask 0xFF); GPU 1% (system), 0% (batches)
+Any360: 3.9 FPS with the diagnostics off (bench); frame times: median 251.74 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 265.6 ms, 20 over 16.7 ms; 1085 MB private; CPU 100% of a core, 13% of the 8 allowed (mask 0xFF); GPU 1% (system), 0% (batches)
+Any360 bench: batches: 20, submit to completion 0.91 ms on average; swapchain recreated 1 times
+Any360 bench: window flags: hidden 0, minimized 0, occluded 0, input focus 1
+any360_bench: TIMEOUT after 20 s: 86 frames produced, 84 kicked, fence 82, ring read 5880, 3750 audio frames, 82 frames swapped
+any360_bench: TIMEOUT: main thread: KeWaitForSingleObject(free slots semaphore)
+any360_bench: TIMEOUT: render thread: yielding until the fence of two frames ago
+any360_bench: TIMEOUT: worker 0 thread: KeWaitForSingleObject(job start event)
+any360_bench: TIMEOUT: worker 1 thread: KeWaitForSingleObject(job start event)

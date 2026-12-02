@@ -1,0 +1,8 @@
+﻿Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 4 recording thread(s), windowed
+any360_bench: scene city, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, windowed
+any360_bench: 799.6 FPS, median 1.20 ms, 10% low 685.0 FPS, 1% low 632.4 FPS, slowest 1.7 ms, 0 over 16.7 ms
+any360_bench: CPU 289% of a core, 36% of the 8 allowed (mask 0xFF); GPU 9% (system), 7% (batches); 2.77 FPS per CPU%, 84.78 FPS per GPU%; private 1016 MB (peak 1016, 786 before the title)
+any360_bench: ms a frame: title main 0.671, title render 1.338, command processor 0.485, renderer thread 1.260, draws 1.043 (textures 0.116, shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.328), resolves 0.025, swaps 0.000, GPU 0.099
+any360_bench: a frame: 2530 draws, 2.0 resolves, 1.00 texture uploads, 0.00 pipelines, 5228 system calls, 63.2 watched writes, 73164 PM4 dwords, 41.1 host allocations (4796 bytes); 64 audio frames, 21 vertical blanks, 0 draws failed
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.038 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.056, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.012, write-backs 0.010, other 0.003; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 1ccb7ca5dab86db3, audio d690b21f714a3ae8

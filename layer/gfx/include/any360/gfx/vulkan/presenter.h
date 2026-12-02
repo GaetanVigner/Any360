@@ -78,7 +78,7 @@ class Presenter {
   // waits for the GPU to finish every frame before it records the next).
   static constexpr uint32_t kFrames = 3;
   VkCommandBuffer cbs_[kFrames] = {};
-  VkSemaphore acquired_[kFrames] = {};
+  VkFence acquired_[kFrames] = {};  // signaled when the acquired image is free; waited on the CPU, never on the queue
   VkFence fences_[kFrames] = {};
   uint32_t slot_ = 0;
   std::vector<VkSemaphore> rendered_;  // one per swapchain image

@@ -163,4 +163,12 @@ if(WIN32 AND ANY360_SDL3_DIR AND EXISTS "${ANY360_SDL3_DIR}/include/SDL3/SDL.h" 
     target_link_libraries(gfx_window_demo PRIVATE any360_gfx_vulkan "${ANY360_SDL3_DIR}/lib/SDL3-staticrd.lib"
                           setupapi winmm imm32 version ole32 oleaut32 user32 gdi32 advapi32 shell32 cfgmgr32 uuid)
     target_compile_options(gfx_window_demo PRIVATE -Wall -Wextra)
+    # A batch submitted after a present (FIFO, hidden window) completes without waiting for the display.
+    add_executable(gfx_present_queue_tests tests/gfx_present_queue_tests.cpp)
+    target_include_directories(gfx_present_queue_tests SYSTEM PRIVATE "${ANY360_SDL3_DIR}/include")
+    target_link_libraries(gfx_present_queue_tests PRIVATE any360_gfx_vulkan "${ANY360_SDL3_DIR}/lib/SDL3-staticrd.lib"
+                          setupapi winmm imm32 version ole32 oleaut32 user32 gdi32 advapi32 shell32 cfgmgr32 uuid)
+    target_compile_options(gfx_present_queue_tests PRIVATE -Wall -Wextra)
+    add_test(NAME gfx_present_queue_tests COMMAND gfx_present_queue_tests)
+    set_tests_properties(gfx_present_queue_tests PROPERTIES SKIP_RETURN_CODE 77)
 endif()

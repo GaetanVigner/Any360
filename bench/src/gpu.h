@@ -26,6 +26,10 @@ struct GpuOptions {
   std::string pipeline_cache;  // the renderer's pipeline cache file (and its recipes beside it); empty: none
   uint32_t host_msaa = 1, scale = 1;  // the renderer's host MSAA samples and resolution scale
   uint32_t gpu_latency_ms = 0;  // each batch's completion held that long after its submission (SetCompletionDelay)
+  // --window: during the first second the window is made smaller, minimized, restored and given its size back (SDL
+  // calls), as a title's window is at startup: the swapchain is recreated after "out of date" each time.
+  bool startup_resize = false;
+  bool present_immediate = false;  // --window: the swapchain presents without waiting for vblank
   std::function<void(const std::string&)> log;
 };
 

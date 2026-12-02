@@ -82,6 +82,9 @@ struct BenchGpu::State {
   SDL_Window* window = nullptr;
 #endif
   std::atomic<uint32_t> window_width{0}, window_height{0};
+  uint32_t recreated = 0;  // swapchain recreations (resizes) on the renderer's thread
+  Clock::time_point window_start;
+  uint32_t startup_step = 0;  // --startup-resize: the steps taken
   std::atomic<bool> resize{false};
   std::atomic<uint64_t> frames{0};
 
@@ -127,7 +130,10 @@ class BenchRenderer : public vk::VulkanRenderer {
 
 void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
   if (presenter) {
-    if (resize.exchange(false)) presenter->Resize(window_width, window_height);
+    if (resize.exchange(false)) {
+      presenter->Resize(window_width, window_height);
+      ++recreated;
+    }
     const vk::VulkanRenderer::Frame& frame = r.frame();
     const bool shown = frame.on_gpu ? presenter->Present([&](VkCommandBuffer cb, VkImage target, VkOffset3D a, VkOffset3D b) {
                                         r.RecordFrameBlit(cb, target, a, b);
@@ -217,6 +223,22 @@ void BenchGpu::State::Report(const vk::RendererStats& s, Clock::time_point t) {
                 fps, f.median_ms, f.median_ms > 0 ? 1e3 / f.median_ms : 0, f.p90_ms > 0 ? 1e3 / f.p90_ms : 0,
                 f.p99_ms > 0 ? 1e3 / f.p99_ms : 0, period_worst, period_slow, private_mb, usage.c_str());
   if (o.log) o.log(line);
+  // Each batch's time from its submission to its completion, on average (what a present stalling the queue raises),
+  // and the swapchain's recreations.
+  std::snprintf(line, sizeof(line), "Any360 bench: batches: %.0f, submit to completion %.2f ms on average; swapchain recreated %u times",
+                double(s.gpu_batches - l.gpu_batches),
+                s.gpu_batches > l.gpu_batches ? double(s.ns_gpu_latency - l.ns_gpu_latency) / double(s.gpu_batches - l.gpu_batches) / 1e6 : 0.0,
+                recreated);
+  if (o.log) o.log(line);
+#if ANY360_BENCH_WINDOW
+  if (window) {
+    const SDL_WindowFlags w = SDL_GetWindowFlags(window);
+    std::snprintf(line, sizeof(line), "Any360 bench: window flags: hidden %d, minimized %d, occluded %d, input focus %d",
+                  int((w & SDL_WINDOW_HIDDEN) != 0), int((w & SDL_WINDOW_MINIMIZED) != 0), int((w & SDL_WINDOW_OCCLUDED) != 0),
+                  int((w & SDL_WINDOW_INPUT_FOCUS) != 0));
+    if (o.log) o.log(line);
+  }
+#endif
   period_ms.clear();
   period_worst = 0, period_slow = 0;
   period_start = t;
@@ -241,6 +263,7 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
       return false;
     }
     s.window = SDL_CreateWindow("Any360 bench", int(options.width), int(options.height), SDL_WINDOW_RESIZABLE);
+    s.window_start = Clock::now();
     if (!s.window) {
       error = std::string("window: ") + SDL_GetError();
       return false;
@@ -284,6 +307,7 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
 #if ANY360_BENCH_WINDOW
   if (s.window) {
     s.presenter = std::make_unique<vk::Presenter>(s.device);
+    if (options.present_immediate) s.presenter->PreferPresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR);
     int pw = 0, ph = 0;
     SDL_GetWindowSizeInPixels(s.window, &pw, &ph);
     s.window_width = uint32_t(pw), s.window_height = uint32_t(ph);
@@ -330,6 +354,20 @@ void BenchGpu::MemoryWritten(uint32_t begin, uint32_t end) {
 bool BenchGpu::PumpWindow() {
 #if ANY360_BENCH_WINDOW
   if (!s_->window) return true;
+  if (s_->o.startup_resize && s_->startup_step < 4) {
+    // Smaller at 200 ms, minimized at 400, restored at 600, its size back at 800.
+    const double t = std::chrono::duration<double>(Clock::now() - s_->window_start).count();
+    if (t >= 0.2 * (s_->startup_step + 1)) {
+      const int w = int(s_->o.width), h = int(s_->o.height);
+      switch (s_->startup_step++) {
+        case 0: SDL_SetWindowSize(s_->window, w * 3 / 4, h * 3 / 4); break;
+        case 1: SDL_MinimizeWindow(s_->window); break;
+        case 2: SDL_RestoreWindow(s_->window); break;
+        default: SDL_SetWindowSize(s_->window, w, h); break;
+      }
+      if (s_->o.log) s_->o.log("Any360 bench: startup window step " + std::to_string(s_->startup_step));
+    }
+  }
   SDL_Event event;
   bool open = true;
   while (SDL_PollEvent(&event)) {
