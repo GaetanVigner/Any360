@@ -12,3 +12,5 @@ dd7a2b0 2x copies
 88e01cd hdr resolve
 b080a28 records
 b6686b4 2026-12-02
+55075cd present queue
+9c83dd1 present minimized
