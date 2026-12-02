@@ -1,0 +1,12 @@
+crackdown: whole 36102/41219
+  +  2716  (3 functions) r1 saved to or loaded from memory off the stack at X (setjmp
+  +    98  (10 functions) jump table at X without a bound check
+  +    60  (1 functions) opcode 0
+  +     2  (1 functions) jump table at X shorter than its bound check
+  +     1  (1 functions) falls off its end
+  all non-vector fixed: +3140; all fixed: +5117
+mirrorsedge: whole 50874/53832
+  +   892  (3 functions) r1 saved to or loaded from memory off the stack at X (setjmp
+  +   127  (10 functions) jump table at X without a bound check
+  +     1  (1 functions) falls off its end
+  all non-vector fixed: +1047; all fixed: +2958

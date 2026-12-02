@@ -1108,10 +1108,10 @@ def branch_target(w, address):
 
 def discover(image, starts, entry):
     """The addresses of a function's instructions, in order, as its blocks reach them from its entry: a block runs from
-    its start to a return, an unconditional branch, a bctr or a word 0 or 0xFFFFFFFF, and every internal branch or
-    jump table target starts one. A target is internal when it lies in the function (its `.pdata` length, else its
-    code region) and is no other function's start; a jump table target past that end extends it. A conditional
-    branch's fall-through continues its block. Raises Unsupported outside the image's code regions."""
+    its start to a return, an unconditional branch, a bctr, or stops before a word 0 or 0xFFFFFFFF, and every
+    internal branch or jump table target starts one. A target is internal when it lies in the function (its `.pdata`
+    length, else its code region) and is no other function's start; a jump table target past that end extends it. A
+    conditional branch's fall-through continues its block. Raises Unsupported outside the image's code regions."""
     lengths, regions, region_starts = layout(image)
     k = bisect.bisect_right(region_starts, entry) - 1
     if k < 0 or not regions[k][0] <= entry < regions[k][1]:
@@ -1132,6 +1132,8 @@ def discover(image, starts, entry):
         address = work.pop()
         while entry <= address < end and address not in visited:
             w = word_at(image, IMAGE_BASE, address)
+            if w in (0, 0xFFFFFFFF):
+                break
             visited.add(address)
             op, xo = w >> 26, (w >> 1) & 0x3FF
             if op in (16, 18) or (op == 19 and xo in (16, 528)):
@@ -1157,8 +1159,6 @@ def discover(image, starts, entry):
                     if target is not None and internal(target):
                         queue(target)
                     break
-            if w in (0, 0xFFFFFFFF):
-                break
             address += 4
     return sorted(visited)
 
@@ -1441,8 +1441,11 @@ def function_body(name, instructions, starts=frozenset(), helpers=None, imports=
                 raise Unsupported(f'jump table at {i.address:08X} to {target:08X}, not a label of the function')
             targets.add(target)
     for i, following in zip(instructions, instructions[1:] + [None]):
-        if not i.ends and (following is None or following.address != i.address + 4):
-            raise Unsupported('falls off its end' if following is None else f'falls off a block at {i.address:08X}')
+        if i.ends or (following is not None and following.address == i.address + 4):
+            continue
+        if following is None and (i.call or i.indirect):
+            continue
+        raise Unsupported('falls off its end' if following is None else f'falls off a block at {i.address:08X}')
     lines = [f'inline void {name}(Ctx& ctx, const Memory& base) {{']
     if any('ea =' in c for i in instructions for c in i.code):
         lines.append('  uint32_t ea;')

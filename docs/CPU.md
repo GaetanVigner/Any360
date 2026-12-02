@@ -16,20 +16,23 @@ memory), with ReXGlue's recompilation kept only as the oracle its output is comp
 Whole functions are what a title can run translated, so the share that counts is theirs: a function is translated
 only when all its instructions are covered and every function it calls is translated too.
 
-| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) |
-| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% |
-| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) |
-| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% |
-| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 |
-| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% |
+| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) | extents 2 (2026-12-02) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) | 50,874 (94.5%) |
+| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% | 82.2% |
+| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) | 36,102 (87.6%) |
+| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% | 75.2% |
+| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 | 327 |
+| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% |
 
 The extents column is the function bounds found from the code (below, "Beside the instructions"), on top of everything
 before it: the instruction count of the function tables had cut short or broken up most functions with a `nop`, a jump
 table or code a branch jumps over. The `mffs` column counts strictly (a function with all its callees, to a fixpoint;
 `vmx128-1` so counted: 31,436 and 16,257); since the call-cycle fix, `translate_tree` takes exactly those functions
 (before it, a cycle member could stay translated after its partner failed).
+
+The extents 2 column ends a function whose last block ends in a call after that call, as the recompilation does (see
+"Where the translation differs"): 98 Crackdown functions so cut short blocked 6,545 others.
 
 What keeps the other functions out, by the calls from otherwise translated functions it blocks (Mirror's Edge, after
 the extents): blocks that end without a branch (582; most end in a call to a function that does not return, which the
@@ -130,15 +133,17 @@ Beside the instructions:
   (Crackdown), which are left out (the function is not translated): their entry count is a guess on both sides, or an
   index within the bound has no code to go to.
 - A function's instructions are found from its code (`discover`), as the recompilation finds them: from the entry, a
-  block runs to a `blr`, an unconditional branch, a `bctr` or a word 0 / 0xFFFFFFFF, and every internal branch or
-  jump table target starts a block. A target is internal when it lies within the function's `.pdata` length (read
-  from the image's PE headers; without `.pdata`, its code region: the executable sections cut at two or more words
-  0 / 0xFFFFFFFF) and is no other function's start; a jump table target past that end extends it to the target + 4.
-  The instructions are translated in address order, words no block reaches left out. The function table gives only
-  the starts. Over every function of Mirror's Edge and Crackdown this gives the recompilation's instructions and
-  labels, but for the refused jump tables and three data words the tables list as functions.
-- A block that does not end in a branch (the function's last, or one followed by words no block reaches) leaves the
-  function out: the recompilation lets its C function end there or run into the next block, the PowerPC does not.
+  block runs to a `blr`, an unconditional branch or a `bctr`, or stops before a word 0 / 0xFFFFFFFF, and every
+  internal branch or jump table target starts a block. A target is internal when it lies within the function's
+  `.pdata` length (read from the image's PE headers; without `.pdata`, its code region: the executable sections cut at
+  two or more words 0 / 0xFFFFFFFF) and is no other function's start; a jump table target past that end extends it to
+  the target + 4. The instructions are translated in address order, words no block reaches left out. The function
+  table gives only the starts. Over every function of Mirror's Edge and Crackdown this gives the recompilation's
+  instructions and labels, but for the refused jump tables and one data word the tables list as a function.
+- A function whose last block ends in a call ends after that call, as the recompilation's C function does (see "Where
+  the translation differs"). Any other block that does not end in a branch (the function's last, or one followed by
+  words no block reaches) leaves the function out: the recompilation lets its C function end there or run into the
+  next block, the PowerPC does not.
 - A function that stores r1 to, or loads it from, memory other than the stack (setjmp, longjmp) is left out, and so
   are its callers: its second return, or its return to another frame, is not a structured call. The recompilation
   replaces calls to them with `ppc_setjmp` / `ppc_longjmp` from a per-title config.
@@ -229,6 +234,11 @@ the quotient of a division by zero or of the most negative value by -1 (0), the 
 result rounded to single, an estimate the ISA allows (the console's own estimate tables give other values).
 
 
+- A function whose last block ends in a call (`bl`, `bctrl`, `blrl`) ends after it, as the recompilation: the PowerPC
+  would run on into the words after it if the callee returned. In the titles these calls are to functions that do
+  not return (exception throws, fatal errors: the next word is another function's start or data), so the paths do
+  not meet; but no rule here proves the callee does not return.
+
 Changing these makes the translation differ from what the titles run today: it is a decision for the in-game binding,
 not for the translator alone.
 
@@ -246,7 +256,7 @@ reference has those statements (12).
 - `tools/test_ppc_discover.py` (run by the suite): the function discovery on a made-up image (PE headers, `.text`,
   `.pdata`): blocks and the words left out, tail calls to a function inside and outside the range, the `.pdata` and
   the code region bounds, case blocks past `.pdata`, a table shorter than its bound check, setjmp / longjmp, a block
-  that falls off; the translation of each.
+  that falls off, a function that ends in a call, a block that stops before a null word; the translation of each.
 - `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (159 cases, encoded words ending in `blr`; `import`
   lines make addresses import thunks for the cases) translated at build time, against the ISA's definition of the
   same instructions written by hand in the test (Power ISA 2.06 Book I; VMX128 as the Xbox 360's vector unit defines
@@ -306,6 +316,7 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-11-27-cpu-vmx128-1](perf/archive/2026-11-27-cpu-vmx128-1/),
 [perf/archive/2026-11-28-cpu-e2e-coverage](perf/archive/2026-11-28-cpu-e2e-coverage/),
 [perf/archive/2026-12-01-cpu-scalar-rest-2](perf/archive/2026-12-01-cpu-scalar-rest-2/),
-[perf/archive/2026-12-01-cpu-vmx128-2](perf/archive/2026-12-01-cpu-vmx128-2/) and
-[perf/archive/2026-12-01-cpu-extents](perf/archive/2026-12-01-cpu-extents/) (NOTES.md), and indexed in
+[perf/archive/2026-12-01-cpu-vmx128-2](perf/archive/2026-12-01-cpu-vmx128-2/),
+[perf/archive/2026-12-01-cpu-extents](perf/archive/2026-12-01-cpu-extents/) and
+[perf/archive/2026-12-02-cpu-extents-2](perf/archive/2026-12-02-cpu-extents-2/) (NOTES.md), and indexed in
 [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

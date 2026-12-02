@@ -1,0 +1,2 @@
+mirrorsedge [(('count ok', 'contiguous'), 53519), (('count ok', 'gaps'), 303), (('refused', 'jump table at X without a bound check'), 10)] {}
+crackdown [(('count ok', 'contiguous'), 40573), (('count ok', 'gaps'), 634), (('refused', 'jump table at X without a bound check'), 10), (('refused', 'jump table at X shorter than its bound check'), 1), (('count differs', 'gaps'), 1)] {('count differs', 'gaps'): [('0x82ad6b68', 5, 1)]}

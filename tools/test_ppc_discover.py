@@ -158,6 +158,29 @@ def main():
     except t.Unsupported as e:
         check('falls off' in str(e), f'refused for falling off its end: {e}')
 
+    callee = F1 + 0x40
+    ends_in_call = image({F1: [li(3, 1), (18 << 26) | ((callee - (F1 + 4)) & 0x3FFFFFC) | 1], callee: [li(3, 5), BLR]},
+                         {F1: 2, callee: 2}, {})
+    order = []
+    t.translate_tree(ends_in_call, {F1: 2, callee: 2}, F1, set(), order, False)
+    body = dict(order).get(F1, [])
+    check(body[-3:] == [f'  ctx.lr = 0x{F1 + 8:X};', f'  sub_{callee:08X}(ctx, base);', '}'],
+          f'a function whose last block ends in a call ends after it: {body[-3:]}')
+
+    call = (18 << 26) | ((callee - (F1 + 4)) & 0x3FFFFFC) | 1
+    gap_after_call = image({F1: [bc(12, 2, F1, F1 + 12), call, 0, li(3, 2), BLR], callee: [li(3, 5), BLR]},
+                           {F1: 5, callee: 2}, {})
+    try:
+        t.translate_tree(gap_after_call, {F1: 5, callee: 2}, F1, set(), [], False)
+        check(False, 'a block that ends in a call before words no block reaches is refused')
+    except t.Unsupported as e:
+        check('falls off a block' in str(e), f'refused for falling off a block: {e}')
+
+    null_after_call = image({F1: [(18 << 26) | ((callee - F1) & 0x3FFFFFC) | 1, 0, li(3, 2)], callee: [li(3, 5), BLR]},
+                            {F1: 3, callee: 2}, {})
+    found = t.discover(null_after_call, {F1: 3, callee: 2}, F1)
+    check(found == [F1], f'a block stops before a word 0: {[hex(a) for a in found]}')
+
     print(f'test_ppc_discover: {len(FAILURES)} failing checks')
     return 1 if FAILURES else 0
 

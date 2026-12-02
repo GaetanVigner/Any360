@@ -372,6 +372,18 @@
 "first":"2026-12-01-cpu-scalar-rest-2"
 },
 {
+"function":"CPU translation (mirrorsedge)",
+"measure":"451 functions (25,505 instructions), total a call of each",
+"ns":40693.6,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"reference recompilation",
+"versus_ns":40718.0,
+"speed":1.0005996028859576,
+"archive":"2026-12-02-cpu-extents-2",
+"first":"2026-12-02-cpu-extents-2"
+},
+{
 "function":"D3DResource GetType",
 "measure":"D3D native against the title",
 "ns":5.0,
