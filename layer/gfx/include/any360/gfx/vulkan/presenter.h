@@ -33,7 +33,8 @@ class Presenter {
   // (Re)creates the swapchain for the window's drawable size (call again when it changes).
   bool Resize(uint32_t width, uint32_t height);
   // Shows `rgba` (width x height, R in the low byte). False with error() on failure; a swapchain the window has
-  // outgrown is recreated on the next Resize.
+  // outgrown is recreated on the next Resize. While the window is minimized (a zero extent) nothing is presented and
+  // true is returned; the swapchain is made again at the first present after the window is restored.
   bool Present(const uint32_t* rgba, uint32_t width, uint32_t height);
   // Shows a width x height image already on the GPU: `blit` records its blit onto the swapchain image (in
   // TRANSFER_DST layout) over the rectangle given.
@@ -41,6 +42,9 @@ class Presenter {
   bool Present(const BlitFn& blit, uint32_t width, uint32_t height);
 
   uint64_t presented() const { return presented_; }
+  // Swapchain recreations (each waits for the device to be idle): the Resize calls and the one made when a
+  // minimized window comes back.
+  uint64_t recreations() const { return recreations_; }
   // Text drawn over the top-left corner of every frame presented (the frame counter, --any360_fps_overlay), a line
   // per newline, in the small built-in font of gfx/frame_counter.h (characters it lacks are blank). Empty: none, and
   // nothing recorded. Rasterized into a frame slot's own buffer when it changes (no wait on the other frames in
@@ -64,6 +68,8 @@ class Presenter {
   }
   bool Fail(const std::string& why, VkResult result) { return Fail(why + " (VkResult " + std::to_string(int(result)) + ")"); }
   void DestroySwapchain();
+  bool Minimized() const;  // the surface's current extent is zero
+  bool OutOfDate();        // after VK_ERROR_OUT_OF_DATE_KHR: true (the swapchain let go) when the window is minimized
   bool PresentWith(const uint32_t* rgba, const BlitFn* blit, uint32_t width, uint32_t height);
 
   Device& device_;
@@ -71,6 +77,12 @@ class Presenter {
   std::vector<VkImage> images_;
   VkFormat format_ = VK_FORMAT_UNDEFINED;
   VkExtent2D extent_{};
+  VkExtent2D requested_{};  // the size the last Resize asked for
+  uint64_t recreations_ = 0;
+  // While a swapchain is up, the surface's extent is read every kExtentCheckEvery presents (a minimized window that
+  // still accepts presents); without one, at every present.
+  static constexpr uint32_t kExtentCheckEvery = 16;
+  uint32_t extent_checks_ = 0;
   VkPresentModeKHR mode_ = VK_PRESENT_MODE_FIFO_KHR;
   VkPresentModeKHR wanted_ = VK_PRESENT_MODE_FIFO_KHR;
   VkCommandPool pool_ = VK_NULL_HANDLE;

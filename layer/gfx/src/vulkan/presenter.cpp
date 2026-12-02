@@ -97,6 +97,8 @@ bool Presenter::Resize(uint32_t width, uint32_t height) {
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
   if (!device_.surface()) return Fail("no surface: the device was made without a window");
+  requested_ = {width, height};
+  ++recreations_;
   {
     std::lock_guard queue_lock(device_.queue_mutex());
     f.vkDeviceWaitIdle(d);
@@ -142,7 +144,10 @@ bool Presenter::Resize(uint32_t width, uint32_t height) {
                 ? caps.currentExtent
                 : VkExtent2D{std::clamp(width, caps.minImageExtent.width, caps.maxImageExtent.width),
                              std::clamp(height, caps.minImageExtent.height, caps.maxImageExtent.height)};
-  if (!extent_.width || !extent_.height) return true;  // minimized: nothing to present into
+  if (!extent_.width || !extent_.height) {
+    DestroySwapchain();
+    return true;
+  }
 
   VkSwapchainCreateInfoKHR info{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR};
   info.surface = device_.surface();
@@ -186,6 +191,17 @@ bool Presenter::Resize(uint32_t width, uint32_t height) {
   return true;
 }
 
+bool Presenter::Minimized() const {
+  VkSurfaceCapabilitiesKHR caps;
+  device_.fn().vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device_.physical(), device_.surface(), &caps);
+  return !caps.currentExtent.width || !caps.currentExtent.height;
+}
+
+bool Presenter::OutOfDate() {
+  if (Minimized()) return Resize(requested_.width, requested_.height);
+  return Fail("swapchain out of date (resize)");
+}
+
 bool Presenter::Present(const uint32_t* rgba, uint32_t width, uint32_t height) { return PresentWith(rgba, nullptr, width, height); }
 
 bool Presenter::Present(const BlitFn& blit, uint32_t width, uint32_t height) { return PresentWith(nullptr, &blit, width, height); }
@@ -193,7 +209,17 @@ bool Presenter::Present(const BlitFn& blit, uint32_t width, uint32_t height) { r
 bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uint32_t width, uint32_t height) {
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
-  if (!swapchain_) return extent_.width && extent_.height ? Fail("no swapchain (call Resize)") : true;
+  if (!swapchain_) {
+    if (extent_.width && extent_.height) return Fail("no swapchain (call Resize)");
+    if (!device_.surface() || !pool_) return true;
+  }
+  if ((!swapchain_ || ++extent_checks_ % kExtentCheckEvery == 0) && Minimized()) {
+    return swapchain_ ? Resize(requested_.width, requested_.height) : true;
+  }
+  if (!swapchain_) {
+    if (!Resize(requested_.width, requested_.height)) return false;
+    if (!swapchain_) return true;
+  }
   if (!width || !height) return Fail("empty frame");
 
   const uint32_t slot = slot_;
@@ -219,7 +245,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   uint32_t index = 0;
   // The acquired image is waited for on the CPU; the present submit waits on nothing on the queue.
   const VkResult acquired = f.vkAcquireNextImageKHR(d, swapchain_, UINT64_MAX, VK_NULL_HANDLE, acquired_[slot], &index);
-  if (acquired == VK_ERROR_OUT_OF_DATE_KHR) return Fail("swapchain out of date (resize)");
+  if (acquired == VK_ERROR_OUT_OF_DATE_KHR) return OutOfDate();
   if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR) return Fail("vkAcquireNextImageKHR failed", acquired);
   f.vkWaitForFences(d, 1, &acquired_[slot], VK_TRUE, UINT64_MAX);
   f.vkResetFences(d, 1, &acquired_[slot]);
@@ -292,8 +318,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   const VkResult presented = f.vkQueuePresentKHR(device_.queue(), &present);
   queue_lock.unlock();
   if (presented != VK_SUCCESS && presented != VK_SUBOPTIMAL_KHR) {
-    return presented == VK_ERROR_OUT_OF_DATE_KHR ? Fail("swapchain out of date (resize)")
-                                                 : Fail("vkQueuePresentKHR failed", presented);
+    return presented == VK_ERROR_OUT_OF_DATE_KHR ? OutOfDate() : Fail("vkQueuePresentKHR failed", presented);
   }
   ++presented_;
   return true;

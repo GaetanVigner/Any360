@@ -1,0 +1,19 @@
+﻿--window --minimized, 12000 frames on lane a, 4000 on the small lane (the small before runs end on the 120 s timeout); per run the median over its report periods (the first left out)
+
+lane a: 5 v 5
+  FPS              before    254.25  after    644.95  p = 0.008
+  median frame ms  before      4.00  after      1.60  p = 0.008
+  10% low FPS      before    223.80  after    594.05  p = 0.008
+  1% low FPS       before    201.15  after    551.80  p = 0.008
+  CPU % of a core  before    253.00  after    338.50  p = 0.008
+  private MB       before   1074.00  after   1037.00  p = 0.008
+  swapchain made   before  11440.00  after      2.00  p = 0.008
+
+lane small: 5 v 5
+  FPS              before      6.70  after    282.60  p = 0.008
+  median frame ms  before    247.59  after      3.56  p = 0.008
+  10% low FPS      before      3.80  after    222.40  p = 0.008
+  1% low FPS       before      3.80  after    184.60  p = 0.008
+  CPU % of a core  before     97.00  after    191.00  p = 0.008
+  private MB       before   1042.00  after    948.00  p = 0.008
+  swapchain made   before      2.00  after      2.00  p = 1.000

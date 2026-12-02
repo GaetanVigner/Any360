@@ -1,0 +1,99 @@
+﻿Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 4 recording thread(s), windowed
+Any360 bench: window minimized
+Any360: 7.3 FPS; per frame: 2476 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 455.6 host allocations (3829641 bytes); ms: draws 2.97 (textures 0.33, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 1.35), resolves 0.11, swaps 0.00; command processor 0.67, GPU 1.33; CPU 101% of a core, 51% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 7.3 FPS with the diagnostics off (bench); frame times: median 240.59 ms (4.2 FPS), 10% low 4.0 FPS, 1% low 3.8 FPS; slowest frame 265.1 ms, 20 over 16.7 ms; 1029 MB private; CPU 101% of a core, 51% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 37, submit to completion 1.73 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.7 FPS; per frame: 2480 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 33.6 host allocations (11970 bytes); ms: draws 2.52 (textures 0.33, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.88), resolves 0.07, swaps 0.00; command processor 0.68, GPU 1.27; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.7 FPS with the diagnostics off (bench); frame times: median 248.81 ms (4.0 FPS), 10% low 3.9 FPS, 1% low 3.8 FPS; slowest frame 265.3 ms, 20 over 16.7 ms; 1032 MB private; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 34, submit to completion 1.73 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.2 FPS; per frame: 2489 draws, 0 skipped, 0 failed, 2 resolves, 1.1 texture uploads, 0.0 pipelines, 33.0 host allocations (3242 bytes); ms: draws 2.48 (textures 0.27, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.82), resolves 0.09, swaps 0.00; command processor 0.65, GPU 1.28; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.2 FPS with the diagnostics off (bench); frame times: median 249.56 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 265.4 ms, 20 over 16.7 ms; 1034 MB private; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 32, submit to completion 1.70 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.3 FPS; per frame: 2501 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 31.8 host allocations (11313 bytes); ms: draws 2.57 (textures 0.33, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.82), resolves 0.10, swaps 0.00; command processor 0.67, GPU 1.40; CPU 99% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.3 FPS with the diagnostics off (bench); frame times: median 250.93 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 265.4 ms, 20 over 16.7 ms; 1036 MB private; CPU 99% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 33, submit to completion 1.73 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 7.1 FPS; per frame: 2519 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 32.0 host allocations (3055 bytes); ms: draws 2.61 (textures 0.35, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 1.01), resolves 0.06, swaps 0.00; command processor 0.68, GPU 1.41; CPU 102% of a core, 51% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 7.1 FPS with the diagnostics off (bench); frame times: median 246.60 ms (4.1 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 264.7 ms, 20 over 16.7 ms; 1036 MB private; CPU 102% of a core, 51% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 37, submit to completion 1.82 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.4 FPS; per frame: 2533 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 32.2 host allocations (3111 bytes); ms: draws 2.57 (textures 0.24, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 1.05), resolves 0.06, swaps 0.00; command processor 0.70, GPU 1.38; CPU 95% of a core, 47% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.4 FPS with the diagnostics off (bench); frame times: median 250.92 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 264.7 ms, 20 over 16.7 ms; 1037 MB private; CPU 95% of a core, 47% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 33, submit to completion 1.87 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.4 FPS; per frame: 2554 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 31.4 host allocations (3054 bytes); ms: draws 2.62 (textures 0.27, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.99), resolves 0.06, swaps 0.00; command processor 0.71, GPU 1.42; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.4 FPS with the diagnostics off (bench); frame times: median 248.08 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 265.0 ms, 20 over 16.7 ms; 1038 MB private; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 33, submit to completion 1.79 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.6 FPS; per frame: 2560 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 32.1 host allocations (3039 bytes); ms: draws 2.65 (textures 0.31, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.99), resolves 0.06, swaps 0.00; command processor 0.72, GPU 1.40; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.6 FPS with the diagnostics off (bench); frame times: median 247.94 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 263.6 ms, 20 over 16.7 ms; 1038 MB private; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 34, submit to completion 1.73 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 7.0 FPS; per frame: 2555 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 29.1 host allocations (3082 bytes); ms: draws 2.66 (textures 0.26, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.93), resolves 0.08, swaps 0.00; command processor 0.70, GPU 1.35; CPU 94% of a core, 47% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 7.0 FPS with the diagnostics off (bench); frame times: median 246.95 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 264.8 ms, 20 over 16.7 ms; 1038 MB private; CPU 94% of a core, 47% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 36, submit to completion 1.70 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.4 FPS; per frame: 2534 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 31.0 host allocations (3053 bytes); ms: draws 2.55 (textures 0.28, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.94), resolves 0.05, swaps 0.00; command processor 0.69, GPU 1.50; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.4 FPS with the diagnostics off (bench); frame times: median 247.52 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 263.8 ms, 20 over 16.7 ms; 1038 MB private; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 33, submit to completion 1.84 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.8 FPS; per frame: 2518 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 30.1 host allocations (3070 bytes); ms: draws 2.54 (textures 0.28, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.84), resolves 0.08, swaps 0.00; command processor 0.70, GPU 1.35; CPU 98% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.8 FPS with the diagnostics off (bench); frame times: median 247.07 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 265.5 ms, 20 over 16.7 ms; 1038 MB private; CPU 98% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 35, submit to completion 1.89 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.4 FPS; per frame: 2501 draws, 0 skipped, 0 failed, 2 resolves, 1.1 texture uploads, 0.0 pipelines, 31.3 host allocations (3037 bytes); ms: draws 2.50 (textures 0.27, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.95), resolves 0.06, swaps 0.00; command processor 0.69, GPU 1.36; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.4 FPS with the diagnostics off (bench); frame times: median 248.25 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 263.2 ms, 20 over 16.7 ms; 1038 MB private; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 33, submit to completion 1.74 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.8 FPS; per frame: 2487 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 33.0 host allocations (2961 bytes); ms: draws 2.39 (textures 0.26, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.92), resolves 0.06, swaps 0.00; command processor 0.66, GPU 1.36; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.8 FPS with the diagnostics off (bench); frame times: median 247.40 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 264.9 ms, 20 over 16.7 ms; 1038 MB private; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 35, submit to completion 1.71 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.6 FPS; per frame: 2481 draws, 0 skipped, 0 failed, 2 resolves, 1.1 texture uploads, 0.0 pipelines, 32.5 host allocations (12657 bytes); ms: draws 2.49 (textures 0.35, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.92), resolves 0.06, swaps 0.00; command processor 0.69, GPU 1.32; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.6 FPS with the diagnostics off (bench); frame times: median 247.96 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 264.4 ms, 20 over 16.7 ms; 1039 MB private; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 34, submit to completion 1.82 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 7.0 FPS; per frame: 2471 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 32.3 host allocations (2979 bytes); ms: draws 2.45 (textures 0.25, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.85), resolves 0.07, swaps 0.00; command processor 0.66, GPU 1.25; CPU 97% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 7.0 FPS with the diagnostics off (bench); frame times: median 247.72 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 263.3 ms, 20 over 16.7 ms; 1039 MB private; CPU 97% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 36, submit to completion 1.69 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 7.2 FPS; per frame: 2465 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 31.0 host allocations (3058 bytes); ms: draws 2.56 (textures 0.25, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 1.01), resolves 0.06, swaps 0.00; command processor 0.66, GPU 1.28; CPU 98% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 7.2 FPS with the diagnostics off (bench); frame times: median 247.87 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 263.2 ms, 20 over 16.7 ms; 1039 MB private; CPU 98% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 37, submit to completion 1.65 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.6 FPS; per frame: 2465 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 29.7 host allocations (3046 bytes); ms: draws 2.51 (textures 0.29, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 1.00), resolves 0.05, swaps 0.00; command processor 0.66, GPU 1.36; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.6 FPS with the diagnostics off (bench); frame times: median 248.88 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 263.8 ms, 20 over 16.7 ms; 1039 MB private; CPU 96% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 34, submit to completion 1.88 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.7 FPS; per frame: 2471 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 31.8 host allocations (3093 bytes); ms: draws 2.50 (textures 0.23, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.90), resolves 0.06, swaps 0.00; command processor 0.70, GPU 1.37; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.7 FPS with the diagnostics off (bench); frame times: median 246.78 ms (4.1 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 262.7 ms, 20 over 16.7 ms; 1039 MB private; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 34, submit to completion 1.71 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.7 FPS; per frame: 2482 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 33.0 host allocations (3011 bytes); ms: draws 2.44 (textures 0.29, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 1.01), resolves 0.06, swaps 0.00; command processor 0.65, GPU 1.37; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.7 FPS with the diagnostics off (bench); frame times: median 247.05 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 263.5 ms, 20 over 16.7 ms; 1040 MB private; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 34, submit to completion 1.79 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.4 FPS; per frame: 2498 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 31.5 host allocations (2997 bytes); ms: draws 2.54 (textures 0.26, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.94), resolves 0.06, swaps 0.00; command processor 0.67, GPU 1.43; CPU 99% of a core, 50% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.4 FPS with the diagnostics off (bench); frame times: median 247.70 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 264.0 ms, 20 over 16.7 ms; 1040 MB private; CPU 99% of a core, 50% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 33, submit to completion 1.77 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.7 FPS; per frame: 2517 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 31.4 host allocations (2978 bytes); ms: draws 2.45 (textures 0.27, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.96), resolves 0.06, swaps 0.00; command processor 0.65, GPU 1.42; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.7 FPS with the diagnostics off (bench); frame times: median 248.59 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 264.2 ms, 20 over 16.7 ms; 1040 MB private; CPU 97% of a core, 48% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 34, submit to completion 1.74 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.8 FPS; per frame: 2532 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 33.2 host allocations (3067 bytes); ms: draws 2.55 (textures 0.24, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.87), resolves 0.05, swaps 0.00; command processor 0.67, GPU 1.36; CPU 99% of a core, 50% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.8 FPS with the diagnostics off (bench); frame times: median 247.14 ms (4.0 FPS), 10% low 3.8 FPS, 1% low 3.8 FPS; slowest frame 263.3 ms, 20 over 16.7 ms; 1042 MB private; CPU 99% of a core, 50% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 35, submit to completion 1.79 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 6.7 FPS; per frame: 2534 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 30.2 host allocations (3108 bytes); ms: draws 2.70 (textures 0.21, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 1.05), resolves 0.06, swaps 0.00; command processor 0.67, GPU 1.45; CPU 98% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360: 6.7 FPS with the diagnostics off (bench); frame times: median 246.60 ms (4.1 FPS), 10% low 3.9 FPS, 1% low 3.8 FPS; slowest frame 261.6 ms, 20 over 16.7 ms; 1042 MB private; CPU 98% of a core, 49% of the 2 allowed (mask 0x3); GPU 2% (system), 1% (batches)
+Any360 bench: batches: 34, submit to completion 1.87 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+any360_bench: TIMEOUT after 120 s: 808 frames produced, 806 kicked, fence 804, ring read 7280, 22500 audio frames, 804 frames swapped
+any360_bench: TIMEOUT: main thread: KeWaitForSingleObject(free slots semaphore)
+any360_bench: TIMEOUT: render thread: yielding until the fence of two frames ago
+any360_bench: TIMEOUT: worker 0 thread: KeWaitForSingleObject(job start event)
+any360_bench: TIMEOUT: worker 1 thread: KeWaitForSingleObject(job start event)

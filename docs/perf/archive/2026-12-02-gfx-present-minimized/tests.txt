@@ -1,0 +1,10 @@
+﻿gfx_present_queue_tests, minimize/restore case (hidden window moved off the screen, minimized, 17 presents to settle,
+30 presents counted, restored, 10 presents counted), cores 8-13:
+before (main at 36e8c6d's presenter: a minimized window keeps its swapchain)
+  NVIDIA GeForce RTX 5070 Ti: minimized 0 of 30 presents true (each "out of date"); restored 0 of 10  -> FAIL
+  AMD Radeon:                 minimized 30 of 30 true, 30 presented (to the minimized window); restored 0 recreations -> FAIL
+after
+  NVIDIA: minimized 30 of 30 true, 0 presented, 0 recreations; restored 10 of 10, 10 presented, 1 recreation
+  Radeon: minimized 30 of 30 true, 0 presented, 0 recreations; restored 10 of 10, 10 presented, 1 recreation
+The surface extent query that decides it: 77 ns a call on NVIDIA, 20145 ns on the Radeon, so a swapchain that is up
+reads it every 16th present (1.3 us a frame on the Radeon); without a swapchain, at every present.

@@ -128,6 +128,57 @@ int main(int argc, char** argv) {
       std::printf("FAIL: a batch submitted after a present waited %.3f ms (median) for the display\n", median);
       ++failures;
     }
+
+    // Minimized: one recreation once the change is seen, then presents that do nothing and recreate nothing; restored (off
+    // the screen): one recreation at the first present, then frames presented again with no more.
+    {
+      VkSurfaceCapabilitiesKHR probe;
+      const Clock::time_point t0 = Clock::now();
+      for (int i = 0; i < 1000; ++i) f.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.physical(), device.surface(), &probe);
+      std::printf("surface extent query (each present): %.0f ns a call\n",
+                  std::chrono::duration<double, std::nano>(Clock::now() - t0).count() / 1000);
+    }
+    const HWND hwnd =
+        static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    SetWindowPos(hwnd, nullptr, -20000, -20000, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    ShowWindow(hwnd, SW_SHOWMINNOACTIVE);
+    if (!IsIconic(hwnd)) ShowWindow(hwnd, SW_SHOWMINNOACTIVE);
+    VkSurfaceCapabilitiesKHR caps;
+    for (int wait = 0; wait < 100; ++wait) {
+      SDL_PumpEvents();
+      f.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.physical(), device.surface(), &caps);
+      if (!caps.currentExtent.width || !caps.currentExtent.height) break;
+      SDL_Delay(10);
+    }
+    if (caps.currentExtent.width && caps.currentExtent.height) {
+      std::printf("minimized: skipped (iconic %d; the surface keeps a %ux%u extent)\n", int(IsIconic(hwnd)),
+                  caps.currentExtent.width, caps.currentExtent.height);
+    } else {
+      for (int i = 0; i < 17; ++i) presenter.Present(pixels.data(), 64, 64);  // the minimize seen within 16 presents
+      const uint64_t made = presenter.recreations(), shown = presenter.presented();
+      uint32_t ok = 0;
+      for (uint32_t i = 0; i < frames; ++i) ok += presenter.Present(pixels.data(), 64, 64) ? 1 : 0;
+      const uint64_t made_minimized = presenter.recreations() - made, shown_minimized = presenter.presented() - shown;
+      ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+      SDL_PumpEvents();
+      uint32_t restored_ok = 0;
+      for (uint32_t i = 0; i < 10; ++i) restored_ok += presenter.Present(pixels.data(), 64, 64) ? 1 : 0;
+      const uint64_t made_restored = presenter.recreations() - made - made_minimized;
+      const uint64_t shown_restored = presenter.presented() - shown - shown_minimized;
+      std::printf("minimized: %u of %u presents returned true, %llu presented, %llu recreations; restored: %u of 10 true, "
+                  "%llu presented, %llu recreations\n", ok, frames, (unsigned long long)shown_minimized,
+                  (unsigned long long)made_minimized, restored_ok, (unsigned long long)shown_restored,
+                  (unsigned long long)made_restored);
+      if (ok != frames || shown_minimized || made_minimized) {
+        std::printf("FAIL: a minimized window's presents must return true, present nothing and recreate nothing\n");
+        ++failures;
+      }
+      if (restored_ok != 10 || shown_restored != 10 || made_restored != 1) {
+        std::printf("FAIL: a restored window gets one recreation and every frame presented\n");
+        ++failures;
+      }
+      ShowWindow(hwnd, SW_HIDE);
+    }
   }
   SDL_DestroyWindow(window);
   SDL_Quit();

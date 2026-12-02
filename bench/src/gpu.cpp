@@ -82,9 +82,9 @@ struct BenchGpu::State {
   SDL_Window* window = nullptr;
 #endif
   std::atomic<uint32_t> window_width{0}, window_height{0};
-  uint32_t recreated = 0;  // swapchain recreations (resizes) on the renderer's thread
   Clock::time_point window_start;
   uint32_t startup_step = 0;  // --startup-resize: the steps taken
+  bool minimized_done = false;  // --minimized
   std::atomic<bool> resize{false};
   std::atomic<uint64_t> frames{0};
 
@@ -130,10 +130,7 @@ class BenchRenderer : public vk::VulkanRenderer {
 
 void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
   if (presenter) {
-    if (resize.exchange(false)) {
-      presenter->Resize(window_width, window_height);
-      ++recreated;
-    }
+    if (resize.exchange(false)) presenter->Resize(window_width, window_height);
     const vk::VulkanRenderer::Frame& frame = r.frame();
     const bool shown = frame.on_gpu ? presenter->Present([&](VkCommandBuffer cb, VkImage target, VkOffset3D a, VkOffset3D b) {
                                         r.RecordFrameBlit(cb, target, a, b);
@@ -225,10 +222,10 @@ void BenchGpu::State::Report(const vk::RendererStats& s, Clock::time_point t) {
   if (o.log) o.log(line);
   // Each batch's time from its submission to its completion, on average (what a present stalling the queue raises),
   // and the swapchain's recreations.
-  std::snprintf(line, sizeof(line), "Any360 bench: batches: %.0f, submit to completion %.2f ms on average; swapchain recreated %u times",
+  std::snprintf(line, sizeof(line), "Any360 bench: batches: %.0f, submit to completion %.2f ms on average; swapchain made %llu times",
                 double(s.gpu_batches - l.gpu_batches),
                 s.gpu_batches > l.gpu_batches ? double(s.ns_gpu_latency - l.ns_gpu_latency) / double(s.gpu_batches - l.gpu_batches) / 1e6 : 0.0,
-                recreated);
+                (unsigned long long)(presenter ? presenter->recreations() : 0));
   if (o.log) o.log(line);
 #if ANY360_BENCH_WINDOW
   if (window) {
@@ -354,6 +351,12 @@ void BenchGpu::MemoryWritten(uint32_t begin, uint32_t end) {
 bool BenchGpu::PumpWindow() {
 #if ANY360_BENCH_WINDOW
   if (!s_->window) return true;
+  if (s_->o.minimized && !s_->minimized_done &&
+      std::chrono::duration<double>(Clock::now() - s_->window_start).count() >= 0.3) {
+    SDL_MinimizeWindow(s_->window);
+    s_->minimized_done = true;
+    if (s_->o.log) s_->o.log("Any360 bench: window minimized");
+  }
   if (s_->o.startup_resize && s_->startup_step < 4) {
     // Smaller at 200 ms, minimized at 400, restored at 600, its size back at 800.
     const double t = std::chrono::duration<double>(Clock::now() - s_->window_start).count();

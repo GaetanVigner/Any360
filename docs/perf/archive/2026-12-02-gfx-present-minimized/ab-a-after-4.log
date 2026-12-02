@@ -1,0 +1,21 @@
+﻿Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 4 recording thread(s), windowed
+Any360 bench: window minimized
+Any360: 645.2 FPS; per frame: 2478 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 45.6 host allocations (46666 bytes); ms: draws 1.40 (textures 0.16, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.41), resolves 0.03, swaps 0.00; command processor 0.60, GPU 0.12; CPU 341% of a core, 43% of the 8 allowed (mask 0xFF); GPU 9% (system), 8% (batches)
+Any360: 645.2 FPS with the diagnostics off (bench); frame times: median 1.59 ms (627.9 FPS), 10% low 594.5 FPS, 1% low 546.2 FPS; slowest frame 3.1 ms, 0 over 16.7 ms; 1044 MB private; CPU 341% of a core, 43% of the 8 allowed (mask 0xFF); GPU 9% (system), 8% (batches)
+Any360 bench: batches: 3226, submit to completion 0.22 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 652.8 FPS; per frame: 2470 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 40.9 host allocations (2597 bytes); ms: draws 1.38 (textures 0.16, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.41), resolves 0.03, swaps 0.00; command processor 0.60, GPU 0.12; CPU 341% of a core, 43% of the 8 allowed (mask 0xFF); GPU 9% (system), 8% (batches)
+Any360: 652.8 FPS with the diagnostics off (bench); frame times: median 1.57 ms (636.6 FPS), 10% low 598.2 FPS, 1% low 555.1 FPS; slowest frame 2.4 ms, 0 over 16.7 ms; 1037 MB private; CPU 341% of a core, 43% of the 8 allowed (mask 0xFF); GPU 9% (system), 8% (batches)
+Any360 bench: batches: 3263, submit to completion 0.23 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+Any360: 648.4 FPS; per frame: 2476 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 40.9 host allocations (2594 bytes); ms: draws 1.39 (textures 0.16, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.41), resolves 0.03, swaps 0.00; command processor 0.59, GPU 0.12; CPU 336% of a core, 42% of the 8 allowed (mask 0xFF); GPU 9% (system), 8% (batches)
+Any360: 648.4 FPS with the diagnostics off (bench); frame times: median 1.59 ms (630.6 FPS), 10% low 597.6 FPS, 1% low 553.5 FPS; slowest frame 2.6 ms, 0 over 16.7 ms; 1037 MB private; CPU 336% of a core, 42% of the 8 allowed (mask 0xFF); GPU 9% (system), 8% (batches)
+Any360 bench: batches: 3243, submit to completion 0.23 ms on average; swapchain made 2 times
+Any360 bench: window flags: hidden 0, minimized 1, occluded 0, input focus 0
+any360_bench: scene city, 12000 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, windowed
+any360_bench: 648.6 FPS, median 1.58 ms, 10% low 596.7 FPS, 1% low 552.9 FPS, slowest 2.6 ms, 0 over 16.7 ms
+any360_bench: CPU 341% of a core, 43% of the 8 allowed (mask 0xFF); GPU 9% (system), 8% (batches); 1.90 FPS per CPU%, 72.98 FPS per GPU%; private 1036 MB (peak 1044, 847 before the title)
+any360_bench: ms a frame: title main 0.972, title render 1.543, command processor 0.599, renderer thread 1.542, draws 1.392 (textures 0.162, shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.410), resolves 0.029, swaps 0.000, GPU 0.121
+any360_bench: a frame: 2474 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 5148 system calls, 64.1 watched writes, 72204 PM4 dwords, 40.9 host allocations (2623 bytes); 3472 audio frames, 1112 vertical blanks, 0 draws failed
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.045 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.067, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.016, write-backs 0.013, other 0.004; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 0f9ddae4b88e40ae, audio d690b21f714a3ae8

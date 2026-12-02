@@ -80,6 +80,7 @@ int main(int argc, char** argv) {
     else if (a == "--window") gpu_options.window = true;
     else if (a == "--startup-resize") gpu_options.startup_resize = true;
     else if (a == "--present-immediate") gpu_options.present_immediate = true;
+    else if (a == "--minimized") gpu_options.minimized = true;
     else if (a == "--gpu") gpu_options.gpu = next();
     else if (a.rfind("--any360_gpu_device=", 0) == 0) gpu_options.gpu = a.substr(20);
     else if (a == "--cpu-affinity" || a.rfind("--any360_cpu_affinity=", 0) == 0) {

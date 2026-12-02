@@ -29,7 +29,8 @@ struct GpuOptions {
   // --window: during the first second the window is made smaller, minimized, restored and given its size back (SDL
   // calls), as a title's window is at startup: the swapchain is recreated after "out of date" each time.
   bool startup_resize = false;
-  bool present_immediate = false;  // --window: the swapchain presents without waiting for vblank
+  bool present_immediate = false;
+  bool minimized = false;  // --window: the window minimized 300 ms after it is made (a swapchain up), for the rest of the run  // --window: the swapchain presents without waiting for vblank
   std::function<void(const std::string&)> log;
 };
 
