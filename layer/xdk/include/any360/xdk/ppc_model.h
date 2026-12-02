@@ -70,6 +70,16 @@ struct Cr {
     eq = left == right;
     so = xer.so;
   }
+  // A vector compare's record form into cr6: lt when every element's mask is set (the sign bits equal imm), eq when
+  // none is.
+  void setFromMask(__m128 mask, int imm) {
+    const int m = _mm_movemask_ps(mask);
+    lt = m == imm, gt = 0, eq = m == 0, so = 0;
+  }
+  void setFromMask(__m128i mask, int imm) {
+    const int m = _mm_movemask_epi8(mask);
+    lt = m == imm, gt = 0, eq = m == 0, so = 0;
+  }
   void compare(double left, double right) {
     un = std::isnan(left) || std::isnan(right);
     lt = !un && left < right;
@@ -483,6 +493,29 @@ inline __m128i SllvEpi8(__m128i a, __m128i shift) {
   for (int i = 0; i < 16; ++i) x[i] = uint8_t(s[i] < 8 ? x[i] << s[i] : 0);
   return _mm_load_si128(reinterpret_cast<const __m128i*>(x));
 }
+
+// vctuxs: each single to an unsigned word, truncated and saturated to [0, 2^32 - 1]; NaN gives 0.
+inline __m128i Vctuxs(__m128 src) {
+  const __m128 nan = _mm_cmpunord_ps(src, src);
+  const __m128 negative = _mm_cmplt_ps(src, _mm_setzero_ps());
+  const __m128 max_value = _mm_set1_ps(4294967295.0f);
+  const __m128 overflow = _mm_cmpge_ps(src, max_value);
+  const __m128 clamped = _mm_min_ps(_mm_max_ps(src, _mm_setzero_ps()), max_value);
+  const __m128 half_range = _mm_set1_ps(2147483648.0f);
+  const __m128 high = _mm_cmpge_ps(clamped, half_range);
+  const __m128i low_bits = _mm_cvttps_epi32(_mm_sub_ps(clamped, _mm_and_ps(high, half_range)));
+  __m128i result = _mm_or_si128(low_bits, _mm_and_si128(_mm_castps_si128(high), _mm_set1_epi32(int(0x80000000u))));
+  result = _mm_andnot_si128(_mm_castps_si128(nan), result);
+  result = _mm_andnot_si128(_mm_castps_si128(negative), result);
+  return _mm_or_si128(_mm_andnot_si128(_mm_castps_si128(overflow), result),
+                      _mm_and_si128(_mm_castps_si128(overflow), _mm_set1_epi32(-1)));
+}
+
+// vpkd3d128's 2:10:10:10 bounds: 3.0 + x for x in [-511, 511] and [0, 3].
+inline constexpr float kPack2101010_Min10 = std::bit_cast<float>(0x403FFE01u);
+inline constexpr float kPack2101010_Max10 = std::bit_cast<float>(0x404001FFu);
+inline constexpr float kPack2101010_Min2 = std::bit_cast<float>(0x40400000u);
+inline constexpr float kPack2101010_Max2 = std::bit_cast<float>(0x40400003u);
 
 // vcfux: each unsigned word to single, rounded to nearest.
 __attribute__((target("sse4.1"))) inline __m128 CvtEpu32Ps(__m128i src) {

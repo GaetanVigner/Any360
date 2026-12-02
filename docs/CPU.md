@@ -16,14 +16,14 @@ memory), with ReXGlue's recompilation kept only as the oracle its output is comp
 Whole functions are what a title can run translated, so the share that counts is theirs: a function is translated
 only when all its instructions are covered and every function it calls is translated too.
 
-| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) | extents 2 (2026-12-02) | open tables (2026-12-03) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) | 50,874 (94.5%) | 51,909 (96.4%) |
-| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% | 82.2% | 88.9% |
-| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) | 36,102 (87.6%) | 38,923 (94.4%) |
-| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% | 75.2% | 84.4% |
-| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 | 327 | 327 |
-| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% |
+| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) | extents 2 (2026-12-02) | open tables (2026-12-03) | vmx128-3 (2026-12-04) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) | 50,874 (94.5%) | 51,909 (96.4%) | 52,045 (96.7%) |
+| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% | 82.2% | 88.9% | 89.7% |
+| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) | 36,102 (87.6%) | 38,923 (94.4%) | 40,091 (97.3%) |
+| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% | 75.2% | 84.4% | 92.8% |
+| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 | 327 | 327 | 341 |
+| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% |
 
 The extents column is the function bounds found from the code (below, "Beside the instructions"), on top of everything
 before it: the instruction count of the function tables had cut short or broken up most functions with a `nop`, a jump
@@ -46,7 +46,11 @@ The whole-function share grows less than that: most functions with vector code a
 batches add (update forms, `lwarx`, `fcfid` ...). After it the vector unit is out of the first ten (what is left of
 it, `vupkd3d128`, `vslw128`, the compares ..., goes with vmx128-2). vmx128-2 adds 27 more by the calls they blocked
 (`lvsl` / `lvsr`, `stvrx`, `vrsqrtefp`, `vupkd3d128`, `vspltisb`, the vector shifts, `vrefp`, `vmaxfp` / `vminfp`,
-`vcfux`, `vctsxs` and their 128 forms): 75 of the 138, 96.5% of the vector occurrences.
+`vcfux`, `vctsxs` and their 128 forms): 75 of the 138, 96.5% of the vector occurrences. vmx128-3 adds the compares
+(`vcmpeqfp`, `vcmpgefp`, `vcmpgtfp`, `vcmpbfp`, `vcmpequw`, their record forms and 128 forms), `vslb`, `vctuxs` /
+`vcfpuxws128` and `vpkd3d128`: 89 of the 138, 97.7%. Its column is counted on main 005f6ee (setjmp / longjmp and the
+reservation sections in), where the same count gives Mirror's Edge 51,756 (96.1%, 87.6% of the instructions) and
+Crackdown 38,808 (94.2%, 83.3%).
 
 ## Instructions covered
 
@@ -119,6 +123,10 @@ it, `vupkd3d128`, `vslw128`, the compares ..., goes with vmx128-2). vmx128-2 add
 | `vmaxfp`, `vminfp` and their 128 forms | VX opcode 4; VX128 opcode 6 | the host's `maxps` / `minps` |
 | `vslw`, `vsrw`, `vsraw` and their 128 forms | VX opcode 4; VX128 opcode 6 | each word shifted by the low five bits of vB's |
 | `vcfux`, `vcuxwfp128`, `vctsxs`, `vcfpsxws128` | VX opcode 4; VX128_3 opcode 6 | unsigned words to single times 2^-UIMM; singles times 2^UIMM to signed words, truncated and saturated (NaN 0) |
+| `vcmpeqfp`, `vcmpgefp`, `vcmpgtfp`, `vcmpbfp`, `vcmpequw`, their record forms (`.`) and 128 forms | VXR opcode 4; VX128 opcode 6 | each element all ones when the relation holds (`vcmpbfp`: bit 31 above vB, bit 30 below -vB); the record forms set cr6: lt when every element's sign bit is set (with bit 30 for `vcmpbfp.`), eq when none is |
+| `vslb` | VX opcode 4 | each byte shifted left by the low three bits of vB's |
+| `vctuxs`, `vcfpuxws128` | VX opcode 4; VX128_3 opcode 6 | singles times 2^UIMM to unsigned words, truncated and saturated (NaN and negatives 0) |
+| `vpkd3d128` | VX128_4 opcode 6 | vB packed into a D3D vertex format, into element 3 - shift of vD: 0 D3DCOLOR, 1 / 4 two / four shorts (3.0 + x, the exact difference saturated to +-32767), 2 2:10:10:10, 3 / 5 two / four GPU halves (truncated, saturated); format 6 is left out |
 | `vupkd3d128` | VX128_3 opcode 6 | the D3D vertex formats 0 (D3DCOLOR), 1 (two shorts), 2 (2:10:10:10), 3 (two halves), 5 (four halves) into x, y, z, w; formats 4 and 6 are left out |
 
 Beside the instructions:
@@ -247,6 +255,8 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
 - A NaN a vector operation makes (inf - inf ...) is the host's default NaN, 0xFFC00000; the PowerPC's is 0x7FC00000.
 - `vmaxfp` / `vminfp`: the host's `maxps` / `minps`, which give vB when either is a NaN (vA a NaN, vB 1.0: 1.0); the
   ISA gives the NaN.
+- `vcmpbfp` of a NaN: 0 (the host's compares are false); the ISA sets both bound bits, 0xC0000000. `vcmpbfp.` sets
+  cr6's lt when every element is out of bounds; the ISA leaves lt 0.
 - `vrefp`: 1 / x rounded once; the ISA's is an estimate within 1/4096 (`vrsqrtefp` is the hardware's estimate table:
   within 1.96e-4 of 1 / sqrt(x) over a million inputs, above it for most).
 
@@ -280,10 +290,10 @@ reference has those statements (12).
   the code region bounds, case blocks past `.pdata`, a table shorter than its bound check, a table without a bound
   check (an entry on a word 0, an entry past the function's end), setjmp / longjmp, a block
   that falls off, a function that ends in a call, a block that stops before a null word; the translation of each.
-- `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (159 cases, encoded words ending in `blr`; `import`
+- `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (184 cases, encoded words ending in `blr`; `import`
   lines make addresses import thunks for the cases) translated at build time, against the ISA's definition of the
   same instructions written by hand in the test (Power ISA 2.06 Book I; VMX128 as the Xbox 360's vector unit defines
-  it; the runtime hooks' calls, in order, as the recorded handlers see them), on 4,096 register states each (651,264
+  it; the runtime hooks' calls, in order, as the recorded handlers see them), on 4,096 register states each (753,664
   in all), integer edge values included, and edge operands the forced registers do not reach put in the cases
   themselves (`li` of a zero or -1 divisor, of shift amounts 0 to 127); floating-point cases draw their operands from
   edge values (zeros, infinities, a NaN, denormals, values that round or overflow); vector registers draw each element
@@ -388,6 +398,7 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-12-01-cpu-extents](perf/archive/2026-12-01-cpu-extents/),
 [perf/archive/2026-12-02-cpu-extents-2](perf/archive/2026-12-02-cpu-extents-2/),
 [perf/archive/2026-12-03-cpu-open-tables](perf/archive/2026-12-03-cpu-open-tables/),
-[perf/archive/2026-12-11-cpu-dispatch-compact](perf/archive/2026-12-11-cpu-dispatch-compact/) and
-[perf/archive/2026-12-02-cpu-reservation-sections](perf/archive/2026-12-02-cpu-reservation-sections/) (NOTES.md), and indexed in
+[perf/archive/2026-12-11-cpu-dispatch-compact](perf/archive/2026-12-11-cpu-dispatch-compact/),
+[perf/archive/2026-12-02-cpu-reservation-sections](perf/archive/2026-12-02-cpu-reservation-sections/) and
+[perf/archive/2026-12-01-cpu-vmx128-3](perf/archive/2026-12-01-cpu-vmx128-3/) (NOTES.md), and indexed in
 [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

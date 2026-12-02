@@ -54,7 +54,7 @@ Counted apart from "ready" and from what remains:
 
 1842 not native, 356 used by a known title. Owner: this toolkit: an Any360 translator from the XEX's PowerPC words (layer/cpu).
 
-Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of them (state `translated`), 99.9% of the occurrences. A function is translated only when all its instructions and callees are, a smaller share of the titles' code (CPU.md gives it by title). No title runs translated code yet, so none is native.
+Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 306 of them (state `translated`), 100.0% of the occurrences. A function is translated only when all its instructions and callees are, a smaller share of the titles' code (CPU.md gives it by title). No title runs translated code yet, so none is native.
 
 | rank | unit | family | state | use | share | cumulative | source | by title |
 |---:|---|---|---|---:|---:|---:|---|---|
@@ -231,8 +231,8 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 171 | lvrx | VMX / VMX128 | reference, translated (not bound) | 906 | 0.01% | 99.7% | static occurrences | crackdown 399, mirrorsedge 372, simpsons 129, splitsecond 6 |
 | 172 | vupkhsb128 | VMX / VMX128 | reference | 895 | 0.01% | 99.7% | static occurrences | codbo 359, mirrorsedge 254, splitsecond 28, svr2009 254 |
 | 173 | lha | load / store / cache | reference, translated (not bound) | 886 | 0.01% | 99.8% | static occurrences | codbo 12, crackdown 199, mirrorsedge 67, simpsons 415, splitsecond 144, svr2009 49 |
-| 174 | vcmpeqfp | VMX / VMX128 | reference | 883 | 0.01% | 99.8% | static occurrences | codbo 3, crackdown 539, mirrorsedge 32, simpsons 279, splitsecond 27, svr2009 3 |
-| 175 | vcmpeqfp128 | VMX / VMX128 | reference | 882 | 0.01% | 99.8% | static occurrences | codbo 14, crackdown 120, mirrorsedge 10, simpsons 43, splitsecond 663, svr2009 32 |
+| 174 | vcmpeqfp | VMX / VMX128 | reference, translated (not bound) | 883 | 0.01% | 99.8% | static occurrences | codbo 3, crackdown 539, mirrorsedge 32, simpsons 279, splitsecond 27, svr2009 3 |
+| 175 | vcmpeqfp128 | VMX / VMX128 | reference, translated (not bound) | 882 | 0.01% | 99.8% | static occurrences | codbo 14, crackdown 120, mirrorsedge 10, simpsons 43, splitsecond 663, svr2009 32 |
 | 176 | vadduwm | VMX / VMX128 | reference | 852 | 0.01% | 99.8% | static occurrences | codbo 40, crackdown 196, mirrorsedge 196, simpsons 196, splitsecond 28, svr2009 196 |
 | 177 | bltlr | branch / trap | reference, translated (not bound) | 823 | 0.01% | 99.8% | static occurrences | codbo 82, crackdown 86, mirrorsedge 96, simpsons 229, splitsecond 184, svr2009 146 |
 | 178 | vxor128 | VMX / VMX128 | reference, translated (not bound) | 807 | 0.01% | 99.8% | static occurrences | codbo 56, crackdown 45, mirrorsedge 51, simpsons 85, splitsecond 559, svr2009 11 |
@@ -243,7 +243,7 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 183 | vsldoi128 | VMX / VMX128 | reference, translated (not bound) | 704 | 0.00% | 99.8% | static occurrences | codbo 101, crackdown 19, mirrorsedge 269, simpsons 5, splitsecond 64, svr2009 246 |
 | 184 | vrsqrtefp128 | VMX / VMX128 | reference, translated (not bound) | 697 | 0.00% | 99.8% | static occurrences | codbo 33, crackdown 13, mirrorsedge 2, simpsons 4, splitsecond 618, svr2009 27 |
 | 185 | vrsqrtefp | VMX / VMX128 | reference, translated (not bound) | 692 | 0.00% | 99.8% | static occurrences | codbo 4, crackdown 586, mirrorsedge 11, simpsons 77, splitsecond 14 |
-| 186 | vcmpgtfp | VMX / VMX128 | reference | 685 | 0.00% | 99.8% | static occurrences | crackdown 92, mirrorsedge 312, simpsons 199, splitsecond 82 |
+| 186 | vcmpgtfp | VMX / VMX128 | reference, translated (not bound) | 685 | 0.00% | 99.8% | static occurrences | crackdown 92, mirrorsedge 312, simpsons 199, splitsecond 82 |
 | 187 | fsqrt | floating point | reference, translated (not bound) | 681 | 0.00% | 99.8% | static occurrences | codbo 6, crackdown 14, mirrorsedge 618, simpsons 15, splitsecond 25, svr2009 3 |
 | 188 | lfdx | floating point | reference, translated (not bound) | 680 | 0.00% | 99.8% | static occurrences | codbo 28, crackdown 86, mirrorsedge 180, simpsons 209, splitsecond 159, svr2009 18 |
 | 189 | mulhwu | integer | reference, translated (not bound) | 662 | 0.00% | 99.8% | static occurrences | codbo 69, crackdown 129, mirrorsedge 64, simpsons 48, splitsecond 71, svr2009 281 |
@@ -266,7 +266,7 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 206 | sradi | integer | reference, translated (not bound) | 415 | 0.00% | 99.9% | static occurrences | codbo 28, crackdown 68, mirrorsedge 75, simpsons 96, splitsecond 61, svr2009 87 |
 | 207 | vspltisb | VMX / VMX128 | reference, translated (not bound) | 415 | 0.00% | 99.9% | static occurrences | codbo 2, crackdown 134, mirrorsedge 58, simpsons 160, splitsecond 3, svr2009 58 |
 | 208 | vrefp | VMX / VMX128 | reference, translated (not bound) | 412 | 0.00% | 99.9% | static occurrences | codbo 1, crackdown 141, mirrorsedge 5, simpsons 215, splitsecond 48, svr2009 2 |
-| 209 | vpkd3d128 | VMX / VMX128 | reference | 401 | 0.00% | 99.9% | static occurrences | codbo 89, crackdown 178, mirrorsedge 3, simpsons 12, splitsecond 106, svr2009 13 |
+| 209 | vpkd3d128 | VMX / VMX128 | reference, translated (not bound) | 401 | 0.00% | 99.9% | static occurrences | codbo 89, crackdown 178, mirrorsedge 3, simpsons 12, splitsecond 106, svr2009 13 |
 | 210 | vslw | VMX / VMX128 | reference, translated (not bound) | 400 | 0.00% | 99.9% | static occurrences | crackdown 87, mirrorsedge 70, simpsons 243 |
 | 211 | mfocrf | system | reference, translated (not bound) | 390 | 0.00% | 99.9% | static occurrences | crackdown 68, mirrorsedge 227, simpsons 12, splitsecond 30, svr2009 53 |
 | 212 | vsr | VMX / VMX128 | reference | 384 | 0.00% | 99.9% | static occurrences | crackdown 112, mirrorsedge 40, simpsons 192, svr2009 40 |
@@ -286,7 +286,7 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 226 | dcbt | load / store / cache | reference, translated (not bound) | 282 | 0.00% | 99.9% | static occurrences | codbo 4, crackdown 65, mirrorsedge 74, simpsons 48, splitsecond 50, svr2009 41 |
 | 227 | tdllei | branch / trap | reference, translated (not bound) | 276 | 0.00% | 99.9% | static occurrences | codbo 21, crackdown 20, mirrorsedge 25, simpsons 32, splitsecond 107, svr2009 71 |
 | 228 | vnmsubfp128 | VMX / VMX128 | reference, translated (not bound) | 270 | 0.00% | 99.9% | static occurrences | crackdown 30, mirrorsedge 1, simpsons 43, splitsecond 196 |
-| 229 | vcmpgtfp128 | VMX / VMX128 | reference | 262 | 0.00% | 99.9% | static occurrences | codbo 93, crackdown 14, mirrorsedge 37, simpsons 73, splitsecond 36, svr2009 9 |
+| 229 | vcmpgtfp128 | VMX / VMX128 | reference, translated (not bound) | 262 | 0.00% | 99.9% | static occurrences | codbo 93, crackdown 14, mirrorsedge 37, simpsons 73, splitsecond 36, svr2009 9 |
 | 230 | vsraw | VMX / VMX128 | reference, translated (not bound) | 256 | 0.00% | 99.9% | static occurrences | crackdown 2, simpsons 254 |
 | 231 | dcbzl | load / store / cache | reference, translated (not bound) | 254 | 0.00% | 99.9% | static occurrences | codbo 34, crackdown 19, mirrorsedge 34, simpsons 63, splitsecond 64, svr2009 40 |
 | 232 | stvrx128 | VMX / VMX128 | reference, translated (not bound) | 249 | 0.00% | 99.9% | static occurrences | codbo 60, crackdown 1, mirrorsedge 40, splitsecond 109, svr2009 39 |
@@ -303,14 +303,14 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 243 | stdcx. | load / store / cache | reference, translated (not bound) | 200 | 0.00% | 100.0% | static occurrences | codbo 89, crackdown 4, mirrorsedge 5, simpsons 4, splitsecond 94, svr2009 4 |
 | 244 | vaddsws | VMX / VMX128 | reference | 197 | 0.00% | 100.0% | static occurrences | codbo 2, simpsons 193, splitsecond 2 |
 | 245 | eqv | integer | reference, translated (not bound) | 194 | 0.00% | 100.0% | static occurrences | codbo 68, crackdown 2, mirrorsedge 4, simpsons 14, splitsecond 106 |
-| 246 | vcmpgefp | VMX / VMX128 | reference | 190 | 0.00% | 100.0% | static occurrences | crackdown 47, mirrorsedge 9, simpsons 70, splitsecond 64 |
+| 246 | vcmpgefp | VMX / VMX128 | reference, translated (not bound) | 190 | 0.00% | 100.0% | static occurrences | crackdown 47, mirrorsedge 9, simpsons 70, splitsecond 64 |
 | 247 | orc | integer | reference, translated (not bound) | 183 | 0.00% | 100.0% | static occurrences | codbo 14, crackdown 18, mirrorsedge 37, simpsons 20, splitsecond 61, svr2009 33 |
 | 248 | vminfp128 | VMX / VMX128 | reference, translated (not bound) | 176 | 0.00% | 100.0% | static occurrences | codbo 29, crackdown 11, mirrorsedge 9, simpsons 17, splitsecond 104, svr2009 6 |
 | 249 | lvsr | VMX / VMX128 | reference, translated (not bound) | 171 | 0.00% | 100.0% | static occurrences | crackdown 33, mirrorsedge 6, simpsons 91, splitsecond 34, svr2009 7 |
 | 250 | fnmsub | floating point | reference, translated (not bound) | 168 | 0.00% | 100.0% | static occurrences | codbo 19, crackdown 24, mirrorsedge 33, simpsons 33, splitsecond 37, svr2009 22 |
-| 251 | vcmpequw | VMX / VMX128 | reference | 166 | 0.00% | 100.0% | static occurrences | crackdown 8, mirrorsedge 51, simpsons 57, splitsecond 50 |
-| 252 | vcmpequw128 | VMX / VMX128 | reference | 166 | 0.00% | 100.0% | static occurrences | crackdown 3, mirrorsedge 83, simpsons 37, splitsecond 17, svr2009 26 |
-| 253 | vslb | VMX / VMX128 | reference | 166 | 0.00% | 100.0% | static occurrences | codbo 2, crackdown 51, mirrorsedge 18, simpsons 74, splitsecond 3, svr2009 18 |
+| 251 | vcmpequw | VMX / VMX128 | reference, translated (not bound) | 166 | 0.00% | 100.0% | static occurrences | crackdown 8, mirrorsedge 51, simpsons 57, splitsecond 50 |
+| 252 | vcmpequw128 | VMX / VMX128 | reference, translated (not bound) | 166 | 0.00% | 100.0% | static occurrences | crackdown 3, mirrorsedge 83, simpsons 37, splitsecond 17, svr2009 26 |
+| 253 | vslb | VMX / VMX128 | reference, translated (not bound) | 166 | 0.00% | 100.0% | static occurrences | codbo 2, crackdown 51, mirrorsedge 18, simpsons 74, splitsecond 3, svr2009 18 |
 | 254 | xoris | integer | reference, translated (not bound) | 164 | 0.00% | 100.0% | static occurrences | codbo 26, crackdown 19, mirrorsedge 25, simpsons 34, splitsecond 57, svr2009 3 |
 | 255 | vsrw | VMX / VMX128 | reference, translated (not bound) | 162 | 0.00% | 100.0% | static occurrences | crackdown 56, mirrorsedge 10, simpsons 95, splitsecond 1 |
 | 256 | vsubsws | VMX / VMX128 | reference | 159 | 0.00% | 100.0% | static occurrences | simpsons 159 |
@@ -327,7 +327,7 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 267 | lhzux | load / store / cache | reference, translated (not bound) | 86 | 0.00% | 100.0% | static occurrences | codbo 29, splitsecond 57 |
 | 268 | vpkswss128 | VMX / VMX128 | reference | 81 | 0.00% | 100.0% | static occurrences | codbo 57, mirrorsedge 2, splitsecond 20, svr2009 2 |
 | 269 | adde | integer | reference, translated (not bound) | 79 | 0.00% | 100.0% | static occurrences | codbo 42, splitsecond 37 |
-| 270 | vcmpgefp128 | VMX / VMX128 | reference | 72 | 0.00% | 100.0% | static occurrences | codbo 43, mirrorsedge 11, splitsecond 18 |
+| 270 | vcmpgefp128 | VMX / VMX128 | reference, translated (not bound) | 72 | 0.00% | 100.0% | static occurrences | codbo 43, mirrorsedge 11, splitsecond 18 |
 | 271 | fctid | floating point | reference, translated (not bound) | 70 | 0.00% | 100.0% | static occurrences | codbo 10, crackdown 9, mirrorsedge 10, simpsons 12, splitsecond 19, svr2009 10 |
 | 272 | subfze | integer | reference, translated (not bound) | 65 | 0.00% | 100.0% | static occurrences | codbo 23, splitsecond 42 |
 | 273 | rotldi | integer | reference, translated (not bound) | 62 | 0.00% | 100.0% | static occurrences | codbo 8, crackdown 5, mirrorsedge 11, simpsons 4, splitsecond 18, svr2009 16 |
@@ -343,7 +343,7 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 283 | vexptefp | VMX / VMX128 | reference | 46 | 0.00% | 100.0% | static occurrences | crackdown 9, simpsons 25, svr2009 12 |
 | 284 | rotlw | integer | reference, translated (not bound) | 43 | 0.00% | 100.0% | static occurrences | codbo 15, crackdown 7, mirrorsedge 3, simpsons 4, splitsecond 12, svr2009 2 |
 | 285 | stwbrx | load / store / cache | reference, translated (not bound) | 42 | 0.00% | 100.0% | static occurrences | codbo 7, crackdown 5, mirrorsedge 5, simpsons 10, splitsecond 11, svr2009 4 |
-| 286 | vcfpuxws128 | VMX / VMX128 | reference | 41 | 0.00% | 100.0% | static occurrences | codbo 5, mirrorsedge 31, svr2009 5 |
+| 286 | vcfpuxws128 | VMX / VMX128 | reference, translated (not bound) | 41 | 0.00% | 100.0% | static occurrences | codbo 5, mirrorsedge 31, svr2009 5 |
 | 287 | sthux | load / store / cache | reference, translated (not bound) | 40 | 0.00% | 100.0% | static occurrences | codbo 2, splitsecond 38 |
 | 288 | vadduws | VMX / VMX128 | reference | 40 | 0.00% | 100.0% | static occurrences | codbo 36, crackdown 1, mirrorsedge 1, simpsons 1, svr2009 1 |
 | 289 | fnabs | floating point | reference, translated (not bound) | 39 | 0.00% | 100.0% | static occurrences | codbo 22, crackdown 2, mirrorsedge 12, simpsons 1, splitsecond 2 |
@@ -358,7 +358,7 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 298 | frsqrte | floating point | reference, translated (not bound) | 32 | 0.00% | 100.0% | static occurrences | codbo 23, crackdown 2, mirrorsedge 3, splitsecond 2, svr2009 2 |
 | 299 | vpkuhus128 | VMX / VMX128 | reference | 31 | 0.00% | 100.0% | static occurrences | mirrorsedge 31 |
 | 300 | vpkuwus128 | VMX / VMX128 | reference | 31 | 0.00% | 100.0% | static occurrences | mirrorsedge 31 |
-| 301 | vctuxs | VMX / VMX128 | reference | 30 | 0.00% | 100.0% | static occurrences | crackdown 1, simpsons 29 |
+| 301 | vctuxs | VMX / VMX128 | reference, translated (not bound) | 30 | 0.00% | 100.0% | static occurrences | crackdown 1, simpsons 29 |
 | 302 | lhau | load / store / cache | reference, translated (not bound) | 29 | 0.00% | 100.0% | static occurrences | codbo 3, splitsecond 26 |
 | 303 | mulhdu | integer | reference, translated (not bound) | 26 | 0.00% | 100.0% | static occurrences | codbo 2, crackdown 4, splitsecond 13, svr2009 7 |
 | 304 | vlogefp | VMX / VMX128 | reference | 25 | 0.00% | 100.0% | static occurrences | crackdown 4, simpsons 20, svr2009 1 |
@@ -373,12 +373,12 @@ Any360's translator (`tools/ppc_translate.py`, [CPU.md](CPU.md)) decodes 292 of 
 | 313 | vrfim128 | VMX / VMX128 | reference | 18 | 0.00% | 100.0% | static occurrences | codbo 4, mirrorsedge 5, splitsecond 6, svr2009 3 |
 | 314 | vsubuws | VMX / VMX128 | reference | 18 | 0.00% | 100.0% | static occurrences | codbo 18 |
 | 315 | db16cyc | integer | reference, translated (not bound) | 17 | 0.00% | 100.0% | static occurrences | codbo 3, mirrorsedge 2, simpsons 5, splitsecond 5, svr2009 2 |
-| 316 | vcmpbfp128 | VMX / VMX128 | reference | 17 | 0.00% | 100.0% | static occurrences | crackdown 1, simpsons 8, splitsecond 8 |
+| 316 | vcmpbfp128 | VMX / VMX128 | reference, translated (not bound) | 17 | 0.00% | 100.0% | static occurrences | crackdown 1, simpsons 8, splitsecond 8 |
 | 317 | vmrghb | VMX / VMX128 | reference | 17 | 0.00% | 100.0% | static occurrences | codbo 12, crackdown 1, mirrorsedge 1, simpsons 2, svr2009 1 |
 | 318 | bdzlr | branch / trap | reference, translated (not bound) | 16 | 0.00% | 100.0% | static occurrences | codbo 2, crackdown 2, mirrorsedge 2, simpsons 2, splitsecond 6, svr2009 2 |
 | 319 | dcbz | load / store / cache | reference, translated (not bound) | 16 | 0.00% | 100.0% | static occurrences | codbo 2, crackdown 2, mirrorsedge 2, simpsons 4, splitsecond 4, svr2009 2 |
 | 320 | lfdu | floating point | reference, translated (not bound) | 16 | 0.00% | 100.0% | static occurrences | codbo 2, splitsecond 14 |
-| 321 | vcmpbfp | VMX / VMX128 | reference | 16 | 0.00% | 100.0% | static occurrences | crackdown 6, simpsons 10 |
+| 321 | vcmpbfp | VMX / VMX128 | reference, translated (not bound) | 16 | 0.00% | 100.0% | static occurrences | crackdown 6, simpsons 10 |
 | 322 | vspltb | VMX / VMX128 | reference | 16 | 0.00% | 100.0% | static occurrences | codbo 3, crackdown 2, mirrorsedge 3, simpsons 2, splitsecond 4, svr2009 2 |
 | 323 | bso- | branch / trap | reference, translated (not bound) | 15 | 0.00% | 100.0% | static occurrences | crackdown 15 |
 | 324 | fres | floating point | reference, translated (not bound) | 15 | 0.00% | 100.0% | static occurrences | codbo 15 |

@@ -1,0 +1,21 @@
+mutant 0 line 63181: 0 -> 1: MISSED | _mm_store_ps(ctx.v13.f32, Vmsum3fp(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v0.f32)));
+mutant 1 line 13110: 4 -> 5: MISSED | _mm_store_si128((__m128i*)ctx.v5.u32, _mm_unpackhi_epi32(_mm_load_si128((__m128i*)ctx.v4.u32), _mm_load_si128((__m128i*)ctx.v5.u32)));
+mutant 2 line 65566: 13 -> 14: MISSED | temp.u32 = ctx.v13.u16[2];
+mutant 3 line 61803: Vmaddfp -> Vnmsubfp: MISSED | _mm_store_ps(ctx.v7.f32, Vmaddfp(_mm_load_ps(ctx.v27.f32), _mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v7.f32)));
+mutant 4 line 10500: 8 -> 9: MISSED | _mm_store_si128((__m128i*)ctx.v26.u8, _mm_or_si128(_mm_andnot_si128(_mm_load_si128((__m128i*)ctx.v13.u8), _mm_load_si128((__m128i*)ctx.v9.u8)), _mm_an
+mutant 5 line 11215: 16 -> 17: caught | vTemp.u32[0] = ((temp.u32 & 0x8000) << 16) | (((temp.u32 & 0x7C00) + 0x1C000) << 13) | ((temp.u32 & 0x03FF) << 13);
+mutant 6 line 79355: 13 -> 14: MISSED | _mm_store_ps(ctx.v13.f32, Vmaddfp(_mm_load_ps(ctx.v9.f32), _mm_load_ps(ctx.v12.f32), _mm_load_ps(ctx.v13.f32)));
+mutant 7 line 11562: 16 -> 17: caught | _mm_store_ps(ctx.v16.f32, _mm_sub_ps(_mm_load_ps(ctx.v12.f32), _mm_load_ps(ctx.v5.f32)));
+mutant 8 line 65027: 13 -> 14: caught | vTemp.u32[0] = ((temp.u32 & 0x8000) << 16) | (((temp.u32 & 0x7C00) + 0x1C000) << 13) | ((temp.u32 & 0x03FF) << 13);
+mutant 9 line 74408: _mm_add_ps -> _mm_sub_ps: caught | _mm_store_ps(ctx.v0.f32, _mm_add_ps(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v8.f32)));
+mutant 10 line 10632: 12 -> 13: caught | _mm_store_ps(ctx.v21.f32, _mm_blend_ps(_mm_load_ps(ctx.v21.f32), PermutePs<228>(_mm_load_ps(ctx.v12.f32)), 3));
+mutant 11 line 76005: 12 -> 13: MISSED | _mm_store_si128((__m128i*)ctx.v12.u32, _mm_shuffle_epi32(_mm_load_si128((__m128i*)ctx.v12.u32), 0xFF));
+mutant 12 line 37075: 13 -> 14: caught | _mm_store_ps(ctx.v7.f32, Vmsum3fp(_mm_load_ps(ctx.v13.f32), _mm_load_ps(ctx.v0.f32)));
+mutant 13 line 10357: 0 -> 1: caught | if ((temp.u32 & 0x7C00) == 0) vTemp.u32[0] = (temp.u32 & 0x8000) << 16;
+mutant 14 line 11453: 20 -> 21: caught | ctx.v20.u32[2] = vTemp.u32[0];
+mutant 15 line 68139: 12 -> 13: caught | _mm_store_ps(ctx.v12.f32, Vmsum3fp(_mm_load_ps(ctx.v12.f32), _mm_load_ps(ctx.v0.f32)));
+mutant 16 line 66300: 11 -> 12: caught | _mm_store_ps(ctx.v11.f32, Vmaddfp(_mm_load_ps(ctx.v29.f32), _mm_load_ps(ctx.v13.f32), _mm_load_ps(ctx.v11.f32)));
+mutant 17 line 10987: 26 -> 27: MISSED | _mm_store_si128((__m128i*)ctx.v26.u8, ShuffleEpi8(_mm_load_si128((__m128i*)Raw(base, ea)), _mm_load_si128((__m128i*)VectorMaskL)));
+mutant 18 line 40386: 13 -> 14: MISSED | _mm_store_si128((__m128i*)ctx.v13.u8, ShuffleEpi8(_mm_load_si128((__m128i*)Raw(base, ea)), _mm_load_si128((__m128i*)VectorMaskL)));
+mutant 19 line 11521: 1 -> 2: caught | _mm_store_si128((__m128i*)ctx.v1.u32, _mm_shuffle_epi32(_mm_load_si128((__m128i*)ctx.v1.u32), 0x5B));
+mutants: 11 of 20 caught

@@ -702,6 +702,18 @@
 },
 {
 "function":"CPU translation (crackdown)",
+"measure":"462 functions (33,001 instructions), total a call of each",
+"ns":19750518.6,
+"bytes":2.97,
+"allocs":0.0,
+"versus":"reference recompilation",
+"versus_ns":19636638.3,
+"speed":0.9942340602641188,
+"archive":"2026-12-01-cpu-vmx128-3",
+"first":"2026-12-01-cpu-vmx128-3"
+},
+{
+"function":"CPU translation (crackdown)",
 "measure":"485 functions (49,045 instructions), total a call of each",
 "ns":27142048.9,
 "bytes":3.47,
@@ -842,6 +854,18 @@
 "archive":"2026-12-01-cpu-scalar-rest-2",
 "first":"2026-12-01-cpu-scalar-rest-2",
 "limit":"open (slower than the reference recompilation)"
+},
+{
+"function":"CPU translation (mirrorsedge)",
+"measure":"449 functions (16,607 instructions), total a call of each",
+"ns":40082.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"reference recompilation",
+"versus_ns":43167.5,
+"speed":1.0769716308694859,
+"archive":"2026-12-01-cpu-vmx128-3",
+"first":"2026-12-01-cpu-vmx128-3"
 },
 {
 "function":"CPU translation (mirrorsedge)",

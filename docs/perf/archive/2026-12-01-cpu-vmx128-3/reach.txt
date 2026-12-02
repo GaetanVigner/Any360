@@ -1,0 +1,9 @@
+63181 NOT reached | inline void sub_822B1058(Ctx& ctx, const Memory& base) {
+13110 reached | inline void sub_8233B948(Ctx& ctx, const Memory& base) {
+65566 reached | inline void sub_8233CCF0(Ctx& ctx, const Memory& base) {
+61803 reached | inline void sub_8225F910(Ctx& ctx, const Memory& base) {
+10500 reached | inline void sub_8233D518(Ctx& ctx, const Memory& base) {
+79355 NOT reached | inline void sub_829B6510(Ctx& ctx, const Memory& base) {
+76005 NOT reached | inline void sub_829B58D8(Ctx& ctx, const Memory& base) {
+10987 reached | inline void sub_8233E8E0(Ctx& ctx, const Memory& base) {
+40386 NOT reached | inline void sub_829B1700(Ctx& ctx, const Memory& base) {
