@@ -5,3 +5,10 @@ e30f379 target memo
 c530396 flat maps
 b3956b2 msaa resolves
 0b02103 2026-11-30
+4ad525e recipes
+1ba3909 stream/jobs/file lookups
+eeb0e76 msaa queries
+dd7a2b0 2x copies
+88e01cd hdr resolve
+b080a28 records
+b6686b4 2026-12-02
