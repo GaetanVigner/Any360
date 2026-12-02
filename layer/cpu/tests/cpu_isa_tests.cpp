@@ -545,6 +545,65 @@ void ExpectReservation(Ctx& c, const Memory& m) {
   Store64(m, ea, c.r5.u64);
   c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = 1, c.cr0.so = c.xer.so;
 }
+// A section of mfmsr / mtmsrd r13,1 ... mtmsrd rX,1 that holds only a reservation pair, register arithmetic, compares
+// and branches runs without the global lock: mfmsr reads the lock's state, the mtmsrd keep their msr update.
+void ExpectLockFreeAdd(Ctx& c, const Memory& m) {
+  c.r9.u64 = GlobalLockState();
+  SetMsr(c, c.r13.u64);
+  const uint32_t ea = uint32_t(c.r4.u64);
+  c.r10.u64 = Load32(m, ea);
+  c.reserved.u32 = std::byteswap(uint32_t(c.r10.u64));
+  c.r10.u64 += 1;
+  Store32(m, ea, uint32_t(c.r10.u64));
+  c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = 1, c.cr0.so = c.xer.so;
+  SetMsr(c, c.r9.u64);
+}
+void ExpectLockFreeCas(Ctx& c, const Memory& m) {
+  c.r8.u64 = GlobalLockState();
+  SetMsr(c, c.r13.u64);
+  const uint32_t ea = uint32_t(c.r4.u64);
+  c.r9.u64 = Load64(m, ea);
+  c.reserved.u64 = std::byteswap(c.r9.u64);
+  Compare(c.cr6, int64_t(c.r9.u64), int64_t(c.r5.u64), c.xer.so);
+  if (c.cr6.eq) Store64(m, ea, c.r6.u64);
+  c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = 1, c.cr0.so = c.xer.so;
+  SetMsr(c, c.r8.u64);
+  if (!c.cr6.eq) c.r3.u64 = 0;
+}
+void ExpectLockFreeCasHit(Ctx& c, const Memory& m) {
+  c.r5.u64 = Load64(m, uint32_t(c.r4.u64));
+  ExpectLockFreeCas(c, m);
+}
+void ExpectLockedStore(Ctx& c, const Memory& m) {
+  c.r9.u64 = CheckGlobalLock();
+  SetMsr(c, c.r13.u64);
+  EnterGlobalLock();
+  const uint32_t ea = uint32_t(c.r4.u64);
+  c.r10.u64 = Load32(m, ea);
+  c.reserved.u32 = std::byteswap(uint32_t(c.r10.u64));
+  Store32(m, ea + 8, uint32_t(c.r10.u64));
+  c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = 1, c.cr0.so = c.xer.so;
+  SetMsr(c, c.r9.u64);
+  LeaveGlobalLock();
+}
+void ExpectEnteredSection(Ctx& c, const Memory& m) {
+  Compare(c.cr6, int32_t(c.r3.u32), 0, c.xer.so);
+  const uint32_t ea = uint32_t(c.r4.u64);
+  if (!c.cr6.eq) {
+    c.r9.u64 = CheckGlobalLock();
+    SetMsr(c, c.r13.u64);
+    EnterGlobalLock();
+    c.r10.u64 = Load32(m, ea);
+    c.reserved.u32 = std::byteswap(uint32_t(c.r10.u64));
+    c.r10.u64 += 1;
+  }
+  uint32_t word;
+  std::memcpy(&word, any360::xdk::ppc_model::Raw(m, ea), 4);
+  c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = word == c.reserved.u32, c.cr0.so = c.xer.so;
+  if (c.cr0.eq) Store32(m, ea, uint32_t(c.r10.u64));
+  SetMsr(c, c.r9.u64);
+  LeaveGlobalLock();
+}
 void ExpectCacheZero(Ctx& c, const Memory& m) {
   const uint32_t block = uint32_t(c.r4.u64) & ~31u;
   for (uint32_t i = 0; i < 32; ++i) Store8(m, block + i, 0);
@@ -1573,6 +1632,11 @@ const Case kCases[] = {
     {"algebraic", &isa::algebraic, &ExpectAlgebraic, Case::kPointer},
     {"byte_reverse", &isa::byte_reverse, &ExpectByteReverse, Case::kPointer},
     {"reservation", &isa::reservation, &ExpectReservation, Case::kPointer},
+    {"lockfree_add", &isa::lockfree_add, &ExpectLockFreeAdd, Case::kPointer},
+    {"lockfree_cas", &isa::lockfree_cas, &ExpectLockFreeCas, Case::kPointer},
+    {"lockfree_cas_hit", &isa::lockfree_cas_hit, &ExpectLockFreeCasHit, Case::kPointer},
+    {"locked_store", &isa::locked_store, &ExpectLockedStore, Case::kPointer},
+    {"entered_section", &isa::entered_section, &ExpectEnteredSection, Case::kPointer},
     {"cache_zero", &isa::cache_zero, &ExpectCacheZero, Case::kPointer},
     {"cache_hints", &isa::cache_hints, &ExpectCacheHints, Case::kAnyValue},
     {"or_hints", &isa::or_hints, &ExpectOrHints, Case::kAnyValue},
@@ -1898,13 +1962,13 @@ int main() {
       WriteCaseData(translated_memory);
       WriteCaseData(expected_memory);
       RunFrom([&](Ctx& x) { c.translated(x, translated_memory); }, translated);
-      const uint64_t translated_hooks = g_hook_trace;
+      const uint64_t translated_hooks = g_hook_trace, translated_lock = g_lock_trace;
       ResetHooks(s);
       RunFrom([&](Ctx& x) { c.expected(x, expected_memory); }, expected);
       const std::string registers = Differences(translated, expected);
       uint32_t where = 0;
       const bool memory = MemoryDiffers(translated_space, expected_space, &where);
-      const bool hooks = translated_hooks != g_hook_trace;
+      const bool hooks = translated_hooks != g_hook_trace || translated_lock != g_lock_trace;
       if ((!registers.empty() || memory || hooks) && failed++ < 3) {
         std::printf("FAILED %s state %u:%s%s%s\n", c.name, s, registers.c_str(),
                     memory ? (" memory at " + std::to_string(where)).c_str() : "", hooks ? " runtime hooks" : "");

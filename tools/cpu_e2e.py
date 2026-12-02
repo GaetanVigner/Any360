@@ -74,7 +74,7 @@ def per_function(text, needle):
     return counts
 
 
-AIMED_HOOKS = ('ANY360_CPU_CHECK_GLOBAL_LOCK', 'ANY360_CPU_ENTER_GLOBAL_LOCK', 'ANY360_CPU_LEAVE_GLOBAL_LOCK',
+AIMED_HOOKS = ('ANY360_CPU_GLOBAL_LOCK_STATE', 'ANY360_CPU_CHECK_GLOBAL_LOCK', 'ANY360_CPU_ENTER_GLOBAL_LOCK', 'ANY360_CPU_LEAVE_GLOBAL_LOCK',
                'ANY360_CPU_QUERY_TIMEBASE', 'ANY360_CPU_TRAP', 'ANY360_CPU_CALL_IMPORT')
 STEP = 'ANY360_CPU_STEP();'
 ENTER = 'ANY360_CPU_ENTER();'
@@ -194,9 +194,11 @@ def coverage_tables(order, blocks, trees):
     rows, values = [], []
     for a, _ in order:
         name = f'sub_{a:08X}'
-        found = constants('\n'.join('\n'.join(body) for _, body in trees[a]))
+        tree_text = '\n'.join('\n'.join(body) for _, body in trees[a])
+        found = constants(tree_text)
+        free = 'true' if 'ANY360_CPU_GLOBAL_LOCK_STATE' in tree_text else 'false'
         rows.append(f'    {{0x{a:08X}u, {first.get(name, 0)}u, {count.get(name, 0)}u, {len(values)}u, {len(found)}u, '
-                    f'&translated::e2e::{name}, &reference::cpu_e2e::{name}, &translated::e2e_blocks::{name}}}')
+                    f'&translated::e2e::{name}, &reference::cpu_e2e::{name}, &translated::e2e_blocks::{name}, {free}}}')
         values += found
     function_rows = ',\n'.join(rows)
     constant_rows = ',\n'.join('    ' + ', '.join(f'0x{v:08X}u' for v in values[i:i + 8])
@@ -205,6 +207,7 @@ def coverage_tables(order, blocks, trees):
 struct FunctionBlocks {{
   uint32_t address, first_block, blocks, first_constant, constants;
   Function translated, reference, marked;
+  bool lock_free;
 }};
 struct Block {{
   uint32_t function, first_line, last_line;

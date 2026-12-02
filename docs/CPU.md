@@ -207,6 +207,13 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   interrupts it enables or disables are the runtime's global lock instead, taken when rS is r13 (the kernel's
   `mtmsrd r13,1` that disables interrupts, r13 holding the processor block's address) and released for any other
   register (the `mtmsrd rX,1` that puts back what `mfmsr rX` read); `mfmsr` reads the lock, not msr.
+- A section `mfmsr rX; mtmsrd r13,1` ... `mtmsrd rX,1` that holds only a reservation pair (`lwarx` / `ldarx` ...
+  `stwcx.` / `stdcx.`), register arithmetic, compares and branches to its own instructions, and that nothing outside
+  enters, runs without the global lock: `mfmsr rX` reads `ANY360_CPU_GLOBAL_LOCK_STATE()` (the same value, without
+  waiting for the lock), the two `mtmsrd` keep their fence and msr update. On the console turning interrupts off
+  excludes no other core: the reservation alone makes the update atomic. Every other section keeps the lock, as the
+  recompilation does (Mirror's Edge 194 of 199 sections without it, Crackdown 88 of 98, Call of Duty: Black Ops 699
+  of 700; `--keep-global-lock` keeps it everywhere).
 
 - `bctr` through a jump table with an index outside the table: `__builtin_trap()`, as the recompilation; the ISA
   jumps to whatever address the word past the table holds. The bound check before every table the translator takes
@@ -317,6 +324,7 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-11-28-cpu-e2e-coverage](perf/archive/2026-11-28-cpu-e2e-coverage/),
 [perf/archive/2026-12-01-cpu-scalar-rest-2](perf/archive/2026-12-01-cpu-scalar-rest-2/),
 [perf/archive/2026-12-01-cpu-vmx128-2](perf/archive/2026-12-01-cpu-vmx128-2/),
-[perf/archive/2026-12-01-cpu-extents](perf/archive/2026-12-01-cpu-extents/) and
-[perf/archive/2026-12-02-cpu-extents-2](perf/archive/2026-12-02-cpu-extents-2/) (NOTES.md), and indexed in
+[perf/archive/2026-12-01-cpu-extents](perf/archive/2026-12-01-cpu-extents/),
+[perf/archive/2026-12-02-cpu-extents-2](perf/archive/2026-12-02-cpu-extents-2/) and
+[perf/archive/2026-12-02-cpu-reservation-sections](perf/archive/2026-12-02-cpu-reservation-sections/) (NOTES.md), and indexed in
 [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

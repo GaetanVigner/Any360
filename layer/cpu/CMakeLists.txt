@@ -23,6 +23,18 @@ target_compile_options(cpu_isa_tests PRIVATE ${CPU_TEST_OPTIONS})
 add_test(NAME cpu_isa_tests COMMAND cpu_isa_tests)
 add_test(NAME tools_cpu_e2e_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_cpu_e2e.py)
 
+add_custom_command(
+  OUTPUT ${CPU_GENERATED}/cpu_reservation_locked.h
+  COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/ppc_translate.py --cases ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
+          --keep-global-lock --namespace any360::cpu::translated::isa_locked --out ${CPU_GENERATED}/cpu_reservation_locked.h
+  DEPENDS ${ANY360_ROOT}/tools/ppc_translate.py ${CMAKE_CURRENT_SOURCE_DIR}/tests/isa_cases.txt
+  VERBATIM)
+add_executable(cpu_reservation_bench tests/cpu_reservation_bench.cpp ${CPU_GENERATED}/cpu_isa_cases.h
+               ${CPU_GENERATED}/cpu_reservation_locked.h)
+target_include_directories(cpu_reservation_bench PRIVATE ${CPU_GENERATED} tests)
+target_link_libraries(cpu_reservation_bench PRIVATE any360_xdk)
+target_compile_options(cpu_reservation_bench PRIVATE ${CPU_TEST_OPTIONS})
+
 set(ANY360_CPU_E2E_TITLES "mirrorsedge;crackdown" CACHE STRING
     "The titles whose functions cpu_e2e_tests translates (titles/<title>/pipeline.json); the first one's targets are cpu_e2e_tests and cpu_e2e_bench, the others' cpu_e2e_tests_<title> and cpu_e2e_bench_<title>")
 set(CPU_E2E_FIRST ON)

@@ -1418,8 +1418,88 @@ def import_call(imported):
     return f'ANY360_CPU_CALL_IMPORT(ctx, base, {imported[0]}, {imported[1]})'
 
 
+RESERVATION_OPS = {20, 84, 150, 214}
+KEEP_GLOBAL_LOCK = False
+IMPURE = ('Load', 'Store', 'Raw(', 'sub_', 'ANY360_CPU_', 'atomic_thread_fence', 'return', 'memset', 'switch', 'fpscr',
+          'Save', 'Rest')
+
+
+def is_mfmsr(i):
+    return i.word >> 26 == 31 and (i.word >> 1) & 0x3FF == 83
+
+
+def mtmsrd_source(i):
+    """The source register of `mtmsrd rS,1`, else None."""
+    if i.word >> 26 == 31 and (i.word >> 1) & 0x3FF == 178 and (i.word >> 16) & 31 == 1:
+        return (i.word >> 21) & 31
+    return None
+
+
+def reservation_sections(instructions):
+    """The global lock sections that hold nothing but a reservation: `mfmsr rX; mtmsrd r13,1`, then code reached from
+    there up to each `mtmsrd rX,1` that closes it, made only of lwarx / ldarx / stwcx. / stdcx., register arithmetic,
+    compares and branches inside the section, entered from nowhere else. Returns [(mfmsr, opening, closings)]."""
+    index = {i.address: n for n, i in enumerate(instructions)}
+    sections = []
+    for n, opening in enumerate(instructions[1:], 1):
+        read = instructions[n - 1]
+        if mtmsrd_source(opening) != 13 or not is_mfmsr(read):
+            continue
+        saved = (read.word >> 21) & 31
+        body, closings, todo, pure = set(), set(), [n + 1], saved != 13
+        while todo and pure:
+            k = todo.pop()
+            if k in body or k in closings:
+                continue
+            if k >= len(instructions):
+                pure = False
+                break
+            i = instructions[k]
+            if mtmsrd_source(i) == saved:
+                closings.add(k)
+                continue
+            reservation = i.word >> 26 == 31 and (i.word >> 1) & 0x3FF in RESERVATION_OPS
+            if (i.call or i.indirect or i.table or i.fpu or i.vmx or
+                    (not reservation and any(word in c for c in i.code for word in IMPURE))):
+                pure = False
+                break
+            body.add(k)
+            if not i.ends:
+                todo.append(k + 1)
+            if i.target is not None:
+                if i.target not in index:
+                    pure = False
+                    break
+                todo.append(index[i.target])
+        kinds = {(instructions[k].word >> 1) & 0x3FF for k in body if instructions[k].word >> 26 == 31}
+        if not pure or not closings or not kinds & {20, 84} or not kinds & {150, 214}:
+            continue
+        inside = body | closings | {n}
+        entered = any(k not in inside and k != n - 1 and
+                      ((instructions[k].target is not None and index.get(instructions[k].target) in inside) or
+                       (k + 1 in inside and not instructions[k].ends))
+                      for k in range(len(instructions)))
+        if not entered:
+            sections.append((n - 1, n, sorted(closings)))
+    return sections
+
+
+def free_reservation_sections(instructions):
+    """Takes the global lock out of reservation_sections(): `mfmsr` reads the lock's state without waiting
+    (ANY360_CPU_GLOBAL_LOCK_STATE()), the opening and closing `mtmsrd` keep their msr update and fence."""
+    sections = [] if KEEP_GLOBAL_LOCK else reservation_sections(instructions)
+    for read, opening, closings in sections:
+        instructions[read].code = [c.replace('ANY360_CPU_CHECK_GLOBAL_LOCK()', 'ANY360_CPU_GLOBAL_LOCK_STATE()')
+                                   for c in instructions[read].code]
+        for k in [opening] + closings:
+            instructions[k].code = [c for c in instructions[k].code
+                                    if c not in ('ANY360_CPU_ENTER_GLOBAL_LOCK();', 'ANY360_CPU_LEAVE_GLOBAL_LOCK();')]
+    return len(sections)
+
+
 def function_body(name, instructions, starts=frozenset(), helpers=None, imports=None):
     helpers, imports = helpers or {}, imports or {}
+    free_reservation_sections(instructions)
     tails = tail_calls(instructions, starts, helpers, imports)
     for i in tails:
         callee = (f'{helpers[i.target][0]}(ctx, base, {helpers[i.target][1]})' if i.target in helpers
@@ -1538,8 +1618,12 @@ def main():
     parser.add_argument('--pick', type=int, default=0)
     parser.add_argument('--min', type=int, default=8)
     parser.add_argument('--leaves', action='store_true')
+    parser.add_argument('--keep-global-lock', action='store_true',
+                        help='every mfmsr / mtmsrd section keeps the global lock (the benchmark of reservation sections)')
     parser.add_argument('--list', type=Path, help='writes the picked roots, one hex address a line')
     args = parser.parse_args()
+    global KEEP_GLOBAL_LOCK
+    KEEP_GLOBAL_LOCK = args.keep_global_lock
 
     if args.cases:
         text = args.cases.read_text(encoding='utf-8')

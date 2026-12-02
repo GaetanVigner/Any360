@@ -331,3 +331,14 @@ vctsxs 102013CA 106323CA 4E800020
 vcfpsxws128 19A7723A 4E800020
 # vupkd3d128 v80,v81,0; vupkd3d128 v82,v83,4; vupkd3d128 v84,v85,8; vupkd3d128 v86,v87,12; vupkd3d128 v88,v89,20; vupkd3d128 v90,v90,4; blr
 vupkd3d128 1A008FFA 1A449FFA 1A88AFFA 1ACCBFFA 1B14CFFA 1B44D7FA 4E800020
+# Reservation sections under the global lock: one that holds only the reservation runs without the lock.
+# mfmsr r9; mtmsrd r13,1; lwarx r10,0,r4; addi r10,r10,1; stwcx. r10,0,r4; mtmsrd r9,1; bne -24; blr
+lockfree_add 7D2000A6 7DA10164 7D402028 394A0001 7D40212D 7D210164 4082FFE8 4E800020
+# mfmsr r8; mtmsrd r13,1; ldarx r9,0,r4; cmpd cr6,r9,r5; bne cr6,+20; stdcx. r6,0,r4; mtmsrd r8,1; bne -28; b +16; stdcx. r9,0,r4; mtmsrd r8,1; li r3,0; blr
+lockfree_cas 7D0000A6 7DA10164 7D2020A8 7F292800 409A0014 7CC021AD 7D010164 4082FFE4 48000010 7D2021AD 7D010164 38600000 4E800020
+# ld r5,0(r4); then the same section: the compare holds
+lockfree_cas_hit E8A40000 7D0000A6 7DA10164 7D2020A8 7F292800 409A0014 7CC021AD 7D010164 4082FFE4 48000010 7D2021AD 7D010164 38600000 4E800020
+# A store inside the section keeps the lock: mfmsr r9; mtmsrd r13,1; lwarx r10,0,r4; stw r10,8(r4); stwcx. r10,0,r4; mtmsrd r9,1; blr
+locked_store 7D2000A6 7DA10164 7D402028 91440008 7D40212D 7D210164 4E800020
+# A branch into the section from outside keeps the lock: cmpwi cr6,r3,0; beq cr6,+20; mfmsr r9; mtmsrd r13,1; lwarx r10,0,r4; addi r10,r10,1; stwcx. r10,0,r4; mtmsrd r9,1; blr
+entered_section 2F030000 419A0014 7D2000A6 7DA10164 7D402028 394A0001 7D40212D 7D210164 4E800020

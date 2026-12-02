@@ -1,0 +1,19 @@
+cpu_reservation_bench: 200000 sections a thread, the slowest thread's time; original = every section under the process-wide recursive lock, Any360 = without it
+  section                                        threads holder | original ns   Any360 ns |   speed |  original /s    Any360 /s | B / allocations a section
+  atomic add (lwarx / addi / stwcx.)                   1     no |        17.8         6.6 |   2.70x |     56053812    151103052 | 0 / 0
+  atomic add (lwarx / addi / stwcx.)                   2     no |        45.3        27.1 |   1.67x |     44154497     73924855 | 0 / 0
+  atomic add (lwarx / addi / stwcx.)                   4     no |       161.5        67.2 |   2.41x |     24761056     59550838 | 0 / 0
+  atomic add (lwarx / addi / stwcx.)                   6     no |       310.8       118.5 |   2.62x |     19303870     50620523 | 0 / 0
+  atomic add (lwarx / addi / stwcx.)                   1    yes |        19.8         8.3 |   2.40x |     50400685    120845921 | 0 / 0
+  atomic add (lwarx / addi / stwcx.)                   2    yes |        47.3        28.9 |   1.64x |     42299395     69262870 | 0 / 0
+  atomic add (lwarx / addi / stwcx.)                   4    yes |       158.1        69.3 |   2.28x |     25306926     57761316 | 0 / 0
+  atomic add (lwarx / addi / stwcx.)                   6    yes |       310.5       124.1 |   2.50x |     19325881     48335253 | 0 / 0
+  compare and swap (ld, ldarx / cmpd / stdcx.)         1     no |        19.0         6.4 |   2.95x |     52538944    155195158 | 0 / 0
+  compare and swap (ld, ldarx / cmpd / stdcx.)         2     no |        48.0        31.2 |   1.54x |     41689683     64199275 | 0 / 0
+  compare and swap (ld, ldarx / cmpd / stdcx.)         4     no |       167.6        69.0 |   2.43x |     23862006     57981098 | 0 / 0
+  compare and swap (ld, ldarx / cmpd / stdcx.)         6     no |       334.6       113.7 |   2.94x |     17934512     52753282 | 0 / 0
+  compare and swap (ld, ldarx / cmpd / stdcx.)         1    yes |        19.5         7.7 |   2.51x |     51375581    129040583 | 0 / 0
+  compare and swap (ld, ldarx / cmpd / stdcx.)         2    yes |        48.1        28.4 |   1.70x |     41566647     70456027 | 0 / 0
+  compare and swap (ld, ldarx / cmpd / stdcx.)         4    yes |       165.6        72.1 |   2.30x |     24151600     55514691 | 0 / 0
+  compare and swap (ld, ldarx / cmpd / stdcx.)         6    yes |       322.3       114.3 |   2.82x |     18615763     52477140 | 0 / 0
+cpu_reservation_bench: every atomic add counted

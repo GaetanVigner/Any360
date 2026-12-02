@@ -4,7 +4,8 @@
 // touched must match (but a register, vector element or memory word holding a NaN in both with another payload:
 // counted apart, the host compiler's choice between two NaN operands), a run that stops at its bound (steps or call
 // depth) must stop at the same point in both, and both must call the runtime's hooks (global lock, time base, traps,
-// imports: cpu_hooks.h) the same way, in order.
+// imports: cpu_hooks.h) the same way, in order; the global lock's calls apart for a function whose tree has a
+// reservation section the translation runs without the lock (the reference keeps it).
 //
 // It also measures the blocks of the translated functions its states reach: each state first runs the copy of the
 // translation with block marks (cpu_e2e_blocks.h, ANY360_CPU_BLOCK) from the same memory, then the two versions
@@ -56,11 +57,11 @@ Reach Measure() {
   return r;
 }
 
-e2e::Function Marked(uint32_t address) {
+const e2e::FunctionBlocks& Find(uint32_t address) {
   for (const e2e::FunctionBlocks& f : e2e::kFunctions) {
-    if (f.address == address) return f.marked;
+    if (f.address == address) return f;
   }
-  return nullptr;
+  return e2e::kFunctions[0];
 }
 
 bool LeavesBlocks(const e2e::FunctionBlocks& f) {
@@ -88,7 +89,7 @@ int main(int argc, char** argv) {
   Counts counts;
 
   auto run = [&](uint32_t address, e2e::Function translated_function, e2e::Function reference_function,
-                 e2e::Function marked_function, const Ctx& input, uint32_t seed, uint32_t s) {
+                 e2e::Function marked_function, bool lock_free, const Ctx& input, uint32_t seed, uint32_t s) {
     if (trace) std::fprintf(stderr, "sub_%08X state %u\n", address, s);
     Ctx marked = input;
     const HookCounts hook_counts = g_hook_counts;
@@ -103,14 +104,14 @@ int main(int argc, char** argv) {
     ResetHooks(seed);
     RunFrom([&](Ctx& c) { translated_ends = RunWithin(kSteps, [&] { translated_function(c, translated_memory); }); },
             translated);
-    const uint64_t translated_hooks = g_hook_trace;
+    const uint64_t translated_hooks = g_hook_trace, translated_lock = g_lock_trace;
     ResetHooks(seed);
     RunFrom([&](Ctx& c) { reference_ends = RunWithin(kSteps, [&] { reference_function(c, reference_memory); }); },
             reference);
     const std::string registers = Differences(translated, reference, &counts.nan_payloads);
     uint32_t where = 0;
     const bool memory = MemoryDiffers(translated_space, reference_space, &where, &counts.nan_payloads);
-    const bool hooks = translated_hooks != g_hook_trace;
+    const bool hooks = translated_hooks != g_hook_trace || (!lock_free && translated_lock != g_lock_trace);
     const bool differ = !registers.empty() || memory || hooks || translated_ends != reference_ends;
     if (differ) failed.insert(address);
     if (differ && printed++ < 40) {
@@ -129,8 +130,9 @@ int main(int argc, char** argv) {
   uint64_t instructions = 0;
   for (const e2e::Pair& pair : e2e::kPairs) {
     for (uint32_t s = 0; s < states; ++s) {
-      run(pair.address, pair.translated, pair.reference, Marked(pair.address), RandomState(pair.address ^ (s * 0x01000193u)),
-          pair.address ^ s, s);
+      const e2e::FunctionBlocks& f = Find(pair.address);
+      run(pair.address, pair.translated, pair.reference, f.marked, f.lock_free,
+          RandomState(pair.address ^ (s * 0x01000193u)), pair.address ^ s, s);
     }
     instructions += pair.instructions;
   }
@@ -145,7 +147,7 @@ int main(int argc, char** argv) {
       ++counts.aimed_functions;
       for (uint32_t s = 0; s < kAimedStates; ++s) {
         const uint32_t seed = f.address ^ ((states + s) * 0x01000193u) ^ 0xA1u;
-        run(f.address, f.translated, f.reference, f.marked, AimedState(seed, values, f.constants), seed, states + s);
+        run(f.address, f.translated, f.reference, f.marked, f.lock_free, AimedState(seed, values, f.constants), seed, states + s);
         ++counts.aimed_runs;
       }
       translated_space.Aim(nullptr, 0);
@@ -172,7 +174,8 @@ int main(int argc, char** argv) {
   std::printf("cpu_e2e_tests: %s, %zu functions (%llu instructions; %u vector ones with their callees) of the %u both "
               "versions take (%u more left out: an older recompiler's), %llu runs "
               "(%llu stopped at %llu steps or %d calls deep), %llu indirect calls, %llu import calls, %llu traps, "
-              "%llu global lock checks / enters / leaves %llu / %llu, %llu time base reads, %llu NaN payloads chosen by "
+              "%llu global lock checks / enters / leaves %llu / %llu, %llu lock states read by reservation sections "
+              "without the lock, %llu time base reads, %llu NaN payloads chosen by "
               "the host compiler (not failures): %s\n",
               e2e::kTitle, pairs, (unsigned long long)instructions, e2e::kVectorInstructions, e2e::kCandidates,
               e2e::kOlderRecompiler, (unsigned long long)counts.runs,
@@ -180,7 +183,8 @@ int main(int argc, char** argv) {
               (unsigned long long)g_indirect_calls, (unsigned long long)g_hook_counts.imports,
               (unsigned long long)g_hook_counts.traps, (unsigned long long)g_hook_counts.lock_checks,
               (unsigned long long)g_hook_counts.lock_enters, (unsigned long long)g_hook_counts.lock_leaves,
-              (unsigned long long)g_hook_counts.timebase_reads, (unsigned long long)counts.nan_payloads,
+              (unsigned long long)g_hook_counts.lock_states, (unsigned long long)g_hook_counts.timebase_reads,
+              (unsigned long long)counts.nan_payloads,
               failed.empty() ? "all match the reference" : (std::to_string(failed.size()) + " functions differ").c_str());
   std::printf("cpu_e2e_tests: blocks reached by %u states a pair: %zu of %zu (%.1f%%); with %llu aimed states on the "
               "%llu functions that left blocks: %zu (%.1f%%); %zu dead blocks (after a branch, no label) not counted; "
