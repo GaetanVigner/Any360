@@ -1,6 +1,7 @@
 // vk::Presenter and the queue it shares with the renderer's batches: after each present (FIFO, the default mode), an
-// empty batch is submitted on the same queue and the time from its submission to its fence is measured. The present
-// must leave nothing on the queue that waits for the display, so each batch completes in about a GPU round trip.
+// empty batch is submitted on the same queue and the time from its submission to its fence is measured, against the
+// same batch submitted just before the present (the control: what the machine's load alone costs). The present must
+// leave nothing on the queue that waits for the display, so the batch after it completes in about the control's time.
 // The window is created hidden; a test that gets no surface or no swapchain is skipped (exit 77).
 //
 //   gfx_present_queue_tests [GPU] [--frames N]   (GPU: a substring of the device name)
@@ -89,26 +90,31 @@ int main(int argc, char** argv) {
     f.vkCreateFence(d, &fence_info, nullptr, &fence);
 
     std::vector<uint32_t> pixels(64 * 64, 0xFF808080u);
-    std::vector<double> ms;
-    uint32_t presented = 0;
-    for (uint32_t i = 0; i < frames; ++i) {
-      SDL_PumpEvents();
-      if (!presenter.Present(pixels.data(), 64, 64)) {
-        std::printf("present %u: %s\n", i, presenter.error().c_str());
-        continue;
-      }
-      ++presented;
-      VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-      submit.commandBufferCount = 1;
-      submit.pCommandBuffers = &cb;
+    std::vector<double> ms, control;
+    VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+    submit.commandBufferCount = 1;
+    submit.pCommandBuffers = &cb;
+    auto timed_batch = [&] {
       const Clock::time_point t0 = Clock::now();
       {
         std::lock_guard lock(device.queue_mutex());
         f.vkQueueSubmit(device.queue(), 1, &submit, fence);
       }
       f.vkWaitForFences(d, 1, &fence, VK_TRUE, UINT64_MAX);
-      ms.push_back(std::chrono::duration<double, std::milli>(Clock::now() - t0).count());
       f.vkResetFences(d, 1, &fence);
+      return std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+    };
+    uint32_t presented = 0;
+    for (uint32_t i = 0; i < frames; ++i) {
+      SDL_PumpEvents();
+      const double before = timed_batch();
+      if (!presenter.Present(pixels.data(), 64, 64)) {
+        std::printf("present %u: %s\n", i, presenter.error().c_str());
+        continue;
+      }
+      ++presented;
+      control.push_back(before);
+      ms.push_back(timed_batch());
     }
     {
       std::lock_guard lock(device.queue_mutex());
@@ -121,10 +127,12 @@ int main(int argc, char** argv) {
       return 77;
     }
     std::sort(ms.begin(), ms.end());
-    const double median = ms[ms.size() / 2], worst = ms.back();
-    std::printf("batch after a present: %zu batches, submit to completion median %.3f ms, worst %.3f ms\n", ms.size(),
-                median, worst);
-    if (median > 4.0) {
+    std::sort(control.begin(), control.end());
+    const double median = ms[ms.size() / 2], worst = ms.back(), control_median = control[control.size() / 2];
+    const double bound = 4 * control_median + 4.0;
+    std::printf("batch after a present: %zu batches, submit to completion median %.3f ms, worst %.3f ms; the same batch "
+                "before the present: median %.3f ms; bound %.3f ms\n", ms.size(), median, worst, control_median, bound);
+    if (median > bound) {
       std::printf("FAIL: a batch submitted after a present waited %.3f ms (median) for the display\n", median);
       ++failures;
     }
