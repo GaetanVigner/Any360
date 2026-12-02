@@ -790,11 +790,13 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
   const int32_t row_height = 16 * int32_t(scale_);
   const int32_t first = std::max(top, 0) / row_height;
   const int32_t last = std::min((std::max(bottom, 0) + row_height - 1) / row_height, int32_t(s->have.size()));
-  for (int32_t i = first; i < last; ++i) {
-    const size_t row = s->row0 + size_t(i);
-    g.version[row] = ++edram_version_;
-    g.writer[row] = s;
-    s->have[size_t(i)] = g.version[row];
+  if (first < last) {
+    // One write: every row it covers gets the same new version.
+    const uint64_t version = ++edram_version_;
+    const size_t row = s->row0 + size_t(first), rows = size_t(last - first);
+    std::fill_n(g.version.begin() + ptrdiff_t(row), rows, version);
+    std::fill_n(g.writer.begin() + ptrdiff_t(row), rows, s);
+    std::fill_n(s->have.begin() + first, rows, version);
   }
   if (s->key.depth && first < last) {
     // The colour surfaces of this pitch over these tile rows read the depth words from now on (SyncDepthIntoColour).

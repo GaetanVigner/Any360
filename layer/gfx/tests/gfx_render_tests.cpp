@@ -3339,6 +3339,26 @@ int main(int argc, char** argv) {
     const uint32_t copies = renderer.stats().edram_alias_copies - copies_before;
     CHECK(copies >= 2);
     std::printf("gfx_render_tests: EDRAM aliasing: rows 32 on drawn at base 2 read at base 0 (%u copies)\n", copies);
+    // Writes over several tile rows each, alternating between the two bases: red over all of base 0, green at base 2
+    // over its rows 0-15 (base 0's rows 32-47), blue at base 0 from row 40 down. Base 0 reads red above row 32, the
+    // green it took in before the blue in rows 32-39, blue below.
+    Pixels m = scenario("EDRAM aliasing, writes over many rows", nullptr, [&] {
+      s.Vertices(0);
+      s.Color(204, 0, 0, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Reg(0x2001, 2);
+      s.Put({Type0(kPaScWindowScissorTl, 2), 0, 16u << 16 | kSize});
+      s.Color(0, 204, 0, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Reg(0x2001, 0);
+      s.Put({Type0(kPaScWindowScissorTl, 2), 40u << 16, 64u << 16 | kSize});
+      s.Color(0, 0, 204, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+    });
+    CHECK(m.At(5, 10) == red && m.At(5, 31) == red && m.At(5, 32) == green && m.At(5, 39) == green &&
+          m.At(5, 40) == blue && m.At(60, 63) == blue);
+    std::printf("gfx_render_tests: EDRAM aliasing: writes over many rows: red %u, green %u, blue %u pixels\n",
+                m.Count(red), m.Count(green), m.Count(blue));
   }
   // At a resolution scale of 2, a depth resolve kept on the GPU stays at the guest resolution (a title samples a depth
   // texture texel by texel: a shadow map's filter with offsets of one guest texel and weights on the guest grid leaked
