@@ -1,0 +1,15 @@
+dispatcher wake (3000 frames, 4 workers, 20 us of work each):
+  KeReleaseSemaphore(4) with 4 waiters         median      6600 ns, mean      7079 ns, 99%     10700 ns
+  frame (release to the last worker's event)   median     35600 ns, mean     38140 ns, 99%     53700 ns
+handoff latency, signal to the waiter running (8 processors allowed):
+  any360::sys KeSetEvent (synchronization) same core: median    6400 ns, 99%     9200 ns | other core: median    4700 ns, 99%     6100 ns
+  any360::sys KeReleaseSemaphore           same core: median    6500 ns, 99%     9000 ns | other core: median    4200 ns, 99%     5800 ns
+  any360::sys KeReleaseMutant              same core: median    6500 ns, 99%     9400 ns | other core: median    4700 ns, 99%     6100 ns
+  host WaitOnAddress (std::atomic::wait)   same core: median     600 ns, 99%     1100 ns | other core: median    3800 ns, 99%     5500 ns
+  host mutex + condition variable (SRW)    same core: median     700 ns, 99%     1700 ns | other core: median    4400 ns, 99%     5900 ns
+  host std::binary_semaphore               same core: median     600 ns, 99%     1200 ns | other core: median    4400 ns, 99%     6100 ns
+  host Win32 auto-reset event              same core: median     600 ns, 99%     1000 ns | other core: median    4300 ns, 99%     5500 ns
+4 waiters released together (the last to run | each):
+  any360::sys KeReleaseSemaphore(4)        last: median    7800 ns, 99%    20100 ns | each: median    7000 ns, 99%    12200 ns
+  host std::counting_semaphore release(4)  last: median    5900 ns, 99%     7800 ns | each: median    5400 ns, 99%     7200 ns
+  host mutex + condition variable, all     last: median    5900 ns, 99%     7700 ns | each: median    5300 ns, 99%     7000 ns

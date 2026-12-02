@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "any360/sys/activity.h"
+#include "any360/sys/address_wait.h"
 #include "any360/sys/alloc_meter.h"
 #include "any360/sys/audio.h"
 #include "any360/sys/files.h"
@@ -37,7 +38,9 @@
 #include <chrono>
 #include <functional>
 #include <map>
+#include <condition_variable>
 #include <mutex>
+#include <semaphore>
 #include <random>
 #include <thread>
 
@@ -4907,6 +4910,48 @@ void FileLookupTests() {
   fs::remove_all(root, ec);
 }
 
+// Waiting on a word: a value already changed returns at once, a time limit is kept, a wake from another thread ends
+// a sleep with no limit; a dispatcher wait woken by another thread's KeSetEvent 2000 times in a row never times out
+// (the wake is sent after the setter releases the dispatcher lock, never lost).
+void AddressWaitTests() {
+  std::atomic<uint32_t> word{1};
+  auto start = std::chrono::steady_clock::now();
+  WaitWord(word, 0, std::chrono::milliseconds(500));
+  CHECK(std::chrono::steady_clock::now() - start < std::chrono::milliseconds(100));
+  word = 0;
+  start = std::chrono::steady_clock::now();
+  WaitWord(word, 0, std::chrono::milliseconds(20));
+  const auto waited = std::chrono::steady_clock::now() - start;
+  CHECK(waited >= std::chrono::milliseconds(15) && waited < std::chrono::seconds(2));
+  std::thread sleeper([&] {
+    while (word.load() == 0) WaitWord(word, 0, std::chrono::nanoseconds::max());
+  });
+  std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  word = 1;
+  WakeWordOne(word);
+  sleeper.join();
+  CHECK(word.load() == 1);
+  Objects().Reset();
+  Objects().SetKernelHeap(0x10000, 0x70000);
+  constexpr uint32_t kGo = 0x2000, kBack = 0x2040;
+  Objects().InitializeEvent(g, kGo, 1, 0);
+  Objects().InitializeEvent(g, kBack, 1, 0);
+  const int64_t two_seconds = -20'000'000;
+  std::atomic<uint32_t> timeouts{0};
+  std::thread waiter([&] {
+    for (int i = 0; i < 2000; ++i) {
+      if (Objects().WaitForObject(g, kGo, kOtherThread, &two_seconds) != 0) ++timeouts;
+      Objects().SetEvent(g, kBack);
+    }
+  });
+  for (int i = 0; i < 2000; ++i) {
+    Objects().SetEvent(g, kGo);
+    if (Objects().WaitForObject(g, kBack, kMainThread, &two_seconds) != 0) ++timeouts;
+  }
+  waiter.join();
+  CHECK(timeouts == 0);
+}
+
 // The kernel pool: every size from 1 to the largest small block 16-byte aligned, its 8-byte header (the slot's size in
 // 8-byte units, the type + 1, the tag), zeroed; a freed slot reused first; a block freed by an address inside; a
 // second free counted and ignored, its slot never handed out twice; large blocks whole pages; four threads allocating
@@ -5153,11 +5198,257 @@ void WakeBench() {
   std::printf("dispatcher wake (%u frames, %u workers, 20 us of work each):\n", kFrames, kWorkers);
   show("KeReleaseSemaphore(4) with 4 waiters", release_ns);
   show("frame (release to the last worker's event)", frame_ns);
+  std::fflush(stdout);
+}
+
+#ifdef _WIN32
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread();
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
+extern "C" __declspec(dllimport) uintptr_t __stdcall SetThreadAffinityMask(void* thread, uintptr_t mask);
+extern "C" __declspec(dllimport) int __stdcall GetProcessAffinityMask(void* process, uintptr_t* process_mask, uintptr_t* system_mask);
+extern "C" __declspec(dllimport) void* __stdcall CreateEventW(void* attributes, int manual, int initial, const wchar_t* name);
+extern "C" __declspec(dllimport) int __stdcall SetEvent(void* event);
+extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void* handle, unsigned long ms);
+extern "C" __declspec(dllimport) int __stdcall CloseHandle(void* handle);
+#endif
+
+// The processors the process may run on, lowest first.
+std::vector<uint32_t> AllowedProcessors() {
+  std::vector<uint32_t> cores;
+#ifdef _WIN32
+  uintptr_t process = 0, system = 0;
+  GetProcessAffinityMask(GetCurrentProcess(), &process, &system);
+  for (uint32_t i = 0; i < 64; ++i) {
+    if (process >> i & 1) cores.push_back(i);
+  }
+#endif
+  return cores;
+}
+
+void PinTo(int core) {
+#ifdef _WIN32
+  if (core >= 0) SetThreadAffinityMask(GetCurrentThread(), uintptr_t(1) << core);
+#else
+  (void)core;
+#endif
+}
+
+struct Latency {
+  double median, p99;
+};
+
+Latency Percentiles(std::vector<double> v) {
+  std::sort(v.begin(), v.end());
+  return {v[v.size() / 2], v[v.size() * 99 / 100]};
+}
+
+// One handoff, `rounds` times: the signalling thread takes the time, signals, and the waiter takes the time again
+// when its wait returns; the waiter hands back through an atomic (not timed). The waiter is asleep before each
+// signal. `same` puts both threads on one processor, otherwise on two.
+template <class Wait, class Signal, class Prepare = void (*)()>
+Latency OneWaiter(Wait&& wait, Signal&& signal, bool same, Prepare prepare = [] {}, int rounds = 4000) {
+  const std::vector<uint32_t> cores = AllowedProcessors();
+  const int signaller = cores.empty() ? -1 : int(cores[0]);
+  const int waiter_core = cores.size() < 2 || same ? signaller : int(cores[1]);
+  std::atomic<int64_t> t0{0};
+  std::atomic<int> done{0};
+  std::vector<double> ns;
+  ns.reserve(rounds);
+  std::thread waiter([&] {
+    PinTo(waiter_core);
+    for (int i = 0; i < rounds; ++i) {
+      wait();
+      const int64_t t1 = std::chrono::steady_clock::now().time_since_epoch().count();
+      ns.push_back(double(t1 - t0.load(std::memory_order_acquire)));
+      done.store(i + 1, std::memory_order_release);
+    }
+  });
+  PinTo(signaller);
+  for (int i = 0; i < rounds; ++i) {
+    prepare();
+    const auto settle = std::chrono::steady_clock::now() + std::chrono::microseconds(50);
+    while (std::chrono::steady_clock::now() < settle) std::this_thread::yield();
+    t0.store(std::chrono::steady_clock::now().time_since_epoch().count(), std::memory_order_release);
+    signal();
+    while (done.load(std::memory_order_acquire) != i + 1) std::this_thread::yield();
+  }
+  waiter.join();
+  PinTo(-1);
+  return Percentiles(ns);
+}
+
+// `waiters` threads asleep on one object, released together: the time to the last of them running, and to each.
+template <class Wait, class SignalAll>
+std::pair<Latency, Latency> ManyWaiters(Wait&& wait, SignalAll&& signal_all, uint32_t waiters, int rounds = 2000) {
+  std::atomic<int64_t> t0{0};
+  std::atomic<uint32_t> done{0};
+  std::vector<std::vector<double>> each(waiters);
+  std::vector<std::thread> threads;
+  for (uint32_t w = 0; w < waiters; ++w) {
+    threads.emplace_back([&, w] {
+      for (int i = 0; i < rounds; ++i) {
+        wait(w);
+        const int64_t t1 = std::chrono::steady_clock::now().time_since_epoch().count();
+        each[w].push_back(double(t1 - t0.load(std::memory_order_acquire)));
+        done.fetch_add(1, std::memory_order_acq_rel);
+      }
+    });
+  }
+  std::vector<double> last, all;
+  for (int i = 0; i < rounds; ++i) {
+    const auto settle = std::chrono::steady_clock::now() + std::chrono::microseconds(100);
+    while (std::chrono::steady_clock::now() < settle) std::this_thread::yield();
+    t0.store(std::chrono::steady_clock::now().time_since_epoch().count(), std::memory_order_release);
+    signal_all();
+    while (done.load(std::memory_order_acquire) != (uint32_t(i) + 1) * waiters) std::this_thread::yield();
+  }
+  for (auto& t : threads) t.join();
+  for (int i = 0; i < rounds; ++i) {
+    double worst = 0;
+    for (uint32_t w = 0; w < waiters; ++w) {
+      worst = std::max(worst, each[w][i]);
+      all.push_back(each[w][i]);
+    }
+    last.push_back(worst);
+  }
+  return {Percentiles(last), Percentiles(all)};
+}
+
+// sys_object_tests --bench-wake, second part: the handoff latency, from the signal to the waiter running again, for
+// any360::sys's dispatcher objects (a synchronization event, a semaphore, a mutant) and the host's own primitives
+// doing the same handoff (WaitOnAddress through std::atomic::wait, a mutex + condition variable, a binary semaphore,
+// a Win32 auto-reset event); one waiter on the same processor and on another, then 4 waiters released together.
+void WakeLatencyBench() {
+  Objects().Reset();
+  Objects().SetKernelHeap(0x10000, 0x70000);
+  constexpr uint32_t kEvent = 0x3000, kSem = 0x3040, kMutant = 0x3080, kSem4 = 0x30C0;
+  const int64_t forever = -600'000'000;
+  auto row = [](const char* name, Latency same, Latency other) {
+    std::printf("  %-40s same core: median %7.0f ns, 99%% %8.0f ns | other core: median %7.0f ns, 99%% %8.0f ns\n", name,
+                same.median, same.p99, other.median, other.p99);
+    std::fflush(stdout);
+  };
+  std::printf("handoff latency, signal to the waiter running (%zu processors allowed):\n", AllowedProcessors().size());
+  auto sys_event = [&](bool same) {
+    Objects().InitializeEvent(g, kEvent, 1, 0);
+    return OneWaiter([&] { Objects().WaitForObject(g, kEvent, kOtherThread, &forever); },
+                     [&] { Objects().SetEvent(g, kEvent); }, same);
+  };
+  row("any360::sys KeSetEvent (synchronization)", sys_event(true), sys_event(false));
+  auto sys_sem = [&](bool same) {
+    Objects().InitializeSemaphore(g, kSem, 0, 0x7FFFFFFF);
+    return OneWaiter([&] { Objects().WaitForObject(g, kSem, kOtherThread, &forever); },
+                     [&] { uint32_t s; Objects().ReleaseSemaphore(g, kSem, 1, s); }, same);
+  };
+  row("any360::sys KeReleaseSemaphore", sys_sem(true), sys_sem(false));
+  auto sys_mutant = [&](bool same) {
+    Objects().InitializeMutant(g, kMutant, 0);
+    std::atomic<bool> held{false};
+    return OneWaiter(
+        [&] {
+          while (!held.load(std::memory_order_acquire)) std::this_thread::yield();
+          Objects().WaitForObject(g, kMutant, kOtherThread, &forever);
+          held.store(false, std::memory_order_release);
+          uint32_t s;
+          Objects().ReleaseMutant(g, kMutant, kOtherThread, s);
+        },
+        [&] {
+          uint32_t s;
+          Objects().ReleaseMutant(g, kMutant, kMainThread, s);
+        },
+        same, [&] {
+          Objects().WaitForObject(g, kMutant, kMainThread, &forever);
+          held.store(true, std::memory_order_release);
+        });
+  };
+  row("any360::sys KeReleaseMutant", sys_mutant(true), sys_mutant(false));
+  auto host_atomic = [&](bool same) {
+    std::atomic<uint32_t> word{0};
+    uint32_t seen = 0;
+    return OneWaiter(
+        [&] {
+          word.wait(seen, std::memory_order_acquire);
+          seen = word.load(std::memory_order_acquire);
+        },
+        [&] {
+          word.fetch_add(1, std::memory_order_release);
+          word.notify_one();
+        },
+        same);
+  };
+  row("host WaitOnAddress (std::atomic::wait)", host_atomic(true), host_atomic(false));
+  auto host_cv = [&](bool same) {
+    std::mutex m;
+    std::condition_variable cv;
+    uint32_t posted = 0;
+    return OneWaiter(
+        [&] {
+          std::unique_lock lock(m);
+          cv.wait(lock, [&] { return posted > 0; });
+          --posted;
+        },
+        [&] {
+          {
+            std::lock_guard lock(m);
+            ++posted;
+          }
+          cv.notify_one();
+        },
+        same);
+  };
+  row("host mutex + condition variable (SRW)", host_cv(true), host_cv(false));
+  auto host_sem = [&](bool same) {
+    std::binary_semaphore s(0);
+    return OneWaiter([&] { s.acquire(); }, [&] { s.release(); }, same);
+  };
+  row("host std::binary_semaphore", host_sem(true), host_sem(false));
+#ifdef _WIN32
+  auto host_event = [&](bool same) {
+    void* e = CreateEventW(nullptr, 0, 0, nullptr);
+    const Latency l = OneWaiter([&] { WaitForSingleObject(e, 0xFFFFFFFF); }, [&] { SetEvent(e); }, same);
+    CloseHandle(e);
+    return l;
+  };
+  row("host Win32 auto-reset event", host_event(true), host_event(false));
+#endif
+  std::printf("4 waiters released together (the last to run | each):\n");
+  auto many = [](const char* name, std::pair<Latency, Latency> r) {
+    std::printf("  %-40s last: median %7.0f ns, 99%% %8.0f ns | each: median %7.0f ns, 99%% %8.0f ns\n", name,
+                r.first.median, r.first.p99, r.second.median, r.second.p99);
+  };
+  Objects().InitializeSemaphore(g, kSem4, 0, 0x7FFFFFFF);
+  many("any360::sys KeReleaseSemaphore(4)",
+       ManyWaiters([&](uint32_t w) { Objects().WaitForObject(g, kSem4, kOtherThread + 0x10 * (w + 1), &forever); },
+                   [&] { uint32_t s; Objects().ReleaseSemaphore(g, kSem4, 4, s); }, 4));
+  {
+    std::counting_semaphore<64> s(0);
+    many("host std::counting_semaphore release(4)", ManyWaiters([&](uint32_t) { s.acquire(); }, [&] { s.release(4); }, 4));
+  }
+  {
+    std::mutex m;
+    std::condition_variable cv;
+    uint32_t posted = 0;
+    many("host mutex + condition variable, all", ManyWaiters(
+                                                      [&](uint32_t) {
+                                                        std::unique_lock lock(m);
+                                                        cv.wait(lock, [&] { return posted > 0; });
+                                                        --posted;
+                                                      },
+                                                      [&] {
+                                                        {
+                                                          std::lock_guard lock(m);
+                                                          posted += 4;
+                                                        }
+                                                        cv.notify_all();
+                                                      },
+                                                      4));
+  }
 }
 
 int main(int argc, char** argv) {
   if (argc > 1 && std::strcmp(argv[1], "--bench-wake") == 0) {
     WakeBench();
+    WakeLatencyBench();
     return 0;
   }
   if (argc > 1 && std::strcmp(argv[1], "--bench-files") == 0) {
@@ -5168,6 +5459,7 @@ int main(int argc, char** argv) {
     PoolBench();
     return 0;
   }
+  AddressWaitTests();
   PoolTests();
   FileLookupTests();
   ProcessAllocationTests();
