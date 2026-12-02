@@ -1,4 +1,6 @@
 #include "any360/sys/objects.h"
+
+#include "any360/sys/address_wait.h"
 #include "any360/sys/activity.h"
 #include "any360/sys/scheduler.h"
 
@@ -228,6 +230,35 @@ uint32_t ObjectManager::Lookup(uint32_t handle) {
   return e ? e->object : 0;
 }
 
+class ObjectManager::DeferredWakes {
+ public:
+  DeferredWakes() { ++depth_; }
+  ~DeferredWakes() {
+    if (--depth_) return;
+    for (Waiter* w : pending_) {
+      WakeWordOne(w->word);
+      w->notifying.fetch_sub(1, std::memory_order_release);
+    }
+    pending_.clear();
+  }
+  static bool active() { return depth_ > 0; }
+  static void Add(Waiter* w) {
+    w->notifying.fetch_add(1, std::memory_order_relaxed);
+    pending_.push_back(w);
+  }
+
+ private:
+  static thread_local uint32_t depth_;
+  static thread_local std::vector<Waiter*> pending_;
+};
+
+thread_local uint32_t ObjectManager::DeferredWakes::depth_ = 0;
+thread_local std::vector<ObjectManager::Waiter*> ObjectManager::DeferredWakes::pending_;
+
+ObjectManager::Waiter::~Waiter() {
+  while (notifying.load(std::memory_order_acquire)) std::this_thread::yield();
+}
+
 // --- dispatcher routines ---------------------------------------------------------------------------------------
 
 void ObjectManager::InitializeEvent(Guest g, uint32_t event, uint32_t type, uint32_t initial_state) {
@@ -235,6 +266,7 @@ void ObjectManager::InitializeEvent(Guest g, uint32_t event, uint32_t type, uint
 }
 
 uint32_t ObjectManager::SetEvent(Guest g, uint32_t event) {
+  const DeferredWakes wakes;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(event + kHeaderSignalState);
   g.Store32(event + kHeaderSignalState, 1);  // a waiter consumes a synchronization event
@@ -262,6 +294,7 @@ void ObjectManager::InitializeSemaphore(Guest g, uint32_t semaphore, uint32_t co
 }
 
 uint32_t ObjectManager::ReleaseSemaphore(Guest g, uint32_t semaphore, uint32_t adjustment, uint32_t& status) {
+  const DeferredWakes wakes;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(semaphore + kHeaderSignalState);
   const uint32_t limit = g.Load32(semaphore + kSemaphoreLimit);
@@ -348,6 +381,7 @@ void ObjectManager::InitializeMutant(Guest g, uint32_t mutant, uint32_t owner_th
 }
 
 uint32_t ObjectManager::ReleaseMutant(Guest g, uint32_t mutant, uint32_t current_thread, uint32_t& status) {
+  const DeferredWakes wakes;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(mutant + kHeaderSignalState);
   if (g.Load32(mutant + kMutantOwner) != current_thread) {
@@ -714,7 +748,12 @@ class ObjectManager::WaitRegistration {
   // Until a signal on one of the objects or an APC to the thread wakes it, or `until`. True when woken.
   bool Sleep(std::unique_lock<std::recursive_mutex>& lock, std::chrono::steady_clock::time_point until) const {
     waiter_.woken = false;
-    waiter_.ready.wait_until(lock, until);
+    waiter_.word.store(0, std::memory_order_relaxed);
+    lock.unlock();
+    const auto now = std::chrono::steady_clock::now();
+    if (until == std::chrono::steady_clock::time_point::max()) WaitWord(waiter_.word, 0, std::chrono::nanoseconds::max());
+    else if (until > now) WaitWord(waiter_.word, 0, until - now);
+    lock.lock();
     if (ShuttingDown()) {  // the title is ending: the wait never comes back to its objects
       lock.unlock();
       ParkIfShuttingDown();
@@ -733,20 +772,22 @@ class ObjectManager::WaitRegistration {
 
 thread_local ObjectManager::Waiter ObjectManager::WaitRegistration::waiter_;
 
+void ObjectManager::WakeWaiter(Waiter* waiter) {
+  waiter->woken = true;
+  waiter->word.store(1, std::memory_order_release);
+  if (DeferredWakes::active()) DeferredWakes::Add(waiter);
+  else WakeWordOne(waiter->word);
+}
+
 void ObjectManager::Wake(uint32_t object) {
   auto [first, last] = waiters_.equal_range(object);
-  for (auto it = first; it != last; ++it) {
-    it->second->woken = true;
-    it->second->ready.notify_one();
-  }
+  for (auto it = first; it != last; ++it) WakeWaiter(it->second);
 }
 
 void ObjectManager::AlertThread(uint32_t kthread) {
+  const DeferredWakes wakes;
   std::lock_guard lock(dispatcher_mutex_);
-  if (const auto it = thread_waits_.find(kthread); it != thread_waits_.end()) {
-    it->second->woken = true;
-    it->second->ready.notify_one();
-  }
+  if (const auto it = thread_waits_.find(kthread); it != thread_waits_.end()) WakeWaiter(it->second);
 }
 
 void ObjectManager::SetWaitLook(std::chrono::microseconds longest, std::chrono::microseconds first) {
@@ -820,6 +861,7 @@ void ObjectManager::ReportWaits() {
 }
 
 void ObjectManager::SignalChanged(uint32_t object) {
+  const DeferredWakes wakes;
   std::lock_guard lock(dispatcher_mutex_);
   Wake(object);
 }

@@ -1,0 +1,48 @@
+laneA  after   KeReleaseSemaphore(4) with 4 waiters             5400     8300
+laneA  before  KeReleaseSemaphore(4) with 4 waiters             6300     9200
+small  after   KeReleaseSemaphore(4) with 4 waiters             1900     3900
+small  before  KeReleaseSemaphore(4) with 4 waiters             1900     4000
+laneA  after   any360::sys KeReleaseMutant                       800     1300     4200     5900
+laneA  before  any360::sys KeReleaseMutant                      6400     8400     4700     5700
+small  after   any360::sys KeReleaseMutant                       800     2000     4200     6000
+small  before  any360::sys KeReleaseMutant                      6400     8500     4200     5800
+laneA  after   any360::sys KeReleaseSemaphore                    800     1600     4600     5900
+laneA  before  any360::sys KeReleaseSemaphore                   6400     9000     4600     5800
+small  after   any360::sys KeReleaseSemaphore                    800     1700     4100     5700
+small  before  any360::sys KeReleaseSemaphore                   6400     9100     4600     5600
+laneA  after   any360::sys KeReleaseSemaphore(4)                6600    10100     6000     9000
+laneA  before  any360::sys KeReleaseSemaphore(4)                7800    20100     7000    12200
+small  after   any360::sys KeReleaseSemaphore(4)                3200     6200     3100     5200
+small  before  any360::sys KeReleaseSemaphore(4)               11900    26200     9800    15700
+laneA  after   any360::sys KeSetEvent (synchronization)          700     1400     4600     6400
+laneA  before  any360::sys KeSetEvent (synchronization)         6400     9200     4600     6100
+small  after   any360::sys KeSetEvent (synchronization)          800     1600     4600     6000
+small  before  any360::sys KeSetEvent (synchronization)         6400     9200     4700     6100
+laneA  after   frame (release to the                           34500    50600
+laneA  before  frame (release to the                           35000    52500
+small  after   frame (release to the                           50200    93700
+small  before  frame (release to the                           51100    95000
+laneA  after   host WaitOnAddress (std::atomic::wait)            600     1000     4300     5100
+laneA  before  host WaitOnAddress (std::atomic::wait)            600     1000     3800     5300
+small  after   host WaitOnAddress (std::atomic::wait)            600     1100     3900     5300
+small  before  host WaitOnAddress (std::atomic::wait)            600     1000     3800     5300
+laneA  after   host Win32 auto-reset event                       600     1000     4200     5300
+laneA  before  host Win32 auto-reset event                       600     1000     3600     4900
+small  after   host Win32 auto-reset event                       600     1000     4100     5300
+small  before  host Win32 auto-reset event                       600     1000     4100     5100
+laneA  after   host mutex + condition variable (SRW)             700     1200     4300     5400
+laneA  before  host mutex + condition variable (SRW)             700     1300     4300     5600
+small  after   host mutex + condition variable (SRW)             700     1300     4300     5300
+small  before  host mutex + condition variable (SRW)             700     1100     3900     5300
+laneA  after   host mutex + condition variable, all             5900     9100     5400     7700
+laneA  before  host mutex + condition variable, all             5800     8800     5300     7000
+small  after   host mutex + condition variable, all             2800     5200     2700     4300
+small  before  host mutex + condition variable, all             2800     5200     2700     4300
+laneA  after   host std::binary_semaphore                        600     1100     3800     4900
+laneA  before  host std::binary_semaphore                        600     1100     4300     5500
+small  after   host std::binary_semaphore                        600     1200     4300     5800
+small  before  host std::binary_semaphore                        600     1100     4200     5400
+laneA  after   host std::counting_semaphore release(4)          5800     9100     5400     7600
+laneA  before  host std::counting_semaphore release(4)          5800     8700     5300     7400
+small  after   host std::counting_semaphore release(4)          2800     5800     2700     5000
+small  before  host std::counting_semaphore release(4)          2800     5000     2700     4300
