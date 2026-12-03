@@ -2971,7 +2971,7 @@ int main(int argc, char** argv) {
       names[38] = "k_32_32_32_32_FLOAT", names[49] = "k_DXN", names[50] = "k_8_8_8_8_AS_16_16_16_16", names[51] = "k_DXT1_AS_16_16_16_16",
       names[52] = "k_DXT2_3_AS_16_16_16_16", names[53] = "k_DXT4_5_AS_16_16_16_16", names[54] = "k_2_10_10_10_AS_16_16_16_16",
       names[59] = "k_DXT5A", names[16] = "k_10_11_11", names[17] = "k_11_11_10", names[55] = "k_10_11_11_AS_16_16_16_16",
-      names[56] = "k_11_11_10_AS_16_16_16_16";
+      names[56] = "k_11_11_10_AS_16_16_16_16", names[61] = "k_DXT3A_AS_1_1_1_1";
       t::Tex fetch;
       fetch.mag = fetch.min = 0, fetch.mip = 0;
       t::Alu out_xy, out_zw;
@@ -3078,6 +3078,11 @@ int main(int argc, char** argv) {
       // end points (red 0x80, green 0x40); the EXPAND formats' bits as half floats.
       texture_case(5, le16({uint16_t(31 | 16 << 5 | 32 << 10)}), 1, 2, rgb1, 0, {1, 16.0f / 31, 32.0f / 63, 1}, kUnorm5);
       texture_case(58, std::vector<uint8_t>(8, 0x88), 4, 2, r001, 0, {136 * u8, 0, 0, 1}, kUnorm8);
+      // DXT3A_AS_1_1_1_1: each texel's 4 bits as red (bit 3), green, blue, alpha (bit 0).
+      texture_case(61, std::vector<uint8_t>(8, 0x88), 4, 2, rgba, 0, {1, 0, 0, 0}, 0.0f);
+      texture_case(61, std::vector<uint8_t>(8, 0x44), 4, 2, rgba, 0, {0, 1, 0, 0}, 0.0f);
+      texture_case(61, std::vector<uint8_t>(8, 0x22), 4, 2, rgba, 0, {0, 0, 1, 0}, 0.0f);
+      texture_case(61, std::vector<uint8_t>(8, 0x11), 4, 2, rgba, 0, {0, 0, 0, 1}, 0.0f);
       texture_case(60, {0x40, 0x80, 0x40, 0x80, 0, 0, 0, 0}, 4, 2, rg01, 0, {128 * u8, 64 * u8, 0, 1}, kUnorm8);
       texture_case(27, le16({0x3800}), 1, 2, r001, 0, {0.5f, 0, 0, 1}, 0.0f);
       // 4:2:2 YUV (two texels a 32-bit block): Y0 0x40, Y1 0xC0, Cb 0x80, Cr 0x20 in each format's byte order; pixel

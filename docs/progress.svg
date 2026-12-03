@@ -5020,7 +5020,7 @@
 <text x="170" y="555" font-size="11" fill="#8b949e">reference (recompiler)</text>
 <rect x="318" y="546" width="10" height="10" rx="2" fill="#f85149"/>
 <text x="332" y="555" font-size="11" fill="#8b949e">missing</text>
-<text x="0" y="577" font-size="16" fill="#c9d1d9" font-weight="600">XDK library functions native: 92.7% (240/259) <tspan font-size="12" font-weight="400" fill="#8b949e">· named by signature so far · one square per function</tspan></text>
+<text x="0" y="577" font-size="16" fill="#c9d1d9" font-weight="600">XDK library functions native: 93.4% (242/259) <tspan font-size="12" font-weight="400" fill="#8b949e">· named by signature so far · one square per function</tspan></text>
 <rect x="0" y="586" width="1000" height="140" fill="#0d1117"/>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>D3D: 215 (92% native/ported; 198 native, 17 todo)</title>
 <rect x="0.00" y="586.00" width="22.56" height="22.83" fill="#2ea043"/>
@@ -5293,9 +5293,9 @@
 <rect x="942.1" y="651.3" width="57.9" height="37.3" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 <text x="946.1" y="664.3" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">XAPI</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>Havok: 2 (0% native/ported; 2 todo)</title>
-<rect x="942.08" y="688.67" width="28.46" height="18.17" fill="#f85149"/>
-<rect x="942.08" y="707.33" width="28.46" height="18.17" fill="#f85149"/>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>Havok: 2 (100% native/ported; 2 native)</title>
+<rect x="942.08" y="688.67" width="28.46" height="18.17" fill="#2ea043"/>
+<rect x="942.08" y="707.33" width="28.46" height="18.17" fill="#2ea043"/>
 <rect x="942.1" y="688.7" width="29.0" height="37.3" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 </g></a>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>libpng: 1 (100% native/ported; 1 native)</title>
@@ -5314,9 +5314,9 @@
 <text x="278" y="741" font-size="11" fill="#8b949e">reference (hooked by name)</text>
 <rect x="450" y="732" width="10" height="10" rx="2" fill="#f85149"/>
 <text x="464" y="741" font-size="11" fill="#8b949e">to do</text>
-<text x="0" y="763" font-size="16" fill="#c9d1d9" font-weight="600">GPU (Xenos) native: 87.6% (283/323) <tspan font-size="12" font-weight="400" fill="#8b949e">· 97.8% handled by the reference GPU · one square per opcode, format or feature</tspan></text>
+<text x="0" y="763" font-size="16" fill="#c9d1d9" font-weight="600">GPU (Xenos) native: 87.9% (284/323) <tspan font-size="12" font-weight="400" fill="#8b949e">· 97.8% handled by the reference GPU · one square per opcode, format or feature</tspan></text>
 <rect x="0" y="772" width="1000" height="150" fill="#0d1117"/>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#gpu"><g class="blk"><title>texture formats: 64 (64% native; 41 native, 23 reference)</title>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#gpu"><g class="blk"><title>texture formats: 64 (66% native; 42 native, 22 reference)</title>
 <rect x="0.00" y="772.00" width="21.52" height="18.25" fill="#2ea043"/>
 <rect x="22.02" y="772.00" width="21.52" height="18.25" fill="#2ea043"/>
 <rect x="44.03" y="772.00" width="21.52" height="18.25" fill="#2ea043"/>
@@ -5358,7 +5358,7 @@
 <rect x="44.03" y="847.00" width="21.52" height="18.25" fill="#2ea043"/>
 <rect x="66.05" y="847.00" width="21.52" height="18.25" fill="#2ea043"/>
 <rect x="88.06" y="847.00" width="21.52" height="18.25" fill="#2ea043"/>
-<rect x="110.08" y="847.00" width="21.52" height="18.25" fill="#8957e5"/>
+<rect x="110.08" y="847.00" width="21.52" height="18.25" fill="#2ea043"/>
 <rect x="132.09" y="847.00" width="21.52" height="18.25" fill="#8957e5"/>
 <rect x="154.11" y="847.00" width="21.52" height="18.25" fill="#8957e5"/>
 <rect x="176.13" y="847.00" width="21.52" height="18.25" fill="#8957e5"/>

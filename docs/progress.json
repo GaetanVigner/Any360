@@ -60,7 +60,7 @@
  },
  "xdk": {
   "total": 259,
-  "native": 240,
+  "native": 242,
   "ported": 0,
   "unnamed_by_title": {
    "codbo": {},
@@ -90,8 +90,8 @@
  },
  "gpu": {
   "total": 323,
-  "native": 283,
-  "reference": 33,
+  "native": 284,
+  "reference": 32,
   "by_family": {
    "command processor": {
     "native": 43,
@@ -121,8 +121,8 @@
     "native": 9
    },
    "texture formats": {
-    "reference": 23,
-    "native": 41
+    "reference": 22,
+    "native": 42
    },
    "vertex formats": {
     "reference": 1,

@@ -201,6 +201,9 @@ From the Crackdown runs (each one cost a debugging session there):
    texels) and the 4:2:2 YUV formats Cr_Y1_Cb_Y0 and Y1_Cr_Y0_Cb (2x1 blocks, the loader's first blocks taller or
    shorter than wide, decoded to RGBA8 texels of Cr, Y, Cb, as the reference's fallback does). 5-bit components reach the sampler through 8 bits (bit replication). Not handled, as by the reference:
    the 1-bit, _B, 32-bit integer, _AS_8, MPEG, interlaced, 32_32_32_FLOAT and EDRAM formats.
+   DXT3A_AS_1_1_1_1 (2026-12-03), the one format left that the reference loads: DXT3A blocks whose 4-bit values
+   are four 1-bit components, decoded to RGBA8 texels as the reference's load shader writes them (red bit 3,
+   green bit 2, blue bit 1, alpha bit 0; read from its compiled DXT3AAs1111 shaders); two scenarios (0xA and 0x5).
    Render features (2026-11-05): back-face stencil, blend constants, the alpha test, wireframe fill, polygon offset,
    the window offset, MSAA 2x as samples, user clip planes, linear texture filtering, vertex shader textures and
    constants addressed by a0, each a scenario. Two were wrong: the alpha test compared with 0 (RB_ALPHA_REF never

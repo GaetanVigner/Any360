@@ -44,6 +44,8 @@
   "SetLastError",
   "_stricmp",
   "strstr",
+  "strlen (loop of bytes)",
+  "strcmp (loop of bytes)",
   "_finite",
   "_isnan",
   "_sptype",

@@ -99,6 +99,8 @@ const TextureFormatInfo* GuestTextureFormat(uint32_t xenos_format) {
   // texels; the EXPAND formats' bits as half floats.
   static const TextureFormatInfo k6_5_5 = {VK_FORMAT_R5G6B5_UNORM_PACK16, 2, 1, Swizzle(0, 2, 1, 1), TextureFormatInfo::kRotate655};
   static const TextureFormatInfo kDxt3a = {VK_FORMAT_R8_UNORM, 8, 4, kRRRR, TextureFormatInfo::kDecodeDxt3a};
+  static const TextureFormatInfo kDxt3aAs1111 = {VK_FORMAT_R8G8B8A8_UNORM, 8, 4, kRGBA,
+                                                 TextureFormatInfo::kDecodeDxt3aAs1111};
   static const TextureFormatInfo kCtx1 = {VK_FORMAT_R8G8_UNORM, 8, 4, kRGGG, TextureFormatInfo::kDecodeCtx1};
   // 4:2:2 YUV, two texels a 32-bit block sharing their chroma: Cr_Y1_Cb_Y0 (bytes Y0, Cb, Y1, Cr, as Vulkan's
   // G8B8G8R8_422) and Y1_Cr_Y0_Cb (Cb, Y0, Cr, Y1, as B8G8R8G8_422), decoded to RGBA8 texels (Cr, Y, Cb, 1), as the
@@ -159,6 +161,7 @@ const TextureFormatInfo* GuestTextureFormat(uint32_t xenos_format) {
     case 28: return &k16_16Float;         // k_16_16_EXPAND
     case 29: return &k16_16_16_16Float;   // k_16_16_16_16_EXPAND
     case 58: return &kDxt3a;
+    case 61: return &kDxt3aAs1111;  // k_DXT3A_AS_1_1_1_1
     case 11: return &kGbgr;  // k_Cr_Y1_Cb_Y0_REP
     case 12: return &kBgrg;  // k_Y1_Cr_Y0_Cb_REP
     case 60: return &kCtx1;
@@ -482,10 +485,12 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
       v = uint16_t((v << 11 & 0xF800) | (v >> 5 & 0x07FF));
       std::memcpy(&blocks[i], &v, 2);
     }
-  } else if (info->convert == TextureFormatInfo::kDecodeDxt3a || info->convert == TextureFormatInfo::kDecodeCtx1) {
+  } else if (info->convert == TextureFormatInfo::kDecodeDxt3a || info->convert == TextureFormatInfo::kDecodeCtx1 ||
+             info->convert == TextureFormatInfo::kDecodeDxt3aAs1111) {
     // Blocks to texels, rows of the level's width, as the reference decodes them.
     const bool ctx1 = info->convert == TextureFormatInfo::kDecodeCtx1;
-    const uint32_t texel_bytes = ctx1 ? 2 : 1;
+    const bool bits = info->convert == TextureFormatInfo::kDecodeDxt3aAs1111;
+    const uint32_t texel_bytes = ctx1 ? 2 : bits ? 4 : 1;
     const uint32_t w = std::max(t.width >> level, 1u), h = std::max(t.height >> level, 1u);
     std::vector<uint8_t> packed;
     packed.swap(blocks);
@@ -514,7 +519,15 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
             std::memcpy(&alpha, block, 8);
             for (uint32_t oy = 0; oy < 4 && by * 4 + oy < h; ++oy) {
               for (uint32_t ox = 0; ox < 4 && bx * 4 + ox < w; ++ox) {
-                out[size_t(by * 4 + oy) * w + bx * 4 + ox] = uint8_t(((alpha >> (4 * (ox + 4 * oy))) & 0xF) * 17);
+                const uint32_t value = uint32_t(alpha >> (4 * (ox + 4 * oy))) & 0xF;
+                const size_t at = size_t(by * 4 + oy) * w + bx * 4 + ox;
+                if (bits) {
+                  uint8_t* texel = out + at * 4;
+                  texel[0] = (value & 8) ? 0xFF : 0, texel[1] = (value & 4) ? 0xFF : 0;
+                  texel[2] = (value & 2) ? 0xFF : 0, texel[3] = (value & 1) ? 0xFF : 0;
+                } else {
+                  out[at] = uint8_t(value * 17);
+                }
               }
             }
           }

@@ -2391,24 +2391,24 @@
  {
   "name": "strcmp (loop of bytes)",
   "library": "Havok",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "crackdown": "0x8294DFC8",
    "simpsons": "0x823896A8",
    "tdu": "0x82545700"
   },
-  "note": "Havok's own, inside its code in the three titles: the difference of the first bytes that differ. Any360 has xdk::CrtStrcmp for the value (checked in Test Drive Unlimited); bound in no title"
+  "note": "Havok's own, inside its code in the three titles: the difference of the first bytes that differ. Any360: xdk::CrtStrcmp (model, xdk_crt_tests, xdk_crt_bench; checked in Test Drive Unlimited); not bound, the middleware kept as it is until per-title fine-tuning"
  },
  {
   "name": "strlen (loop of bytes)",
   "library": "Havok",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "crackdown": "0x8294DFF8",
    "simpsons": "0x82233B00",
    "tdu": "0x82545950"
   },
-  "note": "Havok's own, inside its code in the three titles: middleware, kept as it is. Any360 has xdk::CrtStrlen for the value (checked in Crackdown); bound in no title"
+  "note": "Havok's own, inside its code in the three titles: the bytes before the terminator. Any360: xdk::CrtStrlen (model, xdk_crt_tests, xdk_crt_bench; checked in Crackdown); not bound, the middleware kept as it is until per-title fine-tuning"
  },
  {
   "name": "GetLastError",

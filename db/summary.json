@@ -127,8 +127,8 @@
  "xdk": {
   "total": 259,
   "any360": {
-   "native": 240,
-   "todo": 19
+   "native": 242,
+   "todo": 17
   },
   "unnamed_by_title": {
    "codbo": {},
@@ -159,9 +159,9 @@
  "gpu": {
   "total": 323,
   "state": {
-   "native": 283,
+   "native": 284,
    "missing": 7,
-   "reference": 33
+   "reference": 32
   }
  }
 }

@@ -1761,7 +1761,7 @@
 "name":"k_DXT3A_AS_1_1_1_1",
 "family":"texture formats",
 "value":61,
-"state":"reference"
+"state":"native"
 },
 {
 "id":"texture formats:k_8_8_8_8_GAMMA_EDRAM",

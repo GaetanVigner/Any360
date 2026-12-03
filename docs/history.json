@@ -583,13 +583,13 @@
    "total": 1842
   },
   "xdk": {
-   "native": 240,
+   "native": 242,
    "ported": 0,
    "total": 259
   },
   "gpu": {
-   "native": 283,
-   "reference": 33,
+   "native": 284,
+   "reference": 32,
    "total": 323
   },
   "toolkit_done": 7

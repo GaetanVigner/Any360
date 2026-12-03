@@ -16378,18 +16378,6 @@
 }
 },
 {
-"id":"strlen (loop of bytes)",
-"family":"Havok",
-"state":"missing",
-"uses":11,
-"source":"static call sites",
-"titles":{
-"crackdown":11,
-"simpsons":0,
-"tdu":0
-}
-},
-{
 "id":"D3D_PollGpuProgress",
 "family":"D3D",
 "state":"missing",
@@ -16397,18 +16385,6 @@
 "source":"static call sites",
 "titles":{
 "simpsons":10
-}
-},
-{
-"id":"strcmp (loop of bytes)",
-"family":"Havok",
-"state":"missing",
-"uses":8,
-"source":"static call sites",
-"titles":{
-"crackdown":8,
-"simpsons":0,
-"tdu":0
 }
 },
 {
@@ -16796,14 +16772,6 @@
 },
 {
 "id":"k_8_INTERLACED",
-"family":"texture formats",
-"state":"reference",
-"uses":0,
-"source":"unused in the reference captures",
-"titles":{}
-},
-{
-"id":"k_DXT3A_AS_1_1_1_1",
 "family":"texture formats",
 "state":"reference",
 "uses":0,
