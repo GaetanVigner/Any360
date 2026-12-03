@@ -147,6 +147,66 @@ bool SetProcessAffinity(uint64_t mask) {
 #endif
 }
 
+uint64_t AffinityFromArguments(std::string_view line) {
+  constexpr std::string_view kName = "--any360_cpu_affinity";
+  for (size_t at = line.find(kName); at != std::string_view::npos; at = line.find(kName, at + 1)) {
+    if (at > 0 && !std::isspace(static_cast<unsigned char>(line[at - 1])) && line[at - 1] != '"') continue;
+    std::string_view rest = line.substr(at + kName.size());
+    if (rest.empty() || (rest[0] != '=' && !std::isspace(static_cast<unsigned char>(rest[0])))) continue;
+    rest.remove_prefix(1);
+    while (!rest.empty() && (std::isspace(static_cast<unsigned char>(rest[0])) || rest[0] == '"')) rest.remove_prefix(1);
+    size_t end = 0;
+    while (end < rest.size() && !std::isspace(static_cast<unsigned char>(rest[end])) && rest[end] != '"') ++end;
+    return ParseAffinityMask(rest.substr(0, end));
+  }
+  return 0;
+}
+
+uint64_t AffinityFromCommandLine() {
+#if defined(_WIN32)
+  return AffinityFromArguments(GetCommandLineA());
+#else
+  std::string line;
+  if (FILE* f = std::fopen("/proc/self/cmdline", "rb")) {
+    char buffer[4096];
+    size_t n;
+    while ((n = std::fread(buffer, 1, sizeof buffer, f)) > 0) line.append(buffer, n);
+    std::fclose(f);
+  }
+  for (char& ch : line) {
+    if (ch == '\0') ch = ' ';
+  }
+  return AffinityFromArguments(line);
+#endif
+}
+
+namespace {
+uint64_t g_confined_mask = 0;
+}  // namespace
+
+bool ConfineProcessAffinity(uint64_t mask) {
+  if (!mask) return false;
+#if defined(_WIN32)
+  static HANDLE job = nullptr;
+  if (!job) job = CreateJobObjectW(nullptr, nullptr);
+  bool held = false;
+  if (job) {
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_AFFINITY;
+    limits.BasicLimitInformation.Affinity = ULONG_PTR(mask);
+    held = SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof limits) &&
+           AssignProcessToJobObject(job, GetCurrentProcess());
+  }
+  const bool set = SetProcessAffinity(mask) || held;
+#else
+  const bool set = SetProcessAffinity(mask);
+#endif
+  if (set) g_confined_mask = mask;
+  return set;
+}
+
+uint64_t ConfinedProcessAffinity() { return g_confined_mask; }
+
 bool KeepProcessAffinity(uint64_t mask) {
   g_kept_mask = mask;
   return mask ? SetProcessAffinity(mask) : true;

@@ -24,6 +24,8 @@
 #include <windows.h>
 #include <timeapi.h>
 #include <d3d11.h>
+#else
+#include <sched.h>
 #endif
 
 namespace {
@@ -221,6 +223,51 @@ extern "C" __attribute__((noinline)) void sub_8200ABCD(const std::atomic<bool>& 
   g_spins.fetch_add(1);
 }
 
+// The processors of --any360_cpu_affinity read from a command line in its forms; then the process confined to two of
+// its processors: a later call opening it to all of them does not widen it, and a thread made afterwards runs on the
+// two alone. Last: it narrows this test's own process for good.
+void TestEntryAffinity() {
+  using namespace any360::host;
+  CHECK(AffinityFromArguments("game.exe --any360_cpu_affinity=0xFF --x") == 0xFF);
+  CHECK(AffinityFromArguments("\"C:\\a b\\game.exe\" --any360_cpu_affinity 0-3") == 0xF);
+  CHECK(AffinityFromArguments("game.exe \"--any360_cpu_affinity=0x3F00\"") == 0x3F00);
+  CHECK(AffinityFromArguments("game.exe --any360_cpu_affinityx=0xFF") == 0 && AffinityFromArguments("game.exe") == 0);
+  CHECK(AffinityFromArguments("game.exe --any360_cpu_affinity=nope") == 0);
+  const uint64_t all = ProcessAffinity();
+  uint64_t two = 0;
+  for (int i = 0, n = 0; i < 64 && n < 2; ++i) {
+    if (all >> i & 1) two |= uint64_t(1) << i, ++n;
+  }
+  if (two == all) {
+    std::printf("host_diagnostics_tests: entry affinity: one processor allowed, the confinement left untested\n");
+    return;
+  }
+  CHECK(ConfineProcessAffinity(two) && ConfinedProcessAffinity() == two && ProcessAffinity() == two);
+  SetProcessAffinity(all);
+  CHECK(ProcessAffinity() == two);
+  uint64_t thread_mask = 0;
+  std::thread later([&] {
+#if defined(_WIN32)
+    GROUP_AFFINITY affinity{};
+    if (GetThreadGroupAffinity(GetCurrentThread(), &affinity)) thread_mask = affinity.Mask;
+#else
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    if (sched_getaffinity(0, sizeof set, &set) == 0) {
+      for (int i = 0; i < 64; ++i) {
+        if (CPU_ISSET(i, &set)) thread_mask |= uint64_t(1) << i;
+      }
+    }
+#endif
+  });
+  later.join();
+  CHECK(thread_mask == two);
+  std::printf("host_diagnostics_tests: entry affinity: confined to 0x%llX of 0x%llX, a call for all kept 0x%llX, a new "
+              "thread on 0x%llX\n",
+              (unsigned long long)two, (unsigned long long)all, (unsigned long long)ProcessAffinity(),
+              (unsigned long long)thread_mask);
+}
+
 int main() {
 #if defined(_WIN32)
   namespace diag = any360::host::diagnostics;
@@ -310,6 +357,7 @@ int main() {
   if (g_failures) std::printf("%s\n%s\n", text.c_str(), csv.c_str());
 #endif
   TestUsage();
+  TestEntryAffinity();
   std::printf("host_diagnostics_tests: %d failing checks\n", g_failures);
   return g_failures ? 1 : 0;
 }

@@ -41,6 +41,16 @@ uint64_t KeptProcessAffinity();
 // A mask from "0xFF" (hexadecimal), "255" (decimal) or "0-3,8" (logical processors and ranges); 0 when the text is
 // none of these or names no processor below 64.
 uint64_t ParseAffinityMask(std::string_view text);
+// The mask of `--any360_cpu_affinity=<mask>` (or `--any360_cpu_affinity <mask>`) in a command line, 0 when absent or
+// not a mask; AffinityFromCommandLine reads the process's own.
+uint64_t AffinityFromArguments(std::string_view command_line);
+uint64_t AffinityFromCommandLine();
+// Confines the process to `mask` for good: on Windows a job object whose affinity limit is the mask holds the process,
+// so no later call (a runtime opening the process to every processor while it starts) widens it; on Linux every
+// thread's affinity, which threads made later inherit. Made at the process's entry, before any thread. False when the
+// system refuses it.
+bool ConfineProcessAffinity(uint64_t mask);
+uint64_t ConfinedProcessAffinity();
 
 // The process's figures, sampled at its construction and at each Take, which returns the shares since the last one.
 class UsageMeter {

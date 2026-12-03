@@ -18,6 +18,17 @@
 #include "any360/sys/scheduler.h"
 #include "any360/sys/xam.h"
 
+namespace {
+
+// The processors of --any360_cpu_affinity, held from the process's entry (static initialisation, before main and the
+// runtime make any thread).
+const uint64_t g_entry_affinity = [] {
+  const uint64_t mask = any360::host::AffinityFromCommandLine();
+  return mask && any360::host::ConfineProcessAffinity(mask) ? mask : uint64_t(0);
+}();
+
+}  // namespace
+
 REXCVAR_DEFINE_STRING(any360_cpu_affinity, "", "Kernel",
                       "Any360: the logical processors the title runs on, as a mask (0xFF) or a list (0-7, 0,1): set when "
                       "the system binding starts, after the runtime's own processor setup, and set again by each frame "
@@ -164,7 +175,8 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
     if (!mask) {
       REXLOG_ERROR("Any360: any360_cpu_affinity \"{}\" is not a processor mask or list", affinity);
     } else if (KeepProcessAffinity(mask)) {
-      REXLOG_INFO("Any360: the title runs on processors mask 0x{:X} (0x{:X} before)", ProcessAffinity(), before);
+      REXLOG_INFO("Any360: the title runs on processors mask 0x{:X} (0x{:X} before; held from the process's entry: 0x{:X})",
+                  ProcessAffinity(), before, g_entry_affinity);
     } else {
       REXLOG_ERROR("Any360: the system refused processors mask 0x{:X}", mask);
     }
