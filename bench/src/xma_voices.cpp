@@ -1,5 +1,7 @@
 #include "xma_voices.h"
 
+#include <chrono>
+
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -205,13 +207,16 @@ void XmaVoices::Render(sys::Guest g, const Call& call, uint8_t* frame, std::vect
       for (uint32_t b = 0; b < 2; ++b)
         if (!call(b ? kXMAIsInputBuffer1Valid : kXMAIsInputBuffer0Valid, {v.context})) Refill(g, call, v, b);
     }
+    const auto kick = std::chrono::steady_clock::now();
     call(kXMAEnableContext, {v.context});
+    stats_.kick_ns += uint64_t((std::chrono::steady_clock::now() - kick).count());
     const uint32_t read = call(kXMAGetOutputBufferReadOffset, {v.context});
     const uint32_t write = call(kXMAGetOutputBufferWriteOffset, {v.context});
     uint32_t ready = (write + kXmaOutputBlocks - read) % kXmaOutputBlocks;
     if (ready == 0 && !call(kXMAIsOutputBufferValid, {v.context})) ready = kXmaOutputBlocks;  // full
     const uint32_t take = std::min(ready, kBlocksAFrame);
     if (take < kBlocksAFrame) ++stats_.short_reads;
+    const auto mixing = std::chrono::steady_clock::now();
     for (uint32_t k = 0; k < take; ++k) {
       const uint8_t* block = g.host(v.output + ((read + k) % kXmaOutputBlocks) * kBlockBytes);
       for (uint32_t s = 0; s < kBlockSamples; ++s) {
@@ -223,6 +228,7 @@ void XmaVoices::Render(sys::Guest g, const Call& call, uint8_t* frame, std::vect
         if (per_voice) (*per_voice)[i].push_back(x);
       }
     }
+    stats_.mix_ns += uint64_t((std::chrono::steady_clock::now() - mixing).count());
     call(kXMASetOutputBufferReadOffset, {v.context, (read + take) % kXmaOutputBlocks});
     call(kXMASetOutputBufferValid, {v.context});
   }

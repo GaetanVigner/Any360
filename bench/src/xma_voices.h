@@ -51,6 +51,7 @@ class XmaVoices {
     uint64_t frames = 0;     // audio frames rendered
     uint64_t short_reads = 0;  // voices that had fewer than 256 samples ready when read
     uint64_t refills = 0;    // input buffers a streaming voice refilled
+    uint64_t kick_ns = 0, mix_ns = 0;  // inside XMAEnableContext (the decode), and the mix with its conversions
   };
 
   // The clips, encoded; the contexts created and initialized, their input set and valid.

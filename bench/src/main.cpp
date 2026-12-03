@@ -212,10 +212,10 @@ int main(int argc, char** argv) {
   if (title.xma) {
     std::printf("any360_bench: xma: %u voices (%u streaming from two %u-packet buffers, %u looping), %llu audio frames "
                 "rendered, %llu voices short of 256 samples when read, %llu input buffers refilled; audio callback %.3f ms "
-                "a frame (the voices' kicks, decoding included, and mixing)\n",
+                "a frame (the voices' kicks, decoding included, and mixing): kicks %.3f ms, mix %.3f ms\n",
                 kXmaVoices, kXmaStreamingVoices, kXmaStreamPackets, kXmaVoices - kXmaStreamingVoices,
                 (unsigned long long)result.xma_frames, (unsigned long long)result.xma_short_reads,
-                (unsigned long long)result.xma_refills, result.audio_callback_ms);
+                (unsigned long long)result.xma_refills, result.audio_callback_ms, result.xma_kick_ms, result.xma_mix_ms);
   }
   const double sf = std::max(1u, result.stream_frames);
   const double stream_seconds = result.stream_frames ? sf / std::max(0.001, s.fps) : 0;

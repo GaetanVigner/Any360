@@ -1089,6 +1089,8 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   result.memexport_frames = title.memexport_frames, result.memexport_wrong = title.memexport_wrong;
   const XmaVoices::Stats& xma_stats = title.voices.stats();
   result.xma_frames = xma_stats.frames, result.xma_short_reads = xma_stats.short_reads, result.xma_refills = xma_stats.refills;
+  result.xma_kick_ms = double(xma_stats.kick_ns) / double(std::max<uint64_t>(1, xma_stats.frames)) / 1e6;
+  result.xma_mix_ms = double(xma_stats.mix_ns) / double(std::max<uint64_t>(1, xma_stats.frames)) / 1e6;
   result.audio_callback_ms = title.audio_callback_ns / double(std::max<uint64_t>(1, title.audio_frames.load())) / 1e6;
   if (title.query_frames) {
     result.queries_read = double(title.queries_read) / double(title.query_frames);
