@@ -786,7 +786,21 @@
   "viz_ids",
   "viz_depth",
   "viz_used",
-  "viz_control"
+  "viz_control",
+  "segment_counter",
+  "segment_start",
+  "segment_word",
+  "segment_saved",
+  "tiled_recording",
+  "pending_segments",
+  "segment_chain",
+  "ring_write",
+  "capture_interface",
+  "ring_callback",
+  "direct_scratch_mask",
+  "no_segment_mask",
+  "top_round_mask",
+  "segment_tag_mask"
  ],
  "unknown_reference": {
   "bool_constants[0]": 9984,
@@ -810,6 +824,20 @@
   "viz_ids": 4294967295,
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
-  "viz_control": 4294967295
+  "viz_control": 4294967295,
+  "segment_counter": 10780,
+  "segment_start": 14552,
+  "segment_word": 14544,
+  "segment_saved": 12952,
+  "tiled_recording": 12944,
+  "pending_segments": 10872,
+  "segment_chain": 13000,
+  "ring_write": 10824,
+  "capture_interface": 21156,
+  "ring_callback": 21296,
+  "direct_scratch_mask": 4,
+  "no_segment_mask": 64,
+  "top_round_mask": 4095,
+  "segment_tag_mask": 0
  }
 }

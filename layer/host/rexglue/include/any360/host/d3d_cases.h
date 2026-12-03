@@ -1071,18 +1071,21 @@ struct FenceCase {
 // words), the counter and the words beside them at random, the scratch written at once or not.
 template <bool kRecords>
 struct SegmentEndCase {
-  static bool Native(PPCContext& ctx, uint8_t*) { return d3d_draw::SegmentEnd(ctx, SelfTestMemory(), kRecords); }
+  static bool Native(PPCContext& ctx, uint8_t*) {
+    return d3d_draw::SegmentEnd(ctx, SelfTestMemory(), g_d3d_layout, xdk::g_d3d_ring_extent, kRecords);
+  }
   static void Setup(CallSetup& s, PPCContext& ctx) {
     std::mt19937_64& rng = *s.rng;
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     const uint32_t at = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     const uint32_t scratch = !kRecords && rng() % 8 == 0 ? at + 4 * uint32_t(rng() % 14) : s.scratch + 0x8000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, at - 4);  // the words' start, for CanonicalCommands
-    Put32(s, s.device + 10768, scratch);
-    Put32(s, s.device + 21156, rng() % 3 == 0 ? uint32_t(rng()) : 0);
-    s.Host(s.device + 10813)[0] = uint8_t(rng());
-    Put32(s, s.device + 14544, uint32_t(rng()));
-    Put32(s, s.device + 48, uint32_t(rng()) & ~3u);
-    Put32(s, s.device + 10780, uint32_t(rng()));
+    Put32(s, s.device + l.gpu_done_frame, scratch);
+    Put32(s, s.device + l.capture_interface, rng() % 3 == 0 ? uint32_t(rng()) : 0);
+    s.Host(s.device + l.query_flags)[0] = uint8_t(rng());
+    Put32(s, s.device + l.segment_word, uint32_t(rng()));
+    Put32(s, s.device + l.command_cursor, uint32_t(rng()) & ~3u);
+    Put32(s, s.device + l.segment_counter, uint32_t(rng()));
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = at;
   }

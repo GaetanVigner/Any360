@@ -723,8 +723,13 @@ inline void D3dGpuWaitStep(PPCContext& ctx, uint8_t* base, GuestFunction origina
 // replacement on the registers), Writes (the device bytes, sources and stack it may write) and kFunction. The
 // device's layout (g_d3d_layout): the title's runtime's, set by the title before its first D3D call (SetD3dLayout;
 // titles/<title>/d3d_layout.json, tools/d3d_layout_map.py); the default is the runtime Crackdown links.
+// g_d3d_ring_extent: its D3dRingExtent, kept with it.
 inline any360::xdk::D3dLayout g_d3d_layout{};
-inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) { g_d3d_layout = layout; }
+inline uint32_t g_d3d_ring_extent = any360::xdk::D3dRingExtent(any360::xdk::D3dLayout{});
+inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
+  g_d3d_layout = layout;
+  g_d3d_ring_extent = any360::xdk::D3dRingExtent(layout);
+}
 // A kind whose function returns nothing (its r3 left as its code last used it) says so with kVoid.
 template <class Kind>
 constexpr bool KeepsR3() {

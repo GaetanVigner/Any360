@@ -19,7 +19,8 @@ otherwise, missing when no paired function reads it. Fields read by hand in the 
 give: fields the reference's runtime does not have, or whose only pairing is another field's. device_bytes is a bound for the binders' plain-memory check, not a field: it keeps
 the reference's value when every device field read in the title lies below it. blend_extent is a bound too, the end of
 the words the blend setters touch: the last of blend_control, blend_flags and target_blend, plus 4, once all are read
-(the reference's 11576 is its blend_flags at 11572 plus 4). A field whose value equals its reference value in the paired
+(the reference's 11576 is its blend_flags at 11572 plus 4). Fields named `_mask` are values, not offsets: never
+paired, only read by hand. A field whose value equals its reference value in the paired
 code (the operand is the same in both) counts as evidence for an unchanged field.
 
 Writes the title's layout as JSON: each field, its value, how many pairings back it and in which functions.
@@ -216,6 +217,9 @@ def main():
 
     out, unknown = {}, []
     for f, v in fields.items():
+        if f.endswith('_mask'):
+            unknown.append(f)
+            continue
         kind = 'image' if v >= 0x80000000 else 'disp'
         c = (image if kind == 'image' else disp).get(v, Counter())
         seg = segment(v) if kind == 'disp' else None

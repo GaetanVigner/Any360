@@ -116,6 +116,18 @@ struct D3dLayout {
   // innermost at viz_ids + viz_depth's byte), the ids in use (64 bits, a bit an id), the mirror's word the brackets
   // set (PA_SC_VIZ_QUERY). Not in Crackdown's runtime (0xFFFFFFFF: the natives decline).
   uint32_t viz_ids = 0xFFFFFFFFu, viz_depth = 0xFFFFFFFFu, viz_used = 0xFFFFFFFFu, viz_control = 0xFFFFFFFFu;
+  // The command buffer's segments and the ring (D6). Offsets: the segments ended so far (the counter a segment's end
+  // writes, then raises by 2), the open segment's start, the word a segment's end ORs its low 2 bits into the cursor
+  // with, where that end saves the cursor (the word after it), the tiled recording's state (non-zero while recording),
+  // the segments pending under the kernel's lock (their count; their chain), the title's ring write index, the capture
+  // tool's interface and the ring callback (non-zero: set). Values (`_mask`, not offsets): query_flags' bit saying the
+  // device writes its fence scratch itself and its bit saying the device has no segment open, the rounding a segment's
+  // close applies to segment_top when a capture interface is set (0: none), the bits a segment's submit puts over its
+  // dwords in the word it hands the ring's submit.
+  uint32_t segment_counter = 10780, segment_start = 14552, segment_word = 14544, segment_saved = 12952;
+  uint32_t tiled_recording = 12944, pending_segments = 10872, segment_chain = 13000, ring_write = 10824;
+  uint32_t capture_interface = 21156, ring_callback = 21296;
+  uint32_t direct_scratch_mask = 4, no_segment_mask = 0x40, top_round_mask = 4095, segment_tag_mask = 0;
 };
 
 namespace detail {
@@ -237,6 +249,18 @@ inline int64_t ConvertToInt64Truncated(double v) {
   return int64_t(v);
 }
 }  // namespace detail
+
+// The device bytes the command buffer's segment and ring natives read (D6: the host's d3d_draw.h): past the last of
+// their fields; 0 when the layout leaves one of their fields or values unknown (0xFFFFFFFF: they decline).
+inline uint32_t D3dRingExtent(const D3dLayout& l) {
+  const uint32_t last = std::max({l.command_cursor, l.command_end, l.query_flags, l.tiling_flags, l.gpu_done_frame,
+                                  l.segment_counter, l.segment_start, l.segment_word, l.segment_saved, l.tiled_recording,
+                                  l.pending_segments, l.segment_chain, l.ring_write, l.capture_interface,
+                                  l.ring_callback, l.segment_top});
+  const uint32_t values = std::max({l.direct_scratch_mask, l.no_segment_mask, l.top_round_mask, l.segment_tag_mask});
+  if (last == 0xFFFFFFFFu || values == 0xFFFFFFFFu) return 0;
+  return std::max(last, l.segment_saved + 4) + 4;
+}
 
 // SetRenderState_CullMode (sub_826AF8B8): PA_SU_SC_MODE_CNTL bits 0-2 from `value`; dirty 0x40.
 inline bool D3dSetCullMode(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {

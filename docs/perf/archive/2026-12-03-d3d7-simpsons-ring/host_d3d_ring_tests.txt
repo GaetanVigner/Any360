@@ -1,0 +1,9 @@
+  crackdown SegmentEnd     taken 1327 declined  173
+  crackdown SegmentClose   taken 1227 declined  273
+  crackdown SegmentSubmit  taken  998 declined  502
+  crackdown RingSubmit     taken  235 declined 1265
+  simpsons  SegmentEnd     taken 1300 declined  200
+  simpsons  SegmentClose   taken 1249 declined  251
+  simpsons  SegmentSubmit  taken  995 declined  505
+  simpsons  RingSubmit     taken  256 declined 1244
+host_d3d_ring_tests: 53468 checks, 0 failed

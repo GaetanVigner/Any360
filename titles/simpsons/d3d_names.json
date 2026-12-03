@@ -235,6 +235,11 @@
   "the swap's PM4",
   "99% the same as crackdown's"
  ],
+ "0x82457210": [
+  "D3D_SegmentEnd",
+  "a segment's end packets: INVALIDATE_STATE, the segment's end and count into the device's scratch (EVENT_WRITE_SHD)",
+  "read in the title's code: the words of Crackdown's sub_826BB0C0 on its own offsets (14896, 13224, 10908, 10896, 21508, 10941 bit 1); called by SegmentClose sub_82457B40"
+ ],
  "0x82457B40": [
   "D3D_SegmentClose",
   "the kick's segment closed (its end packets, its submit) and the next one opened, or a new one from the allocator",

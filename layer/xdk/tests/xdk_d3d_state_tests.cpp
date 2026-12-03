@@ -1317,7 +1317,8 @@ enum class Bound {
   kHiZControlByte1,
   kDirtyWords,
   kSetShader,
-  kBufferWriters
+  kBufferWriters,
+  kRing
 };
 struct TitleBinding {
   const char* title;
@@ -1326,7 +1327,7 @@ struct TitleBinding {
 const TitleBinding kTitleBindings[] = {
     {"codbo", {Bound::kViewportEnable, Bound::kBlendEnable, Bound::kSeparateAlphaBlend, Bound::kHiZControlByte1}},
     {"mirrorsedge", {Bound::kViewportEnable, Bound::kDirtyWords}},
-    {"simpsons", {Bound::kSetShader, Bound::kDirtyWords, Bound::kBufferWriters}},
+    {"simpsons", {Bound::kSetShader, Bound::kDirtyWords, Bound::kBufferWriters, Bound::kRing}},
 };
 
 void TestTitleBindings() {
@@ -1349,6 +1350,11 @@ void TestTitleBindings() {
     std::mt19937_64 rng(seed);
     uint64_t taken = 0, calls = 0;
     for (Bound n : b.natives) {
+      if (n == Bound::kRing) {  // the segment and ring natives (host d3d_draw.h, host_d3d_ring_tests): all fields read
+        CHECK(xdk::D3dRingExtent(l) != 0 && xdk::D3dRingExtent(l) <= (32u << 10));
+        CHECK(xdk::D3dRingExtent(xdk::D3dLayout{}) == 21300);
+        continue;
+      }
       if (n == Bound::kBufferWriters) {  // on the title's own fields: the visibility queries' read from its code
         CHECK(l.viz_ids != 0xFFFFFFFFu && l.viz_depth != 0xFFFFFFFFu && l.viz_used != 0xFFFFFFFFu &&
               l.viz_control != 0xFFFFFFFFu && l.command_limit != 0xFFFFFFFFu);
@@ -1400,6 +1406,7 @@ void TestTitleBindings() {
             break;
           case Bound::kSetShader:
           case Bound::kBufferWriters:
+          case Bound::kRing:
             break;
         }
         ++calls, taken += ok;

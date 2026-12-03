@@ -62,13 +62,13 @@
 {
 "function":"BeginVizQuery",
 "measure":"D3D native against the title",
-"ns":22.5,
+"ns":11.3,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"title",
-"versus_ns":32.5,
-"speed":1.4444444444444444,
-"archive":"2026-12-03-d3d7-simpsons-buffer",
+"versus_ns":17.5,
+"speed":1.5486725663716814,
+"archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-12-03-d3d7-simpsons-buffer"
 },
 {
@@ -614,25 +614,25 @@
 {
 "function":"EndVertices",
 "measure":"D3D native against the title",
-"ns":16.3,
+"ns":7.5,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"title",
-"versus_ns":11.3,
-"speed":0.6932515337423313,
-"archive":"2026-12-03-d3d7-simpsons-buffer",
+"versus_ns":6.3,
+"speed":0.84,
+"archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-12-03-d3d7-simpsons-buffer"
 },
 {
 "function":"EndVizQuery",
 "measure":"D3D native against the title",
-"ns":21.3,
+"ns":11.3,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"title",
-"versus_ns":33.8,
-"speed":1.5868544600938965,
-"archive":"2026-12-03-d3d7-simpsons-buffer",
+"versus_ns":18.8,
+"speed":1.663716814159292,
+"archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-12-03-d3d7-simpsons-buffer"
 },
 {
@@ -2138,13 +2138,13 @@
 {
 "function":"GpuBeginShaderConstantF4",
 "measure":"D3D native against the title",
-"ns":26.3,
+"ns":15.0,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"title",
-"versus_ns":50.0,
-"speed":1.9011406844106464,
-"archive":"2026-12-03-d3d7-simpsons-buffer",
+"versus_ns":23.8,
+"speed":1.5866666666666667,
+"archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-12-03-d3d7-simpsons-buffer"
 },
 {
@@ -3074,13 +3074,13 @@
 {
 "function":"RingAlloc",
 "measure":"D3D native against the title",
-"ns":10.0,
+"ns":5.0,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"title",
-"versus_ns":20.0,
-"speed":2.0,
-"archive":"2026-12-03-d3d7-simpsons-buffer",
+"versus_ns":11.3,
+"speed":2.2600000000000002,
+"archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-12-03-d3d7-simpsons-buffer"
 },
 {
@@ -3242,25 +3242,25 @@
 {
 "function":"Segment end (PM4)",
 "measure":"D3D native against the title",
-"ns":13.8,
+"ns":21.3,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"title",
-"versus_ns":18.8,
-"speed":1.3623188405797102,
-"archive":"2026-11-19-d3d-texture-sizes",
+"versus_ns":33.8,
+"speed":1.5868544600938965,
+"archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-11-14-d6-step2-segments"
 },
 {
 "function":"Segment end (records)",
 "measure":"D3D native against the title",
-"ns":13.8,
+"ns":17.5,
 "bytes":0.0,
 "allocs":0.0,
 "versus":"title",
-"versus_ns":18.8,
-"speed":1.3623188405797102,
-"archive":"2026-11-19-d3d-texture-sizes",
+"versus_ns":25.0,
+"speed":1.4285714285714286,
+"archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-11-14-d6-step2-segments"
 },
 {

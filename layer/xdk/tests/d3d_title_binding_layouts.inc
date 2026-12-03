@@ -108,6 +108,20 @@
        l.viz_depth = 0xFFFFFFFFu;
        l.viz_used = 0xFFFFFFFFu;
        l.viz_control = 0xFFFFFFFFu;
+       l.segment_counter = 0xFFFFFFFFu;
+       l.segment_start = 0xFFFFFFFFu;
+       l.segment_word = 0xFFFFFFFFu;
+       l.segment_saved = 0xFFFFFFFFu;
+       l.tiled_recording = 0xFFFFFFFFu;
+       l.pending_segments = 0xFFFFFFFFu;
+       l.segment_chain = 0xFFFFFFFFu;
+       l.ring_write = 0xFFFFFFFFu;
+       l.capture_interface = 0xFFFFFFFFu;
+       l.ring_callback = 0xFFFFFFFFu;
+       l.direct_scratch_mask = 0xFFFFFFFFu;
+       l.no_segment_mask = 0xFFFFFFFFu;
+       l.top_round_mask = 0xFFFFFFFFu;
+       l.segment_tag_mask = 0xFFFFFFFFu;
        return l;
      }()},
     {"mirrorsedge", [] {
@@ -218,6 +232,20 @@
        l.viz_depth = 0xFFFFFFFFu;
        l.viz_used = 0xFFFFFFFFu;
        l.viz_control = 0xFFFFFFFFu;
+       l.segment_counter = 0xFFFFFFFFu;
+       l.segment_start = 0xFFFFFFFFu;
+       l.segment_word = 0xFFFFFFFFu;
+       l.segment_saved = 0xFFFFFFFFu;
+       l.tiled_recording = 0xFFFFFFFFu;
+       l.pending_segments = 0xFFFFFFFFu;
+       l.segment_chain = 0xFFFFFFFFu;
+       l.ring_write = 0xFFFFFFFFu;
+       l.capture_interface = 0xFFFFFFFFu;
+       l.ring_callback = 0xFFFFFFFFu;
+       l.direct_scratch_mask = 0xFFFFFFFFu;
+       l.no_segment_mask = 0xFFFFFFFFu;
+       l.top_round_mask = 0xFFFFFFFFu;
+       l.segment_tag_mask = 0xFFFFFFFFu;
        return l;
      }()},
     {"simpsons", [] {
@@ -320,6 +348,20 @@
        l.viz_depth = 12113u;
        l.viz_used = 12040u;
        l.viz_control = 10672u;
+       l.segment_counter = 10908u;
+       l.segment_start = 14904u;
+       l.segment_word = 14896u;
+       l.segment_saved = 13224u;
+       l.tiled_recording = 13216u;
+       l.pending_segments = 11000u;
+       l.segment_chain = 13352u;
+       l.ring_write = 10952u;
+       l.capture_interface = 21508u;
+       l.ring_callback = 21648u;
+       l.direct_scratch_mask = 2u;
+       l.no_segment_mask = 32u;
+       l.top_round_mask = 0u;
+       l.segment_tag_mask = 2164260864u;
        l.bool_constants[0] = 0xFFFFFFFFu;
        l.bool_constants[1] = 0xFFFFFFFFu;
        l.int_constants[0] = 0xFFFFFFFFu;
@@ -438,5 +480,19 @@
        l.viz_depth = 0xFFFFFFFFu;
        l.viz_used = 0xFFFFFFFFu;
        l.viz_control = 0xFFFFFFFFu;
+       l.segment_counter = 0xFFFFFFFFu;
+       l.segment_start = 0xFFFFFFFFu;
+       l.segment_word = 0xFFFFFFFFu;
+       l.segment_saved = 0xFFFFFFFFu;
+       l.tiled_recording = 0xFFFFFFFFu;
+       l.pending_segments = 0xFFFFFFFFu;
+       l.segment_chain = 0xFFFFFFFFu;
+       l.ring_write = 0xFFFFFFFFu;
+       l.capture_interface = 0xFFFFFFFFu;
+       l.ring_callback = 0xFFFFFFFFu;
+       l.direct_scratch_mask = 0xFFFFFFFFu;
+       l.no_segment_mask = 0xFFFFFFFFu;
+       l.top_round_mask = 0xFFFFFFFFu;
+       l.segment_tag_mask = 0xFFFFFFFFu;
        return l;
      }()},

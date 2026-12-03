@@ -16357,17 +16357,6 @@
 }
 },
 {
-"id":"D3D_AddCallsToPrimaryBuffer",
-"family":"D3D",
-"state":"missing",
-"uses":11,
-"source":"static call sites",
-"titles":{
-"simpsons":11,
-"tdu":0
-}
-},
-{
 "id":"D3DDevice_CreateShaderA",
 "family":"D3D",
 "state":"missing",
@@ -16389,16 +16378,6 @@
 },
 {
 "id":"D3DDevice_Swap",
-"family":"D3D",
-"state":"missing",
-"uses":4,
-"source":"static call sites",
-"titles":{
-"simpsons":4
-}
-},
-{
-"id":"D3D_KickOff",
 "family":"D3D",
 "state":"missing",
 "uses":4,

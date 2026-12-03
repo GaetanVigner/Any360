@@ -97,6 +97,16 @@
        l.index_buffer = 11668u;
        l.scissor_enable = 12032u;
        l.query_block_count = 144u;
+       l.segment_counter = 10908u;
+       l.segment_start = 15140u;
+       l.segment_word = 15132u;
+       l.segment_saved = 13408u;
+       l.tiled_recording = 13400u;
+       l.pending_segments = 11000u;
+       l.segment_chain = 13456u;
+       l.ring_write = 10952u;
+       l.capture_interface = 21156u;
+       l.ring_callback = 21296u;
        return l;
      }()},
     {"mirrorsedge", [] {
@@ -196,6 +206,16 @@
        l.index_buffer = 11668u;
        l.query_block_count = 144u;
        l.query_bytes = 148u;
+       l.segment_counter = 10908u;
+       l.segment_start = 14928u;
+       l.segment_word = 14920u;
+       l.segment_saved = 13232u;
+       l.tiled_recording = 13224u;
+       l.pending_segments = 11000u;
+       l.segment_chain = 13280u;
+       l.ring_write = 10952u;
+       l.capture_interface = 21156u;
+       l.ring_callback = 21296u;
        return l;
      }()},
     {"simpsons", [] {
@@ -298,11 +318,25 @@
        l.viz_depth = 12113u;
        l.viz_used = 12040u;
        l.viz_control = 10672u;
-       l.bool_constants[0] = 9984u;
-       l.bool_constants[1] = 10000u;
-       l.int_constants[0] = 10016u;
-       l.int_constants[1] = 10080u;
-       l.clip_planes = 10144u;
+       l.segment_counter = 10908u;
+       l.segment_start = 14904u;
+       l.segment_word = 14896u;
+       l.segment_saved = 13224u;
+       l.tiled_recording = 13216u;
+       l.pending_segments = 11000u;
+       l.segment_chain = 13352u;
+       l.ring_write = 10952u;
+       l.capture_interface = 21508u;
+       l.ring_callback = 21648u;
+       l.direct_scratch_mask = 2u;
+       l.no_segment_mask = 32u;
+       l.top_round_mask = 0u;
+       l.segment_tag_mask = 2164260864u;
+       l.bool_constants[0] = 5889u;
+       l.bool_constants[1] = 5905u;
+       l.int_constants[0] = 5921u;
+       l.int_constants[1] = 5985u;
+       l.clip_planes = 6048u;
        l.query_bytes = 148u;
        return l;
      }()},
@@ -408,5 +442,15 @@
        l.tiled_size = 12912u;
        l.tile_rects = 12484u;
        l.tile_offsets = 12724u;
+       l.segment_counter = 10780u;
+       l.segment_start = 13536u;
+       l.segment_word = 13528u;
+       l.segment_saved = 12964u;
+       l.tiled_recording = 12956u;
+       l.pending_segments = 10860u;
+       l.segment_chain = 13012u;
+       l.ring_write = 10812u;
+       l.capture_interface = 21156u;
+       l.ring_callback = 21296u;
        return l;
      }()},

@@ -6,6 +6,20 @@
   "viz_used": {"value": 12040, "functions": ["sub_8244EEA8", "sub_8244EF78"], "evidence": "the 64-bit word whose bit 1 << id gates VIZ_QUERY's start and is cleared by its end (ld/std 12040(r31))"},
   "viz_control": {"value": 10672, "functions": ["sub_8244EEA8", "sub_8244EF78"], "evidence": "the word both brackets set to the query's id << 1 | 1 (stw 10672(r31)), written with register 0x2293 (PA_SC_VIZ_QUERY)"},
   "float_constant_base[0]": {"value": 120, "functions": ["sub_82444BD8"], "evidence": "GpuBeginShaderConstantF4 hands back device + ((pixel << 8) + first + 120) << 4 as the device's copy of the constants (Crackdown's runtime: 112); the pairing's 112 came from sub_82459960, which does not read the constants"},
-  "float_constant_base[1]": {"value": 376, "functions": ["sub_82444BD8"], "evidence": "the same address for the pixel shader's constants: 256 registers past the vertex shader's"}
+  "float_constant_base[1]": {"value": 376, "functions": ["sub_82444BD8"], "evidence": "the same address for the pixel shader's constants: 256 registers past the vertex shader's"},
+  "segment_counter": {"value": 10908, "functions": ["sub_82457210"], "evidence": "SegmentEnd's counter: lwz r6,10908(r11), written into the scratch and stored back + 2 (stw r10,10908(r11))"},
+  "segment_start": {"value": 14904, "functions": ["sub_82457B40"], "evidence": "SegmentClose's segment start: lwz r30,14904(r31), set to the next segment's start (stw r11,14904(r31))"},
+  "segment_word": {"value": 14896, "functions": ["sub_82457210"], "evidence": "SegmentEnd's word whose low 2 bits go into the end (lwz r8,14896(r11); clrlwi r5,r8,30; or r5,r5,r7)"},
+  "segment_saved": {"value": 13224, "functions": ["sub_82457210"], "evidence": "SegmentEnd saves the cursor at 13224 and the word at 13228 (stw r7,13224(r11); stw r8,13228(r11))"},
+  "tiled_recording": {"value": 13216, "functions": ["sub_82457B40", "sub_82457CC8"], "evidence": "the tiled recording's word SegmentClose and the kick test before the plain path (lwz r11,13216(r31))"},
+  "pending_segments": {"value": 11000, "functions": ["sub_824572F8", "sub_82458080"], "evidence": "KickOff's pending count (lwz/stw 11000(r30)); BlockUntilIdle spins until it is 0"},
+  "segment_chain": {"value": 13352, "functions": ["sub_82457B40", "sub_82457CC8"], "evidence": "the chain SegmentClose hands KickOff in r8 (addi r8,r31,13352)"},
+  "ring_write": {"value": 10952, "functions": ["sub_82456E68"], "evidence": "AddCallsToPrimaryBuffer's ring write index (lwz r29,10952(r26)), stored back and written to CP_RB_WPTR"},
+  "capture_interface": {"value": 21508, "functions": ["sub_82456E68", "sub_82457210"], "evidence": "the capture tool's interface (lwz r3,21508(r26): its vtable's +24, +28 called); SegmentEnd writes the scratch only when it is 0"},
+  "ring_callback": {"value": 21648, "functions": ["sub_82456E68"], "evidence": "the ring callback AddCallsToPrimaryBuffer calls with each segment and after the write pointer (lwz r11,21648(r26); mtctr; bctrl)"},
+  "direct_scratch_mask": {"value": 2, "functions": ["sub_82456E68", "sub_82457210"], "evidence": "query_flags' bit 1 (lbz 10941; rlwinm. r11,r11,0,30,30): the capture path in AddCallsToPrimaryBuffer, the scratch written at once in SegmentEnd (Crackdown's bit 2)"},
+  "no_segment_mask": {"value": 32, "functions": ["sub_82456D60", "sub_82457B40"], "evidence": "query_flags' bit 5 (rlwinm. r11,r11,0,26,26): SegmentClose skips the end and the submit; the allocator sets it when it fails (Crackdown's bit 6)"},
+  "top_round_mask": {"value": 0, "functions": ["sub_82457B40"], "evidence": "SegmentClose does not round segment_top (Crackdown's rounds it up to 4096 with a capture interface set)"},
+  "segment_tag_mask": {"value": 2164260864, "functions": ["sub_824572F8"], "evidence": "KickOff hands AddCallsToPrimaryBuffer (clrlwi r10,r27,8; oris r10,r10,33024) and AddCallsToPrimaryBuffer reads the dwords back with clrlwi r5,r10,8"}
  }
 }

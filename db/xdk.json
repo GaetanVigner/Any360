@@ -1861,7 +1861,7 @@
   "titles": {
    "simpsons": "0x824418A0"
   },
-  "note": "not native: a register shuffle in front of D3DResource_LockCpu (sub_82441238, which carries a hand patch in the port); Any360's ResourceLock (Crackdown sub_826AC8F0) hard-codes Crackdown's device offsets (10760, 11544) and global: native once ResourceLock reads D3dLayout"
+  "note": "not native: a register shuffle in front of D3DResource_LockCpu (sub_82441238). Any360's ResourceLock (Crackdown sub_826AC8F0) reads the current thread from r13 and merges the pending range inline; Simpsons' LockCpu calls its own functions for both (sub_82432FF0, sub_82456768) and its kick carries the port's hand patch: its own native, not a layout change"
  },
  {
   "name": "D3DVertexBuffer_Unlock",
@@ -1876,12 +1876,12 @@
  {
   "name": "D3D_AddCallsToPrimaryBuffer",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x82456E68",
    "tdu": "0x8267FAD0"
   },
-  "note": "not native: the primary ring's INDIRECT_BUFFER submit (64% Crackdown's sub_826BAD58, Any360's RingSubmit, which hard-codes Crackdown's offsets 10813, 10824, 21156, 21296); needs them in D3dLayout and the direct submission checked in a Simpsons launch"
+  "note": "the primary ring's INDIRECT_BUFFER submit (64% Crackdown's sub_826BAD58): ring space, the packets, CP_RB_WPTR, the capture interface and ring callback. Any360: d3d_draw RingSubmit on D3dLayout (ring_write, capture_interface, ring_callback, direct_scratch_mask), the segment handed to the command processor directly (D6); declines more than one segment and the capture paths; bound in The Simpsons Game behind simpsons_ready_natives + simpsons_ring_natives; host_d3d_ring_tests; in game 420 -> 210 ns a call (2.0x), 5.9 command buffers a frame handed over, none through the ring (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
  {
   "name": "D3D_ApplyScissor",
@@ -1917,7 +1917,7 @@
   "titles": {
    "simpsons": "0x824574B8"
   },
-  "note": "not native: waits for the GPU's fence (75% Crackdown's sub_826BB4F0, bound there to a pacing hook, no native); a wait on the GPU, not a transform: its native is Any360's GPU wait (the step it loops on, sub_82452018, is native)"
+  "note": "not native: waits for the GPU's fence (75% Crackdown's sub_826BB4F0, bound there to a pacing hook in the title's repository, no Any360 native): the kick, then the runtime's GPU wait (sub_82451DE0, the step sub_82452018 native, sub_82451E10); a wait, not a transform: Any360's GPU wait is the native"
  },
  {
   "name": "D3D_BlockUntilIdle",
@@ -1927,7 +1927,7 @@
    "simpsons": "0x82458080",
    "codbo": "0x824A7490"
   },
-  "note": "not native: a fence written and waited for through BlockOnFence and the kick; follows those two"
+  "note": "not native: a fence written (two words at the cursor), BlockOnFence on it, then a spin on pending_segments (+11000) until 0; follows BlockOnFence (a wait on the GPU)"
  },
  {
   "name": "D3D_ChainSegment",
@@ -2113,11 +2113,11 @@
  {
   "name": "D3D_KickOff",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x824572F8"
   },
-  "note": "not native: Simpsons' segment submit (72% Crackdown's sub_826BB348, Any360's SegmentSubmit), whose native hard-codes Crackdown's device offsets (10872, 21300) and reaches the ring: needs those offsets in D3dLayout and a D5-style in-game check"
+  "note": "Simpsons' segment submit (72% Crackdown's sub_826BB348): the segment to AddCallsToPrimaryBuffer with nothing pending, else chained under the kernel's lock. Any360: d3d_draw SegmentSubmit on D3dLayout (pending_segments, segment_tag_mask 0x81000000), bound in The Simpsons Game behind simpsons_ready_natives + simpsons_ring_natives (declines with segments pending); host_d3d_ring_tests against its code line by line; in game 490 -> 240 ns a call (2.0x, its AddCallsToPrimaryBuffer included), nothing allocated (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
  {
   "name": "D3D_LinkShaders",
@@ -2205,7 +2205,7 @@
    "simpsons": "0x82457CC8",
    "codbo": "0x824A71E0"
   },
-  "note": "not native: the kick (88% Crackdown's sub_826BB408, bound there only to a capture hook); closes, submits and reopens the command buffer's segment under the kernel's lock: ring work the self-test may not reach"
+  "note": "not native: the kick (88% Crackdown's sub_826BB408, which Any360 leaves to the runtime there too): the pending segment's flush packets (sub_82457050), KickOff, SegmentClose, the frame's fence wait; the port's hand patch guards its result (two pages made writable): its callees SegmentClose, SegmentEnd and KickOff are native (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
  {
   "name": "D3D_RingSubmit",
@@ -2221,9 +2221,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826BB1A0"
+   "crackdown": "0x826BB1A0",
+   "simpsons": "0x82457B40"
   },
-  "note": "the kick's segment closed (its end packets, its submit) and the next one opened, or a new one from the allocator"
+  "note": "the kick's segment closed (its end packets, its submit) and the next one opened, or a new one from the allocator. Any360: d3d_draw SegmentClose on D3dLayout; The Simpsons Game: host_d3d_ring_tests against its code, in game 370 -> 290 ns a call (1.28x, its submit included) (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
  {
   "name": "D3D_SegmentEnd",
@@ -2231,9 +2232,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826BB0C0",
-   "tdu": "0x8267FE48"
+   "tdu": "0x8267FE48",
+   "simpsons": "0x82457210"
   },
-  "note": "a segment's end packets: INVALIDATE_STATE, the segment's end and count into the device's scratch (EVENT_WRITE_SHD)"
+  "note": "a segment's end packets: INVALIDATE_STATE, the segment's end and count into the device's scratch (EVENT_WRITE_SHD). Any360: d3d_draw SegmentEnd on D3dLayout; The Simpsons Game: self-test 0 different, 1.59x (PM4) / 1.43x (records), nothing allocated (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
  {
   "name": "D3D_SegmentSubmit",

@@ -71,6 +71,11 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_xdk_sides_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_xdk_sides_tests COMMAND host_xdk_sides_tests)
+    add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
+    target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_d3d_ring_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_d3d_ring_tests COMMAND host_d3d_ring_tests)
     # Any360's keys (hotkeys.h): one each, none of the runtime's, the numbered files they write.
     add_executable(host_hotkeys_tests tests/host_hotkeys_tests.cpp)
     target_include_directories(host_hotkeys_tests PRIVATE include)

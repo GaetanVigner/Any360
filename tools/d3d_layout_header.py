@@ -65,6 +65,8 @@ def test_values(data):
                   if e['reference'] < 0x80000000 and e['value'] < 0x80000000)
     out = {}
     for field, v in data.get('unknown_reference', {}).items():
+        if field.endswith('_mask'):
+            continue
         below = [r for r in read if r[0] <= v]
         if v < 0x80000000 and below:
             shift = below[-1][1] - below[-1][0]

@@ -1,0 +1,5 @@
+TSC 4.200 GHz
+SegmentEnd                  33840 calls: original 33840 calls median 40.0 ns, Any360 0 calls median 0.0 ns (0.00x)
+SegmentClose                67583 calls: original 33840 calls median 370.0 ns, Any360 33743 calls median 290.0 ns (1.28x)
+KickOff                    135168 calls: original 67510 calls median 490.0 ns, Any360 67658 calls median 240.0 ns (2.04x)
+AddCallsToPrimaryBuffer    135168 calls: original 67510 calls median 420.0 ns, Any360 67658 calls median 210.0 ns (2.00x)

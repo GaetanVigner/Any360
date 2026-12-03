@@ -914,6 +914,124 @@
     "sub_8244EF78"
    ],
    "reference": 4294967295
+  },
+  "segment_counter": {
+   "value": 10908,
+   "evidence": "read in the title's code: SegmentEnd's counter: lwz r6,10908(r11), written into the scratch and stored back + 2 (stw r10,10908(r11))",
+   "functions": [
+    "sub_82457210"
+   ],
+   "reference": 10780
+  },
+  "segment_start": {
+   "value": 14904,
+   "evidence": "read in the title's code: SegmentClose's segment start: lwz r30,14904(r31), set to the next segment's start (stw r11,14904(r31))",
+   "functions": [
+    "sub_82457B40"
+   ],
+   "reference": 14552
+  },
+  "segment_word": {
+   "value": 14896,
+   "evidence": "read in the title's code: SegmentEnd's word whose low 2 bits go into the end (lwz r8,14896(r11); clrlwi r5,r8,30; or r5,r5,r7)",
+   "functions": [
+    "sub_82457210"
+   ],
+   "reference": 14544
+  },
+  "segment_saved": {
+   "value": 13224,
+   "evidence": "read in the title's code: SegmentEnd saves the cursor at 13224 and the word at 13228 (stw r7,13224(r11); stw r8,13228(r11))",
+   "functions": [
+    "sub_82457210"
+   ],
+   "reference": 12952
+  },
+  "tiled_recording": {
+   "value": 13216,
+   "evidence": "read in the title's code: the tiled recording's word SegmentClose and the kick test before the plain path (lwz r11,13216(r31))",
+   "functions": [
+    "sub_82457B40",
+    "sub_82457CC8"
+   ],
+   "reference": 12944
+  },
+  "pending_segments": {
+   "value": 11000,
+   "evidence": "read in the title's code: KickOff's pending count (lwz/stw 11000(r30)); BlockUntilIdle spins until it is 0",
+   "functions": [
+    "sub_824572F8",
+    "sub_82458080"
+   ],
+   "reference": 10872
+  },
+  "segment_chain": {
+   "value": 13352,
+   "evidence": "read in the title's code: the chain SegmentClose hands KickOff in r8 (addi r8,r31,13352)",
+   "functions": [
+    "sub_82457B40",
+    "sub_82457CC8"
+   ],
+   "reference": 13000
+  },
+  "ring_write": {
+   "value": 10952,
+   "evidence": "read in the title's code: AddCallsToPrimaryBuffer's ring write index (lwz r29,10952(r26)), stored back and written to CP_RB_WPTR",
+   "functions": [
+    "sub_82456E68"
+   ],
+   "reference": 10824
+  },
+  "capture_interface": {
+   "value": 21508,
+   "evidence": "read in the title's code: the capture tool's interface (lwz r3,21508(r26): its vtable's +24, +28 called); SegmentEnd writes the scratch only when it is 0",
+   "functions": [
+    "sub_82456E68",
+    "sub_82457210"
+   ],
+   "reference": 21156
+  },
+  "ring_callback": {
+   "value": 21648,
+   "evidence": "read in the title's code: the ring callback AddCallsToPrimaryBuffer calls with each segment and after the write pointer (lwz r11,21648(r26); mtctr; bctrl)",
+   "functions": [
+    "sub_82456E68"
+   ],
+   "reference": 21296
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "evidence": "read in the title's code: query_flags' bit 1 (lbz 10941; rlwinm. r11,r11,0,30,30): the capture path in AddCallsToPrimaryBuffer, the scratch written at once in SegmentEnd (Crackdown's bit 2)",
+   "functions": [
+    "sub_82456E68",
+    "sub_82457210"
+   ],
+   "reference": 4
+  },
+  "no_segment_mask": {
+   "value": 32,
+   "evidence": "read in the title's code: query_flags' bit 5 (rlwinm. r11,r11,0,26,26): SegmentClose skips the end and the submit; the allocator sets it when it fails (Crackdown's bit 6)",
+   "functions": [
+    "sub_82456D60",
+    "sub_82457B40"
+   ],
+   "reference": 64
+  },
+  "top_round_mask": {
+   "value": 0,
+   "evidence": "read in the title's code: SegmentClose does not round segment_top (Crackdown's rounds it up to 4096 with a capture interface set)",
+   "functions": [
+    "sub_82457B40"
+   ],
+   "reference": 4095
+  },
+  "segment_tag_mask": {
+   "value": 2164260864,
+   "evidence": "read in the title's code: KickOff hands AddCallsToPrimaryBuffer (clrlwi r10,r27,8; oris r10,r10,33024) and AddCallsToPrimaryBuffer reads the dwords back with clrlwi r5,r10,8",
+   "functions": [
+    "sub_824572F8"
+   ],
+   "reference": 0
   }
  },
  "unknown": [

@@ -21,6 +21,8 @@
   "D3D_BeginVizQuery",
   "D3D_EndVizQuery",
   "D3DDevice_GpuBeginShaderConstantF4",
+  "D3D_KickOff",
+  "D3D_AddCallsToPrimaryBuffer",
   "D3D dirty constants",
   "D3D dirty words",
   "D3D set shader constants",
