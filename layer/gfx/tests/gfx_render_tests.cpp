@@ -148,6 +148,11 @@ bool OnDiagonal(uint32_t x, uint32_t y) { return x + (kSize - 1 - y) == kSize - 
 
 int main(int argc, char** argv) {
   std::setvbuf(stdout, nullptr, _IONBF, 0);  // the lines so far survive a crash
+  // Recording threads by the processors the process may run on: two from 2 to 11 (the small profile, a Steam Deck),
+  // four from 12, none on one.
+  CHECK(vk::VulkanRenderer::AutoRecordThreads(1) == 0 && vk::VulkanRenderer::AutoRecordThreads(2) == 2);
+  CHECK(vk::VulkanRenderer::AutoRecordThreads(8) == 2 && vk::VulkanRenderer::AutoRecordThreads(11) == 2);
+  CHECK(vk::VulkanRenderer::AutoRecordThreads(12) == 4 && vk::VulkanRenderer::AutoRecordThreads(16) == 4);
   vk::Device device;
   vk::DeviceOptions options;
   for (int i = 1; i < argc; ++i) {

@@ -214,7 +214,8 @@ class VulkanRenderer : public gfx::Renderer {
   // resolved texels in one texture would see them a frame apart.
   void SetLateResolveReads(bool on) { late_resolve_reads_ = on; }
   // A count for this machine: what its cores leave after the title's threads and the command processor's.
-  static uint32_t AutoRecordThreads();
+  // `allowed`: the processors the process may run on (0: not known, the machine's are counted).
+  static uint32_t AutoRecordThreads(uint32_t allowed = 0);
   uint32_t record_threads() const { return record_threads_; }
   // With recording threads, a thread of its own submits the batches (it waits for their chunks, records their render
   // passes around them): wait until everything flushed is on the queue, before using the queue otherwise (presenting).

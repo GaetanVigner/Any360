@@ -298,7 +298,7 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
     error = "renderer: " + s.renderer->last_error();
     return false;
   }
-  s.renderer->SetRecordThreads(vk::VulkanRenderer::AutoRecordThreads());
+  s.renderer->SetRecordThreads(vk::VulkanRenderer::AutoRecordThreads(host::UsageMeter::AllowedProcessors()));
   if (vk::TextureCache* textures = s.renderer->texture_cache()) textures->SetMemoryWatch(watch);
   s.renderer->SetMemoryWatch(watch);
 #if ANY360_BENCH_WINDOW

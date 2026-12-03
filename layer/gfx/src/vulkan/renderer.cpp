@@ -3829,12 +3829,11 @@ void VulkanRenderer::EndRendering() {
   GpuMark(batch(), current_piece_, kGpuOther);
 }
 
-uint32_t VulkanRenderer::AutoRecordThreads() {
-  // Measured on the replay bench, two recording threads take most of the gain (the preparation here is then the
-  // limit) and four the rest: two from 6 hardware threads on (8 on a Steam Deck), four from 12; fewer leave the
-  // cores to the title's threads and the command processor's.
-  const uint32_t hardware = std::max(1u, std::thread::hardware_concurrency());
-  return hardware >= 12 ? 4u : hardware >= 6 ? 2u : 0u;
+uint32_t VulkanRenderer::AutoRecordThreads(uint32_t allowed) {
+  // Four recording threads from 12 processors on, two below (one processor: none), counted on the processors the
+  // process may run on when the caller knows them, else on the machine's.
+  const uint32_t processors = allowed ? allowed : std::max(1u, std::thread::hardware_concurrency());
+  return processors >= 12 ? 4u : processors >= 2 ? 2u : 0u;
 }
 
 void VulkanRenderer::SetRecordThreads(uint32_t count) {
