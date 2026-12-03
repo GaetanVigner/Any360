@@ -74,7 +74,8 @@ constexpr uint32_t kRbDepthInfo = 0x2002, kPaScScreenScissorTl = 0x200E, kPaScSc
                    kRbColorControl = 0x2202, kPaSuScModeCntl = 0x2205, kPaClVteCntl = 0x2206, kPaSuVtxCntl = 0x2302,
                    kRbModeControl = 0x2208, kPaSuPolyOffsetFrontScale = 0x2380, kRbSurfaceInfo = 0x2000,
                    kSqProgramCntl = 0x2180, kSqContextMisc = 0x2181, kSqInterpolatorCntl = 0x2182, kVgtMaxVtxIndx = 0x2100, kVgtMinVtxIndx = 0x2101,
-                   kVgtIndxOffset = 0x2102, kVgtMultiPrimIbResetIndx = 0x2103;
+                   kVgtIndxOffset = 0x2102, kVgtMultiPrimIbResetIndx = 0x2103, kVgtOutputPathCntl = 0x2284,
+                   kVgtHosCntl = 0x2285, kVgtHosMaxTessLevel = 0x2286, kVgtHosMinTessLevel = 0x2287;
 constexpr uint32_t kRbColorInfo[4] = {0x2001, 0x2003, 0x2004, 0x2005};
 constexpr uint32_t kRbBlendControl[4] = {0x2201, 0x2209, 0x220A, 0x220B};
 // Bytes each constant buffer can hold (the most a shader can address).
@@ -325,6 +326,12 @@ VulkanRenderer::~VulkanRenderer() {
       if (module) f.vkDestroyShaderModule(d, module, nullptr);
     }
   }
+  for (VkShaderModule module : tess_vertex_modules_) {
+    if (module) f.vkDestroyShaderModule(d, module, nullptr);
+  }
+  for (VkShaderModule module : tess_control_modules_) {
+    if (module) f.vkDestroyShaderModule(d, module, nullptr);
+  }
   if (pool_) f.vkDestroyDescriptorPool(d, pool_, nullptr);
   for (auto& [key, layout] : pipeline_layouts_) f.vkDestroyPipelineLayout(d, layout, nullptr);
   for (auto& [key, layout] : texture_layouts_) f.vkDestroyDescriptorSetLayout(d, layout, nullptr);
@@ -375,7 +382,12 @@ bool VulkanRenderer::Initialize() {
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
   // Compute too: a memory-exporting vertex shader without rasterization runs as a compute dispatch.
-  const VkShaderStageFlags stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
+  // Tessellated draws: the translated vertex shader runs as the evaluation stage, the helper stages read the system
+  // constants.
+  const VkShaderStageFlags tess_stages =
+      device_.tessellation() ? VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT | VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT : 0;
+  const VkShaderStageFlags stages =
+      VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT | tess_stages;
   constant_alignment_ = std::max<uint32_t>(16, uint32_t(device_.properties().limits.minUniformBufferOffsetAlignment));
 
   // The translated shaders' layout (as the reference Vulkan backend builds it): shared memory, the five constant
@@ -387,7 +399,7 @@ bool VulkanRenderer::Initialize() {
     constant_bindings[i] = {i, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, 1, stages, nullptr};
   }
   constant_bindings[SpirvShaderTranslator::kConstantBufferFloatVertex].stageFlags =
-      VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
+      VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_COMPUTE_BIT | (tess_stages & VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT);
   constant_bindings[SpirvShaderTranslator::kConstantBufferFloatPixel].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
   info.bindingCount = SpirvShaderTranslator::kConstantBufferCount;
   info.pBindings = constant_bindings;
@@ -1772,7 +1784,9 @@ VkDescriptorSetLayout VulkanRenderer::TextureSetLayout(bool vertex, uint32_t tex
   VkDescriptorSetLayout& layout = texture_layouts_[{uint32_t(vertex), textures, samplers}];
   if (layout) return layout;
   std::vector<VkDescriptorSetLayoutBinding> bindings;
-  const VkShaderStageFlags stage = vertex ? VK_SHADER_STAGE_VERTEX_BIT : VK_SHADER_STAGE_FRAGMENT_BIT;
+  const VkShaderStageFlags stage =
+      vertex ? VK_SHADER_STAGE_VERTEX_BIT | (device_.tessellation() ? VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT : 0)
+             : VK_SHADER_STAGE_FRAGMENT_BIT;
   for (uint32_t i = 0; i < textures; ++i) bindings.push_back({i, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, stage, nullptr});
   for (uint32_t i = 0; i < samplers; ++i) bindings.push_back({textures + i, VK_DESCRIPTOR_TYPE_SAMPLER, 1, stage, nullptr});
   VkDescriptorSetLayoutCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
@@ -1905,7 +1919,7 @@ uint64_t VulkanRenderer::RecipeSettings() const {
 }
 
 void VulkanRenderer::RecordRecipe(const PipelineKey& key) {
-  if (pipeline_cache_path_.empty()) return;
+  if (pipeline_cache_path_.empty() || key.patch_control_points) return;
   const auto vs = module_sources_.find(key.vs_module);
   const auto ps = key.ps_module ? module_sources_.find(key.ps_module) : module_sources_.end();
   const auto layout = layout_counts_.find(key.layout);
@@ -2005,16 +2019,25 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
 }
 
 VkPipeline VulkanRenderer::CreatePipeline(const PipelineKey& key) {
-  VkPipelineShaderStageCreateInfo stages[2] = {{VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO},
-                                               {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO}};
-  stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-  stages[0].module = VkShaderModule(key.vs_module);
-  stages[0].pName = "main";
-  if (key.ps_module) {
-    stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-    stages[1].module = VkShaderModule(key.ps_module);
-    stages[1].pName = "main";
+  VkPipelineShaderStageCreateInfo stages[4];
+  uint32_t stage_count = 0;
+  auto add_stage = [&](VkShaderStageFlagBits stage, uint64_t module) {
+    stages[stage_count] = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO};
+    stages[stage_count].stage = stage;
+    stages[stage_count].module = VkShaderModule(module);
+    stages[stage_count++].pName = "main";
+  };
+  const bool tessellated = key.patch_control_points != 0;
+  if (tessellated) {
+    add_stage(VK_SHADER_STAGE_VERTEX_BIT, key.tess_vertex_module);
+    add_stage(VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT, key.tess_control_module);
+    add_stage(VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT, key.vs_module);
+  } else {
+    add_stage(VK_SHADER_STAGE_VERTEX_BIT, key.vs_module);
   }
+  if (key.ps_module) add_stage(VK_SHADER_STAGE_FRAGMENT_BIT, key.ps_module);
+  VkPipelineTessellationStateCreateInfo tessellation{VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO};
+  tessellation.patchControlPoints = key.patch_control_points;
   VkPipelineVertexInputStateCreateInfo vertex_input{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
   VkPipelineInputAssemblyStateCreateInfo assembly{VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO};
   assembly.topology = VkPrimitiveTopology(key.topology);
@@ -2076,8 +2099,9 @@ VkPipeline VulkanRenderer::CreatePipeline(const PipelineKey& key) {
   rendering.stencilAttachmentFormat = VkFormat(key.depth_format);
   rendering.viewMask = key.view_mask;
   VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO, &rendering};
-  info.stageCount = key.ps_module ? 2 : 1;
+  info.stageCount = stage_count;
   info.pStages = stages;
+  info.pTessellationState = tessellated ? &tessellation : nullptr;
   info.pVertexInputState = &vertex_input;
   info.pInputAssemblyState = &assembly;
   info.pViewportState = &viewport;
@@ -2219,9 +2243,45 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   // triangle lists (a, b, c, a, c, d), as the reference does without geometry shaders; line loops as line strips
   // back to their first vertex; point lists as two-triangle strips too, each the point's square of
   // PA_SU_POINT_SIZE (or the size the vertex shader writes), as the reference does without geometry shaders.
-  const bool rectangle_list = draw.primitive_type == 0x08, quad_list = draw.primitive_type == 0x0D,
+  // Tessellation (explicit major mode, VGT_OUTPUT_PATH_CNTL path_select 1): the patches go through a helper vertex
+  // shader and a control shader, the translated vertex shader runs as the evaluation stage on each domain point
+  // (VGT_HOS_CNTL tess_mode: 0 discrete, 1 continuous, 2 adaptive). Triangle and quad lists are lists of patches of
+  // their 3 or 4 control points' indices; triangle and quad patches (0x11, 0x12) give a patch index, or with adaptive
+  // tessellation a patch's edge factors (32-bit floats in the index buffer).
+  const bool tessellated = (draw.major_mode_explicit || draw.primitive_type >= 0x10) && (regs[kVgtOutputPathCntl] & 3) == 1;
+  const uint32_t tess_mode = regs[kVgtHosCntl] & 3;
+  rg::Shader::HostVertexShaderType tess_type = rg::Shader::HostVertexShaderType::kVertex;
+  uint32_t patch_points = 0;
+  if (tessellated) {
+    if (tess_mode < 2 && draw.primitive_type == 0x04) {
+      tess_type = rg::Shader::HostVertexShaderType::kTriangleDomainCPIndexed, patch_points = 3;
+    } else if (tess_mode < 2 && draw.primitive_type == 0x0D) {
+      tess_type = rg::Shader::HostVertexShaderType::kQuadDomainCPIndexed, patch_points = 4;
+    } else if (tess_mode < 3 && draw.primitive_type == 0x11) {
+      tess_type = rg::Shader::HostVertexShaderType::kTriangleDomainPatchIndexed, patch_points = tess_mode == 2 ? 3 : 1;
+    } else if (tess_mode < 3 && draw.primitive_type == 0x12) {
+      tess_type = rg::Shader::HostVertexShaderType::kQuadDomainPatchIndexed, patch_points = tess_mode == 2 ? 4 : 1;
+    } else {
+      Fail("tessellation mode " + std::to_string(tess_mode) + " of primitive type " + std::to_string(draw.primitive_type));
+      return;
+    }
+    if (!device_.tessellation()) {
+      Fail("tessellation: no tessellation shaders on this device");
+      return;
+    }
+    if (tess_mode == 2 && (draw.source == DrawSource::kAuto || !draw.index_32 || !device_.full_draw_index_uint32())) {
+      Fail("adaptive tessellation without 32-bit edge factors");
+      return;
+    }
+  }
+  const bool tess_quads = tess_type == rg::Shader::HostVertexShaderType::kQuadDomainCPIndexed ||
+                          tess_type == rg::Shader::HostVertexShaderType::kQuadDomainPatchIndexed;
+  const bool tess_patch_indexed = tess_type == rg::Shader::HostVertexShaderType::kTriangleDomainPatchIndexed ||
+                                  tess_type == rg::Shader::HostVertexShaderType::kQuadDomainPatchIndexed;
+  const bool rectangle_list = draw.primitive_type == 0x08, quad_list = draw.primitive_type == 0x0D && !tessellated,
              line_loop = draw.primitive_type == 0x0C, point_list = draw.primitive_type == 0x01;
-  const VkPrimitiveTopology topology = rectangle_list || point_list ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP
+  const VkPrimitiveTopology topology = tessellated ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST
+                                       : rectangle_list || point_list ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP
                                        : quad_list    ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
                                        : line_loop    ? VK_PRIMITIVE_TOPOLOGY_LINE_STRIP
                                                       : Topology(draw.primitive_type);
@@ -2254,7 +2314,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   }
   // Rectangle lists are not polygons (the reference's draw_util): never culled, always front-facing. Culled as the
   // triangles they are drawn as, a clockwise one vanished (Mirror's Edge's depth restore before its light volumes).
-  const bool polygonal = IsPolygonal(topology) && !point_list && !rectangle_list;
+  const bool polygonal = tessellated || (IsPolygonal(topology) && !point_list && !rectangle_list);
   // Primitive reset (PA_SU_SC_MODE_CNTL multi_prim_ib_ena, VGT_MULTI_PRIM_IB_RESET_INDX): strips of DMA indices are
   // cut at the reset index, as the reference does (16-bit indices only when the reset index fits in 16 bits).
   const uint32_t reset_index = regs[kVgtMultiPrimIbResetIndx];
@@ -2296,7 +2356,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
                                       uint64_t(clip_planes) << 3 | uint64_t(clip_cull) << 9 |
                                       uint64_t(guest_msaa) << 10 | uint64_t(regs[kSqInterpolatorCntl] >> 16) << 12 |
                                       uint64_t(alpha_tested) << 28 | uint64_t(alpha_to_coverage) << 29 |
-                                      uint64_t(textures_unsigned) << 30};
+                                      uint64_t(textures_unsigned) << 30 | uint64_t(tess_type) << 31 |
+                                      uint64_t(tessellated ? tess_mode : 0) << 36};
   const bool shaders_known = shader_memo_.valid && std::memcmp(shader_memo_.key, shader_key, sizeof(shader_key)) == 0;
   TranslatedShader* vs = shaders_known ? shader_memo_.vs : GetShader(*draw.vertex_shader);
   TranslatedShader* ps = shaders_known ? shader_memo_.ps : wants_ps ? GetShader(*draw.pixel_shader) : nullptr;
@@ -2336,9 +2397,11 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   }
   SpirvShaderTranslator::Modification vs_modification(translator_->GetDefaultVertexShaderModification(
       vs->shader->GetDynamicAddressableRegisterCount(program_cntl.vs_num_reg),
-      rectangle_list ? rg::Shader::HostVertexShaderType::kRectangleListAsTriangleStrip
-      : point_list   ? rg::Shader::HostVertexShaderType::kPointListAsTriangleStrip
-                     : rg::Shader::HostVertexShaderType::kVertex));
+      tessellated      ? tess_type
+      : rectangle_list ? rg::Shader::HostVertexShaderType::kRectangleListAsTriangleStrip
+      : point_list     ? rg::Shader::HostVertexShaderType::kPointListAsTriangleStrip
+                       : rg::Shader::HostVertexShaderType::kVertex));
+  if (tessellated) vs_modification.vertex.tessellation_mode = tess_mode;
   vs_modification.vertex.interpolator_mask = interpolators;
   vs_modification.vertex.user_clip_plane_count = uint32_t(std::popcount(clip_planes));
   vs_modification.vertex.user_clip_plane_cull = clip_planes ? clip_cull : 0;
@@ -2520,7 +2583,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   bool extent_known = false;
   int32_t extent_bottom = INT32_MAX;
   DrawCover cover;
-  if ((regs[kPaClClipCntl] >> 16) & 1) {
+  if (((regs[kPaClClipCntl] >> 16) & 1) && !tessellated) {
     const uint32_t window_br = regs[kPaScWindowScissorBr], screen_br = regs[kPaScScreenScissorBr];
     const bool offset = !(regs[kPaScWindowScissorTl] >> 31);
     const int32_t scissor_right = std::min(int32_t(window_br & 0x3FFF) + (offset ? offset_x : 0), int32_t(screen_br & 0x7FFF));
@@ -2672,6 +2735,19 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   key.depth_format = depth_surface ? depth_format_ : VK_FORMAT_UNDEFINED;
   key.samples = uint32_t(pass_samples);
   key.view_mask = as_views ? 0b11u : 0u;
+  if (tessellated) {
+    if (as_views && !device_.multiview_tessellation()) {
+      Fail("tessellation in a 2x MSAA pass drawn as views: no multiview tessellation on this device");
+      return;
+    }
+    key.patch_control_points = patch_points;
+    key.tess_vertex_module = uint64_t(TessellationModule(false, false, false, tess_mode == 2));
+    key.tess_control_module = uint64_t(TessellationModule(true, tess_quads, tess_patch_indexed, tess_mode == 2));
+    if (!key.tess_vertex_module || !key.tess_control_module) {
+      Fail("tessellation shaders");
+      return;
+    }
+  }
   for (uint32_t i = 0; i < 4; ++i) {
     key.color_formats[i] = colors[i] ? colors[i]->image.format : VK_FORMAT_UNDEFINED;
     key.blend_controls[i] = colors[i] ? (regs[kRbBlendControl[i]] & 0x1FFF1FFF) : kNoBlending;
@@ -2822,6 +2898,11 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   system->vertex_base_index = int32_t(regs[kVgtIndxOffset]);
   system->vertex_index_min = regs[kVgtMinVtxIndx];
   system->vertex_index_max = regs[kVgtMaxVtxIndx];
+  // Tessellation factors: VGT_HOS_MIN_TESS_LEVEL / VGT_HOS_MAX_TESS_LEVEL + 1.
+  if (tessellated) {
+    system->tessellation_factor_range_min = AsFloat(regs[kVgtHosMinTessLevel]) + 1.0f;
+    system->tessellation_factor_range_max = AsFloat(regs[kVgtHosMaxTessLevel]) + 1.0f;
+  }
   // A rectangle or point list's vertex shader loads its guest indices itself (from the strip vertex it runs for).
   if ((rectangle_list || point_list) && draw.source == DrawSource::kDma) {
     system->flags |= SpirvShaderTranslator::kSysFlag_ComputeOrPrimitiveVertexIndexLoad;
@@ -6132,6 +6213,37 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
 
 std::vector<uint32_t> BuildGammaShader();  // gamma_shader.cpp
 std::vector<uint32_t> BuildDepthCopyShader();  // depth_shader.cpp
+struct TessellationConstants {
+  uint32_t set, binding;
+  uint32_t vertex_base_index, vertex_index_min, vertex_index_max, factor_min, factor_max;
+};
+std::vector<uint32_t> BuildTessellationVertexShader(bool adaptive, const TessellationConstants& constants);  // tess_shader.cpp
+std::vector<uint32_t> BuildTessellationControlShader(bool quads, bool adaptive, uint32_t inputs, uint32_t outputs,
+                                                     const TessellationConstants& constants);
+
+VkShaderModule VulkanRenderer::TessellationModule(bool control, bool quads, bool patch_indexed, bool adaptive) {
+  VkShaderModule& module = control ? tess_control_modules_[uint32_t(quads) << 2 | uint32_t(patch_indexed) << 1 | uint32_t(adaptive)]
+                                   : tess_vertex_modules_[uint32_t(adaptive)];
+  if (module) return module;
+  using SC = SpirvShaderTranslator::SystemConstants;
+  const TessellationConstants constants{SpirvShaderTranslator::kDescriptorSetConstants,
+                                        SpirvShaderTranslator::kConstantBufferSystem,
+                                        uint32_t(offsetof(SC, vertex_base_index)),
+                                        uint32_t(offsetof(SC, vertex_index_min)),
+                                        uint32_t(offsetof(SC, vertex_index_max)),
+                                        uint32_t(offsetof(SC, tessellation_factor_range_min)),
+                                        uint32_t(offsetof(SC, tessellation_factor_range_max))};
+  const uint32_t corners = quads ? 4 : 3;
+  const uint32_t inputs = adaptive ? corners : patch_indexed ? 1 : corners;
+  const uint32_t outputs = adaptive || patch_indexed ? 1 : corners;
+  const std::vector<uint32_t> code = control ? BuildTessellationControlShader(quads, adaptive, inputs, outputs, constants)
+                                             : BuildTessellationVertexShader(adaptive, constants);
+  VkShaderModuleCreateInfo info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+  info.codeSize = code.size() * 4;
+  info.pCode = code.data();
+  if (device_.fn().vkCreateShaderModule(device_.device(), &info, nullptr, &module) != VK_SUCCESS) module = VK_NULL_HANDLE;
+  return module;
+}
 std::vector<uint32_t> BuildScaleShader();      // scale_shader.cpp
 std::vector<uint32_t> BuildDepthWordShader();  // depth_word_shader.cpp
 

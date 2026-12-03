@@ -322,6 +322,283 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: quad list: %u of %u pixels\n", p.Count(color), kSize * kSize);
     CHECK(p.Count(color) == kSize * kSize);
   }
+  // Tessellation (VGT_OUTPUT_PATH_CNTL path_select 1, VGT_HOS_CNTL tess_mode, VGT_HOS_MAX/MIN_TESS_LEVEL): the vertex
+  // shader runs on the domain points. It places a domain point (u, v) at x = 2u - 1, y = 8u(1 - u)v - 1 and adds the
+  // vertex its control point or patch index fetches: (0, 0, 0.5, 1) at index 5, zero elsewhere (w 0: nothing drawn).
+  // A patch's corners all land on y = -1: drawn without tessellation it covers nothing. The quad domain is a lens under
+  // the parabola y = 8u(1 - u) - 1 (apex (0, 1)), drawn as the polyline of its top edge's segments; the triangle domain
+  // (v <= 1 - u) the area under y = 8u(1 - u)^2 - 1.
+  {
+    const uint32_t elements = kVertices + 0x5000, tess_indices = kIndices + 0x600;
+    for (uint32_t i = 0; i < 8; ++i) {
+      for (uint32_t c = 0; c < 4; ++c) SetBig(elements + 16 * i + 4 * c, Bits(i == 5 ? (c == 2 ? 0.5f : c == 3 ? 1.0f : 0.0f) : 0.0f));
+    }
+    // r0.[u] and r0.[v]: the domain location's components; the index fetched from r[index_reg].[index_comp].
+    auto lens_shader = [](uint32_t u, uint32_t v, uint32_t index_reg, uint32_t index_comp) {
+      using V = uc::AluVectorOpcode;
+      auto all = [](uint32_t comp) {
+        uint32_t s = 0;
+        for (uint32_t i = 0; i < 4; ++i) s |= ((comp - i) & 3) << (2 * i);
+        return s;
+      };
+      std::vector<uint32_t> code;
+      t::PushVertexFetch(code, 4, index_reg, 0, rex::graphics::xenos::VertexFormat::k_32_32_32_32_FLOAT, 4, 0);
+      code[code.size() - 3] |= index_comp << 30;
+      const t::AluOperand r0{0, true}, r2{2, true}, r4{4, true}, r5{5, true}, r6{6, true};
+      t::Alu a;
+      a.vector = V::kMad, a.vector_mask = 0xF, a.dest = 2, a.src1 = r0, a.src2 = {0, false}, a.src3 = {1, false};
+      t::PushAlu(code, a);  // r2 = 1 - r0
+      a = {};
+      a.vector = V::kMul, a.vector_mask = 0xF, a.dest = 2, a.src1 = r0, a.src2 = r2;
+      t::PushAlu(code, a);  // r2 = r0 (1 - r0)
+      a = {};
+      a.vector = V::kMul, a.vector_mask = 0b0010, a.dest = 6, a.src1 = r2, a.src2 = r0;
+      a.src1_swizzle = all(u), a.src2_swizzle = all(v);
+      t::PushAlu(code, a);  // r6.y = u (1 - u) v
+      a = {};
+      a.vector = V::kMax, a.vector_mask = 0b0001, a.dest = 6, a.src1 = r0, a.src2 = r0;
+      a.src1_swizzle = all(u), a.src2_swizzle = all(u);
+      t::PushAlu(code, a);  // r6.x = u
+      a = {};
+      a.vector = V::kMad, a.vector_mask = 0xF, a.dest = 5, a.src1 = r6, a.src2 = {2, false}, a.src3 = {3, false};
+      t::PushAlu(code, a);  // r5 = (2u - 1, 8 u (1 - u) v - 1, 0, 0)
+      a = {};
+      a.vector = V::kAdd, a.vector_mask = 0xF, a.dest = uint32_t(uc::ExportRegister::kVSPosition), a.is_export = true;
+      a.src1 = r5, a.src2 = r4;
+      t::PushAlu(code, a);
+      return t::BuildCfShader({t::CfAlloc(uc::AllocType::kVsPosition, 0), t::CfExec(uc::ControlFlowOpcode::kExec, 2, 6, 0b1),
+                               t::CfExec(uc::ControlFlowOpcode::kExecEnd, 8, 1, 0)},
+                              code);
+    };
+    // Vertex constants c0-c3.
+    auto lens_constants = [&] {
+      s.Put({Type3(pm4::SET_CONSTANT, 17), 0u << 16 | 0, Bits(-1), Bits(-1), Bits(-1), Bits(-1), Bits(1), Bits(1), Bits(1),
+             Bits(1), Bits(2), Bits(8), Bits(0), Bits(0), Bits(-1), Bits(-1), Bits(0), Bits(0)});
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, elements | 3, 2u | 32u << 2});
+    };
+    auto tessellation = [&](uint32_t mode, float max_level, float min_level) {
+      s.Put({Type0(0x2284, 4), 1u, mode, Bits(max_level), Bits(min_level)});
+    };
+    auto set16 = [&](std::initializer_list<uint16_t> values) {
+      uint32_t at = tess_indices;
+      for (uint16_t value : values) {
+        const uint16_t big = uint16_t(value << 8 | value >> 8);
+        std::memcpy(g_memory + at, &big, 2);
+        at += 2;
+      }
+    };
+    auto set_factors = [&](std::initializer_list<float> factors) {
+      uint32_t at = tess_indices;
+      for (float factor : factors) SetBig(at, Bits(factor)), at += 4;
+    };
+    // NDC -> the pixel there (y up).
+    auto at = [](const Pixels& p, float x, float y) {
+      return p.At(uint32_t((x + 1.0f) * kSize / 2), uint32_t((1.0f - y) * kSize / 2));
+    };
+    const uint32_t color = Rgba(30, 140, 230, 255);
+    auto tess_draw = [&](const char* name, uint32_t shader_u, uint32_t shader_v, uint32_t index_reg, uint32_t index_comp,
+                         const std::function<void()>& draw) {
+      return scenario(name, nullptr, [&] {
+        s.Shader(0, lens_shader(shader_u, shader_v, index_reg, index_comp));
+        lens_constants();
+        s.Color(30, 140, 230, 255);
+        draw();
+        s.Put({Type0(0x2284, 4), 0u, 0u, 0u, 0u});
+        s.Shader(0, t::BuildFetchPositionShader());
+      });
+    };
+    struct Check {
+      float x, y;
+      bool lit;
+    };
+    auto check = [&](const char* name, const Pixels& p, std::initializer_list<Check> checks) {
+      uint32_t wrong = 0;
+      for (const Check& c : checks) wrong += (at(p, c.x, c.y) == color) != c.lit;
+      std::printf("gfx_render_tests: %s: %u pixels, %u of %zu checks wrong\n", name, p.Count(color), wrong, checks.size());
+      CHECK(wrong == 0);
+      return p.Count(color);
+    };
+    // The lens: the apex and the curve's inside well under it lit; above the curve and outside x unlit.
+    const std::initializer_list<Check> lens_fine = {{0.0f, 0.9f, true},  {-0.5f, 0.3f, true},  {0.5f, 0.3f, true},
+                                                    {0.0f, -0.9f, true}, {-0.5f, 0.75f, false}, {0.5f, 0.75f, false},
+                                                    {-0.9f, 0.5f, false}};
+    // Quad lists (tess_mode 1, continuous): DMA indices 5, 6, 7, 8; r0.xy = (u, v), r0.z the first control point.
+    set16({5, 6, 7, 8});
+    Pixels p = tess_draw("tessellation:quad list continuous", 0, 1, 0, 2, [&] {
+      tessellation(1, 14.0f, 0.0f);
+      s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u << 16 | 1u << 8 | 0u << 6 | 13u, tess_indices, 1u << 30 | 4u});
+    });
+    check("tessellation:quad list continuous", p, lens_fine);
+    // Factor 2.5 (VGT_HOS_MAX_TESS_LEVEL 1.5, + 1): discrete rounds to 3 equal segments (the top edge flat at
+    // y = 7/9 over x = -1/3 ... 1/3), continuous (fractional even) to 4 with a point at the apex.
+    const std::initializer_list<Check> apex = {{-0.03f, 0.89f, true}, {0.03f, 0.89f, true}, {0.0f, 0.0f, true}};
+    const std::initializer_list<Check> flat = {{-0.03f, 0.89f, false}, {0.03f, 0.89f, false}, {0.0f, 0.0f, true},
+                                               {0.0f, 0.7f, true}};
+    p = tess_draw("tessellation:quad list continuous 2.5", 0, 1, 0, 2, [&] {
+      tessellation(1, 1.5f, 0.0f);
+      s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u << 16 | 1u << 8 | 0u << 6 | 13u, tess_indices, 1u << 30 | 4u});
+    });
+    check("tessellation:quad list continuous 2.5", p, apex);
+    p = tess_draw("tessellation:quad list discrete 2.5", 0, 1, 0, 2, [&] {
+      tessellation(0, 1.5f, 0.0f);
+      s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u << 16 | 1u << 8 | 0u << 6 | 13u, tess_indices, 1u << 30 | 4u});
+    });
+    check("tessellation:quad list discrete 2.5", p, flat);
+    // Culling (PA_SU_SC_MODE_CNTL cull_front / cull_back): the lens is drawn by exactly one of them.
+    uint32_t culled[2];
+    for (uint32_t cull = 0; cull < 2; ++cull) {
+      p = tess_draw("tessellation:quad list culled", 0, 1, 0, 2, [&] {
+        s.Reg(kPaSuScModeCntl, 1u << cull);
+        tessellation(1, 14.0f, 0.0f);
+        s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u << 16 | 1u << 8 | 0u << 6 | 13u, tess_indices, 1u << 30 | 4u});
+      });
+      culled[cull] = p.Count(color);
+    }
+    std::printf("gfx_render_tests: tessellation:culling: cull front %u, cull back %u pixels\n", culled[0], culled[1]);
+    CHECK((culled[0] == 0) != (culled[1] == 0));
+    // Triangle lists (tess_mode 0 and 1): r0.xyz the barycentric location, r1.xyz the control points; (u, v) = (r0.y,
+    // r0.x). Lit under the curve's top (u = 1/3: y = 0.185), unlit above it and right of its fall.
+    const std::initializer_list<Check> triangle = {{-0.33f, -0.2f, true}, {-0.6f, -0.5f, true}, {-0.33f, 0.5f, false},
+                                                   {0.6f, -0.4f, false}, {0.0f, 0.4f, false}};
+    set16({5, 6, 7});
+    for (uint32_t mode = 0; mode < 2; ++mode) {
+      const char* name = mode ? "tessellation:triangle list continuous" : "tessellation:triangle list discrete";
+      p = tess_draw(name, 1, 0, 1, 0, [&] {
+        tessellation(mode, 14.0f, 0.0f);
+        s.Put({Type3(pm4::DRAW_INDX, 4), 0, 3u << 16 | 1u << 8 | 0u << 6 | kTriangleList, tess_indices, 1u << 30 | 3u});
+      });
+      check(name, p, triangle);
+    }
+    // Quad and triangle patches (0x12, 0x11; explicit major mode by the type), continuous: an auto index, moved to 5
+    // by VGT_INDX_OFFSET (the patch index is r0.x for quads, r1.x for triangles; quads' (u, v) = r0.yz).
+    p = tess_draw("tessellation:quad patch continuous", 1, 2, 0, 0, [&] {
+      tessellation(1, 14.0f, 0.0f);
+      s.Reg(0x2102, 5);
+      s.DrawAuto(0x12, 1);
+      s.Reg(0x2102, 0);
+    });
+    check("tessellation:quad patch continuous", p, lens_fine);
+    p = tess_draw("tessellation:triangle patch continuous", 1, 0, 1, 0, [&] {
+      tessellation(1, 14.0f, 0.0f);
+      s.Reg(0x2102, 5);
+      s.DrawAuto(0x11, 1);
+      s.Reg(0x2102, 0);
+    });
+    check("tessellation:triangle patch continuous", p, triangle);
+    // Adaptive (tess_mode 2): a patch's edge factors are 32-bit floats in the index buffer (8-in-32), each + 1 and
+    // clamped to the levels + 1. The quad's top edge (v = 1) takes its third factor. Top factor 1 (2 segments): the
+    // diamond under the apex, unlit at u = 1/4 above y = 0; 14 (15 segments): the parabola; every factor 14 with
+    // VGT_HOS_MAX_TESS_LEVEL 1: clamped to 2.
+    const std::initializer_list<Check> diamond = {{0.0f, 0.9f, true}, {-0.5f, 0.25f, false}, {0.5f, 0.25f, false},
+                                                  {-0.5f, -0.25f, true}};
+    const std::initializer_list<Check> curve = {{0.0f, 0.9f, true}, {-0.5f, 0.25f, true}, {0.5f, 0.25f, true}};
+    struct Adaptive {
+      const char* name;
+      std::initializer_list<float> factors;
+      float max_level;
+      std::initializer_list<Check> checks;
+    };
+    const Adaptive adaptive[] = {{"tessellation:quad patch adaptive top 1", {14, 14, 1, 14}, 14.0f, diamond},
+                                 {"tessellation:quad patch adaptive top 14", {1, 1, 14, 1}, 14.0f, curve},
+                                 {"tessellation:quad patch adaptive clamped", {14, 14, 14, 14}, 1.0f, diamond}};
+    for (const Adaptive& c : adaptive) {
+      set_factors(c.factors);
+      p = tess_draw(c.name, 1, 2, 0, 0, [&] {
+        tessellation(2, c.max_level, 0.0f);
+        s.Reg(0x2102, 5);
+        s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u << 16 | 1u << 11 | 0u << 6 | 0x12u, tess_indices, 2u << 30 | 4u});
+        s.Reg(0x2102, 0);
+      });
+      check(c.name, p, c.checks);
+    }
+    // Triangle patch, adaptive: every factor 14.
+    set_factors({14, 14, 14});
+    p = tess_draw("tessellation:triangle patch adaptive", 1, 0, 1, 0, [&] {
+      tessellation(2, 14.0f, 0.0f);
+      s.Reg(0x2102, 5);
+      s.Put({Type3(pm4::DRAW_INDX, 4), 0, 3u << 16 | 1u << 11 | 0u << 6 | 0x11u, tess_indices, 2u << 30 | 3u});
+      s.Reg(0x2102, 0);
+    });
+    check("tessellation:triangle patch adaptive", p, triangle);
+    // The triangle's curved edge (T.x = 0) takes its second factor: 1 there (2 segments, the polyline through (0, 0)),
+    // 14 elsewhere: unlit at (-1/3, -0.1), under the curve but above the polyline.
+    set_factors({14, 1, 14});
+    p = tess_draw("tessellation:triangle patch adaptive curved edge 1", 1, 0, 1, 0, [&] {
+      tessellation(2, 14.0f, 0.0f);
+      s.Reg(0x2102, 5);
+      s.Put({Type3(pm4::DRAW_INDX, 4), 0, 3u << 16 | 1u << 11 | 0u << 6 | 0x11u, tess_indices, 2u << 30 | 3u});
+      s.Reg(0x2102, 0);
+    });
+    check("tessellation:triangle patch adaptive curved edge 1", p,
+          {{-0.33f, -0.1f, false}, {0.0f, -0.5f, true}, {-0.6f, -0.7f, true}, {0.0f, 0.4f, false}});
+    // VGT_HOS_MIN_TESS_LEVEL 14: every factor 0 raised to 15, the curve.
+    set_factors({0, 0, 0, 0});
+    p = tess_draw("tessellation:quad patch adaptive min clamped", 1, 2, 0, 0, [&] {
+      tessellation(2, 14.0f, 14.0f);
+      s.Reg(0x2102, 5);
+      s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u << 16 | 1u << 11 | 0u << 6 | 0x12u, tess_indices, 2u << 30 | 4u});
+      s.Reg(0x2102, 0);
+    });
+    check("tessellation:quad patch adaptive min clamped", p, curve);
+    // 2x MSAA drawn as views: a rectangle from x = -1 to a vertical edge at window x 32.6 (between pixel 32's samples,
+    // 32.25 and 32.75), tessellated (x = 1.01875u - 1, y = 2v - 1) and drawn plain: the same samples, a sample row lit
+    // and the other not in column 32 (each view at its own sample's offset).
+    {
+      const float x1 = 0.01875f;
+      const float rect[4][4] = {{-1, -1, 0.5f, 1}, {x1, -1, 0.5f, 1}, {-1, 1, 0.5f, 1}, {x1, 1, 0.5f, 1}};
+      const uint32_t rect_vertices = kVertices + 0x5100;
+      for (uint32_t i = 0; i < 4; ++i) {
+        for (uint32_t c = 0; c < 4; ++c) SetBig(rect_vertices + 16 * i + 4 * c, Bits(rect[i][c]));
+      }
+      auto setup_2x = [&] {
+        s.Reg(0x2000, 64u | 1u << 16);
+        s.Reg(0x2302, 1);
+        s.Put({Type0(0x210F, 6), Bits(32), Bits(32), Bits(-16), Bits(16), Bits(1), Bits(0)});
+        s.Put({Type0(0x200E, 2), 0, 32u << 16 | 64u});
+        s.Put({Type0(0x2080, 3), 0, 0, 32u << 16 | 64u});
+        s.Color(30, 140, 230, 255);
+      };
+      Pixels plain = scenario("tessellation:2x plain", nullptr, [&] {
+        setup_2x();
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect_vertices | 3, 2u | 16u << 2});
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2302, 0);
+      });
+      std::vector<uint32_t> rect_code;
+      t::PushVertexFetch(rect_code, 4, 0, 0, rex::graphics::xenos::VertexFormat::k_32_32_32_32_FLOAT, 4, 0);
+      rect_code[rect_code.size() - 3] |= 2u << 30;
+      t::Alu a;
+      a.vector = uc::AluVectorOpcode::kMad, a.vector_mask = 0xF, a.dest = 5, a.src1 = {0, true}, a.src2 = {2, false};
+      a.src3 = {3, false};
+      t::PushAlu(rect_code, a);
+      a = {};
+      a.vector = uc::AluVectorOpcode::kAdd, a.vector_mask = 0xF, a.dest = uint32_t(uc::ExportRegister::kVSPosition);
+      a.is_export = true, a.src1 = {5, true}, a.src2 = {4, true};
+      t::PushAlu(rect_code, a);
+      set16({5, 6, 7, 8});
+      Pixels tess = scenario("tessellation:2x as views", nullptr, [&] {
+        setup_2x();
+        s.Shader(0, t::BuildCfShader({t::CfAlloc(uc::AllocType::kVsPosition, 0),
+                                      t::CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 3, 0b1)},
+                                     rect_code));
+        s.Put({Type3(pm4::SET_CONSTANT, 9), 0u << 16 | 8, Bits(1.0f + x1), Bits(2), Bits(0), Bits(0), Bits(-1), Bits(-1),
+               Bits(0), Bits(0)});
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, elements | 3, 2u | 32u << 2});
+        tessellation(1, 3.0f, 0.0f);
+        s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u << 16 | 1u << 8 | 0u << 6 | 13u, tess_indices, 1u << 30 | 4u});
+        s.Put({Type0(0x2284, 4), 0u, 0u, 0u, 0u});
+        s.Reg(0x2302, 0);
+        s.Shader(0, t::BuildFetchPositionShader());
+      });
+      uint32_t column_lit = 0, differ = 0;
+      for (uint32_t y = 0; y < kSize; ++y) column_lit += plain.At(32, y) == color;
+      for (uint32_t i = 0; i < kSize * kSize; ++i) differ += plain.data[i] != tess.data[i];
+      std::printf("gfx_render_tests: tessellation:2x as views: %u samples, %u differ from the plain draw (%u of %u "
+                  "column 32 samples lit)\n",
+                  tess.Count(color), differ, column_lit, kSize);
+      CHECK(differ == 0 && column_lit == kSize / 2 && tess.Count(color) == 32 * kSize + kSize / 2);
+    }
+  }
   // MSAA as samples: a full-target quad drawn with RB_SURFACE_INFO at 4x MSAA and pitch 32 (a 32x32 viewport and
   // scissor) covers the 64x64 samples of the same EDRAM, the 1x surface of pitch 64.
   {

@@ -90,8 +90,8 @@
  },
  "gpu": {
   "total": 323,
-  "native": 284,
-  "reference": 32,
+  "native": 285,
+  "reference": 31,
   "by_family": {
    "command processor": {
     "native": 43,
@@ -102,8 +102,7 @@
     "reference": 8
    },
    "render features": {
-    "native": 54,
-    "reference": 1
+    "native": 55
    },
    "render target formats": {
     "native": 14

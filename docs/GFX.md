@@ -902,3 +902,63 @@ directory, which depends on how the title was started and is read-only where a t
 `/usr`). Without user data (tool mode) the folders are relative to the working directory, as before
 (`TitleDataFolder`, hotkeys.h). Tests: `host_hotkeys_tests` (one key each,
 none of the runtime's, the numbered files).
+
+### Tessellation (2026-12-03)
+
+A draw is tessellated in explicit major mode (`VGT_DRAW_INITIATOR` major mode, or a primitive type from 0x10) with
+`VGT_OUTPUT_PATH_CNTL` path_select 1; `VGT_HOS_CNTL` tess_mode chooses discrete (0), continuous (1) or adaptive (2).
+The modes the reference draws, and only those (anything else fails the draw with its mode and type):
+
+| Primitive type | tess_mode | Translated vertex shader | Control points a patch |
+|---|---|---|---|
+| kTriangleList (4) | 0, 1 | `kTriangleDomainCPIndexed` | 3 |
+| kQuadList (13) | 0, 1 | `kQuadDomainCPIndexed` | 4 |
+| kTrianglePatch (0x11) | 0, 1 / 2 | `kTriangleDomainPatchIndexed` | 1 / 3 edge factors |
+| kQuadPatch (0x12) | 0, 1 / 2 | `kQuadDomainPatchIndexed` | 1 / 4 edge factors |
+
+The pipeline is a patch list of four stages: a helper vertex shader, a control shader, the title's vertex shader
+translated as the evaluation stage (the vendored translator's domain variants: equal spacing for discrete, fractional
+even otherwise, clockwise), and the pixel shader. The helper stages are built with the vendored SPIR-V builder
+(`layer/gfx/src/vulkan/tess_shader.cpp`), the way the depth copy is, and read the system constants:
+
+- the vertex shader turns each index into a float: the index plus `VGT_INDX_OFFSET`, 24 bits, clamped to
+  `VGT_MIN_VTX_INDX`/`VGT_MAX_VTX_INDX`. With adaptive tessellation the index buffer holds 32-bit IEEE floats (one a
+  patch edge, 8-in-32 like any 32-bit index): the value is the float + 1, clamped to `VGT_HOS_MIN_TESS_LEVEL` + 1 ...
+  `VGT_HOS_MAX_TESS_LEVEL` + 1. The indices reach it already in host order (the batch's index copy swaps them), so
+  it swaps nothing;
+- the control shader writes the patch's control point indices, or its patch index (adaptive: the primitive index plus
+  the offset, clamped), and the levels: `VGT_HOS_MAX_TESS_LEVEL` + 1 on every edge and inside for discrete and
+  continuous; for adaptive the edge factors (triangles: outer = factors 1, 2, 0, inner = their least; quads: outer =
+  factors 3, 0, 1, 2, inner = the least of 2 and 0, of 1 and 3).
+
+The device enables `tessellationShader`, and `multiviewTessellationShader` where it has it; the translated
+evaluation stage reads the view index like the vertex stage (the second view's NDC offset, a 2x pass drawn as views). The constant, shared
+memory and vertex texture bindings are visible to the evaluation stage, the system constants to the control stage.
+A tessellated draw fails, rather than drawing something else, on a device without tessellation shaders, in a 2x pass
+drawn as views without multiview tessellation, and for adaptive tessellation without 32-bit DMA indices or
+`fullDrawIndexUint32` (the factors' bits are index values far over 2^24). Its pipelines are not recorded as warm-up
+recipes (a recipe knows a vertex and a pixel shader only), and its vertices are not run on the CPU for the draw's
+extent.
+
+Differences from the reference: the reference's adaptive vertex shader converts the index to a float numerically
+(`float(value)`), so a factor of 4.0 (0x40800000) would become about 1.08e9 and clamp to the maximum; the index
+buffer holds IEEE floats (the reference's own primitive processor says so and refuses 16-bit ones), so Any360
+reinterprets the bits. The tests whose top edge factor is 1 (two segments) tell the two apart. Line patches (type 0x10 with tessellation, `kLineDomain*`) are refused like the
+reference refuses them.
+
+Primitive types 0x11 and 0x12 are listed on the progress chart under their 2D names (`k2DCopyRectListV1`,
+`k2DCopyRectListV2`; 0x10 is `kExplicitMajorModeForceStart`). Their patch meanings (`kTrianglePatch`, `kQuadPatch`)
+are now drawn and tested; the 2D meanings are not, and the chart does not mark them native.
+
+Tests: `gfx_render_tests` "tessellation:*" (in `test.ps1`, and under the validation layer on each GPU, 0 messages on
+NVIDIA and Radeon). A hand-encoded vertex shader places a domain point (u, v) at x = 2u - 1, y = 8u(1 - u)v - 1 plus
+the vertex its control point or patch index fetches (index 5 holds (0, 0, 0.5, 1), the others zero: w 0, nothing
+drawn), so an untessellated patch covers no pixel and each case checks pixels well inside and outside the curve:
+quad and triangle lists (discrete, continuous), quad and triangle patches (continuous, with `VGT_INDX_OFFSET`),
+factor 2.5 (discrete: three segments, a flat top; continuous: four, a point at the apex), adaptive quads with the top
+edge factor 1, 14, every factor clamped by `VGT_HOS_MAX_TESS_LEVEL` and raised by `VGT_HOS_MIN_TESS_LEVEL`, adaptive
+triangle patches (every factor 14; the curved edge's factor 1, the others 14), culling (exactly one of cull front /
+cull back draws it), and a 2x MSAA pass drawn as views (a tessellated rectangle whose edge falls between a pixel's two
+samples covers the same samples as the plain draw: the evaluation stage takes the view's offset). NVIDIA and Radeon
+give the same pixel counts in every case. Not covered: discrete triangle and quad patches, immediate indices;
+strips and fans are not tessellated (as in the reference).

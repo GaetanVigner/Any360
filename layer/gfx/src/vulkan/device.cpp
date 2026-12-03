@@ -207,9 +207,16 @@ bool Device::Create(const DeviceOptions& options) {
     VkPhysicalDeviceFeatures2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &v12_supported};
     fn_.vkGetPhysicalDeviceFeatures2(physical_, &query);
   }
+  VkPhysicalDeviceVulkan11Features v11_supported{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES};
+  {
+    VkPhysicalDeviceFeatures2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &v11_supported};
+    fn_.vkGetPhysicalDeviceFeatures2(physical_, &query);
+  }
   // Multiview (every Vulkan 1.1 device has it): a 2x MSAA target drawn one layer a sample, a view each.
   VkPhysicalDeviceVulkan11Features v11{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES, &v13};
   v11.multiview = VK_TRUE;
+  v11.multiviewTessellationShader = supported.features.tessellationShader && v11_supported.multiviewTessellationShader;
+  multiview_tessellation_ = v11.multiviewTessellationShader;
   VkPhysicalDeviceVulkan12Features v12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES, &v11};
   v12.uniformBufferStandardLayout = v12_supported.uniformBufferStandardLayout;
   v12.scalarBlockLayout = v12_supported.scalarBlockLayout;  // the system constants' vec3 + float members
@@ -223,10 +230,13 @@ bool Device::Create(const DeviceOptions& options) {
   enabled.features.occlusionQueryPrecise = supported.features.occlusionQueryPrecise;
   enabled.features.fillModeNonSolid = supported.features.fillModeNonSolid;  // wireframe (line polygon mode)
   fill_mode_non_solid_ = supported.features.fillModeNonSolid;
+  enabled.features.tessellationShader = supported.features.tessellationShader;
+  tessellation_ = supported.features.tessellationShader;
   occlusion_query_precise_ = supported.features.occlusionQueryPrecise;
   enabled.features.shaderStorageImageExtendedFormats = supported.features.shaderStorageImageExtendedFormats;
   storage_image_extended_formats_ = supported.features.shaderStorageImageExtendedFormats;
   enabled.features.fullDrawIndexUint32 = supported.features.fullDrawIndexUint32;
+  full_draw_index_uint32_ = supported.features.fullDrawIndexUint32;
   enabled.features.independentBlend = supported.features.independentBlend;
   enabled.features.depthClamp = supported.features.depthClamp;
   enabled.features.imageCubeArray = supported.features.imageCubeArray;

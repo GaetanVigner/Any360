@@ -65,6 +65,9 @@ class Device {
   bool storage_image_extended_formats() const { return storage_image_extended_formats_; }  // rgba16 storage images
   bool storage_write_without_format() const { return storage_write_without_format_; }  // stores into any storage format
   bool fill_mode_non_solid() const { return fill_mode_non_solid_; }  // line and point polygon modes (wireframe)
+  bool tessellation() const { return tessellation_; }                    // tessellation control and evaluation stages
+  bool multiview_tessellation() const { return multiview_tessellation_; }  // tessellation inside a multiview pass
+  bool full_draw_index_uint32() const { return full_draw_index_uint32_; }  // every 32-bit index value drawn as is
   // After VK_ERROR_DEVICE_LOST: what the driver says faulted (VK_EXT_device_fault), or why it cannot say.
   std::string DescribeFault() const;
   // Diagnostics (ANY360_GPU_CHECKPOINTS=1, VK_NV_device_diagnostic_checkpoints): a marker the GPU passes in `cb`, and
@@ -135,6 +138,9 @@ class Device {
   bool storage_write_without_format_ = false;
   bool storage_image_extended_formats_ = false;
   bool fill_mode_non_solid_ = false;
+  bool tessellation_ = false;
+  bool multiview_tessellation_ = false;
+  bool full_draw_index_uint32_ = false;
   bool device_fault_ = false;
   PFN_vkGetDeviceFaultInfoEXT get_fault_ = nullptr;
   PFN_vkCmdSetCheckpointNV set_checkpoint_ = nullptr;

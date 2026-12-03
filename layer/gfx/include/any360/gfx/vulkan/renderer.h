@@ -411,6 +411,9 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t primitive_restart; // strips cut where the index buffer holds the reset index
     uint32_t samples;           // host MSAA samples of the pass's targets
     uint32_t view_mask;         // the pass's views (0b11: a 2x MSAA pass drawn one layer a sample; 0: none)
+    uint32_t patch_control_points;  // tessellated: control points a patch (vs_module is then the evaluation stage)
+    uint32_t padding_tess;
+    uint64_t tess_vertex_module, tess_control_module;  // tessellated: the helper vertex and control shaders
     bool operator<(const PipelineKey& other) const { return std::memcmp(this, &other, sizeof(*this)) < 0; }
     bool operator==(const PipelineKey& other) const { return std::memcmp(this, &other, sizeof(*this)) == 0; }
   };
@@ -839,6 +842,11 @@ class VulkanRenderer : public gfx::Renderer {
   VkDescriptorSetLayout depth_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline depth_pipeline_ = VK_NULL_HANDLE;
+  // Tessellation's helper stages (tess_shader.cpp), made on first use: the vertex shaders (indices, adaptive edge
+  // factors) and the control shaders by domain (quads), patch indexing and adaptive factors.
+  VkShaderModule TessellationModule(bool control, bool quads, bool patch_indexed, bool adaptive);
+  VkShaderModule tess_vertex_modules_[2] = {};
+  VkShaderModule tess_control_modules_[8] = {};
   // A resolve's exponent bias on the GPU: an RGBA16F resolve image's texels over a rectangle times 2^bias, in place
   // (scale_shader.cpp; its sets from the batch's depth pool).
   bool ScalePass();

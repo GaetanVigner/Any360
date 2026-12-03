@@ -159,9 +159,9 @@
  "gpu": {
   "total": 323,
   "state": {
-   "native": 284,
+   "native": 285,
    "missing": 7,
-   "reference": 32
+   "reference": 31
   }
  }
 }

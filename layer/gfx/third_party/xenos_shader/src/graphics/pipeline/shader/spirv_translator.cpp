@@ -1774,10 +1774,10 @@ void SpirvShaderTranslator::StartVertexOrTessEvalShaderBeforeMain() {
                                                    type_int_, "gl_VertexIndex");
     builder_->addDecoration(input_vertex_index_, spv::DecorationBuiltIn, spv::BuiltInVertexIndex);
     main_interface_.push_back(input_vertex_index_);
-    // any360: the view (multiview), the sample of a 2x MSAA target drawn one layer a sample: each view its own NDC
-    // offset (ndc_offset_view1 for view 1), the sample's position in the pixel.
-    AddViewIndexInput();
   }
+  // any360: the view (multiview), the sample of a 2x MSAA target drawn one layer a sample: each view its own NDC
+  // offset (ndc_offset_view1 for view 1), the sample's position in the pixel.
+  AddViewIndexInput();
 
   uint32_t output_location = 0;
 
