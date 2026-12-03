@@ -1,0 +1,64 @@
+﻿diff --git a/layer/sys/src/ldi.cpp b/layer/sys/src/ldi.cpp
+index 40f0f57..4691053 100644
+--- a/layer/sys/src/ldi.cpp
++++ b/layer/sys/src/ldi.cpp
+@@ -41,6 +41,9 @@ struct LzxDecoder::Tree {
+   std::vector<uint16_t> table;   // 2^table_bits
+   uint16_t first[18] = {}, count[17] = {}, offset[17] = {};
+   std::vector<uint16_t> sorted;  // the symbols by length, then value
++  // Two literals (symbols below 256) whose codes fit table_bits together: 1 << 31 | their bits << 16 | second << 8 |
++  // first; 0 where the first symbol is not a literal or the second does not fit. Built on demand (BuildPairs).
++  std::vector<uint32_t> pairs;
+ 
+   Tree(uint32_t symbol_count, uint32_t bits)
+       : symbols(symbol_count), table_bits(bits), lengths(symbol_count + kLengthSafety), table(size_t(1) << bits),
+@@ -80,6 +83,23 @@ struct LzxDecoder::Tree {
+     }
+     return true;
+   }
++
++  void BuildPairs() {
++    const uint32_t size = 1u << table_bits, mask = size - 1;
++    pairs.resize(size);
++    for (uint32_t i = 0; i < size; ++i) {
++      uint32_t pair = 0;
++      const uint16_t e1 = table[i];
++      if (e1 != kLong && (e1 >> 5) < 256) {
++        const uint32_t l1 = e1 & 31;
++        const uint16_t e2 = table[(i << l1) & mask];
++        if (e2 != kLong && (e2 >> 5) < 256 && (e2 & 31) <= table_bits - l1) {
++          pair = 1u << 31 | (l1 + (e2 & 31)) << 16 | uint32_t(e2 >> 5) << 8 | uint32_t(e1 >> 5);
++        }
++      }
++      pairs[i] = pair;
++    }
++  }
+ };
+ 
+ // LZX's bitstream: 16-bit little-endian words read most significant bit first. Past the chunk's end it reads zeros;
+@@ -229,6 +249,7 @@ bool LzxDecoder::ReadBlockHeader(Reader& in) {
+           !ReadLengths(in, main_->lengths.data(), kNumChars, main_symbols_) || !main_->Build(false)) {
+         return false;
+       }
++      main_->BuildPairs();
+       if (main_->lengths[0xE8]) intel_started_ = true;
+       return ReadLengths(in, length_->lengths.data(), 0, kSecondaryLengths) && length_->Build(true);
+     case kUncompressed: {
+@@ -258,6 +279,17 @@ bool LzxDecoder::DecodeRun(Reader& in, uint32_t run) {
+   uint32_t r0 = r0_, r1 = r1_, r2 = r2_;
+   const Tree& main = *main_;
+   while (posn < end) {
++    if (posn + 2 <= end) {
++      if (in.bits < 16) in.Fill();
++      const uint32_t pair = main.pairs[in.Peek(int(main.table_bits))];
++      if (pair) {
++        window[posn] = uint8_t(pair);
++        window[posn + 1] = uint8_t(pair >> 8);
++        posn += 2;
++        in.Remove(int(pair >> 16 & 31));
++        continue;
++      }
++    }
+     const int element = in.Symbol(main);
+     if (element < 0) return false;
+     if (element < int(kNumChars)) {
