@@ -1,0 +1,35 @@
+{
+ "_comment": "Where tools/title_progress.py finds Split/Second and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository. Three code modules: DEFAULT.XEX (the loader), SKIPPER.DLL and SPLITSECOND1.DLL (the game), each recompiled into its own generated folder.",
+ "name": "Split/Second",
+ "github": "",
+ "readme": "F:/Split-Second/SplitSecondRewrite/README.md",
+ "out": "F:/Split-Second/SplitSecondRewrite/docs/progress",
+ "generated": [
+  "F:/Split-Second/SplitSecondRewrite/generated/default",
+  "F:/Split-Second/SplitSecondRewrite/generated/skipper",
+  "F:/Split-Second/SplitSecondRewrite/generated/splitsecond1"
+ ],
+ "port_src": [
+  "F:/Split-Second/SplitSecondRewrite/src"
+ ],
+ "sys": {
+  "groups": [],
+  "default": false,
+  "where": "not bound yet: the loader's XexLoadImage of the game's DLLs and the DLLs' own system calls need Any360 to load recompiled modules (see open)"
+ },
+ "gfx": {
+  "bound": false,
+  "default": false,
+  "where": "not bound yet",
+  "todo": []
+ },
+ "next": [
+  "Any360: load a recompiled XEX DLL through XexLoadImage / XexGetProcedureAddress / XexUnloadImage (a host hook into the runtime's module loader).",
+  "Any360: route the system calls of a title's DLL modules to any360::sys (today a DLL's imports resolve against the runtime's library, not the executable's overrides).",
+  "Boots into SPLITSECOND1.DLL on the ReXGlue runtime with the two runtime fixes below (30 s, no fatal error); next: reach a race, then capture it for the GPU inventory."
+ ],
+ "open": [
+  "Runtime fix pending upstream (patch in the Crackdown repo): the 0x90000000-0x9FFFFFFF xex range gets its own backing pages and a module's function table is allocated in the heap that owns its address (SKIPPER.DLL at 0x98000000 and SPLITSECOND1.DLL at 0x88000000 no longer overlap; DEFAULT.XEX at 0x92000000 starts).",
+  "Runtime fix pending upstream: re-initializing the GPU ring buffer (the loader module shuts its D3D down, the game module starts its own) resets the write pointer too; before, the command processor ran the new empty ring up to the old write pointer."
+ ]
+}

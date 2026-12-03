@@ -19,7 +19,8 @@ system_exports.inc (the group each call switches with), README.md's State table 
 titles/<title>/progress.json:
 
   {"name": "Crackdown", "github": "GaetanVigner/CrackdownRewrite", "out": "<title repo>/docs/progress",
-   "generated": "<recomp>/generated/default", "port_src": ["<recomp>/src"], "golden": "<recomp>/tests/golden",
+   "generated": "<recomp>/generated/default" (or a list: one folder per code module, an executable and its XEX DLLs),
+   "port_src": ["<recomp>/src"], "golden": "<recomp>/tests/golden",
    "sys": {"groups": ["stateless", "files", ...], "where": "branch any360-sys-test, --any360_sys_groups=..."},
    "gfx": {"bound": true, "where": "branch any360-graphics-test, --any360_gpu=true"},
    "open": ["known problems"], "next": ["title-specific work that is not a missing function"]}
@@ -75,7 +76,7 @@ def system_calls(cfg):
     db = {c['name']: c for c in json.loads(read(ROOT / 'db' / 'system_calls.json'))}
     groups = binder_groups()
     names = set()
-    for path in Path(cfg['generated']).glob('*_init.cpp'):
+    for path in inventory.generated_files(cfg['generated'], '*_init.cpp'):
         names |= set(re.findall(r'__imp__([A-Za-z0-9_]+) \}', read(path)))
     on = set(cfg.get('sys', {}).get('groups', []))
     gfx = cfg.get('gfx', {}).get('bound', False)
@@ -101,7 +102,7 @@ def system_calls(cfg):
 
 
 def functions(cfg, title):
-    sizes = inventory.functions(Path(cfg['generated']))
+    sizes = inventory.functions(cfg['generated'])
     bound = {}
     for src in cfg.get('port_src', []):
         for address, entry in inventory.bindings(Path(src)).items():

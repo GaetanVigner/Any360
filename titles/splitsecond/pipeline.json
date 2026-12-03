@@ -1,0 +1,14 @@
+{
+ "_comment": "Where the Split/Second pipeline finds the title (nothing of it is in this repository): the ReXGlue codegen output of its three code modules in the SplitSecondRewrite checkout, generated from the player's own disc (USA/Europe): DEFAULT.XEX (the loader), SKIPPER.DLL and SPLITSECOND1.DLL (the game). The image is the game module's (base 0x88000000).",
+ "xex": "F:/Split-Second/game/SPLITSECOND1.DLL",
+ "image": "F:/Split-Second/SplitSecondRewrite/out/image/splitsecond1_image.bin",
+ "generated": [
+  "F:/Split-Second/SplitSecondRewrite/generated/default",
+  "F:/Split-Second/SplitSecondRewrite/generated/skipper",
+  "F:/Split-Second/SplitSecondRewrite/generated/splitsecond1"
+ ],
+ "port_src": "F:/Split-Second/SplitSecondRewrite/src",
+ "sdk": "F:/Split-Second/rexglue-sdk-src",
+ "bind_macro": "ANY360_XDK_BIND",
+ "image_base": "0x88000000"
+}

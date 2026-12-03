@@ -21,6 +21,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inventory  # noqa: E402  (tools/inventory.py: a title's generated folders)
+
 ROOT = Path(__file__).resolve().parent.parent
 DEFINE = re.compile(r'^DEFINE_REX_FUNC\((sub_[0-9A-F]{8})\)|^(?:PPC_FUNC_IMPL|REX_FUNC)\((?:__imp__)?(sub_[0-9A-F]{8})\)')
 CALL = re.compile(r'\b(sub_[0-9A-F]{8})\(ctx, base\)')
@@ -46,7 +49,7 @@ def load(title):
     if not generated:
         sys.exit(f'titles/{title}: no "generated" folder in progress.json or pipeline.json')
     bodies, calls = {}, {}
-    for path in sorted(Path(generated).glob('*recomp*.cpp')):
+    for path in inventory.generated_files(generated, '*recomp*.cpp'):
         name, asm = None, []
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
             m = DEFINE.match(line)

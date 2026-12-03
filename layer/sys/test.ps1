@@ -249,6 +249,8 @@ try {
     Invoke-PythonTest 'test_ppc_translate.py' 'tools_ppc_translate_tests'
     # The CPU translator's function discovery on a made-up image (tools/ppc_translate.py).
     Invoke-PythonTest 'test_ppc_discover.py' 'tools_ppc_discover_tests'
+    # A title's generated code over several code modules: an executable and its XEX DLLs (tools/inventory.py).
+    Invoke-PythonTest 'test_inventory_modules.py' 'tools_inventory_modules_tests'
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }

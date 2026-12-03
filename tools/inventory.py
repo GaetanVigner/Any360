@@ -33,10 +33,23 @@ def read(path):
     return path.read_text(encoding='utf-8', errors='replace')
 
 
+def generated_dirs(generated):
+    """The generated folders of a title: its "generated" setting is one folder, or a list of them for a title made of
+    several code modules (an executable that loads its code from XEX DLLs, each recompiled into its own folder)."""
+    if not generated:
+        return []
+    return [Path(g) for g in ([generated] if isinstance(generated, (str, Path)) else generated)]
+
+
+def generated_files(generated, pattern):
+    """The files matching `pattern` in every generated folder of a title, folder by folder."""
+    return [path for folder in generated_dirs(generated) for path in sorted(folder.glob(pattern))]
+
+
 def functions(generated):
-    """address -> instruction count, from the generated translation units."""
+    """address -> instruction count, from the generated translation units (one folder or a list of them)."""
     sizes = {}
-    for path in sorted(generated.glob('*_recomp.*.cpp')):
+    for path in generated_files(generated, '*_recomp.*.cpp'):
         text = read(path)
         starts = [(m.start(), int(m.group(1), 16)) for m in FUNC.finditer(text)]
         for i, (start, address) in enumerate(starts):
@@ -130,7 +143,7 @@ def module_of(address, modules):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--name', required=True)
-    parser.add_argument('--generated', type=Path, required=True)
+    parser.add_argument('--generated', type=Path, required=True, nargs='+', help='one folder per code module')
     parser.add_argument('--port-src', type=Path)
     parser.add_argument('--golden', type=Path)
     parser.add_argument('--out', type=Path, default=ROOT / 'docs')

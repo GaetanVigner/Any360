@@ -6,7 +6,7 @@
  },
  "system_calls": {
   "total": 2914,
-  "used_by_titles": 391,
+  "used_by_titles": 396,
   "native": 850,
   "ported": 0,
   "runnable": 850,
@@ -24,7 +24,7 @@
  },
  "instructions": {
   "total": 1842,
-  "used_by_titles": 352,
+  "used_by_titles": 356,
   "native": 0,
   "reference": 497,
   "by_family": {
@@ -86,7 +86,8 @@
    },
    "svr2009": {},
    "sonic06": {},
-   "tdu": {}
+   "tdu": {},
+   "splitsecond": {}
   }
  },
  "gpu": {
@@ -236,6 +237,22 @@
    "unnamed_library_functions": 0,
    "source": "https://github.com/testdriveupgrade/TDURecomp",
    "description": "Test Drive Unlimited, TDURecomp (XenonRecomp fork; its own minimal kernel)"
+  },
+  "splitsecond": {
+   "imports": 245,
+   "imports_native": 244,
+   "mvp_total": 223,
+   "mvp_native": 222,
+   "mnemonics": 355,
+   "instructions": 3479047,
+   "sdk": "0.10.0",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 4904,
+   "sites_native": 4900,
+   "mvp_sites": 4846,
+   "mvp_sites_native": 4842
   }
  },
  "toolkit": {

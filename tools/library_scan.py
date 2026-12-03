@@ -27,6 +27,7 @@ import re
 import struct
 from collections import Counter, defaultdict
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / 'out' / 'library_scan'
@@ -35,6 +36,8 @@ MNEMONIC = re.compile(r'^[ \t]*// ([a-z][a-z0-9_.]*[+-]?)(?: [^\n]*)?\n(?![ \t]*
 IMPORT = re.compile(r'__imp__([A-Za-z0-9_]+)\(')
 MIN = 14  # instructions a function needs for a match to count
 BASE = 0x82000000
+sys.path.insert(0, str(ROOT / 'tools'))
+import inventory  # noqa: E402  (tools/inventory.py: a title's generated folders)
 
 
 def scan(name, generated):
@@ -43,7 +46,7 @@ def scan(name, generated):
     if cache.exists():
         return pickle.loads(cache.read_bytes())
     functions = {}
-    for path in sorted(Path(generated).glob('*_recomp.*.cpp')):
+    for path in inventory.generated_files(generated, '*_recomp.*.cpp'):
         text = path.read_text(encoding='utf-8', errors='replace')
         starts = [(m.start(), int(m.group(1), 16)) for m in FUNC.finditer(text)]
         for i, (start, address) in enumerate(starts):
@@ -96,7 +99,7 @@ def main():
     data = {}
     for path in sorted((ROOT / 'titles').glob('*/progress.json')):
         cfg = json.loads(path.read_text(encoding='utf-8'))
-        if Path(cfg['generated']).exists():
+        if all(d.exists() for d in inventory.generated_dirs(cfg['generated'])):
             data[path.parent.name] = scan(path.parent.name, cfg['generated'])
     target = data[args.title]
     others = {name: defaultdict(list) for name in data if name != args.title}

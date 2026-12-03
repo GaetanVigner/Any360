@@ -92,9 +92,15 @@ def sdk_version(sdk):
 
 # --- game side ---------------------------------------------------------------------------------------------------
 
+def generated_files(generated, pattern):
+    """The files matching `pattern` in a title's generated folder, or in each of its folders (one a code module)."""
+    folders = [generated] if isinstance(generated, (str, Path)) else generated
+    return [path for folder in folders for path in sorted(Path(folder).glob(pattern))]
+
+
 def game_imports(generated):
     names = set()
-    for init in generated.glob('*_init.cpp'):
+    for init in generated_files(generated, '*_init.cpp'):
         names |= set(IMPORT.findall(read(init)))
     return sorted(names)
 
@@ -103,7 +109,7 @@ def game_code(generated):
     mnemonics = Counter()
     functions = set()
     unimplemented = Counter()
-    sources = sorted(generated.glob('*_recomp.*.cpp'))
+    sources = generated_files(generated, '*_recomp.*.cpp')
     for path in sources:
         text = read(path)
         mnemonics.update(MNEMONIC.findall(text))
@@ -357,7 +363,7 @@ def comparison(reports):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--name', default='game')
-    parser.add_argument('--generated', type=Path)
+    parser.add_argument('--generated', type=Path, nargs='+', help='one folder per code module')
     parser.add_argument('--sdk', type=Path)
     parser.add_argument('--port-src', type=Path)
     parser.add_argument('--compare-sdk', type=Path)

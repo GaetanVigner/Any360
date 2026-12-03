@@ -1,0 +1,37 @@
+{
+ "_comment": "The texts of Split/Second's README that are its own (tools/title_readme.py has the common ones).",
+ "readme": "F:/Split-Second/SplitSecondRewrite/README.md",
+ "game": "Split/Second (Xbox 360, 2010)",
+ "screens": [],
+ "pitch": "It starts from a recompilation of the game's three code modules with ReXGlue v0.10.0: DEFAULT.XEX, a small loader, and two XEX DLLs it loads, SKIPPER.DLL and SPLITSECOND1.DLL (the game). It is the first title on Any360 whose code lives in DLL modules.",
+ "own_copy": "You need your own copy of the game (the USA/Europe disc, title 425607E7); the recompiled C++ is generated on your machine from your disc's DEFAULT.XEX, SKIPPER.DLL and SPLITSECOND1.DLL.",
+ "state": {
+  "recompiled": "the three modules fully translated, each into its own folder of `generated/` (branch targets the analyzer misses are declared in [config/](config/))",
+  "library": "not started: 24 XDK and C runtime functions found by their instructions (the D3D runtime and the CRT are linked twice, once in each DLL)",
+  "game": "not started (the count is in the table above)"
+ },
+ "run": [
+  "The game does not start yet: the runtime has to load modules based at 0x90000000 and above (see the progress report's open problems).",
+  "",
+  "```",
+  "splitsecond.exe --any360_gpu=false --any360_sys_groups=none",
+  "```",
+  "",
+  "Both Any360 bindings are off by default until Any360 loads recompiled DLL modules."
+ ],
+ "build": [
+  "Windows, Visual Studio 2022 with the C++ and Clang tools, an install of the ReXGlue SDK v0.10.0 (`-Sdk`, the folder with `bin\rexglue.exe`, `include\\` and `lib\\`), an [Any360](https://github.com/GaetanVigner/Any360) checkout (`-Any360`) and FFmpeg's headers for the XMA decoder (`-FFmpeg`).",
+  "",
+  "1. Extract your disc into `game\\` (for example with [extract-xiso](https://github.com/XboxDev/extract-xiso)), or make `game\\` a junction to it, so that `game\\default.xex`, `game\\skipper.dll` and `game\\splitsecond1.dll` exist.",
+  "2. `powershell -File codegen.ps1 -Sdk <sdk>` generates the C++ into `generated\\default\\`, `generated\\skipper\\` and `generated\\splitsecond1\\` (one codegen run per DLL).",
+  "3. `powershell -File build.ps1 -Sdk <sdk> -Any360 <any360> -FFmpeg <headers>` builds `out\build\\splitsecond.exe` and one library per DLL module.",
+  "4. Run `out\build\\splitsecond.exe`. It finds `game\\` next to itself or in the repository; logs are written to `out\build\\logs\\`."
+ ],
+ "credits": [
+  "Split/Second by Black Rock Studio, published by Disney Interactive Studios (2010).",
+  "[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), the recompiler and runtime (BSD 3-Clause)."
+ ],
+ "legal": [
+  "An unofficial fan project, not affiliated with or endorsed by Disney or Black Rock Studio. It is not a replacement for the game: you still need to own a copy, and nothing of the game is in this repository."
+ ]
+}

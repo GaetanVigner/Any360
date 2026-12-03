@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import coverage  # noqa: E402  (tools/coverage.py: the SDK readers and the instruction families)
 import gpu_units  # noqa: E402  (tools/gpu_units.py: the GPU units and their states)
+import inventory  # noqa: E402  (tools/inventory.py: a title's generated folders)
 
 DB = ROOT / 'db'
 TITLES = ROOT / 'titles'
@@ -123,11 +124,11 @@ def call_sites(known):
     """title -> {import: number of call sites in the recompiled code} for titles whose generated code is at hand."""
     sites = {}
     for t, k in known.items():
-        generated = k['config'].get('generated')
-        if not generated or not Path(generated).exists():
+        folders = [d for d in inventory.generated_dirs(k['config'].get('generated')) if d.exists()]
+        if not folders:
             continue
         counter = Counter()
-        for path in Path(generated).glob('*_recomp.*.cpp'):
+        for path in inventory.generated_files(folders, '*_recomp.*.cpp'):
             counter.update(re.findall(r'__imp__([A-Za-z0-9_]+)\(ctx', coverage.read(path)))
         sites[t] = counter
     return sites

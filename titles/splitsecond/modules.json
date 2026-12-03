@@ -1,0 +1,35 @@
+{
+ "_comment": "Named address ranges of Split/Second's three code modules for the inventory: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000). kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code. The library ranges in the game module run from the first to the last function found with the same instructions as another title's named copy (db/xdk_seed.json); SKIPPER.DLL links its own copies of the D3D runtime and the C runtime, not yet ranged.",
+ "modules": [
+  {
+   "start": "0x888D19C0",
+   "end": "0x888EFF78",
+   "name": "XDK D3D runtime (SPLITSECOND1.DLL)",
+   "kind": "library"
+  },
+  {
+   "start": "0x888BCCE0",
+   "end": "0x888CEE10",
+   "name": "C runtime (SPLITSECOND1.DLL)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88000000",
+   "end": "0x88F90000",
+   "name": "SPLITSECOND1.DLL (the game)",
+   "kind": "game"
+  },
+  {
+   "start": "0x92000000",
+   "end": "0x92038000",
+   "name": "DEFAULT.XEX (the loader)",
+   "kind": "game"
+  },
+  {
+   "start": "0x98000000",
+   "end": "0x9813D000",
+   "name": "SKIPPER.DLL",
+   "kind": "game"
+  }
+ ]
+}

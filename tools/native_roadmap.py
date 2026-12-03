@@ -23,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+import inventory  # noqa: E402
 import ppc_translate  # noqa: E402
 DB = ROOT / 'db'
 TITLES = ROOT / 'titles'
@@ -103,7 +104,7 @@ def call_sites(generated, address):
     """Calls of sub_<address> in a title's recompiled code."""
     pattern = re.compile(rf'\bsub_{address[2:].upper() if address.startswith("0x") else address.upper()}\(')
     count = 0
-    for path in Path(generated).glob('*_recomp.*.cpp'):
+    for path in inventory.generated_files(generated, '*_recomp.*.cpp'):
         count += len(pattern.findall(path.read_text(encoding='utf-8', errors='replace')))
     return count
 
@@ -144,7 +145,7 @@ def areas():
             if a in profiles.get(title, {}):
                 measured += profiles[title][a]
             generated = pipelines.get(title, {}).get('generated')
-            sites = call_sites(generated, address) if generated and Path(generated).exists() else 0
+            sites = call_sites(generated, address) if generated and all(d.exists() for d in inventory.generated_dirs(generated)) else 0
             static += sites
             titles[title] = sites
         units.append({'id': x['name'], 'family': x['library'], 'state': 'missing', 'uses': measured or static,
