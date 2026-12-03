@@ -1,0 +1,49 @@
+﻿per run the median over its report periods (the first left out); lane a 24000 frames on 0xFF + NVIDIA, small 7000 frames on 0x3 + Radeon
+
+a_msaa2: 5 v 5
+  FPS               before   705.00  after   703.00  p = 1.000
+  median frame ms   before     1.34  after     1.35  p = 0.667
+  10% low FPS       before   556.10  after   558.50  p = 0.690
+  1% low FPS        before   479.10  after   485.00  p = 0.548
+  CPU % of a core   before   352.00  after   345.50  p = 0.405
+  draws ms/frame    before     1.25  after     1.25  p = 1.000
+   of which submit  before     0.27  after     0.27  p = 1.000
+  command proc. ms  before     0.82  after     0.81  p = 0.651
+  GPU ms/frame      before     0.36  after     0.36  p = 1.000
+  private MB        before  1000.00  after  1001.00  p = 0.937
+
+a_msaa4: 5 v 5
+  FPS               before   735.40  after   741.30  p = 1.000
+  median frame ms   before     1.27  after     1.28  p = 1.000
+  10% low FPS       before   590.00  after   592.50  p = 0.841
+  1% low FPS        before   518.90  after   507.80  p = 0.397
+  CPU % of a core   before   372.00  after   374.00  p = 1.000
+  draws ms/frame    before     1.16  after     1.13  p = 0.524
+   of which submit  before     0.24  after     0.24  p = 1.000
+  command proc. ms  before     0.96  after     0.97  p = 0.476
+  GPU ms/frame      before     0.24  after     0.28  p = 0.008
+  private MB        before   949.00  after   948.00  p = 0.302
+
+small_msaa2: 5 v 5
+  FPS               before   227.20  after   227.50  p = 0.444
+  median frame ms   before     4.44  after     4.40  p = 0.587
+  10% low FPS       before   180.90  after   181.10  p = 1.000
+  1% low FPS        before   160.30  after   158.70  p = 0.841
+  CPU % of a core   before   195.00  after   195.00  p = 0.921
+  draws ms/frame    before     2.62  after     2.62  p = 0.722
+   of which submit  before     1.07  after     1.07  p = 0.968
+  command proc. ms  before     1.06  after     1.07  p = 1.000
+  GPU ms/frame      before     3.58  after     3.55  p = 1.000
+  private MB        before   939.00  after   938.00  p = 0.524
+
+small_msaa4: 5 v 5
+  FPS               before   217.00  after   219.10  p = 0.841
+  median frame ms   before     4.47  after     4.44  p = 1.000
+  10% low FPS       before   173.90  after   181.90  p = 0.310
+  1% low FPS        before   141.90  after   138.60  p = 0.516
+  CPU % of a core   before   180.00  after   187.00  p = 0.873
+  draws ms/frame    before     2.25  after     2.10  p = 0.087
+   of which submit  before     0.81  after     0.70  p = 0.056
+  command proc. ms  before     1.37  after     1.38  p = 0.437
+  GPU ms/frame      before     4.25  after     4.42  p = 0.008
+  private MB        before   889.00  after   888.00  p = 0.524
