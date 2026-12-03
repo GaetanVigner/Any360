@@ -159,7 +159,7 @@ def build(reference_sdk=None):
 
     def add(family, name, value, reference, native):
         unit = f'{family}:{name}'
-        drawn = used.get(unit, {}) if unit in NO_SOURCE else {}
+        drawn = {t: n for t, n in used.get(unit, {}).items() if n} if unit in NO_SOURCE else {}
         state = ('native' if native or unit in native_list else
                  'missing' if drawn else 'nosource' if unit in NO_SOURCE else 'reference' if reference else 'missing')
         row = {'id': unit, 'name': name, 'family': family, 'value': value, 'state': state}

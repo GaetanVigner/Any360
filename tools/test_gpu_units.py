@@ -31,6 +31,13 @@ class NoSourceUnits(unittest.TestCase):
         self.assertTrue(row['note'].endswith('; sourced by: a (7), b (3)'))
         self.assertNotIn('sourced by', rows['command processor:DRAW_INDX'].get('note', ''))
 
+    def test_zero_uses_do_not_count(self):
+        uses = {'command processor:SET_STATE': {'a': 0}, 'command processor:COND_EXEC': {'a': 0, 'b': 2}}
+        with mock.patch.object(gpu_units, 'measured_uses', return_value=uses):
+            rows = {row['id']: row for row in gpu_units.build()}
+        self.assertEqual(rows['command processor:SET_STATE']['state'], 'nosource')
+        self.assertTrue(rows['command processor:COND_EXEC']['note'].endswith('; sourced by: b (2)'))
+
 
 class MergeUsage(unittest.TestCase):
     def test_titles_replace_only_their_own_counts(self):
