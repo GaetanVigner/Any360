@@ -1186,7 +1186,7 @@ inline bool PatchVertexFetches(PPCContext& ctx, const any360::xdk::Memory& m) {
 
 namespace detail {
 // sub_826C67A0 (the shaders' link, on a vertex shader copy at `code`, `bytes` of it): `part` the vertex shader's part
-// (+20: its outputs' count in bits 5-9, bit 18 none to link; its outputs' words after its fetch list: byte 3 the
+// (+8: its byte's low 3 bits 7, nothing to link; +20: its outputs' count in bits 5-9, bit 18 none to link; its outputs' words after its fetch list: byte 3 the
 // semantic, bits 8-11 the register, the high half's low 12 bits the offset of the list of export instructions that
 // write it), `pixel` the pixel shader's part or 0 (+20: its inputs' count in bits 5-9, the last interpolator + 1 in
 // bits 0-4, bit 17 none to link; its inputs' words from +32). Each output whose semantic no input reads has its export
@@ -1198,7 +1198,8 @@ inline bool LinkShaders(const any360::xdk::Memory& m, uint32_t part, uint32_t co
                         uint32_t& program, bool write) {
   using any360::xdk::IsPlainMemory;
   const auto L32 = [&](uint32_t a) { return At32(m.Host(a)); };
-  if (!IsPlainMemory(part + 20, 12) || (pixel && !IsPlainMemory(pixel + 20, 4))) return false;
+  if (!IsPlainMemory(part + 8, 24) || (pixel && !IsPlainMemory(pixel + 20, 4))) return false;
+  if ((m.Host(part + 8)[0] & 7) == 7) return true;
   const uint32_t flags = L32(part + 20);
   if ((flags & 0x40000u) || (pixel && (L32(pixel + 20) & 0x20000u))) return true;
   const uint32_t outputs = (flags >> 5) & 0x1F, words = L32(part + 28) + L32(part + 24) + 9;

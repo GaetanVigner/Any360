@@ -1372,13 +1372,15 @@ inline void PutLinkInputs(CallSetup& s, std::mt19937_64& rng, uint32_t part, uin
     if (rng() % 2) Put32(s, pixel + 32 + 4 * inputs++, (uint32_t(rng()) & 0xFFFFF000u) | uint32_t(rng() % 16) << 8 | semantics[i]);
   Put32(s, pixel + 20, (uint32_t(rng()) & ~0x203FFu) | inputs << 5 | uint32_t(rng() % 16) | (rng() % 16 == 0 ? 0x20000u : 0));
 }
-// sub_826C67A0 on its own: the parts in the scratch, the copy there (64 instructions), the program word there.
+// sub_826C67A0 on its own: the parts in the scratch (the vertex part's byte 8 low bits 7, nothing to link, one call in
+// 8), the copy there (64 instructions), the program word there.
 struct ShaderLink {
   static bool Native(PPCContext& ctx, uint8_t*) { return d3d_draw::LinkShaders(ctx, SelfTestMemory()); }
   static void Setup(CallSetup& s, PPCContext& ctx) {
     std::mt19937_64& rng = *s.rng;
     const uint32_t part = s.scratch + 0x2000, pixel = s.scratch + 0x5000;
     Put32(s, part + 24, uint32_t(rng() % 4)), Put32(s, part + 28, uint32_t(rng() % 8));
+    Put32(s, part + 8, (Get32(s, part + 8) & 0xF8FFFFFFu) | uint32_t(rng() % 8 == 0 ? 7 : rng() % 7) << 24);
     const bool has_pixel = rng() % 4 != 0;
     PutLinkInputs(s, rng, part, has_pixel ? pixel : 0, 64);
     ctx.r3.u64 = part;

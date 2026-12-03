@@ -1,0 +1,12 @@
+﻿Any360 D3D self-test (before the link fix): build 2a9166f, CoD 0ced116, lane B, route1
+D3DResource GetType            3000 calls, 0 declined, 0 different; median original 12.5 ns, native 10.0 ns (1.25x faster)
+Format block                   3000 calls, 0 declined, 0 different; median original 13.8 ns, native 8.8 ns (1.57x faster)
+Texture dimensions             3000 calls, 0 declined, 0 different; median original 15.0 ns, native 13.8 ns (1.09x faster)
+ViewportEnable                 3000 calls, 0 declined, 0 different; median original 11.3 ns, native 10.0 ns (1.12x faster)
+blend enable                   3000 calls, 0 declined, 0 different; median original 17.5 ns, native 10.0 ns (1.75x faster)
+separate alpha blend           3000 calls, 0 declined, 0 different; median original 17.5 ns, native 10.0 ns (1.75x faster)
+Field_D3D_SetHiZControlByte1   3000 calls, 0 declined, 0 different; median original 6.3 ns, native 7.5 ns (0.83x faster)
+Resource AddRef                3000 calls, 0 declined, 0 different; median original 198.8 ns, native 13.8 ns (14.43x faster)
+Resource Release               3000 calls, 0 declined, 0 different; median original 191.3 ns, native 16.3 ns (11.75x faster)
+shader link                    3000 calls, 0 declined, 319 different; median original 276.3 ns, native 128.8 ns (2.15x faster); first: call 0: memory at 34086F01 (r3 34081000 r4 0000000034088000 r5 34086F00 r6 34084000 r7 0000000000000000)
+All: 0.0 B in 0.00 allocations a call, original and native.

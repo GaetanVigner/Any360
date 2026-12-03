@@ -1,0 +1,11 @@
+Any360 D3D self-test: 10 cases on a copy of device BFC9A100
+D3DResource GetType            3000 calls, 0 declined, 0 different; median original 12.5 ns, native 11.3 ns (1.11x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Format block                   3000 calls, 0 declined, 0 different; median original 13.8 ns, native 8.8 ns (1.57x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Texture dimensions             3000 calls, 0 declined, 0 different; median original 16.3 ns, native 13.8 ns (1.18x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+ViewportEnable                 3000 calls, 0 declined, 0 different; median original 11.3 ns, native 10.0 ns (1.12x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+blend enable                   3000 calls, 0 declined, 0 different; median original 15.0 ns, native 8.8 ns (1.71x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+separate alpha blend           3000 calls, 0 declined, 0 different; median original 15.0 ns, native 8.8 ns (1.71x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Field_D3D_SetHiZControlByte1   3000 calls, 0 declined, 0 different; median original 6.3 ns, native 6.3 ns (1.00x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Resource AddRef                3000 calls, 0 declined, 0 different; median original 295.0 ns, native 12.5 ns (23.55x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Resource Release               3000 calls, 0 declined, 0 different; median original 235.0 ns, native 15.0 ns (15.64x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+shader link                    3000 calls, 0 declined, 0 different; median original 250.0 ns, native 106.3 ns (2.35x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
