@@ -11,6 +11,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <mutex>
 #include <string>
@@ -61,6 +62,8 @@ inline uint64_t GlobalLockState() { return t_depth ? 0 : 0x8000; }
 #define ANY360_CPU_MM_STORE16(base, address, value) ::any360::xdk::ppc_model::Store16(base, address, value)
 #define ANY360_CPU_MM_STORE32(base, address, value) ::any360::xdk::ppc_model::Store32(base, address, value)
 #define ANY360_CPU_MM_STORE64(base, address, value) ::any360::xdk::ppc_model::Store64(base, address, value)
+#define ANY360_CPU_SETJMP(buffer) 0
+#define ANY360_CPU_LONGJMP(ctx, base, buffer, value) std::abort()
 
 #include "cpu_isa_cases.h"
 #include "cpu_reservation_locked.h"

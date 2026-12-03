@@ -160,13 +160,21 @@ Beside the instructions:
   <ordinal>)`, for example `ANY360_CPU_CALL_IMPORT(ctx, base, xboxkrnl, 304)` (`RtlLeaveCriticalSection`): a title binds
   it to `any360::sys` by library and ordinal. `--xex` gives the translator the library names; without it, calls to
   imports are left out as before.
+- A call to the XDK C runtime's `setjmp` or `longjmp`, recognized by their first words (the same in every title known:
+  `setjmp`'s check of its hook, `mflr` / `mfcr` and the stores of f14 on; `longjmp`'s frame, value and buffer checks),
+  becomes the host's, keyed by the guest buffer's address, as the titles' recompilation does from the addresses its
+  manifest gives: `env = ctx; temp = ANY360_CPU_SETJMP(r3); if (temp != 0) ctx = env; r3 = temp` (the context setjmp saw
+  comes back when it returns from a longjmp), and `ANY360_CPU_LONGJMP(ctx, base, r3, r4)`. A branch to `setjmp` (it
+  would return from the frame it saves) is left out; a branch to `longjmp` is a call that does not return. The two
+  functions themselves, which load or store r1 off the stack, stay untranslated.
 - What needs the runtime is a macro the including code defines, like `ANY360_CPU_CALL_INDIRECT`:
   `ANY360_CPU_CALL_IMPORT`, `ANY360_CPU_CHECK_GLOBAL_LOCK`, `ANY360_CPU_ENTER_GLOBAL_LOCK`,
-  `ANY360_CPU_LEAVE_GLOBAL_LOCK`, `ANY360_CPU_QUERY_TIMEBASE`, `ANY360_CPU_TRAP`. The tests define them as recorded
+  `ANY360_CPU_LEAVE_GLOBAL_LOCK`, `ANY360_CPU_GLOBAL_LOCK_STATE`, `ANY360_CPU_QUERY_TIMEBASE`, `ANY360_CPU_TRAP`,
+  `ANY360_CPU_SETJMP`, `ANY360_CPU_LONGJMP`. The tests define them as recorded
   handlers (`layer/cpu/tests/cpu_hooks.h`) whose every call and argument, in order, both versions must match.
   `tools/ppc_model.py` turns the recompiled code's `__imp__<name>(ctx, base)` (library and ordinal from
-  `db/system_calls.json`), `REX_*_GLOBAL_LOCK()`, `REX_QUERY_TIMEBASE()` and `ppc_trap(ctx, base, n)` into the same
-  macros, so both versions call the same handlers.
+  `db/system_calls.json`), `REX_*_GLOBAL_LOCK()`, `REX_QUERY_TIMEBASE()`, `ppc_trap(ctx, base, n)`, `ppc_setjmp` and
+  `ppc_longjmp` (and `PPCContext env` into `Ctx env`) into the same macros, so both versions call the same handlers.
 - The floating-point flush mode follows the titles' recompilation: the scalar unit runs with the host's MXCSR keeping
   denormals, the vector unit with it flushing them (denormals-are-zero and flush-to-zero: VMX's non-Java mode). The
   translation knows the mode after each instruction (unknown after a label, a call or an indirect call) and sets it
@@ -209,7 +217,8 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   register (the `mtmsrd rX,1` that puts back what `mfmsr rX` read); `mfmsr` reads the lock, not msr.
 - A section `mfmsr rX; mtmsrd r13,1` ... `mtmsrd rX,1` that holds only a reservation pair (`lwarx` / `ldarx` ...
   `stwcx.` / `stdcx.`), register arithmetic, compares and branches to its own instructions, and that nothing outside
-  enters, runs without the global lock: `mfmsr rX` reads `ANY360_CPU_GLOBAL_LOCK_STATE()` (the same value, without
+  enters, runs without the global lock (sections that share code, such as a failure path two of them branch to, go
+  together, when they save into the same register and nothing else enters them): `mfmsr rX` reads `ANY360_CPU_GLOBAL_LOCK_STATE()` (the same value, without
   waiting for the lock), the two `mtmsrd` keep their fence and msr update. On the console turning interrupts off
   excludes no other core: the reservation alone makes the update atomic. Every other section keeps the lock, as the
   recompilation does (Mirror's Edge 194 of 199 sections without it, Crackdown 88 of 98, Call of Duty: Black Ops 699

@@ -344,3 +344,17 @@ locked_store 7D2000A6 7DA10164 7D402028 91440008 7D40212D 7D210164 4E800020
 entered_section 2F030000 419A0014 7D2000A6 7DA10164 7D402028 394A0001 7D40212D 7D210164 4E800020
 # lis r11,0x7FC8; lwz r3,16(r11); stw r4,20(r11); mr r10,r11; li r9,8; lwbrx r5,r10,r9; std r4,24(r10); lis r11,0x4000; lwz r6,0(r11); lwz r7,0(r4); eieio; ori r12,r10,0; stb r4,1(r12); blr
 mmio 3D607FC8 806B0010 908B0014 7D6A5B78 39200008 7CAA4C2C F88A0018 3D604000 80CB0000 80E40000 7C0006AC 614C0000 988C0001 4E800020
+# Calls to the C runtime's setjmp and longjmp: the host's, the context setjmp saw put back when it returns again.
+setjmp 0001F000
+longjmp 0001F100
+# addi r3,r4,0; bl 0x1F000; cmpwi r3,0; bne +20; addi r3,r4,0; li r4,7; addi r5,r5,1; bl 0x1F100; blr
+setjmp_longjmp 38640000 4800EFFD 2C030000 40820014 38640000 38800007 38A50001 4800F0E5 4E800020
+# the same with longjmp's value 0: setjmp returns 1. addi r3,r4,0; bl; cmpwi r3,0; bne +20; addi r3,r4,0; li r4,0; addi r5,r5,1; bl; blr
+setjmp_longjmp_zero 38640000 4800EFFD 2C030000 40820014 38640000 38800000 38A50001 4800F0E5 4E800020
+# Two sections that share their failure path run together without the lock:
+# mfmsr r9; mtmsrd r13,1; lwarx r10,0,r4; cmpw cr6,r10,r5; bne cr6,+48; stwcx. r6,0,r4; mtmsrd r9,1;
+# mfmsr r9; mtmsrd r13,1; lwarx r10,0,r4; cmpw cr6,r10,r6; bne cr6,+20; stwcx. r7,0,r4; mtmsrd r9,1; li r3,1; blr;
+# stwcx. r10,0,r4; mtmsrd r9,1; li r3,0; blr
+shared_failure 7D2000A6 7DA10164 7D402028 7F0A2800 409A0030 7CC0212D 7D210164 7D2000A6 7DA10164 7D402028 7F0A3000 409A0014 7CE0212D 7D210164 38600001 4E800020 7D40212D 7D210164 38600000 4E800020
+# lwz r5,0(r4); then the same sections: both compares hold
+shared_failure_hit 80A40000 7D2000A6 7DA10164 7D402028 7F0A2800 409A0030 7CC0212D 7D210164 7D2000A6 7DA10164 7D402028 7F0A3000 409A0014 7CE0212D 7D210164 38600001 4E800020 7D40212D 7D210164 38600000 4E800020

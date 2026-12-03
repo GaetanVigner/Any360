@@ -597,6 +597,45 @@ void ExpectLockedStore(Ctx& c, const Memory& m) {
   SetMsr(c, c.r9.u64);
   LeaveGlobalLock();
 }
+// setjmp returns 0, the code calls longjmp on the same buffer with kValue, setjmp returns again with kValue (1 for
+// 0) and the context it saw: the registers set in between are gone.
+template <int32_t kValue>
+void ExpectSetJmpLongJmp(Ctx& c, const Memory&) {
+  c.r3.u64 = c.r4.u64;
+  c.lr = 0x10008;
+  const uint32_t buffer = uint32_t(c.r3.u64);
+  RecordSetJmp(buffer);
+  RecordLongJmp(buffer, kValue);
+  const int value = kValue ? kValue : 1;
+  RecordSetJmpReturn(buffer, value);
+  c.r3.u64 = uint64_t(int64_t(value));
+  Compare(c.cr0, int32_t(c.r3.u32), 0, c.xer.so);
+}
+// Two sections, each a compare and store of the word at r4, the first comparing with r5, the second with r6; a failed
+// compare stores the word back on the path both share and gives r3 = 0.
+void ExpectSharedFailure(Ctx& c, const Memory& m) {
+  const uint32_t ea = uint32_t(c.r4.u64);
+  for (const uint64_t* compared : {&c.r5.u64, &c.r6.u64}) {
+    c.r9.u64 = GlobalLockState();
+    SetMsr(c, c.r13.u64);
+    c.r10.u64 = Load32(m, ea);
+    c.reserved.u32 = std::byteswap(uint32_t(c.r10.u64));
+    Compare(c.cr6, int32_t(c.r10.u32), int32_t(uint32_t(*compared)), c.xer.so);
+    c.cr0.lt = 0, c.cr0.gt = 0, c.cr0.eq = 1, c.cr0.so = c.xer.so;
+    if (!c.cr6.eq) {
+      SetMsr(c, c.r9.u64);
+      c.r3.u64 = 0;
+      return;
+    }
+    Store32(m, ea, uint32_t(compared == &c.r5.u64 ? c.r6.u64 : c.r7.u64));
+    SetMsr(c, c.r9.u64);
+  }
+  c.r3.u64 = 1;
+}
+void ExpectSharedFailureHit(Ctx& c, const Memory& m) {
+  c.r5.u64 = Load32(m, uint32_t(c.r4.u64));
+  ExpectSharedFailure(c, m);
+}
 void ExpectEnteredSection(Ctx& c, const Memory& m) {
   Compare(c.cr6, int32_t(c.r3.u32), 0, c.xer.so);
   const uint32_t ea = uint32_t(c.r4.u64);
@@ -1745,6 +1784,10 @@ const Case kCases[] = {
     {"vcfpsxws128", ANY360_CPU_TRANSLATED(&isa::vcfpsxws128), &ExpectVcfpsxws128, Case::kAnyValue},
     {"vupkd3d128", ANY360_CPU_TRANSLATED(&isa::vupkd3d128), &ExpectVupkd3d128, Case::kAnyValue},
     {"mmio", ANY360_CPU_TRANSLATED(&isa::mmio), &ExpectMmio, Case::kPointer},
+    {"shared_failure", ANY360_CPU_TRANSLATED(&isa::shared_failure), &ExpectSharedFailure, Case::kPointer},
+    {"shared_failure_hit", ANY360_CPU_TRANSLATED(&isa::shared_failure_hit), &ExpectSharedFailureHit, Case::kPointer},
+    {"setjmp_longjmp", ANY360_CPU_TRANSLATED(&isa::setjmp_longjmp), &ExpectSetJmpLongJmp<7>, Case::kPointer},
+    {"setjmp_longjmp_zero", ANY360_CPU_TRANSLATED(&isa::setjmp_longjmp_zero), &ExpectSetJmpLongJmp<0>, Case::kPointer},
 };
 
 uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }

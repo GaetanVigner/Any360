@@ -1,0 +1,9 @@
+mirrorsedge: 134 functions with global lock sections, 199 sections: 198 without the lock, 1 keep it
+crackdown: 68 functions with global lock sections, 98 sections: 98 without the lock, 0 keep it
+  sub_825450A8: 7 sections, 7 without the lock
+  sub_82545308: 7 sections, 7 without the lock
+  sub_825462F8: 1 sections, 1 without the lock
+  sub_825463E0: 1 sections, 1 without the lock
+  sub_82546470: 3 sections, 2 without the lock
+  sub_82546628: 2 sections, 2 without the lock
+codbo: 397 functions with global lock sections, 700 sections: 699 without the lock, 1 keep it

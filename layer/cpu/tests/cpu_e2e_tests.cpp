@@ -185,7 +185,8 @@ int main(int argc, char** argv) {
               "versions take (%u more left out: an older recompiler's), %llu runs "
               "(%llu stopped at %llu steps or %d calls deep), %llu indirect calls, %llu import calls, %llu traps, "
               "%llu global lock checks / enters / leaves %llu / %llu, %llu lock states read by reservation sections "
-              "without the lock, %llu time base reads, %llu / %llu I/O loads / stores, %llu NaN payloads chosen by "
+              "without the lock, %llu time base reads, %llu / %llu I/O loads / stores, %llu setjmps / %llu "
+              "longjmps, %llu NaN payloads chosen by "
               "the host compiler (not failures): %s\n",
               kContext, e2e::kTitle, pairs, (unsigned long long)instructions, e2e::kVectorInstructions, e2e::kCandidates,
               e2e::kOlderRecompiler, (unsigned long long)counts.runs,
@@ -195,6 +196,7 @@ int main(int argc, char** argv) {
               (unsigned long long)g_hook_counts.lock_enters, (unsigned long long)g_hook_counts.lock_leaves,
               (unsigned long long)g_hook_counts.lock_states, (unsigned long long)g_hook_counts.timebase_reads,
               (unsigned long long)g_hook_counts.mmio_loads, (unsigned long long)g_hook_counts.mmio_stores,
+              (unsigned long long)g_hook_counts.setjmps, (unsigned long long)g_hook_counts.longjmps,
               (unsigned long long)counts.nan_payloads,
               failed.empty() ? "all match the reference" : (std::to_string(failed.size()) + " functions differ").c_str());
   std::printf("cpu_e2e_tests: blocks reached by %u states a pair: %zu of %zu (%.1f%%); with %llu aimed states on the "

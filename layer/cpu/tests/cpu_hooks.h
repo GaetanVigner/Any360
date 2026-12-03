@@ -1,8 +1,10 @@
 // The tests' runtime behind the instructions the translator leaves to the including code: the global lock of
 // mfmsr / mtmsrd (ANY360_CPU_CHECK_GLOBAL_LOCK, ANY360_CPU_ENTER_GLOBAL_LOCK, ANY360_CPU_LEAVE_GLOBAL_LOCK, and
 // ANY360_CPU_GLOBAL_LOCK_STATE for the sections that hold only a reservation), the time base of mftb
-// (ANY360_CPU_QUERY_TIMEBASE), traps (ANY360_CPU_TRAP), calls to imports (ANY360_CPU_CALL_IMPORT) and memory-mapped
-// I/O (ANY360_CPU_MM_LOADn / ANY360_CPU_MM_STOREn). Stand-ins that keep
+// (ANY360_CPU_QUERY_TIMEBASE), traps (ANY360_CPU_TRAP), calls to imports (ANY360_CPU_CALL_IMPORT), memory-mapped
+// I/O (ANY360_CPU_MM_LOADn / ANY360_CPU_MM_STOREn) and the C runtime's setjmp / longjmp (ANY360_CPU_SETJMP,
+// ANY360_CPU_LONGJMP: the host's, keyed by the guest buffer's address; a longjmp to a buffer no live setjmp filled
+// ends the run with NoJumpTarget, as running out of steps does). Stand-ins that keep
 // their state per run (ResetHooks() before each version's run) and fold every call and its arguments into a trace, so
 // two versions of a function compare by the hooks they called, in order: the global lock's calls into g_lock_trace,
 // the others into g_hook_trace. An import
@@ -10,7 +12,11 @@
 // window.
 #pragma once
 
+#include <algorithm>
+#include <csetjmp>
 #include <cstdint>
+#include <unordered_map>
+#include <vector>
 
 #include "any360/xdk/ppc_model.h"
 #include "cpu_space.h"
@@ -19,7 +25,7 @@ namespace any360::cpu::test {
 
 struct HookCounts {
   uint64_t lock_checks = 0, lock_enters = 0, lock_leaves = 0, lock_states = 0, timebase_reads = 0, traps = 0,
-           imports = 0;
+           imports = 0, setjmps = 0, longjmps = 0;
   uint64_t mmio_loads = 0, mmio_stores = 0;
 };
 
@@ -38,7 +44,53 @@ inline void FoldLock(uint32_t kind, uint64_t depth) {
   g_lock_trace = (g_lock_trace ^ (uint64_t(kind) << 56) ^ depth) * 0x100000001B3ull + kind;
 }
 
+struct NoJumpTarget {};
+struct JumpFrame {
+  jmp_buf host;
+  size_t live;
+  uint64_t serial;
+};
+inline std::unordered_map<uint32_t, JumpFrame> g_jumps;
+inline std::vector<uint64_t> g_frames;
+inline uint64_t g_frame_serial = 0;
+
+inline void RecordSetJmp(uint32_t buffer) {
+  ++g_hook_counts.setjmps;
+  FoldHook(8, buffer, 0);
+}
+inline void RecordLongJmp(uint32_t buffer, int32_t value) {
+  ++g_hook_counts.longjmps;
+  FoldHook(9, buffer, uint32_t(value));
+}
+inline void RecordSetJmpReturn(uint32_t buffer, int value) { FoldHook(10, buffer, uint32_t(value)); }
+
+inline jmp_buf& PrepareSetJmp(uint32_t buffer) {
+  RecordSetJmp(buffer);
+  JumpFrame& frame = g_jumps[buffer];
+  frame.live = g_frames.size();
+  frame.serial = g_frames.empty() ? 0 : g_frames.back();
+  return frame.host;
+}
+inline int SetJmpReturned(uint32_t buffer, int value) {
+  if (value) {
+    RecordSetJmpReturn(buffer, value);
+    g_frames.resize(std::min(g_frames.size(), g_jumps[buffer].live));
+  }
+  return value;
+}
+template <typename C>
+[[noreturn]] void LongJmp(C&, const any360::xdk::Memory&, uint32_t buffer, int32_t value) {
+  RecordLongJmp(buffer, value);
+  const auto it = g_jumps.find(buffer);
+  if (it == g_jumps.end() || it->second.live > g_frames.size() ||
+      (it->second.live && g_frames[it->second.live - 1] != it->second.serial)) {
+    throw NoJumpTarget{};
+  }
+  longjmp(it->second.host, value);
+}
+
 inline void ResetHooks(uint32_t seed) {
+  g_jumps.clear();
   g_hook_trace = 0;
   g_lock_trace = 0;
   g_lock_depth = 0;
@@ -149,6 +201,8 @@ void MmStore(const any360::xdk::Memory& m, uint32_t address, T value) {
 #define ANY360_CPU_ENTER_GLOBAL_LOCK() ::any360::cpu::test::EnterGlobalLock()
 #define ANY360_CPU_LEAVE_GLOBAL_LOCK() ::any360::cpu::test::LeaveGlobalLock()
 #define ANY360_CPU_GLOBAL_LOCK_STATE() ::any360::cpu::test::GlobalLockState()
+#define ANY360_CPU_SETJMP(buffer)   ::any360::cpu::test::SetJmpReturned(buffer, setjmp(::any360::cpu::test::PrepareSetJmp(buffer)))
+#define ANY360_CPU_LONGJMP(ctx, base, buffer, value) ::any360::cpu::test::LongJmp(ctx, base, buffer, value)
 #define ANY360_CPU_QUERY_TIMEBASE() ::any360::cpu::test::QueryTimebase()
 #define ANY360_CPU_TRAP(ctx, base, type) ::any360::cpu::test::Trap(ctx, base, type)
 #define ANY360_CPU_CALL_IMPORT(ctx, base, library, ordinal) \

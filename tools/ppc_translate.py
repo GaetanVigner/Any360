@@ -19,7 +19,10 @@ thunk (with --xex, which names the libraries) becomes `ANY360_CPU_CALL_IMPORT(ct
 `ANY360_CPU_TRAP(ctx, base, <type>)`. `bctr` through a jump table (found from the words before it: the table's `lis` /
 `addi`, its `lwzx`, `lhzx` or `lbzx`, the `add` of a base and the bound check `cmplwi` or `clrlwi` of the index) becomes
 a `switch` on the index register with a label for each entry; any other `bctr`, and `bnectr`, a tail call through
-ANY360_CPU_CALL_INDIRECT; `blrl` a call through it to lr.
+ANY360_CPU_CALL_INDIRECT; `blrl` a call through it to lr. A call to the C runtime's setjmp or longjmp (found by their
+code) becomes the host's, keyed by the guest buffer's address: `ANY360_CPU_SETJMP(buffer)` (the context saved before it,
+put back when it returns from a longjmp, r3 its value) and `ANY360_CPU_LONGJMP(ctx, base, buffer, value)`. A section
+of `mfmsr` / `mtmsrd` that holds only a reservation runs without the global lock (`ANY360_CPU_GLOBAL_LOCK_STATE()`).
 
   python -I tools/ppc_translate.py --image <default_image.bin> --functions <functions-<title>.json> \\
       [--xex <default.xex>] --namespace <ns> --out <header> (--root <address>... | --pick <count> [--min <instructions>]
@@ -28,7 +31,8 @@ ANY360_CPU_CALL_INDIRECT; `blrl` a call through it to lr.
 
 A cases file has one function a line: `<name> <hex word> <hex word> ...` (the words of a function that ends in blr), for
 the instruction tests, each at 0x10000; a line `import <hex address> <library> <ordinal>` makes that address an import's
-thunk for the cases; a line `@<hex address> <hex word> ...` puts data words there (a jump table), which the translator
+thunk for the cases, a line `setjmp <hex address>` or `longjmp <hex address>` that address the C runtime's function;
+a line `@<hex address> <hex word> ...` puts data words there (a jump table), which the translator
 reads and the header lists in kCaseData for the tests to write into guest memory.
 """
 import argparse
@@ -1453,6 +1457,42 @@ def find_import(image, address, libraries):
     return (libraries[library], first & 0xFFFF) if library < len(libraries) else None
 
 
+# The XDK C runtime's setjmp and longjmp, by their first words: (word, mask) pairs. setjmp: lis r4 / lwz r0 of its
+# hook's address, cmpwi r0,0; mtctr r0; bnectr; mflr r0; mfcr r4; stfd f14,0(r3); stfd f15,8(r3); stfd f16,16(r3).
+# longjmp: mflr r0; stwu r1,-80(r1); stw r0,8(r1); mr r6,r4; cmpwi r4,0; lwz r0,0x138(r3); cmpwi cr1,r0,0; mr r7,r3;
+# li r5,0; bne +8; li r6,1; bne cr1 (any displacement).
+JUMPS = (
+    ('setjmp', ((0x3C800000, 0xFFFF0000), (0x80040000, 0xFFFF0000), (0x2C000000, ~0), (0x7C0903A6, ~0),
+                (0x4C820420, ~0), (0x7C0802A6, ~0), (0x7C800026, ~0), (0xD9C30000, ~0), (0xD9E30008, ~0),
+                (0xDA030010, ~0))),
+    ('longjmp', ((0x7C0802A6, ~0), (0x9421FFB0, ~0), (0x90010008, ~0), (0x7C862378, ~0), (0x2C040000, ~0),
+                 (0x80030138, ~0), (0x2C800000, ~0), (0x7C671B78, ~0), (0x38A00000, ~0), (0x40820008, ~0),
+                 (0x38C00001, ~0), (0x40860000, 0xFFFF0003))),
+)
+
+
+def find_jump(image, address, image_base=IMAGE_BASE):
+    """'setjmp' or 'longjmp' when the C runtime's function of that name starts at address, else None."""
+    start = address - image_base
+    for name, words in JUMPS:
+        if start < 0 or start + 4 * len(words) > len(image):
+            continue
+        found = struct.unpack(f'>{len(words)}I', image[start:start + 4 * len(words)])
+        if all(w & mask & 0xFFFFFFFF == want for w, (want, mask) in zip(found, words)):
+            return name
+    return None
+
+
+def jump_call(kind, address):
+    """A call to setjmp or longjmp at address: the host's, through ANY360_CPU_SETJMP(buffer) (a host setjmp keyed by
+    the guest buffer's address, which returns twice) and ANY360_CPU_LONGJMP(ctx, base, buffer, value); the context as
+    setjmp saw it comes back when it returns from a longjmp, r3 the value."""
+    if kind == 'setjmp':
+        return [f'ctx.lr = 0x{address + 4:X};', 'env = ctx;', 'temp.s64 = ANY360_CPU_SETJMP(ctx.r3.u32);',
+                'if (temp.s64 != 0) ctx = env;', 'ctx.r3 = temp;']
+    return [f'ctx.lr = 0x{address + 4:X};', 'ANY360_CPU_LONGJMP(ctx, base, ctx.r3.u32, ctx.r4.s32);']
+
+
 def tail_calls(instructions, starts, helpers=None, imports=None):
     """The branches (not calls) of a function to another function's start, a branch to its own start being a loop.
     Any other branch has to land on one of the function's instructions."""
@@ -1493,9 +1533,11 @@ def mtmsrd_source(i):
 def reservation_sections(instructions):
     """The global lock sections that hold nothing but a reservation: `mfmsr rX; mtmsrd r13,1`, then code reached from
     there up to each `mtmsrd rX,1` that closes it, made only of lwarx / ldarx / stwcx. / stdcx., register arithmetic,
-    compares and branches inside the section, entered from nowhere else. Returns [(mfmsr, opening, closings)]."""
+    compares and branches inside the section. Sections that share code (a failure path two of them branch to) are
+    taken together, when they all save into the same register: none of them is entered from anywhere but its own
+    `mfmsr`. Returns [(mfmsr, opening, closings)]."""
     index = {i.address: n for n, i in enumerate(instructions)}
-    sections = []
+    candidates = []
     for n, opening in enumerate(instructions[1:], 1):
         read = instructions[n - 1]
         if mtmsrd_source(opening) != 13 or not is_mfmsr(read):
@@ -1527,16 +1569,27 @@ def reservation_sections(instructions):
                     break
                 todo.append(index[i.target])
         kinds = {(instructions[k].word >> 1) & 0x3FF for k in body if instructions[k].word >> 26 == 31}
-        if not pure or not closings or not kinds & {20, 84} or not kinds & {150, 214}:
+        good = pure and bool(closings) and bool(kinds & {20, 84}) and bool(kinds & {150, 214})
+        candidates.append([n, saved, body | closings | {n}, sorted(closings), good])
+    groups = []
+    for c in candidates:
+        joined = [g for g in groups if any(c[2] & other[2] for other in g)]
+        for g in joined:
+            groups.remove(g)
+        groups.append([c] + [other for g in joined for other in g])
+    sections = []
+    for group in groups:
+        if not all(c[4] for c in group) or len({c[1] for c in group}) != 1:
             continue
-        inside = body | closings | {n}
-        entered = any(k not in inside and k != n - 1 and
+        inside = set().union(*(c[2] for c in group))
+        openings = {c[0] for c in group}
+        entered = any(k not in inside and not (k + 1 in openings and is_mfmsr(instructions[k])) and
                       ((instructions[k].target is not None and index.get(instructions[k].target) in inside) or
                        (k + 1 in inside and not instructions[k].ends))
                       for k in range(len(instructions)))
         if not entered:
-            sections.append((n - 1, n, sorted(closings)))
-    return sections
+            sections += [(c[0] - 1, c[0], c[3]) for c in group]
+    return sorted(sections)
 
 
 def free_reservation_sections(instructions):
@@ -1552,13 +1605,16 @@ def free_reservation_sections(instructions):
     return len(sections)
 
 
-def function_body(name, instructions, starts=frozenset(), helpers=None, imports=None):
-    helpers, imports = helpers or {}, imports or {}
+def function_body(name, instructions, starts=frozenset(), helpers=None, imports=None, jumps=None):
+    helpers, imports, jumps = helpers or {}, imports or {}, jumps or {}
     free_reservation_sections(instructions)
-    tails = tail_calls(instructions, starts, helpers, imports)
+    tails = tail_calls(instructions, starts, helpers, {**imports, **jumps})
     for i in tails:
+        if jumps.get(i.target) == 'setjmp':
+            raise Unsupported(f'branch to setjmp at {i.address:08X}: it would return from the frame it saves')
         callee = (f'{helpers[i.target][0]}(ctx, base, {helpers[i.target][1]})' if i.target in helpers
                   else import_call(imports[i.target]) if i.target in imports
+                  else 'ANY360_CPU_LONGJMP(ctx, base, ctx.r3.u32, ctx.r4.s32)' if i.target in jumps
                   else f'sub_{i.target:08X}(ctx, base)')
         i.code = [c.replace(f'goto loc_{i.target:08X};', f'{{ {callee}; return; }}') for c in i.code]
     for i in instructions:
@@ -1567,6 +1623,8 @@ def function_body(name, instructions, starts=frozenset(), helpers=None, imports=
                       for c in i.code]
         elif i.call and i.target in imports:
             i.code = [c.replace(f'sub_{i.target:08X}(ctx, base)', import_call(imports[i.target])) for c in i.code]
+        elif i.call and i.target in jumps:
+            i.code = jump_call(jumps[i.target], i.address)
     targets = {i.target for i in instructions if i.target is not None and not i.call and i not in tails}
     begin = instructions[0].address
     own = {i.address for i in instructions}
@@ -1586,6 +1644,8 @@ def function_body(name, instructions, starts=frozenset(), helpers=None, imports=
         lines.append('  uint32_t ea;')
     if any('temp.' in c for i in instructions for c in i.code):
         lines.append('  Reg temp{.u64 = 0};')
+    if any(c == 'env = ctx;' for i in instructions for c in i.code):
+        lines.append('  Ctx env{};')
     if any('vTemp' in c for i in instructions for c in i.code):
         lines.append('  VReg vTemp{.u64 = {}};')
     mode = None
@@ -1617,9 +1677,10 @@ def translate_tree(image, sizes, root, done, order, leaves, libraries=(), bound=
     helpers = {i.target: h for i in instructions if i.target is not None and (h := find_helper(image, i.target))}
     imports = {i.target: m for i in instructions
                if i.target is not None and i.target not in sizes and (m := find_import(image, i.target, libraries))}
+    jumps = {i.target: j for i in instructions if i.target is not None and (j := find_jump(image, i.target))}
     callees = [i.target for i in instructions if i.call] + [
-        i.target for i in tail_calls(instructions, sizes, helpers, imports)]
-    callees = [c for c in callees if c not in helpers and c not in imports]
+        i.target for i in tail_calls(instructions, sizes, helpers, {**imports, **jumps})]
+    callees = [c for c in callees if c not in helpers and c not in imports and c not in jumps]
     if leaves and callees:
         raise Unsupported('not a leaf')
     external = set()
@@ -1634,7 +1695,7 @@ def translate_tree(image, sizes, root, done, order, leaves, libraries=(), bound=
     try:
         for callee in callees:
             translate_tree(image, sizes, callee, done, order, leaves, libraries, bound)
-        body = function_body(f'sub_{root:08X}', instructions, sizes, helpers, imports)
+        body = function_body(f'sub_{root:08X}', instructions, sizes, helpers, imports, jumps)
         if external:
             body = [CALLEE.sub(lambda m: f'ANY360_CPU_CALL_EXTERNAL(ctx, base, {m.group(1)})'
                                if int(m.group(1), 16) in external else m.group(0), line) for line in body]
@@ -1705,9 +1766,11 @@ def main():
                 if line.startswith('@')]
         imports = {int(line.split()[1], 16): (line.split()[2], int(line.split()[3])) for line in lines
                    if line.split()[:1] == ['import']}
+        jumps = {int(line.split()[1], 16): line.split()[0] for line in lines
+                 if line.split()[:1] in (['setjmp'], ['longjmp'])}
         bodies = []
         for line in lines:
-            if not line or line.startswith('@') or line.split()[0] == 'import':
+            if not line or line.startswith('@') or line.split()[0] in ('import', 'setjmp', 'longjmp'):
                 continue
             name, *hex_words = line.split()
             words = [int(h, 16) for h in hex_words]
@@ -1717,9 +1780,11 @@ def main():
                 memory.extend(bytes(max(0, start + 4 * len(values) - len(memory))))
                 memory[start:start + 4 * len(values)] = struct.pack(f'>{len(values)}I', *values)
             instructions = decode_function(bytes(memory), 0x10000, len(words), 0x10000)
-            if any(i.call and i.target != 0x10000 and i.target not in imports for i in instructions):
-                raise SystemExit(f'ppc_translate: case {name} calls another address than its own start or an import')
-            body = function_body(name, instructions, imports=imports)
+            if any(i.call and i.target != 0x10000 and i.target not in imports and i.target not in jumps
+                   for i in instructions):
+                raise SystemExit(f'ppc_translate: case {name} calls another address than its own start, an import, '
+                                 'setjmp or longjmp')
+            body = function_body(name, instructions, imports=imports, jumps=jumps)
             bodies.append((name, [line.replace('sub_00010000(', f'{name}(') for line in body]))
         if any(len(values) > 16 for _, values in data):
             raise SystemExit(f'ppc_translate: a data line of {args.cases.name} has more than 16 words')

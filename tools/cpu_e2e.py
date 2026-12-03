@@ -8,7 +8,9 @@ title's address space: `count` of them, every k-th in address order; then, of an
 code calls each of the runtime's hooks (the global lock, the time base, a trap, an import), which every k-th rarely
 picks; then `vector` more among those with vector instructions: one for each vector mnemonic they hold, the rest
 spread over them. A function whose recompilation, or a callee's, has statements of an older recompiler that give
-other results than the current one (OLDER_RECOMPILER) is left out. Stops when an instruction
+other results than the current one (OLDER_RECOMPILER) is left out, and so is one whose recompilation runs the C
+runtime's setjmp or longjmp as guest code (a title whose recompilation was not told their addresses), which the
+translation turns into the host's. Stops when an instruction
 the recompiled code names is not in ppc_translate.COVERED_MNEMONICS (the roadmap would not count it as translated), or
 when a function's two versions differ in their steps or their floating-point mode changes. Writes
 <out>/cpu_e2e_{translated,reference,table}.h, with ANY360_CPU_STEP() at each entry and label (a test bounds a run on made-up
@@ -74,9 +76,9 @@ def per_function(text, needle):
     return counts
 
 
-AIMED_HOOKS = ('ANY360_CPU_GLOBAL_LOCK_STATE', 'ANY360_CPU_CHECK_GLOBAL_LOCK', 'ANY360_CPU_ENTER_GLOBAL_LOCK',
-               'ANY360_CPU_LEAVE_GLOBAL_LOCK', 'ANY360_CPU_QUERY_TIMEBASE', 'ANY360_CPU_TRAP', 'ANY360_CPU_CALL_IMPORT',
-               'ANY360_CPU_MM_')
+AIMED_HOOKS = ('ANY360_CPU_SETJMP', 'ANY360_CPU_LONGJMP', 'ANY360_CPU_GLOBAL_LOCK_STATE',
+               'ANY360_CPU_CHECK_GLOBAL_LOCK', 'ANY360_CPU_ENTER_GLOBAL_LOCK', 'ANY360_CPU_LEAVE_GLOBAL_LOCK',
+               'ANY360_CPU_QUERY_TIMEBASE', 'ANY360_CPU_TRAP', 'ANY360_CPU_CALL_IMPORT', 'ANY360_CPU_MM_')
 EXTERNAL = re.compile(r'ANY360_CPU_CALL_EXTERNAL\(ctx, base, ([0-9A-F]{8})\)')
 STEP = 'ANY360_CPU_STEP();'
 ENTER = 'ANY360_CPU_ENTER();'
@@ -245,7 +247,9 @@ def main():
     sizes = {int(r[0], 16): int(r[1]) for r in table['rows']}
     found = ppc_model.functions(pipeline['generated'])
 
-    candidates, aimed, older = [], {hook: [] for hook in AIMED_HOOKS}, 0
+    candidates, aimed, older, guest_jumps = [], {hook: [] for hook in AIMED_HOOKS}, 0, 0
+    jumps = sorted(f'{a:08X}' for a in sizes if ppc_translate.find_jump(image, a))
+    jump_calls = re.compile(r'\bsub_(%s)\(ctx, base\)' % '|'.join(jumps)) if jumps else None
     for address in sorted(sizes):
         order = []
         try:
@@ -256,6 +260,9 @@ def main():
             continue
         if not supported_by_model(found, f'{address:08X}', pattern=OLDER_RECOMPILER):
             older += 1
+            continue
+        if jump_calls and not supported_by_model(found, f'{address:08X}', pattern=jump_calls):
+            guest_jumps += 1
             continue
         uncovered = {m for m in MNEMONIC.findall(found[f'{address:08X}']) if not ppc_translate.COVERED.fullmatch(m)}
         if uncovered:
@@ -393,7 +400,8 @@ inline constexpr Pair kPairs[] = {{
 }}  // namespace any360::cpu::e2e{suffix}
 """, encoding='utf-8')
     print(f'cpu_e2e: {args.title}: {len(candidates)} functions both tools take ({older} more left out: their '
-          f'recompilation comes from an older recompiler), {len(roots)} picked '
+          f'recompilation comes from an older recompiler; {guest_jumps}: it runs setjmp / longjmp as guest code), '
+          f'{len(roots)} picked '
           f'({len(roots) - min(args.count, len(candidates[::step])) - len(vector_roots)} for the runtime hooks: '
           f'{", ".join(f"{h[11:].lower()} {len(a)}" for h, a in aimed.items())}; {len(vector_roots)} of the '
           f'{len(with_vector)} others with vector instructions), {len(bodies)} translated with their callees')

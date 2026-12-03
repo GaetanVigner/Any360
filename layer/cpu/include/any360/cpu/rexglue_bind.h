@@ -6,8 +6,9 @@
 // - a call to a function outside the bind list to the title's own symbol, sub_<address>, so that a native or a
 //   binding already in place for it still runs;
 // - an import to any360::sys's export of that (library, ordinal) (any360/cpu/imports.h);
-// - memory-mapped I/O, the global lock, the time base and traps to the runtime's (REX_MM_*, REX_*_GLOBAL_LOCK,
-//   REX_QUERY_TIMEBASE, ppc_trap).
+// - memory-mapped I/O, the global lock, the time base, traps and setjmp / longjmp to the runtime's (REX_MM_*,
+//   REX_*_GLOBAL_LOCK, REX_QUERY_TIMEBASE, ppc_trap, ppc_setjmp, ppc_longjmp); the lock's state a reservation section
+//   reads without taking the lock is the runtime's lock count (0x8000 when nobody holds the lock).
 #pragma once
 
 #include <cstdint>
@@ -46,5 +47,8 @@ inline any360::xdk::Memory TitleMemory(uint8_t* base) {
 #define ANY360_CPU_CHECK_GLOBAL_LOCK() REX_CHECK_GLOBAL_LOCK()
 #define ANY360_CPU_ENTER_GLOBAL_LOCK() REX_ENTER_GLOBAL_LOCK()
 #define ANY360_CPU_LEAVE_GLOBAL_LOCK() REX_LEAVE_GLOBAL_LOCK()
+#define ANY360_CPU_GLOBAL_LOCK_STATE() uint64_t(::ppc_global_lock_count_().load() ? 0 : 0x8000)
+#define ANY360_CPU_SETJMP(buffer) ppc_setjmp(buffer)
+#define ANY360_CPU_LONGJMP(ctx, base, buffer, value) ppc_longjmp(buffer, value)
 #define ANY360_CPU_QUERY_TIMEBASE() REX_QUERY_TIMEBASE()
 #define ANY360_CPU_TRAP(ctx, base, type) ppc_trap(ctx, (base).base, type)

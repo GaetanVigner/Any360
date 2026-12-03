@@ -5,7 +5,7 @@
 // every call of that sequence ends within the test's step budget (cpu_e2e_table.h); the times are of the versions
 // without steps (cpu_e2e_plain_table.h). Prints a row a function (ns a call for both, speed = reference / Any360) and
 // the totals, with the host allocations a call. The runtime's hooks (cpu_hooks.h) start each timed run and each
-// selection run from the same state.
+// selection run from the same state, and every call with no setjmp buffer left from the calls before it.
 //
 //   cpu_e2e_bench [repeats]
 //
@@ -49,6 +49,7 @@ double Time(e2e_plain::Function f, const std::vector<Ctx>& inputs, const Memory&
   for (uint32_t round = 0; round < kRounds; ++round) {
     for (const Ctx& input : inputs) {
       Ctx ctx = input;
+      g_jumps.clear();
       f(ctx, memory);
     }
   }
@@ -96,6 +97,7 @@ int main(int argc, char** argv) {
         for (size_t k = 0; k < inputs.size(); ++k) {
           Ctx ctx = inputs[k];
           bool ends = false;
+          g_jumps.clear();
           RunFrom([&](Ctx& c) { ends = RunWithin(kSteps, [&] { pair.reference(c, reference_memory); }); }, ctx);
           if (!ends) {
             stopped = k;
