@@ -1588,11 +1588,79 @@ inline void DrawUps::Setup(CallSetup& s, PPCContext& ctx) {
   if (rng() % 2) ctx.r5.u64 = 1 + rng() % 8;
   ctx.r6.u64 = s.scratch + 0x34000 + 4 * uint32_t(rng() % 64);
 }
+// The command buffer's small writers (xdk_natives.h, any360/xdk/d3d_buffer.h): the device's cursor in the scratch
+// with room for every call (out of room the runtime makes room in the title's real buffer: never generated), the
+// reservation's limit there too; open visibility queries 0-3 deep, ids 0-63 (any 64 bits now and then), flags and the
+// abandon bit at random; constants of either shader, first registers 0-255, counts 1-32, both addresses in the
+// scratch (now and then in the words the call writes).
+struct CommandBufferRoom {
+  static uint32_t Setup(CallSetup& s) {
+    std::mt19937_64& rng = *s.rng;
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
+    const uint32_t cursor = s.scratch + 0x20000 + 4 * uint32_t(rng() % 1024);
+    Put32(s, s.device + l.command_cursor, cursor);
+    Put32(s, s.device + l.command_end, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_limit, s.scratch + 0x38000);
+    return cursor;
+  }
+};
+struct ReserveInputs {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    CommandBufferRoom::Setup(s);
+    ctx.r3.u64 = s.device;
+    ctx.r4.u64 = s.rng->operator()() % 4096;
+  }
+};
+template <bool kEnd>
+struct VizQueryInputs {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    CommandBufferRoom::Setup(s);
+    s.Host(s.device + g_d3d_layout.viz_depth)[0] = uint8_t(kEnd ? 1 + rng() % 4 : rng() % 4);
+    ctx.r3.u64 = s.device;
+    ctx.r4.u64 = kEnd ? (rng() % 3 ? rng() & 1 : rng()) : (rng() % 8 ? rng() % 64 : rng());
+    ctx.r5.u64 = rng() % 4 ? rng() & 1 : rng();
+  }
+};
+struct ShaderConstantF4Inputs {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t cursor = CommandBufferRoom::Setup(s);
+    const auto out = [&]() -> uint64_t {
+      return rng() % 8 ? s.scratch + 0x100 + 4 * uint32_t(rng() % 64) : cursor + 4 * uint32_t(rng() % 8);
+    };
+    ctx.r3.u64 = s.device;
+    ctx.r4.u64 = rng() % 2;
+    ctx.r5.u64 = rng() % 256;
+    ctx.r6.u64 = out(), ctx.r7.u64 = out();
+    ctx.r8.u64 = 1 + rng() % 32;
+  }
+};
 // SetPixelShaderConstantF: as SetShaderConstants.
 struct PixelFloats {
   static void Setup(CallSetup& s, PPCContext& ctx) { SetShaderConstants::Setup(s, ctx); }
 };
 }  // namespace state
+
+// EndVertices (xdk_natives.h D3dEndVertices): the title's end-of-vertices function `kTail` run where the runtime's
+// code runs it; begin_end in the scratch, tiling_flags' byte random (both paths).
+template <GuestFunction kTail>
+struct EndVertices {
+  static bool Native(PPCContext& ctx, uint8_t* base) {
+    bool callback = false;
+    if (!any360::xdk::D3dEndVertices(SelfTestMemory(), xdk::g_d3d_layout, ctx.r3.u32, callback)) return false;
+    if (callback) kTail(ctx, base);
+    return true;
+  }
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
+    Put32(s, s.device + l.begin_end, s.scratch + 0x20000 + 4 * uint32_t(rng() % 4096));
+    s.Host(s.device + l.tiling_flags)[0] = uint8_t(rng());
+    ctx.r3.u64 = s.device;
+  }
+  static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = &NoRegisterDiffers;
+};
 
 template <uint32_t kCursor, bool kWords, bool kRecords>
 void DirtyUpload<kCursor, kWords, kRecords>::Normalize(CallSetup& s, PPCContext&) {

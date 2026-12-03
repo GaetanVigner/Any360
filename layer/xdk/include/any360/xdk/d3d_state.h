@@ -73,6 +73,8 @@ struct D3dLayout {
   uint32_t tiling_hiz_pitch = 12892;
   // The command buffer's cursor and the point past which a writer first makes room (the runtime's own check).
   uint32_t command_cursor = 48, command_end = 56;
+  // The point past which a reservation of the command buffer (the runtime's RingAlloc) makes room first.
+  uint32_t command_limit = 52;
   // DrawPrimitiveUP's end: the command buffer's position past the vertices BeginVertices reserved (EndVertices moves the
   // cursor there).
   uint32_t begin_end = 13076;
@@ -110,6 +112,10 @@ struct D3dLayout {
   uint32_t query_device = 0, query_type = 4, query_frame = 20, query_blocks = 24, query_block_count = 144;
   uint32_t query_bytes = 148;
   uint32_t gpu_done_frame = 10768, query_flags = 10813, depth_info = 10248;
+  // The visibility queries (BeginVizQuery / EndVizQuery): the open queries' words (a byte each, from viz_ids + 1, the
+  // innermost at viz_ids + viz_depth's byte), the ids in use (64 bits, a bit an id), the mirror's word the brackets
+  // set (PA_SC_VIZ_QUERY). Not in Crackdown's runtime (0xFFFFFFFF: the natives decline).
+  uint32_t viz_ids = 0xFFFFFFFFu, viz_depth = 0xFFFFFFFFu, viz_used = 0xFFFFFFFFu, viz_control = 0xFFFFFFFFu;
 };
 
 namespace detail {

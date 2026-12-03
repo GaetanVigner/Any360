@@ -13,6 +13,7 @@
 #include "xdk_bench.h"
 
 #include "any360/xdk/d3d.h"
+#include "any360/xdk/d3d_buffer.h"
 #include "any360/xdk/d3d_reference.h"
 
 namespace {
@@ -118,6 +119,41 @@ int main(int argc, char** argv) {
       std::printf("buffer append %4u bytes%s: replacement %7.1f ns, first %7.1f ns, model %8.1f ns\n", bytes,
                   source ? "" : " (no source)", native, first, model);
     }
+  }
+  for (int r = 0; r < repeats; ++r) {
+    // The command buffer's small writers (d3d_buffer.h) on The Simpsons Game's offsets, with room.
+    xdk::D3dLayout l;
+    l.float_constant_base[0] = 120, l.float_constant_base[1] = 376, l.begin_end = 13428, l.tiling_flags = 10940;
+    l.viz_ids = 12048, l.viz_depth = 12113, l.viz_used = 12040, l.viz_control = 10672;
+    const auto room = [&] {
+      for (auto [at, v] : {std::pair{l.command_cursor, kBuffer}, {l.command_end, kBuffer + 0x80000},
+                           {l.command_limit, kBuffer + 0x80000}, {l.begin_end, kBuffer + 64}}) {
+        const uint32_t be = std::byteswap(v);
+        std::memcpy(&arena[kDevice + at], &be, 4);
+      }
+      arena[kDevice + l.viz_depth] = 1;
+    };
+    namespace bref = xdk::reference::buffer;
+    uint32_t cursor = 0;
+    uint64_t out = 0;
+    bool tail = false;
+    const auto row = [](const char* name, double native, double model) {
+      std::printf("%-26s replacement %7.1f ns, model %8.1f ns\n", name, native, model);
+    };
+    row("RingAlloc 64 dwords", NsPerCall([&] { room(); xdk::D3dReserve(memory, l, kDevice, 64, cursor); }, 200000),
+        NsPerCall([&] { room(); bref::RingAlloc(memory, l, kDevice, 64, out); }, 200000));
+    row("EndVertices", NsPerCall([&] { room(); xdk::D3dEndVertices(memory, l, kDevice, tail); }, 200000),
+        NsPerCall([&] { room(); bref::EndVertices(memory, l, kDevice); }, 200000));
+    row("BeginVizQuery", NsPerCall([&] { room(); xdk::D3dBeginVizQuery(memory, l, kDevice, 5, 1); }, 200000),
+        NsPerCall([&] { room(); bref::BeginVizQuery(memory, l, kDevice, 5, 1); }, 200000));
+    row("EndVizQuery", NsPerCall([&] { room(); xdk::D3dEndVizQuery(memory, l, kDevice, 0); }, 200000),
+        NsPerCall([&] { room(); bref::EndVizQuery(memory, l, kDevice, 0); }, 200000));
+    row("GpuBeginShaderConstantF4", NsPerCall([&] {
+          room();
+          xdk::D3dGpuBeginShaderConstantF4(memory, l, kDevice, 1, 16, kSource, kSource + 4, 8);
+        }, 200000),
+        NsPerCall([&] { room(); bref::GpuBeginShaderConstantF4(memory, l, kDevice, 1, 16, kSource, kSource + 4, 8, out); },
+                  200000));
   }
   xdk_bench::PrintAllocated("xdk_d3d_bench");
   return 0;

@@ -1,0 +1,6 @@
+Any360 D3D self-test: 5 cases on a copy of device E3139380
+RingAlloc                      3000 calls, 0 declined, 0 different; median original 12.5 ns, native 5.0 ns (2.49x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+EndVertices                    3000 calls, 0 declined, 0 different; median original 3.8 ns, native 6.3 ns (0.60x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+BeginVizQuery                  3000 calls, 0 declined, 0 different; median original 16.3 ns, native 12.5 ns (1.30x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+EndVizQuery                    3000 calls, 0 declined, 0 different; median original 18.8 ns, native 13.8 ns (1.36x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+GpuBeginShaderConstantF4       3000 calls, 0 declined, 0 different; median original 23.8 ns, native 13.8 ns (1.73x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00

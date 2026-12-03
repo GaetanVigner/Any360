@@ -91,18 +91,18 @@
    "reference": 10464
   },
   "float_constant_base[0]": {
-   "value": 112,
-   "evidence": "1 of 1 pairings",
+   "value": 120,
+   "evidence": "read in the title's code: GpuBeginShaderConstantF4 hands back device + ((pixel << 8) + first + 120) << 4 as the device's copy of the constants (Crackdown's runtime: 112); the pairing's 112 came from sub_82459960, which does not read the constants",
    "functions": [
-    "sub_82459960"
+    "sub_82444BD8"
    ],
    "reference": 112
   },
   "float_constant_base[1]": {
-   "value": 368,
-   "evidence": "1 of 1 pairings",
+   "value": 376,
+   "evidence": "read in the title's code: the same address for the pixel shader's constants: 256 registers past the vertex shader's",
    "functions": [
-    "sub_8246C380"
+    "sub_82444BD8"
    ],
    "reference": 368
   },
@@ -553,6 +553,17 @@
    ],
    "reference": 56
   },
+  "command_limit": {
+   "value": 52,
+   "evidence": "12 of 13 pairings",
+   "functions": [
+    "sub_82446FE0",
+    "sub_824529C0",
+    "sub_82456B58",
+    "sub_82457F50"
+   ],
+   "reference": 52
+  },
   "begin_end": {
    "value": 13428,
    "evidence": "2 of 2 pairings",
@@ -867,6 +878,42 @@
    "value": 16384,
    "reference": 16384,
    "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_top, at 14892)"
+  },
+  "viz_ids": {
+   "value": 12048,
+   "evidence": "read in the title's code: BeginVizQuery's stb r9,12048(r10) with r10 the device plus the new depth; EndVizQuery's lbz at the depth before and after its pop",
+   "functions": [
+    "sub_8244EEA8",
+    "sub_8244EF78"
+   ],
+   "reference": 4294967295
+  },
+  "viz_depth": {
+   "value": 12113,
+   "evidence": "read in the title's code: the byte BeginVizQuery raises by 1 and EndVizQuery lowers by 1 (lbz/stb 12113(r31))",
+   "functions": [
+    "sub_8244EEA8",
+    "sub_8244EF78"
+   ],
+   "reference": 4294967295
+  },
+  "viz_used": {
+   "value": 12040,
+   "evidence": "read in the title's code: the 64-bit word whose bit 1 << id gates VIZ_QUERY's start and is cleared by its end (ld/std 12040(r31))",
+   "functions": [
+    "sub_8244EEA8",
+    "sub_8244EF78"
+   ],
+   "reference": 4294967295
+  },
+  "viz_control": {
+   "value": 10672,
+   "evidence": "read in the title's code: the word both brackets set to the query's id << 1 | 1 (stw 10672(r31)), written with register 0x2293 (PA_SC_VIZ_QUERY)",
+   "functions": [
+    "sub_8244EEA8",
+    "sub_8244EF78"
+   ],
+   "reference": 4294967295
   }
  },
  "unknown": [

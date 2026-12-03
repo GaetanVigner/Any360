@@ -1,0 +1,8141 @@
+{
+ "title": "simpsons",
+ "range": [
+  "0x82439558",
+  "0x8246E6E0"
+ ],
+ "note": "Phase D0 of docs/D3D.md, written by tools/d3d_roles.py; names from d3d_names.json, roles of unnamed functions made from their device accesses and PM4. args are approximate.",
+ "functions": [
+  {
+   "address": "0x82439C20",
+   "class": "flush",
+   "name": "D3D_WindowScissorPackets",
+   "named": true,
+   "role": "the window scissor registers 0x2080-0x2082 (a tile at a time when tiled: bin mask, window offset, rect)",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 191,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10940 (1)",
+    "+10943 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)",
+    "+12740 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO",
+    "SET_CONSTANT"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82439F00",
+   "class": "entry",
+   "name": "sub_82439F00",
+   "named": false,
+   "role": "writes r3 +16, +10568",
+   "bound": false,
+   "outside_sites": 22,
+   "instructions": 7,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+10568 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10568 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82439F60",
+   "class": "entry",
+   "name": "sub_82439F60",
+   "named": false,
+   "role": "writes r3 +16, +10556",
+   "bound": false,
+   "outside_sites": 37,
+   "instructions": 9,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+10556 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10556 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A010",
+   "class": "entry",
+   "name": "D3DDevice_SetRenderState_AlphaBlendEnable",
+   "named": true,
+   "role": "blend flags bit 31; render targets' blend words",
+   "bound": false,
+   "outside_sites": 22,
+   "instructions": 32,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+11840 (4)",
+    "+11844 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10552 (4)",
+    "+10584 (4)",
+    "+10588 (4)",
+    "+10592 (4)",
+    "+11844 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A130",
+   "class": "entry",
+   "name": "sub_8243A130",
+   "named": false,
+   "role": "writes r3 +16, +10552, +10584, +10588, +10592, +11840",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 31,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+11840 (4)",
+    "+11844 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10552 (4)",
+    "+10584 (4)",
+    "+10588 (4)",
+    "+10592 (4)",
+    "+11840 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A1C0",
+   "class": "entry",
+   "name": "sub_8243A1C0",
+   "named": false,
+   "role": "writes r3 +16, +10552, +10584, +10588, +10592, +11840",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 31,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+11840 (4)",
+    "+11844 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10552 (4)",
+    "+10584 (4)",
+    "+10588 (4)",
+    "+10592 (4)",
+    "+11840 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A2C0",
+   "class": "entry",
+   "name": "sub_8243A2C0",
+   "named": false,
+   "role": "writes r3 +16, +10552, +10584, +10588, +10592, +11840",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 23,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+11840 (4)",
+    "+11844 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10552 (4)",
+    "+10584 (4)",
+    "+10588 (4)",
+    "+10592 (4)",
+    "+11840 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A330",
+   "class": "entry",
+   "name": "sub_8243A330",
+   "named": false,
+   "role": "writes r3 +16, +10552, +10584, +10588, +10592, +11840",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 23,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+11840 (4)",
+    "+11844 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10552 (4)",
+    "+10584 (4)",
+    "+10588 (4)",
+    "+10592 (4)",
+    "+11840 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A438",
+   "class": "entry",
+   "name": "sub_8243A438",
+   "named": false,
+   "role": "writes r3 +16, +10500",
+   "bound": false,
+   "outside_sites": 12,
+   "instructions": 13,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10500 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A4A0",
+   "class": "entry",
+   "name": "sub_8243A4A0",
+   "named": false,
+   "role": "writes r3 +16, +10556",
+   "bound": false,
+   "outside_sites": 12,
+   "instructions": 7,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+10556 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10556 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A6C8",
+   "class": "entry",
+   "name": "sub_8243A6C8",
+   "named": false,
+   "role": "writes r3 +16, +10548, +11868",
+   "bound": false,
+   "outside_sites": 45,
+   "instructions": 14,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+10548 (4)",
+    "+12448 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10548 (4)",
+    "+11868 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243A708",
+   "class": "entry",
+   "name": "sub_8243A708",
+   "named": false,
+   "role": "writes r3 +16, +10548",
+   "bound": false,
+   "outside_sites": 26,
+   "instructions": 7,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+10548 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10548 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243AAA0",
+   "class": "entry",
+   "name": "D3DDevice_SetRenderState_SlopeScaleDepthBias",
+   "named": true,
+   "role": "both polygon offset scales (times the runtime factor) and their enables; dirty bits 45, 43, 0x40",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 41,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+32 (8)",
+    "+10568 (4)",
+    "+10836 (4)",
+    "+10844 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+32 (8)",
+    "+10568 (4)",
+    "+10832 (4)",
+    "+10840 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243AB68",
+   "class": "entry",
+   "name": "D3DDevice_SetRenderState_DepthBias",
+   "named": true,
+   "role": "the bias as both polygon offsets, PA_SU_SC_MODE_CNTL poly offset enables unless scale and bias are 0",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 38,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+32 (8)",
+    "+10568 (4)",
+    "+10832 (4)",
+    "+10840 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+32 (8)",
+    "+10568 (4)",
+    "+10836 (4)",
+    "+10844 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243AC60",
+   "class": "entry",
+   "name": "sub_8243AC60",
+   "named": false,
+   "role": "writes r3 +16, +10460, +11852",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 14,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+10460 (4)",
+    "+12432 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10460 (4)",
+    "+11852 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243B3B0",
+   "class": "entry",
+   "name": "sub_8243B3B0",
+   "named": false,
+   "role": "writes r3 +16, +10372, +12020",
+   "bound": false,
+   "outside_sites": 21,
+   "instructions": 41,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+10372 (4)",
+    "+12432 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10372 (4)",
+    "+12020 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243B718",
+   "class": "entry",
+   "name": "sub_8243B718",
+   "named": false,
+   "role": "writes r3 +32, +10688",
+   "bound": false,
+   "outside_sites": 19,
+   "instructions": 9,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+32 (8)",
+    "+10688 (4)"
+   ],
+   "r3_writes": [
+    "+32 (8)",
+    "+10688 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243BA40",
+   "class": "entry",
+   "name": "sub_8243BA40",
+   "named": false,
+   "role": "writes r3 +24",
+   "bound": false,
+   "outside_sites": 40,
+   "instructions": 48,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+24 (8)"
+   ],
+   "r3_writes": [
+    "+24 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243BBD0",
+   "class": "entry",
+   "name": "sub_8243BBD0",
+   "named": false,
+   "role": "writes r3 +24",
+   "bound": false,
+   "outside_sites": 39,
+   "instructions": 48,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+24 (8)"
+   ],
+   "r3_writes": [
+    "+24 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243BE50",
+   "class": "entry",
+   "name": "D3DDevice_SetSamplerState_MaxAnisotropy",
+   "named": true,
+   "role": "the stage byte at +11644; with a filter flag, fetch constant word 3 bits 25-27 from the table",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 26,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+24 (8)"
+   ],
+   "r3_writes": [
+    "+24 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243C430",
+   "class": "entry",
+   "name": "D3D_ApplyScissor",
+   "named": true,
+   "role": "the scissor as set (+12396), the viewport clipped to it, the window scissor mirror (+10308), its packets",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 63,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+10436 (4)",
+    "+10440 (4)",
+    "+11848 (4)",
+    "+12640 (4)",
+    "+12644 (4)",
+    "+12648 (4)",
+    "+12652 (4)"
+   ],
+   "r3_writes": [
+    "+10436 (4)",
+    "+10440 (4)",
+    "+12668 (4)",
+    "+12672 (4)",
+    "+12676 (4)",
+    "+12680 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82439C20"
+   ]
+  },
+  {
+   "address": "0x8243C530",
+   "class": "entry",
+   "name": "sub_8243C530",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 10,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243C558",
+   "class": "entry",
+   "name": "sub_8243C558",
+   "named": false,
+   "role": "reads r3 +12640, +12644, +12648, +12652, +12656, +12660",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 20,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+12640 (4)",
+    "+12644 (4)",
+    "+12648 (4)",
+    "+12652 (4)",
+    "+12656 (4)",
+    "+12660 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243C5C0",
+   "class": "entry",
+   "name": "D3DDevice_SetStreamSource",
+   "named": true,
+   "role": "stream's vertex fetch constant, stride byte; old buffer released",
+   "bound": false,
+   "outside_sites": 25,
+   "instructions": 71,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+24 (8)",
+    "+10908 (4)",
+    "+10912 (4)",
+    "+13500 (4)",
+    "+13504 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+24 (8)",
+    "+13500 (4)"
+   ],
+   "indexed": true,
+   "pm4": [],
+   "calls": [
+    "0x82459810"
+   ]
+  },
+  {
+   "address": "0x8243C768",
+   "class": "entry",
+   "name": "D3DDevice_SetVertexDeclaration",
+   "named": true,
+   "role": "declaration kept at +12156; old one released",
+   "bound": false,
+   "outside_sites": 34,
+   "instructions": 36,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+10908 (4)",
+    "+10912 (4)",
+    "+12428 (4)",
+    "+13500 (4)",
+    "+13504 (4)"
+   ],
+   "r3_writes": [
+    "+12428 (4)",
+    "+13500 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82459810"
+   ]
+  },
+  {
+   "address": "0x8243C838",
+   "class": "entry",
+   "name": "sub_8243C838",
+   "named": false,
+   "role": "no access through r3 (calls 0x82441690)",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 17,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": true,
+   "pm4": [],
+   "calls": [
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x8243C880",
+   "class": "entry",
+   "name": "sub_8243C880",
+   "named": false,
+   "role": "reads r3 +12448",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 15,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+12448 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x8243CA20",
+   "class": "entry",
+   "name": "sub_8243CA20",
+   "named": false,
+   "role": "writes r3 +16684, +22248",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 49,
+   "args": [
+    "r3",
+    "r5"
+   ],
+   "r3_reads": [
+    "+16684 (4)",
+    "+22244 (4)",
+    "+22248 (4)"
+   ],
+   "r3_writes": [
+    "+16684 (4)",
+    "+22248 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8245D140"
+   ]
+  },
+  {
+   "address": "0x8243CB00",
+   "class": "entry",
+   "name": "D3DDevice_SetClipPlane",
+   "named": true,
+   "role": "a user clip plane (16 bytes at +10144); dirty bit 54 - index of +32",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 20,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+32 (8)"
+   ],
+   "r3_writes": [
+    "+32 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243CB80",
+   "class": "entry",
+   "name": "sub_8243CB80",
+   "named": false,
+   "role": "writes r3 +16",
+   "bound": false,
+   "outside_sites": 38,
+   "instructions": 22,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+16 (8)"
+   ],
+   "r3_writes": [
+    "+16 (8)"
+   ],
+   "indexed": true,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243CD88",
+   "class": "flush",
+   "name": "sub_8243CD88",
+   "named": false,
+   "role": "flush: builds SET_BIN_MASK_HI, SET_BIN_MASK_LO, SET_BIN_SELECT_HI, SET_BIN_SELECT_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 80,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10436 (4)",
+    "+10440 (4)",
+    "+10916 (4)",
+    "+12700 (4)",
+    "+12704 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO",
+    "SET_BIN_SELECT_HI",
+    "SET_BIN_SELECT_LO"
+   ],
+   "calls": [
+    "0x82439C20",
+    "0x8244FE28",
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8243D0F8",
+   "class": "entry",
+   "name": "D3DDevice_SetViewport",
+   "named": true,
+   "role": "a D3DVIEWPORT9 (words to floats) into the viewport function",
+   "bound": false,
+   "outside_sites": 13,
+   "instructions": 31,
+   "args": [
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243CE80"
+   ]
+  },
+  {
+   "address": "0x8243D598",
+   "class": "entry",
+   "name": "D3DDevice_SetDepthStencilSurface",
+   "named": true,
+   "role": "the depth surface, DEPTH_INFO, 0x2203, hi-z pitch when tiled, query flag, z and stencil enables",
+   "bound": false,
+   "outside_sites": 11,
+   "instructions": 182,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+10368 (4)",
+    "+10548 (4)",
+    "+10560 (4)",
+    "+10940 (1)",
+    "+10942 (1)",
+    "+10943 (1)",
+    "+11868 (4)",
+    "+11872 (4)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12708 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)",
+    "+13164 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+10368 (4)",
+    "+10376 (4)",
+    "+10548 (4)",
+    "+10560 (4)",
+    "+10940 (1)",
+    "+10942 (1)",
+    "+11868 (4)",
+    "+11872 (4)",
+    "+12448 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243D198"
+   ]
+  },
+  {
+   "address": "0x8243DED0",
+   "class": "entry",
+   "name": "sub_8243DED0",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243D230)",
+   "bound": false,
+   "outside_sites": 10,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243D230"
+   ]
+  },
+  {
+   "address": "0x8243DED8",
+   "class": "entry",
+   "name": "D3D_TextureDimensions",
+   "named": true,
+   "role": "the width, height and depth from the fetch constant's +36 by its dimension (+48), +1 (or +3 with +40 bit 31), to *r4, *r5, *r6",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 38,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+36 (4)",
+    "+40 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243DF70",
+   "class": "entry",
+   "name": "sub_8243DF70",
+   "named": false,
+   "role": "reads r3 +8, +12, +20",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 40,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+8 (4)",
+    "+12 (4)",
+    "+20 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243E010",
+   "class": "entry",
+   "name": "sub_8243E010",
+   "named": false,
+   "role": "reads r3 +32, +48",
+   "bound": false,
+   "outside_sites": 11,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+32 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x8243E040",
+   "class": "entry",
+   "name": "sub_8243E040",
+   "named": false,
+   "role": "reads r3 +32, +48",
+   "bound": false,
+   "outside_sites": 9,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+32 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x8243E058",
+   "class": "entry",
+   "name": "sub_8243E058",
+   "named": false,
+   "role": "reads r3 +32, +48",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+32 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x8243E070",
+   "class": "entry",
+   "name": "sub_8243E070",
+   "named": false,
+   "role": "reads r3 +36",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 4,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+36 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243E080",
+   "class": "entry",
+   "name": "sub_8243E080",
+   "named": false,
+   "role": "reads r3 +32, +48",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+32 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x8243E0B0",
+   "class": "entry",
+   "name": "sub_8243E0B0",
+   "named": false,
+   "role": "reads r3 +32, +48",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+32 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x8243E0C8",
+   "class": "entry",
+   "name": "sub_8243E0C8",
+   "named": false,
+   "role": "reads r3 +32, +48",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+32 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x8243E0E0",
+   "class": "entry",
+   "name": "sub_8243E0E0",
+   "named": false,
+   "role": "reads r3 +24",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 6,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x8243E0F8",
+   "class": "entry",
+   "name": "sub_8243E0F8",
+   "named": false,
+   "role": "reads r3 +24",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 15,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x8243E138",
+   "class": "entry",
+   "name": "sub_8243E138",
+   "named": false,
+   "role": "reads r3 +24",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 6,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x8243E150",
+   "class": "entry",
+   "name": "sub_8243E150",
+   "named": false,
+   "role": "reads r3 +24",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 15,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x8243E2A8",
+   "class": "entry",
+   "name": "D3D_GpuFormatBlock",
+   "named": true,
+   "role": "a GPU texture format's block width and height in texels, to *r4 then *r5",
+   "bound": false,
+   "outside_sites": 7,
+   "instructions": 38,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243E3D8",
+   "class": "entry",
+   "name": "sub_8243E3D8",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 33,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243E520",
+   "class": "entry",
+   "name": "D3D_TextureLevelBytes",
+   "named": true,
+   "role": "r3-r5 a level's sizes aligned in place to the format's blocks (sub_826ACFE8), the pitch and the depth; r3 its bytes, 4 KB rounded",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 72,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [
+    "+0 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243E2A8"
+   ]
+  },
+  {
+   "address": "0x8243E640",
+   "class": "entry",
+   "name": "sub_8243E640",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243E2A8, 0x8243E520)",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 220,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243E2A8",
+    "0x8243E520"
+   ]
+  },
+  {
+   "address": "0x8243EB08",
+   "class": "entry",
+   "name": "sub_8243EB08",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243E2A8)",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 86,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243E2A8"
+   ]
+  },
+  {
+   "address": "0x8243F268",
+   "class": "entry",
+   "name": "sub_8243F268",
+   "named": false,
+   "role": "reads r3 +28, +32, +36, +40, +44, +48",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 303,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+28 (4)",
+    "+32 (4)",
+    "+36 (4)",
+    "+40 (4)",
+    "+44 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243DED8",
+    "0x8243E2A8",
+    "0x8243E520",
+    "0x8243EB08",
+    "0x82440AF0"
+   ]
+  },
+  {
+   "address": "0x8243F928",
+   "class": "entry",
+   "name": "sub_8243F928",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243E3D8, 0x8243E640)",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 196,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243E3D8",
+    "0x8243E640"
+   ]
+  },
+  {
+   "address": "0x8243FC38",
+   "class": "entry",
+   "name": "sub_8243FC38",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 149,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243FE90",
+   "class": "entry",
+   "name": "sub_8243FE90",
+   "named": false,
+   "role": "reads r3 +44",
+   "bound": false,
+   "outside_sites": 16,
+   "instructions": 4,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+44 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8243FEA0",
+   "class": "entry",
+   "name": "sub_8243FEA0",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243DED8, 0x8243F728)",
+   "bound": false,
+   "outside_sites": 11,
+   "instructions": 48,
+   "args": [
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243DED8",
+    "0x8243F728"
+   ]
+  },
+  {
+   "address": "0x82440178",
+   "class": "entry",
+   "name": "sub_82440178",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F068)",
+   "bound": false,
+   "outside_sites": 19,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F068"
+   ]
+  },
+  {
+   "address": "0x82440180",
+   "class": "entry",
+   "name": "sub_82440180",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 14,
+   "instructions": 46,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F268",
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x82440238",
+   "class": "entry",
+   "name": "sub_82440238",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F7F0)",
+   "bound": false,
+   "outside_sites": 9,
+   "instructions": 6,
+   "args": [
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F7F0"
+   ]
+  },
+  {
+   "address": "0x82440250",
+   "class": "entry",
+   "name": "sub_82440250",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F068)",
+   "bound": false,
+   "outside_sites": 11,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F068"
+   ]
+  },
+  {
+   "address": "0x82440258",
+   "class": "entry",
+   "name": "sub_82440258",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 11,
+   "instructions": 46,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F268",
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x82440310",
+   "class": "entry",
+   "name": "sub_82440310",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F7F0)",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F7F0"
+   ]
+  },
+  {
+   "address": "0x82440318",
+   "class": "entry",
+   "name": "sub_82440318",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F068)",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F068"
+   ]
+  },
+  {
+   "address": "0x82440320",
+   "class": "entry",
+   "name": "sub_82440320",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 46,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F268",
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x824403D8",
+   "class": "entry",
+   "name": "sub_824403D8",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F7F0)",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F7F0"
+   ]
+  },
+  {
+   "address": "0x824403E0",
+   "class": "entry",
+   "name": "sub_824403E0",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F168)",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F168"
+   ]
+  },
+  {
+   "address": "0x824403E8",
+   "class": "entry",
+   "name": "sub_824403E8",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 8,
+   "instructions": 43,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F268",
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x82440498",
+   "class": "entry",
+   "name": "sub_82440498",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F880)",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F880"
+   ]
+  },
+  {
+   "address": "0x824404A0",
+   "class": "entry",
+   "name": "sub_824404A0",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F068)",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F068"
+   ]
+  },
+  {
+   "address": "0x82440560",
+   "class": "entry",
+   "name": "sub_82440560",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243F7F0)",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 6,
+   "args": [
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F7F0"
+   ]
+  },
+  {
+   "address": "0x82440578",
+   "class": "entry",
+   "name": "D3DDevice_CreateTexture",
+   "named": true,
+   "role": "no access through r3 (calls 0x8243F928)",
+   "bound": false,
+   "outside_sites": 43,
+   "instructions": 72,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r10"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F928"
+   ]
+  },
+  {
+   "address": "0x82440698",
+   "class": "entry",
+   "name": "sub_82440698",
+   "named": false,
+   "role": "no access through r3 (calls 0x8243FC38, 0x8245D868, 0x8245D8B8)",
+   "bound": false,
+   "outside_sites": 16,
+   "instructions": 74,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243FC38",
+    "0x8245D868",
+    "0x8245D8B8"
+   ]
+  },
+  {
+   "address": "0x824407C0",
+   "class": "entry",
+   "name": "sub_824407C0",
+   "named": false,
+   "role": "reads r3 +0, +24, +28",
+   "bound": false,
+   "outside_sites": 7,
+   "instructions": 38,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+24 (4)",
+    "+28 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F068"
+   ]
+  },
+  {
+   "address": "0x82440858",
+   "class": "entry",
+   "name": "sub_82440858",
+   "named": false,
+   "role": "reads r3 +24, +28",
+   "bound": false,
+   "outside_sites": 7,
+   "instructions": 8,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+24 (4)",
+    "+28 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F7F0"
+   ]
+  },
+  {
+   "address": "0x82440878",
+   "class": "entry",
+   "name": "sub_82440878",
+   "named": false,
+   "role": "reads r3 +24, +28",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 17,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+24 (4)",
+    "+28 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F168"
+   ]
+  },
+  {
+   "address": "0x824408C0",
+   "class": "entry",
+   "name": "sub_824408C0",
+   "named": false,
+   "role": "reads r3 +24, +28",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 7,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+24 (4)",
+    "+28 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243F880"
+   ]
+  },
+  {
+   "address": "0x824408E0",
+   "class": "entry",
+   "name": "sub_824408E0",
+   "named": false,
+   "role": "writes r3 +24, +13500",
+   "bound": false,
+   "outside_sites": 84,
+   "instructions": 94,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+24 (8)",
+    "+10908 (4)",
+    "+10912 (4)",
+    "+13500 (4)",
+    "+13504 (4)"
+   ],
+   "r3_writes": [
+    "+24 (8)",
+    "+13500 (4)"
+   ],
+   "indexed": true,
+   "pm4": [],
+   "calls": [
+    "0x82459810"
+   ]
+  },
+  {
+   "address": "0x82440AF0",
+   "class": "entry",
+   "name": "D3DResource_GetType",
+   "named": true,
+   "role": "the common word's type, a texture's refined by its dimension (+48 bits 9-10, the array bit at +32), a surface of a volume texture 16",
+   "bound": false,
+   "outside_sites": 9,
+   "instructions": 35,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+24 (4)",
+    "+32 (4)",
+    "+48 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82440BB0",
+   "class": "entry",
+   "name": "sub_82440BB0",
+   "named": false,
+   "role": "reads r3 +0, +28",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 11,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+28 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82440F08",
+   "class": "flush",
+   "name": "sub_82440F08",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 81,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10420 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+48 (4)"
+   ],
+   "indexed": true,
+   "pm4": [
+    "EVENT_WRITE",
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82441238",
+   "class": "flush",
+   "name": "D3DResource_LockCpu",
+   "named": true,
+   "role": "CPU lock of a resource: its fence waited, the locked pages' cache flushed (or the range added to the device's pending one from another thread), the locked lines widened, the lock count raised",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 147,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82456768",
+    "0x824574B8",
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x824415D0",
+   "class": "flush",
+   "name": "sub_824415D0",
+   "named": false,
+   "role": "flush: builds WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 48,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82441690",
+   "class": "entry",
+   "name": "D3DResource_AddRef",
+   "named": true,
+   "role": "atomic increment of the resource's count (+4); at 1, a parent resource of type 4 is referenced too",
+   "bound": false,
+   "outside_sites": 26,
+   "instructions": 29,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82441708",
+   "class": "entry",
+   "name": "D3DResource_Release",
+   "named": true,
+   "role": "atomic decrement of the count; at 0, the parent released and the resource destroyed (sub_826AC6C8)",
+   "bound": false,
+   "outside_sites": 170,
+   "instructions": 32,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441050"
+   ]
+  },
+  {
+   "address": "0x82441788",
+   "class": "entry",
+   "name": "sub_82441788",
+   "named": false,
+   "role": "no access through r3 (calls 0x82451ED0)",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 20,
+   "args": [
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82451ED0"
+   ]
+  },
+  {
+   "address": "0x824417D8",
+   "class": "entry",
+   "name": "sub_824417D8",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 13,
+   "instructions": 50,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x824418A0",
+   "class": "entry",
+   "name": "sub_824418A0",
+   "named": false,
+   "role": "reads r3 +24, +28",
+   "bound": false,
+   "outside_sites": 84,
+   "instructions": 20,
+   "args": [
+    "r3",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+24 (4)",
+    "+28 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441238"
+   ]
+  },
+  {
+   "address": "0x824419A0",
+   "class": "entry",
+   "name": "sub_824419A0",
+   "named": false,
+   "role": "reads r3 +24",
+   "bound": false,
+   "outside_sites": 78,
+   "instructions": 4,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x82441A08",
+   "class": "entry",
+   "name": "sub_82441A08",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 12,
+   "instructions": 43,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82441AB8",
+   "class": "entry",
+   "name": "sub_82441AB8",
+   "named": false,
+   "role": "reads r3 +24, +28",
+   "bound": false,
+   "outside_sites": 91,
+   "instructions": 18,
+   "args": [
+    "r3",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+24 (4)",
+    "+28 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441238"
+   ]
+  },
+  {
+   "address": "0x82441B00",
+   "class": "entry",
+   "name": "sub_82441B00",
+   "named": false,
+   "role": "reads r3 +24",
+   "bound": false,
+   "outside_sites": 98,
+   "instructions": 3,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441470"
+   ]
+  },
+  {
+   "address": "0x82441CA0",
+   "class": "flush",
+   "name": "sub_82441CA0",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 120,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10908 (4)",
+    "+10912 (4)",
+    "+13488 (4)",
+    "+13500 (4)",
+    "+13504 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+13488 (4)",
+    "+13500 (4)"
+   ],
+   "indexed": true,
+   "pm4": [
+    "EVENT_WRITE"
+   ],
+   "calls": [
+    "0x8243F268",
+    "0x824415D0",
+    "0x82457CC8",
+    "0x82459810"
+   ]
+  },
+  {
+   "address": "0x82441E80",
+   "class": "flush",
+   "name": "sub_82441E80",
+   "named": false,
+   "role": "flush: builds WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 57,
+   "args": [
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82456768",
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x824436D0",
+   "class": "entry",
+   "name": "sub_824436D0",
+   "named": false,
+   "role": "writes r3 +0, +19764",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 8,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+19764 (4)"
+   ],
+   "r3_writes": [
+    "+0 (4)",
+    "+19764 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x824436F0",
+   "class": "entry",
+   "name": "sub_824436F0",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 6,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82443708",
+   "class": "entry",
+   "name": "sub_82443708",
+   "named": false,
+   "role": "no access through r3 (calls 0x824435E0)",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824435E0"
+   ]
+  },
+  {
+   "address": "0x82443CC0",
+   "class": "entry",
+   "name": "sub_82443CC0",
+   "named": false,
+   "role": "writes r3 +0",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 91,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [
+    "+0 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82443798",
+    "0x82443930"
+   ]
+  },
+  {
+   "address": "0x82444700",
+   "class": "flush",
+   "name": "sub_82444700",
+   "named": false,
+   "role": "flush: builds IM_LOAD_IMMEDIATE, INVALIDATE_STATE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 115,
+   "args": [
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [
+    "IM_LOAD_IMMEDIATE",
+    "INVALIDATE_STATE"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x82444A48",
+   "class": "flush",
+   "name": "sub_82444A48",
+   "named": false,
+   "role": "flush: builds DRAW_INDX_2",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 14,
+   "args": [
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x82444A80",
+   "class": "flush",
+   "name": "sub_82444A80",
+   "named": false,
+   "role": "flush: builds DRAW_INDX_2",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 77,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+13760 (4)",
+    "+14792 (4)"
+   ],
+   "r3_writes": [
+    "+13756 (4)",
+    "+13760 (4)",
+    "+13764 (4)",
+    "+14792 (4)",
+    "+14796 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2"
+   ],
+   "calls": [
+    "0x82444700",
+    "0x824449E8"
+   ]
+  },
+  {
+   "address": "0x82444BD8",
+   "class": "entry",
+   "name": "sub_82444BD8",
+   "named": false,
+   "role": "writes r3 +48",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 75,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": true,
+   "pm4": [],
+   "calls": [
+    "0x82457F50"
+   ]
+  },
+  {
+   "address": "0x82444D10",
+   "class": "entry",
+   "name": "sub_82444D10",
+   "named": false,
+   "role": "writes r3 +0",
+   "bound": false,
+   "outside_sites": 58,
+   "instructions": 58,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [
+    "+0 (8)"
+   ],
+   "r3_writes": [
+    "+0 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82444DF8",
+   "class": "entry",
+   "name": "sub_82444DF8",
+   "named": false,
+   "role": "writes r3 +8",
+   "bound": false,
+   "outside_sites": 33,
+   "instructions": 58,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [
+    "+8 (8)"
+   ],
+   "r3_writes": [
+    "+8 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82444F20",
+   "class": "entry",
+   "name": "sub_82444F20",
+   "named": false,
+   "role": "writes r3 +32",
+   "bound": false,
+   "outside_sites": 7,
+   "instructions": 23,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+32 (8)"
+   ],
+   "r3_writes": [
+    "+32 (8)"
+   ],
+   "indexed": true,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82444F80",
+   "class": "entry",
+   "name": "sub_82444F80",
+   "named": false,
+   "role": "writes r3 +32",
+   "bound": false,
+   "outside_sites": 7,
+   "instructions": 23,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+32 (8)"
+   ],
+   "r3_writes": [
+    "+32 (8)"
+   ],
+   "indexed": true,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82445070",
+   "class": "entry",
+   "name": "sub_82445070",
+   "named": false,
+   "role": "writes r3 +32",
+   "bound": false,
+   "outside_sites": 7,
+   "instructions": 21,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+32 (8)"
+   ],
+   "r3_writes": [
+    "+32 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x824450C8",
+   "class": "entry",
+   "name": "sub_824450C8",
+   "named": false,
+   "role": "writes r3 +32",
+   "bound": false,
+   "outside_sites": 7,
+   "instructions": 21,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+32 (8)"
+   ],
+   "r3_writes": [
+    "+32 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x824451B0",
+   "class": "entry",
+   "name": "sub_824451B0",
+   "named": false,
+   "role": "reads r3 +0, +4, +8",
+   "bound": false,
+   "outside_sites": 8,
+   "instructions": 20,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+4 (4)",
+    "+8 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82445240",
+   "class": "entry",
+   "name": "sub_82445240",
+   "named": false,
+   "role": "writes r3 +0, +4, +8, +16, +20, +24, +32",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 14,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+0 (8)",
+    "+4 (4)",
+    "+8 (8)",
+    "+16 (8)",
+    "+20 (4)",
+    "+24 (8)",
+    "+32 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82445278",
+   "class": "entry",
+   "name": "D3DDevice_SetPixelShader",
+   "named": true,
+   "role": "shader at +12412, dirty bits, the shader's fetch constant program",
+   "bound": false,
+   "outside_sites": 74,
+   "instructions": 111,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+8 (8)",
+    "+16 (8)",
+    "+32 (8)",
+    "+10908 (4)",
+    "+10912 (4)",
+    "+12684 (4)",
+    "+13500 (4)",
+    "+13504 (4)"
+   ],
+   "r3_writes": [
+    "+8 (8)",
+    "+16 (8)",
+    "+32 (8)",
+    "+12684 (4)",
+    "+13500 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82459810"
+   ]
+  },
+  {
+   "address": "0x82445438",
+   "class": "entry",
+   "name": "sub_82445438",
+   "named": false,
+   "role": "reads r3 +12684",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 18,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+12684 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x82445480",
+   "class": "entry",
+   "name": "sub_82445480",
+   "named": false,
+   "role": "writes r3 +0, +4, +20, +32",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 62,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+32 (4)",
+    "+872 (4)"
+   ],
+   "r3_writes": [
+    "+0 (4)",
+    "+4 (4)",
+    "+20 (4)",
+    "+32 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82445578",
+   "class": "entry",
+   "name": "D3DDevice_SetVertexShader",
+   "named": true,
+   "role": "shader at +12416, dirty bits, the shader's fetch constant program",
+   "bound": false,
+   "outside_sites": 66,
+   "instructions": 115,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+16 (8)",
+    "+32 (8)",
+    "+10908 (4)",
+    "+10912 (4)",
+    "+10942 (1)",
+    "+12688 (4)",
+    "+13500 (4)",
+    "+13504 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+16 (8)",
+    "+32 (8)",
+    "+10942 (1)",
+    "+12688 (4)",
+    "+13500 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82459810"
+   ]
+  },
+  {
+   "address": "0x82445748",
+   "class": "entry",
+   "name": "sub_82445748",
+   "named": false,
+   "role": "reads r3 +12688",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 18,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+12688 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441690"
+   ]
+  },
+  {
+   "address": "0x82445798",
+   "class": "entry",
+   "name": "D3DDevice_SetIndices",
+   "named": true,
+   "role": "the index buffer bound (+11540); dirty 0x80000",
+   "bound": false,
+   "outside_sites": 66,
+   "instructions": 5,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+11812 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x824458E0",
+   "class": "entry",
+   "name": "sub_824458E0",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 22,
+   "instructions": 33,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (2)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824457F0"
+   ]
+  },
+  {
+   "address": "0x82445968",
+   "class": "entry",
+   "name": "sub_82445968",
+   "named": false,
+   "role": "reads r3 +24",
+   "bound": false,
+   "outside_sites": 11,
+   "instructions": 32,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+24 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82445B98",
+   "class": "flush",
+   "name": "sub_82445B98",
+   "named": false,
+   "role": "flush: builds ME_INIT",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 85,
+   "args": [
+    "r3",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+10924 (2)",
+    "+10926 (2)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "ME_INIT"
+   ],
+   "calls": [
+    "0x82457CC8",
+    "0x82457F50"
+   ]
+  },
+  {
+   "address": "0x82445E18",
+   "class": "entry",
+   "name": "sub_82445E18",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82445E20",
+   "class": "entry",
+   "name": "sub_82445E20",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 4,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82446F38",
+   "class": "entry",
+   "name": "sub_82446F38",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 11,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82446F68",
+   "class": "entry",
+   "name": "sub_82446F68",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82446010"
+   ]
+  },
+  {
+   "address": "0x82446F80",
+   "class": "entry",
+   "name": "sub_82446F80",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82446080"
+   ]
+  },
+  {
+   "address": "0x82446F98",
+   "class": "entry",
+   "name": "sub_82446F98",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824462E0"
+   ]
+  },
+  {
+   "address": "0x82446FC8",
+   "class": "entry",
+   "name": "sub_82446FC8",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82446FE0",
+   "class": "entry",
+   "name": "sub_82446FE0",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 6,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82446FF8",
+   "class": "entry",
+   "name": "sub_82446FF8",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 20,
+   "instructions": 12,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82447028",
+   "class": "entry",
+   "name": "sub_82447028",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 7,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82446478"
+   ]
+  },
+  {
+   "address": "0x82447040",
+   "class": "entry",
+   "name": "sub_82447040",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82446558"
+   ]
+  },
+  {
+   "address": "0x82447078",
+   "class": "entry",
+   "name": "sub_82447078",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 18,
+   "args": [
+    "r3",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82447878",
+   "class": "entry",
+   "name": "sub_82447878",
+   "named": false,
+   "role": "no access through r3 (calls 0x824475D8)",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 2,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824475D8"
+   ]
+  },
+  {
+   "address": "0x82448140",
+   "class": "entry",
+   "name": "sub_82448140",
+   "named": false,
+   "role": "writes r3 +0, +8, +16, +24, +32",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 13,
+   "args": [
+    "r3",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82448178",
+   "class": "entry",
+   "name": "sub_82448178",
+   "named": false,
+   "role": "reads r3 +0, +4, +8",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 68,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+4 (4)",
+    "+8 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x824482C8",
+   "class": "entry",
+   "name": "sub_824482C8",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 1,
+   "instructions": 16,
+   "args": [
+    "r3",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82448308",
+   "class": "entry",
+   "name": "sub_82448308",
+   "named": false,
+   "role": "reads r3 +0, +4, +8",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 60,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+4 (4)",
+    "+8 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82445480"
+   ]
+  },
+  {
+   "address": "0x82448438",
+   "class": "entry",
+   "name": "sub_82448438",
+   "named": false,
+   "role": "writes r3 +16, +11812, +12424",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 18,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+11812 (4)",
+    "+12424 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82441F70"
+   ]
+  },
+  {
+   "address": "0x824495C8",
+   "class": "entry",
+   "name": "sub_824495C8",
+   "named": false,
+   "role": "no access through r3 (calls 0x824494A0)",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824494A0"
+   ]
+  },
+  {
+   "address": "0x8244A388",
+   "class": "entry",
+   "name": "sub_8244A388",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244A040)",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 19,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244A040"
+   ]
+  },
+  {
+   "address": "0x8244B208",
+   "class": "entry",
+   "name": "sub_8244B208",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82448A18"
+   ]
+  },
+  {
+   "address": "0x8244B220",
+   "class": "entry",
+   "name": "sub_8244B220",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244A990"
+   ]
+  },
+  {
+   "address": "0x8244B238",
+   "class": "entry",
+   "name": "sub_8244B238",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244B068)",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B068"
+   ]
+  },
+  {
+   "address": "0x8244BB20",
+   "class": "entry",
+   "name": "sub_8244BB20",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244B240)",
+   "bound": false,
+   "outside_sites": 11,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B240"
+   ]
+  },
+  {
+   "address": "0x8244BB28",
+   "class": "entry",
+   "name": "sub_8244BB28",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244B298)",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B298"
+   ]
+  },
+  {
+   "address": "0x8244BB30",
+   "class": "entry",
+   "name": "sub_8244BB30",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244B310)",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B310"
+   ]
+  },
+  {
+   "address": "0x8244BB38",
+   "class": "entry",
+   "name": "sub_8244BB38",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B7D8"
+   ]
+  },
+  {
+   "address": "0x8244BB50",
+   "class": "entry",
+   "name": "sub_8244BB50",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B838"
+   ]
+  },
+  {
+   "address": "0x8244BB68",
+   "class": "entry",
+   "name": "sub_8244BB68",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B8A0"
+   ]
+  },
+  {
+   "address": "0x8244BB80",
+   "class": "entry",
+   "name": "sub_8244BB80",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 10,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B928"
+   ]
+  },
+  {
+   "address": "0x8244BB98",
+   "class": "entry",
+   "name": "sub_8244BB98",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244B378)",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B378"
+   ]
+  },
+  {
+   "address": "0x8244BBA0",
+   "class": "entry",
+   "name": "sub_8244BBA0",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244BAC8)",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244BAC8"
+   ]
+  },
+  {
+   "address": "0x8244BBA8",
+   "class": "entry",
+   "name": "sub_8244BBA8",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244B4E8)",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244B4E8"
+   ]
+  },
+  {
+   "address": "0x8244BE38",
+   "class": "entry",
+   "name": "sub_8244BE38",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244BBF8"
+   ]
+  },
+  {
+   "address": "0x8244BE50",
+   "class": "entry",
+   "name": "sub_8244BE50",
+   "named": false,
+   "role": "reads r3 +0",
+   "bound": false,
+   "outside_sites": 23,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244BD00"
+   ]
+  },
+  {
+   "address": "0x8244BEB0",
+   "class": "entry",
+   "name": "sub_8244BEB0",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244BBB0)",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 1,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244BBB0"
+   ]
+  },
+  {
+   "address": "0x8244C450",
+   "class": "flush",
+   "name": "D3DDevice_BeginVertices",
+   "named": true,
+   "role": "flushes, takes a vertex block, writes its fetch constant and an auto draw past the cursor; returns the block",
+   "bound": false,
+   "outside_sites": 32,
+   "instructions": 296,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10560 (4)",
+    "+10940 (1)",
+    "+11824 (1)",
+    "+12179 (1)",
+    "+12520 (1)",
+    "+12688 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+12520 (1)",
+    "+13240 (4)",
+    "+13428 (4)",
+    "+13432 (4)",
+    "+13440 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX",
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82456D60",
+    "0x82457748",
+    "0x82457CC8",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8245E988",
+    "0x8245EB08",
+    "0x8245EC68",
+    "0x8245FA00"
+   ]
+  },
+  {
+   "address": "0x8244C8F0",
+   "class": "entry",
+   "name": "sub_8244C8F0",
+   "named": false,
+   "role": "writes r3 +48",
+   "bound": false,
+   "outside_sites": 29,
+   "instructions": 6,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+10940 (1)",
+    "+13428 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824605C0"
+   ]
+  },
+  {
+   "address": "0x8244C910",
+   "class": "entry",
+   "name": "D3DDevice_DrawVerticesUP",
+   "named": true,
+   "role": "BeginVertices (sub_826B91E0), the vertices memcpy'd into its block, the cursor moved past the draw (+48 = +13076)",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 23,
+   "args": [
+    "r3",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [
+    "+10940 (1)",
+    "+13428 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244C450",
+    "0x824605C0"
+   ]
+  },
+  {
+   "address": "0x8244C970",
+   "class": "flush",
+   "name": "D3DDevice_BeginIndexedVertices",
+   "named": true,
+   "role": "flushes, takes vertex and index blocks, writes the fetch constant and an indexed draw; returns an HRESULT",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 332,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10560 (4)",
+    "+10940 (1)",
+    "+11824 (1)",
+    "+12179 (1)",
+    "+12520 (1)",
+    "+12688 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+12520 (1)",
+    "+13240 (4)",
+    "+13428 (4)",
+    "+13432 (4)",
+    "+13436 (4)",
+    "+13440 (4)",
+    "+13444 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX",
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82456D60",
+    "0x82457748",
+    "0x82457CC8",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8245E988",
+    "0x8245EB08",
+    "0x8245EC68",
+    "0x8245FA00"
+   ]
+  },
+  {
+   "address": "0x8244CEC0",
+   "class": "entry",
+   "name": "sub_8244CEC0",
+   "named": false,
+   "role": "writes r3 +48",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 45,
+   "args": [
+    "r3",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+10940 (1)",
+    "+13428 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244C970",
+    "0x824605C0"
+   ]
+  },
+  {
+   "address": "0x8244CF78",
+   "class": "flush",
+   "name": "sub_8244CF78",
+   "named": false,
+   "role": "flush: builds DRAW_INDX, EVENT_WRITE, EVENT_WRITE_EXT, SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 250,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10560 (4)",
+    "+10940 (1)",
+    "+12179 (1)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+13240 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX",
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457748",
+    "0x82457CC8",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8245E988",
+    "0x8245EB08",
+    "0x8245EC68",
+    "0x8245FA00"
+   ]
+  },
+  {
+   "address": "0x8244D360",
+   "class": "flush",
+   "name": "D3DDevice_DrawIndexedVertices",
+   "named": true,
+   "role": "flushes the dirty state, then DRAW_INDX (DMA indices); occlusion query variant",
+   "bound": false,
+   "outside_sites": 16,
+   "instructions": 278,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10560 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12428 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+13240 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX",
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457748",
+    "0x82457CC8",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8245E988",
+    "0x8245EB08",
+    "0x8245EC68",
+    "0x8245FA00"
+   ]
+  },
+  {
+   "address": "0x8244D7B8",
+   "class": "flush",
+   "name": "sub_8244D7B8",
+   "named": false,
+   "role": "flush: builds DRAW_INDX, EVENT_WRITE, EVENT_WRITE_EXT, SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 286,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10560 (4)",
+    "+10612 (4)",
+    "+10940 (1)",
+    "+12179 (1)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+10612 (4)",
+    "+10632 (4)",
+    "+10636 (4)",
+    "+10640 (4)",
+    "+10644 (4)",
+    "+10648 (4)",
+    "+10652 (4)",
+    "+10656 (4)",
+    "+13240 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX",
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457748",
+    "0x82457CC8",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8245E988",
+    "0x8245EB08",
+    "0x8245EC68",
+    "0x8245FA00"
+   ]
+  },
+  {
+   "address": "0x8244DC30",
+   "class": "flush",
+   "name": "sub_8244DC30",
+   "named": false,
+   "role": "flush: builds DRAW_INDX, EVENT_WRITE, EVENT_WRITE_EXT, SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 374,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10560 (4)",
+    "+10612 (4)",
+    "+10616 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12428 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+10612 (4)",
+    "+10632 (4)",
+    "+10636 (4)",
+    "+10640 (4)",
+    "+10644 (4)",
+    "+10648 (4)",
+    "+10652 (4)",
+    "+10656 (4)",
+    "+13240 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX",
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457748",
+    "0x82457CC8",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8245E988",
+    "0x8245EB08",
+    "0x8245EC68",
+    "0x8245FA00"
+   ]
+  },
+  {
+   "address": "0x8244E208",
+   "class": "flush",
+   "name": "sub_8244E208",
+   "named": false,
+   "role": "flush: builds WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 45,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8244E5A8",
+   "class": "entry",
+   "name": "sub_8244E5A8",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 6,
+   "instructions": 13,
+   "args": [
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8244E5E0",
+   "class": "entry",
+   "name": "sub_8244E5E0",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 5,
+   "args": [
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8244E5F8",
+   "class": "entry",
+   "name": "sub_8244E5F8",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 5,
+   "args": [
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8244EA18",
+   "class": "entry",
+   "name": "sub_8244EA18",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244E328, 0x8244E3E0, 0x8244E520, 0x8244E940)",
+   "bound": false,
+   "outside_sites": 12,
+   "instructions": 127,
+   "args": [
+    "r4",
+    "r5",
+    "r6",
+    "r8"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244E328",
+    "0x8244E3E0",
+    "0x8244E520",
+    "0x8244E940"
+   ]
+  },
+  {
+   "address": "0x8244ECA0",
+   "class": "entry",
+   "name": "sub_8244ECA0",
+   "named": false,
+   "role": "no access through r3 (calls 0x8244E940)",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 29,
+   "args": [
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8244E940"
+   ]
+  },
+  {
+   "address": "0x8244ED90",
+   "class": "entry",
+   "name": "sub_8244ED90",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 18,
+   "args": [
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8244F038",
+   "class": "flush",
+   "name": "sub_8244F038",
+   "named": false,
+   "role": "flush: builds SET_BIN_MASK_HI, SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 106,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8244F1E0",
+   "class": "flush",
+   "name": "sub_8244F1E0",
+   "named": false,
+   "role": "flush: builds SET_BIN_MASK_HI, SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 103,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8244F7E8",
+   "class": "flush",
+   "name": "sub_8244F7E8",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE, EVENT_WRITE_EXT, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 162,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+4 (4)",
+    "+20 (1)",
+    "+24 (4)",
+    "+28 (4)",
+    "+148 (4)"
+   ],
+   "r3_writes": [
+    "+16 (1)",
+    "+20 (1)",
+    "+24 (4)",
+    "+148 (4)"
+   ],
+   "indexed": true,
+   "pm4": [
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT",
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82457CC8",
+    "0x82464268"
+   ]
+  },
+  {
+   "address": "0x8244FEA8",
+   "class": "flush",
+   "name": "sub_8244FEA8",
+   "named": false,
+   "role": "flush: builds REG_RMW",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 57,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10942 (1)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10942 (1)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "REG_RMW"
+   ],
+   "calls": [
+    "0x82457CC8",
+    "0x82458080"
+   ]
+  },
+  {
+   "address": "0x824506D8",
+   "class": "flush",
+   "name": "sub_824506D8",
+   "named": false,
+   "role": "flush: builds REG_TO_MEM, VIZ_QUERY",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 1421,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10908 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "REG_TO_MEM",
+    "VIZ_QUERY"
+   ],
+   "calls": [
+    "0x82457708",
+    "0x82457CC8",
+    "0x82457F50"
+   ]
+  },
+  {
+   "address": "0x82451ED0",
+   "class": "entry",
+   "name": "sub_82451ED0",
+   "named": false,
+   "role": "writes r3 +60",
+   "bound": false,
+   "outside_sites": 9,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+60 (4)"
+   ],
+   "r3_writes": [
+    "+60 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x824520F0",
+   "class": "entry",
+   "name": "sub_824520F0",
+   "named": false,
+   "role": "writes r3 +60",
+   "bound": false,
+   "outside_sites": 23,
+   "instructions": 21,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+-4 (4)",
+    "+60 (4)"
+   ],
+   "r3_writes": [
+    "+60 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824671B0"
+   ]
+  },
+  {
+   "address": "0x82452340",
+   "class": "flush",
+   "name": "sub_82452340",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 39,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10941 (1)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10941 (1)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82452540",
+   "class": "entry",
+   "name": "sub_82452540",
+   "named": false,
+   "role": "no access through r3 (calls 0x82451FB0, 0x824520F0, 0x82456B30, 0x82466F30)",
+   "bound": false,
+   "outside_sites": 5,
+   "instructions": 45,
+   "args": [
+    "r4",
+    "r6",
+    "r7",
+    "r8"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82451FB0",
+    "0x824520F0",
+    "0x82456B30",
+    "0x82466F30",
+    "0x82467150"
+   ]
+  },
+  {
+   "address": "0x824529C0",
+   "class": "flush",
+   "name": "D3D_ClearRects",
+   "named": true,
+   "role": "clear rects as rect-list vertices in an allocator block, the clear registers and a predicated auto draw",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 187,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10688 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2"
+   ],
+   "calls": [
+    "0x82456D60",
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82452F10",
+   "class": "flush",
+   "name": "sub_82452F10",
+   "named": false,
+   "role": "flush: builds SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 345,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10368 (4)",
+    "+10560 (4)",
+    "+10940 (1)",
+    "+10943 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)",
+    "+12740 (4)",
+    "+12984 (4)",
+    "+12988 (4)",
+    "+13164 (4)",
+    "+13168 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+48 (4)"
+   ],
+   "indexed": true,
+   "pm4": [
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82452CB0",
+    "0x82455108",
+    "0x82457CC8",
+    "0x8245E530"
+   ]
+  },
+  {
+   "address": "0x82453478",
+   "class": "flush",
+   "name": "D3DDevice_Clear",
+   "named": true,
+   "role": "the clear under its rect wrapper sub_826C04A0: state, shaders, each target drawn, the viewport back",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 420,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r8"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10436 (4)",
+    "+10440 (4)",
+    "+10560 (4)",
+    "+10941 (1)",
+    "+11848 (4)",
+    "+12448 (4)",
+    "+12640 (4)",
+    "+12644 (4)",
+    "+12648 (4)",
+    "+12652 (4)",
+    "+12668 (4)",
+    "+12672 (4)",
+    "+12676 (4)",
+    "+12680 (4)",
+    "+12700 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+10941 (1)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "IM_LOAD_IMMEDIATE",
+    "INVALIDATE_STATE",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82439C20",
+    "0x82452F10",
+    "0x82457CC8",
+    "0x8245E530",
+    "0x8245E8C8"
+   ]
+  },
+  {
+   "address": "0x82453C30",
+   "class": "entry",
+   "name": "sub_82453C30",
+   "named": false,
+   "role": "no access through r3 (calls 0x82453B08)",
+   "bound": false,
+   "outside_sites": 9,
+   "instructions": 47,
+   "args": [
+    "r3",
+    "r5",
+    "r6",
+    "r7",
+    "r9"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82453B08"
+   ]
+  },
+  {
+   "address": "0x82453EB0",
+   "class": "flush",
+   "name": "D3D_SwapCallback",
+   "named": true,
+   "role": "the interrupt-side swap callback",
+   "bound": true,
+   "outside_sites": 0,
+   "instructions": 101,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82454048",
+   "class": "flush",
+   "name": "D3D_SwapPacket",
+   "named": true,
+   "role": "the swap's PM4",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 106,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10900 (4)",
+    "+10941 (1)",
+    "+11844 (4)",
+    "+13572 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10941 (1)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82457580",
+    "0x82457CC8",
+    "0x824618F8",
+    "0x82467450"
+   ]
+  },
+  {
+   "address": "0x824541F0",
+   "class": "flush",
+   "name": "sub_824541F0",
+   "named": false,
+   "role": "flush: builds REG_RMW",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 40,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "REG_RMW"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82454310",
+   "class": "flush",
+   "name": "sub_82454310",
+   "named": false,
+   "role": "flush: builds WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 118,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+22264 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82453CF0",
+    "0x82454048",
+    "0x824541F0",
+    "0x82457CC8",
+    "0x8246A3D8"
+   ]
+  },
+  {
+   "address": "0x824544E8",
+   "class": "entry",
+   "name": "sub_824544E8",
+   "named": false,
+   "role": "no access through r3 (calls 0x82454048)",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 2,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82454048"
+   ]
+  },
+  {
+   "address": "0x824544F0",
+   "class": "flush",
+   "name": "sub_824544F0",
+   "named": false,
+   "role": "flush: builds REG_RMW",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 357,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10896 (4)",
+    "+10908 (4)",
+    "+10941 (1)",
+    "+10942 (1)",
+    "+10943 (1)",
+    "+13584 (4)",
+    "+13588 (4)",
+    "+14888 (4)",
+    "+14916 (4)",
+    "+16536 (4)",
+    "+16544 (4)",
+    "+16684 (4)",
+    "+21508 (4)",
+    "+21592 (4)",
+    "+21596 (4)",
+    "+21600 (4)",
+    "+22248 (4)",
+    "+22264 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10941 (1)",
+    "+10942 (1)",
+    "+10943 (1)",
+    "+14916 (4)",
+    "+16536 (4)",
+    "+16684 (4)",
+    "+21596 (4)",
+    "+21640 (4)",
+    "+22248 (4)",
+    "+22260 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "REG_RMW"
+   ],
+   "calls": [
+    "0x8243CD88",
+    "0x82451DE0",
+    "0x82451E10",
+    "0x82452018",
+    "0x82454290",
+    "0x82454310",
+    "0x824574B8",
+    "0x824578C0",
+    "0x82457CC8",
+    "0x82457F50",
+    "0x824617D8",
+    "0x824619D8",
+    "0x82466DA0",
+    "0x8246A628",
+    "0x8246B2A8",
+    "0x8246D3A0"
+   ]
+  },
+  {
+   "address": "0x82454EB0",
+   "class": "entry",
+   "name": "sub_82454EB0",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 41,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82455570",
+   "class": "flush",
+   "name": "sub_82455570",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE, IM_LOAD_IMMEDIATE, INVALIDATE_STATE, SET_BIN_MASK_HI, SET_BIN_MASK_LO, SET_CONSTANT, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 37,
+   "instructions": 913,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10396 (4)",
+    "+10436 (4)",
+    "+10440 (4)",
+    "+10560 (4)",
+    "+10688 (4)",
+    "+10908 (4)",
+    "+10912 (4)",
+    "+10940 (1)",
+    "+10941 (1)",
+    "+10942 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)",
+    "+12740 (4)",
+    "+13500 (4)",
+    "+13504 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+10776 (4)",
+    "+10780 (4)",
+    "+10784 (4)",
+    "+10788 (4)",
+    "+10820 (4)",
+    "+10941 (1)",
+    "+10942 (1)",
+    "+13500 (4)"
+   ],
+   "indexed": true,
+   "pm4": [
+    "EVENT_WRITE",
+    "IM_LOAD_IMMEDIATE",
+    "INVALIDATE_STATE",
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO",
+    "SET_CONSTANT",
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82439C20",
+    "0x8243F268",
+    "0x82454E38",
+    "0x82454FF0",
+    "0x82455498",
+    "0x82456D60",
+    "0x82457CC8",
+    "0x82459810",
+    "0x8245E530",
+    "0x8245E8C8"
+   ]
+  },
+  {
+   "address": "0x82456830",
+   "class": "flush",
+   "name": "sub_82456830",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 46,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82453DB0",
+    "0x82465C18"
+   ]
+  },
+  {
+   "address": "0x82456E68",
+   "class": "flush",
+   "name": "sub_82456E68",
+   "named": false,
+   "role": "flush: builds INDIRECT_BUFFER",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 121,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+10941 (1)",
+    "+10952 (4)",
+    "+14872 (4)",
+    "+14876 (4)",
+    "+21508 (4)",
+    "+21648 (4)"
+   ],
+   "r3_writes": [
+    "+10952 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "INDIRECT_BUFFER"
+   ],
+   "calls": [
+    "0x824565A8"
+   ]
+  },
+  {
+   "address": "0x82457050",
+   "class": "flush",
+   "name": "sub_82457050",
+   "named": false,
+   "role": "flush: builds WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 128,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+10942 (1)",
+    "+14880 (4)",
+    "+14884 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x824567D8",
+    "0x82456D60"
+   ]
+  },
+  {
+   "address": "0x82457210",
+   "class": "flush",
+   "name": "sub_82457210",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD, INVALIDATE_STATE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 58,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+10896 (4)",
+    "+10908 (4)",
+    "+10941 (1)",
+    "+14896 (4)",
+    "+21508 (4)"
+   ],
+   "r3_writes": [
+    "+10908 (4)",
+    "+13224 (4)",
+    "+13228 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD",
+    "INVALIDATE_STATE"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x82457580",
+   "class": "flush",
+   "name": "sub_82457580",
+   "named": false,
+   "role": "flush: builds WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 92,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [
+    "+10900 (4)",
+    "+10943 (1)",
+    "+12708 (4)"
+   ],
+   "r3_writes": [
+    "+10943 (1)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x82457728",
+   "class": "entry",
+   "name": "sub_82457728",
+   "named": false,
+   "role": "reads r3 +8",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 7,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+8 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824574B8"
+   ]
+  },
+  {
+   "address": "0x82457E30",
+   "class": "entry",
+   "name": "sub_82457E30",
+   "named": false,
+   "role": "writes r3 +10928",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 13,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+10908 (4)"
+   ],
+   "r3_writes": [
+    "+10928 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82458010",
+   "class": "flush",
+   "name": "sub_82458010",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 28,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x824581E0",
+   "class": "flush",
+   "name": "sub_824581E0",
+   "named": false,
+   "role": "flush: builds NOP",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 32,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "NOP"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82458260",
+   "class": "flush",
+   "name": "D3D_InitRing",
+   "named": true,
+   "role": "the ring buffer and the command processor set up",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 260,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10896 (4)",
+    "+10900 (4)",
+    "+10908 (4)",
+    "+14812 (4)",
+    "+14816 (4)",
+    "+14880 (4)",
+    "+14884 (4)",
+    "+14896 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+52 (4)",
+    "+56 (4)",
+    "+10896 (4)",
+    "+10900 (4)",
+    "+10908 (4)",
+    "+10924 (2)",
+    "+10926 (2)",
+    "+10952 (4)",
+    "+14812 (4)",
+    "+14816 (4)",
+    "+14872 (4)",
+    "+14876 (4)",
+    "+14880 (4)",
+    "+14884 (4)",
+    "+14888 (4)",
+    "+14892 (4)",
+    "+14900 (4)",
+    "+14904 (4)",
+    "+14912 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "ME_INIT"
+   ],
+   "calls": [
+    "0x82456658",
+    "0x82457CC8",
+    "0x82457EE8",
+    "0x82458080",
+    "0x8245DA50"
+   ]
+  },
+  {
+   "address": "0x82458A00",
+   "class": "flush",
+   "name": "sub_82458A00",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 2,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82459FB0",
+   "class": "entry",
+   "name": "sub_82459FB0",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 41,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8245A0D8",
+   "class": "flush",
+   "name": "sub_8245A0D8",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 125,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8"
+   ],
+   "r3_reads": [
+    "+112 (4)",
+    "+116 (4)",
+    "+124 (4)",
+    "+128 (4)",
+    "+144 (4)",
+    "+152 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8245DA50"
+   ]
+  },
+  {
+   "address": "0x8245A368",
+   "class": "entry",
+   "name": "sub_8245A368",
+   "named": false,
+   "role": "writes r3 +0, +8, +16, +24, +32, +48, +52, +56 ...",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 287,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9"
+   ],
+   "r3_reads": [
+    "+10436 (4)",
+    "+10440 (4)",
+    "+10940 (1)",
+    "+10941 (1)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+52 (4)",
+    "+56 (4)",
+    "+10912 (4)",
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+10941 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)",
+    "+12712 (4)",
+    "+12740 (4)",
+    "+13172 (4)",
+    "+13176 (4)",
+    "+13180 (4)",
+    "+13492 (4)",
+    "+13496 (4)",
+    "+13500 (4)",
+    "+13504 (4)",
+    "+13508 (4)",
+    "+13512 (4)",
+    "+13516 (4)",
+    "+14888 (4)",
+    "+14892 (4)",
+    "+14904 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82439C20",
+    "0x824574B8",
+    "0x82457B20",
+    "0x82457CC8",
+    "0x82459EA8"
+   ]
+  },
+  {
+   "address": "0x8245A7E8",
+   "class": "entry",
+   "name": "sub_8245A7E8",
+   "named": false,
+   "role": "reads r3 +48, +10941, +13216, +13220, +14880, +14884, +14896",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 75,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+10941 (1)",
+    "+13216 (4)",
+    "+13220 (4)",
+    "+14880 (4)",
+    "+14884 (4)",
+    "+14896 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82459F08"
+   ]
+  },
+  {
+   "address": "0x8245A918",
+   "class": "flush",
+   "name": "sub_8245A918",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 63,
+   "args": [
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8245AA18",
+   "class": "flush",
+   "name": "sub_8245AA18",
+   "named": false,
+   "role": "flush: builds SET_BIN_MASK_HI, SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 103,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)",
+    "+13492 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8245C5F8",
+   "class": "entry",
+   "name": "sub_8245C5F8",
+   "named": false,
+   "role": "writes r3 +10941, +13492, +13512",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 106,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+52 (4)",
+    "+10941 (1)",
+    "+13492 (4)",
+    "+13496 (4)",
+    "+13500 (4)",
+    "+13508 (4)",
+    "+13512 (4)",
+    "+13516 (4)",
+    "+14904 (4)"
+   ],
+   "r3_writes": [
+    "+10941 (1)",
+    "+13492 (4)",
+    "+13512 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824523E0",
+    "0x82456A48",
+    "0x82456B30",
+    "0x82457B40",
+    "0x824598B8"
+   ]
+  },
+  {
+   "address": "0x8245C7A0",
+   "class": "flush",
+   "name": "sub_8245C7A0",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE, EVENT_WRITE_EXT, SET_BIN_MASK_HI, SET_BIN_MASK_LO, SET_BIN_SELECT_HI",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 389,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10436 (4)",
+    "+10440 (4)",
+    "+10560 (4)",
+    "+10908 (4)",
+    "+10912 (4)",
+    "+10940 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)",
+    "+13492 (4)",
+    "+13500 (4)",
+    "+13504 (4)",
+    "+14904 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+13240 (4)",
+    "+13340 (4)",
+    "+13500 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT",
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO",
+    "SET_BIN_SELECT_HI"
+   ],
+   "calls": [
+    "0x82439C20",
+    "0x82457748",
+    "0x82457A20",
+    "0x82457CC8",
+    "0x82458F10",
+    "0x82459810",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8245E988",
+    "0x8245EB08",
+    "0x8245EC68",
+    "0x8245FA00"
+   ]
+  },
+  {
+   "address": "0x8245CFA0",
+   "class": "flush",
+   "name": "sub_8245CFA0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 103,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8245CE08",
+    "0x8245CEB8"
+   ]
+  },
+  {
+   "address": "0x8245D140",
+   "class": "flush",
+   "name": "sub_8245D140",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 97,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8245CDB8",
+    "0x8245CE08",
+    "0x8245CEB8"
+   ]
+  },
+  {
+   "address": "0x8245D2C8",
+   "class": "flush",
+   "name": "sub_8245D2C8",
+   "named": false,
+   "role": "flush: builds COND_WRITE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 56,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "COND_WRITE"
+   ],
+   "calls": [
+    "0x82457F50"
+   ]
+  },
+  {
+   "address": "0x8245D3A8",
+   "class": "flush",
+   "name": "sub_8245D3A8",
+   "named": false,
+   "role": "flush: builds COND_WRITE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 60,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "COND_WRITE"
+   ],
+   "calls": [
+    "0x82457F50"
+   ]
+  },
+  {
+   "address": "0x8245DE60",
+   "class": "flush",
+   "name": "sub_8245DE60",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 6,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8245DFD0",
+   "class": "flush",
+   "name": "sub_8245DFD0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 11,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8245E000",
+   "class": "flush",
+   "name": "sub_8245E000",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 11,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8245E330",
+   "class": "flush",
+   "name": "D3D_UpdateShaderControl",
+   "named": true,
+   "role": "the shader control bits (+10432) and the EVENT_WRITE that follows a change",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 128,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10548 (4)",
+    "+10560 (4)",
+    "+10941 (1)",
+    "+10942 (1)",
+    "+11844 (4)",
+    "+12684 (4)",
+    "+13488 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10560 (4)",
+    "+10941 (1)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8245E530",
+   "class": "flush",
+   "name": "D3D_FlushStateGroup",
+   "named": true,
+   "role": "the draws' state group: 0x2203 per tile under its bins, 0x2000, 0x2104",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 229,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10368 (4)",
+    "+10460 (4)",
+    "+10940 (1)",
+    "+10943 (1)",
+    "+11844 (4)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)",
+    "+12740 (4)",
+    "+13168 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": true,
+   "pm4": [
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO",
+    "SET_CONSTANT"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8245E988",
+   "class": "flush",
+   "name": "D3D_FlushWaitGroup",
+   "named": true,
+   "role": "the draws' wait group: VGT 0x2007, the copy registers, a wait, the group's registers",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 95,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+52 (4)",
+    "+56 (4)",
+    "+10396 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82457CC8",
+    "0x8245E278"
+   ]
+  },
+  {
+   "address": "0x8245F6B0",
+   "class": "flush",
+   "name": "D3D_CopyPatchedShader",
+   "named": true,
+   "role": "a vertex shader copy into the command buffer (IM_LOAD_IMMEDIATE), linked and patched there",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 88,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+10942 (1)",
+    "+12528 (8)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10942 (1)",
+    "+11824 (8)",
+    "+11832 (8)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "IM_LOAD_IMMEDIATE",
+    "INVALIDATE_STATE"
+   ],
+   "calls": [
+    "0x82457F50",
+    "0x8245DA50",
+    "0x8245EDC8",
+    "0x8245F560"
+   ]
+  },
+  {
+   "address": "0x8245F810",
+   "class": "flush",
+   "name": "D3D_LoadShaderLiterals",
+   "named": true,
+   "role": "a shader part's literal constants (LOAD_ALU_CONSTANT a list entry)",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 44,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "LOAD_ALU_CONSTANT"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8245FA00",
+   "class": "flush",
+   "name": "sub_8245FA00",
+   "named": false,
+   "role": "flush: builds IM_LOAD, SET_BIN_MASK_HI, SET_BIN_MASK_LO, SET_CONSTANT",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 524,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10372 (4)",
+    "+10528 (4)",
+    "+10532 (4)",
+    "+10556 (4)",
+    "+10580 (4)",
+    "+10908 (4)",
+    "+10940 (1)",
+    "+10942 (1)",
+    "+10943 (1)",
+    "+11812 (4)",
+    "+12432 (4)",
+    "+12684 (4)",
+    "+12688 (4)",
+    "+12692 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+13488 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10372 (4)",
+    "+10528 (4)",
+    "+10532 (4)",
+    "+10536 (4)",
+    "+10580 (4)",
+    "+10942 (1)",
+    "+12692 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "IM_LOAD",
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO",
+    "SET_CONSTANT"
+   ],
+   "calls": [
+    "0x82457CC8",
+    "0x8245E330",
+    "0x8245F6B0",
+    "0x8245F810",
+    "0x8245F8C0"
+   ]
+  },
+  {
+   "address": "0x824617D8",
+   "class": "flush",
+   "name": "sub_824617D8",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 35,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x824618F8",
+   "class": "flush",
+   "name": "D3D_GpuTimestamp",
+   "named": true,
+   "role": "the GPU profiling ring's timestamp (EVENT_WRITE_SHD)",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 55,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+21620 (4)",
+    "+21624 (4)",
+    "+21628 (4)",
+    "+21632 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82461F28",
+   "class": "flush",
+   "name": "sub_82461F28",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 57,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+96 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82462010",
+   "class": "flush",
+   "name": "sub_82462010",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 5,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+96 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82462490",
+   "class": "flush",
+   "name": "sub_82462490",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 74,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+4 (4)",
+    "+8 (4)",
+    "+16 (4)",
+    "+20 (4)",
+    "+24 (4)",
+    "+32 (4)",
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+16 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x82456E68"
+   ]
+  },
+  {
+   "address": "0x824625B8",
+   "class": "flush",
+   "name": "sub_824625B8",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 64,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+4 (4)",
+    "+8 (4)",
+    "+16 (4)",
+    "+20 (4)",
+    "+32 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+16 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x82456E68"
+   ]
+  },
+  {
+   "address": "0x824626B8",
+   "class": "flush",
+   "name": "sub_824626B8",
+   "named": false,
+   "role": "flush: builds DRAW_INDX_2, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 86,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+16 (4)"
+   ],
+   "r3_writes": [
+    "+16 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2",
+    "WAIT_REG_MEM"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x82462810",
+   "class": "flush",
+   "name": "sub_82462810",
+   "named": false,
+   "role": "flush: builds DRAW_INDX, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 109,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+16 (4)"
+   ],
+   "r3_writes": [
+    "+16 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX",
+    "WAIT_REG_MEM"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x824629C8",
+   "class": "flush",
+   "name": "sub_824629C8",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 104,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+11796 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x82451DE0",
+    "0x82451E10",
+    "0x82452018",
+    "0x82456E68",
+    "0x82461F28"
+   ]
+  },
+  {
+   "address": "0x82462B68",
+   "class": "flush",
+   "name": "sub_82462B68",
+   "named": false,
+   "role": "flush: builds SET_BIN_SELECT_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 24,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [
+    "SET_BIN_SELECT_LO"
+   ],
+   "calls": [
+    "0x82456658",
+    "0x82462028"
+   ]
+  },
+  {
+   "address": "0x82463370",
+   "class": "flush",
+   "name": "sub_82463370",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 73,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+52 (4)",
+    "+56 (4)",
+    "+64 (4)",
+    "+96 (4)"
+   ],
+   "r3_writes": [
+    "+0 (4)",
+    "+36 (4)",
+    "+48 (4)",
+    "+52 (4)",
+    "+56 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82461EB0",
+    "0x82462BC8"
+   ]
+  },
+  {
+   "address": "0x824637B0",
+   "class": "flush",
+   "name": "sub_824637B0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 59,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+4 (4)",
+    "+56 (4)",
+    "+60 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x824544E8",
+    "0x824544F0",
+    "0x82463498"
+   ]
+  },
+  {
+   "address": "0x824638A0",
+   "class": "flush",
+   "name": "sub_824638A0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 34,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82461EB0"
+   ]
+  },
+  {
+   "address": "0x82463928",
+   "class": "flush",
+   "name": "sub_82463928",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 20,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82463C80",
+   "class": "flush",
+   "name": "sub_82463C80",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 84,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+14872 (4)",
+    "+14876 (4)",
+    "+22264 (4)"
+   ],
+   "r3_writes": [
+    "+10948 (4)",
+    "+10956 (4)",
+    "+11004 (4)",
+    "+11020 (4)",
+    "+11312 (4)",
+    "+11796 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82463DD0",
+   "class": "flush",
+   "name": "sub_82463DD0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 35,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+11796 (4)"
+   ],
+   "r3_writes": [
+    "+10948 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82463E60",
+   "class": "flush",
+   "name": "sub_82463E60",
+   "named": false,
+   "role": "flush: builds DRAW_INDX_2, EVENT_WRITE_SHD, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 165,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+8 (4)",
+    "+12 (4)",
+    "+16 (4)",
+    "+20 (4)",
+    "+24 (4)",
+    "+28 (4)"
+   ],
+   "r3_writes": [
+    "+8 (4)",
+    "+12 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2",
+    "EVENT_WRITE_SHD",
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82451DE0",
+    "0x82451E10",
+    "0x82452018",
+    "0x82456E68"
+   ]
+  },
+  {
+   "address": "0x824640F8",
+   "class": "flush",
+   "name": "sub_824640F8",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 55,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+11804 (4)",
+    "+13260 (4)",
+    "+13360 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE"
+   ],
+   "calls": [
+    "0x82457748"
+   ]
+  },
+  {
+   "address": "0x824641D8",
+   "class": "flush",
+   "name": "sub_824641D8",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_ZPD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 35,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+16 (8)"
+   ],
+   "r3_writes": [
+    "+16 (8)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_ZPD"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x82464268",
+   "class": "flush",
+   "name": "D3D_OcclusionQueryBeginEnd",
+   "named": true,
+   "role": "an occlusion query's begin or end: its result address per tile, EVENT_WRITE_ZPD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 107,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+12700 (4)",
+    "+12704 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_ZPD",
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO",
+    "SET_CONSTANT"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82464590",
+   "class": "flush",
+   "name": "sub_82464590",
+   "named": false,
+   "role": "flush: builds DRAW_INDX_2, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 86,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+16 (4)"
+   ],
+   "r3_writes": [
+    "+16 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2",
+    "WAIT_REG_MEM"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x824646E8",
+   "class": "flush",
+   "name": "sub_824646E8",
+   "named": false,
+   "role": "flush: builds DRAW_INDX, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 109,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+16 (4)"
+   ],
+   "r3_writes": [
+    "+16 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX",
+    "WAIT_REG_MEM"
+   ],
+   "calls": []
+  },
+  {
+   "address": "0x824648A0",
+   "class": "flush",
+   "name": "sub_824648A0",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 64,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+4 (4)",
+    "+8 (4)",
+    "+16 (4)",
+    "+20 (4)",
+    "+32 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+16 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x82456E68"
+   ]
+  },
+  {
+   "address": "0x824649A0",
+   "class": "flush",
+   "name": "sub_824649A0",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 74,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+4 (4)",
+    "+8 (4)",
+    "+16 (4)",
+    "+20 (4)",
+    "+24 (4)",
+    "+32 (4)",
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+16 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x82456E68"
+   ]
+  },
+  {
+   "address": "0x82464D98",
+   "class": "flush",
+   "name": "sub_82464D98",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE, EVENT_WRITE_EXT",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 251,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+10452 (4)",
+    "+10560 (4)",
+    "+11804 (4)",
+    "+14904 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+10452 (4)",
+    "+11804 (4)",
+    "+13260 (4)",
+    "+13320 (4)",
+    "+13360 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE",
+    "EVENT_WRITE_EXT"
+   ],
+   "calls": [
+    "0x82457748",
+    "0x82457CC8",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8245E988",
+    "0x8245EB08",
+    "0x8245EC68",
+    "0x8245FA00"
+   ]
+  },
+  {
+   "address": "0x82465188",
+   "class": "flush",
+   "name": "sub_82465188",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE, EVENT_WRITE_ZPD, SET_BIN_MASK_HI, SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 189,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+24 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10908 (4)",
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+24 (8)",
+    "+48 (4)",
+    "+10672 (4)",
+    "+10940 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)",
+    "+13260 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE",
+    "EVENT_WRITE_ZPD",
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457748",
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82465480",
+   "class": "flush",
+   "name": "sub_82465480",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_EXT, EVENT_WRITE_ZPD, SET_BIN_MASK_HI, SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 149,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+24 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+24 (8)",
+    "+48 (4)",
+    "+10672 (4)",
+    "+10940 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_EXT",
+    "EVENT_WRITE_ZPD",
+    "SET_BIN_MASK_HI",
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82465948",
+   "class": "flush",
+   "name": "sub_82465948",
+   "named": false,
+   "role": "flush: builds REG_RMW",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 116,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10564 (4)",
+    "+10568 (4)",
+    "+22264 (4)"
+   ],
+   "r3_writes": [
+    "+0 (8)",
+    "+8 (8)",
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+10428 (4)",
+    "+10444 (4)",
+    "+10564 (4)",
+    "+10568 (4)",
+    "+10580 (4)",
+    "+10604 (4)",
+    "+10628 (4)",
+    "+10688 (4)",
+    "+10708 (4)",
+    "+10712 (4)",
+    "+10768 (4)",
+    "+10772 (4)",
+    "+10824 (4)",
+    "+10916 (4)",
+    "+11816 (8)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "REG_RMW"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x82465C18",
+   "class": "entry",
+   "name": "sub_82465C18",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 3,
+   "instructions": 24,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82466450",
+   "class": "flush",
+   "name": "sub_82466450",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 10,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82466A68",
+   "class": "flush",
+   "name": "sub_82466A68",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 143,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+13584 (4)",
+    "+14800 (4)",
+    "+14804 (4)",
+    "+14808 (4)",
+    "+16684 (4)",
+    "+21516 (4)",
+    "+21520 (4)",
+    "+21524 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243C940",
+    "0x8243CA20",
+    "0x8243D230",
+    "0x8243D598",
+    "0x82440578",
+    "0x82440698",
+    "0x8245D498",
+    "0x8245D4F0",
+    "0x8246A628"
+   ]
+  },
+  {
+   "address": "0x82466DA0",
+   "class": "flush",
+   "name": "sub_82466DA0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 42,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+21516 (4)",
+    "+21520 (4)",
+    "+21524 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82466E48",
+   "class": "flush",
+   "name": "sub_82466E48",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 30,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+16688 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82466F30",
+   "class": "flush",
+   "name": "sub_82466F30",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 135,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+10942 (1)"
+   ],
+   "r3_writes": [
+    "+10942 (1)",
+    "+21532 (4)",
+    "+21536 (4)",
+    "+21560 (4)",
+    "+21564 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243CD88",
+    "0x82444A80",
+    "0x82457CC8",
+    "0x82458260",
+    "0x824616C0",
+    "0x82463C80",
+    "0x82465948",
+    "0x82465C18",
+    "0x82466800",
+    "0x82466A68",
+    "0x82466E48",
+    "0x82466EC0",
+    "0x8246B2A8",
+    "0x8246B508"
+   ]
+  },
+  {
+   "address": "0x824671B0",
+   "class": "flush",
+   "name": "sub_824671B0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 111,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+10940 (1)",
+    "+16704 (4)",
+    "+21544 (4)",
+    "+21620 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82444BB8",
+    "0x82451D10",
+    "0x824523E0",
+    "0x82458080",
+    "0x82458260",
+    "0x82463DD0",
+    "0x82466CA8",
+    "0x82466D48",
+    "0x8246CFD0"
+   ]
+  },
+  {
+   "address": "0x82467450",
+   "class": "flush",
+   "name": "sub_82467450",
+   "named": false,
+   "role": "flush: builds SET_BIN_MASK_LO",
+   "bound": false,
+   "outside_sites": 16,
+   "instructions": 91,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10940 (1)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12700 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)",
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "SET_BIN_MASK_LO"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x824675C8",
+   "class": "flush",
+   "name": "D3DDevice_BeginTiling",
+   "named": true,
+   "role": "the predicated tiling bracket opened: rects, EDRAM tile layout, the clear, the clear values and targets saved, the tiled recording and its loop op, an EVENT_WRITE",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 353,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r9"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10368 (4)",
+    "+10940 (1)",
+    "+10943 (1)",
+    "+11844 (4)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+10368 (4)",
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+10943 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)",
+    "+12712 (4)",
+    "+12716 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)",
+    "+12740 (4)",
+    "+13164 (4)",
+    "+13168 (4)",
+    "+13172 (4)",
+    "+13176 (4)",
+    "+13180 (4)",
+    "+13184 (8)",
+    "+13192 (8)",
+    "+13200 (4)",
+    "+13204 (4)",
+    "+13360 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE"
+   ],
+   "calls": [
+    "0x8243C430",
+    "0x8243CD88",
+    "0x8243D0F8",
+    "0x8243D178",
+    "0x82453B08",
+    "0x82457748",
+    "0x82457CC8",
+    "0x824618B8",
+    "0x82463978"
+   ]
+  },
+  {
+   "address": "0x82467B50",
+   "class": "entry",
+   "name": "D3DDevice_EndTiling",
+   "named": true,
+   "role": "the predicated tiling bracket closed: each tile resolved under its predication, the DPC's fence and ops, the tiled recording ended",
+   "bound": false,
+   "outside_sites": 2,
+   "instructions": 304,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+10896 (4)",
+    "+10940 (1)",
+    "+10943 (1)",
+    "+11312 (4)",
+    "+12179 (1)",
+    "+12432 (4)",
+    "+12436 (4)",
+    "+12440 (4)",
+    "+12444 (4)",
+    "+12448 (4)",
+    "+12716 (4)",
+    "+12720 (4)",
+    "+12724 (4)",
+    "+12728 (4)",
+    "+12732 (4)",
+    "+12736 (4)",
+    "+12740 (4)",
+    "+13180 (4)",
+    "+13200 (4)",
+    "+13204 (4)",
+    "+13232 (4)",
+    "+13332 (4)"
+   ],
+   "r3_writes": [
+    "+10932 (4)",
+    "+10936 (4)",
+    "+10940 (1)",
+    "+10943 (1)",
+    "+12700 (4)",
+    "+12704 (4)",
+    "+12708 (4)",
+    "+12716 (4)",
+    "+13360 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243B8F8",
+    "0x8243CD88",
+    "0x8243D0F8",
+    "0x82455570",
+    "0x82457748",
+    "0x82457CC8",
+    "0x824580F8",
+    "0x82463AE8",
+    "0x82467450"
+   ]
+  },
+  {
+   "address": "0x82468010",
+   "class": "entry",
+   "name": "sub_82468010",
+   "named": false,
+   "role": "writes r3 +16, +40, +10940, +10941, +12692, +12696, +12712, +13360",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 160,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+40 (8)",
+    "+10368 (4)",
+    "+10548 (4)",
+    "+10940 (1)",
+    "+10941 (1)",
+    "+10943 (1)",
+    "+12740 (4)",
+    "+13168 (4)",
+    "+13172 (4)",
+    "+13176 (4)",
+    "+13180 (4)",
+    "+13200 (4)",
+    "+13204 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+40 (8)",
+    "+10940 (1)",
+    "+10941 (1)",
+    "+12692 (4)",
+    "+12696 (4)",
+    "+12712 (4)",
+    "+13360 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243C430",
+    "0x8243CD88",
+    "0x8243D0F8",
+    "0x8243D178",
+    "0x82453B08",
+    "0x82457748",
+    "0x82457CC8",
+    "0x82463978",
+    "0x82467450"
+   ]
+  },
+  {
+   "address": "0x82468358",
+   "class": "entry",
+   "name": "sub_82468358",
+   "named": false,
+   "role": "writes r3 +16, +40, +10940, +10941, +13360",
+   "bound": false,
+   "outside_sites": 4,
+   "instructions": 160,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+40 (8)",
+    "+10896 (4)",
+    "+10940 (1)",
+    "+10941 (1)",
+    "+10943 (1)",
+    "+11312 (4)",
+    "+13180 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+40 (8)",
+    "+10940 (1)",
+    "+10941 (1)",
+    "+13360 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8243C430",
+    "0x82456A48",
+    "0x82457748",
+    "0x82457B20",
+    "0x82457CC8",
+    "0x824580F8",
+    "0x82467450",
+    "0x82468290"
+   ]
+  },
+  {
+   "address": "0x82468620",
+   "class": "flush",
+   "name": "sub_82468620",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 73,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7"
+   ],
+   "r3_reads": [
+    "+13564 (4)",
+    "+21516 (4)",
+    "+21520 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x824687C0",
+   "class": "flush",
+   "name": "sub_824687C0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 23,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+21516 (4)",
+    "+21520 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82468620"
+   ]
+  },
+  {
+   "address": "0x82468A88",
+   "class": "entry",
+   "name": "sub_82468A88",
+   "named": false,
+   "role": "no access through r3",
+   "bound": false,
+   "outside_sites": 34,
+   "instructions": 63,
+   "args": [],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x82469E90",
+   "class": "flush",
+   "name": "sub_82469E90",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 338,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9",
+    "r10"
+   ],
+   "r3_reads": [
+    "+21520 (4)",
+    "+21524 (4)"
+   ],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82469BB0"
+   ]
+  },
+  {
+   "address": "0x8246A3D8",
+   "class": "flush",
+   "name": "sub_8246A3D8",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 115,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [
+    "+21516 (4)",
+    "+21520 (4)",
+    "+21524 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82457F50",
+    "0x82468620",
+    "0x82469E90"
+   ]
+  },
+  {
+   "address": "0x8246AB80",
+   "class": "flush",
+   "name": "sub_8246AB80",
+   "named": false,
+   "role": "flush: builds IM_LOAD_IMMEDIATE, INVALIDATE_STATE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 60,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "IM_LOAD_IMMEDIATE",
+    "INVALIDATE_STATE"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8246AC70",
+   "class": "flush",
+   "name": "sub_8246AC70",
+   "named": false,
+   "role": "flush: builds IM_LOAD_IMMEDIATE, INVALIDATE_STATE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 58,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "IM_LOAD_IMMEDIATE",
+    "INVALIDATE_STATE"
+   ],
+   "calls": [
+    "0x82457CC8",
+    "0x82457F50"
+   ]
+  },
+  {
+   "address": "0x8246AEF0",
+   "class": "flush",
+   "name": "sub_8246AEF0",
+   "named": false,
+   "role": "flush: builds DRAW_INDX_2",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 26,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8246AF58",
+   "class": "flush",
+   "name": "sub_8246AF58",
+   "named": false,
+   "role": "flush: builds DRAW_INDX_2, IM_LOAD_IMMEDIATE, INVALIDATE_STATE, WAIT_REG_MEM",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 212,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8"
+   ],
+   "r3_reads": [
+    "+48 (4)",
+    "+56 (4)",
+    "+10396 (4)"
+   ],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2",
+    "IM_LOAD_IMMEDIATE",
+    "INVALIDATE_STATE",
+    "WAIT_REG_MEM"
+   ],
+   "calls": [
+    "0x82457CC8"
+   ]
+  },
+  {
+   "address": "0x8246B2A8",
+   "class": "flush",
+   "name": "sub_8246B2A8",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 58,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [
+    "+48 (4)"
+   ],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82457F50",
+    "0x82458080"
+   ]
+  },
+  {
+   "address": "0x8246B9E0",
+   "class": "flush",
+   "name": "sub_8246B9E0",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 32,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8246BA60",
+   "class": "flush",
+   "name": "sub_8246BA60",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 8,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8246BA88",
+   "class": "flush",
+   "name": "sub_8246BA88",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 67,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": []
+  },
+  {
+   "address": "0x8246BB98",
+   "class": "flush",
+   "name": "sub_8246BB98",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 459,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x8246B9E0"
+   ]
+  },
+  {
+   "address": "0x8246C380",
+   "class": "flush",
+   "name": "sub_8246C380",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 244,
+   "args": [
+    "r3"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82457708",
+    "0x8245CFA0",
+    "0x8245D140",
+    "0x8246BA88",
+    "0x8246C2C8"
+   ]
+  },
+  {
+   "address": "0x8246C750",
+   "class": "flush",
+   "name": "sub_8246C750",
+   "named": false,
+   "role": "flush: builds DRAW_INDX_2, EVENT_WRITE, IM_LOAD_IMMEDIATE, INVALIDATE_STATE",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 544,
+   "args": [
+    "r3",
+    "r4"
+   ],
+   "r3_reads": [
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+40 (8)",
+    "+48 (4)",
+    "+56 (4)",
+    "+10560 (4)",
+    "+13488 (4)"
+   ],
+   "r3_writes": [
+    "+16 (8)",
+    "+24 (8)",
+    "+32 (8)",
+    "+48 (4)",
+    "+10392 (4)",
+    "+13488 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "DRAW_INDX_2",
+    "EVENT_WRITE",
+    "IM_LOAD_IMMEDIATE",
+    "INVALIDATE_STATE"
+   ],
+   "calls": [
+    "0x82445CF0",
+    "0x82457708",
+    "0x82457CC8",
+    "0x82457E30",
+    "0x82457F50",
+    "0x8245CFA0",
+    "0x8245D140",
+    "0x8245E530",
+    "0x8245E8C8",
+    "0x8246C2C8"
+   ]
+  },
+  {
+   "address": "0x8246D000",
+   "class": "flush",
+   "name": "sub_8246D000",
+   "named": false,
+   "role": "flush: builds ",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 232,
+   "args": [
+    "r3",
+    "r4",
+    "r5"
+   ],
+   "r3_reads": [],
+   "r3_writes": [],
+   "indexed": false,
+   "pm4": [],
+   "calls": [
+    "0x82465C18",
+    "0x8246BB98",
+    "0x8246C380"
+   ]
+  },
+  {
+   "address": "0x8246DAF8",
+   "class": "flush",
+   "name": "sub_8246DAF8",
+   "named": false,
+   "role": "flush: builds EVENT_WRITE_SHD",
+   "bound": false,
+   "outside_sites": 0,
+   "instructions": 196,
+   "args": [
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "r3_reads": [
+    "+0 (4)",
+    "+4 (4)",
+    "+788 (4)",
+    "+816 (4)",
+    "+828 (4)",
+    "+832 (4)",
+    "+836 (4)",
+    "+840 (4)",
+    "+844 (4)"
+   ],
+   "r3_writes": [
+    "+816 (4)",
+    "+828 (4)"
+   ],
+   "indexed": false,
+   "pm4": [
+    "EVENT_WRITE_SHD"
+   ],
+   "calls": [
+    "0x8245DA50",
+    "0x82463928",
+    "0x8246D6A0"
+   ]
+  }
+ ]
+}

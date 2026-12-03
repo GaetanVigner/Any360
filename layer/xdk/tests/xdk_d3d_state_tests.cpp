@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "any360/xdk/d3d.h"
+#include "any360/xdk/d3d_buffer.h"
 #include "any360/xdk/d3d_reference.h"
 #include "any360/xdk/d3d_state.h"
 #include "any360/xdk/d3d_tiling.h"
@@ -1179,6 +1180,98 @@ void TestStateFields(uint32_t seed, const xdk::D3dLayout& l = {}, const std::vec
 }
 
 // The titles' layouts (tools/d3d_layout_header.py --tests from titles/*/d3d_layout.json).
+// The command buffer's small writers (any360/xdk/d3d_buffer.h) against their models: random devices, cursors with
+// and without room, ids, depths, flags, counts and out pointers (in the command buffer's way too). A call with room is
+// taken and leaves the model's bytes and r3; one without is declined and leaves memory as it was. A layout without
+// the visibility queries' fields gets The Simpsons Game's.
+xdk::D3dLayout WithVizFields(xdk::D3dLayout l) {
+  if (l.viz_ids == 0xFFFFFFFFu) l.viz_ids = 12048, l.viz_depth = 12113, l.viz_used = 12040, l.viz_control = 10672;
+  return l;
+}
+void TestBufferWriters(const xdk::D3dLayout& layout, uint32_t seed) {
+  namespace bref = any360::xdk::reference::buffer;
+  const xdk::D3dLayout l = WithVizFields(layout);
+  std::mt19937_64 rng(seed);
+  uint64_t taken = 0, declined = 0;
+  const auto cursors = [&](Pair& p, bool room, uint32_t& cursor) {
+    cursor = 0x60000 + 4 * uint32_t(rng() % 4096);
+    const uint32_t limit = room ? cursor + 4 * uint32_t(rng() % 8192) : cursor - 4 * (1 + uint32_t(rng() % 64));
+    const uint32_t reserve_limit = limit + (room ? 4 * uint32_t(rng() % 4096) : 0);
+    for (xdk::Memory* m : {&p.a, &p.b}) {
+      xdk::detail::Put32(*m, kDevice + l.command_cursor, cursor);
+      xdk::detail::Put32(*m, kDevice + l.command_end, limit);
+      xdk::detail::Put32(*m, kDevice + l.command_limit, reserve_limit);
+    }
+  };
+  for (int round = 0; round < 4000; ++round) {
+    Pair p(seed + round);
+    const bool room = rng() % 8 != 0;
+    uint32_t cursor;
+    cursors(p, room, cursor);
+    if (rng() % 2) p.a.base[kDevice + l.viz_depth] = p.b.base[kDevice + l.viz_depth] = uint8_t(rng() % 4);
+    const std::vector<uint8_t> before = p.native;
+    bool ok = false, model = false;
+    uint64_t r3_native = 0, r3_model = 0;
+    switch (round % 5) {
+      case 0: {
+        const uint64_t dwords = rng() % 4 ? rng() % 4096 : rng();
+        uint32_t c = 0;
+        ok = xdk::D3dReserve(p.a, l, kDevice, uint32_t(dwords), c);
+        model = bref::RingAlloc(p.b, l, kDevice, dwords, r3_model);
+        r3_native = c;
+        break;
+      }
+      case 1: {
+        bool callback = false;
+        ok = xdk::D3dEndVertices(p.a, l, kDevice, callback);
+        model = true;
+        const bool tail = bref::EndVertices(p.b, l, kDevice);
+        r3_native = callback, r3_model = tail;
+        break;
+      }
+      case 2: {
+        const uint64_t id = rng() % 4 ? rng() % 64 : rng(), flag = rng() % 2 ? rng() & 1 : rng();
+        ok = xdk::D3dBeginVizQuery(p.a, l, kDevice, id, flag);
+        model = bref::BeginVizQuery(p.b, l, kDevice, id, flag);
+        break;
+      }
+      case 3: {
+        const uint64_t abandon = rng() % 2 ? rng() & 1 : rng();
+        ok = xdk::D3dEndVizQuery(p.a, l, kDevice, abandon);
+        model = bref::EndVizQuery(p.b, l, kDevice, abandon);
+        break;
+      }
+      default: {
+        const uint64_t pixel = rng() % 3 ? rng() & 1 : rng(), first = rng() % 4 ? rng() % 256 : rng() % 1024;
+        const uint64_t count = rng() % 4 ? 1 + rng() % 32 : rng() % 512;
+        const auto out = [&] {
+          switch (rng() % 4) {
+            case 0: return cursor + 4 * uint32_t(rng() % 8);       // in the words the call writes
+            case 1: return kDevice + 4 * uint32_t(rng() % 4096);   // in the device
+            default: return 0x40000 + 4 * uint32_t(rng() % 4096);
+          }
+        };
+        const uint32_t copy_out = out(), write_out = out();
+        ok = xdk::D3dGpuBeginShaderConstantF4(p.a, l, kDevice, pixel, first, copy_out, write_out, count);
+        model = bref::GpuBeginShaderConstantF4(p.b, l, kDevice, pixel, first, copy_out, write_out, count, r3_model);
+        r3_native = 0;
+        break;
+      }
+    }
+    if (ok) {
+      ++taken;
+      CHECK(model);
+      CHECK(r3_native == r3_model);
+      CHECK(p.SameEverywhere());
+    } else {
+      ++declined;
+      CHECK(!model);
+      CHECK(p.native == before);
+    }
+  }
+  CHECK(taken > 3000 && declined > 200);
+}
+
 struct TitleLayout {
   const char* title;
   xdk::D3dLayout layout;
@@ -1207,6 +1300,7 @@ void TestTitleLayouts() {
     TestSetStreamSource(l, seed++);
     TestSetVertexDeclaration(l, seed++);
     TestSetShader(l, seed++);
+    TestBufferWriters(l, seed++);
   }
 }
 
@@ -1216,7 +1310,15 @@ void TestTitleLayouts() {
 const TitleLayout kTitleBindingLayouts[] = {
 #include "d3d_title_binding_layouts.inc"
 };
-enum class Bound { kViewportEnable, kBlendEnable, kSeparateAlphaBlend, kHiZControlByte1, kDirtyWords, kSetShader };
+enum class Bound {
+  kViewportEnable,
+  kBlendEnable,
+  kSeparateAlphaBlend,
+  kHiZControlByte1,
+  kDirtyWords,
+  kSetShader,
+  kBufferWriters
+};
 struct TitleBinding {
   const char* title;
   std::vector<Bound> natives;
@@ -1224,7 +1326,7 @@ struct TitleBinding {
 const TitleBinding kTitleBindings[] = {
     {"codbo", {Bound::kViewportEnable, Bound::kBlendEnable, Bound::kSeparateAlphaBlend, Bound::kHiZControlByte1}},
     {"mirrorsedge", {Bound::kViewportEnable, Bound::kDirtyWords}},
-    {"simpsons", {Bound::kSetShader, Bound::kDirtyWords}},
+    {"simpsons", {Bound::kSetShader, Bound::kDirtyWords, Bound::kBufferWriters}},
 };
 
 void TestTitleBindings() {
@@ -1247,6 +1349,13 @@ void TestTitleBindings() {
     std::mt19937_64 rng(seed);
     uint64_t taken = 0, calls = 0;
     for (Bound n : b.natives) {
+      if (n == Bound::kBufferWriters) {  // on the title's own fields: the visibility queries' read from its code
+        CHECK(l.viz_ids != 0xFFFFFFFFu && l.viz_depth != 0xFFFFFFFFu && l.viz_used != 0xFFFFFFFFu &&
+              l.viz_control != 0xFFFFFFFFu && l.command_limit != 0xFFFFFFFFu);
+        TestBufferWriters(l, seed);
+        seed += 1000;
+        continue;
+      }
       if (n == Bound::kSetShader) {  // both shaders against their model, on the title's layout
         TestSetShader(l, seed);
         seed += 1000;
@@ -1290,6 +1399,7 @@ void TestTitleBindings() {
             ok = xdk::D3dSetField<xdk::d3d_fields::kHiZControlByte1>(p.a, l, kDevice, r4, 0);
             break;
           case Bound::kSetShader:
+          case Bound::kBufferWriters:
             break;
         }
         ++calls, taken += ok;
@@ -1330,6 +1440,8 @@ int main() {
   TestTitleLayouts();
   TestTitleBindings();
   TestStateFields(2800);
+  TestBufferWriters(standard, 2900);
+  TestBufferWriters(shifted, 2950);
   TestViewportChain(standard, 2500);
   TestViewportChain(shifted, 2600);
   TestQueryGetData(2700);

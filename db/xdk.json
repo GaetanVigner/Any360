@@ -342,7 +342,7 @@
    "mirrorsedge": "0x827FF5D0",
    "codbo": "0x824B3F38"
   },
-  "note": "the step every wait of the D3D runtime for the GPU loops on (eight db16cyc, the device's stop flag, the ring's read pointer, the hang check after about five seconds); named after what it does. Call of Duty: Black Ops has it at 0x824B3F38. Any360: xdk::D3dGpuWait (sleeps on the GPU's progress count after the step's own code), bound in Test Drive Unlimited, The Simpsons Game, Call of Duty: Black Ops and Mirror's Edge; Crackdown's port keeps its own hook (blocks on the words the GPU writes)"
+  "note": "the step every wait of the D3D runtime for the GPU loops on (eight db16cyc, the device's stop flag, the ring's read pointer, the hang check after about five seconds); named after what it does. Call of Duty: Black Ops has it at 0x824B3F38. Any360: xdk::D3dGpuWait (sleeps on the GPU's progress count after the step's own code), bound in Test Drive Unlimited, The Simpsons Game, Call of Duty: Black Ops and Mirror's Edge; Crackdown's port keeps its own hook (blocks on the words the GPU writes) The Simpsons Game's plan names it D3D_PollGpuProgress (the same address, 0x82452018)."
  },
  {
   "name": "D3D buffer append",
@@ -432,7 +432,7 @@
   "titles": {
    "simpsons": "0x82448178"
   },
-  "note": ""
+  "note": "not native: a shader container's creation through the title's callback (+5444), heap allocations (sub_8238E880) and physical memory, called 4 times by load code; it writes the title's heap, which the self-test's device copy cannot hold (docs/D3D.md: a case never reaches the title's real state); needs a run-restore-run check like D5's resource lock"
  },
  {
   "name": "D3DDevice_CreateShaderB",
@@ -441,7 +441,7 @@
   "titles": {
    "simpsons": "0x82448308"
   },
-  "note": ""
+  "note": "not native: as CreateShaderA, plus the pixel shader's setup (sub_82445480); Crackdown's sub_826B3748 is the same function (94%), not native there either"
  },
  {
   "name": "D3DDevice_CreateTexture",
@@ -452,7 +452,7 @@
    "tdu": "0x82672FF0",
    "codbo": "0x824A1D10"
   },
-  "note": ""
+  "note": "not native: allocates the texture header and its memory through the title's allocator (sub_8243F928); same reason as CreateShaderA (writes the title's heap)"
  },
  {
   "name": "D3DDevice_DrawIndexedVertices",
@@ -503,7 +503,7 @@
   "titles": {
    "simpsons": "0x8244CEA0"
   },
-  "note": ""
+  "note": "not native: Any360's xdk::D3dEndVertices is exact (self-test 0 different) but 0.60-0.67x the original's 6 instructions with the layout read at run time; not bound"
  },
  {
   "name": "D3DDevice_GetRenderState_AlphaBlendEnable",
@@ -970,12 +970,12 @@
  {
   "name": "D3DDevice_GpuBeginShaderConstantF4",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x82444BD8",
    "tdu": "0x8266B6D0"
   },
-  "note": ""
+  "note": "reserves 4 * count + 4 dwords, three type-2 words and a SET_CONSTANT header on 16 bytes, hands back the device's copy of the constants and where the caller writes them, clears their dirty bits. Any360: xdk::D3dGpuBeginShaderConstantF4 (float_constant_base 120/376 read in The Simpsons Game's code), bound there; self-test 0 different, 1.7-1.9x; Test Drive Unlimited's copy not checked"
  },
  {
   "name": "D3DDevice_Resolve",
@@ -1789,7 +1789,7 @@
   "titles": {
    "simpsons": "0x824544F0"
   },
-  "note": ""
+  "note": "not native: Simpsons' Swap (79% Crackdown's sub_826BCA98, which Any360 leaves to any360::sys VdSwap; only its packet sub_826BC568 is native in Crackdown) calls 16 runtime functions, the ring among them: last of the D7 ring work"
  },
  {
   "name": "D3DQuery_GetData",
@@ -1861,7 +1861,7 @@
   "titles": {
    "simpsons": "0x824418A0"
   },
-  "note": ""
+  "note": "not native: a register shuffle in front of D3DResource_LockCpu (sub_82441238, which carries a hand patch in the port); Any360's ResourceLock (Crackdown sub_826AC8F0) hard-codes Crackdown's device offsets (10760, 11544) and global: native once ResourceLock reads D3dLayout"
  },
  {
   "name": "D3DVertexBuffer_Unlock",
@@ -1871,7 +1871,7 @@
    "simpsons": "0x824419A0",
    "tdu": "0x82679470"
   },
-  "note": ""
+  "note": "not native: a tail call into the resource unlock (sub_82441470: atomic count, cache flush of the locked lines), which has no Any360 native in any title yet"
  },
  {
   "name": "D3D_AddCallsToPrimaryBuffer",
@@ -1881,7 +1881,7 @@
    "simpsons": "0x82456E68",
    "tdu": "0x8267FAD0"
   },
-  "note": ""
+  "note": "not native: the primary ring's INDIRECT_BUFFER submit (64% Crackdown's sub_826BAD58, Any360's RingSubmit, which hard-codes Crackdown's offsets 10813, 10824, 21156, 21296); needs them in D3dLayout and the direct submission checked in a Simpsons launch"
  },
  {
   "name": "D3D_ApplyScissor",
@@ -1904,11 +1904,11 @@
  {
   "name": "D3D_BeginVizQuery",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x8244EEA8"
   },
-  "note": ""
+  "note": "pushes the query on the open ones, PA_SC_VIZ_QUERY's mirror and register write, VIZ_QUERY's start for an id not in use, fetch dirty bit 35 cleared. Any360: xdk::D3dBeginVizQuery (d3d_buffer.h, its fields viz_* read in The Simpsons Game's code), bound there; self-test 0 different, 1.3-1.5x"
  },
  {
   "name": "D3D_BlockOnFence",
@@ -1917,7 +1917,7 @@
   "titles": {
    "simpsons": "0x824574B8"
   },
-  "note": ""
+  "note": "not native: waits for the GPU's fence (75% Crackdown's sub_826BB4F0, bound there to a pacing hook, no native); a wait on the GPU, not a transform: its native is Any360's GPU wait (the step it loops on, sub_82452018, is native)"
  },
  {
   "name": "D3D_BlockUntilIdle",
@@ -1927,7 +1927,7 @@
    "simpsons": "0x82458080",
    "codbo": "0x824A7490"
   },
-  "note": ""
+  "note": "not native: a fence written and waited for through BlockOnFence and the kick; follows those two"
  },
  {
   "name": "D3D_ChainSegment",
@@ -1987,11 +1987,11 @@
  {
   "name": "D3D_EndVizQuery",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x8244EF78"
   },
-  "note": ""
+  "note": "pops the innermost query, VIZ_QUERY's end and the id freed unless abandoned, the mirror's word back to the query now innermost, fetch dirty bit 35 set. Any360: xdk::D3dEndVizQuery, bound in The Simpsons Game; self-test 0 different, 1.4-1.5x"
  },
  {
   "name": "D3D_FlushCpuCacheRange",
@@ -2117,7 +2117,7 @@
   "titles": {
    "simpsons": "0x824572F8"
   },
-  "note": ""
+  "note": "not native: Simpsons' segment submit (72% Crackdown's sub_826BB348, Any360's SegmentSubmit), whose native hard-codes Crackdown's device offsets (10872, 21300) and reaches the ring: needs those offsets in D3dLayout and a D5-style in-game check"
  },
  {
   "name": "D3D_LinkShaders",
@@ -2170,15 +2170,6 @@
   "note": "a vertex shader's patched copy for the device's state: cache hit, still in use, or patched again"
  },
  {
-  "name": "D3D_PollGpuProgress",
-  "library": "D3D",
-  "any360": "todo",
-  "titles": {
-   "simpsons": "0x82452018"
-  },
-  "note": ""
- },
- {
   "name": "D3D_RemapShaderExports",
   "library": "D3D",
   "any360": "native",
@@ -2200,11 +2191,11 @@
  {
   "name": "D3D_RingAlloc",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x82457F50"
   },
-  "note": ""
+  "note": "the command buffer's reservation: the cursor when cursor + 4 * dwords is at or below +52, else room made (the kick) first; the same instructions as Crackdown's sub_826BA458. Any360: xdk::D3dReserve (d3d_buffer.h), bound in The Simpsons Game (declines where room is made); self-test 0 different, 1.9-2.5x"
  },
  {
   "name": "D3D_RingMakeSpace",
@@ -2214,7 +2205,7 @@
    "simpsons": "0x82457CC8",
    "codbo": "0x824A71E0"
   },
-  "note": ""
+  "note": "not native: the kick (88% Crackdown's sub_826BB408, bound there only to a capture hook); closes, submits and reopens the command buffer's segment under the kernel's lock: ring work the self-test may not reach"
  },
  {
   "name": "D3D_RingSubmit",

@@ -90,6 +90,13 @@ def main():
     for name, (function, description, how) in sorted(pairs.items(), key=lambda kv: kv[1][0]):
         if len(taken[function]) == 1:
             out['0x' + function[4:]] = [name, description, how]
+    # Entries read by hand in the title's own code (their third field starts with "read") are kept as they are.
+    previous = Path(args.out) if args.out else None
+    if previous and previous.exists():
+        for address, value in json.loads(previous.read_text(encoding='utf-8')).items():
+            if not address.startswith('_') and len(value) > 2 and value[2].startswith('read'):
+                out[address] = value
+        out = {k: out[k] for k in ['_comment'] + sorted(k for k in out if k != '_comment')}
     text = json.dumps(out, indent=1, ensure_ascii=False) + '\n'
     if args.out:
         Path(args.out).write_text(text, encoding='utf-8')

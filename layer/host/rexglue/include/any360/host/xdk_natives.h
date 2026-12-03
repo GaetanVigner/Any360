@@ -31,6 +31,7 @@
 #include "any360/xdk/crt.h"
 #include "any360/xdk/crt_math.h"
 #include "any360/xdk/d3d.h"
+#include "any360/xdk/d3d_buffer.h"
 #include "any360/xdk/d3d_state.h"
 #include "any360/xdk/xaudio.h"
 #include "any360/xdk/libpng.h"
@@ -52,7 +53,7 @@ enum class Function : uint32_t {
   kD3dBlend, kD3dBoolConstants, kD3dIntConstants, kD3dPixelConstants, kD3dSetTexture, kD3dSetStreamSource,
   kD3dSamplerFilter, kD3dSetVertexDeclaration, kD3dSetShader, kD3dFlushCpuRange, kInflateFast, kPngFilterRow, kXMemSet, kSin, kCos, kAsin,
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kD3dViewport, kD3dQuery,
-  kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kCount
+  kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -739,6 +740,19 @@ inline void D3dState(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   }
   RunD3dStateSlow(Kind::kFunction, ctx, base, original, &Kind::Native, &Kind::Writes, KeepsR3<Kind>());
 }
+// EndVertices (any360/xdk/d3d_buffer.h): r3 the device; the title's end-of-vertices function `tail` called after it
+// where the runtime's code calls it (with r3 the device).
+inline void D3dEndVertices(PPCContext& ctx, uint8_t* base, GuestFunction original, GuestFunction tail) {
+  d3d::SawDevice(ctx, base, ctx.r3.u32);
+  bool callback = false;
+  if (g_mode == Mode::kNative && g_memory.base == base) [[likely]] {
+    if (any360::xdk::D3dEndVertices(g_memory, g_d3d_layout, ctx.r3.u32, callback)) [[likely]] {
+      if (callback) tail(ctx, base);
+      return;
+    }
+  }
+  original(ctx, base);
+}
 namespace d3d_state {
 inline void AddRange(std::vector<any360::xdk::Range>& w, uint32_t at, uint32_t size) { w.push_back({at, size}); }
 // The blend setters: the blend word and flags, the render targets' words, the dirty bits.
@@ -1107,6 +1121,68 @@ struct QueryGetData {
         kicks)
       return false;
     if (written) AddRange(w, ctx.r4.u32, written);
+    return true;
+  }
+};
+// The command buffer's small writers (any360/xdk/d3d_buffer.h), r3 the device: RingAlloc (r4 dwords -> r3 the
+// cursor; reads only), BeginVizQuery (r4 the id, r5 its flag), EndVizQuery (r4 bit 0: abandoned) and
+// GpuBeginShaderConstantF4 (r4 pixel, r5 the first register, r6 and r7 where the two addresses go, r8 the count -> r3
+// 0). Each declines where the runtime makes room first.
+struct Reserve {
+  static constexpr Function kFunction = Function::kD3dCommandBuffer;
+  static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
+    uint32_t cursor;
+    if (!any360::xdk::D3dReserve(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, cursor)) return false;
+    ctx.r3.u64 = cursor;
+    return true;
+  }
+  static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>&) {
+    uint32_t cursor;
+    return any360::xdk::D3dReserve(g_memory, g_d3d_layout, ctx.r3.u32, ctx.r4.u32, cursor);
+  }
+};
+inline bool VizWrites(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
+  const any360::xdk::D3dLayout& l = g_d3d_layout;
+  const uint32_t device = ctx.r3.u32;
+  uint32_t cursor;
+  if (!any360::xdk::detail::VizFields(g_memory, l, device, cursor)) return false;
+  AddRange(w, device + l.viz_ids, 256), AddRange(w, device + l.viz_depth, 1), AddRange(w, device + l.viz_used, 8);
+  AddRange(w, device + l.viz_control, 4), AddRange(w, device + l.fetch_dirty, 8);
+  AddRange(w, device + l.command_cursor, 4), AddRange(w, cursor + 4, 16);
+  return true;
+}
+struct BeginVizQuery {
+  static constexpr Function kFunction = Function::kD3dCommandBuffer;
+  static constexpr bool kVoid = true;
+  static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
+    return any360::xdk::D3dBeginVizQuery(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u64, ctx.r5.u64);
+  }
+  static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) { return VizWrites(ctx, w); }
+};
+struct EndVizQuery {
+  static constexpr Function kFunction = Function::kD3dCommandBuffer;
+  static constexpr bool kVoid = true;
+  static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
+    return any360::xdk::D3dEndVizQuery(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u64);
+  }
+  static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) { return VizWrites(ctx, w); }
+};
+struct GpuBeginShaderConstantF4 {
+  static constexpr Function kFunction = Function::kD3dCommandBuffer;
+  static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
+    if (!any360::xdk::D3dGpuBeginShaderConstantF4(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u64, ctx.r5.u64, ctx.r6.u32,
+                                                   ctx.r7.u32, ctx.r8.u64))
+      return false;
+    ctx.r3.u64 = 0;
+    return true;
+  }
+  static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
+    const uint32_t device = ctx.r3.u32, pixel = int32_t(ctx.r4.u32) != 0;
+    uint32_t cursor;
+    if (!any360::xdk::D3dReserve(g_memory, l, device, uint32_t(ctx.r8.u32) * 4 + 4, cursor)) return false;
+    AddRange(w, device + l.float_dirty[pixel], 8), AddRange(w, cursor + 4, 28);
+    AddRange(w, ctx.r6.u32, 4), AddRange(w, ctx.r7.u32, 4), AddRange(w, device + l.command_cursor, 4);
     return true;
   }
 };

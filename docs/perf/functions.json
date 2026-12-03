@@ -60,6 +60,18 @@
 "first":"2026-11-18-d3d-viewport-chain"
 },
 {
+"function":"BeginVizQuery",
+"measure":"D3D native against the title",
+"ns":22.5,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"title",
+"versus_ns":32.5,
+"speed":1.4444444444444444,
+"archive":"2026-12-03-d3d7-simpsons-buffer",
+"first":"2026-12-03-d3d7-simpsons-buffer"
+},
+{
 "function":"blend alpha destination",
 "measure":"D3D native against the title",
 "ns":3.8,
@@ -586,6 +598,30 @@
 "speed":1.0597302504816957,
 "archive":"2026-11-19-d3d-texture-sizes",
 "first":"2026-11-19-d3d-resource-type"
+},
+{
+"function":"EndVertices",
+"measure":"D3D native against the title",
+"ns":16.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"title",
+"versus_ns":11.3,
+"speed":0.6932515337423313,
+"archive":"2026-12-03-d3d7-simpsons-buffer",
+"first":"2026-12-03-d3d7-simpsons-buffer"
+},
+{
+"function":"EndVizQuery",
+"measure":"D3D native against the title",
+"ns":21.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"title",
+"versus_ns":33.8,
+"speed":1.5868544600938965,
+"archive":"2026-12-03-d3d7-simpsons-buffer",
+"first":"2026-12-03-d3d7-simpsons-buffer"
 },
 {
 "function":"EnumerateMediaObjects",
@@ -2088,6 +2124,18 @@
 "first":"2026-11-18-sys-step12-guide-nui"
 },
 {
+"function":"GpuBeginShaderConstantF4",
+"measure":"D3D native against the title",
+"ns":26.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"title",
+"versus_ns":50.0,
+"speed":1.9011406844106464,
+"archive":"2026-12-03-d3d7-simpsons-buffer",
+"first":"2026-12-03-d3d7-simpsons-buffer"
+},
+{
 "function":"HalGetCurrentAVPack",
 "measure":"through the ABI",
 "ns":2.7,
@@ -3010,6 +3058,18 @@
 "speed":2.9886363636363633,
 "archive":"2026-11-19-d3d-texture-sizes",
 "first":"2026-11-17-d3d-refcounts"
+},
+{
+"function":"RingAlloc",
+"measure":"D3D native against the title",
+"ns":10.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"title",
+"versus_ns":20.0,
+"speed":2.0,
+"archive":"2026-12-03-d3d7-simpsons-buffer",
+"first":"2026-12-03-d3d7-simpsons-buffer"
 },
 {
 "function":"RtlDowncaseUnicodeChar",

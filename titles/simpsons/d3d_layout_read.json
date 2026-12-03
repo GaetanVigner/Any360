@@ -1,0 +1,11 @@
+{
+ "_comment": "Fields of The Simpsons Game's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how.",
+ "fields": {
+  "viz_ids": {"value": 12048, "functions": ["sub_8244EEA8", "sub_8244EF78"], "evidence": "BeginVizQuery's stb r9,12048(r10) with r10 the device plus the new depth; EndVizQuery's lbz at the depth before and after its pop"},
+  "viz_depth": {"value": 12113, "functions": ["sub_8244EEA8", "sub_8244EF78"], "evidence": "the byte BeginVizQuery raises by 1 and EndVizQuery lowers by 1 (lbz/stb 12113(r31))"},
+  "viz_used": {"value": 12040, "functions": ["sub_8244EEA8", "sub_8244EF78"], "evidence": "the 64-bit word whose bit 1 << id gates VIZ_QUERY's start and is cleared by its end (ld/std 12040(r31))"},
+  "viz_control": {"value": 10672, "functions": ["sub_8244EEA8", "sub_8244EF78"], "evidence": "the word both brackets set to the query's id << 1 | 1 (stw 10672(r31)), written with register 0x2293 (PA_SC_VIZ_QUERY)"},
+  "float_constant_base[0]": {"value": 120, "functions": ["sub_82444BD8"], "evidence": "GpuBeginShaderConstantF4 hands back device + ((pixel << 8) + first + 120) << 4 as the device's copy of the constants (Crackdown's runtime: 112); the pairing's 112 came from sub_82459960, which does not read the constants"},
+  "float_constant_base[1]": {"value": 376, "functions": ["sub_82444BD8"], "evidence": "the same address for the pixel shader's constants: 256 registers past the vertex shader's"}
+ }
+}

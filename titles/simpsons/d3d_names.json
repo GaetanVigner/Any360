@@ -150,6 +150,11 @@
   "atomic decrement of the count; at 0, the parent released and the resource destroyed (sub_826AC6C8)",
   "the same instructions as crackdown's"
  ],
+ "0x82444BD8": [
+  "D3DDevice_GpuBeginShaderConstantF4",
+  "reserves 4 * count + 4 dwords (RingAlloc), three type-2 words, a SET_CONSTANT header on 16 bytes; *r6 the device's copy at the first register (+(first + 120) * 16), *r7 past the header; the float dirty bits cleared; E_OUTOFMEMORY without room",
+  "read in its code"
+ ],
  "0x82445278": [
   "D3DDevice_SetPixelShader",
   "shader at +12412, dirty bits, the shader's fetch constant program",
@@ -180,10 +185,30 @@
   "flushes, takes vertex and index blocks, writes the fetch constant and an indexed draw; returns an HRESULT",
   "92% the same as crackdown's"
  ],
+ "0x8244CEA0": [
+  "D3DDevice_EndVertices",
+  "the cursor (+48) set to the end BeginVertices reserved (+13428); then, with +10940 bit 7 clear, the title's end-of-vertices function sub_824605C0",
+  "read in its code"
+ ],
  "0x8244D360": [
   "D3DDevice_DrawIndexedVertices",
   "flushes the dirty state, then DRAW_INDX (DMA indices); occlusion query variant",
   "98% the same as crackdown's"
+ ],
+ "0x8244EEA8": [
+  "D3D_BeginVizQuery",
+  "pushes the query's word on the open queries (+12048, depth +12113), the mirror's PA_SC_VIZ_QUERY (+10672) and its register write, VIZ_QUERY's start for an id not in use (+12040), fetch dirty bit 35 cleared",
+  "read in its code"
+ ],
+ "0x8244EF78": [
+  "D3D_EndVizQuery",
+  "pops the innermost query; unless r4 bit 0, VIZ_QUERY's end for its id and the id freed; the mirror's word back to the query now innermost; fetch dirty bit 35 set",
+  "read in its code"
+ ],
+ "0x82452018": [
+  "D3D GPU wait step",
+  "the step every wait of the D3D runtime for the GPU loops on (Simpsons' plan names it D3D_PollGpuProgress)",
+  "read in its code; the same instructions as crackdown's sub_826BBEE0"
  ],
  "0x824529C0": [
   "D3D_ClearRects",
@@ -219,6 +244,11 @@
   "D3D_RingMakeSpace",
   "",
   "87% the same as codbo's"
+ ],
+ "0x82457F50": [
+  "D3D_RingAlloc",
+  "r3 the device, r4 dwords -> the command buffer's cursor, after making room when cursor + 4 * dwords passes +52 (the kick sub_82457CC8, then sub_824578C0); 0 when no room could be made",
+  "read in its code; the same instructions as crackdown's sub_826BA458"
  ],
  "0x82458080": [
   "D3D_BlockUntilIdle",

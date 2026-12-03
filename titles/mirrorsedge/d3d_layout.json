@@ -456,6 +456,17 @@
    ],
    "reference": 56
   },
+  "command_limit": {
+   "value": 52,
+   "evidence": "9 of 11 pairings",
+   "functions": [
+    "sub_8280F378",
+    "sub_82812960",
+    "sub_82812D20",
+    "sub_82812F50"
+   ],
+   "reference": 52
+  },
   "begin_end": {
    "value": 13444,
    "evidence": "3 of 3 pairings",
@@ -698,7 +709,11 @@
   "surface_viewport",
   "surface_scissor",
   "query_block_count",
-  "query_bytes"
+  "query_bytes",
+  "viz_ids",
+  "viz_depth",
+  "viz_used",
+  "viz_control"
  ],
  "unknown_reference": {
   "bool_constants[0]": 9984,
@@ -719,6 +734,10 @@
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
   "query_block_count": 144,
-  "query_bytes": 148
+  "query_bytes": 148,
+  "viz_ids": 4294967295,
+  "viz_depth": 4294967295,
+  "viz_used": 4294967295,
+  "viz_control": 4294967295
  }
 }

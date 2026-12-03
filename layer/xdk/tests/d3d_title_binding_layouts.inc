@@ -50,6 +50,7 @@
        l.tiling_hiz_pitch = 13348u;
        l.command_cursor = 48u;
        l.command_end = 56u;
+       l.command_limit = 52u;
        l.segment_top = 15128u;
        l.color_control = 10556u;
        l.blend_color = 10464u;
@@ -103,6 +104,10 @@
        l.surface_viewport = 0xFFFFFFFFu;
        l.surface_scissor = 0xFFFFFFFFu;
        l.query_block_count = 0xFFFFFFFFu;
+       l.viz_ids = 0xFFFFFFFFu;
+       l.viz_depth = 0xFFFFFFFFu;
+       l.viz_used = 0xFFFFFFFFu;
+       l.viz_control = 0xFFFFFFFFu;
        return l;
      }()},
     {"mirrorsedge", [] {
@@ -159,6 +164,7 @@
        l.tiling_hiz_pitch = 13172u;
        l.command_cursor = 48u;
        l.command_end = 56u;
+       l.command_limit = 52u;
        l.begin_end = 13444u;
        l.segment = 13516u;
        l.segment_top = 14916u;
@@ -208,6 +214,10 @@
        l.surface_scissor = 0xFFFFFFFFu;
        l.query_block_count = 0xFFFFFFFFu;
        l.query_bytes = 0xFFFFFFFFu;
+       l.viz_ids = 0xFFFFFFFFu;
+       l.viz_depth = 0xFFFFFFFFu;
+       l.viz_used = 0xFFFFFFFFu;
+       l.viz_control = 0xFFFFFFFFu;
        return l;
      }()},
     {"simpsons", [] {
@@ -220,8 +230,8 @@
        l.target_blend[1] = 10584u;
        l.target_blend[2] = 10588u;
        l.target_blend[3] = 10592u;
-       l.float_constant_base[0] = 112u;
-       l.float_constant_base[1] = 368u;
+       l.float_constant_base[0] = 120u;
+       l.float_constant_base[1] = 376u;
        l.float_dirty[0] = 0u;
        l.float_dirty[1] = 8u;
        l.blend_extent = 11848u;
@@ -269,6 +279,7 @@
        l.tiling_hiz_pitch = 13164u;
        l.command_cursor = 48u;
        l.command_end = 56u;
+       l.command_limit = 52u;
        l.begin_end = 13428u;
        l.segment = 13492u;
        l.segment_top = 14892u;
@@ -305,6 +316,10 @@
        l.query_flags = 10941u;
        l.depth_info = 10376u;
        l.device_bytes = 16384u;
+       l.viz_ids = 12048u;
+       l.viz_depth = 12113u;
+       l.viz_used = 12040u;
+       l.viz_control = 10672u;
        l.bool_constants[0] = 0xFFFFFFFFu;
        l.bool_constants[1] = 0xFFFFFFFFu;
        l.int_constants[0] = 0xFFFFFFFFu;
@@ -369,6 +384,7 @@
        l.tiling_pending[1] = 11923u;
        l.command_cursor = 40u;
        l.command_end = 48u;
+       l.command_limit = 44u;
        l.begin_end = 13092u;
        l.segment = 13160u;
        l.segment_top = 13524u;
@@ -418,5 +434,9 @@
        l.tile_offsets = 0xFFFFFFFFu;
        l.surface_viewport = 0xFFFFFFFFu;
        l.surface_scissor = 0xFFFFFFFFu;
+       l.viz_ids = 0xFFFFFFFFu;
+       l.viz_depth = 0xFFFFFFFFu;
+       l.viz_used = 0xFFFFFFFFu;
+       l.viz_control = 0xFFFFFFFFu;
        return l;
      }()},

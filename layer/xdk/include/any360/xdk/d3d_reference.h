@@ -9,6 +9,7 @@
 
 #include "d3d.h"
 #include "d3d_state.h"
+#include "d3d_buffer.h"
 
 namespace any360::xdk::reference {
 
@@ -1538,5 +1539,190 @@ inline uint32_t D3dBufferAppend(const Memory& memory, uint32_t r3, uint32_t r4, 
   if (r30 > load32(r31 + 12)) store32(r31 + 12, r30);
   return r3;
 }
+
+// The command buffer's small writers of d3d_buffer.h as The Simpsons Game's runtime does them, instruction by
+// instruction (sub_82457F50 RingAlloc, sub_8244CEA0 EndVertices, sub_8244EEA8 BeginVizQuery, sub_8244EF78
+// EndVizQuery, sub_82444BD8 GpuBeginShaderConstantF4), on the layout's offsets. Only calls with room: where the
+// runtime makes room (its sub_82457CC8, sub_824578C0) each returns false before storing anything.
+namespace buffer {
+
+using state::ld;
+using state::lwz;
+using state::rlwimi;
+using state::rlwinm;
+using state::std_;
+using state::stw;
+inline uint8_t lbz(const Memory& m, uint32_t ea) { return *m.Host(ea); }
+inline void stb(const Memory& m, uint32_t ea, uint64_t v) { *m.Host(ea) = uint8_t(v); }
+inline uint64_t sld(uint64_t rs, uint64_t rb) { return (rb & 0x40) ? 0 : rs << (rb & 0x3F); }
+inline uint64_t srd(uint64_t rs, uint64_t rb) { return (rb & 0x40) ? 0 : rs >> (rb & 0x3F); }
+inline uint64_t srad(uint64_t rs, uint64_t rb) { return uint64_t(int64_t(rs) >> ((rb & 0x40) ? 63 : (rb & 0x3F))); }
+inline uint64_t rotld(uint64_t v, uint32_t n) { return std::rotl(v, int(n)); }
+
+// RingAlloc's path with room: the cursor.
+inline bool RingAlloc(const Memory& m, const D3dLayout& l, uint64_t r3, uint64_t r4, uint64_t& out) {
+  const uint64_t r31 = r3, r29 = r4;
+  const uint64_t r30 = rlwinm(uint32_t(r29), 2, 0, 29);
+  uint64_t r11 = lwz(m, uint32_t(r31) + l.command_cursor);
+  const uint64_t r10 = lwz(m, uint32_t(r31) + l.command_limit);
+  r11 = r30 + r11;
+  if (!(uint32_t(r11) <= uint32_t(r10))) return false;  // bl sub_82457CC8: the runtime's
+  out = lwz(m, uint32_t(r31) + l.command_cursor);
+  return true;
+}
+
+// EndVertices: true when the title's function at the tail runs.
+inline bool EndVertices(const Memory& m, const D3dLayout& l, uint64_t r3) {
+  const uint64_t r10 = lbz(m, uint32_t(r3) + l.tiling_flags);
+  const uint64_t r11 = lwz(m, uint32_t(r3) + l.begin_end);
+  stw(m, uint32_t(r3) + l.command_cursor, uint32_t(r11));
+  return rlwinm(uint32_t(r10), 0, 0, 24) == 0;  // rlwinm. r10,r10,0,0,24; bnelr
+}
+
+inline bool BeginVizQuery(const Memory& m, const D3dLayout& l, uint64_t r3, uint64_t r4, uint64_t r5) {
+  const uint64_t r31 = r3, r30 = r4;
+  if (!(lwz(m, uint32_t(r31) + l.command_cursor) <= lwz(m, uint32_t(r31) + l.command_end))) return false;
+  uint64_t r11 = rlwinm(uint32_t(r5), 6, 0, 25);
+  const uint64_t r28 = uint32_t(r30) & 0x3F;  // clrlwi r28,r30,26
+  const uint64_t r9 = r11 | r30;
+  uint64_t r10 = rlwinm(uint32_t(r5), 6, 25, 25);
+  r11 = lbz(m, uint32_t(r31) + l.viz_depth);
+  r10 = r10 | r28;
+  r11 = r11 + 1;
+  r10 = rlwinm(uint32_t(r10), 1, 0, 30);
+  r11 = uint32_t(r11) & 0xFF;  // clrlwi r11,r11,24
+  const uint64_t r29 = r10 | 1;
+  r10 = r11 + r31;
+  stb(m, uint32_t(r31) + l.viz_depth, r11);
+  stb(m, uint32_t(r10) + l.viz_ids, r9);
+  uint64_t r3c = lwz(m, uint32_t(r31) + l.command_cursor);
+  uint64_t r9b = 1;
+  stw(m, uint32_t(r31) + l.viz_control, uint32_t(r29));
+  r10 = uint32_t(r30);  // clrldi r10,r30,32
+  r11 = 8851;
+  const uint64_t r12 = rotld(~uint64_t(1), 35);  // li r12,-2; rldicr r12,r12,35,63
+  r3c += 4, stw(m, uint32_t(r3c), uint32_t(r11));
+  r3c += 4, stw(m, uint32_t(r3c), uint32_t(r29));
+  r11 = r3c;
+  r10 = sld(r9b, r10);
+  r9b = ld(m, uint32_t(r31) + l.fetch_dirty);
+  r9b = r9b & r12;
+  std_(m, uint32_t(r31) + l.fetch_dirty, r9b);
+  r9b = ld(m, uint32_t(r31) + l.viz_used);
+  r9b = r9b & r10;
+  if (r9b == 0) {
+    r9b = 0xFFFFFFFFC0000000ull | 8960;  // lis r9,-16384; ori r9,r9,8960
+    r11 += 4, stw(m, uint32_t(r11), uint32_t(r9b));
+    r11 += 4, stw(m, uint32_t(r11), uint32_t(r28));
+    r9b = ld(m, uint32_t(r31) + l.viz_used);
+    r10 = r9b | r10;
+    std_(m, uint32_t(r31) + l.viz_used, r10);
+  }
+  stw(m, uint32_t(r31) + l.command_cursor, uint32_t(r11));
+  return true;
+}
+
+inline bool EndVizQuery(const Memory& m, const D3dLayout& l, uint64_t r3, uint64_t r4) {
+  const uint64_t r31 = r3;
+  if (!(lwz(m, uint32_t(r31) + l.command_cursor) <= lwz(m, uint32_t(r31) + l.command_end))) return false;
+  const uint64_t abandon = uint32_t(r4) & 1;  // clrlwi. r11,r4,31
+  uint64_t r30 = 1;
+  uint64_t r11 = lbz(m, uint32_t(r31) + l.viz_depth);
+  uint64_t r10 = r11 + r31;
+  r11 = r11 + 255;
+  r10 = lbz(m, uint32_t(r10) + l.viz_ids);
+  stb(m, uint32_t(r31) + l.viz_depth, r11);
+  const uint64_t r29 = uint32_t(r10) & 0x3F;
+  if (abandon == 0) {
+    r11 = lwz(m, uint32_t(r31) + l.command_cursor);
+    r10 = 0xFFFFFFFFC0000000ull | 8960;
+    uint64_t r9 = r29;
+    r9 = rlwimi(uint32_t(r9), uint32_t(r30), 8, 0, 25);
+    r11 += 4, stw(m, uint32_t(r11), uint32_t(r10));
+    r10 = uint32_t(r29);
+    r11 += 4, stw(m, uint32_t(r11), uint32_t(r9));
+    r9 = ld(m, uint32_t(r31) + l.viz_used);
+    stw(m, uint32_t(r31) + l.command_cursor, uint32_t(r11));
+    r10 = sld(r30, r10);
+    r10 = r9 & ~r10;
+    std_(m, uint32_t(r31) + l.viz_used, r10);
+  }
+  r11 = lbz(m, uint32_t(r31) + l.viz_depth);
+  if (uint32_t(r11) != 0) {
+    r11 = r11 + r31;
+    r11 = lbz(m, uint32_t(r11) + l.viz_ids);
+    r30 = rlwimi(uint32_t(r30), uint32_t(r11), 1, 24, 30);
+    stw(m, uint32_t(r31) + l.viz_control, uint32_t(r30));
+  } else {
+    r11 = rlwinm(uint32_t(r29), 1, 25, 30);
+    stw(m, uint32_t(r31) + l.viz_control, uint32_t(r11));
+  }
+  const uint64_t r12 = rotld(1, 35);
+  r11 = ld(m, uint32_t(r31) + l.fetch_dirty);
+  std_(m, uint32_t(r31) + l.fetch_dirty, r11 | r12);
+  return true;
+}
+
+// GpuBeginShaderConstantF4 with room (RingAlloc's path with room): r3 back. The runtime's 120 (addi r8,r8,120) is
+// its float_constant_base[0], its ldx/stdx at 8 * pixel its float_dirty[0] + 8 * pixel.
+inline bool GpuBeginShaderConstantF4(const Memory& m, const D3dLayout& l, uint64_t r3, uint64_t r4, uint64_t r5,
+                                     uint64_t r6, uint64_t r7, uint64_t r8, uint64_t& out) {
+  uint64_t r27 = r4;
+  const uint64_t r31 = r3;
+  uint64_t r30 = r5;
+  const uint64_t r26 = r6, r25 = r7;
+  uint64_t r28 = r8;
+  uint64_t r24 = int32_t(r27) != 0 ? 0x14000 : 16384;
+  uint64_t r29 = rlwinm(uint32_t(r28), 2, 0, 29);
+  if (!RingAlloc(m, l, r31, r29 + 4, r3)) return false;
+  if (uint32_t(r3) == 0) return false;
+  uint64_t r10 = r30 + r28;
+  uint64_t r8b = 1;
+  r10 = r10 - 1;
+  uint64_t r5b = rotld(r8b, 63);
+  uint64_t r4b = rlwinm(uint32_t(r10), 30, 2, 31);
+  r8b = rlwinm(uint32_t(r27), 8, 0, 23);
+  r10 = 0xFFFFFFFF80000000ull;
+  uint64_t r9 = rlwinm(uint32_t(r30), 30, 2, 31);
+  r8b = r8b + r30;
+  r28 = r10, r30 = r10, r27 = r10;
+  r10 = r29 - 1;
+  uint64_t r7b = uint64_t(int64_t(int32_t(uint32_t(r24))) >> 16);  // srawi r7,r24,16
+  r4b = r4b - r9;
+  const uint64_t r6b = rlwinm(uint32_t(r29), 2, 0, 29);
+  r29 = rlwinm(uint32_t(r10), 16, 0, 15);
+  r10 = rlwinm(uint32_t(r7b), 3, 0, 28);
+  r7b = uint32_t(r4b);  // clrldi r7,r4,32
+  r4b = r9;
+  r9 = r8b + 4096;
+  r8b = r8b + l.float_constant_base[0];  // addi r8,r8,120
+  r24 = rlwinm(uint32_t(r9), 2, 0, 29);
+  r9 = rlwinm(uint32_t(r8b), 4, 0, 27);
+  uint64_t r11 = r3 + 4;
+  r8b = r24 | r29;
+  r29 = r9 + r31;
+  r3 = 0;
+  r7b = srad(r5b, r7b);
+  r5b = ld(m, uint32_t(r10 + r31) + l.float_dirty[0]);  // ldx r5,r10,r31
+  r9 = (uint64_t(0) - 4 - r11) & 0xF;                   // subfic r9,r11,-4; clrlwi r9,r9,28
+  r7b = srd(r7b, r4b);
+  r7b = r5b & ~r7b;
+  std_(m, uint32_t(r10 + r31) + l.float_dirty[0], r7b);
+  stw(m, uint32_t(r11), uint32_t(r28));
+  stw(m, uint32_t(r11) + 4, uint32_t(r30));
+  stw(m, uint32_t(r11) + 8, uint32_t(r27));
+  r11 = r9 + r11;
+  stw(m, uint32_t(r11), uint32_t(r8b));
+  r11 = r11 + 4;
+  stw(m, uint32_t(r26), uint32_t(r29));
+  r10 = r6b + r11;
+  r10 = r10 - 4;
+  stw(m, uint32_t(r25), uint32_t(r11));
+  stw(m, uint32_t(r31) + l.command_cursor, uint32_t(r10));
+  out = r3;
+  return true;
+}
+
+}  // namespace buffer
 
 }  // namespace any360::xdk::reference

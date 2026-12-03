@@ -168,7 +168,7 @@ def main():
         if f['class'] not in ('entry', 'flush'):
             continue
         a = analyse(code.get(f['address'][2:].upper(), []))
-        name, what = names.get(f['address'], ['', ''])
+        name, what = (names.get(f['address']) or ['', ''])[:2]
         rows.append({'address': f['address'], 'class': f['class'], 'name': name or f'sub_{f["address"][2:]}',
                      'named': bool(name), 'role': what or role(f, a), 'bound': f['address'] in bound,
                      'outside_sites': f['outside_sites'], 'instructions': f['instructions'], **a,

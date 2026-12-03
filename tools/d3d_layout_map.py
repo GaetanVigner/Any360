@@ -14,7 +14,9 @@ the title's D3D range is paired with it, and the two are read instruction by ins
 
 For each field of the layout, the title's value is the one its reference value is paired with: kept when every
 pairing that names it agrees (and the count of agreeing pairings is the evidence), reported as conflicting
-otherwise, missing when no paired function reads it. device_bytes is a bound for the binders' plain-memory check, not a field: it keeps
+otherwise, missing when no paired function reads it. Fields read by hand in the title's own code
+(titles/<title>/d3d_layout_read.json: field -> value, the functions that read it, how) replace what the pairings
+give: fields the reference's runtime does not have, or whose only pairing is another field's. device_bytes is a bound for the binders' plain-memory check, not a field: it keeps
 the reference's value when every device field read in the title lies below it. blend_extent is a bound too, the end of
 the words the blend setters touch: the last of blend_control, blend_flags and target_blend, plus 4, once all are read
 (the reference's 11576 is its blend_flags at 11572 plus 4). A field whose value equals its reference value in the paired
@@ -247,6 +249,15 @@ def main():
         out['blend_extent'] = {'value': out[last]['value'] + 4, 'reference': fields['blend_extent'],
                                'evidence': f'a bound, not a field: the end of the words the blend setters touch '
                                            f'(the last, {last}, at {out[last]["value"]})'}
+    read_path = ROOT / 'titles' / args.title / 'd3d_layout_read.json'
+    if read_path.exists():
+        for f, d in json.loads(read_path.read_text(encoding='utf-8'))['fields'].items():
+            if f not in fields:
+                sys.exit(f'{read_path}: {f} is not a field of D3dLayout')
+            out[f] = {'value': d['value'], 'evidence': "read in the title's code: " + d['evidence'],
+                      'functions': d['functions'], 'reference': fields[f]}
+            if f in unknown:
+                unknown.remove(f)
     print(f'{len(pairs)} functions paired ({len(ref)} in the D3D range of {args.reference}, {len(tit)} in that of {args.title})')
     print('segments (reference offset: shift, pairings): ' + ' '.join(f'{o}:{s:+d}({n})' for o, s, n in shifts))
     print(f'{len(out)} of {len(fields)} fields read, unknown: {unknown}')
