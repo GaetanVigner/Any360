@@ -1,0 +1,92 @@
+﻿diff --git a/bench/src/main.cpp b/bench/src/main.cpp
+index 445d5e6..16c7536 100644
+--- a/bench/src/main.cpp
++++ b/bench/src/main.cpp
+@@ -19,6 +19,7 @@
+ 
+ #include "gpu.h"
+ #include "any360/sys/host_scheduling.h"
++#include "any360/sys/scheduler.h"
+ #include "guest_space.h"
+ #include "stream.h"
+ #include "title.h"
+@@ -93,6 +94,9 @@ int main(int argc, char** argv) {
+       }
+     }
+     else if (a == "--sync-renderer") gpu_options.async_renderer = false;
++    else if (a == "--x-backoff-gpu-only") any360::sys::Threads().SetBackoffPolicy(true, 200);
++    else if (a == "--x-backoff-idle-after-us") any360::sys::Threads().SetBackoffPolicy(false, uint32_t(std::strtoul(next(), nullptr, 10)));
++    else if (a == "--x-no-backoff") any360::sys::Threads().SetIdleBackoff(false);
+     else if (a == "--any360_priority_boost" || a == "--any360_priority_boost=true") priority_boost = true;
+     else if (a == "--sync-pipelines") gpu_options.async_pipelines = false;
+     else if (a == "--report-seconds") gpu_options.report_seconds = std::strtod(next(), nullptr);
+diff --git a/layer/sys/include/any360/sys/scheduler.h b/layer/sys/include/any360/sys/scheduler.h
+index 6f977b1..a31bef9 100644
+--- a/layer/sys/include/any360/sys/scheduler.h
++++ b/layer/sys/include/any360/sys/scheduler.h
+@@ -109,6 +109,10 @@ class Scheduler {
+   // render thread waiting for its commands) sleeps in short slices once a wait has gone on for SpinPacer::kIdleAfter
+   // (spin_pacer.h); off: it yields. On by default.
+   void SetIdleBackoff(bool on) { idle_backoff_.store(on, std::memory_order_relaxed); }
++  void SetBackoffPolicy(bool gpu_only, uint32_t idle_after_us) {
++    backoff_gpu_only_.store(gpu_only, std::memory_order_relaxed);
++    backoff_idle_after_us_.store(idle_after_us, std::memory_order_relaxed);
++  }
+ 
+   // KeSetCurrentStackPointers: the thread's stack allocation base, base and limit, and the PCR's stack base and end,
+   // replaced (a title switching stacks); the caller sets r1.
+@@ -188,7 +192,8 @@ class Scheduler {
+   std::chrono::milliseconds stack_interval_{0};
+   bool log_creation_ = false;
+   std::atomic<int64_t> next_stack_report_{0};  // steady-clock milliseconds
+-  std::atomic<bool> spin_pacing_{true}, idle_backoff_{true};
++  std::atomic<bool> spin_pacing_{true}, idle_backoff_{true}, backoff_gpu_only_{false};
++  std::atomic<uint32_t> backoff_idle_after_us_{200};
+   std::atomic<uint64_t> spin_idle_sleeps_{0}, spin_idle_ns_{0};
+   std::function<void(const std::string&)> spin_log_;
+   // Totals over every thread since the last report (each thread adds its own once a second).
+diff --git a/layer/sys/include/any360/sys/spin_pacer.h b/layer/sys/include/any360/sys/spin_pacer.h
+index e1f2fe8..c4c29b9 100644
+--- a/layer/sys/include/any360/sys/spin_pacer.h
++++ b/layer/sys/include/any360/sys/spin_pacer.h
+@@ -75,6 +75,7 @@ class SpinPacer {
+   // `idle_backoff`: long streaks without a predicted end sleep in slices (off: they yield).
+   explicit SpinPacer(bool idle_backoff = false) : idle_backoff_(idle_backoff) {}
+   void set_idle_backoff(bool on) { idle_backoff_ = on; }
++  void set_backoff_policy(bool gpu_only, Duration idle_after) { gpu_only_ = gpu_only, idle_after_ = idle_after; }
+ 
+   // A zero delay starts at `now`: how long to sleep (zero: yield).
+   Duration Delay(Clock::time_point now) {
+@@ -87,7 +88,8 @@ class SpinPacer {
+     sleep_started_ = now;
+     if (!predicted_) {
+       const Duration waited = now - idle_start_;
+-      if (!idle_backoff_ || (aperiodic_ends_ < kAperiodicEnds && !gpu_waiter_) || waited < kIdleAfter) return Duration::zero();
++      const bool candidate = gpu_waiter_ || (!gpu_only_ && aperiodic_ends_ >= kAperiodicEnds);
++      if (!idle_backoff_ || !candidate || waited < (gpu_waiter_ ? kIdleAfter : idle_after_)) return Duration::zero();
+       idle_asked_ = std::clamp(waited / kIdleShare, kMinIdleSleep, kMaxIdleSleep);
+       return idle_asked_;
+     }
+@@ -200,7 +202,8 @@ class SpinPacer {
+   bool has_return_ = false, in_streak_ = false, last_was_sleep_ = false, has_end_ = false, predicted_ = false;
+   Clock::time_point last_return_{}, last_end_{}, next_end_{}, sleep_started_{}, idle_start_{};
+   Duration sleep_asked_{0}, idle_asked_{0}, period_{0}, margin_{kMinMargin}, margin_floor_{kMinMargin};
+-  bool idle_backoff_ = false;
++  bool idle_backoff_ = false, gpu_only_ = false;
++  Duration idle_after_{kIdleAfter};
+   std::array<Duration, kPeriods> periods_{};
+   std::array<Duration, 16> overshoots_{};
+   uint32_t count_ = 0, overshoot_next_ = 0, clean_ends_ = 0, aperiodic_ends_ = 0;
+diff --git a/layer/sys/src/scheduler.cpp b/layer/sys/src/scheduler.cpp
+index 4589a91..f677bd6 100644
+--- a/layer/sys/src/scheduler.cpp
++++ b/layer/sys/src/scheduler.cpp
+@@ -574,6 +574,8 @@ void Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
+     std::this_thread::yield();
+   } else {
+     local.pacer.set_idle_backoff(idle_backoff_.load(std::memory_order_relaxed));
++    local.pacer.set_backoff_policy(backoff_gpu_only_.load(std::memory_order_relaxed),
++                                   std::chrono::microseconds(backoff_idle_after_us_.load(std::memory_order_relaxed)));
+     const std::chrono::nanoseconds sleep = local.pacer.Delay(start);
+     if (sleep > std::chrono::nanoseconds::zero() && local.pacer.gpu_waiter() && !local.pacer.predicting()) {
+       GpuProgress().WaitChange(progress, sleep);  // a back-off slice that ends when the GPU moves
