@@ -21,7 +21,7 @@ function(any360_copy_glyphs target)
 endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
-            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/address_wait.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
+            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/address_wait.cpp src/host_scheduling.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp)
 target_include_directories(any360_sys PUBLIC include)
 # Any360's version (VERSION + commits, tools/any360_version.py) in any360/sys/version_generated.h, refreshed at
