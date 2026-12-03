@@ -1,4 +1,4 @@
-# 2026-12-02: dispatcher waits on a word per thread, wakes sent after the lock
+# 2026-12-02: dispatcher waits on a word per thread, wakes sent after the lock, host priority boost off
 
 ## What changed (branch sys-wake-latency, not on main)
 
@@ -68,3 +68,50 @@ the 1% low does not change. The rule is never to trade lows for the average. So 
 The suite (`layer\sys\test.ps1 -Gpus NVIDIA,Radeon`) is green. Flaky list: gfx_render_tests:1046
 (resolve_read_waits == 1) failed once in a suite run and passed when rerun alone. It belongs to another session's
 code.
+
+## The slower 10% low, found: the host's priority boost (boost-1..4/)
+
+**Where the time goes.** On city small the threads' average times a frame improved with the wake change:
+- renderer thread: 3.21 -> 2.99 ms;
+- title render: 3.39 -> 3.27 ms.
+
+So the slower decile came from the order threads run in, not from the work itself. A woken thread that no longer
+finds the dispatcher lock held now really takes the processor at once. Windows raises the priority of a thread woken
+from a wait, so on two cores the woken thread preempts the one that woke it, and the render, command processor and
+worker threads ping-pong. The 360 has no such ping-pong: its titles pin their threads to six hardware threads.
+
+**Experiment builds** (city small, 5 v 5, boost-1-experiments/), with two flags since removed:
+
+| variant | FPS | 10% low | 1% low |
+|---|---:|---:|---:|
+| main | 281.8 | 228.0 | 195.4 |
+| wake change | 293.4 | 224.8 | 194.6 |
+| wake change, wakes sent under the lock | 281.1 | 228.4 | 195.3 |
+| wake change, priority boost off | 391.6 | 279.1 | 224.9 |
+
+The wake change sent under the lock is exactly main. The host's priority boost decides the rest.
+
+**Crossed** (boost-2-crossed/, 5 v 5): with the boost off, wakes sent under the lock and wakes sent after it give the
+same results on every scene and profile (z within 1.2). The boost alone does the gain.
+
+**Change.** `any360::sys::SetHostPriorityBoost(bool)` (`host_scheduling.h`): SetProcessPriorityBoost on Windows, for
+every thread of the process including those made later; nothing to do on Linux, whose scheduler has no such boost.
+- The bench turns the boost off at start; `--any360_priority_boost` keeps it.
+- The ReXGlue host turns it off when the system binding starts; the cvar `any360_priority_boost` (default false)
+  keeps it.
+- Test: HostSchedulingTests (off, on, a thread made later sees the setting, off again).
+
+**Final A/B** (main 36e8c6d against this branch; boost-3-final/, boost-4-rest/):
+
+| scene, profile | runs | FPS | 10% low | 1% low |
+|---|---|---|---|---|
+| city, 0x3 + Radeon | 5 v 5 | 272.8 -> 396.2 (z 2.61) | 232.6 -> 237.7 (z 0.94) | 193.7 -> 217.5 (z 2.61) |
+| city, 0xFF + NVIDIA | 10 v 10 | 810.5 -> 811.4 | 658.0 -> 666.8 (z 0.38) | 572.4 -> 572.2 (z 0.53) |
+| jobs, 0x3 + Radeon | 5 v 5 | 287.3 -> 386.6 (z 2.61) | 229.0 -> 270.6 (z 1.15) | 200.0 -> 211.4 (z 1.15) |
+| jobs, 0xFF + NVIDIA | 5 v 5 | 773.3 -> 789.4 (z 1.98) | 633.4 -> 690.7 (z 2.61) | 565.7 -> 585.0 (z 1.98) |
+| stream, 0x3 + Radeon | 5 v 5 | 271.1 -> 376.3 (z 2.61) | 222.4 -> 285.8 (z 2.61) | 189.4 -> 208.2 (z 2.40) |
+
+Every low is at least at its old level, and most rise. On two cores the frame rate rises by 35-45%. On lane A city is
+unchanged, and jobs rises in FPS, 10% low and 1% low.
+
+The suite is green on this tree. The ReXGlue host's settings file is built by the suite (out/sys/host/rexglue).

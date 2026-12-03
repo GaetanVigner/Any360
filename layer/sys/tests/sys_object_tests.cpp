@@ -10,6 +10,7 @@
 
 #include "any360/sys/activity.h"
 #include "any360/sys/address_wait.h"
+#include "any360/sys/host_scheduling.h"
 #include "any360/sys/alloc_meter.h"
 #include "any360/sys/audio.h"
 #include "any360/sys/files.h"
@@ -4910,6 +4911,18 @@ void FileLookupTests() {
   fs::remove_all(root, ec);
 }
 
+// The host's priority boost: turned off and on again for the whole process, as asked (Windows); elsewhere there is
+// none to turn on.
+void HostSchedulingTests() {
+  CHECK(SetHostPriorityBoost(false) && !HostPriorityBoost());
+#ifdef _WIN32
+  CHECK(SetHostPriorityBoost(true) && HostPriorityBoost());
+  std::thread later([] { CHECK(HostPriorityBoost()); });
+  later.join();
+#endif
+  CHECK(SetHostPriorityBoost(false) && !HostPriorityBoost());
+}
+
 // Waiting on a word: a value already changed returns at once, a time limit is kept, a wake from another thread ends
 // a sleep with no limit; a dispatcher wait woken by another thread's KeSetEvent 2000 times in a row never times out
 // (the wake is sent after the setter releases the dispatcher lock, never lost).
@@ -5459,6 +5472,7 @@ int main(int argc, char** argv) {
     PoolBench();
     return 0;
   }
+  HostSchedulingTests();
   AddressWaitTests();
   PoolTests();
   FileLookupTests();

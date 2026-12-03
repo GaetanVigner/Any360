@@ -3,7 +3,7 @@
 //
 //   any360_bench [--scene city|msaa|xma|stream|jobs|hdr|records] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
-//                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
+//                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--any360_priority_boost] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
 #include <algorithm>
 #include <cmath>
@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "gpu.h"
+#include "any360/sys/host_scheduling.h"
 #include "guest_space.h"
 #include "stream.h"
 #include "title.h"
@@ -65,6 +66,7 @@ std::string Hex(uint64_t v) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  bool priority_boost = false;
   TitleOptions title;
   GpuOptions gpu_options;
   std::string scene = "city", json, check, write_expected, screenshot, hdr_format = "7e3";
@@ -91,6 +93,7 @@ int main(int argc, char** argv) {
       }
     }
     else if (a == "--sync-renderer") gpu_options.async_renderer = false;
+    else if (a == "--any360_priority_boost" || a == "--any360_priority_boost=true") priority_boost = true;
     else if (a == "--sync-pipelines") gpu_options.async_pipelines = false;
     else if (a == "--report-seconds") gpu_options.report_seconds = std::strtod(next(), nullptr);
     else if (a == "--pipeline-cache") gpu_options.pipeline_cache = next();
@@ -146,6 +149,7 @@ int main(int argc, char** argv) {
     gpu_options.async_pipelines = false;  // every frame drawn whole
     if (title.xma) _putenv_s("ANY360_XMA_NO_SIMD", "1");  // FFmpeg's C paths: the audio hash whatever its build
   }
+  if (!any360::sys::SetHostPriorityBoost(priority_boost)) std::printf("any360_bench: the host refused the priority boost setting\n");
   title.warmup = std::min(title.warmup, title.frames / 2);
   gpu_options.width = title.city.width, gpu_options.height = title.city.height;
   auto log = [](const std::string& line) {
