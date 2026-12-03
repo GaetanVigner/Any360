@@ -5,7 +5,7 @@ archives are not: each was measured on a machine in its own state).
 
   python -I tools/bench_history.py build [--commits FILE]
       Builds bench/any360_bench.exe at each commit of FILE (default docs/perf/bench-history/commits.txt) in its own
-      worktree (F:/Crackdown/any360-bench-history, detached) and build folder, on cores 8-13, and keeps each
+      worktree (F:/Any360/any360-bench-history, detached) and build folder, on cores 8-13, and keeps each
       executable with its DLLs in out/history/<sha>/.
   python -I tools/bench_history.py run [--commits FILE] [--runs 5] [--frames 3000] [--scene city]
                                        [--lane a|small] [--label TEXT]
@@ -31,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HISTORY = ROOT / 'docs' / 'perf' / 'bench-history'
 RESULTS = HISTORY / 'results.jsonl'
-WORKTREE = Path('F:/Crackdown/any360-bench-history')
+WORKTREE = Path('F:/Any360/any360-bench-history')
 BUILD_DIR = WORKTREE / 'out' / 'bench'
 STORE = ROOT / 'out' / 'history'
 LANES = {'a': ('0xFF', 'NVIDIA'), 'small': ('0x3', 'Radeon')}
