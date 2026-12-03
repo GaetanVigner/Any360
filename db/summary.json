@@ -69,6 +69,22 @@
    "mvp_sites": 4635,
    "mvp_sites_native": 4635
   },
+  "svr2009": {
+   "imports": 267,
+   "imports_native": 266,
+   "mvp_total": 231,
+   "mvp_native": 230,
+   "mnemonics": 309,
+   "instructions": 1748910,
+   "sdk": "0.8.0",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 2165,
+   "sites_native": 2164,
+   "mvp_sites": 2114,
+   "mvp_sites_native": 2113
+  },
   "sonic06": {
    "imports": 200,
    "imports_native": 200,
@@ -96,7 +112,7 @@
  },
  "system_calls": {
   "total": 2914,
-  "used": 381,
+  "used": 391,
   "any360": {
    "native": 850,
    "todo": 2064
@@ -152,6 +168,7 @@
     "XAPI (Win32 layer over the kernel and XAM)": 348,
     "kernel import thunks": 96
    },
+   "svr2009": {},
    "sonic06": {},
    "tdu": {}
   }

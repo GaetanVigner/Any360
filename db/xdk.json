@@ -31,7 +31,8 @@
    "simpsons": "0x82A43B38",
    "tdu": "0x8264C920",
    "mirrorsedge": "0x829EE070",
-   "codbo": "0x82600200"
+   "codbo": "0x82600200",
+   "svr2009": "0x82586940"
   },
   "note": "the exponent field less 1022 (in the image twice in Test Drive Unlimited and The Simpsons Game). Any360: xdk::CrtGetExp, bound in the three"
  },
@@ -118,7 +119,8 @@
    "simpsons": "0x82A5A5F0",
    "tdu": "0x8265D078",
    "mirrorsedge": "0x829F4F48",
-   "codbo": "0x82609B58"
+   "codbo": "0x82609B58",
+   "svr2009": "0x8258F980"
   },
   "note": "the same instructions in the three titles: the C locale's, a byte is a character. Any360: xdk::CrtMbtowc, bound in Crackdown; not in Test Drive Unlimited (39 calls checked, 0.8x); The Simpsons Game: no run has called it"
  },
@@ -153,7 +155,8 @@
    "crackdown": "0x82AB5F10",
    "simpsons": "0x82A3E2B0",
    "tdu": "0x82644930",
-   "mirrorsedge": "0x829E67A0"
+   "mirrorsedge": "0x829E67A0",
+   "svr2009": "0x8257DDC0"
   },
   "note": "the same instructions in the three titles: memcpy below the source (signed compare), a backward copy above it. Any360: xdk::CrtMemmove, bound in the three"
  },
@@ -196,7 +199,8 @@
    "crackdown": "0x82AB9380",
    "simpsons": "0x82A3FE90",
    "tdu": "0x82641450",
-   "mirrorsedge": "0x829E7BC0"
+   "mirrorsedge": "0x829E7BC0",
+   "svr2009": "0x8257EC00"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrchr, bound in the three"
  },
@@ -207,7 +211,8 @@
   "titles": {
    "crackdown": "0x82AB97F8",
    "simpsons": "0x82A3F030",
-   "tdu": "0x82640228"
+   "tdu": "0x82640228",
+   "svr2009": "0x82580678"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncat, bound in the three"
  },
@@ -219,7 +224,8 @@
    "crackdown": "0x82AB9440",
    "simpsons": "0x82A3EF20",
    "tdu": "0x8263FF40",
-   "mirrorsedge": "0x829E7E60"
+   "mirrorsedge": "0x829E7E60",
+   "svr2009": "0x8257C510"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncmp, bound in the three"
  },
@@ -231,7 +237,8 @@
    "crackdown": "0x82AB6918",
    "simpsons": "0x82A3D280",
    "tdu": "0x826401C8",
-   "mirrorsedge": "0x829E6738"
+   "mirrorsedge": "0x829E6738",
+   "svr2009": "0x8257C560"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncpy, bound in the three"
  },
@@ -244,7 +251,8 @@
    "simpsons": "0x82A428E0",
    "tdu": "0x82640DE0",
    "mirrorsedge": "0x829F40C0",
-   "codbo": "0x825FB0C0"
+   "codbo": "0x825FB0C0",
+   "svr2009": "0x8257E4B0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrrchr, bound in the three"
  },
@@ -256,7 +264,8 @@
    "crackdown": "0x82AB93C0",
    "simpsons": "0x82A3EFB0",
    "tdu": "0x82644078",
-   "mirrorsedge": "0x829E7000"
+   "mirrorsedge": "0x829E7000",
+   "svr2009": "0x8257E940"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrstr (the host's search once both strings end in plain memory), bound in the three"
  },
@@ -290,7 +299,8 @@
    "crackdown": "0x82AB9D98",
    "simpsons": "0x82CADF80",
    "tdu": "0x82783FC8",
-   "mirrorsedge": "0x829E5DD0"
+   "mirrorsedge": "0x829E5DD0",
+   "svr2009": "0x8257E8F8"
   },
   "note": "the same instructions in the three titles: -1, 0 or 1. Any360: xdk::CrtWcscmp, bound in the three titles (Test Drive Unlimited checked by the self-test: its runs do not call it)"
  },
@@ -315,7 +325,8 @@
    "simpsons": "0x82A3FED0",
    "tdu": "0x826431B0",
    "mirrorsedge": "0x829E3F38",
-   "codbo": "0x825FD628"
+   "codbo": "0x825FD628",
+   "svr2009": "0x8257E628"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtWcslen, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it)"
  },
@@ -327,7 +338,8 @@
    "crackdown": "0x82AB9DE0",
    "simpsons": "0x82CADFC8",
    "tdu": "0x82644158",
-   "mirrorsedge": "0x829E8940"
+   "mirrorsedge": "0x829E8940",
+   "svr2009": "0x8257E6B0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtWcsncpy, bound in Crackdown and Test Drive Unlimited (The Simpsons Game: no run has called it)"
  },
@@ -340,7 +352,8 @@
    "simpsons": "0x82452018",
    "tdu": "0x826737B8",
    "mirrorsedge": "0x827FF5D0",
-   "codbo": "0x824B3F38"
+   "codbo": "0x824B3F38",
+   "svr2009": "0x82257958"
   },
   "note": "the step every wait of the D3D runtime for the GPU loops on (eight db16cyc, the device's stop flag, the ring's read pointer, the hang check after about five seconds); named after what it does. Call of Duty: Black Ops has it at 0x824B3F38. Any360: xdk::D3dGpuWait (sleeps on the GPU's progress count after the step's own code), bound in Test Drive Unlimited, The Simpsons Game, Call of Duty: Black Ops and Mirror's Edge; Crackdown's port keeps its own hook (blocks on the words the GPU writes) The Simpsons Game's plan names it D3D_PollGpuProgress (the same address, 0x82452018)."
  },
@@ -450,7 +463,8 @@
   "titles": {
    "simpsons": "0x82440578",
    "tdu": "0x82672FF0",
-   "codbo": "0x824A1D10"
+   "codbo": "0x824A1D10",
+   "svr2009": "0x82254EF0"
   },
   "note": "not native: allocates the texture header and its memory through the title's allocator (sub_8243F928); same reason as CreateShaderA (writes the title's heap)"
  },
@@ -1412,7 +1426,8 @@
    "crackdown": "0x826B0AA0",
    "mirrorsedge": "0x82801570",
    "tdu": "0x82666A50",
-   "codbo": "0x824A8E48"
+   "codbo": "0x824A8E48",
+   "svr2009": "0x82259458"
   },
   "note": "PA_CL_VTE_CNTL and the clip disable"
  },
@@ -1817,7 +1832,8 @@
    "crackdown": "0x826ACC90",
    "mirrorsedge": "0x827FEAE0",
    "tdu": "0x82679150",
-   "codbo": "0x824A4810"
+   "codbo": "0x824A4810",
+   "svr2009": "0x822525A0"
   },
   "note": "reference count + 1, a type-4 resource's parent too at 1"
  },
@@ -1829,7 +1845,8 @@
    "crackdown": "0x826ACDB0",
    "mirrorsedge": "0x827FEC40",
    "tdu": "0x826786D0",
-   "codbo": "0x824A4518"
+   "codbo": "0x824A4518",
+   "svr2009": "0x82251DD0"
   },
   "note": "the resource's type: textures by dimension (line, 2D, array, volume, cube), a volume texture's surface a volume"
  },
@@ -1850,7 +1867,8 @@
    "crackdown": "0x826ACD08",
    "mirrorsedge": "0x827FEB58",
    "tdu": "0x826791C8",
-   "codbo": "0x824A5638"
+   "codbo": "0x824A5638",
+   "svr2009": "0x82252618"
   },
   "note": "reference count - 1; at 0 the parent released, the resource destroyed"
  },
@@ -1869,7 +1887,8 @@
   "any360": "todo",
   "titles": {
    "simpsons": "0x824419A0",
-   "tdu": "0x82679470"
+   "tdu": "0x82679470",
+   "svr2009": "0x82252818"
   },
   "note": "not native: a tail call into the resource unlock (sub_82441470: atomic count, cache flush of the locked lines), which has no Any360 native in any title yet"
  },
@@ -2079,7 +2098,8 @@
    "crackdown": "0x826ACFE8",
    "mirrorsedge": "0x828106A0",
    "tdu": "0x82670E48",
-   "codbo": "0x824A0378"
+   "codbo": "0x824A0378",
+   "svr2009": "0x82253350"
   },
   "note": "a GPU texture format's block in texels (4x4 compressed, 4x1, 2x1, 1x1)"
  },
@@ -2284,7 +2304,8 @@
   "titles": {
    "crackdown": "0x826B1130",
    "tdu": "0x82667140",
-   "codbo": "0x824A9468"
+   "codbo": "0x824A9468",
+   "svr2009": "0x82259A88"
   },
   "note": "sets bits 8-15 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -2331,7 +2352,8 @@
   "titles": {
    "crackdown": "0x826AD598",
    "tdu": "0x82670A80",
-   "codbo": "0x824A01B8"
+   "codbo": "0x824A01B8",
+   "svr2009": "0x82253178"
   },
   "note": "a texture's width, height and depth in texels from its fetch constant, by dimension"
  },
@@ -2412,7 +2434,8 @@
    "simpsons": "0x82433BD0",
    "tdu": "0x82697068",
    "mirrorsedge": "0x82A012C8",
-   "codbo": "0x824DD628"
+   "codbo": "0x824DD628",
+   "svr2009": "0x8224D028"
   },
   "note": "the thread's last error (thread + 352, the thread named by r13 + 256; 0 while r13 + 336 is not zero). Any360: xdk::XapiGetLastError, checked in the three and bound in none: five instructions, no gain as a host routine"
  },
@@ -2425,7 +2448,8 @@
    "simpsons": "0x82433B80",
    "tdu": "0x82697018",
    "mirrorsedge": "0x82A01278",
-   "codbo": "0x824DD5D8"
+   "codbo": "0x824DD5D8",
+   "svr2009": "0x8224CFD8"
   },
   "note": "stores the thread's last error (nothing while r13 + 336 is not zero). Any360: xdk::XapiSetLastError, checked in the three and bound in none: no gain as a host routine"
  },
