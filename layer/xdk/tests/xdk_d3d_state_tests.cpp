@@ -1216,7 +1216,7 @@ void TestTitleLayouts() {
 const TitleLayout kTitleBindingLayouts[] = {
 #include "d3d_title_binding_layouts.inc"
 };
-enum class Bound { kViewportEnable, kBlendEnable, kSeparateAlphaBlend, kHiZControlByte1, kDirtyWords };
+enum class Bound { kViewportEnable, kBlendEnable, kSeparateAlphaBlend, kHiZControlByte1, kDirtyWords, kSetShader };
 struct TitleBinding {
   const char* title;
   std::vector<Bound> natives;
@@ -1224,6 +1224,7 @@ struct TitleBinding {
 const TitleBinding kTitleBindings[] = {
     {"codbo", {Bound::kViewportEnable, Bound::kBlendEnable, Bound::kSeparateAlphaBlend, Bound::kHiZControlByte1}},
     {"mirrorsedge", {Bound::kViewportEnable, Bound::kDirtyWords}},
+    {"simpsons", {Bound::kSetShader, Bound::kDirtyWords}},
 };
 
 void TestTitleBindings() {
@@ -1246,6 +1247,11 @@ void TestTitleBindings() {
     std::mt19937_64 rng(seed);
     uint64_t taken = 0, calls = 0;
     for (Bound n : b.natives) {
+      if (n == Bound::kSetShader) {  // both shaders against their model, on the title's layout
+        TestSetShader(l, seed);
+        seed += 1000;
+        continue;
+      }
       for (int round = 0; round < 200; ++round) {
         Pair p(seed++);
         const uint64_t r4 = rng() % 2 ? (rng() & 1) : rng();
@@ -1282,6 +1288,8 @@ void TestTitleBindings() {
           }
           case Bound::kHiZControlByte1:
             ok = xdk::D3dSetField<xdk::d3d_fields::kHiZControlByte1>(p.a, l, kDevice, r4, 0);
+            break;
+          case Bound::kSetShader:
             break;
         }
         ++calls, taken += ok;

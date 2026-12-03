@@ -420,7 +420,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "simpsons": "0x82453C30",
+   "simpsons": "0x82453478",
    "crackdown": "0x826BFD88"
   },
   "note": ""
@@ -1021,7 +1021,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "simpsons": "0x82445578",
+   "simpsons": "0x82445278",
    "crackdown": "0x826B3458"
   },
   "note": ""
@@ -1750,7 +1750,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "simpsons": "0x82445278",
+   "simpsons": "0x82445578",
    "crackdown": "0x826B3848"
   },
   "note": ""
@@ -2106,7 +2106,6 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "simpsons": "0x82453B08",
    "crackdown": "0x826BF8C0"
   },
   "note": ""

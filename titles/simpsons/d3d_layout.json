@@ -1,0 +1,892 @@
+{
+ "_comment": "D3dLayout of simpsons (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title.",
+ "reference": "crackdown",
+ "fields": {
+  "state_dirty": {
+   "value": 16,
+   "evidence": "251 of 255 pairings",
+   "functions": [
+    "sub_8243A010",
+    "sub_8243A1C0",
+    "sub_8243A330",
+    "sub_8243A3A0"
+   ],
+   "reference": 16
+  },
+  "constant_dirty": {
+   "value": 32,
+   "evidence": "92 of 93 pairings",
+   "functions": [
+    "sub_8243AAA0",
+    "sub_8243AB68",
+    "sub_8243AC40",
+    "sub_8243B718"
+   ],
+   "reference": 32
+  },
+  "blend_control": {
+   "value": 11840,
+   "evidence": "7 of 7 pairings",
+   "functions": [
+    "sub_8243A010",
+    "sub_8243A1C0",
+    "sub_8243A330",
+    "sub_8243A3A0"
+   ],
+   "reference": 11568
+  },
+  "blend_flags": {
+   "value": 11844,
+   "evidence": "14 of 14 pairings",
+   "functions": [
+    "sub_8243A010",
+    "sub_8243A1C0",
+    "sub_8243A330",
+    "sub_8243A3A0"
+   ],
+   "reference": 11572
+  },
+  "target_blend[0]": {
+   "value": 10552,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_8243A010",
+    "sub_8243A1C0",
+    "sub_8243A330",
+    "sub_8243A3A0"
+   ],
+   "reference": 10424
+  },
+  "target_blend[1]": {
+   "value": 10584,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_8243A010",
+    "sub_8243A1C0",
+    "sub_8243A330",
+    "sub_8243A3A0"
+   ],
+   "reference": 10456
+  },
+  "target_blend[2]": {
+   "value": 10588,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_8243A010",
+    "sub_8243A1C0",
+    "sub_8243A330",
+    "sub_8243A3A0"
+   ],
+   "reference": 10460
+  },
+  "target_blend[3]": {
+   "value": 10592,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_8243A010",
+    "sub_8243A1C0",
+    "sub_8243A330",
+    "sub_8243A3A0"
+   ],
+   "reference": 10464
+  },
+  "float_constant_base[0]": {
+   "value": 112,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82459960"
+   ],
+   "reference": 112
+  },
+  "float_constant_base[1]": {
+   "value": 368,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8246C380"
+   ],
+   "reference": 368
+  },
+  "float_dirty[0]": {
+   "value": 0,
+   "evidence": "597 of 611 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243C430",
+    "sub_8243C5C0",
+    "sub_8243C768"
+   ],
+   "reference": 0
+  },
+  "float_dirty[1]": {
+   "value": 8,
+   "evidence": "172 of 180 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243C430",
+    "sub_8243C5C0",
+    "sub_8243C768"
+   ],
+   "reference": 8
+  },
+  "blend_extent": {
+   "value": 11848,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243C430",
+    "sub_82453478"
+   ],
+   "reference": 11576
+  },
+  "fetch_constants": {
+   "value": 1172,
+   "evidence": "2 of 3 pairings",
+   "functions": [
+    "sub_824666F8"
+   ],
+   "reference": 1024
+  },
+  "vertex_fetch_last": {
+   "value": 1784,
+   "evidence": "segment +0 (fields 1396 and 9128 of the reference)",
+   "reference": 1784
+  },
+  "fetch_dirty": {
+   "value": 24,
+   "evidence": "110 of 114 pairings",
+   "functions": [
+    "sub_8243A628",
+    "sub_8243AD70",
+    "sub_8243AE28",
+    "sub_8243BBD0"
+   ],
+   "reference": 24
+  },
+  "texture_bound": {
+   "value": 12536,
+   "evidence": "segment +272 (fields 12256 and 12368 of the reference)",
+   "reference": 12264
+  },
+  "stream_bound": {
+   "value": 12452,
+   "evidence": "segment +272 (fields 12176 and 12248 of the reference)",
+   "reference": 12180
+  },
+  "texture_mip_floor": {
+   "value": 11942,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8243C010"
+   ],
+   "reference": 11670
+  },
+  "texture_mip_ceiling": {
+   "value": 11968,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243C090",
+    "sub_824408E0"
+   ],
+   "reference": 11696
+  },
+  "stream_stride": {
+   "value": 12520,
+   "evidence": "7 of 7 pairings",
+   "functions": [
+    "sub_8243C5C0",
+    "sub_8244C450",
+    "sub_8244C970"
+   ],
+   "reference": 12248
+  },
+  "shader_stream_stride": {
+   "value": 11824,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_8243C5C0",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8245F6B0"
+   ],
+   "reference": 11552
+  },
+  "resource_fence": {
+   "value": 10908,
+   "evidence": "17 of 18 pairings",
+   "functions": [
+    "sub_8243C5C0",
+    "sub_8243C768",
+    "sub_824408E0",
+    "sub_82445278"
+   ],
+   "reference": 10780
+  },
+  "resource_busy_mask": {
+   "value": 10912,
+   "evidence": "6 of 6 pairings",
+   "functions": [
+    "sub_8243C5C0",
+    "sub_8243C768",
+    "sub_824408E0",
+    "sub_82445278"
+   ],
+   "reference": 10784
+  },
+  "release_cursor": {
+   "value": 13500,
+   "evidence": "12 of 12 pairings",
+   "functions": [
+    "sub_8243C5C0",
+    "sub_8243C768",
+    "sub_824408E0",
+    "sub_82445278"
+   ],
+   "reference": 13148
+  },
+  "release_end": {
+   "value": 13504,
+   "evidence": "6 of 6 pairings",
+   "functions": [
+    "sub_8243C5C0",
+    "sub_8243C768",
+    "sub_824408E0",
+    "sub_82445278"
+   ],
+   "reference": 13152
+  },
+  "stage_filter_index": {
+   "value": 11916,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243BBD0",
+    "sub_8243BE50"
+   ],
+   "reference": 11644
+  },
+  "stage_lod_limit": {
+   "value": 11994,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_8243BBD0",
+    "sub_8243BCC8"
+   ],
+   "reference": 11722
+  },
+  "vertex_declaration": {
+   "value": 12428,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_8243C768",
+    "sub_82441B10",
+    "sub_8244D360"
+   ],
+   "reference": 12156
+  },
+  "pixel_shader": {
+   "value": 12684,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_82441B10",
+    "sub_82445278",
+    "sub_8245E330"
+   ],
+   "reference": 12412
+  },
+  "vertex_shader": {
+   "value": 12688,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_82441B10",
+    "sub_82445578",
+    "sub_8244C450",
+    "sub_8244C970"
+   ],
+   "reference": 12416
+  },
+  "shader_flags": {
+   "value": 10941,
+   "evidence": "17 of 21 pairings",
+   "functions": [
+    "sub_82452018",
+    "sub_82453478",
+    "sub_82454048",
+    "sub_82455570"
+   ],
+   "reference": 10813
+  },
+  "clip_control": {
+   "value": 10564,
+   "evidence": "6 of 6 pairings",
+   "functions": [
+    "sub_8243AA48",
+    "sub_8243B260",
+    "sub_82465948"
+   ],
+   "reference": 10436
+  },
+  "mode_control": {
+   "value": 10568,
+   "evidence": "8 of 8 pairings",
+   "functions": [
+    "sub_8243AAA0",
+    "sub_8243AB68",
+    "sub_82465948"
+   ],
+   "reference": 10440
+  },
+  "vte_control": {
+   "value": 10572,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8243B260"
+   ],
+   "reference": 10444
+  },
+  "poly_offset": {
+   "value": 10832,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_8243AAA0",
+    "sub_8243AB48",
+    "sub_8243AB68"
+   ],
+   "reference": 10704
+  },
+  "zero_float": {
+   "value": 2182992088,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_8243AAA0",
+    "sub_8243AB68",
+    "sub_82453478",
+    "sub_82468BF8"
+   ],
+   "reference": 2181505756
+  },
+  "surfaces": {
+   "value": 12432,
+   "evidence": "14 of 14 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243CE80",
+    "sub_8243D230",
+    "sub_8243D598"
+   ],
+   "reference": 12160
+  },
+  "tiled_surfaces": {
+   "value": 12720,
+   "evidence": "10 of 10 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243CE80",
+    "sub_8243D230",
+    "sub_8243D598"
+   ],
+   "reference": 12448
+  },
+  "surface_info": {
+   "value": 10368,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_8243D198",
+    "sub_8243D598",
+    "sub_82452F10",
+    "sub_8245E530"
+   ],
+   "reference": 10240
+  },
+  "color_info": {
+   "value": 10372,
+   "evidence": "segment +128 (fields 10240 and 10260 of the reference)",
+   "reference": 10244
+  },
+  "color_mask": {
+   "value": 10460,
+   "evidence": "7 of 7 pairings",
+   "functions": [
+    "sub_8243AD20",
+    "sub_8243D230",
+    "sub_8245E530"
+   ],
+   "reference": 10332
+  },
+  "depth_control": {
+   "value": 10548,
+   "evidence": "9 of 9 pairings",
+   "functions": [
+    "sub_8243A770",
+    "sub_8243A920",
+    "sub_8243D598",
+    "sub_8245E330"
+   ],
+   "reference": 10420
+  },
+  "depth_word": {
+   "value": 10560,
+   "evidence": "18 of 18 pairings",
+   "functions": [
+    "sub_8243B9C0",
+    "sub_8243D598",
+    "sub_8244C450",
+    "sub_8244C970"
+   ],
+   "reference": 10432
+  },
+  "color_mask_set": {
+   "value": 11852,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243D230"
+   ],
+   "reference": 11580
+  },
+  "depth_enable_set": {
+   "value": 11868,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243D598"
+   ],
+   "reference": 11596
+  },
+  "stencil_enable_set": {
+   "value": 11872,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_8243A770",
+    "sub_8243D598"
+   ],
+   "reference": 11600
+  },
+  "target_as_wide": {
+   "value": 12020,
+   "evidence": "segment +272 (fields 11722 and 11907 of the reference)",
+   "reference": 11748
+  },
+  "bin_mask_set": {
+   "value": 12708,
+   "evidence": "6 of 6 pairings",
+   "functions": [
+    "sub_8243D230",
+    "sub_8243D598",
+    "sub_82455570",
+    "sub_82467450"
+   ],
+   "reference": 12436
+  },
+  "tiling_flags": {
+   "value": 10940,
+   "evidence": "31 of 31 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243CE80",
+    "sub_8243D230",
+    "sub_8243D598"
+   ],
+   "reference": 10812
+  },
+  "depth_flags": {
+   "value": 10942,
+   "evidence": "15 of 15 pairings",
+   "functions": [
+    "sub_8243D598",
+    "sub_8244FEA8",
+    "sub_82455570",
+    "sub_82456B58"
+   ],
+   "reference": 10814
+  },
+  "tiling_options": {
+   "value": 10943,
+   "evidence": "12 of 12 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243B8F8",
+    "sub_8243D598",
+    "sub_82452F10"
+   ],
+   "reference": 10815
+  },
+  "tiling_pending[0]": {
+   "value": 12113,
+   "evidence": "segment +272 (fields 11722 and 11907 of the reference)",
+   "reference": 11841
+  },
+  "tiling_pending[1]": {
+   "value": 12179,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78",
+    "sub_8244D360"
+   ],
+   "reference": 11907
+  },
+  "tiling_hiz_pitch": {
+   "value": 13164,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243D598",
+    "sub_82452F10"
+   ],
+   "reference": 12892
+  },
+  "command_cursor": {
+   "value": 48,
+   "evidence": "148 of 152 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243DED8",
+    "sub_8243E138",
+    "sub_8243ECA0"
+   ],
+   "reference": 48
+  },
+  "command_end": {
+   "value": 56,
+   "evidence": "57 of 57 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_82441238",
+    "sub_8244C450",
+    "sub_8244C970"
+   ],
+   "reference": 56
+  },
+  "begin_end": {
+   "value": 13428,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8244C450",
+    "sub_8244C970"
+   ],
+   "reference": 13076
+  },
+  "segment": {
+   "value": 13492,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82457B40",
+    "sub_824598B8"
+   ],
+   "reference": 13140
+  },
+  "segment_top": {
+   "value": 14892,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_82456B58",
+    "sub_82458260"
+   ],
+   "reference": 14540
+  },
+  "color_control": {
+   "value": 10556,
+   "evidence": "segment +128 (fields 10424 and 10432 of the reference)",
+   "reference": 10428
+  },
+  "blend_color": {
+   "value": 10464,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243A4D0",
+    "sub_8243A570"
+   ],
+   "reference": 10336
+  },
+  "clip_plane_flag": {
+   "value": 10420,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8243AA48"
+   ],
+   "reference": 10292
+  },
+  "index_buffer": {
+   "value": 11812,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_82441B10",
+    "sub_824457B0",
+    "sub_82448438"
+   ],
+   "reference": 11540
+  },
+  "blend_byte_scale": {
+   "value": 2182992388,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243A438",
+    "sub_8243A4D0"
+   ],
+   "reference": 2181493716
+  },
+  "blend_float_scale": {
+   "value": 2182992932,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243A470",
+    "sub_8243A570"
+   ],
+   "reference": 2182009956
+  },
+  "blend_rounding": {
+   "value": 2181042104,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_8243A470",
+    "sub_8243A570",
+    "sub_8243CE80",
+    "sub_82466A68"
+   ],
+   "reference": 2181497980
+  },
+  "slope_scale_factor": {
+   "value": 2182992416,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243AAA0",
+    "sub_8243AE28"
+   ],
+   "reference": 2193262132
+  },
+  "viewport_set": {
+   "value": 12640,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_8243C430",
+    "sub_8243C558",
+    "sub_8243CE80",
+    "sub_82453478"
+   ],
+   "reference": 12368
+  },
+  "scissor_set": {
+   "value": 12668,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243C430",
+    "sub_82453478"
+   ],
+   "reference": 12396
+  },
+  "window_scissor": {
+   "value": 10436,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_8243C430",
+    "sub_82453478",
+    "sub_82455570"
+   ],
+   "reference": 10308
+  },
+  "viewport_scale": {
+   "value": 10504,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8243CE80"
+   ],
+   "reference": 10376
+  },
+  "scissor_enable": {
+   "value": 11848,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243C430",
+    "sub_82453478"
+   ],
+   "reference": 11576
+  },
+  "tiled_size": {
+   "value": 13172,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243CE80",
+    "sub_82453B08"
+   ],
+   "reference": 12900
+  },
+  "tile_count": {
+   "value": 12740,
+   "evidence": "12 of 12 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_82452F10",
+    "sub_82455570",
+    "sub_8245E530"
+   ],
+   "reference": 12468
+  },
+  "tile_rects": {
+   "value": 12744,
+   "evidence": "segment +272 (fields 12468 and 12892 of the reference)",
+   "reference": 12472
+  },
+  "tile_offsets": {
+   "value": 12984,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82452F10"
+   ],
+   "reference": 12712
+  },
+  "tile_bins": {
+   "value": 12700,
+   "evidence": "11 of 11 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_82452F10",
+    "sub_82453478",
+    "sub_82455570"
+   ],
+   "reference": 12428
+  },
+  "sample_control": {
+   "value": 10684,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8243D198"
+   ],
+   "reference": 10556
+  },
+  "reset_index": {
+   "value": 10456,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8243B780"
+   ],
+   "reference": 10328
+  },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "segment +128 (fields 10372 and 10416 of the reference)",
+   "reference": 10412
+  },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "segment +128 (fields 10348 and 10372 of the reference)",
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "segment +128 (fields 10348 and 10372 of the reference)",
+   "reference": 10364
+  },
+  "surface_viewport": {
+   "value": 2181472164,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8243D198",
+    "sub_82467B50"
+   ],
+   "reference": 2181996040
+  },
+  "query_device": {
+   "value": 0,
+   "evidence": "597 of 611 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243C430",
+    "sub_8243C5C0",
+    "sub_8243C768"
+   ],
+   "reference": 0
+  },
+  "query_type": {
+   "value": 4,
+   "evidence": "1209 of 1217 pairings",
+   "functions": [
+    "sub_82439C20",
+    "sub_8243C430",
+    "sub_8243CB00",
+    "sub_8243D0F8"
+   ],
+   "reference": 4
+  },
+  "query_frame": {
+   "value": 20,
+   "evidence": "46 of 53 pairings",
+   "functions": [
+    "sub_8243C378",
+    "sub_8243C558",
+    "sub_8243D0F8",
+    "sub_8243F068"
+   ],
+   "reference": 20
+  },
+  "query_blocks": {
+   "value": 24,
+   "evidence": "110 of 114 pairings",
+   "functions": [
+    "sub_8243A628",
+    "sub_8243AD70",
+    "sub_8243AE28",
+    "sub_8243BBD0"
+   ],
+   "reference": 24
+  },
+  "query_block_count": {
+   "value": 144,
+   "evidence": "1 of 2 pairings",
+   "functions": [
+    "sub_82459960"
+   ],
+   "reference": 144
+  },
+  "gpu_done_frame": {
+   "value": 10896,
+   "evidence": "13 of 13 pairings",
+   "functions": [
+    "sub_82452018",
+    "sub_824565A8",
+    "sub_82457E68",
+    "sub_82458260"
+   ],
+   "reference": 10768
+  },
+  "query_flags": {
+   "value": 10941,
+   "evidence": "17 of 21 pairings",
+   "functions": [
+    "sub_82452018",
+    "sub_82453478",
+    "sub_82454048",
+    "sub_82455570"
+   ],
+   "reference": 10813
+  },
+  "depth_info": {
+   "value": 10376,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8243D598"
+   ],
+   "reference": 10248
+  },
+  "device_bytes": {
+   "value": 16384,
+   "reference": 16384,
+   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_top, at 14892)"
+  }
+ },
+ "unknown": [
+  "bool_constants[0]",
+  "bool_constants[1]",
+  "int_constants[0]",
+  "int_constants[1]",
+  "sampler_filter_table",
+  "clip_planes",
+  "surface_scissor",
+  "query_bytes"
+ ],
+ "unknown_reference": {
+  "bool_constants[0]": 9984,
+  "bool_constants[1]": 10000,
+  "int_constants[0]": 10016,
+  "int_constants[1]": 10080,
+  "sampler_filter_table": 2181996080,
+  "clip_planes": 10144,
+  "surface_scissor": 2181996064,
+  "query_bytes": 148
+ }
+}

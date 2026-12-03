@@ -1,0 +1,318 @@
+{
+ "_comment": "Names of simpsons's XDK D3D runtime functions, matched to the named functions of crackdown, codbo by instructions with addresses and numbers masked (tools/d3d_names_map.py): the same instructions, or at least 85% the same with the next closest candidate 10 points behind; a name matched to two functions, or a function to two names, left out. Address -> [name, description, how it was matched].",
+ "0x82439C20": [
+  "D3D_WindowScissorPackets",
+  "the window scissor registers 0x2080-0x2082 (a tile at a time when tiled: bin mask, window offset, rect)",
+  "98% the same as crackdown's"
+ ],
+ "0x8243A010": [
+  "D3DDevice_SetRenderState_AlphaBlendEnable",
+  "blend flags bit 31; render targets' blend words",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243A3A0": [
+  "D3DDevice_SetRenderState_SeparateAlphaBlendEnable",
+  "blend flags bit 30; render targets' blend words",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243A4D0": [
+  "D3DDevice_SetRenderState_BlendFactor",
+  "a D3DCOLOR into RB_BLEND_RED-ALPHA as floats; dirty bits 33-36",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243A570": [
+  "D3DDevice_GetRenderState_BlendFactor",
+  "RB_BLEND_RED-ALPHA back to a D3DCOLOR (fmadds, fctidz)",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243AA48": [
+  "D3DDevice_SetRenderState_ClipPlaneEnable",
+  "PA_CL_CLIP_CNTL low 6 bits, the word 10292 0x1000; dirty 0x80, bit 44",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243AAA0": [
+  "D3DDevice_SetRenderState_SlopeScaleDepthBias",
+  "both polygon offset scales (times the runtime factor) and their enables; dirty bits 45, 43, 0x40",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243AB68": [
+  "D3DDevice_SetRenderState_DepthBias",
+  "the bias as both polygon offsets, PA_SU_SC_MODE_CNTL poly offset enables unless scale and bias are 0",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243B260": [
+  "D3DDevice_SetRenderState_ViewportEnable",
+  "PA_CL_VTE_CNTL 0x43F or 0x400, PA_CL_CLIP_CNTL clip_disable with the viewport off; dirty 0x20, 0x80",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243B780": [
+  "D3DDevice_SetRenderState_PrimitiveResetIndex",
+  "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243B9F0": [
+  "D3D_SetHiZControlByte1",
+  "sets bits 8-15 (RB_HIZCONTROL) and its dirty bits",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243BE50": [
+  "D3DDevice_SetSamplerState_MaxAnisotropy",
+  "the stage byte at +11644; with a filter flag, fetch constant word 3 bits 25-27 from the table",
+  "92% the same as crackdown's"
+ ],
+ "0x8243C160": [
+  "D3DDevice_GetSamplerState_BorderColor",
+  "returns border_color (the stage's fetch constant)",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243C430": [
+  "D3D_ApplyScissor",
+  "the scissor as set (+12396), the viewport clipped to it, the window scissor mirror (+10308), its packets",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243C5C0": [
+  "D3DDevice_SetStreamSource",
+  "stream's vertex fetch constant, stride byte; old buffer released",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243C768": [
+  "D3DDevice_SetVertexDeclaration",
+  "declaration kept at +12156; old one released",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243CB00": [
+  "D3DDevice_SetClipPlane",
+  "a user clip plane (16 bytes at +10144); dirty bit 54 - index of +32",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243CE80": [
+  "D3D_SetViewportFloats",
+  "the viewport as set (+12368, clamped to the surface or the tiling), its scale and offset (+10376), the scissor; dirty bits 21-26",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243D0F8": [
+  "D3DDevice_SetViewport",
+  "a D3DVIEWPORT9 (words to floats) into the viewport function",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243D198": [
+  "D3D_SurfaceViewport",
+  "a surface into SURFACE_INFO and the multisample word, the runtime's scissor and viewport; dirty bits 57 and 36",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243D230": [
+  "D3DDevice_SetRenderTarget",
+  "the target's surface, COLOR_INFO (2_10_10_10 _AS_ variant fixed), viewport for target 0, query flag, color mask",
+  "86% the same as crackdown's"
+ ],
+ "0x8243D598": [
+  "D3DDevice_SetDepthStencilSurface",
+  "the depth surface, DEPTH_INFO, 0x2203, hi-z pitch when tiled, query flag, z and stencil enables",
+  "89% the same as crackdown's"
+ ],
+ "0x8243DED8": [
+  "D3D_TextureDimensions",
+  "the width, height and depth from the fetch constant's +36 by its dimension (+48), +1 (or +3 with +40 bit 31), to *r4, *r5, *r6",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243E2A8": [
+  "D3D_GpuFormatBlock",
+  "a GPU texture format's block width and height in texels, to *r4 then *r5",
+  "the same instructions as crackdown's"
+ ],
+ "0x8243E520": [
+  "D3D_TextureLevelBytes",
+  "r3-r5 a level's sizes aligned in place to the format's blocks (sub_826ACFE8), the pitch and the depth; r3 its bytes, 4 KB rounded",
+  "98% the same as crackdown's"
+ ],
+ "0x82440578": [
+  "D3DDevice_CreateTexture",
+  "",
+  "94% the same as codbo's"
+ ],
+ "0x82440AF0": [
+  "D3DResource_GetType",
+  "the common word's type, a texture's refined by its dimension (+48 bits 9-10, the array bit at +32), a surface of a volume texture 16",
+  "the same instructions as crackdown's"
+ ],
+ "0x82441238": [
+  "D3DResource_LockCpu",
+  "CPU lock of a resource: its fence waited, the locked pages' cache flushed (or the range added to the device's pending one from another thread), the locked lines widened, the lock count raised",
+  "87% the same as crackdown's"
+ ],
+ "0x82441690": [
+  "D3DResource_AddRef",
+  "atomic increment of the resource's count (+4); at 1, a parent resource of type 4 is referenced too",
+  "the same instructions as crackdown's"
+ ],
+ "0x82441708": [
+  "D3DResource_Release",
+  "atomic decrement of the count; at 0, the parent released and the resource destroyed (sub_826AC6C8)",
+  "the same instructions as crackdown's"
+ ],
+ "0x82445278": [
+  "D3DDevice_SetPixelShader",
+  "shader at +12412, dirty bits, the shader's fetch constant program",
+  "the same instructions as crackdown's"
+ ],
+ "0x82445578": [
+  "D3DDevice_SetVertexShader",
+  "shader at +12416, dirty bits, the shader's fetch constant program",
+  "99% the same as crackdown's"
+ ],
+ "0x82445798": [
+  "D3DDevice_SetIndices",
+  "the index buffer bound (+11540); dirty 0x80000",
+  "the same instructions as crackdown's"
+ ],
+ "0x8244C450": [
+  "D3DDevice_BeginVertices",
+  "flushes, takes a vertex block, writes its fetch constant and an auto draw past the cursor; returns the block",
+  "97% the same as crackdown's"
+ ],
+ "0x8244C910": [
+  "D3DDevice_DrawVerticesUP",
+  "BeginVertices (sub_826B91E0), the vertices memcpy'd into its block, the cursor moved past the draw (+48 = +13076)",
+  "88% the same as crackdown's"
+ ],
+ "0x8244C970": [
+  "D3DDevice_BeginIndexedVertices",
+  "flushes, takes vertex and index blocks, writes the fetch constant and an indexed draw; returns an HRESULT",
+  "92% the same as crackdown's"
+ ],
+ "0x8244D360": [
+  "D3DDevice_DrawIndexedVertices",
+  "flushes the dirty state, then DRAW_INDX (DMA indices); occlusion query variant",
+  "98% the same as crackdown's"
+ ],
+ "0x824529C0": [
+  "D3D_ClearRects",
+  "clear rects as rect-list vertices in an allocator block, the clear registers and a predicated auto draw",
+  "92% the same as crackdown's"
+ ],
+ "0x82452CB0": [
+  "D3D_ClearDraw",
+  "a clear rect split into an inside aligned to the EDRAM tiles (drawn at their scale) and its edges",
+  "99% the same as crackdown's"
+ ],
+ "0x82453478": [
+  "D3DDevice_Clear",
+  "the clear under its rect wrapper sub_826C04A0: state, shaders, each target drawn, the viewport back",
+  "96% the same as crackdown's"
+ ],
+ "0x82453EB0": [
+  "D3D_SwapCallback",
+  "the interrupt-side swap callback",
+  "92% the same as crackdown's"
+ ],
+ "0x82454048": [
+  "D3D_SwapPacket",
+  "the swap's PM4",
+  "99% the same as crackdown's"
+ ],
+ "0x82457B40": [
+  "D3D_SegmentClose",
+  "the kick's segment closed (its end packets, its submit) and the next one opened, or a new one from the allocator",
+  "92% the same as crackdown's"
+ ],
+ "0x82457CC8": [
+  "D3D_RingMakeSpace",
+  "",
+  "87% the same as codbo's"
+ ],
+ "0x82458080": [
+  "D3D_BlockUntilIdle",
+  "",
+  "88% the same as codbo's"
+ ],
+ "0x82458260": [
+  "D3D_InitRing",
+  "the ring buffer and the command processor set up",
+  "86% the same as crackdown's"
+ ],
+ "0x8245E330": [
+  "D3D_UpdateShaderControl",
+  "the shader control bits (+10432) and the EVENT_WRITE that follows a change",
+  "97% the same as crackdown's"
+ ],
+ "0x8245E530": [
+  "D3D_FlushStateGroup",
+  "the draws' state group: 0x2203 per tile under its bins, 0x2000, 0x2104",
+  "the same instructions as crackdown's"
+ ],
+ "0x8245E8C8": [
+  "D3D_UploadDirtyWords",
+  "dirty registers of a word as type-0 packets",
+  "94% the same as crackdown's"
+ ],
+ "0x8245E988": [
+  "D3D_FlushWaitGroup",
+  "the draws' wait group: VGT 0x2007, the copy registers, a wait, the group's registers",
+  "the same instructions as crackdown's"
+ ],
+ "0x8245EB08": [
+  "D3D_FlushFetchConstants",
+  "the draws' fetch constants (6 dwords a slot) and 0x5000-0x5002",
+  "the same instructions as crackdown's"
+ ],
+ "0x8245EDC8": [
+  "D3D_PatchVertexFetches",
+  "a vertex shader's fetches remade from the declaration, swizzled, sorted and merged into mini-fetches",
+  "97% the same as crackdown's"
+ ],
+ "0x8245F3D8": [
+  "D3D_EmptyShaderExports",
+  "an unread output's export instructions emptied",
+  "the same instructions as crackdown's"
+ ],
+ "0x8245F4A8": [
+  "D3D_RemapShaderExports",
+  "an output's export instructions given the input's register",
+  "the same instructions as crackdown's"
+ ],
+ "0x8245F560": [
+  "D3D_LinkShaders",
+  "the vertex shader's exports matched to the pixel shader's inputs (unread ones emptied, registers remapped)",
+  "89% the same as crackdown's"
+ ],
+ "0x8245F6B0": [
+  "D3D_CopyPatchedShader",
+  "a vertex shader copy into the command buffer (IM_LOAD_IMMEDIATE), linked and patched there",
+  "94% the same as crackdown's"
+ ],
+ "0x8245F810": [
+  "D3D_LoadShaderLiterals",
+  "a shader part's literal constants (LOAD_ALU_CONSTANT a list entry)",
+  "the same instructions as crackdown's"
+ ],
+ "0x8245F8C0": [
+  "D3D_PatchedShaderCache",
+  "a vertex shader's patched copy for the device's state: cache hit, still in use, or patched again",
+  "98% the same as crackdown's"
+ ],
+ "0x824618F8": [
+  "D3D_GpuTimestamp",
+  "the GPU profiling ring's timestamp (EVENT_WRITE_SHD)",
+  "the same instructions as crackdown's"
+ ],
+ "0x82464268": [
+  "D3D_OcclusionQueryBeginEnd",
+  "an occlusion query's begin or end: its result address per tile, EVENT_WRITE_ZPD",
+  "87% the same as crackdown's"
+ ],
+ "0x82466608": [
+  "D3DDevice_SetSamplerState_BorderColor",
+  "sets border_color (the stage's fetch constant) and its dirty bits",
+  "97% the same as crackdown's"
+ ],
+ "0x824675C8": [
+  "D3DDevice_BeginTiling",
+  "the predicated tiling bracket opened: rects, EDRAM tile layout, the clear, the clear values and targets saved, the tiled recording and its loop op, an EVENT_WRITE",
+  "87% the same as crackdown's"
+ ],
+ "0x82467B50": [
+  "D3DDevice_EndTiling",
+  "the predicated tiling bracket closed: each tile resolved under its predication, the DPC's fence and ops, the tiled recording ended",
+  "87% the same as crackdown's"
+ ]
+}
