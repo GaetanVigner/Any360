@@ -71,3 +71,9 @@ builds were running at the end.
 - **Sampled share after the fix:** `MarkWritten` takes 1.8% of the cycles, down from 3.9-4.0%
   (`profile-city-small-after.txt`).
 - **Memory:** process memory unchanged, and no allocation is added.
+
+## In game (the in-game handler's A/B, 2026-12-03)
+
+- **Crackdown, 1440p:** median 262 -> 283 FPS (+8%), process CPU -9%, FPS per CPU% up (z 2.0), lows stable.
+- **Mirror's Edge:** neutral (175 v 176 FPS).
+
