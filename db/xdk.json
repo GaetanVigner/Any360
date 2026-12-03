@@ -644,8 +644,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0678",
-   "tdu": "0x82666240"
+   "crackdown": "0x826B0678"
   },
   "note": "returns as set (the word as set)"
  },
@@ -767,8 +766,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B00B8",
-   "tdu": "0x82666470"
+   "crackdown": "0x826B00B8"
   },
   "note": "returns as set (the word as set)"
  },
@@ -877,8 +875,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0010",
-   "tdu": "0x82666438"
+   "crackdown": "0x826B0010"
   },
   "note": "returns as set (the word as set)"
  },
