@@ -3,7 +3,7 @@
  "xex": "F:/COD BO/game/default.xex",
  "generated": "F:/COD BO/CoDBoRewrite/generated/default",
  "port_src": "F:/COD BO/CoDBoRewrite/src",
- "sdk": "F:/The simpsons/recomp-sys/tools/rexglue-sdk",
+ "sdk": "F:/The simpsons/recomp-refresh/tools/rexglue-sdk",
  "bind_macro": "ANY360_XDK_BIND",
  "image_base": "0x82000000"
 }
