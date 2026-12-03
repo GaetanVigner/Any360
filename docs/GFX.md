@@ -128,6 +128,12 @@ From the Crackdown runs (each one cost a debugging session there):
    polygon offset in the depth format's unit, the scissor (window scissor with the window offset, within the screen
    scissor), as the reference reads them; dynamic state per draw. Depth is D24S8, or D32S8 where the device lacks it
    (the AMD driver). `gfx_render_tests` checks each feature to the pixel on NVIDIA and AMD.
+   Since 2026-12-03 the pipeline warm-up builds a stored recipe's depth attachment in this run's depth format: a
+   store recorded on a D24S8 device and read on a D32S8 one (no recipes of its own settings, so the last ones are
+   warmed) made pipelines with D24S8 attachments, which the AMD driver cannot take (validation
+   VUID-VkGraphicsPipelineCreateInfo-renderPass-06585/06586, seen in Mirror's Edge on the Radeon). D32S8 can be
+   forced (`SetDepthFormat`, `ANY360_DEPTH_D32S8=1`): test.ps1 runs gfx_render_tests once more with it under the
+   validation layer on each GPU, and the warm-up scenario reads D24S8 recipes into a D32S8 renderer.
 4. **Render targets** (done, 2026-11-01): one host image per EDRAM surface the title binds, keyed by base tile,
    pitch (`RB_SURFACE_INFO`) and format (`RB_COLOR{,1,2,3}_INFO`, `RB_DEPTH_INFO`), sized to the rows the surface
    can span in EDRAM. Colour targets 0-3 are bound when `RB_COLOR_MASK` enables them and the pixel shader writes

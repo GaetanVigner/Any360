@@ -4296,6 +4296,24 @@ int main(int argc, char** argv) {
       frame(third);
       CHECK(third.stats().pipelines == made_before_third && third.stats().failed == 0);
     }
+    // Depth surfaces forced to D32S8 (the format of devices without D24S8 attachments): recipes recorded with D24S8
+    // surfaces are warmed with D32S8 attachments, and the frame draws with them, none made at its draw.
+    {
+      vk::VulkanRenderer fourth(device, g_memory, kMemory);
+      fourth.SetPipelineCache(cache);
+      fourth.SetAsyncPipelines(true);
+      fourth.SetDepthFormat(VK_FORMAT_D32_SFLOAT_S8_UINT);
+      CHECK(fourth.Initialize());
+      CHECK(fourth.depth_format() == VK_FORMAT_D32_SFLOAT_S8_UINT);
+      CHECK(fourth.recipes_loaded() == recipes);
+      CHECK(fourth.WarmUpPipelines(std::chrono::seconds(10)) == 0);
+      fourth.FinishPipelines();
+      const uint32_t made_before_fourth = fourth.stats().pipelines;
+      frame(fourth);
+      std::printf("gfx_render_tests: pipeline warm-up with D32S8 depth: %zu recipes warmed, the frame made %u\n",
+                  fourth.recipes_loaded(), fourth.stats().pipelines - made_before_fourth);
+      CHECK(fourth.stats().pipelines == made_before_fourth && fourth.stats().failed == 0);
+    }
     std::filesystem::remove(cache, error);
     std::filesystem::remove(cache + ".recipes", error);
   }

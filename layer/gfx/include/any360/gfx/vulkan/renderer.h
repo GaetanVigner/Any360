@@ -195,6 +195,9 @@ class VulkanRenderer : public gfx::Renderer {
   void FinishPipelines();
   ~VulkanRenderer() override;
 
+  // The depth/stencil surfaces' host format: VK_FORMAT_UNDEFINED (the default) takes D24S8 where the device can attach
+  // it, else D32S8; VK_FORMAT_D32_SFLOAT_S8_UINT takes D32S8 on every device. Set before Initialize.
+  void SetDepthFormat(VkFormat format) { depth_format_request_ = format; }
   bool Initialize();
   // Threads that record draws (into secondary command buffers, a chunk of a render pass's draws each) while this
   // thread prepares the next ones; 0 records them here. Set before the first draw.
@@ -584,6 +587,7 @@ class VulkanRenderer : public gfx::Renderer {
   std::unordered_map<SurfaceKey, std::unique_ptr<Surface>, BytesHash> surfaces_;
   std::unique_ptr<TextureCache> textures_;
   VkFormat depth_format_ = VK_FORMAT_UNDEFINED;
+  VkFormat depth_format_request_ = VK_FORMAT_UNDEFINED;
 
   VkDescriptorSetLayout shared_layout_ = VK_NULL_HANDLE, constants_layout_ = VK_NULL_HANDLE, empty_layout_ = VK_NULL_HANDLE;
   std::map<std::array<uint32_t, 3>, VkDescriptorSetLayout> texture_layouts_;

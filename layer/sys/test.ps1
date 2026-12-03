@@ -173,6 +173,18 @@ try {
                     "$($test): validation layer on $(if ($device) { $device } elseif ($gpu) { $gpu } else { 'the default GPU' }), $($errors.Count) validation messages" | Out-Host
                     if ($errors.Count) { ($out | Select-String -SimpleMatch 'VUID' | Select-Object -First 5) | Out-Host; throw "$($test): validation errors on '$gpu'" }
                 }
+                # Depth surfaces forced to D32S8, the format of devices that cannot attach D24S8.
+                $env:ANY360_DEPTH_D32S8 = '1'
+                try {
+                    $test_args = @(); if ($gpu) { $test_args += $gpu }
+                    $out = & (Join-Path $BuildDir 'gfx/gfx_render_tests.exe') @test_args 2>&1 | ForEach-Object { "$_" }
+                    if ($LASTEXITCODE) { $out | Out-Host; throw "gfx_render_tests with D32S8 depth failed under validation on '$gpu' ($LASTEXITCODE)" }
+                    $errors = @($out | Select-String -SimpleMatch 'Validation Error')
+                    "gfx_render_tests with D32S8 depth: validation layer on $(if ($gpu) { $gpu } else { 'the default GPU' }), $($errors.Count) validation messages" | Out-Host
+                    if ($errors.Count) { ($out | Select-String -SimpleMatch 'VUID' | Select-Object -First 5) | Out-Host; throw "gfx_render_tests with D32S8 depth: validation errors on '$gpu'" }
+                } finally {
+                    Remove-Item Env:ANY360_DEPTH_D32S8 -ErrorAction SilentlyContinue
+                }
                 if (Test-Path $bench) {
                     foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4', 'xma', 'stream', 'jobs', 'hdr', 'hdr --hdr-format 16', 'records', 'city --memexport')) {
                         $bench_args = @('--scene') + ($scene -split ' ') + @('--frames', '120', '--sync-pipelines', '--timeout', '240'); if ($gpu) { $bench_args = @($gpu) + $bench_args }

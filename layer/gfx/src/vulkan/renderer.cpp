@@ -532,11 +532,15 @@ bool VulkanRenderer::Initialize() {
     }
   }
   completer_ = std::thread([this] { Complete(); });
-  // Depth/stencil surfaces: D24S8 where the device has it (NVIDIA), else D32S8 (AMD).
+  // Depth/stencil surfaces: D24S8 where the device can attach it (NVIDIA), else D32S8 (AMD); D32S8 when asked for
+  // (SetDepthFormat, ANY360_DEPTH_D32S8=1).
   depth_format_ = VK_FORMAT_D32_SFLOAT_S8_UINT;
-  VkFormatProperties props;
-  f.vkGetPhysicalDeviceFormatProperties(device_.physical(), VK_FORMAT_D24_UNORM_S8_UINT, &props);
-  if ((props.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)) depth_format_ = VK_FORMAT_D24_UNORM_S8_UINT;
+  const char* forced_d32s8 = std::getenv("ANY360_DEPTH_D32S8");
+  if (depth_format_request_ != VK_FORMAT_D32_SFLOAT_S8_UINT && !(forced_d32s8 && *forced_d32s8 == '1')) {
+    VkFormatProperties props;
+    f.vkGetPhysicalDeviceFormatProperties(device_.physical(), VK_FORMAT_D24_UNORM_S8_UINT, &props);
+    if ((props.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)) depth_format_ = VK_FORMAT_D24_UNORM_S8_UINT;
+  }
   // The host viewport's size (Draw): the largest power of two the device's viewports take, at most 16384.
   {
     const VkPhysicalDeviceLimits& limits = device_.properties().limits;
@@ -1992,7 +1996,8 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
     PipelineKey key{};
     key.vs_module = uint64_t(vs), key.ps_module = uint64_t(ps), key.layout = uint64_t(layout);
     key.topology = r.topology, key.cull_mode = r.cull_mode, key.front_face_clockwise = r.front_face_clockwise;
-    key.polygon_mode = r.polygon_mode, key.depth_control = r.depth_control, key.depth_format = r.depth_format;
+    key.polygon_mode = r.polygon_mode, key.depth_control = r.depth_control;
+    key.depth_format = r.depth_format != VK_FORMAT_UNDEFINED ? uint32_t(depth_format_) : uint32_t(VK_FORMAT_UNDEFINED);
     std::memcpy(key.color_formats, r.color_formats, sizeof(key.color_formats));
     std::memcpy(key.blend_controls, r.blend_controls, sizeof(key.blend_controls));
     key.color_masks = r.color_masks, key.primitive_restart = r.primitive_restart;
