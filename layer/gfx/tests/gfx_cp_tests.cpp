@@ -1,10 +1,12 @@
 // Scenario tests of the command processor against the PM4 semantics: packets written by hand into a fake physical
 // memory, executed synchronously (Execute) or by the worker thread, the effects read back from the register file,
 // memory and a recording renderer.
+#include <algorithm>
 #include <atomic>
 #include <bit>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <memory>
@@ -17,6 +19,16 @@
 #include "any360/gfx/command_processor.h"
 #include "any360/xdk/d3d_records.h"
 #include "any360/sys/graphics.h"
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 namespace {
 namespace record = any360::xdk::record;
@@ -871,7 +883,12 @@ void CpuWriteMarks() {
 // change between runs of draws; and the producer's time a draw.
 struct ShaderTarget : Renderer {
   std::vector<const Shader*> vertex, pixel;
-  void Draw(const DrawCall& d) override { vertex.push_back(d.vertex_shader), pixel.push_back(d.pixel_shader); }
+  std::vector<uint32_t> values;  // per draw, when `watch` is set: the registers watch names, as the draw saw them
+  std::vector<uint32_t> watch;
+  void Draw(const DrawCall& d) override {
+    vertex.push_back(d.vertex_shader), pixel.push_back(d.pixel_shader);
+    for (uint32_t r : watch) values.push_back(d.registers[r]);
+  }
 };
 
 void AsyncDrawHandoff() {
@@ -930,8 +947,127 @@ void AsyncDrawHandoff() {
               kDraws, ns, wrong);
 }
 
+// A draw's whole way through the command processor as a title sends it: a few constant registers then DRAW_INDX_2,
+// 64 draws a kick, the packets decoded, the registers marked, the draw started and handed to the asynchronous
+// renderer. Every draw reaches the target; the command processor's time a draw (minimum and median of 5 passes).
+// The calling thread and `worker` pinned to logical processors `here` and `there` (Windows; elsewhere nothing),
+// false when the process may not run on both.
+bool PinPair(std::thread::native_handle_type worker, int here, int there) {
+#if defined(_WIN32)
+  DWORD_PTR process = 0, system = 0;
+  if (!GetProcessAffinityMask(GetCurrentProcess(), &process, &system)) return false;
+  const DWORD_PTR a = DWORD_PTR(1) << here, b = DWORD_PTR(1) << there;
+  if (!(process & a) || !(process & b)) return false;
+  return SetThreadAffinityMask(GetCurrentThread(), a) && SetThreadAffinityMask(HANDLE(worker), b);
+#else
+  (void)worker, (void)here, (void)there;
+  return false;
+#endif
+}
+
+void UnpinSelf() {
+#if defined(_WIN32)
+  DWORD_PTR process = 0, system = 0;
+  if (GetProcessAffinityMask(GetCurrentProcess(), &process, &system)) SetThreadAffinityMask(GetCurrentThread(), process);
+#endif
+}
+
+// here, there: the logical processors for the command processor's thread (the caller) and the renderer's worker;
+// -1: where the system puts them.
+void CpDrawPath(int here = -1, int there = -1) {
+  CommandProcessor cp(g_physical.data());
+  Ring ring{cp};
+  Fresh(cp, ring);
+  ShaderTarget target;
+  constexpr uint32_t kKicks = 600, kDrawsPerKick = 64, kPasses = 5;
+  target.vertex.reserve(size_t(kKicks) * kDrawsPerKick * (kPasses + 1)), target.pixel.reserve(target.vertex.capacity());
+  const uint32_t auto_initiator = 4u << 16 | 2u << 6 | 1u << 11 | 8;  // 4 indices, auto, rect list
+  std::vector<double> ns;
+  {
+    AsyncRenderer async(cp, target, size_t(1) << 20);
+    if (here >= 0 && !PinPair(async.worker_handle(), here, there)) {
+      std::printf("gfx_cp_tests: processors %d and %d not available: the pinned draw path skipped\n", here, there);
+      return;
+    }
+    cp.SetRenderer(&async);
+    auto kick = [&](uint32_t k) {
+      for (uint32_t d = 0; d < kDrawsPerKick; ++d) {
+        const uint32_t block = 0x4000 + 8 * ((k * kDrawsPerKick + d) % 32);
+        ring.Put({Type0(block, 8), d, d + 1, d + 2, d + 3, k, k + 1, k + 2, k + 3});
+        ring.Put({Type0(0x2102, 1), d, Type3(pm4::DRAW_INDX_2, 1), auto_initiator});  // VGT_INDX_OFFSET
+      }
+      ring.Run();
+    };
+    for (uint32_t pass = 0; pass <= kPasses; ++pass) {  // pass 0 warms the queue and the caches
+      const auto start = std::chrono::steady_clock::now();
+      for (uint32_t k = 0; k < kKicks; ++k) kick(k);
+      const double t = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
+      if (pass) ns.push_back(t / (kKicks * kDrawsPerKick));
+      async.Drain();
+    }
+    cp.SetRenderer(nullptr);
+  }
+  CHECK(target.vertex.size() == size_t(kKicks) * kDrawsPerKick * (kPasses + 1));
+  std::sort(ns.begin(), ns.end());
+  // Each draw sees the registers written before it, in the blocks the kick wrote and in a block an MMIO write on
+  // another thread marked between kicks (the renderer's copy follows only the blocks marked written).
+  {
+    ShaderTarget check;
+    check.watch = {0x2102, 0x4000, 0x4007, 0x40F8, 0x40FF, 0x2041};
+    // The model: the registers as they are now, then every register the stream writes, in order.
+    std::vector<uint32_t> model(cp.registers(), cp.registers() + 0x5003);
+    AsyncRenderer async(cp, check, size_t(1) << 20);
+    cp.SetRenderer(&async);
+    uint32_t mismatches = 0, draws = 0;
+    for (uint32_t k = 0; k < 40; ++k) {
+      std::thread([&] { cp.WriteRegister(0x2041, 0xC0DE0000u + k); }).join();
+      for (uint32_t d = 0; d < 16; ++d) {
+        const uint32_t block = 0x4000 + 8 * ((k * 16 + d) % 32);
+        ring.Put({Type0(block, 8), k, d, 2, 3, 4, 5, 6, k ^ d});
+        ring.Put({Type0(0x2102, 1), k * 100 + d, Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
+      }
+      ring.Run();
+    }
+    async.Drain();
+    cp.SetRenderer(nullptr);
+    for (uint32_t k = 0; k < 40; ++k) {
+      model[0x2041] = 0xC0DE0000u + k;
+      for (uint32_t d = 0; d < 16; ++d, ++draws) {
+        const uint32_t block = 0x4000 + 8 * ((k * 16 + d) % 32);
+        const uint32_t v[8] = {k, d, 2, 3, 4, 5, 6, k ^ d};
+        for (uint32_t i = 0; i < 8; ++i) model[block + i] = v[i];
+        model[0x2102] = k * 100 + d;
+        for (size_t w = 0; w < check.watch.size(); ++w) {
+          const size_t at = size_t(draws) * check.watch.size() + w;
+          const bool bad = at >= check.values.size() || check.values[at] != model[check.watch[w]];
+          if (bad && mismatches < 8) {
+            std::printf("  draw %u (kick %u) register %04X: %08X, the stream's %08X\n", draws, k, check.watch[w],
+                        at < check.values.size() ? check.values[at] : 0u, model[check.watch[w]]);
+          }
+          mismatches += bad;
+        }
+      }
+    }
+    CHECK(check.vertex.size() == draws && mismatches == 0);
+    if (mismatches) std::printf("gfx_cp_tests: %u register values differ from the stream's\n", mismatches);
+  }
+  UnpinSelf();
+  char where[64] = "unpinned";
+  if (here >= 0) std::snprintf(where, sizeof where, "on processors %d and %d", here, there);
+  std::printf("gfx_cp_tests: a draw through the command processor and the asynchronous renderer (%s): %.1f ns (minimum), "
+              "%.1f ns (median of %u passes of %u draws)\n",
+              where, ns.front(), ns[ns.size() / 2], kPasses, kKicks * kDrawsPerKick);
+}
+
 int main() {
   AsyncDrawHandoff();
+  CpDrawPath();
+  // Pinned layouts, for A/Bs on a quiet machine only (in the suite, other processes on those processors make them
+  // meaningless): ANY360_CP_PINNED=1.
+  if (const char* pinned = std::getenv("ANY360_CP_PINNED"); pinned && *pinned == '1') {
+    CpDrawPath(8, 9);   // two SMT threads of one core
+    CpDrawPath(8, 10);  // two cores of one CCD
+  }
   ReferenceDetails();
   GammaRamp();
   RingAndRegisters();
