@@ -2686,6 +2686,24 @@ void TduTests() {
   g.Store32(ov + 0x0C, 0);
   CHECK(XamState().ShowKeyboardUI(g, str, buf, 16, ov) == kErrorIoPending && g.Load32(ov) == 0);
   CHECK(XamState().NotifyGetNext(g, l, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 1);
+  // The device selector: the hard drive at once, XN_SYS_UI true now and false once the close delay has passed, heard
+  // by a listener made after the request completed (a title waits for it on a new listener).
+  XamState().SetSystemUiCloseDelay(std::chrono::milliseconds(20));
+  const uint32_t before_ui = XamState().NotifyCreateListener(g, 1, 0);
+  CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySigninChanged, out + 4, out + 8) == 1);
+  std::memset(g.host(ov), 0xEE, 0x1C);
+  g.Store32(ov + 0x0C, 0);
+  g.Store32(out + 12, 0);
+  CHECK(XamState().ShowDeviceSelectorUI(g, out + 12, ov) == kErrorIoPending && g.Load32(ov) == 0 && g.Load32(out + 12) == 1);
+  const uint32_t after_ui = XamState().NotifyCreateListener(g, 1, 0);
+  CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 1);
+  CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySystemUi, out + 4, out + 8) == 0);
+  CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 0);
+  std::this_thread::sleep_for(std::chrono::milliseconds(30));
+  CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 4) == kNotifySystemUi && g.Load32(out + 8) == 0);
+  CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 0);
+  CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 0);
+  XamState().SetSystemUiCloseDelay(std::chrono::milliseconds(100));
   // Content: the license mask, a package's thumbnail.
   CHECK(XamState().ContentGetLicenseMask(g, out, 0) == 0 && g.Load32(out) == 0);
   CHECK(XamState().ContentGetLicenseMask(g, out, ov) == kErrorIoPending && g.Load32(ov) == 0);

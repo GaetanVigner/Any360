@@ -66,6 +66,7 @@ void Xam::Reset() {
   host_ = {};
   title_ = {};
   listeners_.clear();
+  system_ui_close_at_ = 0;
   enumerators_.clear();
   online_schema_ = 0;
   std::memset(dash_app_info_, 0, sizeof dash_app_info_);
@@ -157,6 +158,20 @@ void Xam::Notify(uint32_t id, uint32_t param) {
   for (Listener& l : listeners_) {
     if (l.mask & (1ull << area)) l.queue.emplace_back(id, param);
   }
+}
+
+void Xam::OpenSystemUi() {
+  DeliverDueSystemUiClose();
+  Notify(kNotifySystemUi, 1);
+  const int64_t now = std::chrono::steady_clock::now().time_since_epoch().count();
+  system_ui_close_at_ = std::max<int64_t>(1, now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                                     system_ui_close_delay_).count());
+}
+
+void Xam::DeliverDueSystemUiClose() {
+  int64_t due = system_ui_close_at_.load();
+  if (!due || std::chrono::steady_clock::now().time_since_epoch().count() < due) return;
+  if (system_ui_close_at_.compare_exchange_strong(due, 0)) Notify(kNotifySystemUi, 0);
 }
 
 bool Xam::OnClose(uint32_t object) {
@@ -590,6 +605,7 @@ uint32_t Xam::NotifyCreateListener(Guest g, uint64_t mask, uint32_t) {
   // A new listener first hears that the local profile is signed in.
   if (mask & 1) l.queue.emplace_back(kNotifySigninChanged, 1);
   listeners_.push_back(std::move(l));
+  DeliverDueSystemUiClose();
   return Objects().OpenHandle(object);
 }
 
@@ -605,6 +621,7 @@ uint32_t Xam::NotifyGetNext(Guest g, uint32_t handle, uint32_t match_id, uint32_
   if (param_ptr) g.Store32(param_ptr, 0);
   if (!id_ptr) return 0;
   g.Store32(id_ptr, 0);
+  DeliverDueSystemUiClose();
   Listener* l = FindListener(handle);
   if (!l) return 0;
   for (size_t i = 0; i < l->queue.size(); ++i) {
@@ -996,6 +1013,7 @@ uint32_t Xam::ShowKeyboardUI(Guest g, uint32_t default_text, uint32_t buffer, ui
 }
 
 uint32_t Xam::ShowDeviceSelectorUI(Guest g, uint32_t device_id_ptr, uint32_t overlapped) {
+  OpenSystemUi();
   if (device_id_ptr) g.Store32(device_id_ptr, 1);  // the hard drive
   return Finish(g, overlapped, kErrorSuccess);
 }

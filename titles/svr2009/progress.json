@@ -1,0 +1,24 @@
+{
+ "_comment": "Where tools/title_progress.py finds WWE SmackDown vs. Raw 2009 and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "name": "WWE SmackDown vs. Raw 2009",
+ "github": "",
+ "readme": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/README.md",
+ "out": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/docs/progress",
+ "generated": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/generated/default",
+ "port_src": [
+  "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/src"
+ ],
+ "sys": {
+  "groups": ["stateless", "files", "objects", "threads", "memory", "xam", "input", "audio"],
+  "default": true,
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel)"
+ },
+ "gfx": {
+  "bound": true,
+  "default": true,
+  "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
+  "todo": []
+ },
+ "next": [],
+ "open": []
+}

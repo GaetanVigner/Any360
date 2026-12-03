@@ -47,6 +47,21 @@ def load(path, default=None):
     return json.loads(path.read_text(encoding='utf-8')) if path.exists() else default
 
 
+def merge_gpu_usage(old, new):
+    """The titles of `new` replace their own counts in `old`; the other titles' counts stay."""
+    replaced = set(new['titles'])
+    units = defaultdict(dict)
+    for unit, by_title in old.get('units', {}).items():
+        for title, uses in by_title.items():
+            if title not in replaced:
+                units[unit][title] = uses
+    for unit, by_title in new['units'].items():
+        units[unit].update(by_title)
+    titles = sorted((set(old.get('titles', [])) - replaced) | replaced)
+    return {'_comment': new['_comment'], 'titles': titles,
+            'units': {k: dict(sorted(v.items())) for k, v in sorted(units.items()) if v}}
+
+
 def gpu_usage_from_features(folder):
     """{gpu id: {title: uses}} from gfx_replay --features outputs named <title>-<n>.txt."""
     gpu = load(DB / 'gpu.json', [])
@@ -80,7 +95,7 @@ def gpu_usage_from_features(folder):
                 usage[by_name['tessellation']][title] += int(m.group(1))
     captures = sorted({p.stem.rsplit('-', 1)[0] for p in Path(folder).glob('*.txt')})
     return {'_comment': 'Uses of each GPU unit in the reference captures (gfx_replay --features), by title. Made by '
-                        'tools/native_roadmap.py --features; counts only.',
+                        'tools/native_roadmap.py --features (each run replaces the counts of the titles it has outputs for); counts only.',
             'titles': captures, 'units': {k: dict(v) for k, v in sorted(usage.items())}}
 
 

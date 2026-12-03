@@ -1,0 +1,47 @@
+{
+ "_comment": "Named address ranges of the WWE SmackDown vs. Raw 2009 (USA/Europe, default.xex, XDK 2.0.7645) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the game's own code. Evidence (tools/library_ranges.py over titles/svr2009/library_evidence.json): functions with the same instructions in the other titles' library ranges (Mirror's Edge's first, the closest XDK build) and the system calls a window makes. Each range runs from the first to the last proven function of its window. Not carved yet: libpng/zlib (inside the D3DX range's window) and the middleware the image names (Bink, Lua, FMOD).",
+ "modules": [
+  {
+   "start": "0x8224B808",
+   "end": "0x822510E4",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x822510E4",
+   "end": "0x8226F200",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x8257C370",
+   "end": "0x825901B0",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x825926D0",
+   "end": "0x825A3290",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x825A4790",
+   "end": "0x825EF420",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82756FD0",
+   "end": "0x82778098",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x8277B180",
+   "end": "0x8278C730",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  }
+ ]
+}

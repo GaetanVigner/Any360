@@ -1,0 +1,16 @@
+[
+ {"name": "XAPI (Win32 layer over the kernel and XAM)", "kind": "library", "from": "82248000", "to": "82251000",
+  "proof": "mirrorsedge 829F[9A-F]|mirrorsedge 82A0[01]|crackdown 8274[2-9A]|crackdown 82AD[67]|simpsons 8243|tdu 8269"},
+ {"name": "XDK D3D runtime", "kind": "library", "from": "82251000", "to": "82280000",
+  "proof": "mirrorsedge 82(7F|8[01]|820)|crackdown 826[A-C]|simpsons 824[3-6]|tdu 826[6-9]|codbo 824[A-B]|Vd[A-Z]|D3D"},
+ {"name": "C runtime (CRT)", "kind": "library", "from": "8257C000", "to": "82590000",
+  "proof": "mirrorsedge 829[E-F]|crackdown 82A[B-D]|simpsons 82A[3-6]|tdu 826[3-6]|KeTls|CRT"},
+ {"name": "XAPI (Win32 layer over the kernel and XAM)", "kind": "library", "from": "82590000", "to": "825A4000",
+  "proof": "mirrorsedge 829F[9A-F]|mirrorsedge 82A0[01]|crackdown 8274[2-9A]|crackdown 82AD[67]|simpsons 8243|simpsons 82B7[4-8]|tdu 8269|codbo 824[DE]"},
+ {"name": "XDK D3DX and XGraphics (shader compiler)", "kind": "library", "from": "825A4000", "to": "825F0000",
+  "proof": "mirrorsedge 82(A[7-F]|B[0-4]|D[4-9A-F]|E[0-6])|crackdown 82(7[5-9A-F]|8|9[01])|simpsons 82(4[6-9A-F]|5|6[0-6]|B[7-9A-F]|C[0-3])|D3DX|ShaderDump|microcode|shader"},
+ {"name": "XDK audio (XAudio, XMA)", "kind": "library", "from": "82754000", "to": "82778000",
+  "proof": "mirrorsedge 828[23]|crackdown 82A[4-6]|simpsons 82C[3-7]|tdu 826[A-D]|XAudio|XMA"},
+ {"name": "XDK Xbox Live and voice (XOnline, XHV)", "kind": "library", "from": "82778000", "to": "82790000",
+  "proof": "mirrorsedge 829C2|mirrorsedge 82A[23]|crackdown 829(29|2[A-D])|crackdown 82A[89]|simpsons 826[6-8]|tdu 8263|tdu 827[5-8]|XMsg|XamSession|XNet|XamVoice"}
+]

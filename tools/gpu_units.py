@@ -143,7 +143,14 @@ def native_pm4():
     return set(re.findall(r'case pm4::(\w+):', src.read_text(encoding='utf-8'))) if src.exists() else set()
 
 
+def measured_uses():
+    """{unit: {title: uses}} measured in the titles' reference captures (db/gpu_usage.json)."""
+    path = ROOT / 'db' / 'gpu_usage.json'
+    return json.loads(path.read_text(encoding='utf-8')).get('units', {}) if path.exists() else {}
+
+
 def build(reference_sdk=None):
+    used = measured_uses()
     native_list = set()
     native_path = GFX / 'native.json'
     if native_path.exists():
@@ -152,11 +159,14 @@ def build(reference_sdk=None):
 
     def add(family, name, value, reference, native):
         unit = f'{family}:{name}'
-        state = ('native' if native or unit in native_list else 'nosource' if unit in NO_SOURCE else
-                 'reference' if reference else 'missing')
+        drawn = used.get(unit, {}) if unit in NO_SOURCE else {}
+        state = ('native' if native or unit in native_list else
+                 'missing' if drawn else 'nosource' if unit in NO_SOURCE else 'reference' if reference else 'missing')
         row = {'id': unit, 'name': name, 'family': family, 'value': value, 'state': state}
         if state == 'nosource':
             row['note'] = NO_SOURCE[unit]
+        elif drawn:
+            row['note'] = NO_SOURCE[unit] + '; sourced by: ' + ', '.join(f'{t} ({n})' for t, n in sorted(drawn.items()))
         rows.append(row)
 
     ref_pm4, our_pm4 = reference_pm4(reference_sdk), native_pm4()

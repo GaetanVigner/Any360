@@ -126,7 +126,11 @@ class Xam {
   // 44 bytes), created once in the kernel heap.
   uint32_t GetOnlineSchema(Guest g);
   uint32_t ShowMessageBoxUI(Guest g, uint32_t result_ptr, uint32_t overlapped);
+  // The storage device selector, answered at once with the hard drive; XN_SYS_UI true now and false once the
+  // system UI close delay has passed (to every listener existing then, including those made after the request).
   uint32_t ShowDeviceSelectorUI(Guest g, uint32_t device_id_ptr, uint32_t overlapped);
+  // How long a deferred system UI stays open before XN_SYS_UI false is sent (the reference's 100 ms).
+  void SetSystemUiCloseDelay(std::chrono::nanoseconds delay) { system_ui_close_delay_ = delay; }
   // The virtual keyboard, accepted at once with its default text (the buffer emptied without one), truncated to the
   // buffer's `length` characters, terminator included.
   uint32_t ShowKeyboardUI(Guest g, uint32_t default_text, uint32_t buffer, uint32_t length, uint32_t overlapped);
@@ -617,6 +621,11 @@ class Xam {
   bool OnClose(uint32_t object);  // whether a listener or an enumerator was the object
   int close_hook_ = -1;          // OnClose's index among the object manager's close hooks
   std::vector<Listener> listeners_;
+  // XN_SYS_UI false not yet sent: the steady clock's time (ns) it is due at, 0 for none.
+  std::atomic<int64_t> system_ui_close_at_{0};
+  std::chrono::nanoseconds system_ui_close_delay_{std::chrono::milliseconds(100)};
+  void OpenSystemUi();
+  void DeliverDueSystemUiClose();
   std::vector<Enumerator> enumerators_;
   // The handle system modules answer by: a zeroed loader entry from the kernel heap, made at first use.
   uint32_t SystemModule(Guest g);
