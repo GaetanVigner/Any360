@@ -91,15 +91,17 @@
  "gpu": {
   "total": 323,
   "native": 285,
-  "reference": 31,
+  "reference": 0,
+  "nosource": 38,
+  "counted": 285,
   "by_family": {
    "command processor": {
     "native": 43,
-    "missing": 7
+    "nosource": 7
    },
    "primitive types": {
     "native": 11,
-    "reference": 8
+    "nosource": 8
    },
    "render features": {
     "native": 55
@@ -120,11 +122,11 @@
     "native": 9
    },
    "texture formats": {
-    "reference": 22,
+    "nosource": 22,
     "native": 42
    },
    "vertex formats": {
-    "reference": 1,
+    "nosource": 1,
     "native": 15
    }
   }

@@ -140,7 +140,7 @@ def areas():
     usage = load(DB / 'gpu_usage.json', {'units': {}})['units']
     units = []
     for g in load(DB / 'gpu.json', []):
-        if g['state'] == 'native':
+        if g['state'] in ('native', 'nosource'):
             continue
         titles = usage.get(g['id'], {})
         uses = sum(titles.values())

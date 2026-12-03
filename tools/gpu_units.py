@@ -8,6 +8,8 @@ texture / render target formats) plus the render features a renderer implements.
   reference  the reference GPU (ReXGlue's, Xenia's) handles it; any360::gfx inherits it (the vendored translator)
              or will take it, but no Any360 test exercises it yet
   missing    neither does
+  nosource   no source says what it does (the reference refuses it, no layout or texel format is documented, or it
+             is not a unit): drawn grey and left out of the share, each with its reason in NO_SOURCE
 
 The enums come from the vendored headers in layer/gfx/third_party/xenos_shader (public hardware definitions, no
 game data). Used by tools/build_db.py (db/gpu.json) and tools/progress_page.py.
@@ -33,6 +35,53 @@ FEATURES = [
     'gamma ramp', 'vertex fetch (shared memory)', 'index buffers (DMA)', 'auto indices', 'immediate indices',
     'shader constants (float)', 'shader constants (bool / loop)', 'dynamic constant addressing', 'predication (bins)',
 ]
+
+
+# Units no source defines (docs/perf/archive/2026-12-03-coverage-gaps/NOTES.md): '<family>:<name>' -> reason.
+_NO_LAYOUT = 'no packet layout: the reference names it only and handles none; no Xenos code emits it'
+_NO_TEXEL = 'no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)'
+_EDRAM = 'an EDRAM format, not usable as a texture (the reference); no texel layout'
+_2D = '2D primitive: the reference refuses it; vertex counts and clipping undocumented (R6xx docs name it only)'
+NO_SOURCE = {
+    'command processor:MEM_WRITE_CNTR': _NO_LAYOUT,
+    'command processor:COND_EXEC': _NO_LAYOUT,
+    'command processor:EVENT_WRITE_CFL': _NO_LAYOUT,
+    'command processor:DRAW_INDX_2_BIN': _NO_LAYOUT,
+    'command processor:SET_STATE': _NO_LAYOUT,
+    'command processor:SET_BIN_BASE_OFFSET': _NO_LAYOUT,
+    'command processor:IM_STORE': _NO_LAYOUT,
+    'texture formats:k_1_REVERSE': _NO_TEXEL,
+    'texture formats:k_1': _NO_TEXEL,
+    'texture formats:k_8_B': _NO_TEXEL,
+    'texture formats:k_16_16_EDRAM': _EDRAM,
+    'texture formats:k_8_8_8_8_A': _NO_TEXEL,
+    'texture formats:k_16_16_16_16_EDRAM': _EDRAM,
+    'texture formats:k_32': _NO_TEXEL,
+    'texture formats:k_32_32': _NO_TEXEL,
+    'texture formats:k_32_32_32_32': _NO_TEXEL,
+    'texture formats:k_32_AS_8': _NO_TEXEL,
+    'texture formats:k_32_AS_8_8': _NO_TEXEL,
+    'texture formats:k_16_MPEG': _NO_TEXEL,
+    'texture formats:k_16_16_MPEG': _NO_TEXEL,
+    'texture formats:k_8_INTERLACED': _NO_TEXEL,
+    'texture formats:k_32_AS_8_INTERLACED': _NO_TEXEL,
+    'texture formats:k_32_AS_8_8_INTERLACED': _NO_TEXEL,
+    'texture formats:k_16_INTERLACED': _NO_TEXEL,
+    'texture formats:k_16_MPEG_INTERLACED': _NO_TEXEL,
+    'texture formats:k_16_16_MPEG_INTERLACED': _NO_TEXEL,
+    'texture formats:k_32_32_32_FLOAT': _NO_TEXEL,
+    'texture formats:k_8_8_8_8_GAMMA_EDRAM': _EDRAM,
+    'texture formats:k_2_10_10_10_FLOAT_EDRAM': _EDRAM,
+    'primitive types:kTriangleWithWFlags': 'the reference refuses it; R6xx docs name it only',
+    'primitive types:kExplicitMajorModeForceStart': _2D,
+    'primitive types:k2DCopyRectListV1': _2D,
+    'primitive types:k2DCopyRectListV2': _2D,
+    'primitive types:k2DCopyRectListV3': _2D,
+    'primitive types:k2DFillRectList': _2D,
+    'primitive types:k2DLineStrip': _2D,
+    'primitive types:k2DTriStrip': _2D,
+    'vertex formats:kUndefined': 'not a format: the enum value for none',
+}
 
 
 def parse_enum(path, name):
@@ -103,8 +152,12 @@ def build(reference_sdk=None):
 
     def add(family, name, value, reference, native):
         unit = f'{family}:{name}'
-        state = 'native' if native or unit in native_list else 'reference' if reference else 'missing'
-        rows.append({'id': unit, 'name': name, 'family': family, 'value': value, 'state': state})
+        state = ('native' if native or unit in native_list else 'nosource' if unit in NO_SOURCE else
+                 'reference' if reference else 'missing')
+        row = {'id': unit, 'name': name, 'family': family, 'value': value, 'state': state}
+        if state == 'nosource':
+            row['note'] = NO_SOURCE[unit]
+        rows.append(row)
 
     ref_pm4, our_pm4 = reference_pm4(reference_sdk), native_pm4()
     for name in ('type 0 (register writes)', 'type 1 (two registers)', 'type 2 (no-op)'):
@@ -126,7 +179,7 @@ def build(reference_sdk=None):
             add(family, member, value, True, False)
     for feature in FEATURES:
         add('render features', feature, None, True, False)
-    unknown = native_list - {r['id'] for r in rows}
+    unknown = (native_list | set(NO_SOURCE)) - {r['id'] for r in rows}
     if unknown:
-        raise SystemExit(f'layer/gfx/native.json names units that do not exist: {sorted(unknown)}')
+        raise SystemExit(f'layer/gfx/native.json or NO_SOURCE names units that do not exist: {sorted(unknown)}')
     return rows

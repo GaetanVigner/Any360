@@ -28,7 +28,8 @@ BG, TEXT, MUTED = '#0d1117', '#c9d1d9', '#8b949e'
 CALL_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('reference', '#8957e5'), ('stub', '#d29922'), ('missing', '#f85149')]
 INSTRUCTION_STATES = [('native', '#2ea043'), ('reference', '#8957e5'), ('missing', '#f85149')]
 XDK_STATES = [('native', '#2ea043'), ('ported', '#2f81f7'), ('reference', '#8957e5'), ('todo', '#f85149')]
-GPU_STATES = [('native', '#2ea043'), ('reference', '#8957e5'), ('missing', '#f85149')]
+GREY = '#6e7681'
+GPU_STATES = [('native', '#2ea043'), ('reference', '#8957e5'), ('missing', '#f85149'), ('nosource', GREY)]
 
 
 def esc(text):
@@ -94,9 +95,10 @@ def squarify(items, x, y, w, h):
     return out
 
 
-def treemap(x0, y0, w, h, title, groups, states, done_states, href='#', subtitle=''):
-    """groups: [(name, {state: count})]. One unit square per item (merged when a block holds more than ~400)."""
-    total = sum(sum(c.values()) for _, c in groups)
+def treemap(x0, y0, w, h, title, groups, states, done_states, href='#', subtitle='', excluded=()):
+    """groups: [(name, {state: count})]. One unit square per item (merged when a block holds more than ~400); the
+    `excluded` states are drawn but left out of the share."""
+    total = sum(n for _, c in groups for state, n in c.items() if state not in excluded)
     done = sum(c.get(s, 0) for _, c in groups for s in done_states)
     out = [f'<text x="{x0}" y="{y0 - 9}" font-size="16" fill="{TEXT}" font-weight="600">{esc(title)}: '
            f'{pct(done, total)} ({done:,}/{total:,})'
@@ -178,10 +180,12 @@ def overview_svg(calls, instructions, xdk, gpu, href_base):
     for r in gpu:
         by_gpu_family[r['family']][r['state']] += 1
     gpu_h = 150
-    gpu_reference = sum(1 for r in gpu if r['state'] != 'missing')
+    gpu_nosource = sum(1 for r in gpu if r['state'] == 'nosource')
     out += treemap(0, y, width, gpu_h, 'GPU (Xenos) native', sorted(by_gpu_family.items()), GPU_STATES, ['native'],
-                   f'{href_base}#gpu', f'· {pct(gpu_reference, len(gpu))} handled by the reference GPU · one square per opcode, format or feature')
-    out += legend(0, y + gpu_h + 6, [('native (any360::gfx, tested)', '#2ea043'), ('reference (ReXGlue / vendored translator)', '#8957e5'), ('missing', '#f85149')])
+                   f'{href_base}#gpu', f'· {gpu_nosource} without a source (grey, not counted) · one square per opcode, format or feature',
+                   excluded=('nosource',))
+    out += legend(0, y + gpu_h + 6, [('native (any360::gfx, tested)', '#2ea043'), ('reference (ReXGlue / vendored translator)', '#8957e5'),
+                                     ('missing', '#f85149'), ('no source (not counted)', GREY)])
     height = y + gpu_h + 24
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
            f'font-family="sans-serif">\n<style>.blk:hover rect{{opacity:.8}}</style>\n<rect width="{width}" height="{height}" fill="{BG}"/>\n'
@@ -250,6 +254,8 @@ def main():
                 'ported': sum(1 for r in xdk if r['any360'] == 'ported'), 'unnamed_by_title': db_summary.get('xdk', {}).get('unnamed_by_title', {})},
         'gpu': {'total': len(gpu), 'native': sum(1 for r in gpu if r['state'] == 'native'),
                 'reference': sum(1 for r in gpu if r['state'] == 'reference'),
+                'nosource': sum(1 for r in gpu if r['state'] == 'nosource'),
+                'counted': sum(1 for r in gpu if r['state'] != 'nosource'),
                 'by_family': {f: dict(Counter(r['state'] for r in gpu if r['family'] == f)) for f in sorted({r['family'] for r in gpu})}},
         'titles': db_summary.get('titles', {}),
         'toolkit': {'components': len(comps), 'done': sum(1 for x in comps if x['state'] == 'done'),
@@ -262,7 +268,7 @@ def main():
                     'system_calls': {k: summary['system_calls'][k] for k in ('native', 'ported', 'runnable', 'total')},
                     'instructions': {k: summary['instructions'][k] for k in ('native', 'reference', 'total')},
                     'xdk': {k: summary['xdk'][k] for k in ('native', 'ported', 'total')},
-                    'gpu': {k: summary['gpu'][k] for k in ('native', 'reference', 'total')}, 'toolkit_done': summary['toolkit']['done']})
+                    'gpu': {k: summary['gpu'][k] for k in ('native', 'reference', 'nosource', 'counted', 'total')}, 'toolkit_done': summary['toolkit']['done']})
     history_path.write_text(json.dumps(history, indent=1) + '\n', encoding='utf-8')
     (DOCS / 'progress.json').write_text(json.dumps(summary, indent=1) + '\n', encoding='utf-8')
 
@@ -284,7 +290,7 @@ def main():
     print(f"progress page: system calls {s['native'] + s['ported']}/{s['total']} native or ported ({s['runnable']} runnable, "
           f"{s['used_by_titles']} used by the known titles); instructions {summary['instructions']['native']}/{summary['instructions']['total']} native "
           f"({summary['instructions']['reference']} handled by the reference); XDK {summary['xdk']['native'] + summary['xdk']['ported']}/{summary['xdk']['total']}; "
-          f"GPU {summary['gpu']['native']}/{summary['gpu']['total']} native ({summary['gpu']['reference']} reference); "
+          f"GPU {summary['gpu']['native']}/{summary['gpu']['counted']} native ({summary['gpu']['reference']} reference, {summary['gpu']['nosource']} without a source); "
           f"toolkit {summary['toolkit']['done']}/{summary['toolkit']['components']}; wrote {DOCS / 'progress.html'}")
 
 
@@ -344,7 +350,7 @@ label.t{color:var(--muted);font-size:12.5px;cursor:pointer}.muted{color:var(--mu
 
 <section class="panel" id="panel-gpu">
 <h2>GPU (Xenos)</h2>
-<p>What a native port needs from the Xbox 360 GPU, unit by unit: the command processor's PM4 opcodes, the shader microcode opcodes, primitive types, vertex, texture and render target formats, and the render features a renderer implements (enumerated from the hardware's own lists in <code>layer/gfx/third_party/xenos_shader</code>, <code>tools/gpu_units.py</code>). <b>native</b>: <code>any360::gfx</code> handles it and a test checks it (<code>gfx_cp_tests</code>, <code>gfx_shader_tests</code>, <code>gfx_render_tests</code>; the list is <code>layer/gfx/native.json</code>); <b>reference</b>: the reference GPU (ReXGlue's, Xenia's translator vendored here) handles it, no Any360 test runs it yet; <b>missing</b>: neither. See <a href="https://github.com/GaetanVigner/Any360/blob/main/docs/GFX.md">docs/GFX.md</a>.</p>
+<p>What a native port needs from the Xbox 360 GPU, unit by unit: the command processor's PM4 opcodes, the shader microcode opcodes, primitive types, vertex, texture and render target formats, and the render features a renderer implements (enumerated from the hardware's own lists in <code>layer/gfx/third_party/xenos_shader</code>, <code>tools/gpu_units.py</code>). <b>native</b>: <code>any360::gfx</code> handles it and a test checks it (<code>gfx_cp_tests</code>, <code>gfx_shader_tests</code>, <code>gfx_render_tests</code>; the list is <code>layer/gfx/native.json</code>); <b>reference</b>: the reference GPU (ReXGlue's, Xenia's translator vendored here) handles it, no Any360 test runs it yet; <b>missing</b>: neither; <b>nosource</b> (grey, not counted in the share): no source says what it does (the reference refuses it, no layout is documented, or it is not a unit), the reason in the table. See <a href="https://github.com/GaetanVigner/Any360/blob/main/docs/GFX.md">docs/GFX.md</a>.</p>
 <div class="tools"><input type="search" id="gpu-q" placeholder="name, family"><span id="gpu-chips"></span><span class="muted" id="gpu-info"></span></div>
 <div id="gpu"></div>
 </section>
@@ -373,7 +379,7 @@ __HISTORY__
 <script type="application/json" id="data">__DATA__</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
-const CS = {native:'#2ea043',ported:'#2f81f7',reference:'#8957e5',stub:'#d29922',missing:'#f85149',todo:'#f85149'};
+const CS = {native:'#2ea043',ported:'#2f81f7',reference:'#8957e5',stub:'#d29922',missing:'#f85149',todo:'#f85149',nosource:'#6e7681'};
 const SC = {done:'#2ea043','in progress':'#d29922',planned:'#6e7681','game-specific':'#8957e5'};
 const $ = (s, r=document) => r.querySelector(s);
 const h = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -414,7 +420,7 @@ $('#overview-cards').innerHTML = `
              return `<div class="card"><b>${t.mvp_native} / ${t.mvp_total}</b><span>MVP: system calls (graphics and audio aside) native for ${h(n)}, the closest title (${pct(t.mvp_native, t.mvp_total)})</span></div>`; })()}
   <div class="card"><b>${num(si.native)} / ${num(si.total)}</b><span>instruction ids with native rules; ${num(si.reference)} handled by the reference recompiler</span></div>
   <div class="card"><b>${num(sx.native + sx.ported)} / ${num(sx.total)}</b><span>named XDK library functions native</span></div>
-  <div class="card"><b>${num(sg.native)} / ${num(sg.total)}</b><span>GPU units native and tested; ${num(sg.reference)} handled by the reference GPU</span></div>
+  <div class="card"><b>${num(sg.native)} / ${num(sg.counted)}</b><span>GPU units native and tested (of ${num(sg.counted)} with a source); ${num(sg.nosource)} without a source, not counted</span></div>
   <div class="card"><b>${S.toolkit.done} / ${S.toolkit.components}</b><span>toolkit components done (${S.toolkit.in_progress} in progress)</span></div>`;
 
 // System calls.
@@ -448,9 +454,9 @@ $('#overview-cards').innerHTML = `
 // GPU.
 {
   const cols = [{k:'family',t:'Family'},{k:'name',t:'Unit',f:v=>`<code>${h(v)}</code>`},{k:'value',t:'Value',n:1,f:v=>v==null?'':'0x'+v.toString(16).toUpperCase()},
-                {k:'state',t:'State',f:v=>dot(CS[v], v)}];
+                {k:'state',t:'State',f:v=>dot(CS[v], v)},{k:'note',t:'Why',f:v=>v?h(v):''}];
   let t = null;
-  const on = chips('#gpu-chips', ['native','reference','missing'], apply);
+  const on = chips('#gpu-chips', ['native','reference','missing','nosource'], apply);
   function apply() {
     const q = $('#gpu-q').value.trim().toLowerCase();
     const rs = D.gpu.filter(r => on.has(r.state) && (!q || (r.name + ' ' + r.family).toLowerCase().includes(q)));

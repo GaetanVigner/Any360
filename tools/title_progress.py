@@ -245,7 +245,7 @@ def main():
 
     calls = system_calls(cfg)
     rows = functions(cfg, args.title)
-    gpu = json.loads(read(ROOT / 'db' / 'gpu.json'))
+    gpu = [u for u in json.loads(read(ROOT / 'db' / 'gpu.json')) if u['state'] != 'nosource']
     steps = any360_steps()
     sys_cfg, gfx_cfg = cfg.get('sys', {}), cfg.get('gfx', {})
 

@@ -116,14 +116,16 @@
 "name":"MEM_WRITE_CNTR",
 "family":"command processor",
 "value":79,
-"state":"missing"
+"state":"nosource",
+"note":"no packet layout: the reference names it only and handles none; no Xenos code emits it"
 },
 {
 "id":"command processor:COND_EXEC",
 "name":"COND_EXEC",
 "family":"command processor",
 "value":68,
-"state":"missing"
+"state":"nosource",
+"note":"no packet layout: the reference names it only and handles none; no Xenos code emits it"
 },
 {
 "id":"command processor:COND_WRITE",
@@ -151,7 +153,8 @@
 "name":"EVENT_WRITE_CFL",
 "family":"command processor",
 "value":89,
-"state":"missing"
+"state":"nosource",
+"note":"no packet layout: the reference names it only and handles none; no Xenos code emits it"
 },
 {
 "id":"command processor:EVENT_WRITE_EXT",
@@ -193,7 +196,8 @@
 "name":"DRAW_INDX_2_BIN",
 "family":"command processor",
 "value":53,
-"state":"missing"
+"state":"nosource",
+"note":"no packet layout: the reference names it only and handles none; no Xenos code emits it"
 },
 {
 "id":"command processor:VIZ_QUERY",
@@ -207,7 +211,8 @@
 "name":"SET_STATE",
 "family":"command processor",
 "value":37,
-"state":"missing"
+"state":"nosource",
+"note":"no packet layout: the reference names it only and handles none; no Xenos code emits it"
 },
 {
 "id":"command processor:SET_CONSTANT",
@@ -277,7 +282,8 @@
 "name":"SET_BIN_BASE_OFFSET",
 "family":"command processor",
 "value":75,
-"state":"missing"
+"state":"nosource",
+"note":"no packet layout: the reference names it only and handles none; no Xenos code emits it"
 },
 {
 "id":"command processor:SET_BIN_MASK",
@@ -319,7 +325,8 @@
 "name":"IM_STORE",
 "family":"command processor",
 "value":44,
-"state":"missing"
+"state":"nosource",
+"note":"no packet layout: the reference names it only and handles none; no Xenos code emits it"
 },
 {
 "id":"command processor:SET_BIN_MASK_LO",
@@ -1131,7 +1138,8 @@
 "name":"kTriangleWithWFlags",
 "family":"primitive types",
 "value":7,
-"state":"reference"
+"state":"nosource",
+"note":"the reference refuses it; R6xx docs name it only"
 },
 {
 "id":"primitive types:kRectangleList",
@@ -1173,56 +1181,64 @@
 "name":"kExplicitMajorModeForceStart",
 "family":"primitive types",
 "value":16,
-"state":"reference"
+"state":"nosource",
+"note":"2D primitive: the reference refuses it; vertex counts and clipping undocumented (R6xx docs name it only)"
 },
 {
 "id":"primitive types:k2DCopyRectListV1",
 "name":"k2DCopyRectListV1",
 "family":"primitive types",
 "value":17,
-"state":"reference"
+"state":"nosource",
+"note":"2D primitive: the reference refuses it; vertex counts and clipping undocumented (R6xx docs name it only)"
 },
 {
 "id":"primitive types:k2DCopyRectListV2",
 "name":"k2DCopyRectListV2",
 "family":"primitive types",
 "value":18,
-"state":"reference"
+"state":"nosource",
+"note":"2D primitive: the reference refuses it; vertex counts and clipping undocumented (R6xx docs name it only)"
 },
 {
 "id":"primitive types:k2DCopyRectListV3",
 "name":"k2DCopyRectListV3",
 "family":"primitive types",
 "value":19,
-"state":"reference"
+"state":"nosource",
+"note":"2D primitive: the reference refuses it; vertex counts and clipping undocumented (R6xx docs name it only)"
 },
 {
 "id":"primitive types:k2DFillRectList",
 "name":"k2DFillRectList",
 "family":"primitive types",
 "value":20,
-"state":"reference"
+"state":"nosource",
+"note":"2D primitive: the reference refuses it; vertex counts and clipping undocumented (R6xx docs name it only)"
 },
 {
 "id":"primitive types:k2DLineStrip",
 "name":"k2DLineStrip",
 "family":"primitive types",
 "value":21,
-"state":"reference"
+"state":"nosource",
+"note":"2D primitive: the reference refuses it; vertex counts and clipping undocumented (R6xx docs name it only)"
 },
 {
 "id":"primitive types:k2DTriStrip",
 "name":"k2DTriStrip",
 "family":"primitive types",
 "value":22,
-"state":"reference"
+"state":"nosource",
+"note":"2D primitive: the reference refuses it; vertex counts and clipping undocumented (R6xx docs name it only)"
 },
 {
 "id":"vertex formats:kUndefined",
 "name":"kUndefined",
 "family":"vertex formats",
 "value":0,
-"state":"reference"
+"state":"nosource",
+"note":"not a format: the enum value for none"
 },
 {
 "id":"vertex formats:k_8_8_8_8",
@@ -1334,14 +1350,16 @@
 "name":"k_1_REVERSE",
 "family":"texture formats",
 "value":0,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_1",
 "name":"k_1",
 "family":"texture formats",
 "value":1,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_8",
@@ -1397,7 +1415,8 @@
 "name":"k_8_B",
 "family":"texture formats",
 "value":9,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_8_8",
@@ -1425,14 +1444,16 @@
 "name":"k_16_16_EDRAM",
 "family":"texture formats",
 "value":13,
-"state":"reference"
+"state":"nosource",
+"note":"an EDRAM format, not usable as a texture (the reference); no texel layout"
 },
 {
 "id":"texture formats:k_8_8_8_8_A",
 "name":"k_8_8_8_8_A",
 "family":"texture formats",
 "value":14,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_4_4_4_4",
@@ -1481,7 +1502,8 @@
 "name":"k_16_16_16_16_EDRAM",
 "family":"texture formats",
 "value":21,
-"state":"reference"
+"state":"nosource",
+"note":"an EDRAM format, not usable as a texture (the reference); no texel layout"
 },
 {
 "id":"texture formats:k_24_8",
@@ -1565,21 +1587,24 @@
 "name":"k_32",
 "family":"texture formats",
 "value":33,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_32_32",
 "name":"k_32_32",
 "family":"texture formats",
 "value":34,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_32_32_32_32",
 "name":"k_32_32_32_32",
 "family":"texture formats",
 "value":35,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_32_FLOAT",
@@ -1607,70 +1632,80 @@
 "name":"k_32_AS_8",
 "family":"texture formats",
 "value":39,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_32_AS_8_8",
 "name":"k_32_AS_8_8",
 "family":"texture formats",
 "value":40,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_16_MPEG",
 "name":"k_16_MPEG",
 "family":"texture formats",
 "value":41,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_16_16_MPEG",
 "name":"k_16_16_MPEG",
 "family":"texture formats",
 "value":42,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_8_INTERLACED",
 "name":"k_8_INTERLACED",
 "family":"texture formats",
 "value":43,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_32_AS_8_INTERLACED",
 "name":"k_32_AS_8_INTERLACED",
 "family":"texture formats",
 "value":44,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_32_AS_8_8_INTERLACED",
 "name":"k_32_AS_8_8_INTERLACED",
 "family":"texture formats",
 "value":45,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_16_INTERLACED",
 "name":"k_16_INTERLACED",
 "family":"texture formats",
 "value":46,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_16_MPEG_INTERLACED",
 "name":"k_16_MPEG_INTERLACED",
 "family":"texture formats",
 "value":47,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_16_16_MPEG_INTERLACED",
 "name":"k_16_16_MPEG_INTERLACED",
 "family":"texture formats",
 "value":48,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_DXN",
@@ -1733,7 +1768,8 @@
 "name":"k_32_32_32_FLOAT",
 "family":"texture formats",
 "value":57,
-"state":"reference"
+"state":"nosource",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
 },
 {
 "id":"texture formats:k_DXT3A",
@@ -1768,14 +1804,16 @@
 "name":"k_8_8_8_8_GAMMA_EDRAM",
 "family":"texture formats",
 "value":62,
-"state":"reference"
+"state":"nosource",
+"note":"an EDRAM format, not usable as a texture (the reference); no texel layout"
 },
 {
 "id":"texture formats:k_2_10_10_10_FLOAT_EDRAM",
 "name":"k_2_10_10_10_FLOAT_EDRAM",
 "family":"texture formats",
 "value":63,
-"state":"reference"
+"state":"nosource",
+"note":"an EDRAM format, not usable as a texture (the reference); no texel layout"
 },
 {
 "id":"render target formats:k_8_8_8_8",

@@ -55,3 +55,10 @@ Rule: an item is native only with a source for its behaviour and a test against 
 tools/gpu_units.py marks every non-PM4 enum member as handled by the reference. 30 of the purple squares (the 22
 texture formats, kTriangleWithWFlags, the 2D primitives, kUndefined) are not handled by it: they should be red,
 and kUndefined skipped like kNone.
+
+## Grey on the chart (owner's decision, same day)
+
+The 38 units no source defines are now a state of their own, `nosource` (tools/gpu_units.py `NO_SOURCE`, each with
+its reason), drawn grey and left out of the GPU share: the chart reads 285/285 (tessellation landed in 43f9c53).
+docs/ROADMAP.md and the title progress reports leave them out too. A unit listed there turns native as soon as
+layer/gfx/native.json names it with its test.
