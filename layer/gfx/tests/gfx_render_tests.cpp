@@ -1115,6 +1115,127 @@ int main(int argc, char** argv) {
                   "differ from the CPU path's, %u on the GPU\n", wrong, words, on_gpu);
       CHECK(wrong == 0 && words == 3 * (kSize * kSize + kSize * kSize / 2) * 4 && on_gpu == 6);
     }
+    // A k_16_16_16_16 target resolved to k_16_16_16_16_FLOAT and k_8_8_8_8 textures, against the reference's resolve
+    // shaders (resolve_full_64bpp / resolve_full_32bpp): each sample's word times 32/32767, no lower than -1, the
+    // samples summed, times 2^bias / samples; then half floats (8-in-16), or clamped to 0...1 and rounded to 8 bits
+    // (red and blue swapped when the destination asks). The target holds each pixel's position (0.5 to 63.5, the
+    // range's top clamped), or a constant colour with values under -1 (kept at -1) and between -1 and 0; at 1x, at 2x
+    // MSAA with samples 0 and 1 averaged (both on the GPU) and with sample 1 alone (the CPU path); biases -6, 0 and 1.
+    // Split/Second's HDR, bloom and luminance chain (magenta and garbled before: refused).
+    {
+      const uint32_t rect = kVertices + 0x800, dest = 0x180000;
+      auto half_rte = [](float f) -> uint16_t {
+        const uint32_t b = std::bit_cast<uint32_t>(f);
+        const uint32_t sign = (b >> 16) & 0x8000;
+        const float a = std::fabs(f);
+        if (a >= 65520.0f) return uint16_t(sign | 0x7C00);
+        if (a < 6.103515625e-05f) return uint16_t(sign | uint32_t(std::nearbyint(a * 16777216.0f)));  // subnormal, ties to even
+        const int32_t e = int32_t((b >> 23) & 0xFF) - 127 + 15;
+        uint32_t h = uint32_t(e) << 10 | ((b & 0x7FFFFF) >> 13);
+        const uint32_t rest = b & 0x1FFF;
+        if (rest > 0x1000 || (rest == 0x1000 && (h & 1))) ++h;
+        return uint16_t(sign | h);
+      };
+      uint32_t wrong = 0, values = 0, scenarios = 0, refused = 0;
+      const uint32_t converted_before = renderer.stats().resolves_fixed16_converted;
+      uint32_t expect_on_gpu = 0;
+      // dest: 32 half floats; 6 8-bit; 6 + swap.
+      for (const uint32_t kind : {0u, 1u, 2u}) {
+        for (const uint32_t msaa : {0u, 1u}) {
+          for (const uint32_t select : msaa ? std::vector<uint32_t>{4u, 1u} : std::vector<uint32_t>{0u}) {
+            for (const int32_t bias : {-6, 0, 1}) {
+              for (const bool positions : {true, false}) {
+                const uint32_t dest_format = kind == 0 ? 32 : 6, swap = kind == 2 ? 1 : 0, bytes = kind == 0 ? 8 : 4;
+                const uint32_t w = kSize, h = msaa ? kSize / 2 : kSize, sample_y = msaa ? 2 : 1;
+                const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(h)}};
+                for (uint32_t i = 0; i < 3; ++i) {
+                  SetBig(rect + 8 * i, Bits(rv[i][0]));
+                  SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+                }
+                std::memset(g_memory + dest, 0xCD, size_t(w) * h * bytes);
+                const vk::SurfaceKey target{1536, kSize, 5, 0};
+                const float zero[4] = {};
+                CHECK(renderer.ClearColor(target, zero));
+                const uint32_t failed_before = renderer.stats().failed;
+                scenario("k_16_16_16_16 resolve to k_16_16_16_16_FLOAT / k_8_8_8_8", nullptr, [&] {
+                  s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0),
+                                                         {0, positions}));
+                  s.Reg(0x2000, w | msaa << 16);   // RB_SURFACE_INFO: the pitch in pixels, the MSAA mode
+                  s.Reg(0x2001, 5u << 16 | 1536);  // RB_COLOR_INFO: k_16_16_16_16 at tile 1536
+                  s.Reg(0x2302, 1);
+                  s.Put({Type0(0x210F, 6), Bits(w / 2.0f), Bits(w / 2.0f), Bits(-float(h) / 2.0f), Bits(h / 2.0f), Bits(1),
+                         Bits(0)});
+                  s.Put({Type0(0x200E, 2), 0, h << 16 | w});
+                  s.Put({Type0(0x2080, 3), 0, 0, h << 16 | w});
+                  if (positions) s.Reg(0x2180, 1u << 18);  // SQ_PROGRAM_CNTL: param_gen
+                  s.Reg(0x2181, 0);
+                  s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(8.0f), Bits(-16.0f), Bits(0.75f), Bits(-0.5f)});
+                  s.Vertices(0);
+                  s.DrawAuto(kTriangleStrip, 4);
+                  s.Reg(0x2180, 0);
+                  s.Reg(0x2302, 0);
+                  s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});  // vf0: the copy rectangle
+                  // Control (colour 0, the samples), base, pitch | height, info: endian (8-in-16 for half floats, none
+                  // for 8-bit), the format, the bias, the red/blue swap.
+                  s.Put({Type0(0x2318, 4), select << 4, dest, w | h << 16,
+                         (kind == 0 ? 1u : 0u) | dest_format << 7 | (uint32_t(bias) & 0x3F) << 16 | swap << 24});
+                  s.Reg(0x2208, 6);
+                  s.DrawAuto(8, 3);
+                  s.Reg(0x2208, 4);
+                  s.Reg(0x2000, kSize);
+                });
+                renderer.Flush();
+                renderer.WaitIdle();
+                refused += renderer.stats().failed - failed_before;
+                ++scenarios;
+                expect_on_gpu += !(msaa && select == 1) && !(kind == 0 && swap);
+                std::vector<uint8_t> samples;
+                CHECK(renderer.ReadBack(target, w, h * sample_y, samples));
+                if (samples.size() != size_t(w) * h * sample_y * 8) {
+                  ++wrong;
+                  continue;
+                }
+                const uint32_t first = msaa ? (select == 1 ? 1 : 0) : 0, count = msaa && select == 4 ? 2 : 1;
+                const float factor = std::ldexp(1.0f, bias) / float(count);
+                for (uint32_t y = 0; y < h; ++y) {
+                  for (uint32_t x = 0; x < w; ++x) {
+                    float v[4] = {};
+                    for (uint32_t k = first; k < first + count; ++k) {
+                      for (uint32_t c = 0; c < 4; ++c) {
+                        int16_t word;
+                        std::memcpy(&word, samples.data() + ((size_t(y) * sample_y + k) * w + x) * 8 + 2 * c, 2);
+                        v[c] += std::max(float(word) * (32.0f / 32767.0f), -1.0f);
+                      }
+                    }
+                    const uint8_t* texel = g_memory + dest + vk::TiledOffset2D(int32_t(x), int32_t(y), w, kind == 0 ? 3 : 2);
+                    for (uint32_t c = 0; c < 4; ++c) {
+                      const float value = v[c] * factor;
+                      if (kind == 0) {
+                        const int32_t expect = half_rte(value);
+                        const int32_t got = int32_t(uint16_t(texel[2 * c]) << 8 | texel[2 * c + 1]);
+                        wrong += std::abs(got - expect) > 1;  // the driver's rounding of the half (to nearest or not)
+                      } else {
+                        const uint32_t expect = uint32_t(std::floor(std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f));
+                        wrong += texel[swap && c != 1 && c != 3 ? 2 - c : c] != expect;
+                      }
+                      ++values;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+      const uint32_t converted = renderer.stats().resolves_fixed16_converted - converted_before;
+      std::printf("gfx_render_tests: k_16_16_16_16 resolves to k_16_16_16_16_FLOAT and k_8_8_8_8 (%u, %u refused): %u of "
+                  "%u values differ from the reference's, %u converted on the GPU (of %u)\n",
+                  scenarios, refused, wrong, values, converted, expect_on_gpu);
+      CHECK(refused == 0 && wrong == 0 && values == 3 * 3 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * 4 &&
+            converted == expect_on_gpu);
+    }
     // A k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, on the GPU
     // (ScaleOnGpu): every component times 1/8, as the CPU path writes it (half floats, 8-in-16). Small, it is read
     // back into guest memory once the batch has run.
@@ -2504,7 +2625,7 @@ int main(int argc, char** argv) {
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15).
   // Resolves: 90, and the superseded write-back check's three (93).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 15 && stats.resolves == 93);
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 15 && stats.resolves == 147);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
@@ -3542,9 +3663,14 @@ int main(int argc, char** argv) {
       };
       fill(0x180000, 3, 8192);
       for (uint32_t layer : {2u, 0u}) {
-        dimension_case("texture arrays", 0x180000, 1, 3u | 3u << 13 | 2u << 26, D::k3DOrStacked, {0.5f, 0.5f, (layer + 0.5f) / 3},
-                       10.0f * layer + 1, 10.0f * layer + 2);
+        // Word 1's stacked bit (10) with the base.
+        dimension_case("texture arrays", 0x180000 | 1u << 10, 1, 3u | 3u << 13 | 2u << 26, D::k3DOrStacked,
+                       {0.5f, 0.5f, (layer + 0.5f) / 3}, 10.0f * layer + 1, 10.0f * layer + 2);
       }
+      // The same without the stacked bit: one 2D texture (its stack depth ignored, as the reference does), layer 0
+      // whatever w asks.
+      dimension_case("2D textures with a stack depth, not stacked", 0x180000, 1, 3u | 3u << 13 | 2u << 26, D::k3DOrStacked,
+                     {0.5f, 0.5f, 2.5f / 3}, 1, 2);
       fill(0x190000, 4, 8192);
       for (uint32_t slice : {2u, 3u}) {
         dimension_case("textures (3D)", 0x190000, 2, 3u | 3u << 11 | 3u << 22, D::k3DOrStacked, {0.5f, 0.5f, (slice + 0.5f) / 4},
@@ -3554,6 +3680,75 @@ int main(int argc, char** argv) {
       for (uint32_t face : {4u, 1u}) {
         dimension_case("cube textures", 0x1A0000, 3, 3u | 3u << 13, D::kCube, {1.5f, 1.5f, float(face)}, 10.0f * face + 1,
                        10.0f * face + 2);
+      }
+      // 3D textures with mip levels, each level's z slices half the one above's: the level sampled alone (the fetch
+      // constant's mip range from it to it), each texel (100 level + 10 z + 1, 100 level + 10 z + 2), at the places
+      // the reference lays them out (texture_util::GetGuestTextureLayout). Linear 4x4x4: levels 1-2 from the mip
+      // address, rows of 256 bytes, z slices every 32 rows, each level the base's depth (4) of slices aligned to
+      // 4 KB (32 KB a level). Tiled 16x16x4 with packed mips: every level in the 32x32 tail tile (the base's at the
+      // base address, the others at the mip address), at x 16, 8, 4 blocks for levels 0-2, then y 8 and 4 (levels 3
+      // and 4), in the 3D tiling of a 32x32 tile. Split/Second's texture 11 (refused before).
+      auto put = [](uint32_t address, uint32_t level, uint32_t z) {
+        SetBig(address, Bits(100.0f * level + 10.0f * z + 1));
+        SetBig(address + 4, Bits(100.0f * level + 10.0f * z + 2));
+      };
+      const uint32_t linear_base = 0x1D4000, linear_mips = 0x1B0000;
+      for (uint32_t level = 0; level <= 2; ++level) {
+        const uint32_t size = 4u >> level, start = level ? linear_mips + (level - 1) * 0x8000 : linear_base;
+        for (uint32_t z = 0; z < size; ++z) {
+          for (uint32_t y = 0; y < size; ++y) {
+            for (uint32_t x = 0; x < size; ++x) put(start + z * 8192 + y * 256 + x * 8, level, z);
+          }
+        }
+      }
+      const uint32_t tiled_base = 0x1C4000, tiled_mips = 0x1E2000;
+      const uint32_t tail_x[5] = {16, 8, 4, 0, 0}, tail_y[5] = {0, 0, 0, 8, 4};
+      for (uint32_t level = 0; level <= 4; ++level) {
+        const uint32_t size = 16u >> level, depth = std::max(4u >> level, 1u);
+        for (uint32_t z = 0; z < depth; ++z) {
+          for (uint32_t y = 0; y < size; ++y) {
+            for (uint32_t x = 0; x < size; ++x) {
+              put((level ? tiled_mips : tiled_base) +
+                      uint32_t(vk::TiledOffset3D(int32_t(x + tail_x[level]), int32_t(y + tail_y[level]), int32_t(z), 32, 32, 3)),
+                  level, z);
+            }
+          }
+        }
+      }
+      auto mip_case = [&](const char* unit, uint32_t word0, uint32_t base, uint32_t mips, uint32_t size, uint32_t packed,
+                          uint32_t level, uint32_t depth, uint32_t z) {
+        t::Alu load;
+        load.vector_mask = 0b1111, load.dest = 2, load.src1 = load.src2 = c0;
+        t::Tex fetch;
+        fetch.src = 2, fetch.dimension = D::k3DOrStacked, fetch.mag = fetch.min = 0, fetch.mip = 0;
+        fetch.computed_lod = false;
+        t::Alu out;
+        out.vector_mask = 0b0011, out.dest = kColor0, out.is_export = true, out.src1 = out.src2 = {1, true};
+        std::vector<uint32_t> words;
+        t::PushAlu(words, load);
+        t::PushTex(words, fetch);
+        t::PushAlu(words, out);
+        Case k{std::string("render features:") + unit, {}, {}, 100.0f * level + 10.0f * z + 1, 100.0f * level + 10.0f * z + 2,
+               0.0f};
+        k.ps = t::BuildCfShader({t::CfAlloc(uc::AllocType::kPsColors, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 3, 0b0100)},
+                                words);
+        k.c[0][0] = 0.5f, k.c[0][1] = 0.5f, k.c[0][2] = (z + 0.5f) / float(depth);
+        k.setup = [&s, quad, word0, base, mips, size, packed, level] {
+          s.Shader(0, t::BuildTexturedVertexShader());
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+          s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, word0, 37u | 2u << 6 | base, size,
+                 (0u | 1u << 3 | 4u << 6 | 5u << 9) << 1, level << 2 | level << 6, 2u << 9 | packed << 11 | mips});
+        };
+        cases.push_back(k);
+      };
+      const uint32_t linear_word0 = 2u | 2u << 10 | 2u << 13 | 2u << 16 | 1u << 22;
+      for (const auto& [level, z] : std::vector<std::pair<uint32_t, uint32_t>>{{1, 1}, {2, 0}, {0, 3}}) {
+        mip_case("3D texture mip levels (linear)", linear_word0, linear_base, linear_mips, 3u | 3u << 11 | 3u << 22, 0, level,
+                 4u >> level, z);
+      }
+      for (const auto& [level, z] : std::vector<std::pair<uint32_t, uint32_t>>{{0, 3}, {1, 1}, {2, 0}, {3, 0}, {4, 0}}) {
+        mip_case("3D texture mip levels (tiled, packed)", linear_word0 | 1u << 31, tiled_base, tiled_mips, 15u | 15u << 11 | 3u << 22,
+                 1, level, std::max(4u >> level, 1u), z);
       }
     }
     // Anisotropic filtering: a 128x32 linear k_8_8_8_8 texture with three levels (red, green, blue) over the 64x64

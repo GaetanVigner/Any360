@@ -305,8 +305,9 @@ VulkanRenderer::~VulkanRenderer() {
   if (view_rows_pool_) f.vkDestroyDescriptorPool(d, view_rows_pool_, nullptr);
   DestroyBuffer(device_, view_rows_buffer_);
   if (scale_pipeline_) f.vkDestroyPipeline(d, scale_pipeline_, nullptr);
-  if (fixed16_pipeline_) f.vkDestroyPipeline(d, fixed16_pipeline_, nullptr);
-  if (half_resolve_pipeline_) f.vkDestroyPipeline(d, half_resolve_pipeline_, nullptr);
+  for (VkPipeline pipeline : fixed16_pipelines_) {
+    if (pipeline) f.vkDestroyPipeline(d, pipeline, nullptr);
+  }
   if (views_resolve_pipeline_) f.vkDestroyPipeline(d, views_resolve_pipeline_, nullptr);
   if (views_resolve_any_pipeline_) f.vkDestroyPipeline(d, views_resolve_any_pipeline_, nullptr);
   if (fixed16_pipeline_layout_) f.vkDestroyPipelineLayout(d, fixed16_pipeline_layout_, nullptr);
@@ -4925,7 +4926,7 @@ bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, in
 bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
                                   uint32_t sample_x, uint32_t sample_y, uint32_t dest_base, uint32_t dest_pitch,
                                   uint32_t dest_endian, VkFormat format, int32_t dest_dx, int32_t dest_dy,
-                                  bool fill_half_pixel, int32_t bias) {
+                                  bool fill_half_pixel, int32_t bias, bool swap_red_blue) {
   const Functions& f = device_.fn();
   // The destination's texels: the source's coordinates, moved by dest_dx/dest_dy within a containing resolve.
   // Within the source surface (its pixels: samples x scale a guest pixel).
@@ -4952,10 +4953,18 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
     r.layout = VK_IMAGE_LAYOUT_UNDEFINED;
   }
   // Half-float images can take an exponent bias in place (ScaleOnGpu: a storage image).
-  // So can k_16_16_16_16 ones, written by the conversion (Fixed16Pass).
-  const bool fixed16 = format == VK_FORMAT_R16G16B16A16_UNORM;
+  // So can k_16_16_16_16 ones, written by the conversion (Fixed16Pass), and the half-float and 8-bit images a
+  // k_16_16_16_16 target is converted into the same way.
+  const bool fixed_source = !surface.key.depth && surface.image.format == VK_FORMAT_R16G16B16A16_SNORM;
+  const bool fixed16 = format == VK_FORMAT_R16G16B16A16_UNORM ||
+                       (fixed_source && (format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R8G8B8A8_UNORM));
+  const Fixed16Mode fixed16_mode = format == VK_FORMAT_R16G16B16A16_UNORM    ? kFixed16ToUnorm16
+                                   : format == VK_FORMAT_R16G16B16A16_SFLOAT ? kFixed16ToHalf
+                                   : swap_red_blue                           ? kFixed16ToUnorm8Swapped
+                                                                             : kFixed16ToUnorm8;
   // So can the images a 2x surface drawn as views is resolved into straight from its layers (below).
-  const bool views_candidate = views_resolve_ && surface.views.image && !surface.key.depth && sample_x == 1 && sample_y == 2;
+  const bool views_candidate =
+      views_resolve_ && surface.views.image && !surface.key.depth && !fixed_source && sample_x == 1 && sample_y == 2;
   const bool views_format = views_candidate && ViewsResolveFormat(format);
   const VkImageUsageFlags storage =
       format == VK_FORMAT_R16G16B16A16_SFLOAT || fixed16 || views_format ? VK_IMAGE_USAGE_STORAGE_BIT : 0;
@@ -4979,9 +4988,11 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
                           !(surface.StaleViews() && surface.views_stale[0] < rows_bottom && surface.views_stale[1] > rows_top);
   if (from_views && !ViewsResolvePass(any_format)) return false;
   // A half-float resolve with a bias: the samples averaged and scaled into the destination in one compute pass.
-  const bool half_bias = half_bias_one_pass_ && bias && !from_views && format == VK_FORMAT_R16G16B16A16_SFLOAT;
+  const bool half_bias = half_bias_one_pass_ && bias && !from_views && !fixed16 && format == VK_FORMAT_R16G16B16A16_SFLOAT;
   if (bias || fixed16 || from_views) {
-    if (!from_views && !(fixed16 || half_bias ? Fixed16Pass(half_bias) : ScalePass())) return false;
+    if (!from_views && !(fixed16 || half_bias ? Fixed16Pass(half_bias ? kHalfToHalf : fixed16_mode) : ScalePass())) {
+      return false;
+    }
     if (depth_sets_ >= kDepthSets) Flush();
   }
   // After the draws in the batch: the surface's samples over the rectangle into the destination's texels, one sample
@@ -5063,7 +5074,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
     f.vkUpdateDescriptorSets(device_.device(), 2, writes, 0, nullptr);
     Transition(cb, surface.image, surface.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
-    f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, half_bias ? half_resolve_pipeline_ : fixed16_pipeline_);
+    f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fixed16_pipelines_[half_bias ? kHalfToHalf : fixed16_mode]);
     f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fixed16_pipeline_layout_, 0, 1, &set, 0, nullptr);
     struct {
       int32_t source[2], dest[2];
@@ -5083,6 +5094,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
       ++stats_.half_bias_resolves, ++stats_.resolves_biased_on_gpu;
     } else {
       ++stats_.resolves_fixed16_on_gpu;
+      if (fixed16_mode != kFixed16ToUnorm16) ++stats_.resolves_fixed16_converted;
     }
   } else {
   Transition(cb, surface.image, surface.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -5284,6 +5296,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   // sample or all averaged) stays on the GPU, recorded in the batch after the draws it follows; only a small one is
   // also read back into guest memory for the CPU. Any other is read back (the batch runs first).
   const VkFormat host_format = surface->image.format;
+  const bool fixed_target = !is_depth && host_format == VK_FORMAT_R16G16B16A16_SNORM;
   VkFormat gpu_format = VK_FORMAT_UNDEFINED;
   if (!is_depth && (!msaa || sample_count == sample_x * sample_y)) {
     if (dest_format == 6 && host_format == VK_FORMAT_R8G8B8A8_UNORM) {
@@ -5301,6 +5314,11 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       // exponent bias with it. Mirror's Edge's exposure and bloom chain, read back on the CPU, took about 20 ms a frame
       // of the renderer's thread at 1440p.
       gpu_format = VK_FORMAT_R16G16B16A16_UNORM;
+    } else if (fixed_target && ((!dest_swap && dest_format == 32) || dest_format == 6)) {
+      // k_16_16_16_16_FLOAT or k_8_8_8_8 from a k_16_16_16_16 target: converted on the GPU as the reference's resolve
+      // converts it (Fixed16Pass), the bias and an 8-bit destination's red/blue swap with it (the swapped components
+      // in an R8G8B8A8 image: the same bytes). Split/Second's HDR, bloom and luminance chain.
+      gpu_format = dest_format == 32 ? VK_FORMAT_R16G16B16A16_SFLOAT : VK_FORMAT_R8G8B8A8_UNORM;
     } else if (dest_format == 7 &&
                (host_format == VK_FORMAT_A8B8G8R8_UNORM_PACK32 || host_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
       // k_2_10_10_10 (a 10-bit front buffer: The Simpsons Game) from a k_2_10_10_10 target, its red/blue swap kept
@@ -5310,7 +5328,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     // An exponent bias on the GPU for half floats only (each component times 2^bias, ScaleOnGpu); any other format
     // with a bias goes through the CPU path. Mirror's Edge resolves its HDR scene (k_2_10_10_10_FLOAT targets to
     // k_16_16_16_16_FLOAT, bias -3) every frame: read back on the CPU it ran at 5 frames a second.
-    if (dest_bias && gpu_format != VK_FORMAT_R16G16B16A16_SFLOAT && gpu_format != VK_FORMAT_R16G16B16A16_UNORM) {
+    if (dest_bias && !fixed_target && gpu_format != VK_FORMAT_R16G16B16A16_SFLOAT &&
+        gpu_format != VK_FORMAT_R16G16B16A16_UNORM) {
       gpu_format = VK_FORMAT_UNDEFINED;
     }
   }
@@ -5386,7 +5405,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       break;
     }
     if (!ResolveOnGpu(*surface, x0, y0, width, height, sample_x, sample_y, dest_base, dest_pitch, dest_endian,
-                      gpu_format, dest_dx, dest_dy, (regs[kPaSuVtxCntl] & 1) == 0, dest_bias)) {
+                      gpu_format, dest_dx, dest_dy, (regs[kPaSuVtxCntl] & 1) == 0, dest_bias,
+                      fixed_target && dest_swap)) {
       return;
     }
   }
@@ -5397,7 +5417,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   const bool cpu_has_format = is_depth || (dest_format == 6 && host_format == VK_FORMAT_R8G8B8A8_UNORM) ||
                               (dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) ||
                               (dest_format == 7 && gpu_format != VK_FORMAT_UNDEFINED) ||
-                              (dest_format == 26 && gpu_format == VK_FORMAT_R16G16B16A16_UNORM);
+                              (dest_format == 26 && gpu_format == VK_FORMAT_R16G16B16A16_UNORM) ||
+                              (fixed_target && (dest_format == 32 || dest_format == 6) && gpu_format != VK_FORMAT_UNDEFINED);
   const bool read_back =
       !on_gpu || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : 4) <= kReadBackMaxBytes ||
                                      (front_buffers_.count(dest_base) && !front_on_gpu_.count(dest_base))));
@@ -5427,8 +5448,12 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     // reference packs it (Call of Duty: Black Ops's HDR chain, 256x152 and 128x80 with a bias of 11; the raw words
     // kept before were 64 times too dark and negatives read back bright, the levels green).
     const bool fixed16 = dest_format == 26 && host == VK_FORMAT_R16G16B16A16_SNORM;
+    // A k_16_16_16_16 target into a k_16_16_16_16_FLOAT or k_8_8_8_8 texture, as the reference converts it (below).
+    const bool fixed_convert = host == VK_FORMAT_R16G16B16A16_SNORM && (dest_format == 32 || dest_format == 6);
     if (fixed16) {
       dest_bytes = 8, source_bytes = 8;
+    } else if (fixed_convert) {
+      dest_bytes = dest_format == 32 ? 8 : 4, source_bytes = 8;
     } else if (dest_format == 6 && host == VK_FORMAT_R8G8B8A8_UNORM) {
       dest_bytes = 4, source_bytes = 4;  // k_8_8_8_8 from an 8_8_8_8 target
     } else if (dest_format == 32 && host == VK_FORMAT_R16G16B16A16_SFLOAT) {
@@ -5455,7 +5480,42 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       f.vkCmdCopyImageToBuffer(cb, surface->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
     });
     std::vector<uint8_t> resolved;
-    if (ok && host_x * host_y > 1) {
+    if (ok && fixed_convert) {
+      // Each selected sample's word times 32/32767, no lower than -1, the samples summed in order, times 2^bias /
+      // samples; to half floats, or clamped to 0...1 and rounded to 8 bits; red and blue swapped when asked.
+      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
+      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
+      for (uint32_t y = 0; y < height; ++y) {
+        for (uint32_t x = 0; x < width; ++x) {
+          float value[4] = {};
+          for (uint32_t s = 0; s < sample_count; ++s) {
+            const uint32_t sample = first_sample + s;
+            const uint8_t* texel = samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
+                                              (sample >> 1) * scale_) * source_bytes;
+            for (uint32_t c = 0; c < 4; ++c) {
+              int16_t word;
+              std::memcpy(&word, texel + 2 * c, 2);
+              value[c] += std::max(float(word) * (32.0f / 32767.0f), -1.0f);
+            }
+          }
+          for (float& v : value) v *= factor;
+          if (dest_swap) std::swap(value[0], value[2]);
+          uint8_t element[8];
+          if (dest_format == 32) {
+            for (uint32_t c = 0; c < 4; ++c) {
+              const uint16_t half = FloatToHalf(value[c]);
+              std::memcpy(element + 2 * c, &half, 2);
+            }
+          } else {
+            for (uint32_t c = 0; c < 4; ++c) element[c] = uint8_t(std::floor(std::clamp(value[c], 0.0f, 1.0f) * 255.0f + 0.5f));
+          }
+          SwapElement(element, dest_bytes, dest_endian);
+          const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(uint32_t(y0) + y),
+                                                                      dest_pitch, dest_bytes == 8 ? 3 : 2));
+          if (address + dest_bytes <= mirror_bytes_) std::memcpy(physical_ + address, element, dest_bytes);
+        }
+      }
+    } else if (ok && host_x * host_y > 1) {
       // One texel a pixel: the selected sample, or the average of the selected samples (8-bit components rounded to
       // nearest, half floats averaged as floats); of a scaled sample, its top-left host pixel.
       const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
@@ -5501,7 +5561,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
         }
       }
     }
-    if (ok) {
+    if (ok && !fixed_convert) {
       const uint8_t* src = resolved.empty() ? static_cast<const uint8_t*>(readback.mapped) : resolved.data();
       const float scale = std::ldexp(1.0f, dest_bias);
       const uint32_t bpp_log2 = dest_bytes == 8 ? 3 : 2;
@@ -5878,7 +5938,10 @@ void VulkanRenderer::Invalidate(uint32_t base, uint32_t size) {
 
 bool VulkanRenderer::EnsureResolveImage(Resolved& r, VkFormat format, uint32_t pitch, uint32_t rows,
                                         VkImageUsageFlags usage) {
-  if (r.image.image && r.image.format == format && r.image.width >= pitch && r.image.height >= rows) return true;
+  if (r.image.image && r.image.format == format && r.image.width >= pitch && r.image.height >= rows &&
+      (r.image.usage & usage) == usage) {
+    return true;
+  }
   if (r.image.image && r.image.format != format) {
     // Another format: a spare if one is this one and large enough, the current one kept as a spare. The rectangle
     // left to write back was the other image's: it does not describe this one (Call of Duty: Black Ops resolves
@@ -6538,10 +6601,10 @@ bool VulkanRenderer::ScaleOnGpu(VkCommandBuffer cb, Image& image, VkImageLayout&
   return true;
 }
 
-std::vector<uint32_t> BuildFixed16ResolveShader(bool half_float);  // fixed16_shader.cpp
+std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode);  // fixed16_shader.cpp
 
-bool VulkanRenderer::Fixed16Pass(bool half_float) {
-  VkPipeline& pipeline = half_float ? half_resolve_pipeline_ : fixed16_pipeline_;
+bool VulkanRenderer::Fixed16Pass(Fixed16Mode mode) {
+  VkPipeline& pipeline = fixed16_pipelines_[mode];
   if (pipeline) return true;
   if (!DepthPass()) return false;  // its set layout and per-batch pools
   const Functions& f = device_.fn();
@@ -6557,7 +6620,7 @@ bool VulkanRenderer::Fixed16Pass(bool half_float) {
       return Fail("fixed16 resolve pipeline layout");
     }
   }
-  const std::vector<uint32_t> code = BuildFixed16ResolveShader(half_float);
+  const std::vector<uint32_t> code = BuildFixed16ResolveShader(mode);
   VkShaderModuleCreateInfo module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
   module_info.codeSize = code.size() * 4;
   module_info.pCode = code.data();

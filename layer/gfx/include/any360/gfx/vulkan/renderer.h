@@ -106,6 +106,7 @@ struct RendererStats {
   uint32_t resolves_on_gpu = 0, resolves_read_back = 0, resolves_depth = 0;  // kinds of resolves among them
   uint32_t resolves_biased_on_gpu = 0;  // GPU resolves with an exponent bias (ScaleOnGpu)
   uint32_t resolves_fixed16_on_gpu = 0;  // k_16_16_16_16 resolves converted on the GPU (Fixed16OnGpu)
+  uint32_t resolves_fixed16_converted = 0;  // among them, to k_16_16_16_16_FLOAT or k_8_8_8_8 textures
   uint32_t resolves_superseded = 0;  // resolves kept on the GPU the CPU wrote over before they were written back
   uint32_t resolve_write_backs = 0;  // GPU resolves written into guest memory later (read by a texture otherwise)
   uint32_t resolve_read_waits = 0;   // texture reads of memory a resolve still writes: waited for that resolve's batch
@@ -879,8 +880,18 @@ class VulkanRenderer : public gfx::Renderer {
   VkPipeline scale_pipeline_ = VK_NULL_HANDLE;
   // k_16_16_16_16 targets resolved to k_16_16_16_16 textures on the GPU (fixed16_shader.cpp): the depth copy's set
   // layout (a sampled image, a storage image), when the device stores R16G16B16A16_UNORM in storage images.
-  // `half_float`: its variant resolving a half-float target into a half-float image with the bias, in one pass.
-  bool Fixed16Pass(bool half_float = false);
+  // The modes: a half-float target into a half-float image with the bias, in one pass; a k_16_16_16_16 target into a
+  // k_16_16_16_16_FLOAT image (half floats) or a k_8_8_8_8 one (8-bit unorm, red and blue swapped or not), converted
+  // as the reference's resolve converts it.
+  enum Fixed16Mode : uint32_t {
+    kFixed16ToUnorm16,
+    kHalfToHalf,
+    kFixed16ToHalf,
+    kFixed16ToUnorm8,
+    kFixed16ToUnorm8Swapped,
+    kFixed16Modes
+  };
+  bool Fixed16Pass(Fixed16Mode mode);
   // The compute pass averaging a 2x surface's two layers into a resolve image (the depth copy's set and pipeline
   // layouts): half-float, or any format ViewsResolveFormat takes (`any_format`).
   bool ViewsResolvePass(bool any_format);
@@ -892,8 +903,7 @@ class VulkanRenderer : public gfx::Renderer {
   std::map<VkFormat, bool> views_resolve_formats_;  // ViewsResolveFormat's answers
   bool fixed16_storage_ = false;
   VkPipelineLayout fixed16_pipeline_layout_ = VK_NULL_HANDLE;
-  VkPipeline fixed16_pipeline_ = VK_NULL_HANDLE;
-  VkPipeline half_resolve_pipeline_ = VK_NULL_HANDLE;  // Fixed16Pass(true)
+  VkPipeline fixed16_pipelines_[kFixed16Modes] = {};
   static constexpr uint32_t kDepthSets = 64;
   uint32_t depth_sets_ = 0;
   std::map<uint32_t, Resolved> resolved_;
@@ -916,9 +926,11 @@ class VulkanRenderer : public gfx::Renderer {
   static constexpr uint64_t kReadBackMaxBytes = 256 * 1024;
   // `format`: the resolve image's format, the destination's bytes as a texture reads them (B8G8R8A8 for an 8-bit
   // resolve with the red/blue swap: the blit places each component, the texture copies the bytes as they are).
+  // `swap_red_blue`: a k_16_16_16_16 target converted to R8G8B8A8 writes red and blue swapped, the same bytes.
   bool ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint32_t width, uint32_t height, uint32_t sample_x,
                     uint32_t sample_y, uint32_t dest_base, uint32_t dest_pitch, uint32_t dest_endian, VkFormat format,
-                    int32_t dest_dx = 0, int32_t dest_dy = 0, bool fill_half_pixel = false, int32_t bias = 0);
+                    int32_t dest_dx = 0, int32_t dest_dy = 0, bool fill_half_pixel = false, int32_t bias = 0,
+                    bool swap_red_blue = false);
   std::set<uint32_t> front_buffers_;  // bases swapped as front buffers: resolves there are always read back
   void ReadsGuestMemory(uint32_t address, uint32_t bytes);
   VkQueryPool timestamps_ = VK_NULL_HANDLE;  // four a batch: start, end, its upload's start, end

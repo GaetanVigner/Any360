@@ -255,7 +255,10 @@ TextureFetch TextureFetch::Parse(const uint32_t d[6]) {
   } else if (f.dimension == 0) {  // 1D
     f.width = (d[2] & 0xFFFFFF) + 1, f.height = 1, f.depth = 1;
   } else {
-    f.width = (d[2] & 0x1FFF) + 1, f.height = ((d[2] >> 13) & 0x1FFF) + 1, f.depth = (d[2] >> 26) + 1;
+    // Layers only when word 1 says the texture is stacked (bit 10): the stack depth of a plain 2D texture is ignored,
+    // as the reference does.
+    f.width = (d[2] & 0x1FFF) + 1, f.height = ((d[2] >> 13) & 0x1FFF) + 1;
+    f.depth = f.dimension == 1 && !((d[1] >> 10) & 1) ? 1 : (d[2] >> 26) + 1;
   }
   if (f.dimension == 3) f.depth = 6;  // cube: six faces, laid out as stacked slices
   f.swizzle = (d[3] >> 1) & 0xFFF;
@@ -282,19 +285,27 @@ uint32_t PackedMipLevel(uint32_t width, uint32_t height) {
   return log2_size > 4 ? log2_size - 4 : 0;
 }
 
-// Where a packed level lies in the mip tail's 32x32 tile, in blocks (texture_util::GetPackedMipOffset for 2D).
-void PackedMipOffset(uint32_t width, uint32_t height, uint32_t block_size, uint32_t block_rows, uint32_t level, uint32_t& x,
-                     uint32_t& y) {
+// Where a packed level lies in the mip tail's 32x32 tile, in blocks (texture_util::GetPackedMipOffset): the levels
+// under 4 texels along the packing axis of a 3D texture deeper than it is wide go along z, 4 slices a level.
+void PackedMipOffset(uint32_t width, uint32_t height, uint32_t depth, bool volume, uint32_t block_size, uint32_t block_rows,
+                     uint32_t level, uint32_t& x, uint32_t& y, uint32_t& z) {
   const uint32_t log2_width = Log2Ceil(width), log2_height = Log2Ceil(height);
   const uint32_t log2_size = std::min(log2_width, log2_height);
   const uint32_t tail_base = log2_size > 4 ? log2_size - 4 : 0, packed = level - tail_base;
+  z = 0;
   if (packed < 3) {
     x = log2_width > log2_height ? 0 : 16u >> packed;
     y = log2_width > log2_height ? 16u >> packed : 0;
-  } else if (log2_width > log2_height) {
-    x = (1u << (log2_width - tail_base)) >> (packed - 2), y = 0;
   } else {
-    x = 0, y = (1u << (log2_height - tail_base)) >> (packed - 2);
+    if (log2_width > log2_height) {
+      x = (1u << (log2_width - tail_base)) >> (packed - 2), y = 0;
+    } else {
+      x = 0, y = (1u << (log2_height - tail_base)) >> (packed - 2);
+    }
+    if (volume && x + y < 4) {
+      const uint32_t log2_depth = Log2Ceil(depth);
+      z = log2_depth > 1 + packed ? (log2_depth - packed) * 4 : 4;
+    }
   }
   x /= block_size, y /= block_rows;
 }
@@ -302,51 +313,62 @@ void PackedMipOffset(uint32_t width, uint32_t height, uint32_t block_size, uint3
 // Where a level's texels are in guest memory (texture_util::GetGuestTextureLayout): the base level at the base
 // address with the fetch constant's pitch; levels 1 and up one after the other at the mip address, each sized from
 // the base rounded to powers of two; rows and columns aligned to 32 blocks, slices to 4 KB; the levels whose shorter
-// side is 16 texels or less packed into the tail level's tile at their own offsets.
+// side is 16 texels or less packed into the tail level's tile at their own offsets. A 3D texture's levels each hold
+// the base's depth aligned to 4 in z slices (the level's own depth used, the rest unused), the whole aligned to 4 KB.
 struct Placement {
-  uint32_t address = 0, pitch_blocks = 0, row_pitch = 0, slice_stride = 0, x = 0, y = 0;
+  uint32_t address = 0, pitch_blocks = 0, row_pitch = 0, slice_stride = 0, x = 0, y = 0, z = 0;
+  uint32_t z_rows = 0;      // a 3D level's block rows a z slice (tile-aligned): the 3D tiling's height
+  uint32_t level_bytes = 0;  // the stored level, every slice: where the next one starts
+  uint32_t extent_bytes = 0;  // what the level's data spans from its address
 };
 
 Placement Place(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level) {
   const uint32_t bs = info.block_size, bsh = info.block_rows(), bpb = info.block_bytes;
   const uint32_t packed_level = t.packed_mips ? PackedMipLevel(t.width, t.height) : UINT32_MAX;
+  const bool volume = t.dimension == 2;
   auto layout = [&](Placement& p, uint32_t stored, bool base) {
     const uint32_t row_texels = base ? std::max(t.pitch, t.width) : std::max((1u << Log2Ceil(t.width)) >> stored, 1u);
     const uint32_t rows = base ? t.height : std::max((1u << Log2Ceil(t.height)) >> stored, 1u);
     p.pitch_blocks = (row_texels + bs - 1) / bs;
     p.row_pitch = t.tiled ? ((p.pitch_blocks + 31) & ~31u) * bpb : (p.pitch_blocks * bpb + 255) & ~255u;
     const uint32_t stride_rows = ((rows + bsh - 1) / bsh + 31) & ~31u;
+    p.z_rows = stride_rows;
     p.slice_stride = (((p.pitch_blocks + 31) & ~31u) * bpb * stride_rows + 4095) & ~4095u;
     if (!t.tiled) p.slice_stride = std::max(p.slice_stride, (p.row_pitch * stride_rows + 4095) & ~4095u);
+    p.level_bytes = p.slice_stride * t.slices();
     // A 3D texture's z slices are packed at the row pitch times the tile-aligned rows (the whole volume, its depth
     // aligned to 4, is what aligns to 4 KB); stacked layers and cube faces each align.
-    if (t.dimension == 2) p.slice_stride = (t.tiled ? ((p.pitch_blocks + 31) & ~31u) * bpb : p.row_pitch) * stride_rows;
+    if (volume) {
+      p.slice_stride = (t.tiled ? ((p.pitch_blocks + 31) & ~31u) * bpb : p.row_pitch) * stride_rows;
+      p.level_bytes = (p.slice_stride * ((t.depth + 3) & ~3u) + 4095) & ~4095u;
+    }
   };
   Placement p;
   if (level == 0) {
     p.address = t.base;
     layout(p, 0, true);
-    if (packed_level == 0) PackedMipOffset(t.width, t.height, bs, bsh, 0, p.x, p.y);
-    return p;
-  }
-  p.address = t.mip_address;
-  const uint32_t stored = std::min(level, packed_level);
-  if (stored > 0) {
+    if (packed_level == 0) PackedMipOffset(t.width, t.height, t.depth, volume, bs, bsh, 0, p.x, p.y, p.z);
+  } else {
+    p.address = t.mip_address;
+    const uint32_t stored = std::min(level, packed_level);
     for (uint32_t i = 1; i < stored; ++i) {
       Placement before;
       layout(before, i, false);
-      p.address += before.slice_stride * t.slices();
+      p.address += before.level_bytes;
     }
+    layout(p, stored, false);
+    if (level >= packed_level) PackedMipOffset(t.width, t.height, t.depth, volume, bs, bsh, level, p.x, p.y, p.z);
   }
-  layout(p, stored, false);
-  if (level >= packed_level) PackedMipOffset(t.width, t.height, bs, bsh, level, p.x, p.y);
+  // A 3D level spans its z slices from its first (tiled: in groups of 4); other textures, every slice at its stride.
+  const uint32_t z_end = p.z + t.level_slices(level);
+  p.extent_bytes = volume ? p.slice_stride * (t.tiled ? (z_end + 3) & ~3u : z_end) : p.slice_stride * t.slices();
   return p;
 }
 
 }  // namespace
 
 void TextureFetch::Levels(uint32_t& first, uint32_t& last) const {
-  const uint32_t size_levels = Log2Floor(std::max(width, height));
+  const uint32_t size_levels = Log2Floor(std::max({width, height, dimension == 2 ? depth : 1u}));
   first = 0, last = 0;
   if (mip_address) {
     first = std::min(mip_min, size_levels);
@@ -362,7 +384,7 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
   const uint32_t bs = info->block_size, bsh = info->block_rows(), bpb = info->block_bytes;
   const uint32_t bpb_log2 = uint32_t(std::countr_zero(bpb));
   const uint32_t bw = (std::max(t.width >> level, 1u) + bs - 1) / bs, bh = (std::max(t.height >> level, 1u) + bsh - 1) / bsh;
-  const uint32_t slices = t.slices();
+  const uint32_t slices = t.level_slices(level);
   const size_t slice_bytes = size_t(bw) * bh * bpb;
   blocks.resize(slice_bytes * slices);  // every block is written below (zero past guest memory)
   if (!p.address) return error = "texture level " + std::to_string(level) + " without an address", false;
@@ -427,7 +449,7 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
     for (uint32_t s = 0; s < slices; ++s) {
       for (uint32_t y = 0; y < bh; ++y) {
         uint8_t* row = &blocks[s * slice_bytes + size_t(y) * row_bytes];
-        const uint32_t start = p.address + s * p.slice_stride + (y + p.y) * p.row_pitch + p.x * bpb;
+        const uint32_t start = p.address + (s + p.z) * p.slice_stride + (y + p.y) * p.row_pitch + p.x * bpb;
         uint32_t i = 0;
         if ((start & 3) == 0) {
           for (; i + 16 <= row_bytes && uint64_t(start) + i + 16 <= mirror_bytes_; i += 16) {
@@ -444,8 +466,8 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
       for (uint32_t x = 0; x < bw; ++x) {
         uint32_t offset;
         if (t.dimension == 2 && t.tiled) {
-          offset = uint32_t(TiledOffset3D(int32_t(x + p.x), int32_t(y + p.y), int32_t(s), p.pitch_blocks,
-                                          (t.height + bsh - 1) / bsh, bpb_log2));
+          offset = uint32_t(TiledOffset3D(int32_t(x + p.x), int32_t(y + p.y), int32_t(s + p.z), p.pitch_blocks, p.z_rows,
+                                          bpb_log2));
         } else {
           offset = s * p.slice_stride + (t.tiled ? uint32_t(TiledOffset2D(int32_t(x + p.x), int32_t(y + p.y), p.pitch_blocks, bpb_log2))
                                                  : (y + p.y) * p.row_pitch + (x + p.x) * bpb);
@@ -648,7 +670,7 @@ bool TextureCache::DecodeRGBA8(const uint32_t fetch[6], uint32_t level, uint32_t
   if (!LoadLevel(t, *info, level, blocks, error)) return false;
   width = std::max(t.width >> level, 1u), height = std::max(t.height >> level, 1u);
   // Every slice (cube face, stacked layer, 3D z slice), one under the other.
-  const uint32_t slices = t.slices(), slice_height = height, slice_block_rows = (height + 3) / 4;
+  const uint32_t slices = t.level_slices(level), slice_height = height, slice_block_rows = (height + 3) / 4;
   height *= slices;
   pixels.assign(size_t(width) * height, 0xFF000000u);
   const VkFormat f = info->format;
@@ -874,11 +896,10 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
   // The levels, and a hash of the guest memory each spans (a level's slices at its stride, the packed tail's tile).
   uint32_t first_level, last_level;
   t.Levels(first_level, last_level);
-  if (volume && last_level) return error = "3D texture mip levels (not yet)", VK_NULL_HANDLE;
   uint32_t span_begin = UINT32_MAX, span_end = 0;
   for (uint32_t level = first_level; level <= last_level; ++level) {
     const Placement p = Place(t, *info, level);
-    const uint64_t bytes = uint64_t(p.slice_stride) * t.slices();
+    const uint64_t bytes = p.extent_bytes;
     if (!p.address || p.address + bytes > mirror_bytes_) return error = "texture outside the mirrored memory", VK_NULL_HANDLE;
     span_begin = std::min(span_begin, p.address);
     span_end = std::max(span_end, uint32_t(p.address + bytes));
@@ -1035,7 +1056,7 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
     const auto hash_start = std::chrono::steady_clock::now();
     for (uint32_t level = first_level; level <= last_level; ++level) {
       const Placement p = Place(t, *info, level);
-      hash = hash * 0x100000001B3ull ^ HashMemory(physical_ + p.address, size_t(uint64_t(p.slice_stride) * t.slices()));
+      hash = hash * 0x100000001B3ull ^ HashMemory(physical_ + p.address, p.extent_bytes);
     }
     ns_hash_ += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - hash_start).count());
   }
@@ -1172,7 +1193,7 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
       VkBufferImageCopy region{};
       region.bufferOffset = blocks.size();
       region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, layers};
-      region.imageExtent = {std::max(t.width >> level, 1u), std::max(t.height >> level, 1u), image_depth};
+      region.imageExtent = {std::max(t.width >> level, 1u), std::max(t.height >> level, 1u), std::max(image_depth >> level, 1u)};
       regions.push_back(region);
       blocks.insert(blocks.end(), level_blocks.begin(), level_blocks.end());
       blocks.resize((blocks.size() + 15) & ~size_t(15));  // offsets aligned for any texel size

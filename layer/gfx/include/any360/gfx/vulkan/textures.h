@@ -78,6 +78,8 @@ struct TextureFetch {
   void Levels(uint32_t& first, uint32_t& last) const;
   // Slices of a 2D array or cube (1 for others).
   uint32_t slices() const { return dimension != 0 ? depth : 1; }  // stacked layers, cube faces or 3D z slices
+  // The slices of a level: a 3D texture's z slices halve with each level, as its width and height do.
+  uint32_t level_slices(uint32_t level) const { return dimension == 2 ? std::max(depth >> level, 1u) : slices(); }
 };
 
 class TextureCache {

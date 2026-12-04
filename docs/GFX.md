@@ -968,3 +968,41 @@ cull back draws it), and a 2x MSAA pass drawn as views (a tessellated rectangle 
 samples covers the same samples as the plain draw: the evaluation stage takes the view's offset). NVIDIA and Radeon
 give the same pixel counts in every case. Not covered: discrete triangle and quad patches, immediate indices;
 strips and fans are not tessellated (as in the reference).
+
+### k_16_16_16_16 resolves to half-float and 8-bit textures, 3D mip levels, unstacked 2D (2026-12-04)
+
+Split/Second's main menu drew its 3D background magenta, garbled and repeated 2x2: three paths were refused.
+
+**Resolves from a k_16_16_16_16 target** (held as R16G16B16A16_SNORM, a 32nd of the guest's -32...32) to a
+k_16_16_16_16_FLOAT texture (format 32: its HDR, bloom and luminance chain, 1280x672 down to 8x8, 203 a run) and to a
+k_8_8_8_8 texture with the red/blue swap (format 6, 1280x672). They are converted as the reference's resolve shaders
+do (`resolve_full_64bpp_cs`, `resolve_full_32bpp_cs`, decompiled from its SPIR-V): each sample's 16-bit word times
+32/32767, no lower than -1; the selected samples summed in order, times 2^bias / samples; then `packHalf2x16`, or
+clamped to 0...1 and rounded to 8 bits (`* 255 + 0.5`), red and blue swapped (`.zyxw`) when the destination asks. On
+the GPU it is the k_16_16_16_16 compute pass (`fixed16_shader.cpp`) in three more modes (`Fixed16Mode`): to an
+R16G16B16A16_SFLOAT image, or to an R8G8B8A8_UNORM image with red and blue swapped in the shader (the bytes a
+B8G8R8A8 image would hold: R8G8B8A8 storage is core, B8G8R8A8 is not). The resolves the GPU path does not take (one
+sample of a 2x pixel, a swapped half-float destination) are converted the same way on the CPU. A resolve image
+reused at the same address is grown again when it lacks the usage the pass needs (an 8-bit resolve there before had
+no storage usage).
+
+**3D textures with mip levels** (texture 11, 189 draws a run), laid out as `texture_util::GetGuestTextureLayout`
+does: the level count from the longest of width, height and depth; each level's z slices half the one above's; a
+mip level holds the base's depth (aligned to 4) in z slices of its own row pitch times its tile-aligned rows, aligned
+to 4 KB, the levels one after the other from the mip address; the 3D tiling's height is the level's tile-aligned
+rows; levels in the packed tail at their x / y offsets, and, for a 3D texture deeper than it is wide, at z offsets
+(`GetPackedMipOffset`).
+
+**2D textures with a stack depth but not stacked** (fetch constant word 1, bit 10, clear) have one layer, as in the
+reference (the stack depth was read whatever the bit said).
+
+Not done: Split/Second's 1280x672 depth texture (k_24_8_FLOAT) is stacked, two layers, over a GPU depth resolve of
+1280x256 at its base: a texture of several layers uses GPU sources only when every layer has one of its full height,
+so it is read from guest memory (39 times in the main menu capture; 30 before, when fewer draws were made). Whether
+the title's two layers and 672 rows come from resolves the cache could join is left to a later step.
+
+Tests (`gfx_render_tests`): "k_16_16_16_16 resolves to k_16_16_16_16_FLOAT and k_8_8_8_8" compares every value with
+the reference's formula from the target's own words (formats 32, 6, 6 swapped; 1x, 2x averaged on the GPU, 2x one
+sample on the CPU; biases -6, 0, 1; a gradient, and a colour with values under -1 and between -1 and 0); "3D texture
+mip levels (linear)" and "(tiled, packed)" sample each level alone; "2D textures with a stack depth, not stacked".
+Archived in `docs/perf/archive/2026-12-04-gfx-fixed16-convert-3d-mips/`.

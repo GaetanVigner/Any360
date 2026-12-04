@@ -1,0 +1,74 @@
+sys_object_tests: 0 failing checks
+sys_input_tests: 0 failing checks
+sys_png_tests: 0 failing checks
+sys_net_tests: 0 failing checks
+gfx_cp_tests: 0 failing checks
+gfx_flat_key_map_tests: 0 failing checks
+gfx_recipe_store_tests: 0 failing checks
+gfx_patch_tests: 0 failing checks
+gfx_shader_tests: 0 failing checks
+gfx_vulkan_tests: 0 failing checks
+gfx_render_tests: 0 failing checks
+gfx_overlay_tests: 1059 checks, 0 failing checks
+gfx_render_tests: 0 failing checks
+gfx_render_tests: 0 failing checks
+gfx_render_tests: 0 failing checks
+gfx_render_tests: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+any360_bench: 0 failing checks
+gfx_render_tests: 0 failing checks
+gfx_vulkan_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_render_tests: validation layer on NVIDIA GeForce RTX 5070 Ti , 0 validation messages
+gfx_resource_tests: validation layer on NVIDIA, 0 validation messages
+gfx_overlay_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_texture_watch_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_present_queue_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_render_tests with D32S8 depth: validation layer on NVIDIA, 0 validation messages
+any360_bench city: validation layer on NVIDIA, 0 validation messages
+any360_bench msaa --samples 2: validation layer on NVIDIA, 0 validation messages
+any360_bench msaa --samples 4: validation layer on NVIDIA, 0 validation messages
+any360_bench xma: validation layer on NVIDIA, 0 validation messages
+any360_bench stream: validation layer on NVIDIA, 0 validation messages
+any360_bench jobs: validation layer on NVIDIA, 0 validation messages
+any360_bench hdr: validation layer on NVIDIA, 0 validation messages
+any360_bench hdr --hdr-format 16: validation layer on NVIDIA, 0 validation messages
+any360_bench records: validation layer on NVIDIA, 0 validation messages
+any360_bench city --memexport: validation layer on NVIDIA, 0 validation messages
+gfx_vulkan_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_render_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_resource_tests: validation layer on Radeon, 0 validation messages
+gfx_overlay_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_texture_watch_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_present_queue_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_render_tests with D32S8 depth: validation layer on Radeon, 0 validation messages
+any360_bench city: validation layer on Radeon, 0 validation messages
+any360_bench msaa --samples 2: validation layer on Radeon, 0 validation messages
+any360_bench msaa --samples 4: validation layer on Radeon, 0 validation messages
+any360_bench xma: validation layer on Radeon, 0 validation messages
+any360_bench stream: validation layer on Radeon, 0 validation messages
+any360_bench jobs: validation layer on Radeon, 0 validation messages
+any360_bench hdr: validation layer on Radeon, 0 validation messages
+any360_bench hdr --hdr-format 16: validation layer on Radeon, 0 validation messages
+any360_bench records: validation layer on Radeon, 0 validation messages
+any360_bench city --memexport: validation layer on Radeon, 0 validation messages
+host_rexglue_tests: 0 failing checks
+host_players_tests: 0 failing checks
+host_system_tests: 0 failing checks
+host_diagnostics_tests: 0 failing checks
+host_hotkeys_tests: 43 checks, 0 failing checks
+host_keyboard_tests: 25 checks, 0 failing checks
+host_xdk_sides_tests: 6 bench calls ran the replacement again, 0 failing checks
+xma_tests: 0 failing checks
+xma_encoder_tests: 0 failing checks
+xma_voices_tests: 0 failing checks
+test_frame_lows: 0 failing checks
+test_ppc_translate: 0 failing checks
+test_ppc_discover: 0 failing checks
