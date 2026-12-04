@@ -641,12 +641,18 @@ class VulkanRenderer : public gfx::Renderer {
     VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
     uint32_t pitch = 0, endian = 0, x = 0, y = 0, width = 0, height = 0;  // the last resolve's rectangle
     bool stale = false;    // guest memory lacks it (a resolve kept on the GPU only)
-    std::atomic<bool> pending{false};  // its write into guest memory is recorded in a batch, done when it has run
-    uint32_t pending_batch = 0;        // that batch
-    // What guest memory holds of this destination: the Signature of the last write-back that landed there (0: none).
-    // A late read (late_resolve_reads) is only right when it is this resolve's: a destination two resolves share in
-    // a frame (Call of Duty: Black Ops's shadow depth, then its colour grading table) holds the other one's texels.
-    std::atomic<uint64_t> landed{0};
+    // The state of its writes into guest memory, shared with the write-backs queued in batches (the completion
+    // thread sets it once a batch has run, also after this destination was superseded and erased).
+    struct WriteBackState {
+      std::atomic<bool> pending{false};  // a write into guest memory is recorded in a batch, done when it has run
+      // What guest memory holds of this destination: the Signature of the last write-back that landed there (0:
+      // none). A late read (late_resolve_reads) is only right when it is this resolve's: a destination two resolves
+      // share in a frame (Call of Duty: Black Ops's shadow depth, then its colour grading table) holds the other
+      // one's texels.
+      std::atomic<uint64_t> landed{0};
+    };
+    std::shared_ptr<WriteBackState> write_back = std::make_shared<WriteBackState>();
+    uint32_t pending_batch = 0;  // the batch of the write pending
     uint64_t Signature() const {
       return (uint64_t(image.format) * 0x9E3779B97F4A7C15ull) ^ (uint64_t(pitch) << 48 | uint64_t(width) << 32 |
                                                                   uint64_t(height) << 16 | (x ^ y << 8));
@@ -685,7 +691,7 @@ class VulkanRenderer : public gfx::Renderer {
   void RetireResolveImage(Image& image);
   struct PendingWriteBack {
     Buffer buffer;
-    Resolved* resolved;
+    std::shared_ptr<Resolved::WriteBackState> state;
     uint32_t base, x, y, width, height, pitch, endian, element;
     bool depth, float24;
     uint64_t signature;  // the resolve's Signature when queued

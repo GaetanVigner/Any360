@@ -1243,6 +1243,62 @@ int main(int argc, char** argv) {
       SetBig(rect + 8 * 2, Bits(float(kSize)));
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
     }
+    // An image of its own whose write-back is still queued in the open batch, superseded by the image above when its
+    // band is resolved again (joined): the write-back lands when the batch completes, after the entry is gone, and
+    // must not touch it (a use after free on the completer thread: SmackDown vs. Raw 2009's match start). Band 2 is
+    // resolved alone (green, read back), band 1 (red) makes the image above, band 2 again (blue) joins it, all in one
+    // batch; guest memory ends with red then blue.
+    {
+      constexpr uint32_t kWide = 64, kBand = 32;
+      const uint32_t rect = kVertices + 0x800, band = 0x1C0000, band_bytes = kWide * kBand * 4;
+      const float rv[3][2] = {{0, 0}, {float(kWide), 0}, {float(kWide), float(kBand)}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect + 8 * i, Bits(rv[i][0]));
+        SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+      }
+      std::memset(g_memory + band, 0xCD, 2 * band_bytes);
+      const vk::SurfaceKey key{0, kWide, 0, 0};
+      const float green[4] = {0, 1, 0, 1}, red[4] = {1, 0, 0, 1}, blue[4] = {0, 0, 1, 1};
+      const uint32_t write_backs_before = renderer.stats().resolve_write_backs;
+      s.Put({Type0(0x2000, 2), kWide, 0u << 16 | 0});  // RB_SURFACE_INFO pitch 64, RB_COLOR_INFO k_8_8_8_8
+      s.Put({Type0(0x2080, 3), 0, 0, 512u << 16 | kWide});
+      s.Put({Type0(0x200E, 2), 0, 512u << 16 | kWide});
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});  // vf0: the copy rectangle
+      s.Run();
+      const auto resolve = [&](uint32_t base, uint32_t rows) {
+        s.Put({Type0(0x2318, 4), 0u, base, kWide | rows << 16, 6u << 7});  // k_8_8_8_8, no swap
+        s.Reg(0x2208, 6);
+        s.DrawAuto(8, 3);
+        s.Reg(0x2208, 4);
+        s.Run();
+      };
+      CHECK(renderer.ClearColor(key, green));
+      resolve(band + band_bytes, kBand);
+      CHECK(renderer.ClearColor(key, red));
+      resolve(band, 2 * kBand);
+      CHECK(renderer.ClearColor(key, blue));
+      resolve(band + band_bytes, kBand);
+      renderer.Flush();
+      renderer.WaitIdle();
+      CHECK(renderer.WriteBackForTools(band));
+      renderer.Flush();
+      renderer.WaitIdle();
+      uint32_t wrong = 0;
+      for (uint32_t y = 0; y < 2 * kBand; y += 3) {
+        for (uint32_t x = 0; x < kWide; x += 5) {
+          uint32_t texel;
+          std::memcpy(&texel, g_memory + band + vk::TiledOffset2D(int32_t(x), int32_t(y), kWide, 2), 4);
+          wrong += texel != (y < kBand ? Rgba(255, 0, 0, 255) : Rgba(0, 0, 255, 255));
+        }
+      }
+      const uint32_t write_backs = renderer.stats().resolve_write_backs - write_backs_before;
+      std::printf("gfx_render_tests: a queued write-back of an image superseded in its batch: %u write-backs, %u texels wrong\n",
+                  write_backs, wrong);
+      CHECK(wrong == 0 && write_backs >= 2);
+      SetBig(rect + 8 * 1, Bits(float(kSize)));
+      SetBig(rect + 8 * 2, Bits(float(kSize)));
+      SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+    }
     // Drawn into a k_8_8_8_8_GAMMA target, resolved with the target's format set to k_8_8_8_8: the same EDRAM
     // bytes. Call of Duty: Black Ops resolves its scene this way; read from an empty surface before, it was black.
     {
@@ -2447,7 +2503,8 @@ int main(int argc, char** argv) {
   // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 15 && stats.resolves == 90);
+  // Resolves: 90, and the superseded write-back check's three (93).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 15 && stats.resolves == 93);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

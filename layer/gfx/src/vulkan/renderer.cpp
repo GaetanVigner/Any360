@@ -415,13 +415,13 @@ bool VulkanRenderer::Initialize() {
   textures_->SetBeforeMemoryRead([this](uint32_t begin, uint32_t end) {
     ApplyCpuWrites();  // a resolve the title has since written over is not written back
     for (auto& [base, r] : resolved_) {
-      if (!r.stale && !r.pending) continue;
+      if (!r.stale && !r.write_back->pending) continue;
       const uint32_t element = ResolveElementBytes(r.image.format);
       const uint64_t bytes = uint64_t(r.pitch) * ((r.y + r.height + 31) & ~31u) * element;
       if (base < end && begin < base + bytes) {
         // Late: the texture reads what memory holds, this resolve of a frame or so before, while its new write lands
         // once its batch has run. Only when memory holds this resolve: else it waits as below.
-        if (late_resolve_reads_ && r.landed.load(std::memory_order_acquire) == r.Signature()) {
+        if (late_resolve_reads_ && r.write_back->landed.load(std::memory_order_acquire) == r.Signature()) {
           if (r.stale) QueueWriteBack(base, r);
           continue;
         }
@@ -5700,7 +5700,7 @@ void VulkanRenderer::ApplyCpuWrites() {
       // The title's own data is there now: the copy kept on the GPU is not written back, nor read in its place.
       r.stale = false;
       r.x = r.y = r.width = r.height = 0;
-      r.landed.store(0, std::memory_order_relaxed);
+      r.write_back->landed.store(0, std::memory_order_relaxed);
       if (textures_) textures_->DropGpuSources(base, base + 1);
       ++stats_.resolves_superseded;
       break;
@@ -5881,7 +5881,7 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
   r.stale = false;
   ++stats_.resolve_write_backs;
   PendingWriteBack w{};
-  w.resolved = &r;
+  w.state = r.write_back;
   w.base = base, w.x = r.x, w.y = r.y, w.width = r.width, w.height = r.height, w.pitch = r.pitch, w.endian = r.endian;
   w.depth = r.image.format == VK_FORMAT_R32_SFLOAT;
   w.float24 = r.float24;
@@ -5984,7 +5984,7 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
   if (sampled == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   }
-  r.pending = true;
+  r.write_back->pending = true;
   r.pending_batch = current_;
   batch().write_backs.push_back(w);
   return true;
@@ -6056,8 +6056,8 @@ void VulkanRenderer::FinishWriteBacks(Batch& b) {
     CountSwapped(g_swapped.write_backs, uint64_t(w.width) * w.height * element);
     if (textures_) textures_->QueueMemoryChanged(w.base, w.base + w.pitch * ((w.y + w.height + 31) & ~31u) * element);
     GuestMemoryWritten(w.base, w.base + w.pitch * ((w.y + w.height + 31) & ~31u) * element);
-    w.resolved->landed.store(w.signature, std::memory_order_release);
-    w.resolved->pending = false;
+    w.state->landed.store(w.signature, std::memory_order_release);
+    w.state->pending = false;
     ReleaseReadback(w.buffer);
   }
   b.write_backs.clear();

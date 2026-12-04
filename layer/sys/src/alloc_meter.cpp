@@ -109,6 +109,9 @@ AllocCounts ProcessAllocations() {
 }
 }  // namespace any360::sys
 
+// ANY360_ALLOC_METER_NO_OPERATORS: the counting API without the global operators (AddressSanitizer builds, whose
+// runtime defines them).
+#if !defined(ANY360_ALLOC_METER_NO_OPERATORS)
 void* operator new(std::size_t size) { return Allocate(size); }
 void* operator new[](std::size_t size) { return Allocate(size); }
 void* operator new(std::size_t size, const std::nothrow_t&) noexcept {
@@ -154,3 +157,4 @@ void operator delete(void* p, std::size_t, std::align_val_t) noexcept { FreeAlig
 void operator delete[](void* p, std::size_t, std::align_val_t) noexcept { FreeAligned(p); }
 void operator delete(void* p, std::align_val_t, const std::nothrow_t&) noexcept { FreeAligned(p); }
 void operator delete[](void* p, std::align_val_t, const std::nothrow_t&) noexcept { FreeAligned(p); }
+#endif  // !ANY360_ALLOC_METER_NO_OPERATORS
