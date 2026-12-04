@@ -39,6 +39,10 @@ int main() {
   // FFmpeg built with its x86 assembly: its DSP code sees the processor's SIMD (unless switched off on purpose).
   if (!std::getenv("ANY360_XMA_NO_SIMD")) CHECK(XmaFrameDecoder::SimdFlags() != 0);
 #endif
+  // By default (no ANY360_XMA_SIMD=full) FFmpeg uses SSE at most: no AVX, AVX2, FMA, XOP or AVX-512.
+  if (const char* level = std::getenv("ANY360_XMA_SIMD"); !level || std::strcmp(level, "full") != 0) {
+    CHECK((XmaFrameDecoder::SimdFlags() & XmaFrameDecoder::kWideSimdFlags) == 0);
+  }
   std::printf("xma_tests: FFmpeg SIMD flags 0x%X\n", unsigned(XmaFrameDecoder::SimdFlags()));
 
   XmaDecoder decoder;
