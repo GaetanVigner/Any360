@@ -1297,6 +1297,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   // size are read per system.
   rex::Runtime* const runtime_for_window = rex::Runtime::instance();
   rex::ui::Window* const title_window = runtime_for_window ? runtime_for_window->display_window() : nullptr;
+  ShowVersionInWindowTitle();
   if (!title_window) {
     // Tool mode (tests, tools): no window, frames rendered and not presented.
     if (options.log) options.log("Any360: the runtime has no display window; frames are rendered, not presented");

@@ -5,6 +5,8 @@
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
+#include <rex/runtime.h>
+#include <rex/ui/window.h>
 
 #include <algorithm>
 #include <chrono>
@@ -169,8 +171,21 @@ std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std
   return unique;
 }
 
+void ShowVersionInWindowTitle() {
+  rex::Runtime* const runtime = rex::Runtime::instance();
+  rex::ui::Window* const window = runtime ? runtime->display_window() : nullptr;
+  if (!window) return;
+  const std::string tag = " | Any360 " + any360::sys::VersionText();
+  window->app_context().CallInUIThread([window, tag] {
+    const std::string& title = window->GetTitle();
+    if (title.find(" | Any360 ") == std::string::npos) window->SetTitle(title + tag);
+  });
+}
+
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
                              const std::vector<SystemMount>& title_mounts) {
+  REXLOG_INFO("Any360 {}", any360::sys::VersionText());
+  ShowVersionInWindowTitle();
   if (const std::string affinity = REXCVAR_GET(any360_cpu_affinity); !affinity.empty()) {
     const uint64_t mask = ParseAffinityMask(affinity), before = ProcessAffinity();
     if (!mask) {
@@ -202,7 +217,6 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
   options.mounts.insert(options.mounts.end(), title_mounts.begin(), title_mounts.end());
   options.user_data_root = std::filesystem::absolute(user_data_root).string();
   std::string error;
-  REXLOG_INFO("Any360 {}", any360::sys::VersionText());
   InstallCrashReport();  // a crash of a title without its own reporter still says where
   if (!StartSystem(options, error)) {
     REXLOG_ERROR("Any360 system: {} (every system call stays on the runtime)", error);
