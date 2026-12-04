@@ -5,8 +5,6 @@
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
-#include <rex/runtime.h>
-#include <rex/ui/window.h>
 
 #include <algorithm>
 #include <chrono>
@@ -20,6 +18,9 @@
 #include "any360/sys/scheduler.h"
 #include "any360/sys/version.h"
 #include "any360/sys/xam.h"
+
+#include <rex/runtime.h>
+#include <rex/ui/window.h>
 
 namespace {
 
