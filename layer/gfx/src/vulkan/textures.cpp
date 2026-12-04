@@ -1185,7 +1185,8 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
       if (one_level) {
         VkBufferImageCopy region{};
         region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, layers};
-        region.imageExtent = {std::max(t.width >> level, 1u), std::max(t.height >> level, 1u), image_depth};
+        region.imageExtent = {std::max(t.width >> level, 1u), std::max(t.height >> level, 1u),
+                              std::max(image_depth >> level, 1u)};
         regions.push_back(region);
         blocks.resize((blocks.size() + 15) & ~size_t(15));
         break;
