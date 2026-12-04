@@ -5178,7 +5178,11 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     const uint32_t aligned_pitch = (dest_pitch + 31) & ~31u;
     const uint32_t texel_log2 = ResolveElementBytes(gpu_format) == 8 ? 3 : 2;
     int32_t dest_dx = 0, dest_dy = 0;
-    for (auto it = resolved_.lower_bound(dest_base); it != resolved_.begin();) {
+    // A front buffer is presented whole from its own base, never a band of another image: two front buffers back to
+    // back (Split/Second's, the second's base the first's end) joined, the second showed a stale frame every other
+    // swap.
+    const bool presented = front_buffers_.count(dest_base) != 0;
+    for (auto it = resolved_.lower_bound(dest_base); !presented && it != resolved_.begin();) {
       --it;
       const Resolved& c = it->second;
       if (!c.image.image || c.image.format != gpu_format || c.pitch != aligned_pitch || c.scale != scale_ ||

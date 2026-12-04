@@ -4666,6 +4666,57 @@ int main(int argc, char** argv) {
                 first.Count(color), second.Count(color), kSize * kSize);
   }
 
+  // Two front buffers back to back (the second's base the first's end, as Split/Second's are): each is presented
+  // whole from its own base, never a band below the other's image. Large enough to stay on the GPU (not read back),
+  // resolved and presented in turn, the higher one first (the last case: none after reads these addresses); joined to the lower one's image, the higher one showed the
+  // colour of its first frame from then on (every other frame stale).
+  {
+    std::vector<uint32_t> frame_pixels;
+    constexpr uint32_t kWide = 256, kTall = 288;
+    const uint32_t rect = kVertices + 0x800, low = 0x160000, high = low + kWide * kTall * 4;
+    const float rv[3][2] = {{0, 0}, {float(kWide), 0}, {float(kWide), float(kTall)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    const vk::SurfaceKey key{0, kWide, 0, 0};
+    s.Put({Type0(0x2000, 2), kWide, 0u << 16 | 0});  // RB_SURFACE_INFO pitch 256, RB_COLOR_INFO k_8_8_8_8
+    s.Put({Type0(0x2080, 3), 0, 0, 512u << 16 | kWide});
+    s.Put({Type0(0x200E, 2), 0, 512u << 16 | kWide});
+    s.Run();
+    const float colours[5][4] = {{0, 1, 0, 1}, {1, 0, 0, 1}, {0, 0, 1, 1}, {1, 1, 0, 1}, {0, 1, 1, 1}};
+    uint32_t wrong_frames = 0;
+    for (uint32_t i = 0; i < 5; ++i) {
+      const uint32_t base = i % 2 ? low : high;
+      CHECK(renderer.ClearColor(key, colours[i]));
+      // vf0, the copy rectangle: the swap's fetch constant 0 is the same registers.
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      s.Put({Type0(0x2318, 4), 0u, base, kWide | kTall << 16, 6u << 7});  // k_8_8_8_8, no swap
+      s.Reg(0x2208, 6);
+      s.DrawAuto(8, 3);
+      s.Reg(0x2208, 4);
+      s.Put({Type0(0x4800, 6), 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31, 6u | base,
+             (kWide - 1) | (kTall - 1) << 13, 0x688u << 1, 0, 1u << 9});
+      s.Put({Type3(pm4::XE_SWAP, 4), 0x53574150, base, kWide, kTall});
+      s.Run();
+      const uint32_t want = Rgba(uint8_t(colours[i][0] * 255), uint8_t(colours[i][1] * 255), uint8_t(colours[i][2] * 255), 255);
+      CHECK(renderer.ReadFrame(frame_pixels));
+      uint32_t wrong = frame_pixels.size() == kWide * kTall ? 0 : 1;
+      for (size_t p = 0; p < frame_pixels.size() && !wrong; ++p) wrong += frame_pixels[p] != want;
+      if (wrong) {
+        std::printf("gfx_render_tests:   frame %u at %05X: %zu pixels, first %08X, want %08X, %s\n", i, base,
+                    frame_pixels.size(), frame_pixels.empty() ? 0u : frame_pixels[0], want,
+                    renderer.frame().on_gpu ? "on the GPU" : "on the CPU");
+      }
+      wrong_frames += wrong != 0;
+    }
+    std::printf("gfx_render_tests: two front buffers back to back, presented in turn: %u of 5 frames wrong\n", wrong_frames);
+    CHECK(wrong_frames == 0);
+    SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
+    SetBig(rect + 8 * 2, Bits(float(kSize)));
+    SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+  }
+
   std::printf("gfx_render_tests: guest memory %s\n", renderer.guest_memory_in_place() ? "read in place" : "copied per draw");
   std::printf("gfx_render_tests: %d failing checks\n", g_failures);
   return g_failures ? 1 : 0;
