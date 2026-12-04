@@ -1,7 +1,8 @@
 # FFmpeg's libavutil and libavcodec as the ReXGlue SDK builds them (its source lists, x86-64), for Any360's XMA
 # decoder: the SDK's prebuilt libraries have no x86 assembly (HAVE_X86ASM 0), so its transforms run their C versions.
-# With NASM found (ANY360_NASM), the XMA path's modules (CPU detection, FFT / MDCT, float DSP) are built with FFmpeg's
-# own x86 assembly (cpuid.asm, fft.asm, float_dsp.asm); without it this is the SDK's C build, unchanged. NOTICE.md
+# With ANY360_FFMPEG_X86ASM (on by default; it needs NASM, ANY360_NASM), the XMA path's modules (CPU detection,
+# FFT / MDCT, float DSP) are built with FFmpeg's own x86 assembly (cpuid.asm, fft.asm, float_dsp.asm); off, this is
+# the SDK's C build, unchanged. NOTICE.md
 # says where the sources come from.
 #
 # Targets: any360_avutil, any360_avcodec (public include directory: this one, as FFmpeg's own headers are reached).
@@ -36,7 +37,13 @@ if(NOT WIN32)
     set(FFMPEG_ATOMICS_INCLUDE "${FFMPEG_DIR}/compat/atomics/gcc")
 endif()
 
-find_program(ANY360_NASM nasm DOC "NASM, for FFmpeg's x86 assembly on the XMA decoder's path (absent: its C versions)")
+option(ANY360_FFMPEG_X86ASM "Build FFmpeg's x86 assembly on the XMA path (needs NASM)" ON)
+find_program(ANY360_NASM nasm HINTS "$ENV{ANY360_NASM_DIR}"
+             DOC "NASM, for FFmpeg's x86 assembly on the XMA decoder's path")
+if(ANY360_FFMPEG_X86ASM AND NOT EXISTS "${ANY360_NASM}")
+    message(FATAL_ERROR "Any360 FFmpeg: NASM not found (ANY360_NASM='${ANY360_NASM}'). Put nasm on the PATH, set "
+                        "ANY360_NASM_DIR, or pass -DANY360_NASM=<nasm>; -DANY360_FFMPEG_X86ASM=OFF builds it in C.")
+endif()
 
 add_library(any360_avutil STATIC
     ${FFMPEG_DIR}/libavutil/adler32.c
@@ -231,7 +238,7 @@ foreach(_target any360_avutil_x86 any360_avcodec_x86)
     target_compile_definitions(${_target} PRIVATE ${FFMPEG_COMMON_DEFINES})
     target_compile_options(${_target} PRIVATE -w)
 endforeach()
-if(ANY360_NASM)
+if(ANY360_FFMPEG_X86ASM)
     set(_ff_asm_config_dir "${CMAKE_CURRENT_BINARY_DIR}/config-x86asm")
     set(_ff_asm_config "${_ff_config}")
     foreach(_flag X86ASM MMX_EXTERNAL MMXEXT_EXTERNAL SSE_EXTERNAL SSE2_EXTERNAL SSE3_EXTERNAL SSSE3_EXTERNAL
@@ -272,7 +279,7 @@ if(ANY360_NASM)
     message(STATUS "Any360 FFmpeg: x86 assembly on the XMA path (${ANY360_NASM})")
 else()
     set(_ff_xma_config "${FFMPEG_CONFIG_DIR}")
-    message(STATUS "Any360 FFmpeg: no NASM found, the XMA path in C (as the ReXGlue SDK builds it)")
+    message(STATUS "Any360 FFmpeg: ANY360_FFMPEG_X86ASM off, the XMA path in C (as the ReXGlue SDK builds it)")
 endif()
 foreach(_target any360_avutil_x86 any360_avcodec_x86)
     target_include_directories(${_target} BEFORE PRIVATE "${_ff_xma_config}" "${FFMPEG_CONFIG_DIR}")

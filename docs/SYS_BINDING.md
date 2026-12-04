@@ -279,8 +279,9 @@ calls: `XAudioRegisterRenderDriverClient`, `XAudioGetVoiceCategoryVolumeChangeMa
 
 - **The decoder is any360::sys's** (`any360_sys_xma`, `xma.h`): an `XmaBackend` running the XMA hardware's context
   machinery (packets, frames spanning packets, loops, the output ring the title reads), ported from Xenia's XmaContext
-  (BSD), each frame decoded by FFmpeg's xmaframes decoder â€” the FFmpeg the ReXGlue SDK ships (its `libavcodec` /
-  `libavutil`, with the headers of its source: `ANY360_FFMPEG_INCLUDE`). A separate target, so the core needs no FFmpeg.
+  (BSD), each frame decoded by FFmpeg's xmaframes decoder â€” Any360's own build of the ReXGlue SDK's FFmpeg
+  (`layer/sys/third_party/ffmpeg`, with its x86 assembly; every title links it, never an SDK's own copy). A separate
+  target, so the core needs no FFmpeg.
   `xma_tests` checks the machinery; decoding itself is checked in game (no stream ships with the repository).
 - **The XMA registers are any360::sys's**: XAudio2 (linked into the title) drives the hardware directly at 0x7FEA0000,
   not through the `XMA*` calls: the context array's address, the kick, lock and clear registers.

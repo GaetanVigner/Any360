@@ -107,43 +107,35 @@ if(ANY360_REFERENCE_SDK)
     target_include_directories(any360_sys_ppc SYSTEM PUBLIC "${ANY360_REFERENCE_SDK}/include")
     target_compile_definitions(any360_sys_ppc PUBLIC SPDLOG_COMPILED_LIB SPDLOG_FMT_EXTERNAL $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 
-    # The XMA decoder (an XmaBackend, src/xma.cpp): FFmpeg's xmaframes decoder (FFmpeg is LGPL), from
-    #   - an SDK built in the title's tree (REXSDK_DIR): its FFmpeg targets;
-    #   - else, on x86-64, Any360's own build of the SDK's FFmpeg (third_party/ffmpeg, NOTICE.md): with NASM found,
-    #     FFmpeg's x86 assembly on the XMA path (the SDK's libraries have none);
-    #   - else the SDK's prebuilt libraries, with the headers of the FFmpeg they were built from.
-    option(ANY360_FFMPEG_VENDORED "Build the SDK's FFmpeg here (third_party/ffmpeg) for the XMA decoder" ON)
-    find_path(ANY360_FFMPEG_INCLUDE libavcodec/avcodec.h HINTS "${ANY360_REFERENCE_SDK}/include"
-              DOC "Headers of the FFmpeg the reference SDK's libavcodec was built from (with the xmaframes decoder)")
-    if(TARGET libavcodec AND TARGET libavutil)
-        # An SDK built in the title's tree (REXSDK_DIR): its FFmpeg targets bring their headers.
-        add_library(any360_sys_xma STATIC src/xma.cpp)
-        target_link_libraries(any360_sys_xma PUBLIC any360_sys libavcodec libavutil)
-        target_compile_options(any360_sys_xma PRIVATE -Wall -Wextra -Wno-deprecated-declarations)
-    elseif(ANY360_FFMPEG_VENDORED AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
-        add_subdirectory(third_party/ffmpeg)
-        add_library(any360_sys_xma STATIC src/xma.cpp)
-        target_link_libraries(any360_sys_xma PUBLIC any360_sys any360_avcodec any360_avutil)
-        target_compile_options(any360_sys_xma PRIVATE -Wall -Wextra -Wno-deprecated-declarations)
-    elseif(ANY360_FFMPEG_INCLUDE)
-        add_library(any360_sys_xma STATIC src/xma.cpp)
-        target_link_libraries(any360_sys_xma PUBLIC any360_sys)
-        target_include_directories(any360_sys_xma SYSTEM PRIVATE "${ANY360_FFMPEG_INCLUDE}")
-        target_compile_options(any360_sys_xma PRIVATE -Wall -Wextra -Wno-deprecated-declarations)
-        if(WIN32)
-            set(_ffmpeg_suffix "$<IF:$<CONFIG:Debug>,d,$<IF:$<CONFIG:RelWithDebInfo>,rd,>>")
-            target_link_libraries(any360_sys_xma PUBLIC "${ANY360_REFERENCE_SDK}/lib/libavcodec${_ffmpeg_suffix}.lib"
-                                  "${ANY360_REFERENCE_SDK}/lib/libavutil${_ffmpeg_suffix}.lib" bcrypt)
-        else()
-            # The SDK's archives are named after their CMake targets (libavcodec): liblibavcodec.a.
-            target_link_libraries(any360_sys_xma PUBLIC "${ANY360_REFERENCE_SDK}/lib/liblibavcodec.a"
-                                  "${ANY360_REFERENCE_SDK}/lib/liblibavutil.a")
-        endif()
+    # The XMA decoder (an XmaBackend, src/xma.cpp): FFmpeg's xmaframes decoder (FFmpeg is LGPL), always Any360's own
+    # build of the SDK's FFmpeg (third_party/ffmpeg, NOTICE.md), with FFmpeg's x86 assembly on the XMA path unless
+    # ANY360_FFMPEG_X86ASM is off. Its archives are also given as link options, so that they come first on every
+    # link line that has any360_sys_xma: a title whose SDK also builds FFmpeg (libavcodec, libavutil targets under
+    # REXSDK_DIR) gets each FFmpeg symbol from Any360's archives.
+    if(DEFINED ANY360_FFMPEG_VENDORED AND NOT ANY360_FFMPEG_VENDORED)
+        message(FATAL_ERROR "ANY360_FFMPEG_VENDORED=OFF: titles link Any360's FFmpeg (layer/sys/third_party/ffmpeg) "
+                            "only; remove the option from the build.")
     endif()
+    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
+        message(FATAL_ERROR "Any360's FFmpeg (layer/sys/third_party/ffmpeg) is configured for x86-64 only, "
+                            "not ${CMAKE_SYSTEM_PROCESSOR}.")
+    endif()
+    add_subdirectory(third_party/ffmpeg)
+    add_library(any360_sys_xma STATIC src/xma.cpp)
+    target_link_libraries(any360_sys_xma PUBLIC any360_sys any360_avcodec any360_avutil)
+    target_link_options(any360_sys_xma INTERFACE
+        "$<TARGET_LINKER_FILE:any360_avcodec>" "$<TARGET_LINKER_FILE:any360_avutil>")
+    target_compile_options(any360_sys_xma PRIVATE -Wall -Wextra -Wno-deprecated-declarations)
+    add_test(NAME ffmpeg_glue_tests
+             COMMAND "${CMAKE_COMMAND}" "-DANY360_SYS_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+                     "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/ffmpeg_glue_tests" "-DGENERATOR=${CMAKE_GENERATOR}"
+                     "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}" "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+                     "-DC_COMPILER=${CMAKE_C_COMPILER}" "-DREFERENCE_SDK=${ANY360_REFERENCE_SDK}"
+                     "-DNASM=${ANY360_NASM}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/ffmpeg_glue_tests.cmake")
     if(TARGET any360_sys_xma)
         add_executable(xma_tests tests/xma_tests.cpp)
         # Built with FFmpeg's x86 assembly: the test checks that FFmpeg detects the processor's SIMD (it is live).
-        if(TARGET any360_avcodec AND ANY360_NASM)
+        if(ANY360_FFMPEG_X86ASM)
             target_compile_definitions(xma_tests PRIVATE ANY360_FFMPEG_X86ASM=1)
         endif()
         target_link_libraries(xma_tests PRIVATE any360_sys_xma)

@@ -6,7 +6,8 @@
   When the Vulkan validation layer is installed (the Vulkan SDK), the GPU tests run once more under it, on each GPU
   of -Gpus (a substring of the device name; '' is the one the tests choose), and any validation message fails the
   run: what one driver lets through another refuses (AMD's refused a descriptor pool NVIDIA's did not).
-  The XMA decoder's FFmpeg (layer/sys/third_party/ffmpeg) gets its x86 assembly with NASM: on the PATH, or -Nasm.
+  The XMA decoder's FFmpeg (layer/sys/third_party/ffmpeg) is built with its x86 assembly, which needs NASM: on the
+  PATH, in $env:ANY360_NASM_DIR, or -Nasm.
 .EXAMPLE
   .\layer\sys\test.ps1
   .\layer\sys\test.ps1 -ReferenceSdk F:\...\tools\rexglue\win-amd64 -Trials 200
@@ -225,6 +226,10 @@ try {
         & $xma | Out-Host
         if ($LASTEXITCODE) { throw "xma_tests failed ($LASTEXITCODE)" }
     }
+    # The FFmpeg glue as a title's build meets it: Any360's FFmpeg only (tests/ffmpeg_glue_tests.cmake).
+    & (Join-Path (Split-Path $cmake) 'ctest.exe') --test-dir $BuildDir -R '^ffmpeg_glue_tests$' --output-on-failure |
+        Select-String 'ffmpeg_glue_tests|tests passed|failed' | Out-Host
+    if ($LASTEXITCODE) { throw "ffmpeg_glue_tests failed ($LASTEXITCODE)" }
     # The bench's XMA2 encoder and the xma scene's sound engine against the XMA decoder (bench/tests).
     foreach ($test in 'bench_xma_tests', 'bench_xma_voices_tests') {
         $exe = Join-Path $BuildDir "bench/$test.exe"

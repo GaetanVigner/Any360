@@ -28,12 +28,13 @@ Not copied: anything the SDK does not build, its ARM64 code (an ARM64 tree keeps
 
 Only `CMakeLists.txt`.
 - It builds the SDK's file set as `any360_avutil` and `any360_avcodec`.
-- With NASM (`ANY360_NASM`, found on the PATH or given), it also builds five modules against a copy of the config
-  with x86 assembly on: CPU detection, float DSP, their x86 init, FFT / MDCT and its x86 init. It assembles their
-  three `.asm` files, with a `config.asm` generated from the config, `HAVE_CPUNOP` off (NASM 2.16 lacks
-  `CPU amdnop`).
-- Without NASM it is the SDK's C build.
-- `ANY360_FFMPEG_VENDORED=OFF` (layer/sys) goes back to the SDK's prebuilt libraries.
+- With `ANY360_FFMPEG_X86ASM` (on by default), it also builds five modules against a copy of the config with x86
+  assembly on: CPU detection, float DSP, their x86 init, FFT / MDCT and its x86 init. It assembles their three `.asm`
+  files with NASM (`ANY360_NASM`: on the PATH, in `ANY360_NASM_DIR`, or given), with a `config.asm` generated from
+  the config, `HAVE_CPUNOP` off (NASM 2.16 lacks `CPU amdnop`). With the option on and no NASM, the configure fails.
+- `ANY360_FFMPEG_X86ASM=OFF` builds the SDK's C version.
+- Every title links this FFmpeg: layer/sys has no other source for it, and its archives come first on a title's
+  link line, ahead of an SDK's own FFmpeg (`ANY360_FFMPEG_VENDORED=OFF` fails the configure).
 
 ## License
 
