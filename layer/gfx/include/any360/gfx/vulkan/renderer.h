@@ -107,6 +107,8 @@ struct RendererStats {
   uint32_t resolves_biased_on_gpu = 0;  // GPU resolves with an exponent bias (ScaleOnGpu)
   uint32_t resolves_fixed16_on_gpu = 0;  // k_16_16_16_16 resolves converted on the GPU (Fixed16OnGpu)
   uint32_t resolves_fixed16_converted = 0;  // among them, to k_16_16_16_16_FLOAT or k_8_8_8_8 textures
+  uint32_t resolves_not_written = 0;  // to a format a resolve cannot write: clears only
+  uint32_t resolves_one_sample_on_gpu = 0;  // one sample of a 2x surface's pixels, on the GPU
   uint32_t resolves_superseded = 0;  // resolves kept on the GPU the CPU wrote over before they were written back
   uint32_t resolve_write_backs = 0;  // GPU resolves written into guest memory later (read by a texture otherwise)
   uint32_t resolve_read_waits = 0;   // texture reads of memory a resolve still writes: waited for that resolve's batch
@@ -904,6 +906,7 @@ class VulkanRenderer : public gfx::Renderer {
   bool fixed16_storage_ = false;
   VkPipelineLayout fixed16_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline fixed16_pipelines_[kFixed16Modes] = {};
+  std::vector<VkImageBlit> one_sample_regions_;  // a one-sample resolve's rows, kept between resolves
   static constexpr uint32_t kDepthSets = 64;
   uint32_t depth_sets_ = 0;
   std::map<uint32_t, Resolved> resolved_;
@@ -927,10 +930,12 @@ class VulkanRenderer : public gfx::Renderer {
   // `format`: the resolve image's format, the destination's bytes as a texture reads them (B8G8R8A8 for an 8-bit
   // resolve with the red/blue swap: the blit places each component, the texture copies the bytes as they are).
   // `swap_red_blue`: a k_16_16_16_16 target converted to R8G8B8A8 writes red and blue swapped, the same bytes.
+  // `one_sample`: of a 2x surface, that sample of each pixel (0 the upper, 1 the lower) copied alone; -1 the samples
+  // averaged.
   bool ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint32_t width, uint32_t height, uint32_t sample_x,
                     uint32_t sample_y, uint32_t dest_base, uint32_t dest_pitch, uint32_t dest_endian, VkFormat format,
                     int32_t dest_dx = 0, int32_t dest_dy = 0, bool fill_half_pixel = false, int32_t bias = 0,
-                    bool swap_red_blue = false);
+                    bool swap_red_blue = false, int32_t one_sample = -1);
   std::set<uint32_t> front_buffers_;  // bases swapped as front buffers: resolves there are always read back
   void ReadsGuestMemory(uint32_t address, uint32_t bytes);
   VkQueryPool timestamps_ = VK_NULL_HANDLE;  // four a batch: start, end, its upload's start, end

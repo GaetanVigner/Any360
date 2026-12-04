@@ -1006,3 +1006,49 @@ the reference's formula from the target's own words (formats 32, 6, 6 swapped; 1
 sample on the CPU; biases -6, 0, 1; a gradient, and a colour with values under -1 and between -1 and 0); "3D texture
 mip levels (linear)" and "(tiled, packed)" sample each level alone; "2D textures with a stack depth, not stacked".
 Archived in `docs/perf/archive/2026-12-04-gfx-fixed16-convert-3d-mips/`.
+
+### Split/Second in a race: resolves to formats that write nothing, stacked slices from resolves, one sample of 2x on the GPU (2026-12-04)
+
+Split/Second's race (capture `ss_race.a360cap`, 5 swaps) drew in vertical stripes, and in game spent 1156 ms a frame
+waiting on the GPU (CP `WAIT_REG_MEM`): 75 resolves refused, and its lighting pass read its G-buffer and depth from
+guest memory, which forced every large GPU resolve under them back to memory.
+
+**Resolves to a format the reference cannot write** (k_1_REVERSE, format 0, 75 a run; k_DXT1 and the other
+non-`kResolvable` formats): the reference's `GetResolveInfo` gives them no copy extent, so the copy is skipped and only
+the clears, when asked, are made. Any360 does the same: memory untouched, the target cleared or kept
+(`resolves_not_written`).
+
+**The frame in bands, a stacked texture's slices each in bands.** The title draws its frame in three predicated tiles
+of 256 rows and resolves each to the next 256 rows; a 2x MSAA target's two samples go to two slices of a stacked
+texture (slice stride 1280x672x4), the depth the same way into a stacked k_24_8_FLOAT texture. The band path
+(each band's rows a whole number of 32-row tiles but the last) now takes each slice of a stacked texture, and the copy
+puts each slice's bands in its own layer.
+
+**A slice inside a joined image.** A resolve landing right below an earlier GPU image (same pitch and format) is joined
+into it, so a stacked texture's second slice can be rows 672... of its first slice's image. A slice with no source at
+its address takes the source whose rows reach over it, at a whole number of 32-row tiles below its base, from those
+rows. A resolve now forgets the GPU sources that start within the rows it covers (memory it wrote over): a stale one
+there was taken instead.
+
+**A texture around a resolve.** A texture's base and mip levels are separate ranges of memory: each range is checked
+for GPU resolves to write back (one before, the base's range only), and a resolve that is not inside any of them stays
+on the GPU.
+
+**One sample of a 2x pixel on the GPU** (sample select 0 or 1 of a 2x target, the G-buffer's samples to their slices):
+the surface's layers are synced back into its rows, then one blit a guest row takes that sample's host rows
+(`resolves_one_sample_on_gpu`). Biased, fixed-format and k_16_16_16_16 one-sample resolves stay on the CPU path.
+
+Results (`docs/perf/archive/2026-12-04-gfx-race-resolves/`): race replay on the RTX 5070 Ti, 75 failed -> 0, resolve
+time 811.8 -> 66.6 ms, no more G-buffer, fmt 18 or fmt 23 texture over a resolve read from memory; the stripes are
+gone.
+
+Not done: the title's 768x384 k_8_8_8_8 texture whose mip levels 1-3 lie over GPU resolves of 512x192, 256x96 and
+128x48 (its bloom chain) is still read from guest memory (the resolves written back first; correct, slower). The
+18954 EDRAM alias copies a run are untouched. The CPU one-sample path still gives wrong texels for a 2x surface drawn
+as layers (seen while testing, now only reached by biased or fixed-format one-sample resolves and 4x).
+
+Tests (`gfx_render_tests`): "resolves to a format they cannot write" (formats 0 and 18, with and without clears);
+"texture around a resolve" (base and mips around a stale 288 KB resolve: 0 waits, 0 write-backs); "stacked depth
+texture over bands" (two slices of two bands each); "stacked texture over a joined resolve" (two 288-row slices, the
+second joined below the first, each sampled from its rows, after stale sources in the range); "2x MSAA one-sample
+resolves" (samples 0 and 1 of a drawn triangle, on the GPU).

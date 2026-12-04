@@ -1360,6 +1360,46 @@ int main(int argc, char** argv) {
       }
       std::printf("gfx_render_tests: screen bands: the band below joins the image above, %u texels wrong of both\n", wrong);
       CHECK(wrong == 0);
+      // A texture whose base level lies below a resolve kept on the GPU and whose mip levels lie above it (a 1024x2048
+      // DXT1 of Split/Second's around its depth resolves): the resolve is between them, in no memory the texture
+      // reads, so reading the texture neither waits for it nor writes it back.
+      {
+        std::memset(g_memory + band, 0xCD, band_bytes);
+        s.Put({Type0(0x2318, 4), 0u, band, kWide | (2 * kBand) << 16, 6u << 7});
+        s.Reg(0x2208, 6);
+        s.DrawAuto(8, 3);
+        s.Reg(0x2208, 4);
+        s.Run();
+        const uint32_t base = band - 0x4000, mips = band + 2 * band_bytes + 0x4000;
+        std::memset(g_memory + base, 0x40, 0x4000);
+        std::memset(g_memory + mips, 0x80, 0x4000);
+        const uint32_t waits = renderer.stats().resolve_read_waits, write_backs = renderer.stats().resolve_write_backs;
+        SetBig(rect + 8 * 1, Bits(float(kSize)));
+        SetBig(rect + 8 * 2, Bits(float(kSize)));
+        SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+        scenario("texture around a resolve, with mips", nullptr, [&] {
+          s.Shader(0, t::BuildTexturedVertexShader());
+          s.Shader(1, t::BuildTexturedPixelShader(1));
+          s.Put({Type0(0x2000, 2), kSize, 1536u | 7u << 16});
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (kVertices + 0x400) | 3, 2u | 24u << 2});
+          s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31, 6u | base,
+                 63u | 63u << 13, 0x688u << 1, 3u << 6, 1u << 9 | mips});
+          s.DrawAuto(kTriangleStrip, 4);
+        });
+        renderer.Flush();
+        renderer.WaitIdle();
+        uint32_t written = 0;
+        for (uint32_t i = 0; i < band_bytes; i += 64) written += g_memory[band + i] != 0xCD;
+        const uint32_t waited = renderer.stats().resolve_read_waits - waits;
+        const uint32_t wrote_back = renderer.stats().resolve_write_backs - write_backs;
+        std::printf("gfx_render_tests: texture around a resolve: %u waits, %u write-backs, %u of %u words written (%s)\n",
+                    waited, wrote_back, written, band_bytes / 64, renderer.last_error().c_str());
+        CHECK(waited == 0 && wrote_back == 0 && written == 0);
+        s.Shader(0, t::BuildFetchPositionShader());
+        s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+        s.Put({Type0(0x2000, 2), kWide, 0u << 16 | 0});
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      }
       SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
       SetBig(rect + 8 * 2, Bits(float(kSize)));
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
@@ -2623,9 +2663,9 @@ int main(int argc, char** argv) {
   // colour surfaces and the unclipped rectangle's two colour surfaces (25); the depth pre-pass check's shorter
   // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
-  // texture over the resolve still in flight (15).
-  // Resolves: 90, and the superseded write-back check's three (93).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 15 && stats.resolves == 147);
+  // texture over the resolve still in flight (15), and the texture around a resolve kept on the GPU (16).
+  // Resolves: 90, and the superseded write-back check's three (93); 150 with the checks added since.
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 16 && stats.resolves == 148);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
@@ -2714,6 +2754,56 @@ int main(int argc, char** argv) {
       }
       std::printf("gfx_render_tests: 16_16_16_16 resolve clear: %u wrong texels (%s)\n", wrong, renderer.last_error().c_str());
       CHECK(wrong == 0);
+    }
+    // A colour resolve to a format a resolve cannot write (k_1_REVERSE, format 0; k_DXT1, 18): nothing written into
+    // guest memory, as the reference does (an empty destination extent); the clear it asks for is still made, and
+    // the target keeps what it held without one. Split/Second's race resolves its k_16_16_16_16 scene to format 0.
+    {
+      const vk::SurfaceKey fixed{1536, kSize, 5, 0};
+      const uint16_t words[4] = {0x0100, 0xFF00, 0x2000, 0x0001};
+      const uint32_t dest = 0xA0000, bytes = kSize * kSize * 8;
+      std::memset(g_memory + dest, 0xCD, bytes);
+      const uint32_t failed_before = renderer.stats().failed, not_written_before = renderer.stats().resolves_not_written;
+      uint32_t wrong = 0;
+      for (const uint32_t dest_format : {0u, 18u}) {
+        for (const bool clear : {false, true}) {
+          std::vector<uint8_t> before;
+          CHECK(renderer.ReadBack(fixed, kSize, kSize, before));
+          scenario("resolve to a format it cannot write", nullptr, [&] {
+            s.Reg(0x2001, 1536u | 5u << 16);  // RB_COLOR_INFO: base 1536, k_16_16_16_16
+            s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (kVertices + 0x800) | 3, 2u | 6u << 2});
+            // Control (colour 0, raw copy, the clear or not), base, pitch, info (the format, no endian).
+            s.Put({Type0(0x2318, 4), clear ? 1u << 8 : 0u, dest, 64u | 64u << 16, dest_format << 7});
+            s.Put({Type0(0x231E, 2), uint32_t(words[0]) | uint32_t(words[1]) << 16, uint32_t(words[2]) | uint32_t(words[3]) << 16});
+            s.Reg(0x2208, 6);
+            s.DrawAuto(8, 3);
+            s.Reg(0x2208, 4);
+          });
+          renderer.Flush();
+          renderer.WaitIdle();
+          for (uint32_t i = 0; i < bytes; ++i) wrong += g_memory[dest + i] != 0xCD;
+          std::vector<uint8_t> after;
+          CHECK(renderer.ReadBack(fixed, kSize, kSize, after));
+          if (after.size() != size_t(bytes) || before.size() != size_t(bytes)) {
+            ++wrong;
+            continue;
+          }
+          for (size_t i = 0; i < size_t(kSize) * kSize; ++i) {
+            uint16_t h[4];
+            std::memcpy(h, after.data() + 8 * i, 8);
+            for (uint32_t c = 0; c < 4; ++c) {
+              uint16_t old;
+              std::memcpy(&old, before.data() + 8 * i + 2 * c, 2);
+              wrong += h[c] != (clear ? words[c] : old);
+            }
+          }
+        }
+      }
+      const uint32_t refused = renderer.stats().failed - failed_before;
+      const uint32_t not_written = renderer.stats().resolves_not_written - not_written_before;
+      std::printf("gfx_render_tests: resolves to a format they cannot write: %u wrong, %u refused, %u not written (of 4)\n",
+                  wrong, refused, not_written);
+      CHECK(wrong == 0 && refused == 0 && not_written == 4);
     }
     const uint32_t rect = kVertices + 0x800, quad = kVertices + 0x400, resolved = 0x90000;
     std::memset(g_memory + resolved, 0xCD, 64 * 64 * 4);
@@ -2813,6 +2903,137 @@ int main(int argc, char** argv) {
       std::printf("gfx_render_tests: depth texture over two bands: %u of %u pixels wrong, %u copies from the resolves\n",
                   band_wrong, kSize * kSize, copied);
       CHECK(band_wrong == 0 && copied > 0);
+      // A stacked depth texture whose two slices are each resolved in two bands (Split/Second's 2x MSAA depth: each
+      // sample to a slice, in three predicated tiles): slice 0 the bands above, slice 1 (a slice further: 16 KB) 0.75
+      // above and 0.25 below. Each slice and band sampled at one point, from the resolves.
+      {
+        const uint32_t slice1 = resolved + 64 * 64 * 4;
+        scenario("depth resolved in bands to a second slice", nullptr, [&] {
+          s.Shader(0, t::BuildFetchPositionShader());
+          s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+          s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);
+          for (const auto& [set, dest] : {std::pair<uint32_t, uint32_t>{1, slice1}, {2, slice1 + 32 * kSize * 4}}) {
+            s.Vertices(set);  // 0.75, then 0.25
+            s.Color(255, 255, 255, 255);
+            s.DrawAuto(kTriangleStrip, 4);
+            s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+            s.Put({Type0(0x2318, 4), 4u, dest, 64u | 32u << 16, 2u | 22u << 7});
+            s.Reg(0x2208, 6);
+            s.DrawAuto(8, 3);
+            s.Reg(0x2208, 4);
+          }
+          s.Reg(kRbDepthControl, 0);
+        });
+        const uint32_t stacked_copies = renderer.texture_cache() ? renderer.texture_cache()->gpu_copies() : 0;
+        uint32_t stacked_wrong = 0;
+        for (const uint32_t layer : {0u, 1u}) {
+          for (const uint32_t half : {0u, 1u}) {
+            CHECK(renderer.ClearColor(target, zero));
+            t::Alu load;
+            load.vector_mask = 0b1111, load.dest = 2, load.src1 = load.src2 = {0, false};
+            t::Tex fetch;
+            fetch.src = 2, fetch.dimension = rex::graphics::xenos::FetchOpDimension::k3DOrStacked;
+            fetch.mag = fetch.min = 0, fetch.mip = 0, fetch.computed_lod = false;
+            t::Alu out;
+            out.vector_mask = 0b0011, out.dest = uint32_t(uc::ExportRegister::kPSColor0), out.is_export = true;
+            out.src1 = out.src2 = {1, true};
+            std::vector<uint32_t> words;
+            t::PushAlu(words, load);
+            t::PushTex(words, fetch);
+            t::PushAlu(words, out);
+            const auto ps = t::BuildCfShader(
+                {t::CfAlloc(uc::AllocType::kPsColors, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 3, 0b0100)}, words);
+            scenario("stacked depth texture over bands", nullptr, [&] {
+              s.Shader(0, t::BuildTexturedVertexShader());
+              s.Shader(1, ps);
+              s.Reg(0x2001, 7u << 16 | 1536);
+              s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+              s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+                     22u | 2u << 6 | 1u << 10 | resolved, 63u | 63u << 13 | 1u << 26, 0x688u << 1, 0, 1u << 9});
+              s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(0.5f), Bits(half ? 0.75f : 0.25f),
+                     Bits((layer + 0.5f) / 2), Bits(0.0f)});
+              s.DrawAuto(kTriangleStrip, 4);
+            });
+            bytes.clear();
+            CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+            uint16_t h = 0;
+            if (bytes.size() >= 2) std::memcpy(&h, bytes.data(), 2);
+            stacked_wrong += std::abs(int32_t(h) - int32_t((layer == half) ? 0x3400 : 0x3A00)) > 1;
+          }
+        }
+        const uint32_t stacked_copied = renderer.texture_cache() ? renderer.texture_cache()->gpu_copies() - stacked_copies : 0;
+        std::printf("gfx_render_tests: stacked depth texture over two bands a slice: %u of 4 samples wrong, %u copies "
+                    "from the resolves\n", stacked_wrong, stacked_copied);
+        CHECK(stacked_wrong == 0 && stacked_copied > 0);
+      }
+      // A stacked texture's two slices resolved one right below the other (288 rows each: kept on the GPU, not read
+      // back), the second joining the first's image (Split/Second's G-buffer, each target's two samples to two
+      // slices): each slice copied from that image at its rows, red the first, green the second.
+      {
+        constexpr uint32_t kWide = 256, kBand = 288;
+        const uint32_t band = 0xC0000, band_bytes = kWide * kBand * 4;
+        const float red[4] = {1, 0, 0, 1}, green[4] = {0, 1, 0, 1};
+        SetBig(rect + 8 * 1, Bits(float(kWide)));
+        SetBig(rect + 8 * 2, Bits(float(kWide)));
+        SetBig(rect + 8 * 2 + 4, Bits(float(kBand)));
+        const uint32_t on_gpu_before = renderer.stats().resolves_on_gpu;
+        for (uint32_t slice = 0; slice < 2; ++slice) {
+          CHECK(renderer.ClearColor({0, kWide, 0, 0}, slice ? green : red));
+          s.Put({Type0(0x2000, 2), kWide, 0u << 16 | 0});
+          s.Put({Type0(0x2080, 3), 0, 0, 512u << 16 | kWide});
+          s.Put({Type0(0x200E, 2), 0, 512u << 16 | kWide});
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+          s.Put({Type0(0x2318, 4), 0u, band + slice * band_bytes, kWide | (2 * kBand) << 16, 6u << 7});
+          s.Reg(0x2208, 6);
+          s.DrawAuto(8, 3);
+          s.Reg(0x2208, 4);
+          s.Run();
+        }
+        SetBig(rect + 8 * 1, Bits(float(kSize)));
+        SetBig(rect + 8 * 2, Bits(float(kSize)));
+        SetBig(rect + 8 * 2 + 4, Bits(float(32)));
+        const uint32_t resolved_on_gpu = renderer.stats().resolves_on_gpu - on_gpu_before;
+        const uint32_t joined_copies = renderer.texture_cache() ? renderer.texture_cache()->gpu_copies() : 0;
+        uint32_t joined_wrong = 0;
+        for (const uint32_t layer : {1u, 0u}) {
+          CHECK(renderer.ClearColor(target, zero));
+          t::Alu load;
+          load.vector_mask = 0b1111, load.dest = 2, load.src1 = load.src2 = {0, false};
+          t::Tex fetch;
+          fetch.src = 2, fetch.dimension = rex::graphics::xenos::FetchOpDimension::k3DOrStacked;
+          fetch.mag = fetch.min = 0, fetch.mip = 0, fetch.computed_lod = false;
+          t::Alu out;
+          out.vector_mask = 0b0011, out.dest = uint32_t(uc::ExportRegister::kPSColor0), out.is_export = true;
+          out.src1 = out.src2 = {1, true};
+          std::vector<uint32_t> words;
+          t::PushAlu(words, load);
+          t::PushTex(words, fetch);
+          t::PushAlu(words, out);
+          const auto ps = t::BuildCfShader(
+              {t::CfAlloc(uc::AllocType::kPsColors, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 3, 0b0100)}, words);
+          scenario("stacked texture over a joined resolve", nullptr, [&] {
+            s.Shader(0, t::BuildTexturedVertexShader());
+            s.Shader(1, ps);
+            s.Reg(0x2001, 7u << 16 | 1536);
+            s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+            s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | (kWide / 32) << 22 | 1u << 31,
+                   6u | 1u << 10 | band, (kWide - 1) | (kBand - 1) << 13 | 1u << 26, 0x688u << 1, 0, 1u << 9});
+            s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(0.5f), Bits(0.5f), Bits((layer + 0.5f) / 2),
+                   Bits(0.0f)});
+            s.DrawAuto(kTriangleStrip, 4);
+          });
+          bytes.clear();
+          CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+          uint16_t rg[2] = {};
+          if (bytes.size() >= 4) std::memcpy(rg, bytes.data(), 4);
+          joined_wrong += rg[0] != (layer ? 0 : 0x3C00) || rg[1] != (layer ? 0x3C00 : 0);
+        }
+        const uint32_t joined_copied =
+            renderer.texture_cache() ? renderer.texture_cache()->gpu_copies() - joined_copies : 0;
+        std::printf("gfx_render_tests: stacked texture over a joined resolve: %u of 2 slices wrong, %u copies, %u of 2 "
+                    "resolves on the GPU\n", joined_wrong, joined_copied, resolved_on_gpu);
+        CHECK(joined_wrong == 0 && joined_copied > 0 && resolved_on_gpu == 2);
+      }
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
     }
     s.Shader(0, t::BuildFetchPositionShader());
@@ -2869,6 +3090,51 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: MSAA resolves: %u / %u / %u of 1024 texels wrong (averaged, sample 1, sample 2), "
                 "diagonal %08X\n", wrong[0], wrong[1], wrong[2], diagonal);
     CHECK(wrong[0] == 0 && wrong[1] == 0 && wrong[2] == 0);
+    // The same 64x64 samples resolved as a 2x surface of pitch 64 (64x32 pixels, each an upper and a lower sample),
+    // one sample alone (0, then 1), on the GPU (a blit of each pixel row's sample rows): sample k of pixel (x, y) is
+    // sample row 2y + k, inside the triangle when x < 2y + k.
+    {
+      const uint32_t rect2 = kVertices + 0x980, dests2[2] = {0xD0000, 0xD2000};
+      const float rv2[3][2] = {{0, 0}, {64, 0}, {64, 32}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect2 + 8 * i, Bits(rv2[i][0]));
+        SetBig(rect2 + 8 * i + 4, Bits(rv2[i][1]));
+      }
+      for (uint32_t d : dests2) std::memset(g_memory + d, 0xCD, 64 * 32 * 4);
+      const uint32_t on_gpu_before = renderer.stats().resolves_one_sample_on_gpu;
+      scenario("2x MSAA one-sample resolves", nullptr, [&] {
+        s.Shader(0, t::BuildFetchPositionShader());
+        s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+        s.Vertices(0);
+        s.Color(200, 100, 0, 255);
+        s.DrawAuto(kTriangleList, 3);
+        s.Reg(0x2000, 64u | 1u << 16);  // RB_SURFACE_INFO: pitch 64, 2x MSAA
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect2 | 3, 2u | 6u << 2});
+        for (uint32_t k = 0; k < 2; ++k) {
+          s.Put({Type0(0x2318, 4), k << 4, dests2[k], 64u | 32u << 16, 2u | 6u << 7});
+          s.Reg(0x2208, 6);
+          s.DrawAuto(8, 3);
+          s.Reg(0x2208, 4);
+        }
+        s.Reg(0x2000, kSize);
+      });
+      renderer.Flush();
+      renderer.WaitIdle();
+      uint32_t wrong2[2] = {};
+      for (uint32_t k = 0; k < 2; ++k) {
+        for (uint32_t y = 0; y < 32; ++y) {
+          for (uint32_t x = 0; x < 64; ++x) {
+            uint32_t big;
+            std::memcpy(&big, g_memory + dests2[k] + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+            wrong2[k] += std::byteswap(big) != (x < 2 * y + k ? a : kBlack);
+          }
+        }
+      }
+      const uint32_t on_gpu = renderer.stats().resolves_one_sample_on_gpu - on_gpu_before;
+      std::printf("gfx_render_tests: 2x MSAA one-sample resolves: %u / %u of 2048 texels wrong (sample 0, sample 1), "
+                  "%u on the GPU (of 2)\n", wrong2[0], wrong2[1], on_gpu);
+      CHECK(wrong2[0] == 0 && wrong2[1] == 0 && on_gpu == 2);
+    }
   }
   // Capture and replay: a frame (two triangles, a resolve, a swap) captured as it runs, then replayed into fresh
   // memory, a fresh command processor and a fresh renderer; the replayed frame must be the captured one.

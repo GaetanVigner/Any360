@@ -25,6 +25,17 @@ namespace {
 uint32_t ResolveElementBytes(VkFormat format) {
   return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16A16_UNORM ? 8 : 4;
 }
+// The texture formats a colour resolve writes (the reference's kResolvable formats).
+bool ResolvableFormat(uint32_t format) {
+  switch (format) {
+    case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 14: case 15: case 16: case 17:
+    case 24: case 25: case 26: case 30: case 31: case 32: case 36: case 37: case 38: case 50: case 54: case 55:
+    case 56:
+      return true;
+    default:
+      return false;
+  }
+}
 }  // namespace
 
 namespace rg = rex::graphics;
@@ -4926,7 +4937,7 @@ bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, in
 bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
                                   uint32_t sample_x, uint32_t sample_y, uint32_t dest_base, uint32_t dest_pitch,
                                   uint32_t dest_endian, VkFormat format, int32_t dest_dx, int32_t dest_dy,
-                                  bool fill_half_pixel, int32_t bias, bool swap_red_blue) {
+                                  bool fill_half_pixel, int32_t bias, bool swap_red_blue, int32_t one_sample) {
   const Functions& f = device_.fn();
   // The destination's texels: the source's coordinates, moved by dest_dx/dest_dy within a containing resolve.
   // Within the source surface (its pixels: samples x scale a guest pixel).
@@ -4964,7 +4975,8 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
                                                                              : kFixed16ToUnorm8;
   // So can the images a 2x surface drawn as views is resolved into straight from its layers (below).
   const bool views_candidate =
-      views_resolve_ && surface.views.image && !surface.key.depth && !fixed_source && sample_x == 1 && sample_y == 2;
+      views_resolve_ && surface.views.image && !surface.key.depth && !fixed_source && sample_x == 1 && sample_y == 2 &&
+      one_sample < 0;
   const bool views_format = views_candidate && ViewsResolveFormat(format);
   const VkImageUsageFlags storage =
       format == VK_FORMAT_R16G16B16A16_SFLOAT || fixed16 || views_format ? VK_IMAGE_USAGE_STORAGE_BIT : 0;
@@ -5006,7 +5018,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   if (!from_views) {
     ResolveSamples(cb, surface, x0 * int32_t(sample_x) * s, y0 * int32_t(sample_y) * s,
                    (x0 + int32_t(width)) * int32_t(sample_x) * s, (y0 + int32_t(height)) * int32_t(sample_y) * s,
-                   /*one_sample=*/sample_x * sample_y == 1);
+                   /*one_sample=*/sample_x * sample_y == 1 || one_sample >= 0);
   }
   GpuMark(batch(), cb, kGpuResolves);
   if (from_views) {
@@ -5105,9 +5117,26 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   region.srcOffsets[1] = {(x0 + int32_t(width)) * int32_t(sample_x) * s, (y0 + int32_t(height)) * int32_t(sample_y) * s, 1};
   region.dstOffsets[0] = {dx0 * s, dy0 * s, 0};
   region.dstOffsets[1] = {(dx0 + int32_t(width)) * s, (dy0 + int32_t(height)) * s, 1};
+  if (one_sample >= 0) {
+    // One sample of each pixel: its host rows (a pixel row is the upper sample's rows, then the lower's), a region a
+    // pixel row, blitted as they are.
+    std::vector<VkImageBlit>& rows_blit = one_sample_regions_;
+    rows_blit.resize(height);
+    for (uint32_t y = 0; y < height; ++y) {
+      VkImageBlit& row = rows_blit[y];
+      row = region;
+      const int32_t top = ((y0 + int32_t(y)) * 2 + one_sample) * s;
+      row.srcOffsets[0].y = top, row.srcOffsets[1].y = top + s;
+      row.dstOffsets[0].y = (dy0 + int32_t(y)) * s, row.dstOffsets[1].y = (dy0 + int32_t(y) + 1) * s;
+    }
+    f.vkCmdBlitImage(cb, surface.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.image.image,
+                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, height, rows_blit.data(), VK_FILTER_NEAREST);
+    ++stats_.resolves_one_sample_on_gpu;
+  } else {
   f.vkCmdBlitImage(cb, surface.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.image.image,
                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region,
                    sample_x * sample_y > 1 ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
+  }
   }
   if (fill_half_pixel && s > 1 && width > 1 && height > 1) {
     // D3D's pixel centres (PA_SU_VTX_CNTL pix_center 0) move the geometry half a guest pixel: scaled, the first host
@@ -5183,6 +5212,11 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   const bool clear_color = (copy_control >> 8) & 1, clear_depth = (copy_control >> 9) & 1;
   if (copy_command > 1) {
     Fail("resolve copy command " + std::to_string(copy_command) + " (not yet)");
+    return;
+  }
+  if (source < 4 && !clear_color && !clear_depth && !ResolvableFormat((regs[kRbCopyDestInfo] >> 7) & 0x3F)) {
+    ++stats_.resolves;
+    ++stats_.resolves_not_written;
     return;
   }
   // An MSAA source is drawn as its samples (see Draw): the rectangle is in pixels, the surface in samples.
@@ -5292,13 +5326,19 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     Fail("resolve to a 3D / array destination (not yet)");
     return;
   }
+  // A colour resolve to a format the copy cannot write (not a colour format: k_1_REVERSE, compressed, depth
+  // formats) writes nothing into guest memory, as the reference does; its clears are still made.
+  const bool writes = is_depth || ResolvableFormat(dest_format);
   // A colour resolve a texture can read as it is (no exponent bias, no red/blue swap, the target's own format, one
   // sample or all averaged) stays on the GPU, recorded in the batch after the draws it follows; only a small one is
   // also read back into guest memory for the CPU. Any other is read back (the batch runs first).
   const VkFormat host_format = surface->image.format;
   const bool fixed_target = !is_depth && host_format == VK_FORMAT_R16G16B16A16_SNORM;
   VkFormat gpu_format = VK_FORMAT_UNDEFINED;
-  if (!is_depth && (!msaa || sample_count == sample_x * sample_y)) {
+  // One sample of a 2x surface's pixels, copied as it is (Split/Second's G-buffer, each of its three targets' two
+  // samples resolved apart in three bands a frame: 18 flushes a frame on the CPU path).
+  const bool one_sample_2x = !is_depth && msaa == 1 && sample_count == 1;
+  if (!is_depth && (!msaa || sample_count == sample_x * sample_y || one_sample_2x)) {
     if (dest_format == 6 && host_format == VK_FORMAT_R8G8B8A8_UNORM) {
       gpu_format = dest_swap ? VK_FORMAT_B8G8R8A8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
     } else if (!dest_swap && dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) {
@@ -5330,6 +5370,10 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     // k_16_16_16_16_FLOAT, bias -3) every frame: read back on the CPU it ran at 5 frames a second.
     if (dest_bias && !fixed_target && gpu_format != VK_FORMAT_R16G16B16A16_SFLOAT &&
         gpu_format != VK_FORMAT_R16G16B16A16_UNORM) {
+      gpu_format = VK_FORMAT_UNDEFINED;
+    }
+    // One sample: a plain copy only (no bias, no conversion).
+    if (one_sample_2x && (dest_bias || fixed_target || gpu_format == VK_FORMAT_R16G16B16A16_UNORM)) {
       gpu_format = VK_FORMAT_UNDEFINED;
     }
   }
@@ -5406,7 +5450,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     }
     if (!ResolveOnGpu(*surface, x0, y0, width, height, sample_x, sample_y, dest_base, dest_pitch, dest_endian,
                       gpu_format, dest_dx, dest_dy, (regs[kPaSuVtxCntl] & 1) == 0, dest_bias,
-                      fixed_target && dest_swap)) {
+                      fixed_target && dest_swap, one_sample_2x ? int32_t(first_sample) : -1)) {
       return;
     }
   }
@@ -5419,9 +5463,9 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                               (dest_format == 7 && gpu_format != VK_FORMAT_UNDEFINED) ||
                               (dest_format == 26 && gpu_format == VK_FORMAT_R16G16B16A16_UNORM) ||
                               (fixed_target && (dest_format == 32 || dest_format == 6) && gpu_format != VK_FORMAT_UNDEFINED);
-  const bool read_back =
-      !on_gpu || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : 4) <= kReadBackMaxBytes ||
-                                     (front_buffers_.count(dest_base) && !front_on_gpu_.count(dest_base))));
+  const bool read_back = writes &&
+      (!on_gpu || (cpu_has_format && (uint64_t(width) * height * (dest_format == 32 || dest_format == 26 ? 8 : 4) <= kReadBackMaxBytes ||
+                                     (front_buffers_.count(dest_base) && !front_on_gpu_.count(dest_base)))));
   if (read_back && on_gpu) {
     // Its write into guest memory recorded in the batch, done when the batch has run (no wait here).
     QueueWriteBack(dest_base, resolved_[dest_base]);
@@ -5432,9 +5476,9 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     Flush();
     WaitIdle();
   }
-  if (!on_gpu && textures_) textures_->DropGpuSources(dest_base, dest_base + 1);
-  if (on_gpu) {
-    // On the GPU (and queued for guest memory when read back).
+  if (!on_gpu && writes && textures_) textures_->DropGpuSources(dest_base, dest_base + 1);
+  if (on_gpu || !writes) {
+    // On the GPU (and queued for guest memory when read back), or nothing to write.
   } else if (is_depth) {
     if (!ResolveDepth(*surface, source_key.format == 1, x0, y0, width, height, host_x, host_y, first_sample, dest_base,
                       dest_pitch, dest_endian, dest_format)) {
@@ -5809,7 +5853,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     }
   }
   // Textures over the destination are hashed again before their next use (the tiled rows the rectangle reaches).
-  if (textures_) {
+  if (textures_ && writes) {
     // The destination's texel size: 64-bit formats (k_16_16_16_16 and its float and EXPAND forms, k_32_32 and
     // k_32_32_FLOAT) and 128-bit ones; with 4 bytes, half of a k_16_16_16_16 resolve stayed stale in a title whose
     // textures are watched (Call of Duty: Black Ops's HDR bloom).
@@ -5823,6 +5867,11 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     if (!on_gpu || read_back) AuditWrite(on_gpu ? "resolve (queued)" : "resolve on the CPU", dest_base, end);
     textures_->MemoryChanged(dest_base, end);
     GuestMemoryWritten(dest_base, end);  // the pages copied into video memory too (vertices a title resolved)
+  }
+  if (!writes) {
+    ++stats_.resolves;
+    ++stats_.resolves_not_written;
+    return;
   }
   last_resolve_ = {surface, dest_base, dest_endian, uint32_t(x0), uint32_t(y0), width, height,
                    !is_depth && !msaa && dest_format == 6 && !dest_bias && !dest_swap};
