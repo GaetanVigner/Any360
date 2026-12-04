@@ -64,7 +64,7 @@ compose file deploys Crackdown; any title built on the ReXGlue runtime / Any360 
 | Container | Contents | Access |
 |---|---|---|
 | `/title` | The title's Linux build: executable, `librexruntime.so`, `librexgpu-xenos.so`, its `.toml`, `assets/`, `glyphs/` | read-write (logs) |
-| `/game` | The game's files (the extracted disc, the folder holding `default.xex`) | read-only |
+| `/game` | The game's files (the extracted disc, the folder holding `default.xex`), on a case-insensitive file system: titles open their files in any case (Crackdown asks for `default.xex`, the disc has `Default.xex`) | read-only |
 | `/data` | User data: saves, settings, the title's pipeline cache | read-write |
 | `/config` | Sunshine: `sunshine.conf`, `apps.json` (rewritten at every start), pairing state, certificates, log | read-write |
 | `/cache` | Mesa's shader cache | read-write |

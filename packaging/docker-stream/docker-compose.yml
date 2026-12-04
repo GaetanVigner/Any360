@@ -24,7 +24,7 @@ services:
     environment:
       TITLE_NAME: "Crackdown"
       TITLE_EXE: "crackdown"
-      TITLE_ARGS: "--game_data_root=/game --user_data_root=/data --crackdown_skip_launcher=true"
+      TITLE_ARGS: "--game_data_root=/game --user_data_root=/data --crackdown_skip_launcher=true --any360_gpu=true --any360_sys_groups=stateless,files,objects,threads,memory,xam,input,audio"
       TITLE_LAUNCH: "on-connect"
       STREAM_WIDTH: "1280"
       STREAM_HEIGHT: "720"

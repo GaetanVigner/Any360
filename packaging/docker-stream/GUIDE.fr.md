@@ -8,9 +8,10 @@ remplace seulement les dossiers et les variables `TITLE_*`.
 TrueNAS lui-même n'est pas modifié : tout passe par Portainer et par des datasets. Les seules options qui touchent au
 système sont facultatives et marquées comme telles (limite de l'ARC ZFS, chargement de `uinput`).
 
-> **Statut :** l'image, l'entrypoint et le démarrage du jeu ont été vérifiés sur PC, sans GPU (rendu logiciel). La
-> version Linux n'a encore jamais tourné sur un vrai GPU Intel. Le premier lancement sur le N100 est donc le vrai test :
-> gardez la section [Dépannage](#9-dépannage) sous la main.
+> **Statut :** l'image, l'entrypoint, Sunshine et le démarrage du jeu (fenêtre, Vulkan, son) ont été vérifiés sur PC,
+> sans GPU (rendu logiciel llvmpipe, sur lequel le moteur de rendu d'Any360 refuse de démarrer). La version Linux n'a
+> encore jamais tourné sur un vrai GPU Intel, et aucun client Moonlight ni aucune manette n'a été essayé. Le premier
+> lancement sur le N100 est donc le vrai test : gardez la section [Dépannage](#9-dépannage) sous la main.
 >
 > Performances attendues sur un N100 (UHD Graphics 24 EU), à titre d'estimation et non de mesure : environ 25 à 35 images
 > par seconde en 720p, limitées par le GPU.
@@ -32,7 +33,7 @@ système sont facultatives et marquées comme telles (limite de l'ARC ZFS, charg
 
 - TrueNAS SCALE 25.04 ou plus récent, avec l'app **Portainer** installée.
 - Un GPU dans le NAS (ici l'iGPU Intel du N100), visible dans `/dev/dri`.
-- Environ **4 Gio de RAM libre** pour le jeu. Le conteneur est limité à 4 Gio.
+- Environ **4 Gio de RAM libre** pour le jeu (estimation, pas encore mesurée en jeu). Le conteneur est limité à 4 Gio.
 - Environ 7 Gio de disque : les fichiers du jeu (Crackdown : 6,2 Go), la version Linux (150 Mo), les caches.
 - Votre propre copie du jeu : l'ISO Xbox 360 extraite. Le dossier `game/assets` d'un portage contient exactement ces
   fichiers.
@@ -90,8 +91,14 @@ ss -tulpn | grep -E ':(4798[4-9]|4799[0-9]|4800[0-9]|48010)\b' || echo "ports li
 | `Main/any360/sunshine` | `/config` | Configuration de Sunshine, appairages |
 | `Main/any360/cache` | `/cache` | Cache de shaders de Mesa |
 
-`titles` et `games` peuvent être de simples dossiers dans `Main/any360` si vous préférez. Le conteneur tourne en root,
-il n'y a donc aucune permission ACL à régler.
+**Important pour `games/crackdown` :** à la création, ouvrez **Advanced Options** et réglez **Case Sensitivity** sur
+**Insensitive**. Ce réglage ne peut plus changer ensuite. Les jeux Xbox 360 demandent leurs fichiers sans respecter la
+casse du disque : Crackdown cherche `default.xex` alors que le fichier s'appelle `Default.xex`. Sur un dataset sensible
+à la casse (le défaut), le jeu s'arrête aussitôt avec `Entrypoint XEX not found`. Vérifié sur un système de fichiers
+Linux sensible à la casse.
+
+Les autres datasets peuvent garder les réglages par défaut, et `titles` peut être un simple dossier. Le conteneur tourne
+en root, il n'y a donc aucune permission ACL à régler.
 
 Pour copier des fichiers depuis Windows, le plus simple est un partage SMB temporaire sur `Main/any360` (**Shares >
 Windows (SMB) Shares > Add**). Sinon, `scp` ou WinSCP en SSH.
@@ -102,7 +109,7 @@ Copiez le contenu de l'ISO extraite (le dossier qui contient `default.xex`, `Aud
 `Main/any360/games/crackdown`. Sur le PC, c'est le dossier `game\assets` du portage.
 
 ```sh
-ls /mnt/Main/any360/games/crackdown/default.xex
+ls /mnt/Main/any360/games/crackdown/ | grep -i default.xex
 ```
 
 ## 4. Produire la version Linux du jeu et la copier
@@ -161,14 +168,16 @@ fichier.
 ## 5. Construire l'image
 
 L'image n'est publiée sur aucun registre : on la construit sur le NAS à partir du dossier `packaging/docker-stream`
-du dépôt Any360 (5 à 10 minutes, environ 1 Go téléchargé).
+du dépôt Any360 (5 à 10 minutes, environ 1 Go téléchargé). Tant que la branche `packaging/docker-stream` n'est pas
+fusionnée, ce dossier se trouve dans `F:\Any360\wt-docker-stream\packaging\docker-stream`, et non dans
+`F:\Any360\any360`.
 
 **Méthode A : Portainer (rien à taper sur le NAS)**
 
 1. Sur le PC, faites une archive du dossier :
 
    ```powershell
-   tar -cf any360-stream.tar -C F:\Any360\any360\packaging\docker-stream .
+   tar -cf any360-stream.tar -C F:\Any360\wt-docker-stream\packaging\docker-stream .
    ```
 
 2. Portainer : **Images > Build a new image**. Name : `any360-stream:latest`. Onglet **Upload** : choisissez
@@ -192,7 +201,7 @@ Vous devez voir `deviceName = Intel(R) Graphics (ADL-N)` (ou proche) et `driverN
 
 ## 6. Mémoire : faire de la place (facultatif)
 
-Le jeu a besoin d'environ 3 à 4 Gio. Avec à peu près 2 Gio libres et 2 Gio d'ARC ZFS, cela passe en général, car l'ARC
+Le jeu devrait avoir besoin de 3 à 4 Gio (estimation : sans GPU, au démarrage, on a mesuré 0,5 Gio). Avec à peu près 2 Gio libres et 2 Gio d'ARC ZFS, cela passe en général, car l'ARC
 rend de la mémoire quand on en demande. Si le conteneur est tué faute de mémoire (voir le dépannage) :
 
 - **Le plus simple :** arrêtez Immich le temps de jouer (**Apps > immich > Stop**), ce qui libère environ 1,5 Gio.
@@ -234,7 +243,7 @@ services:
     environment:
       TITLE_NAME: "Crackdown"
       TITLE_EXE: "crackdown"
-      TITLE_ARGS: "--game_data_root=/game --user_data_root=/data --crackdown_skip_launcher=true"
+      TITLE_ARGS: "--game_data_root=/game --user_data_root=/data --crackdown_skip_launcher=true --any360_gpu=true --any360_sys_groups=stateless,files,objects,threads,memory,xam,input,audio"
       TITLE_LAUNCH: "on-connect"
       STREAM_WIDTH: "1280"
       STREAM_HEIGHT: "720"
@@ -268,7 +277,11 @@ Ce que fait chaque partie :
   compte, et elle reste incluse dans les 4 Gio.
 - **`TITLE_LAUNCH: on-connect`** : le jeu démarre quand vous l'ouvrez dans Moonlight et s'arrête quand vous le quittez.
   Il n'occupe donc aucune mémoire quand personne ne joue. Avec `boot`, il démarre avec le conteneur et redémarre s'il
-  s'arrête.
+  s'arrête. Si le jeu ne se lance pas depuis Moonlight, passez à `boot` : c'est le mode qui a été testé de bout en
+  bout sans client.
+- **`TITLE_ARGS`** : les dossiers du jeu et des données. `--any360_gpu=true` et `--any360_sys_groups=...` activent le
+  moteur de rendu et les couches système d'Any360. Si Any360 ne peut pas prendre le GPU, le jeu continue avec le rendu
+  du runtime ReXGlue (voir le dépannage).
 - **`restart: unless-stopped`** : le conteneur repart après un redémarrage du NAS, sauf si vous l'avez arrêté.
 
 Dans **Containers > any360-crackdown > Logs**, vous devez voir quelque chose comme :
@@ -342,9 +355,13 @@ docker exec any360-crackdown vulkaninfo | grep maxStorageBufferRange
   l'hôte (étape 2).
 - `vulkaninfo` ne montre que `llvmpipe` : le conteneur ne voit pas le GPU, et le jeu tourne alors en rendu logiciel,
   ce qui est inutilisable. Vérifiez `/dev/dri` comme ci-dessus.
-- **`maxStorageBufferRange`** doit valoir au moins **536870912** (512 Mio). Le moteur de rendu refuse les GPU en dessous
-  (message `devices with a storage buffer range under 512 MB are not handled yet` dans les logs du jeu). Le pilote Intel
-  ANV annonce 1 Gio ou plus ; llvmpipe annonce 128 Mio, ce qui explique l'échec sans GPU.
+- **`maxStorageBufferRange`** doit valoir au moins **536870912** (512 Mio) pour le moteur de rendu d'Any360. En dessous,
+  les logs du jeu affichent `Any360: GPU binding failed, the runtime's GPU stays: renderer: devices with a storage
+  buffer range under 512 MB are not handled yet`, et le jeu continue avec le rendu du runtime ReXGlue. C'est ce qui se
+  passe avec llvmpipe (128 Mio). Le pilote Intel ANV devrait annoncer 1 Gio ou plus : vérifiez la ligne
+  `Any360: Vulkan device ...` dans les logs du jeu, qui doit nommer le GPU Intel.
+- `Entrypoint XEX not found: /game/default.xex` dans les logs du jeu : le dataset `games/crackdown` est sensible à la
+  casse (étape 3). Recréez-le en *Insensitive* et recopiez les fichiers.
 - `error while loading shared libraries` dans `title-launch.log` : un fichier de l'étape 4 manque dans
   `Main/any360/titles/crackdown`.
 - `Permission denied` sur l'exécutable : `chmod +x` (étape 4).
