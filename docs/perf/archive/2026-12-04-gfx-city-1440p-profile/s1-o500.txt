@@ -1,0 +1,10 @@
+﻿Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
+any360_bench: load: 7.0 ms from the title's start to its first frame, 309.1 ms of warm-up (120 frames)
+any360_bench: scene city, 800 frames (120 warm-up), 500 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 443.6 FPS, median 2.26 ms, 10% low 337.9 FPS, 1% low 192.5 FPS, slowest 9.9 ms, 0 over 16.7 ms
+any360_bench: CPU 189% of a core, 94% of the 2 allowed (mask 0x3); GPU 49% (system), 46% (batches); 2.35 FPS per CPU%, 8.97 FPS per GPU%; private 854 MB (peak 854, 707 before the title)
+any360_bench: ms a frame: title main 0.982, title render 2.164, command processor 0.250, renderer thread 1.835, draws 0.879 (textures 0.219: hash 0.025, load 0.123, staging 0.014; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 1.067), resolves 0.050, swaps 0.000, GPU 1.066
+any360_bench: a frame: 989 draws, 2.0 resolves, 1.06 texture uploads, 0.00 pipelines, 4165 system calls, 64.0 watched writes, 29140 PM4 dwords, 37.8 host allocations (28318 bytes); 345 audio frames, 112 vertical blanks, 0 draws failed
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.058 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.755, resolves 0.237, sample resolves 0.000, depth resolves 0.000, texture copies 0.031, write-backs 0.027, other 0.013; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: GPU time by pixel shader (ANY360_DRAW_TIMING): 16140dca922a14a5: 0.597 ms a frame, 978.6 draws, 36 indices a draw; 0d729bca8d49f6f3: 0.124 ms a frame, 2.0 draws, 6 indices a draw
+any360_bench: hashes: command stream eefd109a16a4b46f, audio d690b21f714a3ae8

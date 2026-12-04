@@ -1,0 +1,10 @@
+﻿Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
+any360_bench: load: 8.3 ms from the title's start to its first frame, 613.6 ms of warm-up (120 frames)
+any360_bench: scene city, 800 frames (120 warm-up), 2000 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 172.4 FPS, median 5.73 ms, 10% low 147.5 FPS, 1% low 127.1 FPS, slowest 13.5 ms, 0 over 16.7 ms
+any360_bench: CPU 166% of a core, 83% of the 2 allowed (mask 0x3); GPU 100% (system), 100% (batches); 1.04 FPS per CPU%, 1.72 FPS per GPU%; private 940 MB (peak 940, 707 before the title)
+any360_bench: ms a frame: title main 1.064, title render 5.681, command processor 0.633, renderer thread 5.793, draws 1.757 (textures 0.164: hash 0.032, load 0.079, staging 0.010; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 4.227), resolves 0.057, swaps 0.000, GPU 5.834
+any360_bench: a frame: 2509 draws, 2.0 resolves, 1.01 texture uploads, 0.00 pipelines, 16748 system calls, 63.8 watched writes, 73111 PM4 dwords, 31.8 host allocations (64524 bytes); 627 audio frames, 276 vertical blanks, 0 draws failed
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.051 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 4.878, resolves 0.894, sample resolves 0.000, depth resolves 0.000, texture copies 0.016, write-backs 0.037, other 0.007; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: GPU time by pixel shader (ANY360_DRAW_TIMING): 16140dca922a14a5: 3.911 ms a frame, 2495.4 draws, 36 indices a draw; 0d729bca8d49f6f3: 0.836 ms a frame, 2.0 draws, 6 indices a draw
+any360_bench: hashes: command stream 62a616a0dd26ea6b, audio d690b21f714a3ae8
