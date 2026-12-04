@@ -85,6 +85,11 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   (`any360::sys::Version()`, the "Any360 <version> (<commit>)" log line). Every title port records the Any360
   version it was built and tested with (its commit messages, its README/progress page, its title bundle).
   `VERSION` changes only by the owner's decision, for a milestone.
+- Title builds always use the latest Any360: before every title build, bring the Any360 checkout it builds from
+  (`<TITLE>_ANY360_DIR`) up to `origin/main` (an A/B's variants: main, and main plus the change measured). Any360
+  checkouts live under `F:\Any360` (never `F:\Crackdownny360*`, gone since 2026-12-03). The title's window reads
+  "<title> | Any360 <version> (<commit>)": check it against `python -I tools/any360_version.py origin/main` before
+  reporting a result.
 - Run the whole suite (`layer\sys\test.ps1`) before committing; say so if anything fails. GPU changes run it with
   `-Gpus NVIDIA,Radeon`: the GPU tests run again under the Vulkan validation layer on each GPU and must give 0
   validation messages (one driver lets through what another refuses).
