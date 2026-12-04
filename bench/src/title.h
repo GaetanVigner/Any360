@@ -26,6 +26,7 @@ struct TitleOptions {
   // The stream scene: textures and blobs read each frame from a pack file in `cache` (a host folder mounted as the
   // title's cache: device), made there first when missing. `hash_stream`: every delivered byte hashed (the check).
   bool stream = false, hash_stream = false;
+  bool stream_raw_dxt = false;  // stream: the pack's DXT texture stored raw and copied into its texture (a repro)
   // The jobs scene: a job system beside the city (job_workers threads, a timer thread); call_stats: every system
   // call counted and timed (on in the jobs scene).
   bool jobs = false, call_stats = false;

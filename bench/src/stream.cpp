@@ -46,7 +46,7 @@ std::vector<uint8_t> Blob(uint32_t pool, uint32_t cycle) {
 
 }  // namespace
 
-std::vector<uint8_t> BuildPack(std::string& error) {
+std::vector<uint8_t> BuildPack(std::string& error, bool raw_dxt) {
   std::vector<uint8_t> pack(kPackHeaderBytes);
   std::vector<StreamEntry> entries(kStreamEntries);
   auto align = [&] { pack.resize((pack.size() + 0xFFF) & ~size_t(0xFFF)); };
@@ -65,7 +65,7 @@ std::vector<uint8_t> BuildPack(std::string& error) {
         data = Blob(e.target, cycle);
       }
       e.raw = uint32_t(data.size());
-      if (slot == 1) {
+      if (slot == 1 && !raw_dxt) {
         e.kind = kStreamLzxTexture;
         const std::vector<test::cab::Chunk> chunks = test::cab::CabChunks(data, kLzxWindowBits);
         uint32_t delivered = 0;

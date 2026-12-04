@@ -93,6 +93,7 @@ int main(int argc, char** argv) {
     }
     else if (a == "--sync-renderer") gpu_options.async_renderer = false;
     else if (a == "--preconverted") SetPreconvertedTextures(true);
+    else if (a == "--stream-raw-dxt") title.stream_raw_dxt = true;
     else if (a == "--call-stats") call_stats = true;
     else if (a == "--sync-pipelines") gpu_options.async_pipelines = false;
     else if (a == "--report-seconds") gpu_options.report_seconds = std::strtod(next(), nullptr);

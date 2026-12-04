@@ -291,7 +291,10 @@ bool WriteStreamFile(PPCContext& ctx, const char* name, const std::vector<uint8_
   return ok;
 }
 
-const char* PackPath() { return PreconvertedTextures() ? "cache:\\stream_converted.pak" : "cache:\\stream.pak"; }
+const char* PackPath() {
+  if (g_title->o.stream_raw_dxt) return "cache:\\stream_raw_dxt.pak";
+  return PreconvertedTextures() ? "cache:\\stream_converted.pak" : "cache:\\stream.pak";
+}
 
 // The pack's header and trailer read back and parsed; false when the pack is missing, cut short or of another version.
 bool ReadPackHeader(PPCContext& ctx) {
@@ -318,7 +321,7 @@ bool SetUpStream(PPCContext& ctx) {
   // The pack and the level files, made once (by the title, through its file calls) and kept in the cache folder.
   if (!ReadPackHeader(ctx)) {
     std::string error;
-    const std::vector<uint8_t> pack = BuildPack(error);
+    const std::vector<uint8_t> pack = BuildPack(error, t.o.stream_raw_dxt);
     if (pack.empty()) return t.error = error, false;
     if (!WriteStreamFile(ctx, PackPath(), pack) || !ReadPackHeader(ctx)) return t.error = "the stream pack was not written", false;
     t.stream.stream_pack_made = true;
@@ -371,7 +374,7 @@ void StreamFrame(PPCContext& ctx, uint32_t frame, bool measured) {
   uint32_t destination[kStreamPerFrame];
   for (uint32_t slot = 0; slot < kStreamPerFrame; ++slot) {
     const StreamEntry& e = t.entries[StreamEntryIndex(frame, slot)];
-    destination[slot] = e.kind == kStreamRawTexture ? t.texture_virtual[e.target] : e.kind == kStreamLzxTexture ? t.staging : t.pools[e.target];
+    destination[slot] = slot == 1 ? t.staging : e.kind == kStreamRawTexture ? t.texture_virtual[e.target] : t.pools[e.target];
     G().Store64(kStreamOffsets + 8 * slot, e.offset);
     G().Store64(kStreamIosb + 8 * slot, 0xFFFFFFFFFFFFFFFFull);
     const uint32_t file = G().Load32(slot < 2 ? kStreamFileA : kStreamFileB);
@@ -405,6 +408,7 @@ void StreamFrame(PPCContext& ctx, uint32_t frame, bool measured) {
     const uint32_t handle = G().Load32(kStreamLdiHandle);
     Call(ctx, kLDIResetDecompression, {handle});
     uint32_t source = t.staging, to = t.texture_virtual[lzx.target];
+    if (lzx.kind == kStreamRawTexture) std::memcpy(G().host(to), G().host(source), lzx.raw);
     for (uint32_t c = 0; c < lzx.chunks; ++c) {
       uint16_t sizes[2];
       std::memcpy(sizes, G().host(source), 4);

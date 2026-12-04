@@ -39,7 +39,8 @@ static_assert(sizeof(StreamEntry) == 24);
 inline uint32_t StreamEntryIndex(uint32_t frame, uint32_t slot) { return (frame % kStreamCycle) * kStreamPerFrame + slot; }
 
 // The whole pack; empty (and `error` set) when the host's LZX encoder fails.
-std::vector<uint8_t> BuildPack(std::string& error);
+// `raw_dxt`: the LZX texture stored as it is (a repro: streamed DXT data that never goes through LDIDecompress).
+std::vector<uint8_t> BuildPack(std::string& error, bool raw_dxt = false);
 // The entries of a pack's header and trailer; false when they are not a whole pack of this version.
 bool ParsePack(const uint8_t* header, const uint8_t* trailer, uint64_t file_bytes, std::vector<StreamEntry>& entries);
 // A level file's bytes (the attribute and open churn's files).
