@@ -52,6 +52,8 @@ class XmaFrameDecoder {
 
   // The SIMD extensions FFmpeg's DSP code uses on this processor (av_get_cpu_flags: 0 when FFmpeg was built without
   // its x86 assembly, or with ANY360_XMA_NO_SIMD=1, which forces its C versions for a same-build comparison).
+  // FFmpeg's AVX, AVX2, FMA, XOP and AVX-512 flags: left out unless ANY360_XMA_SIMD=full.
+  static constexpr int kWideSimdFlags = 0x4000 | 0x8000000 | 0x400 | 0x800 | 0x8000 | 0x10000 | 0x100000;
   static int SimdFlags();
 
  private:

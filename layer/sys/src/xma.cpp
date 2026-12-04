@@ -2,6 +2,8 @@
 // Xenia contributors; adapted for ReXGlue by Tom Clay), crediting koolkdev's libertyv xma2dec.
 #include "any360/sys/xma.h"
 
+#include <string_view>
+
 #include "any360/sys/activity.h"
 
 #include <algorithm>
@@ -308,15 +310,27 @@ void XmaFrameDecoder::Reset() {
   }
 }
 
-// ANY360_XMA_NO_SIMD=1: FFmpeg's C versions, whatever the processor (before any codec opens; diagnostics).
+// The instruction sets FFmpeg may use, set before any codec opens. ANY360_XMA_NO_SIMD=1: its C versions whatever the
+// processor (diagnostics). ANY360_XMA_SIMD: "c" (the same), "sse" (up to SSE4.2: no AVX, AVX2, FMA or AVX-512; the
+// default), "full" (all the processor has).
 static void ApplySimdSwitch() {
   static const bool applied = [] {
     const char* off = std::getenv("ANY360_XMA_NO_SIMD");
-    if (off && *off == '1') av_force_cpu_flags(0);
+    const char* level = std::getenv("ANY360_XMA_SIMD");
+    const std::string_view want = level ? level : "";
+    if ((off && *off == '1') || want == "c") {
+      av_force_cpu_flags(0);
+    } else if (want != "full") {
+      av_force_cpu_flags(av_get_cpu_flags() & ~XmaFrameDecoder::kWideSimdFlags);
+    }
     return true;
   }();
   (void)applied;
 }
+
+static_assert(XmaFrameDecoder::kWideSimdFlags == (AV_CPU_FLAG_AVX | AV_CPU_FLAG_AVXSLOW | AV_CPU_FLAG_XOP |
+                                                  AV_CPU_FLAG_FMA4 | AV_CPU_FLAG_AVX2 | AV_CPU_FLAG_FMA3 |
+                                                  AV_CPU_FLAG_AVX512));
 
 int XmaFrameDecoder::SimdFlags() {
   ApplySimdSwitch();
