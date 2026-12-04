@@ -26,6 +26,7 @@ struct TitleOptions {
   // The stream scene: textures and blobs read each frame from a pack file in `cache` (a host folder mounted as the
   // title's cache: device), made there first when missing. `hash_stream`: every delivered byte hashed (the check).
   bool stream = false, hash_stream = false;
+  bool stream_uncompressed = false;  // stream: the pack's LZX texture stored decompressed (BuildPack's `uncompressed`)
   // The jobs scene: a job system beside the city (job_workers threads, a timer thread); call_stats: every system
   // call counted and timed (on in the jobs scene).
   bool jobs = false, call_stats = false;

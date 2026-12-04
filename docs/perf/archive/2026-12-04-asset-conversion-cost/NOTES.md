@@ -52,7 +52,23 @@ fetched untiled with no swap. The same path runs, minus the renderer's untiling 
 Load time (title start to its first frame, then 120 warm-up frames) does not move: 7-10 ms of setup either way, and a
 warm-up of 155-174 ms on lane A and 610 ms on small.
 
-**Not measured yet: LZX stored decompressed.** My first try at it was wrong. With `raw_dxt`, BuildPack made slot 1 a blob ("slot == 0 ? kStreamRawTexture : kStreamBlob"), so the title never put that data in the texture. The missing re-upload was that, not Any360 (found by opt1). With slot 1 kept a texture, both memcpy and NtReadFile give 1.99 uploads a frame, the same as LZX. The fair A/B of that variant follows the texture hash item.
+**LZX stored decompressed: see the section below.** My first try at it was wrong. With `raw_dxt`, BuildPack made slot 1 a blob ("slot == 0 ? kStreamRawTexture : kStreamBlob"), so the title never put that data in the texture. The missing re-upload was that, not Any360 (found by opt1). With slot 1 kept a texture, both memcpy and NtReadFile give 1.99 uploads a frame, the same as LZX. The fair A/B of that variant follows the texture hash item.
+
+## LZX stored decompressed (bench `--stream-uncompressed`, 2026-12-04)
+
+The pack's LZX texture is stored decompressed and read straight into its texture with the other one. The uploads are
+the same as with LZX (1.98 a frame). 5 v 5, uncapped (stream-uncompressed/):
+
+| profile, resolution | FPS LZX -> stored decompressed | 10% low | 1% low | title main thread a frame |
+|---|---|---|---|---|
+| lane A 0xFF, 1440p | 603.1 -> 616.4 (n.s.) | 537.5 -> 530.7 | 466.3 -> 452.9 | 1.13 -> 0.73 ms |
+| small 0x3, 1440p | 168.2 -> 168.3 (GPU-bound) | 148.4 -> 148.5 | 127.6 -> 130.3 (z 1.57) | 1.35 -> 0.96 ms |
+| small 0x3, 720p | 243.4 -> 261.4 (+7.4%, z 2.40) | 196.4 -> 222.5 (+13%, z 2.61) | 164.6 -> 186.8 (+13%, z 1.78) | 1.37 -> 0.89 ms |
+
+Decompressing ahead of time takes about 0.4 ms a frame off the title's main thread, LZX's measured cost. On two
+cores, where the CPU limits (720p), that buys 7% FPS and 13% on both lows. At 1440p the GPU limits and nothing moves.
+A zstd 19 pack (2026-12-04-codec-ratio-decode) would keep most of that time saved: about 0.1-0.15 ms against LZX's
+0.4-0.48 ms. It would also keep the read size about where LZX's is, not 4x.
 
 ## Sizing an AOT conversion
 

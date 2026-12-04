@@ -1,0 +1,10 @@
+lzx 1 [] any360_bench: 168.7 FPS, median 5.89 ms, 10% low 148.4 FPS, 1% low 127.3 FPS, slowest 20.2 ms, 4 over 16.7 ms
+uncompressed 1 [] any360_bench: 168.4 FPS, median 5.90 ms, 10% low 148.5 FPS, 1% low 130.3 FPS, slowest 21.9 ms, 2 over 16.7 ms
+lzx 2 [] any360_bench: 167.7 FPS, median 5.92 ms, 10% low 147.9 FPS, 1% low 129.6 FPS, slowest 28.5 ms, 6 over 16.7 ms
+uncompressed 2 [] any360_bench: 167.7 FPS, median 5.92 ms, 10% low 148.7 FPS, 1% low 130.8 FPS, slowest 27.7 ms, 3 over 16.7 ms
+lzx 3 [] any360_bench: 167.8 FPS, median 5.90 ms, 10% low 148.4 FPS, 1% low 126.8 FPS, slowest 32.1 ms, 6 over 16.7 ms
+uncompressed 3 [] any360_bench: 167.7 FPS, median 5.91 ms, 10% low 147.3 FPS, 1% low 124.4 FPS, slowest 32.2 ms, 5 over 16.7 ms
+lzx 4 [] any360_bench: 168.2 FPS, median 5.90 ms, 10% low 148.3 FPS, 1% low 127.6 FPS, slowest 23.9 ms, 2 over 16.7 ms
+uncompressed 4 [] any360_bench: 168.3 FPS, median 5.89 ms, 10% low 148.3 FPS, 1% low 132.1 FPS, slowest 14.9 ms, 0 over 16.7 ms
+lzx 5 [] any360_bench: 168.3 FPS, median 5.88 ms, 10% low 148.4 FPS, 1% low 129.2 FPS, slowest 84.0 ms, 1 over 16.7 ms
+uncompressed 5 [] any360_bench: 168.4 FPS, median 5.89 ms, 10% low 148.5 FPS, 1% low 130.2 FPS, slowest 27.6 ms, 3 over 16.7 ms

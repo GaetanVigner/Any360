@@ -3,7 +3,7 @@
 //
 //   any360_bench [--scene city|msaa|xma|stream|jobs|hdr|records] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
-//                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--call-stats] [--preconverted] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
+//                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--call-stats] [--preconverted] [--stream-uncompressed] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
 #include <algorithm>
 #include <cmath>
@@ -93,6 +93,7 @@ int main(int argc, char** argv) {
     }
     else if (a == "--sync-renderer") gpu_options.async_renderer = false;
     else if (a == "--preconverted") SetPreconvertedTextures(true);
+    else if (a == "--stream-uncompressed") title.stream_uncompressed = true;
     else if (a == "--call-stats") call_stats = true;
     else if (a == "--sync-pipelines") gpu_options.async_pipelines = false;
     else if (a == "--report-seconds") gpu_options.report_seconds = std::strtod(next(), nullptr);

@@ -291,7 +291,10 @@ bool WriteStreamFile(PPCContext& ctx, const char* name, const std::vector<uint8_
   return ok;
 }
 
-const char* PackPath() { return PreconvertedTextures() ? "cache:\\stream_converted.pak" : "cache:\\stream.pak"; }
+const char* PackPath() {
+  if (g_title->o.stream_uncompressed) return PreconvertedTextures() ? "cache:\\stream_converted_raw.pak" : "cache:\\stream_raw.pak";
+  return PreconvertedTextures() ? "cache:\\stream_converted.pak" : "cache:\\stream.pak";
+}
 
 // The pack's header and trailer read back and parsed; false when the pack is missing, cut short or of another version.
 bool ReadPackHeader(PPCContext& ctx) {
@@ -318,7 +321,7 @@ bool SetUpStream(PPCContext& ctx) {
   // The pack and the level files, made once (by the title, through its file calls) and kept in the cache folder.
   if (!ReadPackHeader(ctx)) {
     std::string error;
-    const std::vector<uint8_t> pack = BuildPack(error);
+    const std::vector<uint8_t> pack = BuildPack(error, t.o.stream_uncompressed);
     if (pack.empty()) return t.error = error, false;
     if (!WriteStreamFile(ctx, PackPath(), pack) || !ReadPackHeader(ctx)) return t.error = "the stream pack was not written", false;
     t.stream.stream_pack_made = true;
@@ -363,7 +366,7 @@ uint64_t HashWords(uint64_t h, const uint8_t* p, uint32_t n) {
 }
 
 // A frame's streaming: its four entries read (the textures' on the event file, the blobs' on the completion port's),
-// waited for, the LZX texture decompressed into its texture, then a level's attributes, a missing file's, and a level
+// waited for, the LZX texture decompressed into its texture (none when the pack holds it decompressed), then a level's attributes, a missing file's, and a level
 // file opened and closed.
 void StreamFrame(PPCContext& ctx, uint32_t frame, bool measured) {
   Title& t = *g_title;
