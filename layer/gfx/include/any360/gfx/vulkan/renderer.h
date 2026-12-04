@@ -86,7 +86,8 @@ struct RendererStats {
   uint32_t view_resolves = 0;          // and their layers copied into their rows for a read
   uint64_t view_resolve_pixels = 0;    // the host pixels of those copies (both ways)
   uint64_t half_bias_resolves = 0;     // half-float resolves with an exponent bias, in one compute pass
-  uint64_t view_alias_copies = 0;      // EDRAM alias copies from one surface's layers into another's (AliasLayers)
+  uint64_t view_alias_copies = 0;
+  uint64_t depth_copy_draws = 0;       // depth and stencil copied between layers by a draw (stencil export)      // EDRAM alias copies from one surface's layers into another's (AliasLayers)
   uint64_t host_queries = 0;  // host occlusion queries begun: one for a guest query's consecutive draws in a command buffer
   uint32_t view_copies_by_rows = 0;    // of those, copies outside a batch (a region a pixel row's sample: slow)
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
@@ -268,6 +269,7 @@ class VulkanRenderer : public gfx::Renderer {
     Image views;
     VkImageLayout views_layout = VK_IMAGE_LAYOUT_UNDEFINED;
     VkImageView views_depth[2] = {};  // a depth surface's layers' depth aspect, one each (depth resolves read them)
+    VkImageView views_copy[2] = {};   // a depth surface's two layers, depth aspect then stencil (DepthStencilCopy)
     bool use_views = false;    // draws render into views
     // Host rows of the image holding what the layers do not (written outside the layers since they last matched; [0] >= [1]:
     // none): loaded into the layers before the next 2x pass.
@@ -850,6 +852,15 @@ class VulkanRenderer : public gfx::Renderer {
   VkDescriptorSet view_rows_set_ = VK_NULL_HANDLE;
   Buffer view_rows_buffer_;  // both orders of the rows copied, grown as needed
   VkDescriptorSetLayout depth_layout_ = VK_NULL_HANDLE;
+  // Depth and stencil copied between layers by a draw (stencil export) instead of vkCmdCopyImage;
+  // ANY360_DEPTH_COPY_IMAGE=1: always the image copy (A/B).
+  bool depth_copy_draw_ = true;
+  VkDescriptorSetLayout depth_copy_layout_ = VK_NULL_HANDLE;
+  VkPipelineLayout depth_copy_pipeline_layout_ = VK_NULL_HANDLE;
+  std::map<VkFormat, VkPipeline> depth_copy_pipelines_;
+  VkPipeline DepthStencilCopyPipeline(VkFormat format);
+  bool DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& from, int32_t dest_row, int32_t source_row, uint32_t width,
+                        uint32_t rows);
   VkPipelineLayout depth_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline depth_pipeline_ = VK_NULL_HANDLE;
   // Tessellation's helper stages (tess_shader.cpp), made on first use: the vertex shaders (indices, adaptive edge

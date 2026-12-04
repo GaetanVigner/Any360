@@ -3909,6 +3909,128 @@ int main(int argc, char** argv) {
       CHECK(patched == inside);
     }
   }
+  // Depth and stencil copied from one 2x surface's layers into another's over the same EDRAM (AliasLayers): by a draw
+  // that exports stencil where the device has it, else by an image copy. A sloped plane (depth) with two stencil
+  // values drawn into a 2x depth surface, then a draw into the 2x depth surface one tile row down (its layers take
+  // the first one's rows), both its samples resolved with their stencil (k_24_8): every word the same both ways, at
+  // resolution scales 1 and 2.
+  for (const uint32_t scale : {1u, 2u}) {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
+    const uint32_t plane = kVertices + 0x3000, rect = kVertices + 0x3100;
+    const float xs[4] = {-1, 1, -1, 1}, ys[4] = {-1, -1, 1, 1};
+    for (uint32_t i = 0; i < 4; ++i) {
+      const float v[4] = {xs[i], ys[i], 0.5f + 0.3f * xs[i] + 0.15f * ys[i], 1};
+      for (uint32_t k = 0; k < 4; ++k) SetBig(plane + 16 * i + 4 * k, Bits(v[k]));
+    }
+    const float rv[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    std::vector<uint32_t> words[2];  // [by the image copy]
+    uint64_t draws[2] = {};
+    uint32_t failed = 0;
+    for (const bool image : {false, true}) {
+      set_env("ANY360_DEPTH_COPY_IMAGE", image ? "1" : "");
+      vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+      CHECK(r2.Initialize());
+      set_env("ANY360_DEPTH_COPY_IMAGE", "");
+      CommandProcessor c(g_memory);
+      c.SetRenderer(&r2);
+      c.InitializeRingBuffer({}, kRing, 12);
+      Scene w{c};
+      const uint32_t dests[3] = {0x1F0000, 0x1F4000, 0x1F8000};  // depth of samples 0 and 1, colour
+      for (uint32_t d : dests) std::memset(g_memory + d, 0xCD, kSize * kSize * 4);
+      CHECK(r2.ClearDepthStencil({1024, kSize, 0, 1}, 1.0f, 0));
+      CHECK(r2.ClearDepthStencil({1025, kSize, 0, 1}, 1.0f, 0));
+      w.Defaults();
+      w.Reg(0x2000, kSize | 1u << 16);  // RB_SURFACE_INFO: pitch, 2x MSAA
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(kRbColorMask, 0);
+      w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(kSize) / 2.0f), Bits(kSize / 2.0f),
+             Bits(1), Bits(0)});
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, plane | 3, 2u | 16u << 2});
+      // Both surfaces drawn once as views first (the second at depth tile 1025: one tile row down).
+      w.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);  // z_enable, z_write, ALWAYS
+      w.Reg(0x2002, 1025);
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Reg(0x2002, 1024);
+      // The plane, stencil 0x5A everywhere, then 0xA5 over its lower-left triangle (stencil ALWAYS, REPLACE).
+      w.Reg(kRbDepthControl, 1u | 1u << 1 | 1u << 2 | 7u << 4 | 7u << 8 | 2u << 14);
+      w.Reg(kRbStencilRefMask, 0x5Au | 0xFFu << 8 | 0xFFu << 16);
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Reg(kRbStencilRefMask, 0xA5u | 0xFFu << 8 | 0xFFu << 16);
+      w.DrawAuto(kTriangleList, 3);
+      // A draw into the surface one tile row down that writes nothing: its layers take the plane's rows first.
+      w.Reg(kRbDepthControl, 1u << 1 | 1u << 4);  // z_enable, LESS, no write
+      w.Reg(0x2002, 1025);
+      w.DrawAuto(kTriangleStrip, 4);
+      // Its stencil, read by colour draws: red where it is 0xA5, green where 0x5A (stencil EQUAL, depth test off).
+      w.Reg(kRbColorMask, 0xF);
+      const float red[4] = {200 / 255.0f, 0, 0, 1}, green[4] = {0, 200 / 255.0f, 0, 1};
+      for (const auto& [ref, colour] : {std::pair<uint32_t, const float*>{0xA5u, red}, {0x5Au, green}}) {
+        w.Reg(kRbDepthControl, 1u | 2u << 8);
+        w.Reg(kRbStencilRefMask, ref | 0xFFu << 8 | 0xFFu << 16);
+        w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(colour[0]), Bits(colour[1]), Bits(colour[2]), Bits(colour[3])});
+        w.DrawAuto(kTriangleStrip, 4);
+      }
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      for (uint32_t sample = 0; sample < 2; ++sample) {
+        // Control: depth, the sample; k_24_8, 8-in-32.
+        w.Put({Type0(0x2318, 4), 4u | sample << 4, dests[sample], kSize | kSize << 16, 2u | 22u << 7});
+        w.Reg(0x2208, 6);
+        w.DrawAuto(8, 3);
+        w.Reg(0x2208, 4);
+      }
+      // Colour 0, sample 0, k_8_8_8_8.
+      w.Put({Type0(0x2318, 4), 0u, dests[2], kSize | kSize << 16, 2u | 6u << 7});
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Run();
+      for (uint32_t d : dests) r2.WriteBackForTools(d);
+      r2.WaitIdle();
+      for (uint32_t d : dests) {
+        for (uint32_t i = 0; i < kSize * kSize; ++i) {
+          uint32_t word;
+          std::memcpy(&word, g_memory + d + 4 * i, 4);
+          words[image].push_back(word);
+        }
+      }
+      draws[image] = r2.stats().depth_copy_draws;
+      failed += r2.stats().failed;
+    }
+    // Words 0-8191: the two samples' depth; 8192 on: the colour the stencil chose.
+    uint32_t differ = 0, untouched = 0, depths = 0;
+    std::map<uint32_t, uint32_t> depth_values, colours;
+    for (size_t i = 0; i < words[0].size(); ++i) {
+      differ += words[0][i] != words[1][i];
+      untouched += words[0][i] == 0xCDCDCDCDu;
+      if (i < 2 * kSize * kSize) ++depth_values[std::byteswap(words[0][i]) >> 8];
+      else ++colours[words[0][i]];
+    }
+    depths = uint32_t(depth_values.size());
+    uint32_t top[2] = {};
+    for (const auto& [word, n] : colours) {
+      if (n > top[0]) top[1] = top[0], top[0] = n;
+      else if (n > top[1]) top[1] = n;
+    }
+    std::printf("gfx_render_tests: depth and stencil between 2x surfaces' layers at scale %u: %u of %zu words differ "
+                "between the draw (%llu) and the image copy (%llu); %u depth values, the two stencil colours %u and %u "
+                "pixels, %u untouched (%u failed)\n",
+                scale, differ, words[0].size(), (unsigned long long)draws[0], (unsigned long long)draws[1], depths, top[0],
+                top[1], untouched, failed);
+    CHECK(failed == 0 && differ == 0 && untouched == 0 && depths > kSize && top[1] > kSize && draws[1] == 0);
+    CHECK(!device.stencil_export() || draws[0] > 0);
+  }
   // 2x MSAA sample positions. The console's sample 0 of a 2x pixel lies at (-0.25, +0.25) of a pixel from its centre
   // (window coordinates, y down), sample 1 at (+0.25, -0.25). A title that moves its 2x viewport by the sample's
   // offset sees, in that sample, what a 1x pass sees at the pixel's centre, to the bit: Mirror's Edge resolves the

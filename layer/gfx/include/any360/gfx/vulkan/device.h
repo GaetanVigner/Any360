@@ -64,6 +64,7 @@ class Device {
   bool occlusion_query_precise() const { return occlusion_query_precise_; }  // exact sample counts
   bool storage_image_extended_formats() const { return storage_image_extended_formats_; }  // rgba16 storage images
   bool storage_write_without_format() const { return storage_write_without_format_; }  // stores into any storage format
+  bool stencil_export() const { return stencil_export_; }  // VK_EXT_shader_stencil_export: fragment shaders write stencil
   bool fill_mode_non_solid() const { return fill_mode_non_solid_; }  // line and point polygon modes (wireframe)
   bool tessellation() const { return tessellation_; }                    // tessellation control and evaluation stages
   bool multiview_tessellation() const { return multiview_tessellation_; }  // tessellation inside a multiview pass
@@ -136,6 +137,7 @@ class Device {
   uint32_t queue_family_ = 0;
   bool occlusion_query_precise_ = false;
   bool storage_write_without_format_ = false;
+  bool stencil_export_ = false;
   bool storage_image_extended_formats_ = false;
   bool fill_mode_non_solid_ = false;
   bool tessellation_ = false;

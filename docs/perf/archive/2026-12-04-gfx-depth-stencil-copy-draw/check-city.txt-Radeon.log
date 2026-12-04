@@ -1,0 +1,17 @@
+﻿Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
+any360_bench: scene city, 240 frames (120 warm-up), 2000 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 304.3 FPS, median 3.44 ms, 10% low 271.2 FPS, 1% low 226.1 FPS, slowest 4.6 ms, 0 over 16.7 ms
+any360_bench: CPU 182% of a core, 91% of the 2 allowed (mask 0x3); GPU 41% (system), 36% (batches); 1.67 FPS per CPU%, 7.44 FPS per GPU%; private 861 MB (peak 861, 706 before the title)
+any360_bench: ms a frame: title main 1.085, title render 3.558, command processor 0.657, renderer thread 3.216, draws 2.905 (textures 0.231, shaders 0.000, pipelines 0.000, guest memory 0.000, submit 1.142), resolves 0.062, swaps 0.000, GPU 1.304
+any360_bench: a frame: 2530 draws, 2.0 resolves, 1.01 texture uploads, 0.00 pipelines, 8463 system calls, 63.2 watched writes, 73164 PM4 dwords, 28.6 host allocations (5212 bytes); 158 audio frames, 54 vertical blanks, 0 draws failed
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.054 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.977, resolves 0.244, sample resolves 0.000, depth resolves 0.000, texture copies 0.036, write-backs 0.034, other 0.010; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 1ccb7ca5dab86db3, audio d690b21f714a3ae8
+any360_bench: check the expected file's run (city 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the CPU's texture writes reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
