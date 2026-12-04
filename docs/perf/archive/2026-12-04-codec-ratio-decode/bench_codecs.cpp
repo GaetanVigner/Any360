@@ -13,6 +13,8 @@
 #include "any360/sys/ldi.h"
 #include "lzx_cab.h"
 #include "zstd.h"
+#include "lz4.h"
+#include "lz4hc.h"
 
 using Bytes = std::vector<uint8_t>;
 namespace cab = any360::test::cab;
@@ -153,6 +155,33 @@ void Measure(const Corpus& c) {
   }
   ZSTD_freeCCtx(z);
   ZSTD_freeDCtx(d);
+  // LZ4: the fast compressor (acceleration 1), then LZ4-HC at levels 9 and 12 (its best).
+  for (int level : {0, 9, 12}) {
+    std::vector<Bytes> packed;
+    size_t bytes = 0;
+    for (const Bytes& u : c.units) {
+      Bytes p(size_t(LZ4_compressBound(int(u.size()))));
+      const int n = level == 0 ? LZ4_compress_default(reinterpret_cast<const char*>(u.data()), reinterpret_cast<char*>(p.data()),
+                                                      int(u.size()), int(p.size()))
+                               : LZ4_compress_HC(reinterpret_cast<const char*>(u.data()), reinterpret_cast<char*>(p.data()),
+                                                 int(u.size()), int(p.size()), level);
+      p.resize(size_t(n));
+      bytes += size_t(n);
+      packed.push_back(std::move(p));
+    }
+    size_t largest = 0;
+    for (const Bytes& u : c.units) largest = std::max(largest, u.size());
+    Bytes out(largest);
+    const double ms = MedianMs([&] {
+      for (size_t i = 0; i < packed.size(); ++i) {
+        LZ4_decompress_safe(reinterpret_cast<const char*>(packed[i].data()), reinterpret_cast<char*>(out.data()),
+                            int(packed[i].size()), int(c.units[i].size()));
+      }
+    });
+    char name[32];
+    std::snprintf(name, sizeof name, level == 0 ? "lz4" : "lz4hc %d", level);
+    Row(c.name.c_str(), name, raw, bytes, ms);
+  }
 }
 
 }  // namespace
