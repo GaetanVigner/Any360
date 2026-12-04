@@ -1,0 +1,25 @@
+﻿per run the median over its report periods (the first left out); scale 2, msaa 2x: lane a 16000 frames on 0xFF + NVIDIA, small 1500 frames on 0x3 + Radeon
+
+a_msaa2: 5 v 5
+  FPS               before   655.40  after   648.50  p = 0.151
+  median frame ms   before     1.46  after     1.46  p = 0.762
+  10% low FPS       before   536.50  after   524.20  p = 0.016
+  1% low FPS        before   457.00  after   451.30  p = 0.222
+  CPU % of a core   before   338.00  after   335.00  p = 0.278
+  draws ms/frame    before     1.31  after     1.35  p = 0.095
+   of which submit  before     0.26  after     0.28  p = 0.087
+  command proc. ms  before     0.79  after     0.79  p = 0.397
+  GPU ms/frame      before     0.78  after     0.74  p = 0.008
+  private MB        before  1264.00  after  1266.00  p = 0.333
+
+small_msaa2: 5 v 5
+  FPS               before    62.80  after    63.80  p = 0.167
+  median frame ms   before    15.86  after    15.60  p = 0.024
+  10% low FPS       before    60.35  after    61.20  p = 0.119
+  1% low FPS        before    53.70  after    54.30  p = 0.524
+  CPU % of a core   before   122.00  after   120.00  p = 0.683
+  draws ms/frame    before     2.08  after     2.18  p = 0.056
+   of which submit  before     0.51  after     0.53  p = 0.111
+  command proc. ms  before     1.14  after     1.15  p = 0.810
+  GPU ms/frame      before    15.91  after    15.65  p = 0.151
+  private MB        before  1202.50  after  1204.00  p = 1.000

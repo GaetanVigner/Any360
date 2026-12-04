@@ -1,0 +1,18 @@
+﻿Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 2 recording thread(s), headless
+any360_bench: load: 7.2 ms from the title's start to its first frame, 181.2 ms of warm-up (120 frames)
+any360_bench: scene city, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 790.1 FPS, median 1.21 ms, 10% low 674.4 FPS, 1% low 566.4 FPS, slowest 1.8 ms, 0 over 16.7 ms
+any360_bench: CPU 282% of a core, 35% of the 8 allowed (mask 0xFF); GPU 9% (system), 7% (batches); 2.81 FPS per CPU%, 92.60 FPS per GPU%; private 904 MB (peak 904, 755 before the title)
+any360_bench: ms a frame: title main 0.666, title render 1.398, command processor 0.487, renderer thread 1.280, draws 1.154 (textures 0.117, shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.381), resolves 0.023, swaps 0.000, GPU 0.101
+any360_bench: a frame: 2530 draws, 2.0 resolves, 1.00 texture uploads, 0.00 pipelines, 5128 system calls, 63.1 watched writes, 73164 PM4 dwords, 41.3 host allocations (4802 bytes); 64 audio frames, 21 vertical blanks, 0 draws failed
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.037 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.056, resolves 0.015, sample resolves 0.000, depth resolves 0.000, texture copies 0.013, write-backs 0.011, other 0.002; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 1ccb7ca5dab86db3, audio d690b21f714a3ae8
+any360_bench: check the expected file's run (city 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the CPU's texture writes reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks

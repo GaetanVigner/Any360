@@ -1,0 +1,20 @@
+﻿Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
+any360_bench: load: 9.1 ms from the title's start to its first frame, 599.7 ms of warm-up (120 frames)
+any360_bench: scene msaa, 240 frames (120 warm-up), 2000 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 234.6 FPS, median 4.02 ms, 10% low 176.8 FPS, 1% low 144.2 FPS, slowest 7.4 ms, 0 over 16.7 ms
+any360_bench: CPU 177% of a core, 89% of the 2 allowed (mask 0x3); GPU 91% (system), 90% (batches); 1.32 FPS per CPU%, 2.59 FPS per GPU%; private 894 MB (peak 894, 706 before the title)
+any360_bench: ms a frame: title main 0.887, title render 4.664, command processor 1.438, renderer thread 2.785, draws 2.176 (textures 0.198, shaders 0.000, pipelines 0.001, guest memory 0.000, submit 0.719), resolves 0.115, swaps 0.000, GPU 4.055
+any360_bench: a frame: 2991 draws, 7.0 resolves, 1.02 texture uploads, 0.00 pipelines, 6264 system calls, 63.2 watched writes, 197470 PM4 dwords, 116.9 host allocations (27206 bytes); 206 audio frames, 68 vertical blanks, 0 draws failed
+any360_bench: msaa 4x in 3 predicated tiles: 48 occlusion queries a frame, 48.0 read (0.2 answered when polled after the next frame's kick, 3098.5 polls waiting for those of two frames ago), 6704798 samples passed a frame; end to result median 5.70 ms, max 9.59 ms (48.8 timed a frame)
+any360_bench: a frame's renderer paths: resolves 7.0 (on the GPU 7.0, read back 1.0, depth 3.0, written back later 1.0 in 0.062 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 3.0, depth into colour 1.0; GPU ms: draws 2.194, resolves 1.601, sample resolves 0.000, depth resolves 0.214, texture copies 0.020, write-backs 0.019, other 0.005; host occlusion queries 64.7; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 4da0f5c715fe1296, audio d690b21f714a3ae8
+any360_bench: check the expected file's run (msaa 4x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every occlusion query answered and read by the title: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the CPU's texture writes reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
