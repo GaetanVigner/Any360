@@ -36,6 +36,40 @@ if(TARGET any360_sys_xma AND ANY360_HOST_AUDIO)
     target_link_libraries(any360_host_rexglue_settings PRIVATE any360_host_rexglue)
 endif()
 
+# Guest DLL modules (include/any360/host/module_imports.h): every module of `executable` (each shared library in the
+# title's directory that links the runtime, the targets generated/rexglue.cmake makes from the manifest's [[modules]])
+# forwards its imports to the executable, which exports their table. Call after the title's targets exist; a title
+# with no DLL module needs nothing. Optional MODULES <targets...> names them instead.
+set(ANY360_HOST_REXGLUE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE INTERNAL "")
+function(any360_bind_module_targets executable)
+    cmake_parse_arguments(ARG "" "" "MODULES" ${ARGN})
+    set(_modules ${ARG_MODULES})
+    if(NOT _modules)
+        get_property(_targets DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY BUILDSYSTEM_TARGETS)
+        foreach(_target IN LISTS _targets)
+            get_target_property(_type ${_target} TYPE)
+            get_target_property(_links ${_target} LINK_LIBRARIES)
+            if(_type STREQUAL "SHARED_LIBRARY" AND _links AND "rex::runtime" IN_LIST _links)
+                list(APPEND _modules ${_target})
+            endif()
+        endforeach()
+    endif()
+    if(NOT _modules)
+        return()
+    endif()
+    set(_dir "${ANY360_HOST_REXGLUE_DIR}")
+    target_sources(${executable} PRIVATE "${_dir}/src/module_exports.cpp")
+    set_target_properties(${executable} PROPERTIES ENABLE_EXPORTS ON)
+    foreach(_module IN LISTS _modules)
+        target_sources(${_module} PRIVATE "${_dir}/src/module_forward.cpp")
+        target_include_directories(${_module} PRIVATE "${_dir}/include")
+    endforeach()
+    # The modules' precompiled header (the generated code's) stays off the forwarders.
+    set_source_files_properties("${_dir}/src/module_forward.cpp" TARGET_DIRECTORY ${_modules}
+                                PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    message(STATUS "Any360: ${executable}'s modules forward their imports to it: ${_modules}")
+endfunction()
+
 # The binding inside a running reference runtime (tool mode), with a ring, interrupts and vertical blanks.
 if(WIN32)
     enable_testing()
@@ -76,6 +110,25 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_d3d_ring_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_d3d_ring_tests COMMAND host_d3d_ring_tests)
+    # Guest DLL modules' imports (module_imports.h): a stand-in module library with the forwarders, and a stand-in
+    # title exporting the table; every name lands on the executable's, and what a forwarded call costs.
+    add_library(host_module_imports_module SHARED tests/host_module_imports_module.cpp src/module_forward.cpp)
+    target_include_directories(host_module_imports_module PRIVATE include)
+    target_include_directories(host_module_imports_module SYSTEM PRIVATE
+                               $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_link_libraries(host_module_imports_module PRIVATE "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib")
+    target_compile_options(host_module_imports_module PRIVATE -Wall -Wextra)
+    target_compile_definitions(host_module_imports_module PRIVATE $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_COMPILE_DEFINITIONS>)
+    add_executable(host_module_imports_tests tests/host_module_imports_tests.cpp src/module_exports.cpp)
+    target_include_directories(host_module_imports_tests PRIVATE include)
+    target_include_directories(host_module_imports_tests SYSTEM PRIVATE
+                               $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_INCLUDE_DIRECTORIES>)
+    set_target_properties(host_module_imports_tests PROPERTIES ENABLE_EXPORTS ON)
+    target_compile_options(host_module_imports_tests PRIVATE -Wall -Wextra)
+    target_compile_definitions(host_module_imports_tests PRIVATE $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_COMPILE_DEFINITIONS>)
+    add_dependencies(host_module_imports_tests host_module_imports_module)
+    add_test(NAME host_module_imports_tests COMMAND host_module_imports_tests
+             WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_imports_tests>)
     # Any360's keys (hotkeys.h): one each, none of the runtime's, the numbered files they write.
     add_executable(host_hotkeys_tests tests/host_hotkeys_tests.cpp)
     target_include_directories(host_hotkeys_tests PRIVATE include)

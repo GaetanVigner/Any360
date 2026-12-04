@@ -223,6 +223,8 @@ try {
     if ($LASTEXITCODE) { throw "host_xdk_sides_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_d3d_ring_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "host_d3d_ring_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'host/rexglue/host_module_imports_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "host_module_imports_tests failed ($LASTEXITCODE)" }
     $xma = Join-Path $BuildDir 'xma_tests.exe'  # built where FFmpeg is (Any360's own on x86-64)
     if (Test-Path $xma) {
         & $xma | Out-Host
