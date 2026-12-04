@@ -22,8 +22,17 @@ endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
-            src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp)
+            src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp)
 target_include_directories(any360_sys PUBLIC include)
+# Any360's version (VERSION + commits, tools/any360_version.py) in any360/sys/version_generated.h, refreshed at
+# every build: any360::sys::Version() (include/any360/sys/version.h).
+set(ANY360_VERSION_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/any360/sys/version_generated.h")
+add_custom_target(any360_version_header
+  COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_CURRENT_SOURCE_DIR}/../.. -DOUT=${ANY360_VERSION_HEADER}
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/any360_version.cmake
+  BYPRODUCTS ${ANY360_VERSION_HEADER} VERBATIM)
+add_dependencies(any360_sys any360_version_header)
+target_include_directories(any360_sys PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 if(WIN32)
   target_link_libraries(any360_sys PUBLIC ws2_32)  # the host's sockets (src/host_sockets.cpp)
   target_link_libraries(any360_sys PUBLIC bcrypt)  # the host's hashes, CNG (src/crypt_host.cpp)
@@ -45,12 +54,19 @@ add_executable(sys_object_tests tests/sys_object_tests.cpp tests/watched_memory.
 target_link_libraries(sys_object_tests PRIVATE any360_sys)
 target_compile_options(sys_object_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_object_tests COMMAND sys_object_tests)
+# Any360's version as a build reports it (include/any360/sys/version.h).
+add_executable(sys_version_tests tests/sys_version_tests.cpp)
+target_link_libraries(sys_version_tests PRIVATE any360_sys)
+target_compile_options(sys_version_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_version_tests COMMAND sys_version_tests)
 # The A/B tool's reading of the frame lines (tools/frame_lows.py): frame figures, usage and efficiency.
 find_package(Python3 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
   add_test(NAME tools_frame_lows_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_frame_lows.py)
   # A title's generated code over several code modules (tools/inventory.py).
   add_test(NAME tools_inventory_modules_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_inventory_modules.py)
+  # Any360's version: VERSION + one number a commit (tools/any360_version.py).
+  add_test(NAME tools_any360_version_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_any360_version.py)
 endif()
 # The input bindings (docs/GLYPHS.md): the JSON reader, the launcher's file, layer 1's mapper; --bench times a sample.
 add_executable(sys_input_tests tests/sys_input_tests.cpp)

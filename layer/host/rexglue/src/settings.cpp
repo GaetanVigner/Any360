@@ -16,6 +16,7 @@
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/version.h"
 #include "any360/sys/xam.h"
 
 namespace {
@@ -201,6 +202,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
   options.mounts.insert(options.mounts.end(), title_mounts.begin(), title_mounts.end());
   options.user_data_root = std::filesystem::absolute(user_data_root).string();
   std::string error;
+  REXLOG_INFO("Any360 {}", any360::sys::VersionText());
   InstallCrashReport();  // a crash of a title without its own reporter still says where
   if (!StartSystem(options, error)) {
     REXLOG_ERROR("Any360 system: {} (every system call stays on the runtime)", error);

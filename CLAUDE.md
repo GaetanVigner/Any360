@@ -75,10 +75,16 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
 
 ## Repository and sessions
 
-- Several sessions share these checkouts. Fetch and rebase on `origin/main` before every push; push with
-  `git push origin HEAD:main`. Never stash, commit or revert files another session left (for example
+- Several sessions share these checkouts. Push only with `python -I tools/push.py`: it fetches, rebases on
+  `origin/main`, tags the commit with its version and pushes the commit and the tag together (never a plain
+  `git push`). Never stash, commit or revert files another session left (for example
   `docs/GLYPHS.md` while it is untracked). Commit only your own files.
 - Commit messages end with the co-author line the session's instructions give.
+- Versions: every push is a version, `MAJOR.MINOR.N` with `MAJOR.MINOR` from `VERSION` and `N` the number of
+  commits (`python -I tools/any360_version.py`), tagged `vMAJOR.MINOR.N`. A build reports it
+  (`any360::sys::Version()`, the "Any360 <version> (<commit>)" log line). Every title port records the Any360
+  version it was built and tested with (its commit messages, its README/progress page, its title bundle).
+  `VERSION` changes only by the owner's decision, for a milestone.
 - Run the whole suite (`layer\sys\test.ps1`) before committing; say so if anything fails. GPU changes run it with
   `-Gpus NVIDIA,Radeon`: the GPU tests run again under the Vulkan validation layer on each GPU and must give 0
   validation messages (one driver lets through what another refuses).

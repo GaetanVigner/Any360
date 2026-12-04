@@ -61,6 +61,8 @@ try {
     $env:ANY360_VERIFY_OBJECT_HINTS = '1'
     & (Join-Path $BuildDir 'sys_object_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "sys_object_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'sys_version_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "sys_version_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_input_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "sys_input_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_png_tests.exe') | Out-Host
@@ -256,6 +258,8 @@ try {
     Invoke-PythonTest 'test_ppc_discover.py' 'tools_ppc_discover_tests'
     # A title's generated code over several code modules: an executable and its XEX DLLs (tools/inventory.py).
     Invoke-PythonTest 'test_inventory_modules.py' 'tools_inventory_modules_tests'
+    # Any360's version: VERSION + one number a commit (tools/any360_version.py).
+    Invoke-PythonTest 'test_any360_version.py' 'tools_any360_version_tests'
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
