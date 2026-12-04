@@ -202,11 +202,15 @@ struct Pm4 {
 uint32_t TextureFormat(TextureKind kind) { return kind == TextureKind::k8888 ? 6 : kind == TextureKind::kDxt1 ? 18 : 20; }
 uint32_t TextureEndian(TextureKind kind) { return kind == TextureKind::k8888 ? 2 : 1; }
 
+bool g_preconverted = false;
+
 // `tiled` false: the texels read linearly (a texture the renderer reads from memory even over a resolve it keeps).
-void TextureFetch(Pm4& s, uint32_t base, TextureKind kind, uint32_t size, bool clamp, bool tiled = true) {
+// `cpu`: one of the CPU-written textures (untiled with no swap when they are written preconverted).
+void TextureFetch(Pm4& s, uint32_t base, TextureKind kind, uint32_t size, bool clamp, bool tiled = true, bool cpu = false) {
   const uint32_t wrap = clamp ? (2u << 10 | 2u << 13) : 0;
-  s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | wrap | (size / 32) << 22 | (tiled ? 1u << 31 : 0u),
-         TextureFormat(kind) | TextureEndian(kind) << 6 | base, (size - 1) | (size - 1) << 13,
+  const bool plain = cpu && g_preconverted;
+  s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | wrap | (size / 32) << 22 | (tiled && !plain ? 1u << 31 : 0u),
+         TextureFormat(kind) | (plain ? 0u : TextureEndian(kind)) << 6 | base, (size - 1) | (size - 1) << 13,
          0x688u << 1 | 1u << 19 | 1u << 21, 0, 1u << 9});
 }
 
@@ -292,8 +296,12 @@ void WriteTexture(uint8_t* physical, uint32_t base, uint32_t texture, uint32_t s
   if (kind == TextureKind::k8888) {
     for (uint32_t y = 0; y < kTextureSize; ++y) {
       for (uint32_t x = 0; x < kTextureSize; ++x) {
-        const uint32_t at = uint32_t(gfx::vk::TiledOffset2D(int32_t(x), int32_t(y), kTextureSize, 2));
-        StoreBe32(out + at, Facade(x, y, seed));
+        const uint32_t texel = Facade(x, y, seed);
+        if (g_preconverted) {
+          std::memcpy(out + 4 * (y * kTextureSize + x), &texel, 4);
+        } else {
+          StoreBe32(out + uint32_t(gfx::vk::TiledOffset2D(int32_t(x), int32_t(y), kTextureSize, 2)), texel);
+        }
       }
     }
     return;
@@ -316,6 +324,10 @@ void WriteTexture(uint8_t* physical, uint32_t base, uint32_t texture, uint32_t s
       const uint32_t indices = Hash(bx * 131 + by * 7 + seed * 3);
       color[0] = uint8_t(c0), color[1] = uint8_t(c0 >> 8), color[2] = uint8_t(c1), color[3] = uint8_t(c1 >> 8);
       for (int i = 0; i < 4; ++i) color[4 + i] = uint8_t(indices >> (8 * i));
+      if (g_preconverted) {
+        std::memcpy(out + (by * blocks + bx) * block_bytes, block, block_bytes);
+        continue;
+      }
       for (uint32_t i = 0; i < block_bytes; i += 2) std::swap(block[i], block[i + 1]);
       const uint32_t at = uint32_t(gfx::vk::TiledOffset2D(int32_t(bx), int32_t(by), blocks, kind == TextureKind::kDxt1 ? 3 : 4));
       std::memcpy(out + at, block, block_bytes);
@@ -324,6 +336,9 @@ void WriteTexture(uint8_t* physical, uint32_t base, uint32_t texture, uint32_t s
 }
 
 }  // namespace
+
+void SetPreconvertedTextures(bool on) { g_preconverted = on; }
+bool PreconvertedTextures() { return g_preconverted; }
 
 TextureKind KindOf(uint32_t texture) {
   return texture < 8 ? TextureKind::kDxt1 : texture < 12 ? TextureKind::kDxt5 : TextureKind::k8888;
@@ -611,7 +626,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     bool bound = false;
     for (uint32_t i = 0; i < options_.objects; i += stride) {
       if (Be(slots[i].texture) != texture) continue;
-      if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false), bound = true;
+      if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false, true, true), bound = true;
       Draw(s, slots[i].minimap, Be(slots[i].tint), box_indices, kBoxIndices);
     }
   }
@@ -654,7 +669,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
       Draw(s, clear, 0xFF507A9A, board_indices, kQuadIndices, true);
       s.Reg(0x2200, 1u << 1 | 1u << 2 | 3u << 4);
       s.Shader(1, ps_plain_);
-      TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false);
+      TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false, true, true);
       Draw(s, ground, 0xFFFFFFFF, ground_indices, kQuadIndices, true);
       TextureFetch(s, m.minimap, TextureKind::k8888, kMinimapSize, true, !options_.read_resolves);
       Draw(s, board, 0xFFFFFFFF, board_indices, kQuadIndices, true);
@@ -665,7 +680,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
         bool bound = false;
         for (uint32_t i = 0; i < options_.objects; ++i) {
           if (!slots[i].visible || Be(slots[i].texture) != texture) continue;
-          if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false), bound = true;
+          if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false, true, true), bound = true;
           s.Put({Type3(pm4::SET_BIN_MASK, 2), 0, Be(slots[i].bins)});
           Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, true);
         }
@@ -707,7 +722,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     (vp * World(0, 0, 0, extent * 1.5f, 1, extent * 1.5f)).Store(ground);
     (vp * World(0, 70, 0, 80, 80, 1)).Store(board);
     s.Shader(1, ps_plain_);
-    TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false);
+    TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false, true, true);
     Draw(s, ground, 0xFFFFFFFF, m.geometry + kIndexOffset + 2 * kGroundIndexFirst, kQuadIndices);
     TextureFetch(s, m.minimap, TextureKind::k8888, kMinimapSize, true, !options_.read_resolves);
     Draw(s, board, 0xFFFFFFFF, m.geometry + kIndexOffset + 2 * kBillboardIndexFirst, kQuadIndices);
@@ -717,7 +732,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     bool bound = false;
     for (uint32_t i = 0; i < options_.objects; ++i) {
       if (!slots[i].visible || Be(slots[i].texture) != texture) continue;
-      if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false), bound = true;
+      if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false, true, true), bound = true;
       Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, false, options_.hdr ? kHdrGain : 1.0f);
     }
   }

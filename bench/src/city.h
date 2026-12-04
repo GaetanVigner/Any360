@@ -17,6 +17,10 @@ constexpr uint32_t kMinimapObjects = 512;
 
 enum class TextureKind : uint32_t { k8888, kDxt1, kDxt5 };
 TextureKind KindOf(uint32_t texture);
+// The CPU textures (and the stream pack's) written as a PC asset: linear and little-endian, fetched untiled with
+// no endian swap. Set before any texture is written.
+void SetPreconvertedTextures(bool on);
+bool PreconvertedTextures();
 uint32_t TextureBytes(uint32_t texture);
 
 // Guest memory the title allocated for the scene: physical addresses (the GPU's) and the host pointer of physical 0.

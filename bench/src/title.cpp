@@ -87,6 +87,7 @@ enum : uint32_t {
 constexpr uint32_t kMaxImports = 96;
 
 struct Title {
+  std::chrono::steady_clock::time_point started{}, first_frame{}, measured{};
   TitleOptions o;
   City city{CityOptions{}};
   CityMemory mem;
@@ -290,12 +291,14 @@ bool WriteStreamFile(PPCContext& ctx, const char* name, const std::vector<uint8_
   return ok;
 }
 
+const char* PackPath() { return PreconvertedTextures() ? "cache:\\stream_converted.pak" : "cache:\\stream.pak"; }
+
 // The pack's header and trailer read back and parsed; false when the pack is missing, cut short or of another version.
 bool ReadPackHeader(PPCContext& ctx) {
   Title& t = *g_title;
-  const uint64_t size = SizeOf(ctx, "cache:\\stream.pak");
+  const uint64_t size = SizeOf(ctx, PackPath());
   if (size == ~0ull || size < kPackHeaderBytes + kPackTrailerBytes) return false;
-  const uint32_t file = OpenStreamFile(ctx, "cache:\\stream.pak", false, false);
+  const uint32_t file = OpenStreamFile(ctx, PackPath(), false, false);
   if (!file) return false;
   G().Store64(kStreamOffsets, 0);
   bool ok = Call(ctx, kNtReadFile, {file, 0, 0, 0, kStreamMiscIosb, t.transfer, kPackHeaderBytes, kStreamOffsets}) == 0;
@@ -317,7 +320,7 @@ bool SetUpStream(PPCContext& ctx) {
     std::string error;
     const std::vector<uint8_t> pack = BuildPack(error);
     if (pack.empty()) return t.error = error, false;
-    if (!WriteStreamFile(ctx, "cache:\\stream.pak", pack) || !ReadPackHeader(ctx)) return t.error = "the stream pack was not written", false;
+    if (!WriteStreamFile(ctx, PackPath(), pack) || !ReadPackHeader(ctx)) return t.error = "the stream pack was not written", false;
     t.stream.stream_pack_made = true;
   }
   for (uint32_t i = 0; i < kLevelFiles; ++i) {
@@ -326,7 +329,7 @@ bool SetUpStream(PPCContext& ctx) {
     if (SizeOf(ctx, name) != kLevelFileBytes && !WriteStreamFile(ctx, name, LevelFile(i))) return t.error = "a level file was not written", false;
   }
   // The pack opened twice for asynchronous reads: the first signals an event a read, the second posts to a completion port.
-  const uint32_t a = OpenStreamFile(ctx, "cache:\\stream.pak", false, true), b = OpenStreamFile(ctx, "cache:\\stream.pak", false, true);
+  const uint32_t a = OpenStreamFile(ctx, PackPath(), false, true), b = OpenStreamFile(ctx, PackPath(), false, true);
   G().Store32(kStreamFileA, a);
   G().Store32(kStreamFileB, b);
   if (!a || !b || Call(ctx, kNtCreateIoCompletion, {kStreamPort, 0, 0, 0}) != 0) return t.error = "the stream pack was not opened", false;
@@ -837,7 +840,9 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   for (uint32_t w = 0; w < t.o.workers; ++w) Call(ctx, kExCreateThread, {kHandles + 4 + 4 * w, 0x20000, 0, 0, kWorkerEntry, w, 0});
 
   for (uint32_t frame = 0; frame < t.o.frames && !t.quit.load(std::memory_order_relaxed); ++frame) {
+    if (frame == 0) t.first_frame = std::chrono::steady_clock::now();
     if (frame == t.o.warmup) {
+      t.measured = std::chrono::steady_clock::now();
       if (t.o.on_measure) t.o.on_measure();
       t.file_ns_at_measure = sys::SysActivity().file_ns.load();
       t.host_reads_at_measure = sys::SysActivity().file_reads.load();
@@ -971,6 +976,7 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   GuestSpace& space = GuestSpace::Get();
   Title title;
   title.o = options;
+  title.started = std::chrono::steady_clock::now();
   title.o.workers = std::clamp(options.workers, 1u, kMaxWorkers);
   title.city = City(options.city);
   title.base = space.base();
@@ -1091,6 +1097,11 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   result.xma_frames = xma_stats.frames, result.xma_short_reads = xma_stats.short_reads, result.xma_refills = xma_stats.refills;
   result.xma_kick_ms = double(xma_stats.kick_ns) / double(std::max<uint64_t>(1, xma_stats.frames)) / 1e6;
   result.xma_mix_ms = double(xma_stats.mix_ns) / double(std::max<uint64_t>(1, xma_stats.frames)) / 1e6;
+  auto ms_between = [](std::chrono::steady_clock::time_point a, std::chrono::steady_clock::time_point b) {
+    return a.time_since_epoch().count() && b > a ? std::chrono::duration<double, std::milli>(b - a).count() : 0.0;
+  };
+  result.setup_ms = ms_between(title.started, title.first_frame);
+  result.warmup_ms = ms_between(title.first_frame, title.measured);
   result.audio_callback_ms = title.audio_callback_ns / double(std::max<uint64_t>(1, title.audio_frames.load())) / 1e6;
   if (title.query_frames) {
     result.queries_read = double(title.queries_read) / double(title.query_frames);

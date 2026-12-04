@@ -3,7 +3,7 @@
 //
 //   any360_bench [--scene city|msaa|xma|stream|jobs|hdr|records] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
-//                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--call-stats] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
+//                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--call-stats] [--preconverted] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
 #include <algorithm>
 #include <cmath>
@@ -92,6 +92,7 @@ int main(int argc, char** argv) {
       }
     }
     else if (a == "--sync-renderer") gpu_options.async_renderer = false;
+    else if (a == "--preconverted") SetPreconvertedTextures(true);
     else if (a == "--call-stats") call_stats = true;
     else if (a == "--sync-pipelines") gpu_options.async_pipelines = false;
     else if (a == "--report-seconds") gpu_options.report_seconds = std::strtod(next(), nullptr);
@@ -185,6 +186,8 @@ int main(int argc, char** argv) {
   if (!screenshot.empty() && read) std::printf("any360_bench: last frame %s %s\n", SavePng(screenshot, width, height, pixels) ? "written to" : "not written to", screenshot.c_str());
 
   const double n = std::max(1u, result.frames);
+  std::printf("any360_bench: load: %.1f ms from the title's start to its first frame, %.1f ms of warm-up (%u frames)\n",
+              result.setup_ms, result.warmup_ms, title.warmup);
   std::printf("any360_bench: scene %s, %u frames (%u warm-up), %u objects, %u workers, %s, %s\n", scene.c_str(), result.frames,
               title.warmup, title.city.objects, title.workers, s.device.c_str(), gpu_options.window ? "windowed" : "headless");
   std::printf("any360_bench: %.1f FPS, median %.2f ms, 10%% low %.1f FPS, 1%% low %.1f FPS, slowest %.1f ms, %u over 16.7 ms\n",

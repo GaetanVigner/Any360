@@ -53,7 +53,8 @@ struct TitleResult {
   // xma: audio frames the voices rendered, voices short of 256 samples when read, input buffers refilled, and the
   // audio callback's time a frame (the voices' kicks, decoding included, and their mixing).
   uint64_t xma_frames = 0, xma_short_reads = 0, xma_refills = 0;
-  double audio_callback_ms = 0, xma_kick_ms = 0, xma_mix_ms = 0;  // xma: a frame, in the kicks and in the mix
+  double audio_callback_ms = 0, xma_kick_ms = 0, xma_mix_ms = 0;
+  double setup_ms = 0, warmup_ms = 0;  // the title's start to its first frame (its loading), then the warm-up frames  // xma: a frame, in the kicks and in the mix
   // --memexport: the frames whose buffer the title read back after their fence, and the elements in them that were
   // not (index, frame, 20, 30).
   uint64_t memexport_frames = 0, memexport_wrong = 0;
