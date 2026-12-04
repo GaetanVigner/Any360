@@ -340,11 +340,14 @@ launch (docs/perf/archive/2026-12-01-cpu-binding-1/, NOTES.md there for what the
   outside the list called as the title's own `sub_<address>` (natives and bindings already in place keep running) and
   writes `extern "C" sub_<address>` overrides of the title's weak symbols, which its direct calls and its function
   table reach; the runtime hooks expand to the title's runtime (any360/cpu/rexglue_bind.h), and reservation sections
-  keep the global lock until the runtime has a lock-state read for them. The CMake function
-  `any360_cpu_bind(<target> TITLE <title> LIST <file> PCH <title>_pch.h)` adds it to a title's build. `cpu_bind_tests`
-  runs the e2e set's bind list (every other function bound, calls out of the list to the reference) against the
-  reference; `cpu_bind_compile` compiles that list as a bind file against Mirror's Edge's own generated header and the
-  runtime's headers.
+  run without the global lock, `mfmsr` reading the runtime's lock count. It needs the title's function table
+  (`docs/data/functions-<title>.json`, made by tools/inventory.py) in the checkout the title builds from. The CMake
+  function `any360_cpu_bind(<target> TITLE <title> LIST <file> PCH <title>_pch.h)` adds it to a title's build; each
+  title's list is `titles/<title>/cpu_bind.txt` (CoD: its six hitch functions; Mirror's Edge, Crackdown: every function
+  with a lock-free section). `cpu_bind_tests` runs the e2e set's bind list (every other function bound, calls out of
+  the list to the reference) against the reference; the e2e set includes every function a title's list binds;
+  `cpu_bind_compile` compiles that list as a bind file against Mirror's Edge's own generated header and the runtime's
+  headers.
 
 ## Done
 

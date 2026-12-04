@@ -1,0 +1,9 @@
+# The functions Call of Duty: Black Ops runs as Any360's translations (tools/ppc_bind.py; the title's CMake:
+# any360_cpu_bind(codbo TITLE codbo LIST <this file> PCH <generated/default/codbo_pch.h>)), one hex address a line.
+# The lock-free pools of hitches 2, 4 and 5: their reservation sections run without the global lock.
+825450A8
+82545308
+82546470
+82546628
+825462F8
+825463E0

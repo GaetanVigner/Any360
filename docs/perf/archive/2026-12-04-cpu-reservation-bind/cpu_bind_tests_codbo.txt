@@ -1,0 +1,1 @@
+cpu_bind_tests: codbo, 238 bound functions (14128 instructions), 15232 runs (2146 stopped at 16384 steps), 287338 indirect calls, 1760116 import calls: all match the reference

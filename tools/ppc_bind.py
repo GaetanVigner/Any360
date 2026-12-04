@@ -5,8 +5,11 @@ generated `extern "C" sub_<address>(PPCContext&, uint8_t*)` overrides the title'
 calls and its function table reach), and runs the translation on the title's memory. A call from a listed function to
 a function outside the list goes to the title's own `sub_<address>`, so natives and bindings already in place keep
 running; a call to a listed function stays inside the translations. The runtime hooks expand to the title's runtime
-(any360/cpu/rexglue_bind.h); reservation sections keep the global lock, as the title's recompiled code does. A listed
-function whose own code does not translate is left out and named on the output.
+(any360/cpu/rexglue_bind.h); a global lock section that holds only a reservation runs without the lock, as the
+translator writes it (the console's interrupts-off excludes no other core; the title's recompiled code takes the lock).
+A listed function whose own code does not translate is left out and named on the output. The title's function table
+(docs/data/functions-<title>.json, made by tools/inventory.py) gives the functions' starts; without it the tool
+stops.
 
   python -I tools/ppc_bind.py --title <title> --list <addresses.txt> --pch <title's generated pch header> --out <dir>
 
@@ -62,11 +65,14 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
 
-    ppc_translate.KEEP_GLOBAL_LOCK = True
     pipeline = json.loads((ROOT / 'titles' / args.title / 'pipeline.json').read_text(encoding='utf-8'))
     image = Path(pipeline['image']).read_bytes()
     libraries = ppc_translate.import_libraries(pipeline['xex'])
-    table = json.loads((ROOT / 'docs' / 'data' / f'functions-{args.title}.json').read_text(encoding='utf-8'))
+    functions = ROOT / 'docs' / 'data' / f'functions-{args.title}.json'
+    if not functions.exists():
+        sys.exit(f'ppc_bind: {functions} is missing: run tools/inventory.py for {args.title} in this checkout '
+                 '(docs/data is not kept in the repository)')
+    table = json.loads(functions.read_text(encoding='utf-8'))
     sizes = {int(r[0], 16): int(r[1]) for r in table['rows']}
     listed = [a for a in read_list(args.list)]
     unknown = [a for a in listed if a not in sizes]

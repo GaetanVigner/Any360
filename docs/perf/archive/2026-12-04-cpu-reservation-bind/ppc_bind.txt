@@ -1,0 +1,3 @@
+ppc_bind: mirrorsedge: 131 of 131 listed functions bound, 189 external callees
+ppc_bind: crackdown: 62 of 62 listed functions bound, 115 external callees
+ppc_bind: codbo: 6 of 6 listed functions bound, 5 external callees

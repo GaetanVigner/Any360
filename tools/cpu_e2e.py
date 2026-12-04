@@ -7,7 +7,8 @@ The functions are those both tools take (Any360's covered instructions; nothing 
 title's address space: `count` of them, every k-th in address order; then, of any size, up to `aim` of those whose own
 code calls each of the runtime's hooks (the global lock, the time base, a trap, an import), which every k-th rarely
 picks; then `vector` more among those with vector instructions: one for each vector mnemonic they hold, the rest
-spread over them. A function whose recompilation, or a callee's, has statements of an older recompiler that give
+spread over them; and every function the title binds (titles/<title>/cpu_bind.txt, tools/ppc_bind.py) that both tools
+take. A function whose recompilation, or a callee's, has statements of an older recompiler that give
 other results than the current one (OLDER_RECOMPILER) is left out, and so is one whose recompilation runs the C
 runtime's setjmp or longjmp as guest code (a title whose recompilation was not told their addresses), which the
 translation turns into the host's. Stops when an instruction
@@ -247,7 +248,7 @@ def main():
     sizes = {int(r[0], 16): int(r[1]) for r in table['rows']}
     found = ppc_model.functions(pipeline['generated'])
 
-    candidates, aimed, older, guest_jumps = [], {hook: [] for hook in AIMED_HOOKS}, 0, 0
+    candidates, aimed, older, guest_jumps, takeable = [], {hook: [] for hook in AIMED_HOOKS}, 0, 0, set()
     jumps = sorted(f'{a:08X}' for a in sizes if ppc_translate.find_jump(image, a))
     jump_calls = re.compile(r'\bsub_(%s)\(ctx, base\)' % '|'.join(jumps)) if jumps else None
     for address in sorted(sizes):
@@ -270,6 +271,7 @@ def main():
                      f'{", ".join(sorted(uncovered))}')
         if sizes[address] >= args.min:
             candidates.append(address)
+        takeable.add(address)
         own = '\n'.join(order[-1][1])
         for hook, found_in in aimed.items():
             if hook in own and len(found_in) < args.aim:
@@ -277,6 +279,16 @@ def main():
     step = max(1, len(candidates) // args.count)
     roots = candidates[::step][:args.count]
     roots += sorted({a for found_in in aimed.values() for a in found_in} - set(roots))
+    bound_list = ROOT / 'titles' / args.title / 'cpu_bind.txt'
+    title_bound = []
+    if bound_list.exists():
+        listed = [int(line.split('#', 1)[0].strip(), 16) for line in bound_list.read_text(encoding='utf-8').splitlines()
+                  if line.split('#', 1)[0].strip()]
+        title_bound = [a for a in listed if a in takeable and a not in roots]
+        for a in listed:
+            if a not in takeable:
+                print(f'cpu_e2e: sub_{a:08X} of {bound_list.name} left out: not a function both tools take')
+        roots += title_bound
     picked = set(roots)
     vector_mnemonics = {a: {i.mnemonic for i in ppc_translate.decode_at(image, ppc_translate.discover(image, sizes, a)) if i.mnemonic}
                         for a in candidates if a not in picked}
@@ -402,9 +414,10 @@ inline constexpr Pair kPairs[] = {{
     print(f'cpu_e2e: {args.title}: {len(candidates)} functions both tools take ({older} more left out: their '
           f'recompilation comes from an older recompiler; {guest_jumps}: it runs setjmp / longjmp as guest code), '
           f'{len(roots)} picked '
-          f'({len(roots) - min(args.count, len(candidates[::step])) - len(vector_roots)} for the runtime hooks: '
+          f'({len(roots) - min(args.count, len(candidates[::step])) - len(vector_roots) - len(title_bound)} for the runtime hooks: '
           f'{", ".join(f"{h[11:].lower()} {len(a)}" for h, a in aimed.items())}; {len(vector_roots)} of the '
-          f'{len(with_vector)} others with vector instructions), {len(bodies)} translated with their callees')
+          f'{len(with_vector)} others with vector instructions; {len(title_bound)} the title binds), '
+          f'{len(bodies)} translated with their callees')
 
 
 if __name__ == '__main__':
