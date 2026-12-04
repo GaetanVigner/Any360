@@ -299,8 +299,8 @@ def main():
     parser.add_argument('--features', type=Path, help='a folder of gfx_replay --features outputs, <title>-<n>.txt')
     args = parser.parse_args()
     if args.features:
-        (DB / 'gpu_usage.json').write_text(json.dumps(gpu_usage_from_features(args.features), indent=1) + '\n',
-                                           encoding='utf-8')
+        merged = merge_gpu_usage(load(DB / 'gpu_usage.json', {}), gpu_usage_from_features(args.features))
+        (DB / 'gpu_usage.json').write_text(json.dumps(merged, indent=1) + '\n', encoding='utf-8')
     result = areas()
     write(result)
     print('roadmap: ' + '; '.join(f'{name} {len(units)} not native, {sum(1 for u in units if u["uses"])} used'

@@ -1,9 +1,10 @@
 {
- "_comment": "Uses of each GPU unit in the reference captures (gfx_replay --features), by title. Made by tools/native_roadmap.py --features; counts only.",
+ "_comment": "Uses of each GPU unit in the reference captures (gfx_replay --features), by title. Made by tools/native_roadmap.py --features (each run replaces the counts of the titles it has outputs for); counts only.",
  "titles": [
   "codbo",
   "mirrorsedge",
   "simpsons",
+  "svr2009",
   "tdu"
  ],
  "units": {
@@ -11,18 +12,21 @@
    "codbo": 21423,
    "mirrorsedge": 34740,
    "simpsons": 12354,
+   "svr2009": 4017,
    "tdu": 9476
   },
   "command processor:DRAW_INDX_2": {
    "codbo": 1122,
    "mirrorsedge": 1089,
    "simpsons": 464,
+   "svr2009": 6240,
    "tdu": 288
   },
   "command processor:EVENT_WRITE": {
    "codbo": 574,
    "mirrorsedge": 10379,
    "simpsons": 360,
+   "svr2009": 240,
    "tdu": 5829
   },
   "command processor:EVENT_WRITE_EXT": {
@@ -33,6 +37,7 @@
    "codbo": 484,
    "mirrorsedge": 254,
    "simpsons": 502,
+   "svr2009": 960,
    "tdu": 38
   },
   "command processor:EVENT_WRITE_ZPD": {
@@ -43,36 +48,42 @@
    "codbo": 5231,
    "mirrorsedge": 37073,
    "simpsons": 9311,
+   "svr2009": 7854,
    "tdu": 1734
   },
   "command processor:IM_LOAD_IMMEDIATE": {
    "codbo": 445,
    "mirrorsedge": 757,
    "simpsons": 5929,
+   "svr2009": 1380,
    "tdu": 424
   },
   "command processor:INDIRECT_BUFFER": {
    "codbo": 751,
    "mirrorsedge": 549,
    "simpsons": 4118,
+   "svr2009": 1680,
    "tdu": 108
   },
   "command processor:INTERRUPT": {
    "codbo": 8,
    "mirrorsedge": 37,
    "simpsons": 26,
+   "svr2009": 240,
    "tdu": 14
   },
   "command processor:INVALIDATE_STATE": {
    "codbo": 574,
    "mirrorsedge": 672,
    "simpsons": 6050,
+   "svr2009": 1380,
    "tdu": 19
   },
   "command processor:LOAD_ALU_CONSTANT": {
    "codbo": 4074,
    "mirrorsedge": 31395,
-   "simpsons": 8645
+   "simpsons": 8645,
+   "svr2009": 4257
   },
   "command processor:MEM_WRITE": {
    "codbo": 8,
@@ -80,30 +91,35 @@
   },
   "command processor:REG_RMW": {
    "mirrorsedge": 12,
-   "simpsons": 26
+   "simpsons": 26,
+   "svr2009": 240
   },
   "command processor:SET_BIN_MASK_HI": {
    "codbo": 11,
    "mirrorsedge": 20513,
    "simpsons": 24,
+   "svr2009": 240,
    "tdu": 544
   },
   "command processor:SET_BIN_MASK_LO": {
    "codbo": 19,
    "mirrorsedge": 70377,
    "simpsons": 180,
+   "svr2009": 480,
    "tdu": 18291
   },
   "command processor:SET_BIN_SELECT_HI": {
    "codbo": 11,
    "mirrorsedge": 13,
    "simpsons": 24,
+   "svr2009": 240,
    "tdu": 4
   },
   "command processor:SET_BIN_SELECT_LO": {
    "codbo": 11,
    "mirrorsedge": 50,
    "simpsons": 24,
+   "svr2009": 240,
    "tdu": 21
   },
   "command processor:SET_CONSTANT": {
@@ -115,12 +131,14 @@
    "codbo": 665,
    "mirrorsedge": 2000,
    "simpsons": 5235,
+   "svr2009": 2400,
    "tdu": 367
   },
   "command processor:XE_SWAP": {
    "codbo": 8,
    "mirrorsedge": 12,
    "simpsons": 26,
+   "svr2009": 240,
    "tdu": 4
   },
   "primitive types:kLineList": {
@@ -132,15 +150,18 @@
   "primitive types:kPointList": {
    "codbo": 764,
    "mirrorsedge": 576,
-   "simpsons": 28
+   "simpsons": 28,
+   "svr2009": 5760
   },
   "primitive types:kQuadList": {
-   "simpsons": 252
+   "simpsons": 252,
+   "svr2009": 4017
   },
   "primitive types:kRectangleList": {
    "codbo": 156,
    "mirrorsedge": 240,
    "simpsons": 294,
+   "svr2009": 240,
    "tdu": 91
   },
   "primitive types:kTriangleFan": {
@@ -198,7 +219,8 @@
   "texture formats:k_8": {
    "codbo": 401,
    "mirrorsedge": 160,
-   "simpsons": 293
+   "simpsons": 293,
+   "svr2009": 720
   },
   "texture formats:k_8_8": {
    "codbo": 8
@@ -207,6 +229,7 @@
    "codbo": 3073,
    "mirrorsedge": 806,
    "simpsons": 3659,
+   "svr2009": 600,
    "tdu": 945
   },
   "texture formats:k_8_8_8_8_AS_16_16_16_16": {
@@ -230,6 +253,7 @@
    "codbo": 13372,
    "mirrorsedge": 16660,
    "simpsons": 491,
+   "svr2009": 3417,
    "tdu": 1928
   },
   "vertex formats:k_16_16_16_16": {
@@ -252,18 +276,21 @@
    "codbo": 24322,
    "mirrorsedge": 394,
    "simpsons": 4225,
+   "svr2009": 240,
    "tdu": 91
   },
   "vertex formats:k_32_32_32_FLOAT": {
    "codbo": 156,
    "mirrorsedge": 34814,
    "simpsons": 17745,
+   "svr2009": 4257,
    "tdu": 1732
   },
   "vertex formats:k_32_32_FLOAT": {
    "codbo": 655,
    "mirrorsedge": 9886,
    "simpsons": 13070,
+   "svr2009": 4017,
    "tdu": 6645
   },
   "vertex formats:k_32_FLOAT": {

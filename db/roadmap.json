@@ -9,2437 +9,3090 @@
 "id":"lwz",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":1164214,
+"uses":1765210,
 "source":"static occurrences",
 "titles":{
 "codbo":99053,
 "crackdown":287667,
 "mirrorsedge":434861,
-"simpsons":342633
+"simpsons":342633,
+"svr2009":191179,
+"splitsecond":409817
 }
 },
 {
 "id":"addi",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":1049928,
+"uses":1569671,
 "source":"static occurrences",
 "titles":{
 "codbo":130756,
 "crackdown":313453,
 "mirrorsedge":314733,
-"simpsons":290986
+"simpsons":290986,
+"svr2009":151911,
+"splitsecond":367832
 }
 },
 {
 "id":"mr",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":847623,
+"uses":1286112,
 "source":"static occurrences",
 "titles":{
 "codbo":101105,
 "crackdown":215295,
 "mirrorsedge":264130,
-"simpsons":267093
+"simpsons":267093,
+"svr2009":139803,
+"splitsecond":298686
 }
 },
 {
 "id":"stw",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":638095,
+"uses":956431,
 "source":"static occurrences",
 "titles":{
 "codbo":53308,
 "crackdown":168614,
 "mirrorsedge":224081,
-"simpsons":192092
+"simpsons":192092,
+"svr2009":108420,
+"splitsecond":209916
 }
 },
 {
 "id":"bl",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":598019,
+"uses":944401,
 "source":"static occurrences",
 "titles":{
 "codbo":90408,
 "crackdown":153104,
 "mirrorsedge":181126,
-"simpsons":173381
+"simpsons":173381,
+"svr2009":130321,
+"splitsecond":216061
 }
 },
 {
 "id":"li",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":585700,
+"uses":922813,
 "source":"static occurrences",
 "titles":{
 "codbo":83777,
 "crackdown":161944,
 "mirrorsedge":168704,
-"simpsons":171275
+"simpsons":171275,
+"svr2009":132642,
+"splitsecond":204471
 }
 },
 {
 "id":"lis",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":377870,
+"uses":535194,
 "source":"static occurrences",
 "titles":{
 "codbo":64188,
 "crackdown":104794,
 "mirrorsedge":113692,
-"simpsons":95196
+"simpsons":95196,
+"svr2009":52572,
+"splitsecond":104752
 }
 },
 {
 "id":"cmplwi",
 "family":"compare / CR",
 "state":"reference, translated (not bound)",
-"uses":357568,
+"uses":534543,
 "source":"static occurrences",
 "titles":{
 "codbo":34979,
 "crackdown":97712,
 "mirrorsedge":117252,
-"simpsons":107625
+"simpsons":107625,
+"svr2009":50609,
+"splitsecond":126366
 }
 },
 {
 "id":"beq-",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":339768,
+"uses":523361,
 "source":"static occurrences",
 "titles":{
 "codbo":38197,
 "crackdown":87833,
 "mirrorsedge":110179,
-"simpsons":103559
+"simpsons":103559,
+"svr2009":65755,
+"splitsecond":117838
 }
 },
 {
 "id":"lfs",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":286458,
+"uses":397283,
 "source":"static occurrences",
 "titles":{
 "codbo":60778,
 "crackdown":63157,
 "mirrorsedge":103184,
-"simpsons":59339
+"simpsons":59339,
+"svr2009":36296,
+"splitsecond":74529
 }
 },
 {
 "id":"b",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":253078,
+"uses":389923,
 "source":"static occurrences",
 "titles":{
 "codbo":32181,
 "crackdown":67456,
 "mirrorsedge":71965,
-"simpsons":81476
+"simpsons":81476,
+"svr2009":49192,
+"splitsecond":87653
 }
 },
 {
 "id":"rlwinm",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":241913,
+"uses":361306,
 "source":"static occurrences",
 "titles":{
 "codbo":26152,
 "crackdown":68777,
 "mirrorsedge":73952,
-"simpsons":73032
+"simpsons":73032,
+"svr2009":36194,
+"splitsecond":83199
 }
 },
 {
 "id":"bne-",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":225438,
+"uses":346392,
 "source":"static occurrences",
 "titles":{
 "codbo":27336,
 "crackdown":55179,
 "mirrorsedge":76157,
-"simpsons":66766
+"simpsons":66766,
+"svr2009":39170,
+"splitsecond":81784
 }
 },
 {
 "id":"stfs",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":214630,
+"uses":305311,
 "source":"static occurrences",
 "titles":{
 "codbo":34307,
 "crackdown":67128,
 "mirrorsedge":70693,
-"simpsons":42502
+"simpsons":42502,
+"svr2009":30434,
+"splitsecond":60247
 }
 },
 {
 "id":"cmpwi",
 "family":"compare / CR",
 "state":"reference, translated (not bound)",
-"uses":156670,
+"uses":275297,
 "source":"static occurrences",
 "titles":{
 "codbo":31992,
 "crackdown":32974,
 "mirrorsedge":45359,
-"simpsons":46345
+"simpsons":46345,
+"svr2009":60125,
+"splitsecond":58502
 }
 },
 {
 "id":"blr",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":137490,
+"uses":203484,
 "source":"static occurrences",
 "titles":{
 "codbo":13028,
 "crackdown":27662,
 "mirrorsedge":36247,
-"simpsons":60553
+"simpsons":60553,
+"svr2009":23315,
+"splitsecond":42679
 }
 },
 {
 "id":"add",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":124532,
+"uses":198756,
 "source":"static occurrences",
 "titles":{
 "codbo":22633,
 "crackdown":28492,
 "mirrorsedge":36777,
-"simpsons":36630
+"simpsons":36630,
+"svr2009":26269,
+"splitsecond":47955
 }
 },
 {
 "id":"stwu",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":121219,
+"uses":189373,
 "source":"static occurrences",
 "titles":{
 "codbo":15663,
 "crackdown":28199,
 "mirrorsedge":42300,
-"simpsons":35057
+"simpsons":35057,
+"svr2009":22658,
+"splitsecond":45496
 }
 },
 {
 "id":"std",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":117888,
+"uses":186873,
 "source":"static occurrences",
 "titles":{
 "codbo":14217,
 "crackdown":31753,
 "mirrorsedge":37380,
-"simpsons":34538
+"simpsons":34538,
+"svr2009":31024,
+"splitsecond":37961
 }
 },
 {
 "id":"mflr",
 "family":"system",
 "state":"reference, translated (not bound)",
-"uses":116180,
+"uses":178312,
 "source":"static occurrences",
 "titles":{
 "codbo":13869,
 "crackdown":27283,
 "mirrorsedge":41163,
-"simpsons":33865
+"simpsons":33865,
+"svr2009":21556,
+"splitsecond":40576
 }
 },
 {
 "id":"ld",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":110707,
+"uses":171314,
 "source":"static occurrences",
 "titles":{
 "codbo":12677,
 "crackdown":28398,
 "mirrorsedge":34909,
-"simpsons":34723
+"simpsons":34723,
+"svr2009":27363,
+"splitsecond":33244
 }
 },
 {
 "id":"clrlwi",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":103112,
+"uses":150534,
 "source":"static occurrences",
 "titles":{
 "codbo":11551,
 "crackdown":30710,
 "mirrorsedge":24101,
-"simpsons":36750
-}
-},
-{
-"id":"cmplw",
-"family":"compare / CR",
-"state":"reference, translated (not bound)",
-"uses":96674,
-"source":"static occurrences",
-"titles":{
-"codbo":6062,
-"crackdown":25308,
-"mirrorsedge":32050,
-"simpsons":33254
+"simpsons":36750,
+"svr2009":9541,
+"splitsecond":37881
 }
 },
 {
 "id":"mtctr",
 "family":"system",
 "state":"reference, translated (not bound)",
-"uses":96122,
+"uses":146847,
 "source":"static occurrences",
 "titles":{
 "codbo":4179,
 "crackdown":21018,
 "mirrorsedge":46255,
-"simpsons":24670
+"simpsons":24670,
+"svr2009":15150,
+"splitsecond":35575
 }
 },
 {
-"id":"fmuls",
-"family":"floating point",
+"id":"cmplw",
+"family":"compare / CR",
 "state":"reference, translated (not bound)",
-"uses":95401,
+"uses":139989,
 "source":"static occurrences",
 "titles":{
-"codbo":16459,
-"crackdown":10279,
-"mirrorsedge":55076,
-"simpsons":13587
+"codbo":6062,
+"crackdown":25308,
+"mirrorsedge":32050,
+"simpsons":33254,
+"svr2009":8920,
+"splitsecond":34395
 }
 },
 {
 "id":"lbz",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":86334,
+"uses":137630,
 "source":"static occurrences",
 "titles":{
 "codbo":14734,
 "crackdown":25602,
 "mirrorsedge":22319,
-"simpsons":23679
+"simpsons":23679,
+"svr2009":18651,
+"splitsecond":32645
 }
 },
 {
 "id":"bctrl",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":82407,
+"uses":120671,
 "source":"static occurrences",
 "titles":{
 "codbo":1979,
 "crackdown":18348,
 "mirrorsedge":40894,
-"simpsons":21186
+"simpsons":21186,
+"svr2009":11995,
+"splitsecond":26269
+}
+},
+{
+"id":"fmuls",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":119616,
+"source":"static occurrences",
+"titles":{
+"codbo":16459,
+"crackdown":10279,
+"mirrorsedge":55076,
+"simpsons":13587,
+"svr2009":9788,
+"splitsecond":14427
 }
 },
 {
 "id":"blt-",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":76916,
+"uses":119193,
 "source":"static occurrences",
 "titles":{
 "codbo":10556,
 "crackdown":20024,
 "mirrorsedge":23865,
-"simpsons":22471
+"simpsons":22471,
+"svr2009":13638,
+"splitsecond":28639
 }
 },
 {
 "id":"mtlr",
 "family":"system",
 "state":"reference, translated (not bound)",
-"uses":71702,
+"uses":109294,
 "source":"static occurrences",
 "titles":{
 "codbo":7824,
 "crackdown":16508,
 "mirrorsedge":24510,
-"simpsons":22860
+"simpsons":22860,
+"svr2009":15020,
+"splitsecond":22572
 }
 },
 {
 "id":"stb",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":63784,
+"uses":106755,
 "source":"static occurrences",
 "titles":{
 "codbo":8459,
 "crackdown":23634,
 "mirrorsedge":15857,
-"simpsons":15834
-}
-},
-{
-"id":"lwzx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":55971,
-"source":"static occurrences",
-"titles":{
-"codbo":9257,
-"crackdown":13892,
-"mirrorsedge":19372,
-"simpsons":13450
+"simpsons":15834,
+"svr2009":14154,
+"splitsecond":28817
 }
 },
 {
 "id":"lvx128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":53880,
+"uses":89689,
 "source":"static occurrences",
 "titles":{
 "codbo":4669,
 "crackdown":22025,
 "mirrorsedge":5928,
-"simpsons":21258
+"simpsons":21258,
+"svr2009":6102,
+"splitsecond":29707
 }
 },
 {
-"id":"subf",
-"family":"integer",
+"id":"lwzx",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":52326,
+"uses":84313,
 "source":"static occurrences",
 "titles":{
-"codbo":7268,
-"crackdown":17805,
-"mirrorsedge":13463,
-"simpsons":13790
+"codbo":9257,
+"crackdown":13892,
+"mirrorsedge":19372,
+"simpsons":13450,
+"svr2009":8911,
+"splitsecond":19431
 }
 },
 {
 "id":"ble-",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":50454,
+"uses":78919,
 "source":"static occurrences",
 "titles":{
 "codbo":7234,
 "crackdown":10948,
 "mirrorsedge":17996,
-"simpsons":14276
+"simpsons":14276,
+"svr2009":9216,
+"splitsecond":19249
+}
+},
+{
+"id":"subf",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":74624,
+"source":"static occurrences",
+"titles":{
+"codbo":7268,
+"crackdown":17805,
+"mirrorsedge":13463,
+"simpsons":13790,
+"svr2009":6880,
+"splitsecond":15418
 }
 },
 {
 "id":"ori",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":47863,
+"uses":70732,
 "source":"static occurrences",
 "titles":{
 "codbo":9753,
 "crackdown":10809,
 "mirrorsedge":10577,
-"simpsons":16724
+"simpsons":16724,
+"svr2009":9215,
+"splitsecond":13654
 }
 },
 {
 "id":"fmr",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":44991,
+"uses":69131,
 "source":"static occurrences",
 "titles":{
 "codbo":12947,
 "crackdown":8251,
 "mirrorsedge":15087,
-"simpsons":8706
-}
-},
-{
-"id":"lfd",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":44647,
-"source":"static occurrences",
-"titles":{
-"codbo":7344,
-"crackdown":12591,
-"mirrorsedge":11972,
-"simpsons":12740
+"simpsons":8706,
+"svr2009":5220,
+"splitsecond":18920
 }
 },
 {
 "id":"bge-",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":44041,
+"uses":68846,
 "source":"static occurrences",
 "titles":{
 "codbo":6494,
 "crackdown":12525,
 "mirrorsedge":12599,
-"simpsons":12423
+"simpsons":12423,
+"svr2009":7782,
+"splitsecond":17023
 }
 },
 {
-"id":"fsubs",
+"id":"lfd",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":42876,
+"uses":68805,
 "source":"static occurrences",
 "titles":{
-"codbo":9041,
-"crackdown":5706,
-"mirrorsedge":20481,
-"simpsons":7648
-}
-},
-{
-"id":"fmadds",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":41255,
-"source":"static occurrences",
-"titles":{
-"codbo":9645,
-"crackdown":3348,
-"mirrorsedge":22392,
-"simpsons":5870
+"codbo":7344,
+"crackdown":12591,
+"mirrorsedge":11972,
+"simpsons":12740,
+"svr2009":8804,
+"splitsecond":15354
 }
 },
 {
 "id":"fcmpu",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":41236,
+"uses":60514,
 "source":"static occurrences",
 "titles":{
 "codbo":7536,
 "crackdown":8759,
 "mirrorsedge":14452,
-"simpsons":10489
-}
-},
-{
-"id":"fadds",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":40746,
-"source":"static occurrences",
-"titles":{
-"codbo":7237,
-"crackdown":4544,
-"mirrorsedge":23123,
-"simpsons":5842
+"simpsons":10489,
+"svr2009":6518,
+"splitsecond":12760
 }
 },
 {
 "id":"cmpw",
 "family":"compare / CR",
 "state":"reference, translated (not bound)",
-"uses":37837,
+"uses":58979,
 "source":"static occurrences",
 "titles":{
 "codbo":7417,
 "crackdown":6456,
 "mirrorsedge":14832,
-"simpsons":9132
+"simpsons":9132,
+"svr2009":7179,
+"splitsecond":13963
+}
+},
+{
+"id":"fsubs",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":55084,
+"source":"static occurrences",
+"titles":{
+"codbo":9041,
+"crackdown":5706,
+"mirrorsedge":20481,
+"simpsons":7648,
+"svr2009":4467,
+"splitsecond":7741
 }
 },
 {
 "id":"lhz",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":36618,
+"uses":54414,
 "source":"static occurrences",
 "titles":{
 "codbo":9840,
 "crackdown":8333,
 "mirrorsedge":7219,
-"simpsons":11226
-}
-},
-{
-"id":"sth",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":29660,
-"source":"static occurrences",
-"titles":{
-"codbo":3985,
-"crackdown":10457,
-"mirrorsedge":5833,
-"simpsons":9385
+"simpsons":11226,
+"svr2009":6276,
+"splitsecond":11520
 }
 },
 {
 "id":"stvx128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":25163,
+"uses":53840,
 "source":"static occurrences",
 "titles":{
 "codbo":4069,
 "crackdown":3396,
 "mirrorsedge":3969,
-"simpsons":13729
+"simpsons":13729,
+"svr2009":5332,
+"splitsecond":23345
 }
 },
 {
-"id":"cntlzw",
-"family":"integer",
+"id":"fadds",
+"family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":22158,
+"uses":52812,
 "source":"static occurrences",
 "titles":{
-"codbo":795,
-"crackdown":12492,
-"mirrorsedge":4976,
-"simpsons":3895
+"codbo":7237,
+"crackdown":4544,
+"mirrorsedge":23123,
+"simpsons":5842,
+"svr2009":5193,
+"splitsecond":6873
 }
 },
 {
-"id":"rlwimi",
-"family":"integer",
+"id":"fmadds",
+"family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":21780,
+"uses":50933,
 "source":"static occurrences",
 "titles":{
-"codbo":925,
-"crackdown":10027,
-"mirrorsedge":5151,
-"simpsons":5677
+"codbo":9645,
+"crackdown":3348,
+"mirrorsedge":22392,
+"simpsons":5870,
+"svr2009":3396,
+"splitsecond":6282
 }
 },
 {
-"id":"rotlwi",
-"family":"integer",
+"id":"sth",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":21662,
+"uses":41991,
 "source":"static occurrences",
 "titles":{
-"codbo":2988,
-"crackdown":3676,
-"mirrorsedge":9416,
-"simpsons":5582
-}
-},
-{
-"id":"bgt-",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":21467,
-"source":"static occurrences",
-"titles":{
-"codbo":3333,
-"crackdown":4982,
-"mirrorsedge":6182,
-"simpsons":6970
+"codbo":3985,
+"crackdown":10457,
+"mirrorsedge":5833,
+"simpsons":9385,
+"svr2009":4740,
+"splitsecond":7591
 }
 },
 {
 "id":"stfd",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":20914,
+"uses":34995,
 "source":"static occurrences",
 "titles":{
 "codbo":4356,
 "crackdown":6920,
 "mirrorsedge":5612,
-"simpsons":4026
+"simpsons":4026,
+"svr2009":4231,
+"splitsecond":9850
 }
 },
 {
-"id":"or",
-"family":"integer",
+"id":"bgt-",
+"family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":19504,
+"uses":34560,
 "source":"static occurrences",
 "titles":{
-"codbo":2234,
-"crackdown":6894,
-"mirrorsedge":4916,
-"simpsons":5460
+"codbo":3333,
+"crackdown":4982,
+"mirrorsedge":6182,
+"simpsons":6970,
+"svr2009":4948,
+"splitsecond":8145
+}
+},
+{
+"id":"rotlwi",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":31846,
+"source":"static occurrences",
+"titles":{
+"codbo":2988,
+"crackdown":3676,
+"mirrorsedge":9416,
+"simpsons":5582,
+"svr2009":2807,
+"splitsecond":7377
 }
 },
 {
 "id":"frsp",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":19442,
+"uses":31289,
 "source":"static occurrences",
 "titles":{
 "codbo":4046,
 "crackdown":5178,
 "mirrorsedge":6006,
-"simpsons":4212
-}
-},
-{
-"id":"mulli",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":17814,
-"source":"static occurrences",
-"titles":{
-"codbo":6368,
-"crackdown":3536,
-"mirrorsedge":3168,
-"simpsons":4742
-}
-},
-{
-"id":"srawi",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":17790,
-"source":"static occurrences",
-"titles":{
-"codbo":2210,
-"crackdown":5890,
-"mirrorsedge":5688,
-"simpsons":4002
-}
-},
-{
-"id":"stwx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":17644,
-"source":"static occurrences",
-"titles":{
-"codbo":3547,
-"crackdown":4486,
-"mirrorsedge":4560,
-"simpsons":5051
+"simpsons":4212,
+"svr2009":5313,
+"splitsecond":6534
 }
 },
 {
 "id":"addic",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":16216,
+"uses":28841,
 "source":"static occurrences",
 "titles":{
 "codbo":2228,
 "crackdown":3642,
 "mirrorsedge":5287,
-"simpsons":5059
+"simpsons":5059,
+"svr2009":3750,
+"splitsecond":8875
+}
+},
+{
+"id":"or",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":28500,
+"source":"static occurrences",
+"titles":{
+"codbo":2234,
+"crackdown":6894,
+"mirrorsedge":4916,
+"simpsons":5460,
+"svr2009":2788,
+"splitsecond":6208
+}
+},
+{
+"id":"rlwimi",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":28236,
+"source":"static occurrences",
+"titles":{
+"codbo":925,
+"crackdown":10027,
+"mirrorsedge":5151,
+"simpsons":5677,
+"svr2009":1206,
+"splitsecond":5250
+}
+},
+{
+"id":"cntlzw",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":26948,
+"source":"static occurrences",
+"titles":{
+"codbo":795,
+"crackdown":12492,
+"mirrorsedge":4976,
+"simpsons":3895,
+"svr2009":2585,
+"splitsecond":2205
 }
 },
 {
 "id":"fcfid",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":15909,
+"uses":26221,
 "source":"static occurrences",
 "titles":{
 "codbo":2959,
 "crackdown":5078,
 "mirrorsedge":4349,
-"simpsons":3523
+"simpsons":3523,
+"svr2009":4807,
+"splitsecond":5505
 }
 },
 {
-"id":"stvx",
-"family":"VMX / VMX128",
+"id":"stwx",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":15083,
+"uses":26175,
 "source":"static occurrences",
 "titles":{
-"codbo":179,
-"crackdown":14546,
-"mirrorsedge":179,
-"simpsons":179
+"codbo":3547,
+"crackdown":4486,
+"mirrorsedge":4560,
+"simpsons":5051,
+"svr2009":3414,
+"splitsecond":5117
+}
+},
+{
+"id":"mulli",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":24829,
+"source":"static occurrences",
+"titles":{
+"codbo":6368,
+"crackdown":3536,
+"mirrorsedge":3168,
+"simpsons":4742,
+"svr2009":2612,
+"splitsecond":4403
+}
+},
+{
+"id":"srawi",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":24374,
+"source":"static occurrences",
+"titles":{
+"codbo":2210,
+"crackdown":5890,
+"mirrorsedge":5688,
+"simpsons":4002,
+"svr2009":2039,
+"splitsecond":4545
 }
 },
 {
 "id":"vmulfp128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":14581,
+"uses":21921,
 "source":"static occurrences",
 "titles":{
 "codbo":343,
 "crackdown":6065,
 "mirrorsedge":614,
-"simpsons":7559
-}
-},
-{
-"id":"vspltw",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":12017,
-"source":"static occurrences",
-"titles":{
-"codbo":26,
-"crackdown":6028,
-"mirrorsedge":492,
-"simpsons":5471
+"simpsons":7559,
+"svr2009":453,
+"splitsecond":6887
 }
 },
 {
 "id":"mullw",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":11168,
+"uses":19240,
 "source":"static occurrences",
 "titles":{
 "codbo":2352,
 "crackdown":2274,
 "mirrorsedge":3260,
-"simpsons":3282
+"simpsons":3282,
+"svr2009":2680,
+"splitsecond":5392
 }
 },
 {
 "id":"and",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":10197,
+"uses":17646,
 "source":"static occurrences",
 "titles":{
 "codbo":2235,
 "crackdown":1823,
 "mirrorsedge":3259,
-"simpsons":2880
-}
-},
-{
-"id":"fdivs",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":9507,
-"source":"static occurrences",
-"titles":{
-"codbo":2107,
-"crackdown":2310,
-"mirrorsedge":2944,
-"simpsons":2146
-}
-},
-{
-"id":"vmaddfp",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":8829,
-"source":"static occurrences",
-"titles":{
-"codbo":485,
-"crackdown":3701,
-"mirrorsedge":503,
-"simpsons":4140
-}
-},
-{
-"id":"vmsum4fp128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":8755,
-"source":"static occurrences",
-"titles":{
-"codbo":469,
-"crackdown":1953,
-"mirrorsedge":4925,
-"simpsons":1408
-}
-},
-{
-"id":"extsw",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":8466,
-"source":"static occurrences",
-"titles":{
-"codbo":2313,
-"crackdown":1682,
-"mirrorsedge":2517,
-"simpsons":1954
+"simpsons":2880,
+"svr2009":1363,
+"splitsecond":6086
 }
 },
 {
 "id":"bdnz-",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":8318,
+"uses":16604,
 "source":"static occurrences",
 "titles":{
 "codbo":1705,
 "crackdown":1360,
 "mirrorsedge":4106,
-"simpsons":1147
+"simpsons":1147,
+"svr2009":1031,
+"splitsecond":7255
 }
 },
 {
-"id":"slw",
+"id":"extsw",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":8096,
+"uses":15927,
 "source":"static occurrences",
 "titles":{
-"codbo":967,
-"crackdown":1953,
-"mirrorsedge":2536,
-"simpsons":2640
+"codbo":2313,
+"crackdown":1682,
+"mirrorsedge":2517,
+"simpsons":1954,
+"svr2009":3400,
+"splitsecond":4061
 }
 },
 {
-"id":"beqlr",
-"family":"branch / trap",
+"id":"stvx",
+"family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":7850,
+"uses":15620,
 "source":"static occurrences",
 "titles":{
-"codbo":595,
-"crackdown":1443,
-"mirrorsedge":2219,
-"simpsons":3593
+"codbo":179,
+"crackdown":14546,
+"mirrorsedge":179,
+"simpsons":179,
+"svr2009":179,
+"splitsecond":358
 }
 },
 {
-"id":"fmsubs",
+"id":"vspltw",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":14431,
+"source":"static occurrences",
+"titles":{
+"codbo":26,
+"crackdown":6028,
+"mirrorsedge":492,
+"simpsons":5471,
+"svr2009":4,
+"splitsecond":2410
+}
+},
+{
+"id":"fdivs",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":7669,
+"uses":13790,
 "source":"static occurrences",
 "titles":{
-"codbo":875,
-"crackdown":518,
-"mirrorsedge":5529,
-"simpsons":747
+"codbo":2107,
+"crackdown":2310,
+"mirrorsedge":2944,
+"simpsons":2146,
+"svr2009":1098,
+"splitsecond":3185
+}
+},
+{
+"id":"vmaddfp",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":13422,
+"source":"static occurrences",
+"titles":{
+"codbo":485,
+"crackdown":3701,
+"mirrorsedge":503,
+"simpsons":4140,
+"svr2009":372,
+"splitsecond":4221
 }
 },
 {
 "id":"extsh",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":7370,
+"uses":12801,
 "source":"static occurrences",
 "titles":{
 "codbo":2572,
 "crackdown":1505,
 "mirrorsedge":1530,
-"simpsons":1763
+"simpsons":1763,
+"svr2009":2012,
+"splitsecond":3419
 }
 },
 {
-"id":"lvlx",
-"family":"VMX / VMX128",
+"id":"slw",
+"family":"integer",
 "state":"reference, translated (not bound)",
-"uses":7347,
+"uses":12150,
 "source":"static occurrences",
 "titles":{
-"codbo":1,
-"crackdown":4303,
-"mirrorsedge":511,
-"simpsons":2532
+"codbo":967,
+"crackdown":1953,
+"mirrorsedge":2536,
+"simpsons":2640,
+"svr2009":823,
+"splitsecond":3231
 }
 },
 {
 "id":"extsb",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":7329,
+"uses":11793,
 "source":"static occurrences",
 "titles":{
 "codbo":878,
 "crackdown":2357,
 "mirrorsedge":905,
-"simpsons":3189
-}
-},
-{
-"id":"xori",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":7312,
-"source":"static occurrences",
-"titles":{
-"codbo":174,
-"crackdown":3651,
-"mirrorsedge":1890,
-"simpsons":1597
-}
-},
-{
-"id":"fneg",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":7194,
-"source":"static occurrences",
-"titles":{
-"codbo":1730,
-"crackdown":1294,
-"mirrorsedge":3062,
-"simpsons":1108
-}
-},
-{
-"id":"oris",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":6837,
-"source":"static occurrences",
-"titles":{
-"codbo":510,
-"crackdown":1756,
-"mirrorsedge":2453,
-"simpsons":2118
+"simpsons":3189,
+"svr2009":1896,
+"splitsecond":2568
 }
 },
 {
 "id":"lfsx",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":6383,
+"uses":11104,
 "source":"static occurrences",
 "titles":{
 "codbo":1683,
 "crackdown":1343,
 "mirrorsedge":1663,
-"simpsons":1694
+"simpsons":1694,
+"svr2009":1584,
+"splitsecond":3137
+}
+},
+{
+"id":"beqlr",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":10966,
+"source":"static occurrences",
+"titles":{
+"codbo":595,
+"crackdown":1443,
+"mirrorsedge":2219,
+"simpsons":3593,
+"svr2009":1009,
+"splitsecond":2107
+}
+},
+{
+"id":"vmsum4fp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":10894,
+"source":"static occurrences",
+"titles":{
+"codbo":469,
+"crackdown":1953,
+"mirrorsedge":4925,
+"simpsons":1408,
+"svr2009":1725,
+"splitsecond":414
 }
 },
 {
 "id":"lbzx",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":5775,
+"uses":9829,
 "source":"static occurrences",
 "titles":{
 "codbo":1332,
 "crackdown":1180,
 "mirrorsedge":1169,
-"simpsons":2094
+"simpsons":2094,
+"svr2009":1680,
+"splitsecond":2374
 }
 },
 {
-"id":"stvewx",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":5723,
-"source":"static occurrences",
-"titles":{
-"crackdown":1633,
-"mirrorsedge":130,
-"simpsons":3960
-}
-},
-{
-"id":"fsel",
+"id":"fneg",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":5665,
+"uses":9770,
 "source":"static occurrences",
 "titles":{
-"codbo":1769,
-"crackdown":553,
-"mirrorsedge":2794,
-"simpsons":549
+"codbo":1730,
+"crackdown":1294,
+"mirrorsedge":3062,
+"simpsons":1108,
+"svr2009":1007,
+"splitsecond":1569
 }
 },
 {
-"id":"vmsum3fp128",
-"family":"VMX / VMX128",
+"id":"fmsubs",
+"family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":5532,
+"uses":9010,
 "source":"static occurrences",
 "titles":{
-"codbo":20,
-"crackdown":2808,
-"mirrorsedge":564,
-"simpsons":2140
-}
-},
-{
-"id":"vmrghw128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":5463,
-"source":"static occurrences",
-"titles":{
-"codbo":332,
-"crackdown":71,
-"mirrorsedge":4971,
-"simpsons":89
+"codbo":875,
+"crackdown":518,
+"mirrorsedge":5529,
+"simpsons":747,
+"svr2009":472,
+"splitsecond":869
 }
 },
 {
 "id":"vpermwi128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":5408,
+"uses":8913,
 "source":"static occurrences",
 "titles":{
 "codbo":127,
 "crackdown":2431,
 "mirrorsedge":368,
-"simpsons":2482
-}
-},
-{
-"id":"addis",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":5390,
-"source":"static occurrences",
-"titles":{
-"codbo":2991,
-"crackdown":684,
-"mirrorsedge":917,
-"simpsons":798
-}
-},
-{
-"id":"vsubfp",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":5362,
-"source":"static occurrences",
-"titles":{
-"codbo":1,
-"crackdown":2286,
-"mirrorsedge":210,
-"simpsons":2865
-}
-},
-{
-"id":"vor",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":5287,
-"source":"static occurrences",
-"titles":{
-"codbo":30,
-"crackdown":2216,
-"mirrorsedge":623,
-"simpsons":2418
-}
-},
-{
-"id":"bctr",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":5199,
-"source":"static occurrences",
-"titles":{
-"codbo":274,
-"crackdown":1319,
-"mirrorsedge":1264,
-"simpsons":2342
-}
-},
-{
-"id":"vor128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":5136,
-"source":"static occurrences",
-"titles":{
-"codbo":696,
-"crackdown":607,
-"mirrorsedge":419,
-"simpsons":3414
-}
-},
-{
-"id":"clrldi",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":4902,
-"source":"static occurrences",
-"titles":{
-"codbo":422,
-"crackdown":1545,
-"mirrorsedge":1165,
-"simpsons":1770
+"simpsons":2482,
+"svr2009":714,
+"splitsecond":2791
 }
 },
 {
 "id":"subfic",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":4853,
+"uses":8882,
 "source":"static occurrences",
 "titles":{
 "codbo":956,
 "crackdown":1256,
 "mirrorsedge":1254,
-"simpsons":1387
+"simpsons":1387,
+"svr2009":991,
+"splitsecond":3038
 }
 },
 {
-"id":"rldicr",
+"id":"oris",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":4821,
+"uses":8842,
 "source":"static occurrences",
 "titles":{
-"codbo":747,
-"crackdown":999,
-"mirrorsedge":1951,
-"simpsons":1124
+"codbo":510,
+"crackdown":1756,
+"mirrorsedge":2453,
+"simpsons":2118,
+"svr2009":307,
+"splitsecond":1698
 }
 },
 {
-"id":"fnmsubs",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":4538,
-"source":"static occurrences",
-"titles":{
-"codbo":589,
-"crackdown":337,
-"mirrorsedge":2918,
-"simpsons":694
-}
-},
-{
-"id":"srw",
+"id":"xori",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":4522,
+"uses":8693,
 "source":"static occurrences",
 "titles":{
-"codbo":602,
-"crackdown":1225,
-"mirrorsedge":1378,
-"simpsons":1317
+"codbo":174,
+"crackdown":3651,
+"mirrorsedge":1890,
+"simpsons":1597,
+"svr2009":1100,
+"splitsecond":281
 }
 },
 {
-"id":"fctiwz",
-"family":"floating point",
+"id":"bctr",
+"family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":4482,
+"uses":8686,
 "source":"static occurrences",
 "titles":{
-"codbo":1131,
-"crackdown":923,
-"mirrorsedge":1235,
-"simpsons":1193
+"codbo":274,
+"crackdown":1319,
+"mirrorsedge":1264,
+"simpsons":2342,
+"svr2009":2024,
+"splitsecond":1463
 }
 },
 {
-"id":"xor",
-"family":"integer",
+"id":"vmsum3fp128",
+"family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":4351,
+"uses":8612,
 "source":"static occurrences",
 "titles":{
-"codbo":1245,
-"crackdown":671,
-"mirrorsedge":1704,
-"simpsons":731
+"codbo":20,
+"crackdown":2808,
+"mirrorsedge":564,
+"simpsons":2140,
+"svr2009":138,
+"splitsecond":2942
 }
 },
 {
-"id":"stbx",
-"family":"load / store / cache",
+"id":"vor128",
+"family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":4086,
+"uses":8511,
 "source":"static occurrences",
 "titles":{
-"codbo":1255,
-"crackdown":1132,
-"mirrorsedge":656,
-"simpsons":1043
+"codbo":696,
+"crackdown":607,
+"mirrorsedge":419,
+"simpsons":3414,
+"svr2009":572,
+"splitsecond":2803
+}
+},
+{
+"id":"vmrghw128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":8425,
+"source":"static occurrences",
+"titles":{
+"codbo":332,
+"crackdown":71,
+"mirrorsedge":4971,
+"simpsons":89,
+"svr2009":2766,
+"splitsecond":196
 }
 },
 {
 "id":"subfe",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":4079,
+"uses":8294,
 "source":"static occurrences",
 "titles":{
 "codbo":1304,
 "crackdown":1357,
 "mirrorsedge":676,
-"simpsons":742
+"simpsons":742,
+"svr2009":371,
+"splitsecond":3844
 }
 },
 {
-"id":"fabs",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":3975,
-"source":"static occurrences",
-"titles":{
-"codbo":598,
-"crackdown":658,
-"mirrorsedge":1855,
-"simpsons":864
-}
-},
-{
-"id":"bnelr",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":3866,
-"source":"static occurrences",
-"titles":{
-"codbo":200,
-"crackdown":445,
-"mirrorsedge":1863,
-"simpsons":1358
-}
-},
-{
-"id":"fsqrts",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":3843,
-"source":"static occurrences",
-"titles":{
-"codbo":869,
-"crackdown":955,
-"mirrorsedge":1331,
-"simpsons":688
-}
-},
-{
-"id":"stfsx",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":3821,
-"source":"static occurrences",
-"titles":{
-"codbo":1091,
-"crackdown":1044,
-"mirrorsedge":757,
-"simpsons":929
-}
-},
-{
-"id":"andc",
+"id":"addis",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":3769,
+"uses":8171,
 "source":"static occurrences",
 "titles":{
-"codbo":343,
-"crackdown":645,
-"mirrorsedge":1468,
-"simpsons":1313
+"codbo":2991,
+"crackdown":684,
+"mirrorsedge":917,
+"simpsons":798,
+"svr2009":1370,
+"splitsecond":1411
 }
 },
 {
-"id":"vaddfp",
+"id":"fctiwz",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":8055,
+"source":"static occurrences",
+"titles":{
+"codbo":1131,
+"crackdown":923,
+"mirrorsedge":1235,
+"simpsons":1193,
+"svr2009":1653,
+"splitsecond":1920
+}
+},
+{
+"id":"lvlx",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":3434,
+"uses":8025,
 "source":"static occurrences",
 "titles":{
-"codbo":8,
-"crackdown":1412,
-"mirrorsedge":118,
-"simpsons":1896
+"codbo":1,
+"crackdown":4303,
+"mirrorsedge":511,
+"simpsons":2532,
+"svr2009":44,
+"splitsecond":634
 }
 },
 {
-"id":"fadd",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":3365,
-"source":"static occurrences",
-"titles":{
-"codbo":77,
-"crackdown":2985,
-"mirrorsedge":163,
-"simpsons":140
-}
-},
-{
-"id":"lhzx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":3336,
-"source":"static occurrences",
-"titles":{
-"codbo":1034,
-"crackdown":384,
-"mirrorsedge":989,
-"simpsons":929
-}
-},
-{
-"id":"addze",
+"id":"clrldi",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":3316,
+"uses":7065,
 "source":"static occurrences",
 "titles":{
-"codbo":612,
-"crackdown":541,
-"mirrorsedge":1670,
-"simpsons":493
-}
-},
-{
-"id":"stfiwx",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":3299,
-"source":"static occurrences",
-"titles":{
-"codbo":110,
-"crackdown":1368,
-"mirrorsedge":323,
-"simpsons":1498
-}
-},
-{
-"id":"vmrghw",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":3173,
-"source":"static occurrences",
-"titles":{
-"crackdown":1981,
-"mirrorsedge":28,
-"simpsons":1164
-}
-},
-{
-"id":"vrlimi128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":3111,
-"source":"static occurrences",
-"titles":{
-"codbo":72,
-"crackdown":1692,
-"mirrorsedge":294,
-"simpsons":1053
-}
-},
-{
-"id":"divw",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":2914,
-"source":"static occurrences",
-"titles":{
-"codbo":697,
-"crackdown":284,
-"mirrorsedge":1173,
-"simpsons":760
-}
-},
-{
-"id":"divwu",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":2860,
-"source":"static occurrences",
-"titles":{
-"codbo":328,
-"crackdown":577,
-"mirrorsedge":736,
-"simpsons":1219
-}
-},
-{
-"id":"twllei",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":2621,
-"source":"static occurrences",
-"titles":{
-"codbo":129,
-"crackdown":646,
-"mirrorsedge":764,
-"simpsons":1082
-}
-},
-{
-"id":"mtmsrd",
-"family":"system",
-"state":"reference, translated (not bound)",
-"uses":2521,
-"source":"static occurrences",
-"titles":{
-"codbo":1520,
-"crackdown":213,
-"mirrorsedge":465,
-"simpsons":323
+"codbo":422,
+"crackdown":1545,
+"mirrorsedge":1165,
+"simpsons":1770,
+"svr2009":717,
+"splitsecond":1446
 }
 },
 {
 "id":"vspltw128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":2382,
+"uses":6970,
 "source":"static occurrences",
 "titles":{
 "codbo":692,
 "crackdown":231,
 "mirrorsedge":685,
-"simpsons":774
+"simpsons":774,
+"svr2009":555,
+"splitsecond":4033
 }
 },
 {
-"id":"vcfsx",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":2359,
-"source":"static occurrences",
-"titles":{
-"crackdown":933,
-"mirrorsedge":15,
-"simpsons":1411
-}
-},
-{
-"id":"fmul",
+"id":"fsel",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":2346,
+"uses":6950,
 "source":"static occurrences",
 "titles":{
-"codbo":286,
-"crackdown":517,
-"mirrorsedge":821,
-"simpsons":722
+"codbo":1769,
+"crackdown":553,
+"mirrorsedge":2794,
+"simpsons":549,
+"svr2009":46,
+"splitsecond":1239
 }
 },
 {
-"id":"andi.",
+"id":"srw",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":2314,
+"uses":6697,
 "source":"static occurrences",
 "titles":{
-"codbo":100,
-"crackdown":785,
-"mirrorsedge":619,
-"simpsons":810
+"codbo":602,
+"crackdown":1225,
+"mirrorsedge":1378,
+"simpsons":1317,
+"svr2009":398,
+"splitsecond":1777
 }
 },
 {
-"id":"vsldoi",
+"id":"vsubfp",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":2312,
+"uses":6656,
+"source":"static occurrences",
+"titles":{
+"codbo":1,
+"crackdown":2286,
+"mirrorsedge":210,
+"simpsons":2865,
+"svr2009":32,
+"splitsecond":1262
+}
+},
+{
+"id":"xor",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":6634,
+"source":"static occurrences",
+"titles":{
+"codbo":1245,
+"crackdown":671,
+"mirrorsedge":1704,
+"simpsons":731,
+"svr2009":513,
+"splitsecond":1770
+}
+},
+{
+"id":"stvewx",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":6539,
+"source":"static occurrences",
+"titles":{
+"crackdown":1633,
+"mirrorsedge":130,
+"simpsons":3960,
+"svr2009":1,
+"splitsecond":815
+}
+},
+{
+"id":"stbx",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":6509,
+"source":"static occurrences",
+"titles":{
+"codbo":1255,
+"crackdown":1132,
+"mirrorsedge":656,
+"simpsons":1043,
+"svr2009":805,
+"splitsecond":1618
+}
+},
+{
+"id":"rldicr",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":6403,
+"source":"static occurrences",
+"titles":{
+"codbo":747,
+"crackdown":999,
+"mirrorsedge":1951,
+"simpsons":1124,
+"svr2009":547,
+"splitsecond":1035
+}
+},
+{
+"id":"stfsx",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":6377,
+"source":"static occurrences",
+"titles":{
+"codbo":1091,
+"crackdown":1044,
+"mirrorsedge":757,
+"simpsons":929,
+"svr2009":942,
+"splitsecond":1614
+}
+},
+{
+"id":"fnmsubs",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":6183,
+"source":"static occurrences",
+"titles":{
+"codbo":589,
+"crackdown":337,
+"mirrorsedge":2918,
+"simpsons":694,
+"svr2009":589,
+"splitsecond":1056
+}
+},
+{
+"id":"vor",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":5745,
+"source":"static occurrences",
+"titles":{
+"codbo":30,
+"crackdown":2216,
+"mirrorsedge":623,
+"simpsons":2418,
+"svr2009":43,
+"splitsecond":415
+}
+},
+{
+"id":"andc",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":5396,
+"source":"static occurrences",
+"titles":{
+"codbo":343,
+"crackdown":645,
+"mirrorsedge":1468,
+"simpsons":1313,
+"svr2009":567,
+"splitsecond":1060
+}
+},
+{
+"id":"lhzx",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":5144,
+"source":"static occurrences",
+"titles":{
+"codbo":1034,
+"crackdown":384,
+"mirrorsedge":989,
+"simpsons":929,
+"svr2009":835,
+"splitsecond":973
+}
+},
+{
+"id":"bnelr",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":5009,
+"source":"static occurrences",
+"titles":{
+"codbo":200,
+"crackdown":445,
+"mirrorsedge":1863,
+"simpsons":1358,
+"svr2009":497,
+"splitsecond":646
+}
+},
+{
+"id":"divwu",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":4855,
+"source":"static occurrences",
+"titles":{
+"codbo":328,
+"crackdown":577,
+"mirrorsedge":736,
+"simpsons":1219,
+"svr2009":709,
+"splitsecond":1286
+}
+},
+{
+"id":"addze",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":4833,
+"source":"static occurrences",
+"titles":{
+"codbo":612,
+"crackdown":541,
+"mirrorsedge":1670,
+"simpsons":493,
+"svr2009":527,
+"splitsecond":990
+}
+},
+{
+"id":"fabs",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":4757,
+"source":"static occurrences",
+"titles":{
+"codbo":598,
+"crackdown":658,
+"mirrorsedge":1855,
+"simpsons":864,
+"svr2009":121,
+"splitsecond":661
+}
+},
+{
+"id":"divw",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":4752,
+"source":"static occurrences",
+"titles":{
+"codbo":697,
+"crackdown":284,
+"mirrorsedge":1173,
+"simpsons":760,
+"svr2009":616,
+"splitsecond":1222
+}
+},
+{
+"id":"fsqrts",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":4724,
+"source":"static occurrences",
+"titles":{
+"codbo":869,
+"crackdown":955,
+"mirrorsedge":1331,
+"simpsons":688,
+"svr2009":100,
+"splitsecond":781
+}
+},
+{
+"id":"mtmsrd",
+"family":"system",
+"state":"reference, translated (not bound)",
+"uses":4631,
+"source":"static occurrences",
+"titles":{
+"codbo":1520,
+"crackdown":213,
+"mirrorsedge":465,
+"simpsons":323,
+"svr2009":88,
+"splitsecond":2022
+}
+},
+{
+"id":"twllei",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":4404,
+"source":"static occurrences",
+"titles":{
+"codbo":129,
+"crackdown":646,
+"mirrorsedge":764,
+"simpsons":1082,
+"svr2009":939,
+"splitsecond":844
+}
+},
+{
+"id":"vaddfp",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":4180,
 "source":"static occurrences",
 "titles":{
 "codbo":8,
-"crackdown":770,
-"mirrorsedge":356,
-"simpsons":1178
-}
-},
-{
-"id":"cmpldi",
-"family":"compare / CR",
-"state":"reference, translated (not bound)",
-"uses":2235,
-"source":"static occurrences",
-"titles":{
-"codbo":338,
-"crackdown":290,
-"mirrorsedge":1062,
-"simpsons":545
-}
-},
-{
-"id":"not",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":2168,
-"source":"static occurrences",
-"titles":{
-"codbo":276,
-"crackdown":468,
-"mirrorsedge":738,
-"simpsons":686
-}
-},
-{
-"id":"subfc",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":1964,
-"source":"static occurrences",
-"titles":{
-"codbo":331,
-"crackdown":983,
-"mirrorsedge":339,
-"simpsons":311
-}
-},
-{
-"id":"vnmsubfp",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":1933,
-"source":"static occurrences",
-"titles":{
-"codbo":25,
-"crackdown":985,
-"mirrorsedge":76,
-"simpsons":847
-}
-},
-{
-"id":"vperm",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":1893,
-"source":"static occurrences",
-"titles":{
-"codbo":14,
-"crackdown":483,
-"mirrorsedge":91,
-"simpsons":1305
-}
-},
-{
-"id":"rldimi",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":1843,
-"source":"static occurrences",
-"titles":{
-"codbo":59,
-"crackdown":55,
-"mirrorsedge":1653,
-"simpsons":76
-}
-},
-{
-"id":"vxor",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":1815,
-"source":"static occurrences",
-"titles":{
-"crackdown":720,
-"mirrorsedge":110,
-"simpsons":985
-}
-},
-{
-"id":"fctidz",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":1784,
-"source":"static occurrences",
-"titles":{
-"codbo":155,
-"crackdown":792,
-"mirrorsedge":310,
-"simpsons":527
-}
-},
-{
-"id":"vsel",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":1731,
-"source":"static occurrences",
-"titles":{
-"codbo":103,
-"crackdown":716,
-"mirrorsedge":184,
-"simpsons":728
-}
-},
-{
-"id":"neg",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":1701,
-"source":"static occurrences",
-"titles":{
-"codbo":367,
-"crackdown":247,
-"mirrorsedge":718,
-"simpsons":369
-}
-},
-{
-"id":"vspltisw",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":1616,
-"source":"static occurrences",
-"titles":{
-"codbo":12,
-"crackdown":888,
-"mirrorsedge":71,
-"simpsons":645
-}
-},
-{
-"id":"mulhw",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":1517,
-"source":"static occurrences",
-"titles":{
-"codbo":143,
-"crackdown":1195,
-"mirrorsedge":29,
-"simpsons":150
-}
-},
-{
-"id":"vmrglw128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":1500,
-"source":"static occurrences",
-"titles":{
-"codbo":134,
-"crackdown":22,
-"mirrorsedge":1280,
-"simpsons":64
-}
-},
-{
-"id":"srd",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":1443,
-"source":"static occurrences",
-"titles":{
-"codbo":54,
-"crackdown":374,
-"mirrorsedge":251,
-"simpsons":764
-}
-},
-{
-"id":"sthx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":1409,
-"source":"static occurrences",
-"titles":{
-"codbo":441,
-"crackdown":274,
-"mirrorsedge":284,
-"simpsons":410
+"crackdown":1412,
+"mirrorsedge":118,
+"simpsons":1896,
+"svr2009":10,
+"splitsecond":736
 }
 },
 {
 "id":"lvlx128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":1390,
+"uses":4083,
 "source":"static occurrences",
 "titles":{
 "codbo":639,
 "crackdown":36,
 "mirrorsedge":711,
-"simpsons":4
+"simpsons":4,
+"svr2009":800,
+"splitsecond":1893
 }
 },
 {
-"id":"rldicl",
-"family":"integer",
+"id":"stfiwx",
+"family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":1379,
+"uses":4060,
 "source":"static occurrences",
 "titles":{
-"codbo":355,
-"crackdown":799,
-"mirrorsedge":115,
-"simpsons":110
+"codbo":110,
+"crackdown":1368,
+"mirrorsedge":323,
+"simpsons":1498,
+"svr2009":482,
+"splitsecond":279
+}
+},
+{
+"id":"fadd",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":3674,
+"source":"static occurrences",
+"titles":{
+"codbo":77,
+"crackdown":2985,
+"mirrorsedge":163,
+"simpsons":140,
+"svr2009":59,
+"splitsecond":250
+}
+},
+{
+"id":"vrlimi128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":3674,
+"source":"static occurrences",
+"titles":{
+"codbo":72,
+"crackdown":1692,
+"mirrorsedge":294,
+"simpsons":1053,
+"svr2009":240,
+"splitsecond":323
+}
+},
+{
+"id":"fmul",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":3571,
+"source":"static occurrences",
+"titles":{
+"codbo":286,
+"crackdown":517,
+"mirrorsedge":821,
+"simpsons":722,
+"svr2009":438,
+"splitsecond":787
+}
+},
+{
+"id":"vmrghw",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":3383,
+"source":"static occurrences",
+"titles":{
+"crackdown":1981,
+"mirrorsedge":28,
+"simpsons":1164,
+"svr2009":3,
+"splitsecond":207
 }
 },
 {
 "id":"vsubfp128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":1338,
+"uses":3237,
 "source":"static occurrences",
 "titles":{
 "codbo":274,
 "crackdown":338,
 "mirrorsedge":250,
-"simpsons":476
+"simpsons":476,
+"svr2009":195,
+"splitsecond":1704
 }
 },
 {
-"id":"mftb",
-"family":"system",
+"id":"cmpldi",
+"family":"compare / CR",
 "state":"reference, translated (not bound)",
-"uses":1286,
+"uses":3221,
 "source":"static occurrences",
 "titles":{
-"codbo":26,
-"crackdown":576,
-"mirrorsedge":17,
-"simpsons":667
+"codbo":338,
+"crackdown":290,
+"mirrorsedge":1062,
+"simpsons":545,
+"svr2009":463,
+"splitsecond":523
 }
 },
 {
-"id":"stwcx.",
+"id":"fctidz",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":3175,
+"source":"static occurrences",
+"titles":{
+"codbo":155,
+"crackdown":792,
+"mirrorsedge":310,
+"simpsons":527,
+"svr2009":633,
+"splitsecond":758
+}
+},
+{
+"id":"not",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":3084,
+"source":"static occurrences",
+"titles":{
+"codbo":276,
+"crackdown":468,
+"mirrorsedge":738,
+"simpsons":686,
+"svr2009":301,
+"splitsecond":615
+}
+},
+{
+"id":"vmrglw128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":3018,
+"source":"static occurrences",
+"titles":{
+"codbo":134,
+"crackdown":22,
+"mirrorsedge":1280,
+"simpsons":64,
+"svr2009":1485,
+"splitsecond":33
+}
+},
+{
+"id":"andi.",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":2901,
+"source":"static occurrences",
+"titles":{
+"codbo":100,
+"crackdown":785,
+"mirrorsedge":619,
+"simpsons":810,
+"svr2009":199,
+"splitsecond":388
+}
+},
+{
+"id":"neg",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":2846,
+"source":"static occurrences",
+"titles":{
+"codbo":367,
+"crackdown":247,
+"mirrorsedge":718,
+"simpsons":369,
+"svr2009":435,
+"splitsecond":710
+}
+},
+{
+"id":"vnmsubfp",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":2752,
+"source":"static occurrences",
+"titles":{
+"codbo":25,
+"crackdown":985,
+"mirrorsedge":76,
+"simpsons":847,
+"svr2009":8,
+"splitsecond":811
+}
+},
+{
+"id":"subfc",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":2650,
+"source":"static occurrences",
+"titles":{
+"codbo":331,
+"crackdown":983,
+"mirrorsedge":339,
+"simpsons":311,
+"svr2009":95,
+"splitsecond":591
+}
+},
+{
+"id":"vsel",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":2486,
+"source":"static occurrences",
+"titles":{
+"codbo":103,
+"crackdown":716,
+"mirrorsedge":184,
+"simpsons":728,
+"svr2009":22,
+"splitsecond":733
+}
+},
+{
+"id":"vcfsx",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":2382,
+"source":"static occurrences",
+"titles":{
+"crackdown":933,
+"mirrorsedge":15,
+"simpsons":1411,
+"svr2009":20,
+"splitsecond":3
+}
+},
+{
+"id":"sthx",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":1284,
+"uses":2336,
 "source":"static occurrences",
 "titles":{
-"codbo":741,
-"crackdown":111,
-"mirrorsedge":261,
-"simpsons":171
+"codbo":441,
+"crackdown":274,
+"mirrorsedge":284,
+"simpsons":410,
+"svr2009":464,
+"splitsecond":463
 }
 },
 {
-"id":"vcsxwfp128",
+"id":"vsldoi",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":1207,
+"uses":2332,
 "source":"static occurrences",
 "titles":{
-"codbo":711,
-"crackdown":77,
-"mirrorsedge":396,
-"simpsons":23
-}
-},
-{
-"id":"mfmsr",
-"family":"system",
-"state":"reference, translated (not bound)",
-"uses":1135,
-"source":"static occurrences",
-"titles":{
-"codbo":690,
-"crackdown":98,
-"mirrorsedge":199,
-"simpsons":148
-}
-},
-{
-"id":"vperm128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":1110,
-"source":"static occurrences",
-"titles":{
-"codbo":462,
-"crackdown":21,
-"mirrorsedge":473,
-"simpsons":154
+"codbo":8,
+"crackdown":770,
+"mirrorsedge":356,
+"simpsons":1178,
+"svr2009":3,
+"splitsecond":17
 }
 },
 {
 "id":"stvlx128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":1105,
+"uses":2321,
 "source":"static occurrences",
 "titles":{
 "codbo":416,
 "crackdown":1,
 "mirrorsedge":396,
-"simpsons":292
+"simpsons":292,
+"svr2009":395,
+"splitsecond":821
 }
 },
 {
-"id":"lwarx",
+"id":"stwcx.",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":1081,
+"uses":2296,
 "source":"static occurrences",
 "titles":{
-"codbo":643,
-"crackdown":96,
-"mirrorsedge":196,
-"simpsons":146
+"codbo":741,
+"crackdown":111,
+"mirrorsedge":261,
+"simpsons":171,
+"svr2009":46,
+"splitsecond":966
 }
 },
 {
-"id":"vmrglw",
+"id":"vxor",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":1054,
+"uses":2277,
 "source":"static occurrences",
 "titles":{
-"crackdown":685,
-"mirrorsedge":18,
-"simpsons":351
-}
-},
-{
-"id":"fdiv",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":1026,
-"source":"static occurrences",
-"titles":{
-"codbo":71,
-"crackdown":105,
-"mirrorsedge":723,
-"simpsons":127
-}
-},
-{
-"id":"ldx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":1017,
-"source":"static occurrences",
-"titles":{
-"codbo":280,
-"crackdown":137,
-"mirrorsedge":215,
-"simpsons":385
-}
-},
-{
-"id":"stdx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":926,
-"source":"static occurrences",
-"titles":{
-"codbo":451,
-"crackdown":109,
-"mirrorsedge":142,
-"simpsons":224
-}
-},
-{
-"id":"blelr",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":925,
-"source":"static occurrences",
-"titles":{
-"codbo":135,
-"crackdown":120,
-"mirrorsedge":159,
-"simpsons":511
-}
-},
-{
-"id":"lvrx",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":900,
-"source":"static occurrences",
-"titles":{
-"crackdown":399,
-"mirrorsedge":372,
-"simpsons":129
-}
-},
-{
-"id":"vaddfp128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":871,
-"source":"static occurrences",
-"titles":{
-"codbo":238,
-"crackdown":377,
-"mirrorsedge":150,
-"simpsons":106
-}
-},
-{
-"id":"vcmpeqfp",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":853,
-"source":"static occurrences",
-"titles":{
-"codbo":3,
-"crackdown":539,
-"mirrorsedge":32,
-"simpsons":279
-}
-},
-{
-"id":"bgelr",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":742,
-"source":"static occurrences",
-"titles":{
-"codbo":105,
-"crackdown":109,
-"mirrorsedge":112,
-"simpsons":416
-}
-},
-{
-"id":"sld",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":727,
-"source":"static occurrences",
-"titles":{
-"codbo":34,
-"crackdown":129,
-"mirrorsedge":161,
-"simpsons":403
-}
-},
-{
-"id":"lvx",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":720,
-"source":"static occurrences",
-"titles":{
-"codbo":180,
-"crackdown":180,
-"mirrorsedge":180,
-"simpsons":180
-}
-},
-{
-"id":"vupkd3d128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":704,
-"source":"static occurrences",
-"titles":{
-"codbo":49,
-"crackdown":320,
-"mirrorsedge":59,
-"simpsons":276
-}
-},
-{
-"id":"lha",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":693,
-"source":"static occurrences",
-"titles":{
-"codbo":12,
-"crackdown":199,
-"mirrorsedge":67,
-"simpsons":415
-}
-},
-{
-"id":"vrsqrtefp",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":678,
-"source":"static occurrences",
-"titles":{
-"codbo":4,
-"crackdown":586,
-"mirrorsedge":11,
-"simpsons":77
-}
-},
-{
-"id":"fsqrt",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":653,
-"source":"static occurrences",
-"titles":{
-"codbo":6,
-"crackdown":14,
-"mirrorsedge":618,
-"simpsons":15
-}
-},
-{
-"id":"vupkhsh",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":638,
-"source":"static occurrences",
-"titles":{
-"codbo":1,
-"crackdown":182,
-"mirrorsedge":4,
-"simpsons":451
-}
-},
-{
-"id":"vadduwm",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":628,
-"source":"static occurrences",
-"titles":{
-"codbo":40,
-"crackdown":196,
-"mirrorsedge":196,
-"simpsons":196
-}
-},
-{
-"id":"cmpld",
-"family":"compare / CR",
-"state":"reference, translated (not bound)",
-"uses":624,
-"source":"static occurrences",
-"titles":{
-"codbo":180,
-"crackdown":173,
-"mirrorsedge":120,
-"simpsons":151
-}
-},
-{
-"id":"cmpd",
-"family":"compare / CR",
-"state":"reference, translated (not bound)",
-"uses":618,
-"source":"static occurrences",
-"titles":{
-"codbo":123,
-"crackdown":103,
-"mirrorsedge":186,
-"simpsons":206
-}
-},
-{
-"id":"vupkhsb128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":613,
-"source":"static occurrences",
-"titles":{
-"codbo":359,
-"mirrorsedge":254
-}
-},
-{
-"id":"stvewx128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":610,
-"source":"static occurrences",
-"titles":{
-"codbo":283,
-"crackdown":3,
-"mirrorsedge":324
-}
-},
-{
-"id":"twlgei",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":604,
-"source":"static occurrences",
-"titles":{
-"codbo":18,
-"crackdown":170,
-"mirrorsedge":246,
-"simpsons":170
-}
-},
-{
-"id":"vcmpgtfp",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":603,
-"source":"static occurrences",
-"titles":{
-"crackdown":92,
-"mirrorsedge":312,
-"simpsons":199
-}
-},
-{
-"id":"fmadd",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":587,
-"source":"static occurrences",
-"titles":{
-"codbo":101,
-"crackdown":105,
-"mirrorsedge":233,
-"simpsons":148
-}
-},
-{
-"id":"vand",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":542,
-"source":"static occurrences",
-"titles":{
-"crackdown":166,
-"mirrorsedge":44,
-"simpsons":332
+"crackdown":720,
+"mirrorsedge":110,
+"simpsons":985,
+"splitsecond":462
 }
 },
 {
 "id":"lwzu",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":538,
+"uses":2272,
 "source":"static occurrences",
 "titles":{
 "codbo":497,
 "crackdown":10,
 "mirrorsedge":7,
-"simpsons":24
-}
-},
-{
-"id":"vspltisw128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":534,
-"source":"static occurrences",
-"titles":{
-"codbo":237,
-"crackdown":100,
-"mirrorsedge":168,
-"simpsons":29
-}
-},
-{
-"id":"cmpdi",
-"family":"compare / CR",
-"state":"reference, translated (not bound)",
-"uses":532,
-"source":"static occurrences",
-"titles":{
-"codbo":82,
-"crackdown":103,
-"mirrorsedge":161,
-"simpsons":186
-}
-},
-{
-"id":"sraw",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":528,
-"source":"static occurrences",
-"titles":{
-"codbo":150,
-"crackdown":92,
-"mirrorsedge":93,
-"simpsons":193
+"simpsons":24,
+"svr2009":7,
+"splitsecond":1727
 }
 },
 {
 "id":"twi",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":526,
+"uses":2163,
 "source":"static occurrences",
 "titles":{
 "codbo":12,
 "crackdown":16,
 "mirrorsedge":7,
-"simpsons":491
+"simpsons":491,
+"svr2009":7,
+"splitsecond":1630
 }
 },
 {
-"id":"lfdx",
-"family":"floating point",
+"id":"mftb",
+"family":"system",
 "state":"reference, translated (not bound)",
-"uses":503,
-"source":"static occurrences",
-"titles":{
-"codbo":28,
-"crackdown":86,
-"mirrorsedge":180,
-"simpsons":209
-}
-},
-{
-"id":"vctsxs",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":502,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"crackdown":84,
-"simpsons":416
-}
-},
-{
-"id":"vmaddfp128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":494,
-"source":"static occurrences",
-"titles":{
-"codbo":18,
-"crackdown":148,
-"mirrorsedge":67,
-"simpsons":261
-}
-},
-{
-"id":"bltlr",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":493,
-"source":"static occurrences",
-"titles":{
-"codbo":82,
-"crackdown":86,
-"mirrorsedge":96,
-"simpsons":229
-}
-},
-{
-"id":"lvsl",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":485,
+"uses":2151,
 "source":"static occurrences",
 "titles":{
 "codbo":26,
-"crackdown":61,
-"mirrorsedge":124,
-"simpsons":274
+"crackdown":576,
+"mirrorsedge":17,
+"simpsons":667,
+"svr2009":12,
+"splitsecond":853
 }
 },
 {
-"id":"vupklsb128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":481,
-"source":"static occurrences",
-"titles":{
-"codbo":353,
-"mirrorsedge":128
-}
-},
-{
-"id":"fsub",
-"family":"floating point",
+"id":"mfmsr",
+"family":"system",
 "state":"reference, translated (not bound)",
-"uses":455,
+"uses":2135,
 "source":"static occurrences",
 "titles":{
-"codbo":61,
-"crackdown":108,
-"mirrorsedge":177,
-"simpsons":109
+"codbo":690,
+"crackdown":98,
+"mirrorsedge":199,
+"simpsons":148,
+"svr2009":38,
+"splitsecond":962
 }
 },
 {
-"id":"lvrx128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":448,
-"source":"static occurrences",
-"titles":{
-"codbo":399,
-"crackdown":4,
-"mirrorsedge":41,
-"simpsons":4
-}
-},
-{
-"id":"vand128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":444,
-"source":"static occurrences",
-"titles":{
-"codbo":433,
-"crackdown":2,
-"mirrorsedge":6,
-"simpsons":3
-}
-},
-{
-"id":"vcfux",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":439,
-"source":"static occurrences",
-"titles":{
-"crackdown":163,
-"mirrorsedge":4,
-"simpsons":272
-}
-},
-{
-"id":"stfsu",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":432,
-"source":"static occurrences",
-"titles":{
-"codbo":424,
-"simpsons":8
-}
-},
-{
-"id":"vmaddcfp128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":425,
-"source":"static occurrences",
-"titles":{
-"codbo":34,
-"crackdown":204,
-"mirrorsedge":4,
-"simpsons":183
-}
-},
-{
-"id":"bdz-",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":417,
-"source":"static occurrences",
-"titles":{
-"codbo":411,
-"crackdown":2,
-"mirrorsedge":2,
-"simpsons":2
-}
-},
-{
-"id":"lwa",
+"id":"lwarx",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":412,
+"uses":2031,
 "source":"static occurrences",
 "titles":{
-"codbo":12,
-"crackdown":142,
-"mirrorsedge":61,
-"simpsons":197
+"codbo":643,
+"crackdown":96,
+"mirrorsedge":196,
+"simpsons":146,
+"svr2009":36,
+"splitsecond":914
+}
+},
+{
+"id":"vperm128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":2026,
+"source":"static occurrences",
+"titles":{
+"codbo":462,
+"crackdown":21,
+"mirrorsedge":473,
+"simpsons":154,
+"svr2009":339,
+"splitsecond":577
+}
+},
+{
+"id":"vcsxwfp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":2021,
+"source":"static occurrences",
+"titles":{
+"codbo":711,
+"crackdown":77,
+"mirrorsedge":396,
+"simpsons":23,
+"svr2009":401,
+"splitsecond":413
+}
+},
+{
+"id":"rldimi",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":2020,
+"source":"static occurrences",
+"titles":{
+"codbo":59,
+"crackdown":55,
+"mirrorsedge":1653,
+"simpsons":76,
+"svr2009":45,
+"splitsecond":132
 }
 },
 {
 "id":"bdzf-",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":409,
+"uses":2007,
 "source":"static occurrences",
 "titles":{
-"codbo":409
+"codbo":409,
+"splitsecond":1598
+}
+},
+{
+"id":"vperm",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":1926,
+"source":"static occurrences",
+"titles":{
+"codbo":14,
+"crackdown":483,
+"mirrorsedge":91,
+"simpsons":1305,
+"svr2009":8,
+"splitsecond":25
+}
+},
+{
+"id":"lbzu",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":1913,
+"source":"static occurrences",
+"titles":{
+"codbo":288,
+"crackdown":23,
+"mirrorsedge":14,
+"simpsons":22,
+"svr2009":13,
+"splitsecond":1553
+}
+},
+{
+"id":"mulhw",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":1890,
+"source":"static occurrences",
+"titles":{
+"codbo":143,
+"crackdown":1195,
+"mirrorsedge":29,
+"simpsons":150,
+"svr2009":272,
+"splitsecond":101
+}
+},
+{
+"id":"srd",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":1881,
+"source":"static occurrences",
+"titles":{
+"codbo":54,
+"crackdown":374,
+"mirrorsedge":251,
+"simpsons":764,
+"svr2009":58,
+"splitsecond":380
+}
+},
+{
+"id":"vaddfp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":1842,
+"source":"static occurrences",
+"titles":{
+"codbo":238,
+"crackdown":377,
+"mirrorsedge":150,
+"simpsons":106,
+"svr2009":148,
+"splitsecond":823
+}
+},
+{
+"id":"rldicl",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":1770,
+"source":"static occurrences",
+"titles":{
+"codbo":355,
+"crackdown":799,
+"mirrorsedge":115,
+"simpsons":110,
+"svr2009":101,
+"splitsecond":290
+}
+},
+{
+"id":"vspltisw128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":1752,
+"source":"static occurrences",
+"titles":{
+"codbo":237,
+"crackdown":100,
+"mirrorsedge":168,
+"simpsons":29,
+"svr2009":317,
+"splitsecond":901
+}
+},
+{
+"id":"vspltisw",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":1723,
+"source":"static occurrences",
+"titles":{
+"codbo":12,
+"crackdown":888,
+"mirrorsedge":71,
+"simpsons":645,
+"svr2009":2,
+"splitsecond":105
+}
+},
+{
+"id":"stvewx128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":1647,
+"source":"static occurrences",
+"titles":{
+"codbo":283,
+"crackdown":3,
+"mirrorsedge":324,
+"svr2009":218,
+"splitsecond":819
+}
+},
+{
+"id":"stfsu",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":1629,
+"source":"static occurrences",
+"titles":{
+"codbo":424,
+"simpsons":8,
+"splitsecond":1197
+}
+},
+{
+"id":"blelr",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":1485,
+"source":"static occurrences",
+"titles":{
+"codbo":135,
+"crackdown":120,
+"mirrorsedge":159,
+"simpsons":511,
+"svr2009":162,
+"splitsecond":398
+}
+},
+{
+"id":"ldx",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":1472,
+"source":"static occurrences",
+"titles":{
+"codbo":280,
+"crackdown":137,
+"mirrorsedge":215,
+"simpsons":385,
+"svr2009":234,
+"splitsecond":221
+}
+},
+{
+"id":"stbu",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":1336,
+"source":"static occurrences",
+"titles":{
+"codbo":349,
+"crackdown":8,
+"mirrorsedge":5,
+"simpsons":9,
+"svr2009":5,
+"splitsecond":960
+}
+},
+{
+"id":"fdiv",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":1265,
+"source":"static occurrences",
+"titles":{
+"codbo":71,
+"crackdown":105,
+"mirrorsedge":723,
+"simpsons":127,
+"svr2009":62,
+"splitsecond":177
+}
+},
+{
+"id":"lvx",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":1260,
+"source":"static occurrences",
+"titles":{
+"codbo":180,
+"crackdown":180,
+"mirrorsedge":180,
+"simpsons":180,
+"svr2009":180,
+"splitsecond":360
+}
+},
+{
+"id":"stdx",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":1260,
+"source":"static occurrences",
+"titles":{
+"codbo":451,
+"crackdown":109,
+"mirrorsedge":142,
+"simpsons":224,
+"svr2009":103,
+"splitsecond":231
+}
+},
+{
+"id":"twlgei",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":1256,
+"source":"static occurrences",
+"titles":{
+"codbo":18,
+"crackdown":170,
+"mirrorsedge":246,
+"simpsons":170,
+"svr2009":380,
+"splitsecond":272
+}
+},
+{
+"id":"bdz-",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":1162,
+"source":"static occurrences",
+"titles":{
+"codbo":411,
+"crackdown":2,
+"mirrorsedge":2,
+"simpsons":2,
+"svr2009":2,
+"splitsecond":743
+}
+},
+{
+"id":"bgelr",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":1151,
+"source":"static occurrences",
+"titles":{
+"codbo":105,
+"crackdown":109,
+"mirrorsedge":112,
+"simpsons":416,
+"svr2009":147,
+"splitsecond":262
+}
+},
+{
+"id":"cmpld",
+"family":"compare / CR",
+"state":"reference, translated (not bound)",
+"uses":1146,
+"source":"static occurrences",
+"titles":{
+"codbo":180,
+"crackdown":173,
+"mirrorsedge":120,
+"simpsons":151,
+"svr2009":224,
+"splitsecond":298
+}
+},
+{
+"id":"sraw",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":1105,
+"source":"static occurrences",
+"titles":{
+"codbo":150,
+"crackdown":92,
+"mirrorsedge":93,
+"simpsons":193,
+"svr2009":111,
+"splitsecond":466
+}
+},
+{
+"id":"sld",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":1100,
+"source":"static occurrences",
+"titles":{
+"codbo":34,
+"crackdown":129,
+"mirrorsedge":161,
+"simpsons":403,
+"svr2009":187,
+"splitsecond":186
+}
+},
+{
+"id":"vmrglw",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":1057,
+"source":"static occurrences",
+"titles":{
+"crackdown":685,
+"mirrorsedge":18,
+"simpsons":351,
+"svr2009":3
+}
+},
+{
+"id":"cmpd",
+"family":"compare / CR",
+"state":"reference, translated (not bound)",
+"uses":973,
+"source":"static occurrences",
+"titles":{
+"codbo":123,
+"crackdown":103,
+"mirrorsedge":186,
+"simpsons":206,
+"svr2009":181,
+"splitsecond":174
+}
+},
+{
+"id":"lfsu",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":970,
+"source":"static occurrences",
+"titles":{
+"codbo":246,
+"splitsecond":724
+}
+},
+{
+"id":"cmpdi",
+"family":"compare / CR",
+"state":"reference, translated (not bound)",
+"uses":948,
+"source":"static occurrences",
+"titles":{
+"codbo":82,
+"crackdown":103,
+"mirrorsedge":161,
+"simpsons":186,
+"svr2009":220,
+"splitsecond":196
+}
+},
+{
+"id":"fmadd",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":915,
+"source":"static occurrences",
+"titles":{
+"codbo":101,
+"crackdown":105,
+"mirrorsedge":233,
+"simpsons":148,
+"svr2009":80,
+"splitsecond":248
+}
+},
+{
+"id":"vupkd3d128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":913,
+"source":"static occurrences",
+"titles":{
+"codbo":49,
+"crackdown":320,
+"mirrorsedge":59,
+"simpsons":276,
+"svr2009":135,
+"splitsecond":74
+}
+},
+{
+"id":"lvrx",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":906,
+"source":"static occurrences",
+"titles":{
+"crackdown":399,
+"mirrorsedge":372,
+"simpsons":129,
+"splitsecond":6
+}
+},
+{
+"id":"vupkhsb128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":895,
+"source":"static occurrences",
+"titles":{
+"codbo":359,
+"mirrorsedge":254,
+"svr2009":254,
+"splitsecond":28
+}
+},
+{
+"id":"lha",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":886,
+"source":"static occurrences",
+"titles":{
+"codbo":12,
+"crackdown":199,
+"mirrorsedge":67,
+"simpsons":415,
+"svr2009":49,
+"splitsecond":144
+}
+},
+{
+"id":"vcmpeqfp",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":883,
+"source":"static occurrences",
+"titles":{
+"codbo":3,
+"crackdown":539,
+"mirrorsedge":32,
+"simpsons":279,
+"svr2009":3,
+"splitsecond":27
+}
+},
+{
+"id":"vcmpeqfp128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":882,
+"source":"static occurrences",
+"titles":{
+"codbo":14,
+"crackdown":120,
+"mirrorsedge":10,
+"simpsons":43,
+"svr2009":32,
+"splitsecond":663
+}
+},
+{
+"id":"vadduwm",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":852,
+"source":"static occurrences",
+"titles":{
+"codbo":40,
+"crackdown":196,
+"mirrorsedge":196,
+"simpsons":196,
+"svr2009":196,
+"splitsecond":28
+}
+},
+{
+"id":"bltlr",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":823,
+"source":"static occurrences",
+"titles":{
+"codbo":82,
+"crackdown":86,
+"mirrorsedge":96,
+"simpsons":229,
+"svr2009":146,
+"splitsecond":184
+}
+},
+{
+"id":"vxor128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":807,
+"source":"static occurrences",
+"titles":{
+"codbo":56,
+"crackdown":45,
+"mirrorsedge":51,
+"simpsons":85,
+"svr2009":11,
+"splitsecond":559
+}
+},
+{
+"id":"vmaddfp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":760,
+"source":"static occurrences",
+"titles":{
+"codbo":18,
+"crackdown":148,
+"mirrorsedge":67,
+"simpsons":261,
+"splitsecond":266
+}
+},
+{
+"id":"vand",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":744,
+"source":"static occurrences",
+"titles":{
+"crackdown":166,
+"mirrorsedge":44,
+"simpsons":332,
+"svr2009":2,
+"splitsecond":200
+}
+},
+{
+"id":"vmaddcfp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":712,
+"source":"static occurrences",
+"titles":{
+"codbo":34,
+"crackdown":204,
+"mirrorsedge":4,
+"simpsons":183,
+"splitsecond":287
+}
+},
+{
+"id":"fsub",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":710,
+"source":"static occurrences",
+"titles":{
+"codbo":61,
+"crackdown":108,
+"mirrorsedge":177,
+"simpsons":109,
+"svr2009":55,
+"splitsecond":200
+}
+},
+{
+"id":"vsldoi128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":704,
+"source":"static occurrences",
+"titles":{
+"codbo":101,
+"crackdown":19,
+"mirrorsedge":269,
+"simpsons":5,
+"svr2009":246,
+"splitsecond":64
+}
+},
+{
+"id":"vrsqrtefp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":697,
+"source":"static occurrences",
+"titles":{
+"codbo":33,
+"crackdown":13,
+"mirrorsedge":2,
+"simpsons":4,
+"svr2009":27,
+"splitsecond":618
+}
+},
+{
+"id":"vrsqrtefp",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":692,
+"source":"static occurrences",
+"titles":{
+"codbo":4,
+"crackdown":586,
+"mirrorsedge":11,
+"simpsons":77,
+"splitsecond":14
+}
+},
+{
+"id":"vcmpgtfp",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":685,
+"source":"static occurrences",
+"titles":{
+"crackdown":92,
+"mirrorsedge":312,
+"simpsons":199,
+"splitsecond":82
+}
+},
+{
+"id":"fsqrt",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":681,
+"source":"static occurrences",
+"titles":{
+"codbo":6,
+"crackdown":14,
+"mirrorsedge":618,
+"simpsons":15,
+"svr2009":3,
+"splitsecond":25
+}
+},
+{
+"id":"lfdx",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":680,
+"source":"static occurrences",
+"titles":{
+"codbo":28,
+"crackdown":86,
+"mirrorsedge":180,
+"simpsons":209,
+"svr2009":18,
+"splitsecond":159
+}
+},
+{
+"id":"mulhwu",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":662,
+"source":"static occurrences",
+"titles":{
+"codbo":69,
+"crackdown":129,
+"mirrorsedge":64,
+"simpsons":48,
+"svr2009":281,
+"splitsecond":71
+}
+},
+{
+"id":"lvrx128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":641,
+"source":"static occurrences",
+"titles":{
+"codbo":399,
+"crackdown":4,
+"mirrorsedge":41,
+"simpsons":4,
+"svr2009":56,
+"splitsecond":137
+}
+},
+{
+"id":"vupkhsh",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":639,
+"source":"static occurrences",
+"titles":{
+"codbo":1,
+"crackdown":182,
+"mirrorsedge":4,
+"simpsons":451,
+"splitsecond":1
+}
+},
+{
+"id":"bgtlr",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":638,
+"source":"static occurrences",
+"titles":{
+"codbo":67,
+"crackdown":56,
+"mirrorsedge":69,
+"simpsons":172,
+"svr2009":129,
+"splitsecond":145
+}
+},
+{
+"id":"mulld",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":636,
+"source":"static occurrences",
+"titles":{
+"codbo":92,
+"crackdown":41,
+"mirrorsedge":44,
+"simpsons":75,
+"svr2009":60,
+"splitsecond":324
+}
+},
+{
+"id":"vupklsb128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":627,
+"source":"static occurrences",
+"titles":{
+"codbo":353,
+"mirrorsedge":128,
+"svr2009":128,
+"splitsecond":18
+}
+},
+{
+"id":"lvsl",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":560,
+"source":"static occurrences",
+"titles":{
+"codbo":26,
+"crackdown":61,
+"mirrorsedge":124,
+"simpsons":274,
+"svr2009":22,
+"splitsecond":53
+}
+},
+{
+"id":"vctsxs",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":559,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"crackdown":84,
+"simpsons":416,
+"splitsecond":57
+}
+},
+{
+"id":"lwa",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":555,
+"source":"static occurrences",
+"titles":{
+"codbo":12,
+"crackdown":142,
+"mirrorsedge":61,
+"simpsons":197,
+"svr2009":54,
+"splitsecond":89
+}
+},
+{
+"id":"vand128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":511,
+"source":"static occurrences",
+"titles":{
+"codbo":433,
+"crackdown":2,
+"mirrorsedge":6,
+"simpsons":3,
+"svr2009":3,
+"splitsecond":64
+}
+},
+{
+"id":"sthu",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":484,
+"source":"static occurrences",
+"titles":{
+"codbo":183,
+"splitsecond":301
+}
+},
+{
+"id":"lhzu",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":467,
+"source":"static occurrences",
+"titles":{
+"codbo":137,
+"splitsecond":330
+}
+},
+{
+"id":"srad",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":467,
+"source":"static occurrences",
+"titles":{
+"codbo":6,
+"crackdown":152,
+"mirrorsedge":8,
+"simpsons":223,
+"svr2009":7,
+"splitsecond":71
+}
+},
+{
+"id":"vcfux",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":457,
+"source":"static occurrences",
+"titles":{
+"crackdown":163,
+"mirrorsedge":4,
+"simpsons":272,
+"svr2009":16,
+"splitsecond":2
+}
+},
+{
+"id":"cntlzd",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":455,
+"source":"static occurrences",
+"titles":{
+"codbo":14,
+"crackdown":23,
+"mirrorsedge":23,
+"simpsons":190,
+"svr2009":173,
+"splitsecond":32
+}
+},
+{
+"id":"vminfp",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":432,
+"source":"static occurrences",
+"titles":{
+"crackdown":110,
+"mirrorsedge":137,
+"simpsons":69,
+"splitsecond":116
+}
+},
+{
+"id":"vslw128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":431,
+"source":"static occurrences",
+"titles":{
+"codbo":54,
+"crackdown":13,
+"mirrorsedge":172,
+"simpsons":19,
+"svr2009":64,
+"splitsecond":109
+}
+},
+{
+"id":"sradi",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":415,
+"source":"static occurrences",
+"titles":{
+"codbo":28,
+"crackdown":68,
+"mirrorsedge":75,
+"simpsons":96,
+"svr2009":87,
+"splitsecond":61
+}
+},
+{
+"id":"vspltisb",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":415,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"crackdown":134,
+"mirrorsedge":58,
+"simpsons":160,
+"svr2009":58,
+"splitsecond":3
+}
+},
+{
+"id":"vrefp",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":412,
+"source":"static occurrences",
+"titles":{
+"codbo":1,
+"crackdown":141,
+"mirrorsedge":5,
+"simpsons":215,
+"svr2009":2,
+"splitsecond":48
+}
+},
+{
+"id":"vpkd3d128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":401,
+"source":"static occurrences",
+"titles":{
+"codbo":89,
+"crackdown":178,
+"mirrorsedge":3,
+"simpsons":12,
+"svr2009":13,
+"splitsecond":106
 }
 },
 {
@@ -2455,167 +3108,198 @@
 }
 },
 {
-"id":"vsldoi128",
-"family":"VMX / VMX128",
+"id":"mfocrf",
+"family":"system",
 "state":"reference, translated (not bound)",
-"uses":394,
+"uses":390,
 "source":"static occurrences",
 "titles":{
-"codbo":101,
-"crackdown":19,
-"mirrorsedge":269,
-"simpsons":5
-}
-},
-{
-"id":"srad",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":389,
-"source":"static occurrences",
-"titles":{
-"codbo":6,
-"crackdown":152,
-"mirrorsedge":8,
-"simpsons":223
-}
-},
-{
-"id":"stbu",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":371,
-"source":"static occurrences",
-"titles":{
-"codbo":349,
-"crackdown":8,
-"mirrorsedge":5,
-"simpsons":9
-}
-},
-{
-"id":"bgtlr",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":364,
-"source":"static occurrences",
-"titles":{
-"codbo":67,
-"crackdown":56,
-"mirrorsedge":69,
-"simpsons":172
-}
-},
-{
-"id":"vrefp",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":362,
-"source":"static occurrences",
-"titles":{
-"codbo":1,
-"crackdown":141,
-"mirrorsedge":5,
-"simpsons":215
-}
-},
-{
-"id":"vspltisb",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":354,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"crackdown":134,
-"mirrorsedge":58,
-"simpsons":160
-}
-},
-{
-"id":"lbzu",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":347,
-"source":"static occurrences",
-"titles":{
-"codbo":288,
-"crackdown":23,
-"mirrorsedge":14,
-"simpsons":22
+"crackdown":68,
+"mirrorsedge":227,
+"simpsons":12,
+"svr2009":53,
+"splitsecond":30
 }
 },
 {
 "id":"vsr",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":344,
+"uses":384,
 "source":"static occurrences",
 "titles":{
 "crackdown":112,
 "mirrorsedge":40,
-"simpsons":192
+"simpsons":192,
+"svr2009":40
 }
 },
 {
-"id":"vupklsh",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":343,
-"source":"static occurrences",
-"titles":{
-"codbo":1,
-"crackdown":98,
-"simpsons":244
-}
-},
-{
-"id":"vminfp",
+"id":"vmaxfp",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":316,
+"uses":377,
 "source":"static occurrences",
 "titles":{
-"crackdown":110,
-"mirrorsedge":137,
-"simpsons":69
-}
-},
-{
-"id":"mulhwu",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":310,
-"source":"static occurrences",
-"titles":{
-"codbo":69,
-"crackdown":129,
-"mirrorsedge":64,
-"simpsons":48
-}
-},
-{
-"id":"mfocrf",
-"family":"system",
-"state":"reference, translated (not bound)",
-"uses":307,
-"source":"static occurrences",
-"titles":{
-"crackdown":68,
-"mirrorsedge":227,
-"simpsons":12
+"crackdown":81,
+"mirrorsedge":135,
+"simpsons":66,
+"splitsecond":95
 }
 },
 {
 "id":"vaddubm",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":304,
+"uses":376,
 "source":"static occurrences",
 "titles":{
 "crackdown":72,
 "mirrorsedge":72,
-"simpsons":160
+"simpsons":160,
+"svr2009":72
+}
+},
+{
+"id":"lvewx",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":363,
+"source":"static occurrences",
+"titles":{
+"simpsons":278,
+"splitsecond":85
+}
+},
+{
+"id":"divdu",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":361,
+"source":"static occurrences",
+"titles":{
+"codbo":39,
+"crackdown":33,
+"mirrorsedge":32,
+"simpsons":43,
+"svr2009":82,
+"splitsecond":132
+}
+},
+{
+"id":"vupklsh",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":344,
+"source":"static occurrences",
+"titles":{
+"codbo":1,
+"crackdown":98,
+"simpsons":244,
+"splitsecond":1
+}
+},
+{
+"id":"stfdx",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":338,
+"source":"static occurrences",
+"titles":{
+"codbo":19,
+"crackdown":43,
+"mirrorsedge":88,
+"simpsons":100,
+"svr2009":6,
+"splitsecond":82
+}
+},
+{
+"id":"lhax",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":330,
+"source":"static occurrences",
+"titles":{
+"crackdown":73,
+"mirrorsedge":56,
+"simpsons":135,
+"splitsecond":66
+}
+},
+{
+"id":"vcuxwfp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":325,
+"source":"static occurrences",
+"titles":{
+"codbo":48,
+"crackdown":16,
+"mirrorsedge":121,
+"simpsons":27,
+"svr2009":86,
+"splitsecond":27
+}
+},
+{
+"id":"lwbrx",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":308,
+"source":"static occurrences",
+"titles":{
+"codbo":69,
+"crackdown":66,
+"mirrorsedge":28,
+"simpsons":71,
+"svr2009":22,
+"splitsecond":52
+}
+},
+{
+"id":"stdu",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":307,
+"source":"static occurrences",
+"titles":{
+"codbo":106,
+"crackdown":3,
+"mirrorsedge":3,
+"simpsons":3,
+"svr2009":3,
+"splitsecond":189
+}
+},
+{
+"id":"fmsub",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":306,
+"source":"static occurrences",
+"titles":{
+"codbo":23,
+"crackdown":39,
+"mirrorsedge":96,
+"simpsons":37,
+"svr2009":14,
+"splitsecond":97
+}
+},
+{
+"id":"stwux",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":296,
+"source":"static occurrences",
+"titles":{
+"codbo":26,
+"crackdown":22,
+"mirrorsedge":110,
+"simpsons":26,
+"svr2009":29,
+"splitsecond":83
 }
 },
 {
@@ -2631,76 +3315,61 @@
 }
 },
 {
-"id":"vmaxfp",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":282,
-"source":"static occurrences",
-"titles":{
-"crackdown":81,
-"mirrorsedge":135,
-"simpsons":66
-}
-},
-{
-"id":"vpkd3d128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":282,
-"source":"static occurrences",
-"titles":{
-"codbo":89,
-"crackdown":178,
-"mirrorsedge":3,
-"simpsons":12
-}
-},
-{
-"id":"lvewx",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":278,
-"source":"static occurrences",
-"titles":{
-"simpsons":278
-}
-},
-{
-"id":"sradi",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":267,
-"source":"static occurrences",
-"titles":{
-"codbo":28,
-"crackdown":68,
-"mirrorsedge":75,
-"simpsons":96
-}
-},
-{
-"id":"lhax",
+"id":"dcbt",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":264,
+"uses":282,
 "source":"static occurrences",
 "titles":{
-"crackdown":73,
-"mirrorsedge":56,
-"simpsons":135
+"codbo":4,
+"crackdown":65,
+"mirrorsedge":74,
+"simpsons":48,
+"svr2009":41,
+"splitsecond":50
 }
 },
 {
-"id":"vslw128",
-"family":"VMX / VMX128",
+"id":"tdllei",
+"family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":258,
+"uses":276,
 "source":"static occurrences",
 "titles":{
-"codbo":54,
-"crackdown":13,
-"mirrorsedge":172,
-"simpsons":19
+"codbo":21,
+"crackdown":20,
+"mirrorsedge":25,
+"simpsons":32,
+"svr2009":71,
+"splitsecond":107
+}
+},
+{
+"id":"vnmsubfp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":270,
+"source":"static occurrences",
+"titles":{
+"crackdown":30,
+"mirrorsedge":1,
+"simpsons":43,
+"splitsecond":196
+}
+},
+{
+"id":"vcmpgtfp128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":262,
+"source":"static occurrences",
+"titles":{
+"codbo":93,
+"crackdown":14,
+"mirrorsedge":37,
+"simpsons":73,
+"svr2009":9,
+"splitsecond":36
 }
 },
 {
@@ -2715,78 +3384,77 @@
 }
 },
 {
-"id":"mulld",
-"family":"integer",
+"id":"dcbzl",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":252,
+"uses":254,
 "source":"static occurrences",
 "titles":{
-"codbo":92,
-"crackdown":41,
-"mirrorsedge":44,
-"simpsons":75
+"codbo":34,
+"crackdown":19,
+"mirrorsedge":34,
+"simpsons":63,
+"svr2009":40,
+"splitsecond":64
 }
 },
 {
-"id":"cntlzd",
-"family":"integer",
+"id":"stvrx128",
+"family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":250,
+"uses":249,
 "source":"static occurrences",
 "titles":{
-"codbo":14,
-"crackdown":23,
-"mirrorsedge":23,
-"simpsons":190
+"codbo":60,
+"crackdown":1,
+"mirrorsedge":40,
+"svr2009":39,
+"splitsecond":109
 }
 },
 {
-"id":"stfdx",
+"id":"fnmadds",
 "family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":250,
+"uses":248,
 "source":"static occurrences",
 "titles":{
-"codbo":19,
-"crackdown":43,
-"mirrorsedge":88,
-"simpsons":100
+"codbo":47,
+"crackdown":10,
+"mirrorsedge":137,
+"simpsons":19,
+"svr2009":19,
+"splitsecond":16
 }
 },
 {
-"id":"lfsu",
-"family":"floating point",
+"id":"vsel128",
+"family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
 "uses":246,
 "source":"static occurrences",
 "titles":{
-"codbo":246
+"codbo":3,
+"crackdown":38,
+"mirrorsedge":8,
+"simpsons":157,
+"svr2009":1,
+"splitsecond":39
 }
 },
 {
-"id":"vxor128",
+"id":"stvrx",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":237,
+"uses":240,
 "source":"static occurrences",
 "titles":{
-"codbo":56,
-"crackdown":45,
-"mirrorsedge":51,
-"simpsons":85
-}
-},
-{
-"id":"lwbrx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":234,
-"source":"static occurrences",
-"titles":{
-"codbo":69,
-"crackdown":66,
-"mirrorsedge":28,
-"simpsons":71
+"codbo":3,
+"crackdown":135,
+"mirrorsedge":7,
+"simpsons":82,
+"svr2009":7,
+"splitsecond":6
 }
 },
 {
@@ -2801,55 +3469,63 @@
 }
 },
 {
-"id":"stvrx",
-"family":"VMX / VMX128",
+"id":"ldu",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":227,
+"uses":232,
 "source":"static occurrences",
 "titles":{
-"codbo":3,
-"crackdown":135,
-"mirrorsedge":7,
-"simpsons":82
-}
-},
-{
-"id":"vcmpgtfp128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":217,
-"source":"static occurrences",
-"titles":{
-"codbo":93,
-"crackdown":14,
-"mirrorsedge":37,
-"simpsons":73
+"codbo":82,
+"crackdown":5,
+"mirrorsedge":3,
+"simpsons":5,
+"svr2009":3,
+"splitsecond":134
 }
 },
 {
 "id":"stvlx",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":215,
+"uses":228,
 "source":"static occurrences",
 "titles":{
 "codbo":3,
 "crackdown":127,
 "mirrorsedge":3,
-"simpsons":82
+"simpsons":82,
+"svr2009":7,
+"splitsecond":6
 }
 },
 {
-"id":"fnmadds",
-"family":"floating point",
+"id":"vmaxfp128",
+"family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":213,
+"uses":228,
 "source":"static occurrences",
 "titles":{
-"codbo":47,
-"crackdown":10,
-"mirrorsedge":137,
-"simpsons":19
+"codbo":70,
+"crackdown":12,
+"mirrorsedge":9,
+"simpsons":17,
+"svr2009":6,
+"splitsecond":114
+}
+},
+{
+"id":"divd",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":226,
+"source":"static occurrences",
+"titles":{
+"codbo":35,
+"crackdown":26,
+"mirrorsedge":34,
+"simpsons":29,
+"svr2009":41,
+"splitsecond":61
 }
 },
 {
@@ -2863,114 +3539,199 @@
 }
 },
 {
-"id":"vcuxwfp128",
+"id":"vcfpsxws128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":212,
+"uses":207,
 "source":"static occurrences",
 "titles":{
-"codbo":48,
-"crackdown":16,
-"mirrorsedge":121,
-"simpsons":27
+"codbo":115,
+"mirrorsedge":7,
+"svr2009":15,
+"splitsecond":70
 }
 },
 {
-"id":"vsel128",
-"family":"VMX / VMX128",
+"id":"stdcx.",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":206,
+"uses":200,
 "source":"static occurrences",
 "titles":{
-"codbo":3,
-"crackdown":38,
-"mirrorsedge":8,
-"simpsons":157
-}
-},
-{
-"id":"fmsub",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":195,
-"source":"static occurrences",
-"titles":{
-"codbo":23,
-"crackdown":39,
-"mirrorsedge":96,
-"simpsons":37
+"codbo":89,
+"crackdown":4,
+"mirrorsedge":5,
+"simpsons":4,
+"svr2009":4,
+"splitsecond":94
 }
 },
 {
 "id":"vaddsws",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":195,
+"uses":197,
 "source":"static occurrences",
 "titles":{
 "codbo":2,
-"simpsons":193
+"simpsons":193,
+"splitsecond":2
 }
 },
 {
-"id":"dcbt",
-"family":"load / store / cache",
+"id":"eqv",
+"family":"integer",
 "state":"reference, translated (not bound)",
-"uses":191,
+"uses":194,
 "source":"static occurrences",
 "titles":{
-"codbo":4,
-"crackdown":65,
-"mirrorsedge":74,
-"simpsons":48
+"codbo":68,
+"crackdown":2,
+"mirrorsedge":4,
+"simpsons":14,
+"splitsecond":106
 }
 },
 {
-"id":"vcmpeqfp128",
+"id":"vcmpgefp",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":187,
+"uses":190,
 "source":"static occurrences",
 "titles":{
-"codbo":14,
-"crackdown":120,
-"mirrorsedge":10,
-"simpsons":43
+"crackdown":47,
+"mirrorsedge":9,
+"simpsons":70,
+"splitsecond":64
 }
 },
 {
-"id":"stwux",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":184,
-"source":"static occurrences",
-"titles":{
-"codbo":26,
-"crackdown":22,
-"mirrorsedge":110,
-"simpsons":26
-}
-},
-{
-"id":"sthu",
-"family":"load / store / cache",
+"id":"orc",
+"family":"integer",
 "state":"reference, translated (not bound)",
 "uses":183,
 "source":"static occurrences",
 "titles":{
-"codbo":183
+"codbo":14,
+"crackdown":18,
+"mirrorsedge":37,
+"simpsons":20,
+"svr2009":33,
+"splitsecond":61
+}
+},
+{
+"id":"vminfp128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":176,
+"source":"static occurrences",
+"titles":{
+"codbo":29,
+"crackdown":11,
+"mirrorsedge":9,
+"simpsons":17,
+"svr2009":6,
+"splitsecond":104
+}
+},
+{
+"id":"lvsr",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":171,
+"source":"static occurrences",
+"titles":{
+"crackdown":33,
+"mirrorsedge":6,
+"simpsons":91,
+"svr2009":7,
+"splitsecond":34
+}
+},
+{
+"id":"fnmsub",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":168,
+"source":"static occurrences",
+"titles":{
+"codbo":19,
+"crackdown":24,
+"mirrorsedge":33,
+"simpsons":33,
+"svr2009":22,
+"splitsecond":37
+}
+},
+{
+"id":"vcmpequw",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":166,
+"source":"static occurrences",
+"titles":{
+"crackdown":8,
+"mirrorsedge":51,
+"simpsons":57,
+"splitsecond":50
+}
+},
+{
+"id":"vcmpequw128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":166,
+"source":"static occurrences",
+"titles":{
+"crackdown":3,
+"mirrorsedge":83,
+"simpsons":37,
+"svr2009":26,
+"splitsecond":17
+}
+},
+{
+"id":"vslb",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":166,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"crackdown":51,
+"mirrorsedge":18,
+"simpsons":74,
+"svr2009":18,
+"splitsecond":3
+}
+},
+{
+"id":"xoris",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":164,
+"source":"static occurrences",
+"titles":{
+"codbo":26,
+"crackdown":19,
+"mirrorsedge":25,
+"simpsons":34,
+"svr2009":3,
+"splitsecond":57
 }
 },
 {
 "id":"vsrw",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":161,
+"uses":162,
 "source":"static occurrences",
 "titles":{
 "crackdown":56,
 "mirrorsedge":10,
-"simpsons":95
+"simpsons":95,
+"splitsecond":1
 }
 },
 {
@@ -2994,262 +3755,99 @@
 }
 },
 {
-"id":"dcbzl",
-"family":"load / store / cache",
+"id":"addme",
+"family":"integer",
 "state":"reference, translated (not bound)",
 "uses":150,
 "source":"static occurrences",
 "titles":{
-"codbo":34,
-"crackdown":19,
-"mirrorsedge":34,
-"simpsons":63
-}
-},
-{
-"id":"divdu",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":147,
-"source":"static occurrences",
-"titles":{
-"codbo":39,
-"crackdown":33,
-"mirrorsedge":32,
-"simpsons":43
-}
-},
-{
-"id":"vslb",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":145,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"crackdown":51,
-"mirrorsedge":18,
-"simpsons":74
-}
-},
-{
-"id":"lhzu",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":137,
-"source":"static occurrences",
-"titles":{
-"codbo":137
-}
-},
-{
-"id":"lvsr",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":130,
-"source":"static occurrences",
-"titles":{
-"crackdown":33,
-"mirrorsedge":6,
-"simpsons":91
+"codbo":117,
+"splitsecond":33
 }
 },
 {
 "id":"vsplth",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":130,
+"uses":144,
 "source":"static occurrences",
 "titles":{
 "codbo":2,
 "crackdown":120,
 "mirrorsedge":1,
-"simpsons":7
-}
-},
-{
-"id":"vcmpgefp",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":126,
-"source":"static occurrences",
-"titles":{
-"crackdown":47,
-"mirrorsedge":9,
-"simpsons":70
-}
-},
-{
-"id":"divd",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":124,
-"source":"static occurrences",
-"titles":{
-"codbo":35,
-"crackdown":26,
-"mirrorsedge":34,
-"simpsons":29
+"simpsons":7,
+"svr2009":9,
+"splitsecond":5
 }
 },
 {
 "id":"stvehx",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":124,
+"uses":132,
 "source":"static occurrences",
 "titles":{
 "crackdown":118,
 "mirrorsedge":1,
-"simpsons":5
+"simpsons":5,
+"svr2009":7,
+"splitsecond":1
 }
 },
 {
-"id":"vcmpequw128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":123,
-"source":"static occurrences",
-"titles":{
-"crackdown":3,
-"mirrorsedge":83,
-"simpsons":37
-}
-},
-{
-"id":"vcfpsxws128",
+"id":"vsrw128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":122,
+"uses":125,
 "source":"static occurrences",
 "titles":{
-"codbo":115,
-"mirrorsedge":7
+"codbo":31,
+"crackdown":4,
+"mirrorsedge":38,
+"simpsons":2,
+"svr2009":38,
+"splitsecond":12
 }
 },
 {
-"id":"addme",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":117,
-"source":"static occurrences",
-"titles":{
-"codbo":117
-}
-},
-{
-"id":"vcmpequw",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":116,
-"source":"static occurrences",
-"titles":{
-"crackdown":8,
-"mirrorsedge":51,
-"simpsons":57
-}
-},
-{
-"id":"stdu",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":115,
-"source":"static occurrences",
-"titles":{
-"codbo":106,
-"crackdown":3,
-"mirrorsedge":3,
-"simpsons":3
-}
-},
-{
-"id":"fnmsub",
+"id":"lfsux",
 "family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":109,
-"source":"static occurrences",
-"titles":{
-"codbo":19,
-"crackdown":24,
-"mirrorsedge":33,
-"simpsons":33
-}
-},
-{
-"id":"vmaxfp128",
-"family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
 "uses":108,
 "source":"static occurrences",
 "titles":{
-"codbo":70,
-"crackdown":12,
-"mirrorsedge":9,
-"simpsons":17
+"codbo":15,
+"splitsecond":93
 }
 },
 {
-"id":"xoris",
-"family":"integer",
+"id":"ldarx",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
 "uses":104,
 "source":"static occurrences",
 "titles":{
-"codbo":26,
-"crackdown":19,
-"mirrorsedge":25,
-"simpsons":34
-}
-},
-{
-"id":"stdcx.",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":102,
-"source":"static occurrences",
-"titles":{
-"codbo":89,
-"crackdown":4,
-"mirrorsedge":5,
-"simpsons":4
-}
-},
-{
-"id":"stvrx128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":101,
-"source":"static occurrences",
-"titles":{
-"codbo":60,
-"crackdown":1,
-"mirrorsedge":40
-}
-},
-{
-"id":"tdllei",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":98,
-"source":"static occurrences",
-"titles":{
-"codbo":21,
-"crackdown":20,
-"mirrorsedge":25,
-"simpsons":32
-}
-},
-{
-"id":"ldu",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":95,
-"source":"static occurrences",
-"titles":{
-"codbo":82,
-"crackdown":5,
+"codbo":47,
+"crackdown":2,
 "mirrorsedge":3,
-"simpsons":5
+"simpsons":2,
+"svr2009":2,
+"splitsecond":48
+}
+},
+{
+"id":"andis.",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":94,
+"source":"static occurrences",
+"titles":{
+"codbo":1,
+"crackdown":19,
+"mirrorsedge":17,
+"simpsons":32,
+"svr2009":6,
+"splitsecond":19
 }
 },
 {
@@ -3264,80 +3862,121 @@
 }
 },
 {
-"id":"orc",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":89,
-"source":"static occurrences",
-"titles":{
-"codbo":14,
-"crackdown":18,
-"mirrorsedge":37,
-"simpsons":20
-}
-},
-{
-"id":"eqv",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":88,
-"source":"static occurrences",
-"titles":{
-"codbo":68,
-"crackdown":2,
-"mirrorsedge":4,
-"simpsons":14
-}
-},
-{
-"id":"vsrw128",
+"id":"vrefp128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
-"uses":75,
+"uses":90,
 "source":"static occurrences",
 "titles":{
-"codbo":31,
-"crackdown":4,
-"mirrorsedge":38,
-"simpsons":2
+"codbo":9,
+"crackdown":22,
+"mirrorsedge":23,
+"simpsons":3,
+"svr2009":23,
+"splitsecond":10
 }
 },
 {
-"id":"vnmsubfp128",
-"family":"VMX / VMX128",
+"id":"lhzux",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":74,
-"source":"static occurrences",
-"titles":{
-"crackdown":30,
-"mirrorsedge":1,
-"simpsons":43
-}
-},
-{
-"id":"andis.",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":69,
-"source":"static occurrences",
-"titles":{
-"codbo":1,
-"crackdown":19,
-"mirrorsedge":17,
-"simpsons":32
-}
-},
-{
-"id":"vminfp128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":66,
+"uses":86,
 "source":"static occurrences",
 "titles":{
 "codbo":29,
-"crackdown":11,
-"mirrorsedge":9,
-"simpsons":17
+"splitsecond":57
+}
+},
+{
+"id":"vpkswss128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":81,
+"source":"static occurrences",
+"titles":{
+"codbo":57,
+"mirrorsedge":2,
+"svr2009":2,
+"splitsecond":20
+}
+},
+{
+"id":"adde",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":79,
+"source":"static occurrences",
+"titles":{
+"codbo":42,
+"splitsecond":37
+}
+},
+{
+"id":"vcmpgefp128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":72,
+"source":"static occurrences",
+"titles":{
+"codbo":43,
+"mirrorsedge":11,
+"splitsecond":18
+}
+},
+{
+"id":"fctid",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":70,
+"source":"static occurrences",
+"titles":{
+"codbo":10,
+"crackdown":9,
+"mirrorsedge":10,
+"simpsons":12,
+"svr2009":10,
+"splitsecond":19
+}
+},
+{
+"id":"subfze",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":65,
+"source":"static occurrences",
+"titles":{
+"codbo":23,
+"splitsecond":42
+}
+},
+{
+"id":"rotldi",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":62,
+"source":"static occurrences",
+"titles":{
+"codbo":8,
+"crackdown":5,
+"mirrorsedge":11,
+"simpsons":4,
+"svr2009":16,
+"splitsecond":18
+}
+},
+{
+"id":"vandc128",
+"family":"VMX / VMX128",
+"state":"reference, translated (not bound)",
+"uses":61,
+"source":"static occurrences",
+"titles":{
+"codbo":30,
+"crackdown":1,
+"mirrorsedge":15,
+"simpsons":4,
+"svr2009":3,
+"splitsecond":8
 }
 },
 {
@@ -3352,137 +3991,186 @@
 }
 },
 {
-"id":"vpkswss128",
-"family":"VMX / VMX128",
-"state":"reference",
+"id":"addc",
+"family":"integer",
+"state":"reference, translated (not bound)",
 "uses":59,
 "source":"static occurrences",
 "titles":{
-"codbo":57,
-"mirrorsedge":2
+"codbo":22,
+"splitsecond":37
 }
 },
 {
-"id":"vrefp128",
-"family":"VMX / VMX128",
+"id":"tdlgei",
+"family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":57,
+"uses":58,
 "source":"static occurrences",
 "titles":{
-"codbo":9,
-"crackdown":22,
-"mirrorsedge":23,
-"simpsons":3
-}
-},
-{
-"id":"ldarx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":54,
-"source":"static occurrences",
-"titles":{
-"codbo":47,
-"crackdown":2,
-"mirrorsedge":3,
-"simpsons":2
-}
-},
-{
-"id":"vcmpgefp128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":54,
-"source":"static occurrences",
-"titles":{
-"codbo":43,
-"mirrorsedge":11
-}
-},
-{
-"id":"vrsqrtefp128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":52,
-"source":"static occurrences",
-"titles":{
-"codbo":33,
-"crackdown":13,
-"mirrorsedge":2,
-"simpsons":4
-}
-},
-{
-"id":"vandc128",
-"family":"VMX / VMX128",
-"state":"reference, translated (not bound)",
-"uses":50,
-"source":"static occurrences",
-"titles":{
-"codbo":30,
-"crackdown":1,
-"mirrorsedge":15,
-"simpsons":4
+"codbo":8,
+"crackdown":5,
+"mirrorsedge":10,
+"simpsons":3,
+"svr2009":15,
+"splitsecond":17
 }
 },
 {
 "id":"lwsync",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":48,
+"uses":53,
 "source":"static occurrences",
 "titles":{
 "codbo":20,
-"mirrorsedge":28
+"mirrorsedge":28,
+"svr2009":1,
+"splitsecond":4
 }
 },
 {
 "id":"nor",
 "family":"integer",
 "state":"reference, translated (not bound)",
-"uses":43,
+"uses":53,
 "source":"static occurrences",
 "titles":{
 "codbo":7,
 "crackdown":8,
 "mirrorsedge":14,
-"simpsons":14
+"simpsons":14,
+"splitsecond":10
 }
 },
 {
-"id":"adde",
+"id":"bdnzf-",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":49,
+"source":"static occurrences",
+"titles":{
+"codbo":13,
+"crackdown":6,
+"mirrorsedge":5,
+"simpsons":6,
+"svr2009":6,
+"splitsecond":13
+}
+},
+{
+"id":"lbzux",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":49,
+"source":"static occurrences",
+"titles":{
+"codbo":10,
+"splitsecond":39
+}
+},
+{
+"id":"stfsux",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":49,
+"source":"static occurrences",
+"titles":{
+"codbo":1,
+"splitsecond":48
+}
+},
+{
+"id":"vexptefp",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":46,
+"source":"static occurrences",
+"titles":{
+"crackdown":9,
+"simpsons":25,
+"svr2009":12
+}
+},
+{
+"id":"rotlw",
 "family":"integer",
+"state":"reference, translated (not bound)",
+"uses":43,
+"source":"static occurrences",
+"titles":{
+"codbo":15,
+"crackdown":7,
+"mirrorsedge":3,
+"simpsons":4,
+"svr2009":2,
+"splitsecond":12
+}
+},
+{
+"id":"stwbrx",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
 "uses":42,
 "source":"static occurrences",
 "titles":{
-"codbo":42
+"codbo":7,
+"crackdown":5,
+"mirrorsedge":5,
+"simpsons":10,
+"svr2009":4,
+"splitsecond":11
 }
 },
 {
-"id":"fctid",
-"family":"floating point",
-"state":"reference, translated (not bound)",
+"id":"vcfpuxws128",
+"family":"VMX / VMX128",
+"state":"reference",
 "uses":41,
 "source":"static occurrences",
 "titles":{
-"codbo":10,
-"crackdown":9,
-"mirrorsedge":10,
-"simpsons":12
+"codbo":5,
+"mirrorsedge":31,
+"svr2009":5
+}
+},
+{
+"id":"sthux",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":40,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"splitsecond":38
 }
 },
 {
 "id":"vadduws",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":39,
+"uses":40,
 "source":"static occurrences",
 "titles":{
 "codbo":36,
 "crackdown":1,
 "mirrorsedge":1,
-"simpsons":1
+"simpsons":1,
+"svr2009":1
+}
+},
+{
+"id":"fnabs",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":39,
+"source":"static occurrences",
+"titles":{
+"codbo":22,
+"crackdown":2,
+"mirrorsedge":12,
+"simpsons":1,
+"splitsecond":2
 }
 },
 {
@@ -3508,51 +4196,100 @@
 }
 },
 {
-"id":"fnabs",
-"family":"floating point",
+"id":"lwax",
+"family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":37,
+"uses":36,
 "source":"static occurrences",
 "titles":{
-"codbo":22,
-"crackdown":2,
-"mirrorsedge":12,
-"simpsons":1
+"codbo":2,
+"crackdown":8,
+"mirrorsedge":7,
+"simpsons":10,
+"svr2009":2,
+"splitsecond":7
 }
 },
 {
-"id":"vcfpuxws128",
+"id":"vexptefp128",
 "family":"VMX / VMX128",
 "state":"reference",
 "uses":36,
 "source":"static occurrences",
 "titles":{
-"codbo":5,
-"mirrorsedge":31
+"codbo":2,
+"mirrorsedge":8,
+"svr2009":7,
+"splitsecond":19
 }
 },
 {
-"id":"vexptefp",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":34,
+"id":"mffs",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":35,
 "source":"static occurrences",
 "titles":{
-"crackdown":9,
-"simpsons":25
+"codbo":5,
+"crackdown":5,
+"mirrorsedge":5,
+"simpsons":5,
+"svr2009":5,
+"splitsecond":10
+}
+},
+{
+"id":"stbux",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":35,
+"source":"static occurrences",
+"titles":{
+"codbo":6,
+"splitsecond":29
+}
+},
+{
+"id":"mtfsf",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":33,
+"source":"static occurrences",
+"titles":{
+"codbo":5,
+"crackdown":5,
+"mirrorsedge":5,
+"simpsons":5,
+"svr2009":4,
+"splitsecond":9
 }
 },
 {
 "id":"vmrghh",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":32,
+"uses":33,
 "source":"static occurrences",
 "titles":{
 "codbo":24,
 "crackdown":1,
 "mirrorsedge":5,
-"simpsons":2
+"simpsons":2,
+"svr2009":1
+}
+},
+{
+"id":"frsqrte",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":32,
+"source":"static occurrences",
+"titles":{
+"codbo":23,
+"crackdown":2,
+"mirrorsedge":3,
+"svr2009":2,
+"splitsecond":2
 }
 },
 {
@@ -3576,19 +4313,6 @@
 }
 },
 {
-"id":"bdnzf-",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":30,
-"source":"static occurrences",
-"titles":{
-"codbo":13,
-"crackdown":6,
-"mirrorsedge":5,
-"simpsons":6
-}
-},
-{
 "id":"vctuxs",
 "family":"VMX / VMX128",
 "state":"reference",
@@ -3600,121 +4324,77 @@
 }
 },
 {
-"id":"lhzux",
+"id":"lhau",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
 "uses":29,
 "source":"static occurrences",
 "titles":{
-"codbo":29
+"codbo":3,
+"splitsecond":26
 }
 },
 {
-"id":"rotlw",
+"id":"mulhdu",
 "family":"integer",
-"state":"reference, translated (not bound)",
-"uses":29,
-"source":"static occurrences",
-"titles":{
-"codbo":15,
-"crackdown":7,
-"mirrorsedge":3,
-"simpsons":4
-}
-},
-{
-"id":"frsqrte",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":28,
-"source":"static occurrences",
-"titles":{
-"codbo":23,
-"crackdown":2,
-"mirrorsedge":3
-}
-},
-{
-"id":"rotldi",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":28,
-"source":"static occurrences",
-"titles":{
-"codbo":8,
-"crackdown":5,
-"mirrorsedge":11,
-"simpsons":4
-}
-},
-{
-"id":"lwax",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":27,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"crackdown":8,
-"mirrorsedge":7,
-"simpsons":10
-}
-},
-{
-"id":"stwbrx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":27,
-"source":"static occurrences",
-"titles":{
-"codbo":7,
-"crackdown":5,
-"mirrorsedge":5,
-"simpsons":10
-}
-},
-{
-"id":"tdlgei",
-"family":"branch / trap",
 "state":"reference, translated (not bound)",
 "uses":26,
 "source":"static occurrences",
 "titles":{
-"codbo":8,
-"crackdown":5,
-"mirrorsedge":10,
-"simpsons":3
+"codbo":2,
+"crackdown":4,
+"svr2009":7,
+"splitsecond":13
 }
 },
 {
 "id":"vlogefp",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":24,
+"uses":25,
 "source":"static occurrences",
 "titles":{
 "crackdown":4,
-"simpsons":20
+"simpsons":20,
+"svr2009":1
 }
 },
 {
-"id":"subfze",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":23,
+"id":"vrfiz128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":24,
 "source":"static occurrences",
 "titles":{
-"codbo":23
+"codbo":4,
+"mirrorsedge":5,
+"svr2009":7,
+"splitsecond":8
 }
 },
 {
-"id":"addc",
-"family":"integer",
+"id":"stfdu",
+"family":"floating point",
 "state":"reference, translated (not bound)",
-"uses":22,
+"uses":21,
 "source":"static occurrences",
 "titles":{
-"codbo":22
+"codbo":4,
+"splitsecond":17
+}
+},
+{
+"id":"sthbrx",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":21,
+"source":"static occurrences",
+"titles":{
+"crackdown":3,
+"mirrorsedge":3,
+"simpsons":4,
+"svr2009":3,
+"splitsecond":8
 }
 },
 {
@@ -3728,32 +4408,6 @@
 }
 },
 {
-"id":"mffs",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":20,
-"source":"static occurrences",
-"titles":{
-"codbo":5,
-"crackdown":5,
-"mirrorsedge":5,
-"simpsons":5
-}
-},
-{
-"id":"mtfsf",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":20,
-"source":"static occurrences",
-"titles":{
-"codbo":5,
-"crackdown":5,
-"mirrorsedge":5,
-"simpsons":5
-}
-},
-{
 "id":"vnor",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
@@ -3764,6 +4418,54 @@
 }
 },
 {
+"id":"vrfin128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":20,
+"source":"static occurrences",
+"titles":{
+"codbo":4,
+"mirrorsedge":3,
+"svr2009":6,
+"splitsecond":7
+}
+},
+{
+"id":"lhbrx",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":18,
+"source":"static occurrences",
+"titles":{
+"crackdown":10,
+"splitsecond":8
+}
+},
+{
+"id":"vaddubs",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":18,
+"source":"static occurrences",
+"titles":{
+"crackdown":9,
+"splitsecond":9
+}
+},
+{
+"id":"vrfim128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":18,
+"source":"static occurrences",
+"titles":{
+"codbo":4,
+"mirrorsedge":5,
+"svr2009":3,
+"splitsecond":6
+}
+},
+{
 "id":"vsubuws",
 "family":"VMX / VMX128",
 "state":"reference",
@@ -3771,6 +4473,87 @@
 "source":"static occurrences",
 "titles":{
 "codbo":18
+}
+},
+{
+"id":"db16cyc",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":17,
+"source":"static occurrences",
+"titles":{
+"codbo":3,
+"mirrorsedge":2,
+"simpsons":5,
+"svr2009":2,
+"splitsecond":5
+}
+},
+{
+"id":"vcmpbfp128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":17,
+"source":"static occurrences",
+"titles":{
+"crackdown":1,
+"simpsons":8,
+"splitsecond":8
+}
+},
+{
+"id":"vmrghb",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":17,
+"source":"static occurrences",
+"titles":{
+"codbo":12,
+"crackdown":1,
+"mirrorsedge":1,
+"simpsons":2,
+"svr2009":1
+}
+},
+{
+"id":"bdzlr",
+"family":"branch / trap",
+"state":"reference, translated (not bound)",
+"uses":16,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"crackdown":2,
+"mirrorsedge":2,
+"simpsons":2,
+"svr2009":2,
+"splitsecond":6
+}
+},
+{
+"id":"dcbz",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":16,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"crackdown":2,
+"mirrorsedge":2,
+"simpsons":4,
+"svr2009":2,
+"splitsecond":4
+}
+},
+{
+"id":"lfdu",
+"family":"floating point",
+"state":"reference, translated (not bound)",
+"uses":16,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"splitsecond":14
 }
 },
 {
@@ -3785,16 +4568,18 @@
 }
 },
 {
-"id":"vmrghb",
+"id":"vspltb",
 "family":"VMX / VMX128",
 "state":"reference",
 "uses":16,
 "source":"static occurrences",
 "titles":{
-"codbo":12,
-"crackdown":1,
-"mirrorsedge":1,
-"simpsons":2
+"codbo":3,
+"crackdown":2,
+"mirrorsedge":3,
+"simpsons":2,
+"svr2009":2,
+"splitsecond":4
 }
 },
 {
@@ -3818,16 +4603,6 @@
 }
 },
 {
-"id":"lfsux",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":15,
-"source":"static occurrences",
-"titles":{
-"codbo":15
-}
-},
-{
 "id":"vrfim",
 "family":"VMX / VMX128",
 "state":"reference",
@@ -3836,6 +4611,71 @@
 "titles":{
 "crackdown":9,
 "simpsons":5
+}
+},
+{
+"id":"eieio",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
+"uses":13,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"crackdown":1,
+"mirrorsedge":1,
+"simpsons":5,
+"svr2009":1,
+"splitsecond":3
+}
+},
+{
+"id":"lvehx",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":12,
+"source":"static occurrences",
+"titles":{
+"codbo":4,
+"splitsecond":8
+}
+},
+{
+"id":"mtcr",
+"family":"system",
+"state":"reference, translated (not bound)",
+"uses":12,
+"source":"static occurrences",
+"titles":{
+"codbo":2,
+"crackdown":2,
+"mirrorsedge":2,
+"simpsons":2,
+"svr2009":1,
+"splitsecond":3
+}
+},
+{
+"id":"mulhd",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":12,
+"source":"static occurrences",
+"titles":{
+"mirrorsedge":1,
+"svr2009":2,
+"splitsecond":9
+}
+},
+{
+"id":"vcmpgtuh",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":12,
+"source":"static occurrences",
+"titles":{
+"crackdown":4,
+"simpsons":4,
+"splitsecond":4
 }
 },
 {
@@ -3849,187 +4689,90 @@
 }
 },
 {
-"id":"db16cyc",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":10,
-"source":"static occurrences",
-"titles":{
-"codbo":3,
-"mirrorsedge":2,
-"simpsons":5
-}
-},
-{
-"id":"dcbz",
-"family":"load / store / cache",
+"id":"bdnzt-",
+"family":"branch / trap",
 "state":"reference, translated (not bound)",
 "uses":10,
 "source":"static occurrences",
 "titles":{
 "codbo":2,
 "crackdown":2,
-"mirrorsedge":2,
-"simpsons":4
+"simpsons":2,
+"splitsecond":4
 }
 },
 {
-"id":"lbzux",
+"id":"sync",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
 "uses":10,
 "source":"static occurrences",
 "titles":{
-"codbo":10
-}
-},
-{
-"id":"lhbrx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":10,
-"source":"static occurrences",
-"titles":{
-"crackdown":10
-}
-},
-{
-"id":"sthbrx",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":10,
-"source":"static occurrences",
-"titles":{
+"codbo":1,
 "crackdown":3,
-"mirrorsedge":3,
-"simpsons":4
-}
-},
-{
-"id":"vexptefp128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":10,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"mirrorsedge":8
-}
-},
-{
-"id":"vspltb",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":10,
-"source":"static occurrences",
-"titles":{
-"codbo":3,
-"crackdown":2,
-"mirrorsedge":3,
-"simpsons":2
-}
-},
-{
-"id":"eieio",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":9,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"crackdown":1,
-"mirrorsedge":1,
-"simpsons":5
-}
-},
-{
-"id":"vaddubs",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":9,
-"source":"static occurrences",
-"titles":{
-"crackdown":9
-}
-},
-{
-"id":"vcmpbfp128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":9,
-"source":"static occurrences",
-"titles":{
-"crackdown":1,
-"simpsons":8
-}
-},
-{
-"id":"vrfim128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":9,
-"source":"static occurrences",
-"titles":{
-"codbo":4,
-"mirrorsedge":5
-}
-},
-{
-"id":"vrfiz128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":9,
-"source":"static occurrences",
-"titles":{
-"codbo":4,
-"mirrorsedge":5
+"mirrorsedge":2,
+"simpsons":1,
+"svr2009":1,
+"splitsecond":2
 }
 },
 {
 "id":"vsubshs",
 "family":"VMX / VMX128",
 "state":"reference",
+"uses":10,
+"source":"static occurrences",
+"titles":{
+"codbo":9,
+"splitsecond":1
+}
+},
+{
+"id":"lwzux",
+"family":"load / store / cache",
+"state":"reference, translated (not bound)",
 "uses":9,
 "source":"static occurrences",
 "titles":{
-"codbo":9
+"splitsecond":9
 }
 },
 {
-"id":"bdzlr",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":8,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"crackdown":2,
-"mirrorsedge":2,
-"simpsons":2
-}
-},
-{
-"id":"mtcr",
-"family":"system",
-"state":"reference, translated (not bound)",
-"uses":8,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"crackdown":2,
-"mirrorsedge":2,
-"simpsons":2
-}
-},
-{
-"id":"vcmpgtuh",
+"id":"vadduhm",
 "family":"VMX / VMX128",
 "state":"reference",
+"uses":9,
+"source":"static occurrences",
+"titles":{
+"crackdown":3,
+"simpsons":3,
+"splitsecond":3
+}
+},
+{
+"id":"vlogefp128",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":9,
+"source":"static occurrences",
+"titles":{
+"codbo":1,
+"mirrorsedge":3,
+"svr2009":2,
+"splitsecond":3
+}
+},
+{
+"id":"nand",
+"family":"integer",
+"state":"reference, translated (not bound)",
 "uses":8,
 "source":"static occurrences",
 "titles":{
-"crackdown":4,
-"simpsons":4
+"crackdown":1,
+"mirrorsedge":5,
+"simpsons":1,
+"splitsecond":1
 }
 },
 {
@@ -4043,51 +4786,18 @@
 }
 },
 {
-"id":"nand",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":7,
-"source":"static occurrences",
-"titles":{
-"crackdown":1,
-"mirrorsedge":5,
-"simpsons":1
-}
-},
-{
-"id":"sync",
-"family":"load / store / cache",
+"id":"bnectr",
+"family":"branch / trap",
 "state":"reference, translated (not bound)",
 "uses":7,
 "source":"static occurrences",
 "titles":{
 "codbo":1,
-"crackdown":3,
-"mirrorsedge":2,
-"simpsons":1
-}
-},
-{
-"id":"vrfin128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":7,
-"source":"static occurrences",
-"titles":{
-"codbo":4,
-"mirrorsedge":3
-}
-},
-{
-"id":"bdnzt-",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":6,
-"source":"static occurrences",
-"titles":{
-"codbo":2,
-"crackdown":2,
-"simpsons":2
+"crackdown":1,
+"mirrorsedge":1,
+"simpsons":1,
+"svr2009":1,
+"splitsecond":2
 }
 },
 {
@@ -4101,187 +4811,153 @@
 }
 },
 {
-"id":"mulhdu",
-"family":"integer",
+"id":"mfcr",
+"family":"system",
 "state":"reference, translated (not bound)",
 "uses":6,
 "source":"static occurrences",
 "titles":{
-"codbo":2,
-"crackdown":4
-}
-},
-{
-"id":"stbux",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":6,
-"source":"static occurrences",
-"titles":{
-"codbo":6
-}
-},
-{
-"id":"vadduhm",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":6,
-"source":"static occurrences",
-"titles":{
-"crackdown":3,
-"simpsons":3
+"codbo":1,
+"crackdown":1,
+"mirrorsedge":1,
+"svr2009":1,
+"splitsecond":2
 }
 },
 {
 "id":"blrl",
 "family":"branch / trap",
 "state":"reference, translated (not bound)",
-"uses":4,
+"uses":5,
 "source":"static occurrences",
 "titles":{
 "codbo":1,
 "crackdown":1,
 "mirrorsedge":1,
-"simpsons":1
+"simpsons":1,
+"splitsecond":1
 }
 },
 {
-"id":"bnectr",
-"family":"branch / trap",
-"state":"reference, translated (not bound)",
-"uses":4,
-"source":"static occurrences",
-"titles":{
-"codbo":1,
-"crackdown":1,
-"mirrorsedge":1,
-"simpsons":1
-}
-},
-{
-"id":"lvehx",
+"id":"lvewx128",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":4,
+"uses":5,
 "source":"static occurrences",
 "titles":{
-"codbo":4
+"splitsecond":5
 }
 },
 {
 "id":"mtxer",
 "family":"system",
 "state":"reference, translated (not bound)",
-"uses":4,
+"uses":5,
 "source":"static occurrences",
 "titles":{
 "codbo":1,
 "crackdown":1,
 "mirrorsedge":1,
-"simpsons":1
-}
-},
-{
-"id":"stfdu",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":4,
-"source":"static occurrences",
-"titles":{
-"codbo":4
+"simpsons":1,
+"splitsecond":1
 }
 },
 {
 "id":"vavgsb",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":4,
+"uses":5,
 "source":"static occurrences",
 "titles":{
 "crackdown":1,
 "mirrorsedge":1,
-"simpsons":2
+"simpsons":2,
+"svr2009":1
 }
 },
 {
 "id":"vavgsh",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":4,
+"uses":5,
 "source":"static occurrences",
 "titles":{
 "crackdown":1,
 "mirrorsedge":1,
-"simpsons":2
-}
-},
-{
-"id":"vlogefp128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":4,
-"source":"static occurrences",
-"titles":{
-"codbo":1,
-"mirrorsedge":3
+"simpsons":2,
+"svr2009":1
 }
 },
 {
 "id":"vmrglb",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":4,
+"uses":5,
 "source":"static occurrences",
 "titles":{
 "crackdown":1,
 "mirrorsedge":1,
-"simpsons":2
+"simpsons":2,
+"svr2009":1
 }
 },
 {
 "id":"vmrglh",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":4,
+"uses":5,
 "source":"static occurrences",
 "titles":{
 "crackdown":1,
 "mirrorsedge":1,
-"simpsons":2
+"simpsons":2,
+"svr2009":1
 }
 },
 {
-"id":"lhau",
+"id":"stdux",
 "family":"load / store / cache",
 "state":"reference, translated (not bound)",
-"uses":3,
+"uses":4,
 "source":"static occurrences",
 "titles":{
-"codbo":3
-}
-},
-{
-"id":"mfcr",
-"family":"system",
-"state":"reference, translated (not bound)",
-"uses":3,
-"source":"static occurrences",
-"titles":{
-"codbo":1,
-"crackdown":1,
-"mirrorsedge":1
+"splitsecond":4
 }
 },
 {
 "id":"vmaxsw",
 "family":"VMX / VMX128",
 "state":"reference",
-"uses":3,
+"uses":4,
 "source":"static occurrences",
 "titles":{
 "crackdown":1,
 "mirrorsedge":1,
-"simpsons":1
+"simpsons":1,
+"svr2009":1
+}
+},
+{
+"id":"vsubuhm",
+"family":"VMX / VMX128",
+"state":"reference",
+"uses":3,
+"source":"static occurrences",
+"titles":{
+"crackdown":1,
+"simpsons":1,
+"splitsecond":1
+}
+},
+{
+"id":"cctpl",
+"family":"integer",
+"state":"reference, translated (not bound)",
+"uses":2,
+"source":"static occurrences",
+"titles":{
+"mirrorsedge":1,
+"svr2009":1
 }
 },
 {
@@ -4295,74 +4971,24 @@
 }
 },
 {
-"id":"lfdu",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":2,
-"source":"static occurrences",
-"titles":{
-"codbo":2
-}
-},
-{
-"id":"sthux",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":2,
-"source":"static occurrences",
-"titles":{
-"codbo":2
-}
-},
-{
-"id":"vsubuhm",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":2,
-"source":"static occurrences",
-"titles":{
-"crackdown":1,
-"simpsons":1
-}
-},
-{
-"id":"cctpl",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":1,
-"source":"static occurrences",
-"titles":{
-"mirrorsedge":1
-}
-},
-{
-"id":"mulhd",
-"family":"integer",
-"state":"reference, translated (not bound)",
-"uses":1,
-"source":"static occurrences",
-"titles":{
-"mirrorsedge":1
-}
-},
-{
-"id":"stfsux",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":1,
-"source":"static occurrences",
-"titles":{
-"codbo":1
-}
-},
-{
 "id":"vsraw128",
 "family":"VMX / VMX128",
 "state":"reference, translated (not bound)",
+"uses":2,
+"source":"static occurrences",
+"titles":{
+"mirrorsedge":1,
+"svr2009":1
+}
+},
+{
+"id":"lfdux",
+"family":"floating point",
+"state":"reference, translated (not bound)",
 "uses":1,
 "source":"static occurrences",
 "titles":{
-"mirrorsedge":1
+"splitsecond":1
 }
 },
 {
@@ -9574,14 +10200,6 @@
 "titles":{}
 },
 {
-"id":"lfdux",
-"family":"floating point",
-"state":"reference, translated (not bound)",
-"uses":0,
-"source":"unused",
-"titles":{}
-},
-{
 "id":"lfduxe",
 "family":"floating point",
 "state":"missing",
@@ -9862,14 +10480,6 @@
 "titles":{}
 },
 {
-"id":"lvewx128",
-"family":"VMX / VMX128",
-"state":"reference",
-"uses":0,
-"source":"unused",
-"titles":{}
-},
-{
 "id":"lvlxl",
 "family":"VMX / VMX128",
 "state":"missing",
@@ -9977,14 +10587,6 @@
 "id":"lwzue",
 "family":"load / store / cache",
 "state":"missing",
-"uses":0,
-"source":"unused",
-"titles":{}
-},
-{
-"id":"lwzux",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
 "uses":0,
 "source":"unused",
 "titles":{}
@@ -14198,14 +14800,6 @@
 "titles":{}
 },
 {
-"id":"stdux",
-"family":"load / store / cache",
-"state":"reference, translated (not bound)",
-"uses":0,
-"source":"unused",
-"titles":{}
-},
-{
 "id":"stduxe",
 "family":"load / store / cache",
 "state":"missing",
@@ -16303,6 +16897,18 @@
 }
 },
 {
+"id":"D3DVertexBuffer_Unlock",
+"family":"D3D",
+"state":"missing",
+"uses":85,
+"source":"static call sites",
+"titles":{
+"simpsons":78,
+"tdu":0,
+"svr2009":7
+}
+},
+{
 "id":"D3DVertexBuffer_Lock",
 "family":"D3D",
 "state":"missing",
@@ -16313,37 +16919,29 @@
 }
 },
 {
-"id":"D3DVertexBuffer_Unlock",
-"family":"D3D",
-"state":"missing",
-"uses":78,
-"source":"static call sites",
-"titles":{
-"simpsons":78,
-"tdu":0
-}
-},
-{
 "id":"D3DDevice_CreateTexture",
 "family":"D3D",
 "state":"missing",
-"uses":47,
+"uses":80,
 "source":"static call sites",
 "titles":{
 "simpsons":44,
 "tdu":0,
-"codbo":3
+"codbo":3,
+"svr2009":26,
+"splitsecond":7
 }
 },
 {
 "id":"D3D_BlockUntilIdle",
 "family":"D3D",
 "state":"missing",
-"uses":27,
+"uses":37,
 "source":"static call sites",
 "titles":{
 "simpsons":14,
-"codbo":13
+"codbo":13,
+"splitsecond":10
 }
 },
 {
@@ -16399,14 +16997,31 @@
 ]
 },
 {
-"area":"GPU units",
-"owner":"the GPU sessions (any360::gfx)",
-"units":[]
-},
-{
 "area":"System calls",
 "owner":"any360::sys",
 "units":[
+{
+"id":"RmcDeviceRequest",
+"family":"devices",
+"state":"stub",
+"uses":4,
+"source":"static call sites",
+"titles":{
+"splitsecond":4
+},
+"evidence":"never-seen"
+},
+{
+"id":"CurlOpenTitleBackingFile",
+"family":"net",
+"state":"stub",
+"uses":1,
+"source":"static call sites",
+"titles":{
+"svr2009":1
+},
+"evidence":"never-seen"
+},
 {
 "id":"CancelWaitableTimer",
 "family":"win32",
@@ -16526,15 +17141,6 @@
 },
 {
 "id":"CurlOpenCacheEntry",
-"family":"net",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
-},
-{
-"id":"CurlOpenTitleBackingFile",
 "family":"net",
 "state":"stub",
 "uses":0,
@@ -22067,15 +22673,6 @@
 "source":"imported by no known title",
 "titles":{},
 "evidence":""
-},
-{
-"id":"RmcDeviceRequest",
-"family":"devices",
-"state":"stub",
-"uses":0,
-"source":"imported by no known title",
-"titles":{},
-"evidence":"never-seen"
 },
 {
 "id":"RtlAllocateHeap",
@@ -34984,6 +35581,11 @@
 "evidence":"never-seen"
 }
 ]
+},
+{
+"area":"GPU units",
+"owner":"the GPU sessions (any360::gfx)",
+"units":[]
 }
 ]
 }
