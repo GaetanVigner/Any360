@@ -116,6 +116,7 @@ class TextureCache {
   uint64_t patches_generation() const { return patches_->generation(); }
   // Time spent hashing texture memory and loading levels for uploads (untiling, conversion), in nanoseconds.
   uint64_t ns_hash() const { return ns_hash_; }
+  uint64_t ns_upload_copy() const { return ns_upload_copy_; }  // the uploads' copies into staging memory
   uint64_t ns_load() const { return ns_load_; }
   // Texture images created (vkCreateImage, its memory allocated and bound) and staging buffers made (none free fit):
   // counts, time (ns) and bytes, for what a frame that stalls spent (cumulative; read between frames).
@@ -274,7 +275,7 @@ class TextureCache {
   std::map<std::array<uint32_t, 5>, uint64_t> patch_memory_hashes_;
   // Set by a job when its image is ready (shared: a job outlives the cache if it must).
   std::shared_ptr<std::atomic<bool>> patch_job_done_ = std::make_shared<std::atomic<bool>>(false);
-  uint64_t ns_hash_ = 0, ns_load_ = 0;
+  uint64_t ns_hash_ = 0, ns_load_ = 0, ns_upload_copy_ = 0;
   uint32_t images_created_ = 0, staging_created_ = 0;
   uint64_t ns_create_ = 0, staging_created_bytes_ = 0, ns_staging_ = 0;
   std::map<std::array<uint32_t, 5>, UploadStats> upload_log_;

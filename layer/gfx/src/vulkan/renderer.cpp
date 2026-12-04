@@ -2688,6 +2688,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   stats_.texture_direct_views = textures_->direct_views();
   stats_.ns_texture_hash = textures_->ns_hash();
   stats_.ns_texture_load = textures_->ns_load();
+  stats_.ns_texture_staging = textures_->ns_upload_copy();
   const uint32_t layout_counts[4] = {uint32_t(stage_textures[0].views.size()), uint32_t(stage_textures[0].samplers.size()),
                                      uint32_t(stage_textures[1].views.size()), uint32_t(stage_textures[1].samplers.size())};
   if (!layout_memo_.layout || std::memcmp(layout_memo_.counts, layout_counts, sizeof(layout_counts))) {

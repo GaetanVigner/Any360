@@ -420,6 +420,8 @@ RunSummary BenchGpu::Summary() {
   r.peak_private_mb = std::max(s.peak_private, r.private_mb);
   const double n = double(std::max<uint64_t>(1, r.frames)), ms = n * 1e6;
   r.draws_ms = (b.ns_draws - a.ns_draws) / ms, r.textures_ms = (b.ns_textures - a.ns_textures) / ms;
+  r.texture_hash_ms = (b.ns_texture_hash - a.ns_texture_hash) / ms, r.texture_load_ms = (b.ns_texture_load - a.ns_texture_load) / ms;
+  r.texture_staging_ms = (b.ns_texture_staging - a.ns_texture_staging) / ms;
   r.shaders_ms = (b.ns_shaders - a.ns_shaders) / ms, r.pipelines_ms = (b.ns_pipelines - a.ns_pipelines) / ms;
   r.memory_ms = (b.ns_memory - a.ns_memory) / ms, r.submit_ms = (b.ns_submit - a.ns_submit) / ms;
   r.resolves_ms = (b.ns_resolves - a.ns_resolves) / ms, r.swaps_ms = (b.ns_swaps - a.ns_swaps) / ms;

@@ -4705,6 +4705,43 @@ int main(int argc, char** argv) {
       }
     }
     CHECK(wrong_loads == 0 && wrong_texels == 0);
+    // A reused buffer: a load into one holding another texture's bytes (larger, then smaller) gives what a load into a
+    // fresh one gives; a texture running past the end of guest memory reads zeros there, not the buffer's old bytes.
+    {
+      uint32_t reused_wrong = 0;
+      std::vector<uint8_t> reused(size_t(4) << 20, 0xEE), fresh;
+      std::string load_error;
+      for (const Size& z : sizes) {
+        const uint32_t pitch = (z.width + 31) & ~31u, rows = (z.height + 31) & ~31u;
+        for (uint32_t i = 0; i < pitch * rows * z.bytes; ++i) g_memory[kBase + i] = uint8_t(rng());
+        uint32_t fetch[6];
+        fetch_of(z.format, 1, z.width, z.height, fetch, z.tiled);
+        fresh.clear();
+        CHECK(renderer.texture_cache()->LoadBlocks(fetch, fresh, load_error));
+        CHECK(renderer.texture_cache()->LoadBlocks(fetch, reused, load_error));
+        reused_wrong += reused != fresh;
+        std::fill(reused.begin(), reused.end(), uint8_t(0xEE));
+      }
+      uint32_t fetch[6];
+      fetch_of(6, 0, 320, 180, fetch, false);
+      const uint32_t near_end = uint32_t(kMemory - 0x10000) & ~0xFFFu;
+      fetch[1] = (fetch[1] & 0xFFFu) | near_end;
+      std::fill(g_memory + near_end, g_memory + kMemory, uint8_t(0x5A));
+      std::vector<uint8_t> past(size_t(1) << 20, 0xEE);
+      CHECK(renderer.texture_cache()->LoadBlocks(fetch, past, load_error) && past.size() == size_t(320) * 180 * 4);
+      const size_t inside = kMemory - near_end;
+      bool tail_zero = true, head_kept = true;
+      for (size_t row = 0; row < 180; ++row) {
+        for (size_t b = 0; b < 320 * 4; ++b) {
+          const size_t at = row * 1280 + b;  // the 256-byte aligned pitch of 320 texels is 1280 bytes
+          if (at + 4 <= inside) head_kept &= past[row * 1280 + b] == 0x5A;
+          else if (at >= inside) tail_zero &= past[row * 1280 + b] == 0;
+        }
+      }
+      CHECK(reused_wrong == 0 && head_kept && tail_zero);
+      std::printf("gfx_render_tests: texture loads into reused buffers: %u of %u differ from fresh ones; past guest memory's end: "
+                  "%s\n", reused_wrong, uint32_t(std::size(sizes)), tail_zero ? "zeros" : "old bytes");
+    }
     // Timed: the best of 8 loads each way.
     for (uint32_t i = 0; i < 1280 * 736; ++i) g_memory[kBase + i] = uint8_t(rng());
     uint32_t fetch[6];

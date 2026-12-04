@@ -52,11 +52,7 @@ fetched untiled with no swap. The same path runs, minus the renderer's untiling 
 Load time (title start to its first frame, then 120 warm-up frames) does not move: 7-10 ms of setup either way, and a
 warm-up of 155-174 ms on lane A and 610 ms on small.
 
-**Not measured: LZX stored decompressed.** That variant is in the option's history, not kept. With the pack's LZX
-texture stored decompressed and read straight into the texture (or copied into it), the renderer re-uploaded that
-texture no more. Uploads dropped from 2 to 1 a frame, and the watched writes dropped by the decompressor's 15.8 a
-frame. An A/B with it would have counted a missing upload as a gain. The upper bound of an AOT decompression is
-therefore its measured cost, 0.40-0.48 ms a frame on the main thread, minus the extra read of about 256 KB a frame.
+**Not measured yet: LZX stored decompressed.** My first try at it was wrong. With `raw_dxt`, BuildPack made slot 1 a blob ("slot == 0 ? kStreamRawTexture : kStreamBlob"), so the title never put that data in the texture. The missing re-upload was that, not Any360 (found by opt1). With slot 1 kept a texture, both memcpy and NtReadFile give 1.99 uploads a frame, the same as LZX. The fair A/B of that variant follows the texture hash item.
 
 ## Sizing an AOT conversion
 
@@ -68,12 +64,9 @@ therefore its measured cost, 0.40-0.48 ms a frame on the main thread, minus the 
 The bigger lever is the decompression, though overlapped reads (sys-async-io) already take the read off the main
 thread.
 
-## Follow-up found on the way
+## Correction
 
-Data written into a DXT texture's memory by NtReadFile, or by a plain host memcpy from the title, did not make the
-renderer re-upload it, whereas LDIDecompress's writes did. Repro: stream scene, a pack whose LZX texture is stored
-raw and read straight into the texture. That is worth a check by the renderer/texture-watch owner: a title streaming
-uncompressed DXT textures straight from disk would show stale textures.
+The "stale DXT texture" reported here earlier was a bug in my repro (slot 1 stored as a blob), not in the renderer. Branch repro-stale-dxt carries that bug; it is not an Any360 issue.
 
 ## The option
 

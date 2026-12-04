@@ -364,12 +364,12 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
   const uint32_t bw = (std::max(t.width >> level, 1u) + bs - 1) / bs, bh = (std::max(t.height >> level, 1u) + bsh - 1) / bsh;
   const uint32_t slices = t.slices();
   const size_t slice_bytes = size_t(bw) * bh * bpb;
-  blocks.assign(slice_bytes * slices, 0);
+  blocks.resize(slice_bytes * slices);  // every block is written below (zero past guest memory)
   if (!p.address) return error = "texture level " + std::to_string(level) + " without an address", false;
   // Block by block: the 32-bit words holding it, endian-swapped as the GPU reads memory.
   auto read = [&](uint32_t address, uint8_t* out) {
     if (bpb >= 4) {
-      if (uint64_t(address) + bpb > mirror_bytes_) return;
+      if (uint64_t(address) + bpb > mirror_bytes_) return void(std::memset(out, 0, bpb));
       std::memcpy(out, physical_ + address, bpb);
       for (uint32_t i = 0; i < bpb; i += 4) {
         uint32_t v;
@@ -379,7 +379,7 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
       }
     } else {
       const uint32_t word_address = address & ~3u;
-      if (uint64_t(word_address) + 4 > mirror_bytes_) return;
+      if (uint64_t(word_address) + 4 > mirror_bytes_) return void(std::memset(out, 0, bpb));
       uint32_t v;
       std::memcpy(&v, physical_ + word_address, 4);
       v = Swap(v, t.endian);
@@ -1155,11 +1155,20 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
     const auto load_start = std::chrono::steady_clock::now();
     std::vector<uint8_t>& blocks = upload_blocks_;
     std::vector<VkBufferImageCopy>& regions = upload_regions_;
-    blocks.clear();
     regions.clear();
+    const bool one_level = first_level == last_level;
+    if (!one_level) blocks.clear();
     for (uint32_t level = first_level; level <= last_level; ++level) {
-      std::vector<uint8_t>& level_blocks = upload_level_;
+      std::vector<uint8_t>& level_blocks = one_level ? blocks : upload_level_;
       if (!LoadLevel(t, *info, level, level_blocks, error)) return VK_NULL_HANDLE;
+      if (one_level) {
+        VkBufferImageCopy region{};
+        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, layers};
+        region.imageExtent = {std::max(t.width >> level, 1u), std::max(t.height >> level, 1u), image_depth};
+        regions.push_back(region);
+        blocks.resize((blocks.size() + 15) & ~size_t(15));
+        break;
+      }
       VkBufferImageCopy region{};
       region.bufferOffset = blocks.size();
       region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, layers};
@@ -1177,11 +1186,13 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
                                     (t.tiled ? 1u : 0u) | (t.endian & 3) << 1 | (t.dimension & 3) << 3}];
       ++u.count, u.ns += load_ns, u.ns_max = std::max(u.ns_max, load_ns);
     }
+    const auto staging_start = std::chrono::steady_clock::now();
     Buffer staging;
     if (!AcquireStaging(blocks.size(), staging)) {
       return error = "texture staging", VK_NULL_HANDLE;
     }
     std::memcpy(staging.mapped, blocks.data(), blocks.size());
+    ns_upload_copy_ += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - staging_start).count());
     Image& image = slot->image;
     auto record = [&](VkCommandBuffer cb) {
       VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};

@@ -114,6 +114,7 @@ struct RendererStats {
   // the same pixels too (each write-back done both ways, in alternating order: the same bytes twice).
   uint64_t ns_write_backs = 0, ns_write_backs_reference = 0;
   uint64_t ns_texture_hash = 0, ns_texture_load = 0;  // within textures: hashing, loading levels for uploads
+  uint64_t ns_texture_staging = 0;                    // within textures: the uploads' copies into staging memory
   uint32_t flushes = 0;
   uint32_t ring_growths = 0;  // a ring of constants or indices doubled for the next batches (GrowRing)
   // Time spent (nanoseconds, summed): draws in all, of which copying guest memory and submitting; resolves; swaps.
