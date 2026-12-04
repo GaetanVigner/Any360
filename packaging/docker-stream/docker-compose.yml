@@ -1,0 +1,40 @@
+# Any360 title streamed with Sunshine. Example: Crackdown on a TrueNAS SCALE pool named "Main".
+# Paste into Portainer (Stacks > Add stack > Web editor) after replacing the /mnt/Main/any360/... paths and the
+# group ids. Guide: packaging/docker-stream/GUIDE.fr.md.
+
+services:
+  any360-stream:
+    image: any360-stream:latest
+    pull_policy: never
+    container_name: any360-crackdown
+    restart: unless-stopped
+    network_mode: host
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/uinput:/dev/uinput
+    device_cgroup_rules:
+      - "c 13:* rmw"
+    group_add:
+      - "44"    # video  (getent group video  on the NAS)
+      - "107"   # render (getent group render on the NAS)
+      - "105"   # input  (getent group input  on the NAS)
+    mem_limit: 4g
+    memswap_limit: 4g
+    shm_size: 2g
+    environment:
+      TITLE_NAME: "Crackdown"
+      TITLE_EXE: "crackdown"
+      TITLE_ARGS: "--game_data_root=/game --user_data_root=/data --crackdown_skip_launcher=true"
+      TITLE_LAUNCH: "on-connect"
+      STREAM_WIDTH: "1280"
+      STREAM_HEIGHT: "720"
+      STREAM_REFRESH: "60"
+      TZ: "Europe/Paris"
+    volumes:
+      - /mnt/Main/any360/titles/crackdown:/title
+      - /mnt/Main/any360/games/crackdown:/game:ro
+      - /mnt/Main/any360/data/crackdown:/data
+      - /mnt/Main/any360/sunshine:/config
+      - /mnt/Main/any360/cache:/cache
+      - /dev/input:/dev/input
+      - /run/udev:/run/udev:ro
