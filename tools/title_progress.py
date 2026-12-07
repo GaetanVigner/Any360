@@ -40,6 +40,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+import any360_version  # noqa: E402
 import inventory  # noqa: E402
 from gen_host_binding import GROUPS  # noqa: E402
 
@@ -237,7 +238,9 @@ def main():
     parser.add_argument('title')
     parser.add_argument('--out', type=Path, help='where to write (default: the "out" of titles/<title>/progress.json)')
     parser.add_argument('--readme', type=Path, help='a README whose <!-- progress:begin/end --> block to refresh')
+    parser.add_argument('--any360', default='HEAD', help='the Any360 revision the title was built and tested with')
     args = parser.parse_args()
+    any360 = any360_version.long_version(args.any360)
     cfg = json.loads(read(ROOT / 'titles' / args.title / 'progress.json'))
     out_dir = args.out or Path(cfg['out'])
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -279,7 +282,7 @@ def main():
     groups = [g for g in GROUP_ORDER if g in by_group]
 
     summary = {
-        'title': name, 'date': today,
+        'title': name, 'date': today, 'any360': any360,
         'system_calls': {'total': len(calls), **{s: call_count.get(s, 0) for s, _, _ in CALL_STATES}},
         'gpu_units': {'total': len(gpu), 'native': gpu_native, 'bound': bool(gfx_cfg.get('bound'))},
         'functions': {'total': len(rows), **{s: state_count.get(s, 0) for s, _, _ in FUNCTION_STATES}},
@@ -290,7 +293,7 @@ def main():
     history_path = out_dir / 'history.json'
     history = json.loads(read(history_path)) if history_path.exists() else []
     history = [h for h in history if isinstance(h, dict) and h.get('date') != today and 'system_calls' in h]
-    history.append({k: summary[k] for k in ('date', 'system_calls', 'gpu_units', 'functions', 'game_functions')})
+    history.append({k: summary[k] for k in ('date', 'any360', 'system_calls', 'gpu_units', 'functions', 'game_functions')})
     history_path.write_text(json.dumps(history, indent=1) + '\n', encoding='utf-8')
 
     with open(out_dir / 'functions.csv', 'w', newline='', encoding='utf-8') as f:
@@ -342,6 +345,7 @@ def main():
     github = cfg.get('github', '')
     md = [f'# {name}: rewrite progress', '',
           f'Generated on {today} by [Any360](https://github.com/GaetanVigner/Any360)\'s `tools/title_progress.py`. '
+          f'Built and tested with Any360 {any360}. '
           'What is still missing, step by step: [ROADMAP.md](ROADMAP.md). Every function: '
           '[functions.csv](functions.csv). Counts: [progress.json](progress.json).', '',
           '![Progress](progress.svg)', '',
@@ -523,7 +527,7 @@ def main():
                      f'| **Game code** | {game_native:,} of {game_total:,} functions rewritten in C++ '
                      f'({percent(game_native, game_total)})'
                      + (f', {game_verified:,} more verified against the original' if game_verified else '') + ' |', '',
-                     f'Updated {today}. Every system call, module and rewritten function: [PROGRESS.md]({rel}/PROGRESS.md). '
+                     f'Updated {today}, built and tested with Any360 {any360}. Every system call, module and rewritten function: [PROGRESS.md]({rel}/PROGRESS.md). '
                      f'What is missing, step by step: [ROADMAP.md]({rel}/ROADMAP.md). Function by function: '
                      f'[functions.csv]({rel}/functions.csv).',
                      end]
@@ -535,7 +539,7 @@ def main():
     print(f'{name}: system calls {call_count["any360"]}/{len(calls)} on any360::sys (+{call_count["ready"]} ready); '
           f'GPU {gpu_native}/{len(gpu)}{" bound" if gfx_cfg.get("bound") else ""}; functions {len(rows):,}: '
           f'{state_count["native"]} native, {state_count["verified"]} verified, {state_count["library"]} library; '
-          f'game code {game_native}/{game_total}; wrote {out_dir}')
+          f'game code {game_native}/{game_total}; Any360 {any360}; wrote {out_dir}')
 
 
 if __name__ == '__main__':

@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from title_art import bundle_dir  # noqa: E402
+import any360_version  # noqa: E402
 
 RETAIL_KEY = bytes.fromhex('20B185A59D28FDC340583FBB0896BF91')
 DEVKIT_KEY = bytes(16)
@@ -309,8 +309,9 @@ class Xdbf:
         return out
 
 
-def extract(xex_path: Path, folder: Path) -> dict:
-    """Writes title.json, achievements.json and icons/ into the bundle folder; returns a summary."""
+def extract(xex_path: Path, folder: Path, any360: str | None = None) -> dict:
+    """Writes title.json, achievements.json and icons/ into the bundle folder; returns a summary. `any360`: the
+    Any360 version the title was built and tested with, recorded in title.json and the manifest."""
     xex = Xex(xex_path.read_bytes())
     db = Xdbf(xex.spa())
     default = db.default_language()
@@ -328,6 +329,8 @@ def extract(xex_path: Path, folder: Path) -> dict:
         'names': {LANGUAGES.get(lang, str(lang)): table[TITLE_STRING_ID] for lang, table in tables.items() if TITLE_STRING_ID in table},
         'icon': None,
     }
+    if any360:
+        title['any360'] = any360
     if (png := db.image(TITLE_IMAGE_ID)) is not None:
         (icons / 'title.png').write_bytes(png)
         title['icon'] = 'icons/title.png'
@@ -356,6 +359,8 @@ def extract(xex_path: Path, folder: Path) -> dict:
         game = json.loads(manifest.read_text(encoding='utf-8'))
         game['titleId'] = title['titleId']
         game['achievementsTotal'] = len(achievements)
+        if any360:
+            game['any360'] = any360
         manifest.write_text(json.dumps(game, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
     return {'title': title['names'].get(title['defaultLanguage']) or next(iter(title['names'].values()), '?'),
@@ -368,10 +373,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('title')
     parser.add_argument('xex', type=Path)
     parser.add_argument('--out', type=Path, help='bundle folder (default: <ANY360_HOME>/titles/<title>)')
+    parser.add_argument('--any360', default='HEAD', help='the Any360 revision the title was built and tested with')
     args = parser.parse_args(argv)
-    summary = extract(args.xex, args.out or bundle_dir(args.title))
+    any360 = any360_version.long_version(args.any360)
+    if args.out is None:
+        from title_art import bundle_dir  # Pillow: only for the default folder
+        args.out = bundle_dir(args.title)
+    summary = extract(args.xex, args.out, any360)
     print(f"{args.title}: {summary['title']} ({summary['titleId']}), {summary['languages']} languages, "
-          f"{summary['achievements']} achievements, {summary['gamerscore']} G")
+          f"{summary['achievements']} achievements, {summary['gamerscore']} G; Any360 {any360}")
     return 0
 
 
