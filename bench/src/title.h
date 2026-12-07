@@ -61,6 +61,12 @@ struct TitleResult {
   // --memexport: the frames whose buffer the title read back after their fence, and the elements in them that were
   // not (index, frame, 20, 30).
   uint64_t memexport_frames = 0, memexport_wrong = 0;
+  // exports: the frames checked after their fence; elements not as exported in (b) and in (c)'s window, and words of
+  // (c)'s range not as the CPU wrote them; (a)'s last frame read back once the title ends: elements not as exported.
+  uint64_t exports_frames = 0, exports_wrong_b = 0, exports_wrong_c = 0, exports_wrong_cpu = 0, exports_wrong_a = 0;
+  // exports-stream: the frames checked after their fence; elements the CPU read not as exported; guard words not as
+  // the CPU wrote them; the drawn exports of the last frame not as exported.
+  uint64_t xs_frames = 0, xs_wrong = 0, xs_wrong_guard = 0, xs_wrong_drawn = 0;
   // stream, over the measured frames: bytes read and delivered (decompressed), reads, reads answered STATUS_PENDING,
   // reads or decompressions that failed, LZX chunks, the attribute / open / close calls; ns inside the NtReadFile calls,
   // in the waits for them (events, completion port), in LDIDecompress, in the churn's calls; the layer's own file

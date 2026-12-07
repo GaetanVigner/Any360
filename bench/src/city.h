@@ -36,6 +36,11 @@ struct CityMemory {
   uint32_t hdr_scene = 0;               // hdr: the HDR pass's resolve (HdrSize, 8 bytes a texel, tiled)
   uint32_t bloom[4] = {};               // hdr: the bloom chain's resolves (BloomSize)
   uint32_t memexport[2] = {};           // --memexport: the buffers of even and odd frames (kMemexportBytes each)
+  // The exports scene's buffers of even and odd frames: (a) the points' vertices, (b) the CPU's reads, (c) the
+  // large range the CPU writes around the export.
+  uint32_t exports_a[2] = {}, exports_b[2] = {}, exports_c[2] = {};
+  uint32_t exports_marker = 0;  // the frame number + 1, written by the GPU once it has taken (c)'s export
+  uint32_t stream = 0;          // exports-stream: the declared stream (kStreamExportElements)
 };
 uint32_t GeometryBytes();
 constexpr uint32_t kRectBytes = 64;
@@ -57,7 +62,39 @@ struct CityOptions {
   // --memexport: a vertex shader writes kMemexportElements elements into a buffer through memexport each frame (drawn
   // without rasterization), which the title reads back once the frame's fence has passed.
   bool memexport = false;
+  // The exports scene (bench v2): memexport draws and the three ways a title consumes what they wrote.
+  // (a) kExportDrawsA draws a frame each write kExportPointsA vertices, drawn right after as points (the GPU reads them:
+  //     no CPU readback); (b) kExportsB small exports the CPU reads after the frame's fence; (c) one export of
+  //     kExportWindowC elements into a stream of kExportRangeC elements while the CPU writes the rest of that stream
+  //     (Call of Duty: Black Ops's streamed textures): only the exported words may change. The CPU writes once the GPU
+  //     has taken the export (exports_marker), before the export's data is back in guest memory where that is
+  //     asynchronous.
+  bool exports = false;
+  // The exports-stream scene (bench v2): kStreamExports memexport draws a frame each declaring the same large stream
+  // (kStreamExportElements, as Split/Second's 66 MB one) and writing kStreamExportWrite elements of it at its own
+  // offset (a few KB). The first kStreamExportsDrawn write vertices drawn right after as points (the GPU reads them),
+  // the rest the CPU reads after the frame's fence; once the GPU has taken the frame's exports (exports_marker) the
+  // CPU writes kStreamGuard elements after every window, which must stay as it wrote them.
+  bool exports_stream = false;
 };
+constexpr uint32_t kStreamExports = 130, kStreamExportsDrawn = 20, kStreamExportWrite = 128, kStreamGuard = 16;
+constexpr uint32_t kStreamExportElements = 2u << 20, kStreamExportBytes = kStreamExportElements * 16;  // 32 MB
+// The element export k of frame `frame` starts at: even frames in the first half, odd in the second.
+inline uint32_t StreamExportOffset(uint32_t frame, uint32_t k) {
+  return (frame & 1) * (kStreamExportElements / 2) + k * 8000 + (frame / 2 % 4) * 256;  // within its half
+}
+constexpr uint32_t kExportDrawsA = 120, kExportPointsA = 64, kExportBytesA = kExportDrawsA * kExportPointsA * 16;
+constexpr uint32_t kExportsB = 4, kExportElementsB = 64, kExportBytesB = kExportsB * kExportElementsB * 16;
+constexpr uint32_t kExportRangeC = 65536, kExportWindowC = 256, kExportBytesC = kExportRangeC * 16;
+// The element the exports scene's (c) export starts at in frame `frame`.
+inline uint32_t ExportWindowC(uint32_t frame) { return 4096 + (frame % 7) * 1024; }
+// (a): draw k's first point in frame `frame` and the step between points, in clip space.
+inline void ExportPointsA(uint32_t frame, uint32_t k, float origin[2], float step[2]) {
+  origin[0] = -0.95f + float(k % 12) * 0.16f + float(frame % 4) * 0.01f, origin[1] = 0.9f - float(k / 12) * 0.18f;
+  step[0] = 0.0016f, step[1] = -0.0016f;
+}
+// (c): the word the CPU writes at word `index` of the range in frame `frame`.
+inline uint32_t ExportPatternC(uint32_t frame, uint32_t index) { return (frame * 2654435761u) ^ (index * 40503u) ^ 0x5A5A5A5Au; }
 constexpr uint32_t kMemexportElements = 1024, kMemexportBytes = kMemexportElements * 16;
 constexpr uint32_t kBloomLevels = 4;
 
@@ -126,7 +163,7 @@ class City {
  private:
   CityOptions options_;
   uint32_t grid_ = 0;
-  std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_, vs_memexport_;
+  std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_, vs_memexport_, vs_points_;
 };
 
 }  // namespace any360::bench

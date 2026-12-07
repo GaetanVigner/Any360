@@ -6,6 +6,7 @@
 #include <atomic>
 #include <bit>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -117,6 +118,9 @@ struct Title {
   // msaa: the occlusion queries read (GetData-style), a frame later when the GPU had answered, else two.
   uint64_t queries_read = 0, queries_answered_next_frame = 0, query_samples = 0, query_frames = 0, query_polls = 0;
   uint64_t memexport_frames = 0, memexport_wrong = 0;
+  uint64_t exports_frames = 0, exports_wrong_b = 0, exports_wrong_c = 0, exports_wrong_cpu = 0, exports_wrong_a = 0;
+  uint32_t exports_marker = 0;  // exports: the marker's virtual address (CityMemory::exports_marker)
+  uint64_t xs_frames = 0, xs_wrong = 0, xs_wrong_guard = 0, xs_wrong_drawn = 0;
   uint32_t texture_virtual[kTextureCount] = {};
   // stream: the pack's entries, the staging buffer (an entry's LZX chunks), the blob pools, the LDI scratch.
   std::vector<StreamEntry> entries;
@@ -708,6 +712,56 @@ void RenderThread(PPCContext& ctx, uint8_t*) {
       }
       ++t.memexport_frames;
     }
+    if (t.o.city.exports_stream && frame >= 2) {
+      // Frame - 2's CPU-read exports and its guard bands, once its fence has passed (this frame writes the same half).
+      const uint32_t was = frame - 2;
+      const uint8_t* stream = t.mem.physical + t.mem.stream;
+      for (uint32_t k = 0; k < kStreamExports; ++k) {
+        const uint32_t offset = StreamExportOffset(was, k);
+        if (k >= kStreamExportsDrawn) {
+          for (uint32_t i = 0; i < kStreamExportWrite; ++i) {
+            float e[4];
+            std::memcpy(e, stream + 16 * (offset + i), 16);
+            t.xs_wrong += !(e[0] == float(i) && e[1] == float(was) && e[2] == float(k) && e[3] == 60);
+          }
+        }
+        for (uint32_t i = 0; i < kStreamGuard * 4; ++i) {
+          uint32_t word;
+          std::memcpy(&word, stream + 16 * (offset + kStreamExportWrite) + 4 * i, 4);
+          t.xs_wrong_guard += word != ExportPatternC(was, k * 64 + i);
+        }
+      }
+      ++t.xs_frames;
+    }
+    if (t.o.city.exports && frame >= 2) {
+      // Frame - 2's exports, read once its fence has passed (this frame writes the same buffers again): (b)'s elements,
+      // (c)'s window, and the rest of (c)'s range as the CPU wrote it that frame.
+      const uint32_t was = frame - 2, parity = frame & 1;
+      const uint8_t* b = t.mem.physical + t.mem.exports_b[parity];
+      for (uint32_t k = 0; k < kExportsB; ++k) {
+        for (uint32_t i = 0; i < kExportElementsB; ++i) {
+          float e[4];
+          std::memcpy(e, b + 16 * (k * kExportElementsB + i), 16);
+          t.exports_wrong_b += !(e[0] == float(i) && e[1] == float(was) && e[2] == float(20 + k) && e[3] == 30);
+        }
+      }
+      const uint8_t* c = t.mem.physical + t.mem.exports_c[parity];
+      const uint32_t window = ExportWindowC(was);
+      for (uint32_t i = 0; i < kExportRangeC; ++i) {
+        if (i >= window && i < window + kExportWindowC) {
+          float e[4];
+          std::memcpy(e, c + 16 * i, 16);
+          t.exports_wrong_c += !(e[0] == float(i - window) && e[1] == float(was) && e[2] == 40 && e[3] == 50);
+          continue;
+        }
+        for (uint32_t w = 0; w < 4; ++w) {
+          uint32_t word;
+          std::memcpy(&word, c + 16 * i + 4 * w, 4);
+          t.exports_wrong_cpu += word != ExportPatternC(was, 4 * i + w);
+        }
+      }
+      ++t.exports_frames;
+    }
     if (t.o.city.samples > 1) {
       // The occlusion queries of two frames ago, polled as D3D's GetData until every one is answered (a query's
       // counts land with its draws' batch, which may be after the frame's fence), before this frame reuses their
@@ -765,6 +819,37 @@ void RenderThread(PPCContext& ctx, uint8_t*) {
     Call(ctx, kRtlLeaveCriticalSection, {kCritical});
     sys::Graphics().WriteRegister(kGpuRegisterRbWptr, write);
     Trace("kicked", write);
+    if (t.o.city.exports_stream) {
+      // The guard bands after every window, written once the GPU has taken the frame's exports.
+      {
+        const Site site(kRenderSite, "yielding until the GPU has taken the frame's exports");
+        while (G().Load32(t.exports_marker) < frame + 1) Yield(ctx);
+      }
+      uint8_t* stream = t.mem.physical + t.mem.stream;
+      for (uint32_t k = 0; k < kStreamExports; ++k) {
+        const uint32_t offset = StreamExportOffset(frame, k);
+        for (uint32_t i = 0; i < kStreamGuard * 4; ++i) {
+          const uint32_t word = ExportPatternC(frame, k * 64 + i);
+          std::memcpy(stream + 16 * (offset + kStreamExportWrite) + 4 * i, &word, 4);
+        }
+      }
+    }
+    if (t.o.city.exports) {
+      // (c): the CPU writes the rest of the large range once the GPU has taken the frame's export into it.
+      {
+        const Site site(kRenderSite, "yielding until the GPU has taken the frame's export");
+        while (G().Load32(t.exports_marker) < frame + 1) Yield(ctx);
+      }
+      uint8_t* c = t.mem.physical + t.mem.exports_c[frame & 1];
+      const uint32_t window = ExportWindowC(frame);
+      for (uint32_t i = 0; i < kExportRangeC; ++i) {
+        if (i >= window && i < window + kExportWindowC) continue;
+        for (uint32_t w = 0; w < 4; ++w) {
+          const uint32_t word = ExportPatternC(frame, 4 * i + w);
+          std::memcpy(c + 16 * i + 4 * w, &word, 4);
+        }
+      }
+    }
     // Last frame's occlusion queries, polled once this frame is kicked, as a title polls them a frame later.
     if (t.o.city.samples > 1 && frame >= 1) t.queries_answered_next_frame += t.city.ReadQueries(t.mem, frame - 1).answered;
     t.render_ns += Ns(start, Clock::now()) - Ns(waited, resumed);
@@ -773,6 +858,36 @@ void RenderThread(PPCContext& ctx, uint8_t*) {
   const uint32_t last = t.render_frame.load(std::memory_order_acquire);
   const Site site(kRenderSite, "yielding until the last frame's fence");
   while (G().Load32(t.fence) < last) Yield(ctx);
+  if (t.o.city.exports_stream && last) {
+    // The drawn exports of the last frame, which only the GPU read, as exported.
+    const uint32_t frame = last - 1;
+    const uint8_t* stream = t.mem.physical + t.mem.stream;
+    for (uint32_t k = 0; k < kStreamExportsDrawn; ++k) {
+      float origin[2], step[2];
+      ExportPointsA(frame, k, origin, step);
+      for (uint32_t i = 0; i < kStreamExportWrite; ++i) {
+        float e[4];
+        std::memcpy(e, stream + 16 * (StreamExportOffset(frame, k) + i), 16);
+        t.xs_wrong_drawn += !(std::fabs(e[0] - (float(i) * step[0] * 0.5f + origin[0])) <= 1e-5f &&
+                                  std::fabs(e[1] - (float(i) * step[1] * 0.5f + origin[1] - 0.05f)) <= 1e-5f && e[2] == 0 && e[3] == 1);
+      }
+    }
+  }
+  if (t.o.city.exports && last) {
+    // (a): the last frame's vertices, which only the GPU read, as exported.
+    const uint32_t frame = last - 1;
+    const uint8_t* a = t.mem.physical + t.mem.exports_a[frame & 1];
+    for (uint32_t k = 0; k < kExportDrawsA; ++k) {
+      float origin[2], step[2];
+      ExportPointsA(frame, k, origin, step);
+      for (uint32_t i = 0; i < kExportPointsA; ++i) {
+        float e[4];
+        std::memcpy(e, a + 16 * (k * kExportPointsA + i), 16);
+        t.exports_wrong_a += !(std::fabs(e[0] - (float(i) * step[0] + origin[0])) <= 1e-5f &&
+                               std::fabs(e[1] - (float(i) * step[1] + origin[1])) <= 1e-5f && e[2] == 0 && e[3] == 1);
+      }
+    }
+  }
 }
 
 void AudioCallback(PPCContext& ctx, uint8_t*) {
@@ -829,6 +944,20 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   }
   if (c.memexport) {
     for (uint32_t& buffer : t.mem.memexport) buffer = Physical(ctx, AllocatePhysical(ctx, kMemexportBytes));
+  }
+  if (c.exports) {
+    for (uint32_t parity = 0; parity < 2; ++parity) {
+      t.mem.exports_a[parity] = Physical(ctx, AllocatePhysical(ctx, kExportBytesA));
+      t.mem.exports_b[parity] = Physical(ctx, AllocatePhysical(ctx, kExportBytesB));
+      t.mem.exports_c[parity] = Physical(ctx, AllocatePhysical(ctx, kExportBytesC));
+    }
+    t.exports_marker = AllocatePhysical(ctx, 0x1000);
+    t.mem.exports_marker = Physical(ctx, t.exports_marker);
+  }
+  if (c.exports_stream) {
+    t.mem.stream = Physical(ctx, AllocatePhysical(ctx, kStreamExportBytes));
+    t.exports_marker = AllocatePhysical(ctx, 0x1000);
+    t.mem.exports_marker = Physical(ctx, t.exports_marker);
   }
   if (c.hdr) {
     t.mem.hdr_scene = Physical(ctx, AllocatePhysical(ctx, t.city.HdrSceneBytes()));
@@ -1156,6 +1285,11 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   result.audio_frames = sink.frames();
   result.vblanks = title.vblanks.load();
   result.memexport_frames = title.memexport_frames, result.memexport_wrong = title.memexport_wrong;
+  result.exports_frames = title.exports_frames, result.exports_wrong_b = title.exports_wrong_b;
+  result.exports_wrong_c = title.exports_wrong_c, result.exports_wrong_cpu = title.exports_wrong_cpu;
+  result.exports_wrong_a = title.exports_wrong_a;
+  result.xs_frames = title.xs_frames, result.xs_wrong = title.xs_wrong;
+  result.xs_wrong_guard = title.xs_wrong_guard, result.xs_wrong_drawn = title.xs_wrong_drawn;
   const XmaVoices::Stats& xma_stats = title.voices.stats();
   result.xma_frames = xma_stats.frames, result.xma_short_reads = xma_stats.short_reads, result.xma_refills = xma_stats.refills;
   result.xma_kick_ms = double(xma_stats.kick_ns) / double(std::max<uint64_t>(1, xma_stats.frames)) / 1e6;

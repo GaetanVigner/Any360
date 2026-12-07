@@ -147,6 +147,12 @@ int main(int argc, char** argv) {
   } else if (scene == "records") {
     title.city.samples = 1;
     title.city.records = true;
+  } else if (scene == "exports") {
+    title.city.samples = 1;
+    title.city.exports = true;
+  } else if (scene == "exports-stream") {
+    title.city.samples = 1;
+    title.city.exports_stream = true;
   } else if (scene == "hdr") {
     title.city.samples = 1;
     if (hdr_format != "7e3" && hdr_format != "16") {
@@ -287,6 +293,27 @@ int main(int argc, char** argv) {
                   double(c.ns) / 1e6 / n);
     }
   }
+  if (title.city.exports || title.city.exports_stream) {
+    std::printf("any360_bench: memexports a frame: %.1f, %.0f MB of their streams sent again and read back, %.2f batches "
+                "submitted, %.2f waits for every batch\n", s.memexports, s.memexport_mb, s.flushes, s.idle_waits);
+  }
+  if (title.city.exports_stream) {
+    std::printf("any360_bench: exports-stream: %u memexport draws a frame into one %u MB stream, %u elements each (%u drawn "
+                "as points, %u read by the CPU), %u guard elements after each; %llu frames checked; wrong: %llu read, %llu "
+                "guard words, %llu drawn\n",
+                kStreamExports, kStreamExportBytes >> 20, kStreamExportWrite, kStreamExportsDrawn, kStreamExports - kStreamExportsDrawn,
+                kStreamGuard, (unsigned long long)result.xs_frames, (unsigned long long)result.xs_wrong,
+                (unsigned long long)result.xs_wrong_guard, (unsigned long long)result.xs_wrong_drawn);
+  }
+  if (title.city.exports) {
+    std::printf("any360_bench: exports: %u memexport draws a frame ((a) %u read by the GPU, (b) %u read by the CPU, (c) 1 into a "
+                "range the CPU writes); a frame: %.1f memexports, %.2f batches submitted, %.2f waits for every batch; %llu frames "
+                "checked; wrong: (a) %llu, (b) %llu, (c) %llu exported and %llu CPU words\n",
+                kExportDrawsA + kExportsB + 1, kExportDrawsA, kExportsB, s.memexports, s.flushes, s.idle_waits,
+                (unsigned long long)result.exports_frames, (unsigned long long)result.exports_wrong_a,
+                (unsigned long long)result.exports_wrong_b, (unsigned long long)result.exports_wrong_c,
+                (unsigned long long)result.exports_wrong_cpu);
+  }
   if (title.city.memexport) {
     std::printf("any360_bench: memexport: %u elements a frame, %llu frames read back after their fence, %llu wrong elements\n",
                 kMemexportElements, (unsigned long long)result.memexport_frames, (unsigned long long)result.memexport_wrong);
@@ -323,6 +350,19 @@ int main(int argc, char** argv) {
           << ", \"decompress_ms\": " << double(result.stream_decompress_ns) / 1e6 / sf
           << ", \"churn_ms\": " << double(result.stream_churn_ns) / 1e6 / sf << ", \"sys_file_ms\": " << double(result.stream_file_ns) / 1e6 / sf
           << ", \"failures\": " << result.stream_failures << ", \"hash\": \"" << Hex(result.stream_hash) << "\"}";
+    }
+    if (title.city.exports || title.city.exports_stream) {
+      out << ",\n  \"memexport_mb\": " << s.memexport_mb;
+    }
+    if (title.city.exports_stream) {
+      out << ",\n  \"exports\": {\"memexports\": " << s.memexports << ", \"batches\": " << s.flushes << ", \"idle_waits\": "
+          << s.idle_waits << ", \"frames_checked\": " << result.xs_frames << ", \"wrong\": "
+          << result.xs_wrong + result.xs_wrong_guard + result.xs_wrong_drawn << "}";
+    }
+    if (title.city.exports) {
+      out << ",\n  \"exports\": {\"memexports\": " << s.memexports << ", \"batches\": " << s.flushes << ", \"idle_waits\": "
+          << s.idle_waits << ", \"frames_checked\": " << result.exports_frames << ", \"wrong\": "
+          << result.exports_wrong_a + result.exports_wrong_b + result.exports_wrong_c + result.exports_wrong_cpu << "}";
     }
     out << "\n}\n";
   }
@@ -416,6 +456,21 @@ int main(int argc, char** argv) {
     expect(worst <= 12, "the last frame matches the expected picture (largest difference " + std::to_string(worst) + " of 255)");
   } else {
     expect(false, "the last frame was read back");
+  }
+  if (title.city.exports_stream) {
+    expect(result.xs_frames + 2 >= title.frames && result.xs_wrong == 0 && result.xs_wrong_guard == 0 &&
+               result.xs_wrong_drawn == 0,
+           "every frame's stream exports as written and the CPU's guard words kept (" + std::to_string(result.xs_frames) +
+               " frames, wrong " + std::to_string(result.xs_wrong) + "/" + std::to_string(result.xs_wrong_guard) + "/" +
+               std::to_string(result.xs_wrong_drawn) + ")");
+  }
+  if (title.city.exports) {
+    expect(result.exports_frames + 2 >= title.frames && result.exports_wrong_a == 0 && result.exports_wrong_b == 0 &&
+               result.exports_wrong_c == 0 && result.exports_wrong_cpu == 0,
+           "every frame's exports as written: (a) read by the GPU, (b) by the CPU, (c)'s window, the CPU's words around it (" +
+               std::to_string(result.exports_frames) + " frames, wrong " + std::to_string(result.exports_wrong_a) + "/" +
+               std::to_string(result.exports_wrong_b) + "/" + std::to_string(result.exports_wrong_c) + "/" +
+               std::to_string(result.exports_wrong_cpu) + ")");
   }
   if (title.city.memexport) {
     expect(result.memexport_frames + 2 >= title.frames && result.memexport_wrong == 0,

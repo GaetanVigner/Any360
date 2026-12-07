@@ -428,6 +428,9 @@ RunSummary BenchGpu::Summary() {
   r.cp_ms = double(s.cp->ns_busy() - s.run_cp_busy) / ms, r.gpu_ms = double(b.ns_gpu - a.ns_gpu) / ms;
   r.renderer_thread_ms = s.async ? double(s.async->busy_ns() - s.run_async_busy) / ms : 0;
   r.draws = (b.draws - a.draws) / n, r.resolves = (b.resolves - a.resolves) / n;
+  r.memexports = (b.memexports - a.memexports) / n, r.flushes = (b.flushes - a.flushes) / n;
+  r.idle_waits = (b.idle_waits - a.idle_waits) / n;
+  r.memexport_mb = double(b.memexport_bytes - a.memexport_bytes) / n / (1024.0 * 1024.0);
   r.texture_uploads = (b.texture_uploads - a.texture_uploads) / n, r.pipelines = (b.pipelines - a.pipelines) / n;
   r.failed = (b.failed - a.failed) / n;
   r.total_failed = b.failed;

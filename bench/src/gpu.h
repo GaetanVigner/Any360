@@ -53,6 +53,8 @@ struct RunSummary {
          swaps_ms = 0, cp_ms = 0, gpu_ms = 0, renderer_thread_ms = 0;
   double texture_hash_ms = 0, texture_load_ms = 0, texture_staging_ms = 0;  // within textures
   double draws = 0, resolves = 0, texture_uploads = 0, pipelines = 0, failed = 0;
+  double memexports = 0, flushes = 0, idle_waits = 0;  // memexport draws, batches submitted, waits for every batch
+  double memexport_mb = 0;  // MB of memexport streams sent up again and read back
   // Host heap allocations a frame, every thread of the process (any360/sys/alloc_meter.h): calls and bytes.
   double allocations = 0, allocated_bytes = 0;
   // A frame's resolves by kind, the MSAA sample paths, EDRAM copies and the GPU's time by kind of work.

@@ -406,6 +406,7 @@ City::City(const CityOptions& options) : options_(options) {
                                       t::CfAlloc(uc::AllocType::kMemory, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 3, 2, 0)},
                                      words);
   }
+  vs_points_ = t::BuildFetchPositionShader();
   ps_plain_ = t::BuildTexturedPixelShader(1);
   ps_constant_ = t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false});
 }
@@ -735,6 +736,84 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
       if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false, true, true), bound = true;
       Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, false, options_.hdr ? kHdrGain : 1.0f);
     }
+  }
+  if (options_.exports) {
+    // One memexport draw: `count` auto-indexed points, element index + `offset` of the stream at `dest` (`elements` long)
+    // written as index * c3 + c4.
+    auto memexport = [&](uint32_t dest, uint32_t elements, uint32_t offset, uint32_t count, const float c3[4], const float c4[4]) {
+      s.Put({Type3(pm4::SET_CONSTANT, 21), 0u << 16 | 0, Bits(0), Bits(1), Bits(0), Bits(0),
+             1u << 30 | dest >> 2, 0x4B000000u + offset, 0x4B0u << 20 | 7u << 16 | 38u << 8, 0x96u << 23 | elements,
+             0, 0, 0, 0, Bits(c3[0]), Bits(c3[1]), Bits(c3[2]), Bits(c3[3]), Bits(c4[0]), Bits(c4[1]), Bits(c4[2]), Bits(c4[3])});
+      s.Reg(0x2208, 0);
+      s.Put({Type3(pm4::DRAW_INDX_2, 1), count << 16 | 2u << 6 | 1u});
+      s.Reg(0x2208, 4);
+    };
+    const uint32_t parity = frame & 1;
+    // (a) Each export's points drawn right after it, from the vertices it wrote (one host pixel each, nearest the
+    // viewer: z 0).
+    s.Reg(0x2280, 8u << 16 | 8u);   // PA_SU_POINT_SIZE: half a pixel each way
+    s.Reg(0x2281, 8u << 16 | 8u);   // PA_SU_POINT_MINMAX
+    for (uint32_t k = 0; k < kExportDrawsA; ++k) {
+      float origin[2], step[2];
+      ExportPointsA(frame, k, origin, step);
+      const float c3[4] = {step[0], step[1], 0, 0}, c4[4] = {origin[0], origin[1], 0, 1};
+      const uint32_t dest = m.exports_a[parity] + k * kExportPointsA * 16;
+      s.Shader(0, vs_memexport_);
+      memexport(dest, kExportPointsA, 0, kExportPointsA, c3, c4);
+      s.Shader(0, vs_points_);
+      s.Shader(1, ps_constant_);
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, dest | 3, 0u | (kExportPointsA * 4) << 2});
+      s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(1), Bits(float(k % 3) * 0.5f), Bits(0.2f), Bits(1)});
+      s.Put({Type3(pm4::DRAW_INDX_2, 1), kExportPointsA << 16 | 2u << 6 | 1u});
+    }
+    // (b) Small exports the CPU reads once the frame's fence has passed: element i of export k is (i, frame, 20 + k, 30).
+    s.Shader(0, vs_memexport_);
+    for (uint32_t k = 0; k < kExportsB; ++k) {
+      const float c3[4] = {1, 0, 0, 0}, c4[4] = {0, float(frame), float(20 + k), 30};
+      memexport(m.exports_b[parity] + k * kExportElementsB * 16, kExportElementsB, 0, kExportElementsB, c3, c4);
+    }
+    // (c) kExportWindowC elements of the large stream, (i, frame, 40, 50), from element ExportWindowC(frame).
+    {
+      const float c3[4] = {1, 0, 0, 0}, c4[4] = {0, float(frame), 40, 50};
+      memexport(m.exports_c[parity], kExportRangeC, ExportWindowC(frame), kExportWindowC, c3, c4);
+      s.Put({Type3(pm4::MEM_WRITE, 2), m.exports_marker | 2, frame + 1});
+    }
+    s.Shader(0, vs_);
+    s.Shader(1, ps_tint_);
+    vertices();
+  }
+  if (options_.exports_stream) {
+    // Every export declares the whole stream and writes kStreamExportWrite elements at its own offset.
+    s.Reg(0x2280, 8u << 16 | 8u);
+    s.Reg(0x2281, 8u << 16 | 8u);
+    for (uint32_t k = 0; k < kStreamExports; ++k) {
+      const uint32_t offset = StreamExportOffset(frame, k);
+      const bool drawn = k < kStreamExportsDrawn;
+      float c3[4] = {1, 0, 0, 0}, c4[4] = {0, float(frame), float(k), 60};
+      if (drawn) {
+        float origin[2], step[2];
+        ExportPointsA(frame, k, origin, step);
+        c3[0] = step[0] * 0.5f, c3[1] = step[1] * 0.5f, c4[0] = origin[0], c4[1] = origin[1] - 0.05f, c4[2] = 0, c4[3] = 1;
+      }
+      s.Shader(0, vs_memexport_);
+      s.Put({Type3(pm4::SET_CONSTANT, 21), 0u << 16 | 0, Bits(0), Bits(1), Bits(0), Bits(0),
+             1u << 30 | m.stream >> 2, 0x4B000000u + offset, 0x4B0u << 20 | 7u << 16 | 38u << 8, 0x96u << 23 | kStreamExportElements,
+             0, 0, 0, 0, Bits(c3[0]), Bits(c3[1]), Bits(c3[2]), Bits(c3[3]), Bits(c4[0]), Bits(c4[1]), Bits(c4[2]), Bits(c4[3])});
+      s.Reg(0x2208, 0);
+      s.Put({Type3(pm4::DRAW_INDX_2, 1), kStreamExportWrite << 16 | 2u << 6 | 1u});
+      s.Reg(0x2208, 4);
+      if (drawn) {
+        s.Shader(0, vs_points_);
+        s.Shader(1, ps_constant_);
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (m.stream + offset * 16) | 3, 0u | (kStreamExportWrite * 4) << 2});
+        s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(0.2f), Bits(0.6f), Bits(1), Bits(1)});
+        s.Put({Type3(pm4::DRAW_INDX_2, 1), kStreamExportWrite << 16 | 2u << 6 | 1u});
+      }
+    }
+    s.Put({Type3(pm4::MEM_WRITE, 2), m.exports_marker | 2, frame + 1});
+    s.Shader(0, vs_);
+    s.Shader(1, ps_tint_);
+    vertices();
   }
   if (options_.memexport) {
     // This frame's elements into its buffer through memexport, drawn without rasterization (EDRAM mode 0: the

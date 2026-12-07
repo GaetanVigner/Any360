@@ -3661,6 +3661,7 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
   }
   uint32_t readback_bytes = 0;
   for (MemExport& e : exports) e.readback = readback_bytes, readback_bytes += (e.bytes + 15) & ~15u;
+  stats_.memexport_bytes += 2ull * readback_bytes;
   if (vram_guest_on_ && memexport_readback_.size < readback_bytes) {
     WaitIdle();  // the buffer may still be read by an earlier batch's completion
     DestroyBuffer(device_, memexport_readback_);

@@ -75,6 +75,7 @@ struct RendererStats {
   uint32_t skipped = 0;     // draws with nothing to draw (EDRAM mode ignore, empty scissor, no target)
   uint32_t failed = 0;      // draws not drawn (see last_error)
   uint32_t memexports = 0;  // draws whose shaders export to memory
+  uint64_t memexport_bytes = 0;  // the bytes of their streams' ranges sent to the GPU again and read back
   uint32_t translations = 0;
   uint32_t pipelines = 0;
   uint32_t sample_resolves = 0;        // host MSAA: surfaces' samples resolved for a read
