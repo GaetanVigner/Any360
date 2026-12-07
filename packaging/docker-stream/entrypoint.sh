@@ -13,6 +13,10 @@ log() { printf '[any360-stream] %s\n' "$*"; }
 : "${TITLE_NAME:=Any360 title}"
 export XDG_RUNTIME_DIR SUNSHINE_CONFIG_DIR CACHE_DIR
 
+case "$XDG_RUNTIME_DIR" in
+  /run/?*|/tmp/?*) rm -rf "$XDG_RUNTIME_DIR" ;;
+  *) log "WARNING: XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR is not under /run or /tmp; stale sockets are not cleared" ;;
+esac
 mkdir -p "$XDG_RUNTIME_DIR/pulse" "$SUNSHINE_CONFIG_DIR" "$CACHE_DIR/mesa" "$HOME/.config"
 chmod 0700 "$XDG_RUNTIME_DIR"
 ln -sfn "$SUNSHINE_CONFIG_DIR" "$HOME/.config/sunshine"
