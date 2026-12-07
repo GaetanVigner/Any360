@@ -90,6 +90,20 @@ for sock in "$XDG_RUNTIME_DIR"/sway-ipc.*.sock; do
 done
 log "Wayland display: $WAYLAND_DISPLAY"
 
+output_ready=""
+for _ in $(seq 1 100); do
+  if swaymsg -t get_outputs 2>/dev/null | grep -q '"active": true'; then
+    output_ready=1
+    break
+  fi
+  sleep 0.1
+done
+if [ -z "$output_ready" ]; then
+  log "ERROR: sway has no active output after 10 s"
+  exit 1
+fi
+log "sway output:$(swaymsg -p -t get_outputs 2>/dev/null | grep -m1 'Current mode' | sed 's/^ *Current mode://')"
+
 CONF="$SUNSHINE_CONFIG_DIR/sunshine.conf"
 if [ ! -f "$CONF" ]; then
   log "writing default $CONF"
