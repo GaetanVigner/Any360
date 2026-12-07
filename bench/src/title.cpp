@@ -217,7 +217,15 @@ uint32_t XmaCall(PPCContext& ctx, XmaVoices::Import import, std::initializer_lis
   PPCRegister* const r[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
   uint32_t i = 0;
   for (uint32_t v : args) r[i++]->u64 = v;
-  g_title->imports[uint32_t(kXmaFirst) + uint32_t(import)](ctx, g_title->base);
+  const uint32_t index = uint32_t(kXmaFirst) + uint32_t(import);
+  if (g_title->o.call_stats) {
+    const auto start = std::chrono::steady_clock::now();
+    g_title->imports[index](ctx, g_title->base);
+    g_title->call_ns[index].fetch_add(uint64_t((std::chrono::steady_clock::now() - start).count()), std::memory_order_relaxed);
+    g_title->call_count[index].fetch_add(1, std::memory_order_relaxed);
+  } else {
+    g_title->imports[index](ctx, g_title->base);
+  }
   g_title->calls.fetch_add(1, std::memory_order_relaxed);
   return ctx.r3.u32;
 }
