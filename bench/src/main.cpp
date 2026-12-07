@@ -167,6 +167,9 @@ int main(int argc, char** argv) {
   } else if (scene == "kernel") {
     title.city.samples = 1;
     title.kernel = true;
+  } else if (scene == "xdk") {
+    title.city.samples = 1;
+    title.xdk = true;
   } else {
     std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream, jobs, hdr, records)\n", scene.c_str());
     return 2;
@@ -258,6 +261,20 @@ int main(int argc, char** argv) {
     for (uint32_t i = 0; i < KernelCalls::kGroupCount; ++i) {
       std::printf("any360_bench:   %-40s %6.0f calls a frame %7.0f ns a call %8.3f ms a frame\n", KernelCalls::kGroupNames[i],
                   double(k.calls[i]) / kf, k.calls[i] ? double(k.ns[i]) / double(k.calls[i]) : 0.0, double(k.ns[i]) / 1e6 / kf);
+    }
+  }
+  if (title.xdk) {
+    const XdkCalls::Stats& x = result.xdk;
+    const double xf = double(std::max<uint64_t>(1, x.frames));
+    uint64_t calls = 0, ns = 0;
+    for (uint32_t i = 0; i < XdkCalls::kGroupCount; ++i) calls += x.calls[i], ns += x.ns[i];
+    std::printf("any360_bench: xdk: %.0f calls a frame in %.3f ms (all frames), the reference and checks %.3f ms, %llu checks, "
+                "%llu wrong, %llu declined%s%s\n", double(calls) / xf, double(ns) / 1e6 / xf, double(x.check_ns) / 1e6 / xf,
+                (unsigned long long)x.checks, (unsigned long long)x.wrong, (unsigned long long)x.declined,
+                x.wrong ? ", first: " : "", x.first_wrong.c_str());
+    for (uint32_t i = 0; i < XdkCalls::kGroupCount; ++i) {
+      std::printf("any360_bench:   %-40s %6.0f calls a frame %7.0f ns a call %8.3f ms a frame\n", XdkCalls::kGroupNames[i],
+                  double(x.calls[i]) / xf, x.calls[i] ? double(x.ns[i]) / double(x.calls[i]) : 0.0, double(x.ns[i]) / 1e6 / xf);
     }
   }
   const double sf = std::max(1u, result.stream_frames);
@@ -421,6 +438,12 @@ int main(int argc, char** argv) {
     expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
   }
   expect(result.write_faults > 0, "the CPU's texture writes reached the renderer through the write watch");
+  if (title.xdk) {
+    expect(result.xdk.frames == title.frames && result.xdk.checks > 0 && result.xdk.wrong == 0 && result.xdk.declined == 0,
+           "every xdk native answered as its reference (" + std::to_string(result.xdk.wrong) + " of " +
+               std::to_string(result.xdk.checks) + " checks wrong" +
+               (result.xdk.wrong ? ", first: " + result.xdk.first_wrong : std::string()) + ")");
+  }
   if (title.kernel) {
     expect(result.kernel.frames == title.frames && result.kernel.checks > 0 && result.kernel.wrong == 0,
            "every kernel call answered as it must (" + std::to_string(result.kernel.wrong) + " of " +

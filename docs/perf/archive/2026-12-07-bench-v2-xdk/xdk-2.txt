@@ -1,0 +1,18 @@
+﻿any360_bench: load: 7.5 ms from the title's start to its first frame, 172.1 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.581 (d75bbfe, modified)
+any360_bench: scene xdk, 3000 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 703.6 FPS, median 1.37 ms, 10% low 567.5 FPS, 1% low 513.7 FPS, slowest 3.5 ms, 0 over 16.7 ms
+any360_bench: CPU 336% of a core, 42% of the 8 allowed (mask 0xFF); GPU 16% (system), 15% (batches); 2.09 FPS per CPU%, 43.65 FPS per GPU%; private 995 MB (peak 995, 754 before the title)
+any360_bench: ms a frame: title main 0.851, title render 1.421, command processor 0.491, renderer thread 1.421, draws 1.298 (textures 0.135: hash 0.032, load 0.064, staging 0.009; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.402), resolves 0.031, swaps 0.000, GPU 0.215
+any360_bench: a frame: 2482 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 4968 system calls, 64.1 watched writes, 72436 PM4 dwords, 44.9 host allocations (2912 bytes); 801 audio frames, 257 vertical blanks, 0 draws failed
+any360_bench: xdk: 220 calls a frame in 0.006 ms (all frames), the reference and checks 0.093 ms, 63000 checks, 0 wrong, 0 declined
+any360_bench:   memcpy/memmove/memset                        20 calls a frame      64 ns a call    0.001 ms a frame
+any360_bench:   XMemCpy/XMemSet                              15 calls a frame     179 ns a call    0.003 ms a frame
+any360_bench:   str* and toupper/tolower                     49 calls a frame      16 ns a call    0.001 ms a frame
+any360_bench:   wcs* and mbtowc                              10 calls a frame      22 ns a call    0.000 ms a frame
+any360_bench:   _finite/_isnan/_get_exp                      24 calls a frame       3 ns a call    0.000 ms a frame
+any360_bench:   XAPI last error                              16 calls a frame       6 ns a call    0.000 ms a frame
+any360_bench:   D3D resource AddRef/Release                  10 calls a frame      20 ns a call    0.000 ms a frame
+any360_bench:   D3D types, sizes, format blocks              76 calls a frame       3 ns a call    0.000 ms a frame
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.040 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.137, resolves 0.045, sample resolves 0.000, depth resolves 0.000, texture copies 0.013, write-backs 0.012, other 0.004; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 3432b52d86ccb021, audio d690b21f714a3ae8

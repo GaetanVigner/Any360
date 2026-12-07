@@ -106,6 +106,7 @@ struct Title {
   // xma: the voices, rendered by the audio callback until the main thread asks it to stop.
   XmaVoices voices;
   std::atomic<bool> xma_stop{false}, xma_stopped{false}, xma_failed{false};
+  XdkCalls xdk;  // the xdk scene's calls, made by the main thread each frame
   KernelCalls kernel;  // the kernel scene's calls, made by the main thread each frame
   bool kernel_failed = false;
   std::atomic<uint64_t> calls{0};
@@ -977,6 +978,16 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
       return;
     }
   }
+  if (t.o.xdk) {
+    G().Store32(kAllocBase, 0);
+    G().Store32(kAllocSize, XdkCalls::kScratchBytes);
+    Call(ctx, kNtAllocateVirtualMemory, {kAllocBase, kAllocSize, 0x3000, 4, 0});
+    if (!t.xdk.Setup(G(), G().Load32(kAllocBase))) {
+      t.kernel_failed = true;
+      t.finished.store(true, std::memory_order_release);
+      return;
+    }
+  }
   if (t.o.stream && !SetUpStream(ctx)) {
     t.finished.store(true, std::memory_order_release);
     return;
@@ -1050,6 +1061,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
       }
     }
     if (t.o.kernel) t.kernel.Frame(G(), KernelCallsOf(ctx), frame);
+    if (t.o.xdk) t.xdk.Frame(G(), frame);
     const Clock::time_point waiting = Clock::now();
     {
       const Site site(kMainSite, "KeWaitForMultipleObjects(job done events)");
@@ -1239,11 +1251,12 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
     return false;
   }
   if (title.kernel_failed) {
-    error = "the kernel scene's event, mutant, timer or TLS slot were not set up";
+    error = "the kernel scene's event, mutant, timer or TLS slot, or the xdk scene's scratch, were not set up";
     g_title = nullptr;
     return false;
   }
   if (options.kernel) result.kernel = title.kernel.stats();
+  if (options.xdk) result.xdk = title.xdk.stats();
   if (options.jobs) {
     result.jobs_hash = title.jobs_hash;
     result.jobs_reference = JobsReference(uint32_t(title.jobs_done.load() / kJobsPerFrame));

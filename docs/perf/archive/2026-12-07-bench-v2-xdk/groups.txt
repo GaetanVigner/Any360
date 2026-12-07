@@ -1,0 +1,15 @@
+﻿city: CPU 326% of a core, GPU 16% (system), private 998 MB, 4933 system calls a frame, 44.6 host allocations (2793 bytes) a frame, title main 0.815 ms
+xdk: CPU 352% of a core, GPU 17% (system), private 999 MB, 4390 system calls a frame, 44.3 host allocations (2910 bytes) a frame, title main 0.851 ms
+    xdk: 220 calls a frame in 0.006 ms (all frames), the reference and checks 0.091 ms, 63000 checks, 0 wrong, 0 declined
+    xdk: 220 calls a frame in 0.006 ms (all frames), the reference and checks 0.093 ms, 63000 checks, 0 wrong, 0 declined
+    xdk: 220 calls a frame in 0.006 ms (all frames), the reference and checks 0.109 ms, 63000 checks, 0 wrong, 0 declined
+    xdk: 220 calls a frame in 0.005 ms (all frames), the reference and checks 0.089 ms, 63000 checks, 0 wrong, 0 declined
+    xdk: 220 calls a frame in 0.006 ms (all frames), the reference and checks 0.105 ms, 63000 checks, 0 wrong, 0 declined
+  memcpy/memmove/memset                         20 calls      70 ns a call  0.0010 ms a frame  (ns min 62 max 74)
+  XMemCpy/XMemSet                               15 calls     179 ns a call  0.0030 ms a frame  (ns min 170 max 210)
+  str* and toupper/tolower                      49 calls      16 ns a call  0.0010 ms a frame  (ns min 15 max 18)
+  wcs* and mbtowc                               10 calls      22 ns a call  0.0000 ms a frame  (ns min 20 max 25)
+  _finite/_isnan/_get_exp                       24 calls       3 ns a call  0.0000 ms a frame  (ns min 3 max 4)
+  XAPI last error                               16 calls       6 ns a call  0.0000 ms a frame  (ns min 6 max 7)
+  D3D resource AddRef/Release                   10 calls      20 ns a call  0.0000 ms a frame  (ns min 18 max 24)
+  D3D types, sizes, format blocks               76 calls       3 ns a call  0.0000 ms a frame  (ns min 3 max 3)

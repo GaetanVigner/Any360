@@ -11,7 +11,7 @@
 namespace any360::bench {
 
 constexpr std::array<std::string_view, 7> kV1Scenes = {"city", "msaa", "xma", "stream", "jobs", "hdr", "records"};
-constexpr std::array<std::string_view, 3> kV2Scenes = {"exports", "exports-stream", "kernel"};  // besides v1's
+constexpr std::array<std::string_view, 4> kV2Scenes = {"exports", "exports-stream", "kernel", "xdk"};  // besides v1's
 
 // The scenes of bench version `version` (1 or 2), as "a, b, c".
 inline std::string BenchScenes(int version) {
