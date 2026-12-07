@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of the WWE SmackDown vs. Raw 2009 (USA/Europe, default.xex, XDK 2.0.7645) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the game's own code. Evidence (tools/library_ranges.py over titles/svr2009/library_evidence.json): functions with the same instructions in the other titles' library ranges (Mirror's Edge's first, the closest XDK build) and the system calls a window makes. Each range runs from the first to the last proven function of its window. Not carved yet: libpng/zlib (inside the D3DX range's window) and the middleware the image names (Bink, Lua, FMOD).",
+ "_comment": "Named address ranges of the WWE SmackDown vs. Raw 2009 (USA/Europe, default.xex, XDK 2.0.7645) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); middleware = third-party code kept or relinked, never rewritten (Lua 5.1, zlib 1.2.3, libpng 1.2, the GameSpy SDK, FMOD Ex 4.12 with Ogg Vorbis, Bink); everything else is the game's own code. Evidence (tools/library_ranges.py over titles/svr2009/library_evidence.json): functions with the same instructions in the other titles' library ranges (Mirror's Edge's first, the closest XDK build), the system calls a window makes and the strings it refers to (FMOD's source paths, Lua's and libpng's messages, GameSpy's hosts, Bink's header errors). Each range runs from the first to the last proven function of its window. The D3DX range is split around libpng; Lua around the title's file-pack loader and its zlib inflate.",
  "modules": [
   {
    "start": "0x8224B808",
@@ -12,6 +12,24 @@
    "end": "0x8226F200",
    "name": "XDK D3D runtime",
    "kind": "library"
+  },
+  {
+   "start": "0x8244C580",
+   "end": "0x8244F5C0",
+   "name": "Lua 5.1 (API, auxiliary library, base library)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82455618",
+   "end": "0x82456EC0",
+   "name": "zlib 1.2.3 (inflate, for the title's file packs)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82458078",
+   "end": "0x8246C5B8",
+   "name": "Lua 5.1 (VM, parser, standard libraries)",
+   "kind": "middleware"
   },
   {
    "start": "0x8257C370",
@@ -27,9 +45,33 @@
   },
   {
    "start": "0x825A4790",
+   "end": "0x825BD8D0",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x825BD8F8",
+   "end": "0x825D2F90",
+   "name": "libpng 1.2 and zlib 1.2.3",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x825D2F90",
    "end": "0x825EF420",
    "name": "XDK D3DX and XGraphics (shader compiler)",
    "kind": "library"
+  },
+  {
+   "start": "0x82654A40",
+   "end": "0x82695390",
+   "name": "GameSpy SDK (GP, Sake, competition, transport)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x8269D730",
+   "end": "0x82749300",
+   "name": "FMOD Ex 4.12 (with Ogg Vorbis)",
+   "kind": "middleware"
   },
   {
    "start": "0x82756FD0",
@@ -42,6 +84,12 @@
    "end": "0x8278C730",
    "name": "XDK Xbox Live and voice (XOnline, XHV)",
    "kind": "library"
+  },
+  {
+   "start": "0x82790568",
+   "end": "0x8279E758",
+   "name": "Bink video",
+   "kind": "middleware"
   }
  ]
 }
