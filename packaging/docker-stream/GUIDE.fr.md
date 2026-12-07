@@ -362,8 +362,9 @@ following libraries: [libavahi-common.so.3...]` (pas de découverte automatique,
 ### Manette
 
 La manette se branche sur le **client**. Moonlight la transmet à Sunshine, qui crée une manette virtuelle de type Xbox
-sur le NAS ; le jeu la voit comme une manette Xbox 360. Le **clavier et la souris** de Moonlight ne sont pas transmis au
-jeu dans cette version du conteneur : il faut une manette.
+sur le NAS ; le jeu la voit comme une manette Xbox 360. Le **clavier et la souris** de Moonlight passent par sway
+(backend libinput) jusqu'à la fenêtre du jeu ; les logs du conteneur indiquent `starting sway (backends
+headless,libinput, ...)`. Une manette reste le plus confortable.
 
 ## 9. Dépannage
 

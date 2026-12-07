@@ -67,8 +67,11 @@ seat * hide_cursor 2000
 for_window [all] fullscreen enable
 EOF
 
-log "starting sway (headless, ${STREAM_WIDTH}x${STREAM_HEIGHT}@${STREAM_REFRESH}, renderer $WLR_RENDERER)"
-WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1 \
+if [ -z "${SWAY_BACKENDS:-}" ]; then
+  if [ -e /dev/uinput ]; then SWAY_BACKENDS=headless,libinput; else SWAY_BACKENDS=headless; fi
+fi
+log "starting sway (backends $SWAY_BACKENDS, ${STREAM_WIDTH}x${STREAM_HEIGHT}@${STREAM_REFRESH}, renderer $WLR_RENDERER)"
+WLR_BACKENDS="$SWAY_BACKENDS" LIBSEAT_BACKEND="${LIBSEAT_BACKEND:-noop}" WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1 \
   sway --unsupported-gpu -c "$SWAY_CONFIG" &
 pids+=($!)
 

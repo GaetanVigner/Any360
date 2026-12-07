@@ -35,8 +35,9 @@ compose file deploys Crackdown; any title built on the ReXGlue runtime / Any360 
 - Moonlight's virtual gamepads are created by the host kernel, so they appear in the host's `/dev/input`. The compose
   mounts `/dev/input` and `/run/udev` (read-only) and allows input devices (`c 13:* rmw`). `SDL_NO_UDEV=1` makes SDL
   scan `/dev/input` itself instead of asking udev.
-- Keyboard and mouse from Moonlight are not delivered: the compositor has no input backend (sway's libinput backend
-  needs a seat). Titles are played with a gamepad.
+- Keyboard and mouse from Moonlight reach the title through sway's libinput backend, which reads the virtual devices
+  Sunshine creates in the host's `/dev/input`; libseat's `noop` backend lets sway (root) open them without a seat
+  manager. Without `/dev/uinput` sway runs headless only. `SWAY_BACKENDS` overrides the choice.
 - The ReXGlue runtime keeps the guest's memory in a sparse shared memory file in `/dev/shm` (`xenia_memory_*`, 4.5 GB
   of address space, the touched part counted in the container's memory). Docker's default 64 MB `/dev/shm` ends the
   title with SIGBUS at its first frames, so the compose sets `shm_size: 2g`. A file left behind by a title that was
