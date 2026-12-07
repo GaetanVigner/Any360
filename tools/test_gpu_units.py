@@ -1,5 +1,6 @@
 """Tests for tools/gpu_units.py and native_roadmap.merge_gpu_usage: python -m unittest discover -s tools -p "test_*.py"."""
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -50,6 +51,28 @@ class MergeUsage(unittest.TestCase):
     def test_empty_old_file(self):
         new = {'_comment': 'c', 'titles': ['a'], 'units': {'u1': {'a': 1}}}
         self.assertEqual(native_roadmap.merge_gpu_usage({}, new)['units'], {'u1': {'a': 1}})
+
+
+class UsageFromFeatures(unittest.TestCase):
+    def usage(self, lines):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 't-1.txt').write_text(''.join(line + '\n' for line in lines), encoding='utf-8')
+            return native_roadmap.gpu_usage_from_features(folder)['units']
+
+    def test_resolve_dest_format_does_not_source_a_grey_unit(self):
+        units = self.usage(['feature: resolve source 0 msaa 0 dest format 0 endian 0 exp bias 0 clear 0 x75'])
+        self.assertNotIn('texture formats:k_1_REVERSE', units)
+        with mock.patch.object(gpu_units, 'measured_uses', return_value=units):
+            rows = {row['id']: row for row in gpu_units.build()}
+        self.assertEqual(rows['texture formats:k_1_REVERSE']['state'], 'nosource')
+
+    def test_fetch_still_sources_a_grey_unit(self):
+        units = self.usage(['feature: ps texture format 0 dim 1 tiled 0 signs 0 exp 0 packed 1 x3'])
+        self.assertEqual(units['texture formats:k_1_REVERSE'], {'t': 3})
+
+    def test_resolve_dest_format_counts_for_a_sourced_unit(self):
+        units = self.usage(['feature: resolve source 0 msaa 0 dest format 6 endian 0 exp bias 0 clear 0 x4'])
+        self.assertEqual(units['texture formats:k_8_8_8_8'], {'t': 4})
 
 
 if __name__ == '__main__':

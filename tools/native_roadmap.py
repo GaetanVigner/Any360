@@ -23,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+import gpu_units  # noqa: E402
 import inventory  # noqa: E402
 import ppc_translate  # noqa: E402
 DB = ROOT / 'db'
@@ -90,7 +91,12 @@ def gpu_usage_from_features(folder):
                                     (VERTEX, 'vertex formats'), (PRIMITIVE, 'primitive types')):
                 m = pattern.match(line)
                 if m and int(m.group(1)) in by_value[family]:
-                    usage[by_value[family][int(m.group(1))]][title] += int(m.group(2))
+                    unit = by_value[family][int(m.group(1))]
+                    # A resolve's destination format is not a use of the texture format: a dest format field left at
+                    # 0 is not a sampled k_1_REVERSE. Only fetches, vertex formats and primitives source a grey unit.
+                    if pattern is RESOLVE_FORMAT and unit in gpu_units.NO_SOURCE:
+                        continue
+                    usage[unit][title] += int(m.group(2))
             m = TESSELLATION.match(line)
             if m and 'tessellation' in by_name:
                 usage[by_name['tessellation']][title] += int(m.group(1))

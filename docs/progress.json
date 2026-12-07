@@ -1,5 +1,5 @@
 {
- "date": "2026-12-03",
+ "date": "2026-12-07",
  "reference": {
   "sdk": "ReXGlue",
   "version": "0.8.0"
@@ -84,10 +84,13 @@
     "XAPI (Win32 layer over the kernel and XAM)": 348,
     "kernel import thunks": 96
    },
+   "splitsecond": {
+    "XDK D3D runtime (SPLITSECOND1.DLL)": 600,
+    "C runtime (SPLITSECOND1.DLL)": 354
+   },
    "svr2009": {},
    "sonic06": {},
-   "tdu": {},
-   "splitsecond": {}
+   "tdu": {}
   }
  },
  "gpu": {
@@ -198,6 +201,22 @@
    "mvp_sites": 4635,
    "mvp_sites_native": 4635
   },
+  "splitsecond": {
+   "imports": 245,
+   "imports_native": 244,
+   "mvp_total": 223,
+   "mvp_native": 222,
+   "mnemonics": 355,
+   "instructions": 3481403,
+   "sdk": "0.10.0",
+   "unnamed_library_functions": 954,
+   "source": "",
+   "description": "",
+   "sites": 4930,
+   "sites_native": 4926,
+   "mvp_sites": 4872,
+   "mvp_sites_native": 4868
+  },
   "svr2009": {
    "imports": 267,
    "imports_native": 266,
@@ -237,22 +256,6 @@
    "unnamed_library_functions": 0,
    "source": "https://github.com/testdriveupgrade/TDURecomp",
    "description": "Test Drive Unlimited, TDURecomp (XenonRecomp fork; its own minimal kernel)"
-  },
-  "splitsecond": {
-   "imports": 245,
-   "imports_native": 244,
-   "mvp_total": 223,
-   "mvp_native": 222,
-   "mnemonics": 355,
-   "instructions": 3479047,
-   "sdk": "0.10.0",
-   "unnamed_library_functions": 0,
-   "source": "",
-   "description": "",
-   "sites": 4904,
-   "sites_native": 4900,
-   "mvp_sites": 4846,
-   "mvp_sites_native": 4842
   }
  },
  "toolkit": {

@@ -1,6 +1,6 @@
 {
  "name": "splitsecond",
- "date": "2026-12-03",
+ "date": "2026-12-07",
  "sdk": {
   "path": "F:\\Split-Second\\rexglue-sdk-src",
   "version": "0.10.0",
@@ -1487,109 +1487,109 @@
   {
    "mnemonic": "lwz",
    "id": "PPC_INST_LWZ",
-   "count": 409817,
+   "count": 410351,
    "state": "handled"
   },
   {
    "mnemonic": "addi",
    "id": "PPC_INST_ADDI",
-   "count": 367832,
+   "count": 368045,
    "state": "handled"
   },
   {
    "mnemonic": "mr",
    "id": "PPC_INST_MR",
-   "count": 296042,
+   "count": 296204,
    "state": "handled"
   },
   {
    "mnemonic": "bl",
    "id": "PPC_INST_BL",
-   "count": 216061,
+   "count": 216136,
    "state": "handled"
   },
   {
    "mnemonic": "stw",
    "id": "PPC_INST_STW",
-   "count": 209916,
+   "count": 210096,
    "state": "handled"
   },
   {
    "mnemonic": "li",
    "id": "PPC_INST_LI",
-   "count": 204471,
+   "count": 204590,
    "state": "handled"
   },
   {
    "mnemonic": "cmplwi",
    "id": "PPC_INST_CMPLWI",
-   "count": 126366,
+   "count": 126458,
    "state": "handled"
   },
   {
    "mnemonic": "beq",
    "id": "PPC_INST_BEQ",
-   "count": 117825,
+   "count": 117899,
    "state": "handled"
   },
   {
    "mnemonic": "lis",
    "id": "PPC_INST_LIS",
-   "count": 104752,
+   "count": 104857,
    "state": "handled"
   },
   {
    "mnemonic": "b",
    "id": "PPC_INST_B",
-   "count": 87653,
+   "count": 87786,
    "state": "handled"
   },
   {
    "mnemonic": "bne",
    "id": "PPC_INST_BNE",
-   "count": 81779,
+   "count": 81851,
    "state": "handled"
   },
   {
    "mnemonic": "rlwinm",
    "id": "PPC_INST_RLWINM",
-   "count": 76053,
+   "count": 76096,
    "state": "handled"
   },
   {
    "mnemonic": "lfs",
    "id": "PPC_INST_LFS",
-   "count": 74529,
+   "count": 74531,
    "state": "handled"
   },
   {
    "mnemonic": "stfs",
    "id": "PPC_INST_STFS",
-   "count": 60247,
+   "count": 60248,
    "state": "handled"
   },
   {
    "mnemonic": "cmpwi",
    "id": "PPC_INST_CMPWI",
-   "count": 58502,
+   "count": 58532,
    "state": "handled"
   },
   {
    "mnemonic": "add",
    "id": "PPC_INST_ADD",
-   "count": 46511,
+   "count": 46544,
    "state": "handled"
   },
   {
    "mnemonic": "stwu",
    "id": "PPC_INST_STWU",
-   "count": 45496,
+   "count": 45497,
    "state": "handled"
   },
   {
    "mnemonic": "blr",
    "id": "PPC_INST_BLR",
-   "count": 42679,
+   "count": 42718,
    "state": "handled"
   },
   {
@@ -1601,37 +1601,37 @@
   {
    "mnemonic": "std",
    "id": "PPC_INST_STD",
-   "count": 37961,
+   "count": 37966,
    "state": "handled"
   },
   {
    "mnemonic": "mtctr",
    "id": "PPC_INST_MTCTR",
-   "count": 35575,
+   "count": 35651,
    "state": "handled"
   },
   {
    "mnemonic": "cmplw",
    "id": "PPC_INST_CMPLW",
-   "count": 34395,
+   "count": 34433,
    "state": "handled"
   },
   {
    "mnemonic": "ld",
    "id": "PPC_INST_LD",
-   "count": 33244,
+   "count": 33262,
    "state": "handled"
   },
   {
    "mnemonic": "lbz",
    "id": "PPC_INST_LBZ",
-   "count": 32645,
+   "count": 32655,
    "state": "handled"
   },
   {
    "mnemonic": "clrlwi",
    "id": "PPC_INST_CLRLWI",
-   "count": 31096,
+   "count": 31099,
    "state": "handled"
   },
   {
@@ -1643,19 +1643,19 @@
   {
    "mnemonic": "stb",
    "id": "PPC_INST_STB",
-   "count": 28817,
+   "count": 28827,
    "state": "handled"
   },
   {
    "mnemonic": "blt",
    "id": "PPC_INST_BLT",
-   "count": 28639,
+   "count": 28651,
    "state": "handled"
   },
   {
    "mnemonic": "bctrl",
    "id": "PPC_INST_BCTRL",
-   "count": 26269,
+   "count": 26284,
    "state": "handled"
   },
   {
@@ -1667,7 +1667,7 @@
   {
    "mnemonic": "mtlr",
    "id": "PPC_INST_MTLR",
-   "count": 22572,
+   "count": 22584,
    "state": "handled"
   },
   {
@@ -1679,7 +1679,7 @@
   {
    "mnemonic": "ble",
    "id": "PPC_INST_BLE",
-   "count": 19249,
+   "count": 19259,
    "state": "handled"
   },
   {
@@ -1691,19 +1691,19 @@
   {
    "mnemonic": "bge",
    "id": "PPC_INST_BGE",
-   "count": 17018,
+   "count": 17025,
    "state": "handled"
   },
   {
    "mnemonic": "lfd",
    "id": "PPC_INST_LFD",
-   "count": 15354,
+   "count": 15355,
    "state": "handled"
   },
   {
    "mnemonic": "subf",
    "id": "PPC_INST_SUBF",
-   "count": 14531,
+   "count": 14538,
    "state": "handled"
   },
   {
@@ -1715,13 +1715,13 @@
   {
    "mnemonic": "cmpw",
    "id": "PPC_INST_CMPW",
-   "count": 13963,
+   "count": 13966,
    "state": "handled"
   },
   {
    "mnemonic": "ori",
    "id": "PPC_INST_ORI",
-   "count": 13654,
+   "count": 13705,
    "state": "handled"
   },
   {
@@ -1733,7 +1733,7 @@
   {
    "mnemonic": "lhz",
    "id": "PPC_INST_LHZ",
-   "count": 11520,
+   "count": 11531,
    "state": "handled"
   },
   {
@@ -1745,7 +1745,7 @@
   {
    "mnemonic": "bgt",
    "id": "PPC_INST_BGT",
-   "count": 8145,
+   "count": 8149,
    "state": "handled"
   },
   {
@@ -1757,25 +1757,25 @@
   {
    "mnemonic": "sth",
    "id": "PPC_INST_STH",
-   "count": 7591,
+   "count": 7605,
    "state": "handled"
   },
   {
    "mnemonic": "rotlwi",
    "id": "PPC_INST_ROTLWI",
-   "count": 7362,
+   "count": 7367,
    "state": "handled"
   },
   {
    "mnemonic": "bdnz",
    "id": "PPC_INST_BDNZ",
-   "count": 7241,
+   "count": 7248,
    "state": "handled"
   },
   {
    "mnemonic": "rlwinm.",
    "id": "PPC_INST_RLWINM",
-   "count": 7146,
+   "count": 7174,
    "state": "handled"
   },
   {
@@ -1799,13 +1799,13 @@
   {
    "mnemonic": "clrlwi.",
    "id": "PPC_INST_CLRLWI",
-   "count": 6785,
+   "count": 6789,
    "state": "handled"
   },
   {
    "mnemonic": "frsp",
    "id": "PPC_INST_FRSP",
-   "count": 6534,
+   "count": 6535,
    "state": "handled"
   },
   {
@@ -1817,19 +1817,19 @@
   {
    "mnemonic": "or",
    "id": "PPC_INST_OR",
-   "count": 6195,
+   "count": 6196,
    "state": "handled"
   },
   {
    "mnemonic": "and",
    "id": "PPC_INST_AND",
-   "count": 5580,
+   "count": 5583,
    "state": "handled"
   },
   {
    "mnemonic": "fcfid",
    "id": "PPC_INST_FCFID",
-   "count": 5505,
+   "count": 5506,
    "state": "handled"
   },
   {
@@ -1841,7 +1841,7 @@
   {
    "mnemonic": "rlwimi",
    "id": "PPC_INST_RLWIMI",
-   "count": 5250,
+   "count": 5252,
    "state": "handled"
   },
   {
@@ -1871,7 +1871,7 @@
   {
    "mnemonic": "extsw",
    "id": "PPC_INST_EXTSW",
-   "count": 4060,
+   "count": 4062,
    "state": "handled"
   },
   {
@@ -1937,7 +1937,7 @@
   {
    "mnemonic": "mr.",
    "id": "PPC_INST_MR",
-   "count": 2644,
+   "count": 2648,
    "state": "handled"
   },
   {
@@ -1961,13 +1961,13 @@
   {
    "mnemonic": "cntlzw",
    "id": "PPC_INST_CNTLZW",
-   "count": 2205,
+   "count": 2206,
    "state": "handled"
   },
   {
    "mnemonic": "beqlr",
    "id": "PPC_INST_BEQLR",
-   "count": 2095,
+   "count": 2098,
    "state": "handled"
   },
   {
@@ -1995,15 +1995,15 @@
    "state": "handled"
   },
   {
-   "mnemonic": "srw",
-   "id": "PPC_INST_SRW",
-   "count": 1762,
+   "mnemonic": "xor",
+   "id": "PPC_INST_XOR",
+   "count": 1765,
    "state": "handled"
   },
   {
-   "mnemonic": "xor",
-   "id": "PPC_INST_XOR",
-   "count": 1756,
+   "mnemonic": "srw",
+   "id": "PPC_INST_SRW",
+   "count": 1762,
    "state": "handled"
   },
   {
@@ -2021,7 +2021,7 @@
   {
    "mnemonic": "oris",
    "id": "PPC_INST_ORIS",
-   "count": 1698,
+   "count": 1701,
    "state": "handled"
   },
   {
@@ -2045,7 +2045,7 @@
   {
    "mnemonic": "bdzf",
    "id": "PPC_INST_BDZF",
-   "count": 1598,
+   "count": 1603,
    "state": "handled"
   },
   {
@@ -2063,7 +2063,7 @@
   {
    "mnemonic": "bctr",
    "id": "PPC_INST_BCTR",
-   "count": 1463,
+   "count": 1516,
    "state": "handled"
   },
   {
@@ -2081,7 +2081,7 @@
   {
    "mnemonic": "addis",
    "id": "PPC_INST_ADDIS",
-   "count": 1411,
+   "count": 1414,
    "state": "handled"
   },
   {
@@ -2099,7 +2099,7 @@
   {
    "mnemonic": "divwu",
    "id": "PPC_INST_DIVWU",
-   "count": 1235,
+   "count": 1237,
    "state": "handled"
   },
   {
@@ -2195,7 +2195,7 @@
   {
    "mnemonic": "twllei",
    "id": "PPC_INST_TWLLEI",
-   "count": 844,
+   "count": 846,
    "state": "handled"
   },
   {
@@ -2387,7 +2387,7 @@
   {
    "mnemonic": "andi.",
    "id": "PPC_INST_ANDI",
-   "count": 388,
+   "count": 390,
    "state": "handled"
   },
   {
@@ -3618,18 +3618,18 @@
  "unknown_tokens": {},
  "unimplemented_markers": {},
  "functions": {
-  "total": 62135,
+  "total": 62308,
   "hooked": 0,
   "sources": 229,
   "hooked_addresses": []
  },
  "families": {
-  "load / store / cache": 1164671,
-  "integer": 954174,
-  "branch / trap": 663037,
-  "floating point": 260304,
-  "compare / CR": 234417,
-  "system": 102596,
+  "load / store / cache": 1165678,
+  "integer": 954755,
+  "branch / trap": 663548,
+  "floating point": 260310,
+  "compare / CR": 234580,
+  "system": 102684,
   "VMX / VMX128": 99848
  }
 }

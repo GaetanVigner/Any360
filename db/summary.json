@@ -75,9 +75,9 @@
    "mvp_total": 223,
    "mvp_native": 222,
    "mnemonics": 355,
-   "instructions": 3479047,
+   "instructions": 3481403,
    "sdk": "0.10.0",
-   "unnamed_library_functions": 0,
+   "unnamed_library_functions": 954,
    "source": "",
    "description": "",
    "sites": 4930,
@@ -184,7 +184,10 @@
     "XAPI (Win32 layer over the kernel and XAM)": 348,
     "kernel import thunks": 96
    },
-   "splitsecond": {},
+   "splitsecond": {
+    "XDK D3D runtime (SPLITSECOND1.DLL)": 600,
+    "C runtime (SPLITSECOND1.DLL)": 354
+   },
    "svr2009": {},
    "sonic06": {},
    "tdu": {}

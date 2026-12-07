@@ -49,10 +49,19 @@ def load(title):
         sys.exit(f'no {path}: describe the title first (see the module docstring)')
     cfg = json.loads(path.read_text(encoding='utf-8'))
     cfg['title'] = title
-    for key in ('image', 'xex', 'generated', 'port_src', 'golden', 'project_dir', 'decomp_dir', 'ghidra'):
+    for key in ('image', 'xex', 'port_src', 'golden', 'project_dir', 'decomp_dir', 'ghidra'):
         if key in cfg:
             cfg[key] = Path(os.path.expandvars(cfg[key]))
+    # "generated": one folder, or a list of them for a title made of several code modules (a XEX and its DLLs).
+    if 'generated' in cfg:
+        generated = cfg['generated'] if isinstance(cfg['generated'], list) else [cfg['generated']]
+        cfg['generated'] = [Path(os.path.expandvars(g)) for g in generated]
     return cfg
+
+
+def generated_files(cfg, pattern):
+    """The files matching `pattern` in every generated folder of the title, folder by folder."""
+    return [path for folder in cfg['generated'] for path in sorted(folder.glob(pattern))]
 
 
 def run(cmd, **kw):
@@ -71,10 +80,10 @@ def headless(cfg):
 # --- steps ---------------------------------------------------------------------------------------------------------
 
 def step_inventory(cfg, args):
-    run([PYTHON, '-I', TOOLS / 'inventory.py', '--name', cfg['title'], '--generated', cfg['generated'],
+    run([PYTHON, '-I', TOOLS / 'inventory.py', '--name', cfg['title'], '--generated', *cfg['generated'],
          '--port-src', cfg['port_src']] + (['--golden', cfg['golden']] if cfg.get('golden') else []))
     if cfg.get('sdk'):
-        run([PYTHON, '-I', TOOLS / 'coverage.py', '--name', cfg['title'], '--generated', cfg['generated'],
+        run([PYTHON, '-I', TOOLS / 'coverage.py', '--name', cfg['title'], '--generated', *cfg['generated'],
              '--sdk', cfg['sdk'], '--port-src', cfg['port_src']])
 
 
@@ -90,12 +99,12 @@ def functions_file(cfg):
     cfg['project_dir'].mkdir(parents=True, exist_ok=True)
     out = cfg['project_dir'] / 'functions.txt'
     addresses = set()
-    for path in cfg['generated'].glob('*_recomp.*.cpp'):
+    for path in generated_files(cfg, '*_recomp.*.cpp'):
         addresses |= {int(a, 16) for a in re.findall(r'DEFINE_REX_FUNC\(sub_([0-9A-Fa-f]{8})\)', path.read_text(encoding='utf-8', errors='replace'))}
     # Call targets that are not functions of the generated code: the XDK's register save/restore helpers
     # (__savegprlr_N, __restfpr_N...), which the codegen emits as helper calls. Seeded as returning functions.
     helpers = set()
-    for path in cfg['generated'].glob('*_recomp.*.cpp'):
+    for path in generated_files(cfg, '*_recomp.*.cpp'):
         helpers |= {int(a, 16) for a in re.findall(r'// bl 0x([0-9a-fA-F]{8})', path.read_text(encoding='utf-8', errors='replace'))}
     helpers -= addresses
     out.write_text(''.join(f'{a:08X} sub_{a:08X}\n' for a in sorted(addresses))
@@ -160,7 +169,7 @@ def step_select(cfg, args):
         (ROOT / 'titles' / cfg['title'] / 'modules.json').read_text(encoding='utf-8'))['modules']] \
         if (ROOT / 'titles' / cfg['title'] / 'modules.json').exists() else []
     candidates = []
-    for path in sorted(cfg['generated'].glob('*_recomp.*.cpp')):
+    for path in generated_files(cfg, '*_recomp.*.cpp'):
         text = path.read_text(encoding='utf-8', errors='replace')
         starts = [(m.start(), m.group(1)) for m in func.finditer(text)]
         for i, (start, address) in enumerate(starts):

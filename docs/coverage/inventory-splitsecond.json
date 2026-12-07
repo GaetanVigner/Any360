@@ -1,0 +1,70 @@
+{
+ "name": "splitsecond",
+ "date": "2026-12-07",
+ "functions": 62308,
+ "instructions": 3481403,
+ "native": 0,
+ "verified": 0,
+ "library": 954,
+ "modules": {
+  "SPLITSECOND1.DLL (the game)": {
+   "kind": "game",
+   "functions": 56728,
+   "instructions": 3175119,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "SKIPPER.DLL": {
+   "kind": "game",
+   "functions": 4430,
+   "instructions": 248271,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK D3D runtime (SPLITSECOND1.DLL)": {
+   "kind": "library",
+   "functions": 600,
+   "instructions": 30681,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "C runtime (SPLITSECOND1.DLL)": {
+   "kind": "library",
+   "functions": 354,
+   "instructions": 18439,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "DEFAULT.XEX (the loader)": {
+   "kind": "game",
+   "functions": 196,
+   "instructions": 8893,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  }
+ },
+ "translated": [],
+ "translated_by_file": {},
+ "imports": {
+  "total": 245,
+  "by_state": {
+   "implemented": 224,
+   "stub": 21
+  },
+  "by_library": {
+   "xam": {
+    "implemented": 84,
+    "stub": 15
+   },
+   "xboxkrnl": {
+    "implemented": 140,
+    "stub": 6
+   }
+  }
+ }
+}
