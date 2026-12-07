@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "city.h"
+#include "kernel_calls.h"
 
 namespace any360::bench {
 
@@ -30,6 +31,7 @@ struct TitleOptions {
   // The jobs scene: a job system beside the city (job_workers threads, a timer thread); call_stats: every system
   // call counted and timed (on in the jobs scene).
   bool jobs = false, call_stats = false;
+  bool kernel = false;  // the kernel scene (bench v2): the titles' kernel calls the city never makes (kernel_calls.h)
   uint32_t job_workers = 4;
   std::string cache;
   std::function<void()> on_measure;
@@ -77,6 +79,7 @@ struct TitleResult {
     uint64_t count, ns;
   };
   std::vector<CallStat> calls;  // call_stats: every system call made, its count and ns in all
+  KernelCalls::Stats kernel;    // the kernel scene: its calls and their time by group, its checks
   bool stream_pack_made = false;
 };
 

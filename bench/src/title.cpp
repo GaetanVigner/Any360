@@ -27,6 +27,7 @@
 #include "gpu.h"
 #include "guest_space.h"
 #include "xma_voices.h"
+#include "kernel_calls.h"
 #if ANY360_BENCH_XMA
 #include "any360/sys/xma.h"
 #endif
@@ -84,7 +85,7 @@ enum : uint32_t {
   kJobTimer = kData + 0x5324, kJobTls = kData + 0x5328, kJobTimerDue = kData + 0x5330, kJobTimerLimit = kData + 0x5338,
   kJobDelay = kData + 0x5340, kJobHandles = kData + 0x5360, kJobAlloc = kData + 0x5400, kJobResults = kData + 0x5500,
 };
-constexpr uint32_t kMaxImports = 96;
+constexpr uint32_t kMaxImports = 128;
 
 struct Title {
   std::chrono::steady_clock::time_point started{}, first_frame{}, measured{};
@@ -104,6 +105,8 @@ struct Title {
   // xma: the voices, rendered by the audio callback until the main thread asks it to stop.
   XmaVoices voices;
   std::atomic<bool> xma_stop{false}, xma_stopped{false}, xma_failed{false};
+  KernelCalls kernel;  // the kernel scene's calls, made by the main thread each frame
+  bool kernel_failed = false;
   std::atomic<uint64_t> calls{0};
   uint64_t pm4_hash = 0xCBF29CE484222325ull, pm4_dwords = 0;
   double main_ns = 0, render_ns = 0;
@@ -168,7 +171,8 @@ enum Import : uint32_t {
   kExInitializeReadWriteLock, kExAcquireReadWriteLockShared, kExAcquireReadWriteLockExclusive, kExReleaseReadWriteLock,
   kKeTlsAlloc, kKeTlsGetValue, kKeTlsSetValue, kExAllocatePool, kExFreePool, kNtCreateTimer, kNtSetTimerEx,
   kNtCreateSemaphore, kNtReleaseSemaphore, kXmaFirst,
-  kImportCount = kXmaFirst + XmaVoices::kImportCount
+  kKernelFirst = kXmaFirst + XmaVoices::kImportCount,
+  kImportCount = kKernelFirst + KernelCalls::kImportCount
 };
 const char* const kImportNames[kXmaFirst] = {
     "NtAllocateVirtualMemory", "NtFreeVirtualMemory", "MmAllocatePhysicalMemoryEx", "MmGetPhysicalAddress", "ExCreateThread",
@@ -185,7 +189,11 @@ const char* const kImportNames[kXmaFirst] = {
     "KeTlsAlloc", "KeTlsGetValue", "KeTlsSetValue", "ExAllocatePool", "ExFreePool", "NtCreateTimer", "NtSetTimerEx",
     "NtCreateSemaphore", "NtReleaseSemaphore"};
 static_assert(kImportCount <= kMaxImports);
-const char* ImportName(uint32_t i) { return i < kXmaFirst ? kImportNames[i] : XmaVoices::kImportNames[i - kXmaFirst]; }
+const char* ImportName(uint32_t i) {
+  return i < kXmaFirst      ? kImportNames[i]
+         : i < kKernelFirst ? XmaVoices::kImportNames[i - kXmaFirst]
+                            : KernelCalls::kImportNames[i - kKernelFirst];
+}
 
 sys::Guest G() { return sys::Guest{g_title->base}; }
 
@@ -228,6 +236,24 @@ uint32_t XmaCall(PPCContext& ctx, XmaVoices::Import import, std::initializer_lis
   }
   g_title->calls.fetch_add(1, std::memory_order_relaxed);
   return ctx.r3.u32;
+}
+KernelCalls::Call KernelCallsOf(PPCContext& ctx) {
+  return [&ctx](KernelCalls::Import import, std::initializer_list<uint32_t> args) {
+    PPCRegister* const r[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
+    uint32_t i = 0;
+    for (uint32_t v : args) r[i++]->u64 = v;
+    const uint32_t index = uint32_t(kKernelFirst) + uint32_t(import);
+    if (g_title->o.call_stats) {
+      const auto start = std::chrono::steady_clock::now();
+      g_title->imports[index](ctx, g_title->base);
+      g_title->call_ns[index].fetch_add(uint64_t((std::chrono::steady_clock::now() - start).count()), std::memory_order_relaxed);
+      g_title->call_count[index].fetch_add(1, std::memory_order_relaxed);
+    } else {
+      g_title->imports[index](ctx, g_title->base);
+    }
+    g_title->calls.fetch_add(1, std::memory_order_relaxed);
+    return ctx.r3.u32;
+  };
 }
 XmaVoices::Call XmaCalls(PPCContext& ctx) {
   return [&ctx](XmaVoices::Import import, std::initializer_list<uint32_t> args) { return XmaCall(ctx, import, args); };
@@ -812,6 +838,16 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   t.city.Build(t.mem);
   Trace("built", 0);
   if (t.o.jobs) SetUpJobs(ctx);
+  if (t.o.kernel) {
+    G().Store32(kAllocBase, 0);
+    G().Store32(kAllocSize, 0x10000);
+    Call(ctx, kNtAllocateVirtualMemory, {kAllocBase, kAllocSize, 0x3000, 4, 0});
+    if (!t.kernel.Setup(G(), KernelCallsOf(ctx), G().Load32(kAllocBase))) {
+      t.kernel_failed = true;
+      t.finished.store(true, std::memory_order_release);
+      return;
+    }
+  }
   if (t.o.stream && !SetUpStream(ctx)) {
     t.finished.store(true, std::memory_order_release);
     return;
@@ -884,6 +920,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
         Call(ctx, kNtFreeVirtualMemory, {kAllocBase, kAllocSize, 0x8000, 0});
       }
     }
+    if (t.o.kernel) t.kernel.Frame(G(), KernelCallsOf(ctx), frame);
     const Clock::time_point waiting = Clock::now();
     {
       const Site site(kMainSite, "KeWaitForMultipleObjects(job done events)");
@@ -904,6 +941,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     }
   }
   if (t.o.jobs) StopJobs(ctx);
+  if (t.o.kernel) t.kernel.Release(G(), KernelCallsOf(ctx));
   t.stop.store(true, std::memory_order_release);
   for (uint32_t w = 0; w < t.o.workers; ++w) Call(ctx, kKeSetEvent, {kEvJobStart + 16 * w, 1, 0});
   Call(ctx, kKeReleaseSemaphore, {kSemQueued, 1, 1, 0});
@@ -1071,6 +1109,12 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
     g_title = nullptr;
     return false;
   }
+  if (title.kernel_failed) {
+    error = "the kernel scene's event, mutant, timer or TLS slot were not set up";
+    g_title = nullptr;
+    return false;
+  }
+  if (options.kernel) result.kernel = title.kernel.stats();
   if (options.jobs) {
     result.jobs_hash = title.jobs_hash;
     result.jobs_reference = JobsReference(uint32_t(title.jobs_done.load() / kJobsPerFrame));
@@ -1083,7 +1127,15 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   }
   if (options.call_stats) {
     for (uint32_t i = 0; i < kImportCount; ++i) {
-      if (const uint64_t n = title.call_count[i].load()) result.calls.push_back({ImportName(i), n, title.call_ns[i].load()});
+      const uint64_t n = title.call_count[i].load();
+      if (!n) continue;
+      auto same = std::find_if(result.calls.begin(), result.calls.end(),
+                               [&](const TitleResult::CallStat& c) { return !std::strcmp(c.name, ImportName(i)); });
+      if (same != result.calls.end()) {
+        same->count += n, same->ns += title.call_ns[i].load();
+      } else {
+        result.calls.push_back({ImportName(i), n, title.call_ns[i].load()});
+      }
     }
   }
   if (options.stream) {

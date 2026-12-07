@@ -158,6 +158,9 @@ int main(int argc, char** argv) {
     title.city.samples = 1;
     title.xma = true;
     title.audio_hash_frames = 256;
+  } else if (scene == "kernel") {
+    title.city.samples = 1;
+    title.kernel = true;
   } else {
     std::printf("any360_bench: unknown scene %s (scenes: city, msaa, xma, stream, jobs, hdr, records)\n", scene.c_str());
     return 2;
@@ -237,6 +240,19 @@ int main(int argc, char** argv) {
                 kXmaVoices, kXmaStreamingVoices, kXmaStreamPackets, kXmaVoices - kXmaStreamingVoices,
                 (unsigned long long)result.xma_frames, (unsigned long long)result.xma_short_reads,
                 (unsigned long long)result.xma_refills, result.audio_callback_ms, result.xma_kick_ms, result.xma_mix_ms);
+  }
+  if (title.kernel) {
+    const KernelCalls::Stats& k = result.kernel;
+    const double kf = double(std::max<uint64_t>(1, k.frames));
+    uint64_t calls = 0, ns = 0;
+    for (uint32_t i = 0; i < KernelCalls::kGroupCount; ++i) calls += k.calls[i], ns += k.ns[i];
+    std::printf("any360_bench: kernel: %.0f calls a frame in %.3f ms (all frames), %llu checks, %llu wrong%s%s\n", double(calls) / kf,
+                double(ns) / 1e6 / kf, (unsigned long long)k.checks, (unsigned long long)k.wrong, k.wrong ? ", first: " : "",
+                k.first_wrong.c_str());
+    for (uint32_t i = 0; i < KernelCalls::kGroupCount; ++i) {
+      std::printf("any360_bench:   %-40s %6.0f calls a frame %7.0f ns a call %8.3f ms a frame\n", KernelCalls::kGroupNames[i],
+                  double(k.calls[i]) / kf, k.calls[i] ? double(k.ns[i]) / double(k.calls[i]) : 0.0, double(k.ns[i]) / 1e6 / kf);
+    }
   }
   const double sf = std::max(1u, result.stream_frames);
   const double stream_seconds = result.stream_frames ? sf / std::max(0.001, s.fps) : 0;
@@ -365,6 +381,12 @@ int main(int argc, char** argv) {
     expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
   }
   expect(result.write_faults > 0, "the CPU's texture writes reached the renderer through the write watch");
+  if (title.kernel) {
+    expect(result.kernel.frames == title.frames && result.kernel.checks > 0 && result.kernel.wrong == 0,
+           "every kernel call answered as it must (" + std::to_string(result.kernel.wrong) + " of " +
+               std::to_string(result.kernel.checks) + " checks wrong" +
+               (result.kernel.wrong ? ", first: " + result.kernel.first_wrong : std::string()) + ")");
+  }
   if (title.jobs) {
     expect(result.jobs_done == uint64_t(result.jobs_per_frame) * result.frames && result.job_failures == 0,
            "every job of every frame done, no allocation refused (" + std::to_string(result.jobs_done) + " jobs)");

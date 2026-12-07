@@ -1,0 +1,10 @@
+city 1 [] any360_bench: 741.7 FPS, median 1.41 ms, 10% low 614.2 FPS, 1% low 568.6 FPS, slowest 3.7 ms, 0 over 16.7 ms
+kernel 1 [] any360_bench: 777.4 FPS, median 1.32 ms, 10% low 634.8 FPS, 1% low 588.2 FPS, slowest 3.1 ms, 0 over 16.7 ms
+city 2 [] any360_bench: 848.2 FPS, median 1.11 ms, 10% low 656.9 FPS, 1% low 616.3 FPS, slowest 3.1 ms, 0 over 16.7 ms
+kernel 2 [] any360_bench: 836.4 FPS, median 1.09 ms, 10% low 653.8 FPS, 1% low 623.0 FPS, slowest 3.0 ms, 0 over 16.7 ms
+city 3 [] any360_bench: 850.7 FPS, median 1.08 ms, 10% low 662.1 FPS, 1% low 606.7 FPS, slowest 2.9 ms, 0 over 16.7 ms
+kernel 3 [] any360_bench: 820.9 FPS, median 1.16 ms, 10% low 648.6 FPS, 1% low 607.1 FPS, slowest 3.1 ms, 0 over 16.7 ms
+city 4 [] any360_bench: 850.4 FPS, median 1.10 ms, 10% low 644.4 FPS, 1% low 616.9 FPS, slowest 3.1 ms, 0 over 16.7 ms
+kernel 4 [] any360_bench: 810.6 FPS, median 1.12 ms, 10% low 637.8 FPS, 1% low 615.7 FPS, slowest 3.0 ms, 0 over 16.7 ms
+city 5 [] any360_bench: 805.9 FPS, median 1.13 ms, 10% low 607.8 FPS, 1% low 575.1 FPS, slowest 3.0 ms, 0 over 16.7 ms
+kernel 5 [] any360_bench: 764.2 FPS, median 1.28 ms, 10% low 575.4 FPS, 1% low 525.3 FPS, slowest 3.3 ms, 0 over 16.7 ms

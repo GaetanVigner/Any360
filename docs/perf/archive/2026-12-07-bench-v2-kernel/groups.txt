@@ -1,0 +1,17 @@
+﻿city: CPU 349% of a core, GPU 19% (system), private 998 MB, 3941 system calls a frame, 44.7 host allocations (2793 bytes) a frame, title main 0.728 ms
+kernel: CPU 350% of a core, GPU 18% (system), private 999 MB, 4298 system calls a frame, 59.5 host allocations (3539 bytes) a frame, title main 0.793 ms
+    kernel: 203 calls a frame in 0.025 ms (all frames), 336004 checks, 0 wrong
+    kernel: 203 calls a frame in 0.023 ms (all frames), 336004 checks, 0 wrong
+    kernel: 203 calls a frame in 0.026 ms (all frames), 336004 checks, 0 wrong
+    kernel: 203 calls a frame in 0.023 ms (all frames), 336004 checks, 0 wrong
+    kernel: 203 calls a frame in 0.026 ms (all frames), 336004 checks, 0 wrong
+  IRQL raise/lower                              64 calls      11 ns a call  0.0010 ms a frame  (ns min 10 max 18)
+  spin locks                                    32 calls      17 ns a call  0.0010 ms a frame  (ns min 16 max 28)
+  Xam heap                                      16 calls     521 ns a call  0.0080 ms a frame  (ns min 507 max 527)
+  object references                             18 calls      64 ns a call  0.0010 ms a frame  (ns min 58 max 73)
+  Rtl strings and memory                        16 calls     294 ns a call  0.0050 ms a frame  (ns min 268 max 302)
+  sprintf/_vsnprintf                             5 calls     818 ns a call  0.0040 ms a frame  (ns min 720 max 888)
+  time                                          10 calls      52 ns a call  0.0010 ms a frame  (ns min 48 max 60)
+  events, mutant, timer, critical region        35 calls      65 ns a call  0.0020 ms a frame  (ns min 60 max 74)
+  memory queries and physical churn              4 calls     424 ns a call  0.0020 ms a frame  (ns min 400 max 438)
+  controller input                               3 calls     147 ns a call  0.0000 ms a frame  (ns min 133 max 165)

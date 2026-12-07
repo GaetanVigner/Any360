@@ -1,0 +1,16 @@
+﻿any360_bench: bench v2 on Any360 0.1.580 (a055a13, modified)
+any360_bench: 810.6 FPS, median 1.12 ms, 10% low 637.8 FPS, 1% low 615.7 FPS, slowest 3.0 ms, 0 over 16.7 ms
+any360_bench: CPU 350% of a core, 44% of the 8 allowed (mask 0xFF); GPU 18% (system), 17% (batches); 2.31 FPS per CPU%, 43.95 FPS per GPU%; private 999 MB (peak 999, 756 before the title)
+any360_bench: ms a frame: title main 0.749, title render 1.235, command processor 0.520, renderer thread 1.233, draws 1.113 (textures 0.123: hash 0.030, load 0.058, staging 0.008; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.218), resolves 0.028, swaps 0.000, GPU 0.213
+any360_bench: a frame: 2482 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 4298 system calls, 64.1 watched writes, 72436 PM4 dwords, 59.6 host allocations (3531 bytes); 696 audio frames, 223 vertical blanks, 0 draws failed
+any360_bench: kernel: 203 calls a frame in 0.023 ms (all frames), 336004 checks, 0 wrong
+any360_bench:   IRQL raise/lower                             64 calls a frame      10 ns a call    0.001 ms a frame
+any360_bench:   spin locks                                   32 calls a frame      16 ns a call    0.001 ms a frame
+any360_bench:   Xam heap                                     16 calls a frame     507 ns a call    0.008 ms a frame
+any360_bench:   object references                            18 calls a frame      58 ns a call    0.001 ms a frame
+any360_bench:   Rtl strings and memory                       16 calls a frame     268 ns a call    0.004 ms a frame
+any360_bench:   sprintf/_vsnprintf                            5 calls a frame     720 ns a call    0.004 ms a frame
+any360_bench:   time                                         10 calls a frame      48 ns a call    0.000 ms a frame
+any360_bench:   events, mutant, timer, critical region       35 calls a frame      60 ns a call    0.002 ms a frame
+any360_bench:   memory queries and physical churn             4 calls a frame     400 ns a call    0.002 ms a frame
+any360_bench:   controller input                              3 calls a frame     133 ns a call    0.000 ms a frame

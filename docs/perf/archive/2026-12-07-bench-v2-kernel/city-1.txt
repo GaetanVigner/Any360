@@ -1,0 +1,5 @@
+﻿any360_bench: bench v2 on Any360 0.1.580 (a055a13, modified)
+any360_bench: 741.7 FPS, median 1.41 ms, 10% low 614.2 FPS, 1% low 568.6 FPS, slowest 3.7 ms, 0 over 16.7 ms
+any360_bench: CPU 346% of a core, 43% of the 8 allowed (mask 0xFF); GPU 17% (system), 16% (batches); 2.14 FPS per CPU%, 43.74 FPS per GPU%; private 994 MB (peak 995, 755 before the title)
+any360_bench: ms a frame: title main 0.851, title render 1.351, command processor 0.551, renderer thread 1.348, draws 1.202 (textures 0.140: hash 0.032, load 0.068, staging 0.008; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.248), resolves 0.034, swaps 0.000, GPU 0.214
+any360_bench: a frame: 2482 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 4497 system calls, 64.1 watched writes, 72436 PM4 dwords, 44.3 host allocations (2800 bytes); 761 audio frames, 244 vertical blanks, 0 draws failed
