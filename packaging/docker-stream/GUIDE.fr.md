@@ -120,7 +120,18 @@ complète est dans `docs/linux.md` du dépôt du portage (`F:\Crackdown\crackdow
 1. Préparez une fois l'environnement de build Ubuntu 20.04 avec `tools/setup-linux-build-env.sh` (clang 20, runtime
    GCC 13, CMake). La commande `wsl --import ...` est donnée dans `docs/linux.md`.
 2. Sous Windows, `tools/codegen.ps1` doit avoir généré `generated/default`.
-3. Dans WSL, depuis le dépôt :
+3. Le build utilise toujours la **dernière version d'Any360**, au minimum **v0.1.576** (592aa81). Mettez d'abord le
+   dépôt Any360 utilisé par le build (`CRACKDOWN_ANY360_DIR`, par défaut `../any360`) à jour sur `origin/main`, puis
+   notez sa version :
+
+   ```sh
+   git -C ../any360 fetch origin && git -C ../any360 checkout origin/main
+   python3 -I ../any360/tools/any360_version.py --long
+   ```
+
+   Le calcul de la version a besoin de l'historique git : le dépôt Any360 doit être un vrai clone, pas une copie de
+   fichiers.
+4. Dans WSL, depuis le dépôt :
 
    ```sh
    tools/build.sh release
@@ -131,7 +142,7 @@ complète est dans `docs/linux.md` du dépôt du portage (`F:\Crackdown\crackdow
    Autre possibilité : `tools/package-linux.sh` produit l'AppImage
    `dist/CrackdownRecompiled-v…-x86_64.AppImage`. On l'extrait avec `./CrackdownRecompiled-…AppImage --appimage-extract`,
    et le dossier `squashfs-root/usr/bin/` contient les mêmes fichiers que ci-dessous.
-4. Copiez dans `Main/any360/titles/crackdown` **uniquement** ces fichiers du dossier de build :
+5. Copiez dans `Main/any360/titles/crackdown` **uniquement** ces fichiers du dossier de build :
 
    ```
    crackdown              (l'exécutable)
@@ -151,15 +162,24 @@ complète est dans `docs/linux.md` du dépôt du portage (`F:\Crackdown\crackdow
 
    `runtime-lib/` est inutile : l'image a un `libstdc++` plus récent. Le reste (`CMakeFiles`, `lto-cache`, `*.ninja`...)
    ne sert qu'au build.
-5. Sur le NAS, rendez l'exécutable exécutable (une copie SMB perd ce droit, et le conteneur le remet de lui-même s'il
+6. Sur le NAS, rendez l'exécutable exécutable (une copie SMB perd ce droit, et le conteneur le remet de lui-même s'il
    le peut) :
 
    ```sh
    chmod +x /mnt/Main/any360/titles/crackdown/crackdown
    ```
 
-À chaque nouvelle version du jeu, recopiez ces fichiers et redémarrez la stack. L'image n'a pas besoin d'être
-reconstruite.
+À chaque nouvelle version du jeu ou d'Any360, recompilez, recopiez ces fichiers et redémarrez la stack. L'image n'a pas
+besoin d'être reconstruite.
+
+**Quelle version tourne ?** Au démarrage, le jeu écrit `Any360 <version> (<commit>)` dans son log, par exemple
+`Any360 0.1.576 (592aa81)`. Any360 ajoute aussi `| Any360 <version> (<commit>)` au titre de la fenêtre, mais dans le
+stream la fenêtre est en plein écran et ce titre n'est pas visible. Sous Linux, le build testé (port dfab703, Any360
+0.1.576) gardait d'ailleurs le titre « Crackdown Recompiled ». Le log fait foi :
+
+```sh
+grep -h "Any360 0\." /mnt/Main/any360/titles/crackdown/logs/*.log | tail -1
+```
 
 `crackdown.toml` règle la fenêtre en 1280x720, ce qui correspond à la sortie virtuelle par défaut du conteneur. Si vous
 changez `STREAM_WIDTH` / `STREAM_HEIGHT`, changez aussi `window_width` / `window_height` et `video_mode_*` dans ce
