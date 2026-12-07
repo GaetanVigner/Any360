@@ -1,7 +1,7 @@
 {
  "_comment": "Where tools/title_progress.py finds WWE SmackDown vs. Raw 2009 and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
  "name": "WWE SmackDown vs. Raw 2009",
- "github": "",
+ "github": "GaetanVigner/SvR2009Rewrite",
  "readme": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/README.md",
  "out": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/docs/progress",
  "generated": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/generated/default",

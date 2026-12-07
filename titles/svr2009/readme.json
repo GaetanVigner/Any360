@@ -2,7 +2,11 @@
  "_comment": "The texts of WWE SmackDown vs. Raw 2009's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/README.md",
  "game": "WWE SmackDown vs. Raw 2009 (Xbox 360, 2008)",
- "screens": [],
+ "screens": [
+  {"src": "docs/entrance-any360.jpg", "alt": "An entrance on the stage, drawn by Any360's Vulkan renderer"},
+  {"src": "docs/faceoff-any360.jpg", "alt": "A match in the ring, drawn by Any360's Vulkan renderer"},
+  {"src": "docs/ropes-any360.jpg", "alt": "A hold against the ropes, drawn by Any360's Vulkan renderer"}
+ ],
  "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: the eighth title the toolkit runs, and the oldest XDK build among them (2.0.7645).",
  "own_copy": "You need your own copy of the game (the USA/Europe disc, title 54510826); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
  "state": {
