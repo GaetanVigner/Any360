@@ -56,6 +56,7 @@ compose file deploys Crackdown; any title built on the ReXGlue runtime / Any360 
 | `STREAM_WIDTH` / `STREAM_HEIGHT` / `STREAM_REFRESH` | `1280` / `720` / `60` | The virtual output's mode |
 | `DRI_NODE` | first `/dev/dri/renderD*` | GPU used by the compositor and the encoder |
 | `SUNSHINE_USER` / `SUNSHINE_PASSWORD` | unset | Set the web UI credentials at start (otherwise the web UI asks on first visit) |
+| `SUNSHINE_WEB_ORIGINS` | `https://<ip>:47990` for each host address | Comma-separated origins the web UI accepts (Sunshine's `csrf_allowed_origins`, rewritten at every start); set it when the UI is reached through a host name or a proxy |
 | `SUNSHINE_ENCODER` | `vaapi` with a GPU, else `software` | Written into a new `sunshine.conf` only |
 | `SDL_NO_UDEV` | `0` | `1`: SDL finds gamepads by scanning `/dev/input` |
 

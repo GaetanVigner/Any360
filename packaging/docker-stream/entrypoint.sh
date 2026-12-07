@@ -99,6 +99,18 @@ if [ ! -f "$CONF" ]; then
   } > "$CONF"
 fi
 
+if [ -z "${SUNSHINE_WEB_ORIGINS:-}" ]; then
+  for ip in $(hostname -I 2>/dev/null); do
+    case "$ip" in *:*) ip="[$ip]" ;; esac
+    SUNSHINE_WEB_ORIGINS="${SUNSHINE_WEB_ORIGINS:+$SUNSHINE_WEB_ORIGINS,}https://$ip:47990"
+  done
+fi
+sed -i '/^csrf_allowed_origins[[:space:]]*=/d' "$CONF"
+if [ -n "${SUNSHINE_WEB_ORIGINS:-}" ]; then
+  echo "csrf_allowed_origins = $SUNSHINE_WEB_ORIGINS" >> "$CONF"
+  log "web UI origins: $SUNSHINE_WEB_ORIGINS"
+fi
+
 APPS="$SUNSHINE_CONFIG_DIR/apps.json"
 if [ "$TITLE_LAUNCH" = "on-connect" ]; then
   title_cmd='"cmd": "/usr/local/bin/any360-title", "auto-detach": "false", "wait-all": "true", "exit-timeout": "10",'

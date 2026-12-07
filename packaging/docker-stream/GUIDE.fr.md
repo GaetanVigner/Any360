@@ -328,6 +328,11 @@ following libraries: [libavahi-common.so.3...]` (pas de découverte automatique,
 1. Ouvrez l'interface de Sunshine : **`https://IP-DU-NAS:47990`**. Le navigateur prévient que le certificat est
    auto-signé : acceptez. Au premier accès, créez un nom d'utilisateur et un mot de passe. On peut aussi les fixer avec
    les variables `SUNSHINE_USER` / `SUNSHINE_PASSWORD` du compose.
+   Si l'interface répond `The request was blocked by CSRF protection`, c'est que l'adresse tapée n'est pas dans la
+   liste que le conteneur donne à Sunshine (option `csrf_allowed_origins`, réécrite à chaque démarrage, voir la ligne
+   `web UI origins:` du log). Par défaut elle contient `https://<IP>:47990` pour chaque adresse IP du NAS. Pour un nom
+   (`https://truenas.local:47990`) ou un proxy, ajoutez au compose la variable `SUNSHINE_WEB_ORIGINS` avec la liste
+   complète, séparée par des virgules, et redéployez.
 2. Dans Moonlight, ajoutez le NAS **à la main** avec son adresse IP (bouton **+** / *Ajouter un hôte*). La découverte
    automatique ne fonctionne pas, car le conteneur n'a pas d'Avahi.
 3. Moonlight affiche un **code PIN** à 4 chiffres. Dans l'interface Sunshine, onglet **PIN**, saisissez-le avec un nom
