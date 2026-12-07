@@ -317,6 +317,12 @@ Dans **Containers > any360-crackdown > Logs**, vous devez voir quelque chose com
 [any360-stream] the title starts when a Moonlight client opens "Crackdown"
 ```
 
+Sunshine teste ensuite ses encodeurs : `Found H.264 encoder: h264_vaapi [vaapi]` et `Found HEVC encoder: hevc_vaapi
+[vaapi]` confirment l'encodage matériel. Trois messages de Sunshine sont attendus et sans conséquence (vu sur le NAS) :
+`Failed to gain CAP_SYS_ADMIN` (capture KMS, inutile ici : la capture passe par Wayland), `Couldn't find any of the
+following libraries: [libavahi-common.so.3...]` (pas de découverte automatique, voir l'étape 8) et
+`Web UI: [127.0.0.1] -- not authorized` (le healthcheck du conteneur).
+
 ## 8. Appairer Moonlight et jouer
 
 1. Ouvrez l'interface de Sunshine : **`https://IP-DU-NAS:47990`**. Le navigateur prévient que le certificat est
