@@ -95,6 +95,11 @@ def run(args):
                 options += ['--timeout', str(args.timeout)]
             if args.scene != 'city':
                 options += ['--scene', args.scene]
+            if args.bench != 'v1':
+                if not supports(exe, '--bench'):
+                    print(f'run {r + 1} {sha}: skipped (no bench {args.bench} in this build)')
+                    continue
+                options += ['--bench', args.bench]
             if supports(exe, '--any360_cpu_affinity='):
                 options += [f'--any360_cpu_affinity={mask}', f'--any360_gpu_device={gpu}']
             else:
@@ -112,7 +117,9 @@ def run(args):
                 print(f'run {r + 1} {sha}: failed ({bench.returncode})')
                 continue
             data = json.loads(out.read_text(encoding='utf-8'))
-            record = {'sha': sha, 'label': label, 'scene': args.scene, 'lane': args.lane, 'run': r + 1,
+            # The bench version and the Any360 version the run reports (builds before versions: v1, unknown).
+            record = {'bench': data.get('bench', 'v1'), 'any360': data.get('any360', ''),
+                      'sha': sha, 'label': label, 'scene': args.scene, 'lane': args.lane, 'run': r + 1,
                       'frames': args.frames, 'when': datetime.now().isoformat(timespec='seconds'),
                       'session': args.label, **{k: data.get(k) for k in
                                                 ('fps', 'median_ms', 'p10_fps', 'p1_fps', 'slowest_ms', 'cpu_pct',
@@ -200,6 +207,7 @@ def main():
             p.add_argument('--runs', type=int, default=5)
             p.add_argument('--frames', type=int, default=3000)
             p.add_argument('--scene', default='city')
+            p.add_argument('--bench', choices=('v1', 'v2'), default='v1')
             p.add_argument('--lane', choices=LANES, default='a')
             p.add_argument('--timeout', type=float, default=300)
             p.add_argument('--label', default='')

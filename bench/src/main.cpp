@@ -17,6 +17,8 @@
 #include <string>
 #include <vector>
 
+#include "any360/sys/version.h"
+#include "bench_version.h"
 #include "gpu.h"
 #include "guest_space.h"
 #include "stream.h"
@@ -69,10 +71,19 @@ int main(int argc, char** argv) {
   TitleOptions title;
   GpuOptions gpu_options;
   std::string scene = "city", json, check, write_expected, screenshot, hdr_format = "7e3";
+  int bench_version = 1;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     auto next = [&]() -> const char* { return i + 1 < argc ? argv[++i] : ""; };
     if (a == "--scene") scene = next();
+    else if (a == "--bench") {
+      const std::string v = next();
+      bench_version = v == "v2" || v == "2" ? 2 : v == "v1" || v == "1" ? 1 : 0;
+      if (!bench_version) {
+        std::printf("any360_bench: unknown --bench %s (v1, v2)\n", v.c_str());
+        return 2;
+      }
+    }
     else if (a == "--samples") title.city.samples = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--frames") title.frames = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--warmup") title.warmup = uint32_t(std::strtoul(next(), nullptr, 10));
@@ -116,6 +127,11 @@ int main(int argc, char** argv) {
       std::printf("any360_bench: unknown argument %s\n", a.c_str());
       return 2;
     }
+  }
+  if (!BenchHasScene(bench_version, scene)) {
+    std::printf("any360_bench: unknown scene %s in bench v%d (scenes: %s)\n", scene.c_str(), bench_version,
+                BenchScenes(bench_version).c_str());
+    return 2;
   }
   if (scene == "msaa") {
     if (title.city.samples != 2) title.city.samples = 4;
@@ -189,6 +205,7 @@ int main(int argc, char** argv) {
   const double n = std::max(1u, result.frames);
   std::printf("any360_bench: load: %.1f ms from the title's start to its first frame, %.1f ms of warm-up (%u frames)\n",
               result.setup_ms, result.warmup_ms, title.warmup);
+  std::printf("any360_bench: bench v%d on Any360 %s\n", bench_version, any360::sys::VersionText().c_str());
   std::printf("any360_bench: scene %s, %u frames (%u warm-up), %u objects, %u workers, %s, %s\n", scene.c_str(), result.frames,
               title.warmup, title.city.objects, title.workers, s.device.c_str(), gpu_options.window ? "windowed" : "headless");
   std::printf("any360_bench: %.1f FPS, median %.2f ms, 10%% low %.1f FPS, 1%% low %.1f FPS, slowest %.1f ms, %u over 16.7 ms\n",
@@ -264,7 +281,8 @@ int main(int argc, char** argv) {
 
   if (!json.empty()) {
     std::ofstream out(json);
-    out << "{\n  \"scene\": \"" << scene << "\", \"device\": \"" << s.device << "\", \"frames\": " << result.frames
+    out << "{\n  \"bench\": \"v" << bench_version << "\", \"any360\": \"" << any360::sys::VersionText() << "\",\n  \"scene\": \"" << scene
+        << "\", \"device\": \"" << s.device << "\", \"frames\": " << result.frames
         << ", \"objects\": " << title.city.objects << ",\n  \"fps\": " << s.fps << ", \"median_ms\": " << s.median_ms
         << ", \"p10_fps\": " << s.p10_fps << ", \"p1_fps\": " << s.p1_fps << ", \"slowest_ms\": " << s.slowest_ms
         << ",\n  \"cpu_pct\": " << s.cpu_pct << ", \"cpu_allowed_pct\": " << s.cpu_allowed_pct << ", \"cores\": " << s.cores
