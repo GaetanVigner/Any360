@@ -315,6 +315,7 @@ void IndirectAndShaders() {
   }
   CHECK(cp.reg(0x2010) == 0xABCD && cp.reg(0x2012) == 0x99 && cp.opcode_counts()[pm4::WAIT_REG_EQ] == 1 &&
         cp.opcode_counts()[pm4::WAIT_REG_GTE] == 1 && cp.opcode_counts()[pm4::SET_SHADER_BASES] == 1);
+  CHECK(std::string(pm4::OpcodeName(pm4::LOAD_ALU_CONSTANT)) == "LOAD_ALU_CONSTANT" && pm4::OpcodeName(0x7F) == nullptr);
   // XE_SWAP: the front buffer to present.
   ring.Put({Type3(pm4::XE_SWAP, 64), 0x53574150, 0xBE000000u | 0x100000, 1280, 720});
   for (int i = 0; i < 60; ++i) ring.Put(Type2());

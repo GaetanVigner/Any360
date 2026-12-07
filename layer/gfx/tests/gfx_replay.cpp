@@ -73,45 +73,6 @@ uint8_t* AllocatePhysical() {
 #endif
 }
 
-const char* OpcodeName(uint32_t opcode) {
-  switch (opcode) {
-    case pm4::NOP: return "NOP";
-    case pm4::REG_RMW: return "REG_RMW";
-    case pm4::DRAW_INDX: return "DRAW_INDX";
-    case pm4::VIZ_QUERY: return "VIZ_QUERY";
-    case pm4::WAIT_FOR_IDLE: return "WAIT_FOR_IDLE";
-    case pm4::IM_LOAD: return "IM_LOAD";
-    case pm4::IM_LOAD_IMMEDIATE: return "IM_LOAD_IMMEDIATE";
-    case pm4::SET_CONSTANT: return "SET_CONSTANT";
-    case pm4::LOAD_ALU_CONSTANT: return "LOAD_ALU_CONSTANT";
-    case pm4::DRAW_INDX_2: return "DRAW_INDX_2";
-    case pm4::INDIRECT_BUFFER_PFD: return "INDIRECT_BUFFER_PFD";
-    case pm4::INVALIDATE_STATE: return "INVALIDATE_STATE";
-    case pm4::WAIT_REG_MEM: return "WAIT_REG_MEM";
-    case pm4::MEM_WRITE: return "MEM_WRITE";
-    case pm4::REG_TO_MEM: return "REG_TO_MEM";
-    case pm4::INDIRECT_BUFFER: return "INDIRECT_BUFFER";
-    case pm4::COND_WRITE: return "COND_WRITE";
-    case pm4::EVENT_WRITE: return "EVENT_WRITE";
-    case pm4::ME_INIT: return "ME_INIT";
-    case pm4::SET_BIN_MASK: return "SET_BIN_MASK";
-    case pm4::SET_BIN_SELECT: return "SET_BIN_SELECT";
-    case pm4::INTERRUPT: return "INTERRUPT";
-    case pm4::CONTEXT_UPDATE: return "CONTEXT_UPDATE";
-    case pm4::SET_CONSTANT2: return "SET_CONSTANT2";
-    case pm4::SET_SHADER_CONSTANTS: return "SET_SHADER_CONSTANTS";
-    case pm4::EVENT_WRITE_SHD: return "EVENT_WRITE_SHD";
-    case pm4::EVENT_WRITE_EXT: return "EVENT_WRITE_EXT";
-    case pm4::EVENT_WRITE_ZPD: return "EVENT_WRITE_ZPD";
-    case pm4::SET_BIN_MASK_LO: return "SET_BIN_MASK_LO";
-    case pm4::SET_BIN_MASK_HI: return "SET_BIN_MASK_HI";
-    case pm4::SET_BIN_SELECT_LO: return "SET_BIN_SELECT_LO";
-    case pm4::SET_BIN_SELECT_HI: return "SET_BIN_SELECT_HI";
-    case pm4::XE_SWAP: return "XE_SWAP";
-    default: return nullptr;
-  }
-}
-
 
 // --trace: forwards to the renderer and prints the order of things, draws grouped in runs of the same targets.
 class TracingRenderer : public Renderer {
@@ -899,7 +860,7 @@ int main(int argc, char** argv) {
   std::sort(opcodes.rbegin(), opcodes.rend());
   std::printf("gfx_replay: PM4 packets executed:\n");
   for (const auto& [count, op] : opcodes) {
-    const char* name = OpcodeName(op);
+    const char* name = pm4::OpcodeName(op);
     if (name) std::printf("  %8llu  %s\n", (unsigned long long)count, name);
     else std::printf("  %8llu  unknown opcode 0x%02X\n", (unsigned long long)count, op);
   }

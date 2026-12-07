@@ -38,6 +38,53 @@ constexpr uint32_t NOP = 0x10, REG_RMW = 0x21, DRAW_INDX = 0x22, VIZ_QUERY = 0x2
                    LOAD_CONSTANT_CONTEXT = 0x2E, DRAW_INDX_BIN = 0x34, SET_SHADER_BASES = 0x4A, WAIT_REG_EQ = 0x52,
                    WAIT_REG_GTE = 0x53;
 
+// A type-3 opcode's name; nullptr for one without.
+constexpr const char* OpcodeName(uint32_t opcode) {
+  switch (opcode) {
+    case NOP: return "NOP";
+    case REG_RMW: return "REG_RMW";
+    case DRAW_INDX: return "DRAW_INDX";
+    case VIZ_QUERY: return "VIZ_QUERY";
+    case WAIT_FOR_IDLE: return "WAIT_FOR_IDLE";
+    case IM_LOAD: return "IM_LOAD";
+    case IM_LOAD_IMMEDIATE: return "IM_LOAD_IMMEDIATE";
+    case SET_CONSTANT: return "SET_CONSTANT";
+    case LOAD_ALU_CONSTANT: return "LOAD_ALU_CONSTANT";
+    case DRAW_INDX_2: return "DRAW_INDX_2";
+    case INDIRECT_BUFFER_PFD: return "INDIRECT_BUFFER_PFD";
+    case INVALIDATE_STATE: return "INVALIDATE_STATE";
+    case WAIT_REG_MEM: return "WAIT_REG_MEM";
+    case MEM_WRITE: return "MEM_WRITE";
+    case REG_TO_MEM: return "REG_TO_MEM";
+    case INDIRECT_BUFFER: return "INDIRECT_BUFFER";
+    case COND_WRITE: return "COND_WRITE";
+    case EVENT_WRITE: return "EVENT_WRITE";
+    case ME_INIT: return "ME_INIT";
+    case SET_BIN_MASK: return "SET_BIN_MASK";
+    case SET_BIN_SELECT: return "SET_BIN_SELECT";
+    case INTERRUPT: return "INTERRUPT";
+    case CONTEXT_UPDATE: return "CONTEXT_UPDATE";
+    case SET_CONSTANT2: return "SET_CONSTANT2";
+    case SET_SHADER_CONSTANTS: return "SET_SHADER_CONSTANTS";
+    case EVENT_WRITE_SHD: return "EVENT_WRITE_SHD";
+    case EVENT_WRITE_EXT: return "EVENT_WRITE_EXT";
+    case EVENT_WRITE_ZPD: return "EVENT_WRITE_ZPD";
+    case SET_BIN_MASK_LO: return "SET_BIN_MASK_LO";
+    case SET_BIN_MASK_HI: return "SET_BIN_MASK_HI";
+    case SET_BIN_SELECT_LO: return "SET_BIN_SELECT_LO";
+    case SET_BIN_SELECT_HI: return "SET_BIN_SELECT_HI";
+    case XE_SWAP: return "XE_SWAP";
+    case WAIT_UNTIL_READ: return "WAIT_UNTIL_READ";
+    case WAIT_IB_PFD_COMPLETE: return "WAIT_IB_PFD_COMPLETE";
+    case LOAD_CONSTANT_CONTEXT: return "LOAD_CONSTANT_CONTEXT";
+    case DRAW_INDX_BIN: return "DRAW_INDX_BIN";
+    case SET_SHADER_BASES: return "SET_SHADER_BASES";
+    case WAIT_REG_EQ: return "WAIT_REG_EQ";
+    case WAIT_REG_GTE: return "WAIT_REG_GTE";
+    default: return nullptr;
+  }
+}
+
 constexpr uint32_t Type0(uint32_t first, uint32_t count, bool one_register = false) {
   return (count - 1) << 16 | (one_register ? 0x8000u : 0u) | first;
 }

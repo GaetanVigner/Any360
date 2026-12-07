@@ -26,3 +26,25 @@ Reading:
 - Host allocations per frame rise by 9-10 (44 -> 53, 39 -> 49).
 
 Raw runs: `runs/` (JSON and log per run).
+
+## The command processor by packet (--packet-stats, same day, Any360 0.1.588 + the report)
+
+Lane A, --scale 2, 600 frames, run 2 of 3 (the three agree within 0.04 ms a packet), ms a frame (packets a frame):
+
+| | city | gpu |
+|---|---|---|
+| FPS | 836.9 | 713.0 |
+| command processor | 0.505 | 0.492 |
+| DRAW_INDX | 0.259 (2503.9) | 0.258 (2503.9) |
+| SET_CONSTANT | 0.169 (5045.7) | 0.086 (3209.4) |
+| LOAD_ALU_CONSTANT | - | 0.069 (1836.3) |
+| IM_LOAD / IM_LOAD_IMMEDIATE | 0.001 (4.0) | 0.001 (4.0) |
+| WAIT_REG_MEM, REG_RMW, INVALIDATE_STATE, the 4 bin packets, MEM_WRITE | - / 0.001 | 0.001 together |
+| renderer draws | 1.068 | 1.261 |
+| title main (workers) | 0.696 | 0.834 |
+
+No packet the gpu scene adds is costly: the command processor's time is the same, LOAD_ALU_CONSTANT costing what the
+SET_CONSTANTs it replaces did. The 15% is outside the packets: the renderer's draws take 0.19 ms more a frame and the
+title's main side 0.14 ms more (the workers yield on the fence before rewriting a slot). The slots now live in physical
+memory under the CPU's write watch, so each frame's slot writes also reach the renderer as guest memory written; that
+is the first suspect for the draws' extra time. Fixing it comes after the coverage increments.

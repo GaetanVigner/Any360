@@ -3,7 +3,7 @@
 //
 //   any360_bench [--scene city|msaa|xma|stream|jobs|hdr|records] [--hdr-format 7e3|16] [--cache DIR] [--job-workers N] [--frames N] [--warmup N] [--objects N] [--workers N] [--window] [--gpu NAME]
 //                [--pipeline-cache FILE] [--host-msaa N] [--scale N] [--gpu-latency-ms N] [--read-resolves]
-//                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--call-stats] [--preconverted] [--stream-uncompressed] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
+//                [--any360_cpu_affinity=MASK] [--any360_gpu_device=NAME] [--call-stats] [--packet-stats] [--preconverted] [--stream-uncompressed] [--sync-renderer] [--sync-pipelines] [--report-seconds S] [--json FILE] [--timeout S] [--screenshot FILE.png]
 //                [--check FILE | --write-expected FILE]
 #include <algorithm>
 #include <cmath>
@@ -93,6 +93,7 @@ int main(int argc, char** argv) {
     else if (a == "--startup-resize") gpu_options.startup_resize = true;
     else if (a == "--present-immediate") gpu_options.present_immediate = true;
     else if (a == "--minimized") gpu_options.minimized = true;
+    else if (a == "--packet-stats") gpu_options.packet_stats = true;
     else if (a == "--gpu") gpu_options.gpu = next();
     else if (a.rfind("--any360_gpu_device=", 0) == 0) gpu_options.gpu = a.substr(20);
     else if (a == "--cpu-affinity" || a.rfind("--any360_cpu_affinity=", 0) == 0) {
@@ -156,6 +157,7 @@ int main(int argc, char** argv) {
   } else if (scene == "gpu") {
     title.city.samples = 1;
     title.city.gpu = true;
+    gpu_options.packet_stats = true;
   } else if (scene == "hdr") {
     title.city.samples = 1;
     if (hdr_format != "7e3" && hdr_format != "16") {
@@ -342,6 +344,7 @@ int main(int argc, char** argv) {
   }
   std::printf("any360_bench: a frame's renderer paths: %s\n", s.profile.c_str());
   if (!s.shader_times.empty()) std::printf("any360_bench: GPU time by pixel shader (ANY360_DRAW_TIMING): %s\n", s.shader_times.c_str());
+  if (!s.packets.empty()) std::printf("any360_bench: command processor ms a frame by packet (packets a frame): %s\n", s.packets.c_str());
   std::printf("any360_bench: hashes: command stream %s, audio %s\n", Hex(result.pm4_hash).c_str(), Hex(result.audio_hash).c_str());
 
   if (!json.empty()) {
@@ -353,7 +356,7 @@ int main(int argc, char** argv) {
         << ",\n  \"cpu_pct\": " << s.cpu_pct << ", \"cpu_allowed_pct\": " << s.cpu_allowed_pct << ", \"cores\": " << s.cores
         << ", \"gpu_pct\": " << s.gpu_pct << ", \"gpu_batches_pct\": " << s.gpu_own_pct << ", \"private_mb\": " << s.private_mb
         << ", \"peak_private_mb\": " << s.peak_private_mb << ",\n  \"ms\": {\"title_main\": " << result.main_ms
-        << ", \"title_render\": " << result.render_ms << ", \"command_processor\": " << s.cp_ms
+        << ", \"title_render\": " << result.render_ms << ", \"command_processor\": " << s.cp_ms << ", \"packets\": \"" << s.packets << "\""
         << ", \"renderer_thread\": " << s.renderer_thread_ms << ", \"draws\": " << s.draws_ms << ", \"textures\": " << s.textures_ms
         << ", \"shaders\": " << s.shaders_ms << ", \"pipelines\": " << s.pipelines_ms << ", \"guest_memory\": " << s.memory_ms
         << ", \"submit\": " << s.submit_ms << ", \"resolves\": " << s.resolves_ms << ", \"swaps\": " << s.swaps_ms

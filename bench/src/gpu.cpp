@@ -1,6 +1,7 @@
 #include "gpu.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -23,6 +24,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <intrin.h>
 #include <psapi.h>
 
 #if ANY360_BENCH_WINDOW
@@ -104,6 +106,10 @@ struct BenchGpu::State {
   Clock::time_point run_start{};
   vk::RendererStats run_stats{};
   uint64_t run_cp_busy = 0, run_async_busy = 0, run_frames = 0;
+  std::array<uint64_t, 129> run_opcode_ticks{};
+  std::array<uint64_t, 128> run_opcode_counts{};
+  uint64_t run_tsc = 0;
+  Clock::time_point run_tsc_time{};
   float run_worst = 0;
   uint32_t run_slow = 0;
   double peak_private = 0;
@@ -167,6 +173,11 @@ void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
     run_usage = std::make_unique<host::UsageMeter>();
     run_stats = r.stats();
     run_cp_busy = cp->ns_busy();
+    if (o.packet_stats) {
+      for (uint32_t op = 0; op < 129; ++op) run_opcode_ticks[op] = cp->opcode_ticks(op);
+      run_opcode_counts = cp->opcode_counts();
+      run_tsc = __rdtsc(), run_tsc_time = Clock::now();
+    }
     run_allocs = sys::ProcessAllocations();
     uint64_t dropped = 0;
     r.TakeQueryLatencies(period_latencies, dropped);  // the warm-up's, left out of the run
@@ -426,6 +437,30 @@ RunSummary BenchGpu::Summary() {
   r.memory_ms = (b.ns_memory - a.ns_memory) / ms, r.submit_ms = (b.ns_submit - a.ns_submit) / ms;
   r.resolves_ms = (b.ns_resolves - a.ns_resolves) / ms, r.swaps_ms = (b.ns_swaps - a.ns_swaps) / ms;
   r.cp_ms = double(s.cp->ns_busy() - s.run_cp_busy) / ms, r.gpu_ms = double(b.ns_gpu - a.ns_gpu) / ms;
+  if (s.o.packet_stats && s.run_tsc && gfx::Diagnosing()) {
+    const double ticks_per_ms = double(__rdtsc() - s.run_tsc) / (std::chrono::duration<double, std::milli>(Clock::now() - s.run_tsc_time).count());
+    const std::array<uint64_t, 128> counts = s.cp->opcode_counts();
+    std::vector<std::pair<uint64_t, uint32_t>> by_opcode;
+    for (uint32_t op = 0; op < 129; ++op) {
+      const uint64_t ticks = s.cp->opcode_ticks(op) - s.run_opcode_ticks[op];
+      if (ticks) by_opcode.push_back({ticks, op});
+    }
+    std::sort(by_opcode.begin(), by_opcode.end(), std::greater<>());
+    for (const auto& [ticks, op] : by_opcode) {
+      char item[96];
+      const char* name = op == 128 ? "registers" : gfx::pm4::OpcodeName(op);
+      char hex[8];
+      std::snprintf(hex, sizeof(hex), "%02X", op);
+      const double count = op == 128 ? 0 : double(counts[op] - s.run_opcode_counts[op]) / n;
+      if (op == 128) {
+        std::snprintf(item, sizeof(item), "%s%s %.3f", r.packets.empty() ? "" : "; ", name, ticks / ticks_per_ms / n);
+      } else {
+        std::snprintf(item, sizeof(item), "%s%s %.3f (%.1f)", r.packets.empty() ? "" : "; ", name ? name : hex,
+                      ticks / ticks_per_ms / n, count);
+      }
+      r.packets += item;
+    }
+  }
   r.renderer_thread_ms = s.async ? double(s.async->busy_ns() - s.run_async_busy) / ms : 0;
   r.draws = (b.draws - a.draws) / n, r.resolves = (b.resolves - a.resolves) / n;
   r.memexports = (b.memexports - a.memexports) / n, r.flushes = (b.flushes - a.flushes) / n;

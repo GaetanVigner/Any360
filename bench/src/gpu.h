@@ -30,6 +30,8 @@ struct GpuOptions {
   // calls), as a title's window is at startup: the swapchain is recreated after "out of date" each time.
   bool startup_resize = false;
   bool present_immediate = false;
+  // The command processor's time by packet (RunSummary::packets), from the ticks it counts while diagnosing.
+  bool packet_stats = false;
   bool minimized = false;  // --window: the window minimized 300 ms after it is made (a swapchain up), for the rest of the run  // --window: the swapchain presents without waiting for vblank
   std::function<void(const std::string&)> log;
 };
@@ -60,6 +62,8 @@ struct RunSummary {
   // A frame's resolves by kind, the MSAA sample paths, EDRAM copies and the GPU's time by kind of work.
   std::string profile;
   std::string shader_times;  // ANY360_DRAW_TIMING: the GPU's time by pixel shader, the costliest first
+  // packet_stats: the command processor's ms a frame by packet (and packets a frame), the costliest first.
+  std::string packets;
   // Occlusion queries timed a frame, from their end (EVENT_WRITE_ZPD) to their counts written: median and max.
   double queries_timed = 0, query_latency_median_ms = 0, query_latency_max_ms = 0;
   uint64_t total_failed = 0;
