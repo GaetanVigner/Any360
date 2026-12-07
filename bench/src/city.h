@@ -41,6 +41,8 @@ struct CityMemory {
   uint32_t exports_a[2] = {}, exports_b[2] = {}, exports_c[2] = {};
   uint32_t exports_marker = 0;  // the frame number + 1, written by the GPU once it has taken (c)'s export
   uint32_t stream = 0;          // exports-stream: the declared stream (kStreamExportElements)
+  // gpu: the shaders' microcode (IM_LOAD), the object slots' physical addresses (LOAD_ALU_CONSTANT), the fence word.
+  uint32_t shader_blob = 0, slots[2] = {}, gpu_fence = 0;
 };
 uint32_t GeometryBytes();
 constexpr uint32_t kRectBytes = 64;
@@ -76,7 +78,12 @@ struct CityOptions {
   // the rest the CPU reads after the frame's fence; once the GPU has taken the frame's exports (exports_marker) the
   // CPU writes kStreamGuard elements after every window, which must stay as it wrote them.
   bool exports_stream = false;
+  // The gpu scene (bench v2): the city submitted as the titles submit theirs: shaders loaded by address (IM_LOAD),
+  // the boxes' matrices by LOAD_ALU_CONSTANT from the object slots, INVALIDATE_STATE, the LO/HI bin packets, REG_RMW,
+  // and a WAIT_REG_MEM on a MEM_WRITE fence each frame; the same picture as the city's.
+  bool gpu = false;
 };
+constexpr uint32_t kShaderBlobBytes = 64 * 1024;
 constexpr uint32_t kStreamExports = 130, kStreamExportsDrawn = 20, kStreamExportWrite = 128, kStreamGuard = 16;
 constexpr uint32_t kStreamExportElements = 2u << 20, kStreamExportBytes = kStreamExportElements * 16;  // 32 MB
 // The element export k of frame `frame` starts at: even frames in the first half, odd in the second.

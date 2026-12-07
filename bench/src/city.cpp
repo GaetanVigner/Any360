@@ -121,6 +121,11 @@ struct Pm4 {
   uint8_t* p;
   uint32_t n = 0;
   bool records = false;
+  // gpu: shaders loaded by address from this blob (guest memory: its host pointer and physical address), each
+  // microcode written there at its first use in the frame (the same offsets every frame).
+  uint8_t* blob = nullptr;
+  uint32_t blob_address = 0, blob_used = 0;
+  std::vector<std::pair<const uint32_t*, uint32_t>> blob_offsets;
   std::vector<uint32_t> pending;  // records: the words of the packet being written
 
   void Put(uint32_t v) {
@@ -194,6 +199,20 @@ struct Pm4 {
     pending.erase(pending.begin(), pending.begin() + at);
   }
   void Shader(uint32_t type, const std::vector<uint32_t>& words) {
+    if (blob) {
+      uint32_t offset = UINT32_MAX;
+      for (const auto& [key, at] : blob_offsets) {
+        if (key == words.data()) offset = at;
+      }
+      if (offset == UINT32_MAX) {
+        offset = blob_used;
+        for (size_t i = 0; i < words.size(); ++i) StoreBe32(blob + offset + 4 * i, words[i]);
+        blob_used += (uint32_t(words.size()) * 4 + 31) & ~31u;
+        blob_offsets.emplace_back(words.data(), offset);
+      }
+      Put({Type3(pm4::IM_LOAD, 2), (blob_address + offset) | type, uint32_t(words.size())});
+      return;
+    }
     Put({Type3(pm4::IM_LOAD_IMMEDIATE, 2 + uint32_t(words.size())), type, uint32_t(words.size())});
     for (uint32_t w : words) Put(w);
   }
@@ -263,6 +282,14 @@ void Resolve(Pm4& s, uint32_t rect, uint32_t dest, uint32_t pitch, uint32_t heig
 
 // `predicated`: the draw runs only in the bins SET_BIN_MASK and SET_BIN_SELECT share (predicated tiling). `gain`
 // scales the tint (above 1 in an HDR target).
+// gpu: a box drawn with its matrix loaded from guest memory (LOAD_ALU_CONSTANT) instead of written in the packet.
+void DrawLoaded(Pm4& s, uint32_t matrix_address, uint32_t tint, uint32_t index_base, uint32_t count) {
+  s.Put({Type3(pm4::LOAD_ALU_CONSTANT, 3), matrix_address, 0u << 16 | 0, kMatrixWords});
+  s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits((tint & 0xFF) / 255.0f), Bits(((tint >> 8) & 0xFF) / 255.0f),
+         Bits(((tint >> 16) & 0xFF) / 255.0f), Bits(1)});
+  s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u | 0u << 6 | count << 16, index_base, count | 1u << 30});
+}
+
 void Draw(Pm4& s, const uint32_t* matrix, uint32_t tint, uint32_t index_base, uint32_t count, bool predicated = false,
           float gain = 1.0f) {
   s.Put({Type3(pm4::SET_CONSTANT, 17), 0u << 16 | 0});
@@ -615,6 +642,17 @@ QueryResults City::ReadQueries(const CityMemory& m, uint32_t frame) const {
 uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot* slots, uint8_t* out) const {
   Pm4 s{out};
   s.records = options_.records;
+  if (options_.gpu) {
+    // As the titles start a frame: the state invalidated, every bin selected and kept (the LO/HI halves), the colour
+    // mask read-modified-written as it is.
+    s.blob = m.physical + m.shader_blob, s.blob_address = m.shader_blob;
+    s.Put({Type3(pm4::INVALIDATE_STATE, 1), 0});
+    s.Put({Type3(pm4::SET_BIN_SELECT_LO, 1), 0xFFFFFFFF});
+    s.Put({Type3(pm4::SET_BIN_SELECT_HI, 1), 0xFFFFFFFF});
+    s.Put({Type3(pm4::SET_BIN_MASK_LO, 1), 0xFFFFFFFF});
+    s.Put({Type3(pm4::SET_BIN_MASK_HI, 1), 0xFFFFFFFF});
+    s.Put({Type3(pm4::REG_RMW, 3), 0x2104, 0xFFFFFFFF, 0});
+  }
   const uint32_t box_indices = m.geometry + kIndexOffset + 2 * kBoxIndexFirst;
   auto vertices = [&] { s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, m.geometry | 3, 2u | (32 * kVertexFloats) << 2}); };
   // The minimap: the first objects seen from above into a 256x256 target, resolved to a texture.
@@ -734,7 +772,12 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     for (uint32_t i = 0; i < options_.objects; ++i) {
       if (!slots[i].visible || Be(slots[i].texture) != texture) continue;
       if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false, true, true), bound = true;
-      Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, false, options_.hdr ? kHdrGain : 1.0f);
+      if (options_.gpu) {
+        DrawLoaded(s, m.slots[frame & 1] + i * uint32_t(sizeof(ObjectSlot)) + uint32_t(offsetof(ObjectSlot, main)),
+                   Be(slots[i].tint), box_indices, kBoxIndices);
+      } else {
+        Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, false, options_.hdr ? kHdrGain : 1.0f);
+      }
     }
   }
   if (options_.exports) {
@@ -867,6 +910,11 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     s.Reg(0x2201, 0x00010001);
   }
   Resolve(s, m.rects, m.front, width, height, true, 0xFF9A7A50);
+  if (options_.gpu) {
+    // A fence the command processor itself waits for (WAIT_REG_MEM on memory, equal), as the titles fence their frames.
+    s.Put({Type3(pm4::MEM_WRITE, 2), m.gpu_fence | 2, frame + 1});
+    s.Put({Type3(pm4::WAIT_REG_MEM, 5), 0x10u | 3u, m.gpu_fence | 2, frame + 1, 0xFFFFFFFF, 1});
+  }
   return s.n;
 }
 

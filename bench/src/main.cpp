@@ -153,6 +153,9 @@ int main(int argc, char** argv) {
   } else if (scene == "exports-stream") {
     title.city.samples = 1;
     title.city.exports_stream = true;
+  } else if (scene == "gpu") {
+    title.city.samples = 1;
+    title.city.gpu = true;
   } else if (scene == "hdr") {
     title.city.samples = 1;
     if (hdr_format != "7e3" && hdr_format != "16") {
@@ -211,6 +214,8 @@ int main(int argc, char** argv) {
   std::vector<uint32_t> pixels;
   uint32_t width = 0, height = 0;
   const bool read = gpu.ReadFrame(pixels, width, height) && width == title.city.width && height == title.city.height;
+  uint32_t gpu_fence = 0;
+  if (title.city.gpu) std::memcpy(&gpu_fence, space.physical() + result.gpu_fence, 4), gpu_fence = _byteswap_ulong(gpu_fence);
   gpu.Stop();
   if (!screenshot.empty() && read) std::printf("any360_bench: last frame %s %s\n", SavePng(screenshot, width, height, pixels) ? "written to" : "not written to", screenshot.c_str());
 
@@ -500,7 +505,11 @@ int main(int argc, char** argv) {
            "every frame's memexport buffer read back as written (" + std::to_string(result.memexport_frames) + " frames, " +
                std::to_string(result.memexport_wrong) + " wrong elements)");
   }
-  if (title.city.records) {
+  if (title.city.gpu) {
+    expect(gpu_fence == title.frames, "the GPU wrote every frame's fence (MEM_WRITE, " + std::to_string(gpu_fence) + " of " +
+                                          std::to_string(title.frames) + ")");
+  }
+  if (title.city.records || title.city.gpu) {
     // The same frame as the city's PM4: its expected picture, beside this file.
     const auto city = ReadExpected((std::filesystem::path(check).parent_path() / "city.txt").string());
     const auto it = city.find("thumbnail");

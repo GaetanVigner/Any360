@@ -681,6 +681,11 @@ void WorkerThread(PPCContext& ctx, uint8_t*) {
     }
     if (t.stop.load(std::memory_order_acquire)) break;
     const uint32_t frame = t.job_frame.load(std::memory_order_acquire);
+    if (t.o.city.gpu && frame >= 2) {
+      // The GPU reads the slots by address (LOAD_ALU_CONSTANT): the slot frame - 2 used is rewritten once its fence passed.
+      const Site site(kWorkerSite + w, "yielding until the fence of two frames ago");
+      while (G().Load32(t.fence) < frame - 1 && !t.stop.load(std::memory_order_acquire)) Yield(ctx);
+    }
     t.city.Animate(frame, begin, end, reinterpret_cast<ObjectSlot*>(G().host(t.slots[frame & 1])));
     Call(ctx, kKeSetEvent, {kEvJobDone + 16 * w, 1, 0});
   }
@@ -934,6 +939,10 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
   t.mem.front = Physical(ctx, t.front);
   t.mem.rects = Physical(ctx, rects);
   for (uint32_t& slots : t.slots) {
+    if (c.gpu) {
+      slots = AllocatePhysical(ctx, c.objects * uint32_t(sizeof(ObjectSlot)));
+      continue;
+    }
     G().Store32(kAllocBase, 0);
     G().Store32(kAllocSize, c.objects * uint32_t(sizeof(ObjectSlot)));
     Call(ctx, kNtAllocateVirtualMemory, {kAllocBase, kAllocSize, 0x3000 /* reserve, commit */, 4, 0});
@@ -954,6 +963,11 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     }
     t.exports_marker = AllocatePhysical(ctx, 0x1000);
     t.mem.exports_marker = Physical(ctx, t.exports_marker);
+  }
+  if (c.gpu) {
+    t.mem.shader_blob = Physical(ctx, AllocatePhysical(ctx, kShaderBlobBytes));
+    for (uint32_t parity = 0; parity < 2; ++parity) t.mem.slots[parity] = Physical(ctx, t.slots[parity]);
+    t.mem.gpu_fence = Physical(ctx, AllocatePhysical(ctx, 0x1000));
   }
   if (c.exports_stream) {
     t.mem.stream = Physical(ctx, AllocatePhysical(ctx, kStreamExportBytes));
@@ -1303,6 +1317,7 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   result.exports_wrong_a = title.exports_wrong_a;
   result.xs_frames = title.xs_frames, result.xs_wrong = title.xs_wrong;
   result.xs_wrong_guard = title.xs_wrong_guard, result.xs_wrong_drawn = title.xs_wrong_drawn;
+  result.gpu_fence = title.mem.gpu_fence;
   const XmaVoices::Stats& xma_stats = title.voices.stats();
   result.xma_frames = xma_stats.frames, result.xma_short_reads = xma_stats.short_reads, result.xma_refills = xma_stats.refills;
   result.xma_kick_ms = double(xma_stats.kick_ns) / double(std::max<uint64_t>(1, xma_stats.frames)) / 1e6;

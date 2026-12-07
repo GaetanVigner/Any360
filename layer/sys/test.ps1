@@ -148,7 +148,7 @@ try {
     $bench = Join-Path $BuildDir 'bench/any360_bench.exe'
     $benchExpected = Join-Path $Root 'bench/expected'
     if (Test-Path $bench) {
-        foreach ($scene in @(@('city', 'city.txt'), @('msaa --samples 2', 'msaa2.txt'), @('msaa --samples 4', 'msaa4.txt'), @('xma', 'xma.txt'), @('stream', 'stream.txt'), @('jobs', 'jobs.txt'), @('hdr', 'hdr.txt'), @('hdr --hdr-format 16', 'hdr16.txt'), @('records', 'records.txt'), @('city --memexport', 'memexport.txt'), @('exports --bench v2', 'exports.txt'), @('exports-stream --bench v2', 'exports-stream.txt', '--frames 12 --warmup 2'))) {
+        foreach ($scene in @(@('city', 'city.txt'), @('msaa --samples 2', 'msaa2.txt'), @('msaa --samples 4', 'msaa4.txt'), @('xma', 'xma.txt'), @('stream', 'stream.txt'), @('jobs', 'jobs.txt'), @('hdr', 'hdr.txt'), @('hdr --hdr-format 16', 'hdr16.txt'), @('records', 'records.txt'), @('city --memexport', 'memexport.txt'), @('exports --bench v2', 'exports.txt'), @('exports-stream --bench v2', 'exports-stream.txt', '--frames 12 --warmup 2'), @('gpu --bench v2', 'gpu.txt'))) {
             $scene_args = @('--scene') + ($scene[0] -split ' ') + @('--frames', '240', '--timeout', '120', '--check', (Join-Path $benchExpected $scene[1]))
             if ($scene.Count -gt 2) { $scene_args += $scene[2] -split ' ' }
             & $bench @scene_args | Select-String 'any360_bench: (check|scene|[0-9.]+ FPS|[0-9]+ failing|TIMEOUT)' | Out-Host
@@ -190,7 +190,7 @@ try {
                     Remove-Item Env:ANY360_DEPTH_D32S8 -ErrorAction SilentlyContinue
                 }
                 if (Test-Path $bench) {
-                    foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4', 'xma', 'stream', 'jobs', 'hdr', 'hdr --hdr-format 16', 'records', 'city --memexport', 'exports --bench v2', 'exports-stream --bench v2 --warmup 2 --frames 8')) {
+                    foreach ($scene in @('city', 'msaa --samples 2', 'msaa --samples 4', 'xma', 'stream', 'jobs', 'hdr', 'hdr --hdr-format 16', 'records', 'city --memexport', 'exports --bench v2', 'exports-stream --bench v2 --warmup 2 --frames 8', 'gpu --bench v2')) {
                         $bench_args = @('--frames', '120', '--sync-pipelines', '--timeout', '240', '--scene') + ($scene -split ' '); if ($gpu) { $bench_args = @($gpu) + $bench_args }
                         $out = & $bench @bench_args 2>&1 | ForEach-Object { "$_" }
                         if ($LASTEXITCODE) { $out | Out-Host; throw "any360_bench $scene failed under validation on '$gpu' ($LASTEXITCODE)" }

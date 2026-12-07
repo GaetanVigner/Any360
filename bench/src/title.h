@@ -69,6 +69,7 @@ struct TitleResult {
   // exports-stream: the frames checked after their fence; elements the CPU read not as exported; guard words not as
   // the CPU wrote them; the drawn exports of the last frame not as exported.
   uint64_t xs_frames = 0, xs_wrong = 0, xs_wrong_guard = 0, xs_wrong_drawn = 0;
+  uint32_t gpu_fence = 0;  // gpu: the physical address of the fence word the GPU writes each frame (MEM_WRITE)
   // stream, over the measured frames: bytes read and delivered (decompressed), reads, reads answered STATUS_PENDING,
   // reads or decompressions that failed, LZX chunks, the attribute / open / close calls; ns inside the NtReadFile calls,
   // in the waits for them (events, completion port), in LDIDecompress, in the churn's calls; the layer's own file
