@@ -1,0 +1,20 @@
+﻿exports, lane a (NVIDIA GeForce RTX 5070 Ti), bench v2, Any360 0.1.578 (db63e0d, modified), 5 runs at --scale 2, medians:
+  FPS 60.31, median frame 16.23 ms, 10% low 56.34, 1% low 50.61
+  CPU 178% of a core, GPU 29%, private 1000 MB, 1587 host allocations (1.5 MB) a frame
+  a frame: 125.0 memexports, 2.2 MB of streams sent and read back, 126.00 batches submitted, 125.00 waits for every batch
+  wrong elements over all runs: 0
+exports, lane small (AMD Radeon(TM) Graphics), bench v2, Any360 0.1.578 (db63e0d, modified), 5 runs at --scale 2, medians:
+  FPS 40.33, median frame 24.44 ms, 10% low 38.54, 1% low 30.45
+  CPU 139% of a core, GPU 54%, private 941 MB, 1650 host allocations (1.6 MB) a frame
+  a frame: 125.0 memexports, 2.2 MB of streams sent and read back, 126.00 batches submitted, 125.00 waits for every batch
+  wrong elements over all runs: 0
+exports-stream, lane a (NVIDIA GeForce RTX 5070 Ti), bench v2, Any360 0.1.578 (db63e0d, modified), 3 runs at --scale 2, medians:
+  FPS 0.72, median frame 1383.53 ms, 10% low 0.70, 1% low 0.67
+  CPU 176% of a core, GPU 24%, private 1316 MB, 8154 host allocations (5222.2 MB) a frame
+  a frame: 130.0 memexports, 8320.0 MB of streams sent and read back, 131.00 batches submitted, 130.00 waits for every batch
+  wrong elements over all runs: 0
+exports-stream, lane small (AMD Radeon(TM) Graphics), bench v2, Any360 0.1.578 (db63e0d, modified), 3 runs at --scale 2, medians:
+  FPS 0.46, median frame 2185.05 ms, 10% low 0.43, 1% low 0.42
+  CPU 157% of a core, GPU 38%, private 1250 MB, 10562 host allocations (5576.3 MB) a frame
+  a frame: 130.0 memexports, 8320.0 MB of streams sent and read back, 131.00 batches submitted, 130.00 waits for every batch
+  wrong elements over all runs: 0

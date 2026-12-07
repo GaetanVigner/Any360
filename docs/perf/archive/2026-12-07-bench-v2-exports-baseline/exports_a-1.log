@@ -1,0 +1,15 @@
+﻿Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 2 recording thread(s), headless
+Any360: 61.5 FPS; per frame: 2639 draws, 0 skipped, 0 failed, 2 resolves, 1.9 texture uploads, 0.0 pipelines, 1586.7 host allocations (1544031 bytes); ms: draws 15.50 (textures 0.24, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 1.91), resolves 0.05, swaps 0.00; command processor 0.69, GPU 2.70; CPU 180% of a core, 22% of the 8 allowed (mask 0xFF); GPU 30% (system), 17% (batches)
+Any360: 61.5 FPS with the diagnostics off (bench); frame times: median 16.22 ms (61.6 FPS), 10% low 55.9 FPS, 1% low 52.2 FPS; slowest frame 19.7 ms, 88 over 16.7 ms; 999 MB private; CPU 180% of a core, 22% of the 8 allowed (mask 0xFF); GPU 30% (system), 17% (batches)
+Any360 bench: batches: 38807, submit to completion 0.09 ms on average; swapchain made 0 times
+any360_bench: load: 13.7 ms from the title's start to its first frame, 1977.8 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.578 (db63e0d, modified)
+any360_bench: scene exports, 600 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 61.9 FPS, median 16.12 ms, 10% low 58.0 FPS, 1% low 55.8 FPS, slowest 19.2 ms, 64 over 16.7 ms
+any360_bench: CPU 178% of a core, 22% of the 8 allowed (mask 0xFF); GPU 30% (system), 17% (batches); 0.35 FPS per CPU%, 2.06 FPS per GPU%; private 999 MB (peak 999, 756 before the title)
+any360_bench: ms a frame: title main 0.901, title render 16.296, command processor 0.751, renderer thread 15.613, draws 15.411 (textures 0.267: hash 0.036, load 0.169, staging 0.016; shaders 0.002, pipelines 0.000, guest memory 0.000, submit 1.956), resolves 0.045, swaps 0.000, GPU 2.706
+any360_bench: a frame: 2629 draws, 2.0 resolves, 1.98 texture uploads, 0.00 pipelines, 71186 system calls, 72.4 watched writes, 82768 PM4 dwords, 1522.8 host allocations (1237758 bytes); 1833 audio frames, 588 vertical blanks, 0 draws failed
+any360_bench: memexports a frame: 125.0, 2 MB of their streams sent again and read back, 126.00 batches submitted, 125.00 waits for every batch
+any360_bench: exports: 125 memexport draws a frame ((a) 120 read by the GPU, (b) 4 read by the CPU, (c) 1 into a range the CPU writes); a frame: 125.0 memexports, 126.00 batches submitted, 125.00 waits for every batch; 598 frames checked; wrong: (a) 0, (b) 0, (c) 0 exported and 0 CPU words
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.048 ms; texture reads waiting for one 0.00, waits for every batch 125.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.758, resolves 0.043, sample resolves 0.000, depth resolves 0.000, texture copies 0.025, write-backs 0.013, other 1.537; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 787ef1ea02437235, audio d690b21f714a3ae8
