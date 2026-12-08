@@ -91,10 +91,13 @@ docker logs any360-crackdown
 
 ## Testing on a remote host
 
-`nas-test.sh <label> <seconds> "<title args>"` runs the title in a throwaway `any360-test` container (`TITLE_LAUNCH=boot`)
-on a Docker host reached over SSH (`NAS_HOST`, default `nas`; the SSH user needs passwordless `sudo docker`). It stops
-the host's play container for the run and starts it again afterwards, clears the title's logs, samples the GPU and CPU
-frequency, temperature, host memory and the container's CPU and memory every 30 s, stops at the first guest fault
-(`SAVE_CRASH`) and saves the version, the GPU in use, the lines before the first fault, the window's title and the
-container log under `OUT` (default `./nas-test-out`). Saves and Sunshine settings go to `$ANY360_ROOT/test/`, apart
-from the play container's.
+`nas-test.sh [--deploy <build.tar>] <label> <seconds> "<title args>"` is one test cycle on a Docker host reached over
+SSH (`NAS_HOST`, default `nas`; the SSH user needs passwordless `sudo docker`). It optionally deploys a title's Linux
+build (a tarball of the build folder's files), stops the host's play container, runs the title headless in a
+throwaway `any360-test` container (`TITLE_LAUNCH=boot`, no client needed; a route is the title's own input script
+argument), samples every `SAMPLE` seconds the GPU busy share (RC6 residency) and frequency, CPU % per core, temperature,
+throttle reasons, host and container memory, stops 20 s after the first guest fault (`SAVE_CRASH`, unless
+`STOP_ON_FAULT=0`), copies the title's logs back (without the repeated fault and core-count lines) and writes the
+frame-rate lines (`fps.txt`), the `runs.txt` line `tools/frame_lows.py` reads, the version, the GPU in use, the lines
+before the first fault and the window's title under `OUT/<date>-<label>/`. It starts the play container again at the
+end. Saves and Sunshine settings of the test go to `$ANY360_ROOT/test/`.
