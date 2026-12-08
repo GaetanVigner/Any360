@@ -197,20 +197,26 @@ void TestUsage() {
     std::printf("host_diagnostics_tests: mask 0x%llX kept against a reset to 0x%llX: %s\n", (unsigned long long)first,
                 (unsigned long long)original, FormatUsage(held).c_str());
   }
-  meter.Take();
-  const auto wall0 = std::chrono::steady_clock::now();
-  any360::host::UsageShares worked;
-  const int64_t timed = GpuWork(3000, meter, worked);
-  const double wall_ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - wall0).count();
-  const double counted_ns = worked.gpu_pct / 100.0 * wall_ns;
-  CHECK(timed > 20000000);  // the work took the GPU 20 ms or more
-  CHECK(worked.gpu_pct >= 0 && worked.gpu_pct <= 101);
-  // Counted at least half of what the device timed. No tighter upper bound than the period itself (gpu_pct <= 101
-  // above): with other processes on the GPU, the system counted this process 3x the device's timestamps (590 ms for
-  // 189 ms) on a suite run beside game launches.
-  CHECK(counted_ns > 0.5 * double(timed));
-  std::printf("host_diagnostics_tests: GPU work the device timed at %.1f ms, the system counted %.1f ms (%s)\n",
-              double(timed) / 1e6, counted_ns / 1e6, FormatUsage(worked).c_str());
+  // Counted at least half of what the device timed, on one of three tries. The device's timestamps span the work
+  // plus whatever other processes ran on the GPU in between (268 ms timed, 128 ms counted on a suite beside another
+  // title's tests): a meter that counts the process wrongly fails all three. No tighter upper bound than the period
+  // itself (gpu_pct <= 101): with other processes on the GPU, the system counted this process 3x the device's
+  // timestamps (590 ms for 189 ms) on a suite run beside game launches.
+  bool counted_enough = false;
+  for (int attempt = 1; attempt <= 3 && !counted_enough; ++attempt) {
+    meter.Take();
+    const auto wall0 = std::chrono::steady_clock::now();
+    any360::host::UsageShares worked;
+    const int64_t timed = GpuWork(3000, meter, worked);
+    const double wall_ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - wall0).count();
+    const double counted_ns = worked.gpu_pct / 100.0 * wall_ns;
+    CHECK(timed > 20000000);  // the work took the GPU 20 ms or more
+    CHECK(worked.gpu_pct >= 0 && worked.gpu_pct <= 101);
+    counted_enough = counted_ns > 0.5 * double(timed);
+    std::printf("host_diagnostics_tests: GPU work the device timed at %.1f ms, the system counted %.1f ms (%s), try %d\n",
+                double(timed) / 1e6, counted_ns / 1e6, FormatUsage(worked).c_str(), attempt);
+  }
+  CHECK(counted_enough);
 #endif
 }
 
