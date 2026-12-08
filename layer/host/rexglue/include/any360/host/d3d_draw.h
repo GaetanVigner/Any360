@@ -618,6 +618,14 @@ struct Out {
     }
   }
 };
+// The occlusion-predicated replay's bin mask, all bins until the tiles' end: the device's +12960 list keeps the cursor
+// before it, and the tile ops (Crackdown sub_826CD9F8) write each tile's mask, big-endian, two words after that
+// cursor, where SET_BIN_MASK_LO has its value. PM4 whether or not `out` writes records.
+inline void OcclusionBinMask(Out& out) {
+  Out pm4{out.m, out.cursor, false};
+  pm4.Bins(0, ~0u);
+  out.cursor = pm4.cursor;
+}
 }  // namespace detail
 
 // The clear (the runtime's Clear under its rect wrapper): r3 device, r4 the flags (bits 0-3 color targets, 4-5 depth
@@ -1883,14 +1891,8 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
     Call(ctx, base, rt.make_room, device);
   } else {
     Out out{m, room(), records};
-    // The occlusion-predicated replay keeps where its bin select's value is (the device's +12960 list, given to the
-    // GPU at the tiles' end): that select stays PM4, its value a big-endian word as the runtime leaves it.
     const bool occlusion = (d[10812] & 2) && (flags & 0x800);
-    if (!(d[10812] & 0x80)) {
-      Out select_out{m, out.cursor, records && !occlusion};
-      select_out.Bins(3, select);
-      out.cursor = select_out.cursor;
-    }
+    if (!(d[10812] & 0x80)) out.Bins(3, select);
     const uint32_t start = out.cursor;
     uint32_t node = At32(b + 116), index = 0;
     // The next segment; false when it was the last.
@@ -1913,7 +1915,7 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
       }
       Set32(m.Host(list), start);
       Set32(d + 12968, list + 16);
-      out.Bins(0, ~0u);
+      OcclusionBinMask(out);
       while (segment(1)) {
       }
       out.Bins(0, 0x80000000u);

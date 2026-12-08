@@ -358,6 +358,25 @@ void TestSegments(const D3dLayout& l, bool crackdown, uint64_t seed) {
   }
 }
 
+// The occlusion-predicated replay's bin mask: where the tile ops write each tile's mask (big-endian, two words after
+// the cursor the +12960 list keeps) is SET_BIN_MASK_LO's value, in records as in PM4.
+void TestOcclusionBinMask() {
+  for (const bool records : {true, false}) {
+    std::memset(Host(0x2000), 0, 0x100);
+    draw::detail::Out out{hx::g_memory, 0x2000, records};
+    out.Bins(3, 5);
+    const uint32_t start = out.cursor;
+    draw::detail::OcclusionBinMask(out);
+    CHECK(out.cursor == start + 8);
+    out.Bins(0, 0x80000000u);
+    CHECK(At32(Host(start + 4)) == 0xC0006000u && At32(Host(start + 8)) == ~0u);
+    Set32(Host(start + 8), 0x8000000Fu);
+    CHECK(At32(Host(start + 4)) == 0xC0006000u && At32(Host(start + 8)) == 0x8000000Fu);
+    CHECK(At32(Host(start + 12)) == (records ? any360::xdk::record::Header(any360::xdk::record::kBinsWords)
+                                                    : 0xC0006000u));
+  }
+}
+
 void TestUnknownFields() {
   const any360::xdk::Memory& m = hx::g_memory;
   for (int field = 0; field < 3; ++field) {
@@ -391,6 +410,7 @@ int main() {
   TestSegments(D3dLayout{}, true, 1);
   TestSegments(SimpsonsLayout(), false, 2);
   TestUnknownFields();
+  TestOcclusionBinMask();
   any360::sys::Graphics().SetBackend(nullptr);
   std::printf("host_d3d_ring_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
