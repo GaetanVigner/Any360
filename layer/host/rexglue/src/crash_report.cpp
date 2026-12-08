@@ -176,8 +176,11 @@ bool ReportGuestFault(rex::arch::Exception* ex, void*) {
     }
     if (ctx) {
       fault.registers = true;
-      const PPCRegister* gpr = &ctx->r0;
-      for (int r = 0; r < 32; ++r) fault.gpr[r] = gpr[r].u64;
+      const PPCRegister* const gpr[32] = {&ctx->r0,  &ctx->r1,  &ctx->r2,  &ctx->r3,  &ctx->r4,  &ctx->r5,  &ctx->r6,  &ctx->r7,
+                                          &ctx->r8,  &ctx->r9,  &ctx->r10, &ctx->r11, &ctx->r12, &ctx->r13, &ctx->r14, &ctx->r15,
+                                          &ctx->r16, &ctx->r17, &ctx->r18, &ctx->r19, &ctx->r20, &ctx->r21, &ctx->r22, &ctx->r23,
+                                          &ctx->r24, &ctx->r25, &ctx->r26, &ctx->r27, &ctx->r28, &ctx->r29, &ctx->r30, &ctx->r31};
+      for (int r = 0; r < 32; ++r) fault.gpr[r] = gpr[r]->u64;
       fault.lr = uint32_t(ctx->lr);
       fault.ctr = ctx->ctr.u32;
     }
