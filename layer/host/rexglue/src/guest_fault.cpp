@@ -24,6 +24,12 @@ std::atomic<bool> g_first_taken{false};
 
 bool TakeFirstGuestFault() { return !g_first_taken.exchange(true, std::memory_order_acq_rel); }
 
+namespace {
+std::atomic<GuestFaultNotes> g_notes{nullptr};
+}
+void SetGuestFaultNotes(GuestFaultNotes notes) { g_notes.store(notes, std::memory_order_release); }
+GuestFaultNotes CurrentGuestFaultNotes() { return g_notes.load(std::memory_order_acquire); }
+
 std::string HostWhere(uintptr_t address) {
   char text[600];
 #if defined(_WIN32)

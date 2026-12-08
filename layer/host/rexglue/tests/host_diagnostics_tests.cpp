@@ -280,6 +280,10 @@ void TestEntryAffinity() {
 // fault only taken (from any thread), and the host address placed in this program.
 void GuestFaultTests() {
   namespace diag = any360::host::diagnostics;
+  CHECK(diag::CurrentGuestFaultNotes() == nullptr);
+  diag::SetGuestFaultNotes([] { return std::vector<std::string>{"note"}; });
+  CHECK(diag::CurrentGuestFaultNotes() && diag::CurrentGuestFaultNotes()().at(0) == "note");
+  diag::SetGuestFaultNotes(nullptr);
   diag::GuestFault fault;
   fault.address = 0;
   fault.host_where = "crackdown+0x1234";

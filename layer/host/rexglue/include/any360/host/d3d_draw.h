@@ -12,7 +12,9 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <thread>
+#include <vector>
 
 #include "any360/xdk/d3d_records.h"
 #include "any360/xdk/d3d_state.h"
@@ -89,6 +91,13 @@ struct Runtime {
 inline Runtime g_runtime;
 // any360_d3d_native_draws and any360_d3d_records (d3d_draw.cpp).
 bool NativeDraws();
+// The tiled recording's +12960 list walked as the tile ops walk it (Crackdown sub_826CD9F8), any360_d3d_check_tile_lists
+// on: once its recording ended (`device` its device), then again at each command-processor interrupt. The first walk
+// that fails is logged with the blocks as they were at the end; TileListNotes: those blocks then and now, for a guest
+// fault report.
+void CheckTileList(const any360::xdk::Memory& m, uint32_t device);
+void CheckTileListAgain();
+std::vector<std::string> TileListNotes();
 bool DrawRecords();
 bool DirectSubmit();  // any360_direct_submit (d3d_draw.cpp)
 bool NativeSegments();  // any360_native_segments (d3d_draw.cpp)
@@ -2534,6 +2543,7 @@ inline bool EndTiledRecording(PPCContext& ctx, uint8_t* base, const any360::xdk:
       Set32(m.Host(At32(d + list + 8)), 0xC0000000u);
       Set32(d + list + 12, 0);
     }
+    CheckTileList(m, device);
     if (pending) {
       ctx.r7.u64 = 0, ctx.r8.u64 = device + 13020;
       end = uint32_t(Call(ctx, base, rt.segment_submit, device, end, At32(m.Host(frame + 84)), pending));

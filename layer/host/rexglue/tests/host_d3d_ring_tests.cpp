@@ -11,10 +11,14 @@
 #include <cstdio>
 #include <cstring>
 #include <random>
+#include <string>
 #include <vector>
 
 #include "any360/host/d3d_draw.h"
 #include "any360/sys/graphics.h"
+#include "rex/cvar.h"
+
+REXCVAR_DECLARE(bool, any360_d3d_check_tile_lists);
 
 namespace {
 
@@ -377,6 +381,27 @@ void TestOcclusionBinMask() {
   }
 }
 
+// The tile list check: a list walked as the tile ops walk it, whole at its end, then broken (a block's next word
+// overwritten with a raw physical address), seen at the next interrupt; the fault report's notes show both.
+void TestTileListCheck() {
+  REXCVAR_SET(any360_d3d_check_tile_lists, true);
+  const any360::xdk::Memory m{g_arena.data() - 0xD0000000u, 0};
+  const uint32_t device = 0xD0100000u, list = 0xB0200000u, head = 0xD0200000u, second = 0xD0300000u;
+  std::memset(m.Host(device), 0, 13000);
+  Set32(m.Host(device + 12960), list);
+  Set32(m.Host(head), head + 36), Set32(m.Host(head + 36), second);
+  Set32(m.Host(second), second + 4), Set32(m.Host(second + 4), 0xC0000000u);
+  draw::CheckTileList(m, device);
+  std::vector<std::string> notes = draw::TileListNotes();
+  CHECK(notes.size() == 2 && notes[0].find("head D0200000") != std::string::npos &&
+        notes[0].find("[D0200000 end D0200024 next D0300000] [D0300000 end D0300004 next C0000000]") != std::string::npos);
+  Set32(m.Host(head + 36), 0x17415240u);
+  draw::CheckTileListAgain();
+  notes = draw::TileListNotes();
+  CHECK(notes.size() == 2 && notes[1].find("[D0200000 end D0200024 next 17415240]") != std::string::npos);
+  REXCVAR_SET(any360_d3d_check_tile_lists, false);
+}
+
 void TestUnknownFields() {
   const any360::xdk::Memory& m = hx::g_memory;
   for (int field = 0; field < 3; ++field) {
@@ -411,6 +436,7 @@ int main() {
   TestSegments(SimpsonsLayout(), false, 2);
   TestUnknownFields();
   TestOcclusionBinMask();
+  TestTileListCheck();
   any360::sys::Graphics().SetBackend(nullptr);
   std::printf("host_d3d_ring_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

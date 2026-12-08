@@ -191,6 +191,8 @@ bool ReportGuestFault(rex::arch::Exception* ex, void*) {
     fault.outcome = "the process ends here (the runtime would run the faulting instruction again forever)";
 #endif
     for (const std::string& line : diagnostics::GuestFaultLines(fault)) REXLOG_ERROR("{}", line);
+    if (const diagnostics::GuestFaultNotes notes = diagnostics::CurrentGuestFaultNotes())
+      for (const std::string& line : notes()) REXLOG_ERROR("Any360 guest fault: {}", line);
     spdlog::apply_all([](const std::shared_ptr<spdlog::logger>& logger) { logger->flush(); });
   }
 #if !defined(_WIN32)

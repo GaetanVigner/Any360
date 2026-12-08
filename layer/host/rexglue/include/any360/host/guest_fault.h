@@ -33,4 +33,10 @@ std::string HostWhere(uintptr_t address);
 // True for the first caller of the process only (any thread).
 bool TakeFirstGuestFault();
 
+// Lines another part of the host adds to the report: what it last saw of guest memory a fault may be about. Called on
+// the faulting thread, inside the fault: it must not wait for a lock.
+using GuestFaultNotes = std::vector<std::string> (*)();
+void SetGuestFaultNotes(GuestFaultNotes notes);
+GuestFaultNotes CurrentGuestFaultNotes();
+
 }  // namespace any360::host::diagnostics

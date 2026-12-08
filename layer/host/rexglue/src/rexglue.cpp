@@ -6,6 +6,8 @@
 // and focus stay the title window's, as before.
 #include "any360/host/rexglue.h"
 #include "any360/sys/activity.h"
+#include "any360/host/d3d_draw.h"
+#include "any360/host/guest_fault.h"
 #include "any360/host/hitch_tracer.h"
 #include "any360/host/profiler.h"
 #include "any360/host/usage.h"
@@ -1435,9 +1437,11 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   sys::Graphics().SetBackend(binding->cp.get());
   sys::Graphics().SetInterruptDispatch(
       [](uint32_t callback, uint32_t source, uint32_t user_data, void* user) {
+        if (source == 1) d3d_draw::CheckTileListAgain();
         static_cast<Binding*>(user)->interrupts.Raise(callback, source, user_data);
       },
       binding.get());
+  diagnostics::SetGuestFaultNotes(&d3d_draw::TileListNotes);
 
   // The GPU MMIO range the runtime registered now reaches the graphics kernel.
   range->callback_context = binding.get();
