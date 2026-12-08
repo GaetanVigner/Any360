@@ -10,7 +10,8 @@
 # Environment: NAS_HOST (ssh alias, default nas), ANY360_ROOT (default /mnt/Main/any360), TITLE (default crackdown),
 # TITLE_EXE (default = TITLE), PLAY_CONTAINER (default any360-$TITLE), OUT (local results folder, default
 # ./nas-test-out), SAMPLE (seconds between samples, default 30), STOP_ON_FAULT (default 1: stop at the first guest
-# fault), GDB_ON_FAULT (default 1: attach gdb before stopping), TEST_ENV ("NAME=value ..." for the title's container).
+# fault), GDB_ON_FAULT (default 1: attach gdb before stopping), TEST_ENV ("NAME=value ..." for the title's container),
+# CLEAR_DATA (default 0; 1 empties the title's test user data folder before the run).
 #
 # Output in OUT/<date>-<label>/: summary.txt (samples: GPU busy and frequency, CPU % per core, temperature, throttle
 # reasons, memory), fps.txt, runs.txt (the "=== <label> (<log>)" line tools/frame_lows.py reads), logs/ (the title's
@@ -56,6 +57,10 @@ trap restore EXIT
 trap 'exit 130' INT TERM
 
 in_title 'rm -rf /t/logs' >/dev/null
+if [ "${CLEAR_DATA:-0}" = 1 ]; then
+  d run --rm --entrypoint sh -v "$root/test/data:/d" any360-stream:latest -c "rm -rf /d/$title && mkdir /d/$title" >/dev/null
+  log "cleared $root/test/data/$title"
+fi
 env_args=()
 for e in ${TEST_ENV:-}; do env_args+=(-e "$e"); done
 d rm -f any360-test >/dev/null 2>&1
@@ -150,9 +155,9 @@ if [ -n "$fault_at" ]; then copy_logs "$out/logs-after-fault"; else copy_logs "$
 mkdir -p "$out/logs"
 main_log=$(ls -t "$out/logs" | head -1)
 echo "=== $label ($main_log)" > "$out/runs.txt"
-grep -h "Any360: [0-9.]* FPS" "$out/logs/"*.log | cut -c1-400 > "$out/fps.txt"
+grep -h -e "Any360: [0-9.]* FPS" -e "Any360: the runtime's GPU: [0-9.]* FPS" "$out/logs/"*.log | cut -c1-400 > "$out/fps.txt"
 
 log "window: $(echo "$window" | tr -s ' \n' ' ')"
-log "fps lines: $(wc -l < "$out/fps.txt"); last: $(grep 'diagnostics off' "$out/fps.txt" | tail -1 | grep -o 'Any360: .*' | cut -c1-200)"
+log "fps lines: $(wc -l < "$out/fps.txt"); last: $(grep -e 'diagnostics off' -e "runtime's GPU" "$out/fps.txt" | tail -1 | grep -o 'Any360: .*' | cut -c1-200)"
 [ -n "$fault_at" ] && log "RESULT: guest fault near t=${fault_at}s" || log "RESULT: no guest fault in ${seconds}s"
 log "results in $out"
