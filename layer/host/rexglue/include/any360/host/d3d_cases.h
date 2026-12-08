@@ -1072,7 +1072,7 @@ struct FenceCase {
 template <bool kRecords>
 struct SegmentEndCase {
   static bool Native(PPCContext& ctx, uint8_t*) {
-    return d3d_draw::SegmentEnd(ctx, SelfTestMemory(), g_d3d_layout, xdk::g_d3d_ring_extent, kRecords);
+    return d3d_draw::SegmentEnd(ctx, SelfTestMemory(), g_d3d_layout, xdk::g_d3d_ring_extent);
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
     std::mt19937_64& rng = *s.rng;

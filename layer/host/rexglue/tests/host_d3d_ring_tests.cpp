@@ -7,6 +7,7 @@
 // memory as it was.
 // Run: host_d3d_ring_tests
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -85,10 +86,10 @@ inline bool RingSubmit(PPCContext& ctx, const any360::xdk::Memory& m) {
   const uint32_t dwords = At32(m.Host(segment)), address = At32(m.Host(segment + 4));
   return any360::host::rexglue::SubmitIndirect(At32(d + 10824), address, dwords);
 }
-inline bool SegmentEnd(PPCContext& ctx, const any360::xdk::Memory& m, bool records) {
+inline bool SegmentEnd(PPCContext& ctx, const any360::xdk::Memory& m) {
   const uint32_t device = ctx.r3.u32, at = ctx.r4.u32;
-  if (!any360::xdk::IsPlainMemory(device, 21300) || !any360::xdk::IsPlainMemory(at, 52) ||
-      any360::xdk::detail::Overlap(at, 52, device, 21300))
+  if (!any360::xdk::IsPlainMemory(device, 21300) || !any360::xdk::IsPlainMemory(at, 40) ||
+      any360::xdk::detail::Overlap(at, 40, device, 21300))
     return false;
   uint8_t* d = m.Host(device);
   const uint32_t scratch = At32(d + 10768);
@@ -98,8 +99,8 @@ inline bool SegmentEnd(PPCContext& ctx, const any360::xdk::Memory& m, bool recor
   const uint32_t word = At32(d + 14544), cursor = At32(d + 48), counter = At32(d + 10780);
   const uint32_t end = (word & 3) | cursor;
   Set32(d + 12956, word), Set32(d + 12952, cursor);
-  uint32_t w[13];
-  const uint32_t n = records ? SegmentEndWords<true>(w, scratch, end, counter) : SegmentEndWords<false>(w, scratch, end, counter);
+  uint32_t w[10];
+  const uint32_t n = SegmentEndWords(w, scratch, end, counter);
   std::memcpy(m.Host(at), w, 4 * size_t(n));
   if (direct) Set32(m.Host(scratch), counter), Set32(m.Host(scratch + 4), end);
   Set32(d + 10780, counter + 2);
@@ -122,7 +123,7 @@ inline bool SegmentSubmit(PPCContext& ctx, uint8_t* base, const any360::xdk::Mem
   ctx.r3.u64 = end;
   return true;
 }
-inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, bool records) {
+inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m) {
   const Runtime& rt = g_runtime;
   const uint32_t device = ctx.r3.u32, entry = ctx.r1.u32;
   if (!rt.segment_submit || !rt.segment_room || !any360::xdk::IsPlainMemory(device, 21300) ||
@@ -134,7 +135,7 @@ inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     if ((d[10812] & 0x80) || At32(d + 12944)) return false;
     const uint32_t start = At32(d + 14552);
     ctx.r3.u64 = device, ctx.r4.u64 = cursor;
-    if (!d6::SegmentEnd(ctx, m, records)) {
+    if (!d6::SegmentEnd(ctx, m)) {
       ctx.r3.u64 = device;
       return false;
     }
@@ -285,11 +286,10 @@ void TestSegments(const D3dLayout& l, bool crackdown, uint64_t seed) {
       entry.r4.u64 = segment, entry.r5.u64 = rng() % 6 ? 1 : rng() % 4;
       g_backend.take = rng() % 5 != 0;
     }
-    const bool records = !crackdown ? false : rng() % 2;
     const auto native = [&](PPCContext& c) {
       switch (which) {
-        case 0: return draw::SegmentEnd(c, m, l, extent, records);
-        case 1: return draw::SegmentClose(c, g_arena.data(), m, l, extent, records);
+        case 0: return draw::SegmentEnd(c, m, l, extent);
+        case 1: return draw::SegmentClose(c, g_arena.data(), m, l, extent);
         case 2: return draw::SegmentSubmit(c, g_arena.data(), m, l, extent);
         default: return draw::RingSubmit(c, m, l, extent);
       }
@@ -303,8 +303,8 @@ void TestSegments(const D3dLayout& l, bool crackdown, uint64_t seed) {
     if (crackdown) {
       const Outcome b = Run(before, entry, [&](PPCContext& c) {
         switch (which) {
-          case 0: return d6::SegmentEnd(c, m, records);
-          case 1: return d6::SegmentClose(c, g_arena.data(), m, records);
+          case 0: return d6::SegmentEnd(c, m);
+          case 1: return d6::SegmentClose(c, g_arena.data(), m);
           case 2: return d6::SegmentSubmit(c, g_arena.data(), m);
           default: return d6::RingSubmit(c, m);
         }
@@ -402,6 +402,15 @@ void TestTileListCheck() {
   REXCVAR_SET(any360_d3d_check_tile_lists, false);
 }
 
+// A segment's end words and ChainSegment's header and op 0x82 (12 bytes) within the 60 bytes the runtime keeps past
+// the segment's limit, records on or off: run J on the N100 had 52 + 12 put the op over the next tile list block.
+void TestSegmentEndFitsReserve() {
+  uint32_t w[16] = {};
+  const uint32_t n = draw::detail::SegmentEndWords(w, 0x1000, 0x2000, 7);
+  CHECK(n == 10 && 4 * n + 12 <= 60);
+  CHECK(std::byteswap(w[0]) == 0xC0003B00u && std::byteswap(w[9]) == 7u && w[10] == 0);
+}
+
 void TestUnknownFields() {
   const any360::xdk::Memory& m = hx::g_memory;
   for (int field = 0; field < 3; ++field) {
@@ -415,8 +424,8 @@ void TestUnknownFields() {
     PPCContext c{};
     c.r1.u64 = kStack, c.r3.u64 = kDevice, c.r4.u64 = kBuffer, c.r5.u64 = 1;
     g_log.clear();
-    CHECK(!draw::SegmentEnd(c, m, l, extent, false));
-    CHECK(!draw::SegmentClose(c, g_arena.data(), m, l, extent, false));
+    CHECK(!draw::SegmentEnd(c, m, l, extent));
+    CHECK(!draw::SegmentClose(c, g_arena.data(), m, l, extent));
     CHECK(!draw::SegmentSubmit(c, g_arena.data(), m, l, extent));
     CHECK(!draw::RingSubmit(c, m, l, extent));
     CHECK(Snapshot() == before && g_log.empty());
@@ -437,6 +446,7 @@ int main() {
   TestUnknownFields();
   TestOcclusionBinMask();
   TestTileListCheck();
+  TestSegmentEndFitsReserve();
   any360::sys::Graphics().SetBackend(nullptr);
   std::printf("host_d3d_ring_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

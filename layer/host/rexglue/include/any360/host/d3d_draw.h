@@ -2259,33 +2259,24 @@ inline void RingSubmitOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction o
 // caller wrote (sub_82456A90): not ChainSegment's.
 namespace detail {
 // SegmentEnd's words: INVALIDATE_STATE 0x7FFF, then two EVENT_WRITE_SHD of event 3: `end` (the segment's end) into
-// the device's scratch + 4, `counter` (the segments so far) into the scratch.
-template <bool kRecords>
+// the device's scratch + 4, `counter` (the segments so far) into the scratch. PM4 with records too: the runtime keeps
+// 60 bytes past the segment's limit for these 40 and ChainSegment's 12 (a block header and an op 0x82); longer words
+// put the chained op over the block the allocator placed after them.
 inline uint32_t SegmentEndWords(uint32_t* w, uint32_t scratch, uint32_t end, uint32_t counter) {
-  namespace record = any360::xdk::record;
   const uint32_t first = GpuAddress(scratch + 4, 0x1FFFFFFFu) | 2, second = GpuAddress(scratch, 0x1FFFFFFFu) | 2;
-  if constexpr (kRecords) {
-    w[0] = std::byteswap(record::Header(2)), w[1] = record::KindWord(record::kInvalidate, 0), w[2] = 0x7FFF;
-    w[3] = std::byteswap(record::Header(record::EventWords(3))), w[4] = record::KindWord(record::kEvent, 0x58);
-    w[5] = 3, w[6] = first, w[7] = end;
-    w[8] = w[3], w[9] = w[4], w[10] = 3, w[11] = second, w[12] = counter;
-    return 13;
-  } else {
-    const uint32_t v[10] = {0xC0003B00u, 0x7FFF, 0xC0025800u, 3, first, end, 0xC0025800u, 3, second, counter};
-    for (uint32_t i = 0; i < 10; ++i) w[i] = std::byteswap(v[i]);
-    return 10;
-  }
+  const uint32_t v[10] = {0xC0003B00u, 0x7FFF, 0xC0025800u, 3, first, end, 0xC0025800u, 3, second, counter};
+  for (uint32_t i = 0; i < 10; ++i) w[i] = std::byteswap(v[i]);
+  return 10;
 }
 }  // namespace detail
 // SegmentEnd: r3 the device, r4 where the words go -> r3 past them. Also: segment_saved + 4 the word at segment_word,
 // segment_saved the cursor, the segment counter up by 2; when the device writes its scratch itself (query_flags'
 // direct_scratch_mask, capture_interface zero), the two values into the scratch (gpu_done_frame's word) at once.
-inline bool SegmentEnd(PPCContext& ctx, const any360::xdk::Memory& m, const any360::xdk::D3dLayout& l, uint32_t extent,
-                       bool records) {
+inline bool SegmentEnd(PPCContext& ctx, const any360::xdk::Memory& m, const any360::xdk::D3dLayout& l, uint32_t extent) {
   using namespace detail;
   const uint32_t device = ctx.r3.u32, at = ctx.r4.u32;
-  if (!extent || !any360::xdk::IsPlainMemory(device, extent) || !any360::xdk::IsPlainMemory(at, 52) ||
-      any360::xdk::detail::Overlap(at, 52, device, extent))
+  if (!extent || !any360::xdk::IsPlainMemory(device, extent) || !any360::xdk::IsPlainMemory(at, 40) ||
+      any360::xdk::detail::Overlap(at, 40, device, extent))
     return false;
   uint8_t* d = m.Host(device);
   const uint32_t scratch = At32(d + l.gpu_done_frame);
@@ -2295,9 +2286,8 @@ inline bool SegmentEnd(PPCContext& ctx, const any360::xdk::Memory& m, const any3
   const uint32_t word = At32(d + l.segment_word), cursor = At32(d + l.command_cursor);
   const uint32_t counter = At32(d + l.segment_counter), end = (word & 3) | cursor;
   Set32(d + l.segment_saved + 4, word), Set32(d + l.segment_saved, cursor);
-  uint32_t w[13];
-  const uint32_t n =
-      records ? SegmentEndWords<true>(w, scratch, end, counter) : SegmentEndWords<false>(w, scratch, end, counter);
+  uint32_t w[10];
+  const uint32_t n = SegmentEndWords(w, scratch, end, counter);
   std::memcpy(m.Host(at), w, 4 * size_t(n));
   if (direct) Set32(m.Host(scratch), counter), Set32(m.Host(scratch + 4), end);
   Set32(d + l.segment_counter, counter + 2);
@@ -2306,7 +2296,7 @@ inline bool SegmentEnd(PPCContext& ctx, const any360::xdk::Memory& m, const any3
 }
 inline void SegmentEndOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
-  if (m.base == base && NativeDraws() && NativeSegments() && SegmentEnd(ctx, m, xdk::g_d3d_layout, xdk::g_d3d_ring_extent, DrawRecords()))
+  if (m.base == base && NativeDraws() && NativeSegments() && SegmentEnd(ctx, m, xdk::g_d3d_layout, xdk::g_d3d_ring_extent))
     return;
   original(ctx, base);
 }
@@ -2368,7 +2358,7 @@ inline void SegmentSubmitOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunctio
 // (segment_top) rounded up by top_round_mask (none at 0). The command buffer being recorded (tiling_flags bit 7) or
 // tiled (tiled_recording): the runtime's.
 inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, const any360::xdk::D3dLayout& l,
-                         uint32_t extent, bool records) {
+                         uint32_t extent) {
   using namespace detail;
   const Runtime& rt = g_runtime;
   const uint32_t device = ctx.r3.u32, entry = ctx.r1.u32;
@@ -2381,7 +2371,7 @@ inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     if ((d[l.tiling_flags] & 0x80) || At32(d + l.tiled_recording)) return false;
     const uint32_t start = At32(d + l.segment_start);
     ctx.r3.u64 = device, ctx.r4.u64 = cursor;
-    if (!SegmentEnd(ctx, m, l, extent, records)) {
+    if (!SegmentEnd(ctx, m, l, extent)) {
       ctx.r3.u64 = device;
       return false;
     }
@@ -2410,7 +2400,7 @@ inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
 inline void SegmentCloseOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeSegments() &&
-      SegmentClose(ctx, base, m, xdk::g_d3d_layout, xdk::g_d3d_ring_extent, DrawRecords()))
+      SegmentClose(ctx, base, m, xdk::g_d3d_layout, xdk::g_d3d_ring_extent))
     return;
   original(ctx, base);
 }
