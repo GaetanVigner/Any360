@@ -396,7 +396,7 @@ void TestTileListCheck() {
   CHECK(notes.size() == 2 && notes[0].find("head D0200000") != std::string::npos &&
         notes[0].find("[D0200000 end D0200024 next D0300000] [D0300000 end D0300004 next C0000000]") != std::string::npos);
   Set32(m.Host(head + 36), 0x17415240u);
-  draw::CheckTileListAgain();
+  draw::CheckTileListAgain("a test");
   notes = draw::TileListNotes();
   CHECK(notes.size() == 2 && notes[1].find("[D0200000 end D0200024 next 17415240]") != std::string::npos);
   REXCVAR_SET(any360_d3d_check_tile_lists, false);

@@ -92,11 +92,11 @@ inline Runtime g_runtime;
 // any360_d3d_native_draws and any360_d3d_records (d3d_draw.cpp).
 bool NativeDraws();
 // The tiled recording's +12960 list walked as the tile ops walk it (Crackdown sub_826CD9F8), any360_d3d_check_tile_lists
-// on: once its recording ended (`device` its device), then again at each command-processor interrupt. The first walk
-// that fails is logged with the blocks as they were at the end; TileListNotes: those blocks then and now, for a guest
-// fault report.
+// on: once its recording ended (`device` its device), then again after each segment the title chains and at each
+// command-processor interrupt (`where`). The first walk that fails is logged with the blocks as they were at the end and
+// the device's allocator words; TileListNotes: those blocks then and now, for a guest fault report.
 void CheckTileList(const any360::xdk::Memory& m, uint32_t device);
-void CheckTileListAgain();
+void CheckTileListAgain(const char* where);
 std::vector<std::string> TileListNotes();
 bool DrawRecords();
 bool DirectSubmit();  // any360_direct_submit (d3d_draw.cpp)
@@ -2391,6 +2391,7 @@ inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     cursor = uint32_t(Call(ctx, base, rt.segment_submit, device, end, GpuAddress(start, 0x1FFFFFFFu),
                            uint32_t(int32_t(end - start) >> 2)));
     ctx.r1.u64 = entry;
+    CheckTileListAgain("a segment closed");
   }
   const uint32_t next = (cursor + 31) & ~31u;
   if (next > At32(d + l.command_end)) {
@@ -2547,6 +2548,7 @@ inline bool EndTiledRecording(PPCContext& ctx, uint8_t* base, const any360::xdk:
     if (pending) {
       ctx.r7.u64 = 0, ctx.r8.u64 = device + 13020;
       end = uint32_t(Call(ctx, base, rt.segment_submit, device, end, At32(m.Host(frame + 84)), pending));
+      CheckTileListAgain("the tiled recording's segment submitted");
     }
     if (At32(d + 21156) || !(d[10813] & 4)) {
       ctx.r7.u64 = 1, ctx.r8.u64 = device + 13020;

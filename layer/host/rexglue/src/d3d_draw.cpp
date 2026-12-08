@@ -129,7 +129,7 @@ void CheckTileList(const any360::xdk::Memory& m, uint32_t device) {
   g_tile_list.m = &m, g_tile_list.device = device, g_tile_list.head = head, g_tile_list.blocks = std::move(blocks);
 }
 
-void CheckTileListAgain() {
+void CheckTileListAgain(const char* where) {
   if (!REXCVAR_GET(any360_d3d_check_tile_lists)) return;
   std::lock_guard lock(g_tile_list.mutex);
   if (!g_tile_list.m || g_tile_list.reported) return;
@@ -137,8 +137,13 @@ void CheckTileListAgain() {
   const std::vector<Block> now = WalkTileList(*g_tile_list.m, g_tile_list.head, why);
   if (why.empty()) return;
   g_tile_list.reported = true;
-  REXLOG_ERROR("Any360 tile list: ended #{} broken at an interrupt ({}), head {}; at its end:{}; now:{}", g_tile_list.ended,
-               why, Hex(g_tile_list.head), Describe(g_tile_list.blocks), Describe(now));
+  const uint8_t* d = g_tile_list.m->Host(g_tile_list.device);
+  std::string device;
+  for (const uint32_t at : {48u, 52u, 56u, 10872u, 12944u, 12948u, 13000u, 13004u, 13008u, 13012u, 13020u, 13024u, 13028u,
+                            13032u, 14532u, 14540u, 14544u, 14548u, 14552u})
+    device += " +" + std::to_string(at) + " " + Hex(detail::At32(d + at));
+  REXLOG_ERROR("Any360 tile list: ended #{} broken, seen after {} ({}), head {}; at its end:{}; now:{}; device:{}",
+               g_tile_list.ended, where, why, Hex(g_tile_list.head), Describe(g_tile_list.blocks), Describe(now), device);
 }
 
 std::vector<std::string> TileListNotes() {

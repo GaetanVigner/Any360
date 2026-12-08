@@ -1437,7 +1437,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   sys::Graphics().SetBackend(binding->cp.get());
   sys::Graphics().SetInterruptDispatch(
       [](uint32_t callback, uint32_t source, uint32_t user_data, void* user) {
-        if (source == 1) d3d_draw::CheckTileListAgain();
+        if (source == 1) d3d_draw::CheckTileListAgain("an interrupt");
         static_cast<Binding*>(user)->interrupts.Raise(callback, source, user_data);
       },
       binding.get());
