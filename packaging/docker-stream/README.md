@@ -60,6 +60,7 @@ compose file deploys Crackdown; any title built on the ReXGlue runtime / Any360 
 | `SUNSHINE_WEB_ORIGINS` | `https://<ip>:47990` for each host address | Comma-separated origins the web UI accepts (Sunshine's `csrf_allowed_origins`, rewritten at every start); set it when the UI is reached through a host name or a proxy |
 | `SUNSHINE_ENCODER` | `vaapi` with a GPU, else `software` | Written into a new `sunshine.conf` only |
 | `SDL_NO_UDEV` | `0` | `1`: SDL finds gamepads by scanning `/dev/input` |
+| `XWAYLAND` | `0` | `1`: sway also runs Xwayland and the title gets its `DISPLAY`, for titles whose runtime opens an X11 window (The Simpsons Game: a GTK window forced onto X11) |
 
 ## Mounts
 
@@ -70,6 +71,24 @@ compose file deploys Crackdown; any title built on the ReXGlue runtime / Any360 
 | `/data` | User data: saves, settings, the title's pipeline cache | read-write |
 | `/config` | Sunshine: `sunshine.conf`, `apps.json` (rewritten at every start), pairing state, certificates, log | read-write |
 | `/cache` | Mesa's shader cache | read-write |
+
+## The Simpsons Game
+
+Its runtime (the SDK kept in its repository) opens a GTK window on X11, not an SDL window, so it needs `XWAYLAND: "1"`
+(and an image built with GTK 3 and Xwayland, as this Dockerfile does). Its Linux build folder holds `simpsons`,
+`librexruntimerd.so`, `libTracyClientrd.so`, `libSPIRV-Tools-sharedrd.so`, `simpsons.toml` (the release's runtime
+defaults and the launcher's settings, fullscreen at 720p) and `native_shaders/`. The game's files are the folder the
+launcher installs (`gamedata`, with `default.xex`). In the example compose: `container_name: any360-simpsons`,
+`TITLE_NAME: "The Simpsons Game"`, `TITLE_EXE: "simpsons"`, `XWAYLAND: "1"`, the `titles/simpsons`,
+`games/simpsons` and `data/simpsons` folders, and
+
+```
+TITLE_ARGS: "--game_data_root=/game --user_data_root=/data --any360_sys_groups=stateless,files,objects,threads,memory,xam,input,audio"
+```
+
+`--any360_gpu=true` is left out: on Linux, Any360's GPU binding looks for the runtime's SDL window and finds none in
+this runtime ("Any360: GPU binding failed, the runtime's GPU stays: window: the runtime has no visible SDL window to
+draw in"), so the game runs on the runtime's GPU, whose frame rate Any360 logs ("Any360: the runtime's GPU: ... FPS").
 
 ## Building the image
 

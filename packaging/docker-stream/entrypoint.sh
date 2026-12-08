@@ -11,12 +11,16 @@ log() { printf '[any360-stream] %s\n' "$*"; }
 : "${STREAM_WIDTH:=1280}" "${STREAM_HEIGHT:=720}" "${STREAM_REFRESH:=60}"
 : "${TITLE_LAUNCH:=on-connect}"
 : "${TITLE_NAME:=Any360 title}"
+: "${XWAYLAND:=0}"
 export XDG_RUNTIME_DIR SUNSHINE_CONFIG_DIR CACHE_DIR
 
 case "$XDG_RUNTIME_DIR" in
   /run/?*|/tmp/?*) rm -rf "$XDG_RUNTIME_DIR" ;;
   *) log "WARNING: XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR is not under /run or /tmp; stale sockets are not cleared" ;;
 esac
+if [ "$XWAYLAND" = 1 ]; then
+  rm -f /tmp/.X11-unix/X* /tmp/.X*-lock
+fi
 mkdir -p "$XDG_RUNTIME_DIR/pulse" "$SUNSHINE_CONFIG_DIR" "$CACHE_DIR/mesa" "$HOME/.config"
 chmod 0700 "$XDG_RUNTIME_DIR"
 ln -sfn "$SUNSHINE_CONFIG_DIR" "$HOME/.config/sunshine"
@@ -56,8 +60,9 @@ pids+=($!)
 export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
 
 SWAY_CONFIG="$XDG_RUNTIME_DIR/sway.config"
+if [ "$XWAYLAND" = 1 ]; then XWAYLAND_MODE=force; else XWAYLAND_MODE=disable; fi
 cat > "$SWAY_CONFIG" <<EOF
-xwayland disable
+xwayland $XWAYLAND_MODE
 output * bg #000000 solid_color
 output HEADLESS-1 mode --custom ${STREAM_WIDTH}x${STREAM_HEIGHT}@${STREAM_REFRESH}Hz
 default_border none
@@ -106,6 +111,21 @@ if [ -z "$output_ready" ]; then
   exit 1
 fi
 log "sway output:$(swaymsg -p -t get_outputs 2>/dev/null | grep -m1 'Current mode' | sed 's/^ *Current mode://')"
+
+if [ "$XWAYLAND" = 1 ]; then
+  for _ in $(seq 1 100); do
+    for sock in /tmp/.X11-unix/X*; do
+      [ -S "$sock" ] && export DISPLAY=":${sock##*/X}" && break
+    done
+    [ -n "${DISPLAY:-}" ] && break
+    sleep 0.1
+  done
+  if [ -z "${DISPLAY:-}" ]; then
+    log "ERROR: XWAYLAND=1 but sway started no Xwayland (no socket in /tmp/.X11-unix)"
+    exit 1
+  fi
+  log "Xwayland display: $DISPLAY"
+fi
 
 CONF="$SUNSHINE_CONFIG_DIR/sunshine.conf"
 if [ ! -f "$CONF" ]; then

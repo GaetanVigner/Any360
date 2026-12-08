@@ -18,6 +18,11 @@ if [ -z "${WAYLAND_DISPLAY:-}" ]; then
     [ -S "$sock" ] && export WAYLAND_DISPLAY="${sock##*/}" && break
   done
 fi
+if [ -z "${DISPLAY:-}" ]; then
+  for sock in /tmp/.X11-unix/X*; do
+    [ -S "$sock" ] && export DISPLAY=":${sock##*/X}" && break
+  done
+fi
 : "${PULSE_SERVER:=unix:$XDG_RUNTIME_DIR/pulse/native}"
 export PULSE_SERVER
 
