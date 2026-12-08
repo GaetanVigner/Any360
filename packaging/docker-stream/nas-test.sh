@@ -11,7 +11,8 @@
 # TITLE_EXE (default = TITLE), PLAY_CONTAINER (default any360-$TITLE), OUT (local results folder, default
 # ./nas-test-out), SAMPLE (seconds between samples, default 30), STOP_ON_FAULT (default 1: stop at the first guest
 # fault), GDB_ON_FAULT (default 1: attach gdb before stopping), TEST_ENV ("NAME=value ..." for the title's container),
-# CLEAR_DATA (default 0; 1 empties the title's test user data folder before the run).
+# CLEAR_DATA (default 0; 1 empties the title's test user data folder before the run), COOL_BELOW (default 70: wait
+# until the host's hottest thermal zone is below this many degrees C before starting).
 #
 # Output in OUT/<date>-<label>/: summary.txt (samples: GPU busy and frequency, CPU % per core, temperature, throttle
 # reasons, memory), fps.txt, runs.txt (the "=== <label> (<log>)" line tools/frame_lows.py reads), logs/ (the title's
@@ -46,6 +47,11 @@ if [ -n "$deploy" ]; then
     || { log "deploy failed"; exit 1; }
   r 'rm -f any360-deploy.tar'
 fi
+
+host_temp() { r 'cat /sys/class/thermal/thermal_zone*/temp' | sort -n | tail -1 | awk '{print int($1/1000)}'; }
+cool="${COOL_BELOW:-70}"
+until t=$(host_temp); [ "${t:-0}" -lt "$cool" ]; do log "waiting for the host to cool below ${cool}C (now ${t}C)"; sleep 30; done
+boot_before=$(r "awk '/^btime/{print \$2}' /proc/stat")
 
 was_running=$(d inspect -f '{{.State.Running}}' "$play" 2>/dev/null || echo false)
 [ "$was_running" = true ] && { log "stopping $play"; d stop -t 20 "$play" >/dev/null; }
@@ -159,5 +165,8 @@ grep -h -e "Any360: [0-9.]* FPS" -e "Any360: the runtime's GPU: [0-9.]* FPS" "$o
 
 log "window: $(echo "$window" | tr -s ' \n' ' ')"
 log "fps lines: $(wc -l < "$out/fps.txt"); last: $(grep -e 'diagnostics off' -e "runtime's GPU" "$out/fps.txt" | tail -1 | grep -o 'Any360: .*' | cut -c1-200)"
+log "peak temperature: $(grep -o 'temp=[0-9]*' "$out/summary.txt" | cut -d= -f2 | sort -n | tail -1)C"
+boot_after=$(r "awk '/^btime/{print \$2}' /proc/stat")
+[ "$boot_after" != "$boot_before" ] && log "HOST REBOOTED during the run (boot time $boot_before -> $boot_after)"
 [ -n "$fault_at" ] && log "RESULT: guest fault near t=${fault_at}s" || log "RESULT: no guest fault in ${seconds}s"
 log "results in $out"
