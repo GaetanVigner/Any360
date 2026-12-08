@@ -9,12 +9,12 @@
 # <build.tar>: the files of the title's Linux build folder at its root (executable, .so files, toml, assets...).
 # Environment: NAS_HOST (ssh alias, default nas), ANY360_ROOT (default /mnt/Main/any360), TITLE (default crackdown),
 # TITLE_EXE (default = TITLE), PLAY_CONTAINER (default any360-$TITLE), OUT (local results folder, default
-# ./nas-test-out), SAMPLE (seconds between samples, default 30), STOP_ON_FAULT (default 1: stop 20 s after the first
-# guest fault).
+# ./nas-test-out), SAMPLE (seconds between samples, default 30), STOP_ON_FAULT (default 1: stop at the first guest
+# fault), GDB_ON_FAULT (default 1: attach gdb before stopping), TEST_ENV ("NAME=value ..." for the title's container).
 #
 # Output in OUT/<date>-<label>/: summary.txt (samples: GPU busy and frequency, CPU % per core, temperature, throttle
 # reasons, memory), fps.txt, runs.txt (the "=== <label> (<log>)" line tools/frame_lows.py reads), logs/ (the title's
-# logs), log-extract.txt, window.txt, container.log.
+# logs before any fault), logs-after-fault/, gdb.txt (busiest threads and backtraces at the fault), log-extract.txt, window.txt, container.log.
 set -uo pipefail
 
 deploy=""
@@ -56,12 +56,14 @@ trap restore EXIT
 trap 'exit 130' INT TERM
 
 in_title 'rm -rf /t/logs' >/dev/null
+env_args=()
+for e in ${TEST_ENV:-}; do env_args+=(-e "$e"); done
 d rm -f any360-test >/dev/null 2>&1
 log "label=$label seconds=$seconds args=$args"
 d run -d --name any360-test --network host --shm-size 2g -m 4g --memory-swap 4g \
   --device /dev/dri --device /dev/uinput --device-cgroup-rule 'c 13:* rmw' \
   --group-add 44 --group-add 107 --group-add 105 \
-  -e TITLE_NAME="$title" -e TITLE_EXE="$exe" -e TITLE_LAUNCH=boot -e TITLE_ARGS="$args" \
+  -e TITLE_NAME="$title" -e TITLE_EXE="$exe" -e TITLE_LAUNCH=boot -e TITLE_ARGS="$args" "${env_args[@]}" \
   -v "$root/titles/$title:/title" -v "$root/games/$title:/game:ro" \
   -v "$root/test/data/$title:/data" -v "$root/test/sunshine:/config" -v "$root/cache:/cache" \
   -v /dev/input:/dev/input -v /run/udev:/run/udev:ro \
@@ -78,8 +80,31 @@ cores=$(paste -d" " <(echo "$c0") <(echo "$c1") | awk "{b=\$5-\$2; i=\$6-\$3; pr
 temp=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -1)
 thr=$(cd $g && for f in throttle_reason_*; do [ "$(cat $f)" = 1 ] && printf "%s," "${f#throttle_reason_}"; done)
 avail=$(awk "/MemAvailable/{printf \"%d\", \$2/1024}" /proc/meminfo)
-faults=$(cat '"$root/titles/$title"'/logs/*.log 2>/dev/null | grep -c SAVE_CRASH)
+faults=$(cat '"$root/titles/$title"'/logs/*.log 2>/dev/null | grep -c -e SAVE_CRASH -e "Any360 guest fault")
 echo "gpu_busy=${busy}% gpu=$(cat $g/rps_act_freq_mhz)MHz cores%=[${cores% }] temp=$((temp/1000))C throttle=${thr:-none} host_avail=${avail}MiB faults=$faults"'
+
+# The title's logs, without the repeated fault and core-count lines, copied while no fault has happened: a fault loop
+# fills the rotating logs in seconds and pushes out everything before it.
+copy_logs() {
+  rm -rf "$1"; mkdir -p "$1"
+  d run --rm --entrypoint sh -v "$root/titles/$title:/t:ro" any360-stream:latest -c 'cd /t/logs 2>/dev/null || exit 0
+    for f in *.log; do grep -v "Too few processor cores\|Unhandled guest access violation\|SAVE_CRASH" "$f" > "/tmp/$f"; done
+    cd /tmp && tar -czf - *.log' | tar -xzf - -C "$1" 2>/dev/null
+}
+
+# Fed to a sidecar sharing the title's PID namespace: the busiest threads over 2 s, then every thread's backtrace.
+read -r -d '' gdb_script <<'EOF'
+exe=$1
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gdb binutils >/dev/null 2>&1
+pid=$(pgrep -x "$exe" | head -1); echo "pid $pid exe $(readlink /proc/$pid/exe)"
+readelf -n /title/$exe | grep -i "build id"
+cpu() { for t in /proc/$pid/task/*; do echo "${t##*/} $(cut -d' ' -f14,15 $t/stat) $(tr ' ' _ < $t/comm)"; done; }
+cpu > /tmp/a; sleep 2; cpu > /tmp/b
+echo "== busiest threads over 2 s (ticks, lwp, name)"
+awk 'NR==FNR {a[$1]=$2+$3; next} {print $2+$3-a[$1], $1, $4}' /tmp/a /tmp/b | sort -rn | head -6
+gdb -q /title/$exe -p $pid -batch -ex "set pagination off" -ex "set sysroot /" -ex "info sharedlibrary" \
+  -ex "info threads" -ex "thread apply all bt 16" 2>&1
+EOF
 
 fault_at=""
 start=$(date +%s)
@@ -89,10 +114,24 @@ while [ $(( $(date +%s) - start )) -lt "$seconds" ]; do
   stats=$(d stats --no-stream --format '{{.CPUPerc}} {{.MemUsage}}' any360-test 2>/dev/null)
   running=$(d inspect -f '{{.State.Running}}' any360-test 2>/dev/null)
   log "t=$(( $(date +%s) - start ))s $s container=[$stats] running=$running"
-  if [ -z "$fault_at" ] && [[ "$s" != *"faults=0"* ]]; then
+  if d logs any360-test 2>&1 | grep -q "title exited"; then
+    log "the title exited: $(d logs any360-test 2>&1 | grep -m1 'title exited')"
+    [ -z "$fault_at" ] && fault_at=$(( $(date +%s) - start ))
+    break
+  fi
+  if [[ "$s" == *"faults=0"* ]]; then
+    copy_logs "$out/logs"
+  elif [ -z "$fault_at" ]; then
     fault_at=$(( $(date +%s) - start ))
     log "guest fault detected near t=${fault_at}s"
-    [ "${STOP_ON_FAULT:-1}" = 1 ] && { sleep 20; break; }
+    if [ "${GDB_ON_FAULT:-1}" = 1 ]; then
+      log "attaching gdb"
+      printf '%s\n' "$gdb_script" | d run -i --rm --pid=container:any360-test --cap-add SYS_PTRACE \
+        --security-opt seccomp=unconfined -v "$root/titles/$title:/title:ro" \
+        -v "$root/test/apt/archives:/var/cache/apt/archives" -v "$root/test/apt/lists:/var/lib/apt/lists" \
+        --entrypoint sh any360-stream:latest -s "$exe" > "$out/gdb.txt" 2>&1
+    fi
+    [ "${STOP_ON_FAULT:-1}" = 1 ] && { sleep 5; break; }
   fi
   [ "$running" = true ] || { log "container stopped"; break; }
 done
@@ -107,10 +146,8 @@ in_title 'ls -l /t/logs
   echo "== version and GPU"; grep -h "Any360 0\.\|Any360: Vulkan device\|GPU binding" /t/logs/*.log | head -5
   echo "== first fault"; for f in $(ls -tr /t/logs/*.log); do grep -n -m1 -B40 SAVE_CRASH "$f" && break; done | cut -c1-300
   echo "== last lines"; tail -n 15 "$(ls -t /t/logs/*.log | head -1)" | cut -c1-300' > "$out/log-extract.txt" 2>&1
+if [ -n "$fault_at" ]; then copy_logs "$out/logs-after-fault"; else copy_logs "$out/logs"; fi
 mkdir -p "$out/logs"
-d run --rm --entrypoint sh -v "$root/titles/$title:/t:ro" any360-stream:latest \
-  -c 'cd /t/logs && for f in *.log; do grep -v "Too few processor cores\|Unhandled guest access violation\|SAVE_CRASH" "$f" > "/tmp/$f"; done; cd /tmp && tar -czf - *.log' \
-  | tar -xzf - -C "$out/logs"
 main_log=$(ls -t "$out/logs" | head -1)
 echo "=== $label ($main_log)" > "$out/runs.txt"
 grep -h "Any360: [0-9.]* FPS" "$out/logs/"*.log | cut -c1-400 > "$out/fps.txt"
