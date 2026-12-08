@@ -148,6 +148,59 @@ unmeasured and has to be part of U2's benchmark). If the N100 frame is, say, 70%
 the upscaler's cost, and 3/4 gives about 1.4x. No N100 frame rate or GPU split has been recorded yet (the
 2026-12-08 run only says "slow, GPU-bound"). The first step below measures it.
 
+#### Sub-native rendering with the guest's sizes unchanged
+
+The title must keep seeing its own sizes: every register, fetch constant and guest-memory image stays at 720p. Only
+host images shrink. At a host scale `s < 1`:
+
+- **Viewport, scissor and window offset.** The renderer already multiplies them by `scale_` into host pixels; at
+  `s < 1` the products are fractional. Round the viewport's origin and size, and the scissor's edges, outward to whole
+  host pixels so that adjacent tiles and passes do not leave gaps. The NDC transform stays the guest's, so geometry
+  lands where it would at 720p, just with fewer pixels.
+- **Resolve rectangles.** Guest rectangles (8-pixel aligned) become `rect * s` host rectangles. They are exact at 1/2
+  (4 pixels) and at 3/4 (6 pixels). Copies between surfaces at different scales (scene at `s`, data at 1) need a
+  scaled blit, not the 1:1 copy used today.
+- **Textures sampled from resolves.** A resolve kept on the GPU is `s` times the size the fetch constant says. The
+  shader's normalized coordinates still work. Unnormalized fetches and the 1:1 data-pass rule
+  (`textures_whole_target`) need the scale of the image they read, per texture rather than one global value.
+- **Readbacks and write-backs to guest memory.** Whatever the CPU or a later pass reads from guest memory must be at
+  native size: the front buffer on the CPU path, a minimap, save-game thumbnails, a texture the title reads back.
+  Today, scaled resolves are averaged down (`s > 1`). At `s < 1` they would be upsampled into the native-size guest
+  image (point or bilinear: data is never sharper than it was drawn). CPU consumers then get soft but correctly
+  sized data. Logic that reads pixels exactly, such as occlusion by readback or picking, has to keep `s = 1` for that
+  surface. That is the "data surface" class.
+- **Guest MSAA.** Guest samples are host pixels (GFX.md, "Alpha to coverage"), so a 720p 2x MSAA surface is drawn
+  as 1280x1440 host pixels. Its sample layout times `s` must stay whole; at 1/2, 2x MSAA gives 640x720.
+- **EDRAM aliasing and depth.** `SyncAliases` and the depth copies work in host rows (`16 * scale_`). They need
+  fractional rows at 3/4, or the scale limited to values where the rows stay whole (1/2, 1/4).
+
+#### What it could buy on the N100, against shader-cost fixes
+
+Measured by the main handler on Crackdown, N100 at 720p (ADL-N, 10 W package cap, GPU at 520-570 MHz):
+
+- about 6.5 FPS (about 154 ms a frame), GPU-bound;
+- draws 63-73 ms, one pixel shader 18 ms of it;
+- guest MSAA resolves 18 ms;
+- three post-processing passes 23 ms;
+- about 40 ms not attributed in that split.
+
+| Lever | What it removes (estimate from the split above) | Frame | FPS | Effort |
+|---|---|---|---|---|
+| Today | | ~154 ms | 6.5 | |
+| Guest MSAA drawn as 1 sample (an option: the surface keeps its guest MSAA mode, the host draws one sample and resolves copy it) | half or more of the resolves (~9-18 ms) and the sample share of the draws' fill | ~120-130 ms | ~8 | small: the resolve already handles "one sample" |
+| Shader-cost fixes (the 18 ms pixel shader, the post passes) | if halved: ~9 + ~11 ms | ~130 ms | ~7.5 | per shader; the zero-multiply rule work showed what the translation costs |
+| Scale 3/4 on scene surfaces | pixel work x0.56 on draws, resolves and post (~108 ms -> ~61 ms) | ~107 ms | ~9.5 | large (above) |
+| Scale 1/2 on scene surfaces | pixel work x0.25 (~108 ms -> ~27 ms) | ~67 ms | ~15 | large, simplest fractional case |
+| Scale 1/2 + MSAA as 1 sample + shader fixes | | ~45-55 ms | ~18-22 | all of the above |
+
+These are upper bounds that assume the draws are all pixel work. The 40 ms not attributed does not shrink with
+pixels until it is explained. **No lever alone reaches 30 FPS (33 ms) on the N100.** The order of what to try:
+
+1. Explain the unattributed ~40 ms (a GPU timestamp split of the whole frame).
+2. The guest-MSAA-as-one-sample option: small, generic, and a large part of the fill.
+3. The shader-cost fixes on the top pixel shaders. They help every target, the Deck included.
+4. Scale 1/2 for scene surfaces, presented with FSR 1 (U0), then FSR 3.1 (U2) to win the quality back.
+
 ### 1.5 Licensing and platforms
 
 | Upscaler | Licence (* = not re-checked on 2026-12-08) | Source? | Vulkan | Linux | Hardware |
