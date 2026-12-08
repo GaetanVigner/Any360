@@ -1,7 +1,8 @@
 // any360::host::rexglue: see the header. The graphics binding inside a ReXGlue title: any360::sys's GraphicsKernel and
 // any360::gfx behind the title's Vd* calls and GPU MMIO, interrupts run on a runtime host thread, frames presented
 // into the title's own window, the runtime's display window, on every system: a Vulkan surface on it from the start
-// (Win32 on Windows; elsewhere through the runtime's SDL, exported by its library: X11 or Wayland), and at our first
+// (Win32 on Windows; elsewhere through the runtime's SDL, exported by its library: X11 or Wayland, or the X11 window of
+// a runtime that opens its window with GTK: title_window.h), and at our first
 // frame the runtime's presenter is detached from it (its supported "detached" state) so the swapchain is ours. Input
 // and focus stay the title window's, as before.
 #include "any360/host/rexglue.h"
@@ -14,6 +15,7 @@
 #include "any360/host/hotkeys.h"
 #include "any360/host/players.h"
 #include "any360/host/settings.h"
+#include "any360/host/title_window.h"
 
 #include "any360/gfx/png.h"
 #include "any360/gfx/glyph_pages.h"
@@ -86,7 +88,11 @@
 #ifdef _WIN32
 using Window = HWND;
 #else
-using Window = SDL_Window*;
+// The title's window: the runtime's SDL window, or the X11 window of the toolkit it opened its window with.
+struct Window {
+  SDL_Window* sdl = nullptr;
+  any360::host::rexglue::X11Window x11;
+};
 #endif
 
 namespace any360::host::rexglue {
@@ -439,8 +445,17 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     if (!IsWindow(window_) || !GetClientRect(window_, &r)) return {0, 0};
     return {uint32_t(r.right - r.left), uint32_t(r.bottom - r.top)};
 #else
+    if (!window_.sdl) {  // the X server asked four times a second, not each frame
+      const auto now = std::chrono::steady_clock::now();
+      if (now >= x11_size_due_) {
+        uint32_t w = 0, h = 0;
+        x11_size_ = X11WindowSize(window_.x11, w, h) ? std::pair{w, h} : std::pair<uint32_t, uint32_t>{0, 0};
+        x11_size_due_ = now + std::chrono::milliseconds(250);
+      }
+      return x11_size_;
+    }
     int w = 0, h = 0;
-    if (!SDL_GetWindowSizeInPixels(window_, &w, &h)) return {0, 0};
+    if (!SDL_GetWindowSizeInPixels(window_.sdl, &w, &h)) return {0, 0};
     return {uint32_t(std::max(w, 0)), uint32_t(std::max(h, 0))};
 #endif
   }
@@ -461,6 +476,10 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     }
     if (log_) log_("Any360: presenting in the title's window (the runtime's presenter detached from it)");
   }
+#ifndef _WIN32
+  mutable std::pair<uint32_t, uint32_t> x11_size_{0, 0};
+  mutable std::chrono::steady_clock::time_point x11_size_due_{};
+#endif
   std::shared_ptr<std::atomic<bool>> owned_ = std::make_shared<std::atomic<bool>>(false);
   bool take_asked_ = false;
 
@@ -1051,7 +1070,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
 };
 
 #ifndef _WIN32
-// The title's window: the runtime's largest visible SDL window (the one it presents to).
+// The title's window when the runtime opens it with SDL: its largest visible SDL window (the one it presents to).
 SDL_Window* FindTitleWindow() {
   int count = 0;
   SDL_Window** windows = SDL_GetWindows(&count);
@@ -1131,7 +1150,7 @@ class InterruptThread {
 };
 
 struct Binding {
-  Window window = nullptr;  // the title's (the runtime's window: nothing of ours to destroy)
+  Window window{};  // the title's (the runtime's window: nothing of ours to destroy)
   gfx::vk::Device device;
   std::unique_ptr<PresentingRenderer> renderer;
   std::unique_ptr<gfx::CommandProcessor> cp;
@@ -1325,25 +1344,38 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
       return surface;
     };
 #else
-    // The runtime's SDL (exported by its library) gives the window's SDL handle and the surface: X11 or Wayland.
-    SDL_Window* const window = FindTitleWindow();
-    if (!window) {
-      error = "window: the runtime has no visible SDL window to draw in";
-      return false;
+    // The runtime's SDL (exported by its library) gives the window's SDL handle and the surface: X11 or Wayland. A
+    // runtime that opens its window with GTK gives its X11 window instead (looked up on its UI thread).
+    Window window{FindTitleWindow(), {}};
+    if (window.sdl) {
+      Uint32 extension_count = 0;
+      const char* const* extensions = SDL_Vulkan_GetInstanceExtensions(&extension_count);
+      if (!extensions) {
+        error = std::string("window: SDL_Vulkan_GetInstanceExtensions failed (") + SDL_GetError() + ")";
+        return false;
+      }
+      device_options.instance_extensions.assign(extensions, extensions + extension_count);
+      device_options.make_surface = [sdl = window.sdl](VkInstance instance) {
+        // SDL calls the same loader (libvulkan.so.1) any360::gfx loaded: the instance is valid for it.
+        VkSurfaceKHR surface = VK_NULL_HANDLE;
+        if (!SDL_Vulkan_CreateSurface(sdl, instance, nullptr, &surface)) return VkSurfaceKHR(VK_NULL_HANDLE);
+        return surface;
+      };
+    } else {
+      std::string x11_error;
+      bool found = false;
+      title_window->app_context().CallInUIThreadSynchronous([&] { found = FindGtkX11Window(window.x11, x11_error); });
+      if (!found) {
+        error = "window: the runtime has no visible SDL window to draw in, nor a GTK window on X11 (" + x11_error + ")";
+        return false;
+      }
+      const std::span<const char* const> extensions = X11SurfaceExtensions();
+      device_options.instance_extensions.assign(extensions.begin(), extensions.end());
+      device_options.make_surface = [x11 = window.x11](VkInstance instance) {
+        return VkSurfaceKHR(CreateX11Surface(instance, x11));
+      };
+      if (options.log) options.log("Any360: presenting in the runtime's GTK window through X11 (XCB)");
     }
-    Uint32 extension_count = 0;
-    const char* const* extensions = SDL_Vulkan_GetInstanceExtensions(&extension_count);
-    if (!extensions) {
-      error = std::string("window: SDL_Vulkan_GetInstanceExtensions failed (") + SDL_GetError() + ")";
-      return false;
-    }
-    device_options.instance_extensions.assign(extensions, extensions + extension_count);
-    device_options.make_surface = [window](VkInstance instance) {
-      // SDL calls the same loader (libvulkan.so.1) any360::gfx loaded: the instance is valid for it.
-      VkSurfaceKHR surface = VK_NULL_HANDLE;
-      if (!SDL_Vulkan_CreateSurface(window, instance, nullptr, &surface)) return VkSurfaceKHR(VK_NULL_HANDLE);
-      return surface;
-    };
 #endif
     binding->window = window;
   }

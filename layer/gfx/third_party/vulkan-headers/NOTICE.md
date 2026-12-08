@@ -4,3 +4,6 @@
 (header version 357), as shipped in the ReXGlue SDK source tree (`thirdparty/vulkan-headers`). Unchanged. License:
 Apache-2.0 or MIT (`LICENSE.md`, `LICENSES/`). any360::gfx loads the Vulkan loader at run time (`VK_NO_PROTOTYPES`),
 so only the headers are needed.
+
+`include/vulkan/vulkan_xcb.h` (the XCB surface, for a title window on X11) from the same project, as shipped in the
+ReXGlue SDK tree of The Simpsons Game's port (`thirdparty/vulkan-headers`). Unchanged. License: Apache-2.0.
