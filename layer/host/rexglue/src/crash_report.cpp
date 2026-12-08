@@ -3,13 +3,20 @@
 // the thread that crashed, where every other thread of the process is: a title's crash is often one thread reading
 // what another has not made yet, or has just taken away, and the other one is then the half of it that the crashing
 // thread's frames do not show. tools/crash_names.ps1 gives the names of a report's addresses.
+#include <rex/exception_handler.h>
 #include <rex/logging.h>
+#include <rex/ppc/context.h>
+#include <rex/system/thread_state.h>
 #include <spdlog/spdlog.h>
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
+
+#include "any360/host/guest_fault.h"
+#include "any360/sys/guest.h"
+#include "any360/sys/scheduler.h"
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -20,6 +27,8 @@
 #endif
 #include <windows.h>
 #include <tlhelp32.h>
+#else
+#include <signal.h>
 #endif
 
 namespace any360::host::rexglue {
@@ -142,5 +151,65 @@ void InstallCrashReport() {
 #else
 void InstallCrashReport() {}
 #endif
+
+namespace {
+
+uintptr_t g_guest_base = 0;
+const PPCContext* (*g_current_dispatch)(uint32_t& entry) = nullptr;
+
+bool ReportGuestFault(rex::arch::Exception* ex, void*) {
+  if (ex->code() != rex::arch::Exception::Code::kAccessViolation) return false;
+  const uint64_t host = ex->fault_address();
+  if (!g_guest_base || host < g_guest_base || host - g_guest_base >= (uint64_t(1) << 32)) return false;
+  if (diagnostics::TakeFirstGuestFault()) {
+    diagnostics::GuestFault fault;
+    fault.write = ex->access_violation_operation() == rex::arch::Exception::AccessViolationOperation::kWrite;
+    fault.address = uint32_t(host - g_guest_base);
+    fault.host_pc = uintptr_t(ex->pc());
+    fault.host_where = diagnostics::HostWhere(fault.host_pc);
+    const sys::Guest g{reinterpret_cast<uint8_t*>(g_guest_base)};
+    sys::Scheduler::ThreadInfo info;
+    const PPCContext* ctx = g_current_dispatch ? g_current_dispatch(fault.entry) : nullptr;
+    // A thread of the runtime runs guest code on its own context; an any360::sys thread's is only the dispatch's.
+    if (!ctx && !sys::Threads().CurrentThreadInfo(g, info)) {
+      if (const rex::runtime::ThreadState* state = rex::runtime::ThreadState::Get()) ctx = state->context();
+    }
+    if (ctx) {
+      fault.registers = true;
+      const PPCRegister* gpr = &ctx->r0;
+      for (int r = 0; r < 32; ++r) fault.gpr[r] = gpr[r].u64;
+      fault.lr = uint32_t(ctx->lr);
+      fault.ctr = ctx->ctr.u32;
+    }
+    fault.thread = sys::Threads().DescribeCurrentThread(g);
+#if defined(_WIN32)
+    fault.outcome = "left to the crash handlers";
+#else
+    fault.outcome = "the process ends here (the runtime would run the faulting instruction again forever)";
+#endif
+    for (const std::string& line : diagnostics::GuestFaultLines(fault)) REXLOG_ERROR("{}", line);
+    spdlog::apply_all([](const std::shared_ptr<spdlog::logger>& logger) { logger->flush(); });
+  }
+#if !defined(_WIN32)
+  // Declined, the instruction runs again: under the default action it ends the process (and leaves a core dump).
+  struct sigaction action {};
+  action.sa_handler = SIG_DFL;
+  sigemptyset(&action.sa_mask);
+  sigaction(SIGSEGV, &action, nullptr);
+  sigaction(SIGBUS, &action, nullptr);
+#endif
+  return false;
+}
+
+}  // namespace
+
+void InstallGuestFaultReport(uint8_t* base, const PPCContext* (*current_dispatch)(uint32_t& entry)) {
+  static bool installed = false;
+  g_guest_base = reinterpret_cast<uintptr_t>(base);
+  g_current_dispatch = current_dispatch;
+  if (installed || !base) return;
+  installed = true;
+  rex::arch::ExceptionHandler::Install(&ReportGuestFault, nullptr);
+}
 
 }  // namespace any360::host::rexglue

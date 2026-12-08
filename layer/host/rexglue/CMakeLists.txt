@@ -3,11 +3,14 @@
 # when ANY360_REFERENCE_SDK names a runtime install. A title adds layer/sys with EXCLUDE_FROM_ALL and links this.
 # Diagnostics with no runtime or renderer behind them: thread stacks, the hitch tracer (any360/host/hitch_tracer.h),
 # the function profiler (any360/host/profiler.h), the process's CPU and GPU usage (any360/host/usage.h).
-add_library(any360_host_diagnostics STATIC src/thread_stacks.cpp src/hitch_tracer.cpp src/profiler.cpp src/usage.cpp)
+add_library(any360_host_diagnostics STATIC src/thread_stacks.cpp src/hitch_tracer.cpp src/profiler.cpp src/usage.cpp
+            src/guest_fault.cpp)
 target_include_directories(any360_host_diagnostics PUBLIC include)
 target_compile_options(any360_host_diagnostics PRIVATE -Wall -Wextra)
 if(WIN32)
   target_link_libraries(any360_host_diagnostics PUBLIC dbghelp psapi winmm gdi32)
+else()
+  target_link_libraries(any360_host_diagnostics PUBLIC ${CMAKE_DL_LIBS})
 endif()
 add_library(any360_host_rexglue STATIC src/rexglue.cpp src/system.cpp)
 target_include_directories(any360_host_rexglue PUBLIC include)

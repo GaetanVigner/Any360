@@ -58,6 +58,7 @@ uint8_t CpuOf(uint32_t affinity) {
 struct Scheduler::Thread {
   uint32_t kthread = 0, pcr = 0, stack_top = 0, start = 0, context = 0, xapi = 0;
   uint32_t stack_limit = 0, stack_base = 0;
+  uint32_t creator_id = 0, creator_start = 0;
   uint8_t stack_reported = 0;  // stack watch: 1 = past 3/4 logged, 2 = past its end logged (threads_mutex_)
   uint32_t stack_logged = 0;   // stack watch, verbose: the deepest use logged so far (threads_mutex_)
   std::thread host;
@@ -70,6 +71,8 @@ struct Scheduler::Thread {
 namespace {
 std::atomic<bool> g_shutting_down{false};
 }
+
+thread_local const Scheduler::Thread* Scheduler::current_ = nullptr;
 
 void BeginShutdown() { g_shutting_down.store(true, std::memory_order_release); }
 
@@ -184,6 +187,33 @@ uint32_t Scheduler::LookupThreadById(Guest g, uint32_t thread_id, uint32_t objec
 uint32_t Scheduler::ThreadOf(Guest g, uint32_t pcr) const {
   const uint32_t kthread = g.Load32(pcr + kPrcbCurrentThread);
   return Find(kthread) ? kthread : 0;
+}
+
+bool Scheduler::CurrentThreadInfo(Guest g, ThreadInfo& info) const {
+  const Thread* t = current_;
+  if (!t) return false;
+  info.id = g.Load32(t->kthread + kThreadId);
+  info.kthread = t->kthread;
+  info.start = t->start;
+  info.context = t->context;
+  info.xapi = t->xapi;
+  info.stack_limit = t->stack_limit;
+  info.stack_base = t->stack_base;
+  info.creator_id = t->creator_id;
+  info.creator_start = t->creator_start;
+  return true;
+}
+
+std::string Scheduler::DescribeCurrentThread(Guest g) const {
+  ThreadInfo info;
+  if (!CurrentThreadInfo(g, info)) return "not an any360::sys thread";
+  char text[256];
+  std::snprintf(text, sizeof text,
+                "any360::sys thread %u (KTHREAD %08X): start %08X, context %08X, XAPI startup %08X, stack %08X-%08X, "
+                "created by %s %u (start %08X)",
+                info.id, info.kthread, info.start, info.context, info.xapi, info.stack_limit, info.stack_base,
+                info.creator_id ? "thread" : "a host runtime thread", info.creator_id, info.creator_start);
+  return text;
 }
 
 uint32_t Scheduler::EnsureProcess(Guest g) {
@@ -387,16 +417,21 @@ uint32_t Scheduler::CreateThreadHandle(Guest g, uint32_t* handle, uint32_t stack
   t->xapi = xapi_startup;
   t->stack_limit = g.Load32(kthread + kStackLimit);
   t->stack_base = g.Load32(kthread + kStackBase);
+  if (const Thread* creator = current_) {
+    t->creator_id = g.Load32(creator->kthread + kThreadId);
+    t->creator_start = creator->start;
+  }
   {
     std::lock_guard lock(threads_mutex_);
     threads_.push_back(t);
   }
   if (log_creation_ && stack_log_) {
     char line[200];
-    std::snprintf(line, sizeof line, "thread %u starts at %08X (context %08X), stack %08X-%08X: %u KB (%s)",
+    std::snprintf(line, sizeof line,
+                  "thread %u starts at %08X (context %08X), stack %08X-%08X: %u KB (%s), created by thread %u (start %08X)",
                   g.Load32(kthread + kThreadId), start_address, start_context,
                   t->stack_limit, t->stack_base, (t->stack_base - t->stack_limit) / 1024,
-                  stack_size ? "asked" : "the default");
+                  stack_size ? "asked" : "the default", t->creator_id, t->creator_start);
     stack_log_(line);
   }
   if (handle) *handle = (creation_flags & kCreateHandleIsObject) ? kthread : Objects().OpenHandle(kthread);
@@ -486,6 +521,7 @@ void Scheduler::Run(Thread* t) {
   // The guest memory is the same for every thread: read it back through the objects' heap base.
   const Guest g = Objects().guest();
   t->runner = std::this_thread::get_id();
+  current_ = t;
   PauseWhileSuspended(g, t);
   g.Store8(t->kthread + kThreadState, 2);  // running
   uint32_t exit_code;
@@ -501,6 +537,7 @@ void Scheduler::Run(Thread* t) {
   g.Store8(t->kthread + kThreadState, 4);  // terminated
   g.Store32(t->kthread + kHeaderSignalState, 1);
   Objects().SignalChanged(t->kthread);
+  current_ = nullptr;
   t->done = true;
   // Last: with no handle left this frees the thread, `t` included.
   Objects().DereferenceObject(g, t->kthread);

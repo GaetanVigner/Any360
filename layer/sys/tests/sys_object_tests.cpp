@@ -618,6 +618,49 @@ void SchedulerTests() {
   Threads().Shutdown();
 }
 
+// A fault report's subject: the thread running on this host thread, with who created it (a host runtime thread
+// for one the test's own thread made, the creating thread's id and start for one a scheduler thread made).
+void ThreadCreatorTests() {
+  Fresh();
+  Objects().SetKernelHeap(0x10000, 0x70000);
+  Objects().SetGuest(Guest{g_memory.data()});
+  Objects().Reset();
+  const Guest gm{g_memory.data()};
+  Threads().SetDispatcher(&Dispatch, nullptr);
+  const uint32_t out = kScratch + 0x200;
+  const int64_t hang = -100000000;
+  Scheduler::ThreadInfo none;
+  CHECK(!Threads().CurrentThreadInfo(gm, none) && Threads().DescribeCurrentThread(gm) == "not an any360::sys thread");
+  Scheduler::ThreadInfo outer{}, inner{};
+  std::string inner_text;
+  g_code[0x1B10] = [&](uint32_t, uint64_t context, uint64_t) {
+    CHECK(Threads().CurrentThreadInfo(gm, inner) && context == 0x5678);
+    inner_text = Threads().DescribeCurrentThread(gm);
+    return 0;
+  };
+  g_code[0x1B00] = [&](uint32_t pcr, uint64_t, uint64_t) {
+    CHECK(Threads().CurrentThreadInfo(gm, outer));
+    CHECK(Threads().CreateThread(gm, out + 0x20, 0, 0, 0, 0x1B10, 0x5678, 0) == 0);
+    CHECK(Objects().WaitForHandle(gm, gm.Load32(out + 0x20), Threads().ThreadOf(gm, pcr), &hang) == 0);
+    return 0;
+  };
+  CHECK(Threads().CreateThread(gm, out + 0x10, 0, 0, 0, 0x1B00, 0x1111, 0) == 0);
+  CHECK(Objects().WaitForHandle(gm, gm.Load32(out + 0x10), kMainThread, &hang) == 0);
+  CHECK(outer.start == 0x1B00 && outer.context == 0x1111 && outer.creator_id == 0 && outer.id != 0);
+  CHECK(outer.stack_base > outer.stack_limit && outer.kthread != 0);
+  CHECK(inner.start == 0x1B10 && inner.context == 0x5678 && inner.xapi == 0);
+  CHECK(inner.creator_id == outer.id && inner.creator_start == 0x1B00 && inner.id != outer.id);
+  char expected[64];
+  std::snprintf(expected, sizeof expected, "start 00001B10, context 00005678");
+  CHECK(inner_text.find(expected) != std::string::npos);
+  std::snprintf(expected, sizeof expected, "created by thread %u (start 00001B00)", outer.id);
+  CHECK(inner_text.find(expected) != std::string::npos);
+  CHECK(!Threads().CurrentThreadInfo(gm, none));
+  Objects().Close(gm.Load32(out + 0x20));
+  Objects().Close(gm.Load32(out + 0x10));
+  Threads().Shutdown();
+}
+
 // Thread stacks: a thread created with no size gets the default the host set (the title's); every stack is filled
 // and has a red zone below it, so the stack watch tells how deep a thread went and logs a thread that used more than
 // 3/4 of its stack, then one that ran past its end (which writes over the kernel heap's other blocks), once each.
@@ -5224,6 +5267,7 @@ int main(int argc, char** argv) {
   UserProfileTests();
   MemoryTests();
   SchedulerTests();
+  ThreadCreatorTests();
   StackTests();
   SpinPacerTests();
   ReclaimTests();

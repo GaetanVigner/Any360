@@ -39,6 +39,9 @@
 
 namespace any360::host::rexglue {
 
+// crash_report.cpp: the report of a guest fault no handler took, with the registers `current_dispatch` gives.
+void InstallGuestFaultReport(uint8_t* base, const PPCContext* (*current_dispatch)(uint32_t& entry));
+
 namespace {
 
 constexpr const char* kGroupNames[] = {"stateless", "files", "objects", "threads", "memory", "xam", "input", "audio"};
@@ -284,6 +287,20 @@ static void RunInRuntimeThread(void (*body)(void*), void* arg, void*) {
   thread->Wait(0, 0, 0, nullptr);
 }
 
+// The guest functions the dispatcher entered on this host thread, innermost first: a fault report's registers.
+struct DispatchFrame {
+  uint32_t entry;
+  const PPCContext* ctx;
+  DispatchFrame* outer;
+};
+thread_local DispatchFrame* t_dispatch = nullptr;
+
+struct DispatchScope {
+  DispatchFrame frame;
+  DispatchScope(uint32_t entry, const PPCContext* ctx) : frame{entry, ctx, t_dispatch} { t_dispatch = &frame; }
+  ~DispatchScope() { t_dispatch = frame.outer; }
+};
+
 uint64_t DispatchGuest(uint32_t address, uint32_t stack_top, uint32_t pcr, const uint64_t* args, uint32_t count, void*) {
   auto* kernel = REX_KERNEL_STATE();
   if (!kernel || !kernel->emulator()) return 0;
@@ -297,7 +314,10 @@ uint64_t DispatchGuest(uint32_t address, uint32_t stack_top, uint32_t pcr, const
   ctx.r13.u64 = pcr;
   PPCRegister* const registers[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
   for (uint32_t i = 0; i < count && i < any360::sys::kMaxDispatchArguments; ++i) registers[i]->u64 = args[i];
-  function(ctx, kernel->memory()->virtual_membase());
+  {
+    DispatchScope scope(address, &ctx);
+    function(ctx, kernel->memory()->virtual_membase());
+  }
   return ctx.r3.u64;
 }
 
@@ -405,6 +425,13 @@ void HostVibrate(uint32_t user, uint16_t left, uint16_t right) {
   std::lock_guard lock(g_host_input);
   if (rex::input::InputSystem* input = HostInput()) input->SetState(user, &vibration);
 }
+
+const PPCContext* CurrentGuestDispatch(uint32_t& entry) {
+  const DispatchFrame* frame = t_dispatch;
+  if (!frame) return nullptr;
+  entry = frame->entry;
+  return frame->ctx;
+}
 }  // namespace
 
 std::unique_lock<std::mutex> LockHostInput() { return std::unique_lock<std::mutex>(g_host_input); }
@@ -462,6 +489,8 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
     for (const std::string& link : mount.links) any360::sys::Files().Link(link, mount.device);
   }
   any360::sys::Threads().SetDispatcher(&DispatchGuest, nullptr);
+  // After the runtime's memory callbacks (installed with its memory): only the faults they decline reach it.
+  InstallGuestFaultReport(g_base, &CurrentGuestDispatch);
   // The runtime numbers its own threads (the title's main thread among them) from 1: any360::sys numbers its threads
   // from 0x1000, so that no two threads share an id (Mirror's Edge's render thread had its main thread's).
   any360::sys::Threads().SetFirstThreadId(options.first_thread_id);

@@ -9,7 +9,9 @@
 #include <cstdlib>
 #include <string>
 #include <thread>
+#include <vector>
 
+#include "any360/host/guest_fault.h"
 #include "any360/host/hitch_tracer.h"
 #include "any360/host/profiler.h"
 #include "any360/host/usage.h"
@@ -274,7 +276,57 @@ void TestEntryAffinity() {
               (unsigned long long)thread_mask);
 }
 
+// The guest fault report: every line it gives for a fault with and without the dispatch's registers, the first
+// fault only taken (from any thread), and the host address placed in this program.
+void GuestFaultTests() {
+  namespace diag = any360::host::diagnostics;
+  diag::GuestFault fault;
+  fault.address = 0;
+  fault.host_where = "crackdown+0x1234";
+  fault.thread = "any360::sys thread 4097 (KTHREAD 70010000): start 82001000";
+  fault.outcome = "the process ends here";
+  std::vector<std::string> lines = diag::GuestFaultLines(fault);
+  CHECK(lines.size() == 3);
+  if (lines.size() == 3) {
+    CHECK(lines[0] == "Any360 guest fault: read of guest 00000000 at host crackdown+0x1234, on any360::sys thread 4097 "
+                      "(KTHREAD 70010000): start 82001000");
+    CHECK(lines[1] == "Any360 guest fault: outside any guest function the any360::sys dispatcher entered: registers unknown");
+    CHECK(lines[2] == "Any360 guest fault: the process ends here");
+  }
+  fault.write = true;
+  fault.address = 0x18;
+  fault.registers = true;
+  fault.entry = 0x82001000;
+  fault.lr = 0x82001044;
+  fault.ctr = 0x82002000;
+  for (int r = 0; r < 32; ++r) fault.gpr[r] = 0x100000000ull + 0x10u * r;
+  fault.outcome.clear();
+  lines = diag::GuestFaultLines(fault);
+  CHECK(lines.size() == 6);
+  if (lines.size() == 6) {
+    CHECK(lines[0].rfind("Any360 guest fault: write of guest 00000018 at host crackdown+0x1234, on ", 0) == 0);
+    CHECK(lines[1] == "Any360 guest fault: in guest code entered at 82001000: lr 82001044 ctr 82002000 r1 00000010 r2 00000020 "
+                      "r13 000000D0");
+    CHECK(lines[2] == "Any360 guest fault: r0 00000000 r1 00000010 r2 00000020 r3 00000030 r4 00000040 r5 00000050 r6 00000060 "
+                      "r7 00000070");
+    CHECK(lines[5] == "Any360 guest fault: r24 00000180 r25 00000190 r26 000001A0 r27 000001B0 r28 000001C0 r29 000001D0 "
+                      "r30 000001E0 r31 000001F0");
+  }
+  fault.entry = 0;
+  lines = diag::GuestFaultLines(fault);
+  CHECK(lines.size() == 6 && lines[1].rfind("Any360 guest fault: in a runtime thread's guest code: lr 82001044", 0) == 0);
+  std::atomic<int> taken{0};
+  std::vector<std::thread> racers;
+  for (int i = 0; i < 8; ++i) racers.emplace_back([&] { taken += diag::TakeFirstGuestFault() ? 1 : 0; });
+  for (std::thread& t : racers) t.join();
+  CHECK(taken == 1 && !diag::TakeFirstGuestFault());
+  const std::string here = diag::HostWhere(reinterpret_cast<uintptr_t>(&GuestFaultTests));
+  CHECK(here.find("host_diagnostics_tests") != std::string::npos && here.find("+0x") != std::string::npos);
+  CHECK(diag::HostWhere(0x10).find("+0x") == std::string::npos);
+}
+
 int main() {
+  GuestFaultTests();
 #if defined(_WIN32)
   namespace diag = any360::host::diagnostics;
   timeBeginPeriod(1);  // sleeps of 2 ms, not the default 15.6

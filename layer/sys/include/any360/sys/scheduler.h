@@ -169,8 +169,20 @@ class Scheduler {
   // The current KTHREAD of a PCR, 0 when the scheduler does not run that thread.
   uint32_t ThreadOf(Guest g, uint32_t pcr) const;
 
+  // The scheduler thread running on the calling host thread (a fault report's subject): its id, start routine,
+  // context, XAPI startup, stack and who created it (creator id 0: a thread of the host runtime). Reads no lock, so
+  // a fault handler may call it. False on a host thread the scheduler does not run.
+  struct ThreadInfo {
+    uint32_t id = 0, kthread = 0, start = 0, context = 0, xapi = 0, stack_limit = 0, stack_base = 0;
+    uint32_t creator_id = 0, creator_start = 0;
+  };
+  bool CurrentThreadInfo(Guest g, ThreadInfo& info) const;
+  // CurrentThreadInfo as one line of text, or "not an any360::sys thread".
+  std::string DescribeCurrentThread(Guest g) const;
+
  private:
   struct Thread;
+  static thread_local const Thread* current_;  // the scheduler thread this host thread runs, if any
   Thread* Find(uint32_t kthread) const;
   uint32_t EnsureProcess(Guest g);
   void Run(Thread* thread);
