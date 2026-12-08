@@ -14,4 +14,11 @@ std::string VersionText() {
   return text + ")";
 }
 
+std::string TitleWithVersion(std::string_view title) {
+  constexpr std::string_view kTag = " | Any360 ";
+  const size_t tagged = title.rfind(kTag);
+  if (tagged != std::string_view::npos) title = title.substr(0, tagged);
+  return std::string(title) + std::string(kTag) + VersionText();
+}
+
 }  // namespace any360::sys

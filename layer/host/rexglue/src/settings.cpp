@@ -176,11 +176,7 @@ void ShowVersionInWindowTitle() {
   rex::Runtime* const runtime = rex::Runtime::instance();
   rex::ui::Window* const window = runtime ? runtime->display_window() : nullptr;
   if (!window) return;
-  const std::string tag = " | Any360 " + any360::sys::VersionText();
-  window->app_context().CallInUIThread([window, tag] {
-    const std::string& title = window->GetTitle();
-    if (title.find(" | Any360 ") == std::string::npos) window->SetTitle(title + tag);
-  });
+  window->app_context().CallInUIThread([window] { window->SetTitle(any360::sys::TitleWithVersion(window->GetTitle())); });
 }
 
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
