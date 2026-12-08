@@ -88,3 +88,13 @@ docker exec any360-crackdown vulkaninfo | grep maxStorageBufferRange   # the ren
 docker exec any360-crackdown vainfo --display drm --device /dev/dri/renderD128
 docker logs any360-crackdown
 ```
+
+## Testing on a remote host
+
+`nas-test.sh <label> <seconds> "<title args>"` runs the title in a throwaway `any360-test` container (`TITLE_LAUNCH=boot`)
+on a Docker host reached over SSH (`NAS_HOST`, default `nas`; the SSH user needs passwordless `sudo docker`). It stops
+the host's play container for the run and starts it again afterwards, clears the title's logs, samples the GPU and CPU
+frequency, temperature, host memory and the container's CPU and memory every 30 s, stops at the first guest fault
+(`SAVE_CRASH`) and saves the version, the GPU in use, the lines before the first fault, the window's title and the
+container log under `OUT` (default `./nas-test-out`). Saves and Sunshine settings go to `$ANY360_ROOT/test/`, apart
+from the play container's.
