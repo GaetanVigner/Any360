@@ -107,6 +107,11 @@ inline Cf CfLoopStart(uint32_t address, uint32_t loop_id) {
 inline Cf CfLoopEnd(uint32_t address, uint32_t loop_id) {
   return {(address & 0x1FFF) | (loop_id & 0x1F) << 16, uint32_t(uc::ControlFlowOpcode::kLoopEnd) << 12};
 }
+// A loop end that also breaks when the predicate is `condition`.
+inline Cf CfLoopEndPredicatedBreak(uint32_t address, uint32_t loop_id, bool condition) {
+  return {(address & 0x1FFF) | (loop_id & 0x1F) << 16 | 1u << 21,
+          (condition ? 1u : 0u) << 10 | uint32_t(uc::ControlFlowOpcode::kLoopEnd) << 12};
+}
 // A call or jump: unconditional, or on bool constant `bool_index` being `condition`.
 inline Cf CfBranch(uc::ControlFlowOpcode opcode, uint32_t address, bool unconditional, uint32_t bool_index = 0,
                    bool condition = true) {

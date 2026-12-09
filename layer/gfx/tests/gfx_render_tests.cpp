@@ -3634,6 +3634,18 @@ int main(int argc, char** argv) {
         flow(unit, {exec_a, t::CfLoopStart(5, 0), exec_b, t::CfLoopEnd(3, 0), end_c}, 0, 3u | 0u << 8 | 1u << 16, 1,
              31, 62);
       }
+      // A count of 0 skips the body; a predicated break (on p0 = c2.w == 0) leaves after the first iteration when p0
+      // is set and runs all three when it is not; a loop of three in a loop of three runs B nine times.
+      flow("kLoopStart, count 0", {exec_a, t::CfLoopStart(5, 0), exec_b, t::CfLoopEnd(3, 0), end_c}, 0,
+           0u | 0u << 8 | 1u << 16, 1, 1, 2);
+      for (bool taken : {true, false}) {
+        flow(taken ? "kLoopEnd, predicated break taken" : "kLoopEnd, predicated break not taken",
+             {exec_ap, t::CfLoopStart(5, 0), exec_b, t::CfLoopEndPredicatedBreak(3, 0, true), end_c}, 0,
+             3u | 0u << 8 | 1u << 16, taken ? 0.0f : 5.0f, taken ? 11 : 31, taken ? 22 : 62);
+      }
+      flow("kLoopStart, nested",
+           {exec_a, t::CfLoopStart(7, 0), t::CfLoopStart(6, 0), exec_b, t::CfLoopEnd(4, 0), t::CfLoopEnd(3, 0), end_c},
+           0, 3u | 0u << 8 | 1u << 16, 1, 91, 182);
       // kMarkVsFetchDone in a vertex shader between its fetch and its position export.
       {
         Case k{"shader control flow:kMarkVsFetchDone", {}, {}, 1, 2, 0.0f};

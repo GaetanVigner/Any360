@@ -200,6 +200,10 @@ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirro
   // ANY360_EXPLICIT_GRADIENTS=1 goes back to the gradients, for A/B runs and image comparisons.
   const char* explicit_gradients = std::getenv("ANY360_EXPLICIT_GRADIENTS");
   features.implicit_lod_sampling = !(explicit_gradients && *explicit_gradients == '1');
+  // Guest loops as structured loops where the shader allows it; ANY360_STRUCTURED_LOOPS=0 keeps the program counter
+  // switch, for A/B runs and image comparisons.
+  const char* structured_loops = std::getenv("ANY360_STRUCTURED_LOOPS");
+  features.structured_loops = !(structured_loops && *structured_loops == '0');
   translator_ = std::make_unique<SpirvShaderTranslator>(features, true, true, false, scale_, scale_);
   translator_->SetSamplesAsPixels(true);  // guest samples are pixels of the host targets
 }

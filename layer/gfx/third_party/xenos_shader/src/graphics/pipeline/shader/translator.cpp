@@ -58,9 +58,30 @@ void Shader::AnalyzeUcode(string::StringBuffer& ucode_disasm_buffer) {
   // Gather the upper bound of the control flow instructions, and label
   // addresses, which are needed for disassembly.
   cf_pair_index_bound_ = uint32_t(ucode_data_.size() / 3);
+  // any360: the open loops (their start's index and skip address), for loops_structurable_.
+  std::vector<std::pair<uint32_t, uint32_t>> open_loops;
+  loops_structurable_ = true;
   for (uint32_t i = 0; i < cf_pair_index_bound_; ++i) {
     ControlFlowInstruction cf_ab[2];
     UnpackControlFlowInstructions(ucode_data_.data() + i * 3, cf_ab);
+    for (uint32_t j = 0; j < 2; ++j) {
+      const uint32_t cf_index = i * 2 + j;
+      const ControlFlowOpcode opcode = cf_ab[j].opcode();
+      if (opcode == ControlFlowOpcode::kCondCall || opcode == ControlFlowOpcode::kReturn ||
+          opcode == ControlFlowOpcode::kCondJmp ||
+          (!open_loops.empty() && DoesControlFlowOpcodeEndShader(opcode))) {
+        loops_structurable_ = false;
+      } else if (opcode == ControlFlowOpcode::kLoopStart) {
+        open_loops.emplace_back(cf_index, cf_ab[j].loop_start.address());
+      } else if (opcode == ControlFlowOpcode::kLoopEnd) {
+        if (open_loops.empty() || cf_ab[j].loop_end.address() != open_loops.back().first + 1 ||
+            open_loops.back().second != cf_index + 1) {
+          loops_structurable_ = false;
+        } else {
+          open_loops.pop_back();
+        }
+      }
+    }
     for (uint32_t j = 0; j < 2; ++j) {
       // Guess how long the control flow program is by scanning for the first
       // kExec-ish and instruction and using its address as the upper bound.
@@ -92,6 +113,10 @@ void Shader::AnalyzeUcode(string::StringBuffer& ucode_disasm_buffer) {
           break;
       }
     }
+  }
+
+  if (!open_loops.empty()) {
+    loops_structurable_ = false;
   }
 
   // Disassemble and gather information.

@@ -342,6 +342,88 @@ int main(int argc, char** argv) {
                                  std::to_string(on) + " / " + std::to_string(off) + ")");
     }
 
+    // Features::structured_loops: a shader whose labels are only those of nested loops translates each loop as a
+    // structured loop (an OpLoopMerge of its own, no program counter OpSwitch); without the feature, or when a jump,
+    // a call or a shader end inside a loop makes the labels more than loops', the switch stays. Their results on the
+    // GPU: gfx_render_tests' "shader control flow" loop cases, which test.ps1 runs with and without the feature.
+    {
+        using O = uc::ControlFlowOpcode;
+        struct Ops {
+            uint32_t switches = 0, loop_merges = 0;
+        };
+        auto count_ops = [](const std::vector<uint32_t>& spirv) {
+            Ops ops;
+            for (size_t i = 5; i < spirv.size();) {
+                const uint32_t count = spirv[i] >> 16, opcode = spirv[i] & 0xFFFF;
+                if (!count || i + count > spirv.size()) break;
+                if (opcode == 251 /* OpSwitch */) ++ops.switches;
+                if (opcode == 246 /* OpLoopMerge */) ++ops.loop_merges;
+                i += count;
+            }
+            return ops;
+        };
+        SpirvShaderTranslator::Features structured_features(true);
+        structured_features.structured_loops = true;
+        SpirvShaderTranslator structured(structured_features, true, true, false);
+        Alu a, b, c;
+        a.vector_mask = 0b1111, a.dest = 1, a.src1 = c0, a.src2 = c0;
+        b.vector = uc::AluVectorOpcode::kAdd, b.vector_mask = 0b1111, b.dest = 1, b.src1 = {1, true}, b.src2 = c0;
+        c.vector_mask = 0b1111, c.dest = kColor0, c.is_export = true, c.src1 = c.src2 = {1, true};
+        std::vector<uint32_t> body;
+        for (const Alu* alu : {&a, &b, &c}) PushAlu(body, *alu);
+        // Instruction slots after four control flow pairs: A 4, B 5, C 6.
+        const Cf exec_a = CfExec(O::kExec, 4, 1, 0), exec_b = CfExec(O::kExec, 5, 1, 0),
+                 end_c = CfExec(O::kExecEnd, 6, 1, 0), alloc = CfAlloc(uc::AllocType::kPsColors, 0);
+        struct Case {
+            const char* name;
+            std::vector<Cf> cf;
+            bool structurable;
+            uint32_t loops;
+        };
+        const Case cases[] = {
+            {"one loop", {alloc, exec_a, CfLoopStart(5, 0), exec_b, CfLoopEnd(3, 0), end_c}, true, 1},
+            {"nested loops",
+             {alloc, exec_a, CfLoopStart(7, 0), CfLoopStart(6, 0), exec_b, CfLoopEnd(4, 0), CfLoopEnd(3, 0), end_c},
+             true, 2},
+            {"two loops in a row",
+             {alloc, CfLoopStart(4, 0), exec_a, CfLoopEnd(2, 0), CfLoopStart(7, 1), exec_b, CfLoopEnd(5, 1), end_c},
+             true, 2},
+            {"predicated break", {alloc, exec_a, CfLoopStart(5, 0), exec_b, CfLoopEndPredicatedBreak(3, 0, true), end_c},
+             true, 1},
+            {"shader end in a loop", {alloc, exec_a, CfLoopStart(5, 0), end_c, CfLoopEnd(3, 0), end_c}, false, 1},
+            {"jump in a loop",
+             {alloc, exec_a, CfLoopStart(6, 0), CfBranch(O::kCondJmp, 5, false, 3, true), exec_b, CfLoopEnd(3, 0), end_c},
+             false, 1},
+            {"loop end not after its start", {alloc, exec_a, CfLoopStart(5, 0), exec_b, CfLoopEnd(2, 0), end_c}, false, 1},
+        };
+        uint64_t hash = 0x5A0040;
+        for (const Case& k : cases) {
+            std::vector<Cf> cf = k.cf;
+            while (cf.size() < 8) cf.push_back(CfNop());
+            const std::vector<uint32_t> ps = BuildCfShader(cf, body);
+            SpirvShader shader(xenos::ShaderType::kPixel, hash, ps.data(), ps.size(), std::endian::native);
+            rex::string::StringBuffer disasm;
+            shader.AnalyzeUcode(disasm);
+            Check(shader.loops_structurable() == k.structurable,
+                  std::string(k.name) + ": loops " + (k.structurable ? "" : "not ") + "structurable");
+            const Ops on = count_ops(Translate(structured, xenos::ShaderType::kPixel, ps, hash, std::string(k.name) + "/structured").spirv);
+            const Ops off = count_ops(Translate(full, xenos::ShaderType::kPixel, ps, hash, std::string(k.name) + "/full").spirv);
+            ++hash;
+            const std::string counts = " (switches " + std::to_string(on.switches) + "/" + std::to_string(off.switches) +
+                                       ", loop merges " + std::to_string(on.loop_merges) + "/" +
+                                       std::to_string(off.loop_merges) + ")";
+            // Other switches (the fragment's output conversions) are the same in both translations.
+            Check(off.switches >= 1 && off.loop_merges == 1, std::string(k.name) + "/full: the program counter switch in the main loop" + counts);
+            if (k.structurable) {
+                Check(on.switches == off.switches - 1 && on.loop_merges == off.loop_merges + k.loops,
+                      std::string(k.name) + "/structured: a structured loop for each guest loop instead of the switch" + counts);
+            } else {
+                Check(on.switches == off.switches && on.loop_merges == off.loop_merges,
+                      std::string(k.name) + "/structured: not structurable, the switch stays" + counts);
+            }
+        }
+    }
+
     // The shaders gfx_vulkan_tests runs on whatever device it finds: every feature but the float controls, which the
     // renderer sets as each device reports them (a mode a device lacks is invalid: NVIDIA has no 32-bit denormal flush).
     SpirvShaderTranslator::Features portable_features(true);

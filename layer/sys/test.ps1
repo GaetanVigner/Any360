@@ -144,6 +144,15 @@ try {
             Remove-Item Env:ANY360_ZERO_MULTIPLY, Env:ANY360_DOT_RULE -ErrorAction SilentlyContinue
         }
     }
+    # Guest loops through the program counter switch (Features::structured_loops off): the control flow cases give
+    # the same results either way.
+    $env:ANY360_STRUCTURED_LOOPS = '0'
+    try {
+        & (Join-Path $BuildDir 'gfx/gfx_render_tests.exe') | Select-String 'failing checks|\.cpp:[0-9]+:' | Out-Host
+        if ($LASTEXITCODE) { throw "gfx_render_tests failed with the loops through the switch ($LASTEXITCODE)" }
+    } finally {
+        Remove-Item Env:ANY360_STRUCTURED_LOOPS -ErrorAction SilentlyContinue
+    }
     # Any360's bench title (docs/BENCH.md): its scenes end to end, checked against their expected results.
     $bench = Join-Path $BuildDir 'bench/any360_bench.exe'
     $benchExpected = Join-Path $Root 'bench/expected'

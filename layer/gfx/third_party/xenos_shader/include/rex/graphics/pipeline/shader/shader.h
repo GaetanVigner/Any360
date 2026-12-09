@@ -874,6 +874,11 @@ class Shader {
   // Labels that jumps (explicit or from loops) can be done to.
   const std::set<uint32_t>& label_addresses() const { return label_addresses_; }
 
+  // any360: the labels are only those of loops, each loop's end right after its body and its start right before it,
+  // nested, with no jump, call or return and no shader end inside a loop: the loops can be translated as structured
+  // loops instead of the program counter switch.
+  bool loops_structurable() const { return loops_structurable_; }
+
   // Exclusive upper bound of the indexes of paired control flow instructions
   // (each corresponds to 3 dwords).
   uint32_t cf_pair_index_bound() const { return cf_pair_index_bound_; }
@@ -1007,6 +1012,7 @@ class Shader {
   std::vector<TextureBinding> texture_bindings_;
   ConstantRegisterMap constant_register_map_ = {};
   std::set<uint32_t> label_addresses_;
+  bool loops_structurable_ = false;
   uint32_t cf_pair_index_bound_ = 0;
   uint32_t register_static_address_bound_ = 0;
   uint32_t writes_interpolators_ = 0;

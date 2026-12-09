@@ -168,6 +168,8 @@ void SpirvShaderTranslator::Reset() {
   cf_instruction_predicate_merge_ = nullptr;
   forward_skips_.clear();
   last_label_ = 0;
+  structured_loops_ = false;
+  structured_loop_stack_.clear();
 }
 
 uint32_t SpirvShaderTranslator::GetModificationRegisterCount() const {
@@ -650,7 +652,8 @@ void SpirvShaderTranslator::StartTranslation() {
 
   // If no jumps, don't create a switch, but still create a loop so exece can
   // break.
-  bool has_main_switch = !current_shader().label_addresses().empty();
+  structured_loops_ = features_.structured_loops && current_shader().loops_structurable();
+  bool has_main_switch = !current_shader().label_addresses().empty() && !structured_loops_;
 
   // Main loop header - based on whether it's the first iteration (entered from
   // the function or from the continuation), choose the program counter.
@@ -703,7 +706,7 @@ std::vector<uint8_t> SpirvShaderTranslator::CompleteTranslation() {
     // Close flow control within the last switch case.
     CloseExecConditionals();
     CloseForwardSkips(UINT32_MAX);
-    bool has_main_switch = !current_shader().label_addresses().empty();
+    bool has_main_switch = !current_shader().label_addresses().empty() && !structured_loops_;
     // After the final exec (if it happened to be not exece, which would already
     // have a break branch), break from the switch if it exists, or from the
     // loop it doesn't.
@@ -1351,6 +1354,10 @@ void SpirvShaderTranslator::ProcessLabel(uint32_t cf_index) {
   CloseExecConditionals();
   CloseForwardSkips(cf_index);
   last_label_ = cf_index;
+  if (structured_loops_) {
+    // A loop's body or the instruction after it: the loop instructions build the structured loop.
+    return;
+  }
 
   spv::Function& function = builder_->getBuildPoint()->getParent();
   // Create the next switch case and fallthrough to it.
@@ -1377,8 +1384,9 @@ void SpirvShaderTranslator::ProcessExecInstructionEnd(const ParsedExecInstructio
     // Break out of the main switch (if exists) and the main loop.
     CloseInstructionPredication();
     if (!builder_->getBuildPoint()->isTerminated()) {
-      builder_->createBranch(current_shader().label_addresses().empty() ? main_loop_merge_
-                                                                        : main_switch_merge_);
+      builder_->createBranch(current_shader().label_addresses().empty() || structured_loops_
+                                 ? main_loop_merge_
+                                 : main_switch_merge_);
     }
   }
   UpdateExecConditionals(instr.type, instr.bool_constant_index, instr.condition);
@@ -1451,6 +1459,39 @@ void SpirvShaderTranslator::ProcessLoopStartInstruction(const ParsedLoopStartIns
   spv::Block& head_block = *builder_->getBuildPoint();
   spv::Id loop_count_zero =
       builder_->createBinOp(spv::OpIEqual, type_bool_, loop_count_new, const_uint_0_);
+  if (structured_loops_) {
+    // any360: a zero count goes past the loop (the stacks pushed, as the skip label is reached), otherwise into a
+    // structured loop; its blocks after the body are added at the loop's end.
+    StructuredLoop loop;
+    loop.after = new spv::Block(builder_->getUniqueId(), *function_main_);
+    loop.merge = new spv::Block(builder_->getUniqueId(), *function_main_);
+    loop.continue_target = new spv::Block(builder_->getUniqueId(), *function_main_);
+    builder_->createSelectionMerge(loop.after, spv::SelectionControlMaskNone);
+    spv::Block& enter_block = builder_->makeNewBlock();
+    {
+      std::unique_ptr<spv::Instruction> branch_conditional_op =
+          std::make_unique<spv::Instruction>(spv::OpBranchConditional);
+      branch_conditional_op->addIdOperand(loop_count_zero);
+      branch_conditional_op->addIdOperand(loop.after->getId());
+      branch_conditional_op->addIdOperand(enter_block.getId());
+      branch_conditional_op->addImmediateOperand(1);
+      branch_conditional_op->addImmediateOperand(2);
+      head_block.addInstruction(std::move(branch_conditional_op));
+    }
+    loop.after->addPredecessor(&head_block);
+    enter_block.addPredecessor(&head_block);
+    builder_->setBuildPoint(&enter_block);
+    loop.header = &builder_->makeNewBlock();
+    builder_->createBranch(loop.header);
+    builder_->setBuildPoint(loop.header);
+    uint_vector_temp_.clear();
+    builder_->createLoopMerge(loop.merge, loop.continue_target, spv::LoopControlMaskNone, uint_vector_temp_);
+    spv::Block& body = builder_->makeNewBlock();
+    builder_->createBranch(&body);
+    builder_->setBuildPoint(&body);
+    structured_loop_stack_.push_back(loop);
+    return;
+  }
   spv::Block& skip_block = builder_->makeNewBlock();
   spv::Block& body_block = builder_->makeNewBlock();
   builder_->createSelectionMerge(&body_block, spv::SelectionControlMaskNone);
@@ -1508,9 +1549,20 @@ void SpirvShaderTranslator::ProcessLoopEndInstruction(const ParsedLoopEndInstruc
   }
 
   spv::Block& body_block = *builder_->getBuildPoint();
-  spv::Block& continue_block = builder_->makeNewBlock();
-  spv::Block& break_block = builder_->makeNewBlock();
-  builder_->createSelectionMerge(&break_block, spv::SelectionControlMaskNone);
+  StructuredLoop structured_loop{};
+  if (structured_loops_) {
+    // any360: continue through the loop's continue target, break to its merge (no selection: both are the loop's).
+    assert_false(structured_loop_stack_.empty());
+    structured_loop = structured_loop_stack_.back();
+    structured_loop_stack_.pop_back();
+  }
+  spv::Block& continue_block = structured_loops_ ? *structured_loop.continue_target : builder_->makeNewBlock();
+  spv::Block& break_block = structured_loops_ ? *structured_loop.merge : builder_->makeNewBlock();
+  if (structured_loops_) {
+    function_main_->addBlock(&continue_block);
+  } else {
+    builder_->createSelectionMerge(&break_block, spv::SelectionControlMaskNone);
+  }
   {
     std::unique_ptr<spv::Instruction> branch_conditional_op =
         std::make_unique<spv::Instruction>(spv::OpBranchConditional);
@@ -1564,10 +1616,15 @@ void SpirvShaderTranslator::ProcessLoopEndInstruction(const ParsedLoopEndInstruc
           address_relative_stack_old, type_int4_, 0),
       var_main_loop_address_);
   // Jump back to the beginning of the loop body.
-  main_switch_next_pc_phi_operands_.push_back(
-      builder_->makeIntConstant(int(instr.loop_body_address)));
-  main_switch_next_pc_phi_operands_.push_back(builder_->getBuildPoint()->getId());
-  builder_->createBranch(main_loop_continue_);
+  if (structured_loops_) {
+    builder_->createBranch(structured_loop.header);
+    function_main_->addBlock(&break_block);
+  } else {
+    main_switch_next_pc_phi_operands_.push_back(
+        builder_->makeIntConstant(int(instr.loop_body_address)));
+    main_switch_next_pc_phi_operands_.push_back(builder_->getBuildPoint()->getId());
+    builder_->createBranch(main_loop_continue_);
+  }
 
   // Break case.
   builder_->setBuildPoint(&break_block);
@@ -1589,6 +1646,11 @@ void SpirvShaderTranslator::ProcessLoopEndInstruction(const ParsedLoopEndInstruc
   id_vector_temp_.push_back(const_int_0_);
   builder_->createStore(builder_->createCompositeConstruct(type_int4_, id_vector_temp_),
                         var_main_loop_address_);
+  if (structured_loops_) {
+    builder_->createBranch(structured_loop.after);
+    function_main_->addBlock(structured_loop.after);
+    builder_->setBuildPoint(structured_loop.after);
+  }
   // Now going to fall through to the next control flow instruction.
 }
 

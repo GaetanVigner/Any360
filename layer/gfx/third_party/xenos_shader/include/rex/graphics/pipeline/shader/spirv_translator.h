@@ -457,6 +457,13 @@ class SpirvShaderTranslator : public ShaderTranslator {
     // factor, NaN; a sign of zero cannot change a non-zero sum, and a NaN product makes the sum NaN. Off by default
     // (the reference's: the rule on every product); for drivers that do not fold the rule into a native multiply.
     bool dot_product_rule_on_zero_or_nan = false;
+
+    // any360: in a shader whose only labels are those of nested loops (Shader::loops_structurable), each guest loop is
+    // a structured SPIR-V loop where it stands instead of cases of the program counter switch the main loop runs
+    // again for every iteration: the same loop counter and aL stacks, skip on a zero count and predicated break, but
+    // control flow a compiler sees through (Intel's runs the switch at a fraction of the speed). Off by default (the
+    // reference's switch); the Vulkan renderer turns it on.
+    bool structured_loops = false;
   };
 
   SpirvShaderTranslator(const Features& features, bool native_2x_msaa_with_attachments,
@@ -1073,6 +1080,15 @@ class SpirvShaderTranslator : public ShaderTranslator {
   };
   std::vector<ForwardSkip> forward_skips_;
   uint32_t last_label_ = 0;
+  // any360: Features::structured_loops for this shader (the main loop then has no switch), and its open loops.
+  bool structured_loops_ = false;
+  struct StructuredLoop {
+    spv::Block* header;
+    spv::Block* continue_target;
+    spv::Block* merge;  // the break: pops the stacks
+    spv::Block* after;  // where a zero count and the break meet
+  };
+  std::vector<StructuredLoop> structured_loop_stack_;
   // int.
   spv::Id var_main_address_register_;
   // float.
