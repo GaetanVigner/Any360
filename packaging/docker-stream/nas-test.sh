@@ -179,4 +179,5 @@ rebooted=0
 [ "$boot_after" != "$boot_before" ] && { rebooted=1; log "HOST REBOOTED during the run (boot time $boot_before -> $boot_after)"; }
 [ -n "$fault_at" ] && log "RESULT: guest fault near t=${fault_at}s" || log "RESULT: no guest fault in ${seconds}s"
 log "results in $out"
-[ "$rebooted" = 1 ] || [ "$host_lost" = 1 ] && exit 3
+if [ "$rebooted" = 1 ] || [ "$host_lost" = 1 ]; then exit 3; fi
+exit 0
