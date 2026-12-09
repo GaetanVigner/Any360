@@ -1,0 +1,4 @@
+NotifyProgress (median of 7 x 1,000,000):
+  NotifyProgress, no thread waiting                       3.3 ns a call
+  the mutex + condition variable it replaced, no waiter    8.8 ns a call
+  NotifyProgress, a thread waiting on the word           34.4 ns a call
