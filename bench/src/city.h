@@ -44,6 +44,8 @@ struct CityMemory {
   // gpu: the shaders' microcode (IM_LOAD), the object slots' physical addresses (LOAD_ALU_CONSTANT), the fence word.
   uint32_t shader_blob = 0, slots[2] = {}, gpu_fence = 0;
   uint32_t gpu_geometry = 0;  // gpu: the boxes' vertices and indices in the titles' layouts (kGpuGeometryBytes)
+  // gpu: the texture probe's textures, its depth resolve and the probe's resolve (kGpuTextureBytes, City::CheckProbe).
+  uint32_t gpu_textures = 0;
 };
 uint32_t GeometryBytes();
 constexpr uint32_t kRectBytes = 64;
@@ -87,6 +89,10 @@ struct CityOptions {
 constexpr uint32_t kShaderBlobBytes = 64 * 1024, kGpuGeometryBytes = 8192;
 // gpu: the boxes split by object index into the ways the titles draw them (City::WriteFrame).
 constexpr uint32_t kGpuBoxVariants = 5;
+// gpu: the texture probe's cells (64x64 texels each, eight a row in a 512x128 target: its resolve, 256 KB, is one the
+// renderer reads back into guest memory for the CPU) and its memory.
+constexpr uint32_t kGpuProbeCells = 16, kGpuProbeSize = 64, kGpuProbeWidth = 512, kGpuProbeHeight = 128;
+constexpr uint32_t kGpuTextureBytes = 0x100000;
 constexpr uint32_t kStreamExports = 130, kStreamExportsDrawn = 20, kStreamExportWrite = 128, kStreamGuard = 16;
 constexpr uint32_t kStreamExportElements = 2u << 20, kStreamExportBytes = kStreamExportElements * 16;  // 32 MB
 // The element export k of frame `frame` starts at: even frames in the first half, odd in the second.
@@ -158,6 +164,9 @@ class City {
   static uint32_t QueryBlock(const CityMemory& m, uint32_t frame, uint32_t band, uint32_t group, bool end);
   // Polls `frame`'s queries as D3D's GetData does: the end blocks the GPU has written and their counts.
   QueryResults ReadQueries(const CityMemory& m, uint32_t frame) const;
+  // gpu: the texture probe's resolve of frame `last_frame` against what each cell's texture held then: the texels
+  // wrong in each cell into `wrong`, their sum returned.
+  uint32_t CheckProbe(const CityMemory& m, uint32_t last_frame, uint32_t wrong[kGpuProbeCells]) const;
   // hdr: the HDR pass's size; bloom level `level`'s size and its resolve's pitch (texels, a multiple of 32).
   void HdrSize(uint32_t& width, uint32_t& height) const;
   static void BloomSize(uint32_t level, uint32_t& width, uint32_t& height, uint32_t& pitch);
@@ -175,6 +184,7 @@ class City {
   uint32_t grid_ = 0;
   std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_, vs_memexport_, vs_points_;
   std::vector<uint32_t> vs_gpu_[kGpuBoxVariants];  // gpu: each box variant's vertex shader (its vertex formats)
+  std::vector<uint32_t> ps_probe_[3];  // gpu: the probe's pixel shaders, 2D, cube and 3D fetches
 };
 
 }  // namespace any360::bench

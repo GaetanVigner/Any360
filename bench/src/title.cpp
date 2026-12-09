@@ -1000,6 +1000,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     for (uint32_t parity = 0; parity < 2; ++parity) t.mem.slots[parity] = Physical(ctx, t.slots[parity]);
     t.mem.gpu_fence = Physical(ctx, AllocatePhysical(ctx, 0x1000));
     t.mem.gpu_geometry = Physical(ctx, AllocatePhysical(ctx, kGpuGeometryBytes));
+    t.mem.gpu_textures = Physical(ctx, AllocatePhysical(ctx, kGpuTextureBytes));
   }
   if (c.exports_stream) {
     t.mem.stream = Physical(ctx, AllocatePhysical(ctx, kStreamExportBytes));
@@ -1381,6 +1382,7 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   result.xs_frames = title.xs_frames, result.xs_wrong = title.xs_wrong;
   result.xs_wrong_guard = title.xs_wrong_guard, result.xs_wrong_drawn = title.xs_wrong_drawn;
   result.gpu_fence = title.mem.gpu_fence;
+  result.gpu_textures = title.mem.gpu_textures;
   const XmaVoices::Stats& xma_stats = title.voices.stats();
   result.xma_frames = xma_stats.frames, result.xma_short_reads = xma_stats.short_reads, result.xma_refills = xma_stats.refills;
   result.xma_kick_ms = double(xma_stats.kick_ns) / double(std::max<uint64_t>(1, xma_stats.frames)) / 1e6;

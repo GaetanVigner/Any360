@@ -36,6 +36,21 @@ constexpr uint32_t kTriangleList = 4, kTriangleStrip = 6, kQuadList = 13;
 // gpu: the boxes' cull mode (PA_SU_SC_MODE_CNTL cull_back), and the red ground's polygon offset (slope scale, constant).
 constexpr uint32_t kGpuCull = 1u << 1;
 constexpr float kGpuOffsetScale = -2.0f, kGpuOffset = -64.0f;
+// gpu: the texture probe's cells (City::CheckProbe): k_8, k_5_6_5, k_16_16, DXT2_3, DXN, a k_24_8_FLOAT depth resolve,
+// the six faces of a cube and the four z slices of a 3D texture. The CPU writes seven textures (the five 2D ones,
+// the cube, the 3D one) at their offsets in CityMemory::gpu_textures, each rewritten in turn by Stream; the depth
+// resolve and the probe's resolve follow. In EDRAM, the probe's colour and the depth pass's surfaces lie past the
+// minimap's.
+enum : uint32_t { kProbe8, kProbe565, kProbe1616, kProbeDxt3, kProbeDxn, kProbeDepth, kProbeCube, kProbe3D = kProbeCube + 6 };
+constexpr uint32_t kProbeTextures = 7, kProbeTextureCube = 5, kProbeTexture3D = 6, kProbeSlices = 4, kProbeFaceBytes = 0x4000;
+constexpr uint32_t kProbeOffset[kProbeTextures] = {0x00000, 0x01000, 0x03000, 0x07000, 0x0B000, 0x13000, 0x2B000};
+constexpr uint32_t kProbeBytes[kProbeTextures] = {0x1000, 0x2000, 0x4000, 0x4000, 0x4000, 0x18000, 0x10000};
+constexpr uint32_t kProbeDepthOffset = 0x0F000, kProbeResolveOffset = 0x50000;
+constexpr uint32_t kProbeColorTile = 1500, kProbeDepthPassDepthTile = 1600, kProbeDepthPassColorTile = 1610;
+// In CityMemory::gpu_geometry: the probe's quad (4 vertices, v1 layout), its indices and its two resolve rectangles.
+constexpr uint32_t kProbeQuadVertices = 0x1500, kProbeQuadIndices = 0x1580, kProbeRects = 0x1600;
+constexpr uint32_t kProbeRewritePeriod = 10;  // Stream rewrites one probe texture every that many frames
+void WriteProbeTexture(uint8_t* base, uint32_t texture, uint32_t version);
 // hdr: the resolve rectangles (the HDR pass, then each bloom level) after the msaa bands'; the buildings' gain into
 // the HDR target, its resolve's exponent bias, and the tonemap's exposure and bloom weights.
 constexpr uint32_t kHdrRects = 0x200, kBloomDepthTile = 1600;
@@ -504,6 +519,21 @@ City::City(const CityOptions& options) : options_(options) {
   }
   ps_plain_ = t::BuildTexturedPixelShader(1);
   ps_constant_ = t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false});
+  for (uint32_t d = 0; d < 3; ++d) {
+    // r2 = r0 * c0 + c1 (the cell's coordinates from its interpolated u, v), r1 = tf1[r2] point-sampled, oC0 = r1.
+    using D = rex::graphics::xenos::FetchOpDimension;
+    t::Alu coords;
+    coords.vector = uc::AluVectorOpcode::kMad, coords.vector_mask = 0b1111, coords.dest = 2;
+    coords.src1 = {0, true}, coords.src2 = {0, false}, coords.src3 = {1, false};
+    t::Tex fetch;
+    fetch.src = 2, fetch.mag = fetch.min = 0, fetch.mip = 0, fetch.computed_lod = false;
+    fetch.dimension = d == 0 ? D::k2D : d == 1 ? D::kCube : D::k3DOrStacked;
+    std::vector<uint32_t> w;
+    t::PushAlu(w, coords);
+    t::PushTex(w, fetch);
+    t::PushAluVector(w, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kPSColor0), true, 0b1111, {1, true}, {1, true});
+    ps_probe_[d] = t::BuildCfShader({t::CfAlloc(uc::AllocType::kPsColors, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 3, 0b0100)}, w);
+  }
 }
 
 void City::Build(const CityMemory& m) const {
@@ -577,6 +607,23 @@ void City::Build(const CityMemory& m) const {
       StoreBe32(at + 4, twice(v.z));
       StoreBe32(at + 8, (u1 ? 0x3C00u : 0u) | (v1 ? 0x3C00u : 0u) << 16);
     }
+    // The probe: its quad (x, y in 0..1, u = x, v = y: v 0 the top row), two triangles, the depth resolve's 64x64
+    // rectangle and the probe's 512x128 one; every texture at version 0; both resolve destinations filled with a
+    // marker no texel matches, so a resolve that never reached memory fails the check.
+    for (uint32_t i = 0; i < 4; ++i) {
+      const float x = float(i & 1), y = float(i >> 1), f[kVertexFloats] = {x, y, 0, 1, x, y};
+      for (uint32_t c = 0; c < kVertexFloats; ++c) StoreBe32(g + kProbeQuadVertices + 4 * (kVertexFloats * i + c), Bits(f[c]));
+    }
+    uint32_t q = 0;
+    for (uint16_t i : {0, 1, 2, 2, 1, 3}) StoreBe16(g + kProbeQuadIndices + 2 * q++, i);
+    const float probe_rects[2][6] = {{0, 0, float(kGpuProbeSize), 0, float(kGpuProbeSize), float(kGpuProbeSize)},
+                                     {0, 0, float(kGpuProbeWidth), 0, float(kGpuProbeWidth), float(kGpuProbeHeight)}};
+    for (uint32_t r = 0; r < 2; ++r) {
+      for (uint32_t i = 0; i < 6; ++i) StoreBe32(g + kProbeRects + 32 * r + 4 * i, Bits(probe_rects[r][i]));
+    }
+    uint8_t* probe = m.physical + m.gpu_textures;
+    std::memset(probe, 0xEE, kGpuTextureBytes);
+    for (uint32_t texture = 0; texture < kProbeTextures; ++texture) WriteProbeTexture(probe + kProbeOffset[texture], texture, 0);
   }
   const float rects[2][6] = {{0, 0, float(options_.width), 0, float(options_.width), float(options_.height)},
                              {0, 0, float(kMinimapSize), 0, float(kMinimapSize), float(kMinimapSize)}};
@@ -654,6 +701,220 @@ void City::Animate(uint32_t frame, uint32_t begin, uint32_t end, ObjectSlot* slo
   }
 }
 
+namespace {
+
+// gpu: the texture probe's content. Version `version` of each texture (the rewrites so far) is stored as the titles
+// store the format: tiled; k_8 bytes in 8-in-32 order, 16-bit words (k_5_6_5, k_16_16, the DXT2_3 and DXN blocks) in
+// 8-in-16 order, 8888 texels in 8-in-32. The blocks use only their end points (indices 0 and 1), so every decoder
+// gives the same texels; the k_16_16 values sit 100 above a multiple of 257, away from an 8-bit target's rounding
+// edges, their two bytes different; the cube faces are symmetric about their diagonal (s and t either way round).
+uint32_t ProbeHash(uint32_t cell, uint32_t version, uint32_t x, uint32_t y) {
+  return Hash(cell * 0x9E3779B1u + version * 7919u + x * 131u + y * 104729u + 17u);
+}
+uint32_t Expand5(uint32_t v) { return v << 3 | v >> 2; }
+uint32_t Expand6(uint32_t v) { return v << 2 | v >> 4; }
+uint32_t LoadBe32(const uint8_t* p) { return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]; }
+
+// DXT2_3 block (bx, by) as host bytes: 4-bit alpha a texel, two k_5_6_5 end points (red high), 2-bit indices 0 or 1.
+void ProbeDxt3Block(uint32_t version, uint32_t bx, uint32_t by, uint8_t out[16]) {
+  uint64_t alpha = 0;
+  uint32_t indices = 0;
+  for (uint32_t i = 0; i < 16; ++i) {
+    const uint32_t h = ProbeHash(kProbeDxt3, version, bx * 4 + i % 4, by * 4 + i / 4);
+    alpha |= uint64_t(h & 15) << (4 * i);
+    indices |= ((h >> 4) & 1) << (2 * i);
+  }
+  const uint32_t ends = ProbeHash(kProbeDxt3 + 100, version, bx, by);
+  for (uint32_t b = 0; b < 8; ++b) out[b] = uint8_t(alpha >> (8 * b));
+  for (uint32_t b = 0; b < 4; ++b) out[8 + b] = uint8_t(ends >> (8 * b)), out[12 + b] = uint8_t(indices >> (8 * b));
+}
+
+// DXN block (bx, by) as host bytes: red then green, each two end points and 3-bit indices 0 or 1.
+void ProbeDxnBlock(uint32_t version, uint32_t bx, uint32_t by, uint8_t out[16]) {
+  for (uint32_t half = 0; half < 2; ++half) {
+    const uint32_t ends = ProbeHash(kProbeDxn + 100 + half, version, bx, by);
+    uint64_t bits = 0;
+    for (uint32_t i = 0; i < 16; ++i) {
+      bits |= uint64_t((ProbeHash(kProbeDxn, version, bx * 4 + i % 4, by * 4 + i / 4) >> (8 * half)) & 1) << (3 * i);
+    }
+    out[8 * half] = uint8_t(ends), out[8 * half + 1] = uint8_t(ends >> 8);
+    for (uint32_t b = 0; b < 6; ++b) out[8 * half + 2 + b] = uint8_t(bits >> (8 * b));
+  }
+}
+
+// The depth pass's 4x4 rectangles of 16x16 texels: rectangle k at depth level / 255 (k permuted, away from rounding).
+uint32_t ProbeDepthLevel(uint32_t k) { return 16 * ((k * 7 + 3) % 16) + 8; }
+
+// The 8888 texel (x, y) of a cube face's or a 3D slice's cell: RGBA, red in the low byte.
+uint32_t ProbeTexel8888(uint32_t cell, uint32_t version, uint32_t x, uint32_t y) {
+  return cell < kProbe3D ? ProbeHash(cell, version, std::min(x, y), std::max(x, y)) : ProbeHash(cell, version, x, y);
+}
+
+// Probe texture `texture` (0-4 the 2D cells', kProbeTextureCube, kProbeTexture3D) of `version` at `base` (host pointer).
+void WriteProbeTexture(uint8_t* base, uint32_t texture, uint32_t version) {
+  constexpr uint32_t n = kGpuProbeSize;
+  using gfx::vk::TiledOffset2D;
+  for (uint32_t y = 0; y < n; ++y) {
+    for (uint32_t x = 0; x < n; ++x) {
+      const uint32_t h = ProbeHash(texture, version, x, y);
+      if (texture == kProbe8) {
+        base[uint32_t(TiledOffset2D(int32_t(x), int32_t(y), n, 0)) ^ 3] = uint8_t(h);
+      } else if (texture == kProbe565) {
+        StoreBe16(base + TiledOffset2D(int32_t(x), int32_t(y), n, 1), uint16_t(h));
+      } else if (texture == kProbe1616) {
+        uint8_t* at = base + TiledOffset2D(int32_t(x), int32_t(y), n, 2);
+        StoreBe16(at, uint16_t((h & 255) % 255 * 257 + 100));
+        StoreBe16(at + 2, uint16_t((h >> 8 & 255) % 255 * 257 + 100));
+      } else if ((texture == kProbeDxt3 || texture == kProbeDxn) && x < n / 4 && y < n / 4) {
+        uint8_t block[16];
+        (texture == kProbeDxt3 ? ProbeDxt3Block : ProbeDxnBlock)(version, x, y, block);
+        const uint32_t at = uint32_t(TiledOffset2D(int32_t(x), int32_t(y), n / 4, 4));
+        for (uint32_t b = 0; b < 16; ++b) base[at + (b ^ 1)] = block[b];
+      } else if (texture == kProbeTextureCube) {
+        for (uint32_t face = 0; face < 6; ++face) {
+          StoreBe32(base + face * kProbeFaceBytes + TiledOffset2D(int32_t(x), int32_t(y), n, 2),
+                    ProbeTexel8888(kProbeCube + face, version, x, y));
+        }
+      } else if (texture == kProbeTexture3D) {
+        for (uint32_t z = 0; z < kProbeSlices; ++z) {
+          StoreBe32(base + gfx::vk::TiledOffset3D(int32_t(x), int32_t(y), int32_t(z), n, n, 2), ProbeTexel8888(kProbe3D + z, version, x, y));
+        }
+      }
+    }
+  }
+}
+
+// The version each probe texture has once frame `frame`'s Stream ran (Stream rewrites texture r % 7 at version
+// r / 7 + 1 on frame r * period + 3).
+void ProbeVersions(uint32_t frame, uint32_t versions[kProbeTextures]) {
+  for (uint32_t t = 0; t < kProbeTextures; ++t) versions[t] = 0;
+  for (uint32_t r = 0; r * kProbeRewritePeriod + 3 <= frame; ++r) versions[r % kProbeTextures] = r / kProbeTextures + 1;
+}
+
+// What cell `cell` shows at texel (x, y) as RGBA8 (red low), and how far each channel may be from it (5 and 6-bit
+// components expand to 8 bits by replication or by rounding: 1).
+uint32_t ProbeExpected(uint32_t cell, const uint32_t versions[kProbeTextures], uint32_t x, uint32_t y, uint32_t& tolerance) {
+  tolerance = cell < kProbeCube ? 1 : 0;
+  if (cell >= kProbe3D) return ProbeTexel8888(cell, versions[kProbeTexture3D], x, y);
+  if (cell >= kProbeCube) return ProbeTexel8888(cell, versions[kProbeTextureCube], x, y);
+  if (cell == kProbeDepth) return ProbeDepthLevel((y / 16) * 4 + x / 16) | 0xFFu << 24;
+  const uint32_t h = ProbeHash(cell, versions[cell], x, y);
+  if (cell == kProbe8) return (h & 255) | 0xFFu << 24;
+  if (cell == kProbe565) {
+    const uint32_t w = h & 0xFFFF;
+    return Expand5(w & 31) | Expand6(w >> 5 & 63) << 8 | Expand5(w >> 11) << 16 | 0xFFu << 24;
+  }
+  if (cell == kProbe1616) return (h & 255) % 255 | ((h >> 8 & 255) % 255) << 8 | 0xFFu << 24;
+  uint8_t block[16];
+  const uint32_t i = (y % 4) * 4 + x % 4;
+  if (cell == kProbeDxt3) {
+    ProbeDxt3Block(versions[cell], x / 4, y / 4, block);
+    const uint32_t alpha = (block[i / 2] >> (4 * (i & 1))) & 15;
+    const uint32_t index = (block[12 + i / 4] >> (2 * (i % 4))) & 3;
+    const uint32_t e = index ? (block[10] | block[11] << 8) : (block[8] | block[9] << 8);
+    return Expand5(e >> 11) | Expand6(e >> 5 & 63) << 8 | Expand5(e & 31) << 16 | alpha * 17 << 24;
+  }
+  ProbeDxnBlock(versions[cell], x / 4, y / 4, block);
+  auto index = [&](uint32_t half) {
+    uint64_t bits = 0;
+    for (uint32_t b = 0; b < 6; ++b) bits |= uint64_t(block[8 * half + 2 + b]) << (8 * b);
+    return uint32_t(bits >> (3 * i)) & 7;
+  };
+  return block[index(0) ? 1 : 0] | uint32_t(block[index(1) ? 9 : 8]) << 8 | 0xFFu << 24;
+}
+
+// The probe's passes: the depth pass (the 16 rectangles of ProbeDepthLevel into a 64x64 k_24_8_FLOAT depth surface,
+// resolved as a k_24_8_FLOAT texture), then each cell drawn texel for pixel from its texture, point-sampled, and
+// resolved for City::CheckProbe.
+void ProbePass(Pm4& s, const CityMemory& m, const std::vector<uint32_t>& ps_constant, const std::vector<uint32_t> (&ps_probe)[3]) {
+  const uint32_t tex = m.gpu_textures, g = m.gpu_geometry;
+  // The probe quad onto pixels [x0, x1) x [y0, y1) of a w x h target, at `depth`.
+  auto rect = [](float x0, float y0, float x1, float y1, float w, float h, float depth, uint32_t out[kMatrixWords]) {
+    Mat r;
+    r.m[0][0] = (x1 - x0) / w * 2, r.m[0][3] = x0 / w * 2 - 1;
+    r.m[1][1] = (y0 - y1) / h * 2, r.m[1][3] = 1 - y0 / h * 2;
+    r.m[2][3] = depth, r.m[3][3] = 1;
+    r.Store(out);
+  };
+  auto quad = [&] { s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (g + kProbeQuadVertices) | 3, 2u | (4 * kVertexFloats) << 2}); };
+  uint32_t matrix[kMatrixWords];
+  PassState(s, kGpuProbeSize, kGpuProbeSize, kProbeDepthPassColorTile, kProbeDepthPassDepthTile | 1u << 16, true);
+  s.Reg(0x2104, 0);
+  s.Reg(0x2200, 1u << 1 | 1u << 2 | 7u << 4);  // z always, written
+  quad();
+  s.Shader(1, ps_constant);
+  for (uint32_t k = 0; k < 16; ++k) {
+    const float x0 = float(16 * (k % 4)), y0 = float(16 * (k / 4));
+    rect(x0, y0, x0 + 16, y0 + 16, float(kGpuProbeSize), float(kGpuProbeSize), float(ProbeDepthLevel(k)) / 255.0f, matrix);
+    Draw(s, matrix, 0, g + kProbeQuadIndices, 6);
+  }
+  // Depth (RB_COPY_CONTROL source 4) to a tiled k_24_8_FLOAT texture.
+  s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (g + kProbeRects) | 3, 2u | 6u << 2});
+  s.Put({Type0(0x2318, 4), 4u, tex + kProbeDepthOffset, kGpuProbeSize | kGpuProbeSize << 16, 2u | 23u << 7});
+  s.Reg(0x2208, 6);
+  s.Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 8});
+  s.Reg(0x2208, 4);
+
+  PassState(s, kGpuProbeWidth, kGpuProbeHeight, kProbeColorTile, kProbeDepthPassDepthTile, false);
+  quad();
+  auto sw = [](uint32_t x, uint32_t y, uint32_t z, uint32_t w) { return x | y << 3 | z << 6 | w << 9; };
+  const uint32_t r001 = sw(0, 4, 4, 5), rgb1 = sw(0, 1, 2, 5), rg01 = sw(0, 1, 4, 5), rgba = sw(0, 1, 2, 3);
+  const uint32_t size2d = (kGpuProbeSize - 1) | (kGpuProbeSize - 1) << 13;
+  uint32_t shader = UINT32_MAX;
+  for (uint32_t cell = 0; cell < kGpuProbeCells; ++cell) {
+    // format, endian (1 8-in-16, 2 8-in-32), address, size, swizzle, dimension (1 2D, 2 3D, 3 cube), c1.
+    uint32_t format = 6, endian = 2, address = tex + kProbeOffset[kProbeTextureCube], size = size2d, swizzle = rgba, dimension = 3;
+    float c1[3] = {1, 1, float(cell - kProbeCube)};
+    if (cell < kProbeCube) {
+      static constexpr uint32_t kFormat[6] = {2, 4, 25, 19, 49, 23}, kEndian[6] = {2, 1, 1, 1, 1, 2};
+      format = kFormat[cell], endian = kEndian[cell], dimension = 1;
+      address = tex + (cell == kProbeDepth ? kProbeDepthOffset : kProbeOffset[cell]);
+      swizzle = cell == kProbe565 ? rgb1 : cell == kProbe1616 || cell == kProbeDxn ? rg01 : cell == kProbeDxt3 ? rgba : r001;
+      c1[0] = c1[1] = c1[2] = 0;
+    } else if (cell >= kProbe3D) {
+      address = tex + kProbeOffset[kProbeTexture3D], dimension = 2;
+      size = (kGpuProbeSize - 1) | (kGpuProbeSize - 1) << 11 | (kProbeSlices - 1) << 22;
+      c1[0] = c1[1] = 0, c1[2] = (float(cell - kProbe3D) + 0.5f) / float(kProbeSlices);
+    }
+    s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 16 | (kGpuProbeSize / 32) << 22 | 1u << 31,
+           format | endian << 6 | address, size, swizzle << 1, 0, dimension << 9});
+    const uint32_t wanted = dimension == 1 ? 0 : dimension == 3 ? 1 : 2;
+    if (wanted != shader) s.Shader(1, ps_probe[wanted]), shader = wanted;
+    s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1028, Bits(c1[0]), Bits(c1[1]), Bits(c1[2]), Bits(0)});
+    const float x0 = float(kGpuProbeSize * (cell % 8)), y0 = float(kGpuProbeSize * (cell / 8));
+    rect(x0, y0, x0 + kGpuProbeSize, y0 + kGpuProbeSize, float(kGpuProbeWidth), float(kGpuProbeHeight), 0, matrix);
+    Draw(s, matrix, 0x0000FFFF, g + kProbeQuadIndices, 6, false, 1.0f, 0.0f);  // c0 (1, 1, 0, 0)
+  }
+  Resolve(s, g + kProbeRects + 32, tex + kProbeResolveOffset, kGpuProbeWidth, kGpuProbeHeight, false, 0, false);
+}
+
+}  // namespace
+
+uint32_t City::CheckProbe(const CityMemory& m, uint32_t last_frame, uint32_t wrong[kGpuProbeCells]) const {
+  uint32_t versions[kProbeTextures], total = 0;
+  ProbeVersions(last_frame, versions);
+  const uint8_t* resolved = m.physical + m.gpu_textures + kProbeResolveOffset;
+  for (uint32_t cell = 0; cell < kGpuProbeCells; ++cell) {
+    wrong[cell] = 0;
+    const uint32_t cx = kGpuProbeSize * (cell % 8), cy = kGpuProbeSize * (cell / 8);
+    for (uint32_t y = 0; y < kGpuProbeSize; ++y) {
+      for (uint32_t x = 0; x < kGpuProbeSize; ++x) {
+        uint32_t tolerance;
+        const uint32_t expected = ProbeExpected(cell, versions, x, y, tolerance);
+        const uint32_t got = LoadBe32(resolved + gfx::vk::TiledOffset2D(int32_t(cx + x), int32_t(cy + y), kGpuProbeWidth, 2));
+        for (uint32_t c = 0; c < 4; ++c) {
+          if (uint32_t(std::abs(int((got >> (8 * c)) & 255) - int((expected >> (8 * c)) & 255))) > tolerance) {
+            ++wrong[cell];
+            break;
+          }
+        }
+      }
+    }
+    total += wrong[cell];
+  }
+  return total;
+}
+
 void City::TextureContent(uint32_t texture, uint32_t seed, uint8_t* out) { WriteTexture(out, 0, texture, seed); }
 
 void City::Stream(uint32_t frame, const CityMemory& m, std::vector<uint32_t>& written) const {
@@ -666,6 +927,12 @@ void City::Stream(uint32_t frame, const CityMemory& m, std::vector<uint32_t>& wr
     WriteTexture(m.physical, m.textures[compressed], compressed, compressed * 1013 + 7 + frame);
     written.push_back(m.textures[compressed]);
     written.push_back(m.textures[compressed] + TextureBytes(compressed));
+  }
+  if (options_.gpu && frame % kProbeRewritePeriod == 3) {
+    const uint32_t rewrite = frame / kProbeRewritePeriod, texture = rewrite % kProbeTextures;
+    WriteProbeTexture(m.physical + m.gpu_textures + kProbeOffset[texture], texture, rewrite / kProbeTextures + 1);
+    written.push_back(m.gpu_textures + kProbeOffset[texture]);
+    written.push_back(m.gpu_textures + kProbeOffset[texture] + kProbeBytes[texture]);
   }
 }
 
@@ -712,7 +979,7 @@ uint32_t City::BloomBytes(uint32_t level) {
 }
 
 uint32_t City::MaxFrameDwords() const {
-  const uint32_t one_pass = (2 * options_.objects + 8) * 40 + 8192 + (options_.hdr ? 2048 : 0);
+  const uint32_t one_pass = (2 * options_.objects + 8) * 40 + 8192 + (options_.hdr ? 2048 : 0) + (options_.gpu ? 4096 : 0);
   return options_.samples > 1 ? one_pass + (options_.objects + 8) * 48 * Bands() : one_pass;
 }
 
@@ -754,6 +1021,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     // blob is never rewritten under a frame the GPU is still loading from.
     for (const std::vector<uint32_t>* shader : {&vs_, &ps_tint_, &ps_plain_, &ps_constant_}) s.Place(*shader);
     for (const std::vector<uint32_t>& shader : vs_gpu_) s.Place(shader);
+    for (const std::vector<uint32_t>& shader : ps_probe_) s.Place(shader);
     s.Put({Type3(pm4::INVALIDATE_STATE, 1), 0});
     s.Put({Type3(pm4::SET_BIN_SELECT_LO, 1), 0xFFFFFFFF});
     s.Put({Type3(pm4::SET_BIN_SELECT_HI, 1), 0xFFFFFFFF});
@@ -778,6 +1046,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     }
   }
   Resolve(s, m.rects + 32, m.minimap, kMinimapSize, kMinimapSize, false, 0xFF402010);
+  if (options_.gpu) ProbePass(s, m, ps_constant_, ps_probe_);
   // The main view: ground, buildings by texture, the billboard showing the minimap; resolved to the front buffer.
   const uint32_t width = options_.width, height = options_.height;
   if (options_.samples > 1) {
