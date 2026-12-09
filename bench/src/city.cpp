@@ -33,6 +33,9 @@ constexpr uint32_t kGpuStripIndices = 0, kGpuStripCount = 6 * 4 + 5, kGpuQuadInd
 constexpr uint32_t kGpuVertices[kGpuBoxVariants] = {0x1000, 0x100, 0x400, 0x700, 0xA00};
 constexpr uint32_t kGpuStride[kGpuBoxVariants] = {kVertexFloats, 4, 4, 3, 4};
 constexpr uint32_t kTriangleList = 4, kTriangleStrip = 6, kQuadList = 13;
+// gpu: the boxes' cull mode (PA_SU_SC_MODE_CNTL cull_back), and the red ground's polygon offset (slope scale, constant).
+constexpr uint32_t kGpuCull = 1u << 1;
+constexpr float kGpuOffsetScale = -2.0f, kGpuOffset = -64.0f;
 // hdr: the resolve rectangles (the HDR pass, then each bloom level) after the msaa bands'; the buildings' gain into
 // the HDR target, its resolve's exponent bias, and the tonemap's exposure and bloom weights.
 constexpr uint32_t kHdrRects = 0x200, kBloomDepthTile = 1600;
@@ -311,11 +314,11 @@ void DrawLoaded(Pm4& s, uint32_t matrix_address, uint32_t tint, uint32_t index_b
 }
 
 void Draw(Pm4& s, const uint32_t* matrix, uint32_t tint, uint32_t index_base, uint32_t count, bool predicated = false,
-          float gain = 1.0f) {
+          float gain = 1.0f, float alpha = 1.0f) {
   s.Put({Type3(pm4::SET_CONSTANT, 17), 0u << 16 | 0});
   s.Raw(matrix, kMatrixWords);
   s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits((tint & 0xFF) / 255.0f * gain),
-         Bits(((tint >> 8) & 0xFF) / 255.0f * gain), Bits(((tint >> 16) & 0xFF) / 255.0f * gain), Bits(1)});
+         Bits(((tint >> 8) & 0xFF) / 255.0f * gain), Bits(((tint >> 16) & 0xFF) / 255.0f * gain), Bits(alpha)});
   s.Put({Type3(pm4::DRAW_INDX, 4, predicated), 0, 4u | 0u << 6 | count << 16, index_base, count | 1u << 30});
 }
 
@@ -857,17 +860,24 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     PassState(s, width, height, kMainColorTile, kMainDepthTile, true);
   }
   vertices();
+  uint32_t ground[kMatrixWords];
+  const uint32_t ground_indices = m.geometry + kIndexOffset + 2 * kGroundIndexFirst;
   {
     const float extent = grid_ * kSpacing, angle = float(frame) * 0.003f, radius = extent * 0.55f;
     const float eye[3] = {std::cos(angle) * radius, 60.0f + 30.0f * std::sin(angle * 2.3f), std::sin(angle) * radius};
     const float at[3] = {0, 10, 0};
     const Mat vp = Perspective(1.0f, float(width) / float(height), 1.0f, 4.0f * extent) * LookAt(eye, at);
-    uint32_t ground[kMatrixWords], board[kMatrixWords];
+    uint32_t board[kMatrixWords];
     (vp * World(0, 0, 0, extent * 1.5f, 1, extent * 1.5f)).Store(ground);
     (vp * World(0, 70, 0, 80, 80, 1)).Store(board);
     s.Shader(1, ps_plain_);
     TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false, true, true);
-    Draw(s, ground, 0xFFFFFFFF, m.geometry + kIndexOffset + 2 * kGroundIndexFirst, kQuadIndices);
+    Draw(s, ground, 0xFFFFFFFF, ground_indices, kQuadIndices);
+    if (options_.gpu) {
+      // From the billboard on, what passes the depth test writes stencil 1 (always, replace on z pass).
+      s.Reg(0x210D, 1u | 0xFFu << 8 | 0xFFu << 16);  // RB_STENCILREFMASK: ref 1, mask, write mask
+      s.Reg(0x2200, 1u | 1u << 1 | 1u << 2 | 3u << 4 | 7u << 8 | 2u << 14);
+    }
     TextureFetch(s, m.minimap, TextureKind::k8888, kMinimapSize, true, !options_.read_resolves);
     Draw(s, board, 0xFFFFFFFF, m.geometry + kIndexOffset + 2 * kBillboardIndexFirst, kQuadIndices);
   }
@@ -884,14 +894,15 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
         // formats, 4 a quad list.
         const uint32_t variant = i % kGpuBoxVariants;
         if (variant != gpu_variant) {
-          if (gpu_variant == 0) s.Reg(0x2205, 0);
+          if (gpu_variant == 0) s.Reg(0x2205, kGpuCull);
           s.Shader(0, vs_gpu_[variant]);
           const uint32_t base = m.gpu_geometry + kGpuVertices[variant];
           s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, base | 3, 2u | ((kBoxVertices + 1) * kGpuStride[variant]) << 2});
           if (variant == 0) {
             s.Reg(0x2103, kGpuStripReset);  // VGT_MULTI_PRIM_IB_RESET_INDX
-            s.Reg(0x2205, 1u << 21);  // PA_SU_SC_MODE_CNTL: multi_prim_ib_ena
+            s.Reg(0x2205, kGpuCull | 1u << 21);  // PA_SU_SC_MODE_CNTL: back faces culled, multi_prim_ib_ena
           }
+          if (gpu_variant == UINT32_MAX && variant != 0) s.Reg(0x2205, kGpuCull);
           gpu_variant = variant;
         }
         const uint32_t matrix = m.slots[frame & 1] + i * uint32_t(sizeof(ObjectSlot)) + uint32_t(offsetof(ObjectSlot, main));
@@ -911,6 +922,34 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     s.Reg(0x2205, 0);
     s.Shader(0, vs_);
     vertices();
+  }
+  if (options_.gpu) {
+    // Three draws the state hides, each painting over the picture if its state is lost: the ground again where the
+    // stencil is still 0 (depth always, no depth write: it covers the boxes and the billboard only if their stencil 1
+    // is missing); the ground in red, offset toward the viewer, under greater-equal (it passes only without the
+    // offset or with another test); a full-screen quad of alpha 0.25 under an alpha test greater than 0.5.
+    s.Reg(0x210D, 0u | 0xFFu << 8);
+    s.Reg(0x2200, 1u | 1u << 1 | 7u << 4 | 2u << 8);
+    s.Shader(1, ps_plain_);
+    TextureFetch(s, m.textures[0], KindOf(0), kTextureSize, false, true, true);
+    Draw(s, ground, 0xFFFFFFFF, ground_indices, kQuadIndices);
+    s.Reg(0x2200, 1u << 1 | 6u << 4);
+    s.Put({Type0(0x2380, 4), Bits(kGpuOffsetScale), Bits(kGpuOffset), Bits(kGpuOffsetScale), Bits(kGpuOffset)});
+    s.Reg(0x2205, 1u << 11 | 1u << 12);  // PA_SU_SC_MODE_CNTL: polygon offset, front and back
+    s.Shader(1, ps_constant_);
+    Draw(s, ground, 0xFF0000FF, ground_indices, kQuadIndices);
+    s.Reg(0x2205, 0);
+    Mat screen;  // clip (2x, 2y - 1, w, w): the billboard quad over the whole screen
+    screen.m[0][0] = 2, screen.m[1][1] = 2, screen.m[1][3] = -1, screen.m[2][3] = 1, screen.m[3][3] = 1;
+    uint32_t cover[kMatrixWords];
+    screen.Store(cover);
+    s.Reg(0x2200, 1u << 1 | 7u << 4);
+    s.Reg(0x210E, Bits(0.5f));                 // RB_ALPHA_REF
+    s.Reg(0x2202, 4u | 1u << 3);               // RB_COLORCONTROL: alpha test, greater
+    Draw(s, cover, 0xFFFF00FF, m.geometry + kIndexOffset + 2 * kBillboardIndexFirst, kQuadIndices, false, 1.0f, 0.25f);
+    s.Reg(0x2202, 0);
+    s.Reg(0x2200, 1u << 1 | 1u << 2 | 3u << 4);
+    s.Shader(1, ps_tint_);
   }
   if (options_.exports) {
     // One memexport draw: `count` auto-indexed points, element index + `offset` of the stream at `dest` (`elements` long)
