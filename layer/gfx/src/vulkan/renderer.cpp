@@ -5342,6 +5342,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   rx0 = std::min(rx0, rx1), ry0 = std::min(ry0, ry1);
   r.pitch = pitch, r.endian = dest_endian, r.x = rx0, r.y = ry0, r.width = rx1 - rx0, r.height = ry1 - ry0;
   r.stale = true;
+  r.depth = false;
   r.scale = scale_;
   // Watched: a CPU write into the destination from now on supersedes it (CpuWrote).
   if (guest_watch_) {
@@ -5615,6 +5616,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   // its other rows written by the CPU, reads guest memory: The Simpsons Game's 64x8 palette rows in a 64x64 texture).
   const bool cpu_has_format = is_depth || (dest_format == 6 && host_format == VK_FORMAT_R8G8B8A8_UNORM) ||
                               (dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) ||
+                              (dest_format == 36 && gpu_format == VK_FORMAT_R32_SFLOAT) ||
                               (dest_format == 7 && gpu_format != VK_FORMAT_UNDEFINED) ||
                               (dest_format == 26 && gpu_format == VK_FORMAT_R16G16B16A16_UNORM) ||
                               (fixed_target && (dest_format == 32 || dest_format == 6) && gpu_format != VK_FORMAT_UNDEFINED);
@@ -6313,7 +6315,7 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
   PendingWriteBack w{};
   w.state = r.write_back;
   w.base = base, w.x = r.x, w.y = r.y, w.width = r.width, w.height = r.height, w.pitch = r.pitch, w.endian = r.endian;
-  w.depth = r.image.format == VK_FORMAT_R32_SFLOAT;
+  w.depth = r.depth;
   w.float24 = r.float24;
   w.element = ResolveElementBytes(r.image.format);
   w.signature = r.Signature();
@@ -7253,6 +7255,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   r.pitch = pitch, r.endian = dest_endian, r.x = uint32_t(x0), r.y = uint32_t(y0), r.width = width, r.height = height;
   r.stale = true;
+  r.depth = true;
   r.float24 = surface.key.format == 1;
   r.d3d_centres = d3d_centres;
   r.scale = s;

@@ -705,6 +705,7 @@ class VulkanRenderer : public gfx::Renderer {
       return (uint64_t(image.format) * 0x9E3779B97F4A7C15ull) ^ (uint64_t(pitch) << 48 | uint64_t(width) << 32 |
                                                                   uint64_t(height) << 16 | (x ^ y << 8));
     }
+    bool depth = false;    // a depth resolve (written back as the guest's depth words; a k_32_FLOAT colour one as its floats)
     bool float24 = false;  // a depth resolve from a D24FS8 surface (written back as float24 words)
     bool d3d_centres = false;  // a depth resolve of a pass drawn with D3D's pixel centres (ResolveDepthOnGpu)
     uint32_t scale = 1;    // host texels a guest texel along each axis (colour resolves: the resolution scale)

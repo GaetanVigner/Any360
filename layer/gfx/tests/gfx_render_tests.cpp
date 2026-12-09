@@ -1369,6 +1369,37 @@ int main(int argc, char** argv) {
                   on_gpu, (unsigned long long)one_pass, wrong);
       CHECK(wrong == 0 && on_gpu == 1 && one_pass == 1);
     }
+    // A k_32_FLOAT target resolved to a k_32_FLOAT texture (8-in-32), small: read back into guest memory for the CPU
+    // as its floats once the batch has run (kept on the GPU only, the CPU read what was there before).
+    {
+      const uint32_t rect = kVertices + 0x800, resolved = 0xE0000;
+      std::memset(g_memory + resolved, 0xCD, kSize * kSize * 4);
+      const vk::SurfaceKey key{1536, kSize, 14, 0};
+      const float zero[4] = {};
+      CHECK(renderer.ClearColor(key, zero));
+      scenario("k_32_FLOAT resolve read back", nullptr, [&] {
+        s.Reg(0x2001, 14u << 16 | 1536);
+        s.Vertices(0);
+        s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(-1234.5f), Bits(0.0f), Bits(0.0f), Bits(1.0f)});
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+        s.Put({Type0(0x2318, 4), 0u, resolved, kSize | kSize << 16, 2u | 36u << 7});
+        s.Reg(0x2208, 6);
+        s.DrawAuto(8, 3);
+        s.Reg(0x2208, 4);
+      });
+      renderer.Flush();
+      renderer.WaitIdle();
+      uint32_t wrong = 0;
+      for (uint32_t y = 0; y < kSize; ++y) {
+        for (uint32_t x = 0; x < kSize; ++x) {
+          const uint8_t* texel = g_memory + resolved + vk::TiledOffset2D(int32_t(x), int32_t(y), kSize, 2);
+          wrong += uint32_t(texel[0] << 24 | texel[1] << 16 | texel[2] << 8 | texel[3]) != Bits(-1234.5f);
+        }
+      }
+      std::printf("gfx_render_tests: k_32_FLOAT resolve read back by the CPU, 64x64: %u wrong floats\n", wrong);
+      CHECK(wrong == 0);
+    }
     // The same on the GPU (ScaleOnGpu): a 256x256 k_16_16_16_16_FLOAT surface (512 KB: not read back), cleared to the
     // values, resolved 70 times in one batch, more than the batch's pool has sets (kDepthSets, 64): the batch
     // flushes before the resolve that finds the pool full, never in the middle of it. Written back for the check.
@@ -2758,8 +2789,8 @@ int main(int argc, char** argv) {
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17).
-  // Resolves: 90, and the superseded write-back check's three (93); 150 with the checks added since.
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 17 && stats.resolves == 148);
+  // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since.
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 17 && stats.resolves == 149);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
@@ -4437,6 +4468,48 @@ int main(int argc, char** argv) {
     CHECK(scaled.resolve_scale(depth_dest) == 1 && scaled.resolve_scale(colour_dest) == 2);
     std::printf("gfx_render_tests: resolves at scale 2: depth held at %ux, colour at %ux\n", scaled.resolve_scale(depth_dest),
                 scaled.resolve_scale(colour_dest));
+    // At scale 2, a depth resolve and then a k_32_FLOAT colour resolve into one destination (both held in a 32-bit
+    // float image): the colour one written back as its floats, not as depth words.
+    {
+      const uint32_t k32_dest = 0xE0000;
+      const vk::SurfaceKey k32{1536, 64, 14, 0};
+      const float zero4[4] = {};
+      CHECK(scaled.ClearColor(k32, zero4));
+      std::memset(g_memory + k32_dest, 0xCD, 64 * 64 * 4);
+      const float rv[3][2] = {{0, 0}, {64, 0}, {64, 64}};  // the copy rectangle: the whole target
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect + 8 * i, Bits(rv[i][0]));
+        SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+      }
+      w.Put({Type0(0x2318, 4), 4u, k32_dest, 64u | 64u << 16, 2u | 36u << 7});  // depth, k_32_FLOAT
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Reg(0x2001, 14u << 16 | 1536);
+      w.Vertices(0);
+      w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(-1234.5f), Bits(0.0f), Bits(0.0f), Bits(1.0f)});
+      w.Reg(kRbDepthControl, 0);
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      w.Put({Type0(0x2318, 4), 0u, k32_dest, 64u | 64u << 16, 2u | 36u << 7});  // colour 0, k_32_FLOAT
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Reg(0x2001, 0);
+      w.Run();
+      scaled.Flush();
+      scaled.WaitIdle();
+      uint32_t wrong = 0;
+      for (uint32_t y = 0; y < 64; ++y) {
+        for (uint32_t x = 0; x < 64; ++x) {
+          const uint8_t* texel = g_memory + k32_dest + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2);
+          wrong += uint32_t(texel[0] << 24 | texel[1] << 16 | texel[2] << 8 | texel[3]) != Bits(-1234.5f);
+        }
+      }
+      std::printf("gfx_render_tests: at scale 2, depth then k_32_FLOAT colour resolved to one place, read back: %u wrong "
+                  "floats\n", wrong);
+      CHECK(scaled.stats().failed == 0 && wrong == 0);
+    }
     // Polygon offset's slope at scale 2: the guest's unit is 1/16 of a guest pixel, and a host pixel is half of one,
     // so the depth slope per host pixel is half: the bias is scaled back up (as the reference does). A plane sloped
     // 1/128 a guest pixel along x, then the same plane 0.005 further with a slope bias of -16 (-1/128 at the guest's
