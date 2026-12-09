@@ -83,12 +83,13 @@ launcher installs (`gamedata`, with `default.xex`). In the example compose: `con
 `games/simpsons` and `data/simpsons` folders, and
 
 ```
-TITLE_ARGS: "--game_data_root=/game --user_data_root=/data --any360_sys_groups=stateless,files,objects,threads,memory,xam,input,audio"
+TITLE_ARGS: "--game_data_root=/game --user_data_root=/data --any360_gpu=true --any360_sys_groups=stateless,files,objects,threads,memory,xam,input,audio"
 ```
 
-`--any360_gpu=true` is left out: on Linux, Any360's GPU binding looks for the runtime's SDL window and finds none in
-this runtime ("Any360: GPU binding failed, the runtime's GPU stays: window: the runtime has no visible SDL window to
-draw in"), so the game runs on the runtime's GPU, whose frame rate Any360 logs ("Any360: the runtime's GPU: ... FPS").
+`--any360_gpu=true` draws with `any360::gfx` (Any360 0.1.616 or later: it presents in the runtime's GTK window on X11
+when the runtime has no SDL window). On the N100 at 720p, uncapped, one launch each: 36.9 FPS (1% low 30.3) against
+37.4 on the runtime's GPU. Without the flag, the game runs on the runtime's GPU, whose frame rate Any360 logs
+("Any360: the runtime's GPU: ... FPS").
 
 ## Building the image
 
