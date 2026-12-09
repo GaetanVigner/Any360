@@ -1,0 +1,7 @@
+any360_bench: load calls: 16 rounds of 56 calls in 5.934 ms a round, 880 checks, 0 wrong
+any360_bench:   config, region, language, modules             9 calls a round     160 ns a call
+any360_bench:   video mode and display                        5 calls a round      68 ns a call
+any360_bench:   user and profile                              9 calls a round    1443 ns a call
+any360_bench:   XMsg and notifications                        9 calls a round     162 ns a call
+any360_bench:   a save through XamContent                    11 calls a round  498634 ns a call
+any360_bench:   file and folder queries                      13 calls a round   33323 ns a call

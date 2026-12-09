@@ -1,0 +1,2 @@
+city (n=5): fps 54.0, median_ms 6.1, p10 150.2, p1 21.6, cpu_core 138.0, cpu_allowed 69.0, gpu 79.0, mb 942.0, first_ms 8.7
+load (n=5): fps 72.0, median_ms 6.2, p10 43.0, p1 22.5, cpu_core 123.0, cpu_allowed 62.0, gpu 49.0, mb 940.0, first_ms 96.4, round_ms 5.2, wrong 0.0

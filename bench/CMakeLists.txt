@@ -15,7 +15,7 @@ if(ANY360_SDL3_DIR AND EXISTS "${ANY360_SDL3_DIR}/include/SDL3/SDL.h" AND EXISTS
                           ole32 oleaut32 user32 gdi32 advapi32 shell32 cfgmgr32 uuid)
 endif()
 
-add_executable(any360_bench src/main.cpp src/title.cpp src/stream.cpp src/kernel_calls.cpp src/xdk_calls.cpp)
+add_executable(any360_bench src/main.cpp src/title.cpp src/stream.cpp src/kernel_calls.cpp src/xdk_calls.cpp src/load_calls.cpp)
 # The stream scene's pack: LZX chunks from the host's encoder (layer/sys/tests/lzx_cab.h, cabinet.dll).
 target_include_directories(any360_bench PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../layer/sys/tests)
 target_link_libraries(any360_bench PRIVATE cabinet any360_xdk)
@@ -62,5 +62,6 @@ add_test(NAME any360_bench_jobs COMMAND any360_bench --scene jobs --frames 240 -
 add_test(NAME any360_bench_stream COMMAND any360_bench --scene stream --frames 240 --timeout 120 --check ${CMAKE_CURRENT_SOURCE_DIR}/expected/stream.txt)
 add_test(NAME any360_bench_kernel COMMAND any360_bench --bench v2 --scene kernel --frames 240 --timeout 120 --check ${CMAKE_CURRENT_SOURCE_DIR}/expected/kernel.txt)
 add_test(NAME any360_bench_xdk COMMAND any360_bench --bench v2 --scene xdk --frames 240 --timeout 120 --check ${CMAKE_CURRENT_SOURCE_DIR}/expected/xdk.txt)
+add_test(NAME any360_bench_load COMMAND any360_bench --bench v2 --scene load --frames 240 --timeout 120 --check ${CMAKE_CURRENT_SOURCE_DIR}/expected/load.txt)
 add_test(NAME any360_bench_xma_call_stats COMMAND any360_bench --scene xma --frames 120 --timeout 120 --call-stats)
 set_tests_properties(any360_bench_xma_call_stats PROPERTIES PASS_REGULAR_EXPRESSION "XMAGetOutputBufferWriteOffset +[0-9].*hashes: command stream")

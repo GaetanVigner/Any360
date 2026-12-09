@@ -11,6 +11,7 @@
 #include "city.h"
 #include "kernel_calls.h"
 #include "xdk_calls.h"
+#include "load_calls.h"
 
 namespace any360::bench {
 
@@ -32,6 +33,7 @@ struct TitleOptions {
   // The jobs scene: a job system beside the city (job_workers threads, a timer thread); call_stats: every system
   // call counted and timed (on in the jobs scene).
   bool jobs = false, call_stats = false;
+  bool load = false;  // the load scene (bench v2): the titles' load-time calls, checked (load_calls.h)
   bool xdk = false;  // the xdk scene (bench v2): the library functions the titles contain and any360::xdk replaces (xdk_calls.h)
   bool kernel = false;  // the kernel scene (bench v2): the titles' kernel calls the city never makes (kernel_calls.h)
   uint32_t job_workers = 4;
@@ -88,6 +90,7 @@ struct TitleResult {
     uint64_t count, ns;
   };
   std::vector<CallStat> calls;  // call_stats: every system call made, its count and ns in all
+  LoadCalls::Stats load;        // the load scene: its calls and their time by group, its checks
   XdkCalls::Stats xdk;          // the xdk scene: its calls and their time by group, its checks
   KernelCalls::Stats kernel;    // the kernel scene: its calls and their time by group, its checks
   bool stream_pack_made = false;

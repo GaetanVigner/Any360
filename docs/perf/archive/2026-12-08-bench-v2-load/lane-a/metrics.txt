@@ -1,0 +1,6 @@
+city-4.log: no result
+city-5.log: no result
+load-4.log: no result
+load-5.log: no result
+city (n=3): fps 812.3, median_ms 1.2, p10 639.6, p1 550.8, cpu_core 345.0, cpu_allowed 43.0, gpu 19.0, mb 999.0, first_ms 8.4
+load (n=3): fps 820.6, median_ms 1.2, p10 651.5, p1 561.6, cpu_core 335.0, cpu_allowed 42.0, gpu 19.0, mb 1000.0, first_ms 95.9, round_ms 5.3, wrong 0.0

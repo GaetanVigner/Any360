@@ -1,4 +1,4 @@
-#include "title.h"
+﻿#include "title.h"
 
 #include <rex/ppc.h>
 
@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <mutex>
 #include <thread>
@@ -25,10 +26,12 @@
 #include "any360/sys/memory.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/xam.h"
 #include "gpu.h"
 #include "guest_space.h"
 #include "xma_voices.h"
 #include "kernel_calls.h"
+#include "load_calls.h"
 #if ANY360_BENCH_XMA
 #include "any360/sys/xma.h"
 #endif
@@ -86,7 +89,7 @@ enum : uint32_t {
   kJobTimer = kData + 0x5324, kJobTls = kData + 0x5328, kJobTimerDue = kData + 0x5330, kJobTimerLimit = kData + 0x5338,
   kJobDelay = kData + 0x5340, kJobHandles = kData + 0x5360, kJobAlloc = kData + 0x5400, kJobResults = kData + 0x5500,
 };
-constexpr uint32_t kMaxImports = 128;
+constexpr uint32_t kMaxImports = 192;
 
 struct Title {
   std::chrono::steady_clock::time_point started{}, first_frame{}, measured{};
@@ -106,6 +109,7 @@ struct Title {
   // xma: the voices, rendered by the audio callback until the main thread asks it to stop.
   XmaVoices voices;
   std::atomic<bool> xma_stop{false}, xma_stopped{false}, xma_failed{false};
+  LoadCalls load;  // the load scene's calls, made by the main thread before the first frame
   XdkCalls xdk;  // the xdk scene's calls, made by the main thread each frame
   KernelCalls kernel;  // the kernel scene's calls, made by the main thread each frame
   bool kernel_failed = false;
@@ -177,7 +181,8 @@ enum Import : uint32_t {
   kKeTlsAlloc, kKeTlsGetValue, kKeTlsSetValue, kExAllocatePool, kExFreePool, kNtCreateTimer, kNtSetTimerEx,
   kNtCreateSemaphore, kNtReleaseSemaphore, kXmaFirst,
   kKernelFirst = kXmaFirst + XmaVoices::kImportCount,
-  kImportCount = kKernelFirst + KernelCalls::kImportCount
+  kLoadFirst = kKernelFirst + KernelCalls::kImportCount,
+  kImportCount = kLoadFirst + LoadCalls::kImportCount
 };
 const char* const kImportNames[kXmaFirst] = {
     "NtAllocateVirtualMemory", "NtFreeVirtualMemory", "MmAllocatePhysicalMemoryEx", "MmGetPhysicalAddress", "ExCreateThread",
@@ -197,7 +202,8 @@ static_assert(kImportCount <= kMaxImports);
 const char* ImportName(uint32_t i) {
   return i < kXmaFirst      ? kImportNames[i]
          : i < kKernelFirst ? XmaVoices::kImportNames[i - kXmaFirst]
-                            : KernelCalls::kImportNames[i - kKernelFirst];
+         : i < kLoadFirst   ? KernelCalls::kImportNames[i - kKernelFirst]
+                            : LoadCalls::kImportNames[i - kLoadFirst];
 }
 
 sys::Guest G() { return sys::Guest{g_title->base}; }
@@ -241,6 +247,29 @@ uint32_t XmaCall(PPCContext& ctx, XmaVoices::Import import, std::initializer_lis
   }
   g_title->calls.fetch_add(1, std::memory_order_relaxed);
   return ctx.r3.u32;
+}
+LoadCalls::Call LoadCallsOf(PPCContext& ctx) {
+  return [&ctx](LoadCalls::Import import, std::initializer_list<uint32_t> args, std::initializer_list<uint32_t> stack) {
+    PPCRegister* const r[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
+    uint32_t i = 0;
+    for (uint32_t v : args) r[i++]->u64 = v;
+    const uint32_t frame = stack.size() ? 0x80 : 0;
+    ctx.r1.u32 -= frame;
+    i = 0;
+    for (uint32_t v : stack) G().Store32(ctx.r1.u32 + 0x54 + 8 * i++, v);
+    const uint32_t index = uint32_t(kLoadFirst) + uint32_t(import);
+    if (g_title->o.call_stats) {
+      const auto start = std::chrono::steady_clock::now();
+      g_title->imports[index](ctx, g_title->base);
+      g_title->call_ns[index].fetch_add(uint64_t((std::chrono::steady_clock::now() - start).count()), std::memory_order_relaxed);
+      g_title->call_count[index].fetch_add(1, std::memory_order_relaxed);
+    } else {
+      g_title->imports[index](ctx, g_title->base);
+    }
+    ctx.r1.u32 += frame;
+    g_title->calls.fetch_add(1, std::memory_order_relaxed);
+    return ctx.r3.u32;
+  };
 }
 KernelCalls::Call KernelCallsOf(PPCContext& ctx) {
   return [&ctx](KernelCalls::Import import, std::initializer_list<uint32_t> args) {
@@ -993,6 +1022,12 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
       return;
     }
   }
+  if (t.o.load) {
+    G().Store32(kAllocBase, 0);
+    G().Store32(kAllocSize, 0x10000);
+    Call(ctx, kNtAllocateVirtualMemory, {kAllocBase, kAllocSize, 0x3000, 4, 0});
+    t.load.Run(G(), LoadCallsOf(ctx), G().Load32(kAllocBase));
+  }
   if (t.o.xdk) {
     G().Store32(kAllocBase, 0);
     G().Store32(kAllocSize, XdkCalls::kScratchBytes);
@@ -1219,11 +1254,25 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
 #endif
   sys::Audio().Start();
   sys::Graphics().StartVblank(options.vblank_hz);
-  if (options.stream) {
+  if (options.stream || options.load) {
     std::error_code made;
     std::filesystem::create_directories(options.cache, made);
     sys::Files().Mount("\\Device\\Harddisk0\\Partition1", options.cache, false);
     sys::Files().Link("cache:", "\\Device\\Harddisk0\\Partition1");
+  }
+  const std::filesystem::path load_content = std::filesystem::path(options.cache) / "load_content";
+  if (options.load) {
+    std::error_code ignored;
+    std::filesystem::remove_all(load_content, ignored);
+    std::filesystem::create_directories(load_content, ignored);
+    sys::XamState().title().content_root = load_content;
+    const std::filesystem::path folder = std::filesystem::path(options.cache) / LoadCalls::kFolder;
+    std::filesystem::create_directories(folder, ignored);
+    for (const auto& [file, bytes] : {std::pair{"load_probe.bin", LoadCalls::kProbeBytes}, std::pair{"load_other.bin", 100u}}) {
+      std::vector<char> data(bytes);
+      for (uint32_t i = 0; i < bytes; ++i) data[i] = char(i * 13);
+      std::ofstream(folder / file, std::ios::binary).write(data.data(), std::streamsize(data.size()));
+    }
   }
 
   uint32_t handle = 0;
@@ -1272,6 +1321,12 @@ bool RunTitle(const TitleOptions& options, BenchGpu& gpu, TitleResult& result, s
   }
   if (options.kernel) result.kernel = title.kernel.stats();
   if (options.xdk) result.xdk = title.xdk.stats();
+  if (options.load) {
+    result.load = title.load.stats();
+    sys::XamState().title().content_root.clear();
+    std::error_code ignored;
+    std::filesystem::remove_all(load_content, ignored);
+  }
   if (options.jobs) {
     result.jobs_hash = title.jobs_hash;
     result.jobs_reference = JobsReference(uint32_t(title.jobs_done.load() / kJobsPerFrame));

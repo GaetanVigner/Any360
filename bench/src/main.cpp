@@ -172,6 +172,10 @@ int main(int argc, char** argv) {
   } else if (scene == "kernel") {
     title.city.samples = 1;
     title.kernel = true;
+  } else if (scene == "load") {
+    title.city.samples = 1;
+    title.load = true;
+    if (title.cache.empty()) title.cache = (std::filesystem::absolute(argv[0]).parent_path() / "bench_cache").string();
   } else if (scene == "xdk") {
     title.city.samples = 1;
     title.xdk = true;
@@ -268,6 +272,19 @@ int main(int argc, char** argv) {
     for (uint32_t i = 0; i < KernelCalls::kGroupCount; ++i) {
       std::printf("any360_bench:   %-40s %6.0f calls a frame %7.0f ns a call %8.3f ms a frame\n", KernelCalls::kGroupNames[i],
                   double(k.calls[i]) / kf, k.calls[i] ? double(k.ns[i]) / double(k.calls[i]) : 0.0, double(k.ns[i]) / 1e6 / kf);
+    }
+  }
+  if (title.load) {
+    const LoadCalls::Stats& l = result.load;
+    uint64_t calls = 0, ns = 0;
+    for (uint32_t i = 0; i < LoadCalls::kGroupCount; ++i) calls += l.calls[i], ns += l.ns[i];
+    std::printf("any360_bench: load calls: %llu rounds of %.0f calls in %.3f ms a round, %llu checks, %llu wrong%s%s\n",
+                (unsigned long long)l.rounds, double(calls) / std::max<uint64_t>(1, l.rounds),
+                double(ns) / 1e6 / std::max<uint64_t>(1, l.rounds), (unsigned long long)l.checks, (unsigned long long)l.wrong,
+                l.wrong ? ", first: " : "", l.first_wrong.c_str());
+    for (uint32_t i = 0; i < LoadCalls::kGroupCount; ++i) {
+      std::printf("any360_bench:   %-40s %6.0f calls a round %7.0f ns a call\n", LoadCalls::kGroupNames[i],
+                  double(l.calls[i]) / std::max<uint64_t>(1, l.rounds), l.calls[i] ? double(l.ns[i]) / double(l.calls[i]) : 0.0);
     }
   }
   if (title.xdk) {
@@ -446,6 +463,12 @@ int main(int argc, char** argv) {
     expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
   }
   expect(result.write_faults > 0, "the CPU's texture writes reached the renderer through the write watch");
+  if (title.load) {
+    expect(result.load.rounds == LoadCalls::kRounds && result.load.checks > 0 && result.load.wrong == 0,
+           "every load-time call answered as it must (" + std::to_string(result.load.wrong) + " of " +
+               std::to_string(result.load.checks) + " checks wrong" +
+               (result.load.wrong ? ", first: " + result.load.first_wrong : std::string()) + ")");
+  }
   if (title.xdk) {
     expect(result.xdk.frames == title.frames && result.xdk.checks > 0 && result.xdk.wrong == 0 && result.xdk.declined == 0,
            "every xdk native answered as its reference (" + std::to_string(result.xdk.wrong) + " of " +
