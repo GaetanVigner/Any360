@@ -501,6 +501,16 @@ capture of Black Ops's spawn view: the stairs' gap to the reference from 17.1 to
 Still open there: a lamp's spot light whose lit area is cut to a rectangle (its own 512x512 shadow map at 1D5D0000,
 drawn and resolved at one base: not this), and light sprites (a floor lamp's halo).
 
+Not modelled: aliasing between two colour formats. Surfaces share EDRAM by group (same pitch, format and kind, bases
+a whole number of tile rows apart); only depth read as k_8_8_8_8 or k_2_10_10_10 crosses kinds (SyncDepthIntoColour),
+and the AS_ and GAMMA forms are their base format's surface (GetSurface). A scan of the captures (2026-12-09: Black Ops'
+four references, The Simpsons Game's street, coop and homer, Test Drive Unlimited's drive and t1, Crackdown's city;
+gfx_replay --trace, by base tile) found tile 0 reused by other formats in Crackdown and Test Drive Unlimited, each time
+drawn again before it is resolved, and one possible read through such an alias: Test Drive Unlimited's t1 draws a
+k_16_16 target at tile 0 (pitch 320), then resolves a k_8_8_8_8 one there (pitch 160) with no draw into it since,
+three times at the capture's start (its k_8_8_8_8 data may come from a frame before the capture). It is the case to
+look at first if a symptom shows up. The bench's render-target probe checks the cases the renderer models (BENCH.md).
+
 ### Pixel positions over guest MSAA, scaled slope bias (2026-11-13)
 
 A guest MSAA surface is drawn as its samples (2x: twice the rows; 4x: twice the columns too), so a fragment's
