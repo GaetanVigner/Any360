@@ -580,6 +580,20 @@ ANY360_SYS_EXPORT(XamVoiceCreate) { ctx.r3.u64 = XamState().VoiceCreate({base}, 
 ANY360_SYS_EXPORT(XamVoiceClose) { ctx.r3.u64 = 0; }
 // Step 12, the last calls Xenia stubs too.
 ANY360_SYS_EXPORT(XamVoiceGetMicArrayStatus) { ctx.r3.u64 = 0; }  // no Kinect microphone array
+// (request: type 0x00, port 0x02, state 0x04): no media remote receiver. STATUS_INVALID_PARAMETER without a request;
+// the state set to not connected; a status request (0) succeeds, every other answers STATUS_DEVICE_NOT_CONNECTED.
+ANY360_SYS_EXPORT(RmcDeviceRequest) {
+  Guest g{base};
+  const uint32_t request = ctx.r3.u32;
+  if (!request) {
+    ctx.r3.u64 = 0xC000000D;
+    return;
+  }
+  g.Store32(request + 4, 0);
+  ctx.r3.u64 = g.Load16(request) == 0 ? 0 : 0xC000009D;
+}
+// (handle out, size out): no title backing file. STATUS_OBJECT_NAME_NOT_FOUND, nothing written.
+ANY360_SYS_EXPORT(CurlOpenTitleBackingFile) { ctx.r3.u64 = 0xC0000034; }
 // (user): an automation controller unbound for users 0-3 (1), none past them (0).
 ANY360_SYS_EXPORT(XAutomationpUnbindController) { ctx.r3.u64 = ctx.r3.u32 < 4 ? 1 : 0; }
 // (X_MIC_DEVICE: request type 0x00, user 0x02, state 0x04, completion routine 0x10, capabilities from 0x18): no
@@ -1894,6 +1908,8 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(XAutomationpUnbindController),
     ANY360_SYS_ENTRY(XamVoiceGetMicArrayStatus),
     ANY360_SYS_ENTRY(MicDeviceRequest),
+    ANY360_SYS_ENTRY(RmcDeviceRequest),
+    ANY360_SYS_ENTRY(CurlOpenTitleBackingFile),
     ANY360_SYS_ENTRY(HalOpenCloseODDTray),
     ANY360_SYS_ENTRY(HalSendSMCMessage),
     ANY360_SYS_ENTRY(NtCancelIoFile),

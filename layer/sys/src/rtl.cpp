@@ -119,13 +119,18 @@ bool TimeFieldsToTime(const TimeFields& f, uint64_t& time) {
   return true;
 }
 
+// The bytes of the leading words equal to the pattern, up to the first that differs; a length that is no multiple of
+// four is cut to one.
 uint32_t RtlCompareMemoryUlong(Guest g, uint32_t source, uint32_t length, uint32_t pattern) {
-  if (source % 4 || length % 4) return 0;
-  uint32_t n = 0;
-  for (uint32_t i = 0; i < length / 4; ++i) {
-    if (g.Load32(source + 4 * i) == pattern) ++n;
+  const uint8_t* p = g.host(source);
+  const uint32_t want = __builtin_bswap32(pattern), words = length / 4;
+  uint32_t i = 0;
+  for (; i < words; ++i) {
+    uint32_t w;
+    std::memcpy(&w, p + 4 * i, 4);
+    if (w != want) break;
   }
-  return n;
+  return 4 * i;
 }
 
 void RtlFillMemoryUlong(Guest g, uint32_t destination, uint32_t length, uint32_t pattern) {

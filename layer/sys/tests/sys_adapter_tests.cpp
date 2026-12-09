@@ -573,6 +573,22 @@ void LastAdapters() {
   g_mic_device = 0;
   CHECK(Call("MicDeviceRequest", {mic}) == 0x103 && g_mic_device == 0);  // no completion routine: none called
   Threads().SetDispatcher(nullptr, nullptr);
+  // RmcDeviceRequest: no media remote receiver. A status request succeeds with the state not connected; any other
+  // request answers STATUS_DEVICE_NOT_CONNECTED (the state set too); no request: STATUS_INVALID_PARAMETER. Only the
+  // state word is written.
+  const uint32_t rmc = kBuf + 0x40;
+  std::memset(g_base + rmc, 0xAA, 0x20);
+  G().Store16(rmc, 0), G().Store16(rmc + 2, 1);
+  CHECK(Call("RmcDeviceRequest", {rmc}) == 0 && G().Load32(rmc + 4) == 0 && G().Load32(rmc + 8) == 0xAAAAAAAA);
+  G().Store16(rmc, 9), G().Store32(rmc + 4, 7);
+  CHECK(Call("RmcDeviceRequest", {rmc}) == 0xC000009D && G().Load32(rmc + 4) == 0 && G().Load32(rmc + 8) == 0xAAAAAAAA);
+  CHECK(Call("RmcDeviceRequest", {0}) == 0xC000000D);
+  // CurlOpenTitleBackingFile: no title backing file. STATUS_OBJECT_NAME_NOT_FOUND, the handle and size left as they
+  // were.
+  const uint32_t backing = kBuf + 0x60;
+  std::memset(g_base + backing, 0x5A, 0x18);
+  CHECK(Call("CurlOpenTitleBackingFile", {backing + 0x10, backing}) == 0xC0000034);
+  CHECK(G().Load32(backing + 0x10) == 0x5A5A5A5A && G().Load32(backing) == 0x5A5A5A5A && G().Load32(backing + 4) == 0x5A5A5A5A);
   // The SMC: the queries' answers (command byte and fields, the rest left), the tray through HalOpenCloseODDTray and
   // SET_DVD_TRAY with its notification, the fans and LEDs kept, an unknown command answered nothing.
   const uint32_t message = kData + 0x700, response = kData + 0x720;

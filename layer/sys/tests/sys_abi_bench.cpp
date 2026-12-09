@@ -99,7 +99,8 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(XamInputNonControllerSetRawEx) X(NetDll_XHttpOpen) X(NetDll_XHttpStartup)                                          \
   X(XamNetworkStorageHasUserEnabledStorage) X(XNotifyBroadcast) X(XNotifyQueueUI)                                      \
   X(XAutomationpUnbindController) X(XamVoiceGetMicArrayStatus) X(MicDeviceRequest) X(HalOpenCloseODDTray)              \
-  X(HalSendSMCMessage) X(NtCancelIoFile) X(RtlRip) X(KeDelayExecutionThread)
+  X(HalSendSMCMessage) X(NtCancelIoFile) X(RtlRip) X(KeDelayExecutionThread) X(RmcDeviceRequest)   \
+  X(CurlOpenTitleBackingFile) X(RtlCompareMemoryUlong) X(NtCancelTimer) X(NtCreateTimer)
 STEP12_CALLS(REFERENCE)
 
 namespace {
@@ -185,6 +186,14 @@ uint32_t Load32(uint32_t at) {
   uint32_t v;
   std::memcpy(&v, g_base + at, 4);
   return __builtin_bswap32(v);
+}
+
+// NtCancelTimer on Any360's side with Any360's own timer handle (the row's registers hold the reference's).
+Function g_cancel_timer = nullptr;
+uint32_t g_timer_handle = 0;
+void CancelOwnTimer(PPCContext& ctx, uint8_t* base) {
+  ctx.r3.u64 = g_timer_handle;
+  g_cancel_timer(ctx, base);
 }
 
 // XamAllocEx on Any360's side with the XamFree that returns its pages (the reference's stub allocates nothing).
@@ -360,6 +369,19 @@ int main(int argc, char** argv) {
   constexpr uint32_t kMicDevice = 0x40047300, kSmcMessage = 0x40047400;  // an X_MIC_DEVICE (a status request), SMC
   std::memset(g_base + kMicDevice, 0, 0x40);
   std::memset(g_base + kSmcMessage, 0, 0x20);
+  // A media remote status request, a title backing file's handle and size, 256 bytes of one pattern for
+  // RtlCompareMemoryUlong, an idle notification timer on each side for NtCancelTimer (its current state).
+  constexpr uint32_t kRmcRequest = 0x40047500, kBacking = 0x40047520, kPatternBlock = 0x40047600, kTimerOut = 0x40047540;
+  std::memset(g_base + kRmcRequest, 0, 0x20);
+  for (uint32_t i = 0; i < 64; ++i) Store32(kPatternBlock + 4 * i, 0x11223344);
+  g_cancel_timer = Native("NtCancelTimer");
+  any360::sys::Objects().CreateTimer({g_base}, kTimerOut, 0, 0);
+  g_timer_handle = Load32(kTimerOut);
+  PPCContext create{};
+  create.r3.u64 = kTimerOut + 4, create.r4.u64 = 0, create.r5.u64 = 0;
+  __imp__NtCreateTimer(create, g_base);
+  const uint32_t reference_timer = create.r3.u32 == 0 ? Load32(kTimerOut + 4) : 0;
+  std::printf("sys_abi_bench: the reference's NtCreateTimer: %#x, handle %#x\n", create.r3.u32, reference_timer);
   g_base[kSmcMessage] = 0x07;
   // A video flags value for ExSetXConfigSetting (the default), an LDI context on scratch memory for its reset.
   constexpr uint32_t kConfigValue = 0x40047100, kResetIo = 0x40047000, kResetScratch = 0x40044000;
@@ -695,6 +717,13 @@ int main(int argc, char** argv) {
       {"XAutomationpUnbindController", __imp__XAutomationpUnbindController, Args({0}), 20000, nullptr, 1},
       {"XamVoiceGetMicArrayStatus", __imp__XamVoiceGetMicArrayStatus, Args({}), 20000, nullptr, 0},
       {"MicDeviceRequest (status)", __imp__MicDeviceRequest, Args({kMicDevice}), 20000, nullptr, 0},
+      {"RmcDeviceRequest (status)", __imp__RmcDeviceRequest, Args({kRmcRequest}), 20000, nullptr, 0},
+      {"CurlOpenTitleBackingFile", __imp__CurlOpenTitleBackingFile, Args({kBacking + 0x10, kBacking}), 20000, nullptr,
+       0xC0000034},
+      {"RtlCompareMemoryUlong (256 bytes equal)", __imp__RtlCompareMemoryUlong, Args({kPatternBlock, 256, 0x11223344}),
+       20000, nullptr, 256},
+      {"NtCancelTimer (idle timer, state out)", __imp__NtCancelTimer, Args({reference_timer, kTimerOut + 8}), 20000,
+       CancelOwnTimer, 0},
       {"HalSendSMCMessage (temperatures)", __imp__HalSendSMCMessage, Args({kSmcMessage, kSmcMessage + 0x10}), 20000,
        nullptr, -1},
       {"HalOpenCloseODDTray (close)", __imp__HalOpenCloseODDTray, Args({0}), 20000, nullptr, -1},

@@ -278,11 +278,21 @@ void Timers() {
   CHECK(Objects().WaitForHandle(g, h, kMainThread, &half_second) == 0);
   CHECK(g.Load32(timer + 4) == 1 && g.Load8(timer + 3) == 0);
   CHECK(Objects().WaitForHandle(g, h, kMainThread, &zero) == 0);
-  // Re-arming reports the timer was not armed any more; cancelling an armed one reports it was.
+  // NtCancelTimer's current state is the timer's signal state, one byte (a BOOLEAN); cancelling leaves it.
+  g.Store32(out + 20, 0xAAAAAAAA);
+  CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0 && g.Load32(out + 20) == 0x01AAAAAA && g.Load32(timer + 4) == 1);
+  // Re-arming reports the timer was not armed any more and clears its signal; cancelling an armed one leaves it not
+  // signalled.
   CHECK(Objects().NtSetTimerEx(g, h, out + 8, 0, 0, 0, 0, out + 16) == 0 && g.Load32(out + 16) == 0 && g.Load32(timer + 4) == 0);
   CHECK(Objects().NtSetTimerEx(g, h, out + 8, 0, 0, 0, 0, out + 16) == 0 && g.Load32(out + 16) == 1);
-  CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0 && g.Load32(out + 20) == 1 && g.Load8(timer + 3) == 0);
-  CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0 && g.Load32(out + 20) == 0);
+  CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0 && g.Load32(out + 20) == 0x00AAAAAA && g.Load8(timer + 3) == 0);
+  CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0 && g.Load8(out + 20) == 0);
+  // Not a timer: STATUS_OBJECT_TYPE_MISMATCH, nothing written; no handle: STATUS_INVALID_HANDLE.
+  const uint32_t other = Objects().OpenHandle(Objects().AllocateObject(16));
+  g.Store8(out + 20, 0x55);
+  CHECK(Objects().NtCancelTimer(g, other, out + 20) == 0xC0000024 && g.Load8(out + 20) == 0x55);
+  CHECK(Objects().NtCancelTimer(g, 0, out + 20) == kStatusInvalidHandle && g.Load8(out + 20) == 0x55);
+  CHECK(Objects().Close(other) == 0);
   CHECK(Objects().WaitForHandle(g, h, kMainThread, &ten_ms) == kStatusTimeout);
   // A synchronization timer is consumed by the wait; a periodic one re-arms.
   CHECK(Objects().CreateTimer(g, out + 24, 0, 1) == 0);

@@ -540,8 +540,10 @@ uint32_t ObjectManager::NtSetTimerEx(Guest g, uint32_t handle, uint32_t due_time
 uint32_t ObjectManager::NtCancelTimer(Guest g, uint32_t handle, uint32_t current_state_out) {
   const Entry* e = Find(handle);
   if (!e) return kStatusInvalidHandle;
-  const uint32_t state = CancelTimer(g, e->object);
-  if (current_state_out) g.Store32(current_state_out, state);
+  const uint8_t type = g.Load8(e->object + kHeaderType);
+  if (type != kNotificationTimer && type != kSynchronizationTimer) return kStatusObjectTypeMismatch;
+  CancelTimer(g, e->object);
+  if (current_state_out) g.Store8(current_state_out, g.Load32(e->object + kHeaderSignalState) != 0);
   return kStatusSuccess;
 }
 

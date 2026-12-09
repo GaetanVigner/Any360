@@ -1,7 +1,8 @@
 // Runs each system call of any360::sys against the reference runtime's implementation (ReXGlue's `__imp__<name>`,
 // linked from the reference SDK) on the same random inputs: registers r3..r10 and two 16 KB guest blocks seeded with
 // random words, strings and structures. Compares r3 and both blocks byte for byte afterwards. A difference names the
-// export, the trial and the first differing item.
+// export, the trial and the first differing item. Where the reference runtime differs from the kernel, the case runs
+// against a model of the kernel's behaviour in this file instead (MODEL).
 // Run: sys_io_tests [--trials N]
 #include <rex/ppc.h>
 
@@ -295,14 +296,32 @@ Function Native(const char* name) {
   std::exit(2);
 }
 
+// The kernel's RtlCompareMemoryUlong, where the reference runtime differs (it counts the equal words of the whole
+// block): the bytes of the leading words equal to the pattern, up to the first that differs, the length cut to a
+// multiple of four, any alignment.
+void RtlCompareMemoryUlongModel(PPCContext& ctx, uint8_t* base) {
+  const uint32_t source = ctx.r3.u32, words = ctx.r4.u32 / 4, pattern = ctx.r5.u32;
+  uint32_t i = 0;
+  while (i < words) {
+    const uint8_t* p = base + source + 4 * i;
+    if ((uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]) != pattern) break;
+    ++i;
+  }
+  ctx.r3.u64 = 4 * i;
+}
+
 #define CASE(name, ...) {#name, Native(#name), &__imp__##name, __VA_ARGS__}
+#define MODEL(name, ...) {#name, Native(#name), &name##Model, __VA_ARGS__}
 
 const Case kCases[] = {
-    CASE(RtlCompareMemoryUlong, [](Scene& s, PPCContext& ctx, std::mt19937& rng) {
-      ctx.r3.u64 = kBlockA + (rng() % 4 ? 0 : 1);
-      ctx.r4.u64 = rng() % 64 * 4 + (rng() % 4 ? 0 : 1);
-      ctx.r5.u64 = rng() % 2 ? 0x11223344 : uint32_t(rng());
-      for (uint32_t i = 0; i < 64; ++i) if (rng() % 3 == 0) s.Word(kBlockA + 4 * i, 0x11223344);
+    MODEL(RtlCompareMemoryUlong, [](Scene& s, PPCContext& ctx, std::mt19937& rng) {
+      const uint32_t source = kBlockA + (rng() % 4 ? 0 : 1 + rng() % 3), pattern = rng() % 4 ? 0x11223344 : uint32_t(rng());
+      ctx.r3.u64 = source;
+      ctx.r4.u64 = rng() % 64 * 4 + (rng() % 4 ? 0 : 1 + rng() % 3);
+      ctx.r5.u64 = pattern;
+      const uint32_t leading = rng() % 66;
+      for (uint32_t i = 0; i < leading; ++i) s.Word(source + 4 * i, 0x11223344);
+      if (rng() % 2) s.Word(source + 4 * leading, 0x11223344 ^ (1u << rng() % 32));
     }),
     CASE(RtlFillMemoryUlong, [](Scene&, PPCContext& ctx, std::mt19937& rng) {
       ctx.r3.u64 = kBlockA + rng() % 16 * 4;
