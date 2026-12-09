@@ -2160,7 +2160,7 @@ void KnownDifferences(const Memory& m) {
     SetAll(v.v20, one);
     SetAll(v.v22, three);
     SetAll(v.v23, one);
-    RunFrom([&](Ctx& x) { isa::vcmpbfp(x, m); }, v);
+    RunFrom([&](Ctx& x) { ANY360_CPU_TRANSLATED(&isa::vcmpbfp)(x, m); }, v);
     CHECK(Word(v.v18, 0) == 0u);
     CHECK(v.cr6.lt == 1);
     std::printf("cpu_isa_tests: vcmpbfp of a NaN against 1.0: %08X (the host's compares are false), the ISA C0000000; "

@@ -143,8 +143,6 @@ using any360::xdk::ppc_model::Vmaddfp;
 using any360::xdk::ppc_model::Vmsum3fp;
 using any360::xdk::ppc_model::Vmsum4fp;
 using any360::xdk::ppc_model::Vnmsubfp;
-using any360::xdk::ppc_model::Reg;
-using any360::xdk::ppc_model::VReg;
 using any360::xdk::ppc_model::kPack2101010_Min2;
 using any360::xdk::ppc_model::kPack2101010_Min10;
 using any360::xdk::ppc_model::kPack2101010_Max2;
