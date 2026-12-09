@@ -162,12 +162,12 @@ bool Presenter::Resize(uint32_t width, uint32_t height) {
   info.preTransform = caps.currentTransform;
   info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
   info.presentMode = VK_PRESENT_MODE_FIFO_KHR;  // always available (see PreferPresentMode)
-  if (wanted_ != VK_PRESENT_MODE_FIFO_KHR) {
+  if (wanted_ != VK_PRESENT_MODE_FIFO_KHR && !(wanted_ == VK_PRESENT_MODE_MAX_ENUM_KHR && wait_for_display_)) {
     uint32_t mode_count = 0;
     f.vkGetPhysicalDeviceSurfacePresentModesKHR(device_.physical(), device_.surface(), &mode_count, nullptr);
     std::vector<VkPresentModeKHR> modes(mode_count);
     f.vkGetPhysicalDeviceSurfacePresentModesKHR(device_.physical(), device_.surface(), &mode_count, modes.data());
-    info.presentMode = ChoosePresentMode(wanted_, modes);
+    info.presentMode = ChoosePresentMode(wanted_, wait_for_display_, modes);
   }
   info.clipped = VK_TRUE;
   info.oldSwapchain = swapchain_;

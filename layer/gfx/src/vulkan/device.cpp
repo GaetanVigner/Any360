@@ -189,6 +189,13 @@ bool Device::Create(const DeviceOptions& options) {
     return false;
   }
   fn_.vkGetPhysicalDeviceMemoryProperties(physical_, &memory_);
+  if (fn_.vkGetPhysicalDeviceProperties2) {
+    VkPhysicalDeviceIDProperties id{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES};
+    VkPhysicalDeviceProperties2 props2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &id};
+    fn_.vkGetPhysicalDeviceProperties2(physical_, &props2);
+    luid_valid_ = id.deviceLUIDValid == VK_TRUE;
+    std::memcpy(luid_, id.deviceLUID, VK_LUID_SIZE);
+  }
 
   const float priority = 1.0f;
   VkDeviceQueueCreateInfo queue_info{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};

@@ -12,11 +12,28 @@
 
 namespace any360::gfx::vk {
 
-// The present mode a swapchain is made with: `wanted` when the surface has it, else FIFO (the one every surface has).
-inline VkPresentModeKHR ChoosePresentMode(VkPresentModeKHR wanted, const std::vector<VkPresentModeKHR>& available) {
-  for (const VkPresentModeKHR mode : available) {
-    if (mode == wanted) return wanted;
-  }
+// Whether presents wait for the display's refresh (FIFO): with vsync at the console's 60 Hz or below, and always when
+// the device renders on the adapter that drives the window's display (a MAILBOX or IMMEDIATE swapchain shows nothing
+// there on NVIDIA once the runtime's D3D12 presenter drew the window: docs/GFX.md). Across adapters that does not
+// apply, so without vsync presents do not wait there.
+inline bool PresentsWaitForDisplay(bool vsync, double vblank_hz, bool on_display_adapter) {
+  return on_display_adapter || (vsync && vblank_hz <= 60.0);
+}
+
+// The present mode a swapchain is made with: `wanted` (VK_PRESENT_MODE_MAX_ENUM_KHR: none) when the surface has it;
+// with none, FIFO when presents wait for the display, else IMMEDIATE, or MAILBOX without it; FIFO otherwise (the one
+// every surface has).
+inline VkPresentModeKHR ChoosePresentMode(VkPresentModeKHR wanted, bool wait_for_display,
+                                          const std::vector<VkPresentModeKHR>& available) {
+  auto has = [&](VkPresentModeKHR mode) {
+    for (const VkPresentModeKHR m : available) {
+      if (m == mode) return true;
+    }
+    return false;
+  };
+  if (wanted != VK_PRESENT_MODE_MAX_ENUM_KHR) return has(wanted) ? wanted : VK_PRESENT_MODE_FIFO_KHR;
+  if (!wait_for_display && has(VK_PRESENT_MODE_IMMEDIATE_KHR)) return VK_PRESENT_MODE_IMMEDIATE_KHR;
+  if (!wait_for_display && has(VK_PRESENT_MODE_MAILBOX_KHR)) return VK_PRESENT_MODE_MAILBOX_KHR;
   return VK_PRESENT_MODE_FIFO_KHR;
 }
 
@@ -56,6 +73,9 @@ class Presenter {
   // presenter draws the title's window first; docs/GFX.md, tools/present_probe.cpp). A minimized window has
   // no swapchain, so measuring runs are not held to the display's rate. Takes effect at the next Resize.
   void PreferPresentMode(VkPresentModeKHR mode) { wanted_ = mode; }
+  // Without a mode asked for: whether presents wait for the display (PresentsWaitForDisplay; true until told).
+  // Takes effect at the next Resize.
+  void SetWaitForDisplay(bool wait) { wait_for_display_ = wait; }
   VkFormat format() const { return format_; }
   const std::string& error() const { return error_; }
   // The swapchain as made by the last Resize ("1280x720, format 44, mailbox, 3 images"), or why there is none.
@@ -84,7 +104,8 @@ class Presenter {
   static constexpr uint32_t kExtentCheckEvery = 16;
   uint32_t extent_checks_ = 0;
   VkPresentModeKHR mode_ = VK_PRESENT_MODE_FIFO_KHR;
-  VkPresentModeKHR wanted_ = VK_PRESENT_MODE_FIFO_KHR;
+  VkPresentModeKHR wanted_ = VK_PRESENT_MODE_MAX_ENUM_KHR;
+  bool wait_for_display_ = true;
   VkCommandPool pool_ = VK_NULL_HANDLE;
   // Frames in flight: a present waits for the one three frames back, not the last (the renderer's thread otherwise
   // waits for the GPU to finish every frame before it records the next).

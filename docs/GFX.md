@@ -801,6 +801,22 @@ the first five frames the window did not get with the presenter's reason (the Vk
 frames presented and not. `--any360_gpu_screenshot=<file.png>` (Crackdown) writes the renderer's frame when
 `<file>.go` appears: the frame as rendered, without the screen.
 
+### Presents across adapters: no wait without vsync (2026-12-09)
+
+Without vsync presents should not wait for the display, but FIFO (the black-window rule above) made every shown
+window wait. Off the display's own adapter (the Radeon iGPU rendering, the RTX showing the window) the black window
+does not apply, so the binding now tells the presenter whether presents wait for the display
+(`PresentsWaitForDisplay`): always on the display's own adapter, elsewhere only with vsync at 60 Hz or below. Test
+Drive Unlimited's menus on the Radeon with the window shown: 90-95 FPS with the image right (2026-12-10). The runs that
+first motivated it (FIFO at about 4 presents a second, on both GPUs, in the bench's own window too) were made with the
+displays asleep: FIFO has no vertical blank to pace on then, so they say nothing about FIFO with a display on. When they do not wait, the swapchain takes IMMEDIATE, or
+MAILBOX without it (`ChoosePresentMode`, both tested in `gfx_vulkan_tests`). The adapter is found by DXGI: the output
+showing the window's monitor, its adapter's LUID against the Vulkan device's (`Device::luid`); unknown counts as the
+display's adapter. `ANY360_PRESENT_MODE` still overrides. The log says which adapter and mode the binding chose.
+
+The lasting fix: a swapchain window of our own (a child of the title's window that DXGI never presented to), so every
+mode shows whatever the runtime's presenter did, and the mode follows vsync alone. Not done yet.
+
 ### Dot products: the rule where it can change the sum (2026-11-17)
 
 A Xenos dp4 was four products, each with the multiply rule (a multiply, two compares, an or and a select), and

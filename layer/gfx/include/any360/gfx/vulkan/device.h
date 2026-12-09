@@ -64,6 +64,8 @@ class Device {
   VkDeviceSize host_pointer_alignment() const { return host_pointer_alignment_; }
   uint32_t queue_family() const { return queue_family_; }
   const VkPhysicalDeviceProperties& properties() const { return properties_; }
+  // The adapter's LUID (VkPhysicalDeviceIDProperties), null when the driver gives none.
+  const uint8_t* luid() const { return luid_valid_ ? luid_ : nullptr; }
   bool occlusion_query_precise() const { return occlusion_query_precise_; }  // exact sample counts
   bool storage_image_extended_formats() const { return storage_image_extended_formats_; }  // rgba16 storage images
   bool storage_write_without_format() const { return storage_write_without_format_; }  // stores into any storage format
@@ -165,6 +167,8 @@ class Device {
   std::vector<std::unique_ptr<OneTime>> one_times_;  // every one made, destroyed with the device
   std::vector<OneTime*> idle_one_times_;              // those no submit is using
   VkPhysicalDeviceProperties properties_{};
+  uint8_t luid_[VK_LUID_SIZE] = {};
+  bool luid_valid_ = false;
   VkPhysicalDeviceMemoryProperties memory_{};
   std::string error_;
 };
