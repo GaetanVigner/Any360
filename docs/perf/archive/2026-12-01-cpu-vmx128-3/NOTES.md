@@ -70,6 +70,9 @@ format 6, NORMPACKED64, stays `Unsupported`: no title uses it).
 - After the rebase onto main 005f6ee (the e2e sets picked anew from the new extents): Mirror's Edge 474 functions
   (27,198 instructions, 719 vector ones with their callees), Crackdown 500 (64,378, 13,658 vector), all match, 0 NaN
   payloads; the mutation campaign and the benchmark below ran before the rebase.
+- After the rebase onto main 85df97f (open tables in), and the same on main a419690f (lane A suite green): Mirror's Edge 576 functions (38,218 instructions, 732 vector
+  ones with their callees), Crackdown 549 (72,186, 13,267 vector), all match, 0 NaN payloads; strict share Mirror's Edge
+  51,909 -> 52,199 (97.0%), Crackdown 38,923 -> 40,211 (97.6%).
 - Mutation campaign (`mutants.txt`, `mutants.py <build> _crackdown 20 7`): 20 mutants of the vector statements of
   Crackdown's set, 11 caught. Of the 9 missed (`reach.txt`, `reach.py`), 4 are on lines no state reaches (in
   sub_822B1058, sub_829B6510, sub_829B58D8, sub_829B1700); 5 are reached and the made-up data does not tell them

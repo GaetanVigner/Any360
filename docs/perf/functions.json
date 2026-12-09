@@ -710,7 +710,8 @@
 "versus_ns":19636638.3,
 "speed":0.9942340602641188,
 "archive":"2026-12-01-cpu-vmx128-3",
-"first":"2026-12-01-cpu-vmx128-3"
+"first":"2026-12-01-cpu-vmx128-3",
+"limit":"open (slower than the reference recompilation)"
 },
 {
 "function":"CPU translation (crackdown)",
@@ -865,7 +866,8 @@
 "versus_ns":43167.5,
 "speed":1.0769716308694859,
 "archive":"2026-12-01-cpu-vmx128-3",
-"first":"2026-12-01-cpu-vmx128-3"
+"first":"2026-12-01-cpu-vmx128-3",
+"limit":""
 },
 {
 "function":"CPU translation (mirrorsedge)",

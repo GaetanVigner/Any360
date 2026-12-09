@@ -16897,18 +16897,6 @@
 }
 },
 {
-"id":"D3DVertexBuffer_Unlock",
-"family":"D3D",
-"state":"missing",
-"uses":85,
-"source":"static call sites",
-"titles":{
-"simpsons":78,
-"tdu":0,
-"svr2009":7
-}
-},
-{
 "id":"D3DVertexBuffer_Lock",
 "family":"D3D",
 "state":"missing",
