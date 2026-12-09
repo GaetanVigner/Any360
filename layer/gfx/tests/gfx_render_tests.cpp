@@ -15,6 +15,7 @@
 #include <chrono>
 #include <new>
 #include <random>
+#include <set>
 #include <functional>
 #include <string>
 #include <atomic>
@@ -4599,6 +4600,61 @@ int main(int argc, char** argv) {
       std::printf("gfx_render_tests: four 1:1 quads at 2x, written back: %u of 4096 texels exact, %u wrong where quads meet\n",
                   exact, seam);
       CHECK(scaled.stats().failed == 0 && exact == 4096);
+    }
+    // A depth resolve at 2x written back for the guest: 16 quads of 16x16 guest pixels at 16 depths, their edges on
+    // whole pixels, with D3D's pixel centres (pix_center 0) and the host's (1). Each texel holds the depth of the quad
+    // whose pixel it is on the console (the one covering its centre), the same as the texel in the middle of its quad.
+    for (uint32_t pix_center = 0; pix_center < 2; ++pix_center) {
+      const uint32_t quads = kVertices + 0x4000;
+      for (uint32_t q = 0; q < 16; ++q) {
+        const float x0 = float(16 * (q % 4)), y0 = float(16 * (q / 4)), z = float(q + 1) / 32.0f;
+        const float corner[4][2] = {{x0, y0 + 16}, {x0 + 16, y0 + 16}, {x0, y0}, {x0 + 16, y0}};
+        for (uint32_t i = 0; i < 4; ++i) {
+          const float v[4] = {corner[i][0] / 32.0f - 1, 1 - corner[i][1] / 32.0f, z, 1};
+          for (uint32_t c = 0; c < 4; ++c) SetBig(quads + 64 * q + 16 * i + 4 * c, Bits(v[c]));
+        }
+      }
+      std::memset(g_memory + depth_dest, 0x55, 64 * 64 * 4);
+      CHECK(scaled.ClearColor(color0, clear));
+      CHECK(scaled.ClearDepthStencil(depth, 1.0f, 0));
+      w.Defaults();
+      w.Reg(0x2302, pix_center);  // PA_SU_VTX_CNTL
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);  // z_enable, z_write, ALWAYS
+      w.Color(255, 255, 255, 255);
+      for (uint32_t q = 0; q < 16; ++q) {
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 64 * q) | 3, 2u | 16u << 2});
+        w.DrawAuto(kTriangleStrip, 4);
+      }
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      w.Put({Type0(0x2318, 4), 4u, depth_dest, 64u | 64u << 16, 2u | 22u << 7});  // depth, k_24_8, 8-in-32
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Reg(0x2302, 0);
+      w.Run();
+      scaled.WriteBackForTools(depth_dest);
+      scaled.WaitIdle();
+      auto word = [&](uint32_t x, uint32_t y) {
+        uint32_t v;
+        std::memcpy(&v, g_memory + depth_dest + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+        return v;
+      };
+      uint32_t right = 0, edges_wrong = 0;
+      std::set<uint32_t> depths;
+      for (uint32_t y = 0; y < 64; ++y) {
+        for (uint32_t x = 0; x < 64; ++x) {
+          const uint32_t middle = word(x / 16 * 16 + 8, y / 16 * 16 + 8);
+          if (x % 16 == 8 && y % 16 == 8) depths.insert(middle);
+          right += word(x, y) == middle;
+          edges_wrong += word(x, y) != middle && (x % 16 == 0 || y % 16 == 0);
+        }
+      }
+      std::printf("gfx_render_tests: depth resolve at 2x written back, pix_center %u: %u of 4096 texels their quad's depth "
+                  "(%u wrong on quads' first rows and columns), %zu distinct depths\n",
+                  pix_center, right, edges_wrong, depths.size());
+      CHECK(scaled.stats().failed == 0 && depths.size() == 16 && right == 4096);
     }
     // A texture smaller than the target read one texel a guest pixel over part of it (text from a font page, a
     // sprite) is shown, not data: each host pixel samples its own place, so the two host pixels of a guest pixel

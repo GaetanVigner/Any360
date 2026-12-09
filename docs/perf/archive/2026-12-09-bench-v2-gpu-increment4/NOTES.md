@@ -32,6 +32,10 @@ causes, both fixed in the next push (the commit "bench: the frame and probe chec
 - The probe drew its cells with edges on D3D's pixel centres. At 2x, a cell's first host column and row lay outside
   it and kept the neighbour's texels, and its texture coordinates fell on texel edges.
 
+Left open (no title known to do it): quads of different textures composed side by side inside a target (an atlas),
+with D3D's pixel centres and edges on whole pixels, would show the same one-host-pixel seam at 2x. The resolve's
+half-pixel fill covers only its top-left. Black Ops' known pass covers the whole target and is handled.
+
 | lane | scene | FPS | median ms | 10% low | 1% low | CPU % of a core | GPU % | private MB | host allocs a frame | PM4 dwords a frame | CP ms a frame |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | A | city | 691.5 | 1.41 | 605.0 | 528.6 | 308 | 15 | 1081 | 54 | 73077 | 0.540 |

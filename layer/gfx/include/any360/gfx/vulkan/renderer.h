@@ -462,10 +462,11 @@ class VulkanRenderer : public gfx::Renderer {
   bool Fail(const std::string& why);
   bool GammaPass();  // the gamma pass's pipeline and resources, made on first use
   // A depth resolve's copy: the surface's depth and stencil over the rectangle (in pixels; one sample of each pixel
-  // of an MSAA surface, `sample_x` x `sample_y` samples a pixel), written as the EDRAM words.
+  // of an MSAA surface, `sample_x` x `sample_y` samples a pixel), written as the EDRAM words. `d3d_centres`: drawn
+  // with D3D's pixel centres (PA_SU_VTX_CNTL pix_center 0), see ResolveDepthOnGpu.
   bool ResolveDepth(Surface& surface, bool float24, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
                     uint32_t sample_x, uint32_t sample_y, uint32_t sample, uint32_t dest_base, uint32_t dest_pitch,
-                    uint32_t dest_endian, uint32_t dest_format);
+                    uint32_t dest_endian, uint32_t dest_format, bool d3d_centres);
   bool ImportGuestMemory();
   VkCommandBuffer Record();  // the batch's command buffer, begun when needed
   void EndRendering();
@@ -705,6 +706,7 @@ class VulkanRenderer : public gfx::Renderer {
                                                                   uint64_t(height) << 16 | (x ^ y << 8));
     }
     bool float24 = false;  // a depth resolve from a D24FS8 surface (written back as float24 words)
+    bool d3d_centres = false;  // a depth resolve of a pass drawn with D3D's pixel centres (ResolveDepthOnGpu)
     uint32_t scale = 1;    // host texels a guest texel along each axis (colour resolves: the resolution scale)
     Image small;           // a scaled resolve brought to one texel a guest texel for its write-back
     VkImageLayout small_layout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -873,8 +875,13 @@ class VulkanRenderer : public gfx::Renderer {
   bool ReadImageRGBA8(Image& image, VkImageLayout& layout, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                       std::vector<uint32_t>& pixels);
   // A depth resolve kept on the GPU: the depth of one sample a pixel into an R32F image (DepthPass, depth_shader.cpp).
+  // At a resolution scale, the host pixel of each guest pixel (or sample) read is the one the console's pixel centre
+  // falls in: with D3D's pixel centres (`d3d_centres`), the geometry moved half a guest pixel leaves the first host
+  // pixel of a primitive's first column and row outside it, so the one `scale / 2` down and right is read (as the
+  // colour resolves' half-pixel fill takes it).
   bool ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0, uint32_t width, uint32_t height, uint32_t sample_x,
-                         uint32_t sample_y, uint32_t sample, uint32_t dest_base, uint32_t dest_pitch, uint32_t dest_endian);
+                         uint32_t sample_y, uint32_t sample, uint32_t dest_base, uint32_t dest_pitch, uint32_t dest_endian,
+                         bool d3d_centres);
   bool DepthPass();
   // EDRAM a depth surface wrote last, under a colour surface of the same pitch whose host texels are the EDRAM word
   // (k_8_8_8_8, k_2_10_10_10): the depth words (depth << 8 | stencil, as the console lays them out) copied into it.

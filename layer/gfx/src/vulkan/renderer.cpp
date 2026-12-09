@@ -5028,7 +5028,7 @@ void SwapElement(uint8_t* bytes, uint32_t size, uint32_t endian) {
 
 bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
                                   uint32_t sample_x, uint32_t sample_y, uint32_t sample, uint32_t dest_base,
-                                  uint32_t dest_pitch, uint32_t dest_endian, uint32_t dest_format) {
+                                  uint32_t dest_pitch, uint32_t dest_endian, uint32_t dest_format, bool d3d_centres) {
   // The EDRAM depth word as the title reads it back: depth (24-bit unorm, or float24 for D24FS8) << 8 | stencil,
   // into a 32-bit destination format (k_8_8_8_8, k_24_8, k_24_8_FLOAT, k_32_FLOAT), endian-swapped and tiled.
   if (dest_format != 6 && dest_format != 22 && dest_format != 23 && dest_format != 36) {
@@ -5037,8 +5037,11 @@ bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, in
   const Functions& f = device_.fn();
   // The samples of the rectangle are read back; the sample's position in its pixel: bit 0 down, bit 1 right.
   const uint32_t samples_wide = width * sample_x, samples_high = height * sample_y;
-  // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them (its top-left one taken).
-  const uint32_t offset_x = (sample_x > scale_ ? sample >> 1 : 0) * scale_, offset_y = (sample_y > scale_ ? sample & 1 : 0) * scale_;
+  // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them (its top-left one taken,
+  // or with D3D's pixel centres the one `scale / 2` down and right: ResolveDepthOnGpu).
+  const uint32_t centre = d3d_centres ? scale_ / 2 : 0;
+  const uint32_t offset_x = (sample_x > scale_ ? sample >> 1 : 0) * scale_ + centre,
+                 offset_y = (sample_y > scale_ ? sample & 1 : 0) * scale_ + centre;
   const VkDeviceSize depth_bytes = VkDeviceSize(samples_wide) * samples_high * 4;
   Buffer readback;
   if (!CreateBuffer(device_, depth_bytes + VkDeviceSize(samples_wide) * samples_high, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
@@ -5541,7 +5544,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     ++resolve_paths_[path];
   }
   if (depth_on_gpu && !ResolveDepthOnGpu(*surface, x0, y0, width, height, host_x, host_y, first_sample, dest_base,
-                                         dest_pitch, dest_endian)) {
+                                         dest_pitch, dest_endian, (regs[kPaSuVtxCntl] & 1) == 0)) {
     return;
   }
   if (gpu_format != VK_FORMAT_UNDEFINED) {
@@ -5633,7 +5636,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     // On the GPU (and queued for guest memory when read back), or nothing to write.
   } else if (is_depth) {
     if (!ResolveDepth(*surface, source_key.format == 1, x0, y0, width, height, host_x, host_y, first_sample, dest_base,
-                      dest_pitch, dest_endian, dest_format)) {
+                      dest_pitch, dest_endian, dest_format, (regs[kPaSuVtxCntl] & 1) == 0)) {
       return;
     }
   } else {
@@ -6352,7 +6355,7 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
     }
     const int32_t s = int32_t(r.scale);
     if (depth_down) {
-      // Depth: the top-left host texel of each guest texel, as a resolve at the guest's resolution reads its pixel
+      // Depth: one host texel of each guest texel, as a resolve at the guest's resolution reads its pixel
       // (a blit's nearest texel is another one).
       VkDescriptorSet set = VK_NULL_HANDLE;
       VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
@@ -6380,7 +6383,9 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
       f.vkUpdateDescriptorSets(device_.device(), 2, writes, 0, nullptr);
       f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_);
       f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_layout_, 0, 1, &set, 0, nullptr);
-      const int32_t region[8] = {int32_t(r.x) * s, int32_t(r.y) * s, int32_t(r.x), int32_t(r.y),
+      // With D3D's pixel centres, the host texel `scale / 2` down and right (ResolveDepthOnGpu).
+      const int32_t centre = r.d3d_centres ? s / 2 : 0;
+      const int32_t region[8] = {int32_t(r.x) * s + centre, int32_t(r.y) * s + centre, int32_t(r.x), int32_t(r.y),
                                  int32_t(r.width), int32_t(r.height), s, s};
       f.vkCmdPushConstants(cb, depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
       f.vkCmdDispatch(cb, (r.width + 7) / 8, (r.height + 7) / 8, 1);
@@ -7151,7 +7156,7 @@ void VulkanRenderer::TrimResolvesBelow(uint32_t dest_base) {
 
 bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
                                        uint32_t sample_x, uint32_t sample_y, uint32_t sample, uint32_t dest_base,
-                                       uint32_t dest_pitch, uint32_t dest_endian) {
+                                       uint32_t dest_pitch, uint32_t dest_endian, bool d3d_centres) {
   if (!DepthPass()) return false;
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
@@ -7235,11 +7240,12 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_);
   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_layout_, 0, 1, &set, 0, nullptr);
-  // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them (its top-left one read).
-  const int32_t sc = int32_t(scale_), rs = int32_t(s);
+  // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them (its top-left one read, or
+  // with D3D's pixel centres the one `scale / 2` down and right).
+  const int32_t sc = int32_t(scale_), rs = int32_t(s), centre = d3d_centres ? sc / 2 : 0;
   // From a layer: a guest pixel is scale x scale host pixels there, each read.
-  const int32_t region[8] = {from_views ? x0 * sc : x0 * int32_t(sample_x) + (int32_t(sample_x) > sc ? int32_t(sample >> 1) * sc : 0),
-                             from_views ? y0 * sc : y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0),
+  const int32_t region[8] = {from_views ? x0 * sc : x0 * int32_t(sample_x) + (int32_t(sample_x) > sc ? int32_t(sample >> 1) * sc : 0) + centre,
+                             from_views ? y0 * sc : y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0) + centre,
                              x0 * rs, y0 * rs, int32_t(width) * rs, int32_t(height) * rs,
                              rs > 1 || from_views ? 1 : int32_t(sample_x), rs > 1 || from_views ? 1 : int32_t(sample_y)};
   f.vkCmdPushConstants(cb, depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
@@ -7248,6 +7254,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   r.pitch = pitch, r.endian = dest_endian, r.x = uint32_t(x0), r.y = uint32_t(y0), r.width = width, r.height = height;
   r.stale = true;
   r.float24 = surface.key.format == 1;
+  r.d3d_centres = d3d_centres;
   r.scale = s;
   if (guest_watch_) {  // a CPU write into the destination supersedes it (CpuWrote)
     const uint64_t end = uint64_t(dest_base) + uint64_t(pitch) * ((uint32_t(y0) + height + 31) & ~31u) * 4;
