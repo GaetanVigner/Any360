@@ -403,6 +403,8 @@ bool VulkanRenderer::Fail(const std::string& why) {
 bool VulkanRenderer::Initialize() {
   MeasureTickRate();  // the diagnostics' clock rate, once
   if (const char* rows = std::getenv("ANY360_2X_AS_ROWS"); rows && *rows == '1') views_2x_ = false;  // A/B
+  if (const char* one = std::getenv("ANY360_GUEST_MSAA_ONE_SAMPLE"); one && *one == '1') one_sample_2x_ = true;
+  if (one_sample_2x_) views_2x_ = true;
   if (const char* rows = std::getenv("ANY360_VIEWS_RESOLVE_ROWS"); rows && *rows == '1') views_resolve_ = false;  // A/B
   if (const char* image = std::getenv("ANY360_DEPTH_COPY_IMAGE"); image && *image == '1') depth_copy_draw_ = false;  // A/B
   if (const char* two = std::getenv("ANY360_HALF_BIAS_TWO_PASSES"); two && *two == '1') half_bias_one_pass_ = false;  // A/B
@@ -1589,7 +1591,7 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
           VkBufferImageCopy& l = layer_copies[2 * p + layer];
           l.bufferOffset = rows_at[p] + VkDeviceSize(layer) * row_texels * parts[p].bytes;
           l.bufferRowLength = 2 * row_texels;
-          l.imageSubresource = {parts[p].aspect, 0, layer, 1};
+          l.imageSubresource = {parts[p].aspect, 0, into_views ? layer : SampleLayer(layer), 1};
           l.imageOffset = {left, top, 0};
           l.imageExtent = {width, layer_rows, 1};
         }
@@ -1601,7 +1603,10 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
       }
       memory(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
              VK_ACCESS_2_TRANSFER_READ_BIT);
-      if (into_views) {
+      if (into_views && one_sample_2x_) {
+        const VkBufferImageCopy sample0[2] = {layer_copies[0], layer_copies[2]};  // each part's layer 0 alone
+        f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, part_count, sample0);
+      } else if (into_views) {
         f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 2 * part_count, layer_copies);
       } else {
         f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, part_count, rows_copies);
@@ -1614,7 +1619,7 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
       for (uint32_t layer = 0; layer < (into_views ? 1u : 2u); ++layer) {
         VkBufferImageCopy& c = copies[count++];
         c.bufferRowLength = row_texels;
-        c.imageSubresource = {parts[p].aspect, 0, layer, 1};
+        c.imageSubresource = {parts[p].aspect, 0, into_views ? layer : SampleLayer(layer), 1};
         if (into_views) {
           c.bufferOffset = rows_at[p];
           c.imageOffset = {left, top * pixel_rows, 0};
@@ -1643,7 +1648,7 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
     // The destination's copy, from the other order.
     count = 0;
     for (uint32_t p = 0; p < part_count; ++p) {
-      for (uint32_t layer = 0; layer < (into_views ? 2u : 1u); ++layer) {
+      for (uint32_t layer = 0; layer < (into_views && !one_sample_2x_ ? 2u : 1u); ++layer) {
         VkBufferImageCopy& c = copies[count++];
         c.bufferRowLength = row_texels;
         c.imageSubresource = {parts[p].aspect, 0, layer, 1};
@@ -1666,10 +1671,10 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
   ++stats_.view_copies_by_rows;
   view_regions_.clear();
   for (int32_t row = top; row < bottom; ++row) {
-    for (uint32_t sample = 0; sample < 2; ++sample) {
+    for (uint32_t sample = 0; sample < (into_views && one_sample_2x_ ? 1u : 2u); ++sample) {
       VkImageCopy region{};
       region.srcSubresource = region.dstSubresource = {aspect, 0, 0, 1};
-      (into_views ? region.dstSubresource : region.srcSubresource).baseArrayLayer = sample;
+      (into_views ? region.dstSubresource : region.srcSubresource).baseArrayLayer = into_views ? sample : SampleLayer(sample);
       const VkOffset3D rows{left, (2 * row + int32_t(sample)) * sc, 0}, layer{left, row * sc, 0};
       region.srcOffset = into_views ? rows : layer;
       region.dstOffset = into_views ? layer : rows;
@@ -2111,7 +2116,8 @@ void VulkanRenderer::SavePipelineCache() {
 // ---- Pipeline recipes (WarmUpPipelines) ----
 
 uint64_t VulkanRenderer::RecipeSettings() const {
-  return uint64_t(samples_) | uint64_t(scale_) << 8 | uint64_t(views_2x_ ? 1 : 0) << 16 | uint64_t(depth_format_) << 32;
+  return uint64_t(samples_) | uint64_t(scale_) << 8 | uint64_t(views_2x_ ? 1 : 0) << 16 |
+         uint64_t(one_sample_2x_ ? 1 : 0) << 17 | uint64_t(depth_format_) << 32;
 }
 
 void VulkanRenderer::RecordRecipe(const PipelineKey& key) {
@@ -2932,7 +2938,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   key.depth_control = depth_control;
   key.depth_format = depth_surface ? depth_format_ : VK_FORMAT_UNDEFINED;
   key.samples = uint32_t(pass_samples);
-  key.view_mask = as_views ? 0b11u : 0u;
+  key.view_mask = as_views ? ViewMask() : 0u;
   if (tessellated) {
     if (as_views && !device_.multiview_tessellation()) {
       Fail("tessellation in a 2x MSAA pass drawn as views: no multiview tessellation on this device");
@@ -3389,7 +3395,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
       Surface* first = depth_surface;
       for (uint32_t i = 0; i < 4 && !first; ++i) first = colors[i];
       segment_samples_ = first->ms.image ? samples_ : VK_SAMPLE_COUNT_1_BIT;  // the pass's targets all alike
-      segment_view_mask_ = as_views ? 0b11u : 0u;
+      segment_view_mask_ = as_views ? ViewMask() : 0u;
       if (depth_surface) {
         Transition(cb, depth_surface->target(), depth_surface->target_layout(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
                    VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
@@ -5189,7 +5195,9 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
       int32_t source[2], dest[2];
       uint32_t size[2];
       float scale;  // the average's half and 2^bias
-    } push{{x0 * s, y0 * s}, {dx0 * s, dy0 * s}, {width * uint32_t(s), height * uint32_t(s)}, std::ldexp(0.5f, bias)};
+      uint32_t second;  // sample 1's layer
+    } push{{x0 * s, y0 * s}, {dx0 * s, dy0 * s}, {width * uint32_t(s), height * uint32_t(s)}, std::ldexp(0.5f, bias),
+           SampleLayer(1)};
     f.vkCmdPushConstants(cb, depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
     f.vkCmdDispatch(cb, (width * uint32_t(s) + 7) / 8, (height * uint32_t(s) + 7) / 8, 1);
     // Before what reads the destination next in the same layout (the half-pixel fill's copies).
@@ -7163,13 +7171,14 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   // pixel; at the guest's resolution half of them failed in alternate columns (walls and characters seen through).
   const bool from_views = surface.use_views && surface.views.image && surface.key.depth;
   const uint32_t s = from_views ? scale_ : 1;
-  if (from_views && !surface.views_depth[sample & 1]) {
+  const uint32_t layer = SampleLayer(sample);
+  if (from_views && !surface.views_depth[layer]) {
     VkImageViewCreateInfo vi{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
     vi.image = surface.views.image;
     vi.viewType = VK_IMAGE_VIEW_TYPE_2D;
     vi.format = surface.views.format;
-    vi.subresourceRange = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, sample & 1, 1};
-    if (f.vkCreateImageView(d, &vi, nullptr, &surface.views_depth[sample & 1]) != VK_SUCCESS) return Fail("depth layer view");
+    vi.subresourceRange = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, layer, 1};
+    if (f.vkCreateImageView(d, &vi, nullptr, &surface.views_depth[layer]) != VK_SUCCESS) return Fail("depth layer view");
   }
   if (r.image.image && r.scale != s) {
     Record();
@@ -7191,7 +7200,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   alloc.pSetLayouts = &depth_layout_;
   if (f.vkAllocateDescriptorSets(d, &alloc, &set) != VK_SUCCESS) return Fail("depth resolve set");
   ++depth_sets_;
-  const VkDescriptorImageInfo source{VK_NULL_HANDLE, from_views ? surface.views_depth[sample & 1] : surface.depth_view,
+  const VkDescriptorImageInfo source{VK_NULL_HANDLE, from_views ? surface.views_depth[layer] : surface.depth_view,
                                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
   const VkDescriptorImageInfo dest{VK_NULL_HANDLE, r.image.view, VK_IMAGE_LAYOUT_GENERAL};
   VkWriteDescriptorSet writes[2] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};

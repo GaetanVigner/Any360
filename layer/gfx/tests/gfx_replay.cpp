@@ -16,6 +16,7 @@
 //     --scale N   renders at N x N host pixels a guest pixel (resolution scale); frames are averaged down to the
 //                 reference's size to be compared
 //     --msaa N    draws with N samples a host pixel (host MSAA: 2, 4, 8)
+//     --guest-msaa-one-sample  draws the title's 2x MSAA as one sample (sample 0)
 //     --pipeline-cache FILE  keeps the pipelines in FILE across runs (the time spent creating them is printed)
 //     --pick X,Y  with --trace, prints each draw that changes colour target 0's pixel at (X, Y) (host pixels, at --scale too):
 //                 its number, the new value, its shaders and vertex fetch constant 0, each shader's microcode once and
@@ -487,6 +488,7 @@ int main(int argc, char** argv) {
   vk::DeviceOptions options;
   std::string pipeline_cache;
   uint32_t msaa = 1;
+  bool guest_one_sample = false;  // --guest-msaa-one-sample
   for (int i = 1; i < argc; ++i) {
     if (!std::strcmp(argv[i], "--gpu") && i + 1 < argc) options.prefer = argv[++i];
     else if (!std::strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
@@ -503,6 +505,7 @@ int main(int argc, char** argv) {
     else if (!std::strcmp(argv[i], "--audit")) audit = true;
     else if (!std::strcmp(argv[i], "--pipeline-cache") && i + 1 < argc) pipeline_cache = argv[++i];
     else if (!std::strcmp(argv[i], "--msaa") && i + 1 < argc) msaa = uint32_t(std::atoi(argv[++i]));
+    else if (!std::strcmp(argv[i], "--guest-msaa-one-sample")) guest_one_sample = true;
     else if (!std::strcmp(argv[i], "--scale") && i + 1 < argc) scale = uint32_t(std::clamp(std::atoi(argv[++i]), 1, 4));
     else if (!std::strcmp(argv[i], "--threads") && i + 1 < argc) record_threads = uint32_t(std::atoi(argv[++i]));
     else if (!std::strcmp(argv[i], "--watch") && i + 1 < argc) watch = uint32_t(std::strtoul(argv[++i], nullptr, 16)) & 0x1FFFF000;
@@ -528,6 +531,7 @@ int main(int argc, char** argv) {
   vk::VulkanRenderer renderer(device, physical, uint32_t(kPhysicalBytes), scale);
   renderer.SetPipelineCache(pipeline_cache);
   renderer.SetMsaa(msaa);
+  renderer.SetGuestMsaaOneSample(guest_one_sample);
   if (!renderer.Initialize()) {
     std::printf("gfx_replay: renderer: %s\n", renderer.last_error().c_str());
     return 1;

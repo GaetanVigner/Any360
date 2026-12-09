@@ -1081,3 +1081,11 @@ logged with 0 waits. 8 captures (Black Ops x4, TDU, The Simpsons, Mirror's Edge,
 Tests (`gfx_render_tests`): "logged memexport" (lands at the batch's fence with its completion held 300 ms, a texture
 read over it waits once, a CPU write beside it is kept); "logged memexport under a later upload" (a staged upload
 over the stream while the export is in flight: written again on the GPU, video and guest memory right, no wait).
+
+### The title's 2x MSAA as one sample, opt-in (2026-12-09)
+
+`GraphicsOptions::guest_msaa_one_sample` (or `ANY360_GUEST_MSAA_ONE_SAMPLE=1`, `gfx_replay --guest-msaa-one-sample`)
+draws a guest 2x pass as views with sample 0's layer alone; what reads sample 1 reads sample 0, so a resolve averaging
+the samples gives sample 0 and the edges are not smoothed. Off by default. Half the pixels a 2x pass shades: Crackdown's
+city on the Radeon iGPU at 720p on 2 cores 47.0 -> 35.7 ms a frame (docs/perf/archive/2026-12-09-n100-guest-msaa-one-sample).
+Test: `gfx_render_tests` (2x MSAA drawn as one sample).

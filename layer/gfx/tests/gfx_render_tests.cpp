@@ -5563,6 +5563,100 @@ int main(int argc, char** argv) {
     SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
   }
 
+  // The title's 2x MSAA drawn as one sample (SetGuestMsaaOneSample), against a renderer drawing both: a rectangle
+  // from x = -1 to a vertical edge at window x 32.6 over a 64x32 2x surface (column 32's samples at 32.25 and 32.75:
+  // sample 0 lit, sample 1 not), then resolved with the samples averaged (k_8_8_8_8). Both samples: column 32's
+  // sample rows alternate, its resolve between the lit and unlit pixels. One sample: every pixel's sample 1 is its
+  // sample 0 (column 32 lit in all rows), the resolve gives sample 0 (column 32 as lit as column 10); every other pixel
+  // the same in both.
+  {
+    const float x1 = 0.01875f;
+    const float edge[4][4] = {{-1, -1, 0.5f, 1}, {x1, -1, 0.5f, 1}, {-1, 1, 0.5f, 1}, {x1, 1, 0.5f, 1}};
+    const uint32_t edge_vertices = kVertices + 0x5200, copy_rect = kVertices + 0x5300, resolved = 0x1C0000;
+    for (uint32_t i = 0; i < 4; ++i) {
+      for (uint32_t c = 0; c < 4; ++c) SetBig(edge_vertices + 16 * i + 4 * c, Bits(edge[i][c]));
+    }
+    const float copy_vertices[3][2] = {{0, 0}, {64, 0}, {64, 32}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(copy_rect + 8 * i, Bits(copy_vertices[i][0]));
+      SetBig(copy_rect + 8 * i + 4, Bits(copy_vertices[i][1]));
+    }
+    struct Drawn {
+      std::vector<uint8_t> samples, resolve;
+      uint32_t failed = 0;
+    };
+    auto draw_2x = [&](bool one_sample) {
+      Drawn out;
+      vk::VulkanRenderer r(device, g_memory, kMemory);
+      r.SetGuestMsaaOneSample(one_sample);
+      CHECK(r.Initialize());
+      const vk::SurfaceKey target{0, 64, 0, 0};
+      CHECK(r.ClearColor(target, black));
+      std::memset(g_memory + resolved, 0xCD, 64 * 32 * 4);
+      CommandProcessor c(g_memory);
+      c.SetRenderer(&r);
+      c.InitializeRingBuffer({}, kRing, 12);
+      Scene w{c};
+      w.Defaults();
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(0x2000, 64u | 1u << 16);  // RB_SURFACE_INFO: pitch 64, 2x MSAA
+      w.Reg(0x2001, 0);               // RB_COLOR_INFO: k_8_8_8_8 at tile 0
+      w.Reg(0x2302, 1);
+      w.Put({Type0(0x210F, 6), Bits(32), Bits(32), Bits(-16), Bits(16), Bits(1), Bits(0)});
+      w.Put({Type0(0x200E, 2), 0, 32u << 16 | 64u});
+      w.Put({Type0(0x2080, 3), 0, 0, 32u << 16 | 64u});
+      w.Color(30, 140, 230, 255);
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, edge_vertices | 3, 2u | 16u << 2});
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, copy_rect | 3, 2u | 6u << 2});
+      // Copy control: colour 0, samples 0 and 1 averaged; base, pitch | height, info: k_8_8_8_8.
+      w.Put({Type0(0x2318, 4), 4u << 4, resolved, 64u | 32u << 16, 6u << 7});
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Reg(0x2302, 0);
+      w.Run();
+      CHECK(r.ReadBack(target, 64, 64, out.samples));
+      out.resolve.assign(g_memory + resolved, g_memory + resolved + 64 * 32 * 4);
+      out.failed = r.stats().failed;
+      return out;
+    };
+    const Drawn both = draw_2x(false), one = draw_2x(true);
+    auto sample = [](const Drawn& d, uint32_t x, uint32_t row) {
+      uint32_t v = 0;
+      if (d.samples.size() == 64 * 64 * 4) std::memcpy(&v, d.samples.data() + (size_t(row) * 64 + x) * 4, 4);
+      return v;
+    };
+    auto pixel = [](const Drawn& d, uint32_t x, uint32_t y) {
+      uint32_t v;
+      std::memcpy(&v, d.resolve.data() + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+      return v;
+    };
+    const uint32_t lit = sample(both, 10, 0), unlit = sample(both, 50, 0);
+    uint32_t both_alternate = 0, one_pairs = 0, one_column = 0, other_differ = 0, resolve_differ = 0, half = 0, full = 0;
+    for (uint32_t y = 0; y < 32; ++y) {
+      both_alternate += sample(both, 32, 2 * y) == lit && sample(both, 32, 2 * y + 1) == unlit;
+      one_column += sample(one, 32, 2 * y) == lit && sample(one, 32, 2 * y + 1) == lit;
+      for (uint32_t x = 0; x < 64; ++x) {
+        one_pairs += sample(one, x, 2 * y) == sample(one, x, 2 * y + 1);
+        if (x != 32) {
+          other_differ += sample(one, x, 2 * y) != sample(both, x, 2 * y) || sample(one, x, 2 * y + 1) != sample(both, x, 2 * y + 1);
+          resolve_differ += pixel(one, x, y) != pixel(both, x, y);
+        }
+      }
+      half += pixel(both, 32, y) != pixel(both, 10, y) && pixel(both, 32, y) != pixel(both, 50, y);
+      full += pixel(one, 32, y) == pixel(one, 10, y);
+    }
+    std::printf("gfx_render_tests: 2x MSAA drawn as one sample: column 32 alternating %u of 32 rows with both samples, "
+                "lit %u of 32 with one; %u of 2048 pixels' samples alike; %u other samples and %u other resolved pixels "
+                "differ; column 32 resolved between %u, as lit %u of 32\n",
+                both_alternate, one_column, one_pairs, other_differ, resolve_differ, half, full);
+    CHECK(lit != unlit && both.failed == 0 && one.failed == 0);
+    CHECK(both_alternate == 32 && one_column == 32 && one_pairs == 2048);
+    CHECK(other_differ == 0 && resolve_differ == 0 && half == 32 && full == 32);
+  }
+
   std::printf("gfx_render_tests: guest memory %s\n", renderer.guest_memory_in_place() ? "read in place" : "copied per draw");
   std::printf("gfx_render_tests: %d failing checks\n", g_failures);
   return g_failures ? 1 : 0;

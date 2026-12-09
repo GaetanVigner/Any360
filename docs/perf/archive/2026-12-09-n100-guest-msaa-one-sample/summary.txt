@@ -1,0 +1,6 @@
+﻿--any360_gpu_device=NVIDIA --resolution_scale=2         off  n=5 crash=0 med 10.3ms 10% 94.6 1% 92.4 tex 4.4ms GPU 7.3ms CPU 189% 2884MB
+--any360_gpu_device=NVIDIA --resolution_scale=2         on   n=5 crash=0 med 9.3ms 10% 101.1 1% 98.2 tex 3.7ms GPU 5.7ms CPU 205% 2883MB
+--any360_gpu_device=Radeon MASK:300                     off  n=5 crash=0 med 47.0ms 10% 20.3 1% 19.2 tex 18.1ms GPU 41.7ms CPU 74% 2295MB
+--any360_gpu_device=Radeon MASK:300                     on   n=5 crash=0 med 35.7ms 10% 25.8 1% 24.4 tex 15.7ms GPU 28.1ms CPU 82% 2296MB
+--any360_gpu_device=Radeon MASK:FF00 --resolution_scale=2 off  n=5 crash=0 med 167.0ms 10% 5.9 1% 5.9 tex 75.9ms GPU 163.9ms CPU 19% 2769MB
+--any360_gpu_device=Radeon MASK:FF00 --resolution_scale=2 on   n=5 crash=0 med 115.8ms 10% 8.6 1% 8.5 tex 65.0ms GPU 113.3ms CPU 26% 2805MB

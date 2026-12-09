@@ -38,6 +38,8 @@ struct GlyphPage;  // any360/gfx/glyph_pages.h (SetGlyphPages's callers include 
 #define ANY360_REXGLUE_PIPELINE_CACHE 1
 // GraphicsOptions has msaa_samples.
 #define ANY360_REXGLUE_MSAA 1
+// GraphicsOptions has guest_msaa_one_sample.
+#define ANY360_REXGLUE_GUEST_MSAA_ONE_SAMPLE 1
 
 namespace any360::host::rexglue {
 
@@ -51,6 +53,9 @@ struct GraphicsOptions {
   uint32_t resolution_scale = 1;
   // Host MSAA: samples a host pixel (1, 2, 4, 8), apart from the resolution scale (supersampling).
   uint32_t msaa_samples = 1;
+  // The title's own 2x MSAA drawn as one sample (sample 0; a resolve averaging the two gives it): half the pixels its
+  // 2x passes shade, its edges not smoothed. Also on with ANY360_GUEST_MSAA_ONE_SAMPLE=1.
+  bool guest_msaa_one_sample = false;
   // Occlusion queries counted on the GPU (true), or answered with a fixed count, every object visible, as the
   // runtime's own GPU does (false): for a title whose culling flickers with real counts (Mirror's Edge's small
   // models, until the cause is found).

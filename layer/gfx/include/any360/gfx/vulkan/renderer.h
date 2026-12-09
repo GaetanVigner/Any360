@@ -182,6 +182,11 @@ class VulkanRenderer : public gfx::Renderer {
   // it), averaged when anything reads them (depth: sample 0). Apart from the resolution scale (supersampling) and
   // from the title's own MSAA (drawn as pixels). Before Initialize.
   void SetMsaa(uint32_t samples) { msaa_ = samples; }
+  // The title's 2x MSAA drawn as one sample: its passes draw sample 0 alone (as views, at the console's position of
+  // it), and what reads sample 1 reads sample 0 (a resolve averaging the two gives sample 0). Half the pixels a 2x
+  // pass shades. Before Initialize.
+  void SetGuestMsaaOneSample(bool on) { one_sample_2x_ = on; }
+  bool guest_msaa_one_sample() const { return one_sample_2x_; }
   uint32_t msaa() const { return uint32_t(samples_); }
   // Pipelines compiled on threads of their own: a draw waits a millisecond at most for its pipeline, then is not
   // drawn until it is ready (a frame or so without it rather than a stall of tens of milliseconds). Before Initialize.
@@ -501,6 +506,11 @@ class VulkanRenderer : public gfx::Renderer {
   std::vector<VkImageCopy> view_regions_;  // CopyViews' regions, reused
   // Guest 2x MSAA drawn as views (the default; ANY360_2X_AS_ROWS=1: as rows, both samples at the pixel's x).
   bool views_2x_ = true;
+  bool one_sample_2x_ = false;  // SetGuestMsaaOneSample
+  // The views a 2x pass draws: both samples' layers, or sample 0's alone (SetGuestMsaaOneSample).
+  uint32_t ViewMask() const { return one_sample_2x_ ? 0b01u : 0b11u; }
+  // The layer holding a sample.
+  uint32_t SampleLayer(uint32_t sample) const { return one_sample_2x_ ? 0u : sample & 1; }
   // Colour resolves of a surface drawn as views read its layers (ANY360_VIEWS_RESOLVE_ROWS=1: through its rows, A/B).
   bool views_resolve_ = true;
   bool half_bias_one_pass_ = true;  // ANY360_HALF_BIAS_TWO_PASSES=1: a blit then ScaleOnGpu (A/B)
