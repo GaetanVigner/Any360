@@ -92,6 +92,9 @@ constexpr uint32_t kGpuBoxVariants = 5;
 // gpu: the texture probe's cells (64x64 texels each, eight a row in a 512x128 target: its resolve, 256 KB, is one the
 // renderer reads back into guest memory for the CPU) and its memory.
 constexpr uint32_t kGpuProbeCells = 16, kGpuProbeSize = 64, kGpuProbeWidth = 512, kGpuProbeHeight = 128;
+// gpu: the render-target probe's cells: k_8_8_8_8, k_2_10_10_10, k_16_16_16_16_FLOAT (three targets of one draw),
+// k_32_FLOAT (the fourth, fetched as a texture), D24S8 read as k_8_8_8_8.
+constexpr uint32_t kGpuRtCells = 5;
 constexpr uint32_t kGpuTextureBytes = 0x100000;
 constexpr uint32_t kStreamExports = 130, kStreamExportsDrawn = 20, kStreamExportWrite = 128, kStreamGuard = 16;
 constexpr uint32_t kStreamExportElements = 2u << 20, kStreamExportBytes = kStreamExportElements * 16;  // 32 MB
@@ -167,6 +170,8 @@ class City {
   // gpu: the texture probe's resolve of frame `last_frame` against what each cell's texture held then: the texels
   // wrong in each cell into `wrong`, their sum returned.
   uint32_t CheckProbe(const CityMemory& m, uint32_t last_frame, uint32_t wrong[kGpuProbeCells]) const;
+  // gpu: the render-target probe's texels of the last frame wrong, by cell (kGpuRtCells); their total.
+  uint32_t CheckRt(const CityMemory& m, uint32_t last_frame, uint32_t wrong[kGpuRtCells]) const;
   // hdr: the HDR pass's size; bloom level `level`'s size and its resolve's pitch (texels, a multiple of 32).
   void HdrSize(uint32_t& width, uint32_t& height) const;
   static void BloomSize(uint32_t level, uint32_t& width, uint32_t& height, uint32_t& pitch);
@@ -185,6 +190,7 @@ class City {
   std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_, vs_memexport_, vs_points_;
   std::vector<uint32_t> vs_gpu_[kGpuBoxVariants];  // gpu: each box variant's vertex shader (its vertex formats)
   std::vector<uint32_t> ps_probe_[3];  // gpu: the probe's pixel shaders, 2D, cube and 3D fetches
+  std::vector<uint32_t> ps_mrt_;       // gpu: the render-target probe's, oC0-oC3 = c4-c7
 };
 
 }  // namespace any360::bench

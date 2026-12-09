@@ -50,6 +50,14 @@ constexpr uint32_t kProbeColorTile = 1500, kProbeDepthPassDepthTile = 1600, kPro
 // In CityMemory::gpu_geometry: the probe's quad (4 vertices, v1 layout), its indices and its two resolve rectangles.
 constexpr uint32_t kProbeQuadVertices = 0x1500, kProbeQuadIndices = 0x1580, kProbeRects = 0x1600;
 constexpr uint32_t kProbeRewritePeriod = 10;  // Stream rewrites one probe texture every that many frames
+// gpu: the render-target probe (RtPass), 64x64 surfaces at EDRAM tiles of their own (a 32 bpp one 4 tiles, a 64 bpp one
+// 8), after the texture probe's (1500-1619): one draw a rectangle writes four targets (oC0-oC3) of four formats; the
+// k_32_FLOAT one is read back through a texture fetch into a k_16_16_16_16_FLOAT target; a D24S8 surface is read as
+// k_8_8_8_8 (its EDRAM words). Each resolved into the probe's memory, filled with the 0xEE marker by Build.
+constexpr uint32_t kRtTile8888 = 1700, kRtTile1010102 = 1704, kRtTileHalf4 = 1708, kRtTileFloat = 1716, kRtTileFetch = 1720,
+                   kRtTileDepth = 1728, kRtTileScratch = 1732;
+constexpr uint32_t kRtOffset8888 = 0xA0000, kRtOffset1010102 = 0xA4000, kRtOffsetHalf4 = 0xA8000, kRtOffsetFloat = 0xB0000,
+                   kRtOffsetFetch = 0xB4000, kRtOffsetDepth = 0xBC000;
 void WriteProbeTexture(uint8_t* base, uint32_t texture, uint32_t version);
 // hdr: the resolve rectangles (the HDR pass, then each bloom level) after the msaa bands'; the buildings' gain into
 // the HDR target, its resolve's exponent bias, and the tonemap's exposure and bloom weights.
@@ -534,6 +542,15 @@ City::City(const CityOptions& options) : options_(options) {
     t::PushAluVector(w, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kPSColor0), true, 0b1111, {1, true}, {1, true});
     ps_probe_[d] = t::BuildCfShader({t::CfAlloc(uc::AllocType::kPsColors, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 3, 0b0100)}, w);
   }
+  {
+    // oC0-oC3 = c4-c7 (Draw sets c0).
+    std::vector<uint32_t> w;
+    for (uint32_t i = 0; i < 4; ++i) {
+      t::PushAluVector(w, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kPSColor0) + i, true, 0b1111, {4 + i, false},
+                       {4 + i, false});
+    }
+    ps_mrt_ = t::BuildCfShader({t::CfAlloc(uc::AllocType::kPsColors, 0), t::CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 4, 0)}, w);
+  }
 }
 
 void City::Build(const CityMemory& m) const {
@@ -826,19 +843,21 @@ uint32_t ProbeExpected(uint32_t cell, const uint32_t versions[kProbeTextures], u
 // The probe's passes: the depth pass (the 16 rectangles of ProbeDepthLevel into a 64x64 k_24_8_FLOAT depth surface,
 // resolved as a k_24_8_FLOAT texture), then each cell drawn texel for pixel from its texture, point-sampled, and
 // resolved for City::CheckProbe.
+// The probe quad onto pixels [x0, x1) x [y0, y1) of a w x h target, at `depth`. D3D pixel centres (PA_SU_VTX_CNTL
+// pix_center 0) sit on whole window coordinates: the quad's edges half a pixel before them, as D3D titles draw 1:1,
+// so no pixel centre, nor a resolution-scaled host pixel's, lies on a quad's edge or a texel's.
+void ProbeRect(float x0, float y0, float x1, float y1, float w, float h, float depth, uint32_t out[kMatrixWords]) {
+  x0 -= 0.5f, y0 -= 0.5f, x1 -= 0.5f, y1 -= 0.5f;
+  Mat r;
+  r.m[0][0] = (x1 - x0) / w * 2, r.m[0][3] = x0 / w * 2 - 1;
+  r.m[1][1] = (y0 - y1) / h * 2, r.m[1][3] = 1 - y0 / h * 2;
+  r.m[2][3] = depth, r.m[3][3] = 1;
+  r.Store(out);
+}
+
 void ProbePass(Pm4& s, const CityMemory& m, const std::vector<uint32_t>& ps_constant, const std::vector<uint32_t> (&ps_probe)[3]) {
   const uint32_t tex = m.gpu_textures, g = m.gpu_geometry;
-  // The probe quad onto pixels [x0, x1) x [y0, y1) of a w x h target, at `depth`. D3D pixel centres (PA_SU_VTX_CNTL
-  // pix_center 0) sit on whole window coordinates: the quad's edges half a pixel before them, as D3D titles draw 1:1,
-  // so no pixel centre, nor a resolution-scaled host pixel's, lies on a quad's edge or a texel's.
-  auto rect = [](float x0, float y0, float x1, float y1, float w, float h, float depth, uint32_t out[kMatrixWords]) {
-    x0 -= 0.5f, y0 -= 0.5f, x1 -= 0.5f, y1 -= 0.5f;
-    Mat r;
-    r.m[0][0] = (x1 - x0) / w * 2, r.m[0][3] = x0 / w * 2 - 1;
-    r.m[1][1] = (y0 - y1) / h * 2, r.m[1][3] = 1 - y0 / h * 2;
-    r.m[2][3] = depth, r.m[3][3] = 1;
-    r.Store(out);
-  };
+  auto rect = ProbeRect;
   auto quad = [&] { s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (g + kProbeQuadVertices) | 3, 2u | (4 * kVertexFloats) << 2}); };
   uint32_t matrix[kMatrixWords];
   PassState(s, kGpuProbeSize, kGpuProbeSize, kProbeDepthPassColorTile, kProbeDepthPassDepthTile | 1u << 16, true);
@@ -891,6 +910,90 @@ void ProbePass(Pm4& s, const CityMemory& m, const std::vector<uint32_t>& ps_cons
   Resolve(s, g + kProbeRects + 32, tex + kProbeResolveOffset, kGpuProbeWidth, kGpuProbeHeight, false, 0, false);
 }
 
+// The render-target probe's values, by frame (`version`), rectangle (16 of 16x16 pixels in a 64x64 target) and channel.
+uint32_t RtByte(uint32_t version, uint32_t k, uint32_t c) { return Hash(version * 977 + k * 4 + c + 0x51) & 255; }
+uint32_t RtTen(uint32_t version, uint32_t k, uint32_t c) { return Hash(version * 977 + k * 4 + c + 0x77) & (c == 3 ? 3 : 1023); }
+// A half float with an exponent of 1-30 (no denormal, infinity or NaN): exact as a float, and back.
+uint16_t RtHalf(uint32_t version, uint32_t k, uint32_t c) {
+  const uint32_t h = Hash(version * 977 + k * 4 + c + 0x99);
+  return uint16_t((h & 0x83FF) | (1 + ((h >> 10) & 0x1F) % 30) << 10);
+}
+float HalfToFloat(uint16_t h) {
+  const float magnitude = std::ldexp(float((h & 0x3FF) | 0x400), int((h >> 10) & 0x1F) - 25);
+  return h & 0x8000 ? -magnitude : magnitude;
+}
+float RtDepth(uint32_t k) { return float(k + 1) / 17.0f; }
+uint32_t RtRect(uint32_t x, uint32_t y) { return (y / 16) * 4 + x / 16; }
+
+void RtResolve(Pm4& s, uint32_t rect, uint32_t source, uint32_t dest, uint32_t dest_info) {
+  s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+  s.Put({Type0(0x2318, 4), source, dest, kGpuProbeSize | kGpuProbeSize << 16, dest_info});
+  s.Reg(0x2208, 6);
+  s.Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 8});
+  s.Reg(0x2208, 4);
+}
+
+void RtPass(Pm4& s, const CityMemory& m, uint32_t version, const std::vector<uint32_t>& ps_constant,
+            const std::vector<uint32_t>& ps_fetch, const std::vector<uint32_t>& ps_mrt) {
+  const uint32_t tex = m.gpu_textures, g = m.gpu_geometry, rect64 = g + kProbeRects;
+  const float size = float(kGpuProbeSize);
+  uint32_t matrix[kMatrixWords];
+  auto quad = [&] { s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (g + kProbeQuadVertices) | 3, 2u | (4 * kVertexFloats) << 2}); };
+  // Four targets: RB_COLOR_INFO and RB_COLOR1-3_INFO (format << 16 | tile), a write mask nibble each.
+  PassState(s, kGpuProbeSize, kGpuProbeSize, kRtTile8888, kRtTileScratch, false);
+  s.Put({Type0(0x2003, 3), 2u << 16 | kRtTile1010102, 7u << 16 | kRtTileHalf4, 14u << 16 | kRtTileFloat});
+  s.Reg(0x2104, 0xFFFF);
+  quad();
+  s.Shader(1, ps_mrt);
+  for (uint32_t k = 0; k < 16; ++k) {
+    // c4: k_8_8_8_8, c5: k_2_10_10_10, c6: k_16_16_16_16_FLOAT, c7: k_32_FLOAT (red).
+    float c[16];
+    for (uint32_t i = 0; i < 4; ++i) {
+      c[i] = float(RtByte(version, k, i)) / 255.0f;
+      c[4 + i] = float(RtTen(version, k, i)) / (i == 3 ? 3.0f : 1023.0f);
+      c[8 + i] = HalfToFloat(RtHalf(version, k, i));
+      c[12 + i] = i == 0 ? HalfToFloat(RtHalf(version, k, 4)) : 0.0f;
+    }
+    s.Put({Type3(pm4::SET_CONSTANT, 17), 0u << 16 | 1040});
+    for (float v : c) s.Put({Bits(v)});
+    const float x0 = float(16 * (k % 4)), y0 = float(16 * (k / 4));
+    ProbeRect(x0, y0, x0 + 16, y0 + 16, size, size, 0, matrix);
+    Draw(s, matrix, 0, g + kProbeQuadIndices, 6);
+  }
+  s.Reg(0x2104, 0xF);
+  // Each target resolved (RB_COPY_CONTROL copy_src_select): endian 8-in-32 for 32 bpp, 8-in-16 for the halves.
+  RtResolve(s, rect64, 0, tex + kRtOffset8888, 2u | 6u << 7);
+  RtResolve(s, rect64, 1, tex + kRtOffset1010102, 2u | 7u << 7);
+  RtResolve(s, rect64, 2, tex + kRtOffsetHalf4, 1u | 32u << 7);
+  RtResolve(s, rect64, 3, tex + kRtOffsetFloat, 2u | 36u << 7);
+  s.Put({Type0(0x2003, 3), 0u, 0u, 0u});
+  // The k_32_FLOAT resolve fetched as a texture (point, x001), into a k_16_16_16_16_FLOAT target, resolved.
+  PassState(s, kGpuProbeSize, kGpuProbeSize, 7u << 16 | kRtTileFetch, kRtTileScratch, false);
+  quad();
+  s.Shader(1, ps_fetch);
+  s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 16 | (kGpuProbeSize / 32) << 22 | 1u << 31,
+         36u | 2u << 6 | (tex + kRtOffsetFloat), (kGpuProbeSize - 1) | (kGpuProbeSize - 1) << 13, (0u | 4u << 3 | 4u << 6 | 5u << 9) << 1,
+         0, 1u << 9});
+  s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1028, Bits(0), Bits(0), Bits(0), Bits(0)});
+  ProbeRect(0, 0, size, size, size, size, 0, matrix);
+  Draw(s, matrix, 0x0000FFFF, g + kProbeQuadIndices, 6, false, 1.0f, 0.0f);  // c0 (1, 1, 0, 0)
+  RtResolve(s, rect64, 0, tex + kRtOffsetFetch, 1u | 32u << 7);
+  // A D24S8 surface drawn (16 depths, no colour), then its EDRAM read as a k_8_8_8_8 target's and resolved.
+  PassState(s, kGpuProbeSize, kGpuProbeSize, kRtTileScratch, kRtTileDepth, true);
+  s.Reg(0x2200, 1u << 1 | 1u << 2 | 7u << 4);  // z always, written
+  s.Reg(0x2104, 0);
+  quad();
+  s.Shader(1, ps_constant);
+  for (uint32_t k = 0; k < 16; ++k) {
+    const float x0 = float(16 * (k % 4)), y0 = float(16 * (k / 4));
+    ProbeRect(x0, y0, x0 + 16, y0 + 16, size, size, RtDepth(k), matrix);
+    Draw(s, matrix, 0, g + kProbeQuadIndices, 6);
+  }
+  s.Reg(0x2104, 0xF);
+  s.Reg(0x2001, kRtTileDepth);
+  RtResolve(s, rect64, 0, tex + kRtOffsetDepth, 2u | 6u << 7);
+}
+
 }  // namespace
 
 uint32_t City::CheckProbe(const CityMemory& m, uint32_t last_frame, uint32_t wrong[kGpuProbeCells]) const {
@@ -911,6 +1014,45 @@ uint32_t City::CheckProbe(const CityMemory& m, uint32_t last_frame, uint32_t wro
             break;
           }
         }
+      }
+    }
+    total += wrong[cell];
+  }
+  return total;
+}
+
+uint32_t City::CheckRt(const CityMemory& m, uint32_t last_frame, uint32_t wrong[kGpuRtCells]) const {
+  const uint8_t* base = m.physical + m.gpu_textures;
+  uint32_t total = 0;
+  for (uint32_t cell = 0; cell < kGpuRtCells; ++cell) {
+    wrong[cell] = 0;
+    for (uint32_t y = 0; y < kGpuProbeSize; ++y) {
+      for (uint32_t x = 0; x < kGpuProbeSize; ++x) {
+        const uint32_t k = RtRect(x, y);
+        const int32_t t32 = gfx::vk::TiledOffset2D(int32_t(x), int32_t(y), kGpuProbeSize, 2);
+        const int32_t t64 = gfx::vk::TiledOffset2D(int32_t(x), int32_t(y), kGpuProbeSize, 3);
+        bool right = true;
+        if (cell == 0) {
+          uint32_t want = 0;
+          for (uint32_t c = 0; c < 4; ++c) want |= RtByte(last_frame, k, c) << (8 * c);
+          right = LoadBe32(base + kRtOffset8888 + t32) == want;
+        } else if (cell == 1) {
+          const uint32_t want = RtTen(last_frame, k, 0) | RtTen(last_frame, k, 1) << 10 | RtTen(last_frame, k, 2) << 20 |
+                                RtTen(last_frame, k, 3) << 30;
+          right = LoadBe32(base + kRtOffset1010102 + t32) == want;
+        } else if (cell == 2 || cell == 3) {
+          const uint8_t* p = base + (cell == 2 ? kRtOffsetHalf4 : kRtOffsetFetch) + t64;
+          for (uint32_t c = 0; c < 4; ++c) {
+            const uint16_t want = cell == 2 ? RtHalf(last_frame, k, c) : c == 0 ? RtHalf(last_frame, k, 4) : c == 3 ? 0x3C00 : 0;
+            right = right && uint16_t(p[2 * c] << 8 | p[2 * c + 1]) == want;
+          }
+        } else {
+          // The EDRAM word: 24-bit depth << 8 | stencil (never written), within one unit of the depth.
+          const uint32_t got = LoadBe32(base + kRtOffsetDepth + t32) >> 8;
+          const uint32_t want = uint32_t(std::lround(double(RtDepth(k)) * 16777215.0));
+          right = (got > want ? got - want : want - got) <= 1;
+        }
+        wrong[cell] += !right;
       }
     }
     total += wrong[cell];
@@ -982,7 +1124,7 @@ uint32_t City::BloomBytes(uint32_t level) {
 }
 
 uint32_t City::MaxFrameDwords() const {
-  const uint32_t one_pass = (2 * options_.objects + 8) * 40 + 8192 + (options_.hdr ? 2048 : 0) + (options_.gpu ? 4096 : 0);
+  const uint32_t one_pass = (2 * options_.objects + 8) * 40 + 8192 + (options_.hdr ? 2048 : 0) + (options_.gpu ? 6144 : 0);
   return options_.samples > 1 ? one_pass + (options_.objects + 8) * 48 * Bands() : one_pass;
 }
 
@@ -1025,6 +1167,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     for (const std::vector<uint32_t>* shader : {&vs_, &ps_tint_, &ps_plain_, &ps_constant_}) s.Place(*shader);
     for (const std::vector<uint32_t>& shader : vs_gpu_) s.Place(shader);
     for (const std::vector<uint32_t>& shader : ps_probe_) s.Place(shader);
+    s.Place(ps_mrt_);
     s.Put({Type3(pm4::INVALIDATE_STATE, 1), 0});
     s.Put({Type3(pm4::SET_BIN_SELECT_LO, 1), 0xFFFFFFFF});
     s.Put({Type3(pm4::SET_BIN_SELECT_HI, 1), 0xFFFFFFFF});
@@ -1049,7 +1192,7 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     }
   }
   Resolve(s, m.rects + 32, m.minimap, kMinimapSize, kMinimapSize, false, 0xFF402010);
-  if (options_.gpu) ProbePass(s, m, ps_constant_, ps_probe_);
+  if (options_.gpu) ProbePass(s, m, ps_constant_, ps_probe_), RtPass(s, m, frame, ps_constant_, ps_probe_[0], ps_mrt_);
   // The main view: ground, buildings by texture, the billboard showing the minimap; resolved to the front buffer.
   const uint32_t width = options_.width, height = options_.height;
   if (options_.samples > 1) {

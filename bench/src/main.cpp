@@ -230,11 +230,12 @@ int main(int argc, char** argv) {
                     height == title.city.height * frame_scale;
   uint32_t gpu_fence = 0;
   if (title.city.gpu) std::memcpy(&gpu_fence, space.physical() + result.gpu_fence, 4), gpu_fence = _byteswap_ulong(gpu_fence);
-  uint32_t probe_wrong[kGpuProbeCells] = {}, probe_total = 0;
+  uint32_t probe_wrong[kGpuProbeCells] = {}, probe_total = 0, rt_wrong[kGpuRtCells] = {}, rt_total = 0;
   if (title.city.gpu) {
     CityMemory probe;
     probe.physical = space.physical(), probe.gpu_textures = result.gpu_textures;
     probe_total = City(title.city).CheckProbe(probe, title.frames - 1, probe_wrong);
+    rt_total = City(title.city).CheckRt(probe, title.frames - 1, rt_wrong);
   }
   gpu.Stop();
   if (!screenshot.empty() && read) std::printf("any360_bench: last frame %s %s\n", SavePng(screenshot, width, height, pixels) ? "written to" : "not written to", screenshot.c_str());
@@ -553,6 +554,11 @@ int main(int argc, char** argv) {
     for (uint32_t cell = 0; cell < kGpuProbeCells; ++cell) cells += (cell ? " " : "") + std::to_string(probe_wrong[cell]);
     expect(probe_total == 0, "the texture probe shows every texel as its texture holds it (k_8, k_5_6_5, k_16_16, DXT2_3, "
                              "DXN, the k_24_8_FLOAT depth resolve, cube faces 0-5, 3D slices 0-3; texels wrong: " + cells + ")");
+    std::string rt_cells;
+    for (uint32_t cell = 0; cell < kGpuRtCells; ++cell) rt_cells += (cell ? " " : "") + std::to_string(rt_wrong[cell]);
+    expect(rt_total == 0, "the render-target probe shows every texel as drawn (one draw into k_8_8_8_8, k_2_10_10_10, "
+                          "k_16_16_16_16_FLOAT and k_32_FLOAT targets, the last fetched as a texture; D24S8 read as "
+                          "k_8_8_8_8; texels wrong: " + rt_cells + ")");
   }
   if (title.city.records || title.city.gpu) {
     // The same frame as the city's PM4: its expected picture, beside this file.
