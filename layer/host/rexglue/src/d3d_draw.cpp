@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "any360/host/d3d_draw.h"
 
 #include <rex/cvar.h>
@@ -127,6 +128,17 @@ void CheckTileList(const any360::xdk::Memory& m, uint32_t device) {
                  Describe(blocks));
   }
   g_tile_list.m = &m, g_tile_list.device = device, g_tile_list.head = head, g_tile_list.blocks = std::move(blocks);
+}
+
+void CursorPastLimit(int line, uint32_t cursor, uint32_t limit, uint32_t room) {
+  if (!REXCVAR_GET(any360_d3d_check_tile_lists)) return;
+  static std::mutex mutex;
+  static std::vector<int> seen;
+  std::lock_guard lock(mutex);
+  if (std::find(seen.begin(), seen.end(), line) != seen.end() || seen.size() >= 64) return;
+  seen.push_back(line);
+  REXLOG_ERROR("Any360 cursor past the segment's limit: d3d_draw.h:{} cursor {} limit {} room {}", line, Hex(cursor),
+               Hex(limit), Hex(room));
 }
 
 void CheckTileListAgain(const char* where) {

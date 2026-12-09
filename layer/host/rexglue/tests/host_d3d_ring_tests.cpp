@@ -411,6 +411,37 @@ void TestSegmentEndFitsReserve() {
   CHECK(std::byteswap(w[0]) == 0xC0003B00u && std::byteswap(w[9]) == 7u && w[10] == 0);
 }
 
+// Room before a native writer's words. As PM4 the runtime's test (+56); as records kRecordsRoom bytes before the limit
+// (+52). The segment the first make-room opens at the command buffer's end (its limit B7AA0040, the swap's 4 bytes past
+// it on Windows) is shorter than that, so room is made again, from the command buffer's start.
+uint32_t g_room_calls = 0;
+void FakeMakeRoom(PPCContext& ctx, uint8_t* base) {
+  uint8_t* d = base + ctx.r3.u32;
+  const uint32_t cursor = ++g_room_calls == 1 ? 0xD7A9FFE0u : 0xD73A0080u;
+  const uint32_t limit = g_room_calls == 1 ? 0xD7AA0040u : 0xD73B0000u;
+  Set32(d + 48, cursor), Set32(d + 52, limit), Set32(d + 56, limit - 160);
+  ctx.r3.u64 = cursor;
+}
+void TestRoomAtCommandBufferEnd() {
+  const any360::xdk::Memory m{g_arena.data() - 0xD0000000u, 0};
+  const uint32_t device = 0xD0100000u;
+  uint8_t* d = m.Host(device);
+  std::memset(d, 0, 64);
+  Set32(d + 48, 0xD7A9FE00u), Set32(d + 52, 0xD7A9FF00u), Set32(d + 56, 0xD7A9FF00u - 160);
+  CHECK(draw::detail::RoomLimit(d, false) == 0xD7A9FF00u - 160);
+  CHECK(draw::detail::RoomLimit(d, true) == 0xD7A9FF00u - draw::detail::kRecordsRoom);
+  PPCContext ctx{};
+  g_room_calls = 0;
+  CHECK(draw::detail::MakeRoom(ctx, m.base, d, device, false, &FakeMakeRoom, 0xD7A9FE00u) == 0xD7A9FE00u && g_room_calls == 0);
+  const uint32_t cursor = draw::detail::MakeRoom(ctx, m.base, d, device, true, &FakeMakeRoom, 0xD7A9FE00u);
+  CHECK(g_room_calls == 2 && cursor == 0xD73A0080u);
+  CHECK(uint64_t(cursor) + draw::detail::kRecordsRoom <= At32(d + 52));
+  g_room_calls = 0;
+  Set32(d + 52, 0xD7AA0040u), Set32(d + 56, 0xD7AA0040u - 160);
+  CHECK(draw::detail::MakeRoom(ctx, m.base, d, device, false, &FakeMakeRoom, 0xD7AA0040u - 100) == 0xD7A9FFE0u &&
+        g_room_calls == 1);
+}
+
 void TestUnknownFields() {
   const any360::xdk::Memory& m = hx::g_memory;
   for (int field = 0; field < 3; ++field) {
@@ -447,6 +478,7 @@ int main() {
   TestOcclusionBinMask();
   TestTileListCheck();
   TestSegmentEndFitsReserve();
+  TestRoomAtCommandBufferEnd();
   any360::sys::Graphics().SetBackend(nullptr);
   std::printf("host_d3d_ring_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

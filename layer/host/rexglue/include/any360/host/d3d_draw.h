@@ -98,6 +98,9 @@ bool NativeDraws();
 void CheckTileList(const any360::xdk::Memory& m, uint32_t device);
 void CheckTileListAgain(const char* where);
 std::vector<std::string> TileListNotes();
+// With any360_d3d_check_tile_lists on: a native writer that leaves the cursor past the segment's limit (+52), logged
+// once a source line with the device's cursor words.
+void CursorPastLimit(int line, uint32_t cursor, uint32_t limit, uint32_t room);
 bool DrawRecords();
 bool DirectSubmit();  // any360_direct_submit (d3d_draw.cpp)
 bool NativeSegments();  // any360_native_segments (d3d_draw.cpp)
@@ -124,6 +127,26 @@ inline uint64_t Call(PPCContext& ctx, uint8_t* base, GuestFunction f, uint64_t r
   return ctx.r3.u64;
 }
 inline uint32_t GpuAddress(uint32_t cpu, uint32_t low) { return (((cpu >> 20) + 512) & 0x1000u) + (cpu & low); }
+// The cursor past which a native writer makes room first (the runtime's test, +56). Records are longer than the
+// runtime's packets: as records, room is made once fewer than kRecordsRoom bytes are left before the limit (+52),
+// the most a native writer puts down between two of these tests.
+inline constexpr uint32_t kRecordsRoom = 512;
+inline uint32_t RoomLimit(const uint8_t* d, bool records) {
+  const uint32_t test = At32(d + 56), limit = At32(d + 52);
+  return records && limit - kRecordsRoom < test ? limit - kRecordsRoom : test;
+}
+// The cursor once room is made (the title's make-room, r3 the device, r3 back the cursor) as RoomLimit says. A segment
+// opened at the command buffer's end can be shorter than kRecordsRoom: as records room is made again, and the next one
+// starts at the command buffer's start. As PM4 the runtime's one call.
+inline uint32_t MakeRoom(PPCContext& ctx, uint8_t* base, const uint8_t* d, uint32_t device, bool records,
+                         GuestFunction make_room, uint32_t cursor) {
+  for (int i = 0; i < (records ? 2 : 1) && cursor > RoomLimit(d, records); ++i) cursor = uint32_t(Call(ctx, base, make_room, device));
+  return cursor;
+}
+inline void SetCursor(uint8_t* d, uint32_t cursor, int line) {
+  Set32(d + 48, cursor);
+  if (cursor > At32(d + 52)) CursorPastLimit(line, cursor, At32(d + 52), At32(d + 56));
+}
 }  // namespace detail
 
 // The device's dirty groups as the draws flush them (Crackdown's runtime; offsets in the device): each group's
@@ -220,7 +243,7 @@ inline bool DrawIndexed(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
   const uint8_t* decl = m.Host(declaration);
   for (;;) {
     uint32_t cursor = At32(d + 48);
-    if (cursor > At32(d + 56)) cursor = uint32_t(Call(ctx, base, rt.make_room, device));
+    if (cursor > RoomLimit(d, records)) cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
     const uint32_t drawn = DrawnNow(m, split_at, count);
     const uint32_t decl0 = At32(decl), index_base = At32(decl + 24);
     uint32_t initiator = (drawn << 16) | (uint32_t(primitive) & 0x3F);
@@ -242,7 +265,7 @@ inline bool DrawIndexed(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
       Set32(out + 8, 0xC0032201u), Set32(out + 12, QueryWord(d)), Set32(out + 16, initiator), Set32(out + 20, address);
       Set32(out + 24, size);
     }
-    Set32(d + 48, cursor + 28);
+    detail::SetCursor(d, cursor + 28, __LINE__);
     const uint32_t left = count - drawn;
     if (left == 0) break;
     const uint32_t overlap = At32(m.Host(split_at + 4));
@@ -269,7 +292,7 @@ inline bool DrawVertices(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   FlushDirtyState(ctx, base, m, device);
   for (;;) {
     uint32_t cursor = At32(d + 48);
-    if (cursor > At32(d + 56)) cursor = uint32_t(Call(ctx, base, rt.make_room, device));
+    if (cursor > RoomLimit(d, records)) cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
     const uint32_t drawn = DrawnNow(m, split_at, count);
     const uint32_t initiator = (drawn << 16) | (uint32_t(primitive) & 0x3F) | 0x80;  // auto indices
     uint8_t* out = m.Host(cursor + 4);
@@ -281,7 +304,7 @@ inline bool DrawVertices(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     } else {
       Set32(out + 8, 0xC0012201u), Set32(out + 12, QueryWord(d)), Set32(out + 16, initiator);
     }
-    Set32(d + 48, cursor + 20);
+    detail::SetCursor(d, cursor + 20, __LINE__);
     const uint32_t left = count - drawn;
     if (left == 0) break;
     const uint32_t overlap = At32(m.Host(split_at + 4));
@@ -345,14 +368,13 @@ inline bool BeginVertices(PPCContext& ctx, uint8_t* base, const any360::xdk::Mem
   const uint8_t saved = SetBeginStride(d, stride);
   ctx.r1.u64 = caller_r1 - 176;
   FlushDirtyState(ctx, base, m, device);
-  const uint32_t limit = At32(d + 56);
   uint32_t cursor = At32(d + 48);
   d[12248] = saved;
-  if (cursor > limit) cursor = uint32_t(Call(ctx, base, rt.make_room, device));
+  cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
   const uint32_t vertices = uint32_t(Call(ctx, base, rt.allocate, device, dwords, 16));
   ctx.r1.u64 = caller_r1;
   if (!vertices) {
-    Set32(d + 48, cursor);
+    detail::SetCursor(d, cursor, __LINE__);
     ctx.r3.u64 = 0;
     return true;
   }
@@ -396,15 +418,14 @@ inline bool BeginIndexedVertices(PPCContext& ctx, uint8_t* base, const any360::x
   const uint8_t saved = SetBeginStride(d, stride);
   ctx.r1.u64 = caller_r1 - 240;
   FlushDirtyState(ctx, base, m, device);
-  const uint32_t limit = At32(d + 56);
   uint32_t cursor = At32(d + 48);
   d[12248] = saved;
-  if (cursor > limit) cursor = uint32_t(Call(ctx, base, rt.make_room, device));
+  cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
   const uint32_t vertices = uint32_t(Call(ctx, base, rt.allocate, device, vertex_dwords, 16));
   const uint32_t index_block = uint32_t(Call(ctx, base, rt.allocate, device, index_dwords, 16));
   ctx.r1.u64 = caller_r1;
   if (!vertices || !index_block) {
-    Set32(d + 48, cursor);
+    detail::SetCursor(d, cursor, __LINE__);
     Set32(m.Host(index_out), 0), Set32(m.Host(vertex_out), 0);
     ctx.r3.s64 = int32_t(0x8007000Eu);
     return true;
@@ -463,13 +484,13 @@ inline bool SetPredication(PPCContext& ctx, uint8_t* base, const any360::xdk::Me
     Set32(d + 12436, 1);
     d[10812] &= 0xFD;
   }
-  const uint32_t limit = At32(d + 56);
+  const uint32_t limit = RoomLimit(d, records);
   uint32_t cursor = At32(d + 48);
   Set32(d + 12432, 0), Set32(d + 10804, tiles), Set32(d + 10808, 0);
   if (cursor > limit) {
     const uint32_t caller_r1 = ctx.r1.u32;
     ctx.r1.u64 = caller_r1 - 96;
-    cursor = uint32_t(Call(ctx, base, rt.make_room, device));
+    cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
     ctx.r1.u64 = caller_r1;
   }
   uint8_t* out = m.Host(cursor + 4);
@@ -477,10 +498,10 @@ inline bool SetPredication(PPCContext& ctx, uint8_t* base, const any360::xdk::Me
     Set32(out, record::Header(record::kBinsWords));
     const uint32_t words[2] = {record::KindWord(record::kBins, 0), At32(d + 12428)};
     std::memcpy(out + 4, words, 8);
-    Set32(d + 48, cursor + 12);
+    detail::SetCursor(d, cursor + 12, __LINE__);
   } else {
     Set32(out, 0xC0006000u), Set32(out + 4, At32(d + 12428));
-    Set32(d + 48, cursor + 8);
+    detail::SetCursor(d, cursor + 8, __LINE__);
   }
   return true;
 }
@@ -666,7 +687,7 @@ inline bool AlignedUploadFits(const uint8_t* d, uint64_t mask, const AlignedUplo
     const uint64_t data = uint64_t(run) * u.words;
     if (records) {
       at += 8 + 4 * data;
-      if (at >= end) return false;
+      if (4 * uint64_t(u.extra) + at >= end) return false;
     } else {
       if (4 * (data + u.extra) + at >= end) return false;  // the runtime's own test, before its pad
       at += (at & 7) + 4 + 4 * data;
@@ -719,7 +740,7 @@ inline bool FlushFetchConstants(PPCContext& ctx, const any360::xdk::Memory& m, b
   Out out{m, cursor, records};
   WriteAlignedUpload(m, d, ctx.r4.u64, upload, out);
   out.Registers(0x5000, {0, 0x00025000u, 0});
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   return true;
 }
 // sub_826C5BC0 (the draws' wait group): r3 device, r4 its dirty bits. VGT 0x2007 from the device, the copy registers
@@ -731,7 +752,7 @@ inline bool FlushWaitGroup(PPCContext& ctx, const any360::xdk::Memory& m, bool r
   if (!any360::xdk::IsPlainMemory(device, 16384)) return false;
   uint8_t* d = m.Host(device);
   const uint32_t cursor = At32(d + 48);
-  if (cursor > At32(d + 56)) return false;
+  if (cursor > RoomLimit(d, records)) return false;
   // Everything checked before anything is written: the fixed packets (13 dwords as PM4, 17 as records), then the runs.
   const AlignedUpload upload{4, 0x2388, 10144, 1};
   uint32_t final_cursor = 0;
@@ -742,7 +763,7 @@ inline bool FlushWaitGroup(PPCContext& ctx, const any360::xdk::Memory& m, bool r
   out.Registers(0x2007, {At32(d + 10268)}), out.Registers(0xA31, {0x10000}), out.Registers(0xA2F, {0, 4096});
   out.Wait(3, 2609, 0, 0x80000000u, 8);
   WriteAlignedUpload(m, d, ctx.r4.u64, upload, out);
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   return true;
 }
 inline void FlushFetchConstantsOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -771,7 +792,7 @@ inline bool FlushState(PPCContext& ctx, const any360::xdk::Memory& m, bool recor
   const uint32_t device = ctx.r3.u32;
   if (!any360::xdk::IsPlainMemory(device, 16384)) return false;
   uint8_t* d = m.Host(device);
-  const uint32_t cursor = At32(d + 48), limit = At32(d + 56);
+  const uint32_t cursor = At32(d + 48), limit = RoomLimit(d, records);
   if (cursor > limit) return false;
   uint64_t bits = ctx.r4.u64;
   const uint32_t value = ctx.r5.u32;
@@ -842,7 +863,7 @@ inline bool FlushState(PPCContext& ctx, const any360::xdk::Memory& m, bool recor
     if (again_2104 != ~0u) out.ContextConstant(0x104, again_2104);
     out.Bins(0, At32(d + 12428)), out.Bins(1, At32(d + 12432));
   }
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   ctx.r3.u64 = bits;
   return true;
 }
@@ -864,7 +885,7 @@ inline bool QueryOcclusion(PPCContext& ctx, const any360::xdk::Memory& m, bool r
   if (!IsPlainMemory(device, 16384) || !IsPlainMemory(query, 148)) return false;
   uint8_t* d = m.Host(device);
   const uint8_t* q = m.Host(query);
-  const uint32_t cursor = At32(d + 48), limit = At32(d + 56), tiles = At32(q + 144);
+  const uint32_t cursor = At32(d + 48), limit = RoomLimit(d, records), tiles = At32(q + 144);
   if (cursor > limit || tiles > 16 || (tiles > 1 && !IsPlainMemory(query + 24, 4 * tiles))) return false;
   const uint32_t per_tile = records ? 6 : 5, most = 4 * (32 + per_tile * tiles);
   if (tiles > 1 && uint64_t(cursor) + 4 * ((records ? 3 : 2) + 4 + per_tile * tiles) > limit) return false;
@@ -880,7 +901,7 @@ inline bool QueryOcclusion(PPCContext& ctx, const any360::xdk::Memory& m, bool r
     out.Bins(0, At32(d + 12428)), out.Bins(1, At32(d + 12432));
   }
   out.Event(0x5B, {21});
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   Set64(d + 16, At64(d + 16) | 8 | uint64_t(1) << 57 | uint64_t(1) << 56);
   Set64(d + 32, At64(d + 32) | 0x2000);
   return true;
@@ -973,7 +994,7 @@ inline bool ConstantList(PPCContext& ctx, const any360::xdk::Memory& m, bool rec
     return false;
   Out out{m, cursor, records};
   WriteConstantList(m, ctx.r4.u32, ctx.r5.u32, out);
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   return true;
 }
 inline void ConstantListOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -1301,7 +1322,7 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   if (!g_runtime.constant_list || !IsPlainMemory(device, 16384)) return false;
   uint8_t* d = m.Host(device);
   const auto R = [&](uint32_t a) { return At32(m.Host(a)); };
-  const uint32_t cursor = At32(d + 48), limit = At32(d + 56);
+  const uint32_t cursor = At32(d + 48), limit = RoomLimit(d, records);
   if (cursor > limit) return false;
   uint64_t bits = ctx.r4.u64;
   const uint32_t vs = At32(d + 12416), ps = At32(d + 12412);
@@ -1387,13 +1408,13 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
 
   Out out{m, cursor, records};
   const auto constant_list = [&](uint32_t part, uint32_t data) {
-    Set32(d + 48, out.cursor);
+    detail::SetCursor(d, out.cursor, __LINE__);
     Call(ctx, base, g_runtime.constant_list, device, part, data);
     out.cursor = At32(d + 48);
   };
   if (bits & 0x20000) UpdateShaderControl(m, d, out), bits |= 0x100;
   if (!vs) {
-    Set32(d + 48, out.cursor);
+    detail::SetCursor(d, out.cursor, __LINE__);
     ctx.r3.u64 = bits;
     return true;
   }
@@ -1499,7 +1520,7 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   } else if (vertex_load != kNone) {
     load(vertex_load, false);
   }
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   ctx.r3.u64 = bits;
   return true;
 }
@@ -1573,23 +1594,22 @@ inline bool Clear(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, 
     Call(ctx, base, rt.upload_words, device, misc << 26, 8960, device + 10552),
         Set64(d + 32, At64(d + 32) & ~0x0000003FFFFFFFFFull);
   const auto room = [&] {
-    const uint32_t cursor = At32(d + 48);
-    return cursor > At32(d + 56) ? uint32_t(Call(ctx, base, rt.make_room, device)) : cursor;
+    return MakeRoom(ctx, base, d, device, records, rt.make_room, At32(d + 48));
   };
   // The bin mask, an invalidation, the clear's vertex shader.
   Out out{m, room(), records};
   out.Bins(0, At32(d + 12428)), out.Invalidate(768), out.Shader(0, rt.clear_vertex_shader, 27);
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   // Its pixel shader, and VGT 0x2180-0x2181.
   out.cursor = room();
   out.Shader(1, rt.clear_pixel_shader, 9), out.Registers(0x2180, {0x10010001u, 0});
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   // The state of a clear.
   out.cursor = room();
   WriteClearState(out);
   Set64(d + 16, At64(d + 16) | (uint64_t(1) << 41) | (uint64_t(1) << 40) | (uint64_t(1) << 44) | 0xE0 | 0x180000);
   Set64(d + 32, At64(d + 32) | 0x80000);
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   const auto clear_target = [&](uint32_t target) {
     Set32(m.Host(frame + 92), stencil);
     // The rect as the runtime holds it: words loaded, zero-extended.
@@ -1603,7 +1623,7 @@ inline bool Clear(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, 
   } else {
     out.cursor = room();
     out.Registers(0x2104, {0xFFFF}), out.Registers(0x2202, {0}), out.Registers(0x2201, {0x00010001u});
-    Set32(d + 48, out.cursor);
+    detail::SetCursor(d, out.cursor, __LINE__);
     Set64(d + 16, At64(d + 16) | (uint64_t(1) << 37) | 512 | 1024);
     for (uint32_t target = 0; target < 4; ++target) {
       if (!((1u << target) & flags) || !At32(d + 12160 + 4 * target)) continue;
@@ -1647,10 +1667,10 @@ inline void ClearRects(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
       std::bit_cast<float>(At32(m.Host((At32(d + 10560) & 1) ? rt.clear_default_color : rt.resolve_offset_float)));
   ctx.r1.u64 = frame;
   uint32_t cursor = At32(d + 48);
-  if (cursor > At32(d + 56)) cursor = uint32_t(Call(ctx, base, rt.make_room, device));
+  if (cursor > RoomLimit(d, records)) cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
   const uint32_t block = uint32_t(Call(ctx, base, rt.allocate, device, 21 * count, 4));
   if (!block) {
-    Set32(d + 48, cursor);
+    detail::SetCursor(d, cursor, __LINE__);
     return;
   }
   // The color loaded and stored as floats (lfs, stfs): a signaling NaN comes out quiet, as the title's code makes it.
@@ -1680,7 +1700,7 @@ inline void ClearRects(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
   out.Registers(0x2200, {value_2200});
   out.Registers(0x2208, {value_2208});
   out.AutoDraw(((count * 0x30000u) & 0xFFFF0000u) | 0x88, true);
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   Set64(d + 24, At64(d + 24) | 0x80000000u);
   Set64(d + 16, At64(d + 16) | uint64_t(1) << 57 | uint64_t(1) << 56 | 2048 | 8);
   Set64(d + 32, At64(d + 32) | uint64_t(1) << 36);
@@ -1763,8 +1783,7 @@ inline bool ClearTarget(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
   ctx.r1.u64 = frame;
   const auto room = [&] {
     ctx.r1.u64 = frame;
-    const uint32_t cursor = At32(d + 48);
-    return cursor > At32(d + 56) ? uint32_t(Call(ctx, base, rt.make_room, device)) : cursor;
+    return MakeRoom(ctx, base, d, device, records, rt.make_room, At32(d + 48));
   };
   uint32_t state = At32(d + 10432) & 0xFFFFFFF0u, edges_2200 = 0;
   if (flags & 0x10) edges_2200 = 118, state |= 1;
@@ -1772,7 +1791,7 @@ inline bool ClearTarget(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
     edges_2200 |= 0x8701, state |= 4;
     Out out{m, room(), records};
     out.Registers(0x210D, {0x00FF0000u | (At32(m.Host(entry + 92)) & 0xFF)});
-    Set32(d + 48, out.cursor);
+    detail::SetCursor(d, out.cursor, __LINE__);
     Set64(d + 16, At64(d + 16) | 0x10000000u);
   }
   ctx.r1.u64 = frame;
@@ -1796,7 +1815,7 @@ inline bool ClearTarget(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
     a.inner_2200 = 0x8777, a.inner_2208 = 5;
     Set64(d + 16, At64(d + 16) | 256 | uint64_t(1) << 55 | 0x10000000u);
   }
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   const uint32_t draw_frame = frame - 288;
   if (!(d[10812] & 0x20)) {
     ClearDraw(ctx, base, m, records, draw_frame, device, x1, y1, x2, y2, a);
@@ -1808,7 +1827,7 @@ inline bool ClearTarget(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
     if (clearing) {
       Out first{m, room(), records};
       first.Bins(0, bins & 0x15555555u);
-      Set32(d + 48, first.cursor);
+      detail::SetCursor(d, first.cursor, __LINE__);
       const uint32_t shifted = (control & 0x3FFFFu) | (At32(d + 12892) << 18);
       ClearDrawArguments whole = a;
       whole.control = (shifted & 0xFFFFC000u) | (At32(d + 12896) & 0x3FFFu);
@@ -1826,7 +1845,7 @@ inline bool ClearTarget(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
     if (tx1 >= tx2 || ty1 >= ty2 || !mask) continue;
     Out tile{m, room(), records};
     tile.Bins(0, mask);
-    Set32(d + 48, tile.cursor);
+    detail::SetCursor(d, tile.cursor, __LINE__);
     const int32_t ox = int32_t(At32(d + 12712 + 8 * i)), oy = int32_t(At32(d + 12716 + 8 * i));
     ClearDraw(ctx, base, m, records, draw_frame, device, tx1 - ox, ty1 - oy, tx2 - ox, ty2 - oy, a);
   }
@@ -1892,8 +1911,7 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
   FlushDirtyState(ctx, base, m, device);
   const auto room = [&] {
     ctx.r1.u64 = frame;
-    const uint32_t cursor = At32(d + 48);
-    return cursor > At32(d + 56) ? uint32_t(Call(ctx, base, rt.make_room, device)) : cursor;
+    return MakeRoom(ctx, base, d, device, records, rt.make_room, At32(d + 48));
   };
   if (flags & 0x20) {
     ctx.r1.u64 = frame;
@@ -1912,7 +1930,7 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
         node = At32(m.Host(node)), index = 0;
         if (!node) return false;
       }
-      Set32(d + 48, out.cursor);
+      detail::SetCursor(d, out.cursor, __LINE__);
       out.cursor = room();
       return true;
     };
@@ -1936,7 +1954,7 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
       }
     }
     if (flags & 0x40) out.Bins(0, At32(d + 12428)), out.Bins(1, At32(d + 12432));
-    Set32(d + 48, out.cursor);
+    detail::SetCursor(d, out.cursor, __LINE__);
   }
   if (d[10812] & 0x80) {
     uint8_t* tiles = m.Host(At32(d + 13140));
@@ -2099,8 +2117,7 @@ inline bool SwapPacket(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
   const uint32_t frame = entry - 128;
   const auto room = [&] {
     ctx.r1.u64 = frame;
-    const uint32_t cursor = At32(d + 48);
-    return cursor > At32(d + 56) ? uint32_t(Call(ctx, base, rt.make_room, device)) : cursor;
+    return MakeRoom(ctx, base, d, device, records, rt.make_room, At32(d + 48));
   };
   const auto timestamp = [&](bool start) {
     if (At32(d + 21272) != 2) return;
@@ -2109,7 +2126,7 @@ inline bool SwapPacket(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
     Out out{m, room(), records};
     out.Event(0x58, {0x80000003u, GpuAddress(At32(d + 21268) + 4 * (2 * slot + (start ? 0 : 1)), 0x1FFFFFFFu) | 2,
                      0xDEADBEEFu});
-    Set32(d + 48, out.cursor);
+    detail::SetCursor(d, out.cursor, __LINE__);
   };
   timestamp(true);
   Out out{m, room(), records};
@@ -2125,7 +2142,7 @@ inline bool SwapPacket(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
     out.cursor += 4 * n;
   }
   if (!quiet) out.Wait(19, second, 0, 0xFFFFFFFFu, 256);
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   timestamp(false);
   d[10813] |= 0x20;
   ctx.r1.u64 = entry;
@@ -2194,13 +2211,13 @@ inline bool ResourceLock(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
       });
     } else {
       ctx.r1.u64 = frame;
-      const uint32_t cursor = At32(d + 48) > At32(d + 56) ? uint32_t(Call(ctx, base, rt.make_room, device)) : At32(d + 48);
+      const uint32_t cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, At32(d + 48));
       Out out{m, cursor, records};
       const uint32_t first = start & 0xFFFFF000u, last = (end + 4095) & 0xFFFFF000u;
       out.Registers(0xA31, {At32(m.Host(entry + 84))});
       out.Registers(0xA2F, {last - first, first});
       out.Wait(3, 0xA31, 0, 0x80000000u, 8);
-      Set32(d + 48, out.cursor);
+      detail::SetCursor(d, out.cursor, __LINE__);
     }
   }
   const bool gpu_view = flags & 0x10;
@@ -2693,10 +2710,10 @@ inline bool BeginTiling(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
   Set32(m.Host(op), 0x87000000u);
   Set32(d + 13008, op + 4);
   uint32_t cursor = At32(d + 48);
-  if (cursor > At32(d + 56)) cursor = uint32_t(Call(ctx, base, rt.make_room, device));
+  if (cursor > RoomLimit(d, records)) cursor = MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
   Out out{m, cursor, records};
   out.Event(0x46, {25});
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   ctx.r3.u64 = device, ctx.r4.u64 = rt.tiling_surface;
   rt.viewport_of(ctx, base);
   const uint32_t a = At32(d + 10308), b = At32(d + 10312);
@@ -2781,9 +2798,9 @@ inline bool EndTiling(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory&
     Call(ctx, base, rt.set_predication, device, 0x80000000u);
     const uint32_t lists = physical(At32(d + 13000));
     uint32_t cursor = At32(d + 48);
-    if (cursor > At32(d + 56)) cursor = uint32_t(Call(ctx, base, rt.make_room, device));
+    if (cursor > RoomLimit(d, DrawRecords())) cursor = MakeRoom(ctx, base, d, device, DrawRecords(), rt.make_room, cursor);
     ctx.r7.u64 = lists;
-    Set32(d + 48, uint32_t(Call(ctx, base, rt.fence, device, cursor, fence_flags, rt.tiled_callback)));
+    detail::SetCursor(d, uint32_t(Call(ctx, base, rt.fence, device, cursor, fence_flags, rt.tiled_callback)), __LINE__);
     Call(ctx, base, rt.set_predication, device, 0);
     Call(ctx, base, rt.make_room, device);
     uint32_t op = TileOps(ctx, base, m, device, 8);
@@ -3070,7 +3087,7 @@ inline bool Resolve(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
   }
   FlushOverlayState(ctx, base, device, d);
   const auto room = [&](uint32_t cursor) {
-    return cursor > At32(d + 56) ? uint32_t(Call(ctx, base, rt.make_room, device)) : cursor;
+    return MakeRoom(ctx, base, d, device, records, rt.make_room, cursor);
   };
   Out out{m, At32(d + 48), records};
   if (TiledTargets(d)) {
@@ -3080,11 +3097,11 @@ inline bool Resolve(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
       const uint32_t tx = At32(d + 12712 + 8 * tile), ty = At32(d + 12712 + 8 * tile + 4);
       out.Bins(0, 3u << (2 * tile));
       out.ContextConstant(0x319, (ty * pitch + ((tx << 5) & ~0x1Fu)) * bytes + address);
-      Set32(d + 48, out.cursor);
+      detail::SetCursor(d, out.cursor, __LINE__);
       out.cursor = room(out.cursor);
     }
     out.Bins(0, At32(d + 12428)), out.Bins(1, At32(d + 12432));
-    Set32(d + 48, out.cursor);
+    detail::SetCursor(d, out.cursor, __LINE__);
   }
   out.cursor = room(At32(d + 48));
   if (d[10814] & 0x10) {
@@ -3102,13 +3119,13 @@ inline bool Resolve(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
     Set64(d + 16, At64(d + 16) | 0x20000);
   }
   out.Registers(0x5C8, {0x00020000u});
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   Call(ctx, base, rt.flush_state, device, 256, depth_state);
   out.cursor = room(At32(d + 48));
   WriteClearState(out);
   Set64(d + 16, At64(d + 16) | (uint64_t(1) << 41) | (uint64_t(1) << 40) | (uint64_t(1) << 44) | 0xE0);
   Set64(d + 32, At64(d + 32) | 0x80000);
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   if (texture_kind == 3 && source != 4) {
     const uint32_t target = source == 0 ? 0 : source + 1;
     const uint32_t info = At32(d + 10244 + 4 * target);
@@ -3116,13 +3133,13 @@ inline bool Resolve(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
       out.cursor = room(out.cursor);
       out.Registers(0x2001 + target, {(info & 0x03FFFFFFu) & ~0x000FF000u});
       Set64(d + 16, At64(d + 16) | ((uint64_t(1) << 63) >> ((target + 7) & 0xFF)));
-      Set32(d + 48, out.cursor);
+      detail::SetCursor(d, out.cursor, __LINE__);
     }
   }
   out.cursor = room(out.cursor);
   const uint32_t vertices = uint32_t(Call(ctx, base, rt.allocate, device, 6, 4));
   if (!vertices) {
-    Set32(d + 48, out.cursor);
+    detail::SetCursor(d, out.cursor, __LINE__);
     ctx.r1.u64 = caller_r1;
     return true;
   }
@@ -3137,10 +3154,10 @@ inline bool Resolve(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
   const uint32_t vertex_address = GpuAddress(vertices, 0x1FFFFFFFu) | 3u;
   out.Registers(0x4800, {vertex_address, 0x1000001Au, 0, 0, 0, 0}), out.Registers(0x5000, {0, 0, 0});
   out.AutoDraw(0x00030088u, (At32(d + 12436) & 1) != 0);
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   out.cursor = room(out.cursor);
   out.Event(0x46, {6}), out.Registers(0x2007, {At32(d + 10268)});
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   if (viewport) RestoreViewport(ctx, base, device, d);
   const uint32_t copied = At32(f + 128) * pitch * At32(f + 140) * At32(f + 124);
   uint8_t* tex = m.Host(texture);
@@ -3153,7 +3170,7 @@ inline bool Resolve(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
   out.Wait(3, 2609, 0, 0x80000000u, 8);
   Set32(d + 10648, 0), Set32(d + 10660, 0);
   out.Registers(0x2318, {0}), out.Registers(0x231B, {0});
-  Set32(d + 48, out.cursor);
+  detail::SetCursor(d, out.cursor, __LINE__);
   const uint32_t fence = At32(d + 10780);
   if (fence) {
     Set32(tex + 8, fence), Set32(tex + 12, fence);
@@ -3212,8 +3229,7 @@ inline bool QueryIssue(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
   Set32(m.Host(caller_r1 - 48), device), Set32(m.Host(caller_r1 - 44), query);  // the function's own stack words
   ctx.r1.u64 = caller_r1 - 128;
   const auto cursor_now = [&] {
-    const uint32_t cursor = At32(d + 48);
-    return cursor > At32(d + 56) ? uint32_t(Call(ctx, base, rt.make_room, device)) : cursor;
+    return MakeRoom(ctx, base, d, device, records, rt.make_room, At32(d + 48));
   };
   if (begin) {
     Set32(q + 144, blocks);
@@ -3232,10 +3248,10 @@ inline bool QueryIssue(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
         Set32(out, record::Header(record::EventWords(1)));
         const uint32_t words[2] = {record::KindWord(record::kEvent, 0x46), 25};
         std::memcpy(out + 4, words, 8);
-        Set32(d + 48, cursor + 12);
+        detail::SetCursor(d, cursor + 12, __LINE__);
       } else {
         Set32(out, 0xC0004600u), Set32(out + 4, 25);
-        Set32(d + 48, cursor + 8);
+        detail::SetCursor(d, cursor + 8, __LINE__);
       }
       d[10814] |= 1;
     }
@@ -3252,10 +3268,10 @@ inline bool QueryIssue(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
           Set32(out, record::Header(record::EventWords(2)));
           const uint32_t words[3] = {record::KindWord(record::kEvent, 0x5A), 26, address};
           std::memcpy(out + 4, words, 12);
-          Set32(d + 48, cursor + 16);
+          detail::SetCursor(d, cursor + 16, __LINE__);
         } else {
           Set32(out, 0xC0015A00u), Set32(out + 4, 26), Set32(out + 8, address);
-          Set32(d + 48, cursor + 12);
+          detail::SetCursor(d, cursor + 12, __LINE__);
         }
         d[10814] &= 0xFE;
       }
