@@ -935,6 +935,8 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
   // Banded: one slice made of resolves one under the other (a title resolving a frame drawn in tiles band by band to
   // consecutive memory, Mirror's Edge's depth in two predicated tiles), the guest row each band starts at.
   std::vector<uint32_t> band_rows, band_slices;
+  // Composed bands: each one's first row in its source and its rows (empty: from its source's top, all its rows).
+  std::vector<uint32_t> band_source_rows, band_heights;
   // Each slice's first row in its source (0 but in a source holding the slices above it too).
   std::vector<uint32_t> source_rows;
   // Partial: one slice whose source holds fewer rows than the texture (the last resolve there covered less of it:
@@ -950,22 +952,18 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
                                info->convert == TextureFormatInfo::kDepthFloat24;
     const uint32_t slice_stride = Place(t, *info, 0).slice_stride;
     // A source at `address` holding this texture's bytes in its layout (and its rows down to `rows`).
+    auto fits = [&](const GpuSource& c, uint32_t rows, bool overlaid = false) {
+      const bool same_bytes =
+          c.format == info->format || (c.format == VK_FORMAT_B8G8R8A8_UNORM && info->format == VK_FORMAT_R8G8B8A8_UNORM) ||
+          (c.format == VK_FORMAT_R16G16_SNORM && info->format == VK_FORMAT_R16G16_UNORM) ||
+          (c.format == VK_FORMAT_A2R10G10B10_UNORM_PACK32 && info->format == VK_FORMAT_A2B10G10R10_UNORM_PACK32);
+      return same_bytes && (overlaid || !c.overlaid) && c.depth == depth_texture && c.pitch == t.pitch && c.endian == t.endian &&
+             (sources.empty() || c.scale == sources[0]->scale) && t.width * c.scale <= c.width &&
+             rows * c.scale <= ((c.height / c.scale + 31) & ~31u) * c.scale;
+    };
     auto usable = [&](uint32_t address, uint32_t rows) -> const GpuSource* {
       const auto it = gpu_sources_.find(address);
-      const bool same_bytes =
-          it != gpu_sources_.end() &&
-          (it->second.format == info->format ||
-           (it->second.format == VK_FORMAT_B8G8R8A8_UNORM && info->format == VK_FORMAT_R8G8B8A8_UNORM) ||
-           (it->second.format == VK_FORMAT_R16G16_SNORM && info->format == VK_FORMAT_R16G16_UNORM) ||
-           (it->second.format == VK_FORMAT_A2R10G10B10_UNORM_PACK32 &&
-            info->format == VK_FORMAT_A2B10G10R10_UNORM_PACK32));
-      if (!same_bytes || it->second.depth != depth_texture || it->second.pitch != t.pitch ||
-          it->second.endian != t.endian || (!sources.empty() && it->second.scale != sources[0]->scale) ||
-          t.width * it->second.scale > it->second.width ||
-          rows * it->second.scale > ((it->second.height / it->second.scale + 31) & ~31u) * it->second.scale) {
-        return nullptr;
-      }
-      return &it->second;
+      return it != gpu_sources_.end() && fits(it->second, rows) ? &it->second : nullptr;
     };
     // Or a source whose rows reach over `address`, a whole number of 32-row tiles below its base (a stacked texture's
     // next slice resolved right below the first: the two joined into one image, `top` the slice's first row there):
@@ -1038,6 +1036,55 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
         band_rows.clear();
         band_slices.clear();
         source_generation = 0;
+      }
+    }
+    // Composed: one slice whose rows the newest resolve over each of them wrote, each source starting a whole number of
+    // 32-row tiles above, in or below the texture's first row (a frame resolved in predicated tiles whose bands
+    // overlap and land in any order, a band starting above the texture's base).
+    if (sources.empty() && t.depth == 1 && info->block_size == 1 && t.height) {
+      const uint64_t row_bytes = uint64_t((t.pitch + 31) & ~31u) * info->block_bytes;
+      const int64_t begin = int64_t(t.base & 0x1FFFFFFF);
+      const int64_t end = begin + int64_t(row_bytes) * ((t.height + 31) & ~31u);
+      struct Piece {
+        const GpuSource* source;
+        int64_t first_row;
+      };
+      std::vector<Piece> pieces;
+      auto it = gpu_sources_.lower_bound(uint32_t(std::min<int64_t>(end, 0x20000000)));
+      for (uint32_t looked = 0; it != gpu_sources_.begin() && looked < 32; ++looked) {
+        --it;
+        const GpuSource& c = it->second;
+        const uint32_t c_rows = c.height / std::max(c.scale, 1u);
+        const int64_t delta = int64_t(it->first) - begin;
+        if (!c_rows || delta % int64_t(row_bytes * 32)) continue;
+        const int64_t first_row = delta / int64_t(row_bytes);
+        if (first_row + int64_t(c_rows) <= 0 || first_row >= int64_t(t.height)) continue;
+        if (!fits(c, uint32_t(std::min<int64_t>(c_rows, int64_t(t.height) - first_row)), true)) continue;
+        if (!pieces.empty() && c.scale != pieces[0].source->scale) continue;
+        pieces.push_back({&c, first_row});
+      }
+      std::sort(pieces.begin(), pieces.end(),
+                [](const Piece& a, const Piece& b) { return a.source->order < b.source->order; });
+      std::vector<int32_t> owner(t.height, -1);
+      for (size_t i = 0; i < pieces.size(); ++i) {
+        const int64_t from = std::max<int64_t>(pieces[i].first_row, 0);
+        const int64_t to = std::min<int64_t>(pieces[i].first_row + pieces[i].source->height / pieces[i].source->scale,
+                                             t.height);
+        for (int64_t row = from; row < to; ++row) owner[row] = int32_t(i);
+      }
+      if (pieces.size() > 1 && std::find(owner.begin(), owner.end(), -1) == owner.end()) {
+        for (uint32_t row = 0; row < t.height;) {
+          uint32_t next = row;
+          while (next < t.height && owner[next] == owner[row]) ++next;
+          const Piece& piece = pieces[owner[row]];
+          sources.push_back(piece.source);
+          band_rows.push_back(row);
+          band_slices.push_back(0);
+          band_source_rows.push_back(uint32_t(int64_t(row) - piece.first_row));
+          band_heights.push_back(next - row);
+          source_generation = source_generation * 0x9E3779B97F4A7C15ull + piece.source->generation;
+          row = next;
+        }
       }
     }
     if (sources.empty() && t.depth == 1) {
@@ -1177,7 +1224,7 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
           copy_height = std::min(copy_height, sources[i]->height > top ? sources[i]->height - top : 0);
         }
       } else {
-        for (size_t i = 0; i < sources.size(); ++i) {
+        for (size_t i = 0; i < sources.size() && band_heights.empty(); ++i) {
           if (i + 1 == sources.size() || band_slices[i + 1] != band_slices[i]) {
             copy_height = std::min(copy_height, band_rows[i] * scale + sources[i]->height);
           }
@@ -1225,6 +1272,10 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
             const uint32_t top = band_rows[slice] * scale;
             region.dstOffset = {0, int32_t(top), 0};
             region.extent.height = std::min(sources[slice]->height, t.height * scale - top);
+            if (!band_heights.empty()) {
+              region.srcOffset = {0, int32_t(band_source_rows[slice] * scale), 0};
+              region.extent.height = band_heights[slice] * scale;
+            }
           }
           f.vkCmdCopyImage(cb, sources[slice]->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image.image,
                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
@@ -1631,12 +1682,27 @@ void TextureCache::SetGpuSource(const GpuSource& source) {
     const uint64_t covered = uint64_t(source.base) + uint64_t((source.pitch + 31) & ~31u) *
                                                          ((source.height / std::max(source.scale, 1u) + 31) & ~31u) *
                                                          (wide ? 8 : 4);
+    // One reaching below this one's last row keeps its rows there (a band of a frame resolved in overlapping tiles),
+    // overlaid: composed under newer ones only.
+    const uint64_t rows_end = uint64_t(source.base) + uint64_t((source.pitch + 31) & ~31u) *
+                                                          (source.height / std::max(source.scale, 1u)) * (wide ? 8 : 4);
     for (auto it = gpu_sources_.upper_bound(source.base); it != gpu_sources_.end() && it->first < covered;) {
-      it = gpu_sources_.erase(it);
+      GpuSource& older = it->second;
+      const bool older_wide = older.format == VK_FORMAT_R16G16B16A16_SFLOAT ||
+                              older.format == VK_FORMAT_R16G16B16A16_UNORM || older.format == VK_FORMAT_R16G16B16A16_SNORM;
+      const uint64_t older_end = uint64_t(it->first) + uint64_t((older.pitch + 31) & ~31u) *
+                                                           (older.height / std::max(older.scale, 1u)) * (older_wide ? 8 : 4);
       ++version_;
+      if (older_end > rows_end && older.pitch == source.pitch && older_wide == wide) {
+        older.overlaid = true;
+        ++it;
+        continue;
+      }
+      it = gpu_sources_.erase(it);
     }
   }
-  gpu_sources_[source.base] = source;
+  GpuSource& set = gpu_sources_[source.base] = source;
+  set.order = ++source_order_;
   // The rows it covers, at most 8 bytes a texel (the format is the texture's to say).
   const uint64_t end = uint64_t(source.base) + uint64_t(source.pitch) * ((source.height + 31) & ~31u) * 8;
   if (CachedOver(source.base, end)) ++version_;

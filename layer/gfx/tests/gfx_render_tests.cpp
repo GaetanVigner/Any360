@@ -3059,6 +3059,97 @@ int main(int argc, char** argv) {
                     "from the resolves\n", stacked_wrong, stacked_copied);
         CHECK(stacked_wrong == 0 && stacked_copied > 0);
       }
+      // A band starting above the texture: 64 rows at 0.25 resolved 32 rows above `resolved`, then 32 rows at 0.75 to
+      // the rows below `resolved`'s first 32 (Crackdown's depth: a tile resolved from above the buffer's base, the
+      // next band under it). The texture reads rows 0-31 from the first resolve's lower half, the rest from the second.
+      {
+        const uint32_t above = resolved - 32 * kSize * 4;
+        auto band = [&](uint32_t set, uint32_t rows, uint32_t dest) {
+          const float bv[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), float(rows)}};
+          for (uint32_t i = 0; i < 3; ++i) {
+            SetBig(rect + 8 * i, Bits(bv[i][0]));
+            SetBig(rect + 8 * i + 4, Bits(bv[i][1]));
+          }
+          scenario("depth band", nullptr, [&] {
+            s.Shader(0, t::BuildFetchPositionShader());
+            s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+            s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);  // z_enable, z_write, ALWAYS
+            s.Vertices(set);
+            s.Color(255, 255, 255, 255);
+            s.DrawAuto(kTriangleStrip, 4);
+            s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+            s.Put({Type0(0x2318, 4), 4u, dest, 64u | rows << 16, 2u | 22u << 7});  // depth, k_24_8, 8-in-32
+            s.Reg(0x2208, 6);
+            s.DrawAuto(8, 3);
+            s.Reg(0x2208, 4);
+          });
+        };
+        band(2, 64, above);
+        band(1, 32, resolved + 32 * kSize * 4);
+        CHECK(renderer.ClearColor(target, zero));
+        const uint32_t composed_copies = renderer.texture_cache() ? renderer.texture_cache()->gpu_copies() : 0;
+        scenario("depth texture over a band from above", nullptr, [&] {
+          s.Shader(0, t::BuildTexturedVertexShader());
+          s.Shader(1, t::BuildTexturedPixelShader(1));
+          s.Reg(0x2001, 7u << 16 | 1536);
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+          s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+                 22u | 2u << 6 | resolved, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});
+          s.DrawAuto(kTriangleStrip, 4);
+        });
+        bytes.clear();
+        CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+        uint32_t composed_wrong = bytes.size() == kSize * kSize * 8 ? 0 : kSize * kSize;
+        for (size_t i = 0; i + 8 <= bytes.size(); i += 8) {
+          uint16_t h;
+          std::memcpy(&h, bytes.data() + i, 2);
+          const uint32_t y = uint32_t(i / 8) / kSize;
+          composed_wrong += std::abs(int32_t(h) - int32_t(y < 32 ? 0x3400 : 0x3A00)) > 1;
+        }
+        const uint32_t composed = renderer.texture_cache() ? renderer.texture_cache()->gpu_copies() - composed_copies : 0;
+        std::printf("gfx_render_tests: depth texture over a band from above: %u of %u pixels wrong, %u copies from the "
+                    "resolves\n",
+                    composed_wrong, kSize * kSize, composed);
+        CHECK(composed_wrong == 0 && composed > 0);
+        // Three bands in Crackdown's order: 64 rows at 0.5 to `third`, 40 rows at 0.25 from 32 rows above it (over the
+        // first's top 8 rows), 32 rows at 0.75 to its rows 32-63. Rows 8-31 are still the first resolve's.
+        {
+          const uint32_t third = 0x180000;
+          band(0, 64, third);
+          band(2, 40, third - 32 * kSize * 4);
+          band(1, 32, third + 32 * kSize * 4);
+          CHECK(renderer.ClearColor(target, zero));
+          const uint32_t three_copies = renderer.texture_cache() ? renderer.texture_cache()->gpu_copies() : 0;
+          scenario("depth texture over three overlapping bands", nullptr, [&] {
+            s.Shader(0, t::BuildTexturedVertexShader());
+            s.Shader(1, t::BuildTexturedPixelShader(1));
+            s.Reg(0x2001, 7u << 16 | 1536);
+            s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+            s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+                   22u | 2u << 6 | third, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});
+            s.DrawAuto(kTriangleStrip, 4);
+          });
+          bytes.clear();
+          CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+          uint32_t three_wrong = bytes.size() == kSize * kSize * 8 ? 0 : kSize * kSize;
+          for (size_t i = 0; i + 8 <= bytes.size(); i += 8) {
+            uint16_t h;
+            std::memcpy(&h, bytes.data() + i, 2);
+            const uint32_t y = uint32_t(i / 8) / kSize;
+            three_wrong += std::abs(int32_t(h) - int32_t(y < 8 ? 0x3400 : y < 32 ? 0x3800 : 0x3A00)) > 1;
+          }
+          const uint32_t three = renderer.texture_cache() ? renderer.texture_cache()->gpu_copies() - three_copies : 0;
+          std::printf("gfx_render_tests: depth texture over three overlapping bands: %u of %u pixels wrong, %u copies from "
+                      "the resolves\n",
+                      three_wrong, kSize * kSize, three);
+          CHECK(three_wrong == 0 && three > 0);
+        }
+        const float rv2[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), 32}};
+        for (uint32_t i = 0; i < 3; ++i) {
+          SetBig(rect + 8 * i, Bits(rv2[i][0]));
+          SetBig(rect + 8 * i + 4, Bits(rv2[i][1]));
+        }
+      }
       // A stacked texture's two slices resolved one right below the other (288 rows each: kept on the GPU, not read
       // back), the second joining the first's image (Split/Second's G-buffer, each target's two samples to two
       // slices): each slice copied from that image at its rows, red the first, green the second.

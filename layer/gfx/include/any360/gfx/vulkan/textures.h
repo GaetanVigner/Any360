@@ -202,6 +202,8 @@ class TextureCache {
     uint64_t generation = 0;
     bool depth = false;  // a depth resolve (R32F depth values): read by the depth formats (k_24_8, k_24_8_FLOAT)
     uint32_t scale = 1;  // host texels a guest texel along each axis (a resolution-scaled resolve)
+    uint64_t order = 0;  // when it was set among the sources (a trimmed one keeps it): the newest wins rows two hold
+    bool overlaid = false;  // a newer resolve wrote over its first rows (only its rows below are its own)
   };
   void SetGpuSource(const GpuSource& source);
   // Sampling a source's image itself instead of a copy (the renderer owns the image and its layout): a 2D-array view
@@ -283,6 +285,7 @@ class TextureCache {
   std::map<std::array<uint32_t, 5>, UploadStats> upload_log_;
   uint64_t epoch_ = 1;
   std::function<void(uint32_t, uint32_t)> watch_;
+  uint64_t source_order_ = 0;
   uint64_t trimmed_generation_ = uint64_t(1) << 62;  // generations of trimmed sources (apart from the renderer's)
   // Views already checked, by fetch constant, view type and signedness: valid until the next frame or the next change
   // of guest memory or GPU sources (version_), so most draws skip parsing, placing and hashing.
