@@ -828,8 +828,11 @@ uint32_t ProbeExpected(uint32_t cell, const uint32_t versions[kProbeTextures], u
 // resolved for City::CheckProbe.
 void ProbePass(Pm4& s, const CityMemory& m, const std::vector<uint32_t>& ps_constant, const std::vector<uint32_t> (&ps_probe)[3]) {
   const uint32_t tex = m.gpu_textures, g = m.gpu_geometry;
-  // The probe quad onto pixels [x0, x1) x [y0, y1) of a w x h target, at `depth`.
+  // The probe quad onto pixels [x0, x1) x [y0, y1) of a w x h target, at `depth`. D3D pixel centres (PA_SU_VTX_CNTL
+  // pix_center 0) sit on whole window coordinates: the quad's edges half a pixel before them, as D3D titles draw 1:1,
+  // so no pixel centre, nor a resolution-scaled host pixel's, lies on a quad's edge or a texel's.
   auto rect = [](float x0, float y0, float x1, float y1, float w, float h, float depth, uint32_t out[kMatrixWords]) {
+    x0 -= 0.5f, y0 -= 0.5f, x1 -= 0.5f, y1 -= 0.5f;
     Mat r;
     r.m[0][0] = (x1 - x0) / w * 2, r.m[0][3] = x0 / w * 2 - 1;
     r.m[1][1] = (y0 - y1) / h * 2, r.m[1][3] = 1 - y0 / h * 2;

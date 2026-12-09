@@ -24,9 +24,13 @@ last frame's resolve and compares every texel with what its texture held.
 Each loss was forced once in a debug build (since removed). Expected values are computed from the texture contents,
 not from a capture: a texel is right only if format, endianness, tiling, face, slice and swizzle are all right.
 
-The probe check runs at --scale 1. At --scale 2 no resolve reaches guest memory (`check the last frame was read back`
-fails for the city scene as well, before this increment): the probe and thumbnail checks fail there with it.
-`runs/check_a.log`, `runs/check_small.log`.
+At --scale 2 the checks failed (`runs/check_a.log`, `runs/check_small.log`). This was first read as resolves not
+reaching guest memory, which was wrong: they are written back at both scales (1.0 a frame). There were two bench
+causes, both fixed in the next push (the commit "bench: the frame and probe checks at a resolution scale"):
+- `check the last frame was read back` compared the frame's host size (2560x1440) with the guest's, for the city scene
+  too.
+- The probe drew its cells with edges on D3D's pixel centres. At 2x, a cell's first host column and row lay outside
+  it and kept the neighbour's texels, and its texture coordinates fell on texel edges.
 
 | lane | scene | FPS | median ms | 10% low | 1% low | CPU % of a core | GPU % | private MB | host allocs a frame | PM4 dwords a frame | CP ms a frame |
 |---|---|---|---|---|---|---|---|---|---|---|---|

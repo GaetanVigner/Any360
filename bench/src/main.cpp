@@ -224,7 +224,10 @@ int main(int argc, char** argv) {
   const RunSummary s = gpu.Summary();
   std::vector<uint32_t> pixels;
   uint32_t width = 0, height = 0;
-  const bool read = gpu.ReadFrame(pixels, width, height) && width == title.city.width && height == title.city.height;
+  // At the resolution scale's host size: the thumbnail averages it to the same picture.
+  const uint32_t frame_scale = std::max(gpu_options.scale, 1u);
+  const bool read = gpu.ReadFrame(pixels, width, height) && width == title.city.width * frame_scale &&
+                    height == title.city.height * frame_scale;
   uint32_t gpu_fence = 0;
   if (title.city.gpu) std::memcpy(&gpu_fence, space.physical() + result.gpu_fence, 4), gpu_fence = _byteswap_ulong(gpu_fence);
   uint32_t probe_wrong[kGpuProbeCells] = {}, probe_total = 0;

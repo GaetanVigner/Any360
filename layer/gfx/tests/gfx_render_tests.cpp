@@ -4536,6 +4536,70 @@ int main(int argc, char** argv) {
       std::printf("gfx_render_tests: a texture read 1:1 at 2x, written back: %u of 4096 texels exact, %u grey\n", exact, grey);
       CHECK(exact == 4096 && grey == 0);
     }
+    // Four quads of 32x32 guest pixels side by side, each reading its part of a 64x64 texture of its own one texel a
+    // guest pixel with point sampling, their edges half a pixel before D3D's pixel centres (as D3D titles draw 1:1),
+    // at 2x: the resolve averaged down and written back holds every texel of each, with no seam where two quads meet
+    // (the bench's texture probe, a mosaic of such cells, read the neighbour's last texel into a cell's first one when
+    // its edges were on the pixel centres: a host pixel there is the neighbour's).
+    {
+      const uint32_t texture = 0x1D0000, written_back = 0xF0000, quads = kVertices + 0x600;
+      auto texel = [](uint32_t x, uint32_t y, uint32_t q) {
+        const uint32_t v = (x * 73856093u) ^ (y * 19349663u) ^ ((q + 1) * 83492791u);
+        return Rgba(uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), 255);
+      };
+      for (uint32_t q = 0; q < 4; ++q) {
+        for (uint32_t y = 0; y < 64; ++y) {
+          for (uint32_t x = 0; x < 64; ++x) {
+            SetBig(texture + 0x4000 * q + uint32_t(vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2)), texel(x, y, q));
+          }
+        }
+      }
+      for (uint32_t q = 0; q < 4; ++q) {
+        const float x0 = float(32 * (q % 2)), y0 = float(32 * (q / 2));
+        const float corner[4][2] = {{x0, y0 + 32}, {x0 + 32, y0 + 32}, {x0, y0}, {x0 + 32, y0}};
+        for (uint32_t i = 0; i < 4; ++i) {
+          const float px = corner[i][0] - 0.5f, py = corner[i][1] - 0.5f;
+          const float v[6] = {px / 32.0f - 1, 1 - py / 32.0f, 0, 1, corner[i][0] / 64.0f, corner[i][1] / 64.0f};
+          for (uint32_t c = 0; c < 6; ++c) SetBig(quads + 96 * q + 24 * i + 4 * c, Bits(v[c]));
+        }
+      }
+      std::memset(g_memory + written_back, 0x55, 64 * 64 * 4);
+      CHECK(scaled.ClearColor(color0, clear));
+      w.Defaults();
+      w.Shader(0, t::BuildTexturedVertexShader());
+      w.Shader(1, t::BuildTexturedPixelShader(1));
+      // tf1: clamp to edge, pitch 64, tiled, k_8_8_8_8 8-in-32; 64x64; RGBA, point mag and min filters; 2D.
+      for (uint32_t q = 0; q < 4; ++q) {
+        w.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+               6u | 2u << 6 | (texture + 0x4000 * q), 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 96 * q) | 3, 2u | 24u << 2});
+        w.DrawAuto(kTriangleStrip, 4);
+      }
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      w.Put({Type0(0x2318, 4), 0u, written_back, 64u | 64u << 16, 2u | 6u << 7});  // colour 0, k_8_8_8_8
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Run();
+      scaled.WriteBackForTools(written_back);
+      scaled.WaitIdle();
+      uint32_t exact = 0, seam = 0;
+      for (uint32_t y = 0; y < 64; ++y) {
+        for (uint32_t x = 0; x < 64; ++x) {
+          uint32_t got, want;
+          std::memcpy(&got, g_memory + written_back + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+          const uint32_t q = (x >= 32 ? 1u : 0u) + (y >= 32 ? 2u : 0u);
+          std::memcpy(&want, g_memory + texture + 0x4000 * q + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+          exact += got == want;
+          seam += got != want && (x == 32 || y == 32);
+        }
+      }
+      std::printf("gfx_render_tests: four 1:1 quads at 2x, written back: %u of 4096 texels exact, %u wrong where quads meet\n",
+                  exact, seam);
+      CHECK(scaled.stats().failed == 0 && exact == 4096);
+    }
     // A texture smaller than the target read one texel a guest pixel over part of it (text from a font page, a
     // sprite) is shown, not data: each host pixel samples its own place, so the two host pixels of a guest pixel
     // differ along a gradient (made at the guest pixel's centre, every texel came out a 2x2 block: Mirror's Edge's
