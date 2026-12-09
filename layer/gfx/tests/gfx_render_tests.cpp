@@ -879,8 +879,100 @@ int main(int argc, char** argv) {
       s.Reg(0x2208, 4);
     });
     const uint32_t indexed = written();
-    s.Shader(0, t::BuildFetchPositionShader());
     const uint32_t dispatches = renderer.memexport_dispatches() - dispatches_before;
+    // Logged exports (guest memory in video memory), each batch's completion held 300 ms after its submission (a
+    // GPU that far behind): three exports of elements 2 and 3 in one batch, no wait for any of them; a fence after
+    // them, run once their words are in guest memory; a CPU write of element 0 while the batch is in flight, kept (only
+    // the words the shaders changed are written); a texture over the range, read once the exports have landed.
+    renderer.WaitIdle();
+    std::memset(g_memory + dest, 0xCD, 128);
+    renderer.SetCompletionDelay(std::chrono::milliseconds(300));
+    const vk::RendererStats deferred_before = renderer.stats();
+    const uint32_t deferred_dispatches = renderer.memexport_dispatches();
+    std::atomic<int> fence_saw{-1};
+    const auto deferred_start = std::chrono::steady_clock::now();
+    s.Defaults();
+    s.Reg(0x2208, 0);
+    stream_constants();
+    for (uint32_t i = 0; i < 3; ++i) s.Put({Type3(pm4::DRAW_INDX, 4), 0, 2u << 16 | 0u << 6 | 1u, indices, 1u << 30 | 2u});
+    s.Reg(0x2208, 4);
+    s.Run();
+    renderer.WhenDone([&] { fence_saw = (written() & 0xC) == 0xC ? 1 : 0; });
+    const double submit_ms =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - deferred_start).count();
+    const uint32_t landed_at_submit = written();
+    std::memset(g_memory + dest, 0xEE, 16);
+    const uint32_t texture_fetch[6] = {2u | 1u << 22, dest | 6u, 31u, 0x688u << 1, 0, 1u << 9};
+    std::string texture_error;
+    const bool texture_viewed =
+        renderer.texture_cache() &&
+        renderer.texture_cache()->View(texture_fetch, vk::TextureCache::ViewType::k2DArray, texture_error) != VK_NULL_HANDLE;
+    float landed[2][4];
+    std::memcpy(landed, g_memory + dest + 32, 32);
+    const bool landed_ok = landed[0][0] == 2 && landed[1][0] == 3 && landed[0][1] == 10 && landed[1][3] == 30;
+    const vk::RendererStats deferred_after = renderer.stats();
+    renderer.WaitIdle();
+    renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+    const bool cpu_kept = g_memory[dest] == 0xEE && g_memory[dest + 15] == 0xEE && g_memory[dest + 16] == 0xCD;
+    std::printf("gfx_render_tests: logged memexport: %u dispatches submitted in %.0f ms (completion held 300 ms), "
+                "elements written at submission %X, fence saw them %d, texture read waited %u time(s) and saw them %d, "
+                "CPU write beside them kept %d, %u idle waits, %u logged (%llu stores)\n",
+                renderer.memexport_dispatches() - deferred_dispatches, submit_ms, landed_at_submit, fence_saw.load(),
+                deferred_after.memexport_waits - deferred_before.memexport_waits, int(landed_ok), int(cpu_kept),
+                deferred_after.idle_waits - deferred_before.idle_waits,
+                deferred_after.memexports_logged - deferred_before.memexports_logged,
+                (unsigned long long)(deferred_after.memexport_logged_stores - deferred_before.memexport_logged_stores));
+    CHECK(renderer.memexport_dispatches() - deferred_dispatches == 3 && submit_ms < 250 && landed_at_submit == 0);
+    CHECK(fence_saw == 1 && texture_viewed && landed_ok && cpu_kept);
+    CHECK(deferred_after.memexport_waits - deferred_before.memexport_waits >= 1);
+    CHECK(deferred_after.idle_waits == deferred_before.idle_waits);
+    CHECK(deferred_after.memexports_logged - deferred_before.memexports_logged == 3);
+    // A batch that uploads the stream's page while the export into it is still in flight (its completion held 300
+    // ms; the CPU wrote element 0 since): the page staged from guest memory, then the export's logged stores written
+    // into video memory again, with no wait. Video memory and guest memory end the same: element 0 the CPU's,
+    // elements 2 and 3 the export's, the rest the fill.
+    renderer.WaitIdle();
+    std::memset(g_memory + dest, 0xCD, 128);
+    renderer.SetCompletionDelay(std::chrono::milliseconds(300));
+    const vk::RendererStats over_before = renderer.stats();
+    s.Defaults();
+    s.Reg(0x2208, 0);
+    stream_constants();
+    s.Put({Type3(pm4::DRAW_INDX, 4), 0, 2u << 16 | 0u << 6 | 1u, indices, 1u << 30 | 2u});
+    s.Reg(0x2208, 4);
+    s.Run();
+    renderer.Flush();
+    std::memset(g_memory + dest, 0xEE, 16);
+    const auto over_start = std::chrono::steady_clock::now();
+    s.Shader(0, t::BuildFetchPositionShader());
+    s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, dest | 3, 2u | 32u << 2});  // the stream's 128 bytes as vertices
+    s.DrawAuto(kTriangleStrip, 16);
+    s.Run();
+    renderer.Flush();
+    const double over_ms =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - over_start).count();
+    const vk::RendererStats over_after = renderer.stats();
+    std::vector<uint8_t> video;
+    const bool video_read = renderer.ReadVideoMemory(dest, 128, video);
+    renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+    auto stream_ok = [&](const uint8_t* m) {
+      float e[2][4];
+      std::memcpy(e, m + 32, 32);
+      bool fill = true;
+      for (uint32_t at = 16; at < 32; ++at) fill = fill && m[at] == 0xCD;
+      for (uint32_t at = 64; at < 128; ++at) fill = fill && m[at] == 0xCD;
+      return fill && m[0] == 0xEE && m[15] == 0xEE && e[0][0] == 2 && e[0][1] == 10 && e[0][3] == 30 && e[1][0] == 3 &&
+             e[1][2] == 20;
+    };
+    const bool video_ok = video_read && video.size() == 128 && stream_ok(video.data());
+    const bool guest_ok = stream_ok(g_memory + dest);
+    std::printf("gfx_render_tests: logged memexport under a later upload: submitted in %.0f ms, %u written again, %u "
+                "waits; video memory %d, guest memory %d\n",
+                over_ms, over_after.memexport_reapplied - over_before.memexport_reapplied,
+                over_after.memexport_waits - over_before.memexport_waits, int(video_ok), int(guest_ok));
+    CHECK(over_after.memexport_reapplied - over_before.memexport_reapplied == 1 && over_ms < 250);
+    CHECK(over_after.memexport_waits == over_before.memexport_waits && video_ok && guest_ok);
+    s.Shader(0, t::BuildFetchPositionShader());
     std::printf("gfx_render_tests: memexport: drawn %X, without rasterization %X, from DMA indices %X (elements written), "
                 "%u dispatches\n", drawn, computed, indexed, dispatches);
     CHECK(counted && drawn == 0xF && computed == 0xF && indexed == 0xC && dispatches == 2 && g_memory[dest + 64] == 0xCD);
@@ -2663,9 +2755,10 @@ int main(int argc, char** argv) {
   // colour surfaces and the unclipped rectangle's two colour surfaces (25); the depth pre-pass check's shorter
   // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
-  // texture over the resolve still in flight (15), and the texture around a resolve kept on the GPU (16).
+  // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
+  // over the logged memory exports (17).
   // Resolves: 90, and the superseded write-back check's three (93); 150 with the checks added since.
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 16 && stats.resolves == 148);
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 17 && stats.resolves == 148);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

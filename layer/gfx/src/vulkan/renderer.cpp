@@ -280,6 +280,7 @@ VulkanRenderer::~VulkanRenderer() {
     b.spare_samples.clear();
     for (PendingWriteBack& w : b.write_backs) DestroyBuffer(device_, w.buffer);
     b.write_backs.clear();
+    DestroyBuffer(device_, b.memexport_log_readback);
     if (b.fence) f.vkDestroyFence(d, b.fence, nullptr);
     if (timestamps_ && &b == &batches_[0]) f.vkDestroyQueryPool(d, timestamps_, nullptr);
     if (query_pool_ && &b == &batches_[0]) f.vkDestroyQueryPool(d, query_pool_, nullptr);
@@ -305,6 +306,10 @@ VulkanRenderer::~VulkanRenderer() {
   }
   if (depth_copy_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_copy_pipeline_layout_, nullptr);
   if (depth_copy_layout_) f.vkDestroyDescriptorSetLayout(d, depth_copy_layout_, nullptr);
+  if (memexport_apply_pipeline_) f.vkDestroyPipeline(d, memexport_apply_pipeline_, nullptr);
+  if (memexport_apply_pipeline_layout_) f.vkDestroyPipelineLayout(d, memexport_apply_pipeline_layout_, nullptr);
+  if (memexport_apply_layout_) f.vkDestroyDescriptorSetLayout(d, memexport_apply_layout_, nullptr);
+  if (memexport_apply_pool_) f.vkDestroyDescriptorPool(d, memexport_apply_pool_, nullptr);
   if (depth_word_pipeline_) f.vkDestroyPipeline(d, depth_word_pipeline_, nullptr);
   if (depth_word_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_word_pipeline_layout_, nullptr);
   if (depth_word_layout_) f.vkDestroyDescriptorSetLayout(d, depth_word_layout_, nullptr);
@@ -359,6 +364,7 @@ VulkanRenderer::~VulkanRenderer() {
   DestroyBuffer(device_, shared_memory_);
   DestroyBuffer(device_, vram_guest_);
   DestroyBuffer(device_, memexport_readback_);
+  DestroyBuffer(device_, memexport_log_);
   for (auto& [key, surface] : surfaces_) {
     if (surface->depth_view) f.vkDestroyImageView(d, surface->depth_view, nullptr);
     if (surface->ms_bits) f.vkDestroyImageView(d, surface->ms_bits, nullptr);
@@ -428,13 +434,16 @@ bool VulkanRenderer::Initialize() {
   const uint32_t shared_count_log2 =
       SpirvShaderTranslator::GetSharedMemoryStorageBufferCountLog2(device_.properties().limits.maxStorageBufferRange);
   if (shared_count_log2 != 0) return Fail("devices with a storage buffer range under 512 MB are not handled yet");
-  VkDescriptorSetLayoutBinding shared_binding{0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, stages, nullptr};
-  info.bindingCount = 1;
-  info.pBindings = &shared_binding;
+  const VkDescriptorSetLayoutBinding shared_bindings[] = {
+      {0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, stages, nullptr},
+      {SpirvShaderTranslator::kMemExportLogBinding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr}};
+  info.bindingCount = 2;
+  info.pBindings = shared_bindings;
   if (f.vkCreateDescriptorSetLayout(d, &info, nullptr, &shared_layout_) != VK_SUCCESS) return Fail("shared set layout");
   textures_ = std::make_unique<TextureCache>(device_, physical_, mirror_bytes_);
   textures_->SetBeforeMemoryRead([this](uint32_t begin, uint32_t end) {
     ApplyCpuWrites();  // a resolve the title has since written over is not written back
+    LandMemExports(begin, end);
     for (auto& [base, r] : resolved_) {
       if (!r.stale && !r.write_back->pending) continue;
       const uint32_t element = ResolveElementBytes(r.image.format);
@@ -494,7 +503,7 @@ bool VulkanRenderer::Initialize() {
     return Fail("guest memory buffer");
   }
   // Descriptor sets, written once: dynamic offsets select each draw's constants.
-  VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1},
+  VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2},
                                   {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, SpirvShaderTranslator::kConstantBufferCount * kBatches}};
   VkDescriptorPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
   pool_info.maxSets = 2 + kBatches;
@@ -516,6 +525,18 @@ bool VulkanRenderer::Initialize() {
   const VkWriteDescriptorSet shared_write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, shared_set_, 0, 0, 1,
                                           VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &shared_info, nullptr};
   f.vkUpdateDescriptorSets(d, 1, &shared_write, 0, nullptr);
+  // The memexport store logs: a region a batch, in video memory (read back at each batch's end).
+  if (!CreateBuffer(device_, VkDeviceSize(kMemExportLogBatchDwords) * 4 * kBatches,
+                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                    false, memexport_log_)) {
+    return Fail("memexport log buffer");
+  }
+  VkDescriptorBufferInfo log_info{memexport_log_.buffer, 0, VK_WHOLE_SIZE};
+  const VkWriteDescriptorSet log_write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, shared_set_,
+                                       SpirvShaderTranslator::kMemExportLogBinding, 0, 1,
+                                       VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &log_info, nullptr};
+  f.vkUpdateDescriptorSets(d, 1, &log_write, 0, nullptr);
+  if (vram_guest_on_ && !MemExportApplyPass()) return false;
   // Each batch's rings: constants and indices of every draw until the next flush, small at first (see GrowRing).
   for (Batch& b : batches_) {
     if (!SizeBatchRings(b)) return Fail("buffers");
@@ -1942,6 +1963,7 @@ VkShaderModule VulkanRenderer::GetModule(TranslatedShader& shader, uint64_t modi
   info.pCode = reinterpret_cast<const uint32_t*>(binary.data());
   if (device_.fn().vkCreateShaderModule(device_.device(), &info, nullptr, &module) != VK_SUCCESS) return module = VK_NULL_HANDLE;
   module_sources_[uint64_t(module)] = {&shader, modification};
+  memexport_log_strides_[module] = translator_->memexport_log_stores();
   if (device_.pipeline_stats()) {
     char name[64];
     std::snprintf(name, sizeof(name), "%s %016llX_%016llX", shader.shader->type() == rg::xenos::ShaderType::kPixel ? "ps" : "vs",
@@ -3205,6 +3227,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   job.index_32 = draw.index_32;
   job.endian = immediate ? Endian::kNone : draw.index_endian;
   // The immediate indices staged where the batch keeps them until it completes (jobs may be recorded later).
+  if (!immediate) LandMemExports(draw.index_base, draw.index_base + index_bytes);
   const uint8_t* index_src = physical_ + draw.index_base;
   if (immediate) {
     uint8_t* staged = static_cast<uint8_t*>(batch().indices.mapped) + index_head_;
@@ -3559,6 +3582,13 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
     Fail("memexport compute pipeline");
     return true;
   }
+  // Its stores logged: when its translation bounds them and the log of one batch holds them (a batch whose region
+  // they do not fit in any more is submitted first).
+  const auto stride_it = memexport_log_strides_.find(module);
+  const uint64_t log_dwords =
+      stride_it == memexport_log_strides_.end() ? 0 : uint64_t(draw.index_count) * stride_it->second * 3;
+  const bool logged = vram_guest_on_ && log_dwords && log_dwords <= kMemExportLogBatchDwords;
+  if (logged && memexport_log_dwords_ + log_dwords > kMemExportLogBatchDwords) Flush();
   // The guest memory it reads: its vertex buffers and DMA indices.
   const uint64_t index_offset = regs[kVgtIndxOffset] & 0xFFFFFF;
   for (const auto& binding : vs->shader->vertex_bindings()) {
@@ -3599,6 +3629,11 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   system.vertex_index_min = regs[kVgtMinVtxIndx];
   system.vertex_index_max = regs[kVgtMaxVtxIndx];
   system.compute_memexport_vertex_count = draw.index_count;
+  const uint32_t log_first = current_ * kMemExportLogBatchDwords + memexport_log_dwords_;
+  if (logged) {
+    system.compute_memexport_log_base = log_first;
+    system.compute_memexport_log_stride = stride_it->second;
+  }
   put(SpirvShaderTranslator::kConstantBufferSystem, &system, sizeof(system));
   if (map.float_dynamic_addressing) {
     put(SpirvShaderTranslator::kConstantBufferFloatVertex, regs + 0x4000, 256 * 16);
@@ -3626,17 +3661,51 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   sets[SpirvShaderTranslator::kDescriptorSetConstants] = batch().constants_set;
   sets[SpirvShaderTranslator::kDescriptorSetTexturesVertex] = empty_set_;
   sets[SpirvShaderTranslator::kDescriptorSetTexturesPixel] = empty_set_;
+  if (logged) {
+    // Its entries cleared (an entry no store filled has no bits to replace), then filled by the dispatch.
+    f.vkCmdFillBuffer(cb, memexport_log_.buffer, VkDeviceSize(log_first) * 4, log_dwords * 4, 0);
+    VkMemoryBarrier2 cleared{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+    cleared.srcStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
+    cleared.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+    cleared.dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+    cleared.dstAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT;
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.memoryBarrierCount = 1;
+    dependency.pMemoryBarriers = &cleared;
+    f.vkCmdPipelineBarrier2(cb, &dependency);
+  }
   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, SpirvShaderTranslator::kDescriptorSetCount, sets,
                             SpirvShaderTranslator::kConstantBufferCount, offsets);
   const uint32_t width = SpirvShaderTranslator::kMemExportComputeDispatchX;
   f.vkCmdDispatch(cb, std::min(draw.index_count, width), (draw.index_count + width - 1) / width, 1);
+  if (logged) {
+    // What it wrote, visible to the batch's later work (draws fetching it, other dispatches, the log's readback).
+    VkMemoryBarrier2 written{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+    written.srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+    written.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT;
+    written.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    written.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.memoryBarrierCount = 1;
+    dependency.pMemoryBarriers = &written;
+    f.vkCmdPipelineBarrier2(cb, &dependency);
+  }
   ++memexport_dispatches_;
   ++batch().memexport_dispatches;
   {
     const std::pair<uint64_t, uint64_t> pair{draw.vertex_shader->hash, 0};
     auto& shaders = batch().shader_pairs;
     if (shaders.size() < 256 && std::find(shaders.begin(), shaders.end(), pair) == shaders.end()) shaders.push_back(pair);
+  }
+  if (logged) {
+    ++stats_.memexports;
+    ++stats_.memexports_logged;
+    stats_.memexport_bytes += uint64_t(log_dwords) * 4;  // the log read back
+    memexport_logs_.push_back({log_first, uint32_t(log_dwords / 3), stride_it->second});
+    memexport_log_ranges_.insert(memexport_log_ranges_.end(), exports.begin(), exports.end());
+    memexport_log_dwords_ += uint32_t(log_dwords);
+    return true;
   }
   MemExported(std::move(exports));
   return true;
@@ -4253,6 +4322,7 @@ void VulkanRenderer::TakeReleased(std::vector<std::function<void()>>& actions) {
     for (const PendingWriteBack& w : b.write_backs) {
       if (w.depth) return false;
     }
+    if (!b.memexport_logs.empty()) return false;  // what it exports is in guest memory once it has run
     b.released = true;
     for (auto& action : b.actions) actions.push_back(std::move(action));
     b.actions.clear();
@@ -4309,6 +4379,43 @@ void VulkanRenderer::Flush() {
   Batch& b = batch();
   EndRendering();
   const VkCommandBuffer last = Record();  // after the last render pass
+  b.memexport_logs.clear();
+  b.memexport_ranges.clear();
+  if (!memexport_logs_.empty()) {
+    const VkDeviceSize bytes = VkDeviceSize(memexport_log_dwords_) * 4;
+    if (b.memexport_log_readback.size < bytes) {
+      DestroyBuffer(device_, b.memexport_log_readback);  // the batch has run: nothing reads it
+      if (!CreateBuffer(device_, std::max<VkDeviceSize>(std::bit_ceil(bytes), 1u << 20), VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                        true, b.memexport_log_readback)) {
+        b.memexport_log_readback = {};
+        Fail("memexport log readback buffer");
+      }
+    }
+    if (b.memexport_log_readback.buffer) {
+      VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+      barrier.srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+      barrier.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT;
+      barrier.dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+      barrier.dstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT;
+      VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+      dependency.memoryBarrierCount = 1;
+      dependency.pMemoryBarriers = &barrier;
+      f.vkCmdPipelineBarrier2(last, &dependency);
+      const VkBufferCopy region{VkDeviceSize(memexport_logs_.front().first_dword) * 4, 0, bytes};
+      f.vkCmdCopyBuffer(last, memexport_log_.buffer, b.memexport_log_readback.buffer, 1, &region);
+      barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+      barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+      barrier.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
+      barrier.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
+      f.vkCmdPipelineBarrier2(last, &dependency);
+      b.memexport_logs = memexport_logs_;
+      b.memexport_ranges = memexport_log_ranges_;
+      b.memexport_landed = false;
+    }
+    memexport_logs_.clear();
+    memexport_log_ranges_.clear();
+    memexport_log_dwords_ = 0;
+  }
   if (!memexports_.empty()) {
     // A draw's memory exports: its shader writes visible to the copy into the readback buffer (guest memory in
     // video memory) and to the host.
@@ -4449,6 +4556,35 @@ void VulkanRenderer::Flush() {
       }
     }
     const bool staged = b.guest_staging.size >= total;
+    // Batches in flight whose logged exports into these pages have not landed: staged, the pages get their stores
+    // again after the copy (in submission order, an entry of each invocation a dispatch); otherwise, or too many
+    // dispatches, awaited.
+    std::unique_lock land(memexport_land_mutex_, std::defer_lock);
+    std::vector<uint32_t> reapply;
+    auto over_upload = [&](const MemExport& e) {
+      for (const VkBufferCopy& region : upload_regions_) {
+        if (e.base < region.dstOffset + region.size && region.dstOffset < uint64_t(e.base) + e.bytes) return true;
+      }
+      return false;
+    };
+    if (staged && memexport_apply_pipeline_) {
+      land.lock();
+      uint64_t dispatches = 0;
+      std::lock_guard lock(done_mutex_);
+      for (uint32_t i : in_flight_) {
+        const Batch& other = batches_[i];
+        if (other.memexport_landed || other.memexport_logs.empty()) continue;
+        if (std::none_of(other.memexport_ranges.begin(), other.memexport_ranges.end(), over_upload)) continue;
+        reapply.push_back(i);
+        for (const LoggedExport& e : other.memexport_logs) dispatches += uint64_t(e.stride) * upload_regions_.size();
+      }
+      if (dispatches > 1024) reapply.clear(), land.unlock();
+    }
+    if (!land.owns_lock()) {
+      for (const VkBufferCopy& region : upload_regions_) {
+        LandMemExports(uint32_t(region.dstOffset), uint32_t(region.dstOffset + region.size));
+      }
+    }
     if (!staged && !shared_memory_imported_) {
       Fail("guest memory staging buffer");  // nothing else to copy from: these pages stay as they were
       upload_regions_.clear();
@@ -4461,11 +4597,13 @@ void VulkanRenderer::Flush() {
         at += region.size;
       }
     }
+    if (land.owns_lock()) land.unlock();
     b.captured = staged;
     if (!upload_regions_.empty()) {
       f.vkCmdCopyBuffer(b.upload_cb, staged ? b.guest_staging.buffer : shared_memory_.buffer, vram_guest_.buffer,
                         uint32_t(upload_regions_.size()), upload_regions_.data());
     }
+    if (!reapply.empty() && !upload_regions_.empty()) ApplyMemExportLogs(b.upload_cb, reapply);
     if (timestamps_) f.vkCmdWriteTimestamp2(b.upload_cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, timestamps_, stamp + 1);
     f.vkEndCommandBuffer(b.upload_cb);
     for (const VkBufferCopy& region : upload_regions_) stats_.guest_upload_bytes += region.size;
@@ -4801,6 +4939,7 @@ void VulkanRenderer::FinishBatch(Batch& b) {
     }
   }
   ++stats_.gpu_batches;
+  FinishMemExportLogs(b);
   FinishWriteBacks(b);
   if (textures_) {
     textures_->RecycleStaging(b.staging);  // for later uploads
@@ -5901,7 +6040,7 @@ void VulkanRenderer::GuestMemoryWritten(uint32_t begin, uint32_t end) {
     const uint64_t mask = (bits == 64 ? ~uint64_t(0) : ((uint64_t(1) << bits) - 1)) << bit;
     const uint64_t was = vram_valid_[word].fetch_and(~mask, std::memory_order_acq_rel) & mask;
     // A write to a page we copied: counted (the watch is one-shot, so a write between copies counts once).
-    for (uint64_t hit = was; hit; hit &= hit - 1) {
+    for (uint64_t hit = t_writing_guest_memory ? 0 : was; hit; hit &= hit - 1) {
       std::atomic<uint8_t>& writes = vram_writes_[size_t(word) * 64 + std::countr_zero(hit)];
       const uint8_t n = writes.load(std::memory_order_relaxed);
       if (n < 255) writes.store(uint8_t(n + 1), std::memory_order_relaxed);
@@ -6301,6 +6440,99 @@ void VulkanRenderer::ReleaseReadback(Buffer& buffer) {
   buffer = Buffer{};
 }
 
+void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
+  if (begin >= end) return;
+  auto over = [&](const std::vector<MemExport>& ranges) {
+    for (const MemExport& e : ranges) {
+      if (e.base < end && begin < e.base + e.bytes) return true;
+    }
+    return false;
+  };
+  // The open batch's: submitted, then awaited like the others (not from within its own flush, which lands none).
+  if (batch_open_ && !memexport_logs_.empty() && over(memexport_log_ranges_)) {
+    const uint32_t index = current_;
+    ++stats_.memexport_waits;
+    Flush();
+    WaitBatch(index);
+  }
+  for (;;) {
+    int32_t wait = -1;
+    {
+      std::lock_guard lock(done_mutex_);
+      for (uint32_t i : in_flight_) {
+        if (!batches_[i].done && over(batches_[i].memexport_ranges)) {
+          wait = int32_t(i);
+          break;
+        }
+      }
+    }
+    if (wait < 0) return;
+    ++stats_.memexport_waits;
+    WaitBatch(uint32_t(wait));
+  }
+}
+
+bool VulkanRenderer::ReadVideoMemory(uint32_t address, uint32_t bytes, std::vector<uint8_t>& out) {
+  if (!vram_guest_on_ || !bytes || uint64_t(address) + bytes > mirror_bytes_) return false;
+  Buffer host;
+  if (!CreateBuffer(device_, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, host)) return false;
+  const Functions& f = device_.fn();
+  EndRendering();
+  if (!batch_open_) SizeBatchRings(batch());
+  const VkCommandBuffer cb = Record();
+  VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+  barrier.srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+  barrier.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+  barrier.dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+  barrier.dstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT;
+  VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+  dependency.memoryBarrierCount = 1;
+  dependency.pMemoryBarriers = &barrier;
+  f.vkCmdPipelineBarrier2(cb, &dependency);
+  const VkBufferCopy region{address, 0, bytes};
+  f.vkCmdCopyBuffer(cb, vram_guest_.buffer, host.buffer, 1, &region);
+  barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+  barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+  barrier.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
+  barrier.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
+  f.vkCmdPipelineBarrier2(cb, &dependency);
+  Flush();
+  WaitIdle();
+  const uint8_t* data = static_cast<const uint8_t*>(host.mapped);
+  out.assign(data, data + bytes);
+  DestroyBuffer(device_, host);
+  return true;
+}
+
+void VulkanRenderer::FinishMemExportLogs(Batch& b) {
+  if (b.memexport_logs.empty()) return;
+  std::lock_guard land(memexport_land_mutex_);
+  b.memexport_landed = true;
+  // Each logged store, in the order the shaders made them: the bits it replaces, in guest memory as it is now.
+  WritingGuestMemoryScope writing;
+  const uint32_t* log = static_cast<const uint32_t*>(b.memexport_log_readback.mapped);
+  const uint32_t region = b.memexport_logs.front().first_dword;
+  for (const LoggedExport& e : b.memexport_logs) {
+    const uint32_t* entry = log + (e.first_dword - region);
+    uint32_t low = UINT32_MAX, high = 0;
+    for (uint32_t i = 0; i < e.entries; ++i, entry += 3) {
+      const uint32_t mask = entry[2];
+      if (!mask) continue;
+      const uint64_t at = uint64_t(entry[0]) * 4;
+      if (at + 4 > mirror_bytes_) continue;
+      uint32_t word;
+      std::memcpy(&word, physical_ + at, 4);
+      word = (word & ~mask) | (entry[1] & mask);
+      std::memcpy(physical_ + at, &word, 4);
+      low = std::min(low, uint32_t(at)), high = std::max(high, uint32_t(at + 4));
+      ++stats_.memexport_logged_stores;
+    }
+    if (low >= high) continue;
+    AuditWrite("memexport", low, high);
+    if (textures_) textures_->QueueMemoryChanged(low, high);
+  }
+}
+
 void VulkanRenderer::FinishWriteBacks(Batch& b) {
   WritingGuestMemoryScope writing;  // the renderer's own writes, not the CPU's
   for (PendingWriteBack& w : b.write_backs) {
@@ -6527,6 +6759,107 @@ VkShaderModule VulkanRenderer::TessellationModule(bool control, bool quads, bool
 }
 std::vector<uint32_t> BuildScaleShader();      // scale_shader.cpp
 std::vector<uint32_t> BuildDepthWordShader();  // depth_word_shader.cpp
+std::vector<uint32_t> BuildMemExportApplyShader();  // memexport_apply_shader.cpp
+
+bool VulkanRenderer::MemExportApplyPass() {
+  const Functions& f = device_.fn();
+  const VkDevice d = device_.device();
+  const VkDescriptorSetLayoutBinding bindings[2] = {
+      {0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+      {1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr}};
+  VkDescriptorSetLayoutCreateInfo layout_info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+  layout_info.bindingCount = 2;
+  layout_info.pBindings = bindings;
+  if (f.vkCreateDescriptorSetLayout(d, &layout_info, nullptr, &memexport_apply_layout_) != VK_SUCCESS) {
+    return Fail("memexport apply set layout");
+  }
+  const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 24};
+  VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+  pipeline_layout_info.setLayoutCount = 1;
+  pipeline_layout_info.pSetLayouts = &memexport_apply_layout_;
+  pipeline_layout_info.pushConstantRangeCount = 1;
+  pipeline_layout_info.pPushConstantRanges = &push;
+  if (f.vkCreatePipelineLayout(d, &pipeline_layout_info, nullptr, &memexport_apply_pipeline_layout_) != VK_SUCCESS) {
+    return Fail("memexport apply pipeline layout");
+  }
+  const std::vector<uint32_t> code = BuildMemExportApplyShader();
+  VkShaderModuleCreateInfo module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+  module_info.codeSize = code.size() * 4;
+  module_info.pCode = code.data();
+  VkShaderModule module = VK_NULL_HANDLE;
+  if (f.vkCreateShaderModule(d, &module_info, nullptr, &module) != VK_SUCCESS) return Fail("memexport apply shader");
+  VkComputePipelineCreateInfo pipeline_info{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};
+  pipeline_info.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO};
+  pipeline_info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+  pipeline_info.stage.module = module;
+  pipeline_info.stage.pName = "main";
+  pipeline_info.layout = memexport_apply_pipeline_layout_;
+  const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &memexport_apply_pipeline_);
+  f.vkDestroyShaderModule(d, module, nullptr);
+  if (created != VK_SUCCESS) {
+    memexport_apply_pipeline_ = VK_NULL_HANDLE;
+    return Fail("memexport apply pipeline");
+  }
+  const VkDescriptorPoolSize size{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2};
+  VkDescriptorPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
+  pool_info.maxSets = 1;
+  pool_info.poolSizeCount = 1;
+  pool_info.pPoolSizes = &size;
+  if (f.vkCreateDescriptorPool(d, &pool_info, nullptr, &memexport_apply_pool_) != VK_SUCCESS) {
+    return Fail("memexport apply pool");
+  }
+  VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+  alloc.descriptorPool = memexport_apply_pool_;
+  alloc.descriptorSetCount = 1;
+  alloc.pSetLayouts = &memexport_apply_layout_;
+  if (f.vkAllocateDescriptorSets(d, &alloc, &memexport_apply_set_) != VK_SUCCESS) return Fail("memexport apply set");
+  const VkDescriptorBufferInfo infos[2] = {{memexport_log_.buffer, 0, VK_WHOLE_SIZE}, {vram_guest_.buffer, 0, VK_WHOLE_SIZE}};
+  VkWriteDescriptorSet writes[2];
+  for (uint32_t i = 0; i < 2; ++i) {
+    writes[i] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, memexport_apply_set_, i, 0, 1,
+                 VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &infos[i], nullptr};
+  }
+  f.vkUpdateDescriptorSets(d, 2, writes, 0, nullptr);
+  return true;
+}
+
+void VulkanRenderer::ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches) {
+  const Functions& f = device_.fn();
+  VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+  barrier.srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+  barrier.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+  barrier.dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+  barrier.dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_WRITE_BIT;
+  VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+  dependency.memoryBarrierCount = 1;
+  dependency.pMemoryBarriers = &barrier;
+  f.vkCmdPipelineBarrier2(cb, &dependency);
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, memexport_apply_pipeline_);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, memexport_apply_pipeline_layout_, 0, 1,
+                            &memexport_apply_set_, 0, nullptr);
+  barrier.srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+  barrier.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT;
+  for (uint32_t index : batches) {
+    const Batch& other = batches_[index];
+    for (const LoggedExport& e : other.memexport_logs) {
+      if (!e.stride) continue;
+      const uint32_t invocations = e.entries / e.stride;
+      ++stats_.memexport_reapplied;
+      for (uint32_t k = 0; k < e.stride; ++k) {
+        for (const VkBufferCopy& region : upload_regions_) {
+          const uint32_t apply[6] = {e.first_dword, invocations, e.stride, k, uint32_t(region.dstOffset / 4),
+                                     uint32_t((region.dstOffset + region.size) / 4)};
+          f.vkCmdPushConstants(cb, memexport_apply_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof apply, apply);
+          f.vkCmdDispatch(cb, (invocations + 63) / 64, 1, 1);
+        }
+        f.vkCmdPipelineBarrier2(cb, &dependency);  // an invocation's later entries after its earlier ones
+      }
+    }
+  }
+  barrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+  barrier.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+  f.vkCmdPipelineBarrier2(cb, &dependency);
+}
 
 bool VulkanRenderer::DepthWordPass() {
   if (depth_word_pipeline_) return true;

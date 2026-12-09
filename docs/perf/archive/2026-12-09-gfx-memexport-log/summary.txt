@@ -1,0 +1,12 @@
+exports, lane a, 5 runs, medians: FPS 184.70, median frame 5.38 ms, 10% low 180.30, 1% low 160.20; CPU 198%, GPU 44%, private 1135 MB, 899 host allocations (0.1 MB) a frame
+  any360_bench: bench v2 on Any360 0.1.595 (81fd011)
+  any360_bench: exports: 125 memexport draws a frame ((a) 120 read by the GPU, (b) 4 read by the CPU, (c) 1 into a range the CPU writes); a frame: 125.0 memexports, 2.00 batches submitted, 0.00 waits for every batch; 598 frames checked; wrong: (a) 0, (b) 0, (c) 0 exported and 0 CPU words
+exports, lane small, 5 runs, medians: FPS 80.20, median frame 12.27 ms, 10% low 76.50, 1% low 67.40; CPU 132%, GPU 68%, private 1236 MB, 1008 host allocations (0.4 MB) a frame
+  any360_bench: bench v2 on Any360 0.1.595 (81fd011)
+  any360_bench: exports: 125 memexport draws a frame ((a) 120 read by the GPU, (b) 4 read by the CPU, (c) 1 into a range the CPU writes); a frame: 125.0 memexports, 2.00 batches submitted, 0.00 waits for every batch; 598 frames checked; wrong: (a) 0, (b) 0, (c) 0 exported and 0 CPU words
+stream, lane a, 3 runs, medians: FPS 254.10, median frame 3.92 ms, 10% low 244.70, 1% low 217.00; CPU 218%, GPU 39%, private 1106 MB, 553 host allocations (0.0 MB) a frame
+  any360_bench: bench v2 on Any360 0.1.595 (81fd011)
+  any360_bench: exports-stream: 130 memexport draws a frame into one 32 MB stream, 128 elements each (20 drawn as points, 110 read by the CPU), 16 guard elements after each; 598 frames checked; wrong: 0 read, 0 guard words, 0 drawn
+stream, lane small, 3 runs, medians: FPS 89.50, median frame 11.15 ms, 10% low 85.40, 1% low 81.80; CPU 131%, GPU 73%, private 1049 MB, 635 host allocations (0.3 MB) a frame
+  any360_bench: bench v2 on Any360 0.1.595 (81fd011)
+  any360_bench: exports-stream: 130 memexport draws a frame into one 32 MB stream, 128 elements each (20 drawn as points, 110 read by the CPU), 16 guard elements after each; 598 frames checked; wrong: 0 read, 0 guard words, 0 drawn

@@ -217,6 +217,14 @@ class SpirvShaderTranslator : public ShaderTranslator {
 
   // For Vulkan vertex memexport compute fallback dispatches.
   static constexpr uint32_t kMemExportComputeDispatchX = 65535;
+  // any360: a memexport compute translation logs each store it makes to guest memory, three dwords an entry (the
+  // dword address, the value, the mask of the bits it replaces), into the storage buffer at this binding of the
+  // shared memory set, `stride` entries an invocation from `base` (system constants). The host writes the logged
+  // stores into guest memory once the dispatch has run: only what the shader wrote, without reading the stream back.
+  static constexpr uint32_t kMemExportLogBinding = 2;
+  // The stores the last translation can make in one invocation (the store sites it emitted), or 0 when it cannot be
+  // bounded (loops, calls or backward jumps: a site may run more than once) or does not log.
+  uint32_t memexport_log_stores() const { return memexport_log_unbounded_ ? 0 : memexport_log_stores_; }
   static constexpr uint32_t kMemExportComputeDispatchY = 65535;
 
   // IF SYSTEM CONSTANTS ARE CHANGED OR ADDED, THE FOLLOWING MUST BE UPDATED:
@@ -328,7 +336,11 @@ class SpirvShaderTranslator : public ShaderTranslator {
     // resolution and with no host detail of its own (not a patched texture): a pass over the whole target, where a
     // read of one texel a guest pixel is data, made at the guest pixel's centre (spirv_translator_fetch.cpp).
     uint32_t textures_whole_target;
-    uint32_t padding_whole_target[3];
+    // any360: the memexport compute dispatch's store log (kMemExportLogBinding): the dword in the log where the
+    // dispatch's first invocation logs, and the entries each invocation has (0: no log).
+    uint32_t compute_memexport_log_base;
+    uint32_t compute_memexport_log_stride;
+    uint32_t padding_whole_target[1];
   };
 
   enum ConstantBuffer : uint32_t {
@@ -953,6 +965,8 @@ class SpirvShaderTranslator : public ShaderTranslator {
     kSystemConstantEdramBlendConstant,
     kSystemConstantNdcOffsetView1,
     kSystemConstantTexturesWholeTarget,
+    kSystemConstantComputeMemExportLogBase,
+    kSystemConstantComputeMemExportLogStride,
   };
   spv::Id uniform_system_constants_;
   spv::Id uniform_float_constants_;
@@ -961,6 +975,14 @@ class SpirvShaderTranslator : public ShaderTranslator {
 
   spv::Id buffers_shared_memory_;
   spv::Id buffer_edram_;
+  // any360: the memexport store log (kMemExportLogBinding) of a compute translation, the invocation's entry count
+  // (a function variable), its first entry's dword and its entry count limit.
+  spv::Id buffer_memexport_log_ = spv::NoResult;
+  spv::Id memexport_log_count_ = spv::NoResult;
+  spv::Id memexport_log_first_ = spv::NoResult;
+  spv::Id memexport_log_stride_ = spv::NoResult;
+  uint32_t memexport_log_stores_ = 0;
+  bool memexport_log_unbounded_ = false;
 
   // Not using combined images and samplers because
   // maxPerStageDescriptorSamplers is often lower than

@@ -76,6 +76,10 @@ struct RendererStats {
   uint32_t failed = 0;      // draws not drawn (see last_error)
   uint32_t memexports = 0;  // draws whose shaders export to memory
   uint64_t memexport_bytes = 0;  // the bytes of their streams' ranges sent to the GPU again and read back
+  uint32_t memexports_logged = 0;   // of them, their stores logged by the shader and written once their batch has run
+  uint64_t memexport_logged_stores = 0;  // the stores those wrote into guest memory
+  uint32_t memexport_waits = 0;  // times the renderer waited for a batch's logged exports before reading that memory
+  uint32_t memexport_reapplied = 0;  // logged exports written again over pages a later batch uploaded before they landed
   uint32_t translations = 0;
   uint32_t pipelines = 0;
   uint32_t sample_resolves = 0;        // host MSAA: surfaces' samples resolved for a read
@@ -215,6 +219,8 @@ class VulkanRenderer : public gfx::Renderer {
   // Each batch's completion (what waits for it, its guest memory writes, its fences) held until `delay` after its
   // submission, as a GPU running that far behind would (0: none). For tests and the bench's --gpu-latency-ms.
   void SetCompletionDelay(std::chrono::milliseconds delay) { completion_delay_ = delay; }
+  // The GPU's copy of guest memory (guest memory in video memory) from `address`, once every batch has run: for tests.
+  bool ReadVideoMemory(uint32_t address, uint32_t bytes, std::vector<uint8_t>& out);
   // Batches submitted and not completed yet.
   size_t batches_in_flight();
   // A texture read from guest memory over a resolve kept on the GPU (one it cannot take from there: a mip chain
@@ -614,6 +620,30 @@ class VulkanRenderer : public gfx::Renderer {
   std::vector<MemExport> memexports_;
   Buffer memexport_readback_;
   void MemExported(std::vector<MemExport> exports);
+  // Memory exports logged by the shader (a compute dispatch whose translation bounds its stores): the dispatch's store
+  // log in memexport_log_ (a region a batch), read back at the batch's end and written into guest memory once it has
+  // run; the streams it may write (LandMemExports waits for them). The batch holds what follows it until then.
+  struct LoggedExport {
+    uint32_t first_dword, entries, stride;  // stride: the entries an invocation
+  };
+  static constexpr uint32_t kMemExportLogBatchDwords = 2u << 20;  // 8 MB a batch
+  Buffer memexport_log_;
+  std::map<VkShaderModule, uint32_t> memexport_log_strides_;  // a compute module's entries an invocation (0: none)
+  std::vector<LoggedExport> memexport_logs_;                  // the open batch's
+  std::vector<MemExport> memexport_log_ranges_;
+  uint32_t memexport_log_dwords_ = 0;
+  void LandMemExports(uint32_t begin, uint32_t end);
+  // Logged exports landed (written into guest memory) and the CPU's copy staged for an upload are not interleaved:
+  // pages staged while an export into them is in flight get its logged stores again on the GPU after the copy
+  // (ApplyMemExportLogs, memexport_apply_shader.cpp), those staged after it has landed already hold them.
+  std::mutex memexport_land_mutex_;
+  bool MemExportApplyPass();
+  void ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches);
+  VkDescriptorSetLayout memexport_apply_layout_ = VK_NULL_HANDLE;
+  VkPipelineLayout memexport_apply_pipeline_layout_ = VK_NULL_HANDLE;
+  VkPipeline memexport_apply_pipeline_ = VK_NULL_HANDLE;
+  VkDescriptorPool memexport_apply_pool_ = VK_NULL_HANDLE;
+  VkDescriptorSet memexport_apply_set_ = VK_NULL_HANDLE;
   std::vector<MemExport> MemExportRanges(const uint32_t* regs, const TranslatedShader* vs, const TranslatedShader* ps) const;
   // A draw nothing of which reaches a target (EDRAM mode other than 4 or 5, no target, an empty scissor): a vertex
   // shader exporting to memory still runs, as a compute dispatch of its translation for memexport (one invocation a
@@ -746,6 +776,10 @@ class VulkanRenderer : public gfx::Renderer {
     };
     std::vector<Query> queries;
     std::vector<PendingWriteBack> write_backs;
+    std::vector<LoggedExport> memexport_logs;  // its logged exports, in order
+    std::vector<MemExport> memexport_ranges;   // the streams they may write
+    Buffer memexport_log_readback;             // its log region, read back at its end
+    bool memexport_landed = false;             // its logged stores are in guest memory (memexport_land_mutex_)
     std::vector<std::function<void()>> actions;
     bool done = true;  // run, and what follows it done (guarded by done_mutex_)
     // Its draws read no guest memory once submitted (what they fetch was copied on the CPU at the flush): what follows
@@ -778,6 +812,7 @@ class VulkanRenderer : public gfx::Renderer {
   uint32_t current_ = 0;  // the batch being recorded (not in flight)
   Batch& batch() { return batches_[current_]; }
   void FinishBatch(Batch& b);  // on the completion thread
+  void FinishMemExportLogs(Batch& b);
   void FinishWriteBacks(Batch& b);
   // The batches submitted after every batch before them was done or released, and captured, released: what follows
   // them is taken into `actions`, in order (under done_mutex_).

@@ -1,0 +1,28 @@
+gfx_replay: pass 0: GPU 578.780 ms a frame running batches, 321.042 copying 8420.56 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 321.780 draws 55.213 resolves 8.153 MSAA resolves 184.180 depth resolves 0.255 texture copies 5.986 write-backs 1.478
+gfx_replay: pass 0: 4067.71 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 30 kicks (0 stopped early), 100936 pages (0 outside), 0 reference frames, 0 compared, 5 presented
+gfx_replay: 54 waits on the CPU passed
+gfx_replay: 4203.8 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 11.2, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 10816 draws, 9369 skipped, 0 failed; 460 resolves, 412 shaders, 235 pipelines, 27 render targets, 498 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 18954 EDRAM alias copies (27 depth into colour); 130 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 30 times, copied back 63 (52.3 Mpixels; 0 copies a row), 0 resolves from the layers
+gfx_replay: PM4 packets executed:
+     39432  SET_CONSTANT
+     21453  IM_LOAD
+     19423  LOAD_ALU_CONSTANT
+     17845  SET_BIN_MASK_LO
+     10878  DRAW_INDX
+      9889  DRAW_INDX_2
+      4082  INDIRECT_BUFFER
+      3065  SET_BIN_MASK_HI
+      2598  EVENT_WRITE
+      2041  IM_LOAD_IMMEDIATE
+      1817  WAIT_REG_MEM
+      1665  EVENT_WRITE_EXT
+      1626  INVALIDATE_STATE
+      1619  EVENT_WRITE_SHD
+        44  INTERRUPT
+        25  SET_BIN_SELECT_LO
+         5  XE_SWAP
+         5  SET_BIN_SELECT_HI
+         5  REG_RMW

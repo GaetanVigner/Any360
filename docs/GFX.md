@@ -1052,3 +1052,32 @@ Tests (`gfx_render_tests`): "resolves to a format they cannot write" (formats 0 
 texture over bands" (two slices of two bands each); "stacked texture over a joined resolve" (two 288-row slices, the
 second joined below the first, each sampled from its rows, after stale sources in the range); "2x MSAA one-sample
 resolves" (samples 0 and 1 of a drawn triangle, on the GPU).
+
+### Memexport without a GPU wait per export (2026-12-09)
+
+Every memory export used to submit its batch and wait for the GPU, then copy the declared stream back into guest
+memory (only its changed words since 9c6f0d3). Split/Second makes 162 exports a frame, 122 declaring a 66 MB stream
+and writing a few KB: 776 ms of rendering a frame, 1.0-1.3 FPS in a race.
+
+Exports drawn as compute dispatches (no rasterization) now log their stores: the memexport translation writes each
+store's dword address, value and mask into a log buffer, a fixed number of entries an invocation (one a store site
+of the shader; the region is cleared first, so a store not reached is a mask of 0). Nothing of the stream goes to
+the GPU or comes back. Once the batch has run, the completion thread writes the masked stores into guest memory, as
+a CPU write the renderer made (pages watched as usual, not counted as hot). Before that, a read of an exported range
+lands it first: a texture over it, DMA indices from it, or an upload that is not staged wait for the batch. A staged
+upload over a range whose logs have not landed yet is followed in the same batch by those logs written again into
+video memory (an apply compute pass: per log, entry and upload region, `atomicAnd` of the mask's complement then
+`atomicOr` of the masked value), so the upload's older words do not undo the exports and nothing waits.
+
+Kept synchronous: rasterized exports, shaders whose stores cannot be counted (loops, calls, backward jumps), and
+logs over 8 MB.
+
+Bench v2 at --scale 2: exports 60.3 -> 184.7 FPS (lane A), 40.3 -> 80.2 (2 cores + Radeon), 126 batches and 125
+waits a frame -> 2 and 0; exports-stream 0.72 -> 254.1 and 0.46 -> 89.5 FPS, 0 wrong elements and guard words. The
+Split/Second race replay: GPU 578.8 -> 276.0 ms a frame, 8421 -> 389 MB of guest memory copied, 120 of 162 exports
+logged with 0 waits. 8 captures (Black Ops x4, TDU, The Simpsons, Mirror's Edge, Split/Second) pixel-identical
+(`docs/perf/archive/2026-12-09-gfx-memexport-log/`).
+
+Tests (`gfx_render_tests`): "logged memexport" (lands at the batch's fence with its completion held 300 ms, a texture
+read over it waits once, a CPU write beside it is kept); "logged memexport under a later upload" (a staged upload
+over the stream while the export is in flight: written again on the GPU, video and guest memory right, no wait).

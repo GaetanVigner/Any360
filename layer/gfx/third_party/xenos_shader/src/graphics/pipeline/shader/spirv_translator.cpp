@@ -316,6 +316,8 @@ void SpirvShaderTranslator::StartTranslation() {
       {"edram_blend_constant", offsetof(SystemConstants, edram_blend_constant), type_float4_},
       {"ndc_offset_view1", offsetof(SystemConstants, ndc_offset_view1), type_float3_},
       {"textures_whole_target", offsetof(SystemConstants, textures_whole_target), type_uint_},
+      {"compute_memexport_log_base", offsetof(SystemConstants, compute_memexport_log_base), type_uint_},
+      {"compute_memexport_log_stride", offsetof(SystemConstants, compute_memexport_log_stride), type_uint_},
   };
   id_vector_temp_.clear();
   id_vector_temp_.reserve(rex::countof(system_constants));
@@ -460,6 +462,32 @@ void SpirvShaderTranslator::StartTranslation() {
     builder_->addDecoration(buffers_shared_memory_, spv::DecorationBinding, 0);
     if (features_.spirv_version >= spv::Spv_1_4) {
       main_interface_.push_back(buffers_shared_memory_);
+    }
+    // any360: the memexport compute translation's store log.
+    buffer_memexport_log_ = spv::NoResult;
+    memexport_log_count_ = memexport_log_first_ = memexport_log_stride_ = spv::NoResult;
+    memexport_log_stores_ = 0;
+    memexport_log_unbounded_ = false;
+    if (IsSpirvComputeShader() && memexport_used) {
+      spv::Id type_log_array = builder_->makeRuntimeArray(type_uint_);
+      builder_->addDecoration(type_log_array, spv::DecorationArrayStride, int(sizeof(uint32_t)));
+      spv::Id type_log = builder_->makeStructType({type_log_array}, "XeMemExportLog");
+      builder_->addMemberName(type_log, 0, "log");
+      builder_->addMemberDecoration(type_log, 0, spv::DecorationRestrict);
+      builder_->addMemberDecoration(type_log, 0, spv::DecorationNonReadable);
+      builder_->addMemberDecoration(type_log, 0, spv::DecorationOffset, 0);
+      builder_->addDecoration(type_log, features_.spirv_version >= spv::Spv_1_3 ? spv::DecorationBlock
+                                                                                : spv::DecorationBufferBlock);
+      buffer_memexport_log_ = builder_->createVariable(
+          spv::NoPrecision,
+          features_.spirv_version >= spv::Spv_1_3 ? spv::StorageClassStorageBuffer : spv::StorageClassUniform,
+          type_log, "xe_memexport_log");
+      builder_->addDecoration(buffer_memexport_log_, spv::DecorationDescriptorSet,
+                              int(kDescriptorSetSharedMemoryAndEdram));
+      builder_->addDecoration(buffer_memexport_log_, spv::DecorationBinding, int(kMemExportLogBinding));
+      if (features_.spirv_version >= spv::Spv_1_4) {
+        main_interface_.push_back(buffer_memexport_log_);
+      }
     }
   }
 
@@ -1357,6 +1385,7 @@ void SpirvShaderTranslator::ProcessExecInstructionEnd(const ParsedExecInstructio
 }
 
 void SpirvShaderTranslator::ProcessLoopStartInstruction(const ParsedLoopStartInstruction& instr) {
+  memexport_log_unbounded_ = true;
   // loop il<idx>, L<idx> - loop with loop data il<idx>, end @ L<idx>
 
   // Loop control is outside execs - actually close the last exec.
@@ -1564,6 +1593,7 @@ void SpirvShaderTranslator::ProcessLoopEndInstruction(const ParsedLoopEndInstruc
 }
 
 void SpirvShaderTranslator::ProcessJumpInstruction(const ParsedJumpInstruction& instr) {
+  if (uint64_t(instr.target_address) * 3 <= uint64_t(instr.dword_index) * 2 + 3) memexport_log_unbounded_ = true;
   // Treat like exec, merge with execs if possible, since it's an if too.
   ParsedExecInstruction::Type type;
   if (instr.type == ParsedJumpInstruction::Type::kConditional) {
@@ -1609,6 +1639,7 @@ void SpirvShaderTranslator::ProcessJumpInstruction(const ParsedJumpInstruction& 
 // any360: a call pushes the address of the instruction after it (a label) and jumps like a jump does; beyond four
 // nested calls (the hardware's depth) the deepest return address is overwritten.
 void SpirvShaderTranslator::ProcessCallInstruction(const ParsedCallInstruction& instr) {
+  memexport_log_unbounded_ = true;
   ParsedExecInstruction::Type type;
   if (instr.type == ParsedCallInstruction::Type::kConditional) {
     type = ParsedExecInstruction::Type::kConditional;
@@ -2070,6 +2101,24 @@ void SpirvShaderTranslator::StartVertexOrTessEvalShaderInMain() {
                 ? builder_->createBinOp(spv::OpLogicalAnd, type_bool_, main_memexport_allowed_,
                                         compute_vertex_in_range)
                 : compute_vertex_in_range;
+        if (buffer_memexport_log_ != spv::NoResult) {
+          auto system_uint = [&](unsigned int index) {
+            id_vector_temp_.clear();
+            id_vector_temp_.push_back(builder_->makeIntConstant(int(index)));
+            return builder_->createLoad(
+                builder_->createAccessChain(spv::StorageClassUniform, uniform_system_constants_, id_vector_temp_),
+                spv::NoPrecision);
+          };
+          memexport_log_stride_ = system_uint(kSystemConstantComputeMemExportLogStride);
+          memexport_log_first_ = builder_->createBinOp(
+              spv::OpIAdd, type_uint_, system_uint(kSystemConstantComputeMemExportLogBase),
+              builder_->createBinOp(spv::OpIMul, type_uint_, compute_vertex_processing_index,
+                                    builder_->createBinOp(spv::OpIMul, type_uint_, memexport_log_stride_,
+                                                          builder_->makeUintConstant(3))));
+          memexport_log_count_ = builder_->createVariable(spv::NoPrecision, spv::StorageClassFunction, type_uint_,
+                                                          "xe_memexport_log_count");
+          builder_->createStore(const_uint_0_, memexport_log_count_);
+        }
         vertex_index = builder_->createTriOp(spv::OpSelect, type_uint_, compute_vertex_in_range,
                                              compute_vertex_processing_index, const_uint_0_);
         compute_vertex_processing_index = vertex_index;
@@ -4312,6 +4361,36 @@ void SpirvShaderTranslator::StoreUint32ToSharedMemory(spv::Id value, spv::Id add
     value = builder_->createBinOp(spv::OpBitwiseAnd, type_uint_, value, replace_mask);
   }
 
+  if (memexport_log_count_ != spv::NoResult) {
+    // any360: the store logged (its dword address, the value, the bits it replaces), while the invocation has entries.
+    ++memexport_log_stores_;
+    spv::Id count = builder_->createLoad(memexport_log_count_, spv::NoPrecision);
+    SpirvBuilder::IfBuilder if_room(builder_->createBinOp(spv::OpULessThan, type_bool_, count, memexport_log_stride_),
+                                    spv::SelectionControlDontFlattenMask, *builder_);
+    {
+      spv::Id entry = builder_->createBinOp(spv::OpIAdd, type_uint_, memexport_log_first_,
+                                            builder_->createBinOp(spv::OpIMul, type_uint_, count,
+                                                                  builder_->makeUintConstant(3)));
+      spv::Id address = builder_->createBinOp(
+          spv::OpBitwiseAnd, type_uint_, builder_->createUnaryOp(spv::OpBitcast, type_uint_, address_dwords_int),
+          builder_->makeUintConstant((uint32_t(1) << (29 - 2)) - 1));
+      const spv::Id words[3] = {address, value,
+                                replace_mask != spv::NoResult ? replace_mask : builder_->makeUintConstant(0xFFFFFFFFu)};
+      spv::StorageClass log_class = features_.spirv_version >= spv::Spv_1_3 ? spv::StorageClassStorageBuffer
+                                                                              : spv::StorageClassUniform;
+      for (uint32_t i = 0; i < 3; ++i) {
+        id_vector_temp_.clear();
+        id_vector_temp_.push_back(const_int_0_);
+        id_vector_temp_.push_back(builder_->createUnaryOp(
+            spv::OpBitcast, type_int_,
+            i ? builder_->createBinOp(spv::OpIAdd, type_uint_, entry, builder_->makeUintConstant(i)) : entry));
+        builder_->createStore(words[i], builder_->createAccessChain(log_class, buffer_memexport_log_, id_vector_temp_));
+      }
+    }
+    if_room.makeEndIf();
+    builder_->createStore(builder_->createBinOp(spv::OpIAdd, type_uint_, count, builder_->makeUintConstant(1)),
+                          memexport_log_count_);
+  }
   auto store = [&](spv::Id pointer) {
     if (replace_mask != spv::NoResult) {
       // Don't touch the other bits in the buffer, just modify the needed bits

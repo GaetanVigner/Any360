@@ -834,6 +834,10 @@ int main(int argc, char** argv) {
               r.render_targets, r.texture_uploads, r.ns_pipelines / 1e6, r.sample_resolves, r.sample_resolve_pixels / 1e6,
               r.samples_dropped, r.samples_given_back, r.samples_reused, r.edram_alias_copies, r.edram_depth_to_colour, r.extents_estimated, r.ns_extents / 1e6,
               r.view_loads, r.view_resolves, r.view_resolve_pixels / 1e6, r.view_copies_by_rows, r.view_direct_resolves);
+  std::printf("gfx_replay: memexports %u (last pass %u): %u logged (%llu stores), %u waits for logged exports, %u written again after an upload, %u idle waits\n",
+              r.memexports, r.memexports - before.memexports, r.memexports_logged - before.memexports_logged,
+              (unsigned long long)(r.memexport_logged_stores - before.memexport_logged_stores),
+              r.memexport_waits - before.memexport_waits, r.memexport_reapplied - before.memexport_reapplied, r.idle_waits - before.idle_waits);
   if (features) tracing.PrintFeatures();
   // Textures over a resolve kept on the GPU that could not copy from it, and why (they read guest memory instead).
   if (renderer.texture_cache()) {
