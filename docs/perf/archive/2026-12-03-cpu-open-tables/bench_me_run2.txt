@@ -1,0 +1,14 @@
+﻿cpu_e2e_bench: mirrorsedge, 8 functions (3150 instructions), 16 states x 64 rounds, fastest of 5 runs
+cpu_e2e_bench: baseline, an empty function with the same context copy and call: 21.58 ns
+  function     insns |  Any360 ns ReXGlue ns |   speed
+  sub_8223A818    55 |      21.31      22.16 |   1.04x
+  sub_826BE328    30 |      18.53      18.75 |   1.01x
+  sub_827F0788  1543 |      49.51      49.51 |   1.00x
+  sub_82AC7A50   368 |      79.20      79.59 |   1.00x
+  sub_82CC4AD0   461 |      49.32      49.51 |   1.00x
+  sub_82CE87E8   169 |      68.85      69.14 |   1.00x
+  sub_82D37AD8    58 |      30.47      30.47 |   1.00x
+  sub_82D6AEA8   466 |      58.79      58.40 |   0.99x
+cpu_e2e_bench: 8 functions timed
+cpu_e2e_bench: total a call of each function: Any360 376.0 ns, ReXGlue 377.5 ns, speed 1.004x; geometric mean of the speeds 1.007x
+cpu_e2e_bench: allocated per call 0.00 B in 0.0000 allocations over 72960 timed calls

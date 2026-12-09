@@ -1,0 +1,16 @@
+﻿caught: a last call does not end the function | its end' if following is None else f'falls off a block at {i.address:08X}')
+ppc_translate.Unsupported: falls off its end
+caught: any call before a gap ends a block | test_ppc_discover: 1 failing checks
+caught: a null word is part of the block | test_ppc_discover: 2 failing checks
+caught: table targets do not extend the end | FAIL: F2 blocks with its case blocks: ['0x82001100', '0x82001104', '0x82001108', '0x8200110c', '0x82001110', '0x82001114', '0x82001118', '0x8200111c', '0x82001120', '0x82001124']
+caught: another function start counts as internal | test_ppc_discover: 1 failing checks
+caught: conditional target not followed | FAIL: F2 blocks with its case blocks: ['0x82001100', '0x82001104', '0x82001108', '0x8200110c', '0x82001110', '0x82001114', '0x82001118', '0x8200111c', '0x82001140', '0x82001144', '0x82001148', '0x8200114c']
+caught: no .pdata end (region end always) | test_ppc_discover: 1 failing checks
+caught: an open table reads past the function end | FAIL: F10 blocks: ['0x82001800', '0x82001804', '0x82001808', '0x8200180c', '0x82001810', '0x82001814', '0x82001818', '0x8200181c', '0x82001820', '0x82001824', '0x8200182c']
+caught: a word 0 entry ends the table | test_ppc_discover: 2 failing checks
+caught: an open table is refused | mp\tmp04700co1\ppc_translate.py", line 1377, in jump_table
+    raise Unsupported('open')
+ppc_translate.Unsupported: open
+caught: short tables kept | test_ppc_discover: 1 failing checks
+caught: unconditional branch does not end a block | test_ppc_discover: 1 failing checks
+discovery mutants: 12 of 12 caught

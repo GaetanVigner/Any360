@@ -83,7 +83,8 @@ AIMED_HOOKS = ('ANY360_CPU_SETJMP', 'ANY360_CPU_LONGJMP', 'ANY360_CPU_GLOBAL_LOC
 EXTERNAL = re.compile(r'ANY360_CPU_CALL_EXTERNAL\(ctx, base, ([0-9A-F]{8})\)')
 STEP = 'ANY360_CPU_STEP();'
 ENTER = 'ANY360_CPU_ENTER();'
-STEP_MACRO = ['#ifndef ANY360_CPU_STEP', '#define ANY360_CPU_STEP()', '#define ANY360_CPU_ENTER()', '#endif']
+STEP_MACRO = ['#ifndef ANY360_CPU_STEP', '#define ANY360_CPU_STEP()', '#define ANY360_CPU_ENTER()',
+              '#define ANY360_CPU_UNREACHABLE() __builtin_trap()', '#endif']
 LABEL = re.compile(r'loc_[0-9A-F]{8}:')
 ENTRY = re.compile(r'inline void sub_[0-9A-F]{8}\(Ctx& ctx, const Memory& base\) \{')
 
@@ -91,10 +92,11 @@ ENTRY = re.compile(r'inline void sub_[0-9A-F]{8}\(Ctx& ctx, const Memory& base\)
 def with_steps(text):
     """The header with ANY360_CPU_STEP() at each function's entry and each label, and ANY360_CPU_ENTER() at each entry: a
     test bounds the run of a function on made-up data, in steps and in call depth, by defining them (both versions pass
-    the same steps and calls); empty otherwise."""
+    the same steps and calls); empty otherwise. A trap the code cannot continue from (__builtin_trap(): a jump table
+    entry or index out of the table) becomes ANY360_CPU_UNREACHABLE(), where a test stops the run as at its bound."""
     out = []
     for line in text.splitlines():
-        out.append(line)
+        out.append(line.replace('__builtin_trap();', 'ANY360_CPU_UNREACHABLE();'))
         if ENTRY.fullmatch(line):
             out += ['  ' + ENTER, '  ' + STEP]
         elif LABEL.fullmatch(line):

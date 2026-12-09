@@ -5,7 +5,7 @@ Each function becomes `inline void sub_<address>(Ctx& ctx, const Memory& base)` 
 guest memory: one statement block per instruction, a label where a branch lands, the callees taken along. The
 instructions covered (docs/CPU.md lists them with their encodings) are the most used ones of the known titles
 (docs/ROADMAP.md); a function with any other instruction, a branch out of the function to anywhere but another
-function's start, a jump table without a bound check, or a call to a function that cannot be translated, is left out. A
+function's start, or a call to a function that cannot be translated, is left out. A
 branch to another function's start is a tail call (the callee, then a return). A call or branch to one of the ABI's
 register save and restore helpers (found by their code: GPRs and lr, FPRs, vector registers) becomes the helper of
 ppc_model.h. Vector instructions (VMX and VMX128) work on v0-v127 as the recompiled code keeps them, each guest vector's
@@ -603,7 +603,8 @@ class Instruction:
     def set_table(self, index, targets):
         self.table = targets
         self.code = [f'switch (ctx.r{index}.u32) {{']
-        self.code += [f'case {n}: goto loc_{target:08X};' for n, target in enumerate(targets)]
+        self.code += [f'case {n}: goto loc_{target:08X};' if target else f'case {n}: __builtin_trap();'
+                      for n, target in enumerate(targets)]
         self.code += ['default: __builtin_trap();', '}']
 
     def scalar_rest(self):
@@ -1068,13 +1069,13 @@ def decode_at(image, addresses, image_base=IMAGE_BASE):
 _layouts = {}
 
 
-def layout(image):
+def layout(image, image_base=IMAGE_BASE):
     """The image's `.pdata` function lengths in bytes ({start: bytes}) and its code regions (sorted (start, end) runs of
     its executable sections between two or more words 0 or 0xFFFFFFFF), from its PE headers; an image without them is
     one executable section without `.pdata`. Read once an image."""
     cached = _layouts.get(id(image))
-    if cached and cached[0] is image:
-        return cached[1:]
+    if cached and cached[0] is image and cached[4] == image_base:
+        return cached[1:4]
     lengths, sections = {}, []
     if image[:2] == b'MZ':
         pe = struct.unpack_from('<I', image, 0x3C)[0]
@@ -1101,16 +1102,16 @@ def layout(image):
             if w in (0, 0xFFFFFFFF):
                 nulls += 1
                 if first is not None and nulls == 2:
-                    regions.append((IMAGE_BASE + va + 4 * first, IMAGE_BASE + va + 4 * (k - 1)))
+                    regions.append((image_base + va + 4 * first, image_base + va + 4 * (k - 1)))
                     first = None
             else:
                 if first is None:
                     first = k
                 nulls = 0
         if first is not None:
-            regions.append((IMAGE_BASE + va + 4 * first, IMAGE_BASE + va + size))
+            regions.append((image_base + va + 4 * first, image_base + va + size))
     regions.sort()
-    _layouts[id(image)] = (image, lengths, regions, [r[0] for r in regions])
+    _layouts[id(image)] = (image, lengths, regions, [r[0] for r in regions], image_base)
     return lengths, regions, [r[0] for r in regions]
 
 
@@ -1162,7 +1163,7 @@ def discover(image, starts, entry):
                     break
                 elif op == 19 and xo == 528:
                     table = jump_table(image, IMAGE_BASE, address, entry)
-                    for x in table[1] if table else ():
+                    for x in filter(None, table[1] if table else ()):
                         if x != entry and x in starts:
                             continue
                         if end <= x < region_end:
@@ -1278,9 +1279,11 @@ def jump_table(image, image_base, bctr, function_start):
     an offset and the `rlwinm` that scales the offset (followed to the loaded register), the indexed load (`lwzx`: the
     targets; `lhzx`, `lbzx`: offsets from the base), the `slwi` that scales the index (followed to the index register),
     and the `lis` / `addi` (or `ori`) pairs of the base (between the load and `mtctr`) and of the table (before the
-    load). The entries are read up to the bound check's count (table_bound), stopping at the first that is not a
-    word-aligned address in the image at or after the function's start; with none, it is a tail call. A table without
-    a bound check, shorter than it, or with an entry on a word 0 or 0xFFFFFFFF, raises Unsupported."""
+    load); an offset table without a base takes its code region's start. The entries are read up to the bound check's
+    count (table_bound), else up to 512 and stopping at the first entry at or past the function's end (its `.pdata`
+    length, else its code region), and in both cases at the first that is not a word-aligned address in the function's
+    code region at or after its start; an entry on a word 0 or 0xFFFFFFFF reads as 0 (a case that traps). With no
+    entry it is a tail call. A table shorter than its bound check raises Unsupported."""
     ctr = index = final = None
     table = base = 0
     pending = {}
@@ -1344,8 +1347,12 @@ def jump_table(image, image_base, bctr, function_start):
     if ctr is None or not loaded or table == 0:
         return None
     count = table_bound(image, image_base, bctr, final)
+    lengths, regions, region_starts = layout(image, image_base)
+    k = bisect.bisect_right(region_starts, function_start) - 1
+    region = regions[k] if k >= 0 and regions[k][0] <= function_start < regions[k][1] else (0, 0)
+    function_end = function_start + lengths[function_start] if function_start in lengths else region[1]
     if kind != 'words' and base == 0:
-        raise Unsupported(f'jump table at {bctr:08X} without a base')
+        base = region[0]
     size = {'words': 4, 'halfwords': 2}.get(kind, 1)
     targets = []
     for n in range(512 if count is None else count):
@@ -1354,16 +1361,19 @@ def jump_table(image, image_base, bctr, function_start):
             break
         entry = int.from_bytes(image[start:start + size], 'big')
         target = entry if kind == 'words' else (base + (entry << shift if kind == 'shifted bytes' else entry)) & 0xFFFFFFFF
-        if target & 3 or word_at(image, image_base, target) is None or target < function_start:
+        if target & 3:
             break
-        if word_at(image, image_base, target) in (0, 0xFFFFFFFF):
-            raise Unsupported(f'jump table at {bctr:08X} to {target:08X}, not code')
-        targets.append(target)
+        if target == 0 or not region[0] <= target < region[1]:
+            if target and word_at(image, image_base, target) in (0, 0xFFFFFFFF):
+                targets.append(0)
+                continue
+            break
+        if target < function_start or (count is None and target >= function_end):
+            break
+        targets.append(0 if word_at(image, image_base, target) in (0, 0xFFFFFFFF) else target)
     if not targets:
         return None
-    if count is None:
-        raise Unsupported(f'jump table at {bctr:08X} without a bound check')
-    if len(targets) < count:
+    if count is not None and len(targets) < count:
         raise Unsupported(f'jump table at {bctr:08X} shorter than its bound check')
     return final, targets
 
@@ -1629,7 +1639,7 @@ def function_body(name, instructions, starts=frozenset(), helpers=None, imports=
     begin = instructions[0].address
     own = {i.address for i in instructions}
     for i in instructions:
-        for target in i.table or ():
+        for target in filter(None, i.table or ()):
             if target not in own or (target != begin and target in starts):
                 raise Unsupported(f'jump table at {i.address:08X} to {target:08X}, not a label of the function')
             targets.add(target)

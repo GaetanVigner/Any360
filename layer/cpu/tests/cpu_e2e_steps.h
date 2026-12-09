@@ -1,7 +1,8 @@
 // A bound on the run of a translated or recompiled function on made-up data: the generated headers pass
 // ANY360_CPU_STEP() at each function's entry and each label, and ANY360_CPU_ENTER() at each entry; a run that passes
 // more steps than its budget, or nests calls deeper than kMaxDepth, stops there. Both versions of a function pass the
-// same steps and calls. The translated header also passes ANY360_CPU_BLOCK(n) at the start of each of its blocks,
+// same steps and calls; a trap the code cannot continue from (ANY360_CPU_UNREACHABLE()) stops the run the same way.
+// The translated header also passes ANY360_CPU_BLOCK(n) at the start of each of its blocks,
 // which marks block n reached in g_blocks. Each call's frame is on g_frames (cpu_hooks.h) while it runs, so that a
 // longjmp can tell a live setjmp from one whose function has returned.
 #pragma once
@@ -51,6 +52,8 @@ bool RunWithin(uint64_t steps, F&& f) {
   } while (0)
 
 #define ANY360_CPU_ENTER() const ::any360::cpu::test::Depth any360_cpu_depth
+
+#define ANY360_CPU_UNREACHABLE() throw ::any360::cpu::test::OutOfSteps{}
 
 namespace any360::cpu::test {
 

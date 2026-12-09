@@ -16,14 +16,14 @@ memory), with ReXGlue's recompilation kept only as the oracle its output is comp
 Whole functions are what a title can run translated, so the share that counts is theirs: a function is translated
 only when all its instructions are covered and every function it calls is translated too.
 
-| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) | extents 2 (2026-12-02) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) | 50,874 (94.5%) |
-| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% | 82.2% |
-| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) | 36,102 (87.6%) |
-| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% | 75.2% |
-| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 | 327 |
-| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% |
+| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) | extents 2 (2026-12-02) | open tables (2026-12-03) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) | 50,874 (94.5%) | 51,909 (96.4%) |
+| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% | 82.2% | 88.9% |
+| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) | 36,102 (87.6%) | 38,923 (94.4%) |
+| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% | 75.2% | 84.4% |
+| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 | 327 | 327 |
+| their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% |
 
 The extents column is the function bounds found from the code (below, "Beside the instructions"), on top of everything
 before it: the instruction count of the function tables had cut short or broken up most functions with a `nop`, a jump
@@ -32,7 +32,9 @@ table or code a branch jumps over. The `mffs` column counts strictly (a function
 (before it, a cycle member could stay translated after its partner failed).
 
 The extents 2 column ends a function whose last block ends in a call after that call, as the recompilation does (see
-"Where the translation differs"): 98 Crackdown functions so cut short blocked 6,545 others.
+"Where the translation differs"): 98 Crackdown functions so cut short blocked 6,545 others. The open tables column
+reads the jump tables without a bound check as the recompilation does (below), on top of the setjmp / longjmp calls
+(runtime hooks, 837cce0): 51,756 (96.1%) Mirror's Edge and 38,808 (94.2%) Crackdown functions without it.
 
 What keeps the other functions out, by the calls from otherwise translated functions it blocks (Mirror's Edge, after
 the extents): blocks that end without a branch (582; most end in a call to a function that does not return, which the
@@ -126,12 +128,14 @@ Beside the instructions:
   scales the offset; the indexed load (`lwzx`: a table of addresses; `lhzx` / `lbzx`: offsets from the base); the
   `slwi` that scales the index, followed back to the index register; the `lis` / `addi` (or `ori`) pairs of the base
   and of the table. The entry count is the index's bound check before the `bctr` (`cmplwi` / `cmpwi` index,n: n + 1;
-  `clrlwi` index,n: 2^(32 - n)), the table read up to the first entry that is not a word-aligned address in the image
-  at or after the function's start (none: a tail call through ctr). Over every `bctr` of Mirror's Edge (1,264) and
-  Crackdown (1,319) this gives the recompilation's switch (same index register, same targets) or its tail call,
-  except for the tables without a bound check (10 in each title) and the one read shorter than its bound check
-  (Crackdown), which are left out (the function is not translated): their entry count is a guess on both sides, or an
-  index within the bound has no code to go to.
+  `clrlwi` index,n: 2^(32 - n)); a table without one is read up to 512 entries and stops at the first entry at or
+  past the function's end (its `.pdata` length, else its code region). Either way the table stops at the first entry
+  that is not a word-aligned address in the function's code region at or after its start (none: a tail call through
+  ctr); an entry on a word 0 / 0xFFFFFFFF is a case that traps, and a table of offsets without a base takes its code
+  region's start. Over every `bctr` of Mirror's Edge (1,264) and Crackdown (1,319) this gives the recompilation's
+  switch (same index register, same targets) or its tail call, except for the one table read shorter than its bound
+  check (Crackdown), which is left out (the function is not translated): an index within the bound has no code to go
+  to.
 - A function's instructions are found from its code (`discover`), as the recompilation finds them: from the entry, a
   block runs to a `blr`, an unconditional branch or a `bctr`, or stops before a word 0 / 0xFFFFFFFF, and every
   internal branch or jump table target starts a block. A target is internal when it lies within the function's
@@ -225,8 +229,10 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   of 700; `--keep-global-lock` keeps it everywhere).
 
 - `bctr` through a jump table with an index outside the table: `__builtin_trap()`, as the recompilation; the ISA
-  jumps to whatever address the word past the table holds. The bound check before every table the translator takes
-  keeps the index inside on the titles' paths.
+  jumps to whatever address the word past the table holds. The bound check before a table keeps the index inside on
+  the titles' paths; a table without one (10 in each title) ends, as the recompilation's, at its first entry past the
+  function's end, so an index the title's own logic keeps in a longer table would trap. An entry on a word 0 /
+  0xFFFFFFFF traps too, as the recompilation; the ISA runs that word.
 - `fctid`, `fctidz` of 2^63: 0x8000000000000000 (the host's conversion out of range); the ISA saturates,
   0x7FFFFFFFFFFFFFFF.
 - `sraw` of 0x80000000 by 32 to 63, `srad` of 2^63 by 64 to 127: CA 0 (the amount taken as 31 / 63, which loses no
@@ -271,7 +277,8 @@ reference has those statements (12).
 
 - `tools/test_ppc_discover.py` (run by the suite): the function discovery on a made-up image (PE headers, `.text`,
   `.pdata`): blocks and the words left out, tail calls to a function inside and outside the range, the `.pdata` and
-  the code region bounds, case blocks past `.pdata`, a table shorter than its bound check, setjmp / longjmp, a block
+  the code region bounds, case blocks past `.pdata`, a table shorter than its bound check, a table without a bound
+  check (an entry on a word 0, an entry past the function's end), setjmp / longjmp, a block
   that falls off, a function that ends in a call, a block that stops before a null word; the translation of each.
 - `cpu_isa_tests`: each case of `layer/cpu/tests/isa_cases.txt` (159 cases, encoded words ending in `blr`; `import`
   lines make addresses import thunks for the cases) translated at build time, against the ISA's definition of the
@@ -308,7 +315,9 @@ reference has those statements (12).
   halfword of the word for byte and halfword loads. Mirror's Edge: 5,945 blocks, 64.1% reached by the pairs' states,
   80.5% with the aimed ones; Crackdown 7,311 blocks, 63.7% then 80.6% (2026-12-01). `cpu_e2e_tests 64 plain` runs the pairs' states only, `blocks=<file>` writes
   each block's lines and state (the mutation campaigns draw from the reached lines).
-  `tools/test_cpu_e2e.py` tests the markers and the constants, `cpu_isa_tests` the aimed draws.
+  `tools/test_cpu_e2e.py` tests the markers and the constants, `cpu_isa_tests` the aimed draws. A `__builtin_trap()`
+  (a jump table's out-of-range index or null entry) is `ANY360_CPU_UNREACHABLE()` in the stepped headers: the run
+  stops there as at its bound, in both versions.
 - `cpu_e2e_bench` (and `cpu_e2e_bench_crackdown`): each function of the set, Any360's translation against ReXGlue's recompilation, without the steps:
   64 rounds over the states on one memory, every timed run starting from the same memory, on the states whose every
   call of the rounds ends within the bounds; ns a call and host allocations a call.
@@ -368,6 +377,7 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-12-01-cpu-scalar-rest-2](perf/archive/2026-12-01-cpu-scalar-rest-2/),
 [perf/archive/2026-12-01-cpu-vmx128-2](perf/archive/2026-12-01-cpu-vmx128-2/),
 [perf/archive/2026-12-01-cpu-extents](perf/archive/2026-12-01-cpu-extents/),
-[perf/archive/2026-12-02-cpu-extents-2](perf/archive/2026-12-02-cpu-extents-2/) and
+[perf/archive/2026-12-02-cpu-extents-2](perf/archive/2026-12-02-cpu-extents-2/),
+[perf/archive/2026-12-03-cpu-open-tables](perf/archive/2026-12-03-cpu-open-tables/) and
 [perf/archive/2026-12-02-cpu-reservation-sections](perf/archive/2026-12-02-cpu-reservation-sections/) (NOTES.md), and indexed in
 [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

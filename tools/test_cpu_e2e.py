@@ -82,6 +82,8 @@ loc_82000014:
                          ['ctx.r11.u64 = ctx.r3.u64;', 'ctx.r3.s64 = 7;', 'ctx.r3.s64 = 1;', 'return;'])
         self.assertEqual([dead for *_, dead in blocks], [False, True, False, False])
         self.assertNotIn('ANY360_CPU_BLOCK', '\n'.join(l for l in lines if l.startswith('  case ')))
+        self.assertIn('  default: ANY360_CPU_UNREACHABLE();', lines)
+        self.assertNotIn('__builtin_trap();', '\n'.join(l for l in lines if not l.startswith('#define')))
 
 
 class Constants(unittest.TestCase):

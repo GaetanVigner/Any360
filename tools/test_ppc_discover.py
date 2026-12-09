@@ -3,7 +3,8 @@
 reached from the entry, words no branch reaches left out, a branch to another function's start kept as a tail call
 (outside the function's range and inside it), a function bounded by its `.pdata` length, one without `.pdata` by its
 code region, case blocks past `.pdata` taken in through a jump table, a table shorter than its bound check refused, a
-function that saves or loads r1 off the stack (setjmp, longjmp) refused, and the translation of each. Exits 1 on a
+function that saves or loads r1 off the stack (setjmp, longjmp) refused, a table without a bound check read up to its
+first entry outside the function (an entry on a word 0 traps), and the translation of each. Exits 1 on a
 failure.
 
   python -I tools/test_ppc_discover.py
@@ -73,9 +74,9 @@ def image(functions, pdata, data):
 
 
 F1, F2, F3, F4, F5 = BASE + 0x1000, BASE + 0x1100, BASE + 0x1200, BASE + 0x1300, BASE + 0x1400
-F6, F8, F9 = BASE + 0x1500, BASE + 0x1600, BASE + 0x1700
+F6, F8, F9, F10 = BASE + 0x1500, BASE + 0x1600, BASE + 0x1700, BASE + 0x1800
 F7 = F6 + 12
-TABLE, SHORT_TABLE = BASE + DATA, BASE + DATA + 0x40
+TABLE, SHORT_TABLE, OPEN_TABLE = BASE + DATA, BASE + DATA + 0x40, BASE + DATA + 0x80
 
 
 def addresses(start, count):
@@ -105,10 +106,16 @@ def main():
     f8 = [li(3, 1), b(F8 + 4, F8 + 12), li(3, 2), li(3, 3), BLR]
     # F9: b over two words nothing reaches; li; blr.
     f9 = [b(F9, F9 + 12), li(3, 9), BLR, li(3, 1), BLR]
-    img = image({F1: f1, F2: f2, F3: f3, F4: f4, F5: f5, F6: f6, F8: f8, F9: f9},
-                {F1: 7, F2: 10, F4: 3, F5: 10, F6: 5, F7: 2, F8: 2, F9: 5},
-                {TABLE: [cases, cases + 8, cases + 12], SHORT_TABLE: [F5 + 32, F5 + 32, 0x00000003]})
-    starts = {F1: 7, F2: 10, F3: 2, F4: 3, F5: 10, F6: 5, F7: 2, F8: 2, F9: 5}
+    # F10 (.pdata 11 words): a jump table without a bound check (two cases, an entry on a word 0, then an entry past
+    # the function's end), li; blr twice, a word 0, li; blr past the end.
+    f10 = [(15 << 26) | (12 << 21) | ((OPEN_TABLE >> 16) & 0xFFFF),
+           (14 << 26) | (12 << 21) | (12 << 16) | (OPEN_TABLE & 0xFFFF), 0x5460103A, 0x7C0C002E, 0x7C0903A6, t.BCTR,
+           li(3, 1), BLR, li(3, 2), BLR, 0, li(3, 3), BLR]
+    img = image({F1: f1, F2: f2, F3: f3, F4: f4, F5: f5, F6: f6, F8: f8, F9: f9, F10: f10},
+                {F1: 7, F2: 10, F4: 3, F5: 10, F6: 5, F7: 2, F8: 2, F9: 5, F10: 11},
+                {TABLE: [cases, cases + 8, cases + 12], SHORT_TABLE: [F5 + 32, F5 + 32, 0x00000003],
+                 OPEN_TABLE: [F10 + 24, F10 + 32, F10 + 40, F10 + 44, F10 + 24]})
+    starts = {F1: 7, F2: 10, F3: 2, F4: 3, F5: 10, F6: 5, F7: 2, F8: 2, F9: 5, F10: 11}
 
     found = t.discover(img, starts, F1)
     check(found == [a for a in addresses(F1, 7) if a != F1 + 16], f'F1 blocks: {[hex(a) for a in found]}')
@@ -125,6 +132,10 @@ def main():
     check(found == addresses(F8, 2), f'F8 bounded by its .pdata length: {[hex(a) for a in found]}')
     found = t.discover(img, starts, F9)
     check(found == [F9, F9 + 12, F9 + 16], f'F9 without the words its b jumps over: {[hex(a) for a in found]}')
+    check(t.jump_table(img, BASE, F10 + 20, F10) == (3, [F10 + 24, F10 + 32, 0]),
+          'F10: a table without a bound check read up to an entry past the function, a word 0 a trap entry')
+    found = t.discover(img, starts, F10)
+    check(found == addresses(F10, 10), f'F10 blocks: {[hex(a) for a in found]}')
     try:
         t.discover(img, starts, F5)
         check(False, 'F5: a table shorter than its bound check is refused')
@@ -132,7 +143,7 @@ def main():
         check('shorter than its bound check' in str(e), f'F5 refused for its table: {e}')
 
     done, order = set(), []
-    for root in (F1, F2, F4):
+    for root in (F1, F2, F4, F10):
         t.translate_tree(img, starts, root, done, order, False)
     bodies = {a: '\n'.join(body) for a, body in order}
     check(F1 + 16 not in [i.address for i in t.decode_at(img, t.discover(img, starts, F1))], 'F1: the word left out')
@@ -142,6 +153,8 @@ def main():
           'F2: the switch reaches its case blocks')
     check(f'{{ sub_{F3:08X}(ctx, base); return; }}' in bodies.get(F4, ''), 'F4: the branch to F3 is a tail call')
     check(F3 in bodies, 'F3 translated as F4\'s callee')
+    check('case 2: __builtin_trap();' in bodies.get(F10, '') and 'case 3' not in bodies.get(F10, ''),
+          'F10: the entry on a word 0 traps, the switch ends before the entry past the function')
 
     for word, what in ((0x90230000, 'stw r1,0(r3)'), (0x80230000, 'lwz r1,0(r3)')):
         jump = image({F1: [word, BLR]}, {F1: 2}, {})

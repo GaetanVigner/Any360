@@ -1,0 +1,16 @@
+﻿cpu_e2e_bench: crackdown, 10 functions (2752 instructions), 16 states x 64 rounds, fastest of 5 runs
+cpu_e2e_bench: baseline, an empty function with the same context copy and call: 20.41 ns
+  function     insns |  Any360 ns ReXGlue ns |   speed
+  sub_8220A100    30 |      24.22      24.61 |   1.02x
+  sub_823C69E8   161 |      31.88      32.66 |   1.02x
+  sub_823D1E00   268 |    2061.25    2080.94 |   1.01x
+  sub_824456C0    14 |      21.25      21.25 |   1.00x
+  sub_8247C328    26 |      24.87      25.00 |   1.01x
+  sub_8263DE90    14 |      21.02      21.02 |   1.00x
+  sub_82670AB0   233 | no state ends within 16384 steps
+  sub_82670E88    85 |      69.82      70.21 |   1.01x
+  sub_826A9C38  1557 |      44.92      45.02 |   1.00x
+  sub_827994D0   364 |      65.53      65.33 |   1.00x
+cpu_e2e_bench: 9 functions timed
+cpu_e2e_bench: total a call of each function: Any360 2364.8 ns, ReXGlue 2386.0 ns, speed 1.009x; geometric mean of the speeds 1.007x
+cpu_e2e_bench: allocated per call 0.00 B in 0.0000 allocations over 69760 timed calls
