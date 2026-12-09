@@ -1,5 +1,7 @@
 #include "any360/sys/scheduler.h"
 
+#include "any360/sys/processors.h"
+
 #include <algorithm>
 #include <bit>
 #include <atomic>
@@ -523,6 +525,7 @@ void Scheduler::Run(Thread* t) {
   t->runner = std::this_thread::get_id();
   current_ = t;
   PauseWhileSuspended(g, t);
+  Processors().HintCurrentThread(g.Load8(t->kthread + kCurrentCpu));
   g.Store8(t->kthread + kThreadState, 2);  // running
   uint32_t exit_code;
   try {
@@ -748,7 +751,10 @@ uint32_t Scheduler::SetAffinity(Guest g, uint32_t kthread, uint32_t affinity, ui
   if (previous_out) g.Store32(previous_out, 1u << g.Load8(kthread + kCurrentCpu));
   const uint8_t cpu = CpuOf(affinity);
   g.Store8(kthread + kCurrentCpu, cpu);
-  if (Thread* t = Find(kthread)) g.Store8(t->pcr + kPrcbCurrentCpu, cpu);
+  if (Thread* t = Find(kthread)) {
+    g.Store8(t->pcr + kPrcbCurrentCpu, cpu);
+    if (t->runner == std::this_thread::get_id()) Processors().HintCurrentThread(cpu);
+  }
   return kStatusSuccess;
 }
 

@@ -1,0 +1,36 @@
+exited (code -1073741819)
+=== @exe:crackdown_before.exe --any360_input_script=12:start,16:a,20:a,24:a,28:a,32:a,40:a,50:a (crackdown_001.log)
+hangs: 0; errors: 20
+Any360: 24.6 FPS; per frame: 3020 draws, 288 skipped, 0 failed, 38 resolves, 4.6 texture uploads, 15.3 texture
+Any360: 41.8 FPS; per frame: 3688 draws, 288 skipped, 0 failed, 41 resolves, 2.3 texture uploads, 16.0 texture
+Any360: command processor per frame: 9.57 ms running the ring (0.16 ms of it in WAIT_REG_MEM), 2.0 kicks (0.0 through the title's ring; 20.0 command buffers and 3.0 tile bin selects submitted directly), 1.0 tiled brackets (0.0 the runtime's), 2.0 tile op runs (0.0 the runtime's); 60.0% of the time with nothing to run
+exited (code -1073741819)
+=== @exe:crackdown_after.exe --any360_input_script=12:start,16:a,20:a,24:a,28:a,32:a,40:a,50:a (crackdown_002.log)
+hangs: 0; errors: 20
+Any360: 38.6 FPS; per frame: 3500 draws, 288 skipped, 0 failed, 41 resolves, 3.8 texture uploads, 16.0 texture
+Any360: 42.9 FPS; per frame: 3682 draws, 288 skipped, 0 failed, 40 resolves, 1.7 texture uploads, 15.8 texture
+Any360: command processor per frame: 8.20 ms running the ring (0.15 ms of it in WAIT_REG_MEM), 2.5 kicks (0.0 through the title's ring; 20.1 command buffers and 3.0 tile bin selects submitted directly), 1.0 tiled brackets (0.0 the runtime's), 2.0 tile op runs (0.0 the runtime's); 64.8% of the time with nothing to run
+exited (code -1073741819)
+=== @exe:crackdown_before.exe --any360_input_script=12:start,16:a,20:a,24:a,28:a,32:a,40:a,50:a (crackdown_003.log)
+hangs: 0; errors: 20
+Any360: 230.2 FPS; per frame: 50 draws, 69 skipped, 0 failed, 7 resolves, 0.8 texture uploads, 3.1 texture cop
+Any360: 40.9 FPS; per frame: 3502 draws, 288 skipped, 0 failed, 41 resolves, 3.7 texture uploads, 16.0 texture
+Any360: command processor per frame: 10.66 ms running the ring (0.15 ms of it in WAIT_REG_MEM), 2.3 kicks (0.0 through the title's ring; 19.2 command buffers and 3.0 tile bin selects submitted directly), 1.0 tiled brackets (0.0 the runtime's), 2.0 tile op runs (0.0 the runtime's); 56.4% of the time with nothing to run
+exited (code -1073741819)
+=== @exe:crackdown_after.exe --any360_input_script=12:start,16:a,20:a,24:a,28:a,32:a,40:a,50:a (crackdown_004.log)
+hangs: 0; errors: 20
+Any360: 102.8 FPS; per frame: 53 draws, 240 skipped, 0 failed, 22 resolves, 2.2 texture uploads, 11.0 texture 
+Any360: 236.7 FPS; per frame: 49 draws, 66 skipped, 0 failed, 7 resolves, 0.8 texture uploads, 3.0 texture cop
+Any360: command processor per frame: 0.24 ms running the ring (0.00 ms of it in WAIT_REG_MEM), 1.6 kicks (0.0 through the title's ring; 6.2 command buffers and 0.8 tile bin selects submitted directly), 0.3 tiled brackets (0.0 the runtime's), 0.6 tile op runs (0.0 the runtime's); 94.2% of the time with nothing to run
+exited (code -1073741819)
+=== @exe:crackdown_before.exe --any360_input_script=12:start,16:a,20:a,24:a,28:a,32:a,40:a,50:a (crackdown_005.log)
+hangs: 0; errors: 20
+Any360: 42.5 FPS; per frame: 3508 draws, 288 skipped, 0 failed, 41 resolves, 3.6 texture uploads, 16.0 texture
+Any360: 44.8 FPS; per frame: 3690 draws, 288 skipped, 0 failed, 40 resolves, 1.7 texture uploads, 15.8 texture
+Any360: command processor per frame: 8.46 ms running the ring (0.15 ms of it in WAIT_REG_MEM), 2.0 kicks (0.0 through the title's ring; 20.1 command buffers and 3.0 tile bin selects submitted directly), 1.0 tiled brackets (0.0 the runtime's), 2.0 tile op runs (0.0 the runtime's); 62.1% of the time with nothing to run
+exited (code -1073741819)
+=== @exe:crackdown_after.exe --any360_input_script=12:start,16:a,20:a,24:a,28:a,32:a,40:a,50:a (crackdown_006.log)
+hangs: 0; errors: 20
+Any360: 40.1 FPS; per frame: 3520 draws, 288 skipped, 0 failed, 41 resolves, 3.7 texture uploads, 16.0 texture
+Any360: 37.5 FPS; per frame: 3691 draws, 288 skipped, 0 failed, 40 resolves, 1.7 texture uploads, 15.9 texture
+Any360: command processor per frame: 8.93 ms running the ring (0.16 ms of it in WAIT_REG_MEM), 2.4 kicks (0.0 through the title's ring; 20.1 command buffers and 3.0 tile bin selects submitted directly), 1.0 tiled brackets (0.0 the runtime's), 2.0 tile op runs (0.0 the runtime's); 66.5% of the time with nothing to run

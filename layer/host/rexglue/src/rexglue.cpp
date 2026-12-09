@@ -1127,7 +1127,7 @@ class InterruptThread {
       const Request r = requests_.front();
       requests_.pop_front();
       lock.unlock();
-      thread->SetActiveCpu(2);  // the reference's choice for GPU interrupts
+      if (thread->active_cpu() != 2) thread->SetActiveCpu(2);  // the reference's choice for GPU interrupts
       uint64_t args[] = {r.source, r.user_data};
       kernel_->function_dispatcher()->ExecuteInterrupt(thread->thread_state(), r.callback, args, 2);
       lock.lock();

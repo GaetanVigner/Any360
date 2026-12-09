@@ -22,6 +22,7 @@
 #include "any360/sys/info.h"
 #include "any360/sys/input.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/processors.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/spin_pacer.h"
 #include "any360/sys/threading.h"
@@ -619,6 +620,30 @@ void SchedulerTests() {
   const uint32_t ka = Objects().Lookup(gm.Load32(out)), kb = Objects().Lookup(gm.Load32(out + 4));
   CHECK(slots == 2 && gm.Load32(gm.Load32(ka + 0x68)) == gm.Load32(ka + 0x14C) && gm.Load32(gm.Load32(kb + 0x68)) == gm.Load32(kb + 0x14C));
   CHECK(gm.Load32(ka + 0x68) != gm.Load32(kb + 0x68));
+  // On a simulated 2-processor host (any360/sys/processors.h): a thread is hinted to its hardware thread's processor at
+  // its start (hardware thread 4 from the creation flags: the second), and again when it sets its own affinity.
+  {
+    static std::vector<uint32_t> hinted;
+    static std::mutex hinted_mutex;
+    Processors().SetHost([]() -> uint64_t { return 0x300; },
+                         [](uint32_t processor) {
+                           std::lock_guard lock(hinted_mutex);
+                           hinted.push_back(processor);
+                           return true;
+                         });
+    g_code[0x1B00] = [&](uint32_t pcr, uint64_t, uint64_t) {
+      const uint32_t self = gm.Load32(pcr + 0x100);
+      CHECK(Threads().SetAffinity(gm, self, 0x1, 0) == 0);
+      return 0;
+    };
+    CHECK(Threads().CreateThread(gm, out, 0x4000, 0, 0, 0x1B00, 0, 0x10u << 24) == 0);
+    CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &hang) == 0);
+    {
+      std::lock_guard lock(hinted_mutex);
+      CHECK((hinted == std::vector<uint32_t>{9, 8}));
+    }
+    Processors().SetHost(nullptr, nullptr);
+  }
   Threads().Shutdown();
 }
 

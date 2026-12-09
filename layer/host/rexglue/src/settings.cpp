@@ -18,6 +18,7 @@
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/version.h"
+#include "any360/sys/processors.h"
 #include "any360/sys/xam.h"
 
 #include <rex/runtime.h>
@@ -260,6 +261,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
                                          std::chrono::seconds(2), REXCVAR_GET(any360_sys_log_threads));
       REXLOG_INFO("Any360 system: threads created with no stack size get {} KB",
                   any360::sys::Threads().default_stack_size() / 1024);
+      any360::sys::Processors().SetLog([](const std::string& line) { REXLOG_INFO("Any360 system: {}", line); });
     }
     if (group == SysGroup::kFiles) {
       any360::sys::Files().SetKeepHostFiles(REXCVAR_GET(any360_sys_keep_files));

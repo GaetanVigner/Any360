@@ -72,7 +72,8 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   id, XAPI start-up path, `CREATE_SUSPENDED`, the handle-is-object flag), `ExTerminateThread` (unwinds the host thread),
   `KeDelayExecutionThread` (relative and absolute), `NtYieldExecution`, `NtResumeThread` / `KeResumeThread` /
   `NtSuspendThread` (previous counts, `STATUS_THREAD_IS_TERMINATING`), `KeSetAffinityThread` (previous affinity through
-  the pointer, as the Xbox kernel does), `KeQueryBasePriorityThread`, `KeSetBasePriorityThread`,
+  the pointer, as the Xbox kernel does; on a host with fewer than 6 allowed processors each guest hardware thread is
+  hinted, not pinned, to one of them, pairs (0,1) (2,3) (4,5) sharing one, logged once; with 6 or more nothing is set), `KeQueryBasePriorityThread`, `KeSetBasePriorityThread`,
   `KeSetDisableBoostThread`. A thread is a dispatcher object signalled when it ends. Suspension is cooperative: a thread
   created suspended waits before its first instruction, a running one pauses at its next delay, yield or wait. The
   title process (KPROCESS) is created with the first thread when none is set. A thread created with no stack size gets

@@ -63,6 +63,8 @@ try {
     if ($LASTEXITCODE) { throw "sys_object_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_version_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "sys_version_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'sys_processor_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "sys_processor_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_input_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "sys_input_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_png_tests.exe') | Out-Host
