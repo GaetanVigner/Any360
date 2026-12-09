@@ -43,6 +43,7 @@ struct CityMemory {
   uint32_t stream = 0;          // exports-stream: the declared stream (kStreamExportElements)
   // gpu: the shaders' microcode (IM_LOAD), the object slots' physical addresses (LOAD_ALU_CONSTANT), the fence word.
   uint32_t shader_blob = 0, slots[2] = {}, gpu_fence = 0;
+  uint32_t gpu_geometry = 0;  // gpu: the boxes' vertices and indices in the titles' layouts (kGpuGeometryBytes)
 };
 uint32_t GeometryBytes();
 constexpr uint32_t kRectBytes = 64;
@@ -83,7 +84,9 @@ struct CityOptions {
   // and a WAIT_REG_MEM on a MEM_WRITE fence each frame; the same picture as the city's.
   bool gpu = false;
 };
-constexpr uint32_t kShaderBlobBytes = 64 * 1024;
+constexpr uint32_t kShaderBlobBytes = 64 * 1024, kGpuGeometryBytes = 8192;
+// gpu: the boxes split by object index into the ways the titles draw them (City::WriteFrame).
+constexpr uint32_t kGpuBoxVariants = 5;
 constexpr uint32_t kStreamExports = 130, kStreamExportsDrawn = 20, kStreamExportWrite = 128, kStreamGuard = 16;
 constexpr uint32_t kStreamExportElements = 2u << 20, kStreamExportBytes = kStreamExportElements * 16;  // 32 MB
 // The element export k of frame `frame` starts at: even frames in the first half, odd in the second.
@@ -171,6 +174,7 @@ class City {
   CityOptions options_;
   uint32_t grid_ = 0;
   std::vector<uint32_t> vs_, ps_tint_, ps_plain_, ps_constant_, vs_memexport_, vs_points_;
+  std::vector<uint32_t> vs_gpu_[kGpuBoxVariants];  // gpu: each box variant's vertex shader (its vertex formats)
 };
 
 }  // namespace any360::bench

@@ -3669,6 +3669,48 @@ int main(int argc, char** argv) {
       vertex_case(VF::k_32_32_FLOAT, false, false, 0, {Bits(2.5f), Bits(-3)}, {2.5f, -3, 0, 0}, 0.0f);
       vertex_case(VF::k_32_32_32_FLOAT, false, false, 0, {Bits(1.5f), Bits(2.5f), Bits(3.5f)}, {1.5f, 2.5f, 3.5f, 0}, 0.0f);
       vertex_case(VF::k_32_32_32_32_FLOAT, false, false, 0, {Bits(1), Bits(-2), Bits(3), Bits(-4)}, {1, -2, 3, -4}, 0.0f);
+      // One register from three k_32_FLOAT fetches, each writing one component and keeping the others (destination
+      // swizzle 7), the last writing w one: (1.5, 2.5, 3.5, 1), read as xy then as zw.
+      for (bool zw : {false, true}) {
+        t::VertexFetch position;
+        position.stride_dwords = 8;
+        std::vector<uint32_t> words;
+        t::PushVertexFetch(words, position);
+        const uint32_t swizzles[3] = {0 | 7 << 3 | 7 << 6 | 7 << 9, 7 | 0 << 3 | 7 << 6 | 7 << 9, 7 | 7 << 3 | 0 << 6 | 5 << 9};
+        for (uint32_t c = 0; c < 3; ++c) {
+          t::VertexFetch value;
+          value.dest = 2, value.format = VF::k_32_FLOAT, value.stride_dwords = 8, value.offset_dwords = int32_t(4 + c);
+          value.dest_swizzle = swizzles[c];
+          t::PushVertexFetch(words, value);
+        }
+        t::Alu out_position, out_value;
+        out_position.vector_mask = out_value.vector_mask = 0b1111;
+        out_position.is_export = out_value.is_export = true;
+        out_position.dest = uint32_t(uc::ExportRegister::kVSPosition);
+        out_value.dest = uint32_t(uc::ExportRegister::kVSInterpolator0);
+        out_position.src1 = out_position.src2 = {1, true};
+        out_value.src1 = out_value.src2 = {2, true};
+        if (zw) out_value.src1_swizzle = out_value.src2_swizzle = 2 | 2 << 2 | 2 << 4 | 2 << 6;
+        t::PushAlu(words, out_position);
+        t::PushAlu(words, out_value);
+        Case k{"vertex formats:k_32_FLOAT x3 kept", {export_r0}, {}, zw ? 3.5f : 1.5f, zw ? 1.0f : 2.5f, 0.0f};
+        k.vs = t::BuildCfShader({t::CfAlloc(uc::AllocType::kVsPosition, 0),
+                                 t::CfExec(uc::ControlFlowOpcode::kExec, 2, 5, 0b01010101),
+                                 t::CfAlloc(uc::AllocType::kVsInterpolators, 0),
+                                 t::CfExec(uc::ControlFlowOpcode::kExecEnd, 7, 1, 0)},
+                                words);
+        k.setup = [&s, buffer] {
+          const float corners[4][2] = {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+          for (uint32_t i = 0; i < 4; ++i) {
+            const float position[4] = {corners[i][0], corners[i][1], 0.5f, 1};
+            const float value[4] = {1.5f, 2.5f, 3.5f, 9};
+            for (uint32_t c = 0; c < 4; ++c) SetBig(buffer + 32 * i + 4 * c, Bits(position[c]));
+            for (uint32_t c = 0; c < 4; ++c) SetBig(buffer + 32 * i + 16 + 4 * c, Bits(value[c]));
+          }
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, buffer | 3, 2u | 32u << 2});
+        };
+        cases.push_back(k);
+      }
     }
 
     // Texture formats: a 4x4 texture of one texel (or one block) value in the format under test, linear, at its own

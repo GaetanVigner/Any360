@@ -1,0 +1,16 @@
+city, lane a (NVIDIA GeForce RTX 5070 Ti), bench v1, Any360 0.1.589 (2d56ad9, modified), 5 runs at --scale 2 uncapped, medians:
+  FPS 886.8, median frame 1.06 ms, 10% low 682.2, 1% low 639.1
+  CPU 330% of a core, GPU 19%, private 997 MB, 45 host allocations (0.00 MB) a frame
+  73077 PM4 dwords a frame, command processor 0.481 ms a frame
+gpu, lane a (NVIDIA GeForce RTX 5070 Ti), bench v2, Any360 0.1.589 (2d56ad9, modified), 5 runs at --scale 2 uncapped, medians:
+  FPS 564.0, median frame 1.88 ms, 10% low 506.1, 1% low 474.2
+  CPU 448% of a core, GPU 15%, private 1005 MB, 56 host allocations (0.00 MB) a frame
+  59825 PM4 dwords a frame, command processor 0.695 ms a frame
+city, lane small (AMD Radeon(TM) Graphics), bench v1, Any360 0.1.589 (2d56ad9, modified), 5 runs at --scale 2 uncapped, medians:
+  FPS 182.2, median frame 5.44 ms, 10% low 173.6, 1% low 166.3
+  CPU 148% of a core, GPU 100%, private 942 MB, 34 host allocations (0.00 MB) a frame
+  73077 PM4 dwords a frame, command processor 0.670 ms a frame
+gpu, lane small (AMD Radeon(TM) Graphics), bench v2, Any360 0.1.589 (2d56ad9, modified), 5 runs at --scale 2 uncapped, medians:
+  FPS 181.3, median frame 5.48 ms, 10% low 173.2, 1% low 166.4
+  CPU 190% of a core, GPU 100%, private 938 MB, 52 host allocations (0.00 MB) a frame
+  59825 PM4 dwords a frame, command processor 0.786 ms a frame

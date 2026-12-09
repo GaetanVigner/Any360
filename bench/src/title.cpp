@@ -968,6 +968,7 @@ void TitleMain(PPCContext& ctx, uint8_t*) {
     t.mem.shader_blob = Physical(ctx, AllocatePhysical(ctx, kShaderBlobBytes));
     for (uint32_t parity = 0; parity < 2; ++parity) t.mem.slots[parity] = Physical(ctx, t.slots[parity]);
     t.mem.gpu_fence = Physical(ctx, AllocatePhysical(ctx, 0x1000));
+    t.mem.gpu_geometry = Physical(ctx, AllocatePhysical(ctx, kGpuGeometryBytes));
   }
   if (c.exports_stream) {
     t.mem.stream = Physical(ctx, AllocatePhysical(ctx, kStreamExportBytes));

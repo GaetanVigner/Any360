@@ -26,6 +26,13 @@ constexpr uint32_t kBoxFirst = 0, kGroundFirst = kBoxVertices, kBillboardFirst =
 constexpr uint32_t kBoxIndexFirst = 0, kGroundIndexFirst = kBoxIndices, kBillboardIndexFirst = kBoxIndices + kQuadIndices;
 constexpr uint32_t kMainColorTile = 0, kMainDepthTile = 720, kMinimapTile = 1440;
 constexpr float kSpacing = 10.0f;
+// gpu: the box variants' streams in CityMemory::gpu_geometry (byte offsets): the strip indices (24 + 5 resets), each
+// variant's vertex buffer (24 vertices, kGpuStride dwords each; the strip's has a 25th, its reset index) and the quad
+// list's indices. The strip's reset index is a vertex above the box: strips not cut there would reach it, in sight.
+constexpr uint32_t kGpuStripIndices = 0, kGpuStripCount = 6 * 4 + 5, kGpuQuadIndices = 0xE00, kGpuStripReset = kBoxVertices;
+constexpr uint32_t kGpuVertices[kGpuBoxVariants] = {0x1000, 0x100, 0x400, 0x700, 0xA00};
+constexpr uint32_t kGpuStride[kGpuBoxVariants] = {kVertexFloats, 4, 4, 3, 4};
+constexpr uint32_t kTriangleList = 4, kTriangleStrip = 6, kQuadList = 13;
 // hdr: the resolve rectangles (the HDR pass, then each bloom level) after the msaa bands'; the buildings' gain into
 // the HDR target, its resolve's exponent bias, and the tonemap's exposure and bloom weights.
 constexpr uint32_t kHdrRects = 0x200, kBloomDepthTile = 1600;
@@ -198,6 +205,18 @@ struct Pm4 {
     }
     pending.erase(pending.begin(), pending.begin() + at);
   }
+  // gpu: `words` at its place in the blob, written there once (the first frame) and kept.
+  void Place(const std::vector<uint32_t>& words) {
+    for (const auto& [key, at] : blob_offsets) {
+      if (key == words.data()) return;
+    }
+    for (size_t i = 0; i < words.size(); ++i) {
+      uint8_t* at = blob + blob_used + 4 * i;
+      if ((uint32_t(at[0]) << 24 | uint32_t(at[1]) << 16 | uint32_t(at[2]) << 8 | at[3]) != words[i]) StoreBe32(at, words[i]);
+    }
+    blob_offsets.emplace_back(words.data(), blob_used);
+    blob_used += (uint32_t(words.size()) * 4 + 31) & ~31u;
+  }
   void Shader(uint32_t type, const std::vector<uint32_t>& words) {
     if (blob) {
       uint32_t offset = UINT32_MAX;
@@ -283,11 +302,12 @@ void Resolve(Pm4& s, uint32_t rect, uint32_t dest, uint32_t pitch, uint32_t heig
 // `predicated`: the draw runs only in the bins SET_BIN_MASK and SET_BIN_SELECT share (predicated tiling). `gain`
 // scales the tint (above 1 in an HDR target).
 // gpu: a box drawn with its matrix loaded from guest memory (LOAD_ALU_CONSTANT) instead of written in the packet.
-void DrawLoaded(Pm4& s, uint32_t matrix_address, uint32_t tint, uint32_t index_base, uint32_t count) {
+void DrawLoaded(Pm4& s, uint32_t matrix_address, uint32_t tint, uint32_t index_base, uint32_t count,
+                uint32_t primitive = kTriangleList) {
   s.Put({Type3(pm4::LOAD_ALU_CONSTANT, 3), matrix_address, 0u << 16 | 0, kMatrixWords});
   s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits((tint & 0xFF) / 255.0f), Bits(((tint >> 8) & 0xFF) / 255.0f),
          Bits(((tint >> 16) & 0xFF) / 255.0f), Bits(1)});
-  s.Put({Type3(pm4::DRAW_INDX, 4), 0, 4u | 0u << 6 | count << 16, index_base, count | 1u << 30});
+  s.Put({Type3(pm4::DRAW_INDX, 4), 0, primitive | 0u << 6 | count << 16, index_base, count | 1u << 30});
 }
 
 void Draw(Pm4& s, const uint32_t* matrix, uint32_t tint, uint32_t index_base, uint32_t count, bool predicated = false,
@@ -434,6 +454,51 @@ City::City(const CityOptions& options) : options_(options) {
                                      words);
   }
   vs_points_ = t::BuildFetchPositionShader();
+  {
+    // gpu: the box shader with each variant's fetches: position into r1 (w one where the format has none), texcoord
+    // into r2, then the same transform and interpolator as vs_.
+    constexpr uint32_t kXyz1 = 0 | 1u << 3 | 2u << 6 | 5u << 9, kKeep = 7;
+    auto fetch = [](VertexFormat format, uint32_t dest, uint32_t stride, int32_t offset, uint32_t swizzle, bool is_signed = false,
+                    bool is_integer = false, int32_t exp_adjust = 0) {
+      t::VertexFetch f;
+      f.dest = dest, f.format = format, f.stride_dwords = stride, f.offset_dwords = offset, f.dest_swizzle = swizzle;
+      f.is_signed = is_signed, f.is_integer = is_integer, f.exp_adjust = exp_adjust;
+      return f;
+    };
+    const uint32_t xyzw = 0 | 1u << 3 | 2u << 6 | 3u << 9;
+    const std::vector<t::VertexFetch> fetches[kGpuBoxVariants] = {
+        {fetch(VertexFormat::k_32_32_32_32_FLOAT, 1, kVertexFloats, 0, xyzw), fetch(VertexFormat::k_32_32_FLOAT, 2, kVertexFloats, 4, xyzw)},
+        {fetch(VertexFormat::k_32_32_32_FLOAT, 1, 4, 0, kXyz1), fetch(VertexFormat::k_8_8_8_8, 2, 4, 3, xyzw)},
+        {fetch(VertexFormat::k_32_FLOAT, 1, 4, 0, 0 | kKeep << 3 | kKeep << 6 | kKeep << 9),
+         fetch(VertexFormat::k_32_FLOAT, 1, 4, 1, kKeep | 0u << 3 | kKeep << 6 | kKeep << 9),
+         fetch(VertexFormat::k_32_FLOAT, 1, 4, 2, kKeep | kKeep << 3 | 0u << 6 | 5u << 9),
+         fetch(VertexFormat::k_2_10_10_10, 2, 4, 3, xyzw)},
+        {fetch(VertexFormat::k_16_16_16_16, 1, 3, 0, kXyz1, true, true, -1), fetch(VertexFormat::k_16_16_FLOAT, 2, 3, 2, xyzw)},
+        {fetch(VertexFormat::k_32_32_32_FLOAT, 1, 4, 0, kXyz1), fetch(VertexFormat::k_16_16, 2, 4, 3, xyzw)},
+    };
+    for (uint32_t v = 0; v < kGpuBoxVariants; ++v) {
+      // The fetches and the transform in two execs (an exec runs at most 7 instructions), from slot 3.
+      std::vector<uint32_t> w;
+      const uint32_t n = uint32_t(fetches[v].size()), sequence = (1u << (2 * n)) / 3;  // 01 for each fetch
+      for (const t::VertexFetch& f : fetches[v]) t::PushVertexFetch(w, f);
+      for (uint32_t i = 0; i < 4; ++i) {
+        t::Alu a;
+        a.vector = uc::AluVectorOpcode::kDp4;
+        a.vector_mask = 1u << i;
+        a.dest = uint32_t(uc::ExportRegister::kVSPosition);
+        a.is_export = true;
+        a.src1 = {1, true};
+        a.src2 = {i, false};
+        t::PushAlu(w, a);
+      }
+      t::PushAluVector(w, uc::AluVectorOpcode::kMax, uint32_t(uc::ExportRegister::kVSInterpolator0), true, 0b1111, {2, true},
+                       {2, true});
+      vs_gpu_[v] = t::BuildCfShader({t::CfAlloc(uc::AllocType::kVsPosition, 0), t::CfExec(uc::ControlFlowOpcode::kExec, 3, n, sequence),
+                                     t::CfExec(uc::ControlFlowOpcode::kExec, 3 + n, 4, 0), t::CfAlloc(uc::AllocType::kVsInterpolators, 0),
+                                     t::CfExec(uc::ControlFlowOpcode::kExecEnd, 3 + n + 4, 1, 0)},
+                                    w);
+    }
+  }
   ps_plain_ = t::BuildTexturedPixelShader(1);
   ps_constant_ = t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false});
 }
@@ -474,6 +539,42 @@ void City::Build(const CityMemory& m) const {
   for (uint16_t i : {0, 1, 2, 0, 2, 3}) StoreBe16(indices + 2 * n++, uint16_t(kGroundFirst + i));
   for (uint16_t i : {0, 1, 2, 0, 2, 3}) StoreBe16(indices + 2 * n++, uint16_t(kBillboardFirst + i));
   for (uint32_t i = 0; i < kTextureCount; ++i) WriteTexture(m.physical, m.textures[i], i, i * 1013 + 7);
+  if (options_.gpu) {
+    // The box in each variant's layout (big-endian dwords, fetched with the 8-in-32 swap): the strip indices (each
+    // face 1, 2, 0, 3: the list's two triangles, a reset between faces), then per vertex: 0 the v1 layout, and a 25th
+    // vertex 4 above the box; 1 x, y, z floats and u, v as 8_8_8_8 (x in the low byte); 2 the same floats and u, v as
+    // 2_10_10_10; 3 x, y, z doubled as signed 16-bit integers (fetched times 2^-1, w one) and u, v as half floats;
+    // 4 x, y, z floats and u, v as 16_16 unorm.
+    uint8_t* g = m.physical + m.gpu_geometry;
+    std::memset(g, 0, kGpuGeometryBytes);
+    uint32_t k = 0;
+    for (uint16_t f = 0; f < 6; ++f) {
+      if (f) StoreBe16(g + kGpuStripIndices + 2 * k++, uint16_t(kGpuStripReset));
+      for (uint16_t i : {1, 2, 0, 3}) StoreBe16(g + kGpuStripIndices + 2 * k++, uint16_t(kBoxFirst + 4 * f + i));
+    }
+    for (uint16_t i = 0; i < kBoxVertices; ++i) StoreBe16(g + kGpuQuadIndices + 2 * i, i);
+    for (uint32_t i = 0; i <= kBoxVertices; ++i) {
+      const float f[kVertexFloats] = {i < kBoxVertices ? vertices[kBoxFirst + i].x : 0, i < kBoxVertices ? vertices[kBoxFirst + i].y : 4,
+                                      i < kBoxVertices ? vertices[kBoxFirst + i].z : 0, 1,
+                                      i < kBoxVertices ? vertices[kBoxFirst + i].u : 0, i < kBoxVertices ? vertices[kBoxFirst + i].v : 0};
+      for (uint32_t c = 0; c < kVertexFloats; ++c) StoreBe32(g + kGpuVertices[0] + 4 * (kVertexFloats * i + c), Bits(f[c]));
+    }
+    for (uint32_t i = 0; i < kBoxVertices; ++i) {
+      const V& v = vertices[kBoxFirst + i];
+      const uint32_t u1 = v.u > 0.5f, v1 = v.v > 0.5f;
+      for (uint32_t variant : {1u, 2u, 4u}) {
+        uint8_t* at = g + kGpuVertices[variant] + 4 * kGpuStride[variant] * i;
+        StoreBe32(at, Bits(v.x)), StoreBe32(at + 4, Bits(v.y)), StoreBe32(at + 8, Bits(v.z));
+        StoreBe32(at + 12, variant == 1 ? (u1 * 255 | v1 * 255 << 8) : variant == 2 ? (u1 * 1023 | v1 * 1023 << 10)
+                                                                                 : (u1 * 65535 | v1 * 65535 << 16));
+      }
+      uint8_t* at = g + kGpuVertices[3] + 4 * kGpuStride[3] * i;
+      auto twice = [](float x) { return uint32_t(uint16_t(int16_t(std::lround(2 * x)))); };
+      StoreBe32(at, twice(v.x) | twice(v.y) << 16);
+      StoreBe32(at + 4, twice(v.z));
+      StoreBe32(at + 8, (u1 ? 0x3C00u : 0u) | (v1 ? 0x3C00u : 0u) << 16);
+    }
+  }
   const float rects[2][6] = {{0, 0, float(options_.width), 0, float(options_.width), float(options_.height)},
                              {0, 0, float(kMinimapSize), 0, float(kMinimapSize), float(kMinimapSize)}};
   for (uint32_t r = 0; r < 2; ++r) {
@@ -646,6 +747,10 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     // As the titles start a frame: the state invalidated, every bin selected and kept (the LO/HI halves), the colour
     // mask read-modified-written as it is.
     s.blob = m.physical + m.shader_blob, s.blob_address = m.shader_blob;
+    // Every shader the frame loads at the same place each frame, whatever order the frame first uses them in: the
+    // blob is never rewritten under a frame the GPU is still loading from.
+    for (const std::vector<uint32_t>* shader : {&vs_, &ps_tint_, &ps_plain_, &ps_constant_}) s.Place(*shader);
+    for (const std::vector<uint32_t>& shader : vs_gpu_) s.Place(shader);
     s.Put({Type3(pm4::INVALIDATE_STATE, 1), 0});
     s.Put({Type3(pm4::SET_BIN_SELECT_LO, 1), 0xFFFFFFFF});
     s.Put({Type3(pm4::SET_BIN_SELECT_HI, 1), 0xFFFFFFFF});
@@ -767,18 +872,45 @@ uint32_t City::WriteFrame(uint32_t frame, const CityMemory& m, const ObjectSlot*
     Draw(s, board, 0xFFFFFFFF, m.geometry + kIndexOffset + 2 * kBillboardIndexFirst, kQuadIndices);
   }
   s.Shader(1, ps_tint_);
+  uint32_t gpu_variant = UINT32_MAX;
   for (uint32_t texture = 0; texture < kTextureCount; ++texture) {
     bool bound = false;
     for (uint32_t i = 0; i < options_.objects; ++i) {
       if (!slots[i].visible || Be(slots[i].texture) != texture) continue;
       if (!bound) TextureFetch(s, m.textures[texture], KindOf(texture), kTextureSize, false, true, true), bound = true;
       if (options_.gpu) {
-        DrawLoaded(s, m.slots[frame & 1] + i * uint32_t(sizeof(ObjectSlot)) + uint32_t(offsetof(ObjectSlot, main)),
-                   Be(slots[i].tint), box_indices, kBoxIndices);
+        // The box in variant i % 5, its shader, vertices and reset state set when the variant changes: 0 a triangle
+        // strip of v1-layout vertices with primitive reset between faces, 1-3 triangle lists of the titles' vertex
+        // formats, 4 a quad list.
+        const uint32_t variant = i % kGpuBoxVariants;
+        if (variant != gpu_variant) {
+          if (gpu_variant == 0) s.Reg(0x2205, 0);
+          s.Shader(0, vs_gpu_[variant]);
+          const uint32_t base = m.gpu_geometry + kGpuVertices[variant];
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, base | 3, 2u | ((kBoxVertices + 1) * kGpuStride[variant]) << 2});
+          if (variant == 0) {
+            s.Reg(0x2103, kGpuStripReset);  // VGT_MULTI_PRIM_IB_RESET_INDX
+            s.Reg(0x2205, 1u << 21);  // PA_SU_SC_MODE_CNTL: multi_prim_ib_ena
+          }
+          gpu_variant = variant;
+        }
+        const uint32_t matrix = m.slots[frame & 1] + i * uint32_t(sizeof(ObjectSlot)) + uint32_t(offsetof(ObjectSlot, main));
+        if (variant == 0) {
+          DrawLoaded(s, matrix, Be(slots[i].tint), m.gpu_geometry + kGpuStripIndices, kGpuStripCount, kTriangleStrip);
+        } else if (variant == 4) {
+          DrawLoaded(s, matrix, Be(slots[i].tint), m.gpu_geometry + kGpuQuadIndices, kBoxVertices, kQuadList);
+        } else {
+          DrawLoaded(s, matrix, Be(slots[i].tint), box_indices, kBoxIndices);
+        }
       } else {
         Draw(s, slots[i].main, Be(slots[i].tint), box_indices, kBoxIndices, false, options_.hdr ? kHdrGain : 1.0f);
       }
     }
+  }
+  if (gpu_variant != UINT32_MAX) {
+    s.Reg(0x2205, 0);
+    s.Shader(0, vs_);
+    vertices();
   }
   if (options_.exports) {
     // One memexport draw: `count` auto-indexed points, element index + `offset` of the stream at `dest` (`elements` long)
