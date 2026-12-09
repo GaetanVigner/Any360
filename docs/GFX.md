@@ -1081,3 +1081,23 @@ logged with 0 waits. 8 captures (Black Ops x4, TDU, The Simpsons, Mirror's Edge,
 Tests (`gfx_render_tests`): "logged memexport" (lands at the batch's fence with its completion held 300 ms, a texture
 read over it waits once, a CPU write beside it is kept); "logged memexport under a later upload" (a staged upload
 over the stream while the export is in flight: written again on the GPU, video and guest memory right, no wait).
+
+### The small GPU's frame, and draw timing in passes drawn as views (2026-12-09)
+
+Crackdown's city capture on the Radeon iGPU at 720p and scale 1: 41.1 ms of GPU a frame (the in-game 40.9 ms of the
+depth-band step). Draws 28.4 ms, the 2x layers' copies 5.9, texture copies 2.3, resolves 2.1, depth resolves 1.3.
+Drawn as rows (`ANY360_2X_AS_ROWS=1`, wrong sample positions) the same frame takes 30.3 ms, the per-draw times of
+2026-11-16: 2x MSAA drawn as views costs the small GPU 10.8 ms a frame (+36%), NVIDIA 0.55 ms (+32%). Of the 23.2 ms
+between this frame and the 17.9 ms of 2026-11-16 (another capture, with fewer draws), views account for 10.8; the
+rest is not explained. The three full-screen passes (shadow F97F, B3D1, 9147) take 7.6 ms, 18% of the frame.
+
+`ANY360_DRAW_TIMING` took query 0 for a draw set up before its batch's command buffer began, then again for the next
+draw once the batch began (the first draw's time lost, `VUID-vkCmdWriteTimestamp2-None-03864`), and a time stamp in a
+pass drawn as views takes one query a view, which the next draw's overlapped. The timing list now empties when the
+batch's results are read and a draw drawn as views takes two queries. With such time stamps the draws of passes drawn as
+views take longer (Radeon 28.4 -> 37.6 ms a frame, NVIDIA 1.04 -> 4.46; drawn as rows unchanged): per-shader times of
+2x passes are upper bounds. `gfx_replay --bench` gives its "a frame" figures by the frames a pass presented (it used
+the reference frames, none in a capture made in game). Archived in `docs/perf/archive/2026-12-09-small-gpu-city-profile/`.
+
+Test: `gfx_render_tests` "draw timing" (3 draws at 1x and 2 drawn as views, twice: 10 of 10 timed; before, 8 and 4
+validation messages).

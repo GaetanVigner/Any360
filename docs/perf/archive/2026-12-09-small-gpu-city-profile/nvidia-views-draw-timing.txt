@@ -1,0 +1,42 @@
+gfx_replay: pass 0: GPU 6.015 ms a frame running batches, 0.098 copying 1.19 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 0.174 draws 4.481 resolves 0.202 MSAA resolves 0.522 depth resolves 0.134 texture copies 0.295 write-backs 0.179
+gfx_replay: pass 0: 509.35 ms running the kicks (25.467 ms a frame over 20 frames)
+gfx_replay: pass 1: GPU 5.834 ms a frame running batches, 0.075 copying 0.55 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.167 draws 4.469 resolves 0.200 MSAA resolves 0.514 depth resolves 0.133 texture copies 0.157 write-backs 0.167
+gfx_replay: pass 1: 264.96 ms running the kicks (13.248 ms a frame over 20 frames)
+gfx_replay: pass 2: GPU 5.822 ms a frame running batches, 0.077 copying 0.57 MB of guest memory
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.166 draws 4.458 resolves 0.200 MSAA resolves 0.514 depth resolves 0.134 texture copies 0.156 write-backs 0.167
+gfx_replay: pass 2: 263.61 ms running the kicks (13.181 ms a frame over 20 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: draw time by pixel shader (263.60 ms in all, 41 shaders):
+gfx_replay:   ps 694ECE4C71D9AE20 (vs AEEBBE01CDB33AE6)  34.20%   90.157 ms  62262 draws    1.45 us a draw, 529 indices a draw
+gfx_replay:   ps 6A6AA56007BC90BF (vs C8AEAA608E48A89E)  25.48%   67.174 ms  38001 draws    1.77 us a draw, 687 indices a draw
+gfx_replay:   ps 4FE28546292371C9 (vs 5A61C8202CA67C6F)   8.13%   21.440 ms  10647 draws    2.01 us a draw, 224 indices a draw
+gfx_replay:   ps 676D63ACCAD10E9E (vs AC108BA5F8E51FFE)   5.68%   14.978 ms   8190 draws    1.83 us a draw, 102 indices a draw
+gfx_replay:   ps DAF66A83211DB352 (vs 17CA64B5203B9554)   4.24%   11.173 ms   8730 draws    1.28 us a draw, 314 indices a draw
+gfx_replay:   ps F97FFAB436756000 (vs 46EEDCE829043623)   2.88%    7.589 ms    117 draws   64.86 us a draw, 4 indices a draw
+gfx_replay:   ps B6CB50432F3771F5 (vs 4A7748CA9E5E1721)   2.34%    6.162 ms   4914 draws    1.25 us a draw, 20 indices a draw
+gfx_replay:   ps 81BD4F028234FF53 (vs 4FBC2AD93EE15999)   2.33%    6.143 ms  30288 draws    0.20 us a draw, 784 indices a draw
+gfx_replay:   ps B73F9D8222813BB9 (vs 06D640356965C369)   1.77%    4.668 ms   3099 draws    1.51 us a draw, 125 indices a draw
+gfx_replay:   ps 5C13A03B599096B1 (vs 3DBF6B59CF6F9D03)   1.38%    3.627 ms   2121 draws    1.71 us a draw, 256 indices a draw
+gfx_replay:   ps 58C2B25E214B9C90 (vs F4D7C85649724EE0)   0.88%    2.324 ms    819 draws    2.84 us a draw, 441 indices a draw
+gfx_replay:   ps 3B73077601E238AD (vs 34B6CEC1C84E817B)   0.79%    2.071 ms    420 draws    4.93 us a draw, 4 indices a draw
+gfx_replay:   ps 009E435AA287F910 (vs 4D047A646F351162)   0.74%    1.957 ms   1170 draws    1.67 us a draw, 2294 indices a draw
+gfx_replay:   ps E0A9B4882245711B (vs 9381D565E9444520)   0.70%    1.849 ms    921 draws    2.01 us a draw, 556 indices a draw
+gfx_replay:   ps DA2A82D431A9042D (vs DEB839F3463A55D0)   0.70%    1.839 ms  10374 draws    0.18 us a draw, 4 indices a draw
+gfx_replay:   ps B3D1B16292C5D46B (vs 94471A9DE8596AA8)   0.65%    1.714 ms    117 draws   14.65 us a draw, 4 indices a draw
+gfx_replay:   ps DEDF139CFA7248A4 (vs 9ADD94631D7EB810)   0.60%    1.586 ms   1287 draws    1.23 us a draw, 13124 indices a draw
+gfx_replay:   ps 097E57454D430624 (vs 34B6CEC1C84E817B)   0.60%    1.586 ms    360 draws    4.40 us a draw, 4 indices a draw
+gfx_replay:   ps 0F4B578AA2A7E47B (vs FE6F6BDBFE160DBC)   0.60%    1.585 ms   1287 draws    1.23 us a draw, 13124 indices a draw
+gfx_replay:   ps BF24BD4E1E34A395 (vs 07F68494613B4603)   0.56%    1.487 ms    936 draws    1.59 us a draw, 1761 indices a draw
+gfx_replay:   ps 3BAA118C811EEA0E (vs DAF75EF137494C11)   0.47%    1.229 ms    936 draws    1.31 us a draw, 1761 indices a draw
+gfx_replay:   ps 914787DFDA3B1D07 (vs 4D047A646F351162)   0.46%    1.217 ms    117 draws   10.40 us a draw, 651 indices a draw
+gfx_replay:   ps 62BBC6931C6C0018 (vs 8DAB1EDD8953D1A1)   0.41%    1.086 ms    585 draws    1.86 us a draw, 130 indices a draw
+gfx_replay:   ps F1CD767681301579 (vs 8D82DA9A20131B76)   0.37%    0.988 ms     60 draws   16.47 us a draw, 4 indices a draw
+gfx_replay:   ps 9017D139D09621E4 (vs 646E7AF4168CEC95)   0.37%    0.987 ms    177 draws    5.58 us a draw, 2959 indices a draw
+gfx_replay: 60 kicks (0 stopped early), 100792 pages (0 outside), 0 reference frames, 0 compared, 60 presented
+gfx_replay: 360 waits on the CPU passed
+gfx_replay: 351.1 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 2.7, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 189687 draws, 16920 skipped, 0 failed; 2427 resolves, 89 shaders, 70 pipelines, 10 render targets, 321 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 357 EDRAM alias copies (119 depth into colour); 597 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 240 times, copied back 120 (408.9 Mpixels; 0 copies a row), 351 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 62 idle waits
+gfx_replay: PM4 packets executed:

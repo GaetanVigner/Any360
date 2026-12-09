@@ -720,6 +720,7 @@ int main(int argc, char** argv) {
 #endif
     stats = {};
     drain_ns = 0;
+    const uint64_t presented_before = renderer.frame().number;
     // With --bench, pages the replay changes are reported as a title's write watch would (textures, vertices).
     ok = capture::Replay(path, cp, physical, kPhysicalBytes, on_frame, stats, error, drain,
                          bench ? std::function<void(uint32_t, uint32_t)>([&](uint32_t begin, uint32_t end) {
@@ -728,11 +729,13 @@ int main(int argc, char** argv) {
                          })
                                : std::function<void(uint32_t, uint32_t)>());
     drain();
+    // The pass's frames: those it presented (a capture without reference frames too), else its reference frames.
+    const uint32_t pass_frames = std::max<uint32_t>(uint32_t(renderer.frame().number - presented_before), stats.frames);
     if (bench) {
+      const double frames = std::max(1u, pass_frames);
       {
         static uint64_t last_gpu = 0, last_upload = 0, last_bytes = 0;
         const vk::RendererStats& g = renderer.stats();
-        const double frames = std::max(1u, stats.frames);
         std::printf("gfx_replay: pass %d: GPU %.3f ms a frame running batches, %.3f copying %.2f MB of guest memory%c", pass,
                     (g.ns_gpu - last_gpu) / 1e6 / frames, (g.ns_gpu_upload - last_upload) / 1e6 / frames,
                     (g.guest_upload_bytes - last_bytes) / 1e6 / frames, 10);
@@ -751,16 +754,15 @@ int main(int argc, char** argv) {
       if (async_renderer) {
         static uint64_t last_busy = 0, last_bytes = 0;
         const uint64_t busy = async_renderer->busy_ns(), bytes = async_renderer->queued_bytes();
-        std::printf("gfx_replay: pass %d: %.2f MB queued a frame%c", pass, (bytes - last_bytes) / 1e6 / std::max(1u, stats.frames), 10);
+        std::printf("gfx_replay: pass %d: %.2f MB queued a frame%c", pass, (bytes - last_bytes) / 1e6 / frames, 10);
         last_bytes = bytes;
         std::printf("gfx_replay: pass %d: %.3f ms a frame on the command processor's thread, %.3f on the renderer's, %.3f waiting for it%c",
-                    pass, stats.ns_kicks / 1e6 / std::max(1u, stats.frames), (busy - last_busy) / 1e6 / std::max(1u, stats.frames),
-                    drain_ns / 1e6 / std::max(1u, stats.frames), 10);
+                    pass, stats.ns_kicks / 1e6 / frames, (busy - last_busy) / 1e6 / frames, drain_ns / 1e6 / frames, 10);
         last_busy = busy;
       }
       stats.ns_kicks += drain_ns;  // with --async: the kicks and the waits for the renderer's thread to finish them
       std::printf("gfx_replay: pass %d: %.2f ms running the kicks (%.3f ms a frame over %u frames)\n", pass, stats.ns_kicks / 1e6,
-                  stats.frames ? stats.ns_kicks / 1e6 / stats.frames : 0.0, stats.frames);
+                  pass_frames ? stats.ns_kicks / 1e6 / pass_frames : 0.0, pass_frames);
     }
     renderer.Flush();
     renderer.WaitIdle();

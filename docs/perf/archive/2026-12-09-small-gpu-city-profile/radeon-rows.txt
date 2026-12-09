@@ -1,0 +1,16 @@
+gfx_replay: pass 0: GPU 607.064 ms a frame running batches, 3.251 copying 23.78 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 15.418 draws 471.710 resolves 35.789 MSAA resolves 0.000 depth resolves 29.174 texture copies 49.130 write-backs 5.405
+gfx_replay: pass 0: 922.41 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 1: GPU 605.257 ms a frame running batches, 2.420 copying 11.05 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 14.886 draws 476.112 resolves 35.522 MSAA resolves 0.000 depth resolves 29.845 texture copies 43.297 write-backs 5.134
+gfx_replay: pass 1: 739.39 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 2: GPU 606.714 ms a frame running batches, 2.334 copying 11.34 MB of guest memory
+gfx_replay: pass 2: GPU ms a frame by kind: other 14.811 draws 478.326 resolves 35.272 MSAA resolves 0.000 depth resolves 29.692 texture copies 43.127 write-backs 5.043
+gfx_replay: pass 2: 739.37 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 60 kicks (0 stopped early), 100792 pages (0 outside), 0 reference frames, 0 compared, 60 presented
+gfx_replay: 360 waits on the CPU passed
+gfx_replay: 827.8 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 3.0, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 189687 draws, 16920 skipped, 0 failed; 2427 resolves, 89 shaders, 69 pipelines, 10 render targets, 321 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 357 EDRAM alias copies (119 depth into colour); 597 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 0 times, copied back 0 (0.0 Mpixels; 0 copies a row), 0 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 62 idle waits
+gfx_replay: PM4 packets executed:

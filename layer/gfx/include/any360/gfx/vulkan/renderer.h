@@ -751,6 +751,8 @@ class VulkanRenderer : public gfx::Renderer {
     std::atomic<uint32_t> marks{0};          // GpuMark time stamps written (recording and submitting threads)
     std::vector<std::pair<uint64_t, uint64_t>> timing_keys;  // ANY360_DRAW_TIMING: each draw's pixel / vertex hash
     std::vector<uint32_t> timing_indices;                     // and its index count
+    std::vector<uint32_t> timing_slots;                       // and its time stamp's query (one a view is taken)
+    uint32_t timing_used = 0;                                 // the batch's queries of draw_timing_ taken
     std::vector<std::pair<uint64_t, uint64_t>> shader_pairs;  // the vertex / pixel shaders it draws with (stall report)
     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
     std::vector<std::string> checkpoints;  // its draws marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
