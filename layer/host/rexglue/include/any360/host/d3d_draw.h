@@ -135,13 +135,21 @@ inline uint32_t RoomLimit(const uint8_t* d, bool records) {
   const uint32_t test = At32(d + 56), limit = At32(d + 52);
   return records && limit - kRecordsRoom < test ? limit - kRecordsRoom : test;
 }
-// The cursor once room is made (the title's make-room, r3 the device, r3 back the cursor) as RoomLimit says. A segment
-// opened at the command buffer's end can be shorter than kRecordsRoom: as records room is made again, and the next one
-// starts at the command buffer's start. As PM4 the runtime's one call.
+// The cursor once room is made (the title's make-room, r3 the device, r3 back the cursor) as RoomLimit says. The
+// segments opened toward the command buffer's end can be shorter than kRecordsRoom: as records room is made again (up
+// to kRoomTries times) until one starts at the command buffer's start. As PM4 the runtime's one call.
+inline constexpr int kRoomTries = 4;
 inline uint32_t MakeRoom(PPCContext& ctx, uint8_t* base, const uint8_t* d, uint32_t device, bool records,
                          GuestFunction make_room, uint32_t cursor) {
-  for (int i = 0; i < (records ? 2 : 1) && cursor > RoomLimit(d, records); ++i) cursor = uint32_t(Call(ctx, base, make_room, device));
+  for (int i = 0; i < (records ? kRoomTries : 1) && cursor > RoomLimit(d, records); ++i) cursor = uint32_t(Call(ctx, base, make_room, device));
   return cursor;
+}
+// As MakeRoom, records turned off (the PM4 form) when the segments make-room opened stayed shorter than kRecordsRoom.
+inline uint32_t MakeRoomAs(PPCContext& ctx, uint8_t* base, const uint8_t* d, uint32_t device, bool& records,
+                           GuestFunction make_room, uint32_t cursor) {
+  cursor = MakeRoom(ctx, base, d, device, records, make_room, cursor);
+  if (records && cursor > RoomLimit(d, true)) records = false;
+  return MakeRoom(ctx, base, d, device, false, make_room, cursor);
 }
 inline void SetCursor(uint8_t* d, uint32_t cursor, int line) {
   Set32(d + 48, cursor);
@@ -2115,28 +2123,33 @@ inline bool SwapPacket(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
   }
   if (At32(d + 21272) == 2 && !any360::xdk::IsPlainMemory(At32(d + 21268), 32)) return false;
   const uint32_t frame = entry - 128;
-  const auto room = [&] {
+  const auto room = [&](bool& as_records) {
     ctx.r1.u64 = frame;
-    return MakeRoom(ctx, base, d, device, records, rt.make_room, At32(d + 48));
+    as_records = records;
+    return MakeRoomAs(ctx, base, d, device, as_records, rt.make_room, At32(d + 48));
   };
   const auto timestamp = [&](bool start) {
     if (At32(d + 21272) != 2) return;
     const uint32_t slot = At32(d + 21280) == 3 ? 0 : At32(d + 21280) + 1;
     if (slot == At32(d + 21276)) return;
-    Out out{m, room(), records};
+    bool as_records;
+    const uint32_t cursor = room(as_records);
+    Out out{m, cursor, as_records};
     out.Event(0x58, {0x80000003u, GpuAddress(At32(d + 21268) + 4 * (2 * slot + (start ? 0 : 1)), 0x1FFFFFFFu) | 2,
                      0xDEADBEEFu});
     detail::SetCursor(d, out.cursor, __LINE__);
   };
   timestamp(true);
-  Out out{m, room(), records};
+  bool as_records;
+  const uint32_t cursor = room(as_records);
+  Out out{m, cursor, as_records};
   const uint32_t second = GpuAddress(At32(d + 10772) + 4, 0x1FFFFFFFu) | 2;
   if (!quiet) out.Registers(0x579, {1}), out.Wait(19, second, 1, 0xFFFFFFFFu, 256);
   {
     // The fence as the title's bound fence writes it (any360_d3d_records).
     uint32_t words[48];
     const uint32_t second_word = ((At32(d + 11572) >> 23) & 0x7F) | (mode << 8) | quiet;
-    const uint32_t n = DrawRecords() ? FenceWords<true>(words, d, 0, rt.swap_word, second_word)
+    const uint32_t n = as_records ? FenceWords<true>(words, d, 0, rt.swap_word, second_word)
                                      : FenceWords<false>(words, d, 0, rt.swap_word, second_word);
     std::memcpy(m.Host(out.cursor + 4), words, 4 * size_t(n));
     out.cursor += 4 * n;

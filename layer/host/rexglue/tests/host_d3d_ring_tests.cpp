@@ -6,6 +6,7 @@
 // log their arguments; the command processor a stand-in that logs the buffers handed to it. A declined call must leave
 // memory as it was.
 // Run: host_d3d_ring_tests
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdint>
@@ -412,13 +413,23 @@ void TestSegmentEndFitsReserve() {
 }
 
 // Room before a native writer's words. As PM4 the runtime's test (+56); as records kRecordsRoom bytes before the limit
-// (+52). The segment the first make-room opens at the command buffer's end (its limit B7AA0040, the swap's 4 bytes past
-// it on Windows) is shorter than that, so room is made again, from the command buffer's start.
+// (+52). The two segments make-room opens toward the command buffer's end (the last one's limit B7AA0040, the swap's 4
+// bytes past it on Windows) are shorter than that, so room is made again until one starts at the command buffer's start.
+// When every segment stays shorter (the swap 32 bytes past a mid-buffer limit on Windows), the writer takes the PM4 form.
 uint32_t g_room_calls = 0;
+bool g_room_short = false;
 void FakeMakeRoom(PPCContext& ctx, uint8_t* base) {
   uint8_t* d = base + ctx.r3.u32;
-  const uint32_t cursor = ++g_room_calls == 1 ? 0xD7A9FFE0u : 0xD73A0080u;
-  const uint32_t limit = g_room_calls == 1 ? 0xD7AA0040u : 0xD73B0000u;
+  if (g_room_short) {
+    const uint32_t cursor = 0xD79CB800u + 0x200 * g_room_calls++;
+    Set32(d + 48, cursor), Set32(d + 52, cursor + 0x1C0), Set32(d + 56, cursor + 0x1C0 - 160);
+    ctx.r3.u64 = cursor;
+    return;
+  }
+  static constexpr uint32_t kCursors[3] = {0xD7A9FE80u, 0xD7A9FFE0u, 0xD73A0080u};
+  static constexpr uint32_t kLimits[3] = {0xD7A9FFC0u, 0xD7AA0040u, 0xD73B0000u};
+  const uint32_t at = std::min<uint32_t>(g_room_calls++, 2);
+  const uint32_t cursor = kCursors[at], limit = kLimits[at];
   Set32(d + 48, cursor), Set32(d + 52, limit), Set32(d + 56, limit - 160);
   ctx.r3.u64 = cursor;
 }
@@ -434,12 +445,21 @@ void TestRoomAtCommandBufferEnd() {
   g_room_calls = 0;
   CHECK(draw::detail::MakeRoom(ctx, m.base, d, device, false, &FakeMakeRoom, 0xD7A9FE00u) == 0xD7A9FE00u && g_room_calls == 0);
   const uint32_t cursor = draw::detail::MakeRoom(ctx, m.base, d, device, true, &FakeMakeRoom, 0xD7A9FE00u);
-  CHECK(g_room_calls == 2 && cursor == 0xD73A0080u);
+  CHECK(g_room_calls == 3 && cursor == 0xD73A0080u);
   CHECK(uint64_t(cursor) + draw::detail::kRecordsRoom <= At32(d + 52));
   g_room_calls = 0;
   Set32(d + 52, 0xD7AA0040u), Set32(d + 56, 0xD7AA0040u - 160);
-  CHECK(draw::detail::MakeRoom(ctx, m.base, d, device, false, &FakeMakeRoom, 0xD7AA0040u - 100) == 0xD7A9FFE0u &&
+  CHECK(draw::detail::MakeRoom(ctx, m.base, d, device, false, &FakeMakeRoom, 0xD7AA0040u - 100) == 0xD7A9FE80u &&
         g_room_calls == 1);
+  g_room_calls = 0, g_room_short = true;
+  bool records = true;
+  const uint32_t pm4 = draw::detail::MakeRoomAs(ctx, m.base, d, device, records, &FakeMakeRoom, 0xD7AA0040u - 100);
+  CHECK(!records && g_room_calls == draw::detail::kRoomTries && pm4 <= At32(d + 56));
+  g_room_calls = 0, records = true;
+  Set32(d + 48, 0xD7A9FE00u), Set32(d + 52, 0xD7AA0040u), Set32(d + 56, 0xD7AA0040u - 160);
+  CHECK(draw::detail::MakeRoomAs(ctx, m.base, d, device, records, &FakeMakeRoom, 0xD7A9FE00u) == 0xD7A9FE00u &&
+        records && g_room_calls == 0);
+  g_room_short = false;
 }
 
 void TestUnknownFields() {
