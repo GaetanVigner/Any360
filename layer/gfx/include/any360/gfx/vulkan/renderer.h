@@ -660,6 +660,7 @@ class VulkanRenderer : public gfx::Renderer {
   // pages staged while an export into them is in flight get its logged stores again on the GPU after the copy
   // (ApplyMemExportLogs, memexport_apply_shader.cpp), those staged after it has landed already hold them.
   std::mutex memexport_land_mutex_;
+  std::atomic<uint32_t> memexport_unlanded_{0};  // batches whose logged stores are not in guest memory yet
   bool MemExportApplyPass();
   void ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches);
   VkDescriptorSetLayout memexport_apply_layout_ = VK_NULL_HANDLE;

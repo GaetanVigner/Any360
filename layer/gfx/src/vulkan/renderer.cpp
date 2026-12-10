@@ -4454,6 +4454,7 @@ void VulkanRenderer::Flush() {
       b.memexport_logs = memexport_logs_;
       b.memexport_ranges = memexport_log_ranges_;
       b.memexport_landed = false;
+      memexport_unlanded_.fetch_add(1, std::memory_order_relaxed);
     }
     memexport_logs_.clear();
     memexport_log_ranges_.clear();
@@ -4610,7 +4611,7 @@ void VulkanRenderer::Flush() {
       }
       return false;
     };
-    if (staged && memexport_apply_pipeline_) {
+    if (staged && memexport_apply_pipeline_ && memexport_unlanded_.load(std::memory_order_acquire)) {
       land.lock();
       uint64_t dispatches = 0;
       std::lock_guard lock(done_mutex_);
@@ -6493,7 +6494,7 @@ void VulkanRenderer::ReleaseReadback(Buffer& buffer) {
 }
 
 void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
-  if (begin >= end) return;
+  if (begin >= end || (memexport_logs_.empty() && !memexport_unlanded_.load(std::memory_order_acquire))) return;
   auto over = [&](const std::vector<MemExport>& ranges) {
     for (const MemExport& e : ranges) {
       if (e.base < end && begin < e.base + e.bytes) return true;
@@ -6583,6 +6584,7 @@ void VulkanRenderer::FinishMemExportLogs(Batch& b) {
     AuditWrite("memexport", low, high);
     if (textures_) textures_->QueueMemoryChanged(low, high);
   }
+  memexport_unlanded_.fetch_sub(1, std::memory_order_release);
 }
 
 void VulkanRenderer::FinishWriteBacks(Batch& b) {
