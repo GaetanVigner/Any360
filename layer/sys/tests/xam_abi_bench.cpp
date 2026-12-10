@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
 #include <filesystem>
 #include <string>
 #include <thread>
@@ -147,6 +148,20 @@ __attribute__((noinline)) Measure Time(Function f, const Arguments& args, uint32
 }
 
 __attribute__((noinline)) void Empty(PPCContext&, uint8_t*) { asm volatile(""); }
+// Bounds: what a call needs at least, each through the same loop.
+std::mutex g_bound_mutex;
+__attribute__((noinline)) void ClockRead(PPCContext& ctx, uint8_t*) {
+  ctx.r3.u64 = uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
+}
+__attribute__((noinline)) void LockUnlock(PPCContext&, uint8_t*) {
+  g_bound_mutex.lock();
+  asm volatile("" ::: "memory");
+  g_bound_mutex.unlock();
+}
+__attribute__((noinline)) void Zero4K(PPCContext& ctx, uint8_t* base) {
+  std::memset(base + ctx.r3.u32, 0, 0x1000);
+  asm volatile("" ::: "memory");
+}
 
 struct Row {
   std::string name;
@@ -286,6 +301,9 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
 #define OWN(name, ref, nat) own(#name, __imp__##name, Native(#name), ref, nat)
 #define NATIVE_ONLY(name, nat) own(#name, nullptr, Native(#name), nat, nat)
   add("(ABI floor)", Empty, Empty, Args({}));
+  add("(bound: clock read)", ClockRead, ClockRead, Args({}));
+  add("(bound: lock + unlock)", LockUnlock, LockUnlock, Args({}));
+  add("(bound: zero 4 KB)", Zero4K, Zero4K, Args({g_side + 0x1000}));
   ROW(XMsgStartIORequest, {0xFB, 0x58001, 0, g_in + 0x80, 16});
   OWN(XNotifyGetNext, Args({listener[0], 0, g_out, g_out + 4}), Args({listener[1], 0, g_out, g_out + 4}));
   own("XamAlloc + XamFree", AllocFreeReference, AllocFreeNative, Args({0, 64, g_pair_out}), Args({0, 64, g_pair_out}));

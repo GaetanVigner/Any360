@@ -34,7 +34,7 @@ def number(text):
 def abi_rows(path):
     for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
         m = ABI_ROW.match(line)
-        if m:
+        if m and not m.group(1).startswith('(bound'):
             name, original, ns, size, allocs, _ = m.groups()
             yield (name.strip(), 'through the ABI'), {'ns': float(ns), 'bytes': float(size), 'allocs': float(allocs),
                                                       'versus': 'original', 'versus_ns': float(original)}
@@ -96,7 +96,7 @@ def cpu_rows(path):
             'versus_ns': float(found['total'][1])}
 
 
-SOURCES = [('sys_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
+SOURCES = [('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows)]
 
 
