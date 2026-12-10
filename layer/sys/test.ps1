@@ -8,11 +8,15 @@
   run: what one driver lets through another refuses (AMD's refused a descriptor pool NVIDIA's did not).
   The XMA decoder's FFmpeg (layer/sys/third_party/ffmpeg) is built with its x86 assembly, which needs NASM: on the
   PATH, in $env:ANY360_NASM_DIR, or -Nasm.
+  Every CTest test and every *_tests executable runs: the ones the suite runs by name, the rest through CTest; an
+  executable nothing runs fails the suite. -BuildOnly builds and checks that, and runs nothing (builds outside the
+  machine lock, the suite under it).
 .EXAMPLE
   .\layer\sys\test.ps1
   .\layer\sys\test.ps1 -ReferenceSdk F:\...\tools\rexglue\win-amd64 -Trials 200
   .\layer\sys\test.ps1 -Gpus NVIDIA,Radeon
   .\layer\sys\test.ps1 -Nasm F:\...\nasm.exe
+  .\layer\sys\test.ps1 -BuildOnly
 #>
 param(
     [string]$ReferenceSdk,
@@ -20,7 +24,8 @@ param(
     [string]$BuildDir,
     [string[]]$Gpus = @(''),
     [switch]$NoValidation,
-    [string]$Nasm
+    [string]$Nasm,
+    [switch]$BuildOnly
 )
 $ErrorActionPreference = 'Stop'
 $Gpus = @($Gpus | ForEach-Object { $_ -split ',' })  # -File passes NVIDIA,Radeon as one string
@@ -56,6 +61,28 @@ try {
     if ($LASTEXITCODE) { throw "CMake configure failed ($LASTEXITCODE)" }
     & $cmake --build $BuildDir | Out-Host
     if ($LASTEXITCODE) { throw "Build failed ($LASTEXITCODE)" }
+    # Every test the build makes runs: the ones below by name, the rest of CTest's at the end (suite_coverage.ps1).
+    . (Join-Path $PSScriptRoot 'suite_coverage.ps1')
+    & (Join-Path $PSScriptRoot 'suite_coverage.selftest.ps1')
+    if ($LASTEXITCODE) { throw "suite_coverage_tests failed ($LASTEXITCODE)" }
+    $ctest = Join-Path (Split-Path $cmake) 'ctest.exe'
+    $suiteRegistered = Get-SuiteRegisteredTests $ctest $BuildDir
+    $suiteCovered = @('sys_object_tests', 'sys_version_tests', 'sys_processor_tests', 'sys_input_tests', 'sys_png_tests',
+        'sys_ldi_tests', 'sys_adapter_tests', 'sys_net_tests', 'xdk_crt_tests', 'xdk_xapi_tests', 'xdk_xaudio_tests',
+        'xdk_zlib_tests', 'xdk_libpng_tests', 'xdk_crt_math_tests', 'xdk_xaudio_reverb_tests', 'xdk_d3d_tests',
+        'xdk_d3d_state_tests', 'cpu_isa_tests', 'cpu_imports_tests', 'cpu_bind_tests', 'cpu_isa_tests_rex', 'gfx_cp_tests',
+        'gfx_flat_key_map_tests', 'gfx_recipe_store_tests', 'gfx_patch_tests', 'gfx_write_back_tests', 'gfx_shader_tests',
+        'gfx_vulkan_tests', 'gfx_render_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'sys_io_tests',
+        'sys_runtime_tests', 'host_rexglue_tests', 'host_players_tests', 'host_system_tests', 'host_direct_calls_tests',
+        'host_direct_calls_tests_kept', 'host_diagnostics_tests', 'host_hotkeys_tests', 'host_title_window_tests',
+        'host_keyboard_tests', 'host_xdk_sides_tests', 'host_d3d_ring_tests', 'host_module_imports_tests', 'xma_tests',
+        'ffmpeg_glue_tests', 'bench_xma_tests', 'bench_xma_voices_tests', 'tools_frame_lows_tests', 'tools_cpu_e2e_tests',
+        'tools_ppc_translate_tests', 'tools_ppc_discover_tests', 'tools_inventory_modules_tests',
+        'tools_any360_version_tests')
+    $suitePrefixes = @('cpu_e2e_tests')
+    $unrun = Get-SuiteUnrunPrograms (Get-SuiteTestPrograms $BuildDir) $suiteRegistered $suiteCovered $suitePrefixes
+    if ($unrun.Count) { throw "built, never run (no add_test, not in test.ps1): $($unrun -join ', ')" }
+    if ($BuildOnly) { 'test.ps1: built, every test program runs in the suite' | Out-Host; return }
     # Objects allocated plain (AllocatePlainObject) take a short close path. From here on, in every test executable,
     # every hook and table still runs for them, and one that held state for such an object stops that test.
     $env:ANY360_VERIFY_OBJECT_HINTS = '1'
@@ -181,6 +208,7 @@ try {
             if ($scene.Count -gt 2) { $scene_args += $scene[2] -split ' ' }
             & $bench @scene_args | Select-String 'any360_bench: (check|scene|[0-9.]+ FPS|[0-9]+ failing|TIMEOUT)' | Out-Host
             if ($LASTEXITCODE) { throw "any360_bench $($scene[0]) failed ($LASTEXITCODE)" }
+            $suiteCovered += 'any360_bench_' + ($scene[0] -split ' ')[0]
         }
     }
     $capture = Join-Path $BuildDir 'gfx/gfx_render_tests.a360cap'
@@ -207,6 +235,7 @@ try {
         try {
             foreach ($gpu in $Gpus) {
                 foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_submit_tests', 'gfx_draw_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
+                    $suiteCovered += $test
                     $test_args = @(); if ($gpu) { $test_args += $gpu }
                     $out = & (Join-Path $BuildDir "gfx/$test.exe") @test_args 2>&1 | ForEach-Object { "$_" }
                     if ($LASTEXITCODE) { $out | Out-Host; throw "$test failed under validation on '$gpu' ($LASTEXITCODE)" }
@@ -289,7 +318,7 @@ try {
         if ($LASTEXITCODE) { throw "xma_tests failed ($LASTEXITCODE)" }
     }
     # The FFmpeg glue as a title's build meets it: Any360's FFmpeg only (tests/ffmpeg_glue_tests.cmake).
-    & (Join-Path (Split-Path $cmake) 'ctest.exe') --test-dir $BuildDir -R '^ffmpeg_glue_tests$' --output-on-failure |
+    & $ctest --test-dir $BuildDir -R '^ffmpeg_glue_tests$' --output-on-failure |
         Select-String 'ffmpeg_glue_tests|tests passed|failed' | Out-Host
     if ($LASTEXITCODE) { throw "ffmpeg_glue_tests failed ($LASTEXITCODE)" }
     # The bench's XMA2 encoder and the xma scene's sound engine against the XMA decoder (bench/tests).
@@ -326,6 +355,16 @@ try {
     Invoke-PythonTest 'test_perf_index.py' 'tools_perf_index_tests'
     # The D3D layout mapper on each title: a fresh run keeps every committed field and value (tools/d3d_layout_map.py).
     Invoke-PythonTest 'test_d3d_layout_map.py' 'tools_d3d_layout_map_tests'
+    # CTest's tests none of the above runs by name.
+    $rest = Get-SuiteUncoveredTests $suiteRegistered $suiteCovered $suitePrefixes
+    if ($rest.Count) {
+        "ctest runs the tests not run by name: $($rest -join ', ')" | Out-Host
+        $ErrorActionPreference = 'Continue'
+        & $ctest --test-dir $BuildDir -R (Get-SuiteTestRegex $rest) --output-on-failure 2>&1 | ForEach-Object { "$_" } | Out-Host
+        $ctestExit = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($ctestExit) { throw "ctest ($($rest -join ', ')) failed ($ctestExit)" }
+    }
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }

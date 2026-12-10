@@ -146,11 +146,11 @@ void KernelCalls::Frame(sys::Guest g, const Call& call, uint32_t frame) {
     for (uint32_t i = 0; i < 2; ++i) {
       const uint32_t pattern = 0xA5000000u | (frame & 0xFFFF) << 8 | i;
       call(kRtlFillMemoryUlong, {s_ + kFill, kFillBytes, pattern});
-      Check(call(kRtlCompareMemoryUlong, {s_ + kFill, kFillBytes, pattern}) == kFillBytes / 4,
-            "RtlCompareMemoryUlong counts every word of the fill");
+      Check(call(kRtlCompareMemoryUlong, {s_ + kFill, kFillBytes, pattern}) == kFillBytes,
+            "RtlCompareMemoryUlong counts every byte of the fill");
       g.Store32(s_ + kFill + 0x800, ~pattern);
-      Check(call(kRtlCompareMemoryUlong, {s_ + kFill, kFillBytes, pattern}) == kFillBytes / 4 - 1,
-            "RtlCompareMemoryUlong counts the words equal to the pattern");
+      Check(call(kRtlCompareMemoryUlong, {s_ + kFill, kFillBytes, pattern}) == 0x800,
+            "RtlCompareMemoryUlong stops at the first word that differs");
     }
     for (uint32_t i = 0; i < 2; ++i) {
       bool ok = call(kRtlMultiByteToUnicodeN, {s_ + kWide, 128, s_ + kWritten, s_ + kText, len}) == 0 &&
@@ -215,9 +215,10 @@ void KernelCalls::Frame(sys::Guest g, const Call& call, uint32_t frame) {
     Check(c(call(kNtReleaseMutant, {mutant_, 0})) == 0 && c(call(kNtReleaseMutant, {mutant_, 0})) == 0 &&
               c(call(kNtReleaseMutant, {mutant_, 0})) != 0,
           "NtReleaseMutant releases twice, then refuses: not owned");
+    g.Store8(s_ + kOut, 0xFF);
     Check(c(call(kNtSetTimerEx, {timer_, s_ + kDue, 0, 1, 0, 0, 0, 0})) == 0 && c(call(kNtCancelTimer, {timer_, s_ + kOut})) == 0 &&
-              g.Load32(s_ + kOut) == 1 && c(wait0(timer_)) == kStatusTimeout,
-          "NtCancelTimer stops a timer before it is due (and says it was set)");
+              g.Load8(s_ + kOut) == 0 && c(wait0(timer_)) == kStatusTimeout,
+          "NtCancelTimer stops a timer before it is due (and says it was not signalled)");
     for (uint32_t i = 0; i < 8; ++i) {
       c(call(kKeEnterCriticalRegion, {}));
       c(call(kKeLeaveCriticalRegion, {}));
