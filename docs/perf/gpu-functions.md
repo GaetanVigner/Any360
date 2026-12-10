@@ -37,6 +37,14 @@ Titles' full-screen shader passes, listed here and owned elsewhere:
 | function | where | cost | owner | status |
 |---|---|---|---|---|
 | Crackdown's full-screen passes F97F (shadows), B3D1 and 9147 | their translated pixel shaders | 7.6 ms/frame on Radeon (the three together) | tessellation (local_03659035) | in progress there |
+| The Simpsons Game's bloom/blur passes 988E9512ACADBAB9, A5AE89199CFCE1D0, 42444F7176BF2326 (one full-screen draw each) | their translated pixel shaders | Radeon, 2 cores, gameplay: 2.09, 1.21, 0.65 ms/frame since 0.1.615 (3.51, 1.45, 0.89 before); N100: 9.33, 3.85, 2.44 ms before 0.1.615 | simpsons-linux | open: next, a limit proof against their texture taps' bandwidth |
+| The Simpsons Game's F358BCB1A7A70FB5 (28 draws), A22FE0F87A0F048D (38 draws), 81BD4F028234FF53 (165 draws) | their translated pixel shaders | Radeon, 2 cores, gameplay: 0.96, 0.89, 0.59 ms/frame | simpsons-linux | open |
+
+Shader translation, generic (any title):
+
+| function | where | cost | owner | status |
+|---|---|---|---|---|
+| Guest control flow with jumps or calls (the program counter switch in a loop); loop-only shaders are structured since 0.1.615 | `SpirvShaderTranslator` (layer/gfx/third_party/xenos_shader) | The Simpsons Game: 26 of its 73 pixel shaders still take the switch; the loop-only ones gave +22% FPS on Radeon (94.9 to 115.5), +4% on NVIDIA, 28.6 to 36.9 FPS on the N100 (one pair) | simpsons-linux | open: structured ifs and calls next |
 
 ## Data path (owner: opt2)
 
