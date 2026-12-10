@@ -13,7 +13,6 @@
 #include <sstream>
 
 #include "any360/sys/files.h"
-#include "any360/sys/host_scheduling.h"
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
@@ -39,9 +38,6 @@ REXCVAR_DEFINE_STRING(any360_cpu_affinity, "", "Kernel",
                       "Any360: the logical processors the title runs on, as a mask (0xFF) or a list (0-7, 0,1): set when "
                       "the system binding starts, after the runtime's own processor setup, and set again by each frame "
                       "report that finds it changed (the report's usage says the mask); empty: the system's choice");
-REXCVAR_DEFINE_BOOL(any360_priority_boost, false, "Kernel",
-                    "Any360: keep the host's priority boost of threads woken from a wait (off: woken threads do not "
-                    "take the processor from the thread that woke them)");
 REXCVAR_DEFINE_STRING(any360_sys_groups, "", "Kernel",
                       "Any360: system call groups run on any360::sys, comma-separated (stateless, files, objects, threads, "
                       "memory, xam, input, audio), all (the eight) or none; empty: the title's default (none unless "
@@ -198,9 +194,6 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
     } else {
       REXLOG_ERROR("Any360: the system refused processors mask 0x{:X}", mask);
     }
-  }
-  if (!any360::sys::SetHostPriorityBoost(REXCVAR_GET(any360_priority_boost))) {
-    REXLOG_ERROR("Any360: the host refused the priority boost setting");
   }
   const std::vector<std::string> groups = SystemGroupsNamed(REXCVAR_GET(any360_sys_groups), g_default_groups);
   if (groups.empty()) return false;

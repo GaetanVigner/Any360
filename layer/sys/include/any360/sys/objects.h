@@ -6,7 +6,6 @@
 // looking at their objects now and then for a state written elsewhere; the scheduler proper comes later.
 #pragma once
 
-#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -239,20 +238,13 @@ class ObjectManager {
   // looks again now and then for states written elsewhere (the title's inline code, the other kernel): SetWaitLook.
   // Taken after lifetime_mutex_, never before.
   std::recursive_mutex dispatcher_mutex_;
-  // A sleeping wait: its thread sleeps on `word` (0 while asleep, 1 once woken) with dispatcher_mutex_ released.
   struct Waiter {
-    std::atomic<uint32_t> word{0};
-    bool woken = false;                  // a signal or an APC came while it slept (under dispatcher_mutex_)
-    std::atomic<uint32_t> notifying{0};  // wakes marked but not yet sent; the thread's end waits for them
-    ~Waiter();
+    std::condition_variable_any ready;
+    bool woken = false;  // a signal or an APC came while it slept (under dispatcher_mutex_)
   };
   std::unordered_multimap<uint32_t, Waiter*> waiters_;  // object -> the waits on it
   std::unordered_map<uint32_t, Waiter*> thread_waits_;  // thread -> the wait it sleeps in
   void Wake(uint32_t object);                           // under dispatcher_mutex_
-  void WakeWaiter(Waiter* waiter);                      // under dispatcher_mutex_
-  // While one lives on a thread, the waiters its Wake calls mark are woken when the outermost ends: made before the
-  // call takes dispatcher_mutex_, so they wake with it released.
-  class DeferredWakes;
   class WaitRegistration;
   // One sleep of a wait: until a signal or an APC wakes it, a timer comes due, `deadline` or the next look. Says
   // whether it was woken, and makes the next look later when it was not.
