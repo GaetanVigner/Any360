@@ -1,5 +1,23 @@
 # Performance archive
 
+## 100x or the limit (owner's rule, 2026-12-10)
+
+Every function Any360 replaces is 100x faster than its reference (the title's own code for an XDK native, the
+reference runtime's for a system call or a translated function), or a proof in its archive folder shows it sits at its
+theoretical limit. A proof benches the reference and Any360 on the same inputs (ns a call, bytes and allocations) and
+bounds the call from below by the largest of: the bytes it must move over the host's measured bandwidth; its critical
+dependency chain times the operations' latency; its uops over the core's issue width (`llvm-mca` on the compiled
+function); the cost it cannot avoid (the call through the title's binding, a system call) measured bare. It shows the
+measured time near that bound, or that the bound itself leaves less than 100x to win.
+
+The proof's folder holds a `LIMITS.md` table, one row a function, which `tools/perf_index.py` joins to the function's
+row in [FUNCTIONS.md](FUNCTIONS.md) (bound, ceiling, % of bound, limit):
+
+| Function | Measure | Any360 (ns) | Bound (ns) | Basis |
+|---|---|---:|---:|---|
+| (the index's function name) | (the index's measure, e.g. D3D native against the title) | (measured by the proof's bench) | (the bound) | (which bound sets it, with its numbers) |
+
+
 Every step's measured results, kept for later optimization passes: the self-test report (time and allocations per call against the title's), its published table, and the in-game A/B runs with their frame-time analysis (`tools/frame_lows.py`). Each folder is one step, newest last. The A/B runs files list each launch's log (`=== <variant> (<log>)`) with its last frame-rate lines; the logs themselves stay in the title's build folder.
 
 GPU functions, their cost per frame, owners and 100x targets: [gpu-functions.md](gpu-functions.md).

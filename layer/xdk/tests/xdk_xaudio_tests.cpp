@@ -178,6 +178,22 @@ void Fills() {
       CHECK(bits == value);
     }
   }
+  for (uint32_t offset = 0; offset < 36; ++offset) {
+    for (uint32_t floats = 0; floats < 70; floats += offset % 4 == 0 ? 1 : 7) {
+      const uint32_t block = 0x30000 + offset;
+      std::memset(&p.native[block], 0xCD, 8 + 4 * 72);
+      const uint8_t value[4] = {0x3F, uint8_t(offset), 0x12, uint8_t(floats)};
+      std::memcpy(&p.native[block + 4], value, 4);
+      uint32_t got = 0;
+      CHECK(xdk::XAudioFill(p.a, block, floats, got));
+      bool same = got == (0x3F001200u | (offset << 16) | floats);
+      for (uint32_t b = 0; b < 4; ++b) same = same && p.native[block + b] == 0;
+      for (uint32_t i = 0; i < 4 * floats; ++i) same = same && p.native[block + 8 + i] == value[i % 4];
+      for (uint32_t i = 4 * floats; i < 4 * 72; ++i) same = same && p.native[block + 8 + i] == 0xCD;
+      CHECK(same);
+      std::memcpy(&p.model[block], &p.native[block], 8 + 4 * 72);
+    }
+  }
   uint32_t bits = 0;
   CHECK(!xdk::XAudioFill(p.a, 0x7EFFF000u, 4096, bits));
   CHECK(!xdk::XAudioFill(p.a, 0xFFFFF000u, 4096, bits));

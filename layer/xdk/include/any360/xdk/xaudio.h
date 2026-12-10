@@ -163,6 +163,20 @@ __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memor
   ToRegister(x.vr[12], g1);
   ToRegister(x.vr[13], g0);
 }
+__attribute__((target("avx"))) inline void FillWords32(uint8_t* to, uint32_t raw, uint32_t count) {
+  const __m256i v = _mm256_set1_epi32(int(raw));
+  if (count < 8 || (reinterpret_cast<uintptr_t>(to) & 3) != 0) {
+    uint32_t i = 0;
+    for (; i + 8 <= count; i += 8) _mm256_storeu_si256(reinterpret_cast<__m256i*>(to + 4 * i), v);
+    for (; i < count; ++i) std::memcpy(to + 4 * i, &raw, 4);
+    return;
+  }
+  uint8_t* const end = to + 4 * size_t(count);
+  _mm256_storeu_si256(reinterpret_cast<__m256i*>(to), v);
+  uint8_t* at = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(to) + 32) & ~uintptr_t(31));
+  for (; at + 32 <= end; at += 32) _mm256_store_si256(reinterpret_cast<__m256i*>(at), v);
+  if (at < end) _mm256_storeu_si256(reinterpret_cast<__m256i*>(end - 32), v);
+}
 #endif
 
 }  // namespace detail
@@ -213,7 +227,14 @@ inline bool XAudioFill(const Memory& memory, uint32_t block, uint32_t floats, ui
   uint32_t raw;  // the value as guest memory holds it (big-endian): stored as it is
   std::memcpy(&raw, memory.Host(block + 4), 4);
   uint8_t* to = memory.Host(block + 8);
-  for (uint32_t i = 0; i < floats; ++i) std::memcpy(to + 4 * i, &raw, 4);
+#ifdef ANY360_XDK_XAUDIO_X64
+  if (detail::HostHasFma()) {
+    detail::FillWords32(to, raw, floats);
+  } else
+#endif
+  {
+    for (uint32_t i = 0; i < floats; ++i) std::memcpy(to + 4 * i, &raw, 4);
+  }
   detail::Store32(memory.Host(block), 0);
   value_bits = std::byteswap(raw);
   return true;

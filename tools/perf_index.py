@@ -7,6 +7,9 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
 - D3D_PERF.md: a D3D native against the title's own function;
 - cpu_e2e_bench_run*.txt, cpu_e2e_bench_<title>_run*.txt: a title's functions translated by Any360 against the
   reference runtime's recompilation (the set's total a call of each function).
+- LIMITS.md: a function's lower bound (the 100x-or-limit rule, docs/perf/README.md): a table with the columns
+  Function, Measure (as the function's row names it), Any360 (ns) (measured by the proof's own bench), Bound (ns) and
+  Basis (which of the bandwidth, dependency chain, uops or call floor sets it). The latest folder wins, as for times.
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
 of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 
@@ -97,6 +100,47 @@ SOURCES = [('sys_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', h
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows)]
 
 
+def limit_rows(path):
+    columns = None
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        if not line.startswith('|'):
+            columns = None
+            continue
+        cells = [c.strip() for c in line.strip('|').split('|')]
+        if cells and cells[0] == 'Function':
+            columns = cells
+            continue
+        if columns is None or set(cells[0]) <= set('-: '):
+            continue
+        row = dict(zip(columns, cells))
+        try:
+            yield (row['Function'], row['Measure']), {'bound_ns': float(row['Bound (ns)']),
+                                                      'bound_measured_ns': float(row['Any360 (ns)']),
+                                                      'bound_basis': row.get('Basis', '')}
+        except (KeyError, ValueError):
+            continue
+
+
+def collect_limits():
+    limits = {}
+    for folder in sorted(p for p in ARCHIVE.iterdir() if p.is_dir()):
+        path = folder / 'LIMITS.md'
+        if path.exists():
+            for key, row in limit_rows(path):
+                limits[key] = dict(row, bound_archive=folder.name)
+    return limits
+
+
+def limit_status(speed, ceiling, of_bound):
+    if speed is not None and speed >= 100:
+        return '100x'
+    if ceiling is None:
+        return ''
+    if ceiling < 100:
+        return 'limit < 100x'
+    return 'at limit' if of_bound is not None and of_bound >= 80 else 'open'
+
+
 def collect():
     latest, first = {}, {}
     for folder in sorted(p for p in ARCHIVE.iterdir() if p.is_dir()):
@@ -114,12 +158,23 @@ def collect():
 
 def main():
     latest, first = collect()
+    limits = collect_limits()
+    for key in sorted(set(limits) - set(latest)):
+        print(f'perf index: LIMITS.md row without a measure: {key[0]} ({key[1]}), {limits[key]["bound_archive"]}')
     rows = []
     for (name, measure), r in sorted(latest.items(), key=lambda kv: (kv[0][0].lower(), kv[0][1])):
         speed = r['versus_ns'] / r['ns'] if r.get('versus_ns') and r['ns'] else None
-        rows.append({'function': name, 'measure': measure, 'ns': r['ns'], 'bytes': r['bytes'], 'allocs': r['allocs'],
-                     'versus': r['versus'], 'versus_ns': r['versus_ns'], 'speed': speed, 'archive': r['archive'],
-                     'first': first[(name, measure)]})
+        row = {'function': name, 'measure': measure, 'ns': r['ns'], 'bytes': r['bytes'], 'allocs': r['allocs'],
+               'versus': r['versus'], 'versus_ns': r['versus_ns'], 'speed': speed, 'archive': r['archive'],
+               'first': first[(name, measure)]}
+        limit = limits.get((name, measure))
+        ceiling = of_bound = None
+        if limit:
+            ceiling = r['versus_ns'] / limit['bound_ns'] if r.get('versus_ns') and limit['bound_ns'] else None
+            of_bound = 100 * limit['bound_ns'] / limit['bound_measured_ns'] if limit['bound_measured_ns'] else None
+            row.update(limit, ceiling=ceiling, of_bound=of_bound)
+        row['limit'] = limit_status(speed, ceiling, of_bound)
+        rows.append(row)
     out = ROOT / 'docs' / 'perf'
     (out / 'functions.json').write_text(json.dumps(rows, indent=0, separators=(',', ':')) + '\n', encoding='utf-8')
 
@@ -132,12 +187,21 @@ def main():
           'with: the original through the PowerPC ABI, the host doing the same work, or the title\'s own function. '
           'Speed = versus / Any360 (> 1: Any360 faster). `first` is the folder that measured it first: where it was '
           'ported or last changed in its own step, with its NOTES.md.', '',
-          f'{len({r["function"] for r in rows})} functions, {len(rows)} measures.', '',
-          '| function | measure | ns | B a call | allocs a call | versus | versus ns | speed | latest | first |',
-          '|---|---|---:|---:|---:|---|---:|---:|---|---|']
+          'Bound: the lower bound of the function\'s latest LIMITS.md (bound ns, from the bandwidth, the dependency '
+          'chain, the uops or the call floor); ceiling = versus ns / bound ns, the most speed any rewrite could reach; '
+          '% of bound = bound ns / the proof\'s own measured ns. Limit: 100x (speed >= 100), limit < 100x (ceiling '
+          'under 100: the rule is met by the proof), at limit (>= 80% of the bound), open.', '',
+          f'{len({r["function"] for r in rows})} functions, {len(rows)} measures; '
+          + ', '.join(f'{sum(r["limit"] == k for r in rows)} {k}' for k in ('100x', 'limit < 100x', 'at limit', 'open'))
+          + f', {sum(not r["limit"] for r in rows)} without a bound.', '',
+          '| function | measure | ns | B a call | allocs a call | versus | versus ns | speed | bound ns | ceiling | '
+          '% of bound | limit | latest | first |',
+          '|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|---|']
     for r in rows:
         md.append(f'| {r["function"]} | {r["measure"]} | {fmt(r["ns"])} | {fmt(r["bytes"])} | {fmt(r["allocs"], 2)} | '
                   f'{r["versus"] or ""} | {fmt(r["versus_ns"])} | {fmt(r["speed"], 2) + "x" if r["speed"] else ""} | '
+                  f'{fmt(r.get("bound_ns"), 2)} | {fmt(r.get("ceiling"), 1) + "x" if r.get("ceiling") else ""} | '
+                  f'{fmt(r.get("of_bound"), 0)} | {r["limit"]} | '
                   f'[{r["archive"]}](archive/{r["archive"]}/) | [{r["first"]}](archive/{r["first"]}/) |')
     (out / 'FUNCTIONS.md').write_text('\n'.join(md) + '\n', encoding='utf-8')
     print(f'perf index: {len({r["function"] for r in rows})} functions, {len(rows)} measures')
