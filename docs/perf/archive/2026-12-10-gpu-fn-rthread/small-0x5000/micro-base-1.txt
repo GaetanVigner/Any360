@@ -1,0 +1,17 @@
+gfx_rthread_bench: producer on processor 12, worker on 14
+row #8 hand-off (median of 5 passes, ns a draw):
+  blocks  queue B/draw  producer direct  producer async  hand-off (producer)  worker busy (empty target)
+       1           193            114.4           188.5                 74.0                        26.5
+       2           233            176.9           256.6                 79.7                        27.9
+       4           313            303.9           388.7                 84.8                        34.8
+       8           473            533.9           639.6                105.6                        45.8
+      16           793            958.0          1093.0                135.0                        86.1
+floor: one cache line to the other core 20.4 ns (half a round trip)
+floor: a message through a 1 MB SPSC ring, copied in and out (ns a message):
+  bytes  two threads  one thread  lines
+     64          3.9         4.2      1
+    128          7.9         6.1      2
+    256         16.2         7.5      4
+    512         36.6        11.9      8
+   1024         72.4        19.9     16
+row #3 lock: mutex + empty scan 6.63 ns a draw, atomic load 0.123 ns (54x) [0]

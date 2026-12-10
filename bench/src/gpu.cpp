@@ -105,7 +105,7 @@ struct BenchGpu::State {
   bool measuring = false;
   Clock::time_point run_start{};
   vk::RendererStats run_stats{};
-  uint64_t run_cp_busy = 0, run_async_busy = 0, run_frames = 0;
+  uint64_t run_cp_busy = 0, run_async_busy = 0, run_async_bytes = 0, run_frames = 0;
   std::array<uint64_t, 129> run_opcode_ticks{};
   std::array<uint64_t, 128> run_opcode_counts{};
   uint64_t run_tsc = 0;
@@ -183,6 +183,7 @@ void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
     r.TakeQueryLatencies(period_latencies, dropped);  // the warm-up's, left out of the run
     run_latencies.clear(), run_latencies_dropped = 0;
     run_async_busy = async ? async->busy_ns() : 0;
+    run_async_bytes = async ? async->queued_bytes() : 0;
     run_ms.clear();
     run_ms.reserve(1 << 16);
   } else if (measuring) {
@@ -462,6 +463,7 @@ RunSummary BenchGpu::Summary() {
     }
   }
   r.renderer_thread_ms = s.async ? double(s.async->busy_ns() - s.run_async_busy) / ms : 0;
+  r.queue_bytes = s.async ? double(s.async->queued_bytes() - s.run_async_bytes) / n : 0;
   r.draws = (b.draws - a.draws) / n, r.resolves = (b.resolves - a.resolves) / n;
   r.memexports = (b.memexports - a.memexports) / n, r.flushes = (b.flushes - a.flushes) / n;
   r.idle_waits = (b.idle_waits - a.idle_waits) / n;
