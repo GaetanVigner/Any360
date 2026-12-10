@@ -116,6 +116,8 @@ try {
     }
     & (Join-Path $BuildDir 'gfx/gfx_cp_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_cp_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_cp_packet_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_cp_packet_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_flat_key_map_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_flat_key_map_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_recipe_store_tests.exe') | Out-Host
