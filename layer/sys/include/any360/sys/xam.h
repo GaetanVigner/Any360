@@ -647,6 +647,13 @@ class Xam {
   InputBindings bindings_;
   std::array<Pad, 4> pads_{};
   std::mutex pads_mutex_;
+  // The host volume of content_root (space_mutex_): the root it was read for, its capacity and free bytes, read at
+  // most once a second.
+  std::mutex space_mutex_;
+  std::filesystem::path space_root_;
+  std::chrono::steady_clock::time_point space_read_{};
+  uint64_t space_total_ = 0, space_available_ = 0;
+  bool space_known_ = false;
   std::chrono::steady_clock::duration input_step_ = InputQueue::kConsoleFrame;
   InputScript input_script_;
   std::chrono::steady_clock::time_point input_script_start_{};

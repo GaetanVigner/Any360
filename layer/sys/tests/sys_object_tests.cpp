@@ -2423,6 +2423,14 @@ void SonicTests() {
   fs::remove_all(content, ec);
   fs::create_directories(content / "00000001" / "slot1");
   XamState().title().content_root = content;
+  {
+    // The hard drive's sizes are the content root's host volume, read once and kept between close calls.
+    const auto space = fs::space(content.root_path(), ec);
+    CHECK(XamState().ContentGetDeviceData(gm, 1, buf) == 0 && gm.Load64(buf + 8) == space.capacity);
+    std::vector<uint8_t> first(gm.host(buf), gm.host(buf) + 80);
+    for (int i = 0; i < 100; ++i) CHECK(XamState().ContentGetDeviceData(gm, 1, buf) == 0);
+    CHECK(std::memcmp(first.data(), gm.host(buf), 80) == 0);
+  }
   const uint32_t data = 0x5000;
   std::memset(gm.host(data), 0, 0x134);
   gm.Store32(data + 4, 1);

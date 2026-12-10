@@ -1832,13 +1832,16 @@ uint32_t Xam::ContentGetDeviceData(Guest g, uint32_t device_id, uint32_t data) {
   // XDEVICE_DATA: id, type, total bytes, free bytes, 28 wide characters of name.
   std::memset(g.host(data), 0, 80);
   uint64_t total = 20ull << 30, available = 3ull << 30;
-  std::error_code error;
   if (device_id == 1 && !title_.content_root.empty()) {
-    const auto space = std::filesystem::space(title_.content_root.root_path(), error);
-    if (!error) {
-      total = space.capacity;
-      available = space.available;
+    std::lock_guard lock(space_mutex_);
+    const auto now = std::chrono::steady_clock::now();
+    if (title_.content_root.native() != space_root_.native() || now - space_read_ >= std::chrono::seconds(1)) {
+      std::error_code error;
+      const auto space = std::filesystem::space(title_.content_root.root_path(), error);
+      space_root_ = title_.content_root, space_read_ = now, space_known_ = !error;
+      if (!error) space_total_ = space.capacity, space_available_ = space.available;
     }
+    if (space_known_) total = space_total_, available = space_available_;
   }
   if (device_id == 2) {
     total = 7ull << 30;
