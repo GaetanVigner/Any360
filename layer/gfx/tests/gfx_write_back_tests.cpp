@@ -58,6 +58,45 @@ void Random() {
   }
 }
 
+// Depth values at the edges of the conversions, each in every lane of a group and alone: around the unorm rounding
+// points (0.5 / 16777215 scaled is the largest float below 0.5: 0x33000000 and its neighbours), 2^23 / 16777215,
+// 1 and above, negatives, zeros, NaNs and infinities, float24's denormal range (below 2^-14) and its clamp.
+void DepthEdges() {
+  std::vector<uint32_t> bits = {0x00000000u, 0x80000000u, 0x7F800000u, 0xFF800000u, 0x7FC00000u, 0xFFC00000u, 0x7F800001u,
+                                0x3F800000u, 0x3F7FFFFFu, 0x3F800001u, 0x40000000u, 0x38800000u, 0x387FFFFFu, 0x38800001u,
+                                0x3FFFFFF8u, 0x3FFFFFF7u, 0x3FFFFFF9u, 0x00000001u, 0x007FFFFFu, 0x00800000u, 0x34000000u,
+                                0x3EFFFFFFu, 0x3F000000u, 0x3F000001u, 0xBF800000u, 0x80000001u};
+  for (uint32_t b : {0x33000000u, 0x3F000000u}) {
+    for (int32_t d = -4; d <= 4; ++d) bits.push_back(uint32_t(int32_t(b) + d));
+  }
+  for (float f : {0.5f / 16777215.0f, 1.5f / 16777215.0f, 8388607.5f / 16777215.0f, 8388608.0f / 16777215.0f,
+                  8388608.5f / 16777215.0f, 16777214.5f / 16777215.0f}) {
+    uint32_t b;
+    std::memcpy(&b, &f, 4);
+    for (int32_t d = -2; d <= 2; ++d) bits.push_back(uint32_t(int32_t(b) + d));
+  }
+  std::vector<uint8_t> a(1 << 20), r(1 << 20);
+  for (bool float24 : {false, true}) {
+    for (uint32_t endian = 0; endian < 4; ++endian) {
+      WriteBack w;
+      w.depth = true, w.float24 = float24, w.endian = endian, w.pitch = 64, w.width = 64;
+      w.height = uint32_t(bits.size());  // row i: bits[i] in every element, then the row's values mixed
+      std::vector<uint8_t> src(size_t(w.width) * w.height * 4);
+      for (size_t i = 0; i < bits.size(); ++i) {
+        for (uint32_t x = 0; x < w.width; ++x) {
+          const uint32_t v = x % 2 ? bits[i] : bits[(i + x) % bits.size()];
+          std::memcpy(&src[(i * w.width + x) * 4], &v, 4);
+        }
+      }
+      std::memset(a.data(), 0x5A, a.size());
+      std::memset(r.data(), 0x5A, r.size());
+      any360::gfx::vk::WriteBackTiled(a.data(), uint32_t(a.size()), src.data(), w);
+      any360::gfx::vk::WriteBackTiledReference(r.data(), uint32_t(r.size()), src.data(), w);
+      CHECK(a == r);
+    }
+  }
+}
+
 void Bench() {
   std::vector<uint8_t> memory(kMemory * 2), src(1280 * 720 * 4);
   std::mt19937 rng(43);
@@ -142,6 +181,7 @@ void Bound() {
 
 int main(int argc, char** argv) {
   Random();
+  DepthEdges();
   if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench(), Bound();
   std::printf("gfx_write_back_tests: %llu checks, %d failing\n", static_cast<unsigned long long>(g_checks), g_failures);
   return g_failures ? 1 : 0;
