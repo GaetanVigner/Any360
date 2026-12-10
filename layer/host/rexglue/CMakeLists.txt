@@ -96,6 +96,22 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_system_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_system_tests COMMAND host_system_tests)
+    # The overrides' direct path: each call reaches the side the routing would pick, with and without calls kept.
+    add_executable(host_direct_calls_tests tests/host_direct_calls_tests.cpp)
+    target_link_libraries(host_direct_calls_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_direct_calls_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_direct_calls_tests COMMAND host_direct_calls_tests)
+    add_test(NAME host_direct_calls_tests_kept COMMAND host_direct_calls_tests kept)
+    # The guest-to-host call path's cost: the ABI floor, adapters, the title's overrides, the runtime's exports.
+    add_executable(host_abi_bench tests/host_abi_bench.cpp)
+    target_link_libraries(host_abi_bench PRIVATE any360_host_rexglue any360_cpu_bind "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_abi_bench PRIVATE -Wall -Wextra)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_abi_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_abi_bench>")
+    endforeach()
     # The hitch tracer's sampling on a thread spinning in a known function.
     add_executable(host_diagnostics_tests tests/host_diagnostics_tests.cpp)
     target_link_libraries(host_diagnostics_tests PRIVATE any360_host_diagnostics d3d11)

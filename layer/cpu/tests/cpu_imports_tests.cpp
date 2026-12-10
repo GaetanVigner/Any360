@@ -15,8 +15,13 @@ int main() {
   int failures = 0, resolved = 0;
   constexpr int count = int(sizeof kImports / sizeof kImports[0]);
   for (int i = 0; i < count; ++i) {
-    if (FindExport(kImports[i].name)) {
+    if (const ExportFunction found = FindExport(kImports[i].name)) {
       ++resolved;
+      if (found != kImports[i].function) {
+        std::printf("FAILED %s %u (%s): the table's adapter is not kExports'\n", kImports[i].library, kImports[i].ordinal,
+                    kImports[i].name);
+        ++failures;
+      }
     } else {
       std::printf("FAILED %s %u (%s): no export of that name\n", kImports[i].library, kImports[i].ordinal,
                   kImports[i].name);

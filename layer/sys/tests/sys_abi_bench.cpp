@@ -173,6 +173,8 @@ Measure Time(Function f, const Arguments& args, uint32_t n, bool count) {
   return m;
 }
 
+[[gnu::noinline]] void EmptyFunction(PPCContext&, uint8_t*) { asm volatile(""); }
+
 struct Row {
   const char* name;
   Function reference;
@@ -736,6 +738,7 @@ int main(int argc, char** argv) {
               "original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by "
               "the allocation meter; speed = original / Any360 (> 1: Any360 faster)\n",
               g_repeats, kBytes);
+  std::printf("  floor: an empty function through the same loop %.2f ns a call\n", Time(&EmptyFunction, Arguments{}, 20000, false).ns);
   std::printf("  %-36s | %10s | %10s %9s %7s | %9s\n", "call", "original", "Any360", "B/call", "allocs", "speed");
   for (const Row& row : rows) {
     if (g_only && !std::strstr(row.name, g_only)) continue;

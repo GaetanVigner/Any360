@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""The lower bound of every system call sys_abi_bench times through the PowerPC ABI, written as the folder's LIMITS.md
+(the perf index's limit table: Function, Measure, Any360 ns, Bound ns, Basis).
+
+A row's bound is its ABI calls times the floor the same runs measured (an empty function through the bench's loop,
+the `floor:` line): no implementation of a call can take less than the call itself. A row whose Any360 time is
+within `--at` of that bound is at the call floor; above it, the call's own work sets its time.
+
+  python -I tools/abi_limits.py docs/perf/archive/<date>-<step> [--at 1.5]
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from perf_index import abi_rows  # noqa: E402
+
+FLOOR = re.compile(r'^\s+floor: an empty function through the same loop ([0-9.]+) ns a call')
+# The rows whose Any360 side makes more than one ABI call (pairs, streams): name prefix -> calls.
+CALLS = {
+    'XamAllocEx (': 2,
+    'LDICreateDecompression + Destroy': 2,
+    'LDIDecompress (stream: 32 chunks': 34,
+    'XamProfileOpen + XamProfileClose': 2,
+}
+
+
+def calls(name):
+    return next((n for prefix, n in CALLS.items() if name.startswith(prefix)), 1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('folder', type=Path)
+    parser.add_argument('--at', type=float, default=1.5, help='Any360 / bound under which a row is at the call floor')
+    args = parser.parse_args()
+    runs = sorted(args.folder.glob('sys_abi_bench_run*.txt'))
+    if not runs:
+        raise SystemExit(f'abi_limits: no sys_abi_bench_run*.txt in {args.folder}')
+    floors, best = [], {}
+    for path in runs:
+        for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+            m = FLOOR.match(line)
+            if m:
+                floors.append(float(m.group(1)))
+        for key, row in abi_rows(path):
+            if key not in best or row['ns'] < best[key]['ns']:
+                best[key] = row
+    if not floors:
+        raise SystemExit('abi_limits: the runs print no floor line')
+    floor = min(floors)
+    lines = ['# Limits: system calls through the PowerPC ABI', '',
+             f'Bound = the row\'s ABI calls x the call floor, {floor:.2f} ns (an empty function through sys_abi_bench\'s '
+             f'loop, fastest of {len(runs)} runs). Ceiling = original / bound.', '',
+             '| Function | Measure | Any360 (ns) | Bound (ns) | Basis |', '|---|---|---:|---:|---|']
+    at_floor = under = 0
+    without = sorted(name for (name, _), row in best.items() if not row['versus_ns'])
+    for (name, measure), row in sorted(best.items(), key=lambda kv: kv[0][0].lower()):
+        if not row['versus_ns']:
+            continue
+        n = calls(name)
+        bound = n * floor
+        ceiling = row['versus_ns'] / bound
+        at = row['ns'] <= args.at * bound
+        at_floor += at
+        under += ceiling < 100
+        what = 'at the call floor' if at else 'the call\'s own work above the floor'
+        lines.append(f'| {name} | {measure} | {row["ns"]:.1f} | {bound:.2f} | {n} ABI call{"s" if n > 1 else ""} x '
+                     f'{floor:.2f} ns floor; ceiling {ceiling:.0f}x; {what} |')
+    (args.folder / 'LIMITS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    print(f'abi_limits: {len(best) - len(without)} rows ({len(without)} without an original left out: {without}), floor {floor:.2f} ns, ceiling under 100x: {under}, at the call floor '
+          f'(<= {args.at}x bound): {at_floor}')
+
+
+if __name__ == '__main__':
+    main()

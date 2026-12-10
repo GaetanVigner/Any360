@@ -131,6 +131,7 @@ class ObjectManager {
   // kernel (the reference runtime's handles start at kHandleBase), so a handle names its owner. Before any handle.
   void SetHandleBase(uint32_t base) { handle_base_ = base; }
   uint32_t handle_base() const { return handle_base_; }
+  static constexpr uint32_t handle_range() { return kHandleRange; }
   // Whether a handle is in this manager's range (made here, open or not).
   bool OwnsHandle(uint32_t handle) const { return handle >= handle_base_ && handle - handle_base_ < kHandleRange; }
   // The other kernel's handles, for the calls that take an object made there (a file read's event while the files are

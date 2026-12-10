@@ -373,7 +373,7 @@ void StopSystemFromSettings() {
 #endif
   any360::sys::XamState().StopInputSampling();
   // The title's threads park in their next system call or wait: the runtime frees the guest memory next.
-  any360::sys::BeginShutdown();
+  BeginSystemShutdown();
 }
 
 void MountFolderIfStarted(const std::string& guest_folder, const std::filesystem::path& host) {

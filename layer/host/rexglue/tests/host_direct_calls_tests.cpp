@@ -1,0 +1,164 @@
+// The overrides' direct path (system.h, DirectCall / DirectHandleCall) inside a running reference runtime (ReXGlue,
+// tool mode), with no call tracing: each call must reach the side CallSystemExport / CallHandleExport would pick.
+// Calls whose answers differ on the two sides tell them apart (XeCryptRandom: 0xFD bytes in the runtime, random in
+// Any360; XamUserIsOnlineEnabled: 1 in the runtime, 0 offline in Any360).
+//   host_direct_calls_tests          groups switched on go straight to any360::sys
+//   host_direct_calls_tests kept     XamUserIsOnlineEnabled kept on the runtime: no group goes straight, handles do
+#include <rex/ppc.h>
+#include <rex/runtime.h>
+#include <rex/system/function_dispatcher.h>
+#include <rex/system/kernel_state.h>
+#include <rex/system/xmemory.h>
+#include <rex/system/xthread.h>
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include <thread>
+
+#include "any360/host/system.h"
+#include "any360/sys/objects.h"
+#include "any360/host/system_exports.inc"
+
+namespace {
+
+using namespace any360::host::rexglue;
+
+constexpr uint32_t kEntry = 0x82000000;
+int g_failures = 0;
+bool g_kept = false;
+#define CHECK(condition)                                          \
+  do {                                                            \
+    if (!(condition)) {                                           \
+      std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); \
+      ++g_failures;                                               \
+    }                                                             \
+  } while (0)
+
+std::atomic<bool> g_done{false};
+rex::Runtime* g_runtime = nullptr;
+
+uint32_t Load32(const uint8_t* base, uint32_t address) {
+  uint32_t v;
+  std::memcpy(&v, base + address, 4);
+  return __builtin_bswap32(v);
+}
+
+bool AllFd(const uint8_t* bytes, size_t n) {
+  for (size_t i = 0; i < n; ++i) {
+    if (bytes[i] != 0xFD) return false;
+  }
+  return true;
+}
+
+// Whether XeCryptRandom reached any360::sys (random bytes) rather than the runtime (0xFD).
+bool RandomOnAny360(PPCContext call, uint8_t* base, uint32_t buffer) {
+  std::memset(base + buffer, 0, 32);
+  call.r3.u64 = buffer;
+  call.r4.u64 = 32;
+  __imp__XeCryptRandom(call, base);
+  return !AllFd(base + buffer, 32);
+}
+
+bool OnlineOnAny360(PPCContext call, uint8_t* base) {
+  call.r3.u64 = 0;
+  __imp__XamUserIsOnlineEnabled(call, base);
+  return call.r3.u32 == 0;
+}
+
+void Entry(PPCContext& ctx, uint8_t* base) {
+  const uint32_t buffer = g_runtime->memory()->SystemHeapAlloc(64);
+  CHECK(direct_calls.load() == 0);
+  CHECK(!RandomOnAny360(ctx, base, buffer));
+  EnableSystemGroup(SysGroup::kStateless, true);
+  CHECK(direct_calls.load() == 0 && !RandomOnAny360(ctx, base, buffer));  // not started: the runtime's
+  EnableSystemGroup(SysGroup::kStateless, false);
+
+  std::string error;
+  SystemOptions options;
+  options.kernel_heap_size = 16 << 20;
+  if (g_kept) options.runtime_calls = {"XamUserIsOnlineEnabled"};
+  CHECK(StartSystem(options, error));
+  CHECK(DirectHandleCall(SysGroup::kObjects, options.handle_base));
+  CHECK(!DirectHandleCall(SysGroup::kObjects, options.handle_base - 1));
+  CHECK(!DirectHandleCall(SysGroup::kObjects, options.handle_base + any360::sys::ObjectManager::handle_range()));
+  CHECK(!DirectHandleCall(SysGroup::kObjects, 0xFFFFFFFE));
+  CHECK(!DirectCall(SysGroup::kStateless) && !RandomOnAny360(ctx, base, buffer));
+  CHECK(!OnlineOnAny360(ctx, base));
+
+  EnableSystemGroup(SysGroup::kStateless, true);
+  EnableSystemGroup(SysGroup::kXam, true);
+  EnableSystemGroup(SysGroup::kObjects, true);
+  CHECK(DirectCall(SysGroup::kStateless) == !g_kept && DirectCall(SysGroup::kXam) == !g_kept);
+  CHECK(!DirectCall(SysGroup::kFiles));
+  CHECK(DirectHandleCall(SysGroup::kObjects, 0xFFFFFFFE) == !g_kept);
+  CHECK(RandomOnAny360(ctx, base, buffer));
+  CHECK(OnlineOnAny360(ctx, base) == !g_kept);  // kept: the runtime's though its group is on
+
+  // Handles: any360::sys's straight to it, the runtime's to the runtime, whatever the group.
+  const uint32_t out = g_runtime->memory()->SystemHeapAlloc(16);
+  CHECK(any360::sys::Objects().CreateEvent(any360::sys::Guest{base}, out, 0, 0, 0) == 0);
+  const uint32_t ours = Load32(base, out);
+  CHECK(DirectHandleCall(SysGroup::kObjects, ours));
+  PPCContext call = ctx;
+  call.r3.u64 = ours;
+  call.r4.u64 = 0;
+  __imp__NtSetEvent(call, base);
+  CHECK(call.r3.u32 == 0);
+  call.r3.u64 = ours;
+  __imp__NtClose(call, base);
+  CHECK(call.r3.u32 == 0 && any360::sys::Objects().Lookup(ours) == 0);
+  EnableSystemGroup(SysGroup::kObjects, false);
+  call.r3.u64 = out, call.r4.u64 = 0, call.r5.u64 = 0, call.r6.u64 = 0;
+  __imp__NtCreateEvent(call, base);  // objects off: the runtime's
+  const uint32_t theirs = Load32(base, out);
+  CHECK(call.r3.u32 == 0 && !DirectHandleCall(SysGroup::kObjects, theirs));
+  call.r3.u64 = theirs;
+  __imp__NtClose(call, base);
+  CHECK(call.r3.u32 == 0);
+
+  // Switched off again: the runtime's.
+  EnableSystemGroup(SysGroup::kStateless, false);
+  CHECK(!DirectCall(SysGroup::kStateless) && !RandomOnAny360(ctx, base, buffer));
+
+  BeginSystemShutdown();
+  CHECK(direct_calls.load() == 0);
+  g_done = true;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  g_kept = argc > 1 && std::strcmp(argv[1], "kept") == 0;
+  const std::filesystem::path root = std::filesystem::temp_directory_path() / "any360-host-direct-calls-tests";
+  std::filesystem::create_directories(root);
+  rex::Runtime runtime(root);
+  rex::RuntimeConfig config;
+  config.tool_mode = true;
+  if (runtime.Setup(std::move(config)) != 0) {
+    std::printf("host_direct_calls_tests: the reference runtime did not set up\n");
+    return 2;
+  }
+  g_runtime = &runtime;
+  auto* dispatcher = runtime.function_dispatcher();
+  if (!dispatcher->InitializeFunctionTable(kEntry, 0x10000, kEntry, 0x20000, true) || !dispatcher->SetFunction(kEntry, &Entry)) {
+    std::printf("host_direct_calls_tests: cannot register the guest function\n");
+    return 2;
+  }
+  auto thread = rex::system::make_object<rex::system::XThread>(runtime.kernel_state(), 256 * 1024, 0, kEntry, 0, 0, true, true);
+  if (thread->Create() != 0) {
+    std::printf("host_direct_calls_tests: cannot create the guest thread\n");
+    return 2;
+  }
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(2);
+  while (!g_done && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  if (!g_done) ++g_failures;
+  std::printf("host_direct_calls_tests%s: %d failing checks\n", g_kept ? " kept" : "", g_failures);
+  std::fflush(stdout);
+  std::_Exit(g_failures ? 1 : 0);
+}

@@ -42,6 +42,9 @@ namespace any360::host::rexglue {
 // crash_report.cpp: the report of a guest fault no handler took, with the registers `current_dispatch` gives.
 void InstallGuestFaultReport(uint8_t* base, const PPCContext* (*current_dispatch)(uint32_t& entry));
 
+std::atomic<uint32_t> direct_calls{0};
+uint32_t direct_handle_base = 0;
+
 namespace {
 
 constexpr const char* kGroupNames[] = {"stateless", "files", "objects", "threads", "memory", "xam", "input", "audio"};
@@ -58,6 +61,17 @@ std::atomic<uint32_t> g_trace_groups{~0u};  // the groups every-call tracing rep
 std::unordered_set<std::string> g_runtime_calls;
 std::unordered_set<std::string> g_trace_names;  // when not empty, the only calls every-call tracing reports
 std::atomic<bool> g_any_runtime_calls{false};
+
+void UpdateDirectCalls() {
+  uint32_t bits = 0;
+  if (g_started.load() && !g_trace.load() && !g_trace_every.load() && !any360::sys::ShuttingDown()) {
+    bits |= 1u << kDirectHandles;
+    if (!g_any_runtime_calls.load()) {
+      for (size_t group = 0; group < size_t(SysGroup::kCount); ++group) bits |= uint32_t(g_enabled[group].load()) << group;
+    }
+  }
+  direct_calls.store(bits);
+}
 std::mutex g_traced_mutex;
 std::unordered_set<const char*> g_traced;  // the names' literals, one each
 
@@ -72,8 +86,10 @@ void Trace(SysGroup group, const char* name) {
 
 // With trace_calls, the first time a call goes to the runtime after StartSystem, and why (what keeps it there).
 std::unordered_set<std::string> g_traced_runtime;
+bool TracingRuntime() { return g_trace.load(std::memory_order_relaxed) && g_started.load(std::memory_order_relaxed); }
+
 void TraceRuntime(const char* name, const std::string& why) {
-  if (!g_trace.load(std::memory_order_relaxed) || !g_started.load(std::memory_order_relaxed)) return;
+  if (!TracingRuntime()) return;
   {
     std::lock_guard lock(g_traced_mutex);
     if (!g_traced_runtime.insert(std::string(name) + "|" + why).second) return;
@@ -97,6 +113,12 @@ bool ParseSysGroup(const std::string& name, SysGroup& group) {
 
 void EnableSystemGroup(SysGroup group, bool enabled) {
   if (group < SysGroup::kCount) g_enabled[size_t(group)] = enabled;
+  UpdateDirectCalls();
+}
+
+void BeginSystemShutdown() {
+  any360::sys::BeginShutdown();
+  UpdateDirectCalls();
 }
 
 bool SystemGroupEnabled(SysGroup group) { return group < SysGroup::kCount && g_enabled[size_t(group)]; }
@@ -157,7 +179,7 @@ void CallSystemExport(SysGroup group, const char* name, GuestFunction any360, Gu
   if (!reference || (!kept && g_started.load(std::memory_order_relaxed) && g_enabled[size_t(group)].load(std::memory_order_relaxed))) {
     RunAny360(group, name, any360, ctx, base);
   } else {
-    TraceRuntime(name, kept ? "kept on the runtime" : std::string("group ") + kGroupNames[size_t(group)] + " off");
+    if (TracingRuntime()) TraceRuntime(name, kept ? "kept on the runtime" : std::string("group ") + kGroupNames[size_t(group)] + " off");
     RunReference(name, reference, ctx, base);
   }
 }
@@ -174,7 +196,7 @@ void CallHandleExport(SysGroup group, const char* name, GuestFunction any360, Gu
   } else {
     char why[48];
     std::snprintf(why, sizeof why, "the runtime's handle %08X", handle);
-    TraceRuntime(name, handle >= 0xFFFFFFF0 ? std::string("group ") + kGroupNames[size_t(group)] + " off" : why);
+    if (TracingRuntime()) TraceRuntime(name, handle >= 0xFFFFFFF0 ? std::string("group ") + kGroupNames[size_t(group)] + " off" : why);
     RunReference(name, reference, ctx, base);
   }
 }
@@ -218,7 +240,7 @@ void CallPathExport(SysGroup group, const char* name, GuestFunction any360, Gues
     }
     TraceRuntime(name, "a path any360::sys does not know: " + text);
   } else {
-    TraceRuntime(name, std::string("group ") + kGroupNames[size_t(group)] + " off");
+    if (TracingRuntime()) TraceRuntime(name, std::string("group ") + kGroupNames[size_t(group)] + " off");
   }
   RunReference(name, reference, ctx, base);
 }
@@ -226,7 +248,7 @@ void CallPathExport(SysGroup group, const char* name, GuestFunction any360, Gues
 void CallBothExport(SysGroup group, const char* name, GuestFunction any360, GuestFunction reference, PPCContext& ctx,
                     uint8_t* base) {
   if (reference && !(g_started.load(std::memory_order_relaxed) && Enabled(group))) {
-    TraceRuntime(name, std::string("group ") + kGroupNames[size_t(group)] + " off");
+    if (TracingRuntime()) TraceRuntime(name, std::string("group ") + kGroupNames[size_t(group)] + " off");
     RunReference(name, reference, ctx, base);
     return;
   }
@@ -504,7 +526,9 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
   for (const auto& [low, size] : kSharedHeaps) ImportRuntimeRange(low, size);
   // The title as the runtime loaded it: XamGetCurrentTitleId, RtlImageXexHeaderField's callers and the variables
   // (XexExecutableModuleHandle, ExLoadedImageName...) answer from these.
+  direct_handle_base = options.handle_base;
   g_started = true;
+  UpdateDirectCalls();
   if (auto module = kernel->GetExecutableModule()) {
     any360::sys::TitleSettings& title = any360::sys::XamState().title();
     title.module_handle = module->hmodule_ptr();

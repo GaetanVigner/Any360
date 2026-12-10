@@ -1,0 +1,12 @@
+host_abi_bench: 15 runs of 1000000 calls, 0.205 ns a core cycle (4.89 GHz)
+  row                                                        |       ns | cycles |  bytes allocs |  -floor
+  loop + empty function (the ABI call floor)                 |     1.72 |    8.4 |    0.0  0.000
+  any360_KeGetCurrentProcessType, direct                     |     3.08 |   15.1 |    0.0  0.000 |   +1.36
+  __imp__KeGetCurrentProcessType, override, group on         |     9.26 |   45.3 |    0.0  0.000 |   +7.54
+  any360_NtSetEvent (Any360 event), direct                   |    22.43 |  109.7 |    0.0  0.000 |  +20.71
+  __imp__NtSetEvent (Any360 event), override                 |    31.33 |  153.2 |    0.0  0.000 |  +29.61
+  any360_KeQueryPerformanceFrequency, direct                 |     2.66 |   13.0 |    0.0  0.000 |   +0.93
+  CallImport<xboxkrnl 131> (translated code's import call)   |     2.83 |   13.9 |    0.0  0.000 |   +1.11
+  ReXGlue __imp__KeGetCurrentProcessType                     |     7.36 |   36.0 |    0.0  0.000 |   +5.63
+  ReXGlue __imp__XamAvatarSetMocks (a stub)                  |    70.23 |  343.4 |    0.0  0.000 |  +68.50
+  __imp__KeGetCurrentProcessType, override, group off        |    51.58 |  252.2 |   32.0  1.000 |  +49.86

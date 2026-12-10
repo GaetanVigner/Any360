@@ -18,6 +18,7 @@
 
 #include <rex/ppc.h>
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -25,6 +26,7 @@
 #include <vector>
 
 #include "any360/host/rexglue.h"
+#include "any360/sys/objects.h"
 
 namespace any360::host::rexglue {
 
@@ -94,6 +96,23 @@ void StopAudio();
 void EnableSystemGroup(SysGroup group, bool enabled);
 bool SystemGroupEnabled(SysGroup group);
 
+// The calls that go straight to any360::sys, one word read inline by every override: bit `group` when the binding
+// is started, the group on, no call traced and none kept on the runtime, and not shutting down; bit kDirectHandles
+// when started, no call traced and not shutting down (a handle then names its side by its range).
+inline constexpr uint32_t kDirectHandles = 31;
+extern std::atomic<uint32_t> direct_calls;
+extern uint32_t direct_handle_base;
+inline bool DirectCall(SysGroup group) {
+  return direct_calls.load(std::memory_order_relaxed) >> uint32_t(group) & 1;
+}
+inline bool DirectHandleCall(SysGroup group, uint32_t handle) {
+  const uint32_t bits = direct_calls.load(std::memory_order_relaxed);
+  if (handle >= 0xFFFFFFF0) return bits >> uint32_t(group) & 1;
+  return (bits >> kDirectHandles & 1) && handle - direct_handle_base < any360::sys::ObjectManager::handle_range();
+}
+// Parks the title's threads in their next system call or wait (any360::sys::BeginShutdown) and ends the direct calls.
+void BeginSystemShutdown();
+
 // One call: Any360's when its group is on or the runtime has no such export, the runtime's otherwise. Until StartSystem
 // every call is the runtime's.
 void CallSystemExport(SysGroup group, const char* name, GuestFunction any360, GuestFunction reference, PPCContext& ctx,
@@ -136,6 +155,8 @@ std::unique_lock<std::mutex> LockHostInput();
 #define ANY360_REXGLUE_BIND_SYSTEM(name, group)                                                                    \
   extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                    \
   extern "C" void __imp__##name(PPCContext& __restrict ctx, uint8_t* base) {                                        \
+    if (::any360::host::rexglue::DirectCall(::any360::host::rexglue::SysGroup::group)) [[likely]]                   \
+      return any360_##name(ctx, base);                                                                              \
     static const ::any360::host::rexglue::GuestFunction reference =                                                 \
         ::any360::host::rexglue::ReferenceExport("__imp__" #name);                                                  \
     ::any360::host::rexglue::CallSystemExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
@@ -149,6 +170,8 @@ std::unique_lock<std::mutex> LockHostInput();
 #define ANY360_REXGLUE_BIND_HANDLE(name, group, reg)                                                                    \
   extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                         \
   extern "C" void __imp__##name(PPCContext& __restrict ctx, uint8_t* base) {                                             \
+    if (::any360::host::rexglue::DirectHandleCall(::any360::host::rexglue::SysGroup::group, ctx.reg.u32)) [[likely]]     \
+      return any360_##name(ctx, base);                                                                                   \
     ANY360_REXGLUE_SYSTEM_REFERENCE(name);                                                                               \
     ::any360::host::rexglue::CallHandleExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
                                               ctx.reg.u32, ctx, base);                                                   \
@@ -157,9 +180,11 @@ std::unique_lock<std::mutex> LockHostInput();
 #define ANY360_REXGLUE_BIND_HANDLE_AT(name, group, reg)                                                                 \
   extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                         \
   extern "C" void __imp__##name(PPCContext& __restrict ctx, uint8_t* base) {                                             \
-    ANY360_REXGLUE_SYSTEM_REFERENCE(name);                                                                               \
     uint32_t handle = 0;                                                                                                 \
     if (ctx.reg.u32) handle = __builtin_bswap32(*reinterpret_cast<const uint32_t*>(base + ctx.reg.u32));                 \
+    if (::any360::host::rexglue::DirectHandleCall(::any360::host::rexglue::SysGroup::group, handle)) [[likely]]          \
+      return any360_##name(ctx, base);                                                                                   \
+    ANY360_REXGLUE_SYSTEM_REFERENCE(name);                                                                               \
     ::any360::host::rexglue::CallHandleExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference, \
                                               handle, ctx, base);                                                        \
   }
@@ -175,6 +200,8 @@ std::unique_lock<std::mutex> LockHostInput();
 #define ANY360_REXGLUE_BIND_BOTH(name, group)                                                                           \
   extern "C" void any360_##name(PPCContext& ctx, uint8_t* base);                                                         \
   extern "C" void __imp__##name(PPCContext& __restrict ctx, uint8_t* base) {                                             \
+    if (::any360::host::rexglue::DirectCall(::any360::host::rexglue::SysGroup::group)) [[likely]]                        \
+      return any360_##name(ctx, base);                                                                                   \
     ANY360_REXGLUE_SYSTEM_REFERENCE(name);                                                                               \
     ::any360::host::rexglue::CallBothExport(::any360::host::rexglue::SysGroup::group, #name, &any360_##name, reference,   \
                                             ctx, base);                                                                  \
