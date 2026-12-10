@@ -11,6 +11,13 @@ add_executable(gfx_cp_tests tests/gfx_cp_tests.cpp)
 target_link_libraries(gfx_cp_tests PRIVATE any360_gfx)
 target_compile_options(gfx_cp_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_cp_tests COMMAND gfx_cp_tests)
+# The hand-off to the renderer's thread against its floors (docs/perf/gpu-functions.md rows #3 and #8; not a test:
+# gfx_rthread_bench [producer_cpu worker_cpu]).
+if(WIN32)
+    add_executable(gfx_rthread_bench tests/gfx_rthread_bench.cpp)
+    target_link_libraries(gfx_rthread_bench PRIVATE any360_gfx)
+    target_compile_options(gfx_rthread_bench PRIVATE -Wall -Wextra)
+endif()
 
 # The hot packet handlers against a model of what each draw sees, captures' digests (ANY360_CP_CAPTURES), their
 # micro-benches (--bench) and a capture's packets by opcode (--profile).

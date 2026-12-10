@@ -57,6 +57,7 @@ struct RunSummary {
   std::string submit_parts;  // RendererStats' submit counters in parts (ms a frame, calls a frame)
   double draw_setup_ms = 0, draw_targets_ms = 0, draw_constants_ms = 0, draw_indices_ms = 0, draw_record_ms = 0;  // within draws
   double draws = 0, resolves = 0, texture_uploads = 0, pipelines = 0, failed = 0;
+  double queue_bytes = 0;  // bytes handed to the renderer's thread (calls and the registers they read)
   double memexports = 0, flushes = 0, idle_waits = 0;  // memexport draws, batches submitted, waits for every batch
   double memexport_mb = 0;  // MB of memexport streams sent up again and read back
   // Host heap allocations a frame, every thread of the process (any360/sys/alloc_meter.h): calls and bytes.
