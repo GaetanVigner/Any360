@@ -22,8 +22,12 @@
   .\tools\cpu_profile.ps1 -ProcessName simpsons -Title simpsons -Seconds 60 -Out profile.txt
 .EXAMPLE
   .\tools\cpu_profile.ps1 -ProcessName crackdown -Seconds 45 -LinesOf 'VulkanRenderer::Draw' -Out draw.txt
+.EXAMPLE
+  .\tools\cpu_profile.ps1 -Pid $bench.Id -Seconds 15 -Out bench.txt
+
+  -Pid picks the process. By name, it refuses when more than one process has that name (benches on two lanes).
 #>
-param([Parameter(Mandatory = $true)][string]$ProcessName, [string]$Title = '', [int]$Seconds = 60, [int]$Top = 40, [string]$Out = '',
+param([string]$ProcessName = '', [Alias('Pid')][int]$ProcessId = 0, [string]$Title = '', [int]$Seconds = 60, [int]$Top = 40, [string]$Out = '',
       [string]$LinesOf = '')  # not $Lines: PowerShell's names ignore case, and $lines is the report
 Add-Type -TypeDefinition @'
 using System;
@@ -168,7 +172,14 @@ public static class CpuProfile {
   public static void Close() { SymCleanup(process); CloseHandle(process); }
 }
 '@
-$p = Get-Process $ProcessName -ErrorAction Stop | Select-Object -First 1
+if ($ProcessId) {
+  $p = Get-Process -Id $ProcessId -ErrorAction Stop
+  if (-not $ProcessName) { $ProcessName = $p.ProcessName }
+} elseif ($ProcessName) {
+  $found = @(Get-Process $ProcessName -ErrorAction Stop)
+  if ($found.Count -gt 1) { "$($found.Count) processes named $ProcessName (ids $(($found | ForEach-Object Id) -join ', ')): pass -Pid"; exit 1 }
+  $p = $found[0]
+} else { 'pass -ProcessName or -Pid'; exit 1 }
 $main = $p.MainModule
 $low = [uint64]$main.BaseAddress.ToInt64(); $high = $low + [uint64]$main.ModuleMemorySize
 $modules = @($p.Modules | ForEach-Object { [pscustomobject]@{ Low = [uint64]$_.BaseAddress.ToInt64(); High = [uint64]$_.BaseAddress.ToInt64() + [uint64]$_.ModuleMemorySize; Name = $_.ModuleName } })
