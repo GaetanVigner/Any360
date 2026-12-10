@@ -42,6 +42,8 @@ using ThreadRunner = void (*)(void (*body)(void*), void* arg, void* user);
 // The title is ending (its host shuts the guest memory down): from then on a guest thread entering a system call or
 // waking in a wait parks for good instead of touching guest memory again, as the console stops a title's threads.
 void BeginShutdown();
+// Called by BeginShutdown once the shutdown is set (the host's routing of calls); none by default.
+void SetShutdownHook(void (*hook)());
 bool ShuttingDown();
 // Parks the calling thread for good when the title is ending; returns at once otherwise.
 void ParkIfShuttingDown();

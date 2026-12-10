@@ -738,7 +738,7 @@ int main(int argc, char** argv) {
               "original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by "
               "the allocation meter; speed = original / Any360 (> 1: Any360 faster)\n",
               g_repeats, kBytes);
-  std::printf("  floor: an empty function through the same loop %.2f ns a call\n", Time(&EmptyFunction, Arguments{}, 20000, false).ns);
+  const double floor_first = Time(&EmptyFunction, Arguments{}, 1000000, false).ns;
   std::printf("  %-36s | %10s | %10s %9s %7s | %9s\n", "call", "original", "Any360", "B/call", "allocs", "speed");
   for (const Row& row : rows) {
     if (g_only && !std::strstr(row.name, g_only)) continue;
@@ -797,6 +797,9 @@ int main(int argc, char** argv) {
     std::printf("  KeDelayExecutionThread (0), spin pacing on: %.1f ns a call, %.1f B and %.2f allocations\n", paced.ns,
                 paced.bytes, paced.allocations);
   }
+  std::printf("  floor: an empty function through the same loop %.2f ns a call (fastest of before and after the table, "
+              "1,000,000 calls a run)\n",
+              std::min(floor_first, Time(&EmptyFunction, Arguments{}, 1000000, false).ns));
   std::printf("sys_abi_bench: Any360 allocated per call %.2f B in %.4f allocations over %llu timed calls\n",
               g_calls ? double(g_bytes) / double(g_calls) : 0.0, g_calls ? double(g_count) / double(g_calls) : 0.0,
               static_cast<unsigned long long>(g_calls));

@@ -22,7 +22,9 @@
 #include <thread>
 
 #include "any360/host/system.h"
+#include "any360/sys/files.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/scheduler.h"
 #include "any360/host/system_exports.inc"
 
 namespace {
@@ -47,6 +49,15 @@ uint32_t Load32(const uint8_t* base, uint32_t address) {
   uint32_t v;
   std::memcpy(&v, base + address, 4);
   return __builtin_bswap32(v);
+}
+
+// An ANSI_STRING (length, maximum, buffer) at `at`.
+void StoreAnsi(uint8_t* base, uint32_t at, uint32_t buffer, uint16_t length) {
+  const uint16_t n = __builtin_bswap16(length), m = __builtin_bswap16(uint16_t(length + 1));
+  const uint32_t b = __builtin_bswap32(buffer);
+  std::memcpy(base + at, &n, 2);
+  std::memcpy(base + at + 2, &m, 2);
+  std::memcpy(base + at + 4, &b, 4);
 }
 
 bool AllFd(const uint8_t* bytes, size_t n) {
@@ -126,7 +137,23 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   EnableSystemGroup(SysGroup::kStateless, false);
   CHECK(!DirectCall(SysGroup::kStateless) && !RandomOnAny360(ctx, base, buffer));
 
-  BeginSystemShutdown();
+  // Both sides (symbolic links): with the files on, any360::sys's link then the runtime's.
+  EnableSystemGroup(SysGroup::kFiles, true);
+  CHECK(DirectCall(SysGroup::kFiles) == !g_kept);
+  const uint32_t strings = g_runtime->memory()->SystemHeapAlloc(128);
+  const char link[] = "\\??\\fxabi:", target[] = "\\Device\\Harddisk0\\Partition1";
+  std::memcpy(base + strings + 32, link, sizeof link);
+  std::memcpy(base + strings + 64, target, sizeof target);
+  StoreAnsi(base, strings, strings + 32, uint16_t(sizeof link - 1));
+  StoreAnsi(base, strings + 8, strings + 64, uint16_t(sizeof target - 1));
+  call.r3.u64 = strings, call.r4.u64 = strings + 8;
+  __imp__ObCreateSymbolicLink(call, base);
+  CHECK(call.r3.u32 == 0 && any360::sys::Files().HasLink("fxabi:"));
+  call.r3.u64 = strings;
+  __imp__ObDeleteSymbolicLink(call, base);
+  CHECK(call.r3.u32 == 0 && !any360::sys::Files().HasLink("fxabi:"));
+
+  any360::sys::BeginShutdown();
   CHECK(direct_calls.load() == 0);
   g_done = true;
 }

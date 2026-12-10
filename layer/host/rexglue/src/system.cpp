@@ -43,7 +43,7 @@ namespace any360::host::rexglue {
 void InstallGuestFaultReport(uint8_t* base, const PPCContext* (*current_dispatch)(uint32_t& entry));
 
 std::atomic<uint32_t> direct_calls{0};
-uint32_t direct_handle_base = 0;
+uint32_t direct_handle_base = 0, direct_handle_count = 0;
 
 namespace {
 
@@ -113,11 +113,6 @@ bool ParseSysGroup(const std::string& name, SysGroup& group) {
 
 void EnableSystemGroup(SysGroup group, bool enabled) {
   if (group < SysGroup::kCount) g_enabled[size_t(group)] = enabled;
-  UpdateDirectCalls();
-}
-
-void BeginSystemShutdown() {
-  any360::sys::BeginShutdown();
   UpdateDirectCalls();
 }
 
@@ -527,6 +522,8 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
   // The title as the runtime loaded it: XamGetCurrentTitleId, RtlImageXexHeaderField's callers and the variables
   // (XexExecutableModuleHandle, ExLoadedImageName...) answer from these.
   direct_handle_base = options.handle_base;
+  direct_handle_count = any360::sys::ObjectManager::handle_range();
+  any360::sys::SetShutdownHook(&UpdateDirectCalls);
   g_started = true;
   UpdateDirectCalls();
   if (auto module = kernel->GetExecutableModule()) {

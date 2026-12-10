@@ -1,12 +1,12 @@
-host_abi_bench: 15 runs of 1000000 calls, 0.212 ns a core cycle (4.73 GHz)
+host_abi_bench: 15 runs of 1000000 calls, 0.208 ns a core cycle (4.81 GHz)
   row                                                        |       ns | cycles |  bytes allocs |  -floor
-  loop + empty function (the ABI call floor)                 |     2.16 |   10.2 |    0.0  0.000
-  any360_KeGetCurrentProcessType, direct                     |     4.83 |   22.8 |    0.0  0.000 |   +2.67
-  __imp__KeGetCurrentProcessType, override, group on         |     5.55 |   26.2 |    0.0  0.000 |   +3.39
-  any360_NtSetEvent (Any360 event), direct                   |    35.71 |  168.8 |    0.0  0.000 |  +33.55
-  __imp__NtSetEvent (Any360 event), override                 |    38.55 |  182.2 |    0.0  0.000 |  +36.39
-  any360_KeQueryPerformanceFrequency, direct                 |     3.20 |   15.1 |    0.0  0.000 |   +1.04
-  CallImport<xboxkrnl 131> (translated code's import call)   |     3.07 |   14.5 |    0.0  0.000 |   +0.91
-  ReXGlue __imp__KeGetCurrentProcessType                     |     8.87 |   41.9 |    0.0  0.000 |   +6.71
-  ReXGlue __imp__XamAvatarSetMocks (a stub)                  |   104.75 |  495.1 |    0.0  0.000 | +102.59
-  __imp__KeGetCurrentProcessType, override, group off        |    20.08 |   94.9 |    0.0  0.000 |  +17.92
+  loop + empty function (the ABI call floor)                 |     1.74 |    8.4 |    0.0  0.000
+  any360_KeGetCurrentProcessType, direct                     |     3.11 |   15.0 |    0.0  0.000 |   +1.37
+  __imp__KeGetCurrentProcessType, override, group on         |     3.36 |   16.2 |    0.0  0.000 |   +1.62
+  any360_NtSetEvent (Any360 event), direct                   |    21.92 |  105.5 |    0.0  0.000 |  +20.17
+  __imp__NtSetEvent (Any360 event), override                 |    23.38 |  112.5 |    0.0  0.000 |  +21.64
+  any360_KeQueryPerformanceFrequency, direct                 |     2.70 |   13.0 |    0.0  0.000 |   +0.95
+  CallImport<xboxkrnl 131> (translated code's import call)   |     2.89 |   13.9 |    0.0  0.000 |   +1.15
+  ReXGlue __imp__KeGetCurrentProcessType                     |     7.67 |   36.9 |    0.0  0.000 |   +5.93
+  ReXGlue __imp__XamAvatarSetMocks (a stub)                  |    70.81 |  340.8 |    0.0  0.000 |  +69.06
+  __imp__KeGetCurrentProcessType, override, group off        |    11.88 |   57.2 |    0.0  0.000 |  +10.13

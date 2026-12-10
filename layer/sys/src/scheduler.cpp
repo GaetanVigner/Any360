@@ -72,11 +72,17 @@ struct Scheduler::Thread {
 
 namespace {
 std::atomic<bool> g_shutting_down{false};
+std::atomic<void (*)()> g_shutdown_hook{nullptr};
 }
 
 thread_local const Scheduler::Thread* Scheduler::current_ = nullptr;
 
-void BeginShutdown() { g_shutting_down.store(true, std::memory_order_release); }
+void BeginShutdown() {
+  g_shutting_down.store(true, std::memory_order_release);
+  if (void (*hook)() = g_shutdown_hook.load()) hook();
+}
+
+void SetShutdownHook(void (*hook)()) { g_shutdown_hook.store(hook); }
 
 bool ShuttingDown() { return g_shutting_down.load(std::memory_order_acquire); }
 

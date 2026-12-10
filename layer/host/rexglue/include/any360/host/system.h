@@ -26,7 +26,6 @@
 #include <vector>
 
 #include "any360/host/rexglue.h"
-#include "any360/sys/objects.h"
 
 namespace any360::host::rexglue {
 
@@ -98,20 +97,19 @@ bool SystemGroupEnabled(SysGroup group);
 
 // The calls that go straight to any360::sys, one word read inline by every override: bit `group` when the binding
 // is started, the group on, no call traced and none kept on the runtime, and not shutting down; bit kDirectHandles
-// when started, no call traced and not shutting down (a handle then names its side by its range).
+// when started, no call traced and not shutting down (a handle then names its side by its range: any360::sys's are
+// the `direct_handle_count` from `direct_handle_base`). any360::sys's BeginShutdown clears the word.
 inline constexpr uint32_t kDirectHandles = 31;
 extern std::atomic<uint32_t> direct_calls;
-extern uint32_t direct_handle_base;
+extern uint32_t direct_handle_base, direct_handle_count;
 inline bool DirectCall(SysGroup group) {
   return direct_calls.load(std::memory_order_relaxed) >> uint32_t(group) & 1;
 }
 inline bool DirectHandleCall(SysGroup group, uint32_t handle) {
   const uint32_t bits = direct_calls.load(std::memory_order_relaxed);
   if (handle >= 0xFFFFFFF0) return bits >> uint32_t(group) & 1;
-  return (bits >> kDirectHandles & 1) && handle - direct_handle_base < any360::sys::ObjectManager::handle_range();
+  return (bits >> kDirectHandles & 1) && handle - direct_handle_base < direct_handle_count;
 }
-// Parks the title's threads in their next system call or wait (any360::sys::BeginShutdown) and ends the direct calls.
-void BeginSystemShutdown();
 
 // One call: Any360's when its group is on or the runtime has no such export, the runtime's otherwise. Until StartSystem
 // every call is the runtime's.
