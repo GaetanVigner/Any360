@@ -1,0 +1,120 @@
+any360_bench, 15 s sampled, 160600 samples; the process used 1,41 processors on average
+
+by thread (its share of the cycles, then what it runs most):
+   56,2%  thread 29888: ntdll.dll!ZwDelayExecution 77%; any360::bench::`anonymous namespace'::RenderThread 10%; ntdll.dll!RtlDelayExecution 4%
+   18,4%  thread 32288: ntdll.dll!ZwDelayExecution 83%; ntdll.dll!ZwWaitForAlertByThreadId 10%; ntdll.dll!RtlDelayExecution 4%
+    7,2%  thread 34972: ntdll.dll!ZwWaitForAlertByThreadId 100%; amdvlk64.dll!amdvlk64.dll 0%; amdvlk64.dll!vk_icdGetInstanceProcAddrSG 0%
+    5,5%  thread 7668: ntdll.dll!ZwWaitForAlertByThreadId 100%; ntdll.dll!RtlWaitOnAddress 0%; any360::bench::`anonymous namespace'::Facade 0%
+    4,8%  thread 28472: ntdll.dll!ZwWaitForAlertByThreadId 99%; any360::gfx::CommandProcessor::ExecuteType3::<lambda_4>::ope 0%; std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx: 0%
+    3,6%  thread 14060: ntdll.dll!ZwWaitForAlertByThreadId 81%; amdvlk64.dll!vk_icdGetInstanceProcAddrSG 9%; amdvlk64.dll!amdvlk64.dll 5%
+    2,6%  thread 33928: ntdll.dll!ZwWaitForMultipleObjects 66%; amdvlk64.dll!IcdPresentBuffers 12%; ntdll.dll!ZwWaitForAlertByThreadId 10%
+    0,5%  thread 32876: ntdll.dll!ZwWaitForAlertByThreadId 100%; any360::bench::City::Animate 0%; ntdll.dll!RtlWaitOnAddress 0%
+
+by kind of code:
+   87,6%  waits and sleeps (system calls, with what ran just before them)
+   11,0%  Any360
+    1,0%  the GPU driver and Vulkan
+    0,5%  Windows and the C++ runtime DLLs
+    0,0%  the executable's other code
+
+by module:
+   87,6%  waits and sleeps (system calls, with what ran just before them) | ntdll.dll
+    7,0%  Any360 | Any360 host binding
+    3,5%  Any360 | Any360 system (sys)
+    1,0%  the GPU driver and Vulkan | amdvlk64.dll
+    0,5%  Any360 | Any360 graphics (gfx)
+    0,3%  Windows and the C++ runtime DLLs | KERNELBASE.dll
+    0,1%  Windows and the C++ runtime DLLs | ntdll.dll
+    0,1%  Windows and the C++ runtime DLLs | KERNEL32.DLL
+    0,0%  the executable's other code | host code of the title's port and its C++ runtime
+    0,0%  Windows and the C++ runtime DLLs | MSVCP140.dll
+    0,0%  Windows and the C++ runtime DLLs | VCRUNTIME140.dll
+    0,0%  Windows and the C++ runtime DLLs | win32u.dll
+
+the 80 functions that cost most:
+   59,1%  ntdll.dll!ZwDelayExecution
+   23,8%  ntdll.dll!ZwWaitForAlertByThreadId
+    5,6%  any360::bench::`anonymous namespace'::RenderThread
+    2,9%  ntdll.dll!RtlDelayExecution
+    1,7%  ntdll.dll!ZwWaitForMultipleObjects
+    1,2%  any360::sys::Scheduler::Delay
+    1,1%  any360::bench::`anonymous namespace'::Call
+    1,0%  any360::sys::Threads
+    0,5%  any360_KeDelayExecutionThread
+    0,4%  any360::sys::Scheduler::ZeroDelay
+    0,3%  amdvlk64.dll!vk_icdGetInstanceProcAddrSG
+    0,3%  any360::sys::Scheduler::DeliverApcs
+    0,3%  amdvlk64.dll!IcdPresentBuffers
+    0,3%  KERNELBASE.dll!SwitchToThread
+    0,2%  amdvlk64.dll!amdvlk64.dll
+    0,2%  any360::gfx::vk::VulkanRenderer::FinishMemExportLogs
+    0,1%  any360::bench::City::WriteFrame
+    0,1%  any360::gfx::AsyncRenderer::Run
+    0,1%  any360::bench::`anonymous namespace'::Draw
+    0,1%  any360::gfx::vk::WriteBackTiled
+    0,1%  amdvlk64.dll!boost::serialization::singleton<std::set<boost::serialization::void_cast_detail::void_caster cons
+    0,1%  KERNEL32.DLL!SwitchToThread
+    0,0%  ntdll.dll!NtWriteFile
+    0,0%  ntdll.dll!RtlLeaveCriticalSection
+    0,0%  any360::sys::Scheduler::ReportStacks
+    0,0%  any360::bench::`anonymous namespace'::Pm4::Shader
+    0,0%  any360::gfx::vk::TiledOffset2D
+    0,0%  any360::gfx::vk::VulkanRenderer::Submit
+    0,0%  ntdll.dll!RtlWaitOnAddress
+    0,0%  any360::gfx::CommandProcessor::ExecuteType3::<lambda_4>::operator()<`lambda at F:\Any360\any360-regbisect\laye
+    0,0%  any360::gfx::vk::VulkanRenderer::Draw
+    0,0%  ntdll.dll!RtlSleepConditionVariableSRW
+    0,0%  ntdll.dll!RtlQueryPerformanceCounter
+    0,0%  any360::gfx::vk::VulkanRenderer::MarkWritten
+    0,0%  any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator()
+    0,0%  any360::bench::`anonymous namespace'::TextureFetch
+    0,0%  any360::bench::`anonymous namespace'::PassState
+    0,0%  ntdll.dll!RtlEnterCriticalSection
+    0,0%  std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx::CommandProcessor::LoadedShader,std::_Uhash_compar
+    0,0%  any360::gfx::vk::VulkanRenderer::FinishBatch
+    0,0%  std::_Sort_unchecked<std::pair<unsigned long long,unsigned char> *,std::less<void> >
+    0,0%  any360::gfx::vk::VulkanRenderer::TextureSetLayout
+    0,0%  any360::gfx::AsyncRenderer::SendRegisters
+    0,0%  ntdll.dll!RtlSizeHeap
+    0,0%  any360::gfx::CommandProcessor::ExecutePacket
+    0,0%  MSVCP140.dll!Thrd_yield
+    0,0%  any360::bench::`anonymous namespace'::Facade
+    0,0%  any360::gfx::vk::VulkanRenderer::RecordJob
+    0,0%  ntdll.dll!RtlReleaseSRWLockExclusive
+    0,0%  win32u.dll!NtGdiDdDDIWaitForSynchronizationObjectFromCpu
+    0,0%  any360::gfx::vk::TextureCache::QueueMemoryChanged
+    0,0%  MSVCP140.dll!Mtx_lock
+    0,0%  any360::bench::City::Animate
+    0,0%  VCRUNTIME140.dll!memmove
+    0,0%  ntdll.dll!RtlQueryWnfStateDataWithExplicitScope
+    0,0%  std::_Partition_by_pivot_unchecked<std::pair<unsigned long long,unsigned char> *,std::less<void> >
+    0,0%  VCRUNTIME140.dll!_NLG_Return2
+    0,0%  any360::gfx::vk::VulkanRenderer::MakeTextureSets
+    0,0%  any360::sys::AudioKernel::SubmitFrame
+    0,0%  any360::bench::`anonymous namespace'::WriteTexture
+    0,0%  any360::gfx::vk::VulkanRenderer::RecordLoop
+    0,0%  amdvlk64.dll!vk_icdNegotiateLoaderICDInterfaceVersion
+    0,0%  any360::bench::City::Mix
+    0,0%  any360::gfx::CommandProcessor::Draw
+    0,0%  ntdll.dll!NtAlertThreadByThreadIdEx
+    0,0%  __std_mismatch_4
+    0,0%  ntdll.dll!RtlRaiseStatus
+    0,0%  any360::gfx::vk::VulkanRenderer::UseViews
+    0,0%  KERNELBASE.dll!GetSystemTimePreciseAsFileTime
+
+time spent in DLLs (waits and sleeps among them), by the function of the executable that called them:
+   45,7%  any360::sys::Scheduler::Delay
+   16,2%  any360::gfx::AsyncRenderer::Run
+    7,4%  any360::gfx::vk::VulkanRenderer::RecordLoop
+    6,6%  any360::sys::WaitWord
+    2,9%  any360::gfx::vk::VulkanRenderer::SubmitLoop
+    1,9%  _Cnd_timedwait_for_unchecked
+    1,4%  any360::gfx::vk::VulkanRenderer::FinishBatch
+    0,5%  any360::gfx::vk::VulkanRenderer::Submit
+    0,3%  any360::gfx::vk::TextureCache::RecycleStaging
+    0,3%  `anonymous namespace'::Allocate
+    0,3%  any360::gfx::vk::VulkanRenderer::Complete
+    0,0%  any360::gfx::vk::VulkanRenderer::Flush
+    0,0%  any360::gfx::vk::VulkanRenderer::RecordJob
+    0,0%  any360::bench::`anonymous namespace'::RenderThread
+    0,0%  any360::gfx::vk::TextureCache::QueueMemoryChanged
