@@ -170,6 +170,7 @@ void SpirvShaderTranslator::Reset() {
   last_label_ = 0;
   structured_loops_ = false;
   structured_loop_stack_.clear();
+  structured_jumps_ = false;
 }
 
 uint32_t SpirvShaderTranslator::GetModificationRegisterCount() const {
@@ -540,6 +541,9 @@ void SpirvShaderTranslator::StartTranslation() {
     var_main_jump_skip_ =
         builder_->createVariable(spv::NoPrecision, spv::StorageClassFunction, type_bool_,
                                  "xe_var_jump_skip", builder_->makeBoolConstant(false));
+    var_main_jump_target_ =
+        builder_->createVariable(spv::NoPrecision, spv::StorageClassFunction, type_int_,
+                                 "xe_var_jump_target", const_int_0_);
     var_main_previous_scalar_ =
         builder_->createVariable(spv::NoPrecision, spv::StorageClassFunction, type_float_,
                                  "xe_var_previous_scalar", const_float_0_);
@@ -652,7 +656,9 @@ void SpirvShaderTranslator::StartTranslation() {
 
   // If no jumps, don't create a switch, but still create a loop so exece can
   // break.
-  structured_loops_ = features_.structured_loops && current_shader().loops_structurable();
+  structured_jumps_ = features_.structured_jumps && current_shader().jumps_structurable() &&
+                      !current_shader().forward_jumps().empty();
+  structured_loops_ = (features_.structured_loops && current_shader().loops_structurable()) || structured_jumps_;
   bool has_main_switch = !current_shader().label_addresses().empty() && !structured_loops_;
 
   // Main loop header - based on whether it's the first iteration (entered from
@@ -839,6 +845,7 @@ std::vector<uint8_t> SpirvShaderTranslator::CompleteTranslation() {
         builder_->createStore(const_int4_0_, var_main_call_return_);  // any360
         builder_->createStore(const_int_0_, var_main_call_depth_);    // any360
         builder_->createStore(builder_->makeBoolConstant(false), var_main_jump_skip_);  // any360
+        builder_->createStore(const_int_0_, var_main_jump_target_);                    // any360
         builder_->createStore(const_float_0_, var_main_previous_scalar_);
         builder_->createStore(const_int_0_, var_main_vfetch_address_);
         builder_->createStore(const_float_0_, var_main_tfetch_lod_);
@@ -1354,6 +1361,29 @@ void SpirvShaderTranslator::ProcessLabel(uint32_t cf_index) {
   CloseExecConditionals();
   CloseForwardSkips(cf_index);
   last_label_ = cf_index;
+  if (structured_jumps_) {
+    // any360: the pixels whose pending target is this label go on; the others still skip while a jump before this
+    // label targets a later one.
+    EnsureBuildPointAvailable();
+    bool targeted = false, pending = false;
+    for (const auto& [jump_index, target] : current_shader().forward_jumps()) {
+      targeted |= target == cf_index;
+      pending |= jump_index < cf_index && target > cf_index;
+    }
+    if (targeted) {
+      spv::Id target = const_int_0_;
+      if (pending) {
+        spv::Id current = builder_->createLoad(var_main_jump_target_, spv::NoPrecision);
+        target = builder_->createTriOp(
+            spv::OpSelect, type_int_,
+            builder_->createBinOp(spv::OpIEqual, type_bool_, current, builder_->makeIntConstant(int(cf_index))),
+            const_int_0_, current);
+      }
+      builder_->createStore(target, var_main_jump_target_);
+    }
+    if (pending) OpenJumpGuard(cf_index);
+    return;
+  }
   if (structured_loops_) {
     // A loop's body or the instruction after it: the loop instructions build the structured loop.
     return;
@@ -1675,6 +1705,13 @@ void SpirvShaderTranslator::ProcessJumpInstruction(const ParsedJumpInstruction& 
 
   if (builder_->getBuildPoint()->isTerminated()) {
     // Unreachable for some reason.
+    return;
+  }
+  if (structured_jumps_) {
+    builder_->createStore(builder_->makeIntConstant(int(instr.target_address)), var_main_jump_target_);
+    CloseExecConditionals();
+    EnsureBuildPointAvailable();
+    OpenJumpGuard(instr.dword_index);
     return;
   }
   // any360: forward to the next label: skipped within this pass of the main loop (var_main_jump_skip_).
@@ -3708,6 +3745,19 @@ void SpirvShaderTranslator::CloseInstructionPredication() {
   inner_block.getParent().addBlock(cf_instruction_predicate_merge_);
   builder_->setBuildPoint(cf_instruction_predicate_merge_);
   cf_instruction_predicate_merge_ = nullptr;
+}
+
+void SpirvShaderTranslator::OpenJumpGuard(uint32_t cf_index) {
+  spv::Id none_pending = builder_->createBinOp(
+      spv::OpIEqual, type_bool_, builder_->createLoad(var_main_jump_target_, spv::NoPrecision), const_int_0_);
+  spv::Block* merge = new spv::Block(builder_->getUniqueId(), builder_->getBuildPoint()->getParent());
+  builder_->createSelectionMerge(merge, spv::SelectionControlDontFlattenMask);
+  spv::Block& inner = builder_->makeNewBlock();
+  builder_->createConditionalBranch(none_pending, &inner, merge);
+  builder_->setBuildPoint(&inner);
+  const std::set<uint32_t>& labels = current_shader().label_addresses();
+  const auto next_label = labels.upper_bound(cf_index);
+  forward_skips_.push_back({next_label != labels.end() ? *next_label : UINT32_MAX, merge});
 }
 
 void SpirvShaderTranslator::CloseForwardSkips(uint32_t target) {

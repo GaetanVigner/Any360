@@ -65,6 +65,12 @@ Each vendored file also keeps its original header.
   dp2add): with it (off by default), a dot product sums plain products, and only invocations whose sum is zero or
   NaN compute it again with the multiply rule on each product (a branch the others skip); the results agree with the
   rule's (docs/GFX.md, "Dot products: the rule where it can change the sum").
+- `spirv_translator.h` `Features::structured_loops`, `structured_jumps`, `shader.h` `loops_structurable`,
+  `jumps_structurable`, `forward_jumps`, `translator.cpp` (`AnalyzeUcode`) and `spirv_translator.cpp` (labels,
+  loops, jumps): with them (off by default, the reference's program counter switch in the main loop), a shader whose
+  labels are only nested loops' gets structured SPIR-V loops, and one whose labels are only forward jumps' targets
+  gets each jump as a guard on the pending target (cleared at its label): the same results, control flow a compiler
+  sees through.
 
 ## Ours: `shim/include/rex/...`
 

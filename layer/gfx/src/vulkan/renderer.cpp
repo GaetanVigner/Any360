@@ -204,6 +204,10 @@ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirro
   // switch, for A/B runs and image comparisons.
   const char* structured_loops = std::getenv("ANY360_STRUCTURED_LOOPS");
   features.structured_loops = !(structured_loops && *structured_loops == '0');
+  // Forward jumps as guards on the pending target where the shader allows it, with ANY360_STRUCTURED_JUMPS=1 (off by
+  // default: the program counter switch).
+  const char* structured_jumps = std::getenv("ANY360_STRUCTURED_JUMPS");
+  features.structured_jumps = structured_jumps && *structured_jumps == '1';
   translator_ = std::make_unique<SpirvShaderTranslator>(features, true, true, false, scale_, scale_);
   translator_->SetSamplesAsPixels(true);  // guest samples are pixels of the host targets
 }

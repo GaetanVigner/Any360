@@ -464,6 +464,13 @@ class SpirvShaderTranslator : public ShaderTranslator {
     // control flow a compiler sees through (Intel's runs the switch at a fraction of the speed). Off by default (the
     // reference's switch); the Vulkan renderer turns it on.
     bool structured_loops = false;
+
+    // any360: in a shader whose only labels are the targets of forward jumps (Shader::jumps_structurable), a jump
+    // stores its target as the pending one and the instructions up to the next label run only with none pending; each
+    // label clears its own and, while a jump before it still targets a later label, runs the next ones under the same
+    // guard. No program counter switch or main loop pass (nested and if/else jumps included). Off by default (the
+    // reference's switch); the Vulkan renderer turns it on with structured_loops.
+    bool structured_jumps = false;
   };
 
   SpirvShaderTranslator(const Features& features, bool native_2x_msaa_with_attachments,
@@ -679,6 +686,8 @@ class SpirvShaderTranslator : public ShaderTranslator {
   void CloseExecConditionals();
   // any360: closes the forward skips open towards `target` (all of them with UINT32_MAX), innermost first.
   void CloseForwardSkips(uint32_t target);
+  // any360: Features::structured_jumps: runs what follows up to the next label after cf_index with no target pending.
+  void OpenJumpGuard(uint32_t cf_index);
 
   spv::Id GetStorageAddressingIndex(InstructionStorageAddressingMode addressing_mode,
                                     uint32_t storage_index, bool is_float_constant = false);
@@ -1089,6 +1098,9 @@ class SpirvShaderTranslator : public ShaderTranslator {
     spv::Block* after;  // where a zero count and the break meet
   };
   std::vector<StructuredLoop> structured_loop_stack_;
+  // any360: Features::structured_jumps for this shader, and the int pending jump target (0 for none).
+  bool structured_jumps_ = false;
+  spv::Id var_main_jump_target_;
   // int.
   spv::Id var_main_address_register_;
   // float.

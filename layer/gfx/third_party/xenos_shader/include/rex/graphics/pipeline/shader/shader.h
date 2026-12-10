@@ -879,6 +879,12 @@ class Shader {
   // loops instead of the program counter switch.
   bool loops_structurable() const { return loops_structurable_; }
 
+  // any360: the labels are only the targets of forward jumps (no loop, call or return): each jump can be a guard on
+  // the target it leaves pending, closed at every label, instead of the program counter switch. The jumps' control
+  // flow indexes and targets, in order.
+  bool jumps_structurable() const { return jumps_structurable_; }
+  const std::vector<std::pair<uint32_t, uint32_t>>& forward_jumps() const { return forward_jumps_; }
+
   // Exclusive upper bound of the indexes of paired control flow instructions
   // (each corresponds to 3 dwords).
   uint32_t cf_pair_index_bound() const { return cf_pair_index_bound_; }
@@ -1013,6 +1019,8 @@ class Shader {
   ConstantRegisterMap constant_register_map_ = {};
   std::set<uint32_t> label_addresses_;
   bool loops_structurable_ = false;
+  bool jumps_structurable_ = false;
+  std::vector<std::pair<uint32_t, uint32_t>> forward_jumps_;
   uint32_t cf_pair_index_bound_ = 0;
   uint32_t register_static_address_bound_ = 0;
   uint32_t writes_interpolators_ = 0;

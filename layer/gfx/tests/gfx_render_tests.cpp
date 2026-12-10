@@ -3673,6 +3673,27 @@ int main(int argc, char** argv) {
         // A jump over B: unconditional (B skipped) or on bool 3 being set (clear here: B runs).
         flow("kCondJmp", {exec_a, t::CfBranch(O::kCondJmp, 4, taken, 3, true), exec_b, end_c}, 0, 0, 1,
              taken ? 1 : 11, taken ? 2 : 22);
+        // If p0 then B twice, else B once: a predicated jump to the else, an unconditional one at the end of the
+        // then past it (the two jumps' ranges cross).
+        flow(taken ? "kCondJmp, if/else, else" : "kCondJmp, if/else, then",
+             {exec_ap, t::CfPredicatedBranch(O::kCondJmp, 5, true), exec_b, t::CfBranch(O::kCondJmp, 7, true), exec_b,
+              exec_b, end_c},
+             0, 0, taken ? 0.0f : 5.0f, taken ? 21 : 11, taken ? 42 : 22);
+        // On p0, a jump over a shader end: C exports r1 = c0; without, E exports c1 and the shader ends there.
+        flow(taken ? "kCondJmp, over a shader end, taken" : "kCondJmp, over a shader end, not taken",
+             {exec_ap, t::CfPredicatedBranch(O::kCondJmp, 4, true), t::CfExec(O::kExecEnd, kE, 1, 0), end_c}, 0, 0,
+             taken ? 0.0f : 5.0f, taken ? 1 : 10, taken ? 2 : 20);
+      }
+      // Nested: on bool 3 a jump past both Bs; inside, on p0 a jump over the first: B runs 0, 1 or 2 times.
+      for (bool outer : {true, false}) {
+        for (bool inner : {true, false}) {
+          const float n = outer ? 0.0f : inner ? 1.0f : 2.0f;
+          flow((std::string("kCondJmp, nested, outer ") + (outer ? "taken" : "not taken") + ", inner " +
+                (inner ? "taken" : "not taken")).c_str(),
+               {exec_ap, t::CfBranch(O::kCondJmp, 6, false, 3, true), t::CfPredicatedBranch(O::kCondJmp, 5, true),
+                exec_b, exec_b, end_c},
+               outer ? 8 : 0, 0, inner ? 0.0f : 5.0f, 1 + 10 * n, 2 + 20 * n);
+        }
       }
       // A loop of B, three iterations (loop constant 0: count 3, start 0, step 1): r1 = c0 + 3 c1. The loop start
       // jumps past its end (control flow 5) when the count is 0; the end back to the body (control flow 3).

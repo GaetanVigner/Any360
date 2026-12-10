@@ -61,12 +61,21 @@ void Shader::AnalyzeUcode(string::StringBuffer& ucode_disasm_buffer) {
   // any360: the open loops (their start's index and skip address), for loops_structurable_.
   std::vector<std::pair<uint32_t, uint32_t>> open_loops;
   loops_structurable_ = true;
+  jumps_structurable_ = true;
+  forward_jumps_.clear();
   for (uint32_t i = 0; i < cf_pair_index_bound_; ++i) {
     ControlFlowInstruction cf_ab[2];
     UnpackControlFlowInstructions(ucode_data_.data() + i * 3, cf_ab);
     for (uint32_t j = 0; j < 2; ++j) {
       const uint32_t cf_index = i * 2 + j;
       const ControlFlowOpcode opcode = cf_ab[j].opcode();
+      if (opcode == ControlFlowOpcode::kCondCall || opcode == ControlFlowOpcode::kReturn ||
+          opcode == ControlFlowOpcode::kLoopStart || opcode == ControlFlowOpcode::kLoopEnd) {
+        jumps_structurable_ = false;
+      } else if (opcode == ControlFlowOpcode::kCondJmp) {
+        if (cf_ab[j].cond_jmp.address() <= cf_index) jumps_structurable_ = false;
+        forward_jumps_.emplace_back(cf_index, cf_ab[j].cond_jmp.address());
+      }
       if (opcode == ControlFlowOpcode::kCondCall || opcode == ControlFlowOpcode::kReturn ||
           opcode == ControlFlowOpcode::kCondJmp ||
           (!open_loops.empty() && DoesControlFlowOpcodeEndShader(opcode))) {

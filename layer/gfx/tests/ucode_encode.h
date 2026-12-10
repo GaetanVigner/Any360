@@ -118,6 +118,10 @@ inline Cf CfBranch(uc::ControlFlowOpcode opcode, uint32_t address, bool uncondit
   return {(address & 0x1FFF) | (unconditional ? 1u : 0u) << 13,
           (bool_index & 0xFF) << 2 | (condition ? 1u : 0u) << 10 | uint32_t(opcode) << 12};
 }
+// A call or jump when the predicate is `condition`.
+inline Cf CfPredicatedBranch(uc::ControlFlowOpcode opcode, uint32_t address, bool condition) {
+  return {(address & 0x1FFF) | 1u << 14, (condition ? 1u : 0u) << 10 | uint32_t(opcode) << 12};
+}
 inline Cf CfReturn() { return {0, uint32_t(uc::ControlFlowOpcode::kReturn) << 12}; }
 inline Cf CfMarkVsFetchDone() { return {0, uint32_t(uc::ControlFlowOpcode::kMarkVsFetchDone) << 12}; }
 
