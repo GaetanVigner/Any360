@@ -1,5 +1,6 @@
 #include "any360/sys/video.h"
 
+#include <bit>
 #include <cstring>
 
 namespace any360::sys {
@@ -24,16 +25,21 @@ VideoSettings& Video() {
 
 void VdQueryVideoMode(Guest g, uint32_t m) {
   const VideoSettings& v = Video();
-  std::memset(g.host(m), 0, 48);
-  g.Store32(m + 0, v.width);
-  g.Store32(m + 4, v.height);
-  g.Store32(m + 8, 0);
-  g.Store32(m + 12, v.width * 3 >= v.height * 4 ? 1 : 0);
-  g.Store32(m + 16, v.width >= 1280 || v.height >= 720 ? 1 : 0);
-  StoreFloat(g, m + 20, v.refresh_rate);
-  g.Store32(m + 24, 1);  // NTSC
-  g.Store32(m + 28, 0x4A);
-  g.Store32(m + 32, 0x01);
+  uint32_t refresh;
+  std::memcpy(&refresh, &v.refresh_rate, 4);
+  const uint32_t mode[12] = {std::byteswap(v.width),
+                             std::byteswap(v.height),
+                             0,
+                             std::byteswap(uint32_t(v.width * 3 >= v.height * 4 ? 1 : 0)),
+                             std::byteswap(uint32_t(v.width >= 1280 || v.height >= 720 ? 1 : 0)),
+                             std::byteswap(refresh),
+                             std::byteswap(uint32_t(1)),  // NTSC
+                             std::byteswap(uint32_t(0x4A)),
+                             std::byteswap(uint32_t(0x01)),
+                             0,
+                             0,
+                             0};
+  std::memcpy(g.host(m), mode, sizeof mode);
 }
 
 uint32_t VdQueryVideoFlags() {
