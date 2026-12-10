@@ -1,7 +1,7 @@
 # any360::gfx: the GPU side of stage 1 (docs/DESIGN.md). `any360_gfx` is portable C++23 over any360_sys: the command
 # processor (PM4 execution behind sys::GpuBackend) and the Renderer interface the native Vulkan renderer implements.
 # Built from layer/sys/CMakeLists.txt, which adds this directory; `gfx_cp_tests` needs no reference runtime.
-add_library(any360_gfx STATIC src/command_processor.cpp src/capture.cpp src/async_renderer.cpp src/frame_counter.cpp src/texture_patches.cpp src/glyph_pages.cpp)
+add_library(any360_gfx STATIC src/watch_spans.cpp src/command_processor.cpp src/capture.cpp src/async_renderer.cpp src/frame_counter.cpp src/texture_patches.cpp src/glyph_pages.cpp)
 target_include_directories(any360_gfx PUBLIC include)
 target_link_libraries(any360_gfx PUBLIC any360_sys any360_xdk)  # any360_xdk: the D3D records' format (d3d_records.h)
 target_compile_options(any360_gfx PRIVATE -Wall -Wextra)
@@ -113,6 +113,13 @@ if(NOT WIN32)
 endif()
 
 # The resolve write-back against its first version (no GPU needed); --bench times both.
+# The CPU write watch's spans: a texture's span opened whole at its first write, exact pages alone, through three views
+# from four threads, no write lost; --bench: per-page against span on a 256 KB texture rewritten a frame, and the floor.
+add_executable(gfx_watch_spans_tests tests/gfx_watch_spans_tests.cpp)
+target_link_libraries(gfx_watch_spans_tests PRIVATE any360_gfx)
+target_compile_options(gfx_watch_spans_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_watch_spans_tests COMMAND gfx_watch_spans_tests)
+
 add_executable(gfx_write_back_tests tests/gfx_write_back_tests.cpp)
 target_link_libraries(gfx_write_back_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_write_back_tests PRIVATE -Wall -Wextra)
