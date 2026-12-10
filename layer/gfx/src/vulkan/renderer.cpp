@@ -6583,6 +6583,15 @@ void VulkanRenderer::FinishWriteBacks(Batch& b) {
       if (reference_first) timed(WriteBackTiledReference, stats_.ns_write_backs_reference);
       timed(WriteBackTiled, stats_.ns_write_backs);
       if (bench && !reference_first) timed(WriteBackTiledReference, stats_.ns_write_backs_reference);
+      if (bench) {
+        thread_local std::vector<uint8_t> scratch;
+        const size_t bytes = size_t(w.width) * w.height * w.element;
+        if (scratch.size() < bytes) scratch.resize(bytes);
+        const auto start = std::chrono::steady_clock::now();
+        std::memcpy(scratch.data(), pixels, bytes);
+        stats_.ns_write_backs_memcpy +=
+            uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+      }
     }
     const uint32_t element = w.element;
     CountSwapped(g_swapped.write_backs, uint64_t(w.width) * w.height * element);

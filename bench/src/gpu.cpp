@@ -503,6 +503,12 @@ RunSummary BenchGpu::Summary() {
     std::snprintf(line, sizeof(line), "; host occlusion queries %.1f; 2x as views: alias copies layers into layers %.1f", per(&vk::RendererStats::host_queries),
                   per(&vk::RendererStats::view_alias_copies));
     r.profile += line;
+    if (b.ns_write_backs_reference != a.ns_write_backs_reference) {  // ANY360_WRITE_BACK_BENCH
+      std::snprintf(line, sizeof(line), "; write-back bench: first version %.4f ms, memcpy of the bytes %.4f ms",
+                    double(b.ns_write_backs_reference - a.ns_write_backs_reference) / ms,
+                    double(b.ns_write_backs_memcpy - a.ns_write_backs_memcpy) / ms);
+      r.profile += line;
+    }
   }
   // ANY360_DRAW_TIMING: the GPU's time by pixel shader over the run, the costliest first.
   if (const auto times = s.renderer->shader_times(); !times.empty()) {
