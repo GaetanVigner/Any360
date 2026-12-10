@@ -1,0 +1,159 @@
+sys_kernel_bench: xboxkrnl calls with the reference kernel running (tool mode, a guest thread), ns a call (fastest of 5 runs of 20000 calls); original = the reference runtime's __imp__; speed = original / Any360
+host: cycle 0.201 ns (4.97 GHz), locked compare-and-swap 1.66 ns
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  KeTlsGetValue                            | checking  KeTlsGetValue                            |        6.0 |        3.8       0.0    0.00 |      1.6x
+  KeTlsSetValue                            | checking  KeTlsSetValue                            |        8.5 |        3.6       0.0    0.00 |      2.4x
+  KeTlsAlloc                               | checking  KeTlsAlloc                               |       22.4 |        4.9       0.0    0.00 |      4.6x
+  KeTlsFree                                | checking  KeTlsFree                                |       85.0 |        4.2       0.0    0.00 |     20.1x
+  RtlEnterCriticalSection                  | checking  RtlEnterCriticalSection                  |        5.8 |        4.5       0.0    0.00 |      1.3x
+  RtlLeaveCriticalSection                  | checking  RtlLeaveCriticalSection                  |        3.6 |        3.2       0.0    0.00 |      1.1x
+  RtlTryEnterCriticalSection               | checking  RtlTryEnterCriticalSection               |        4.7 |        4.3       0.0    0.00 |      1.1x
+  RtlInitializeCriticalSection             | checking  RtlInitializeCriticalSection             |        4.2 |        3.4       0.0    0.00 |      1.2x
+  RtlInitializeCriticalSectionAndSpinCount | checking  RtlInitializeCriticalSectionAndSpinCount |        2.8 |        4.0       0.0    0.00 |      0.7x
+  KeReleaseSpinLockFromRaisedIrql          | checking  KeReleaseSpinLockFromRaisedIrql          |        3.4 |        2.8       0.0    0.00 |      1.2x
+  KeAcquireSpinLockAtRaisedIrql            | checking  KeAcquireSpinLockAtRaisedIrql            |        4.0 |        3.7       0.0    0.00 |      1.1x
+  KeTryToAcquireSpinLockAtRaisedIrql       | checking  KeTryToAcquireSpinLockAtRaisedIrql       |        5.0 |        4.7       0.0    0.00 |      1.1x
+  KfAcquireSpinLock                        | checking  KfAcquireSpinLock                        |        8.7 |        4.4       0.0    0.00 |      1.9x
+  KfReleaseSpinLock                        | checking  KfReleaseSpinLock                        |        5.8 |        3.2       0.0    0.00 |      1.8x
+  KfLowerIrql                              | checking  KfLowerIrql                              |        4.8 |        2.8       0.0    0.00 |      1.7x
+  KfRaiseIrql                              | checking  KfRaiseIrql                              |        4.8 |        3.8       0.0    0.00 |      1.3x
+  KeRaiseIrqlToDpcLevel                    | checking  KeRaiseIrqlToDpcLevel                    |        4.8 |        3.4       0.0    0.00 |      1.4x
+  KeGetCurrentProcessType                  | checking  KeGetCurrentProcessType                  |        7.5 |        3.8       0.0    0.00 |      2.0x
+  KeSetCurrentProcessType                  | checking  KeSetCurrentProcessType                  |        7.5 |        3.2       0.0    0.00 |      2.4x
+  KeEnterCriticalRegion                    | checking  KeEnterCriticalRegion                    |        5.2 |        3.0       0.0    0.00 |      1.7x
+  KeLeaveCriticalRegion                    | checking  KeLeaveCriticalRegion                    |        5.0 |        3.0       0.0    0.00 |      1.7x
+  KeQueryPerformanceFrequency              | checking  KeQueryPerformanceFrequency              |        3.0 |        3.4       0.0    0.00 |      0.9x
+  ExTryToAcquireReadWriteLockExclusive     | checking  ExTryToAcquireReadWriteLockExclusive     |       10.3 |        5.7       0.0    0.00 |      1.8x
+  ExTryToAcquireReadWriteLockShared        | checking  ExTryToAcquireReadWriteLockShared        |       10.1 |        6.0       0.0    0.00 |      1.7x
+  ExAcquireReadWriteLockExclusive          | checking  ExAcquireReadWriteLockExclusive          |        9.7 |        6.0       0.0    0.00 |      1.6x
+  ExAcquireReadWriteLockShared             | checking  ExAcquireReadWriteLockShared             |        9.7 |        5.8       0.0    0.00 |      1.7x
+  ExReleaseReadWriteLock                   | checking  ExReleaseReadWriteLock                   |        9.9 |        5.5       0.0    0.00 |      1.8x
+  InterlockedPushEntrySList                | checking  InterlockedPushEntrySList                |        7.6 |        8.3       0.0    0.00 |      0.9x
+  InterlockedPopEntrySList                 | checking  InterlockedPopEntrySList                 |        7.7 |        9.1       0.0    0.00 |      0.8x
+  InterlockedFlushSList                    | checking  InterlockedFlushSList                    |        5.7 |        4.8       0.0    0.00 |      1.2x
+  RtlInitAnsiString                        | checking  RtlInitAnsiString                        |        7.2 |        6.2       0.0    0.00 |      1.2x
+  RtlInitUnicodeString                     | checking  RtlInitUnicodeString                     |       10.1 |       18.0       0.0    0.00 |      0.6x
+  RtlNtStatusToDosError                    | checking  RtlNtStatusToDosError                    |        9.5 |        5.5       0.0    0.00 |      1.7x
+  ExGetXConfigSetting                      | checking  ExGetXConfigSetting                      |        6.2 |        4.2       0.0    0.00 |      1.5x
+  RtlTimeToTimeFields                      | checking  RtlTimeToTimeFields                      |       13.5 |       16.8       0.0    0.00 |      0.8x
+  RtlTimeFieldsToTime                      | checking  RtlTimeFieldsToTime                      |        8.9 |        8.6       0.0    0.00 |      1.0x
+  RtlCompareStringN                        | checking  RtlCompareStringN                        |        6.4 |       20.6       0.0    0.00 |      0.3x
+  RtlFillMemoryUlong                       | checking  RtlFillMemoryUlong                       |        4.6 |       21.1       0.0    0.00 |      0.2x
+  RtlMultiByteToUnicodeN                   | checking  RtlMultiByteToUnicodeN                   |        5.8 |       27.1       0.0    0.00 |      0.2x
+  RtlUnicodeToMultiByteN                   | checking  RtlUnicodeToMultiByteN                   |        7.3 |       31.5       0.0    0.00 |      0.2x
+  RtlUpcaseUnicodeChar                     | checking  RtlUpcaseUnicodeChar                     | original answers 0x61, the console 0x41
+  RtlUpcaseUnicodeChar                     |       67.7 |        3.4       0.0    0.00 |     20.1x
+  RtlComputeCrc32                          | checking  RtlComputeCrc32                          |      391.5 |      400.2       0.0    0.00 |      1.0x
+  KeQuerySystemTime                        | checking  KeQuerySystemTime                        |       25.4 |       20.2       0.0    0.00 |      1.3x
+  KeSetEvent                               | checking  KeSetEvent                               | original answers 0x1, the console 0
+  KeSetEvent                               |      206.2 |       13.1       0.0    0.00 |     15.7x
+  KeResetEvent                             | checking  KeResetEvent                             |      240.6 |       10.9       0.0    0.00 |     22.1x
+  KeWaitForSingleObject                    | checking  KeWaitForSingleObject                    |      257.8 |       36.6       0.0    0.00 |      7.0x
+  NtWaitForSingleObjectEx                  | checking  NtWaitForSingleObjectEx                  |      251.1 |       58.6       0.0    0.00 |      4.3x
+  NtSetEvent                               | checking  NtSetEvent                               |      199.6 |       14.5       0.0    0.00 |     13.7x
+  NtClearEvent                             | checking  NtClearEvent                             |      234.1 |       11.0       0.0    0.00 |     21.3x
+  NtPulseEvent                             | checking  NtPulseEvent                             |      238.3 |       11.6       0.0    0.00 |     20.5x
+
+bounds: bound = max(floor, essential accesses at the issue rates or the work's own chain in cycles, locked RMWs x 1.66 ns, the host operation it needs timed bare); % of bound = bound / measured; ceiling = original / bound (the most any implementation gains here)
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  KeTlsGetValue                            | abi    |      3.76 |     2.58 |     0.20 |     2.58 |        68% |     2.3x |    1.6x | open
+  KeTlsGetValue                            | direct |      2.77 |     2.38 |     0.20 |     2.38 |        86% |     2.5x |    2.2x | limit
+  KeTlsSetValue                            | abi    |      3.56 |     2.58 |     0.20 |     2.58 |        72% |     3.3x |    2.4x | open
+  KeTlsSetValue                            | direct |      2.77 |     2.38 |     0.20 |     2.38 |        86% |     3.6x |    3.1x | limit
+  KeTlsAlloc                               | abi    |      4.91 |     2.58 |     0.40 |     2.58 |        53% |     8.7x |    4.6x | open
+  KeTlsAlloc                               | direct |      4.05 |     3.03 |     0.40 |     3.03 |        75% |     7.4x |    5.5x | open
+  KeTlsFree                                | abi    |      4.22 |     2.58 |     0.27 |     2.58 |        61% |    32.9x |   20.1x | open
+  KeTlsFree                                | direct |      3.19 |     2.38 |     0.27 |     2.38 |        75% |    35.6x |   26.7x | open
+  RtlEnterCriticalSection                  | abi    |      4.46 |     2.77 |     1.66 |     2.77 |        62% |     2.1x |    1.3x | open
+  RtlEnterCriticalSection                  | direct |      4.16 |     2.62 |     1.66 |     2.62 |        63% |     2.2x |    1.4x | open
+  RtlLeaveCriticalSection                  | abi    |      3.20 |     2.80 |     1.66 |     2.80 |        88% |     1.3x |    1.1x | limit
+  RtlLeaveCriticalSection                  | direct |      3.00 |     2.60 |     1.66 |     2.60 |        87% |     1.4x |    1.2x | limit
+  RtlTryEnterCriticalSection               | abi    |      4.29 |     2.79 |     1.66 |     2.79 |        65% |     1.7x |    1.1x | open
+  RtlTryEnterCriticalSection               | direct |      3.62 |     1.99 |     1.66 |     1.99 |        55% |     2.4x |    1.3x | open
+  RtlInitializeCriticalSection             | abi    |      3.41 |     2.58 |     0.60 |     2.58 |        76% |     1.6x |    1.2x | limit
+  RtlInitializeCriticalSection             | direct |      3.21 |     2.38 |     0.60 |     2.38 |        74% |     1.8x |    1.3x | open
+  RtlInitializeCriticalSectionAndSpinCount | abi    |      3.98 |     2.57 |     0.60 |     2.57 |        64% |     1.1x |    0.7x | open
+  RtlInitializeCriticalSectionAndSpinCount | direct |      3.18 |     2.38 |     0.60 |     2.38 |        75% |     1.2x |    0.9x | open
+  KeReleaseSpinLockFromRaisedIrql          | abi    |      2.77 |     2.58 |     0.10 |     2.58 |        93% |     1.3x |    1.2x | limit
+  KeReleaseSpinLockFromRaisedIrql          | direct |      2.58 |     2.38 |     0.10 |     2.38 |        92% |     1.4x |    1.3x | limit
+  KeAcquireSpinLockAtRaisedIrql            | abi    |      3.71 |     2.58 |     1.66 |     2.58 |        69% |     1.5x |    1.1x | open
+  KeAcquireSpinLockAtRaisedIrql            | direct |      2.58 |     2.38 |     1.66 |     2.38 |        92% |     1.7x |    1.5x | limit
+  KeTryToAcquireSpinLockAtRaisedIrql       | abi    |      4.70 |     3.21 |     1.66 |     3.21 |        68% |     1.5x |    1.1x | open
+  KeTryToAcquireSpinLockAtRaisedIrql       | direct |      3.14 |     2.38 |     1.66 |     2.38 |        76% |     2.1x |    1.6x | limit
+  KfAcquireSpinLock                        | abi    |      4.45 |     2.77 |     1.66 |     2.77 |        62% |     3.1x |    1.9x | open
+  KfAcquireSpinLock                        | direct |      3.53 |     2.57 |     1.66 |     2.57 |        73% |     3.4x |    2.5x | open
+  KfReleaseSpinLock                        | abi    |      3.17 |     2.58 |     0.20 |     2.58 |        81% |     2.3x |    1.8x | limit
+  KfReleaseSpinLock                        | direct |      2.77 |     2.38 |     0.20 |     2.38 |        86% |     2.5x |    2.1x | limit
+  KfLowerIrql                              | abi    |      2.77 |     2.57 |     0.10 |     2.57 |        93% |     1.8x |    1.7x | limit
+  KfLowerIrql                              | direct |      2.58 |     2.38 |     0.10 |     2.38 |        92% |     2.0x |    1.8x | limit
+  KfRaiseIrql                              | abi    |      3.76 |     2.58 |     0.13 |     2.58 |        68% |     1.8x |    1.3x | open
+  KfRaiseIrql                              | direct |      2.77 |     2.38 |     0.13 |     2.38 |        86% |     2.0x |    1.7x | limit
+  KeRaiseIrqlToDpcLevel                    | abi    |      3.37 |     2.57 |     0.13 |     2.57 |        76% |     1.8x |    1.4x | limit
+  KeRaiseIrqlToDpcLevel                    | direct |      2.57 |     2.38 |     0.13 |     2.38 |        92% |     2.0x |    1.8x | limit
+  KeGetCurrentProcessType                  | abi    |      3.76 |     2.57 |     0.20 |     2.57 |        68% |     2.9x |    2.0x | open
+  KeGetCurrentProcessType                  | direct |      2.77 |     2.38 |     0.20 |     2.38 |        86% |     3.2x |    2.7x | limit
+  KeSetCurrentProcessType                  | abi    |      3.17 |     2.57 |     0.27 |     2.57 |        81% |     2.9x |    2.4x | limit
+  KeSetCurrentProcessType                  | direct |      2.97 |     2.38 |     0.27 |     2.38 |        80% |     3.2x |    2.5x | limit
+  KeEnterCriticalRegion                    | abi    |      2.97 |     2.58 |     1.66 |     2.58 |        87% |     2.0x |    1.7x | limit
+  KeEnterCriticalRegion                    | direct |      2.77 |     2.38 |     1.66 |     2.38 |        86% |     2.2x |    1.9x | limit
+  KeLeaveCriticalRegion                    | abi    |      2.97 |     2.58 |     1.66 |     2.58 |        87% |     1.9x |    1.7x | limit
+  KeLeaveCriticalRegion                    | direct |      2.77 |     2.38 |     1.66 |     2.38 |        86% |     2.1x |    1.8x | limit
+  KeQueryPerformanceFrequency              | abi    |      3.37 |     2.58 |     0.00 |     2.58 |        77% |     1.2x |    0.9x | limit
+  KeQueryPerformanceFrequency              | direct |      2.58 |     2.38 |     0.00 |     2.38 |        92% |     1.3x |    1.2x | limit
+  ExTryToAcquireReadWriteLockExclusive     | abi    |      5.71 |     3.47 |     3.31 |     3.47 |        61% |     3.0x |    1.8x | open
+  ExTryToAcquireReadWriteLockExclusive     | direct |      4.79 |     2.65 |     3.31 |     3.31 |        69% |     3.1x |    2.2x | open
+  ExTryToAcquireReadWriteLockShared        | abi    |      6.03 |     2.83 |     3.31 |     3.31 |        55% |     3.0x |    1.7x | open
+  ExTryToAcquireReadWriteLockShared        | direct |      5.25 |     2.62 |     3.31 |     3.31 |        63% |     3.0x |    1.9x | open
+  ExAcquireReadWriteLockExclusive          | abi    |      5.95 |     2.81 |     3.31 |     3.31 |        56% |     2.9x |    1.6x | open
+  ExAcquireReadWriteLockExclusive          | direct |      5.08 |     2.64 |     3.31 |     3.31 |        65% |     2.9x |    1.9x | open
+  ExAcquireReadWriteLockShared             | abi    |      5.79 |     2.89 |     3.31 |     3.31 |        57% |     2.9x |    1.7x | open
+  ExAcquireReadWriteLockShared             | direct |      6.82 |     3.28 |     3.31 |     3.31 |        49% |     2.9x |    1.4x | open
+  ExReleaseReadWriteLock                   | abi    |      5.50 |     2.58 |     3.31 |     3.31 |        60% |     3.0x |    1.8x | open
+  ExReleaseReadWriteLock                   | direct |      5.22 |     2.61 |     3.31 |     3.31 |        63% |     3.0x |    1.9x | open
+  InterlockedPushEntrySList                | abi    |      8.32 |     2.77 |     1.66 |     2.77 |        33% |     2.7x |    0.9x | open
+  InterlockedPushEntrySList                | direct |      8.55 |     2.59 |     1.66 |     2.59 |        30% |     2.9x |    0.9x | open
+  InterlockedPopEntrySList                 | abi    |      9.11 |     2.77 |     1.66 |     2.77 |        30% |     2.8x |    0.8x | open
+  InterlockedPopEntrySList                 | direct |      9.11 |     2.60 |     1.66 |     2.60 |        29% |     2.9x |    0.8x | open
+  InterlockedFlushSList                    | abi    |      4.75 |     2.84 |     1.66 |     2.84 |        60% |     2.0x |    1.2x | open
+  InterlockedFlushSList                    | direct |      4.75 |     2.58 |     1.66 |     2.58 |        54% |     2.2x |    1.2x | open
+  RtlInitAnsiString                        | abi    |      6.24 |     2.97 |     0.20 |     2.97 |        48% |     2.4x |    1.2x | open
+  RtlInitAnsiString                        | direct |      6.11 |     1.80 |     0.20 |     1.80 |        29% |     4.0x |    1.2x | open
+  RtlInitUnicodeString                     | abi    |     18.01 |     2.58 |     0.26 |     2.58 |        14% |     3.9x |    0.6x | open
+  RtlInitUnicodeString                     | direct |     18.07 |     2.38 |     0.26 |     2.38 |        13% |     4.2x |    0.6x | open
+  RtlNtStatusToDosError                    | abi    |      5.47 |     2.60 |     0.07 |     2.60 |        47% |     3.7x |    1.7x | open
+  RtlNtStatusToDosError                    | direct |      4.78 |     2.38 |     0.07 |     2.38 |        50% |     4.0x |    2.0x | open
+  ExGetXConfigSetting                      | abi    |      4.24 |     2.57 |     0.20 |     2.57 |        61% |     2.4x |    1.5x | open
+  ExGetXConfigSetting                      | direct |      3.48 |     2.38 |     0.20 |     2.38 |        68% |     2.6x |    1.8x | open
+  RtlTimeToTimeFields                      | abi    |     16.84 |     2.58 |     6.04 |     6.04 |        36% |     2.2x |    0.8x | open
+  RtlTimeToTimeFields                      | direct |     16.64 |     2.38 |     6.04 |     6.04 |        36% |     2.2x |    0.8x | open
+  RtlTimeFieldsToTime                      | abi    |      8.60 |     2.58 |     3.62 |     3.62 |        42% |     2.5x |    1.0x | open
+  RtlTimeFieldsToTime                      | direct |      8.05 |     2.40 |     3.62 |     3.62 |        45% |     2.5x |    1.1x | open
+  RtlCompareStringN                        | abi    |     20.60 |     2.61 |     0.25 |     2.61 |        13% |     2.5x |    0.3x | open
+  RtlCompareStringN                        | direct |     23.80 |     2.38 |     0.25 |     2.38 |        10% |     2.7x |    0.3x | open
+  RtlFillMemoryUlong                       | abi    |     21.11 |     2.58 |     0.81 |     2.58 |        12% |     1.8x |    0.2x | open
+  RtlFillMemoryUlong                       | direct |     21.36 |     2.45 |     0.81 |     2.45 |        11% |     1.9x |    0.2x | open
+  RtlMultiByteToUnicodeN                   | abi    |     27.11 |     2.67 |     0.38 |     2.67 |        10% |     2.2x |    0.2x | open
+  RtlMultiByteToUnicodeN                   | direct |     26.55 |     2.41 |     0.38 |     2.41 |         9% |     2.4x |    0.2x | open
+  RtlUnicodeToMultiByteN                   | abi    |     31.54 |     2.89 |     0.38 |     2.89 |         9% |     2.5x |    0.2x | open
+  RtlUnicodeToMultiByteN                   | direct |     51.73 |     2.75 |     0.38 |     2.75 |         5% |     2.7x |    0.1x | open
+  RtlUpcaseUnicodeChar                     | abi    |      3.37 |     2.58 |     0.00 |     2.58 |        77% |    26.3x |   20.1x | limit
+  RtlUpcaseUnicodeChar                     | direct |      2.77 |     2.38 |     0.00 |     2.38 |        86% |    28.5x |   24.4x | limit
+  RtlComputeCrc32                          | abi    |    400.18 |     3.35 |     6.04 |     6.04 |         2% |    64.8x |    1.0x | open
+  RtlComputeCrc32                          | direct |    397.17 |     2.40 |     6.04 |     6.04 |         2% |    64.8x |    1.0x | open
+  KeQuerySystemTime                        | abi    |     20.20 |     2.58 |    18.82 |    18.82 |        93% |     1.3x |    1.3x | limit
+  KeQuerySystemTime                        | direct |     19.80 |     2.38 |    18.82 |    18.82 |        95% |     1.3x |    1.3x | limit
+  KeSetEvent                               | abi    |     13.12 |     2.67 |     1.66 |     2.67 |        20% |    77.4x |   15.7x | open
+  KeSetEvent                               | direct |     13.31 |     2.44 |     1.66 |     2.44 |        18% |    84.7x |   15.5x | open
+  KeResetEvent                             | abi    |     10.90 |     2.60 |     1.66 |     2.60 |        24% |    92.7x |   22.1x | open
+  KeResetEvent                             | direct |     10.66 |     2.40 |     1.66 |     2.40 |        23% |   100.2x |   22.6x | open
+  KeWaitForSingleObject                    | abi    |     36.64 |     2.60 |     1.66 |     2.60 |         7% |    99.2x |    7.0x | open
+  KeWaitForSingleObject                    | direct |     32.73 |     2.40 |     1.66 |     2.40 |         7% |   107.7x |    7.9x | open
+  NtWaitForSingleObjectEx                  | abi    |     58.59 |     2.62 |     1.66 |     2.62 |         4% |    95.7x |    4.3x | open
+  NtWaitForSingleObjectEx                  | direct |     55.68 |     2.40 |     1.66 |     2.40 |         4% |   104.8x |    4.5x | open
+  NtSetEvent                               | abi    |     14.52 |     2.67 |     1.66 |     2.67 |        18% |    74.9x |   13.7x | open
+  NtSetEvent                               | direct |     14.15 |     2.48 |     1.66 |     2.48 |        17% |    80.7x |   14.1x | open
+  NtClearEvent                             | abi    |     10.97 |     2.65 |     1.66 |     2.65 |        24% |    88.3x |   21.3x | open
+  NtClearEvent                             | direct |     10.00 |     2.45 |     1.66 |     2.45 |        25% |    95.5x |   23.4x | open
+  NtPulseEvent                             | abi    |     11.61 |     2.58 |     1.66 |     2.58 |        22% |    92.5x |   20.5x | open
+  NtPulseEvent                             | direct |     10.71 |     2.45 |     1.66 |     2.45 |        23% |    97.3x |   22.2x | open
+sys_kernel_bench: 50 calls, 0 answering differently

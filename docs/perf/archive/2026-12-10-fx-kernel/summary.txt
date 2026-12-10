@@ -1,0 +1,63 @@
+﻿call | original | any360 abi | direct | bound | pct | ceiling | speed | verdicts(abi) 
+KeTlsGetValue                                  5.9     3.8     2.8   2.58   68%      2.3x     1.6x open,open,open | limit,limit,limit
+KeTlsSetValue                                  8.5     3.6     2.8   2.58   72%      3.3x     2.4x open,open,open | limit,limit,limit
+KeTlsAlloc                                    22.4     4.9     3.8   2.58   53%      8.7x     4.6x open,open,open | open,open,open
+KeTlsFree                                     85.0     4.2     3.2   2.58   61%     32.9x    20.2x open,open,open | open,open,limit
+RtlEnterCriticalSection                        5.8     4.5     4.2   2.77   62%      2.1x     1.3x open,open,open | open,open,open
+RtlLeaveCriticalSection                        3.7     3.2     3.0   2.77   87%      1.3x     1.2x limit,limit,limit | limit,limit,limit
+RtlTryEnterCriticalSection                     4.7     4.3     3.6   2.77   64%      1.7x     1.1x open,open,open | open,open,limit
+RtlInitializeCriticalSection                   4.2     3.4     3.2   2.58   76%      1.6x     1.2x limit,limit,limit | open,open,limit
+RtlInitializeCriticalSectionAndSpinCount       2.6     4.0     3.2   2.58   64%      1.0x     0.7x open,open,open | open,open,open
+KeReleaseSpinLockFromRaisedIrql                3.4     2.8     2.6   2.58   92%      1.3x     1.2x limit,limit,limit | limit,limit,limit
+KeAcquireSpinLockAtRaisedIrql                  4.0     3.6     2.6   2.57   71%      1.6x     1.1x open,open,open | limit,limit,limit
+KeTryToAcquireSpinLockAtRaisedIrql             4.0     3.8     2.8   2.58   68%      1.6x     1.1x open,open,open | limit,limit,limit
+KfAcquireSpinLock                              8.7     4.5     3.5   2.77   62%      3.1x     1.9x open,open,open | open,open,limit
+KfReleaseSpinLock                              5.7     3.2     2.8   2.57   80%      2.2x     1.8x limit,limit,limit | limit,limit,limit
+KfLowerIrql                                    4.8     2.8     2.6   2.58   92%      1.9x     1.7x limit,limit,limit | limit,limit,limit
+KfRaiseIrql                                    4.8     3.8     2.8   2.58   68%      1.9x     1.3x open,open,open | limit,limit,limit
+KeRaiseIrqlToDpcLevel                          4.8     3.4     2.6   2.57   76%      1.9x     1.4x limit,limit,open | limit,limit,limit
+KeGetCurrentProcessType                        7.5     3.8     2.8   2.58   68%      2.9x     2.0x open,open,open | limit,limit,limit
+KeSetCurrentProcessType                        7.5     3.2     3.0   2.57   80%      2.9x     2.3x limit,limit,limit | limit,limit,limit
+KeEnterCriticalRegion                          5.2     3.0     2.8   2.58   86%      2.0x     1.7x limit,limit,limit | limit,limit,limit
+KeLeaveCriticalRegion                          5.0     3.0     2.8   2.58   86%      1.9x     1.7x limit,limit,limit | limit,limit,limit
+KeQueryPerformanceFrequency                    3.0     3.4     2.6   2.58   76%      1.2x     0.9x limit,limit,limit | limit,limit,limit
+ExTryToAcquireReadWriteLockExclusive          10.3     5.8     4.7   3.37   58%      3.1x     1.8x open,open,open | open,open,open
+ExTryToAcquireReadWriteLockShared              9.9     5.9     5.2   3.21   54%      3.1x     1.7x open,open,open | open,open,open
+ExAcquireReadWriteLockExclusive                9.5     6.0     5.1   3.21   54%      3.0x     1.6x open,open,open | open,open,open
+ExAcquireReadWriteLockShared                   9.7     5.8     5.5   3.21   55%      3.0x     1.7x open,open,open | open,open,open
+ExReleaseReadWriteLock                         9.7     5.5     5.2   3.21   58%      3.0x     1.8x open,open,open | open,open,open
+InterlockedPushEntrySList                      7.5     8.3     8.6   2.77   33%      2.7x     0.9x open,open,open | open,open,open
+InterlockedPopEntrySList                       7.6     9.1     9.1   2.77   30%      2.7x     0.8x open,open,open | open,open,open
+InterlockedFlushSList                          5.7     4.8     4.8   2.77   58%      2.1x     1.2x open,open,open | open,open,open
+RtlInitAnsiString                              6.9     5.6     6.1   2.58   46%      2.7x     1.2x open,open,open | open,open,open
+RtlInitUnicodeString                          10.1    18.0    18.2   2.58   14%      3.9x     0.6x open,open,open | open,open,open
+RtlNtStatusToDosError                          8.8     5.3     4.8   2.58   49%      3.4x     1.7x open,open,open | open,open,open
+ExGetXConfigSetting                            5.9     4.2     3.4   2.57   61%      2.3x     1.4x open,open,open | open,open,open
+RtlTimeToTimeFields                           13.5    16.8    16.6   5.99   36%      2.3x     0.8x open,open,open | open,open,open
+RtlTimeFieldsToTime                            8.9     8.7     8.1   3.59   41%      2.5x     1.0x open,open,open | open,open,open
+RtlCompareStringN                              6.4    20.6    24.2   2.58   13%      2.5x     0.3x open,open,open | open,open,open
+RtlFillMemoryUlong                             4.6    21.1    22.0   2.58   12%      1.8x     0.2x open,open,open | open,open,open
+RtlMultiByteToUnicodeN                         5.8    27.1    26.6   2.67   10%      2.2x     0.2x open,open,open | open,open,open
+RtlUnicodeToMultiByteN                         7.1    31.3    29.6   2.83    9%      2.5x     0.2x open,open,open | open,open,open
+RtlUpcaseUnicodeChar                          67.7     3.4     2.8   2.61   77%     25.9x    19.9x limit,limit,limit | limit,limit,limit
+RtlComputeCrc32                              391.7   393.2   394.9   5.99    2%     65.4x     1.0x open,open,open | open,open,open
+KeQuerySystemTime                             25.4    20.2    19.8  18.82   93%      1.3x     1.3x limit,limit,limit | limit,limit,limit
+KeSetEvent                                   206.2    13.6    13.3   2.67   20%     77.2x    15.2x open,open,open | open,open,open
+KeResetEvent                                 240.6    10.9    10.2   2.57   24%     93.6x    22.1x open,open,open | open,open,open
+KeWaitForSingleObject                        259.5    36.6    33.3   2.60    7%     99.8x     7.1x open,open,open | open,open,open
+NtWaitForSingleObjectEx                      254.2    59.3    55.7   2.62    4%     97.0x     4.3x open,open,open | open,open,open
+NtSetEvent                                   201.0    15.7    14.2   2.65   17%     75.8x    12.8x open,open,open | open,open,open
+NtClearEvent                                 234.1    11.1    10.3   2.58   23%     90.7x    21.1x open,open,open | open,open,open
+NtPulseEvent                                 238.3    11.6    10.7   2.58   22%     92.4x    20.5x open,open,open | open,open,open
+{'open': 38, 'limit': 12}
+A/B NT rows (median of 5, abi / direct):
+  RtlNtStatusToDosError        abi    before   6.86 after   6.57   1.04x
+  RtlNtStatusToDosError        direct before   5.95 after   5.95   1.00x
+  NtWaitForSingleObjectEx      abi    before  68.41 after  59.62   1.15x
+  NtWaitForSingleObjectEx      direct before  63.77 after  55.28   1.15x
+  NtSetEvent                   abi    before  23.66 after  17.64   1.34x
+  NtSetEvent                   direct before  23.10 after  14.55   1.59x
+  NtClearEvent                 abi    before  18.65 after  11.32   1.65x
+  NtClearEvent                 direct before  17.71 after  10.56   1.68x
+  NtPulseEvent                 abi    before  32.48 after  11.45   2.84x
+  NtPulseEvent                 direct before  31.71 after  10.96   2.89x

@@ -1,0 +1,22 @@
+sys_kernel_bench: xboxkrnl calls with the reference kernel running (tool mode, a guest thread), ns a call (fastest of 5 runs of 20000 calls); original = the reference runtime's __imp__; speed = original / Any360
+host: cycle 0.205 ns (4.88 GHz), locked compare-and-swap 1.62 ns
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  RtlNtStatusToDosError                    | checking  RtlNtStatusToDosError                    |        9.0 |        6.5       0.0    0.00 |      1.4x
+  NtWaitForSingleObjectEx                  | checking  NtWaitForSingleObjectEx                  |      262.9 |       60.2       0.0    0.00 |      4.4x
+  NtSetEvent                               | checking  NtSetEvent                               |      207.5 |       20.4       0.0    0.00 |     10.2x
+  NtClearEvent                             | checking  NtClearEvent                             |      236.1 |       11.4       0.0    0.00 |     20.6x
+  NtPulseEvent                             | checking  NtPulseEvent                             |      242.2 |       11.4       0.0    0.00 |     21.2x
+
+bounds: bound = max(floor, essential accesses at the issue rates, locked RMWs x 1.62 ns, the host operation it needs timed bare); % of bound = bound / measured; ceiling = original / bound (the most any implementation gains here)
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  RtlNtStatusToDosError                    | abi    |      6.46 |     2.42 |     0.07 |     2.42 |        38% |     3.7x |    1.4x | open
+  RtlNtStatusToDosError                    | direct |      5.95 |     2.46 |     0.07 |     2.46 |        41% |     3.7x |    1.5x | open
+  NtWaitForSingleObjectEx                  | abi    |     60.16 |     2.60 |     0.27 |     2.60 |         4% |   101.1x |    4.4x | open
+  NtWaitForSingleObjectEx                  | direct |     55.30 |     2.46 |     0.27 |     2.46 |         4% |   106.9x |    4.8x | open
+  NtSetEvent                               | abi    |     20.39 |     2.51 |     0.27 |     2.51 |        12% |    82.7x |   10.2x | open
+  NtSetEvent                               | direct |     19.57 |     2.50 |     0.27 |     2.50 |        13% |    83.0x |   10.6x | open
+  NtClearEvent                             | abi    |     11.44 |     2.45 |     0.27 |     2.45 |        21% |    96.4x |   20.6x | open
+  NtClearEvent                             | direct |     10.65 |     2.46 |     0.27 |     2.46 |        23% |    96.0x |   22.2x | open
+  NtPulseEvent                             | abi    |     11.45 |     2.42 |     0.27 |     2.42 |        21% |    99.9x |   21.2x | open
+  NtPulseEvent                             | direct |     10.79 |     2.42 |     0.27 |     2.42 |        22% |    99.9x |   22.4x | open
+sys_kernel_bench: 5 calls, 0 answering differently
