@@ -12,6 +12,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -209,6 +210,12 @@ class ObjectManager {
 
   std::deque<Entry> entries_;  // a deque: an Entry* stays valid while others are added (under lifetime_mutex_)
   size_t first_free_ = 0;      // no closed slot below this index (AddHandle reuses the lowest)
+  // Each handle's object (0 when closed), read by Lookup with no lock and written under lifetime_mutex_. In chunks of
+  // kSlotChunk handles made on first use and kept until the manager goes, so a reader never sees one freed.
+  static constexpr uint32_t kSlotChunk = 1024;
+  std::atomic<std::atomic<uint32_t>*> slot_chunks_[0x100000 / 4 / kSlotChunk] = {};
+  std::unique_ptr<std::atomic<uint32_t>[]> slot_storage_[0x100000 / 4 / kSlotChunk];
+  void SetSlot(size_t index, uint32_t object);
   // The bookkeeping of every object, in flat tables that allocate only when they grow (a title's create / close
   // cycle touches no host heap once they reach their working size; under lifetime_mutex_).
   U32Map open_handles_{256};  // object -> its open handles (Release and Closed look here, not through the table)

@@ -244,4 +244,19 @@ if(ANY360_REFERENCE_SDK)
     else()
         target_link_libraries(xam_abi_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
     endif()
+
+    # The xboxkrnl calls timed against the reference with its kernel running, with their lower bounds.
+    add_executable(sys_kernel_bench tests/sys_kernel_bench.cpp)
+    target_include_directories(sys_kernel_bench PRIVATE tests)
+    target_compile_options(sys_kernel_bench PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_kernel_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+        foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+            add_custom_command(TARGET sys_kernel_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                               "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:sys_kernel_bench>")
+        endforeach()
+    else()
+        target_link_libraries(sys_kernel_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
 endif()

@@ -6,6 +6,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
 - host_abi_bench_run*.txt: a title's call paths (a translated import call, a system call override) against the
   reference's path for the same call;
 - sys_step12_bench_run*.txt: a system call against what the host offers for the same work;
+- sys_kernel_bench_run*.txt (and any *_run*.txt with a bounds table): a call through the ABI and without it, against
+  the original, with its lower bound on this host, the share of it reached and the verdict (100x, limit, open);
 - D3D_PERF.md: a D3D native against the title's own function;
 - cpu_e2e_bench_run*.txt, cpu_e2e_bench_<title>_run*.txt: a title's functions translated by Any360 against the
   reference runtime's recompilation (the set's total a call of each function).
@@ -42,6 +44,30 @@ def abi_rows(path):
             name, original, ns, size, allocs, _ = m.groups()
             yield (name.strip(), 'through the ABI'), {'ns': float(ns), 'bytes': float(size), 'allocs': float(allocs),
                                                       'versus': 'original', 'versus_ns': float(original)}
+
+
+BOUND_ROW = re.compile(rf'^  (.+?)\s+\|\s+(abi|direct)\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+\|\s+'
+                       rf'{NUMBER}\s+\|\s+{NUMBER}%\s+\|\s+{NUMBER}x\s+\|\s+{NUMBER}x\s+\|\s+(\S+)\s*$')
+
+
+def bound_rows(path):
+    rows = dict(abi_rows(path))
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        m = BOUND_ROW.match(line)
+        if not m:
+            continue
+        name, side, measured, _, _, bound, share, _, speed, verdict = m.groups()
+        name = name.strip()
+        bound_fields = {'bound_ns': float(bound), 'share': float(share), 'verdict': verdict}
+        if side == 'abi' and (name, 'through the ABI') in rows:
+            rows[(name, 'through the ABI')].update(bound_fields)
+        elif side == 'direct':
+            original = float(speed) * float(measured)
+            abi = rows.get((name, 'through the ABI'))
+            rows[(name, 'without the ABI')] = dict(
+                {'ns': float(measured), 'bytes': abi['bytes'] if abi else 0.0, 'allocs': abi['allocs'] if abi else 0.0,
+                 'versus': 'original', 'versus_ns': abi['versus_ns'] if abi else original}, **bound_fields)
+    yield from rows.items()
 
 
 def host_rows(path):
@@ -158,7 +184,8 @@ def crt_limit_rows(path):
 
 SOURCES = [('host_abi_bench_run*.txt', glue_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
-           ('xdk_crt_limit_bench*.txt', crt_limit_rows)]
+           ('xdk_crt_limit_bench*.txt', crt_limit_rows),
+           ('sys_kernel_bench_run*.txt', bound_rows)]
 
 
 def limit_rows(path):

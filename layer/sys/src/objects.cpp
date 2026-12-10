@@ -61,6 +61,7 @@ void ObjectManager::Reset() {
   std::lock_guard dispatcher(dispatcher_mutex_);
   const char* verify = std::getenv("ANY360_VERIFY_OBJECT_HINTS");
   verify_hints_ = verify && *verify && *verify != '0';
+  for (size_t i = 0; i < entries_.size(); ++i) SetSlot(i, 0);
   entries_.clear();
   first_free_ = 0;
   open_handles_.Clear();
@@ -128,6 +129,7 @@ void ObjectManager::ReferenceObject(uint32_t object) {
 
 void ObjectManager::HandleClosed(uint32_t handle, Entry& e) {
   e.open = false;
+  SetSlot((handle - handle_base_) / 4, 0);
   first_free_ = std::min<size_t>(first_free_, (handle - handle_base_) / 4);
   if (uint32_t* count = open_handles_.Find(e.object); count && --*count == 0) open_handles_.Erase(e.object);
 }
@@ -186,11 +188,13 @@ uint32_t ObjectManager::AddHandle(uint32_t object, const std::string& name) {
       entries_[i].object = object;
       entries_[i].open = true;
       entries_[i].name = name;
+      SetSlot(i, object);
       first_free_ = i + 1;
       return handle_base_ + uint32_t(i) * 4;
     }
   }
   entries_.push_back({object, true, name});
+  SetSlot(entries_.size() - 1, object);
   first_free_ = entries_.size();
   return handle_base_ + uint32_t(entries_.size() - 1) * 4;
 }
@@ -223,9 +227,24 @@ std::string ObjectManager::NameOf(Guest g, uint32_t attributes) const {
   return std::string(reinterpret_cast<const char*>(g.host(pointer)), length);
 }
 
+void ObjectManager::SetSlot(size_t index, uint32_t object) {
+  const size_t chunk = index / kSlotChunk;
+  std::atomic<uint32_t>* slots = slot_chunks_[chunk].load(std::memory_order_relaxed);
+  if (!slots) {
+    if (!object) return;
+    slot_storage_[chunk] = std::make_unique<std::atomic<uint32_t>[]>(kSlotChunk);
+    slots = slot_storage_[chunk].get();
+    slot_chunks_[chunk].store(slots, std::memory_order_release);
+  }
+  slots[index % kSlotChunk].store(object, std::memory_order_release);
+}
+
 uint32_t ObjectManager::Lookup(uint32_t handle) {
-  const Entry* e = Find(handle);
-  return e ? e->object : 0;
+  const uint32_t offset = handle - handle_base_;
+  if (offset >= kHandleRange || (offset & 3)) return 0;
+  const uint32_t index = offset / 4;
+  const std::atomic<uint32_t>* slots = slot_chunks_[index / kSlotChunk].load(std::memory_order_acquire);
+  return slots ? slots[index % kSlotChunk].load(std::memory_order_acquire) : 0;
 }
 
 // --- dispatcher routines ---------------------------------------------------------------------------------------
@@ -421,50 +440,50 @@ uint32_t ObjectManager::NtSetEvent(Guest g, uint32_t handle, uint32_t previous_o
     if (previous_out) g.Store32(previous_out, 0);
     return foreign_.set_event(handle);
   }
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
-  const uint32_t previous = SetEvent(g, e->object);
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
+  const uint32_t previous = SetEvent(g, object);
   if (previous_out) g.Store32(previous_out, previous);
   return kStatusSuccess;
 }
 
 uint32_t ObjectManager::NtPulseEvent(Guest g, uint32_t handle, uint32_t previous_out) {
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
-  const uint32_t previous = PulseEvent(g, e->object);
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
+  const uint32_t previous = PulseEvent(g, object);
   if (previous_out) g.Store32(previous_out, previous);
   return kStatusSuccess;
 }
 
 uint32_t ObjectManager::NtClearEvent(Guest g, uint32_t handle) {
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
-  ResetEvent(g, e->object);
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
+  ResetEvent(g, object);
   return kStatusSuccess;
 }
 
 uint32_t ObjectManager::NtQueryEvent(Guest g, uint32_t handle, uint32_t out) {
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
-  g.Store32(out, g.Load8(e->object + kHeaderType));
-  g.Store32(out + 4, g.Load32(e->object + kHeaderSignalState));
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
+  g.Store32(out, g.Load8(object + kHeaderType));
+  g.Store32(out + 4, g.Load32(object + kHeaderSignalState));
   return kStatusSuccess;
 }
 
 uint32_t ObjectManager::NtReleaseSemaphore(Guest g, uint32_t handle, uint32_t count, uint32_t previous_out) {
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
   uint32_t status;
-  const uint32_t previous = ReleaseSemaphore(g, e->object, count, status);
+  const uint32_t previous = ReleaseSemaphore(g, object, count, status);
   if (previous_out) g.Store32(previous_out, previous);
   return status;
 }
 
 uint32_t ObjectManager::NtReleaseMutant(Guest g, uint32_t handle, uint32_t thread) {
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
   uint32_t status;
-  ReleaseMutant(g, e->object, thread, status);
+  ReleaseMutant(g, object, thread, status);
   return status;
 }
 
@@ -486,30 +505,30 @@ uint32_t ObjectManager::CreateTimer(Guest g, uint32_t handle_out, uint32_t attri
 
 uint32_t ObjectManager::NtSetTimerEx(Guest g, uint32_t handle, uint32_t due_time_ptr, uint32_t routine, uint32_t context,
                                     uint32_t thread, uint32_t period_ms, uint32_t previous_out) {
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
   if (!due_time_ptr) return kStatusInvalidParameter;
-  ClearHint(e->object);  // a timer's state: the full close path (taken before the dispatcher lock, in lock order)
+  ClearHint(object);  // a timer's state: the full close path (taken before the dispatcher lock, in lock order)
   {
     std::lock_guard lock(dispatcher_mutex_);
     if (routine) {
-      timer_apcs_[e->object] = {thread, routine, context};
+      timer_apcs_[object] = {thread, routine, context};
     } else {
-      timer_apcs_.erase(e->object);
+      timer_apcs_.erase(object);
     }
   }
-  const uint32_t previous = SetTimer(g, e->object, int64_t(g.Load64(due_time_ptr)), period_ms);
+  const uint32_t previous = SetTimer(g, object, int64_t(g.Load64(due_time_ptr)), period_ms);
   if (previous_out) g.Store32(previous_out, previous);
   return kStatusSuccess;
 }
 
 uint32_t ObjectManager::NtCancelTimer(Guest g, uint32_t handle, uint32_t current_state_out) {
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
-  const uint8_t type = g.Load8(e->object + kHeaderType);
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
+  const uint8_t type = g.Load8(object + kHeaderType);
   if (type != kNotificationTimer && type != kSynchronizationTimer) return kStatusObjectTypeMismatch;
-  CancelTimer(g, e->object);
-  if (current_state_out) g.Store8(current_state_out, g.Load32(e->object + kHeaderSignalState) != 0);
+  CancelTimer(g, object);
+  if (current_state_out) g.Store8(current_state_out, g.Load32(object + kHeaderSignalState) != 0);
   return kStatusSuccess;
 }
 
@@ -575,10 +594,10 @@ uint32_t ObjectManager::ReferenceObjectByHandle(Guest g, uint32_t handle, uint32
     if (object_out) g.Store32(object_out, thread);
     return kStatusSuccess;
   }
-  Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
-  ReferenceObject(e->object);
-  if (object_out) g.Store32(object_out, e->object);
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
+  ReferenceObject(object);
+  if (object_out) g.Store32(object_out, object);
   return kStatusSuccess;
 }
 
@@ -881,9 +900,8 @@ uint32_t ObjectManager::WaitForHandles(Guest g, uint32_t count, uint32_t handles
                                        const int64_t* timeout, bool alertable) {
   std::vector<uint32_t> objects(count);
   for (uint32_t i = 0; i < count; ++i) {
-    const Entry* e = Find(g.Load32(handles + 4 * i));
-    if (!e) return kStatusInvalidParameter;
-    objects[i] = e->object;
+    objects[i] = Lookup(g.Load32(handles + 4 * i));
+    if (!objects[i]) return kStatusInvalidParameter;
   }
   for (const uint32_t object : objects) ReferenceObject(object);
   const uint32_t status = WaitForObjects(g, count, objects.data(), wait_type, thread, timeout, alertable);
@@ -928,10 +946,9 @@ uint32_t ObjectManager::WaitForObject(Guest g, uint32_t object, uint32_t thread,
 }
 
 uint32_t ObjectManager::WaitForHandle(Guest g, uint32_t handle, uint32_t thread, const int64_t* timeout, bool alertable) {
-  const Entry* e = Find(handle);
-  if (!e) return kStatusInvalidHandle;
+  const uint32_t object = Lookup(handle);
+  if (!object) return kStatusInvalidHandle;
   // The wait keeps the object alive should its handle be closed meanwhile, as the kernel's wait does.
-  const uint32_t object = e->object;
   ReferenceObject(object);
   const uint32_t status = WaitForObject(g, object, thread, timeout, alertable);
   DereferenceObject(g, object);

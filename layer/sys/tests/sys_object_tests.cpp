@@ -213,6 +213,54 @@ void References() {
 }
 
 // Nt-created objects return to the kernel heap once no handle or Ob reference keeps them.
+// The handle table read with no lock: every open handle names its object, closed, misaligned and out-of-range ones
+// name nothing, a reset forgets all, and a reader racing a thread that opens and closes the same slot only ever sees
+// that object or nothing.
+void HandleLookups() {
+  Fresh();
+  const uint32_t object = Objects().AllocateObject(16), other = Objects().AllocateObject(16);
+  std::vector<uint32_t> handles;
+  for (int i = 0; i < 3000; ++i) handles.push_back(Objects().OpenHandle(i & 1 ? other : object));
+  bool named = true;
+  for (int i = 0; i < 3000; ++i) named &= Objects().Lookup(handles[i]) == (i & 1 ? other : object);
+  CHECK(named);
+  CHECK(Objects().Lookup(handles[5] + 1) == 0 && Objects().Lookup(handles[5] + 2) == 0);
+  CHECK(Objects().Lookup(kHandleBase - 4) == 0 && Objects().Lookup(0) == 0 && Objects().Lookup(0xFFFFFFFC) == 0);
+  CHECK(Objects().Lookup(handles.back() + 4) == 0 && Objects().Lookup(kHandleBase + 0x100000) == 0);
+  for (int i = 0; i < 3000; i += 2) CHECK(Objects().Close(handles[i]) == 0);
+  bool closed = true;
+  for (int i = 0; i < 3000; ++i) closed &= Objects().Lookup(handles[i]) == (i & 1 ? other : 0);
+  CHECK(closed);
+  CHECK(Objects().OpenHandle(other) == handles[0] && Objects().Lookup(handles[0]) == other);
+  Objects().Reset();
+  bool forgotten = true;
+  for (const uint32_t h : handles) forgotten &= Objects().Lookup(h) == 0;
+  CHECK(forgotten);
+
+  Fresh();
+  const uint32_t raced = Objects().AllocateObject(16);
+  const uint32_t first = Objects().OpenHandle(raced);
+  CHECK(Objects().Close(first) == 0);
+  std::atomic<bool> stop{false};
+  std::atomic<uint64_t> seen{0}, wrong{0};
+  std::thread reader([&] {
+    while (!stop.load(std::memory_order_relaxed)) {
+      const uint32_t o = Objects().Lookup(first);
+      if (o == raced) seen.fetch_add(1, std::memory_order_relaxed);
+      else if (o) wrong.fetch_add(1, std::memory_order_relaxed);
+    }
+  });
+  bool reused = true;
+  for (int i = 0; i < 200000; ++i) {
+    const uint32_t h = Objects().OpenHandle(raced);
+    reused &= h == first;
+    Objects().Close(h);
+  }
+  stop = true;
+  reader.join();
+  CHECK(reused && wrong == 0);
+}
+
 void Lifetimes() {
   Fresh();
   const uint32_t out = kScratch + 0x200;
@@ -5316,6 +5364,7 @@ int main(int argc, char** argv) {
   LinkConcurrencyTests();
   U32MapTests();
   ObjectBookkeepingTests();
+  HandleLookups();
   PlainObjectTests();
   MountStabilityTests();
   CryptPathTests();
