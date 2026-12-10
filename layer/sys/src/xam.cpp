@@ -161,9 +161,10 @@ void Xam::Notify(uint32_t id, uint32_t param) {
 }
 
 void Xam::OpenSystemUi() {
-  DeliverDueSystemUiClose();
-  Notify(kNotifySystemUi, 1);
   const int64_t now = std::chrono::steady_clock::now().time_since_epoch().count();
+  int64_t due = system_ui_close_at_.load();
+  if (due && now >= due && system_ui_close_at_.compare_exchange_strong(due, 0)) Notify(kNotifySystemUi, 0);
+  Notify(kNotifySystemUi, 1);
   system_ui_close_at_ = std::max<int64_t>(1, now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                                                      system_ui_close_delay_).count());
 }
@@ -1111,8 +1112,8 @@ uint32_t Xam::ContentCreate(Guest g, uint32_t user, uint32_t root_name, uint32_t
       std::filesystem::create_directories(header_path.parent_path(), error);
       std::ofstream(header_path, std::ios::binary | std::ios::trunc)
           .write(reinterpret_cast<const char*>(header.data()), std::streamsize(header.size()));
+      std::filesystem::create_directories(path, error);
     }
-    std::filesystem::create_directories(path, error);
     const std::string root = GuestString(g, root_name, 64);
     Files().Mount("\\Device\\Content\\" + root, path, false);
     Files().Link(root + ":", "\\Device\\Content\\" + root);

@@ -2789,6 +2789,20 @@ void TduTests() {
   CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 4) == kNotifySystemUi && g.Load32(out + 8) == 0);
   CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 0);
   CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 0);
+  // Reopened after the close delay with nothing read in between: the due close comes first, then the open.
+  CHECK(XamState().ShowDeviceSelectorUI(g, out + 12, 0) == 0);
+  std::this_thread::sleep_for(std::chrono::milliseconds(30));
+  CHECK(XamState().ShowDeviceSelectorUI(g, out + 12, 0) == 0);
+  CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 1);
+  CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 0);
+  CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 1);
+  CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 0);
+  std::this_thread::sleep_for(std::chrono::milliseconds(30));
+  CHECK(XamState().NotifyGetNext(g, after_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 0);
+  CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 1);
+  CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 0);
+  CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 1);
+  CHECK(XamState().NotifyGetNext(g, before_ui, kNotifySystemUi, out + 4, out + 8) == 1 && g.Load32(out + 8) == 0);
   XamState().SetSystemUiCloseDelay(std::chrono::milliseconds(100));
   // Content: the license mask, a package's thumbnail.
   CHECK(XamState().ContentGetLicenseMask(g, out, 0) == 0 && g.Load32(out) == 0);

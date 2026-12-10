@@ -55,7 +55,8 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(XamUserCreateStatsEnumerator) X(XGetLanguage) X(XamInputSetState) X(XamEnumerate) X(XamInputGetState)              \
   X(XamInputGetKeystrokeEx) X(XMsgSystemProcessCall) X(XamContentCreateEnumerator) X(XamGetExecutionId)                \
   X(XamUserGetName) X(XamContentGetDeviceState) X(XGetAVPack) X(XamContentGetDeviceData) X(XamUserGetSigninInfo)       \
-  X(NtClose)
+  X(XamShowSigninUI) X(XamShowMarketplaceUI) X(XamShowGamerCardUIForXUID) X(XamShowFriendsUI) X(XamShowMessageBoxUIEx)   \
+  X(XamShowDeviceSelectorUI) X(XamVoiceCreate) X(XamVoiceHeadsetPresent) X(NtClose)
 XAM_CALLS(REFERENCE)
 
 namespace {
@@ -158,6 +159,16 @@ __attribute__((noinline)) void LockUnlock(PPCContext&, uint8_t*) {
   asm volatile("" ::: "memory");
   g_bound_mutex.unlock();
 }
+std::filesystem::path g_package;
+__attribute__((noinline)) void PackageExists(PPCContext& ctx, uint8_t*) {
+  std::error_code error;
+  ctx.r3.u64 = std::filesystem::exists(g_package, error);
+}
+__attribute__((noinline)) void PackageExistsAndCreate(PPCContext& ctx, uint8_t*) {
+  std::error_code error;
+  ctx.r3.u64 = std::filesystem::exists(g_package, error);
+  std::filesystem::create_directories(g_package, error);
+}
 __attribute__((noinline)) void Zero4K(PPCContext& ctx, uint8_t* base) {
   std::memset(base + ctx.r3.u32, 0, 0x1000);
   asm volatile("" ::: "memory");
@@ -221,6 +232,20 @@ void ListenerClose(int side, PPCContext& ctx, uint8_t* base) {
 void ListenerCloseReference(PPCContext& ctx, uint8_t* base) { ListenerClose(0, ctx, base); }
 void ListenerCloseNative(PPCContext& ctx, uint8_t* base) { ListenerClose(1, ctx, base); }
 void NativeClose(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = any360::sys::Objects().Close(ctx.r3.u32); }
+Function g_session[2], g_content_open, g_content_close;
+uint32_t g_root = 0;
+void SessionClose(int side, PPCContext& ctx, uint8_t* base) {
+  g_session[side](ctx, base);
+  ctx.r3.u64 = Load32(g_pair_out);
+  g_close[side](ctx, base);
+}
+void SessionCloseReference(PPCContext& ctx, uint8_t* base) { SessionClose(0, ctx, base); }
+void SessionCloseNative(PPCContext& ctx, uint8_t* base) { SessionClose(1, ctx, base); }
+void ContentOpenCloseNative(PPCContext& ctx, uint8_t* base) {
+  g_content_open(ctx, base);
+  ctx.r3.u64 = g_root, ctx.r4.u64 = 0;
+  g_content_close(ctx, base);
+}
 
 std::atomic<int> g_done{-1};
 
@@ -284,6 +309,18 @@ void Entry(PPCContext& entry, uint8_t* base) {
   g_listener[0] = __imp__XamNotifyCreateListener, g_close[0] = __imp__NtClose;
   g_listener[1] = Native("XamNotifyCreateListener"), g_close[1] = NativeClose;
   g_pair_out = g_side + 0x20;
+  g_session[0] = __imp__XamSessionCreateHandle, g_session[1] = Native("XamSessionCreateHandle");
+  g_content_open = Native("XamContentCreateEx"), g_content_close = Native("XamContentClose");
+  // A saved game Any360's side opens (the reference's content calls fault in tool mode): root name "bench", XCONTENT_DATA (device, type, display name, file name), made once.
+  g_root = g_in + 0x100;
+  const uint32_t content = g_in + 0x200;
+  std::memcpy(base + g_root, "bench", 6);
+  Store32(content, 1), Store32(content + 4, 1);
+  std::memcpy(base + content + 0x108, "bench", 6);
+  std::printf("xam_abi_bench: content open always: %X\n",
+              uint32_t(Call(g_content_open, Args({0, g_root, content, 4, g_side + 0x30, 0, 0, 0}, {0}))));
+  Call(g_content_close, Args({g_root, 0}));
+  g_package = any360::sys::XamState().title().content_root / "00000001" / "bench";
 
   std::vector<Row> rows;
 auto add = [&](const char* name, Function reference, Function native, const Arguments& args) {
@@ -304,6 +341,8 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   add("(bound: clock read)", ClockRead, ClockRead, Args({}));
   add("(bound: lock + unlock)", LockUnlock, LockUnlock, Args({}));
   add("(bound: zero 4 KB)", Zero4K, Zero4K, Args({g_side + 0x1000}));
+  add("(bound: package exists)", PackageExists, PackageExists, Args({}));
+  add("(bound: exists + create folder)", PackageExistsAndCreate, PackageExistsAndCreate, Args({}));
   ROW(XMsgStartIORequest, {0xFB, 0x58001, 0, g_in + 0x80, 16});
   OWN(XNotifyGetNext, Args({listener[0], 0, g_out, g_out + 4}), Args({listener[1], 0, g_out, g_out + 4}));
   own("XamAlloc + XamFree", AllocFreeReference, AllocFreeNative, Args({0, 64, g_pair_out}), Args({0, 64, g_pair_out}));
@@ -341,6 +380,18 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   ROW(XGetAVPack, {});
   ROW(XamContentGetDeviceData, {1, g_out});
   ROW(XamUserGetSigninInfo, {0, 1, g_out});
+  add("XamSessionCreateHandle + NtClose", SessionCloseReference, SessionCloseNative, Args({g_pair_out}));
+  ROW(XamShowSigninUI, {1, 0});
+  ROW(XamShowMarketplaceUI, {0, 0, 0, 0});
+  ROW(XamShowGamerCardUIForXUID, {0, 0xE000000000000002ull});
+  ROW(XamShowFriendsUI, {0});
+  ROW(XamShowMessageBoxUIEx, {0, 0, 0, 0, 0, 0, 0, g_out}, {0});
+  ROW(XamShowDeviceSelectorUI, {0, 1, 0, 0, g_out, g_out + 0x100});
+  ROW(XamVoiceCreate, {0, 0, g_out});
+  ROW(XamVoiceHeadsetPresent, {0});
+  own("XamContentCreateEx + XamContentClose", nullptr, ContentOpenCloseNative, Args({0, g_root, content, 3, g_out, 0, 0, 0}, {0}),
+      Args({0, g_root, content, 3, g_out, 0, 0, 0}, {0}));
+  NATIVE_ONLY(XamContentGetCreator, Args({0, content, g_out, g_out + 8, 0}));
 #undef ROW
 #undef OWN
 
@@ -359,8 +410,15 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
     if (g_only && row.name.find(g_only) == std::string::npos && row.name[0] != '(') continue;
     std::fprintf(stderr, "row %s\n", row.name.c_str());
     const std::string check = Check(row);
-    const Measure original = row.reference ? Time(row.reference, row.args, row.calls, false) : Measure{};
-    const Measure native = Time(row.native, row.own_args ? row.native_args : row.args, row.calls, true);
+    const Arguments& native_args = row.own_args ? row.native_args : row.args;
+    auto calls_for = [&](Function f, const Arguments& args) {
+      const auto start = std::chrono::steady_clock::now();
+      Call(f, args);
+      const double probe = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
+      return uint32_t(std::clamp(2e7 / std::max(probe, 1.0), 4.0, double(row.calls)));
+    };
+    const Measure original = row.reference ? Time(row.reference, row.args, calls_for(row.reference, row.args), false) : Measure{};
+    const Measure native = Time(row.native, native_args, calls_for(row.native, native_args), true);
     if (row.reference) {
       std::printf("  %-36s | %10.2f | %10.2f %9.1f %7.2f | %8.1fx\n", row.name.c_str(), original.ns, native.ns, native.bytes,
                   native.allocations, original.ns / native.ns);
