@@ -19,8 +19,7 @@
   nothing, and to cancel any object. Every title seen (CoD, Crackdown, Mirror's Edge, The Simpsons, SvR2009) passes
   r4 = 0, so the width of the out-parameter is not visible from them: it follows the kernel.
 
-**Build measured:** Any360 sys-todo branch rebased on 50d56e1 (0.1.6xx, the version the push gives is in the commit).
-Cores 8-13 (mask 3F00), under the machine lock.
+**Build measured:** Any360 0.1.624 (07edc0b, sys-todo rebased on abfe41c). Cores 8-13 (mask 3F00), under the machine lock. Whole suite green on that build.
 
 **Tests:** `sys_object_tests` (cancel of a signalled and an armed timer: the state byte, the three bytes after it
 untouched; a non-timer handle; handle 0), `sys_adapter_tests` (Rmc status, request 9, null request; Curl returns and
@@ -28,18 +27,18 @@ memory untouched), `sys_io_tests` (RtlCompareMemoryUlong against a kernel model 
 random alignment, lengths with a tail that is no multiple of four, a leading run of 0..65 pattern words and an
 optional word one bit off after it). 131 system calls, 0 failing.
 
-## sys_abi_bench (ns a call, fastest of 5, 3 runs; `results.txt`)
+## sys_abi_bench (ns a call, fastest of 5, 3 runs: `sys_abi_bench_run*.txt`; the word-loop row and the first runs in `results.txt`)
 
 | call | original | Any360 | B/call | allocs | speed |
 |---|---:|---:|---:|---:|---:|
-| RmcDeviceRequest (status) | 68.7-68.9 | 2.2-2.5 | 0 | 0 | 28-31x |
-| CurlOpenTitleBackingFile | 70.3-70.6 | 1.8 | 0 | 0 | 38x |
+| RmcDeviceRequest (status) | 68.6-72.0 | 2.2-2.3 | 0 | 0 | 31-32x |
+| CurlOpenTitleBackingFile | 68.9-71.0 | 1.8-2.0 | 0 | 0 | 34-38x |
 | RtlCompareMemoryUlong (256 bytes equal), word loop | 6.1-7.2 | 16.5-16.8 | 0 | 0 | 0.4x |
-| RtlCompareMemoryUlong (256 bytes equal), 32-byte blocks | 5.8-6.3 | 6.3-6.4 | 0 | 0 | 0.9-1.0x |
-| NtCancelTimer (idle timer; original: no handle) | 5.3 | 20.3-20.8 | 0 | 0 | 0.3x |
+| RtlCompareMemoryUlong (256 bytes equal), 32-byte blocks | 6.0-6.7 | 6.4-6.6 | 0 | 0 | 0.9-1.0x |
+| NtCancelTimer (idle timer; original: no handle) | 5.3-5.4 | 20.8-22.0 | 0 | 0 | 0.2-0.3x |
 
 The original's Rmc and Curl are the reference runtime's stubs: they log and return. The original's NtCancelTimer is
-not on a timer: the reference's NtCreateTimer returns 0 outside its runtime without writing a handle, and its
+not on a timer: the reference's NtCreateTimer returns 0 outside its runtime without writing a handle (calling it in the bench made the process crash at random, 5 runs of 8, so the row passes handle 0), and its
 NtCancelTimer on handle 0 returns STATUS_INVALID_HANDLE (0xC0000008) at once. The Any360 time is a real cancel: the
 handle lookup, the type check and the dispatcher lock around the armed-timer list. No host call does the same work for
 these four; the RtlCompareMemoryUlong row is on par with the original after the block compare.

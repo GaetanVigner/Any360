@@ -1,0 +1,6 @@
+sys_abi_bench 5 <row> (cores 8-13), run 3
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  RmcDeviceRequest (status)            |       72.0 |        2.2       0.0    0.00 |     32.4x
+  CurlOpenTitleBackingFile             |       70.3 |        1.8       0.0    0.00 |     38.1x
+  RtlCompareMemoryUlong (256 bytes equal) |        6.0 |        6.5       0.0    0.00 |      0.9x
+  NtCancelTimer (idle timer; original: no handle) |        5.4 |       20.8       0.0    0.00 |      0.3x
