@@ -1,0 +1,8 @@
+Any360 D3D self-test: 201 cases on a copy of device 40255A80
+Swap packet (PM4)              3000 calls, 170 declined, 0 different; median original 90.0 ns, native 46.3 ns (1.95x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Swap packet (records)          3000 calls, 176 declined, 0 different; median original 71.3 ns, native 42.5 ns (1.68x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Fence (PM4)                    3000 calls, 0 declined, 0 different; median original 30.0 ns, native 11.3 ns (2.66x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Fence (records)                3000 calls, 0 declined, 0 different; median original 30.0 ns, native 11.3 ns (2.66x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Segment end (PM4)              3000 calls, 0 declined, 0 different; median original 20.0 ns, native 11.3 ns (1.78x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Segment end (records)          3000 calls, 0 declined, 0 different; median original 33.8 ns, native 16.3 ns (2.07x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00
+Chain segment                  3000 calls, 0 declined, 0 different; median original 16.3 ns, native 8.8 ns (1.85x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00

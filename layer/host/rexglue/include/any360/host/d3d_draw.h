@@ -2149,7 +2149,8 @@ inline bool SwapPacket(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
     // The fence as the title's bound fence writes it (any360_d3d_records).
     uint32_t words[48];
     const uint32_t second_word = ((At32(d + 11572) >> 23) & 0x7F) | (mode << 8) | quiet;
-    const uint32_t n = as_records ? FenceWords<true>(words, d, 0, rt.swap_word, second_word)
+    const bool fence_records = DrawRecords() && (as_records || !records);
+    const uint32_t n = fence_records ? FenceWords<true>(words, d, 0, rt.swap_word, second_word)
                                      : FenceWords<false>(words, d, 0, rt.swap_word, second_word);
     std::memcpy(m.Host(out.cursor + 4), words, 4 * size_t(n));
     out.cursor += 4 * n;

@@ -1,0 +1,9 @@
+﻿function                  native ns   bound ns   floor ns   bytes  runs
+Chain segment                  3.75       2.88       1.37      28     3
+Fence (PM4)                    6.25       2.14       1.00      28     2
+Fence (records)                6.87       3.38       1.02      36     2
+Segment end (PM4)             10.04       2.99       1.03      52     3
+Swap packet (PM4)             26.45       4.91       1.62     156     5
+Swap packet (records)         30.92      10.72       2.51     168     5
+RingAlloc                      2.55       1.95       1.49       0     0
+host_d3d_ring_bench: 22 checks, 0 failed
