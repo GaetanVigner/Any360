@@ -56,7 +56,9 @@ Titles' full-screen shader passes, listed here and owned elsewhere:
 
 | function | where | cost | owner | status |
 |---|---|---|---|---|
-| Crackdown's full-screen passes F97F (shadows), B3D1 and 9147 | their translated pixel shaders | 7.6 ms/frame on Radeon (the three together) | tessellation (local_03659035) | in progress there |
+| Crackdown's full-screen passes F97F (shadows), B3D1 and 9147 | their translated pixel shaders | city replay 720p, title's 2x MSAA as one sample, Radeon: 2.0, 1.2, 0.9 ms/frame (2 draws each) of 30.5 ms; NVIDIA 0.09, 0.04, 0.02 ms (ANY360_DRAW_TIMING, every draw timed) | n100-gpu (local_03659035) | in progress: their cost is the fetch translation below |
+| Depth resolves of overlapping predicated-tile bands (newest band wins each row) | textures.cpp (depth band compose) | Crackdown city median frame: NVIDIA 1440p 24.9 to 10.2 ms, Radeon 2 cores 720p 56.2 to 46.0 ms | n100-gpu (local_03659035) | done 0.1.606 (docs/perf/archive/2026-12-09-n100-depth-compose) |
+| The title's 2x MSAA drawn as one sample (opt-in, off by default: no edge smoothing) | renderer.cpp: SetGuestMsaaOneSample, CopyViews, views resolve | Crackdown city median frame: Radeon 2 cores 720p 47.0 to 35.7 ms, Radeon 1440p 167.0 to 115.8 ms, NVIDIA 1440p 10.3 to 9.3 ms | n100-gpu (local_03659035) | done 0.1.614, an option (docs/perf/archive/2026-12-09-n100-guest-msaa-one-sample) |
 | MSAA resolves (sample layer copies) | renderer.cpp: ResolveSamples, CopyViews | 5.9 ms/frame on Radeon in Crackdown, up to 84 ms in Split/Second | gfx-hdr-resolves (local_1ec531dc) | in progress there |
 | The Simpsons Game's bloom/blur passes 988E9512ACADBAB9, A5AE89199CFCE1D0, 42444F7176BF2326 (one full-screen draw each) | their translated pixel shaders | Radeon, 2 cores, gameplay: 2.09, 1.21, 0.65 ms/frame since 0.1.615 (3.51, 1.45, 0.89 before); N100: 9.33, 3.85, 2.44 ms before 0.1.615 | simpsons-linux | open: next, a limit proof against their texture taps' bandwidth |
 | The Simpsons Game's F358BCB1A7A70FB5 (28 draws), A22FE0F87A0F048D (38 draws), 81BD4F028234FF53 (165 draws) | their translated pixel shaders | Radeon, 2 cores, gameplay: 0.96, 0.89, 0.59 ms/frame | simpsons-linux | open |
@@ -66,6 +68,7 @@ Shader translation, generic (any title):
 | function | where | cost | owner | status |
 |---|---|---|---|---|
 | Guest control flow with jumps or calls (the program counter switch in a loop); loop-only shaders are structured since 0.1.615 | `SpirvShaderTranslator` (layer/gfx/third_party/xenos_shader) | The Simpsons Game: 26 of its 73 pixel shaders still take the switch; the loop-only ones gave +22% FPS on Radeon (94.9 to 115.5), +4% on NVIDIA, 28.6 to 36.9 FPS on the N100 (one pair) | simpsons-linux | open: structured ifs and calls next |
+| Texture fetch: sign (unsigned, signed, biased, gamma) and dimension (2D, 3D, stacked) read from the fetch constant at run time, each fetch an unsigned and a signed sample in exclusive branches plus per-component sign switches; to be specialized per fetch constant at pipeline creation | `SpirvShaderTranslator` texture fetch (spirv_translator_fetch.cpp), pixel shader modification (renderer.cpp) | Crackdown B3D1: 10 guest fetches, 1412 AMD instructions, 20 samples; F97F: 15 fetches, 3139 instructions, 78 samples (the three passes above, 4.1 ms/frame on Radeon) | n100-gpu (local_03659035) | in progress (after simpsons-linux's structured ifs and calls, or rebased on them) |
 
 ## Data path (owner: opt2)
 
