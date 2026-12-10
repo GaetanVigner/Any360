@@ -141,6 +141,11 @@ target_link_libraries(gfx_texture_watch_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_texture_watch_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_texture_watch_tests COMMAND gfx_texture_watch_tests)
 
+add_executable(gfx_texture_load_tests tests/gfx_texture_load_tests.cpp)
+target_link_libraries(gfx_texture_load_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_texture_load_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_texture_load_tests COMMAND gfx_texture_load_tests)
+
 # The pipeline recipe store (recipe_store.h): its file, the launches and settings it keeps, its bound and pruning.
 add_executable(gfx_recipe_store_tests tests/gfx_recipe_store_tests.cpp)
 target_link_libraries(gfx_recipe_store_tests PRIVATE any360_gfx_vulkan)
@@ -172,3 +177,8 @@ if(WIN32 AND ANY360_SDL3_DIR AND EXISTS "${ANY360_SDL3_DIR}/include/SDL3/SDL.h" 
     add_test(NAME gfx_present_queue_tests COMMAND gfx_present_queue_tests)
     set_tests_properties(gfx_present_queue_tests PROPERTIES SKIP_RETURN_CODE 77)
 endif()
+
+# TextureCache::View's per-draw path and a rewritten texture's upload on a real device (a benchmark, not a test).
+add_executable(gfx_texture_view_bench tests/gfx_texture_view_bench.cpp)
+target_link_libraries(gfx_texture_view_bench PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_texture_view_bench PRIVATE -Wall -Wextra)
