@@ -386,8 +386,12 @@ ANY360_SYS_EXPORT(NtOpenFile) {
   ctx.r3.u64 = Files().CreateFile({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, 0, kOpen, ctx.r7.u32);
 }
 ANY360_SYS_EXPORT(NtReadFile) {
-  // (handle, event, APC routine, APC context, I/O status, buffer, length, offset)
-  ctx.r3.u64 = IoApc(ctx, base, Files().ReadFile({base}, ctx.r3.u32, ctx.r4.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32));
+  // (handle, event, APC routine, APC context, I/O status, buffer, length, offset); a read the I/O threads took completes
+  // there (FileSystem::ReadFileOverlapped).
+  bool queued = false;
+  const uint32_t status = Files().ReadFileOverlapped({base}, ctx.r3.u32, ctx.r4.u32, {ctx.r5.u32, ctx.r6.u32, ThreadOf(ctx, base)},
+                                                     ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32, queued);
+  ctx.r3.u64 = queued ? status : IoApc(ctx, base, status);
 }
 ANY360_SYS_EXPORT(NtWriteFile) {
   ctx.r3.u64 = IoApc(ctx, base, Files().WriteFile({base}, ctx.r3.u32, ctx.r4.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32, ctx.r10.u32));

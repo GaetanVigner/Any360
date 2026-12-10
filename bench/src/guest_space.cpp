@@ -1,6 +1,7 @@
 #include "guest_space.h"
 
 #include <algorithm>
+#include <vector>
 
 #include "any360/gfx/watch_spans.h"
 
@@ -72,6 +73,37 @@ void GuestSpace::Watch(uint32_t begin, uint32_t end, bool span) {
   }
 }
 
+void GuestSpace::BeforeLayerWrite(uint32_t address, uint32_t length) {
+  const uint8_t* host = base_ + address;
+  for (uint8_t* view : views_) {
+    if (host < view || host >= view + kPhysicalBytes) continue;
+    const uint32_t begin = uint32_t(host - view) & ~(kPage - 1);
+    const uint32_t end = std::min<uint32_t>(kPhysicalBytes, (uint32_t(host - view) + length + kPage - 1) & ~(kPage - 1));
+    struct Told {
+      gfx::WatchSpans::Opened opened;
+      uint32_t page;
+    };
+    std::vector<Told> told;
+    {
+      std::lock_guard lock(watch_mutex_);
+      for (uint32_t p = begin; p < end; p += kPage) {
+        if (!watched_->armed(p)) continue;
+        const gfx::WatchSpans::Opened opened = watched_->Write(p);
+        if (!opened.watched) continue;
+        DWORD old;
+        for (uint8_t* v : views_) VirtualProtect(v + opened.begin, opened.end - opened.begin, PAGE_READWRITE, &old);
+        told.push_back({opened, p});
+      }
+    }
+    if (!told.empty()) {
+      layer_writes_.fetch_add(1, std::memory_order_relaxed);
+      if (hook_) {
+        for (const Told& t : told) hook_(t.opened.begin, t.opened.end, t.page, t.opened.exact);
+      }
+    }
+    return;
+  }
+}
 bool GuestSpace::OnFault(uint8_t* address, bool write) {
   if (address >= base_ && address < base_ + kVirtualEnd) {
     uint8_t* chunk = base_ + ((address - base_) & ~uint64_t(kCommitChunk - 1));
