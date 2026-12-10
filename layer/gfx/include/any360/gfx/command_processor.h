@@ -288,7 +288,12 @@ class CommandProcessor : public sys::GpuBackend {
   // LOAD_ALU_CONSTANT and its kin: `dwords` big-endian values from guest memory at `address`.
   void LoadConstants(uint32_t type, uint32_t index, uint32_t address, uint32_t dwords);
   // Registers [first, first + count) inside the file and none the command processor acts on: written as plain values.
-  static bool PlainRun(uint32_t first, uint32_t count);
+  static bool PlainRun(uint32_t first, uint32_t count) {
+    const uint64_t last = uint64_t(first) + count;
+    auto touches = [&](uint32_t lo, uint32_t hi) { return first < hi && lo < last; };
+    return last <= reg::kRegisterCount && !touches(reg::DC_LUT_RW_INDEX, reg::DC_LUT_30_COLOR + 1) &&
+           !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) && !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1);
+  }
   // Ticks of a timed opcode, added by the command processor's thread alone.
   void AddTicks(uint32_t opcode, uint64_t ticks) {
     opcode_ticks_[opcode].store(opcode_ticks_[opcode].load(std::memory_order_relaxed) + ticks, std::memory_order_relaxed);
@@ -395,6 +400,11 @@ class CommandProcessor : public sys::GpuBackend {
   void MarkDirty(uint32_t first, uint32_t count) {
     if (!count) return;
     const uint32_t first_block = first >> 3, last_block = (first + count - 1) >> 3;
+    if (first_block >> 6 == last_block >> 6) {
+      dirty_[first_block >> 6] |= (~0ull >> (63 - (last_block & 63))) & (~0ull << (first_block & 63));
+      dirty_words_ |= 1ull << (first_block >> 6);
+      return;
+    }
     for (uint32_t w = first_block >> 6; w <= last_block >> 6; ++w) {
       const uint32_t lo = w == first_block >> 6 ? first_block & 63 : 0, hi = w == last_block >> 6 ? last_block & 63 : 63;
       dirty_[w] |= (~0ull >> (63 - hi)) & (~0ull << lo);

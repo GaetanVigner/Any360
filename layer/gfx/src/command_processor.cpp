@@ -83,7 +83,7 @@ const bool g_ssse3 = HasSsse3();
 // `n` big-endian words from `source` into `target` in the host's order.
 inline void SwapWords(uint32_t* target, const uint32_t* source, uint32_t n) {
 #if defined(__x86_64__) || defined(_M_X64)
-  if (n >= 8 && g_ssse3) return SwapWordsSsse3(target, source, n);
+  if (n >= 32 && g_ssse3) return SwapWordsSsse3(target, source, n);
 #endif
   for (uint32_t i = 0; i < n; ++i) target[i] = std::byteswap(source[i]);
 }
@@ -659,13 +659,6 @@ namespace {
 constexpr uint32_t kConstantBase[] = {reg::kAluConstants, reg::kFetchConstants, reg::kBoolConstants, reg::kLoopConstants,
                                       reg::kContextRegisters};
 }  // namespace
-
-bool CommandProcessor::PlainRun(uint32_t first, uint32_t count) {
-  const uint64_t last = uint64_t(first) + count;
-  auto touches = [&](uint32_t lo, uint32_t hi) { return first < hi && lo < last; };
-  return last <= reg::kRegisterCount && !touches(reg::DC_LUT_RW_INDEX, reg::DC_LUT_30_COLOR + 1) &&
-         !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) && !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1);
-}
 
 template <class ValueAt>
 void CommandProcessor::WriteConstants(uint32_t type, uint32_t index, uint32_t n, ValueAt value_at) {
