@@ -34,7 +34,7 @@ def number(text):
 def abi_rows(path):
     for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
         m = ABI_ROW.match(line)
-        if m and not m.group(1).startswith('(bound'):
+        if m and not m.group(1).startswith('('):
             name, original, ns, size, allocs, _ = m.groups()
             yield (name.strip(), 'through the ABI'), {'ns': float(ns), 'bytes': float(size), 'allocs': float(allocs),
                                                       'versus': 'original', 'versus_ns': float(original)}
