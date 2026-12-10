@@ -677,6 +677,7 @@ class VulkanRenderer : public gfx::Renderer {
   uint32_t memexport_dispatches_ = 0;
  public:
   uint32_t memexport_dispatches() const { return memexport_dispatches_; }
+  uint32_t memexport_unlanded() const { return memexport_unlanded_.load(std::memory_order_acquire); }
  private:
   bool vram_guest_on_ = false;
   // Pages (4 KB) of guest memory whose copy in video memory is current (with a watch set; else none are kept).

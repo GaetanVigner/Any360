@@ -912,6 +912,7 @@ int main(int argc, char** argv) {
     const double submit_ms =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - deferred_start).count();
     const uint32_t landed_at_submit = written();
+    const uint32_t unlanded_in_flight = renderer.memexport_unlanded();
     std::memset(g_memory + dest, 0xEE, 16);
     const uint32_t texture_fetch[6] = {2u | 1u << 22, dest | 6u, 31u, 0x688u << 1, 0, 1u << 9};
     std::string texture_error;
@@ -923,6 +924,7 @@ int main(int argc, char** argv) {
     const bool landed_ok = landed[0][0] == 2 && landed[1][0] == 3 && landed[0][1] == 10 && landed[1][3] == 30;
     const vk::RendererStats deferred_after = renderer.stats();
     renderer.WaitIdle();
+    const uint32_t unlanded_idle = renderer.memexport_unlanded();
     renderer.SetCompletionDelay(std::chrono::milliseconds(0));
     const bool cpu_kept = g_memory[dest] == 0xEE && g_memory[dest + 15] == 0xEE && g_memory[dest + 16] == 0xCD;
     std::printf("gfx_render_tests: logged memexport: %u dispatches submitted in %.0f ms (completion held 300 ms), "
@@ -938,6 +940,8 @@ int main(int argc, char** argv) {
     CHECK(deferred_after.memexport_waits - deferred_before.memexport_waits >= 1);
     CHECK(deferred_after.idle_waits == deferred_before.idle_waits);
     CHECK(deferred_after.memexports_logged - deferred_before.memexports_logged == 3);
+    std::printf("gfx_render_tests: batches with unlanded memexports: %u in flight, %u after WaitIdle\n", unlanded_in_flight, unlanded_idle);
+    CHECK(unlanded_in_flight >= 1 && unlanded_idle == 0);
     // A batch that uploads the stream's page while the export into it is still in flight (its completion held 300
     // ms; the CPU wrote element 0 since): the page staged from guest memory, then the export's logged stores written
     // into video memory again, with no wait. Video memory and guest memory end the same: element 0 the CPU's,
