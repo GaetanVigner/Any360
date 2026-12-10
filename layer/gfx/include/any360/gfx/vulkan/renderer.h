@@ -134,8 +134,9 @@ struct RendererStats {
   uint32_t resolve_read_waits = 0;   // texture reads of memory a resolve still writes: waited for that resolve's batch
   uint32_t idle_waits = 0;           // waits for every batch in flight (WaitIdle)
   // Their pixels written into guest memory (WriteBackTiled), and with ANY360_WRITE_BACK_BENCH the first version on
-  // the same pixels too (each write-back done both ways, in alternating order: the same bytes twice).
-  uint64_t ns_write_backs = 0, ns_write_backs_reference = 0;
+  // the same pixels too (each write-back done both ways, in alternating order: the same bytes twice), and a plain
+  // memcpy of its bytes into a scratch buffer last (the bound: the bytes moved once, after the two passes).
+  uint64_t ns_write_backs = 0, ns_write_backs_reference = 0, ns_write_backs_memcpy = 0;
   uint64_t ns_texture_hash = 0, ns_texture_load = 0;  // within textures: hashing, loading levels for uploads
   uint64_t ns_texture_staging = 0;                    // within textures: the uploads' copies into staging memory
   uint32_t flushes = 0;
