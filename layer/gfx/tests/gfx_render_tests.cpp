@@ -4933,6 +4933,89 @@ int main(int argc, char** argv) {
     CHECK(failed == 0 && differ == 0 && untouched == 0 && depths > kSize && top[1] > kSize && draws[1] == 0);
     CHECK(!device.stencil_export() || draws[0] > 0);
   }
+  // A 2x depth surface drawn as views, a band of its rows written by a 1x pass over the same EDRAM, then drawn as
+  // views again with the depth test (its rows loaded into the layers first), several rounds: every resolved depth
+  // word the same from round to round and between two renderers, at resolution scales 1 and 2.
+  for (const uint32_t scale : {1u, 2u}) {
+    const uint32_t quads = kVertices + 0x3200, rect = kVertices + 0x3100;
+    const float depth_of[3] = {0.5f, 0.9f, 0.7f}, bottom_of[3] = {-1, 0, -1};  // full, top half, full
+    for (uint32_t q = 0; q < 3; ++q) {
+      const float xs[4] = {-1, 1, -1, 1}, ys[4] = {bottom_of[q], bottom_of[q], 1, 1};
+      for (uint32_t i = 0; i < 4; ++i) {
+        const float v[4] = {xs[i], ys[i], depth_of[q], 1};
+        for (uint32_t k = 0; k < 4; ++k) SetBig(quads + 64 * q + 16 * i + 4 * k, Bits(v[k]));
+      }
+    }
+    const float rv[3][2] = {{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    constexpr uint32_t kRounds = 4;
+    const uint32_t dest = 0x1A0000;  // each round's two samples, one after the other
+    std::vector<uint32_t> words[2];  // [renderer]
+    uint32_t loads = 0, failed = 0;
+    for (const uint32_t run : {0u, 1u}) {
+      vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+      CHECK(r2.Initialize());
+      CommandProcessor c(g_memory);
+      c.SetRenderer(&r2);
+      c.InitializeRingBuffer({}, kRing, 12);
+      Scene w{c};
+      std::memset(g_memory + dest, 0xCD, kRounds * 2 * kSize * kSize * 4);
+      w.Defaults();
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(kRbColorMask, 0);
+      w.Reg(0x2002, 1024);
+      w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(kSize) / 2.0f), Bits(kSize / 2.0f),
+             Bits(1), Bits(0)});
+      for (uint32_t round = 0; round < kRounds; ++round) {
+        auto quad = [&](uint32_t q, uint32_t msaa, uint32_t depth_control) {
+          w.Reg(0x2000, kSize | msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
+          w.Reg(kRbDepthControl, depth_control);
+          w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 64 * q) | 3, 2u | 16u << 2});
+          w.DrawAuto(kTriangleStrip, 4);
+        };
+        quad(0, 1, 1u << 1 | 1u << 2 | 7u << 4);  // 2x: 0.5 everywhere (z_enable, z_write, ALWAYS)
+        quad(1, 0, 1u << 1 | 1u << 2 | 7u << 4);  // 1x over the same EDRAM: 0.9 over its top half
+        quad(2, 1, 1u << 1 | 1u << 2 | 1u << 4);  // 2x: 0.7 where it is nearer (LESS)
+        w.Reg(0x2000, kSize | 1u << 16);
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+        for (uint32_t sample = 0; sample < 2; ++sample) {
+          // Control: depth, the sample; k_24_8, 8-in-32.
+          w.Put({Type0(0x2318, 4), 4u | sample << 4, dest + (2 * round + sample) * kSize * kSize * 4,
+                 kSize | kSize << 16, 2u | 22u << 7});
+          w.Reg(0x2208, 6);
+          w.DrawAuto(8, 3);
+          w.Reg(0x2208, 4);
+        }
+      }
+      w.Run();
+      for (uint32_t i = 0; i < 2 * kRounds; ++i) r2.WriteBackForTools(dest + i * kSize * kSize * 4);
+      r2.WaitIdle();
+      for (uint32_t i = 0; i < kRounds * 2 * kSize * kSize; ++i) {
+        uint32_t word;
+        std::memcpy(&word, g_memory + dest + 4 * i, 4);
+        words[run].push_back(word);
+      }
+      loads += r2.stats().view_loads;
+      failed += r2.stats().failed;
+    }
+    const size_t round_words = 2 * kSize * kSize;
+    uint32_t differ = 0, rounds_differ = 0, untouched = 0;
+    std::map<uint32_t, uint32_t> values;
+    for (size_t i = 0; i < words[0].size(); ++i) {
+      differ += words[0][i] != words[1][i];
+      if (i >= 2 * round_words) rounds_differ += words[0][i] != words[0][round_words + i % round_words];
+      untouched += words[0][i] == 0xCDCDCDCDu;
+      ++values[std::byteswap(words[0][i]) >> 8];
+    }
+    std::printf("gfx_render_tests: 2x depth layers loaded again over a band at scale %u: %u of %zu words differ "
+                "between two renderers, %u from round to round (%u loads, %zu depth values, %u untouched, %u failed)\n",
+                scale, differ, words[0].size(), rounds_differ, loads, values.size(), untouched, failed);
+    CHECK(failed == 0 && differ == 0 && rounds_differ == 0 && untouched == 0 && values.size() >= 2 && loads >= 2 * kRounds);
+  }
   // 2x MSAA sample positions. The console's sample 0 of a 2x pixel lies at (-0.25, +0.25) of a pixel from its centre
   // (window coordinates, y down), sample 1 at (+0.25, -0.25). A title that moves its 2x viewport by the sample's
   // offset sees, in that sample, what a 1x pass sees at the pixel's centre, to the bit: Mirror's Edge resolves the

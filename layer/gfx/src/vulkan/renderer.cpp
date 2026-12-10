@@ -1510,7 +1510,10 @@ bool VulkanRenderer::UseViews(Surface& s, bool views) {
   if (s.StaleViews()) {
     // The rows written outside the layers since they matched, into the layers.
     EndRendering();
-    CopyViews(Record(), s, 0, s.views_stale[0], int32_t(s.image.width), s.views_stale[1], true);
+    // Depth: all its rows. A copy into part of a depth layer left the next pass's depth test on stale tiles on AMD
+    // (random 8x8 blocks rejected, a frame never the same twice); the whole layer written is the same everywhere.
+    const bool all = s.key.depth;
+    CopyViews(Record(), s, 0, all ? 0 : s.views_stale[0], int32_t(s.image.width), all ? INT32_MAX : s.views_stale[1], true);
     s.FreshViews();
     s.drawn[0] = s.drawn[1] = INT32_MAX, s.drawn[2] = s.drawn[3] = INT32_MIN;
   }
