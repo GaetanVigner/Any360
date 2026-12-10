@@ -108,6 +108,7 @@ if(WIN32)
     target_link_libraries(host_abi_bench PRIVATE any360_host_rexglue any360_cpu_bind "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_abi_bench PRIVATE -Wall -Wextra)
+    add_test(NAME host_abi_bench_pin COMMAND host_abi_bench --check-pin)
     foreach(_dll rexruntimerd.dll TracyClientrd.dll)
         add_custom_command(TARGET host_abi_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_abi_bench>")

@@ -8,7 +8,9 @@
 //   - a translated function's import call (any360::cpu::CallImport), against its export called directly.
 // Each row prints nanoseconds and core cycles a call (fastest of the runs; cycles from a calibrated chain of dependent
 // adds) and the host heap a call (bytes, allocations).
+// The guest thread runs on the lowest logical CPU of the process's affinity mask.
 //   host_abi_bench [repeats] [calls a run]   (results kept in docs/perf/archive/<date>-<step>/)
+//   host_abi_bench --check-pin                (the pin lands inside the process's mask)
 #include <rex/ppc.h>
 #include <rex/runtime.h>
 #include <rex/system/function_dispatcher.h>
@@ -52,7 +54,41 @@ rex::Runtime* g_runtime = nullptr;
 uint32_t g_repeats = 15, g_calls = 1000000;
 double g_ns_per_cycle = 0;
 
+#if defined(_WIN32)
+DWORD_PTR LowestProcessCpu() {
+  DWORD_PTR process = 0, system = 0;
+  if (!GetProcessAffinityMask(GetCurrentProcess(), &process, &system) || !process) return 1;
+  return process & (~process + 1);
+}
+
+int CheckPin() {
+  DWORD_PTR process = 0, system = 0;
+  GetProcessAffinityMask(GetCurrentProcess(), &process, &system);
+  const DWORD_PTR pin = LowestProcessCpu();
+  const DWORD_PTR previous = SetThreadAffinityMask(GetCurrentThread(), pin);
+  const bool one = pin && !(pin & (pin - 1)), inside = (pin & process) == pin, lowest = !((pin - 1) & process);
+  std::printf("host_abi_bench --check-pin: process mask %llx, pinned %llx: %s\n", (unsigned long long)process,
+              (unsigned long long)pin, one && inside && lowest && previous ? "inside, lowest" : "FAILED");
+  return one && inside && lowest && previous ? 0 : 1;
+}
+#endif
+
 [[gnu::noinline]] void Empty(PPCContext&, uint8_t*) { asm volatile(""); }
+
+Function g_reference_frequency = nullptr;
+
+// A `bl` to an import thunk as each side's translated code makes it: the link register set, then the call. The
+// recompilation calls the thunk's function, which calls the runtime's export through the import table; Any360's
+// translated code calls the export's adapter directly (CallImport).
+[[gnu::noinline]] void RecompiledThunk(PPCContext& ctx, uint8_t* base) { g_reference_frequency(ctx, base); }
+[[gnu::noinline]] void RecompiledImportCall(PPCContext& ctx, uint8_t* base) {
+  ctx.lr = 0x82001004;
+  RecompiledThunk(ctx, base);
+}
+[[gnu::noinline]] void TranslatedImportCall(PPCContext& ctx, uint8_t* base) {
+  ctx.lr = 0x82001004;
+  any360::cpu::CallImport<any360::cpu::ImportIndex("xboxkrnl", 131)>(ctx, base);
+}
 
 void ImportFrequency(PPCContext& ctx, uint8_t* base) {
   constexpr int index = any360::cpu::ImportIndex("xboxkrnl", 131);
@@ -121,7 +157,7 @@ uint32_t Load32(const uint8_t* base, uint32_t address) {
 
 void Entry(PPCContext& ctx, uint8_t* base) {
 #if defined(_WIN32)
-  SetThreadAffinityMask(GetCurrentThread(), DWORD_PTR(1) << 10);
+  SetThreadAffinityMask(GetCurrentThread(), LowestProcessCpu());
   SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
 #endif
   g_base = base;
@@ -156,6 +192,22 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   Print("any360_KeQueryPerformanceFrequency, direct", Time(&any360_KeQueryPerformanceFrequency, ctx, none), &floor);
   Print("CallImport<xboxkrnl 131> (translated code's import call)", Time(&ImportFrequency, ctx, none), &floor);
   if (reference_type) Print("ReXGlue __imp__KeGetCurrentProcessType", Time(reference_type, ctx, none), &floor);
+  g_reference_frequency = ReferenceExport("__imp__KeQueryPerformanceFrequency");
+  if (g_reference_frequency) {
+    Print("ReXGlue __imp__KeQueryPerformanceFrequency", Time(g_reference_frequency, ctx, none), &floor);
+    Print("bl import, recompiled: lr, thunk, runtime's export", Time(&RecompiledImportCall, ctx, none), &floor);
+    Print("bl import, Any360 translated: lr, CallImport", Time(&TranslatedImportCall, ctx, none), &floor);
+    PPCContext a = ctx, b = ctx;
+    RecompiledImportCall(a, g_base);
+    TranslatedImportCall(b, g_base);
+    if (a.r3.u64 != b.r3.u64 || a.lr != b.lr) {
+      std::printf("host_abi_bench: the two import calls differ: r3 %llx / %llx\n", (unsigned long long)a.r3.u64,
+                  (unsigned long long)b.r3.u64);
+      g_status = 1;
+    }
+  } else {
+    std::printf("host_abi_bench: the runtime has no __imp__KeQueryPerformanceFrequency\n");
+  }
   if (reference_stub) Print("ReXGlue __imp__XamAvatarSetMocks (a stub)", Time(reference_stub, ctx, none), &floor);
   EnableSystemGroup(SysGroup::kThreads, false);
   Print("__imp__KeGetCurrentProcessType, override, group off", Time(&__imp__KeGetCurrentProcessType, ctx, none), &floor);
@@ -166,6 +218,9 @@ void Entry(PPCContext& ctx, uint8_t* base) {
 }  // namespace
 
 int main(int argc, char** argv) {
+#if defined(_WIN32)
+  if (argc > 1 && std::strcmp(argv[1], "--check-pin") == 0) return CheckPin();
+#endif
   if (argc > 1) g_repeats = uint32_t(std::max(1, std::atoi(argv[1])));
   if (argc > 2) g_calls = uint32_t(std::max(1000, std::atoi(argv[2])));
   const std::filesystem::path root = std::filesystem::temp_directory_path() / "any360-host-abi-bench";

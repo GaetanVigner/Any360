@@ -3,6 +3,8 @@
 
 Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<step>/):
 - sys_abi_bench_run*.txt: a system call through the PowerPC ABI against the reference runtime's;
+- host_abi_bench_run*.txt: a title's call paths (a translated import call, a system call override) against the
+  reference's path for the same call;
 - sys_step12_bench_run*.txt: a system call against what the host offers for the same work;
 - D3D_PERF.md: a D3D native against the title's own function;
 - cpu_e2e_bench_run*.txt, cpu_e2e_bench_<title>_run*.txt: a title's functions translated by Any360 against the
@@ -96,7 +98,30 @@ def cpu_rows(path):
             'versus_ns': float(found['total'][1])}
 
 
-SOURCES = [('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
+GLUE_ROW = re.compile(rf'^  (.+?)\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+{NUMBER}')
+# host_abi_bench's paths a title's call takes, each against the reference's path for the same call.
+GLUE_PAIRS = [('KeQueryPerformanceFrequency import call', 'bl from translated code',
+               'bl import, Any360 translated: lr, CallImport', 'bl import, recompiled: lr, thunk, runtime\'s export',
+               'recompiled import call'),
+              ('KeGetCurrentProcessType system call', 'title override, group on',
+               '__imp__KeGetCurrentProcessType, override, group on', 'ReXGlue __imp__KeGetCurrentProcessType',
+               'reference export')]
+
+
+def glue_rows(path):
+    found = {}
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        m = GLUE_ROW.match(line)
+        if m:
+            found[m.group(1).strip()] = (float(m.group(2)), float(m.group(4)), float(m.group(5)))
+    for name, measure, ours, theirs, versus in GLUE_PAIRS:
+        if ours in found and theirs in found:
+            ns, size, allocs = found[ours]
+            yield (name, measure), {'ns': ns, 'bytes': size, 'allocs': allocs, 'versus': versus,
+                                    'versus_ns': found[theirs][0]}
+
+
+SOURCES = [('host_abi_bench_run*.txt', glue_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows)]
 
 

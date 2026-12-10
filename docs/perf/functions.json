@@ -3542,6 +3542,25 @@
 "limit":""
 },
 {
+"function":"KeGetCurrentProcessType system call",
+"measure":"title override, group on",
+"ns":3.32,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"reference export",
+"versus_ns":7.61,
+"speed":2.2921686746987953,
+"archive":"2026-12-10-fx-abi-pin",
+"first":"2026-12-10-fx-abi-pin",
+"bound_ns":3.05,
+"bound_measured_ns":3.32,
+"bound_basis":"any360_KeGetCurrentProcessType called directly; the override adds one load and one branch; ReXGlue's export 7.61, ceiling 2.5x",
+"bound_archive":"2026-12-10-fx-abi-pin",
+"ceiling":2.495081967213115,
+"of_bound":91.86746987951808,
+"limit":"limit < 100x"
+},
+{
 "function":"KeQueryInterruptTime",
 "measure":"through the ABI",
 "ns":16.7,
@@ -3585,6 +3604,25 @@
 "archive":"2026-11-21-sys-step12-resolve",
 "first":"2026-11-18-sys-step12-guide-nui",
 "limit":""
+},
+{
+"function":"KeQueryPerformanceFrequency import call",
+"measure":"bl from translated code",
+"ns":2.88,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"recompiled import call",
+"versus_ns":3.24,
+"speed":1.1250000000000002,
+"archive":"2026-12-10-fx-abi-pin",
+"first":"2026-12-10-fx-abi-pin",
+"bound_ns":2.66,
+"bound_measured_ns":2.85,
+"bound_basis":"any360_KeQueryPerformanceFrequency called directly (floor 1.42 + 1.24 of the call); Any360 adds the lr store and the direct call; recompiled path 3.24, ceiling 1.2x",
+"bound_archive":"2026-12-10-fx-abi-pin",
+"ceiling":1.218045112781955,
+"of_bound":93.33333333333333,
+"limit":"limit < 100x"
 },
 {
 "function":"KeSetPriorityThread",
