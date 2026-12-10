@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""The blocks of layer/cpu/tests/cpu_scalar_bench.cpp: for each timed floating-point instruction, its PowerPC words
+in a dependency chain of N and of 2N instructions and over eight independent registers (N and 2N), and one instruction
+alone (the fused operations' bit-exactness test, cpu_scalar_fma_tests). Writes, in <folder>:
+- scalar_bench_cases.txt, the blocks as a cases file of tools/ppc_translate.py, and its translation twice (Any360's
+  code, cpu_scalar_translated.h, and the same in another namespace for the build with the host's FMA unit,
+  cpu_scalar_translated_fma.h);
+- cpu_scalar_reference.h, the same blocks as ReXGlue's recompiler writes them (REFERENCE: each statement as it stands
+  in a title's generated code); the tool stops if the translation's statements differ;
+- cpu_scalar_floor.h, each block's operations on host registers (locals), the host's floor;
+- cpu_scalar_table_<unit>.cpp, a table of the blocks for each compilation unit with its own flags, and
+  cpu_scalar_tables.h, their declarations.
+
+  python -I tools/scalar_bench.py --out <folder> [--count <N>]
+  python -I tools/scalar_bench.py --histogram <title's generated folder>...   (the mnemonics' counts, Markdown)
+"""
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# name: (primary opcode, extended opcode, form). Form 'ab': frD = frA op frB; 'ac': frD = frA op frC; 'acb': frD =
+# frA * frC op frB.
+INSTRUCTIONS = {
+    'fadd': (63, 21, 'ab'), 'fsub': (63, 20, 'ab'), 'fmul': (63, 25, 'ac'), 'fmadd': (63, 29, 'acb'),
+    'fmsub': (63, 28, 'acb'), 'fnmsub': (63, 30, 'acb'), 'fnmadd': (63, 31, 'acb'),
+    'fadds': (59, 21, 'ab'), 'fsubs': (59, 20, 'ab'), 'fmuls': (59, 25, 'ac'), 'fmadds': (59, 29, 'acb'),
+    'fmsubs': (59, 28, 'acb'), 'fnmsubs': (59, 30, 'acb'), 'fnmadds': (59, 31, 'acb'),
+}
+
+# ReXGlue's statement for each instruction, d/a/b/c the register numbers. Source: Crackdown's generated code
+# (crackdown-xbox360-recompiled/generated/default/crackdown_recomp.*.cpp), the first occurrence of each mnemonic.
+REFERENCE = {
+    'fadd': 'ctx.f{d}.f64 = ctx.f{a}.f64 + ctx.f{b}.f64;',
+    'fsub': 'ctx.f{d}.f64 = ctx.f{a}.f64 - ctx.f{b}.f64;',
+    'fmul': 'ctx.f{d}.f64 = ctx.f{a}.f64 * ctx.f{c}.f64;',
+    'fmadd': 'ctx.f{d}.f64 = std::fma(ctx.f{a}.f64, ctx.f{c}.f64, ctx.f{b}.f64);',
+    'fmsub': 'ctx.f{d}.f64 = std::fma(ctx.f{a}.f64, ctx.f{c}.f64, -ctx.f{b}.f64);',
+    'fnmsub': 'ctx.f{d}.f64 = -std::fma(ctx.f{a}.f64, ctx.f{c}.f64, -ctx.f{b}.f64);',
+    'fnmadd': 'ctx.f{d}.f64 = -std::fma(ctx.f{a}.f64, ctx.f{c}.f64, ctx.f{b}.f64);',
+    'fadds': 'ctx.f{d}.f64 = double(float(ctx.f{a}.f64 + ctx.f{b}.f64));',
+    'fsubs': 'ctx.f{d}.f64 = double(float(ctx.f{a}.f64 - ctx.f{b}.f64));',
+    'fmuls': 'ctx.f{d}.f64 = double(float(ctx.f{a}.f64 * ctx.f{c}.f64));',
+    'fmadds': 'ctx.f{d}.f64 = double(float(std::fma(ctx.f{a}.f64, ctx.f{c}.f64, ctx.f{b}.f64)));',
+    'fmsubs': 'ctx.f{d}.f64 = double(float(std::fma(ctx.f{a}.f64, ctx.f{c}.f64, -ctx.f{b}.f64)));',
+    'fnmsubs': 'ctx.f{d}.f64 = double(float(-std::fma(ctx.f{a}.f64, ctx.f{c}.f64, -ctx.f{b}.f64)));',
+    'fnmadds': 'ctx.f{d}.f64 = double(float(-std::fma(ctx.f{a}.f64, ctx.f{c}.f64, ctx.f{b}.f64)));',
+}
+# Before the first floating-point instruction of a block, whose mode is not known there (the same source: before an
+# fadd as before an fadds or frsp).
+FLUSH = 'ctx.fpscr.disableFlushMode();'
+BLR = 0x4E800020
+
+
+def word(name, d, a, b, c):
+    op, xo, _ = INSTRUCTIONS[name]
+    return (op << 26) | (d << 21) | (a << 16) | (b << 11) | (c << 6) | (xo << 1)
+
+
+def block(name, count, chain):
+    """The (d, a, b, c) of each instruction: a chain on f1 (f2, f3 the other operands); else f1-f8 in turn, each its
+    own chain, f9 and f10 the other operands."""
+    form = INSTRUCTIONS[name][2]
+    regs = []
+    for i in range(count):
+        d = 1 if chain else 1 + i % 8
+        b, c = (2, 3) if chain else (9, 10)
+        if form == 'ab':
+            regs.append((d, d, b, 0))
+        elif form == 'ac':
+            regs.append((d, d, 0, b))
+        else:
+            regs.append((d, d, c, b))
+    return regs
+
+
+def blocks(count):
+    """For each instruction: <name>_one (one instruction, the fused operations' bit-exactness test), then the chain
+    and the independent blocks of count and of 2 * count instructions."""
+    for name in INSTRUCTIONS:
+        yield f'{name}_one', name, block(name, 1, True)
+        for chain in (True, False):
+            for n in (count, 2 * count):
+                yield f'{name}_{"chain" if chain else "indep"}_{n}', name, block(name, n, chain)
+
+
+def bodies(header):
+    """{function name: [statements]} of a translated header."""
+    found = {}
+    for m in re.finditer(r'^inline void (\w+)\(Ctx& ctx, const Memory& base\) \{\n(.*?)^\}', header, re.M | re.S):
+        found[m.group(1)] = [s.strip() for s in m.group(2).splitlines() if s.strip() and s.strip() != 'return;']
+    return found
+
+
+def histogram(folders):
+    """The scalar floating-point mnemonics' static counts in titles' generated code (one `// mnemonic` comment an
+    instruction), per title and in all, most written first."""
+    mnemonic = re.compile(r'^\s*// (f[a-z]+|mffs|mtfsf[a-z]*|mtfsb[01])\.? (?:f[0-9]|cr[0-7]|[0-9])', re.M)
+    totals, per = {}, []
+    for folder in folders:
+        counts = {}
+        for path in sorted(Path(folder).glob('*.cpp')):
+            for m in mnemonic.finditer(path.read_text(encoding='utf-8', errors='replace')):
+                counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+        per.append((Path(folder), counts))
+        for k, v in counts.items():
+            totals[k] = totals.get(k, 0) + v
+    names = [p.parent.parent.name if p.name == 'default' else p.name for p, _ in per]
+    print('| mnemonic | all | ' + ' | '.join(names) + ' |')
+    print('|---|---:|' + '---:|' * len(names))
+    for k in sorted(totals, key=lambda k: -totals[k]):
+        print(f'| {k} | {totals[k]} | ' + ' | '.join(str(c.get(k, 0)) for _, c in per) + ' |')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--count', type=int, default=64)
+    parser.add_argument('--histogram', type=Path, nargs='+', help="titles' generated folders: print the counts")
+    args = parser.parse_args()
+    if args.histogram:
+        histogram(args.histogram)
+        return
+    if not args.out:
+        parser.error('--out is required')
+    args.out.mkdir(parents=True, exist_ok=True)
+    cases = args.out / 'scalar_bench_cases.txt'
+    all_blocks = list(blocks(args.count))
+    lines = [fn + ' ' + ' '.join(f'{word(name, *r):08X}' for r in regs) + f' {BLR:08X}' for fn, name, regs in all_blocks]
+    cases.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    for header, namespace in (('cpu_scalar_translated.h', 'scalar'), ('cpu_scalar_translated_fma.h', 'scalar_fma')):
+        subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_translate.py'), '--cases', str(cases),
+                        '--bench-cases', '--namespace', f'any360::cpu::translated::{namespace}',
+                        '--out', str(args.out / header)], check=True, stdout=subprocess.DEVNULL)
+    ours = bodies((args.out / 'cpu_scalar_translated.h').read_text(encoding='utf-8'))
+    head = '// Generated by tools/scalar_bench.py from scalar_bench_cases.txt.'
+    reference = [head + ' ReXGlue\'s statements for each block.', '#pragma once', '', '#include <cmath>', '',
+                 '#include <rex/ppc/context.h>', '', 'namespace any360::cpu::reference::scalar {', '']
+    floor = [head + ' Each block\'s operations on host registers (locals).', '#pragma once', '', '#include <cmath>',
+             '', '// The namespace is the including unit\'s (one a build: inline functions of one name would be merged).',
+             'namespace ANY360_FLOOR_NAMESPACE {', '']
+    differ = []
+    for fn, name, regs in all_blocks:
+        statements = [REFERENCE[name].format(d=d, a=a, b=b, c=c) for d, a, b, c in regs]
+        if ours.get(fn) != [FLUSH] + statements:
+            differ.append(fn)
+        reference.append(f'inline void {fn}(PPCContext& ctx, uint8_t* base) {{')
+        reference += ['  ' + s for s in [FLUSH] + statements] + ['}', '']
+        floor.append(f'inline void {fn}(double* f) {{')
+        floor.append('  double ' + ', '.join(f'f{i} = f[{i}]' for i in range(1, 11)) + ';')
+        floor += ['  ' + re.sub(r'ctx\.f(\d+)\.f64', r'f\1', s) for s in statements]
+        floor += ['  ' + ' '.join(f'f[{i}] = f{i};' for i in range(1, 9)), '}', '']
+    reference.append('}  // namespace any360::cpu::reference::scalar')
+    floor.append('}  // namespace ANY360_FLOOR_NAMESPACE')
+    (args.out / 'cpu_scalar_reference.h').write_text('\n'.join(reference) + '\n', encoding='utf-8')
+    (args.out / 'cpu_scalar_floor.h').write_text('\n'.join(floor) + '\n', encoding='utf-8')
+    # One table of function pointers a compilation unit, each built with its own flags (layer/cpu/CMakeLists.txt): the
+    # blocks, in the order of scalar_bench_cases.txt.
+    tables = {
+        'reference': ('cpu_scalar_reference.h', 'any360::cpu::reference::scalar', 'ContextBlock', 'kReference',
+                      '[](PPCContext& c, uint8_t* b) {{ ns::{fn}(c, b); }}'),
+        'translated': ('cpu_scalar_translated.h', 'any360::cpu::translated::scalar', 'ContextBlock', 'kTranslated',
+                       '[](PPCContext& c, uint8_t* b) {{ ns::{fn}(c, any360::xdk::Memory{{b}}); }}'),
+        'translated_fma': ('cpu_scalar_translated_fma.h', 'any360::cpu::translated::scalar_fma', 'ContextBlock',
+                           'kTranslatedFma', '[](PPCContext& c, uint8_t* b) {{ ns::{fn}(c, any360::xdk::Memory{{b}}); }}'),
+        'floor': ('cpu_scalar_floor.h', 'any360::cpu::floor::scalar', 'FloorBlock', 'kFloor', '&ns::{fn}'),
+        'floor_fma': ('cpu_scalar_floor.h', 'any360::cpu::floor::scalar_fma', 'FloorBlock', 'kFloorFma', '&ns::{fn}'),
+    }
+    for unit, (header, namespace, kind, table, entry) in tables.items():
+        body = [head, '#include <rex/ppc/context.h>', '', '#include "any360/xdk/ppc_model.h"',
+                '#define ANY360_CPU_CONTEXT PPCContext', f'#define ANY360_FLOOR_NAMESPACE {namespace}',
+                '#include "cpu_scalar_tables.h"', f'#include "{header}"', '',
+                'namespace any360::cpu::scalar_bench {', 'namespace {', f'namespace ns = {namespace};', '}',
+                f'extern const {kind} {table}[] = {{']
+        body += [f'    {{"{fn}", {entry.format(fn=fn)}}},' for fn, _, _ in all_blocks]
+        body += ['};', '}  // namespace any360::cpu::scalar_bench', '']
+        (args.out / f'cpu_scalar_table_{unit}.cpp').write_text('\n'.join(body), encoding='utf-8')
+    (args.out / 'cpu_scalar_tables.h').write_text('\n'.join([
+        head + ' The tables of cpu_scalar_table_*.cpp.', '#pragma once', '', '#include <cstdint>', '',
+        '#include <rex/ppc/context.h>', '', 'namespace any360::cpu::scalar_bench {', '',
+        'struct ContextBlock {', '  const char* name;', '  void (*run)(PPCContext&, uint8_t*);', '};',
+        'struct FloorBlock {', '  const char* name;', '  void (*run)(double*);', '};',
+        f'inline constexpr int kBlocks = {len(all_blocks)};', f'inline constexpr int kCount = {args.count};',
+        'extern const ContextBlock kReference[], kTranslated[], kTranslatedFma[];',
+        'extern const FloorBlock kFloor[], kFloorFma[];', '', '}  // namespace any360::cpu::scalar_bench', '']),
+        encoding='utf-8')
+    if differ:
+        sys.exit(f'scalar_bench: the translation differs from ReXGlue\'s statements in {", ".join(differ)}')
+    print(f'scalar_bench: {len(ours)} blocks, the translation\'s statements equal to ReXGlue\'s in every one')
+
+
+if __name__ == '__main__':
+    main()

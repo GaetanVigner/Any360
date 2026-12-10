@@ -1,0 +1,231 @@
+=== translated: fadd_indep_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x10a
+12:      	movsd	0x198(%rcx), %xmm3
+1a:      	movupd	0x158(%rcx), %xmm5
+22:      	movupd	0x168(%rcx), %xmm4
+2a:      	movupd	0x178(%rcx), %xmm2
+32:      	movupd	0x188(%rcx), %xmm0
+3a:      	movapd	%xmm5, %xmm1
+3e:      	unpcklpd	%xmm3, %xmm1            # xmm1 = xmm1[0],xmm3[0]
+42:      	blendpd	$0x1, %xmm3, %xmm5      # xmm5 = xmm3[0],xmm5[1]
+48:      	addpd	%xmm1, %xmm5
+4c:      	movddup	%xmm3, %xmm1            # xmm1 = xmm3[0,0]
+50:      	addpd	%xmm1, %xmm5
+54:      	addpd	%xmm1, %xmm5
+58:      	addpd	%xmm1, %xmm5
+5c:      	addpd	%xmm1, %xmm5
+60:      	addpd	%xmm1, %xmm5
+64:      	addpd	%xmm1, %xmm5
+68:      	addpd	%xmm1, %xmm5
+6c:      	movupd	%xmm5, 0x158(%rcx)
+=== translated: fmul_chain_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x12c
+12:      	movsd	0x160(%rcx), %xmm0
+1a:      	movsd	0x158(%rcx), %xmm1
+22:      	mulsd	%xmm0, %xmm1
+26:      	mulsd	%xmm0, %xmm1
+2a:      	mulsd	%xmm0, %xmm1
+2e:      	mulsd	%xmm0, %xmm1
+32:      	mulsd	%xmm0, %xmm1
+36:      	mulsd	%xmm0, %xmm1
+3a:      	mulsd	%xmm0, %xmm1
+3e:      	mulsd	%xmm0, %xmm1
+=== translated: fadds_chain_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x32c
+12:      	movsd	0x160(%rcx), %xmm0
+1a:      	movsd	0x158(%rcx), %xmm1
+22:      	addsd	%xmm0, %xmm1
+26:      	cvtsd2ss	%xmm1, %xmm1
+2a:      	cvtss2sd	%xmm1, %xmm1
+2e:      	addsd	%xmm0, %xmm1
+32:      	cvtsd2ss	%xmm1, %xmm1
+36:      	cvtss2sd	%xmm1, %xmm1
+3a:      	addsd	%xmm0, %xmm1
+3e:      	cvtsd2ss	%xmm1, %xmm1
+42:      	cvtss2sd	%xmm1, %xmm1
+46:      	addsd	%xmm0, %xmm1
+=== translated: fmuls_indep_64
+0:      	subq	$0x28, %rsp
+4:      	movaps	%xmm6, 0x10(%rsp)
+9:      	movl	0x144(%rcx), %eax
+f:      	testl	$0x8040, %eax           # imm = 0x8040
+14:      	jne	0x1f6
+1a:      	movsd	0x198(%rcx), %xmm0
+22:      	movupd	0x158(%rcx), %xmm1
+2a:      	movupd	0x168(%rcx), %xmm2
+32:      	movupd	0x178(%rcx), %xmm3
+3a:      	movupd	0x188(%rcx), %xmm4
+42:      	movapd	%xmm1, %xmm5
+46:      	unpcklpd	%xmm0, %xmm5            # xmm5 = xmm5[0],xmm0[0]
+4a:      	blendpd	$0x1, %xmm0, %xmm1      # xmm1 = xmm0[0],xmm1[1]
+50:      	mulpd	%xmm5, %xmm1
+54:      	cvtpd2ps	%xmm1, %xmm5
+58:      	movapd	%xmm2, %xmm1
+=== translated: fmadd_chain_64
+0:      	pushq	%rsi
+1:      	subq	$0x50, %rsp
+5:      	movaps	%xmm7, 0x40(%rsp)
+a:      	movaps	%xmm6, 0x30(%rsp)
+f:      	movq	%rcx, %rsi
+12:      	movl	0x144(%rcx), %eax
+18:      	testl	$0x8040, %eax           # imm = 0x8040
+1d:      	jne	0x313
+23:      	movsd	0x158(%rsi), %xmm0
+2b:      	movsd	0x160(%rsi), %xmm6
+33:      	movsd	0x168(%rsi), %xmm7
+3b:      	movaps	%xmm6, %xmm1
+3e:      	movaps	%xmm7, %xmm2
+41:      	callq	0x46
+46:      	movaps	%xmm6, %xmm1
+49:      	movaps	%xmm7, %xmm2
+4c:      	callq	0x51
+51:      	movaps	%xmm6, %xmm1
+54:      	movaps	%xmm7, %xmm2
+57:      	callq	0x5c
+5c:      	movaps	%xmm6, %xmm1
+5f:      	movaps	%xmm7, %xmm2
+=== translated_fma: fmadd_chain_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x174
+12:      	vmovsd	0x160(%rcx), %xmm0
+1a:      	vmovsd	0x168(%rcx), %xmm1
+22:      	vmovsd	0x158(%rcx), %xmm2
+2a:      	vfmadd132sd	%xmm0, %xmm1, %xmm2 # xmm2 = (xmm2 * xmm0) + xmm1
+2f:      	vfmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) + xmm1
+34:      	vfmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) + xmm1
+39:      	vfmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) + xmm1
+3e:      	vfmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) + xmm1
+=== translated_fma: fmsub_chain_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x174
+12:      	vmovsd	0x160(%rcx), %xmm0
+1a:      	vmovsd	0x168(%rcx), %xmm1
+22:      	vmovsd	0x158(%rcx), %xmm2
+2a:      	vfmsub132sd	%xmm0, %xmm1, %xmm2 # xmm2 = (xmm2 * xmm0) - xmm1
+2f:      	vfmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) - xmm1
+34:      	vfmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) - xmm1
+39:      	vfmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) - xmm1
+3e:      	vfmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) - xmm1
+=== translated_fma: fnmadd_chain_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x17c
+12:      	vmovsd	0x160(%rcx), %xmm0
+1a:      	vmovsd	0x168(%rcx), %xmm1
+22:      	vmovsd	0x158(%rcx), %xmm2
+2a:      	vfmadd132sd	%xmm0, %xmm1, %xmm2 # xmm2 = (xmm2 * xmm0) + xmm1
+2f:      	vfnmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) + xmm1
+34:      	vfnmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) + xmm1
+39:      	vfnmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) + xmm1
+3e:      	vfnmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) + xmm1
+43:      	vfnmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) + xmm1
+48:      	vfnmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) + xmm1
+=== translated_fma: fnmsub_chain_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x17c
+12:      	vmovsd	0x160(%rcx), %xmm0
+1a:      	vmovsd	0x168(%rcx), %xmm1
+22:      	vmovsd	0x158(%rcx), %xmm2
+2a:      	vfmsub132sd	%xmm0, %xmm1, %xmm2 # xmm2 = (xmm2 * xmm0) - xmm1
+2f:      	vfnmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) - xmm1
+34:      	vfnmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) - xmm1
+39:      	vfnmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) - xmm1
+3e:      	vfnmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) - xmm1
+43:      	vfnmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) - xmm1
+48:      	vfnmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) - xmm1
+=== translated_fma: fmadds_chain_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x374
+12:      	vmovsd	0x160(%rcx), %xmm0
+1a:      	vmovsd	0x168(%rcx), %xmm1
+22:      	vmovsd	0x158(%rcx), %xmm2
+2a:      	vfmadd132sd	%xmm0, %xmm1, %xmm2 # xmm2 = (xmm2 * xmm0) + xmm1
+2f:      	vcvtsd2ss	%xmm2, %xmm2, %xmm2
+33:      	vcvtss2sd	%xmm2, %xmm2, %xmm2
+37:      	vfmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) + xmm1
+3c:      	vcvtsd2ss	%xmm2, %xmm2, %xmm2
+40:      	vcvtss2sd	%xmm2, %xmm2, %xmm2
+44:      	vfmadd213sd	%xmm1, %xmm0, %xmm2 # xmm2 = (xmm0 * xmm2) + xmm1
+49:      	vcvtsd2ss	%xmm2, %xmm2, %xmm2
+4d:      	vcvtss2sd	%xmm2, %xmm2, %xmm2
+=== translated_fma: fnmsubs_chain_64
+0:      	pushq	%rax
+1:      	movl	0x144(%rcx), %eax
+7:      	testl	$0x8040, %eax           # imm = 0x8040
+c:      	jne	0x37c
+12:      	vmovsd	0x160(%rcx), %xmm0
+1a:      	vmovsd	0x168(%rcx), %xmm1
+22:      	vmovsd	0x158(%rcx), %xmm2
+2a:      	vfmsub132sd	%xmm0, %xmm1, %xmm2 # xmm2 = (xmm2 * xmm0) - xmm1
+2f:      	vcvtsd2ss	%xmm2, %xmm2, %xmm2
+33:      	vcvtss2sd	%xmm2, %xmm2, %xmm2
+37:      	vfnmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) - xmm1
+3c:      	vcvtsd2ss	%xmm2, %xmm2, %xmm2
+40:      	vcvtss2sd	%xmm2, %xmm2, %xmm2
+44:      	vfnmsub213sd	%xmm1, %xmm0, %xmm2 # xmm2 = -(xmm0 * xmm2) - xmm1
+49:      	vcvtsd2ss	%xmm2, %xmm2, %xmm2
+4d:      	vcvtss2sd	%xmm2, %xmm2, %xmm2
+=== floor_fma: fmadd_indep_64
+0:      	vbroadcastsd	0x48(%rcx), %ymm0
+6:      	vbroadcastsd	0x50(%rcx), %ymm1
+c:      	vmovupd	0x8(%rcx), %ymm2
+11:      	vfmadd132pd	%ymm0, %ymm1, %ymm2 # ymm2 = (ymm2 * ymm0) + ymm1
+16:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+1b:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+20:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+25:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+2a:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+2f:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+34:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+39:      	vmovupd	%ymm2, 0x8(%rcx)
+3e:      	vmovupd	0x28(%rcx), %ymm2
+43:      	vfmadd132pd	%ymm0, %ymm1, %ymm2 # ymm2 = (ymm2 * ymm0) + ymm1
+48:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+4d:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+52:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+57:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+5c:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+61:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+66:      	vfmadd213pd	%ymm1, %ymm0, %ymm2 # ymm2 = (ymm0 * ymm2) + ymm1
+6b:      	vmovupd	%ymm2, 0x28(%rcx)
+=== floor: fadd_indep_64
+0:      	movddup	0x48(%rcx), %xmm0       # xmm0 = mem[0,0]
+5:      	movupd	0x8(%rcx), %xmm4
+a:      	movupd	0x18(%rcx), %xmm3
+f:      	movupd	0x28(%rcx), %xmm2
+14:      	movupd	0x38(%rcx), %xmm1
+19:      	addpd	%xmm0, %xmm4
+1d:      	addpd	%xmm0, %xmm4
+21:      	addpd	%xmm0, %xmm4
+25:      	addpd	%xmm0, %xmm4
+29:      	addpd	%xmm0, %xmm4
+2d:      	addpd	%xmm0, %xmm4
+31:      	addpd	%xmm0, %xmm4
+35:      	addpd	%xmm0, %xmm4
+39:      	movupd	%xmm4, 0x8(%rcx)
+3e:      	addpd	%xmm0, %xmm3
+42:      	addpd	%xmm0, %xmm3
+46:      	addpd	%xmm0, %xmm3
+4a:      	addpd	%xmm0, %xmm3
+4e:      	addpd	%xmm0, %xmm3
+52:      	addpd	%xmm0, %xmm3
+56:      	addpd	%xmm0, %xmm3
+5a:      	addpd	%xmm0, %xmm3

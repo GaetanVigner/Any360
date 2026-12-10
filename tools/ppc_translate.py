@@ -1934,6 +1934,8 @@ def main():
     parser.add_argument('--keep-global-lock', action='store_true',
                         help='every mfmsr / mtmsrd section keeps the global lock (the benchmark of reservation sections)')
     parser.add_argument('--list', type=Path, help='writes the picked roots, one hex address a line')
+    parser.add_argument('--bench-cases', action='store_true',
+                        help='a cases file of benchmark blocks: no check that every covered instruction has a case')
     args = parser.parse_args()
     global KEEP_GLOBAL_LOCK
     KEEP_GLOBAL_LOCK = args.keep_global_lock
@@ -1943,7 +1945,7 @@ def main():
         tested = {item.split()[0].rstrip('.+-') for line in text.splitlines() if line.startswith('# ')
                   for item in line[2:].split(';') if item.strip()}
         untested = [m for m in COVERED_MNEMONICS if m not in tested]
-        if untested:
+        if untested and not args.bench_cases:
             raise SystemExit(f'ppc_translate: covered but in no case of {args.cases.name}: {", ".join(untested)}')
         lines = [line.split('#', 1)[0].strip() for line in text.splitlines()]
         data = [(int(line[1:].split()[0], 16), [int(h, 16) for h in line.split()[1:]]) for line in lines

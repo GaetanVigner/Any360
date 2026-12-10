@@ -1,0 +1,31 @@
+cpu_scalar_bench: thread on processor mask 0x100
+cpu_scalar_bench: ns an instruction, (t(128) - t(64)) / 64, fastest of 15 interleaved samples of ~10 ms; original = ReXGlue's statements, Any360 = the translation, both -msse4.1 on PPCContext; speed = original / Any360; FMA3 = the translation built -mfma -ffp-contract=off; ceiling = original / floor
+  call                         |  original |    Any360  B/call  allocs |    speed |      FMA3    speed |     floor  ceiling
+  fadd (chain)                 |     0.808 |     0.752     0.0    0.00 |    1.07x |     0.773    1.05x |     0.763    1.06x
+  fadd (independent)           |     0.078 |     0.077     0.0    0.00 |    1.01x |     0.076    1.03x |     0.076    1.03x
+  fsub (chain)                 |     0.795 |     0.766     0.0    0.00 |    1.04x |     0.775    1.03x |     0.755    1.05x
+  fsub (independent)           |     0.076 |     0.075     0.0    0.00 |    1.01x |     0.076    1.00x |     0.076    1.00x
+  fmul (chain)                 |     0.776 |     0.753     0.0    0.00 |    1.03x |     0.723    1.07x |     0.752    1.03x
+  fmul (independent)           |     0.076 |     0.075     0.0    0.00 |    1.01x |     0.075    1.01x |     0.076    1.00x
+  fmadd (chain)                |     1.056 |     1.058     0.0    0.00 |    1.00x |     0.810    1.30x |     0.817    1.29x
+  fmadd (independent)          |     1.088 |     1.072     0.0    0.00 |    1.02x |     0.101   10.79x |     0.100   10.88x
+  fmsub (chain)                |     1.045 |     1.046     0.0    0.00 |    1.00x |     1.134    0.92x |     0.805    1.30x
+  fmsub (independent)          |     1.067 |     1.081     0.0    0.00 |    0.99x |     0.101   10.59x |     0.102   10.51x
+  fnmsub (chain)               |     1.065 |     1.036     0.0    0.00 |    1.03x |     1.143    0.93x |     0.907    1.17x
+  fnmsub (independent)         |     1.087 |     1.090     0.0    0.00 |    1.00x |     0.101   10.81x |     0.100   10.86x
+  fnmadd (chain)               |     1.096 |     1.242     0.0    0.00 |    0.88x |     0.809    1.36x |     0.812    1.35x
+  fnmadd (independent)         |     1.255 |     1.098     0.0    0.00 |    1.14x |     0.100   12.50x |     0.102   12.36x
+  fadds (chain)                |     1.901 |     1.852     0.0    0.00 |    1.03x |     2.150    0.88x |     1.736    1.10x
+  fadds (independent)          |     0.231 |     0.233     0.0    0.00 |    0.99x |     0.333    0.69x |     0.248    0.93x
+  fsubs (chain)                |     2.177 |     2.578     0.0    0.00 |    0.84x |     2.320    0.94x |     2.334    0.93x
+  fsubs (independent)          |     0.230 |     0.238     0.0    0.00 |    0.97x |     0.333    0.69x |     0.245    0.94x
+  fmuls (chain)                |     2.533 |     1.807     0.0    0.00 |    1.40x |     1.846    1.37x |     1.814    1.40x
+  fmuls (independent)          |     0.218 |     0.230     0.0    0.00 |    0.95x |     0.334    0.65x |     0.293    0.74x
+  fmadds (chain)               |     1.996 |     2.021     0.0    0.00 |    0.99x |     2.681    0.74x |     2.032    0.98x
+  fmadds (independent)         |     1.101 |     1.165     0.0    0.00 |    0.95x |     0.396    2.78x |     0.439    2.51x
+  fmsubs (chain)               |     1.985 |     2.020     0.0    0.00 |    0.98x |     2.067    0.96x |     2.694    0.74x
+  fmsubs (independent)         |     1.145 |     1.096     0.0    0.00 |    1.04x |     0.364    3.15x |     0.354    3.23x
+  fnmsubs (chain)              |     2.222 |     2.228     0.0    0.00 |    1.00x |     2.141    1.04x |     2.049    1.08x
+  fnmsubs (independent)        |     1.126 |     1.101     0.0    0.00 |    1.02x |     0.397    2.84x |     0.434    2.59x
+  fnmadds (chain)              |     2.204 |     2.217     0.0    0.00 |    0.99x |     2.081    1.06x |     2.020    1.09x
+  fnmadds (independent)        |     1.139 |     1.125     0.0    0.00 |    1.01x |     0.358    3.18x |     0.498    2.29x

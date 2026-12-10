@@ -143,6 +143,11 @@ try {
         & $cpuIsaRex | Out-Host
         if ($LASTEXITCODE) { throw "cpu_isa_tests_rex failed ($LASTEXITCODE)" }
     }
+    $cpuScalarFma = Join-Path $BuildDir 'cpu/cpu_scalar_fma_tests.exe'
+    if (Test-Path $cpuScalarFma) {
+        & $cpuScalarFma | Out-Host
+        if ($LASTEXITCODE) { throw "cpu_scalar_fma_tests failed ($LASTEXITCODE)" }
+    }
     foreach ($cpuE2e in Get-ChildItem (Join-Path $BuildDir 'cpu') -Filter 'cpu_e2e_tests*.exe' -ErrorAction SilentlyContinue) {
         & $cpuE2e.FullName | Out-Host
         if ($LASTEXITCODE) { throw "$($cpuE2e.BaseName) failed ($LASTEXITCODE)" }

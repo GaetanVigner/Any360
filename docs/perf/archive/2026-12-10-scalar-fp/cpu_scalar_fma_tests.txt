@@ -1,0 +1,9 @@
+cpu_scalar_fma_tests: fmadd    21952 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 8404 NaN results, 336 differ, the ISA's NaN: C runtime 7504, FMA unit 7840
+cpu_scalar_fma_tests: fmsub    21952 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 8404 NaN results, 2640 differ, the ISA's NaN: C runtime 5200, FMA unit 7840
+cpu_scalar_fma_tests: fnmsub   21952 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 8404 NaN results, 2640 differ, the ISA's NaN: C runtime 2580, FMA unit 276
+cpu_scalar_fma_tests: fnmadd   21952 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 8404 NaN results, 336 differ, the ISA's NaN: C runtime 276, FMA unit 276
+cpu_scalar_fma_tests: fmadds   21952 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 8404 NaN results, 280 differ, the ISA's NaN: C runtime 7608, FMA unit 7888
+cpu_scalar_fma_tests: fmsubs   21952 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 8404 NaN results, 2584 differ, the ISA's NaN: C runtime 5304, FMA unit 7888
+cpu_scalar_fma_tests: fnmsubs  21952 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 8404 NaN results, 2584 differ, the ISA's NaN: C runtime 2788, FMA unit 372
+cpu_scalar_fma_tests: fnmadds  21952 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 8404 NaN results, 280 differ, the ISA's NaN: C runtime 484, FMA unit 372
+cpu_scalar_fma_tests: 396800 cases, 0 differ in a number or the flags

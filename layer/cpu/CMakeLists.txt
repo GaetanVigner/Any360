@@ -32,6 +32,36 @@ if(ANY360_REFERENCE_SDK)
   target_link_libraries(cpu_isa_tests_rex PRIVATE any360_xdk)
   target_compile_options(cpu_isa_tests_rex PRIVATE ${CPU_TEST_OPTIONS})
   add_test(NAME cpu_isa_tests_rex COMMAND cpu_isa_tests_rex)
+  # cpu_scalar_bench: each floating-point instruction in blocks, ReXGlue's statements against the translation (built
+  # like the titles' code, and for the host's FMA unit) and the host's floor; cpu_scalar_fma_tests: the fused
+  # operations' two builds bit for bit. tools/scalar_bench.py writes the blocks and one table a compilation unit, each
+  # with its flags, and checks the translation's statements are ReXGlue's.
+  set(SCALAR_UNITS reference translated translated_fma floor floor_fma)
+  set(SCALAR_OUTPUTS ${CPU_GENERATED}/cpu_scalar_tables.h)
+  foreach(unit ${SCALAR_UNITS})
+    list(APPEND SCALAR_OUTPUTS ${CPU_GENERATED}/cpu_scalar_table_${unit}.cpp)
+  endforeach()
+  add_custom_command(
+    OUTPUT ${SCALAR_OUTPUTS} ${CPU_GENERATED}/cpu_scalar_reference.h ${CPU_GENERATED}/cpu_scalar_translated.h
+           ${CPU_GENERATED}/cpu_scalar_translated_fma.h ${CPU_GENERATED}/cpu_scalar_floor.h
+    COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/scalar_bench.py --out ${CPU_GENERATED}
+    DEPENDS ${ANY360_ROOT}/tools/scalar_bench.py ${ANY360_ROOT}/tools/ppc_translate.py
+    VERBATIM)
+  add_library(cpu_scalar_tables STATIC ${SCALAR_OUTPUTS})
+  target_include_directories(cpu_scalar_tables PUBLIC ${CPU_GENERATED} tests)
+  target_include_directories(cpu_scalar_tables SYSTEM PUBLIC "${ANY360_REFERENCE_SDK}/include")
+  target_link_libraries(cpu_scalar_tables PUBLIC any360_xdk)
+  target_compile_options(cpu_scalar_tables PRIVATE ${CPU_TEST_OPTIONS})
+  set_source_files_properties(${CPU_GENERATED}/cpu_scalar_table_translated_fma.cpp
+                              ${CPU_GENERATED}/cpu_scalar_table_floor_fma.cpp
+                              PROPERTIES COMPILE_OPTIONS "-mfma;-ffp-contract=off")
+  add_executable(cpu_scalar_bench tests/cpu_scalar_bench.cpp)
+  target_link_libraries(cpu_scalar_bench PRIVATE cpu_scalar_tables)
+  target_compile_options(cpu_scalar_bench PRIVATE ${CPU_TEST_OPTIONS})
+  add_executable(cpu_scalar_fma_tests tests/cpu_scalar_fma_tests.cpp)
+  target_link_libraries(cpu_scalar_fma_tests PRIVATE cpu_scalar_tables)
+  target_compile_options(cpu_scalar_fma_tests PRIVATE ${CPU_TEST_OPTIONS} -mxsave)
+  add_test(NAME cpu_scalar_fma_tests COMMAND cpu_scalar_fma_tests)
 endif()
 add_test(NAME tools_cpu_e2e_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_cpu_e2e.py)
 

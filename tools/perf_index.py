@@ -23,6 +23,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
 - LIMITS.md: a function's lower bound (the 100x-or-limit rule, docs/perf/README.md): a table with the columns
   Function, Measure (as the function's row names it), Any360 (ns) (measured by the proof's own bench), Bound (ns) and
   Basis (which of the bandwidth, dependency chain, uops or call floor sets it). The latest folder wins, as for times.
+- cpu_scalar_bench_run*.txt: one translated PowerPC instruction in a block of 64, ns an instruction, against the
+  reference runtime's statements for it.
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
 of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 
@@ -278,13 +280,24 @@ def affinity_rows(path):
             'ns': ns, 'bytes': bytes_, 'allocs': allocs,
             'versus': 'the console runtime\'s work (the host thread pinned)' if versus else 'the console runtime '
                       '(a warning logged each call)', 'versus_ns': versus}
+SCALAR_ROW = re.compile(rf'^  (\w+) \((chain|independent)\)\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+{NUMBER}\s+{NUMBER}\s+\|')
+
+
+def scalar_rows(path):
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        m = SCALAR_ROW.match(line)
+        if m:
+            name, form, original, ns, size, allocs = m.groups()
+            yield (f'{name} (translated instruction)', f'ns an instruction, {form}'), {
+                'ns': float(ns), 'bytes': float(size), 'allocs': float(allocs),
+                'versus': 'reference recompilation', 'versus_ns': float(original)}
 
 
 SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows),
            ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),
-           ('sys_affinity_bench_run*.txt', affinity_rows)]
+           ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows)]
 
 
 def limit_rows(path):
