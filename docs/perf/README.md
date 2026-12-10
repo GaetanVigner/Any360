@@ -2,6 +2,8 @@
 
 Every step's measured results, kept for later optimization passes: the self-test report (time and allocations per call against the title's), its published table, and the in-game A/B runs with their frame-time analysis (`tools/frame_lows.py`). Each folder is one step, newest last. The A/B runs files list each launch's log (`=== <variant> (<log>)`) with its last frame-rate lines; the logs themselves stay in the title's build folder.
 
+GPU functions, their cost per frame, owners and 100x targets: [gpu-functions.md](gpu-functions.md).
+
 - [2026-11-14-d6-step1-direct-submit](archive/2026-11-14-d6-step1-direct-submit/): D6 step 1: command buffers submitted directly (published as of Any360 018eb50)
 - [2026-11-14-d6-step2-segments](archive/2026-11-14-d6-step2-segments/): D6 step 2: the kick's segments native (68-case self-test report; segments on/off A/B) (published as of Any360 659be0c)
 - [2026-11-14-d6-step3-tiled-recording](archive/2026-11-14-d6-step3-tiled-recording/): D6 step 3: tiled recording native, tile bin selects direct (published as of Any360 42712f8)
