@@ -832,6 +832,7 @@ int main(int argc, char** argv) {
                                   t::CfExec(uc::ControlFlowOpcode::kExecEnd, 4, 2, 0)},
                                  words));
     const uint32_t memexports_before = renderer.stats().memexports;
+    const uint32_t sync_drawn_before = renderer.stats().memexport_sync_drawn;
     auto stream_constants = [&] {
       s.Put({Type3(pm4::SET_CONSTANT, 21), 0u << 16 | 0,
              Bits(0), Bits(1), Bits(0), Bits(0),
@@ -859,6 +860,8 @@ int main(int argc, char** argv) {
     });
     const uint32_t drawn = written();
     const bool counted = renderer.stats().memexports == memexports_before + 1;
+    // A rasterizing export is synchronous (Flush + wait), counted under its cause.
+    CHECK(renderer.stats().memexport_sync_drawn == sync_drawn_before + 1);
     // Without rasterization (EDRAM mode 0: nothing reaches a target), as a compute dispatch: auto indices, then 16-bit
     // DMA indices {2, 3} (swapped 8-in-16) that write elements 2 and 3 only.
     const uint32_t dispatches_before = renderer.memexport_dispatches();
