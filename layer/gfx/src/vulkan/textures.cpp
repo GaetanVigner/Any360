@@ -9,6 +9,11 @@
 #include <thread>
 
 #include <immintrin.h>
+#if defined(_MSC_VER)
+#include <intrin.h>
+#else
+#include <cpuid.h>
+#endif
 
 namespace any360::gfx::vk {
 
@@ -39,6 +44,119 @@ uint32_t Swap(uint32_t v, uint32_t endian) {
   }
 }
 
+#if defined(__clang__) || defined(__GNUC__)
+#define ANY360_SSSE3 __attribute__((target("ssse3")))
+#else
+#define ANY360_SSSE3
+#endif
+
+// One tiled 2D row of a level into host order (the grouped path of TextureCache::LoadLevel). A tiled offset splits
+// into its 32x32-block macro tile's part and the block's place in the tile, T(32 mx + xi, y) = T(32 mx, y) -
+// T(0, y & 31) + T(xi, y & 31), their bits never overlapping (gfx_texture_load_tests checks it exhaustively); the place
+// in the tile depends on neither the pitch nor the tile, so `pattern` holds it for the row's group starts (TilePattern,
+// once a level), and from 4-byte blocks up the macro part grows by 1 << (bpb_log2 + 10) a tile along the row (its bits
+// above the low 9, shifted by 3). Each group (16 bytes of 4, 8 or 16-byte blocks, 8 blocks of 2 or 1 byte) is one load,
+// one byte shuffle and one store; a tile wholly in the row and the mirrored memory goes without checks. Returns the
+// blocks done from the row's start: it stops where a group would leave the row or the mirrored memory, the caller going
+// on block by block (the same bytes as before: guest memory read at the same addresses, in 32-bit arithmetic as there).
+struct TilePattern {
+  uint32_t group = 0, groups = 0;
+  uint32_t offsets[32][32];  // [y & 31][group]: T(group * size, y & 31)
+  uint32_t max[32];          // [y & 31]: the largest of the row's
+  explicit TilePattern(uint32_t bpb_log2) {
+    const uint32_t bpb = 1u << bpb_log2;
+    group = bpb >= 4 ? 16 / bpb : 8, groups = 32 / group;
+    for (uint32_t y = 0; y < 32; ++y) {
+      max[y] = 0;
+      for (uint32_t g = 0; g < groups; ++g) {
+        offsets[y][g] = uint32_t(TiledOffset2D(int32_t(g * group), int32_t(y), 32, bpb_log2));
+        max[y] = std::max(max[y], offsets[y][g]);
+      }
+    }
+  }
+};
+
+template <bool kWide>
+ANY360_SSSE3 inline void UntileGroup(const uint8_t* source, uint8_t* out, __m128i mask) {
+  const __m128i v = _mm_shuffle_epi8(_mm_loadu_si128(reinterpret_cast<const __m128i*>(source)), mask);
+  if constexpr (kWide) {
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(out), v);
+  } else {
+    _mm_storel_epi64(reinterpret_cast<__m128i*>(out), v);
+  }
+}
+
+template <bool kWide>
+ANY360_SSSE3 uint32_t UntileRowT(const uint8_t* physical, uint32_t mirror_bytes, uint32_t slice_address, uint32_t ty,
+                                 uint32_t px, uint32_t bw, uint32_t pitch, uint32_t bpb_log2, const TilePattern& tp,
+                                 __m128i mask, uint8_t* row) {
+  const uint32_t bpb = 1u << bpb_log2, group = tp.group, groups = tp.groups, group_bytes = group * bpb;
+  if (px % group) return 0;
+  const uint32_t* pattern = tp.offsets[ty & 31];
+  const uint32_t pattern_max = tp.max[ty & 31];
+  const bool linear_tiles = bpb_log2 >= 2;
+  const uint32_t tile_step = linear_tiles ? 1u << (bpb_log2 + 10) : 0;
+  uint32_t x = 0;
+  uint32_t tile = 0, tile_mx = UINT32_MAX;
+  while (x + group <= bw) {
+    const uint32_t tx = x + px, mx = tx >> 5;
+    if (linear_tiles && tile_mx != UINT32_MAX) {
+      tile += (mx - tile_mx) * tile_step;
+    } else {
+      tile = slice_address + uint32_t(TiledOffset2D(int32_t(tx & ~31u), int32_t(ty), pitch, bpb_log2)) - pattern[0];
+    }
+    tile_mx = mx;
+    uint32_t g = (tx & 31) / group;
+    if (g == 0 && x + 32 <= bw && uint64_t(tile) + pattern_max + 16 <= mirror_bytes && tile + pattern_max >= tile) {
+      // The whole tile row: no checks.
+      uint8_t* out = row + size_t(x) * bpb;
+      for (uint32_t k = 0; k < groups; ++k) UntileGroup<kWide>(physical + uint32_t(tile + pattern[k]), out + k * group_bytes, mask);
+      x += 32;
+      continue;
+    }
+    for (; g < groups && x + group <= bw; ++g, x += group) {
+      const uint32_t address = tile + pattern[g];
+      if (uint64_t(address) + 16 > mirror_bytes) return x;
+      UntileGroup<kWide>(physical + address, row + size_t(x) * bpb, mask);
+    }
+  }
+  return x;
+}
+
+uint32_t UntileRow(const uint8_t* physical, uint32_t mirror_bytes, uint32_t slice_address, uint32_t ty, uint32_t px,
+                   uint32_t bw, uint32_t pitch, uint32_t bpb_log2, const TilePattern& tp, __m128i mask, uint8_t* row) {
+  return tp.group * (1u << bpb_log2) == 16
+             ? UntileRowT<true>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, bpb_log2, tp, mask, row)
+             : UntileRowT<false>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, bpb_log2, tp, mask, row);
+}
+
+// A linear row's whole 16-byte steps into host order (the rows path of LoadLevel); returns the bytes done.
+ANY360_SSSE3 uint32_t SwapRow(const uint8_t* physical, uint32_t mirror_bytes, uint32_t start, uint32_t row_bytes,
+                              __m128i mask, uint8_t* row) {
+  uint32_t i = 0;
+  for (; i + 16 <= row_bytes && uint64_t(start) + i + 16 <= mirror_bytes; i += 16) {
+    const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(physical + start + i));
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(row + i), _mm_shuffle_epi8(v, mask));
+  }
+  return i;
+}
+
+// 16-bit texel conversions, 8 texels a step (SSE2) and the rest one by one: the same bits as the scalar forms.
+template <typename Vector, typename Scalar>
+void Convert16(std::vector<uint8_t>& blocks, Vector vector, Scalar scalar) {
+  size_t i = 0;
+  for (; i + 16 <= blocks.size(); i += 16) {
+    __m128i* p = reinterpret_cast<__m128i*>(&blocks[i]);
+    _mm_storeu_si128(p, vector(_mm_loadu_si128(p)));
+  }
+  for (; i + 2 <= blocks.size(); i += 2) {
+    uint16_t v;
+    std::memcpy(&v, &blocks[i], 2);
+    v = scalar(v);
+    std::memcpy(&blocks[i], &v, 2);
+  }
+}
+
 VkComponentSwizzle Component(uint32_t code) {
   switch (code) {
     case 0: return VK_COMPONENT_SWIZZLE_R;
@@ -60,26 +178,106 @@ VkSamplerAddressMode AddressMode(uint32_t clamp) {
   }
 }
 
-// A content hash of guest memory, 32 bytes a step over four independent lanes (a texture is hashed whenever it may
-// have changed: byte-wise hashing cost milliseconds a texture).
-uint64_t HashMemory(const uint8_t* data, size_t size) {
-  constexpr uint64_t k = 0x9E3779B97F4A7C15ull;
-  uint64_t lanes[4] = {k, k * 3, k * 5, k * 7};
-  size_t i = 0;
-  for (; i + 32 <= size; i += 32) {
-    for (int lane = 0; lane < 4; ++lane) {
-      uint64_t v;
-      std::memcpy(&v, data + i + 8 * lane, 8);
-      lanes[lane] = (lanes[lane] ^ v) * 0xFF51AFD7ED558CCDull;
-      lanes[lane] ^= lanes[lane] >> 29;
+// A content hash of guest memory (a texture is hashed whenever it may have changed). Eight 64-bit lanes, 64 bytes a
+// step, as XXH3 accumulates: each 8-byte word w of a step, k = w ^ secret, adds lo32(k) * hi32(k) to its own lane and w
+// itself to its neighbour (lane ^ 1), so a change of any one word always changes the neighbour lane by exactly its
+// difference; then each lane mixed (bijective) and folded with the length, the last bytes FNV-folded in. The AVX2 and
+// SSE2 forms give the same hash (gfx_texture_load_tests checks them against each other); bound by reading the bytes.
+constexpr uint64_t kHashSecret[8] = {0xBE4BA423396CFEB8ull, 0x1CAD21F72C81017Cull, 0xDB979083E96DD4DEull,
+                                     0x1F67B3B7A4A44072ull, 0x78E5C0CC4EE679CBull, 0x2172FFCC7DD05A82ull,
+                                     0x8E2443F7744608B8ull, 0x4C263A81E69035E0ull};
+
+uint64_t HashFinish(const uint64_t (&lanes)[8], const uint8_t* tail, size_t tail_bytes, size_t size) {
+  uint64_t hash = size * 0x9E3779B97F4A7C15ull;
+  for (uint64_t lane : lanes) {
+    lane ^= lane >> 33, lane *= 0xFF51AFD7ED558CCDull, lane ^= lane >> 29;
+    hash = (hash ^ lane) * 0xC4CEB9FE1A85EC53ull;
+  }
+  for (size_t i = 0; i < tail_bytes; ++i) hash = (hash ^ tail[i]) * 0x100000001B3ull;
+  hash ^= hash >> 32, hash *= 0xD6E8FEB86659FD93ull, hash ^= hash >> 32;
+  return hash;
+}
+
+uint64_t HashMemorySse2(const uint8_t* data, size_t size) {
+  __m128i acc[4], secret[4];
+  for (int i = 0; i < 4; ++i) {
+    acc[i] = _mm_setzero_si128();
+    secret[i] = _mm_loadu_si128(reinterpret_cast<const __m128i*>(kHashSecret + 2 * i));
+  }
+  size_t at = 0;
+  for (; at + 64 <= size; at += 64) {
+    for (int i = 0; i < 4; ++i) {
+      const __m128i w = _mm_loadu_si128(reinterpret_cast<const __m128i*>(data + at + 16 * i));
+      const __m128i k = _mm_xor_si128(w, secret[i]);
+      const __m128i product = _mm_mul_epu32(k, _mm_srli_epi64(k, 32));
+      acc[i] = _mm_add_epi64(acc[i], _mm_add_epi64(product, _mm_shuffle_epi32(w, _MM_SHUFFLE(1, 0, 3, 2))));
     }
   }
-  uint64_t hash = size;
-  for (uint64_t lane : lanes) hash = (hash ^ lane) * 0xC4CEB9FE1A85EC53ull;
-  for (; i < size; ++i) hash = (hash ^ data[i]) * 0x100000001B3ull;
-  return hash ^ (hash >> 33);
+  alignas(16) uint64_t lanes[8];
+  for (int i = 0; i < 4; ++i) _mm_store_si128(reinterpret_cast<__m128i*>(lanes + 2 * i), acc[i]);
+  return HashFinish(lanes, data + at, size - at, size);
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#define ANY360_AVX2 __attribute__((target("avx2")))
+#else
+#define ANY360_AVX2
+#endif
+ANY360_AVX2 inline __m256i HashStep(__m256i acc, __m256i w, __m256i secret) {
+  const __m256i k = _mm256_xor_si256(w, secret);
+  const __m256i product = _mm256_mul_epu32(k, _mm256_srli_epi64(k, 32));
+  return _mm256_add_epi64(acc, _mm256_add_epi64(product, _mm256_shuffle_epi32(w, _MM_SHUFFLE(1, 0, 3, 2))));
+}
+
+ANY360_AVX2 uint64_t HashMemoryAvx2(const uint8_t* data, size_t size) {
+  const __m256i secret0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(kHashSecret));
+  const __m256i secret1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(kHashSecret + 4));
+  __m256i acc0 = _mm256_setzero_si256(), acc1 = _mm256_setzero_si256();
+  size_t at = 0;
+  for (; at + 64 <= size; at += 64) {
+    acc0 = HashStep(acc0, _mm256_loadu_si256(reinterpret_cast<const __m256i*>(data + at)), secret0);
+    acc1 = HashStep(acc1, _mm256_loadu_si256(reinterpret_cast<const __m256i*>(data + at + 32)), secret1);
+  }
+  alignas(32) uint64_t lanes[8];
+  _mm256_store_si256(reinterpret_cast<__m256i*>(lanes), acc0);
+  _mm256_store_si256(reinterpret_cast<__m256i*>(lanes + 4), acc1);
+  return HashFinish(lanes, data + at, size - at, size);
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+__attribute__((target("xsave")))
+#endif
+bool ProcessorHasAvx2() {
+  int leaf[4] = {};
+#if defined(_MSC_VER)
+  __cpuidex(leaf, 0, 0);
+  if (leaf[0] < 7) return false;
+  __cpuidex(leaf, 1, 0);
+  const bool os_avx = (leaf[2] & (1 << 27)) && (leaf[2] & (1 << 28));
+  if (!os_avx || (_xgetbv(0) & 6) != 6) return false;
+  __cpuidex(leaf, 7, 0);
+  return leaf[1] & (1 << 5);
+#else
+  unsigned a, b, c, d;
+  if (__get_cpuid_max(0, nullptr) < 7) return false;
+  __cpuid_count(1, 0, a, b, c, d);
+  if (!(c & (1u << 27)) || !(c & (1u << 28)) || (_xgetbv(0) & 6) != 6) return false;
+  __cpuid_count(7, 0, a, b, c, d);
+  return b & (1u << 5);
+#endif
+}
+
+uint64_t HashMemory(const uint8_t* data, size_t size) {
+  static const bool avx2 = ProcessorHasAvx2();
+  return avx2 ? HashMemoryAvx2(data, size) : HashMemorySse2(data, size);
 }
 }  // namespace
+
+uint64_t TextureMemoryHash(const uint8_t* data, size_t size, int path) {
+  if (path == 0) return HashMemorySse2(data, size);
+  if (path == 1) return ProcessorHasAvx2() ? HashMemoryAvx2(data, size) : HashMemorySse2(data, size);
+  return HashMemory(data, size);
+}
 
 const TextureFormatInfo* GuestTextureFormat(uint32_t xenos_format) {
   // As the reference maps them (VulkanTextureCache::kBestHostFormats), for the formats a host image holds unchanged.
@@ -378,8 +576,23 @@ void TextureFetch::Levels(uint32_t& first, uint32_t& last) const {
   if (last && !base) first = std::max(first, 1u);
 }
 
-bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& info_ref, uint32_t level,
+size_t TextureCache::LevelBlockBytes(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level) {
+  const uint32_t bs = info.block_size, bsh = info.block_rows();
+  const uint32_t bw = (std::max(t.width >> level, 1u) + bs - 1) / bs, bh = (std::max(t.height >> level, 1u) + bsh - 1) / bsh;
+  return size_t(bw) * bh * info.block_bytes * t.level_slices(level);
+}
+
+bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level,
                              std::vector<uint8_t>& blocks, std::string& error) const {
+  blocks.resize(LevelBlockBytes(t, info, level));  // every block is written (zero past guest memory)
+  if (!LoadLevelRaw(t, info, level, blocks.data(), error)) return false;
+  return ConvertLevel(t, info, level, blocks);
+}
+
+// The level's blocks in host byte order into `out` (LevelBlockBytes of them), each written once and none read back:
+// `out` may be write-combined memory (a staging buffer).
+bool TextureCache::LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& info_ref, uint32_t level, uint8_t* out,
+                                std::string& error) const {
   const TextureFormatInfo* info = &info_ref;
   const Placement p = Place(t, *info, level);
   const uint32_t bs = info->block_size, bsh = info->block_rows(), bpb = info->block_bytes;
@@ -387,7 +600,7 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
   const uint32_t bw = (std::max(t.width >> level, 1u) + bs - 1) / bs, bh = (std::max(t.height >> level, 1u) + bsh - 1) / bsh;
   const uint32_t slices = t.level_slices(level);
   const size_t slice_bytes = size_t(bw) * bh * bpb;
-  blocks.resize(slice_bytes * slices);  // every block is written below (zero past guest memory)
+  uint8_t* const blocks = out;
   if (!p.address) return error = "texture level " + std::to_string(level) + " without an address", false;
   // Block by block: the 32-bit words holding it, endian-swapped as the GPU reads memory.
   auto read = [&](uint32_t address, uint8_t* out) {
@@ -417,10 +630,15 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
     // GPU reads memory: what read() does word by word).
     const uint32_t group = bpb >= 4 ? 16 / bpb : 8, group_bytes = group * bpb;
     const __m128i mask = _mm_load_si128(reinterpret_cast<const __m128i*>(kWordShuffles[t.endian]));
+    static const TilePattern kPatterns[5] = {TilePattern(0), TilePattern(1), TilePattern(2), TilePattern(3), TilePattern(4)};
+    const TilePattern& tile_pattern = kPatterns[std::min(bpb_log2, 4u)];
     for (uint32_t s = 0; s < slices; ++s) {
       for (uint32_t y = 0; y < bh; ++y) {
         uint8_t* row = &blocks[s * slice_bytes + size_t(y) * bw * bpb];
-        for (uint32_t x = 0; x < bw;) {
+        const uint32_t slice_address = p.address + s * p.slice_stride;
+        for (uint32_t x = UntileRow(physical_, mirror_bytes_, slice_address, y + p.y, p.x, bw, p.pitch_blocks, bpb_log2,
+                                    tile_pattern, mask, row);
+             x < bw;) {
           const uint32_t tx = x + p.x;
           const uint32_t address = p.address + s * p.slice_stride +
                                    uint32_t(TiledOffset2D(int32_t(tx), int32_t(y + p.y), p.pitch_blocks, bpb_log2));
@@ -451,13 +669,8 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
       for (uint32_t y = 0; y < bh; ++y) {
         uint8_t* row = &blocks[s * slice_bytes + size_t(y) * row_bytes];
         const uint32_t start = p.address + (s + p.z) * p.slice_stride + (y + p.y) * p.row_pitch + p.x * bpb;
-        uint32_t i = 0;
-        if ((start & 3) == 0) {
-          for (; i + 16 <= row_bytes && uint64_t(start) + i + 16 <= mirror_bytes_; i += 16) {
-            const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(physical_ + start + i));
-            _mm_storeu_si128(reinterpret_cast<__m128i*>(row + i), ShuffleBytes(v, mask));
-          }
-        }
+        const uint32_t i0 = (start & 3) == 0 ? SwapRow(physical_, mirror_bytes_, start, row_bytes, mask, row) : 0;
+        uint32_t i = i0;
         for (; i < row_bytes; i += bpb) read(start + i, row + i);
       }
     }
@@ -477,13 +690,24 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
       }
     }
   }
+  return true;
+}
+
+// The format's conversion of a loaded level's blocks (in cached memory: read and written in place, or resized).
+bool TextureCache::ConvertLevel(const TextureFetch& t, const TextureFormatInfo& info_ref, uint32_t level,
+                                std::vector<uint8_t>& blocks) const {
+  const TextureFormatInfo* info = &info_ref;
+  const uint32_t bs = info->block_size, bsh = info->block_rows(), bpb = info->block_bytes;
+  const uint32_t bw = (std::max(t.width >> level, 1u) + bs - 1) / bs, bh = (std::max(t.height >> level, 1u) + bsh - 1) / bsh;
+  const uint32_t slices = t.level_slices(level);
+  const size_t slice_bytes = size_t(bw) * bh * bpb;
   if (info->convert == TextureFormatInfo::kSwapRedBlue565) {
-    for (size_t i = 0; i + 2 <= blocks.size(); i += 2) {
-      uint16_t v;
-      std::memcpy(&v, &blocks[i], 2);
-      v = uint16_t((v & 0x07E0) | (v & 0x1F) << 11 | v >> 11);
-      std::memcpy(&blocks[i], &v, 2);
-    }
+    Convert16(
+        blocks,
+        [](__m128i v) {
+          return _mm_or_si128(_mm_and_si128(v, _mm_set1_epi16(0x07E0)), _mm_or_si128(_mm_slli_epi16(v, 11), _mm_srli_epi16(v, 11)));
+        },
+        [](uint16_t v) { return uint16_t((v & 0x07E0) | (v & 0x1F) << 11 | v >> 11); });
   } else if (info->convert == TextureFormatInfo::kUnpack10_11_11 || info->convert == TextureFormatInfo::kUnpack11_11_10) {
     // Each component scaled to 16 bits, alpha one; the texels grow from 4 bytes to 8.
     const bool red11 = info->convert == TextureFormatInfo::kUnpack10_11_11;
@@ -502,12 +726,9 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
       std::memcpy(&blocks[2 * i], out, 8);
     }
   } else if (info->convert == TextureFormatInfo::kRotate655) {
-    for (size_t i = 0; i + 2 <= blocks.size(); i += 2) {
-      uint16_t v;
-      std::memcpy(&v, &blocks[i], 2);
-      v = uint16_t((v << 11 & 0xF800) | (v >> 5 & 0x07FF));
-      std::memcpy(&blocks[i], &v, 2);
-    }
+    Convert16(
+        blocks, [](__m128i v) { return _mm_or_si128(_mm_slli_epi16(v, 11), _mm_srli_epi16(v, 5)); },
+        [](uint16_t v) { return uint16_t((v << 11 & 0xF800) | (v >> 5 & 0x07FF)); });
   } else if (info->convert == TextureFormatInfo::kDecodeDxt3a || info->convert == TextureFormatInfo::kDecodeCtx1 ||
              info->convert == TextureFormatInfo::kDecodeDxt3aAs1111) {
     // Blocks to texels, rows of the level's width, as the reference decodes them.
@@ -575,14 +796,26 @@ bool TextureCache::LoadLevel(const TextureFetch& t, const TextureFormatInfo& inf
       }
     }
   } else if (info->convert == TextureFormatInfo::kSwapRedBlue1555) {
-    for (size_t i = 0; i + 2 <= blocks.size(); i += 2) {
-      uint16_t v;
-      std::memcpy(&v, &blocks[i], 2);
-      v = uint16_t((v & 0x83E0) | (v & 0x1F) << 10 | (v >> 10 & 0x1F));
-      std::memcpy(&blocks[i], &v, 2);
-    }
+    Convert16(
+        blocks,
+        [](__m128i v) {
+          const __m128i five = _mm_set1_epi16(0x1F);
+          return _mm_or_si128(_mm_and_si128(v, _mm_set1_epi16(int16_t(0x83E0))),
+                              _mm_or_si128(_mm_slli_epi16(_mm_and_si128(v, five), 10), _mm_and_si128(_mm_srli_epi16(v, 10), five)));
+        },
+        [](uint16_t v) { return uint16_t((v & 0x83E0) | (v & 0x1F) << 10 | (v >> 10 & 0x1F)); });
   } else if (info->convert != TextureFormatInfo::kNone) {
-    for (size_t i = 0; i + 4 <= blocks.size(); i += 4) {
+    size_t i = 0;
+    if (info->convert == TextureFormatInfo::kDepthUnorm24) {
+      // 4 texels a step: the 24-bit integer exact in a float, divided as the scalar form does (IEEE single).
+      const __m128 max = _mm_set1_ps(float(0xFFFFFF));
+      for (; i + 16 <= blocks.size(); i += 16) {
+        __m128i* p = reinterpret_cast<__m128i*>(&blocks[i]);
+        const __m128 depth = _mm_div_ps(_mm_cvtepi32_ps(_mm_srli_epi32(_mm_loadu_si128(p), 8)), max);
+        _mm_storeu_si128(p, _mm_castps_si128(depth));
+      }
+    }
+    for (; i + 4 <= blocks.size(); i += 4) {
       uint32_t v;
       std::memcpy(&v, &blocks[i], 4);
       const float depth = info->convert == TextureFormatInfo::kDepthFloat24 ? Float20e4ToFloat(v >> 8)
@@ -598,6 +831,23 @@ bool TextureCache::LoadBlocks(const uint32_t fetch[6], std::vector<uint8_t>& blo
   const TextureFormatInfo* info = GuestTextureFormat(t.format);
   if (!info || (t.dimension != 1 && t.dimension != 3)) return error = "texture format or dimension not handled yet", false;
   return LoadLevel(t, *info, 0, blocks, error);
+}
+
+bool TextureCache::LoadLevelBlocks(const uint32_t fetch[6], uint32_t level, std::vector<uint8_t>& blocks,
+                                   std::string& error) const {
+  const TextureFetch t = TextureFetch::Parse(fetch);
+  const TextureFormatInfo* info = GuestTextureFormat(t.format);
+  if (!info) return error = "texture format not handled yet", false;
+  return LoadLevel(t, *info, level, blocks, error);
+}
+
+bool TextureCache::LoadLevelInto(const uint32_t fetch[6], uint32_t level, uint8_t* out, size_t bytes,
+                                 std::string& error) const {
+  const TextureFetch t = TextureFetch::Parse(fetch);
+  const TextureFormatInfo* info = GuestTextureFormat(t.format);
+  if (!info || info->convert != TextureFormatInfo::kNone) return error = "a converted format", false;
+  if (bytes != LevelBlockBytes(t, *info, level)) return error = "size", false;
+  return LoadLevelRaw(t, *info, level, out, error);
 }
 
 bool TextureCache::ReadRGBA8(const uint32_t fetch[6], uint32_t& width, uint32_t& height, std::vector<uint32_t>& pixels,
@@ -867,14 +1117,25 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
   if (any_changed_.load(std::memory_order_acquire) || CpuWritesDue()) TakeChanges();
   const std::array<uint32_t, 8> fast_key = {fetch[0], fetch[1], fetch[2], fetch[3], fetch[4], fetch[5], uint32_t(type),
                                             uint32_t(is_signed)};
-  if (const auto hit = fast_.find(fast_key);
-      hit != fast_.end() && (watch_ || hit->second.epoch == epoch_) && hit->second.version == version_) {
-    last_view_scaled_ = hit->second.scaled;
-    last_view_patched_ = hit->second.patched;
-    last_used_ = hit->second.used;
+  if (const auto it = fast_.find(fast_key);
+      it != fast_.end() && (watch_ || it->second.epoch == epoch_) && it->second.version == version_) {
+    const FastView* hit = &it->second;
+    last_view_scaled_ = hit->scaled;
+    last_view_patched_ = hit->patched;
+    last_used_ = hit->used;
     *last_used_ = epoch_;
-    return hit->second.view;
+    return hit->view;
   }
+  return ViewMiss(fetch, type, error, is_signed, fast_key);
+}
+
+// View's work when the fetch constant's view is not remembered (or no longer valid): out of line, so the remembered
+// case (most draws) runs a short function.
+#if defined(__clang__) || defined(__GNUC__)
+__attribute__((noinline))
+#endif
+VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::string& error, bool is_signed,
+                                   const std::array<uint32_t, 8>& fast_key) {
   const TextureFetch t = TextureFetch::Parse(fetch);
   // Not a texture (a slot the title left unset): an empty texture, as the reference binds a null one, rather than
   // the draw dropped.
@@ -1299,49 +1560,76 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
     }
   } else if (slot->content_hash != hash) {
     slot->gpu_generation = 0;
-    // Every level's blocks, one after the other (levels below the first are never sampled: left as they are).
+    // Every level's blocks, one after the other (levels below the first are never sampled: left as they are), at
+    // offsets aligned for any texel size. A format with no conversion is untiled straight into the staging memory
+    // (written once, never read back: it may be write-combined); the others are loaded and converted in cached memory,
+    // then copied there.
     const auto load_start = std::chrono::steady_clock::now();
-    std::vector<uint8_t>& blocks = upload_blocks_;
     std::vector<VkBufferImageCopy>& regions = upload_regions_;
     regions.clear();
-    const bool one_level = first_level == last_level;
-    if (!one_level) blocks.clear();
+    size_t upload_bytes = 0;
     for (uint32_t level = first_level; level <= last_level; ++level) {
-      std::vector<uint8_t>& level_blocks = one_level ? blocks : upload_level_;
-      if (!LoadLevel(t, *info, level, level_blocks, error)) return VK_NULL_HANDLE;
-      if (one_level) {
-        VkBufferImageCopy region{};
-        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, layers};
-        region.imageExtent = {std::max(t.width >> level, 1u), std::max(t.height >> level, 1u),
-                              std::max(image_depth >> level, 1u)};
-        regions.push_back(region);
-        blocks.resize((blocks.size() + 15) & ~size_t(15));
-        break;
-      }
       VkBufferImageCopy region{};
-      region.bufferOffset = blocks.size();
+      region.bufferOffset = upload_bytes;
       region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, layers};
       region.imageExtent = {std::max(t.width >> level, 1u), std::max(t.height >> level, 1u), std::max(image_depth >> level, 1u)};
       regions.push_back(region);
-      blocks.insert(blocks.end(), level_blocks.begin(), level_blocks.end());
-      blocks.resize((blocks.size() + 15) & ~size_t(15));  // offsets aligned for any texel size
+      upload_bytes += LevelBlockBytes(t, *info, level);
+      upload_bytes = (upload_bytes + 15) & ~size_t(15);
     }
-    CountSwapped(g_swapped.textures, blocks.size());
+    const bool direct = info->convert == TextureFormatInfo::kNone;
+    Buffer staging;
+    uint64_t staging_ns = 0;
+    if (direct) {
+      const auto staging_start = std::chrono::steady_clock::now();
+      if (!AcquireStaging(upload_bytes, staging)) return error = "texture staging", VK_NULL_HANDLE;
+      staging_ns = uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - staging_start).count());
+      for (const VkBufferImageCopy& region : regions) {
+        if (!LoadLevelRaw(t, *info, region.imageSubresource.mipLevel, static_cast<uint8_t*>(staging.mapped) + region.bufferOffset,
+                          error)) {
+          std::vector<Buffer> unused{staging};
+          RecycleStaging(unused);
+          return VK_NULL_HANDLE;
+        }
+      }
+    } else {
+      // A conversion may grow the texels (10:11:11 to 16-bit RGBA, the decoded formats): the offsets follow the sizes.
+      std::vector<uint8_t>& blocks = upload_blocks_;
+      size_t at = 0;
+      blocks.clear();
+      for (VkBufferImageCopy& region : regions) {
+        std::vector<uint8_t>& level_blocks = regions.size() == 1 ? blocks : upload_level_;  // one level: in place
+        if (!LoadLevel(t, *info, region.imageSubresource.mipLevel, level_blocks, error)) return VK_NULL_HANDLE;
+        region.bufferOffset = at;
+        if (&level_blocks != &blocks) {
+          blocks.resize(at);
+          blocks.insert(blocks.end(), level_blocks.begin(), level_blocks.end());
+        }
+        at = (blocks.size() + 15) & ~size_t(15);
+        blocks.resize(at);
+      }
+      upload_bytes = blocks.size();
+    }
+    CountSwapped(g_swapped.textures, upload_bytes);
     const uint64_t load_ns =
-        uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - load_start).count());
+        uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - load_start).count()) -
+        staging_ns;
     ns_load_ += load_ns;
     if (Diagnosing()) {
       UploadStats& u = upload_log_[{t.base & 0x1FFFFFFF, t.format, t.width, t.height,
                                     (t.tiled ? 1u : 0u) | (t.endian & 3) << 1 | (t.dimension & 3) << 3}];
       ++u.count, u.ns += load_ns, u.ns_max = std::max(u.ns_max, load_ns);
     }
-    const auto staging_start = std::chrono::steady_clock::now();
-    Buffer staging;
-    if (!AcquireStaging(blocks.size(), staging)) {
-      return error = "texture staging", VK_NULL_HANDLE;
+    if (direct) {
+      ns_upload_copy_ += staging_ns;
+    } else {
+      const auto staging_start = std::chrono::steady_clock::now();
+      if (!AcquireStaging(upload_bytes, staging)) {
+        return error = "texture staging", VK_NULL_HANDLE;
+      }
+      std::memcpy(staging.mapped, upload_blocks_.data(), upload_bytes);
+      ns_upload_copy_ += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - staging_start).count());
     }
-    std::memcpy(staging.mapped, blocks.data(), blocks.size());
-    ns_upload_copy_ += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - staging_start).count());
     Image& image = slot->image;
     auto record = [&](VkCommandBuffer cb) {
       VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
