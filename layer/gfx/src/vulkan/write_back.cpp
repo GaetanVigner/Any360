@@ -155,11 +155,13 @@ ANY360_SSSE3 inline bool DepthWords4(__m128 value, bool float24, __m128i& words)
     return true;
   }
   // Clamped to [0, 1] (a NaN to 0, as lround leaves it: shifted out), scaled in float as the scalar path does, then
-  // rounded half away from zero: exact in float below 2^23; at and above it the value is already whole.
+  // rounded half away from zero (the scalar path adds 0.5 in double): below 0.5 the result is 0 (adding 0.5 in float
+  // would round the largest of them, 0.5 - 2^-25, up to 1); from 0.5 to 2^23 adding 0.5 in float is exact; at and
+  // above 2^23 the value is already whole.
   const __m128 clamped = _mm_min_ps(_mm_max_ps(value, _mm_setzero_ps()), _mm_set1_ps(1.0f));
   const __m128 scaled = _mm_mul_ps(clamped, _mm_set1_ps(float(0xFFFFFF)));
-  const __m128 small = _mm_cmplt_ps(scaled, _mm_set1_ps(8388608.0f));
-  const __m128 rounded = _mm_add_ps(scaled, _mm_and_ps(small, _mm_set1_ps(0.5f)));
+  const __m128 add = _mm_and_ps(_mm_cmpge_ps(scaled, _mm_set1_ps(0.5f)), _mm_cmplt_ps(scaled, _mm_set1_ps(8388608.0f)));
+  const __m128 rounded = _mm_add_ps(scaled, _mm_and_ps(add, _mm_set1_ps(0.5f)));
   words = _mm_slli_epi32(_mm_cvttps_epi32(rounded), 8);
   return true;
 }
