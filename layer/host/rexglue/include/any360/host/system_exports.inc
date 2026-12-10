@@ -691,7 +691,7 @@ ANY360_REXGLUE_BIND_SYSTEM(HalOpenCloseODDTray, kThreads)
 ANY360_REXGLUE_BIND_SYSTEM(HalSendSMCMessage, kThreads)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_NtCancelIoFile
-ANY360_REXGLUE_BIND_SYSTEM(NtCancelIoFile, kFiles)
+ANY360_REXGLUE_BIND_HANDLE(NtCancelIoFile, kFiles, r3)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_RtlRip
 ANY360_REXGLUE_BIND_SYSTEM(RtlRip, kStateless)

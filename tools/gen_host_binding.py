@@ -57,7 +57,7 @@ HANDLE_ROUTES = {name: 'r3' for name in (
     'NtRemoveIoCompletion', 'NtSignalAndWaitForSingleObjectEx', 'NtQuerySymbolicLinkObject', 'ReadFile', 'WriteFile',
     'CloseHandle', 'SetFilePointer', 'SetFilePointerEx', 'GetFileSize', 'GetFileSizeEx', 'SetEndOfFile',
     'FlushFileBuffers', 'FindNextFileA', 'SetFileTime', 'XamEnumerate', 'WaitForSingleObject', 'WaitForSingleObjectEx',
-    'ResumeThread')}
+    'ResumeThread', 'NtCancelIoFile')}
 # The same with the handle in memory: the first of an array.
 HANDLE_AT_ROUTES = {'NtWaitForMultipleObjectsEx': 'r4'}
 # Calls naming a path go to Any360 only when its file system knows the device (the others: content packages the
