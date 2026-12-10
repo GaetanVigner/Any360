@@ -435,6 +435,19 @@ RunSummary BenchGpu::Summary() {
   r.texture_staging_ms = (b.ns_texture_staging - a.ns_texture_staging) / ms;
   r.shaders_ms = (b.ns_shaders - a.ns_shaders) / ms, r.pipelines_ms = (b.ns_pipelines - a.ns_pipelines) / ms;
   r.memory_ms = (b.ns_memory - a.ns_memory) / ms, r.submit_ms = (b.ns_submit - a.ns_submit) / ms;
+  {
+    char parts[512];
+    std::snprintf(parts, sizeof parts,
+                  "draw_handoff %.4f; flush_wait %.4f; flush_upload %.4f; flush_end_rendering %.4f; flush_pools_reset %.4f; submit_thread %.4f (record_wait %.4f, vkQueueSubmit %.4f x %.2f); "
+                  "record_threads %.4f (%.1f tasks)",
+                  ((b.ns_submit - b.ns_flush) - (a.ns_submit - a.ns_flush)) / ms, (b.ns_flush_wait - a.ns_flush_wait) / ms,
+                  (b.ns_flush_upload - a.ns_flush_upload) / ms, (b.ns_flush_end_rendering - a.ns_flush_end_rendering) / ms,
+                  (b.ns_flush_reset - a.ns_flush_reset) / ms, (b.ns_submit_thread - a.ns_submit_thread) / ms,
+                  (b.ns_submit_record_wait - a.ns_submit_record_wait) / ms, (b.ns_queue_submit - a.ns_queue_submit) / ms,
+                  double(b.queue_submits - a.queue_submits) / n, (b.ns_record_threads - a.ns_record_threads) / ms,
+                  double(b.record_tasks - a.record_tasks) / n);
+    r.submit_parts = parts;
+  }
   r.resolves_ms = (b.ns_resolves - a.ns_resolves) / ms, r.swaps_ms = (b.ns_swaps - a.ns_swaps) / ms;
   r.cp_ms = double(s.cp->ns_busy() - s.run_cp_busy) / ms, r.gpu_ms = double(b.ns_gpu - a.ns_gpu) / ms;
   if (s.o.packet_stats && s.run_tsc && gfx::Diagnosing()) {
