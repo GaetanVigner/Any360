@@ -94,6 +94,10 @@ try {
     if ($LASTEXITCODE) { throw "sys_dispatch_table_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_processor_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "sys_processor_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'sys_guest_write_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "sys_guest_write_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'sys_async_io_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "sys_async_io_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_input_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "sys_input_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_png_tests.exe') | Out-Host
