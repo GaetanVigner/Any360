@@ -8,6 +8,18 @@
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread();
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
+extern "C" __declspec(dllimport) uintptr_t __stdcall SetThreadAffinityMask(void* thread, uintptr_t mask);
+extern "C" __declspec(dllimport) int __stdcall GetProcessAffinityMask(void* process, uintptr_t* process_mask, uintptr_t* system_mask);
+extern "C" __declspec(dllimport) void* __stdcall CreateEventW(void* attributes, int manual, int initial, const wchar_t* name);
+extern "C" __declspec(dllimport) int __stdcall SetEvent(void* event);
+extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void* handle, unsigned long ms);
+extern "C" __declspec(dllimport) int __stdcall CloseHandle(void* handle);
+#endif
+
+
 #include "any360/sys/activity.h"
 #include "any360/sys/alloc_meter.h"
 #include "any360/sys/audio.h"
@@ -959,13 +971,69 @@ void SchedulerTests() {
                            hinted.push_back(processor);
                            return true;
                          });
+    // Then KeSetAffinityThread on itself timed (ns and allocations a call): Any360 on this host and on a simulated
+    // 2-processor one with the system's hint, each moving between two hardware threads (a hint each call) and staying
+    // on one; against what the console runtime does a call, the same two stores and the host thread pinned to the
+    // processor (Windows' SetThreadAffinityMask, within the process's processors, then given them back).
+    struct Timing {
+      double ns = 0, bytes = 0, allocations = 0;
+    };
+    static Timing timings[7];
     g_code[0x1B00] = [&](uint32_t pcr, uint64_t, uint64_t) {
       const uint32_t self = gm.Load32(pcr + 0x100);
       CHECK(Threads().SetAffinity(gm, self, 0x1, 0) == 0);
+      constexpr int kCalls = 20000;
+      const auto time = [](Timing& t, auto&& call) {
+        double best = 0;
+        AllocCounts spent{};
+        for (int round = 0; round < 3; ++round) {
+          const AllocCounts before = ThreadAllocations();
+          const auto start = std::chrono::steady_clock::now();
+          for (int i = 0; i < kCalls; ++i) call(i);
+          const double ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
+          if (round == 0 || ns < best) best = ns, spent = ThreadAllocations() - before;
+        }
+        t = {best / kCalls, double(spent.bytes) / kCalls, double(spent.count) / kCalls};
+      };
+      Processors().SetHost(nullptr, nullptr);
+      time(timings[0], [&](int i) { Threads().SetAffinity(gm, self, i & 1 ? 0x10 : 0x1, 0); });
+      time(timings[1], [&](int) { Threads().SetAffinity(gm, self, 0x10, 0); });
+      Processors().SetHost(
+          []() -> uint64_t {
+            const uint64_t mask = ProcessAffinityMask(), low = mask & (~mask + 1), rest = mask & ~low;
+            return low | (rest & (~rest + 1));
+          },
+          nullptr);
+      time(timings[2], [&](int i) { Threads().SetAffinity(gm, self, i & 1 ? 0x10 : 0x1, 0); });
+      time(timings[3], [&](int) { Threads().SetAffinity(gm, self, 0x10, 0); });
+      Processors().SetHost([]() -> uint64_t { return 0x3F; }, nullptr);
+      time(timings[5], [&](int i) { Threads().SetAffinity(gm, self, i & 1 ? 0x10 : 0x1, 0); });
+      const std::vector<uint32_t> hint_to = ProcessorsInMask(ProcessAffinityMask());
+      time(timings[6], [&](int i) { HintCurrentThreadToProcessor(hint_to[i & 1]); });
+#ifdef _WIN32
+      const std::vector<uint32_t> own = ProcessorsInMask(ProcessAffinityMask());
+      time(timings[4], [&](int i) {
+        const uint8_t cpu = i & 1 ? 4 : 0;
+        gm.Store8(self + 0xBF, cpu);
+        gm.Store8(pcr + 0x10C, cpu);
+        SetThreadAffinityMask(GetCurrentThread(), uintptr_t(1) << own[cpu % own.size()]);
+      });
+      SetThreadAffinityMask(GetCurrentThread(), uintptr_t(ProcessAffinityMask()));
+#endif
+      Processors().SetHost(nullptr, nullptr);
       return 0;
     };
     CHECK(Threads().CreateThread(gm, out, 0x4000, 0, 0, 0x1B00, 0, 0x10u << 24) == 0);
     CHECK(Objects().WaitForHandle(gm, gm.Load32(out), kMainThread, &hang) == 0);
+    std::printf("sys_object_tests: KeSetAffinityThread on itself, ns / B / allocations a call: moving %.1f / %.0f / %.0f, "
+                "staying %.1f / %.0f / %.0f; on a simulated 2-processor host with the system's hint, moving %.1f / %.0f / "
+                "%.0f, staying %.1f / %.0f / %.0f; on a simulated 6-processor host (no hint), moving %.1f / %.0f / %.0f; "
+                "the system's hint alone (bound when moving on fewer than 6): %.1f ns; the console runtime's work a call "
+                "(two stores, the host thread pinned): %.1f ns\n",
+                timings[0].ns, timings[0].bytes, timings[0].allocations, timings[1].ns, timings[1].bytes,
+                timings[1].allocations, timings[2].ns, timings[2].bytes, timings[2].allocations, timings[3].ns,
+                timings[3].bytes, timings[3].allocations, timings[5].ns, timings[5].bytes, timings[5].allocations,
+                timings[6].ns, timings[4].ns);
     {
       std::lock_guard lock(hinted_mutex);
       CHECK((hinted == std::vector<uint32_t>{9, 8}));

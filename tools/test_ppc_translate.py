@@ -78,6 +78,24 @@ def main():
         check(False, 'A binds although it calls an address no function starts at')
     except t.Unsupported:
         pass
+    # A section holding only a reservation (mfmsr r12; mtmsrd r13,1; lwarx; addi; stwcx.; mtmsrd r12,1; bne back):
+    # without the lock and without fences; with the lock kept, the lock calls and their fences.
+    section = [0x7D8000A6, 0x7DA10164, 0x7D601828, 0x396B0001, 0x7D60192D, 0x7D810164, 0x4082FFE8, BLR]
+    image, sizes = image_of({a: section})
+    fence = 'std::atomic_thread_fence(std::memory_order_seq_cst);'
+    for keep in (False, True):
+        t.KEEP_GLOBAL_LOCK = keep
+        order = []
+        t.translate_tree(image, sizes, a, set(), order, False)
+        body = chr(10).join(order[0][1]) if order else ''
+        if keep:
+            check(fence in body and 'ANY360_CPU_ENTER_GLOBAL_LOCK()' in body and 'ANY360_CPU_LEAVE_GLOBAL_LOCK()' in body,
+                  'a section with the lock kept: its lock calls and fences')
+        else:
+            check('ANY360_CPU_GLOBAL_LOCK_STATE()' in body and fence not in body and 'GLOBAL_LOCK()' not in body,
+                  'a reservation section: no lock, no fence')
+            check(body.count('ctx.msr =') == 2, 'a reservation section: both mtmsrd still update the msr')
+    t.KEEP_GLOBAL_LOCK = False
     print(f'test_ppc_translate: {len(FAILURES)} failing checks')
     return 1 if FAILURES else 0
 

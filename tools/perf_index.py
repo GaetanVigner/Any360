@@ -12,11 +12,14 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   the original, with its lower bound on this host, the share of it reached and the verdict (100x, limit, open);
 - D3D_PERF.md: a D3D native against the title's own function;
 - cpu_e2e_bench_run*.txt, cpu_e2e_bench_<title>_run*.txt: a title's functions translated by Any360 against the
-  reference runtime's recompilation (the set's total a call of each function).
+  reference runtime's recompilation (the set's total a call of each function);
 - xdk_crt_limit_bench*.txt: a C runtime native against the title's recompiled code, with its lower bound (the
   larger of the call floor and the bandwidth floor, or for the math the chain's operation latencies);
 - cpu_dispatch_bench_*run*.txt: an indirect call (bctr / bctrl) through Any360's 4-byte table against the 8-byte one,
   table in cache and out of it (cold pairs).
+- cpu_reservation_bench_run*.txt: a reservation section without the global lock against the recompilation's, under it,
+  and mftb's clock read (the same on both sides);
+- sys_affinity_bench_run*.txt: KeSetAffinityThread on the calling thread (sys_object_tests' timing line);
 - LIMITS.md: a function's lower bound (the 100x-or-limit rule, docs/perf/README.md): a table with the columns
   Function, Measure (as the function's row names it), Any360 (ns) (measured by the proof's own bench), Bound (ns) and
   Basis (which of the bandwidth, dependency chain, uops or call floor sets it). The latest folder wins, as for times.
@@ -234,10 +237,54 @@ def dispatch_rows(path):
                     'versus_ns': wide[0]}
 
 
+RESERVATION_ROW = re.compile(rf'^  (.+?\))\s+([0-9]+)\s+(no|yes) \|\s+{NUMBER}\s+{NUMBER}\s+{NUMBER} \|.*\|\s+'
+                             rf'{NUMBER} / {NUMBER}\s*$')
+AFFINITY = re.compile(rf'KeSetAffinityThread on itself.*?moving {NUMBER} / {NUMBER} / {NUMBER}, staying {NUMBER} / '
+                      rf'{NUMBER} / {NUMBER}; on a simulated 2-processor host with the system\'s hint, moving {NUMBER} / '
+                      rf'{NUMBER} / {NUMBER}, staying {NUMBER} / {NUMBER} / {NUMBER}; on a simulated 6-processor host '
+                      rf'\(no hint\), moving {NUMBER} / {NUMBER} / {NUMBER}; .*?pinned\): {NUMBER} ns')
+
+
+TIME_BASE = re.compile(rf'time base: the host\'s clock read {NUMBER} ns, the time stamp counter alone {NUMBER} ns')
+
+
+def reservation_rows(path):
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        m = RESERVATION_ROW.match(line)
+        if m and m.group(3) == 'no':
+            name, threads, _, original, any360, _, bytes_, allocs = m.groups()
+            yield (f'Reservation section, {name}', f'{threads} thread(s), without the global lock'), {
+                'ns': float(any360), 'bytes': float(bytes_), 'allocs': float(allocs),
+                'versus': 'reference recompilation (global lock)', 'versus_ns': float(original)}
+    m = TIME_BASE.search(path.read_text(encoding='utf-8', errors='replace'))
+    if m:
+        clock = float(m.group(1))
+        yield ('mftb (time base)', 'one read, the host\'s clock under both'), {
+            'ns': clock, 'bytes': 0.0, 'allocs': 0.0, 'versus': 'the console runtime (the same clock)',
+            'versus_ns': clock}
+
+
+def affinity_rows(path):
+    m = AFFINITY.search(path.read_text(encoding='utf-8', errors='replace'))
+    if not m:
+        return
+    v = [float(x) for x in m.groups()]
+    console = v[15]
+    for measure, (ns, bytes_, allocs), versus in (
+            ('on itself, 6 or more processors, moving', v[12:15], console),
+            ('on itself, staying on its hardware thread', v[3:6], console),
+            ('on itself, fewer than 6 processors, moving (the system\'s hint)', v[6:9], None)):
+        yield ('KeSetAffinityThread', measure), {
+            'ns': ns, 'bytes': bytes_, 'allocs': allocs,
+            'versus': 'the console runtime\'s work (the host thread pinned)' if versus else 'the console runtime '
+                      '(a warning logged each call)', 'versus_ns': versus}
+
+
 SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows),
-           ('sys_kernel_bench_run*.txt', bound_rows)]
+           ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),
+           ('sys_affinity_bench_run*.txt', affinity_rows)]
 
 
 def limit_rows(path):

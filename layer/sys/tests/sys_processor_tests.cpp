@@ -71,9 +71,10 @@ int main() {
 
   // 4 allowed, hint taken: each call hints, one line in all.
   g_mask = 0xF;
+  hints.SetHost(&Allowed, &Apply);
   for (uint32_t cpu = 0; cpu < 6; ++cpu) Check(hints.HintCurrentThread(cpu) == int32_t(HintedProcessor(cpu, {0, 1, 2, 3})), "4 processors: hinted to the mapped processor");
-  Check(t_applied == std::vector<uint32_t>{0, 0, 1, 1, 2, 2}, "4 processors: the hints the host got");
-  Check(hints.hinted() == 6, "4 processors: six threads hinted");
+  Check(t_applied == std::vector<uint32_t>{0, 1, 2}, "4 processors: the hints the host got, none repeated");
+  Check(hints.hinted() == 3, "4 processors: three hints taken");
   Check(lines.size() == 1, "one log line");
   Check(!lines.empty() && lines[0].find("4 processor(s)") != std::string::npos &&
             lines[0].find("0->0, 1->0, 2->1, 3->1, 4->2, 5->2") != std::string::npos &&
@@ -82,10 +83,11 @@ int main() {
 
   // 2 allowed, many threads at once: still one line, every thread hinted.
   g_mask = 0x300;
+  hints.SetHost(&Allowed, &Apply);
   std::vector<std::thread> threads;
   for (uint32_t i = 0; i < 32; ++i) threads.emplace_back([&hints, i] { hints.HintCurrentThread(i % 6); });
   for (std::thread& t : threads) t.join();
-  Check(hints.hinted() == 6 + 32, "2 processors: every thread hinted");
+  Check(hints.hinted() == 3 + 32, "2 processors: every thread hinted");
   Check(lines.size() == 1, "still one log line");
 
   // A system that takes no hint (Linux): -1, nothing counted, one line that says so.

@@ -57,10 +57,39 @@ bool HintCurrentThreadToProcessor(uint32_t processor) {
 #endif
 }
 
+namespace {
+
+std::atomic<uint64_t> g_epochs{0};
+
+struct LastHint {
+  uint64_t epoch = 0;
+  uint32_t processor = 0;
+};
+thread_local LastHint t_last;
+
+}  // namespace
+
+ProcessorHints::ProcessorHints() : epoch_(g_epochs.fetch_add(1) + 1) {}
+
 void ProcessorHints::SetHost(AllowedFn allowed, ApplyFn apply) {
   std::lock_guard lock(mutex_);
-  allowed_ = allowed;
-  apply_ = apply;
+  allowed_.store(allowed);
+  apply_.store(apply);
+  map_.store(0);
+  epoch_.store(g_epochs.fetch_add(1) + 1);
+}
+
+uint64_t ProcessorHints::Map() {
+  std::lock_guard lock(mutex_);
+  if (const uint64_t map = map_.load(std::memory_order_acquire)) return map;
+  const AllowedFn allowed_fn = allowed_.load();
+  const std::vector<uint32_t> allowed = ProcessorsInMask(allowed_fn ? allowed_fn() : ProcessAffinityMask());
+  uint64_t map = kMapped | (uint64_t(std::min<size_t>(allowed.size(), 255)) << 48);
+  if (!allowed.empty()) {
+    for (uint32_t cpu = 0; cpu < kGuestHardwareThreads; ++cpu) map |= uint64_t(HintedProcessor(cpu, allowed)) << (8 * cpu);
+  }
+  map_.store(map, std::memory_order_release);
+  return map;
 }
 
 void ProcessorHints::SetLog(std::function<void(const std::string&)> log) {
@@ -69,33 +98,33 @@ void ProcessorHints::SetLog(std::function<void(const std::string&)> log) {
 }
 
 int32_t ProcessorHints::HintCurrentThread(uint32_t guest_cpu) {
-  AllowedFn allowed_fn;
-  ApplyFn apply_fn;
-  {
-    std::lock_guard lock(mutex_);
-    allowed_fn = allowed_ ? allowed_ : &ProcessAffinityMask;
-    apply_fn = apply_ ? apply_ : &HintCurrentThreadToProcessor;
+  uint64_t map = map_.load(std::memory_order_acquire);
+  if (!map) map = Map();
+  const uint32_t count = uint32_t(map >> 48) & 0xFF;
+  if (!count || count >= kGuestHardwareThreads) return -1;
+  const uint32_t processor = uint32_t(map >> (8 * std::min(guest_cpu, kGuestHardwareThreads - 1))) & 0xFF;
+  const uint64_t epoch = epoch_.load(std::memory_order_relaxed);
+  if (t_last.epoch == epoch && t_last.processor == processor) return int32_t(processor);
+  const ApplyFn apply_fn = apply_.load();
+  const bool taken = (apply_fn ? apply_fn : &HintCurrentThreadToProcessor)(processor);
+  if (taken) {
+    t_last = {epoch, processor};
+    hinted_.fetch_add(1);
   }
-  const std::vector<uint32_t> allowed = ProcessorsInMask(allowed_fn());
-  if (allowed.empty() || allowed.size() >= kGuestHardwareThreads) return -1;
-  const uint32_t processor = HintedProcessor(guest_cpu, allowed);
-  const bool taken = apply_fn(processor);
-  std::function<void(const std::string&)> log;
-  {
-    std::lock_guard lock(mutex_);
-    if (taken) ++hinted_;
-    if (!logged_) {
-      logged_ = true;
+  if (!logged_.exchange(true)) {
+    std::function<void(const std::string&)> log;
+    {
+      std::lock_guard lock(mutex_);
       log = log_;
     }
-  }
-  if (log) {
-    std::string map;
-    for (uint32_t cpu = 0; cpu < kGuestHardwareThreads; ++cpu) {
-      map += (cpu ? ", " : "") + std::to_string(cpu) + "->" + std::to_string(HintedProcessor(cpu, allowed));
+    if (log) {
+      std::string line;
+      for (uint32_t cpu = 0; cpu < kGuestHardwareThreads; ++cpu) {
+        line += (cpu ? ", " : "") + std::to_string(cpu) + "->" + std::to_string(uint32_t(map >> (8 * cpu)) & 0xFF);
+      }
+      log(std::to_string(count) + " processor(s) for the console's 6 hardware threads (" + line + "): " +
+          (taken ? "each guest thread is hinted to its processor, not pinned" : "no hint on this system, it places the threads"));
     }
-    log(std::to_string(allowed.size()) + " processor(s) for the console's 6 hardware threads (" + map + "): " +
-        (taken ? "each guest thread is hinted to its processor, not pinned" : "no hint on this system, it places the threads"));
   }
   return taken ? int32_t(processor) : -1;
 }

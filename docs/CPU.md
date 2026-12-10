@@ -231,7 +231,9 @@ It follows the titles' recompilation, which the tests compare it with; `cpu_isa_
   `stwcx.` / `stdcx.`), register arithmetic, compares and branches to its own instructions, and that nothing outside
   enters, runs without the global lock (sections that share code, such as a failure path two of them branch to, go
   together, when they save into the same register and nothing else enters them): `mfmsr rX` reads `ANY360_CPU_GLOBAL_LOCK_STATE()` (the same value, without
-  waiting for the lock), the two `mtmsrd` keep their fence and msr update. On the console turning interrupts off
+  waiting for the lock), the two `mtmsrd` keep their msr update; none of the three keeps its fence (`mfmsr` /
+  `mtmsrd` order no storage access on the console, the guest's `sync` / `lwsync` / `eieio` do, and the store
+  conditional is a locked compare and swap, a full fence on x86-64). On the console turning interrupts off
   excludes no other core: the reservation alone makes the update atomic. Every other section keeps the lock, as the
   recompilation does (Mirror's Edge 194 of 199 sections without it, Crackdown 88 of 98, Call of Duty: Black Ops 699
   of 700; `--keep-global-lock` keeps it everywhere).

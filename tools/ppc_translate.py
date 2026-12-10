@@ -1702,14 +1702,17 @@ def reservation_sections(instructions):
 
 def free_reservation_sections(instructions):
     """Takes the global lock out of reservation_sections(): `mfmsr` reads the lock's state without waiting
-    (ANY360_CPU_GLOBAL_LOCK_STATE()), the opening and closing `mtmsrd` keep their msr update and fence."""
+    (ANY360_CPU_GLOBAL_LOCK_STATE()), the opening and closing `mtmsrd` keep their msr update. Their fences go too:
+    `mfmsr` / `mtmsrd` order no storage access on the console (only `sync` / `lwsync` / `eieio` do, and the guest keeps
+    those), and the section's `stwcx.` / `stdcx.` is a locked compare and swap, a full fence on x86-64."""
+    fence = 'std::atomic_thread_fence(std::memory_order_seq_cst);'
     sections = [] if KEEP_GLOBAL_LOCK else reservation_sections(instructions)
     for read, opening, closings in sections:
         instructions[read].code = [c.replace('ANY360_CPU_CHECK_GLOBAL_LOCK()', 'ANY360_CPU_GLOBAL_LOCK_STATE()')
-                                   for c in instructions[read].code]
+                                   for c in instructions[read].code if c != fence]
         for k in [opening] + closings:
             instructions[k].code = [c for c in instructions[k].code
-                                    if c not in ('ANY360_CPU_ENTER_GLOBAL_LOCK();', 'ANY360_CPU_LEAVE_GLOBAL_LOCK();')]
+                                    if c not in ('ANY360_CPU_ENTER_GLOBAL_LOCK();', 'ANY360_CPU_LEAVE_GLOBAL_LOCK();', fence)]
     return len(sections)
 
 
