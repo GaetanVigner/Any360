@@ -509,8 +509,16 @@ void WriteGeometry() {
   }
 }
 
-// The effective stream of the pinned scene (300 draws, seed 1) before any change to recording (Any360 0.1.628).
-constexpr uint64_t kPinnedStream = 0x78cd51fefcb71b33ull;
+// The effective stream of the pinned scene (300 draws, seed 1) before any change to recording (Any360 0.1.628), by
+// vendor: the constant ring's dynamic offsets follow the device's uniform buffer alignment. Another vendor: only the
+// streams of 0, 2 and 4 recording threads are compared.
+uint64_t PinnedStream(const vk::Device& device) {
+  switch (device.properties().vendorID) {
+    case 0x10DE: return 0x635196defeab6c97ull;  // NVIDIA (RTX 5070 Ti)
+    case 0x1002: return 0x78cd51fefcb71b33ull;  // AMD (Radeon iGPU)
+    default: return 0;
+  }
+}
 
 int RunChecks(vk::Device& device) {
   InstallHooks(device);
@@ -559,7 +567,7 @@ int RunChecks(vk::Device& device) {
     CHECK(v.renderer->stats().failed == 0);
     if (threads == 0) {
       reference = effective;
-      if (kPinnedStream) CHECK(Hash(effective) == kPinnedStream);
+      if (const uint64_t pinned = PinnedStream(device)) CHECK(Hash(effective) == pinned);
     } else {
       CHECK(effective == reference);
       if (effective != reference) {
