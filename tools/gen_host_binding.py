@@ -31,6 +31,7 @@ GROUPS = {
     'ui': 'kXam', 'enum': 'kXam', 'msg': 'kXam', 'modules': 'kXam', 'net': 'kXam', 'task': 'kXam', 'other': 'kXam',
     'input': 'kInput',
     'audio': 'kAudio', 'audio xma': 'kAudio',
+    'win32': 'kThreads', 'media': 'kXam', 'devices': 'kInput',
     'video': None,
 }
 
@@ -43,6 +44,7 @@ OVERRIDES = {
     'ObCreateSymbolicLink': 'kFiles', 'ObDeleteSymbolicLink': 'kFiles',
     'XamLoaderSetLaunchData': 'kXam', 'XamLoaderGetLaunchData': 'kXam', 'XamLoaderGetLaunchDataSize': 'kXam',
     'XamLoaderLaunchTitle': 'kXam', 'XamLoaderTerminateTitle': 'kXam',
+    'GetLastError': 'kStateless', 'lstrlenW': 'kStateless', 'GetModuleHandleA': 'kXam',
 }
 # Calls taking a handle go to the side that made it, whatever their group (the register holding it). While the two
 # kernels share a title, either may have made a given handle.
@@ -54,7 +56,8 @@ HANDLE_ROUTES = {name: 'r3' for name in (
     'NtCancelTimer', 'NtSuspendThread', 'NtResumeThread', 'NtQueueApcThread', 'NtSetIoCompletion',
     'NtRemoveIoCompletion', 'NtSignalAndWaitForSingleObjectEx', 'NtQuerySymbolicLinkObject', 'ReadFile', 'WriteFile',
     'CloseHandle', 'SetFilePointer', 'SetFilePointerEx', 'GetFileSize', 'GetFileSizeEx', 'SetEndOfFile',
-    'FlushFileBuffers', 'FindNextFileA', 'SetFileTime', 'XamEnumerate')}
+    'FlushFileBuffers', 'FindNextFileA', 'SetFileTime', 'XamEnumerate', 'WaitForSingleObject', 'WaitForSingleObjectEx',
+    'ResumeThread')}
 # The same with the handle in memory: the first of an array.
 HANDLE_AT_ROUTES = {'NtWaitForMultipleObjectsEx': 'r4'}
 # Calls naming a path go to Any360 only when its file system knows the device (the others: content packages the

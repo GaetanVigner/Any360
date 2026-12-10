@@ -387,6 +387,12 @@ ANY360_REXGLUE_BIND_SYSTEM(XMsgCancelIORequest, kXam)
 #ifndef ANY360_REXGLUE_SKIP_XamNotifyCreateListener
 ANY360_REXGLUE_BIND_SYSTEM(XamNotifyCreateListener, kXam)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XNotifyBroadcast
+ANY360_REXGLUE_BIND_SYSTEM(XNotifyBroadcast, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XNotifyQueueUI
+ANY360_REXGLUE_BIND_SYSTEM(XNotifyQueueUI, kXam)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XNotifyGetNext
 ANY360_REXGLUE_BIND_SYSTEM(XNotifyGetNext, kXam)
 #endif
@@ -455,6 +461,18 @@ ANY360_REXGLUE_BIND_SYSTEM(XamContentGetDeviceState, kXam)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_XamInputGetCapabilities
 ANY360_REXGLUE_BIND_SYSTEM(XamInputGetCapabilities, kInput)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamInputNonControllerGetRawEx
+ANY360_REXGLUE_BIND_SYSTEM(XamInputNonControllerGetRawEx, kInput)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamInputNonControllerGetRaw
+ANY360_REXGLUE_BIND_SYSTEM(XamInputNonControllerGetRaw, kInput)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamInputNonControllerSetRawEx
+ANY360_REXGLUE_BIND_SYSTEM(XamInputNonControllerSetRawEx, kInput)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamInputNonControllerSetRaw
+ANY360_REXGLUE_BIND_SYSTEM(XamInputNonControllerSetRaw, kInput)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_XamInputGetState
 ANY360_REXGLUE_BIND_SYSTEM(XamInputGetState, kInput)
@@ -651,6 +669,33 @@ ANY360_REXGLUE_BIND_SYSTEM(XamVoiceCreate, kStateless)
 #ifndef ANY360_REXGLUE_SKIP_XamVoiceClose
 ANY360_REXGLUE_BIND_SYSTEM(XamVoiceClose, kStateless)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XamVoiceGetMicArrayStatus
+ANY360_REXGLUE_BIND_SYSTEM(XamVoiceGetMicArrayStatus, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RmcDeviceRequest
+ANY360_REXGLUE_BIND_SYSTEM(RmcDeviceRequest, kInput)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_CurlOpenTitleBackingFile
+ANY360_REXGLUE_BIND_SYSTEM(CurlOpenTitleBackingFile, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XAutomationpUnbindController
+ANY360_REXGLUE_BIND_SYSTEM(XAutomationpUnbindController, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_MicDeviceRequest
+ANY360_REXGLUE_BIND_SYSTEM(MicDeviceRequest, kInput)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_HalOpenCloseODDTray
+ANY360_REXGLUE_BIND_SYSTEM(HalOpenCloseODDTray, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_HalSendSMCMessage
+ANY360_REXGLUE_BIND_SYSTEM(HalSendSMCMessage, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NtCancelIoFile
+ANY360_REXGLUE_BIND_SYSTEM(NtCancelIoFile, kFiles)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlRip
+ANY360_REXGLUE_BIND_SYSTEM(RtlRip, kStateless)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XamVoiceHeadsetPresent
 ANY360_REXGLUE_BIND_SYSTEM(XamVoiceHeadsetPresent, kStateless)
 #endif
@@ -687,6 +732,30 @@ ANY360_REXGLUE_BIND_SYSTEM(XamShowGamerCardUIForXUID, kXam)
 #ifndef ANY360_REXGLUE_SKIP_XamShowMarketplaceUI
 ANY360_REXGLUE_BIND_SYSTEM(XamShowMarketplaceUI, kXam)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowMarketplaceUIEx
+ANY360_REXGLUE_BIND_SYSTEM(XamShowMarketplaceUIEx, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowSigninUIEx
+ANY360_REXGLUE_BIND_SYSTEM(XamShowSigninUIEx, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowGoldUpgradeUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowGoldUpgradeUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowNuiDeviceSelectorUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowNuiDeviceSelectorUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowNuiDirtyDiscErrorUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowNuiDirtyDiscErrorUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowNuiGuideUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowNuiGuideUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowNuiMessageBoxUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowNuiMessageBoxUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowNuiSigninUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowNuiSigninUI, kXam)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_IoDismountVolumeByFileHandle
 ANY360_REXGLUE_BIND_SYSTEM(IoDismountVolumeByFileHandle, kFiles)
 #endif
@@ -708,14 +777,68 @@ ANY360_REXGLUE_BIND_HANDLE(NtDeviceIoControlFile, kFiles, r3)
 #ifndef ANY360_REXGLUE_SKIP_XexLoadImage
 ANY360_REXGLUE_BIND_SYSTEM(XexLoadImage, kXam)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XexLoadExecutable
+ANY360_REXGLUE_BIND_SYSTEM(XexLoadExecutable, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamLoaderGetMediaInfo
+ANY360_REXGLUE_BIND_SYSTEM(XamLoaderGetMediaInfo, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamLoaderGetMediaInfoEx
+ANY360_REXGLUE_BIND_SYSTEM(XamLoaderGetMediaInfoEx, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUpdateGetBaseSystemVersion
+ANY360_REXGLUE_BIND_SYSTEM(XamUpdateGetBaseSystemVersion, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUpdateGetCurrentSystemVersion
+ANY360_REXGLUE_BIND_SYSTEM(XamUpdateGetCurrentSystemVersion, kThreads)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XexUnloadImage
 ANY360_REXGLUE_BIND_SYSTEM(XexUnloadImage, kXam)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_XamContentLaunchImage
 ANY360_REXGLUE_BIND_SYSTEM(XamContentLaunchImage, kXam)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentLaunchImageFromFileInternal
+ANY360_REXGLUE_BIND_SYSTEM(XamContentLaunchImageFromFileInternal, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentLaunchImageInternal
+ANY360_REXGLUE_BIND_SYSTEM(XamContentLaunchImageInternal, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentLaunchImageInternalEx
+ANY360_REXGLUE_BIND_SYSTEM(XamContentLaunchImageInternalEx, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentGetAttributesInternal
+ANY360_REXGLUE_BIND_SYSTEM(XamContentGetAttributesInternal, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentGetDeviceVolumePath
+ANY360_REXGLUE_BIND_SYSTEM(XamContentGetDeviceVolumePath, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentGetLocalizedDeviceData
+ANY360_REXGLUE_BIND_SYSTEM(XamContentGetLocalizedDeviceData, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentGetLocalizedString
+ANY360_REXGLUE_BIND_SYSTEM(XamContentGetLocalizedString, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentResolveInternal
+ANY360_REXGLUE_BIND_SYSTEM(XamContentResolveInternal, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamReadTile
+ANY360_REXGLUE_BIND_SYSTEM(XamReadTile, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamReadTileEx
+ANY360_REXGLUE_BIND_SYSTEM(XamReadTileEx, kXam)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_NetDll_XNetCleanup
 ANY360_REXGLUE_BIND_SYSTEM(NetDll_XNetCleanup, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpStartup
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpStartup, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpOpen
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpOpen, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNetworkStorageHasUserEnabledStorage
+ANY360_REXGLUE_BIND_SYSTEM(XamNetworkStorageHasUserEnabledStorage, kXam)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_NetDll_XNetTsAddrToInAddr
 ANY360_REXGLUE_BIND_SYSTEM(NetDll_XNetTsAddrToInAddr, kXam)
@@ -1155,6 +1278,567 @@ ANY360_REXGLUE_BIND_SYSTEM(XeCryptDes3Cbc, kStateless)
 #ifndef ANY360_REXGLUE_SKIP_XeCryptDesParity
 ANY360_REXGLUE_BIND_SYSTEM(XeCryptDesParity, kStateless)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptMd5
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptMd5, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha256
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha256, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptMd5Init
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptMd5Init, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptMd5Update
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptMd5Update, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptMd5Final
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptMd5Final, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptHmacMd5
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptHmacMd5, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptHmacShaInit
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptHmacShaInit, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptHmacShaUpdate
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptHmacShaUpdate, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptHmacShaFinal
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptHmacShaFinal, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptHmacShaVerify
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptHmacShaVerify, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptDesKey
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptDesKey, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptDesEcb
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptDesEcb, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptDesCbc
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptDesCbc, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_Sleep
+ANY360_REXGLUE_BIND_SYSTEM(Sleep, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_SleepEx
+ANY360_REXGLUE_BIND_SYSTEM(SleepEx, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_WaitForSingleObject
+ANY360_REXGLUE_BIND_HANDLE(WaitForSingleObject, kObjects, r3)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_WaitForSingleObjectEx
+ANY360_REXGLUE_BIND_HANDLE(WaitForSingleObjectEx, kObjects, r3)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_CreateThread
+ANY360_REXGLUE_BIND_SYSTEM(CreateThread, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_ResumeThread
+ANY360_REXGLUE_BIND_HANDLE(ResumeThread, kThreads, r3)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_ExitThread
+ANY360_REXGLUE_BIND_SYSTEM(ExitThread, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_GetCurrentThreadId
+ANY360_REXGLUE_BIND_SYSTEM(GetCurrentThreadId, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_GetLastError
+ANY360_REXGLUE_BIND_SYSTEM(GetLastError, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_GetModuleHandleA
+ANY360_REXGLUE_BIND_SYSTEM(GetModuleHandleA, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_GetTickCount
+ANY360_REXGLUE_BIND_SYSTEM(GetTickCount, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_QueryPerformanceFrequency
+ANY360_REXGLUE_BIND_SYSTEM(QueryPerformanceFrequency, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_GetSystemTimeAsFileTime
+ANY360_REXGLUE_BIND_SYSTEM(GetSystemTimeAsFileTime, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_lstrlenW
+ANY360_REXGLUE_BIND_SYSTEM(lstrlenW, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XGetAudioFlags
+ANY360_REXGLUE_BIND_SYSTEM(XGetAudioFlags, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XGetOverlappedExtendedError
+ANY360_REXGLUE_BIND_SYSTEM(XGetOverlappedExtendedError, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetActiveDashAppInfo
+ANY360_REXGLUE_BIND_SYSTEM(XamGetActiveDashAppInfo, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamSetActiveDashAppInfo
+ANY360_REXGLUE_BIND_SYSTEM(XamSetActiveDashAppInfo, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetCachedTitleName
+ANY360_REXGLUE_BIND_SYSTEM(XamGetCachedTitleName, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetDashBackstackData
+ANY360_REXGLUE_BIND_SYSTEM(XamGetDashBackstackData, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetDashContext
+ANY360_REXGLUE_BIND_SYSTEM(XamGetDashContext, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetLanguage
+ANY360_REXGLUE_BIND_SYSTEM(XamGetLanguage, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetLanguageLocaleFallbackString
+ANY360_REXGLUE_BIND_SYSTEM(XamGetLanguageLocaleFallbackString, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetLanguageTypeface
+ANY360_REXGLUE_BIND_SYSTEM(XamGetLanguageTypeface, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetOnlineCountryFeatures
+ANY360_REXGLUE_BIND_SYSTEM(XamGetOnlineCountryFeatures, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetOnlineLanguageAndCountry
+ANY360_REXGLUE_BIND_SYSTEM(XamGetOnlineLanguageAndCountry, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsChildAccountSignedIn
+ANY360_REXGLUE_BIND_SYSTEM(XamIsChildAccountSignedIn, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsCurrentTitleDash
+ANY360_REXGLUE_BIND_SYSTEM(XamIsCurrentTitleDash, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsIptvEnabled
+ANY360_REXGLUE_BIND_SYSTEM(XamIsIptvEnabled, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsNuiUIActive
+ANY360_REXGLUE_BIND_SYSTEM(XamIsNuiUIActive, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsSystemExperienceTitleId
+ANY360_REXGLUE_BIND_SYSTEM(XamIsSystemExperienceTitleId, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsSystemTitleId
+ANY360_REXGLUE_BIND_SYSTEM(XamIsSystemTitleId, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsXbox1TitleId
+ANY360_REXGLUE_BIND_SYSTEM(XamIsXbox1TitleId, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlGetLastError
+ANY360_REXGLUE_BIND_SYSTEM(RtlGetLastError, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlSetLastNTError
+ANY360_REXGLUE_BIND_SYSTEM(RtlSetLastNTError, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlSleep
+ANY360_REXGLUE_BIND_SYSTEM(RtlSleep, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlRandom
+ANY360_REXGLUE_BIND_SYSTEM(RtlRandom, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlDowncaseUnicodeChar
+ANY360_REXGLUE_BIND_SYSTEM(RtlDowncaseUnicodeChar, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlGetStackLimits
+ANY360_REXGLUE_BIND_SYSTEM(RtlGetStackLimits, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_RtlImageDirectoryEntryToData
+ANY360_REXGLUE_BIND_SYSTEM(RtlImageDirectoryEntryToData, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_KeQueryInterruptTime
+ANY360_REXGLUE_BIND_SYSTEM(KeQueryInterruptTime, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_KeSetPriorityThread
+ANY360_REXGLUE_BIND_SYSTEM(KeSetPriorityThread, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_HalGetCurrentAVPack
+ANY360_REXGLUE_BIND_SYSTEM(HalGetCurrentAVPack, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetLocaleDateFormat
+ANY360_REXGLUE_BIND_SYSTEM(XamGetLocaleDateFormat, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiHudGetEngagedTrackingID
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiHudGetEngagedTrackingID, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiHudGetInitializeFlags
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiHudGetInitializeFlags, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiHudGetVersions
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiHudGetVersions, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiHudIsEnabled
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiHudIsEnabled, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiCameraGetTiltControllerType
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiCameraGetTiltControllerType, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiCameraTiltGetStatus
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiCameraTiltGetStatus, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiCameraElevationGetAngle
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiCameraElevationGetAngle, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiCameraSetFlags
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiCameraSetFlags, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiCameraTiltSetCallback
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiCameraTiltSetCallback, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiGetDepthCalibration
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiGetDepthCalibration, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiIdentityAbort
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiIdentityAbort, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiIdentityEnrollForSignIn
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiIdentityEnrollForSignIn, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiPlayerEngagementUpdate
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiPlayerEngagementUpdate, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiSkeletonGetBestSkeletonIndex
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiSkeletonGetBestSkeletonIndex, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiHudSetEngagedTrackingID
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiHudSetEngagedTrackingID, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiIdentityGetSessionId
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiIdentityGetSessionId, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiIsChatMicEnabled
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiIsChatMicEnabled, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNuiIsDeviceReady
+ANY360_REXGLUE_BIND_SYSTEM(XamNuiIsDeviceReady, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamSetDashContext
+ANY360_REXGLUE_BIND_SYSTEM(XamSetDashContext, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowCreateProfileUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowCreateProfileUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowCreateProfileUIEx
+ANY360_REXGLUE_BIND_SYSTEM(XamShowCreateProfileUIEx, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowEditProfileUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowEditProfileUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowForcedNameChangeUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowForcedNameChangeUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowGamerCardUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowGamerCardUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowMultiplayerUpgradeUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowMultiplayerUpgradeUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamShowNuiHardwareRequiredUI
+ANY360_REXGLUE_BIND_SYSTEM(XamShowNuiHardwareRequiredUI, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileCreateEnumerator
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileCreateEnumerator, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileEnumerate
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileEnumerate, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileFindAccount
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileFindAccount, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileGetLiveLegalLocale
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileGetLiveLegalLocale, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileOpen
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileOpen, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserGetCachedUserFlags
+ANY360_REXGLUE_BIND_SYSTEM(XamUserGetCachedUserFlags, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserGetUserFlags
+ANY360_REXGLUE_BIND_SYSTEM(XamUserGetUserFlags, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserGetUserFlagsFromXUID
+ANY360_REXGLUE_BIND_SYSTEM(XamUserGetUserFlagsFromXUID, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserGetIndexFromXUID
+ANY360_REXGLUE_BIND_SYSTEM(XamUserGetIndexFromXUID, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserGetOnlineLanguageFromXUID
+ANY360_REXGLUE_BIND_SYSTEM(XamUserGetOnlineLanguageFromXUID, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserGetSubscriptionType
+ANY360_REXGLUE_BIND_SYSTEM(XamUserGetSubscriptionType, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserGetUserTenure
+ANY360_REXGLUE_BIND_SYSTEM(XamUserGetUserTenure, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserIsParentalControlled
+ANY360_REXGLUE_BIND_SYSTEM(XamUserIsParentalControlled, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserLogon
+ANY360_REXGLUE_BIND_SYSTEM(XamUserLogon, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserNuiGetUserIndexForSignin
+ANY360_REXGLUE_BIND_SYSTEM(XamUserNuiGetUserIndexForSignin, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileClose
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileClose, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileCreate
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileCreate, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileGetCreationStatus
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileGetCreationStatus, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamProfileLoadAccountInfo
+ANY360_REXGLUE_BIND_SYSTEM(XamProfileLoadAccountInfo, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserCreateTitlesPlayedEnumerator
+ANY360_REXGLUE_BIND_SYSTEM(XamUserCreateTitlesPlayedEnumerator, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserIsGuest
+ANY360_REXGLUE_BIND_SYSTEM(XamUserIsGuest, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserIsUnsafeProgrammingAllowed
+ANY360_REXGLUE_BIND_SYSTEM(XamUserIsUnsafeProgrammingAllowed, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserLogonEx
+ANY360_REXGLUE_BIND_SYSTEM(XamUserLogonEx, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserNuiEnableBiometric
+ANY360_REXGLUE_BIND_SYSTEM(XamUserNuiEnableBiometric, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserNuiGetUserIndex
+ANY360_REXGLUE_BIND_SYSTEM(XamUserNuiGetUserIndex, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserNuiGetUserIndexForBind
+ANY360_REXGLUE_BIND_SYSTEM(XamUserNuiGetUserIndexForBind, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserReadUserPreference
+ANY360_REXGLUE_BIND_SYSTEM(XamUserReadUserPreference, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamUserWriteUserPreference
+ANY360_REXGLUE_BIND_SYSTEM(XamUserWriteUserPreference, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha512Init
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha512Init, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha512Update
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha512Update, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptSha512Final
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptSha512Final, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQw_Copy
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQw_Copy, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQwNeModInv
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQwNeModInv, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQwNeModMul
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQwNeModMul, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnQwBeSigFormat
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQwBeSigFormat, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeCryptBnDwLePkcs1Format
+ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnDwLePkcs1Format, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeKeysGetConsoleType
+ANY360_REXGLUE_BIND_SYSTEM(XeKeysGetConsoleType, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeKeysGetConsoleID
+ANY360_REXGLUE_BIND_SYSTEM(XeKeysGetConsoleID, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XeKeysGetKeyProperties
+ANY360_REXGLUE_BIND_SYSTEM(XeKeysGetKeyProperties, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XTLGetLanguageV2
+ANY360_REXGLUE_BIND_SYSTEM(XTLGetLanguageV2, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XapipGetLocale
+ANY360_REXGLUE_BIND_SYSTEM(XapipGetLocale, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAllocEx
+ANY360_REXGLUE_BIND_SYSTEM(XamAllocEx, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XapiFormatTimeOut
+ANY360_REXGLUE_BIND_SYSTEM(XapiFormatTimeOut, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XapipCreateThread
+ANY360_REXGLUE_BIND_SYSTEM(XapipCreateThread, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIptvGetServiceName
+ANY360_REXGLUE_BIND_SYSTEM(XamIptvGetServiceName, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_LDICreateDecompression
+ANY360_REXGLUE_BIND_SYSTEM(LDICreateDecompression, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_LDIDecompress
+ANY360_REXGLUE_BIND_SYSTEM(LDIDecompress, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_LDIResetDecompression
+ANY360_REXGLUE_BIND_SYSTEM(LDIResetDecompression, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_ExSetXConfigSetting
+ANY360_REXGLUE_BIND_SYSTEM(ExSetXConfigSetting, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_ExReadModifyWriteXConfigSettingUlong
+ANY360_REXGLUE_BIND_SYSTEM(ExReadModifyWriteXConfigSettingUlong, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamDoesOmniNeedConfiguration
+ANY360_REXGLUE_BIND_SYSTEM(XamDoesOmniNeedConfiguration, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamFirstRunExperienceShouldRun
+ANY360_REXGLUE_BIND_SYSTEM(XamFirstRunExperienceShouldRun, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamLogLocalizationEtx
+ANY360_REXGLUE_BIND_SYSTEM(XamLogLocalizationEtx, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamLookupCommonStringByIndex
+ANY360_REXGLUE_BIND_SYSTEM(XamLookupCommonStringByIndex, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamQueryLiveHiveA
+ANY360_REXGLUE_BIND_SYSTEM(XamQueryLiveHiveA, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamXStudioRequest
+ANY360_REXGLUE_BIND_SYSTEM(XamXStudioRequest, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_LDIDestroyDecompression
+ANY360_REXGLUE_BIND_SYSTEM(LDIDestroyDecompression, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentCreateEnumeratorInternal
+ANY360_REXGLUE_BIND_SYSTEM(XamContentCreateEnumeratorInternal, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentGetMetaDataInternal
+ANY360_REXGLUE_BIND_SYSTEM(XamContentGetMetaDataInternal, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentSetThumbnailInternal
+ANY360_REXGLUE_BIND_SYSTEM(XamContentSetThumbnailInternal, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamContentRegisterChangeCallback
+ANY360_REXGLUE_BIND_SYSTEM(XamContentRegisterChangeCallback, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamLoaderRegisterLaunchRequestCallback
+ANY360_REXGLUE_BIND_SYSTEM(XamLoaderRegisterLaunchRequestCallback, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamReadString
+ANY360_REXGLUE_BIND_SYSTEM(XamReadString, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_WSAStartupEx
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_WSAStartupEx, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XNetStartupEx
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XNetStartupEx, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamNetworkStorageUserHasPrivilege
+ANY360_REXGLUE_BIND_SYSTEM(XamNetworkStorageUserHasPrivilege, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_ObLookupAnyThreadByThreadId
+ANY360_REXGLUE_BIND_SYSTEM(ObLookupAnyThreadByThreadId, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_ObCreateObject
+ANY360_REXGLUE_BIND_SYSTEM(ObCreateObject, kObjects)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XexLoadImageFromMemory
+ANY360_REXGLUE_BIND_SYSTEM(XexLoadImageFromMemory, kThreads)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarBeginEnumAssets
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarBeginEnumAssets, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarEndEnumAssets
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarEndEnumAssets, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarEnumAssets
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarEnumAssets, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGenerateMipMaps
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGenerateMipMaps, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetAssetBinary
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetAssetBinary, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetAssetIcon
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetAssetIcon, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetAssets
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetAssets, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetAssetsResultSize
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetAssetsResultSize, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetInstalledAssetPackageDescription
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetInstalledAssetPackageDescription, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetInstrumentation
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetInstrumentation, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetManifestLocalUser
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetManifestLocalUser, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetManifestsByXuid
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetManifestsByXuid, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetMetadataRandom
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetMetadataRandom, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetMetadataSignedOutProfile
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetMetadataSignedOutProfile, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarGetMetadataSignedOutProfileCount
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarGetMetadataSignedOutProfileCount, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarLoadAnimation
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarLoadAnimation, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarManifestGetBodyType
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarManifestGetBodyType, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarReinstallAwardedAsset
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarReinstallAwardedAsset, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarSetCustomAsset
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarSetCustomAsset, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarSetManifest
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarSetManifest, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarSetMocks
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarSetMocks, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamAvatarWearNow
+ANY360_REXGLUE_BIND_SYSTEM(XamAvatarWearNow, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_EnumerateMediaObjects
+ANY360_REXGLUE_BIND_SYSTEM(EnumerateMediaObjects, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_EnumerateMediaObjects_
+ANY360_REXGLUE_BIND_SYSTEM(EnumerateMediaObjects_, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_EnumerateMediaObjects_0
+ANY360_REXGLUE_BIND_SYSTEM(EnumerateMediaObjects_0, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_EnumerateMediaObjects_1
+ANY360_REXGLUE_BIND_SYSTEM(EnumerateMediaObjects_1, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamMediaVerificationCreate
+ANY360_REXGLUE_BIND_SYSTEM(XamMediaVerificationCreate, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamMediaVerificationClose
+ANY360_REXGLUE_BIND_SYSTEM(XamMediaVerificationClose, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamMediaVerificationInject
+ANY360_REXGLUE_BIND_SYSTEM(XamMediaVerificationInject, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamMediaVerificationVerify
+ANY360_REXGLUE_BIND_SYSTEM(XamMediaVerificationVerify, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamMediaVerificationFailedBlocks
+ANY360_REXGLUE_BIND_SYSTEM(XamMediaVerificationFailedBlocks, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XampWebInstrumentationSetProfileCounts
+ANY360_REXGLUE_BIND_SYSTEM(XampWebInstrumentationSetProfileCounts, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XampXAuthStartup
+ANY360_REXGLUE_BIND_SYSTEM(XampXAuthStartup, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XampXAuthShutdown
+ANY360_REXGLUE_BIND_SYSTEM(XampXAuthShutdown, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XampXAuthGetTitleBuffer
+ANY360_REXGLUE_BIND_SYSTEM(XampXAuthGetTitleBuffer, kXam)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XeCryptBnQw_SwapDwQwLeBe
 ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQw_SwapDwQwLeBe, kStateless)
 #endif
@@ -1502,6 +2186,36 @@ ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQwNeRsaPubCrypt, kStateless)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_XamGetOnlineSchema
 ANY360_REXGLUE_BIND_SYSTEM(XamGetOnlineSchema, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetCountry
+ANY360_REXGLUE_BIND_SYSTEM(XamGetCountry, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamSetCountry
+ANY360_REXGLUE_BIND_SYSTEM(XamSetCountry, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetDvrStorage
+ANY360_REXGLUE_BIND_SYSTEM(XamGetDvrStorage, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamSetDvrStorage
+ANY360_REXGLUE_BIND_SYSTEM(XamSetDvrStorage, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetLanguageTypefacePatch
+ANY360_REXGLUE_BIND_SYSTEM(XamGetLanguageTypefacePatch, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetLiveHiveValueA
+ANY360_REXGLUE_BIND_SYSTEM(XamGetLiveHiveValueA, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetLiveHiveValueW
+ANY360_REXGLUE_BIND_SYSTEM(XamGetLiveHiveValueW, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamGetStagingMode
+ANY360_REXGLUE_BIND_SYSTEM(XamGetStagingMode, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsNatalPlaybackEnabled
+ANY360_REXGLUE_BIND_SYSTEM(XamIsNatalPlaybackEnabled, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamIsNuiAutomationEnabled
+ANY360_REXGLUE_BIND_SYSTEM(XamIsNuiAutomationEnabled, kStateless)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_XamQueryLiveHiveW
 ANY360_REXGLUE_BIND_SYSTEM(XamQueryLiveHiveW, kStateless)
