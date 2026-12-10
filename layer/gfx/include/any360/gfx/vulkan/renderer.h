@@ -82,6 +82,15 @@ struct RendererStats {
   uint32_t memexport_sync_drawn = 0;      // synchronous (Flush + wait) because the exporting draw rasterizes
   uint32_t memexport_sync_unbounded = 0;  // synchronous: a compute export whose translation does not bound its stores
   uint32_t memexport_sync_oversized = 0;  // synchronous: a compute export whose log is larger than one batch's region
+  uint32_t memexport_sync_drawn_pixel = 0;     // of the drawn ones: the pixel shader exports
+  uint32_t memexport_sync_drawn_textured = 0;  // of the drawn ones: the vertex shader exports and fetches textures
+  uint64_t memexport_sync_drawn_bytes = 0, memexport_sync_compute_bytes = 0;  // ranges read back, by path
+  uint64_t ns_memexport_sync_drawn = 0, ns_memexport_sync_compute = 0;  // spent in the Flush + wait + write-back
+  // The synchronous path's phases: the ranges' upload and copy, the batch's submission, the wait, the write-back.
+  uint64_t ns_memexport_sync_prepare = 0, ns_memexport_sync_flush = 0, ns_memexport_sync_wait = 0,
+           ns_memexport_sync_writeback = 0;
+  uint64_t memexport_oversized_log_dwords = 0;  // the largest oversized export's log (entries x 3 dwords)
+  uint32_t memexport_oversized_vertices = 0, memexport_oversized_stride = 0;  // that export's invocations, stores each
   uint32_t memexport_reapplied = 0;  // logged exports written again over pages a later batch uploaded before they landed
   uint32_t translations = 0;
   uint32_t pipelines = 0;

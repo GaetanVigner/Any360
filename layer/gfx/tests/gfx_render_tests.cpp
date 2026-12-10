@@ -833,6 +833,7 @@ int main(int argc, char** argv) {
                                  words));
     const uint32_t memexports_before = renderer.stats().memexports;
     const uint32_t sync_drawn_before = renderer.stats().memexport_sync_drawn;
+    const auto sync_before = renderer.stats();
     auto stream_constants = [&] {
       s.Put({Type3(pm4::SET_CONSTANT, 21), 0u << 16 | 0,
              Bits(0), Bits(1), Bits(0), Bits(0),
@@ -862,6 +863,12 @@ int main(int argc, char** argv) {
     const bool counted = renderer.stats().memexports == memexports_before + 1;
     // A rasterizing export is synchronous (Flush + wait), counted under its cause.
     CHECK(renderer.stats().memexport_sync_drawn == sync_drawn_before + 1);
+    // Its cost counted: from the vertex shader without textures, its range's bytes, a wait timed.
+    CHECK(renderer.stats().memexport_sync_drawn_pixel == sync_before.memexport_sync_drawn_pixel &&
+          renderer.stats().memexport_sync_drawn_textured == sync_before.memexport_sync_drawn_textured &&
+          renderer.stats().memexport_sync_drawn_bytes > sync_before.memexport_sync_drawn_bytes &&
+          renderer.stats().ns_memexport_sync_wait > sync_before.ns_memexport_sync_wait &&
+          renderer.stats().ns_memexport_sync_drawn > sync_before.ns_memexport_sync_drawn);
     // Without rasterization (EDRAM mode 0: nothing reaches a target), as a compute dispatch: auto indices, then 16-bit
     // DMA indices {2, 3} (swapped 8-in-16) that write elements 2 and 3 only.
     const uint32_t dispatches_before = renderer.memexport_dispatches();

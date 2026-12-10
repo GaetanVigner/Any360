@@ -781,17 +781,22 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
       log_(gpu);
     }
     if (s.memexports != last_.memexports) {
-      char exports[320];
+      char exports[480];
       std::snprintf(exports, sizeof(exports),
                     "Any360: memexports per frame: %.1f, %.1f logged (%.0f stores, %.1f waits for them, %.1f written again "
-                    "after an upload), synchronous: %.1f drawn, %.1f unbounded, %.1f oversized; %.1f idle waits",
+                    "after an upload), synchronous: %.1f drawn, %.1f unbounded, %.1f oversized; %.1f idle waits; "
+                    "synchronous ms per frame: prepare %.2f, flush %.2f, wait %.2f, write-back %.2f",
                     (s.memexports - last_.memexports) / n, (s.memexports_logged - last_.memexports_logged) / n,
                     double(s.memexport_logged_stores - last_.memexport_logged_stores) / n,
                     (s.memexport_waits - last_.memexport_waits) / n, (s.memexport_reapplied - last_.memexport_reapplied) / n,
                     (s.memexport_sync_drawn - last_.memexport_sync_drawn) / n,
                     (s.memexport_sync_unbounded - last_.memexport_sync_unbounded) / n,
                     (s.memexport_sync_oversized - last_.memexport_sync_oversized) / n,
-                    (s.idle_waits - last_.idle_waits) / n);
+                    (s.idle_waits - last_.idle_waits) / n,
+                    (s.ns_memexport_sync_prepare - last_.ns_memexport_sync_prepare) / 1e6 / n,
+                    (s.ns_memexport_sync_flush - last_.ns_memexport_sync_flush) / 1e6 / n,
+                    (s.ns_memexport_sync_wait - last_.ns_memexport_sync_wait) / 1e6 / n,
+                    (s.ns_memexport_sync_writeback - last_.ns_memexport_sync_writeback) / 1e6 / n);
       log_(exports);
     }
     {

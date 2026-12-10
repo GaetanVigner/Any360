@@ -845,6 +845,22 @@ int main(int argc, char** argv) {
   std::printf("gfx_replay: synchronous memexports (last pass): %u drawn, %u unbounded, %u oversized\n",
               r.memexport_sync_drawn - before.memexport_sync_drawn, r.memexport_sync_unbounded - before.memexport_sync_unbounded,
               r.memexport_sync_oversized - before.memexport_sync_oversized);
+  std::printf("gfx_replay: synchronous memexport cost (last pass): drawn %.2f ms, %.1f MB (%u from pixel shaders, %u "
+              "from textured vertex shaders); compute %.2f ms, %.1f MB\n",
+              (r.ns_memexport_sync_drawn - before.ns_memexport_sync_drawn) / 1e6,
+              (r.memexport_sync_drawn_bytes - before.memexport_sync_drawn_bytes) / 1048576.0,
+              r.memexport_sync_drawn_pixel - before.memexport_sync_drawn_pixel,
+              r.memexport_sync_drawn_textured - before.memexport_sync_drawn_textured,
+              (r.ns_memexport_sync_compute - before.ns_memexport_sync_compute) / 1e6,
+              (r.memexport_sync_compute_bytes - before.memexport_sync_compute_bytes) / 1048576.0);
+  std::printf("gfx_replay: synchronous memexport phases (last pass): prepare %.2f ms, flush %.2f, wait %.2f, write-back "
+              "%.2f; largest oversized log %.1f MB (%u invocations x %u stores x 3 dwords; a batch region %.1f MB)\n",
+              (r.ns_memexport_sync_prepare - before.ns_memexport_sync_prepare) / 1e6,
+              (r.ns_memexport_sync_flush - before.ns_memexport_sync_flush) / 1e6,
+              (r.ns_memexport_sync_wait - before.ns_memexport_sync_wait) / 1e6,
+              (r.ns_memexport_sync_writeback - before.ns_memexport_sync_writeback) / 1e6,
+              r.memexport_oversized_log_dwords * 4 / 1048576.0, r.memexport_oversized_vertices, r.memexport_oversized_stride,
+              (2u << 20) * 4 / 1048576.0);
   if (features) tracing.PrintFeatures();
   // Textures over a resolve kept on the GPU that could not copy from it, and why (they read guest memory instead).
   if (renderer.texture_cache()) {

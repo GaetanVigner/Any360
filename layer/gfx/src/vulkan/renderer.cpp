@@ -3527,7 +3527,12 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   ++stats_.draws;
   if (!exports.empty()) {
     ++stats_.memexport_sync_drawn;
+    if (ps && ps->shader->memexport_eM_written()) ++stats_.memexport_sync_drawn_pixel;
+    if (vs->shader->memexport_eM_written() && !vs->shader->texture_bindings().empty()) ++stats_.memexport_sync_drawn_textured;
+    for (const MemExport& e : exports) stats_.memexport_sync_drawn_bytes += e.bytes;
+    const uint64_t start = ClockNow();
     MemExported(std::move(exports));
+    stats_.ns_memexport_sync_drawn += ClockNs(ClockNow() - start);
   }
 }
 
@@ -3721,8 +3726,18 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
     return true;
   }
   if (!log_dwords) ++stats_.memexport_sync_unbounded;
-  else if (vram_guest_on_) ++stats_.memexport_sync_oversized;
+  else if (vram_guest_on_) {
+    ++stats_.memexport_sync_oversized;
+    if (log_dwords > stats_.memexport_oversized_log_dwords) {
+      stats_.memexport_oversized_log_dwords = log_dwords;
+      stats_.memexport_oversized_vertices = draw.index_count;
+      stats_.memexport_oversized_stride = stride_it->second;
+    }
+  }
+  for (const MemExport& e : exports) stats_.memexport_sync_compute_bytes += e.bytes;
+  const uint64_t start = ClockNow();
   MemExported(std::move(exports));
+  stats_.ns_memexport_sync_compute += ClockNs(ClockNow() - start);
   return true;
 }
 
@@ -3732,6 +3747,12 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
   // ranges copied into the readback buffer at the flush, then into guest memory; a mirror: copied back from it;
   // imported: written in place. The texture cache forgets what it held there.
   ++stats_.memexports;
+  uint64_t phase = ClockNow();
+  auto phase_done = [&](uint64_t& total) {
+    const uint64_t now = ClockNow();
+    total += ClockNs(now - phase);
+    phase = now;
+  };
   // The ranges are read back whole, but only the words the shaders changed are written into guest memory: a stream's
   // range (its element count) is often far larger than what a draw exports, and Call of Duty: Black Ops streams
   // textures into the rest meanwhile, which a whole copy turned to noise. The GPU's copy of the ranges is made current
@@ -3761,8 +3782,11 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
   // instead, it ran when the batch was released at submission (fences_when_captured), before the GPU had filled the
   // readback buffer: it copied an earlier export's data, and Call of Duty: Black Ops's textures, which it copies into
   // place with memexport, turned to noise.
+  phase_done(stats_.ns_memexport_sync_prepare);
   Flush();  // the batch with the draw and the ranges' upload, submitted
+  phase_done(stats_.ns_memexport_sync_flush);
   WaitIdle();
+  phase_done(stats_.ns_memexport_sync_wait);
   WritingGuestMemoryScope writing;
   for (size_t i = 0; i < exports.size(); ++i) {
     const MemExport& e = exports[i];
@@ -3782,6 +3806,7 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
     AuditWrite("memexport", e.base + first, e.base + last);
     if (textures_) textures_->MemoryChanged(e.base + first, e.base + last);
   }
+  phase_done(stats_.ns_memexport_sync_writeback);
 }
 
 void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedState& rs, std::vector<uint16_t>& scratch) const {
