@@ -1577,7 +1577,10 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
       upload_bytes += LevelBlockBytes(t, *info, level);
       upload_bytes = (upload_bytes + 15) & ~size_t(15);
     }
-    const bool direct = info->convert == TextureFormatInfo::kNone;
+    // Straight into staging only where every store is a whole 16 or 8-byte group in row order (tiled 2D and linear
+    // levels): a tiled 3D level is read block by block, and stores of a block at a time into write-combined memory
+    // cost more than the copy they save.
+    const bool direct = info->convert == TextureFormatInfo::kNone && t.endian <= 3 && !(volume && t.tiled);
     Buffer staging;
     uint64_t staging_ns = 0;
     if (direct) {
