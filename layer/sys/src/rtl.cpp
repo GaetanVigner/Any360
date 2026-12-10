@@ -124,7 +124,13 @@ bool TimeFieldsToTime(const TimeFields& f, uint64_t& time) {
 uint32_t RtlCompareMemoryUlong(Guest g, uint32_t source, uint32_t length, uint32_t pattern) {
   const uint8_t* p = g.host(source);
   const uint32_t want = __builtin_bswap32(pattern), words = length / 4;
+  const uint64_t want2 = uint64_t(want) * 0x100000001ull;
   uint32_t i = 0;
+  for (; i + 8 <= words; i += 8) {
+    uint64_t w[4];
+    std::memcpy(w, p + 4 * i, 32);
+    if (((w[0] ^ want2) | (w[1] ^ want2) | (w[2] ^ want2) | (w[3] ^ want2)) != 0) break;
+  }
   for (; i < words; ++i) {
     uint32_t w;
     std::memcpy(&w, p + 4 * i, 4);

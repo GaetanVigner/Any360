@@ -16997,31 +16997,14 @@
 ]
 },
 {
+"area":"GPU units",
+"owner":"the GPU sessions (any360::gfx)",
+"units":[]
+},
+{
 "area":"System calls",
 "owner":"any360::sys",
 "units":[
-{
-"id":"RmcDeviceRequest",
-"family":"devices",
-"state":"stub",
-"uses":4,
-"source":"static call sites",
-"titles":{
-"splitsecond":4
-},
-"evidence":"never-seen"
-},
-{
-"id":"CurlOpenTitleBackingFile",
-"family":"net",
-"state":"stub",
-"uses":1,
-"source":"static call sites",
-"titles":{
-"svr2009":1
-},
-"evidence":"never-seen"
-},
 {
 "id":"CancelWaitableTimer",
 "family":"win32",
@@ -35581,11 +35564,6 @@
 "evidence":"never-seen"
 }
 ]
-},
-{
-"area":"GPU units",
-"owner":"the GPU sessions (any360::gfx)",
-"units":[]
 }
 ]
 }

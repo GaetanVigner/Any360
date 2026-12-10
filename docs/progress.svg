@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 946" width="1000" height="946" font-family="sans-serif">
 <style>.blk:hover rect{opacity:.8}</style>
 <rect width="1000" height="946" fill="#0d1117"/>
-<text x="0" y="25" font-size="16" fill="#c9d1d9" font-weight="600">System calls native: 29.2% (850/2,914) <tspan font-size="12" font-weight="400" fill="#8b949e">· 29.2% run on the reference runtime · one square per export</tspan></text>
+<text x="0" y="25" font-size="16" fill="#c9d1d9" font-weight="600">System calls native: 29.2% (852/2,914) <tspan font-size="12" font-weight="400" fill="#8b949e">· 29.2% run on the reference runtime · one square per export</tspan></text>
 <rect x="0" y="34" width="1000" height="300" fill="#0d1117"/>
 <a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam ui: 340 (12% native/ported; 40 native, 299 stub, 1 missing)</title>
 <rect x="0.00" y="34.00" width="9.71" height="9.58" fill="#2ea043"/>
@@ -606,7 +606,7 @@
 <rect x="0.0" y="205.4" width="204.2" height="128.6" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 <text x="4.0" y="218.4" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">xbdm debug monitor</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam net: 236 (31% native/ported; 74 native, 162 stub)</title>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xam net: 236 (32% native/ported; 75 native, 161 stub)</title>
 <rect x="204.19" y="34.00" width="9.72" height="9.49" fill="#2ea043"/>
 <rect x="214.41" y="34.00" width="9.72" height="9.49" fill="#2ea043"/>
 <rect x="224.63" y="34.00" width="9.72" height="9.49" fill="#2ea043"/>
@@ -681,7 +681,7 @@
 <rect x="214.41" y="83.94" width="9.72" height="9.49" fill="#2ea043"/>
 <rect x="224.63" y="83.94" width="9.72" height="9.49" fill="#2ea043"/>
 <rect x="234.85" y="83.94" width="9.72" height="9.49" fill="#2ea043"/>
-<rect x="245.07" y="83.94" width="9.72" height="9.49" fill="#d29922"/>
+<rect x="245.07" y="83.94" width="9.72" height="9.49" fill="#2ea043"/>
 <rect x="255.29" y="83.94" width="9.72" height="9.49" fill="#d29922"/>
 <rect x="265.52" y="83.94" width="9.72" height="9.49" fill="#d29922"/>
 <rect x="275.74" y="83.94" width="9.72" height="9.49" fill="#d29922"/>
@@ -2896,9 +2896,9 @@
 <rect x="839.5" y="247.5" width="42.8" height="43.3" fill="none" stroke="#0d1117" stroke-width="1.5"/>
 <text x="843.5" y="260.5" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">xam li</text>
 </g></a>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xboxkrnl devices: 18 (6% native/ported; 1 native, 17 stub)</title>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#calls"><g class="blk"><title>xboxkrnl devices: 18 (11% native/ported; 2 native, 16 stub)</title>
 <rect x="839.54" y="290.74" width="10.21" height="8.15" fill="#2ea043"/>
-<rect x="850.25" y="290.74" width="10.21" height="8.15" fill="#d29922"/>
+<rect x="850.25" y="290.74" width="10.21" height="8.15" fill="#2ea043"/>
 <rect x="860.96" y="290.74" width="10.21" height="8.15" fill="#d29922"/>
 <rect x="871.67" y="290.74" width="10.21" height="8.15" fill="#d29922"/>
 <rect x="839.54" y="299.39" width="10.21" height="8.15" fill="#d29922"/>

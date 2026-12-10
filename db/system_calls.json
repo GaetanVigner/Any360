@@ -21635,7 +21635,7 @@
 "kind":"function",
 "group":"net",
 "reference":"stub",
-"any360":"todo",
+"any360":"native",
 "titles":[
 "svr2009"
 ],
@@ -37181,7 +37181,7 @@
 "kind":"function",
 "group":"devices",
 "reference":"stub",
-"any360":"todo",
+"any360":"native",
 "titles":[
 "splitsecond"
 ],

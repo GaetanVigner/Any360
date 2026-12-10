@@ -1,0 +1,58 @@
+# before (RtlCompareMemoryUlong word loop), 3 runs
+
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  RmcDeviceRequest (status)            |       68.7 |        2.2       0.0    0.00 |     30.7x
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  CurlOpenTitleBackingFile             |       70.6 |        1.8       0.0    0.00 |     38.5x
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  RtlCompareMemoryUlong (256 bytes equal) |        7.2 |       16.6       0.0    0.00 |      0.4x
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NtCancelTimer (idle timer, state out) |        5.3 |       20.0       0.0    0.00 |      0.3x
+== bench run 1
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  RmcDeviceRequest (status)            |       68.9 |        2.3       0.0    0.00 |     30.4x
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  CurlOpenTitleBackingFile             |       70.3 |        1.8       0.0    0.00 |     38.3x
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  RtlCompareMemoryUlong (256 bytes equal) |        6.4 |       16.8       0.0    0.00 |      0.4x
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NtCancelTimer (idle timer, state out) |        5.3 |       20.1       0.0    0.00 |      0.3x
+== bench run 2
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  RmcDeviceRequest (status)            |       68.8 |        2.5       0.0    0.00 |     28.1x
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  CurlOpenTitleBackingFile             |       70.5 |        1.8       0.0    0.00 |     38.2x
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  RtlCompareMemoryUlong (256 bytes equal) |        6.1 |       16.5       0.0    0.00 |      0.4x
+== bench run 3
+
+# after (32-byte blocks), 3 runs
+sys_io_tests: 131 system calls, 0 failing
+sys_abi_bench: the reference's NtCreateTimer: 0, handle 0
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NtCancelTimer (idle timer, state out) |        5.3 |       20.7       0.0    0.00 |      0.3x
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 100000 timed calls
+
+  RtlCompareMemoryUlong (256 bytes equal) |        6.3 |        6.3       0.0    0.00 |      1.0x
+  NtCancelTimer (idle timer, state out) |        5.3 |       20.8       0.0    0.00 |      0.3x
+  RtlCompareMemoryUlong (256 bytes equal) |        5.8 |        6.3       0.0    0.00 |      0.9x
+  NtCancelTimer (idle timer, state out) |        5.3 |       20.3       0.0    0.00 |      0.3x
+  RtlCompareMemoryUlong (256 bytes equal) |        6.1 |        6.4       0.0    0.00 |      1.0x
+
+
+sys_abi_bench: the reference's NtCreateTimer: 0, handle 0; its NtCancelTimer on it: 0xc0000008
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 1 runs), hashes and ciphers on 256 bytes; original = the 
+reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = 
+original / Any360 (> 1: Any360 faster)
+
+# unit tests
+sys_object_tests: 0 failing checks
+== sys_object_tests exit 0
+sys_adapter_tests: all passed
+== sys_adapter_tests exit 0
+sys_io_tests: 131 system calls, 0 failing
+== sys_io_tests exit 0
+== bench run 1 exit 0
+== bench run 2 exit 0
+== bench run 3 exit 0

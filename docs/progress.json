@@ -1,5 +1,5 @@
 {
- "date": "2026-12-07",
+ "date": "2026-12-09",
  "reference": {
   "sdk": "ReXGlue",
   "version": "0.8.0"
@@ -7,12 +7,12 @@
  "system_calls": {
   "total": 2914,
   "used_by_titles": 396,
-  "native": 850,
+  "native": 852,
   "ported": 0,
-  "runnable": 850,
+  "runnable": 852,
   "by_state": {
-   "native": 850,
-   "stub": 2054,
+   "native": 852,
+   "stub": 2052,
    "missing": 10
   },
   "by_library": {
@@ -203,9 +203,9 @@
   },
   "splitsecond": {
    "imports": 245,
-   "imports_native": 244,
+   "imports_native": 245,
    "mvp_total": 223,
-   "mvp_native": 222,
+   "mvp_native": 223,
    "mnemonics": 355,
    "instructions": 3481403,
    "sdk": "0.10.0",
@@ -213,15 +213,15 @@
    "source": "",
    "description": "",
    "sites": 4930,
-   "sites_native": 4926,
+   "sites_native": 4930,
    "mvp_sites": 4872,
-   "mvp_sites_native": 4868
+   "mvp_sites_native": 4872
   },
   "svr2009": {
    "imports": 267,
-   "imports_native": 266,
+   "imports_native": 267,
    "mvp_total": 231,
-   "mvp_native": 230,
+   "mvp_native": 231,
    "mnemonics": 309,
    "instructions": 1748910,
    "sdk": "0.8.0",
@@ -229,9 +229,9 @@
    "source": "",
    "description": "",
    "sites": 2165,
-   "sites_native": 2164,
+   "sites_native": 2165,
    "mvp_sites": 2114,
-   "mvp_sites_native": 2113
+   "mvp_sites_native": 2114
   },
   "sonic06": {
    "imports": 200,

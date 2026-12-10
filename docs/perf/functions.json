@@ -420,6 +420,18 @@
 "first":"2026-12-02-cpu-extents-2"
 },
 {
+"function":"CurlOpenTitleBackingFile",
+"measure":"through the ABI",
+"ns":1.8,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":70.6,
+"speed":39.22222222222222,
+"archive":"2026-12-09-sys-todo",
+"first":"2026-12-09-sys-todo"
+},
+{
 "function":"D3DResource GetType",
 "measure":"D3D native against the title",
 "ns":5.0,
@@ -2772,6 +2784,18 @@
 "first":"2026-11-21-sys-step12-last"
 },
 {
+"function":"NtCancelTimer (idle timer; original: no handle)",
+"measure":"through the ABI",
+"ns":20.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":5.3,
+"speed":0.2610837438423645,
+"archive":"2026-12-09-sys-todo",
+"first":"2026-12-09-sys-todo"
+},
+{
 "function":"ObCreateObject (named, 0x40 B)",
 "measure":"through the ABI",
 "ns":33.5,
@@ -3082,6 +3106,30 @@
 "speed":2.2600000000000002,
 "archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-12-03-d3d7-simpsons-buffer"
+},
+{
+"function":"RmcDeviceRequest (status)",
+"measure":"through the ABI",
+"ns":2.2,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":68.7,
+"speed":31.227272727272727,
+"archive":"2026-12-09-sys-todo",
+"first":"2026-12-09-sys-todo"
+},
+{
+"function":"RtlCompareMemoryUlong (256 bytes equal)",
+"measure":"through the ABI",
+"ns":6.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"original",
+"versus_ns":6.3,
+"speed":1.0,
+"archive":"2026-12-09-sys-todo",
+"first":"2026-12-09-sys-todo"
 },
 {
 "function":"RtlDowncaseUnicodeChar",
