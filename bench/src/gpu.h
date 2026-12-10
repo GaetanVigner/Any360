@@ -78,10 +78,12 @@ class BenchGpu {
 
   // `physical`: the guest's 512 MB of physical memory (a view the CPU's write watch never protects). `watch(begin,
   // end)` arms the host's one-shot write watch over physical [begin, end).
-  bool Start(const GpuOptions& options, uint8_t* physical, std::function<void(uint32_t, uint32_t)> watch, std::string& error);
+  bool Start(const GpuOptions& options, uint8_t* physical, std::function<void(uint32_t, uint32_t, bool span)> watch,
+             std::string& error);
   sys::GpuBackend* backend();
   // The CPU wrote physical [begin, end) under the watch (any thread).
-  void MemoryWritten(uint32_t begin, uint32_t end);
+  // A watched CPU write opened [begin, end): the texture cache takes it; the renderer takes `page` when `exact`.
+  void MemoryWritten(uint32_t begin, uint32_t end, uint32_t page, bool exact);
   // The window's events (the thread that started it); false once it is closed.
   bool PumpWindow();
   // Every swap so far.

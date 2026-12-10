@@ -85,11 +85,64 @@ void Bench() {
   }
 }
 
+// The bound: a write-back moves its bytes once from the readback buffer (the GPU's copy, not in the CPU's caches)
+// into guest memory; no tiling or swap can beat a plain memcpy of those bytes under the same cache state. Timed with
+// the caches flushed before each pass (as in the renderer, where the GPU wrote the buffer) and warm, for the resolve
+// sizes the bench's scenes write back (gpu: 512x128 colour, once a frame) and a 720p colour and depth one.
+void Bound() {
+  std::vector<uint8_t> memory(kMemory * 2), flush(64u << 20);
+  std::mt19937 rng(47);
+  struct Case {
+    const char* name;
+    uint32_t width, height;
+    bool depth;
+  };
+  for (const Case& c : {Case{"512x128 colour", 512, 128, false}, Case{"1280x720 colour", 1280, 720, false},
+                        Case{"1280x720 depth", 1280, 720, true}}) {
+    std::vector<uint8_t> src(size_t(c.width) * c.height * 4), linear(src.size());
+    for (size_t i = 0; i + 4 <= src.size(); i += 4) {
+      const float f = float(rng() % 1000001) / 1000000.0f;
+      if (c.depth) {
+        std::memcpy(&src[i], &f, 4);
+      } else {
+        const uint32_t v = rng();
+        std::memcpy(&src[i], &v, 4);
+      }
+    }
+    WriteBack w;
+    w.width = c.width, w.height = c.height, w.pitch = c.width, w.endian = 2, w.element = 4, w.depth = c.depth, w.float24 = c.depth;
+    volatile uint8_t sink = 0;
+    const auto time = [&](bool cold, auto&& f) {
+      double total = 0;
+      constexpr int kRuns = 40;
+      for (int i = 0; i < kRuns; ++i) {
+        if (cold) {
+          for (size_t j = 0; j < flush.size(); j += 64) flush[j] = uint8_t(flush[j] + 1);
+          sink = flush[size_t(i) * 4096 % flush.size()];
+        }
+        const auto start = std::chrono::steady_clock::now();
+        f();
+        total += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count();
+      }
+      return total / kRuns;
+    };
+    for (bool cold : {true, false}) {
+      const double tiled = time(cold, [&] { any360::gfx::vk::WriteBackTiled(memory.data(), uint32_t(memory.size()), src.data(), w); });
+      const double copy = time(cold, [&] { std::memcpy(memory.data(), src.data(), src.size()); });
+      std::printf("write-back bound, %s %s (%zu KB): WriteBackTiled %.1f us, memcpy of its bytes %.1f us (%.2fx the bound, "
+                  "%.1f GB/s against %.1f)\n",
+                  c.name, cold ? "cold" : "warm", src.size() >> 10, tiled, copy, tiled / copy, src.size() / tiled / 1e3,
+                  src.size() / copy / 1e3);
+    }
+    (void)sink;
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   Random();
-  if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench();
+  if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench(), Bound();
   std::printf("gfx_write_back_tests: %llu checks, %d failing\n", static_cast<unsigned long long>(g_checks), g_failures);
   return g_failures ? 1 : 0;
 }

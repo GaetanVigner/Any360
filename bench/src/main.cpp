@@ -208,11 +208,11 @@ int main(int argc, char** argv) {
   }
   BenchGpu gpu;
   std::string error;
-  if (!gpu.Start(gpu_options, space.physical(), [&space](uint32_t begin, uint32_t end) { space.Watch(begin, end); }, error)) {
+  if (!gpu.Start(gpu_options, space.physical(), [&space](uint32_t begin, uint32_t end, bool span) { space.Watch(begin, end, span); }, error)) {
     std::printf("any360_bench: %s\n", error.c_str());
     return 1;
   }
-  space.SetWriteHook([&gpu](uint32_t begin, uint32_t end) { gpu.MemoryWritten(begin, end); });
+  space.SetWriteHook([&gpu](uint32_t begin, uint32_t end, uint32_t page, bool exact) { gpu.MemoryWritten(begin, end, page, exact); });
   title.on_measure = [&gpu] { gpu.BeginMeasure(); };
   const double private_before = double(PrivateBytes()) / 1e6;
   TitleResult result;

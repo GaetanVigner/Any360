@@ -22,6 +22,7 @@
 #include "any360/gfx/async_renderer.h"
 #include "any360/gfx/capture.h"
 #include "any360/gfx/registers.h"
+#include "any360/gfx/watch_spans.h"
 
 #include <filesystem>
 #include <rex/cvar.h>
@@ -358,6 +359,18 @@ SwapCost MeasureSwapCost() {
 
 // CPU writes that hit a memory watch (a fault each), counted by MemoryWritten.
 std::atomic<uint64_t> g_watch_writes{0}, g_watch_bytes{0};
+
+// What a write fault opens (any360/gfx/watch_spans.h): the texture cache's arms are spans, opened and reported whole
+// at their first write (a texture the title rewrites: one fault, not one a page); the renderer's are exact pages.
+// The runtime unwatches the range MemoryWritten returns, up to the 4 MB block around the write.
+struct WatchTable {
+  std::mutex mutex;
+  gfx::WatchSpans spans{0x20000000};  // guest physical memory
+};
+WatchTable& Watches() {
+  static WatchTable table;
+  return table;
+}
 
 // The renderer that presents each frame it swaps, on the command processor's thread (the thread that renders).
 class PresentingRenderer : public gfx::vk::VulkanRenderer {
@@ -1213,16 +1226,33 @@ Binding* g_binding = nullptr;
 
 // A CPU write to watched guest memory (the runtime's physical memory access callbacks): the textures over it are
 // checked again before the draws of the next kick the command processor runs. The watch is one-shot; the texture
-// cache arms it again when it reads the memory. Only the range invalidated here may be unwatched: the runtime would otherwise drop the watch of up to 4 MB
-// around the write without telling us, and what we hold of those pages would go stale.
-std::pair<uint32_t, uint32_t> MemoryWritten(void* context, uint32_t start, uint32_t length, bool) {
+// cache arms it again when it reads the memory. Only the range reported here may be unwatched: the runtime would
+// otherwise drop the watch of up to 4 MB around the write without telling us, and what we hold of those pages would
+// go stale. A write into a texture's span unwatches and reports the span (up to the pages the renderer watches
+// exactly); the renderer is told the page written when it armed it, or when nobody we know of did.
+std::pair<uint32_t, uint32_t> MemoryWritten(void* context, uint32_t start, uint32_t length, bool exact_range) {
   g_watch_writes.fetch_add(1, std::memory_order_relaxed);
-  g_watch_bytes.fetch_add(length, std::memory_order_relaxed);
   auto* renderer = static_cast<gfx::vk::VulkanRenderer*>(context);
-  if (auto* textures = renderer->texture_cache()) textures->QueueCpuWrite(start, start + length);
-  renderer->GuestMemoryWritten(start, start + length);  // the vertices copied into video memory
-  renderer->CpuWrote(start, start + length);  // resolves kept on the GPU there are superseded
-  return {start, length};
+  uint32_t begin = start, end = start + length, page_begin = start, page_end = start + length;
+  bool exact = true;
+  {
+    WatchTable& w = Watches();
+    std::lock_guard lock(w.mutex);
+    if (exact_range || length > gfx::WatchSpans::kPage) {
+      w.spans.Disarm(begin, end);
+    } else {
+      constexpr uint32_t kBlock = 4u << 20;  // the runtime's cap on what one fault may unwatch
+      const gfx::WatchSpans::Opened o = w.spans.Write(start, start & ~(kBlock - 1), uint64_t(start & ~(kBlock - 1)) + kBlock);
+      begin = std::min(begin, o.begin), end = std::max(end, o.end), exact = o.exact;
+    }
+  }
+  g_watch_bytes.fetch_add(end - begin, std::memory_order_relaxed);
+  if (auto* textures = renderer->texture_cache()) textures->QueueCpuWrite(begin, end);
+  if (exact) {
+    renderer->GuestMemoryWritten(page_begin, page_end);  // the vertices copied into video memory
+    renderer->CpuWrote(page_begin, page_end);  // resolves kept on the GPU there are superseded
+  }
+  return {begin, end - begin};
 }
 
 uint32_t ReadGpuRegister(void*, void*, uint32_t address) { return sys::Graphics().ReadRegister(sys::GpuRegisterIndex(address)); }
@@ -1452,9 +1482,19 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   if (gfx::vk::TextureCache* textures = binding->renderer->texture_cache(); textures && options.watch_memory) {
     memory->RegisterPhysicalMemoryInvalidationCallback(&MemoryWritten, binding->renderer.get());
     textures->SetMemoryWatch([memory](uint32_t begin, uint32_t end) {
+      {
+        WatchTable& w = Watches();
+        std::lock_guard lock(w.mutex);
+        w.spans.ArmSpan(begin, end, [](uint32_t, uint32_t) {});  // the runtime protects
+      }
       memory->EnablePhysicalMemoryAccessCallbacks(begin, end - begin, true, false);
     });
     binding->renderer->SetMemoryWatch([memory](uint32_t begin, uint32_t end) {
+      {
+        WatchTable& w = Watches();
+        std::lock_guard lock(w.mutex);
+        w.spans.ArmExact(begin, end, [](uint32_t, uint32_t) {});
+      }
       memory->EnablePhysicalMemoryAccessCallbacks(begin, end - begin, true, false);
     });
   }
