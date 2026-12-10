@@ -842,6 +842,9 @@ int main(int argc, char** argv) {
               r.memexports, r.memexports - before.memexports, r.memexports_logged - before.memexports_logged,
               (unsigned long long)(r.memexport_logged_stores - before.memexport_logged_stores),
               r.memexport_waits - before.memexport_waits, r.memexport_reapplied - before.memexport_reapplied, r.idle_waits - before.idle_waits);
+  std::printf("gfx_replay: synchronous memexports (last pass): %u drawn, %u unbounded, %u oversized\n",
+              r.memexport_sync_drawn - before.memexport_sync_drawn, r.memexport_sync_unbounded - before.memexport_sync_unbounded,
+              r.memexport_sync_oversized - before.memexport_sync_oversized);
   if (features) tracing.PrintFeatures();
   // Textures over a resolve kept on the GPU that could not copy from it, and why (they read guest memory instead).
   if (renderer.texture_cache()) {

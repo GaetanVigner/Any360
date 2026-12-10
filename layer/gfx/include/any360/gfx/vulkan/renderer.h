@@ -79,6 +79,9 @@ struct RendererStats {
   uint32_t memexports_logged = 0;   // of them, their stores logged by the shader and written once their batch has run
   uint64_t memexport_logged_stores = 0;  // the stores those wrote into guest memory
   uint32_t memexport_waits = 0;  // times the renderer waited for a batch's logged exports before reading that memory
+  uint32_t memexport_sync_drawn = 0;      // synchronous (Flush + wait) because the exporting draw rasterizes
+  uint32_t memexport_sync_unbounded = 0;  // synchronous: a compute export whose translation does not bound its stores
+  uint32_t memexport_sync_oversized = 0;  // synchronous: a compute export whose log is larger than one batch's region
   uint32_t memexport_reapplied = 0;  // logged exports written again over pages a later batch uploaded before they landed
   uint32_t translations = 0;
   uint32_t pipelines = 0;

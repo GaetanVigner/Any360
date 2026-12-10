@@ -780,6 +780,20 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                     (s.guest_upload_bytes - last_.guest_upload_bytes) / 1e6 / n);
       log_(gpu);
     }
+    if (s.memexports != last_.memexports) {
+      char exports[320];
+      std::snprintf(exports, sizeof(exports),
+                    "Any360: memexports per frame: %.1f, %.1f logged (%.0f stores, %.1f waits for them, %.1f written again "
+                    "after an upload), synchronous: %.1f drawn, %.1f unbounded, %.1f oversized; %.1f idle waits",
+                    (s.memexports - last_.memexports) / n, (s.memexports_logged - last_.memexports_logged) / n,
+                    double(s.memexport_logged_stores - last_.memexport_logged_stores) / n,
+                    (s.memexport_waits - last_.memexport_waits) / n, (s.memexport_reapplied - last_.memexport_reapplied) / n,
+                    (s.memexport_sync_drawn - last_.memexport_sync_drawn) / n,
+                    (s.memexport_sync_unbounded - last_.memexport_sync_unbounded) / n,
+                    (s.memexport_sync_oversized - last_.memexport_sync_oversized) / n,
+                    (s.idle_waits - last_.idle_waits) / n);
+      log_(exports);
+    }
     {
       // The GPU's time by kind of work (time stamps at each piece's start).
       auto kind = [&](int k) { return (s.ns_gpu_kind[k] - last_.ns_gpu_kind[k]) / ms; };

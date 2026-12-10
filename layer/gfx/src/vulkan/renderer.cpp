@@ -3525,7 +3525,10 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   }
   mark(stats_.ns_draw_record);
   ++stats_.draws;
-  if (!exports.empty()) MemExported(std::move(exports));
+  if (!exports.empty()) {
+    ++stats_.memexport_sync_drawn;
+    MemExported(std::move(exports));
+  }
 }
 
 std::vector<VulkanRenderer::MemExport> VulkanRenderer::MemExportRanges(const uint32_t* regs, const TranslatedShader* vs,
@@ -3717,6 +3720,8 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
     memexport_log_dwords_ += uint32_t(log_dwords);
     return true;
   }
+  if (!log_dwords) ++stats_.memexport_sync_unbounded;
+  else if (vram_guest_on_) ++stats_.memexport_sync_oversized;
   MemExported(std::move(exports));
   return true;
 }
