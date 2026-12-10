@@ -39,7 +39,7 @@ ctest/micro-bench added with them, and the A/B data. Machine: Ryzen 7 7800X3D, R
 | #6 | 0.18-0.20 ms | moved to row #1 (opt1) | - | handed over |
 | #8 | SendRegisters+Execute+Run 2.1% x 3.16 cpus / 553 FPS = 0.120 ms (48 ns a draw) | 1.21% x 3.23 / 637 = 0.061 ms (24.5 ns a draw) | 1.96x | at limit |
 
-Profiles: `prof-city-before-ede8ba5.txt`, `prof-city-after-owners.txt`. Micro, producer hand-off at 1 block on
+Profiles: `prof-city-before-ede8ba5.txt`, `prof-city-after-owners.txt` (attached by name before cpu_profile -Pid existed; both show 3.2 processors in use, more than the 2-core lane B jobs can use, so both are the lane-A process). Micro, producer hand-off at 1 block on
 lane A (cores 8/10): 75 ns at ede8ba5, 49 ns after 596c476.
 
 ## Limit proofs
