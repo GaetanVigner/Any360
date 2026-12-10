@@ -121,7 +121,6 @@ int main(int argc, char** argv) {
     else if (a == "--memexport") title.city.memexport = true;
     else if (a == "--json") json = next();
     else if (a == "--cache") title.cache = next();
-    else if (a == "--sync-io") title.sync_io = true;
     else if (a == "--job-workers") title.job_workers = uint32_t(std::strtoul(next(), nullptr, 10));
     else if (a == "--timeout") title.timeout_seconds = std::strtod(next(), nullptr);
     else if (a == "--screenshot") screenshot = next();
@@ -256,8 +255,8 @@ int main(int argc, char** argv) {
               result.main_ms, result.render_ms, s.cp_ms, s.renderer_thread_ms, s.draws_ms, s.textures_ms, s.texture_hash_ms, s.texture_load_ms, s.texture_staging_ms, s.shaders_ms,
               s.pipelines_ms, s.memory_ms, s.submit_ms, s.resolves_ms, s.swaps_ms, s.gpu_ms);
   std::printf("any360_bench: a frame: %.0f draws, %.1f resolves, %.2f texture uploads, %.2f pipelines, %.0f system calls, %.1f watched "
-              "writes (and %.1f ranges the layer told before writing), %.0f PM4 dwords, %.1f host allocations (%.0f bytes); %llu audio frames, %llu vertical blanks, %llu draws failed\n",
-              s.draws, s.resolves, s.texture_uploads, s.pipelines, result.kernel_calls, double(result.write_faults) / n, double(result.layer_writes) / n,
+              "writes, %.0f PM4 dwords, %.1f host allocations (%.0f bytes); %llu audio frames, %llu vertical blanks, %llu draws failed\n",
+              s.draws, s.resolves, s.texture_uploads, s.pipelines, result.kernel_calls, double(result.write_faults) / n,
               double(result.pm4_dwords) / n, s.allocations, s.allocated_bytes, (unsigned long long)result.audio_frames, (unsigned long long)result.vblanks,
               (unsigned long long)s.total_failed);
   if (title.city.samples > 1) {
@@ -321,11 +320,11 @@ int main(int argc, char** argv) {
   const double stream_mb_s = stream_seconds > 0 ? double(result.stream_bytes) / 1e6 / stream_seconds : 0;
   if (title.stream) {
     std::printf("any360_bench: stream%s: %.1f MB/s read (%.0f KB a frame, %.0f KB delivered), %.1f reads a frame (%.1f answered "
-                "STATUS_PENDING, all issued before the wait, %.1f still in flight at the wait), %.1f LZX chunks, %.0f attribute/open/close calls; ms a frame: in "
+                "STATUS_PENDING, all issued before the wait), %.1f LZX chunks, %.0f attribute/open/close calls; ms a frame: in "
                 "NtReadFile %.3f, waiting for the reads %.3f, LDIDecompress %.3f, churn %.3f, the layer's host file time %.3f "
                 "(%.1f host reads); %llu failures\n",
                 result.stream_pack_made ? " (pack made this run)" : "", stream_mb_s, double(result.stream_bytes) / 1024 / sf,
-                double(result.stream_delivered) / 1024 / sf, double(result.stream_reads) / sf, double(result.stream_pending) / sf, double(result.stream_in_flight) / sf,
+                double(result.stream_delivered) / 1024 / sf, double(result.stream_reads) / sf, double(result.stream_pending) / sf,
                 double(result.stream_chunks) / sf, double(result.stream_churn_calls) / sf, double(result.stream_read_ns) / 1e6 / sf,
                 double(result.stream_wait_ns) / 1e6 / sf, double(result.stream_decompress_ns) / 1e6 / sf,
                 double(result.stream_churn_ns) / 1e6 / sf, double(result.stream_file_ns) / 1e6 / sf,
@@ -402,7 +401,7 @@ int main(int argc, char** argv) {
         << "\", \"audio_hash\": \"" << Hex(result.audio_hash) << "\"";
     if (title.stream) {
       out << ",\n  \"stream\": {\"mb_per_s\": " << stream_mb_s << ", \"kb_a_frame\": " << double(result.stream_bytes) / 1024 / sf
-          << ", \"reads_a_frame\": " << double(result.stream_reads) / sf << ", \"pending_a_frame\": " << double(result.stream_pending) / sf << ", \"in_flight_at_wait\": " << double(result.stream_in_flight) / sf
+          << ", \"reads_a_frame\": " << double(result.stream_reads) / sf << ", \"pending_a_frame\": " << double(result.stream_pending) / sf
           << ", \"read_ms\": " << double(result.stream_read_ns) / 1e6 / sf << ", \"wait_ms\": " << double(result.stream_wait_ns) / 1e6 / sf
           << ", \"decompress_ms\": " << double(result.stream_decompress_ns) / 1e6 / sf
           << ", \"churn_ms\": " << double(result.stream_churn_ns) / 1e6 / sf << ", \"sys_file_ms\": " << double(result.stream_file_ns) / 1e6 / sf
@@ -477,8 +476,7 @@ int main(int argc, char** argv) {
            "every XMA voice had its 256 samples every audio frame (" + std::to_string(result.xma_short_reads) + " short)");
     expect(result.xma_refills > 2 * kXmaStreamingVoices, "the streaming voices refilled their input buffers");
   }
-  expect(result.write_faults + result.layer_writes > 0,
-         "the texture writes (the title's, and the layer's for it) reached the renderer through the write watch");
+  expect(result.write_faults > 0, "the CPU's texture writes reached the renderer through the write watch");
   if (title.load) {
     expect(result.load.rounds == LoadCalls::kRounds && result.load.checks > 0 && result.load.wrong == 0,
            "every load-time call answered as it must (" + std::to_string(result.load.wrong) + " of " +
