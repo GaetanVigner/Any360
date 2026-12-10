@@ -142,6 +142,14 @@ struct RendererStats {
   uint32_t ring_growths = 0;  // a ring of constants or indices doubled for the next batches (GrowRing)
   // Time spent (nanoseconds, summed): draws in all, of which copying guest memory and submitting; resolves; swaps.
   uint64_t ns_draws = 0, ns_memory = 0, ns_submit = 0, ns_resolves = 0, ns_swaps = 0;
+  // Submit in parts: within ns_submit, the flush (the rest is the draws' hand-off to the recording threads: render
+  // pass, job queued), of which its waits for the oldest batch's fence and its copies of guest memory for the upload;
+  // on the thread that submits (its own, or the renderer's), Submit in all, of which waiting for the recording
+  // threads and vkQueueSubmit; the recording threads' time recording (driver calls included), summed over them.
+  uint64_t ns_flush = 0, ns_flush_wait = 0, ns_flush_upload = 0;
+  uint64_t ns_flush_end_rendering = 0, ns_flush_reset = 0;  // the flush's EndRendering; the next batch's pools reset
+  uint64_t ns_submit_thread = 0, ns_submit_record_wait = 0, ns_queue_submit = 0, ns_record_threads = 0;
+  uint64_t record_tasks = 0, queue_submits = 0;
   // The GPU's time running the batches (time stamps at each batch's start and end), and from each batch's submission
   // to its completion seen on the CPU.
   uint64_t ns_gpu = 0, ns_gpu_latency = 0, gpu_batches = 0;
@@ -251,6 +259,8 @@ class VulkanRenderer : public gfx::Renderer {
   // A count for this machine: what its cores leave after the title's threads and the command processor's.
   // `allowed`: the processors the process may run on (0: not known, the machine's are counted).
   static uint32_t AutoRecordThreads(uint32_t allowed = 0);
+  static size_t DrawJobBytes() { return sizeof(DrawJob); }          // a draw as Draw prepares it
+  static size_t DrawJobCoreBytes() { return sizeof(DrawJobCore); }  // what the recording threads take of it
   uint32_t record_threads() const { return record_threads_; }
   // With recording threads, a thread of its own submits the batches (it waits for their chunks, records their render
   // passes around them): wait until everything flushed is on the queue, before using the queue otherwise (presenting).
@@ -1098,10 +1108,9 @@ class VulkanRenderer : public gfx::Renderer {
   std::vector<uint16_t> index_scratch_;
   // A draw as prepared here, recorded by RecordJob: what it binds, its dynamic state, its indices (converted into the
   // batch's ring at `index_dst`, reserved here).
-  // Made with nothing set (no zeroing): a draw zeroes the fields before `views` and fills in its bindings, and
-  // hands the job to a recording task with Queue: the head and the bindings it holds, not all 768 bytes.
-  struct DrawJob {
-    DrawJob() {}
+  // A draw as the recording threads take it (RecordTask::jobs); its texture handles, when the recording thread makes
+  // its texture sets, go beside it in RecordTask::bindings (only those it has), at `bindings`.
+  struct DrawJobCore {
     VkPipeline pipeline;
     VkPipelineLayout layout;
     VkDescriptorSet sets[4];
@@ -1128,18 +1137,17 @@ class VulkanRenderer : public gfx::Renderer {
     static constexpr uint32_t kMaxBindings = 16;
     VkDescriptorSetLayout texture_layouts[2];
     uint8_t view_count[2], sampler_count[2];
+    uint32_t bindings;  // in RecordTask::bindings: stage 0's views then samplers, then stage 1's
+  };
+  // A draw as Draw prepares it: the core and its texture handles by stage. Made with nothing set (no zeroing): a draw
+  // zeroes the core (Clear) and fills in only the bindings it has (view_count/sampler_count by stage).
+  struct DrawJob : DrawJobCore {
+    DrawJob() {}
     VkImageView views[2][kMaxBindings];  // by stage, view_count of them set
     VkSampler samplers[2][kMaxBindings];  // by stage, sampler_count of them set
-    void Clear() { std::memset(this, 0, offsetof(DrawJob, views)); }
-    void CopyTo(DrawJob& to) const {
-      std::memcpy(&to, this, offsetof(DrawJob, views));
-      for (uint32_t stage = 0; stage < 2; ++stage) {
-        std::copy_n(views[stage], view_count[stage], to.views[stage]);
-        std::copy_n(samplers[stage], sampler_count[stage], to.samplers[stage]);
-      }
-    }
+    void Clear() { std::memset(static_cast<DrawJobCore*>(this), 0, sizeof(DrawJobCore)); }
   };
-  void RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedState& rs, std::vector<uint16_t>& scratch) const;
+  void RecordJob(VkCommandBuffer cb, const DrawJobCore& job, RecordedState& rs, std::vector<uint16_t>& scratch) const;
   // Closes the host occlusion query a command buffer's last draws left open, if any.
   void EndQuery(VkCommandBuffer cb, RecordedState& rs) const;
   // After a lost device: the draw each pipeline stage last passed (ANY360_GPU_CHECKPOINTS), to the stall log.
@@ -1147,7 +1155,8 @@ class VulkanRenderer : public gfx::Renderer {
   // Recording threads: chunks of the open render pass's draws, each into a secondary command buffer; the pass's
   // chunks run in order when it ends (EndRendering waits for them).
   struct RecordTask {
-    std::vector<DrawJob> jobs;
+    std::vector<DrawJobCore> jobs;
+    std::vector<uint64_t> bindings;  // the jobs' texture handles (DrawJobCore::bindings)
     uint32_t batch = 0;
     VkFormat formats[4] = {};  // the render pass's attachments
     VkFormat depth = VK_FORMAT_UNDEFINED;
@@ -1170,7 +1179,7 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<VkDescriptorImageInfo> infos;
     std::vector<VkWriteDescriptorSet> writes;
   };
-  void MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJob& job) const;
+  void MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCore& job, const uint64_t* bindings) const;
   void RecordLoop(uint32_t worker);
   void DispatchChunk();
   uint32_t record_threads_ = 0;

@@ -54,6 +54,7 @@ struct RunSummary {
   double draws_ms = 0, textures_ms = 0, shaders_ms = 0, pipelines_ms = 0, memory_ms = 0, submit_ms = 0, resolves_ms = 0,
          swaps_ms = 0, cp_ms = 0, gpu_ms = 0, renderer_thread_ms = 0;
   double texture_hash_ms = 0, texture_load_ms = 0, texture_staging_ms = 0;  // within textures
+  std::string submit_parts;  // RendererStats' submit counters in parts (ms a frame, calls a frame)
   double draws = 0, resolves = 0, texture_uploads = 0, pipelines = 0, failed = 0;
   double memexports = 0, flushes = 0, idle_waits = 0;  // memexport draws, batches submitted, waits for every batch
   double memexport_mb = 0;  // MB of memexport streams sent up again and read back

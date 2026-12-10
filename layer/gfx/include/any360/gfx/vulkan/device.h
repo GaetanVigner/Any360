@@ -50,6 +50,8 @@ class Device {
   void Destroy();
 
   const Functions& fn() const { return fn_; }
+  // Tests only: the table, to wrap calls (gfx_submit_tests logs every vkCmd* through it).
+  Functions& mutable_fn_for_tests() { return fn_; }
   VkInstance instance() const { return instance_; }
   VkPhysicalDevice physical() const { return physical_; }
   VkDevice device() const { return device_; }

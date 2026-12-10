@@ -130,6 +130,14 @@ add_executable(gfx_bind_bench tests/gfx_bind_bench.cpp)
 target_link_libraries(gfx_bind_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_bind_bench PRIVATE -Wall -Wextra)
 add_test(NAME gfx_bind_bench COMMAND gfx_bind_bench)
+
+# Command recording and submission: the command stream each draw sees and the pixels, with 0, 2 and 4 recording
+# threads, against a CPU model and the stream pinned before the recording changes; --bench times the hand-off, the
+# flush, the submitting and recording threads, and the driver's floor (a vkCmd* call, an empty vkQueueSubmit).
+add_executable(gfx_submit_tests tests/gfx_submit_tests.cpp)
+target_link_libraries(gfx_submit_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_submit_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_submit_tests COMMAND gfx_submit_tests)
 # The same scenes with every draw marked for the GPU and described (ANY360_GPU_CHECKPOINTS, the lost-device
 # diagnostic): the diagnostic must not change a pixel.
 add_test(NAME gfx_render_tests_checkpoints COMMAND gfx_render_tests)

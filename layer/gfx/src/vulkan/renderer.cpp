@@ -67,6 +67,16 @@ inline uint64_t ClockNow() {
 inline uint64_t ClockNs(uint64_t ticks) { return ticks; }
 #endif
 // Adds the time from construction to destruction to a counter.
+// A Timer for counters other threads add to (the submitter, the recording threads).
+struct SharedTimer {
+  uint64_t& total;
+  const bool on = Diagnosing();
+  uint64_t start = on ? ClockNow() : 0;
+  explicit SharedTimer(uint64_t& t) : total(t) {}
+  ~SharedTimer() {
+    if (on) std::atomic_ref<uint64_t>(total).fetch_add(ClockNs(ClockNow() - start), std::memory_order_relaxed);
+  }
+};
 struct Timer {
   uint64_t& total;
   const bool on = Diagnosing();
@@ -3647,6 +3657,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
           open_task_ = std::make_unique<RecordTask>();
         }
         open_task_->jobs.clear();
+        open_task_->bindings.clear();
         open_task_->batch = current_;
         open_task_->done = false;
         std::memcpy(open_task_->formats, segment_formats_, sizeof(segment_formats_));
@@ -3654,7 +3665,17 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
         open_task_->samples = segment_samples_;
         open_task_->view_mask = segment_view_mask_;
       }
-      job.CopyTo(open_task_->jobs.emplace_back());
+      // The core, and beside it only the texture handles the draw has (a recording thread makes its sets).
+      DrawJobCore& queued = open_task_->jobs.emplace_back(job);
+      if (job.texture_layouts[0] || job.texture_layouts[1]) {
+        std::vector<uint64_t>& bindings = open_task_->bindings;
+        queued.bindings = uint32_t(bindings.size());
+        for (uint32_t stage = 0; stage < 2; ++stage) {
+          if (!job.texture_layouts[stage]) continue;
+          for (uint32_t i = 0; i < job.view_count[stage]; ++i) bindings.push_back(uint64_t(job.views[stage][i]));
+          for (uint32_t i = 0; i < job.sampler_count[stage]; ++i) bindings.push_back(uint64_t(job.samplers[stage][i]));
+        }
+      }
       if (open_task_->jobs.size() >= kChunkDraws) DispatchChunk();
     } else {
       RecordJob(cb, job, recorded_, index_scratch_);
@@ -3946,7 +3967,7 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
   phase_done(stats_.ns_memexport_sync_writeback);
 }
 
-void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedState& rs, std::vector<uint16_t>& scratch) const {
+void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJobCore& job, RecordedState& rs, std::vector<uint16_t>& scratch) const {
   const Functions& f = device_.fn();
   // The indices, into the room reserved for them.
   if (job.indices == DrawJob::Indices::kRectangles) {
@@ -4116,17 +4137,19 @@ void VulkanRenderer::EndQuery(VkCommandBuffer cb, RecordedState& rs) const {
   rs.query = UINT32_MAX;
 }
 
-void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJob& job) const {
+void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCore& job, const uint64_t* bindings) const {
   const Functions& f = device_.fn();
   for (uint32_t stage = 0; stage < 2; ++stage) {
     const VkDescriptorSetLayout layout = job.texture_layouts[stage];
     if (!layout) continue;
     const uint32_t views = job.view_count[stage], samplers = job.sampler_count[stage];
+    const uint64_t* const stage_views = bindings;
+    const uint64_t* const stage_samplers = bindings + views;
+    bindings += views + samplers;
     std::vector<uint64_t>& key = w.key;
     key.clear();
     key.push_back(uint64_t(layout));
-    for (uint32_t i = 0; i < views; ++i) key.push_back(uint64_t(job.views[stage][i]));
-    for (uint32_t i = 0; i < samplers; ++i) key.push_back(uint64_t(job.samplers[stage][i]));
+    key.insert(key.end(), stage_views, stage_views + views + samplers);
     if (const uint64_t* known = w.sets[batch].Find(key.data(), uint32_t(key.size()))) {
       job.sets[SpirvShaderTranslator::kDescriptorSetTexturesVertex + stage] = VkDescriptorSet(*known);
       continue;
@@ -4155,8 +4178,8 @@ void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJob& j
     w.writes.resize(views + samplers);
     for (uint32_t i = 0; i < views + samplers; ++i) {
       const bool is_image = i < views;
-      w.infos[i] = is_image ? VkDescriptorImageInfo{VK_NULL_HANDLE, job.views[stage][i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}
-                            : VkDescriptorImageInfo{job.samplers[stage][i - views], VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
+      w.infos[i] = is_image ? VkDescriptorImageInfo{VK_NULL_HANDLE, VkImageView(stage_views[i]), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}
+                            : VkDescriptorImageInfo{VkSampler(stage_samplers[i - views]), VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
       w.writes[i] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, set, i, 0, 1,
                      is_image ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE : VK_DESCRIPTOR_TYPE_SAMPLER, &w.infos[i], nullptr, nullptr};
     }
@@ -4220,14 +4243,19 @@ void VulkanRenderer::RecordLoop(uint32_t index) {
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT | VK_COMMAND_BUFFER_USAGE_RENDER_PASS_CONTINUE_BIT;
     begin.pInheritanceInfo = &inheritance;
+    {
+    SharedTimer record_timer(stats_.ns_record_threads);
     f.vkBeginCommandBuffer(cb, &begin);
     RecordedState rs;  // a secondary command buffer starts with no state
-    for (DrawJob& job : task->jobs) {  // the task's until it is done: its sets made in place
-      if (job.texture_layouts[0] || job.texture_layouts[1]) MakeTextureSets(w, b, job);
+    for (DrawJobCore& job : task->jobs) {
+      // Its texture sets made in place: the task is this thread's until it is marked done.
+      if (job.texture_layouts[0] || job.texture_layouts[1]) MakeTextureSets(w, b, job, task->bindings.data() + job.bindings);
       RecordJob(cb, job, rs, w.scratch);
     }
     EndQuery(cb, rs);
     f.vkEndCommandBuffer(cb);
+    }
+    std::atomic_ref<uint64_t>(stats_.record_tasks).fetch_add(1, std::memory_order_relaxed);
     task->cb = cb;
     {
       std::lock_guard lock(record_mutex_);
@@ -4390,12 +4418,14 @@ void VulkanRenderer::WaitSubmitted() {
 }
 
 void VulkanRenderer::Submit(uint32_t index) {
+  SharedTimer submit_thread_timer(stats_.ns_submit_thread);
   const Functions& f = device_.fn();
   Batch& b = batches_[index];
   Submission& s = submissions_[index];
   if (s.segment_count) {
     // The render passes the recording threads drew: their chunks recorded, each pass a buffer around them.
     {
+      SharedTimer record_wait_timer(stats_.ns_submit_record_wait);
       std::unique_lock lock(record_mutex_);
       record_done_cv_.wait(lock, [&] {
         for (uint32_t i = 0; i < s.segment_count; ++i) {
@@ -4457,8 +4487,10 @@ void VulkanRenderer::Submit(uint32_t index) {
   if (submit_phase_ == 2) submit_phase_ = 3;
   VkResult submitted;
   {
+    SharedTimer queue_timer(stats_.ns_queue_submit);
     std::lock_guard queue_lock(device_.queue_mutex());
     submitted = f.vkQueueSubmit(device_.queue(), 1, &submit, b.fence);
+    std::atomic_ref<uint64_t>(stats_.queue_submits).fetch_add(1, std::memory_order_relaxed);
   }
   if (const VkResult result = submitted; result != VK_SUCCESS) {
     // The first failure with its result (and the driver's fault description when the device is lost).
@@ -4546,10 +4578,13 @@ bool VulkanRenderer::SizeBatchRings(Batch& b) {
 void VulkanRenderer::Flush() {
   if (!batch_open_) return;
   Timer submit_timer(stats_.ns_submit);
+  Timer flush_timer(stats_.ns_flush);
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
   Batch& b = batch();
+  const uint64_t end_rendering_start = Diagnosing() ? ClockNow() : 0;
   EndRendering();
+  if (Diagnosing()) stats_.ns_flush_end_rendering += ClockNs(ClockNow() - end_rendering_start);
   const VkCommandBuffer last = Record();  // after the last render pass
   b.memexport_logs.clear();
   b.memexport_ranges.clear();
@@ -4645,6 +4680,7 @@ void VulkanRenderer::Flush() {
   }
   // Into video memory: the ranges the batch's shaders read, merged (gaps under 64 KB copied along), copied from the
   // imported guest memory by a command buffer that runs just before the batch.
+  const uint64_t flush_upload_start = Diagnosing() ? ClockNow() : 0;
   bool upload = false;
   if (vram_guest_on_ && !batch_ranges_.empty()) {
     std::sort(batch_ranges_.begin(), batch_ranges_.end());
@@ -4787,6 +4823,7 @@ void VulkanRenderer::Flush() {
   // buffer: the first megabytes of guest memory (zeros) landed over pages marked current, which were never copied
   // again (Mirror's Edge's skyline drawn black and without its sky, 4 MB of its level meshes zero in video memory).
   upload_regions_.clear();
+  if (Diagnosing()) stats_.ns_flush_upload += ClockNs(ClockNow() - flush_upload_start);
   if (textures_) textures_->TakeStaging(b.staging);  // the batch's uploads read them
   b.uploaded = upload;
   submission.upload = upload;
@@ -4817,8 +4854,12 @@ void VulkanRenderer::Flush() {
   if (!shared_memory_imported_ && !vram_guest_on_) WaitBatch(submitted);  // the mirror is rewritten for the next batch
   // The next batch: the oldest of the ring, once the GPU has run it; what it used is free again.
   current_ = (current_ + 1) % kBatches;
-  WaitBatch(current_);
+  {
+    Timer wait_timer(stats_.ns_flush_wait);
+    WaitBatch(current_);
+  }
   Batch& next = batch();
+  Timer reset_timer(stats_.ns_flush_reset);
   SizeBatchRings(next);
   f.vkResetFences(d, 1, &next.fence);
   for (auto& task : submissions_[current_].spent) spare_tasks_.push_back(std::move(task));
