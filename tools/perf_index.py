@@ -9,6 +9,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
 - D3D_PERF.md: a D3D native against the title's own function;
 - cpu_e2e_bench_run*.txt, cpu_e2e_bench_<title>_run*.txt: a title's functions translated by Any360 against the
   reference runtime's recompilation (the set's total a call of each function).
+- xdk_crt_limit_bench*.txt: a C runtime native against the title's recompiled code, with its lower bound (the
+  larger of the call floor and the bandwidth floor, or for the math the chain's operation latencies);
 - LIMITS.md: a function's lower bound (the 100x-or-limit rule, docs/perf/README.md): a table with the columns
   Function, Measure (as the function's row names it), Any360 (ns) (measured by the proof's own bench), Bound (ns) and
   Basis (which of the bandwidth, dependency chain, uops or call floor sets it). The latest folder wins, as for times.
@@ -121,8 +123,42 @@ def glue_rows(path):
                                     'versus_ns': found[theirs][0]}
 
 
+CRT_HEAD = re.compile(r'^(\S.*?) \((bytes|elements|call)\), ns a call:')
+CRT_ROW = re.compile(rf'^\s+(\d+) \|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|\s+{NUMBER} \|\s+{NUMBER} \|\s+{NUMBER} \|')
+CRT_MATH = re.compile(rf'^  (\S+)\s+(.+?)\s+\|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|\s+{NUMBER} \|\s+{NUMBER} \|\s+{NUMBER} \|')
+CRT_ALLOCATED = re.compile(rf'^xdk_crt_limit_bench: allocated per call {NUMBER} B in {NUMBER} allocations')
+
+
+def crt_limit_rows(path):
+    lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+    allocated = next((CRT_ALLOCATED.match(l).groups() for l in lines if CRT_ALLOCATED.match(l)), ('0', '0'))
+    name = unit = None
+    for line in lines:
+        head = CRT_HEAD.match(line)
+        if head:
+            name, unit = head.groups()
+            continue
+        common = {'bytes': float(allocated[0]), 'allocs': float(allocated[1]), 'versus': 'title'}
+        m = CRT_ROW.match(line)
+        if m and name:
+            size, ref, nat, _, call, bandwidth, bound = m.groups()
+            measure = 'a call' if unit == 'call' else f'{size} {unit}'
+            yield (name, f'{measure}, against the recompiled code'), dict(
+                common, ns=float(nat), versus_ns=float(ref), limit={
+                    'bound_ns': float(bound), 'bound_measured_ns': float(nat),
+                    'bound_basis': 'bandwidth' if float(bandwidth) > float(call) else 'call floor'})
+            continue
+        m = CRT_MATH.match(line)
+        if m:
+            function, way, ref, nat, _, _, _, bound = m.groups()
+            yield (function, f'{way}, a chain of calls'), dict(
+                common, ns=float(nat), versus_ns=float(ref), limit={
+                    'bound_ns': float(bound), 'bound_measured_ns': float(nat), 'bound_basis': 'dependency chain'})
+
+
 SOURCES = [('host_abi_bench_run*.txt', glue_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
-           ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows)]
+           ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
+           ('xdk_crt_limit_bench*.txt', crt_limit_rows)]
 
 
 def limit_rows(path):
@@ -192,7 +228,7 @@ def main():
         row = {'function': name, 'measure': measure, 'ns': r['ns'], 'bytes': r['bytes'], 'allocs': r['allocs'],
                'versus': r['versus'], 'versus_ns': r['versus_ns'], 'speed': speed, 'archive': r['archive'],
                'first': first[(name, measure)]}
-        limit = limits.get((name, measure))
+        limit = limits.get((name, measure)) or (dict(r['limit'], bound_archive=r['archive']) if r.get('limit') else None)
         ceiling = of_bound = None
         if limit:
             ceiling = r['versus_ns'] / limit['bound_ns'] if r.get('versus_ns') and limit['bound_ns'] else None

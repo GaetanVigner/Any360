@@ -11,6 +11,17 @@
 #include <random>
 #include <vector>
 
+#if defined(_WIN32)
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#undef small
+#undef near
+#undef far
+#else
+#include <sys/mman.h>
+#endif
+
 #include "any360/xdk/crt.h"
 #include "any360/xdk/crt_reference.h"
 #include "xdk_test.h"
@@ -650,6 +661,73 @@ void Doubles() {
 
 }  // namespace
 
+// The functions that read strings 16 bytes at a time read nothing past the page their string ends in: strings that
+// end on the last bytes before a page nothing may read, every length to 70 and at both ends of a comparison, each
+// against its model; and _stricmp on long strings in mixed case (its blocks compare the lowered bytes).
+void BlocksAtPageEnds() {
+  constexpr uint32_t kPage = 4096, kGuest = 0x10000;
+#if defined(_WIN32)
+  auto* pages = static_cast<uint8_t*>(VirtualAlloc(nullptr, 2 * kPage, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+  DWORD old = 0;
+  CHECK(pages && VirtualProtect(pages + kPage, kPage, PAGE_NOACCESS, &old));
+#else
+  auto* pages = static_cast<uint8_t*>(mmap(nullptr, 2 * kPage, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+  CHECK(pages != MAP_FAILED && mprotect(pages + kPage, kPage, PROT_NONE) == 0);
+#endif
+  Memory m{};
+  m.base = pages - kGuest;
+  std::mt19937 rng(121);
+  uint64_t r3 = 0;
+  const auto put = [&](uint32_t at, uint32_t length, uint32_t width) {
+    for (uint32_t i = 0; i < length * width; ++i) *m.Host(at + i) = uint8_t("AbcDeFghIjKlmnOp"[rng() % 16]);
+    for (uint32_t i = 0; i < width; ++i) *m.Host(at + length * width + i) = 0;
+  };
+  for (uint32_t length = 0; length <= 70; ++length) {
+    for (uint32_t width : {1u, 2u}) {
+      const uint32_t end = kGuest + kPage - (length + 1) * width, start = kGuest + (length & 7);
+      put(end, length, width);
+      std::memcpy(m.Host(start), m.Host(end), (length + 1) * width);
+      for (int flip = 0; flip < 2; ++flip) {
+        if (flip && length) *m.Host(start + rng() % (length * width)) ^= 0x20;
+        for (auto [left, right] : {std::pair{end, start}, std::pair{start, end}}) {
+          if (width == 2) {
+            CHECK(xdk::CrtWcslen(m, left, r3) && r3 == xdk::reference::Wcslen(m, left));
+            CHECK(xdk::CrtWcscmp(m, left, right, r3) && r3 == xdk::reference::Wcscmp(m, left, right));
+            continue;
+          }
+          CHECK(xdk::CrtStrlen(m, left, r3) && r3 == xdk::reference::Strlen(m, left));
+          CHECK(xdk::CrtStrcmp(m, left, right, r3) && r3 == xdk::reference::Strcmp(m, left, right));
+          CHECK(xdk::CrtStricmp(m, left, right, r3) && r3 == xdk::reference::Stricmp(m, left, right));
+          for (uint32_t count : {length, length + 1, length + 40}) {
+            CHECK(xdk::CrtStrncmp(m, left, right, count, r3) && r3 == xdk::reference::Strncmp(m, left, right, count));
+          }
+          for (uint32_t character : {0u, uint32_t('b'), uint32_t('Z'), 0x162u}) {
+            CHECK(xdk::CrtStrchr(m, left, character, r3) && r3 == xdk::reference::Strchr(m, left, character));
+            CHECK(xdk::CrtStrrchr(m, left, character, r3) && r3 == xdk::reference::Strrchr(m, left, character));
+          }
+        }
+      }
+    }
+  }
+  for (uint32_t round = 0; round < 20000; ++round) {
+    const uint32_t length = rng() % 100, left = kGuest + 0x100 + (round & 15), right = kGuest + 0x800 + (round & 7);
+    put(left, length, 1);
+    for (uint32_t i = 0; i <= length; ++i) {
+      const uint8_t c = *m.Host(left + i);
+      *m.Host(right + i) = uint8_t(rng() % 2 && ((c | 32) - 'a') < 26u ? c ^ 32 : c);
+    }
+    if (rng() % 2 && length) *m.Host(right + rng() % length) = uint8_t("@[`{1aZ"[rng() % 7]);
+    if (rng() % 4 == 0) *m.Host(right + rng() % (length + 1)) = 0;
+    CHECK(xdk::CrtStricmp(m, left, right, r3) && r3 == xdk::reference::Stricmp(m, left, right));
+    CHECK(xdk::CrtStricmp(m, right, left, r3) && r3 == xdk::reference::Stricmp(m, right, left));
+  }
+#if defined(_WIN32)
+  VirtualFree(pages, 0, MEM_RELEASE);
+#else
+  munmap(pages, 2 * kPage);
+#endif
+}
+
 int main() {
   Predicates();
   for (Function f : {kMemcpy, kCopyForward}) {
@@ -663,6 +741,7 @@ int main() {
   MoreStrings();
   Comparisons();
   Searches();
+  BlocksAtPageEnds();
   Doubles();
   SavedRegister();
   for (uint32_t seed = 1; seed <= 4; ++seed) Random(seed, 100000);

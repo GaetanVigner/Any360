@@ -97,6 +97,7 @@ using any360::xdk::ppc_model::Vrsqrtefp;
 using any360::xdk::ppc_model::CvtEpu32Ps;
 using any360::xdk::ppc_model::Vctsxs;
 using any360::xdk::ppc_model::SllvEpi32;
+using any360::xdk::ppc_model::SllvEpi8;
 using any360::xdk::ppc_model::VectorShiftTableL;
 using any360::xdk::ppc_model::VectorShiftTableR;
 using any360::xdk::ppc_model::ApartFromAll;
@@ -133,6 +134,7 @@ SUBSTITUTIONS = [
     (r'(?:\brex::ppc::)?\bsimde_mm_cvtepu32_ps_\(', 'CvtEpu32Ps('),
     (r'(?:\brex::ppc::)?\bsimde_mm_vctsxs\(', 'Vctsxs('),
     (r'\bsimde_mm_sllv_epi32\(', 'SllvEpi32('),
+    (r'(?:\brex::ppc::)?\bsimde_mm_sllv_epi8\(', 'SllvEpi8('),
     (r'\bPPCVRegister vTemp\{\};', 'VReg vTemp{.u64 = {}};'),
     (r'(?:\brex::ppc::)?\bsimde_mm_perm_epi8_\(', 'PermEpi8('),
     (r'\bsimde_mm_permute_ps\((simde_mm_load_ps\([^()]*\)), (\d+)\)', r'PermutePs<\2>(\1)'),
@@ -881,7 +883,7 @@ def promote_memory(body, label, slots_written):
 
 
 UNSUPPORTED = re.compile(r'\b(PPC_CALL_INDIRECT|__imp__(?!sub_)(?!\w+\(ctx, base\))|'
-                         r'rex::(?!ppc::simde_mm_(?:vmaddfp|vnmsubfp|vmsum3fp|vmsum4fp|perm_epi8_|vrsqrtefp|cvtepu32_ps_|vctsxs)\()|REX_LOAD_STRING|'
+                         r'rex::(?!ppc::simde_mm_(?:vmaddfp|vnmsubfp|vmsum3fp|vmsum4fp|perm_epi8_|vrsqrtefp|cvtepu32_ps_|vctsxs|sllv_epi8)\()|REX_LOAD_STRING|'
                          r'simde_mm_v(?!maddfp\(|nmsubfp\(|msum3fp\(|msum4fp\(|rsqrtefp\(|ctsxs\())')
 IMPORT = re.compile(r'\b__imp__(?!sub_)(\w+)\(ctx, base\)')
 _EXPORTS = {}

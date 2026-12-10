@@ -56,6 +56,28 @@ add_test(NAME xdk_d3d_state_tests COMMAND xdk_d3d_state_tests)
 add_executable(xdk_crt_bench tests/xdk_crt_bench.cpp)
 target_link_libraries(xdk_crt_bench PRIVATE any360_xdk)
 target_compile_options(xdk_crt_bench PRIVATE -Wall -Wextra)
+# xdk_crt_limit_bench <image.bin> [repeats]: the C runtime's natives against a title's recompiled functions (models
+# made by tools/crt_reference_models.py into the build folder) and against the host's call and bandwidth floors.
+set(XDK_CRT_REF_PIPELINE ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/crackdown/pipeline.json)
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND AND EXISTS ${XDK_CRT_REF_PIPELINE})
+  file(READ ${XDK_CRT_REF_PIPELINE} XDK_CRT_REF_JSON)
+  string(JSON XDK_CRT_REF_SOURCE ERROR_VARIABLE XDK_CRT_REF_NO_SOURCE GET "${XDK_CRT_REF_JSON}" generated)
+  if(NOT XDK_CRT_REF_NO_SOURCE AND EXISTS ${XDK_CRT_REF_SOURCE})
+    set(XDK_CRT_REF_OUT ${CMAKE_CURRENT_BINARY_DIR}/crt_reference)
+    add_custom_command(
+      OUTPUT ${XDK_CRT_REF_OUT}/crt_reference_models.h
+      COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py crackdown ${XDK_CRT_REF_OUT}
+      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py
+              ${CMAKE_CURRENT_SOURCE_DIR}/../../db/xdk.json ${XDK_CRT_REF_PIPELINE}
+      VERBATIM)
+    add_executable(xdk_crt_limit_bench tests/xdk_crt_limit_bench.cpp ${XDK_CRT_REF_OUT}/crt_reference_models.h)
+    target_include_directories(xdk_crt_limit_bench PRIVATE ${XDK_CRT_REF_OUT})
+    target_link_libraries(xdk_crt_limit_bench PRIVATE any360_xdk)
+    target_compile_options(xdk_crt_limit_bench PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter)
+  endif()
+endif()
 add_executable(xdk_xapi_bench tests/xdk_xapi_bench.cpp)
 target_link_libraries(xdk_xapi_bench PRIVATE any360_xdk)
 target_compile_options(xdk_xapi_bench PRIVATE -Wall -Wextra)

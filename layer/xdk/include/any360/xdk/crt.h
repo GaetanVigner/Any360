@@ -11,6 +11,11 @@
 #include <cstdint>
 #include <cstring>
 
+#if defined(__SSE2__) || defined(_M_X64) || defined(_M_AMD64)
+#include <emmintrin.h>
+#define ANY360_XDK_CRT_SSE2 1
+#endif
+
 namespace any360::xdk {
 
 // Guest memory as a recompiled title maps it: guest address 0 at `base`; from 0xE0000000 (the physical view) the
@@ -238,13 +243,88 @@ inline uint32_t PlainSpan(uint32_t address) {
   return uint32_t(0x100000000ull - address);
 }
 
+// The functions that read strings look at 16 bytes at a time where they can: a block starting at a byte of the
+// string, inside the string's plain span and inside that byte's 4 KB page, so the load reads no page the string does
+// not reach and nothing past the span. The block says where the first byte that ends the work is; that byte, and any
+// byte a block cannot cover, is taken by the function's byte-at-a-time code, which gives the result.
+namespace detail {
+inline bool BlockInPage(const uint8_t* p) { return (reinterpret_cast<uintptr_t>(p) & 4095u) <= 4096u - 16u; }
+// The first bytes of a string go a byte at a time: a short string ends before a block would pay for itself.
+inline constexpr uint32_t kScalarHead = 8;
+// The first zero byte of the `size` bytes at p, or null: the head a byte at a time, the rest by the host's memchr.
+inline const uint8_t* FindZero(const uint8_t* p, size_t size) {
+  const size_t head = size < 16 ? size : 16;
+  for (size_t i = 0; i < head; ++i) {
+    if (!p[i]) return p + i;
+  }
+  return head < size ? static_cast<const uint8_t*>(std::memchr(p + head, 0, size - head)) : nullptr;
+}
+inline uint32_t PageRoom(const uint8_t* p) { return 4096u - uint32_t(reinterpret_cast<uintptr_t>(p) & 4095u); }
+#if ANY360_XDK_CRT_SSE2
+// From offset i on, the 16-byte blocks that start at a + i and b + i, end at most `span` bytes in and stay inside
+// the pages of their first bytes, while `stops(i)` (a bit for each byte of the block at i that ends the work) is 0.
+// Gives the offset of the first byte a block flags, or the first offset where no block fits.
+template <typename F>
+[[gnu::noinline]] uint32_t SkipBlocks(const uint8_t* a, const uint8_t* b, uint32_t i, uint32_t span,
+                                              F&& stops) {
+  if (span < 16) return i;
+  const uint32_t last = span - 16;
+  while (i <= last) {
+    const uint32_t room_a = PageRoom(a + i), room_b = PageRoom(b + i);
+    const uint32_t room = room_a < room_b ? room_a : room_b;
+    if (room < 16) return i;
+    const uint32_t end = room - 16 < last - i ? i + (room - 16) : last;
+    for (; i <= end; i += 16) {
+      if (const uint32_t stop = stops(i)) return i + uint32_t(__builtin_ctz(stop));
+    }
+  }
+  return i;
+}
+inline __m128i Block(const uint8_t* p) { return _mm_loadu_si128(reinterpret_cast<const __m128i*>(p)); }
+inline uint32_t Mask(__m128i v) { return uint32_t(_mm_movemask_epi8(v)); }
+inline uint32_t ZeroBytes(__m128i v) { return Mask(_mm_cmpeq_epi8(v, _mm_setzero_si128())); }
+inline uint32_t ZeroElements(__m128i v) { return Mask(_mm_cmpeq_epi16(v, _mm_setzero_si128())); }
+// The upper-case ASCII letters lowered (| 32), every other byte as it is.
+inline __m128i LowerAscii(__m128i v) {
+  const __m128i shifted = _mm_add_epi8(v, _mm_set1_epi8(char(0x80 - 'A')));
+  const __m128i upper = _mm_cmplt_epi8(shifted, _mm_set1_epi8(char(0x80 + 26)));
+  return _mm_or_si128(v, _mm_and_si128(upper, _mm_set1_epi8(0x20)));
+}
+#endif
+// The index of the first zero 16-bit element of the `count` elements at p (count when there is none), all of them
+// plain memory, read 16 bytes at a time where a block stays inside its first byte's page.
+inline uint32_t ZeroElementIndex(const uint8_t* p, uint32_t count) {
+  for (uint32_t i = 0; i < count; ++i) {
+#if ANY360_XDK_CRT_SSE2
+    if (2 * i >= kScalarHead) {
+      i = SkipBlocks(p, p, 2 * i, 2 * count, [&](uint32_t at) { return ZeroElements(Block(p + at)); }) / 2;
+      if (i >= count) break;
+    }
+#endif
+    if (!(p[2 * i] | p[2 * i + 1])) return i;
+  }
+  return count;
+}
+}  // namespace detail
+
 // wcslen: the 16-bit elements before the first zero one.
 inline bool CrtWcslen(const Memory& memory, uint32_t string, uint64_t& r3) {
   uint32_t at = string;
-  for (;; at += 2) {
+#if ANY360_XDK_CRT_SSE2
+  const uint32_t span = PlainSpan(string);
+  const uint8_t* bytes = memory.Host(string);
+#endif
+  for (;;) {
+#if ANY360_XDK_CRT_SSE2
+    if (at - string >= detail::kScalarHead) {
+      at = string + detail::SkipBlocks(bytes, bytes, at - string, span,
+                                       [&](uint32_t i) { return detail::ZeroElements(detail::Block(bytes + i)); });
+    }
+#endif
     if (IsRegisterWindow(at)) return false;
     const uint8_t* p = memory.Host(at);
     if (!(p[0] | p[1])) break;
+    at += 2;
   }
   // Its code counts the bytes to past the zero, halves them as a signed 32-bit value and takes one off.
   r3 = uint64_t(int64_t(int32_t(at + 2 - string) >> 1) - 1);
@@ -258,7 +338,17 @@ inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t c
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
   if (!span) return false;
   const uint8_t* bytes = memory.Host(string);
-  for (uint32_t i = 0; i < span; ++i) {
+  for (uint32_t i = 0; i < span;) {
+#if ANY360_XDK_CRT_SSE2
+    if (i >= detail::kScalarHead) {
+      const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+      i = detail::SkipBlocks(bytes, bytes, i, span, [bytes, character, can_match](uint32_t at) {
+        const __m128i v = detail::Block(bytes + at);
+        return detail::ZeroBytes(v) | (detail::Mask(_mm_cmpeq_epi8(v, _mm_set1_epi8(char(character)))) & can_match);
+      });
+      if (i >= span) break;
+    }
+#endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) {
       r3 = (string_register & 0xFFFFFFFF00000000ull) | (string + i);
@@ -268,6 +358,7 @@ inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t c
       r3 = 0;
       return true;
     }
+    ++i;
   }
   return false;
 }
@@ -282,15 +373,28 @@ inline bool CrtStrncmp(const Memory& memory, uint32_t left, uint32_t right, uint
   if (!span) return false;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
-  for (uint32_t i = 0; i < span; ++i) {
+  for (uint32_t i = 0; i < span;) {
+#if ANY360_XDK_CRT_SSE2
+    if (i >= detail::kScalarHead) {
+      i = detail::SkipBlocks(a, b, i, span < count - 1 ? span : count - 1, [&](uint32_t at) {
+        const __m128i x = detail::Block(a + at), y = detail::Block(b + at);
+        return (~detail::Mask(_mm_cmpeq_epi8(x, y)) | detail::ZeroBytes(x)) & 0xFFFFu;
+      });
+      if (i >= span) break;
+    }
+#endif
     r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
     if (i + 1 == count || !a[i] || a[i] != b[i]) return true;
+    ++i;
   }
   return false;
 }
 
-// strncpy: the source's bytes up to its terminator, `count` at most, then zeros up to `count` bytes; a byte at a
-// time from the first, as its code does. Declines ranges of `count` bytes that are not plain memory.
+inline bool AreApart(uint32_t a, uint32_t b, uint32_t size) { return a >= b ? a - b >= size : b - a >= size; }
+
+// strncpy: the source's bytes up to its terminator, `count` at most, then zeros up to `count` bytes. Ranges that
+// overlap go a byte at a time from the first, as its code does. Declines ranges of `count` bytes that are not plain
+// memory.
 inline bool CrtStrncpyAccepts(uint32_t dest, uint32_t source, uint32_t count) {
   return IsPlainMemory(dest, count) && IsPlainMemory(source, count);
 }
@@ -298,6 +402,13 @@ inline bool CrtStrncpy(const Memory& memory, uint32_t dest, uint32_t source, uin
   if (!CrtStrncpyAccepts(dest, source, count)) return false;
   uint8_t* to = memory.Host(dest);
   const uint8_t* from = memory.Host(source);
+  if (AreApart(dest, source, count)) {
+    const uint8_t* zero = detail::FindZero(from, count);
+    const uint32_t copied = zero ? uint32_t(zero - from) + 1 : count;
+    std::memcpy(to, from, copied);
+    std::memset(to + copied, 0, count - copied);
+    return true;
+  }
   uint32_t i = 0;
   while (i < count) {
     const uint8_t byte = from[i];
@@ -317,10 +428,25 @@ inline bool CrtStrrchr(const Memory& memory, uint64_t string_register, uint32_t 
   if (!span) return false;
   const uint8_t* bytes = memory.Host(string);
   r3 = 0;
-  for (uint32_t i = 0; i < span; ++i) {
+  for (uint32_t i = 0; i < span;) {
+#if ANY360_XDK_CRT_SSE2
+    if (i >= detail::kScalarHead) {
+      const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+      i = detail::SkipBlocks(bytes, bytes, i, span, [&r3, bytes, character, can_match, high, string](uint32_t at) {
+        const __m128i v = detail::Block(bytes + at);
+        const uint32_t zero = detail::ZeroBytes(v);
+        const uint32_t found = detail::Mask(_mm_cmpeq_epi8(v, _mm_set1_epi8(char(character)))) & can_match &
+                               (zero ? (zero & (0u - zero)) - 1u : 0xFFFFu);
+        if (found) r3 = high | (string + at + 31u - uint32_t(__builtin_clz(found)));
+        return zero;
+      });
+      if (i >= span) break;
+    }
+#endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) r3 = high | (string + i);
     if (!byte) return true;
+    ++i;
   }
   return false;
 }
@@ -335,7 +461,6 @@ inline uint64_t CrtToupper(uint64_t r3) { return uint32_t(r3) - 97u <= 25u ? r3 
 struct Range {
   uint32_t at = 0, size = 0;
 };
-inline bool AreApart(uint32_t a, uint32_t b, uint32_t size) { return a >= b ? a - b >= size : b - a >= size; }
 
 // wcsncpy: strncpy on 16-bit elements (`count` of them). Declines ranges that are not plain memory.
 inline bool CrtWcsncpyPlan(uint32_t dest, uint32_t source, uint32_t count, Range& write) {
@@ -348,6 +473,13 @@ inline bool CrtWcsncpy(const Memory& memory, uint32_t dest, uint32_t source, uin
   if (!CrtWcsncpyPlan(dest, source, count, write)) return false;
   uint8_t* to = memory.Host(dest);
   const uint8_t* from = memory.Host(source);
+  if (AreApart(dest, source, write.size)) {
+    const uint32_t zero = detail::ZeroElementIndex(from, count);
+    const uint32_t copied = zero < count ? zero + 1 : count;
+    std::memcpy(to, from, 2 * size_t(copied));
+    std::memset(to + 2 * size_t(copied), 0, 2 * size_t(count - copied));
+    return true;
+  }
   uint32_t i = 0;
   while (i < count) {
     const uint8_t high = from[2 * i], low = from[2 * i + 1];
@@ -381,13 +513,27 @@ inline bool CrtWcscpy(const Memory& memory, uint32_t dest, uint32_t source) {
 // range that overlaps the source and ranges that are not plain memory.
 inline bool CrtStrncatPlan(const Memory& memory, uint32_t dest, uint32_t source, uint32_t count, Range& write) {
   uint32_t end = dest;
-  for (; *memory.Host(end); ++end) {
-    if (IsRegisterWindow(end) || end - dest >= 0x01000000u) return false;
+  const uint32_t dest_span = PlainSpan(dest);
+  if (const uint8_t* zero = dest_span ? detail::FindZero(memory.Host(dest), dest_span) : nullptr) {
+    end = dest + uint32_t(zero - memory.Host(dest));
+    if (end - dest >= 0x01000000u) return false;
+  } else {
+    for (; *memory.Host(end); ++end) {
+      if (IsRegisterWindow(end) || end - dest >= 0x01000000u) return false;
+    }
   }
+  const uint32_t limit = count < 0x01000000u ? count : 0x01000000u, source_span = PlainSpan(source);
   uint32_t length = 0;
-  for (; length < count && length < 0x01000000u; ++length) {
-    if (IsRegisterWindow(source + length)) return false;
-    if (!*memory.Host(source + length)) break;
+  const uint8_t* zero = detail::FindZero(memory.Host(source), limit < source_span ? limit : source_span);
+  if (zero) {
+    length = uint32_t(zero - memory.Host(source));
+  } else if (limit <= source_span) {
+    length = limit;
+  } else {
+    for (length = source_span; length < limit; ++length) {
+      if (IsRegisterWindow(source + length)) return false;
+      if (!*memory.Host(source + length)) break;
+    }
   }
   if (length >= 0x01000000u) return false;
   write = {end, length + 1};
@@ -405,11 +551,25 @@ inline bool CrtStrncat(const Memory& memory, uint32_t dest, uint32_t source, uin
 // wcscmp: -1, 0 or 1 in the whole register, as the first 16-bit elements that differ compare (unsigned), 0 when the
 // strings end together.
 inline bool CrtWcscmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
-  for (uint32_t i = 0;; i += 2) {
+#if ANY360_XDK_CRT_SSE2
+  const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
+  const uint32_t span = left_span < right_span ? left_span : right_span;
+  const uint8_t* a = memory.Host(left);
+  const uint8_t* b = memory.Host(right);
+#endif
+  for (uint32_t i = 0;;) {
+#if ANY360_XDK_CRT_SSE2
+    if (i >= detail::kScalarHead) {
+      i = detail::SkipBlocks(a, b, i, span, [&](uint32_t at) {
+        const __m128i x = detail::Block(a + at), y = detail::Block(b + at);
+        return (~detail::Mask(_mm_cmpeq_epi16(x, y)) | detail::ZeroElements(x)) & 0xFFFFu;
+      });
+    }
+#endif
     if (IsRegisterWindow(left + i) || IsRegisterWindow(right + i)) return false;
-    const uint8_t* a = memory.Host(left + i);
-    const uint8_t* b = memory.Host(right + i);
-    const uint32_t x = uint32_t(a[0]) << 8 | a[1], y = uint32_t(b[0]) << 8 | b[1];
+    const uint8_t* p = memory.Host(left + i);
+    const uint8_t* q = memory.Host(right + i);
+    const uint32_t x = uint32_t(p[0]) << 8 | p[1], y = uint32_t(q[0]) << 8 | q[1];
     if (x != y) {
       r3 = x < y ? ~0ull : 1;
       return true;
@@ -418,6 +578,7 @@ inline bool CrtWcscmp(const Memory& memory, uint32_t left, uint32_t right, uint6
       r3 = 0;
       return true;
     }
+    i += 2;
   }
 }
 
@@ -442,11 +603,21 @@ inline bool CrtStrcmp(const Memory& memory, uint32_t left, uint32_t right, uint6
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
-  for (uint32_t i = 0; i < span; ++i) {
+  for (uint32_t i = 0; i < span;) {
+#if ANY360_XDK_CRT_SSE2
+    if (i >= detail::kScalarHead) {
+      i = detail::SkipBlocks(a, b, i, span, [&](uint32_t at) {
+        const __m128i x = detail::Block(a + at), y = detail::Block(b + at);
+        return (~detail::Mask(_mm_cmpeq_epi8(x, y)) | detail::ZeroBytes(x)) & 0xFFFFu;
+      });
+      if (i >= span) break;
+    }
+#endif
     if (a[i] != b[i] || !a[i]) {
       r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
       return true;
     }
+    ++i;
   }
   return false;
 }
@@ -485,8 +656,19 @@ inline bool CrtStricmp(const Memory& memory, uint32_t left, uint32_t right, uint
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* first = memory.Host(left);
   const uint8_t* second = memory.Host(right);
-  for (uint32_t i = 0; i < span; ++i) {
+  for (uint32_t i = 0; i < span;) {
+#if ANY360_XDK_CRT_SSE2
+    if (i >= detail::kScalarHead) {
+      i = detail::SkipBlocks(first, second, i, span, [&](uint32_t at) {
+        const __m128i x = detail::Block(first + at), y = detail::Block(second + at);
+        const __m128i same = _mm_cmpeq_epi8(detail::LowerAscii(x), detail::LowerAscii(y));
+        return (~detail::Mask(same) | detail::ZeroBytes(y)) & 0xFFFFu;
+      });
+      if (i >= span) break;
+    }
+#endif
     uint32_t a = first[i], b = second[i];
+    ++i;
     if (!b) {
       r3 = a;
       return true;

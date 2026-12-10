@@ -475,6 +475,15 @@ inline __m128i SllvEpi32(__m128i a, __m128i shift) {
   return _mm_load_si128(reinterpret_cast<const __m128i*>(x));
 }
 
+// vslb: each byte of a shifted left by the same byte of shift (0-7), the bits shifted out lost.
+inline __m128i SllvEpi8(__m128i a, __m128i shift) {
+  alignas(16) uint8_t x[16], s[16];
+  _mm_store_si128(reinterpret_cast<__m128i*>(x), a);
+  _mm_store_si128(reinterpret_cast<__m128i*>(s), shift);
+  for (int i = 0; i < 16; ++i) x[i] = uint8_t(s[i] < 8 ? x[i] << s[i] : 0);
+  return _mm_load_si128(reinterpret_cast<const __m128i*>(x));
+}
+
 // vcfux: each unsigned word to single, rounded to nearest.
 __attribute__((target("sse4.1"))) inline __m128 CvtEpu32Ps(__m128i src) {
   __m128i high = _mm_add_epi32(src, _mm_set1_epi32(127));

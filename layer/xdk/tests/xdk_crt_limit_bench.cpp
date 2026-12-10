@@ -1,0 +1,775 @@
+// The C runtime's natives (any360/xdk/crt.h, xapi.h) against the title's own recompiled code, and against what the
+// host cannot go below: nanoseconds a call for the reference (the title's function as the recompiler writes it, made
+// into a model by tools/crt_reference_models.py), the native, the call floor (an empty function taking the same
+// call) and the bandwidth floor (hand-written AVX2 or rep movs/stos kernels moving the same bytes on host pointers,
+// with no guest address checks; the faster of the two). Bound = the larger of the two floors. Speedup = reference /
+// native; reachable = reference / bound: below 100x, no native can reach 100x on that call.
+// Before timing, each size's first calls run on both sides from the same memory and are compared: r3 (or f1) and
+// every byte of the destination, the stack below r1 and the caller's home words. A difference fails the run.
+// Run: xdk_crt_limit_bench <image.bin of the title> [repeats]
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include <immintrin.h>
+#if defined(_WIN32)
+#include <intrin.h>
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#undef small
+#undef near
+#undef far
+#else
+#include <sys/mman.h>
+#endif
+
+#include "xdk_bench.h"
+
+#include "any360/xdk/crt.h"
+#include "any360/xdk/crt_math.h"
+#include "any360/xdk/xapi.h"
+#include "crt_reference_models.h"
+
+namespace {
+
+using any360::xdk::Memory;
+using any360::xdk::ppc_model::Ctx;
+using xdk_bench::Call;
+using xdk_bench::kStack;
+namespace xdk = any360::xdk;
+
+constexpr uint32_t kImageBase = 0x82000000u;
+Memory g_memory;
+
+bool MapGuest(const char* image_path) {
+  const uint64_t span = 1ull << 32;
+#if defined(_WIN32)
+  auto* base = static_cast<uint8_t*>(VirtualAlloc(nullptr, span, MEM_RESERVE, PAGE_NOACCESS));
+  if (!base || !VirtualAlloc(base, xdk_bench::kArena, MEM_COMMIT, PAGE_READWRITE)) return false;
+#else
+  auto* base = static_cast<uint8_t*>(
+      mmap(nullptr, span, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0));
+  if (base == MAP_FAILED || mprotect(base, xdk_bench::kArena, PROT_READ | PROT_WRITE)) return false;
+#endif
+  g_memory.base = base;
+  std::ifstream f(image_path, std::ios::binary | std::ios::ate);
+  if (!f) return false;
+  const std::streamsize size = f.tellg();
+  f.seekg(0);
+  const uint32_t pages = (uint32_t(size) + 0xFFFFu) & ~0xFFFFu;
+#if defined(_WIN32)
+  if (!VirtualAlloc(base + kImageBase, pages, MEM_COMMIT, PAGE_READWRITE)) return false;
+#else
+  if (mprotect(base + kImageBase, pages, PROT_READ | PROT_WRITE)) return false;
+#endif
+  return bool(f.read(reinterpret_cast<char*>(base + kImageBase), size));
+}
+
+uint8_t* H(uint32_t address) { return g_memory.Host(address); }
+
+#define AVX2 __attribute__((target("avx2")))
+
+// The host's floors: kernels on host pointers that move the bytes a call must move and nothing else.
+AVX2 NOINLINE void CopyAvx2(uint8_t* d, const uint8_t* s, size_t n) {
+  if (n >= 32) {
+    size_t i = 0;
+    for (; i + 128 <= n; i += 128) {
+      const __m256i a = _mm256_loadu_si256((const __m256i*)(s + i)), b = _mm256_loadu_si256((const __m256i*)(s + i + 32));
+      const __m256i c = _mm256_loadu_si256((const __m256i*)(s + i + 64)), e = _mm256_loadu_si256((const __m256i*)(s + i + 96));
+      _mm256_storeu_si256((__m256i*)(d + i), a), _mm256_storeu_si256((__m256i*)(d + i + 32), b);
+      _mm256_storeu_si256((__m256i*)(d + i + 64), c), _mm256_storeu_si256((__m256i*)(d + i + 96), e);
+    }
+    for (; i + 32 <= n; i += 32) _mm256_storeu_si256((__m256i*)(d + i), _mm256_loadu_si256((const __m256i*)(s + i)));
+    if (i < n) _mm256_storeu_si256((__m256i*)(d + n - 32), _mm256_loadu_si256((const __m256i*)(s + n - 32)));
+  } else if (n >= 16) {
+    const __m128i a = _mm_loadu_si128((const __m128i*)s), b = _mm_loadu_si128((const __m128i*)(s + n - 16));
+    _mm_storeu_si128((__m128i*)d, a), _mm_storeu_si128((__m128i*)(d + n - 16), b);
+  } else if (n >= 8) {
+    uint64_t a, b;
+    std::memcpy(&a, s, 8), std::memcpy(&b, s + n - 8, 8), std::memcpy(d, &a, 8), std::memcpy(d + n - 8, &b, 8);
+  } else if (n >= 4) {
+    uint32_t a, b;
+    std::memcpy(&a, s, 4), std::memcpy(&b, s + n - 4, 4), std::memcpy(d, &a, 4), std::memcpy(d + n - 4, &b, 4);
+  } else {
+    for (size_t i = 0; i < n; ++i) d[i] = s[i];
+  }
+}
+AVX2 NOINLINE void FillAvx2(uint8_t* d, uint8_t v, size_t n) {
+  if (n >= 32) {
+    const __m256i x = _mm256_set1_epi8(char(v));
+    size_t i = 0;
+    for (; i + 128 <= n; i += 128) {
+      _mm256_storeu_si256((__m256i*)(d + i), x), _mm256_storeu_si256((__m256i*)(d + i + 32), x);
+      _mm256_storeu_si256((__m256i*)(d + i + 64), x), _mm256_storeu_si256((__m256i*)(d + i + 96), x);
+    }
+    for (; i + 32 <= n; i += 32) _mm256_storeu_si256((__m256i*)(d + i), x);
+    if (i < n) _mm256_storeu_si256((__m256i*)(d + n - 32), x);
+  } else if (n >= 16) {
+    const __m128i x = _mm_set1_epi8(char(v));
+    _mm_storeu_si128((__m128i*)d, x), _mm_storeu_si128((__m128i*)(d + n - 16), x);
+  } else {
+    const uint64_t x = 0x0101010101010101ull * v;
+    if (n >= 8) std::memcpy(d, &x, 8), std::memcpy(d + n - 8, &x, 8);
+    else if (n >= 4) std::memcpy(d, &x, 4), std::memcpy(d + n - 4, &x, 4);
+    else for (size_t i = 0; i < n; ++i) d[i] = v;
+  }
+}
+// Reads n bytes (every one reaches the result).
+AVX2 NOINLINE uint32_t ReadAvx2(const uint8_t* s, size_t n) {
+  if (n >= 32) {
+    __m256i acc = _mm256_setzero_si256();
+    size_t i = 0;
+    for (; i + 128 <= n; i += 128) {
+      acc = _mm256_or_si256(acc, _mm256_or_si256(_mm256_loadu_si256((const __m256i*)(s + i)),
+                                                 _mm256_loadu_si256((const __m256i*)(s + i + 32))));
+      acc = _mm256_or_si256(acc, _mm256_or_si256(_mm256_loadu_si256((const __m256i*)(s + i + 64)),
+                                                 _mm256_loadu_si256((const __m256i*)(s + i + 96))));
+    }
+    for (; i + 32 <= n; i += 32) acc = _mm256_or_si256(acc, _mm256_loadu_si256((const __m256i*)(s + i)));
+    if (i < n) acc = _mm256_or_si256(acc, _mm256_loadu_si256((const __m256i*)(s + n - 32)));
+    return uint32_t(_mm256_movemask_epi8(_mm256_cmpeq_epi8(acc, _mm256_setzero_si256())));
+  }
+  uint32_t r = 0;
+  for (size_t i = 0; i < n; ++i) r |= s[i];
+  return r;
+}
+NOINLINE void CopyRep(uint8_t* d, const uint8_t* s, size_t n) {
+#if defined(_WIN32)
+  __movsb(d, s, n);
+#else
+  asm volatile("rep movsb" : "+D"(d), "+S"(s), "+c"(n) : : "memory");
+#endif
+}
+NOINLINE void FillRep(uint8_t* d, uint8_t v, size_t n) {
+#if defined(_WIN32)
+  __stosb(d, v, n);
+#else
+  asm volatile("rep stosb" : "+D"(d), "+c"(n) : "a"(v) : "memory");
+#endif
+}
+NOINLINE uint64_t Empty(const Call& c) { return c.size; }
+
+// What a call must move at least: bytes read alone, bytes copied (read and written), bytes written alone.
+struct Moved {
+  uint32_t read = 0, copied = 0, written = 0;
+};
+
+struct Case {
+  std::string name;
+  std::vector<uint32_t> sizes;        // the size each line is timed at (bytes or elements, as `unit` says)
+  const char* unit;
+  std::function<std::vector<Call>(uint32_t)> calls;
+  std::function<void(const Call&)> prepare;      // memory a call needs, set before timing (not timed)
+  std::function<uint64_t(const Call&)> reference;  // r3 (f1's bits for the doubles)
+  std::function<uint64_t(const Call&)> native;
+  std::function<Moved(const Call&)> moved;
+  std::function<void(const Call&)> reset;        // what a timed call must find again (timed on every side)
+  uint32_t compare_span = 0;                     // destination bytes compared (0: the call's size)
+  bool own_frame = false;                        // a frame below r1 no caller sees: not compared
+};
+
+uint64_t RunReference(void (*f)(Ctx&, const Memory&), Ctx& ctx) {
+  f(ctx, g_memory);
+  return ctx.r3.u64;
+}
+
+std::vector<Call> SpreadCalls(uint32_t bytes, uint32_t seed) { return xdk_bench::CallsOfSize(bytes, seed); }
+
+// What a native leaves in r3 (or f1), ~0 when it declines.
+template <typename F>
+uint64_t Returned(F&& f) {
+  uint64_t value = 0;
+  return f(value) ? value : ~0ull;
+}
+
+int g_failures = 0;
+
+// Both sides from the same memory: r3 and the bytes a call may write.
+void Check(const Case& c, const std::vector<Call>& calls, uint32_t size) {
+  const uint32_t n = std::min<uint32_t>(64, uint32_t(calls.size()));
+  for (uint32_t i = 0; i < n; ++i) {
+    const Call& call = calls[i];
+    c.prepare(call);
+    const uint32_t span = (c.compare_span ? c.compare_span : call.size) + 64;
+    std::vector<uint8_t> dest0(H(call.dest), H(call.dest) + span), stack0(H(kStack - 64), H(kStack + 64));
+    if (c.reset) c.reset(call);
+    const uint64_t r_ref = c.reference(call);
+    std::vector<uint8_t> dest1(H(call.dest), H(call.dest) + span), stack1(H(kStack - 64), H(kStack + 64));
+    std::memcpy(H(call.dest), dest0.data(), span), std::memcpy(H(kStack - 64), stack0.data(), 128);
+    if (c.reset) c.reset(call);
+    const uint64_t r_nat = c.native(call);
+    const bool same = r_ref == r_nat && std::memcmp(dest1.data(), H(call.dest), span) == 0 &&
+                      std::memcmp(stack1.data() + (c.own_frame ? 64 : 0), H(kStack - (c.own_frame ? 0 : 64)),
+                                  c.own_frame ? 64 : 128) == 0;
+    if (!same) {
+      if (g_failures < 20 || i == 0)
+        std::printf("DIFFERENT: %s size %u call %u: r3 %llx / %llx\n", c.name.c_str(), size, i,
+                    (unsigned long long)r_ref, (unsigned long long)r_nat);
+      ++g_failures;
+    }
+  }
+}
+
+// The fastest of three host kernels for each part (AVX2 loops, rep movsb / stosb, the host C library's memmove and
+// memset, which also copy backwards where the ranges overlap), called as the natives are, through a std::function,
+// with the bytes to move worked out before timing.
+double FloorBandwidth(const std::vector<Call>& calls, uint32_t repeats, const Case& c) {
+  const uint32_t rounds = xdk_bench::Rounds(calls);
+  std::vector<Moved> moved(calls.size());
+  for (size_t i = 0; i < calls.size(); ++i) moved[i] = c.moved(calls[i]);
+  double best = 1e30;
+  for (int kernel = 0; kernel < 3; ++kernel) {
+    const std::function<uint64_t(const Call&)> floor = [&, kernel](const Call& call) -> uint64_t {
+      const Moved& m = moved[size_t(&call - calls.data())];
+      uint8_t* d = H(call.dest);
+      const uint8_t* s = H(call.source);
+      uint32_t v = 0;
+      if (m.read) v += ReadAvx2(s, m.read);
+      if (m.copied) kernel == 0 ? CopyAvx2(d, s, m.copied) : kernel == 1 ? CopyRep(d, s, m.copied) : (void)std::memmove(d, s, m.copied);
+      if (m.written) kernel == 0 ? FillAvx2(d, 0x5A, m.written) : kernel == 1 ? FillRep(d, 0x5A, m.written) : (void)std::memset(d, 0x5A, m.written);
+      return v;
+    };
+    for (uint32_t r = 0; r < repeats; ++r) {
+      best = std::min(best, xdk_bench::Run(calls, rounds, [&](const Call& call) -> uint32_t {
+        if (c.reset) c.reset(call);
+        return uint32_t(floor(call));
+      }));
+    }
+  }
+  return best;
+}
+
+void Measure(const Case& c, uint32_t repeats) {
+  std::printf("%s (%s), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable\n",
+              c.name.c_str(), c.unit);
+  for (uint32_t size : c.sizes) {
+    std::vector<Call> calls = c.calls(size);
+    Check(c, calls, size);
+    for (const Call& call : calls) c.prepare(call);
+    auto ref = [&](const Call& call) -> uint32_t {
+      if (c.reset) c.reset(call);
+      return uint32_t(c.reference(call));
+    };
+    auto nat = [&](const Call& call) -> uint32_t {
+      if (c.reset) c.reset(call);
+      return uint32_t(c.native(call));
+    };
+    const auto [t_ref, t_nat] = xdk_bench::FastestOfBoth(calls, repeats, ref, nat);
+    const std::function<uint64_t(const Call&)> empty = Empty;
+    const double t_call = xdk_bench::Fastest(calls, repeats, [&](const Call& call) -> uint32_t {
+      if (c.reset) c.reset(call);
+      return uint32_t(empty(call));
+    });
+    const double t_bw = c.moved ? FloorBandwidth(calls, repeats, c) : 0.0;
+    const double bound = std::max(t_call, t_bw);
+    std::printf("  %8u | %10.2f -> %9.2f (%7.2fx) | %7.2f | %9.2f | %9.2f | %5.0f%% | %8.2fx\n", size, t_ref, t_nat,
+                t_ref / t_nat, t_call, t_bw, bound, 100.0 * bound / t_nat, t_ref / bound);
+  }
+}
+
+// Strings of `length` elements of `width` bytes at a call's addresses: letters, then the terminator.
+void PutString(uint32_t address, uint32_t length, uint32_t width, uint32_t salt = 0) {
+  uint8_t* p = H(address);
+  for (uint32_t i = 0; i < length; ++i) {
+    const uint8_t ch = uint8_t('a' + (i + salt) % 26);
+    if (width == 1) p[i] = ch;
+    else p[2 * i] = 0, p[2 * i + 1] = ch;
+  }
+  std::memset(p + size_t(length) * width, 0, width);
+}
+
+std::vector<Call> StringCalls(uint32_t length, uint32_t width, uint32_t seed) {
+  std::vector<Call> calls = SpreadCalls(length * width + 256, seed);
+  for (Call& c : calls) c.size = length;
+  return calls;
+}
+
+Ctx& Fresh() {
+  static Ctx ctx;
+  ctx.r1.u64 = kStack;
+  return ctx;
+}
+
+const std::vector<uint32_t> kBytes = {1, 4, 8, 16, 32, 64, 128, 256, 1024, 4096, 16384, 65536, 262144, 1048576};
+const std::vector<uint32_t> kLengths = {1, 4, 16, 64, 256, 2048};
+
+std::vector<Case> Cases() {
+  std::vector<Case> cases;
+  auto bytes_calls = [](uint32_t size) { return SpreadCalls(size, size * 7 + 1); };
+  auto nothing = [](const Call&) {};
+  cases.push_back({"memcpy", kBytes, "bytes", bytes_calls, nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMCPY, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtMemcpy(g_memory, c.dest, c.source, c.size, kStack) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
+  cases.push_back({"memcpy (plain forward copy)", kBytes, "bytes", bytes_calls, nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_COPY_FORWARD, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtCopyForward(g_memory, c.dest, c.source, c.size) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
+  cases.push_back({"memmove (destination above)", kBytes, "bytes",
+                   [](uint32_t size) {
+                     std::vector<Call> calls = SpreadCalls(size + 8, size * 5 + 3);
+                     for (Call& c : calls) c.dest = c.source + 8, c.size = size;
+                     return calls;
+                   },
+                   nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMMOVE, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtMemmove(g_memory, c.dest, c.source, c.size, kStack) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
+  cases.push_back({"memset", kBytes, "bytes", bytes_calls, nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = 0x5A, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMSET, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtMemset(g_memory, c.dest, 0x5A, c.size) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, 0, c.size}; }, nullptr});
+  cases.push_back({"XMemCpy", {16, 32, 64, 128, 256, 1024, 1440, 4096, 16384, 65536, 262144, 1048576}, "bytes", bytes_calls,
+                   nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_XMEMCPY, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::XMemCpy(g_memory, c.dest, c.source, c.size, true) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, true});
+
+  cases.push_back({"XMemSet", {1, 3, 8, 16, 64, 128, 256, 1024, 1440, 4096, 16384, 65536, 262144, 1048576}, "bytes",
+                   bytes_calls, nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = 0x5A, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_XMEMSET, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::XMemSet(g_memory, c.dest, 0x5A, c.size, true) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, 0, c.size}; }, nullptr, 0, true});
+
+  // Read-only string functions over equal strings (they read to the end), a character that is not there.
+  auto one_string = [](uint32_t width) {
+    return [width](const Call& c) { PutString(c.source, c.size, width); };
+  };
+  auto two_strings = [](uint32_t width) {
+    return [width](const Call& c) {
+      PutString(c.source, c.size, width);
+      PutString(c.dest, c.size, width);
+    };
+  };
+  auto string_calls = [](uint32_t width) {
+    return [width](uint32_t length) { return StringCalls(length, width, length * 3 + width); };
+  };
+  cases.push_back({"wcscmp", kLengths, "elements", string_calls(2), two_strings(2),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_WCSCMP, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcscmp(g_memory, c.dest, c.source, r3); }); },
+                   [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr});
+  cases.push_back({"_stricmp", kLengths, "bytes", string_calls(1), two_strings(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_STRICMP, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStricmp(g_memory, c.dest, c.source, r3); }); },
+                   [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+  cases.push_back({"wcslen", kLengths, "elements", string_calls(2), one_string(2),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_WCSLEN, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcslen(g_memory, c.source, r3); }); },
+                   [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+  cases.push_back({"strlen (loop of bytes)", kLengths, "bytes", string_calls(1), one_string(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_STRLEN, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrlen(g_memory, c.source, r3); }); },
+                   [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+  cases.push_back({"strcmp (loop of bytes)", kLengths, "bytes", string_calls(1), two_strings(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_STRCMP, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrcmp(g_memory, c.dest, c.source, r3); }); },
+                   [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+  cases.push_back({"strchr (not found)", kLengths, "bytes", string_calls(1), one_string(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source, x.r4.u64 = '!';
+                     return RunReference(ANY360_CRT_REF_STRCHR, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrchr(g_memory, c.source, '!', r3); }); },
+                   [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+  cases.push_back({"strrchr (not found)", kLengths, "bytes", string_calls(1), one_string(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source, x.r4.u64 = '!';
+                     return RunReference(ANY360_CRT_REF_STRRCHR, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrrchr(g_memory, c.source, '!', r3); }); },
+                   [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+  cases.push_back({"strncmp (equal, count past the end)", kLengths, "bytes", string_calls(1), two_strings(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size + 1;
+                     return RunReference(ANY360_CRT_REF_STRNCMP, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrncmp(g_memory, c.dest, c.source, c.size + 1, r3); }); },
+                   [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+  cases.push_back({"strstr (not found)", kLengths, "bytes", string_calls(1),
+                   [](const Call& c) {
+                     PutString(c.source, c.size, 1);
+                     std::memcpy(H(c.dest), "a!", 3);
+                   },
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source, x.r4.u64 = c.dest;
+                     return RunReference(ANY360_CRT_REF_STRSTR, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrstr(g_memory, c.source, c.dest, r3); }); },
+                   [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr, 4});
+  // Copies: the destination is written; it holds nothing a call needs.
+  cases.push_back({"wcscpy", kLengths, "elements", string_calls(2), one_string(2),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_WCSCPY, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtWcscpy(g_memory, c.dest, c.source) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, 2 * (c.size + 1), 0}; }, nullptr, 0});
+  cases.back().compare_span = 2 * 2048 + 2;
+  cases.push_back({"wcsncpy (count past the end)", kLengths, "elements", string_calls(2), one_string(2),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size + 1;
+                     return RunReference(ANY360_CRT_REF_WCSNCPY, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtWcsncpy(g_memory, c.dest, c.source, c.size + 1) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, 2 * (c.size + 1), 0}; }, nullptr, 2 * 2048 + 2});
+  cases.push_back({"strncpy (count past the end)", kLengths, "bytes", string_calls(1), one_string(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size + 1;
+                     return RunReference(ANY360_CRT_REF_STRNCPY, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtStrncpy(g_memory, c.dest, c.source, c.size + 1) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{0, c.size + 1, 0}; }, nullptr, 2048 + 1});
+  cases.push_back({"strncat (onto an empty string)", kLengths, "bytes", string_calls(1), one_string(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_STRNCAT, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtStrncat(g_memory, c.dest, c.source, c.size) ? c.dest : ~0ull; },
+                   [](const Call& c) { return Moved{1, c.size + 1, 0}; }, [](const Call& c) { *H(c.dest) = 0; }, 2048 + 1});
+
+  // One-value functions: a call reads its argument and writes a few words; the floor is the call.
+  auto scalar_calls = [](uint32_t) {
+    std::vector<Call> calls(1024);
+    xdk_bench::Random random(17);
+    for (Call& c : calls) c.dest = 0x1000 + (random.Next() & 0xFF0), c.source = random.Next(), c.size = 1;
+    return calls;
+  };
+  auto scalar = [&](const char* name, auto reference, auto native) {
+    cases.push_back({name, {1}, "call", scalar_calls, nothing, reference, native, nullptr, nullptr, 16});
+  };
+  scalar("tolower", [](const Call& c) {
+           Ctx& x = Fresh();
+           x.r3.u64 = 64 + (c.source & 63);
+           return RunReference(ANY360_CRT_REF_TOLOWER, x);
+         },
+         [](const Call& c) { return xdk::CrtTolower(64 + (c.source & 63)); });
+  scalar("toupper", [](const Call& c) {
+           Ctx& x = Fresh();
+           x.r3.u64 = 64 + (c.source & 63);
+           return RunReference(ANY360_CRT_REF_TOUPPER, x);
+         },
+         [](const Call& c) { return xdk::CrtToupper(64 + (c.source & 63)); });
+  auto dbl = [](const Call& c) {
+    const uint32_t k = c.source % 8;
+    const double values[8] = {1.5, -3.25e10, 0.0, 1e-310, INFINITY, -INFINITY, NAN, 123456.789};
+    return std::bit_cast<uint64_t>(values[k]);
+  };
+  auto dbl_ref = [dbl](void (*f)(Ctx&, const Memory&), const Call& c, bool f1_result) {
+    Ctx& x = Fresh();
+    x.f1.u64 = dbl(c), x.r4.u64 = int32_t(c.source >> 8) % 64;
+    f(x, g_memory);
+    return f1_result ? x.f1.u64 : x.r3.u64;
+  };
+  scalar("_finite", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_FINITE, c, false); },
+         [=](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtFinite(g_memory, kStack, dbl(c), r3); }); });
+  scalar("_isnan", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_ISNAN, c, false); },
+         [=](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtIsnan(g_memory, kStack, dbl(c), r3); }); });
+  scalar("_sptype", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_SPTYPE, c, false); },
+         [=](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtSptype(g_memory, kStack, dbl(c), r3); }); });
+  scalar("_get_exp", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_GET_EXP, c, false); },
+         [=](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtGetExp(g_memory, kStack, dbl(c), r3); }); });
+  scalar("_set_exp", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_SET_EXP, c, true); },
+         [=](const Call& c) {
+           return Returned([&](uint64_t& f1) {
+             return xdk::CrtSetExp(g_memory, kStack, dbl(c), uint32_t(int32_t(c.source >> 8) % 64), f1);
+           });
+         });
+  scalar("_add_exp", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_ADD_EXP, c, true); },
+         [=](const Call& c) {
+           return Returned([&](uint64_t& f1) {
+             return xdk::CrtAddExp(g_memory, kStack, dbl(c), uint32_t(int32_t(c.source >> 8) % 64), f1);
+           });
+         });
+  return cases;
+}
+
+// The math functions, timed as a chain: each call's argument waits for the previous call's result (x + (r - r)), so
+// a side's time is its latency, the measure the bound below is in. The bound: the call floor of the same chain (an
+// empty function in its place) plus the latency of the operations the function must do in their order (the order
+// is the bits: the reference's), each operation's latency measured here as a chain of it alone.
+struct Latency {
+  double fma, mul, add, div, sqrt, convert, bits;
+};
+
+__attribute__((target("fma"))) NOINLINE double ChainFma(double x, int n) {
+  for (int i = 0; i < n; ++i) x = std::fma(x, 0.9999999, 1e-9);
+  return x;
+}
+NOINLINE double ChainMul(double x, int n) {
+  for (int i = 0; i < n; ++i) x = x * 0.9999999;
+  return x;
+}
+NOINLINE double ChainAdd(double x, int n) {
+  for (int i = 0; i < n; ++i) x = x + 1e-9;
+  return x;
+}
+NOINLINE double ChainDiv(double x, int n) {
+  for (int i = 0; i < n; ++i) x = x / 1.0000001;
+  return x;
+}
+NOINLINE double ChainSqrt(double x, int n) {
+  for (int i = 0; i < n; ++i) x = std::sqrt(x);
+  return x;
+}
+NOINLINE double ChainConvert(double x, int n) {
+  for (int i = 0; i < n; ++i) x = double(_mm_cvtsd_si64(_mm_set_sd(x)));
+  return x;
+}
+NOINLINE double ChainBits(double x, int n) {
+  __m128d v = _mm_set_sd(x);
+  const __m128d m = _mm_castsi128_pd(_mm_set1_epi64x(0x7FFFFFFFFFFFFFFFll));
+  for (int i = 0; i < n; ++i) {
+    v = _mm_and_pd(v, m);
+    __asm__ volatile("" : "+x"(v));
+  }
+  return _mm_cvtsd_f64(v);
+}
+
+template <typename F>
+double PerOp(F f, double x) {
+  constexpr int kOps = 1 << 20;
+  double best = 1e30;
+  for (int r = 0; r < 7; ++r) {
+    const auto start = std::chrono::steady_clock::now();
+    xdk_bench::g_sink = xdk_bench::g_sink + uint32_t(f(x, kOps));
+    best = std::min(best, std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / kOps);
+  }
+  return best;
+}
+
+Latency MeasureLatency() {
+  Latency l{PerOp(ChainFma, 1.5), PerOp(ChainMul, 1.5), PerOp(ChainAdd, 1.5), PerOp(ChainDiv, 1.5), PerOp(ChainSqrt, 1e300),
+            PerOp(ChainConvert, 12345.0), PerOp(ChainBits, 1.5)};
+  std::printf("operation latencies, ns: fma %.3f, mul %.3f, add %.3f, div %.3f, sqrt %.3f, convert (to integer and "
+              "back) %.3f, bit operation %.3f\n", l.fma, l.mul, l.add, l.div, l.sqrt, l.convert, l.bits);
+  return l;
+}
+
+// Where Crackdown's build keeps the tables (db/xdk_seed.json's notes) and pow's constants (read from its code).
+const xdk::CrtTrigBuild kTrig{0x82BA3AF0, 0x820ED510, 0x82BA4308};
+const xdk::CrtAsinBuild kAsin{0x82BA3C20};
+const xdk::CrtAtan2Build kAtan2{0x82BA3B68};
+const xdk::CrtPowBuild kPow{0x82063B38, 0x820ED4C0, 0x820ED510, 0x820EDA50, 0x820ED868, 0x820EE230,
+                            0x820ED708, 0x820ED4F0, 0x82BA3AE8, 0x82063D18, 0x82BA4308};
+
+struct MathCase {
+  const char* name;
+  const char* path;  // the path the arguments take, whose operations the bound counts
+  std::vector<std::pair<double, double>> args;
+  double (*reference)(double, double);
+  double (*native)(double, double, bool&);
+  double (*ops)(const Latency&);
+};
+
+uint64_t g_stack_ref[4], g_stack_nat[4];
+
+double RefMath(void (*f)(Ctx&, const Memory&), double x, double y) {
+  Ctx& c = Fresh();
+  c.f1.f64 = x, c.f2.f64 = y;
+  f(c, g_memory);
+  return c.f1.f64;
+}
+
+NOINLINE double RefSin(double x, double) { return RefMath(ANY360_CRT_REF_SIN, x, 0); }
+NOINLINE double RefCos(double x, double) { return RefMath(ANY360_CRT_REF_COS, x, 0); }
+NOINLINE double RefAsin(double x, double) { return RefMath(ANY360_CRT_REF_ASIN, x, 0); }
+NOINLINE double RefAtan2(double y, double x) { return RefMath(ANY360_CRT_REF_ATAN2, y, x); }
+NOINLINE double RefPow(double x, double y) { return RefMath(ANY360_CRT_REF_POW, x, y); }
+NOINLINE double NatSin(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtSin(g_memory, kTrig, kStack, x, r);
+  return r;
+}
+NOINLINE double NatCos(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtCos(g_memory, kTrig, kStack, x, r);
+  return r;
+}
+NOINLINE double NatAsin(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtAsin(g_memory, kAsin, x, r);
+  return r;
+}
+NOINLINE double NatAtan2(double y, double x, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtAtan2(g_memory, kAtan2, kStack, y, x, r);
+  return r;
+}
+NOINLINE double NatPow(double x, double y, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtPow(g_memory, kPow, kStack, x, y, r);
+  return r;
+}
+NOINLINE double Identity(double x, double) { return x; }
+
+std::vector<std::pair<double, double>> Uniform(double lo, double hi, double lo2, double hi2, uint32_t seed) {
+  std::vector<std::pair<double, double>> v(1024);
+  xdk_bench::Random random(seed);
+  for (auto& [a, b] : v) {
+    a = lo + (hi - lo) * (random.Next() / 4294967296.0);
+    b = lo2 + (hi2 - lo2) * (random.Next() / 4294967296.0);
+  }
+  return v;
+}
+
+// The operations on each function's path, in the order the reference does them (the native's code, crt_math.h,
+// is that order; operations that do not wait on one another are counted once, the longer of the two chains).
+std::vector<MathCase> MathCases() {
+  return {
+      {"sin", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 1), RefSin,
+       [](double x, double y, bool& ok) { return NatSin(x, y, ok); },
+       [](const Latency& l) { return 2 * l.bits + 4 * l.mul + 10 * l.fma + l.convert; }},
+      {"cos", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 2), RefCos,
+       [](double x, double y, bool& ok) { return NatCos(x, y, ok); },
+       [](const Latency& l) { return 2 * l.bits + 2 * l.add + 3 * l.mul + 10 * l.fma + l.convert; }},
+      {"asin", "|x| at most 0.5", Uniform(-0.5, 0.5, 0, 0, 3), RefAsin,
+       [](double x, double y, bool& ok) { return NatAsin(x, y, ok); },
+       [](const Latency& l) { return 2 * l.bits + 3 * l.mul + 4 * l.fma + l.div + 2 * l.add; }},
+      {"asin", "|x| above 0.5 (the square root)", Uniform(0.5, 1, 0, 0, 4), RefAsin,
+       [](double x, double y, bool& ok) { return NatAsin(x, y, ok); },
+       [](const Latency& l) { return 3 * l.bits + 3 * l.mul + l.sqrt + l.div + 3 * l.add; }},
+      {"atan2", "y, x of either sign", Uniform(-100, 100, -100, 100, 5), RefAtan2,
+       [](double x, double y, bool& ok) { return NatAtan2(x, y, ok); },
+       [](const Latency& l) { return 3 * l.bits + 3 * l.mul + 4 * l.fma + 2 * l.div + 3 * l.add; }},
+      {"pow", "x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)", Uniform(1e-3, 8, -4, 4, 6), RefPow,
+       [](double x, double y, bool& ok) { return NatPow(x, y, ok); },
+       [](const Latency& l) { return 8 * l.bits + 7 * l.add + 13 * l.mul + 13 * l.fma + l.div + 3 * l.convert; }},
+  };
+}
+
+template <typename F>
+double Chain(const std::vector<std::pair<double, double>>& args, F&& f) {
+  constexpr int kRounds = 400;
+  double best = 1e30;
+  for (int r = 0; r < 7; ++r) {
+    double previous = 0;
+    const any360::sys::AllocCounts before = any360::sys::ThreadAllocations();
+    const auto start = std::chrono::steady_clock::now();
+    for (int round = 0; round < kRounds; ++round) {
+      for (const auto& [x, y] : args) previous = f(x + (previous - previous), y);
+    }
+    const double ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
+    const any360::sys::AllocCounts spent = any360::sys::ThreadAllocations() - before;
+    xdk_bench::g_allocated.calls += uint64_t(kRounds) * args.size();
+    xdk_bench::g_allocated.bytes += spent.bytes, xdk_bench::g_allocated.count += spent.count;
+    xdk_bench::g_sink = xdk_bench::g_sink + uint32_t(previous != 0);
+    best = std::min(best, ns / (double(kRounds) * double(args.size())));
+  }
+  return best;
+}
+
+void MeasureMath(const Latency& l) {
+  std::printf("math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / "
+              "bound, reachable\n");
+  const double floor = Chain(Uniform(-1, 1, 0, 0, 9), Identity);
+  for (const MathCase& m : MathCases()) {
+    for (const auto& [x, y] : m.args) {
+      std::memset(H(kStack - 64), 0, 128);
+      const double r = m.reference(x, y);
+      std::memcpy(g_stack_ref, H(kStack - 16), 32);
+      std::memset(H(kStack - 64), 0, 128);
+      bool ok = false;
+      const double n = m.native(x, y, ok);
+      std::memcpy(g_stack_nat, H(kStack - 16), 32);
+      if (!ok || std::bit_cast<uint64_t>(r) != std::bit_cast<uint64_t>(n) ||
+          std::memcmp(g_stack_ref, g_stack_nat, sizeof g_stack_ref)) {
+        if (g_failures < 20) std::printf("DIFFERENT: %s(%.17g, %.17g): %.17g / %.17g%s\n", m.name, x, y, r, n, ok ? "" : " (declined)");
+        ++g_failures;
+      }
+    }
+    const double t_ref = Chain(m.args, m.reference);
+    const double t_nat = Chain(m.args, [&](double x, double y) {
+      bool ok;
+      return m.native(x, y, ok);
+    });
+    const double ops = m.ops(l), bound = floor + ops;
+    std::printf("  %-6s %-52s | %7.2f -> %7.2f (%5.2fx) | %5.2f | %6.2f | %6.2f | %4.0f%% | %6.2fx\n", m.name, m.path, t_ref,
+                t_nat, t_ref / t_nat, floor, ops, bound, 100.0 * bound / t_nat, t_ref / bound);
+  }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  if (argc < 2 || !MapGuest(argv[1])) {
+    std::printf("usage: xdk_crt_limit_bench <image.bin of %s> [repeats]\n", ANY360_CRT_REF_TITLE);
+    return 2;
+  }
+  const uint32_t repeats = argc > 2 ? uint32_t(std::atoi(argv[2])) : 7;
+  std::printf("xdk_crt_limit_bench: %s's recompiled functions against the natives, fastest of %u runs\n",
+              ANY360_CRT_REF_TITLE, repeats);
+  const bool math_only = argc > 3 && std::string(argv[3]) == "math";
+  if (argc > 3 && std::string(argv[3]) == "check") {
+    for (const Case& c : Cases())
+      for (uint32_t size : c.sizes) Check(c, c.calls(size), size);
+    std::printf("compared: %d different\n", g_failures);
+    return g_failures ? 1 : 0;
+  }
+  if (!math_only)
+    for (const Case& c : Cases()) Measure(c, repeats);
+  if (std::string(ANY360_CRT_REF_TITLE) == "crackdown") MeasureMath(MeasureLatency());
+  xdk_bench::PrintAllocated("xdk_crt_limit_bench");
+  std::printf("compared: %d different\n", g_failures);
+  return g_failures ? 1 : 0;
+}
