@@ -6,6 +6,7 @@
 #ifdef _WIN32
 #include <intrin.h>
 #else
+#include <cpuid.h>
 #include <x86intrin.h>
 #endif
 
@@ -54,6 +55,54 @@ void WakeWaiters(uint32_t* word) {
 #else
   (void)word;
 #endif
+}
+
+#if defined(__x86_64__) || defined(_M_X64)
+__attribute__((target("ssse3"))) void SwapWordsSsse3(uint32_t* target, const uint32_t* source, uint32_t n) {
+  const __m128i order = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
+  uint32_t i = 0;
+  for (; i + 4 <= n; i += 4) {
+    const __m128i words = _mm_loadu_si128(reinterpret_cast<const __m128i*>(source + i));
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(target + i), _mm_shuffle_epi8(words, order));
+  }
+  for (; i < n; ++i) target[i] = std::byteswap(source[i]);
+}
+bool HasSsse3() {
+#if defined(_MSC_VER) || defined(_WIN32)
+  int info[4];
+  __cpuid(info, 1);
+  return (info[2] >> 9) & 1;
+#else
+  unsigned a, b, c, d;
+  return __get_cpuid(1, &a, &b, &c, &d) && ((c >> 9) & 1);
+#endif
+}
+const bool g_ssse3 = HasSsse3();
+#endif
+
+// `n` big-endian words from `source` into `target` in the host's order.
+inline void SwapWords(uint32_t* target, const uint32_t* source, uint32_t n) {
+#if defined(__x86_64__) || defined(_M_X64)
+  if (n >= 8 && g_ssse3) return SwapWordsSsse3(target, source, n);
+#endif
+  for (uint32_t i = 0; i < n; ++i) target[i] = std::byteswap(source[i]);
+}
+
+// Whether the `n` words at `a` and `b` are the same.
+inline bool SameWords(const uint32_t* a, const uint32_t* b, uint32_t n) {
+  uint32_t i = 0;
+#if defined(__x86_64__) || defined(_M_X64)
+  __m128i difference = _mm_setzero_si128();
+  for (; i + 4 <= n; i += 4) {
+    difference = _mm_or_si128(difference, _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a + i)),
+                                                         _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + i))));
+  }
+  if (_mm_movemask_epi8(_mm_cmpeq_epi32(difference, _mm_setzero_si128())) != 0xFFFF) return false;
+#endif
+  for (; i < n; ++i) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 uint64_t Fnv1a(const std::vector<uint32_t>& words) {
@@ -569,24 +618,19 @@ bool CommandProcessor::ExecutePacket(Reader& r, int depth) {
       const bool timing = Diagnosing();
       const uint64_t start = timing ? __rdtsc() : 0;
       // A run of registers none of which the command processor acts on, not wrapping the ring: copied at once.
-      const uint32_t last = first + count, at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
-      auto touches = [&](uint32_t lo, uint32_t hi) { return first < hi && lo < last; };
-      if (!one_register && last <= reg::kRegisterCount && at + count <= r.capacity &&
-          !touches(reg::DC_LUT_RW_INDEX, reg::DC_LUT_30_COLOR + 1) && !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) &&
-          !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1)) {
-        const uint32_t* source = reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at));
-        uint32_t* target = registers_.data() + first;
-        for (uint32_t i = 0; i < count; ++i) target[i] = std::byteswap(source[i]);
+      const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
+      if (!one_register && at + count <= r.capacity && PlainRun(first, count)) {
+        SwapWords(registers_.data() + first, reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at)), count);
         MarkDirty(first, count);
         CountSwapped(g_swapped.registers, 4 * uint64_t(count));
         r.offset += count;
         r.remaining -= count;
-        if (timing) opcode_ticks_[128].fetch_add(__rdtsc() - start, std::memory_order_relaxed);
+        if (timing) AddTicks(128, __rdtsc() - start);
         return true;
       }
       for (uint32_t i = 0; i < count; ++i) SetRegister(one_register ? first : first + i, Next(r));
       CountSwapped(g_swapped.registers, 4 * uint64_t(count));
-      if (timing) opcode_ticks_[128].fetch_add(__rdtsc() - start, std::memory_order_relaxed);
+      if (timing) AddTicks(128, __rdtsc() - start);
       return true;
     }
     case 1: {
@@ -605,27 +649,54 @@ bool CommandProcessor::ExecutePacket(Reader& r, int depth) {
       }
       const uint64_t start = __rdtsc();
       const bool ok = ExecuteType3(r, packet, depth);
-      opcode_ticks_[opcode].fetch_add(__rdtsc() - start, std::memory_order_relaxed);
+      AddTicks(opcode, __rdtsc() - start);
       return ok;
     }
   }
 }
 
+namespace {
+constexpr uint32_t kConstantBase[] = {reg::kAluConstants, reg::kFetchConstants, reg::kBoolConstants, reg::kLoopConstants,
+                                      reg::kContextRegisters};
+}  // namespace
+
+bool CommandProcessor::PlainRun(uint32_t first, uint32_t count) {
+  const uint64_t last = uint64_t(first) + count;
+  auto touches = [&](uint32_t lo, uint32_t hi) { return first < hi && lo < last; };
+  return last <= reg::kRegisterCount && !touches(reg::DC_LUT_RW_INDEX, reg::DC_LUT_30_COLOR + 1) &&
+         !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) && !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1);
+}
+
 template <class ValueAt>
 void CommandProcessor::WriteConstants(uint32_t type, uint32_t index, uint32_t n, ValueAt value_at) {
-  static constexpr uint32_t kBase[] = {reg::kAluConstants, reg::kFetchConstants, reg::kBoolConstants, reg::kLoopConstants,
-                                       reg::kContextRegisters};
   if (type > 4) return;
-  const uint32_t first = kBase[type] + index;
-  // Constants (the usual case): written at once, none of them a register the command processor acts on.
-  auto touches = [&](uint32_t lo, uint32_t hi) { return first < hi && lo < first + n; };
-  if (uint64_t(first) + n <= reg::kRegisterCount && !touches(reg::DC_LUT_RW_INDEX, reg::DC_LUT_30_COLOR + 1) &&
-      !touches(reg::SCRATCH_REG0, reg::SCRATCH_REG0 + 8) && !touches(reg::COHER_STATUS_HOST, reg::COHER_STATUS_HOST + 1)) {
-    for (uint32_t i = 0; i < n; ++i) std::atomic_ref<uint32_t>(registers_[first + i]).store(value_at(i), std::memory_order_release);
+  const uint32_t first = kConstantBase[type] + index;
+  if (PlainRun(first, n)) {
+    for (uint32_t i = 0; i < n; ++i) registers_[first + i] = value_at(i);
     if (n) MarkDirty(first, n);
     return;
   }
   for (uint32_t i = 0; i < n; ++i) SetRegister(first + i, value_at(i));
+}
+
+void CommandProcessor::WriteConstantWords(uint32_t type, uint32_t index, const uint32_t* source, uint32_t n) {
+  if (type > 4 || !n) return;
+  const uint32_t first = kConstantBase[type] + index;
+  if (PlainRun(first, n)) {
+    SwapWords(registers_.data() + first, source, n);
+    MarkDirty(first, n);
+    return;
+  }
+  for (uint32_t i = 0; i < n; ++i) SetRegister(first + i, std::byteswap(source[i]));
+}
+
+void CommandProcessor::LoadConstants(uint32_t type, uint32_t index, uint32_t address, uint32_t dwords) {
+  const uint32_t start = address & 0x1FFFFFFC;
+  if (uint64_t(start) + 4ull * dwords <= 0x20000000) {
+    WriteConstantWords(type, index, reinterpret_cast<const uint32_t*>(Host(start)), dwords);
+  } else {
+    WriteConstants(type, index, dwords, [&](uint32_t i) { return LoadBig(address + 4 * i); });
+  }
 }
 
 bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
@@ -645,9 +716,11 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
   }
   ++opcode_counts_[opcode];
   if (Diagnosing()) {
-    recent_[recent_next_++ % recent_.size()] = {
-        opcode, count > 0 && r.remaining > 0 ? LoadBig(r.base + 4 * (r.offset % r.capacity)) : 0,
-        count > 1 && r.remaining > 1 ? LoadBig(r.base + 4 * ((r.offset + 1) % r.capacity)) : 0};
+    const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
+    const uint32_t after = at + 1 >= r.capacity ? at + 1 - r.capacity : at + 1;
+    recent_[recent_next_] = {opcode, count > 0 && r.remaining > 0 ? LoadBig(r.base + 4 * at) : 0,
+                             count > 1 && r.remaining > 1 ? LoadBig(r.base + 4 * after) : 0};
+    recent_next_ = recent_next_ + 1 == recent_.size() ? 0 : recent_next_ + 1;
   }
   auto has = [&](uint32_t n) { return end - r.offset >= n; };
   auto write_constants = [&](uint32_t type, uint32_t index, uint32_t n, auto value_at) {
@@ -671,10 +744,7 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
       break;
     case pm4::INTERRUPT:
       if (has(1)) {
-        const uint32_t cpus = Next(r);
-        for (uint32_t cpu = 0; cpu < 6; ++cpu) {
-          if (cpus & (1u << cpu)) AfterDraws([this, cpu] { Interrupt(1, cpu); });
-        }
+        QueueInterrupts(Next(r));
       }
       break;
     case pm4::XE_SWAP:
@@ -726,16 +796,11 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
     case pm4::REG_TO_MEM:
       if (has(2)) {
         const uint32_t index = Next(r), address = Next(r);
-        StoreAfterDraws(address, {GpuSwap(reg(index), Endian(address & 3))});
+        StoreWordAfterDraws(address, GpuSwap(reg(index), Endian(address & 3)));
       }
       break;
     case pm4::MEM_WRITE:
-      if (has(1)) {
-        const uint32_t target = Next(r);
-        std::vector<uint32_t> values;
-        while (r.offset < end) values.push_back(GpuSwap(Next(r), Endian(target & 3)));
-        StoreAfterDraws(target, std::move(values));
-      }
+      if (has(1)) MemWrite(r, end);
       break;
     case pm4::COND_WRITE:
       if (has(6)) {
@@ -743,7 +808,7 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
                        data = Next(r);
         if (Test(wait_info, poll, reference, mask, false)) {
           if (wait_info & 0x100) {
-            StoreAfterDraws(target, {GpuSwap(data, Endian(target & 3))});
+            StoreWordAfterDraws(target, GpuSwap(data, Endian(target & 3)));
           } else {
             SetRegister(target, data);
           }
@@ -769,8 +834,14 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
       break;
     case pm4::SET_CONSTANT:
       if (has(1)) {
-        const uint32_t offset_type = Next(r);
-        write_constants((offset_type >> 16) & 0xFF, offset_type & 0x7FF, end - r.offset, [&](uint32_t) { return Next(r); });
+        const uint32_t offset_type = Next(r), n = end - r.offset;
+        const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
+        if (at + n <= r.capacity) {
+          WriteConstantWords((offset_type >> 16) & 0xFF, offset_type & 0x7FF,
+                             reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at)), n);
+        } else {
+          write_constants((offset_type >> 16) & 0xFF, offset_type & 0x7FF, n, [&](uint32_t) { return Next(r); });
+        }
       }
       break;
     case pm4::SET_CONSTANT2:
@@ -783,8 +854,7 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
     case pm4::LOAD_ALU_CONSTANT:
       if (has(3)) {
         const uint32_t address = Next(r) & 0x3FFFFFFF, offset_type = Next(r), dwords = Next(r) & 0xFFF;
-        write_constants((offset_type >> 16) & 0xFF, offset_type & 0x7FF, dwords,
-                        [&](uint32_t i) { return LoadBig(address + 4 * i); });
+        LoadConstants((offset_type >> 16) & 0xFF, offset_type & 0x7FF, address, dwords);
       }
       break;
     // As LOAD_ALU_CONSTANT, the memory a context image: the values at the address plus the offset (Mesa's a2xx driver
@@ -793,8 +863,7 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
       if (has(3)) {
         const uint32_t address = Next(r) & 0x3FFFFFFF, offset_type = Next(r), dwords = Next(r) & 0xFFF;
         const uint32_t offset = offset_type & 0x7FF;
-        write_constants((offset_type >> 16) & 0xFF, offset, dwords,
-                        [&](uint32_t i) { return LoadBig(address + 4 * (offset + i)); });
+        LoadConstants((offset_type >> 16) & 0xFF, offset, address + 4 * offset, dwords);
       }
       break;
     case pm4::IM_LOAD:
@@ -855,6 +924,21 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
   }
   skip_rest();
   return true;
+}
+
+void CommandProcessor::QueueInterrupts(uint32_t cpus) {
+  for (uint32_t cpu = 0; cpu < 6; ++cpu) {
+    if (cpus & (1u << cpu)) AfterDraws([this, cpu] { Interrupt(1, cpu); });
+  }
+}
+
+void CommandProcessor::StoreWordAfterDraws(uint32_t address, uint32_t raw_value) { StoreAfterDraws(address, {raw_value}); }
+
+void CommandProcessor::MemWrite(Reader& r, uint32_t end) {
+  const uint32_t target = Next(r);
+  std::vector<uint32_t> values;
+  while (r.offset < end) values.push_back(GpuSwap(Next(r), Endian(target & 3)));
+  StoreAfterDraws(target, std::move(values));
 }
 
 void CommandProcessor::Event(uint32_t opcode, const uint32_t* w, uint32_t n) {
@@ -943,8 +1027,13 @@ void CommandProcessor::Draw(Reader& r, uint32_t opcode, uint32_t end) {
   SubmitDraw(draw);
 }
 
+static_assert(reg::VGT_DMA_BASE + 1 == reg::VGT_DMA_SIZE && reg::VGT_DMA_SIZE + 1 == reg::VGT_DRAW_INITIATOR &&
+              reg::VGT_DMA_BASE > reg::DC_LUT_30_COLOR && reg::VGT_DMA_BASE > reg::COHER_STATUS_HOST &&
+              reg::VGT_DMA_BASE > reg::SCRATCH_REG0 + 8 && reg::VGT_DRAW_INITIATOR < reg::kRegisterCount);
+
 DrawCall CommandProcessor::StartDraw(uint32_t initiator) {
-  SetRegister(reg::VGT_DRAW_INITIATOR, initiator);
+  registers_[reg::VGT_DRAW_INITIATOR] = initiator;
+  MarkDirty(reg::VGT_DRAW_INITIATOR);
   DrawCall draw;
   draw.primitive_type = initiator & 0x3F;
   draw.source = DrawSource((initiator >> 6) & 3);
@@ -955,8 +1044,9 @@ DrawCall CommandProcessor::StartDraw(uint32_t initiator) {
 }
 
 void CommandProcessor::SetDrawIndices(DrawCall& draw, uint32_t base, uint32_t size) {
-  SetRegister(reg::VGT_DMA_BASE, base);
-  SetRegister(reg::VGT_DMA_SIZE, size);
+  registers_[reg::VGT_DMA_BASE] = base;
+  registers_[reg::VGT_DMA_SIZE] = size;
+  MarkDirty(reg::VGT_DMA_BASE, 2);
   draw.index_base = base & 0x1FFFFFFF & ~(draw.index_32 ? 3u : 1u);
   draw.index_endian = Endian(size >> 30);
   draw.index_bytes = (size & 0x00FFFFFF) * (draw.index_32 ? 4 : 2);
@@ -1064,8 +1154,7 @@ bool CommandProcessor::ExecuteRecord(Reader& r, uint32_t end, int depth) {
     case record::kConstantLoad: {
       if (end - r.offset < 3) return true;
       const uint32_t address = NextRaw(r) & 0x3FFFFFFF, offset_type = NextRaw(r), dwords = NextRaw(r) & 0xFFF;
-      WriteConstants((offset_type >> 16) & 0xFF, offset_type & 0x7FF, dwords,
-                     [&](uint32_t i) { return LoadBig(address + 4 * i); });
+      LoadConstants((offset_type >> 16) & 0xFF, offset_type & 0x7FF, address, dwords);
       return true;
     }
     case record::kWait: {
@@ -1097,6 +1186,26 @@ void CommandProcessor::SubmitDraw(DrawCall& draw) {
   }
 }
 
+void CommandProcessor::ReturnMicrocode(uint32_t type) {
+  if (!lent_[type]) return;
+  std::swap(shaders_[type].microcode, lent_[type]->microcode);
+  lent_[type] = nullptr;
+}
+
+void CommandProcessor::Show(uint32_t type, LoadedShader& known) {
+  Shader& shader = shaders_[type];
+  if (lent_[type] != &known) {
+    ReturnMicrocode(type);
+    if (lent_[type ^ 1] == &known) {
+      shader.microcode = shaders_[type ^ 1].microcode;
+    } else {
+      std::swap(shader.microcode, known.microcode);
+      lent_[type] = &known;
+    }
+  }
+  shader.hash = known.hash;
+}
+
 void CommandProcessor::LoadShader(uint32_t type, uint32_t address, uint32_t dwords, const uint32_t* words) {
   if (type > 1) return;
   if (!words && uint64_t(address & 0x1FFFFFFF) + 4 * uint64_t(dwords) > physical_bytes_) {
@@ -1107,20 +1216,29 @@ void CommandProcessor::LoadShader(uint32_t type, uint32_t address, uint32_t dwor
   shader.type = type;
   shader.address = address & 0x1FFFFFFF;
   const uint32_t* guest = words ? words : reinterpret_cast<const uint32_t*>(Host(shader.address));
-  if (loaded_shaders_.size() > 4096) loaded_shaders_.clear();  // immediate loads land all over the ring
-  LoadedShader& known = loaded_shaders_[uint64_t(shader.address) << 16 | dwords];
-  if (known.raw.size() == dwords && std::memcmp(known.raw.data(), guest, 4 * size_t(dwords)) == 0) {
-    // The same shader reloaded into its slot (most loads): nothing to copy.
-    if (shader.hash != known.hash || shader.microcode.size() != dwords) shader.microcode = known.microcode;
-    shader.hash = known.hash;
+  const uint64_t key = uint64_t(shader.address) << 16 | dwords;
+  KnownSlot& slot = known_slots_[(key * 0x9E3779B97F4A7C15ull) >> (64 - kKnownSlotsLog2)];
+  if (slot.key != key) {
+    if (loaded_shaders_.size() > 4096) {  // immediate loads land all over the ring
+      lent_[0] = lent_[1] = nullptr;  // each slot keeps the microcode it holds
+      loaded_shaders_.clear();
+      known_slots_.fill({});
+    }
+    slot = {key, &loaded_shaders_[key]};
+  }
+  LoadedShader& known = *slot.shader;
+  if (known.raw.size() == dwords && SameWords(known.raw.data(), guest, dwords)) {
+    // The same shader loaded before (most loads): its microcode moved into the slot, nothing copied.
+    Show(type, known);
   } else {
-    shader.microcode.resize(dwords);
-    for (uint32_t i = 0; i < dwords; ++i) shader.microcode[i] = std::byteswap(guest[i]);
+    ReturnMicrocode(type);
+    if (lent_[type ^ 1] == &known) lent_[type ^ 1] = nullptr;  // the other slot keeps the old microcode as its own
+    known.microcode.resize(dwords);
+    SwapWords(known.microcode.data(), guest, dwords);
     CountSwapped(g_swapped.shaders, 4 * uint64_t(dwords));
-    shader.hash = Fnv1a(shader.microcode);
+    known.hash = Fnv1a(known.microcode);
     known.raw.assign(guest, guest + dwords);
-    known.microcode = shader.microcode;
-    known.hash = shader.hash;
+    Show(type, known);
   }
   if (renderer_) renderer_->ShaderLoaded(shader);
 }
@@ -1137,6 +1255,7 @@ void CommandProcessor::Restore(const uint32_t* registers, uint32_t count) {
 
 void CommandProcessor::RestoreShader(uint32_t type, std::vector<uint32_t> microcode) {
   if (type > 1 || microcode.empty()) return;
+  ReturnMicrocode(type);
   Shader& shader = shaders_[type];
   shader.type = type;
   shader.address = 0;

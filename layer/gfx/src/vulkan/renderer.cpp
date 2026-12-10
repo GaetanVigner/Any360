@@ -2099,9 +2099,9 @@ VulkanRenderer::TranslatedShader* VulkanRenderer::GetShader(const gfx::Shader& s
 }
 
 VkShaderModule VulkanRenderer::GetModule(TranslatedShader& shader, uint64_t modification) {
-  Timer shader_timer(stats_.ns_shaders);
   auto it = shader.modules.find(modification);
   if (it != shader.modules.end()) return it->second;
+  Timer shader_timer(stats_.ns_shaders);
   VkShaderModule& module = shader.modules[modification];
   rg::Shader::Translation& translation = *shader.shader->GetOrCreateTranslation(modification);
   if (!translator_->TranslateAnalyzedShader(translation) || !translation.is_valid()) return module = VK_NULL_HANDLE;

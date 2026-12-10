@@ -3,6 +3,7 @@
 // reads the stream while the renderer turns the previous draws into GPU work.
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
@@ -84,6 +85,15 @@ class AsyncRenderer : public Renderer {
   std::thread worker_;
   std::vector<uint32_t> shadow_;  // the worker's register file
   std::unordered_map<uint64_t, std::unique_ptr<Shader>, WordHash> shaders_;  // by type and hash (the producer's)
+  // The shaders Stable returned last, by their key's hash: most draws find theirs here.
+  struct RecentShader {
+    uint64_t key = 0;
+    const Shader* shader = nullptr;
+  };
+  static constexpr uint32_t kRecentShadersLog2 = 5;
+  std::array<RecentShader, 1u << kRecentShadersLog2> recent_shaders_{};
+  // SendRegisters' runs of written blocks (first block, blocks), the most a register file can have.
+  uint32_t runs_[CommandProcessor::kDirtyWords * 64][2];
 };
 
 }  // namespace any360::gfx

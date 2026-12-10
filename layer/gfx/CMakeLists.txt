@@ -12,6 +12,14 @@ target_link_libraries(gfx_cp_tests PRIVATE any360_gfx)
 target_compile_options(gfx_cp_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_cp_tests COMMAND gfx_cp_tests)
 
+# The hot packet handlers against a model of what each draw sees, captures' digests (ANY360_CP_CAPTURES), their
+# micro-benches (--bench) and a capture's packets by opcode (--profile).
+add_executable(gfx_cp_packet_tests tests/gfx_cp_packet_tests.cpp)
+target_link_libraries(gfx_cp_packet_tests PRIVATE any360_gfx)
+target_compile_options(gfx_cp_packet_tests PRIVATE -Wall -Wextra)
+target_compile_definitions(gfx_cp_packet_tests PRIVATE $<$<BOOL:${WIN32}>:_CRT_SECURE_NO_WARNINGS>)
+add_test(NAME gfx_cp_packet_tests COMMAND gfx_cp_packet_tests)
+
 # The renderer's descriptor-set caches (flat_key_map.h) against std::map, their allocations; --bench times a batch.
 add_executable(gfx_flat_key_map_tests tests/gfx_flat_key_map_tests.cpp)
 target_link_libraries(gfx_flat_key_map_tests PRIVATE any360_gfx)

@@ -11,9 +11,11 @@
 
 #include <array>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <map>
 #include <deque>
@@ -165,12 +167,24 @@ class CommandProcessor : public sys::GpuBackend {
   // kept apart, looked at only when there are some); taken on the command processor's thread.
   static constexpr uint32_t kBlockRegisters = 8;
   static constexpr uint32_t kDirtyWords = (reg::kRegisterCount + 64 * kBlockRegisters - 1) / (64 * kBlockRegisters);
-  void TakeDirtyBlocks(uint64_t (&blocks)[kDirtyWords]) {
-    const bool mmio = mmio_any_.load(std::memory_order_acquire) && mmio_any_.exchange(false, std::memory_order_acq_rel);
-    for (uint32_t w = 0; w < kDirtyWords; ++w) {
-      blocks[w] = dirty_[w] | (mmio ? mmio_dirty_[w].exchange(0, std::memory_order_acq_rel) : 0);
+  // Returns the words of `blocks` with a bit set (bit w: word w).
+  uint64_t TakeDirtyBlocks(uint64_t (&blocks)[kDirtyWords]) {
+    static_assert(kDirtyWords <= 64);
+    uint64_t words = dirty_words_;
+    dirty_words_ = 0;
+    std::memset(blocks, 0, sizeof(blocks));
+    for (uint64_t bits = words; bits; bits &= bits - 1) {
+      const uint32_t w = uint32_t(std::countr_zero(bits));
+      blocks[w] = dirty_[w];
       dirty_[w] = 0;
     }
+    if (mmio_any_.load(std::memory_order_acquire) && mmio_any_.exchange(false, std::memory_order_acq_rel)) {
+      for (uint32_t w = 0; w < kDirtyWords; ++w) {
+        blocks[w] |= mmio_dirty_[w].exchange(0, std::memory_order_acq_rel);
+        if (blocks[w]) words |= 1ull << w;
+      }
+    }
+    return words;
   }
   uint32_t counter() const { return counter_; }
   uint32_t read_pointer() const { return read_index_; }
@@ -269,6 +283,16 @@ class CommandProcessor : public sys::GpuBackend {
   // 1 fetch, 2 bool, 3 loop, 4 registers) from `index` on.
   template <class ValueAt>
   void WriteConstants(uint32_t type, uint32_t index, uint32_t n, ValueAt value_at);
+  // As WriteConstants, the `n` values big-endian at `source`.
+  void WriteConstantWords(uint32_t type, uint32_t index, const uint32_t* source, uint32_t n);
+  // LOAD_ALU_CONSTANT and its kin: `dwords` big-endian values from guest memory at `address`.
+  void LoadConstants(uint32_t type, uint32_t index, uint32_t address, uint32_t dwords);
+  // Registers [first, first + count) inside the file and none the command processor acts on: written as plain values.
+  static bool PlainRun(uint32_t first, uint32_t count);
+  // Ticks of a timed opcode, added by the command processor's thread alone.
+  void AddTicks(uint32_t opcode, uint64_t ticks) {
+    opcode_ticks_[opcode].store(opcode_ticks_[opcode].load(std::memory_order_relaxed) + ticks, std::memory_order_relaxed);
+  }
   std::vector<uint32_t> wrapped_shader_;  // an immediate load gathered across the ring's end
   void Interrupt(uint32_t source, uint32_t cpu);
 
@@ -293,6 +317,11 @@ class CommandProcessor : public sys::GpuBackend {
   // recorded, until written. A wait in the same stream on one of them compares against the queued value: the GPU
   // runs its commands in order, so what follows the wait still runs after those draws.
   void StoreAfterDraws(uint32_t address, std::vector<uint32_t> raw_values, bool fence = false);
+  // Packets' work kept out of ExecuteType3 (which then holds no object to destroy): INTERRUPT's interrupts, one
+  // word stored after the draws (REG_TO_MEM, COND_WRITE), MEM_WRITE's words.
+  [[gnu::noinline]] void QueueInterrupts(uint32_t cpus);
+  [[gnu::noinline]] void StoreWordAfterDraws(uint32_t address, uint32_t raw_value);
+  [[gnu::noinline]] void MemWrite(Reader& r, uint32_t end);
   bool Queued(uint32_t address, uint32_t& raw_value);
   struct QueuedWrite {
     uint32_t raw;
@@ -359,23 +388,44 @@ class CommandProcessor : public sys::GpuBackend {
   std::atomic<uint64_t> progress_{0};
   std::atomic<bool> spin_waits_{false};
   std::array<std::atomic<uint64_t>, 129> opcode_ticks_{};
-  void MarkDirty(uint32_t index) { dirty_[index >> 9] |= 1ull << ((index >> 3) & 63); }
+  void MarkDirty(uint32_t index) {
+    dirty_[index >> 9] |= 1ull << ((index >> 3) & 63);
+    dirty_words_ |= 1ull << (index >> 9);
+  }
   void MarkDirty(uint32_t first, uint32_t count) {
-    for (uint32_t block = first >> 3, last = (first + count - 1) >> 3; block <= last; ++block) {
-      dirty_[block >> 6] |= 1ull << (block & 63);
+    if (!count) return;
+    const uint32_t first_block = first >> 3, last_block = (first + count - 1) >> 3;
+    for (uint32_t w = first_block >> 6; w <= last_block >> 6; ++w) {
+      const uint32_t lo = w == first_block >> 6 ? first_block & 63 : 0, hi = w == last_block >> 6 ? last_block & 63 : 63;
+      dirty_[w] |= (~0ull >> (63 - hi)) & (~0ull << lo);
+      dirty_words_ |= 1ull << w;
     }
   }
   uint64_t dirty_[kDirtyWords] = {};
+  uint64_t dirty_words_ = 0;  // bit w: dirty_[w] has a bit set
   std::array<std::atomic<uint64_t>, kDirtyWords> mmio_dirty_{};
   std::atomic<bool> mmio_any_{false};  // some mmio_dirty_ bit set
   // Shaders loaded before, by address: their guest bytes as they were and their hash. A load of the same bytes reuses
   // them (titles load the same shaders many times a frame) instead of swapping and hashing the microcode again.
   struct LoadedShader {
     std::vector<uint32_t> raw;  // guest order
-    std::vector<uint32_t> microcode;
+    std::vector<uint32_t> microcode;  // moved into a shader slot while that slot shows it (lent_)
     uint64_t hash;
   };
   std::unordered_map<uint64_t, LoadedShader, WordHash> loaded_shaders_;
+  // The last shaders found in loaded_shaders_, by their key's hash (a map's elements stay where they are until it is
+  // cleared): most loads are found here without hashing into the map.
+  struct KnownSlot {
+    uint64_t key = ~0ull;
+    LoadedShader* shader = nullptr;
+  };
+  static constexpr uint32_t kKnownSlotsLog2 = 6;
+  std::array<KnownSlot, 1u << kKnownSlotsLog2> known_slots_{};
+  // The known shader whose microcode a slot holds (moved in, given back when the slot shows another): none, or one.
+  LoadedShader* lent_[2] = {};
+  void ReturnMicrocode(uint32_t type);
+  // Slot `type` shows `known`'s microcode and hash.
+  void Show(uint32_t type, LoadedShader& known);
   bool writes_after_draws_ = true, fences_after_draws_ = true;
   std::thread worker_;
 };
