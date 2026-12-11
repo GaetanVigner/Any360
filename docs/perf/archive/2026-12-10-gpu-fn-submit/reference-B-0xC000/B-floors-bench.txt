@@ -1,0 +1,21 @@
+gfx_submit_tests: AMD Radeon(TM) Graphics
+gfx_submit_tests --bench: 0 thread(s), 2500 draws a frame: hand-off 258.7 ns a draw (0.6469 ms a frame); flush 0.1948 ms (fence wait 0.0009, upload 0.0318); submit thread 0.0906 ms (record wait 0.0000, vkQueueSubmit 0.0901 x 13.0); recording threads 0.0 ns a draw (0.0000 ms, 0.0 tasks); draws 599.1 ns a draw; 26.0 allocations (936 bytes) a frame; frame 2.195 ms
+gfx_submit_tests --bench: 2 thread(s), 2500 draws a frame: hand-off 120.9 ns a draw (0.3023 ms a frame); flush 0.3400 ms (fence wait 0.0098, upload 0.0622); submit thread 0.4107 ms (record wait 0.2199, vkQueueSubmit 0.1454 x 13.0); recording threads 260.8 ns a draw (0.6519 ms, 25.0 tasks); draws 542.5 ns a draw; 26.1 allocations (938 bytes) a frame; frame 2.148 ms
+gfx_submit_tests --bench floor: the frame's 25 secondary command buffers (2500 draws) recorded again from the raw calls (26726 calls, 10.7 a draw): 126.4 ns a draw (0.3160 ms a frame) on one thread
+gfx_submit_tests --bench: 4 thread(s), 2500 draws a frame: hand-off 110.5 ns a draw (0.2763 ms a frame); flush 0.2967 ms (fence wait 0.0009, upload 0.0615); submit thread 0.4247 ms (record wait 0.2345, vkQueueSubmit 0.1459 x 13.0); recording threads 263.6 ns a draw (0.6589 ms, 25.0 tasks); draws 528.4 ns a draw; 26.0 allocations (936 bytes) a frame; frame 2.060 ms
+gfx_submit_tests --bench floor: the frame's 25 secondary command buffers (2500 draws) recorded again from the raw calls (26726 calls, 10.7 a draw): 126.6 ns a draw (0.3164 ms a frame) on one thread
+gfx_submit_tests --bench: 0 thread(s), diagnostics off: frame 1.783 ms (713.2 ns a draw, command processor included); 26.0 allocations a frame
+gfx_submit_tests --bench: 2 thread(s), diagnostics off: frame 1.727 ms (690.7 ns a draw, command processor included); 26.0 allocations a frame
+gfx_submit_tests --bench: 4 thread(s), diagnostics off: frame 1.737 ms (694.7 ns a draw, command processor included); 26.0 allocations a frame
+gfx_submit_tests --bench floor: vkCmdSetViewport 4.8 ns a call
+gfx_submit_tests --bench floor: vkCmdSetScissor 2.5 ns a call
+gfx_submit_tests --bench floor: vkCmdSetBlendConstants 9.7 ns a call
+gfx_submit_tests --bench floor: vkCmdSetStencilReference 1.0 ns a call
+gfx_submit_tests --bench floor: empty secondary command buffer begun and ended 815.6 ns
+gfx_submit_tests --bench floor: empty primary command buffer reset, begun and ended 600.0 ns
+gfx_submit_tests --bench floor: vkQueueSubmit of 0 empty command buffer(s) with a fence 2300.0 ns best, 2497.0 ns mean
+gfx_submit_tests --bench floor: vkQueueSubmit of 1 empty command buffer(s) with a fence 5100.0 ns best, 6166.0 ns mean
+gfx_submit_tests --bench floor: vkQueueSubmit of 4 empty command buffer(s) with a fence 4500.0 ns best, 6031.3 ns mean
+gfx_submit_tests --bench floor: vkQueueSubmit of 16 empty command buffer(s) with a fence 5100.0 ns best, 6975.3 ns mean
+gfx_submit_tests --bench floor: DrawJob 768 bytes; zeroed and copied into the list 13.8 ns a draw
+gfx_submit_tests: passed
