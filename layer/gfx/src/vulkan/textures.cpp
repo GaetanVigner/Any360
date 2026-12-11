@@ -1520,6 +1520,18 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
         auto& entry = source_copies_[why];
         ++entry.first;
         entry.second += uint64_t(t.width) * t.height * t.depth * scale * scale;
+        // Which of the sources changed since this texture's last copy (the others' rows copied again as they were).
+        uint32_t changed = 0;
+        const bool same_sources = slot->source_generations.size() == sources.size();
+        for (size_t i = 0; i < sources.size(); ++i) {
+          changed += !same_sources || slot->source_generations[i] != sources[i]->generation;
+        }
+        char changes[120];
+        std::snprintf(changes, sizeof(changes), "%s: %u of %zu sources changed%s", kind, changed, sources.size(),
+                      same_sources ? "" : " (first copy or other sources)");
+        ++source_copies_[changes].first;
+        slot->source_generations.clear();
+        for (const GpuSource* s : sources) slot->source_generations.push_back(s->generation);
       }
       if (source_for_copy_) {
         for (const GpuSource* s : sources) source_for_copy_(*s);

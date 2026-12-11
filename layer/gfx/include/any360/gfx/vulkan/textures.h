@@ -283,6 +283,7 @@ class TextureCache {
     uint64_t validated = 0;       // the epoch its content was last hashed in
     uint32_t begin = 0, end = 0;  // the guest memory its levels span
     uint64_t gpu_generation = 0;  // the GPU source generation it was copied from (0: from memory)
+    std::vector<uint64_t> source_generations;  // for diagnostics: each source's generation at the last copy
     uint64_t used = 0;            // the epoch (frame) it was last used in
     std::map<uint32_t, VkImageView> views;  // by host swizzle, bit 16: signed
   };
