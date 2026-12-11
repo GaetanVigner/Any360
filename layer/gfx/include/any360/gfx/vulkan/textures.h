@@ -64,6 +64,10 @@ int32_t TiledOffset2D(int32_t x, int32_t y, uint32_t pitch, uint32_t bytes_per_b
 // tiles, as XGRAPHICS::TileVolume lays them).
 int32_t TiledOffset3D(int32_t x, int32_t y, int32_t z, uint32_t pitch, uint32_t height, uint32_t bytes_per_block_log2);
 
+// The content hash the cache keeps of a texture's guest memory (equal bytes, equal hash), exposed for its tests: `path`
+// -1 as the cache picks it, 0 its SSE2 form, 1 its AVX2 form (SSE2 without AVX2); every form gives the same hash.
+uint64_t TextureMemoryHash(const uint8_t* data, size_t size, int path = -1);
+
 // A texture fetch constant's fields this module uses.
 struct TextureFetch {
   uint32_t type = 0, signs = 0, clamp_x = 0, clamp_y = 0, clamp_z = 0, pitch = 0, tiled = 0;
@@ -108,6 +112,11 @@ class TextureCache {
 
   // The base level's blocks as uploads load them (host order, the format's conversion done): for checks and timings.
   bool LoadBlocks(const uint32_t fetch[6], std::vector<uint8_t>& blocks, std::string& error) const;
+  // Level `level` of the texture `fetch` describes (any dimension), as uploads load it: for checks and timings.
+  bool LoadLevelBlocks(const uint32_t fetch[6], uint32_t level, std::vector<uint8_t>& blocks, std::string& error) const;
+  // The same level written straight into `out` (`bytes` long) as uploads of unconverted formats write their staging
+  // memory; false for a format that needs a conversion or a size that does not match.
+  bool LoadLevelInto(const uint32_t fetch[6], uint32_t level, uint8_t* out, size_t bytes, std::string& error) const;
 
   uint32_t uploads() const { return uploads_; }
   // Uploads of patched textures (texture_patches.h): a patch set or the guest's content under it changed.
@@ -241,7 +250,14 @@ class TextureCache {
   // A level's blocks in host order, slice after slice (level 0: the base).
   bool LoadLevel(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level, std::vector<uint8_t>& blocks,
                  std::string& error) const;
+  // Its parts: the blocks in host byte order written once into `out` (LevelBlockBytes; write-combined memory will do),
+  // then the format's conversion in place (none for TextureFormatInfo::kNone).
+  static size_t LevelBlockBytes(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level);
+  bool LoadLevelRaw(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level, uint8_t* out, std::string& error) const;
+  bool ConvertLevel(const TextureFetch& t, const TextureFormatInfo& info, uint32_t level, std::vector<uint8_t>& blocks) const;
 
+  VkImageView ViewMiss(const uint32_t fetch[6], ViewType type, std::string& error, bool is_signed,
+                       const std::array<uint32_t, 8>& fast_key);
   VkImageView PatchedView(const uint32_t fetch[6], const TextureFetch& t, const TextureFormatInfo& info,
                           const TexturePatch& patch, const std::array<uint32_t, 8>& fast_key, bool is_signed, std::string& error);
 
@@ -290,13 +306,6 @@ class TextureCache {
   // Views already checked, by fetch constant, view type and signedness: valid until the next frame or the next change
   // of guest memory or GPU sources (version_), so most draws skip parsing, placing and hashing.
   uint64_t version_ = 1;
-  struct FastKeyHash {
-    size_t operator()(const std::array<uint32_t, 8>& key) const {
-      uint64_t h = 0xCBF29CE484222325ull;
-      for (uint32_t v : key) h = (h ^ v) * 0x100000001B3ull;
-      return size_t(h ^ (h >> 31));
-    }
-  };
   struct FastView {
     VkImageView view;
     uint64_t epoch, version;
@@ -309,6 +318,13 @@ class TextureCache {
   std::function<VkImageView(const GpuSource&, VkFormat, VkComponentMapping)> source_view_;
   std::function<void(const GpuSource&)> source_for_copy_;
   uint64_t* last_used_ = nullptr;
+  struct FastKeyHash {
+    size_t operator()(const std::array<uint32_t, 8>& key) const {
+      uint64_t h = 0xCBF29CE484222325ull;
+      for (uint32_t v : key) h = (h ^ v) * 0x100000001B3ull;
+      return size_t(h ^ (h >> 31));
+    }
+  };
   std::unordered_map<std::array<uint32_t, 8>, FastView, FastKeyHash> fast_;
   std::function<VkCommandBuffer()> recorder_;
   std::vector<Buffer> pending_staging_;  // staging buffers of uploads recorded in the open batch
