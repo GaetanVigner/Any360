@@ -352,6 +352,24 @@ template <bool kWide, typename N, typename W>
   }
   return i;
 }
+// SkipWideBlocks over one string, its plain memory ending on a page: a first block at i, then blocks aligned on
+// their size (64 bytes when kWide, else 16), which never leave their page, so no page is checked. Where the first
+// block would leave its page, SkipWideBlocks.
+template <bool kWide, typename N, typename W>
+[[gnu::always_inline]] inline uint32_t SkipAlignedBlocks(const uint8_t* p, uint32_t i, uint32_t span, N&& narrow,
+                                                         W&& wide) {
+  constexpr uint32_t kSize = kWide ? 64 : 16;
+  if (span - i < kSize || PageRoom(p + i) < kSize) return SkipWideBlocks<kWide>(p, p, i, span, narrow, wide);
+  const auto stops = [&](uint32_t at) -> uint64_t {
+    if constexpr (kWide) return wide(at);
+    else return narrow(at);
+  };
+  if (const uint64_t stop = stops(i)) return i + uint32_t(__builtin_ctzll(stop));
+  for (i += kSize - uint32_t(reinterpret_cast<uintptr_t>(p + i) & (kSize - 1)); i < span; i += kSize) {
+    if (const uint64_t stop = stops(i)) return i + uint32_t(__builtin_ctzll(stop));
+  }
+  return span;
+}
 [[gnu::target("avx2")]] inline __m256i Block32(const uint8_t* p) {
   return _mm256_loadu_si256(reinterpret_cast<const __m256i*>(p));
 }
@@ -456,7 +474,7 @@ template <bool kAvx2>
 #endif
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
-    i = SkipWideBlocks<kAvx2>(bytes, bytes, i, span, [&](uint32_t at) {
+    i = SkipAlignedBlocks<kAvx2>(bytes, i, span, [&](uint32_t at) {
       const __m128i v = Block(bytes + at);
       return ZeroBytes(v) | (Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
     }, [&](uint32_t at) __attribute__((target("avx2"))) -> uint64_t {
@@ -640,7 +658,7 @@ template <bool kAvx2>
 #endif
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
-    i = SkipWideBlocks<kAvx2>(bytes, bytes, i, span, [&](uint32_t at) {
+    i = SkipAlignedBlocks<kAvx2>(bytes, i, span, [&](uint32_t at) {
       const __m128i v = Block(bytes + at);
       const uint32_t zero = ZeroBytes(v);
       const uint32_t found =
@@ -1119,9 +1137,10 @@ inline bool CrtStricmp(const Memory& memory, uint32_t left, uint32_t right, uint
 // strstr: the address of the first place in the string where `needle` is, in the whole register (r3 as it came
 // when `needle` is empty), or 0. Both strings must end in plain memory.
 namespace detail {
-// The first of the `count` places of the m-byte needle w in the n-byte string h (count = n - m + 1), or count. A
-// place is a candidate when its first and last bytes are the needle's, then the bytes between are compared. Blocks
-// of places read only bytes before h + n.
+// One pass over the string: places tested 16 (or 32) at a time by the needle's first and last bytes, the block of
+// last bytes also finding the string's end; the bytes between are compared for a candidate. A block of last bytes is
+// read where it stays in its page, so every byte read is in the string or in a page of it.
+inline constexpr uint32_t kNoPlace = ~0u, kOutOfSpan = ~0u - 1;
 inline uint32_t NeedleAt(const uint8_t* h, const uint8_t* w, uint32_t m, uint32_t from, uint32_t mask) {
   for (; mask; mask &= mask - 1) {
     const uint32_t at = from + uint32_t(__builtin_ctz(mask));
@@ -1129,50 +1148,59 @@ inline uint32_t NeedleAt(const uint8_t* h, const uint8_t* w, uint32_t m, uint32_
   }
   return ~0u;
 }
-inline uint32_t FindNeedle(const uint8_t* h, uint32_t count, const uint8_t* w, uint32_t m) {
-  uint32_t i = 0;
+template <bool kAvx2>
+[[gnu::always_inline]] inline uint32_t StrstrScan(const uint8_t* h, uint32_t span, const uint8_t* w, uint32_t m) {
+  for (uint32_t k = 0; k + 1 < m; ++k) {
+    if (k >= span) return kOutOfSpan;
+    if (!h[k]) return kNoPlace;
+  }
+  uint32_t i = 0, tail = m - 1;
 #if ANY360_XDK_CRT_SSE2
-  if (count >= 16) {
-    const __m128i first = _mm_set1_epi8(char(w[0])), last = _mm_set1_epi8(char(w[m - 1]));
-    const auto places = [&](uint32_t at) {
-      return Mask(_mm_and_si128(_mm_cmpeq_epi8(Block(h + at), first), _mm_cmpeq_epi8(Block(h + at + m - 1), last)));
-    };
-    for (; i + 16 <= count; i += 16) {
-      if (const uint32_t mask = places(i)) {
-        if (const uint32_t at = NeedleAt(h, w, m, i, mask); at != ~0u) return at;
+  if constexpr (kAvx2) {
+    const uint32_t found = [&]() __attribute__((target("avx2"))) -> uint32_t {
+      const __m256i first = _mm256_set1_epi8(char(w[0])), last = _mm256_set1_epi8(char(w[m - 1]));
+      while (span - tail >= 32 && PageRoom(h + tail) >= 32) {
+        const __m256i ends = Block32(h + tail);
+        const uint32_t zero = uint32_t(_mm256_movemask_epi8(Zero32(ends)));
+        uint32_t places = uint32_t(_mm256_movemask_epi8(
+            _mm256_and_si256(_mm256_cmpeq_epi8(Block32(h + i), first), _mm256_cmpeq_epi8(ends, last))));
+        if (zero) places &= (1u << __builtin_ctz(zero)) - 1u;
+        if (places) {
+          if (const uint32_t at = NeedleAt(h, w, m, i, places); at != ~0u) return at;
+        }
+        if (zero) return kNoPlace;
+        i += 32, tail += 32;
       }
-    }
-    if (i < count) {
-      const uint32_t at = NeedleAt(h, w, m, count - 16, places(count - 16) >> (16 - (count - i)) << (16 - (count - i)));
-      return at != ~0u ? at : count;
-    }
-    return count;
+      return kOutOfSpan;
+    }();
+    if (found != kOutOfSpan) return found;
   }
+  const __m128i first = _mm_set1_epi8(char(w[0])), last = _mm_set1_epi8(char(w[m - 1]));
 #endif
-  for (; i < count; ++i) {
-    if (h[i] == w[0] && !std::memcmp(h + i + 1, w + 1, m - 1)) return i;
+  for (;;) {
+#if ANY360_XDK_CRT_SSE2
+    while (span - tail >= 16 && PageRoom(h + tail) >= 16) {
+      const __m128i ends = Block(h + tail);
+      const uint32_t zero = ZeroBytes(ends);
+      uint32_t places = Mask(_mm_and_si128(_mm_cmpeq_epi8(Block(h + i), first), _mm_cmpeq_epi8(ends, last)));
+      if (zero) places &= (1u << __builtin_ctz(zero)) - 1u;
+      if (places) {
+        if (const uint32_t at = NeedleAt(h, w, m, i, places); at != ~0u) return at;
+      }
+      if (zero) return kNoPlace;
+      i += 16, tail += 16;
+    }
+#endif
+    if (tail >= span) return kOutOfSpan;
+    if (!h[tail]) return kNoPlace;
+    if (h[i] == w[0] && h[tail] == w[m - 1] && (m <= 2 || !std::memcmp(h + i + 1, w + 1, m - 2))) return i;
+    ++i, ++tail;
   }
-  return count;
 }
 #if ANY360_XDK_CRT_SSE2
-[[gnu::noinline, gnu::target("avx2")]] inline uint32_t FindNeedleWide(const uint8_t* h, uint32_t count,
+[[gnu::noinline, gnu::target("avx2")]] inline uint32_t StrstrScanWide(const uint8_t* h, uint32_t span,
                                                                       const uint8_t* w, uint32_t m) {
-  const __m256i first = _mm256_set1_epi8(char(w[0])), last = _mm256_set1_epi8(char(w[m - 1]));
-  const auto places = [&](uint32_t at) __attribute__((target("avx2"))) {
-    return uint32_t(_mm256_movemask_epi8(
-        _mm256_and_si256(_mm256_cmpeq_epi8(Block32(h + at), first), _mm256_cmpeq_epi8(Block32(h + at + m - 1), last))));
-  };
-  uint32_t i = 0;
-  for (; i + 32 <= count; i += 32) {
-    if (const uint32_t mask = places(i)) {
-      if (const uint32_t at = NeedleAt(h, w, m, i, mask); at != ~0u) return at;
-    }
-  }
-  if (i < count) {
-    const uint32_t at = NeedleAt(h, w, m, count - 32, places(count - 32) >> (32 - (count - i)) << (32 - (count - i)));
-    return at != ~0u ? at : count;
-  }
-  return count;
+  return StrstrScan<true>(h, span, w, m);
 }
 #endif
 }  // namespace detail
@@ -1186,21 +1214,18 @@ inline bool CrtStrstr(const Memory& memory, uint64_t string_register, uint32_t n
   }
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
   if (!span) return false;
-  const uint8_t* bytes = memory.Host(string);
   const uint8_t* wanted_end = detail::FindZero(wanted, needle_span);
-  const uint8_t* end = wanted_end ? detail::FindZero(bytes, span) : nullptr;
-  if (!end) return false;
-  const uint32_t m = uint32_t(wanted_end - wanted), n = uint32_t(end - bytes);
-  r3 = 0;
-  if (m > n) return true;
-  const uint32_t count = n - m + 1;
+  if (!wanted_end) return false;
+  const uint8_t* bytes = memory.Host(string);
+  const uint32_t m = uint32_t(wanted_end - wanted);
 #if ANY360_XDK_CRT_SSE2
-  const uint32_t at = count >= 64 && detail::HostHasAvx2() ? detail::FindNeedleWide(bytes, count, wanted, m)
-                                                          : detail::FindNeedle(bytes, count, wanted, m);
+  const uint32_t at = detail::HostHasAvx2() ? detail::StrstrScanWide(bytes, span, wanted, m)
+                                            : detail::StrstrScan<false>(bytes, span, wanted, m);
 #else
-  const uint32_t at = detail::FindNeedle(bytes, count, wanted, m);
+  const uint32_t at = detail::StrstrScan<false>(bytes, span, wanted, m);
 #endif
-  if (at < count) r3 = string_register + at;
+  if (at == detail::kOutOfSpan) return false;
+  r3 = at == detail::kNoPlace ? 0 : string_register + at;
   return true;
 }
 

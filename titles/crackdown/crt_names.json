@@ -1,5 +1,4 @@
 {
- "_comment": "Names of Crackdown's C runtime functions (0x82AB5268-0x82AD6708, titles/crackdown/modules.json) that db/xdk.json does not name, as read in their code (the PowerPC in the generated sources' comments). Address -> [name, what it does]. Ranked list with call sites: docs/perf/crt-unnamed-crackdown.md.",
  "0x82AB54D0": [
   "_onexit",
   "appends a function to the onexit table, growing it with _msize / realloc (2048 entries at most at a time)"
@@ -140,9 +139,25 @@
   "__mb_cur_max getter",
   "a global word of the CRT's data"
  ],
+ "0x82AC18F8": [
+  "realloc",
+  "a null block: malloc; size 0: free and 0; else HeapReAlloc on the process heap (size 0 made 1), retried through _callnewh while _newmode, ENOMEM and 0 past 0xFFFFF000 or on failure, errno from GetLastError"
+ ],
+ "0x82AC1EB0": [
+  "_getptd_noexit",
+  "the thread's CRT record from the TLS slot (FlsGetValue through a pointer), made on first use: _calloc_crt(1, 196), FlsSetValue, locale info, thread id, handle -1; GetLastError kept; 0 when it cannot be made"
+ ],
  "0x82AC1F70": [
   "_getptd",
   "_getptd_noexit, else _amsg_exit(16)"
+ ],
+ "0x82AC2228": [
+  "_vsnprintf_l",
+  "buffer, count, format, locale, va_list: a string FILE (_IOWRT | _IOSTRG) of min(count, INT_MAX) bytes through _output_l, then the terminator (by _flsbuf when the buffer is full); EINVAL and -1 for a null format, or a null buffer with a count"
+ ],
+ "0x82AC2320": [
+  "_vsnprintf",
+  "buffer, count, format, va_list: _vsnprintf_l with no locale"
  ],
  "0x82AC2404": [
   "__chkstk",
@@ -164,6 +179,10 @@
   "_invoke_watson",
   "an exception record and context on the stack, then KeBugCheck"
  ],
+ "0x82AC4C50": [
+  "_output_l",
+  "the printf format engine over a FILE: flags, width, precision, size prefixes, every conversion (floating point through _cfltcvt)"
+ ],
  "0x82AC5F20": [
   "_fileno",
   "the stream's file (+16); EINVAL and -1 for a null stream"
@@ -179,5 +198,6 @@
  "0x82ACAD70": [
   "_controlfp core",
   "new FPSCR bits under a mask, the old ones returned (xor 0xF8)"
- ]
+ ],
+ "_comment": "Names of Crackdown's C runtime functions (0x82AB5268-0x82AD6708, titles/crackdown/modules.json) that db/xdk.json does not name, as read in their code (the PowerPC in the generated sources' comments). Address -> [name, what it does]. Ranked list with call sites: docs/perf/crt-unnamed-crackdown.md."
 }
