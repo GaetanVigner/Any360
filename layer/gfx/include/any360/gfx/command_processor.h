@@ -167,12 +167,11 @@ class CommandProcessor : public sys::GpuBackend {
   // kept apart, looked at only when there are some); taken on the command processor's thread.
   static constexpr uint32_t kBlockRegisters = 8;
   static constexpr uint32_t kDirtyWords = (reg::kRegisterCount + 64 * kBlockRegisters - 1) / (64 * kBlockRegisters);
-  // Returns the words of `blocks` with a bit set (bit w: word w).
+  // Returns the words of `blocks` with a bit set (bit w: word w); only those words of `blocks` are written.
   uint64_t TakeDirtyBlocks(uint64_t (&blocks)[kDirtyWords]) {
     static_assert(kDirtyWords <= 64);
     uint64_t words = dirty_words_;
     dirty_words_ = 0;
-    std::memset(blocks, 0, sizeof(blocks));
     for (uint64_t bits = words; bits; bits &= bits - 1) {
       const uint32_t w = uint32_t(std::countr_zero(bits));
       blocks[w] = dirty_[w];
@@ -180,8 +179,10 @@ class CommandProcessor : public sys::GpuBackend {
     }
     if (mmio_any_.load(std::memory_order_acquire) && mmio_any_.exchange(false, std::memory_order_acq_rel)) {
       for (uint32_t w = 0; w < kDirtyWords; ++w) {
-        blocks[w] |= mmio_dirty_[w].exchange(0, std::memory_order_acq_rel);
-        if (blocks[w]) words |= 1ull << w;
+        const uint64_t mmio = mmio_dirty_[w].exchange(0, std::memory_order_acq_rel);
+        if (!mmio) continue;
+        blocks[w] = (words >> w & 1 ? blocks[w] : 0) | mmio;
+        words |= 1ull << w;
       }
     }
     return words;
@@ -258,6 +259,7 @@ class CommandProcessor : public sys::GpuBackend {
   // The next dword as it is in memory (an Any360 record's words are in the host's byte order: d3d_records.h).
   uint32_t NextRaw(Reader& r) const;
   bool ExecutePacket(Reader& r, int depth);
+  bool ExecuteType0(Reader& r, uint32_t packet);
   bool ExecuteType3(Reader& r, uint32_t packet, int depth);
   // An indirect buffer run as INDIRECT_BUFFER runs it (`depth` the caller's).
   void RunIndirect(uint32_t address, uint32_t dwords, int depth);
@@ -397,7 +399,7 @@ class CommandProcessor : public sys::GpuBackend {
     dirty_[index >> 9] |= 1ull << ((index >> 3) & 63);
     dirty_words_ |= 1ull << (index >> 9);
   }
-  void MarkDirty(uint32_t first, uint32_t count) {
+  __attribute__((always_inline)) void MarkDirty(uint32_t first, uint32_t count) {
     if (!count) return;
     const uint32_t first_block = first >> 3, last_block = (first + count - 1) >> 3;
     if (first_block >> 6 == last_block >> 6) {

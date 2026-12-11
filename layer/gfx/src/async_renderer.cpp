@@ -132,8 +132,12 @@ void AsyncRenderer::SendRegisters() {
     // The file's last block runs past its end: what is beyond stays zero.
     const uint32_t first = runs[r][0] * kBlockWords, words = runs[r][1] * kBlockWords;
     const uint32_t copied = first >= reg::kRegisterCount ? 0 : std::min(words, reg::kRegisterCount - first);
-    std::memcpy(out, registers + first, size_t(copied) * 4);
-    if (copied < words) std::memset(out + size_t(copied) * 4, 0, size_t(words - copied) * 4);
+    if (copied == words && words <= 4 * kBlockWords) {
+      for (uint32_t b = 0; b < words; b += kBlockWords) std::memcpy(out + 4 * b, registers + first + b, 4 * kBlockWords);
+    } else {
+      std::memcpy(out, registers + first, size_t(copied) * 4);
+      if (copied < words) std::memset(out + size_t(copied) * 4, 0, size_t(words - copied) * 4);
+    }
     out += size_t(words) * 4;
   }
   Publish(at, Op::kRegisters, payload);
