@@ -1,0 +1,14 @@
+call                                          orig | abi before -> after (x) | direct before -> after (x) | bound | after/orig | verdict
+RtlFillMemoryUlong                             4.6 |  21.11 ->   6.70 (3.15x) |  21.38 ->   6.72 (3.18x) |  2.61 |   0.7x | open,open,open
+RtlCompareStringN                              6.1 |  32.93 ->   5.95 (5.53x) |  31.77 ->   5.51 (5.77x) |  2.41 |   1.0x | open,open,open
+RtlMultiByteToUnicodeN                         5.8 |  27.57 ->   7.25 (3.80x) |  26.79 ->   6.63 (4.04x) |  2.42 |   0.8x | open,open,open
+RtlUnicodeToMultiByteN                         7.2 |  30.04 ->   8.85 (3.39x) |  29.25 ->   8.24 (3.55x) |  2.41 |   0.8x | open,open,open
+RtlInitUnicodeString                          10.3 |  18.20 ->   4.83 (3.77x) |  18.20 ->   4.80 (3.79x) |  2.41 |   2.1x | open,open,open
+RtlTimeToTimeFields                           13.7 |  17.26 ->   8.44 (2.05x) |  16.89 ->   8.20 (2.06x) |  2.60 |   1.6x | open,open,open
+InterlockedPushEntrySList                      7.6 |   8.45 ->   7.17 (1.18x) |   8.65 ->   7.11 (1.22x) |  2.60 |   1.1x | open,open,open
+InterlockedPopEntrySList                       7.7 |   9.15 ->   8.47 (1.08x) |   9.15 ->   8.40 (1.09x) |  2.60 |   0.9x | open,open,open
+InterlockedFlushSList                          5.8 |   4.83 ->   5.03 (0.96x) |   4.83 ->   5.03 (0.96x) |  2.62 |   1.2x | open,open,open
+RtlInitializeCriticalSection                   4.2 |   3.43 ->   3.37 (1.02x) |   3.21 ->   3.18 (1.01x) |  2.58 |   1.2x | limit,limit,limit
+RtlInitializeCriticalSectionAndSpinCount       2.8 |   4.04 ->   4.14 (0.98x) |   3.23 ->   3.33 (0.97x) |  2.58 |   0.7x | open,open,open
+RtlComputeCrc32                              399.8 | 418.06 ->  17.38 (24.05x) | 399.42 ->  16.77 (23.82x) |  2.42 |  23.0x | open,open,open
+KeTlsGetValue                                  8.8 |   3.82 ->   3.84 (0.99x) |   2.81 ->   2.83 (0.99x) |  2.62 |   2.3x | open,open,open
