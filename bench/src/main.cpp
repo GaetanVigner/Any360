@@ -248,9 +248,9 @@ int main(int argc, char** argv) {
               s.usage.c_str(), s.cpu_pct > 0 ? s.fps / s.cpu_pct : 0, s.gpu_pct > 0 ? s.fps / s.gpu_pct : 0, s.private_mb,
               s.peak_private_mb, private_before);
   std::printf("any360_bench: ms a frame: title main %.3f, title render %.3f, command processor %.3f, renderer thread %.3f, "
-              "draws %.3f (textures %.3f: hash %.3f, load %.3f, staging %.3f; shaders %.3f, pipelines %.3f, guest memory %.3f, submit %.3f), resolves %.3f, swaps %.3f, GPU %.3f\n",
+              "draws %.3f (textures %.3f: hash %.3f, load %.3f, staging %.3f; shaders %.3f, pipelines %.3f, guest memory %.3f, submit %.3f), resolves %.3f, swaps %.3f, GPU %.3f; recording: indices %.3f (%.0f bytes, %.0f draws); guest memory into video memory: pages %.3f, staging %.3f (%.0f bytes)\n",
               result.main_ms, result.render_ms, s.cp_ms, s.renderer_thread_ms, s.draws_ms, s.textures_ms, s.texture_hash_ms, s.texture_load_ms, s.texture_staging_ms, s.shaders_ms,
-              s.pipelines_ms, s.memory_ms, s.submit_ms, s.resolves_ms, s.swaps_ms, s.gpu_ms);
+              s.pipelines_ms, s.memory_ms, s.submit_ms, s.resolves_ms, s.swaps_ms, s.gpu_ms, s.indices_ms, s.index_bytes, s.index_draws, s.upload_pages_ms, s.upload_staging_ms, s.upload_bytes);
   std::printf("any360_bench: a frame: %.0f draws, %.1f resolves, %.2f texture uploads, %.2f pipelines, %.0f system calls, %.1f watched "
               "writes (and %.1f ranges the layer told before writing), %.0f PM4 dwords, %.1f host allocations (%.0f bytes); %llu audio frames, %llu vertical blanks, %llu draws failed\n",
               s.draws, s.resolves, s.texture_uploads, s.pipelines, result.kernel_calls, double(result.write_faults) / n, double(result.layer_writes) / n,
