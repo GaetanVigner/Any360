@@ -63,20 +63,29 @@ void ConvertTail(const GuestIndices& in, Swap swap, uint32_t first, uint32_t cou
 // 16 bytes at a time: a byte shuffle for the order, then with reset on, a compare whose all-ones lanes are the host's
 // reset index (OR). Stores whole 16-byte groups in order (write-combined memory takes them without stalls).
 template <Swap kSwap, bool kIndex32, bool kRestart>
+ANY360_SSSE3 inline void ConvertGroup(const uint8_t* src, uint8_t* dst, __m128i order, __m128i reset_lanes) {
+  __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(src));
+  if constexpr (kSwap != Swap::kNone) v = _mm_shuffle_epi8(v, order);
+  if constexpr (kRestart) {
+    v = _mm_or_si128(v, kIndex32 ? _mm_cmpeq_epi32(v, reset_lanes) : _mm_cmpeq_epi16(v, reset_lanes));
+  }
+  _mm_storeu_si128(reinterpret_cast<__m128i*>(dst), v);
+}
+
+template <Swap kSwap, bool kIndex32, bool kRestart>
 ANY360_SSSE3 uint32_t ConvertGroups(const uint8_t* src, uint8_t* dst, uint32_t bytes, uint32_t reset) {
   const __m128i order = kSwap == Swap::kBytesIn16   ? _mm_setr_epi8(1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14)
                         : kSwap == Swap::kBytesIn32 ? _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12)
                                                     : _mm_setr_epi8(2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13);
   const __m128i reset_lanes = kIndex32 ? _mm_set1_epi32(int(reset)) : _mm_set1_epi16(short(reset));
   uint32_t at = 0;
-  for (; at + 16 <= bytes; at += 16) {
-    __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(src + at));
-    if constexpr (kSwap != Swap::kNone) v = _mm_shuffle_epi8(v, order);
-    if constexpr (kRestart) {
-      v = _mm_or_si128(v, kIndex32 ? _mm_cmpeq_epi32(v, reset_lanes) : _mm_cmpeq_epi16(v, reset_lanes));
-    }
-    _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + at), v);
+  for (; at + 64 <= bytes; at += 64) {
+    ConvertGroup<kSwap, kIndex32, kRestart>(src + at, dst + at, order, reset_lanes);
+    ConvertGroup<kSwap, kIndex32, kRestart>(src + at + 16, dst + at + 16, order, reset_lanes);
+    ConvertGroup<kSwap, kIndex32, kRestart>(src + at + 32, dst + at + 32, order, reset_lanes);
+    ConvertGroup<kSwap, kIndex32, kRestart>(src + at + 48, dst + at + 48, order, reset_lanes);
   }
+  for (; at + 16 <= bytes; at += 16) ConvertGroup<kSwap, kIndex32, kRestart>(src + at, dst + at, order, reset_lanes);
   return at;
 }
 
