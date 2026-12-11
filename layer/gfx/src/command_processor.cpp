@@ -489,7 +489,7 @@ bool CommandProcessor::Wait(uint32_t wait_info, uint32_t poll, uint32_t referenc
   }
 }
 
-uint32_t CommandProcessor::Next(Reader& r) const {
+inline __attribute__((always_inline)) uint32_t CommandProcessor::Next(Reader& r) const {
   // The offset stays below twice the capacity (a reader starts inside it and reads at most all of it): no division.
   const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
   const uint32_t value = std::byteswap(*reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at)));
@@ -498,7 +498,7 @@ uint32_t CommandProcessor::Next(Reader& r) const {
   return value;
 }
 
-uint32_t CommandProcessor::NextRaw(Reader& r) const {
+inline __attribute__((always_inline)) uint32_t CommandProcessor::NextRaw(Reader& r) const {
   const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
   const uint32_t value = *reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at));
   ++r.offset;
@@ -606,33 +606,36 @@ void CommandProcessor::ExecuteIndirect(uint32_t address, uint32_t dwords) {
   }
 }
 
+__attribute__((noinline)) bool CommandProcessor::ExecuteType0(Reader& r, uint32_t packet) {
+  // Consecutive registers from `first`, or every value to the one register.
+  const uint32_t count = ((packet >> 16) & 0x3FFF) + 1, first = packet & 0x7FFF;
+  const bool one_register = packet & 0x8000;
+  if (count > r.remaining) return false;
+  const bool timing = Diagnosing();
+  const uint64_t start = timing ? __rdtsc() : 0;
+  // A run of registers none of which the command processor acts on, not wrapping the ring: copied at once.
+  const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
+  if (!one_register && at + count <= r.capacity && PlainRun(first, count)) {
+    SwapWords(registers_.data() + first, reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at)), count);
+    MarkDirty(first, count);
+    CountSwapped(g_swapped.registers, 4 * uint64_t(count));
+    r.offset += count;
+    r.remaining -= count;
+    if (timing) AddTicks(128, __rdtsc() - start);
+    return true;
+  }
+  for (uint32_t i = 0; i < count; ++i) SetRegister(one_register ? first : first + i, Next(r));
+  CountSwapped(g_swapped.registers, 4 * uint64_t(count));
+  if (timing) AddTicks(128, __rdtsc() - start);
+  return true;
+}
+
 bool CommandProcessor::ExecutePacket(Reader& r, int depth) {
   const uint32_t packet = Next(r);
   if (packet == 0) return true;  // a zero dword is padding, not a type-0 write of register 0
   switch (packet >> 30) {
-    case 0: {
-      // Consecutive registers from `first`, or every value to the one register.
-      const uint32_t count = ((packet >> 16) & 0x3FFF) + 1, first = packet & 0x7FFF;
-      const bool one_register = packet & 0x8000;
-      if (count > r.remaining) return false;
-      const bool timing = Diagnosing();
-      const uint64_t start = timing ? __rdtsc() : 0;
-      // A run of registers none of which the command processor acts on, not wrapping the ring: copied at once.
-      const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
-      if (!one_register && at + count <= r.capacity && PlainRun(first, count)) {
-        SwapWords(registers_.data() + first, reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at)), count);
-        MarkDirty(first, count);
-        CountSwapped(g_swapped.registers, 4 * uint64_t(count));
-        r.offset += count;
-        r.remaining -= count;
-        if (timing) AddTicks(128, __rdtsc() - start);
-        return true;
-      }
-      for (uint32_t i = 0; i < count; ++i) SetRegister(one_register ? first : first + i, Next(r));
-      CountSwapped(g_swapped.registers, 4 * uint64_t(count));
-      if (timing) AddTicks(128, __rdtsc() - start);
-      return true;
-    }
+    case 0:
+      return ExecuteType0(r, packet);
     case 1: {
       if (r.remaining < 2) return false;  // the reference reads past the end; this stops instead
       const uint32_t first = Next(r), second = Next(r);

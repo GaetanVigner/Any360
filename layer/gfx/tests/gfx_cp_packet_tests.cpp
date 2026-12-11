@@ -3,7 +3,9 @@
 //
 //   gfx_cp_packet_tests                  the model test (synchronous and through the asynchronous renderer), the
 //                                        captures named by ANY360_CP_CAPTURES (';'-separated) if any, a short bench
-//   gfx_cp_packet_tests --bench [--repeat N]  the micro-benches, longer (N times: for a sampling profiler)
+//   gfx_cp_packet_tests --bench [--repeat N] [--case TEXT] [--timers off|on]  the micro-benches, longer (N times:
+//                                        for a sampling profiler; only the cases whose name holds TEXT; only the
+//                                        timers off or on)
 //   gfx_cp_packet_tests --digest CAPTURE [--write FILE | --expect FILE]
 //                                        a digest of every draw, copy and swap of a capture (the whole register file,
 //                                        the draw, both shaders' microcode), synchronous and asynchronous; written to
@@ -752,7 +754,7 @@ struct BenchRow {
   uint32_t dwords = 0;           // dwords a packet
 };
 
-void Benches(bool long_run) {
+void Benches(bool long_run, const std::string& only_case = "", const std::string& timers = "") {
   const uint32_t passes = long_run ? 9 : 3, target_dwords = long_run ? 600000 : 120000;
   auto b = std::make_unique<Bench>();
   CommandProcessor cp(b->memory.data());
@@ -761,6 +763,7 @@ void Benches(bool long_run) {
   for (uint32_t i = 0; i < 0x4000; ++i) SetBigAt(b->memory, Bench::kShaders + 4 * i, 0x10000u * (i % 7) + i);
   std::vector<BenchRow> rows;
   auto run = [&](const char* name, uint32_t dwords_per_packet, auto&& put_one, bool with_async) {
+    if (!only_case.empty() && std::string(name).find(only_case) == std::string::npos) return;
     b->Begin();
     while (b->ib.size() + dwords_per_packet < target_dwords) put_one(*b, b->packets), ++b->packets;
     const uint32_t repeat = 4;
@@ -770,9 +773,9 @@ void Benches(bool long_run) {
     cp.SetRenderer(with_async ? static_cast<Renderer*>(async.get()) : &null_target);
     const bool saved = g_diagnostics.load();
     g_diagnostics = false;
-    row.ns_off = Time(*b, cp, passes, repeat, async.get());
+    if (timers != "on") row.ns_off = Time(*b, cp, passes, repeat, async.get());
     g_diagnostics = true;
-    row.ns_on = Time(*b, cp, passes, repeat, async.get());
+    if (timers != "off") row.ns_on = Time(*b, cp, passes, repeat, async.get());
     g_diagnostics = saved;
     cp.SetRenderer(nullptr);
     async.reset();
@@ -921,6 +924,7 @@ int main(int argc, char** argv) {
   std::string digest, write, expect, profile;
   bool long_bench = false, only = false;
   uint32_t repeat = 1;
+  std::string only_case, timers;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     if (a == "--bench") long_bench = true, only = true;
@@ -929,10 +933,12 @@ int main(int argc, char** argv) {
     else if (a == "--expect" && i + 1 < argc) expect = argv[++i];
     else if (a == "--profile" && i + 1 < argc) profile = argv[++i], only = true;
     else if (a == "--repeat" && i + 1 < argc) repeat = uint32_t(std::strtoul(argv[++i], nullptr, 10));
+    else if (a == "--case" && i + 1 < argc) only_case = argv[++i];
+    else if (a == "--timers" && i + 1 < argc) timers = argv[++i];
   }
   if (!digest.empty()) CaptureDigests(digest, write, expect);
   if (!profile.empty()) Profile(profile);
-  for (uint32_t i = 0; long_bench && i < repeat; ++i) Benches(true);
+  for (uint32_t i = 0; long_bench && i < repeat; ++i) Benches(true, only_case, timers);
   if (!only) {
     for (uint32_t seed : {1u, 2u, 3u}) RunModel(false, seed, 400);
     for (uint32_t seed : {1u, 4u}) RunModel(true, seed, 400);
