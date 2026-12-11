@@ -97,6 +97,8 @@ bool NativeDraws();
 // the device's allocator words; TileListNotes: those blocks then and now, for a guest fault report.
 void CheckTileList(const any360::xdk::Memory& m, uint32_t device);
 void CheckTileListAgain(const char* where);
+// The same walk where the tile ops take the list (op 0x8B, `head` its physical address): logged once when broken.
+void CheckTileListWalk(const any360::xdk::Memory& m, uint32_t head);
 std::vector<std::string> TileListNotes();
 // With any360_d3d_check_tile_lists on: a native writer that leaves the cursor past the segment's limit (+52), logged
 // once a source line with the device's cursor words.
@@ -2875,6 +2877,7 @@ inline bool TileOps(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
       Call(ctx, base, rt.ring_submit, device, frame + 80, 1);
     }
     void Resources(uint32_t header, uint32_t list, bool flush) override {
+      if (!flush) CheckTileListWalk(m, list);
       Call(ctx, base, rt.tile_resources, header, list, flush ? 1 : 0);
     }
     void Wait(uint32_t state) override { Call(ctx, base, rt.tile_wait, state); }

@@ -61,9 +61,9 @@ struct TileListCheck {
   std::mutex mutex;
   const any360::xdk::Memory* m = nullptr;
   uint32_t device = 0, head = 0;
-  uint64_t ended = 0;
+  uint64_t ended = 0, walks = 0;
   std::vector<Block> blocks;
-  bool reported = false;
+  bool reported = false, walked = false, walk_reported = false;
 };
 TileListCheck g_tile_list;
 
@@ -128,6 +128,22 @@ void CheckTileList(const any360::xdk::Memory& m, uint32_t device) {
                  Describe(blocks));
   }
   g_tile_list.m = &m, g_tile_list.device = device, g_tile_list.head = head, g_tile_list.blocks = std::move(blocks);
+  g_tile_list.walked = false;
+}
+
+void CheckTileListWalk(const any360::xdk::Memory& m, uint32_t head) {
+  if (!REXCVAR_GET(any360_d3d_check_tile_lists)) return;
+  std::string why;
+  const std::vector<Block> now = WalkTileList(m, head, why);
+  std::lock_guard lock(g_tile_list.mutex);
+  ++g_tile_list.walks;
+  const bool last = g_tile_list.m && head == g_tile_list.head;
+  if (last) g_tile_list.walked = true;
+  if (why.empty() || g_tile_list.walk_reported) return;
+  g_tile_list.walk_reported = true;
+  REXLOG_ERROR("Any360 tile list: walk #{} of head {} broken ({}), last ended #{} head {}{}; at its end:{}; now:{}",
+               g_tile_list.walks, Hex(head), why, g_tile_list.ended, Hex(g_tile_list.head),
+               last ? " (this one)" : "", last ? Describe(g_tile_list.blocks) : std::string(" -"), Describe(now));
 }
 
 void CursorPastLimit(int line, uint32_t cursor, uint32_t limit, uint32_t room) {
@@ -144,7 +160,7 @@ void CursorPastLimit(int line, uint32_t cursor, uint32_t limit, uint32_t room) {
 void CheckTileListAgain(const char* where) {
   if (!REXCVAR_GET(any360_d3d_check_tile_lists)) return;
   std::lock_guard lock(g_tile_list.mutex);
-  if (!g_tile_list.m || g_tile_list.reported) return;
+  if (!g_tile_list.m || g_tile_list.reported || g_tile_list.walked) return;
   std::string why;
   const std::vector<Block> now = WalkTileList(*g_tile_list.m, g_tile_list.head, why);
   if (why.empty()) return;
