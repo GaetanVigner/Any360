@@ -345,6 +345,15 @@ launch (docs/perf/archive/2026-12-01-cpu-binding-1/, NOTES.md there for what the
   in `kExports` once a call site (any360/cpu/imports.h; `cpu_imports_tests`).
 - Indirect calls: `ANY360_CPU_CALL_INDIRECT` expands to the title's `REX_CALL_INDIRECT_FUNC`, its function table and
   fallback lookup, so a call reaches the bound translation or the recompiled function alike.
+- The function table's format is Any360's (`any360/sys/dispatch_table.h`): 4 bytes a 4-byte guest code slot, the host
+  function's offset from the module's anchor (a function in its own host image), 0 for none or out of 32-bit reach
+  (another module more than 2 GB away: the resolve path finds it in the dispatcher's map and never writes it back).
+  A module declares its anchor at load (`rex::memory::DeclareCompactFunctionTable`, from its generated init); one that
+  does not keeps 8-byte host pointers, so a runtime with the format serves regenerated and older titles alike. The
+  runtime writes every entry through `Memory::SetFunction`, overrides included (`host_dispatch_table_tests`: near, far,
+  near again and cleared at one address; `sys_dispatch_table_tests`: the format). Half the table: Crackdown 20.7 to
+  10.4 MB, Mirror's Edge 25.3 to 12.7 MB. A bctrl is otherwise a table load and an indirect call: its floor is the
+  call itself (perf/archive/2026-12-11-cpu-dispatch-compact, the limit proof).
 - Bind list: `tools/ppc_bind.py` translates a list of a title's functions (a file of addresses) with every callee
   outside the list called as the title's own `sub_<address>` (natives and bindings already in place keep running) and
   writes `extern "C" sub_<address>` overrides of the title's weak symbols, which its direct calls and its function
@@ -378,6 +387,7 @@ The results are in [perf/archive/2026-11-26-cpu-translator-slice1](perf/archive/
 [perf/archive/2026-12-01-cpu-vmx128-2](perf/archive/2026-12-01-cpu-vmx128-2/),
 [perf/archive/2026-12-01-cpu-extents](perf/archive/2026-12-01-cpu-extents/),
 [perf/archive/2026-12-02-cpu-extents-2](perf/archive/2026-12-02-cpu-extents-2/),
-[perf/archive/2026-12-03-cpu-open-tables](perf/archive/2026-12-03-cpu-open-tables/) and
+[perf/archive/2026-12-03-cpu-open-tables](perf/archive/2026-12-03-cpu-open-tables/),
+[perf/archive/2026-12-11-cpu-dispatch-compact](perf/archive/2026-12-11-cpu-dispatch-compact/) and
 [perf/archive/2026-12-02-cpu-reservation-sections](perf/archive/2026-12-02-cpu-reservation-sections/) (NOTES.md), and indexed in
 [perf/FUNCTIONS.md](perf/FUNCTIONS.md).

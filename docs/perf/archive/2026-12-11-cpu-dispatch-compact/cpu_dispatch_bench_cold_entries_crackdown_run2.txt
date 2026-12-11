@@ -1,0 +1,9 @@
+cpu_dispatch_bench: crackdown layout, code 0xA485F4 bytes, table 20.7 MB; 4.883 core cycles a ns
+cpu_dispatch_bench: targets = the title's 41219 function entries
+cpu_dispatch_bench: cold: a 192 MB read before each batch of 2048 calls, 256 alternating pairs
+cpu_dispatch_bench: 41219 distinct targets, target in a register
+cpu_dispatch_bench:   8-byte table  19.531 ns  95.37 cycles | 4-byte table  17.627 ns  86.08 cycles | 0 allocations  0 bytes a call
+cpu_dispatch_bench:   8-byte minus 4-byte, 256 pairs: median +1.904 ns (+9.8%), quartiles +1.611 .. +2.197 ns
+cpu_dispatch_bench: 41219 distinct targets, target read from a guest object's vtable
+cpu_dispatch_bench:   8-byte table  33.643 ns 164.28 cycles | 4-byte table  32.324 ns 157.84 cycles | 0 allocations  0 bytes a call
+cpu_dispatch_bench:   8-byte minus 4-byte, 256 pairs: median +1.270 ns (+3.8%), quartiles +0.684 .. +1.904 ns

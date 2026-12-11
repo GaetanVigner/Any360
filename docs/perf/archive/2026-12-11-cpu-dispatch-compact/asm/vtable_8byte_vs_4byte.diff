@@ -1,0 +1,46 @@
+2,3c2,3
+< 	mov	eax, dword ptr [r12 + 4*rdi]
+< 	add	eax, esi
+---
+> 	mov	eax, dword ptr [rsi + 4*rdi]
+> 	add	eax, ebp
+9,16c9,14
+< 	lea	rcx, [rdi + rbp]
+< 	mov	qword ptr [rsp + 72], rcx
+< 	mov	rcx, qword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+24]
+< 	mov	edx, eax
+< 	sub	edx, ecx
+< 	mov	r8d, dword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+40]
+< 	add	r8d, dword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+32]
+< 	cmp	edx, r8d
+---
+> 	lea	rcx, [rdi + r12]
+> 	mov	qword ptr [rsp + 104], rcx
+> 	sub	eax, dword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+24]
+> 	mov	ecx, dword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+40]
+> 	add	ecx, dword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+32]
+> 	cmp	eax, ecx
+18,24c16,24
+< 	mov	rdx, qword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+8]
+< 	add	rdx, r14
+< 	add	rdx, qword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+16]
+< 	mov	r8d, eax
+< 	sub	r8, rcx
+< 	mov	r8, qword ptr [rdx + 2*r8]
+< 	test	r8, r8
+---
+> 	mov	rcx, qword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+8]
+> 	add	rcx, r14
+> 	add	rcx, qword ptr [rip + "?g_layout@?A0x448E7A96@@3ULayout@?A0x448E7A96@@A"+16]
+> 	mov	eax, eax
+> 	movsxd	rcx, dword ptr [rax + rcx]
+> 
+> 	lea	rax, [rip + "?Anchor@?A0x448E7A96@@YAXAEAUCtx@?A0x448E7A96@@PEAE@Z"]
+> 
+> 	test	rcx, rcx
+25a26
+> 	add	rax, rcx
+28c29
+< 	call	r8
+---
+> 	call	rax

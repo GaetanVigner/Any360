@@ -1,0 +1,57 @@
+cpu_dispatch_bench: crackdown layout, code 0xA485F4 bytes, table 20.7 MB; 4.904 core cycles a ns
+cpu_dispatch_bench: 1 distinct target, target in a register
+cpu_dispatch_bench:   recompiled dispatch (= Any360's binding)     1.226 ns    6.01 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   compact table: 4-byte offset, same checks    1.236 ns    6.06 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   inline cache at the site, then dispatch      1.225 ns    6.01 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   table load + call, no checks                 1.230 ns    6.03 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   host pointer call (no table)                 1.018 ns    4.99 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   direct call (target known)                   1.010 ns    4.96 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench: 1 distinct target, target read from a guest object's vtable
+cpu_dispatch_bench:   recompiled dispatch (= Any360's binding)     1.449 ns    7.11 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   compact table: 4-byte offset, same checks    1.439 ns    7.06 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   inline cache at the site, then dispatch      1.262 ns    6.19 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   table load + call, no checks                 1.240 ns    6.08 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   host pointer call (no table)                 1.241 ns    6.09 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   direct call (target known)                   1.239 ns    6.08 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench: 16 distinct targets, target in a register
+cpu_dispatch_bench:   recompiled dispatch (= Any360's binding)     6.705 ns   32.88 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   compact table: 4-byte offset, same checks    6.227 ns   30.54 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   inline cache at the site, then dispatch      6.612 ns   32.43 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   table load + call, no checks                 5.860 ns   28.74 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   host pointer call (no table)                 5.279 ns   25.89 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   direct call (target known)                   1.023 ns    5.02 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench: 16 distinct targets, target read from a guest object's vtable
+cpu_dispatch_bench:   recompiled dispatch (= Any360's binding)     8.807 ns   43.19 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   compact table: 4-byte offset, same checks    8.855 ns   43.43 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   inline cache at the site, then dispatch      9.098 ns   44.62 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   table load + call, no checks                 8.576 ns   42.06 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   host pointer call (no table)                 5.806 ns   28.47 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   direct call (target known)                   1.242 ns    6.09 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench: 1024 distinct targets, target in a register
+cpu_dispatch_bench:   recompiled dispatch (= Any360's binding)     8.111 ns   39.78 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   compact table: 4-byte offset, same checks    7.540 ns   36.98 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   inline cache at the site, then dispatch      8.341 ns   40.91 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   table load + call, no checks                 7.529 ns   36.92 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   host pointer call (no table)                 5.477 ns   26.86 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   direct call (target known)                   1.021 ns    5.00 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench: 1024 distinct targets, target read from a guest object's vtable
+cpu_dispatch_bench:   recompiled dispatch (= Any360's binding)    11.023 ns   54.06 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   compact table: 4-byte offset, same checks   11.191 ns   54.89 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   inline cache at the site, then dispatch     11.724 ns   57.50 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   table load + call, no checks                11.025 ns   54.07 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   host pointer call (no table)                 5.992 ns   29.39 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   direct call (target known)                   1.269 ns    6.22 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench: 65536 distinct targets, target in a register
+cpu_dispatch_bench:   recompiled dispatch (= Any360's binding)     9.053 ns   44.40 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   compact table: 4-byte offset, same checks    8.541 ns   41.89 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   inline cache at the site, then dispatch      9.315 ns   45.68 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   table load + call, no checks                 8.221 ns   40.32 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   host pointer call (no table)                 5.537 ns   27.15 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   direct call (target known)                   1.029 ns    5.04 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench: 65536 distinct targets, target read from a guest object's vtable
+cpu_dispatch_bench:   recompiled dispatch (= Any360's binding)    12.837 ns   62.96 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   compact table: 4-byte offset, same checks   13.079 ns   64.14 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   inline cache at the site, then dispatch     14.081 ns   69.06 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   table load + call, no checks                12.652 ns   62.05 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   host pointer call (no table)                 6.145 ns   30.14 cycles  0 allocations  0 bytes a call
+cpu_dispatch_bench:   direct call (target known)                   1.573 ns    7.71 cycles  0 allocations  0 bytes a call

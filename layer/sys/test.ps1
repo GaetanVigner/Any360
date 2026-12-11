@@ -63,6 +63,8 @@ try {
     if ($LASTEXITCODE) { throw "sys_object_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_version_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "sys_version_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'sys_dispatch_table_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "sys_dispatch_table_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_processor_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "sys_processor_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'sys_input_tests.exe') | Out-Host
@@ -244,6 +246,13 @@ try {
     if ($LASTEXITCODE) { throw "host_abi_bench --check-pin failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_crypt_bench.exe') --check | Out-Host
     if ($LASTEXITCODE) { throw "host_crypt_bench --check failed ($LASTEXITCODE)" }
+    $dispatchTable = Join-Path $BuildDir 'host/rexglue/host_dispatch_table_tests.exe'
+    if (Test-Path $dispatchTable) {
+        & $dispatchTable | Out-Host
+        if ($LASTEXITCODE) { throw "host_dispatch_table_tests failed ($LASTEXITCODE)" }
+    } else {
+        Write-Host 'host_dispatch_table_tests: skipped (the reference runtime has no compact function table)'
+    }
     & (Join-Path $BuildDir 'host/rexglue/host_diagnostics_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "host_diagnostics_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_hotkeys_tests.exe') | Out-Host

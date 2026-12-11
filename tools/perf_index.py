@@ -15,6 +15,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   reference runtime's recompilation (the set's total a call of each function).
 - xdk_crt_limit_bench*.txt: a C runtime native against the title's recompiled code, with its lower bound (the
   larger of the call floor and the bandwidth floor, or for the math the chain's operation latencies);
+- cpu_dispatch_bench_*run*.txt: an indirect call (bctr / bctrl) through Any360's 4-byte table against the 8-byte one,
+  table in cache and out of it (cold pairs).
 - LIMITS.md: a function's lower bound (the 100x-or-limit rule, docs/perf/README.md): a table with the columns
   Function, Measure (as the function's row names it), Any360 (ns) (measured by the proof's own bench), Bound (ns) and
   Basis (which of the bandwidth, dependency chain, uops or call floor sets it). The latest folder wins, as for times.
@@ -197,7 +199,42 @@ def crypt_rows(path):
                 'versus_ns': number(versus_ns) or None}
 
 
-SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
+DISPATCH_TITLE = re.compile(r'^cpu_dispatch_bench: (\w+) layout')
+DISPATCH_CASE = re.compile(r'^cpu_dispatch_bench: (\d+) distinct targets?, (.+)$')
+DISPATCH_ROW = re.compile(rf'^cpu_dispatch_bench:\s+(.+?)\s+{NUMBER} ns\s+{NUMBER} cycles\s+{NUMBER} allocations\s+{NUMBER} bytes')
+DISPATCH_PAIR = re.compile(rf'^cpu_dispatch_bench:\s+8-byte table\s+{NUMBER} ns\s+{NUMBER} cycles \| 4-byte table\s+{NUMBER} ns\s+'
+                           rf'{NUMBER} cycles \| {NUMBER} allocations\s+{NUMBER} bytes')
+
+
+def dispatch_rows(path):
+    """cpu_dispatch_bench: an indirect call through the 4-byte table against the 8-byte one, table in cache (rows) or
+    out of it (cold pairs)."""
+    title, case, entries, rows = None, None, False, {}
+    for line in path.read_text(encoding='utf-8-sig', errors='replace').splitlines():
+        if m := DISPATCH_TITLE.match(line):
+            title = m.group(1)
+        elif line.startswith('cpu_dispatch_bench: targets = the title'):
+            entries = True
+        elif m := DISPATCH_CASE.match(line):
+            case = (m.group(1), 'vtable' if 'vtable' in m.group(2) else 'register')
+            rows = {}
+        elif case and (m := DISPATCH_PAIR.match(line)):
+            targets = "the title's entries" if entries else 'uniform'
+            yield ('Indirect call dispatch (bctr / bctrl)',
+                   f'{title}, {case[0]} targets ({targets}), {case[1]}, table from DRAM'), {
+                'ns': float(m.group(3)), 'bytes': float(m.group(6)), 'allocs': float(m.group(5)),
+                'versus': '8-byte table', 'versus_ns': float(m.group(1))}
+        elif case and (m := DISPATCH_ROW.match(line)):
+            rows[m.group(1)] = (float(m.group(2)), float(m.group(4)), float(m.group(5)))
+            wide = rows.get("recompiled dispatch (= Any360's binding)")
+            narrow = rows.get('compact table: 4-byte offset, same checks')
+            if wide and narrow and m.group(1).startswith('compact'):
+                yield ('Indirect call dispatch (bctr / bctrl)', f'{title}, {case[0]} targets, {case[1]}, table in cache'), {
+                    'ns': narrow[0], 'bytes': narrow[2], 'allocs': narrow[1], 'versus': '8-byte table',
+                    'versus_ns': wide[0]}
+
+
+SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows),
            ('sys_kernel_bench_run*.txt', bound_rows)]

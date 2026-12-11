@@ -1,0 +1,289 @@
+diff --git a/include/rex/system/xmemory.h b/include/rex/system/xmemory.h
+index 1bfa7e9..97922a9 100644
+--- a/include/rex/system/xmemory.h
++++ b/include/rex/system/xmemory.h
+@@ -556,6 +556,8 @@ class Memory {
+   // Returns false if guest_address is outside every registered module range.
+   bool SetFunction(uint32_t guest_address, PPCFunc* host_function);
+   bool HasAnyFunctionTable() const;
++  // The table's entry at guest_address: the host function the call site reaches without the resolve path, or null.
++  PPCFunc* TableFunction(uint32_t guest_address) const;
+ 
+  private:
+ #if REX_PLATFORM_MAC
+@@ -583,6 +585,7 @@ class Memory {
+     uint32_t code_base;
+     uint32_t code_size;
+     uint32_t thunk_reserve;
++    const void* anchor;  // compact table (4-byte entries relative to it); null: 8-byte host pointers
+   };
+   std::vector<FunctionTableEntry> function_tables_;
+   mutable std::mutex function_tables_mutex_;
+@@ -626,4 +629,10 @@ class Memory {
+       physical_memory_invalidation_callbacks_;
+ };
+ 
++// Compact function tables (Any360's format, any360/sys/dispatch_table.h): a recompiled module whose call sites read
++// 4-byte entries declares its anchor (a function in its own host image) before its table is set up; its generated
++// init does it at load. A module that does not keeps the 8-byte table.
++#define REX_COMPACT_FUNCTION_TABLE 1
++void DeclareCompactFunctionTable(uint32_t code_base, const void* anchor);
++
+ }  // namespace rex::memory
+diff --git a/resources/templates/codegen/_indirect_call.inja b/resources/templates/codegen/_indirect_call.inja
+index d4b1830..d55234b 100644
+--- a/resources/templates/codegen/_indirect_call.inja
++++ b/resources/templates/codegen/_indirect_call.inja
+@@ -1,12 +1,18 @@
+ //=============================================================================
+ // Indirect Call Dispatch
+ //
+-// REX_LOOKUP_FUNC indexes into the per-module dispatch table at
+-// IMAGE_BASE + IMAGE_SIZE. REX_CALL_INDIRECT_FUNC bounds-checks the target
+-// against the caller's [REX_CODE_BASE, REX_CODE_BASE + REX_CODE_SIZE +
+-// REX_THUNK_RESERVE_SIZE) range; out-of-bounds targets and in-bounds
+-// unregistered slots fall back to rex::runtime::ResolveIndirectFunction,
+-// which queries the global FunctionDispatcher across every loaded module.
++// The per-module dispatch table sits at IMAGE_BASE + IMAGE_SIZE.
++// REX_CALL_INDIRECT_FUNC bounds-checks the target against the caller's
++// [REX_CODE_BASE, REX_CODE_BASE + REX_CODE_SIZE + REX_THUNK_RESERVE_SIZE)
++// range; out-of-bounds targets and in-bounds slots with no usable entry fall
++// back to rex::runtime::ResolveIndirectFunction, which queries the global
++// FunctionDispatcher across every loaded module.
++//
++// With REX_COMPACT_DISPATCH (Any360's format, any360/sys/dispatch_table.h) an
++// entry is 4 bytes a 4-byte guest slot: the host function's offset from
++// PPCDispatchAnchor, 0 when there is none or it is out of 32-bit reach. The
++// module declares the anchor to the runtime at load (its init file). Without
++// it an entry is an 8-byte host pointer.
+ //=============================================================================
+ 
+ #ifdef REXGLUE_ENABLE_PROFILING
+@@ -16,6 +22,43 @@
+ #define REX_PROFILE_INDIRECT_DISPATCH()
+ #endif
+ 
++#ifdef REX_COMPACT_DISPATCH
++
++#if defined(_WIN32)
++PPCFunc PPCDispatchAnchor;
++#else
++__attribute__((visibility("hidden"))) PPCFunc PPCDispatchAnchor;
++#endif
++
++#define REX_COMPACT_ENTRY(x, y) \
++  (*(const int32_t*)(x + REX_IMAGE_BASE + REX_IMAGE_SIZE + u64(u32(y) - REX_CODE_BASE)))
++
++#define REX_LOOKUP_FUNC(x, y)                                                                   \
++  (REX_COMPACT_ENTRY(x, y) ? (PPCFunc*)((intptr_t)&PPCDispatchAnchor + REX_COMPACT_ENTRY(x, y)) \
++                           : (PPCFunc*)nullptr)
++
++#define REX_CALL_INDIRECT_FUNC(x)                                                          \
++  do {                                                                                     \
++    REX_PROFILE_INDIRECT_DISPATCH();                                                       \
++    uint32_t rex_indirect_target_ = (uint32_t)(x);                                         \
++    int32_t rex_indirect_entry_;                                                           \
++    if ((uint32_t)(rex_indirect_target_ - REX_CODE_BASE) <                                 \
++        REX_CODE_SIZE + REX_THUNK_RESERVE_SIZE) [[likely]] {                               \
++      rex_indirect_entry_ = REX_COMPACT_ENTRY(base, rex_indirect_target_);                 \
++    } else {                                                                               \
++      rex_indirect_entry_ = 0;                                                             \
++    }                                                                                      \
++    PPCFunc* rex_indirect_func_ =                                                          \
++        (PPCFunc*)((intptr_t)&PPCDispatchAnchor + rex_indirect_entry_);                    \
++    if (!rex_indirect_entry_) [[unlikely]] {                                               \
++      ctx.last_indirect_target = rex_indirect_target_;                                     \
++      rex_indirect_func_ = rex::runtime::ResolveIndirectFunction(rex_indirect_target_);    \
++    }                                                                                      \
++    rex_indirect_func_(ctx, base);                                                         \
++  } while (0)
++
++#else
++
+ #define REX_LOOKUP_FUNC(x, y) \
+   (*(PPCFunc**)(x + REX_IMAGE_BASE + REX_IMAGE_SIZE + (u64(u32(y) - REX_CODE_BASE) * 2)))
+ 
+@@ -36,3 +79,5 @@
+     }                                                                                      \
+     rex_indirect_func_(ctx, base);                                                         \
+   } while (0)
++
++#endif
+diff --git a/resources/templates/codegen/init_cpp.inja b/resources/templates/codegen/init_cpp.inja
+index 1be4759..a4c0455 100644
+--- a/resources/templates/codegen/init_cpp.inja
++++ b/resources/templates/codegen/init_cpp.inja
+@@ -3,6 +3,14 @@
+ 
+ #include "{{ project }}_init.h"
+ 
++#include <rex/system/xmemory.h>
++
++// The module's call sites read 4-byte table entries relative to this function (REX_COMPACT_DISPATCH): declared to
++// the runtime at load, before the module's table is set up.
++__attribute__((noinline)) void PPCDispatchAnchor(PPCContext&, uint8_t*) {}
++[[maybe_unused]] static const bool kPPCCompactDispatchDeclared = (rex::memory::DeclareCompactFunctionTable(
++    uint32_t(REX_CODE_BASE), reinterpret_cast<const void*>(&PPCDispatchAnchor)), true);
++
+ {% if has_dll_modules and not is_dll %}
+ void RegisterRecompiledModules(rex::system::KernelState*);
+ {% endif %}
+diff --git a/src/system/xmemory.cpp b/src/system/xmemory.cpp
+index 0745bed..10a0a3d 100644
+--- a/src/system/xmemory.cpp
++++ b/src/system/xmemory.cpp
+@@ -10,6 +10,8 @@
+  */
+ 
+ #include <algorithm>
++#include <atomic>
++#include <climits>
+ #include <cstddef>
+ #include <cstring>
+ #include <utility>
+@@ -932,16 +934,56 @@ bool Memory::Restore(stream::ByteStream* stream) {
+ // Recompiled Code Function Table
+ //=============================================================================
+ 
++namespace {
++
++// Anchors declared by modules whose call sites read 4-byte entries (DeclareCompactFunctionTable), by code base.
++std::mutex g_compact_anchors_mutex;
++std::vector<std::pair<uint32_t, const void*>> g_compact_anchors;
++
++const void* CompactAnchor(uint32_t code_base) {
++  std::lock_guard lock(g_compact_anchors_mutex);
++  for (const auto& [base, anchor] : g_compact_anchors) {
++    if (base == code_base) return anchor;
++  }
++  return nullptr;
++}
++
++uint32_t TableSize(uint32_t code_size, uint32_t thunk_reserve, const void* anchor) {
++  return anchor ? code_size + thunk_reserve : (code_size + thunk_reserve) * 2;
++}
++
++int32_t CompactEntry(PPCFunc* function, const void* anchor) {
++  if (!function) return 0;
++  const int64_t offset =
++      int64_t(reinterpret_cast<intptr_t>(function)) - int64_t(reinterpret_cast<intptr_t>(anchor));
++  if (offset < INT32_MIN || offset > INT32_MAX) return 0;
++  return int32_t(offset);
++}
++
++}  // namespace
++
++void DeclareCompactFunctionTable(uint32_t code_base, const void* anchor) {
++  std::lock_guard lock(g_compact_anchors_mutex);
++  for (auto& [base, declared] : g_compact_anchors) {
++    if (base == code_base) {
++      declared = anchor;
++      return;
++    }
++  }
++  g_compact_anchors.emplace_back(code_base, anchor);
++}
++
+ bool Memory::InitializeFunctionTable(uint32_t code_base, uint32_t code_size, uint32_t image_base,
+                                      uint32_t image_size) {
+   constexpr uint32_t kThunkReserveSize = runtime::FunctionDispatcher::kThunkReserveSize;
++  const void* anchor = CompactAnchor(code_base);
+   uint32_t table_base = image_base + image_size;
+-  uint32_t table_size = (code_size + kThunkReserveSize) * 2;
++  uint32_t table_size = TableSize(code_size, kThunkReserveSize, anchor);
+ 
+   REXSYS_DEBUG(
+       "Initializing function table at {:08X}, size {:08X} for code {:08X}-{:08X} "
+-      "(+{:08X} thunk reserve)",
+-      table_base, table_size, code_base, code_base + code_size, kThunkReserveSize);
++      "(+{:08X} thunk reserve), {}-byte entries",
++      table_base, table_size, code_base, code_base + code_size, kThunkReserveSize, anchor ? 4 : 8);
+ 
+   if (!heaps_.v80000000.AllocFixed(
+           table_base, table_size, 0x10000,
+@@ -959,6 +1001,7 @@ bool Memory::InitializeFunctionTable(uint32_t code_base, uint32_t code_size, uin
+       .code_base = code_base,
+       .code_size = code_size,
+       .thunk_reserve = kThunkReserveSize,
++      .anchor = anchor,
+   });
+ 
+   return true;
+@@ -978,7 +1021,7 @@ bool Memory::DestroyFunctionTable(uint32_t code_base) {
+       return false;
+     }
+     table_base = it->table_base;
+-    table_size = (it->code_size + it->thunk_reserve) * 2;
++    table_size = TableSize(it->code_size, it->thunk_reserve, it->anchor);
+     logged_code_base = it->code_base;
+     logged_code_size = it->code_size;
+     function_tables_.erase(it);
+@@ -993,13 +1036,16 @@ bool Memory::DestroyFunctionTable(uint32_t code_base) {
+ 
+ bool Memory::SetFunction(uint32_t guest_address, PPCFunc* host_function) {
+   uint32_t table_address = 0;
++  const void* anchor = nullptr;
+   {
+     std::lock_guard lock(function_tables_mutex_);
+     for (const auto& entry : function_tables_) {
+       uint32_t range_end = entry.code_base + entry.code_size + entry.thunk_reserve;
+       if (guest_address >= entry.code_base && guest_address < range_end) {
+-        uint64_t offset = (uint64_t(guest_address) - entry.code_base) * 2;
++        uint64_t offset = uint64_t(guest_address) - entry.code_base;
++        if (!entry.anchor) offset *= 2;
+         table_address = entry.table_base + uint32_t(offset);
++        anchor = entry.anchor;
+         break;
+       }
+     }
+@@ -1007,11 +1053,36 @@ bool Memory::SetFunction(uint32_t guest_address, PPCFunc* host_function) {
+   if (!table_address) {
+     return false;
+   }
+-  auto* slot = TranslateVirtual<PPCFunc**>(table_address);
+-  *slot = host_function;
++  if (anchor) {
++    const int32_t entry = CompactEntry(host_function, anchor);
++    if (host_function && !entry) {
++      static std::atomic<uint32_t> far_entries{0};
++      if (far_entries.fetch_add(1, std::memory_order_relaxed) < 8) {
++        REXSYS_INFO("Function table: {:08X} -> host {} out of the module anchor's 32-bit reach (resolve path)",
++                    guest_address, fmt::ptr(reinterpret_cast<const void*>(host_function)));
++      }
++    }
++    *TranslateVirtual<int32_t*>(table_address) = entry;
++  } else {
++    *TranslateVirtual<PPCFunc**>(table_address) = host_function;
++  }
+   return true;
+ }
+ 
++PPCFunc* Memory::TableFunction(uint32_t guest_address) const {
++  std::lock_guard lock(function_tables_mutex_);
++  for (const auto& entry : function_tables_) {
++    uint32_t range_end = entry.code_base + entry.code_size + entry.thunk_reserve;
++    if (guest_address < entry.code_base || guest_address >= range_end) continue;
++    uint64_t offset = uint64_t(guest_address) - entry.code_base;
++    if (!entry.anchor) return *TranslateVirtual<PPCFunc**>(entry.table_base + uint32_t(offset * 2));
++    const int32_t rel = *TranslateVirtual<int32_t*>(entry.table_base + uint32_t(offset));
++    if (!rel) return nullptr;
++    return reinterpret_cast<PPCFunc*>(reinterpret_cast<intptr_t>(entry.anchor) + rel);
++  }
++  return nullptr;
++}
++
+ bool Memory::HasAnyFunctionTable() const {
+   std::lock_guard lock(function_tables_mutex_);
+   return !function_tables_.empty();
+diff --git a/resources/templates/codegen/pch_h.inja b/resources/templates/codegen/pch_h.inja
+index 1c04f34..6fa3272 100644
+--- a/resources/templates/codegen/pch_h.inja
++++ b/resources/templates/codegen/pch_h.inja
+@@ -467,6 +467,7 @@ extern PPCFuncMapping PPCFuncMappings[];
+ 
+ #define REX_CALL_FUNC(x) x(ctx, base)
+ 
++#define REX_COMPACT_DISPATCH 1
+ {% include "codegen/_indirect_call.inja" %}
+ 
+ //=============================================================================

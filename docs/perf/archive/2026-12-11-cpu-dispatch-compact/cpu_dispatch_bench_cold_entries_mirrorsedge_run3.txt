@@ -1,0 +1,9 @@
+cpu_dispatch_bench: mirrorsedge layout, code 0xC96BCC bytes, table 25.3 MB; 4.894 core cycles a ns
+cpu_dispatch_bench: targets = the title's 53832 function entries
+cpu_dispatch_bench: cold: a 192 MB read before each batch of 2048 calls, 256 alternating pairs
+cpu_dispatch_bench: 53832 distinct targets, target in a register
+cpu_dispatch_bench:   8-byte table  19.873 ns  97.26 cycles | 4-byte table  18.311 ns  89.62 cycles | 0 allocations  0 bytes a call
+cpu_dispatch_bench:   8-byte minus 4-byte, 256 pairs: median +1.709 ns (+8.6%), quartiles +1.367 .. +1.953 ns
+cpu_dispatch_bench: 53832 distinct targets, target read from a guest object's vtable
+cpu_dispatch_bench:   8-byte table  35.889 ns 175.65 cycles | 4-byte table  34.424 ns 168.48 cycles | 0 allocations  0 bytes a call
+cpu_dispatch_bench:   8-byte minus 4-byte, 256 pairs: median +1.367 ns (+3.8%), quartiles +0.732 .. +1.855 ns

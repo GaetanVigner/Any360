@@ -1,0 +1,39 @@
+# TDU in-game A/B: 8-byte vs 4-byte table, same patched runtime (BUILDS.md)
+# lane AB, cores 0xFF, uncapped, --any360_gpu_scale=2 (1440p), 300 s a launch, order base,compact,compact,base,...
+# python tools/frame_lows.py tdu_runs.txt <logs> --after 185
+base: 5 launches
+  ab_tdu_base_run1.log: dip 1% low 62 FPS, slowest 25.6 ms, 4 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 89-91
+  ab_tdu_base_run2.log: dip 1% low 66 FPS, slowest 47.7 ms, 1 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 90-91
+  ab_tdu_base_run3.log: dip 1% low 68 FPS, slowest 15.7 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 90-91
+  ab_tdu_base_run4.log: dip 1% low 67 FPS, slowest 15.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 89-90
+  ab_tdu_base_run5.log: dip 1% low 65 FPS, slowest 15.8 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 87-89
+  steady (54 periods): FPS mean 89.6 (median 90.0, min 87.1), 10% low mean 84.0 (median 84.4, min 80.2), 1% low mean 70.9 (median 70.2, min 67.7); process private memory mean 4047 MB, max 4063 MB
+  usage: CPU% of a core mean 193 (median 193) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 24 (median 24); GPU% mean 79 (median 79); FPS per CPU% mean 0.46 (median 0.46); FPS per GPU% mean 1.14 (median 1.14)
+  dips (5): 1% low mean 65.7, slowest frame mean 24.1 ms, over 16.7 ms mean 1.0, texture loading mean 0.00 ms a frame
+compact: 5 launches
+  ab_tdu_compact_run1.log: dip 1% low 68 FPS, slowest 15.8 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 90-91
+  ab_tdu_compact_run2.log: dip 1% low 70 FPS, slowest 15.3 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 90-92
+  ab_tdu_compact_run3.log: dip 1% low 68 FPS, slowest 16.0 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 90-91
+  ab_tdu_compact_run4.log: dip 1% low 68 FPS, slowest 15.3 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 90-91
+  ab_tdu_compact_run5.log: dip 1% low 69 FPS, slowest 15.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 90-91
+  steady (51 periods): FPS mean 90.6 (median 90.6, min 89.6), 10% low mean 85.6 (median 85.7, min 84.2), 1% low mean 71.4 (median 71.6, min 67.9); process private memory mean 4045 MB, max 4054 MB
+  usage: CPU% of a core mean 193 (median 192) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 24 (median 24); GPU% mean 80 (median 80); FPS per CPU% mean 0.47 (median 0.47); FPS per GPU% mean 1.14 (median 1.14)
+  dips (5): 1% low mean 68.7, slowest frame mean 15.6 ms, over 16.7 ms mean 0.0, texture loading mean 0.00 ms a frame
+base against compact: steady fps z -6.11, p10 z -6.64, p1 z -1.86; dips 1% low z -2.09, slowest z +1.36
+base against compact: usage cpu z +0.49, gpu z -5.68, fps_per_cpu z -2.21, fps_per_gpu z +1.34
+
+# launch script lines (peak working set / private memory)
+tdu base run 1: exited early=False peak working set 1 879 MB, peak private 1 328 MB
+tdu compact run 1: exited early=False peak working set 1 864 MB, peak private 1 850 MB
+tdu compact run 2: exited early=False peak working set 1 857 MB, peak private 0 MB
+tdu base run 2: exited early=False peak working set 1 855 MB, peak private 0 MB
+tdu base run 3: exited early=False peak working set 1 873 MB, peak private 0 MB
+tdu compact run 3: exited early=False peak working set 1 847 MB, peak private 1 730 MB
+tdu compact run 4: exited early=False peak working set 1 849 MB, peak private 1 809 MB
+tdu base run 4: exited early=False peak working set 1 834 MB, peak private 0 MB
+tdu base run 5: exited early=False peak working set 1 835 MB, peak private 435 MB
+tdu compact run 5: exited early=False peak working set 1 486 MB, peak private 1 736 MB
+
+# load: start -> table init, table init -> next log line (tools: load_times.py)
+tdu base: 5 runs, start->table init median 272 ms, table init->next line median 48 ms (all: 99, 48, 47, 48, 47)
+tdu compact: 5 runs, start->table init median 287 ms, table init->next line median 49 ms (all: 106, 48, 49, 46, 74)

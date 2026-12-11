@@ -59,6 +59,11 @@ add_executable(sys_version_tests tests/sys_version_tests.cpp)
 target_link_libraries(sys_version_tests PRIVATE any360_sys)
 target_compile_options(sys_version_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_version_tests COMMAND sys_version_tests)
+# The compact indirect-call table's entry format (include/any360/sys/dispatch_table.h).
+add_executable(sys_dispatch_table_tests tests/sys_dispatch_table_tests.cpp)
+target_include_directories(sys_dispatch_table_tests PRIVATE include)
+target_compile_options(sys_dispatch_table_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_dispatch_table_tests COMMAND sys_dispatch_table_tests)
 # The console's six hardware threads on few host processors (include/any360/sys/processors.h): 4- and 2-processor hosts.
 add_executable(sys_processor_tests tests/sys_processor_tests.cpp)
 target_link_libraries(sys_processor_tests PRIVATE any360_sys)

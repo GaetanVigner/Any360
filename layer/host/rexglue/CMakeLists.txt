@@ -103,6 +103,20 @@ if(WIN32)
     target_compile_options(host_direct_calls_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_direct_calls_tests COMMAND host_direct_calls_tests)
     add_test(NAME host_direct_calls_tests_kept COMMAND host_direct_calls_tests kept)
+    # The compact indirect-call table (any360/sys/dispatch_table.h) as the runtime writes it, with overrides, near and
+    # far: built when the reference runtime has it.
+    file(STRINGS "${ANY360_REFERENCE_SDK}/include/rex/system/xmemory.h" _compact_table REGEX "define REX_COMPACT_FUNCTION_TABLE")
+    if(_compact_table)
+        add_executable(host_dispatch_table_tests tests/host_dispatch_table_tests.cpp)
+        target_link_libraries(host_dispatch_table_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+        target_compile_options(host_dispatch_table_tests PRIVATE -Wall -Wextra)
+        foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+            add_custom_command(TARGET host_dispatch_table_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                               "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_dispatch_table_tests>")
+        endforeach()
+        add_test(NAME host_dispatch_table_tests COMMAND host_dispatch_table_tests)
+    endif()
     # The guest-to-host call path's cost: the ABI floor, adapters, the title's overrides, the runtime's exports.
     add_executable(host_abi_bench tests/host_abi_bench.cpp)
     target_link_libraries(host_abi_bench PRIVATE any360_host_rexglue any360_cpu_bind "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"

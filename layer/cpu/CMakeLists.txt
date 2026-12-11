@@ -46,6 +46,11 @@ add_executable(cpu_reservation_bench tests/cpu_reservation_bench.cpp ${CPU_GENER
 target_include_directories(cpu_reservation_bench PRIVATE ${CPU_GENERATED} tests)
 target_link_libraries(cpu_reservation_bench PRIVATE any360_xdk)
 target_compile_options(cpu_reservation_bench PRIVATE ${CPU_TEST_OPTIONS})
+# cpu_dispatch_bench: indirect-call dispatch (bctrl / bctr through ctr) against a table-only, a host-pointer and a direct
+# call, on the titles' code layouts.
+add_executable(cpu_dispatch_bench tests/cpu_dispatch_bench.cpp)
+target_link_libraries(cpu_dispatch_bench PRIVATE any360_xdk)
+target_compile_options(cpu_dispatch_bench PRIVATE ${CPU_TEST_OPTIONS})
 # Binding (docs/CPU.md, "Binding"): a title's bind list of translated functions run in place of its recompiled ones.
 # any360_cpu_bind (the target) gives a title's bind file its headers: any360/cpu/rexglue_bind.h (the runtime hooks on
 # the title's runtime) and the import table (tools/cpu_imports.py). any360_cpu_bind(<target> TITLE <title> LIST
