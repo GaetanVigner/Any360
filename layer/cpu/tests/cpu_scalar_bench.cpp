@@ -1,11 +1,11 @@
 // The scalar instructions' benchmark: each floating-point instruction of tools/scalar_bench.py in blocks of N and of
 // 2N instructions, as ReXGlue's recompiler writes it (original), as Any360 translates it (built like the titles'
-// recompiled code, -msse4.1: the fused operations call the C runtime's fma), the same translation built for the host's
-// FMA unit (-mfma -ffp-contract=off), and the host's floor (the block's operations on host registers, built like the
-// titles' code; with the FMA unit for the fused operations). ns an instruction = (t(2N) - t(N)) / N, the call and its
-// setup cancelling out: a dependency chain (latency) and eight independent chains (throughput). Each sample is about
-// 10 ms of calls, N and 2N interleaved, the fastest of the runs kept. The thread runs on one logical processor (the
-// lowest of the mask given, 0x100 by default), its SMT sibling left idle.
+// recompiled code, -msse4.1: the fused operations call the C runtime's fma), the same translation built for the
+// host's FMA unit (target("fma"), -ffp-contract=off), and the host's floor (the block's operations on host registers,
+// built like the titles' code; with the FMA unit for the fused operations). ns an instruction = (t(2N) - t(N)) / N,
+// the call and its setup cancelling out: a dependency chain (latency) and eight independent chains (throughput). Each
+// sample is about 10 ms of calls, N and 2N interleaved, the fastest of the runs kept. The thread runs on one logical
+// processor (the lowest of the mask given, 0x100 by default), its SMT sibling left idle.
 //
 //   cpu_scalar_bench [runs] [processor mask]
 #include <algorithm>
@@ -100,7 +100,8 @@ int main(int argc, char** argv) {
   static PPCContext ctx;
   std::printf("cpu_scalar_bench: ns an instruction, (t(%d) - t(%d)) / %d, fastest of %u interleaved samples of ~10 ms; "
               "original = ReXGlue's statements, Any360 = the translation, both -msse4.1 on PPCContext; speed = "
-              "original / Any360; FMA3 = the translation built -mfma -ffp-contract=off; ceiling = original / floor\n",
+              "original / Any360; FMA3 = the translation built target(\"fma\") -ffp-contract=off; ceiling = "
+              "original / floor\n",
               2 * kCount, kCount, kCount, g_runs);
   std::printf("  %-28s | %9s | %9s %7s %7s | %8s | %9s %8s | %9s %8s\n", "call", "original", "Any360", "B/call",
               "allocs", "speed", "FMA3", "speed", "floor", "ceiling");

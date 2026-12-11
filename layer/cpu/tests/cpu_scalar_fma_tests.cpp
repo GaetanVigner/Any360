@@ -1,4 +1,4 @@
-// The fused operations' translation built for the host's FMA unit (-mfma -ffp-contract=off) against the same
+// The fused operations' translation built for the host's FMA unit (target("fma"), -ffp-contract=off) against the same
 // translation built like the titles' recompiled code (-msse4.1, the C runtime's fma, as ReXGlue's statements run):
 // each fused instruction alone (fmadd, fmsub, fnmadd, fnmsub and their single forms; tools/scalar_bench.py,
 // <name>_one: f1 = f1 * f2 +- f3), over every triple of a set of operands (zeros, denormals, the extremes, infinities,
@@ -153,10 +153,10 @@ int main() {
                           (unsigned long long)whole_fma.bits[1]);
           }
         }
-    std::printf("cpu_scalar_fma_tests: %-8s %zu cases: %d numbers differ, %d blocks of 64 differ, %d flags differ; %d NaN results, %d differ, "
-                "the ISA's NaN: C runtime %d, FMA unit %d\n",
-                op.c_str(), values.size() * values.size() * values.size(), numbers, blocks, flags, nans, nan_differ, crt_isa,
-                fma_isa);
+    std::printf("cpu_scalar_fma_tests: %-8s %zu cases: %d numbers differ, %d blocks of 64 differ, %d flags differ; "
+                "%d NaN results, %d differ, the ISA's NaN: C runtime %d, FMA unit %d\n",
+                op.c_str(), values.size() * values.size() * values.size(), numbers, blocks, flags, nans, nan_differ,
+                crt_isa, fma_isa);
     failures += numbers + blocks + flags;
   }
   std::printf("cpu_scalar_fma_tests: %d cases, %d differ in a number or the flags\n", cases, failures);

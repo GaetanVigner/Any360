@@ -54,7 +54,7 @@ if(ANY360_REFERENCE_SDK)
   target_compile_options(cpu_scalar_tables PRIVATE ${CPU_TEST_OPTIONS})
   set_source_files_properties(${CPU_GENERATED}/cpu_scalar_table_translated_fma.cpp
                               ${CPU_GENERATED}/cpu_scalar_table_floor_fma.cpp
-                              PROPERTIES COMPILE_OPTIONS "-mfma;-ffp-contract=off")
+                              PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
   add_executable(cpu_scalar_bench tests/cpu_scalar_bench.cpp)
   target_link_libraries(cpu_scalar_bench PRIVATE cpu_scalar_tables)
   target_compile_options(cpu_scalar_bench PRIVATE ${CPU_TEST_OPTIONS})
@@ -62,6 +62,12 @@ if(ANY360_REFERENCE_SDK)
   target_link_libraries(cpu_scalar_fma_tests PRIVATE cpu_scalar_tables)
   target_compile_options(cpu_scalar_fma_tests PRIVATE ${CPU_TEST_OPTIONS} -mxsave)
   add_test(NAME cpu_scalar_fma_tests COMMAND cpu_scalar_fma_tests)
+  # The FMA blocks are built target("fma") with internal linkage: no function with VEX code may be one the linker
+  # could keep for the baseline units.
+  get_filename_component(SCALAR_LLVM "${CMAKE_CXX_COMPILER}" DIRECTORY)
+  add_test(NAME cpu_scalar_vex_isolation
+           COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/check_vex_isolation.py --llvm ${SCALAR_LLVM}
+                   $<TARGET_OBJECTS:cpu_scalar_tables>)
 endif()
 add_test(NAME tools_cpu_e2e_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_cpu_e2e.py)
 

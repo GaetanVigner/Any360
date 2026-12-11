@@ -147,6 +147,10 @@ try {
     if (Test-Path $cpuScalarFma) {
         & $cpuScalarFma | Out-Host
         if ($LASTEXITCODE) { throw "cpu_scalar_fma_tests failed ($LASTEXITCODE)" }
+        # The FMA blocks' functions are local to their units (tools/check_vex_isolation.py).
+        & (Join-Path (Split-Path $cmake) 'ctest.exe') --test-dir $BuildDir -R '^cpu_scalar_vex_isolation$' --output-on-failure |
+            Select-String 'check_vex_isolation|tests passed|failed' | Out-Host
+        if ($LASTEXITCODE) { throw "cpu_scalar_vex_isolation failed ($LASTEXITCODE)" }
     }
     foreach ($cpuE2e in Get-ChildItem (Join-Path $BuildDir 'cpu') -Filter 'cpu_e2e_tests*.exe' -ErrorAction SilentlyContinue) {
         & $cpuE2e.FullName | Out-Host

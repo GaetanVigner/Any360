@@ -17,7 +17,7 @@ fcmpu, frsp, fcfid, fdivs, fsel, fctiwz/fctidz, fsqrts, the FPSCR/CR1 updates, t
 - Columns:
   - original: ReXGlue's statements.
   - Any360: the translation, both built with `-msse4.1` on `PPCContext` as titles build them.
-  - FMA3: the same translation built with `-mfma -ffp-contract=off`.
+  - FMA3: the same translation built with `-mfma -ffp-contract=off` (the archived runs; the blocks are now built `target("fma")`, see Hazards found).
   - floor: the block's operations on host locals (no `PPCContext`), each statement a single host operation.
 - Three runs are kept (`cpu_scalar_bench_run*.txt`). The table below gives their medians.
 - Chain rows vary up to about 20% between runs: the CPU boost clock drifts on a 3-cycle chain. Independent rows agree
@@ -120,10 +120,18 @@ cleared before and compared after (the host's side of the FPSCR exception bits).
 ## Hazards found
 
 - Inline functions of the same name in units built with different flags are merged by the linker (ODR). The first floor
-  run showed 1.07 ns on the FMA floor because the linker kept the SSE copy. Each table unit now has its own namespace
-  (`ANY360_FLOOR_NAMESPACE`).
-  - The same holds for `ppc_model.h` helpers and `PPCFPSCRRegister::disableFlushMode` in a title. A bind-time FMA
-    variant of translated code needs those with internal linkage, or `target("fma")` clones.
+  run showed 1.07 ns on the FMA floor because the linker kept the SSE copy. The opposite case is the dangerous one: on a
+  host without FMA, a baseline unit that calls the kept -mfma copy faults. The -mfma units also emitted their own copy
+  of the inline `ppc_model::detail::kHostHasFma` initializer.
+  - Fix: the FMA units are no longer built with `-mfma`. They pre-include every header the blocks use (built for the
+    baseline), then include the generated blocks under `#pragma clang attribute push(target("fma"))`. The blocks are
+    `static inline` (internal linkage). Only the generated functions carry FMA code, and none can be merged into a
+    baseline unit. The FMA build is unchanged: 1928 FMA instructions, ymm packing, no C runtime calls.
+  - Test: `cpu_scalar_vex_isolation` (ctest, in the suite) runs `tools/check_vex_isolation.py` over the tables' objects.
+    It fails if any function with VEX code is an external or COMDAT symbol. Before the fix: 126 external. After: 0
+    external, 140 local. The baseline units have no VEX instruction at all.
+  - A bind-time FMA variant of translated code in a title needs the same shape (target("fma") on the generated
+    functions only, internal linkage), checked by the same tool over the title's objects.
 - `-ffp-contract=off` is required on the FMA build. Without it the compiler fuses `a * c + b` written as two statements
   (fmul then fadd), which the guest rounds twice.
 
