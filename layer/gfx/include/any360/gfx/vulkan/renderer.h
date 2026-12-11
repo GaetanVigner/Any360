@@ -52,6 +52,7 @@
 #include <string>
 #include <vector>
 
+#include "any360/gfx/bytes_hash.h"
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/flat_key_map.h"
 #include "any360/gfx/vulkan/recipe_store.h"
@@ -113,6 +114,7 @@ struct RendererStats {
   uint32_t edram_depth_to_colour = 0;
   uint32_t edram_colour_clears_into_depth = 0;  // depth surfaces a colour clear over their EDRAM tiles set (ClearColourOverDepth)
   uint32_t edram_colour_clear_rects = 0;        // and the rectangles of them it cleared
+  uint64_t pipeline_lookups = 0;  // GetPipeline calls (draws that did not reuse the last draw's pipeline)
   uint32_t targets_reused = 0;  // draws that took the last draw's targets, scissor and pipeline as they were
   uint32_t extents_estimated = 0;  // draws without clipping whose rows came from their vertices (EstimateVertexMaxY)
   uint64_t ns_extents = 0;         // time running their vertex shaders on the CPU for it  // of them, depth words into a colour surface (SyncDepthIntoColour)
@@ -173,18 +175,7 @@ struct SurfaceKey {
   bool operator<(const SurfaceKey& o) const { return std::memcmp(this, &o, sizeof(*this)) < 0; }
   bool operator==(const SurfaceKey& o) const { return std::memcmp(this, &o, sizeof(*this)) == 0; }
 };
-// A hash over a key's bytes (keys without padding, compared with memcmp).
-struct BytesHash {
-  template <typename T>
-  size_t operator()(const T& key) const {
-    static_assert(sizeof(T) % 4 == 0);
-    uint32_t words[sizeof(T) / 4];
-    std::memcpy(words, &key, sizeof(T));
-    uint64_t h = 0xCBF29CE484222325ull;
-    for (uint32_t w : words) h = (h ^ w) * 0x100000001B3ull;
-    return size_t(h ^ (h >> 29));
-  }
-};
+// BytesHash (any360/gfx/bytes_hash.h): the maps' hash over a key's bytes.
 
 // The host format of a Xenos colour render target format, as the reference maps it (VK_FORMAT_UNDEFINED: unknown).
 VkFormat ColorTargetFormat(uint32_t color_format);

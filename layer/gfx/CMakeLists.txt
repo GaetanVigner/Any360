@@ -33,6 +33,12 @@ target_link_libraries(gfx_flat_key_map_tests PRIVATE any360_gfx)
 target_compile_options(gfx_flat_key_map_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_flat_key_map_tests COMMAND gfx_flat_key_map_tests)
 
+# The renderer maps' hash (bytes_hash.h): checks; --bench times the pipeline lookup's parts (gpu-functions row #11).
+add_executable(gfx_bytes_hash_tests tests/gfx_bytes_hash_tests.cpp)
+target_link_libraries(gfx_bytes_hash_tests PRIVATE any360_gfx)
+target_compile_options(gfx_bytes_hash_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_bytes_hash_tests COMMAND gfx_bytes_hash_tests)
+
 # Texture patches (texture_patches.h): the registry, the composed host image and its mips against reference models;
 # --bench times a 4x glyph page.
 add_executable(gfx_patch_tests tests/gfx_patch_tests.cpp)
