@@ -42,8 +42,9 @@ def vex_functions(objdump, obj):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--llvm', type=Path, required=True)
-    parser.add_argument('objects', type=Path, nargs='+')
+    parser.add_argument('objects', nargs='+', help='object files; a CMake list (a;b) counts as several')
     args = parser.parse_args()
+    args.objects = [Path(o) for arg in args.objects for o in arg.split(';') if o]
     nm, objdump = args.llvm / 'llvm-nm.exe', args.llvm / 'llvm-objdump.exe'
     if not nm.exists():
         nm, objdump = args.llvm / 'llvm-nm', args.llvm / 'llvm-objdump'
