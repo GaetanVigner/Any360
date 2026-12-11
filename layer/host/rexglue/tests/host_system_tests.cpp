@@ -241,10 +241,15 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   __imp__NtCreateEvent(call, base);
   const uint32_t runtime_unsignaled = Load32(base, out);
   CHECK(call.r3.u32 == 0 && !any360::sys::Objects().OwnsHandle(runtime_unsignaled));
-  call.r3.u64 = runtime_unsignaled;
-  call.r4.u64 = 0;
-  __imp__WaitForSingleObject(call, base);
-  CHECK(call.r3.u32 == 0x102);  // WAIT_TIMEOUT, from the runtime
+  // The runtime's WaitForSingleObject is a stub; its NtWaitForSingleObjectEx (same routing, objects group) answers.
+  const uint32_t zero_timeout = g_runtime->memory()->SystemHeapAlloc(8);
+  std::memset(base + zero_timeout, 0, 8);
+  call.r3.u64 = runtime_unsignaled;  // (handle, wait mode, alertable, timeout)
+  call.r4.u64 = 1;
+  call.r5.u64 = 0;
+  call.r6.u64 = zero_timeout;
+  __imp__NtWaitForSingleObjectEx(call, base);
+  CHECK(call.r3.u32 == 0x102);  // STATUS_TIMEOUT, from the runtime
   call.r3.u64 = runtime_unsignaled;
   __imp__NtClose(call, base);
   EnableSystemGroup(SysGroup::kFiles, true);
