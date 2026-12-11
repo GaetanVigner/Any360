@@ -3285,7 +3285,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     job.timing = kDrawTimings * current_ + batch().timing_used;
     batch().timing_slots.push_back(batch().timing_used);
     batch().timing_used += stamp_views;
-    batch().timing_keys.push_back({draw.pixel_shader ? draw.pixel_shader->hash : 0, draw.vertex_shader->hash});
+    batch().timing_keys.push_back({(draw.pixel_shader ? draw.pixel_shader->hash : 0) ^ (uint64_t(draw.registers[0x2001] & 0xFFF) << 48), draw.vertex_shader->hash});
     batch().timing_indices.push_back(draw.index_count);
   }
   job.index_type = VK_INDEX_TYPE_NONE_KHR;
