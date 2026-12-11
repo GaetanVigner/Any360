@@ -1,10 +1,10 @@
 {
-  "bench": "v2", "any360": "0.1.628 (ede8ba5)",
+  "bench": "v2", "any360": "0.1.659 (89085cce)",
   "scene": "xdk", "device": "NVIDIA GeForce RTX 5070 Ti", "frames": 1200, "objects": 2000,
-  "fps": 558.58, "median_ms": 1.7851, "p10_fps": 530.898, "p1_fps": 449.458, "slowest_ms": 2.6327,
-  "cpu_pct": 326.316, "cpu_allowed_pct": 81.5789, "cores": 4, "gpu_pct": 12.6782, "gpu_batches_pct": 11.8711, "private_mb": 1066.52, "peak_private_mb": 1066.52,
-  "ms": {"title_main": 1.10497, "title_render": 1.8122, "command_processor": 0.660621, "packets": "", "renderer_thread": 1.79139, "draws": 1.60961, "textures": 0.166136, "shaders": 5.42622e-05, "pipelines": 0.000225476, "guest_memory": 0, "submit": 0.272061, "resolves": 0.0348345, "swaps": 0.000254349, "gpu": 0.214668},
-  "per_frame": {"draws": 2483.76, "resolves": 2, "texture_uploads": 1.0157, "system_calls": 5187.12, "watched_writes": 63.9417, "host_allocations": 53.6971, "host_allocated_bytes": 11227.1, "occlusion_queries_timed": 0, "occlusion_queries_read": 0, "audio_callback_ms": 0.00896626, "occlusion_queries_answered_next_frame": 0},
+  "fps": 644.048, "median_ms": 1.5492, "p10_fps": 609.979, "p1_fps": 586.132, "slowest_ms": 2.2542,
+  "cpu_pct": 325.717, "cpu_allowed_pct": 81.4293, "cores": 4, "gpu_pct": 14.7914, "gpu_batches_pct": 13.6923, "private_mb": 1065.78, "peak_private_mb": 1065.78,
+  "ms": {"title_main": 1.11088, "title_render": 1.5749, "command_processor": 0.632783, "packets": "", "renderer_thread": 1.55354, "draws": 1.39511, "textures": 0.159353, "shaders": 7.93749e-05, "pipelines": 0.000191773, "guest_memory": 0, "submit": 0.296248, "resolves": 0.038419, "swaps": 0.00023855, "gpu": 0.215305},
+  "per_frame": {"draws": 2483.76, "resolves": 2, "texture_uploads": 1.0157, "system_calls": 3892.14, "watched_writes": 63.9517, "host_allocations": 52.6066, "host_allocated_bytes": 11157.6, "occlusion_queries_timed": 0, "occlusion_queries_read": 0, "audio_callback_ms": 0.010022, "occlusion_queries_answered_next_frame": 0},
   "occlusion_query_latency_ms": {"median": 0, "max": 0},
   "pm4_hash": "9ef04056384779e6", "audio_hash": "d690b21f714a3ae8"
 }

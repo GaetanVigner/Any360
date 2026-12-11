@@ -128,16 +128,23 @@ paths and is not `RecordJob`.
   in runs between untextured ones, so binding indices skip draws with none, give the CPU model's pixels with 0, 2
   and 4 threads, and the core stays within 256 B. `--bench`: the parts per draw, allocations, and the floors above.
 
-## Full bench (all scenes, alternating, --scale 2, uncapped; before = origin/main 0.1.628 build, after = this branch)
+## Full bench (all scenes, alternating, --scale 2, uncapped, `-Lane AB`; before = origin/main 89085cc build, after = this branch)
 
-Lane A: `--any360_cpu_affinity=0x0F00`, lock `-Cores 0x0F00`; 5 rounds, 10 for msaa, exports, xma, xdk and gpu (their
-1% lows looked lower after 5; at 10 each is within +-2.5% by mean and median, in opposite directions: xma -2.4% by
-mean, +4.6% by median; xdk +0.5% / -1.7%). Lane B: `--gpu Radeon --any360_cpu_affinity=0x5000`; 5 rounds, 10 for msaa and hdr. Tables:
-`fullbench-A.md`, `fullbench-B.md` (mean and median of runs); JSON per run in `fullbench-A/`, `fullbench-B/`.
+Both lanes in one lock per round (builds suspended), before/after order alternating by round. Lane A:
+`--any360_cpu_affinity=0x0F00`; 5 rounds, 10 for hdr, records, load and xdk (their lows were 2-4% lower after 5).
+Lane B: `--gpu Radeon --any360_cpu_affinity=0x5000`; 5 rounds. Tables: `fullbench-A.md`, `fullbench-B.md` (mean and
+median of runs, 1% low per run); JSON per run in `fullbench-A/`, `fullbench-B/`. The after build still had the no-zero
+line (555a849c), reverted as neutral since; the rest is the code that lands.
 
-Lows: city, jobs, kernel, load, records, stream, xdk and xma draw the same frame. Pooled (45 runs a variant on lane A),
-the 1% low's median is 474 -> 491 FPS (+3.7%) and the 10% low's 515 -> 527 (+2.4%). On lane B (40 runs) the 1% low's
-mean is 96.9 -> 96.9 FPS (each side 59-131: lane B's 1% lows are the GPU-bound frame's spikes, +-30% from run to
-run). Private memory: -12 to -14 MB on every scene (the tasks' smaller jobs).
+Lane A: avg FPS +0.5 to +6.3% on 10 of 13 scenes, the rest within -0.9%; the submit-heavy scenes gain most (city +6.3%,
+jobs +3.0%, kernel +2.8%, gpu +2.5%). Lows, 10 rounds on the four flagged scenes: by median every 1% and 10% low is
+within -2.7..+1.9% (hdr -1.1% / -1.1%, xdk -1.0% / -2.7%); by mean hdr's 1% low reads -8.9%, carried by rounds 8-10,
+where both sides had outlier runs (after 276/242/332, before 476/334/465; load before 362/374/369 in the same rounds).
+Pooled over the four scenes (40 runs a variant) the 1% low is 500.0 -> 498.7 FPS by mean, 535.5 -> 540.5 by median;
+over all 13 scenes x 5 rounds (65 runs), 447.2 -> 454.8 by mean, 504.4 -> 510.5 by median. No low moves outside the
+run-to-run spread (single 1% lows range 240-600 FPS within one scene). Lane B (GPU-bound, 96-100% GPU): every scene's
+avg FPS within +-1.3%, 1% lows within -1.6..+1.6% by mean (exports -3.8% by median, +-0.6% by mean: its 1% lows spread
+72-77), pooled 113.0 -> 113.0. CPU% within +-3% on both lanes; GPU% unchanged. Private memory: -8 to -17 MB on every
+scene on both lanes (the tasks' 256 B jobs).
 
 `reference-B-0xC000/`: the first lane B numbers, on one physical core with SMT (0xC000), kept as reference only.
