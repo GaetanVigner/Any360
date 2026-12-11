@@ -94,6 +94,14 @@ under it, 775 without, after 913e85c), so the sampled ms are upper bounds; count
 is GPU-bound on city and stream (GPU 100%): its CPU rows are costs, not limits. The stream scene's LZX decode (0.22 ms
 on lane A) and file reads are any360::sys, not this path. Raw files: docs/perf/archive/2026-12-10-data-path-inventory/.
 
+Lane B rebaselined 2026-12-11 on the small profile 0x5000 (logical cores 12 and 14, one per physical core; the 0xC000
+of the rows above is one SMT core and stays for reference only), same build 509f047: FPS city / stream / exports /
+exports-stream 170.8 / 171.6 / 84.5 / 100.8, 1% lows 133.6 / 136.2 / 66.8 / 74.7 (0xC000: 168.9 / 170.1 / 75.7 / 85.3,
+1% lows 133.0 / 136.9 / 66.8 / 75.3); memexport GPU other 0.776 / 0.913 ms on exports / exports-stream (0xC000: 0.790 /
+0.942); FinishMemExportLogs 0.010 / 0.020 ms (0xC000: 0.036 / 0.033); WriteBackTiled 0.002-0.008 ms (0xC000:
+0.010-0.023). Ranks unchanged. The stream scene's sample failed to load symbols; its FPS and counters stand. Raw files:
+small5-* in the same folder.
+
 Measured by opt1's inventory and listed here for opt2 (lane A, sampled):
 - Texture loads: `TiledOffset2D`, `TextureCache::LoadLevel`, `ShuffleBytes`, `TextureCache::View`: 0.21 / 0.18 / 0.19
   ms a frame (city / gpu / exports); renderer counter `textures` 0.13 / 0.16 / 0.24 ms.
