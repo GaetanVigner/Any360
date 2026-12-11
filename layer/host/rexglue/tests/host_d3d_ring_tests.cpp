@@ -2,7 +2,8 @@
 // SegmentClose, RingSubmit; docs/D3D.md D6 and D7). On Crackdown's layout each must leave what D6's version left when
 // its offsets were written into the code (kept below as it was); on The Simpsons Game's, what its runtime's own
 // functions leave (their models below, read line by line from sub_82457210, sub_824572F8, sub_82457B40 and
-// sub_82456E68). Random devices, cursors, flags, callbacks and pending counts; the runtime's callees are stand-ins that
+// sub_82456E68); the kick, BlockOnFence and BlockUntilIdle against sub_82457CC8, sub_824574B8 and sub_82458080; the
+// resource lock and unlock against sub_82441238, sub_82441470, sub_824418A0 and sub_824419A0. Random devices, cursors, flags, callbacks and pending counts; the runtime's callees are stand-ins that
 // log their arguments; the command processor a stand-in that logs the buffers handed to it. A declined call must leave
 // memory as it was.
 // Run: host_d3d_ring_tests
@@ -214,7 +215,7 @@ D3dLayout SimpsonsLayout() {
   l.segment_start = 14904, l.segment_word = 14896, l.segment_saved = 13224, l.tiled_recording = 13216;
   l.pending_segments = 11000, l.segment_chain = 13352, l.ring_write = 10952, l.capture_interface = 21508;
   l.ring_callback = 21648, l.segment_top = 14892, l.direct_scratch_mask = 2, l.no_segment_mask = 0x20;
-  l.top_round_mask = 0, l.segment_tag_mask = 0x81000000u;
+  l.top_round_mask = 0, l.segment_tag_mask = 0x81000000u, l.lock_thread = 10888, l.pending_range = 11816;
   return l;
 }
 
@@ -379,18 +380,408 @@ void TestUnknownFields() {
   }
 }
 
+// The kick, BlockOnFence and BlockUntilIdle (d3d_draw.h) against The Simpsons Game's sub_82457CC8, sub_824574B8 and
+// sub_82458080, read line by line. The runtime's callees are stand-ins that log their arguments and r1; the GPU's
+// done counter moves on in the wait's step and the kick as the test draws it.
+constexpr uint32_t kSwitch = 0x00700000u, kDone = kScratch + 0x800;
+std::mt19937_64 g_wait_rng;
+uint32_t g_pending_dwords = 0, g_pending_address = 0, g_allocated = 0, g_room = 0, g_close_cursor = 0;
+int g_steps = 0;
+void Log(uint64_t kind, const PPCContext& c) {
+  g_log.push_back({kind, c.r1.u64, c.r3.u64, c.r4.u64, c.r5.u64, c.r6.u64, c.r7.u64, c.r8.u64});
+}
+void PendingSegmentStandIn(PPCContext& c, uint8_t*) {
+  Log(10, c);
+  Put(c.r4.u32, g_pending_address), Put(c.r5.u32, g_pending_dwords);
+}
+void AllocateStandIn(PPCContext& c, uint8_t*) {
+  Log(11, c);
+  c.r3.u64 = g_allocated;
+}
+void SegmentCloseStandIn(PPCContext& c, uint8_t*) {
+  Log(12, c);
+  Put(c.r3.u32 + 48, g_close_cursor);
+  c.r3.u64 = 0x5555;
+}
+void BlockOnFenceStandIn(PPCContext& c, uint8_t*) {
+  Log(13, c);
+  Put(c.r3.u32 + 11000, 0);
+  c.r3.u64 = 0x6666;
+}
+void MakeRoomStandIn(PPCContext& c, uint8_t*) {
+  Log(14, c);
+  if (g_steps < 0) Put(kDone, Get(kDevice + 10908));
+  c.r3.u64 = g_room;
+}
+void WaitBeginStandIn(PPCContext& c, uint8_t*) {
+  Log(15, c);
+  Put(c.r3.u32, 0xABCD);
+}
+void WaitStepStandIn(PPCContext& c, uint8_t*) {
+  Log(16, c);
+  if (g_steps == 1000) {
+    c.r3.u64 = 0;
+    return;
+  }
+  if (g_steps-- <= 1) Put(kDone, Get(kDevice + 10908));
+  c.r3.u64 = 1;
+}
+void WaitEndStandIn(PPCContext& c, uint8_t*) {
+  Log(17, c);
+  c.r3.u64 = 0x7777;
+}
+
+namespace simpsons {
+void Kick(PPCContext& c, uint8_t* base) {
+  const draw::Runtime& rt = draw::g_runtime;
+  const uint32_t r31 = c.r3.u32;
+  c.r1.u64 -= 112;
+  if (Get(r31 + 13216) == 0 && !(Host(r31 + 10940)[0] & 0x80)) {
+    c.r3.u64 = r31, c.r4.u64 = c.r1.u32 + 84, c.r5.u64 = c.r1.u32 + 80;
+    rt.pending_segment(c, base);
+    const uint32_t r30 = Get(c.r1.u32 + 80);
+    if (r30) {
+      c.r3.u64 = r31, c.r4.u64 = 4, c.r5.u64 = 4;
+      rt.allocate(c, base);
+      if (c.r3.u32) {
+        c.r4.u64 = c.r3.u64, c.r8.u64 = r31 + 13352, c.r5.u64 = Get(c.r1.u32 + 84), c.r7.u64 = 0, c.r6.u64 = r30;
+        c.r3.u64 = r31;
+        rt.segment_submit(c, base);
+      }
+    }
+  }
+  c.r3.u64 = r31;
+  rt.segment_close(c, base);
+  if (!(Host(r31 + 10940)[0] & 0x80) && Get(kSwitch) != 0 && !(Host(r31 + 10941)[0] & 2)) {
+    c.r6.u64 = 0, c.r5.u64 = 0, c.r4.u64 = Get(r31 + 10908) - 2, c.r3.u64 = r31;
+    rt.block_on_fence(c, base);
+    Host(r31 + 10941)[0] |= 2;
+  }
+  c.r3.u64 = Get(r31 + 48);
+  c.r1.u64 += 112;
+}
+void BlockOnFence(PPCContext& c, uint8_t* base) {
+  const draw::Runtime& rt = draw::g_runtime;
+  const uint32_t r30 = c.r4.u32, r31 = c.r3.u32, r29 = c.r5.u32;
+  c.r1.u64 -= 144;
+  const auto behind = [&] {
+    const uint32_t r11 = Get(r31 + 10908);
+    return uint32_t(r11 - r30) < uint32_t(r11 - Get(Get(r31 + 10896)));
+  };
+  if (r30 != 0 && behind()) {
+    bool go = true;
+    if (r30 == Get(r31 + 10908)) {
+      if (Get(r31 + 13216) != 0) go = false;
+      else rt.make_room(c, base);
+    }
+    if (go && behind()) {
+      c.r5.u64 = r29, c.r4.u64 = r31, c.r3.u64 = c.r1.u32 + 80;
+      rt.wait_begin(c, base);
+      while (behind()) {
+        c.r3.u64 = c.r1.u32 + 80;
+        rt.wait_step(c, base);
+        if (c.r3.u32 == 0) break;
+      }
+      c.r3.u64 = c.r1.u32 + 80;
+      rt.wait_end(c, base);
+    }
+  }
+  c.r1.u64 += 144;
+}
+void BlockUntilIdle(PPCContext& c, uint8_t* base) {
+  const draw::Runtime& rt = draw::g_runtime;
+  const uint32_t r31 = c.r3.u32;
+  c.r1.u64 -= 96;
+  uint32_t r11 = Get(r31 + 48);
+  if (r11 > Get(r31 + 56)) {
+    rt.make_room(c, base);
+    r11 = c.r3.u32;
+  }
+  c.r6.u64 = 0, c.r5.u64 = 4, c.r3.u64 = r31;
+  Put(r11 + 4, 1480), Put(r11 + 8, 0x20000);
+  c.r4.u64 = Get(r31 + 10908);
+  Put(r31 + 48, r11 + 8);
+  rt.block_on_fence(c, base);
+  while (Get(r31 + 11000) != 0) {
+  }
+  c.r1.u64 += 96;
+}
+}  // namespace simpsons
+
+void TestWaits(uint64_t seed) {
+  const any360::xdk::Memory& m = hx::g_memory;
+  uint8_t* base = g_arena.data();
+  const D3dLayout l = SimpsonsLayout();
+  const uint32_t extent = any360::xdk::D3dRingExtent(l);
+  g_wait_rng.seed(seed);
+  std::mt19937_64& rng = g_wait_rng;
+  int taken[3] = {}, waited = 0;
+  for (int round = 0; round < 6000; ++round) {
+    RandomDevice(l, rng);
+    Put(kDevice + l.gpu_done_frame, kDone);
+    const uint32_t counter = uint32_t(rng());
+    Put(kDevice + l.segment_counter, counter);
+    Put(kDone, counter - uint32_t(rng() % 8));
+    Put(kSwitch, rng() % 2 ? uint32_t(rng()) : 0);
+    g_pending_dwords = rng() % 3 ? uint32_t(rng() % 500) : 0;
+    g_pending_address = uint32_t(rng());
+    g_allocated = rng() % 4 ? kBuffer + 4 * uint32_t(rng() % 0x4000) : 0;
+    g_room = kBuffer + 4 * uint32_t(rng() % 0x4000);
+    g_close_cursor = kBuffer + 4 * uint32_t(rng() % 0x4000);
+    const int steps = rng() % 4 == 0 ? 1000 : int(rng() % 5) - 1;
+    const std::vector<uint8_t> before = Snapshot();
+    PPCContext entry{};
+    entry.r1.u64 = kStack, entry.r3.u64 = kDevice;
+    for (int f = 0; f < 3; ++f) {
+      PPCContext e = entry;
+      if (f == 1) {
+        const uint32_t pick = uint32_t(rng() % 5);
+        e.r4.u64 = pick == 0 ? 0 : pick == 1 ? counter : counter - uint32_t(rng() % 10);
+        e.r5.u64 = uint32_t(rng());
+      }
+      const std::vector<uint8_t>& start = before;
+      g_steps = steps;
+      const Outcome model = Run(start, e, [&](PPCContext& c) {
+        (f == 0 ? simpsons::Kick : f == 1 ? simpsons::BlockOnFence : simpsons::BlockUntilIdle)(c, base);
+        return true;
+      });
+      g_steps = steps;
+      const Outcome native = Run(start, e, [&](PPCContext& c) {
+        return f == 0 ? draw::Kick(c, base, m, l, extent)
+               : f == 1 ? draw::BlockOnFence(c, base, m, l, extent)
+                        : draw::BlockUntilIdle(c, base, m, l, extent);
+      });
+      CHECK(native.taken);
+      if (!native.taken) continue;
+      ++taken[f];
+      for (const auto& call : model.log) waited += call[0] == 16;
+      CHECK(native.memory == model.memory);
+      CHECK(native.log == model.log);
+      CHECK(native.r1 == model.r1);
+      CHECK(native.r3 == model.r3);
+    }
+  }
+  std::printf("  simpsons  Kick %d  BlockOnFence %d  BlockUntilIdle %d taken, %d wait steps\n", taken[0], taken[1],
+              taken[2], waited);
+  CHECK(waited > 1000);
+  D3dLayout unknown = l;
+  unknown.ring_write = 0xFFFFFFFFu;
+  PPCContext c{};
+  c.r1.u64 = kStack, c.r3.u64 = kDevice, c.r4.u64 = 1;
+  const std::vector<uint8_t> before = Snapshot();
+  g_log.clear();
+  CHECK(!draw::Kick(c, base, m, unknown, any360::xdk::D3dRingExtent(unknown)));
+  CHECK(!draw::BlockOnFence(c, base, m, unknown, any360::xdk::D3dRingExtent(unknown)));
+  CHECK(!draw::BlockUntilIdle(c, base, m, unknown, any360::xdk::D3dRingExtent(unknown)));
+  CHECK(Snapshot() == before && g_log.empty());
+}
+
+// The resource lock and unlock (d3d_draw.h: ResourceLock, ResourceUnlock, VertexBufferLock, VertexBufferUnlock) against
+// The Simpsons Game's LockCpu sub_82441238 (its current thread sub_82432FF0 and range merge sub_82456768 inlined, as
+// they read), the unlock sub_82441470 and D3DVertexBuffer_Lock / _Unlock sub_824418A0 / sub_824419A0, read line by
+// line. The device through the title's slot (Runtime::device_slot), the current thread through r13; BlockOnFence and
+// the kick stand-ins log the registers they read.
+constexpr uint32_t kSlot = 0x00700100u, kThreadBlock = 0x00700200u, kResource = 0x00700800u, kHolder = 0x00700900u;
+void LockFenceStandIn(PPCContext& c, uint8_t*) { g_log.push_back({20, c.r1.u64, c.r3.u64, c.r4.u64, c.r5.u64, 0, 0, 0}); }
+void LockRoomStandIn(PPCContext& c, uint8_t*) {
+  g_log.push_back({21, c.r1.u64, c.r3.u64, 0, 0, 0, 0, 0});
+  c.r3.u64 = g_room;
+}
+
+namespace simpsons {
+uint32_t Device() { return Get(Get(kSlot)); }
+void LockCpu(PPCContext& c, uint8_t* base) {
+  const draw::Runtime& rt = draw::g_runtime;
+  const uint32_t r27 = c.r3.u32, r26 = c.r9.u32, r25 = c.r10.u32, r22 = c.r5.u32, r23 = c.r6.u32, r24 = c.r7.u32;
+  uint32_t r28 = c.r8.u32;
+  const uint32_t entry = c.r1.u32;
+  c.r1.u64 = entry - 176;
+  uint32_t r11 = Get(r27), r10 = r27;
+  if ((r11 & 15) == 4 && (r11 & 0x40000000u) && Get(r27 + 24)) r10 = Get(r27 + 24);
+  r11 = (r25 & 4112) ? Get(r10 + 12) : Get(r10 + 8);
+  if (r11) {
+    c.r5.u64 = c.r4.u64, c.r6.u64 = r27, c.r4.u64 = r11, c.r3.u64 = Device();
+    rt.block_on_fence(c, base);
+  }
+  if (!(r25 & 18)) {
+    const uint32_t r31 = Device();
+    const uint32_t r30 = Phys(r28), r29 = r30 + r26;
+    const uint32_t thread = Get(Get(c.r13.u32 + 256) + 332);
+    if (Get(r31 + 10888) != thread) {
+      uint8_t* p = Host(r31 + 11816);
+      const uint32_t high = std::max(r29, At32(p)), low = std::min(r30, At32(p + 4));
+      Set32(p, high), Set32(p + 4, low);
+    } else {
+      uint32_t r11c = Get(r31 + 48);
+      if (r11c > Get(r31 + 56)) {
+        c.r3.u64 = r31;
+        rt.make_room(c, base);
+        r11c = c.r3.u32;
+      }
+      const uint32_t r10b = r30 & 0xFFFFF000u, r9 = ((r29 + 4095) & 0xFFFFF000u) - r10b;
+      const uint32_t words[11] = {2609, Get(entry + 84), 0x00010A2Fu, r9, r10b, 0xC0043C00u, 3, 2609, 0, 0x80000000u, 8};
+      for (uint32_t w : words) Put(r11c += 4, w);
+      Put(r31 + 48, r11c);
+    }
+  }
+  const uint32_t r6 = r25 & 16;
+  if (r6 || (Get(r27) & 0x00200000u)) {
+    if (!(r25 & 1)) {
+      uint32_t off, slot;
+      if (r22 && r24) off = r28 - r24, slot = r27 + 24;
+      else off = r28 - r23, slot = r27 + 20;
+      const uint32_t now = Get(slot), first = off >> 7, last = (off + r26 + 127) >> 7;
+      const uint32_t hi = std::min(first, now >> 16), lo = std::max(last, now & 0xFFFF);
+      Put(slot, (hi << 16) | lo);
+    }
+    if (r6) r28 = Phys(r28) - 0x40000000u;
+  }
+  Put(r27, Get(r27) + 256);
+  c.r3.u64 = r28;
+  c.r1.u64 = entry;
+}
+void Unlock(PPCContext& c, uint8_t*) {
+  const uint32_t r31 = c.r3.u32, r29 = c.r5.u32;
+  uint32_t r11 = c.r4.u32;
+  const uint32_t old = Get(r31);
+  Put(r31, old - 256);
+  if ((old & 0xF00) != 0x100) return;
+  const auto range = [&](uint32_t slot, uint32_t address) {
+    const uint32_t lines = Get(r31 + slot);
+    if (lines == 0xFFFF0000u) return;
+    Put(r31 + slot, 0xFFFF0000u);
+    if (!(Get(r31) & 0x00200000u)) address = Phys(address) - 0x40000000u;
+    c.r4.u64 = ((lines & 0xFFFF) << 7) + address;
+    c.r3.u64 = ((lines >> 16) << 7) + address;
+  };
+  range(20, r11);
+  if (r29) range(24, r29);
+}
+void VertexBufferLock(PPCContext& c, uint8_t* base) {
+  const uint32_t entry = c.r1.u32;
+  c.r1.u64 = entry - 96;
+  c.r10.u64 = c.r6.u64;
+  const uint32_t r8 = Get(c.r3.u32 + 24) & ~3u, r9 = Get(c.r3.u32 + 28) & 0x03FFFFFCu;
+  Put(c.r1.u32 + 132, c.r5.u32);
+  c.r7.u64 = 0, c.r5.u64 = 0, c.r4.u64 = 10, c.r6.u64 = r8, c.r8.u64 = r8, c.r9.u64 = r9;
+  Put(c.r1.u32 + 84, 0x03000000u);
+  LockCpu(c, base);
+  c.r1.u64 = entry;
+}
+void VertexBufferUnlock(PPCContext& c, uint8_t* base) {
+  c.r11.u64 = Get(c.r3.u32 + 24);
+  c.r5.u64 = 0, c.r4.u64 = c.r11.u32 & ~3u;
+  Unlock(c, base);
+}
+}  // namespace simpsons
+
+void RandomLock(std::mt19937_64& rng, bool simpsons_ranges) {
+  Put(kSlot, kSlot + 16), Put(kSlot + 16, kDevice);
+  Put(kThreadBlock + 256, kThreadBlock + 64);
+  const uint32_t thread = uint32_t(rng() % 4);
+  Put(kThreadBlock + 64 + 332, thread);
+  Put(kDevice + 10888, rng() % 2 ? thread : uint32_t(rng() % 4));
+  uint32_t word = uint32_t(rng());
+  if (rng() % 3 == 0) word = (word & ~0x4000000Fu) | 0x40000004u;
+  Put(kResource, word);
+  Put(kResource + 24, rng() % 2 ? kHolder : 0);
+  if (simpsons_ranges && rng() % 2) Put(kResource + 24, rng() % 3 ? 0xFFFF0000u : uint32_t(rng()));
+  Put(kResource + 20, rng() % 3 ? 0xFFFF0000u : uint32_t(rng()));
+  Put(kResource + 28, uint32_t(rng()));
+  for (uint32_t h : {kResource, kHolder}) Put(h + 8, rng() % 2 ? uint32_t(rng()) : 0), Put(h + 12, rng() % 2 ? uint32_t(rng()) : 0);
+  const uint64_t range = rng();
+  std::memcpy(Host(kDevice + 11816), &range, 8);
+}
+
+void TestLocks(uint64_t seed) {
+  const any360::xdk::Memory& m = hx::g_memory;
+  uint8_t* base = g_arena.data();
+  const D3dLayout l = SimpsonsLayout();
+  const uint32_t extent = any360::xdk::D3dRingExtent(l);
+  draw::Runtime& rt = draw::g_runtime;
+  const draw::Runtime saved = rt;
+  rt.block_on_fence = &LockFenceStandIn, rt.make_room = &LockRoomStandIn, rt.device_slot = kSlot;
+  std::mt19937_64 rng(seed);
+  int taken[4] = {}, packets = 0, merges = 0, flushes = 0;
+  for (int round = 0; round < 6000; ++round) {
+    RandomDevice(l, rng);
+    const int f = round % 4;
+    RandomLock(rng, f >= 2);
+    g_room = kBuffer + 4 * uint32_t(rng() % 0x4000);
+    PPCContext e{};
+    e.r1.u64 = kStack, e.r13.u64 = kThreadBlock, e.r3.u64 = kResource;
+    const uint32_t head = 0x40000000u + 0x1000u * uint32_t(rng() % 0x1000), tail = head + 0x100000u;
+    if (f == 0) {
+      e.r4.u64 = uint32_t(rng()), e.r5.u64 = rng() % 2, e.r6.u64 = head, e.r7.u64 = rng() % 2 ? tail : 0;
+      e.r8.u64 = (e.r5.u32 && e.r7.u32 ? tail : head) + uint32_t(rng() % 0x8000);
+      e.r9.u64 = uint32_t(rng() % 0x10000);
+      e.r10.u64 = uint32_t(rng()) & 0x1013u;
+      Put(kStack + 84, uint32_t(rng()));
+    } else if (f == 1) {
+      Put(kResource, Get(kResource) & ~0x40000000u);
+      Put(kResource + 24, head | uint32_t(rng() % 4));
+      Put(kResource + 28, uint32_t(rng()));
+      e.r5.u64 = uint32_t(rng()), e.r6.u64 = uint32_t(rng()) & 0x1013u;
+    } else if (f == 2) {
+      e.r4.u64 = head, e.r5.u64 = rng() % 2 ? tail : 0;
+    } else {
+      Put(kResource + 24, head | uint32_t(rng() % 4));
+    }
+    if (f >= 2) Put(kResource, (Get(kResource) & ~0xF00u) | (rng() % 3 ? 0x100u : 0x200u));
+    const std::vector<uint8_t> before = Snapshot();
+    const Outcome model = Run(before, e, [&](PPCContext& c) {
+      (f == 0 ? simpsons::LockCpu : f == 1 ? simpsons::VertexBufferLock : f == 2 ? simpsons::Unlock
+                                                                                 : simpsons::VertexBufferUnlock)(c, base);
+      return true;
+    });
+    const Outcome native = Run(before, e, [&](PPCContext& c) {
+      return f == 0   ? draw::ResourceLock(c, base, m, l, extent, false)
+             : f == 1 ? draw::VertexBufferLock(c, base, m, l, extent, false)
+             : f == 2 ? draw::ResourceUnlock(c, m)
+                      : draw::VertexBufferUnlock(c, m);
+    });
+    CHECK(native.taken);
+    if (!native.taken) continue;
+    ++taken[f];
+    for (const auto& call : model.log) packets += call[0] == 21;
+    if (f == 0) merges += !(e.r10.u32 & 18) && At32(before.data() + 10888) != At32(before.data() + kThreadBlock - kRegion + 64 + 332);
+    if (f >= 2) flushes += model.r3 != kResource;
+    CHECK(native.memory == model.memory);
+    CHECK(native.log == model.log);
+    CHECK(native.r1 == model.r1);
+    CHECK(native.r3 == model.r3);
+  }
+  std::printf("  simpsons  LockCpu %d  VertexBuffer_Lock %d  unlock %d  VertexBuffer_Unlock %d taken; %d kicks, %d "
+              "merges, %d flushes\n",
+              taken[0], taken[1], taken[2], taken[3], packets, merges, flushes);
+  CHECK(merges > 100 && flushes > 100);
+  rt = saved;
+}
+
 }  // namespace
 
 int main() {
+  std::setvbuf(stdout, nullptr, _IONBF, 0);
   hx::g_memory.base = g_arena.data();
   hx::g_memory.physical_offset = 0;
   draw::g_runtime.segment_submit = &SegmentSubmitStandIn;
   draw::g_runtime.segment_room = &SegmentRoomStandIn;
   draw::g_runtime.ring_submit = &RingSubmitStandIn;
+  draw::g_runtime.pending_segment = &PendingSegmentStandIn;
+  draw::g_runtime.allocate = &AllocateStandIn;
+  draw::g_runtime.segment_close = &SegmentCloseStandIn;
+  draw::g_runtime.block_on_fence = &BlockOnFenceStandIn;
+  draw::g_runtime.make_room = &MakeRoomStandIn;
+  draw::g_runtime.wait_begin = &WaitBeginStandIn;
+  draw::g_runtime.wait_step = &WaitStepStandIn;
+  draw::g_runtime.wait_end = &WaitEndStandIn;
+  draw::g_runtime.kick_wait_switch = kSwitch;
   any360::sys::Graphics().SetBackend(&g_backend);
   TestSegments(D3dLayout{}, true, 1);
   TestSegments(SimpsonsLayout(), false, 2);
   TestUnknownFields();
+  TestWaits(3);
+  TestLocks(4);
   any360::sys::Graphics().SetBackend(nullptr);
   std::printf("host_d3d_ring_tests: %ld checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

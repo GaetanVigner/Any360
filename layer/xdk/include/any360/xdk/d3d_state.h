@@ -128,6 +128,10 @@ struct D3dLayout {
   uint32_t tiled_recording = 12944, pending_segments = 10872, segment_chain = 13000, ring_write = 10824;
   uint32_t capture_interface = 21156, ring_callback = 21296;
   uint32_t direct_scratch_mask = 4, no_segment_mask = 0x40, top_round_mask = 4095, segment_tag_mask = 0;
+  // The resource lock (ResourceLock / LockCpu): the thread that writes the command buffer (the lock writes its
+  // flush packets only on it) and the CPU-written range pending a flush (64 bits: high end, low start), merged
+  // from other threads.
+  uint32_t lock_thread = 10760, pending_range = 11544;
 };
 
 namespace detail {
@@ -256,10 +260,10 @@ inline uint32_t D3dRingExtent(const D3dLayout& l) {
   const uint32_t last = std::max({l.command_cursor, l.command_end, l.query_flags, l.tiling_flags, l.gpu_done_frame,
                                   l.segment_counter, l.segment_start, l.segment_word, l.segment_saved, l.tiled_recording,
                                   l.pending_segments, l.segment_chain, l.ring_write, l.capture_interface,
-                                  l.ring_callback, l.segment_top});
+                                  l.ring_callback, l.segment_top, l.lock_thread, l.pending_range});
   const uint32_t values = std::max({l.direct_scratch_mask, l.no_segment_mask, l.top_round_mask, l.segment_tag_mask});
   if (last == 0xFFFFFFFFu || values == 0xFFFFFFFFu) return 0;
-  return std::max(last, l.segment_saved + 4) + 4;
+  return std::max({last, l.segment_saved + 4, l.pending_range + 4}) + 4;
 }
 
 // SetRenderState_CullMode (sub_826AF8B8): PA_SU_SC_MODE_CNTL bits 0-2 from `value`; dirty 0x40.
