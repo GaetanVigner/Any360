@@ -132,6 +132,8 @@ try {
     if ($LASTEXITCODE) { throw "gfx_render_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_bind_bench.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_bind_bench failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_pipeline_bench.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_pipeline_bench failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_overlay_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_overlay_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_texture_watch_tests.exe') | Out-Host
@@ -186,7 +188,7 @@ try {
         $env:VK_INSTANCE_LAYERS = 'VK_LAYER_KHRONOS_validation'
         try {
             foreach ($gpu in $Gpus) {
-                foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
+                foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_pipeline_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
                     $test_args = @(); if ($gpu) { $test_args += $gpu }
                     $out = & (Join-Path $BuildDir "gfx/$test.exe") @test_args 2>&1 | ForEach-Object { "$_" }
                     if ($LASTEXITCODE) { $out | Out-Host; throw "$test failed under validation on '$gpu' ($LASTEXITCODE)" }

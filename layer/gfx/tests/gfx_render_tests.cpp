@@ -190,6 +190,7 @@ int main(int argc, char** argv) {
     else if (!std::strcmp(argv[i], "--capture") && i + 1 < argc) g_capture = argv[++i];
     else options.prefer = argv[i];
   }
+  options.pipeline_library = true;
   if (!device.Create(options)) {
     std::printf("gfx_render_tests: skipped (%s)\n", device.error().c_str());
     return 0;
@@ -5667,6 +5668,89 @@ int main(int argc, char** argv) {
     }
     std::filesystem::remove(cache, error);
     std::filesystem::remove(cache + ".recipes", error);
+  }
+
+  // Pipeline libraries (VK_EXT_graphics_pipeline_library). Pipelines A (depth less-or-equal, blend off), B (depth
+  // always, blend add) and C (depth always, blend off: each of its parts a library A or B made). Compiled whole, linked from libraries
+  // without their optimized pipelines, and linked then replaced by them: the same pixels. A and B make 6 libraries
+  // (their vertex input and pre-rasterization ones shared), C none. Asynchronously, C is linked at its draw from the
+  // libraries A and B left: no draw waits for it.
+  if (device.pipeline_library()) {
+    using Mode = vk::VulkanRenderer::PipelineLibraries;
+    auto draw = [&](Scene& w, char which) {
+      w.Vertices(0);
+      w.Reg(kRbDepthControl, which == 'A' ? 1u << 1 | 1u << 2 | 3u << 4 : 1u << 1 | 1u << 2 | 7u << 4);
+      w.Reg(kRbBlendControl0, which == 'B' ? 0x01010101u : 0x00010001u);
+      w.Color(which == 'A' ? 40 : 20, which == 'B' ? 30 : 90, 60, 255);
+      w.DrawAuto(kTriangleList, 3);
+    };
+    auto frame = [&](vk::VulkanRenderer& r, const char* draws) {
+      CommandProcessor c(g_memory);
+      c.SetRenderer(&r);
+      c.InitializeRingBuffer({}, kRing, 12);
+      Scene w{c};
+      CHECK(r.ClearColor(color0, black));
+      CHECK(r.ClearDepthStencil(depth, 1.0f, 0));
+      w.Defaults();
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      for (const char* d = draws; *d; ++d) draw(w, *d);
+      w.Run();
+      std::vector<uint8_t> bytes;
+      CHECK(r.ReadBack(color0, kSize, kSize, bytes));
+      return bytes;
+    };
+    std::vector<uint8_t> reference;
+    {
+      vk::VulkanRenderer r(device, g_memory, kMemory);
+      r.SetPipelineLibraries(Mode::kOff);
+      CHECK(r.Initialize());
+      reference = frame(r, "ABC");
+      CHECK(!r.pipeline_libraries() && r.stats().pipelines_linked == 0 && r.stats().pipelines == 3 && r.stats().failed == 0);
+    }
+    uint32_t libraries_ab = 0, libraries_c = 0;
+    {
+      vk::VulkanRenderer r(device, g_memory, kMemory);
+      r.SetPipelineLibraries(Mode::kFastOnly);
+      CHECK(r.Initialize());
+      CHECK(frame(r, "AB") != reference);
+      r.FinishOptimizedPipelines();
+      libraries_ab = r.stats().pipeline_libraries;
+      CHECK(frame(r, "ABC") == reference);
+      r.FinishOptimizedPipelines();
+      libraries_c = r.stats().pipeline_libraries - libraries_ab;
+      CHECK(r.pipeline_libraries() && r.stats().pipelines_linked == 3 && r.stats().pipelines == 3);
+      CHECK(r.stats().pipelines_optimized == 0 && libraries_ab == 6 && libraries_c == 0 && r.stats().failed == 0);
+    }
+    uint32_t optimized = 0;
+    {
+      vk::VulkanRenderer r(device, g_memory, kMemory);
+      CHECK(r.Initialize());
+      CHECK(frame(r, "ABC") == reference);
+      r.FinishOptimizedPipelines();
+      optimized = r.stats().pipelines_optimized;
+      CHECK(frame(r, "ABC") == reference);
+      CHECK(r.stats().pipelines_linked == 3 && optimized == 3 && r.stats().pipelines == 3 && r.stats().failed == 0);
+    }
+    uint32_t waits_c = 0, linked_c = 0;
+    {
+      vk::VulkanRenderer r(device, g_memory, kMemory);
+      r.SetAsyncPipelines(true);
+      CHECK(r.Initialize());
+      frame(r, "AB");
+      r.FinishOptimizedPipelines();
+      const uint32_t waits = r.stats().pipeline_waits, linked = r.stats().pipelines_linked;
+      CHECK(frame(r, "ABC") == reference);
+      waits_c = r.stats().pipeline_waits - waits, linked_c = r.stats().pipelines_linked - linked;
+      r.FinishOptimizedPipelines();
+      CHECK(waits_c == 0 && linked_c == 1 && r.stats().pipelines_optimized == 3 && r.stats().failed == 0);
+    }
+    std::printf("gfx_render_tests: pipeline libraries: A and B made %u libraries, C %u; linked, optimized and whole "
+                "pipelines draw the same; %u optimized in place of the linked; asynchronously C linked at its draw "
+                "(%u linked, %u draws waited)\n",
+                libraries_ab, libraries_c, optimized, linked_c, waits_c);
+  } else {
+    std::printf("gfx_render_tests: pipeline libraries: skipped (no VK_EXT_graphics_pipeline_library with fast linking)\n");
   }
 
   // Host MSAA samples pooled. A depth target drawn alone through a frame (a shadow map) goes back to one sample at the

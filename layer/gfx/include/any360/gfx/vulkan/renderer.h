@@ -117,6 +117,9 @@ struct RendererStats {
   uint64_t ns_extents = 0;         // time running their vertex shaders on the CPU for it  // of them, depth words into a colour surface (SyncDepthIntoColour)
   uint32_t pipeline_waits = 0;  // draws not drawn while their pipeline compiles (SetAsyncPipelines)
   uint32_t pipelines_warmed = 0;  // pipelines queued from the recipes of earlier runs (WarmUpPipelines)
+  uint32_t pipelines_linked = 0;     // pipelines linked from libraries (SetPipelineLibraries)
+  uint32_t pipelines_optimized = 0;  // linked pipelines replaced by their optimized pipeline
+  uint32_t pipeline_libraries = 0;   // libraries made (vertex input, pre-rasterization, fragment shader, output)
   uint32_t render_targets = 0;
   uint32_t texture_uploads = 0;
   uint32_t texture_gpu_copies = 0;  // textures copied from a resolve kept on the GPU
@@ -205,6 +208,14 @@ class VulkanRenderer : public gfx::Renderer {
   // Pipelines compiled on threads of their own: a draw waits a millisecond at most for its pipeline, then is not
   // drawn until it is ready (a frame or so without it rather than a stall of tens of milliseconds). Before Initialize.
   void SetAsyncPipelines(bool on) { async_pipelines_ = on; }
+  // With Device::pipeline_library(): a new pipeline is linked from libraries of its four parts, each made once for
+  // every pipeline that shares it, and drawn with at once; its optimized pipeline is compiled on the compiler threads
+  // and takes its place at a swap. kFastOnly keeps the linked pipelines (no optimized ones); kOff (and a device
+  // without Device::pipeline_library()) compiles each pipeline whole. ANY360_PIPELINE_LIBRARY=fast: kFastOnly.
+  // Before Initialize.
+  enum class PipelineLibraries { kOff, kOn, kFastOnly };
+  void SetPipelineLibraries(PipelineLibraries mode) { library_mode_ = mode; }
+  bool pipeline_libraries() const { return libraries_on_; }
   // Pipeline warm-up. Every pipeline a title draws with is kept as a recipe beside the pipeline cache
   // (<cache>.recipes: the shaders' microcode, their modifications and the render state, and whether the pass was
   // multisampled, but not the host MSAA or resolution of that run). The driver's cache only holds pipelines for the
@@ -222,6 +233,17 @@ class VulkanRenderer : public gfx::Renderer {
   size_t recipes_dropped() const { return recipes_.dropped(); }  // dropped from the store when it was read
   // Waits until every pipeline queued (by draws or the warm-up) is compiled and ready for the draws.
   void FinishPipelines();
+  // Waits until every linked pipeline's optimized pipeline is compiled, and puts them in place.
+  void FinishOptimizedPipelines();
+  // Benchmark: the pipelines of the recipes this run warms, made one after another on this thread with one sample:
+  // compiled whole, or with pipeline_libraries() their missing libraries made, then linked. Each one's time.
+  struct RecipeTiming {
+    uint64_t ns_libraries;   // its libraries not made yet
+    uint64_t ns_pipeline;    // the pipeline: compiled whole, or linked
+    uint32_t libraries_made;
+    bool made;
+  };
+  std::vector<RecipeTiming> TimeRecipes();
   ~VulkanRenderer() override;
 
   // The depth/stencil surfaces' host format: VK_FORMAT_UNDEFINED (the default) takes D24S8 where the device can attach
@@ -458,6 +480,14 @@ class VulkanRenderer : public gfx::Renderer {
   // The pipeline of a key; asynchronously, VK_NULL_HANDLE with `pending` set while it compiles.
   VkPipeline GetPipeline(const PipelineKey& key, bool& pending);
   VkPipeline CreatePipeline(const PipelineKey& key);  // any thread
+  // Library path: the part of a key a library depends on, the library of that part (made unless `make` is false:
+  // VK_NULL_HANDLE when it is not there yet), and the pipeline linked from the four (any thread).
+  enum LibraryPart : uint32_t { kVertexInput, kPreRasterization, kFragmentShader, kFragmentOutput, kLibraryParts };
+  static PipelineKey LibraryKey(const PipelineKey& key, uint32_t part);
+  VkPipeline Library(const PipelineKey& key, uint32_t part, bool make);
+  VkPipeline LinkPipeline(const PipelineKey& key, bool make);
+  void TakeOptimizedPipelines();  // the swap: optimized pipelines in place of the linked ones
+  bool RecipeKey(const PipelineRecipe& recipe, PipelineKey& key);  // its shaders translated; one sample
   // ANY360_PIPELINE_STATS=<file>: each pipeline's shaders as the driver compiled them, a line a pipeline (registers,
   // instructions, spills...), and with ANY360_PIPELINE_ISA=<dir> their internal representations (the GPU's assembly).
   void PipelineStats(const PipelineKey& key, VkPipeline pipeline);
@@ -613,6 +643,17 @@ class VulkanRenderer : public gfx::Renderer {
   std::mutex compile_mutex_;
   std::condition_variable compile_cv_, compiled_cv_;
   std::deque<PipelineKey> compile_queue_;
+  std::deque<PipelineKey> optimize_queue_;  // linked pipelines whose optimized pipeline is to compile (after compile_queue_)
+  std::vector<std::pair<PipelineKey, VkPipeline>> optimized_;  // compiled, taken at the next swap
+  std::atomic<uint32_t> optimized_ready_{0};
+  std::vector<VkPipeline> retired_pipelines_;  // linked pipelines replaced (command buffers may still hold them)
+  PipelineLibraries library_mode_ = PipelineLibraries::kOn;
+  bool libraries_on_ = false;
+  std::mutex library_mutex_;
+  std::unordered_map<PipelineKey, VkPipeline, BytesHash> libraries_[kLibraryParts];
+  uint32_t libraries_made_ = 0;  // library_mutex_
+  uint32_t linked_by_compilers_ = 0;  // compile_mutex_
+  uint32_t optimizing_ = 0;           // compile_mutex_: optimized pipelines compiling now
   std::set<PipelineKey> compiling_;
   std::vector<std::pair<PipelineKey, VkPipeline>> compiled_;
   uint32_t compiled_total_ = 0, compiled_saved_ = 0;

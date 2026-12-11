@@ -271,6 +271,9 @@ bool Device::Create(const DeviceOptions& options) {
   VkPhysicalDeviceFaultFeaturesEXT fault{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FAULT_FEATURES_EXT};
   VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR executables{
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR};
+  VkPhysicalDeviceGraphicsPipelineLibraryFeaturesEXT library{
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_FEATURES_EXT};
+  const char* library_env = std::getenv("ANY360_PIPELINE_LIBRARY");
   const char* stats_env = std::getenv("ANY360_PIPELINE_STATS");
   bool pipeline_stats = false;
   VkDeviceCreateInfo device_info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &enabled};
@@ -331,6 +334,25 @@ bool Device::Create(const DeviceOptions& options) {
           descriptor_buffer.pNext = enabled.pNext;
           enabled.pNext = &descriptor_buffer;
           descriptor_buffer_ = true;
+        }
+      }
+      if (std::strcmp(e.extensionName, VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME) == 0 &&
+          (options.pipeline_library || (library_env && (*library_env == '1' || std::strcmp(library_env, "fast") == 0)))) {
+        VkPhysicalDeviceGraphicsPipelineLibraryFeaturesEXT has{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_FEATURES_EXT};
+        VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &has};
+        fn_.vkGetPhysicalDeviceFeatures2(physical_, &features);
+        VkPhysicalDeviceGraphicsPipelineLibraryPropertiesEXT props{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_PROPERTIES_EXT};
+        VkPhysicalDeviceProperties2 props2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &props};
+        fn_.vkGetPhysicalDeviceProperties2(physical_, &props2);
+        if (has.graphicsPipelineLibrary && props.graphicsPipelineLibraryFastLinking) {
+          device_extensions.push_back(VK_KHR_PIPELINE_LIBRARY_EXTENSION_NAME);
+          device_extensions.push_back(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME);
+          library.graphicsPipelineLibrary = VK_TRUE;
+          library.pNext = enabled.pNext;
+          enabled.pNext = &library;
+          pipeline_library_ = true;
         }
       }
       if (std::strcmp(e.extensionName, VK_EXT_DEVICE_FAULT_EXTENSION_NAME) == 0) {
