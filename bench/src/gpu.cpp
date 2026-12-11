@@ -8,6 +8,7 @@
 #include <mutex>
 #include <vector>
 
+#include "any360/gfx/watch_spans.h"
 #include "any360/gfx/async_renderer.h"
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/frame_counter.h"
@@ -257,7 +258,7 @@ void BenchGpu::State::Report(const vk::RendererStats& s, Clock::time_point t) {
 BenchGpu::BenchGpu() : s_(std::make_unique<State>()) {}
 BenchGpu::~BenchGpu() { Stop(); }
 
-bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function<void(uint32_t, uint32_t)> watch,
+bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function<void(uint32_t, uint32_t, bool span)> watch,
                      std::string& error) {
   State& s = *s_;
   s.o = options;
@@ -310,8 +311,12 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
     return false;
   }
   s.renderer->SetRecordThreads(vk::VulkanRenderer::AutoRecordThreads(host::UsageMeter::AllowedProcessors()));
-  if (vk::TextureCache* textures = s.renderer->texture_cache()) textures->SetMemoryWatch(watch);
-  s.renderer->SetMemoryWatch(watch);
+  // The texture cache takes a texture as changed whatever page was written: its arms are spans, opened whole at the
+  // first write; the renderer's are exact pages (any360/gfx/watch_spans.h).
+  if (vk::TextureCache* textures = s.renderer->texture_cache()) {
+    textures->SetMemoryWatch([watch](uint32_t begin, uint32_t end) { watch(begin, end, true); });
+  }
+  s.renderer->SetMemoryWatch([watch](uint32_t begin, uint32_t end) { watch(begin, end, false); });
 #if ANY360_BENCH_WINDOW
   if (s.window) {
     s.presenter = std::make_unique<vk::Presenter>(s.device);
@@ -351,12 +356,13 @@ bool BenchGpu::Start(const GpuOptions& options, uint8_t* physical, std::function
 
 sys::GpuBackend* BenchGpu::backend() { return s_->cp.get(); }
 
-void BenchGpu::MemoryWritten(uint32_t begin, uint32_t end) {
+void BenchGpu::MemoryWritten(uint32_t begin, uint32_t end, uint32_t page, bool exact) {
   vk::VulkanRenderer* r = s_->renderer.get();
   if (!r) return;
   if (vk::TextureCache* textures = r->texture_cache()) textures->QueueCpuWrite(begin, end);
-  r->GuestMemoryWritten(begin, end);
-  r->CpuWrote(begin, end);
+  if (!exact) return;
+  r->GuestMemoryWritten(page, page + gfx::WatchSpans::kPage);
+  r->CpuWrote(page, page + gfx::WatchSpans::kPage);
 }
 
 bool BenchGpu::PumpWindow() {
@@ -510,6 +516,12 @@ RunSummary BenchGpu::Summary() {
     std::snprintf(line, sizeof(line), "; host occlusion queries %.1f; 2x as views: alias copies layers into layers %.1f", per(&vk::RendererStats::host_queries),
                   per(&vk::RendererStats::view_alias_copies));
     r.profile += line;
+    if (b.ns_write_backs_reference != a.ns_write_backs_reference) {  // ANY360_WRITE_BACK_BENCH
+      std::snprintf(line, sizeof(line), "; write-back bench: first version %.4f ms, memcpy of the bytes %.4f ms",
+                    double(b.ns_write_backs_reference - a.ns_write_backs_reference) / ms,
+                    double(b.ns_write_backs_memcpy - a.ns_write_backs_memcpy) / ms);
+      r.profile += line;
+    }
   }
   // ANY360_DRAW_TIMING: the GPU's time by pixel shader over the run, the costliest first.
   if (const auto times = s.renderer->shader_times(); !times.empty()) {

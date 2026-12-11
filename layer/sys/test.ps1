@@ -126,6 +126,8 @@ try {
     if ($LASTEXITCODE) { throw "gfx_patch_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_write_back_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_write_back_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_watch_spans_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_watch_spans_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_shader_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_shader_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_vulkan_tests.exe') | Out-Host

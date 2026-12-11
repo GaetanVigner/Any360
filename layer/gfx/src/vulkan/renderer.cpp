@@ -6646,11 +6646,39 @@ void VulkanRenderer::FinishWriteBacks(Batch& b) {
         write(physical_, mirror_bytes_, pixels, params);
         total += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
       };
-      // The order of the two sides: the count times the golden ratio's fraction (half and half, no period).
-      const bool reference_first = bench && ((order++ * 0x9E3779B97F4A7C15ull) >> 63);
-      if (reference_first) timed(WriteBackTiledReference, stats_.ns_write_backs_reference);
-      timed(WriteBackTiled, stats_.ns_write_backs);
-      if (bench && !reference_first) timed(WriteBackTiledReference, stats_.ns_write_backs_reference);
+      // Bench mode: the three passes (shipped, first version, a memcpy of the bytes) in one of the 6 orders, chosen
+      // by the count times the golden ratio's fraction, so each pass is first (cold source) as often as last.
+      if (!bench) {
+        timed(WriteBackTiled, stats_.ns_write_backs);
+      } else {
+        thread_local std::vector<uint8_t> scratch;
+        const size_t bytes = size_t(w.width) * w.height * w.element;
+        if (scratch.size() < bytes) scratch.resize(bytes);
+        const uint64_t call = order++;
+        const uint32_t permutation = uint32_t(((call * 0x9E3779B97F4A7C15ull) >> 32) % 6);
+        static constexpr uint8_t kOrders[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
+        uint64_t ns[3] = {};
+        for (uint8_t pass : kOrders[permutation]) {
+          uint64_t one = 0;
+          if (pass == 0) timed(WriteBackTiled, one);
+          if (pass == 1) timed(WriteBackTiledReference, one);
+          if (pass == 2) {
+            const auto start = std::chrono::steady_clock::now();
+            std::memcpy(scratch.data(), pixels, bytes);
+            one = uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+          }
+          ns[pass] = one;
+        }
+        stats_.ns_write_backs += ns[0], stats_.ns_write_backs_reference += ns[1], stats_.ns_write_backs_memcpy += ns[2];
+        // One line a write-back for calls 600-699: its shape, each pass's ns and which pass ran first.
+        if (call >= 600 && call < 700)
+          std::fprintf(stderr, "write-back call %llu: %ux%u at (%u,%u) pitch %u, %u bytes an element, %s, endian %u, %zu bytes: "
+                       "shipped %llu ns, first version %llu ns, memcpy %llu ns, first pass %s\n",
+                       (unsigned long long)call, w.width, w.height, w.x, w.y, w.pitch, w.element,
+                       w.depth ? (w.float24 ? "depth float24" : "depth unorm24") : "colour", w.endian, bytes,
+                       (unsigned long long)ns[0], (unsigned long long)ns[1], (unsigned long long)ns[2],
+                       kOrders[permutation][0] == 0 ? "shipped" : kOrders[permutation][0] == 1 ? "first version" : "memcpy");
+      }
     }
     const uint32_t element = w.element;
     CountSwapped(g_swapped.write_backs, uint64_t(w.width) * w.height * element);
