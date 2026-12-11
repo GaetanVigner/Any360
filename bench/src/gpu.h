@@ -56,6 +56,7 @@ struct RunSummary {
   double texture_hash_ms = 0, texture_load_ms = 0, texture_staging_ms = 0;  // within textures
   double draws = 0, resolves = 0, texture_uploads = 0, pipelines = 0, failed = 0;
   double pipeline_lookups = 0;  // GetPipeline calls a frame (pipelines_ms over them: a lookup's cost)
+  double present_wait_ms = 0;  // of present_ms, the waits before the blit (slot fence, acquire, acquire fence)
   double present_ms = 0;   // the presenter's Present a frame (CPU: recording, acquire, submit, present, their waits)
   double queue_bytes = 0;  // bytes handed to the renderer's thread (calls and the registers they read)
   double memexports = 0, flushes = 0, idle_waits = 0;  // memexport draws, batches submitted, waits for every batch
