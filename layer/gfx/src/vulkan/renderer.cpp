@@ -3233,7 +3233,10 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
 
   // The indices: room in the batch's ring, reserved here; converted (endian-swapped to host order) where the draw
   // is recorded.
-  DrawJob job{};
+  // Only the core zeroed: the texture handles are written up to their counts and never read past them (512 bytes a
+  // draw the hand-off otherwise waits on).
+  DrawJob job;
+  static_cast<DrawJobCore&>(job) = DrawJobCore{};
   job.query = UINT32_MAX;
   job.timing = UINT32_MAX;
   {
