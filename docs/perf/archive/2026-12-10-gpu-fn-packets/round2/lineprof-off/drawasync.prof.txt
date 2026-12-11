@@ -1,0 +1,112 @@
+gfx_cp_packet_tests, 20 s sampled, 19600 samples; the process used 1,88 processors on average
+
+by thread (its share of the cycles, then what it runs most):
+  100,0%  thread 7040: any360::gfx::CommandProcessor::Draw 25%; any360::gfx::AsyncRenderer::SendRegisters 19%; any360::gfx::AsyncRenderer::Reserve 12%
+
+by kind of code:
+   92,6%  Any360
+    6,5%  Windows and the C++ runtime DLLs
+    0,5%  waits and sleeps (system calls, with what ran just before them)
+    0,4%  the executable's other code
+
+by module:
+   92,6%  Any360 | Any360 graphics (gfx)
+    5,8%  Windows and the C++ runtime DLLs | VCRUNTIME140.dll
+    0,7%  Windows and the C++ runtime DLLs | ntdll.dll
+    0,5%  waits and sleeps (system calls, with what ran just before them) | ntdll.dll
+    0,4%  the executable's other code | host code of the title's port and its C++ runtime
+    0,0%  Windows and the C++ runtime DLLs | MSVCP140.dll
+
+the 30 functions that cost most:
+   25,0%  any360::gfx::CommandProcessor::Draw
+   18,6%  any360::gfx::AsyncRenderer::SendRegisters
+   11,9%  any360::gfx::AsyncRenderer::Reserve
+   10,3%  any360::gfx::AsyncRenderer::Publish
+    9,5%  any360::gfx::AsyncRenderer::Draw
+    5,1%  any360::gfx::AsyncRenderer::Stable
+    4,9%  any360::gfx::CommandProcessor::ExecuteType3
+    4,7%  any360::gfx::CommandProcessor::ExecutePacket
+    4,5%  VCRUNTIME140.dll!memmove
+    2,5%  any360::gfx::CommandProcessor::ExecuteIndirect
+    1,3%  VCRUNTIME140.dll!_NLG_Return2
+    0,7%  ntdll.dll!NtFreeVirtualMemory
+    0,4%  ntdll.dll!ZwDelayExecution
+    0,1%  memcpy
+    0,1%  `anonymous namespace'::Time
+    0,1%  ntdll.dll!NtWaitForSingleObject
+    0,1%  std::vector<unsigned int,std::allocator<unsigned int> >::_Insert_counted_range<const unsigned int *>
+    0,1%  memset
+    0,0%  `anonymous namespace'::Benches
+    0,0%  VCRUNTIME140.dll!memcpy
+    0,0%  VCRUNTIME140.dll!memset
+    0,0%  ntdll.dll!RtlAcquireSRWLockExclusive
+    0,0%  ntdll.dll!NtWriteFile
+    0,0%  MSVCP140.dll!Cnd_signal
+    0,0%  ntdll.dll!ZwCreateThreadEx
+    0,0%  ntdll.dll!RtlReleaseSRWLockExclusive
+    0,0%  ntdll.dll!RtlFreeHeap
+    0,0%  ntdll.dll!NtAllocateVirtualMemory
+    0,0%  ntdll.dll!RtlSizeHeap
+    0,0%  main
+
+time spent in DLLs (waits and sleeps among them), by the function of the executable that called them:
+    3,5%  any360::gfx::AsyncRenderer::SendRegisters
+    1,7%  `anonymous namespace'::Benches
+    0,6%  any360::gfx::CommandProcessor::~CommandProcessor
+    0,3%  std::vector<unsigned int,std::allocator<unsigned int> >::_Insert_counted_range<const unsigned int *>
+    0,3%  any360::gfx::AsyncRenderer::AsyncRenderer
+    0,2%  any360::gfx::AsyncRenderer::Reserve
+    0,1%  std::this_thread::sleep_for<long long,std::ratio<1,1000000> >
+    0,1%  any360::gfx::AsyncRenderer::~AsyncRenderer
+    0,1%  any360::gfx::CommandProcessor::ExecuteType3
+    0,0%  any360::gfx::AsyncRenderer::Drain
+    0,0%  std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx::CommandProcessor::LoadedShader,std::_Uhash_compar
+    0,0%  any360::gfx::AsyncRenderer::Publish
+    0,0%  `anonymous namespace'::Allocate
+    0,0%  any360::gfx::AsyncRenderer::Draw
+
+by source line, the functions matching 'CommandProcessor::|AsyncRenderer::|SwapWords|SameWords' (their own code):
+    8,2%  command_processor.cpp:1023  (any360::gfx::CommandProcessor::Draw)
+    6,6%  async_renderer.cpp:104  (any360::gfx::AsyncRenderer::SendRegisters)
+    6,2%  async_renderer.cpp:79  (any360::gfx::AsyncRenderer::Publish)
+    5,9%  command_processor.cpp:997  (any360::gfx::CommandProcessor::Draw)
+    4,3%  async_renderer.cpp:165  (any360::gfx::AsyncRenderer::Draw)
+    3,6%  command_processor.cpp:1011  (any360::gfx::CommandProcessor::Draw)
+    3,3%  async_renderer.cpp:71  (any360::gfx::AsyncRenderer::Reserve)
+    3,2%  async_renderer.cpp:111  (any360::gfx::AsyncRenderer::SendRegisters)
+    3,0%  async_renderer.cpp:53  (any360::gfx::AsyncRenderer::Reserve)
+    2,9%  command_processor.cpp:1014  (any360::gfx::CommandProcessor::Draw)
+    2,7%  async_renderer.cpp:158  (any360::gfx::AsyncRenderer::Draw)
+    2,7%  async_renderer.cpp:65  (any360::gfx::AsyncRenderer::Reserve)
+    2,6%  async_renderer.cpp:146  (any360::gfx::AsyncRenderer::Stable)
+    2,5%  command_processor.cpp:605  (any360::gfx::CommandProcessor::ExecuteIndirect)
+    2,2%  command_processor.cpp:714  (any360::gfx::CommandProcessor::ExecuteType3)
+    1,9%  command_processor.cpp:636  (any360::gfx::CommandProcessor::ExecutePacket)
+    1,9%  async_renderer.cpp:130  (any360::gfx::AsyncRenderer::SendRegisters)
+    1,8%  async_renderer.cpp:82  (any360::gfx::AsyncRenderer::Publish)
+    1,4%  command_processor.cpp:634  (any360::gfx::CommandProcessor::ExecutePacket)
+    1,4%  async_renderer.cpp:52  (any360::gfx::AsyncRenderer::Reserve)
+    1,4%  async_renderer.cpp:102  (any360::gfx::AsyncRenderer::SendRegisters)
+    1,3%  command_processor.cpp:1015  (any360::gfx::CommandProcessor::Draw)
+    1,2%  async_renderer.cpp:160  (any360::gfx::AsyncRenderer::Draw)
+    1,1%  async_renderer.cpp:145  (any360::gfx::AsyncRenderer::Stable)
+    0,9%  async_renderer.cpp:139  (any360::gfx::AsyncRenderer::SendRegisters)
+    0,8%  async_renderer.cpp:126  (any360::gfx::AsyncRenderer::SendRegisters)
+    0,8%  async_renderer.cpp:167  (any360::gfx::AsyncRenderer::Draw)
+    0,8%  async_renderer.cpp:77  (any360::gfx::AsyncRenderer::Publish)
+    0,8%  async_renderer.cpp:66  (any360::gfx::AsyncRenderer::Reserve)
+    0,7%  command_processor.cpp:1012  (any360::gfx::CommandProcessor::Draw)
+
+by source line, the time those functions' calls spent in DLLs (the driver, waits):
+    2,7%  async_renderer.cpp:104  (any360::gfx::AsyncRenderer::SendRegisters)
+    0,7%  async_renderer.cpp:136  (any360::gfx::AsyncRenderer::SendRegisters)
+    0,6%  command_processor.cpp:151  (any360::gfx::CommandProcessor::~CommandProcessor)
+    0,3%  async_renderer.cpp:23  (any360::gfx::AsyncRenderer::AsyncRenderer)
+    0,2%  async_renderer.cpp:70  (any360::gfx::AsyncRenderer::Reserve)
+    0,1%  async_renderer.cpp:38  (any360::gfx::AsyncRenderer::~AsyncRenderer)
+    0,1%  command_processor.cpp:826  (any360::gfx::CommandProcessor::ExecuteType3)
+    0,0%  async_renderer.cpp:46  (any360::gfx::AsyncRenderer::Drain)
+    0,0%  xhash:311  (std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx::CommandProcessor::LoadedShader,std::_Uhash_compare<unsign
+    0,0%  async_renderer.cpp:86  (any360::gfx::AsyncRenderer::Publish)
+    0,0%  async_renderer.cpp:27  (any360::gfx::AsyncRenderer::AsyncRenderer)
+    0,0%  async_renderer.cpp:164  (any360::gfx::AsyncRenderer::Draw)

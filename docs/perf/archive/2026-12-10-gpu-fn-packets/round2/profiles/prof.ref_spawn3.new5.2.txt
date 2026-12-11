@@ -1,0 +1,24 @@
+gfx_cp_packet_tests: F:\COD BO\captures\ref_spawn3.a360cap: 3 kicks (0 stopped), 14324 draws; the kicks 1.85 ms with the timers, 1.38 ms without
+  opcode                    packets      timed  ns a packet     dwords     median
+  IM_LOAD                      2556       2556        194.2        2.0          2
+  type 0/1                    44781      44781          8.4        8.2          3
+  DRAW_INDX                   14111      14111          9.7        4.0          4
+  SET_CONSTANT                 6120       6120         13.3       17.0         17
+  LOAD_ALU_CONSTANT            2098       2098         17.7        3.0          3
+  IM_LOAD_IMMEDIATE             109        109        283.2       18.4         17
+  EVENT_WRITE_SHD               146        146        168.4        3.0          3
+  WAIT_REG_MEM                  184        184        111.0        5.0          5
+  INTERRUPT                       2          2       6090.2        1.0          1
+  EVENT_WRITE                   142        142         18.9        1.0          1
+  DRAW_INDX_2                   262        262          9.9        1.0          1
+  MEM_WRITE                       8          8        302.4        2.0          2
+  INVALIDATE_STATE              153        153          9.0        1.0          1
+  EVENT_WRITE_ZPD                24         24         34.1        1.0          1
+  XE_SWAP                         2          2         50.0        4.0          4
+  SET_BIN_MASK_LO                 4          4         20.0        1.0          1
+  SET_BIN_SELECT_LO               2          2         30.0        1.0          1
+  SET_BIN_SELECT_HI               2          2         25.0        1.0          1
+  SET_BIN_MASK_HI                 2          2         20.0        1.0          1
+  IM_LOAD microcode: 2556, dwords mean 143.8, median 117, 90% 366, max 510
+  LOAD_ALU_CONSTANT: 2098, dwords mean 16.0, median 16, 90% 16, max 16
+gfx_cp_packet_tests: 0 failing checks

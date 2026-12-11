@@ -1,0 +1,81 @@
+gfx_cp_packet_tests, 20 s sampled, 19600 samples; the process used 0,99 processors on average
+
+by thread (its share of the cycles, then what it runs most):
+  100,0%  thread 20576: any360::gfx::CommandProcessor::ExecutePacket 54%; any360::gfx::CommandProcessor::ExecuteType3 24%; any360::gfx::CommandProcessor::ExecuteIndirect 7%
+
+by kind of code:
+   85,5%  Any360
+   11,9%  Windows and the C++ runtime DLLs
+    2,6%  the executable's other code
+
+by module:
+   85,5%  Any360 | Any360 graphics (gfx)
+    8,4%  Windows and the C++ runtime DLLs | VCRUNTIME140.dll
+    3,5%  Windows and the C++ runtime DLLs | ntdll.dll
+    2,6%  the executable's other code | host code of the title's port and its C++ runtime
+    0,0%  Windows and the C++ runtime DLLs | ucrtbase.dll
+
+the 30 functions that cost most:
+   54,1%  any360::gfx::CommandProcessor::ExecutePacket
+   24,2%  any360::gfx::CommandProcessor::ExecuteType3
+    7,1%  any360::gfx::CommandProcessor::ExecuteIndirect
+    6,6%  VCRUNTIME140.dll!memmove
+    3,4%  ntdll.dll!NtFreeVirtualMemory
+    1,8%  VCRUNTIME140.dll!_NLG_Return2
+    1,5%  std::vector<unsigned int,std::allocator<unsigned int> >::_Insert_counted_range<const unsigned int *>
+    0,5%  `anonymous namespace'::Time
+    0,5%  `anonymous namespace'::Benches
+    0,1%  memcpy
+    0,0%  ntdll.dll!NtAllocateVirtualMemory
+    0,0%  VCRUNTIME140.dll!memcpy
+    0,0%  ntdll.dll!RtlGetSuiteMask
+    0,0%  ucrtbase.dll!free_base
+    0,0%  ntdll.dll!NtWriteFile
+    0,0%  `anonymous namespace'::_Find_seq::_Search_impl<`anonymous namespace'::_Finding::_Find_traits_1,void,void,unsig
+    0,0%  ntdll.dll!RtlSizeHeap
+    0,0%  ntdll.dll!RtlFreeHeap
+    0,0%  ntdll.dll!RtlQueryWnfStateDataWithExplicitScope
+    0,0%  ucrtbase.dll!towlower_l
+    0,0%  ucrtbase.dll!malloc_base
+    0,0%  ntdll.dll!RtlAllocateHeap
+    0,0%  ucrtbase.dll!fputs
+    0,0%  __chkstk
+    0,0%  main
+    0,0%  `anonymous namespace'::Allocate
+    0,0%  ntdll.dll!RtlCharToInteger
+    0,0%  std::unique_ptr<`anonymous namespace'::Bench,std::default_delete<`anonymous namespace'::Bench> >::~unique_ptr
+    0,0%  ntdll.dll!RtlGetCurrentServiceSessionId
+    0,0%  ucrtbase.dll!free
+
+time spent in DLLs (waits and sleeps among them), by the function of the executable that called them:
+    7,4%  `anonymous namespace'::Benches
+    3,1%  any360::gfx::CommandProcessor::ExecuteIndirect
+    1,0%  std::vector<unsigned int,std::allocator<unsigned int> >::_Insert_counted_range<const unsigned int *>
+    0,3%  std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx::CommandProcessor::LoadedShader,std::_Uhash_compar
+    0,0%  `anonymous namespace'::Allocate
+    0,0%  any360::gfx::CommandProcessor::~CommandProcessor
+
+by source line, the functions matching 'CommandProcessor::|AsyncRenderer::|SwapWords|SameWords' (their own code):
+   27,4%  command_processor.cpp:636  (any360::gfx::CommandProcessor::ExecutePacket)
+   11,2%  command_processor.cpp:634  (any360::gfx::CommandProcessor::ExecutePacket)
+    7,1%  command_processor.cpp:605  (any360::gfx::CommandProcessor::ExecuteIndirect)
+    6,4%  command_processor.cpp:633  (any360::gfx::CommandProcessor::ExecutePacket)
+    5,5%  command_processor.cpp:921  (any360::gfx::CommandProcessor::ExecuteType3)
+    4,2%  command_processor.cpp:698  (any360::gfx::CommandProcessor::ExecuteType3)
+    4,0%  command_processor.cpp:651  (any360::gfx::CommandProcessor::ExecutePacket)
+    3,9%  command_processor.cpp:714  (any360::gfx::CommandProcessor::ExecuteType3)
+    3,9%  command_processor.cpp:700  (any360::gfx::CommandProcessor::ExecuteType3)
+    3,8%  command_processor.cpp:923  (any360::gfx::CommandProcessor::ExecuteType3)
+    3,6%  command_processor.cpp:650  (any360::gfx::CommandProcessor::ExecutePacket)
+    2,5%  command_processor.cpp:729  (any360::gfx::CommandProcessor::ExecuteType3)
+    1,5%  command_processor.cpp:635  (any360::gfx::CommandProcessor::ExecutePacket)
+    0,2%  command_processor.cpp:0  (any360::gfx::CommandProcessor::ExecuteType3)
+    0,2%  command_processor.cpp:701  (any360::gfx::CommandProcessor::ExecuteType3)
+    0,1%  command_processor.cpp:709  (any360::gfx::CommandProcessor::ExecuteType3)
+    0,0%  command_processor.cpp:713  (any360::gfx::CommandProcessor::ExecuteType3)
+    0,0%  command_processor.cpp:699  (any360::gfx::CommandProcessor::ExecuteType3)
+
+by source line, the time those functions' calls spent in DLLs (the driver, waits):
+    3,1%  command_processor.cpp:605  (any360::gfx::CommandProcessor::ExecuteIndirect)
+    0,3%  xhash:311  (std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx::CommandProcessor::LoadedShader,std::_Uhash_compare<unsign
+    0,0%  command_processor.cpp:151  (any360::gfx::CommandProcessor::~CommandProcessor)

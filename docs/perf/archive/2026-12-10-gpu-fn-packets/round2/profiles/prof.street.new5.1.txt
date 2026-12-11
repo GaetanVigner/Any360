@@ -1,0 +1,22 @@
+gfx_cp_packet_tests: F:\The simpsons\captures\street.a360cap: 3 kicks (0 stopped), 2050 draws; the kicks 1.91 ms with the timers, 1.71 ms without
+  opcode                    packets      timed  ns a packet     dwords     median
+  type 0/1                    33568      33568         18.7       75.6          3
+  IM_LOAD_IMMEDIATE            1196       1196        485.8      107.9         92
+  IM_LOAD                      1548       1548         73.0        2.0          2
+  WAIT_REG_MEM                 1026       1026         83.2        5.0          5
+  LOAD_ALU_CONSTANT            1770       1770         16.0        3.0          3
+  DRAW_INDX                    2036       2036         10.2        3.8          4
+  EVENT_WRITE_SHD                92         92        172.8        3.0          3
+  INTERRUPT                       2          2       6805.2        1.0          1
+  INVALIDATE_STATE             1232       1232          7.9        1.0          1
+  DRAW_INDX_2                    34         34         44.9        1.0          1
+  EVENT_WRITE                    26         26         33.4        1.0          1
+  SET_BIN_MASK_LO                14         14         22.2        1.0          1
+  SET_BIN_SELECT_LO               2          2         60.0        1.0          1
+  REG_RMW                         2          2         49.9        3.0          3
+  XE_SWAP                         2          2         35.0        4.0          4
+  SET_BIN_SELECT_HI               2          2         25.0        1.0          1
+  SET_BIN_MASK_HI                 2          2         19.9        1.0          1
+  IM_LOAD microcode: 1548, dwords mean 207.7, median 252, 90% 315, max 366
+  LOAD_ALU_CONSTANT: 1770, dwords mean 18.8, median 16, 90% 32, max 32
+gfx_cp_packet_tests: 0 failing checks

@@ -1,0 +1,21 @@
+gfx_cp_packet_tests: F:\TDU\captures\drive.a360cap: 9 kicks (0 stopped), 8949 draws; the kicks 2.05 ms with the timers, 1.38 ms without
+  opcode                    packets      timed  ns a packet     dwords     median
+  type 0/1                    43027      43027          9.8       12.2         16
+  IM_LOAD                      1497       1497        187.3        2.0          2
+  SET_BIN_MASK_LO             16833      16833          9.0        1.0          1
+  DRAW_INDX                    8912       8912         11.6        4.0          4
+  EVENT_WRITE_EXT              8120       5413         14.1        2.0          2
+  EVENT_WRITE                  8257       5550         11.9        1.0          1
+  IM_LOAD_IMMEDIATE             202        202        276.5       20.0         17
+  WAIT_REG_MEM                  204        202        113.7        5.0          5
+  INTERRUPT                       6          5       2942.2        1.0          1
+  EVENT_WRITE_SHD                14         14        272.1        3.0          3
+  DRAW_INDX_2                   159        144         20.2        1.0          1
+  SET_CONSTANT                  192         96         25.2        3.5          4
+  SET_BIN_MASK_HI               193        193         10.0        1.0          1
+  SET_BIN_SELECT_LO               6          6         38.3        1.0          1
+  INVALIDATE_STATE                7          7         12.9        1.0          1
+  XE_SWAP                         1          1         60.0        4.0          4
+  SET_BIN_SELECT_HI               1          1         20.0        1.0          1
+  IM_LOAD microcode: 1497, dwords mean 87.7, median 84, 90% 168, max 291
+gfx_cp_packet_tests: 0 failing checks

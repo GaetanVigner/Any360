@@ -1,0 +1,24 @@
+gfx_cp_packet_tests: F:\Split-Second\captures\ss_race.a360cap: 30 kicks (0 stopped), 20307 draws; the kicks 6.37 ms with the timers, 4.62 ms without
+  opcode                    packets      timed  ns a packet     dwords     median
+  IM_LOAD                     21453      21453         60.0        2.0          2
+  type 0/1                   109423     109423          8.1        3.8          3
+  SET_CONSTANT                48844      39432         16.2       34.5         17
+  IM_LOAD_IMMEDIATE            2041       2041        145.1       19.2         17
+  LOAD_ALU_CONSTANT           19423      19423         13.4        3.0          3
+  EVENT_WRITE_SHD              1619       1619        131.0        3.0          3
+  WAIT_REG_MEM                 1857       1817         80.3        5.0          5
+  SET_BIN_MASK_LO             17845      17845          7.8        1.0          1
+  DRAW_INDX                   12661      10878         10.8        3.8          4
+  DRAW_INDX_2                 10159       9889          9.3        1.0          1
+  EVENT_WRITE                  5928       2598         17.2        1.0          1
+  EVENT_WRITE_EXT              4995       1665         23.1        2.0          2
+  SET_BIN_MASK_HI              3065       3065          7.6        1.0          1
+  INTERRUPT                      54         44        496.5        1.0          1
+  INVALIDATE_STATE             1626       1626          8.1        1.0          1
+  SET_BIN_SELECT_LO              25         25         23.2        1.0          1
+  REG_RMW                         5          5         65.9        3.0          3
+  XE_SWAP                         5          5         42.0        4.0          4
+  SET_BIN_SELECT_HI               5          5         12.0        1.0          1
+  IM_LOAD microcode: 21453, dwords mean 129.8, median 105, 90% 195, max 1047
+  LOAD_ALU_CONSTANT: 19423, dwords mean 16.4, median 16, 90% 16, max 32
+gfx_cp_packet_tests: 0 failing checks

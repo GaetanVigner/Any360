@@ -1,0 +1,24 @@
+gfx_cp_packet_tests: model (synchronous, seed 1): 26411 packets, 1517 draws, 845 copies, 210 ring wraps, 121 indirect buffers, 688 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (synchronous, seed 2): 26571 packets, 1670 draws, 845 copies, 211 ring wraps, 121 indirect buffers, 572 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (synchronous, seed 3): 26655 packets, 1238 draws, 668 copies, 212 ring wraps, 129 indirect buffers, 640 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (asynchronous renderer, seed 1): 26411 packets, 1517 draws, 845 copies, 210 ring wraps, 121 indirect buffers, 688 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (asynchronous renderer, seed 4): 26250 packets, 1426 draws, 1087 copies, 210 ring wraps, 112 indirect buffers, 707 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (synchronous, immediate shader loads, seed 5): 22866 packets, 784 draws, 446 copies, 367 ring wraps, 109 indirect buffers, 618 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (asynchronous renderer, immediate shader loads, seed 6): 23560 packets, 937 draws, 461 copies, 369 ring wraps, 132 indirect buffers, 782 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 3 passes; timers off / on):
+  NOP (1 dword)                                           4.45    14.52   (2 dwords, 2.22 ns a dword)
+  type-0 run (4 dwords)                                   7.17    14.43   (5 dwords, 1.43 ns a dword)
+  type-0 run (16 dwords)                                  9.32    14.70   (17 dwords, 0.55 ns a dword)
+  type-0 run (64 dwords)                                 13.39    17.43   (65 dwords, 0.21 ns a dword)
+  SET_CONSTANT (4 dwords)                                 9.64    16.84   (6 dwords, 1.61 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.73    19.78   (18 dwords, 0.60 ns a dword)
+  SET_CONSTANT (64 dwords)                               15.42    21.42   (66 dwords, 0.23 ns a dword)
+  LOAD_ALU_CONSTANT (16 dwords)                          12.05    19.63   (4 dwords, 3.01 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.84    23.26   (4 dwords, 3.96 ns a dword)
+  IM_LOAD (64 dwords, reloaded)                          17.57    25.15   (3 dwords, 5.86 ns a dword)
+  IM_LOAD (256 dwords, reloaded)                         36.74    44.62   (3 dwords, 12.25 ns a dword)
+  DRAW_INDX_2 auto (no-op renderer)                       9.76    16.11   (2 dwords, 4.88 ns a dword)
+  DRAW_INDX DMA (no-op renderer)                         12.07    19.18   (5 dwords, 2.41 ns a dword)
+  DRAW_INDX DMA (asynchronous renderer)                  55.05    56.06   (5 dwords, 11.01 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    68.08    78.80   (23 dwords, 2.96 ns a dword)
+gfx_cp_packet_tests: 0 failing checks

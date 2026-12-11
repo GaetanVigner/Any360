@@ -1,0 +1,24 @@
+gfx_cp_packet_tests: F:\Crackdown\captures\interior.a360cap: 200 kicks (0 stopped), 280064 draws; the kicks 186.74 ms with the timers, 127.09 ms without
+  opcode                    packets      timed  ns a packet     dwords     median
+  7E                        1780956    1717316         89.7       10.6          3
+  type 0/1                   140791     140791        214.0        2.5          1
+  SET_BIN_MASK_LO            498643    1597765          8.0        1.0          1
+  WAIT_REG_MEM                  356     121789         80.8        5.0          5
+  IM_LOAD                        15     270184         31.9        2.0          2
+  SET_CONSTANT               226720     447008         18.9        4.0          4
+  SET_BIN_MASK_HI            226791     992265          8.5        1.0          1
+  LOAD_ALU_CONSTANT               0     304417         17.3        0.0          0
+  DRAW_INDX                   23638     219409         11.3        3.4          4
+  EVENT_WRITE_EXT             23638      11819         17.9        2.0          2
+  DRAW_INDX_2                 20260      20260          9.5        1.0          1
+  EVENT_WRITE                 23639      11820         15.0        1.0          1
+  EVENT_WRITE_SHD               566        566        167.8        3.0          3
+  IM_LOAD_IMMEDIATE            1682       1682         37.3       18.5         26
+  INVALIDATE_STATE             1124       1124         12.7        1.0          1
+  SET_BIN_SELECT_LO             281        281         21.9        1.0          1
+  XE_SWAP                        70         70         28.5        4.0          4
+  REG_RMW                        70         70         22.8        3.0          3
+  SET_BIN_SELECT_HI              71         71         19.1        1.0          1
+  EVENT_WRITE_ZPD                44         44         26.8        1.0          1
+  IM_LOAD microcode: 15, dwords mean 168.8, median 204, 90% 354, max 354
+gfx_cp_packet_tests: 0 failing checks
