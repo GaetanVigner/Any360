@@ -326,10 +326,15 @@ inline bool HostHasAvx2() {
   return has && crt_wide_blocks;
 }
 // SkipBlocks with 64-byte blocks first where one fits in both pages (`wide(i)`: a bit for each of the 64 bytes at
-// i), when kWide; 16-byte blocks (`narrow(i)`) where only those fit.
-template <bool kWide, typename N, typename W>
+// i), when kWide and from offset kWideFrom on; 16-byte blocks (`narrow(i)`) before it and where only those fit. Short
+// strings are done sooner in 16-byte blocks.
+inline constexpr uint32_t kWideFrom = 128;
+template <bool kWide, uint32_t kFrom = kWideFrom, typename N, typename W>
 [[gnu::always_inline]] inline uint32_t SkipWideBlocks(const uint8_t* a, const uint8_t* b, uint32_t i, uint32_t span,
                                                       N&& narrow, W&& wide) {
+  if constexpr (kWide && kFrom > 0) {
+    if (i < kFrom) return SkipWideBlocks<false, 0>(a, b, i, span < kFrom ? span : kFrom, narrow, wide);
+  }
   if (span < 16) return i;
   const uint32_t last = span - 16;
   while (i <= last) {
@@ -358,8 +363,11 @@ template <bool kWide, typename N, typename W>
 template <bool kWide, typename N, typename W>
 [[gnu::always_inline]] inline uint32_t SkipAlignedBlocks(const uint8_t* p, uint32_t i, uint32_t span, N&& narrow,
                                                          W&& wide) {
+  if constexpr (kWide) {
+    if (i < kWideFrom) return SkipAlignedBlocks<false>(p, i, span < kWideFrom ? span : kWideFrom, narrow, wide);
+  }
   constexpr uint32_t kSize = kWide ? 64 : 16;
-  if (span - i < kSize || PageRoom(p + i) < kSize) return SkipWideBlocks<kWide>(p, p, i, span, narrow, wide);
+  if (span - i < kSize || PageRoom(p + i) < kSize) return SkipWideBlocks<kWide, 0>(p, p, i, span, narrow, wide);
   const auto stops = [&](uint32_t at) -> uint64_t {
     if constexpr (kWide) return wide(at);
     else return narrow(at);
@@ -385,7 +393,7 @@ template <bool kWide, typename N, typename W>
 // The first zero byte of the `size` bytes at p, or null, 64 bytes at a time where they stay in one page.
 [[gnu::noinline, gnu::target("avx2")]] inline const uint8_t* FindZeroWide(const uint8_t* p, uint32_t size) {
   for (uint32_t i = 0; i < size; ++i) {
-    i = SkipWideBlocks<true>(
+    i = SkipWideBlocks<true, 0>(
         p, p, i, size, [&](uint32_t at) { return ZeroBytes(Block(p + at)); },
         [&](uint32_t at) __attribute__((target("avx2"))) -> uint64_t {
           return Mask64(Zero32(Block32(p + at)), Zero32(Block32(p + at + 32)));
@@ -405,7 +413,11 @@ inline const uint8_t* FindZero(const uint8_t* p, size_t size) {
   }
   if (head >= size) return nullptr;
 #if ANY360_XDK_CRT_SSE2
-  if (size - head >= 64 && size <= 0xFFFFFFFFu && HostHasAvx2()) return FindZeroWide(p + head, uint32_t(size - head));
+  constexpr size_t kFirst = kWideFrom - 16;
+  if (size - head > kFirst + 64 && size <= 0xFFFFFFFFu && HostHasAvx2()) {
+    if (const void* zero = std::memchr(p + head, 0, kFirst)) return static_cast<const uint8_t*>(zero);
+    return FindZeroWide(p + head + kFirst, uint32_t(size - head - kFirst));
+  }
 #endif
   return static_cast<const uint8_t*>(std::memchr(p + head, 0, size - head));
 }
@@ -1140,7 +1152,7 @@ namespace detail {
 // One pass over the string: places tested 16 (or 32) at a time by the needle's first and last bytes, the block of
 // last bytes also finding the string's end; the bytes between are compared for a candidate. A block of last bytes is
 // read where it stays in its page, so every byte read is in the string or in a page of it.
-inline constexpr uint32_t kNoPlace = ~0u, kOutOfSpan = ~0u - 1;
+inline constexpr uint32_t kNoPlace = ~0u, kOutOfSpan = ~0u - 1, kGoWide = ~0u - 2;
 inline uint32_t NeedleAt(const uint8_t* h, const uint8_t* w, uint32_t m, uint32_t from, uint32_t mask) {
   for (; mask; mask &= mask - 1) {
     const uint32_t at = from + uint32_t(__builtin_ctz(mask));
@@ -1148,13 +1160,19 @@ inline uint32_t NeedleAt(const uint8_t* h, const uint8_t* w, uint32_t m, uint32_
   }
   return ~0u;
 }
+// kAvx2: from place i (the bytes before i + m - 1 known not to end the string). Else from place 0, giving kGoWide at
+// kWideFrom places when `go_wide`.
 template <bool kAvx2>
-[[gnu::always_inline]] inline uint32_t StrstrScan(const uint8_t* h, uint32_t span, const uint8_t* w, uint32_t m) {
-  for (uint32_t k = 0; k + 1 < m; ++k) {
-    if (k >= span) return kOutOfSpan;
-    if (!h[k]) return kNoPlace;
+[[gnu::always_inline]] inline uint32_t StrstrScan(const uint8_t* h, uint32_t span, const uint8_t* w, uint32_t m,
+                                                  uint32_t& i, bool go_wide) {
+  if constexpr (!kAvx2) {
+    for (uint32_t k = 0; k + 1 < m; ++k) {
+      if (k >= span) return kOutOfSpan;
+      if (!h[k]) return kNoPlace;
+    }
+    i = 0;
   }
-  uint32_t i = 0, tail = m - 1;
+  uint32_t tail = i + m - 1;
 #if ANY360_XDK_CRT_SSE2
   if constexpr (kAvx2) {
     const uint32_t found = [&]() __attribute__((target("avx2"))) -> uint32_t {
@@ -1179,6 +1197,7 @@ template <bool kAvx2>
 #endif
   for (;;) {
 #if ANY360_XDK_CRT_SSE2
+    if (!kAvx2 && go_wide && i >= kWideFrom) return kGoWide;
     while (span - tail >= 16 && PageRoom(h + tail) >= 16) {
       const __m128i ends = Block(h + tail);
       const uint32_t zero = ZeroBytes(ends);
@@ -1189,6 +1208,7 @@ template <bool kAvx2>
       }
       if (zero) return kNoPlace;
       i += 16, tail += 16;
+      if (!kAvx2 && go_wide && i >= kWideFrom) return kGoWide;
     }
 #endif
     if (tail >= span) return kOutOfSpan;
@@ -1199,8 +1219,8 @@ template <bool kAvx2>
 }
 #if ANY360_XDK_CRT_SSE2
 [[gnu::noinline, gnu::target("avx2")]] inline uint32_t StrstrScanWide(const uint8_t* h, uint32_t span,
-                                                                      const uint8_t* w, uint32_t m) {
-  return StrstrScan<true>(h, span, w, m);
+                                                                      const uint8_t* w, uint32_t m, uint32_t i) {
+  return StrstrScan<true>(h, span, w, m, i, false);
 }
 #endif
 }  // namespace detail
@@ -1214,15 +1234,20 @@ inline bool CrtStrstr(const Memory& memory, uint64_t string_register, uint32_t n
   }
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
   if (!span) return false;
+  const uint8_t* bytes = memory.Host(string);
+  if (!bytes[0]) {
+    r3 = 0;
+    return true;
+  }
   const uint8_t* wanted_end = detail::FindZero(wanted, needle_span);
   if (!wanted_end) return false;
-  const uint8_t* bytes = memory.Host(string);
   const uint32_t m = uint32_t(wanted_end - wanted);
+  uint32_t i = 0;
 #if ANY360_XDK_CRT_SSE2
-  const uint32_t at = detail::HostHasAvx2() ? detail::StrstrScanWide(bytes, span, wanted, m)
-                                            : detail::StrstrScan<false>(bytes, span, wanted, m);
+  uint32_t at = detail::StrstrScan<false>(bytes, span, wanted, m, i, detail::HostHasAvx2());
+  if (at == detail::kGoWide) at = detail::StrstrScanWide(bytes, span, wanted, m, i);
 #else
-  const uint32_t at = detail::StrstrScan<false>(bytes, span, wanted, m);
+  const uint32_t at = detail::StrstrScan<false>(bytes, span, wanted, m, i, false);
 #endif
   if (at == detail::kOutOfSpan) return false;
   r3 = at == detail::kNoPlace ? 0 : string_register + at;
