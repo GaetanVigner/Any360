@@ -3042,6 +3042,79 @@ int main(int argc, char** argv) {
       std::printf("gfx_render_tests: depth texture over two bands: %u of %u pixels wrong, %u copies from the resolves\n",
                   band_wrong, kSize * kSize, copied);
       CHECK(band_wrong == 0 && copied > 0);
+      // Sampled again after its bands were resolved again: each resolve stored straight into the texture that
+      // copied them (FusedDepthTarget), so it needs no copy. Both bands swapped (0.75 above, 0.25 below), then only the
+      // lower band again (0.75: the upper one as the texture holds it).
+      if (renderer.texture_cache()) {
+        auto bands_again = [&](std::initializer_list<std::pair<uint32_t, uint32_t>> bands) {
+          scenario("depth resolved in bands again", nullptr, [&] {
+            s.Shader(0, t::BuildFetchPositionShader());
+            s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+            s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);
+            for (const auto& [set, dest] : bands) {
+              s.Vertices(set);
+              s.Color(255, 255, 255, 255);
+              s.DrawAuto(kTriangleStrip, 4);
+              s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+              s.Put({Type0(0x2318, 4), 4u, dest, 64u | 32u << 16, 2u | 22u << 7});
+              s.Reg(0x2208, 6);
+              s.DrawAuto(8, 3);
+              s.Reg(0x2208, 4);
+            }
+            s.Reg(kRbDepthControl, 0);
+          });
+        };
+        auto sample_bands = [&](uint16_t above, uint16_t below) {
+          CHECK(renderer.ClearColor(target, zero));
+          scenario("depth texture over bands again", nullptr, [&] {
+            s.Shader(0, t::BuildTexturedVertexShader());
+            s.Shader(1, t::BuildTexturedPixelShader(1));
+            s.Reg(0x2001, 7u << 16 | 1536);
+            s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+            s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+                   22u | 2u << 6 | resolved, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});
+            s.DrawAuto(kTriangleStrip, 4);
+          });
+          bytes.clear();
+          CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+          uint32_t wrong = bytes.size() == kSize * kSize * 8 ? 0 : kSize * kSize;
+          for (size_t i = 0; i + 8 <= bytes.size(); i += 8) {
+            uint16_t h;
+            std::memcpy(&h, bytes.data() + i, 2);
+            wrong += std::abs(int32_t(h) - int32_t(uint32_t(i / 8) / kSize < 32 ? above : below)) > 1;
+          }
+          return wrong;
+        };
+        vk::TextureCache& cache = *renderer.texture_cache();
+        const uint32_t before_copies = cache.gpu_copies(), before_skips = cache.fused_skips();
+        bands_again({{1, resolved}, {2, resolved + 32 * kSize * 4}});  // 0.75 above, 0.25 below
+        const uint32_t swapped_wrong = sample_bands(0x3A00, 0x3400);
+        const uint32_t swapped_skips = cache.fused_skips() - before_skips;
+        bands_again({{1, resolved + 32 * kSize * 4}});  // the lower band only, 0.75
+        const uint32_t lower_wrong = sample_bands(0x3A00, 0x3A00);
+        const uint32_t skips = cache.fused_skips() - before_skips;
+        std::printf("gfx_render_tests: depth texture over two bands resolved again: %u + %u of %u pixels wrong, %u copies "
+                    "skipped (stored by the resolves), %u made\n", swapped_wrong, lower_wrong, kSize * kSize, skips,
+                    cache.gpu_copies() - before_copies - skips);
+        CHECK(swapped_wrong == 0 && lower_wrong == 0);
+        if (!std::getenv("ANY360_NO_FUSED_DEPTH")) CHECK(swapped_skips == 1 && skips == 2);
+        // The CPU writes over the lower band: its resolve is dropped and the texture read from memory, which no resolve
+        // then stores into. Resolved again, sampled: copied (none skipped), right; once more: stored and skipped again.
+        renderer.CpuWrote(resolved + 32 * kSize * 4, resolved + 64 * kSize * 4);
+        sample_bands(0x3A00, 0x3A00);  // what memory holds: not checked
+        const uint32_t cpu_skips = cache.fused_skips(), cpu_copies = cache.gpu_copies();
+        bands_again({{2, resolved}, {1, resolved + 32 * kSize * 4}});  // 0.25 above, 0.75 below
+        const uint32_t after_cpu_wrong = sample_bands(0x3400, 0x3A00);
+        const bool copied_after_cpu = cache.gpu_copies() > cpu_copies && cache.fused_skips() == cpu_skips;
+        bands_again({{1, resolved}, {2, resolved + 32 * kSize * 4}});  // 0.75 above, 0.25 below
+        const uint32_t again_wrong = sample_bands(0x3A00, 0x3400);
+        std::printf("gfx_render_tests: after a CPU write over a band: %u + %u of %u pixels wrong, copied first %s, then %u "
+                    "skipped\n", after_cpu_wrong, again_wrong, kSize * kSize, copied_after_cpu ? "yes" : "no",
+                    cache.fused_skips() - cpu_skips);
+        CHECK(after_cpu_wrong == 0 && again_wrong == 0 && copied_after_cpu);
+        if (!std::getenv("ANY360_NO_FUSED_DEPTH")) CHECK(cache.fused_skips() - cpu_skips == 1);
+        bands_again({{2, resolved}, {1, resolved + 32 * kSize * 4}});  // back to 0.25 above, 0.75 below (slice 0 below)
+      }
       // A stacked depth texture whose two slices are each resolved in two bands (Split/Second's 2x MSAA depth: each
       // sample to a slice, in three predicated tiles): slice 0 the bands above, slice 1 (a slice further: 16 KB) 0.75
       // above and 0.25 below. Each slice and band sampled at one point, from the resolves.
