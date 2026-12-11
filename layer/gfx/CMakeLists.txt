@@ -1,7 +1,7 @@
 # any360::gfx: the GPU side of stage 1 (docs/DESIGN.md). `any360_gfx` is portable C++23 over any360_sys: the command
 # processor (PM4 execution behind sys::GpuBackend) and the Renderer interface the native Vulkan renderer implements.
 # Built from layer/sys/CMakeLists.txt, which adds this directory; `gfx_cp_tests` needs no reference runtime.
-add_library(any360_gfx STATIC src/command_processor.cpp src/capture.cpp src/async_renderer.cpp src/frame_counter.cpp src/texture_patches.cpp src/glyph_pages.cpp)
+add_library(any360_gfx STATIC src/watch_spans.cpp src/command_processor.cpp src/capture.cpp src/async_renderer.cpp src/frame_counter.cpp src/texture_patches.cpp src/glyph_pages.cpp)
 target_include_directories(any360_gfx PUBLIC include)
 target_link_libraries(any360_gfx PUBLIC any360_sys any360_xdk)  # any360_xdk: the D3D records' format (d3d_records.h)
 target_compile_options(any360_gfx PRIVATE -Wall -Wextra)
@@ -11,12 +11,33 @@ add_executable(gfx_cp_tests tests/gfx_cp_tests.cpp)
 target_link_libraries(gfx_cp_tests PRIVATE any360_gfx)
 target_compile_options(gfx_cp_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_cp_tests COMMAND gfx_cp_tests)
+# The hand-off to the renderer's thread against its floors (docs/perf/gpu-functions.md rows #3 and #8; not a test:
+# gfx_rthread_bench [producer_cpu worker_cpu]).
+if(WIN32)
+    add_executable(gfx_rthread_bench tests/gfx_rthread_bench.cpp)
+    target_link_libraries(gfx_rthread_bench PRIVATE any360_gfx)
+    target_compile_options(gfx_rthread_bench PRIVATE -Wall -Wextra)
+endif()
+
+# The hot packet handlers against a model of what each draw sees, captures' digests (ANY360_CP_CAPTURES), their
+# micro-benches (--bench) and a capture's packets by opcode (--profile).
+add_executable(gfx_cp_packet_tests tests/gfx_cp_packet_tests.cpp)
+target_link_libraries(gfx_cp_packet_tests PRIVATE any360_gfx)
+target_compile_options(gfx_cp_packet_tests PRIVATE -Wall -Wextra)
+target_compile_definitions(gfx_cp_packet_tests PRIVATE $<$<BOOL:${WIN32}>:_CRT_SECURE_NO_WARNINGS>)
+add_test(NAME gfx_cp_packet_tests COMMAND gfx_cp_packet_tests)
 
 # The renderer's descriptor-set caches (flat_key_map.h) against std::map, their allocations; --bench times a batch.
 add_executable(gfx_flat_key_map_tests tests/gfx_flat_key_map_tests.cpp)
 target_link_libraries(gfx_flat_key_map_tests PRIVATE any360_gfx)
 target_compile_options(gfx_flat_key_map_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_flat_key_map_tests COMMAND gfx_flat_key_map_tests)
+
+# The renderer maps' hash (bytes_hash.h): checks; --bench times the pipeline lookup's parts (gpu-functions row #11).
+add_executable(gfx_bytes_hash_tests tests/gfx_bytes_hash_tests.cpp)
+target_link_libraries(gfx_bytes_hash_tests PRIVATE any360_gfx)
+target_compile_options(gfx_bytes_hash_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_bytes_hash_tests COMMAND gfx_bytes_hash_tests)
 
 # Texture patches (texture_patches.h): the registry, the composed host image and its mips against reference models;
 # --bench times a 4x glyph page.
@@ -92,7 +113,7 @@ add_library(any360_gfx_vulkan STATIC src/vulkan/device.cpp src/vulkan/renderer.c
             src/vulkan/presenter.cpp src/vulkan/gamma_shader.cpp src/vulkan/depth_shader.cpp src/vulkan/tess_shader.cpp src/vulkan/depth_word_shader.cpp src/vulkan/memexport_apply_shader.cpp src/vulkan/view_rows_shader.cpp src/vulkan/views_resolve_shader.cpp src/vulkan/draw_extent.cpp
             src/vulkan/scale_shader.cpp src/vulkan/recipe_store.cpp
             src/vulkan/fixed16_shader.cpp src/vulkan/depth_stencil_copy_shader.cpp
-            src/vulkan/write_back.cpp)
+            src/vulkan/write_back.cpp src/vulkan/guest_indices.cpp)
 target_link_libraries(any360_gfx_vulkan PUBLIC any360_gfx any360_xenos_shader)
 target_include_directories(any360_gfx_vulkan PUBLIC include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/vulkan-headers/include)
 # The Vulkan idiom {sType} leaves the other fields zero on purpose.
@@ -105,6 +126,17 @@ if(NOT WIN32)
 endif()
 
 # The resolve write-back against its first version (no GPU needed); --bench times both.
+# The CPU write watch's spans: a texture's span opened whole at its first write, exact pages alone, through three views
+# from four threads, no write lost; --bench: per-page against span on a 256 KB texture rewritten a frame, and the floor.
+add_executable(gfx_watch_spans_tests tests/gfx_watch_spans_tests.cpp)
+target_link_libraries(gfx_watch_spans_tests PRIVATE any360_gfx)
+target_compile_options(gfx_watch_spans_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_watch_spans_tests COMMAND gfx_watch_spans_tests)
+
+add_executable(gfx_index_tests tests/gfx_index_tests.cpp)
+target_link_libraries(gfx_index_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_index_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_index_tests COMMAND gfx_index_tests)
 add_executable(gfx_write_back_tests tests/gfx_write_back_tests.cpp)
 target_link_libraries(gfx_write_back_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_write_back_tests PRIVATE -Wall -Wextra)
@@ -118,10 +150,27 @@ add_test(NAME gfx_vulkan_tests COMMAND gfx_vulkan_tests)
 
 # End to end: hand-written PM4 through the command processor into the Vulkan renderer, pixels read back.
 add_executable(gfx_render_tests tests/gfx_render_tests.cpp)
-target_link_libraries(gfx_render_tests PRIVATE any360_gfx_vulkan $<$<BOOL:${WIN32}>:psapi>)
+target_link_libraries(gfx_render_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_render_tests PRIVATE -Wall -Wextra)
-target_compile_definitions(gfx_render_tests PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 add_test(NAME gfx_render_tests COMMAND gfx_render_tests)
+# Command recording and submission: the command stream each draw sees and the pixels, with 0, 2 and 4 recording
+# threads, against a CPU model and the stream pinned before the recording changes; --bench times the hand-off, the
+# flush, the submitting and recording threads, and the driver's floor (a vkCmd* call, an empty vkQueueSubmit).
+add_executable(gfx_submit_tests tests/gfx_submit_tests.cpp)
+target_link_libraries(gfx_submit_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_submit_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_submit_tests COMMAND gfx_submit_tests)
+# The same scenes with every draw marked for the GPU and described (ANY360_GPU_CHECKPOINTS, the lost-device
+# diagnostic): the diagnostic must not change a pixel.
+add_test(NAME gfx_render_tests_checkpoints COMMAND gfx_render_tests)
+set_tests_properties(gfx_render_tests_checkpoints PROPERTIES ENVIRONMENT "ANY360_GPU_CHECKPOINTS=1")
+
+# The draw path alone: frames of draws through the command processor into Draw, ns a draw by section, allocations,
+# every pixel of the last frame checked (gfx_draw_bench --frames N --draws N [device] as a benchmark).
+add_executable(gfx_draw_bench tests/gfx_draw_bench.cpp)
+target_link_libraries(gfx_draw_bench PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_draw_bench PRIVATE -Wall -Wextra)
+add_test(NAME gfx_draw_bench COMMAND gfx_draw_bench)
 
 # What binding a draw's textures and constants costs by binding model (texture sets, push descriptors, a heap indexed
 # by push constants, buffer device addresses, descriptor buffers): ns a draw, every pixel checked
@@ -130,10 +179,6 @@ add_executable(gfx_bind_bench tests/gfx_bind_bench.cpp)
 target_link_libraries(gfx_bind_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_bind_bench PRIVATE -Wall -Wextra)
 add_test(NAME gfx_bind_bench COMMAND gfx_bind_bench)
-# The same scenes with every draw marked for the GPU and described (ANY360_GPU_CHECKPOINTS, the lost-device
-# diagnostic): the diagnostic must not change a pixel.
-add_test(NAME gfx_render_tests_checkpoints COMMAND gfx_render_tests)
-set_tests_properties(gfx_render_tests_checkpoints PROPERTIES ENVIRONMENT "ANY360_GPU_CHECKPOINTS=1")
 
 # Thousands of frames (textures changing and coming and going, a resolve, a swap): nothing the renderer holds grows
 # without bound, the process's memory stops growing; CPU and GPU time a frame reported as a baseline.

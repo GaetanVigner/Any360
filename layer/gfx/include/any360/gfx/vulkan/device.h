@@ -33,9 +33,7 @@ struct DeviceOptions {
   // and VK_KHR_swapchain.
   std::vector<const char*> instance_extensions;
   std::function<VkSurfaceKHR(VkInstance)> make_surface;
-  // Tests: the binding models' features where the device has them (descriptor indexing with update after bind,
-  // buffer device addresses, VK_KHR_push_descriptor, VK_EXT_descriptor_buffer).
-  bool binding_models = false;
+  bool descriptor_buffer = false;  // VK_EXT_descriptor_buffer (with buffer device addresses) where the device has it
 };
 
 class Device {
@@ -50,6 +48,8 @@ class Device {
   void Destroy();
 
   const Functions& fn() const { return fn_; }
+  // Tests only: the table, to wrap calls (gfx_submit_tests logs every vkCmd* through it).
+  Functions& mutable_fn_for_tests() { return fn_; }
   VkInstance instance() const { return instance_; }
   VkPhysicalDevice physical() const { return physical_; }
   VkDevice device() const { return device_; }
@@ -64,6 +64,8 @@ class Device {
   VkDeviceSize host_pointer_alignment() const { return host_pointer_alignment_; }
   uint32_t queue_family() const { return queue_family_; }
   const VkPhysicalDeviceProperties& properties() const { return properties_; }
+  // The adapter's LUID (VkPhysicalDeviceIDProperties), null when the driver gives none.
+  const uint8_t* luid() const { return luid_valid_ ? luid_ : nullptr; }
   bool occlusion_query_precise() const { return occlusion_query_precise_; }  // exact sample counts
   bool storage_image_extended_formats() const { return storage_image_extended_formats_; }  // rgba16 storage images
   bool storage_write_without_format() const { return storage_write_without_format_; }  // stores into any storage format
@@ -79,7 +81,7 @@ class Device {
   uint32_t bindless_samplers() const { return bindless_samplers_; }
   bool buffer_device_address() const { return buffer_device_address_; }
   bool push_descriptor() const { return push_descriptor_; }      // VK_KHR_push_descriptor
-  bool descriptor_buffer() const { return descriptor_buffer_; }  // VK_EXT_descriptor_buffer
+  bool descriptor_buffer() const { return descriptor_buffer_; }  // VK_EXT_descriptor_buffer (DeviceOptions asked for it)
   // After VK_ERROR_DEVICE_LOST: what the driver says faulted (VK_EXT_device_fault), or why it cannot say.
   std::string DescribeFault() const;
   // Diagnostics (ANY360_GPU_CHECKPOINTS=1, VK_NV_device_diagnostic_checkpoints): a marker the GPU passes in `cb`, and
@@ -165,6 +167,8 @@ class Device {
   std::vector<std::unique_ptr<OneTime>> one_times_;  // every one made, destroyed with the device
   std::vector<OneTime*> idle_one_times_;              // those no submit is using
   VkPhysicalDeviceProperties properties_{};
+  uint8_t luid_[VK_LUID_SIZE] = {};
+  bool luid_valid_ = false;
   VkPhysicalDeviceMemoryProperties memory_{};
   std::string error_;
 };

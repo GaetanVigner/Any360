@@ -44,7 +44,6 @@
 #include <condition_variable>
 #include <atomic>
 #include <cstdint>
-#include <cstddef>
 #include <cstring>
 #include <map>
 #include <set>
@@ -52,6 +51,7 @@
 #include <string>
 #include <vector>
 
+#include "any360/gfx/bytes_hash.h"
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/flat_key_map.h"
 #include "any360/gfx/vulkan/recipe_store.h"
@@ -92,6 +92,8 @@ struct RendererStats {
            ns_memexport_sync_writeback = 0;
   uint64_t memexport_oversized_log_dwords = 0;  // the largest oversized export's log (entries x 3 dwords)
   uint32_t memexport_oversized_vertices = 0, memexport_oversized_stride = 0;  // that export's invocations, stores each
+  uint32_t memexport_log_grows = 0;  // times the store log grew (every batch waited for)
+  uint32_t memexport_log_batch_dwords = 0;  // its region a batch now
   uint32_t memexport_reapplied = 0;  // logged exports written again over pages a later batch uploaded before they landed
   uint32_t translations = 0;
   uint32_t pipelines = 0;
@@ -111,8 +113,7 @@ struct RendererStats {
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
   uint32_t edram_alias_copies = 0;     // copies between surfaces over the same EDRAM (SyncAliases)
   uint32_t edram_depth_to_colour = 0;
-  uint32_t edram_colour_clears_into_depth = 0;  // depth surfaces a colour clear over their EDRAM tiles set (ClearColourOverDepth)
-  uint32_t edram_colour_clear_rects = 0;        // and the rectangles of them it cleared
+  uint64_t pipeline_lookups = 0;  // GetPipeline calls (draws that did not reuse the last draw's pipeline)
   uint32_t targets_reused = 0;  // draws that took the last draw's targets, scissor and pipeline as they were
   uint32_t extents_estimated = 0;  // draws without clipping whose rows came from their vertices (EstimateVertexMaxY)
   uint64_t ns_extents = 0;         // time running their vertex shaders on the CPU for it  // of them, depth words into a colour surface (SyncDepthIntoColour)
@@ -134,14 +135,25 @@ struct RendererStats {
   uint32_t resolve_read_waits = 0;   // texture reads of memory a resolve still writes: waited for that resolve's batch
   uint32_t idle_waits = 0;           // waits for every batch in flight (WaitIdle)
   // Their pixels written into guest memory (WriteBackTiled), and with ANY360_WRITE_BACK_BENCH the first version on
-  // the same pixels too (each write-back done both ways, in alternating order: the same bytes twice).
-  uint64_t ns_write_backs = 0, ns_write_backs_reference = 0;
+  // the same pixels too (each write-back done both ways, in alternating order: the same bytes twice), and a plain
+  // memcpy of its bytes into a scratch buffer last (the bound: the bytes moved once, after the two passes).
+  uint64_t ns_write_backs = 0, ns_write_backs_reference = 0, ns_write_backs_memcpy = 0;
   uint64_t ns_texture_hash = 0, ns_texture_load = 0;  // within textures: hashing, loading levels for uploads
   uint64_t ns_texture_staging = 0;                    // within textures: the uploads' copies into staging memory
   uint32_t flushes = 0;
   uint32_t ring_growths = 0;  // a ring of constants or indices doubled for the next batches (GrowRing)
   // Time spent (nanoseconds, summed): draws in all, of which copying guest memory and submitting; resolves; swaps.
   uint64_t ns_draws = 0, ns_memory = 0, ns_submit = 0, ns_resolves = 0, ns_swaps = 0;
+  // Submit in parts: within ns_submit, the flush (the rest is the draws' hand-off to the recording threads: render
+  // pass, job queued), of which its waits for the oldest batch's fence and its copies of guest memory for the upload;
+  // on the thread that submits (its own, or the renderer's), Submit in all, of which waiting for the recording
+  // threads and vkQueueSubmit; the recording threads' time recording (driver calls included), summed over them.
+  uint64_t ns_flush = 0, ns_flush_wait = 0, ns_flush_upload = 0;
+  uint64_t ns_flush_end_rendering = 0, ns_flush_reset = 0;  // the flush's EndRendering; the next batch's pools reset
+  uint64_t ns_submit_thread = 0, ns_submit_record_wait = 0, ns_queue_submit = 0, ns_record_threads = 0;
+  uint64_t record_tasks = 0, queue_submits = 0;
+  uint64_t texture_sets = 0, texture_sets_made = 0;  // draws' texture sets looked up by their contents; of them, made
+  uint64_t ns_texture_sets = 0, ns_texture_sets_made = 0, texture_set_descriptors = 0;  // recording threads' time in them
   // The GPU's time running the batches (time stamps at each batch's start and end), and from each batch's submission
   // to its completion seen on the CPU.
   uint64_t ns_gpu = 0, ns_gpu_latency = 0, gpu_batches = 0;
@@ -149,12 +161,15 @@ struct RendererStats {
   // The GPU's time by kind of work (GpuKind), from time stamps at each piece of work's start.
   uint64_t ns_gpu_kind[8] = {};
   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
+  uint64_t ns_guest_upload_pages = 0;    // their ranges merged and pages walked, marked current and watched
+  uint64_t ns_guest_upload_staging = 0;  // their copy into the batch's staging buffer
   // Within draws: texture views (upload, untiling, hashing), shader translation, pipeline lookup and creation.
   uint64_t ns_textures = 0, ns_shaders = 0, ns_pipelines = 0;
   // Draws in four parts: shaders, textures and fixed state; targets, scissor and pipeline; constants and indices;
   // descriptor sets and recording.
   uint64_t ns_draw_setup = 0, ns_draw_targets = 0, ns_draw_constants = 0, ns_draw_record = 0;
-  uint64_t ns_draw_indices = 0;  // within constants: the indices copied and swapped
+  uint64_t ns_draw_indices = 0;  // in recording: the DMA indices copied and swapped (ConvertGuestIndices)
+  uint64_t draw_index_bytes = 0, draw_index_draws = 0;  // their bytes and draws
 };
 
 // An EDRAM surface: base in tiles, pitch in pixels, a ColorRenderTargetFormat (or DepthRenderTargetFormat with
@@ -164,18 +179,7 @@ struct SurfaceKey {
   bool operator<(const SurfaceKey& o) const { return std::memcmp(this, &o, sizeof(*this)) < 0; }
   bool operator==(const SurfaceKey& o) const { return std::memcmp(this, &o, sizeof(*this)) == 0; }
 };
-// A hash over a key's bytes (keys without padding, compared with memcmp).
-struct BytesHash {
-  template <typename T>
-  size_t operator()(const T& key) const {
-    static_assert(sizeof(T) % 4 == 0);
-    uint32_t words[sizeof(T) / 4];
-    std::memcpy(words, &key, sizeof(T));
-    uint64_t h = 0xCBF29CE484222325ull;
-    for (uint32_t w : words) h = (h ^ w) * 0x100000001B3ull;
-    return size_t(h ^ (h >> 29));
-  }
-};
+// BytesHash (any360/gfx/bytes_hash.h): the maps' hash over a key's bytes.
 
 // The host format of a Xenos colour render target format, as the reference maps it (VK_FORMAT_UNDEFINED: unknown).
 VkFormat ColorTargetFormat(uint32_t color_format);
@@ -251,6 +255,8 @@ class VulkanRenderer : public gfx::Renderer {
   // A count for this machine: what its cores leave after the title's threads and the command processor's.
   // `allowed`: the processors the process may run on (0: not known, the machine's are counted).
   static uint32_t AutoRecordThreads(uint32_t allowed = 0);
+  static size_t DrawJobBytes() { return sizeof(DrawJob); }          // a draw as Draw prepares it
+  static size_t DrawJobCoreBytes() { return sizeof(DrawJobCore); }  // what the recording threads take of it
   uint32_t record_threads() const { return record_threads_; }
   // With recording threads, a thread of its own submits the batches (it waits for their chunks, records their render
   // passes around them): wait until everything flushed is on the queue, before using the queue otherwise (presenting).
@@ -539,10 +545,10 @@ class VulkanRenderer : public gfx::Renderer {
   // when the writer's layers hold the rows and the copy replaces whole pixel rows of `s` that its rows do not hold
   // newer. Neither's rows are touched; `s`'s layers hold the rows newer after it. False: nothing done.
   bool AliasLayers(Surface& s, Surface& writer, int32_t top, int32_t source_top, int32_t width, int32_t height);
-  // Whether a surface over shared EDRAM has rows above `need_bottom` (host rows) another one wrote since it last held
-  // them: depth words over a colour surface's rows, or rows a surface of its group wrote.
+  // Whether a surface over shared EDRAM has rows another one wrote since it last held them: depth words over a colour
+  // surface's rows above `need_bottom` (host rows), or rows a surface of its group wrote.
   bool AliasesNewer(const Surface* surface, int32_t need_bottom = INT32_MAX) const {
-    return DepthOver(surface, need_bottom) || GroupNewer(surface, need_bottom);
+    return DepthOver(surface, need_bottom) || GroupNewer(surface);
   }
   // The tile rows above host row `bottom` (all of them for INT32_MAX).
   size_t RowsAbove(const Surface& surface, int32_t bottom) const {
@@ -552,24 +558,16 @@ class VulkanRenderer : public gfx::Renderer {
   bool DepthOver(const Surface* surface, int32_t need_bottom) const {
     return surface && surface->depth_over_row < RowsAbove(*surface, need_bottom);
   }
-  bool GroupNewer(const Surface* surface, int32_t need_bottom = INT32_MAX) const {
+  bool GroupNewer(const Surface* surface) const {
     if (!surface || !surface->group || surface->group->members < 2) return false;
     const EdramGroup& g = *surface->group;
-    for (size_t i = 0, rows = RowsAbove(*surface, need_bottom); i < rows; ++i) {
+    for (size_t i = 0; i < surface->have.size(); ++i) {
       if (g.version[surface->row0 + i] > surface->have[i] && g.writer[surface->row0 + i] != surface) return true;
     }
     return false;
   }
   // The tile rows of `surface` host rows [top, bottom) cover, written by it now.
   void MarkWritten(Surface* surface, int32_t top, int32_t bottom);
-  // A colour clear of `colour`'s samples [left, right) x [top, bottom) with the 32-bit EDRAM word `word`: the depth
-  // surfaces of any pitch over the EDRAM tiles it covers whole read that word there from now on (depth word << 8 |
-  // stencil, 24-bit unorm or float24), as the console's one EDRAM holds it. A depth pass at half resolution over the
-  // tiles of a full-resolution colour target, cleared through that target and tested GEQUAL (Crackdown's smoke),
-  // otherwise kept what an earlier pass left there and rejected everything. `skip`: a depth surface the same resolve
-  // clears itself. Colour draws over depth are not carried (their content is not one value).
-  void ClearColourOverDepth(Surface& colour, int32_t left, int32_t top, int32_t right, int32_t bottom,
-                            uint32_t word, const Surface* skip);
   std::map<std::array<uint32_t, 4>, std::unique_ptr<EdramGroup>> edram_groups_;
   uint64_t edram_version_ = 0;
   uint32_t viewport_extent_ = 4096;  // the host viewport's size for every draw (a power of two: Draw)
@@ -638,6 +636,7 @@ class VulkanRenderer : public gfx::Renderer {
 
   VkDescriptorSetLayout shared_layout_ = VK_NULL_HANDLE, constants_layout_ = VK_NULL_HANDLE, empty_layout_ = VK_NULL_HANDLE;
   std::map<std::array<uint32_t, 3>, VkDescriptorSetLayout> texture_layouts_;
+  VkDescriptorSetLayout texture_layout_table_[2][17][17] = {};  // texture_layouts_ for counts up to 16, without the tree
   std::map<std::array<uint32_t, 4>, VkPipelineLayout> pipeline_layouts_;
   VkDescriptorPool pool_ = VK_NULL_HANDLE;
   VkDescriptorSet shared_set_ = VK_NULL_HANDLE, empty_set_ = VK_NULL_HANDLE;
@@ -660,8 +659,13 @@ class VulkanRenderer : public gfx::Renderer {
   struct LoggedExport {
     uint32_t first_dword, entries, stride;  // stride: the entries an invocation
   };
-  static constexpr uint32_t kMemExportLogBatchDwords = 2u << 20;  // 8 MB a batch
+  // A region a batch, small at first and grown to the largest export (or batch of exports) seen, up to the most.
+  static constexpr uint32_t kMemExportLogFirstDwords = 1u << 16;  // 256 KB a batch
+  static constexpr uint32_t kMemExportLogMostDwords = 8u << 20;   // 32 MB a batch
+  uint32_t memexport_log_batch_dwords_ = 0;
   Buffer memexport_log_;
+  bool CreateMemExportLog(uint32_t batch_dwords);
+  bool GrowMemExportLog(uint64_t dwords);
   std::map<VkShaderModule, uint32_t> memexport_log_strides_;  // a compute module's entries an invocation (0: none)
   std::vector<LoggedExport> memexport_logs_;                  // the open batch's
   std::vector<MemExport> memexport_log_ranges_;
@@ -671,6 +675,7 @@ class VulkanRenderer : public gfx::Renderer {
   // pages staged while an export into them is in flight get its logged stores again on the GPU after the copy
   // (ApplyMemExportLogs, memexport_apply_shader.cpp), those staged after it has landed already hold them.
   std::mutex memexport_land_mutex_;
+  mutable std::atomic<uint64_t> ns_record_indices_{0}, record_index_bytes_{0}, record_index_draws_{0};
   std::atomic<uint32_t> memexport_unlanded_{0};  // batches whose logged stores are not in guest memory yet
   bool MemExportApplyPass();
   void ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches);
@@ -789,6 +794,8 @@ class VulkanRenderer : public gfx::Renderer {
     std::atomic<uint32_t> marks{0};          // GpuMark time stamps written (recording and submitting threads)
     std::vector<std::pair<uint64_t, uint64_t>> timing_keys;  // ANY360_DRAW_TIMING: each draw's pixel / vertex hash
     std::vector<uint32_t> timing_indices;                     // and its index count
+    std::vector<uint32_t> timing_slots;                       // and its time stamp's query (one a view is taken)
+    uint32_t timing_used = 0;                                 // the batch's queries of draw_timing_ taken
     std::vector<std::pair<uint64_t, uint64_t>> shader_pairs;  // the vertex / pixel shaders it draws with (stall report)
     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
     std::vector<std::string> checkpoints;  // its draws marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
@@ -1040,6 +1047,7 @@ class VulkanRenderer : public gfx::Renderer {
     bool valid = false;
   };
   std::array<LastConstants, 8> last_constants_;  // by constant buffer (fewer than 8)
+  uint32_t last_fetch_slots_ = 0;  // the fetch constants the last fetch block holds (the others: whatever was there)
   std::vector<uint8_t> float_scratch_;  // a stage's float constants packed, before they are compared
   static constexpr uint32_t kDrawSets = 8192, kDrawDescriptors = 32768;  // texture sets and descriptors a batch holds
   uint32_t draw_sets_ = 0, draw_images_ = 0, draw_samplers_ = 0;
@@ -1079,6 +1087,7 @@ class VulkanRenderer : public gfx::Renderer {
     bool valid = false;
     TranslatedShader *vs = nullptr, *ps = nullptr;
     VkShaderModule vs_module = VK_NULL_HANDLE, ps_module = VK_NULL_HANDLE;
+    uint32_t fetch_slots = 0;  // the 6-dword fetch constants the two shaders read (vertex and texture fetches)
   } shader_memo_;
   struct LayoutMemo {
     uint32_t counts[4] = {};
@@ -1098,10 +1107,9 @@ class VulkanRenderer : public gfx::Renderer {
   std::vector<uint16_t> index_scratch_;
   // A draw as prepared here, recorded by RecordJob: what it binds, its dynamic state, its indices (converted into the
   // batch's ring at `index_dst`, reserved here).
-  // Made with nothing set (no zeroing): a draw zeroes the fields before `views` and fills in its bindings, and
-  // hands the job to a recording task with Queue: the head and the bindings it holds, not all 768 bytes.
-  struct DrawJob {
-    DrawJob() {}
+  // A draw as the recording threads take it (RecordTask::jobs); its texture handles, when the recording thread makes
+  // its texture sets, go beside it in RecordTask::bindings (only those it has), at `bindings`.
+  struct DrawJobCore {
     VkPipeline pipeline;
     VkPipelineLayout layout;
     VkDescriptorSet sets[4];
@@ -1128,18 +1136,14 @@ class VulkanRenderer : public gfx::Renderer {
     static constexpr uint32_t kMaxBindings = 16;
     VkDescriptorSetLayout texture_layouts[2];
     uint8_t view_count[2], sampler_count[2];
-    VkImageView views[2][kMaxBindings];  // by stage, view_count of them set
-    VkSampler samplers[2][kMaxBindings];  // by stage, sampler_count of them set
-    void Clear() { std::memset(this, 0, offsetof(DrawJob, views)); }
-    void CopyTo(DrawJob& to) const {
-      std::memcpy(&to, this, offsetof(DrawJob, views));
-      for (uint32_t stage = 0; stage < 2; ++stage) {
-        std::copy_n(views[stage], view_count[stage], to.views[stage]);
-        std::copy_n(samplers[stage], sampler_count[stage], to.samplers[stage]);
-      }
-    }
+    uint32_t bindings;  // in RecordTask::bindings: stage 0's views then samplers, then stage 1's
   };
-  void RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedState& rs, std::vector<uint16_t>& scratch) const;
+  // A draw as Draw prepares it: the core and its texture handles by stage.
+  struct DrawJob : DrawJobCore {
+    VkImageView views[2][kMaxBindings];
+    VkSampler samplers[2][kMaxBindings];
+  };
+  void RecordJob(VkCommandBuffer cb, const DrawJobCore& job, RecordedState& rs, std::vector<uint16_t>& scratch) const;
   // Closes the host occlusion query a command buffer's last draws left open, if any.
   void EndQuery(VkCommandBuffer cb, RecordedState& rs) const;
   // After a lost device: the draw each pipeline stage last passed (ANY360_GPU_CHECKPOINTS), to the stall log.
@@ -1147,7 +1151,8 @@ class VulkanRenderer : public gfx::Renderer {
   // Recording threads: chunks of the open render pass's draws, each into a secondary command buffer; the pass's
   // chunks run in order when it ends (EndRendering waits for them).
   struct RecordTask {
-    std::vector<DrawJob> jobs;
+    std::vector<DrawJobCore> jobs;
+    std::vector<uint64_t> bindings;  // the jobs' texture handles (DrawJobCore::bindings)
     uint32_t batch = 0;
     VkFormat formats[4] = {};  // the render pass's attachments
     VkFormat depth = VK_FORMAT_UNDEFINED;
@@ -1169,8 +1174,10 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<uint64_t> key;
     std::vector<VkDescriptorImageInfo> infos;
     std::vector<VkWriteDescriptorSet> writes;
+    uint64_t texture_sets = 0, texture_sets_made = 0;  // since its last task, added into stats_
+    uint64_t ns_texture_sets = 0, ns_texture_sets_made = 0, texture_set_descriptors = 0;
   };
-  void MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJob& job) const;
+  void MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCore& job, const uint64_t* bindings) const;
   void RecordLoop(uint32_t worker);
   void DispatchChunk();
   uint32_t record_threads_ = 0;

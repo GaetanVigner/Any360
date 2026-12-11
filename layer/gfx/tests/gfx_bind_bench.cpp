@@ -668,7 +668,7 @@ double Bench::SlotWriteNs(uint32_t writes) {
 int main(int argc, char** argv) {
   uint32_t frames = 4, draws = 500;
   vk::DeviceOptions options;
-  options.binding_models = true;
+  options.descriptor_buffer = true;
   for (int i = 1; i < argc; ++i) {
     if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) frames = uint32_t(std::max(2, std::atoi(argv[++i])));
     else if (!std::strcmp(argv[i], "--draws") && i + 1 < argc) draws = uint32_t(std::max(1, std::atoi(argv[++i])));

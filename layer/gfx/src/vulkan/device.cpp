@@ -189,6 +189,13 @@ bool Device::Create(const DeviceOptions& options) {
     return false;
   }
   fn_.vkGetPhysicalDeviceMemoryProperties(physical_, &memory_);
+  if (fn_.vkGetPhysicalDeviceProperties2) {
+    VkPhysicalDeviceIDProperties id{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES};
+    VkPhysicalDeviceProperties2 props2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &id};
+    fn_.vkGetPhysicalDeviceProperties2(physical_, &props2);
+    luid_valid_ = id.deviceLUIDValid == VK_TRUE;
+    std::memcpy(luid_, id.deviceLUID, VK_LUID_SIZE);
+  }
 
   const float priority = 1.0f;
   VkDeviceQueueCreateInfo queue_info{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
@@ -222,7 +229,7 @@ bool Device::Create(const DeviceOptions& options) {
   v12.uniformBufferStandardLayout = v12_supported.uniformBufferStandardLayout;
   v12.scalarBlockLayout = v12_supported.scalarBlockLayout;  // the system constants' vec3 + float members
   v13.shaderDemoteToHelperInvocation = v13_supported.shaderDemoteToHelperInvocation;
-  if (options.binding_models && v12_supported.runtimeDescriptorArray && v12_supported.descriptorBindingPartiallyBound &&
+  if (v12_supported.runtimeDescriptorArray && v12_supported.descriptorBindingPartiallyBound &&
       v12_supported.descriptorBindingSampledImageUpdateAfterBind && v12_supported.descriptorBindingUpdateUnusedWhilePending) {
     VkPhysicalDeviceVulkan12Properties v12_props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES};
     VkPhysicalDeviceProperties2 props2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &v12_props};
@@ -237,8 +244,8 @@ bool Device::Create(const DeviceOptions& options) {
                                   v12_props.maxPerStageDescriptorUpdateAfterBindSamplers);
     if (!bindless_samplers_) bindless_images_ = 0;
   }
-  v12.bufferDeviceAddress = options.binding_models && v12_supported.bufferDeviceAddress;
-  buffer_device_address_ = v12.bufferDeviceAddress;
+  v12.bufferDeviceAddress = v12_supported.bufferDeviceAddress;
+  buffer_device_address_ = v12_supported.bufferDeviceAddress;
   VkPhysicalDeviceDescriptorBufferFeaturesEXT descriptor_buffer{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT};
   VkPhysicalDeviceFeatures2 enabled{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &v12};
   enabled.features.shaderClipDistance = supported.features.shaderClipDistance;
@@ -316,11 +323,11 @@ bool Device::Create(const DeviceOptions& options) {
         device_extensions.push_back(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
         stencil_export_ = true;
       }
-      if (options.binding_models && std::strcmp(e.extensionName, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME) == 0) {
+      if (std::strcmp(e.extensionName, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME) == 0) {
         device_extensions.push_back(VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME);
         push_descriptor_ = true;
       }
-      if (options.binding_models && buffer_device_address_ &&
+      if (options.descriptor_buffer && buffer_device_address_ &&
           std::strcmp(e.extensionName, VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME) == 0) {
         VkPhysicalDeviceDescriptorBufferFeaturesEXT has{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT};
         VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &has};

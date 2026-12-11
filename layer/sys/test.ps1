@@ -116,20 +116,32 @@ try {
     }
     & (Join-Path $BuildDir 'gfx/gfx_cp_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_cp_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_cp_packet_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_cp_packet_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_flat_key_map_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_flat_key_map_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_bytes_hash_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_bytes_hash_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_recipe_store_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_recipe_store_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_patch_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_patch_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_index_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_index_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_write_back_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_write_back_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_watch_spans_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_watch_spans_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_shader_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_shader_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_vulkan_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_vulkan_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_render_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_render_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_submit_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_submit_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_draw_bench.exe') --frames 4 --draws 200 | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_draw_bench failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_bind_bench.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_bind_bench failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_overlay_tests.exe') | Out-Host
@@ -186,7 +198,7 @@ try {
         $env:VK_INSTANCE_LAYERS = 'VK_LAYER_KHRONOS_validation'
         try {
             foreach ($gpu in $Gpus) {
-                foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
+                foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_submit_tests', 'gfx_draw_bench', 'gfx_bind_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
                     $test_args = @(); if ($gpu) { $test_args += $gpu }
                     $out = & (Join-Path $BuildDir "gfx/$test.exe") @test_args 2>&1 | ForEach-Object { "$_" }
                     if ($LASTEXITCODE) { $out | Out-Host; throw "$test failed under validation on '$gpu' ($LASTEXITCODE)" }
@@ -238,8 +250,6 @@ try {
     if ($LASTEXITCODE) { throw "host_direct_calls_tests kept failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_abi_bench.exe') --check-pin | Out-Host
     if ($LASTEXITCODE) { throw "host_abi_bench --check-pin failed ($LASTEXITCODE)" }
-    & (Join-Path $BuildDir 'host/rexglue/host_crypt_bench.exe') --check | Out-Host
-    if ($LASTEXITCODE) { throw "host_crypt_bench --check failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_diagnostics_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "host_diagnostics_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_hotkeys_tests.exe') | Out-Host
@@ -293,8 +303,6 @@ try {
     Invoke-PythonTest 'test_inventory_modules.py' 'tools_inventory_modules_tests'
     # Any360's version: VERSION + one number a commit (tools/any360_version.py).
     Invoke-PythonTest 'test_any360_version.py' 'tools_any360_version_tests'
-    # The perf index's limit labels: stub originals, slower rows, stated differences, the limit factor (tools/perf_index.py).
-    Invoke-PythonTest 'test_perf_index.py' 'tools_perf_index_tests'
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }

@@ -1,4 +1,5 @@
 #include "any360/gfx/vulkan/renderer.h"
+#include "any360/gfx/vulkan/guest_indices.h"
 #include "any360/gfx/vulkan/write_back.h"
 #include "any360/gfx/vulkan/draw_extent.h"
 
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <optional>
 #include <thread>
+#include <utility>
 
 #include <immintrin.h>
 
@@ -67,6 +69,16 @@ inline uint64_t ClockNow() {
 inline uint64_t ClockNs(uint64_t ticks) { return ticks; }
 #endif
 // Adds the time from construction to destruction to a counter.
+// A Timer for counters other threads add to (the submitter, the recording threads).
+struct SharedTimer {
+  uint64_t& total;
+  const bool on = Diagnosing();
+  uint64_t start = on ? ClockNow() : 0;
+  explicit SharedTimer(uint64_t& t) : total(t) {}
+  ~SharedTimer() {
+    if (on) std::atomic_ref<uint64_t>(total).fetch_add(ClockNs(ClockNow() - start), std::memory_order_relaxed);
+  }
+};
 struct Timer {
   uint64_t& total;
   const bool on = Diagnosing();
@@ -536,16 +548,7 @@ bool VulkanRenderer::Initialize() {
                                           VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &shared_info, nullptr};
   f.vkUpdateDescriptorSets(d, 1, &shared_write, 0, nullptr);
   // The memexport store logs: a region a batch, in video memory (read back at each batch's end).
-  if (!CreateBuffer(device_, VkDeviceSize(kMemExportLogBatchDwords) * 4 * kBatches,
-                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                    false, memexport_log_)) {
-    return Fail("memexport log buffer");
-  }
-  VkDescriptorBufferInfo log_info{memexport_log_.buffer, 0, VK_WHOLE_SIZE};
-  const VkWriteDescriptorSet log_write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, shared_set_,
-                                       SpirvShaderTranslator::kMemExportLogBinding, 0, 1,
-                                       VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &log_info, nullptr};
-  f.vkUpdateDescriptorSets(d, 1, &log_write, 0, nullptr);
+  if (!CreateMemExportLog(kMemExportLogFirstDwords)) return Fail("memexport log buffer");
   if (vram_guest_on_ && !MemExportApplyPass()) return false;
   // Each batch's rings: constants and indices of every draw until the next flush, small at first (see GrowRing).
   for (Batch& b : batches_) {
@@ -877,147 +880,18 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
   }
 }
 
-void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t top, int32_t right, int32_t bottom,
-                                          uint32_t word, const Surface* skip) {
-  if (colour.key.depth || Is64bpp(colour.key.format)) return;
-  // The EDRAM tiles (80 x 16 samples at 32 bpp) the clear covers whole: columns [c0, c1) of tile rows [r0, r1), the
-  // last column whole when the clear reaches the end of the row.
-  const int32_t pitch = int32_t(colour.key.pitch), colour_tiles = (pitch + 79) / 80;
-  const int32_t c0 = (std::max(left, 0) + 79) / 80, c1 = right >= pitch ? colour_tiles : right / 80;
-  const int32_t r0 = (std::max(top, 0) + 15) / 16, r1 = bottom / 16;
-  if (c0 >= c1 || r0 >= r1) return;
-  const int64_t colour_base = colour.key.base;
-  const int64_t first_tile = colour_base + int64_t(r0) * colour_tiles + c0;
-  const int64_t last_tile = colour_base + int64_t(r1 - 1) * colour_tiles + c1;  // one past
-  const int32_t sc = int32_t(scale_), row_height = 16 * sc;
-  const size_t colour_depth_over = colour.depth_over_row;
-  bool carried = false;
-  std::vector<std::pair<Surface*, size_t>> whole_rows;  // (surface, its group's tile row) it took whole
-  for (auto& [key, d] : surfaces_) {
-    if (!key.depth || !d || d.get() == skip || !d->image.image) continue;
-    const int64_t depth_tiles = (int64_t(key.pitch) + 79) / 80;
-    const int64_t depth_rows = int64_t(d->image.height) / row_height;
-    const int64_t depth_base = key.base, depth_end = depth_base + depth_rows * depth_tiles;
-    if (depth_end <= first_tile || depth_base >= last_tile) continue;
-    // Its tile rows' runs of columns the clear covers, as rectangles (tile rows with the same run joined).
-    struct Run {
-      int64_t row, rows, column0, column1;
-    };
-    std::vector<Run> runs;
-    auto add = [&](int64_t tile0, int64_t tile1) {  // tiles [tile0, tile1) of EDRAM, all of them the clear's
-      tile0 = std::max(tile0, depth_base), tile1 = std::min(tile1, depth_end);
-      while (tile0 < tile1) {
-        const int64_t row = (tile0 - depth_base) / depth_tiles, column0 = (tile0 - depth_base) % depth_tiles;
-        const int64_t column1 = std::min(depth_tiles, column0 + (tile1 - tile0));
-        if (!runs.empty() && runs.back().row + runs.back().rows == row && runs.back().column0 == column0 &&
-            runs.back().column1 == column1) {
-          ++runs.back().rows;
-        } else {
-          runs.push_back({row, 1, column0, column1});
-        }
-        tile0 += column1 - column0;
-      }
-    };
-    // A clear across the colour's whole width covers one run of EDRAM tiles: at most three rectangles here (a part of
-    // a tile row, whole rows, a part of a row) whatever the two pitches; one narrower, a run each of its tile rows.
-    if (c0 == 0 && c1 == colour_tiles) {
-      add(first_tile, last_tile);
-    } else {
-      for (int64_t r = r0; r < r1; ++r) add(colour_base + r * colour_tiles + c0, colour_base + r * colour_tiles + c1);
-    }
-    // The rectangles in host pixels, and the box around them.
-    std::vector<VkClearRect> rects;
-    int32_t box[4] = {INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN};
-    for (const Run& run : runs) {
-      const int32_t x = int32_t(run.column0) * 80 * sc;
-      const int32_t x_end = std::min({int32_t(run.column1) * 80 * sc, int32_t(key.pitch) * sc, int32_t(d->image.width)});
-      const int32_t y = int32_t(run.row) * row_height;
-      const int32_t y_end = std::min(int32_t(run.row + run.rows) * row_height, int32_t(d->image.height));
-      if (x_end <= x || y_end <= y) continue;
-      rects.push_back({{{x, y}, {uint32_t(x_end - x), uint32_t(y_end - y)}}, 0, 1});
-      box[0] = std::min(box[0], x), box[1] = std::min(box[1], y), box[2] = std::max(box[2], x_end), box[3] = std::max(box[3], y_end);
-    }
-    if (rects.empty()) continue;
-    // Its samples into its rows (none kept for rows a rectangle covers whole: nothing of them is left), then one pass
-    // over the box that keeps what it holds and clears the rectangles in it. Not synced with its group first: an idle
-    // surface would copy every row others wrote since it was last used. A rectangle over whole rows needs nothing it
-    // held; one over part of a row is cleared in its own rows but not marked written below (the rest of such a row is
-    // what this surface held, not EDRAM's: its group keeps its own newer rows there, a clear's edge at most).
-    auto whole = [&](const VkClearRect& r) {
-      return r.rect.offset.x == 0 && int32_t(r.rect.extent.width) >= std::min(int32_t(key.pitch) * sc, int32_t(d->image.width));
-    };
-    for (const VkClearRect& r : rects) {
-      DropSamples(*d, r.rect.offset.y, r.rect.offset.y + int32_t(r.rect.extent.height), whole(r));
-    }
-    EndRendering();
-    const VkCommandBuffer cb = Record();
-    const VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-    Transition(cb, d->image, d->layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspects);
-    VkRenderingAttachmentInfo attachment{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
-    attachment.imageView = d->image.view;
-    attachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-    attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-    attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
-    rendering.renderArea = {{box[0], box[1]}, {uint32_t(box[2] - box[0]), uint32_t(box[3] - box[1])}};
-    rendering.layerCount = 1;
-    rendering.pDepthAttachment = rendering.pStencilAttachment = &attachment;
-    // The word as this surface's depth and stencil (as RB_DEPTH_CLEAR is read: D24FS8 holds float24).
-    VkClearAttachment clear{};
-    clear.aspectMask = aspects;
-    clear.clearValue.depthStencil = {key.format ? Float20e4ToFloat(word >> 8) : float(word >> 8) / float(0xFFFFFF), word & 0xFF};
-    device_.fn().vkCmdBeginRendering(cb, &rendering);
-    device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
-    device_.fn().vkCmdEndRendering(cb);
-    int32_t* w = d->written;
-    w[0] = std::min(w[0], box[0]), w[1] = std::min(w[1], box[1]), w[2] = std::max(w[2], box[2]), w[3] = std::max(w[3], box[3]);
-    ++stats_.edram_colour_clears_into_depth;
-    stats_.edram_colour_clear_rects += uint32_t(rects.size());
-    carried = true;
-    // Rows it took whole (all its tiles) are its, newest; another surface of its group that took them whole from this
-    // clear too holds the same, and copies none of them from it (below).
-    // Rows it took in part are its too when it held the rest of them as they are (no newer writer in its group).
-    if (d->group) {
-      const EdramGroup& g = *d->group;
-      for (const VkClearRect& r : rects) {
-        const bool all = whole(r);
-        for (int32_t y = r.rect.offset.y; y < r.rect.offset.y + int32_t(r.rect.extent.height); y += row_height) {
-          const size_t i = size_t(y / row_height), row = d->row0 + i;
-          if (i >= d->have.size()) break;
-          if (!all && g.writer[row] && g.writer[row] != d.get() && g.version[row] > d->have[i]) continue;
-          MarkWritten(d.get(), y, y + row_height);
-          if (all) whole_rows.push_back({d.get(), row});
-        }
-      }
-    }
-  }
-  if (!carried) return;
-  for (const auto& [s, row] : whole_rows) {
-    const EdramGroup& g = *s->group;
-    Surface* writer = g.writer[row];
-    if (writer == s || !writer) continue;
-    const bool writer_took_it = std::find(whole_rows.begin(), whole_rows.end(), std::make_pair(writer, row)) != whole_rows.end();
-    if (writer_took_it && row >= s->row0 && row - s->row0 < s->have.size()) s->have[row - s->row0] = g.version[row];
-  }
-  // The cleared colour holds the same word: a depth surface of its pitch marked over it above has nothing to convert.
-  colour.depth_over_row = colour_depth_over;
-  target_memo_.valid = false;
-}
-
 bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bottom, int32_t need_bottom) {
   const bool from_depth = DepthOver(&s, need_bottom) && SyncDepthIntoColour(s, need_bottom, skip_top, skip_bottom);
-  if (!GroupNewer(&s, need_bottom)) return from_depth;
+  if (!GroupNewer(&s)) return from_depth;
   EdramGroup& g = *s.group;
   const Functions& f = device_.fn();
   const VkImageAspectFlags aspect =
       s.key.depth ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
   const int32_t row_height = 16 * int32_t(scale_);
   bool copied = false;
-  // Runs of tile rows another surface wrote last above `need_bottom`, each copied whole from it (it held the rest of
-  // each row when it wrote: every write is preceded by this). The rows below stay older here until a draw or a read
-  // reaches them.
-  const size_t needed = RowsAbove(s, need_bottom);
-  for (size_t i = 0; i < needed;) {
+  // Runs of tile rows another surface wrote last, each copied whole from it (it held the rest of each row when it
+  // wrote: every write is preceded by this).
+  for (size_t i = 0; i < s.have.size();) {
     const size_t row = s.row0 + i;
     Surface* writer = g.writer[row];
     const bool overwritten = int32_t(i) * row_height >= skip_top && int32_t(i + 1) * row_height <= skip_bottom;
@@ -1026,7 +900,7 @@ bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bott
       continue;
     }
     size_t end = i + 1;
-    while (end < needed && g.writer[s.row0 + end] == writer && g.version[s.row0 + end] > s.have[end] &&
+    while (end < s.have.size() && g.writer[s.row0 + end] == writer && g.version[s.row0 + end] > s.have[end] &&
            !(int32_t(end) * row_height >= skip_top && int32_t(end + 1) * row_height <= skip_bottom)) {
       ++end;
     }
@@ -2089,9 +1963,9 @@ VulkanRenderer::TranslatedShader* VulkanRenderer::GetShader(const gfx::Shader& s
 }
 
 VkShaderModule VulkanRenderer::GetModule(TranslatedShader& shader, uint64_t modification) {
-  Timer shader_timer(stats_.ns_shaders);
   auto it = shader.modules.find(modification);
   if (it != shader.modules.end()) return it->second;
+  Timer shader_timer(stats_.ns_shaders);
   VkShaderModule& module = shader.modules[modification];
   rg::Shader::Translation& translation = *shader.shader->GetOrCreateTranslation(modification);
   if (!translator_->TranslateAnalyzedShader(translation) || !translation.is_valid()) return module = VK_NULL_HANDLE;
@@ -2122,8 +1996,10 @@ VkShaderModule VulkanRenderer::GetModule(TranslatedShader& shader, uint64_t modi
 
 VkDescriptorSetLayout VulkanRenderer::TextureSetLayout(bool vertex, uint32_t textures, uint32_t samplers) {
   if (!textures && !samplers) return empty_layout_;
+  VkDescriptorSetLayout* const cached = textures <= 16 && samplers <= 16 ? &texture_layout_table_[vertex][textures][samplers] : nullptr;
+  if (cached && *cached) return *cached;
   VkDescriptorSetLayout& layout = texture_layouts_[{uint32_t(vertex), textures, samplers}];
-  if (layout) return layout;
+  if (layout) return cached ? *cached = layout : layout;
   std::vector<VkDescriptorSetLayoutBinding> bindings;
   const VkShaderStageFlags stage =
       vertex ? VK_SHADER_STAGE_VERTEX_BIT | (device_.tessellation() ? VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT : 0)
@@ -2134,6 +2010,7 @@ VkDescriptorSetLayout VulkanRenderer::TextureSetLayout(bool vertex, uint32_t tex
   info.bindingCount = uint32_t(bindings.size());
   info.pBindings = bindings.data();
   if (device_.fn().vkCreateDescriptorSetLayout(device_.device(), &info, nullptr, &layout) != VK_SUCCESS) layout = VK_NULL_HANDLE;
+  if (cached) *cached = layout;
   return layout;
 }
 
@@ -2156,6 +2033,7 @@ VkPipelineLayout VulkanRenderer::PipelineLayout(uint32_t vs_textures, uint32_t v
 
 VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
   pending = false;
+  ++stats_.pipeline_lookups;
   auto it = pipelines_.find(key);
   if (it != pipelines_.end()) {
     if (!warmed_keys_.empty()) {
@@ -2771,6 +2649,18 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     Fail("shader translation");
     return;
   }
+  uint32_t fetch_slots = 0;
+  for (const TranslatedShader* shader : {vs, ps}) {
+    if (!shader) continue;
+    const auto& map = shader->shader->constant_register_map();
+    for (uint32_t word = 0; word < 3; ++word) {
+      for (uint32_t bits = map.vertex_fetch_bitmap[word]; bits; bits &= bits - 1) {
+        fetch_slots |= 1u << ((32 * word + uint32_t(std::countr_zero(bits))) / 3);
+      }
+    }
+    for (const auto& binding : shader->shader->texture_bindings()) fetch_slots |= 1u << (binding.fetch_constant & 31);
+  }
+  shader_memo_.fetch_slots = fetch_slots;
   std::memcpy(shader_memo_.key, shader_key, sizeof(shader_key));
   shader_memo_.vs = vs, shader_memo_.ps = ps;
   shader_memo_.vs_module = vs_module, shader_memo_.ps_module = ps_module;
@@ -2845,11 +2735,15 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     }
     for (const auto& binding : shader->shader->GetSamplerBindingsAfterTranslation()) {
       const uint32_t* fetch = regs + reg::kFetchConstants + 6 * binding.fetch_constant;
-      const uint32_t key[10] = {fetch[0], fetch[1], fetch[2], fetch[3], fetch[4], fetch[5], uint32_t(binding.mag_filter),
-                                uint32_t(binding.min_filter), uint32_t(binding.mip_filter), uint32_t(binding.aniso_filter)};
+      // Without texture patches the sampler reads the base and mip addresses only as present or not (the levels):
+      // textures that differ only in where they are share the memo.
+      const uint64_t patches = textures_->patches_generation();
+      const auto address = [&](uint32_t dword) { return patches ? dword : (dword & 0xFFF) | uint32_t((dword & 0xFFFFF000) != 0) << 12; };
+      const uint32_t key[10] = {fetch[0], address(fetch[1]), fetch[2], fetch[3], fetch[4], address(fetch[5]),
+                                uint32_t(binding.mag_filter), uint32_t(binding.min_filter), uint32_t(binding.mip_filter),
+                                uint32_t(binding.aniso_filter)};
       SamplerMemo* memo = binding.fetch_constant < 32 ? &sampler_memo_[binding.fetch_constant] : nullptr;
       VkSampler sampler;
-      const uint64_t patches = textures_->patches_generation();
       if (memo && memo->sampler && memo->patches == patches && std::memcmp(memo->key, key, sizeof(key)) == 0) {
         sampler = memo->sampler;
       } else {
@@ -3329,7 +3223,33 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   pack_floats(SpirvShaderTranslator::kConstantBufferFloatVertex, vs, 0x4000);
   pack_floats(SpirvShaderTranslator::kConstantBufferFloatPixel, ps, 0x4000 + 256 * 4);
   put(SpirvShaderTranslator::kConstantBufferBoolLoop, regs + 0x4900, kBoolLoopBytes);
-  put(SpirvShaderTranslator::kConstantBufferFetch, regs + 0x4800, kFetchBytes);
+  {
+    // Fetch constants: only those the shaders read are compared and written (6 dwords each); the block keeps
+    // whatever the ring held in the others.
+    const uint32_t slots = shader_memo_.fetch_slots;
+    const uint8_t* fetch = reinterpret_cast<const uint8_t*>(regs + 0x4800);
+    LastConstants& last = last_constants_[SpirvShaderTranslator::kConstantBufferFetch];
+    bool same = last.valid && last.bytes.size() == kFetchBytes && (slots & ~last_fetch_slots_) == 0;
+    for (uint32_t bits = slots; bits && same; bits &= bits - 1) {
+      const uint32_t at_slot = 24 * uint32_t(std::countr_zero(bits));
+      same = std::memcmp(last.bytes.data() + at_slot, fetch + at_slot, 24) == 0;
+    }
+    if (same) {
+      offsets[SpirvShaderTranslator::kConstantBufferFetch] = last.offset;
+    } else {
+      offsets[SpirvShaderTranslator::kConstantBufferFetch] = at;
+      last.bytes.resize(kFetchBytes);
+      for (uint32_t bits = slots; bits; bits &= bits - 1) {
+        const uint32_t at_slot = 24 * uint32_t(std::countr_zero(bits));
+        std::memcpy(base + at + at_slot, fetch + at_slot, 24);
+        std::memcpy(last.bytes.data() + at_slot, fetch + at_slot, 24);
+      }
+      last.offset = at;
+      last.valid = true;
+      last_fetch_slots_ = slots;
+      at = AlignUp(at + kFetchBytes, constant_alignment_);
+    }
+  }
 
   // Dynamic state: polygon offset (scaled to the depth format's unit), blend constants, stencil masks and refs.
   float bias_scale = 0.0f, bias_offset = 0.0f;
@@ -3352,8 +3272,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
 
   // The indices: room in the batch's ring, reserved here; converted (endian-swapped to host order) where the draw
   // is recorded.
-  DrawJob job;
-  job.Clear();
+  DrawJob job{};
   job.query = UINT32_MAX;
   job.timing = UINT32_MAX;
   {
@@ -3362,8 +3281,11 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     auto& shaders = batch().shader_pairs;
     if (shaders.size() < 256 && std::find(shaders.begin(), shaders.end(), pair) == shaders.end()) shaders.push_back(pair);
   }
-  if (draw_timing_ && batch().timing_keys.size() < kDrawTimings) {
-    job.timing = kDrawTimings * current_ + uint32_t(batch().timing_keys.size());
+  // A time stamp written in a pass drawn as views takes one query a view (the first holds the time).
+  if (const uint32_t stamp_views = as_views ? 2u : 1u; draw_timing_ && batch().timing_used + stamp_views <= kDrawTimings) {
+    job.timing = kDrawTimings * current_ + batch().timing_used;
+    batch().timing_slots.push_back(batch().timing_used);
+    batch().timing_used += stamp_views;
     batch().timing_keys.push_back({draw.pixel_shader ? draw.pixel_shader->hash : 0, draw.vertex_shader->hash});
     batch().timing_indices.push_back(draw.index_count);
   }
@@ -3442,10 +3364,12 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     set_key.push_back(uint64_t(layout));
     for (VkImageView v : st.views) set_key.push_back(uint64_t(v));
     for (VkSampler s : st.samplers) set_key.push_back(uint64_t(s));
+    std::atomic_ref<uint64_t>(stats_.texture_sets).fetch_add(1, std::memory_order_relaxed);
     if (const uint64_t* known = batch_sets_.Find(set_key.data(), uint32_t(set_key.size()))) {
       texture_sets[stage] = VkDescriptorSet(*known);
       continue;
     }
+    std::atomic_ref<uint64_t>(stats_.texture_sets_made).fetch_add(1, std::memory_order_relaxed);
     VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
     alloc.descriptorPool = batch().draw_pool;
     alloc.descriptorSetCount = 1;
@@ -3647,6 +3571,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
           open_task_ = std::make_unique<RecordTask>();
         }
         open_task_->jobs.clear();
+        open_task_->bindings.clear();
         open_task_->batch = current_;
         open_task_->done = false;
         std::memcpy(open_task_->formats, segment_formats_, sizeof(segment_formats_));
@@ -3654,7 +3579,17 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
         open_task_->samples = segment_samples_;
         open_task_->view_mask = segment_view_mask_;
       }
-      job.CopyTo(open_task_->jobs.emplace_back());
+      // The core, and beside it only the texture handles the draw has (a recording thread makes its sets).
+      DrawJobCore& queued = open_task_->jobs.emplace_back(job);
+      if (job.texture_layouts[0] || job.texture_layouts[1]) {
+        std::vector<uint64_t>& bindings = open_task_->bindings;
+        queued.bindings = uint32_t(bindings.size());
+        for (uint32_t stage = 0; stage < 2; ++stage) {
+          if (!job.texture_layouts[stage]) continue;
+          for (uint32_t i = 0; i < job.view_count[stage]; ++i) bindings.push_back(uint64_t(job.views[stage][i]));
+          for (uint32_t i = 0; i < job.sampler_count[stage]; ++i) bindings.push_back(uint64_t(job.samplers[stage][i]));
+        }
+      }
       if (open_task_->jobs.size() >= kChunkDraws) DispatchChunk();
     } else {
       RecordJob(cb, job, recorded_, index_scratch_);
@@ -3742,8 +3677,15 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   const auto stride_it = memexport_log_strides_.find(module);
   const uint64_t log_dwords =
       stride_it == memexport_log_strides_.end() ? 0 : uint64_t(draw.index_count) * stride_it->second * 3;
-  const bool logged = vram_guest_on_ && log_dwords && log_dwords <= kMemExportLogBatchDwords;
-  if (logged && memexport_log_dwords_ + log_dwords > kMemExportLogBatchDwords) Flush();
+  bool logged = vram_guest_on_ && log_dwords && log_dwords <= kMemExportLogMostDwords;
+  if (logged && memexport_log_dwords_ + log_dwords > memexport_log_batch_dwords_) {
+    const uint64_t want = std::min<uint64_t>(memexport_log_dwords_ + log_dwords, kMemExportLogMostDwords);
+    if (want > memexport_log_batch_dwords_) {
+      logged = GrowMemExportLog(want);
+    } else {
+      Flush();
+    }
+  }
   // The guest memory it reads: its vertex buffers and DMA indices.
   const uint64_t index_offset = regs[kVgtIndxOffset] & 0xFFFFFF;
   for (const auto& binding : vs->shader->vertex_bindings()) {
@@ -3784,7 +3726,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   system.vertex_index_min = regs[kVgtMinVtxIndx];
   system.vertex_index_max = regs[kVgtMaxVtxIndx];
   system.compute_memexport_vertex_count = draw.index_count;
-  const uint32_t log_first = current_ * kMemExportLogBatchDwords + memexport_log_dwords_;
+  const uint32_t log_first = current_ * memexport_log_batch_dwords_ + memexport_log_dwords_;
   if (logged) {
     system.compute_memexport_log_base = log_first;
     system.compute_memexport_log_stride = stride_it->second;
@@ -3946,7 +3888,7 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
   phase_done(stats_.ns_memexport_sync_writeback);
 }
 
-void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedState& rs, std::vector<uint16_t>& scratch) const {
+void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJobCore& job, RecordedState& rs, std::vector<uint16_t>& scratch) const {
   const Functions& f = device_.fn();
   // The indices, into the room reserved for them.
   if (job.indices == DrawJob::Indices::kRectangles) {
@@ -3980,65 +3922,14 @@ void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedS
       dst += 6;
     }
   } else if (job.indices == DrawJob::Indices::kDma) {
-    const uint8_t* src = job.index_src;
-    uint8_t* dst = job.index_dst;
-    const bool restart = job.restart;
-    // With primitive reset, the guest's reset index becomes the host's (all ones). Loops without per-index branches
-    // where they can (they vectorize): a copy, or a byte swap, and the reset test only when reset is on.
-    if (job.index_32) {
-      const uint32_t n = job.index_bytes / 4;
-      if (job.endian == Endian::kNone && !restart) {
-        std::memcpy(dst, src, size_t(n) * 4);
-      } else if (job.endian == Endian::k8in32 && !restart) {
-        for (uint32_t i = 0; i < n; ++i) {
-          uint32_t v;
-          std::memcpy(&v, src + 4 * i, 4);
-          v = std::byteswap(v);
-          std::memcpy(dst + 4 * i, &v, 4);
-        }
-      } else {
-        for (uint32_t i = 0; i < n; ++i) {
-          uint32_t v;
-          std::memcpy(&v, src + 4 * i, 4);
-          v = GpuSwap(v, job.endian);
-          if (restart && v == job.reset_index) v = UINT32_MAX;
-          std::memcpy(dst + 4 * i, &v, 4);
-        }
-      }
-    } else {
-      const uint32_t n = job.index_bytes / 2;
-      const bool swap = job.endian == Endian::k8in16 || job.endian == Endian::k8in32;
-      if (!swap && !restart) {
-        std::memcpy(dst, src, size_t(n) * 2);
-      } else if (!restart) {
-        for (uint32_t i = 0; i < n; ++i) {
-          uint16_t v;
-          std::memcpy(&v, src + 2 * i, 2);
-          v = uint16_t(v << 8 | v >> 8);
-          std::memcpy(dst + 2 * i, &v, 2);
-        }
-      } else {
-        // Converted in ordinary memory (vectorized, one loop per byte order), then copied at once: element stores into
-        // the write-combined buffer stall.
-        scratch.resize(n);
-        uint16_t* out = scratch.data();
-        const uint16_t reset = uint16_t(job.reset_index);
-        if (swap) {
-          for (uint32_t i = 0; i < n; ++i) {
-            uint16_t v;
-            std::memcpy(&v, src + 2 * i, 2);
-            v = uint16_t(v << 8 | v >> 8);
-            out[i] = v == reset ? uint16_t(UINT16_MAX) : v;
-          }
-        } else {
-          for (uint32_t i = 0; i < n; ++i) {
-            uint16_t v;
-            std::memcpy(&v, src + 2 * i, 2);
-            out[i] = v == reset ? uint16_t(UINT16_MAX) : v;
-          }
-        }
-        std::memcpy(dst, out, size_t(n) * 2);
-      }
+    const bool timed = Diagnosing();
+    const uint64_t begin = timed ? ClockNow() : 0;
+    ConvertGuestIndices({job.index_src, job.index_dst, job.index_bytes, job.index_32, job.endian, job.restart, job.reset_index},
+                        scratch);
+    if (timed) {
+      ns_record_indices_.fetch_add(ClockNs(ClockNow() - begin), std::memory_order_relaxed);
+      record_index_bytes_.fetch_add(job.index_bytes, std::memory_order_relaxed);
+      record_index_draws_.fetch_add(1, std::memory_order_relaxed);
     }
   }
 
@@ -4116,21 +4007,32 @@ void VulkanRenderer::EndQuery(VkCommandBuffer cb, RecordedState& rs) const {
   rs.query = UINT32_MAX;
 }
 
-void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJob& job) const {
+void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCore& job, const uint64_t* bindings) const {
   const Functions& f = device_.fn();
+  struct SetsTimer {
+    RecordWorker& w;
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    ~SetsTimer() { w.ns_texture_sets += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count()); }
+  } sets_timer{w};
   for (uint32_t stage = 0; stage < 2; ++stage) {
     const VkDescriptorSetLayout layout = job.texture_layouts[stage];
     if (!layout) continue;
     const uint32_t views = job.view_count[stage], samplers = job.sampler_count[stage];
+    const uint64_t* const stage_views = bindings;
+    const uint64_t* const stage_samplers = bindings + views;
+    bindings += views + samplers;
     std::vector<uint64_t>& key = w.key;
     key.clear();
     key.push_back(uint64_t(layout));
-    for (uint32_t i = 0; i < views; ++i) key.push_back(uint64_t(job.views[stage][i]));
-    for (uint32_t i = 0; i < samplers; ++i) key.push_back(uint64_t(job.samplers[stage][i]));
+    key.insert(key.end(), stage_views, stage_views + views + samplers);
+    ++w.texture_sets;
     if (const uint64_t* known = w.sets[batch].Find(key.data(), uint32_t(key.size()))) {
       job.sets[SpirvShaderTranslator::kDescriptorSetTexturesVertex + stage] = VkDescriptorSet(*known);
       continue;
     }
+    ++w.texture_sets_made;
+    const auto made_start = std::chrono::steady_clock::now();
+    w.texture_set_descriptors += views + samplers;
     VkDescriptorSet set = VK_NULL_HANDLE;
     for (;;) {
       if (w.set_pool_used[batch] == w.set_pools[batch].size()) {
@@ -4155,14 +4057,15 @@ void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJob& j
     w.writes.resize(views + samplers);
     for (uint32_t i = 0; i < views + samplers; ++i) {
       const bool is_image = i < views;
-      w.infos[i] = is_image ? VkDescriptorImageInfo{VK_NULL_HANDLE, job.views[stage][i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}
-                            : VkDescriptorImageInfo{job.samplers[stage][i - views], VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
+      w.infos[i] = is_image ? VkDescriptorImageInfo{VK_NULL_HANDLE, VkImageView(stage_views[i]), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}
+                            : VkDescriptorImageInfo{VkSampler(stage_samplers[i - views]), VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
       w.writes[i] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, set, i, 0, 1,
                      is_image ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE : VK_DESCRIPTOR_TYPE_SAMPLER, &w.infos[i], nullptr, nullptr};
     }
     f.vkUpdateDescriptorSets(device_.device(), views + samplers, w.writes.data(), 0, nullptr);
     w.sets[batch].Insert(key.data(), uint32_t(key.size()), uint64_t(set));
     job.sets[SpirvShaderTranslator::kDescriptorSetTexturesVertex + stage] = set;
+    w.ns_texture_sets_made += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - made_start).count());
   }
 }
 
@@ -4220,14 +4123,24 @@ void VulkanRenderer::RecordLoop(uint32_t index) {
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT | VK_COMMAND_BUFFER_USAGE_RENDER_PASS_CONTINUE_BIT;
     begin.pInheritanceInfo = &inheritance;
+    {
+    SharedTimer record_timer(stats_.ns_record_threads);
     f.vkBeginCommandBuffer(cb, &begin);
     RecordedState rs;  // a secondary command buffer starts with no state
-    for (DrawJob& job : task->jobs) {  // the task's until it is done: its sets made in place
-      if (job.texture_layouts[0] || job.texture_layouts[1]) MakeTextureSets(w, b, job);
+    for (DrawJobCore& job : task->jobs) {
+      // Its texture sets made in place: the task is this thread's until it is marked done.
+      if (job.texture_layouts[0] || job.texture_layouts[1]) MakeTextureSets(w, b, job, task->bindings.data() + job.bindings);
       RecordJob(cb, job, rs, w.scratch);
     }
     EndQuery(cb, rs);
     f.vkEndCommandBuffer(cb);
+    }
+    std::atomic_ref<uint64_t>(stats_.record_tasks).fetch_add(1, std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(stats_.texture_sets).fetch_add(std::exchange(w.texture_sets, 0), std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(stats_.texture_sets_made).fetch_add(std::exchange(w.texture_sets_made, 0), std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(stats_.ns_texture_sets).fetch_add(std::exchange(w.ns_texture_sets, 0), std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(stats_.ns_texture_sets_made).fetch_add(std::exchange(w.ns_texture_sets_made, 0), std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(stats_.texture_set_descriptors).fetch_add(std::exchange(w.texture_set_descriptors, 0), std::memory_order_relaxed);
     task->cb = cb;
     {
       std::lock_guard lock(record_mutex_);
@@ -4270,8 +4183,6 @@ VkCommandBuffer VulkanRenderer::Record() {
     }
     if (draw_timing_) {
       f.vkCmdResetQueryPool(b.cb, draw_timing_, kDrawTimings * uint32_t(&b - batches_.data()), kDrawTimings);
-      b.timing_keys.clear();
-      b.timing_indices.clear();
     }
     recorded_.valid = false;  // a new command buffer has no state
     recorded_.query = UINT32_MAX;
@@ -4390,12 +4301,14 @@ void VulkanRenderer::WaitSubmitted() {
 }
 
 void VulkanRenderer::Submit(uint32_t index) {
+  SharedTimer submit_thread_timer(stats_.ns_submit_thread);
   const Functions& f = device_.fn();
   Batch& b = batches_[index];
   Submission& s = submissions_[index];
   if (s.segment_count) {
     // The render passes the recording threads drew: their chunks recorded, each pass a buffer around them.
     {
+      SharedTimer record_wait_timer(stats_.ns_submit_record_wait);
       std::unique_lock lock(record_mutex_);
       record_done_cv_.wait(lock, [&] {
         for (uint32_t i = 0; i < s.segment_count; ++i) {
@@ -4457,8 +4370,10 @@ void VulkanRenderer::Submit(uint32_t index) {
   if (submit_phase_ == 2) submit_phase_ = 3;
   VkResult submitted;
   {
+    SharedTimer queue_timer(stats_.ns_queue_submit);
     std::lock_guard queue_lock(device_.queue_mutex());
     submitted = f.vkQueueSubmit(device_.queue(), 1, &submit, b.fence);
+    std::atomic_ref<uint64_t>(stats_.queue_submits).fetch_add(1, std::memory_order_relaxed);
   }
   if (const VkResult result = submitted; result != VK_SUCCESS) {
     // The first failure with its result (and the driver's fault description when the device is lost).
@@ -4546,10 +4461,13 @@ bool VulkanRenderer::SizeBatchRings(Batch& b) {
 void VulkanRenderer::Flush() {
   if (!batch_open_) return;
   Timer submit_timer(stats_.ns_submit);
+  Timer flush_timer(stats_.ns_flush);
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
   Batch& b = batch();
+  const uint64_t end_rendering_start = Diagnosing() ? ClockNow() : 0;
   EndRendering();
+  if (Diagnosing()) stats_.ns_flush_end_rendering += ClockNs(ClockNow() - end_rendering_start);
   const VkCommandBuffer last = Record();  // after the last render pass
   b.memexport_logs.clear();
   b.memexport_ranges.clear();
@@ -4645,8 +4563,10 @@ void VulkanRenderer::Flush() {
   }
   // Into video memory: the ranges the batch's shaders read, merged (gaps under 64 KB copied along), copied from the
   // imported guest memory by a command buffer that runs just before the batch.
+  const uint64_t flush_upload_start = Diagnosing() ? ClockNow() : 0;
   bool upload = false;
   if (vram_guest_on_ && !batch_ranges_.empty()) {
+    Timer pages_timer(stats_.ns_guest_upload_pages);
     std::sort(batch_ranges_.begin(), batch_ranges_.end());
     upload_regions_.clear();
     for (auto [begin, end] : batch_ranges_) {
@@ -4763,6 +4683,7 @@ void VulkanRenderer::Flush() {
       upload_regions_.clear();
     }
     if (staged) {
+      Timer staging_timer(stats_.ns_guest_upload_staging);
       VkDeviceSize at = 0;
       for (VkBufferCopy& region : upload_regions_) {
         std::memcpy(static_cast<uint8_t*>(b.guest_staging.mapped) + at, physical_ + region.srcOffset, region.size);
@@ -4787,6 +4708,7 @@ void VulkanRenderer::Flush() {
   // buffer: the first megabytes of guest memory (zeros) landed over pages marked current, which were never copied
   // again (Mirror's Edge's skyline drawn black and without its sky, 4 MB of its level meshes zero in video memory).
   upload_regions_.clear();
+  if (Diagnosing()) stats_.ns_flush_upload += ClockNs(ClockNow() - flush_upload_start);
   if (textures_) textures_->TakeStaging(b.staging);  // the batch's uploads read them
   b.uploaded = upload;
   submission.upload = upload;
@@ -4817,8 +4739,12 @@ void VulkanRenderer::Flush() {
   if (!shared_memory_imported_ && !vram_guest_on_) WaitBatch(submitted);  // the mirror is rewritten for the next batch
   // The next batch: the oldest of the ring, once the GPU has run it; what it used is free again.
   current_ = (current_ + 1) % kBatches;
-  WaitBatch(current_);
+  {
+    Timer wait_timer(stats_.ns_flush_wait);
+    WaitBatch(current_);
+  }
   Batch& next = batch();
+  Timer reset_timer(stats_.ns_flush_reset);
   SizeBatchRings(next);
   f.vkResetFences(d, 1, &next.fence);
   for (auto& task : submissions_[current_].spent) spare_tasks_.push_back(std::move(task));
@@ -4842,6 +4768,9 @@ void VulkanRenderer::Flush() {
   for (LastConstants& last : last_constants_) last.valid = false;  // the next batch has its own buffer
   draw_sets_ = draw_images_ = draw_samplers_ = 0;
   ++stats_.flushes;
+  stats_.ns_draw_indices += ns_record_indices_.exchange(0, std::memory_order_relaxed);
+  stats_.draw_index_bytes += record_index_bytes_.exchange(0, std::memory_order_relaxed);
+  stats_.draw_index_draws += record_index_draws_.exchange(0, std::memory_order_relaxed);
 }
 
 void VulkanRenderer::WhenDone(std::function<void()> action) {
@@ -5080,15 +5009,15 @@ void VulkanRenderer::FinishBatch(Batch& b) {
           if (end > order[i].first) stats_.ns_gpu_kind[order[i].second] += uint64_t(double(end - order[i].first) * period);
         }
         // ANY360_DRAW_TIMING: each draw's interval, to the next time stamp of any kind, by its pixel shader.
-        const uint32_t draws = uint32_t(b.timing_keys.size());
-        std::vector<uint64_t> draw_stamps(draws);
+        const uint32_t draws = uint32_t(b.timing_keys.size()), used = b.timing_used;
+        std::vector<uint64_t> draw_stamps(used);
         if (draw_timing_ && draws &&
-            device_.fn().vkGetQueryPoolResults(device_.device(), draw_timing_, kDrawTimings * index, draws, draws * 8,
+            device_.fn().vkGetQueryPoolResults(device_.device(), draw_timing_, kDrawTimings * index, used, used * 8,
                                                draw_stamps.data(), 8, VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
           // (time, draw index or UINT32_MAX for a mark of other work)
           std::vector<std::pair<uint64_t, uint32_t>> line;
           line.reserve(draws + marks);
-          for (uint32_t i = 0; i < draws; ++i) line.push_back({draw_stamps[i], i});
+          for (uint32_t i = 0; i < draws; ++i) line.push_back({draw_stamps[b.timing_slots[i]], i});
           for (uint32_t i = 0; i < marks; ++i) {
             if (order[i].second != kGpuDraws) line.push_back({order[i].first, UINT32_MAX});
           }
@@ -5112,6 +5041,10 @@ void VulkanRenderer::FinishBatch(Batch& b) {
     }
   }
   ++stats_.gpu_batches;
+  b.timing_keys.clear();
+  b.timing_indices.clear();
+  b.timing_slots.clear();
+  b.timing_used = 0;
   FinishMemExportLogs(b);
   FinishWriteBacks(b);
   if (textures_) {
@@ -5515,10 +5448,8 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   }
   TrimResolvesBelow(dest_base);
   if (textures_) {
-    TextureCache::GpuSource source{r.image.image, r.image.format, dest_base, pitch, dest_endian, r.image.width,
-                                   r.image.height, ++resolve_generation_, false, scale_};
-    source.written_rows = ry1;
-    textures_->SetGpuSource(source);
+    textures_->SetGpuSource({r.image.image, r.image.format, dest_base, pitch, dest_endian, r.image.width, r.image.height,
+                             ++resolve_generation_, false, scale_});
   }
   return true;
 }
@@ -6173,12 +6104,6 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
         }
       }
     }
-    // The depth surfaces over the EDRAM tiles the colour clear covers hold its word now (at any pitch).
-    if (color_target) {
-      ClearColourOverDepth(*color_target, x0 * int32_t(sample_x), y0 * int32_t(sample_y),
-                           (x0 + int32_t(width)) * int32_t(sample_x), (y0 + int32_t(height)) * int32_t(sample_y),
-                           regs[kRbColorClear], depth_target);
-    }
   }
   // Textures over the destination are hashed again before their next use (the tiled rows the rectangle reaches).
   if (textures_ && writes) {
@@ -6745,11 +6670,39 @@ void VulkanRenderer::FinishWriteBacks(Batch& b) {
         write(physical_, mirror_bytes_, pixels, params);
         total += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
       };
-      // The order of the two sides: the count times the golden ratio's fraction (half and half, no period).
-      const bool reference_first = bench && ((order++ * 0x9E3779B97F4A7C15ull) >> 63);
-      if (reference_first) timed(WriteBackTiledReference, stats_.ns_write_backs_reference);
-      timed(WriteBackTiled, stats_.ns_write_backs);
-      if (bench && !reference_first) timed(WriteBackTiledReference, stats_.ns_write_backs_reference);
+      // Bench mode: the three passes (shipped, first version, a memcpy of the bytes) in one of the 6 orders, chosen
+      // by the count times the golden ratio's fraction, so each pass is first (cold source) as often as last.
+      if (!bench) {
+        timed(WriteBackTiled, stats_.ns_write_backs);
+      } else {
+        thread_local std::vector<uint8_t> scratch;
+        const size_t bytes = size_t(w.width) * w.height * w.element;
+        if (scratch.size() < bytes) scratch.resize(bytes);
+        const uint64_t call = order++;
+        const uint32_t permutation = uint32_t(((call * 0x9E3779B97F4A7C15ull) >> 32) % 6);
+        static constexpr uint8_t kOrders[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
+        uint64_t ns[3] = {};
+        for (uint8_t pass : kOrders[permutation]) {
+          uint64_t one = 0;
+          if (pass == 0) timed(WriteBackTiled, one);
+          if (pass == 1) timed(WriteBackTiledReference, one);
+          if (pass == 2) {
+            const auto start = std::chrono::steady_clock::now();
+            std::memcpy(scratch.data(), pixels, bytes);
+            one = uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+          }
+          ns[pass] = one;
+        }
+        stats_.ns_write_backs += ns[0], stats_.ns_write_backs_reference += ns[1], stats_.ns_write_backs_memcpy += ns[2];
+        // One line a write-back for calls 600-699: its shape, each pass's ns and which pass ran first.
+        if (call >= 600 && call < 700)
+          std::fprintf(stderr, "write-back call %llu: %ux%u at (%u,%u) pitch %u, %u bytes an element, %s, endian %u, %zu bytes: "
+                       "shipped %llu ns, first version %llu ns, memcpy %llu ns, first pass %s\n",
+                       (unsigned long long)call, w.width, w.height, w.x, w.y, w.pitch, w.element,
+                       w.depth ? (w.float24 ? "depth float24" : "depth unorm24") : "colour", w.endian, bytes,
+                       (unsigned long long)ns[0], (unsigned long long)ns[1], (unsigned long long)ns[2],
+                       kOrders[permutation][0] == 0 ? "shipped" : kOrders[permutation][0] == 1 ? "first version" : "memcpy");
+      }
     }
     const uint32_t element = w.element;
     CountSwapped(g_swapped.write_backs, uint64_t(w.width) * w.height * element);
@@ -6809,6 +6762,7 @@ void VulkanRenderer::TexelsToRGBA8(VkFormat format, std::vector<uint32_t>& pixel
 
 void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint32_t* regs) {
   Flush();  // a frame boundary: nothing stays pending across it
+  Timer swap_timer(stats_.ns_swaps);  // the frame's end after the flush (housekeeping, the front buffer)
   // Pages written often are forgotten slowly: one the title stops writing is watched again after a while.
   if (vram_writes_ && ++hot_decay_frames_ >= 600) {
     hot_decay_frames_ = 0;
@@ -6841,7 +6795,6 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
       for (TextureMemo& memo : texture_memo_) memo.view = VK_NULL_HANDLE;
     }
   }
-  Timer swap_timer(stats_.ns_swaps);
   // The front buffer is a texture in guest memory, usually the last resolve's destination. When it is exactly that
   // (same address, k_8_8_8_8 read with the endianness it was written with, the colour components unswizzled), the
   // frame is that resolve's source surface on the GPU and nothing is read back.
@@ -7012,6 +6965,46 @@ bool VulkanRenderer::MemExportApplyPass() {
   }
   f.vkUpdateDescriptorSets(d, 2, writes, 0, nullptr);
   return true;
+}
+
+bool VulkanRenderer::CreateMemExportLog(uint32_t batch_dwords) {
+  const Functions& f = device_.fn();
+  DestroyBuffer(device_, memexport_log_);
+  memexport_log_batch_dwords_ = 0;
+  if (!CreateBuffer(device_, VkDeviceSize(batch_dwords) * 4 * kBatches,
+                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                    false, memexport_log_)) {
+    memexport_log_ = {};
+    return false;
+  }
+  memexport_log_batch_dwords_ = batch_dwords;
+  stats_.memexport_log_batch_dwords = batch_dwords;
+  const VkDescriptorBufferInfo log_info{memexport_log_.buffer, 0, VK_WHOLE_SIZE};
+  VkWriteDescriptorSet writes[2];
+  uint32_t count = 0;
+  writes[count++] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, shared_set_, SpirvShaderTranslator::kMemExportLogBinding,
+                     0, 1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &log_info, nullptr};
+  if (memexport_apply_set_) {
+    writes[count++] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, memexport_apply_set_, 0, 0, 1,
+                       VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &log_info, nullptr};
+  }
+  f.vkUpdateDescriptorSets(device_.device(), count, writes, 0, nullptr);
+  return true;
+}
+
+bool VulkanRenderer::GrowMemExportLog(uint64_t dwords) {
+  // Every batch run and its logs landed first: the regions move, and the sets that bind the log are rewritten.
+  constexpr uint32_t kStep = 1u << 18;  // 1 MB
+  const uint32_t before = memexport_log_batch_dwords_;
+  const uint32_t want = std::min(std::max(AlignUp(uint32_t(dwords), kStep), before * 2), kMemExportLogMostDwords);
+  if (batch_open_) Flush();
+  for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+  if (CreateMemExportLog(want)) {
+    ++stats_.memexport_log_grows;
+    return true;
+  }
+  if (!CreateMemExportLog(before)) Fail("memexport log buffer");
+  return false;
 }
 
 void VulkanRenderer::ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches) {
@@ -7437,10 +7430,8 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   }
   TrimResolvesBelow(dest_base);
   if (textures_) {
-    TextureCache::GpuSource source{r.image.image, VK_FORMAT_R32_SFLOAT, dest_base, pitch, dest_endian, r.image.width,
-                                   r.image.height, ++resolve_generation_, true, s};
-    source.written_rows = uint32_t(y0) + height;
-    textures_->SetGpuSource(source);
+    textures_->SetGpuSource({r.image.image, VK_FORMAT_R32_SFLOAT, dest_base, pitch, dest_endian, r.image.width,
+                             r.image.height, ++resolve_generation_, true, s});
   }
   return true;
 }
