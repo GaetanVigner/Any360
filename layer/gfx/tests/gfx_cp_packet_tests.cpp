@@ -748,6 +748,45 @@ double Time(Bench& b, CommandProcessor& cp, uint32_t passes, uint32_t repeat, As
   return best;
 }
 
+// A full queue: the renderer thread takes 2 ms a draw and the queue holds about two, so the producer waits for room
+// at nearly every draw. Every draw arrives, in order, and the producer wakes as room frees: the run takes the target's
+// time, not that plus a timer's tick a wait.
+void FullQueue() {
+  struct SlowTarget : Renderer {
+    std::vector<uint32_t> bases;
+    void Draw(const DrawCall& d) override {
+      const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(2);
+      while (std::chrono::steady_clock::now() < until) {
+      }
+      bases.push_back(d.index_base);
+    }
+  } target;
+  auto b = std::make_unique<Bench>();
+  CommandProcessor cp(b->memory.data());
+  constexpr uint32_t kDraws = 60;
+  double ms = 0;
+  {
+    AsyncRenderer async(cp, target, 512);
+    cp.SetRenderer(&async);
+    b->Begin();
+    for (uint32_t p = 0; p < kDraws; ++p) {
+      b->Put({Type3(pm4::DRAW_INDX, 4), 0, 3u << 16 | 0u << 6 | 4, 0x1000000u + 64 * p, 2u << 30 | 3});
+    }
+    b->Store();
+    const auto start = std::chrono::steady_clock::now();
+    cp.ExecuteIndirect(Bench::kIbAddress, uint32_t(b->ib.size()));
+    async.Drain();
+    ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    cp.SetRenderer(nullptr);
+  }
+  CHECK(target.bases.size() == kDraws);
+  for (uint32_t p = 0; p < target.bases.size() && p < kDraws; ++p) CHECK(target.bases[p] == ((0x1000000u + 64 * p) & 0x1FFFFFFF));
+  const double ideal = 2.0 * kDraws;
+  CHECK(ms < 1.25 * ideal + 10);
+  std::printf("gfx_cp_packet_tests: full queue, %u draws of 2 ms through 512 bytes: %.1f ms (the target's %.0f ms)\n",
+              kDraws, ms, ideal);
+}
+
 struct BenchRow {
   std::string name;
   double ns_off = 0, ns_on = 0;  // the timers off, on
@@ -944,6 +983,7 @@ int main(int argc, char** argv) {
     for (uint32_t seed : {1u, 4u}) RunModel(true, seed, 400);
     RunModel(false, 5, 600, true);
     RunModel(true, 6, 600, true);
+    FullQueue();
     for (const std::string& path : Split(std::getenv("ANY360_CP_CAPTURES"))) CaptureDigests(path, "", "");
     Benches(false);
   }

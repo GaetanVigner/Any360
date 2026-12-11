@@ -40,26 +40,37 @@ AsyncRenderer::~AsyncRenderer() {
 
 void AsyncRenderer::Drain() {
   Announce();
-  for (uint32_t spins = 0; consumed_.load(std::memory_order_acquire) != produced_; ++spins) {
-    if (spins < 1000) {
-      std::this_thread::yield();
-    } else {
-      std::this_thread::sleep_for(std::chrono::microseconds(50));
-    }
+  WaitConsumed(produced_);
+}
+
+void AsyncRenderer::WaitConsumed(size_t target) {
+  for (uint32_t spins = 0; spins < 256; ++spins) {
+    if ((consumed_seen_ = consumed_.load(std::memory_order_acquire)) >= target) return;
+    std::this_thread::yield();
   }
+  // The worker frees room only from what it was told about.
+  Announce();
+  std::unique_lock lock(mutex_);
+  room_wanted_.store(target, std::memory_order_seq_cst);
+  // Woken by the worker once it is done with `target` bytes (WakeProducer); the timeout only bounds a missed wake.
+  while ((consumed_seen_ = consumed_.load(std::memory_order_seq_cst)) < target) {
+    room_.wait_for(lock, std::chrono::milliseconds(2));
+  }
+  room_wanted_.store(0, std::memory_order_relaxed);
+}
+
+void AsyncRenderer::WakeProducer() {
+  {
+    std::lock_guard lock(mutex_);
+  }
+  room_.notify_one();
 }
 
 uint8_t* AsyncRenderer::Reserve(uint32_t bytes) {
   const size_t size = queue_.size();
   auto wait_for_room = [&](size_t need) {
     if (produced_ + need - consumed_seen_ <= size) return;  // room, without reading the worker's line
-    for (uint32_t spins = 0; produced_ + need - (consumed_seen_ = consumed_.load(std::memory_order_acquire)) > size; ++spins) {
-      if (spins < 1000) {
-        std::this_thread::yield();
-      } else {
-        std::this_thread::sleep_for(std::chrono::microseconds(50));
-      }
-    }
+    WaitConsumed(produced_ + need - size);
   };
   // A command never wraps: the rest of the queue is skipped with a wrap marker when it does not fit.
   const size_t at = write_ % size;
@@ -258,7 +269,11 @@ void AsyncRenderer::Run() {
       Execute(header.op, at + sizeof(Header), header.bytes);
       position += Align8(uint32_t(sizeof(Header)) + header.bytes);
       consumed_.store(position, std::memory_order_release);
+      const size_t wanted = room_wanted_.load(std::memory_order_relaxed);
+      if (wanted && position >= wanted) WakeProducer();
     }
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    if (room_wanted_.load(std::memory_order_relaxed)) WakeProducer();
     busy_ns_.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count()),
                        std::memory_order_relaxed);
   }
