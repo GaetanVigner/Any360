@@ -164,6 +164,7 @@ struct Runner {
   Result r;
   std::vector<uint32_t> own_ticks, mine_ticks;  // a timed call each
   std::vector<uint32_t> own_output;             // the bytes each compared call of the original changed
+  std::vector<uint32_t> mine_output;            // and of the replacement (before either is normalized)
 };
 Runner g_run;
 
@@ -179,7 +180,7 @@ void StartCase(Runner& run, const Case& c) {
   run.in_case = true, run.phase = 0, run.i = 0;
   run.r = Result{};
   run.r.name = c.name;
-  run.own_ticks.clear(), run.mine_ticks.clear(), run.own_output.clear();
+  run.own_ticks.clear(), run.mine_ticks.clear(), run.own_output.clear(), run.mine_output.clear();
   run.rng.seed(0x5EED0000u ^ uint32_t(std::hash<std::string>{}(c.name)));
   run.s = CallSetup{};
   run.s.base = run.base, run.s.device = run.device, run.s.scratch = run.scratch, run.s.rng = &run.rng;
@@ -251,6 +252,7 @@ void OneCall(Runner& run, const Case& c) {
     const std::vector<uint8_t> own_bytes = Read(regions);
     Write(restored, before);
     PPCContext mine = call;
+    const std::vector<uint8_t> mine_unchanged = Read(regions);
     ++r.calls;
     const any360::sys::AllocCounts mine_start = any360::sys::ThreadAllocations();
     SyncCsr(mine);
@@ -264,6 +266,12 @@ void OneCall(Runner& run, const Case& c) {
     r.original_alloc.bytes += own_spent.bytes, r.original_alloc.count += own_spent.count;
     r.native_alloc.bytes += mine_spent.bytes, r.native_alloc.count += mine_spent.count;
     ++r.native_calls;
+    {
+      const std::vector<uint8_t> changed = Read(regions);
+      uint32_t bytes = 0;
+      for (size_t i = 0; i < changed.size(); ++i) bytes += changed[i] != mine_unchanged[i];
+      run.mine_output.push_back(bytes);
+    }
     if (c.normalize) c.normalize(s, mine);
     const std::vector<uint8_t> mine_bytes = Read(regions);
     Write(restored, before);
@@ -317,12 +325,13 @@ void EndCase(Runner& run) {
   char line[640];
   std::snprintf(line, sizeof line,
                 "%-28s %6llu calls, %llu declined, %llu different; median original %.1f ns, native %.1f ns (%.2fx faster); "
-                "allocated per call: original %.1f B in %.2f, native %.1f B in %.2f; original's output %.0f B (median)%s%s\n",
+                "allocated per call: original %.1f B in %.2f, native %.1f B in %.2f; original's output %.0f B, native's %.0f B (median)%s%s\n",
                 r.name.c_str(), static_cast<unsigned long long>(r.calls), static_cast<unsigned long long>(r.declined),
                 static_cast<unsigned long long>(r.different), r.original_ns, r.native_ns,
                 r.native_ns > 0 ? r.original_ns / r.native_ns : 0.0, double(r.original_alloc.bytes) / n,
                 double(r.original_alloc.count) / n, double(r.native_alloc.bytes) / n, double(r.native_alloc.count) / n,
-                run.own_output.empty() ? 0.0 : Median(run.own_output), r.first_difference.empty() ? "" : "; first: ", r.first_difference.c_str());
+                run.own_output.empty() ? 0.0 : Median(run.own_output),
+                run.mine_output.empty() ? 0.0 : Median(run.mine_output), r.first_difference.empty() ? "" : "; first: ", r.first_difference.c_str());
   run.report += line;
   run.in_case = false;
   ++run.index;
