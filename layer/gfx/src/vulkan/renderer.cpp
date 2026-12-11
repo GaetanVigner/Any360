@@ -573,16 +573,7 @@ bool VulkanRenderer::Initialize() {
                                           VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &shared_info, nullptr};
   f.vkUpdateDescriptorSets(d, 1, &shared_write, 0, nullptr);
   // The memexport store logs: a region a batch, in video memory (read back at each batch's end).
-  if (!CreateBuffer(device_, VkDeviceSize(kMemExportLogBatchDwords) * 4 * kBatches,
-                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                    false, memexport_log_)) {
-    return Fail("memexport log buffer");
-  }
-  VkDescriptorBufferInfo log_info{memexport_log_.buffer, 0, VK_WHOLE_SIZE};
-  const VkWriteDescriptorSet log_write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, shared_set_,
-                                       SpirvShaderTranslator::kMemExportLogBinding, 0, 1,
-                                       VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &log_info, nullptr};
-  f.vkUpdateDescriptorSets(d, 1, &log_write, 0, nullptr);
+  if (!CreateMemExportLog(kMemExportLogFirstDwords)) return Fail("memexport log buffer");
   if (vram_guest_on_ && !MemExportApplyPass()) return false;
   // Each batch's rings: constants and indices of every draw until the next flush, small at first (see GrowRing).
   for (Batch& b : batches_) {
@@ -3843,8 +3834,15 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   const auto stride_it = memexport_log_strides_.find(module);
   const uint64_t log_dwords =
       stride_it == memexport_log_strides_.end() ? 0 : uint64_t(draw.index_count) * stride_it->second * 3;
-  const bool logged = vram_guest_on_ && log_dwords && log_dwords <= kMemExportLogBatchDwords;
-  if (logged && memexport_log_dwords_ + log_dwords > kMemExportLogBatchDwords) Flush();
+  bool logged = vram_guest_on_ && log_dwords && log_dwords <= kMemExportLogMostDwords;
+  if (logged && memexport_log_dwords_ + log_dwords > memexport_log_batch_dwords_) {
+    const uint64_t want = std::min<uint64_t>(memexport_log_dwords_ + log_dwords, kMemExportLogMostDwords);
+    if (want > memexport_log_batch_dwords_) {
+      logged = GrowMemExportLog(want);
+    } else {
+      Flush();
+    }
+  }
   // The guest memory it reads: its vertex buffers and DMA indices.
   const uint64_t index_offset = regs[kVgtIndxOffset] & 0xFFFFFF;
   for (const auto& binding : vs->shader->vertex_bindings()) {
@@ -3885,7 +3883,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   system.vertex_index_min = regs[kVgtMinVtxIndx];
   system.vertex_index_max = regs[kVgtMaxVtxIndx];
   system.compute_memexport_vertex_count = draw.index_count;
-  const uint32_t log_first = current_ * kMemExportLogBatchDwords + memexport_log_dwords_;
+  const uint32_t log_first = current_ * memexport_log_batch_dwords_ + memexport_log_dwords_;
   if (logged) {
     system.compute_memexport_log_base = log_first;
     system.compute_memexport_log_stride = stride_it->second;
@@ -7220,6 +7218,46 @@ bool VulkanRenderer::MemExportApplyPass() {
   }
   f.vkUpdateDescriptorSets(d, 2, writes, 0, nullptr);
   return true;
+}
+
+bool VulkanRenderer::CreateMemExportLog(uint32_t batch_dwords) {
+  const Functions& f = device_.fn();
+  DestroyBuffer(device_, memexport_log_);
+  memexport_log_batch_dwords_ = 0;
+  if (!CreateBuffer(device_, VkDeviceSize(batch_dwords) * 4 * kBatches,
+                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                    false, memexport_log_)) {
+    memexport_log_ = {};
+    return false;
+  }
+  memexport_log_batch_dwords_ = batch_dwords;
+  stats_.memexport_log_batch_dwords = batch_dwords;
+  const VkDescriptorBufferInfo log_info{memexport_log_.buffer, 0, VK_WHOLE_SIZE};
+  VkWriteDescriptorSet writes[2];
+  uint32_t count = 0;
+  writes[count++] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, shared_set_, SpirvShaderTranslator::kMemExportLogBinding,
+                     0, 1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &log_info, nullptr};
+  if (memexport_apply_set_) {
+    writes[count++] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, memexport_apply_set_, 0, 0, 1,
+                       VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &log_info, nullptr};
+  }
+  f.vkUpdateDescriptorSets(device_.device(), count, writes, 0, nullptr);
+  return true;
+}
+
+bool VulkanRenderer::GrowMemExportLog(uint64_t dwords) {
+  // Every batch run and its logs landed first: the regions move, and the sets that bind the log are rewritten.
+  constexpr uint32_t kStep = 1u << 18;  // 1 MB
+  const uint32_t before = memexport_log_batch_dwords_;
+  const uint32_t want = std::min(std::max(AlignUp(uint32_t(dwords), kStep), before * 2), kMemExportLogMostDwords);
+  if (batch_open_) Flush();
+  for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+  if (CreateMemExportLog(want)) {
+    ++stats_.memexport_log_grows;
+    return true;
+  }
+  if (!CreateMemExportLog(before)) Fail("memexport log buffer");
+  return false;
 }
 
 void VulkanRenderer::ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches) {
