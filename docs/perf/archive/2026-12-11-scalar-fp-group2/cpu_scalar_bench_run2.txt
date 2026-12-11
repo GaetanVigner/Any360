@@ -1,0 +1,48 @@
+cpu_scalar_bench: thread on processor mask 0x100
+cpu_scalar_bench: ns an instruction, (t(128) - t(64)) / 64, fastest of 15 interleaved samples of ~10 ms; original = ReXGlue's statements, Any360 = the translation, both -msse4.1 on PPCContext; speed = original / Any360; FMA3 = the translation built target("fma") -ffp-contract=off; ceiling = original / floor; kept = each result kept by an empty asm (no instruction; the block would fold), in all three builds
+  call                         |  original |    Any360  B/call  allocs |    speed |      FMA3    speed |     floor  ceiling
+  fadd (chain)                 |     0.864 |     0.760     0.0    0.00 |    1.14x |     0.715    1.21x |     0.800    1.08x
+  fadd (independent)           |     0.077 |     0.078     0.0    0.00 |    0.98x |     0.076    1.02x |     0.076    1.02x
+  fsub (chain)                 |     0.778 |     0.697     0.0    0.00 |    1.12x |     0.695    1.12x |     0.764    1.02x
+  fsub (independent)           |     0.076 |     0.076     0.0    0.00 |    1.00x |     0.076    1.00x |     0.076    1.00x
+  fmul (chain)                 |     0.744 |     0.640     0.0    0.00 |    1.16x |     0.743    1.00x |     0.747    1.00x
+  fmul (independent)           |     0.076 |     0.076     0.0    0.00 |    0.99x |     0.075    1.00x |     0.075    1.00x
+  fmadd (chain)                |     1.046 |     1.046     0.0    0.00 |    1.00x |     1.161    0.90x |     0.811    1.29x
+  fmadd (independent)          |     1.078 |     1.079     0.0    0.00 |    1.00x |     0.101   10.71x |     0.101   10.66x
+  fmsub (chain)                |     1.059 |     1.035     0.0    0.00 |    1.02x |     1.135    0.93x |     0.990    1.07x
+  fmsub (independent)          |     1.076 |     1.066     0.0    0.00 |    1.01x |     0.100   10.73x |     0.101   10.64x
+  fnmsub (chain)               |     1.059 |     1.054     0.0    0.00 |    1.00x |     1.150    0.92x |     1.005    1.05x
+  fnmsub (independent)         |     1.096 |     1.086     0.0    0.00 |    1.01x |     0.102   10.76x |     0.101   10.84x
+  fnmadd (chain)               |     1.122 |     1.056     0.0    0.00 |    1.06x |     1.080    1.04x |     1.034    1.09x
+  fnmadd (independent)         |     1.090 |     1.092     0.0    0.00 |    1.00x |     0.101   10.79x |     0.103   10.58x
+  fadds (chain)                |     2.174 |     2.416     0.0    0.00 |    0.90x |     2.019    1.08x |     1.616    1.34x
+  fadds (independent)          |     0.286 |     0.299     0.0    0.00 |    0.96x |     0.415    0.69x |     0.290    0.98x
+  fsubs (chain)                |     2.261 |     2.189     0.0    0.00 |    1.03x |     2.419    0.93x |     2.104    1.07x
+  fsubs (independent)          |     0.306 |     0.257     0.0    0.00 |    1.19x |     0.410    0.75x |     0.225    1.36x
+  fmuls (chain)                |     2.188 |     2.116     0.0    0.00 |    1.03x |     2.209    0.99x |     2.260    0.97x
+  fmuls (independent)          |     0.299 |     0.293     0.0    0.00 |    1.02x |     0.411    0.73x |     0.291    1.03x
+  fmadds (chain)               |     2.009 |     2.016     0.0    0.00 |    1.00x |     2.740    0.73x |     2.649    0.76x
+  fmadds (independent)         |     1.098 |     1.160     0.0    0.00 |    0.95x |     0.523    2.10x |     0.402    2.73x
+  fmsubs (chain)               |     2.011 |     2.022     0.0    0.00 |    0.99x |     2.703    0.74x |     2.518    0.80x
+  fmsubs (independent)         |     1.159 |     1.105     0.0    0.00 |    1.05x |     0.377    3.07x |     0.367    3.16x
+  fnmsubs (chain)              |     2.236 |     2.217     0.0    0.00 |    1.01x |     2.042    1.10x |     2.339    0.96x
+  fnmsubs (independent)        |     1.126 |     1.137     0.0    0.00 |    0.99x |     0.456    2.47x |     0.443    2.54x
+  fnmadds (chain)              |     2.205 |     2.213     0.0    0.00 |    1.00x |     2.240    0.98x |     2.543    0.87x
+  fnmadds (independent)        |     1.107 |     1.123     0.0    0.00 |    0.99x |     0.447    2.48x |     0.447    2.48x
+  fneg (chain, kept)           |     0.202 |     0.202     0.0    0.00 |    1.00x |     0.202    1.00x |     0.203    0.99x
+  fneg (independent, kept)     |     0.407 |     0.396     0.0    0.00 |    1.03x |     0.405    1.01x |     0.051    8.02x
+  fabs (chain, kept)           |     0.201 |     0.204     0.0    0.00 |    0.99x |     0.203    0.99x |     0.204    0.99x
+  fabs (independent, kept)     |     0.419 |     0.405     0.0    0.00 |    1.03x |     0.406    1.03x |     0.050    8.30x
+  fcmpu (independent, kept)    |     1.197 |     1.202     0.0    0.00 |    1.00x |     1.119    1.07x |     0.613    1.95x
+  frsp (chain, kept)           |     1.590 |     1.500     0.0    0.00 |    1.06x |     1.533    1.04x |     1.466    1.08x
+  frsp (independent, kept)     |     0.409 |     0.404     0.0    0.00 |    1.01x |     0.413    0.99x |     0.206    1.98x
+  fcfid (chain)                |     2.342 |     2.279     0.0    0.00 |    1.03x |     2.277    1.03x |     2.214    1.06x
+  fcfid (independent)          |     0.306 |     0.301     0.0    0.00 |    1.02x |     0.361    0.85x |     0.300    1.02x
+  fdivs (chain)                |     5.219 |     4.907     0.0    0.00 |    1.06x |     4.496    1.16x |     4.511    1.16x
+  fdivs (independent)          |     0.665 |     0.574     0.0    0.00 |    1.16x |     0.741    0.90x |     0.498    1.34x
+  fsel (chain)                 |     0.756 |     0.759     0.0    0.00 |    1.00x |     0.679    1.11x |     0.753    1.00x
+  fsel (independent)           |     0.100 |     0.101     0.0    0.00 |    0.99x |     0.076    1.32x |     0.097    1.04x
+  fctiwz (independent, kept)   |     1.822 |     1.820     0.0    0.00 |    1.00x |     1.824    1.00x |     0.483    3.77x
+  fctidz (independent, kept)   |     1.830 |     1.819     0.0    0.00 |    1.01x |     1.829    1.00x |     0.484    3.78x
+  fctiw (independent, kept)    |     1.826 |     1.814     0.0    0.00 |    1.01x |     1.818    1.00x |     0.475    3.84x
+  fctid (independent, kept)    |     1.809 |     1.831     0.0    0.00 |    0.99x |     1.815    1.00x |     0.481    3.76x

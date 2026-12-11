@@ -1,0 +1,44 @@
+Host operations per block (cpu_scalar_table_translated.cpp.obj, -msse4.1), counted by the expected instruction; 128 = 2 x 64 means one per PowerPC instruction.
+== cpu_scalar_table_translated.cpp.obj
+  fneg    chain 64:  64 128: 128 ok  movq 64:66 128:130
+  fneg    indep 64:  64 128: 128 ok  movq 64:191 128:383
+  fabs    chain 64:  65 128: 129 CHECK  movq 64:66 128:130
+  fabs    indep 64:  65 128: 129 CHECK  movq 64:191 128:383
+  frsp    chain 64:  64 128: 128 ok  movq 64:0 128:0
+  frsp    indep 64:  64 128: 128 ok  movq 64:0 128:0
+  fcmpu   chain 64:  64 128: 128 ok  movq 64:64 128:128
+  fcmpu   indep 64: 120 128: 240 ok  movq 64:64 128:128
+  fcfid   chain 64:  64 128: 128 ok  movq 64:63 128:127
+  fcfid   indep 64:  64 128: 128 ok  movq 64:56 128:120
+  fdivs   chain 64:  64 128: 128 ok  movq 64:0 128:0
+  fdivs   indep 64:  32 128:  64 CHECK  movq 64:0 128:0
+  fsel    chain 64: 129 128: 257 CHECK  movq 64:0 128:0
+  fsel    indep 64:  65 128: 129 CHECK  movq 64:0 128:0
+  fctiwz  chain 64:  64 128: 128 ok  movq 64:191 128:383
+  fctiwz  indep 64:  64 128: 128 ok  movq 64:128 128:256
+  fctidz  chain 64:  64 128: 128 ok  movq 64:254 128:510
+  fctidz  indep 64:  64 128: 128 ok  movq 64:191 128:383
+  fctiw   chain 64:  64 128: 128 ok  movq 64:191 128:383
+  fctiw   indep 64:  64 128: 128 ok  movq 64:128 128:256
+  fctid   chain 64:  64 128: 128 ok  movq 64:254 128:510
+  fctid   indep 64:  64 128: 128 ok  movq 64:191 128:383
+  fmr     chain 64:   0 128:   0 CHECK  movq 64:0 128:0
+  fmr     indep 64:   0 128:   0 CHECK  movq 64:0 128:0
+
+The CHECK lines, read in the disassembly:
+- fabs: the extra and is the sign-mask constant loaded once a block.
+- fdivs independent: the compiler packs two divides into one divpd (32 for 64 instructions).
+- fsel: one cmpnlesd and one blendvpd per instruction (the chain row counts both); independent adds one constant.
+- fmr: no instruction; the move is renamed away.
+- fcmpu independent: 120 for 64, up to two ucomisd an instruction for the four CR bits, a few shared; the count still doubles.
+
+fsel chain, the first two instructions (lambda_106):
+  xorpd %xmm0, %xmm0 ; cmpnlesd 0x158(%rcx), %xmm0 ; movsd 0x160(%rcx), %xmm2 ; movsd 0x168(%rcx), %xmm3
+  movapd %xmm2, %xmm1 ; blendvpd %xmm0, %xmm3, %xmm1
+  xorpd %xmm0, %xmm0 ; cmpnlesd %xmm1, %xmm0 ; movapd %xmm2, %xmm1 ; blendvpd %xmm0, %xmm3, %xmm1
+fcmpu, the start of the first compare (lambda_88):
+  movsd 0x158(%rcx), %xmm0 ; movsd 0x198(%rcx), %xmm1 ; ucomisd %xmm0, %xmm1 ; seta %al ; ucomisd %xmm1, %xmm0
+  setp %dl ; seta %r8b ...
+
+fctidz, floor block (cpu_scalar_table_floor.cpp.obj): ucomisd %xmm0,%xmm0 ; jp (NaN) ; ucomisd 2^63,%xmm0 ; jae (saturate) ;
+cvttsd2si. ReXGlue's statement compiles to ja at the same place: the fix changes only the predicate.

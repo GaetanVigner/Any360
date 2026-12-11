@@ -1,0 +1,1 @@
+cpu_scalar_bench.exe sha256 3b42df9b12e75f25343645bc911f181057fdebb40fe4d20f17f7b27126c1d690

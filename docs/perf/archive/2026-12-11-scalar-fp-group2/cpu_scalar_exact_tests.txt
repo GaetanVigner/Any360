@@ -1,0 +1,33 @@
+cpu_scalar_exact_tests: fadd     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fsub     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmul     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmadd    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmsub    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fnmsub   97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fnmadd   97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fadds    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fsubs    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmuls    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmadds   97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmsubs   97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fnmsubs  97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fnmadds  97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmr      97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fneg     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fabs     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fcmpu    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: frsp     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fcfid    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fdivs    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fsel     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fctiwz   97336 cases: 0 differ from ReXGlue's statements; differ from the ISA's integer: 0, ReXGlue's 0
+cpu_scalar_exact_tests: fctidz differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 0x0.0000000000000p+0
+cpu_scalar_exact_tests: fctidz differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 -0x0.0000000000000p+0
+cpu_scalar_exact_tests: fctidz differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 0x1.0000000000000p+0
+cpu_scalar_exact_tests: fctidz   97336 cases: 2116 differ from ReXGlue's statements (the ISA's, not ReXGlue's); differ from the ISA's integer: 0, ReXGlue's 2116
+cpu_scalar_exact_tests: fctiw    97336 cases: 0 differ from ReXGlue's statements; differ from the ISA's integer: 0, ReXGlue's 0
+cpu_scalar_exact_tests: fctid differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 0x0.0000000000000p+0
+cpu_scalar_exact_tests: fctid differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 -0x0.0000000000000p+0
+cpu_scalar_exact_tests: fctid differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 0x1.0000000000000p+0
+cpu_scalar_exact_tests: fctid    97336 cases: 2116 differ from ReXGlue's statements (the ISA's, not ReXGlue's); differ from the ISA's integer: 0, ReXGlue's 2116
+cpu_scalar_exact_tests: 2530736 cases, 0 instructions differ
