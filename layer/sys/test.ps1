@@ -134,6 +134,8 @@ try {
     if ($LASTEXITCODE) { throw "gfx_overlay_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_texture_watch_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_texture_watch_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_texture_load_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_texture_load_tests failed ($LASTEXITCODE)" }
     # The forms of the Xenos multiply rule the driver does not get (Features::zero_multiply_by_comparisons,
     # dot_product_rule_on_zero_or_nan): all give the same results; the ALU cases check them on this machine's GPU.
     foreach ($forms in @('min', '0'), @('min', '1'), @('compare', '0'), @('compare', '1')) {
