@@ -477,9 +477,10 @@ inline void Put64(CallSetup& s, uint32_t address, uint64_t value) {
 // register writes and draws in the order they come, in place of the buffer (the rest of its room zeroed); the device's
 // cursor made the list's length. PM4 and Any360's records of the same writes and draws give the same list.
 inline void CanonicalCommands(CallSetup& s, uint32_t cursor = 0) {
+  const any360::xdk::D3dLayout& l = g_d3d_layout;
   namespace record = any360::xdk::record;
   const uint32_t start = Get32(s, s.scratch);
-  if (!cursor) cursor = Get32(s, s.device + 48);
+  if (!cursor) cursor = Get32(s, s.device + l.command_cursor);
   std::vector<uint32_t> out;
   uint32_t at = start + 4;
   while (at <= cursor && out.size() < 0x4000) {
@@ -579,7 +580,7 @@ inline void CanonicalCommands(CallSetup& s, uint32_t cursor = 0) {
   }
   std::memset(s.Host(start + 4), 0, s.scratch + 0x30000 - (start + 4));
   std::memcpy(s.Host(start + 4), out.data(), 4 * out.size());
-  Put32(s, s.device + 48, uint32_t(out.size()));
+  Put32(s, s.device + l.command_cursor, uint32_t(out.size()));
 }
 // kHelpers: every dirty group, the title's shader, state, misc and wait helpers called too (they read through the
 // device copy's pointers, which are the title's: shaders and buffers, read only by them).
@@ -597,9 +598,10 @@ struct Begin {
   // r3 compared: the block, or the HRESULT.
   static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
   static void Normalize(CallSetup& s, PPCContext& after) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     if constexpr (!kRecords) return;
     const bool written = kIndexed ? after.r3.u32 == 0 : after.r3.u32 != 0;
-    CanonicalCommands(s, written ? Get32(s, s.device + 13076) : 0);
+    CanonicalCommands(s, written ? Get32(s, s.device + l.begin_end) : 0);
   }
 };
 
@@ -611,14 +613,15 @@ struct DrawIndexed {
                     : d3d_draw::DrawVertices(ctx, base, SelfTestMemory(), kRecords);
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     const uint32_t start = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, start);
-    Put32(s, s.device + 48, start);
-    Put32(s, s.device + 52, s.scratch + 0x30000);
-    Put32(s, s.device + 56, s.scratch + 0x2F000);
+    Put32(s, s.device + l.command_cursor, start);
+    Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
     Put64(s, s.device + 0, rng() % 2 ? RandomMask(rng) : 0);
-    Put64(s, s.device + 8, rng() % 2 ? RandomMask(rng) : 0);
+    Put64(s, s.device + l.float_dirty[1], rng() % 2 ? RandomMask(rng) : 0);
     const uint32_t busy_hi = Get32(s, s.device + 40), busy_lo = Get32(s, s.device + 44);
     const uint64_t busy = uint64_t(busy_hi) << 32 | busy_lo;
     // Sparse masks too (a bit, a run, a few bits): a group's test and its upload's mask must agree bit for bit.
@@ -629,13 +632,13 @@ struct DrawIndexed {
         Put32(s, s.scratch + 0x7E00, Get32(s, fence));
         Put32(s, s.device + g_d3d_layout.gpu_done_frame, s.scratch + 0x7E00);
       }
-      Put64(s, s.device + 16, rng() % 2 ? RandomMask(rng) : 0);
-      Put64(s, s.device + 24, rng() % 2 ? RandomMask(rng) : 0);
-      Put64(s, s.device + 32, rng() % 2 ? RandomMask(rng) : 0);
+      Put64(s, s.device + l.state_dirty, rng() % 2 ? RandomMask(rng) : 0);
+      Put64(s, s.device + l.fetch_dirty, rng() % 2 ? RandomMask(rng) : 0);
+      Put64(s, s.device + l.constant_dirty, rng() % 2 ? RandomMask(rng) : 0);
     } else {
-      Put64(s, s.device + 16, rng() % 2 ? RandomMask(rng) & ~uint64_t(0x001E0000) & ~busy : 0);
-      Put64(s, s.device + 24, rng() % 2 ? RandomMask(rng) & 0x007FFFFC00000000ull : 0);
-      Put64(s, s.device + 32, rng() % 2 ? RandomMask(rng) & (0x0000003FFFFFFFFFull | 0x00003FC000000000ull | (uint64_t(1) << 56)) : 0);
+      Put64(s, s.device + l.state_dirty, rng() % 2 ? RandomMask(rng) & ~uint64_t(0x001E0000) & ~busy : 0);
+      Put64(s, s.device + l.fetch_dirty, rng() % 2 ? RandomMask(rng) & 0x007FFFFC00000000ull : 0);
+      Put64(s, s.device + l.constant_dirty, rng() % 2 ? RandomMask(rng) & (0x0000003FFFFFFFFFull | 0x00003FC000000000ull | (uint64_t(1) << 56)) : 0);
     }
     s.Host(s.device + g_d3d_layout.tiling_flags)[0] &= 0xFD;
     s.Host(s.device + g_d3d_layout.tiling_pending[1])[0] = uint8_t(rng() % 4);
@@ -663,16 +666,17 @@ struct Predication {
     return d3d_draw::SetPredication(ctx, base, SelfTestMemory(), kRecords);
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     DrawIndexed<kRecords>::Setup(s, ctx);
     std::mt19937_64& rng = *s.rng;
-    s.Host(s.device + 10812)[0] = uint8_t(rng());
-    s.Host(s.device + 10815)[0] = uint8_t(rng());
-    s.Host(s.device + 11841)[0] = rng() % 2 ? 0 : uint8_t(rng());
-    s.Host(s.device + 11907)[0] = rng() % 2 ? 0 : uint8_t(rng() % 4);
+    s.Host(s.device + l.tiling_flags)[0] = uint8_t(rng());
+    s.Host(s.device + l.tiling_options)[0] = uint8_t(rng());
+    s.Host(s.device + l.tiling_pending[0])[0] = rng() % 2 ? 0 : uint8_t(rng());
+    s.Host(s.device + l.tiling_pending[1])[0] = rng() % 2 ? 0 : uint8_t(rng() % 4);
     for (uint32_t k = 0; k < 5; ++k) {
       const uint32_t surface = rng() % 3 == 0 ? 0 : uint32_t(rng() % 4);
-      Put32(s, s.device + 12160 + 4 * k, surface);
-      Put32(s, s.device + 12448 + 4 * k, rng() % 2 ? surface : uint32_t(rng() % 4));
+      Put32(s, s.device + l.surfaces + 4 * k, surface);
+      Put32(s, s.device + l.tiled_surfaces + 4 * k, rng() % 2 ? surface : uint32_t(rng() % 4));
     }
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = rng() % 3 == 0 ? 0 : uint32_t(rng());
@@ -702,7 +706,7 @@ struct Queries {
     const uint32_t type = !s.physical || pick < 3 ? 8 : pick < 9 ? 9 : pick < 14 ? 10 : uint32_t(rng() % 32);
     Put32(s, query + l.query_device, s.device), Put32(s, query + l.query_type, type);
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
-    Put32(s, s.device + l.command_cursor, cursor), Put32(s, s.device + 52, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_cursor, cursor), Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
     Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
     uint8_t& flags = s.Host(s.device + l.query_flags)[0];
     flags = uint8_t((flags & ~0x04) | 0x40 | (rng() % 4 == 0 ? 0x04 : 0));
@@ -873,6 +877,7 @@ template <bool kRecords>
 struct Query {
   static bool Native(PPCContext& ctx, uint8_t* base) { return d3d_draw::QueryIssue(ctx, base, SelfTestMemory(), kRecords); }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     DrawIndexed<kRecords>::Setup(s, ctx);
     std::mt19937_64& rng = *s.rng;
     const uint32_t query = s.scratch + 0x5000;
@@ -881,9 +886,9 @@ struct Query {
     Put32(s, query + 4, kTypes[rng() % 5]);
     for (uint32_t i = 0; i < 30; ++i) Put32(s, query + 24 + 4 * i, s.scratch + 0x5800 + 16 * i);
     Put32(s, query + 144, 1 + uint32_t(rng() % 4));  // the blocks a begin counted (an end's helper walks them)
-    uint8_t& tiling = s.Host(s.device + 10812)[0];
+    uint8_t& tiling = s.Host(s.device + l.tiling_flags)[0];
     tiling = rng() % 3 == 0 ? tiling | 0x20 : tiling & ~0x20;
-    Put32(s, s.device + 12468, 1 + uint32_t(rng() % 4));
+    Put32(s, s.device + l.tile_count, 1 + uint32_t(rng() % 4));
     static constexpr uint32_t kFlags[] = {1, 2, 3, 0};
     ctx.r3.u64 = query;
     ctx.r4.u64 = kFlags[rng() % 4];
@@ -904,23 +909,24 @@ struct ClearCase {
     if constexpr (kRecords) CanonicalCommands(s);
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     DrawIndexed<false>::Setup(s, ctx);
     std::mt19937_64& rng = *s.rng;
     // The target clear takes blocks through the runtime's allocator: a segment in the scratch (as for the Begin
     // draws), never failing (without one it waits for the GPU on the title's ring).
     const uint32_t segment = s.scratch + 0x7000;
-    Put32(s, s.device + 13140, segment);
+    Put32(s, s.device + l.segment, segment);
     Put32(s, segment + 152, 1);
-    Put32(s, s.device + 14540, s.scratch + 0x2E000);
-    s.Host(s.device + 10813)[0] &= ~0x40;
+    Put32(s, s.device + l.segment_top, s.scratch + 0x2E000);
+    s.Host(s.device + l.query_flags)[0] &= ~0x40;
     const auto coordinate = [&] { return uint32_t(int32_t(rng() % 1500) - 100); };
     for (uint32_t k = 0; k < 4; ++k) {
       float f = float(rng() % 1400);
       if (rng() % 32 == 0) f = rng() % 2 ? std::bit_cast<float>(0x7FC00000u) : 3.0e9f;
-      Put32(s, s.device + 12368 + 4 * k, std::bit_cast<uint32_t>(f));
-      Put32(s, s.device + 12396 + 4 * k, coordinate());
+      Put32(s, s.device + l.viewport_set + 4 * k, std::bit_cast<uint32_t>(f));
+      Put32(s, s.device + l.scissor_set + 4 * k, coordinate());
     }
-    Put32(s, s.device + 11576, rng() % 2);
+    Put32(s, s.device + l.scissor_enable, rng() % 2);
     if (rng() % 4 == 0) Put32(s, s.device + 12176, 0);
     const uint32_t rect = s.scratch + 0x6100;
     for (uint32_t k = 0; k < 4; ++k) Put32(s, rect + 4 * k, coordinate());
@@ -947,29 +953,30 @@ struct ClearTargetCase {
     if constexpr (kRecords) CanonicalCommands(s);
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     DrawIndexed<false>::Setup(s, ctx);
     std::mt19937_64& rng = *s.rng;
     const uint32_t segment = s.scratch + 0x7000;
-    Put32(s, s.device + 13140, segment);
+    Put32(s, s.device + l.segment, segment);
     Put32(s, segment + 152, 1);
-    Put32(s, s.device + 14540, s.scratch + 0x2E000);
-    s.Host(s.device + 10813)[0] &= ~0x40;
+    Put32(s, s.device + l.segment_top, s.scratch + 0x2E000);
+    s.Host(s.device + l.query_flags)[0] &= ~0x40;
     const uint32_t kinds[] = {0xA, 0xC, 5, 7, 15, 6, 0, 1};
     for (uint32_t t = 0; t < 4; ++t) {
       const uint32_t surface = s.scratch + 0x6400 + 0x40 * t;
-      Put32(s, s.device + 12160 + 4 * t, surface);
+      Put32(s, s.device + l.surfaces + 4 * t, surface);
       Put32(s, surface + 28, (uint32_t(rng()) & ~0xF0000u) | (rng() % 2 ? kinds[rng() % 8] : uint32_t(rng() % 16)) << 16);
     }
     for (uint32_t at : {10240u, 10432u, 10560u, 12428u, 12892u, 12896u}) Put32(s, s.device + at, uint32_t(rng()));
-    s.Host(s.device + 10812)[0] = uint8_t(rng());
-    s.Host(s.device + 10815)[0] = uint8_t(rng());
+    s.Host(s.device + l.tiling_flags)[0] = uint8_t(rng());
+    s.Host(s.device + l.tiling_options)[0] = uint8_t(rng());
     const uint32_t tiles = uint32_t(rng() % 5);
-    Put32(s, s.device + 12468, tiles);
+    Put32(s, s.device + l.tile_count, tiles);
     for (uint32_t i = 0; i < tiles; ++i) {
       const uint32_t x = uint32_t(rng() % 1280), y = uint32_t(rng() % 720);
-      Put32(s, s.device + 12472 + 16 * i, x), Put32(s, s.device + 12476 + 16 * i, y);
+      Put32(s, s.device + l.tile_rects + 16 * i, x), Put32(s, s.device + 12476 + 16 * i, y);
       Put32(s, s.device + 12480 + 16 * i, x + uint32_t(rng() % 800)), Put32(s, s.device + 12484 + 16 * i, y + uint32_t(rng() % 400));
-      Put32(s, s.device + 12712 + 8 * i, x / 2), Put32(s, s.device + 12716 + 8 * i, y / 2);
+      Put32(s, s.device + l.tile_offsets + 8 * i, x / 2), Put32(s, s.device + 12716 + 8 * i, y / 2);
     }
     Put32(s, s.stack + 92, uint32_t(rng()));
     const uint32_t x1 = uint32_t(rng() % 1300), y1 = uint32_t(rng() % 720);
@@ -991,21 +998,22 @@ template <bool kRecords>
 struct SwapPacketCase {
   static bool Native(PPCContext& ctx, uint8_t* base) { return d3d_draw::SwapPacket(ctx, base, SelfTestMemory(), kRecords); }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, cursor);
-    Put32(s, s.device + 48, cursor);
-    Put32(s, s.device + 52, s.scratch + 0x30000);
-    Put32(s, s.device + 56, s.scratch + 0x2F000);
+    Put32(s, s.device + l.command_cursor, cursor);
+    Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
     Put32(s, s.device + 10772, uint32_t(rng()));
-    Put32(s, s.device + 11572, uint32_t(rng()));
+    Put32(s, s.device + l.blend_flags, uint32_t(rng()));
     const uint32_t modes[] = {0, 1, 2, 4, 0x80000000u, 3, uint32_t(rng())};
     Put32(s, s.device + 13220, modes[rng() % 16 == 0 ? 5 + rng() % 2 : rng() % 5]);
     Put32(s, s.device + 21272, rng() % 2 ? 2 : uint32_t(rng() % 4));
     Put32(s, s.device + 21268, s.scratch + 0x7F00);
     Put32(s, s.device + 21276, uint32_t(rng() % 4)), Put32(s, s.device + 21280, uint32_t(rng() % 4));
-    s.Host(s.device + 10813)[0] = uint8_t(rng());
-    s.Host(s.device + 10815)[0] = uint8_t(rng());
+    s.Host(s.device + l.query_flags)[0] = uint8_t(rng());
+    s.Host(s.device + l.tiling_options)[0] = uint8_t(rng());
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = rng() % 2;
   }
@@ -1068,11 +1076,12 @@ template <bool kRecords>
 struct FenceCase {
   static bool Native(PPCContext& ctx, uint8_t*) { return d3d_draw::Fence(ctx, SelfTestMemory(), kRecords); }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, cursor);
     Put32(s, s.device + 10772, uint32_t(rng()));
-    s.Host(s.device + 10815)[0] = uint8_t(rng());
+    s.Host(s.device + l.tiling_options)[0] = uint8_t(rng());
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = cursor;
     ctx.r5.u64 = uint32_t(rng() % 8) | (rng() % 2 ? uint32_t(rng() % 64) << 24 : 0) | (uint32_t(rng()) & 0xC0FFFFF8u);
@@ -1158,6 +1167,7 @@ struct ReplayCase {
     }
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     DrawIndexed<false, true>::Setup(s, ctx);
     std::mt19937_64& rng = *s.rng;
     const uint32_t buffer = s.scratch + 0xA000;
@@ -1190,18 +1200,18 @@ struct ReplayCase {
     }
     Put32(s, buffer + 112, resources ? buffer + 0x200 : 0);
     Put32(s, buffer + 120, rng() % 2 ? uint32_t(rng()) : 0);
-    Put32(s, buffer + 8, rng() % 4 == 0 ? Get32(s, s.device + 10780) : uint32_t(rng()));
+    Put32(s, buffer + 8, rng() % 4 == 0 ? Get32(s, s.device + l.resource_fence) : uint32_t(rng()));
     // The device: its lists with room, the tile recording's struct, the words the replay reads.
     for (const uint32_t list : {12960u, 12980u}) {
       const uint32_t block = s.scratch + (list == 12960u ? 0xB000 : 0xB400);
       Put32(s, s.device + list + 8, block), Put32(s, s.device + list + 12, block + 0x200);
     }
-    Put32(s, s.device + 13140, s.scratch + 0x7000);
-    Put32(s, s.device + 12436, rng() % 4 == 0 ? uint32_t(rng()) & 0x0000FF01u : uint32_t(rng() % 2));
-    s.Host(s.device + 10812)[0] = uint8_t((s.Host(s.device + 10812)[0] & 0x5D) | (rng() % 4 == 0 ? 0x80 : 0) |
+    Put32(s, s.device + l.segment, s.scratch + 0x7000);
+    Put32(s, s.device + l.bin_mask_set, rng() % 4 == 0 ? uint32_t(rng()) & 0x0000FF01u : uint32_t(rng() % 2));
+    s.Host(s.device + l.tiling_flags)[0] = uint8_t((s.Host(s.device + l.tiling_flags)[0] & 0x5D) | (rng() % 4 == 0 ? 0x80 : 0) |
                                           (rng() % 2 ? 0x20 : 0) | (rng() % 3 == 0 ? 0x02 : 0));
-    s.Host(s.device + 10813)[0] |= 0x44;
-    Put32(s, s.device + 12412, 0), Put32(s, s.device + 12416, 0);
+    s.Host(s.device + l.query_flags)[0] |= 0x44;
+    Put32(s, s.device + l.pixel_shader, 0), Put32(s, s.device + l.vertex_shader, 0);
     ctx.r4.u64 = buffer;
     ctx.r5.u64 = rng() % 2 ? 0 : uint32_t(rng());
   }
@@ -1219,13 +1229,14 @@ struct ResolveCase {
     if constexpr (kRecords) CanonicalCommands(s);
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     DrawIndexed<false>::Setup(s, ctx);
     std::mt19937_64& rng = *s.rng;
     const uint32_t segment = s.scratch + 0x7000;
-    Put32(s, s.device + 13140, segment);
+    Put32(s, s.device + l.segment, segment);
     Put32(s, segment + 152, 1);
-    Put32(s, s.device + 14540, s.scratch + 0x2E000);
-    s.Host(s.device + 10813)[0] &= ~0x40;
+    Put32(s, s.device + l.segment_top, s.scratch + 0x2E000);
+    s.Host(s.device + l.query_flags)[0] &= ~0x40;
     const uint32_t texture = s.scratch + 0x6400;
     Put32(s, texture + 28, (uint32_t(1 + rng() % 64) << 22) | (uint32_t(rng() % 4) << 2));
     Put32(s, texture + 32, (s.scratch & 0xFFFFF000u) | uint32_t(rng() % 64) | (uint32_t(rng() % 4) << 6));
@@ -1233,7 +1244,7 @@ struct ResolveCase {
     Put32(s, texture + 40, uint32_t(rng()));
     Put32(s, texture + 48, uint32_t(rng() % 4) << 9);
     uint32_t flags = uint32_t(rng() % 5);
-    const uint32_t surface = flags == 4 ? Get32(s, s.device + 12176) : Get32(s, s.device + 12160 + 4 * flags);
+    const uint32_t surface = flags == 4 ? Get32(s, s.device + 12176) : Get32(s, s.device + l.surfaces + 4 * flags);
     if (rng() % 2 || !surface) flags |= uint32_t(1 + rng() % 7) << 4;
     if (rng() % 8 == 0) flags |= 0x100;
     if (rng() % 8 == 0) flags |= 0x200;
@@ -1268,12 +1279,13 @@ struct GroupHelper {
                  : d3d_draw::FlushFetchConstants(ctx, SelfTestMemory(), kRecords);
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, cursor);
-    Put32(s, s.device + 48, cursor);
-    Put32(s, s.device + 52, s.scratch + 0x30000);
-    Put32(s, s.device + 56, s.scratch + 0x2F000);
+    Put32(s, s.device + l.command_cursor, cursor);
+    Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = RandomMask(rng);
   }
@@ -1289,20 +1301,21 @@ template <bool kRecords>
 struct StateHelper {
   static bool Native(PPCContext& ctx, uint8_t*) { return d3d_draw::FlushState(ctx, SelfTestMemory(), kRecords); }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, cursor);
-    Put32(s, s.device + 48, cursor);
-    Put32(s, s.device + 52, s.scratch + 0x30000);
-    Put32(s, s.device + 56, s.scratch + 0x2F000);
-    s.Host(s.device + 10815)[0] = uint8_t(rng());
-    s.Host(s.device + 10812)[0] = uint8_t(rng());
+    Put32(s, s.device + l.command_cursor, cursor);
+    Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
+    s.Host(s.device + l.tiling_options)[0] = uint8_t(rng());
+    s.Host(s.device + l.tiling_flags)[0] = uint8_t(rng());
     for (uint32_t k = 0; k < 5; ++k) {
       const uint32_t want = rng() % 3 == 0 ? 0 : uint32_t(rng() % 4);
-      Put32(s, s.device + 12160 + 4 * k, want);
-      Put32(s, s.device + 12448 + 4 * k, rng() % 4 ? want : uint32_t(rng() % 4));
+      Put32(s, s.device + l.surfaces + 4 * k, want);
+      Put32(s, s.device + l.tiled_surfaces + 4 * k, rng() % 4 ? want : uint32_t(rng() % 4));
     }
-    Put32(s, s.device + 12468, rng() % 16 == 0 ? uint32_t(rng() % 20) : 1 + uint32_t(rng() % 4));
+    Put32(s, s.device + l.tile_count, rng() % 16 == 0 ? uint32_t(rng() % 20) : 1 + uint32_t(rng() % 4));
     for (uint32_t i = 0; i < 16; ++i) Put32(s, s.device + 12832 + 4 * i, uint32_t(rng()));
     for (uint32_t at : {11572u, 12428u, 12432u, 10240u, 12896u, 10332u}) Put32(s, s.device + at, uint32_t(rng()));
     const auto some = [&](uint64_t v) { return v | (rng() % 2 ? uint64_t(1) << 57 : 0) | (rng() % 2 ? uint64_t(1) << 37 : 0); };
@@ -1328,12 +1341,13 @@ template <bool kRecords>
 struct OcclusionHelper {
   static bool Native(PPCContext& ctx, uint8_t*) { return d3d_draw::QueryOcclusion(ctx, SelfTestMemory(), kRecords); }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, cursor);
-    Put32(s, s.device + 48, cursor);
-    Put32(s, s.device + 52, s.scratch + 0x30000);
-    Put32(s, s.device + 56, s.scratch + 0x2F000);
+    Put32(s, s.device + l.command_cursor, cursor);
+    Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
     const uint32_t query = s.scratch + 0x3000;
     Put32(s, query + 144, rng() % 8 == 0 ? uint32_t(rng() % 20) : uint32_t(rng() % 6));
     for (uint32_t at : {12428u, 12432u}) Put32(s, s.device + at, uint32_t(rng()));
@@ -1415,6 +1429,7 @@ struct ShaderLink {
 struct FetchPatch {
   static bool Native(PPCContext& ctx, uint8_t*) { return d3d_draw::PatchVertexFetches(ctx, SelfTestMemory()); }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     const uint32_t vs = s.scratch + 0x2000, patch = s.scratch + 0x7000, which = uint32_t(rng() % 2);
     Put32(s, vs + 896, 0x500);
@@ -1423,7 +1438,7 @@ struct FetchPatch {
     ctx.r3.u64 = vs;
     ctx.r4.u64 = s.scratch + 0x9000;
     ctx.r5.u64 = patch;
-    ctx.r6.u64 = s.device + 12248;
+    ctx.r6.u64 = s.device + l.stream_stride;
     ctx.r7.u64 = which;
   }
   static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = &NoRegisterDiffers;
@@ -1445,6 +1460,7 @@ struct ShaderHelper {
     }
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     // "Microcode" for a copy into the command buffer, read only: the page of the title's command buffer its device
     // was writing (physical memory, as shaders are), looked up at the case's first call (the device copy as the
@@ -1453,14 +1469,14 @@ struct ShaderHelper {
     static bool looked = false;
     if (!looked) {
       looked = true;
-      const uint32_t page = Get32(s, s.device + 48) & ~0xFFFu;
+      const uint32_t page = Get32(s, s.device + l.command_cursor) & ~0xFFFu;
       if (page >= 0xA0000000u && any360::xdk::IsPlainMemory(page, 0x600)) real_code = page, real_bytes = 0x600;
     }
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, cursor);
-    Put32(s, s.device + 48, cursor);
-    Put32(s, s.device + 52, s.scratch + 0x30000);
-    Put32(s, s.device + 56, s.scratch + 0x2F000);
+    Put32(s, s.device + l.command_cursor, cursor);
+    Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
     const uint32_t vs = s.scratch + 0x2000, ps = s.scratch + 0x5000;
     Put32(s, vs + 32, s.scratch + 0x8000);
     Put32(s, ps + 24, s.scratch + 0x8000);
@@ -1472,8 +1488,8 @@ struct ShaderHelper {
     Put32(s, ps + 64, 0x100);
     List(s, rng, ps + 0x300);
     const bool has_ps = rng() % 3 != 0, has_vs = rng() % 16 != 0;
-    Put32(s, s.device + 12416, has_vs ? vs : 0);
-    Put32(s, s.device + 12412, has_ps ? ps : 0);
+    Put32(s, s.device + l.vertex_shader, has_vs ? vs : 0);
+    Put32(s, s.device + l.pixel_shader, has_ps ? ps : 0);
     const uint32_t pixel_mask = uint32_t(rng());
     Put32(s, ps + 0x100 + 40 + 20, pixel_mask);
     for (uint32_t part : {vs + 0x500 + 872, vs + 0x600 + 872})
@@ -1483,8 +1499,8 @@ struct ShaderHelper {
     const uint32_t interpolation = (uint32_t(rng()) & ~7u) | modes[rng() % 3];
     Put32(s, s.device + 10452, interpolation);
     Put32(s, s.device + 12420, rng() % 2 ? (interpolation & ~7u) | (rng() % 2 ? 5 : interpolation & 7) : uint32_t(rng()));
-    for (uint32_t at : {10812u, 10813u, 10814u}) s.Host(s.device + at)[0] = uint8_t(rng());
-    Put32(s, s.device + 11540, rng() % 2 ? uint32_t(rng()) : 0);
+    for (uint32_t at : {l.shader_flags - 1, l.shader_flags, l.shader_flags + 1}) s.Host(s.device + at)[0] = uint8_t(rng());
+    Put32(s, s.device + l.index_buffer, rng() % 2 ? uint32_t(rng()) : 0);
     uint64_t bits = (rng() & ~uint64_t(0x1E0008)) | uint64_t(rng() % 16) << 17 | uint64_t(rng() % 2) << 3;
     if (has_vs) {
       const uint32_t part = (!has_ps && (Get32(s, vs + 872) & 0x20)) ? vs + 0x600 + 872 : vs + 0x500 + 872;
@@ -1493,12 +1509,12 @@ struct ShaderHelper {
       if (!has_ps && mode != 5) will |= 0x80008;
       if (has_ps && (will & 0x100000) && mode != 4) will |= 0x80008;
       const uint32_t mismatch = has_ps ? (pixel_mask ^ Get32(s, part + 20)) & 0x7FFFFu : Get32(s, part + 20) & 0x1Fu;
-      const bool linked = (s.Host(s.device + 10813)[0] & 1) || mismatch;
+      const bool linked = (s.Host(s.device + l.shader_flags)[0] & 1) || mismatch;
       if (linked && (will & 0x180000) && real_bytes && rng() % 2) {
         // The link path: a copy of "microcode" linked and patched (a patch set, the fetches, the link's inputs).
         const uint32_t which = (!has_ps && (Get32(s, vs + 872) & 0x20)) ? 1 : 0;
         const uint32_t patch = s.scratch + 0x7000, entry = vs + Get32(s, vs + 896 + 8 * which);
-        Put32(s, s.device + 11540, patch);
+        Put32(s, s.device + l.index_buffer, patch);
         Put32(s, entry + 872, real_code - Get32(s, vs + 32));
         Put32(s, entry + 876, real_bytes);
         PutFetchInputs(s, rng, vs, which, patch, std::min<uint32_t>(real_bytes / 12, 64));
@@ -1515,13 +1531,13 @@ struct ShaderHelper {
       } else if (!linked && (will & 0x80000) && !(Get32(s, vs + 872) & 0x40)) {
         // The patched copies' path: no link (+10812 bit 7), the first copy cached; the odd tiles' copy cached or
         // still read by the GPU (never one the runtime would patch).
-        s.Host(s.device + 10812)[0] &= 0x7F;
-        if (Get32(s, s.device + 11540)) {
+        s.Host(s.device + l.tiling_flags)[0] &= 0x7F;
+        if (Get32(s, s.device + l.index_buffer)) {
           const uint32_t patch = s.scratch + 0x7000, done = s.scratch + 0x7100;
-          Put32(s, s.device + 11540, patch);
-          Put32(s, s.device + 10768, done);
+          Put32(s, s.device + l.index_buffer, patch);
+          Put32(s, s.device + l.gpu_done_frame, done);
           const uint32_t now = uint32_t(rng());
-          Put32(s, s.device + 10780, now);
+          Put32(s, s.device + l.resource_fence, now);
           Put32(s, done, now - 100);
           const uint32_t which = (!has_ps && (Get32(s, vs + 872) & 0x20)) ? 1 : 0;
           const auto at64 = [&](uint32_t a) { return uint64_t(Get32(s, a)) << 32 | Get32(s, a + 4); };
@@ -1536,7 +1552,7 @@ struct ShaderHelper {
           for (uint32_t e : {vs, vs + 416}) {
             const bool busy = e != vs + 416 * which ? rng() % 3 == 0 : copy;
             Put32(s, e + 40, busy ? ~Get32(s, patch + 48) : Get32(s, patch + 48));
-            Put64(s, e + 48, at64(s.device + 12248) ^ (rng() & ~at64(patch + 32)));
+            Put64(s, e + 48, at64(s.device + l.stream_stride) ^ (rng() & ~at64(patch + 32)));
             Put64(s, e + 56, at64(s.device + 12256) ^ (rng() & ~at64(patch + 40)));
             Put32(s, e + 64, busy ? now - uint32_t(rng() % 100) : uint32_t(rng()));
           }
@@ -1557,12 +1573,13 @@ template <bool kRecords>
 struct ConstantListCase {
   static bool Native(PPCContext& ctx, uint8_t*) { return d3d_draw::ConstantList(ctx, SelfTestMemory(), kRecords); }
   static void Setup(CallSetup& s, PPCContext& ctx) {
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
     std::mt19937_64& rng = *s.rng;
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, cursor);
-    Put32(s, s.device + 48, cursor);
-    Put32(s, s.device + 52, s.scratch + 0x30000);
-    Put32(s, s.device + 56, s.scratch + 0x2F000);
+    Put32(s, s.device + l.command_cursor, cursor);
+    Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
     const uint32_t part = s.scratch + 0x2000;
     Put32(s, part + 20, rng() % 8 ? 0x400 : 0);
     ShaderHelper<kRecords>::List(s, rng, part + 0x400);
