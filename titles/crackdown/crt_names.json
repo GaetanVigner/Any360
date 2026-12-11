@@ -7,6 +7,10 @@
   "atexit",
   "_onexit(f), then -1 when it gave 0, else 0"
  ],
+ "0x82AB5CF8": [
+  "log (likely)",
+  "Cody-Waite logarithm: 1 gives 0, 0 gives -infinity, the infinities and NaNs through the exponent, subnormals scaled by 2^53 first, ln 2 split 0.693359375 / -2.12194440054690583e-4"
+ ],
  "0x82AB5EA8": [
   "atoi",
   "strtol(s, NULL, 10) through the locale-taking helper"
@@ -42,6 +46,14 @@
  "0x82AB67E0": [
   "sprintf_s (likely)",
   "buffer, size, format, ...: EINVAL for a null buffer or a size of 0, then the string output helper"
+ ],
+ "0x82AB6A20": [
+  "qsort",
+  "base, count, width, compare: EINVAL for a null base with a count, or a null compare or width; insertion sort under 9 elements, else median-of-three partitions on a 30-level stack (416-byte frame)"
+ ],
+ "0x82AB6F80": [
+  "fopen",
+  "_fsopen(name, mode, _SH_DENYNO)"
  ],
  "0x82AB7048": [
   "fclose (likely)",
@@ -87,6 +99,10 @@
   "__iob_func",
   "the address of _iob"
  ],
+ "0x82ABB280": [
+  "_lock_file",
+  "a FILE of the _iob array: _lock(16 + index); another FILE: its own critical section at +32"
+ ],
  "0x82ABB2D0": [
   "_unlock_file",
   "an _iob stream: _unlock(index + 16); any other: LeaveCriticalSection on the stream's lock"
@@ -115,6 +131,10 @@
   "printf to a sized buffer (likely _snprintf)",
   "buffer, size, format, ...: EINVAL and -1 for a null format"
  ],
+ "0x82ABD768": [
+  "rand",
+  "the thread's CRT record (_getptd) seed times 214013 plus 2531011, stored; (seed >> 16) & 0x7FFF"
+ ],
  "0x82ABE4F8": [
   "__security_check_cookie",
   "returns when r3 is the cookie, else reports the failure"
@@ -130,6 +150,10 @@
  "0x82ABF3B8": [
   "_CxxThrowException",
   "copies the exception record template, sets the pure magic 0x01994000 for a pure throw info, raises"
+ ],
+ "0x82ABF498": [
+  "isalpha (likely)",
+  "the C locale's _pctype entry for c & 0x103 (_UPPER | _LOWER | _ALPHA), no locale check"
  ],
  "0x82ABF4B8": [
   "isdigit",
@@ -179,6 +203,10 @@
   "_invoke_watson",
   "an exception record and context on the stack, then KeBugCheck"
  ],
+ "0x82AC4A78": [
+  "_flsbuf",
+  "the character for a full FILE buffer: a string FILE gets EOF; else the buffer made or written out (_write), errno through the FILE's flags"
+ ],
  "0x82AC4C50": [
   "_output_l",
   "the printf format engine over a FILE: flags, width, precision, size prefixes, every conversion (floating point through _cfltcvt)"
@@ -195,9 +223,17 @@
   "_unlock",
   "LeaveCriticalSection on the CRT lock table's entry"
  ],
+ "0x82AC7CE8": [
+  "_lock",
+  "the CRT lock `n` (8-byte table entries), made on first use (_mtinitlocknum, _amsg_exit(17) on failure), then RtlEnterCriticalSection"
+ ],
  "0x82ACAD70": [
   "_controlfp core",
   "new FPSCR bits under a mask, the old ones returned (xor 0xF8)"
+ ],
+ "0x82ACFE10": [
+  "_unlock_fhandle",
+  "__pioinfo[fh >> 5] + 44 * (fh & 31): RtlLeaveCriticalSection on its lock at +12"
  ],
  "_comment": "Names of Crackdown's C runtime functions (0x82AB5268-0x82AD6708, titles/crackdown/modules.json) that db/xdk.json does not name, as read in their code (the PowerPC in the generated sources' comments). Address -> [name, what it does]. Ranked list with call sites: docs/perf/crt-unnamed-crackdown.md."
 }
