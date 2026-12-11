@@ -2228,8 +2228,8 @@ void KnownDifferences(const Memory& m) {
     c.fpscr.csr = _mm_getcsr();
     c.f1.f64 = 9223372036854775808.0;
     RunFrom([&](Ctx& x) { convert(x, m); }, c);
-    CHECK(c.f3.u64 == 0x8000000000000000ull);
-    std::printf("cpu_isa_tests: %s of 2^63: %016llX, the ISA %016llX (saturated)\n", name,
+    CHECK(c.f3.u64 == 0x7FFFFFFFFFFFFFFFull);
+    std::printf("cpu_isa_tests: %s of 2^63: %016llX, the ISA %016llX (saturated; ReXGlue 8000000000000000)\n", name,
                 (unsigned long long)c.f3.u64, 0x7FFFFFFFFFFFFFFFull);
   }
   c = Ctx{};

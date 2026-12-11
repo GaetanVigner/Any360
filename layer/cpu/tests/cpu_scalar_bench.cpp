@@ -62,7 +62,7 @@ bool Kept(const std::string& name) {
 // into zero, a denormal on the way).
 bool Timed(const std::string& name, bool independent) {
   if (name == "fmr") return false;
-  if (!independent && (name == "fcmpu" || name == "fctiwz" || name == "fctidz")) return false;
+  if (!independent && (name == "fcmpu" || name.rfind("fcti", 0) == 0)) return false;
   return true;
 }
 

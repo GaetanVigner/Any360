@@ -273,9 +273,9 @@ FLOAT_CONVERT = {
         '_mm_cvtsd_si32(_mm_load_sd(&ctx.f{b}.f64));',
     15: 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x80000000U) : (ctx.f{b}.f64 >= double(INT_MAX)) ? INT_MAX : '
         '_mm_cvttsd_si32(_mm_load_sd(&ctx.f{b}.f64));',
-    814: 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x8000000000000000ULL) : (ctx.f{b}.f64 > double(LLONG_MAX)) ? '
+    814: 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x8000000000000000ULL) : (ctx.f{b}.f64 >= double(LLONG_MAX)) ? '
          'LLONG_MAX : _mm_cvtsd_si64(_mm_load_sd(&ctx.f{b}.f64));',
-    815: 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x8000000000000000ULL) : (ctx.f{b}.f64 > double(LLONG_MAX)) ? '
+    815: 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x8000000000000000ULL) : (ctx.f{b}.f64 >= double(LLONG_MAX)) ? '
          'LLONG_MAX : _mm_cvttsd_si64(_mm_load_sd(&ctx.f{b}.f64));',
     846: 'ctx.f{d}.f64 = double(ctx.f{b}.s64);'}
 

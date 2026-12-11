@@ -31,7 +31,7 @@ INSTRUCTIONS = {
     'fmsubs': (59, 28, 'acb'), 'fnmsubs': (59, 30, 'acb'), 'fnmadds': (59, 31, 'acb'),
     'fmr': (63, 72, 'b'), 'fneg': (63, 40, 'b'), 'fabs': (63, 264, 'b'), 'fcmpu': (63, 0, 'cmp'),
     'frsp': (63, 12, 'b'), 'fcfid': (63, 846, 'b'), 'fdivs': (59, 18, 'ab'), 'fsel': (63, 23, 'acb'),
-    'fctiwz': (63, 15, 'b'), 'fctidz': (63, 815, 'b'),
+    'fctiwz': (63, 15, 'b'), 'fctidz': (63, 815, 'b'), 'fctiw': (63, 14, 'b'), 'fctid': (63, 814, 'b'),
 }
 
 # ReXGlue's statement for each instruction, d/a/b/c the register numbers. Source: Crackdown's generated code
@@ -63,7 +63,17 @@ REFERENCE = {
               'INT_MAX : simde_mm_cvttsd_si32(simde_mm_load_sd(&ctx.f{b}.f64));',
     'fctidz': 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x8000000000000000ULL) : (ctx.f{b}.f64 > '
               'double(LLONG_MAX)) ? LLONG_MAX : simde_mm_cvttsd_si64(simde_mm_load_sd(&ctx.f{b}.f64));',
+    'fctid': 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x8000000000000000ULL) : (ctx.f{b}.f64 > '
+             'double(LLONG_MAX)) ? LLONG_MAX : simde_mm_cvtsd_si64(simde_mm_load_sd(&ctx.f{b}.f64));',
+    # No title of the five has an fctiw: ReXGlue's fctiwz statement with the current rounding mode's conversion.
+    'fctiw': 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x80000000U) : (ctx.f{b}.f64 >= double(INT_MAX)) ? '
+             'INT_MAX : simde_mm_cvtsd_si32(simde_mm_load_sd(&ctx.f{b}.f64));',
 }
+# Where Any360 follows the ISA and ReXGlue does not: fctid and fctidz saturate a value of 2^63 or more (and +infinity)
+# to 0x7FFFFFFFFFFFFFFF; ReXGlue tests > 2^63, and 2^63 itself converts to 0x8000000000000000. The translation is
+# compared with this statement, the reference keeps ReXGlue's.
+DEVIATES = {name: REFERENCE[name].replace('> double(LLONG_MAX)', '>= double(LLONG_MAX)')
+            for name in ('fctid', 'fctidz')}
 # The spellings that differ between the two with the same meaning, normalized only for the comparison: ReXGlue writes
 # the sign mask without a suffix (an unsigned long long either way) and the SSE intrinsics through SIMDe (simde_mm_*,
 # the intrinsics themselves on x86).
@@ -74,8 +84,8 @@ SPELLINGS = [(r'(0x[0-9A-F]{16})ull\b', r'\1'), (r'\bsimde_mm_', '_mm_')]
 # a compare's flags overwritten unread are dropped, a conversion's integer read back as a double runs into zero): in
 # the timed blocks each result is kept by an empty asm (KEEP: no instruction, the value made opaque), in all three
 # builds alike, after the statements are compared. A conversion reads the constant f9 in its independent blocks.
-KEEP = {'fneg', 'fabs', 'frsp', 'fcmpu', 'fctiwz', 'fctidz'}
-KEEP_SOURCE = {'fctiwz', 'fctidz'}
+KEEP = {'fneg', 'fabs', 'frsp', 'fcmpu', 'fctiwz', 'fctidz', 'fctiw', 'fctid'}
+KEEP_SOURCE = {'fctiwz', 'fctidz', 'fctiw', 'fctid'}
 
 
 def kept(statement, source=False):
@@ -224,7 +234,8 @@ def main():
     differ = []
     for fn, name, regs in all_blocks:
         statements = [REFERENCE[name].format(d=d, a=a, b=b, c=c) for d, a, b, c in regs]
-        if [spelled(s) for s in ours.get(fn, [])] != [spelled(s) for s in [FLUSH] + statements]:
+        expected = [DEVIATES.get(name, REFERENCE[name]).format(d=d, a=a, b=b, c=c) for d, a, b, c in regs]
+        if [spelled(s) for s in ours.get(fn, [])] != [spelled(s) for s in [FLUSH] + expected]:
             differ.append(fn)
         reference.append(f'static inline void {fn}(PPCContext& ctx, uint8_t* base) {{')
         timed = [k for s in statements for k in (kept(s, name in KEEP_SOURCE) if name in KEEP else [s])]
@@ -285,12 +296,15 @@ def main():
         '#define ANY360_SCALAR_KEEP_INT(x) __asm__ volatile("" : "+r"(x))',
         '#define ANY360_SCALAR_KEEP_CR(x) __asm__ volatile("" : "+m"(x))',
         'inline constexpr const char* kKept[] = {' + ', '.join(f'"{k}"' for k in sorted(KEEP)) + '};',
+        '// The instructions where the translation follows the ISA and ReXGlue\'s statement does not (DEVIATES).',
+        'inline constexpr const char* kDeviates[] = {' + ', '.join(f'"{k}"' for k in sorted(DEVIATES)) + '};',
         'extern const ContextBlock kReference[], kTranslated[], kTranslatedFma[];',
         'extern const FloorBlock kFloor[], kFloorFma[];', '', '}  // namespace any360::cpu::scalar_bench', '']),
         encoding='utf-8')
     if differ:
         sys.exit(f'scalar_bench: the translation differs from ReXGlue\'s statements in {", ".join(differ)}')
-    print(f'scalar_bench: {len(ours)} blocks, the translation\'s statements equal to ReXGlue\'s in every one')
+    print(f'scalar_bench: {len(ours)} blocks, the translation\'s statements equal to ReXGlue\'s in every one (but '
+          f'{", ".join(sorted(DEVIATES))}: the ISA\'s)')
 
 
 if __name__ == '__main__':
