@@ -25,6 +25,7 @@
 #include <cstring>
 #include <filesystem>
 #include <mutex>
+#include <vector>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -408,6 +409,27 @@ std::function<void(const std::string&)> g_player_log;
 void InstallPlayersOnce(rex::input::InputSystem* input) {
   if (g_player_slots && input && !PlayersInstalled()) InstallPlayers(input, g_player_log);
 }
+// The title's guest DLLs, loaded by the runtime as its XexLoadImage loads them (the recompiled modules beside the
+// executable, their entry points run), kept until the title ends.
+std::mutex g_guest_modules_mutex;
+std::vector<rex::system::object_ref<rex::system::UserModule>> g_guest_modules;
+uint32_t HostLoadModule(const char* path) {
+  auto* kernel = REX_KERNEL_STATE();
+  if (!kernel) return 0;
+  auto module = kernel->LoadUserModule(path);
+  if (!module) return 0;
+  const uint32_t handle = module->hmodule_ptr();
+  std::lock_guard lock(g_guest_modules_mutex);
+  g_guest_modules.push_back(std::move(module));
+  return handle;
+}
+uint32_t HostModuleProcedure(uint32_t handle, uint32_t ordinal) {
+  std::lock_guard lock(g_guest_modules_mutex);
+  for (const auto& module : g_guest_modules) {
+    if (module->hmodule_ptr() == handle) return module->GetProcAddressByOrdinal(uint16_t(ordinal));
+  }
+  return 0;
+}
 bool HostControllerConnected(uint32_t user) {
   rex::input::X_INPUT_STATE state{};
   rex::input::InputSystem* input = HostInput();
@@ -541,6 +563,8 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
     host.controller_state = &HostControllerState;
     host.controller_family = &HostControllerFamily;
     host.vibrate = &HostVibrate;
+    host.load_module = &HostLoadModule;
+    host.module_procedure = &HostModuleProcedure;
     if (auto* profile = kernel->user_profile()) {
       title.xuid = profile->xuid();
       title.gamertag = profile->name();

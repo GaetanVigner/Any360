@@ -2282,6 +2282,10 @@ void XamTests() {
     for (uint32_t i = 0; i < 64; ++i) nonzero += g.Load8(buf + i) != 0;
     CHECK(nonzero > 32);
   }
+  // A length that is not a multiple of 8: exactly that many bytes, the next one untouched.
+  std::memset(g.host(buf), 0xEE, 16);
+  CHECK(XamState().XNetRandom(g, buf, 11) == 0 && g.Load8(buf + 11) == 0xEE);
+  CHECK(XamState().XNetRandom(g, buf, 0) == 0 && g.Load8(buf + 11) == 0xEE);
   CHECK(XamState().XNetCreateKey(g, buf, buf + 8) == 0 && (g.Load8(buf) & 0xF0) == 0);
   CHECK(XamState().XNetQosRelease(g, 0) == kStatusInvalidParameter);
   // The profile's Live answers, guide screens, gamer pictures, voice.
@@ -2318,6 +2322,26 @@ void XamTests() {
   CHECK(XamState().UnloadImage(xam_module) == 0 && XamState().UnloadImage(0x1234) == kStatusInvalidHandle);
   std::memcpy(g.host(str), "game:\\dlc.xex", sizeof("game:\\dlc.xex"));
   CHECK(XamState().LoadImage(g, str, out) == kStatusNoSuchFile && g.Load32(out) == 0);
+  // A guest DLL the host loads: by its path once, then by its file name; its procedures from the host; unloading keeps
+  // it; a name the host has no module for stays not found.
+  static uint32_t loads = 0;
+  XamState().host().load_module = [](const char* path) -> uint32_t {
+    ++loads;
+    return std::strcmp(path, "game:\\Skipper.dll") == 0 ? 0x40001000u : 0u;
+  };
+  XamState().host().module_procedure = [](uint32_t module, uint32_t ordinal) { return module == 0x40001000u && ordinal == 3 ? 0x90002000u : 0u; };
+  std::memcpy(g.host(str), "game:\\Skipper.dll", sizeof("game:\\Skipper.dll"));
+  CHECK(XamState().LoadImage(g, str, out) == 0 && g.Load32(out) == 0x40001000 && loads == 1);
+  CHECK(XamState().LoadImage(g, str, out) == 0 && g.Load32(out) == 0x40001000 && loads == 1);
+  std::memcpy(g.host(str), "SKIPPER.DLL", sizeof("SKIPPER.DLL"));
+  CHECK(XamState().GetModuleHandle(g, str, out) == 0 && g.Load32(out) == 0x40001000);
+  CHECK(XamState().GetProcedureAddress(g, 0x40001000, 3, out) == 0 && g.Load32(out) == 0x90002000);
+  CHECK(XamState().GetProcedureAddress(g, 0x40001000, 4, out) == 0xC000007Au && g.Load32(out) == 0);
+  CHECK(XamState().UnloadImage(0x40001000) == 0 && XamState().GetModuleHandle(g, str, out) == 0);
+  std::memcpy(g.host(str), "game:\\other.dll", sizeof("game:\\other.dll"));
+  CHECK(XamState().LoadImage(g, str, out) == kStatusNoSuchFile && g.Load32(out) == 0 && loads == 2);
+  XamState().host().load_module = nullptr;
+  XamState().host().module_procedure = nullptr;
   // The cache partition's disk queries.
   CHECK(Files().DeviceIoControl(g, ov, 0x70000, buf, 8) == 0 && g.Load32(buf) == 0xFF000 / 512 && g.Load32(buf + 4) == 512 &&
         g.Load32(ov + 4) == 8);

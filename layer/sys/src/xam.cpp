@@ -49,8 +49,8 @@ std::string GuestString(Guest g, uint32_t address, size_t max = 256) {
 
 void DefaultStop(const char* reason, uint32_t code) {
   std::fprintf(stderr, "any360::sys: %s (0x%08X)\n", reason, code);
-  std::fflush(stderr);
-  std::exit(code == 0 ? 0 : 1);
+  std::fflush(nullptr);
+  std::quick_exit(code == 0 ? 0 : 1);
 }
 
 }  // namespace
@@ -65,6 +65,7 @@ Xam::Xam() { Reset(); }
 void Xam::Reset() {
   host_ = {};
   title_ = {};
+  guest_modules_.clear();
   listeners_.clear();
   system_ui_close_at_ = 0;
   enumerators_.clear();
@@ -1706,7 +1707,22 @@ uint32_t Xam::ModuleHandle(Guest g, uint32_t name) {
   uint32_t handle = 0;
   if (module.empty() || lower == "default.xex" || lower == title_.module_name) handle = title_.module_handle;
   else if (lower == "xam.xex" || lower == "xboxkrnl.exe") handle = SystemModule(g);
+  else handle = GuestModule(lower.substr(lower.find_last_of("\\/:") + 1));
   return handle;
+}
+
+uint32_t Xam::GuestModule(const std::string& file) const {
+  for (const auto& [name, handle] : guest_modules_) {
+    if (name == file) return handle;
+  }
+  return 0;
+}
+
+bool Xam::IsGuestModule(uint32_t handle) const {
+  for (const auto& entry : guest_modules_) {
+    if (entry.second == handle) return true;
+  }
+  return false;
 }
 
 uint32_t Xam::SystemModule(Guest g) {
@@ -1718,13 +1734,17 @@ uint32_t Xam::SystemModule(Guest g) {
 }
 
 uint32_t Xam::LoadImage(Guest g, uint32_t name, uint32_t handle_ptr) {
-  std::string path = GuestString(g, name, 260);
+  const std::string guest_path = GuestString(g, name, 260);
+  std::string path = guest_path;
   for (char& c : path) c = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
   const size_t slash = path.find_last_of("\\/:");
   const std::string file = slash == std::string::npos ? path : path.substr(slash + 1);
   uint32_t handle = 0;
   if (file == "default.xex" || file == title_.module_name) handle = title_.module_handle;
   else if (file == "xam.xex" || file == "xboxkrnl.exe") handle = SystemModule(g);
+  else if (!file.empty() && !(handle = GuestModule(file)) && host_.load_module && (handle = host_.load_module(guest_path.c_str()))) {
+    guest_modules_.emplace_back(file, handle);
+  }
   if (handle_ptr) g.Store32(handle_ptr, handle);
   return handle ? kStatusSuccess : kStatusNoSuchFile;
 }
@@ -1738,7 +1758,7 @@ uint32_t Xam::LoadImageFromMemory(Guest g, uint32_t name, uint32_t handle_ptr) {
 }
 
 uint32_t Xam::UnloadImage(uint32_t handle) {
-  if (handle && (handle == title_.module_handle || handle == system_module_)) return kStatusSuccess;
+  if (handle && (handle == title_.module_handle || handle == system_module_ || IsGuestModule(handle))) return kStatusSuccess;
   return kStatusInvalidHandle;
 }
 
@@ -1765,7 +1785,8 @@ uint32_t Xam::LoadImageHeaders(Guest g, uint32_t path, uint32_t buffer, uint32_t
 uint32_t Xam::GetProcedureAddress(Guest g, uint32_t module, uint32_t ordinal, uint32_t out) {
   if (out) g.Store32(out, 0);
   uint32_t address = 0;
-  if (host_.procedure && module != title_.module_handle) address = host_.procedure(module ? "system" : "", ordinal);
+  if (module && IsGuestModule(module)) address = host_.module_procedure ? host_.module_procedure(module, ordinal) : 0;
+  else if (host_.procedure && module != title_.module_handle) address = host_.procedure(module ? "system" : "", ordinal);
   if (!address) return kStatusProcedureNotFound;
   if (out) g.Store32(out, address);
   return kStatusSuccess;
@@ -2024,9 +2045,15 @@ uint32_t Xam::WsaWaitForMultipleEvents(Guest g, uint32_t count, uint32_t events,
 }
 
 uint32_t Xam::XNetRandom(Guest g, uint32_t buffer, uint32_t length) {
-  thread_local std::mt19937 generator{std::random_device{}()};
+  thread_local uint64_t state = (uint64_t(std::random_device{}()) << 32) ^ std::random_device{}();
   uint8_t* out = g.host(buffer);
-  for (uint32_t i = 0; i < length; ++i) out[i] = uint8_t(generator());
+  for (uint32_t i = 0; i < length; i += 8) {
+    uint64_t bits = state += 0x9E3779B97F4A7C15ull;  // splitmix64
+    bits = (bits ^ (bits >> 30)) * 0xBF58476D1CE4E5B9ull;
+    bits = (bits ^ (bits >> 27)) * 0x94D049BB133111EBull;
+    bits ^= bits >> 31;
+    std::memcpy(out + i, &bits, std::min<uint32_t>(8, length - i));
+  }
   return 0;
 }
 

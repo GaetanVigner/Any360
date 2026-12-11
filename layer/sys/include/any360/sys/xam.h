@@ -43,6 +43,11 @@ struct XamHost {
   void (*stop)(const char* reason, uint32_t code) = nullptr;
   // Resolves XexGetProcedureAddress for a system module ("xam.xex", "xboxkrnl.exe") by ordinal; 0 when unknown.
   uint32_t (*procedure)(const char* module, uint32_t ordinal) = nullptr;
+  // Loads a guest DLL module the title's XEX names (XexLoadImage), as recompiled beside the executable; its handle,
+  // 0 when there is none. Default: none.
+  uint32_t (*load_module)(const char* path) = nullptr;
+  // XexGetProcedureAddress in a module load_module gave; 0 when unknown.
+  uint32_t (*module_procedure)(uint32_t module, uint32_t ordinal) = nullptr;
 };
 
 struct TitleSettings {
@@ -441,7 +446,8 @@ class Xam {
   // The module handle GetModuleHandle gives (0: not found).
   uint32_t ModuleHandle(Guest g, uint32_t name);
   // XexLoadImage / XexUnloadImage: the title's own module and the system ones ("xam.xex", "xboxkrnl.exe", already
-  // loaded) by name, a path's directories ignored; no other image is loaded (STATUS_NO_SUCH_FILE).
+  // loaded) by name, a path's directories ignored; any other one is a guest DLL the host loads (XamHost::load_module),
+  // found by its file name afterwards (GetModuleHandle) and kept until the title ends; else STATUS_NO_SUCH_FILE.
   uint32_t LoadImage(Guest g, uint32_t name, uint32_t handle_ptr);
   // XexLoadImageFromMemory (image, size, name, flags, minimum version, handle out), as Xenia's xeXexLoadImage: no handle
   // pointer is ERROR_INVALID_PARAMETER (a Win32 code, as Xenia returns it); a name of a module already loaded (the
@@ -630,6 +636,9 @@ class Xam {
   // The handle system modules answer by: a zeroed loader entry from the kernel heap, made at first use.
   uint32_t SystemModule(Guest g);
   uint32_t system_module_ = 0;
+  std::vector<std::pair<std::string, uint32_t>> guest_modules_;  // DLL file name (lower case), handle
+  uint32_t GuestModule(const std::string& file) const;
+  bool IsGuestModule(uint32_t handle) const;
   std::vector<Setting> settings_;
   std::vector<uint32_t> terminate_notifications_;
   std::vector<std::string> open_content_;
