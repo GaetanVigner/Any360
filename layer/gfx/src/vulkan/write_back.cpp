@@ -134,49 +134,216 @@ void WriteBackTiledReference(uint8_t* physical, uint32_t mirror_bytes, const uin
   }
 }
 
+namespace {
+
+// Four depth values (floats as the GPU leaves them) as the guest's depth words, before the byte order: what
+// FastDepthWord computes, four at a time. False when a float24 value needs FloatTo20e4's denormal path (below
+// 2^-14, not zero): the caller converts that group one by one.
+ANY360_SSSE3 inline bool DepthWords4(__m128 value, bool float24, __m128i& words) {
+  if (float24) {
+    __m128i f = _mm_castps_si128(value);
+    const __m128i zero = _mm_or_si128(_mm_cmpgt_epi32(_mm_set1_epi32(1), f),  // negative or zero
+                                      _mm_cmpgt_epi32(f, _mm_set1_epi32(0x7F800000)));  // NaN
+    const __m128i big = _mm_cmpgt_epi32(f, _mm_set1_epi32(0x3FFFFFF8));
+    f = _mm_or_si128(_mm_and_si128(big, _mm_set1_epi32(0x3FFFFFF8)), _mm_andnot_si128(big, f));
+    const __m128i tiny = _mm_andnot_si128(zero, _mm_cmpgt_epi32(_mm_set1_epi32(0x38800000), f));
+    if (_mm_movemask_epi8(tiny)) return false;
+    f = _mm_add_epi32(f, _mm_set1_epi32(int32_t(0xC8000000u)));
+    f = _mm_add_epi32(f, _mm_add_epi32(_mm_set1_epi32(3), _mm_and_si128(_mm_srli_epi32(f, 3), _mm_set1_epi32(1))));
+    f = _mm_and_si128(_mm_srli_epi32(f, 3), _mm_set1_epi32(0xFFFFFF));
+    words = _mm_slli_epi32(_mm_andnot_si128(zero, f), 8);
+    return true;
+  }
+  // Clamped to [0, 1] (a NaN to 0, as lround leaves it: shifted out), scaled in float as the scalar path does, then
+  // rounded half away from zero (the scalar path adds 0.5 in double): below 0.5 the result is 0 (adding 0.5 in float
+  // would round the largest of them, 0.5 - 2^-25, up to 1); from 0.5 to 2^23 adding 0.5 in float is exact; at and
+  // above 2^23 the value is already whole.
+  const __m128 clamped = _mm_min_ps(_mm_max_ps(value, _mm_setzero_ps()), _mm_set1_ps(1.0f));
+  const __m128 scaled = _mm_mul_ps(clamped, _mm_set1_ps(float(0xFFFFFF)));
+  const __m128 add = _mm_and_ps(_mm_cmpge_ps(scaled, _mm_set1_ps(0.5f)), _mm_cmplt_ps(scaled, _mm_set1_ps(8388608.0f)));
+  const __m128 rounded = _mm_add_ps(scaled, _mm_and_ps(add, _mm_set1_ps(0.5f)));
+  words = _mm_slli_epi32(_mm_cvttps_epi32(rounded), 8);
+  return true;
+}
+
+// One 16-byte group: four depth words or the colour bytes, in the destination's byte order.
+template <bool kDepth>
+ANY360_SSSE3 inline void WriteGroup(uint8_t* to, const uint8_t* from, const WriteBack& w, __m128i mask) {
+  if (kDepth) {
+    __m128i words;
+    if (!DepthWords4(_mm_loadu_ps(reinterpret_cast<const float*>(from)), w.float24, words)) {
+      uint32_t scalar[4];
+      for (uint32_t i = 0; i < 4; ++i) scalar[i] = FastDepthWord(w, from + 4 * i);
+      std::memcpy(to, scalar, 16);
+      return;
+    }
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(to), _mm_shuffle_epi8(words, mask));
+  } else {
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(to),
+                     _mm_shuffle_epi8(_mm_loadu_si128(reinterpret_cast<const __m128i*>(from)), mask));
+  }
+}
+
+// A row's whole 32-element spans: the span's 16-byte groups at the row's table offsets, unrolled. Two rows at once
+// (an even row and the next): a 64-byte line of the tiling holds 8 elements (4 of 8 bytes) of both, so writing their
+// groups in turn fills each line with consecutive stores instead of revisiting it a row later.
+template <uint32_t kGroups, bool kDepth>
+ANY360_SSSE3 inline void WriteSpan(uint8_t* to, const uint8_t* from, const uint32_t* table, const WriteBack& w, __m128i mask) {
+  for (uint32_t g = 0; g < kGroups; ++g) WriteGroup<kDepth>(to + table[g], from + 16 * g, w, mask);
+}
+// TiledOffset2D splits into a part of (x mod 32, y mod 32) and the macro tile's: offset(x, y) = Low(x mod 32, y mod 32)
+// + ((y / 32) x (pitch rounded up to 32) / 32 + x / 32) << (log2 bytes + 10). The macro part is a multiple of 0x200
+// before the bit moves, which carry it whole (shifted left by 3). Low is TiledOffset2D's formula with x, y < 32.
+constexpr uint32_t TiledLow(uint32_t x, uint32_t y, uint32_t bpp_log2) {
+  const uint32_t micro = ((x & 7) + ((y & 0xE) << 2)) << bpp_log2;
+  const uint32_t offset = ((micro & ~0xFu) << 1) + (micro & 0xF) + ((y & 1) << 4);
+  return ((offset & ~0x1FFu) << 3) + ((y & 16) << 7) + ((offset & 0x1C0) << 2) + (((((y & 8) >> 2) + (x >> 3)) & 3) << 6) +
+         (offset & 0x3F);
+}
+// A row's group offsets for each y mod 32: [0] 4-byte elements (8 groups), [1] 8-byte ones (16 groups); and the
+// largest of each row (with the group's 16 bytes, the reach of a span past its start).
+struct LowTables {
+  uint32_t offsets[2][32][16];
+  uint32_t reach[2][32];
+};
+constexpr LowTables MakeLowTables() {
+  LowTables t{};
+  for (uint32_t b = 0; b < 2; ++b) {
+    const uint32_t group = b ? 2 : 4, groups = 32 / group;
+    for (uint32_t y = 0; y < 32; ++y) {
+      uint32_t most = 0;
+      for (uint32_t g = 0; g < groups; ++g) {
+        t.offsets[b][y][g] = TiledLow(g * group, y, b + 2);
+        most = t.offsets[b][y][g] > most ? t.offsets[b][y][g] : most;
+      }
+      t.reach[b][y] = most + 16;
+    }
+  }
+  return t;
+}
+constexpr LowTables kLow = MakeLowTables();
+
+template <uint32_t kGroups, bool kDepth>
+ANY360_SSSE3 inline void WriteSpans2(uint8_t* to, const uint8_t* from0, const uint8_t* from1, const uint32_t* table0,
+                                     const uint32_t* table1, const WriteBack& w, __m128i mask) {
+  for (uint32_t g = 0; g < kGroups; ++g) {
+    WriteGroup<kDepth>(to + table0[g], from0 + 16 * g, w, mask);
+    WriteGroup<kDepth>(to + table1[g], from1 + 16 * g, w, mask);
+  }
+}
+
+// A row pair's (or a row's) whole spans in one loop, the destination a span step and the source a span further each
+// turn. A function of its own with the helpers' target, so they inline into it (a lambda in WriteBackTiled would not
+// carry the target and called them a span at a time, ~3 cycles a 64-byte line). With a limit, spans whose reach
+// passes the end of memory are skipped (the caller writes those group by group).
+template <uint32_t kGroups, bool kDepth, bool kPair>
+ANY360_SSSE3 void WriteSpanRun(uint8_t* to, const uint8_t* from0, const uint8_t* from1, const uint32_t* table0,
+                               const uint32_t* table1, uint32_t spans, uint32_t span_step, uint64_t limit,
+                               const WriteBack& w, __m128i mask) {
+  constexpr size_t kSpanBytes = size_t(kGroups) * 16;
+  for (uint32_t i = 0; i < spans; ++i, to += span_step, from0 += kSpanBytes, from1 += kSpanBytes) {
+    if (uint64_t(i) * span_step >= limit) break;
+    if constexpr (kPair) {
+      WriteSpans2<kGroups, kDepth>(to, from0, from1, table0, table1, w, mask);
+    } else {
+      WriteSpan<kGroups, kDepth>(to, from0, table0, w, mask);
+    }
+  }
+}
+
+}  // namespace
+
 // The tiled offset of (x, y) is that of (x mod 32, y) plus (x / 32) << (log2 bytes + 10): the 32-element step of the
 // macro tile lands in the offset's bits from 9 up (log2 bytes 2 or 3), which the tiling moves as a whole (shifted
 // left by 3), and nothing else depends on x / 32. So a row's offsets are one table of the 16-byte groups of the
-// first 32 elements (8 groups of 4-byte elements, 16 of 8-byte ones) and a step a span; the byte shuffle runs in
-// the loop instead of a call each group.
+// first 32 elements (8 groups of 4-byte elements, 16 of 8-byte ones) and a step a span. A row's whole spans go
+// unrolled over the table with one bounds check a span, two rows at a time (WriteSpans2); depth is converted four
+// values at a time (DepthWords4).
 ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
   const uint32_t element = w.element, bpp_log2 = element == 8 ? 3 : 2;
   const uint32_t group = 16 / element, groups_a_span = 32 / group;
   const uint32_t span_step = 1u << (bpp_log2 + 10);
-  const __m128i mask = _mm_load_si128(reinterpret_cast<const __m128i*>(kShuffles[ShuffleIndex(w)]));
-  uint32_t table[16];
-  for (uint32_t y = 0; y < w.height; ++y) {
-    const uint32_t ty = w.y + y;
-    for (uint32_t g = 0; g < groups_a_span; ++g) table[g] = uint32_t(TiledOffset2D(int32_t(g * group), int32_t(ty), w.pitch, bpp_log2));
-    const uint8_t* row = src + size_t(y) * w.width * element;
-    uint32_t x = 0;
-    // The elements before the first whole group, alone.
-    while (x < w.width && (w.x + x) % group != 0) {
-      const uint32_t tx = w.x + x;
-      WriteOne<true>(physical, mirror_bytes, row + size_t(x) * element,
-               w.base + uint32_t(TiledOffset2D(int32_t(tx), int32_t(ty), w.pitch, bpp_log2)), w);
-      ++x;
+  // Depth words take Endian128's 32-bit orders (1-3) and nothing else.
+  const __m128i mask = _mm_load_si128(reinterpret_cast<const __m128i*>(
+      kShuffles[w.depth ? (w.endian <= 3 ? w.endian : 0) : ShuffleIndex(w)]));
+  // A row's parts, the same for every row: elements alone [0, a), groups [a, b), whole spans [b, c), groups [c, d),
+  // elements alone [d, width).
+  const uint32_t a = std::min(w.width, (group - w.x % group) % group);
+  uint32_t b = a;
+  while (b + group <= w.width && ((w.x + b) & 31) != 0) b += group;
+  const uint32_t c = ((w.x + b) & 31) == 0 ? b + (w.width - b) / 32 * 32 : b;
+  const uint32_t d = c + (w.width - c) / group * group;
+  const uint32_t b_index = element == 8 ? 1 : 0;
+  const uint32_t macro_row = ((w.pitch + 31) / 32) << (bpp_log2 + 10);  // a row of macro tiles (32 rows)
+  for (uint32_t y = 0; y < w.height;) {
+    const uint32_t rows = y + 1 < w.height && ((w.y + y) & 1) == 0 ? 2 : 1;
+    const uint32_t row_base = w.base + ((w.y + y) >> 5) * macro_row;  // both rows of a pair: the same 32 rows
+    const uint32_t* table[2];
+    const uint8_t* row[2];
+    uint32_t reach = 0;
+    for (uint32_t r = 0; r < rows; ++r) {
+      table[r] = kLow.offsets[b_index][(w.y + y + r) & 31];
+      reach = std::max(reach, kLow.reach[b_index][(w.y + y + r) & 31]);
+      row[r] = src + size_t(y + r) * w.width * element;
     }
-    // Whole groups.
-    for (; x + group <= w.width; x += group) {
-      const uint32_t tx = w.x + x;
-      const uint32_t address = w.base + table[(tx & 31) / group] + (tx >> 5) * span_step;
-      if (uint64_t(address) + 16 > mirror_bytes) continue;
-      if (w.depth) {
-        uint32_t words[4];
-        for (uint32_t i = 0; i < 4; ++i) words[i] = FastDepthWord(w, row + size_t(x + i) * 4);
-        std::memcpy(physical + address, words, 16);
-      } else {
-        const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(row + size_t(x) * element));
-        _mm_storeu_si128(reinterpret_cast<__m128i*>(physical + address), _mm_shuffle_epi8(v, mask));
+    // Whether a span of the row passes the end of memory: then the spans go group by group, each checked.
+    const bool spans_checked = c > b && uint64_t(row_base) + ((w.x + c - 32) >> 5) * span_step + reach > mirror_bytes;
+    for (uint32_t r = 0; r < rows; ++r) {
+      const uint32_t ty = (w.y + y + r) & 31;
+      const auto one = [&](uint32_t x) {
+        const uint32_t tx = w.x + x;
+        WriteOne<true>(physical, mirror_bytes, row[r] + size_t(x) * element,
+                       row_base + (tx >> 5) * span_step + TiledLow(tx & 31, ty, bpp_log2), w);
+      };
+      const auto group_at = [&](uint32_t x) {
+        const uint32_t tx = w.x + x;
+        const uint32_t address = row_base + table[r][(tx & 31) / group] + (tx >> 5) * span_step;
+        if (uint64_t(address) + 16 > mirror_bytes) return;
+        if (w.depth) {
+          WriteGroup<true>(physical + address, row[r] + size_t(x) * element, w, mask);
+        } else {
+          WriteGroup<false>(physical + address, row[r] + size_t(x) * element, w, mask);
+        }
+      };
+      for (uint32_t x = 0; x < a; ++x) one(x);
+      for (uint32_t x = a; x < b; x += group) group_at(x);
+      for (uint32_t x = c; x < d; x += group) group_at(x);
+      for (uint32_t x = d; x < w.width; ++x) one(x);
+      if (spans_checked) {
+        for (uint32_t x = b; x < c; x += 32) {
+          if (uint64_t(row_base) + ((w.x + x) >> 5) * span_step + reach > mirror_bytes) {
+            for (uint32_t g = 0; g < 32; g += group) group_at(x + g);
+          }
+        }
       }
     }
-    // The rest of the row, alone.
-    for (; x < w.width; ++x) {
-      const uint32_t tx = w.x + x;
-      WriteOne<true>(physical, mirror_bytes, row + size_t(x) * element,
-               w.base + uint32_t(TiledOffset2D(int32_t(tx), int32_t(ty), w.pitch, bpp_log2)), w);
+    // The whole spans, in one WriteSpanRun loop for the case (depth or colour, 4- or 8-byte elements, a pair or one row).
+    if (c > b) {
+      // Spans that fit: all, or (when the last passes the end of memory) those before the first that does not;
+      // span starts rise, so the ones that fit come first. The rest went group by group above.
+      uint8_t* to = physical + row_base + ((w.x + b) >> 5) * span_step;
+      const uint32_t spans = (c - b) / 32;
+      uint64_t limit = UINT64_MAX;
+      if (spans_checked) {
+        const uint64_t start = uint64_t(to - physical);
+        limit = start + reach <= mirror_bytes ? (uint64_t(mirror_bytes) - reach - start) / span_step * span_step + 1 : 0;
+      }
+      const uint32_t* t0 = table[0];
+      const uint32_t* t1 = rows == 2 ? table[1] : table[0];
+      const uint8_t* r0 = row[0] + size_t(b) * element;
+      const uint8_t* r1 = (rows == 2 ? row[1] : row[0]) + size_t(b) * element;
+      if (w.depth) {  // 4-byte elements only
+        if (rows == 2) WriteSpanRun<8, true, true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+        else WriteSpanRun<8, true, false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+      } else if (group == 4) {
+        if (rows == 2) WriteSpanRun<8, false, true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+        else WriteSpanRun<8, false, false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+      } else {
+        if (rows == 2) WriteSpanRun<16, false, true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+        else WriteSpanRun<16, false, false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+      }
     }
+    y += rows;
   }
 }
 

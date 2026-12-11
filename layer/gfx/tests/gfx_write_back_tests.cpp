@@ -1,7 +1,7 @@
 // Unit test and timings of the resolve write-back (any360/gfx/vulkan/write_back.h): WriteBackTiled against
 // WriteBackTiledReference (its first version) on random rectangles, both element sizes, every byte order, depth
-// unorm and float24, rectangles at any offset and width, and one past the end of guest memory. Then both timed on
-// a 1280x720 colour resolve and a depth one.
+// unorm and float24, rectangles at any offset and width, one past the end of guest memory, and wide rows whose
+// spans pass the end part way. Then both timed on a 1280x720 colour resolve and a depth one.
 // Run: gfx_write_back_tests [--bench]
 #include <chrono>
 #include <cstdint>
@@ -58,6 +58,72 @@ void Random() {
   }
 }
 
+// Wide rows whose spans pass the end of guest memory part way: every base from 1 to 24 pages before the end, for
+// each element size and depth, one row and row pairs, so the last span that fits falls at each span of the row.
+void MemoryEnd() {
+  std::vector<uint8_t> a(kMemory), b(kMemory), src;
+  std::mt19937 rng(43);
+  for (uint32_t element : {4u, 8u}) {
+    for (bool depth : {false, true}) {
+      if (depth && element == 8) continue;
+      for (uint32_t height : {1u, 2u, 5u, 33u}) {
+        for (uint32_t pages = 1; pages <= 24; ++pages) {
+          WriteBack w;
+          w.element = element, w.depth = depth, w.float24 = pages % 2, w.endian = pages % 6;
+          w.width = 512, w.pitch = 512, w.height = height, w.x = 32 * (pages % 3), w.y = pages % 4;
+          w.base = kMemory - 4096 * pages;
+          src.resize(size_t(w.width) * w.height * w.element);
+          for (uint8_t& v : src) v = uint8_t(rng());
+          std::memset(a.data(), 0x5A, a.size());
+          std::memset(b.data(), 0x5A, b.size());
+          any360::gfx::vk::WriteBackTiled(a.data(), kMemory, src.data(), w);
+          any360::gfx::vk::WriteBackTiledReference(b.data(), kMemory, src.data(), w);
+          CHECK(a == b);
+        }
+      }
+    }
+  }
+}
+
+// Depth values at the edges of the conversions, each in every lane of a group and alone: around the unorm rounding
+// points (0.5 / 16777215 scaled is the largest float below 0.5: 0x33000000 and its neighbours), 2^23 / 16777215,
+// 1 and above, negatives, zeros, NaNs and infinities, float24's denormal range (below 2^-14) and its clamp.
+void DepthEdges() {
+  std::vector<uint32_t> bits = {0x00000000u, 0x80000000u, 0x7F800000u, 0xFF800000u, 0x7FC00000u, 0xFFC00000u, 0x7F800001u,
+                                0x3F800000u, 0x3F7FFFFFu, 0x3F800001u, 0x40000000u, 0x38800000u, 0x387FFFFFu, 0x38800001u,
+                                0x3FFFFFF8u, 0x3FFFFFF7u, 0x3FFFFFF9u, 0x00000001u, 0x007FFFFFu, 0x00800000u, 0x34000000u,
+                                0x3EFFFFFFu, 0x3F000000u, 0x3F000001u, 0xBF800000u, 0x80000001u};
+  for (uint32_t b : {0x33000000u, 0x3F000000u}) {
+    for (int32_t d = -4; d <= 4; ++d) bits.push_back(uint32_t(int32_t(b) + d));
+  }
+  for (float f : {0.5f / 16777215.0f, 1.5f / 16777215.0f, 8388607.5f / 16777215.0f, 8388608.0f / 16777215.0f,
+                  8388608.5f / 16777215.0f, 16777214.5f / 16777215.0f}) {
+    uint32_t b;
+    std::memcpy(&b, &f, 4);
+    for (int32_t d = -2; d <= 2; ++d) bits.push_back(uint32_t(int32_t(b) + d));
+  }
+  std::vector<uint8_t> a(1 << 20), r(1 << 20);
+  for (bool float24 : {false, true}) {
+    for (uint32_t endian = 0; endian < 4; ++endian) {
+      WriteBack w;
+      w.depth = true, w.float24 = float24, w.endian = endian, w.pitch = 64, w.width = 64;
+      w.height = uint32_t(bits.size());  // row i: bits[i] in every element, then the row's values mixed
+      std::vector<uint8_t> src(size_t(w.width) * w.height * 4);
+      for (size_t i = 0; i < bits.size(); ++i) {
+        for (uint32_t x = 0; x < w.width; ++x) {
+          const uint32_t v = x % 2 ? bits[i] : bits[(i + x) % bits.size()];
+          std::memcpy(&src[(i * w.width + x) * 4], &v, 4);
+        }
+      }
+      std::memset(a.data(), 0x5A, a.size());
+      std::memset(r.data(), 0x5A, r.size());
+      any360::gfx::vk::WriteBackTiled(a.data(), uint32_t(a.size()), src.data(), w);
+      any360::gfx::vk::WriteBackTiledReference(r.data(), uint32_t(r.size()), src.data(), w);
+      CHECK(a == r);
+    }
+  }
+}
+
 void Bench() {
   std::vector<uint8_t> memory(kMemory * 2), src(1280 * 720 * 4);
   std::mt19937 rng(43);
@@ -85,11 +151,66 @@ void Bench() {
   }
 }
 
+// The bound: a write-back moves its bytes once from the readback buffer (the GPU's copy, not in the CPU's caches)
+// into guest memory; no tiling or swap can beat a plain memcpy of those bytes under the same cache state. Timed with
+// the caches flushed before each pass (as in the renderer, where the GPU wrote the buffer) and warm, for the resolve
+// sizes the bench's scenes write back (gpu: 512x128 colour, once a frame) and a 720p colour and depth one.
+void Bound() {
+  std::vector<uint8_t> memory(kMemory * 2), flush(64u << 20);
+  std::mt19937 rng(47);
+  struct Case {
+    const char* name;
+    uint32_t width, height;
+    bool depth;
+  };
+  for (const Case& c : {Case{"512x128 colour", 512, 128, false}, Case{"1280x720 colour", 1280, 720, false},
+                        Case{"1280x720 depth", 1280, 720, true}}) {
+    std::vector<uint8_t> src(size_t(c.width) * c.height * 4), linear(src.size());
+    for (size_t i = 0; i + 4 <= src.size(); i += 4) {
+      const float f = float(rng() % 1000001) / 1000000.0f;
+      if (c.depth) {
+        std::memcpy(&src[i], &f, 4);
+      } else {
+        const uint32_t v = rng();
+        std::memcpy(&src[i], &v, 4);
+      }
+    }
+    WriteBack w;
+    w.width = c.width, w.height = c.height, w.pitch = c.width, w.endian = 2, w.element = 4, w.depth = c.depth, w.float24 = c.depth;
+    volatile uint8_t sink = 0;
+    const auto time = [&](bool cold, auto&& f) {
+      double total = 0;
+      constexpr int kRuns = 40;
+      for (int i = 0; i < kRuns; ++i) {
+        if (cold) {
+          for (size_t j = 0; j < flush.size(); j += 64) flush[j] = uint8_t(flush[j] + 1);
+          sink = flush[size_t(i) * 4096 % flush.size()];
+        }
+        const auto start = std::chrono::steady_clock::now();
+        f();
+        total += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count();
+      }
+      return total / kRuns;
+    };
+    for (bool cold : {true, false}) {
+      const double tiled = time(cold, [&] { any360::gfx::vk::WriteBackTiled(memory.data(), uint32_t(memory.size()), src.data(), w); });
+      const double copy = time(cold, [&] { std::memcpy(memory.data(), src.data(), src.size()); });
+      std::printf("write-back bound, %s %s (%zu KB): WriteBackTiled %.1f us, memcpy of its bytes %.1f us (%.2fx the bound, "
+                  "%.1f GB/s against %.1f)\n",
+                  c.name, cold ? "cold" : "warm", src.size() >> 10, tiled, copy, tiled / copy, src.size() / tiled / 1e3,
+                  src.size() / copy / 1e3);
+    }
+    (void)sink;
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   Random();
-  if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench();
+  MemoryEnd();
+  DepthEdges();
+  if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench(), Bound();
   std::printf("gfx_write_back_tests: %llu checks, %d failing\n", static_cast<unsigned long long>(g_checks), g_failures);
   return g_failures ? 1 : 0;
 }

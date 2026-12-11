@@ -1,0 +1,13 @@
+write-back 1280x720 colour: first version 1.063 ms, now 0.148 ms (7.2x)
+write-back 1280x720 colour: first version 0.961 ms, now 0.142 ms (6.8x)
+write-back 1280x720 colour: first version 0.984 ms, now 0.147 ms (6.7x)
+write-back 1280x720 depth: first version 2.794 ms, now 0.389 ms (7.2x)
+write-back 1280x720 depth: first version 2.795 ms, now 0.402 ms (7.0x)
+write-back 1280x720 depth: first version 2.782 ms, now 0.402 ms (6.9x)
+write-back bound, 512x128 colour cold (256 KB): WriteBackTiled 17.3 us, memcpy of its bytes 5.9 us (2.91x the bound, 15.2 GB/s against 44.1)
+write-back bound, 512x128 colour warm (256 KB): WriteBackTiled 10.9 us, memcpy of its bytes 3.5 us (3.11x the bound, 24.1 GB/s against 74.7)
+write-back bound, 1280x720 colour cold (3600 KB): WriteBackTiled 241.5 us, memcpy of its bytes 127.3 us (1.90x the bound, 15.3 GB/s against 29.0)
+write-back bound, 1280x720 colour warm (3600 KB): WriteBackTiled 149.0 us, memcpy of its bytes 118.3 us (1.26x the bound, 24.7 GB/s against 31.2)
+write-back bound, 1280x720 depth cold (3600 KB): WriteBackTiled 392.1 us, memcpy of its bytes 128.5 us (3.05x the bound, 9.4 GB/s against 28.7)
+write-back bound, 1280x720 depth warm (3600 KB): WriteBackTiled 372.1 us, memcpy of its bytes 123.7 us (3.01x the bound, 9.9 GB/s against 29.8)
+gfx_write_back_tests: 3008 checks, 0 failing
