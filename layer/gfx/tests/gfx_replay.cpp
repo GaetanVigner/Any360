@@ -190,6 +190,14 @@ class TracingRenderer : public Renderer {
             std::printf("      ps c%u: %g %g %g %g\n", c, std::bit_cast<float>(v[0]), std::bit_cast<float>(v[1]),
                         std::bit_cast<float>(v[2]), std::bit_cast<float>(v[3]));
           }
+          // The loop constants (registers 0x4908 on: count, start, step), those set, and the boolean constants' words.
+          for (uint32_t i = 0; i < 32; ++i) {
+            const uint32_t v = regs[0x4908 + i];
+            if (v) std::printf("      loop i%u: count %u, start %u, step %d\n", i, v & 0xFF, (v >> 8) & 0xFF, int8_t(v >> 16));
+          }
+          std::printf("      booleans:");
+          for (uint32_t i = 0; i < 8; ++i) std::printf(" %08X", regs[0x4900 + i]);
+          std::printf("\n");
           for (uint32_t fc = 0; fc < 32; ++fc) {
             const uint32_t* d = regs + 0x4800 + 6 * fc;
             if ((d[0] & 3) == 2 && d[1]) {
