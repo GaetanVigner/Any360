@@ -2132,8 +2132,10 @@ VkShaderModule VulkanRenderer::GetModule(TranslatedShader& shader, uint64_t modi
 
 VkDescriptorSetLayout VulkanRenderer::TextureSetLayout(bool vertex, uint32_t textures, uint32_t samplers) {
   if (!textures && !samplers) return empty_layout_;
+  VkDescriptorSetLayout* const cached = textures <= 16 && samplers <= 16 ? &texture_layout_table_[vertex][textures][samplers] : nullptr;
+  if (cached && *cached) return *cached;
   VkDescriptorSetLayout& layout = texture_layouts_[{uint32_t(vertex), textures, samplers}];
-  if (layout) return layout;
+  if (layout) return cached ? *cached = layout : layout;
   std::vector<VkDescriptorSetLayoutBinding> bindings;
   const VkShaderStageFlags stage =
       vertex ? VK_SHADER_STAGE_VERTEX_BIT | (device_.tessellation() ? VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT : 0)
@@ -2144,6 +2146,7 @@ VkDescriptorSetLayout VulkanRenderer::TextureSetLayout(bool vertex, uint32_t tex
   info.bindingCount = uint32_t(bindings.size());
   info.pBindings = bindings.data();
   if (device_.fn().vkCreateDescriptorSetLayout(device_.device(), &info, nullptr, &layout) != VK_SUCCESS) layout = VK_NULL_HANDLE;
+  if (cached) *cached = layout;
   return layout;
 }
 
@@ -2781,6 +2784,18 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     Fail("shader translation");
     return;
   }
+  uint32_t fetch_slots = 0;
+  for (const TranslatedShader* shader : {vs, ps}) {
+    if (!shader) continue;
+    const auto& map = shader->shader->constant_register_map();
+    for (uint32_t word = 0; word < 3; ++word) {
+      for (uint32_t bits = map.vertex_fetch_bitmap[word]; bits; bits &= bits - 1) {
+        fetch_slots |= 1u << ((32 * word + uint32_t(std::countr_zero(bits))) / 3);
+      }
+    }
+    for (const auto& binding : shader->shader->texture_bindings()) fetch_slots |= 1u << (binding.fetch_constant & 31);
+  }
+  shader_memo_.fetch_slots = fetch_slots;
   std::memcpy(shader_memo_.key, shader_key, sizeof(shader_key));
   shader_memo_.vs = vs, shader_memo_.ps = ps;
   shader_memo_.vs_module = vs_module, shader_memo_.ps_module = ps_module;
@@ -2855,11 +2870,15 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     }
     for (const auto& binding : shader->shader->GetSamplerBindingsAfterTranslation()) {
       const uint32_t* fetch = regs + reg::kFetchConstants + 6 * binding.fetch_constant;
-      const uint32_t key[10] = {fetch[0], fetch[1], fetch[2], fetch[3], fetch[4], fetch[5], uint32_t(binding.mag_filter),
-                                uint32_t(binding.min_filter), uint32_t(binding.mip_filter), uint32_t(binding.aniso_filter)};
+      // Without texture patches the sampler reads the base and mip addresses only as present or not (the levels):
+      // textures that differ only in where they are share the memo.
+      const uint64_t patches = textures_->patches_generation();
+      const auto address = [&](uint32_t dword) { return patches ? dword : (dword & 0xFFF) | uint32_t((dword & 0xFFFFF000) != 0) << 12; };
+      const uint32_t key[10] = {fetch[0], address(fetch[1]), fetch[2], fetch[3], fetch[4], address(fetch[5]),
+                                uint32_t(binding.mag_filter), uint32_t(binding.min_filter), uint32_t(binding.mip_filter),
+                                uint32_t(binding.aniso_filter)};
       SamplerMemo* memo = binding.fetch_constant < 32 ? &sampler_memo_[binding.fetch_constant] : nullptr;
       VkSampler sampler;
-      const uint64_t patches = textures_->patches_generation();
       if (memo && memo->sampler && memo->patches == patches && std::memcmp(memo->key, key, sizeof(key)) == 0) {
         sampler = memo->sampler;
       } else {
@@ -3339,7 +3358,33 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   pack_floats(SpirvShaderTranslator::kConstantBufferFloatVertex, vs, 0x4000);
   pack_floats(SpirvShaderTranslator::kConstantBufferFloatPixel, ps, 0x4000 + 256 * 4);
   put(SpirvShaderTranslator::kConstantBufferBoolLoop, regs + 0x4900, kBoolLoopBytes);
-  put(SpirvShaderTranslator::kConstantBufferFetch, regs + 0x4800, kFetchBytes);
+  {
+    // Fetch constants: only those the shaders read are compared and written (6 dwords each); the block keeps
+    // whatever the ring held in the others.
+    const uint32_t slots = shader_memo_.fetch_slots;
+    const uint8_t* fetch = reinterpret_cast<const uint8_t*>(regs + 0x4800);
+    LastConstants& last = last_constants_[SpirvShaderTranslator::kConstantBufferFetch];
+    bool same = last.valid && last.bytes.size() == kFetchBytes && (slots & ~last_fetch_slots_) == 0;
+    for (uint32_t bits = slots; bits && same; bits &= bits - 1) {
+      const uint32_t at_slot = 24 * uint32_t(std::countr_zero(bits));
+      same = std::memcmp(last.bytes.data() + at_slot, fetch + at_slot, 24) == 0;
+    }
+    if (same) {
+      offsets[SpirvShaderTranslator::kConstantBufferFetch] = last.offset;
+    } else {
+      offsets[SpirvShaderTranslator::kConstantBufferFetch] = at;
+      last.bytes.resize(kFetchBytes);
+      for (uint32_t bits = slots; bits; bits &= bits - 1) {
+        const uint32_t at_slot = 24 * uint32_t(std::countr_zero(bits));
+        std::memcpy(base + at + at_slot, fetch + at_slot, 24);
+        std::memcpy(last.bytes.data() + at_slot, fetch + at_slot, 24);
+      }
+      last.offset = at;
+      last.valid = true;
+      last_fetch_slots_ = slots;
+      at = AlignUp(at + kFetchBytes, constant_alignment_);
+    }
+  }
 
   // Dynamic state: polygon offset (scaled to the depth format's unit), blend constants, stencil masks and refs.
   float bias_scale = 0.0f, bias_offset = 0.0f;

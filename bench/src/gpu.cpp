@@ -455,6 +455,9 @@ RunSummary BenchGpu::Summary() {
     r.submit_parts = parts;
   }
   r.resolves_ms = (b.ns_resolves - a.ns_resolves) / ms, r.swaps_ms = (b.ns_swaps - a.ns_swaps) / ms;
+  r.draw_setup_ms = (b.ns_draw_setup - a.ns_draw_setup) / ms, r.draw_targets_ms = (b.ns_draw_targets - a.ns_draw_targets) / ms;
+  r.draw_constants_ms = (b.ns_draw_constants - a.ns_draw_constants) / ms, r.draw_indices_ms = (b.ns_draw_indices - a.ns_draw_indices) / ms;
+  r.draw_record_ms = (b.ns_draw_record - a.ns_draw_record) / ms;
   r.cp_ms = double(s.cp->ns_busy() - s.run_cp_busy) / ms, r.gpu_ms = double(b.ns_gpu - a.ns_gpu) / ms;
   if (s.o.packet_stats && s.run_tsc && gfx::Diagnosing()) {
     const double ticks_per_ms = double(__rdtsc() - s.run_tsc) / (std::chrono::duration<double, std::milli>(Clock::now() - s.run_tsc_time).count());

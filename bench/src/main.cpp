@@ -384,7 +384,9 @@ int main(int argc, char** argv) {
         << ", \"gpu_pct\": " << s.gpu_pct << ", \"gpu_batches_pct\": " << s.gpu_own_pct << ", \"private_mb\": " << s.private_mb
         << ", \"peak_private_mb\": " << s.peak_private_mb << ",\n  \"ms\": {\"title_main\": " << result.main_ms
         << ", \"title_render\": " << result.render_ms << ", \"command_processor\": " << s.cp_ms << ", \"packets\": \"" << s.packets << "\""
-        << ", \"renderer_thread\": " << s.renderer_thread_ms << ", \"draws\": " << s.draws_ms << ", \"textures\": " << s.textures_ms
+        << ", \"renderer_thread\": " << s.renderer_thread_ms << ", \"draws\": " << s.draws_ms << ", \"draw_setup\": " << s.draw_setup_ms << ", \"draw_targets\": " << s.draw_targets_ms
+        << ", \"draw_constants\": " << s.draw_constants_ms << ", \"draw_indices\": " << s.draw_indices_ms
+        << ", \"draw_record\": " << s.draw_record_ms << ", \"textures\": " << s.textures_ms
         << ", \"shaders\": " << s.shaders_ms << ", \"pipelines\": " << s.pipelines_ms << ", \"guest_memory\": " << s.memory_ms
         << ", \"submit\": " << s.submit_ms << ", \"submit_parts\": \"" << s.submit_parts << "\", \"resolves\": " << s.resolves_ms << ", \"swaps\": " << s.swaps_ms
         << ", \"gpu\": " << s.gpu_ms << "},\n  \"per_frame\": {\"draws\": " << s.draws << ", \"resolves\": " << s.resolves

@@ -158,6 +158,13 @@ add_test(NAME gfx_submit_tests COMMAND gfx_submit_tests)
 add_test(NAME gfx_render_tests_checkpoints COMMAND gfx_render_tests)
 set_tests_properties(gfx_render_tests_checkpoints PROPERTIES ENVIRONMENT "ANY360_GPU_CHECKPOINTS=1")
 
+# The draw path alone: frames of draws through the command processor into Draw, ns a draw by section, allocations,
+# every pixel of the last frame checked (gfx_draw_bench --frames N --draws N [device] as a benchmark).
+add_executable(gfx_draw_bench tests/gfx_draw_bench.cpp)
+target_link_libraries(gfx_draw_bench PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_draw_bench PRIVATE -Wall -Wextra)
+add_test(NAME gfx_draw_bench COMMAND gfx_draw_bench)
+
 # Thousands of frames (textures changing and coming and going, a resolve, a swap): nothing the renderer holds grows
 # without bound, the process's memory stops growing; CPU and GPU time a frame reported as a baseline.
 add_executable(gfx_resource_tests tests/gfx_resource_tests.cpp)

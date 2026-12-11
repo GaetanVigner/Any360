@@ -649,6 +649,7 @@ class VulkanRenderer : public gfx::Renderer {
 
   VkDescriptorSetLayout shared_layout_ = VK_NULL_HANDLE, constants_layout_ = VK_NULL_HANDLE, empty_layout_ = VK_NULL_HANDLE;
   std::map<std::array<uint32_t, 3>, VkDescriptorSetLayout> texture_layouts_;
+  VkDescriptorSetLayout texture_layout_table_[2][17][17] = {};  // texture_layouts_ for counts up to 16, without the tree
   std::map<std::array<uint32_t, 4>, VkPipelineLayout> pipeline_layouts_;
   VkDescriptorPool pool_ = VK_NULL_HANDLE;
   VkDescriptorSet shared_set_ = VK_NULL_HANDLE, empty_set_ = VK_NULL_HANDLE;
@@ -1051,6 +1052,7 @@ class VulkanRenderer : public gfx::Renderer {
     bool valid = false;
   };
   std::array<LastConstants, 8> last_constants_;  // by constant buffer (fewer than 8)
+  uint32_t last_fetch_slots_ = 0;  // the fetch constants the last fetch block holds (the others: whatever was there)
   std::vector<uint8_t> float_scratch_;  // a stage's float constants packed, before they are compared
   static constexpr uint32_t kDrawSets = 8192, kDrawDescriptors = 32768;  // texture sets and descriptors a batch holds
   uint32_t draw_sets_ = 0, draw_images_ = 0, draw_samplers_ = 0;
@@ -1090,6 +1092,7 @@ class VulkanRenderer : public gfx::Renderer {
     bool valid = false;
     TranslatedShader *vs = nullptr, *ps = nullptr;
     VkShaderModule vs_module = VK_NULL_HANDLE, ps_module = VK_NULL_HANDLE;
+    uint32_t fetch_slots = 0;  // the 6-dword fetch constants the two shaders read (vertex and texture fetches)
   } shader_memo_;
   struct LayoutMemo {
     uint32_t counts[4] = {};
