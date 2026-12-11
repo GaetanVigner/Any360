@@ -232,6 +232,25 @@ ANY360_SSSE3 inline void WriteSpans2(uint8_t* to, const uint8_t* from0, const ui
   }
 }
 
+// A row pair's (or a row's) whole spans in one loop, the destination a span step and the source a span further each
+// turn. A function of its own with the helpers' target, so they inline into it (a lambda in WriteBackTiled would not
+// carry the target and called them a span at a time, ~3 cycles a 64-byte line). With a limit, spans whose reach
+// passes the end of memory are skipped (the caller writes those group by group).
+template <uint32_t kGroups, bool kDepth, bool kPair>
+ANY360_SSSE3 void WriteSpanRun(uint8_t* to, const uint8_t* from0, const uint8_t* from1, const uint32_t* table0,
+                               const uint32_t* table1, uint32_t spans, uint32_t span_step, uint64_t limit,
+                               const WriteBack& w, __m128i mask) {
+  constexpr size_t kSpanBytes = size_t(kGroups) * 16;
+  for (uint32_t i = 0; i < spans; ++i, to += span_step, from0 += kSpanBytes, from1 += kSpanBytes) {
+    if (uint64_t(i) * span_step >= limit) break;
+    if constexpr (kPair) {
+      WriteSpans2<kGroups, kDepth>(to, from0, from1, table0, table1, w, mask);
+    } else {
+      WriteSpan<kGroups, kDepth>(to, from0, table0, w, mask);
+    }
+  }
+}
+
 }  // namespace
 
 // The tiled offset of (x, y) is that of (x mod 32, y) plus (x / 32) << (log2 bytes + 10): the 32-element step of the
@@ -298,27 +317,30 @@ ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const
         }
       }
     }
-    for (uint32_t x = b; x < c; x += 32) {
-      const uint32_t base = row_base + ((w.x + x) >> 5) * span_step;
-      if (spans_checked && uint64_t(base) + reach > mirror_bytes) continue;  // done above
-      const size_t at = size_t(x) * element;
-      uint8_t* to = physical + base;
+    // The whole spans, in one WriteSpanRun loop for the case (depth or colour, 4- or 8-byte elements, a pair or one row).
+    if (c > b) {
+      // Spans that fit: all, or (when the last passes the end of memory) those before the first that does not;
+      // span starts rise, so the ones that fit come first. The rest went group by group above.
+      uint8_t* to = physical + row_base + ((w.x + b) >> 5) * span_step;
+      const uint32_t spans = (c - b) / 32;
+      uint64_t limit = UINT64_MAX;
+      if (spans_checked) {
+        const uint64_t start = uint64_t(to - physical);
+        limit = start + reach <= mirror_bytes ? (uint64_t(mirror_bytes) - reach - start) / span_step * span_step + 1 : 0;
+      }
+      const uint32_t* t0 = table[0];
+      const uint32_t* t1 = rows == 2 ? table[1] : table[0];
+      const uint8_t* r0 = row[0] + size_t(b) * element;
+      const uint8_t* r1 = (rows == 2 ? row[1] : row[0]) + size_t(b) * element;
       if (w.depth) {  // 4-byte elements only
-        if (rows == 2) {
-          WriteSpans2<8, true>(to, row[0] + at, row[1] + at, table[0], table[1], w, mask);
-        } else {
-          WriteSpan<8, true>(to, row[0] + at, table[0], w, mask);
-        }
-      } else if (rows == 2) {
-        if (group == 4) {
-          WriteSpans2<8, false>(to, row[0] + at, row[1] + at, table[0], table[1], w, mask);
-        } else {
-          WriteSpans2<16, false>(to, row[0] + at, row[1] + at, table[0], table[1], w, mask);
-        }
+        if (rows == 2) WriteSpanRun<8, true, true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+        else WriteSpanRun<8, true, false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
       } else if (group == 4) {
-        WriteSpan<8, false>(to, row[0] + at, table[0], w, mask);
+        if (rows == 2) WriteSpanRun<8, false, true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+        else WriteSpanRun<8, false, false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
       } else {
-        WriteSpan<16, false>(to, row[0] + at, table[0], w, mask);
+        if (rows == 2) WriteSpanRun<16, false, true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+        else WriteSpanRun<16, false, false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
       }
     }
     y += rows;
