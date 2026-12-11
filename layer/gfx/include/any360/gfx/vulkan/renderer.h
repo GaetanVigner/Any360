@@ -110,6 +110,8 @@ struct RendererStats {
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
   uint32_t edram_alias_copies = 0;     // copies between surfaces over the same EDRAM (SyncAliases)
   uint32_t edram_depth_to_colour = 0;
+  uint32_t edram_colour_clears_into_depth = 0;  // depth surfaces a colour clear over their EDRAM tiles set (ClearColourOverDepth)
+  uint32_t edram_colour_clear_rects = 0;        // and the rectangles of them it cleared
   uint32_t targets_reused = 0;  // draws that took the last draw's targets, scissor and pipeline as they were
   uint32_t extents_estimated = 0;  // draws without clipping whose rows came from their vertices (EstimateVertexMaxY)
   uint64_t ns_extents = 0;         // time running their vertex shaders on the CPU for it  // of them, depth words into a colour surface (SyncDepthIntoColour)
@@ -559,6 +561,14 @@ class VulkanRenderer : public gfx::Renderer {
   }
   // The tile rows of `surface` host rows [top, bottom) cover, written by it now.
   void MarkWritten(Surface* surface, int32_t top, int32_t bottom);
+  // A colour clear of `colour`'s samples [left, right) x [top, bottom) with the 32-bit EDRAM word `word`: the depth
+  // surfaces of any pitch over the EDRAM tiles it covers whole read that word there from now on (depth word << 8 |
+  // stencil, 24-bit unorm or float24), as the console's one EDRAM holds it. A depth pass at half resolution over the
+  // tiles of a full-resolution colour target, cleared through that target and tested GEQUAL (Crackdown's smoke),
+  // otherwise kept what an earlier pass left there and rejected everything. `skip`: a depth surface the same resolve
+  // clears itself. Colour draws over depth are not carried (their content is not one value).
+  void ClearColourOverDepth(Surface& colour, int32_t left, int32_t top, int32_t right, int32_t bottom,
+                            uint32_t word, const Surface* skip);
   std::map<std::array<uint32_t, 4>, std::unique_ptr<EdramGroup>> edram_groups_;
   uint64_t edram_version_ = 0;
   uint32_t viewport_extent_ = 4096;  // the host viewport's size for every draw (a power of two: Draw)

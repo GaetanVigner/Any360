@@ -877,6 +877,133 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
   }
 }
 
+void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t top, int32_t right, int32_t bottom,
+                                          uint32_t word, const Surface* skip) {
+  if (colour.key.depth || Is64bpp(colour.key.format)) return;
+  // The EDRAM tiles (80 x 16 samples at 32 bpp) the clear covers whole: columns [c0, c1) of tile rows [r0, r1), the
+  // last column whole when the clear reaches the end of the row.
+  const int32_t pitch = int32_t(colour.key.pitch), colour_tiles = (pitch + 79) / 80;
+  const int32_t c0 = (std::max(left, 0) + 79) / 80, c1 = right >= pitch ? colour_tiles : right / 80;
+  const int32_t r0 = (std::max(top, 0) + 15) / 16, r1 = bottom / 16;
+  if (c0 >= c1 || r0 >= r1) return;
+  const int64_t colour_base = colour.key.base;
+  const int64_t first_tile = colour_base + int64_t(r0) * colour_tiles + c0;
+  const int64_t last_tile = colour_base + int64_t(r1 - 1) * colour_tiles + c1;  // one past
+  const int32_t sc = int32_t(scale_), row_height = 16 * sc;
+  const size_t colour_depth_over = colour.depth_over_row;
+  bool carried = false;
+  std::vector<std::pair<Surface*, size_t>> whole_rows;  // (surface, its group's tile row) it took whole
+  for (auto& [key, d] : surfaces_) {
+    if (!key.depth || !d || d.get() == skip || !d->image.image) continue;
+    const int64_t depth_tiles = (int64_t(key.pitch) + 79) / 80;
+    const int64_t depth_rows = int64_t(d->image.height) / row_height;
+    const int64_t depth_base = key.base, depth_end = depth_base + depth_rows * depth_tiles;
+    if (depth_end <= first_tile || depth_base >= last_tile) continue;
+    // Its tile rows' runs of columns the clear covers, as rectangles (tile rows with the same run joined).
+    struct Run {
+      int64_t row, rows, column0, column1;
+    };
+    std::vector<Run> runs;
+    auto add = [&](int64_t tile0, int64_t tile1) {  // tiles [tile0, tile1) of EDRAM, all of them the clear's
+      tile0 = std::max(tile0, depth_base), tile1 = std::min(tile1, depth_end);
+      while (tile0 < tile1) {
+        const int64_t row = (tile0 - depth_base) / depth_tiles, column0 = (tile0 - depth_base) % depth_tiles;
+        const int64_t column1 = std::min(depth_tiles, column0 + (tile1 - tile0));
+        if (!runs.empty() && runs.back().row + runs.back().rows == row && runs.back().column0 == column0 &&
+            runs.back().column1 == column1) {
+          ++runs.back().rows;
+        } else {
+          runs.push_back({row, 1, column0, column1});
+        }
+        tile0 += column1 - column0;
+      }
+    };
+    // A clear across the colour's whole width covers one run of EDRAM tiles: at most three rectangles here (a part of
+    // a tile row, whole rows, a part of a row) whatever the two pitches; one narrower, a run each of its tile rows.
+    if (c0 == 0 && c1 == colour_tiles) {
+      add(first_tile, last_tile);
+    } else {
+      for (int64_t r = r0; r < r1; ++r) add(colour_base + r * colour_tiles + c0, colour_base + r * colour_tiles + c1);
+    }
+    // The rectangles in host pixels, and the box around them.
+    std::vector<VkClearRect> rects;
+    int32_t box[4] = {INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN};
+    for (const Run& run : runs) {
+      const int32_t x = int32_t(run.column0) * 80 * sc;
+      const int32_t x_end = std::min({int32_t(run.column1) * 80 * sc, int32_t(key.pitch) * sc, int32_t(d->image.width)});
+      const int32_t y = int32_t(run.row) * row_height;
+      const int32_t y_end = std::min(int32_t(run.row + run.rows) * row_height, int32_t(d->image.height));
+      if (x_end <= x || y_end <= y) continue;
+      rects.push_back({{{x, y}, {uint32_t(x_end - x), uint32_t(y_end - y)}}, 0, 1});
+      box[0] = std::min(box[0], x), box[1] = std::min(box[1], y), box[2] = std::max(box[2], x_end), box[3] = std::max(box[3], y_end);
+    }
+    if (rects.empty()) continue;
+    // Its samples into its rows (none kept for rows a rectangle covers whole: nothing of them is left), then one pass
+    // over the box that keeps what it holds and clears the rectangles in it. Not synced with its group first: an idle
+    // surface would copy every row others wrote since it was last used. A rectangle over whole rows needs nothing it
+    // held; one over part of a row is cleared in its own rows but not marked written below (the rest of such a row is
+    // what this surface held, not EDRAM's: its group keeps its own newer rows there, a clear's edge at most).
+    auto whole = [&](const VkClearRect& r) {
+      return r.rect.offset.x == 0 && int32_t(r.rect.extent.width) >= std::min(int32_t(key.pitch) * sc, int32_t(d->image.width));
+    };
+    for (const VkClearRect& r : rects) {
+      DropSamples(*d, r.rect.offset.y, r.rect.offset.y + int32_t(r.rect.extent.height), whole(r));
+    }
+    EndRendering();
+    const VkCommandBuffer cb = Record();
+    const VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+    Transition(cb, d->image, d->layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspects);
+    VkRenderingAttachmentInfo attachment{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+    attachment.imageView = d->image.view;
+    attachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+    attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+    rendering.renderArea = {{box[0], box[1]}, {uint32_t(box[2] - box[0]), uint32_t(box[3] - box[1])}};
+    rendering.layerCount = 1;
+    rendering.pDepthAttachment = rendering.pStencilAttachment = &attachment;
+    // The word as this surface's depth and stencil (as RB_DEPTH_CLEAR is read: D24FS8 holds float24).
+    VkClearAttachment clear{};
+    clear.aspectMask = aspects;
+    clear.clearValue.depthStencil = {key.format ? Float20e4ToFloat(word >> 8) : float(word >> 8) / float(0xFFFFFF), word & 0xFF};
+    device_.fn().vkCmdBeginRendering(cb, &rendering);
+    device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+    device_.fn().vkCmdEndRendering(cb);
+    int32_t* w = d->written;
+    w[0] = std::min(w[0], box[0]), w[1] = std::min(w[1], box[1]), w[2] = std::max(w[2], box[2]), w[3] = std::max(w[3], box[3]);
+    ++stats_.edram_colour_clears_into_depth;
+    stats_.edram_colour_clear_rects += uint32_t(rects.size());
+    carried = true;
+    // Rows it took whole (all its tiles) are its, newest; another surface of its group that took them whole from this
+    // clear too holds the same, and copies none of them from it (below).
+    // Rows it took in part are its too when it held the rest of them as they are (no newer writer in its group).
+    if (d->group) {
+      const EdramGroup& g = *d->group;
+      for (const VkClearRect& r : rects) {
+        const bool all = whole(r);
+        for (int32_t y = r.rect.offset.y; y < r.rect.offset.y + int32_t(r.rect.extent.height); y += row_height) {
+          const size_t i = size_t(y / row_height), row = d->row0 + i;
+          if (i >= d->have.size()) break;
+          if (!all && g.writer[row] && g.writer[row] != d.get() && g.version[row] > d->have[i]) continue;
+          MarkWritten(d.get(), y, y + row_height);
+          if (all) whole_rows.push_back({d.get(), row});
+        }
+      }
+    }
+  }
+  if (!carried) return;
+  for (const auto& [s, row] : whole_rows) {
+    const EdramGroup& g = *s->group;
+    Surface* writer = g.writer[row];
+    if (writer == s || !writer) continue;
+    const bool writer_took_it = std::find(whole_rows.begin(), whole_rows.end(), std::make_pair(writer, row)) != whole_rows.end();
+    if (writer_took_it && row >= s->row0 && row - s->row0 < s->have.size()) s->have[row - s->row0] = g.version[row];
+  }
+  // The cleared colour holds the same word: a depth surface of its pitch marked over it above has nothing to convert.
+  colour.depth_over_row = colour_depth_over;
+  target_memo_.valid = false;
+}
+
 bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bottom, int32_t need_bottom) {
   const bool from_depth = DepthOver(&s, need_bottom) && SyncDepthIntoColour(s, need_bottom, skip_top, skip_bottom);
   if (!GroupNewer(&s, need_bottom)) return from_depth;
@@ -6047,6 +6174,12 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
           }
         }
       }
+    }
+    // The depth surfaces over the EDRAM tiles the colour clear covers hold its word now (at any pitch).
+    if (color_target) {
+      ClearColourOverDepth(*color_target, x0 * int32_t(sample_x), y0 * int32_t(sample_y),
+                           (x0 + int32_t(width)) * int32_t(sample_x), (y0 + int32_t(height)) * int32_t(sample_y),
+                           regs[kRbColorClear], depth_target);
     }
   }
   // Textures over the destination are hashed again before their next use (the tiled rows the rectangle reaches).

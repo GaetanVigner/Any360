@@ -322,8 +322,9 @@ class TracingRenderer : public Renderer {
     EndRun();
     const uint32_t failed = r_.stats().failed;
     r_.Copy(regs);
-    std::printf("  resolve: control %08X from surface %08X colour0 %08X depth %08X to %08X info %08X pitch %08X%s%s%s",
+    std::printf("  resolve: control %08X from surface %08X colour0 %08X depth %08X to %08X info %08X pitch %08X clear %08X/%08X%s%s%s",
                 regs[0x2318], regs[0x2000], regs[0x2001], regs[0x2002], regs[0x2319], regs[0x231B], regs[0x231A],
+                regs[0x231E], regs[0x231D],
                 r_.stats().failed != failed ? " FAILED: " : "", r_.stats().failed != failed ? r_.last_error().c_str() : "",
                 "\n");
     // The destination as the title will read it: tiled 32-bit texels, 8-in-32 swapped (R in the low byte after).
@@ -832,11 +833,11 @@ int main(int argc, char** argv) {
   }
   std::printf("gfx_replay: %s: %u draws, %u skipped, %u failed; %u resolves, %u shaders, %u pipelines, %u render targets, "
               "%u texture uploads; %.1f ms creating pipelines; %u sample resolves (%.1f Mpixels), %u surfaces back to "
-              "one sample (%u given samples again, %u of them from the pool); %u EDRAM alias copies (%u depth into colour); "
+              "one sample (%u given samples again, %u of them from the pool); %u EDRAM alias copies (%u depth into colour, %u colour clears into depth, %u rectangles); "
               "%u draw extents from their vertices (%.3f ms); 2x as views: layers loaded %u times, copied back %u (%.1f Mpixels; %u copies a row), %u resolves from the layers\n",
               device.properties().deviceName, r.draws, r.skipped, r.failed, r.resolves, r.translations, r.pipelines,
               r.render_targets, r.texture_uploads, r.ns_pipelines / 1e6, r.sample_resolves, r.sample_resolve_pixels / 1e6,
-              r.samples_dropped, r.samples_given_back, r.samples_reused, r.edram_alias_copies, r.edram_depth_to_colour, r.extents_estimated, r.ns_extents / 1e6,
+              r.samples_dropped, r.samples_given_back, r.samples_reused, r.edram_alias_copies, r.edram_depth_to_colour, r.edram_colour_clears_into_depth, r.edram_colour_clear_rects, r.extents_estimated, r.ns_extents / 1e6,
               r.view_loads, r.view_resolves, r.view_resolve_pixels / 1e6, r.view_copies_by_rows, r.view_direct_resolves);
   std::printf("gfx_replay: memexports %u (last pass %u): %u logged (%llu stores), %u waits for logged exports, %u written again after an upload, %u idle waits\n",
               r.memexports, r.memexports - before.memexports, r.memexports_logged - before.memexports_logged,

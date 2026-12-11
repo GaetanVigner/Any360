@@ -1798,6 +1798,74 @@ int main(int argc, char** argv) {
     CHECK(renderer.ClearColor({784, kSize, 0, 0}, red));
     CHECK(all(words({784, kSize, 0, 0}), Rgba(255, 0, 0, 255)));
   }
+  // A colour clear over a depth surface of another pitch (one EDRAM): a resolve clearing 40 rows of a 160-pitch colour
+  // target (2 tiles a row) at tile `colour_base` covers its first two tile rows whole, EDRAM tiles colour_base to
+  // colour_base + 3. A depth surface of pitch 80 (1 tile a row) a tile before reads the clear word in its tile rows
+  // 1-4 (depth << 8 | stencil) and keeps what it held in row 0 (before the clear) and row 5 (the colour's third tile
+  // row, which the clear covers only in part). D24FS8 first, higher in EDRAM, so the D24S8 surface below (which spans
+  // to the end of EDRAM) is made after it is read.
+  // Then a depth pitch whose tile rows do not line up with the colour's (240: 3 tiles a row, the clear's tiles 1-2 of
+  // its first row and 0-1 of its second), and a clear one tile wide (80 of the 160 columns: tiles colour_base and
+  // colour_base + 2 only), each EDRAM tile checked.
+  {
+    const uint32_t rect = kVertices + 0xC00, resolved = 0x1C0000;
+    auto words = [&](uint32_t base, uint32_t pitch, uint32_t rows) {
+      std::vector<uint8_t> bytes;
+      std::vector<uint32_t> w(pitch * rows, 0);
+      CHECK(renderer.ReadBack({base, pitch, 0, 0}, pitch, rows, bytes));
+      if (bytes.size() == w.size() * 4) std::memcpy(w.data(), bytes.data(), bytes.size());
+      return w;
+    };
+    // depth_pitch: 80 or 240; clear_width: 160 or 80 columns of the 160-pitch colour, 40 rows.
+    auto check = [&](const char* name, uint32_t depth_format, uint32_t depth_pitch, uint32_t colour_base,
+                     uint32_t clear_width, uint32_t word, float before_depth) {
+      const float rv[3][2] = {{0, 0}, {float(clear_width), 0}, {float(clear_width), 40}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect + 8 * i, Bits(rv[i][0]));
+        SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+      }
+      const uint32_t depth_base = colour_base - 1, rows = 96, depth_tiles = depth_pitch / 80;
+      CHECK(renderer.ClearDepthStencil({depth_base, depth_pitch, depth_format, 1}, before_depth, 0x5A));
+      const std::vector<uint32_t> before = words(depth_base, depth_pitch, rows);
+      const uint32_t carried = renderer.stats().edram_colour_clears_into_depth;
+      scenario(name, nullptr, [&] {
+        s.Put({Type0(0x2000, 2), 160u, 0u << 16 | colour_base});  // RB_SURFACE_INFO: pitch 160; RB_COLOR_INFO
+        s.Put({Type0(0x200E, 2), 0, 48u << 16 | 160u});            // screen scissor
+        s.Put({Type0(0x2080, 3), 0, 0, 48u << 16 | 160u});         // window offset and scissor
+        s.Reg(0x231E, word);                                       // RB_COLOR_CLEAR
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});  // vf0: the copy rectangle
+        // Control: colour 0, clear colour, copy command 1; base, pitch | height, info: k_8_8_8_8.
+        s.Put({Type0(0x2318, 4), 1u << 8 | 1u << 20, resolved, 160u | 48u << 16, 6u << 7});
+        s.Reg(0x2208, 6);
+        s.DrawAuto(8, 3);
+        s.Reg(0x2208, 4);
+      });
+      const std::vector<uint32_t> after = words(depth_base, depth_pitch, rows);
+      // The EDRAM tiles the clear covers whole: the colour's tile rows 0 and 1, its columns below clear_width.
+      auto covered = [&](int64_t tile) {
+        const int64_t t = tile - int64_t(colour_base);
+        return t >= 0 && t < 4 && (t % 2) < int64_t(clear_width / 80);
+      };
+      uint32_t right = 0, cleared = 0, kept = 0;
+      for (uint32_t y = 0; y < rows; ++y) {
+        for (uint32_t x = 0; x < depth_pitch; ++x) {
+          const uint32_t i = y * depth_pitch + x;
+          const bool c = covered(int64_t(depth_base) + int64_t(y / 16) * depth_tiles + x / 80);
+          const bool ok = c ? after[i] == word : after[i] == before[i] && before[i] != word;
+          right += ok, cleared += c && ok, kept += !c && ok;
+        }
+      }
+      std::printf("gfx_render_tests: %s: %u of %u words right (%u carried, %u kept; held %08X), %u surfaces cleared\n", name,
+                  right, rows * depth_pitch, cleared, kept, before[0],
+                  renderer.stats().edram_colour_clears_into_depth - carried);
+      CHECK(right == rows * depth_pitch && cleared > 0);
+      CHECK(renderer.stats().edram_colour_clears_into_depth > carried);
+    };
+    // D24FS8 first, highest in EDRAM: each surface spans to its end, so one made later lower down is not over it yet.
+    check("colour clear over D24FS8 of pitch 80", 1, 80, 1900, 160, 0xD0000011u, 0.5f);  // float24 0.25, stencil 11
+    check("colour clear over D24S8 of pitch 240", 0, 240, 1800, 160, 0xFFFFFF22u, 0.0f);  // unorm 1.0, stencil 22
+    check("narrow colour clear over D24S8 of pitch 80", 0, 80, 1600, 80, 0xFFFFFF11u, 0.0f);
+  }
   // A draw without clipping under Direct3D 9's 8192 scissor (a screen-space rectangle) writes the rows its vertices
   // reach, not the whole surface: a depth rectangle over the first tile row (pixel rows 0-15 at pitch 64) turns those
   // rows of a colour surface at the same base into depth words and leaves a colour surface a tile row lower as it was.
@@ -2828,12 +2896,15 @@ int main(int argc, char** argv) {
   // shares k_8_8_8_8_GAMMA's; the three fresh targets read back as zeros (15); the 256-wide half-float one (16);
   // and the 256-wide k_8_8_8_8 one of the screen bands (17); the depth-under-colour checks' three depth and three
   // colour surfaces and the unclipped rectangle's two colour surfaces (25); the depth pre-pass check's shorter
-  // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28).
+  // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28);
+  // the colour-clear-over-depth checks' three colour targets, three depth surfaces and three colour surfaces read over
+  // them (37).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17).
-  // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since.
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 28 && stats.texture_uploads == 17 && stats.resolves == 149);
+  // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
+  // clears over depth of another pitch (152).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 37 && stats.texture_uploads == 17 && stats.resolves == 152);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
