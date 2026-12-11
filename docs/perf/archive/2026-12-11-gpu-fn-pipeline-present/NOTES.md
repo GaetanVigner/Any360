@@ -48,6 +48,19 @@ not looking up at all: `target_memo_` (already on main) and opt1's Draw skip, wh
 gain as calls avoided x this row's after-cost (30 ns A / 17 ns B hot, 47-88 ns cold, 19-36 ns in the micro).
 Verdict: at limit, 2.5-3x on the hash, 1.4-2x on the lookup.
 
+Where the 30 / 17 ns go, and how often. GetPipeline calls a draw (bench, pipeline_lookups / draws): 0.0012 on city,
+xma, stream, jobs, records, kernel, xdk and load (3 a frame of ~2480 draws), 0.0036 on msaa and hdr, 0.0015 on the
+exports scenes, 0.59 on gpu (1504 of 2550: that scene changes state between draws on purpose). Draw's `target_memo_`
+answers the rest without a lookup (opt1 measures 68-89% hits on the title captures, so 0.11-0.32 lookups a draw there).
+A lookup that remains is, at its floor: the hash (6.6-9.4 ns in the micro, the 120-byte key's four loads included), one
+bucket probe (the bucket's node pointer, a load that misses only when the map is cold) and one 120-byte compare with
+the node's key (the micro's key == last loop, 11 ns with its branch mispredicted half the time). Hash + compare ~ 18-20
+ns is the micro's find at 64 keys (18.8-21.0 ns): nothing else is left in it. In situ the diag Timer adds its two clock
+reads to both variants (30 ns on A = ~20 ns of find + the reads; B's cores clock differently). A lookup cannot be
+skipped when the memo misses: a miss means the 28-word target key changed, and with it, in the gpu scene, the shaders
+or the state; telling whether the pipeline is the same as one made before is exactly the hash, probe and compare above
+(a last-key memo in front of it would add a 120-byte compare to every miss and hit only when the state repeats).
+
 ## Row #14: Present (`Swap` and the presenter)
 
 `Swap`'s timer now covers the frame's end (housekeeping included): 0.0003-0.0007 ms a frame on both lanes, all scenes.
