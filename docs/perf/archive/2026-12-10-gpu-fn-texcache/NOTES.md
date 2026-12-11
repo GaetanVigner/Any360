@@ -159,7 +159,16 @@ lows more than 3% lower: hdr p10_fps 574.6 -> 544.3 (-5.3%); hdr p1_fps 541.4 ->
 
 FPS is up 2-9% in 11 of the 15 scenes, and texture time a frame drops from 0.15-0.29 ms to 0.06-0.09 ms everywhere.
 Three scenes came out lower: hdr, jobs and xma (FPS and both lows down 4-6%), and memexport's 1% low is down 3%.
-These are read as run-to-run noise, not as a regression:
+They were rerun alone, 10 alternating runs a variant at 3000 frames under `-Lane AB` with no `-Cores`
+(`rerun10-A/`, `summary-rerun10.txt`), and all three came out higher on every measure, checks 0 wrong:
+
+| scene | FPS | 10% low | 1% low |
+|---|---|---|---|
+| hdr | 602.2 -> 623.8 | 562.7 -> 587.6 | 485.9 -> 496.0 |
+| jobs | 575.7 -> 633.6 | 539.3 -> 597.6 | 487.8 -> 520.7 |
+| xma | 641.7 -> 667.9 | 595.9 -> 628.1 | 519.0 -> 557.0 |
+
+The first run's dips were run-to-run noise:
 
 - The runs swing widely on both builds. hdr base 558-624 FPS and new 540-652; jobs base 601-624 and new 574-641;
   xma base 594-658 and new 606-683. Each new range overlaps the base range.
