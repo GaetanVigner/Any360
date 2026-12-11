@@ -2914,6 +2914,45 @@ int main(int argc, char** argv) {
     std::memcpy(g_memory, saved_memory.data(), kMemory);
   }
 
+  // A fence between draws (WhenDone with the batch open): by default the batch is flushed at the fence, and again at
+  // the kick's end; with SetDeferActions the fence rides with the batch to the kick's end (one flush, none at the
+  // fence). Either way the fence lands, and both draws are drawn.
+  {
+    constexpr uint32_t kFence = 0x50000;
+    uint32_t flushes[2] = {}, at_fence[2] = {}, fence[2] = {}, lit[2] = {};
+    const uint32_t a = Rgba(40, 80, 160, 255), b = Rgba(160, 40, 80, 255);
+    for (int defer = 0; defer < 2; ++defer) {
+      renderer.SetDeferActions(defer != 0);
+      SetBig(kFence, 0);
+      CHECK(renderer.ClearColor(color0, black));
+      CHECK(renderer.ClearDepthStencil(depth, 1.0f, 0));
+      const vk::RendererStats before = renderer.stats();
+      s.Defaults();
+      s.Vertices(0);
+      s.Color(40, 80, 160, 255);
+      s.DrawAuto(kTriangleList, 3);
+      s.Put({Type3(pm4::EVENT_WRITE_SHD, 3), 0x7, kFence | 2, 0xF00D});
+      s.Color(160, 40, 80, 255);
+      s.DrawIndexed16(kTriangleList, 3);
+      s.Run();
+      const vk::RendererStats& after = renderer.stats();
+      flushes[defer] = after.flushes - before.flushes;
+      at_fence[defer] = after.flush_causes[vk::VulkanRenderer::kFlushWhenDone] -
+                        before.flush_causes[vk::VulkanRenderer::kFlushWhenDone];
+      Pixels p = read(color0);  // flushed and waited for
+      uint32_t big;
+      std::memcpy(&big, g_memory + kFence, 4);
+      fence[defer] = std::byteswap(big);
+      lit[defer] = p.Count(a) + p.Count(b);
+    }
+    renderer.SetDeferActions(false);
+    std::printf("gfx_render_tests: fence between draws: %u flushes for the kick, %u at the fence (deferred: %u, %u at the "
+                "fence); fence %04X / %04X, %u / %u pixels drawn\n",
+                flushes[0], at_fence[0], flushes[1], at_fence[1], fence[0], fence[1], lit[0], lit[1]);
+    CHECK(at_fence[0] == 1 && flushes[0] == 2 && at_fence[1] == 0 && flushes[1] == 1);
+    CHECK(fence[0] == 0xF00D && fence[1] == 0xF00D && lit[0] == kSize * kSize && lit[1] == kSize * kSize);
+  }
+
   std::printf("gfx_render_tests: guest memory %s\n", renderer.guest_memory_in_place() ? "read in place" : "copied per draw");
   std::printf("gfx_render_tests: %d failing checks\n", g_failures);
   return g_failures ? 1 : 0;

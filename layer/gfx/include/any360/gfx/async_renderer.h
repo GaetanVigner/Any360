@@ -32,6 +32,10 @@ class AsyncRenderer : public Renderer {
   // off: the core is left to other threads at once).
   void SetSpin(bool on) { spin_.store(on, std::memory_order_relaxed); }
   uint64_t queued_bytes() const { return published_.load(std::memory_order_relaxed); }  // all calls so far
+  // Time the workers (every AsyncRenderer of the process) spent with nothing queued, waiting for calls (nanoseconds,
+  // summed): a renderer short of work rather than waiting for the GPU.
+  static uint64_t idle_ns_total() { return idle_ns_.load(std::memory_order_relaxed); }
+  static uint64_t busy_ns_total() { return busy_total_ns_.load(std::memory_order_relaxed); }  // busy_ns, every worker
 
   void ShaderLoaded(const Shader& shader) override;
   void Draw(const DrawCall& draw) override;
@@ -45,6 +49,7 @@ class AsyncRenderer : public Renderer {
   void OcclusionQuery(bool end, uint32_t address) override;
 
  private:
+  static inline std::atomic<uint64_t> idle_ns_{0}, busy_total_ns_{0};
   enum class Op : uint32_t { kWrap, kRegisters, kShaderLoaded, kDraw, kCopy, kSwap, kFlush, kWhenDone, kInvalidate, kGammaRamp, kQuery };
   struct Header {
     Op op;

@@ -7,6 +7,7 @@
 #include "any360/host/rexglue.h"
 #include "any360/sys/activity.h"
 #include "any360/host/hitch_tracer.h"
+#include "any360/host/profiler.h"
 #include "any360/host/settings.h"
 
 #include "any360/gfx/png.h"
@@ -326,12 +327,14 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     if ((w != width_ || h != height_) && !Resize()) return;
     const Frame& f = frame();
     if (!f.width || !f.height) return;
+    const auto present_start = std::chrono::steady_clock::now();
     WaitSubmitted();  // the frame's batches on the queue before the present's
     const bool shown = f.on_gpu ? presenter_.Present([this](VkCommandBuffer cb, VkImage target, VkOffset3D a,
                                                             VkOffset3D b) { RecordFrameBlit(cb, target, a, b); },
                                                      f.width, f.height)
                                 : presenter_.Present(f.pixels.data(), f.width, f.height);
     if (!shown) Resize();  // out of date: the next frame goes to a new swapchain
+    ns_present_ += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - present_start).count());
     Screenshot();
     Report();
   }
@@ -493,6 +496,63 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     // any360::sys's side (any360/sys/activity.h): file reads, sleeping waits, XMA decoding.
     uint64_t file_reads = 0, file_bytes = 0, file_ns = 0, waits = 0, xma_ns = 0, memory_allocs = 0, memory_ns = 0;
   };
+  // The frame's anatomy, compared between slow frames (over kSlowFrameMs) and the others in each period: the
+  // renderer's flushes by cause and the time Flush waited for the GPU, the present, the command processor's kicks and
+  // direct submissions (and their dwords), fences, other writes and interrupts after the draws, the title's sleeping
+  // waits and the time they slept.
+  static constexpr double kSlowFrameMs = 17.5;
+  struct Anatomy {
+    uint64_t flush_causes[4] = {}, flush_wait_ns = 0, present_ns = 0, cp_busy = 0, kicks = 0, direct = 0, direct_dwords = 0,
+             fences = 0, stores = 0, interrupts = 0, waits = 0, waits_ns = 0, fences_landed = 0, fence_latency_ns = 0,
+             render_idle_ns = 0, render_busy_ns = 0, wait_batch_ns = 0, interval_ns = 0;
+  };
+  Anatomy AnatomyNow() {
+    Anatomy a;
+    const gfx::vk::RendererStats& st = stats();
+    for (int i = 0; i < 4; ++i) a.flush_causes[i] = st.flush_causes[i];
+    a.flush_wait_ns = st.ns_flush_wait, a.present_ns = ns_present_, a.wait_batch_ns = st.ns_wait_batch;
+    if (cp_) {
+      const auto c = cp_->stream_counts();
+      a.cp_busy = cp_->ns_busy(), a.kicks = cp_->kicks(), a.direct = cp_->direct_kicks(), a.direct_dwords = c.direct_dwords;
+      a.fences = c.fences, a.stores = c.stores, a.interrupts = c.interrupts;
+      a.fences_landed = c.fences_landed, a.fence_latency_ns = c.fence_latency_ns;
+      a.render_idle_ns = gfx::AsyncRenderer::idle_ns_total();
+      a.render_busy_ns = gfx::AsyncRenderer::busy_ns_total();
+    }
+    const sys::Activity& act = sys::SysActivity();
+    a.waits = act.waits_slept.load(std::memory_order_relaxed), a.waits_ns = act.waits_ns.load(std::memory_order_relaxed);
+    return a;
+  }
+  static void AddAnatomy(Anatomy& sum, const Anatomy& now, const Anatomy& before) {
+    for (int i = 0; i < 4; ++i) sum.flush_causes[i] += now.flush_causes[i] - before.flush_causes[i];
+    sum.flush_wait_ns += now.flush_wait_ns - before.flush_wait_ns, sum.present_ns += now.present_ns - before.present_ns;
+    sum.cp_busy += now.cp_busy - before.cp_busy, sum.kicks += now.kicks - before.kicks, sum.direct += now.direct - before.direct;
+    sum.direct_dwords += now.direct_dwords - before.direct_dwords, sum.fences += now.fences - before.fences;
+    sum.stores += now.stores - before.stores, sum.interrupts += now.interrupts - before.interrupts;
+    sum.waits += now.waits - before.waits, sum.waits_ns += now.waits_ns - before.waits_ns;
+    sum.fences_landed += now.fences_landed - before.fences_landed;
+    sum.fence_latency_ns += now.fence_latency_ns - before.fence_latency_ns;
+    sum.render_idle_ns += now.render_idle_ns - before.render_idle_ns;
+    sum.render_busy_ns += now.render_busy_ns - before.render_busy_ns;
+    sum.wait_batch_ns += now.wait_batch_ns - before.wait_batch_ns;
+  }
+  static std::string AnatomyText(const Anatomy& a, uint32_t frames) {
+    if (!frames) return "none";
+    const double n = frames;
+    char text[768];
+    std::snprintf(text, sizeof(text),
+                  "%u: flushes %.2f (limits %.2f, after draws %.2f, swap %.2f, other %.2f), flush wait %.2f ms, present "
+                  "%.2f ms, command processor %.2f ms, %.2f kicks, %.2f direct (%.0f dwords), %.2f fences, %.2f writes, "
+                  "%.2f interrupts, %.2f waits slept (%.2f ms), fences landing %.2f ms after the stream, the renderer's thread idle %.2f ms; interval %.2f ms = renderer busy %.2f ms "
+                  "(of it waiting for the GPU %.2f ms, in Flush %.2f) + idle",
+                  frames, double(a.flush_causes[0] + a.flush_causes[1] + a.flush_causes[2] + a.flush_causes[3]) / n,
+                  a.flush_causes[1] / n, a.flush_causes[2] / n, a.flush_causes[3] / n, a.flush_causes[0] / n,
+                  a.flush_wait_ns / n / 1e6, a.present_ns / n / 1e6, a.cp_busy / n / 1e6, a.kicks / n, a.direct / n,
+                  a.direct_dwords / n, a.fences / n, a.stores / n, a.interrupts / n, a.waits / n, a.waits_ns / n / 1e6,
+                  a.fences_landed ? double(a.fence_latency_ns) / double(a.fences_landed) / 1e6 : 0.0, a.render_idle_ns / n / 1e6,
+                  a.interval_ns / n / 1e6, a.render_busy_ns / n / 1e6, a.wait_batch_ns / n / 1e6, a.flush_wait_ns / n / 1e6);
+    return text;
+  }
   FrameMarks Marks() {
     FrameMarks m;
     if (cp_) m.cp_busy = cp_->ns_busy();
@@ -531,8 +591,15 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     const auto now = std::chrono::steady_clock::now();
     // The period's slowest frames (the averages hide drops).
     const FrameMarks marks = log_ ? Marks() : FrameMarks{};
+    const Anatomy anatomy = log_ ? AnatomyNow() : Anatomy{};
     if (frames_ > 1) {
       const double interval = std::chrono::duration<double, std::milli>(now - last_frame_).count();
+      if (log_) {
+        const bool slow = interval > kSlowFrameMs;
+        AddAnatomy(slow ? anatomy_slow_ : anatomy_normal_, anatomy, last_anatomy_);
+        (slow ? anatomy_slow_ : anatomy_normal_).interval_ns += uint64_t(interval * 1e6);
+        ++(slow ? anatomy_slow_frames_ : anatomy_normal_frames_);
+      }
       if (log_ && interval > worst_ms_) {
         const FrameMarks& l = last_marks_;
         worst_cost_ = {marks.cp_busy - l.cp_busy,   marks.ns_load - l.ns_load,   marks.ns_create - l.ns_create,
@@ -549,6 +616,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     }
     last_frame_ = now;
     last_marks_ = marks;
+    last_anatomy_ = anatomy;
     if (show_fps_) Overlay(now);
     if (!log_) return;
     if (frames_ == 1) {
@@ -558,6 +626,13 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     }
     const double seconds = std::chrono::duration<double>(now - since_).count();
     if (seconds < stats_seconds_) return;
+    {
+      log_("Any360: frame anatomy, per frame: slow frames (over 17.5 ms) " + AnatomyText(anatomy_slow_, anatomy_slow_frames_) +
+           "; other frames " + AnatomyText(anatomy_normal_, anatomy_normal_frames_) + "; native fallbacks a frame: " +
+           TakeNativeFallbacks(double(anatomy_slow_frames_ + anatomy_normal_frames_)));
+    }
+    anatomy_slow_ = anatomy_normal_ = Anatomy{};
+    anatomy_slow_frames_ = anatomy_normal_frames_ = 0;
     const gfx::vk::RendererStats& s = stats();
     const double n = double(frames_ - 1), ms = 1e6 * n;
     // Every other period runs without the diagnostics (timers, per-packet counts, wait sites, logs of uploads and
@@ -897,6 +972,9 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
   }
   double worst_ms_ = 0;
   FrameMarks last_marks_, worst_cost_;  // the last frame's counters; the cost of the period's slowest frame
+  Anatomy last_anatomy_, anatomy_slow_, anatomy_normal_;
+  uint32_t anatomy_slow_frames_ = 0, anatomy_normal_frames_ = 0;
+  uint64_t ns_present_ = 0;  // the frames' presents (WaitSubmitted and Present), summed
   std::vector<float> intervals_;  // the period's frame times (ms)
   uint32_t slow_frames_ = 0, very_slow_frames_ = 0;
   std::map<uint64_t, ShaderTime> last_shader_times_;  // ANY360_DRAW_TIMING: shader_times() at the last report
@@ -1186,6 +1264,11 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   if (const int hitch_ms = HitchTraceMs(); hitch_ms > 0) {
     binding->renderer->StartHitchTracer(hitch_ms, HitchTraceFolder());
   }
+  if (const int seconds = ProfileSeconds(); seconds > 0) {
+    static std::unique_ptr<diagnostics::Profiler> profiler;  // for the process's life
+    profiler = std::make_unique<diagnostics::Profiler>(double(ProfileAfterSeconds()), double(seconds), HitchTraceFolder(),
+                                                       options.log);
+  }
   binding->renderer->SetAsyncPipelines(options.async_pipelines);
   binding->renderer->SetMsaa(options.msaa_samples);
   if (!binding->renderer->Initialize() || !binding->renderer->Resize()) {
@@ -1256,6 +1339,7 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   binding->cp->SetWritesAfterDraws(options.writes_after_draws);
   binding->cp->SetFencesAfterDraws(options.fences_after_draws);
   binding->renderer->SetFencesWhenCaptured(options.fences_when_captured);
+  binding->renderer->SetDeferActions(options.defer_fences || DeferFences());
   binding->renderer->SetLateResolveReads(options.late_resolve_reads);
   // What the command processor writes into guest memory itself (fences, query counts), the page watch does not see:
   // the vertices copied into video memory over it are stale (textures are not kept over such words).

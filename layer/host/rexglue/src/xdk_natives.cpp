@@ -65,7 +65,10 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "D3D pixel shader constants", "D3D SetTexture", "D3D SetStreamSource",
                                             "D3D sampler filter", "D3D SetVertexDeclaration", "D3D SetShader",
                                             "D3D CPU range flush", "zlib inflate_fast", "png_read_filter_row", "XMemSet", "sin", "cos", "asin",
-                                            "D3D render state", "atan2", "pow", "D3D surfaces", "XAudio reverb", "D3D viewport"};
+                                            "D3D render state", "atan2", "pow", "D3D surfaces", "XAudio reverb", "D3D viewport",
+                                            "D3D query", "D3D resource type", "D3D format block",
+                                            "D3D DrawVerticesUP", "D3D texture size",
+                                            "D3D state field"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -768,9 +771,11 @@ void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFu
     const uint64_t verified = g_verified.fetch_add(1, std::memory_order_relaxed) + 1;
     if (verified == 1000 || verified % 1000000 == 0) {
       REXLOG_INFO("Any360 xdk: {} calls verified against the functions' own code ({}), {} different; left to its own "
-                  "code: {}; different at first and the same when run again: {}",
+                  "code: {}; different at first and the same when run again: {}; loops in locals (tools/ppc_model.py "
+                  "--promote-memory): {} promoted, {} plain",
                   verified, CountsByFunction(g_verified_by), g_different.load(), CountsByFunction(g_declined_by),
-                  CountsByFunction(g_settled));
+                  CountsByFunction(g_settled), any360::xdk::ppc_model::g_promoted_loops.load(),
+                  any360::xdk::ppc_model::g_plain_loops.load());
     }
     if (!(same_bytes && !register_differs) && g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
       REXLOG_ERROR("Any360 xdk: {} differs from the function's own code: {}: {}{}{} (first byte different: range {} "
