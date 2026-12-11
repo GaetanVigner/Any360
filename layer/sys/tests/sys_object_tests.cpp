@@ -322,6 +322,33 @@ void RtlBlockForms() {
   CHECK(compares);
 }
 
+// Four threads pop and push back entries of one list: every entry is still there once, and the depth matches.
+void SListContention() {
+  Fresh();
+  constexpr uint32_t kHead = 0x60000, kEntries = 0x60100, kCount = 64;
+  g.Store64(kHead, 0);
+  for (uint32_t i = 0; i < kCount; ++i) InterlockedPushEntrySList(g, kHead, kEntries + 8 * i);
+  std::vector<std::thread> workers;
+  for (int w = 0; w < 4; ++w) {
+    workers.emplace_back([] {
+      for (int i = 0; i < 200000; ++i) {
+        const uint32_t entry = InterlockedPopEntrySList(g, kHead);
+        if (entry) InterlockedPushEntrySList(g, kHead, entry);
+      }
+    });
+  }
+  for (auto& w : workers) w.join();
+  std::vector<bool> seen(kCount);
+  bool once = true;
+  uint32_t count = 0;
+  for (uint32_t entry = InterlockedPopEntrySList(g, kHead); entry; entry = InterlockedPopEntrySList(g, kHead), ++count) {
+    const uint32_t i = (entry - kEntries) / 8;
+    once &= i < kCount && !seen[i];
+    if (i < kCount) seen[i] = true;
+  }
+  CHECK(once && count == kCount);
+}
+
 void HandleLookups() {
   Fresh();
   const uint32_t object = Objects().AllocateObject(16), other = Objects().AllocateObject(16);
@@ -5472,6 +5499,7 @@ int main(int argc, char** argv) {
   ObjectBookkeepingTests();
   HandleLookups();
   RtlBlockForms();
+  SListContention();
   PlainObjectTests();
   MountStabilityTests();
   CryptPathTests();

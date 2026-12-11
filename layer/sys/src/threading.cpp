@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <condition_variable>
 #include <cstring>
 #include <mutex>
@@ -391,19 +392,11 @@ struct SListHeader {
 };
 
 SListHeader Decode(uint64_t raw) {
-  uint8_t b[8];
-  std::memcpy(b, &raw, 8);
-  return {uint32_t(b[0]) << 24 | uint32_t(b[1]) << 16 | uint32_t(b[2]) << 8 | b[3], uint16_t(b[4] << 8 | b[5]),
-          uint16_t(b[6] << 8 | b[7])};
+  const uint64_t v = std::byteswap(raw);
+  return {uint32_t(v >> 32), uint16_t(v >> 16), uint16_t(v)};
 }
 
-uint64_t Encode(SListHeader h) {
-  const uint8_t b[8] = {uint8_t(h.next >> 24), uint8_t(h.next >> 16), uint8_t(h.next >> 8), uint8_t(h.next),
-                        uint8_t(h.depth >> 8),  uint8_t(h.depth),       uint8_t(h.sequence >> 8), uint8_t(h.sequence)};
-  uint64_t raw;
-  std::memcpy(&raw, b, 8);
-  return raw;
-}
+uint64_t Encode(SListHeader h) { return std::byteswap(uint64_t(h.next) << 32 | uint32_t(h.depth) << 16 | h.sequence); }
 
 std::atomic_ref<uint64_t> HeaderWord(Guest g, uint32_t header) {
   return std::atomic_ref<uint64_t>(*reinterpret_cast<uint64_t*>(g.host(header)));
@@ -413,23 +406,25 @@ std::atomic_ref<uint64_t> HeaderWord(Guest g, uint32_t header) {
 
 uint32_t InterlockedPushEntrySList(Guest g, uint32_t header, uint32_t entry) {
   auto word = HeaderWord(g, header);
-  uint64_t old = word.load();
+  uint64_t old = word.load(std::memory_order_relaxed);
   SListHeader h;
   do {
     h = Decode(old);
     g.Store32(entry, h.next);
-  } while (!word.compare_exchange_weak(old, Encode({entry, uint16_t(h.depth + 1), uint16_t(h.sequence + 1)})));
+  } while (!word.compare_exchange_weak(old, Encode({entry, uint16_t(h.depth + 1), uint16_t(h.sequence + 1)}),
+                                       std::memory_order_release, std::memory_order_relaxed));
   return h.next;
 }
 
 uint32_t InterlockedPopEntrySList(Guest g, uint32_t header) {
   auto word = HeaderWord(g, header);
-  uint64_t old = word.load();
+  uint64_t old = word.load(std::memory_order_acquire);
   SListHeader h;
   do {
     h = Decode(old);
     if (!h.next) return 0;
-  } while (!word.compare_exchange_weak(old, Encode({g.Load32(h.next), uint16_t(h.depth - 1), h.sequence})));
+  } while (!word.compare_exchange_weak(old, Encode({g.Load32(h.next), uint16_t(h.depth - 1), h.sequence}),
+                                       std::memory_order_acquire, std::memory_order_acquire));
   return h.next;
 }
 
