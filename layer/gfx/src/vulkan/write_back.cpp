@@ -191,6 +191,38 @@ template <uint32_t kGroups, bool kDepth>
 ANY360_SSSE3 inline void WriteSpan(uint8_t* to, const uint8_t* from, const uint32_t* table, const WriteBack& w, __m128i mask) {
   for (uint32_t g = 0; g < kGroups; ++g) WriteGroup<kDepth>(to + table[g], from + 16 * g, w, mask);
 }
+// TiledOffset2D splits into a part of (x mod 32, y mod 32) and the macro tile's: offset(x, y) = Low(x mod 32, y mod 32)
+// + ((y / 32) x (pitch rounded up to 32) / 32 + x / 32) << (log2 bytes + 10). The macro part is a multiple of 0x200
+// before the bit moves, which carry it whole (shifted left by 3). Low is TiledOffset2D's formula with x, y < 32.
+constexpr uint32_t TiledLow(uint32_t x, uint32_t y, uint32_t bpp_log2) {
+  const uint32_t micro = ((x & 7) + ((y & 0xE) << 2)) << bpp_log2;
+  const uint32_t offset = ((micro & ~0xFu) << 1) + (micro & 0xF) + ((y & 1) << 4);
+  return ((offset & ~0x1FFu) << 3) + ((y & 16) << 7) + ((offset & 0x1C0) << 2) + (((((y & 8) >> 2) + (x >> 3)) & 3) << 6) +
+         (offset & 0x3F);
+}
+// A row's group offsets for each y mod 32: [0] 4-byte elements (8 groups), [1] 8-byte ones (16 groups); and the
+// largest of each row (with the group's 16 bytes, the reach of a span past its start).
+struct LowTables {
+  uint32_t offsets[2][32][16];
+  uint32_t reach[2][32];
+};
+constexpr LowTables MakeLowTables() {
+  LowTables t{};
+  for (uint32_t b = 0; b < 2; ++b) {
+    const uint32_t group = b ? 2 : 4, groups = 32 / group;
+    for (uint32_t y = 0; y < 32; ++y) {
+      uint32_t most = 0;
+      for (uint32_t g = 0; g < groups; ++g) {
+        t.offsets[b][y][g] = TiledLow(g * group, y, b + 2);
+        most = t.offsets[b][y][g] > most ? t.offsets[b][y][g] : most;
+      }
+      t.reach[b][y] = most + 16;
+    }
+  }
+  return t;
+}
+constexpr LowTables kLow = MakeLowTables();
+
 template <uint32_t kGroups, bool kDepth>
 ANY360_SSSE3 inline void WriteSpans2(uint8_t* to, const uint8_t* from0, const uint8_t* from1, const uint32_t* table0,
                                      const uint32_t* table1, const WriteBack& w, __m128i mask) {
@@ -222,28 +254,31 @@ ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const
   while (b + group <= w.width && ((w.x + b) & 31) != 0) b += group;
   const uint32_t c = ((w.x + b) & 31) == 0 ? b + (w.width - b) / 32 * 32 : b;
   const uint32_t d = c + (w.width - c) / group * group;
-  uint32_t table[2][16], table_max[2];
+  const uint32_t b_index = element == 8 ? 1 : 0;
+  const uint32_t macro_row = ((w.pitch + 31) / 32) << (bpp_log2 + 10);  // a row of macro tiles (32 rows)
   for (uint32_t y = 0; y < w.height;) {
     const uint32_t rows = y + 1 < w.height && ((w.y + y) & 1) == 0 ? 2 : 1;
+    const uint32_t row_base = w.base + ((w.y + y) >> 5) * macro_row;  // both rows of a pair: the same 32 rows
+    const uint32_t* table[2];
     const uint8_t* row[2];
+    uint32_t reach = 0;
     for (uint32_t r = 0; r < rows; ++r) {
-      table_max[r] = 0;
-      for (uint32_t g = 0; g < groups_a_span; ++g) {
-        table[r][g] = uint32_t(TiledOffset2D(int32_t(g * group), int32_t(w.y + y + r), w.pitch, bpp_log2));
-        table_max[r] = std::max(table_max[r], table[r][g]);
-      }
+      table[r] = kLow.offsets[b_index][(w.y + y + r) & 31];
+      reach = std::max(reach, kLow.reach[b_index][(w.y + y + r) & 31]);
       row[r] = src + size_t(y + r) * w.width * element;
     }
-    const uint32_t reach = std::max(table_max[0], rows == 2 ? table_max[1] : 0) + 16;
+    // Whether a span of the row passes the end of memory: then the spans go group by group, each checked.
+    const bool spans_checked = c > b && uint64_t(row_base) + ((w.x + c - 32) >> 5) * span_step + reach > mirror_bytes;
     for (uint32_t r = 0; r < rows; ++r) {
-      const uint32_t ty = w.y + y + r;
+      const uint32_t ty = (w.y + y + r) & 31;
       const auto one = [&](uint32_t x) {
+        const uint32_t tx = w.x + x;
         WriteOne<true>(physical, mirror_bytes, row[r] + size_t(x) * element,
-                       w.base + uint32_t(TiledOffset2D(int32_t(w.x + x), int32_t(ty), w.pitch, bpp_log2)), w);
+                       row_base + (tx >> 5) * span_step + TiledLow(tx & 31, ty, bpp_log2), w);
       };
       const auto group_at = [&](uint32_t x) {
         const uint32_t tx = w.x + x;
-        const uint32_t address = w.base + table[r][(tx & 31) / group] + (tx >> 5) * span_step;
+        const uint32_t address = row_base + table[r][(tx & 31) / group] + (tx >> 5) * span_step;
         if (uint64_t(address) + 16 > mirror_bytes) return;
         if (w.depth) {
           WriteGroup<true>(physical + address, row[r] + size_t(x) * element, w, mask);
@@ -255,16 +290,17 @@ ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const
       for (uint32_t x = a; x < b; x += group) group_at(x);
       for (uint32_t x = c; x < d; x += group) group_at(x);
       for (uint32_t x = d; x < w.width; ++x) one(x);
-      // Spans whose last group would pass the end of memory, group by group (the check of each).
-      for (uint32_t x = b; x < c; x += 32) {
-        if (uint64_t(w.base + ((w.x + x) >> 5) * span_step) + reach > mirror_bytes) {
-          for (uint32_t g = 0; g < 32; g += group) group_at(x + g);
+      if (spans_checked) {
+        for (uint32_t x = b; x < c; x += 32) {
+          if (uint64_t(row_base) + ((w.x + x) >> 5) * span_step + reach > mirror_bytes) {
+            for (uint32_t g = 0; g < 32; g += group) group_at(x + g);
+          }
         }
       }
     }
     for (uint32_t x = b; x < c; x += 32) {
-      const uint32_t base = w.base + ((w.x + x) >> 5) * span_step;
-      if (uint64_t(base) + reach > mirror_bytes) continue;  // done above
+      const uint32_t base = row_base + ((w.x + x) >> 5) * span_step;
+      if (spans_checked && uint64_t(base) + reach > mirror_bytes) continue;  // done above
       const size_t at = size_t(x) * element;
       uint8_t* to = physical + base;
       if (w.depth) {  // 4-byte elements only
