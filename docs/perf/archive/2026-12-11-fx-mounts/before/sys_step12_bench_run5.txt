@@ -1,0 +1,10 @@
+sys_step12_bench: ns a call (fastest of 5 runs); host = what the host offers for the same work (ratio > 1: Any360 faster)
+sys_step12_bench: SHA paths: processor (SHA-NI) yes, host (CNG) yes; default processor. Rows marked [SHA-NI], [host] or [C++] force that path (SetShaPath)
+  call (guest state it uses)              bytes |        ns    B/call  allocs |   host ns    B/call  allocs |   speed
+  Files NtCreateFile+NtReadFile 16+NtClose        0 |   55273.1    1422.0   14.00 |   26732.0       0.0    0.00 |   0.48x
+  Files NtCreateFile+NtClose (host: path attributes)        0 |   23052.8    1422.0   14.00 |   20093.1       0.0    0.00 |   0.87x
+  Files Knows (link + 17 mounts)              0 |     205.3      64.0    2.00 |         -         -       - |
+    32 chunks, 317995 bytes compressed: Any360 396.6 MB/s, FDI 389.1 MB/s
+    32 chunks, 316383 bytes compressed: Any360 415.9 MB/s, FDI 394.6 MB/s
+    32 chunks, 1049172 bytes compressed: Any360 3080.3 MB/s, FDI 1023.2 MB/s
+sys_step12_bench: allocated per call 3.43 B in 0.0392 allocations over 159629910 timed calls

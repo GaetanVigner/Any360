@@ -1,0 +1,2 @@
+before Files Knows (link + 17 mounts): median 200 ns, runs 199.9 200 198.5 200.6 205.3
+after Files Knows (link + 17 mounts): median 53.2 ns, runs 52.3 55.7 53.2 55.7 52.3
