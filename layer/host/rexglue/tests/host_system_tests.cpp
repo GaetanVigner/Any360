@@ -81,7 +81,9 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   SystemOptions options;
   options.kernel_heap_size = 16 << 20;
   int traced_runtime = 0;
+  std::vector<std::string> trace;
   options.log = [&](const std::string& line) {
+    trace.push_back(line);
     if (line.rfind("first call on any360::sys", 0) == 0) ++traced;
     if (line.rfind("first call on the runtime", 0) == 0) ++traced_runtime;
   };
@@ -114,6 +116,24 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   __imp__XamUserIsOnlineEnabled(call, base);
   CHECK(traced == 2);  // XeCryptRandom and XamUserIsOnlineEnabled, once each
   CHECK(traced_runtime == 2);  // the same two while their groups were off, with why
+  // The win32 calls the binder groups name: lstrlenW and GetLastError as stateless calls, GetModuleHandleA with xam.
+  {
+    auto reached_now = [&](const char* name) {
+      const std::string line = std::string("first call on any360::sys: ") + name + " (";
+      for (const std::string& l : trace) if (l.rfind(line, 0) == 0) return true;
+      return false;
+    };
+    const uint8_t wide[] = {0, 'a', 0, 'b', 0, 0};
+    std::memcpy(base + buffer, wide, sizeof wide);
+    call.r3.u64 = buffer;
+    __imp__lstrlenW(call, base);
+    CHECK(call.r3.u32 == 2 && reached_now("lstrlenW"));
+    __imp__GetLastError(call, base);
+    CHECK(reached_now("GetLastError"));
+    call.r3.u64 = 0;
+    __imp__GetModuleHandleA(call, base);
+    CHECK(reached_now("GetModuleHandleA"));
+  }
   EnableSystemGroup(SysGroup::kStateless, false);
   EnableSystemGroup(SysGroup::kXam, false);
   // Handles go back to the side that made them: an event made by any360::sys (its range starts at 0xF8100000) is closed
@@ -188,6 +208,46 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   call.r10.u64 = at;
   __imp__NtReadFile(call, base);
   CHECK(call.r3.u32 == 0x103 && std::memcmp(g_runtime->memory()->TranslateVirtual<uint8_t*>(physical), "1234", 4) == 0);
+  // Calls routed by the handle they take, whatever their group: with the files and objects groups off, NtCancelIoFile on
+  // any360::sys's file and waits on its signaled event reach any360::sys; a wait on the runtime's event, the runtime.
+  auto reached = [&](const char* name) {
+    const std::string line = std::string("first call on any360::sys: ") + name + " (";
+    for (const std::string& l : trace) if (l.rfind(line, 0) == 0) return true;
+    return false;
+  };
+  EnableSystemGroup(SysGroup::kFiles, false);
+  CHECK(!SystemGroupEnabled(SysGroup::kObjects));
+  call.r3.u64 = file;
+  call.r4.u64 = io;
+  __imp__NtCancelIoFile(call, base);
+  CHECK(call.r3.u32 == 0 && reached("NtCancelIoFile"));
+  CHECK(any360::sys::Objects().CreateEvent(any360::sys::Guest{base}, out, 0, 0, 1) == 0);
+  const uint32_t signaled = Load32(base, out);
+  call.r3.u64 = signaled;
+  call.r4.u64 = 0;
+  __imp__WaitForSingleObject(call, base);
+  CHECK(call.r3.u32 == 0 && reached("WaitForSingleObject"));
+  call.r3.u64 = signaled;
+  call.r4.u64 = 0;
+  call.r5.u64 = 0;
+  __imp__WaitForSingleObjectEx(call, base);
+  CHECK(call.r3.u32 == 0 && reached("WaitForSingleObjectEx"));
+  call.r3.u64 = signaled;
+  __imp__NtClose(call, base);
+  call.r3.u64 = out;
+  call.r4.u64 = 0;
+  call.r5.u64 = 0;
+  call.r6.u64 = 0;
+  __imp__NtCreateEvent(call, base);
+  const uint32_t runtime_unsignaled = Load32(base, out);
+  CHECK(call.r3.u32 == 0 && !any360::sys::Objects().OwnsHandle(runtime_unsignaled));
+  call.r3.u64 = runtime_unsignaled;
+  call.r4.u64 = 0;
+  __imp__WaitForSingleObject(call, base);
+  CHECK(call.r3.u32 == 0x102);  // WAIT_TIMEOUT, from the runtime
+  call.r3.u64 = runtime_unsignaled;
+  __imp__NtClose(call, base);
+  EnableSystemGroup(SysGroup::kFiles, true);
   call.r3.u64 = file;
   __imp__CloseHandle(call, base);
   CHECK(call.r3.u32 == 1 && any360::sys::Objects().Lookup(file) == 0);
