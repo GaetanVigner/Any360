@@ -1,0 +1,92 @@
+source hot in this core's cache:
+ city k_8_8_8_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                      262144 bytes  mean     50.15 us  best     44.70 us    5.23 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean     11.48 us  best      9.70 us   22.83 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      3.67 us  best      3.30 us   71.46 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      1.85 us  best      1.70 us  141.80 GB/s  0.00 allocs
+ city DXT1 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       32768 bytes  mean      5.99 us  best      5.60 us    5.47 GB/s  0.00 allocs
+  content hash                                    32768 bytes  mean      1.47 us  best      1.40 us   22.26 GB/s  0.00 allocs
+  floor: memcpy of the level                      32768 bytes  mean      0.45 us  best      0.40 us   72.72 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 32768 bytes  mean      0.19 us  best      0.10 us  176.08 GB/s  0.00 allocs
+ city DXT5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       65536 bytes  mean     12.77 us  best     11.80 us    5.13 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      2.91 us  best      2.50 us   22.54 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.91 us  best      0.80 us   71.67 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.50 us  best      0.40 us  132.00 GB/s  0.00 allocs
+ k_8_8_8_8 1024x1024 tiled 8in32
+  LoadLevel (untile + swap)                     4194304 bytes  mean    805.67 us  best    738.00 us    5.21 GB/s  0.00 allocs
+  content hash                                  4194304 bytes  mean    183.93 us  best    167.80 us   22.80 GB/s  0.00 allocs
+  floor: memcpy of the level                    4194304 bytes  mean    135.47 us  best    131.60 us   30.96 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               4194304 bytes  mean     33.85 us  best     31.20 us  123.90 GB/s  0.00 allocs
+ k_8_8_8_8 512x512 linear 8in32
+  LoadLevel (untile + swap)                     1048576 bytes  mean     92.43 us  best     82.60 us   11.34 GB/s  0.00 allocs
+  content hash                                  1048576 bytes  mean     59.04 us  best     40.70 us   17.76 GB/s  0.00 allocs
+  floor: memcpy of the level                    1048576 bytes  mean     16.99 us  best     15.90 us   61.72 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               1048576 bytes  mean      7.95 us  best      7.70 us  131.85 GB/s  0.00 allocs
+ k_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                       65536 bytes  mean     21.69 us  best     21.40 us    3.02 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      2.97 us  best      2.60 us   22.06 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.87 us  best      0.80 us   75.10 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.45 us  best      0.40 us  144.35 GB/s  0.00 allocs
+ k_5_6_5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      131072 bytes  mean     73.21 us  best     57.70 us    1.79 GB/s  0.00 allocs
+  content hash                                   131072 bytes  mean      5.92 us  best      5.00 us   22.13 GB/s  0.00 allocs
+  floor: memcpy of the level                     131072 bytes  mean      1.76 us  best      1.70 us   74.40 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                131072 bytes  mean      0.94 us  best      0.90 us  139.20 GB/s  0.00 allocs
+ k_16_16_16_16_FLOAT 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      524288 bytes  mean    112.28 us  best     88.00 us    4.67 GB/s  0.00 allocs
+  content hash                                   524288 bytes  mean     23.40 us  best     19.80 us   22.40 GB/s  0.00 allocs
+  floor: memcpy of the level                     524288 bytes  mean      8.81 us  best      7.60 us   59.51 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                524288 bytes  mean      3.52 us  best      3.30 us  149.03 GB/s  0.00 allocs
+ DXN 512x512 tiled 8in16
+  LoadLevel (untile + swap)                      262144 bytes  mean     46.82 us  best     43.30 us    5.60 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean     11.63 us  best      9.90 us   22.53 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      3.46 us  best      3.30 us   75.77 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      1.78 us  best      1.70 us  147.66 GB/s  0.00 allocs
+source just written by another thread:
+ city k_8_8_8_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                      262144 bytes  mean     47.20 us  best     45.10 us    5.55 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean     11.96 us  best     11.60 us   21.92 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      4.49 us  best      4.40 us   58.41 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      2.76 us  best      2.60 us   94.90 GB/s  0.00 allocs
+ city DXT1 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       32768 bytes  mean      5.91 us  best      5.80 us    5.55 GB/s  0.00 allocs
+  content hash                                    32768 bytes  mean      2.23 us  best      1.80 us   14.72 GB/s  0.00 allocs
+  floor: memcpy of the level                      32768 bytes  mean      0.60 us  best      0.50 us   54.52 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 32768 bytes  mean      0.50 us  best      0.40 us   65.15 GB/s  0.00 allocs
+ city DXT5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       65536 bytes  mean     14.52 us  best     14.20 us    4.51 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      3.10 us  best      2.80 us   21.15 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.88 us  best      0.80 us   74.59 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.51 us  best      0.40 us  129.35 GB/s  0.00 allocs
+ k_8_8_8_8 1024x1024 tiled 8in32
+  LoadLevel (untile + swap)                     4194304 bytes  mean    863.61 us  best    743.10 us    4.86 GB/s  0.00 allocs
+  content hash                                  4194304 bytes  mean    187.34 us  best    171.70 us   22.39 GB/s  0.00 allocs
+  floor: memcpy of the level                    4194304 bytes  mean    133.24 us  best    131.40 us   31.48 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               4194304 bytes  mean     33.67 us  best     32.20 us  124.55 GB/s  0.00 allocs
+ k_8_8_8_8 512x512 linear 8in32
+  LoadLevel (untile + swap)                     1048576 bytes  mean     90.33 us  best     82.80 us   11.61 GB/s  0.00 allocs
+  content hash                                  1048576 bytes  mean     49.00 us  best     44.90 us   21.40 GB/s  0.00 allocs
+  floor: memcpy of the level                    1048576 bytes  mean     16.57 us  best     16.00 us   63.28 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               1048576 bytes  mean     10.47 us  best      9.50 us  100.14 GB/s  0.00 allocs
+ k_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                       65536 bytes  mean     22.53 us  best     21.80 us    2.91 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      3.23 us  best      2.90 us   20.29 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      1.16 us  best      1.00 us   56.38 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.92 us  best      0.80 us   71.29 GB/s  0.00 allocs
+ k_5_6_5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      131072 bytes  mean     59.65 us  best     58.40 us    2.20 GB/s  0.00 allocs
+  content hash                                   131072 bytes  mean      5.95 us  best      5.80 us   22.04 GB/s  0.00 allocs
+  floor: memcpy of the level                     131072 bytes  mean      2.31 us  best      2.10 us   56.68 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                131072 bytes  mean      1.45 us  best      1.30 us   90.50 GB/s  0.00 allocs
+ k_16_16_16_16_FLOAT 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      524288 bytes  mean     98.60 us  best     89.90 us    5.32 GB/s  0.00 allocs
+  content hash                                   524288 bytes  mean     23.83 us  best     22.20 us   22.00 GB/s  0.00 allocs
+  floor: memcpy of the level                     524288 bytes  mean      8.75 us  best      8.50 us   59.91 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                524288 bytes  mean      5.38 us  best      5.20 us   97.46 GB/s  0.00 allocs
+ DXN 512x512 tiled 8in16
+  LoadLevel (untile + swap)                      262144 bytes  mean     49.97 us  best     46.70 us    5.25 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean     12.71 us  best     11.60 us   20.63 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      4.55 us  best      4.40 us   57.61 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      2.73 us  best      2.60 us   96.15 GB/s  0.00 allocs

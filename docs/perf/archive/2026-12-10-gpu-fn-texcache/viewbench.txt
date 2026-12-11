@@ -1,0 +1,36 @@
+== any360-gpufn-texcache-base run 1
+View, watched, 16 textures: 13.52 ns a call (first frame view included: 16 uploads); Parse 5.52 ns (0)
+View, watched, 64 textures: 13.20 ns a call (first frame view included: 64 uploads); Parse 5.36 ns (0)
+View, unwatched (hashed once a frame), 16 textures: 21.24 ns a call (first frame view included: 16 uploads); Parse 5.44 ns (0)
+View, unwatched (hashed once a frame), 64 textures: 45.00 ns a call (first frame view included: 64 uploads); Parse 5.52 ns (0)
+256x256 k_8_8_8_8 rewritten a frame: View 2147.7 us (hash 16.8, load 90.6, staging 8.4; the rest the copy submitted and waited for), 301 uploads
+== any360-gpufn-texcache run 1
+View, watched, 16 textures: 12.12 ns a call (first frame view included: 16 uploads); Parse 6.00 ns (0)
+View, watched, 64 textures: 13.48 ns a call (first frame view included: 64 uploads); Parse 5.96 ns (0)
+View, unwatched (hashed once a frame), 16 textures: 16.64 ns a call (first frame view included: 16 uploads); Parse 6.04 ns (0)
+View, unwatched (hashed once a frame), 64 textures: 30.96 ns a call (first frame view included: 64 uploads); Parse 5.88 ns (0)
+256x256 k_8_8_8_8 rewritten a frame: View 99.2 us (hash 6.2, load 21.1, staging 0.1; the rest the copy submitted and waited for), 301 uploads
+== any360-gpufn-texcache-base run 2
+View, watched, 16 textures: 13.24 ns a call (first frame view included: 16 uploads); Parse 5.76 ns (0)
+View, watched, 64 textures: 14.56 ns a call (first frame view included: 64 uploads); Parse 6.32 ns (0)
+View, unwatched (hashed once a frame), 16 textures: 20.20 ns a call (first frame view included: 16 uploads); Parse 5.76 ns (0)
+View, unwatched (hashed once a frame), 64 textures: 45.20 ns a call (first frame view included: 64 uploads); Parse 5.64 ns (0)
+256x256 k_8_8_8_8 rewritten a frame: View 10052.6 us (hash 16.7, load 971.0, staging 8.5; the rest the copy submitted and waited for), 301 uploads
+== any360-gpufn-texcache run 2
+View, watched, 16 textures: 11.40 ns a call (first frame view included: 16 uploads); Parse 5.52 ns (0)
+View, watched, 64 textures: 12.84 ns a call (first frame view included: 64 uploads); Parse 5.76 ns (0)
+View, unwatched (hashed once a frame), 16 textures: 14.76 ns a call (first frame view included: 16 uploads); Parse 5.68 ns (0)
+View, unwatched (hashed once a frame), 64 textures: 31.24 ns a call (first frame view included: 64 uploads); Parse 6.16 ns (0)
+256x256 k_8_8_8_8 rewritten a frame: View 104.5 us (hash 6.1, load 20.8, staging 0.1; the rest the copy submitted and waited for), 301 uploads
+== any360-gpufn-texcache-base run 3
+View, watched, 16 textures: 14.08 ns a call (first frame view included: 16 uploads); Parse 5.28 ns (0)
+View, watched, 64 textures: 15.48 ns a call (first frame view included: 64 uploads); Parse 6.56 ns (0)
+View, unwatched (hashed once a frame), 16 textures: 21.52 ns a call (first frame view included: 16 uploads); Parse 6.16 ns (0)
+View, unwatched (hashed once a frame), 64 textures: 47.84 ns a call (first frame view included: 64 uploads); Parse 6.00 ns (0)
+256x256 k_8_8_8_8 rewritten a frame: View 12130.6 us (hash 16.7, load 87.8, staging 8.6; the rest the copy submitted and waited for), 301 uploads
+== any360-gpufn-texcache run 3
+View, watched, 16 textures: 12.08 ns a call (first frame view included: 16 uploads); Parse 6.32 ns (0)
+View, watched, 64 textures: 12.76 ns a call (first frame view included: 64 uploads); Parse 5.84 ns (0)
+View, unwatched (hashed once a frame), 16 textures: 15.64 ns a call (first frame view included: 16 uploads); Parse 6.04 ns (0)
+View, unwatched (hashed once a frame), 64 textures: 29.24 ns a call (first frame view included: 64 uploads); Parse 5.80 ns (0)
+256x256 k_8_8_8_8 rewritten a frame: View 98.4 us (hash 6.1, load 21.3, staging 0.1; the rest the copy submitted and waited for), 301 uploads

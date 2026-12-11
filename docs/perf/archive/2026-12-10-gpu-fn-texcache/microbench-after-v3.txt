@@ -1,0 +1,328 @@
+source hot in this core's cache:
+ city k_8_8_8_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                      262144 bytes  mean      8.80 us  best      8.00 us   29.79 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   262144 bytes  mean     16.25 us  best     15.70 us   16.13 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   262144 bytes  mean      8.56 us  best      8.30 us   30.61 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     262144 bytes  mean      8.29 us  best      8.10 us   31.64 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean      3.50 us  best      3.30 us   74.84 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      3.47 us  best      3.40 us   75.53 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      1.80 us  best      1.60 us  145.47 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    262144 bytes  mean      6.98 us  best      6.60 us   37.56 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    262144 bytes  mean      6.86 us  best      6.60 us   38.24 GB/s  0.00 allocs
+ city DXT1 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       32768 bytes  mean      1.05 us  best      1.00 us   31.10 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    32768 bytes  mean      1.73 us  best      1.60 us   18.89 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    32768 bytes  mean      1.03 us  best      0.90 us   31.70 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      32768 bytes  mean      1.04 us  best      0.70 us   31.42 GB/s  0.00 allocs
+  content hash                                    32768 bytes  mean      0.43 us  best      0.40 us   76.36 GB/s  0.00 allocs
+  floor: memcpy of the level                      32768 bytes  mean      0.45 us  best      0.40 us   73.22 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 32768 bytes  mean      0.18 us  best      0.10 us  184.92 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)     32768 bytes  mean      0.93 us  best      0.70 us   35.23 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)     32768 bytes  mean      1.15 us  best      0.90 us   28.40 GB/s  0.00 allocs
+ city DXT5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       65536 bytes  mean      1.77 us  best      1.60 us   37.01 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    65536 bytes  mean      3.48 us  best      3.30 us   18.84 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    65536 bytes  mean      2.05 us  best      1.70 us   32.00 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      65536 bytes  mean      2.04 us  best      1.80 us   32.10 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      1.42 us  best      0.80 us   46.28 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      1.02 us  best      0.90 us   64.35 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.59 us  best      0.40 us  111.74 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)     65536 bytes  mean      2.38 us  best      1.80 us   27.54 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)     65536 bytes  mean      2.09 us  best      1.70 us   31.32 GB/s  0.00 allocs
+ k_8_8_8_8 1024x1024 tiled 8in32
+  LoadLevel (untile + swap)                     4194304 bytes  mean    148.89 us  best    129.90 us   28.17 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging  4194304 bytes  mean    290.26 us  best    261.30 us   14.45 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging  4194304 bytes  mean    146.82 us  best    132.30 us   28.57 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging    4194304 bytes  mean    133.20 us  best    131.00 us   31.49 GB/s  0.00 allocs
+  content hash                                  4194304 bytes  mean     58.15 us  best     53.70 us   72.12 GB/s  0.00 allocs
+  floor: memcpy of the level                    4194304 bytes  mean    133.28 us  best    131.00 us   31.47 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               4194304 bytes  mean     34.19 us  best     31.20 us  122.68 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)   4194304 bytes  mean    169.89 us  best    144.20 us   24.69 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)   4194304 bytes  mean    172.63 us  best    149.40 us   24.30 GB/s  0.00 allocs
+ k_8_8_8_8 512x512 linear 8in32
+  LoadLevel (untile + swap)                     1048576 bytes  mean     31.84 us  best     29.80 us   32.93 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging  1048576 bytes  mean     65.42 us  best     62.70 us   16.03 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging  1048576 bytes  mean     33.18 us  best     32.60 us   31.60 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging    1048576 bytes  mean     32.96 us  best     32.50 us   31.82 GB/s  0.00 allocs
+  content hash                                  1048576 bytes  mean     15.51 us  best     13.70 us   67.61 GB/s  0.00 allocs
+  floor: memcpy of the level                    1048576 bytes  mean     16.43 us  best     15.60 us   63.82 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               1048576 bytes  mean      7.42 us  best      7.00 us  141.25 GB/s  0.00 allocs
+ k_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                       65536 bytes  mean      6.22 us  best      5.50 us   10.54 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    65536 bytes  mean      8.00 us  best      7.60 us    8.19 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    65536 bytes  mean      6.16 us  best      5.70 us   10.64 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      65536 bytes  mean      2.04 us  best      1.90 us   32.16 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      0.93 us  best      0.90 us   70.64 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.87 us  best      0.80 us   75.04 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.46 us  best      0.40 us  143.75 GB/s  0.00 allocs
+ k_5_6_5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      131072 bytes  mean     10.85 us  best     10.30 us   12.09 GB/s  0.00 allocs
+  content hash                                   131072 bytes  mean      1.81 us  best      1.60 us   72.60 GB/s  0.00 allocs
+  floor: memcpy of the level                     131072 bytes  mean      1.75 us  best      1.70 us   74.95 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                131072 bytes  mean      0.86 us  best      0.80 us  152.36 GB/s  0.00 allocs
+ k_16_16_16_16_FLOAT 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      524288 bytes  mean     16.04 us  best     13.50 us   32.68 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   524288 bytes  mean     30.84 us  best     29.70 us   17.00 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   524288 bytes  mean     16.71 us  best     16.30 us   31.38 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     524288 bytes  mean     16.61 us  best     16.20 us   31.57 GB/s  0.00 allocs
+  content hash                                   524288 bytes  mean      6.80 us  best      6.50 us   77.11 GB/s  0.00 allocs
+  floor: memcpy of the level                     524288 bytes  mean      8.11 us  best      7.60 us   64.67 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                524288 bytes  mean      3.54 us  best      3.30 us  147.95 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    524288 bytes  mean     15.93 us  best     15.10 us   32.92 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    524288 bytes  mean     15.26 us  best     14.70 us   34.35 GB/s  0.00 allocs
+ DXN 512x512 tiled 8in16
+  LoadLevel (untile + swap)                      262144 bytes  mean      6.25 us  best      5.80 us   41.92 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   262144 bytes  mean     14.18 us  best     13.40 us   18.49 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   262144 bytes  mean      8.48 us  best      8.20 us   30.89 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     262144 bytes  mean      8.25 us  best      7.90 us   31.77 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean      3.20 us  best      3.00 us   81.93 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      3.53 us  best      3.40 us   74.26 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      1.80 us  best      1.60 us  146.03 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    262144 bytes  mean      7.42 us  best      7.00 us   35.34 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    262144 bytes  mean      6.90 us  best      6.40 us   38.01 GB/s  0.00 allocs
+source just written by another thread:
+ city k_8_8_8_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                      262144 bytes  mean      9.45 us  best      9.10 us   27.73 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   262144 bytes  mean     17.37 us  best     17.10 us   15.09 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   262144 bytes  mean      8.98 us  best      8.70 us   29.21 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     262144 bytes  mean      7.89 us  best      7.80 us   33.20 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean      3.45 us  best      3.40 us   75.98 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      3.45 us  best      3.40 us   75.91 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      1.79 us  best      1.70 us  146.64 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    262144 bytes  mean      7.50 us  best      7.10 us   34.94 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    262144 bytes  mean      7.11 us  best      6.80 us   36.88 GB/s  0.00 allocs
+ city DXT1 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       32768 bytes  mean      1.17 us  best      1.10 us   28.12 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    32768 bytes  mean      1.82 us  best      1.80 us   18.04 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    32768 bytes  mean      1.21 us  best      1.10 us   26.99 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      32768 bytes  mean      0.70 us  best      0.60 us   47.10 GB/s  0.00 allocs
+  content hash                                    32768 bytes  mean      0.58 us  best      0.50 us   56.79 GB/s  0.00 allocs
+  floor: memcpy of the level                      32768 bytes  mean      0.48 us  best      0.40 us   68.70 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 32768 bytes  mean      0.40 us  best      0.30 us   82.19 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)     32768 bytes  mean      0.88 us  best      0.80 us   37.11 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)     32768 bytes  mean      0.87 us  best      0.80 us   37.84 GB/s  0.00 allocs
+ city DXT5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       65536 bytes  mean      1.90 us  best      1.80 us   34.57 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    65536 bytes  mean      3.54 us  best      3.50 us   18.53 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    65536 bytes  mean      1.81 us  best      1.70 us   36.22 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      65536 bytes  mean      1.71 us  best      1.60 us   38.42 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      0.91 us  best      0.90 us   71.94 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.87 us  best      0.80 us   75.39 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.49 us  best      0.40 us  133.38 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)     65536 bytes  mean      1.99 us  best      1.80 us   32.92 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)     65536 bytes  mean      1.75 us  best      1.60 us   37.39 GB/s  0.00 allocs
+ k_8_8_8_8 1024x1024 tiled 8in32
+  LoadLevel (untile + swap)                     4194304 bytes  mean    163.84 us  best    158.20 us   25.60 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging  4194304 bytes  mean    280.95 us  best    266.20 us   14.93 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging  4194304 bytes  mean    137.62 us  best    134.30 us   30.48 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging    4194304 bytes  mean    132.37 us  best    131.10 us   31.69 GB/s  0.00 allocs
+  content hash                                  4194304 bytes  mean     53.98 us  best     52.00 us   77.70 GB/s  0.00 allocs
+  floor: memcpy of the level                    4194304 bytes  mean    132.38 us  best    131.10 us   31.68 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               4194304 bytes  mean     34.02 us  best     31.70 us  123.29 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)   4194304 bytes  mean    156.46 us  best    147.20 us   26.81 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)   4194304 bytes  mean    166.31 us  best    128.40 us   25.22 GB/s  0.00 allocs
+ k_8_8_8_8 512x512 linear 8in32
+  LoadLevel (untile + swap)                     1048576 bytes  mean     32.41 us  best     31.20 us   32.36 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging  1048576 bytes  mean     66.03 us  best     64.00 us   15.88 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging  1048576 bytes  mean     33.51 us  best     32.70 us   31.29 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging    1048576 bytes  mean     33.01 us  best     32.60 us   31.77 GB/s  0.00 allocs
+  content hash                                  1048576 bytes  mean     15.56 us  best     14.00 us   67.37 GB/s  0.00 allocs
+  floor: memcpy of the level                    1048576 bytes  mean     16.29 us  best     15.90 us   64.37 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               1048576 bytes  mean     10.47 us  best      9.90 us  100.15 GB/s  0.00 allocs
+ k_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                       65536 bytes  mean      7.03 us  best      6.90 us    9.32 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    65536 bytes  mean      8.75 us  best      8.60 us    7.49 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    65536 bytes  mean      7.05 us  best      6.90 us    9.29 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      65536 bytes  mean      1.71 us  best      1.60 us   38.36 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      1.04 us  best      1.00 us   63.02 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.89 us  best      0.80 us   73.64 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.53 us  best      0.50 us  124.67 GB/s  0.00 allocs
+ k_5_6_5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      131072 bytes  mean     11.96 us  best     11.60 us   10.96 GB/s  0.00 allocs
+  content hash                                   131072 bytes  mean      1.96 us  best      1.90 us   66.81 GB/s  0.00 allocs
+  floor: memcpy of the level                     131072 bytes  mean      1.73 us  best      1.70 us   75.81 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                131072 bytes  mean      0.95 us  best      0.90 us  137.87 GB/s  0.00 allocs
+ k_16_16_16_16_FLOAT 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      524288 bytes  mean     16.59 us  best     15.90 us   31.60 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   524288 bytes  mean     32.67 us  best     31.90 us   16.05 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   524288 bytes  mean     16.58 us  best     16.20 us   31.62 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     524288 bytes  mean     16.37 us  best     16.00 us   32.02 GB/s  0.00 allocs
+  content hash                                   524288 bytes  mean      8.21 us  best      7.00 us   63.87 GB/s  0.00 allocs
+  floor: memcpy of the level                     524288 bytes  mean      8.12 us  best      7.70 us   64.53 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                524288 bytes  mean      3.60 us  best      3.50 us  145.57 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    524288 bytes  mean     16.36 us  best     15.80 us   32.04 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    524288 bytes  mean     16.23 us  best     14.80 us   32.31 GB/s  0.00 allocs
+ DXN 512x512 tiled 8in16
+  LoadLevel (untile + swap)                      262144 bytes  mean      6.89 us  best      6.50 us   38.04 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   262144 bytes  mean     14.68 us  best     14.30 us   17.86 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   262144 bytes  mean      8.45 us  best      8.30 us   31.03 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     262144 bytes  mean      7.88 us  best      7.80 us   33.26 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean      3.38 us  best      3.20 us   77.52 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      3.49 us  best      3.40 us   75.17 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      1.79 us  best      1.70 us  146.34 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    262144 bytes  mean      8.21 us  best      7.80 us   31.93 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    262144 bytes  mean      8.20 us  best      7.80 us   31.99 GB/s  0.00 allocs
+source hot in this core's cache:
+ city k_8_8_8_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                      262144 bytes  mean      8.55 us  best      7.80 us   30.67 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   262144 bytes  mean     16.00 us  best     15.50 us   16.39 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   262144 bytes  mean      8.35 us  best      8.00 us   31.40 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     262144 bytes  mean      8.31 us  best      8.00 us   31.55 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean      3.97 us  best      3.20 us   66.00 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      3.87 us  best      3.40 us   67.73 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      2.11 us  best      1.70 us  124.23 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    262144 bytes  mean      6.99 us  best      6.40 us   37.53 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    262144 bytes  mean      7.25 us  best      7.00 us   36.18 GB/s  0.00 allocs
+ city DXT1 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       32768 bytes  mean      1.05 us  best      1.00 us   31.07 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    32768 bytes  mean      1.67 us  best      1.60 us   19.64 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    32768 bytes  mean      1.05 us  best      0.90 us   31.24 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      32768 bytes  mean      1.03 us  best      0.80 us   31.83 GB/s  0.00 allocs
+  content hash                                    32768 bytes  mean      0.41 us  best      0.40 us   79.71 GB/s  0.00 allocs
+  floor: memcpy of the level                      32768 bytes  mean      0.45 us  best      0.40 us   73.26 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 32768 bytes  mean      0.16 us  best      0.10 us  202.15 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)     32768 bytes  mean      0.96 us  best      0.80 us   34.01 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)     32768 bytes  mean      0.84 us  best      0.80 us   38.92 GB/s  0.00 allocs
+ city DXT5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       65536 bytes  mean      1.86 us  best      1.70 us   35.31 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    65536 bytes  mean      3.41 us  best      3.30 us   19.21 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    65536 bytes  mean      2.10 us  best      1.90 us   31.26 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      65536 bytes  mean      2.07 us  best      1.90 us   31.61 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      0.82 us  best      0.80 us   80.21 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.94 us  best      0.80 us   70.04 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.44 us  best      0.40 us  148.68 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)     65536 bytes  mean      1.60 us  best      1.50 us   40.89 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)     65536 bytes  mean      1.91 us  best      1.70 us   34.27 GB/s  0.00 allocs
+ k_8_8_8_8 1024x1024 tiled 8in32
+  LoadLevel (untile + swap)                     4194304 bytes  mean    139.34 us  best    126.40 us   30.10 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging  4194304 bytes  mean    280.12 us  best    258.90 us   14.97 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging  4194304 bytes  mean    164.36 us  best    133.20 us   25.52 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging    4194304 bytes  mean    139.45 us  best    131.20 us   30.08 GB/s  0.00 allocs
+  content hash                                  4194304 bytes  mean     69.30 us  best     54.40 us   60.53 GB/s  0.00 allocs
+  floor: memcpy of the level                    4194304 bytes  mean    134.34 us  best    131.30 us   31.22 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               4194304 bytes  mean     33.97 us  best     31.60 us  123.48 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)   4194304 bytes  mean    160.28 us  best    145.40 us   26.17 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)   4194304 bytes  mean    171.32 us  best    133.30 us   24.48 GB/s  0.00 allocs
+ k_8_8_8_8 512x512 linear 8in32
+  LoadLevel (untile + swap)                     1048576 bytes  mean     34.30 us  best     29.90 us   30.57 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging  1048576 bytes  mean     69.67 us  best     62.80 us   15.05 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging  1048576 bytes  mean     35.22 us  best     32.70 us   29.77 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging    1048576 bytes  mean     33.96 us  best     32.60 us   30.87 GB/s  0.00 allocs
+  content hash                                  1048576 bytes  mean     15.25 us  best     13.70 us   68.76 GB/s  0.00 allocs
+  floor: memcpy of the level                    1048576 bytes  mean     17.29 us  best     15.90 us   60.65 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               1048576 bytes  mean      8.22 us  best      7.70 us  127.52 GB/s  0.00 allocs
+ k_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                       65536 bytes  mean      5.63 us  best      5.40 us   11.64 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    65536 bytes  mean      7.52 us  best      7.20 us    8.71 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    65536 bytes  mean      5.96 us  best      5.60 us   11.00 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      65536 bytes  mean      2.13 us  best      1.80 us   30.76 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      0.90 us  best      0.80 us   72.58 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.95 us  best      0.80 us   69.07 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.54 us  best      0.40 us  122.41 GB/s  0.00 allocs
+ k_5_6_5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      131072 bytes  mean     11.95 us  best     10.40 us   10.97 GB/s  0.00 allocs
+  content hash                                   131072 bytes  mean      1.82 us  best      1.60 us   71.85 GB/s  0.00 allocs
+  floor: memcpy of the level                     131072 bytes  mean      1.93 us  best      1.70 us   67.75 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                131072 bytes  mean      0.90 us  best      0.80 us  145.91 GB/s  0.00 allocs
+ k_16_16_16_16_FLOAT 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      524288 bytes  mean     17.27 us  best     13.30 us   30.36 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   524288 bytes  mean     32.99 us  best     29.70 us   15.89 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   524288 bytes  mean     16.64 us  best     16.20 us   31.52 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     524288 bytes  mean     17.00 us  best     16.30 us   30.83 GB/s  0.00 allocs
+  content hash                                   524288 bytes  mean      8.63 us  best      6.00 us   60.78 GB/s  0.00 allocs
+  floor: memcpy of the level                     524288 bytes  mean      8.75 us  best      7.40 us   59.94 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                524288 bytes  mean      4.19 us  best      3.60 us  125.23 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    524288 bytes  mean     16.45 us  best     14.90 us   31.87 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    524288 bytes  mean     15.63 us  best     14.20 us   33.53 GB/s  0.00 allocs
+ DXN 512x512 tiled 8in16
+  LoadLevel (untile + swap)                      262144 bytes  mean      6.20 us  best      5.70 us   42.31 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   262144 bytes  mean     14.07 us  best     13.30 us   18.63 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   262144 bytes  mean      8.47 us  best      8.00 us   30.95 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     262144 bytes  mean      8.31 us  best      7.90 us   31.54 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean      3.27 us  best      3.00 us   80.29 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      3.59 us  best      3.40 us   72.94 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      1.83 us  best      1.70 us  143.42 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    262144 bytes  mean      8.51 us  best      6.80 us   30.81 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    262144 bytes  mean      8.87 us  best      7.60 us   29.55 GB/s  0.00 allocs
+source just written by another thread:
+ city k_8_8_8_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                      262144 bytes  mean     13.76 us  best     12.00 us   19.05 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   262144 bytes  mean     21.98 us  best     20.20 us   11.93 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   262144 bytes  mean     11.21 us  best      7.90 us   23.38 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     262144 bytes  mean      8.08 us  best      7.80 us   32.43 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean      5.37 us  best      3.50 us   48.84 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      4.82 us  best      4.40 us   54.36 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      2.58 us  best      1.70 us  101.46 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    262144 bytes  mean      7.64 us  best      7.40 us   34.33 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    262144 bytes  mean      7.29 us  best      7.10 us   35.98 GB/s  0.00 allocs
+ city DXT1 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       32768 bytes  mean      1.17 us  best      1.10 us   27.96 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    32768 bytes  mean      1.83 us  best      1.80 us   17.92 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    32768 bytes  mean      1.17 us  best      1.10 us   27.92 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      32768 bytes  mean      0.70 us  best      0.60 us   46.66 GB/s  0.00 allocs
+  content hash                                    32768 bytes  mean      0.60 us  best      0.50 us   54.73 GB/s  0.00 allocs
+  floor: memcpy of the level                      32768 bytes  mean      0.47 us  best      0.40 us   69.03 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 32768 bytes  mean      0.41 us  best      0.30 us   80.25 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)     32768 bytes  mean      0.91 us  best      0.90 us   35.93 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)     32768 bytes  mean      0.89 us  best      0.80 us   36.68 GB/s  0.00 allocs
+ city DXT5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                       65536 bytes  mean      3.37 us  best      2.60 us   19.42 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    65536 bytes  mean      5.46 us  best      4.20 us   12.01 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    65536 bytes  mean      2.14 us  best      1.90 us   30.64 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      65536 bytes  mean      1.71 us  best      1.60 us   38.27 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      1.03 us  best      0.90 us   63.75 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      1.18 us  best      1.10 us   55.60 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.83 us  best      0.70 us   79.09 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)     65536 bytes  mean      2.10 us  best      1.90 us   31.26 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)     65536 bytes  mean      1.91 us  best      1.80 us   34.38 GB/s  0.00 allocs
+ k_8_8_8_8 1024x1024 tiled 8in32
+  LoadLevel (untile + swap)                     4194304 bytes  mean    155.41 us  best    132.50 us   26.99 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging  4194304 bytes  mean    296.28 us  best    265.50 us   14.16 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging  4194304 bytes  mean    166.68 us  best    134.60 us   25.16 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging    4194304 bytes  mean    136.32 us  best    131.90 us   30.77 GB/s  0.00 allocs
+  content hash                                  4194304 bytes  mean     55.65 us  best     51.50 us   75.38 GB/s  0.00 allocs
+  floor: memcpy of the level                    4194304 bytes  mean    137.36 us  best    131.90 us   30.54 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               4194304 bytes  mean     34.56 us  best     31.60 us  121.36 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)   4194304 bytes  mean    164.51 us  best    150.40 us   25.50 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)   4194304 bytes  mean    175.46 us  best    148.10 us   23.90 GB/s  0.00 allocs
+ k_8_8_8_8 512x512 linear 8in32
+  LoadLevel (untile + swap)                     1048576 bytes  mean     34.29 us  best     30.00 us   30.58 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging  1048576 bytes  mean     65.44 us  best     63.60 us   16.02 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging  1048576 bytes  mean     33.93 us  best     33.00 us   30.90 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging    1048576 bytes  mean     33.77 us  best     32.80 us   31.05 GB/s  0.00 allocs
+  content hash                                  1048576 bytes  mean     15.17 us  best     14.40 us   69.11 GB/s  0.00 allocs
+  floor: memcpy of the level                    1048576 bytes  mean     16.43 us  best     15.90 us   63.81 GB/s  0.00 allocs
+  floor: read of the level (AVX2)               1048576 bytes  mean     10.39 us  best      9.30 us  100.96 GB/s  0.00 allocs
+ k_8 256x256 tiled 8in32
+  LoadLevel (untile + swap)                       65536 bytes  mean      7.07 us  best      6.90 us    9.27 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging    65536 bytes  mean      8.80 us  best      8.70 us    7.44 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging    65536 bytes  mean      7.14 us  best      7.00 us    9.18 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging      65536 bytes  mean      1.77 us  best      1.60 us   36.99 GB/s  0.00 allocs
+  content hash                                    65536 bytes  mean      0.95 us  best      0.90 us   68.82 GB/s  0.00 allocs
+  floor: memcpy of the level                      65536 bytes  mean      0.89 us  best      0.80 us   73.97 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                 65536 bytes  mean      0.53 us  best      0.50 us  124.75 GB/s  0.00 allocs
+ k_5_6_5 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      131072 bytes  mean     12.20 us  best     11.20 us   10.74 GB/s  0.00 allocs
+  content hash                                   131072 bytes  mean      2.05 us  best      1.90 us   63.88 GB/s  0.00 allocs
+  floor: memcpy of the level                     131072 bytes  mean      2.27 us  best      2.10 us   57.83 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                131072 bytes  mean      1.51 us  best      1.40 us   86.99 GB/s  0.00 allocs
+ k_16_16_16_16_FLOAT 256x256 tiled 8in16
+  LoadLevel (untile + swap)                      524288 bytes  mean     16.69 us  best     15.20 us   31.41 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   524288 bytes  mean     38.07 us  best     32.90 us   13.77 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   524288 bytes  mean     16.77 us  best     16.10 us   31.26 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     524288 bytes  mean     16.41 us  best     16.10 us   31.95 GB/s  0.00 allocs
+  content hash                                   524288 bytes  mean      7.04 us  best      6.70 us   74.52 GB/s  0.00 allocs
+  floor: memcpy of the level                     524288 bytes  mean      8.32 us  best      7.50 us   63.03 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                524288 bytes  mean      3.55 us  best      3.40 us  147.67 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    524288 bytes  mean     16.34 us  best     15.80 us   32.09 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    524288 bytes  mean     15.75 us  best     15.50 us   33.29 GB/s  0.00 allocs
+ DXN 512x512 tiled 8in16
+  LoadLevel (untile + swap)                      262144 bytes  mean      7.45 us  best      6.50 us   35.20 GB/s  0.00 allocs
+  old upload: LoadLevel, memcpy into WC staging   262144 bytes  mean     16.18 us  best     15.10 us   16.20 GB/s  0.00 allocs
+  new upload: untiled straight into WC staging   262144 bytes  mean      8.32 us  best      7.90 us   31.52 GB/s  0.00 allocs
+  floor: memcpy of the level into WC staging     262144 bytes  mean      8.17 us  best      7.80 us   32.08 GB/s  0.00 allocs
+  content hash                                   262144 bytes  mean      6.35 us  best      3.80 us   41.27 GB/s  0.00 allocs
+  floor: memcpy of the level                     262144 bytes  mean      5.01 us  best      4.40 us   52.30 GB/s  0.00 allocs
+  floor: read of the level (AVX2)                262144 bytes  mean      2.83 us  best      2.70 us   92.77 GB/s  0.00 allocs
+  floor: gather, addresses known (dest order)    262144 bytes  mean      8.51 us  best      7.10 us   30.80 GB/s  0.00 allocs
+  floor: scatter, addresses known (src order)    262144 bytes  mean      7.24 us  best      6.40 us   36.19 GB/s  0.00 allocs
