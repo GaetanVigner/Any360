@@ -114,12 +114,6 @@ void Xam::Complete(Guest g, uint32_t overlapped, uint32_t result, uint32_t lengt
   if (event) Objects().NtSetEvent(g, event, 0);
 }
 
-uint32_t Xam::Finish(Guest g, uint32_t overlapped, uint32_t result, uint32_t length, bool hresult) {
-  if (!overlapped) return result;
-  Complete(g, overlapped, result, length, hresult);
-  return kErrorIoPending;
-}
-
 // --- messages and notifications ------------------------------------------------------------------------------------
 
 uint32_t Xam::MsgStartIORequest(Guest g, uint32_t, uint32_t, uint32_t overlapped, uint32_t, uint32_t) {
@@ -698,12 +692,6 @@ uint32_t Xam::UserGetSigninInfo(Guest g, uint32_t user, uint32_t, uint32_t info)
   g.Store64(info, title_.xuid);
   g.Store32(info + 12, 1);
   std::memcpy(g.host(info + 24), title_.gamertag.data(), std::min<size_t>(15, title_.gamertag.size()));
-  return kErrorSuccess;
-}
-
-uint32_t Xam::UserCheckPrivilege(Guest g, uint32_t user, uint32_t, uint32_t out) {
-  if (user != 0xFF && user != 0) return kErrorNoSuchUser;
-  if (out) g.Store32(out, 1);
   return kErrorSuccess;
 }
 
@@ -1507,10 +1495,6 @@ uint32_t Xam::ContentGetLicenseMask(Guest g, uint32_t mask_ptr, uint32_t overlap
   if (!mask_ptr) return Finish(g, overlapped, kErrorInvalidParameter);
   g.Store32(mask_ptr, title_.license_mask);
   return Finish(g, overlapped, kErrorSuccess);
-}
-
-uint32_t Xam::ContentGetDeviceState(Guest g, uint32_t device_id, uint32_t overlapped) {
-  return Finish(g, overlapped, device_id <= 1 ? kErrorSuccess : kErrorDeviceNotConnected);
 }
 
 // --- controllers --------------------------------------------------------------------------------------------------

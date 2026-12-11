@@ -80,7 +80,11 @@ class Xam {
   // takes any other extended error of an empty content enumeration for content that changed, and stops.
   void Complete(Guest g, uint32_t overlapped, uint32_t result, uint32_t length = 0, bool hresult = false);
   // A result returned directly, or through the overlapped structure (then ERROR_IO_PENDING).
-  uint32_t Finish(Guest g, uint32_t overlapped, uint32_t result, uint32_t length = 0, bool hresult = false);
+  uint32_t Finish(Guest g, uint32_t overlapped, uint32_t result, uint32_t length = 0, bool hresult = false) {
+    if (!overlapped) return result;
+    Complete(g, overlapped, result, length, hresult);
+    return kErrorIoPending;
+  }
   void Notify(uint32_t id, uint32_t param);
 
   // Messages and notifications.
@@ -102,7 +106,11 @@ class Xam {
   uint32_t UserGetXUID(Guest g, uint32_t user, uint32_t type_mask, uint32_t xuid_ptr);
   uint32_t UserGetName(Guest g, uint32_t user, uint32_t buffer, uint32_t length);
   uint32_t UserGetSigninInfo(Guest g, uint32_t user, uint32_t flags, uint32_t info);
-  uint32_t UserCheckPrivilege(Guest g, uint32_t user, uint32_t mask, uint32_t out);
+  uint32_t UserCheckPrivilege(Guest g, uint32_t user, uint32_t, uint32_t out) {
+    if (user != 0xFF && user != 0) return kErrorNoSuchUser;
+    if (out) g.Store32(out, 1);
+    return kErrorSuccess;
+  }
   uint32_t UserReadProfileSettings(Guest g, uint32_t title_id, uint32_t user, uint32_t xuid_count, uint32_t xuids,
                                    uint32_t setting_count, uint32_t setting_ids, uint32_t size_ptr, uint32_t buffer, uint32_t overlapped);
   uint32_t UserWriteProfileSettings(Guest g, uint32_t title_id, uint32_t user, uint32_t setting_count, uint32_t settings,
@@ -340,7 +348,9 @@ class Xam {
   uint32_t ContentDelete(Guest g, uint32_t user, uint32_t content_data, uint32_t overlapped);
   uint32_t ContentCreateEnumerator(Guest g, uint32_t user, uint32_t device_id, uint32_t content_type, uint32_t flags, uint32_t per_call,
                                    uint32_t size_ptr, uint32_t handle_out);
-  uint32_t ContentGetDeviceState(Guest g, uint32_t device_id, uint32_t overlapped);
+  uint32_t ContentGetDeviceState(Guest g, uint32_t device_id, uint32_t overlapped) {
+    return Finish(g, overlapped, device_id <= 1 ? kErrorSuccess : kErrorDeviceNotConnected);
+  }
   // XamContentAggregateCreateEnumerator: the packages of a type on the hard drive (device 0 or 1) as
   // XCONTENT_AGGREGATE_DATA, one per call, with the local profile's XUID and the title's id; E_INVALIDARG otherwise.
   uint32_t ContentAggregateCreateEnumerator(Guest g, uint32_t device_id, uint32_t content_type, uint32_t handle_out);
