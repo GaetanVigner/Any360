@@ -1,23 +1,24 @@
-# Async GPU queues (dedicated transfer and async compute): where a second queue can and cannot pay (2026-12-11)
+# Async GPU queues (dedicated transfer and async compute): closed, no gain to take (2026-12-11)
 
 Workstream 2 of the modern-hardware pass: move texture uploads and conversions, write-backs to guest memory and
 resolves off the single graphics queue (`layer/gfx/src/vulkan/device.cpp`) onto a transfer queue and an async compute
 queue with timeline semaphores, keeping one queue where a device has no other. This archive holds the analysis
-(queue families, dependencies, bounds from archived benches); no code was changed and nothing was built or run on a
-GPU for it.
+(queue families, dependencies, bounds from archived benches) and one measurement on lane B (section 4); no code was
+changed.
 
 Result:
 - **Transfer queue: closed.** The only work that may leave the graphics queue for it (texture uploads) is <= 0.3% of
   the Radeon's GPU-bound frame, 0 on NVIDIA (CPU-bound), and the N100 has one queue.
-- **Async compute for resolves: open, not bounded to zero.** In bench v2's city, the frame's main resolve could run
-  beside the next frame's minimap pass; the ceiling is up to ~14% of the Radeon frame, 0 on NVIDIA and on the N100.
-  Taking it needs resolves rewritten as compute (they are blits today), queue family ownership transfers of the
-  EDRAM surfaces each way, and a semaphore pair per resolve. Not started: a decision for the owner (end of file).
+- **Async compute for resolves: closed.** In bench v2's city, the frame's main resolve (0.94 ms on the Radeon) could
+  only run beside the next frame's minimap pass, measured at 0.079 ms a frame: a ceiling of ~0.08-0.15 ms (1.3-2.5%
+  of the frame), 0 on NVIDIA and on the N100, behind a compute rewrite of the blit resolves, queue family ownership
+  transfers of the EDRAM surfaces each way and a semaphore pair per resolve.
 
 Read on the merged tree of origin/main a7aa8445 with the in-flight gfx branches (present-mode, gpu-fn-writeback,
 gpu-fn-texcache, gpu-fn-submit, gpu-fn-rthread-v2, gpu-fn-packets, gpu-functions, gfx-index-timing,
 small-gpu-profile, gfx-memexport-log; `wip/depth-host-res`, 264 commits behind main, left out). None of those
-branches changes the queue layout or which work runs where. The tree was read, not built.
+branches changes the queue layout or which work runs where. The lane B measurement was built from that tree
+(Any360 0.1.710, 10b3e247) with a measurement-only patch (section 4).
 
 ## 1. What each target exposes
 
@@ -68,7 +69,7 @@ kind from the same runs.
   are not on a CPU wait; their GPU cost is the per-dispatch render pass end and `ALL_COMMANDS` barrier, which a
   narrower barrier on the same queue addresses without 125 cross-queue syncs a frame.
 
-## 4. Resolves on async compute: the open part
+## 4. Resolves on async compute: measured on lane B
 
 Bench city's frame (bench/src/city.cpp): the minimap pass (512 draws into a 256x256 target at EDRAM tile 1440, depth
 at tile 720) and its resolve; then the main view (colour tile 0, depth tile 720), the minimap sampled by one billboard
@@ -78,8 +79,14 @@ among its draws; then the front resolve of the main view with a clear of colour 
 - Front resolve (most of the 0.884 ms on B): the next frame's minimap pass writes another colour surface and needs only
   the depth clear; with the colour read on a compute queue and the clears on the graphics queue, that whole pass can
   run beside it. The next main pass waits for it (its colour clear comes after the read).
-- Ceiling on B city: min(front resolve, next minimap pass) + minimap resolve, at most 0.884 ms, ~15% of 5.84 ms.
-  Neither pass is timed alone in the archives.
+- Ceiling on B city: min(front resolve, next minimap pass) + minimap resolve.
+- Measured (`laneB-city-pass-timing/`): `ANY360_DRAW_TIMING=1` with each draw's key XORed with its colour target's
+  EDRAM tile (`timing-by-target.patch`, not part of Any360), bench v2 city, `--scale 2`, 2000 frames, Radeon, cores
+  0x5000. The minimap pass (tile 1440, key 13b40dca922a14a5 = 16140dca922a14a5 ^ 0x05A0 << 48): **0.079 ms a frame**
+  (667 draws); the main view's box draws 4.027 ms (1802 draws) and two 6-index draws 0.832 ms; resolves 0.938 ms
+  (1.022 without the time stamps, `city-plain.txt`). The front resolve is 12x longer than the only work it could
+  run beside: the ceiling is ~0.08 ms plus the minimap resolve (256x256 x 2, a small share of 0.94 ms), 0.08-0.15 ms,
+  1.3-2.5% of the 6.0 ms frame, before the semaphores, ownership barriers and split batches it would cost.
 - Lane A: 0 (CPU-bound). N100: 0 (one queue). Deck: async compute shares its 8 CUs with the graphics queue.
 - In game (Crackdown city on B, docs/perf/archive/2026-12-09-small-gpu-city-profile): resolves 2.1, depth resolves
   1.3, texture copies 2.3 (~2.3 of it copies out of resolves: flat 45.2-49.2 ms over the replay's three passes on a
@@ -88,14 +95,12 @@ among its draws; then the front resolve of the main view with a clear of colour 
 - Cost: compute shaders for the blit cases (format conversion, scale, 1x2/2x2 averaging), release/acquire of the EDRAM
   surface between queue families at each resolve (or CONCURRENT images), a semaphore signal/wait pair per resolve,
   batches split at each, and the single-queue path kept for the N100 and A.
-- A cheaper measurement first would be the two passes' GPU times on B (`ANY360_DRAW_TIMING` by pixel shader), or a
-  same-queue test: the resolve as a compute dispatch with image-scoped barriers, to see whether the Radeon overlaps it
-  with the next pass on one queue already.
 
 ## 5. Status
 
-Transfer queue: closed with this archive. Async compute for resolves: a ceiling of up to ~15% of the Radeon's bench
-city frame, 0 on NVIDIA and the N100, behind a large change to the resolve path; left for the owner to decide on. The
+Closed. Transfer queue: <= 0.3-0.4% of the Radeon's frame, 0 on NVIDIA, no queue on the N100. Async compute for
+resolves: 1.3-2.5% of the Radeon's bench city frame at best, 0 on NVIDIA and the N100, for a large change to the
+resolve path and per-resolve cross-queue synchronization. A single graphics queue stays. The
 texture copies out of resolves (2.3 ms in game on B) are better removed than hidden: sampling more resolve outputs in
 place (the texture cache already samples a resolve of the exact size in place, `SetSourceView`), the texture cache
 owner's area.
