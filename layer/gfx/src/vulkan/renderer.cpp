@@ -2552,6 +2552,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
       }
     }
   }
+  static const bool probe_unsigned = std::getenv("ANY360_PROBE_UNSIGNED") != nullptr;
+  if (probe_unsigned && wants_ps && draw.pixel_shader) textures_unsigned = true;
   const uint64_t shader_key[4] = {draw.vertex_shader->hash, wants_ps ? draw.pixel_shader->hash : 0,
                                   uint64_t(regs[kSqProgramCntl]) << 32 | regs[kSqContextMisc],
                                   uint64_t(wants_ps) | uint64_t(rectangle_list) << 1 |
@@ -3221,8 +3223,11 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     auto& shaders = batch().shader_pairs;
     if (shaders.size() < 256 && std::find(shaders.begin(), shaders.end(), pair) == shaders.end()) shaders.push_back(pair);
   }
-  if (draw_timing_ && batch().timing_keys.size() < kDrawTimings) {
-    job.timing = kDrawTimings * current_ + uint32_t(batch().timing_keys.size());
+  // A time stamp written in a pass drawn as views takes one query a view (the first holds the time).
+  if (const uint32_t stamp_views = as_views ? uint32_t(std::popcount(ViewMask())) : 1u; draw_timing_ && batch().timing_used + stamp_views <= kDrawTimings) {
+    job.timing = kDrawTimings * current_ + batch().timing_used;
+    batch().timing_slots.push_back(batch().timing_used);
+    batch().timing_used += stamp_views;
     batch().timing_keys.push_back({draw.pixel_shader ? draw.pixel_shader->hash : 0, draw.vertex_shader->hash});
     batch().timing_indices.push_back(draw.index_count);
   }
@@ -4104,8 +4109,6 @@ VkCommandBuffer VulkanRenderer::Record() {
     }
     if (draw_timing_) {
       f.vkCmdResetQueryPool(b.cb, draw_timing_, kDrawTimings * uint32_t(&b - batches_.data()), kDrawTimings);
-      b.timing_keys.clear();
-      b.timing_indices.clear();
     }
     recorded_.valid = false;  // a new command buffer has no state
     recorded_.query = UINT32_MAX;
@@ -4913,15 +4916,15 @@ void VulkanRenderer::FinishBatch(Batch& b) {
           if (end > order[i].first) stats_.ns_gpu_kind[order[i].second] += uint64_t(double(end - order[i].first) * period);
         }
         // ANY360_DRAW_TIMING: each draw's interval, to the next time stamp of any kind, by its pixel shader.
-        const uint32_t draws = uint32_t(b.timing_keys.size());
-        std::vector<uint64_t> draw_stamps(draws);
+        const uint32_t draws = uint32_t(b.timing_keys.size()), used = b.timing_used;
+        std::vector<uint64_t> draw_stamps(used);
         if (draw_timing_ && draws &&
-            device_.fn().vkGetQueryPoolResults(device_.device(), draw_timing_, kDrawTimings * index, draws, draws * 8,
+            device_.fn().vkGetQueryPoolResults(device_.device(), draw_timing_, kDrawTimings * index, used, used * 8,
                                                draw_stamps.data(), 8, VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
           // (time, draw index or UINT32_MAX for a mark of other work)
           std::vector<std::pair<uint64_t, uint32_t>> line;
           line.reserve(draws + marks);
-          for (uint32_t i = 0; i < draws; ++i) line.push_back({draw_stamps[i], i});
+          for (uint32_t i = 0; i < draws; ++i) line.push_back({draw_stamps[b.timing_slots[i]], i});
           for (uint32_t i = 0; i < marks; ++i) {
             if (order[i].second != kGpuDraws) line.push_back({order[i].first, UINT32_MAX});
           }
@@ -4935,6 +4938,10 @@ void VulkanRenderer::FinishBatch(Batch& b) {
             ++st.draws;
             st.indices += b.timing_indices[line[i].second];
             if (end > line[i].first) st.ns += uint64_t(double(end - line[i].first) * period);
+            static const bool probe_log = std::getenv("ANY360_PROBE_DRAWLOG") != nullptr;
+            if (probe_log && end > line[i].first && double(end - line[i].first) * period > 100000.0)
+              std::fprintf(stderr, "probe draw %016llX %.1f us\n", (unsigned long long)b.timing_keys[line[i].second].first,
+                           double(end - line[i].first) * period / 1e3);
           }
         }
       }
@@ -4945,6 +4952,10 @@ void VulkanRenderer::FinishBatch(Batch& b) {
     }
   }
   ++stats_.gpu_batches;
+  b.timing_keys.clear();
+  b.timing_indices.clear();
+  b.timing_slots.clear();
+  b.timing_used = 0;
   FinishMemExportLogs(b);
   FinishWriteBacks(b);
   if (textures_) {

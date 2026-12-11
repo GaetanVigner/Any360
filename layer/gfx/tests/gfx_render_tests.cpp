@@ -4718,6 +4718,62 @@ int main(int argc, char** argv) {
     CHECK(failed == 0 && differ == 0 && untouched == 0 && depths > kSize && top[1] > kSize && draws[1] == 0);
     CHECK(!device.stencil_export() || draws[0] > 0);
   }
+  // ANY360_DRAW_TIMING: every draw timed once, by its pixel shader, with a time stamp of its own. Three draws at 1x,
+  // then two into a 2x surface drawn as views (a time stamp in a pass with two views takes two queries); the first
+  // draws are set up before the batch's command buffer begins. The validation run checks that no query is written
+  // twice without a reset.
+  {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
+    set_env("ANY360_DRAW_TIMING", "1");
+    vk::VulkanRenderer r2(device, g_memory, kMemory, 1);
+    CHECK(r2.Initialize());
+    set_env("ANY360_DRAW_TIMING", "");
+    CommandProcessor c(g_memory);
+    c.SetRenderer(&r2);
+    c.InitializeRingBuffer({}, kRing, 12);
+    Scene w{c};
+    const uint32_t plane = kVertices + 0x3000;
+    const float xs[4] = {-1, 1, -1, 1}, ys[4] = {-1, -1, 1, 1};
+    for (uint32_t i = 0; i < 4; ++i) {
+      const float v[4] = {xs[i], ys[i], 0.5f, 1};
+      for (uint32_t k = 0; k < 4; ++k) SetBig(plane + 16 * i + 4 * k, Bits(v[k]));
+    }
+    uint64_t timed = 0, untimed = 0;
+    for (int round = 0; round < 2; ++round) {
+      CHECK(r2.ClearDepthStencil({1024, kSize, 0, 1}, 1.0f, 0));
+      w.Defaults();
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(kRbColorMask, 0);
+      w.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);  // z_enable, z_write, ALWAYS
+      w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(kSize) / 2.0f), Bits(kSize / 2.0f),
+             Bits(1), Bits(0)});
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, plane | 3, 2u | 16u << 2});
+      w.Reg(0x2000, kSize);  // RB_SURFACE_INFO: pitch, 1x
+      for (int i = 0; i < 3; ++i) w.DrawAuto(kTriangleStrip, 4);
+      w.Reg(0x2000, kSize | 1u << 16);  // 2x MSAA
+      for (int i = 0; i < 2; ++i) w.DrawAuto(kTriangleStrip, 4);
+      w.Reg(0x2000, kSize);
+      w.Reg(kRbColorMask, 0xF);
+      w.Run();
+      r2.WaitIdle();
+    }
+    for (const auto& [hash, time] : r2.shader_times()) {
+      timed += time.draws;
+      untimed += time.ns == 0 ? time.draws : 0;
+    }
+    std::printf("gfx_render_tests: draw timing: %llu of %llu draws timed (%llu with no time), %llu failed\n",
+                (unsigned long long)timed, (unsigned long long)r2.stats().draws, (unsigned long long)untimed,
+                (unsigned long long)r2.stats().failed);
+    CHECK(r2.stats().failed == 0 && r2.stats().draws == 10 && timed == 10 && untimed == 0);
+  }
   // 2x MSAA sample positions. The console's sample 0 of a 2x pixel lies at (-0.25, +0.25) of a pixel from its centre
   // (window coordinates, y down), sample 1 at (+0.25, -0.25). A title that moves its 2x viewport by the sample's
   // offset sees, in that sample, what a 1x pass sees at the pixel's centre, to the bit: Mirror's Edge resolves the
