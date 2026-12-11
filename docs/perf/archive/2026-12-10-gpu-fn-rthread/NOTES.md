@@ -1,7 +1,7 @@
 # Renderer-thread hand-off: rows #3, #6, #8 of docs/perf/gpu-functions.md
 
 Before: Any360 0.1.628 (ede8ba5). After: main with gpu-fn-packets' dirty-word summary (596c476) and opt2's memexport
-skip (913e85c), which own the code changes for #8 and #3. This archive holds the naming, the limit proofs, the
+skip (65b5187), which own the code changes for #8 and #3. This archive holds the naming, the limit proofs, the
 ctest/micro-bench added with them, and the A/B data. Machine: Ryzen 7 7800X3D, RTX 5070 Ti (lane A), Radeon iGPU
 (lane B). Bench: `any360_bench --bench v2 --scale 2`, uncapped, variants alternating.
 
@@ -9,7 +9,7 @@ ctest/micro-bench added with them, and the A/B data. Machine: Ryzen 7 7800X3D, R
 
 - **#3 SRW lock release on the renderer thread**: `VulkanRenderer::LandMemExports` (renderer.cpp:6480 at ede8ba5),
   called from `Draw` (:3240) on every indexed draw: it took `done_mutex_` and scanned the in-flight batches for an
-  overlapping memexport range, also when no batch held any. Fixed by 913e85c (a counter of unlanded batches, read
+  overlapping memexport range, also when no batch held any. Fixed by 65b5187 (a counter of unlanded batches, read
   with one acquire load).
 - **#6 memmove on the renderer thread**: mostly `memcmp`/`memmove` inside `Draw` (constant compare at :3030, job
   push_back at :3520); the AsyncRenderer shadow copy is 0.5%. Handed to opt1 under row #1 (the Draw path).
@@ -33,7 +33,7 @@ ctest/micro-bench added with them, and the A/B data. Machine: Ryzen 7 7800X3D, R
 
 ## Results per function (city, lane A, in situ)
 
-| row | before (ede8ba5) | after (596c476 + 913e85c) | speedup | verdict |
+| row | before (ede8ba5) | after (596c476 + 65b5187) | speedup | verdict |
 |---|---|---|---|---|
 | #3 | SRW on the renderer thread 12.9% of 1.797 ms = 0.233 ms a frame (93 ns a draw) | 0.18% of 1.525 ms = 0.0027 ms (1.1 ns a draw) | 85x in situ; micro 6.6 ns lock+scan vs 0.124 ns acquire load = 53x | at limit |
 | #6 | 0.18-0.20 ms | moved to row #1 (opt1) | - | handed over |
@@ -56,7 +56,7 @@ included), 1.75x the floor. 100x of 48 ns would be 0.48 ns a draw, less than wri
 since the last draw" signal, offered to opt1 for row #1), not a faster hand-off.
 
 **#3.** A draw must know whether a pending memexport overlaps its inputs. With no batch holding memexports the minimum
-is one acquire load of a counter that only changes at Flush and completion: an L1 hit, 0.124 ns measured; 913e85c
+is one acquire load of a counter that only changes at Flush and completion: an L1 hit, 0.124 ns measured; 65b5187
 does exactly that. The remaining 0.18% of the thread (1.1 ns a draw) is at the profiler's resolution and includes the
 thread's other SRW users. With exports in flight the lock is taken, which correctness requires.
 
@@ -67,6 +67,6 @@ thread's other SRW users. With exports in flight the lock is taken, which correc
   +4 to +17% on every scene, every 10% low up; 1% lows up or flat (xma 0.958 at 1200 frames, 1.119 at 10 x 3000).
   Lane B reference (CPU 0xC000) flat except exports +7.6%. Small profile (0x5000) flat, exports +4-7%, 1% lows
   noisy both ways at 1200 frames. Screenshots byte-identical on all 13 scenes; checks pass except exports-stream on
-  both variants (its expected file is 12 frames). These gains belong to 596c476/913e85c, measured by their owners.
+  both variants (its expected file is 12 frames). These gains belong to 596c476/65b5187, measured by their owners.
 - `rewrite-vs-owners/`: the dropped SendRegisters rewrite vs main with the two owner commits (lane A, 5 x 3000
   frames, screenshots identical on all 13 scenes).
