@@ -1,0 +1,227 @@
+Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
+Any360: 82.3 FPS; per frame: 2638 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 1007.7 host allocations (415824 bytes); ms: draws 1.84 (textures 0.12, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.47), resolves 0.05, swaps 0.00; command processor 0.64, GPU 7.73; CPU 127% of a core, 64% of the 2 allowed (mask 0x5000); GPU 71% (system), 64% (batches)
+Any360: 82.3 FPS with the diagnostics off (bench); frame times: median 11.81 ms (84.7 FPS), 10% low 74.5 FPS, 1% low 42.7 FPS; slowest frame 34.4 ms, 14 over 16.7 ms; 1194 MB private; CPU 127% of a core, 64% of the 2 allowed (mask 0x5000); GPU 71% (system), 64% (batches)
+Any360 bench: batches: 822, submit to completion 8.85 ms on average; swapchain made 0 times
+any360_bench.exe : write-back call 600: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 
+bytes: shipped 51000 ns, first version 65100 ns, memcpy 14400 ns, first pass shipped
+Au caractère C:\Users\Gaetan\AppData\Local\Temp\claude\s\722390857496\scratchpad\shapes.ps1:15 : 7
++       & $exe --bench v2 --scene $scene --scale 2 --gpu $gpu "--any360 ...
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (write-back call...st pass shipped:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+write-back call 601: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 8900 ns, 
+first version 70100 ns, memcpy 13500 ns, first pass memcpy
+write-back call 602: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 10800 ns, 
+first version 83400 ns, memcpy 15700 ns, first pass memcpy
+write-back call 603: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 11200 ns, 
+first version 87300 ns, memcpy 15400 ns, first pass first version
+write-back call 604: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 8600 ns, 
+first version 76400 ns, memcpy 15900 ns, first pass first version
+write-back call 605: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9400 ns, 
+first version 70700 ns, memcpy 14600 ns, first pass memcpy
+write-back call 606: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 12900 ns, 
+first version 99200 ns, memcpy 16800 ns, first pass memcpy
+write-back call 607: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 17700 ns, 
+first version 66200 ns, memcpy 15900 ns, first pass memcpy
+write-back call 608: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 12400 ns, 
+first version 108200 ns, memcpy 17600 ns, first pass first version
+write-back call 609: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 58000 ns, 
+first version 64800 ns, memcpy 16300 ns, first pass shipped
+write-back call 610: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 51200 ns, 
+first version 64800 ns, memcpy 15100 ns, first pass shipped
+write-back call 611: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 18600 ns, 
+first version 66300 ns, memcpy 17200 ns, first pass memcpy
+write-back call 612: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 21800 ns, 
+first version 64700 ns, memcpy 19000 ns, first pass memcpy
+write-back call 613: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 46700 ns, 
+first version 80900 ns, memcpy 15900 ns, first pass shipped
+write-back call 614: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 61600 ns, 
+first version 81000 ns, memcpy 16900 ns, first pass shipped
+write-back call 615: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 53900 ns, 
+first version 65100 ns, memcpy 14900 ns, first pass shipped
+write-back call 616: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 45000 ns, 
+first version 146400 ns, memcpy 24900 ns, first pass memcpy
+write-back call 617: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 11000 ns, 
+first version 79000 ns, memcpy 19000 ns, first pass first version
+write-back call 618: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 58700 ns, 
+first version 65400 ns, memcpy 17700 ns, first pass shipped
+write-back call 619: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 59300 ns, 
+first version 102600 ns, memcpy 16700 ns, first pass shipped
+write-back call 620: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 70400 ns, 
+first version 97300 ns, memcpy 16600 ns, first pass shipped
+write-back call 621: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 11700 ns, 
+first version 128100 ns, memcpy 18900 ns, first pass first version
+write-back call 622: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9200 ns, 
+first version 70200 ns, memcpy 12000 ns, first pass first version
+write-back call 623: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 11900 ns, 
+first version 93800 ns, memcpy 24200 ns, first pass first version
+write-back call 624: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 62700 ns, 
+first version 118900 ns, memcpy 23000 ns, first pass shipped
+write-back call 625: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 14900 ns, 
+first version 127800 ns, memcpy 21400 ns, first pass memcpy
+write-back call 626: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 24100 ns, 
+first version 203700 ns, memcpy 17300 ns, first pass first version
+write-back call 627: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9200 ns, 
+first version 76800 ns, memcpy 15500 ns, first pass first version
+write-back call 628: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 14800 ns, 
+first version 131900 ns, memcpy 38000 ns, first pass first version
+write-back call 629: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 41300 ns, 
+first version 97300 ns, memcpy 27300 ns, first pass memcpy
+write-back call 630: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 30200 ns, 
+first version 128800 ns, memcpy 29200 ns, first pass memcpy
+write-back call 631: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9200 ns, 
+first version 76200 ns, memcpy 18500 ns, first pass first version
+write-back call 632: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 14100 ns, 
+first version 119900 ns, memcpy 30900 ns, first pass first version
+write-back call 633: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 73000 ns, 
+first version 137300 ns, memcpy 25700 ns, first pass shipped
+write-back call 634: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9100 ns, 
+first version 68500 ns, memcpy 14100 ns, first pass memcpy
+write-back call 635: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 34900 ns, 
+first version 211300 ns, memcpy 24800 ns, first pass memcpy
+write-back call 636: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 36100 ns, 
+first version 136200 ns, memcpy 24100 ns, first pass memcpy
+write-back call 637: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 73500 ns, 
+first version 135800 ns, memcpy 22900 ns, first pass shipped
+write-back call 638: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 83900 ns, 
+first version 100500 ns, memcpy 30300 ns, first pass shipped
+write-back call 639: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 39800 ns, 
+first version 124100 ns, memcpy 24900 ns, first pass memcpy
+write-back call 640: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 27800 ns, 
+first version 67800 ns, memcpy 20400 ns, first pass memcpy
+write-back call 641: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 18900 ns, 
+first version 131200 ns, memcpy 23000 ns, first pass first version
+write-back call 642: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 78400 ns, 
+first version 115800 ns, memcpy 35000 ns, first pass shipped
+write-back call 643: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 78100 ns, 
+first version 131800 ns, memcpy 19400 ns, first pass shipped
+write-back call 644: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 70500 ns, 
+first version 66600 ns, memcpy 19100 ns, first pass shipped
+write-back call 645: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 11900 ns, 
+first version 92700 ns, memcpy 17400 ns, first pass first version
+write-back call 646: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 10300 ns, 
+first version 86500 ns, memcpy 18300 ns, first pass first version
+write-back call 647: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 53800 ns, 
+first version 65300 ns, memcpy 17300 ns, first pass shipped
+write-back call 648: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 55400 ns, 
+first version 65200 ns, memcpy 17100 ns, first pass shipped
+write-back call 649: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 13800 ns, 
+first version 103400 ns, memcpy 18400 ns, first pass memcpy
+write-back call 650: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 14100 ns, 
+first version 122000 ns, memcpy 22300 ns, first pass first version
+write-back call 651: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 11900 ns, 
+first version 110300 ns, memcpy 16200 ns, first pass first version
+write-back call 652: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 47900 ns, 
+first version 80900 ns, memcpy 15700 ns, first pass shipped
+write-back call 653: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 33400 ns, 
+first version 135500 ns, memcpy 20200 ns, first pass memcpy
+write-back call 654: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 12800 ns, 
+first version 87600 ns, memcpy 18800 ns, first pass memcpy
+write-back call 655: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9200 ns, 
+first version 77800 ns, memcpy 16900 ns, first pass first version
+write-back call 656: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 12300 ns, 
+first version 106500 ns, memcpy 29900 ns, first pass first version
+write-back call 657: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 367400 
+ns, first version 68300 ns, memcpy 18600 ns, first pass shipped
+write-back call 658: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 12500 ns, 
+first version 77700 ns, memcpy 20500 ns, first pass memcpy
+write-back call 659: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 24500 ns, 
+first version 65900 ns, memcpy 24200 ns, first pass memcpy
+write-back call 660: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9500 ns, 
+first version 85600 ns, memcpy 18000 ns, first pass first version
+write-back call 661: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 70700 ns, 
+first version 70700 ns, memcpy 22800 ns, first pass shipped
+write-back call 662: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 65300 ns, 
+first version 99600 ns, memcpy 17600 ns, first pass shipped
+write-back call 663: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 25500 ns, 
+first version 84100 ns, memcpy 19600 ns, first pass memcpy
+write-back call 664: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 33300 ns, 
+first version 116100 ns, memcpy 21500 ns, first pass memcpy
+write-back call 665: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 61200 ns, 
+first version 65600 ns, memcpy 18600 ns, first pass shipped
+write-back call 666: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 73100 ns, 
+first version 136500 ns, memcpy 19400 ns, first pass shipped
+write-back call 667: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 65800 ns, 
+first version 66000 ns, memcpy 19400 ns, first pass shipped
+write-back call 668: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 25400 ns, 
+first version 81300 ns, memcpy 22300 ns, first pass memcpy
+write-back call 669: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 10200 ns, 
+first version 86400 ns, memcpy 17000 ns, first pass first version
+write-back call 670: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 20300 ns, 
+first version 129700 ns, memcpy 24000 ns, first pass first version
+write-back call 671: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 81200 ns, 
+first version 125100 ns, memcpy 20200 ns, first pass shipped
+write-back call 672: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 85500 ns, 
+first version 128700 ns, memcpy 17500 ns, first pass shipped
+write-back call 673: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 24200 ns, 
+first version 127500 ns, memcpy 25000 ns, first pass first version
+write-back call 674: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 16800 ns, 
+first version 137500 ns, memcpy 36600 ns, first pass first version
+write-back call 675: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9300 ns, 
+first version 80000 ns, memcpy 16900 ns, first pass first version
+write-back call 676: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 76600 ns, 
+first version 121400 ns, memcpy 24000 ns, first pass shipped
+write-back call 677: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 16200 ns, 
+first version 124800 ns, memcpy 30300 ns, first pass memcpy
+write-back call 678: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9500 ns, 
+first version 72600 ns, memcpy 19500 ns, first pass memcpy
+write-back call 679: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 16400 ns, 
+first version 139900 ns, memcpy 18900 ns, first pass first version
+write-back call 680: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 8900 ns, 
+first version 80000 ns, memcpy 17100 ns, first pass first version
+write-back call 681: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 10200 ns, 
+first version 73800 ns, memcpy 21100 ns, first pass memcpy
+write-back call 682: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9600 ns, 
+first version 71000 ns, memcpy 19000 ns, first pass memcpy
+write-back call 683: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 22100 ns, 
+first version 65000 ns, memcpy 19100 ns, first pass memcpy
+write-back call 684: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 9200 ns, 
+first version 76000 ns, memcpy 15700 ns, first pass first version
+write-back call 685: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 89900 ns, 
+first version 67400 ns, memcpy 30400 ns, first pass shipped
+write-back call 686: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 16700 ns, 
+first version 114200 ns, memcpy 24000 ns, first pass memcpy
+write-back call 687: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 34700 ns, 
+first version 116200 ns, memcpy 20000 ns, first pass memcpy
+write-back call 688: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 21200 ns, 
+first version 65900 ns, memcpy 21100 ns, first pass memcpy
+write-back call 689: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 75800 ns, 
+first version 105500 ns, memcpy 33900 ns, first pass shipped
+write-back call 690: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 58500 ns, 
+first version 65800 ns, memcpy 23600 ns, first pass shipped
+write-back call 691: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 60200 ns, 
+first version 65700 ns, memcpy 16000 ns, first pass shipped
+write-back call 692: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 38800 ns, 
+first version 118600 ns, memcpy 20000 ns, first pass memcpy
+write-back call 693: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 17000 ns, 
+first version 142400 ns, memcpy 20900 ns, first pass first version
+write-back call 694: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 81200 ns, 
+first version 138400 ns, memcpy 31700 ns, first pass shipped
+write-back call 695: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 66000 ns, 
+first version 119300 ns, memcpy 22500 ns, first pass shipped
+write-back call 696: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 72800 ns, 
+first version 132400 ns, memcpy 35300 ns, first pass shipped
+write-back call 697: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 16500 ns, 
+first version 163100 ns, memcpy 21100 ns, first pass first version
+write-back call 698: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 19600 ns, 
+first version 138000 ns, memcpy 25400 ns, first pass first version
+write-back call 699: 256x256 at (0,0) pitch 256, 4 bytes an element, colour, endian 2, 262144 bytes: shipped 19300 ns, 
+first version 103600 ns, memcpy 18300 ns, first pass first version
+Any360: 75.1 FPS; per frame: 2611 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 874.3 host allocations (58479 bytes); ms: draws 1.86 (textures 0.13, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.46), resolves 0.06, swaps 0.00; command processor 0.68, GPU 8.48; CPU 128% of a core, 64% of the 2 allowed (mask 0x5000); GPU 70% (system), 64% (batches)
+Any360: 75.1 FPS with the diagnostics off (bench); frame times: median 12.64 ms (79.1 FPS), 10% low 63.2 FPS, 1% low 40.8 FPS; slowest frame 42.4 ms, 26 over 16.7 ms; 1205 MB private; CPU 128% of a core, 64% of the 2 allowed (mask 0x5000); GPU 70% (system), 64% (batches)
+Any360 bench: batches: 752, submit to completion 9.74 ms on average; swapchain made 0 times
+Any360: 75.5 FPS; per frame: 2564 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 780.8 host allocations (56662 bytes); ms: draws 1.74 (textures 0.12, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.43), resolves 0.05, swaps 0.00; command processor 0.60, GPU 8.50; CPU 125% of a core, 63% of the 2 allowed (mask 0x5000); GPU 70% (system), 64% (batches)
+Any360: 75.5 FPS with the diagnostics off (bench); frame times: median 12.38 ms (80.8 FPS), 10% low 67.9 FPS, 1% low 33.5 FPS; slowest frame 53.6 ms, 30 over 16.7 ms; 1211 MB private; CPU 125% of a core, 63% of the 2 allowed (mask 0x5000); GPU 70% (system), 64% (batches)
+Any360 bench: batches: 756, submit to completion 9.75 ms on average; swapchain made 0 times
+any360_bench: load: 7.9 ms from the title's start to its first frame, 1422.8 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.641 (cfff51d, modified)
+any360_bench: scene exports, 1200 frames (120 warm-up), 2000 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 77.1 FPS, median 12.21 ms, 10% low 67.2 FPS, 1% low 36.5 FPS, slowest 53.6 ms, 66 over 16.7 ms
+any360_bench: CPU 126% of a core, 63% of the 2 allowed (mask 0x5000); GPU 71% (system), 64% (batches); 0.61 FPS per CPU%, 1.09 FPS per GPU%; private 1211 MB (peak 1211, 775 before the title)
+any360_bench: ms a frame: title main 0.558, title render 12.884, command processor 0.646, renderer thread 2.115, draws 1.799 (textures 0.119: hash 0.015, load 0.055, staging 0.009; shaders 0.001, pipelines 0.001, guest memory 0.000, submit 0.445), resolves 0.052, swaps 0.000, GPU 8.308
+any360_bench: a frame: 2604 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 48067 system calls, 1.0 watched writes, 82178 PM4 dwords, 867.6 host allocations (62388 bytes); 2851 audio frames, 928 vertical blanks, 0 draws failed
+any360_bench: memexports a frame: 125.0, 1 MB of their streams sent again and read back, 2.00 batches submitted, 0.00 waits for every batch
+any360_bench: exports: 125 memexport draws a frame ((a) 120 read by the GPU, (b) 4 read by the CPU, (c) 1 into a range the CPU writes); a frame: 125.0 memexports, 2.00 batches submitted, 0.00 waits for every batch; 1198 frames checked; wrong: (a) 0, (b) 0, (c) 0 exported and 0 CPU words
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.031 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 6.194, resolves 1.174, sample resolves 0.000, depth resolves 0.000, texture copies 0.051, write-backs 0.077, other 0.806; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0; write-back bench: first version 0.0909 ms, memcpy of the bytes 0.0192 ms
+any360_bench: hashes: command stream 05c1c82633277085, audio d690b21f714a3ae8

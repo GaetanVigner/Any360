@@ -1,0 +1,69 @@
+scene | variant | n | FPS | median ms | 10% low | 1% low | CPU% allowed | GPU% | MB | watched writes/frame | write-back CPU ms | write-back GPU ms
+city | before | 5 | 167.8 | 5.974 | 149.3 | 129.2 | 71 | 100 | 1008 | 63.9 | 0.0758 | 0.0398
+city | after | 5 | 167.7 | 5.984 | 149.2 | 127.3 | 70 | 100 | 1008 | 1.0 | 0.0552 | 0.0404
+city | after/before % (means) |  | -0.0% |  | -0.1% | -1.5%
+city | after/before % (medians of runs) |  | +0.3% |  | -0.4% | -2.6%
+exports | before | 5 | 74.6 | 13.160 | 70.8 | 66.1 | 68 | 68 | 1204 | 64.0 | 0.0532 | 0.0846
+exports | after | 5 | 75.7 | 13.056 | 71.3 | 66.4 | 67 | 69 | 1209 | 1.0 | 0.0600 | 0.0808
+exports | after/before % (means) |  | +1.4% |  | +0.7% | +0.5%
+exports | after/before % (medians of runs) |  | +2.0% |  | +0.8% | +0.0%
+exports-stream | before | 5 | 90.3 | 11.054 | 87.9 | 85.8 | 67 | 70 | 1038 | 65.2 | 0.0530 | 0.0494
+exports-stream | after | 5 | 90.4 | 11.044 | 88.2 | 84.8 | 66 | 72 | 1039 | 2.9 | 0.0760 | 0.0486
+exports-stream | after/before % (means) |  | +0.1% |  | +0.3% | -1.2%
+exports-stream | after/before % (medians of runs) |  | +0.0% |  | +0.1% | -0.2%
+gpu | before | 5 | 179.6 | 5.480 | 166.8 | 150.1 | 97 | 99 | 1101 | 64.8 | 0.1746 | 0.1220
+gpu | after | 5 | 180.2 | 5.458 | 167.3 | 150.9 | 98 | 100 | 1102 | 1.1 | 0.1436 | 0.1210
+gpu | after/before % (means) |  | +0.4% |  | +0.3% | +0.5%
+gpu | after/before % (medians of runs) |  | +0.2% |  | +0.2% | +0.3%
+hdr | before | 5 | 58.2 | 17.222 | 56.0 | 53.2 | 59 | 100 | 1321 | 63.9 | 0.0884 | 0.0614
+hdr | after | 5 | 58.2 | 17.234 | 56.0 | 53.3 | 58 | 100 | 1322 | 1.0 | 0.0880 | 0.0608
+hdr | after/before % (means) |  | +0.0% |  | +0.0% | +0.1%
+hdr | after/before % (medians of runs) |  | +0.0% |  | +0.0% | +0.0%
+jobs | before | 5 | 169.1 | 5.966 | 152.0 | 134.8 | 73 | 96 | 1006 | 63.9 | 0.0550 | 0.0380
+jobs | after | 5 | 169.1 | 5.968 | 151.8 | 134.4 | 71 | 96 | 1009 | 1.0 | 0.0470 | 0.0380
+jobs | after/before % (means) |  | +0.0% |  | -0.1% | -0.3%
+jobs | after/before % (medians of runs) |  | -0.1% |  | -0.1% | -0.2%
+kernel | before | 5 | 169.1 | 5.962 | 151.6 | 134.4 | 75 | 100 | 1003 | 63.9 | 0.0536 | 0.0378
+kernel | after | 5 | 169.1 | 5.968 | 151.8 | 134.6 | 73 | 100 | 1002 | 1.0 | 0.0458 | 0.0378
+kernel | after/before % (means) |  | +0.0% |  | +0.1% | +0.2%
+kernel | after/before % (medians of runs) |  | +0.0% |  | +0.1% | +0.1%
+load | before | 5 | 168.9 | 5.966 | 151.4 | 131.1 | 74 | 100 | 1006 | 63.9 | 0.0552 | 0.0380
+load | after | 5 | 169.0 | 5.970 | 152.0 | 134.5 | 71 | 100 | 1004 | 1.0 | 0.0464 | 0.0380
+load | after/before % (means) |  | +0.0% |  | +0.4% | +2.5%
+load | after/before % (medians of runs) |  | +0.1% |  | +0.4% | +0.6%
+msaa | before | 5 | 32.4 | 30.696 | 29.7 | 26.8 | 57 | 93 | 1032 | 63.9 | 0.0486 | 0.0424
+msaa | after | 5 | 32.9 | 30.278 | 30.1 | 27.2 | 57 | 94 | 1032 | 1.0 | 0.0412 | 0.0430
+msaa | after/before % (means) |  | +1.4% |  | +1.2% | +1.6%
+msaa | after/before % (medians of runs) |  | +0.6% |  | +1.0% | +0.4%
+records | before | 5 | 169.7 | 5.954 | 152.5 | 135.0 | 74 | 100 | 1004 | 63.9 | 0.0502 | 0.0370
+records | after | 5 | 169.6 | 5.954 | 152.3 | 134.9 | 71 | 100 | 1006 | 1.0 | 0.0440 | 0.0372
+records | after/before % (means) |  | -0.0% |  | -0.1% | -0.0%
+records | after/before % (medians of runs) |  | -0.1% |  | -0.1% | +0.1%
+stream | before | 5 | 168.6 | 5.970 | 151.3 | 133.9 | 73 | 100 | 1012 | 79.7 | 0.0616 | 0.0382
+stream | after | 5 | 168.7 | 5.978 | 151.4 | 133.9 | 72 | 100 | 1011 | 2.0 | 0.0474 | 0.0380
+stream | after/before % (means) |  | +0.1% |  | +0.1% | -0.0%
+stream | after/before % (medians of runs) |  | +0.2% |  | +0.0% | -0.4%
+xdk | before | 5 | 169.1 | 5.966 | 151.8 | 134.4 | 75 | 100 | 1003 | 63.9 | 0.0534 | 0.0378
+xdk | after | 5 | 169.1 | 5.968 | 151.7 | 134.4 | 73 | 100 | 1004 | 1.0 | 0.0458 | 0.0378
+xdk | after/before % (means) |  | +0.0% |  | -0.1% | -0.0%
+xdk | after/before % (medians of runs) |  | +0.0% |  | -0.1% | +0.1%
+xma | before | 5 | 169.0 | 5.962 | 151.5 | 133.8 | 75 | 100 | 1009 | 63.9 | 0.0570 | 0.0382
+xma | after | 5 | 169.2 | 5.964 | 151.8 | 134.4 | 72 | 100 | 1011 | 1.0 | 0.0460 | 0.0378
+xma | after/before % (means) |  | +0.1% |  | +0.2% | +0.4%
+xma | after/before % (medians of runs) |  | -0.1% |  | +0.1% | +0.1%
+
+lows more than 2% worse: none
+
+checks city: before [((), ())] | after [((), ())]
+checks exports: before [(('the',), ('0/0/0/0',))] | after [(('the',), ('0/0/0/0',))]
+checks exports-stream: before [(('the',), ('0/0/0',))] | after [(('the',), ('0/0/0',))]
+checks gpu: before [(('the',), ())] | after [(('the',), ())]
+checks hdr: before [((), ())] | after [((), ())]
+checks jobs: before [((), ())] | after [((), ())]
+checks kernel: before [((), ())] | after [((), ())]
+checks load: before [((), ())] | after [((), ())]
+checks msaa: before [((), ())] | after [((), ())]
+checks records: before [((), ())] | after [((), ())]
+checks stream: before [((), ())] | after [((), ())]
+checks xdk: before [((), ())] | after [((), ())]
+checks xma: before [((), ())] | after [((), ())]

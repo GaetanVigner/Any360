@@ -1,0 +1,5 @@
+watch: 256 KB rewritten a frame: per-page 197.66 us (64 faults), span 38.66 us (1 fault), unwatched 3.33 us; watch cost 194.33 -> 35.33 us a frame (5.5x); floor (protect RO + RW in 3 views, no fault) 33.47 us, span 1.06x the floor
+watch: 256 KB rewritten a frame: per-page 197.47 us (64 faults), span 38.70 us (1 fault), unwatched 3.33 us; watch cost 194.14 -> 35.38 us a frame (5.5x); floor (protect RO + RW in 3 views, no fault) 33.77 us, span 1.05x the floor
+watch: 256 KB rewritten a frame: per-page 198.25 us (64 faults), span 39.27 us (1 fault), unwatched 3.34 us; watch cost 194.91 -> 35.92 us a frame (5.4x); floor (protect RO + RW in 3 views, no fault) 34.12 us, span 1.05x the floor
+watch floor: VirtualProtect 1 page 0.373 us, 64 pages 1.529 us; arm + fault + open of one page in 3 views 4.308 us (6 VirtualProtect calls: 2.238 us; the exception round trip ~2.071 us)
+gfx_watch_spans_tests: 89867 checks, 0 failing
