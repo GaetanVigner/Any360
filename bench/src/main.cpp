@@ -392,7 +392,7 @@ int main(int argc, char** argv) {
         << ", \"shaders\": " << s.shaders_ms << ", \"pipelines\": " << s.pipelines_ms << ", \"guest_memory\": " << s.memory_ms
         << ", \"submit\": " << s.submit_ms << ", \"resolves\": " << s.resolves_ms << ", \"swaps\": " << s.swaps_ms
         << ", \"gpu\": " << s.gpu_ms << "},\n  \"per_frame\": {\"draws\": " << s.draws << ", \"resolves\": " << s.resolves
-        << ", \"queue_bytes\": " << s.queue_bytes << ", \"texture_uploads\": " << s.texture_uploads << ", \"system_calls\": " << result.kernel_calls
+        << ", \"present\": " << s.present_ms << ", \"pipeline_lookups\": " << s.pipeline_lookups << ", \"queue_bytes\": " << s.queue_bytes << ", \"texture_uploads\": " << s.texture_uploads << ", \"system_calls\": " << result.kernel_calls
         << ", \"watched_writes\": " << double(result.write_faults) / n << ", \"host_allocations\": " << s.allocations
         << ", \"host_allocated_bytes\": " << s.allocated_bytes << ", \"occlusion_queries_timed\": " << s.queries_timed
         << ", \"occlusion_queries_read\": " << result.queries_read << ", \"audio_callback_ms\": " << result.audio_callback_ms << ", \"occlusion_queries_answered_next_frame\": "

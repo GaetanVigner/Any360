@@ -118,6 +118,8 @@ try {
     if ($LASTEXITCODE) { throw "gfx_cp_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_flat_key_map_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_flat_key_map_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_bytes_hash_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_bytes_hash_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_recipe_store_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_recipe_store_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_patch_tests.exe') | Out-Host
