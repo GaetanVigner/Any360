@@ -1,0 +1,16 @@
+gfx_submit_tests: NVIDIA GeForce RTX 5070 Ti
+gfx_submit_tests --bench: 0 thread(s), 2500 draws a frame: hand-off 247.2 ns a draw (0.6181 ms a frame); flush 0.2216 ms (fence wait 0.0006, upload 0.0218); submit thread 0.1273 ms (record wait 0.0000, vkQueueSubmit 0.1268 x 13.0); recording threads 0.0 ns a draw (0.0000 ms, 0.0 tasks); draws 560.0 ns a draw; 26.0 allocations (936 bytes) a frame; frame 1.998 ms
+gfx_submit_tests --bench: 2 thread(s), 2500 draws a frame: hand-off 67.1 ns a draw (0.1678 ms a frame); flush 0.1635 ms (fence wait 0.0104, upload 0.0261); submit thread 0.4596 ms (record wait 0.2418, vkQueueSubmit 0.1638 x 13.0); recording threads 206.8 ns a draw (0.5171 ms, 25.0 tasks); draws 404.6 ns a draw; 26.0 allocations (937 bytes) a frame; frame 1.521 ms
+gfx_submit_tests --bench floor: the frame's 25 secondary command buffers (2500 draws) recorded again from the raw calls (26726 calls, 10.7 a draw): 151.0 ns a draw (0.3775 ms a frame) on one thread
+gfx_submit_tests --bench: 4 thread(s), 2500 draws a frame: hand-off 70.9 ns a draw (0.1774 ms a frame); flush 0.1741 ms (fence wait 0.0115, upload 0.0296); submit thread 0.5006 ms (record wait 0.2560, vkQueueSubmit 0.1854 x 13.0); recording threads 225.5 ns a draw (0.5638 ms, 25.0 tasks); draws 419.2 ns a draw; 26.1 allocations (937 bytes) a frame; frame 1.585 ms
+gfx_submit_tests --bench floor: the frame's 25 secondary command buffers (2500 draws) recorded again from the raw calls (26726 calls, 10.7 a draw): 154.0 ns a draw (0.3849 ms a frame) on one thread
+gfx_submit_tests --bench: 0 thread(s), diagnostics off: frame 1.670 ms (668.0 ns a draw, command processor included); 26.0 allocations a frame
+gfx_submit_tests --bench: 2 thread(s), diagnostics off: frame 1.614 ms (645.7 ns a draw, command processor included); 26.0 allocations a frame
+gfx_submit_tests --bench: 4 thread(s), diagnostics off: frame 1.535 ms (614.2 ns a draw, command processor included); 26.0 allocations a frame
+gfx_submit_tests --bench floor: vkCmdSetViewport 40.6 ns a call
+gfx_submit_tests --bench floor: vkCmdSetScissor 9.5 ns a call
+gfx_submit_tests --bench floor: vkCmdSetBlendConstants 6.8 ns a call
+gfx_submit_tests --bench floor: vkCmdSetStencilReference 9.3 ns a call
+gfx_submit_tests --bench floor: empty vkQueueSubmit with a fence 1000.0 ns best, 1043.2 ns mean
+gfx_submit_tests --bench floor: DrawJob 768 bytes; zeroed and copied into the list 14.6 ns a draw
+gfx_submit_tests: passed

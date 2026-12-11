@@ -1,0 +1,8 @@
+gfx_submit_tests: AMD Radeon(TM) Graphics
+gfx_submit_tests: 0 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3204 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: 0 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 2 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: 2 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 4 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: 4 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: passed
