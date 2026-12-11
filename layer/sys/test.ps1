@@ -281,6 +281,8 @@ try {
     Invoke-PythonTest 'test_ppc_translate.py' 'tools_ppc_translate_tests'
     # The CPU translator's function discovery on a made-up image (tools/ppc_translate.py).
     Invoke-PythonTest 'test_ppc_discover.py' 'tools_ppc_discover_tests'
+    # The generated functions' index: bodies by address read on demand, hooks, temp-folder cache (tools/ppc_model.py).
+    Invoke-PythonTest 'test_ppc_model_index.py' 'tools_ppc_model_index_tests'
     # A title's generated code over several code modules: an executable and its XEX DLLs (tools/inventory.py).
     Invoke-PythonTest 'test_inventory_modules.py' 'tools_inventory_modules_tests'
     # Any360's version: VERSION + one number a commit (tools/any360_version.py).
