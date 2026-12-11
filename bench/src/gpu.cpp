@@ -106,7 +106,10 @@ struct BenchGpu::State {
   bool measuring = false;
   Clock::time_point run_start{};
   vk::RendererStats run_stats{};
-  uint64_t run_cp_busy = 0, run_async_busy = 0, run_frames = 0;
+  uint64_t run_cp_busy = 0, run_async_busy = 0, run_async_bytes = 0, run_frames = 0, run_present_ns = 0, run_present_wait_ns = 0;
+  std::atomic<uint64_t> present_ns{0};  // the presenter's Present calls, on the renderer's thread
+  // Of those, the part before the frame's blit is recorded: the slot's fence, the image's acquire and its fence.
+  std::atomic<uint64_t> present_wait_ns{0};
   std::array<uint64_t, 129> run_opcode_ticks{};
   std::array<uint64_t, 128> run_opcode_counts{};
   uint64_t run_tsc = 0;
@@ -138,12 +141,16 @@ class BenchRenderer : public vk::VulkanRenderer {
 void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
   if (presenter) {
     if (resize.exchange(false)) presenter->Resize(window_width, window_height);
+    const Clock::time_point present_start = Clock::now();
     const vk::VulkanRenderer::Frame& frame = r.frame();
     const bool shown = frame.on_gpu ? presenter->Present([&](VkCommandBuffer cb, VkImage target, VkOffset3D a, VkOffset3D b) {
+                                        present_wait_ns += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                            Clock::now() - present_start).count());
                                         r.RecordFrameBlit(cb, target, a, b);
                                       }, frame.width, frame.height)
                                     : presenter->Present(frame.pixels.data(), frame.width, frame.height);
     if (!shown && presenter->error().find("out of date") != std::string::npos) resize = true;
+    present_ns += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - present_start).count());
   }
   const Clock::time_point now = Clock::now();
   const uint64_t n = frames.fetch_add(1, std::memory_order_relaxed) + 1;
@@ -184,6 +191,9 @@ void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
     r.TakeQueryLatencies(period_latencies, dropped);  // the warm-up's, left out of the run
     run_latencies.clear(), run_latencies_dropped = 0;
     run_async_busy = async ? async->busy_ns() : 0;
+    run_async_bytes = async ? async->queued_bytes() : 0;
+    run_present_ns = present_ns.load(std::memory_order_relaxed);
+    run_present_wait_ns = present_wait_ns.load(std::memory_order_relaxed);
     run_ms.clear();
     run_ms.reserve(1 << 16);
   } else if (measuring) {
@@ -439,6 +449,11 @@ RunSummary BenchGpu::Summary() {
   r.draws_ms = (b.ns_draws - a.ns_draws) / ms, r.textures_ms = (b.ns_textures - a.ns_textures) / ms;
   r.texture_hash_ms = (b.ns_texture_hash - a.ns_texture_hash) / ms, r.texture_load_ms = (b.ns_texture_load - a.ns_texture_load) / ms;
   r.texture_staging_ms = (b.ns_texture_staging - a.ns_texture_staging) / ms;
+  r.indices_ms = (b.ns_draw_indices - a.ns_draw_indices) / ms, r.index_bytes = double(b.draw_index_bytes - a.draw_index_bytes) / n;
+  r.index_draws = double(b.draw_index_draws - a.draw_index_draws) / n;
+  r.upload_pages_ms = (b.ns_guest_upload_pages - a.ns_guest_upload_pages) / ms;
+  r.upload_staging_ms = (b.ns_guest_upload_staging - a.ns_guest_upload_staging) / ms;
+  r.upload_bytes = double(b.guest_upload_bytes - a.guest_upload_bytes) / n;
   r.shaders_ms = (b.ns_shaders - a.ns_shaders) / ms, r.pipelines_ms = (b.ns_pipelines - a.ns_pipelines) / ms;
   r.memory_ms = (b.ns_memory - a.ns_memory) / ms, r.submit_ms = (b.ns_submit - a.ns_submit) / ms;
   {
@@ -455,6 +470,9 @@ RunSummary BenchGpu::Summary() {
     r.submit_parts = parts;
   }
   r.resolves_ms = (b.ns_resolves - a.ns_resolves) / ms, r.swaps_ms = (b.ns_swaps - a.ns_swaps) / ms;
+  r.draw_setup_ms = (b.ns_draw_setup - a.ns_draw_setup) / ms, r.draw_targets_ms = (b.ns_draw_targets - a.ns_draw_targets) / ms;
+  r.draw_constants_ms = (b.ns_draw_constants - a.ns_draw_constants) / ms, r.draw_indices_ms = (b.ns_draw_indices - a.ns_draw_indices) / ms;
+  r.draw_record_ms = (b.ns_draw_record - a.ns_draw_record) / ms;
   r.cp_ms = double(s.cp->ns_busy() - s.run_cp_busy) / ms, r.gpu_ms = double(b.ns_gpu - a.ns_gpu) / ms;
   if (s.o.packet_stats && s.run_tsc && gfx::Diagnosing()) {
     const double ticks_per_ms = double(__rdtsc() - s.run_tsc) / (std::chrono::duration<double, std::milli>(Clock::now() - s.run_tsc_time).count());
@@ -481,11 +499,15 @@ RunSummary BenchGpu::Summary() {
     }
   }
   r.renderer_thread_ms = s.async ? double(s.async->busy_ns() - s.run_async_busy) / ms : 0;
+  r.queue_bytes = s.async ? double(s.async->queued_bytes() - s.run_async_bytes) / n : 0;
+  r.present_ms = double(s.present_ns.load(std::memory_order_relaxed) - s.run_present_ns) / ms;
+  r.present_wait_ms = double(s.present_wait_ns.load(std::memory_order_relaxed) - s.run_present_wait_ns) / ms;
   r.draws = (b.draws - a.draws) / n, r.resolves = (b.resolves - a.resolves) / n;
   r.memexports = (b.memexports - a.memexports) / n, r.flushes = (b.flushes - a.flushes) / n;
   r.idle_waits = (b.idle_waits - a.idle_waits) / n;
   r.memexport_mb = double(b.memexport_bytes - a.memexport_bytes) / n / (1024.0 * 1024.0);
   r.texture_uploads = (b.texture_uploads - a.texture_uploads) / n, r.pipelines = (b.pipelines - a.pipelines) / n;
+  r.pipeline_lookups = double(b.pipeline_lookups - a.pipeline_lookups) / n;
   r.failed = (b.failed - a.failed) / n;
   r.total_failed = b.failed;
   if (b.failed) r.last_error = s.renderer->last_error();

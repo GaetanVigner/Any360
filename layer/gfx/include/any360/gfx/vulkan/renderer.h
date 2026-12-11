@@ -51,6 +51,7 @@
 #include <string>
 #include <vector>
 
+#include "any360/gfx/bytes_hash.h"
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/flat_key_map.h"
 #include "any360/gfx/vulkan/recipe_store.h"
@@ -112,6 +113,7 @@ struct RendererStats {
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
   uint32_t edram_alias_copies = 0;     // copies between surfaces over the same EDRAM (SyncAliases)
   uint32_t edram_depth_to_colour = 0;
+  uint64_t pipeline_lookups = 0;  // GetPipeline calls (draws that did not reuse the last draw's pipeline)
   uint32_t targets_reused = 0;  // draws that took the last draw's targets, scissor and pipeline as they were
   uint32_t extents_estimated = 0;  // draws without clipping whose rows came from their vertices (EstimateVertexMaxY)
   uint64_t ns_extents = 0;         // time running their vertex shaders on the CPU for it  // of them, depth words into a colour surface (SyncDepthIntoColour)
@@ -157,12 +159,15 @@ struct RendererStats {
   // The GPU's time by kind of work (GpuKind), from time stamps at each piece of work's start.
   uint64_t ns_gpu_kind[8] = {};
   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
+  uint64_t ns_guest_upload_pages = 0;    // their ranges merged and pages walked, marked current and watched
+  uint64_t ns_guest_upload_staging = 0;  // their copy into the batch's staging buffer
   // Within draws: texture views (upload, untiling, hashing), shader translation, pipeline lookup and creation.
   uint64_t ns_textures = 0, ns_shaders = 0, ns_pipelines = 0;
   // Draws in four parts: shaders, textures and fixed state; targets, scissor and pipeline; constants and indices;
   // descriptor sets and recording.
   uint64_t ns_draw_setup = 0, ns_draw_targets = 0, ns_draw_constants = 0, ns_draw_record = 0;
-  uint64_t ns_draw_indices = 0;  // within constants: the indices copied and swapped
+  uint64_t ns_draw_indices = 0;  // in recording: the DMA indices copied and swapped (ConvertGuestIndices)
+  uint64_t draw_index_bytes = 0, draw_index_draws = 0;  // their bytes and draws
 };
 
 // An EDRAM surface: base in tiles, pitch in pixels, a ColorRenderTargetFormat (or DepthRenderTargetFormat with
@@ -172,18 +177,7 @@ struct SurfaceKey {
   bool operator<(const SurfaceKey& o) const { return std::memcmp(this, &o, sizeof(*this)) < 0; }
   bool operator==(const SurfaceKey& o) const { return std::memcmp(this, &o, sizeof(*this)) == 0; }
 };
-// A hash over a key's bytes (keys without padding, compared with memcmp).
-struct BytesHash {
-  template <typename T>
-  size_t operator()(const T& key) const {
-    static_assert(sizeof(T) % 4 == 0);
-    uint32_t words[sizeof(T) / 4];
-    std::memcpy(words, &key, sizeof(T));
-    uint64_t h = 0xCBF29CE484222325ull;
-    for (uint32_t w : words) h = (h ^ w) * 0x100000001B3ull;
-    return size_t(h ^ (h >> 29));
-  }
-};
+// BytesHash (any360/gfx/bytes_hash.h): the maps' hash over a key's bytes.
 
 // The host format of a Xenos colour render target format, as the reference maps it (VK_FORMAT_UNDEFINED: unknown).
 VkFormat ColorTargetFormat(uint32_t color_format);
@@ -640,6 +634,7 @@ class VulkanRenderer : public gfx::Renderer {
 
   VkDescriptorSetLayout shared_layout_ = VK_NULL_HANDLE, constants_layout_ = VK_NULL_HANDLE, empty_layout_ = VK_NULL_HANDLE;
   std::map<std::array<uint32_t, 3>, VkDescriptorSetLayout> texture_layouts_;
+  VkDescriptorSetLayout texture_layout_table_[2][17][17] = {};  // texture_layouts_ for counts up to 16, without the tree
   std::map<std::array<uint32_t, 4>, VkPipelineLayout> pipeline_layouts_;
   VkDescriptorPool pool_ = VK_NULL_HANDLE;
   VkDescriptorSet shared_set_ = VK_NULL_HANDLE, empty_set_ = VK_NULL_HANDLE;
@@ -678,6 +673,7 @@ class VulkanRenderer : public gfx::Renderer {
   // pages staged while an export into them is in flight get its logged stores again on the GPU after the copy
   // (ApplyMemExportLogs, memexport_apply_shader.cpp), those staged after it has landed already hold them.
   std::mutex memexport_land_mutex_;
+  mutable std::atomic<uint64_t> ns_record_indices_{0}, record_index_bytes_{0}, record_index_draws_{0};
   std::atomic<uint32_t> memexport_unlanded_{0};  // batches whose logged stores are not in guest memory yet
   bool MemExportApplyPass();
   void ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches);
@@ -796,6 +792,8 @@ class VulkanRenderer : public gfx::Renderer {
     std::atomic<uint32_t> marks{0};          // GpuMark time stamps written (recording and submitting threads)
     std::vector<std::pair<uint64_t, uint64_t>> timing_keys;  // ANY360_DRAW_TIMING: each draw's pixel / vertex hash
     std::vector<uint32_t> timing_indices;                     // and its index count
+    std::vector<uint32_t> timing_slots;                       // and its time stamp's query (one a view is taken)
+    uint32_t timing_used = 0;                                 // the batch's queries of draw_timing_ taken
     std::vector<std::pair<uint64_t, uint64_t>> shader_pairs;  // the vertex / pixel shaders it draws with (stall report)
     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
     std::vector<std::string> checkpoints;  // its draws marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
@@ -1047,6 +1045,7 @@ class VulkanRenderer : public gfx::Renderer {
     bool valid = false;
   };
   std::array<LastConstants, 8> last_constants_;  // by constant buffer (fewer than 8)
+  uint32_t last_fetch_slots_ = 0;  // the fetch constants the last fetch block holds (the others: whatever was there)
   std::vector<uint8_t> float_scratch_;  // a stage's float constants packed, before they are compared
   static constexpr uint32_t kDrawSets = 8192, kDrawDescriptors = 32768;  // texture sets and descriptors a batch holds
   uint32_t draw_sets_ = 0, draw_images_ = 0, draw_samplers_ = 0;
@@ -1086,6 +1085,7 @@ class VulkanRenderer : public gfx::Renderer {
     bool valid = false;
     TranslatedShader *vs = nullptr, *ps = nullptr;
     VkShaderModule vs_module = VK_NULL_HANDLE, ps_module = VK_NULL_HANDLE;
+    uint32_t fetch_slots = 0;  // the 6-dword fetch constants the two shaders read (vertex and texture fetches)
   } shader_memo_;
   struct LayoutMemo {
     uint32_t counts[4] = {};

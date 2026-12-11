@@ -11,6 +11,21 @@ add_executable(gfx_cp_tests tests/gfx_cp_tests.cpp)
 target_link_libraries(gfx_cp_tests PRIVATE any360_gfx)
 target_compile_options(gfx_cp_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_cp_tests COMMAND gfx_cp_tests)
+# The hand-off to the renderer's thread against its floors (docs/perf/gpu-functions.md rows #3 and #8; not a test:
+# gfx_rthread_bench [producer_cpu worker_cpu]).
+if(WIN32)
+    add_executable(gfx_rthread_bench tests/gfx_rthread_bench.cpp)
+    target_link_libraries(gfx_rthread_bench PRIVATE any360_gfx)
+    target_compile_options(gfx_rthread_bench PRIVATE -Wall -Wextra)
+endif()
+
+# The hot packet handlers against a model of what each draw sees, captures' digests (ANY360_CP_CAPTURES), their
+# micro-benches (--bench) and a capture's packets by opcode (--profile).
+add_executable(gfx_cp_packet_tests tests/gfx_cp_packet_tests.cpp)
+target_link_libraries(gfx_cp_packet_tests PRIVATE any360_gfx)
+target_compile_options(gfx_cp_packet_tests PRIVATE -Wall -Wextra)
+target_compile_definitions(gfx_cp_packet_tests PRIVATE $<$<BOOL:${WIN32}>:_CRT_SECURE_NO_WARNINGS>)
+add_test(NAME gfx_cp_packet_tests COMMAND gfx_cp_packet_tests)
 
 # The hot packet handlers against a model of what each draw sees, captures' digests (ANY360_CP_CAPTURES), their
 # micro-benches (--bench) and a capture's packets by opcode (--profile).
@@ -25,6 +40,12 @@ add_executable(gfx_flat_key_map_tests tests/gfx_flat_key_map_tests.cpp)
 target_link_libraries(gfx_flat_key_map_tests PRIVATE any360_gfx)
 target_compile_options(gfx_flat_key_map_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_flat_key_map_tests COMMAND gfx_flat_key_map_tests)
+
+# The renderer maps' hash (bytes_hash.h): checks; --bench times the pipeline lookup's parts (gpu-functions row #11).
+add_executable(gfx_bytes_hash_tests tests/gfx_bytes_hash_tests.cpp)
+target_link_libraries(gfx_bytes_hash_tests PRIVATE any360_gfx)
+target_compile_options(gfx_bytes_hash_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_bytes_hash_tests COMMAND gfx_bytes_hash_tests)
 
 # Texture patches (texture_patches.h): the registry, the composed host image and its mips against reference models;
 # --bench times a 4x glyph page.
@@ -100,7 +121,7 @@ add_library(any360_gfx_vulkan STATIC src/vulkan/device.cpp src/vulkan/renderer.c
             src/vulkan/presenter.cpp src/vulkan/gamma_shader.cpp src/vulkan/depth_shader.cpp src/vulkan/tess_shader.cpp src/vulkan/depth_word_shader.cpp src/vulkan/memexport_apply_shader.cpp src/vulkan/view_rows_shader.cpp src/vulkan/views_resolve_shader.cpp src/vulkan/draw_extent.cpp
             src/vulkan/scale_shader.cpp src/vulkan/recipe_store.cpp
             src/vulkan/fixed16_shader.cpp src/vulkan/depth_stencil_copy_shader.cpp
-            src/vulkan/write_back.cpp)
+            src/vulkan/write_back.cpp src/vulkan/guest_indices.cpp)
 target_link_libraries(any360_gfx_vulkan PUBLIC any360_gfx any360_xenos_shader)
 target_include_directories(any360_gfx_vulkan PUBLIC include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/vulkan-headers/include)
 # The Vulkan idiom {sType} leaves the other fields zero on purpose.
@@ -120,6 +141,10 @@ target_link_libraries(gfx_watch_spans_tests PRIVATE any360_gfx)
 target_compile_options(gfx_watch_spans_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_watch_spans_tests COMMAND gfx_watch_spans_tests)
 
+add_executable(gfx_index_tests tests/gfx_index_tests.cpp)
+target_link_libraries(gfx_index_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_index_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_index_tests COMMAND gfx_index_tests)
 add_executable(gfx_write_back_tests tests/gfx_write_back_tests.cpp)
 target_link_libraries(gfx_write_back_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_write_back_tests PRIVATE -Wall -Wextra)
@@ -148,6 +173,13 @@ add_test(NAME gfx_submit_tests COMMAND gfx_submit_tests)
 add_test(NAME gfx_render_tests_checkpoints COMMAND gfx_render_tests)
 set_tests_properties(gfx_render_tests_checkpoints PROPERTIES ENVIRONMENT "ANY360_GPU_CHECKPOINTS=1")
 
+# The draw path alone: frames of draws through the command processor into Draw, ns a draw by section, allocations,
+# every pixel of the last frame checked (gfx_draw_bench --frames N --draws N [device] as a benchmark).
+add_executable(gfx_draw_bench tests/gfx_draw_bench.cpp)
+target_link_libraries(gfx_draw_bench PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_draw_bench PRIVATE -Wall -Wextra)
+add_test(NAME gfx_draw_bench COMMAND gfx_draw_bench)
+
 # Thousands of frames (textures changing and coming and going, a resolve, a swap): nothing the renderer holds grows
 # without bound, the process's memory stops growing; CPU and GPU time a frame reported as a baseline.
 add_executable(gfx_resource_tests tests/gfx_resource_tests.cpp)
@@ -162,6 +194,11 @@ add_executable(gfx_texture_watch_tests tests/gfx_texture_watch_tests.cpp)
 target_link_libraries(gfx_texture_watch_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_texture_watch_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_texture_watch_tests COMMAND gfx_texture_watch_tests)
+
+add_executable(gfx_texture_load_tests tests/gfx_texture_load_tests.cpp)
+target_link_libraries(gfx_texture_load_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_texture_load_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_texture_load_tests COMMAND gfx_texture_load_tests)
 
 # The pipeline recipe store (recipe_store.h): its file, the launches and settings it keeps, its bound and pruning.
 add_executable(gfx_recipe_store_tests tests/gfx_recipe_store_tests.cpp)
@@ -194,3 +231,8 @@ if(WIN32 AND ANY360_SDL3_DIR AND EXISTS "${ANY360_SDL3_DIR}/include/SDL3/SDL.h" 
     add_test(NAME gfx_present_queue_tests COMMAND gfx_present_queue_tests)
     set_tests_properties(gfx_present_queue_tests PROPERTIES SKIP_RETURN_CODE 77)
 endif()
+
+# TextureCache::View's per-draw path and a rewritten texture's upload on a real device (a benchmark, not a test).
+add_executable(gfx_texture_view_bench tests/gfx_texture_view_bench.cpp)
+target_link_libraries(gfx_texture_view_bench PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_texture_view_bench PRIVATE -Wall -Wextra)
