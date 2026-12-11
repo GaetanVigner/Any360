@@ -216,6 +216,100 @@ void References() {
 // The handle table read with no lock: every open handle names its object, closed, misaligned and out-of-range ones
 // name nothing, a reset forgets all, and a reader racing a thread that opens and closes the same slot only ever sees
 // that object or nothing.
+// Paths through the links and the mount list against a plain model: random case, "\??\", both separators, devices
+// mounted inside others, names that only start like a device, unknown links, paths longer than the layer's buffers.
+void MountLookups() {
+  namespace fs = std::filesystem;
+  const fs::path root = fs::temp_directory_path() / "any360-sys-mounts";
+  std::error_code ec;
+  fs::remove_all(root, ec);
+  auto lower = [](std::string s) {
+    for (char& c : s) c = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
+    return s;
+  };
+  std::vector<std::pair<std::string, fs::path>> mounts;
+  std::vector<std::string> devices = {"\\Device\\Cdrom0", "\\Device\\Cdrom0\\Media", "\\Device\\Harddisk0\\Partition1"};
+  for (int i = 0; i < 12; ++i) devices.push_back("\\Device\\Content\\" + std::to_string(i));
+  Files().Reset();
+  for (size_t i = 0; i < devices.size(); ++i) {
+    const fs::path host = root / std::to_string(i);
+    fs::create_directories(host);
+    Files().Mount(devices[i], host, true);
+    mounts.emplace_back(lower(devices[i]), host);
+  }
+  std::stable_sort(mounts.begin(), mounts.end(), [](const auto& a, const auto& b) { return a.first.size() > b.first.size(); });
+  const std::vector<std::pair<std::string, std::string>> links = {{"game:", "\\Device\\Cdrom0"}, {"media:", "\\Device\\Cdrom0\\Media"},
+                                                                  {"c0:", "\\Device\\Content\\0"},  {"c11:", "\\Device\\Content\\11"},
+                                                                  {"bad:", "\\Device\\Nothing"},     {"near:", "\\Device\\Cdrom01"}};
+  std::map<std::string, std::string> link_map;
+  for (const auto& [name, target] : links) {
+    Files().Link(name, target);
+    link_map[name] = target;
+  }
+  auto canonical = [&](std::string path) -> std::string {
+    if (path.rfind("\\??\\", 0) == 0) path = path.substr(4);
+    const size_t colon = path.find(':');
+    const size_t slash = path.find_first_of("\\/");
+    if (colon != std::string::npos && (slash == std::string::npos || colon < slash)) {
+      std::string rest = path.substr(colon + 1);
+      while (!rest.empty() && (rest[0] == '\\' || rest[0] == '/')) rest.erase(0, 1);
+      const auto it = link_map.find(lower(path.substr(0, colon + 1)));
+      if (it == link_map.end()) return {};
+      path = it->second + "\\" + rest;
+    }
+    return path;
+  };
+  auto mount_of = [&](const std::string& path, std::string& rest) -> const fs::path* {
+    const std::string l = lower(path);
+    for (const auto& [device, host] : mounts) {
+      if (l.rfind(device, 0) == 0 && (l.size() == device.size() || l[device.size()] == '\\' || l[device.size()] == '/')) {
+        rest = path.substr(device.size());
+        return &host;
+      }
+    }
+    return nullptr;
+  };
+  std::mt19937 rng(7);
+  auto pick = [&](size_t n) { return size_t(rng() % n); };
+  auto mixed = [&](std::string s) {
+    for (char& c : s)
+      if (rng() & 1) c = char(c >= 'a' && c <= 'z' ? c - 32 : c >= 'A' && c <= 'Z' ? c + 32 : c);
+    return s;
+  };
+  const std::vector<std::string> heads_extra = {"zz:", "\\Device\\Cdrom01", "\\Device\\Content", "\\Device", "", ":"};
+  const std::vector<std::string> separators = {"", "\\", "/", "\\\\", "/\\"};
+  const std::vector<std::string> rests = {"", "a.bin", "Media\\x", "media/y", std::string(300, 'n'), std::string(700, 'm') + "\\z"};
+  int checks = 0, known = 0, resolved = 0;
+  for (int round = 0; round < 40000; ++round) {
+    std::string head;
+    const size_t kind = pick(3);
+    if (kind == 0) head = mixed(links[pick(links.size())].first);
+    else if (kind == 1) head = mixed(devices[pick(devices.size())]);
+    else head = mixed(heads_extra[pick(heads_extra.size())]);
+    const std::string rest_part = rests[pick(rests.size())];
+    const std::string path = (pick(4) == 0 ? "\\??\\" : "") + head + separators[pick(separators.size())] + rest_part;
+    std::string rest;
+    const std::string c = canonical(path);
+    const fs::path* host = c.empty() ? nullptr : mount_of(c, rest);
+    ++checks;
+    CHECK(Files().Knows(path) == (host != nullptr));
+    if (!host) continue;
+    ++known;
+    bool plain = true;
+    size_t at = 0;
+    while (at < rest.size() && (rest[at] == '\\' || rest[at] == '/')) ++at;
+    const std::string name = rest.substr(at);
+    if (name.find_first_of("\\/") != std::string::npos || name.size() > 200) plain = false;
+    if (!plain) continue;
+    ++resolved;
+    CHECK(Files().Resolve(path) == (name.empty() ? *host : *host / name));
+  }
+  CHECK(!Files().Knows("") && !Files().Knows("\\??\\") && !Files().Knows("\\Device\\Cdrom0x\\a") && Files().Knows("\\DEVICE\\CDROM0"));
+  std::printf("sys_object_tests: mount lookups: %d paths, %d on a mount, %d resolved against the model\n", checks, known, resolved);
+  Files().Reset();
+  fs::remove_all(root, ec);
+}
+
 // The run-time library's block forms against plain models of the same work: every day of the 64-bit time, wide strings
 // at every alignment, CRCs of every length and offset, conversions and comparisons of random text.
 void RtlBlockForms() {
@@ -5500,6 +5594,7 @@ int main(int argc, char** argv) {
   HandleLookups();
   RtlBlockForms();
   SListContention();
+  MountLookups();
   PlainObjectTests();
   MountStabilityTests();
   CryptPathTests();

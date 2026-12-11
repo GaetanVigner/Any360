@@ -175,6 +175,10 @@ class FileSystem {
   MountRef MountOf(const std::string& device_path, std::string& rest) const;
   void AddMount(std::string_view device, const std::filesystem::path& host, bool read_only, bool null);
   std::string Canonical(const std::string& guest_path) const;
+  // Canonical without allocating: in `buffer` when it fits, else in `spill`; empty for an unknown link.
+  std::string_view CanonicalView(std::string_view guest_path, char (&buffer)[512], std::string& spill) const;
+  // The entry `device_path` falls under (mounts_mutex_ held by the caller).
+  const MountRef* FindMount(std::string_view device_path) const;
   std::string PathOf(Guest g, uint32_t attributes) const;
   uint32_t DeviceControl(Guest g, uint32_t code, uint32_t output, uint32_t output_length, uint32_t& written);
   // The file layer is about to resize, rename, remove or create host files: every handle lets go of the host file

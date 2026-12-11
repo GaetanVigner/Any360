@@ -345,33 +345,61 @@ uint32_t FileSystem::DeleteSymbolicLink(Guest g, uint32_t link) {
 }
 
 // A guest path with links expanded and "\??\" removed: "\device\cdrom0\media\a.bin" (case kept for the components).
-std::string FileSystem::Canonical(const std::string& guest_path) const {
-  std::string path = guest_path;
-  if (path.rfind("\\??\\", 0) == 0) path = path.substr(4);
+std::string_view FileSystem::CanonicalView(std::string_view path, char (&buffer)[512], std::string& spill) const {
+  if (path.substr(0, 4) == "\\??\\") path.remove_prefix(4);
   const size_t colon = path.find(':');
   const size_t slash = path.find_first_of("\\/");
-  if (colon != std::string::npos && (slash == std::string::npos || colon < slash)) {
-    const std::string link = Lower(path.substr(0, colon + 1));
-    std::string rest = path.substr(colon + 1);
-    while (!rest.empty() && (rest[0] == '\\' || rest[0] == '/')) rest.erase(0, 1);  // "game:\x": one separator
-    std::shared_lock lock(links_mutex_);
-    const auto it = links_.find(link);
-    if (it == links_.end()) return {};
-    path = it->second + "\\" + rest;
+  if (colon == std::string_view::npos || (slash != std::string_view::npos && slash < colon)) return path;
+  char key_buffer[256];
+  std::string key_spill;
+  const std::string_view link = LowerView(path.substr(0, colon + 1), key_buffer, key_spill);
+  std::string_view rest = path.substr(colon + 1);
+  while (!rest.empty() && (rest[0] == '\\' || rest[0] == '/')) rest.remove_prefix(1);  // "game:\x": one separator
+  std::shared_lock lock(links_mutex_);
+  const auto it = links_.find(link);
+  if (it == links_.end()) return {};
+  const std::string& target = it->second;
+  const size_t size = target.size() + 1 + rest.size();
+  char* to = buffer;
+  if (size > sizeof buffer) {
+    spill.resize(size);
+    to = spill.data();
   }
-  return path;
+  std::memcpy(to, target.data(), target.size());
+  to[target.size()] = '\\';
+  std::memcpy(to + target.size() + 1, rest.data(), rest.size());
+  return {to, size};
+}
+
+std::string FileSystem::Canonical(const std::string& guest_path) const {
+  char buffer[512];
+  std::string spill;
+  return std::string(CanonicalView(guest_path, buffer, spill));
+}
+
+const FileSystem::MountRef* FileSystem::FindMount(std::string_view device_path) const {
+  for (const MountRef& m : mounts_) {
+    const std::string& device = m->device;
+    const size_t n = device.size();
+    if (device_path.size() < n) continue;
+    if (device_path.size() > n && device_path[n] != '\\' && device_path[n] != '/') continue;
+    size_t i = 0;
+    while (i < n) {
+      const char c = device_path[i];
+      if (char(c >= 'A' && c <= 'Z' ? c + 32 : c) != device[i]) break;
+      ++i;
+    }
+    if (i == n) return &m;
+  }
+  return nullptr;
 }
 
 FileSystem::MountRef FileSystem::MountOf(const std::string& device_path, std::string& rest) const {
-  const std::string lower = Lower(device_path);
   std::shared_lock lock(mounts_mutex_);
-  for (const MountRef& m : mounts_) {
-    if (lower.rfind(m->device, 0) == 0 && (lower.size() == m->device.size() || lower[m->device.size()] == '\\' || lower[m->device.size()] == '/')) {
-      rest = device_path.substr(m->device.size());
-      return m;
-    }
-  }
-  return nullptr;
+  const MountRef* m = FindMount(device_path);
+  if (!m) return nullptr;
+  rest = device_path.substr((*m)->device.size());
+  return *m;
 }
 
 std::filesystem::path FileSystem::Resolve(const std::string& guest_path, bool* parent_exists) const {
@@ -450,9 +478,12 @@ std::string FileSystem::PathOf(Guest g, uint32_t attributes) const {
 }
 
 bool FileSystem::Knows(const std::string& guest_path) const {
-  std::string rest;
-  const std::string canonical = Canonical(guest_path);
-  return !canonical.empty() && MountOf(canonical, rest) != nullptr;
+  char buffer[512];
+  std::string spill;
+  const std::string_view canonical = CanonicalView(guest_path, buffer, spill);
+  if (canonical.empty()) return false;
+  std::shared_lock lock(mounts_mutex_);
+  return FindMount(canonical) != nullptr;
 }
 
 bool FileSystem::KnowsAttributes(Guest g, uint32_t attributes) const {
