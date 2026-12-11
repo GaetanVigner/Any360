@@ -1,0 +1,4 @@
+host_crypt_bench --check: all digests match CNG and ReXGlue
+sys_object_tests: 0 failing checks
+sys_io_tests: 131 system calls, 0 failing
+tools/test_perf_index.py: all checks passed

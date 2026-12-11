@@ -18,6 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from perf_index import abi_rows  # noqa: E402
 
 FLOOR = re.compile(r'^\s+floor: an empty function through the same loop ([0-9.]+) ns a call')
+YIELD = re.compile(r'^\s+host: std::this_thread::yield alone ([0-9.]+) ns a call')
+# The rows whose work includes an OS yield (a zero delay yields the host thread): bound = the call + the yield.
+YIELDS = ('KeDelayExecutionThread (0)', 'KeDelayExecutionThread (0, alertable)')
 # The rows whose Any360 side makes more than one ABI call (pairs, streams): name prefix -> calls.
 CALLS = {
     'XamAllocEx (': 2,
@@ -39,12 +42,15 @@ def main():
     runs = sorted(args.folder.glob('sys_abi_bench_run*.txt'))
     if not runs:
         raise SystemExit(f'abi_limits: no sys_abi_bench_run*.txt in {args.folder}')
-    floors, best = [], {}
+    floors, yields, best = [], [], {}
     for path in runs:
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
             m = FLOOR.match(line)
             if m:
                 floors.append(float(m.group(1)))
+            m = YIELD.match(line)
+            if m:
+                yields.append(float(m.group(1)))
         for key, row in abi_rows(path):
             if key not in best or row['ns'] < best[key]['ns']:
                 best[key] = row
@@ -63,6 +69,15 @@ def main():
         best[key] = dict(best[key], versus_ns=None)
     without = sorted(name for (name, _), row in best.items() if not row['versus_ns'])
     for (name, measure), row in sorted(best.items(), key=lambda kv: kv[0][0].lower()):
+        if name in YIELDS and yields:
+            bound = floor + min(yields)
+            if row['ns'] < bound:
+                below.append(f'{name} {row["ns"]:.2f} < {bound:.2f}')
+            lines.append(f'| {name} | {measure} | {row["ns"]:.1f} | {bound:.2f} | 1 ABI call x {floor:.2f} ns floor + the '
+                         f'host thread\'s yield (std::this_thread::yield alone, {min(yields):.1f} ns, the OS\'s); no '
+                         f'original |')
+            without.remove(name)
+            continue
         if not row['versus_ns']:
             continue
         n = calls(name)

@@ -372,7 +372,11 @@ void Md5(uint32_t abcd[4], const uint8_t* data, size_t blocks) {
     // One step: the rotation of the sum into b, the words moved down (a <- d, d <- c, c <- b). b is the word the
     // previous step just made, so everything that does not need it is summed first (`early`), then the part of the
     // round function that does (`late`): the chain from one step to the next is as short as the function allows.
+    // `early` is held in a register before the two meet, so the compiler keeps its sums off the chain.
     auto step = [&](uint32_t early, uint32_t late, int s) {
+#if defined(__clang__) || defined(__GNUC__)
+      asm("" : "+r"(early));
+#endif
       const uint32_t t = d;
       d = c, c = b;
       b = b + std::rotl(early + late, s);

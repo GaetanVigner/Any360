@@ -465,6 +465,21 @@ struct DesKeys {
   uint64_t sub_keys[16];
 };
 
+// A schedule with each subkey spread as the round takes it (DesSpread of its two halves): for calls with blocks to
+// spare, where spreading once beats spreading in every round.
+struct DesSpreadKeys {
+  uint32_t x[16], y[16];
+  explicit DesSpreadKeys(const DesKeys& keys) {
+    for (int k = 0; k < 16; ++k) x[k] = DesSpread(keys.sub_keys[k]), y[k] = DesSpread(keys.sub_keys[k] >> 6);
+  }
+};
+
+inline uint32_t DesSpreadRound(uint32_t r, uint32_t kx, uint32_t ky) {
+  const uint32_t x = std::rotl(r, 1) ^ kx, y = std::rotr(r, 3) ^ ky;
+  return kDesSp[7][x & 0x3F] | kDesSp[5][x >> 8 & 0x3F] | kDesSp[3][x >> 16 & 0x3F] | kDesSp[1][x >> 24 & 0x3F] |
+         kDesSp[6][y & 0x3F] | kDesSp[4][y >> 8 & 0x3F] | kDesSp[2][y >> 16 & 0x3F] | kDesSp[0][y >> 24 & 0x3F];
+}
+
 // One swap of the bits of `b` selected by `mask` with the bits of `a` `n` places higher (IP and FP as five of them).
 inline void DesSwap(uint32_t& a, uint32_t& b, int n, uint32_t mask) {
   const uint32_t t = ((a >> n) ^ b) & mask;
@@ -497,11 +512,11 @@ inline void DesRounds(uint32_t& l, uint32_t& r, const DesKeys& keys) {
 // Two independent blocks' rounds interleaved: CBC decryption's blocks do not wait on each other, so the two round
 // chains run side by side.
 template <bool kDecrypt>
-inline void DesRounds2(uint32_t& l0, uint32_t& r0, uint32_t& l1, uint32_t& r1, const DesKeys& keys) {
+inline void DesRounds2(uint32_t& l0, uint32_t& r0, uint32_t& l1, uint32_t& r1, const DesSpreadKeys& keys) {
   for (int i = 0; i < 16; i += 2) {
     const int k0 = kDecrypt ? 15 - i : i, k1 = kDecrypt ? 14 - i : i + 1;
-    l0 ^= DesRound(r0, keys.sub_keys[k0]), l1 ^= DesRound(r1, keys.sub_keys[k0]);
-    r0 ^= DesRound(l0, keys.sub_keys[k1]), r1 ^= DesRound(l1, keys.sub_keys[k1]);
+    l0 ^= DesSpreadRound(r0, keys.x[k0], keys.y[k0]), l1 ^= DesSpreadRound(r1, keys.x[k0], keys.y[k0]);
+    r0 ^= DesSpreadRound(l0, keys.x[k1], keys.y[k1]), r1 ^= DesSpreadRound(l1, keys.x[k1], keys.y[k1]);
   }
   std::swap(l0, r0), std::swap(l1, r1);
 }
@@ -686,7 +701,24 @@ void XeCryptDes3Ecb(Guest g, uint32_t state, uint32_t in, uint32_t out, uint32_t
 void XeCryptDes3Cbc(Guest g, uint32_t state, uint32_t in, uint32_t size, uint32_t out, uint32_t feed, uint32_t encrypt) {
   const Des3 des(g, state);
   uint64_t last = g.Load64(feed);
-  for (uint32_t i = 0; i < size / 8; ++i) {
+  uint32_t i = 0;
+  if (!encrypt && size / 8 >= 2) {
+    // As XeCryptDesCbc: the blocks decrypt independently, two at a time.
+    const DesSpreadKeys k0(des.keys[0]), k1(des.keys[1]), k2(des.keys[2]);
+    for (; i + 2 <= size / 8; i += 2) {
+      const uint64_t c0 = g.Load64(in + 8 * i), c1 = g.Load64(in + 8 * i + 8);
+      uint32_t l0 = uint32_t(c0 >> 32), r0 = uint32_t(c0), l1 = uint32_t(c1 >> 32), r1 = uint32_t(c1);
+      DesIp(l0, r0), DesIp(l1, r1);
+      DesRounds2<true>(l0, r0, l1, r1, k2);
+      DesRounds2<false>(l0, r0, l1, r1, k1);
+      DesRounds2<true>(l0, r0, l1, r1, k0);
+      DesFp(l0, r0), DesFp(l1, r1);
+      g.Store64(out + 8 * i, (uint64_t(l0) << 32 | r0) ^ last);
+      g.Store64(out + 8 * i + 8, (uint64_t(l1) << 32 | r1) ^ c0);
+      last = c1;
+    }
+  }
+  for (; i < size / 8; ++i) {
     const uint64_t block = g.Load64(in + 8 * i);
     if (encrypt) {
       last = des.Encrypt(block ^ last);
@@ -1052,13 +1084,14 @@ void XeCryptDesCbc(Guest g, uint32_t state, uint32_t in, uint32_t size, uint32_t
   const DesState des(g, state);
   uint64_t last = g.Load64(feed);
   uint32_t i = 0;
-  if (!encrypt) {
+  if (!encrypt && size / 8 >= 2) {
     // Each plaintext block is its ciphertext decrypted XOR the previous ciphertext: two blocks at a time.
+    const DesSpreadKeys keys(des.keys);
     for (; i + 2 <= size / 8; i += 2) {
       const uint64_t c0 = g.Load64(in + 8 * i), c1 = g.Load64(in + 8 * i + 8);
       uint32_t l0 = uint32_t(c0 >> 32), r0 = uint32_t(c0), l1 = uint32_t(c1 >> 32), r1 = uint32_t(c1);
       DesIp(l0, r0), DesIp(l1, r1);
-      DesRounds2<true>(l0, r0, l1, r1, des.keys);
+      DesRounds2<true>(l0, r0, l1, r1, keys);
       DesFp(l0, r0), DesFp(l1, r1);
       g.Store64(out + 8 * i, (uint64_t(l0) << 32 | r0) ^ last);
       g.Store64(out + 8 * i + 8, (uint64_t(l1) << 32 | r1) ^ c0);

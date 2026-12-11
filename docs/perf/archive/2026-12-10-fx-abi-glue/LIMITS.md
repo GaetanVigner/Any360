@@ -238,3 +238,5 @@ Bound = the row's ABI calls x the call floor, 1.40 ns (the fastest call through 
 | XNotifyBroadcast (no listener) | through the ABI | 4.2 | 1.40 | 1 ABI call x 1.40 ns floor; ceiling 49x; the call's own work above the floor |
 | XNotifyQueueUI | through the ABI | 1.9 | 1.40 | 1 ABI call x 1.40 ns floor; ceiling 49x; the call's own work above the floor |
 | XTLGetLanguageV2 | through the ABI | 4.6 | 1.40 | 1 ABI call x 1.40 ns floor; ceiling 51x; the call's own work above the floor |
+| KeDelayExecutionThread (0) | through the ABI | 190.2 | 181.80 | 1 ABI call x 1.40 ns floor + the host thread's yield (std::this_thread::yield alone, 180.4 ns, the OS's); no original |
+| KeDelayExecutionThread (0, alertable) | through the ABI | 187.7 | 181.80 | 1 ABI call x 1.40 ns floor + the host thread's yield (std::this_thread::yield alone, 180.4 ns, the OS's); no original |

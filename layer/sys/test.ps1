@@ -238,6 +238,8 @@ try {
     if ($LASTEXITCODE) { throw "host_direct_calls_tests kept failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_abi_bench.exe') --check-pin | Out-Host
     if ($LASTEXITCODE) { throw "host_abi_bench --check-pin failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'host/rexglue/host_crypt_bench.exe') --check | Out-Host
+    if ($LASTEXITCODE) { throw "host_crypt_bench --check failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_diagnostics_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "host_diagnostics_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_hotkeys_tests.exe') | Out-Host

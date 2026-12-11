@@ -1,0 +1,90 @@
+﻿host_crypt_bench: best of 7 runs, 0.201 ns a core cycle (4.97 GHz)
+  latency: sha1rnds4 5.83 cycles, sha256rnds2 3.86 cycles, L1 load 4.71 cycles (dependent chains of 20000000)
+  floor: an empty call through the same loop 1.03 ns
+  row                                  |     size |         ns |  bytes allocs | versus           ns | host         ns
+  XeCryptSha                           |      0 B |       42.4 |    0.0  0.000 | original      253.7 | host      158.6
+  XeCryptSha                           |     16 B |       44.1 |    0.0  0.000 | original      252.6 | host      159.6
+  XeCryptSha                           |     64 B |       62.2 |    0.0  0.000 | original      487.1 | host      231.9
+  XeCryptSha                           |    256 B |      135.5 |    0.0  0.000 | original     1321.7 | host      435.1
+  XeCryptSha                           |   1024 B |      442.7 |    0.0  0.000 | original     4056.9 | host     1486.5
+  XeCryptSha                           |   4096 B |     1666.0 |    0.0  0.000 | original    16075.5 | host     4509.5
+  XeCryptSha                           |  65536 B |    26402.9 |    0.0  0.000 | original   255133.7 | host    72818.7
+  XeCryptSha256                        |      0 B |       45.2 |    0.0  0.000 | original      375.9 | host      103.6
+  XeCryptSha256                        |     16 B |       45.8 |    0.0  0.000 | original      388.3 | host      108.5
+  XeCryptSha256                        |     64 B |       69.6 |    0.0  0.000 | original      673.5 | host      131.3
+  XeCryptSha256                        |    256 B |      148.9 |    0.0  0.000 | original     1672.8 | host      211.5
+  XeCryptSha256                        |   1024 B |      463.2 |    0.0  0.000 | original     5399.8 | host      525.1
+  XeCryptSha256                        |   4096 B |     1756.7 |    0.0  0.000 | original    20508.1 | host     1788.6
+  XeCryptSha256                        |  65536 B |    29395.4 |    0.0  0.000 | original   333931.5 | host    28564.7
+  XeCryptSha512 Init+Update+Final      |      0 B |      162.4 |    0.0  0.000 | host          257.7 | host      257.7
+  XeCryptSha512 Init+Update+Final      |     16 B |      172.8 |    0.0  0.000 | host          273.7 | host      273.7
+  XeCryptSha512 Init+Update+Final      |     64 B |      171.4 |    0.0  0.000 | host          267.7 | host      267.7
+  XeCryptSha512 Init+Update+Final      |    256 B |      444.5 |    0.0  0.000 | host          601.6 | host      601.6
+  XeCryptSha512 Init+Update+Final      |   1024 B |     1257.1 |    0.0  0.000 | host         1610.5 | host     1610.5
+  XeCryptSha512 Init+Update+Final      |   4096 B |     4468.3 |    0.0  0.000 | host         5511.5 | host     5511.5
+  XeCryptSha512 Init+Update+Final      |  65536 B |    75600.9 |    0.0  0.000 | host        87277.8 | host    87277.8
+  XeCryptMd5                           |      0 B |       73.0 |    0.0  0.000 | host          163.2 | host      163.2
+  XeCryptMd5                           |     16 B |       71.8 |    0.0  0.000 | host          167.7 | host      167.7
+  XeCryptMd5                           |     64 B |      128.0 |    0.0  0.000 | host          250.8 | host      250.8
+  XeCryptMd5                           |    256 B |      308.9 |    0.0  0.000 | host          512.1 | host      512.1
+  XeCryptMd5                           |   1024 B |     1025.8 |    0.0  0.000 | host         1544.6 | host     1544.6
+  XeCryptMd5                           |   4096 B |     3921.6 |    0.0  0.000 | host         5721.2 | host     5721.2
+  XeCryptMd5                           |  65536 B |    62018.9 |    0.0  0.000 | host        89399.9 | host    89399.9
+  XeCryptHmacMd5                       |      0 B |      143.6 |    0.0  0.000 | host          446.3 | host      446.3
+  XeCryptHmacMd5                       |     16 B |      141.9 |    0.0  0.000 | host          467.0 | host      467.0
+  XeCryptHmacMd5                       |     64 B |      200.5 |    0.0  0.000 | host          532.8 | host      532.8
+  XeCryptHmacMd5                       |    256 B |      384.5 |    0.0  0.000 | host          788.1 | host      788.1
+  XeCryptHmacMd5                       |   1024 B |     1108.3 |    0.0  0.000 | host         1831.3 | host     1831.3
+  XeCryptHmacMd5                       |   4096 B |     3997.5 |    0.0  0.000 | host         6010.7 | host     6010.7
+  XeCryptHmacMd5                       |  65536 B |    61381.8 |    0.0  0.000 | host        89613.9 | host    89613.9
+  HmacSha Init+Update+Final (0xB0)     |      0 B |       97.2 |    0.0  0.000 | original     1011.0 | host      412.2
+  HmacSha Init+Update+Final (0xB0)     |     16 B |      107.7 |    0.0  0.000 | original      973.2 | host      391.8
+  HmacSha Init+Update+Final (0xB0)     |     64 B |      129.3 |    0.0  0.000 | original     1190.0 | host      464.6
+  HmacSha Init+Update+Final (0xB0)     |    256 B |      203.7 |    0.0  0.000 | original     1906.7 | host      669.7
+  HmacSha Init+Update+Final (0xB0)     |   1024 B |      500.3 |    0.0  0.000 | original     4892.8 | host     1513.2
+  HmacSha Init+Update+Final (0xB0)     |   4096 B |     1734.5 |    0.0  0.000 | original    16455.1 | host     4807.1
+  HmacSha Init+Update+Final (0xB0)     |  65536 B |    27959.8 |    0.0  0.000 | original   247605.2 | host    74613.4
+  XeCryptHmacShaVerify                 |      0 B |       85.9 |    0.0  0.000 | host          392.1 | host      392.1
+  XeCryptHmacShaVerify                 |     16 B |       86.0 |    0.0  0.000 | host          391.6 | host      391.6
+  XeCryptHmacShaVerify                 |     64 B |      109.5 |    0.0  0.000 | host          514.4 | host      514.4
+  XeCryptHmacShaVerify                 |    256 B |      184.1 |    0.0  0.000 | host          668.7 | host      668.7
+  XeCryptHmacShaVerify                 |   1024 B |      478.1 |    0.0  0.000 | host         1480.3 | host     1480.3
+  XeCryptHmacShaVerify                 |   4096 B |     1675.8 |    0.0  0.000 | host         4950.5 | host     4950.5
+  XeCryptHmacShaVerify                 |  65536 B |    26690.4 |    0.0  0.000 | host        74026.3 | host    74026.3
+  XeCryptHmacMd5 (new key each call)   |      0 B |      265.7 |    0.0  0.000 | host          458.5 | host      458.5
+  XeCryptHmacSha (new key each call)   |      0 B |      129.8 |    0.0  0.000 | original      959.1 | host      402.5
+  XeCryptHmacMd5 (new key each call)   |    256 B |      501.2 |    0.0  0.000 | host          821.5 | host      821.5
+  XeCryptHmacSha (new key each call)   |    256 B |      222.4 |    0.0  0.000 | original     2045.0 | host      757.2
+  XeCryptDesCbc                        |      8 B |       68.3 |    0.0  0.000 | host          189.4 | host      189.4
+  XeCryptDesCbc                        |     64 B |      580.0 |    0.0  0.000 | host         1471.5 | host     1471.5
+  XeCryptDesCbc                        |   1024 B |     8828.6 |    0.0  0.000 | host        23245.2 | host    23245.2
+  XeCryptDesCbc                        |  65536 B |   597502.4 |    0.0  0.000 | host      1507050.9 | host  1507050.9
+  XeCryptDesCbc decrypt                |      8 B |       67.3 |    0.0  0.000 | host          193.0 | host      193.0
+  XeCryptDesCbc decrypt                |   1024 B |     4941.8 |    0.0  0.000 | host        22636.9 | host    22636.9
+  XeCryptDesKey (0x80)                 |      8 B |       48.9 |    0.0  0.000 | -               0.0 | host        0.0
+  XeCryptDesEcb                        |      8 B |       65.3 |    0.0  0.000 | host          191.8 | host      191.8
+  XeCryptDes3Key (0x180)               |     24 B |      133.1 |    0.0  0.000 | -               0.0 | host        0.0
+  XeCryptDes3Cbc                       |      8 B |      182.3 |    0.0  0.000 | host          188.6 | host      188.6
+  XeCryptDes3Cbc                       |     64 B |     1432.3 |    0.0  0.000 | host         1445.9 | host     1445.9
+  XeCryptDes3Cbc                       |   1024 B |    22915.3 |    0.0  0.000 | host        23536.7 | host    23536.7
+  XeCryptDes3Cbc                       |  65536 B |  1646676.2 |    0.0  0.000 | host      1502744.1 | host  1502744.1
+  XeCryptDes3Cbc decrypt               |      8 B |      185.1 |    0.0  0.000 | host          205.0 | host      205.0
+  XeCryptDes3Cbc decrypt               |   1024 B |    13158.2 |    0.0  0.000 | host        22204.5 | host    22204.5
+  Md5 Init+Update/64+Final (0x54)      |      0 B |       78.4 |    0.0  0.000 | host          162.9 | host      162.9
+  Md5 Init+Update/64+Final (0x54)      |     16 B |       84.1 |    0.0  0.000 | host          165.1 | host      165.1
+  Md5 Init+Update/64+Final (0x54)      |     64 B |      141.6 |    0.0  0.000 | host          251.4 | host      251.4
+  Md5 Init+Update/64+Final (0x54)      |    256 B |      342.2 |    0.0  0.000 | host          510.5 | host      510.5
+  Md5 Init+Update/64+Final (0x54)      |   1024 B |     1141.4 |    0.0  0.000 | host         1543.9 | host     1543.9
+  Md5 Init+Update/64+Final (0x54)      |   4096 B |     4322.8 |    0.0  0.000 | host         5734.8 | host     5734.8
+  Md5 Init+Update/64+Final (0x54)      |  65536 B |    70820.4 |    0.0  0.000 | host        89145.2 | host    89145.2
+  XeCryptBnQwNeModMul                  |    128 B |      391.5 |    0.0  0.000 | -               0.0 | host        0.0
+  XeCryptBnQwNeModMul                  |    256 B |     1512.0 |    0.0  0.000 | -               0.0 | host        0.0
+  XeCryptBnQwNeModMul                  |    512 B |     5769.5 |    0.0  0.000 | -               0.0 | host        0.0
+  XeCryptBnQwNeModInv                  |      8 B |        6.3 |    0.0  0.000 | -               0.0 | host        0.0
+  XeCryptBnQw_Copy                     |    128 B |        3.9 |    0.0  0.000 | host            3.5 | host        3.5
+  XeCryptBnQw_Copy                     |    512 B |        5.2 |    0.0  0.000 | host            5.2 | host        5.2
+  XeCryptBnDwLePkcs1Format             |    256 B |        8.4 |    0.0  0.000 | -               0.0 | host        0.0
+  XeKeysGetConsoleID                   |      5 B |        2.0 |    0.0  0.000 | -               0.0 | host        0.0
+  XeKeysGetConsoleType                 |      4 B |        2.2 |    0.0  0.000 | -               0.0 | host        0.0
+  XeCryptBnQwBeSigFormat               |    256 B |      868.2 |    0.0  0.000 | -               0.0 | host        0.0
+  XeKeysGetKeyProperties               |      0 B |        2.6 |    0.0  0.000 | original       87.1 | host        0.0

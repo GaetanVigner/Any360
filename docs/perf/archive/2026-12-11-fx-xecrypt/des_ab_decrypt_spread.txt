@@ -1,0 +1,112 @@
+﻿old 1 host_crypt_bench: best of 5 runs, 0.215 ns a core cycle (4.66 GHz)
+old 1   XeCryptDesCbc                        |      8 B |       70.5 |    0.0  0.000 | host          202.7 | host      202.7
+old 1   XeCryptDesCbc                        |     64 B |      566.1 |    0.0  0.000 | host         1517.4 | host     1517.4
+old 1   XeCryptDesCbc                        |   1024 B |     9612.8 |    0.0  0.000 | host        24314.5 | host    24314.5
+old 1   XeCryptDesCbc                        |  65536 B |   640540.9 |    0.0  0.000 | host      1577250.6 | host  1577250.6
+old 1   XeCryptDesCbc decrypt                |      8 B |       70.4 |    0.0  0.000 | host          201.4 | host      201.4
+old 1   XeCryptDesCbc decrypt                |   1024 B |     7058.4 |    0.0  0.000 | host        23485.6 | host    23485.6
+old 1   XeCryptDesEcb                        |      8 B |       73.0 |    0.0  0.000 | host          200.4 | host      200.4
+old 1   XeCryptDes3Cbc                       |      8 B |      188.4 |    0.0  0.000 | host          200.6 | host      200.6
+old 1   XeCryptDes3Cbc                       |     64 B |     1508.1 |    0.0  0.000 | host         1511.0 | host     1511.0
+old 1   XeCryptDes3Cbc                       |   1024 B |    23969.1 |    0.0  0.000 | host        24231.8 | host    24231.8
+old 1   XeCryptDes3Cbc                       |  65536 B |  1667495.1 |    0.0  0.000 | host      1577286.8 | host  1577286.8
+old 1   XeCryptDes3Cbc decrypt               |      8 B |      263.5 |    0.0  0.000 | host          256.0 | host      256.0
+old 1   XeCryptDes3Cbc decrypt               |   1024 B |    26491.5 |    0.0  0.000 | host        25259.8 | host    25259.8
+new 1 host_crypt_bench: best of 5 runs, 0.219 ns a core cycle (4.56 GHz)
+new 1   XeCryptDesCbc                        |      8 B |       71.9 |    0.0  0.000 | host          203.7 | host      203.7
+new 1   XeCryptDesCbc                        |     64 B |      574.0 |    0.0  0.000 | host         1504.3 | host     1504.3
+new 1   XeCryptDesCbc                        |   1024 B |     9791.2 |    0.0  0.000 | host        24286.4 | host    24286.4
+new 1   XeCryptDesCbc                        |  65536 B |   617827.8 |    0.0  0.000 | host      1575197.6 | host  1575197.6
+new 1   XeCryptDesCbc decrypt                |      8 B |       69.9 |    0.0  0.000 | host          211.3 | host      211.3
+new 1   XeCryptDesCbc decrypt                |   1024 B |     5190.5 |    0.0  0.000 | host        24007.8 | host    24007.8
+new 1   XeCryptDesEcb                        |      8 B |       67.8 |    0.0  0.000 | host          197.2 | host      197.2
+new 1   XeCryptDes3Cbc                       |      8 B |      188.7 |    0.0  0.000 | host          200.0 | host      200.0
+new 1   XeCryptDes3Cbc                       |     64 B |     1508.1 |    0.0  0.000 | host         1508.3 | host     1508.3
+new 1   XeCryptDes3Cbc                       |   1024 B |    24535.4 |    0.0  0.000 | host        24493.0 | host    24493.0
+new 1   XeCryptDes3Cbc                       |  65536 B |  1716236.1 |    0.0  0.000 | host      1571577.9 | host  1571577.9
+new 1   XeCryptDes3Cbc decrypt               |      8 B |      195.0 |    0.0  0.000 | host          206.4 | host      206.4
+new 1   XeCryptDes3Cbc decrypt               |   1024 B |    15499.2 |    0.0  0.000 | host        24002.8 | host    24002.8
+old 2 host_crypt_bench: best of 5 runs, 0.210 ns a core cycle (4.77 GHz)
+old 2   XeCryptDesCbc                        |      8 B |      106.1 |    0.0  0.000 | host          247.5 | host      247.5
+old 2   XeCryptDesCbc                        |     64 B |      776.2 |    0.0  0.000 | host         1691.2 | host     1691.2
+old 2   XeCryptDesCbc                        |   1024 B |    10933.2 |    0.0  0.000 | host        26303.7 | host    26303.7
+old 2   XeCryptDesCbc                        |  65536 B |   729042.4 |    0.0  0.000 | host      1660098.8 | host  1660098.8
+old 2   XeCryptDesCbc decrypt                |      8 B |       87.4 |    0.0  0.000 | host          213.7 | host      213.7
+old 2   XeCryptDesCbc decrypt                |   1024 B |     9361.4 |    0.0  0.000 | host        25460.7 | host    25460.7
+old 2   XeCryptDesEcb                        |      8 B |       71.6 |    0.0  0.000 | host          236.7 | host      236.7
+old 2   XeCryptDes3Cbc                       |      8 B |      219.7 |    0.0  0.000 | host          208.4 | host      208.4
+old 2   XeCryptDes3Cbc                       |     64 B |     2018.9 |    0.0  0.000 | host         1565.3 | host     1565.3
+old 2   XeCryptDes3Cbc                       |   1024 B |    29216.9 |    0.0  0.000 | host        25951.3 | host    25951.3
+old 2   XeCryptDes3Cbc                       |  65536 B |  2057602.2 |    0.0  0.000 | host      1644358.1 | host  1644358.1
+old 2   XeCryptDes3Cbc decrypt               |      8 B |      196.5 |    0.0  0.000 | host          215.7 | host      215.7
+old 2   XeCryptDes3Cbc decrypt               |   1024 B |    29542.8 |    0.0  0.000 | host        25156.2 | host    25156.2
+new 2 host_crypt_bench: best of 5 runs, 0.217 ns a core cycle (4.61 GHz)
+new 2   XeCryptDesCbc                        |      8 B |      111.4 |    0.0  0.000 | host          251.4 | host      251.4
+new 2   XeCryptDesCbc                        |     64 B |      751.5 |    0.0  0.000 | host         1712.4 | host     1712.4
+new 2   XeCryptDesCbc                        |   1024 B |    11889.9 |    0.0  0.000 | host        26628.0 | host    26628.0
+new 2   XeCryptDesCbc                        |  65536 B |   720046.8 |    0.0  0.000 | host      1650219.9 | host  1650219.9
+new 2   XeCryptDesCbc decrypt                |      8 B |       94.1 |    0.0  0.000 | host          207.0 | host      207.0
+new 2   XeCryptDesCbc decrypt                |   1024 B |     6718.0 |    0.0  0.000 | host        25593.2 | host    25593.2
+new 2   XeCryptDesEcb                        |      8 B |       70.1 |    0.0  0.000 | host          219.5 | host      219.5
+new 2   XeCryptDes3Cbc                       |      8 B |      234.1 |    0.0  0.000 | host          220.3 | host      220.3
+new 2   XeCryptDes3Cbc                       |     64 B |     1776.4 |    0.0  0.000 | host         1610.2 | host     1610.2
+new 2   XeCryptDes3Cbc                       |   1024 B |    27850.7 |    0.0  0.000 | host        25754.4 | host    25754.4
+new 2   XeCryptDes3Cbc                       |  65536 B |  1705688.9 |    0.0  0.000 | host      1639550.9 | host  1639550.9
+new 2   XeCryptDes3Cbc decrypt               |      8 B |      193.7 |    0.0  0.000 | host          207.2 | host      207.2
+new 2   XeCryptDes3Cbc decrypt               |   1024 B |    19699.4 |    0.0  0.000 | host        24198.5 | host    24198.5
+old 3 host_crypt_bench: best of 5 runs, 0.219 ns a core cycle (4.56 GHz)
+old 3   XeCryptDesCbc                        |      8 B |       71.3 |    0.0  0.000 | host          204.5 | host      204.5
+old 3   XeCryptDesCbc                        |     64 B |      565.4 |    0.0  0.000 | host         1541.5 | host     1541.5
+old 3   XeCryptDesCbc                        |   1024 B |     9260.3 |    0.0  0.000 | host        24669.9 | host    24669.9
+old 3   XeCryptDesCbc                        |  65536 B |   633299.7 |    0.0  0.000 | host      1584528.2 | host  1584528.2
+old 3   XeCryptDesCbc decrypt                |      8 B |       72.3 |    0.0  0.000 | host          207.2 | host      207.2
+old 3   XeCryptDesCbc decrypt                |   1024 B |     7397.7 |    0.0  0.000 | host        23721.3 | host    23721.3
+old 3   XeCryptDesEcb                        |      8 B |       68.3 |    0.0  0.000 | host          202.0 | host      202.0
+old 3   XeCryptDes3Cbc                       |      8 B |      192.3 |    0.0  0.000 | host          199.7 | host      199.7
+old 3   XeCryptDes3Cbc                       |     64 B |     1514.8 |    0.0  0.000 | host         1506.9 | host     1506.9
+old 3   XeCryptDes3Cbc                       |   1024 B |    24430.0 |    0.0  0.000 | host        23956.9 | host    23956.9
+old 3   XeCryptDes3Cbc                       |  65536 B |  1696047.0 |    0.0  0.000 | host      1575981.0 | host  1575981.0
+old 3   XeCryptDes3Cbc decrypt               |      8 B |      189.1 |    0.0  0.000 | host          203.8 | host      203.8
+old 3   XeCryptDes3Cbc decrypt               |   1024 B |    18645.5 |    0.0  0.000 | host        23195.8 | host    23195.8
+new 3 host_crypt_bench: best of 5 runs, 0.216 ns a core cycle (4.63 GHz)
+new 3   XeCryptDesCbc                        |      8 B |       69.3 |    0.0  0.000 | host          192.2 | host      192.2
+new 3   XeCryptDesCbc                        |     64 B |      621.7 |    0.0  0.000 | host         1462.8 | host     1462.8
+new 3   XeCryptDesCbc                        |   1024 B |     9981.3 |    0.0  0.000 | host        24205.7 | host    24205.7
+new 3   XeCryptDesCbc                        |  65536 B |   597968.4 |    0.0  0.000 | host      1517984.1 | host  1517984.1
+new 3   XeCryptDesCbc decrypt                |      8 B |       67.4 |    0.0  0.000 | host          195.8 | host      195.8
+new 3   XeCryptDesCbc decrypt                |   1024 B |     6143.7 |    0.0  0.000 | host        23319.5 | host    23319.5
+new 3   XeCryptDesEcb                        |      8 B |       66.4 |    0.0  0.000 | host          196.0 | host      196.0
+new 3   XeCryptDes3Cbc                       |      8 B |      218.7 |    0.0  0.000 | host          197.0 | host      197.0
+new 3   XeCryptDes3Cbc                       |     64 B |     1448.3 |    0.0  0.000 | host         1469.1 | host     1469.1
+new 3   XeCryptDes3Cbc                       |   1024 B |    23379.6 |    0.0  0.000 | host        22881.2 | host    22881.2
+new 3   XeCryptDes3Cbc                       |  65536 B |  1718903.6 |    0.0  0.000 | host      1518649.1 | host  1518649.1
+new 3   XeCryptDes3Cbc decrypt               |      8 B |      183.7 |    0.0  0.000 | host          195.3 | host      195.3
+new 3   XeCryptDes3Cbc decrypt               |   1024 B |    13889.1 |    0.0  0.000 | host        22082.7 | host    22082.7
+old 4 host_crypt_bench: best of 5 runs, 0.205 ns a core cycle (4.87 GHz)
+old 4   XeCryptDesCbc                        |      8 B |       69.4 |    0.0  0.000 | host          204.7 | host      204.7
+old 4   XeCryptDesCbc                        |     64 B |      533.5 |    0.0  0.000 | host         1514.3 | host     1514.3
+old 4   XeCryptDesCbc                        |   1024 B |     8851.5 |    0.0  0.000 | host        23303.4 | host    23303.4
+old 4   XeCryptDesCbc                        |  65536 B |   669933.3 |    0.0  0.000 | host      1529076.4 | host  1529076.4
+old 4   XeCryptDesCbc decrypt                |      8 B |       97.9 |    0.0  0.000 | host          206.9 | host      206.9
+old 4   XeCryptDesCbc decrypt                |   1024 B |     7787.9 |    0.0  0.000 | host        23291.2 | host    23291.2
+old 4   XeCryptDesEcb                        |      8 B |       66.0 |    0.0  0.000 | host          202.4 | host      202.4
+old 4   XeCryptDes3Cbc                       |      8 B |      186.3 |    0.0  0.000 | host          212.5 | host      212.5
+old 4   XeCryptDes3Cbc                       |     64 B |     1480.3 |    0.0  0.000 | host         1442.2 | host     1442.2
+old 4   XeCryptDes3Cbc                       |   1024 B |    25664.0 |    0.0  0.000 | host        24141.9 | host    24141.9
+old 4   XeCryptDes3Cbc                       |  65536 B |  1839764.1 |    0.0  0.000 | host      1539964.4 | host  1539964.4
+old 4   XeCryptDes3Cbc decrypt               |      8 B |      191.3 |    0.0  0.000 | host          225.1 | host      225.1
+old 4   XeCryptDes3Cbc decrypt               |   1024 B |    17669.8 |    0.0  0.000 | host        22569.0 | host    22569.0
+new 4 host_crypt_bench: best of 5 runs, 0.204 ns a core cycle (4.90 GHz)
+new 4   XeCryptDesCbc                        |      8 B |       69.3 |    0.0  0.000 | host          213.6 | host      213.6
+new 4   XeCryptDesCbc                        |     64 B |      534.3 |    0.0  0.000 | host         1481.6 | host     1481.6
+new 4   XeCryptDesCbc                        |   1024 B |     9367.1 |    0.0  0.000 | host        23296.5 | host    23296.5
+new 4   XeCryptDesCbc                        |  65536 B |   645156.8 |    0.0  0.000 | host      1534564.4 | host  1534564.4
+new 4   XeCryptDesCbc decrypt                |      8 B |       69.0 |    0.0  0.000 | host          213.7 | host      213.7
+new 4   XeCryptDesCbc decrypt                |   1024 B |     5027.5 |    0.0  0.000 | host        23194.3 | host    23194.3
+new 4   XeCryptDesEcb                        |      8 B |       67.6 |    0.0  0.000 | host          203.4 | host      203.4
+new 4   XeCryptDes3Cbc                       |      8 B |      184.6 |    0.0  0.000 | host          201.4 | host      201.4
+new 4   XeCryptDes3Cbc                       |     64 B |     1697.2 |    0.0  0.000 | host         1489.5 | host     1489.5
+new 4   XeCryptDes3Cbc                       |   1024 B |    28358.8 |    0.0  0.000 | host        23339.3 | host    23339.3
+new 4   XeCryptDes3Cbc                       |  65536 B |  1788323.6 |    0.0  0.000 | host      1529774.7 | host  1529774.7
+new 4   XeCryptDes3Cbc decrypt               |      8 B |      192.2 |    0.0  0.000 | host          194.2 | host      194.2
+new 4   XeCryptDes3Cbc decrypt               |   1024 B |    15485.9 |    0.0  0.000 | host        22225.0 | host    22225.0

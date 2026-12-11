@@ -113,6 +113,16 @@ if(WIN32)
         add_custom_command(TARGET host_abi_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_abi_bench>")
     endforeach()
+    # The XeCrypt digests against the reference's exports and the host's library (bit-exact check, then the timings).
+    add_executable(host_crypt_bench tests/host_crypt_bench.cpp)
+    target_link_libraries(host_crypt_bench PRIVATE any360_host_rexglue bcrypt "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_crypt_bench PRIVATE -Wall -Wextra)
+    add_test(NAME host_crypt_bench_check COMMAND host_crypt_bench --check)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_crypt_bench POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_crypt_bench>")
+    endforeach()
     # The hitch tracer's sampling on a thread spinning in a known function.
     add_executable(host_diagnostics_tests tests/host_diagnostics_tests.cpp)
     target_link_libraries(host_diagnostics_tests PRIVATE any360_host_diagnostics d3d11)

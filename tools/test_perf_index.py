@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/perf_index.py's limit labels on made-up rows: an original that is a stub, a row slower than its reference, a
 LIMITS.md row that states how the two sides differ, a measure within and beyond the limit factor of its bound, 100x, a
-row without a bound; and LIMITS.md's Differs column read back. Exits 1 on a failure.
+row without a bound, a bound without a reference, host_crypt_bench rows read back; and LIMITS.md's Differs column read back. Exits 1 on a failure.
 
   python -I tools/test_perf_index.py
 """
@@ -65,8 +65,29 @@ def main():
     check(row['limit'] == '100x', f'100x: {row["limit"]}')
     row = label('Plain', measure(10.0))
     check(row['limit'] == '', f'no bound: {row["limit"]}')
-    counts = perf_index.status_counts([{'limit': s} for s in ('stub', 'open (slower than the host)', 'open', 'differs: x', '')])
-    check(counts == '0 100x, 0 limit < 100x, 0 at limit, 2 open, 1 differs, 1 stub, 1 without a bound', f'counts: {counts}')
+    key = ('Alone', 'through the ABI')
+    row = label('Alone', measure(10.0, versus_ns=None), {key: limit(9.0)})
+    check(row['limit'] == 'limit, no reference', f'a bound, no reference, within the factor: {row["limit"]}')
+    row = label('Alone', measure(10.0, versus_ns=None), {key: limit(5.0)})
+    check(row['limit'] == 'open', f'a bound, no reference, beyond the factor: {row["limit"]}')
+    row = label('Alone', measure(10.0, versus_ns=None))
+    check(row['limit'] == '', f'no bound, no reference: {row["limit"]}')
+    counts = perf_index.status_counts([{'limit': s} for s in ('stub', 'open (slower than the host)', 'open', 'differs: x', '',
+                                                              'limit, no reference')])
+    check(counts == '0 100x, 0 limit < 100x, 0 at limit, 1 limit, no reference, 2 open, 1 differs, 1 stub, 1 without a bound',
+          f'counts: {counts}')
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'host_crypt_bench_run1.txt'
+        path.write_text('  XeCryptSha                           |     64 B |       62.2 |    0.0  0.000 | original      '
+                        '487.1 | host      232.0\n  XeCryptBnQwNeModInv                  |      8 B |        6.3 |    0.0  '
+                        '0.000 | -               0.0 | host        0.0\n', encoding='utf-8')
+        got = dict(perf_index.crypt_rows(path))
+        sha = got.get(('XeCryptSha', '64 bytes, without the ABI'), {})
+        check(sha.get('ns') == 62.2 and sha.get('versus') == 'original' and sha.get('versus_ns') == 487.1,
+              f'a host_crypt_bench row read back: {sha}')
+        inv = got.get(('XeCryptBnQwNeModInv', '8 bytes, without the ABI'), {})
+        check(inv.get('versus') is None and inv.get('versus_ns') is None, f'a row with nothing to compare with: {inv}')
 
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / 'LIMITS.md'

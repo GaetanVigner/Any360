@@ -3,6 +3,8 @@
 
 Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<step>/):
 - sys_abi_bench_run*.txt: a system call through the PowerPC ABI against the reference runtime's;
+- host_crypt_bench_run*.txt: the XeCrypt digests at each size, against the reference's export where it computes the
+  digest, else the host's library (CNG); the row's versus says which.
 - host_abi_bench_run*.txt: a title's call paths (a translated import call, a system call override) against the
   reference's path for the same call;
 - sys_step12_bench_run*.txt: a system call against what the host offers for the same work;
@@ -15,9 +17,7 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   larger of the call floor and the bandwidth floor, or for the math the chain's operation latencies);
 - LIMITS.md: a function's lower bound (the 100x-or-limit rule, docs/perf/README.md): a table with the columns
   Function, Measure (as the function's row names it), Any360 (ns) (measured by the proof's own bench), Bound (ns) and
-  Basis (which of the bandwidth, dependency chain, uops or call floor sets it), and optionally Differs (why the two
-  sides do not do the same work: the row is then labelled differs, never a limit). The latest folder wins, as for times.
-- reference_stubs.txt (tools/reference_stubs.py): the original's exports that do no work, shown as `stub`.
+  Basis (which of the bandwidth, dependency chain, uops or call floor sets it). The latest folder wins, as for times.
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
 of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 
@@ -184,7 +184,20 @@ def crt_limit_rows(path):
                     'bound_ns': float(bound), 'bound_measured_ns': float(nat), 'bound_basis': 'dependency chain'})
 
 
-SOURCES = [('host_abi_bench_run*.txt', glue_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
+CRYPT_ROW = re.compile(rf'^  (.+?)\s+\|\s+([0-9]+) B \|\s+{NUMBER} \|\s+{NUMBER}\s+{NUMBER} \|\s+(\S+)\s+{NUMBER} \|\s+host\s+{NUMBER}')
+
+
+def crypt_rows(path):
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        m = CRYPT_ROW.match(line)
+        if m:
+            name, size, ns, size_bytes, allocs, versus, versus_ns, _ = m.groups()
+            yield (name.strip(), f'{size} bytes, without the ABI'), {
+                'ns': float(ns), 'bytes': float(size_bytes), 'allocs': float(allocs), 'versus': None if versus == '-' else versus,
+                'versus_ns': number(versus_ns) or None}
+
+
+SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows),
            ('sys_kernel_bench_run*.txt', bound_rows)]
@@ -241,14 +254,16 @@ def limit_status(speed, ceiling, of_bound, versus=None, differs=''):
     if speed is not None and speed < 1:
         return f'open (slower than the {versus or "reference"})'
     if ceiling is None:
-        return ''
+        if of_bound is None or speed is not None:
+            return ''
+        return 'limit, no reference' if of_bound >= 100 / LIMIT_FACTOR else 'open'
     if of_bound is None or of_bound < 100 / LIMIT_FACTOR:
         return 'open'
     return 'limit < 100x' if ceiling < 100 else 'at limit'
 
 
 def status_counts(rows):
-    groups = {'100x': 0, 'limit < 100x': 0, 'at limit': 0, 'open': 0, 'differs': 0, 'stub': 0, 'without a bound': 0}
+    groups = {'100x': 0, 'limit < 100x': 0, 'at limit': 0, 'limit, no reference': 0, 'open': 0, 'differs': 0, 'stub': 0, 'without a bound': 0}
     for r in rows:
         status = r['limit']
         key = ('without a bound' if not status else 'open' if status.startswith('open')
@@ -319,7 +334,8 @@ def main():
           'docs/perf/reference_stubs.txt: no speed, no ceiling); differs: <reason> (the LIMITS.md row\'s Differs '
           'column: the two sides do not do the same work); open (slower than ...) when slower than what it is compared '
           f'with; limit < 100x (ceiling under 100) or at limit (ceiling 100 or more) only with the measure within '
-          f'{LIMIT_FACTOR}x of the bound; open otherwise.', '',
+          f'{LIMIT_FACTOR}x of the bound; limit, no reference (a bound but nothing to compare with) within the same factor; '
+          f'open otherwise.', '',
           f'{len({r["function"] for r in rows})} functions, {len(rows)} measures; ' + status_counts(rows) + '.', '',
           '| function | measure | ns | B a call | allocs a call | versus | versus ns | speed | bound ns | ceiling | '
           '% of bound | limit | latest | first |',
