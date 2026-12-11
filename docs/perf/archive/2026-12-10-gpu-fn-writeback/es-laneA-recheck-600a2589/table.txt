@@ -1,0 +1,9 @@
+scene | variant | n | FPS | median ms | 10% low | 1% low | CPU% allowed | GPU% | MB | watched writes/frame | write-back CPU ms | write-back GPU ms
+exports-stream | before | 10 | 223.8 | 4.429 | 210.7 | 199.4 | 52 | 34 | 1086 | 71.2 | 0.0347 | 0.0131
+exports-stream | after | 10 | 232.7 | 4.266 | 219.8 | 208.0 | 51 | 36 | 1087 | 3.1 | 0.0227 | 0.0131
+exports-stream | after/before % (means) |  | +4.0% |  | +4.3% | +4.3%
+exports-stream | after/before % (medians of runs) |  | +3.4% |  | +2.5% | +3.4%
+
+lows more than 2% worse: none
+
+checks exports-stream: before [(('the',), ('0/0/0',))] | after [(('the',), ('0/0/0',))]

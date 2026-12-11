@@ -1,0 +1,12 @@
+{
+  "bench": "v2", "any360": "0.1.628 (ede8ba5)",
+  "scene": "exports-stream", "device": "AMD Radeon(TM) Graphics", "frames": 240, "objects": 2000,
+  "fps": 111.075, "median_ms": 9.0033, "p10_fps": 109.988, "p1_fps": 103.724, "slowest_ms": 9.8194,
+  "cpu_pct": 127.557, "cpu_allowed_pct": 63.7784, "cores": 2, "gpu_pct": 79.4962, "gpu_batches_pct": 77.3457, "private_mb": 1036.23, "peak_private_mb": 1036.23,
+  "ms": {"title_main": 0.750431, "title_render": 9.13352, "command_processor": 0.540315, "packets": "", "renderer_thread": 1.38148, "draws": 1.22436, "textures": 0.0946672, "shaders": 0.00108693, "pipelines": 0.0002, "guest_memory": 0, "submit": 0.187334, "resolves": 0.0290435, "swaps": 0.000200984, "gpu": 7.14464},
+  "per_frame": {"draws": 2549.98, "resolves": 2, "texture_uploads": 1, "system_calls": 39968.7, "watched_writes": 65.2083, "host_allocations": 655.033, "host_allocated_bytes": 53152.2, "occlusion_queries_timed": 0, "occlusion_queries_read": 0, "audio_callback_ms": 0.00738683, "occlusion_queries_answered_next_frame": 0},
+  "occlusion_query_latency_ms": {"median": 0, "max": 0},
+  "pm4_hash": "2dac01daefb8d8cf", "audio_hash": "d690b21f714a3ae8",
+  "memexport_mb": 1.71387,
+  "exports": {"memexports": 130, "batches": 2, "idle_waits": 0, "frames_checked": 238, "wrong": 0}
+}
