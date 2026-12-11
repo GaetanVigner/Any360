@@ -27,14 +27,6 @@ target_compile_options(gfx_cp_packet_tests PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_cp_packet_tests PRIVATE $<$<BOOL:${WIN32}>:_CRT_SECURE_NO_WARNINGS>)
 add_test(NAME gfx_cp_packet_tests COMMAND gfx_cp_packet_tests)
 
-# The hot packet handlers against a model of what each draw sees, captures' digests (ANY360_CP_CAPTURES), their
-# micro-benches (--bench) and a capture's packets by opcode (--profile).
-add_executable(gfx_cp_packet_tests tests/gfx_cp_packet_tests.cpp)
-target_link_libraries(gfx_cp_packet_tests PRIVATE any360_gfx)
-target_compile_options(gfx_cp_packet_tests PRIVATE -Wall -Wextra)
-target_compile_definitions(gfx_cp_packet_tests PRIVATE $<$<BOOL:${WIN32}>:_CRT_SECURE_NO_WARNINGS>)
-add_test(NAME gfx_cp_packet_tests COMMAND gfx_cp_packet_tests)
-
 # The renderer's descriptor-set caches (flat_key_map.h) against std::map, their allocations; --bench times a batch.
 add_executable(gfx_flat_key_map_tests tests/gfx_flat_key_map_tests.cpp)
 target_link_libraries(gfx_flat_key_map_tests PRIVATE any360_gfx)
@@ -179,6 +171,14 @@ add_executable(gfx_draw_bench tests/gfx_draw_bench.cpp)
 target_link_libraries(gfx_draw_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_draw_bench PRIVATE -Wall -Wextra)
 add_test(NAME gfx_draw_bench COMMAND gfx_draw_bench)
+
+# What binding a draw's textures and constants costs by binding model (texture sets, push descriptors, a heap indexed
+# by push constants, buffer device addresses, descriptor buffers): ns a draw, every pixel checked
+# (gfx_bind_bench --frames N --draws N [device] as a benchmark).
+add_executable(gfx_bind_bench tests/gfx_bind_bench.cpp)
+target_link_libraries(gfx_bind_bench PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_bind_bench PRIVATE -Wall -Wextra)
+add_test(NAME gfx_bind_bench COMMAND gfx_bind_bench)
 
 # Thousands of frames (textures changing and coming and going, a resolve, a swap): nothing the renderer holds grows
 # without bound, the process's memory stops growing; CPU and GPU time a frame reported as a baseline.

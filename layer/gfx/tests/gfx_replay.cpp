@@ -831,6 +831,9 @@ int main(int argc, char** argv) {
                 d.ns_draw_targets / ms,
                 d.ns_draw_constants / ms, d.ns_draw_indices / ms, d.ns_draw_record / ms, d.ns_submit / ms, d.ns_resolves / ms, d.ns_swaps / ms,
                 d.draws ? d.ns_draws / 1e3 / d.draws : 0.0);
+    std::printf("gfx_replay: texture sets: %llu looked up, %llu made (%.1f%%), %.1f made a frame\n", (unsigned long long)r.texture_sets,
+                (unsigned long long)r.texture_sets_made, r.texture_sets ? 100.0 * double(r.texture_sets_made) / double(r.texture_sets) : 0.0,
+                renderer.frame().number ? double(r.texture_sets_made) / double(renderer.frame().number) : 0.0);
   }
   std::printf("gfx_replay: %s: %u draws, %u skipped, %u failed; %u resolves, %u shaders, %u pipelines, %u render targets, "
               "%u texture uploads; %.1f ms creating pipelines; %u sample resolves (%.1f Mpixels), %u surfaces back to "

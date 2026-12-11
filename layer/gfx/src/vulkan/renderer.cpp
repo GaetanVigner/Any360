@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <optional>
 #include <thread>
+#include <utility>
 
 #include <immintrin.h>
 
@@ -3363,10 +3364,12 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     set_key.push_back(uint64_t(layout));
     for (VkImageView v : st.views) set_key.push_back(uint64_t(v));
     for (VkSampler s : st.samplers) set_key.push_back(uint64_t(s));
+    std::atomic_ref<uint64_t>(stats_.texture_sets).fetch_add(1, std::memory_order_relaxed);
     if (const uint64_t* known = batch_sets_.Find(set_key.data(), uint32_t(set_key.size()))) {
       texture_sets[stage] = VkDescriptorSet(*known);
       continue;
     }
+    std::atomic_ref<uint64_t>(stats_.texture_sets_made).fetch_add(1, std::memory_order_relaxed);
     VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
     alloc.descriptorPool = batch().draw_pool;
     alloc.descriptorSetCount = 1;
@@ -4017,10 +4020,12 @@ void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCor
     key.clear();
     key.push_back(uint64_t(layout));
     key.insert(key.end(), stage_views, stage_views + views + samplers);
+    ++w.texture_sets;
     if (const uint64_t* known = w.sets[batch].Find(key.data(), uint32_t(key.size()))) {
       job.sets[SpirvShaderTranslator::kDescriptorSetTexturesVertex + stage] = VkDescriptorSet(*known);
       continue;
     }
+    ++w.texture_sets_made;
     VkDescriptorSet set = VK_NULL_HANDLE;
     for (;;) {
       if (w.set_pool_used[batch] == w.set_pools[batch].size()) {
@@ -4123,6 +4128,8 @@ void VulkanRenderer::RecordLoop(uint32_t index) {
     f.vkEndCommandBuffer(cb);
     }
     std::atomic_ref<uint64_t>(stats_.record_tasks).fetch_add(1, std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(stats_.texture_sets).fetch_add(std::exchange(w.texture_sets, 0), std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(stats_.texture_sets_made).fetch_add(std::exchange(w.texture_sets_made, 0), std::memory_order_relaxed);
     task->cb = cb;
     {
       std::lock_guard lock(record_mutex_);
