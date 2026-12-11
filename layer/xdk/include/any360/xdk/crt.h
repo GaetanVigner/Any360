@@ -278,7 +278,7 @@ inline bool BlockInPage(const uint8_t* p) { return (reinterpret_cast<uintptr_t>(
 // take.
 inline constexpr uint32_t kScalarHead = 32, kWideHead = 16;
 // The offset from which 64-byte AVX2 blocks take over from 16-byte ones: short strings are done sooner in these.
-inline constexpr uint32_t kWideFrom = 128;
+inline constexpr uint32_t kWideFrom = 256;
 // How a scan runs: 16-byte blocks only; 64-byte AVX2 blocks (from `start`); or 16-byte blocks up to kWideFrom, where
 // it stops and gives the offset to resume from in AVX2, so short strings never enter the AVX2 code.
 inline constexpr int kNarrowMode = 0, kWideMode = 1, kHandOver = 2;
@@ -496,6 +496,14 @@ template <int kMode>
 #endif
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
+    if constexpr (kMode == kHandOver) {
+      if (i > kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
+#endif
+#if ANY360_XDK_CRT_SSE2
     i = SkipAlignedBlocks<kAvx2>(bytes, i, HandOver<kMode>(span), [&](uint32_t at) {
       const __m128i v = Block(bytes + at);
       return ZeroBytes(v) | (Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
@@ -506,12 +514,6 @@ template <int kMode>
              (Mask64(_mm256_cmpeq_epi8(low, all), _mm256_cmpeq_epi8(high, all)) & (can_match ? ~0ull : 0ull));
     });
     if (i >= span) break;
-    if constexpr (kMode == kHandOver) {
-      if (i >= kWideFrom) {
-        *resume = i;
-        return false;
-      }
-    }
 #endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) {
@@ -592,6 +594,14 @@ template <int kMode>
   uint32_t i = start ? start : span < kScalarHead ? span : kScalarHead;
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
+    if constexpr (kMode == kHandOver) {
+      if (i > kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
+#endif
+#if ANY360_XDK_CRT_SSE2
     i = SkipWideBlocks<kAvx2>(a, b, i, HandOver<kMode>(span < count - 1 ? span : count - 1), [&](uint32_t at) {
       const __m128i x = Block(a + at), y = Block(b + at);
       return (~Mask(_mm_cmpeq_epi8(x, y)) | ZeroBytes(x)) & 0xFFFFu;
@@ -600,12 +610,6 @@ template <int kMode>
       return ~Mask64(_mm256_cmpeq_epi8(x0, y0), _mm256_cmpeq_epi8(x1, y1)) | Mask64(Zero32(x0), Zero32(x1));
     });
     if (i >= span) break;
-    if constexpr (kMode == kHandOver) {
-      if (i >= kWideFrom) {
-        *resume = i;
-        return false;
-      }
-    }
 #endif
     r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
     if (i + 1 == count || !a[i] || a[i] != b[i]) return true;
@@ -665,18 +669,20 @@ namespace detail {
 inline bool AreApart(uint32_t a, uint32_t b, uint32_t size) { return a >= b ? a - b >= size : b - a >= size; }
 #if ANY360_XDK_CRT_SSE2
 namespace detail {
-// strncpy of 4 to 32 bytes on ranges apart, the 32 source bytes in one page: each written byte the source's while
-// before its terminator (that included), else 0, by stores that overlap inside the `count` bytes.
+// strncpy of 4 to 64 bytes on ranges apart, the source's blocks of 16 covering `count` in one page: each written byte
+// the source's while before its terminator (that included), else 0, by stores that overlap inside the `count` bytes.
 inline void StrncpyShort(uint8_t* to, const uint8_t* from, uint32_t count) {
-  const uint32_t zero = ZeroBytes(Block(from)) | ZeroBytes(Block(from + 16)) << 16;
-  const __m128i kept = _mm_set1_epi8(char(zero ? __builtin_ctz(zero) + 1 : 32));
+  uint64_t zero = ZeroBytes(Block(from)) | ZeroBytes(Block(from + 16)) << 16;
+  if (count > 32) zero |= uint64_t(ZeroBytes(Block(from + 32)) | ZeroBytes(Block(from + 48)) << 16) << 32;
+  const __m128i kept = _mm_set1_epi8(char(zero ? __builtin_ctzll(zero) + 1 : 64));
   const __m128i index = _mm_setr_epi8(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
   const auto at = [&](uint32_t offset) {
     return _mm_and_si128(Block(from + offset),
                          _mm_cmpgt_epi8(kept, _mm_add_epi8(index, _mm_set1_epi8(char(offset)))));
   };
   if (count >= 16) {
-    _mm_storeu_si128(reinterpret_cast<__m128i*>(to), at(0));
+    for (uint32_t offset = 0; offset + 16 < count; offset += 16)
+      _mm_storeu_si128(reinterpret_cast<__m128i*>(to + offset), at(offset));
     _mm_storeu_si128(reinterpret_cast<__m128i*>(to + count - 16), at(count - 16));
   } else if (count >= 8) {
     _mm_storel_epi64(reinterpret_cast<__m128i*>(to), at(0));
@@ -700,13 +706,14 @@ inline bool CrtStrncpy(const Memory& memory, uint32_t dest, uint32_t source, uin
   if (!CrtStrncpyAccepts(dest, source, count)) return false;
   uint8_t* to = memory.Host(dest);
   const uint8_t* from = memory.Host(source);
-  if (count > 32 && AreApart(dest, source, count)) return detail::StrncpyApart(to, from, count);
 #if ANY360_XDK_CRT_SSE2
-  if (count >= 4 && detail::PageRoom(from) >= 32 && AreApart(dest, source, count)) {
+  if (count >= 4 && count <= 64 && detail::PageRoom(from) >= (count > 32 ? 64u : 32u) &&
+      AreApart(dest, source, count)) {
     detail::StrncpyShort(to, from, count);
     return true;
   }
 #endif
+  if (count > 32 && AreApart(dest, source, count)) return detail::StrncpyApart(to, from, count);
   uint32_t i = 0;
   while (i < count) {
     const uint8_t byte = from[i];
@@ -734,6 +741,14 @@ template <int kMode>
 #endif
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
+    if constexpr (kMode == kHandOver) {
+      if (i > kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
+#endif
+#if ANY360_XDK_CRT_SSE2
     i = SkipAlignedBlocks<kAvx2>(bytes, i, HandOver<kMode>(span), [&](uint32_t at) {
       const __m128i v = Block(bytes + at);
       const uint32_t zero = ZeroBytes(v);
@@ -751,12 +766,6 @@ template <int kMode>
       return zero;
     });
     if (i >= span) break;
-    if constexpr (kMode == kHandOver) {
-      if (i >= kWideFrom) {
-        *resume = i;
-        return false;
-      }
-    }
 #endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) r3 = high | (string + i);
@@ -1068,6 +1077,14 @@ template <int kMode>
   uint32_t i = start ? start : span < kScalarHead ? span : kScalarHead;
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
+    if constexpr (kMode == kHandOver) {
+      if (i > kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
+#endif
+#if ANY360_XDK_CRT_SSE2
     i = SkipWideBlocks<kAvx2>(a, b, i, HandOver<kMode>(span), [&](uint32_t at) {
       const __m128i x = Block(a + at), y = Block(b + at);
       return (~Mask(_mm_cmpeq_epi8(x, y)) | ZeroBytes(x)) & 0xFFFFu;
@@ -1076,12 +1093,6 @@ template <int kMode>
       return ~Mask64(_mm256_cmpeq_epi8(x0, y0), _mm256_cmpeq_epi8(x1, y1)) | Mask64(Zero32(x0), Zero32(x1));
     });
     if (i >= span) break;
-    if constexpr (kMode == kHandOver) {
-      if (i >= kWideFrom) {
-        *resume = i;
-        return false;
-      }
-    }
 #endif
     if (a[i] != b[i] || !a[i]) {
       r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
@@ -1191,6 +1202,14 @@ template <int kMode>
   uint32_t i = start ? start : span < kScalarHead ? span : kScalarHead;
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
+    if constexpr (kMode == kHandOver) {
+      if (i > kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
+#endif
+#if ANY360_XDK_CRT_SSE2
     i = SkipWideBlocks<kAvx2>(first, second, i, HandOver<kMode>(span), [&](uint32_t at) {
       const __m128i x = Block(first + at), y = Block(second + at);
       const __m128i same = _mm_cmpeq_epi8(LowerAscii(x), LowerAscii(y));
@@ -1203,12 +1222,6 @@ template <int kMode>
       return ~Mask64(same0, same1) | Mask64(Zero32(y0), Zero32(y1));
     });
     if (i >= span) break;
-    if constexpr (kMode == kHandOver) {
-      if (i >= kWideFrom) {
-        *resume = i;
-        return false;
-      }
-    }
 #endif
     if (StricmpStep(first, second, i++, r3)) return true;
   }
