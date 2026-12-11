@@ -277,6 +277,16 @@ inline bool BlockInPage(const uint8_t* p) { return (reinterpret_cast<uintptr_t>(
 // function of its own that reads blocks, so a short string pays neither for the blocks nor for the registers they
 // take.
 inline constexpr uint32_t kScalarHead = 32, kWideHead = 16;
+// The offset from which 64-byte AVX2 blocks take over from 16-byte ones: short strings are done sooner in these.
+inline constexpr uint32_t kWideFrom = 128;
+// How a scan runs: 16-byte blocks only; 64-byte AVX2 blocks (from `start`); or 16-byte blocks up to kWideFrom, where
+// it stops and gives the offset to resume from in AVX2, so short strings never enter the AVX2 code.
+inline constexpr int kNarrowMode = 0, kWideMode = 1, kHandOver = 2;
+template <int kMode>
+inline uint32_t HandOver(uint32_t span) {
+  if constexpr (kMode == kHandOver) return span < kWideFrom ? span : kWideFrom;
+  else return span;
+}
 inline uint32_t PageRoom(const uint8_t* p) { return 4096u - uint32_t(reinterpret_cast<uintptr_t>(p) & 4095u); }
 #if ANY360_XDK_CRT_SSE2
 // From offset i on, the 16-byte blocks that start at a + i and b + i, end at most `span` bytes in and stay inside
@@ -328,7 +338,6 @@ inline bool HostHasAvx2() {
 // SkipBlocks with 64-byte blocks first where one fits in both pages (`wide(i)`: a bit for each of the 64 bytes at
 // i), when kWide and from offset kWideFrom on; 16-byte blocks (`narrow(i)`) before it and where only those fit. Short
 // strings are done sooner in 16-byte blocks.
-inline constexpr uint32_t kWideFrom = 128;
 template <bool kWide, uint32_t kFrom = kWideFrom, typename N, typename W>
 [[gnu::always_inline]] inline uint32_t SkipWideBlocks(const uint8_t* a, const uint8_t* b, uint32_t i, uint32_t span,
                                                       N&& narrow, W&& wide) {
@@ -475,10 +484,11 @@ namespace detail {
 // a value above 255 is never found), of the terminator when `character` is 0, or 0. `string_register` is r3 whole:
 // the address found keeps its high half.
 namespace detail {
-template <bool kAvx2>
-[[gnu::always_inline]] inline bool StrchrScan(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+template <int kMode>
+[[gnu::always_inline]] inline bool StrchrScan(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3, uint32_t start, uint32_t* resume) {
+  constexpr bool kAvx2 = kMode == kWideMode;
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
-  uint32_t i = span < kScalarHead ? span : kScalarHead;
+  uint32_t i = start ? start : span < kScalarHead ? span : kScalarHead;
   const uint8_t* bytes = memory.Host(string);
 #if ANY360_XDK_CRT_SSE2
   const __m128i wanted = _mm_set1_epi8(char(character));
@@ -486,7 +496,7 @@ template <bool kAvx2>
 #endif
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
-    i = SkipAlignedBlocks<kAvx2>(bytes, i, span, [&](uint32_t at) {
+    i = SkipAlignedBlocks<kAvx2>(bytes, i, HandOver<kMode>(span), [&](uint32_t at) {
       const __m128i v = Block(bytes + at);
       return ZeroBytes(v) | (Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
     }, [&](uint32_t at) __attribute__((target("avx2"))) -> uint64_t {
@@ -496,6 +506,12 @@ template <bool kAvx2>
              (Mask64(_mm256_cmpeq_epi8(low, all), _mm256_cmpeq_epi8(high, all)) & (can_match ? ~0ull : 0ull));
     });
     if (i >= span) break;
+    if constexpr (kMode == kHandOver) {
+      if (i >= kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
 #endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) {
@@ -511,15 +527,19 @@ template <bool kAvx2>
   return false;
 }
 #if ANY360_XDK_CRT_SSE2
-[[gnu::noinline, gnu::target("avx2")]] inline bool StrchrBlocksWide(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
-  return StrchrScan<true>(memory, string_register, character, r3);
+[[gnu::noinline, gnu::target("avx2")]] inline bool StrchrBlocksWide(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3, uint32_t start) {
+  return StrchrScan<kWideMode>(memory, string_register, character, r3, start, nullptr);
 }
 #endif
 [[gnu::noinline]] inline bool StrchrBlocks(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
 #if ANY360_XDK_CRT_SSE2
-  if (HostHasAvx2()) return StrchrBlocksWide(memory, string_register, character, r3);
+  if (HostHasAvx2()) {
+    uint32_t resume = 0;
+    const bool done = StrchrScan<kHandOver>(memory, string_register, character, r3, 0, &resume);
+    return done || !resume ? done : StrchrBlocksWide(memory, string_register, character, r3, resume);
+  }
 #endif
-  return StrchrScan<false>(memory, string_register, character, r3);
+  return StrchrScan<kNarrowMode>(memory, string_register, character, r3, 0, nullptr);
 }
 }  // namespace detail
 [[gnu::always_inline]] inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
@@ -561,17 +581,18 @@ template <bool kAvx2>
 // strncmp: the difference of the first two bytes that differ within `count` bytes (a signed 32-bit count: none
 // when it is not positive), 0 when there is none or the strings end together first.
 namespace detail {
-template <bool kAvx2>
-[[gnu::always_inline]] inline bool StrncmpScan(const Memory& memory, uint64_t left_right, uint32_t count, uint64_t& r3) {
+template <int kMode>
+[[gnu::always_inline]] inline bool StrncmpScan(const Memory& memory, uint64_t left_right, uint32_t count, uint64_t& r3, uint32_t start, uint32_t* resume) {
+  constexpr bool kAvx2 = kMode == kWideMode;
   const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
   const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
-  uint32_t i = span < kScalarHead ? span : kScalarHead;
+  uint32_t i = start ? start : span < kScalarHead ? span : kScalarHead;
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
-    i = SkipWideBlocks<kAvx2>(a, b, i, span < count - 1 ? span : count - 1, [&](uint32_t at) {
+    i = SkipWideBlocks<kAvx2>(a, b, i, HandOver<kMode>(span < count - 1 ? span : count - 1), [&](uint32_t at) {
       const __m128i x = Block(a + at), y = Block(b + at);
       return (~Mask(_mm_cmpeq_epi8(x, y)) | ZeroBytes(x)) & 0xFFFFu;
     }, [&](uint32_t at) __attribute__((target("avx2"))) -> uint64_t {
@@ -579,6 +600,12 @@ template <bool kAvx2>
       return ~Mask64(_mm256_cmpeq_epi8(x0, y0), _mm256_cmpeq_epi8(x1, y1)) | Mask64(Zero32(x0), Zero32(x1));
     });
     if (i >= span) break;
+    if constexpr (kMode == kHandOver) {
+      if (i >= kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
 #endif
     r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
     if (i + 1 == count || !a[i] || a[i] != b[i]) return true;
@@ -587,15 +614,19 @@ template <bool kAvx2>
   return false;
 }
 #if ANY360_XDK_CRT_SSE2
-[[gnu::noinline, gnu::target("avx2")]] inline bool StrncmpBlocksWide(const Memory& memory, uint64_t left_right, uint32_t count, uint64_t& r3) {
-  return StrncmpScan<true>(memory, left_right, count, r3);
+[[gnu::noinline, gnu::target("avx2")]] inline bool StrncmpBlocksWide(const Memory& memory, uint64_t left_right, uint32_t count, uint64_t& r3, uint32_t start) {
+  return StrncmpScan<kWideMode>(memory, left_right, count, r3, start, nullptr);
 }
 #endif
 [[gnu::noinline]] inline bool StrncmpBlocks(const Memory& memory, uint64_t left_right, uint32_t count, uint64_t& r3) {
 #if ANY360_XDK_CRT_SSE2
-  if (HostHasAvx2()) return StrncmpBlocksWide(memory, left_right, count, r3);
+  if (HostHasAvx2()) {
+    uint32_t resume = 0;
+    const bool done = StrncmpScan<kHandOver>(memory, left_right, count, r3, 0, &resume);
+    return done || !resume ? done : StrncmpBlocksWide(memory, left_right, count, r3, resume);
+  }
 #endif
-  return StrncmpScan<false>(memory, left_right, count, r3);
+  return StrncmpScan<kNarrowMode>(memory, left_right, count, r3, 0, nullptr);
 }
 }  // namespace detail
 inline bool CrtStrncmp(const Memory& memory, uint32_t left, uint32_t right, uint32_t count, uint64_t& r3) {
@@ -632,6 +663,32 @@ namespace detail {
 }
 }  // namespace detail
 inline bool AreApart(uint32_t a, uint32_t b, uint32_t size) { return a >= b ? a - b >= size : b - a >= size; }
+#if ANY360_XDK_CRT_SSE2
+namespace detail {
+// strncpy of 4 to 32 bytes on ranges apart, the 32 source bytes in one page: each written byte the source's while
+// before its terminator (that included), else 0, by stores that overlap inside the `count` bytes.
+inline void StrncpyShort(uint8_t* to, const uint8_t* from, uint32_t count) {
+  const uint32_t zero = ZeroBytes(Block(from)) | ZeroBytes(Block(from + 16)) << 16;
+  const __m128i kept = _mm_set1_epi8(char(zero ? __builtin_ctz(zero) + 1 : 32));
+  const __m128i index = _mm_setr_epi8(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+  const auto at = [&](uint32_t offset) {
+    return _mm_and_si128(Block(from + offset),
+                         _mm_cmpgt_epi8(kept, _mm_add_epi8(index, _mm_set1_epi8(char(offset)))));
+  };
+  if (count >= 16) {
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(to), at(0));
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(to + count - 16), at(count - 16));
+  } else if (count >= 8) {
+    _mm_storel_epi64(reinterpret_cast<__m128i*>(to), at(0));
+    _mm_storel_epi64(reinterpret_cast<__m128i*>(to + count - 8), at(count - 8));
+  } else {
+    const uint32_t first = uint32_t(_mm_cvtsi128_si32(at(0))), last = uint32_t(_mm_cvtsi128_si32(at(count - 4)));
+    std::memcpy(to, &first, 4);
+    std::memcpy(to + count - 4, &last, 4);
+  }
+}
+}  // namespace detail
+#endif
 
 // strncpy: the source's bytes up to its terminator, `count` at most, then zeros up to `count` bytes. Ranges that
 // overlap go a byte at a time from the first, as its code does. Declines ranges of `count` bytes that are not plain
@@ -644,6 +701,12 @@ inline bool CrtStrncpy(const Memory& memory, uint32_t dest, uint32_t source, uin
   uint8_t* to = memory.Host(dest);
   const uint8_t* from = memory.Host(source);
   if (count > 32 && AreApart(dest, source, count)) return detail::StrncpyApart(to, from, count);
+#if ANY360_XDK_CRT_SSE2
+  if (count >= 4 && detail::PageRoom(from) >= 32 && AreApart(dest, source, count)) {
+    detail::StrncpyShort(to, from, count);
+    return true;
+  }
+#endif
   uint32_t i = 0;
   while (i < count) {
     const uint8_t byte = from[i];
@@ -658,19 +721,20 @@ inline bool CrtStrncpy(const Memory& memory, uint32_t dest, uint32_t source, uin
 // `character` is 0), or 0; the 32 bits of r4 compared with the byte as a whole, the register's high half kept, as
 // strchr.
 namespace detail {
-template <bool kAvx2>
-[[gnu::always_inline]] inline bool StrrchrScan(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+template <int kMode>
+[[gnu::always_inline]] inline bool StrrchrScan(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3, uint32_t start, uint32_t* resume) {
+  constexpr bool kAvx2 = kMode == kWideMode;
   const uint64_t high = string_register & 0xFFFFFFFF00000000ull;
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
   const uint8_t* bytes = memory.Host(string);
-  uint32_t i = span < kScalarHead ? span : kScalarHead;
+  uint32_t i = start ? start : span < kScalarHead ? span : kScalarHead;
 #if ANY360_XDK_CRT_SSE2
   const __m128i wanted = _mm_set1_epi8(char(character));
   const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
 #endif
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
-    i = SkipAlignedBlocks<kAvx2>(bytes, i, span, [&](uint32_t at) {
+    i = SkipAlignedBlocks<kAvx2>(bytes, i, HandOver<kMode>(span), [&](uint32_t at) {
       const __m128i v = Block(bytes + at);
       const uint32_t zero = ZeroBytes(v);
       const uint32_t found =
@@ -687,6 +751,12 @@ template <bool kAvx2>
       return zero;
     });
     if (i >= span) break;
+    if constexpr (kMode == kHandOver) {
+      if (i >= kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
 #endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) r3 = high | (string + i);
@@ -696,15 +766,19 @@ template <bool kAvx2>
   return false;
 }
 #if ANY360_XDK_CRT_SSE2
-[[gnu::noinline, gnu::target("avx2")]] inline bool StrrchrBlocksWide(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
-  return StrrchrScan<true>(memory, string_register, character, r3);
+[[gnu::noinline, gnu::target("avx2")]] inline bool StrrchrBlocksWide(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3, uint32_t start) {
+  return StrrchrScan<kWideMode>(memory, string_register, character, r3, start, nullptr);
 }
 #endif
 [[gnu::noinline]] inline bool StrrchrBlocks(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
 #if ANY360_XDK_CRT_SSE2
-  if (HostHasAvx2()) return StrrchrBlocksWide(memory, string_register, character, r3);
+  if (HostHasAvx2()) {
+    uint32_t resume = 0;
+    const bool done = StrrchrScan<kHandOver>(memory, string_register, character, r3, 0, &resume);
+    return done || !resume ? done : StrrchrBlocksWide(memory, string_register, character, r3, resume);
+  }
 #endif
-  return StrrchrScan<false>(memory, string_register, character, r3);
+  return StrrchrScan<kNarrowMode>(memory, string_register, character, r3, 0, nullptr);
 }
 }  // namespace detail
 [[gnu::always_inline]] inline bool CrtStrrchr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
@@ -983,17 +1057,18 @@ inline bool CrtStrlen(const Memory& memory, uint32_t string, uint64_t& r3) {
   return true;
 }
 namespace detail {
-template <bool kAvx2>
-[[gnu::always_inline]] inline bool StrcmpScan(const Memory& memory, uint64_t left_right, uint64_t& r3) {
+template <int kMode>
+[[gnu::always_inline]] inline bool StrcmpScan(const Memory& memory, uint64_t left_right, uint64_t& r3, uint32_t start, uint32_t* resume) {
+  constexpr bool kAvx2 = kMode == kWideMode;
   const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
   const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
-  uint32_t i = span < kScalarHead ? span : kScalarHead;
+  uint32_t i = start ? start : span < kScalarHead ? span : kScalarHead;
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
-    i = SkipWideBlocks<kAvx2>(a, b, i, span, [&](uint32_t at) {
+    i = SkipWideBlocks<kAvx2>(a, b, i, HandOver<kMode>(span), [&](uint32_t at) {
       const __m128i x = Block(a + at), y = Block(b + at);
       return (~Mask(_mm_cmpeq_epi8(x, y)) | ZeroBytes(x)) & 0xFFFFu;
     }, [&](uint32_t at) __attribute__((target("avx2"))) -> uint64_t {
@@ -1001,6 +1076,12 @@ template <bool kAvx2>
       return ~Mask64(_mm256_cmpeq_epi8(x0, y0), _mm256_cmpeq_epi8(x1, y1)) | Mask64(Zero32(x0), Zero32(x1));
     });
     if (i >= span) break;
+    if constexpr (kMode == kHandOver) {
+      if (i >= kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
 #endif
     if (a[i] != b[i] || !a[i]) {
       r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
@@ -1011,15 +1092,19 @@ template <bool kAvx2>
   return false;
 }
 #if ANY360_XDK_CRT_SSE2
-[[gnu::noinline, gnu::target("avx2")]] inline bool StrcmpBlocksWide(const Memory& memory, uint64_t left_right, uint64_t& r3) {
-  return StrcmpScan<true>(memory, left_right, r3);
+[[gnu::noinline, gnu::target("avx2")]] inline bool StrcmpBlocksWide(const Memory& memory, uint64_t left_right, uint64_t& r3, uint32_t start) {
+  return StrcmpScan<kWideMode>(memory, left_right, r3, start, nullptr);
 }
 #endif
 [[gnu::noinline]] inline bool StrcmpBlocks(const Memory& memory, uint64_t left_right, uint64_t& r3) {
 #if ANY360_XDK_CRT_SSE2
-  if (HostHasAvx2()) return StrcmpBlocksWide(memory, left_right, r3);
+  if (HostHasAvx2()) {
+    uint32_t resume = 0;
+    const bool done = StrcmpScan<kHandOver>(memory, left_right, r3, 0, &resume);
+    return done || !resume ? done : StrcmpBlocksWide(memory, left_right, r3, resume);
+  }
 #endif
-  return StrcmpScan<false>(memory, left_right, r3);
+  return StrcmpScan<kNarrowMode>(memory, left_right, r3, 0, nullptr);
 }
 }  // namespace detail
 [[gnu::always_inline]] inline bool CrtStrcmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
@@ -1095,17 +1180,18 @@ namespace detail {
   r3 = uint64_t(int64_t(a) - int64_t(b));
   return true;
 }
-template <bool kAvx2>
-[[gnu::always_inline]] inline bool StricmpScan(const Memory& memory, uint64_t left_right, uint64_t& r3) {
+template <int kMode>
+[[gnu::always_inline]] inline bool StricmpScan(const Memory& memory, uint64_t left_right, uint64_t& r3, uint32_t start, uint32_t* resume) {
+  constexpr bool kAvx2 = kMode == kWideMode;
   const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
   const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* first = memory.Host(left);
   const uint8_t* second = memory.Host(right);
-  uint32_t i = span < kScalarHead ? span : kScalarHead;
+  uint32_t i = start ? start : span < kScalarHead ? span : kScalarHead;
   while (i < span) {
 #if ANY360_XDK_CRT_SSE2
-    i = SkipWideBlocks<kAvx2>(first, second, i, span, [&](uint32_t at) {
+    i = SkipWideBlocks<kAvx2>(first, second, i, HandOver<kMode>(span), [&](uint32_t at) {
       const __m128i x = Block(first + at), y = Block(second + at);
       const __m128i same = _mm_cmpeq_epi8(LowerAscii(x), LowerAscii(y));
       return (~Mask(same) | ZeroBytes(y)) & 0xFFFFu;
@@ -1117,21 +1203,31 @@ template <bool kAvx2>
       return ~Mask64(same0, same1) | Mask64(Zero32(y0), Zero32(y1));
     });
     if (i >= span) break;
+    if constexpr (kMode == kHandOver) {
+      if (i >= kWideFrom) {
+        *resume = i;
+        return false;
+      }
+    }
 #endif
     if (StricmpStep(first, second, i++, r3)) return true;
   }
   return false;
 }
 #if ANY360_XDK_CRT_SSE2
-[[gnu::noinline, gnu::target("avx2")]] inline bool StricmpBlocksWide(const Memory& memory, uint64_t left_right, uint64_t& r3) {
-  return StricmpScan<true>(memory, left_right, r3);
+[[gnu::noinline, gnu::target("avx2")]] inline bool StricmpBlocksWide(const Memory& memory, uint64_t left_right, uint64_t& r3, uint32_t start) {
+  return StricmpScan<kWideMode>(memory, left_right, r3, start, nullptr);
 }
 #endif
 [[gnu::noinline]] inline bool StricmpBlocks(const Memory& memory, uint64_t left_right, uint64_t& r3) {
 #if ANY360_XDK_CRT_SSE2
-  if (HostHasAvx2()) return StricmpBlocksWide(memory, left_right, r3);
+  if (HostHasAvx2()) {
+    uint32_t resume = 0;
+    const bool done = StricmpScan<kHandOver>(memory, left_right, r3, 0, &resume);
+    return done || !resume ? done : StricmpBlocksWide(memory, left_right, r3, resume);
+  }
 #endif
-  return StricmpScan<false>(memory, left_right, r3);
+  return StricmpScan<kNarrowMode>(memory, left_right, r3, 0, nullptr);
 }
 }  // namespace detail
 inline bool CrtStricmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
