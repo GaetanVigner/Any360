@@ -942,6 +942,36 @@ int main(int argc, char** argv) {
     CHECK(deferred_after.memexports_logged - deferred_before.memexports_logged == 3);
     std::printf("gfx_render_tests: batches with unlanded memexports: %u in flight, %u after WaitIdle\n", unlanded_in_flight, unlanded_idle);
     CHECK(unlanded_in_flight >= 1 && unlanded_idle == 0);
+    // A logged export whose log is twice the store log's region, after one still in flight (its completion held 100
+    // ms): the log grows once every batch has run and the earlier export has landed, and the large export stays
+    // logged. Elements 0-3 end (i, 10, 20, 30); its other vertices fall past the stream's four elements.
+    renderer.WaitIdle();
+    std::memset(g_memory + dest, 0xCD, 128);
+    renderer.SetCompletionDelay(std::chrono::milliseconds(100));
+    const vk::RendererStats grow_before = renderer.stats();
+    const uint32_t grow_vertices = 2 * grow_before.memexport_log_batch_dwords / 3 + 1;
+    s.Defaults();
+    s.Reg(0x2208, 0);
+    stream_constants();
+    s.Put({Type3(pm4::DRAW_INDX, 4), 0, 2u << 16 | 0u << 6 | 1u, indices, 1u << 30 | 2u});
+    s.DrawAuto(1, grow_vertices);
+    s.Reg(0x2208, 4);
+    s.Run();
+    renderer.WaitIdle();
+    renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+    const vk::RendererStats grow_after = renderer.stats();
+    const uint32_t grown = written();
+    std::printf("gfx_render_tests: memexport log grown for %u vertices: region %u -> %u dwords a batch, %u growth(s), "
+                "%u logged, %u synchronous, elements written %X\n",
+                grow_vertices, grow_before.memexport_log_batch_dwords, grow_after.memexport_log_batch_dwords,
+                grow_after.memexport_log_grows - grow_before.memexport_log_grows,
+                grow_after.memexports_logged - grow_before.memexports_logged,
+                grow_after.memexport_sync_oversized - grow_before.memexport_sync_oversized, grown);
+    CHECK(grow_before.memexport_log_batch_dwords > 0 &&
+          grow_after.memexport_log_batch_dwords >= 3 * grow_vertices &&
+          grow_after.memexport_log_grows == grow_before.memexport_log_grows + 1);
+    CHECK(grow_after.memexports_logged - grow_before.memexports_logged == 2 &&
+          grow_after.memexport_sync_oversized == grow_before.memexport_sync_oversized && grown == 0xF);
     // A batch that uploads the stream's page while the export into it is still in flight (its completion held 300
     // ms; the CPU wrote element 0 since): the page staged from guest memory, then the export's logged stores written
     // into video memory again, with no wait. Video memory and guest memory end the same: element 0 the CPU's,

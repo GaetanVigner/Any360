@@ -91,6 +91,8 @@ struct RendererStats {
            ns_memexport_sync_writeback = 0;
   uint64_t memexport_oversized_log_dwords = 0;  // the largest oversized export's log (entries x 3 dwords)
   uint32_t memexport_oversized_vertices = 0, memexport_oversized_stride = 0;  // that export's invocations, stores each
+  uint32_t memexport_log_grows = 0;  // times the store log grew (every batch waited for)
+  uint32_t memexport_log_batch_dwords = 0;  // its region a batch now
   uint32_t memexport_reapplied = 0;  // logged exports written again over pages a later batch uploaded before they landed
   uint32_t translations = 0;
   uint32_t pipelines = 0;
@@ -649,8 +651,13 @@ class VulkanRenderer : public gfx::Renderer {
   struct LoggedExport {
     uint32_t first_dword, entries, stride;  // stride: the entries an invocation
   };
-  static constexpr uint32_t kMemExportLogBatchDwords = 2u << 20;  // 8 MB a batch
+  // A region a batch, small at first and grown to the largest export (or batch of exports) seen, up to the most.
+  static constexpr uint32_t kMemExportLogFirstDwords = 1u << 16;  // 256 KB a batch
+  static constexpr uint32_t kMemExportLogMostDwords = 8u << 20;   // 32 MB a batch
+  uint32_t memexport_log_batch_dwords_ = 0;
   Buffer memexport_log_;
+  bool CreateMemExportLog(uint32_t batch_dwords);
+  bool GrowMemExportLog(uint64_t dwords);
   std::map<VkShaderModule, uint32_t> memexport_log_strides_;  // a compute module's entries an invocation (0: none)
   std::vector<LoggedExport> memexport_logs_;                  // the open batch's
   std::vector<MemExport> memexport_log_ranges_;
