@@ -68,10 +68,12 @@ bool SameRegisters(const VmxRegisters& a, const VmxRegisters& b) {
   return std::memcmp(a.gpr, b.gpr, sizeof a.gpr) == 0 && std::memcmp(a.vr, b.vr, sizeof a.vr) == 0;
 }
 
+xdk::HostSimd g_simd = xdk::HostSimd::kSse;
+
 // One mix on both memories with the same registers. Returns whether the replacement accepted it.
 bool Mix(Pair& p, VmxRegisters x) {
   VmxRegisters model = x;
-  const bool accepted = xdk::XAudioMixRamp(p.a, x);
+  const bool accepted = xdk::XAudioMixRampSimd(p.a, x, g_simd);
   if (!accepted) {
     CHECK(SameRegisters(x, model) && p.SameEverywhere());
     return false;
@@ -203,10 +205,14 @@ void Fills() {
 }  // namespace
 
 int main() {
-  Apart();
-  SpecialValues();
-  Overlaps();
-  Declines();
+  for (xdk::HostSimd simd : {xdk::HostSimd::kSse, xdk::HostSimd::kAvx2}) {
+    if (simd == xdk::HostSimd::kAvx2 && !xdk::HostHasAvx2()) continue;
+    g_simd = simd;
+    Apart();
+    SpecialValues();
+    Overlaps();
+    Declines();
+  }
   Fills();
   return xdk_test::Finish("xdk_xaudio_tests");
 }

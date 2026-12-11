@@ -57,6 +57,11 @@ int main(int argc, char** argv) {
       const double model = NsPerCall([&] { call(); xdk::reference::XAudioMixRamp(memory, x); }, calls / 8 + 1);
       std::printf("mix ramp %5u samples: replacement %8.1f ns (%.2f ns a sample), model %9.1f ns (%.1fx)\n", samples, native,
                   native / samples, model, model / native);
+      if (xdk::HostHasAvx2()) {
+        const double sse = NsPerCall([&] { call(); xdk::XAudioMixRampSimd(memory, x, xdk::HostSimd::kSse); }, calls);
+        const double avx2 = NsPerCall([&] { call(); xdk::XAudioMixRampSimd(memory, x, xdk::HostSimd::kAvx2); }, calls);
+        std::printf("mix ramp %5u samples: 128-bit %8.1f ns, 256-bit %8.1f ns (%.2fx)\n", samples, sse, avx2, sse / avx2);
+      }
     }
   }
   xdk_bench::PrintAllocated("xdk_xaudio_bench");

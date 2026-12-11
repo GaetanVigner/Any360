@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "crt.h"
+#include "host_simd.h"
 
 #if (defined(__x86_64__) || defined(_M_X64)) && (defined(__clang__) || defined(__GNUC__))
 #include <immintrin.h>
@@ -163,6 +164,96 @@ __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memor
   ToRegister(x.vr[12], g1);
   ToRegister(x.vr[13], g0);
 }
+// MixRampKernel with two guest vectors a host vector: the gains [g0 g1] and [g2 g3], the same fused multiply-add and
+// adds on each element.
+__attribute__((target("avx2,fma"))) inline __m256 FusedMultiplyAdd(__m256 a, __m256 b, __m256 c) {
+  __asm__("vfmadd213ps %2, %1, %0" : "+x"(a) : "x"(b), "x"(c));
+  return a;
+}
+__attribute__((target("avx2,fma"))) inline __m256 Add(__m256 a, __m256 b) {
+  __asm__("vaddps %2, %1, %0" : "=x"(a) : "x"(a), "x"(b));
+  return a;
+}
+__attribute__((target("avx2,fma"))) inline __m256 LoadGuestVectors(const uint8_t* p, __m256i swap) {
+  return _mm256_castsi256_ps(_mm256_shuffle_epi8(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(p)), swap));
+}
+__attribute__((target("avx2,fma"))) inline void StoreGuestVectors(uint8_t* p, __m256 v, __m256i swap) {
+  _mm256_storeu_si256(reinterpret_cast<__m256i*>(p), _mm256_shuffle_epi8(_mm256_castps_si256(v), swap));
+}
+__attribute__((target("avx2,fma"))) inline __m128 Low(__m256 v) { return _mm256_castps256_ps128(v); }
+__attribute__((target("avx2,fma"))) inline __m128 High(__m256 v) { return _mm256_extractf128_ps(v, 1); }
+__attribute__((target("avx2,fma"))) inline __m256 Join(__m128 low, __m128 high) {
+  return _mm256_insertf128_ps(_mm256_castps128_ps256(low), high, 1);
+}
+
+__attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& memory, VmxRegisters& x) {
+  uint64_t* r = x.gpr;
+  const __m128i swap128 = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
+  const __m256i swap = _mm256_broadcastsi128_si256(swap128);
+  const uint32_t samples = uint32_t(r[7]);
+  const uint64_t dest = r[3], source = r[4];
+  const uint32_t lines = samples >> 5;
+  if (lines) r[9] = uint64_t(((lines - 1) << 7) & 0xFFFFFF80u);
+  r[10] = lines;
+  r[11] = lines;
+  const __m128 step = LoadGuestVector(memory.Host(uint32_t(r[6]) & ~0xFu), swap128);
+  const __m128 g0_start = LoadGuestVector(memory.Host(uint32_t(r[5]) & ~0xFu), swap128);
+  const __m128 two = Add(step, step);
+  const __m128 three = Add(two, step);
+  const __m128 step4_128 = Add(two, two);
+  const __m256 step4 = Join(step4_128, step4_128);
+  __m256 g01 = Join(g0_start, Add(g0_start, step));
+  __m256 g23 = Join(Add(g0_start, two), Add(g0_start, three));
+  r[11] = samples >> 2;
+  const uint32_t groups = MixRampGroups(samples);
+  if (groups) {
+    uint8_t* d = memory.Host(uint32_t(dest) & ~0xFu);
+    const uint8_t* s = memory.Host(uint32_t(source) & ~0xFu);
+    __m256 last01 = g01, last23 = g23, d01 = g01, d23 = g01, s01 = g01, m01 = g01, m23 = g01;
+    for (uint32_t i = 0; i < groups; ++i, d += kMixRampGroup, s += kMixRampGroup) {
+      last01 = g01;
+      last23 = g23;
+      d01 = LoadGuestVectors(d, swap);
+      d23 = LoadGuestVectors(d + 32, swap);
+      s01 = LoadGuestVectors(s, swap);
+      const __m256 s23 = LoadGuestVectors(s + 32, swap);
+      m01 = FusedMultiplyAdd(s01, g01, d01);
+      m23 = FusedMultiplyAdd(s23, g23, d23);
+      g01 = Add(g01, step4);
+      g23 = Add(g23, step4);
+      StoreGuestVectors(d, m01, swap);
+      StoreGuestVectors(d + 32, m23, swap);
+    }
+    const uint64_t last = 64ull * (groups - 1);
+    r[3] = source + last;
+    r[4] = source + last + 48;
+    r[5] = dest - source;
+    r[6] = (dest - source) + (source + 32 + last);
+    r[7] = dest + 48 + last - 32;
+    r[8] = dest + 48 + last - 48;
+    r[9] = 0;
+    r[10] = dest + 48 + 64ull * groups;
+    r[11] = source + 32 + 64ull * groups;
+    ToRegister(x.vr[1], High(last23));
+    ToRegister(x.vr[2], Low(d23));
+    ToRegister(x.vr[3], High(d01));
+    ToRegister(x.vr[4], Low(d01));
+    ToRegister(x.vr[5], High(s01));
+    ToRegister(x.vr[6], High(m01));
+    ToRegister(x.vr[7], Low(m01));
+    ToRegister(x.vr[8], Low(m23));
+    ToRegister(x.vr[9], High(m23));
+    ToRegister(x.vr[29], Low(last23));
+    ToRegister(x.vr[30], High(last01));
+    ToRegister(x.vr[31], Low(last01));
+  }
+  ToRegister(x.vr[0], step4_128);
+  ToRegister(x.vr[10], High(g23));
+  ToRegister(x.vr[11], Low(g23));
+  ToRegister(x.vr[12], High(g01));
+  ToRegister(x.vr[13], Low(g01));
+}
+
 __attribute__((target("avx"))) inline void FillWords32(uint8_t* to, uint32_t raw, uint32_t count) {
   const __m256i v = _mm256_set1_epi32(int(raw));
   if (count < 8 || (reinterpret_cast<uintptr_t>(to) & 3) != 0) {
@@ -201,17 +292,20 @@ inline Range XAudioMixRampWrite(const VmxRegisters& x) {
   return {uint32_t(x.gpr[3]) & ~0xFu, detail::MixRampGroups(uint32_t(x.gpr[7])) * detail::kMixRampGroup};
 }
 
-inline bool XAudioMixRamp(const Memory& memory, VmxRegisters& x) {
+// On the vector path chosen by the caller: 128-bit (kSse) or 256-bit (kAvx2) host vectors.
+inline bool XAudioMixRampSimd(const Memory& memory, VmxRegisters& x, HostSimd simd) {
 #ifdef ANY360_XDK_XAUDIO_X64
   if (!XAudioMixRampAccepts(x)) return false;
   detail::Store64(memory.Host(uint32_t(x.gpr[1]) - 8), detail::ByteSwap64(x.gpr[31]));
-  detail::MixRampKernel(memory, x);
+  if (UseAvx2(simd) && HostSimdSupport().fma) detail::MixRampKernelAvx2(memory, x);
+  else detail::MixRampKernel(memory, x);
   return true;
 #else
-  (void)memory, (void)x;
+  (void)memory, (void)x, (void)simd;
   return false;
 #endif
 }
+inline bool XAudioMixRamp(const Memory& memory, VmxRegisters& x) { return XAudioMixRampSimd(memory, x, HostSimd::kAuto); }
 
 // XAudio's fill of a block's buffer with its value (named after what it does; five builds, one a size: 256, 512,
 // 1024, 2048 and 4096 floats, the same steps in the three titles at hand): r3 the block, a word, a float at +4, the
