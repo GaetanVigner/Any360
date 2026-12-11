@@ -1,0 +1,24 @@
+Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 2 recording thread(s), headless
+Any360: 583.8 FPS; per frame: 2482 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 74.1 host allocations (60195 bytes); ms: draws 1.51 (textures 0.18, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.35), resolves 0.05, swaps 0.00; command processor 0.62, GPU 0.21; CPU 327% of a core, 82% of the 4 allowed (mask 0xF00); GPU 13% (system), 13% (batches)
+Any360: 583.8 FPS with the diagnostics off (bench); frame times: median 1.62 ms (616.1 FPS), 10% low 523.8 FPS, 1% low 317.1 FPS; slowest frame 13.2 ms, 0 over 16.7 ms; 1066 MB private; CPU 327% of a core, 82% of the 4 allowed (mask 0xF00); GPU 13% (system), 13% (batches)
+Any360 bench: batches: 2920, submit to completion 0.32 ms on average; swapchain made 0 times
+any360_bench: load: 11.0 ms from the title's start to its first frame, 212.3 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.663 (c75a08c3, modified)
+any360_bench: scene kernel, 3000 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 578.7 FPS, median 1.63 ms, 10% low 502.3 FPS, 1% low 316.9 FPS, slowest 13.2 ms, 0 over 16.7 ms
+any360_bench: CPU 325% of a core, 81% of the 4 allowed (mask 0xF00); GPU 13% (system), 12% (batches); 1.78 FPS per CPU%, 43.34 FPS per GPU%; private 1066 MB (peak 1066, 824 before the title)
+any360_bench: ms a frame: title main 0.992, title render 1.729, command processor 0.617, renderer thread 1.726, draws 1.512 (textures 0.178: hash 0.035, load 0.084, staging 0.009; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.348), resolves 0.048, swaps 0.000, GPU 0.216; recording: indices 0.049 (178575 bytes, 2482 draws); guest memory into video memory: pages 0.007, staging 0.000 (0 bytes)
+any360_bench: a frame: 2482 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 4027 system calls, 64.1 watched writes, 72436 PM4 dwords, 68.2 host allocations (11818 bytes); 974 audio frames, 313 vertical blanks, 0 draws failed
+any360_bench: kernel: 202 calls a frame in 0.026 ms (all frames), 336004 checks, 15000 wrong, first: RtlCompareMemoryUlong counts every word of the fill (frame 0); RtlCompareMemoryUlong counts the words equal to the pattern; NtCancelTimer stops a timer before it is due (and says it was set)
+any360_bench:   IRQL raise/lower                             64 calls a frame      13 ns a call    0.001 ms a frame
+any360_bench:   spin locks                                   32 calls a frame      20 ns a call    0.001 ms a frame
+any360_bench:   Xam heap                                     16 calls a frame     540 ns a call    0.009 ms a frame
+any360_bench:   object references                            18 calls a frame      78 ns a call    0.001 ms a frame
+any360_bench:   Rtl strings and memory                       16 calls a frame     196 ns a call    0.003 ms a frame
+any360_bench:   sprintf/_vsnprintf                            5 calls a frame    1120 ns a call    0.006 ms a frame
+any360_bench:   time                                         10 calls a frame      67 ns a call    0.001 ms a frame
+any360_bench:   events, mutant, timer, critical region       34 calls a frame      78 ns a call    0.003 ms a frame
+any360_bench:   memory queries and physical churn             4 calls a frame     512 ns a call    0.002 ms a frame
+any360_bench:   controller input                              3 calls a frame     188 ns a call    0.001 ms a frame
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.049 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.138, resolves 0.045, sample resolves 0.000, depth resolves 0.000, texture copies 0.013, write-backs 0.012, other 0.004; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 3432b52d86ccb021, audio d690b21f714a3ae8

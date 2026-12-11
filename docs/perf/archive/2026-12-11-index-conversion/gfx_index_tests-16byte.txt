@@ -1,0 +1,20 @@
+gfx_index_tests: 208 combinations, 85728 indices against the reference
+gfx_index_tests: 6144 bytes: memcpy 6.665 ns a KB (153.6 GB/s)
+gfx_index_tests: 6144 bytes: 16-bit copy          6.682 ns a KB (153.2 GB/s), 1.00x memcpy; before 6.775 ns a KB (1.02x memcpy), 1.0x faster
+gfx_index_tests: 6144 bytes: 16-bit swap          21.537 ns a KB (47.5 GB/s), 3.23x memcpy; before 17.438 ns a KB (2.62x memcpy), 0.8x faster
+gfx_index_tests: 6144 bytes: 16-bit swap + reset  27.874 ns a KB (36.7 GB/s), 4.18x memcpy; before 32.465 ns a KB (4.87x memcpy), 1.2x faster
+gfx_index_tests: 6144 bytes: 32-bit copy          6.662 ns a KB (153.7 GB/s), 1.00x memcpy; before 6.753 ns a KB (1.01x memcpy), 1.0x faster
+gfx_index_tests: 6144 bytes: 32-bit swap          23.203 ns a KB (44.1 GB/s), 3.48x memcpy; before 39.309 ns a KB (5.90x memcpy), 1.7x faster
+gfx_index_tests: 6144 bytes: 32-bit swap + reset  27.607 ns a KB (37.1 GB/s), 4.14x memcpy; before 264.444 ns a KB (39.68x memcpy), 9.6x faster
+gfx_index_tests: 6144 bytes: 32-bit 8in16         21.598 ns a KB (47.4 GB/s), 3.24x memcpy; before 320.751 ns a KB (48.13x memcpy), 14.9x faster
+gfx_index_tests: 6144 bytes: 32-bit 16in32 + reset 30.328 ns a KB (33.8 GB/s), 4.55x memcpy; before 265.774 ns a KB (39.88x memcpy), 8.8x faster
+gfx_index_tests: 4194304 bytes: memcpy 33.125 ns a KB (30.9 GB/s)
+gfx_index_tests: 4194304 bytes: 16-bit copy          32.677 ns a KB (31.3 GB/s), 0.99x memcpy; before 32.880 ns a KB (0.99x memcpy), 1.0x faster
+gfx_index_tests: 4194304 bytes: 16-bit swap          21.607 ns a KB (47.4 GB/s), 0.65x memcpy; before 18.486 ns a KB (0.56x memcpy), 0.9x faster
+gfx_index_tests: 4194304 bytes: 16-bit swap + reset  30.910 ns a KB (33.1 GB/s), 0.93x memcpy; before 65.905 ns a KB (1.99x memcpy), 2.1x faster
+gfx_index_tests: 4194304 bytes: 32-bit copy          33.213 ns a KB (30.8 GB/s), 1.00x memcpy; before 33.001 ns a KB (1.00x memcpy), 1.0x faster
+gfx_index_tests: 4194304 bytes: 32-bit swap          30.272 ns a KB (33.8 GB/s), 0.91x memcpy; before 44.880 ns a KB (1.35x memcpy), 1.5x faster
+gfx_index_tests: 4194304 bytes: 32-bit swap + reset  27.547 ns a KB (37.2 GB/s), 0.83x memcpy; before 278.738 ns a KB (8.41x memcpy), 10.1x faster
+gfx_index_tests: 4194304 bytes: 32-bit 8in16         22.254 ns a KB (46.0 GB/s), 0.67x memcpy; before 350.530 ns a KB (10.58x memcpy), 15.8x faster
+gfx_index_tests: 4194304 bytes: 32-bit 16in32 + reset 41.022 ns a KB (25.0 GB/s), 1.24x memcpy; before 284.649 ns a KB (8.59x memcpy), 6.9x faster
+gfx_index_tests: 0 failing checks

@@ -1,0 +1,22 @@
+Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 2 recording thread(s), headless
+Any360: 508.3 FPS; per frame: 2481 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 59.4 host allocations (66669 bytes); ms: draws 1.69 (textures 0.20, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.46), resolves 0.06, swaps 0.00; command processor 0.61, GPU 0.22; CPU 283% of a core, 71% of the 4 allowed (mask 0xF00); GPU 12% (system), 11% (batches)
+Any360: 508.3 FPS with the diagnostics off (bench); frame times: median 1.86 ms (537.5 FPS), 10% low 421.9 FPS, 1% low 296.2 FPS; slowest frame 10.1 ms, 0 over 16.7 ms; 1067 MB private; CPU 283% of a core, 71% of the 4 allowed (mask 0xF00); GPU 12% (system), 11% (batches)
+Any360 bench: batches: 2542, submit to completion 0.35 ms on average; swapchain made 0 times
+any360_bench: load: 9.3 ms from the title's start to its first frame, 798.6 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.663 (c75a08c3, modified)
+any360_bench: scene xdk, 3000 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 515.3 FPS, median 1.83 ms, 10% low 430.2 FPS, 1% low 298.5 FPS, slowest 10.1 ms, 0 over 16.7 ms
+any360_bench: CPU 288% of a core, 72% of the 4 allowed (mask 0xF00); GPU 12% (system), 11% (batches); 1.79 FPS per CPU%, 42.66 FPS per GPU%; private 1067 MB (peak 1067, 824 before the title)
+any360_bench: ms a frame: title main 1.281, title render 1.951, command processor 0.613, renderer thread 1.931, draws 1.670 (textures 0.197: hash 0.037, load 0.088, staging 0.009; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.449), resolves 0.059, swaps 0.000, GPU 0.217; recording: indices 0.050 (178575 bytes, 2482 draws); guest memory into video memory: pages 0.007, staging 0.000 (0 bytes)
+any360_bench: a frame: 2482 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 3422 system calls, 64.1 watched writes, 72436 PM4 dwords, 52.8 host allocations (11080 bytes); 1199 audio frames, 385 vertical blanks, 0 draws failed
+any360_bench: xdk: 220 calls a frame in 0.184 ms (all frames), the reference and checks 0.126 ms, 63000 checks, 0 wrong, 0 declined
+any360_bench:   memcpy/memmove/memset                        20 calls a frame    3730 ns a call    0.075 ms a frame
+any360_bench:   XMemCpy/XMemSet                              15 calls a frame     240 ns a call    0.004 ms a frame
+any360_bench:   str* and toupper/tolower                     49 calls a frame    2139 ns a call    0.105 ms a frame
+any360_bench:   wcs* and mbtowc                              10 calls a frame      33 ns a call    0.000 ms a frame
+any360_bench:   _finite/_isnan/_get_exp                      24 calls a frame       5 ns a call    0.000 ms a frame
+any360_bench:   XAPI last error                              16 calls a frame       9 ns a call    0.000 ms a frame
+any360_bench:   D3D resource AddRef/Release                  10 calls a frame      33 ns a call    0.000 ms a frame
+any360_bench:   D3D types, sizes, format blocks              76 calls a frame       4 ns a call    0.000 ms a frame
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.049 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.139, resolves 0.045, sample resolves 0.000, depth resolves 0.000, texture copies 0.013, write-backs 0.012, other 0.004; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 3432b52d86ccb021, audio d690b21f714a3ae8
