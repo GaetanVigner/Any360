@@ -4191,6 +4191,26 @@ void ProfileStep12Tests() {
   CHECK(std::memcmp(g.host(account + 0x108), hex, 16) == 0 && g.Load8(account + 0x108 + 16) == 0);
   CHECK(fs::is_directory(content / "profile" / hex));
   CHECK(XamState().ProfileOpen(g, xuid + 1, out, account) == kErrorInvalidParameter);
+  // Open then close: the name resolves into the profile folder while open, not after; a second close fails; opening
+  // again resolves the same folder with the file left in it; open-close pairs leave no mount and no link behind.
+  {
+    std::ofstream(content / "profile" / hex / "save.bin") << "x";
+    CHECK(Files().HasLink("PROFILE:") && fs::equivalent(Files().Resolve("PROFILE:\\save.bin"), content / "profile" / hex / "save.bin"));
+    CHECK(XamState().ProfileClose(g, out) == 0);
+    CHECK(!Files().HasLink("PROFILE:") && Files().Resolve("PROFILE:\\save.bin").empty() &&
+          Files().Resolve("\\Device\\Content\\PROFILE\\save.bin").empty());
+    CHECK(XamState().ProfileClose(g, out) == kErrorFunctionFailed);
+    CHECK(XamState().ProfileOpen(g, xuid, out, 0) == 0 && Files().HasLink("PROFILE:"));
+    CHECK(fs::equivalent(Files().Resolve("PROFILE:\\save.bin"), content / "profile" / hex / "save.bin"));
+    CHECK(XamState().ProfileOpen(g, xuid, out, 0) == 0 && XamState().ProfileClose(g, out) == 0 && !Files().HasLink("PROFILE:"));
+    const AllocCounts pairs_before = ThreadAllocations();
+    for (int i = 0; i < 100; ++i) CHECK(XamState().ProfileOpen(g, xuid, out, account) == 0 && XamState().ProfileClose(g, out) == 0);
+    const AllocCounts pairs = ThreadAllocations() - pairs_before;
+    std::printf("sys_object_tests: profile open + close: %.1f allocations, %.0f bytes a pair\n", pairs.count / 100.0, pairs.bytes / 100.0);
+    CHECK(!Files().HasLink("PROFILE:") && Files().Resolve("PROFILE:\\save.bin").empty());
+    CHECK(fs::exists(content / "profile" / hex / "save.bin"));
+    CHECK(XamState().ProfileOpen(g, xuid, out, account) == 0);
+  }
   // Index from XUID, subscription, tenure, the Kinect sign-in index, logon.
   CHECK(XamState().UserGetIndexFromXuid(g, xuid, out) == 0 && g.Load32(out) == 0);
   CHECK(XamState().UserGetIndexFromXuid(g, xuid + 1, out) == 0x80070525u && XamState().UserGetIndexFromXuid(g, xuid, 0) == 0x80070057u);
