@@ -1,0 +1,61 @@
+vulkaninfo (Vulkan SDK 1.4.363.1), Windows 11, 2026-12-11: queue families per device
+
+
+deviceName        = NVIDIA GeForce RTX 5070 Ti
+  queueProperties[0]:
+  minImageTransferGranularity = (1,1,1)
+  queueCount                  = 16
+  queueFlags                  = QUEUE_GRAPHICS_BIT | QUEUE_COMPUTE_BIT | QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT
+  timestampValidBits          = 64
+  queueProperties[1]:
+  minImageTransferGranularity = (1,1,1)
+  queueCount                  = 2
+  queueFlags                  = QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT
+  timestampValidBits          = 64
+  queueProperties[2]:
+  minImageTransferGranularity = (1,1,1)
+  queueCount                  = 8
+  queueFlags                  = QUEUE_COMPUTE_BIT | QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT
+  timestampValidBits          = 64
+  queueProperties[3]:
+  minImageTransferGranularity = (1,1,1)
+  queueCount                  = 1
+  queueFlags                  = QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT | QUEUE_VIDEO_DECODE_BIT_KHR
+  timestampValidBits          = 32
+  queueProperties[4]:
+  minImageTransferGranularity = (1,1,1)
+  queueCount                  = 2
+  queueFlags                  = QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT | QUEUE_VIDEO_ENCODE_BIT_KHR
+  timestampValidBits          = 32
+  queueProperties[5]:
+  minImageTransferGranularity = (1,1,1)
+  queueCount                  = 1
+  queueFlags                  = QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT | QUEUE_OPTICAL_FLOW_BIT_NV
+  timestampValidBits          = 64
+
+deviceName        = AMD Radeon(TM) Graphics
+  queueProperties[0]:
+  minImageTransferGranularity = (1,1,1)
+  queueCount                  = 8
+  queueFlags                  = QUEUE_GRAPHICS_BIT | QUEUE_COMPUTE_BIT | QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT
+  timestampValidBits          = 64
+  queueProperties[1]:
+  minImageTransferGranularity = (1,1,1)
+  queueCount                  = 4
+  queueFlags                  = QUEUE_COMPUTE_BIT | QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT
+  timestampValidBits          = 64
+  queueProperties[2]:
+  minImageTransferGranularity = (16,16,8)
+  queueCount                  = 1
+  queueFlags                  = QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT
+  timestampValidBits          = 64
+  queueProperties[3]:
+  minImageTransferGranularity = (0,0,0)
+  queueCount                  = 1
+  queueFlags                  = QUEUE_VIDEO_ENCODE_BIT_KHR
+  timestampValidBits          = 0
+  queueProperties[4]:
+  minImageTransferGranularity = (0,0,0)
+  queueCount                  = 1
+  queueFlags                  = QUEUE_VIDEO_DECODE_BIT_KHR
+  timestampValidBits          = 0

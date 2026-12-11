@@ -1,0 +1,16 @@
+vulkaninfo in the any360-stream image on the N100 NAS (TrueNAS SCALE, /dev/dri passed through), 2026-12-11
+
+	deviceName        = Intel(R) Graphics (ADL-N)
+	driverInfo                                           = Mesa 25.2.8-0ubuntu0.24.04.5
+	queueProperties[0]:
+		minImageTransferGranularity = (1,1,1)
+		queueCount                  = 1
+		queueFlags                  = QUEUE_GRAPHICS_BIT | QUEUE_COMPUTE_BIT | QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT | QUEUE_PROTECTED_BIT
+		timestampValidBits          = 36
+	deviceName        = llvmpipe (LLVM 20.1.2, 256 bits)
+	driverInfo                                           = Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)
+	queueProperties[0]:
+		minImageTransferGranularity = (1,1,1)
+		queueCount                  = 1
+		queueFlags                  = QUEUE_GRAPHICS_BIT | QUEUE_COMPUTE_BIT | QUEUE_TRANSFER_BIT | QUEUE_SPARSE_BINDING_BIT
+		timestampValidBits          = 64
