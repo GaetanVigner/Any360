@@ -36,16 +36,23 @@ and `vaddps` per element as the 128-bit kernel (operand order kept: the same NaN
 count up to 200 and long ones, unaligned addresses, special values, overlaps, declines) on both paths against the
 model: 28307 checks, 0 failing (15355 with `ANY360_HOST_SIMD=sse`).
 
-`xdk_xaudio_bench_screen.txt` (3 runs, one core, not under the machine lock), 128-bit against 256-bit:
+`xdk_xaudio_bench_run1-3.txt` (`xdk_xaudio_bench_locked.ps1`: under the machine lock, lane A, cores 0x0F00; 3
+processes, 5 repeats each: 15 timings a size; medians, best in brackets):
 
-| samples | 128-bit ns | 256-bit ns | gain |
-|---:|---:|---:|---:|
-| 64 | 19.1-33.9 | 15.7-27.6 | 1.10-1.29x |
-| 256 | 39.5-42.9 | 31.8-33.9 | 1.21-1.32x |
-| 512 | 67.2-74.6 | 48.7-55.3 | 1.26-1.51x |
-| 1024 | 148.4-230.1 | 84.0-142.7 | 1.14-1.77x |
+| samples | title's code (model) ns | 128-bit ns | 256-bit ns | 256 / 128 | 256-bit against the title | bytes / allocations a call | process private MB (peak) |
+|---:|---:|---:|---:|---:|---:|---|---:|
+| 64 | 190.9 | 20.1 (19.1) | 18.3 (17.2) | 1.10x | 10x | 0 / 0 | 1.7 |
+| 256 | 675.0 | 44.3 (41.8) | 35.1 (33.0) | 1.26x | 19x | 0 / 0 | 1.7 |
+| 512 | 1383.0 | 77.3 (71.9) | 56.3 (54.2) | 1.37x | 25x | 0 / 0 | 1.7 |
+| 1024 | 2600.4 | 138.1 (130.1) | 100.9 (94.1) | 1.37x | 26x | 0 / 0 | 1.7 |
 
-0 bytes, 0 allocations a call (both). Against the title's code (the model): 19-33x at 256 samples, unchanged.
+The title's code column is the reference model (the recompiled statements); the 256-bit against the title column
+uses each run's own replacement line (kAuto: the 256-bit path on this host). 0.00 B in 0 allocations over 701,905 timed
+calls a process; the private memory peak is the whole bench process's, sampled every 50 ms.
+
+Full bench: not run for this native. The bench title's scenes drive XAudio through any360::sys's render driver, not
+the XDK library whose mix this replaces, so no scene runs XAudioMixRamp and an A/B there would only measure noise.
+It is to be benched in a scene once the bench title exercises the XDK's XAudio mix.
 
 Limit (why not 100x): a 256-sample call reads 2 KB and writes 1 KB; at this core's one 32-byte store a cycle the
 stores alone take 32 cycles (~6.5 ns at 5 GHz); 100x of the 128-bit kernel (0.4 ns) is under two cycles, below that
@@ -72,5 +79,4 @@ adds and is not on main yet; it is pushed with its full bench once that branch h
 
 - The N100's gain: its Gracemont cores split 256-bit operations in two; `ANY360_HOST_SIMD=sse` lets a run there
   compare both paths in one build.
-- The micro-bench numbers above are a screen (one core, machine not locked); the locked runs go with the write-back's
-  full bench.
+- The write-back numbers above are a screen (one core, machine not locked); its locked runs go with its full bench.
