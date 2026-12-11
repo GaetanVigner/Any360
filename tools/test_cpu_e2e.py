@@ -86,6 +86,43 @@ loc_82000014:
         self.assertNotIn('__builtin_trap();', '\n'.join(l for l in lines if not l.startswith('#define')))
 
 
+class Shards(unittest.TestCase):
+    TWO = HEADER + '''
+inline void sub_82000100(Ctx& ctx, const Memory& base) {
+  ctx.r3.u64 = 0;
+}
+'''
+
+    def test_each_definition_in_its_shard_and_declarations_external(self):
+        text = cpu_e2e.sharded(self.TWO, {'sub_82000000': 1, 'sub_82000100': 0}, 2)
+        lines = text.split('\n')
+        self.assertIn('ANY360_CPU_E2E_LINKAGE void sub_82000000(Ctx& ctx, const Memory& base);', lines)
+        self.assertNotIn('inline void', text)
+        first = lines.index('ANY360_CPU_E2E_LINKAGE void sub_82000000(Ctx& ctx, const Memory& base) {')
+        self.assertEqual(lines[first - 1], '#if ANY360_CPU_E2E_SHARD(1)')
+        second = lines.index('ANY360_CPU_E2E_LINKAGE void sub_82000100(Ctx& ctx, const Memory& base) {')
+        self.assertEqual(lines[second - 1], '#if ANY360_CPU_E2E_SHARD(0)')
+        self.assertEqual(lines[second + 2:second + 4], ['}', '#endif'])
+        self.assertEqual(text.count('#if ANY360_CPU_E2E_SHARD('), 2)
+        self.assertEqual(lines.count('#endif') - cpu_e2e.SHARD_MACRO.count('#endif'), 2)
+
+    def test_blocks_keep_their_lines(self):
+        stepped = cpu_e2e.sharded(cpu_e2e.with_steps(self.TWO), {}, 3)
+        marked, blocks = cpu_e2e.with_blocks(stepped)
+        self.assertEqual(len(blocks), len(cpu_e2e.with_blocks(cpu_e2e.with_steps(self.TWO))[1]))
+        plain, marked_lines = stepped.split('\n'), marked.split('\n')
+        for (_, first, last, _), (_, plain_first, plain_last, _) in zip(blocks, cpu_e2e.compared_lines(blocks)):
+            self.assertEqual(plain[plain_first - 1], marked_lines[first])
+            self.assertEqual(plain[plain_last - 1], marked_lines[last - 1])
+        self.assertEqual(stepped.count(cpu_e2e.STEP), cpu_e2e.with_steps(self.TWO).count(cpu_e2e.STEP))
+
+    def test_shards_cut_at_about_equal_sizes(self):
+        order = [(0x82000000 + 4 * i, ['x'] * 10) for i in range(8)]
+        found = cpu_e2e.shards(order, 4)
+        self.assertEqual(sorted(found.values()), [0, 0, 1, 1, 2, 2, 3, 3])
+        self.assertEqual(set(cpu_e2e.shards(order, 1).values()), {0})
+
+
 class Constants(unittest.TestCase):
     def test_compares_masks_and_bounds(self):
         found = cpu_e2e.constants(HEADER + '  if (ctx.r4.s32 == -1 || ctx.r4.u32 < 7u) ANY360_CPU_TRAP(ctx, base, 0);\n'

@@ -86,7 +86,7 @@ ENTER = 'ANY360_CPU_ENTER();'
 STEP_MACRO = ['#ifndef ANY360_CPU_STEP', '#define ANY360_CPU_STEP()', '#define ANY360_CPU_ENTER()',
               '#define ANY360_CPU_UNREACHABLE() __builtin_trap()', '#endif']
 LABEL = re.compile(r'loc_[0-9A-F]{8}:')
-ENTRY = re.compile(r'inline void sub_[0-9A-F]{8}\(Ctx& ctx, const Memory& base\) \{')
+ENTRY = re.compile(r'(?:inline|ANY360_CPU_E2E_LINKAGE) void sub_[0-9A-F]{8}\(Ctx& ctx, const Memory& base\) \{')
 
 
 def with_steps(text):
@@ -110,7 +110,7 @@ BLOCK_MACRO = ['#ifndef ANY360_CPU_BLOCK', '#define ANY360_CPU_BLOCK(n)', '#endi
 CALL = re.compile(r'\s+(sub_[0-9A-F]{8}|ANY360_CPU_CALL_INDIRECT|ANY360_CPU_CALL_IMPORT)\(')
 CONDITIONAL_EXIT = re.compile(r'\s+if \(.*\) (goto loc_[0-9A-F]{8};|return;|\{ .*return; \})')
 UNCONDITIONAL_EXIT = re.compile(r'\s+(goto loc_[0-9A-F]{8};|return;|\{ .*return; \})')
-DEFINITION_START = re.compile(r'inline void (sub_[0-9A-F]{8})\(Ctx& ctx, const Memory& base\) \{')
+DEFINITION_START = re.compile(r'(?:inline|ANY360_CPU_E2E_LINKAGE) void (sub_[0-9A-F]{8})\(Ctx& ctx, const Memory& base\) \{')
 
 
 def with_blocks(text):
@@ -162,6 +162,52 @@ def with_blocks(text):
             elif UNCONDITIONAL_EXIT.fullmatch(line):
                 opening = 'dead'
     return '\n'.join(out) + '\n', blocks
+
+
+SHARD_MACRO = ['#ifndef ANY360_CPU_E2E_LINKAGE', '#ifdef ANY360_CPU_E2E_SHARDS', '#define ANY360_CPU_E2E_LINKAGE',
+               '#ifdef ANY360_CPU_E2E_SHARD_INDEX', '#define ANY360_CPU_E2E_SHARD(k) ((k) == ANY360_CPU_E2E_SHARD_INDEX)',
+               '#else', '#define ANY360_CPU_E2E_SHARD(k) 0', '#endif', '#else', '#define ANY360_CPU_E2E_LINKAGE inline',
+               '#define ANY360_CPU_E2E_SHARD(k) 1', '#endif', '#endif']
+DECLARATION = re.compile(r'inline void (sub_[0-9A-F]{8})\(Ctx& ctx, const Memory& base\);')
+DEFINITION_LINE = re.compile(r'inline void (sub_[0-9A-F]{8})\(Ctx& ctx, const Memory& base\) \{')
+
+
+def shards(order, count):
+    """{function name: shard} over count shards: the functions in translation order (each root after the callees it
+    brought in), cut into runs of about the same size at a root's end, so a call tree mostly stays in one shard."""
+    total = sum(len(body) for _, body in order) or 1
+    out, size, shard = {}, 0, 0
+    for a, body in order:
+        out[f'sub_{a:08X}'] = shard
+        size += len(body)
+        if size * count >= total * (shard + 1) and shard < count - 1:
+            shard += 1
+    return out
+
+
+def sharded(text, shard_of, count):
+    """The header with its functions spread over count compile units: built with ANY360_CPU_E2E_SHARDS, a function is
+    declared with external linkage and defined only in the unit whose ANY360_CPU_E2E_SHARD_INDEX is its shard (a unit
+    without an index defines none); built without it, every function is inline and defined, as before. A function
+    shard_of does not name goes by its address."""
+    out, open_definition = [], False
+    for line in text.splitlines():
+        declaration, definition = DECLARATION.fullmatch(line), DEFINITION_LINE.fullmatch(line)
+        if line == '#pragma once':
+            out += [line] + SHARD_MACRO
+        elif declaration:
+            out.append(line.replace('inline void', 'ANY360_CPU_E2E_LINKAGE void', 1))
+        elif definition:
+            name = definition.group(1)
+            shard = shard_of[name] if name in shard_of else int(name[4:], 16) // 4 % count
+            out += [f'#if ANY360_CPU_E2E_SHARD({shard})', line.replace('inline void', 'ANY360_CPU_E2E_LINKAGE void', 1)]
+            open_definition = True
+        elif open_definition and line == '}':
+            out += [line, '#endif']
+            open_definition = False
+        else:
+            out.append(line)
+    return '\n'.join(out) + '\n'
 
 
 def compared_lines(blocks):
@@ -241,6 +287,7 @@ def main():
     parser.add_argument('--min', type=int, default=6)
     parser.add_argument('--aim', type=int, default=16)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--shards', type=int, default=1, help='compile units the functions are spread over')
     args = parser.parse_args()
 
     pipeline = json.loads((ROOT / 'titles' / args.title / 'pipeline.json').read_text(encoding='utf-8'))
@@ -312,6 +359,7 @@ def main():
         trees[a] = []
         ppc_translate.translate_tree(image, sizes, a, set(), trees[a], False, libraries)
     bodies = [(f'sub_{a:08X}', body) for a, body in order]
+    shard_of = shards(order, args.shards)
     vector = sum(1 for a, _ in order for i in ppc_translate.decode_at(image, ppc_translate.discover(image, sizes, a)) if i.mnemonic)
     args.out.mkdir(parents=True, exist_ok=True)
     what = f'{len(roots)} roots, {len(bodies)} functions'
@@ -319,18 +367,20 @@ def main():
         translated = args.out / f'cpu_e2e{suffix}_translated.h'
         reference = args.out / f'cpu_e2e{suffix}_reference.h'
         text = ppc_translate.header(f'{args.title}\'s image', what, f'any360::cpu::translated::e2e{suffix}', bodies)
+        text = sharded(with_steps(text) if stepped else text, shard_of, args.shards)
         if stepped:
-            text = with_steps(text)
-            marked, blocks = with_blocks(with_steps(ppc_translate.header(
-                f'{args.title}\'s image', what, 'any360::cpu::translated::e2e_blocks', bodies)))
+            marked, blocks = with_blocks(sharded(with_steps(ppc_translate.header(
+                f'{args.title}\'s image', what, 'any360::cpu::translated::e2e_blocks', bodies)), shard_of, args.shards))
             (args.out / 'cpu_e2e_blocks.h').write_text(marked, encoding='utf-8')
             blocks = compared_lines(blocks)
         translated.write_text(text, encoding='utf-8')
         subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), pipeline['generated'],
                         f'cpu_e2e{suffix}', str(reference)] + [f'{r:08X}' for r in roots], check=True,
                        stdout=subprocess.DEVNULL)
+        reference_text = reference.read_text(encoding='utf-8')
+        reference.write_text(sharded(with_steps(reference_text) if stepped else reference_text, shard_of, args.shards),
+                             encoding='utf-8')
         if stepped:
-            reference.write_text(with_steps(reference.read_text(encoding='utf-8')), encoding='utf-8')
             for needle in (STEP, 'ANY360_CPU_MM_') + FLUSHES:
                 counts = [per_function(path.read_text(encoding='utf-8'), needle) for path in (translated, reference)]
                 differ = sorted(f for f in counts[0] if counts[0][f] != counts[1].get(f))
@@ -384,7 +434,8 @@ inline constexpr Pair kPairs[] = {{
             for line in body]) for a, body in bound_order]
         text = ppc_translate.header(f'{args.title}\'s image', f'{len(bound_bodies)} bound functions',
                                     f'any360::cpu::translated::e2e{suffix}', bound_bodies)
-        (args.out / f'cpu_e2e{suffix}_translated.h').write_text(with_steps(text) if stepped else text, encoding='utf-8')
+        (args.out / f'cpu_e2e{suffix}_translated.h').write_text(
+            sharded(with_steps(text) if stepped else text, shard_of, args.shards), encoding='utf-8')
         rows = ',\n'.join(f'    {{0x{r:08X}u, {sizes[r]}u, &translated::e2e{suffix}::sub_{r:08X}, '
                           f'&reference::cpu_e2e{reference_suffix}::sub_{r:08X}}}' for r in sorted(bind_list))
         (args.out / f'cpu_e2e{suffix}_table.h').write_text(f"""// Generated by tools/cpu_e2e.py from {args.title}: a bind list of every other function of the e2e set, each

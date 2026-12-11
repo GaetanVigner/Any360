@@ -81,6 +81,7 @@ endfunction()
 
 set(ANY360_CPU_E2E_TITLES "mirrorsedge;crackdown" CACHE STRING
     "The titles whose functions cpu_e2e_tests translates (titles/<title>/pipeline.json); the first one's targets are cpu_e2e_tests and cpu_e2e_bench, the others' cpu_e2e_tests_<title> and cpu_e2e_bench_<title>")
+set(CPU_E2E_SHARDS 8)
 set(CPU_E2E_FIRST ON)
 foreach(title ${ANY360_CPU_E2E_TITLES})
   set(CPU_E2E_PIPELINE ${ANY360_ROOT}/titles/${title}/pipeline.json)
@@ -105,18 +106,27 @@ foreach(title ${ANY360_CPU_E2E_TITLES})
   endif()
   if(CPU_E2E_READY)
     file(MAKE_DIRECTORY ${out})
+    set(CPU_E2E_SHARD_SOURCES "")
+    math(EXPR last "${CPU_E2E_SHARDS} - 1")
+    foreach(k RANGE ${last})
+      file(CONFIGURE OUTPUT ${out}/cpu_e2e_shard_${k}.cpp
+           CONTENT "#define ANY360_CPU_E2E_SHARD_INDEX ${k}\n#include \"cpu_e2e_shard.h\"\n")
+      list(APPEND CPU_E2E_SHARD_SOURCES ${out}/cpu_e2e_shard_${k}.cpp)
+    endforeach()
     set(CPU_E2E_HEADERS ${out}/cpu_e2e_table.h ${out}/cpu_e2e_translated.h ${out}/cpu_e2e_reference.h
         ${out}/cpu_e2e_plain_table.h ${out}/cpu_e2e_plain_translated.h ${out}/cpu_e2e_plain_reference.h
         ${out}/cpu_e2e_blocks.h ${out}/cpu_e2e_bind_table.h ${out}/cpu_e2e_bind_translated.h
         ${out}/cpu_e2e_bind_plain_table.h ${out}/cpu_e2e_bind_plain_translated.h ${out}/cpu_e2e_bind_list.txt)
     add_custom_command(
       OUTPUT ${CPU_E2E_HEADERS}
-      COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/cpu_e2e.py --title ${title} --count 300 --out ${out}
+      COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/cpu_e2e.py --title ${title} --count 300 --shards ${CPU_E2E_SHARDS} --out ${out}
       DEPENDS ${ANY360_ROOT}/tools/cpu_e2e.py ${ANY360_ROOT}/tools/ppc_translate.py ${ANY360_ROOT}/tools/ppc_model.py
               ${CPU_E2E_PIPELINE} ${CPU_E2E_FUNCTIONS} ${CPU_E2E_IMAGE} ${CPU_E2E_XEX} ${ANY360_ROOT}/db/system_calls.json
       VERBATIM)
     foreach(kind cpu_e2e_tests cpu_e2e_bench)
-      add_executable(${kind}${suffix} tests/${kind}.cpp ${CPU_E2E_HEADERS})
+      add_executable(${kind}${suffix} tests/${kind}.cpp ${CPU_E2E_HEADERS} ${CPU_E2E_SHARD_SOURCES})
+      target_compile_definitions(${kind}${suffix} PRIVATE ANY360_CPU_E2E_SHARDS
+                                 $<$<STREQUAL:${kind},cpu_e2e_bench>:ANY360_CPU_E2E_SHARD_PLAIN>)
       target_include_directories(${kind}${suffix} PRIVATE ${out} tests)
       target_link_libraries(${kind}${suffix} PRIVATE any360_xdk)
       target_compile_options(${kind}${suffix} PRIVATE ${CPU_TEST_OPTIONS})
@@ -124,10 +134,12 @@ foreach(title ${ANY360_CPU_E2E_TITLES})
     add_test(NAME cpu_e2e_tests${suffix} COMMAND cpu_e2e_tests${suffix})
     set_tests_properties(cpu_e2e_tests${suffix} PROPERTIES TIMEOUT 300)
     if(CPU_E2E_FIRST)
-      add_executable(cpu_bind_tests tests/cpu_bind_tests.cpp ${CPU_E2E_HEADERS})
-      add_executable(cpu_bind_bench tests/cpu_e2e_bench.cpp ${CPU_E2E_HEADERS})
-      target_compile_definitions(cpu_bind_bench PRIVATE ANY360_CPU_E2E_BIND)
+      add_executable(cpu_bind_tests tests/cpu_bind_tests.cpp ${CPU_E2E_HEADERS} ${CPU_E2E_SHARD_SOURCES})
+      add_executable(cpu_bind_bench tests/cpu_e2e_bench.cpp ${CPU_E2E_HEADERS} ${CPU_E2E_SHARD_SOURCES})
+      target_compile_definitions(cpu_bind_tests PRIVATE ANY360_CPU_E2E_SHARD_BIND)
+      target_compile_definitions(cpu_bind_bench PRIVATE ANY360_CPU_E2E_BIND ANY360_CPU_E2E_SHARD_PLAIN)
       foreach(kind cpu_bind_tests cpu_bind_bench)
+        target_compile_definitions(${kind} PRIVATE ANY360_CPU_E2E_SHARDS)
         target_include_directories(${kind} PRIVATE ${out} tests)
         target_link_libraries(${kind} PRIVATE any360_xdk)
         target_compile_options(${kind} PRIVATE ${CPU_TEST_OPTIONS})
@@ -147,10 +159,10 @@ foreach(title ${ANY360_CPU_E2E_TITLES})
       any360_cpu_bind(cpu_bind_compile TITLE ${title} LIST ${out}/cpu_e2e_bind_list.txt PCH ${title}_pch.h)
     endif()
     if(CPU_E2E_FIRST AND ANY360_REFERENCE_SDK)
-      add_executable(cpu_e2e_tests_rex tests/cpu_e2e_tests.cpp ${CPU_E2E_HEADERS})
+      add_executable(cpu_e2e_tests_rex tests/cpu_e2e_tests.cpp ${CPU_E2E_HEADERS} ${CPU_E2E_SHARD_SOURCES})
       target_include_directories(cpu_e2e_tests_rex PRIVATE ${out} tests)
       target_include_directories(cpu_e2e_tests_rex SYSTEM PRIVATE "${ANY360_REFERENCE_SDK}/include")
-      target_compile_definitions(cpu_e2e_tests_rex PRIVATE ANY360_CPU_TEST_REX)
+      target_compile_definitions(cpu_e2e_tests_rex PRIVATE ANY360_CPU_TEST_REX ANY360_CPU_E2E_SHARDS)
       target_link_libraries(cpu_e2e_tests_rex PRIVATE any360_xdk)
       target_compile_options(cpu_e2e_tests_rex PRIVATE ${CPU_TEST_OPTIONS})
       add_test(NAME cpu_e2e_tests_rex COMMAND cpu_e2e_tests_rex)
