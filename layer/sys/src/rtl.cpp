@@ -292,6 +292,10 @@ void RtlFillMemoryUlong(Guest g, uint32_t destination, uint32_t length, uint32_t
   const uint64_t pair = uint64_t(word) * 0x100000001ull;
   const size_t bytes = length & ~3u;
   size_t i = 0;
+#if ANY360_RTL_X86
+  const __m128i block = _mm_set1_epi32(int(word));
+  for (; i + 16 <= bytes; i += 16) _mm_storeu_si128(reinterpret_cast<__m128i*>(to + i), block);
+#endif
   for (; i + 8 <= bytes; i += 8) std::memcpy(to + i, &pair, 8);
   if (i < bytes) std::memcpy(to + i, &word, 4);
 }
@@ -328,13 +332,26 @@ uint32_t RtlCompareStringN(Guest g, uint32_t string1, uint32_t length1, uint32_t
     const __m128i upper = _mm_and_si128(_mm_cmpgt_epi8(v, upper_a), _mm_cmpgt_epi8(upper_z, v));
     return _mm_or_si128(v, _mm_and_si128(upper, case_bit));
   };
-  for (; same + 16 <= len; same += 16) {
-    __m128i x = _mm_loadu_si128(reinterpret_cast<const __m128i*>(a + same));
-    __m128i y = _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + same));
+  auto stops = [&](uint32_t at) {
+    __m128i x = _mm_loadu_si128(reinterpret_cast<const __m128i*>(a + at));
+    __m128i y = _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + at));
     if (case_insensitive) x = lowered(x), y = lowered(y);
-    const int differs_or_ends = _mm_movemask_epi8(_mm_or_si128(_mm_xor_si128(_mm_cmpeq_epi8(x, y), _mm_set1_epi8(-1)),
-                                                               _mm_cmpeq_epi8(x, zero)));
-    if (differs_or_ends) break;
+    return uint32_t(_mm_movemask_epi8(_mm_or_si128(_mm_xor_si128(_mm_cmpeq_epi8(x, y), _mm_set1_epi8(-1)),
+                                                   _mm_cmpeq_epi8(x, zero))));
+  };
+  if (len >= 16) {
+    uint32_t mask = 0;
+    for (; same + 16 <= len; same += 16) {
+      if ((mask = stops(same))) break;
+    }
+    if (!mask && same < len) {
+      mask = stops(len - 16) >> (same - (len - 16));
+    }
+    if (!mask) {
+      same = len;
+    } else {
+      same += uint32_t(std::countr_zero(mask));
+    }
   }
 #endif
   int ret = CompareBytes(a + same, b + same, len - same, case_insensitive != 0);
@@ -372,7 +389,15 @@ uint32_t RtlMultiByteToUnicodeN(Guest g, uint32_t destination, uint32_t destinat
   const uint32_t n = std::min(destination_length >> 1, source_length);
   const uint8_t* from = g.host(source);
   uint8_t* to = g.host(destination);
-  for (uint32_t i = 0; i < n; ++i) {
+  uint32_t i = 0;
+#if ANY360_RTL_X86
+  for (; i + 16 <= n; i += 16) {
+    const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(from + i));
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(to + 2 * i), _mm_unpacklo_epi8(_mm_setzero_si128(), v));
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(to + 2 * i + 16), _mm_unpackhi_epi8(_mm_setzero_si128(), v));
+  }
+#endif
+  for (; i < n; ++i) {
     const uint8_t c = from[i];
     to[2 * i] = 0;
     to[2 * i + 1] = c;
@@ -386,7 +411,20 @@ uint32_t RtlUnicodeToMultiByteN(Guest g, uint32_t destination, uint32_t destinat
   const uint32_t n = std::min(source_length >> 1, destination_length);
   const uint8_t* from = g.host(source);
   uint8_t* to = g.host(destination);
-  for (uint32_t i = 0; i < n; ++i) to[i] = from[2 * i] ? uint8_t('?') : from[2 * i + 1];
+  uint32_t i = 0;
+#if ANY360_RTL_X86
+  const __m128i low = _mm_set1_epi16(0xFF), question = _mm_set1_epi16('?'), zero = _mm_setzero_si128();
+  auto narrow = [&](const uint8_t* at) {
+    const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(at));
+    const __m128i wide = _mm_cmpeq_epi16(_mm_and_si128(v, low), zero);
+    const __m128i c = _mm_srli_epi16(v, 8);
+    return _mm_or_si128(_mm_and_si128(wide, c), _mm_andnot_si128(wide, question));
+  };
+  for (; i + 16 <= n; i += 16) {
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(to + i), _mm_packus_epi16(narrow(from + 2 * i), narrow(from + 2 * i + 16)));
+  }
+#endif
+  for (; i < n; ++i) to[i] = from[2 * i] ? uint8_t('?') : from[2 * i + 1];
   if (written) g.Store32(written, n);
   return 0;
 }

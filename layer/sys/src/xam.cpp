@@ -319,30 +319,54 @@ uint32_t Xam::ProfileFindAccount(Guest g, uint64_t xuid, uint32_t account, uint3
   return kErrorSuccess;
 }
 
+namespace {
+
+// "\Device\Content\<name>" and "<name>:" for a mount name of at most 64 characters.
+std::string_view ContentDevice(std::string_view name, char (&out)[96]) {
+  constexpr std::string_view kPrefix = "\\Device\\Content\\";
+  std::memcpy(out, kPrefix.data(), kPrefix.size());
+  std::memcpy(out + kPrefix.size(), name.data(), name.size());
+  return {out, kPrefix.size() + name.size()};
+}
+
+std::string_view ContentLink(std::string_view name, char (&out)[80]) {
+  std::memcpy(out, name.data(), name.size());
+  out[name.size()] = ':';
+  return {out, name.size() + 1};
+}
+
+}  // namespace
+
 uint32_t Xam::ProfileOpen(Guest g, uint64_t xuid, uint32_t mount_name, uint32_t content_data) {
   if (xuid != title_.xuid) return kErrorInvalidParameter;
   char hex[17];
-  std::snprintf(hex, sizeof hex, "%016llX", static_cast<unsigned long long>(xuid));
+  for (int i = 0; i < 16; ++i) hex[i] = "0123456789ABCDEF"[(xuid >> (60 - 4 * i)) & 0xF];
+  hex[16] = 0;
   // Mounted once per name: a title opening its profile again finds it as it left it (no host file system call).
   char root[72] = {};
+  size_t size = 0;
   if (mount_name) {
-    for (size_t i = 0; i < 64 && g.Load8(mount_name + uint32_t(i)); ++i) root[i] = char(g.Load8(mount_name + uint32_t(i)));
+    for (; size < 64 && g.Load8(mount_name + uint32_t(size)); ++size) root[size] = char(g.Load8(mount_name + uint32_t(size)));
   }
-  if (!root[0]) std::snprintf(root, sizeof root, "User_%s", hex);
-  auto mount = std::find_if(profile_mounts_.begin(), profile_mounts_.end(), [&](const ProfileMount& m) { return m.name == root; });
+  if (!size) {
+    std::memcpy(root, "User_", 5);
+    std::memcpy(root + 5, hex, 16);
+    size = 21;
+  }
+  const std::string_view name(root, size);
+  auto mount = std::find_if(profile_mounts_.begin(), profile_mounts_.end(), [&](const ProfileMount& m) { return m.name == name; });
   if (mount == profile_mounts_.end() || !mount->open) {
-    if (profile_dir_.empty() || profile_dir_root_ != title_.content_root) {
+    if (profile_dir_.empty() || profile_dir_root_.native() != title_.content_root.native()) {
       profile_dir_ = title_.content_root / "profile" / hex;
       profile_dir_root_ = title_.content_root;
       std::error_code error;
       std::filesystem::create_directories(profile_dir_, error);
     }
     char device[96], link[80];
-    const int device_size = std::snprintf(device, sizeof device, "\\Device\\Content\\%s", root);
-    const int link_size = std::snprintf(link, sizeof link, "%s:", root);
-    Files().Mount(std::string_view(device, size_t(device_size)), profile_dir_, false);
-    Files().Link(std::string_view(link, size_t(link_size)), std::string_view(device, size_t(device_size)));
-    if (mount == profile_mounts_.end()) profile_mounts_.push_back({root, true});
+    const std::string_view device_path = ContentDevice(name, device), link_name = ContentLink(name, link);
+    Files().Mount(device_path, profile_dir_, false);
+    Files().Link(link_name, device_path);
+    if (mount == profile_mounts_.end()) profile_mounts_.push_back({std::string(name), true});
     else mount->open = true;
   }
   if (content_data) {
@@ -391,10 +415,8 @@ uint32_t Xam::ProfileClose(Guest g, uint32_t mount_name) {
     open_content_.erase(content);
   }
   char device[96], link[80];
-  const int device_size = std::snprintf(device, sizeof device, "\\Device\\Content\\%s", root);
-  const int link_size = std::snprintf(link, sizeof link, "%s:", root);
-  Files().Unlink(std::string_view(link, size_t(link_size)));
-  Files().Unmount(std::string_view(device, size_t(device_size)));
+  Files().Unlink(ContentLink(name, link));
+  Files().Unmount(ContentDevice(name, device));
   return kErrorSuccess;
 }
 

@@ -213,7 +213,7 @@ void FileSystem::AddMount(std::string_view device_path, const std::filesystem::p
   char buffer[256];
   std::string spill;
   const std::string_view device = LowerView(device_path, buffer, spill);
-  auto same = [&](const MountRef& m) { return m->device == device && m->host == host && m->read_only == read_only && m->null == null; };
+  auto same = [&](const MountRef& m) { return m->device == device && m->host.native() == host.native() && m->read_only == read_only && m->null == null; };
   {
     // The same device on the same folder with the same rights (a package resolved or opened again): the entry kept
     // as it is, nothing made.
