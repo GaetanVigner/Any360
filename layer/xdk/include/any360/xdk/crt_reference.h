@@ -4,6 +4,8 @@
 // ties these models to the titles.
 #pragma once
 
+#include <bit>
+#include <cmath>
 #include <cstdint>
 
 #include "crt.h"
@@ -330,6 +332,78 @@ inline uint64_t AddExp(const Memory& memory, uint32_t r1, uint64_t f1, uint32_t 
   *memory.Host(r1 - 16) = uint8_t(r11 >> 8);
   *memory.Host(r1 - 15) = uint8_t(r11);
   return doubles::Load(memory, r1 - 16);
+}
+
+// memcpy_s and memmove_s as their instructions run on the accepted paths: a count of 0 gives 0; otherwise memcpy
+// (memmove) from the function's frame, then 0.
+inline uint64_t MemcpyS(const Memory& memory, uint64_t r3, uint32_t r4, uint32_t r5, uint32_t r6, uint32_t r1) {
+  (void)r4;
+  if (r6) Memcpy(memory, r3, r5, r6, r1 - 112);
+  return 0;
+}
+inline uint64_t MemmoveS(const Memory& memory, uint64_t r3, uint32_t r4, uint32_t r5, uint32_t r6, uint32_t r1) {
+  (void)r4;
+  if (r6) Memmove(memory, r3, r5, r6, r1 - 96);
+  return 0;
+}
+
+// _wcsicmp's loop: each element lowered when it is 65 to 90, the walk stopping at a lowered first element of 0 or
+// at elements that differ; r3 = the first's lowered element minus the second's (subf on 64 bits).
+inline uint64_t Wcsicmp(const Memory& memory, uint32_t r3, uint32_t r4) {
+  const auto half = [&](uint32_t at) { return uint32_t(*memory.Host(at)) << 8 | *memory.Host(at + 1); };
+  uint64_t r9, r10;
+  for (;;) {
+    uint64_t r11 = half(r3);
+    r10 = (r11 < 65 || r11 > 90) ? r11 : r11 + 32;
+    r9 = r10 & 0xFFFF;
+    r11 = half(r4);
+    r10 = (r11 < 65 || r11 > 90) ? r11 : r11 + 32;
+    r3 += 2;
+    r4 += 2;
+    if ((r9 & 0xFFFF) == 0 || (r9 & 0xFFFF) != (r10 & 0xFFFF)) break;
+  }
+  return (r9 & 0xFFFF) - (r10 & 0xFFFF);
+}
+
+// floor and ceil, instruction by instruction: fctidz (toward 0, saturated, NaN to the most negative), fcfid, fsub
+// / fadd, three fsel (a >= 0 or -0 takes the second operand; NaN the third).
+namespace rounding {
+inline double Fsel(double a, double b, double c) { return a >= 0.0 ? b : c; }
+inline double FctidzFcfid(double x) {
+  if (std::isnan(x)) return -9223372036854775808.0;
+  if (x >= 9223372036854775808.0) return double(INT64_MAX);
+  if (x <= -9223372036854775808.0) return -9223372036854775808.0;
+  return double(int64_t(std::trunc(x)));
+}
+}  // namespace rounding
+inline uint64_t Floor(uint64_t f1_bits) {
+  const double f1 = std::bit_cast<double>(f1_bits);
+  const double f0 = rounding::FctidzFcfid(f1), f13a = std::fabs(f1), f12 = 1e18 - f13a, f11 = -f13a;
+  const double f10 = f1 - f0, f13 = f0 - 1.0;
+  double r = rounding::Fsel(f10, f0, f13);
+  r = rounding::Fsel(f12, r, f1);
+  return std::bit_cast<uint64_t>(rounding::Fsel(f11, f1, r));
+}
+inline uint64_t Ceil(uint64_t f1_bits) {
+  const double f1 = std::bit_cast<double>(f1_bits);
+  const double f0 = rounding::FctidzFcfid(f1), f13a = std::fabs(f1), f12 = 1e18 - f13a, f11 = -f13a;
+  const double f10 = f0 - f1, f13 = f0 + 1.0;
+  double r = rounding::Fsel(f10, f0, f13);
+  r = rounding::Fsel(f12, r, f1);
+  return std::bit_cast<uint64_t>(rounding::Fsel(f11, f1, r));
+}
+
+// The unsigned 64-bit to double helper: cntlzd, sld, then for a value not 0 the mantissa (rldicl 53,12) under the
+// exponent 1086 - shift (rldimi 52,1); std r3,-8(r1); the bits in f1.
+inline uint64_t Uint64ToDouble(const Memory& memory, uint32_t r1, uint64_t r3) {
+  const uint64_t r5 = r3 ? uint64_t(__builtin_clzll(r3)) : 64;
+  r3 = r5 < 64 ? r3 << r5 : 0;
+  if (r3) {
+    const uint64_t exponent = 1086 - r5;
+    r3 = ((r3 << 53 | r3 >> 11) & 0x000FFFFFFFFFFFFFull) | (exponent << 52 & 0x7FF0000000000000ull);
+  }
+  doubles::Store(memory, r1 - 8, r3);
+  return r3;
 }
 
 }  // namespace any360::xdk::reference

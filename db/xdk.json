@@ -86,6 +86,15 @@
   "note": "the same instructions in the three titles: the difference of the first bytes that differ, A to Z lowered; at the second string's end the first's byte as it is. Any360: xdk::CrtStricmp, bound in the three"
  },
  {
+  "name": "_wcsicmp",
+  "library": "CRT",
+  "any360": "native",
+  "titles": {
+   "crackdown": "0x82ABAED0"
+  },
+  "note": "16-bit elements, A-Z lowered; the difference of the first lowered elements that differ; EINVAL and 0x7FFFFFFF for a null string. Any360: xdk::CrtWcsicmp (null strings declined), bound in no title"
+ },
+ {
   "name": "asin",
   "library": "CRT",
   "any360": "native",
@@ -104,6 +113,15 @@
   "note": "The C runtime's atan2(y, x): the ratio of the smaller to the larger magnitude, past tan(pi/12) reduced by pi/6, a rational polynomial, the octant's offset; the build's table (Crackdown: 0x82BA3B68); leaves y and x in the caller's parameter words. Any360: xdk::CrtAtan2 (the same bits; NaN arguments declined), bound in Crackdown"
  },
  {
+  "name": "ceil",
+  "library": "CRT",
+  "any360": "native",
+  "titles": {
+   "crackdown": "0x82AB5FD0"
+  },
+  "note": "as floor, 1 added where the truncation moved a positive x down (a ceil in (-1, 0) is +0). Any360: xdk::CrtCeil, bound in no title"
+ },
+ {
   "name": "cos",
   "library": "CRT",
   "any360": "native",
@@ -111,6 +129,15 @@
    "crackdown": "0x82AB60E0"
   },
   "note": "The C runtime's cos: sin's reduction shifted by pi/2, the same polynomial and table; leaves the quadrant below r1. Any360: xdk::CrtCos (the same bits; NaN arguments declined), bound in Crackdown"
+ },
+ {
+  "name": "floor",
+  "library": "CRT",
+  "any360": "native",
+  "titles": {
+   "crackdown": "0x82AB5EC8"
+  },
+  "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor, bound in no title"
  },
  {
   "name": "mbtowc",
@@ -151,6 +178,15 @@
   "note": "bytes to alignment, then words; the same instructions in the three titles. Any360: xdk::CrtCopyForward, bound in the three"
  },
  {
+  "name": "memcpy_s",
+  "library": "CRT",
+  "any360": "native",
+  "titles": {
+   "crackdown": "0x82AB61F0"
+  },
+  "note": "destination, size, source, count: 0 for a count of 0, memcpy from its 112-byte frame then 0; EINVAL / ERANGE through _invalid_parameter otherwise. Any360: xdk::CrtMemcpyS (the error paths declined), bound in no title"
+ },
+ {
   "name": "memmove",
   "library": "CRT",
   "any360": "native",
@@ -163,6 +199,15 @@
    "splitsecond": "0x888C0700"
   },
   "note": "the same instructions in the three titles: memcpy below the source (signed compare), a backward copy above it. Any360: xdk::CrtMemmove, bound in the three"
+ },
+ {
+  "name": "memmove_s",
+  "library": "CRT",
+  "any360": "native",
+  "titles": {
+   "crackdown": "0x82AB62C8"
+  },
+  "note": "as memcpy_s with memmove from a 96-byte frame. Any360: xdk::CrtMemmoveS (the error paths declined), bound in no title"
  },
  {
   "name": "memset",
@@ -298,6 +343,15 @@
    "tdu": "0x82644140"
   },
   "note": "the same instructions in the three titles (the C locale's). Any360: xdk::CrtToupper, bound in Test Drive Unlimited and Crackdown (63,383 calls checked on its city route, 0 different; The Simpsons Game: no run has called it)"
+ },
+ {
+  "name": "unsigned 64-bit to double",
+  "library": "CRT",
+  "any360": "native",
+  "titles": {
+   "crackdown": "0x82AC2BB0"
+  },
+  "note": "the compiler's helper in the CRT's range: the leading bit made the implicit one, the next 52 bits kept, the rest dropped (no rounding); the bits also at r1 - 8. Any360: xdk::CrtUint64ToDouble, bound in no title"
  },
  {
   "name": "wcscmp",

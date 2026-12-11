@@ -1,0 +1,183 @@
+{
+ "_comment": "Names of Crackdown's C runtime functions (0x82AB5268-0x82AD6708, titles/crackdown/modules.json) that db/xdk.json does not name, as read in their code (the PowerPC in the generated sources' comments). Address -> [name, what it does]. Ranked list with call sites: docs/perf/crt-unnamed-crackdown.md.",
+ "0x82AB54D0": [
+  "_onexit",
+  "appends a function to the onexit table, growing it with _msize / realloc (2048 entries at most at a time)"
+ ],
+ "0x82AB55D8": [
+  "atexit",
+  "_onexit(f), then -1 when it gave 0, else 0"
+ ],
+ "0x82AB5EA8": [
+  "atoi",
+  "strtol(s, NULL, 10) through the locale-taking helper"
+ ],
+ "0x82AB5EC8": [
+  "floor",
+  "fctidz / fcfid truncation, minus 1 below a negative non-integer; |x| >= 2^52 and NaN returned as they are (fsel)"
+ ],
+ "0x82AB5FD0": [
+  "ceil",
+  "fctidz / fcfid truncation, plus 1 above a positive non-integer; |x| >= 2^52 and NaN returned as they are (fsel)"
+ ],
+ "0x82AB61E0": [
+  "_atoi64",
+  "_strtoi64(s, NULL, 10)"
+ ],
+ "0x82AB61F0": [
+  "memcpy_s",
+  "0 for a count of 0; EINVAL (22) with _invalid_parameter for a null destination or source; ERANGE (34) when the size is short; then memcpy"
+ ],
+ "0x82AB62C8": [
+  "memmove_s",
+  "as memcpy_s, then memmove"
+ ],
+ "0x82AB65F0": [
+  "asin/acos core",
+  "float polynomial with a sqrt branch above 0.5; r4 = 0 asin, 1 acos"
+ ],
+ "0x82AB67B0": [
+  "acos",
+  "the asin/acos core with r4 = 1"
+ ],
+ "0x82AB67E0": [
+  "sprintf_s (likely)",
+  "buffer, size, format, ...: EINVAL for a null buffer or a size of 0, then the string output helper"
+ ],
+ "0x82AB7048": [
+  "fclose (likely)",
+  "stream; EINVAL and -1 for a null stream, else lock, close, unlock"
+ ],
+ "0x82AB81A0": [
+  "free",
+  "HeapFree on the process heap; on failure errno from GetLastError"
+ ],
+ "0x82AB8200": [
+  "fmod (likely)",
+  "two doubles; NaN and infinity cases by their exponent fields first"
+ ],
+ "0x82AB8388": [
+  "_atof_l",
+  "skips spaces (ctype table or _isctype_l), then the locale's strtod"
+ ],
+ "0x82AB8488": [
+  "atof",
+  "_atof_l(s, NULL)"
+ ],
+ "0x82AB9490": [
+  "strtok",
+  "256-bit delimiter map, state in the thread's data (_getptd)"
+ ],
+ "0x82AB9678": [
+  "sprintf",
+  "buffer, format, ...: the string output helper with an unbounded count"
+ ],
+ "0x82AB96D8": [
+  "_vswprintf helper",
+  "output function, buffer, format, locale, arguments: a string FILE (_IOWRT | _IOSTRG) over the buffer"
+ ],
+ "0x82AB9798": [
+  "swprintf",
+  "buffer, format, ...: the wide string output helper with an unbounded count"
+ ],
+ "0x82ABAED0": [
+  "_wcsicmp",
+  "16-bit elements lowered A-Z only; EINVAL and 0x7FFFFFFF for a null string"
+ ],
+ "0x82ABB108": [
+  "__iob_func",
+  "the address of _iob"
+ ],
+ "0x82ABB2D0": [
+  "_unlock_file",
+  "an _iob stream: _unlock(index + 16); any other: LeaveCriticalSection on the stream's lock"
+ ],
+ "0x82ABB618": [
+  "strtol",
+  "the locale-taking strtol helper with the global locale"
+ ],
+ "0x82ABB658": [
+  "malloc",
+  "HeapAlloc on the process heap (1 for 0 bytes), new handler retried; sizes above -4096 refused"
+ ],
+ "0x82ABBD98": [
+  "_wtof_l",
+  "skips wide spaces, then the locale's string-to-double"
+ ],
+ "0x82ABBE58": [
+  "_wtof",
+  "_wtof_l(s, NULL)"
+ ],
+ "0x82ABC890": [
+  "_strtoi64",
+  "the locale-taking _strtoi64 helper with the global locale"
+ ],
+ "0x82ABD620": [
+  "printf to a sized buffer (likely _snprintf)",
+  "buffer, size, format, ...: EINVAL and -1 for a null format"
+ ],
+ "0x82ABE4F8": [
+  "__security_check_cookie",
+  "returns when r3 is the cookie, else reports the failure"
+ ],
+ "0x82ABF2D8": [
+  "_errno",
+  "the thread's errno (ptd + 8), or a static one without thread data"
+ ],
+ "0x82ABF310": [
+  "__doserrno",
+  "the thread's _doserrno (ptd + 12), or a static one"
+ ],
+ "0x82ABF3B8": [
+  "_CxxThrowException",
+  "copies the exception record template, sets the pure magic 0x01994000 for a pure throw info, raises"
+ ],
+ "0x82ABF4B8": [
+  "isdigit",
+  "the global locale's ctype table, bit _DIGIT (4)"
+ ],
+ "0x82ABF538": [
+  "__mb_cur_max getter",
+  "a global word of the CRT's data"
+ ],
+ "0x82AC1F70": [
+  "_getptd",
+  "_getptd_noexit, else _amsg_exit(16)"
+ ],
+ "0x82AC2404": [
+  "__chkstk",
+  "touches each 4 KB page of a large frame below the stack pointer"
+ ],
+ "0x82AC2BB0": [
+  "unsigned 64-bit to double",
+  "compiler helper: normalised with cntlzd, low bits dropped (no rounding)"
+ ],
+ "0x82AC3D40": [
+  "strlen (words)",
+  "bytes up to a word boundary, then four bytes a word with the 0x7F7F7F7F test"
+ ],
+ "0x82AC4920": [
+  "_invalid_parameter",
+  "the registered handler, else _invoke_watson (trap)"
+ ],
+ "0x82AC4968": [
+  "_invoke_watson",
+  "an exception record and context on the stack, then KeBugCheck"
+ ],
+ "0x82AC5F20": [
+  "_fileno",
+  "the stream's file (+16); EINVAL and -1 for a null stream"
+ ],
+ "0x82AC5FE0": [
+  "_flush (likely)",
+  "writes a stream's buffer when it was written to (flags 0x83 / 0x40 / 0x2)"
+ ],
+ "0x82AC7B88": [
+  "_unlock",
+  "LeaveCriticalSection on the CRT lock table's entry"
+ ],
+ "0x82ACAD70": [
+  "_controlfp core",
+  "new FPSCR bits under a mask, the old ones returned (xor 0xF8)"
+ ]
+}
