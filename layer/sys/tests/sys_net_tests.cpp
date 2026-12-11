@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <random>
 #include <vector>
 
 #include "any360/sys/memory.h"
@@ -76,6 +77,23 @@ void XNet() {
   CHECK(Net().XNetConnect() == 0 && Net().XNetGetConnectStatus() == 2);
   NetDll_XNetInAddrToString(g, 0x7F000001, 0x200, 32);
   CHECK(std::strcmp(reinterpret_cast<const char*>(g.host(0x200)), "127.0.0.1") == 0);
+  // Every octet width and every truncation, against the printf form.
+  {
+    std::mt19937 rng(7);
+    for (int i = 0; i < 4000; ++i) {
+      const uint32_t address = i < 256 ? i * 0x01010101u : uint32_t(rng());
+      const uint32_t size = i % 18;
+      char expected[16];
+      std::snprintf(expected, sizeof expected, "%u.%u.%u.%u", address >> 24, (address >> 16) & 0xFF, (address >> 8) & 0xFF,
+                    address & 0xFF);
+      std::memset(g.host(0x200), 0xEE, 32);
+      NetDll_XNetInAddrToString(g, address, 0x200, size);
+      const uint32_t n = size ? std::min<uint32_t>(size - 1, uint32_t(std::strlen(expected))) : 0;
+      bool same = !size ? g.Load8(0x200) == 0xEE : std::memcmp(g.host(0x200), expected, n) == 0 && g.Load8(0x200 + n) == 0;
+      same = same && g.Load8(0x200 + (size ? n + 1 : 0)) == 0xEE;
+      CHECK(same);
+    }
+  }
   // QoS: one complete entry per address, the event set.
   CHECK(Net().XNetQosLookup(g, 1, 0, 0, 0x240) == 0);
   const uint32_t qos = g.Load32(0x240);

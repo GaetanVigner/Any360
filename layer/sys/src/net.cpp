@@ -70,12 +70,19 @@ uint32_t NetDll_inet_addr(Guest g, uint32_t string) {
 void NetDll_XNetInAddrToString(Guest g, uint32_t in_addr, uint32_t out, uint32_t size) {
   // Offline, the reference's placeholder; with the network, the dotted address (the register holds it big-endian).
   char text[16] = "666.666.666.666";
+  uint32_t length = 15;
   if (Net().mode() != Network::Mode::kOff) {
-    std::snprintf(text, sizeof text, "%u.%u.%u.%u", in_addr >> 24, (in_addr >> 16) & 0xFF, (in_addr >> 8) & 0xFF,
-                  in_addr & 0xFF);
+    length = 0;
+    for (int shift = 24; shift >= 0; shift -= 8) {
+      const uint32_t octet = (in_addr >> shift) & 0xFF;
+      if (octet >= 100) text[length++] = char('0' + octet / 100);
+      if (octet >= 10) text[length++] = char('0' + octet / 10 % 10);
+      text[length++] = char('0' + octet % 10);
+      if (shift) text[length++] = '.';
+    }
   }
   if (!size) return;
-  const uint32_t n = std::min<uint32_t>(size - 1, uint32_t(std::strlen(text)));
+  const uint32_t n = std::min<uint32_t>(size - 1, length);
   std::memcpy(g.host(out), text, n);
   g.Store8(out + n, 0);
 }

@@ -62,7 +62,11 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(NetDll_XNetRandom) X(NetDll_XNetXnAddrToInAddr) X(NetDll_XNetServerToInAddr) X(NetDll_XNetConnect)                \
   X(NetDll_XNetGetConnectStatus) X(NetDll_XNetQosListen) X(NetDll___WSAFDIsSet) X(NetDll_socket) X(NetDll_closesocket) \
   X(NetDll_setsockopt) X(NetDll_ioctlsocket) X(NetDll_select) X(NetDll_bind) X(NetDll_sendto) X(NetDll_recvfrom)      \
-  X(NetDll_getsockname) X(NetDll_connect) X(NetDll_XNetGetEthernetLinkStatus)
+  X(NetDll_getsockname) X(NetDll_connect) X(NetDll_XNetGetEthernetLinkStatus) X(NetDll_WSACleanup) X(NetDll_XNetCleanup) \
+  X(NetDll_WSACreateEvent) X(NetDll_WSACloseEvent) X(NetDll_XNetRegisterKey) X(NetDll_XNetUnregisterKey) X(NetDll_XNetCreateKey) \
+  X(NetDll_XNetInAddrToString) X(NetDll_XNetInAddrToXnAddr) X(NetDll_WSAResetEvent) X(NetDll_WSAWaitForMultipleEvents) X(NetDll_getsockopt) \
+  X(NetDll_listen) X(NetDll_shutdown) X(XamShowFriendRequestUI) X(XamShowGameInviteUI) X(XamShowPlayerReviewUI) \
+  X(XamUserGetMembershipTierFromXUID) X(XamUserGetOnlineCountryFromXUID)
 XAM_CALLS(REFERENCE)
 
 namespace {
@@ -318,7 +322,33 @@ __attribute__((noinline)) void HostSendReceive(PPCContext& ctx, uint8_t*) {
 __attribute__((noinline)) void HostConnect(PPCContext& ctx, uint8_t*) {
   ctx.r3.u64 = uint32_t(connect(g_host_udp, reinterpret_cast<const sockaddr*>(&g_host_peer), sizeof g_host_peer));
 }
+SOCKET g_host_tcp = INVALID_SOCKET, g_host_other = INVALID_SOCKET;
+__attribute__((noinline)) void HostGetSockOpt(PPCContext& ctx, uint8_t*) {
+  int type = 0, length = sizeof type;
+  ctx.r3.u64 = uint32_t(getsockopt(g_host_udp, SOL_SOCKET, SO_TYPE, reinterpret_cast<char*>(&type), &length));
+}
+__attribute__((noinline)) void HostListen(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = uint32_t(listen(g_host_tcp, 1)); }
+__attribute__((noinline)) void HostShutdown(PPCContext& ctx, uint8_t*) { ctx.r3.u64 = uint32_t(shutdown(g_host_other, SD_SEND)); }
 #endif
+// Two calls in a row on one side, the second with its own arguments and, when result_to names one, the first's result
+// in that argument register (r3 + result_to): a call and the one that undoes it, timed together.
+struct Pair {
+  Function first[2] = {}, second[2] = {};
+  Arguments second_args[2];
+  int result_to = -1;
+};
+Pair g_pairs[4];
+template <int I, int S>
+void PairRun(PPCContext& ctx, uint8_t* base) {
+  Pair& p = g_pairs[I];
+  p.first[S](ctx, base);
+  const uint64_t result = ctx.r3.u32;
+  const Arguments& a = p.second_args[S];
+  PPCRegister* regs[8] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
+  for (int i = 0; i < 8; ++i) regs[i]->u64 = a.r[i];
+  if (p.result_to >= 0) regs[p.result_to]->u64 = result;
+  p.second[S](ctx, base);
+}
 void ContentOpenCloseNative(PPCContext& ctx, uint8_t* base) {
   g_content_open(ctx, base);
   ctx.r3.u64 = g_root, ctx.r4.u64 = 0;
@@ -450,10 +480,15 @@ void Entry(PPCContext& entry, uint8_t* base) {
   sockaddr_in host_local{};
   host_local.sin_family = AF_INET, host_local.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
   bind(g_host_udp, reinterpret_cast<const sockaddr*>(&host_local), sizeof host_local);
+  g_host_tcp = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+  bind(g_host_tcp, reinterpret_cast<const sockaddr*>(&host_local), sizeof host_local);
+  listen(g_host_tcp, 1);
+  g_host_other = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   u_long nonblocking = 1;
   ioctlsocket(g_host_udp, FIONBIO, &nonblocking);
   int host_length = sizeof g_host_peer;
   getsockname(g_host_udp, reinterpret_cast<sockaddr*>(&g_host_peer), &host_length);
+  connect(g_host_other, reinterpret_cast<const sockaddr*>(&g_host_peer), sizeof g_host_peer);
 #endif
 
   std::vector<Row> rows;
@@ -557,6 +592,59 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   OWN(NetDll_getsockname, Args({0, g_udp[0], g_out, g_peer[0] + 16}), Args({0, g_udp[1], g_out, g_peer[1] + 16}));
   own("NetDll_sendto + NetDll_recvfrom", SendReceiveReference, SendReceiveNative, Args({}), Args({}));
   OWN(NetDll_connect, Args({0, udp_other[0], g_peer[0], 16}), Args({0, udp_other[1], g_peer[1], 16}));
+  // Batch 3: the network's other calls, the remaining guide screens, the XUID queries. Each side: a TCP socket bound
+  // to 127.0.0.1 and listening, an event, a list holding it, a key exchange id and key.
+  {
+    const Function create_event[2] = {__imp__NetDll_WSACreateEvent, Native("NetDll_WSACreateEvent")};
+    const Function listen_call[2] = {__imp__NetDll_listen, Native("NetDll_listen")};
+    uint32_t tcp[2] = {}, event[2] = {}, events[2] = {};
+    const uint32_t key = g_in + 0x500, length = g_in + 0x540;
+    for (int side = 0; side < 2; ++side) {
+      tcp[side] = uint32_t(Call(g_socket[side], Args({0, 2, 1, 6})));
+      const uint32_t local = g_side + 0x400 + 0x40 * side;
+      Store16(local, 2), Store16(local + 2, 0), Store32(local + 4, 0x7F000001);
+      Call(bind_call[side], Args({0, tcp[side], local, 16}));
+      const uint32_t listening = uint32_t(Call(listen_call[side], Args({0, tcp[side], 1})));
+      event[side] = uint32_t(Call(create_event[side], Args({})));
+      events[side] = g_side + 0x480 + 8 * side;
+      Store32(events[side], event[side]);
+      std::printf("xam_abi_bench: batch 3 side %d: TCP socket %X listen %X, event %X\n", side, tcp[side], listening, event[side]);
+    }
+    Store32(length, 4);
+    g_pairs[0] = {{__imp__NetDll_WSAStartup, Native("NetDll_WSAStartup")}, {__imp__NetDll_WSACleanup, Native("NetDll_WSACleanup")}};
+    g_pairs[0].second_args[0] = g_pairs[0].second_args[1] = Args({0});
+    own("NetDll_WSAStartup + NetDll_WSACleanup", PairRun<0, 0>, PairRun<0, 1>, Args({0, 0x202, g_out}), Args({0, 0x202, g_out}));
+    g_pairs[1] = {{__imp__NetDll_XNetStartup, Native("NetDll_XNetStartup")}, {__imp__NetDll_XNetCleanup, Native("NetDll_XNetCleanup")}};
+    g_pairs[1].second_args[0] = g_pairs[1].second_args[1] = Args({0});
+    own("NetDll_XNetStartup + NetDll_XNetCleanup", PairRun<1, 0>, PairRun<1, 1>, Args({0, 0}), Args({0, 0}));
+    g_pairs[2] = {{__imp__NetDll_WSACreateEvent, Native("NetDll_WSACreateEvent")}, {__imp__NetDll_WSACloseEvent, Native("NetDll_WSACloseEvent")}};
+    g_pairs[2].result_to = 0;
+    own("NetDll_WSACreateEvent + NetDll_WSACloseEvent", PairRun<2, 0>, PairRun<2, 1>, Args({}), Args({}));
+    g_pairs[3] = {{__imp__NetDll_XNetRegisterKey, Native("NetDll_XNetRegisterKey")},
+                  {__imp__NetDll_XNetUnregisterKey, Native("NetDll_XNetUnregisterKey")}};
+    g_pairs[3].second_args[0] = g_pairs[3].second_args[1] = Args({0, key});
+    own("NetDll_XNetRegisterKey + NetDll_XNetUnregisterKey", PairRun<3, 0>, PairRun<3, 1>, Args({0, key, key + 0x10}),
+        Args({0, key, key + 0x10}));
+    ROW(NetDll_XNetCreateKey, {0, key, key + 0x10});
+    ROW(NetDll_XNetInAddrToString, {0, 0x7F000001, g_out, 16});
+    ROW(NetDll_XNetInAddrToXnAddr, {0, 0x7F000001, g_out, g_out + 0x40});
+    OWN(NetDll_WSAResetEvent, Args({event[0]}), Args({event[1]}));
+    OWN(NetDll_WSAWaitForMultipleEvents, Args({1, events[0], 0, 0, 0}), Args({1, events[1], 0, 0, 0}));
+    OWN(NetDll_getsockopt, Args({0, g_udp[0], 0xFFFF, 0x1008, g_out, length}), Args({0, g_udp[1], 0xFFFF, 0x1008, g_out, length}));
+    OWN(NetDll_listen, Args({0, tcp[0], 1}), Args({0, tcp[1], 1}));
+    OWN(NetDll_shutdown, Args({0, udp_other[0], 1}), Args({0, udp_other[1], 1}));
+    const uint64_t xuid = any360::sys::XamState().title().xuid;
+    ROW(XamShowFriendRequestUI, {0, xuid});
+    ROW(XamShowGameInviteUI, {0, xuid});
+    ROW(XamShowPlayerReviewUI, {0, xuid});
+    ROW(XamUserGetMembershipTierFromXUID, {xuid});
+    ROW(XamUserGetOnlineCountryFromXUID, {xuid});
+#if defined(_WIN32)
+    add("(bound: getsockopt)", HostGetSockOpt, HostGetSockOpt, Args({}));
+    add("(bound: listen)", HostListen, HostListen, Args({}));
+    add("(bound: shutdown)", HostShutdown, HostShutdown, Args({}));
+#endif
+  }
 #undef ROW
 #undef OWN
 
