@@ -444,6 +444,13 @@ RunSummary BenchGpu::Summary() {
   r.upload_pages_ms = (b.ns_guest_upload_pages - a.ns_guest_upload_pages) / ms;
   r.upload_staging_ms = (b.ns_guest_upload_staging - a.ns_guest_upload_staging) / ms;
   r.upload_bytes = double(b.guest_upload_bytes - a.guest_upload_bytes) / n;
+  r.upload_watch_ms = (b.ns_guest_upload_watch - a.ns_guest_upload_watch) / ms;
+  r.upload_batches = double(b.guest_upload_batches - a.guest_upload_batches) / n;
+  r.upload_ranges = double(b.guest_upload_ranges - a.guest_upload_ranges) / n;
+  r.upload_regions = double(b.guest_upload_regions - a.guest_upload_regions) / n;
+  r.upload_pages_walked = double(b.guest_upload_pages_walked - a.guest_upload_pages_walked) / n;
+  r.upload_pages_copied = double(b.guest_upload_pages_copied - a.guest_upload_pages_copied) / n;
+  r.upload_watch_calls = double(b.guest_upload_watch_calls - a.guest_upload_watch_calls) / n;
   r.shaders_ms = (b.ns_shaders - a.ns_shaders) / ms, r.pipelines_ms = (b.ns_pipelines - a.ns_pipelines) / ms;
   r.memory_ms = (b.ns_memory - a.ns_memory) / ms, r.submit_ms = (b.ns_submit - a.ns_submit) / ms;
   {

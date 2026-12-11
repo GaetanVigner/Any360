@@ -160,6 +160,11 @@ struct RendererStats {
   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
   uint64_t ns_guest_upload_pages = 0;    // their ranges merged and pages walked, marked current and watched
   uint64_t ns_guest_upload_staging = 0;  // their copy into the batch's staging buffer
+  uint64_t ns_guest_upload_watch = 0;    // of the pages walk: the write watch armed over the copied runs
+  // Of the pages walk: batches that read guest memory, their read ranges, the merged regions, the pages walked
+  // and copied, the watch calls.
+  uint64_t guest_upload_batches = 0, guest_upload_ranges = 0, guest_upload_regions = 0, guest_upload_pages_walked = 0,
+           guest_upload_pages_copied = 0, guest_upload_watch_calls = 0;
   // Within draws: texture views (upload, untiling, hashing), shader translation, pipeline lookup and creation.
   uint64_t ns_textures = 0, ns_shaders = 0, ns_pipelines = 0;
   // Draws in four parts: shaders, textures and fixed state; targets, scissor and pipeline; constants and indices;

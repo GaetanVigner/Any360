@@ -4685,6 +4685,8 @@ void VulkanRenderer::Flush() {
   bool upload = false;
   if (vram_guest_on_ && !batch_ranges_.empty()) {
     Timer pages_timer(stats_.ns_guest_upload_pages);
+    ++stats_.guest_upload_batches;
+    stats_.guest_upload_ranges += batch_ranges_.size();
     std::sort(batch_ranges_.begin(), batch_ranges_.end());
     upload_regions_.clear();
     for (auto [begin, end] : batch_ranges_) {
@@ -4703,13 +4705,16 @@ void VulkanRenderer::Flush() {
       std::vector<VkBufferCopy>& regions = upload_regions_scratch_;
       regions.swap(upload_regions_);
       upload_regions_.clear();
+      stats_.guest_upload_regions += regions.size();
       for (const VkBufferCopy& region : regions) {
         const uint32_t first = uint32_t(region.srcOffset) >> kGuestPageShift;
         const uint32_t last = uint32_t((region.srcOffset + region.size - 1) >> kGuestPageShift);
+        stats_.guest_upload_pages_walked += last - first + 1;
         for (uint32_t page = first; page <= last; ++page) {
           std::atomic<uint64_t>& word = vram_valid_[page / 64];
           const uint64_t bit = uint64_t(1) << (page % 64);
           if (word.load(std::memory_order_acquire) & bit) continue;
+          ++stats_.guest_upload_pages_copied;
           const VkDeviceSize at = VkDeviceSize(page) << kGuestPageShift;
           const VkDeviceSize size = std::min<VkDeviceSize>(VkDeviceSize(1) << kGuestPageShift, mirror_bytes_ - at);
           if (!upload_regions_.empty() && upload_regions_.back().srcOffset + upload_regions_.back().size == at) {
@@ -4730,6 +4735,8 @@ void VulkanRenderer::Flush() {
       // Only the copied runs are watched: the pages already current still are, and protecting a range is a system
       // call for each of the runtime's views of physical memory.
       if (guest_watch_) {
+        Timer watch_timer(stats_.ns_guest_upload_watch);
+        stats_.guest_upload_watch_calls += watch_runs_.size();
         for (const VkBufferCopy& run : watch_runs_) guest_watch_(uint32_t(run.srcOffset), uint32_t(run.srcOffset + run.size));
       }
       watch_runs_.clear();
