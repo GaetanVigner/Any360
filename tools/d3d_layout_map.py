@@ -17,9 +17,10 @@ pairing that names it agrees (and the count of agreeing pairings is the evidence
 otherwise, missing when no paired function reads it. Fields read by hand in the title's own code
 (titles/<title>/d3d_layout_read.json: field -> value, the functions that read it, how) replace what the pairings
 give: fields the reference's runtime does not have, or whose only pairing is another field's. device_bytes is a bound for the binders' plain-memory check, not a field: it keeps
-the reference's value when every device field read in the title lies below it. blend_extent is a bound too, the end of
+the reference's value when every field the reference holds below it stays below it in the title (the ring's and the
+segments' fields past it have their own extent). blend_extent is a bound too, the end of
 the words the blend setters touch: the last of blend_control, blend_flags and target_blend, plus 4, once all are read
-(the reference's 11576 is its blend_flags at 11572 plus 4). Fields named `_mask` are values, not offsets: never
+(the reference's 11576 is its blend_flags at 11572 plus 4). The value fields (VALUES: bits, roundings) are not offsets: never
 paired, only read by hand. A field whose value equals its reference value in the paired
 code (the operand is the same in both) counts as evidence for an unchanged field.
 
@@ -160,6 +161,10 @@ def layout_defaults():
     return fields
 
 
+# The layout's values (bits, roundings), not offsets: never paired, only read by hand.
+VALUES = {'direct_scratch_mask', 'no_segment_mask', 'top_round_mask', 'segment_tag_mask'}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('title')
@@ -217,7 +222,7 @@ def main():
 
     out, unknown = {}, []
     for f, v in fields.items():
-        if f.endswith('_mask'):
+        if f in VALUES:
             unknown.append(f)
             continue
         kind = 'image' if v >= 0x80000000 else 'disp'
@@ -226,7 +231,9 @@ def main():
         entry = None
         if c:
             value, n = c.most_common(1)[0]
-            agrees = seg is not None and value == v + seg[0]
+            if c[v] == n:
+                value = v
+            agrees = value == v or (seg is not None and value == v + seg[0])
             against = seg is not None and not agrees and n < 3
             if ((n >= 2 and n >= 0.6 * sum(c.values())) or agrees) and not against:
                 entry = {'value': value, 'evidence': f'{n} of {sum(c.values())} pairings',
@@ -240,7 +247,7 @@ def main():
         out[f] = entry
     bound = fields.get('device_bytes')
     if bound is not None and 'device_bytes' in unknown:
-        read = [(d['value'], f) for f, d in out.items() if d['value'] < 0x80000000]
+        read = [(d['value'], f) for f, d in out.items() if d['reference'] < bound and d['value'] < 0x80000000]
         if read and max(read)[0] < bound:
             unknown.remove('device_bytes')
             out['device_bytes'] = {'value': bound, 'reference': bound,

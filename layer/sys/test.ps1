@@ -308,6 +308,8 @@ try {
     Invoke-PythonTest 'test_any360_version.py' 'tools_any360_version_tests'
     # The perf index's limit labels: stub originals, slower rows, stated differences, the limit factor (tools/perf_index.py).
     Invoke-PythonTest 'test_perf_index.py' 'tools_perf_index_tests'
+    # The D3D layout mapper on each title: a fresh run keeps every committed field and value (tools/d3d_layout_map.py).
+    Invoke-PythonTest 'test_d3d_layout_map.py' 'tools_d3d_layout_map_tests'
 } finally {
     foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) {
         if (-not $saved.Contains($name)) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
