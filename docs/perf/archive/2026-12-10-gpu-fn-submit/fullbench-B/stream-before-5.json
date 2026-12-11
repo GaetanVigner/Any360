@@ -1,11 +1,11 @@
 {
-  "bench": "v2", "any360": "0.1.628 (ede8ba5)",
+  "bench": "v2", "any360": "0.1.659 (89085cce)",
   "scene": "stream", "device": "AMD Radeon(TM) Graphics", "frames": 1200, "objects": 2000,
-  "fps": 166.812, "median_ms": 5.9835, "p10_fps": 148.03, "p1_fps": 99.686, "slowest_ms": 37.5606,
-  "cpu_pct": 130.989, "cpu_allowed_pct": 65.4945, "cores": 2, "gpu_pct": 99.9736, "gpu_batches_pct": 99.6666, "private_mb": 1013.49, "peak_private_mb": 1013.67,
-  "ms": {"title_main": 0.975171, "title_render": 5.89735, "command_processor": 0.409997, "packets": "", "renderer_thread": 5.98574, "draws": 1.31158, "textures": 0.156024, "shaders": 0.000102076, "pipelines": 0.000305706, "guest_memory": 0, "submit": 4.6891, "resolves": 0.0406325, "swaps": 0.000507221, "gpu": 6.00474},
-  "per_frame": {"draws": 2483.76, "resolves": 2, "texture_uploads": 1.99631, "system_calls": 21314.3, "watched_writes": 79.735, "host_allocations": 89.5319, "host_allocated_bytes": 15891.1, "occlusion_queries_timed": 0, "occlusion_queries_read": 0, "audio_callback_ms": 0.00804766, "occlusion_queries_answered_next_frame": 0},
+  "fps": 169.141, "median_ms": 5.9703, "p10_fps": 151.932, "p1_fps": 134.427, "slowest_ms": 9.5103,
+  "cpu_pct": 130.854, "cpu_allowed_pct": 65.4271, "cores": 2, "gpu_pct": 99.9518, "gpu_batches_pct": 99.6443, "private_mb": 1009.65, "peak_private_mb": 1009.84,
+  "ms": {"title_main": 0.781102, "title_render": 5.83336, "command_processor": 0.44439, "packets": "", "renderer_thread": 5.91718, "draws": 0.943918, "textures": 0.130877, "shaders": 8.60508e-05, "pipelines": 0.000196316, "guest_memory": 0, "submit": 5.05237, "resolves": 0.0339771, "swaps": 0.000389557, "gpu": 5.91069},
+  "per_frame": {"draws": 2483.76, "resolves": 2, "texture_uploads": 1.99815, "system_calls": 22839.7, "watched_writes": 79.7333, "host_allocations": 83.7138, "host_allocated_bytes": 15821.6, "occlusion_queries_timed": 0, "occlusion_queries_read": 0, "audio_callback_ms": 0.00862998, "occlusion_queries_answered_next_frame": 0},
   "occlusion_query_latency_ms": {"median": 0, "max": 0},
   "pm4_hash": "9ef04056384779e6", "audio_hash": "d690b21f714a3ae8",
-  "stream": {"mb_per_s": 105.806, "kb_a_frame": 619.421, "reads_a_frame": 4, "pending_a_frame": 4, "read_ms": 0.458158, "wait_ms": 0.00190491, "decompress_ms": 0.333321, "churn_ms": 0.176675, "sys_file_ms": 0.127073, "failures": 0, "hash": "cbf29ce484222325"}
+  "stream": {"mb_per_s": 107.284, "kb_a_frame": 619.421, "reads_a_frame": 4, "pending_a_frame": 4, "read_ms": 0.326681, "wait_ms": 0.00117657, "decompress_ms": 0.304306, "churn_ms": 0.137696, "sys_file_ms": 0.100494, "failures": 0, "hash": "cbf29ce484222325"}
 }
