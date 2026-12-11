@@ -782,6 +782,18 @@ void ScanSweep() {
       CHECK(xdk::CrtStrchr(m, at, character, r3) && r3 == xdk::reference::Strchr(m, at, character));
       CHECK(xdk::CrtStrrchr(m, at, character, r3) && r3 == xdk::reference::Strrchr(m, at, character));
     }
+    for (uint32_t count : {length + 1, length + 1 + uint32_t(rng() % 8), 1 + uint32_t(rng() % 40)}) {
+      const uint32_t to = kGuest + 0x1100, guard = 16;
+      if (count + guard > 0x1000) continue;
+      std::vector<uint8_t> model(count + guard), native(count + guard);
+      for (uint32_t i = 0; i < count + guard; ++i) *m.Host(to + i) = uint8_t(0xA5 ^ i);
+      xdk::reference::Strncpy(m, to, at, count);
+      std::memcpy(model.data(), m.Host(to), count + guard);
+      for (uint32_t i = 0; i < count + guard; ++i) *m.Host(to + i) = uint8_t(0xA5 ^ i);
+      CHECK(xdk::CrtStrncpy(m, to, at, count));
+      std::memcpy(native.data(), m.Host(to), count + guard);
+      CHECK(model == native);
+    }
     for (int round = 0; round < 3; ++round) {
       uint32_t size = 1 + rng() % 12;
       if (length && size <= length) {
