@@ -169,6 +169,16 @@ VkFormat ColorTargetFormat(uint32_t color_format);
 uint32_t CentroidInterpolators(uint32_t interpolators, uint32_t surface_info, uint32_t context_misc,
                                uint32_t interpolator_cntl);
 
+// FSR 1's push constants, as AMD's FsrEasuCon and FsrRcasCon compute them: EASU's con0-con3 then the output size,
+// RCAS's con then the output size. `frame`: the input's size, at the top left of an image of `image` size.
+// `sharpness`: RCAS's reduction in stops (0 the sharpest).
+struct Fsr1Constants {
+  uint32_t easu[20];
+  uint32_t rcas[8];
+};
+Fsr1Constants Fsr1Setup(uint32_t frame_width, uint32_t frame_height, uint32_t image_width, uint32_t image_height,
+                        uint32_t out_width, uint32_t out_height, float sharpness);
+
 class VulkanRenderer : public gfx::Renderer {
  public:
   // `physical`: guest physical memory; the first `mirror_bytes` of it are visible to shaders. `resolution_scale`: host
@@ -182,6 +192,15 @@ class VulkanRenderer : public gfx::Renderer {
   // it), averaged when anything reads them (depth: sample 0). Apart from the resolution scale (supersampling) and
   // from the title's own MSAA (drawn as pixels). Before Initialize.
   void SetMsaa(uint32_t samples) { msaa_ = samples; }
+  // How a presented frame is scaled to the window: a linear blit (the default), or FSR 1 (EASU upsampling, then RCAS
+  // sharpening by `sharpness` stops, 0 the sharpest) when the window is larger than the frame. Also set with
+  // ANY360_UPSCALE=fsr1 and ANY360_FSR_SHARPNESS=<stops>.
+  enum class Upscale : uint8_t { kLinear, kFsr1 };
+  void SetUpscale(Upscale upscale, float sharpness = 0.2f) {
+    upscale_ = upscale;
+    fsr_sharpness_ = sharpness;
+  }
+  Upscale upscale() const { return upscale_; }
   // The title's 2x MSAA drawn as one sample: its passes draw sample 0 alone (as views, at the console's position of
   // it), and what reads sample 1 reads sample 0 (a resolve averaging the two gives sample 0). Half the pixels a 2x
   // pass shades. Before Initialize.
@@ -461,6 +480,10 @@ class VulkanRenderer : public gfx::Renderer {
   VkPipelineLayout PipelineLayout(uint32_t vs_textures, uint32_t vs_samplers, uint32_t ps_textures, uint32_t ps_samplers);
   bool Fail(const std::string& why);
   bool GammaPass();  // the gamma pass's pipeline and resources, made on first use
+  bool FsrPass();    // the FSR 1 passes' pipelines and resources, made on first use
+  // EASU from gamma frame `index`'s image (the frame through the gamma ramp, frame_.width x frame_.height, in
+  // TRANSFER_SRC_OPTIMAL) to a width x height image, then RCAS into fsr_rcas_, left in TRANSFER_SRC_OPTIMAL.
+  bool RecordFsr(VkCommandBuffer cb, uint32_t index, uint32_t width, uint32_t height);
   // A depth resolve's copy: the surface's depth and stencil over the rectangle (in pixels; one sample of each pixel
   // of an MSAA surface, `sample_x` x `sample_y` samples a pixel), written as the EDRAM words. `d3d_centres`: drawn
   // with D3D's pixel centres (PA_SU_VTX_CNTL pix_center 0), see ResolveDepthOnGpu.
@@ -1244,10 +1267,22 @@ class VulkanRenderer : public gfx::Renderer {
     Buffer lut;
     Image image;
     VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    VkDescriptorSet easu_set = VK_NULL_HANDLE, rcas_set = VK_NULL_HANDLE;  // FSR 1's passes
   };
   static constexpr uint32_t kGammaFrames = 4;  // more than the presenter's frames in flight
   std::array<GammaFrame, kGammaFrames> gamma_frames_;
   uint32_t gamma_next_ = 0;
+  Upscale upscale_ = Upscale::kLinear;
+  float fsr_sharpness_ = 0.2f;
+  VkDescriptorSetLayout fsr_layout_ = VK_NULL_HANDLE;
+  VkPipelineLayout fsr_pipeline_layout_ = VK_NULL_HANDLE;
+  VkPipeline fsr_easu_pipeline_ = VK_NULL_HANDLE, fsr_rcas_pipeline_ = VK_NULL_HANDLE;
+  VkSampler fsr_sampler_ = VK_NULL_HANDLE;
+  VkDescriptorPool fsr_pool_ = VK_NULL_HANDLE;
+  // FSR 1's images at the window's size, one pair for every frame: each use starts with a layout barrier after the
+  // frame before's reads.
+  Image fsr_easu_, fsr_rcas_;
+  VkImageLayout fsr_easu_layout_ = VK_IMAGE_LAYOUT_UNDEFINED, fsr_rcas_layout_ = VK_IMAGE_LAYOUT_UNDEFINED;
   std::array<std::array<uint8_t, 256>, 3> gamma_lut_ = [] {
     std::array<std::array<uint8_t, 256>, 3> lut{};
     for (auto& channel : lut) {

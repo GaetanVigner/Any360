@@ -1,6 +1,7 @@
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/gfx/vulkan/write_back.h"
 #include "any360/gfx/vulkan/draw_extent.h"
+#include "fsr1_shaders.h"
 
 #include <algorithm>
 #include <cmath>
@@ -206,6 +207,10 @@ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirro
   features.structured_loops = !(structured_loops && *structured_loops == '0');
   translator_ = std::make_unique<SpirvShaderTranslator>(features, true, true, false, scale_, scale_);
   translator_->SetSamplesAsPixels(true);  // guest samples are pixels of the host targets
+  if (const char* upscale = std::getenv("ANY360_UPSCALE"); upscale && std::strcmp(upscale, "fsr1") == 0) {
+    upscale_ = Upscale::kFsr1;
+  }
+  if (const char* sharpness = std::getenv("ANY360_FSR_SHARPNESS")) fsr_sharpness_ = std::strtof(sharpness, nullptr);
 }
 
 uint32_t CentroidInterpolators(uint32_t interpolators, uint32_t surface_info, uint32_t context_misc,
@@ -338,6 +343,14 @@ VulkanRenderer::~VulkanRenderer() {
     DestroyBuffer(device_, g.lut);
     DestroyImage(device_, g.image);
   }
+  DestroyImage(device_, fsr_easu_);
+  DestroyImage(device_, fsr_rcas_);
+  if (fsr_easu_pipeline_) f.vkDestroyPipeline(d, fsr_easu_pipeline_, nullptr);
+  if (fsr_rcas_pipeline_) f.vkDestroyPipeline(d, fsr_rcas_pipeline_, nullptr);
+  if (fsr_pipeline_layout_) f.vkDestroyPipelineLayout(d, fsr_pipeline_layout_, nullptr);
+  if (fsr_layout_) f.vkDestroyDescriptorSetLayout(d, fsr_layout_, nullptr);
+  if (fsr_pool_) f.vkDestroyDescriptorPool(d, fsr_pool_, nullptr);
+  if (fsr_sampler_) f.vkDestroySampler(d, fsr_sampler_, nullptr);
   if (batch_pool_) f.vkDestroyCommandPool(d, batch_pool_, nullptr);
   if (submit_pool_) f.vkDestroyCommandPool(d, submit_pool_, nullptr);
   for (auto& [module, pipeline] : memexport_pipelines_) {
@@ -7335,7 +7348,8 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
   if (frame_surface_) ResolveSamples(cb, *frame_surface_, int32_t(frame_x_), int32_t(frame_y_),
                                      int32_t(frame_x_ + frame_.width), int32_t(frame_y_ + frame_.height));
   const Functions& f = device_.fn();
-  GammaFrame& g = gamma_frames_[gamma_next_];
+  const uint32_t index = gamma_next_;
+  GammaFrame& g = gamma_frames_[index];
   gamma_next_ = (gamma_next_ + 1) % kGammaFrames;
   // The output image, as large as the frame.
   if (g.image.width < frame_.width || g.image.height < frame_.height) {
@@ -7346,7 +7360,8 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
     DestroyImage(device_, g.image);
     g.layout = VK_IMAGE_LAYOUT_UNDEFINED;
     if (!CreateImage2D(device_, frame_.width, frame_.height, VK_FORMAT_R8G8B8A8_UNORM,
-                       VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT, g.image)) {
+                       VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+                       VK_IMAGE_ASPECT_COLOR_BIT, g.image)) {
       Fail("gamma image");
       return;
     }
@@ -7390,8 +7405,173 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
   blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
   blit.dstOffsets[0] = dst0;
   blit.dstOffsets[1] = dst1;
+  const uint32_t out_width = uint32_t(std::abs(dst1.x - dst0.x)), out_height = uint32_t(std::abs(dst1.y - dst0.y));
+  if (upscale_ == Upscale::kFsr1 && out_width >= frame_.width && out_height >= frame_.height &&
+      (out_width > frame_.width || out_height > frame_.height) && RecordFsr(cb, index, out_width, out_height)) {
+    blit.srcOffsets[1] = {int32_t(out_width), int32_t(out_height), 1};
+    f.vkCmdBlitImage(cb, fsr_rcas_.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                     1, &blit, VK_FILTER_NEAREST);
+    return;
+  }
   f.vkCmdBlitImage(cb, g.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
                    &blit, VK_FILTER_LINEAR);
+}
+
+bool VulkanRenderer::FsrPass() {
+  if (fsr_easu_pipeline_ && fsr_rcas_pipeline_) return true;
+  if (fsr_layout_) return false;  // made once; a failure is not retried every frame
+  const Functions& f = device_.fn();
+  const VkDevice d = device_.device();
+  const VkDescriptorSetLayoutBinding bindings[3] = {
+      {0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+      {1, VK_DESCRIPTOR_TYPE_SAMPLER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+      {2, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr}};
+  VkDescriptorSetLayoutCreateInfo layout_info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+  layout_info.bindingCount = 3;
+  layout_info.pBindings = bindings;
+  if (f.vkCreateDescriptorSetLayout(d, &layout_info, nullptr, &fsr_layout_) != VK_SUCCESS) return Fail("fsr set layout");
+  const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 80};
+  VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+  pipeline_layout_info.setLayoutCount = 1;
+  pipeline_layout_info.pSetLayouts = &fsr_layout_;
+  pipeline_layout_info.pushConstantRangeCount = 1;
+  pipeline_layout_info.pPushConstantRanges = &push;
+  if (f.vkCreatePipelineLayout(d, &pipeline_layout_info, nullptr, &fsr_pipeline_layout_) != VK_SUCCESS) {
+    return Fail("fsr pipeline layout");
+  }
+  const auto make = [&](const uint32_t* code, size_t bytes, VkPipeline& pipeline) {
+    VkShaderModuleCreateInfo module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+    module_info.codeSize = bytes;
+    module_info.pCode = code;
+    VkShaderModule module = VK_NULL_HANDLE;
+    if (f.vkCreateShaderModule(d, &module_info, nullptr, &module) != VK_SUCCESS) return false;
+    VkComputePipelineCreateInfo pipeline_info{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};
+    pipeline_info.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO};
+    pipeline_info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+    pipeline_info.stage.module = module;
+    pipeline_info.stage.pName = "main";
+    pipeline_info.layout = fsr_pipeline_layout_;
+    const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &pipeline);
+    f.vkDestroyShaderModule(d, module, nullptr);
+    return created == VK_SUCCESS;
+  };
+  if (!make(kFsr1EasuSpirv, sizeof(kFsr1EasuSpirv), fsr_easu_pipeline_)) return Fail("fsr easu pipeline");
+  if (!make(kFsr1RcasSpirv, sizeof(kFsr1RcasSpirv), fsr_rcas_pipeline_)) return Fail("fsr rcas pipeline");
+  VkSamplerCreateInfo sampler_info{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
+  sampler_info.magFilter = sampler_info.minFilter = VK_FILTER_LINEAR;
+  sampler_info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+  sampler_info.addressModeU = sampler_info.addressModeV = sampler_info.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+  if (f.vkCreateSampler(d, &sampler_info, nullptr, &fsr_sampler_) != VK_SUCCESS) return Fail("fsr sampler");
+  const VkDescriptorPoolSize sizes[3] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 2 * kGammaFrames},
+                                         {VK_DESCRIPTOR_TYPE_SAMPLER, 2 * kGammaFrames},
+                                         {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 2 * kGammaFrames}};
+  VkDescriptorPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
+  pool_info.maxSets = 2 * kGammaFrames;
+  pool_info.poolSizeCount = 3;
+  pool_info.pPoolSizes = sizes;
+  if (f.vkCreateDescriptorPool(d, &pool_info, nullptr, &fsr_pool_) != VK_SUCCESS) return Fail("fsr pool");
+  for (GammaFrame& g : gamma_frames_) {
+    const VkDescriptorSetLayout layouts[2] = {fsr_layout_, fsr_layout_};
+    VkDescriptorSet sets[2] = {};
+    VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+    alloc.descriptorPool = fsr_pool_;
+    alloc.descriptorSetCount = 2;
+    alloc.pSetLayouts = layouts;
+    if (f.vkAllocateDescriptorSets(d, &alloc, sets) != VK_SUCCESS) return Fail("fsr sets");
+    g.easu_set = sets[0];
+    g.rcas_set = sets[1];
+  }
+  return true;
+}
+
+bool VulkanRenderer::RecordFsr(VkCommandBuffer cb, uint32_t index, uint32_t width, uint32_t height) {
+  if (!FsrPass()) return false;
+  const Functions& f = device_.fn();
+  GammaFrame& g = gamma_frames_[index];
+  if (fsr_easu_.width != width || fsr_easu_.height != height) {
+    {
+      std::lock_guard queue_lock(device_.queue_mutex());
+      f.vkDeviceWaitIdle(device_.device());
+    }
+    DestroyImage(device_, fsr_easu_);
+    DestroyImage(device_, fsr_rcas_);
+    fsr_easu_layout_ = fsr_rcas_layout_ = VK_IMAGE_LAYOUT_UNDEFINED;
+    if (!CreateImage2D(device_, width, height, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+                       VK_IMAGE_ASPECT_COLOR_BIT, fsr_easu_) ||
+        !CreateImage2D(device_, width, height, VK_FORMAT_R8G8B8A8_UNORM,
+                       VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT, fsr_rcas_)) {
+      DestroyImage(device_, fsr_easu_);
+      return Fail("fsr images");
+    }
+  }
+  const auto bind = [&](VkDescriptorSet set, VkImageView source, VkImageView dest) {
+    const VkDescriptorImageInfo source_info{VK_NULL_HANDLE, source, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    const VkDescriptorImageInfo sampler_info{fsr_sampler_, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
+    const VkDescriptorImageInfo dest_info{VK_NULL_HANDLE, dest, VK_IMAGE_LAYOUT_GENERAL};
+    VkWriteDescriptorSet writes[3] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET},
+                                      {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
+    const VkDescriptorType types[3] = {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_DESCRIPTOR_TYPE_SAMPLER,
+                                       VK_DESCRIPTOR_TYPE_STORAGE_IMAGE};
+    const VkDescriptorImageInfo* infos[3] = {&source_info, &sampler_info, &dest_info};
+    for (uint32_t i = 0; i < 3; ++i) {
+      writes[i].dstSet = set;
+      writes[i].dstBinding = i;
+      writes[i].descriptorCount = 1;
+      writes[i].descriptorType = types[i];
+      writes[i].pImageInfo = infos[i];
+    }
+    f.vkUpdateDescriptorSets(device_.device(), 3, writes, 0, nullptr);
+  };
+  bind(g.easu_set, g.image.view, fsr_easu_.view);
+  bind(g.rcas_set, fsr_easu_.view, fsr_rcas_.view);
+  const Fsr1Constants c = Fsr1Setup(frame_.width, frame_.height, g.image.width, g.image.height, width, height, fsr_sharpness_);
+  const uint32_t groups_x = (width + 15) / 16, groups_y = (height + 15) / 16;
+
+  Transition(cb, g.image, g.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  Transition(cb, fsr_easu_, fsr_easu_layout_, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fsr_easu_pipeline_);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fsr_pipeline_layout_, 0, 1, &g.easu_set, 0, nullptr);
+  f.vkCmdPushConstants(cb, fsr_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(c.easu), c.easu);
+  f.vkCmdDispatch(cb, groups_x, groups_y, 1);
+
+  Transition(cb, fsr_easu_, fsr_easu_layout_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  Transition(cb, fsr_rcas_, fsr_rcas_layout_, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fsr_rcas_pipeline_);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fsr_pipeline_layout_, 0, 1, &g.rcas_set, 0, nullptr);
+  f.vkCmdPushConstants(cb, fsr_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(c.rcas), c.rcas);
+  f.vkCmdDispatch(cb, groups_x, groups_y, 1);
+  Transition(cb, fsr_rcas_, fsr_rcas_layout_, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  return true;
+}
+
+Fsr1Constants Fsr1Setup(uint32_t frame_width, uint32_t frame_height, uint32_t image_width, uint32_t image_height,
+                        uint32_t out_width, uint32_t out_height, float sharpness) {
+  const auto bits = [](float v) { return std::bit_cast<uint32_t>(v); };
+  const float in_w = float(frame_width), in_h = float(frame_height);
+  const float size_w = float(image_width), size_h = float(image_height);
+  const float out_w = float(out_width), out_h = float(out_height);
+  Fsr1Constants c{};
+  uint32_t* e = c.easu;
+  e[0] = bits(in_w / out_w);
+  e[1] = bits(in_h / out_h);
+  e[2] = bits(0.5f * in_w / out_w - 0.5f);
+  e[3] = bits(0.5f * in_h / out_h - 0.5f);
+  e[4] = bits(1.0f / size_w);
+  e[5] = bits(1.0f / size_h);
+  e[6] = bits(1.0f / size_w);
+  e[7] = bits(-1.0f / size_h);
+  e[8] = bits(-1.0f / size_w);
+  e[9] = bits(2.0f / size_h);
+  e[10] = bits(1.0f / size_w);
+  e[11] = bits(2.0f / size_h);
+  e[12] = bits(0.0f / size_w);
+  e[13] = bits(4.0f / size_h);
+  e[16] = out_width;
+  e[17] = out_height;
+  c.rcas[0] = bits(std::exp2(-sharpness));
+  c.rcas[4] = out_width;
+  c.rcas[5] = out_height;
+  return c;
 }
 
 void VulkanRenderer::GammaRamp(const uint32_t* table, const uint32_t*) {

@@ -1,4 +1,4 @@
-// End to end on a real driver: PM4 written by hand (no game data) runs through the command processor, whose draws
+﻿// End to end on a real driver: PM4 written by hand (no game data) runs through the command processor, whose draws
 // the Vulkan renderer turns into host draws with translated shaders, vertices fetched from guest memory, constants
 // from the register file and indices by DMA; the render state comes from the registers. Each scenario clears the
 // targets, runs its packets and checks the pixels it read back. Skipped without a Vulkan 1.3 device.
@@ -2724,6 +2724,102 @@ int main(int argc, char** argv) {
         table[i] = v | v << 10 | v << 20;
       }
       renderer.GammaRamp(table, nullptr);
+    }
+    // The window path with FSR 1 (EASU then RCAS, sharpest) into a window 2x and 1.5x the frame: inside each
+    // quadrant, away from its edges by the kernels' reach, every pixel is the quadrant's colour (within 2 of 255 a
+    // channel: EASU's approximate reciprocals); at the edges FSR's pixels are nearer a pure colour than the linear
+    // blit's (sharper). A window the frame's size is not upscaled.
+    {
+      const auto& f = device.fn();
+      const auto present = [&](uint32_t out, std::vector<uint32_t>& pixels) {
+        vk::Image target;
+        vk::Buffer readback;
+        bool ok = vk::CreateImage2D(device, out, out, VK_FORMAT_R8G8B8A8_UNORM,
+                                    VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT,
+                                    target) &&
+                  vk::CreateBuffer(device, out * out * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback);
+        auto barrier = [&](VkCommandBuffer cb, VkImageLayout from, VkImageLayout to) {
+          VkImageMemoryBarrier2 b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+          b.srcStageMask = b.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+          b.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+          b.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+          b.oldLayout = from;
+          b.newLayout = to;
+          b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+          b.image = target.image;
+          b.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+          VkDependencyInfo dep{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+          dep.imageMemoryBarrierCount = 1;
+          dep.pImageMemoryBarriers = &b;
+          f.vkCmdPipelineBarrier2(cb, &dep);
+        };
+        ok = ok && device.Submit([&](VkCommandBuffer cb) {
+          barrier(cb, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+          renderer.RecordFrameBlit(cb, target.image, {0, 0, 0}, {int32_t(out), int32_t(out), 1});
+          barrier(cb, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+          VkBufferImageCopy region{};
+          region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+          region.imageExtent = {out, out, 1};
+          f.vkCmdCopyImageToBuffer(cb, target.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
+        });
+        if (ok) pixels.assign(static_cast<const uint32_t*>(readback.mapped), static_cast<const uint32_t*>(readback.mapped) + out * out);
+        vk::DestroyImage(device, target);
+        vk::DestroyBuffer(device, readback);
+        return ok;
+      };
+      const auto near = [](uint32_t a, uint32_t b) {
+        for (uint32_t shift = 0; shift < 24; shift += 8) {
+          if (std::abs(int((a >> shift) & 0xFF) - int((b >> shift) & 0xFF)) > 2) return false;
+        }
+        return true;
+      };
+      for (const uint32_t out : {kSize * 2, kSize * 3 / 2}) {
+        std::vector<uint32_t> linear, fsr;
+        renderer.SetUpscale(vk::VulkanRenderer::Upscale::kLinear);
+        CHECK(present(out, linear));
+        renderer.SetUpscale(vk::VulkanRenderer::Upscale::kFsr1, 0.0f);
+        CHECK(present(out, fsr));
+        const auto off_pure = [&](uint32_t pixel) {
+          int best = 1 << 30;
+          for (uint32_t c : quadrant) {
+            int sum = 0;
+            for (uint32_t shift = 0; shift < 24; shift += 8) sum += std::abs(int((pixel >> shift) & 0xFF) - int((c >> shift) & 0xFF));
+            best = std::min(best, sum);
+          }
+          return uint64_t(best);
+        };
+        uint32_t inside = 0, inside_wrong = 0;
+        uint64_t blur_linear = 0, blur_fsr = 0;
+        for (uint32_t y = 0; y < out && fsr.size() == size_t(out) * out && linear.size() == fsr.size(); ++y) {
+          for (uint32_t x = 0; x < out; ++x) {
+            const float sx = (x + 0.5f) * kSize / out - 0.5f, sy = (y + 0.5f) * kSize / out - 0.5f;
+            const uint32_t q = quadrant_of(uint32_t(sx + 0.5f), uint32_t(sy + 0.5f), kSize / 2);
+            bool flat = true;
+            for (int dy = -3; dy <= 3 && flat; ++dy) {
+              for (int dx = -3; dx <= 3; ++dx) {
+                const int nx = std::clamp(int(sx) + dx, 0, int(kSize) - 1), ny = std::clamp(int(sy) + dy, 0, int(kSize) - 1);
+                if (quadrant_of(uint32_t(nx), uint32_t(ny), kSize / 2) != q) flat = false;
+              }
+            }
+            const uint32_t i = y * out + x;
+            if (flat) {
+              ++inside;
+              inside_wrong += !near(fsr[i], quadrant[q]);
+              continue;
+            }
+            blur_linear += off_pure(linear[i]);
+            blur_fsr += off_pure(fsr[i]);
+          }
+        }
+        std::printf("gfx_render_tests: FSR 1 window path %ux%u -> %ux%u: %u of %u pixels inside the quadrants wrong; at the "
+                    "edges %llu of channel distance to the nearest pure colour (linear blit %llu)\n",
+                    kSize, kSize, out, out, inside_wrong, inside, (unsigned long long)blur_fsr, (unsigned long long)blur_linear);
+        CHECK(fsr.size() == size_t(out) * out && inside > 0 && inside_wrong == 0 && blur_fsr < blur_linear);
+      }
+      std::vector<uint32_t> same_size;
+      CHECK(present(kSize, same_size) && same_size.size() == size_t(kSize) * kSize &&
+            (same_size[0] & 0xFFFFFF) == (quadrant[0] & 0xFFFFFF));
+      renderer.SetUpscale(vk::VulkanRenderer::Upscale::kLinear);
     }
     // The same front buffer swizzled blue-green-red: no longer the resolve as it is, so read from guest memory on the
     // CPU, with red and blue exchanged.
