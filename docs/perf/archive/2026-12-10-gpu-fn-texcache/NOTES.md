@@ -24,8 +24,10 @@ Correctness: `gfx_texture_load_tests` is a ctest and part of `layer/sys/test.ps1
 - It checks the offset split above on 3,686,400 offsets.
 - For the hash: SSE2 equals AVX2 on every size from 0 to 1199 and at 65536, 35,120 single-bit flips change it, and
   4,200 zero-filled lengths all hash apart.
-- Bench checks: `stream --check` has 0 wrong, and `gpu --check` has 0 wrong texture-probe and render-target-probe
+- Bench checks on the first pass: `stream --check` has 0 wrong, and `gpu --check` has 0 wrong texture-probe and render-target-probe
   cells with a picture difference of 0.
+- Bench checks on the final code: the suite (`layer/sys/test.ps1`) runs every scene with `--frames 240 --check
+  bench/expected/<scene>.txt` on NVIDIA and Radeon: SUITE_RESULT
 
 ## Micro-benches (lane A host, i9 cores 8-11, source just written by another thread; best of the runs, us)
 
@@ -123,21 +125,72 @@ These are the rows whose cost was more than 2x the bound after the first pass.
 
 ## Full bench
 
-`ab.ps1` runs all 15 scenes, base (main 0869e5e) against new (11ab998, the branch rebased on it), alternating, at
+`ab.ps1` runs all 15 scenes, base (main 0869e5e) against new (11ab998, the branch rebased on it); the branch was then rebased on main a7aa8445 with the texture code unchanged, alternating, at
 `--scale 2` uncapped, 3000 frames a run (exports-stream 600 after 4 warmup frames). `summary.py` takes the median of the runs.
 
 - Both lanes run in one `-Lane AB` lock with no `-Cores`: nothing else runs on either GPU, and builds wait.
 - Lane A: NVIDIA RTX 5070 Ti, `--cpu-affinity 0x0F00`, 5 runs each. Data in `A/`.
 - Lane B: Radeon iGPU, `--cpu-affinity 0x5000`, 5 runs each. Data in `B/`.
-- Before the runs, the new build's `stream --check` and `gpu --check` run on each GPU: `A/check-*.log`, `B/check-*.log`.
+- The checks `ab.ps1` ran first were given no expected file and did not run (`A/check-*.log`); the suite runs them
+  instead (see the checks above).
 
 ### Lane A
 
-LANE_A_TABLE
+Lane A (NVIDIA, cores 8-11), medians of the runs, base -> new
+| scene | runs | FPS | median ms | 10% low | 1% low | CPU % | GPU % | MB | textures ms (hash / load / staging) | uploads |
+|---|---|---|---|---|---|---|---|---|---|---|
+| city | 5/5 | 636.4 -> 666.8 | 1.55 -> 1.48 | 590.9 -> 626.6 | 526.9 -> 553.3 | 330.8 -> 330.7 | 14.7 -> 15.3 | 1065.4 -> 1067.1 | 0.162 (0.035 / 0.078 / 0.008) -> 0.067 (0.013 / 0.013 / 0.000) | 1.02 -> 1.02 |
+| exports-stream | 5/5 | 239.9 -> 248.8 | 4.13 -> 4.00 | 227.9 -> 239.2 | 206.4 -> 205.6 | 215.9 -> 225.6 | 37.6 -> 39.0 | 1093.5 -> 1091.9 | 0.277 (0.036 / 0.178 / 0.016) -> 0.090 (0.013 / 0.028 / 0.000) | 1.99 -> 2.00 |
+| exports | 5/5 | 167.0 -> 170.9 | 5.97 -> 5.82 | 159.5 -> 163.6 | 151.6 -> 156.5 | 210.7 -> 210.3 | 40.1 -> 41.2 | 1131.7 -> 1128.0 | 0.291 (0.038 / 0.182 / 0.016) -> 0.094 (0.014 / 0.029 / 0.000) | 1.98 -> 2.01 |
+| gpu | 5/5 | 432.8 -> 449.5 | 2.31 -> 2.22 | 415.6 -> 433.9 | 400.7 -> 415.0 | 371.4 -> 376.0 | 20.0 -> 20.6 | 1154.0 -> 1155.9 | 0.163 (0.032 / 0.073 / 0.009) -> 0.075 (0.012 / 0.014 / 0.000) | 1.12 -> 1.12 |
+| hdr16 | 5/5 | 615.7 -> 650.2 | 1.61 -> 1.53 | 573.7 -> 617.2 | 524.0 -> 585.8 | 321.9 -> 333.6 | 32.0 -> 33.7 | 1304.5 -> 1306.3 | 0.157 (0.033 / 0.063 / 0.008) -> 0.074 (0.012 / 0.011 / 0.000) | 1.02 -> 1.02 |
+| hdr | 5/5 | 619.5 -> 588.8 | 1.60 -> 1.66 | 574.6 -> 544.3 | 541.4 -> 520.2 | 326.0 -> 318.8 | 35.5 -> 33.9 | 1366.4 -> 1368.2 | 0.153 (0.032 / 0.061 / 0.008) -> 0.074 (0.012 / 0.011 / 0.000) | 1.02 -> 1.02 |
+| jobs | 5/5 | 616.1 -> 591.9 | 1.61 -> 1.66 | 577.6 -> 544.6 | 547.1 -> 519.4 | 305.5 -> 307.1 | 12.5 -> 12.1 | 1067.9 -> 1068.9 | 0.155 (0.033 / 0.073 / 0.008) -> 0.064 (0.012 / 0.012 / 0.000) | 1.02 -> 1.02 |
+| kernel | 5/5 | 643.3 -> 679.1 | 1.55 -> 1.46 | 603.8 -> 640.7 | 573.4 -> 612.8 | 326.1 -> 337.5 | 14.8 -> 15.6 | 1065.9 -> 1066.5 | 0.159 (0.035 / 0.078 / 0.008) -> 0.067 (0.013 / 0.013 / 0.000) | 1.02 -> 1.02 |
+| memexport | 5/5 | 635.8 -> 640.1 | 1.56 -> 1.55 | 593.6 -> 605.3 | 564.9 -> 547.7 | 326.9 -> 330.4 | 15.8 -> 15.9 | 1076.9 -> 1079.0 | 0.148 (0.033 / 0.069 / 0.008) -> 0.059 (0.012 / 0.012 / 0.000) | 1.02 -> 1.02 |
+| msaa2 | 5/5 | 379.1 -> 391.1 | 2.63 -> 2.55 | 349.7 -> 362.8 | 329.9 -> 341.4 | 273.0 -> 271.4 | 28.7 -> 29.6 | 1313.0 -> 1311.5 | 0.946 (0.065 / 0.141 / 0.016) -> 0.776 (0.024 / 0.025 / 0.000) | 2.02 -> 2.02 |
+| msaa4 | 5/5 | 430.0 -> 448.2 | 2.31 -> 2.22 | 407.4 -> 428.3 | 382.4 -> 407.8 | 306.0 -> 306.3 | 37.0 -> 38.5 | 1103.7 -> 1102.3 | 0.754 (0.065 / 0.145 / 0.017) -> 0.601 (0.024 / 0.025 / 0.000) | 2.02 -> 2.02 |
+| records | 5/5 | 654.9 -> 677.1 | 1.52 -> 1.47 | 616.3 -> 628.1 | 579.9 -> 587.4 | 326.7 -> 333.1 | 15.0 -> 15.6 | 1066.0 -> 1067.7 | 0.165 (0.036 / 0.082 / 0.008) -> 0.068 (0.014 / 0.014 / 0.000) | 1.02 -> 1.02 |
+| stream | 5/5 | 600.7 -> 653.8 | 1.62 -> 1.52 | 537.8 -> 624.3 | 512.7 -> 591.4 | 327.5 -> 326.1 | 14.4 -> 15.7 | 1066.6 -> 1066.3 | 0.205 (0.038 / 0.101 / 0.010) -> 0.087 (0.014 / 0.016 / 0.000) | 2.00 -> 2.00 |
+| xdk | 5/5 | 642.3 -> 673.1 | 1.55 -> 1.48 | 607.5 -> 639.7 | 576.3 -> 609.6 | 333.1 -> 341.5 | 14.8 -> 15.4 | 1066.2 -> 1067.0 | 0.159 (0.035 / 0.077 / 0.008) -> 0.067 (0.012 / 0.013 / 0.000) | 1.02 -> 1.02 |
+| xma | 5/5 | 647.2 -> 615.5 | 1.54 -> 1.60 | 604.4 -> 580.0 | 574.4 -> 541.3 | 324.6 -> 325.5 | 14.8 -> 14.2 | 1070.2 -> 1071.2 | 0.160 (0.035 / 0.078 / 0.008) -> 0.069 (0.013 / 0.013 / 0.000) | 1.02 -> 1.02 |
+lows more than 3% lower: hdr p10_fps 574.6 -> 544.3 (-5.3%); hdr p1_fps 541.4 -> 520.2 (-3.9%); jobs p10_fps 577.6 -> 544.6 (-5.7%); jobs p1_fps 547.1 -> 519.4 (-5.1%); memexport p1_fps 564.9 -> 547.7 (-3.0%); xma p10_fps 604.4 -> 580.0 (-4.0%); xma p1_fps 574.4 -> 541.3 (-5.8%)
+
+FPS is up 2-9% in 11 of the 15 scenes, and texture time a frame drops from 0.15-0.29 ms to 0.06-0.09 ms everywhere.
+Three scenes came out lower: hdr, jobs and xma (FPS and both lows down 4-6%), and memexport's 1% low is down 3%.
+These are read as run-to-run noise, not as a regression:
+
+- The runs swing widely on both builds. hdr base 558-624 FPS and new 540-652; jobs base 601-624 and new 574-641;
+  xma base 594-658 and new 606-683. Each new range overlaps the base range.
+- The texture time saved is the same 0.08-0.09 ms a frame in these scenes as in the scenes that gained.
+- In the isolation runs below (xma among them), new was at or above both base runs.
+
 
 ### Lane B
 
-LANE_B_TABLE
+Lane B (Radeon, cores 14-15), medians of the runs, base -> new
+| scene | runs | FPS | median ms | 10% low | 1% low | CPU % | GPU % | MB | textures ms (hash / load / staging) | uploads |
+|---|---|---|---|---|---|---|---|---|---|---|
+| city | 5/5 | 172.6 -> 172.5 | 5.75 -> 5.76 | 155.4 -> 155.1 | 138.1 -> 138.2 | 130.1 -> 129.1 | 100.0 -> 100.0 | 1006.9 -> 1008.7 | 0.099 (0.017 / 0.050 / 0.008) -> 0.038 (0.006 / 0.009 / 0.000) | 1.02 -> 1.02 |
+| exports-stream | 5/5 | 110.8 -> 112.1 | 8.99 -> 8.95 | 107.9 -> 107.7 | 98.9 -> 101.1 | 130.4 -> 129.0 | 80.8 -> 81.3 | 1048.9 -> 1048.7 | 0.125 (0.031 / 0.053 / 0.008) -> 0.050 (0.010 / 0.010 / 0.000) | 1.03 -> 1.03 |
+| exports | 5/5 | 91.2 -> 93.5 | 10.94 -> 10.72 | 82.8 -> 86.0 | 75.7 -> 78.7 | 129.5 -> 128.8 | 76.5 -> 77.2 | 1245.5 -> 1244.0 | 0.129 (0.031 / 0.054 / 0.008) -> 0.054 (0.009 / 0.009 / 0.000) | 1.03 -> 1.03 |
+| gpu | 5/5 | 184.7 -> 184.5 | 5.37 -> 5.39 | 170.1 -> 167.8 | 151.4 -> 150.2 | 194.5 -> 194.1 | 99.8 -> 99.8 | 1098.4 -> 1098.8 | 0.129 (0.014 / 0.051 / 0.008) -> 0.066 (0.005 / 0.010 / 0.000) | 1.13 -> 1.12 |
+| hdr16 | 5/5 | 67.0 -> 67.1 | 14.92 -> 14.90 | 65.1 -> 65.2 | 63.0 -> 63.1 | 113.6 -> 112.6 | 100.0 -> 100.0 | 1258.3 -> 1258.8 | 0.112 (0.015 / 0.050 / 0.009) -> 0.054 (0.007 / 0.009 / 0.000) | 1.02 -> 1.02 |
+| hdr | 5/5 | 58.8 -> 58.8 | 16.97 -> 16.99 | 56.6 -> 56.6 | 54.0 -> 54.0 | 111.2 -> 111.1 | 100.0 -> 100.0 | 1322.2 -> 1323.1 | 0.112 (0.014 / 0.050 / 0.008) -> 0.056 (0.007 / 0.010 / 0.000) | 1.02 -> 1.02 |
+| jobs | 5/5 | 172.4 -> 172.4 | 5.76 -> 5.76 | 155.0 -> 155.0 | 137.7 -> 137.6 | 129.5 -> 129.8 | 96.3 -> 96.4 | 1011.1 -> 1010.8 | 0.102 (0.018 / 0.050 / 0.008) -> 0.040 (0.005 / 0.010 / 0.000) | 1.02 -> 1.02 |
+| kernel | 5/5 | 172.5 -> 172.4 | 5.75 -> 5.77 | 154.6 -> 155.0 | 136.9 -> 137.6 | 129.7 -> 129.3 | 100.0 -> 100.0 | 1007.5 -> 1008.8 | 0.099 (0.017 / 0.049 / 0.008) -> 0.041 (0.007 / 0.009 / 0.000) | 1.02 -> 1.02 |
+| memexport | 5/5 | 171.3 -> 171.5 | 5.80 -> 5.80 | 153.5 -> 154.2 | 135.7 -> 136.5 | 143.2 -> 139.8 | 99.7 -> 99.7 | 1012.5 -> 1013.1 | 0.122 (0.031 / 0.053 / 0.008) -> 0.046 (0.009 / 0.010 / 0.000) | 1.04 -> 1.03 |
+| msaa2 | 5/5 | 61.8 -> 61.5 | 16.17 -> 16.26 | 56.9 -> 56.8 | 52.2 -> 51.9 | 115.8 -> 115.8 | 96.4 -> 96.6 | 1245.8 -> 1246.1 | 15.040 (0.051 / 0.100 / 0.016) -> 15.002 (0.018 / 0.018 / 0.000) | 2.02 -> 2.02 |
+| msaa4 | 5/5 | 35.3 -> 35.4 | 28.13 -> 28.15 | 32.4 -> 32.4 | 29.3 -> 29.4 | 110.0 -> 109.9 | 96.3 -> 96.2 | 1034.0 -> 1033.8 | 27.250 (0.048 / 0.101 / 0.016) -> 27.108 (0.017 / 0.019 / 0.000) | 2.02 -> 2.02 |
+| records | 5/5 | 172.4 -> 172.4 | 5.76 -> 5.76 | 155.0 -> 155.2 | 137.4 -> 137.8 | 128.4 -> 128.8 | 100.0 -> 100.0 | 1006.7 -> 1009.1 | 0.116 (0.029 / 0.053 / 0.008) -> 0.048 (0.010 / 0.010 / 0.000) | 1.02 -> 1.02 |
+| stream | 5/5 | 172.2 -> 172.1 | 5.77 -> 5.77 | 154.8 -> 154.9 | 137.0 -> 137.6 | 132.1 -> 132.3 | 100.0 -> 100.0 | 1014.0 -> 1013.4 | 0.128 (0.018 / 0.063 / 0.010) -> 0.056 (0.007 / 0.011 / 0.000) | 2.00 -> 2.00 |
+| xdk | 5/5 | 172.6 -> 172.4 | 5.76 -> 5.76 | 155.1 -> 155.0 | 138.4 -> 137.4 | 130.5 -> 128.9 | 100.0 -> 100.0 | 1006.7 -> 1007.1 | 0.099 (0.017 / 0.049 / 0.008) -> 0.041 (0.007 / 0.009 / 0.000) | 1.02 -> 1.02 |
+| xma | 5/5 | 172.4 -> 172.5 | 5.76 -> 5.76 | 155.1 -> 155.2 | 137.0 -> 137.9 | 132.0 -> 128.5 | 100.0 -> 100.0 | 1014.4 -> 1013.8 | 0.098 (0.017 / 0.049 / 0.008) -> 0.039 (0.007 / 0.009 / 0.000) | 1.02 -> 1.02 |
+lows more than 3% lower: none
+
+No low is more than 3% lower. Lane B is GPU-bound at 100% in most scenes, so FPS stays flat while texture time a
+frame drops from 0.10-0.13 ms to 0.04-0.07 ms (msaa2/msaa4 carry their MSAA resolve copies in the same counter).
+
 
 ### The lows: 600 frames was too few
 
@@ -160,4 +213,55 @@ tables.
 
 The drops were noise. The final tables above use 3000 frames.
 
-ISO_TABLES
+Lane A (`iso_sum.py iso-A`):
+
+```
+gpu
+  base      n=6 fps   391.4  p10   373.3  p1   354.8  p1 runs [307, 327, 354, 355, 362, 358]  tex 0.159
+  base2     n=6 fps   390.7  p10   373.4  p1   339.7  p1 runs [291, 329, 350, 362, 302, 359]  tex 0.162
+  new       n=6 fps   399.0  p10   379.5  p1   355.5  p1 runs [303, 340, 369, 378, 342, 376]  tex 0.079
+  nodirect  n=6 fps   400.6  p10   383.3  p1   359.9  p1 runs [297, 318, 351, 377, 369, 375]  tex 0.092
+hdr16
+  base      n=6 fps   540.6  p10   503.3  p1   469.8  p1 runs [402, 417, 473, 467, 473, 476]  tex 0.171
+  base2     n=6 fps   539.1  p10   503.2  p1   456.6  p1 runs [418, 365, 456, 475, 457, 479]  tex 0.170
+  new       n=6 fps   562.6  p10   525.1  p1   492.0  p1 runs [405, 462, 495, 499, 490, 505]  tex 0.078
+  nodirect  n=6 fps   558.8  p10   519.9  p1   486.0  p1 runs [362, 429, 494, 495, 482, 490]  tex 0.091
+memexport
+  base      n=6 fps   570.3  p10   533.6  p1   505.2  p1 runs [415, 438, 501, 509, 511, 514]  tex 0.146
+  base2     n=6 fps   571.7  p10   533.4  p1   501.5  p1 runs [423, 460, 493, 511, 511, 510]  tex 0.147
+  new       n=6 fps   590.3  p10   559.0  p1   525.7  p1 runs [389, 471, 525, 531, 527, 532]  tex 0.065
+  nodirect  n=6 fps   571.9  p10   533.1  p1   509.5  p1 runs [428, 477, 516, 533, 507, 512]  tex 0.079
+stream
+  base      n=6 fps   553.1  p10   518.0  p1   480.2  p1 runs [338, 422, 478, 482, 486, 500]  tex 0.207
+  base2     n=6 fps   547.3  p10   513.0  p1   449.3  p1 runs [342, 394, 482, 416, 494, 486]  tex 0.207
+  new       n=6 fps   577.4  p10   543.7  p1   502.5  p1 runs [377, 500, 505, 442, 521, 519]  tex 0.086
+  nodirect  n=6 fps   576.0  p10   542.9  p1   478.9  p1 runs [352, 457, 501, 445, 517, 509]  tex 0.101
+xma
+  base      n=6 fps   565.7  p10   529.0  p1   503.3  p1 runs [357, 435, 507, 505, 513, 501]  tex 0.166
+  base2     n=6 fps   566.5  p10   531.3  p1   483.1  p1 runs [399, 416, 461, 511, 505, 506]  tex 0.166
+  new       n=6 fps   589.3  p10   552.9  p1   519.0  p1 runs [413, 481, 512, 528, 526, 529]  tex 0.068
+  nodirect  n=6 fps   589.5  p10   549.8  p1   517.3  p1 runs [363, 425, 520, 514, 528, 533]  tex 0.079
+```
+
+Lane B (`iso_sum.py iso-B`):
+
+```
+hdr
+  base      n=6 fps    58.5  p10    56.3  p1    53.7  p1 runs [53, 54, 54, 54, 54, 54]  tex 0.123
+  base2     n=6 fps    58.5  p10    56.3  p1    53.7  p1 runs [54, 54, 54, 54, 54, 54]  tex 0.145
+  new       n=6 fps    58.5  p10    56.3  p1    53.6  p1 runs [54, 54, 54, 54, 54, 51]  tex 0.074
+  nodirect  n=6 fps    58.5  p10    56.3  p1    53.7  p1 runs [54, 54, 54, 54, 53, 54]  tex 0.089
+memexport
+  base      n=6 fps   170.8  p10   153.9  p1   134.8  p1 runs [136, 134, 135, 138, 135, 132]  tex 0.119
+  base2     n=6 fps   171.2  p10   153.4  p1   135.8  p1 runs [134, 135, 138, 137, 137, 135]  tex 0.121
+  new       n=6 fps   171.0  p10   153.5  p1   134.0  p1 runs [132, 137, 135, 137, 133, 130]  tex 0.049
+  nodirect  n=6 fps   170.7  p10   152.8  p1   135.2  p1 runs [134, 137, 136, 136, 135, 115]  tex 0.058
+stream
+  base      n=6 fps   172.0  p10   154.3  p1   136.3  p1 runs [135, 136, 136, 138, 137, 135]  tex 0.138
+  base2     n=6 fps   172.0  p10   154.2  p1   136.3  p1 runs [136, 137, 137, 137, 135, 135]  tex 0.141
+  new       n=6 fps   171.9  p10   154.1  p1   136.8  p1 runs [138, 137, 137, 138, 136, 126]  tex 0.063
+  nodirect  n=6 fps   171.9  p10   154.4  p1   136.7  p1 runs [137, 137, 136, 138, 137, 134]  tex 0.078
+```
+
+The two lanes' isolation runs overlapped in time, so these tables are supporting evidence only.
+

@@ -26,7 +26,9 @@ def load(lane_dir):
         row["textures"] = float(d["ms"].get("textures", 0))
         row["uploads"] = float(d["per_frame"].get("texture_uploads", 0))
         log = f.with_suffix(".log")
-        m = TEX.search(log.read_text(errors="replace")) if log.exists() else None
+        raw = log.read_bytes() if log.exists() else b""
+        text = raw.decode("utf-16", errors="replace") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode(errors="replace")
+        m = TEX.search(text)
         row["hash"], row["load"], row["staging"] = (float(m[2]), float(m[3]), float(m[4])) if m else (0.0, 0.0, 0.0)
         data.setdefault(scene, {}).setdefault(variant, []).append(row)
     return data
@@ -39,7 +41,7 @@ def main():
         if not lane_dir.exists():
             continue
         data = load(lane_dir)
-        print(f"\nLane {lane} ({'NVIDIA, cores 0-7' if lane == 'A' else 'Radeon, cores 14-15'}), medians of the runs, base -> new")
+        print(f"\nLane {lane} ({'NVIDIA, cores 8-11' if lane == 'A' else 'Radeon, cores 14-15'}), medians of the runs, base -> new")
         print("| scene | runs | " + " | ".join(n for _, n in FIELDS) + " | textures ms (hash / load / staging) | uploads |")
         print("|---|---|" + "---|" * (len(FIELDS) + 2))
         worse = []
