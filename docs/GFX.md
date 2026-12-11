@@ -1099,3 +1099,12 @@ draws a guest 2x pass as views with sample 0's layer alone; what reads sample 1 
 the samples gives sample 0 and the edges are not smoothed. Off by default. Half the pixels a 2x pass shades: Crackdown's
 city on the Radeon iGPU at 720p on 2 cores 47.0 -> 35.7 ms a frame (docs/perf/archive/2026-12-09-n100-guest-msaa-one-sample).
 Test: `gfx_render_tests` (2x MSAA drawn as one sample).
+
+### 2x depth layers loaded whole (2026-12-10)
+
+When rows written outside a 2x surface's layers are loaded into them again, a depth surface's layers take all its
+rows (colour: the stale band only). A copy into part of a D32S8 depth layer left the next pass's depth test on stale
+per-tile data on AMD: random 8x8 blocks of the Radeon's Crackdown city replay rejected, no two runs alike; barriers did
+not order it. Radeon replays now byte-identical run to run at scales 1 and 2, NVIDIA frames unchanged; cost on the
+copies' GPU time: NVIDIA 11.3 -> 12.9 ms a frame (scale 1), Radeon 133 -> 152 ms
+(docs/perf/archive/2026-12-10-radeon-2x-depth-load). Test: `gfx_render_tests` (2x depth layers loaded again over a band).
