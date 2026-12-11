@@ -57,6 +57,10 @@ def main():
              '| Function | Measure | Any360 (ns) | Bound (ns) | Basis |', '|---|---|---:|---:|---|']
     at_floor = under = 0
     below = []
+    stub_file = Path(__file__).resolve().parent.parent / 'docs' / 'perf' / 'reference_stubs.txt'
+    stubs = set(stub_file.read_text(encoding='utf-8').split()) if stub_file.exists() else set()
+    for key in [key for key in best if key[0].split(' ')[0] in stubs]:
+        best[key] = dict(best[key], versus_ns=None)
     without = sorted(name for (name, _), row in best.items() if not row['versus_ns'])
     for (name, measure), row in sorted(best.items(), key=lambda kv: kv[0][0].lower()):
         if not row['versus_ns']:

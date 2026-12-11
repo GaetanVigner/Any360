@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""tools/perf_index.py's limit labels on made-up rows: an original that is a stub, a row slower than its reference, a
+LIMITS.md row that states how the two sides differ, a measure within and beyond the limit factor of its bound, 100x, a
+row without a bound; and LIMITS.md's Differs column read back. Exits 1 on a failure.
+
+  python -I tools/test_perf_index.py
+"""
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import perf_index  # noqa: E402
+
+FAILURES = []
+
+
+def check(condition, what):
+    if not condition:
+        FAILURES.append(what)
+        print(f'FAIL: {what}')
+
+
+def measure(ns, versus='original', versus_ns=100.0):
+    return {'ns': ns, 'bytes': 0.0, 'allocs': 0.0, 'versus': versus, 'versus_ns': versus_ns, 'archive': 'a'}
+
+
+def limit(bound, differs=''):
+    return {'bound_ns': bound, 'bound_measured_ns': bound, 'bound_basis': '', 'differs': differs}
+
+
+def label(name, r, limits=None, stubs=()):
+    return perf_index.index_row(name, 'through the ABI', r, 'a', limits or {}, set(stubs))
+
+
+def main():
+    key = ('XeCryptMd5', 'through the ABI')
+    row = label('XeCryptMd5', measure(400.0), {key: limit(1.4)}, stubs={'XeCryptMd5'})
+    check(row['limit'] == 'stub' and row['versus'] == 'stub', f'a stub original: {row["limit"]}, {row["versus"]}')
+    check(row['speed'] is None and row['ceiling'] is None, 'a stub original has no speed and no ceiling')
+    row = label('XeCryptMd5 (16 B)', measure(400.0), stubs={'XeCryptMd5'})
+    check(row['limit'] == 'stub', f'a stub original matched by the name before the parenthesis: {row["limit"]}')
+    row = label('XeCryptMd5', measure(400.0, versus='host', versus_ns=1000.0), stubs={'XeCryptMd5'})
+    check(row['versus'] == 'host' and row['limit'] == '', f'a host comparison is not a stub: {row["limit"]}')
+
+    key = ('Slow', 'through the ABI')
+    row = label('Slow', measure(200.0), {key: limit(150.0)})
+    check(row['limit'] == 'open (slower than the original)', f'slower than the original: {row["limit"]}')
+    row = label('Slow', measure(200.0, versus='host'))
+    check(row['limit'] == 'open (slower than the host)', f'slower than the host, no bound: {row["limit"]}')
+
+    key = ('More', 'through the ABI')
+    row = label('More', measure(200.0), {key: limit(150.0, 'does more work than the original')})
+    check(row['limit'] == 'differs: does more work than the original', f'a stated difference: {row["limit"]}')
+
+    key = ('Near', 'through the ABI')
+    row = label('Near', measure(10.0), {key: limit(10.0 / perf_index.LIMIT_FACTOR)})
+    check(row['limit'] == 'limit < 100x', f'at the factor: {row["limit"]}')
+    row = label('Near', measure(10.0), {key: limit(10.0 / perf_index.LIMIT_FACTOR * 0.99)})
+    check(row['limit'] == 'open', f'just beyond the factor: {row["limit"]}')
+    row = label('Near', measure(10.0, versus_ns=950.0), {key: limit(9.0)})
+    check(row['limit'] == 'at limit', f'within the factor, ceiling over 100: {row["limit"]}')
+
+    row = label('Fast', measure(1.0, versus_ns=150.0), {('Fast', 'through the ABI'): limit(0.9)})
+    check(row['limit'] == '100x', f'100x: {row["limit"]}')
+    row = label('Plain', measure(10.0))
+    check(row['limit'] == '', f'no bound: {row["limit"]}')
+    counts = perf_index.status_counts([{'limit': s} for s in ('stub', 'open (slower than the host)', 'open', 'differs: x', '')])
+    check(counts == '0 100x, 0 limit < 100x, 0 at limit, 2 open, 1 differs, 1 stub, 1 without a bound', f'counts: {counts}')
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'LIMITS.md'
+        path.write_text('| Function | Measure | Any360 (ns) | Bound (ns) | Basis | Differs |\n|---|---|---|---|---|---|\n'
+                        '| A | through the ABI | 5.0 | 2.0 | floor | |\n'
+                        '| B | through the ABI | 9.0 | 2.0 | floor | writes the whole buffer |\n', encoding='utf-8')
+        read = dict(perf_index.limit_rows(path))
+        check(read[('A', 'through the ABI')]['differs'] == '', 'an empty Differs cell')
+        check(read[('B', 'through the ABI')]['differs'] == 'writes the whole buffer', 'a Differs cell read back')
+
+    print(f'tools/test_perf_index.py: {"all checks passed" if not FAILURES else f"{len(FAILURES)} failing"}')
+    return 1 if FAILURES else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

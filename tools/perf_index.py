@@ -15,7 +15,9 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   larger of the call floor and the bandwidth floor, or for the math the chain's operation latencies);
 - LIMITS.md: a function's lower bound (the 100x-or-limit rule, docs/perf/README.md): a table with the columns
   Function, Measure (as the function's row names it), Any360 (ns) (measured by the proof's own bench), Bound (ns) and
-  Basis (which of the bandwidth, dependency chain, uops or call floor sets it). The latest folder wins, as for times.
+  Basis (which of the bandwidth, dependency chain, uops or call floor sets it), and optionally Differs (why the two
+  sides do not do the same work: the row is then labelled differs, never a limit). The latest folder wins, as for times.
+- reference_stubs.txt (tools/reference_stubs.py): the original's exports that do no work, shown as `stub`.
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
 of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 
@@ -204,7 +206,8 @@ def limit_rows(path):
         try:
             yield (row['Function'], row['Measure']), {'bound_ns': float(row['Bound (ns)']),
                                                       'bound_measured_ns': float(row['Any360 (ns)']),
-                                                      'bound_basis': row.get('Basis', '')}
+                                                      'bound_basis': row.get('Basis', ''),
+                                                      'differs': row.get('Differs', '')}
         except (KeyError, ValueError):
             continue
 
@@ -219,14 +222,58 @@ def collect_limits():
     return limits
 
 
-def limit_status(speed, ceiling, of_bound):
+def reference_stubs():
+    path = ROOT / 'docs' / 'perf' / 'reference_stubs.txt'
+    return set(path.read_text(encoding='utf-8').split()) if path.exists() else set()
+
+
+# A row is at its limit only when its measure is within this factor of its bound; further off, it is open.
+LIMIT_FACTOR = 1.5
+
+
+def limit_status(speed, ceiling, of_bound, versus=None, differs=''):
+    if versus == 'stub':
+        return 'stub'
     if speed is not None and speed >= 100:
         return '100x'
+    if differs:
+        return f'differs: {differs}'
+    if speed is not None and speed < 1:
+        return f'open (slower than the {versus or "reference"})'
     if ceiling is None:
         return ''
-    if ceiling < 100:
-        return 'limit < 100x'
-    return 'at limit' if of_bound is not None and of_bound >= 80 else 'open'
+    if of_bound is None or of_bound < 100 / LIMIT_FACTOR:
+        return 'open'
+    return 'limit < 100x' if ceiling < 100 else 'at limit'
+
+
+def status_counts(rows):
+    groups = {'100x': 0, 'limit < 100x': 0, 'at limit': 0, 'open': 0, 'differs': 0, 'stub': 0, 'without a bound': 0}
+    for r in rows:
+        status = r['limit']
+        key = ('without a bound' if not status else 'open' if status.startswith('open')
+               else 'differs' if status.startswith('differs') else status)
+        groups[key] += 1
+    return ', '.join(f'{n} {k}' for k, n in groups.items())
+
+
+def index_row(name, measure, r, first, limits, stubs):
+    if r['versus'] == 'original' and name.split(' ')[0] in stubs:
+        r = dict(r, versus='stub')
+    speed = None if r['versus'] == 'stub' else r['versus_ns'] / r['ns'] if r.get('versus_ns') and r['ns'] else None
+    row = {'function': name, 'measure': measure, 'ns': r['ns'], 'bytes': r['bytes'], 'allocs': r['allocs'],
+           'versus': r['versus'], 'versus_ns': r['versus_ns'], 'speed': speed, 'archive': r['archive'], 'first': first}
+    limit = limits.get((name, measure)) or (dict(r['limit'], bound_archive=r['archive']) if r.get('limit') else None)
+    ceiling = of_bound = None
+    differs = ''
+    if limit:
+        ceiling = r['versus_ns'] / limit['bound_ns'] if speed and limit['bound_ns'] else None
+        measured = r['ns']
+        of_bound = 100 * limit['bound_ns'] / measured if measured else None
+        differs = limit.get('differs', '')
+        row.update(limit, ceiling=ceiling, of_bound=of_bound)
+    row['limit'] = limit_status(speed, ceiling, of_bound, r['versus'], differs)
+    return row
 
 
 def collect():
@@ -249,20 +296,10 @@ def main():
     limits = collect_limits()
     for key in sorted(set(limits) - set(latest)):
         print(f'perf index: LIMITS.md row without a measure: {key[0]} ({key[1]}), {limits[key]["bound_archive"]}')
+    stubs = reference_stubs()
     rows = []
     for (name, measure), r in sorted(latest.items(), key=lambda kv: (kv[0][0].lower(), kv[0][1])):
-        speed = r['versus_ns'] / r['ns'] if r.get('versus_ns') and r['ns'] else None
-        row = {'function': name, 'measure': measure, 'ns': r['ns'], 'bytes': r['bytes'], 'allocs': r['allocs'],
-               'versus': r['versus'], 'versus_ns': r['versus_ns'], 'speed': speed, 'archive': r['archive'],
-               'first': first[(name, measure)]}
-        limit = limits.get((name, measure)) or (dict(r['limit'], bound_archive=r['archive']) if r.get('limit') else None)
-        ceiling = of_bound = None
-        if limit:
-            ceiling = r['versus_ns'] / limit['bound_ns'] if r.get('versus_ns') and limit['bound_ns'] else None
-            of_bound = 100 * limit['bound_ns'] / limit['bound_measured_ns'] if limit['bound_measured_ns'] else None
-            row.update(limit, ceiling=ceiling, of_bound=of_bound)
-        row['limit'] = limit_status(speed, ceiling, of_bound)
-        rows.append(row)
+        rows.append(index_row(name, measure, r, first[(name, measure)], limits, stubs))
     out = ROOT / 'docs' / 'perf'
     (out / 'functions.json').write_text(json.dumps(rows, indent=0, separators=(',', ':')) + '\n', encoding='utf-8')
 
@@ -272,16 +309,18 @@ def main():
     md = ['# Measured functions', '',
           'Generated by `tools/perf_index.py` from the bench outputs in [archive/](archive/): each function with its '
           'latest measure (the fastest run of the latest folder that measured it). `versus` is what it was compared '
-          'with: the original through the PowerPC ABI, the host doing the same work, or the title\'s own function. '
+          'with: the original through the PowerPC ABI, the host doing the same work, or the title\'s own function; '
+          '`stub` is an original that does no work (docs/perf/reference_stubs.txt), no speed and no ceiling. '
           'Speed = versus / Any360 (> 1: Any360 faster). `first` is the folder that measured it first: where it was '
           'ported or last changed in its own step, with its NOTES.md.', '',
           'Bound: the lower bound of the function\'s latest LIMITS.md (bound ns, from the bandwidth, the dependency '
           'chain, the uops or the call floor); ceiling = versus ns / bound ns, the most speed any rewrite could reach; '
-          '% of bound = bound ns / the proof\'s own measured ns. Limit: 100x (speed >= 100), limit < 100x (ceiling '
-          'under 100: the rule is met by the proof), at limit (>= 80% of the bound), open.', '',
-          f'{len({r["function"] for r in rows})} functions, {len(rows)} measures; '
-          + ', '.join(f'{sum(r["limit"] == k for r in rows)} {k}' for k in ('100x', 'limit < 100x', 'at limit', 'open'))
-          + f', {sum(not r["limit"] for r in rows)} without a bound.', '',
+          '% of bound = bound ns / the latest measure. Limit: 100x (speed >= 100); stub (the original does no work, '
+          'docs/perf/reference_stubs.txt: no speed, no ceiling); differs: <reason> (the LIMITS.md row\'s Differs '
+          'column: the two sides do not do the same work); open (slower than ...) when slower than what it is compared '
+          f'with; limit < 100x (ceiling under 100) or at limit (ceiling 100 or more) only with the measure within '
+          f'{LIMIT_FACTOR}x of the bound; open otherwise.', '',
+          f'{len({r["function"] for r in rows})} functions, {len(rows)} measures; ' + status_counts(rows) + '.', '',
           '| function | measure | ns | B a call | allocs a call | versus | versus ns | speed | bound ns | ceiling | '
           '% of bound | limit | latest | first |',
           '|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|---|']
@@ -292,6 +331,7 @@ def main():
                   f'{fmt(r.get("of_bound"), 0)} | {r["limit"]} | '
                   f'[{r["archive"]}](archive/{r["archive"]}/) | [{r["first"]}](archive/{r["first"]}/) |')
     (out / 'FUNCTIONS.md').write_text('\n'.join(md) + '\n', encoding='utf-8')
+    print(f'perf index: {status_counts(rows)}')
     print(f'perf index: {len({r["function"] for r in rows})} functions, {len(rows)} measures')
 
 
