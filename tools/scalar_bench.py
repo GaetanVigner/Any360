@@ -240,12 +240,13 @@ def main():
         reference.append(f'static inline void {fn}(PPCContext& ctx, uint8_t* base) {{')
         timed = [k for s in statements for k in (kept(s, name in KEEP_SOURCE) if name in KEEP else [s])]
         reference += ['  ' + s for s in [FLUSH] + timed] + ['}', '']
+        ours_timed = [k for s in expected for k in (kept(s, name in KEEP_SOURCE) if name in KEEP else [s])]
         crs = sorted({d for d, _, _, _ in regs}) if INSTRUCTIONS[name][2] == 'cmp' else []
         floor.append(f'static inline void {fn}(double* f, uint32_t* cr) {{')
         floor.append('  FloorFpr ' + ', '.join(f'f{i}{{f[{i}]}}' for i in range(1, 11)) + ';')
         if crs:
             floor.append('  Cr ' + ', '.join(f'cr{k}{{}}' for k in crs) + ';')
-        floor += ['  ' + re.sub(r'ctx\.(f|cr)(\d+)', r'\1\2', s) for s in timed]
+        floor += ['  ' + re.sub(r'ctx\.(f|cr)(\d+)', r'\1\2', s) for s in ours_timed]
         floor += ['  ' + ' '.join(f'f[{i}] = f{i}.f64;' for i in range(1, 9))]
         floor += ['  ' + ' '.join(f'cr[{k}] = cr{k}.raw();' for k in crs)] if crs else []
         floor += ['}', '']
