@@ -158,12 +158,15 @@ struct RendererStats {
   // The GPU's time by kind of work (GpuKind), from time stamps at each piece of work's start.
   uint64_t ns_gpu_kind[8] = {};
   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
+  uint64_t ns_guest_upload_pages = 0;    // their ranges merged and pages walked, marked current and watched
+  uint64_t ns_guest_upload_staging = 0;  // their copy into the batch's staging buffer
   // Within draws: texture views (upload, untiling, hashing), shader translation, pipeline lookup and creation.
   uint64_t ns_textures = 0, ns_shaders = 0, ns_pipelines = 0;
   // Draws in four parts: shaders, textures and fixed state; targets, scissor and pipeline; constants and indices;
   // descriptor sets and recording.
   uint64_t ns_draw_setup = 0, ns_draw_targets = 0, ns_draw_constants = 0, ns_draw_record = 0;
-  uint64_t ns_draw_indices = 0;  // within constants: the indices copied and swapped
+  uint64_t ns_draw_indices = 0;  // in recording: the DMA indices copied and swapped (ConvertGuestIndices)
+  uint64_t draw_index_bytes = 0, draw_index_draws = 0;  // their bytes and draws
 };
 
 // An EDRAM surface: base in tiles, pitch in pixels, a ColorRenderTargetFormat (or DepthRenderTargetFormat with
@@ -695,6 +698,7 @@ class VulkanRenderer : public gfx::Renderer {
   // pages staged while an export into them is in flight get its logged stores again on the GPU after the copy
   // (ApplyMemExportLogs, memexport_apply_shader.cpp), those staged after it has landed already hold them.
   std::mutex memexport_land_mutex_;
+  mutable std::atomic<uint64_t> ns_record_indices_{0}, record_index_bytes_{0}, record_index_draws_{0};
   std::atomic<uint32_t> memexport_unlanded_{0};  // batches whose logged stores are not in guest memory yet
   bool MemExportApplyPass();
   void ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches);
