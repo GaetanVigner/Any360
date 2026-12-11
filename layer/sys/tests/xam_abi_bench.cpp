@@ -33,6 +33,7 @@
 #include <thread>
 #include <vector>
 #if defined(_WIN32)
+#include <winsock2.h>
 #include <windows.h>
 #endif
 
@@ -56,7 +57,12 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(XamInputGetKeystrokeEx) X(XMsgSystemProcessCall) X(XamContentCreateEnumerator) X(XamGetExecutionId)                \
   X(XamUserGetName) X(XamContentGetDeviceState) X(XGetAVPack) X(XamContentGetDeviceData) X(XamUserGetSigninInfo)       \
   X(XamShowSigninUI) X(XamShowMarketplaceUI) X(XamShowGamerCardUIForXUID) X(XamShowFriendsUI) X(XamShowMessageBoxUIEx)   \
-  X(XamShowDeviceSelectorUI) X(XamVoiceCreate) X(XamVoiceHeadsetPresent) X(NtClose)
+  X(XamShowDeviceSelectorUI) X(XamVoiceCreate) X(XamVoiceHeadsetPresent) X(NtClose)    \
+  X(NetDll_WSAStartup) X(NetDll_WSAGetLastError) X(NetDll_XNetStartup) X(NetDll_XNetGetTitleXnAddr) X(NetDll_inet_addr) \
+  X(NetDll_XNetRandom) X(NetDll_XNetXnAddrToInAddr) X(NetDll_XNetServerToInAddr) X(NetDll_XNetConnect)                \
+  X(NetDll_XNetGetConnectStatus) X(NetDll_XNetQosListen) X(NetDll___WSAFDIsSet) X(NetDll_socket) X(NetDll_closesocket) \
+  X(NetDll_setsockopt) X(NetDll_ioctlsocket) X(NetDll_select) X(NetDll_bind) X(NetDll_sendto) X(NetDll_recvfrom)      \
+  X(NetDll_getsockname) X(NetDll_connect) X(NetDll_XNetGetEthernetLinkStatus)
 XAM_CALLS(REFERENCE)
 
 namespace {
@@ -241,6 +247,78 @@ void SessionClose(int side, PPCContext& ctx, uint8_t* base) {
 }
 void SessionCloseReference(PPCContext& ctx, uint8_t* base) { SessionClose(0, ctx, base); }
 void SessionCloseNative(PPCContext& ctx, uint8_t* base) { SessionClose(1, ctx, base); }
+Function g_socket[2], g_closesocket[2], g_sendto[2], g_recvfrom[2];
+uint32_t g_udp[2] = {}, g_peer[2] = {}, g_from[2] = {};
+void SocketClose(int side, PPCContext& ctx, uint8_t* base) {
+  g_socket[side](ctx, base);
+  ctx.r4.u64 = ctx.r3.u32, ctx.r3.u64 = 0;
+  g_closesocket[side](ctx, base);
+}
+void SocketCloseReference(PPCContext& ctx, uint8_t* base) { SocketClose(0, ctx, base); }
+void SocketCloseNative(PPCContext& ctx, uint8_t* base) { SocketClose(1, ctx, base); }
+// A datagram to the socket's own address, then received back: (caller, socket, buffer, length, flags, to, to length).
+void SendReceive(int side, PPCContext& ctx, uint8_t* base) {
+  ctx.r3.u64 = 0, ctx.r4.u64 = g_udp[side], ctx.r5.u64 = g_in + 0x80, ctx.r6.u64 = 16, ctx.r7.u64 = 0;
+  ctx.r8.u64 = g_peer[side], ctx.r9.u64 = 16;
+  g_sendto[side](ctx, base);
+  Store32(g_from[side] + 16, 16);
+  ctx.r3.u64 = 0, ctx.r4.u64 = g_udp[side], ctx.r5.u64 = g_out + 0x200, ctx.r6.u64 = 64, ctx.r7.u64 = 0;
+  ctx.r8.u64 = g_from[side], ctx.r9.u64 = g_from[side] + 16;
+  g_recvfrom[side](ctx, base);
+}
+// select on the bound socket alone, the set refilled first (select leaves only the ready sockets in it).
+Function g_select[2];
+uint32_t g_fdset[2] = {}, g_timeval = 0;
+void SelectOne(int side, PPCContext& ctx, uint8_t* base) {
+  Store32(g_fdset[side], 1), Store32(g_fdset[side] + 4, g_udp[side]);
+  ctx.r3.u64 = 0, ctx.r4.u64 = 0, ctx.r5.u64 = g_fdset[side], ctx.r6.u64 = 0, ctx.r7.u64 = 0, ctx.r8.u64 = g_timeval;
+  g_select[side](ctx, base);
+}
+void SelectReference(PPCContext& ctx, uint8_t* base) { SelectOne(0, ctx, base); }
+void SelectNative(PPCContext& ctx, uint8_t* base) { SelectOne(1, ctx, base); }
+void SendReceiveReference(PPCContext& ctx, uint8_t* base) { SendReceive(0, ctx, base); }
+void SendReceiveNative(PPCContext& ctx, uint8_t* base) { SendReceive(1, ctx, base); }
+#if defined(_WIN32)
+SOCKET g_host_udp = INVALID_SOCKET;
+sockaddr_in g_host_peer{};
+__attribute__((noinline)) void HostSocketClose(PPCContext& ctx, uint8_t*) {
+  const SOCKET s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  BOOL report = FALSE;
+  DWORD returned = 0;
+  WSAIoctl(s, 0x9800000C /* SIO_UDP_CONNRESET */, &report, sizeof report, nullptr, 0, &returned, nullptr, nullptr);
+  ctx.r3.u64 = closesocket(s);
+}
+__attribute__((noinline)) void HostSetSockOpt(PPCContext& ctx, uint8_t*) {
+  const BOOL on = TRUE;
+  ctx.r3.u64 = uint32_t(setsockopt(g_host_udp, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&on), sizeof on));
+}
+__attribute__((noinline)) void HostIoctlSocket(PPCContext& ctx, uint8_t*) {
+  u_long on = 1;
+  ctx.r3.u64 = uint32_t(ioctlsocket(g_host_udp, FIONBIO, &on));
+}
+__attribute__((noinline)) void HostSelect(PPCContext& ctx, uint8_t*) {
+  fd_set read;
+  FD_ZERO(&read);
+  FD_SET(g_host_udp, &read);
+  timeval zero{};
+  ctx.r3.u64 = uint32_t(select(0, &read, nullptr, nullptr, &zero));
+}
+__attribute__((noinline)) void HostGetSockName(PPCContext& ctx, uint8_t*) {
+  sockaddr_in a{};
+  int length = sizeof a;
+  ctx.r3.u64 = uint32_t(getsockname(g_host_udp, reinterpret_cast<sockaddr*>(&a), &length));
+}
+__attribute__((noinline)) void HostSendReceive(PPCContext& ctx, uint8_t*) {
+  char data[64] = {};
+  sendto(g_host_udp, data, 16, 0, reinterpret_cast<const sockaddr*>(&g_host_peer), sizeof g_host_peer);
+  sockaddr_in from{};
+  int length = sizeof from;
+  ctx.r3.u64 = uint32_t(recvfrom(g_host_udp, data, sizeof data, 0, reinterpret_cast<sockaddr*>(&from), &length));
+}
+__attribute__((noinline)) void HostConnect(PPCContext& ctx, uint8_t*) {
+  ctx.r3.u64 = uint32_t(connect(g_host_udp, reinterpret_cast<const sockaddr*>(&g_host_peer), sizeof g_host_peer));
+}
+#endif
 void ContentOpenCloseNative(PPCContext& ctx, uint8_t* base) {
   g_content_open(ctx, base);
   ctx.r3.u64 = g_root, ctx.r4.u64 = 0;
@@ -321,6 +399,62 @@ void Entry(PPCContext& entry, uint8_t* base) {
               uint32_t(Call(g_content_open, Args({0, g_root, content, 4, g_side + 0x30, 0, 0, 0}, {0}))));
   Call(g_content_close, Args({g_root, 0}));
   g_package = any360::sys::XamState().title().content_root / "00000001" / "bench";
+  // The network: started on both sides; on each a datagram socket bound to 127.0.0.1 (non-blocking, its own address
+  // read back as the peer), another to connect, an fd_set holding the first, a zero timeval.
+  const uint32_t net = g_in + 0x400, one = net, tv = net + 8, xna = net + 0x10, xnkid = net + 0x40, dotted = net + 0x50;
+  Store32(one, 1);
+  std::memcpy(base + dotted, "127.0.0.1", 10);
+  const Function startup[2] = {__imp__NetDll_WSAStartup, Native("NetDll_WSAStartup")};
+  const Function xnet_startup[2] = {__imp__NetDll_XNetStartup, Native("NetDll_XNetStartup")};
+  g_socket[0] = __imp__NetDll_socket, g_socket[1] = Native("NetDll_socket");
+  g_closesocket[0] = __imp__NetDll_closesocket, g_closesocket[1] = Native("NetDll_closesocket");
+  g_sendto[0] = __imp__NetDll_sendto, g_sendto[1] = Native("NetDll_sendto");
+  g_recvfrom[0] = __imp__NetDll_recvfrom, g_recvfrom[1] = Native("NetDll_recvfrom");
+  const Function bind_call[2] = {__imp__NetDll_bind, Native("NetDll_bind")};
+  const Function ioctl[2] = {__imp__NetDll_ioctlsocket, Native("NetDll_ioctlsocket")};
+  const Function name_call[2] = {__imp__NetDll_getsockname, Native("NetDll_getsockname")};
+  uint32_t udp_other[2] = {}, fdset[2] = {}, local[2] = {};
+  for (int side = 0; side < 2; ++side) {
+    std::fprintf(stderr, "setup network %d\n", side);
+    const uint32_t area = g_side + 0x100 + 0x100 * side;
+    local[side] = area, g_peer[side] = area + 0x20, g_from[side] = area + 0x40, fdset[side] = area + 0x80;
+    Call(startup[side], Args({0, 0x202, g_out + 0x400}));
+    Call(xnet_startup[side], Args({0, 0}));
+    g_udp[side] = uint32_t(Call(g_socket[side], Args({0, 2, 2, 17})));
+    udp_other[side] = uint32_t(Call(g_socket[side], Args({0, 2, 2, 17})));
+    Store16(local[side], 2), Store16(local[side] + 2, 0), Store32(local[side] + 4, 0x7F000001);
+    const uint32_t bound = uint32_t(Call(bind_call[side], Args({0, g_udp[side], local[side], 16})));
+    Call(ioctl[side], Args({0, g_udp[side], 0x8004667E, one}));
+    Store32(g_peer[side] + 16, 16);
+    Call(name_call[side], Args({0, g_udp[side], g_peer[side], g_peer[side] + 16}));
+    Store32(fdset[side], 1), Store32(fdset[side] + 4, g_udp[side]);
+    std::printf("xam_abi_bench: network side %d: sockets %X %X, bind %X, port %u\n", side, g_udp[side], udp_other[side], bound,
+                unsigned(__builtin_bswap16(*reinterpret_cast<uint16_t*>(base + g_peer[side] + 2))));
+  }
+  for (int side = 0; side < 2; ++side) {
+    PPCContext ctx{};
+    ctx.r1.u64 = g_stack, ctx.r13.u64 = g_pcr, ctx.lr = kEntry;
+    SendReceive(side, ctx, base);
+    const uint32_t received = ctx.r3.u32;
+    ctx.r3.u64 = 0;
+    const uint32_t error = uint32_t(Call(side ? Native("NetDll_WSAGetLastError") : __imp__NetDll_WSAGetLastError, Args({0})));
+    std::printf("xam_abi_bench: network side %d: a datagram to itself received %d bytes (last error %u)\n", side,
+                int32_t(received), error);
+  }
+  std::memset(base + g_side + 0x300, 0xEE, 16);
+  Call(__imp__NetDll_XNetRandom, Args({0, g_side + 0x300, 16}));
+  std::printf("xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: %08X %08X %08X %08X\n", Load32(g_side + 0x300),
+              Load32(g_side + 0x304), Load32(g_side + 0x308), Load32(g_side + 0x30C));
+#if defined(_WIN32)
+  g_host_udp = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  sockaddr_in host_local{};
+  host_local.sin_family = AF_INET, host_local.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  bind(g_host_udp, reinterpret_cast<const sockaddr*>(&host_local), sizeof host_local);
+  u_long nonblocking = 1;
+  ioctlsocket(g_host_udp, FIONBIO, &nonblocking);
+  int host_length = sizeof g_host_peer;
+  getsockname(g_host_udp, reinterpret_cast<sockaddr*>(&g_host_peer), &host_length);
+#endif
 
   std::vector<Row> rows;
 auto add = [&](const char* name, Function reference, Function native, const Arguments& args) {
@@ -343,6 +477,15 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   add("(bound: zero 4 KB)", Zero4K, Zero4K, Args({g_side + 0x1000}));
   add("(bound: package exists)", PackageExists, PackageExists, Args({}));
   add("(bound: exists + create folder)", PackageExistsAndCreate, PackageExistsAndCreate, Args({}));
+#if defined(_WIN32)
+  add("(bound: socket + no UDP reset + closesocket)", HostSocketClose, HostSocketClose, Args({}));
+  add("(bound: setsockopt)", HostSetSockOpt, HostSetSockOpt, Args({}));
+  add("(bound: ioctlsocket)", HostIoctlSocket, HostIoctlSocket, Args({}));
+  add("(bound: select)", HostSelect, HostSelect, Args({}));
+  add("(bound: getsockname)", HostGetSockName, HostGetSockName, Args({}));
+  add("(bound: sendto + recvfrom)", HostSendReceive, HostSendReceive, Args({}));
+  add("(bound: connect)", HostConnect, HostConnect, Args({}));
+#endif
   ROW(XMsgStartIORequest, {0xFB, 0x58001, 0, g_in + 0x80, 16});
   OWN(XNotifyGetNext, Args({listener[0], 0, g_out, g_out + 4}), Args({listener[1], 0, g_out, g_out + 4}));
   own("XamAlloc + XamFree", AllocFreeReference, AllocFreeNative, Args({0, 64, g_pair_out}), Args({0, 64, g_pair_out}));
@@ -392,6 +535,28 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   own("XamContentCreateEx + XamContentClose", nullptr, ContentOpenCloseNative, Args({0, g_root, content, 3, g_out, 0, 0, 0}, {0}),
       Args({0, g_root, content, 3, g_out, 0, 0, 0}, {0}));
   NATIVE_ONLY(XamContentGetCreator, Args({0, content, g_out, g_out + 8, 0}));
+  ROW(NetDll_WSAStartup, {0, 0x202, g_out});
+  ROW(NetDll_XNetStartup, {0, 0});
+  ROW(NetDll_WSAGetLastError, {0});
+  ROW(NetDll_inet_addr, {dotted});
+  ROW(NetDll_XNetGetTitleXnAddr, {0, g_out});
+  ROW(NetDll_XNetRandom, {0, g_out, 16});
+  ROW(NetDll_XNetXnAddrToInAddr, {0, xna, xnkid, g_out});
+  ROW(NetDll_XNetServerToInAddr, {0, 0x0A000001, 0, g_out});
+  ROW(NetDll_XNetConnect, {0, 0x0A000001});
+  ROW(NetDll_XNetGetConnectStatus, {0, 0x0A000001});
+  ROW(NetDll_XNetQosListen, {0, xnkid, 0, 0, 0, 0});
+  ROW(NetDll_XNetGetEthernetLinkStatus, {0});
+  OWN(NetDll___WSAFDIsSet, Args({g_udp[0], fdset[0]}), Args({g_udp[1], fdset[1]}));
+  add("NetDll_socket + NetDll_closesocket", SocketCloseReference, SocketCloseNative, Args({0, 2, 2, 17}));
+  OWN(NetDll_setsockopt, Args({0, g_udp[0], 0xFFFF, 0x20, one, 4}), Args({0, g_udp[1], 0xFFFF, 0x20, one, 4}));
+  OWN(NetDll_ioctlsocket, Args({0, g_udp[0], 0x8004667E, one}), Args({0, g_udp[1], 0x8004667E, one}));
+  g_select[0] = __imp__NetDll_select, g_select[1] = Native("NetDll_select");
+  g_fdset[0] = fdset[0], g_fdset[1] = fdset[1], g_timeval = tv;
+  own("NetDll_select", SelectReference, SelectNative, Args({}), Args({}));
+  OWN(NetDll_getsockname, Args({0, g_udp[0], g_out, g_peer[0] + 16}), Args({0, g_udp[1], g_out, g_peer[1] + 16}));
+  own("NetDll_sendto + NetDll_recvfrom", SendReceiveReference, SendReceiveNative, Args({}), Args({}));
+  OWN(NetDll_connect, Args({0, udp_other[0], g_peer[0], 16}), Args({0, udp_other[1], g_peer[1], 16}));
 #undef ROW
 #undef OWN
 

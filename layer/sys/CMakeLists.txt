@@ -192,7 +192,7 @@ if(ANY360_REFERENCE_SDK)
     target_compile_options(sys_io_tests PRIVATE -Wall -Wextra)
     if(WIN32)
         target_link_libraries(sys_io_tests PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
-                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib" ws2_32)
         foreach(_dll rexruntimerd.dll TracyClientrd.dll)
             add_custom_command(TARGET sys_io_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
                                "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:sys_io_tests>")
