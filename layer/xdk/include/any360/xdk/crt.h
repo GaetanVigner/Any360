@@ -249,8 +249,10 @@ inline uint32_t PlainSpan(uint32_t address) {
 // byte a block cannot cover, is taken by the function's byte-at-a-time code, which gives the result.
 namespace detail {
 inline bool BlockInPage(const uint8_t* p) { return (reinterpret_cast<uintptr_t>(p) & 4095u) <= 4096u - 16u; }
-// The first bytes of a string go a byte at a time: a short string ends before a block would pay for itself.
-inline constexpr uint32_t kScalarHead = 8;
+// The first bytes of a string go an element at a time in the function itself; a string that goes on is left to a
+// function of its own that reads blocks, so a short string pays neither for the blocks nor for the registers they
+// take.
+inline constexpr uint32_t kScalarHead = 32, kWideHead = 16;
 // The first zero byte of the `size` bytes at p, or null: the head a byte at a time, the rest by the host's memchr.
 inline const uint8_t* FindZero(const uint8_t* p, size_t size) {
   const size_t head = size < 16 ? size : 16;
@@ -265,8 +267,8 @@ inline uint32_t PageRoom(const uint8_t* p) { return 4096u - uint32_t(reinterpret
 // the pages of their first bytes, while `stops(i)` (a bit for each byte of the block at i that ends the work) is 0.
 // Gives the offset of the first byte a block flags, or the first offset where no block fits.
 template <typename F>
-[[gnu::noinline]] uint32_t SkipBlocks(const uint8_t* a, const uint8_t* b, uint32_t i, uint32_t span,
-                                              F&& stops) {
+[[gnu::always_inline]] inline uint32_t SkipBlocks(const uint8_t* a, const uint8_t* b, uint32_t i, uint32_t span,
+                                                  F&& stops) {
   if (span < 16) return i;
   const uint32_t last = span - 16;
   while (i <= last) {
@@ -296,7 +298,7 @@ inline __m128i LowerAscii(__m128i v) {
 inline uint32_t ZeroElementIndex(const uint8_t* p, uint32_t count) {
   for (uint32_t i = 0; i < count; ++i) {
 #if ANY360_XDK_CRT_SSE2
-    if (2 * i >= kScalarHead) {
+    if (2 * i >= kWideHead) {
       i = SkipBlocks(p, p, 2 * i, 2 * count, [&](uint32_t at) { return ZeroElements(Block(p + at)); }) / 2;
       if (i >= count) break;
     }
@@ -308,18 +310,16 @@ inline uint32_t ZeroElementIndex(const uint8_t* p, uint32_t count) {
 }  // namespace detail
 
 // wcslen: the 16-bit elements before the first zero one.
-inline bool CrtWcslen(const Memory& memory, uint32_t string, uint64_t& r3) {
-  uint32_t at = string;
+namespace detail {
+[[gnu::noinline]] inline bool WcslenBlocks(const Memory& memory, uint32_t string, uint32_t from, uint64_t& r3) {
+  uint32_t at = string + from;
 #if ANY360_XDK_CRT_SSE2
   const uint32_t span = PlainSpan(string);
   const uint8_t* bytes = memory.Host(string);
 #endif
   for (;;) {
 #if ANY360_XDK_CRT_SSE2
-    if (at - string >= detail::kScalarHead) {
-      at = string + detail::SkipBlocks(bytes, bytes, at - string, span,
-                                       [&](uint32_t i) { return detail::ZeroElements(detail::Block(bytes + i)); });
-    }
+    at = string + SkipBlocks(bytes, bytes, at - string, span, [&](uint32_t i) { return ZeroElements(Block(bytes + i)); });
 #endif
     if (IsRegisterWindow(at)) return false;
     const uint8_t* p = memory.Host(at);
@@ -330,24 +330,39 @@ inline bool CrtWcslen(const Memory& memory, uint32_t string, uint64_t& r3) {
   r3 = uint64_t(int64_t(int32_t(at + 2 - string) >> 1) - 1);
   return true;
 }
+}  // namespace detail
+[[gnu::always_inline]] inline bool CrtWcslen(const Memory& memory, uint32_t string, uint64_t& r3) {
+  if (PlainSpan(string) < detail::kWideHead) return detail::WcslenBlocks(memory, string, 0, r3);
+  const uint8_t* p = memory.Host(string);
+  for (uint32_t i = 0; i < detail::kWideHead; i += 2) {
+    if (!(p[i] | p[i + 1])) {
+      r3 = uint64_t(int64_t(int32_t(i + 2) >> 1) - 1);
+      return true;
+    }
+  }
+  return detail::WcslenBlocks(memory, string, detail::kWideHead, r3);
+}
 
 // strchr: the address of the first byte equal to `character` (the 32 bits of r4, compared with the byte as a whole:
 // a value above 255 is never found), of the terminator when `character` is 0, or 0. `string_register` is r3 whole:
 // the address found keeps its high half.
-inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+namespace detail {
+[[gnu::noinline]] inline bool StrchrBlocks(const Memory& memory, uint64_t string_register, uint32_t character,
+                                           uint64_t& r3) {
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
-  if (!span) return false;
+  uint32_t i = span < kScalarHead ? span : kScalarHead;
   const uint8_t* bytes = memory.Host(string);
-  for (uint32_t i = 0; i < span;) {
 #if ANY360_XDK_CRT_SSE2
-    if (i >= detail::kScalarHead) {
-      const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
-      i = detail::SkipBlocks(bytes, bytes, i, span, [bytes, character, can_match](uint32_t at) {
-        const __m128i v = detail::Block(bytes + at);
-        return detail::ZeroBytes(v) | (detail::Mask(_mm_cmpeq_epi8(v, _mm_set1_epi8(char(character)))) & can_match);
-      });
-      if (i >= span) break;
-    }
+  const __m128i wanted = _mm_set1_epi8(char(character));
+  const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+#endif
+  while (i < span) {
+#if ANY360_XDK_CRT_SSE2
+    i = SkipBlocks(bytes, bytes, i, span, [&](uint32_t at) {
+      const __m128i v = Block(bytes + at);
+      return ZeroBytes(v) | (Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
+    });
+    if (i >= span) break;
 #endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) {
@@ -362,9 +377,68 @@ inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t c
   }
   return false;
 }
+}  // namespace detail
+[[gnu::always_inline]] inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+  const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
+  if (!span) return false;
+  const uint8_t* bytes = memory.Host(string);
+  const uint32_t head = span < detail::kScalarHead ? span : detail::kScalarHead;
+#if ANY360_XDK_CRT_SSE2
+  if (head == detail::kScalarHead && detail::PageRoom(bytes) >= detail::kScalarHead) {
+    const __m128i wanted = _mm_set1_epi8(char(character));
+    const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+    for (uint32_t at = 0; at < detail::kScalarHead; at += 16) {
+      const __m128i v = detail::Block(bytes + at);
+      if (const uint32_t stop = detail::ZeroBytes(v) | (detail::Mask(_mm_cmpeq_epi8(v, wanted)) & can_match)) {
+        const uint32_t i = at + uint32_t(__builtin_ctz(stop));
+        const uint8_t byte = bytes[i];
+        r3 = (character ? byte == character : byte == 0) ? (string_register & 0xFFFFFFFF00000000ull) | (string + i)
+                                                         : 0;
+        return true;
+      }
+    }
+    return detail::StrchrBlocks(memory, string_register, character, r3);
+  }
+#endif
+  for (uint32_t i = 0; i < head; ++i) {
+    const uint8_t byte = bytes[i];
+    if (character ? byte == character : byte == 0) {
+      r3 = (string_register & 0xFFFFFFFF00000000ull) | (string + i);
+      return true;
+    }
+    if (!byte) {
+      r3 = 0;
+      return true;
+    }
+  }
+  return detail::StrchrBlocks(memory, string_register, character, r3);
+}
 
 // strncmp: the difference of the first two bytes that differ within `count` bytes (a signed 32-bit count: none
 // when it is not positive), 0 when there is none or the strings end together first.
+namespace detail {
+[[gnu::noinline]] inline bool StrncmpBlocks(const Memory& memory, uint64_t left_right, uint32_t count, uint64_t& r3) {
+  const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
+  const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
+  const uint32_t span = left_span < right_span ? left_span : right_span;
+  const uint8_t* a = memory.Host(left);
+  const uint8_t* b = memory.Host(right);
+  uint32_t i = span < kScalarHead ? span : kScalarHead;
+  while (i < span) {
+#if ANY360_XDK_CRT_SSE2
+    i = SkipBlocks(a, b, i, span < count - 1 ? span : count - 1, [&](uint32_t at) {
+      const __m128i x = Block(a + at), y = Block(b + at);
+      return (~Mask(_mm_cmpeq_epi8(x, y)) | ZeroBytes(x)) & 0xFFFFu;
+    });
+    if (i >= span) break;
+#endif
+    r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
+    if (i + 1 == count || !a[i] || a[i] != b[i]) return true;
+    ++i;
+  }
+  return false;
+}
+}  // namespace detail
 inline bool CrtStrncmp(const Memory& memory, uint32_t left, uint32_t right, uint32_t count, uint64_t& r3) {
   r3 = 0;
   if (int32_t(count) <= 0) return true;
@@ -373,23 +447,31 @@ inline bool CrtStrncmp(const Memory& memory, uint32_t left, uint32_t right, uint
   if (!span) return false;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
-  for (uint32_t i = 0; i < span;) {
-#if ANY360_XDK_CRT_SSE2
-    if (i >= detail::kScalarHead) {
-      i = detail::SkipBlocks(a, b, i, span < count - 1 ? span : count - 1, [&](uint32_t at) {
-        const __m128i x = detail::Block(a + at), y = detail::Block(b + at);
-        return (~detail::Mask(_mm_cmpeq_epi8(x, y)) | detail::ZeroBytes(x)) & 0xFFFFu;
-      });
-      if (i >= span) break;
-    }
-#endif
+  const uint32_t head = span < detail::kScalarHead ? span : detail::kScalarHead;
+  for (uint32_t i = 0; i < head; ++i) {
     r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
     if (i + 1 == count || !a[i] || a[i] != b[i]) return true;
-    ++i;
   }
-  return false;
+  return detail::StrncmpBlocks(memory, uint64_t(left) << 32 | right, count, r3);
 }
 
+namespace detail {
+// strncpy and wcsncpy on ranges apart: the source up to its terminator, then zeros, through the host's copies.
+[[gnu::noinline]] inline bool StrncpyApart(uint8_t* to, const uint8_t* from, uint32_t count) {
+  const uint8_t* zero = FindZero(from, count);
+  const uint32_t copied = zero ? uint32_t(zero - from) + 1 : count;
+  std::memcpy(to, from, copied);
+  std::memset(to + copied, 0, count - copied);
+  return true;
+}
+[[gnu::noinline]] inline bool WcsncpyApart(uint8_t* to, const uint8_t* from, uint32_t count) {
+  const uint32_t zero = ZeroElementIndex(from, count);
+  const uint32_t copied = zero < count ? zero + 1 : count;
+  std::memcpy(to, from, 2 * size_t(copied));
+  std::memset(to + 2 * size_t(copied), 0, 2 * size_t(count - copied));
+  return true;
+}
+}  // namespace detail
 inline bool AreApart(uint32_t a, uint32_t b, uint32_t size) { return a >= b ? a - b >= size : b - a >= size; }
 
 // strncpy: the source's bytes up to its terminator, `count` at most, then zeros up to `count` bytes. Ranges that
@@ -402,13 +484,7 @@ inline bool CrtStrncpy(const Memory& memory, uint32_t dest, uint32_t source, uin
   if (!CrtStrncpyAccepts(dest, source, count)) return false;
   uint8_t* to = memory.Host(dest);
   const uint8_t* from = memory.Host(source);
-  if (AreApart(dest, source, count)) {
-    const uint8_t* zero = detail::FindZero(from, count);
-    const uint32_t copied = zero ? uint32_t(zero - from) + 1 : count;
-    std::memcpy(to, from, copied);
-    std::memset(to + copied, 0, count - copied);
-    return true;
-  }
+  if (count > 32 && AreApart(dest, source, count)) return detail::StrncpyApart(to, from, count);
   uint32_t i = 0;
   while (i < count) {
     const uint8_t byte = from[i];
@@ -422,26 +498,28 @@ inline bool CrtStrncpy(const Memory& memory, uint32_t dest, uint32_t source, uin
 // strrchr: the address of the last byte equal to `character` before the terminator (of the terminator when
 // `character` is 0), or 0; the 32 bits of r4 compared with the byte as a whole, the register's high half kept, as
 // strchr.
-inline bool CrtStrrchr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+namespace detail {
+[[gnu::noinline]] inline bool StrrchrBlocks(const Memory& memory, uint64_t string_register, uint32_t character,
+                                            uint64_t& r3) {
   const uint64_t high = string_register & 0xFFFFFFFF00000000ull;
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
-  if (!span) return false;
   const uint8_t* bytes = memory.Host(string);
-  r3 = 0;
-  for (uint32_t i = 0; i < span;) {
+  uint32_t i = span < kScalarHead ? span : kScalarHead;
 #if ANY360_XDK_CRT_SSE2
-    if (i >= detail::kScalarHead) {
-      const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
-      i = detail::SkipBlocks(bytes, bytes, i, span, [&r3, bytes, character, can_match, high, string](uint32_t at) {
-        const __m128i v = detail::Block(bytes + at);
-        const uint32_t zero = detail::ZeroBytes(v);
-        const uint32_t found = detail::Mask(_mm_cmpeq_epi8(v, _mm_set1_epi8(char(character)))) & can_match &
-                               (zero ? (zero & (0u - zero)) - 1u : 0xFFFFu);
-        if (found) r3 = high | (string + at + 31u - uint32_t(__builtin_clz(found)));
-        return zero;
-      });
-      if (i >= span) break;
-    }
+  const __m128i wanted = _mm_set1_epi8(char(character));
+  const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+#endif
+  while (i < span) {
+#if ANY360_XDK_CRT_SSE2
+    i = SkipBlocks(bytes, bytes, i, span, [&](uint32_t at) {
+      const __m128i v = Block(bytes + at);
+      const uint32_t zero = ZeroBytes(v);
+      const uint32_t found =
+          Mask(_mm_cmpeq_epi8(v, wanted)) & can_match & (zero ? (zero & (0u - zero)) - 1u : 0xFFFFu);
+      if (found) r3 = high | (string + at + 31u - uint32_t(__builtin_clz(found)));
+      return zero;
+    });
+    if (i >= span) break;
 #endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) r3 = high | (string + i);
@@ -449,6 +527,39 @@ inline bool CrtStrrchr(const Memory& memory, uint64_t string_register, uint32_t 
     ++i;
   }
   return false;
+}
+}  // namespace detail
+[[gnu::always_inline]] inline bool CrtStrrchr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+  const uint64_t high = string_register & 0xFFFFFFFF00000000ull;
+  const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
+  if (!span) return false;
+  const uint8_t* bytes = memory.Host(string);
+  r3 = 0;
+  const uint32_t head = span < detail::kScalarHead ? span : detail::kScalarHead;
+#if ANY360_XDK_CRT_SSE2
+  if (head == detail::kScalarHead && detail::PageRoom(bytes) >= detail::kScalarHead) {
+    const __m128i wanted = _mm_set1_epi8(char(character));
+    const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+    for (uint32_t at = 0; at < detail::kScalarHead; at += 16) {
+      const __m128i v = detail::Block(bytes + at);
+      const uint32_t zero = detail::ZeroBytes(v);
+      const uint32_t found =
+          detail::Mask(_mm_cmpeq_epi8(v, wanted)) & can_match & (zero ? (zero & (0u - zero)) - 1u : 0xFFFFu);
+      if (found) r3 = high | (string + at + 31u - uint32_t(__builtin_clz(found)));
+      if (zero) {
+        if (!character) r3 = high | (string + at + uint32_t(__builtin_ctz(zero)));
+        return true;
+      }
+    }
+    return detail::StrrchrBlocks(memory, string_register, character, r3);
+  }
+#endif
+  for (uint32_t i = 0; i < head; ++i) {
+    const uint8_t byte = bytes[i];
+    if (character ? byte == character : byte == 0) r3 = high | (string + i);
+    if (!byte) return true;
+  }
+  return detail::StrrchrBlocks(memory, string_register, character, r3);
 }
 
 // tolower and toupper of the "C" locale, on the whole register: 32 added to (taken from) r3 when its low half is
@@ -473,13 +584,7 @@ inline bool CrtWcsncpy(const Memory& memory, uint32_t dest, uint32_t source, uin
   if (!CrtWcsncpyPlan(dest, source, count, write)) return false;
   uint8_t* to = memory.Host(dest);
   const uint8_t* from = memory.Host(source);
-  if (AreApart(dest, source, write.size)) {
-    const uint32_t zero = detail::ZeroElementIndex(from, count);
-    const uint32_t copied = zero < count ? zero + 1 : count;
-    std::memcpy(to, from, 2 * size_t(copied));
-    std::memset(to + 2 * size_t(copied), 0, 2 * size_t(count - copied));
-    return true;
-  }
+  if (count > 16 && AreApart(dest, source, write.size)) return detail::WcsncpyApart(to, from, count);
   uint32_t i = 0;
   while (i < count) {
     const uint8_t high = from[2 * i], low = from[2 * i + 1];
@@ -508,13 +613,13 @@ inline bool CrtWcscpy(const Memory& memory, uint32_t dest, uint32_t source) {
   return true;
 }
 
-// strncat: after the destination's terminator, the source's bytes up to its terminator, `count` at most, then a
-// terminator. Declines strings that reach the register window, a destination string of 16 MB or more, a written
-// range that overlaps the source and ranges that are not plain memory.
-inline bool CrtStrncatPlan(const Memory& memory, uint32_t dest, uint32_t source, uint32_t count, Range& write) {
+namespace detail {
+[[gnu::noinline]] inline bool StrncatPlanBlocks(const Memory& memory, uint64_t dest_source, uint32_t count,
+                                                Range& write) {
+  const uint32_t dest = uint32_t(dest_source >> 32), source = uint32_t(dest_source);
   uint32_t end = dest;
   const uint32_t dest_span = PlainSpan(dest);
-  if (const uint8_t* zero = dest_span ? detail::FindZero(memory.Host(dest), dest_span) : nullptr) {
+  if (const uint8_t* zero = dest_span ? FindZero(memory.Host(dest), dest_span) : nullptr) {
     end = dest + uint32_t(zero - memory.Host(dest));
     if (end - dest >= 0x01000000u) return false;
   } else {
@@ -524,7 +629,7 @@ inline bool CrtStrncatPlan(const Memory& memory, uint32_t dest, uint32_t source,
   }
   const uint32_t limit = count < 0x01000000u ? count : 0x01000000u, source_span = PlainSpan(source);
   uint32_t length = 0;
-  const uint8_t* zero = detail::FindZero(memory.Host(source), limit < source_span ? limit : source_span);
+  const uint8_t* zero = FindZero(memory.Host(source), limit < source_span ? limit : source_span);
   if (zero) {
     length = uint32_t(zero - memory.Host(source));
   } else if (limit <= source_span) {
@@ -536,6 +641,29 @@ inline bool CrtStrncatPlan(const Memory& memory, uint32_t dest, uint32_t source,
     }
   }
   if (length >= 0x01000000u) return false;
+  write = {end, length + 1};
+  return AreApart(end, source, write.size) && ArePlain(end, source, write.size);
+}
+}  // namespace detail
+// strncat: after the destination's terminator, the source's bytes up to its terminator, `count` at most, then a
+// terminator. Declines strings that reach the register window, a destination string of 16 MB or more, a written
+// range that overlaps the source and ranges that are not plain memory.
+[[gnu::always_inline]] inline bool CrtStrncatPlan(const Memory& memory, uint32_t dest, uint32_t source, uint32_t count, Range& write) {
+  uint32_t end = dest;
+  for (; *memory.Host(end); ++end) {
+    if (IsRegisterWindow(end)) return false;
+    if (end - dest == detail::kScalarHead) {
+      return detail::StrncatPlanBlocks(memory, uint64_t(dest) << 32 | source, count, write);
+    }
+  }
+  uint32_t length = 0;
+  for (; length < count; ++length) {
+    if (IsRegisterWindow(source + length)) return false;
+    if (!*memory.Host(source + length)) break;
+    if (length == detail::kScalarHead) {
+      return detail::StrncatPlanBlocks(memory, uint64_t(dest) << 32 | source, count, write);
+    }
+  }
   write = {end, length + 1};
   return AreApart(end, source, write.size) && detail::ArePlain(end, source, write.size);
 }
@@ -550,21 +678,21 @@ inline bool CrtStrncat(const Memory& memory, uint32_t dest, uint32_t source, uin
 
 // wcscmp: -1, 0 or 1 in the whole register, as the first 16-bit elements that differ compare (unsigned), 0 when the
 // strings end together.
-inline bool CrtWcscmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
+namespace detail {
+[[gnu::noinline]] inline bool WcscmpBlocks(const Memory& memory, uint64_t left_right, uint32_t i, uint64_t& r3) {
+  const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
 #if ANY360_XDK_CRT_SSE2
   const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
 #endif
-  for (uint32_t i = 0;;) {
+  for (;;) {
 #if ANY360_XDK_CRT_SSE2
-    if (i >= detail::kScalarHead) {
-      i = detail::SkipBlocks(a, b, i, span, [&](uint32_t at) {
-        const __m128i x = detail::Block(a + at), y = detail::Block(b + at);
-        return (~detail::Mask(_mm_cmpeq_epi16(x, y)) | detail::ZeroElements(x)) & 0xFFFFu;
-      });
-    }
+    i = SkipBlocks(a, b, i, span, [&](uint32_t at) {
+      const __m128i x = Block(a + at), y = Block(b + at);
+      return (~Mask(_mm_cmpeq_epi16(x, y)) | ZeroElements(x)) & 0xFFFFu;
+    });
 #endif
     if (IsRegisterWindow(left + i) || IsRegisterWindow(right + i)) return false;
     const uint8_t* p = memory.Host(left + i);
@@ -580,6 +708,26 @@ inline bool CrtWcscmp(const Memory& memory, uint32_t left, uint32_t right, uint6
     }
     i += 2;
   }
+}
+}  // namespace detail
+[[gnu::always_inline]] inline bool CrtWcscmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
+  const uint64_t left_right = uint64_t(left) << 32 | right;
+  if (PlainSpan(left) < detail::kWideHead || PlainSpan(right) < detail::kWideHead)
+    return detail::WcscmpBlocks(memory, left_right, 0, r3);
+  const uint8_t* p = memory.Host(left);
+  const uint8_t* q = memory.Host(right);
+  for (uint32_t i = 0; i < detail::kWideHead; i += 2) {
+    const uint32_t x = uint32_t(p[i]) << 8 | p[i + 1], y = uint32_t(q[i]) << 8 | q[i + 1];
+    if (x != y) {
+      r3 = x < y ? ~0ull : 1;
+      return true;
+    }
+    if (!x) {
+      r3 = 0;
+      return true;
+    }
+  }
+  return detail::WcscmpBlocks(memory, left_right, detail::kWideHead, r3);
 }
 
 // strlen and strcmp as loops of bytes. The three titles carry these two inside Havok's code (in Test Drive
@@ -598,20 +746,21 @@ inline bool CrtStrlen(const Memory& memory, uint32_t string, uint64_t& r3) {
   r3 = uint32_t(static_cast<const uint8_t*>(end) - bytes);
   return true;
 }
-inline bool CrtStrcmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
+namespace detail {
+[[gnu::noinline]] inline bool StrcmpBlocks(const Memory& memory, uint64_t left_right, uint64_t& r3) {
+  const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
   const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
-  for (uint32_t i = 0; i < span;) {
+  uint32_t i = span < kScalarHead ? span : kScalarHead;
+  while (i < span) {
 #if ANY360_XDK_CRT_SSE2
-    if (i >= detail::kScalarHead) {
-      i = detail::SkipBlocks(a, b, i, span, [&](uint32_t at) {
-        const __m128i x = detail::Block(a + at), y = detail::Block(b + at);
-        return (~detail::Mask(_mm_cmpeq_epi8(x, y)) | detail::ZeroBytes(x)) & 0xFFFFu;
-      });
-      if (i >= span) break;
-    }
+    i = SkipBlocks(a, b, i, span, [&](uint32_t at) {
+      const __m128i x = Block(a + at), y = Block(b + at);
+      return (~Mask(_mm_cmpeq_epi8(x, y)) | ZeroBytes(x)) & 0xFFFFu;
+    });
+    if (i >= span) break;
 #endif
     if (a[i] != b[i] || !a[i]) {
       r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
@@ -620,6 +769,35 @@ inline bool CrtStrcmp(const Memory& memory, uint32_t left, uint32_t right, uint6
     ++i;
   }
   return false;
+}
+}  // namespace detail
+[[gnu::always_inline]] inline bool CrtStrcmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
+  const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
+  const uint32_t span = left_span < right_span ? left_span : right_span;
+  const uint8_t* a = memory.Host(left);
+  const uint8_t* b = memory.Host(right);
+  const uint32_t head = span < detail::kScalarHead ? span : detail::kScalarHead;
+#if ANY360_XDK_CRT_SSE2
+  if (head == detail::kScalarHead && detail::PageRoom(a) >= detail::kScalarHead &&
+      detail::PageRoom(b) >= detail::kScalarHead) {
+    for (uint32_t at = 0; at < detail::kScalarHead; at += 16) {
+      const __m128i x = detail::Block(a + at), y = detail::Block(b + at);
+      if (const uint32_t stop = (~detail::Mask(_mm_cmpeq_epi8(x, y)) | detail::ZeroBytes(x)) & 0xFFFFu) {
+        const uint32_t i = at + uint32_t(__builtin_ctz(stop));
+        r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
+        return true;
+      }
+    }
+    return detail::StrcmpBlocks(memory, uint64_t(left) << 32 | right, r3);
+  }
+#endif
+  for (uint32_t i = 0; i < head; ++i) {
+    if (a[i] != b[i] || !a[i]) {
+      r3 = uint64_t(int64_t(a[i]) - int64_t(b[i]));
+      return true;
+    }
+  }
+  return detail::StrcmpBlocks(memory, uint64_t(left) << 32 | right, r3);
 }
 
 // mbtowc of the "C" locale: a byte is a character. With no source or a count of 0, nothing and 0; otherwise the
@@ -651,37 +829,52 @@ inline bool CrtMbtowc(const Memory& memory, uint32_t dest, uint32_t source, uint
 // _stricmp: the difference of the first two bytes that differ once the upper-case ASCII letters of both are
 // lowered, in the whole register, 0 when the strings end together. Its code leaves at the second string's end
 // before it lowers anything: the value is then the first string's byte as it is ("B" against "" gives 66).
+namespace detail {
+// One step of _stricmp at byte i: false while the strings go on alike.
+[[gnu::always_inline]] inline bool StricmpStep(const uint8_t* first, const uint8_t* second, uint32_t i, uint64_t& r3) {
+  uint32_t a = first[i], b = second[i];
+  if (!b) {
+    r3 = a;
+    return true;
+  }
+  if (a == b) return false;
+  if (b - 65u <= 25u) b |= 32;
+  if (a - 65u <= 25u) a |= 32;
+  if (a == b) return false;
+  r3 = uint64_t(int64_t(a) - int64_t(b));
+  return true;
+}
+[[gnu::noinline]] inline bool StricmpBlocks(const Memory& memory, uint64_t left_right, uint64_t& r3) {
+  const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
+  const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
+  const uint32_t span = left_span < right_span ? left_span : right_span;
+  const uint8_t* first = memory.Host(left);
+  const uint8_t* second = memory.Host(right);
+  uint32_t i = span < kScalarHead ? span : kScalarHead;
+  while (i < span) {
+#if ANY360_XDK_CRT_SSE2
+    i = SkipBlocks(first, second, i, span, [&](uint32_t at) {
+      const __m128i x = Block(first + at), y = Block(second + at);
+      const __m128i same = _mm_cmpeq_epi8(LowerAscii(x), LowerAscii(y));
+      return (~Mask(same) | ZeroBytes(y)) & 0xFFFFu;
+    });
+    if (i >= span) break;
+#endif
+    if (StricmpStep(first, second, i++, r3)) return true;
+  }
+  return false;
+}
+}  // namespace detail
 inline bool CrtStricmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
   const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* first = memory.Host(left);
   const uint8_t* second = memory.Host(right);
-  for (uint32_t i = 0; i < span;) {
-#if ANY360_XDK_CRT_SSE2
-    if (i >= detail::kScalarHead) {
-      i = detail::SkipBlocks(first, second, i, span, [&](uint32_t at) {
-        const __m128i x = detail::Block(first + at), y = detail::Block(second + at);
-        const __m128i same = _mm_cmpeq_epi8(detail::LowerAscii(x), detail::LowerAscii(y));
-        return (~detail::Mask(same) | detail::ZeroBytes(y)) & 0xFFFFu;
-      });
-      if (i >= span) break;
-    }
-#endif
-    uint32_t a = first[i], b = second[i];
-    ++i;
-    if (!b) {
-      r3 = a;
-      return true;
-    }
-    if (a == b) continue;
-    if (b - 65u <= 25u) b |= 32;
-    if (a - 65u <= 25u) a |= 32;
-    if (a != b) {
-      r3 = uint64_t(int64_t(a) - int64_t(b));
-      return true;
-    }
+  const uint32_t head = span < detail::kScalarHead ? span : detail::kScalarHead;
+  for (uint32_t i = 0; i < head; ++i) {
+    if (detail::StricmpStep(first, second, i, r3)) return true;
   }
-  return false;
+  return detail::StricmpBlocks(memory, uint64_t(left) << 32 | right, r3);
 }
 
 // strstr: the address of the first place in the string where `needle` is, in the whole register (r3 as it came

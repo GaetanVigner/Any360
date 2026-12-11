@@ -287,9 +287,18 @@ void PutString(uint32_t address, uint32_t length, uint32_t width, uint32_t salt 
   std::memset(p + size_t(length) * width, 0, width);
 }
 
+// Strings that keep their contents while every call is prepared before timing: each call its own slot on each side
+// (at a random offset below 16 bytes), as many calls as fill 256 KB a side, from 16 to 1024.
 std::vector<Call> StringCalls(uint32_t length, uint32_t width, uint32_t seed) {
-  std::vector<Call> calls = SpreadCalls(length * width + 256, seed);
-  for (Call& c : calls) c.size = length;
+  const uint32_t stride = ((length + 1) * width + 16 + 63) & ~63u;
+  const uint32_t count = std::clamp((256u << 10) / stride, 16u, 1024u);
+  std::vector<Call> calls(count);
+  xdk_bench::Random random(seed);
+  for (uint32_t i = 0; i < count; ++i) {
+    calls[i].size = length;
+    calls[i].dest = 4096 + i * stride + random.Next() % 16;
+    calls[i].source = (8u << 20) + i * stride + random.Next() % 16;
+  }
   return calls;
 }
 
