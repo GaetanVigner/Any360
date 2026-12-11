@@ -948,6 +948,78 @@ void AsyncDrawHandoff() {
               kDraws, ns, wrong);
 }
 
+// The register file each draw, copy and swap reads, through the asynchronous renderer against straight calls: the
+// same stream (Type 0 runs at random constants, runs across a dirty word's boundary and longer than a word, MMIO
+// writes between kicks, the file's last block) gives the same file at every call and the calls in the same order.
+struct FileHasher : Renderer {
+  std::vector<uint64_t> seen;  // per call: its kind in the low bits, the hash of the whole file
+  static uint64_t Hash(const uint32_t* r) {
+    uint64_t h = 1469598103934665603ull;
+    for (uint32_t i = 0; i < reg::kRegisterCount; ++i) h = (h ^ r[i]) * 1099511628211ull;
+    return h;
+  }
+  void Draw(const DrawCall& d) override { seen.push_back(Hash(d.registers) << 2 | 1); }
+  void Copy(const uint32_t* r) override { seen.push_back(Hash(r) << 2 | 2); }
+  void Swap(uint32_t, uint32_t, uint32_t, const uint32_t* r) override { seen.push_back(Hash(r) << 2 | 3); }
+};
+
+void AsyncRegisterFile() {
+  auto run = [](bool async_on) {
+    CommandProcessor cp(g_physical.data());
+    Ring ring{cp};
+    Fresh(cp, ring);
+    FileHasher target;
+    {
+      std::unique_ptr<AsyncRenderer> async;
+      if (async_on) async = std::make_unique<AsyncRenderer>(cp, target, size_t(1) << 16);  // small: it wraps
+      Renderer* const renderer = async ? static_cast<Renderer*>(async.get()) : &target;
+      cp.SetRenderer(renderer);
+      uint32_t seed = 12345;
+      auto next = [&] { return seed = seed * 1664525u + 1013904223u; };
+      const uint32_t auto_initiator = 4u << 16 | 2u << 6 | 1u << 11 | 8;
+      for (uint32_t k = 0; k < 200; ++k) {
+        for (uint32_t d = 0; d < 8; ++d) {
+          for (uint32_t w = next() % 4; w--;) {  // 0-3 runs of 1-24 registers among the ALU and fetch constants
+            const uint32_t count = 1 + next() % 24, base = 0x4000 + next() % (0x1000 - count);
+            ring.Put(Type0(base, count));
+            for (uint32_t i = 0; i < count; ++i) ring.Put(next());
+          }
+          if (d == 3) ring.Put({Type0(0x41FC, 8), next(), next(), next(), next(), next(), next(), next(), next()});  // words 32/33
+          ring.Put({Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
+        }
+        ring.Run();
+        if (k % 7 == 0) {  // a run of 1100 registers: 138 blocks, over two word boundaries
+          ring.Put(Type0(0x4010, 1100));
+          for (uint32_t i = 0; i < 1100; ++i) ring.Put(next());
+          ring.Put({Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
+          ring.Run();
+        }
+        if (k % 5 == 0) cp.WriteRegister(0x4100 + k % 64, next());  // MMIO, between kicks
+        if (k % 11 == 0) {  // the file's last block (registers 0x5000-0x5002, the rest of the block beyond the file)
+          ring.Put({Type0(0x5000, 3), next(), next(), next(), Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
+          ring.Run();
+        }
+        if (k % 13 == 0) renderer->Copy(cp.registers());
+        if (k % 17 == 0) renderer->Swap(0, 1, 1, cp.registers());
+      }
+      if (async) async->Drain();
+    }
+    return target.seen;
+  };
+  const std::vector<uint64_t> direct = run(false), queued = run(true);
+  size_t first_wrong = direct.size();
+  for (size_t i = 0; i < std::min(direct.size(), queued.size()); ++i) {
+    if (direct[i] != queued[i]) {
+      first_wrong = i;
+      break;
+    }
+  }
+  std::printf("gfx_cp_tests: the register file through the asynchronous renderer: %zu calls direct, %zu queued, first "
+              "difference at %zd\n",
+              direct.size(), queued.size(), first_wrong == direct.size() ? ptrdiff_t(-1) : ptrdiff_t(first_wrong));
+  CHECK(direct.size() > 1600 && queued.size() == direct.size() && first_wrong == direct.size());
+}
+
 // A draw's whole way through the command processor as a title sends it: a few constant registers then DRAW_INDX_2,
 // 64 draws a kick, the packets decoded, the registers marked, the draw started and handed to the asynchronous
 // renderer. Every draw reaches the target; the command processor's time a draw (minimum and median of 5 passes).
@@ -1062,6 +1134,7 @@ void CpDrawPath(int here = -1, int there = -1) {
 
 int main() {
   AsyncDrawHandoff();
+  AsyncRegisterFile();
   CpDrawPath();
   // Pinned layouts, for A/Bs on a quiet machine only (in the suite, other processes on those processors make them
   // meaningless): ANY360_CP_PINNED=1.

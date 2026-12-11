@@ -2028,6 +2028,7 @@ VkPipelineLayout VulkanRenderer::PipelineLayout(uint32_t vs_textures, uint32_t v
 
 VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
   pending = false;
+  ++stats_.pipeline_lookups;
   auto it = pipelines_.find(key);
   if (it != pipelines_.end()) {
     if (!warmed_keys_.empty()) {
@@ -6738,6 +6739,7 @@ void VulkanRenderer::TexelsToRGBA8(VkFormat format, std::vector<uint32_t>& pixel
 
 void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint32_t* regs) {
   Flush();  // a frame boundary: nothing stays pending across it
+  Timer swap_timer(stats_.ns_swaps);  // the frame's end after the flush (housekeeping, the front buffer)
   // Pages written often are forgotten slowly: one the title stops writing is watched again after a while.
   if (vram_writes_ && ++hot_decay_frames_ >= 600) {
     hot_decay_frames_ = 0;
@@ -6770,7 +6772,6 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
       for (TextureMemo& memo : texture_memo_) memo.view = VK_NULL_HANDLE;
     }
   }
-  Timer swap_timer(stats_.ns_swaps);
   // The front buffer is a texture in guest memory, usually the last resolve's destination. When it is exactly that
   // (same address, k_8_8_8_8 read with the endianness it was written with, the colour components unswizzled), the
   // frame is that resolve's source surface on the GPU and nothing is read back.

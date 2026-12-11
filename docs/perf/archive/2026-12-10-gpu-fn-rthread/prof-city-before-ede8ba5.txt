@@ -1,0 +1,198 @@
+any360_bench, 20 s sampled, 254800 samples; the process used 3,16 processors on average
+
+by thread (its share of the cycles, then what it runs most):
+   31,4%  thread 28216: any360::gfx::vk::VulkanRenderer::Draw 33%; ntdll.dll!RtlReleaseSRWLockExclusive 12%; VCRUNTIME140.dll!memmove 10%
+   25,9%  thread 34572: ntdll.dll!ZwDelayExecution 77%; any360::bench::`anonymous namespace'::RenderThread 7%; ntdll.dll!RtlDelayExecution 3%
+   17,2%  thread 43768: ntdll.dll!ZwWaitForAlertByThreadId 45%; any360::bench::`anonymous namespace'::Facade 24%; any360::bench::`anonymous namespace'::WriteTexture 12%
+   11,5%  thread 19568: ntdll.dll!ZwWaitForAlertByThreadId 65%; any360::gfx::AsyncRenderer::SendRegisters 10%; any360::gfx::CommandProcessor::ExecutePacket 8%
+    4,8%  thread 39956: ntdll.dll!ZwWaitForAlertByThreadId 87%; nvoglv64.dll!vkGetInstanceProcAddr 7%; any360::gfx::vk::VulkanRenderer::MakeTextureSets 1%
+    4,8%  thread 30752: ntdll.dll!ZwWaitForAlertByThreadId 89%; nvoglv64.dll!vkGetInstanceProcAddr 6%; any360::gfx::vk::VulkanRenderer::RecordJob 1%
+    1,3%  thread 33696: ntdll.dll!ZwWaitForAlertByThreadId 95%; ntdll.dll!ZwWaitForMultipleObjects 3%; any360::gfx::vk::WriteBackTiled 1%
+    1,1%  thread 16636: ntdll.dll!ZwWaitForAlertByThreadId 94%; nvoglv64.dll!DrvPresentBuffers 3%; nvoglv64.dll!vkGetInstanceProcAddr 1%
+
+by kind of code:
+   49,1%  waits and sleeps (system calls, with what ran just before them)
+   37,1%  Any360
+   11,3%  Windows and the C++ runtime DLLs
+    1,7%  the GPU driver and Vulkan
+    0,8%  the executable's other code
+    0,0%  other DLLs
+
+by module:
+   49,1%  waits and sleeps (system calls, with what ran just before them) | ntdll.dll
+   25,9%  Any360 | Any360 graphics (gfx)
+    9,7%  Any360 | Any360 host binding
+    6,2%  Windows and the C++ runtime DLLs | ntdll.dll
+    4,7%  Windows and the C++ runtime DLLs | VCRUNTIME140.dll
+    1,7%  the GPU driver and Vulkan | nvoglv64.dll
+    1,5%  Any360 | Any360 system (sys)
+    0,8%  the executable's other code | host code of the title's port and its C++ runtime
+    0,1%  Windows and the C++ runtime DLLs | KERNEL32.DLL
+    0,1%  Windows and the C++ runtime DLLs | KERNELBASE.dll
+    0,1%  Windows and the C++ runtime DLLs | MSVCP140.dll
+    0,0%  other DLLs | no module
+    0,0%  Windows and the C++ runtime DLLs | ucrtbase.dll
+    0,0%  Windows and the C++ runtime DLLs | win32u.dll
+
+the 60 functions that cost most:
+   27,3%  ntdll.dll!ZwWaitForAlertByThreadId
+   20,2%  ntdll.dll!ZwDelayExecution
+   10,4%  any360::gfx::vk::VulkanRenderer::Draw
+    4,1%  any360::bench::`anonymous namespace'::Facade
+    3,7%  ntdll.dll!RtlReleaseSRWLockExclusive
+    3,2%  VCRUNTIME140.dll!memmove
+    2,5%  any360::gfx::vk::VulkanRenderer::MarkWritten
+    2,0%  any360::bench::`anonymous namespace'::WriteTexture
+    1,9%  any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator()
+    1,8%  any360::bench::`anonymous namespace'::RenderThread
+    1,8%  any360::gfx::vk::TextureCache::LoadLevel
+    1,5%  ntdll.dll!NtProtectVirtualMemory
+    1,5%  nvoglv64.dll!vkGetInstanceProcAddr
+    1,5%  any360::gfx::vk::TiledOffset2D
+    1,4%  VCRUNTIME140.dll!_NLG_Return2
+    1,2%  any360::gfx::AsyncRenderer::SendRegisters
+    0,9%  any360::gfx::CommandProcessor::ExecutePacket
+    0,9%  any360::gfx::vk::`anonymous namespace'::ShuffleBytes
+    0,8%  ntdll.dll!RtlDelayExecution
+    0,7%  any360::bench::City::WriteFrame
+    0,7%  any360::gfx::CommandProcessor::ExecuteType3::<lambda_4>::operator()<`lambda at F:\Any360\any360-gpufn-rthread-
+    0,5%  any360::bench::`anonymous namespace'::Draw
+    0,5%  any360::gfx::vk::TextureCache::View
+    0,5%  any360::gfx::AsyncRenderer::Execute
+    0,5%  any360::sys::Scheduler::Delay
+    0,4%  ntdll.dll!NtAlertThreadByThreadId
+    0,4%  any360::bench::`anonymous namespace'::Call
+    0,4%  any360::sys::Threads
+    0,4%  any360::gfx::AsyncRenderer::Run
+    0,3%  ntdll.dll!RtlAcquireSRWLockExclusive
+    0,3%  ntdll.dll!KiUserExceptionDispatcher
+    0,3%  any360::gfx::vk::TextureFetch::Parse
+    0,3%  ntdll.dll!NtWaitForSingleObject
+    0,3%  std::map<std::array<unsigned int,3>,VkDescriptorSetLayout_T *,std::less<std::array<unsigned int,3> >,std::allo
+    0,3%  any360::gfx::CommandProcessor::ExecuteType3
+    0,2%  any360_KeDelayExecutionThread
+    0,2%  any360::sys::Scheduler::DeliverApcs
+    0,2%  any360::gfx::CommandProcessor::Draw
+    0,2%  std::_Hash<std::_Umap_traits<unsigned long long,std::unique_ptr<any360::gfx::Shader,std::default_delete<any360
+    0,2%  any360::gfx::AsyncRenderer::Reserve
+    0,2%  any360::gfx::vk::VulkanRenderer::UseViews
+    0,2%  any360::gfx::vk::VulkanRenderer::GrowDrawn
+    0,2%  `anonymous namespace'::_Mismatching::_Mismatch_impl<unsigned int>
+    0,2%  any360::sys::Scheduler::ZeroDelay
+    0,1%  any360::gfx::vk::VulkanRenderer::LandMemExports
+    0,1%  any360::gfx::vk::VulkanRenderer::AliasesNewer
+    0,1%  ntdll.dll!RtlSleepConditionVariableSRW
+    0,1%  any360::gfx::vk::VulkanRenderer::MakeTextureSets
+    0,1%  any360::gfx::vk::VulkanRenderer::RecordJob
+    0,1%  KERNEL32.DLL!GetCurrentThreadId
+    0,1%  any360::gfx::AsyncRenderer::Draw
+    0,1%  KERNELBASE.dll!SwitchToThread
+    0,1%  std::vector<any360::gfx::vk::VulkanRenderer::MemExport,std::allocator<any360::gfx::vk::VulkanRenderer::MemExpo
+    0,1%  memcpy
+    0,1%  any360::gfx::vk::VulkanRenderer::TextureSetLayout
+    0,1%  nvoglv64.dll!DrvPresentBuffers
+    0,1%  any360::gfx::AsyncRenderer::Stable
+    0,1%  any360::gfx::vk::VulkanRenderer::MemExportRanges
+    0,1%  any360::gfx::AsyncRenderer::Publish
+    0,1%  nvoglv64.dll!nvoglv64.dll
+
+time spent in DLLs (waits and sleeps among them), by the function of the executable that called them:
+   20,8%  any360::sys::Scheduler::Delay
+    9,2%  any360::sys::WaitWord
+    8,9%  any360::gfx::vk::VulkanRenderer::RecordLoop
+    7,4%  std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360-gpufn-rthread-base\layer\gfx\src\command_processor
+    5,2%  any360::gfx::vk::VulkanRenderer::Draw
+    2,3%  any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator()
+    1,4%  any360::bench::GuestSpace::OnFault
+    1,0%  any360::gfx::vk::VulkanRenderer::SubmitLoop
+    0,5%  any360::gfx::vk::VulkanRenderer::RecordJob
+    0,5%  any360::gfx::vk::VulkanRenderer::DispatchChunk
+    0,4%  any360::gfx::vk::VulkanRenderer::LandMemExports
+    0,3%  any360::bench::`anonymous namespace'::WriteTexture
+    0,2%  any360::gfx::vk::VulkanRenderer::TextureSetLayout
+    0,2%  any360::gfx::vk::VulkanRenderer::Flush
+    0,2%  any360::gfx::vk::VulkanRenderer::ResolveOnGpu
+
+by source line, the functions matching 'VulkanRenderer::Draw|LandMemExports|AsyncRenderer' (their own code):
+    0,7%  renderer.cpp:2765  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,6%  async_renderer.cpp:104  (any360::gfx::AsyncRenderer::SendRegisters)
+    0,6%  renderer.cpp:3021  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,5%  renderer.cpp:3525  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,4%  renderer.cpp:2672  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,4%  async_renderer.cpp:109  (any360::gfx::AsyncRenderer::SendRegisters)
+    0,4%  renderer.cpp:3526  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,3%  renderer.cpp:3529  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,3%  renderer.cpp:3363  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,3%  renderer.cpp:2748  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,3%  renderer.cpp:2427  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,3%  renderer.cpp:3170  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,3%  renderer.cpp:2429  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  renderer.cpp:2555  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  renderer.cpp:3280  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  renderer.cpp:3030  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,2%  renderer.cpp:2738  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  async_renderer.cpp:246  (any360::gfx::AsyncRenderer::Run)
+    0,2%  renderer.cpp:3042  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,2%  renderer.cpp:2568  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  renderer.cpp:3187  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,2%  renderer.cpp:3028  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,2%  renderer.cpp:2820  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  renderer.cpp:3226  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  renderer.cpp:2426  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2984  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  async_renderer.cpp:258  (any360::gfx::AsyncRenderer::Execute)
+    0,1%  renderer.cpp:3036  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,1%  renderer.cpp:3185  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,1%  renderer.cpp:3180  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,1%  renderer.cpp:2655  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2983  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3163  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2647  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3007  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2551  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3442  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3374  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3162  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2659  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3132  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3367  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  async_renderer.cpp:257  (any360::gfx::AsyncRenderer::Execute)
+    0,1%  async_renderer.cpp:247  (any360::gfx::AsyncRenderer::Run)
+    0,1%  renderer.cpp:2814  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3381  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2559  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2710  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3088  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3044  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,1%  renderer.cpp:3520  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2712  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  async_renderer.cpp:65  (any360::gfx::AsyncRenderer::Reserve)
+    0,1%  renderer.cpp:3011  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3084  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3240  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3010  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3379  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:2758  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  async_renderer.cpp:279  (any360::gfx::AsyncRenderer::Execute)
+
+by source line, the time those functions' calls spent in DLLs (the driver, waits):
+    3,7%  renderer.cpp:3240  (any360::gfx::vk::VulkanRenderer::Draw)
+    1,9%  renderer.cpp:3030  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,5%  renderer.cpp:3520  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,4%  renderer.cpp:6480  (any360::gfx::vk::VulkanRenderer::LandMemExports)
+    0,3%  renderer.cpp:3220  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,3%  renderer.cpp:3036  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,2%  renderer.cpp:2717  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  renderer.cpp:2818  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,2%  renderer.cpp:3180  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,1%  renderer.cpp:3383  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  async_renderer.cpp:134  (any360::gfx::AsyncRenderer::SendRegisters)
+    0,1%  renderer.cpp:3049  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,1%  renderer.cpp:3289  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,0%  renderer.cpp:3040  (any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator())
+    0,0%  renderer.cpp:3424  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,0%  renderer.cpp:3297  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,0%  async_renderer.cpp:142  (any360::gfx::AsyncRenderer::Stable)
+    0,0%  renderer.cpp:3529  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,0%  renderer.cpp:3367  (any360::gfx::vk::VulkanRenderer::Draw)
+    0,0%  async_renderer.cpp:214  (any360::gfx::AsyncRenderer::GammaRamp)

@@ -11,6 +11,21 @@ add_executable(gfx_cp_tests tests/gfx_cp_tests.cpp)
 target_link_libraries(gfx_cp_tests PRIVATE any360_gfx)
 target_compile_options(gfx_cp_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_cp_tests COMMAND gfx_cp_tests)
+# The hand-off to the renderer's thread against its floors (docs/perf/gpu-functions.md rows #3 and #8; not a test:
+# gfx_rthread_bench [producer_cpu worker_cpu]).
+if(WIN32)
+    add_executable(gfx_rthread_bench tests/gfx_rthread_bench.cpp)
+    target_link_libraries(gfx_rthread_bench PRIVATE any360_gfx)
+    target_compile_options(gfx_rthread_bench PRIVATE -Wall -Wextra)
+endif()
+
+# The hot packet handlers against a model of what each draw sees, captures' digests (ANY360_CP_CAPTURES), their
+# micro-benches (--bench) and a capture's packets by opcode (--profile).
+add_executable(gfx_cp_packet_tests tests/gfx_cp_packet_tests.cpp)
+target_link_libraries(gfx_cp_packet_tests PRIVATE any360_gfx)
+target_compile_options(gfx_cp_packet_tests PRIVATE -Wall -Wextra)
+target_compile_definitions(gfx_cp_packet_tests PRIVATE $<$<BOOL:${WIN32}>:_CRT_SECURE_NO_WARNINGS>)
+add_test(NAME gfx_cp_packet_tests COMMAND gfx_cp_packet_tests)
 
 # The hot packet handlers against a model of what each draw sees, captures' digests (ANY360_CP_CAPTURES), their
 # micro-benches (--bench) and a capture's packets by opcode (--profile).
@@ -25,6 +40,12 @@ add_executable(gfx_flat_key_map_tests tests/gfx_flat_key_map_tests.cpp)
 target_link_libraries(gfx_flat_key_map_tests PRIVATE any360_gfx)
 target_compile_options(gfx_flat_key_map_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_flat_key_map_tests COMMAND gfx_flat_key_map_tests)
+
+# The renderer maps' hash (bytes_hash.h): checks; --bench times the pipeline lookup's parts (gpu-functions row #11).
+add_executable(gfx_bytes_hash_tests tests/gfx_bytes_hash_tests.cpp)
+target_link_libraries(gfx_bytes_hash_tests PRIVATE any360_gfx)
+target_compile_options(gfx_bytes_hash_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_bytes_hash_tests COMMAND gfx_bytes_hash_tests)
 
 # Texture patches (texture_patches.h): the registry, the composed host image and its mips against reference models;
 # --bench times a 4x glyph page.
