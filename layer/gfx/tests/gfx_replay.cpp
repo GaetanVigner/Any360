@@ -867,6 +867,10 @@ int main(int argc, char** argv) {
     for (const auto& [why, count] : renderer.texture_cache()->source_misses()) {
       std::printf("gfx_replay: texture over a GPU resolve, not using it: %s x%u\n", why.c_str(), count);
     }
+    for (const auto& [why, entry] : renderer.texture_cache()->source_copies()) {
+      std::printf("gfx_replay: copied out of a GPU resolve, not sampled in place: %s x%u (%.1f Mtexels)\n", why.c_str(),
+                  entry.first, entry.second / 1e6);
+    }
   }
   if (!renderer.failures().empty()) {
     std::vector<std::pair<uint32_t, std::string>> reasons;
