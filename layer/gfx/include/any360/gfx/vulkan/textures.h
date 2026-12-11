@@ -259,6 +259,8 @@ class TextureCache {
   uint64_t cpu_dropped_sources() const { return cpu_dropped_sources_; }
   // For diagnostics: textures over a GPU source that could not use it, by reason.
   std::map<std::string, uint32_t>& source_misses() { return source_misses_; }
+  // For diagnostics: copies out of a GPU source that were not sampled in place instead, by reason (and texels).
+  std::map<std::string, std::pair<uint32_t, uint64_t>>& source_copies() { return source_copies_; }
 
  private:
   // A level's blocks in host order, slice after slice (level 0: the base).
@@ -369,6 +371,7 @@ class TextureCache {
   std::function<void(uint32_t, uint32_t)> before_read_;
   uint32_t gpu_copies_ = 0;
   std::map<std::string, uint32_t> source_misses_;
+  std::map<std::string, std::pair<uint32_t, uint64_t>> source_copies_;
 };
 
 }  // namespace any360::gfx::vk

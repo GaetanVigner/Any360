@@ -1004,6 +1004,10 @@ int main(int argc, char** argv) {
       std::printf(" %08X fmt %u %ux%u x%u;", k[0], k[1], k[2], k[3], uploaded[i].first);
     }
     std::printf("\n");
+    for (const auto& [why, entry] : renderer.texture_cache()->source_copies()) {
+      std::printf("gfx_replay: copied out of a GPU resolve, not sampled in place: %s x%u (%.1f Mtexels)\n", why.c_str(),
+                  entry.first, entry.second / 1e6);
+    }
   }
   if (!renderer.failures().empty()) {
     std::vector<std::pair<uint32_t, std::string>> reasons;

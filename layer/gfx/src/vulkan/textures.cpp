@@ -1504,6 +1504,23 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   if (source) {
     if (slot->gpu_generation != source_generation) {
       Image& image = slot->image;
+      if (Diagnosing()) {
+        // For diagnostics: why this copy was not a view of the source's image.
+        const GpuSource& s = *sources[0];
+        char why[240];
+        const char* kind = sources.size() > 1 ? (band_rows.empty() ? "stacked" : "banded") : partial ? "partial"
+                           : (source_rows.size() == 1 && source_rows[0]) ? "below another"
+                           : !source_view_ ? "no view callback"
+                           : (s.width != t.width * scale || s.height != t.height * scale) ? "size"
+                           : (is_signed && info->signed_format != info->format) ? "signed"
+                           : s.format != info->format ? "format" : "view refused";
+        std::snprintf(why, sizeof(why), "%s: fmt %u (vk %u) %ux%u depth %u from %s source vk %u %ux%u scale %u, %zu sources",
+                      kind, t.format, uint32_t(info->format), t.width, t.height, t.depth, s.depth ? "depth" : "colour",
+                      uint32_t(s.format), s.width, s.height, s.scale, sources.size());
+        auto& entry = source_copies_[why];
+        ++entry.first;
+        entry.second += uint64_t(t.width) * t.height * t.depth * scale * scale;
+      }
       if (source_for_copy_) {
         for (const GpuSource* s : sources) source_for_copy_(*s);
       }
