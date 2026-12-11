@@ -86,35 +86,41 @@ ANY360_SSSE3 inline void UntileGroup(const uint8_t* source, uint8_t* out, __m128
   }
 }
 
-template <bool kWide>
+// A tiled row's whole groups, a tile row at a time; returns the blocks done (the caller does the rest block by block).
+// The tile bases step: T(32 (m + P), y) = T(32 m, y) + P << (bpb_log2 + 10), P = 4 tiles of 1-byte blocks, 2 of 2-byte, 1
+// above (the macro tile index's low bits land in the offset's bank bits below 4 bytes a block); one TiledOffset2D for
+// each of the row's first P tiles only.
+template <bool kWide, uint32_t kGroups>
 ANY360_SSSE3 uint32_t UntileRowT(const uint8_t* physical, uint32_t mirror_bytes, uint32_t slice_address, uint32_t ty,
                                  uint32_t px, uint32_t bw, uint32_t pitch, uint32_t bpb_log2, const TilePattern& tp,
                                  __m128i mask, uint8_t* row) {
-  const uint32_t bpb = 1u << bpb_log2, group = tp.group, groups = tp.groups, group_bytes = group * bpb;
+  constexpr uint32_t group = 32 / kGroups;
+  const uint32_t bpb = 1u << bpb_log2, group_bytes = group * bpb;
   if (px % group) return 0;
   const uint32_t* pattern = tp.offsets[ty & 31];
   const uint32_t pattern_max = tp.max[ty & 31];
-  const bool linear_tiles = bpb_log2 >= 2;
-  const uint32_t tile_step = linear_tiles ? 1u << (bpb_log2 + 10) : 0;
+  const uint32_t period_mask = bpb_log2 >= 2 ? 0 : (4u >> bpb_log2) - 1, tile_step = 1u << (bpb_log2 + 10);
+  uint32_t ring[4], ring_mx[4] = {UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX};
   uint32_t x = 0;
-  uint32_t tile = 0, tile_mx = UINT32_MAX;
   while (x + group <= bw) {
-    const uint32_t tx = x + px, mx = tx >> 5;
-    if (linear_tiles && tile_mx != UINT32_MAX) {
-      tile += (mx - tile_mx) * tile_step;
+    const uint32_t tx = x + px, mx = tx >> 5, slot = mx & period_mask;
+    uint32_t tile;
+    if (ring_mx[slot] != UINT32_MAX) {
+      tile = ring[slot] + (mx - ring_mx[slot]) * tile_step;
     } else {
       tile = slice_address + uint32_t(TiledOffset2D(int32_t(tx & ~31u), int32_t(ty), pitch, bpb_log2)) - pattern[0];
     }
-    tile_mx = mx;
+    ring[slot] = tile, ring_mx[slot] = mx;
     uint32_t g = (tx & 31) / group;
     if (g == 0 && x + 32 <= bw && uint64_t(tile) + pattern_max + 16 <= mirror_bytes && tile + pattern_max >= tile) {
       // The whole tile row: no checks.
       uint8_t* out = row + size_t(x) * bpb;
-      for (uint32_t k = 0; k < groups; ++k) UntileGroup<kWide>(physical + uint32_t(tile + pattern[k]), out + k * group_bytes, mask);
+#pragma clang loop unroll(full)
+      for (uint32_t k = 0; k < kGroups; ++k) UntileGroup<kWide>(physical + uint32_t(tile + pattern[k]), out + k * group_bytes, mask);
       x += 32;
       continue;
     }
-    for (; g < groups && x + group <= bw; ++g, x += group) {
+    for (; g < kGroups && x + group <= bw; ++g, x += group) {
       const uint32_t address = tile + pattern[g];
       if (uint64_t(address) + 16 > mirror_bytes) return x;
       UntileGroup<kWide>(physical + address, row + size_t(x) * bpb, mask);
@@ -125,9 +131,13 @@ ANY360_SSSE3 uint32_t UntileRowT(const uint8_t* physical, uint32_t mirror_bytes,
 
 uint32_t UntileRow(const uint8_t* physical, uint32_t mirror_bytes, uint32_t slice_address, uint32_t ty, uint32_t px,
                    uint32_t bw, uint32_t pitch, uint32_t bpb_log2, const TilePattern& tp, __m128i mask, uint8_t* row) {
-  return tp.group * (1u << bpb_log2) == 16
-             ? UntileRowT<true>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, bpb_log2, tp, mask, row)
-             : UntileRowT<false>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, bpb_log2, tp, mask, row);
+  switch (bpb_log2) {
+    case 0: return UntileRowT<false, 4>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, 0, tp, mask, row);
+    case 1: return UntileRowT<true, 4>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, 1, tp, mask, row);
+    case 2: return UntileRowT<true, 8>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, 2, tp, mask, row);
+    case 3: return UntileRowT<true, 16>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, 3, tp, mask, row);
+    default: return UntileRowT<true, 32>(physical, mirror_bytes, slice_address, ty, px, bw, pitch, 4, tp, mask, row);
+  }
 }
 
 // A linear row's whole 16-byte steps into host order (the rows path of LoadLevel); returns the bytes done.
