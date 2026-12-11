@@ -1675,15 +1675,15 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
       // into it from now on (one at a single row and layer here; a source two slices read is left copying).
       const uint64_t seq = ++slot->fused_seq;
       for (const auto& [base, mark] : placed) {
-        if (twice) {
-          fused_.erase(base);
-          continue;
-        }
+        std::vector<Fused>& entries = fused_[base];
+        std::erase_if(entries, [&](const Fused& e) { return e.key == key; });
+        if (twice) continue;
         Texture::FusedMark& held = slot->fused_written[base] = mark;
         held.seq = seq;
         const GpuSource* s = nullptr;
         for (const GpuSource* c : sources) s = c->base == base ? c : s;
-        fused_[base] = Fused{key, mark.y, mark.layer, s->pitch, mark.generation, s->image};
+        if (entries.size() >= kFusedTargets) entries.erase(entries.begin());  // the longest learned gives way
+        entries.push_back(Fused{key, mark.y, mark.layer, s->pitch, mark.generation, s->image});
       }
       slot->gpu_generation = source_generation;
       slot->content_hash = 0;  // read from memory again once the source is gone
@@ -2076,10 +2076,23 @@ bool TextureCache::CompressedOver(uint32_t begin, uint32_t end, uint32_t& base, 
   return found;
 }
 
-bool TextureCache::FusedDepthTarget(uint32_t base, uint32_t pitch, FusedTarget& target) {
+void TextureCache::FusedDepthTargets(uint32_t base, uint32_t pitch, std::vector<FusedTarget>& targets) {
+  targets.clear();
   const auto it = fused_.find(base);
-  if (it == fused_.end()) return false;
-  Fused& entry = it->second;
+  if (it == fused_.end()) return;
+  for (size_t i = 0; i < it->second.size();) {
+    FusedTarget target;
+    if (FusedDepthTarget(base, pitch, it->second[i], target)) {
+      targets.push_back(target);
+      ++i;
+    } else {
+      it->second.erase(it->second.begin() + i);  // copies again until it is learned anew
+    }
+  }
+  if (it->second.empty()) fused_.erase(it);
+}
+
+bool TextureCache::FusedDepthTarget(uint32_t base, uint32_t pitch, Fused& entry, FusedTarget& target) {
   const auto slot = textures_.find(entry.key);
   const auto source = gpu_sources_.find(base);
   // Only into a texture holding resolves (gpu_generation: not one loaded from memory since), each of the source's
@@ -2096,8 +2109,7 @@ bool TextureCache::FusedDepthTarget(uint32_t base, uint32_t pitch, FusedTarget& 
                         : source->second.written != entry.generation ? "source written elsewhere" : "texture image";
       ++source_copies_[std::string("fused depth target refused: ") + why].first;
     }
-    fused_.erase(it);  // the texture is gone (evicted) or another one now: copies again until it is learned anew
-    return false;
+    return false;  // the texture is gone (evicted) or another one now
   }
   Texture& texture = *slot->second;
   // A storage view of the layer, kept with the texture's other views (bit 20: not a swizzle's).
@@ -2125,14 +2137,21 @@ void TextureCache::FusedDepthWritten(uint32_t base, uint64_t generation, int32_t
                                      uint32_t height, uint32_t source_width, uint32_t source_height) {
   const auto it = fused_.find(base);
   if (it == fused_.end()) return;
-  Fused& entry = it->second;
-  const auto slot = textures_.find(entry.key);
   const auto source = gpu_sources_.find(base);
-  if (slot == textures_.end() || !slot->second || source == gpu_sources_.end() || source->second.image != entry.image) {
-    fused_.erase(it);
-    return;
-  }
-  Texture& texture = *slot->second;
+  std::erase_if(it->second, [&](Fused& entry) {
+    const auto slot = textures_.find(entry.key);
+    if (slot == textures_.end() || !slot->second || source == gpu_sources_.end() || source->second.image != entry.image) {
+      return true;
+    }
+    FusedWritten(entry, *slot->second, base, generation, x0, y0, width, height, source_width, source_height);
+    return false;
+  });
+  if (it->second.empty()) fused_.erase(it);
+}
+
+void TextureCache::FusedWritten(Fused& entry, Texture& texture, uint32_t base, uint64_t generation, int32_t x0,
+                                int32_t y0, uint32_t width, uint32_t height, uint32_t source_width,
+                                uint32_t source_height) {
   const uint64_t seq = ++texture.fused_seq;
   // All of the source stored (as much of it as the texture holds): the texture holds it now. Part of it: only if the
   // texture held the rest, its last generation at this place, no other source's texels taken since.

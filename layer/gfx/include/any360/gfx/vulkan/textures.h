@@ -226,11 +226,11 @@ class TextureCache {
     const auto it = gpu_sources_.find(base);
     return it == gpu_sources_.end() ? nullptr : &it->second;
   }
-  // A depth resolve stored a second time straight into the texture that samples it among other resolves (bands one
-  // under the other, stacked slices), so the texture needs no copy out of them: that texture's image, a storage
+  // A depth resolve stored a second time straight into each texture that samples it among other resolves (bands one
+  // under the other, stacked slices), so those textures need no copy out of them: each texture's image, a storage
   // view of its layer, and where the resolve's texel (0, 0) lands in it (texels outside [0, width) x [0, height) are
-  // not stored). Learned from the copies such a texture made (the first sampling copies). False: none; the image is
-  // in SHADER_READ_ONLY_OPTIMAL and to be left so.
+  // not stored). Learned from the copies such a texture made (the first sampling copies), at most kFusedTargets a
+  // resolve. The images are in SHADER_READ_ONLY_OPTIMAL and to be left so.
   struct FusedTarget {
     VkImage image = VK_NULL_HANDLE;
     VkImageView view = VK_NULL_HANDLE;
@@ -238,8 +238,9 @@ class TextureCache {
     int32_t x = 0, y = 0;
     uint32_t width = 0, height = 0;
   };
-  bool FusedDepthTarget(uint32_t base, uint32_t pitch, FusedTarget& target);
-  // After the resolve at `base` was stored into its FusedDepthTarget: the generation SetGpuSource gave it, and the
+  static constexpr size_t kFusedTargets = 4;
+  void FusedDepthTargets(uint32_t base, uint32_t pitch, std::vector<FusedTarget>& targets);
+  // After the resolve at `base` was stored into its FusedDepthTargets: the generation SetGpuSource gave it, and the
   // rectangle it covered in its source (all of the source: the texture holds it whatever it held before).
   void FusedDepthWritten(uint32_t base, uint64_t generation, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
                          uint32_t source_width, uint32_t source_height);
@@ -415,7 +416,10 @@ class TextureCache {
     uint64_t generation = 0;
     VkImage image = VK_NULL_HANDLE;
   };
-  std::map<uint32_t, Fused> fused_;
+  std::map<uint32_t, std::vector<Fused>> fused_;
+  bool FusedDepthTarget(uint32_t base, uint32_t pitch, Fused& entry, FusedTarget& target);
+  void FusedWritten(Fused& entry, Texture& texture, uint32_t base, uint64_t generation, int32_t x0, int32_t y0,
+                    uint32_t width, uint32_t height, uint32_t source_width, uint32_t source_height);
   uint32_t fused_skips_ = 0;
   bool fused_off_ = false;  // ANY360_NO_FUSED_DEPTH=1: every such texture copies (the A/B and image checks)
 };

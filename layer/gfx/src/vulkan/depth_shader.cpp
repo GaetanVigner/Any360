@@ -17,9 +17,12 @@
 // Fused (a texture sampled from this resolve's rows): a second image the same texels are stored into at `dest2`,
 // those within [0, limit2) only (the texture's own image, at the rows and layer the resolve lands on in it):
 //
-//   layout(set = 0, binding = 2, r32f) writeonly uniform image2D dest2;  // + ivec2 dest2; ivec2 limit2; in Region
+//   layout(set = 0, binding = 2, r32f) writeonly uniform image2D dest2;  // + ivec2 dest2, limit2, limit; in Region
 //       ivec2 q = dest2 + ivec2(p);
 //       if (all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, limit2))) imageStore(dest2, q, vec4(d));
+//
+// with the store into `dest` clipped to [0, limit) the same way: a further texture sampling the resolve takes a
+// dispatch of its own with that texture as `dest` (and `limit2` 0).
 #include <cstdint>
 #include <vector>
 
@@ -58,7 +61,7 @@ std::vector<uint32_t> BuildDepthCopyShader(bool fused) {
     b.addDecoration(dest2, spv::DecorationNonReadable);
   }
   std::vector<spv::Id> members = {t_ivec2, t_ivec2, t_uvec2, t_ivec2};
-  if (fused) members.insert(members.end(), {t_ivec2, t_ivec2});
+  if (fused) members.insert(members.end(), {t_ivec2, t_ivec2, t_ivec2});
   const spv::Id t_region = b.makeStructType(members, "Region");
   for (unsigned i = 0; i < members.size(); ++i) b.addMemberDecoration(t_region, i, spv::DecorationOffset, int(8 * i));
   b.addDecoration(t_region, spv::DecorationBlock);
@@ -91,10 +94,8 @@ std::vector<uint32_t> BuildDepthCopyShader(bool fused) {
     const spv::Id d = b.createCompositeExtract(texel, t_float, 0);
     const spv::Id value = b.createCompositeConstruct(t_vec4, {d, d, d, d});
     const spv::Id at = b.createBinOp(spv::OpIAdd, t_ivec2, member(1), p_int);
-    b.createNoResultOp(spv::OpImageWrite, {b.createLoad(dest, spv::NoPrecision), at, value});
-    if (fused) {
-      const spv::Id q = b.createBinOp(spv::OpIAdd, t_ivec2, member(4), p_int);
-      const spv::Id limit = member(5);
+    // The store at `q` into `image` when within [0, limit).
+    auto clipped = [&](spv::Id image, spv::Id q, spv::Id limit) {
       const spv::Id zero = b.makeIntConstant(0);
       const spv::Id qx = b.createCompositeExtract(q, t_int, 0), qy = b.createCompositeExtract(q, t_int, 1);
       const spv::Id within = b.createBinOp(
@@ -105,8 +106,14 @@ std::vector<uint32_t> BuildDepthCopyShader(bool fused) {
                         b.createBinOp(spv::OpSLessThan, t_bool, qx, b.createCompositeExtract(limit, t_int, 0)),
                         b.createBinOp(spv::OpSLessThan, t_bool, qy, b.createCompositeExtract(limit, t_int, 1))));
       spv::Builder::If if_within(within, spv::SelectionControlMaskNone, b);
-      b.createNoResultOp(spv::OpImageWrite, {b.createLoad(dest2, spv::NoPrecision), q, value});
+      b.createNoResultOp(spv::OpImageWrite, {b.createLoad(image, spv::NoPrecision), q, value});
       if_within.makeEndIf();
+    };
+    if (fused) {
+      clipped(dest, at, member(6));
+      clipped(dest2, b.createBinOp(spv::OpIAdd, t_ivec2, member(4), p_int), member(5));
+    } else {
+      b.createNoResultOp(spv::OpImageWrite, {b.createLoad(dest, spv::NoPrecision), at, value});
     }
   }
   if_inside.makeEndIf();

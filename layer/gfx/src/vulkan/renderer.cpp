@@ -7577,7 +7577,7 @@ bool VulkanRenderer::DepthPass() {
     if (f.vkCreateDescriptorSetLayout(d, &fused_layout_info, nullptr, &depth_fused_layout_) != VK_SUCCESS) {
       return Fail("fused depth copy set layout");
     }
-    const VkPushConstantRange fused_push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 48};
+    const VkPushConstantRange fused_push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 56};
     VkPipelineLayoutCreateInfo fused_pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     fused_pipeline_layout_info.setLayoutCount = 1;
     fused_pipeline_layout_info.pSetLayouts = &depth_fused_layout_;
@@ -7682,20 +7682,26 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   }
   // A texture that samples this destination among other resolves (TextureCache::FusedDepthTarget), at the guest
   // resolution: the texels stored into its image too, which then needs no copy out of this one.
-  TextureCache::FusedTarget fused{};
-  const bool fuse = textures_ && s == 1 && textures_->FusedDepthTarget(dest_base, pitch, fused);
-  if (depth_sets_ >= kDepthSets) Flush();  // resets the pool
-  VkDescriptorSet set = VK_NULL_HANDLE;
-  VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-  alloc.descriptorPool = batch().depth_pool;
-  alloc.descriptorSetCount = 1;
-  alloc.pSetLayouts = fuse ? &depth_fused_layout_ : &depth_layout_;
-  if (f.vkAllocateDescriptorSets(d, &alloc, &set) != VK_SUCCESS) return Fail("depth resolve set");
-  ++depth_sets_;
+  std::vector<TextureCache::FusedTarget>& fused = fused_targets_;
+  fused.clear();
+  if (textures_ && s == 1) textures_->FusedDepthTargets(dest_base, pitch, fused);
+  const bool fuse = !fused.empty();
+  // One set a dispatch: the resolve's (with the first texture), one more a further texture.
+  if (depth_sets_ + std::max<size_t>(fused.size(), 1) > kDepthSets) Flush();  // resets the pool
+  VkDescriptorSet sets[1 + TextureCache::kFusedTargets] = {};
+  for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
+    VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+    alloc.descriptorPool = batch().depth_pool;
+    alloc.descriptorSetCount = 1;
+    alloc.pSetLayouts = fuse ? &depth_fused_layout_ : &depth_layout_;
+    if (f.vkAllocateDescriptorSets(d, &alloc, &sets[i]) != VK_SUCCESS) return Fail("depth resolve set");
+    ++depth_sets_;
+  }
+  const VkDescriptorSet set = sets[0];
   const VkDescriptorImageInfo source{VK_NULL_HANDLE, from_views ? surface.views_depth[layer] : surface.depth_view,
                                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
   const VkDescriptorImageInfo dest{VK_NULL_HANDLE, r.image.view, VK_IMAGE_LAYOUT_GENERAL};
-  const VkDescriptorImageInfo dest2{VK_NULL_HANDLE, fused.view, VK_IMAGE_LAYOUT_GENERAL};
+  const VkDescriptorImageInfo dest2{VK_NULL_HANDLE, fuse ? fused[0].view : VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL};
   VkWriteDescriptorSet writes[3] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET},
                                     {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
   writes[0].dstSet = writes[1].dstSet = writes[2].dstSet = set;
@@ -7707,6 +7713,12 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   writes[1].pImageInfo = &dest;
   writes[2].pImageInfo = &dest2;
   f.vkUpdateDescriptorSets(d, fuse ? 3 : 2, writes, 0, nullptr);
+  for (size_t i = 1; i < fused.size(); ++i) {  // a further texture: it as both stores' image (limit2 0: one store)
+    const VkDescriptorImageInfo further{VK_NULL_HANDLE, fused[i].view, VK_IMAGE_LAYOUT_GENERAL};
+    writes[0].dstSet = writes[1].dstSet = writes[2].dstSet = sets[i];
+    writes[1].pImageInfo = writes[2].pImageInfo = &further;
+    f.vkUpdateDescriptorSets(d, 3, writes, 0, nullptr);
+  }
 
   // After the draws in the batch. The sample's position in its pixel: bit 0 down, bit 1 right.
   EndRendering();
@@ -7727,16 +7739,19 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   // The texture's layer: after the draws that sampled it, stored into, then sampled again by the draws after.
   auto fused_barrier = [&](VkImageLayout from, VkImageLayout to, VkPipelineStageFlags2 src_stage, VkAccessFlags2 src,
                            VkPipelineStageFlags2 dst_stage, VkAccessFlags2 dst) {
-    VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
-    barrier.srcStageMask = src_stage, barrier.srcAccessMask = src;
-    barrier.dstStageMask = dst_stage, barrier.dstAccessMask = dst;
-    barrier.oldLayout = from, barrier.newLayout = to;
-    barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.image = fused.image;
-    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, fused.layer, 1};
+    VkImageMemoryBarrier2 barriers[TextureCache::kFusedTargets];
+    for (size_t i = 0; i < fused.size(); ++i) {
+      VkImageMemoryBarrier2& barrier = barriers[i] = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+      barrier.srcStageMask = src_stage, barrier.srcAccessMask = src;
+      barrier.dstStageMask = dst_stage, barrier.dstAccessMask = dst;
+      barrier.oldLayout = from, barrier.newLayout = to;
+      barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+      barrier.image = fused[i].image;
+      barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, fused[i].layer, 1};
+    }
     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
-    dependency.imageMemoryBarrierCount = 1;
-    dependency.pImageMemoryBarriers = &barrier;
+    dependency.imageMemoryBarrierCount = uint32_t(fused.size());
+    dependency.pImageMemoryBarriers = barriers;
     f.vkCmdPipelineBarrier2(cb, &dependency);
   };
   if (fuse) {
@@ -7755,11 +7770,25 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
                              from_views ? y0 * sc : y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0) + centre,
                              x0 * rs, y0 * rs, int32_t(width) * rs, int32_t(height) * rs,
                              rs > 1 || from_views ? 1 : int32_t(sample_x), rs > 1 || from_views ? 1 : int32_t(sample_y)};
-  // Fused: where the resolve's texel (x0, y0) lands in the texture, and the texture's size.
-  const int32_t fused_region[4] = {x0 + fused.x, y0 + fused.y, int32_t(fused.width), int32_t(fused.height)};
   f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
-  if (fuse) f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, sizeof(region), sizeof(fused_region), fused_region);
-  f.vkCmdDispatch(cb, (width * s + 7) / 8, (height * s + 7) / 8, 1);
+  for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
+    if (fuse) {
+      // Where the resolve's texel (x0, y0) lands in the texture and the texture's size, then the first store's
+      // bounds: the resolve's image (the first dispatch), else this texture again with the second store off.
+      const TextureCache::FusedTarget& t = fused[i];
+      const int32_t at[2] = {x0 + t.x, y0 + t.y};
+      const int32_t fused_region[6] = {at[0], at[1], i ? 0 : int32_t(t.width), i ? 0 : int32_t(t.height),
+                                       i ? int32_t(t.width) : int32_t(r.image.width),
+                                       i ? int32_t(t.height) : int32_t(r.image.height)};
+      if (i) {
+        const int32_t dest_at[2] = {at[0], at[1]};
+        f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &sets[i], 0, nullptr);
+        f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 8, sizeof(dest_at), dest_at);
+      }
+      f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, sizeof(region), sizeof(fused_region), fused_region);
+    }
+    f.vkCmdDispatch(cb, (width * s + 7) / 8, (height * s + 7) / 8, 1);
+  }
   if (fuse) {
     fused_barrier(VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
