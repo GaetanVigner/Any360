@@ -13,6 +13,13 @@
 //       imageStore(dest, dest + ivec2(p), vec4(d));
 //     }
 //   }
+//
+// Fused (a texture sampled from this resolve's rows): a second image the same texels are stored into at `dest2`,
+// those within [0, limit2) only (the texture's own image, at the rows and layer the resolve lands on in it):
+//
+//   layout(set = 0, binding = 2, r32f) writeonly uniform image2D dest2;  // + ivec2 dest2; ivec2 limit2; in Region
+//       ivec2 q = dest2 + ivec2(p);
+//       if (all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, limit2))) imageStore(dest2, q, vec4(d));
 #include <cstdint>
 #include <vector>
 
@@ -20,7 +27,7 @@
 
 namespace any360::gfx::vk {
 
-std::vector<uint32_t> BuildDepthCopyShader() {
+std::vector<uint32_t> BuildDepthCopyShader(bool fused) {
   spv::SpvBuildLogger logger;
   spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
   b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
@@ -43,8 +50,17 @@ std::vector<uint32_t> BuildDepthCopyShader() {
   b.addDecoration(dest, spv::DecorationDescriptorSet, 0);
   b.addDecoration(dest, spv::DecorationBinding, 1);
   b.addDecoration(dest, spv::DecorationNonReadable);
-  const spv::Id t_region = b.makeStructType({t_ivec2, t_ivec2, t_uvec2, t_ivec2}, "Region");
-  for (unsigned i = 0; i < 4; ++i) b.addMemberDecoration(t_region, i, spv::DecorationOffset, int(8 * i));
+  spv::Id dest2 = 0;
+  if (fused) {
+    dest2 = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_dest, "dest2");
+    b.addDecoration(dest2, spv::DecorationDescriptorSet, 0);
+    b.addDecoration(dest2, spv::DecorationBinding, 2);
+    b.addDecoration(dest2, spv::DecorationNonReadable);
+  }
+  std::vector<spv::Id> members = {t_ivec2, t_ivec2, t_uvec2, t_ivec2};
+  if (fused) members.insert(members.end(), {t_ivec2, t_ivec2});
+  const spv::Id t_region = b.makeStructType(members, "Region");
+  for (unsigned i = 0; i < members.size(); ++i) b.addMemberDecoration(t_region, i, spv::DecorationOffset, int(8 * i));
   b.addDecoration(t_region, spv::DecorationBlock);
   const spv::Id region = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_region, "region");
 
@@ -76,6 +92,22 @@ std::vector<uint32_t> BuildDepthCopyShader() {
     const spv::Id value = b.createCompositeConstruct(t_vec4, {d, d, d, d});
     const spv::Id at = b.createBinOp(spv::OpIAdd, t_ivec2, member(1), p_int);
     b.createNoResultOp(spv::OpImageWrite, {b.createLoad(dest, spv::NoPrecision), at, value});
+    if (fused) {
+      const spv::Id q = b.createBinOp(spv::OpIAdd, t_ivec2, member(4), p_int);
+      const spv::Id limit = member(5);
+      const spv::Id zero = b.makeIntConstant(0);
+      const spv::Id qx = b.createCompositeExtract(q, t_int, 0), qy = b.createCompositeExtract(q, t_int, 1);
+      const spv::Id within = b.createBinOp(
+          spv::OpLogicalAnd, t_bool,
+          b.createBinOp(spv::OpLogicalAnd, t_bool, b.createBinOp(spv::OpSGreaterThanEqual, t_bool, qx, zero),
+                        b.createBinOp(spv::OpSGreaterThanEqual, t_bool, qy, zero)),
+          b.createBinOp(spv::OpLogicalAnd, t_bool,
+                        b.createBinOp(spv::OpSLessThan, t_bool, qx, b.createCompositeExtract(limit, t_int, 0)),
+                        b.createBinOp(spv::OpSLessThan, t_bool, qy, b.createCompositeExtract(limit, t_int, 1))));
+      spv::Builder::If if_within(within, spv::SelectionControlMaskNone, b);
+      b.createNoResultOp(spv::OpImageWrite, {b.createLoad(dest2, spv::NoPrecision), q, value});
+      if_within.makeEndIf();
+    }
   }
   if_inside.makeEndIf();
   b.makeReturn(true);

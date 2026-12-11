@@ -993,7 +993,10 @@ bool TextureCache::DecodeRGBA8(const uint32_t fetch[6], uint32_t level, uint32_t
 }
 
 TextureCache::TextureCache(Device& device, const uint8_t* physical, uint32_t mirror_bytes)
-    : device_(device), physical_(physical), mirror_bytes_(mirror_bytes) {}
+    : device_(device), physical_(physical), mirror_bytes_(mirror_bytes) {
+  const char* off = std::getenv("ANY360_NO_FUSED_DEPTH");
+  fused_off_ = off && *off == '1';
+}
 
 TextureCache::~TextureCache() {
   const Functions& f = device_.fn();
@@ -1461,6 +1464,8 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
     info_ci.samples = VK_SAMPLE_COUNT_1_BIT;
     info_ci.tiling = VK_IMAGE_TILING_OPTIMAL;
     info_ci.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    // R32F: a depth resolve may store into it in place of a copy (FusedDepthTarget).
+    if (info->format == VK_FORMAT_R32_SFLOAT && !volume && !cube) info_ci.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
     if (f.vkCreateImage(device_.device(), &info_ci, nullptr, &slot->image.image) != VK_SUCCESS) {
       return error = "texture image", VK_NULL_HANDLE;
     }
@@ -1478,6 +1483,8 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
     slot->image.format = info->format;
     slot->image.width = t.width * scale;
     slot->image.height = t.height * scale;
+    slot->image.usage = info_ci.usage;
+    slot->image.layers = layers;
   }
 
   slot->validated = epoch_;
@@ -1529,6 +1536,56 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
             copy_height = std::min(copy_height, band_rows[i] * scale + sources[i]->height);
           }
         }
+      }
+      // Depth resolves over several sources each stored into this image as they were resolved (FusedDepthTarget),
+      // every row covered: it holds what the copy would write.
+      const bool fusable = !fused_off_ && sources[0]->depth && scale == 1 && sources.size() > 1 &&
+                           copy_height == t.height * scale && (image.usage & VK_IMAGE_USAGE_STORAGE_BIT);
+      // Each source's place in the image: the row its top lands on, the layer (a source two places read: none).
+      std::map<uint32_t, Texture::FusedMark> placed;
+      bool twice = false;
+      for (size_t i = 0; i < sources.size() && fusable; ++i) {
+        Texture::FusedMark mark{sources[i]->written, 0, 0};
+        if (band_rows.empty()) {
+          mark.layer = uint32_t(i);
+          mark.y = -int32_t(i < source_rows.size() ? source_rows[i] : 0);
+        } else {
+          mark.layer = band_slices[i];
+          mark.y = int32_t(band_rows[i]) - int32_t(band_heights.empty() ? 0 : band_source_rows[i]);
+        }
+        const auto [it, added] = placed.try_emplace(sources[i]->base, mark);
+        if (!added && (it->second.y != mark.y || it->second.layer != mark.layer)) twice = true;
+      }
+      bool fused = fusable && !twice && had_content;
+      const char* unfused = !fusable ? nullptr : twice ? "a source at two places" : !had_content ? "first sampling" : nullptr;
+      uint64_t oldest = ~0ull;
+      for (const auto& [base, mark] : placed) {
+        const auto written = slot->fused_written.find(base);
+        if (written != slot->fused_written.end()) oldest = std::min(oldest, written->second.seq);
+      }
+      for (const auto& [base, mark] : placed) {
+        if (!fused) break;
+        const auto written = slot->fused_written.find(base);
+        fused = written != slot->fused_written.end() && written->second.generation == mark.generation &&
+                written->second.y == mark.y && written->second.layer == mark.layer;
+        if (!fused) {
+          unfused = written == slot->fused_written.end()                      ? "a source not held"
+                    : written->second.y != mark.y || written->second.layer != mark.layer ? "a source moved"
+                    : written->second.generation < mark.generation           ? "a source written past the texture"
+                                                                              : "a source older than the texture";
+        }
+      }
+      // Another source's texels taken after the oldest of these (the image read in another arrangement of resolves
+      // between): they may lie over these.
+      for (const auto& [base, mark] : slot->fused_written) {
+        if (!fused) break;
+        if (!placed.count(base) && mark.seq > oldest) fused = false, unfused = "another source written over them";
+      }
+      if (unfused && Diagnosing()) {
+        char why[160];
+        std::snprintf(why, sizeof(why), "fused depth copy made: %s (%ux%u depth %u, %zu sources)", unfused, t.width,
+                      t.height, t.depth, sources.size());
+        ++source_copies_[why].first;
       }
       auto copy = [&](VkCommandBuffer cb) {
         VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
@@ -1588,10 +1645,26 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
         barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         f.vkCmdPipelineBarrier2(cb, &dependency);
       };
-      if (recorder_) {
+      if (fused) {
+        ++fused_skips_;
+      } else if (recorder_) {
         copy(recorder_());
       } else if (!device_.Submit(copy)) {
         return error = "texture copy from a resolve", VK_NULL_HANDLE;
+      }
+      // The image now holds each source's texels at their generation. Depth sources: each one's resolves store
+      // into it from now on (one at a single row and layer here; a source two slices read is left copying).
+      const uint64_t seq = ++slot->fused_seq;
+      for (const auto& [base, mark] : placed) {
+        if (twice) {
+          fused_.erase(base);
+          continue;
+        }
+        Texture::FusedMark& held = slot->fused_written[base] = mark;
+        held.seq = seq;
+        const GpuSource* s = nullptr;
+        for (const GpuSource* c : sources) s = c->base == base ? c : s;
+        fused_[base] = Fused{key, mark.y, mark.layer, s->pitch, mark.generation, s->image};
       }
       slot->gpu_generation = source_generation;
       slot->content_hash = 0;  // read from memory again once the source is gone
@@ -1599,6 +1672,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
     }
   } else if (slot->content_hash != hash) {
     slot->gpu_generation = 0;
+    slot->fused_written.clear();
     // Every level's blocks, one after the other (levels below the first are never sampled: left as they are), at
     // offsets aligned for any texel size. A format with no conversion is untiled straight into the staging memory
     // (written once, never read back: it may be write-combined); the others are loaded and converted in cached memory,
@@ -1983,6 +2057,82 @@ bool TextureCache::CompressedOver(uint32_t begin, uint32_t end, uint32_t& base, 
   return found;
 }
 
+bool TextureCache::FusedDepthTarget(uint32_t base, uint32_t pitch, FusedTarget& target) {
+  const auto it = fused_.find(base);
+  if (it == fused_.end()) return false;
+  Fused& entry = it->second;
+  const auto slot = textures_.find(entry.key);
+  const auto source = gpu_sources_.find(base);
+  // Only into a texture holding resolves (gpu_generation: not one loaded from memory since), each of the source's
+  // writes stored there as well (FusedDepthWritten).
+  if (entry.pitch != pitch || slot == textures_.end() || !slot->second || !slot->second->image.image ||
+      !slot->second->gpu_generation || source == gpu_sources_.end() || source->second.image != entry.image ||
+      source->second.written != entry.generation ||
+      !(slot->second->image.usage & VK_IMAGE_USAGE_STORAGE_BIT) || slot->second->image.format != VK_FORMAT_R32_SFLOAT ||
+      entry.layer >= slot->second->image.layers) {
+    if (Diagnosing()) {
+      const char* why = entry.pitch != pitch ? "pitch" : slot == textures_.end() || !slot->second ? "texture gone"
+                        : !slot->second->gpu_generation ? "texture from memory" : source == gpu_sources_.end() ? "no source"
+                        : source->second.image != entry.image ? "source image changed"
+                        : source->second.written != entry.generation ? "source written elsewhere" : "texture image";
+      ++source_copies_[std::string("fused depth target refused: ") + why].first;
+    }
+    fused_.erase(it);  // the texture is gone (evicted) or another one now: copies again until it is learned anew
+    return false;
+  }
+  Texture& texture = *slot->second;
+  // A storage view of the layer, kept with the texture's other views (bit 20: not a swizzle's).
+  VkImageView& view = texture.views[(1u << 20) | entry.layer];
+  if (!view) {
+    VkImageViewCreateInfo vi{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+    vi.image = texture.image.image;
+    vi.viewType = VK_IMAGE_VIEW_TYPE_2D;
+    vi.format = VK_FORMAT_R32_SFLOAT;
+    vi.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, entry.layer, 1};
+    if (device_.fn().vkCreateImageView(device_.device(), &vi, nullptr, &view) != VK_SUCCESS) {
+      texture.views.erase((1u << 20) | entry.layer);
+      return false;
+    }
+  }
+  target.image = texture.image.image;
+  target.view = view;
+  target.layer = entry.layer;
+  target.x = 0, target.y = entry.y;
+  target.width = texture.image.width, target.height = texture.image.height;
+  return true;
+}
+
+void TextureCache::FusedDepthWritten(uint32_t base, uint64_t generation, int32_t x0, int32_t y0, uint32_t width,
+                                     uint32_t height, uint32_t source_width, uint32_t source_height) {
+  const auto it = fused_.find(base);
+  if (it == fused_.end()) return;
+  Fused& entry = it->second;
+  const auto slot = textures_.find(entry.key);
+  const auto source = gpu_sources_.find(base);
+  if (slot == textures_.end() || !slot->second || source == gpu_sources_.end() || source->second.image != entry.image) {
+    fused_.erase(it);
+    return;
+  }
+  Texture& texture = *slot->second;
+  const uint64_t seq = ++texture.fused_seq;
+  // All of the source stored (as much of it as the texture holds): the texture holds it now. Part of it: only if the
+  // texture held the rest, its last generation at this place, no other source's texels taken since.
+  const bool whole = x0 <= 0 && y0 <= 0 && uint64_t(x0) + width >= std::min(source_width, texture.image.width) &&
+                     int64_t(y0) + height >= source_height;
+  const auto mark = texture.fused_written.find(base);
+  bool held = mark != texture.fused_written.end() && mark->second.generation == entry.generation &&
+              mark->second.y == entry.y && mark->second.layer == entry.layer;
+  for (const auto& [other, other_mark] : texture.fused_written) {
+    if (held && other != base && other_mark.seq > mark->second.seq) held = false;
+  }
+  if (whole || held) {
+    texture.fused_written[base] = Texture::FusedMark{generation, entry.y, entry.layer, seq};
+  } else if (mark != texture.fused_written.end()) {
+    texture.fused_written.erase(mark);
+  }
+  entry.generation = generation;
+}
+
 void TextureCache::SetGpuSource(const GpuSource& source) {
   // A source below which this one lands keeps only its rows above it: memory past them is this resolve's now (a
   // title resolving a frame in bands, after a resolve of the whole height to the first band's address: that one's
@@ -2032,6 +2182,7 @@ void TextureCache::SetGpuSource(const GpuSource& source) {
     }
   }
   GpuSource& set = gpu_sources_[source.base] = source;
+  set.written = source.generation;
   set.order = ++source_order_;
   // The rows it covers, at most 8 bytes a texel (the format is the texture's to say).
   const uint64_t end = uint64_t(source.base) + uint64_t(source.pitch) * ((source.height + 31) & ~31u) * 8;

@@ -871,6 +871,7 @@ int main(int argc, char** argv) {
       std::printf("gfx_replay: copied out of a GPU resolve, not sampled in place: %s x%u (%.1f Mtexels)\n", why.c_str(),
                   entry.first, entry.second / 1e6);
     }
+    std::printf("gfx_replay: depth resolves stored in place, copies not made: %u\n", renderer.texture_cache()->fused_skips());
   }
   if (!renderer.failures().empty()) {
     std::vector<std::pair<uint32_t, std::string>> reasons;
