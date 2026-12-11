@@ -1,0 +1,30 @@
+xam_abi_bench: process affinity mask 0xFFFF
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 3 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  (ABI floor)                          |       1.64 |       1.64       0.0    0.00 |      1.0x
+  (bound: clock read)                  |      16.83 |      16.84       0.0    0.00 |      1.0x
+  (bound: lock + unlock)               |       7.12 |       7.11       0.0    0.00 |      1.0x
+  (bound: zero 4 KB)                   |      27.07 |      27.07       0.0    0.00 |      1.0x
+  (bound: package exists)              |   18857.54 |   18785.98       0.0    0.00 |      1.0x
+  (bound: exists + create folder)      |  632122.58 |  624379.31     144.0    1.00 |      1.0x
+  XamContentGetDeviceState             |       2.24 |       3.88       0.0    0.00 |      0.6x
+  XamContentGetDeviceData              |       6.23 |      35.44       0.0    0.00 |      0.2x
+  XamContentCreateEx + XamContentClose |          - |  624607.14     888.0   10.00 |         -
+  XamContentGetCreator                 |          - |   19839.05     320.0    3.00 |         -
+xam_abi_bench: against the (ABI floor), 1.39 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       1.64 |       1.64 |     85 |      1.2x | =
+  (bound: clock read)                  |      16.83 |      16.84 |      8 |     12.1x | r3 1F9CC3C0/1F9CC4EC
+  (bound: lock + unlock)               |       7.12 |       7.11 |     20 |      5.1x | =
+  (bound: zero 4 KB)                   |      27.07 |      27.07 |      5 |     19.5x | =
+  (bound: package exists)              |   18857.54 |   18785.98 |      0 |  13595.9x | =
+  (bound: exists + create folder)      |  632122.58 |  624379.31 |      0 | 455748.1x | =
+  XamContentGetDeviceState             |       2.24 |       3.88 |     36 |      1.6x | =
+  XamContentGetDeviceData              |       6.23 |      35.44 |      4 |      4.5x | out
+  XamContentCreateEx + XamContentClose |       0.00 |  624607.14 |      0 |      0.0x | -
+  XamContentGetCreator                 |       0.00 |   19839.05 |      0 |      0.0x | -
+xam_abi_bench: Any360 allocated per call 1.09 B in 0.0106 allocations over 321324 timed calls
+xam_abi_bench: done
