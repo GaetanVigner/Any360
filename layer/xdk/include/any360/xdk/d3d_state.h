@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <initializer_list>
 
 #include "crt.h"
 #include "d3d.h"
@@ -105,11 +106,11 @@ struct D3dLayout {
   // The runtime's viewport and scissor a surface's viewport starts from (guest addresses in the title's image: a
   // D3DVIEWPORT9 of words and floats, a rect of four words).
   uint32_t surface_viewport = 0x820E9E08u, surface_scissor = 0x820E9E20u;
-  // The queries (IDirect3DQuery9): the query's device, type, the frame it was issued in, its result blocks (a physical
-  // address a word) and how many, its size; the device's pointer to the frame the GPU is done with, the flags byte
+  // The queries (IDirect3DQuery9): the query's device, type, state (1 issued, 2 begun), the frame it was issued in, its
+  // result blocks (a physical address a word) and how many, its size; the device's pointer to the frame the GPU is done with, the flags byte
   // whose bit 2 answers every occlusion and extent query at once, RB_DEPTH_INFO's mirror (its high half's bit 0: float
   // depth). The frame now is resource_fence's word.
-  uint32_t query_device = 0, query_type = 4, query_frame = 20, query_blocks = 24, query_block_count = 144;
+  uint32_t query_device = 0, query_type = 4, query_state = 16, query_frame = 20, query_blocks = 24, query_block_count = 144;
   uint32_t query_bytes = 148;
   uint32_t gpu_done_frame = 10768, query_flags = 10813, depth_info = 10248;
   // The visibility queries (BeginVizQuery / EndVizQuery): the open queries' words (a byte each, from viz_ids + 1, the
@@ -128,6 +129,30 @@ struct D3dLayout {
   uint32_t tiled_recording = 12944, pending_segments = 10872, segment_chain = 13000, ring_write = 10824;
   uint32_t capture_interface = 21156, ring_callback = 21296;
   uint32_t direct_scratch_mask = 4, no_segment_mask = 0x40, top_round_mask = 4095, segment_tag_mask = 0;
+  // The draws' flush (the host's d3d_draw.h). The dirty bits (64) whose groups the runtime's own flush sends. The
+  // mirror's blocks the flush uploads, a word a register from the block's first register: 0x2100, 0x2180, 0x2280,
+  // 0x2300. The register the shader link last sent as SQ_PROGRAM_CNTL's interpolation (a word).
+  uint32_t state_busy = 40;
+  uint32_t mirror_2100 = 10316, mirror_2180 = 10400, mirror_2280 = 10468, mirror_2300 = 10552;
+  uint32_t shader_interpolation = 12420;
+  // The device's lock: the thread holding it and the range other threads' writes are pending in (64 bits: the start
+  // low, the end high). The fence scratch's address (the counter, then the swap's word), the fence flag's shift.
+  uint32_t owner_thread = 10760, pending_range = 11544, fence_scratch = 10772, fence_shift = 11196;
+  // BeginVertices and BeginIndexedVertices' counts (four words: the vertices, the index block, the vertex dwords, the
+  // index dwords).
+  uint32_t begin_counts = 13080;
+  // The swap: the present mode; the profiler's timestamp ring (its address, its mode: 2 on, the read and write slots).
+  uint32_t present_mode = 13220, mark_ring = 21268, mark_mode = 21272, mark_read = 21276, mark_write = 21280;
+  // The title's ring: its base and the mask its write index wraps with.
+  uint32_t ring_base = 14520, ring_wrap = 14524;
+  // The tiling: the bin words BeginTiling sets (two), a value a tile (its tile index), the hi-z height, BeginTiling's
+  // flags, the clear color (16 bytes, 16-byte aligned), depth and stencil, the depth surface the tiling recorded and
+  // its state word, the device's two lists (a descriptor each: the cursor at +8, the end at +12), the saved
+  // segment chain (five words) and command words (six).
+  uint32_t tiling_bins_set = 10804, tile_values = 12832, tiling_hiz_height = 12896, tiling_begin_flags = 12908;
+  uint32_t clear_color = 12912, clear_depth = 12928, clear_stencil = 12932, tiled_depth = 12444, tiled_depth_state = 12440;
+  uint32_t tile_lists[2] = {12960, 12980};
+  uint32_t saved_chain = 13020, saved_command = 13040;
 };
 
 namespace detail {
@@ -260,6 +285,45 @@ inline uint32_t D3dRingExtent(const D3dLayout& l) {
   const uint32_t values = std::max({l.direct_scratch_mask, l.no_segment_mask, l.top_round_mask, l.segment_tag_mask});
   if (last == 0xFFFFFFFFu || values == 0xFFFFFFFFu) return 0;
   return std::max(last, l.segment_saved + 4) + 4;
+}
+
+namespace detail {
+struct DeviceSpan {
+  uint32_t offset, bytes;
+};
+// Past the last byte of the spans; 0xFFFFFFFF (no device is plain memory that far) when one is unknown.
+inline uint32_t ExtentOf(std::initializer_list<DeviceSpan> spans) {
+  uint32_t end = 0;
+  for (const DeviceSpan& s : spans) {
+    if (s.offset == 0xFFFFFFFFu) return 0xFFFFFFFFu;
+    end = std::max(end, s.offset + s.bytes);
+  }
+  return end;
+}
+}  // namespace detail
+
+// The device bytes the swap packet reads (the host's d3d_draw.h SwapPacket).
+inline uint32_t D3dSwapExtent(const D3dLayout& l) {
+  return detail::ExtentOf({{l.command_cursor, 4}, {l.command_limit, 4}, {l.command_end, 4}, {l.query_flags, 1},
+                           {l.fence_scratch, 4}, {l.present_mode, 4}, {l.mark_ring, 4}, {l.mark_mode, 4},
+                           {l.mark_read, 4}, {l.mark_write, 4}});
+}
+
+// The device bytes the tiling's natives read (the host's d3d_draw.h: TileSelect, the tiled recording's brackets,
+// BeginTiling, EndTiling).
+inline uint32_t D3dTilingExtent(const D3dLayout& l) {
+  return detail::ExtentOf(
+      {{l.state_dirty, 8},         {l.state_busy, 8},           {l.command_cursor, 4},     {l.command_limit, 4},
+       {l.command_end, 4},         {l.surface_info, 4},         {l.blend_flags, 4},        {l.query_flags, 1},
+       {l.tiling_flags, 1},        {l.tiling_options, 1},       {l.fence_shift, 4},        {l.surfaces, 20},
+       {l.tile_bins, 8},           {l.bin_mask_set, 4},         {l.tiled_depth_state, 4},  {l.tiled_depth, 4},
+       {l.tiled_surfaces, 20},     {l.tile_count, 4},           {l.tile_rects, 16 * 15},   {l.tile_offsets, 8 * 15},
+       {l.tile_values, 4 * 15},    {l.tiling_hiz_pitch, 4},     {l.tiling_hiz_height, 4},  {l.tiled_size, 8},
+       {l.tiling_begin_flags, 4},  {l.clear_color, 16},         {l.clear_depth, 4},        {l.clear_stencil, 4},
+       {l.tiled_recording, 8},     {l.segment_saved, 8},        {l.tile_lists[0], 16},     {l.tile_lists[1], 16},
+       {l.segment_chain, 20},      {l.saved_chain, 20},         {l.saved_command, 24},     {l.ring_write, 4},
+       {l.ring_base, 4},           {l.ring_wrap, 4},            {l.segment_top, 4},        {l.segment_word, 8},
+       {l.segment_start, 4},       {l.capture_interface, 4},    {l.ring_callback, 4}});
 }
 
 // SetRenderState_CullMode (sub_826AF8B8): PA_SU_SC_MODE_CNTL bits 0-2 from `value`; dirty 0x40.

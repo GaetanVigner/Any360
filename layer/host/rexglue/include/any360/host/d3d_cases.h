@@ -620,9 +620,9 @@ struct DrawIndexed {
     Put32(s, s.device + l.command_cursor, start);
     Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
     Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
-    Put64(s, s.device + 0, rng() % 2 ? RandomMask(rng) : 0);
+    Put64(s, s.device + l.float_dirty[0], rng() % 2 ? RandomMask(rng) : 0);
     Put64(s, s.device + l.float_dirty[1], rng() % 2 ? RandomMask(rng) : 0);
-    const uint32_t busy_hi = Get32(s, s.device + 40), busy_lo = Get32(s, s.device + 44);
+    const uint32_t busy_hi = Get32(s, s.device + l.state_busy), busy_lo = Get32(s, s.device + (l.state_busy + 4));
     const uint64_t busy = uint64_t(busy_hi) << 32 | busy_lo;
     // Sparse masks too (a bit, a run, a few bits): a group's test and its upload's mask must agree bit for bit.
     if (kHelpers) {
@@ -918,7 +918,7 @@ struct ClearCase {
     Put32(s, s.device + l.segment, segment);
     Put32(s, segment + 152, 1);
     Put32(s, s.device + l.segment_top, s.scratch + 0x2E000);
-    s.Host(s.device + l.query_flags)[0] &= ~0x40;
+    s.Host(s.device + l.query_flags)[0] &= uint8_t(~l.no_segment_mask);
     const auto coordinate = [&] { return uint32_t(int32_t(rng() % 1500) - 100); };
     for (uint32_t k = 0; k < 4; ++k) {
       float f = float(rng() % 1400);
@@ -927,7 +927,7 @@ struct ClearCase {
       Put32(s, s.device + l.scissor_set + 4 * k, coordinate());
     }
     Put32(s, s.device + l.scissor_enable, rng() % 2);
-    if (rng() % 4 == 0) Put32(s, s.device + 12176, 0);
+    if (rng() % 4 == 0) Put32(s, s.device + (l.surfaces + 16), 0);
     const uint32_t rect = s.scratch + 0x6100;
     for (uint32_t k = 0; k < 4; ++k) Put32(s, rect + 4 * k, coordinate());
     ctx.r3.u64 = s.device;
@@ -960,23 +960,23 @@ struct ClearTargetCase {
     Put32(s, s.device + l.segment, segment);
     Put32(s, segment + 152, 1);
     Put32(s, s.device + l.segment_top, s.scratch + 0x2E000);
-    s.Host(s.device + l.query_flags)[0] &= ~0x40;
+    s.Host(s.device + l.query_flags)[0] &= uint8_t(~l.no_segment_mask);
     const uint32_t kinds[] = {0xA, 0xC, 5, 7, 15, 6, 0, 1};
     for (uint32_t t = 0; t < 4; ++t) {
       const uint32_t surface = s.scratch + 0x6400 + 0x40 * t;
       Put32(s, s.device + l.surfaces + 4 * t, surface);
       Put32(s, surface + 28, (uint32_t(rng()) & ~0xF0000u) | (rng() % 2 ? kinds[rng() % 8] : uint32_t(rng() % 16)) << 16);
     }
-    for (uint32_t at : {10240u, 10432u, 10560u, 12428u, 12892u, 12896u}) Put32(s, s.device + at, uint32_t(rng()));
+    for (uint32_t at : {l.surface_info, l.depth_word, l.sample_control + 4, l.tile_bins, l.tiling_hiz_pitch, l.tiling_hiz_height}) Put32(s, s.device + at, uint32_t(rng()));
     s.Host(s.device + l.tiling_flags)[0] = uint8_t(rng());
     s.Host(s.device + l.tiling_options)[0] = uint8_t(rng());
     const uint32_t tiles = uint32_t(rng() % 5);
     Put32(s, s.device + l.tile_count, tiles);
     for (uint32_t i = 0; i < tiles; ++i) {
       const uint32_t x = uint32_t(rng() % 1280), y = uint32_t(rng() % 720);
-      Put32(s, s.device + l.tile_rects + 16 * i, x), Put32(s, s.device + 12476 + 16 * i, y);
-      Put32(s, s.device + 12480 + 16 * i, x + uint32_t(rng() % 800)), Put32(s, s.device + 12484 + 16 * i, y + uint32_t(rng() % 400));
-      Put32(s, s.device + l.tile_offsets + 8 * i, x / 2), Put32(s, s.device + 12716 + 8 * i, y / 2);
+      Put32(s, s.device + l.tile_rects + 16 * i, x), Put32(s, s.device + (l.tile_rects + 4) + 16 * i, y);
+      Put32(s, s.device + (l.tile_rects + 8) + 16 * i, x + uint32_t(rng() % 800)), Put32(s, s.device + (l.tile_rects + 12) + 16 * i, y + uint32_t(rng() % 400));
+      Put32(s, s.device + l.tile_offsets + 8 * i, x / 2), Put32(s, s.device + (l.tile_offsets + 4) + 8 * i, y / 2);
     }
     Put32(s, s.stack + 92, uint32_t(rng()));
     const uint32_t x1 = uint32_t(rng() % 1300), y1 = uint32_t(rng() % 720);
@@ -1005,13 +1005,13 @@ struct SwapPacketCase {
     Put32(s, s.device + l.command_cursor, cursor);
     Put32(s, s.device + l.command_limit, s.scratch + 0x30000);
     Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
-    Put32(s, s.device + 10772, uint32_t(rng()));
+    Put32(s, s.device + l.fence_scratch, uint32_t(rng()));
     Put32(s, s.device + l.blend_flags, uint32_t(rng()));
     const uint32_t modes[] = {0, 1, 2, 4, 0x80000000u, 3, uint32_t(rng())};
-    Put32(s, s.device + 13220, modes[rng() % 16 == 0 ? 5 + rng() % 2 : rng() % 5]);
-    Put32(s, s.device + 21272, rng() % 2 ? 2 : uint32_t(rng() % 4));
-    Put32(s, s.device + 21268, s.scratch + 0x7F00);
-    Put32(s, s.device + 21276, uint32_t(rng() % 4)), Put32(s, s.device + 21280, uint32_t(rng() % 4));
+    Put32(s, s.device + l.present_mode, modes[rng() % 16 == 0 ? 5 + rng() % 2 : rng() % 5]);
+    Put32(s, s.device + l.mark_mode, rng() % 2 ? 2 : uint32_t(rng() % 4));
+    Put32(s, s.device + l.mark_ring, s.scratch + 0x7F00);
+    Put32(s, s.device + l.mark_read, uint32_t(rng() % 4)), Put32(s, s.device + l.mark_write, uint32_t(rng() % 4));
     s.Host(s.device + l.query_flags)[0] = uint8_t(rng());
     s.Host(s.device + l.tiling_options)[0] = uint8_t(rng());
     ctx.r3.u64 = s.device;
@@ -1080,7 +1080,7 @@ struct FenceCase {
     std::mt19937_64& rng = *s.rng;
     const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
     Put32(s, s.scratch, cursor);
-    Put32(s, s.device + 10772, uint32_t(rng()));
+    Put32(s, s.device + l.fence_scratch, uint32_t(rng()));
     s.Host(s.device + l.tiling_options)[0] = uint8_t(rng());
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = cursor;
@@ -1202,15 +1202,15 @@ struct ReplayCase {
     Put32(s, buffer + 120, rng() % 2 ? uint32_t(rng()) : 0);
     Put32(s, buffer + 8, rng() % 4 == 0 ? Get32(s, s.device + l.resource_fence) : uint32_t(rng()));
     // The device: its lists with room, the tile recording's struct, the words the replay reads.
-    for (const uint32_t list : {12960u, 12980u}) {
-      const uint32_t block = s.scratch + (list == 12960u ? 0xB000 : 0xB400);
+    for (const uint32_t list : {l.tile_lists[0], l.tile_lists[1]}) {
+      const uint32_t block = s.scratch + (list == l.tile_lists[0] ? 0xB000 : 0xB400);
       Put32(s, s.device + list + 8, block), Put32(s, s.device + list + 12, block + 0x200);
     }
     Put32(s, s.device + l.segment, s.scratch + 0x7000);
     Put32(s, s.device + l.bin_mask_set, rng() % 4 == 0 ? uint32_t(rng()) & 0x0000FF01u : uint32_t(rng() % 2));
     s.Host(s.device + l.tiling_flags)[0] = uint8_t((s.Host(s.device + l.tiling_flags)[0] & 0x5D) | (rng() % 4 == 0 ? 0x80 : 0) |
                                           (rng() % 2 ? 0x20 : 0) | (rng() % 3 == 0 ? 0x02 : 0));
-    s.Host(s.device + l.query_flags)[0] |= 0x44;
+    s.Host(s.device + l.query_flags)[0] |= uint8_t(l.no_segment_mask | l.direct_scratch_mask);
     Put32(s, s.device + l.pixel_shader, 0), Put32(s, s.device + l.vertex_shader, 0);
     ctx.r4.u64 = buffer;
     ctx.r5.u64 = rng() % 2 ? 0 : uint32_t(rng());
@@ -1236,7 +1236,7 @@ struct ResolveCase {
     Put32(s, s.device + l.segment, segment);
     Put32(s, segment + 152, 1);
     Put32(s, s.device + l.segment_top, s.scratch + 0x2E000);
-    s.Host(s.device + l.query_flags)[0] &= ~0x40;
+    s.Host(s.device + l.query_flags)[0] &= uint8_t(~l.no_segment_mask);
     const uint32_t texture = s.scratch + 0x6400;
     Put32(s, texture + 28, (uint32_t(1 + rng() % 64) << 22) | (uint32_t(rng() % 4) << 2));
     Put32(s, texture + 32, (s.scratch & 0xFFFFF000u) | uint32_t(rng() % 64) | (uint32_t(rng() % 4) << 6));
@@ -1244,7 +1244,7 @@ struct ResolveCase {
     Put32(s, texture + 40, uint32_t(rng()));
     Put32(s, texture + 48, uint32_t(rng() % 4) << 9);
     uint32_t flags = uint32_t(rng() % 5);
-    const uint32_t surface = flags == 4 ? Get32(s, s.device + 12176) : Get32(s, s.device + l.surfaces + 4 * flags);
+    const uint32_t surface = flags == 4 ? Get32(s, s.device + (l.surfaces + 16)) : Get32(s, s.device + l.surfaces + 4 * flags);
     if (rng() % 2 || !surface) flags |= uint32_t(1 + rng() % 7) << 4;
     if (rng() % 8 == 0) flags |= 0x100;
     if (rng() % 8 == 0) flags |= 0x200;
@@ -1316,10 +1316,10 @@ struct StateHelper {
       Put32(s, s.device + l.tiled_surfaces + 4 * k, rng() % 4 ? want : uint32_t(rng() % 4));
     }
     Put32(s, s.device + l.tile_count, rng() % 16 == 0 ? uint32_t(rng() % 20) : 1 + uint32_t(rng() % 4));
-    for (uint32_t i = 0; i < 16; ++i) Put32(s, s.device + 12832 + 4 * i, uint32_t(rng()));
-    for (uint32_t at : {11572u, 12428u, 12432u, 10240u, 12896u, 10332u}) Put32(s, s.device + at, uint32_t(rng()));
+    for (uint32_t i = 0; i < 16; ++i) Put32(s, s.device + l.tile_values + 4 * i, uint32_t(rng()));
+    for (uint32_t at : {l.blend_flags, l.tile_bins, l.tile_bins + 4, l.surface_info, l.tiling_hiz_height, l.color_mask}) Put32(s, s.device + at, uint32_t(rng()));
     const auto some = [&](uint64_t v) { return v | (rng() % 2 ? uint64_t(1) << 57 : 0) | (rng() % 2 ? uint64_t(1) << 37 : 0); };
-    Put64(s, s.device + 40, some(rng() % 2 ? rng() : 0));
+    Put64(s, s.device + l.state_busy, some(rng() % 2 ? rng() : 0));
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = some(rng() % 2 ? rng() : 0) | (rng() % 4 ? 0x100 : 0);
     ctx.r5.u64 = rng();
@@ -1350,7 +1350,7 @@ struct OcclusionHelper {
     Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
     const uint32_t query = s.scratch + 0x3000;
     Put32(s, query + 144, rng() % 8 == 0 ? uint32_t(rng() % 20) : uint32_t(rng() % 6));
-    for (uint32_t at : {12428u, 12432u}) Put32(s, s.device + at, uint32_t(rng()));
+    for (uint32_t at : {l.tile_bins, l.tile_bins + 4}) Put32(s, s.device + at, uint32_t(rng()));
     ctx.r3.u64 = s.device;
     ctx.r4.u64 = query;
     ctx.r5.u64 = rng() % 2;
@@ -1389,6 +1389,7 @@ inline void PutFetchInputs(CallSetup& s, std::mt19937_64& rng, uint32_t vs, uint
 // ascending, each with a list of 1-3 export instructions below `entries`) and the pixel shader's (0 to as many inputs
 // as outputs, their semantics among the outputs', ascending), each's no-link bit now and then.
 inline void PutLinkInputs(CallSetup& s, std::mt19937_64& rng, uint32_t part, uint32_t pixel, uint32_t entries) {
+  const any360::xdk::D3dLayout& l = g_d3d_layout;
   const uint32_t outputs = uint32_t(rng() % 9), words = Get32(s, part + 28) + Get32(s, part + 24) + 9;
   Put32(s, part + 20, (uint32_t(rng()) & ~0x403E0u) | outputs << 5 | (rng() % 16 == 0 ? 0x40000u : 0));
   uint32_t semantics[8], semantic = uint32_t(rng() % 3);
@@ -1494,12 +1495,12 @@ struct ShaderHelper {
     Put32(s, ps + 0x100 + 40 + 20, pixel_mask);
     for (uint32_t part : {vs + 0x500 + 872, vs + 0x600 + 872})
       Put32(s, part + 20, rng() % 2 ? (has_ps ? pixel_mask : pixel_mask & ~0x1Fu) : uint32_t(rng()));
-    for (uint32_t at : {10428u, 12428u, 12432u, 11572u, 10420u, 10432u}) Put32(s, s.device + at, uint32_t(rng()));
+    for (uint32_t at : {l.color_control, l.tile_bins, l.tile_bins + 4, l.blend_flags, l.depth_control, l.depth_word}) Put32(s, s.device + at, uint32_t(rng()));
     const uint32_t modes[] = {4, 5, uint32_t(rng() % 8)};
     const uint32_t interpolation = (uint32_t(rng()) & ~7u) | modes[rng() % 3];
-    Put32(s, s.device + 10452, interpolation);
-    Put32(s, s.device + 12420, rng() % 2 ? (interpolation & ~7u) | (rng() % 2 ? 5 : interpolation & 7) : uint32_t(rng()));
-    for (uint32_t at : {l.shader_flags - 1, l.shader_flags, l.shader_flags + 1}) s.Host(s.device + at)[0] = uint8_t(rng());
+    Put32(s, s.device + (l.depth_control + 4 * 8), interpolation);
+    Put32(s, s.device + l.shader_interpolation, rng() % 2 ? (interpolation & ~7u) | (rng() % 2 ? 5 : interpolation & 7) : uint32_t(rng()));
+    for (uint32_t at : {l.tiling_flags, l.shader_flags, l.depth_flags}) s.Host(s.device + at)[0] = uint8_t(rng());
     Put32(s, s.device + l.index_buffer, rng() % 2 ? uint32_t(rng()) : 0);
     uint64_t bits = (rng() & ~uint64_t(0x1E0008)) | uint64_t(rng() % 16) << 17 | uint64_t(rng() % 2) << 3;
     if (has_vs) {
@@ -1527,7 +1528,7 @@ struct ShaderHelper {
         }
       } else if (linked && (will & 0x180000)) {
         bits &= ~uint64_t(0x180000);
-        if (!has_ps) Put32(s, s.device + 10452, (interpolation & ~7u) | 5);
+        if (!has_ps) Put32(s, s.device + (l.depth_control + 4 * 8), (interpolation & ~7u) | 5);
       } else if (!linked && (will & 0x80000) && !(Get32(s, vs + 872) & 0x40)) {
         // The patched copies' path: no link (+10812 bit 7), the first copy cached; the odd tiles' copy cached or
         // still read by the GPU (never one the runtime would patch).
@@ -1553,7 +1554,7 @@ struct ShaderHelper {
             const bool busy = e != vs + 416 * which ? rng() % 3 == 0 : copy;
             Put32(s, e + 40, busy ? ~Get32(s, patch + 48) : Get32(s, patch + 48));
             Put64(s, e + 48, at64(s.device + l.stream_stride) ^ (rng() & ~at64(patch + 32)));
-            Put64(s, e + 56, at64(s.device + 12256) ^ (rng() & ~at64(patch + 40)));
+            Put64(s, e + 56, at64(s.device + (l.stream_stride + 8)) ^ (rng() & ~at64(patch + 40)));
             Put32(s, e + 64, busy ? now - uint32_t(rng() % 100) : uint32_t(rng()));
           }
         }
