@@ -868,6 +868,9 @@ int main(int argc, char** argv) {
               r.render_targets, r.texture_uploads, r.ns_pipelines / 1e6, r.sample_resolves, r.sample_resolve_pixels / 1e6,
               r.samples_dropped, r.samples_given_back, r.samples_reused, r.edram_alias_copies, r.edram_depth_to_colour, r.edram_colour_clears_into_depth, r.edram_colour_clear_rects, r.extents_estimated, r.ns_extents / 1e6,
               r.view_loads, r.view_resolves, r.view_resolve_pixels / 1e6, r.view_copies_by_rows, r.view_direct_resolves);
+  std::printf("gfx_replay: first-run costs: %llu shaders analysed in %.1f ms, %u translated in %.1f ms, %llu pipelines created in %.1f ms (compile threads included), %u warmed from recipes\n",
+              (unsigned long long)r.shader_analyses, r.ns_shader_analysis / 1e6, r.translations, r.ns_shaders / 1e6,
+              (unsigned long long)r.pipeline_creates, r.ns_pipeline_create / 1e6, r.pipelines_warmed);
   std::printf("gfx_replay: memexports %u (last pass %u): %u logged (%llu stores), %u waits for logged exports, %u written again after an upload, %u idle waits\n",
               r.memexports, r.memexports - before.memexports, r.memexports_logged - before.memexports_logged,
               (unsigned long long)(r.memexport_logged_stores - before.memexport_logged_stores),

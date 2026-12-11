@@ -160,6 +160,9 @@ struct RendererStats {
   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
   // Within draws: texture views (upload, untiling, hashing), shader translation, pipeline lookup and creation.
   uint64_t ns_textures = 0, ns_shaders = 0, ns_pipelines = 0;
+  // A first run's costs, whatever thread pays them: shaders analysed (GetShader) and the time; pipelines the driver
+  // created (CreatePipeline, on the compile threads or at the draw) and the time.
+  uint64_t shader_analyses = 0, ns_shader_analysis = 0, pipeline_creates = 0, ns_pipeline_create = 0;
   // Draws in four parts: shaders, textures and fixed state; targets, scissor and pipeline; constants and indices;
   // descriptor sets and recording.
   uint64_t ns_draw_setup = 0, ns_draw_targets = 0, ns_draw_constants = 0, ns_draw_record = 0;
@@ -639,6 +642,8 @@ class VulkanRenderer : public gfx::Renderer {
   std::deque<PipelineKey> compile_queue_;
   std::set<PipelineKey> compiling_;
   std::vector<std::pair<PipelineKey, VkPipeline>> compiled_;
+  // CreatePipeline's time and calls on the compile threads, taken into stats_ by TakeCompiledPipelines (compile_mutex_).
+  uint64_t compiled_ns_ = 0, compiled_creates_ = 0;
   uint32_t compiled_total_ = 0, compiled_saved_ = 0;
   uint32_t pipeline_waits_this_frame_ = 0;  // draws that waited for a pipeline since the last swap
   bool compile_stop_ = false;

@@ -2083,6 +2083,8 @@ VulkanRenderer::TranslatedShader* VulkanRenderer::GetShader(const gfx::Shader& s
   auto& slot = shaders_[{source.type, source.hash}];
   last_shader_hash_[stage] = source.hash;
   if (slot) return last_shader_[stage] = slot.get();
+  Timer analysis_timer(stats_.ns_shader_analysis);
+  ++stats_.shader_analyses;
   slot = std::make_unique<TranslatedShader>();
   slot->type = source.type, slot->hash = source.hash, slot->microcode = source.microcode;
   const rg::xenos::ShaderType type = source.type ? rg::xenos::ShaderType::kPixel : rg::xenos::ShaderType::kVertex;
@@ -2188,7 +2190,9 @@ VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
   }
   RecordRecipe(key);
   if (compilers_.empty()) {
+    const uint64_t create_start = ClockNow();
     const VkPipeline pipeline = CreatePipeline(key);
+    stats_.ns_pipeline_create += ClockNs(ClockNow() - create_start), ++stats_.pipeline_creates;
     if (pipeline) {
       ++stats_.pipelines;
       pipelines_[key] = pipeline;
@@ -2220,6 +2224,8 @@ VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
 }
 
 void VulkanRenderer::TakeCompiledPipelines() {
+  stats_.ns_pipeline_create += compiled_ns_, stats_.pipeline_creates += compiled_creates_;
+  compiled_ns_ = 0, compiled_creates_ = 0;
   for (const auto& [key, pipeline] : compiled_) {
     compiling_.erase(key);
     pipelines_[key] = pipeline;
@@ -2236,8 +2242,11 @@ void VulkanRenderer::CompilePipelines() {
     const PipelineKey key = compile_queue_.front();
     compile_queue_.pop_front();
     lock.unlock();
+    const uint64_t create_start = ClockNow();
     const VkPipeline pipeline = CreatePipeline(key);
+    const uint64_t create_ns = ClockNs(ClockNow() - create_start);
     lock.lock();
+    compiled_ns_ += create_ns, ++compiled_creates_;
     compiled_.emplace_back(key, pipeline);
     ++compiled_total_;
     compiled_cv_.notify_all();
