@@ -859,6 +859,13 @@ int main(int argc, char** argv) {
                 d.ns_draw_targets / ms,
                 d.ns_draw_constants / ms, d.ns_draw_indices / ms, d.ns_draw_record / ms, d.ns_submit / ms, d.ns_resolves / ms, d.ns_swaps / ms,
                 d.draws ? d.ns_draws / 1e3 / d.draws : 0.0);
+    // The last pass's texture sets (a pass presents the capture's frames once).
+    const uint64_t sets = r.texture_sets - before.texture_sets, made = r.texture_sets_made - before.texture_sets_made;
+    const double pass_frames = double(renderer.frame().number) / repeat;
+    std::printf("gfx_replay: texture sets: %llu looked up, %llu made (%.1f%%), %.1f made a frame; %llu flushes of the recording "
+                "threads' kept sets\n",
+                (unsigned long long)sets, (unsigned long long)made, sets ? 100.0 * double(made) / double(sets) : 0.0,
+                pass_frames ? double(made) / pass_frames : 0.0, (unsigned long long)(r.texture_set_flushes - before.texture_set_flushes));
   }
   std::printf("gfx_replay: %s: %u draws, %u skipped, %u failed; %u resolves, %u shaders, %u pipelines, %u render targets, "
               "%u texture uploads; %.1f ms creating pipelines; %u sample resolves (%.1f Mpixels), %u surfaces back to "

@@ -151,6 +151,9 @@ struct RendererStats {
   uint64_t ns_flush_end_rendering = 0, ns_flush_reset = 0;  // the flush's EndRendering; the next batch's pools reset
   uint64_t ns_submit_thread = 0, ns_submit_record_wait = 0, ns_queue_submit = 0, ns_record_threads = 0;
   uint64_t record_tasks = 0, queue_submits = 0;
+  // Draws' texture sets looked up by their contents; of them, made; the recording threads' kept sets dropped (a view
+  // retired, or too many kept).
+  uint64_t texture_sets = 0, texture_sets_made = 0, texture_set_flushes = 0;
   // The GPU's time running the batches (time stamps at each batch's start and end), and from each batch's submission
   // to its completion seen on the CPU.
   uint64_t ns_gpu = 0, ns_gpu_latency = 0, gpu_batches = 0;
@@ -1194,6 +1197,7 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<uint64_t> key;
     std::vector<VkDescriptorImageInfo> infos;
     std::vector<VkWriteDescriptorSet> writes;
+    uint64_t texture_sets = 0, texture_sets_made = 0;  // since its last task, added into stats_
   };
   void MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCore& job, const uint64_t* bindings) const;
   void RecordLoop(uint32_t worker);
