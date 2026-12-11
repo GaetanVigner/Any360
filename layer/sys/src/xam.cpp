@@ -55,8 +55,11 @@ void DefaultStop(const char* reason, uint32_t code) {
 
 }  // namespace
 
-Xam& XamState() {
+std::atomic<Xam*> g_xam{nullptr};
+
+Xam& XamStateInit() {
   static Xam xam;
+  g_xam.store(&xam, std::memory_order_release);
   return xam;
 }
 
@@ -125,8 +128,6 @@ uint32_t Xam::MsgStartIORequest(Guest g, uint32_t, uint32_t, uint32_t overlapped
 }
 
 uint32_t Xam::MsgInProcessCall(uint32_t, uint32_t, uint32_t, uint32_t) { return kErrorSuccess; }
-
-uint32_t Xam::MsgCancelIORequest(Guest, uint32_t, uint32_t) { return kErrorSuccess; }
 
 uint32_t Xam::MsgSystemProcessCall(uint32_t app, uint32_t message, uint32_t buffer, uint32_t length) {
   return MsgInProcessCall(app, message, buffer, length);
@@ -672,8 +673,6 @@ uint32_t Xam::NotifyGetNext(Guest g, uint32_t handle, uint32_t match_id, uint32_
 }
 
 // --- the local user -------------------------------------------------------------------------------------------------
-
-uint32_t Xam::UserGetSigninState(uint32_t user) const { return user == 0 ? 1 : 0; }  // signed in locally
 
 uint32_t Xam::UserGetXUID(Guest g, uint32_t user, uint32_t, uint32_t xuid_ptr) {
   if (!xuid_ptr) return kErrorInvalidParameter;

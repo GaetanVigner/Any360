@@ -9,10 +9,10 @@
 
 namespace any360::sys {
 
-uint32_t XGetAVPack();         // 6: VGA
-uint32_t XGetGameRegion();     // 0xFFFF: every region
-uint32_t XGetLanguage();       // 1: English
-uint32_t XamGetSystemVersion();
+inline uint32_t XGetAVPack() { return 6; }         // VGA
+inline uint32_t XGetGameRegion() { return 0xFFFF; }  // every region
+inline uint32_t XGetLanguage() { return 1; }       // English
+inline uint32_t XamGetSystemVersion() { return 0; }
 
 // Locales, as XAM's tables give them (the reference's): the console's country (ConsoleSettings) gives the locale, or
 // the game region does when it has none. The string forms write big-endian UTF-16 with a terminator: E_INVALIDARG for

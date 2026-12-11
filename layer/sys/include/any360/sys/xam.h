@@ -86,7 +86,7 @@ class Xam {
   // Messages and notifications.
   uint32_t MsgStartIORequest(Guest g, uint32_t app, uint32_t message, uint32_t overlapped, uint32_t buffer, uint32_t length);
   uint32_t MsgInProcessCall(uint32_t app, uint32_t message, uint32_t arg1, uint32_t arg2);
-  uint32_t MsgCancelIORequest(Guest g, uint32_t overlapped, uint32_t wait);
+  uint32_t MsgCancelIORequest(Guest, uint32_t, uint32_t) { return kErrorSuccess; }
   // XMsgSystemProcessCall: a message to a system application, answered at once as the in-process form.
   uint32_t MsgSystemProcessCall(uint32_t app, uint32_t message, uint32_t buffer, uint32_t length);
   // XMsgCompleteIORequest: a request completed by the title itself (result, extended error and length).
@@ -98,7 +98,7 @@ class Xam {
   uint32_t NotifyGetNext(Guest g, uint32_t handle, uint32_t match_id, uint32_t id_ptr, uint32_t param_ptr);
 
   // The local user and profile.
-  uint32_t UserGetSigninState(uint32_t user) const;
+  uint32_t UserGetSigninState(uint32_t user) const { return user == 0 ? 1 : 0; }  // signed in locally
   uint32_t UserGetXUID(Guest g, uint32_t user, uint32_t type_mask, uint32_t xuid_ptr);
   uint32_t UserGetName(Guest g, uint32_t user, uint32_t buffer, uint32_t length);
   uint32_t UserGetSigninInfo(Guest g, uint32_t user, uint32_t flags, uint32_t info);
@@ -694,6 +694,11 @@ class Xam {
   std::vector<uint8_t> startup_params_;
 };
 
-Xam& XamState();
+Xam& XamStateInit();
+extern std::atomic<Xam*> g_xam;
+inline Xam& XamState() {
+  if (Xam* xam = g_xam.load(std::memory_order_acquire)) [[likely]] return *xam;
+  return XamStateInit();
+}
 
 }  // namespace any360::sys
