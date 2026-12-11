@@ -1,7 +1,7 @@
 // Unit test and timings of the resolve write-back (any360/gfx/vulkan/write_back.h): WriteBackTiled against
 // WriteBackTiledReference (its first version) on random rectangles, both element sizes, every byte order, depth
-// unorm and float24, rectangles at any offset and width, and one past the end of guest memory. Then both timed on
-// a 1280x720 colour resolve and a depth one.
+// unorm and float24, rectangles at any offset and width, one past the end of guest memory, and wide rows whose
+// spans pass the end part way. Then both timed on a 1280x720 colour resolve and a depth one.
 // Run: gfx_write_back_tests [--bench]
 #include <chrono>
 #include <cstdint>
@@ -55,6 +55,33 @@ void Random() {
     any360::gfx::vk::WriteBackTiled(a.data(), kMemory, src.data(), w);
     any360::gfx::vk::WriteBackTiledReference(b.data(), kMemory, src.data(), w);
     CHECK(a == b);
+  }
+}
+
+// Wide rows whose spans pass the end of guest memory part way: every base from 1 to 24 pages before the end, for
+// each element size and depth, one row and row pairs, so the last span that fits falls at each span of the row.
+void MemoryEnd() {
+  std::vector<uint8_t> a(kMemory), b(kMemory), src;
+  std::mt19937 rng(43);
+  for (uint32_t element : {4u, 8u}) {
+    for (bool depth : {false, true}) {
+      if (depth && element == 8) continue;
+      for (uint32_t height : {1u, 2u, 5u, 33u}) {
+        for (uint32_t pages = 1; pages <= 24; ++pages) {
+          WriteBack w;
+          w.element = element, w.depth = depth, w.float24 = pages % 2, w.endian = pages % 6;
+          w.width = 512, w.pitch = 512, w.height = height, w.x = 32 * (pages % 3), w.y = pages % 4;
+          w.base = kMemory - 4096 * pages;
+          src.resize(size_t(w.width) * w.height * w.element);
+          for (uint8_t& v : src) v = uint8_t(rng());
+          std::memset(a.data(), 0x5A, a.size());
+          std::memset(b.data(), 0x5A, b.size());
+          any360::gfx::vk::WriteBackTiled(a.data(), kMemory, src.data(), w);
+          any360::gfx::vk::WriteBackTiledReference(b.data(), kMemory, src.data(), w);
+          CHECK(a == b);
+        }
+      }
+    }
   }
 }
 
@@ -181,6 +208,7 @@ void Bound() {
 
 int main(int argc, char** argv) {
   Random();
+  MemoryEnd();
   DepthEdges();
   if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench(), Bound();
   std::printf("gfx_write_back_tests: %llu checks, %d failing\n", static_cast<unsigned long long>(g_checks), g_failures);
