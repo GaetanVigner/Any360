@@ -449,6 +449,11 @@ RunSummary BenchGpu::Summary() {
   r.draws_ms = (b.ns_draws - a.ns_draws) / ms, r.textures_ms = (b.ns_textures - a.ns_textures) / ms;
   r.texture_hash_ms = (b.ns_texture_hash - a.ns_texture_hash) / ms, r.texture_load_ms = (b.ns_texture_load - a.ns_texture_load) / ms;
   r.texture_staging_ms = (b.ns_texture_staging - a.ns_texture_staging) / ms;
+  r.indices_ms = (b.ns_draw_indices - a.ns_draw_indices) / ms, r.index_bytes = double(b.draw_index_bytes - a.draw_index_bytes) / n;
+  r.index_draws = double(b.draw_index_draws - a.draw_index_draws) / n;
+  r.upload_pages_ms = (b.ns_guest_upload_pages - a.ns_guest_upload_pages) / ms;
+  r.upload_staging_ms = (b.ns_guest_upload_staging - a.ns_guest_upload_staging) / ms;
+  r.upload_bytes = double(b.guest_upload_bytes - a.guest_upload_bytes) / n;
   r.shaders_ms = (b.ns_shaders - a.ns_shaders) / ms, r.pipelines_ms = (b.ns_pipelines - a.ns_pipelines) / ms;
   r.memory_ms = (b.ns_memory - a.ns_memory) / ms, r.submit_ms = (b.ns_submit - a.ns_submit) / ms;
   {

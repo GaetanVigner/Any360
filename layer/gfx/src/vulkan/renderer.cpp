@@ -1,4 +1,5 @@
 #include "any360/gfx/vulkan/renderer.h"
+#include "any360/gfx/vulkan/guest_indices.h"
 #include "any360/gfx/vulkan/write_back.h"
 #include "any360/gfx/vulkan/draw_extent.h"
 
@@ -3915,65 +3916,14 @@ void VulkanRenderer::RecordJob(VkCommandBuffer cb, const DrawJobCore& job, Recor
       dst += 6;
     }
   } else if (job.indices == DrawJob::Indices::kDma) {
-    const uint8_t* src = job.index_src;
-    uint8_t* dst = job.index_dst;
-    const bool restart = job.restart;
-    // With primitive reset, the guest's reset index becomes the host's (all ones). Loops without per-index branches
-    // where they can (they vectorize): a copy, or a byte swap, and the reset test only when reset is on.
-    if (job.index_32) {
-      const uint32_t n = job.index_bytes / 4;
-      if (job.endian == Endian::kNone && !restart) {
-        std::memcpy(dst, src, size_t(n) * 4);
-      } else if (job.endian == Endian::k8in32 && !restart) {
-        for (uint32_t i = 0; i < n; ++i) {
-          uint32_t v;
-          std::memcpy(&v, src + 4 * i, 4);
-          v = std::byteswap(v);
-          std::memcpy(dst + 4 * i, &v, 4);
-        }
-      } else {
-        for (uint32_t i = 0; i < n; ++i) {
-          uint32_t v;
-          std::memcpy(&v, src + 4 * i, 4);
-          v = GpuSwap(v, job.endian);
-          if (restart && v == job.reset_index) v = UINT32_MAX;
-          std::memcpy(dst + 4 * i, &v, 4);
-        }
-      }
-    } else {
-      const uint32_t n = job.index_bytes / 2;
-      const bool swap = job.endian == Endian::k8in16 || job.endian == Endian::k8in32;
-      if (!swap && !restart) {
-        std::memcpy(dst, src, size_t(n) * 2);
-      } else if (!restart) {
-        for (uint32_t i = 0; i < n; ++i) {
-          uint16_t v;
-          std::memcpy(&v, src + 2 * i, 2);
-          v = uint16_t(v << 8 | v >> 8);
-          std::memcpy(dst + 2 * i, &v, 2);
-        }
-      } else {
-        // Converted in ordinary memory (vectorized, one loop per byte order), then copied at once: element stores into
-        // the write-combined buffer stall.
-        scratch.resize(n);
-        uint16_t* out = scratch.data();
-        const uint16_t reset = uint16_t(job.reset_index);
-        if (swap) {
-          for (uint32_t i = 0; i < n; ++i) {
-            uint16_t v;
-            std::memcpy(&v, src + 2 * i, 2);
-            v = uint16_t(v << 8 | v >> 8);
-            out[i] = v == reset ? uint16_t(UINT16_MAX) : v;
-          }
-        } else {
-          for (uint32_t i = 0; i < n; ++i) {
-            uint16_t v;
-            std::memcpy(&v, src + 2 * i, 2);
-            out[i] = v == reset ? uint16_t(UINT16_MAX) : v;
-          }
-        }
-        std::memcpy(dst, out, size_t(n) * 2);
-      }
+    const bool timed = Diagnosing();
+    const uint64_t begin = timed ? ClockNow() : 0;
+    ConvertGuestIndices({job.index_src, job.index_dst, job.index_bytes, job.index_32, job.endian, job.restart, job.reset_index},
+                        scratch);
+    if (timed) {
+      ns_record_indices_.fetch_add(ClockNs(ClockNow() - begin), std::memory_order_relaxed);
+      record_index_bytes_.fetch_add(job.index_bytes, std::memory_order_relaxed);
+      record_index_draws_.fetch_add(1, std::memory_order_relaxed);
     }
   }
 
@@ -4597,6 +4547,7 @@ void VulkanRenderer::Flush() {
   const uint64_t flush_upload_start = Diagnosing() ? ClockNow() : 0;
   bool upload = false;
   if (vram_guest_on_ && !batch_ranges_.empty()) {
+    Timer pages_timer(stats_.ns_guest_upload_pages);
     std::sort(batch_ranges_.begin(), batch_ranges_.end());
     upload_regions_.clear();
     for (auto [begin, end] : batch_ranges_) {
@@ -4713,6 +4664,7 @@ void VulkanRenderer::Flush() {
       upload_regions_.clear();
     }
     if (staged) {
+      Timer staging_timer(stats_.ns_guest_upload_staging);
       VkDeviceSize at = 0;
       for (VkBufferCopy& region : upload_regions_) {
         std::memcpy(static_cast<uint8_t*>(b.guest_staging.mapped) + at, physical_ + region.srcOffset, region.size);
@@ -4797,6 +4749,9 @@ void VulkanRenderer::Flush() {
   for (LastConstants& last : last_constants_) last.valid = false;  // the next batch has its own buffer
   draw_sets_ = draw_images_ = draw_samplers_ = 0;
   ++stats_.flushes;
+  stats_.ns_draw_indices += ns_record_indices_.exchange(0, std::memory_order_relaxed);
+  stats_.draw_index_bytes += record_index_bytes_.exchange(0, std::memory_order_relaxed);
+  stats_.draw_index_draws += record_index_draws_.exchange(0, std::memory_order_relaxed);
 }
 
 void VulkanRenderer::WhenDone(std::function<void()> action) {
