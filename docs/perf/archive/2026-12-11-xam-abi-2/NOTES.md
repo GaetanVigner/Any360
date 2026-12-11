@@ -48,3 +48,6 @@ The cost is the call through `XamState()`, a function-local static, and the gues
 
 ## Also in this batch
 XexLoadImage now loads a guest DLL through the host (`XamHost::load_module`: the runtime's LoadUserModule, its recompiled module). Afterwards the DLL is found by file name and asked for its procedures. A title stop leaves with `std::quick_exit`, so no static destructors run.
+
+## Build check (2026-12-11)
+Recheck for a stale object reused across the two builds, done from the archived files. The content row the change touched moved far: XamContentCreateEx + XamContentClose 624,607 -> 20,897 ns. In the same files the untouched rows stayed level: the bounds at 1.0x, XamContentGetDeviceState 3.88 against 3.85-3.90, XamContentGetDeviceData 35.4 against 34.4-35.3. So the binaries differed. The before figures for the device selector (48.1 ns) and XNetRandom (60.4 ns) come from the session's notes, not from an archived run, so this archive cannot confirm them. Both changes were source edits rebuilt by ninja (new mtimes), and the gaps (2.1x, 7.3x) are far outside noise. Their hashes were not recorded at the time.

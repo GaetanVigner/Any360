@@ -63,3 +63,6 @@ same 80 bytes). `sys_adapter_tests` and `sys_object_tests` pass.
   XamUserCheckPrivilege, XamUserAreUsersFriends, XamContentGetDeviceState and XMsgCancelIORequest run 0.4-1.4 ns slower
   than the reference. Their bound (the ABI floor) is under 100x the reference, so they are limits by the rule. Still,
   the out-of-line accessor each one calls is the lever.
+
+## Build check (2026-12-11)
+Recheck for a stale object reused across the two builds, done from the archived files. The rows the change touched moved far: XamContentGetDeviceData 17,489.8 -> 33.5 ns and XGetVideoMode 4.14 -> 2.98 ns (median of the 3 runs). The reference column, which is the same DLL in both builds, stayed within noise: XGetVideoMode 212.4 -> 210.5-216.5 ns. So the before and after binaries differed. Their hashes were not recorded at the time.
