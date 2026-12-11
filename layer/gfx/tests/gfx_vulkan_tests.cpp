@@ -169,16 +169,46 @@ void Barrier(const vk::Device& d, VkCommandBuffer cb, VkImage image, VkImageLayo
 
 int main(int argc, char** argv) {
   const std::filesystem::path dir = std::filesystem::path(argv[0]).parent_path();
-  // The presenter's mode (no device needed): FIFO unless another is asked for and the surface has it.
+  // The presenter's mode (no device needed): one asked for when the surface has it; without one, FIFO when presents
+  // wait for the display, else IMMEDIATE, then MAILBOX; FIFO otherwise.
   {
+    const VkPresentModeKHR none = VK_PRESENT_MODE_MAX_ENUM_KHR;
     const std::vector<VkPresentModeKHR> all = {VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR,
                                                VK_PRESENT_MODE_FIFO_KHR};
+    const std::vector<VkPresentModeKHR> mailbox = {VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_KHR};
     const std::vector<VkPresentModeKHR> fifo_only = {VK_PRESENT_MODE_FIFO_KHR};
-    CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_FIFO_KHR, all) == VK_PRESENT_MODE_FIFO_KHR);
-    CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_MAILBOX_KHR, all) == VK_PRESENT_MODE_MAILBOX_KHR);
-    CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR, all) == VK_PRESENT_MODE_IMMEDIATE_KHR);
-    CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_MAILBOX_KHR, fifo_only) == VK_PRESENT_MODE_FIFO_KHR);
-    CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR, {}) == VK_PRESENT_MODE_FIFO_KHR);
+    uint32_t right = 0, cases = 0;
+    auto expect = [&](VkPresentModeKHR wanted, bool wait, const std::vector<VkPresentModeKHR>& available, VkPresentModeKHR mode) {
+      ++cases;
+      right += vk::ChoosePresentMode(wanted, wait, available) == mode;
+    };
+    for (const bool wait : {false, true}) {
+      expect(VK_PRESENT_MODE_FIFO_KHR, wait, all, VK_PRESENT_MODE_FIFO_KHR);
+      expect(VK_PRESENT_MODE_MAILBOX_KHR, wait, all, VK_PRESENT_MODE_MAILBOX_KHR);
+      expect(VK_PRESENT_MODE_IMMEDIATE_KHR, wait, all, VK_PRESENT_MODE_IMMEDIATE_KHR);
+      expect(VK_PRESENT_MODE_MAILBOX_KHR, wait, fifo_only, VK_PRESENT_MODE_FIFO_KHR);
+      expect(VK_PRESENT_MODE_IMMEDIATE_KHR, wait, {}, VK_PRESENT_MODE_FIFO_KHR);
+      expect(none, wait, fifo_only, VK_PRESENT_MODE_FIFO_KHR);
+      expect(none, wait, {}, VK_PRESENT_MODE_FIFO_KHR);
+    }
+    expect(none, true, all, VK_PRESENT_MODE_FIFO_KHR);
+    expect(none, false, all, VK_PRESENT_MODE_IMMEDIATE_KHR);
+    expect(none, false, mailbox, VK_PRESENT_MODE_MAILBOX_KHR);
+    // Waiting for the display: on its adapter always; elsewhere only with vsync at 60 Hz or below.
+    uint32_t waits = 0;
+    for (const bool vsync : {false, true}) {
+      for (const double hz : {30.0, 60.0, 1000.0}) {
+        for (const bool on_display : {false, true}) {
+          const bool want = on_display || (vsync && hz <= 60.0);
+          ++cases;
+          right += vk::PresentsWaitForDisplay(vsync, hz, on_display) == want;
+          waits += want;
+        }
+      }
+    }
+    std::printf("gfx_vulkan_tests: present mode choice: %u of %u cases right (%u of 12 waiting for the display)\n", right,
+                cases, waits);
+    CHECK(right == cases && waits == 8);
   }
   vk::Device device;
   vk::DeviceOptions options;

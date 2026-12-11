@@ -73,6 +73,7 @@
 #include <windows.h>
 #include <tlhelp32.h>
 #include <psapi.h>
+#include <dxgi.h>
 #include <vulkan/vulkan_win32.h>
 #else
 #include <dlfcn.h>
@@ -97,6 +98,38 @@ namespace any360::host::rexglue {
 namespace {
 
 constexpr uint32_t kPhysicalBytes = 0x20000000;  // 512 MB
+
+// Whether the adapter of LUID `luid` drives the display `window` is on (DXGI's outputs). True when either is unknown,
+// and off Windows.
+bool OnDisplayAdapter(const Window& window, const uint8_t* luid) {
+#ifdef _WIN32
+  if (!luid || !window) return true;
+  const HMONITOR monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
+  IDXGIFactory1* factory = nullptr;
+  if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) return true;
+  bool found = false, on = true;
+  IDXGIAdapter1* adapter = nullptr;
+  for (UINT a = 0; !found && factory->EnumAdapters1(a, &adapter) != DXGI_ERROR_NOT_FOUND; ++a) {
+    DXGI_ADAPTER_DESC1 desc{};
+    adapter->GetDesc1(&desc);
+    IDXGIOutput* output = nullptr;
+    for (UINT o = 0; !found && adapter->EnumOutputs(o, &output) != DXGI_ERROR_NOT_FOUND; ++o) {
+      DXGI_OUTPUT_DESC out{};
+      if (SUCCEEDED(output->GetDesc(&out)) && out.Monitor == monitor) {
+        found = true;
+        on = std::memcmp(&desc.AdapterLuid, luid, sizeof(desc.AdapterLuid)) == 0;
+      }
+      output->Release();
+    }
+    adapter->Release();
+  }
+  factory->Release();
+  return on;
+#else
+  (void)window, (void)luid;
+  return true;
+#endif
+}
 
 // The title adapter's glyph pages (SetGlyphPages), patched again at each frame whose glyph answers changed.
 std::mutex g_glyph_mutex;
@@ -376,6 +409,9 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
       if (m == "immediate") presenter_.PreferPresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR);
     }
   }
+
+  // Whether presents wait for the display (Presenter::SetWaitForDisplay), from the next Resize.
+  void SetWaitForDisplay(bool wait) { presenter_.SetWaitForDisplay(wait); }
 
   bool Resize() {
     const auto [w, h] = Size();
@@ -1425,6 +1461,17 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   step("with the device");
   binding->renderer = std::make_unique<PresentingRenderer>(binding->device, physical, binding->window, title_window,
                                                           options.log, options.stats_seconds, options.resolution_scale);
+  {
+    const bool vsync = rex::cvar::GetFlagByName("vsync") == "true";
+    const double hz = options.vblank_hz > 0.0 ? options.vblank_hz : vsync ? 60.0 : 1000.0;
+    const bool on_display = OnDisplayAdapter(binding->window, binding->device.luid());
+    const bool wait = gfx::vk::PresentsWaitForDisplay(vsync, hz, on_display);
+    binding->renderer->SetWaitForDisplay(wait);
+    if (options.log) {
+      options.log(std::string("Any360: rendering on ") + (on_display ? "the display's adapter" : "another adapter than the display's") +
+                  ", presents " + (wait ? "wait for the display (FIFO)" : "do not wait for the display (immediate, or mailbox)"));
+    }
+  }
   step("with the device and the renderer");
   binding->renderer->SetPipelineCache(options.pipeline_cache_path);
   binding->renderer->SetScreenshotPath(options.screenshot_path);

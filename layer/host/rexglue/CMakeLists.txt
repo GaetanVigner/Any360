@@ -8,7 +8,7 @@ add_library(any360_host_diagnostics STATIC src/thread_stacks.cpp src/hitch_trace
 target_include_directories(any360_host_diagnostics PUBLIC include)
 target_compile_options(any360_host_diagnostics PRIVATE -Wall -Wextra)
 if(WIN32)
-  target_link_libraries(any360_host_diagnostics PUBLIC dbghelp psapi winmm gdi32)
+  target_link_libraries(any360_host_diagnostics PUBLIC dbghelp psapi winmm gdi32 dxgi)
 else()
   target_link_libraries(any360_host_diagnostics PUBLIC ${CMAKE_DL_LIBS})
 endif()
