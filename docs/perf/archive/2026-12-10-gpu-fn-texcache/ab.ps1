@@ -27,7 +27,7 @@ Invoke-WithMachineLock @lock -ScriptBlock {
     foreach ($c in @(@('stream', 'stream'), @('gpu', 'gpu --bench v2'))) {
         $log = Join-Path $Out "check-$($c[0]).log"
         Push-Location $variants['new']
-        $cargs = @('--gpu', $gpu, '--cpu-affinity', $mask, '--timeout', '300', '--check', "bench\expected\$($c[0]).txt", '--scene') + ($c[1] -split ' ')
+        $cargs = @('--gpu', $gpu, '--cpu-affinity', $mask, '--timeout', '300', '--frames', '240', '--check', "bench\expected\$($c[0]).txt", '--scene') + ($c[1] -split ' ')
         try { & (Join-Path $variants['new'] 'out\bench\bench\any360_bench.exe') @cargs *> $log } finally { Pop-Location }
         "$Lane check $($c[0]) exit $LASTEXITCODE" | Out-Host
     }

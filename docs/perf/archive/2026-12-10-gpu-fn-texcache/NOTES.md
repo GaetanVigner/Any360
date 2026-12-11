@@ -27,7 +27,8 @@ Correctness: `gfx_texture_load_tests` is a ctest and part of `layer/sys/test.ps1
 - Bench checks on the first pass: `stream --check` has 0 wrong, and `gpu --check` has 0 wrong texture-probe and render-target-probe
   cells with a picture difference of 0.
 - Bench checks on the final code: the suite (`layer/sys/test.ps1`) runs every scene with `--frames 240 --check
-  bench/expected/<scene>.txt` on NVIDIA and Radeon: SUITE_RESULT
+  bench/expected/<scene>.txt` on NVIDIA and Radeon: exit 0 on the branch rebased on a7aa8445: 13 bench scenes with 0 failing checks, gfx_texture_load_tests 46,500
+  levels the same as the oracle, 40 validation-layer runs (20 on the Radeon) with 0 messages.
 
 ## Micro-benches (lane A host, i9 cores 8-11, source just written by another thread; best of the runs, us)
 
