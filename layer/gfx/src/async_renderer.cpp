@@ -101,11 +101,13 @@ void AsyncRenderer::Announce() {
 
 void AsyncRenderer::SendRegisters() {
   uint64_t dirty[CommandProcessor::kDirtyWords];
-  cp_.TakeDirtyBlocks(dirty);
+  const uint64_t words = cp_.TakeDirtyBlocks(dirty);
+  if (!words) return;
   // Runs of consecutive written blocks, found by set bits (most draws write a few blocks).
-  uint32_t runs[kBlocks][2];
+  uint32_t (&runs)[kBlocks][2] = runs_;
   uint32_t run_count = 0, payload = 0;
-  for (uint32_t w = 0; w < CommandProcessor::kDirtyWords; ++w) {
+  for (uint64_t word_bits = words; word_bits; word_bits &= word_bits - 1) {
+    const uint32_t w = uint32_t(std::countr_zero(word_bits));
     for (uint64_t bits = dirty[w]; bits;) {
       const uint32_t first = std::countr_zero(bits);
       const uint32_t length = std::countr_one(bits >> first);  // < 64 ones from first, or to the word's end
@@ -130,8 +132,12 @@ void AsyncRenderer::SendRegisters() {
     // The file's last block runs past its end: what is beyond stays zero.
     const uint32_t first = runs[r][0] * kBlockWords, words = runs[r][1] * kBlockWords;
     const uint32_t copied = first >= reg::kRegisterCount ? 0 : std::min(words, reg::kRegisterCount - first);
-    std::memcpy(out, registers + first, size_t(copied) * 4);
-    if (copied < words) std::memset(out + size_t(copied) * 4, 0, size_t(words - copied) * 4);
+    if (copied == words && words <= 4 * kBlockWords) {
+      for (uint32_t b = 0; b < words; b += kBlockWords) std::memcpy(out + 4 * b, registers + first + b, 4 * kBlockWords);
+    } else {
+      std::memcpy(out, registers + first, size_t(copied) * 4);
+      if (copied < words) std::memset(out + size_t(copied) * 4, 0, size_t(words - copied) * 4);
+    }
     out += size_t(words) * 4;
   }
   Publish(at, Op::kRegisters, payload);
@@ -139,8 +145,12 @@ void AsyncRenderer::SendRegisters() {
 
 const Shader* AsyncRenderer::Stable(const Shader* shader) {
   if (!shader) return nullptr;
-  auto& slot = shaders_[shader->hash ^ (uint64_t(shader->type & 1) << 63)];
+  const uint64_t key = shader->hash ^ (uint64_t(shader->type & 1) << 63);
+  RecentShader& recent = recent_shaders_[(key * 0x9E3779B97F4A7C15ull) >> (64 - kRecentShadersLog2)];
+  if (recent.shader && recent.key == key) return recent.shader;
+  auto& slot = shaders_[key];
   if (!slot) slot = std::make_unique<Shader>(*shader);
+  recent = {key, slot.get()};
   return slot.get();
 }
 

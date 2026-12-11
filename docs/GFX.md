@@ -11,6 +11,7 @@ portable C++23 with no dependency on a graphics API. The renderer behind it is V
 | `include/any360/gfx/registers.h` | The register indices the command processor acts on, the type-3 opcodes, packet builders |
 | `include/any360/gfx/command_processor.h`, `src/command_processor.cpp` | `CommandProcessor` (a `sys::GpuBackend`), `Renderer`, `DrawCall`, `Shader` |
 | `tests/gfx_cp_tests.cpp` | Scenario tests: packets written by hand, executed, effects read back |
+| `tests/gfx_cp_packet_tests.cpp` | Hot packet handlers against a reference model on random streams (registers, draws, shader loads), capture digests (`--digest`), per-handler micro-benches (`--bench`) |
 | `third_party/xenos_shader/` | The Xenos microcode to SPIR-V translator, vendored from the ReXGlue SDK (Xenia's, BSD-3): upstream files at their own paths, two marked edits, `shim/` for the SDK infrastructure it included (`NOTICE.md` lists every change) |
 | `third_party/glslang/`, `third_party/fmt/`, `third_party/vulkan-headers/` | The SPIR-V builder the translator writes with, header-only fmt, the Khronos headers (each with its license and notice) |
 | `include/any360/gfx/vulkan/device.h`, `src/vulkan/device.cpp` | The Vulkan device: the loader opened at run time (no SDK, no import library; Windows, Linux, macOS through MoltenVK), Vulkan 1.3 with dynamic rendering and synchronization2, headless, buffers and images for tests and readbacks |
