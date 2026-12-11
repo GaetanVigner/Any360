@@ -860,6 +860,7 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
       data_is_3d = builder_->createBinOp(
           spv::OpIEqual, type_bool_, data_dimension,
           builder_->makeUintConstant(static_cast<unsigned int>(xenos::DataDimension::k3D)));
+      if (std::getenv("ANY360_PROBE_DIM")) data_is_3d = builder_->makeBoolConstant(false);
     }
     spv::Id size[3] = {};
     if (size_needed_components) {
@@ -1986,6 +1987,7 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
                     const_uint_0_);
               }
             }
+            if (std::getenv("ANY360_PROBE_DIM")) vol_filter_is_linear = spv::NoResult, vol_mag_filter_is_linear = false;
             spv::Id layer_coordinate = coordinates[2];
             // Linear filtering may be needed either based on a dynamic
             // condition (the filtering mode is taken from the fetch constant,
