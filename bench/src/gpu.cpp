@@ -106,8 +106,10 @@ struct BenchGpu::State {
   bool measuring = false;
   Clock::time_point run_start{};
   vk::RendererStats run_stats{};
-  uint64_t run_cp_busy = 0, run_async_busy = 0, run_async_bytes = 0, run_frames = 0, run_present_ns = 0;
+  uint64_t run_cp_busy = 0, run_async_busy = 0, run_async_bytes = 0, run_frames = 0, run_present_ns = 0, run_present_wait_ns = 0;
   std::atomic<uint64_t> present_ns{0};  // the presenter's Present calls, on the renderer's thread
+  // Of those, the part before the frame's blit is recorded: the slot's fence, the image's acquire and its fence.
+  std::atomic<uint64_t> present_wait_ns{0};
   std::array<uint64_t, 129> run_opcode_ticks{};
   std::array<uint64_t, 128> run_opcode_counts{};
   uint64_t run_tsc = 0;
@@ -142,6 +144,8 @@ void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
     const Clock::time_point present_start = Clock::now();
     const vk::VulkanRenderer::Frame& frame = r.frame();
     const bool shown = frame.on_gpu ? presenter->Present([&](VkCommandBuffer cb, VkImage target, VkOffset3D a, VkOffset3D b) {
+                                        present_wait_ns += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                            Clock::now() - present_start).count());
                                         r.RecordFrameBlit(cb, target, a, b);
                                       }, frame.width, frame.height)
                                     : presenter->Present(frame.pixels.data(), frame.width, frame.height);
@@ -189,6 +193,7 @@ void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
     run_async_busy = async ? async->busy_ns() : 0;
     run_async_bytes = async ? async->queued_bytes() : 0;
     run_present_ns = present_ns.load(std::memory_order_relaxed);
+    run_present_wait_ns = present_wait_ns.load(std::memory_order_relaxed);
     run_ms.clear();
     run_ms.reserve(1 << 16);
   } else if (measuring) {
@@ -491,6 +496,7 @@ RunSummary BenchGpu::Summary() {
   r.renderer_thread_ms = s.async ? double(s.async->busy_ns() - s.run_async_busy) / ms : 0;
   r.queue_bytes = s.async ? double(s.async->queued_bytes() - s.run_async_bytes) / n : 0;
   r.present_ms = double(s.present_ns.load(std::memory_order_relaxed) - s.run_present_ns) / ms;
+  r.present_wait_ms = double(s.present_wait_ns.load(std::memory_order_relaxed) - s.run_present_wait_ns) / ms;
   r.draws = (b.draws - a.draws) / n, r.resolves = (b.resolves - a.resolves) / n;
   r.memexports = (b.memexports - a.memexports) / n, r.flushes = (b.flushes - a.flushes) / n;
   r.idle_waits = (b.idle_waits - a.idle_waits) / n;

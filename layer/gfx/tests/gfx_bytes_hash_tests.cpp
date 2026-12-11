@@ -185,6 +185,31 @@ void Bench() {
     });
     std::printf("  %4u  %11.2f  %8.2f  %11.2f  %8.2f  %19.2f\n", count, before, now, find_before, find_now, floor);
   }
+  // Row #12's map (surfaces_): a 16-byte key, an EDRAM base, pitch, format and sample count.
+  struct Surface {
+    uint32_t base, pitch, format, samples;
+    bool operator==(const Surface& o) const { return std::memcmp(this, &o, sizeof(*this)) == 0; }
+  };
+  std::printf("row #12 surface lookup (a 16-byte key):\n  keys  hash before  hash now  find before  find now\n");
+  for (uint32_t count : {16u, 256u}) {
+    std::mt19937 rng(5);
+    std::vector<Surface> keys(count);
+    for (Surface& k : keys) k = {(rng() % 2048) * 80, 1280u + 64 * (rng() % 4), 6u + rng() % 4, 1u << (rng() % 3)};
+    std::vector<uint32_t> order(1 << 20);
+    for (uint32_t& o : order) o = rng() % count;
+    const uint32_t n = uint32_t(order.size());
+    const double before = NsEach(n, [&](uint32_t i) { sink += WordChainHash{}(keys[order[i]]); });
+    const double now = NsEach(n, [&](uint32_t i) { sink += BytesHash{}(keys[order[i]]); });
+    auto find = [&](auto hash) {
+      std::unordered_map<Surface, uint64_t, decltype(hash)> map;
+      for (uint32_t i = 0; i < count; ++i) map.emplace(keys[i], i);
+      return NsEach(n, [&](uint32_t i) {
+        auto it = map.find(keys[order[i]]);
+        sink += it == map.end() ? 0 : it->second;
+      });
+    };
+    std::printf("  %4u  %11.2f  %8.2f  %11.2f  %8.2f\n", count, before, now, find(WordChainHash{}), find(BytesHash{}));
+  }
   std::printf("[%llu]\n", (unsigned long long)sink);
 }
 
