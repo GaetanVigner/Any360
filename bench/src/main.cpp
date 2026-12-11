@@ -386,7 +386,7 @@ int main(int argc, char** argv) {
         << ", \"title_render\": " << result.render_ms << ", \"command_processor\": " << s.cp_ms << ", \"packets\": \"" << s.packets << "\""
         << ", \"renderer_thread\": " << s.renderer_thread_ms << ", \"draws\": " << s.draws_ms << ", \"textures\": " << s.textures_ms
         << ", \"shaders\": " << s.shaders_ms << ", \"pipelines\": " << s.pipelines_ms << ", \"guest_memory\": " << s.memory_ms
-        << ", \"submit\": " << s.submit_ms << ", \"resolves\": " << s.resolves_ms << ", \"swaps\": " << s.swaps_ms
+        << ", \"submit\": " << s.submit_ms << ", \"submit_parts\": \"" << s.submit_parts << "\", \"resolves\": " << s.resolves_ms << ", \"swaps\": " << s.swaps_ms
         << ", \"gpu\": " << s.gpu_ms << "},\n  \"per_frame\": {\"draws\": " << s.draws << ", \"resolves\": " << s.resolves
         << ", \"texture_uploads\": " << s.texture_uploads << ", \"system_calls\": " << result.kernel_calls
         << ", \"watched_writes\": " << double(result.write_faults) / n << ", \"host_allocations\": " << s.allocations
