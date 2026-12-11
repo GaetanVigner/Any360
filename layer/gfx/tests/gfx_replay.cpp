@@ -965,13 +965,13 @@ int main(int argc, char** argv) {
               (r.ns_memexport_sync_compute - before.ns_memexport_sync_compute) / 1e6,
               (r.memexport_sync_compute_bytes - before.memexport_sync_compute_bytes) / 1048576.0);
   std::printf("gfx_replay: synchronous memexport phases (last pass): prepare %.2f ms, flush %.2f, wait %.2f, write-back "
-              "%.2f; largest oversized log %.1f MB (%u invocations x %u stores x 3 dwords; a batch region %.1f MB)\n",
+              "%.2f; largest oversized log %.1f MB (%u invocations x %u stores x 3 dwords; a batch region %.1f MB, grown %u time(s))\n",
               (r.ns_memexport_sync_prepare - before.ns_memexport_sync_prepare) / 1e6,
               (r.ns_memexport_sync_flush - before.ns_memexport_sync_flush) / 1e6,
               (r.ns_memexport_sync_wait - before.ns_memexport_sync_wait) / 1e6,
               (r.ns_memexport_sync_writeback - before.ns_memexport_sync_writeback) / 1e6,
               r.memexport_oversized_log_dwords * 4 / 1048576.0, r.memexport_oversized_vertices, r.memexport_oversized_stride,
-              (2u << 20) * 4 / 1048576.0);
+              r.memexport_log_batch_dwords * 4 / 1048576.0, r.memexport_log_grows);
   {  // host heap allocations of the whole run (alloc_meter.h) and the process's memory, for A/Bs
     const auto allocs = any360::sys::ProcessAllocations();
     double peak_mb = 0, private_mb = 0;
