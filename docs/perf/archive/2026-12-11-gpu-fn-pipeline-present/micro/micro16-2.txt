@@ -1,0 +1,10 @@
+row #11 pipeline lookup (median of 7 passes, ns a lookup; a 120-byte key):
+  keys  hash before  hash now  find before  find now  floor (key == last)
+    64        13.94      4.97        31.78     14.64                10.50
+   512        15.55      5.89        32.46     21.11                10.61
+  4096        17.02      5.55        37.09     23.75                10.42
+row #12 surface lookup (a 16-byte key):
+  keys  hash before  hash now  find before  find now
+    16         1.43      1.07         3.10      3.31
+   256         1.45      1.08         5.36      5.13
+[7172054005773282838]

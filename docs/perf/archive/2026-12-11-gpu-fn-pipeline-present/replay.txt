@@ -1,0 +1,4 @@
+city base exit 0
+city new exit 0
+interior base exit 0
+interior new exit 0
