@@ -604,7 +604,12 @@ class Xam {
   uint32_t dash_context_ = 0;
   uint64_t nui_session_id_ = 0;
   uint32_t user_preferences_ = 0;
-  std::vector<std::string> profile_mounts_;  // the names XamProfileOpen mounted the profile under
+  // The names XamProfileOpen mounted the profile under, kept once closed (open false) for the next open of the name.
+  struct ProfileMount {
+    std::string name;
+    bool open = false;
+  };
+  std::vector<ProfileMount> profile_mounts_;
   // The profile's host folder once made, and the content root it was made under: a profile opened again after
   // XamProfileClose is mounted without asking the host file system again.
   std::filesystem::path profile_dir_, profile_dir_root_;

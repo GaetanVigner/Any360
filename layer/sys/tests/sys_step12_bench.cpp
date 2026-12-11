@@ -46,6 +46,7 @@
 #endif
 #include <windows.h>
 #include <bcrypt.h>
+#include <winternl.h>
 #undef CreateEvent  // windows.h's macros would rename the object manager's and the file system's methods
 #undef CreateFile
 #include "lzx_cab.h"
@@ -62,6 +63,8 @@ const Guest g{g_memory.data()};
 constexpr uint32_t kIn = 0x10000, kOut = 0x1000, kState = 0x2000, kKey = 0x3000, kFeed = 0x3100, kText = 0x4000;
 volatile uint32_t g_sink = 0;
 uint32_t g_repeats = 9;
+// Rows printed: every row, or only those whose label starts with one of these (the arguments after the repeats).
+std::vector<std::string> g_only;
 
 struct Totals {
   uint64_t calls = 0, bytes = 0, count = 0;
@@ -93,6 +96,11 @@ Measure Time(uint32_t n, F&& call, bool ours = true) {
   return m;
 }
 
+[[gnu::noinline]] uint32_t CallFloor(uint32_t value) {
+  asm volatile("" : "+r"(value));
+  return value;
+}
+
 uint32_t CallsFor(uint32_t size) { return std::clamp<uint32_t>((8u << 20) / (size + 64), 64, 200000); }
 
 #if defined(_WIN32)
@@ -110,6 +118,9 @@ struct Cng {
 #endif
 
 void PrintRow(const char* label, uint32_t size, const Measure& ours, const Measure& host) {
+  if (!g_only.empty() && std::none_of(g_only.begin(), g_only.end(), [&](const std::string& p) { return std::strncmp(label, p.c_str(), p.size()) == 0; })) {
+    return;
+  }
   std::printf("  %-36s %8u | %9.1f %9.1f %7.2f |", label, size, ours.ns, ours.bytes, ours.allocations);
   if (host.valid()) {
     std::printf(" %9.1f %9.1f %7.2f | %6.2fx\n", host.ns, host.bytes, host.allocations, host.ns / ours.ns);
@@ -122,6 +133,7 @@ void PrintRow(const char* label, uint32_t size, const Measure& ours, const Measu
 
 int main(int argc, char** argv) {
   if (argc > 1) g_repeats = std::max(1, std::atoi(argv[1]));
+  for (int i = 2; i < argc; ++i) g_only.emplace_back(argv[i]);
   for (uint32_t i = 0; i < (1u << 20) - kIn; ++i) g_memory[kIn + i] = uint8_t(i * 131 + 7);
   std::memset(g.host(kKey), 0x0b, 64);
   const std::vector<uint32_t> sizes = {0, 16, 64, 256, 1024, 4096, 65536};
@@ -333,12 +345,41 @@ int main(int argc, char** argv) {
 #endif
     PrintRow("GetTickCount (host: GetTickCount64)", 0, Time(200000, [&] { g_sink = g_sink + TickCount(); }), host);
   }
-  PrintRow("GetLastError", 0, Time(200000, [&] { g_sink = g_sink + Win32LastError(g, kthread); }), Measure{});
-  PrintRow("RtlSetLastNTError (failed waits)", 0, Time(200000, [&] { g_sink = g_sink + SetWin32LastNtError(g, kthread, 0xC0000008); }), Measure{});
-  PrintRow("Wait result (WaitForSingleObject)", 0, Time(200000, [&] { g_sink = g_sink + Win32WaitResult(g, kthread, 0x102); }), Measure{});
-  PrintRow("Timeout (Sleep, waits)", 0, Time(200000, [&] { g_sink = g_sink + uint32_t(Win32Timeout(1500).value_or(0)); }), Measure{});
-  PrintRow("GetSystemTimeAsFileTime", 0, Time(200000, [&] { g.Store64(kOut, SystemTime()); }), Measure{});
-  PrintRow("QueryPerformanceFrequency", 0, Time(200000, [&] { g.Store64(kOut, KeQueryPerformanceFrequency()); }), Measure{});
+  // The rows of the fixed-cost batch beside the host doing the same work, or, where the host has no such call, beside
+  // the call floor (a call that returns its argument): the bound those rows are held to.
+  const Measure floor = Time(200000, [&] { g_sink = g_sink + CallFloor(g_sink); }, false);
+  Measure host_counter, host_system_time, host_frequency, host_last_error, host_set_last_error;
+#if defined(_WIN32)
+  host_counter = Time(200000, [&] {
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    g_sink = g_sink + uint32_t(now.QuadPart / 10000);
+  }, false);
+  host_system_time = Time(200000, [&] {
+    FILETIME now;
+    GetSystemTimePreciseAsFileTime(&now);
+    g.Store64(kOut, uint64_t(now.dwHighDateTime) << 32 | now.dwLowDateTime);
+  }, false);
+  host_frequency = Time(200000, [&] {
+    LARGE_INTEGER rate;
+    QueryPerformanceFrequency(&rate);
+    g.Store64(kOut, uint64_t(rate.QuadPart));
+  }, false);
+  host_last_error = Time(200000, [&] { g_sink = g_sink + uint32_t(GetLastError()); }, false);
+  host_set_last_error = Time(200000, [&] {
+    const ULONG error = RtlNtStatusToDosError(NTSTATUS(0xC0000008));
+    SetLastError(error);
+    g_sink = g_sink + uint32_t(error);
+  }, false);
+  SetLastError(0);
+#endif
+  PrintRow("GetTickCount", 0, Time(200000, [&] { g_sink = g_sink + TickCount(); }), host_counter);
+  PrintRow("GetLastError", 0, Time(200000, [&] { g_sink = g_sink + Win32LastError(g, kthread); }), host_last_error);
+  PrintRow("RtlSetLastNTError (failed waits)", 0, Time(200000, [&] { g_sink = g_sink + SetWin32LastNtError(g, kthread, 0xC0000008); }), host_set_last_error);
+  PrintRow("Wait result (WaitForSingleObject)", 0, Time(200000, [&] { g_sink = g_sink + Win32WaitResult(g, kthread, 0x102); }), floor);
+  PrintRow("Timeout (Sleep, waits)", 0, Time(200000, [&] { g_sink = g_sink + uint32_t(Win32Timeout(1500).value_or(0)); }), floor);
+  PrintRow("GetSystemTimeAsFileTime", 0, Time(200000, [&] { g.Store64(kOut, SystemTime()); }), host_system_time);
+  PrintRow("QueryPerformanceFrequency", 0, Time(200000, [&] { g.Store64(kOut, KeQueryPerformanceFrequency()); }), host_frequency);
   std::memcpy(g.host(kText), "xam.xex", 8);
   PrintRow("GetModuleHandleA", 0, Time(200000, [&] { g_sink = g_sink + XamState().ModuleHandle(g, kText); }), Measure{});
   for (uint32_t length : {0u, 8u, 64u, 256u}) {
@@ -389,8 +430,8 @@ int main(int argc, char** argv) {
 #endif
   }
   g.Store32(kOut + 0x200, 12345);
-  PrintRow("RtlRandom", 0, Time(200000, [&] { g_sink = g_sink + RtlRandom(g, kOut + 0x200); }), Measure{});
-  PrintRow("RtlGetStackLimits", 0, Time(200000, [&] { RtlGetStackLimits(g, kState, kOut, kOut + 4); }), Measure{});
+  PrintRow("RtlRandom", 0, Time(200000, [&] { g_sink = g_sink + RtlRandom(g, kOut + 0x200); }), floor);
+  PrintRow("RtlGetStackLimits", 0, Time(200000, [&] { RtlGetStackLimits(g, kState, kOut, kOut + 4); }), floor);
   PrintRow("XamGetLocaleDateFormat", 0, Time(200000, [&] { g_sink = g_sink + XamGetLocaleDateFormat(36); }), Measure{});
   {
     // A guide screen with a system listener (a title has one): the guide's open and close notifications queued and
@@ -416,11 +457,29 @@ int main(int argc, char** argv) {
   // The object manager's own bookkeeping, as every Nt-created object pays it: a create and its close (the block at
   // the top of the heap), with an Ob reference taken and dropped, and two objects closed lowest first (the freed
   // block listed apart from the heap's top until its neighbour joins it).
+  Measure host_event, host_event_reference, host_two_events;
+#if defined(_WIN32)
+  // The host's own event objects: made and closed, a second handle to the object taken and dropped, two made and
+  // closed lowest first.
+  host_event = Time(200000, [&] { CloseHandle(CreateEventW(nullptr, TRUE, FALSE, nullptr)); }, false);
+  host_event_reference = Time(200000, [&] {
+    const HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HANDLE second = nullptr;
+    DuplicateHandle(GetCurrentProcess(), event, GetCurrentProcess(), &second, 0, FALSE, DUPLICATE_SAME_ACCESS);
+    CloseHandle(second);
+    CloseHandle(event);
+  }, false);
+  host_two_events = Time(200000, [&] {
+    const HANDLE a = CreateEventW(nullptr, TRUE, FALSE, nullptr), b = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    CloseHandle(a);
+    CloseHandle(b);
+  }, false);
+#endif
   PrintRow("Objects NtCreateEvent+NtClose", 0, Time(200000, [&] {
              Objects().CreateEvent(g, kOut + 0x500, 0, 0, 0);
              Objects().Close(g.Load32(kOut + 0x500));
            }),
-           Measure{});
+           host_event);
   PrintRow("Objects Create+ObRef+ObDeref+Close", 0, Time(200000, [&] {
              Objects().CreateEvent(g, kOut + 0x500, 0, 0, 0);
              const uint32_t handle = g.Load32(kOut + 0x500);
@@ -428,14 +487,14 @@ int main(int argc, char** argv) {
              Objects().DereferenceObject(g, g.Load32(kOut + 0x504));
              Objects().Close(handle);
            }),
-           Measure{});
+           host_event_reference);
   PrintRow("Objects 2 creates, lower closed first", 0, Time(200000, [&] {
              Objects().CreateEvent(g, kOut + 0x500, 0, 0, 0);
              Objects().CreateEvent(g, kOut + 0x508, 0, 0, 0);
              Objects().Close(g.Load32(kOut + 0x500));
              Objects().Close(g.Load32(kOut + 0x508));
            }),
-           Measure{});
+           host_two_events);
   {
     // 64 handles open (a title's usual table), then the same cycle: the close's scan of the table is what grows.
     std::vector<uint32_t> held;
@@ -447,7 +506,7 @@ int main(int argc, char** argv) {
                Objects().CreateEvent(g, kOut + 0x500, 0, 0, 0);
                Objects().Close(g.Load32(kOut + 0x500));
              }),
-             Measure{});
+             host_event);
     for (uint32_t h : held) Objects().Close(h);
   }
   {
@@ -469,13 +528,35 @@ int main(int argc, char** argv) {
     g.Store16(string, uint16_t(std::strlen(name)));
     g.Store32(string + 4, text);
     std::memcpy(g.host(text), name, std::strlen(name) + 1);
+    Measure host_open_read, host_stat;
+#if defined(_WIN32)
+    // The host doing the same: the file opened, 16 bytes read, closed; and the one path question the open asks first.
+    const std::wstring host_path = (root / "data.bin").wstring();
+    host_open_read = Time(20000, [&] {
+      const HANDLE file = CreateFileW(host_path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                      OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+      DWORD done = 0;
+      ReadFile(file, g.host(buffer), 16, &done, nullptr);
+      CloseHandle(file);
+      g_sink = g_sink + done;
+    }, false);
+    host_stat = Time(20000, [&] {
+      WIN32_FILE_ATTRIBUTE_DATA data;
+      g_sink = g_sink + GetFileAttributesExW(host_path.c_str(), GetFileExInfoStandard, &data);
+    }, false);
+#endif
     PrintRow("Files NtCreateFile+NtReadFile 16+NtClose", 0, Time(20000, [&] {
                Files().CreateFile(g, kOut + 0x680, 0x80000000, attrs, iosb, 0, kOpen, kFileNonDirectoryFile | kFileSynchronousIo);
                const uint32_t handle = g.Load32(kOut + 0x680);
                g_sink = g_sink + Files().ReadFile(g, handle, 0, iosb, buffer, 16, 0);
                Objects().Close(handle);
              }),
-             Measure{});
+             host_open_read);
+    PrintRow("Files NtCreateFile+NtClose (host: path attributes)", 0, Time(20000, [&] {
+               Files().CreateFile(g, kOut + 0x680, 0x80000000, attrs, iosb, 0, kOpen, kFileNonDirectoryFile | kFileSynchronousIo);
+               Objects().Close(g.Load32(kOut + 0x680));
+             }),
+             host_stat);
     // The path alone through the link and the mount list (no host file): what the locks around them cost.
     PrintRow("Files Knows (link + 17 mounts)", 0, Time(200000, [&] { g_sink = g_sink + Files().Knows("game:\\data.bin"); }), Measure{});
     Files().Reset();

@@ -13,6 +13,7 @@
 #include <shared_mutex>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -47,14 +48,16 @@ class FileSystem {
   FileSystem();
   void Reset();
   // `device` is a guest device path ("\Device\Cdrom0", "\Device\Harddisk0\Partition1").
-  void Mount(std::string device, const std::filesystem::path& host, bool read_only);
+  void Mount(std::string_view device, const std::filesystem::path& host, bool read_only);
   // A raw device titles probe and format but need not keep (the hard drive's Partition0, Cache0, Cache1, as the
   // reference answers them): the device opens, reads and writes succeed and transfer nothing.
-  void MountNull(std::string device);
+  void MountNull(std::string_view device);
   // A symbolic link from a DOS name ("game:", "\??\D:") to a device path.
-  void Link(std::string link, std::string target);
-  void Unmount(const std::string& device);
-  bool HasLink(const std::string& link) const;  // whether a DOS name ("<name>:") is linked
+  void Link(std::string_view link, std::string_view target);
+  // The device's entry is set aside, not freed: mounted again on the same folder with the same rights, it comes back
+  // as it was (the last kParked unmounted entries, and as many removed links, are kept).
+  void Unmount(std::string_view device);
+  bool HasLink(std::string_view link) const;  // whether a DOS name ("<name>:") is linked
   // NtCancelIoFile: a file's transfers all complete before their call returns, so there is nothing to cancel:
   // STATUS_SUCCESS for an open file's handle, STATUS_INVALID_HANDLE otherwise.
   uint32_t CancelIo(uint32_t handle);
@@ -62,7 +65,7 @@ class FileSystem {
   // in place: no host path is built.
   bool IsMountedOn(std::string_view device, const std::filesystem::path& root, std::string_view type,
                    std::string_view name) const;
-  void Unlink(const std::string& link);
+  void Unlink(std::string_view link);
 
   // ObCreateSymbolicLink / ObDeleteSymbolicLink: ANSI_STRING pointers.
   uint32_t CreateSymbolicLink(Guest g, uint32_t link, uint32_t target);
@@ -170,7 +173,7 @@ class FileSystem {
   // A transfer's answer to NtReadFile / NtWriteFile: STATUS_PENDING for a completed one on an asynchronous file.
   uint32_t Pending(uint32_t handle, uint32_t status);
   MountRef MountOf(const std::string& device_path, std::string& rest) const;
-  void AddMount(std::string device, const std::filesystem::path& host, bool read_only, bool null);
+  void AddMount(std::string_view device, const std::filesystem::path& host, bool read_only, bool null);
   std::string Canonical(const std::string& guest_path) const;
   std::string PathOf(Guest g, uint32_t attributes) const;
   uint32_t DeviceControl(Guest g, uint32_t code, uint32_t output, uint32_t output_length, uint32_t& written);
@@ -213,9 +216,13 @@ class FileSystem {
   uint32_t OpenPath(Guest g, const std::string& guest, uint32_t access, uint32_t disposition, uint32_t options, uint32_t& handle,
                     uint32_t& action);
 
+  static constexpr size_t kParked = 16;
   std::vector<MountRef> mounts_;       // longest device path first
+  std::vector<MountRef> parked_;       // unmounted entries, oldest first (under mounts_mutex_)
   mutable std::shared_mutex mounts_mutex_;  // the list: titles mount content on one thread while others open files
-  std::map<std::string, std::string> links_;  // lower-case DOS name -> device path
+  using Links = std::map<std::string, std::string, std::less<>>;
+  Links links_;  // lower-case DOS name -> device path
+  std::vector<Links::node_type> parked_links_;  // removed links, oldest first (under links_mutex_)
   std::map<uint32_t, Open> open_;             // object -> open file
   // The table itself (a look-up, an insertion, a removal, a walk): titles open and close files on several threads
   // at once. An entry is its handle's, used without the lock by the calls on that handle. Never held across a call

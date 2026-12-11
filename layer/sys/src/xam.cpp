@@ -329,16 +329,21 @@ uint32_t Xam::ProfileOpen(Guest g, uint64_t xuid, uint32_t mount_name, uint32_t 
     for (size_t i = 0; i < 64 && g.Load8(mount_name + uint32_t(i)); ++i) root[i] = char(g.Load8(mount_name + uint32_t(i)));
   }
   if (!root[0]) std::snprintf(root, sizeof root, "User_%s", hex);
-  if (std::find(profile_mounts_.begin(), profile_mounts_.end(), root) == profile_mounts_.end()) {
+  auto mount = std::find_if(profile_mounts_.begin(), profile_mounts_.end(), [&](const ProfileMount& m) { return m.name == root; });
+  if (mount == profile_mounts_.end() || !mount->open) {
     if (profile_dir_.empty() || profile_dir_root_ != title_.content_root) {
       profile_dir_ = title_.content_root / "profile" / hex;
       profile_dir_root_ = title_.content_root;
       std::error_code error;
       std::filesystem::create_directories(profile_dir_, error);
     }
-    Files().Mount(std::string("\\Device\\Content\\") + root, profile_dir_, false);
-    Files().Link(std::string(root) + ":", std::string("\\Device\\Content\\") + root);
-    profile_mounts_.emplace_back(root);
+    char device[96], link[80];
+    const int device_size = std::snprintf(device, sizeof device, "\\Device\\Content\\%s", root);
+    const int link_size = std::snprintf(link, sizeof link, "%s:", root);
+    Files().Mount(std::string_view(device, size_t(device_size)), profile_dir_, false);
+    Files().Link(std::string_view(link, size_t(link_size)), std::string_view(device, size_t(device_size)));
+    if (mount == profile_mounts_.end()) profile_mounts_.push_back({root, true});
+    else mount->open = true;
   }
   if (content_data) {
     g.Store32(content_data, 1);                // device
@@ -371,17 +376,25 @@ uint32_t Xam::UserLogon(Guest g, uint32_t xuids, uint32_t overlapped) {
 }
 
 uint32_t Xam::ProfileClose(Guest g, uint32_t mount_name) {
-  const std::string root = GuestString(g, mount_name, 64);
-  auto mount = std::find(profile_mounts_.begin(), profile_mounts_.end(), root);
+  char root[72] = {};
+  size_t size = 0;
+  if (mount_name) {
+    for (; size < 64 && g.Load8(mount_name + uint32_t(size)); ++size) root[size] = char(g.Load8(mount_name + uint32_t(size)));
+  }
+  const std::string_view name(root, size);
+  auto mount = std::find_if(profile_mounts_.begin(), profile_mounts_.end(), [&](const ProfileMount& m) { return m.open && m.name == name; });
   if (mount != profile_mounts_.end()) {
-    profile_mounts_.erase(mount);
+    mount->open = false;
   } else {
-    auto content = std::find(open_content_.begin(), open_content_.end(), root);
+    auto content = std::find(open_content_.begin(), open_content_.end(), name);
     if (content == open_content_.end()) return kErrorFunctionFailed;
     open_content_.erase(content);
   }
-  Files().Unlink(root + ":");
-  Files().Unmount("\\Device\\Content\\" + root);
+  char device[96], link[80];
+  const int device_size = std::snprintf(device, sizeof device, "\\Device\\Content\\%s", root);
+  const int link_size = std::snprintf(link, sizeof link, "%s:", root);
+  Files().Unlink(std::string_view(link, size_t(link_size)));
+  Files().Unmount(std::string_view(device, size_t(device_size)));
   return kErrorSuccess;
 }
 

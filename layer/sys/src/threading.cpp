@@ -39,7 +39,7 @@ void InitializeCriticalSection(Guest g, uint32_t cs, uint8_t spin_count_div_256)
   g.Store8(cs + 0, 1);  // EventSynchronizationObject (auto reset)
   g.Store8(cs + 1, spin_count_div_256);
   g.Store32(cs + 4, 0);  // signal state
-  LockCount(g, cs).store(-1);
+  LockCount(g, cs).store(-1, std::memory_order_release);
   g.Store32(cs + kCsRecursion, 0);
   g.Store32(cs + kCsOwner, 0);
 }

@@ -594,9 +594,13 @@ uint32_t ObjectManager::ReferenceObjectByHandle(Guest g, uint32_t handle, uint32
     if (object_out) g.Store32(object_out, thread);
     return kStatusSuccess;
   }
-  const uint32_t object = Lookup(handle);
-  if (!object) return kStatusInvalidHandle;
-  ReferenceObject(object);
+  uint32_t object;
+  {
+    std::lock_guard lock(lifetime_mutex_);
+    object = Lookup(handle);
+    if (!object) return kStatusInvalidHandle;
+    ReferenceObject(object);
+  }
   if (object_out) g.Store32(object_out, object);
   return kStatusSuccess;
 }

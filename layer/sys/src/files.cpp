@@ -40,14 +40,22 @@ std::string Lower(std::string s) {
   return s;
 }
 
-// Whether `lower` (lower case) is `s` ignoring ASCII case, without a copy.
-bool EqualsLower(const std::string& lower, const std::string& s) {
-  if (lower.size() != s.size()) return false;
-  for (size_t i = 0; i < s.size(); ++i) {
-    const char c = s[i];
-    if (lower[i] != char(c >= 'A' && c <= 'Z' ? c + 32 : c)) return false;
+// `text` in lower case: in `buffer` when it fits, else in `spill`.
+std::string_view LowerView(std::string_view text, char (&buffer)[256], std::string& spill) {
+  char* to = buffer;
+  if (text.size() > sizeof buffer) {
+    spill.resize(text.size());
+    to = spill.data();
   }
-  return true;
+  for (size_t i = 0; i < text.size(); ++i) to[i] = char(text[i] >= 'A' && text[i] <= 'Z' ? text[i] + 32 : text[i]);
+  return {to, text.size()};
+}
+
+// A DOS name as the links table keys it: lower case, without "\??\".
+std::string_view LinkKey(std::string_view link, char (&buffer)[256], std::string& spill) {
+  std::string_view key = LowerView(link, buffer, spill);
+  if (key.substr(0, 4) == "\\??\\") key.remove_prefix(4);
+  return key;
 }
 
 std::vector<std::string> Split(const std::string& path) {
@@ -174,10 +182,12 @@ void FileSystem::Reset() {
   {
     std::unique_lock lock(mounts_mutex_);
     mounts_.clear();
+    parked_.clear();
   }
   {
     std::unique_lock lock(links_mutex_);
     links_.clear();
+    parked_links_.clear();
     link_objects_.clear();
   }
   {
@@ -191,30 +201,40 @@ void FileSystem::Reset() {
   Objects().AddCloseHook([](uint32_t object) { return Files().OnClose(object); });
 }
 
-void FileSystem::Mount(std::string device, const std::filesystem::path& host, bool read_only) {
-  AddMount(std::move(device), host, read_only, false);
+void FileSystem::Mount(std::string_view device, const std::filesystem::path& host, bool read_only) {
+  AddMount(device, host, read_only, false);
 }
 
-void FileSystem::MountNull(std::string device) { AddMount(std::move(device), {}, false, true); }
+void FileSystem::MountNull(std::string_view device) { AddMount(device, {}, false, true); }
 
-void FileSystem::AddMount(std::string device, const std::filesystem::path& host, bool read_only, bool null) {
+void FileSystem::AddMount(std::string_view device_path, const std::filesystem::path& host, bool read_only, bool null) {
   // A device mounted again (a title opening the same content or profile twice) is replaced, not listed twice; the
-  // files open on the entry it replaces keep that one. The name lowered in place and moved into the entry (no copy).
-  for (char& c : device) c = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
+  // files open on the entry it replaces keep that one.
+  char buffer[256];
+  std::string spill;
+  const std::string_view device = LowerView(device_path, buffer, spill);
+  auto same = [&](const MountRef& m) { return m->device == device && m->host == host && m->read_only == read_only && m->null == null; };
   {
     // The same device on the same folder with the same rights (a package resolved or opened again): the entry kept
     // as it is, nothing made.
     std::shared_lock lock(mounts_mutex_);
     for (const MountRef& m : mounts_) {
       if (m->device == device) {
-        if (m->host == host && m->read_only == read_only && m->null == null) return;
+        if (same(m)) return;
         break;
       }
     }
   }
-  auto entry = std::make_shared<const Mounted>(Mounted{std::move(device), host, read_only, null});
-  const std::string& name = entry->device;
   std::unique_lock lock(mounts_mutex_);
+  // An entry unmounted with the same device, folder and rights comes back; otherwise a new one is made.
+  MountRef entry;
+  if (const auto parked = std::find_if(parked_.begin(), parked_.end(), same); parked != parked_.end()) {
+    entry = std::move(*parked);
+    parked_.erase(parked);
+  } else {
+    entry = std::make_shared<const Mounted>(Mounted{std::string(device), host, read_only, null});
+  }
+  const std::string& name = entry->device;
   std::erase_if(mounts_, [&](const MountRef& m) { return m->device == name; });
   // Longest device paths first, so "\device\harddisk0\partition1" wins over "\device\harddisk0": inserted after
   // the last entry at least as long (the order a stable sort gave, without its buffer).
@@ -222,20 +242,35 @@ void FileSystem::AddMount(std::string device, const std::filesystem::path& host,
   mounts_.insert(at, std::move(entry));
 }
 
-void FileSystem::Link(std::string link, std::string target) {
-  for (char& c : link) c = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
-  if (link.rfind("\\??\\", 0) == 0) link.erase(0, 4);
+void FileSystem::Link(std::string_view link, std::string_view target) {
+  char buffer[256];
+  std::string spill;
+  const std::string_view key = LinkKey(link, buffer, spill);
   std::unique_lock lock(links_mutex_);
-  links_.insert_or_assign(std::move(link), std::move(target));
+  if (const auto it = links_.find(key); it != links_.end()) {
+    if (it->second != target) it->second.assign(target);
+    return;
+  }
+  // A link removed under the same name comes back with its strings; otherwise a new one is made.
+  const auto parked = std::find_if(parked_links_.begin(), parked_links_.end(), [&](const Links::node_type& n) { return n.key() == key; });
+  if (parked != parked_links_.end()) {
+    Links::node_type node = std::move(*parked);
+    parked_links_.erase(parked);
+    if (node.mapped() != target) node.mapped().assign(target);
+    links_.insert(std::move(node));
+    return;
+  }
+  links_.emplace(std::string(key), std::string(target));
 }
 
 uint32_t FileSystem::CancelIo(uint32_t handle) { return Find(handle) ? kStatusSuccess : kStatusInvalidHandle; }
 
-bool FileSystem::HasLink(const std::string& link) const {
-  std::string name = Lower(link);
-  if (name.rfind("\\??\\", 0) == 0) name.erase(0, 4);
+bool FileSystem::HasLink(std::string_view link) const {
+  char buffer[256];
+  std::string spill;
+  const std::string_view key = LinkKey(link, buffer, spill);
   std::shared_lock lock(links_mutex_);
-  return links_.count(name) != 0;
+  return links_.find(key) != links_.end();
 }
 
 bool FileSystem::IsMountedOn(std::string_view device, const std::filesystem::path& root, std::string_view type,
@@ -272,16 +307,27 @@ bool FileSystem::IsMountedOn(std::string_view device, const std::filesystem::pat
   return false;
 }
 
-void FileSystem::Unmount(const std::string& device) {
+void FileSystem::Unmount(std::string_view device) {
+  char buffer[256];
+  std::string spill;
+  const std::string_view name = LowerView(device, buffer, spill);
   std::unique_lock lock(mounts_mutex_);
-  std::erase_if(mounts_, [&](const MountRef& m) { return EqualsLower(m->device, device); });
+  const auto it = std::find_if(mounts_.begin(), mounts_.end(), [&](const MountRef& m) { return m->device == name; });
+  if (it == mounts_.end()) return;
+  if (parked_.size() == kParked) parked_.erase(parked_.begin());
+  parked_.push_back(std::move(*it));
+  mounts_.erase(it);
 }
 
-void FileSystem::Unlink(const std::string& link) {
-  std::string name = Lower(link);
-  if (name.rfind("\\??\\", 0) == 0) name = name.substr(4);
+void FileSystem::Unlink(std::string_view link) {
+  char buffer[256];
+  std::string spill;
+  const std::string_view key = LinkKey(link, buffer, spill);
   std::unique_lock lock(links_mutex_);
-  links_.erase(name);
+  const auto it = links_.find(key);
+  if (it == links_.end()) return;
+  if (parked_links_.size() == kParked) parked_links_.erase(parked_links_.begin());
+  parked_links_.push_back(links_.extract(it));
 }
 
 uint32_t FileSystem::CreateSymbolicLink(Guest g, uint32_t link, uint32_t target) {

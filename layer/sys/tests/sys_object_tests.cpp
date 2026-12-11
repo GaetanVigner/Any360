@@ -216,6 +216,112 @@ void References() {
 // The handle table read with no lock: every open handle names its object, closed, misaligned and out-of-range ones
 // name nothing, a reset forgets all, and a reader racing a thread that opens and closes the same slot only ever sees
 // that object or nothing.
+// The run-time library's block forms against plain models of the same work: every day of the 64-bit time, wide strings
+// at every alignment, CRCs of every length and offset, conversions and comparisons of random text.
+void RtlBlockForms() {
+  Fresh();
+  constexpr uint32_t kA = 0x60000, kB = 0x68000, kOut = 0x70000;
+  std::mt19937 rng(7);
+  // Every day from 1601 to the last the time holds (30828): fields back to the same time, the weekday one further.
+  bool round_trip = true, weekdays = true;
+  uint16_t previous = 0;
+  for (uint64_t day = 0; day < 10'650'000; ++day) {
+    const uint64_t time = day * 864'000'000'000ull + (day * 7919 % 86'400'000) * 10'000;
+    g.Store64(kA, time);
+    RtlTimeToTimeFields(g, kA, kA + 0x10);
+    round_trip &= RtlTimeFieldsToTime(g, kA + 0x10, kA + 0x30) == 1 && g.Load64(kA + 0x30) == time;
+    const uint16_t weekday = g.Load16(kA + 0x10 + 14);
+    weekdays &= day == 0 ? weekday == 1 : weekday == (previous + 1) % 7;
+    previous = weekday;
+  }
+  CHECK(round_trip && weekdays);
+  // Wide strings of 0 to 40 characters from every even offset of a 16-byte block.
+  bool lengths = true;
+  for (uint32_t offset = 0; offset < 32; offset += 2) {
+    for (uint32_t n = 0; n <= 40; ++n) {
+      for (uint32_t i = 0; i < n + 8; ++i) g.Store16(kB + offset + 2 * i, i < n ? uint16_t(0x41 + i % 26 + (i % 3 ? 0x100 : 0)) : 0);
+      RtlInitUnicodeString(g, kOut, kB + offset);
+      lengths &= g.Load16(kOut) == 2 * n && g.Load16(kOut + 2) == 2 * (n + 1) && g.Load32(kOut + 4) == kB + offset;
+    }
+  }
+  CHECK(lengths);
+  // CRC-32 of 0 to 600 bytes from offsets 0 to 15, against the bit-at-a-time definition.
+  for (uint32_t i = 0; i < 1024; ++i) g.Store8(kA + i, uint8_t(rng()));
+  auto bitwise = [&](uint32_t seed, uint32_t at, uint32_t n) {
+    uint32_t c = ~seed;
+    for (uint32_t i = 0; i < n; ++i) {
+      c ^= g.Load8(at + i);
+      for (int k = 0; k < 8; ++k) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+    }
+    return n ? ~c : seed;
+  };
+  bool crcs = true;
+  for (uint32_t offset = 0; offset < 16; ++offset) {
+    for (uint32_t n = 0; n <= 600; ++n) {
+      const uint32_t seed = n % 3 ? uint32_t(rng()) : 0;
+      crcs &= RtlComputeCrc32(g, seed, kA + offset, n) == bitwise(seed, kA + offset, n);
+    }
+  }
+  CHECK(crcs);
+  // Conversions both ways and the fill, against byte-at-a-time models.
+  bool conversions = true, fills = true;
+  for (int round = 0; round < 2000; ++round) {
+    const uint32_t from = kA + rng() % 64, to = kB + rng() % 64, n = rng() % 200, room = rng() % 400;
+    for (uint32_t i = 0; i < 400; ++i) g.Store8(from + i, uint8_t(rng() % 4 ? 0x20 + rng() % 0x60 : rng()));
+    for (uint32_t i = 0; i < 400; ++i) g.Store8(to + i, 0xCC);
+    RtlMultiByteToUnicodeN(g, to, room, kOut, from, n);
+    const uint32_t wide = std::min(room / 2, n);
+    bool same = g.Load32(kOut) == 2 * wide && g.Load8(to + 2 * wide) == 0xCC;
+    for (uint32_t i = 0; i < wide; ++i) same &= g.Load16(to + 2 * i) == g.Load8(from + i);
+    for (uint32_t i = 0; i < 400; ++i) g.Store8(to + i, 0xCC);
+    for (uint32_t i = 0; i < 200; ++i) g.Store16(from + 2 * i, uint16_t(rng() % 4 ? rng() % 0x100 : rng()));
+    RtlUnicodeToMultiByteN(g, to, room, kOut, from, 2 * n + rng() % 2);
+    const uint32_t narrow = std::min(n, room);
+    same &= g.Load32(kOut) == narrow && g.Load8(to + narrow) == 0xCC;
+    for (uint32_t i = 0; i < narrow; ++i) {
+      const uint16_t c = g.Load16(from + 2 * i);
+      same &= g.Load8(to + i) == (c < 256 ? c : '?');
+    }
+    conversions &= same;
+    const uint32_t length = rng() % 300, pattern = uint32_t(rng());
+    for (uint32_t i = 0; i < 320; ++i) g.Store8(to + i, 0xCC);
+    RtlFillMemoryUlong(g, to, length, pattern);
+    bool filled = g.Load8(to + (length & ~3u)) == 0xCC;
+    for (uint32_t i = 0; i < length / 4; ++i) filled &= g.Load32(to + 4 * i) == pattern;
+    fills &= filled;
+  }
+  CHECK(conversions && fills);
+  // Comparisons of strings sharing a prefix of 0 to 60 bytes, in either case, against a byte-at-a-time model.
+  auto lower = [](int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; };
+  bool compares = true;
+  for (int round = 0; round < 20000; ++round) {
+    const uint32_t a = kA + rng() % 32, b = kB + rng() % 32, prefix = rng() % 61, insensitive = rng() % 2;
+    for (uint32_t i = 0; i < 80; ++i) {
+      const char c = char(rng() % 8 == 0 ? rng() % 3 : 'A' + rng() % 6 + (rng() % 2 ? 32 : 0));
+      g.Store8(a + i, uint8_t(c));
+      const char d = i < prefix ? (insensitive && rng() % 2 && lower(c) != c ? char(lower(c)) : c) : char('A' + rng() % 6);
+      g.Store8(b + i, uint8_t(d));
+    }
+    g.Store8(a + 79, 0);
+    g.Store8(b + 79, 0);
+    const uint32_t la = rng() % 4 ? rng() % 70 : 0xFFFF, lb = rng() % 4 ? rng() % 70 : 0xFFFF;
+    const uint32_t na = la == 0xFFFF ? g.StringLength(a) : la, nb = lb == 0xFFFF ? g.StringLength(b) : lb;
+    int expect = 0;
+    for (uint32_t i = 0; i < std::min(na, nb); ++i) {
+      const int x = g.Load8(a + i), y = g.Load8(b + i);
+      const int d = insensitive ? lower(x) - lower(y) : (x == y ? 0 : x < y ? -1 : 1);
+      if (d) {
+        expect = d;
+        break;
+      }
+      if (!x) break;
+    }
+    if (!expect) expect = int(na) - int(nb);
+    compares &= int32_t(RtlCompareStringN(g, a, la, b, lb, insensitive)) == expect;
+  }
+  CHECK(compares);
+}
+
 void HandleLookups() {
   Fresh();
   const uint32_t object = Objects().AllocateObject(16), other = Objects().AllocateObject(16);
@@ -5365,6 +5471,7 @@ int main(int argc, char** argv) {
   U32MapTests();
   ObjectBookkeepingTests();
   HandleLookups();
+  RtlBlockForms();
   PlainObjectTests();
   MountStabilityTests();
   CryptPathTests();

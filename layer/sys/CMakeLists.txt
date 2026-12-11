@@ -90,7 +90,7 @@ add_executable(sys_step12_bench tests/sys_step12_bench.cpp)
 target_link_libraries(sys_step12_bench PRIVATE any360_sys any360_alloc_meter)
 target_include_directories(sys_step12_bench PRIVATE tests)
 if(WIN32)
-    target_link_libraries(sys_step12_bench PRIVATE bcrypt cabinet)
+    target_link_libraries(sys_step12_bench PRIVATE bcrypt cabinet ntdll)
 endif()
 target_compile_options(sys_step12_bench PRIVATE -Wall -Wextra)
 

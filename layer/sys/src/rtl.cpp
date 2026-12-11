@@ -8,6 +8,16 @@
 #include <bit>
 #include <cstring>
 
+#if defined(__x86_64__) || defined(_M_X64)
+#include <immintrin.h>
+#if defined(_MSC_VER)
+#include <intrin.h>
+#else
+#include <cpuid.h>
+#endif
+#define ANY360_RTL_X86 1
+#endif
+
 namespace any360::sys {
 
 namespace {
@@ -71,6 +81,105 @@ uint32_t Crc32Table(unsigned index) {
   return c;
 }
 
+struct Crc32Bytes {
+  uint32_t table[256];
+  Crc32Bytes() {
+    for (unsigned i = 0; i < 256; ++i) table[i] = Crc32Table(i);
+  }
+};
+const Crc32Bytes kCrc32Bytes;
+
+uint32_t Crc32Tail(uint32_t crc, const uint8_t* p, size_t n) {
+  for (size_t i = 0; i < n; ++i) crc = kCrc32Bytes.table[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
+  return crc;
+}
+
+#if ANY360_RTL_X86
+// The running CRC (not inverted) over `n` bytes, `n` a multiple of 16 and at least 64: four 128-bit lanes folded 64
+// bytes at a time, then into one lane, then reduced to 32 bits (Barrett), as Intel's "Fast CRC Computation for
+// Generic Polynomials Using PCLMULQDQ" lays it out for a reflected polynomial.
+__attribute__((target("pclmul,sse4.1"))) inline __m128i Crc32Fold16(__m128i x, __m128i k, __m128i data) {
+  return _mm_xor_si128(_mm_xor_si128(_mm_clmulepi64_si128(x, k, 0x00), _mm_clmulepi64_si128(x, k, 0x11)), data);
+}
+
+inline __m128i Crc32Load(const uint8_t* at) { return _mm_loadu_si128(reinterpret_cast<const __m128i*>(at)); }
+
+__attribute__((target("pclmul,sse4.1"))) uint32_t Crc32Fold(uint32_t crc, const uint8_t* p, size_t n) {
+  const __m128i k1k2 = _mm_set_epi64x(0x01c6e41596, 0x0154442bd4);
+  const __m128i k3k4 = _mm_set_epi64x(0x00ccaa009e, 0x01751997d0);
+  const __m128i k5 = _mm_set_epi64x(0, 0x0163cd6124);
+  const __m128i poly = _mm_set_epi64x(0x01f7011641, 0x01db710641);
+  const __m128i low32 = _mm_set_epi32(0, 0, 0, -1);
+  __m128i x1 = _mm_xor_si128(Crc32Load(p), _mm_cvtsi32_si128(int(crc)));
+  __m128i x2 = Crc32Load(p + 16), x3 = Crc32Load(p + 32), x4 = Crc32Load(p + 48);
+  p += 64;
+  n -= 64;
+  for (; n >= 64; n -= 64, p += 64) {
+    x1 = Crc32Fold16(x1, k1k2, Crc32Load(p));
+    x2 = Crc32Fold16(x2, k1k2, Crc32Load(p + 16));
+    x3 = Crc32Fold16(x3, k1k2, Crc32Load(p + 32));
+    x4 = Crc32Fold16(x4, k1k2, Crc32Load(p + 48));
+  }
+  x1 = Crc32Fold16(x1, k3k4, x2);
+  x1 = Crc32Fold16(x1, k3k4, x3);
+  x1 = Crc32Fold16(x1, k3k4, x4);
+  for (; n >= 16; n -= 16, p += 16) x1 = Crc32Fold16(x1, k3k4, Crc32Load(p));
+  // 128 bits to 64, then 64 to 32.
+  __m128i x = _mm_xor_si128(_mm_clmulepi64_si128(x1, k3k4, 0x10), _mm_srli_si128(x1, 8));
+  x1 = _mm_srli_si128(x, 4);
+  x = _mm_xor_si128(_mm_clmulepi64_si128(_mm_and_si128(x, low32), k5, 0x00), x1);
+  // Barrett reduction.
+  x1 = _mm_clmulepi64_si128(_mm_and_si128(x, low32), poly, 0x10);
+  x1 = _mm_clmulepi64_si128(_mm_and_si128(x1, low32), poly, 0x00);
+  return uint32_t(_mm_extract_epi32(_mm_xor_si128(x, x1), 1));
+}
+
+bool HasPclmul() {
+  static const bool has = [] {
+    unsigned a = 0, b = 0, c = 0, d = 0;
+#if defined(_MSC_VER)
+    int leaf1[4] = {};
+    __cpuidex(leaf1, 1, 0);
+    c = unsigned(leaf1[2]);
+#else
+    __cpuid_count(1, 0, a, b, c, d);
+#endif
+    (void)a, (void)b, (void)d;
+    return (c & (1u << 1)) && (c & (1u << 19));
+  }();
+  return has;
+}
+#endif
+
+// The 16-bit elements before the first zero one, read in aligned 16-byte blocks (a block never crosses a page).
+uint32_t WideStringLength(Guest g, uint32_t source) {
+#if ANY360_RTL_X86
+  if (!(source & 1)) {
+    const uint8_t* p = g.host(source);
+    const uintptr_t start = reinterpret_cast<uintptr_t>(p);
+    const __m128i* block = reinterpret_cast<const __m128i*>(start & ~uintptr_t(15));
+    const __m128i zero = _mm_setzero_si128();
+    uint32_t mask = uint32_t(_mm_movemask_epi8(_mm_cmpeq_epi16(_mm_load_si128(block), zero))) & (0xFFFFu << (start & 15));
+    while (!mask) mask = uint32_t(_mm_movemask_epi8(_mm_cmpeq_epi16(_mm_load_si128(++block), zero)));
+    return uint32_t(reinterpret_cast<const uint8_t*>(block) + std::countr_zero(mask) - p) / 2;
+  }
+#endif
+  return g.WideLength(source);
+}
+
+// The running CRC (not inverted) over `n` bytes.
+uint32_t Crc32Update(uint32_t crc, const uint8_t* p, size_t n) {
+#if ANY360_RTL_X86
+  if (n >= 64 && HasPclmul()) {
+    const size_t blocks = n & ~size_t(15);
+    crc = Crc32Fold(crc, p, blocks);
+    p += blocks;
+    n -= blocks;
+  }
+#endif
+  return Crc32Tail(crc, p, n);
+}
+
 }  // namespace
 
 TimeFields LoadTimeFields(Guest g, uint32_t a) {
@@ -78,12 +187,32 @@ TimeFields LoadTimeFields(Guest g, uint32_t a) {
 }
 
 void StoreTimeFields(Guest g, uint32_t a, const TimeFields& f) {
-  const uint16_t values[] = {f.year, f.month, f.day, f.hour, f.minute, f.second, f.milliseconds, f.weekday};
-  for (uint32_t i = 0; i < 8; ++i) g.Store16(a + 2 * i, values[i]);
+  const uint16_t values[] = {std::byteswap(f.year),    std::byteswap(f.month),  std::byteswap(f.day),
+                             std::byteswap(f.hour),    std::byteswap(f.minute), std::byteswap(f.second),
+                             std::byteswap(f.milliseconds), std::byteswap(f.weekday)};
+  std::memcpy(g.host(a), values, sizeof values);
 }
 
-TimeFields TimeToTimeFields(uint64_t time) {
-  const int64_t ticks = int64_t(time);
+// Days since 1601-01-01 (any the 64-bit time holds) -> civil date, by Neri and Schneider's Euclidean affine
+// functions: no division but by constants, which become multiplications. The day count is shifted by 82 eras of 400
+// years so every count is positive, and counted from March so that a leap day ends the year.
+void CivilFromFileDays(uint32_t days, uint32_t& year, uint32_t& month, uint32_t& day) {
+  constexpr uint32_t kEras = 82, kShift = 584694 + 146097 * kEras, kYears = 400 * kEras;
+  const uint32_t n = days + kShift;
+  const uint32_t n1 = 4 * n + 3;
+  const uint32_t century = n1 / 146097;
+  const uint32_t n2 = (n1 % 146097) | 3;
+  const uint64_t p2 = uint64_t(2939745) * n2;
+  const uint32_t year_of_century = uint32_t(p2 >> 32);
+  const uint32_t day_of_year = uint32_t(p2) / 2939745 / 4;
+  const uint32_t n3 = 2141 * day_of_year + 197913;
+  const uint32_t january_or_february = day_of_year >= 306;
+  year = 100 * century + year_of_century - kYears + january_or_february;
+  month = january_or_february ? (n3 >> 16) - 12 : n3 >> 16;
+  day = (n3 & 0xFFFF) / 2141 + 1;
+}
+
+TimeFields TimeToTimeFieldsSigned(int64_t ticks) {
   int64_t days = ticks / kTicksPerDay, rest = ticks % kTicksPerDay;
   if (rest < 0) {
     rest += kTicksPerDay;
@@ -97,9 +226,27 @@ TimeFields TimeToTimeFields(uint64_t time) {
   f.year = uint16_t(year);
   f.month = uint16_t(month);
   f.day = uint16_t(day);
-  // 1970-01-01 was a Thursday (4); weekday counts from Sunday.
   f.weekday = uint16_t(((unix_days % 7) + 7 + 4) % 7);
   const int64_t ms = rest / 10'000;
+  f.hour = uint16_t(ms / 3'600'000);
+  f.minute = uint16_t(ms / 60'000 % 60);
+  f.second = uint16_t(ms / 1'000 % 60);
+  f.milliseconds = uint16_t(ms % 1'000);
+  return f;
+}
+
+TimeFields TimeToTimeFields(uint64_t time) {
+  if (int64_t(time) < 0) return TimeToTimeFieldsSigned(int64_t(time));
+  const uint64_t days = time / uint64_t(kTicksPerDay), rest = time % uint64_t(kTicksPerDay);
+  uint32_t year, month, day;
+  CivilFromFileDays(uint32_t(days), year, month, day);
+  TimeFields f{};
+  f.year = uint16_t(year);
+  f.month = uint16_t(month);
+  f.day = uint16_t(day);
+  // 1601-01-01 was a Monday (1); weekday counts from Sunday.
+  f.weekday = uint16_t((days + 1) % 7);
+  const uint32_t ms = uint32_t(rest / 10'000);
   f.hour = uint16_t(ms / 3'600'000);
   f.minute = uint16_t(ms / 60'000 % 60);
   f.second = uint16_t(ms / 1'000 % 60);
@@ -140,7 +287,13 @@ uint32_t RtlCompareMemoryUlong(Guest g, uint32_t source, uint32_t length, uint32
 }
 
 void RtlFillMemoryUlong(Guest g, uint32_t destination, uint32_t length, uint32_t pattern) {
-  for (uint32_t i = 0; i < length >> 2; ++i) g.Store32(destination + 4 * i, pattern);
+  uint8_t* to = g.host(destination);
+  const uint32_t word = std::byteswap(pattern);
+  const uint64_t pair = uint64_t(word) * 0x100000001ull;
+  const size_t bytes = length & ~3u;
+  size_t i = 0;
+  for (; i + 8 <= bytes; i += 8) std::memcpy(to + i, &pair, 8);
+  if (i < bytes) std::memcpy(to + i, &word, 4);
 }
 
 // The kernel works on a signed char: bytes above 0x7F come back sign-extended.
@@ -167,7 +320,24 @@ uint32_t RtlCompareStringN(Guest g, uint32_t string1, uint32_t length1, uint32_t
   const uint32_t len1 = length1 == 0xFFFF ? uint32_t(std::strlen(a)) : length1;
   const uint32_t len2 = length2 == 0xFFFF ? uint32_t(std::strlen(b)) : length2;
   const uint32_t len = std::min(len1, len2);
-  int ret = CompareBytes(a, b, len, case_insensitive != 0);
+  uint32_t same = 0;
+#if ANY360_RTL_X86
+  const __m128i zero = _mm_setzero_si128(), upper_a = _mm_set1_epi8('A' - 1), upper_z = _mm_set1_epi8('Z' + 1),
+                case_bit = _mm_set1_epi8(0x20);
+  auto lowered = [&](__m128i v) {
+    const __m128i upper = _mm_and_si128(_mm_cmpgt_epi8(v, upper_a), _mm_cmpgt_epi8(upper_z, v));
+    return _mm_or_si128(v, _mm_and_si128(upper, case_bit));
+  };
+  for (; same + 16 <= len; same += 16) {
+    __m128i x = _mm_loadu_si128(reinterpret_cast<const __m128i*>(a + same));
+    __m128i y = _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + same));
+    if (case_insensitive) x = lowered(x), y = lowered(y);
+    const int differs_or_ends = _mm_movemask_epi8(_mm_or_si128(_mm_xor_si128(_mm_cmpeq_epi8(x, y), _mm_set1_epi8(-1)),
+                                                               _mm_cmpeq_epi8(x, zero)));
+    if (differs_or_ends) break;
+  }
+#endif
+  int ret = CompareBytes(a + same, b + same, len - same, case_insensitive != 0);
   if (ret == 0) ret = int(len1) - int(len2);
   return uint32_t(int32_t(ret));
 }
@@ -186,7 +356,7 @@ void RtlInitAnsiString(Guest g, uint32_t destination, uint32_t source) {
 
 void RtlInitUnicodeString(Guest g, uint32_t destination, uint32_t source) {
   if (source) {
-    const uint32_t n = g.WideLength(source);
+    const uint32_t n = WideStringLength(g, source);
     g.Store16(destination + kStringLengthOffset, uint16_t(n * 2));
     g.Store16(destination + kStringMaximumLengthOffset, uint16_t((n + 1) * 2));
     g.Store32(destination + kStringPointerOffset, source);
@@ -200,7 +370,13 @@ void RtlInitUnicodeString(Guest g, uint32_t destination, uint32_t source) {
 uint32_t RtlMultiByteToUnicodeN(Guest g, uint32_t destination, uint32_t destination_length, uint32_t written,
                                 uint32_t source, uint32_t source_length) {
   const uint32_t n = std::min(destination_length >> 1, source_length);
-  for (uint32_t i = 0; i < n; ++i) g.Store16(destination + 2 * i, g.Load8(source + i));
+  const uint8_t* from = g.host(source);
+  uint8_t* to = g.host(destination);
+  for (uint32_t i = 0; i < n; ++i) {
+    const uint8_t c = from[i];
+    to[2 * i] = 0;
+    to[2 * i + 1] = c;
+  }
   if (written) g.Store32(written, n << 1);
   return 0;
 }
@@ -208,10 +384,9 @@ uint32_t RtlMultiByteToUnicodeN(Guest g, uint32_t destination, uint32_t destinat
 uint32_t RtlUnicodeToMultiByteN(Guest g, uint32_t destination, uint32_t destination_length, uint32_t written,
                                 uint32_t source, uint32_t source_length) {
   const uint32_t n = std::min(source_length >> 1, destination_length);
-  for (uint32_t i = 0; i < n; ++i) {
-    const uint16_t c = g.Load16(source + 2 * i);
-    g.Store8(destination + i, c < 256 ? uint8_t(c) : '?');
-  }
+  const uint8_t* from = g.host(source);
+  uint8_t* to = g.host(destination);
+  for (uint32_t i = 0; i < n; ++i) to[i] = from[2 * i] ? uint8_t('?') : from[2 * i + 1];
   if (written) g.Store32(written, n);
   return 0;
 }
@@ -229,15 +404,7 @@ uint32_t RtlTimeFieldsToTime(Guest g, uint32_t time_fields, uint32_t time) {
 
 uint32_t RtlComputeCrc32(Guest g, uint32_t seed, uint32_t buffer, uint32_t length) {
   if (!length) return seed;
-  static uint32_t table[256];
-  static bool ready = false;
-  if (!ready) {
-    for (unsigned i = 0; i < 256; ++i) table[i] = Crc32Table(i);
-    ready = true;
-  }
-  uint32_t hash = ~seed;
-  for (uint32_t i = 0; i < length; ++i) hash = table[g.Load8(buffer + i) ^ (hash & 0xFF)] ^ (hash >> 8);
-  return ~hash;
+  return ~Crc32Update(~seed, g.host(buffer), length);
 }
 
 uint32_t RtlCompareMemory(Guest g, uint32_t source1, uint32_t source2, uint32_t length) {
