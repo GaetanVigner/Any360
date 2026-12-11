@@ -1108,3 +1108,15 @@ per-tile data on AMD: random 8x8 blocks of the Radeon's Crackdown city replay re
 not order it. Radeon replays now byte-identical run to run at scales 1 and 2, NVIDIA frames unchanged; cost on the
 copies' GPU time: NVIDIA 11.3 -> 12.9 ms a frame (scale 1), Radeon 133 -> 152 ms
 (docs/perf/archive/2026-12-10-radeon-2x-depth-load). Test: `gfx_render_tests` (2x depth layers loaded again over a band).
+
+### EDRAM alias rows taken in down to the scissor (2026-12-11)
+
+A surface takes in the rows another surface over the same EDRAM wrote since (SyncAliases) only above the rows the
+draw or read needs: a draw's scissor or vertex bottom, a resolve's or read-back's last row. The rows below stay older
+in it (their version and writer kept) until a draw or a read reaches them. Split/Second's race draws a tall target
+(base 0, 2048 rows) above two shorter ones at bases 512 and 1024 every draw: each draw copied the other two's rows into
+it whole, 3791 copies of 1280 x 512 a frame. Race replay: 56876 alias copies over 15 frames -> 146 on NVIDIA (GPU
+269 -> 72 ms a frame, the same as with no alias copy at all), 37915 -> 96 on Radeon (1370 -> 245 ms); frames identical
+to before on NVIDIA at scales 1 and 2 and on Radeon at scale 1 (at scale 2 the Radeon's top 5 rows differ from run to
+run, before as after: docs/perf/archive/2026-12-11-edram-alias-rows-needed). Test:
+`gfx_render_tests` (EDRAM aliasing, rows below the scissor).

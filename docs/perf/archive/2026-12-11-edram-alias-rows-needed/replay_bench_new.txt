@@ -1,0 +1,8 @@
+gfx_replay: pass 0: GPU 81.388 ms a frame running batches, 48.095 copying 388.93 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 14.377 draws 14.581 resolves 36.786 MSAA resolves 4.234 depth resolves 0.415 texture copies 7.292 write-backs 1.963
+gfx_replay: pass 1: GPU 73.178 ms a frame running batches, 259.729 copying 6247.83 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 14.342 draws 12.569 resolves 37.011 MSAA resolves 4.047 depth resolves 0.402 texture copies 2.236 write-backs 0.862
+gfx_replay: pass 2: GPU 72.075 ms a frame running batches, 341.563 copying 8197.61 MB of guest memory
+gfx_replay: pass 2: GPU ms a frame by kind: other 14.410 draws 12.510 resolves 36.335 MSAA resolves 4.043 depth resolves 0.401 texture copies 1.812 write-backs 0.865
+gfx_replay: 672.3 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 4.1, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 32448 draws, 28107 skipped, 0 failed; 1380 resolves, 412 shaders, 235 pipelines, 27 render targets, 714 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 146 EDRAM alias copies (87 depth into colour); 390 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 90 times, copied back 193 (130.3 Mpixels; 0 copies a row), 0 resolves from the layers

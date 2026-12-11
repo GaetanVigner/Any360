@@ -879,16 +879,18 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
 
 bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bottom, int32_t need_bottom) {
   const bool from_depth = DepthOver(&s, need_bottom) && SyncDepthIntoColour(s, need_bottom, skip_top, skip_bottom);
-  if (!GroupNewer(&s)) return from_depth;
+  if (!GroupNewer(&s, need_bottom)) return from_depth;
   EdramGroup& g = *s.group;
   const Functions& f = device_.fn();
   const VkImageAspectFlags aspect =
       s.key.depth ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
   const int32_t row_height = 16 * int32_t(scale_);
   bool copied = false;
-  // Runs of tile rows another surface wrote last, each copied whole from it (it held the rest of each row when it
-  // wrote: every write is preceded by this).
-  for (size_t i = 0; i < s.have.size();) {
+  // Runs of tile rows another surface wrote last above `need_bottom`, each copied whole from it (it held the rest of
+  // each row when it wrote: every write is preceded by this). The rows below stay older here until a draw or a read
+  // reaches them.
+  const size_t needed = RowsAbove(s, need_bottom);
+  for (size_t i = 0; i < needed;) {
     const size_t row = s.row0 + i;
     Surface* writer = g.writer[row];
     const bool overwritten = int32_t(i) * row_height >= skip_top && int32_t(i + 1) * row_height <= skip_bottom;
@@ -897,7 +899,7 @@ bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bott
       continue;
     }
     size_t end = i + 1;
-    while (end < s.have.size() && g.writer[s.row0 + end] == writer && g.version[s.row0 + end] > s.have[end] &&
+    while (end < needed && g.writer[s.row0 + end] == writer && g.version[s.row0 + end] > s.have[end] &&
            !(int32_t(end) * row_height >= skip_top && int32_t(end + 1) * row_height <= skip_bottom)) {
       ++end;
     }

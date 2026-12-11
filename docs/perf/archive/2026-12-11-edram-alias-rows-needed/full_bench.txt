@@ -1,0 +1,19 @@
+any360_bench v1, all scenes, --scale 2, 5 alternating runs a variant (old: origin/main 89085cc, new: rows needed), median of runs.
+NVIDIA RTX 5070 Ti on cores 8-11 (1200 frames), Radeon iGPU on cores 12,14 (400 frames). Lane AB, -Cores 0x0F00.
+jobs: per-run FPS NVIDIA old 601.8 582.5 610.7 597.9 606.7 / new 583.7 591.7 561.5 512.5 512.2; Radeon old 184.1 184.6 166.1 164.5 169.6 / new 184.9 172.7 164.1 163.1 164.3 (the change only shortens a loop; the city, the jobs scene's frame, shows none: the runs' spread, NVIDIA's last two new runs 512).
+Radeon records run 2 failed for both variants at 20:42-20:44: the machine out of RAM (another process); peak private memory re-measured 960 MB (records) and 1260 MB (hdr), old and new alike, no growth.
+
+NVIDIA city     | old:   641.6 FPS med   1.55 ms 1%  535.5 10%  593.5 CPU 314.5% GPU  14.8%   1065 MB (n=5) | new:   645.4 FPS med   1.53 ms 1%  564.9 10%  599.4 CPU 330.4% GPU  15.0%   1064 MB (n=5)
+NVIDIA msaa     | old:   409.1 FPS med   2.41 ms 1%  341.2 10%  381.8 CPU 289.7% GPU  35.7%   1104 MB (n=5) | new:   402.6 FPS med   2.40 ms 1%  309.3 10%  376.2 CPU 298.4% GPU  34.1%   1104 MB (n=5)
+NVIDIA xma      | old:   629.5 FPS med   1.57 ms 1%  495.1 10%  583.3 CPU 315.7% GPU  14.2%   1071 MB (n=5) | new:   620.1 FPS med   1.59 ms 1%  496.5 10%  572.3 CPU 325.4% GPU  14.6%   1069 MB (n=5)
+NVIDIA stream   | old:   599.6 FPS med   1.62 ms 1%  378.8 10%  554.3 CPU 316.8% GPU  14.7%   1066 MB (n=5) | new:   611.7 FPS med   1.61 ms 1%  464.4 10%  561.4 CPU 317.3% GPU  14.6%   1066 MB (n=5)
+NVIDIA jobs     | old:   601.8 FPS med   1.64 ms 1%  514.8 10%  557.9 CPU 296.5% GPU  12.2%   1068 MB (n=5) | new:   561.5 FPS med   1.76 ms 1%  458.1 10%  522.7 CPU 288.8% GPU  11.4%   1068 MB (n=5)
+NVIDIA hdr      | old:   599.2 FPS med   1.65 ms 1%  493.8 10%  556.9 CPU 320.8% GPU  34.5%   1366 MB (n=5) | new:   604.3 FPS med   1.64 ms 1%  526.1 10%  559.9 CPU 329.2% GPU  34.9%   1366 MB (n=5)
+NVIDIA records  | old:   654.4 FPS med   1.52 ms 1%  571.5 10%  614.3 CPU 327.5% GPU  15.0%   1065 MB (n=5) | new:   640.6 FPS med   1.55 ms 1%  557.5 10%  602.0 CPU 322.0% GPU  14.8%   1066 MB (n=5)
+Radeon city     | old:   165.0 FPS med   6.05 ms 1%  160.4 10%  162.3 CPU 128.1% GPU  99.7%   1009 MB (n=5) | new:   165.2 FPS med   6.04 ms 1%  160.8 10%  162.9 CPU 126.1% GPU  99.8%   1007 MB (n=5)
+Radeon msaa     | old:    35.8 FPS med  27.81 ms 1%   32.9 10%   34.7 CPU 113.1% GPU  95.5%   1032 MB (n=5) | new:    36.8 FPS med  27.04 ms 1%   33.9 10%   35.5 CPU 112.7% GPU  94.7%   1033 MB (n=5)
+Radeon xma      | old:   185.3 FPS med   5.38 ms 1%  175.6 10%  181.9 CPU 139.0% GPU  99.7%   1013 MB (n=5) | new:   185.5 FPS med   5.37 ms 1%  177.5 10%  181.9 CPU 141.3% GPU  99.9%   1011 MB (n=5)
+Radeon stream   | old:   178.2 FPS med   5.60 ms 1%  164.4 10%  174.9 CPU 140.8% GPU  99.8%   1013 MB (n=5) | new:   183.6 FPS med   5.45 ms 1%  170.0 10%  180.0 CPU 143.0% GPU  99.9%   1014 MB (n=5)
+Radeon jobs     | old:   169.6 FPS med   5.88 ms 1%  154.0 10%  165.8 CPU 139.7% GPU  96.2%   1009 MB (n=5) | new:   164.3 FPS med   6.07 ms 1%  138.1 10%  160.7 CPU 138.0% GPU  95.6%   1009 MB (n=5)
+Radeon hdr      | old:    57.8 FPS med  17.29 ms 1%   56.9 10%   57.4 CPU 112.1% GPU  99.8%   1321 MB (n=5) | new:    56.3 FPS med  17.74 ms 1%   55.1 10%   56.1 CPU 114.7% GPU  99.9%   1322 MB (n=5)
+Radeon records  | old:   184.6 FPS med   5.40 ms 1%  167.4 10%  180.4 CPU 132.1% GPU  99.6%   1006 MB (n=4) | new:   183.4 FPS med   5.44 ms 1%  159.6 10%  179.4 CPU 132.6% GPU  99.9%   1008 MB (n=4)

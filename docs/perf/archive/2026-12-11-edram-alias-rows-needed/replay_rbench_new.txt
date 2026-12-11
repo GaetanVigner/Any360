@@ -1,0 +1,6 @@
+gfx_replay: pass 0: GPU 274.709 ms a frame running batches, 13678371.846 copying 388.93 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 61.972 draws 111.279 resolves 34.195 MSAA resolves 36.752 depth resolves 4.696 texture copies 20.886 write-backs 3.887
+gfx_replay: pass 1: GPU 244.754 ms a frame running batches, 10946724.735 copying 6247.83 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 57.826 draws 104.535 resolves 26.560 MSAA resolves 36.242 depth resolves 4.318 texture copies 12.851 write-backs 1.489
+gfx_replay: 1042.7 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 3.5, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 21632 draws, 18738 skipped, 0 failed; 920 resolves, 412 shaders, 235 pipelines, 27 render targets, 613 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 96 EDRAM alias copies (57 depth into colour); 260 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 60 times, copied back 128 (88.0 Mpixels; 0 copies a row), 0 resolves from the layers

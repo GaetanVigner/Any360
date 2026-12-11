@@ -28,7 +28,36 @@
 #include "any360/sys/alloc_meter.h"
 #include "ucode_encode.h"
 
+// After Any360's headers: windows.h's macros (Yield) would rename their functions.
+#ifdef _WIN32
+#include <windows.h>
+#include <psapi.h>
+#undef near  // minwindef.h's, empty: the tests' own names
+#undef far
+#else
+#include <unistd.h>
+#endif
+
 namespace {
+
+// The process's committed private memory (Windows) or resident set (elsewhere), in bytes.
+uint64_t ProcessBytes() {
+#ifdef _WIN32
+  PROCESS_MEMORY_COUNTERS_EX counters{};
+  counters.cb = sizeof(counters);
+  if (!GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters))) {
+    return 0;
+  }
+  return counters.PrivateUsage;
+#else
+  long pages = 0, resident = 0;
+  if (FILE* f = std::fopen("/proc/self/statm", "r")) {
+    if (std::fscanf(f, "%ld %ld", &pages, &resident) != 2) resident = 0;
+    std::fclose(f);
+  }
+  return uint64_t(resident) * uint64_t(sysconf(_SC_PAGESIZE));
+#endif
+}
 
 using namespace any360::gfx;
 using pm4::Type0;
@@ -4469,6 +4498,35 @@ int main(int argc, char** argv) {
           m.At(5, 40) == blue && m.At(60, 63) == blue);
     std::printf("gfx_render_tests: EDRAM aliasing: writes over many rows: red %u, green %u, blue %u pixels\n",
                 m.Count(red), m.Count(green), m.Count(blue));
+    // Eight rounds of green over all of base 2 (base 0's rows 32 on), then red at base 0 over its rows 0-15 only: base
+    // 0 takes in nothing while it draws above base 2's rows, and the green once, when it is read.
+    const auto alias_rounds = [&] {
+      s.Vertices(0);
+      for (int round = 0; round < 8; ++round) {
+        s.Reg(0x2001, 2);
+        s.Put({Type0(kPaScWindowScissorTl, 2), 0, uint32_t(kSize) << 16 | kSize});
+        s.Color(0, 204, 0, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2001, 0);
+        s.Put({Type0(kPaScWindowScissorTl, 2), 0, 16u << 16 | kSize});
+        s.Color(204, 0, 0, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+      }
+    };
+    const uint32_t rounds_before = renderer.stats().edram_alias_copies;
+    Pixels n = scenario("EDRAM aliasing, rows below the scissor", nullptr, alias_rounds);
+    const uint32_t round_copies = renderer.stats().edram_alias_copies - rounds_before;
+    CHECK(n.At(5, 0) == red && n.At(60, 15) == red && n.At(5, 32) == green && n.At(60, 63) == green);
+    CHECK(n.Count(red) == 16u * kSize && n.Count(green) == 32u * kSize);
+    CHECK(round_copies >= 1 && round_copies <= 2);
+    std::printf("gfx_render_tests: EDRAM aliasing: rows below the scissor: %u copies over 8 rounds\n", round_copies);
+    // The same rounds 40 times more: the process's memory stays where the first ones left it.
+    for (int i = 0; i < 4; ++i) scenario("EDRAM aliasing, rows below the scissor (warm-up)", nullptr, alias_rounds);
+    const uint64_t bytes_before = ProcessBytes();
+    for (int i = 0; i < 40; ++i) scenario("EDRAM aliasing, rows below the scissor (memory)", nullptr, alias_rounds);
+    const int64_t grown = int64_t(ProcessBytes()) - int64_t(bytes_before);
+    CHECK(bytes_before > 0 && grown < (8ll << 20));
+    std::printf("gfx_render_tests: EDRAM aliasing: 40 more rounds of 8: process memory %+.2f MB\n", double(grown) / (1 << 20));
   }
   // At a resolution scale of 2, a depth resolve kept on the GPU stays at the guest resolution (a title samples a depth
   // texture texel by texel: a shadow map's filter with offsets of one guest texel and weights on the guest grid leaked
