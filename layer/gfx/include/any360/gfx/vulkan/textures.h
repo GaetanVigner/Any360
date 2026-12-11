@@ -211,6 +211,8 @@ class TextureCache {
     uint64_t generation = 0;
     bool depth = false;  // a depth resolve (R32F depth values): read by the depth formats (k_24_8, k_24_8_FLOAT)
     uint32_t scale = 1;  // host texels a guest texel along each axis (a resolution-scaled resolve)
+    // The generation of its last write into the image (SetGpuSource): a trim of its rows (another generation) keeps it.
+    uint64_t written = 0;
     uint64_t order = 0;  // when it was set among the sources (a trimmed one keeps it): the newest wins rows two hold
     bool overlaid = false;  // a newer resolve wrote over its first rows (only its rows below are its own)
     // Guest rows from its base the resolve wrote (its rectangle's bottom, with what earlier resolves there left
@@ -224,6 +226,24 @@ class TextureCache {
     const auto it = gpu_sources_.find(base);
     return it == gpu_sources_.end() ? nullptr : &it->second;
   }
+  // A depth resolve stored a second time straight into the texture that samples it among other resolves (bands one
+  // under the other, stacked slices), so the texture needs no copy out of them: that texture's image, a storage
+  // view of its layer, and where the resolve's texel (0, 0) lands in it (texels outside [0, width) x [0, height) are
+  // not stored). Learned from the copies such a texture made (the first sampling copies). False: none; the image is
+  // in SHADER_READ_ONLY_OPTIMAL and to be left so.
+  struct FusedTarget {
+    VkImage image = VK_NULL_HANDLE;
+    VkImageView view = VK_NULL_HANDLE;
+    uint32_t layer = 0;
+    int32_t x = 0, y = 0;
+    uint32_t width = 0, height = 0;
+  };
+  bool FusedDepthTarget(uint32_t base, uint32_t pitch, FusedTarget& target);
+  // After the resolve at `base` was stored into its FusedDepthTarget: the generation SetGpuSource gave it, and the
+  // rectangle it covered in its source (all of the source: the texture holds it whatever it held before).
+  void FusedDepthWritten(uint32_t base, uint64_t generation, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
+                         uint32_t source_width, uint32_t source_height);
+  uint32_t fused_skips() const { return fused_skips_; }  // copies out of depth resolves not made: stored in place
   // Sampling a source's image itself instead of a copy (the renderer owns the image and its layout): a 2D-array view
   // of `source.image` in `format` with `components`, the image put in SHADER_READ_ONLY_OPTIMAL before the draws
   // recorded next. VK_NULL_HANDLE: copied instead (the image is no longer the destination's).
@@ -284,6 +304,17 @@ class TextureCache {
     uint32_t begin = 0, end = 0;  // the guest memory its levels span
     uint64_t gpu_generation = 0;  // the GPU source generation it was copied from (0: from memory)
     std::vector<uint64_t> source_generations;  // for diagnostics: each source's generation at the last copy
+    // Each depth resolve (by base) whose texels this image holds as resolved: the generation stored (by a copy, or
+    // by the resolve itself: FusedDepthWritten). Emptied when the image is loaded from memory.
+    struct FusedMark {
+      uint64_t generation = 0;
+      int32_t y = 0;
+      uint32_t layer = 0;
+      uint64_t seq = 0;  // when the image last took this source's texels (fused_seq): a later write of another
+                         // source may lie over them
+    };
+    uint64_t fused_seq = 0;  // writes into the image (copies, stores), counted
+    std::map<uint32_t, FusedMark> fused_written;  // and where in the image (the row of its top, the layer)
     uint64_t used = 0;            // the epoch (frame) it was last used in
     std::map<uint32_t, VkImageView> views;  // by host swizzle, bit 16: signed
   };
@@ -373,6 +404,20 @@ class TextureCache {
   uint32_t gpu_copies_ = 0;
   std::map<std::string, uint32_t> source_misses_;
   std::map<std::string, std::pair<uint32_t, uint64_t>> source_copies_;
+  // Depth resolves stored straight into a texture (FusedDepthTarget), by the resolve's base: the texture's key, the
+  // row and layer the resolve's top row lands on, the resolve's pitch.
+  struct Fused {
+    std::array<uint32_t, 5> key{};
+    int32_t y = 0;
+    uint32_t layer = 0, pitch = 0;
+    // The source as the texture last held it, taken by FusedDepthTarget: the resolve stored into the texture
+    // carries it on only from there (any other write to the source in between: the texture copies again).
+    uint64_t generation = 0;
+    VkImage image = VK_NULL_HANDLE;
+  };
+  std::map<uint32_t, Fused> fused_;
+  uint32_t fused_skips_ = 0;
+  bool fused_off_ = false;  // ANY360_NO_FUSED_DEPTH=1: every such texture copies (the A/B and image checks)
 };
 
 }  // namespace any360::gfx::vk

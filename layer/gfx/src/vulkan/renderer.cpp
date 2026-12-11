@@ -335,6 +335,9 @@ VulkanRenderer::~VulkanRenderer() {
   if (gamma_pipeline_layout_) f.vkDestroyPipelineLayout(d, gamma_pipeline_layout_, nullptr);
   if (gamma_pool_) f.vkDestroyDescriptorPool(d, gamma_pool_, nullptr);
   if (depth_pipeline_) f.vkDestroyPipeline(d, depth_pipeline_, nullptr);
+  if (depth_fused_pipeline_) f.vkDestroyPipeline(d, depth_fused_pipeline_, nullptr);
+  if (depth_fused_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_fused_pipeline_layout_, nullptr);
+  if (depth_fused_layout_) f.vkDestroyDescriptorSetLayout(d, depth_fused_layout_, nullptr);
   if (depth_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_pipeline_layout_, nullptr);
   if (depth_layout_) f.vkDestroyDescriptorSetLayout(d, depth_layout_, nullptr);
   for (auto& [format, pipeline] : depth_copy_pipelines_) {
@@ -7141,7 +7144,7 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
 }
 
 std::vector<uint32_t> BuildGammaShader();  // gamma_shader.cpp
-std::vector<uint32_t> BuildDepthCopyShader();  // depth_shader.cpp
+std::vector<uint32_t> BuildDepthCopyShader(bool fused);  // depth_shader.cpp
 struct TessellationConstants {
   uint32_t set, binding;
   uint32_t vertex_base_index, vertex_index_min, vertex_index_max, factor_min, factor_max;
@@ -7548,7 +7551,7 @@ bool VulkanRenderer::DepthPass() {
   if (f.vkCreatePipelineLayout(d, &pipeline_layout_info, nullptr, &depth_pipeline_layout_) != VK_SUCCESS) {
     return Fail("depth copy pipeline layout");
   }
-  const std::vector<uint32_t> code = BuildDepthCopyShader();
+  const std::vector<uint32_t> code = BuildDepthCopyShader(false);
   VkShaderModuleCreateInfo module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
   module_info.codeSize = code.size() * 4;
   module_info.pCode = code.data();
@@ -7563,7 +7566,44 @@ bool VulkanRenderer::DepthPass() {
   const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &depth_pipeline_);
   f.vkDestroyShaderModule(d, module, nullptr);
   if (created != VK_SUCCESS) return Fail("depth copy pipeline");
-  const VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, kDepthSets}, {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, kDepthSets}};
+  {
+    VkDescriptorSetLayoutBinding fused_bindings[3] = {
+        {0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+        {1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+        {2, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr}};
+    VkDescriptorSetLayoutCreateInfo fused_layout_info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+    fused_layout_info.bindingCount = 3;
+    fused_layout_info.pBindings = fused_bindings;
+    if (f.vkCreateDescriptorSetLayout(d, &fused_layout_info, nullptr, &depth_fused_layout_) != VK_SUCCESS) {
+      return Fail("fused depth copy set layout");
+    }
+    const VkPushConstantRange fused_push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 48};
+    VkPipelineLayoutCreateInfo fused_pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+    fused_pipeline_layout_info.setLayoutCount = 1;
+    fused_pipeline_layout_info.pSetLayouts = &depth_fused_layout_;
+    fused_pipeline_layout_info.pushConstantRangeCount = 1;
+    fused_pipeline_layout_info.pPushConstantRanges = &fused_push;
+    if (f.vkCreatePipelineLayout(d, &fused_pipeline_layout_info, nullptr, &depth_fused_pipeline_layout_) != VK_SUCCESS) {
+      return Fail("fused depth copy pipeline layout");
+    }
+    const std::vector<uint32_t> fused_code = BuildDepthCopyShader(true);
+    VkShaderModuleCreateInfo fused_module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+    fused_module_info.codeSize = fused_code.size() * 4;
+    fused_module_info.pCode = fused_code.data();
+    VkShaderModule fused_module = VK_NULL_HANDLE;
+    if (f.vkCreateShaderModule(d, &fused_module_info, nullptr, &fused_module) != VK_SUCCESS) {
+      return Fail("fused depth copy shader");
+    }
+    VkComputePipelineCreateInfo fused_info = pipeline_info;
+    fused_info.stage.module = fused_module;
+    fused_info.layout = depth_fused_pipeline_layout_;
+    const VkResult fused_created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &fused_info, nullptr, &depth_fused_pipeline_);
+    f.vkDestroyShaderModule(d, fused_module, nullptr);
+    if (fused_created != VK_SUCCESS) return Fail("fused depth copy pipeline");
+  }
+  // Sets of either layout (a fused one takes a second storage image).
+  const VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, kDepthSets},
+                                         {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 2 * kDepthSets}};
   VkDescriptorPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
   pool_info.maxSets = kDepthSets;
   pool_info.poolSizeCount = 2;
@@ -7640,26 +7680,33 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
     resolved_.erase(dest_base);
     return Fail("depth resolve image");
   }
+  // A texture that samples this destination among other resolves (TextureCache::FusedDepthTarget), at the guest
+  // resolution: the texels stored into its image too, which then needs no copy out of this one.
+  TextureCache::FusedTarget fused{};
+  const bool fuse = textures_ && s == 1 && textures_->FusedDepthTarget(dest_base, pitch, fused);
   if (depth_sets_ >= kDepthSets) Flush();  // resets the pool
   VkDescriptorSet set = VK_NULL_HANDLE;
   VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
   alloc.descriptorPool = batch().depth_pool;
   alloc.descriptorSetCount = 1;
-  alloc.pSetLayouts = &depth_layout_;
+  alloc.pSetLayouts = fuse ? &depth_fused_layout_ : &depth_layout_;
   if (f.vkAllocateDescriptorSets(d, &alloc, &set) != VK_SUCCESS) return Fail("depth resolve set");
   ++depth_sets_;
   const VkDescriptorImageInfo source{VK_NULL_HANDLE, from_views ? surface.views_depth[layer] : surface.depth_view,
                                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
   const VkDescriptorImageInfo dest{VK_NULL_HANDLE, r.image.view, VK_IMAGE_LAYOUT_GENERAL};
-  VkWriteDescriptorSet writes[2] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
-  writes[0].dstSet = writes[1].dstSet = set;
-  writes[0].dstBinding = 0, writes[1].dstBinding = 1;
-  writes[0].descriptorCount = writes[1].descriptorCount = 1;
+  const VkDescriptorImageInfo dest2{VK_NULL_HANDLE, fused.view, VK_IMAGE_LAYOUT_GENERAL};
+  VkWriteDescriptorSet writes[3] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET},
+                                    {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
+  writes[0].dstSet = writes[1].dstSet = writes[2].dstSet = set;
+  writes[0].dstBinding = 0, writes[1].dstBinding = 1, writes[2].dstBinding = 2;
+  writes[0].descriptorCount = writes[1].descriptorCount = writes[2].descriptorCount = 1;
   writes[0].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-  writes[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+  writes[1].descriptorType = writes[2].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
   writes[0].pImageInfo = &source;
   writes[1].pImageInfo = &dest;
-  f.vkUpdateDescriptorSets(d, 2, writes, 0, nullptr);
+  writes[2].pImageInfo = &dest2;
+  f.vkUpdateDescriptorSets(d, fuse ? 3 : 2, writes, 0, nullptr);
 
   // After the draws in the batch. The sample's position in its pixel: bit 0 down, bit 1 right.
   EndRendering();
@@ -7677,8 +7724,29 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
                VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
   }
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
-  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_);
-  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_layout_, 0, 1, &set, 0, nullptr);
+  // The texture's layer: after the draws that sampled it, stored into, then sampled again by the draws after.
+  auto fused_barrier = [&](VkImageLayout from, VkImageLayout to, VkPipelineStageFlags2 src_stage, VkAccessFlags2 src,
+                           VkPipelineStageFlags2 dst_stage, VkAccessFlags2 dst) {
+    VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+    barrier.srcStageMask = src_stage, barrier.srcAccessMask = src;
+    barrier.dstStageMask = dst_stage, barrier.dstAccessMask = dst;
+    barrier.oldLayout = from, barrier.newLayout = to;
+    barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.image = fused.image;
+    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, fused.layer, 1};
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.imageMemoryBarrierCount = 1;
+    dependency.pImageMemoryBarriers = &barrier;
+    f.vkCmdPipelineBarrier2(cb, &dependency);
+  };
+  if (fuse) {
+    fused_barrier(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+                  VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                  VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+  }
+  const VkPipelineLayout layout = fuse ? depth_fused_pipeline_layout_ : depth_pipeline_layout_;
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fuse ? depth_fused_pipeline_ : depth_pipeline_);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, nullptr);
   // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them (its top-left one read, or
   // with D3D's pixel centres the one `scale / 2` down and right).
   const int32_t sc = int32_t(scale_), rs = int32_t(s), centre = d3d_centres ? sc / 2 : 0;
@@ -7687,8 +7755,16 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
                              from_views ? y0 * sc : y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0) + centre,
                              x0 * rs, y0 * rs, int32_t(width) * rs, int32_t(height) * rs,
                              rs > 1 || from_views ? 1 : int32_t(sample_x), rs > 1 || from_views ? 1 : int32_t(sample_y)};
-  f.vkCmdPushConstants(cb, depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
+  // Fused: where the resolve's texel (x0, y0) lands in the texture, and the texture's size.
+  const int32_t fused_region[4] = {x0 + fused.x, y0 + fused.y, int32_t(fused.width), int32_t(fused.height)};
+  f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
+  if (fuse) f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, sizeof(region), sizeof(fused_region), fused_region);
   f.vkCmdDispatch(cb, (width * s + 7) / 8, (height * s + 7) / 8, 1);
+  if (fuse) {
+    fused_barrier(VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                  VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+                  VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT);
+  }
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   r.pitch = pitch, r.endian = dest_endian, r.x = uint32_t(x0), r.y = uint32_t(y0), r.width = width, r.height = height;
   r.stale = true;
@@ -7706,6 +7782,9 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
                                    r.image.height, ++resolve_generation_, true, s};
     source.written_rows = uint32_t(y0) + height;
     textures_->SetGpuSource(source);
+    if (fuse) {
+      textures_->FusedDepthWritten(dest_base, resolve_generation_, x0, y0, width, height, r.image.width, r.image.height);
+    }
   }
   return true;
 }
