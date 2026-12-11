@@ -756,6 +756,55 @@ void BlocksAtPageEnds() {
 
 // floor, ceil, the unsigned 64-bit to double helper, memcpy_s, memmove_s and _wcsicmp against their models, and
 // against what the host gives where the function means the same.
+// strchr, strrchr and strstr at every length to 4096: each string ending on the last byte before a page that cannot
+// be read, and starting at every alignment of 64 (lengths to 80 and every 61st, one alignment for the others).
+void ScanSweep() {
+  constexpr uint32_t kPage = 4096, kGuest = 0x10000, kPages = 4;
+#if defined(_WIN32)
+  auto* pages = static_cast<uint8_t*>(VirtualAlloc(nullptr, (kPages + 1) * kPage, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+  DWORD old = 0;
+  CHECK(pages && VirtualProtect(pages + kPages * kPage, kPage, PAGE_NOACCESS, &old));
+#else
+  auto* pages = static_cast<uint8_t*>(
+      mmap(nullptr, (kPages + 1) * kPage, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+  CHECK(pages != MAP_FAILED && mprotect(pages + kPages * kPage, kPage, PROT_NONE) == 0);
+#endif
+  Memory m{};
+  m.base = pages - kGuest;
+  const uint32_t limit = kGuest + kPages * kPage, needle = kGuest;
+  std::mt19937 rng(131);
+  uint64_t r3 = 0;
+  const auto check = [&](uint32_t at, uint32_t length) {
+    for (uint32_t i = 0; i < length; ++i) *m.Host(at + i) = uint8_t("AbcDeFghIjKlmnOp"[rng() % 16]);
+    *m.Host(at + length) = 0;
+    const uint32_t present = length ? *m.Host(at + rng() % length) : 'b';
+    for (uint32_t character : {0u, present, uint32_t('z'), 0x161u}) {
+      CHECK(xdk::CrtStrchr(m, at, character, r3) && r3 == xdk::reference::Strchr(m, at, character));
+      CHECK(xdk::CrtStrrchr(m, at, character, r3) && r3 == xdk::reference::Strrchr(m, at, character));
+    }
+    for (int round = 0; round < 3; ++round) {
+      uint32_t size = 1 + rng() % 12;
+      if (length && size <= length) {
+        const uint32_t from = round == 0 ? length - size : rng() % (length - size + 1);
+        std::memcpy(m.Host(needle), m.Host(at + from), size);
+        if (round == 2) *m.Host(needle + rng() % size) ^= 0x20;
+      } else {
+        for (uint32_t i = 0; i < size; ++i) *m.Host(needle + i) = uint8_t("AbcD"[rng() % 4]);
+      }
+      *m.Host(needle + size) = 0;
+      CHECK(xdk::CrtStrstr(m, at, needle, r3) && r3 == xdk::reference::Strstr(m, at, needle));
+    }
+  };
+  for (uint32_t length = 0; length <= 4096; ++length) {
+    check(limit - (length + 1), length);
+    if (length <= 80 || length % 61 == 0) {
+      for (uint32_t align = 0; align < 64; ++align) check(kGuest + 64 + align, length);
+    } else {
+      check(kGuest + 64 + length % 64, length);
+    }
+  }
+}
+
 void UnnamedFirst() {
   std::mt19937_64 rng(131);
   const auto bits = [](double d) { return std::bit_cast<uint64_t>(d); };
@@ -870,6 +919,7 @@ int main() {
     Comparisons();
     Searches();
     BlocksAtPageEnds();
+    ScanSweep();
   }
   Doubles();
   SavedRegister();
