@@ -23,10 +23,10 @@ New bound rows, measured bare in the same loop: the package folder's existence c
 | Call | Before (ns) | After (ns) | What changed |
 |---|---:|---:|---|
 | XamContentCreateEx + XamContentClose (open existing) | 624,607 | 20,897 | The package folder is created only when the package is made. `create_directories` on an existing folder cost about 600 µs. |
-| XamShowDeviceSelectorUI | 48.1 | 23.1 | One clock read where there were two: the due close is delivered from the same reading. |
-| NetDll_XNetRandom | 60.4 | 8.3 | splitmix64 gives 8 bytes a step, where one mt19937 draw gave each byte. |
+| XamShowDeviceSelectorUI | not archived | 23.1 (reference 248.7, 10.8x) | One clock read where there were two: the due close is delivered from the same reading. |
+| NetDll_XNetRandom | not archived | 8.3 (reference 9.2, 1.1x) | splitmix64 gives 8 bytes a step, where one mt19937 draw gave each byte. |
 
-Before figures come from single unlocked runs on the same build: before_xam_abi_bench_content.txt for the content rows, and the session's notes for the other two.
+The content row's before figure comes from before_xam_abi_bench_content.txt. No before run of the device selector or XNetRandom was archived, so they claim no gain: only their ratio to the ReXGlue reference, from the archived runs.
 
 ## What the reference does (Differs in LIMITS.md)
 In tool mode, the reference's sockets get no address: getsockname answers port 0. Its datagram to itself never arrives (`network side 0: ... received -1 bytes (last error 10035)`), and its connect targets port 0. Its socket rows are therefore cheaper than any real socket.
@@ -50,4 +50,4 @@ The cost is the call through `XamState()`, a function-local static, and the gues
 XexLoadImage now loads a guest DLL through the host (`XamHost::load_module`: the runtime's LoadUserModule, its recompiled module). Afterwards the DLL is found by file name and asked for its procedures. A title stop leaves with `std::quick_exit`, so no static destructors run.
 
 ## Build check (2026-12-11)
-Recheck for a stale object reused across the two builds, done from the archived files. The content row the change touched moved far: XamContentCreateEx + XamContentClose 624,607 -> 20,897 ns. In the same files the untouched rows stayed level: the bounds at 1.0x, XamContentGetDeviceState 3.88 against 3.85-3.90, XamContentGetDeviceData 35.4 against 34.4-35.3. So the binaries differed. The before figures for the device selector (48.1 ns) and XNetRandom (60.4 ns) come from the session's notes, not from an archived run, so this archive cannot confirm them. Both changes were source edits rebuilt by ninja (new mtimes), and the gaps (2.1x, 7.3x) are far outside noise. Their hashes were not recorded at the time.
+Recheck for a stale object reused across the two builds, done from the archived files. The content row the change touched moved far: XamContentCreateEx + XamContentClose 624,607 -> 20,897 ns. In the same files the untouched rows stayed level: the bounds at 1.0x, XamContentGetDeviceState 3.88 against 3.85-3.90, XamContentGetDeviceData 35.4 against 34.4-35.3. So the binaries differed. The device selector and XNetRandom had no archived before run, so their before figures were removed and only the ratio to the reference is kept. Hashes were not recorded at the time.
