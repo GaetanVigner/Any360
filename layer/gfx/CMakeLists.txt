@@ -118,8 +118,9 @@ add_test(NAME gfx_vulkan_tests COMMAND gfx_vulkan_tests)
 
 # End to end: hand-written PM4 through the command processor into the Vulkan renderer, pixels read back.
 add_executable(gfx_render_tests tests/gfx_render_tests.cpp)
-target_link_libraries(gfx_render_tests PRIVATE any360_gfx_vulkan)
+target_link_libraries(gfx_render_tests PRIVATE any360_gfx_vulkan $<$<BOOL:${WIN32}>:psapi>)
 target_compile_options(gfx_render_tests PRIVATE -Wall -Wextra)
+target_compile_definitions(gfx_render_tests PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 add_test(NAME gfx_render_tests COMMAND gfx_render_tests)
 # The same scenes with every draw marked for the GPU and described (ANY360_GPU_CHECKPOINTS, the lost-device
 # diagnostic): the diagnostic must not change a pixel.

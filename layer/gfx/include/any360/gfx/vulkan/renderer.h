@@ -536,10 +536,10 @@ class VulkanRenderer : public gfx::Renderer {
   // when the writer's layers hold the rows and the copy replaces whole pixel rows of `s` that its rows do not hold
   // newer. Neither's rows are touched; `s`'s layers hold the rows newer after it. False: nothing done.
   bool AliasLayers(Surface& s, Surface& writer, int32_t top, int32_t source_top, int32_t width, int32_t height);
-  // Whether a surface over shared EDRAM has rows another one wrote since it last held them: depth words over a colour
-  // surface's rows above `need_bottom` (host rows), or rows a surface of its group wrote.
+  // Whether a surface over shared EDRAM has rows above `need_bottom` (host rows) another one wrote since it last held
+  // them: depth words over a colour surface's rows, or rows a surface of its group wrote.
   bool AliasesNewer(const Surface* surface, int32_t need_bottom = INT32_MAX) const {
-    return DepthOver(surface, need_bottom) || GroupNewer(surface);
+    return DepthOver(surface, need_bottom) || GroupNewer(surface, need_bottom);
   }
   // The tile rows above host row `bottom` (all of them for INT32_MAX).
   size_t RowsAbove(const Surface& surface, int32_t bottom) const {
@@ -549,10 +549,10 @@ class VulkanRenderer : public gfx::Renderer {
   bool DepthOver(const Surface* surface, int32_t need_bottom) const {
     return surface && surface->depth_over_row < RowsAbove(*surface, need_bottom);
   }
-  bool GroupNewer(const Surface* surface) const {
+  bool GroupNewer(const Surface* surface, int32_t need_bottom = INT32_MAX) const {
     if (!surface || !surface->group || surface->group->members < 2) return false;
     const EdramGroup& g = *surface->group;
-    for (size_t i = 0; i < surface->have.size(); ++i) {
+    for (size_t i = 0, rows = RowsAbove(*surface, need_bottom); i < rows; ++i) {
       if (g.version[surface->row0 + i] > surface->have[i] && g.writer[surface->row0 + i] != surface) return true;
     }
     return false;
