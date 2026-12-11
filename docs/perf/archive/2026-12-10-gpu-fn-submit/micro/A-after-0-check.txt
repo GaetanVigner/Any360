@@ -1,0 +1,9 @@
+gfx_submit_tests: NVIDIA GeForce RTX 5070 Ti
+gfx_submit_tests: 0 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3204 vkCmd calls, stream hash 635196defeab6c97
+F:/Any360/any360-gpufn-submit/layer/gfx/tests/gfx_submit_tests.cpp:562: Hash(effective) == kPinnedStream
+gfx_submit_tests: 0 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 2 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 635196defeab6c97
+gfx_submit_tests: 2 recording thread(s): 4.2 allocations (148 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 4 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 635196defeab6c97
+gfx_submit_tests: 4 recording thread(s): 5.0 allocations (158 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 1 failure(s)
