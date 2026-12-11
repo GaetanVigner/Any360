@@ -1,0 +1,71 @@
+﻿== validation
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkCreateInstance which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumerateInstanceLayerProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumerateInstanceVersion which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkDestroyInstance which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumeratePhysicalDevices which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceFeatures2 which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceQueueFamilyProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceMemoryProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+(Warning - This VUID has now been reported 10 times, which is the duplicate_message_limit value, this will be the last time reporting it).
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceFormatProperties which is an instance level function
+
+gfx_bind_bench: NVIDIA GeForce RTX 5070 Ti; heap 1048576 images, 1048576 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  500 draws x 3 frames: 3774.9 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 500 draws x 3 frames: 6894.6 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      500 draws x 3 frames: 4347.9 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      500 draws x 3 frames: 3216.9 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  500 draws x 3 frames: 2063.9 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   500 draws x 3 frames: 4676.7 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 986.4 ns
+gfx_bind_bench: 0 failures
+== bench run 1
+gfx_bind_bench: NVIDIA GeForce RTX 5070 Ti; heap 1048576 images, 1048576 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  2000 draws x 29 frames: 63.6 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 2000 draws x 29 frames: 120.3 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      2000 draws x 29 frames: 67.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      2000 draws x 29 frames: 61.0 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  2000 draws x 29 frames: 44.4 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   2000 draws x 29 frames: 91.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 9.4 ns
+gfx_bind_bench: 0 failures
+== bench run 2
+gfx_bind_bench: NVIDIA GeForce RTX 5070 Ti; heap 1048576 images, 1048576 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  2000 draws x 29 frames: 62.1 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 2000 draws x 29 frames: 136.3 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      2000 draws x 29 frames: 74.9 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      2000 draws x 29 frames: 58.3 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  2000 draws x 29 frames: 45.0 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   2000 draws x 29 frames: 101.2 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 9.5 ns
+gfx_bind_bench: 0 failures
+== bench run 3
+gfx_bind_bench: NVIDIA GeForce RTX 5070 Ti; heap 1048576 images, 1048576 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  2000 draws x 29 frames: 67.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 2000 draws x 29 frames: 121.6 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      2000 draws x 29 frames: 67.0 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      2000 draws x 29 frames: 58.7 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  2000 draws x 29 frames: 42.8 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   2000 draws x 29 frames: 96.8 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 9.8 ns
+gfx_bind_bench: 0 failures

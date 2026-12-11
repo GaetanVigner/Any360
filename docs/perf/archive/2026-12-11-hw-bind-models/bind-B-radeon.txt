@@ -1,0 +1,71 @@
+﻿== validation
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkCreateInstance which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumerateInstanceLayerProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumerateInstanceVersion which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkDestroyInstance which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumeratePhysicalDevices which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceFeatures2 which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceQueueFamilyProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceMemoryProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+(Warning - This VUID has now been reported 10 times, which is the duplicate_message_limit value, this will be the last time reporting it).
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceFormatProperties which is an instance level function
+
+gfx_bind_bench: AMD Radeon(TM) Graphics; heap 4294967295 images, 4294967295 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  500 draws x 3 frames: 3852.3 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 500 draws x 3 frames: 7458.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      500 draws x 3 frames: 4941.1 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      500 draws x 3 frames: 3139.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  500 draws x 3 frames: 2771.2 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   500 draws x 3 frames: 5974.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 1335.2 ns
+gfx_bind_bench: 0 failures
+== bench run 1
+gfx_bind_bench: AMD Radeon(TM) Graphics; heap 4294967295 images, 4294967295 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  2000 draws x 29 frames: 76.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 2000 draws x 29 frames: 120.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      2000 draws x 29 frames: 124.8 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      2000 draws x 29 frames: 73.3 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  2000 draws x 29 frames: 75.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   2000 draws x 29 frames: 152.0 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 6.9 ns
+gfx_bind_bench: 0 failures
+== bench run 2
+gfx_bind_bench: AMD Radeon(TM) Graphics; heap 4294967295 images, 4294967295 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  2000 draws x 29 frames: 81.1 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 2000 draws x 29 frames: 120.8 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      2000 draws x 29 frames: 219.7 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      2000 draws x 29 frames: 107.6 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  2000 draws x 29 frames: 55.6 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   2000 draws x 29 frames: 171.7 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 8.5 ns
+gfx_bind_bench: 0 failures
+== bench run 3
+gfx_bind_bench: AMD Radeon(TM) Graphics; heap 4294967295 images, 4294967295 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  2000 draws x 29 frames: 68.6 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 2000 draws x 29 frames: 92.1 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      2000 draws x 29 frames: 101.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      2000 draws x 29 frames: 79.4 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  2000 draws x 29 frames: 67.7 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   2000 draws x 29 frames: 151.8 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 11.2 ns
+gfx_bind_bench: 0 failures

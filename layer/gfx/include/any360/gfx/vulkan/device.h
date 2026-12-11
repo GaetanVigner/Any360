@@ -33,6 +33,9 @@ struct DeviceOptions {
   // and VK_KHR_swapchain.
   std::vector<const char*> instance_extensions;
   std::function<VkSurfaceKHR(VkInstance)> make_surface;
+  // Tests: the binding models' features where the device has them (descriptor indexing with update after bind,
+  // buffer device addresses, VK_KHR_push_descriptor, VK_EXT_descriptor_buffer).
+  bool binding_models = false;
 };
 
 class Device {
@@ -69,6 +72,14 @@ class Device {
   bool tessellation() const { return tessellation_; }                    // tessellation control and evaluation stages
   bool multiview_tessellation() const { return multiview_tessellation_; }  // tessellation inside a multiview pass
   bool full_draw_index_uint32() const { return full_draw_index_uint32_; }  // every 32-bit index value drawn as is
+  // Sampled images and samplers in runtime arrays written while bound (update after bind, partially bound,
+  // unused while pending), with at least `bindless_images()` images and `bindless_samplers()` samplers a set.
+  bool bindless() const { return bindless_images_ != 0; }
+  uint32_t bindless_images() const { return bindless_images_; }
+  uint32_t bindless_samplers() const { return bindless_samplers_; }
+  bool buffer_device_address() const { return buffer_device_address_; }
+  bool push_descriptor() const { return push_descriptor_; }      // VK_KHR_push_descriptor
+  bool descriptor_buffer() const { return descriptor_buffer_; }  // VK_EXT_descriptor_buffer
   // After VK_ERROR_DEVICE_LOST: what the driver says faulted (VK_EXT_device_fault), or why it cannot say.
   std::string DescribeFault() const;
   // Diagnostics (ANY360_GPU_CHECKPOINTS=1, VK_NV_device_diagnostic_checkpoints): a marker the GPU passes in `cb`, and
@@ -134,6 +145,8 @@ class Device {
   mutable std::mutex queue_mutex_;
   VkSurfaceKHR surface_ = VK_NULL_HANDLE;
   VkDeviceSize host_pointer_alignment_ = 0;
+  uint32_t bindless_images_ = 0, bindless_samplers_ = 0;
+  bool buffer_device_address_ = false, push_descriptor_ = false, descriptor_buffer_ = false;
   uint32_t queue_family_ = 0;
   bool occlusion_query_precise_ = false;
   bool storage_write_without_format_ = false;

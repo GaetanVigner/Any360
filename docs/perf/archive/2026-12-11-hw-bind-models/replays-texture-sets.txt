@@ -1,0 +1,21 @@
+﻿
+== F:\Crackdown\captures\city.a360cap
+gfx_replay: 6235.6 ms in all; renderer ms: draws 5657.6 (setup 263.5 with textures 155.8 and their hashing 39.2, targets 5313.9, constants 14.9 with indices 10.9, record 63.8), submit 119.3, resolves 71.5, swaps 1.3; 71.29 us a draw
+gfx_replay: texture sets: 63837 looked up, 10961 made (17.2%), 522.0 made a frame
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 79357 draws, 6072 skipped, 0 failed; 882 resolves, 112 shaders, 88 pipelines, 10 render targets, 268 texture uploads; 5287.2 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 128 EDRAM alias copies (43 depth into colour); 219 draw extents from their vertices (2.121 ms); 2x as views: layers loaded 86 times, copied back 44 (168.2 Mpixels; 0 copies a row), 126 resolves from the layers
+== F:\COD BO\captures\ref_lamp.a360cap
+gfx_replay: 8187.8 ms in all; renderer ms: draws 7717.9 (setup 171.9 with textures 36.2 and their hashing 5.7, targets 7539.0, constants 0.8 with indices 0.4, record 5.1), submit 40.1, resolves 6.7, swaps 2.5; 2312.13 us a draw
+gfx_replay: texture sets: 821 looked up, 496 made (60.4%), 248.0 made a frame
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 3338 draws, 194 skipped, 0 failed; 61 resolves, 128 shaders, 86 pipelines, 12 render targets, 179 texture uploads; 7528.2 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 24 EDRAM alias copies (4 depth into colour); 42 draw extents from their vertices (0.057 ms); 2x as views: layers loaded 12 times, copied back 9 (28.2 Mpixels; 0 copies a row), 6 resolves from the layers
+== F:\TDU\captures\drive.a360cap
+gfx_replay: 10589.9 ms in all; renderer ms: draws 10023.7 (setup 203.2 with textures 68.3 and their hashing 6.0, targets 9807.4, constants 2.0 with indices 0.7, record 10.9), submit 19.4, resolves 154.0, swaps 2.1; 1120.09 us a draw
+gfx_replay: texture sets: 8315 looked up, 953 made (11.5%), 953.0 made a frame
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 8949 draws, 0 skipped, 0 failed; 107 resolves, 250 shaders, 236 pipelines, 24 render targets, 281 texture uploads; 9791.9 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 8 EDRAM alias copies (4 depth into colour); 0 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 8 times, copied back 3 (9.0 Mpixels; 0 copies a row), 18 resolves from the layers
+== F:\The simpsons\captures\street.a360cap
+gfx_replay: 1001.4 ms in all; renderer ms: draws 747.4 (setup 46.8 with textures 15.4 and their hashing 1.1, targets 697.2, constants 0.5 with indices 0.5, record 2.9), submit 8.3, resolves 2.1, swaps 2.3; 364.59 us a draw
+gfx_replay: texture sets: 1408 looked up, 292 made (20.7%), 146.0 made a frame
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 2050 draws, 0 skipped, 0 failed; 20 resolves, 58 shaders, 45 pipelines, 3 render targets, 117 texture uploads; 695.2 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 0 EDRAM alias copies (0 depth into colour); 14 draw extents from their vertices (0.028 ms); 2x as views: layers loaded 0 times, copied back 0 (0.0 Mpixels; 0 copies a row), 0 resolves from the layers
+== F:\Split-Second\captures\ss_race.a360cap
+gfx_replay: 2900.7 ms in all; renderer ms: draws 1176.8 (setup 401.7 with textures 134.9 and their hashing 13.5, targets 544.5, constants 4.0 with indices 1.5, record 30.0), submit 1240.0, resolves 66.8, swaps 14.4; 108.80 us a draw
+gfx_replay: texture sets: 10004 looked up, 3475 made (34.7%), 695.0 made a frame
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 10816 draws, 9369 skipped, 0 failed; 460 resolves, 412 shaders, 235 pipelines, 27 render targets, 498 texture uploads; 492.2 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 18954 EDRAM alias copies (27 depth into colour); 130 draw extents from their vertices (0.212 ms); 2x as views: layers loaded 30 times, copied back 63 (53.5 Mpixels; 0 copies a row), 0 resolves from the layers

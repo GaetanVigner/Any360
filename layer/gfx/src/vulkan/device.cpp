@@ -1,5 +1,6 @@
 #include "any360/gfx/vulkan/device.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <mutex>
@@ -221,6 +222,24 @@ bool Device::Create(const DeviceOptions& options) {
   v12.uniformBufferStandardLayout = v12_supported.uniformBufferStandardLayout;
   v12.scalarBlockLayout = v12_supported.scalarBlockLayout;  // the system constants' vec3 + float members
   v13.shaderDemoteToHelperInvocation = v13_supported.shaderDemoteToHelperInvocation;
+  if (options.binding_models && v12_supported.runtimeDescriptorArray && v12_supported.descriptorBindingPartiallyBound &&
+      v12_supported.descriptorBindingSampledImageUpdateAfterBind && v12_supported.descriptorBindingUpdateUnusedWhilePending) {
+    VkPhysicalDeviceVulkan12Properties v12_props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES};
+    VkPhysicalDeviceProperties2 props2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &v12_props};
+    fn_.vkGetPhysicalDeviceProperties2(physical_, &props2);
+    v12.runtimeDescriptorArray = VK_TRUE;
+    v12.descriptorBindingPartiallyBound = VK_TRUE;
+    v12.descriptorBindingSampledImageUpdateAfterBind = VK_TRUE;
+    v12.descriptorBindingUpdateUnusedWhilePending = VK_TRUE;
+    bindless_images_ = std::min(v12_props.maxDescriptorSetUpdateAfterBindSampledImages,
+                                v12_props.maxPerStageDescriptorUpdateAfterBindSampledImages);
+    bindless_samplers_ = std::min(v12_props.maxDescriptorSetUpdateAfterBindSamplers,
+                                  v12_props.maxPerStageDescriptorUpdateAfterBindSamplers);
+    if (!bindless_samplers_) bindless_images_ = 0;
+  }
+  v12.bufferDeviceAddress = options.binding_models && v12_supported.bufferDeviceAddress;
+  buffer_device_address_ = v12.bufferDeviceAddress;
+  VkPhysicalDeviceDescriptorBufferFeaturesEXT descriptor_buffer{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT};
   VkPhysicalDeviceFeatures2 enabled{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &v12};
   enabled.features.shaderClipDistance = supported.features.shaderClipDistance;
   enabled.features.shaderCullDistance = supported.features.shaderCullDistance;
@@ -296,6 +315,23 @@ bool Device::Create(const DeviceOptions& options) {
       if (std::strcmp(e.extensionName, VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME) == 0) {
         device_extensions.push_back(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
         stencil_export_ = true;
+      }
+      if (options.binding_models && std::strcmp(e.extensionName, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME) == 0) {
+        device_extensions.push_back(VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME);
+        push_descriptor_ = true;
+      }
+      if (options.binding_models && buffer_device_address_ &&
+          std::strcmp(e.extensionName, VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME) == 0) {
+        VkPhysicalDeviceDescriptorBufferFeaturesEXT has{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT};
+        VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &has};
+        fn_.vkGetPhysicalDeviceFeatures2(physical_, &features);
+        if (has.descriptorBuffer) {
+          device_extensions.push_back(VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME);
+          descriptor_buffer.descriptorBuffer = VK_TRUE;
+          descriptor_buffer.pNext = enabled.pNext;
+          enabled.pNext = &descriptor_buffer;
+          descriptor_buffer_ = true;
+        }
       }
       if (std::strcmp(e.extensionName, VK_EXT_DEVICE_FAULT_EXTENSION_NAME) == 0) {
         VkPhysicalDeviceFaultFeaturesEXT has{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FAULT_FEATURES_EXT};
