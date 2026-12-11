@@ -1,0 +1,8 @@
+﻿B-city: base n=5 FPS 170.3 med 5.90 ms p10 152.7 p1 136.3 1010 MB | grow n=5 FPS 170.5 med 5.90 ms p10 152.8 p1 136.4 944 MB
+B-exports: base n=5 FPS 90.8 med 10.98 ms p10 83.8 p1 74.5 1246 MB | grow n=5 FPS 92.2 med 10.86 ms p10 85.0 p1 78.5 1181 MB
+B-exports-stream: base n=5 FPS 107.3 med 9.08 ms p10 98.9 p1 90.8 1050 MB | grow n=5 FPS 107.4 med 9.08 ms p10 99.4 p1 90.4 1000 MB
+B-gpu: base n=5 FPS 184.5 med 5.36 ms p10 168.1 p1 149.6 1099 MB | grow n=5 FPS 184.9 med 5.35 ms p10 168.1 p1 150.5 1033 MB
+B-kernel: base n=5 FPS 168.3 med 5.98 ms p10 151.2 p1 135.5 1009 MB | grow n=5 FPS 168.8 med 5.97 ms p10 151.8 p1 135.5 944 MB
+B-load: base n=5 FPS 168.9 med 5.96 ms p10 151.8 p1 136.0 1009 MB | grow n=5 FPS 168.9 med 5.96 ms p10 151.8 p1 135.8 944 MB
+B-stream: base n=5 FPS 170.1 med 5.92 ms p10 152.4 p1 136.0 1014 MB | grow n=5 FPS 170.4 med 5.90 ms p10 152.7 p1 136.2 949 MB
+B-xdk: base n=5 FPS 168.8 med 5.97 ms p10 151.0 p1 134.8 1009 MB | grow n=5 FPS 168.9 med 5.97 ms p10 151.5 p1 135.4 944 MB

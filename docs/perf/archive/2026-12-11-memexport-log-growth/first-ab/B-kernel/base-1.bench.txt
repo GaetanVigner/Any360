@@ -1,0 +1,27 @@
+Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
+Any360: 174.2 FPS; per frame: 2504 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 75.8 host allocations (175293 bytes); ms: draws 0.90 (textures 0.10, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 4.92), resolves 0.03, swaps 0.00; command processor 0.46, GPU 5.72; CPU 131% of a core, 66% of the 2 allowed (mask 0x5000); GPU 100% (system), 100% (batches)
+Any360: 174.2 FPS with the diagnostics off (bench); frame times: median 5.55 ms (180.1 FPS), 10% low 150.6 FPS, 1% low 134.1 FPS; slowest frame 7.8 ms, 0 over 16.7 ms; 1009 MB private; CPU 131% of a core, 66% of the 2 allowed (mask 0x5000); GPU 100% (system), 100% (batches)
+Any360 bench: batches: 865, submit to completion 44.86 ms on average; swapchain made 0 times
+Any360: 162.8 FPS; per frame: 2435 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 55.9 host allocations (12226 bytes); ms: draws 0.85 (textures 0.10, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 5.35), resolves 0.03, swaps 0.00; command processor 0.45, GPU 6.13; CPU 128% of a core, 64% of the 2 allowed (mask 0x5000); GPU 100% (system), 100% (batches)
+Any360: 162.8 FPS with the diagnostics off (bench); frame times: median 6.02 ms (166.0 FPS), 10% low 151.6 FPS, 1% low 146.0 FPS; slowest frame 7.0 ms, 0 over 16.7 ms; 1009 MB private; CPU 128% of a core, 64% of the 2 allowed (mask 0x5000); GPU 100% (system), 100% (batches)
+Any360 bench: batches: 814, submit to completion 48.09 ms on average; swapchain made 0 times
+any360_bench: load: 7.1 ms from the title's start to its first frame, 601.6 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.653 (9ccefe3)
+any360_bench: scene kernel, 2000 frames (120 warm-up), 2000 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 168.6 FPS, median 5.97 ms, 10% low 151.7 FPS, 1% low 136.1 FPS, slowest 7.8 ms, 0 over 16.7 ms
+any360_bench: CPU 128% of a core, 64% of the 2 allowed (mask 0x5000); GPU 100% (system), 100% (batches); 1.32 FPS per CPU%, 1.69 FPS per GPU%; private 1009 MB (peak 1009, 774 before the title)
+any360_bench: ms a frame: title main 0.628, title render 5.880, command processor 0.457, renderer thread 5.935, draws 0.868 (textures 0.100: hash 0.017, load 0.047, staging 0.008; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 5.133), resolves 0.032, swaps 0.000, GPU 5.924
+any360_bench: a frame: 2472 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 23706 system calls, 64.0 watched writes, 72177 PM4 dwords, 55.8 host allocations (12537 bytes); 2200 audio frames, 706 vertical blanks, 0 draws failed
+any360_bench: kernel: 202 calls a frame in 0.020 ms (all frames), 224004 checks, 10000 wrong, first: RtlCompareMemoryUlong counts every word of the fill (frame 0); RtlCompareMemoryUlong counts the words equal to the pattern; NtCancelTimer stops a timer before it is due (and says it was set)
+any360_bench:   IRQL raise/lower                             64 calls a frame       9 ns a call    0.001 ms a frame
+any360_bench:   spin locks                                   32 calls a frame      16 ns a call    0.000 ms a frame
+any360_bench:   Xam heap                                     16 calls a frame     513 ns a call    0.008 ms a frame
+any360_bench:   object references                            18 calls a frame      57 ns a call    0.001 ms a frame
+any360_bench:   Rtl strings and memory                       16 calls a frame     126 ns a call    0.002 ms a frame
+any360_bench:   sprintf/_vsnprintf                            5 calls a frame     673 ns a call    0.003 ms a frame
+any360_bench:   time                                         10 calls a frame      46 ns a call    0.000 ms a frame
+any360_bench:   events, mutant, timer, critical region       34 calls a frame      59 ns a call    0.002 ms a frame
+any360_bench:   memory queries and physical churn             4 calls a frame     423 ns a call    0.002 ms a frame
+any360_bench:   controller input                              3 calls a frame     154 ns a call    0.000 ms a frame
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.044 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 4.976, resolves 0.889, sample resolves 0.000, depth resolves 0.000, texture copies 0.016, write-backs 0.038, other 0.003; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream f18931b1bc6064a3, audio d690b21f714a3ae8

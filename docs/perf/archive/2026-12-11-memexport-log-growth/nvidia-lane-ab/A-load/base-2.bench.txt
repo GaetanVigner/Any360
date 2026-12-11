@@ -1,0 +1,20 @@
+Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 2 recording thread(s), headless
+Any360: 650.9 FPS; per frame: 2478 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 58.8 host allocations (54460 bytes); ms: draws 1.38 (textures 0.16, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.30), resolves 0.04, swaps 0.00; command processor 0.66, GPU 0.22; CPU 333% of a core, 83% of the 4 allowed (mask 0xF00); GPU 15% (system), 14% (batches)
+Any360: 650.9 FPS with the diagnostics off (bench); frame times: median 1.52 ms (659.5 FPS), 10% low 612.4 FPS, 1% low 507.0 FPS; slowest frame 3.5 ms, 0 over 16.7 ms; 1067 MB private; CPU 333% of a core, 83% of the 4 allowed (mask 0xF00); GPU 15% (system), 14% (batches)
+Any360 bench: batches: 3255, submit to completion 0.31 ms on average; swapchain made 0 times
+any360_bench: load: 35.6 ms from the title's start to its first frame, 210.0 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.653 (9ccefe3)
+any360_bench: scene load, 6000 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 654.9 FPS, median 1.51 ms, 10% low 615.9 FPS, 1% low 557.6 FPS, slowest 2.9 ms, 0 over 16.7 ms
+any360_bench: CPU 335% of a core, 84% of the 4 allowed (mask 0xF00); GPU 15% (system), 14% (batches); 1.96 FPS per CPU%, 42.64 FPS per GPU%; private 1067 MB (peak 1067, 824 before the title)
+any360_bench: ms a frame: title main 0.987, title render 1.531, command processor 0.658, renderer thread 1.527, draws 1.372 (textures 0.161: hash 0.035, load 0.080, staging 0.008; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.296), resolves 0.038, swaps 0.000, GPU 0.219
+any360_bench: a frame: 2473 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 3776 system calls, 64.1 watched writes, 72173 PM4 dwords, 52.6 host allocations (10936 bytes); 1724 audio frames, 553 vertical blanks, 0 draws failed
+any360_bench: load calls: 16 rounds of 56 calls in 1.712 ms a round, 880 checks, 0 wrong
+any360_bench:   config, region, language, modules             9 calls a round     128 ns a call
+any360_bench:   video mode and display                        5 calls a round      45 ns a call
+any360_bench:   user and profile                              9 calls a round     112 ns a call
+any360_bench:   XMsg and notifications                        9 calls a round     149 ns a call
+any360_bench:   a save through XamContent                    11 calls a round  138173 ns a call
+any360_bench:   file and folder queries                      13 calls a round   14461 ns a call
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.047 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.140, resolves 0.045, sample resolves 0.000, depth resolves 0.000, texture copies 0.013, write-backs 0.012, other 0.004; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 4bcf78423f09b29d, audio d690b21f714a3ae8

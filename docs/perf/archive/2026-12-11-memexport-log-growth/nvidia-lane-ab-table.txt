@@ -1,0 +1,8 @@
+﻿A-city: base n=7 FPS 632.5 med 1.57 ms p10 591.2 p1 521.2 1065 MB | grow n=7 FPS 625.4 med 1.57 ms p10 580.8 p1 533.4 1001 MB
+A-exports: base n=7 FPS 166.7 med 5.92 ms p10 158.0 p1 146.1 1134 MB | grow n=7 FPS 164.2 med 6.05 ms p10 156.2 p1 147.0 1084 MB
+A-exports-stream: base n=7 FPS 243.9 med 4.07 ms p10 231.5 p1 216.3 1095 MB | grow n=7 FPS 242.5 med 4.08 ms p10 229.9 p1 216.7 1043 MB
+A-gpu: base n=7 FPS 435.1 med 2.29 ms p10 415.7 p1 399.2 1156 MB | grow n=7 FPS 437.4 med 2.28 ms p10 415.9 p1 399.9 1090 MB
+A-kernel: base n=7 FPS 639.6 med 1.55 ms p10 600.3 p1 539.8 1065 MB | grow n=7 FPS 641.7 med 1.54 ms p10 597.2 p1 554.0 1001 MB
+A-load: base n=7 FPS 601.9 med 1.62 ms p10 563.1 p1 518.8 1066 MB | grow n=7 FPS 641.3 med 1.54 ms p10 596.6 p1 531.0 1001 MB
+A-stream: base n=7 FPS 640.0 med 1.56 ms p10 601.1 p1 548.5 1066 MB | grow n=7 FPS 635.2 med 1.56 ms p10 593.6 p1 555.1 1001 MB
+A-xdk: base n=7 FPS 645.7 med 1.54 ms p10 611.3 p1 568.5 1065 MB | grow n=7 FPS 642.2 med 1.55 ms p10 604.4 p1 552.9 1001 MB

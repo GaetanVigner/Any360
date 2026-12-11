@@ -1,0 +1,31 @@
+gfx_replay: frame 0: 1280x720, 2.22% of pixels off, mean difference 1.30 per channel
+gfx_replay: frame 1: 1280x720, 2.22% of pixels off, mean difference 1.29 per channel
+gfx_replay: ReXGlue command processor (F:\COD BO\captures\ref_lamp.a360cap), 2 frame(s)
+gfx_replay: 4 kicks (0 stopped early), 90613 pages (0 outside), 2 reference frames, 2 compared, 2 presented
+gfx_replay: 2 waits on the CPU passed
+gfx_replay: 1179.8 ms in all; renderer ms: draws 343.7 (setup 142.8 with textures 46.0 and their hashing 9.5, targets 196.3, constants 0.6 with indices 0.0, record 3.1), submit 36.1, resolves 4.9, swaps 4.4; 102.95 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 3338 draws, 194 skipped, 0 failed; 61 resolves, 128 shaders, 86 pipelines, 12 render targets, 179 texture uploads; 187.1 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 24 EDRAM alias copies (4 depth into colour); 42 draw extents from their vertices (0.053 ms); 2x as views: layers loaded 12 times, copied back 9 (28.2 Mpixels; 0 copies a row), 6 resolves from the layers
+gfx_replay: memexports 2 (last pass 2): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 15 idle waits
+gfx_replay: synchronous memexports (last pass): 2 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.73 ms, 0.1 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.08 ms, flush 0.11, wait 0.50, write-back 0.03; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 8.0 MB)
+gfx_replay: texture over a GPU resolve, not using it: fmt 6 32x32 depth 32 dim 2 tiled 1 levels 0-0 pitch 32/32 at +0x0 (source colour 32x1024) x3
+gfx_replay: PM4 packets executed:
+      3295  DRAW_INDX
+       897  IM_LOAD
+       855  SET_CONSTANT
+       623  LOAD_ALU_CONSTANT
+       298  DRAW_INDX_2
+       176  INDIRECT_BUFFER
+       169  WAIT_REG_MEM
+       156  EVENT_WRITE
+       151  INVALIDATE_STATE
+       123  IM_LOAD_IMMEDIATE
+       116  EVENT_WRITE_SHD
+        24  EVENT_WRITE_ZPD
+         5  SET_BIN_MASK_LO
+         3  SET_BIN_SELECT_HI
+         3  SET_BIN_SELECT_LO
+         3  SET_BIN_MASK_HI
+         2  XE_SWAP
+         2  INTERRUPT

@@ -1,0 +1,23 @@
+Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 2 recording thread(s), headless
+Any360: 568.0 FPS; per frame: 2481 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 60.7 host allocations (60938 bytes); ms: draws 1.61 (textures 0.17, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.47), resolves 0.04, swaps 0.00; command processor 0.62, GPU 0.21; CPU 304% of a core, 76% of the 4 allowed (mask 0xF00); GPU 13% (system), 12% (batches)
+Any360: 568.0 FPS with the diagnostics off (bench); frame times: median 1.74 ms (574.0 FPS), 10% low 525.4 FPS, 1% low 464.2 FPS; slowest frame 3.1 ms, 0 over 16.7 ms; 1000 MB private; CPU 304% of a core, 76% of the 4 allowed (mask 0xF00); GPU 13% (system), 12% (batches)
+Any360 bench: batches: 2841, submit to completion 0.31 ms on average; swapchain made 0 times
+Any360: 572.1 FPS; per frame: 2468 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 53.8 host allocations (11018 bytes); ms: draws 1.60 (textures 0.17, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 0.46), resolves 0.04, swaps 0.00; command processor 0.61, GPU 0.22; CPU 311% of a core, 78% of the 4 allowed (mask 0xF00); GPU 14% (system), 13% (batches)
+Any360: 572.1 FPS with the diagnostics off (bench); frame times: median 1.73 ms (578.6 FPS), 10% low 529.8 FPS, 1% low 472.0 FPS; slowest frame 3.1 ms, 0 over 16.7 ms; 1000 MB private; CPU 311% of a core, 78% of the 4 allowed (mask 0xF00); GPU 14% (system), 13% (batches)
+Any360 bench: batches: 2861, submit to completion 0.32 ms on average; swapchain made 0 times
+any360_bench: load: 36.2 ms from the title's start to its first frame, 230.7 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.653 (9ccefe3, modified)
+any360_bench: scene load, 6000 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 571.1 FPS, median 1.73 ms, 10% low 529.2 FPS, 1% low 471.7 FPS, slowest 3.1 ms, 0 over 16.7 ms
+any360_bench: CPU 307% of a core, 77% of the 4 allowed (mask 0xF00); GPU 13% (system), 12% (batches); 1.86 FPS per CPU%, 42.32 FPS per GPU%; private 1000 MB (peak 1000, 760 before the title)
+any360_bench: ms a frame: title main 0.977, title render 1.754, command processor 0.615, renderer thread 1.751, draws 1.601 (textures 0.165: hash 0.035, load 0.084, staging 0.008; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.464), resolves 0.038, swaps 0.000, GPU 0.219
+any360_bench: a frame: 2473 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 5000 system calls, 64.1 watched writes, 72173 PM4 dwords, 53.8 host allocations (11072 bytes); 1975 audio frames, 633 vertical blanks, 0 draws failed
+any360_bench: load calls: 16 rounds of 56 calls in 1.745 ms a round, 880 checks, 0 wrong
+any360_bench:   config, region, language, modules             9 calls a round     130 ns a call
+any360_bench:   video mode and display                        5 calls a round      49 ns a call
+any360_bench:   user and profile                              9 calls a round     103 ns a call
+any360_bench:   XMsg and notifications                        9 calls a round     146 ns a call
+any360_bench:   a save through XamContent                    11 calls a round  141193 ns a call
+any360_bench:   file and folder queries                      13 calls a round   14509 ns a call
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.048 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 0.0, depth into colour 0.0; GPU ms: draws 0.140, resolves 0.045, sample resolves 0.000, depth resolves 0.000, texture copies 0.012, write-backs 0.012, other 0.004; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 4bcf78423f09b29d, audio d690b21f714a3ae8
