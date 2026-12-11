@@ -159,6 +159,14 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_d3d_ring_bench PRIVATE -Wall -Wextra)
     add_test(NAME host_d3d_ring_bench COMMAND host_d3d_ring_bench 65536)
+    add_executable(host_d3d_layout_tests tests/host_d3d_layout_tests.cpp)
+    target_link_libraries(host_d3d_layout_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_definitions(host_d3d_layout_tests PRIVATE
+                               ANY360_D3D_DRAW_H="${CMAKE_CURRENT_SOURCE_DIR}/include/any360/host/d3d_draw.h"
+                               ANY360_D3D_CASES_H="${CMAKE_CURRENT_SOURCE_DIR}/include/any360/host/d3d_cases.h")
+    target_compile_options(host_d3d_layout_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_d3d_layout_tests COMMAND host_d3d_layout_tests)
     # Guest DLL modules' imports (module_imports.h): a stand-in module library with the forwarders, and a stand-in
     # title exporting the table; every name lands on the executable's, and what a forwarded call costs.
     add_library(host_module_imports_module SHARED tests/host_module_imports_module.cpp src/module_forward.cpp)

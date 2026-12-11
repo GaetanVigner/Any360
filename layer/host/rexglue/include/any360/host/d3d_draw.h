@@ -1940,7 +1940,8 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
   }
   const uint32_t frame = entry - 176;
   ctx.r1.u64 = frame;
-  for (uint32_t k = 0; k < 5; ++k) Set64(d + 8 * k, At64(d + 8 * k) & At64(b + 24 + 8 * k));
+  const uint32_t dirty[5] = {l.float_dirty[0], l.float_dirty[1], l.state_dirty, l.fetch_dirty, l.constant_dirty};
+  for (uint32_t k = 0; k < 5; ++k) Set64(d + dirty[k], At64(d + dirty[k]) & At64(b + 24 + 8 * k));
   FlushDirtyState(ctx, base, m, device);
   const auto room = [&] {
     ctx.r1.u64 = frame;
@@ -2024,7 +2025,7 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
     ctx.r6.s64 = int32_t(vy2 << 17) >> 17, ctx.r7.s64 = int32_t(vy2 << 1) >> 17;
     rt.restore_viewport(ctx, base);
   }
-  for (uint32_t k = 0; k < 5; ++k) Set64(d + 8 * k, ~At64(b + 64 + 8 * k));
+  for (uint32_t k = 0; k < 5; ++k) Set64(d + dirty[k], ~At64(b + 64 + 8 * k));
   ctx.r1.u64 = entry;
   return true;
 }
@@ -2770,7 +2771,8 @@ inline bool BeginTiling(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
   const auto field = [](uint32_t word) { return uint64_t(int64_t(int32_t(word) >> 17)); };  // srawi: sign-extended
   ctx.r4.u64 = field(a << 17), ctx.r5.u64 = field(a << 1), ctx.r6.u64 = field(b << 17), ctx.r7.u64 = field(b << 1);
   rt.restore_viewport(ctx, base);
-  std::memset(d, 0xFF, 40);
+  for (const uint32_t dirty : {l.float_dirty[0], l.float_dirty[1], l.state_dirty, l.fetch_dirty, l.constant_dirty})
+    Set64(d + dirty, ~uint64_t(0));
   ctx.r1.u64 = entry;
   return true;
 }

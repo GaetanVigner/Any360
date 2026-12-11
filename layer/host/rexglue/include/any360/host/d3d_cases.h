@@ -1389,7 +1389,6 @@ inline void PutFetchInputs(CallSetup& s, std::mt19937_64& rng, uint32_t vs, uint
 // ascending, each with a list of 1-3 export instructions below `entries`) and the pixel shader's (0 to as many inputs
 // as outputs, their semantics among the outputs', ascending), each's no-link bit now and then.
 inline void PutLinkInputs(CallSetup& s, std::mt19937_64& rng, uint32_t part, uint32_t pixel, uint32_t entries) {
-  const any360::xdk::D3dLayout& l = g_d3d_layout;
   const uint32_t outputs = uint32_t(rng() % 9), words = Get32(s, part + 28) + Get32(s, part + 24) + 9;
   Put32(s, part + 20, (uint32_t(rng()) & ~0x403E0u) | outputs << 5 | (rng() % 16 == 0 ? 0x40000u : 0));
   uint32_t semantics[8], semantic = uint32_t(rng() % 3);
