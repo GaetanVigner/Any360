@@ -940,6 +940,7 @@ class VulkanRenderer : public gfx::Renderer {
   VkDescriptorSetLayout depth_fused_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_fused_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline depth_fused_pipeline_ = VK_NULL_HANDLE;
+  std::vector<TextureCache::FusedTarget> fused_targets_;  // the depth resolve's (kept: no allocation a resolve)
   // Tessellation's helper stages (tess_shader.cpp), made on first use: the vertex shaders (indices, adaptive edge
   // factors) and the control shaders by domain (quads), patch indexing and adaptive factors.
   VkShaderModule TessellationModule(bool control, bool quads, bool patch_indexed, bool adaptive);
