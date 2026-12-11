@@ -23,12 +23,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # name: (primary opcode, extended opcode, form). Form 'ab': frD = frA op frB; 'ac': frD = frA op frC; 'acb': frD =
-# frA * frC op frB.
+# frA * frC op frB (fsel: frA >= 0 ? frC : frB); 'b': frD = op frB; 'cmp': crfD = frA compared with frB.
 INSTRUCTIONS = {
     'fadd': (63, 21, 'ab'), 'fsub': (63, 20, 'ab'), 'fmul': (63, 25, 'ac'), 'fmadd': (63, 29, 'acb'),
     'fmsub': (63, 28, 'acb'), 'fnmsub': (63, 30, 'acb'), 'fnmadd': (63, 31, 'acb'),
     'fadds': (59, 21, 'ab'), 'fsubs': (59, 20, 'ab'), 'fmuls': (59, 25, 'ac'), 'fmadds': (59, 29, 'acb'),
     'fmsubs': (59, 28, 'acb'), 'fnmsubs': (59, 30, 'acb'), 'fnmadds': (59, 31, 'acb'),
+    'fmr': (63, 72, 'b'), 'fneg': (63, 40, 'b'), 'fabs': (63, 264, 'b'), 'fcmpu': (63, 0, 'cmp'),
+    'frsp': (63, 12, 'b'), 'fcfid': (63, 846, 'b'), 'fdivs': (59, 18, 'ab'), 'fsel': (63, 23, 'acb'),
+    'fctiwz': (63, 15, 'b'), 'fctidz': (63, 815, 'b'),
 }
 
 # ReXGlue's statement for each instruction, d/a/b/c the register numbers. Source: Crackdown's generated code
@@ -48,7 +51,68 @@ REFERENCE = {
     'fmsubs': 'ctx.f{d}.f64 = double(float(std::fma(ctx.f{a}.f64, ctx.f{c}.f64, -ctx.f{b}.f64)));',
     'fnmsubs': 'ctx.f{d}.f64 = double(float(-std::fma(ctx.f{a}.f64, ctx.f{c}.f64, -ctx.f{b}.f64)));',
     'fnmadds': 'ctx.f{d}.f64 = double(float(-std::fma(ctx.f{a}.f64, ctx.f{c}.f64, ctx.f{b}.f64)));',
+    'fmr': 'ctx.f{d}.f64 = ctx.f{b}.f64;',
+    'fneg': 'ctx.f{d}.u64 = ctx.f{b}.u64 ^ 0x8000000000000000;',
+    'fabs': 'ctx.f{d}.u64 = ctx.f{b}.u64 & ~0x8000000000000000;',
+    'fcmpu': 'ctx.cr{d}.compare(ctx.f{a}.f64, ctx.f{b}.f64);',
+    'frsp': 'ctx.f{d}.f64 = double(float(ctx.f{b}.f64));',
+    'fcfid': 'ctx.f{d}.f64 = double(ctx.f{b}.s64);',
+    'fdivs': 'ctx.f{d}.f64 = double(float(ctx.f{a}.f64 / ctx.f{b}.f64));',
+    'fsel': 'ctx.f{d}.f64 = ctx.f{a}.f64 >= 0.0 ? ctx.f{c}.f64 : ctx.f{b}.f64;',
+    'fctiwz': 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x80000000U) : (ctx.f{b}.f64 >= double(INT_MAX)) ? '
+              'INT_MAX : simde_mm_cvttsd_si32(simde_mm_load_sd(&ctx.f{b}.f64));',
+    'fctidz': 'ctx.f{d}.s64 = std::isnan(ctx.f{b}.f64) ? int64_t(0x8000000000000000ULL) : (ctx.f{b}.f64 > '
+              'double(LLONG_MAX)) ? LLONG_MAX : simde_mm_cvttsd_si64(simde_mm_load_sd(&ctx.f{b}.f64));',
 }
+# The spellings that differ between the two with the same meaning, normalized only for the comparison: ReXGlue writes
+# the sign mask without a suffix (an unsigned long long either way) and the SSE intrinsics through SIMDe (simde_mm_*,
+# the intrinsics themselves on x86).
+SPELLINGS = [(r'(0x[0-9A-F]{16})ull\b', r'\1'), (r'\bsimde_mm_', '_mm_')]
+
+
+# The instructions whose blocks the compiler would fold (a negation twice is none, a rounding to single twice is one,
+# a compare's flags overwritten unread are dropped, a conversion's integer read back as a double runs into zero): in
+# the timed blocks each result is kept by an empty asm (KEEP: no instruction, the value made opaque), in all three
+# builds alike, after the statements are compared. A conversion reads the constant f9 in its independent blocks.
+KEEP = {'fneg', 'fabs', 'frsp', 'fcmpu', 'fctiwz', 'fctidz'}
+KEEP_SOURCE = {'fctiwz', 'fctidz'}
+
+
+def kept(statement, source=False):
+    """The statement and the asm that keeps the register it writes: a double in a vector register, an integer view in a
+    general register, a compare's field in memory (as in PPCContext). With source, the register it reads is made
+    opaque first (a conversion of an unchanged register would be computed once)."""
+    target = re.match(r'(\s*)((?:ctx\.)?(f|cr)\d+)\.(\w+)', statement)
+    indent, register, view = target.group(1), target.group(2), target.group(4)
+    lines = [statement]
+    if source:
+        read = re.search(r'isnan\(((?:ctx\.)?f\d+)\.f64\)', statement).group(1)
+        lines.insert(0, f'{indent}ANY360_SCALAR_KEEP({read}.f64);')
+    if target.group(3) == 'cr':
+        return lines + [f'{indent}ANY360_SCALAR_KEEP_CR({register});']
+    if view == 'f64':
+        return lines + [f'{indent}ANY360_SCALAR_KEEP({register}.f64);']
+    return lines + [f'{indent}ANY360_SCALAR_KEEP_INT({register}.{view});']
+
+
+def keep_translated(path):
+    """The translated header with the KEEP instructions' results kept, as in the reference and the floor."""
+    out, name = [], None
+    for line in path.read_text(encoding='utf-8').splitlines():
+        m = re.match(r'^(?:static )?inline void (\w+?)_(?:one|chain_\d+|indep_\d+)\(.*\{$', line)
+        if m:
+            name = m.group(1)
+        elif line == '}':
+            name = None
+        statement = name in KEEP and re.match(r'\s*ctx\.(f|cr)\d+\.', line)
+        out += kept(line, name in KEEP_SOURCE) if statement else [line]
+    path.write_text('\n'.join(out) + '\n', encoding='utf-8')
+
+
+def spelled(statement):
+    for pattern, replacement in SPELLINGS:
+        statement = re.sub(pattern, replacement, statement)
+    return statement
 # Before the first floating-point instruction of a block, whose mode is not known there (the same source: before an
 # fadd as before an fadds or frsp).
 FLUSH = 'ctx.fpscr.disableFlushMode();'
@@ -56,19 +120,26 @@ BLR = 0x4E800020
 
 
 def word(name, d, a, b, c):
-    op, xo, _ = INSTRUCTIONS[name]
+    op, xo, form = INSTRUCTIONS[name]
+    if form == 'cmp':
+        d <<= 2
     return (op << 26) | (d << 21) | (a << 16) | (b << 11) | (c << 6) | (xo << 1)
 
 
 def block(name, count, chain):
     """The (d, a, b, c) of each instruction: a chain on f1 (f2, f3 the other operands); else f1-f8 in turn, each its
-    own chain, f9 and f10 the other operands."""
+    own chain, f9 and f10 the other operands. A compare has no chain: cr6 from f1 and f2, else cr0-cr7 in turn from
+    f1-f8 and f9."""
     form = INSTRUCTIONS[name][2]
     regs = []
     for i in range(count):
         d = 1 if chain else 1 + i % 8
         b, c = (2, 3) if chain else (9, 10)
-        if form == 'ab':
+        if form == 'cmp':
+            regs.append((6, 1, 2, 0) if chain else (i % 8, d, 9, 0))
+        elif form == 'b':
+            regs.append((d, 0, 9 if name in KEEP_SOURCE and not chain else d, 0))
+        elif form == 'ab':
             regs.append((d, d, b, 0))
         elif form == 'ac':
             regs.append((d, d, 0, b))
@@ -142,22 +213,33 @@ def main():
                         encoding='utf-8')
     ours = bodies((args.out / 'cpu_scalar_translated.h').read_text(encoding='utf-8'))
     head = '// Generated by tools/scalar_bench.py from scalar_bench_cases.txt.'
-    reference = [head + ' ReXGlue\'s statements for each block.', '#pragma once', '', '#include <cmath>', '',
+    reference = [head + ' ReXGlue\'s statements for each block.', '#pragma once', '', '#include <climits>',
+                 '#include <cmath>', '',
                  '#include <rex/ppc/context.h>', '', 'namespace any360::cpu::reference::scalar {', '']
-    floor = [head + ' Each block\'s operations on host registers (locals).', '#pragma once', '', '#include <cmath>',
-             '', '// The namespace is the including unit\'s.',
-             'namespace ANY360_FLOOR_NAMESPACE {', '']
+    floor = [head + ' Each block\'s operations on host registers (locals).', '#pragma once', '', '#include <climits>',
+             '#include <cmath>', '#include <cstdint>', '', '#include <emmintrin.h>', '', '#include <rex/ppc/context.h>',
+             '', '// The namespace is the including unit\'s.', 'namespace ANY360_FLOOR_NAMESPACE {', '',
+             'union FloorFpr {', '  double f64;', '  uint64_t u64;', '  int64_t s64;', '};',
+             'using Cr = decltype(PPCContext::cr0);', '']
     differ = []
     for fn, name, regs in all_blocks:
         statements = [REFERENCE[name].format(d=d, a=a, b=b, c=c) for d, a, b, c in regs]
-        if ours.get(fn) != [FLUSH] + statements:
+        if [spelled(s) for s in ours.get(fn, [])] != [spelled(s) for s in [FLUSH] + statements]:
             differ.append(fn)
         reference.append(f'static inline void {fn}(PPCContext& ctx, uint8_t* base) {{')
-        reference += ['  ' + s for s in [FLUSH] + statements] + ['}', '']
-        floor.append(f'static inline void {fn}(double* f) {{')
-        floor.append('  double ' + ', '.join(f'f{i} = f[{i}]' for i in range(1, 11)) + ';')
-        floor += ['  ' + re.sub(r'ctx\.f(\d+)\.f64', r'f\1', s) for s in statements]
-        floor += ['  ' + ' '.join(f'f[{i}] = f{i};' for i in range(1, 9)), '}', '']
+        timed = [k for s in statements for k in (kept(s, name in KEEP_SOURCE) if name in KEEP else [s])]
+        reference += ['  ' + s for s in [FLUSH] + timed] + ['}', '']
+        crs = sorted({d for d, _, _, _ in regs}) if INSTRUCTIONS[name][2] == 'cmp' else []
+        floor.append(f'static inline void {fn}(double* f, uint32_t* cr) {{')
+        floor.append('  FloorFpr ' + ', '.join(f'f{i}{{f[{i}]}}' for i in range(1, 11)) + ';')
+        if crs:
+            floor.append('  Cr ' + ', '.join(f'cr{k}{{}}' for k in crs) + ';')
+        floor += ['  ' + re.sub(r'ctx\.(f|cr)(\d+)', r'\1\2', s) for s in timed]
+        floor += ['  ' + ' '.join(f'f[{i}] = f{i}.f64;' for i in range(1, 9))]
+        floor += ['  ' + ' '.join(f'cr[{k}] = cr{k}.raw();' for k in crs)] if crs else []
+        floor += ['}', '']
+    for header in ('cpu_scalar_translated.h', 'cpu_scalar_translated_fma.h'):
+        keep_translated(args.out / header)
     reference.append('}  // namespace any360::cpu::reference::scalar')
     floor.append('}  // namespace ANY360_FLOOR_NAMESPACE')
     (args.out / 'cpu_scalar_reference.h').write_text('\n'.join(reference) + '\n', encoding='utf-8')
@@ -196,8 +278,13 @@ def main():
         head + ' The tables of cpu_scalar_table_*.cpp.', '#pragma once', '', '#include <cstdint>', '',
         '#include <rex/ppc/context.h>', '', 'namespace any360::cpu::scalar_bench {', '',
         'struct ContextBlock {', '  const char* name;', '  void (*run)(PPCContext&, uint8_t*);', '};',
-        'struct FloorBlock {', '  const char* name;', '  void (*run)(double*);', '};',
+        'struct FloorBlock {', '  const char* name;', '  void (*run)(double*, uint32_t*);', '};',
         f'inline constexpr int kBlocks = {len(all_blocks)};', f'inline constexpr int kCount = {args.count};',
+        '// The instructions whose timed results are kept (tools/scalar_bench.py, KEEP).',
+        '#define ANY360_SCALAR_KEEP(x) __asm__ volatile("" : "+x"(x))',
+        '#define ANY360_SCALAR_KEEP_INT(x) __asm__ volatile("" : "+r"(x))',
+        '#define ANY360_SCALAR_KEEP_CR(x) __asm__ volatile("" : "+m"(x))',
+        'inline constexpr const char* kKept[] = {' + ', '.join(f'"{k}"' for k in sorted(KEEP)) + '};',
         'extern const ContextBlock kReference[], kTranslated[], kTranslatedFma[];',
         'extern const FloorBlock kFloor[], kFloorFma[];', '', '}  // namespace any360::cpu::scalar_bench', '']),
         encoding='utf-8')

@@ -34,8 +34,9 @@ if(ANY360_REFERENCE_SDK)
   add_test(NAME cpu_isa_tests_rex COMMAND cpu_isa_tests_rex)
   # cpu_scalar_bench: each floating-point instruction in blocks, ReXGlue's statements against the translation (built
   # like the titles' code, and for the host's FMA unit) and the host's floor; cpu_scalar_fma_tests: the fused
-  # operations' two builds bit for bit. tools/scalar_bench.py writes the blocks and one table a compilation unit, each
-  # with its flags, and checks the translation's statements are ReXGlue's.
+  # operations' two builds bit for bit; cpu_scalar_exact_tests: the translation against ReXGlue's statements bit
+  # for bit. tools/scalar_bench.py writes the blocks and one table a compilation unit, each with its flags, and checks
+  # the translation's statements are ReXGlue's.
   set(SCALAR_UNITS reference translated translated_fma floor floor_fma)
   set(SCALAR_OUTPUTS ${CPU_GENERATED}/cpu_scalar_tables.h)
   foreach(unit ${SCALAR_UNITS})
@@ -62,6 +63,10 @@ if(ANY360_REFERENCE_SDK)
   target_link_libraries(cpu_scalar_fma_tests PRIVATE cpu_scalar_tables)
   target_compile_options(cpu_scalar_fma_tests PRIVATE ${CPU_TEST_OPTIONS} -mxsave)
   add_test(NAME cpu_scalar_fma_tests COMMAND cpu_scalar_fma_tests)
+  add_executable(cpu_scalar_exact_tests tests/cpu_scalar_exact_tests.cpp)
+  target_link_libraries(cpu_scalar_exact_tests PRIVATE cpu_scalar_tables)
+  target_compile_options(cpu_scalar_exact_tests PRIVATE ${CPU_TEST_OPTIONS})
+  add_test(NAME cpu_scalar_exact_tests COMMAND cpu_scalar_exact_tests)
   # The FMA blocks are built target("fma") with internal linkage: no function with VEX code may be one the linker
   # could keep for the baseline units.
   get_filename_component(SCALAR_LLVM "${CMAKE_CXX_COMPILER}" DIRECTORY)

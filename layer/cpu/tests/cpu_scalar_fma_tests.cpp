@@ -1,8 +1,8 @@
 // The fused operations' translation built for the host's FMA unit (target("fma"), -ffp-contract=off) against the same
 // translation built like the titles' recompiled code (-msse4.1, the C runtime's fma, as ReXGlue's statements run):
 // each fused instruction alone (fmadd, fmsub, fnmadd, fnmsub and their single forms; tools/scalar_bench.py,
-// <name>_one: f1 = f1 * f2 +- f3), over every triple of a set of operands (zeros, denormals, the extremes, infinities,
-// quiet and signaling NaNs with payloads, values whose product cancels the addend exactly), the result's bits and the
+// <name>_one: f1 = f1 * f2 +- f3), over every triple of the operand corpus (cpu_scalar_corpus.h: zeros, denormals, the
+// extremes, infinities, quiet and signaling NaNs with payloads, the conversions' boundaries), the result's bits and the
 // MXCSR exception flags compared (the test fails on any difference); the NaN results, where the two builds may
 // differ in sign and payload, counted against the ISA's NaN (IsaNan). Skipped (exit 0, a note) on a host without FMA.
 #include <cfloat>
@@ -22,6 +22,7 @@
 #endif
 
 #include "any360/xdk/ppc_model.h"
+#include "cpu_scalar_corpus.h"
 #include "cpu_scalar_tables.h"
 
 namespace {
@@ -37,25 +38,6 @@ bool HostHasFma() {
 #endif
   const bool fma = r[2] & (1 << 12), osxsave = r[2] & (1 << 27), avx = r[2] & (1 << 28);
   return fma && osxsave && avx && (_xgetbv(0) & 6) == 6;
-}
-
-double Bits(uint64_t v) {
-  double d;
-  std::memcpy(&d, &v, 8);
-  return d;
-}
-uint64_t Raw(double d) {
-  uint64_t v;
-  std::memcpy(&v, &d, 8);
-  return v;
-}
-
-std::vector<double> Operands() {
-  return {0.0, -0.0, 1.0, -1.0, 0.5, 3.0, 1.0 / 3.0, -2.0 / 3.0, 1.0 + DBL_EPSILON, 1.0 - DBL_EPSILON / 2,
-          Bits(1), Bits(0x800000000000000Bull), DBL_MIN, -DBL_MIN, DBL_MAX, -DBL_MAX, 0x1p-1000, 0x1p+1000,
-          FLT_MAX, double(FLT_MIN), 0x1p-149, 0x1.000001p+0, std::numeric_limits<double>::infinity(),
-          -std::numeric_limits<double>::infinity(), Bits(0x7FF8000000000001ull), Bits(0xFFF8000000000ABCull),
-          Bits(0x7FF0000000000DEFull), Bits(0x7FF4000000000123ull)};
 }
 
 struct Outcome {
@@ -111,7 +93,7 @@ int main() {
     std::printf("cpu_scalar_fma_tests: this host has no FMA unit (or the OS does not save AVX state): skipped\n");
     return 0;
   }
-  const std::vector<double> values = Operands();
+  const std::vector<double> values = Corpus();
   int failures = 0, cases = 0;
   for (int i = 0; i < kBlocks; ++i) {
     const std::string name = kTranslated[i].name;

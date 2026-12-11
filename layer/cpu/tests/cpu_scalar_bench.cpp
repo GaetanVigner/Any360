@@ -37,11 +37,12 @@ enum class Kind { kAdd, kMultiply, kFused };
 
 Kind KindOf(const std::string& name) {
   if (name.find("madd") != std::string::npos || name.find("msub") != std::string::npos) return Kind::kFused;
-  if (name.rfind("fmul", 0) == 0) return Kind::kMultiply;
+  if (name.rfind("fmul", 0) == 0 || name.rfind("fdiv", 0) == 0) return Kind::kMultiply;
   return Kind::kAdd;
 }
 
-// Operands that keep every value normal over a sample: a sum creeping by 1e-6, a product by 1.0000001, the fused
+// Operands that keep every value normal over a sample: a sum creeping by 1e-6, a product (or a quotient) by 1.0000001,
+// the fused
 // operations converging (x * 0.5 +- 0.25). The blocks' other operands (tools/scalar_bench.py): f2 (chain) or f9
 // (independent) for an add's frB or a multiply's frC; for a fused operation frC = f2 or f9 and frB = f3 or f10.
 void Operands(Kind kind, double* f) {
@@ -50,6 +51,21 @@ void Operands(Kind kind, double* f) {
   f[2] = f[9] = other;
   f[3] = f[10] = kind == Kind::kFused ? 0.25 : 0.0;
 }
+bool Kept(const std::string& name) {
+  for (const char* k : kKept)
+    if (name == k) return true;
+  return false;
+}
+
+// The rows not timed: fmr (a register move the compiler removes or renames: its limit is the asm, NOTES.md), a compare
+// in a chain (it has none: no floating-point result), a conversion in a chain (its integer read back as a double runs
+// into zero, a denormal on the way).
+bool Timed(const std::string& name, bool independent) {
+  if (name == "fmr") return false;
+  if (!independent && (name == "fcmpu" || name == "fctiwz" || name == "fctidz")) return false;
+  return true;
+}
+
 void Load(PPCContext& ctx, const double* f) {
   for (int i = 1; i <= 10; ++i) std::memcpy(&any360::xdk::ppc_model::FprOf(ctx, i), &f[i], 8);
 }
@@ -101,7 +117,8 @@ int main(int argc, char** argv) {
   std::printf("cpu_scalar_bench: ns an instruction, (t(%d) - t(%d)) / %d, fastest of %u interleaved samples of ~10 ms; "
               "original = ReXGlue's statements, Any360 = the translation, both -msse4.1 on PPCContext; speed = "
               "original / Any360; FMA3 = the translation built target(\"fma\") -ffp-contract=off; ceiling = "
-              "original / floor\n",
+              "original / floor; kept = each result kept by an empty asm (no instruction; the block would fold), in "
+              "all three builds\n",
               2 * kCount, kCount, kCount, g_runs);
   std::printf("  %-28s | %9s | %9s %7s %7s | %8s | %9s %8s | %9s %8s\n", "call", "original", "Any360", "B/call",
               "allocs", "speed", "FMA3", "speed", "floor", "ceiling");
@@ -110,6 +127,7 @@ int main(int argc, char** argv) {
     const std::string base = name.substr(0, name.size() - 4);
     const Kind kind = KindOf(base);
     for (int form = 0; form < 2; ++form) {
+      if (!Timed(base, form == 1)) continue;
       const int n = i + 1 + 2 * form, twice = n + 1;
       double f[11];
       Operands(kind, f);
@@ -122,11 +140,13 @@ int main(int argc, char** argv) {
       const Measure fma = PerInstruction(run(kTranslatedFma, n), run(kTranslatedFma, twice), reset_ctx);
       const FloorBlock* floor_table = kind == Kind::kFused ? kFloorFma : kFloor;
       static double g[11];
+      static uint32_t cr[8];
       const auto reset_floor = [&] { Operands(kind, g); };
-      const auto floor_run = [](const FloorBlock* table, int k) { return [table, k] { table[k].run(g); }; };
+      const auto floor_run = [](const FloorBlock* table, int k) { return [table, k] { table[k].run(g, cr); }; };
       const Measure floor = PerInstruction(floor_run(floor_table, n), floor_run(floor_table, twice), reset_floor);
       char label[64];
-      std::snprintf(label, sizeof(label), "%s (%s)", base.c_str(), form ? "independent" : "chain");
+      std::snprintf(label, sizeof(label), "%s (%s%s)", base.c_str(), form ? "independent" : "chain",
+                    Kept(base) ? ", kept" : "");
       std::printf("  %-28s | %9.3f | %9.3f %7.1f %7.2f | %7.2fx | %9.3f %7.2fx | %9.3f %7.2fx\n", label, original.ns,
                   ours.ns, ours.bytes, ours.allocs, original.ns / ours.ns, fma.ns, original.ns / fma.ns, floor.ns,
                   original.ns / floor.ns);

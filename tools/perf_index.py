@@ -280,7 +280,10 @@ def affinity_rows(path):
             'ns': ns, 'bytes': bytes_, 'allocs': allocs,
             'versus': 'the console runtime\'s work (the host thread pinned)' if versus else 'the console runtime '
                       '(a warning logged each call)', 'versus_ns': versus}
-SCALAR_ROW = re.compile(rf'^  (\w+) \((chain|independent)\)\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+{NUMBER}\s+{NUMBER}\s+\|')
+
+
+SCALAR_ROW = re.compile(rf'^  (\w+) \((chain|independent)(?:, kept)?\)\s+\|\s+{NUMBER}\s+\|\s+{NUMBER}\s+{NUMBER}'
+                        rf'\s+{NUMBER}\s+\|')
 
 
 def scalar_rows(path):
