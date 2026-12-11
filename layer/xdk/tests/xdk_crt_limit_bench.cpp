@@ -345,6 +345,28 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) -> uint64_t { return xdk::CrtMemmove(g_memory, c.dest, c.source, c.size, kStack) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
+  cases.push_back({"memcpy_s", kBytes, "bytes", bytes_calls, nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.size, x.r5.u64 = c.source, x.r6.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMCPY_S, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtMemcpyS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); }); },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, true});
+  cases.push_back({"memmove_s (destination above)", kBytes, "bytes",
+                   [](uint32_t size) {
+                     std::vector<Call> calls = SpreadCalls(size + 8, size * 5 + 3);
+                     for (Call& c : calls) c.dest = c.source + 8, c.size = size;
+                     return calls;
+                   },
+                   nothing,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.size, x.r5.u64 = c.source, x.r6.u64 = c.size;
+                     return RunReference(ANY360_CRT_REF_MEMMOVE_S, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtMemmoveS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); }); },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, true});
   cases.push_back({"memset", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -394,6 +416,14 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcscmp(g_memory, c.dest, c.source, r3); }); },
                    [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr});
+  cases.push_back({"_wcsicmp", kLengths, "elements", string_calls(2), two_strings(2),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_WCSICMP, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcsicmp(g_memory, c.dest, c.source, r3); }); },
+                   [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr, 0, true});
   cases.push_back({"_stricmp", kLengths, "bytes", string_calls(1), two_strings(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -550,6 +580,29 @@ std::vector<Case> Cases() {
              return xdk::CrtAddExp(g_memory, kStack, dbl(c), uint32_t(int32_t(c.source >> 8) % 64), f1);
            });
          });
+  auto mixed = [](const Call& c) {
+    const double values[8] = {1.5, -2.25, 0.3, -0.7, 123456.789, -1e17 + 0.5, 3e18, -0.0};
+    return std::bit_cast<uint64_t>(values[c.source % 8]);
+  };
+  auto mixed_ref = [mixed](void (*f)(Ctx&, const Memory&), const Call& c) {
+    Ctx& x = Fresh();
+    x.f1.u64 = mixed(c);
+    f(x, g_memory);
+    return x.f1.u64;
+  };
+  scalar("floor", [=](const Call& c) { return mixed_ref(ANY360_CRT_REF_FLOOR, c); },
+         [=](const Call& c) { return xdk::CrtFloor(mixed(c)); });
+  scalar("ceil", [=](const Call& c) { return mixed_ref(ANY360_CRT_REF_CEIL, c); },
+         [=](const Call& c) { return xdk::CrtCeil(mixed(c)); });
+  auto wide = [](const Call& c) { return (uint64_t(c.source) << 32 | c.dest * 2654435761u) >> (c.source % 64); };
+  scalar("unsigned 64-bit to double",
+         [=](const Call& c) {
+           Ctx& x = Fresh();
+           x.r3.u64 = wide(c);
+           ANY360_CRT_REF_ULTOD(x, g_memory);
+           return x.f1.u64;
+         },
+         [=](const Call& c) { return Returned([&](uint64_t& f1) { return xdk::CrtUint64ToDouble(g_memory, kStack, wide(c), f1); }); });
   return cases;
 }
 

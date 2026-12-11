@@ -4,6 +4,7 @@
 // alignments exhaustively where they are small, then at random; the ranges that are not plain memory; the physical
 // view's host offset.
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -592,6 +593,25 @@ void Searches() {
     const auto found = std::search(hay.begin(), hay.end(), needle.begin(), needle.end());
     CHECK(r3 == (needle.empty() ? reg : found == hay.end() ? 0 : reg + uint64_t(found - hay.begin())));
   }
+  // strstr over longer strings: needles cut from the string late (found), then perhaps changed a byte.
+  for (uint32_t round = 0; round < 20000; ++round) {
+    std::vector<uint8_t> hay(rng() % 300), needle(1 + rng() % 12);
+    for (uint8_t& c : hay) c = uint8_t("aab\xE9"[rng() % 4]);
+    if (hay.size() >= needle.size() && rng() % 2) {
+      const size_t from = hay.size() - needle.size() - rng() % (hay.size() - needle.size() + 1) / 4;
+      std::copy(hay.begin() + from, hay.begin() + from + needle.size(), needle.begin());
+      if (rng() % 2) needle[rng() % needle.size()] = uint8_t("ab\xE9"[rng() % 3]);
+    } else {
+      for (uint8_t& c : needle) c = uint8_t("ab\xE9"[rng() % 3]);
+    }
+    const uint32_t at = 0x8000 + (round & 7), wanted = 0xA000 + (round & 3);
+    put(at, hay);
+    put(wanted, needle);
+    const uint64_t reg = 0x5A5A000000000000ull | at;
+    CHECK(xdk::CrtStrstr(p.a, reg, wanted, r3) && r3 == xdk::reference::Strstr(p.b, reg, wanted));
+    const auto found = std::search(hay.begin(), hay.end(), needle.begin(), needle.end());
+    CHECK(r3 == (found == hay.end() ? 0 : reg + uint64_t(found - hay.begin())));
+  }
   CHECK(p.SameEverywhere());
   // Strings that reach the register window, or do not end before it: declined.
   const Memory nowhere{};
@@ -682,7 +702,7 @@ void BlocksAtPageEnds() {
     for (uint32_t i = 0; i < length * width; ++i) *m.Host(at + i) = uint8_t("AbcDeFghIjKlmnOp"[rng() % 16]);
     for (uint32_t i = 0; i < width; ++i) *m.Host(at + length * width + i) = 0;
   };
-  for (uint32_t length = 0; length <= 70; ++length) {
+  for (uint32_t length = 0; length <= 300; length += length < 70 ? 1 : 7) {
     for (uint32_t width : {1u, 2u}) {
       const uint32_t end = kGuest + kPage - (length + 1) * width, start = kGuest + (length & 7);
       put(end, length, width);
@@ -693,6 +713,7 @@ void BlocksAtPageEnds() {
           if (width == 2) {
             CHECK(xdk::CrtWcslen(m, left, r3) && r3 == xdk::reference::Wcslen(m, left));
             CHECK(xdk::CrtWcscmp(m, left, right, r3) && r3 == xdk::reference::Wcscmp(m, left, right));
+            CHECK(xdk::CrtWcsicmp(m, left, right, r3) && r3 == xdk::reference::Wcsicmp(m, left, right));
             continue;
           }
           CHECK(xdk::CrtStrlen(m, left, r3) && r3 == xdk::reference::Strlen(m, left));
@@ -705,6 +726,11 @@ void BlocksAtPageEnds() {
             CHECK(xdk::CrtStrchr(m, left, character, r3) && r3 == xdk::reference::Strchr(m, left, character));
             CHECK(xdk::CrtStrrchr(m, left, character, r3) && r3 == xdk::reference::Strrchr(m, left, character));
           }
+          const uint32_t needle = kGuest + 0xC00, size = length ? 1 + rng() % (length < 12 ? length : 12) : 0;
+          if (size) std::memcpy(m.Host(needle), m.Host(left + rng() % (length - size + 1)), size);
+          if (size && rng() % 2) *m.Host(needle + rng() % size) ^= 0x20;
+          *m.Host(needle + size) = 0;
+          CHECK(xdk::CrtStrstr(m, left, needle, r3) && r3 == xdk::reference::Strstr(m, left, needle));
         }
       }
     }
@@ -728,20 +754,123 @@ void BlocksAtPageEnds() {
 #endif
 }
 
+// floor, ceil, the unsigned 64-bit to double helper, memcpy_s, memmove_s and _wcsicmp against their models, and
+// against what the host gives where the function means the same.
+void UnnamedFirst() {
+  std::mt19937_64 rng(131);
+  const auto bits = [](double d) { return std::bit_cast<uint64_t>(d); };
+  std::vector<uint64_t> doubles;
+  for (double d : {0.0, -0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.5, -2.5, 0.9999999999999999, -0.9999999999999999,
+                   4503599627370495.5, -4503599627370495.5, 4503599627370496.0, -4503599627370496.0, 1e18, -1e18,
+                   1e18 + 4096, -1e18 - 4096, 9.2e18, -9.2e18, 9.3e18, -9.3e18, 5e-324, -5e-324, HUGE_VAL, -HUGE_VAL})
+    doubles.push_back(bits(d));
+  doubles.push_back(0x7FF8000000000000ull);
+  doubles.push_back(0xFFF8000000000001ull);
+  doubles.push_back(0x7FF0000000000001ull);
+  for (int i = 0; i < 200000; ++i) {
+    const uint64_t exponent = 1023 - 60 + rng() % 130;
+    doubles.push_back((rng() & 0x800FFFFFFFFFFFFFull) | exponent << 52);
+    doubles.push_back(rng());
+  }
+  for (uint64_t b : doubles) {
+    const uint64_t down = xdk::CrtFloor(b), up = xdk::CrtCeil(b);
+    CHECK(down == xdk::reference::Floor(b) && up == xdk::reference::Ceil(b));
+    const double x = std::bit_cast<double>(b);
+    if (std::isfinite(x) && std::fabs(x) <= 1e18 && x != 0) {
+      CHECK(down == bits(std::floor(x)));
+      CHECK(up == (x > -1 && x < 0 ? bits(0.0) : bits(std::ceil(x))));
+    } else {
+      CHECK(down == b && up == b);
+    }
+  }
+  // The unsigned 64-bit helper: exact below 2^53, the low bits dropped above; the bits at r1 - 8.
+  Pair p(132);
+  std::vector<uint64_t> values = {0, 1, 2, 3, (1ull << 53) - 1, 1ull << 53, (1ull << 53) + 1, ~0ull, 1ull << 63};
+  for (int i = 0; i < 200000; ++i) values.push_back(rng() >> (rng() % 64));
+  for (uint64_t v : values) {
+    uint64_t f1 = 0;
+    CHECK(xdk::CrtUint64ToDouble(p.a, kStack, v, f1) && f1 == xdk::reference::Uint64ToDouble(p.b, kStack, v));
+    if (v < (1ull << 53)) CHECK(f1 == bits(double(v)));
+    if (v) CHECK(std::bit_cast<double>(f1) <= double(v) &&
+                 std::bit_cast<double>(f1) >= std::nextafter(std::nextafter(double(v), 0.0), 0.0));
+  }
+  CHECK(p.Same(kStack - 16, kStack));
+  uint64_t unused = 0;
+  CHECK(!xdk::CrtUint64ToDouble(p.a, 4, 1, unused) && !xdk::CrtUint64ToDouble(p.a, 0x7F000004, 1, unused));
+  // memcpy_s and memmove_s: ranges apart and overlapping, sizes below, at and above the count, null pointers.
+  for (uint32_t round = 0; round < 40000; ++round) {
+    const uint32_t count = rng() % 3 ? rng() % 200 : 0, dest = rng() % 8 ? 0x20000 + rng() % 512 : 0;
+    const uint32_t source = rng() % 8 ? 0x20000 + rng() % 512 : 0;
+    const uint32_t size = rng() % 4 ? count + rng() % 8 : (count ? rng() % count : 0);
+    const uint64_t dest_register = uint64_t(rng() % 2 ? 0x89ABCDEFu : 0) << 32 | dest;
+    const bool move = rng() % 2;
+    uint64_t r3 = 5;
+    const bool taken = move ? xdk::CrtMemmoveS(p.a, dest_register, size, source, count, kStack, r3)
+                            : xdk::CrtMemcpyS(p.a, dest_register, size, source, count, kStack, r3);
+    const bool valid = !count || (dest && source && size >= count &&
+                                  (move ? xdk::CrtMemmoveAccepts(dest, source, count)
+                                        : xdk::CrtMemcpyAccepts(dest, source, count)));
+    CHECK(taken == valid);
+    if (taken) {
+      const uint64_t model = move ? xdk::reference::MemmoveS(p.b, dest_register, size, source, count, kStack)
+                                  : xdk::reference::MemcpyS(p.b, dest_register, size, source, count, kStack);
+      CHECK(r3 == model);
+    } else {
+      CHECK(r3 == 5);
+    }
+    if (round % 1000 == 0) CHECK(p.SameEverywhere());
+  }
+  CHECK(p.SameEverywhere());
+  // _wcsicmp: strings over a few elements that fold onto each other, their neighbours and elements above 255.
+  const uint16_t alphabet[] = {'A', 'a', 'Z', 'z', '@', '[', '`', '{', 0x141, 0x161, 0xC0, 0xE0, '1', 0x4141};
+  const auto put = [&](uint32_t at, const std::vector<uint16_t>& e) {
+    for (size_t i = 0; i <= e.size(); ++i) {
+      const uint16_t c = i < e.size() ? e[i] : 0;
+      p.native[at + 2 * i] = p.model[at + 2 * i] = uint8_t(c >> 8);
+      p.native[at + 2 * i + 1] = p.model[at + 2 * i + 1] = uint8_t(c);
+    }
+  };
+  for (uint32_t round = 0; round < 60000; ++round) {
+    std::vector<uint16_t> a(rng() % 80), b;
+    for (uint16_t& c : a) c = alphabet[rng() % std::size(alphabet)];
+    b = a;
+    for (uint16_t& c : b) {
+      if (rng() % 2 && ((c | 32) - 'a') < 26u) c ^= 32;
+    }
+    if (rng() % 2 && !b.empty()) b[rng() % b.size()] = alphabet[rng() % std::size(alphabet)];
+    if (rng() % 4 == 0) b.resize(rng() % (b.size() + 1));
+    const uint32_t left = 0x30000 + 2 * (round & 7), right = 0x31000 + 2 * (round & 3);
+    put(left, a);
+    put(right, b);
+    uint64_t r3 = 0;
+    CHECK(xdk::CrtWcsicmp(p.a, left, right, r3) && r3 == xdk::reference::Wcsicmp(p.b, left, right));
+    CHECK(xdk::CrtWcsicmp(p.a, right, left, r3) && r3 == xdk::reference::Wcsicmp(p.b, right, left));
+  }
+  uint64_t r3 = 7;
+  CHECK(!xdk::CrtWcsicmp(p.a, 0, 0x30000, r3) && !xdk::CrtWcsicmp(p.a, 0x30000, 0, r3) && r3 == 7);
+  const Memory nowhere{};
+  CHECK(!xdk::CrtWcsicmp(nowhere, 0x7F000000, 0x1000, r3));
+  CHECK(p.SameEverywhere());
+}
+
 int main() {
   Predicates();
+  UnnamedFirst();
   for (Function f : {kMemcpy, kCopyForward}) {
     SmallCopies(f);
     DeclinedCopies(f);
   }
   Fills();
   Moves();
-  StringReads();
-  StringCopies();
-  MoreStrings();
-  Comparisons();
-  Searches();
-  BlocksAtPageEnds();
+  for (bool wide : {true, false}) {
+    xdk::detail::crt_wide_blocks = wide;
+    StringReads();
+    StringCopies();
+    MoreStrings();
+    Comparisons();
+    Searches();
+    BlocksAtPageEnds();
+  }
   Doubles();
   SavedRegister();
   for (uint32_t seed = 1; seed <= 4; ++seed) Random(seed, 100000);
