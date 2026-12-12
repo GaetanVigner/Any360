@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
 # Linux build for the FSR 1 measure on the N100, in WSL Ubuntu 20.04 (clang-20), in its own folders (~/lx/fsr):
-#   1. Any360 at the fsr-n100 commit (git archive of the worktree), layer/sys built on its own: gfx_render_tests,
+#   1. Any360 at the fsr-n100 commit (a git archive made on Windows), layer/sys built on its own: gfx_render_tests,
 #      gfx_fsr_bench;
 #   2. Crackdown port dfab703 (the tree of the last build played on the N100, ~/lx/pc0/crackdown, with its patched
 #      ReXGlue SDK) on that Any360; packed as crackdown-fsr.tar (crackdown, librexruntime.so, librexgpu-xenos.so).
-#   wsl -d Ubuntu-20.04 -- bash build.sh /mnt/f/Any360/wt-fsr-n100
+#   git archive -o <dir>/any360.tar HEAD && git rev-parse --short HEAD > <dir>/any360.rev   (in the worktree)
+#   wsl -d Ubuntu-20.04 -- bash build.sh <dir as a WSL path> [gfx]     (gfx: the GPU tests only)
 set -uo pipefail
-WT="${1:?Any360 worktree (WSL path)}"
+SNAPDIR="${1:?folder with any360.tar and any360.rev (WSL path)}"
+ONLY="${2:-}"
 LX="$HOME/lx/fsr"
 mkdir -p "$LX/deploy"
 
 echo "== Any360 snapshot $(date +%T)"
-rev=$(git -C "$WT" rev-parse --short HEAD)
+rev=$(tr -d '\r\n' < "$SNAPDIR/any360.rev")
 rm -rf "$LX/any360"; mkdir -p "$LX/any360"
-git -C "$WT" archive --format=tar HEAD | tar -xf - -C "$LX/any360"
-echo "$rev" > "$LX/any360.rev"
-# VERSION + commit count for the version header (tools/any360_version.py reads git; the archive has none).
-python3 "$WT/tools/any360_version.py" > "$LX/any360.version" 2>/dev/null || true
+tar -xf "$SNAPDIR/any360.tar" -C "$LX/any360"
 
 echo "== gfx tests configure $(date +%T)"
 cmake -S "$LX/any360/layer/sys" -B "$LX/gfx" -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -27,6 +26,7 @@ cmake --build "$LX/gfx" --target gfx_render_tests gfx_fsr_bench > "$LX/gfx-build
   || { grep -E 'error:|FAILED:' "$LX/gfx-build.log" | head -40; exit 1; }
 tar -cf "$LX/deploy/gfx-fsr-tests.tar" -C "$LX/gfx/gfx" gfx_render_tests gfx_fsr_bench
 ls -la "$LX/deploy/gfx-fsr-tests.tar"
+[ "$ONLY" = gfx ] && { echo "== done $(date +%T)"; exit 0; }
 
 echo "== Crackdown snapshot $(date +%T)"
 if [ ! -d "$LX/crackdown" ]; then
