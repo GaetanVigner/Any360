@@ -1,5 +1,6 @@
 #include "any360/gfx/async_renderer.h"
 
+#include <algorithm>
 #include <bit>
 #include <chrono>
 #include <cstring>
@@ -20,7 +21,8 @@ struct DrawPayload {
 }  // namespace
 
 AsyncRenderer::AsyncRenderer(CommandProcessor& cp, Renderer& target, size_t queue_bytes)
-    : cp_(cp), target_(target), queue_((queue_bytes + 7) & ~size_t(7)), shadow_(size_t(kBlocks) * kBlockWords) {
+    : cp_(cp), target_(target), queue_((queue_bytes + 7) & ~size_t(7)), shadow_(size_t(kBlocks) * kBlockWords),
+      block_writes_(kBlocks, 0) {
   // The worker starts from the register file as it is now.
   std::memcpy(shadow_.data(), cp_.registers(), reg::kRegisterCount * 4);
   uint64_t taken[CommandProcessor::kDirtyWords];
@@ -264,6 +266,8 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
         std::memcpy(run, p, 8);
         const size_t words = size_t(run[1]) * kBlockWords;
         std::memcpy(shadow_.data() + size_t(run[0]) * kBlockWords, p + 8, words * 4);
+        ++writes_;
+        std::fill_n(block_writes_.begin() + run[0], run[1], writes_);
         p += 8 + words * 4;
       }
       break;
@@ -294,6 +298,8 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
       draw.vertex_shader = p.vertex_shader;
       draw.pixel_shader = p.pixel_shader;
       draw.registers = shadow_.data();
+      draw.block_writes = block_writes_.data();
+      draw.writes = writes_;
       target_.Draw(draw);
       break;
     }

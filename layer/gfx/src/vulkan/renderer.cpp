@@ -3177,6 +3177,26 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     }
     last.offset = offsets[index];
     last.valid = true;
+    last.counted = false;
+  };
+  // A buffer straight from registers: when the draw's register writes are counted and none of the buffer's blocks
+  // was written since the draw that put it last, its bytes are the same: reused without comparing them (most draws
+  // leave the bool/loop and fetch constants as they were). Otherwise put as above, and the count kept.
+  auto put_registers = [&](uint32_t index, uint32_t first_register, uint32_t bytes) {
+    LastConstants& last = last_constants_[index];
+    if (draw.block_writes && last.valid && last.counted && last.bytes.size() == bytes) {
+      constexpr uint32_t kBlock = CommandProcessor::kBlockRegisters;
+      const uint32_t first = first_register / kBlock, end = (first_register + bytes / 4 + kBlock - 1) / kBlock;
+      uint64_t newest = 0;
+      for (uint32_t b = first; b < end; ++b) newest = std::max(newest, draw.block_writes[b]);
+      if (newest <= last.writes) {
+        offsets[index] = last.offset;
+        last.writes = draw.writes;
+        return;
+      }
+    }
+    put(index, regs + first_register, bytes);
+    if (draw.block_writes) last.counted = true, last.writes = draw.writes;
   };
   // System constants: the guest viewport transform (PA_CL_VTE_CNTL, PA_CL_VPORT_*) folded into the NDC scale and
   // offset for a host viewport covering the target.
@@ -3328,8 +3348,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   };
   pack_floats(SpirvShaderTranslator::kConstantBufferFloatVertex, vs, 0x4000);
   pack_floats(SpirvShaderTranslator::kConstantBufferFloatPixel, ps, 0x4000 + 256 * 4);
-  put(SpirvShaderTranslator::kConstantBufferBoolLoop, regs + 0x4900, kBoolLoopBytes);
-  put(SpirvShaderTranslator::kConstantBufferFetch, regs + 0x4800, kFetchBytes);
+  put_registers(SpirvShaderTranslator::kConstantBufferBoolLoop, 0x4900, kBoolLoopBytes);
+  put_registers(SpirvShaderTranslator::kConstantBufferFetch, 0x4800, kFetchBytes);
 
   // Dynamic state: polygon offset (scaled to the depth format's unit), blend constants, stencil masks and refs.
   float bias_scale = 0.0f, bias_offset = 0.0f;

@@ -59,6 +59,12 @@ struct DrawCall {
   const Shader* vertex_shader = nullptr;
   const Shader* pixel_shader = nullptr;
   const uint32_t* registers = nullptr;  // the register file at the draw (reg::kRegisterCount dwords)
+  // When the register file's writes are counted (the asynchronous renderer's): block_writes[b] is the count at the
+  // last write of block b (CommandProcessor::kBlockRegisters registers from b * kBlockRegisters), `writes` the count
+  // at this draw. A block whose count is at or below a count seen at an earlier draw has not changed since. Null:
+  // not counted (the renderer compares what it uses).
+  const uint64_t* block_writes = nullptr;
+  uint64_t writes = 0;
 };
 
 class Renderer {

@@ -1037,6 +1037,10 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<uint8_t> bytes;
     uint32_t offset = 0;
     bool valid = false;
+    // Put straight from registers (the bool/loop and fetch constants) at a draw whose register writes are counted:
+    // the count then (DrawCall::writes). Its registers' blocks written at or before it: the same bytes, not compared.
+    bool counted = false;
+    uint64_t writes = 0;
   };
   std::array<LastConstants, 8> last_constants_;  // by constant buffer (fewer than 8)
   std::vector<uint8_t> float_scratch_;  // a stage's float constants packed, before they are compared
