@@ -74,7 +74,8 @@ study's property checks stay (quadrant interiors, edges sharper than the linear 
 
 A 1280x720 RGBA8 frame (checker, ramp, sine) to each output: the linear `vkCmdBlitImage` against EASU + RCAS + the
 1:1 blit the renderer records, each frame a submission of its own with its own timestamps, 300 frames after 5 of
-warm-up, medians (means beside them). Cores 8-13.
+warm-up, medians (means beside them). Cores 8-13. A second run with the committed bench (`*_run2.txt`, timestamps
+read without waiting) is within 0.02 ms of this one on every row.
 
 | Output | NVIDIA linear ms | NVIDIA FSR 1 ms | extra | Radeon linear ms | Radeon FSR 1 ms | extra | FSR images MB |
 |---|---|---|---|---|---|---|---|
@@ -105,12 +106,17 @@ The method changed from the study's (every frame of a case in one command buffer
 ### Why the study's bench hung on the Radeon
 
 All 300 frames of a case went into one submission. At 4K that is about 300 x (0.95 + 14.8) ms = 4.7 s of GPU work
-on the iGPU. Rebuilt with unbuffered output (the study's output was buffered in a pipe, so nothing showed at all) and
-a line after each step: the 4K submission's fence signalled after 3.38 s (the 1440p one, 2.1 s of work, after 2.11 s),
-`Device::Submit` returned true, no device loss, no display-driver reset (event 4101) in the System log, and
-`vkGetQueryPoolResults(..., WAIT_BIT)` never returned: the work was cut short and its timestamps never written
-(`gfx_fsr_bench_radeon_study_hang.txt`). The bench now submits one frame at a time (15 ms at most on the iGPU) and
-fails with a message if a submission or its query results fail.
+on the iGPU, past Windows' GPU watchdog (TDR, 2 s by default): the engine was reset during it (LiveKernelEvent 141,
+video engine timeout, with an AMD_WATCHDOG report, in the Application log; nothing in the System log). The
+submission's fence signalled after 3.4 s and `Device::Submit` returned true, but the device was lost: the next
+submission failed, and the case's last timestamp was never written, so `vkGetQueryPoolResults(..., WAIT_BIT)`
+waited forever (`gfx_fsr_bench_radeon_study_hang.txt`: the study's bench rebuilt with a line after each step, run
+twice, each run one TDR). The 1440p case, 2.1 s in one submission, passed. The study's report of no output at all
+was not reproduced: with its output redirected to a file, the header and the first three rows were written.
+
+The bench now submits one frame at a time (15 ms at most on the iGPU), reads each frame's timestamps without waiting
+(`Device::Submit` has waited for the fence), and stops with a message when a submission fails or a timestamp is not
+there.
 
 ## Not done / follow-ups
 
