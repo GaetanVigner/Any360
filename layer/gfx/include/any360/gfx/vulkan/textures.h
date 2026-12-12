@@ -288,6 +288,9 @@ class TextureCache {
   std::vector<uint8_t> scratch_;
   Image empty_[3];  // 1x1 black textures by ViewType, made on first use
   VkImageView Empty(ViewType type, std::string& error);
+  // Whether the device samples `format` in optimal tiling and copies into it (asked once a format).
+  bool Sampleable(VkFormat format);
+  std::vector<std::pair<VkFormat, bool>> sampleable_;
   uint32_t uploads_ = 0, patched_uploads_ = 0;
   const TexturePatches* patches_ = &TexturePatches::Global();
   uint64_t patches_seen_ = 0;

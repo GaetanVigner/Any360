@@ -174,6 +174,54 @@ const uint32_t kBlack = Rgba(0, 0, 0, 255);
 bool LowerLeft(uint32_t x, uint32_t y) { return x + (kSize - 1 - y) < kSize - 1; }
 bool OnDiagonal(uint32_t x, uint32_t y) { return x + (kSize - 1 - y) == kSize - 1; }
 
+// A device without some sampled formats (Mesa ANV has no A4B4G4R4): the texture cache asks before it creates an
+// image. Formats the hook denies report no features; every image created is counted by format.
+vk::Functions g_real_fn;
+uint32_t g_denied_images = 0;
+bool Denied(VkFormat format) { return format == VK_FORMAT_R8G8_UNORM || format == VK_FORMAT_A4B4G4R4_UNORM_PACK16; }
+VKAPI_ATTR void VKAPI_CALL DenyFormat(VkPhysicalDevice physical, VkFormat format, VkFormatProperties* props) {
+  g_real_fn.vkGetPhysicalDeviceFormatProperties(physical, format, props);
+  if (Denied(format)) *props = {};
+}
+VKAPI_ATTR VkResult VKAPI_CALL CountImage(VkDevice device, const VkImageCreateInfo* info, const VkAllocationCallbacks* a,
+                                          VkImage* image) {
+  g_denied_images += Denied(info->format);
+  return g_real_fn.vkCreateImage(device, info, a, image);
+}
+
+void TestUnsampleableFormats(vk::Device& device) {
+  vk::Functions& f = device.mutable_fn_for_tests();
+  g_real_fn = f;
+  f.vkGetPhysicalDeviceFormatProperties = DenyFormat;
+  f.vkCreateImage = CountImage;
+  {
+    vk::TextureCache cache(device, g_memory, kMemory);
+    // A linear 32x32 texture at 0x180000 in `format`, 16-bit units swapped 8-in-16.
+    auto fetch = [](uint32_t format, uint32_t (&d)[6]) {
+      d[0] = 2u | 1u << 22;
+      d[1] = format | 1u << 6 | 0x180000;
+      d[2] = 31u | 31u << 13;
+      d[3] = (0u | 1u << 3 | 2u << 6 | 3u << 9) << 1;
+      d[4] = 0;
+      d[5] = 1u << 9;
+    };
+    uint32_t d[6];
+    std::string error;
+    fetch(10, d);  // k_8_8: R8G8_UNORM, denied
+    const VkImageView refused = cache.View(d, vk::TextureCache::ViewType::k2DArray, error);
+    std::printf("gfx_render_tests: k_8_8 on a device without R8G8_UNORM: %s, %u images in it (%s)\n",
+                refused ? "viewed" : "refused", g_denied_images, error.c_str());
+    CHECK(!refused && g_denied_images == 0 && error.find("not sampleable") != std::string::npos);
+    fetch(15, d);  // k_4_4_4_4 on a device without A4B4G4R4
+    error.clear();
+    const VkImageView view = cache.View(d, vk::TextureCache::ViewType::k2DArray, error);
+    std::printf("gfx_render_tests: k_4_4_4_4 on a device without A4B4G4R4: %s, %u images in it%s%s\n",
+                view ? "viewed" : "refused", g_denied_images, error.empty() ? "" : ": ", error.c_str());
+    CHECK(view && g_denied_images == 0);
+  }
+  f = g_real_fn;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -194,6 +242,7 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: skipped (%s)\n", device.error().c_str());
     return 0;
   }
+  TestUnsampleableFormats(device);
   vk::VulkanRenderer renderer(device, g_memory, kMemory);
   CHECK(renderer.Initialize());
   const vk::SurfaceKey color0{0, kSize, 0, 0}, depth{1024, kSize, 0, 1};

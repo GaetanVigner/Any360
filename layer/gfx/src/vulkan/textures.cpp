@@ -298,9 +298,10 @@ const TextureFormatInfo* GuestTextureFormat(uint32_t xenos_format) {
   static const TextureFormatInfo k5_6_5 = {VK_FORMAT_R5G6B5_UNORM_PACK16, 2, 1, kRGBB, TextureFormatInfo::kSwapRedBlue565};
   static const TextureFormatInfo k2_10_10_10 = {VK_FORMAT_A2B10G10R10_UNORM_PACK32, 4, 1, kRGBA};
   // 1:5:5:5 (red in the low bits, alpha the top bit) as A1R5G5B5 with red and blue exchanged; 4:4:4:4 (red in the
-  // low nibble) as A4B4G4R4, the same bits.
+  // low nibble) as B4G4R4A4 read through a swizzle (red in its alpha nibble, green in its red, blue in its green,
+  // alpha in its blue), the same bits.
   static const TextureFormatInfo k1_5_5_5 = {VK_FORMAT_A1R5G5B5_UNORM_PACK16, 2, 1, kRGBA, TextureFormatInfo::kSwapRedBlue1555};
-  static const TextureFormatInfo k4_4_4_4 = {VK_FORMAT_A4B4G4R4_UNORM_PACK16, 2, 1, kRGBA};
+  static const TextureFormatInfo k4_4_4_4 = {VK_FORMAT_B4G4R4A4_UNORM_PACK16, 2, 1, Swizzle(3, 0, 1, 2)};
   // 10:11:11 (red 11 bits, green 11, blue 10, from the low bits) and 11:11:10 (10, 11, 11) as 16-bit normalized
   // RGBA, as the reference converts them.
   // As the reference converts them: 6:5:5 (x 5 bits, y 5, z 6 from the low bits) into 5:6:5 with a red, blue,
@@ -1144,6 +1145,18 @@ VkImageView TextureCache::View(const uint32_t fetch[6], ViewType type, std::stri
 #if defined(__clang__) || defined(__GNUC__)
 __attribute__((noinline))
 #endif
+bool TextureCache::Sampleable(VkFormat format) {
+  for (const auto& [known, usable] : sampleable_) {
+    if (known == format) return usable;
+  }
+  VkFormatProperties props{};
+  device_.fn().vkGetPhysicalDeviceFormatProperties(device_.physical(), format, &props);
+  constexpr VkFormatFeatureFlags kNeeded = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
+  const bool usable = (props.optimalTilingFeatures & kNeeded) == kNeeded;
+  sampleable_.emplace_back(format, usable);
+  return usable;
+}
+
 VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::string& error, bool is_signed,
                                    const std::array<uint32_t, 8>& fast_key) {
   const TextureFetch t = TextureFetch::Parse(fetch);
@@ -1161,6 +1174,12 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   if (!info) return error = "texture format " + std::to_string(t.format) + " not handled yet", VK_NULL_HANDLE;
   if (is_signed && info->signed_format == VK_FORMAT_UNDEFINED) {
     return error = "signed texture format " + std::to_string(t.format) + " (not yet)", VK_NULL_HANDLE;
+  }
+  if (!Sampleable(info->format) || (is_signed && !Sampleable(info->signed_format))) {
+    return error = "texture format " + std::to_string(t.format) + ": host format " +
+                   std::to_string(uint32_t(is_signed ? info->signed_format : info->format)) +
+                   " not sampleable on this device",
+           VK_NULL_HANDLE;
   }
   // Signed views of the same bits need a mutable-format image.
   const bool mutable_format = info->signed_format != VK_FORMAT_UNDEFINED && info->signed_format != info->format;

@@ -1,0 +1,61 @@
+/home/gaetan/lx/fsr/any360/layer/gfx/tests/gfx_render_tests.cpp:3036: stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 37 && stats.texture_uploads == 17 && stats.resolves == 152
+gfx_render_tests: 7e3 resolve clear: 0 wrong texels
+gfx_render_tests: 16_16_16_16 resolve clear: 0 wrong texels ()
+gfx_render_tests: resolves to a format they cannot write: 0 wrong, 0 refused, 4 not written (of 4)
+gfx_render_tests: depth resolve: 0 of 4096 words wrong (80000000)
+gfx_render_tests: depth texture (k_24_8): 0 of 4096 pixels not 0.5
+gfx_render_tests: depth texture over two bands: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: stacked depth texture over two bands a slice: 0 of 4 samples wrong, 1 copies from the resolves
+gfx_render_tests: depth texture over a band from above: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: depth texture over three overlapping bands: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: stacked texture over a joined resolve: 0 of 2 slices wrong, 1 copies, 2 of 2 resolves on the GPU
+[New Thread 0x7f9b00d366c0 (LWP 462)]
+[Thread 0x7f9b00d366c0 (LWP 462) exited]
+[New Thread 0x7f9afbfff6c0 (LWP 463)]
+[Thread 0x7f9afbfff6c0 (LWP 463) exited]
+[New Thread 0x7f9afb7fe6c0 (LWP 464)]
+[Thread 0x7f9afb7fe6c0 (LWP 464) exited]
+[New Thread 0x7f9afb7fe6c0 (LWP 465)]
+[Thread 0x7f9afb7fe6c0 (LWP 465) exited]
+[New Thread 0x7f9afbfff6c0 (LWP 466)]
+[Thread 0x7f9afbfff6c0 (LWP 466) exited]
+[New Thread 0x7f9b00d366c0 (LWP 467)]
+[Thread 0x7f9b00d366c0 (LWP 467) exited]
+gfx_render_tests: MSAA resolves: 0 / 0 / 0 of 1024 texels wrong (averaged, sample 1, sample 2), diagonal FF001932
+gfx_render_tests: 2x MSAA one-sample resolves: 0 / 0 of 2048 texels wrong (sample 0, sample 1), 2 on the GPU (of 2)
+[New Thread 0x7f9b00d366c0 (LWP 468)]
+gfx_render_tests: capture: 1151 KB, 2 kicks, 263 pages, 1 frame; replay: 2 draws, 0 failed, 0 of 4096 pixels differ from the reference
+[Thread 0x7f9b00d366c0 (LWP 468) exited]
+[New Thread 0x7f9b00d366c0 (LWP 469)]
+[New Thread 0x7f9afbfff6c0 (LWP 470)]
+
+Thread 1 "gfx_render_test" received signal SIGFPE, Arithmetic exception.
+0x00007f9b18acfc58 in ?? () from /lib/x86_64-linux-gnu/libvulkan_intel.so
+#0  0x00007f9b18acfc58 in ?? () from /lib/x86_64-linux-gnu/libvulkan_intel.so
+#1  0x00007f9b18ad1dfb in ?? () from /lib/x86_64-linux-gnu/libvulkan_intel.so
+#2  0x00007f9b18778a03 in ?? () from /lib/x86_64-linux-gnu/libvulkan_intel.so
+#3  0x00007f9b1877a076 in ?? () from /lib/x86_64-linux-gnu/libvulkan_intel.so
+#4  0x00007f9b1877a967 in ?? () from /lib/x86_64-linux-gnu/libvulkan_intel.so
+#5  0x00007f9b1877ac3b in ?? () from /lib/x86_64-linux-gnu/libvulkan_intel.so
+#6  0x00005594c6f32a9e in any360::gfx::vk::TextureCache::ViewMiss(unsigned int const*, any360::gfx::vk::TextureCache::ViewType, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, bool, std::array<unsigned int, 8ul> const&) ()
+#7  0x00005594c6f30e9c in any360::gfx::vk::TextureCache::View(unsigned int const*, any360::gfx::vk::TextureCache::ViewType, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, bool) ()
+#8  0x00005594c6eec94c in any360::gfx::vk::VulkanRenderer::Draw(any360::gfx::DrawCall const&) ()
+#9  0x00005594c6f572eb in any360::gfx::CommandProcessor::Draw(any360::gfx::CommandProcessor::Reader&, unsigned int, unsigned int) ()
+#10 0x00005594c6f54ee9 in any360::gfx::CommandProcessor::ExecuteType3(any360::gfx::CommandProcessor::Reader&, unsigned int, int) ()
+#11 0x00005594c6f5470d in any360::gfx::CommandProcessor::ExecutePacket(any360::gfx::CommandProcessor::Reader&, int) ()
+#12 0x00005594c6f5423b in any360::gfx::CommandProcessor::Execute() ()
+#13 0x00005594c6ea511d in (anonymous namespace)::Scene::Run() ()
+#14 0x00005594c6e91b93 in main ()
+rip            0x7f9b18acfc58      0x7f9b18acfc58
+rax            0x1                 1
+rcx            0x0                 0
+rdx            0x0                 0
+   0x7f9b18acfc48:	add    %dh,(%rcx)
+   0x7f9b18acfc4a:	rolb   %cl,-0x30(%rcx,%rcx,4)
+   0x7f9b18acfc4e:	mov    %r10d,%r13d
+   0x7f9b18acfc51:	mov    %r10d,%r14d
+   0x7f9b18acfc54:	mov    %esi,%ecx
+   0x7f9b18acfc56:	shl    %cl,%eax
+=> 0x7f9b18acfc58:	div    %r15d
+   0x7f9b18acfc5b:	mov    $0x80,%r15d
+NO-REBOOT
