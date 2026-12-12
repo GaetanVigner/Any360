@@ -13,6 +13,9 @@
 // - host allocations: none a frame once warm;
 // - the draw's split for the recording threads (a 256-byte core, its texture handles beside it): textured draws
 //   among untextured ones give the CPU model's pixels with 0, 2 and 4 recording threads.
+// - texture sets kept across batches by the recording threads: cycles of textured draws, the textures evicted after
+//   each (their view handles free for later views), give the CPU model's pixels with 0, 2 and 4 threads and with a
+//   cap of 16 kept sets; the kept sets are dropped after each eviction.
 //
 // --bench: the same scene without the log, 2500 draws a frame: ns a draw of the hand-off, the flush, the submitting
 // thread and the recording threads, allocations and bytes a frame, for 0, 2 and 4 recording threads; then the
@@ -687,6 +690,84 @@ void RunTextureChecks(vk::Device& device) {
   }
 }
 
+// Texture sets the recording threads keep across batches: cycles of textured draws over new contents of the same 16
+// texture addresses, every texture evicted after its cycle (its views freed once that batch has run, so the driver
+// may give their handles to a later cycle's views). Each cycle's target must equal the CPU model with 0, 2 and 4
+// recording threads, and with 2 threads keeping at most 16 sets (dropped within a batch); the threads drop their kept
+// sets after each eviction.
+void RunKeptSetChecks(vk::Device& device) {
+  constexpr uint32_t kTextures = 16, kTextureBase = 0x100000, kTextureStride = 0x2000, kQuad = kVertices + 0x400;
+  constexpr uint32_t kCycles = 12, kDraws = 120;
+  const float v[4][6] = {{-1, -1, 0.5f, 1, 0, 1}, {1, -1, 0.5f, 1, 1, 1}, {-1, 1, 0.5f, 1, 0, 0}, {1, 1, 0.5f, 1, 1, 0}};
+  for (uint32_t i = 0; i < 4; ++i) {
+    for (uint32_t c = 0; c < 6; ++c) SetBig(kQuad + 24 * i + 4 * c, Bits(v[i][c]));
+  }
+  const vk::SurfaceKey color0{0, kSize, 0, 0};
+  struct Case {
+    uint32_t threads, kept;
+  };
+  for (const Case c : {Case{0, 8192}, Case{2, 8192}, Case{4, 8192}, Case{2, 16}}) {
+    Variant var = MakeVariant(device, c.threads);
+    var.renderer->SetKeptTextureSets(c.kept);
+    Scene& s = *var.scene;
+    uint32_t wrong = 0;
+    for (uint32_t cycle = 0; cycle < kCycles; ++cycle) {
+      uint32_t colors[kTextures];
+      for (uint32_t k = 0; k < kTextures; ++k) {
+        colors[k] = Rgba((16 * k + 40 * cycle + 8) & 0xFF, (255 - 16 * k + 23 * cycle) & 0xFF, (k * 97 + cycle * 31) & 0xFF, 255);
+        for (uint32_t y = 0; y < 32; ++y) {  // 32x32 linear k_8_8_8_8, rows 256 bytes apart
+          for (uint32_t x = 0; x < 32; ++x) SetBig(kTextureBase + k * kTextureStride + y * 256 + x * 4, colors[k]);
+        }
+      }
+      std::vector<Rect> rects = MakeRects(kDraws, 11 + cycle);
+      for (size_t i = 0; i < rects.size(); ++i) rects[i].color = colors[(i * 5 + cycle) % kTextures];
+      const std::vector<uint32_t> model = Model(rects);
+      const float black[4] = {0, 0, 0, 1};
+      CHECK(var.renderer->ClearColor(color0, black));
+      s.Defaults();
+      s.Shader(0, t::BuildTexturedVertexShader());
+      s.Shader(1, t::BuildTexturedPixelShader(1));
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, kQuad | 3, 2u | 24u << 2});
+      for (size_t i = 0; i < rects.size(); ++i) {
+        const Rect& r = rects[i];
+        s.Put({Type0(0x2081, 2), r.x0 | r.y0 << 16, r.x1 | r.y1 << 16});
+        const uint32_t clamp = (i / 3) & 1 ? 2u : 0u;
+        s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | clamp << 10 | clamp << 13 | 1u << 22,
+               6u | 2u << 6 | (kTextureBase + uint32_t((i * 5 + cycle) % kTextures) * kTextureStride), 31u | 31u << 13,
+               0x688u << 1, 0, 1u << 9});
+        s.DrawAuto(kTriangleStrip, 4);
+        if (i % 40 == 39) s.Run(), var.renderer->Flush();
+      }
+      s.Run();
+      var.renderer->Flush();
+      var.renderer->WaitIdle();
+      std::vector<uint8_t> bytes;
+      CHECK(var.renderer->ReadBack(color0, kSize, kSize, bytes));
+      if (bytes.size() == model.size() * 4) {
+        for (size_t i = 0; i < model.size(); ++i) {
+          uint32_t p;
+          std::memcpy(&p, bytes.data() + 4 * i, 4);
+          wrong += p != model[i];
+        }
+      } else {
+        wrong += uint32_t(model.size());
+      }
+      var.renderer->texture_cache()->NewFrame();
+      var.renderer->EvictTextures(0);
+    }
+    const vk::RendererStats& st = var.renderer->stats();
+    std::printf("gfx_submit_tests: kept texture sets, %u recording thread(s), %u kept at most: %u cycles, %u pixels wrong "
+                "(%s); %llu sets looked up, %llu made, %llu flushes\n",
+                c.threads, c.kept, kCycles, wrong, var.renderer->last_error().c_str(), (unsigned long long)st.texture_sets,
+                (unsigned long long)st.texture_sets_made, (unsigned long long)st.texture_set_flushes);
+    CHECK(wrong == 0);
+    CHECK(st.failed == 0);
+    CHECK(st.texture_sets == uint64_t(kCycles) * kDraws);
+    if (c.threads) CHECK(st.texture_set_flushes >= kCycles - 1);
+    if (c.kept < 32) CHECK(st.texture_set_flushes > 2 * kCycles);
+  }
+}
+
 double NowNs() { return double(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()); }
 
 // Records the captured secondaries again into fresh command buffers of a pool of this thread (never submitted):
@@ -993,6 +1074,7 @@ int main(int argc, char** argv) {
   } else {
     RunChecks(device);
     RunTextureChecks(device);
+    RunKeptSetChecks(device);
   }
   if (g_failures) {
     std::printf("gfx_submit_tests: %d failure(s)\n", g_failures);

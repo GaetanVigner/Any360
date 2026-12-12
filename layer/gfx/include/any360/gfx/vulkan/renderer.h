@@ -244,6 +244,12 @@ class VulkanRenderer : public gfx::Renderer {
   // Threads that record draws (into secondary command buffers, a chunk of a render pass's draws each) while this
   // thread prepares the next ones; 0 records them here. Set before the first draw.
   void SetRecordThreads(uint32_t count);
+  // Texture sets a recording thread keeps across batches (8192 by default); more drop them all. Set before the first
+  // draw.
+  void SetKeptTextureSets(uint32_t count) { kept_texture_sets_ = std::max(2u, count); }
+  // Drops the textures not used in the last `unused_frames` frames: their images and views are freed once the open
+  // batch has run.
+  void EvictTextures(uint64_t unused_frames);
   // What follows a batch (the command processor's fences) once the batch no longer reads guest memory, instead of
   // once the GPU has run it (as the console's GPU passes a fence once it has fetched what precedes it); resolves read
   // back into guest memory land when it has run. Off: once it has run.
@@ -1177,6 +1183,7 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<DrawJobCore> jobs;
     std::vector<uint64_t> bindings;  // the jobs' texture handles (DrawJobCore::bindings)
     uint32_t batch = 0;
+    uint64_t set_generation = 0;  // of the texture views when it was handed over
     VkFormat formats[4] = {};  // the render pass's attachments
     VkFormat depth = VK_FORMAT_UNDEFINED;
     VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
@@ -1190,16 +1197,25 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<VkCommandBuffer> buffers[8];  // allocated from each pool
     uint32_t used[8] = {};                    // of them, in use since the pool's reset
     std::vector<uint16_t> scratch;
-    // Texture sets: pools by batch (another when one is full), the sets made in the batch by their contents.
-    std::vector<VkDescriptorPool> set_pools[8];
-    uint32_t set_pool_used[8] = {};
-    FlatKeyMap sets[8];
+    // Texture sets by their contents, kept across batches until a task of a newer view generation or
+    // kept_texture_sets_ of them: then their pools go to the batch being recorded, reset when its slot is next used, spares for that slot.
+    FlatKeyMap sets;
+    std::vector<VkDescriptorPool> set_pools;  // of the kept sets
+    uint32_t set_pool = 0;                    // the one allocated from
+    std::vector<VkDescriptorPool> retired_set_pools[8], spare_set_pools[8];  // by batch
+    uint64_t set_generation = 0;
+    uint64_t texture_sets = 0, texture_sets_made = 0, texture_set_flushes = 0;  // since its last task, added into stats_
     std::vector<uint64_t> key;
     std::vector<VkDescriptorImageInfo> infos;
     std::vector<VkWriteDescriptorSet> writes;
-    uint64_t texture_sets = 0, texture_sets_made = 0;  // since its last task, added into stats_
   };
   void MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCore& job, const uint64_t* bindings) const;
+  void FlushTextureSets(RecordWorker& w, uint32_t batch) const;
+  // Texture views retired: the draws handed over so far go to the recording threads, whose kept sets are dropped
+  // before the next ones.
+  void NewSetGeneration();
+  uint32_t kept_texture_sets_ = 8192;  // texture sets a recording thread keeps
+  uint64_t set_generation_ = 0;
   void RecordLoop(uint32_t worker);
   void DispatchChunk();
   uint32_t record_threads_ = 0;

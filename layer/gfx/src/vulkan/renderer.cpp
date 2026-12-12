@@ -260,8 +260,10 @@ VulkanRenderer::~VulkanRenderer() {
     for (VkCommandPool pool : w->pools) {
       if (pool) f.vkDestroyCommandPool(d, pool, nullptr);
     }
-    for (auto& pools : w->set_pools) {
-      for (VkDescriptorPool pool : pools) f.vkDestroyDescriptorPool(d, pool, nullptr);
+    for (VkDescriptorPool pool : w->set_pools) f.vkDestroyDescriptorPool(d, pool, nullptr);
+    for (uint32_t i = 0; i < kBatches; ++i) {
+      for (VkDescriptorPool pool : w->retired_set_pools[i]) f.vkDestroyDescriptorPool(d, pool, nullptr);
+      for (VkDescriptorPool pool : w->spare_set_pools[i]) f.vkDestroyDescriptorPool(d, pool, nullptr);
     }
   }
   {
@@ -4193,6 +4195,7 @@ void VulkanRenderer::EndQuery(VkCommandBuffer cb, RecordedState& rs) const {
 
 void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCore& job, const uint64_t* bindings) const {
   const Functions& f = device_.fn();
+  if (w.sets.size() + 2 > kept_texture_sets_) FlushTextureSets(w, batch);
   for (uint32_t stage = 0; stage < 2; ++stage) {
     const VkDescriptorSetLayout layout = job.texture_layouts[stage];
     if (!layout) continue;
@@ -4205,30 +4208,35 @@ void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCor
     key.push_back(uint64_t(layout));
     key.insert(key.end(), stage_views, stage_views + views + samplers);
     ++w.texture_sets;
-    if (const uint64_t* known = w.sets[batch].Find(key.data(), uint32_t(key.size()))) {
+    if (const uint64_t* known = w.sets.Find(key.data(), uint32_t(key.size()))) {
       job.sets[SpirvShaderTranslator::kDescriptorSetTexturesVertex + stage] = VkDescriptorSet(*known);
       continue;
     }
     ++w.texture_sets_made;
     VkDescriptorSet set = VK_NULL_HANDLE;
     for (;;) {
-      if (w.set_pool_used[batch] == w.set_pools[batch].size()) {
-        // Another pool for this batch.
-        VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 8192}, {VK_DESCRIPTOR_TYPE_SAMPLER, 8192}};
-        VkDescriptorPoolCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-        info.maxSets = 2048;
-        info.poolSizeCount = 2;
-        info.pPoolSizes = sizes;
+      if (w.set_pool == w.set_pools.size()) {
+        // Another pool: a spare of this batch's slot, else a new one.
         VkDescriptorPool pool = VK_NULL_HANDLE;
-        if (f.vkCreateDescriptorPool(device_.device(), &info, nullptr, &pool) != VK_SUCCESS) return;
-        w.set_pools[batch].push_back(pool);
+        if (!w.spare_set_pools[batch].empty()) {
+          pool = w.spare_set_pools[batch].back();
+          w.spare_set_pools[batch].pop_back();
+        } else {
+          VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 8192}, {VK_DESCRIPTOR_TYPE_SAMPLER, 8192}};
+          VkDescriptorPoolCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
+          info.maxSets = 2048;
+          info.poolSizeCount = 2;
+          info.pPoolSizes = sizes;
+          if (f.vkCreateDescriptorPool(device_.device(), &info, nullptr, &pool) != VK_SUCCESS) return;
+        }
+        w.set_pools.push_back(pool);
       }
       VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-      alloc.descriptorPool = w.set_pools[batch][w.set_pool_used[batch]];
+      alloc.descriptorPool = w.set_pools[w.set_pool];
       alloc.descriptorSetCount = 1;
       alloc.pSetLayouts = &layout;
       if (f.vkAllocateDescriptorSets(device_.device(), &alloc, &set) == VK_SUCCESS) break;
-      ++w.set_pool_used[batch];  // full: the next one
+      ++w.set_pool;  // full: the next one
     }
     w.infos.resize(views + samplers);
     w.writes.resize(views + samplers);
@@ -4240,15 +4248,40 @@ void VulkanRenderer::MakeTextureSets(RecordWorker& w, uint32_t batch, DrawJobCor
                      is_image ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE : VK_DESCRIPTOR_TYPE_SAMPLER, &w.infos[i], nullptr, nullptr};
     }
     f.vkUpdateDescriptorSets(device_.device(), views + samplers, w.writes.data(), 0, nullptr);
-    w.sets[batch].Insert(key.data(), uint32_t(key.size()), uint64_t(set));
+    w.sets.Insert(key.data(), uint32_t(key.size()), uint64_t(set));
     job.sets[SpirvShaderTranslator::kDescriptorSetTexturesVertex + stage] = set;
   }
+}
+
+void VulkanRenderer::FlushTextureSets(RecordWorker& w, uint32_t batch) const {
+  if (w.sets.size()) ++w.texture_set_flushes;
+  w.sets.Clear();
+  // Batches up to this one may still bind its sets: the pools are reset when its slot is next used.
+  std::vector<VkDescriptorPool>& retired = w.retired_set_pools[batch];
+  retired.insert(retired.end(), w.set_pools.begin(), w.set_pools.end());
+  w.set_pools.clear();
+  w.set_pool = 0;
+}
+
+void VulkanRenderer::EvictTextures(uint64_t unused_frames) {
+  if (!textures_) return;
+  Batch& b = batch();
+  const size_t retired_views = b.retired_views.size();
+  textures_->Evict(unused_frames, b.retired, b.retired_views);
+  for (TextureMemo& memo : texture_memo_) memo.view = VK_NULL_HANDLE;
+  if (b.retired_views.size() != retired_views) NewSetGeneration();
+}
+
+void VulkanRenderer::NewSetGeneration() {
+  if (open_task_ && !open_task_->jobs.empty()) DispatchChunk();
+  ++set_generation_;
 }
 
 void VulkanRenderer::DispatchChunk() {
   query_chain_ = UINT32_MAX;
   if (!open_task_ || open_task_->jobs.empty()) return;
   RecordTask* task = open_task_.get();
+  task->set_generation = set_generation_;
   segment_tasks_.push_back(std::move(open_task_));
   bool idle;
   {
@@ -4287,6 +4320,11 @@ void VulkanRenderer::RecordLoop(uint32_t index) {
       w.buffers[b].push_back(cb);
     }
     const VkCommandBuffer cb = w.buffers[b][w.used[b]++];
+    if (task->set_generation != w.set_generation) {
+      // Views retired before this task was handed over: none of the kept sets is bound again.
+      FlushTextureSets(w, b);
+      w.set_generation = task->set_generation;
+    }
     // Inside the render pass the thread that prepares draws began, with its attachments' formats.
     VkCommandBufferInheritanceRenderingInfo rendering{VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_RENDERING_INFO};
     rendering.colorAttachmentCount = 4;
@@ -4314,6 +4352,7 @@ void VulkanRenderer::RecordLoop(uint32_t index) {
     std::atomic_ref<uint64_t>(stats_.record_tasks).fetch_add(1, std::memory_order_relaxed);
     std::atomic_ref<uint64_t>(stats_.texture_sets).fetch_add(std::exchange(w.texture_sets, 0), std::memory_order_relaxed);
     std::atomic_ref<uint64_t>(stats_.texture_sets_made).fetch_add(std::exchange(w.texture_sets_made, 0), std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(stats_.texture_set_flushes).fetch_add(std::exchange(w.texture_set_flushes, 0), std::memory_order_relaxed);
     task->cb = cb;
     {
       std::lock_guard lock(record_mutex_);
@@ -4927,11 +4966,11 @@ void VulkanRenderer::Flush() {
   for (auto& w : workers_) {
     if (w->used[current_]) f.vkResetCommandPool(d, w->pools[current_], 0);
     w->used[current_] = 0;
-    for (uint32_t i = 0; i < w->set_pools[current_].size() && i <= w->set_pool_used[current_]; ++i) {
-      f.vkResetDescriptorPool(d, w->set_pools[current_][i], 0);
+    for (VkDescriptorPool pool : w->retired_set_pools[current_]) {
+      f.vkResetDescriptorPool(d, pool, 0);
+      w->spare_set_pools[current_].push_back(pool);
     }
-    w->set_pool_used[current_] = 0;
-    w->sets[current_].Clear();
+    w->retired_set_pools[current_].clear();
   }
   f.vkResetDescriptorPool(d, next.draw_pool, 0);
   batch_sets_.Clear();
@@ -6542,6 +6581,7 @@ void VulkanRenderer::RetireResolveImage(Image& image) {
   if (const auto it = source_views_.find(image.image); it != source_views_.end()) {
     for (auto& [key, view] : it->second) batch().retired_views.push_back(view);
     source_views_.erase(it);
+    NewSetGeneration();
   }
 }
 
@@ -7029,11 +7069,7 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
   // otherwise grows for as long as the title runs. Freed after the open batch has run (batches before may read them).
   if (textures_ && ++evict_frames_ >= 300) {
     evict_frames_ = 0;
-    if (textures_->texture_count() > 1024) {
-      Batch& b = batch();
-      textures_->Evict(1200, b.retired, b.retired_views);
-      for (TextureMemo& memo : texture_memo_) memo.view = VK_NULL_HANDLE;
-    }
+    if (textures_->texture_count() > 1024) EvictTextures(1200);
   }
   Timer swap_timer(stats_.ns_swaps);
   // The front buffer is a texture in guest memory, usually the last resolve's destination. When it is exactly that
