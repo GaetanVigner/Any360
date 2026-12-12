@@ -277,7 +277,14 @@ The gpu scene's 1% low read -5.0% over 5 runs and -3.6% over 10 (single slow run
 
 The FAIL marks are the run checks of exports, gpu, kernel and xdk, whose expected files are for 1x scale and 240 frames (the A/B runs --scale 2, 600 frames): the same on both variants, and 0 wrong data. The checks themselves run in test.ps1 at their own settings.
 
-LANE_B_TABLE
+Lane B (Radeon, cores 0x5000), 13 scenes x 5 runs: [round2/ab/laneB.md](round2/ab/laneB.md). FPS flat on every scene; no 1% low worse once rechecked:
+
+- jobs 1% low -7.0% (5 runs, p 0.21) -> -2.1% over 10 runs (p 0.85): [laneB-jobs10.md](round2/ab/laneB-jobs10.md).
+- load 1% low -15.4% (5 runs, p 0.21), then -11.0% over 20 runs (p 0.06), slowest frame +38% (p 0.03): [laneB-load20.md](round2/ab/laneB-load20.md). The producer waited for room in the renderer queue with `sleep_for(50us)`, a whole Windows timer tick; with the queue fuller since the faster command processor, those waits showed as hitches. The producer now sleeps on a condition the worker signals once it has freed the room asked for (full-queue ctest: 60 draws of 2 ms through 512 bytes, 120.2 ms with it, 260.1 ms before).
+- 4 variants interleaved on load, 20 runs each: [laneB-load-4way.md](round2/ab/laneB-load-4way.md). 1% low base 165.4, 3138ece +1.6%, 76fcfa24 -0.5%, with the wait fix +0.6% (p 0.37); slowest frame +38% / +49% without the fix, -0.2% with it.
+- The fix leaves the hand-off cost unchanged: asynchronous DRAW 55.0-55.9 ns against 55.8-59.7 ([round2/mb-fix](round2/mb-fix/)).
+
+In game: TDU merged build dc0779c7 (with this branch's fix) equal or better than a7aa8445 (steady FPS 26.8 -> 27.2, 1% low 16.5 -> 16.2 noise, CPU 70 -> 68% of a core, 0 errors).
 
 ## Follow-ups
 
