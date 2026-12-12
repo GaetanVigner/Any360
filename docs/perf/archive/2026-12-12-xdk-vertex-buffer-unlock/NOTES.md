@@ -51,5 +51,12 @@ last unlock. Its time is bounded by those locked operations, tens of ns: under 1
 2026-12-10-xdk-limits-fields). So 100x cannot be reached, whatever the code: the most is about the title's ns divided
 by 3.87.
 
-In game: the self-test row "VertexBuffer Unlock" (title ns against native ns, 0 different) and `--any360_xdk_bench`
-go here once the bench handler's batch runs them (bindings in the title repositories, not part of this push).
+In game (TDU, Any360 636a3a5c, D3DVertexBuffer_Unlock bound at 0x82679470; the bind lines were removed from the
+TDU checkout afterwards, nothing pushed there):
+- Self-test "VertexBuffer Unlock": 3000 calls, 0 declined, 0 different; median 41.3 ns for the title's code against
+  5.0 ns native (8.21x); 0 B allocated per call on both sides (tdu-d3d_selftest.txt).
+- Short run, 240 s parked, `--any360_xdk_bench=true`: 0 errors. That bench doesn't time D3dState bindings (its
+  lines cover memcpy, str*, D3D dirty words, set shader constants and XAudio only), so the self-test is the only
+  timing in game.
+- 8.21x is within the bound above (title ns / 3.87 = 10.7x at most for 41.3 ns): about 77% of it; native 5.0 ns in
+  game against 4.4 ns on the host.
