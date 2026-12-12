@@ -491,7 +491,7 @@ RunSummary BenchGpu::Summary() {
                   per(&vk::RendererStats::view_resolve_pixels), per(&vk::RendererStats::view_copies_by_rows),
                   per(&vk::RendererStats::view_direct_resolves), per(&vk::RendererStats::edram_alias_copies),
                   per(&vk::RendererStats::edram_depth_to_colour), gpu_kind(vk::kGpuDraws), gpu_kind(vk::kGpuResolves),
-                  gpu_kind(vk::kGpuSampleResolves), gpu_kind(vk::kGpuDepthResolves), gpu_kind(vk::kGpuTextureCopies),
+                  gpu_kind(vk::kGpuSampleResolves) + gpu_kind(vk::kGpuLayerCopies), gpu_kind(vk::kGpuDepthResolves), gpu_kind(vk::kGpuTextureCopies),
                   gpu_kind(vk::kGpuWriteBacks), gpu_kind(vk::kGpuOther));
     r.profile = line;
     std::snprintf(line, sizeof(line), "; host occlusion queries %.1f; 2x as views: alias copies layers into layers %.1f", per(&vk::RendererStats::host_queries),

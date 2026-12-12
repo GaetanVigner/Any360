@@ -807,7 +807,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                     "Any360: GPU ms per frame by kind: draws %.2f, resolves %.2f, MSAA resolves %.2f, depth resolves %.2f, "
                     "texture copies %.2f, write-backs %.2f, other %.2f",
                     kind(gfx::vk::kGpuDraws), kind(gfx::vk::kGpuResolves),
-                    kind(gfx::vk::kGpuSampleResolves), kind(gfx::vk::kGpuDepthResolves),
+                    kind(gfx::vk::kGpuSampleResolves) + kind(gfx::vk::kGpuLayerCopies), kind(gfx::vk::kGpuDepthResolves),
                     kind(gfx::vk::kGpuTextureCopies), kind(gfx::vk::kGpuWriteBacks),
                     kind(gfx::vk::kGpuOther));
       log_(kinds);
