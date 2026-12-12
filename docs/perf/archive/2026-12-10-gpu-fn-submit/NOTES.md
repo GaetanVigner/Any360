@@ -128,6 +128,14 @@ paths and is not `RecordJob`.
   in runs between untextured ones, so binding indices skip draws with none, give the CPU model's pixels with 0, 2
   and 4 threads, and the core stays within 256 B. `--bench`: the parts per draw, allocations, and the floors above.
 
+## Merged with row 6 (d54cb069, gpu-rthread-memmove)
+
+Row 6 landed on main first with the same aim: the job made unset, its head zeroed, and `CopyTo` handing over the
+head plus the used handles into a 768-byte job in the task. Merged here: the task holds the 256-byte `DrawJobCore`
+and the handles in `RecordTask::bindings` (this branch), and `DrawJob` keeps row 6's unset construction, `Clear()`
+now zeroing the core. This branch's own no-zero commit and its revert were dropped in the rebase (same change,
+measured neutral here: hand-off 78-86 vs 78-80 ns/draw; row 6 measured gpu +3.4%, city -0.3%).
+
 ## Full bench (all scenes, alternating, --scale 2, uncapped, `-Lane AB`; before = origin/main 89085cc build, after = this branch)
 
 Both lanes in one lock per round (builds suspended), before/after order alternating by round. Lane A:
