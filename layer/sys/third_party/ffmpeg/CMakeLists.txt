@@ -20,13 +20,20 @@ if(WIN32)
 else()
     set(_ff_os linux)
 endif()
+# Generated files are rewritten only when their content changes, so a configure with the same options
+# leaves every FFmpeg object up to date.
+function(any360_ffmpeg_write path content)
+    file(WRITE "${path}.tmp" "${content}")
+    file(COPY_FILE "${path}.tmp" "${path}" ONLY_IF_DIFFERENT)
+    file(REMOVE "${path}.tmp")
+endfunction()
 set(FFMPEG_CONFIG_DIR "${CMAKE_CURRENT_BINARY_DIR}/config")
 file(READ "${FFMPEG_DIR}/config_${_ff_os}_x86_64.h" _ff_config)
-file(WRITE "${FFMPEG_CONFIG_DIR}/config.h" "${_ff_config}")
+any360_ffmpeg_write("${FFMPEG_CONFIG_DIR}/config.h" "${_ff_config}")
 set(FFMPEG_PUBLIC_DIR "${CMAKE_CURRENT_BINARY_DIR}/public")  # generated public headers (avconfig.h)
-file(WRITE "${FFMPEG_PUBLIC_DIR}/libavutil/avconfig.h"
+any360_ffmpeg_write("${FFMPEG_PUBLIC_DIR}/libavutil/avconfig.h"
 "#ifndef AVUTIL_AVCONFIG_H\n#define AVUTIL_AVCONFIG_H\n#define AV_HAVE_BIGENDIAN 0\n#define AV_HAVE_FAST_UNALIGNED 1\n#endif /* AVUTIL_AVCONFIG_H */\n")
-file(WRITE "${FFMPEG_PUBLIC_DIR}/libavutil/ffversion.h"
+any360_ffmpeg_write("${FFMPEG_PUBLIC_DIR}/libavutil/ffversion.h"
 "#ifndef AVUTIL_FFVERSION_H\n#define AVUTIL_FFVERSION_H\n#define FFMPEG_VERSION \"4.4\"\n#endif /* AVUTIL_FFVERSION_H */\n")
 set(FFMPEG_OVERLAY_BUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/overlay")
 foreach(_list codec_list parser_list bsf_list)
@@ -245,14 +252,14 @@ if(ANY360_FFMPEG_X86ASM)
                   SSE4_EXTERNAL SSE42_EXTERNAL AVX_EXTERNAL AVX2_EXTERNAL FMA3_EXTERNAL)
         string(REGEX REPLACE "#define HAVE_${_flag} 0" "#define HAVE_${_flag} 1" _ff_asm_config "${_ff_asm_config}")
     endforeach()
-    file(WRITE "${_ff_asm_config_dir}/config.h" "${_ff_asm_config}")
+    any360_ffmpeg_write("${_ff_asm_config_dir}/config.h" "${_ff_asm_config}")
     # config.asm: the same defines for NASM; HAVE_CPUNOP off (NASM 2.16 has no "CPU amdnop", as FFmpeg's configure
     # finds out when it probes the assembler).
     string(REGEX MATCHALL "#define (ARCH|HAVE|CONFIG)_[A-Za-z0-9_]+ [0-9]+" _ff_defines "${_ff_asm_config}")
     string(REPLACE "#define " "%define " _ff_defines "${_ff_defines}")
     string(REPLACE ";" "\n" _ff_defines "${_ff_defines}")
     string(REPLACE "%define HAVE_CPUNOP 1" "%define HAVE_CPUNOP 0" _ff_defines "${_ff_defines}")
-    file(WRITE "${_ff_asm_config_dir}/config.asm" "${_ff_defines}\n")
+    any360_ffmpeg_write("${_ff_asm_config_dir}/config.asm" "${_ff_defines}\n")
     if(WIN32)
         set(_ff_nasm_format -f win64)
         set(_ff_obj .obj)
