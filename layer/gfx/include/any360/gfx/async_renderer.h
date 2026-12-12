@@ -83,8 +83,8 @@ class AsyncRenderer : public Renderer {
   std::condition_variable work_, room_;
   std::thread worker_;
   std::vector<uint32_t> shadow_;  // the worker's register file
+  uint64_t writes_ = 0;                 // the register writes applied to shadow_, counted (DrawCall::writes)
   std::vector<uint64_t> block_writes_;  // by block of shadow_: the write count at its last write (DrawCall::block_writes)
-  uint64_t writes_ = 0;
   std::unordered_map<uint64_t, std::unique_ptr<Shader>, WordHash> shaders_;  // by type and hash (the producer's)
 };
 

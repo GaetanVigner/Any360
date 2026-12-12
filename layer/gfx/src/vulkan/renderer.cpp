@@ -3177,27 +3177,42 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     }
     last.offset = offsets[index];
     last.valid = true;
-    last.counted = false;
+    last.counts = nullptr;
   };
-  // A buffer straight from registers: when the draw's register writes are counted and none of the buffer's blocks
-  // was written since the draw that put it last, its bytes are the same: reused without comparing them (most draws
-  // leave the bool/loop and fetch constants as they were). Otherwise put as above, and the count kept.
+  // A buffer straight from registers, at a draw whose register writes are counted (the asynchronous renderer's):
+  // only its 32-byte blocks written since the draw that put it last are compared with the bytes kept, and copied into
+  // them where they differ. None differing (most draws: Crackdown rewrites its bool/loop constants with the same
+  // values, the bench's city leaves its fetch constants), the block put then is bound again; else the buffer is
+  // written into the batch's ring from the bytes kept. Without counts, or after another register file's, as `put`.
   auto put_registers = [&](uint32_t index, uint32_t first_register, uint32_t bytes) {
+    constexpr uint32_t kBlock = CommandProcessor::kBlockRegisters, kBlockBytes = kBlock * 4;
     LastConstants& last = last_constants_[index];
-    if (draw.block_writes && last.valid && last.counted && last.bytes.size() == bytes) {
-      constexpr uint32_t kBlock = CommandProcessor::kBlockRegisters;
-      const uint32_t first = first_register / kBlock, end = (first_register + bytes / 4 + kBlock - 1) / kBlock;
-      uint64_t newest = 0;
-      for (uint32_t b = first; b < end; ++b) newest = std::max(newest, draw.block_writes[b]);
-      if (newest <= last.writes) {
+    if (draw.block_writes && last.valid && last.counts == draw.block_writes && last.bytes.size() == bytes) {
+      const uint32_t first = first_register / kBlock;
+      bool changed = false;
+      for (uint32_t b = 0; b < bytes / kBlockBytes; ++b) {
+        if (draw.block_writes[first + b] <= last.writes) continue;
+        uint8_t* kept = last.bytes.data() + b * kBlockBytes;
+        const uint32_t* now = regs + first_register + b * kBlock;
+        if (std::memcmp(kept, now, kBlockBytes) != 0) std::memcpy(kept, now, kBlockBytes), changed = true;
+      }
+      last.writes = draw.writes;
+      if (!changed) {
         offsets[index] = last.offset;
-        last.writes = draw.writes;
         return;
       }
+      offsets[index] = at;
+      std::memcpy(base + at, last.bytes.data(), bytes);
+      at = AlignUp(at + bytes, constant_alignment_);
+      last.offset = offsets[index];
+      return;
     }
     put(index, regs + first_register, bytes);
-    if (draw.block_writes) last.counted = true, last.writes = draw.writes;
+    last.counts = draw.block_writes;
+    last.writes = draw.writes;
   };
+  static_assert(kBoolLoopBytes % (CommandProcessor::kBlockRegisters * 4) == 0 &&
+                kFetchBytes % (CommandProcessor::kBlockRegisters * 4) == 0);
   // System constants: the guest viewport transform (PA_CL_VTE_CNTL, PA_CL_VPORT_*) folded into the NDC scale and
   // offset for a host viewport covering the target.
   SpirvShaderTranslator::SystemConstants system_constants{};

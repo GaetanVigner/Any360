@@ -1052,11 +1052,12 @@ void CpDrawPath(int here = -1, int there = -1) {
     CHECK(check.vertex.size() == draws && mismatches == 0);
     if (mismatches) std::printf("gfx_cp_tests: %u register values differ from the stream's\n", mismatches);
   }
-  // The register file's write counts (DrawCall::block_writes, writes): the renderer reuses the fetch and bool/loop
-  // constants it put at an earlier draw when none of their blocks was written since, without comparing them. Each
-  // draw here plays the renderer's rule on both ranges; every reuse must find the values the earlier draw had. The
-  // stream changes them, writes the same values again, writes the blocks around them, and an MMIO write on another
-  // thread changes one between kicks.
+  // The register file's write counts (DrawCall::block_writes, writes): the renderer keeps the fetch and bool/loop
+  // constants it put, and at a later draw compares and updates only the 32-byte blocks written since (renderer.cpp
+  // put_registers). Each draw here plays that rule on both ranges; the bytes kept must equal the registers at every
+  // draw. The stream changes them, writes the same values again, writes the blocks around them, and an MMIO write on
+  // another thread changes one between kicks; then a second asynchronous renderer on the same target (its counts
+  // start above the first's) changes them while the first's kept bytes are still held.
   {
     struct Range {
       uint32_t first, words;
@@ -1064,7 +1065,7 @@ void CpDrawPath(int here = -1, int there = -1) {
     static constexpr Range kRanges[] = {{0x4800, 192}, {0x4900, 40}};
     struct CountTarget : Renderer {
       struct Last {
-        bool valid = false;
+        const uint64_t* counts = nullptr;
         uint64_t writes = 0;
         std::vector<uint32_t> values;
       } last[2];
@@ -1077,46 +1078,59 @@ void CpDrawPath(int here = -1, int there = -1) {
         }
         for (int r = 0; r < 2; ++r) {
           const Range& range = kRanges[r];
-          uint64_t newest = 0;
-          for (uint32_t b = range.first / 8; b < (range.first + range.words + 7) / 8; ++b) newest = std::max(newest, d.block_writes[b]);
-          ahead += newest > d.writes;
           Last& l = last[r];
-          if (l.valid && newest <= l.writes) {
-            ++reused[r];
-            wrong += !std::equal(l.values.begin(), l.values.end(), d.registers + range.first);
+          if (l.counts == d.block_writes && !l.values.empty()) {
+            bool changed = false;
+            for (uint32_t b = 0; b < range.words / 8; ++b) {
+              const uint64_t at = d.block_writes[range.first / 8 + b];
+              ahead += at > d.writes;
+              if (at <= l.writes) continue;
+              const uint32_t* now = d.registers + range.first + 8 * b;
+              if (!std::equal(now, now + 8, l.values.begin() + 8 * b)) {
+                std::copy(now, now + 8, l.values.begin() + 8 * b);
+                changed = true;
+              }
+            }
+            ++(changed ? put[r] : reused[r]);
           } else {
             ++put[r];
             l.values.assign(d.registers + range.first, d.registers + range.first + range.words);
-            l.valid = true;
+            l.counts = d.block_writes;
           }
           l.writes = d.writes;
+          wrong += !std::equal(l.values.begin(), l.values.end(), d.registers + range.first);
         }
       }
     } counts;
-    AsyncRenderer async(cp, counts, size_t(1) << 20);
-    cp.SetRenderer(&async);
-    for (uint32_t k = 0; k < 60; ++k) {
-      if (k % 7 == 3) std::thread([&] { cp.WriteRegister(0x4810 + k % 8, 0xAB000000u + k); }).join();
-      for (uint32_t d = 0; d < 16; ++d) {
-        const uint32_t i = k * 16 + d;
-        switch (i % 6) {
-          case 0: ring.Put({Type0(0x4800 + 8 * (i % 24), 2), i, i ^ 5}); break;           // a fetch constant changed
-          case 1: ring.Put({Type0(0x4808, 2), 7, 7}); break;                               // the same values again
-          case 2: ring.Put({Type0(0x4900 + 8 * (i % 5), 1), i}); break;                    // a bool/loop word changed
-          case 3: ring.Put({Type0(0x47F8, 8), i, 1, 2, 3, 4, 5, 6, 7}); break;            // the block before the ranges
-          case 4: ring.Put({Type0(0x48C0, 8), i, 1, 2, 3, 4, 5, 6, 7}); break;            // the block between them
-          default: break;                                                                  // nothing written
+    const auto stream = [&](uint32_t from, uint32_t kicks) {
+      for (uint32_t k = from; k < from + kicks; ++k) {
+        if (k % 7 == 3) std::thread([&] { cp.WriteRegister(0x4810 + k % 8, 0xAB000000u + k); }).join();
+        for (uint32_t d = 0; d < 16; ++d) {
+          const uint32_t i = k * 16 + d;
+          switch (i % 6) {
+            case 0: ring.Put({Type0(0x4800 + 8 * (i % 24), 2), i, i ^ 5}); break;  // a fetch constant changed
+            case 1: ring.Put({Type0(0x4808, 2), 7, 7}); break;                      // the same values again
+            case 2: ring.Put({Type0(0x4900 + 8 * (i % 5), 1), i}); break;           // a bool/loop word changed
+            case 3: ring.Put({Type0(0x47F8, 8), i, 1, 2, 3, 4, 5, 6, 7}); break;   // the block before the ranges
+            case 4: ring.Put({Type0(0x48C0, 8), i, 1, 2, 3, 4, 5, 6, 7}); break;   // the block between them
+            default: break;                                                         // nothing written
+          }
+          ring.Put({Type0(0x2102, 1), i, Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
         }
-        ring.Put({Type0(0x2102, 1), i, Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
+        ring.Run();
       }
-      ring.Run();
+    };
+    for (uint32_t pass = 0; pass < 2; ++pass) {
+      AsyncRenderer async(cp, counts, size_t(1) << 20);
+      cp.SetRenderer(&async);
+      stream(60 * pass, 60);
+      async.Drain();
+      cp.SetRenderer(nullptr);
     }
-    async.Drain();
-    cp.SetRenderer(nullptr);
-    CHECK(counts.draws == 60 * 16 && counts.uncounted == 0 && counts.wrong == 0 && counts.ahead == 0);
+    CHECK(counts.draws == 2 * 60 * 16 && counts.uncounted == 0 && counts.wrong == 0 && counts.ahead == 0);
     CHECK(counts.reused[0] > 100 && counts.put[0] > 100 && counts.reused[1] > 100 && counts.put[1] > 100);
-    std::printf("gfx_cp_tests: register write counts: %llu draws, fetch constants reused %llu / put %llu, bool/loop reused "
-                "%llu / put %llu, %llu reused with other values\n",
+    std::printf("gfx_cp_tests: register write counts: %llu draws over two renderers, fetch constants reused %llu / put "
+                "%llu, bool/loop reused %llu / put %llu, %llu kept unlike the registers\n",
                 static_cast<unsigned long long>(counts.draws), static_cast<unsigned long long>(counts.reused[0]),
                 static_cast<unsigned long long>(counts.put[0]), static_cast<unsigned long long>(counts.reused[1]),
                 static_cast<unsigned long long>(counts.put[1]), static_cast<unsigned long long>(counts.wrong));

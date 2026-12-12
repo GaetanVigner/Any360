@@ -1,6 +1,7 @@
 #include "any360/gfx/async_renderer.h"
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <chrono>
 #include <cstring>
@@ -10,6 +11,13 @@ namespace any360::gfx {
 namespace {
 constexpr uint32_t kBlockWords = CommandProcessor::kBlockRegisters;
 constexpr uint32_t kBlocks = CommandProcessor::kDirtyWords * 64;
+// Each renderer's write counts start above every count an earlier one made (2^40 apart: a renderer makes fewer
+// writes than that), its blocks counted as written then: a renderer that kept constants from an earlier one's counts
+// (its counts at the same address) compares them again.
+uint64_t NextWritesBase() {
+  static std::atomic<uint64_t> next{1};
+  return next.fetch_add(uint64_t(1) << 40, std::memory_order_relaxed);
+}
 constexpr uint32_t Align8(uint32_t bytes) { return (bytes + 7) & ~7u; }
 
 struct DrawPayload {
@@ -22,7 +30,7 @@ struct DrawPayload {
 
 AsyncRenderer::AsyncRenderer(CommandProcessor& cp, Renderer& target, size_t queue_bytes)
     : cp_(cp), target_(target), queue_((queue_bytes + 7) & ~size_t(7)), shadow_(size_t(kBlocks) * kBlockWords),
-      block_writes_(kBlocks, 0) {
+      writes_(NextWritesBase()), block_writes_(kBlocks, writes_) {
   // The worker starts from the register file as it is now.
   std::memcpy(shadow_.data(), cp_.registers(), reg::kRegisterCount * 4);
   uint64_t taken[CommandProcessor::kDirtyWords];
