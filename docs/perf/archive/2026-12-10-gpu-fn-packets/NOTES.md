@@ -284,7 +284,7 @@ Lane B (Radeon, cores 0x5000), 13 scenes x 5 runs: [round2/ab/laneB.md](round2/a
 - 4 variants interleaved on load, 20 runs each: [laneB-load-4way.md](round2/ab/laneB-load-4way.md). 1% low base 165.4, 3138ece +1.6%, 76fcfa24 -0.5%, with the wait fix +0.6% (p 0.37); slowest frame +38% / +49% without the fix, -0.2% with it.
 - The fix leaves the hand-off cost unchanged: asynchronous DRAW 55.0-55.9 ns against 55.8-59.7 ([round2/mb-fix](round2/mb-fix/)).
 
-In game: TDU merged build dc0779c7 (with this branch's fix) equal or better than a7aa8445 (steady FPS 26.8 -> 27.2, 1% low 16.5 -> 16.2 noise, CPU 70 -> 68% of a core, 0 errors).
+In game: TDU merged build dc0779c7 (with this branch's fix) equal or better than a7aa8445 (steady FPS 26.8 -> 27.2, 1% low 16.5 -> 16.2 noise, CPU 70 -> 68% of a core, 0 errors). Simpsons, same merged build, lane B 1440p: PASS (FPS 19.7 -> 19.6, 1% low 14.4 -> 13.8 within one launch's noise, CPU 29 -> 28%, 2560 -> 2531 MB, 0 errors, images match).
 
 ## Follow-ups
 
