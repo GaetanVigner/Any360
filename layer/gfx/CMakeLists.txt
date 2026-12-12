@@ -41,6 +41,11 @@ target_compile_definitions(gfx_glyph_sheet PRIVATE ANY360_GLYPHS_DIR="${CMAKE_CU
 
 # The frame counter (--any360_fps_overlay): its statistics, text and bitmap against reference models; --bench times
 # what it costs a frame, on and off.
+add_executable(gfx_fsr_bench tests/gfx_fsr_bench.cpp)
+target_link_libraries(gfx_fsr_bench PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_fsr_bench PRIVATE -Wall -Wextra)
+target_compile_definitions(gfx_fsr_bench PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
+
 add_executable(gfx_overlay_tests tests/gfx_overlay_tests.cpp)
 target_link_libraries(gfx_overlay_tests PRIVATE any360_gfx_vulkan $<$<BOOL:${WIN32}>:psapi>)
 target_compile_options(gfx_overlay_tests PRIVATE -Wall -Wextra)
