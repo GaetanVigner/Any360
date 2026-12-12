@@ -223,10 +223,19 @@ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirro
   features.structured_jumps = structured_jumps && *structured_jumps == '1';
   translator_ = std::make_unique<SpirvShaderTranslator>(features, true, true, false, scale_, scale_);
   translator_->SetSamplesAsPixels(true);  // guest samples are pixels of the host targets
-  if (const char* upscale = std::getenv("ANY360_UPSCALE"); upscale && std::strcmp(upscale, "fsr1") == 0) {
-    upscale_ = Upscale::kFsr1;
+  UpscaleFromEnvironment(upscale_, fsr_sharpness_);
+}
+
+void VulkanRenderer::UpscaleFromEnvironment(Upscale& upscale, float& sharpness) {
+  if (const char* mode = std::getenv("ANY360_UPSCALE")) {
+    if (std::strcmp(mode, "fsr1") == 0) upscale = Upscale::kFsr1;
+    if (std::strcmp(mode, "linear") == 0) upscale = Upscale::kLinear;
   }
-  if (const char* sharpness = std::getenv("ANY360_FSR_SHARPNESS")) fsr_sharpness_ = std::strtof(sharpness, nullptr);
+  if (const char* stops = std::getenv("ANY360_FSR_SHARPNESS"); stops && *stops) {
+    char* end = nullptr;
+    const float value = std::strtof(stops, &end);
+    if (end != stops && std::isfinite(value) && value >= 0.0f) sharpness = value;
+  }
 }
 
 uint32_t CentroidInterpolators(uint32_t interpolators, uint32_t surface_info, uint32_t context_misc,
@@ -359,6 +368,7 @@ VulkanRenderer::~VulkanRenderer() {
   if (gamma_layout_) f.vkDestroyDescriptorSetLayout(d, gamma_layout_, nullptr);
   for (GammaFrame& g : gamma_frames_) {
     DestroyBuffer(device_, g.lut);
+    DestroyBuffer(device_, g.upload);
     DestroyImage(device_, g.image);
   }
   DestroyImage(device_, fsr_easu_);
@@ -7701,7 +7711,72 @@ bool VulkanRenderer::GammaPass() {
 }
 
 void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffset3D dst0, VkOffset3D dst1) {
-  if (!frame_.on_gpu || (!frame_surface_ && !frame_resolved_) || !GammaPass()) return;
+  if (frame_.on_gpu) {
+    if ((!frame_surface_ && !frame_resolved_) || !GammaPass()) return;
+  } else if (!frame_.width || !frame_.height || frame_.pixels.size() < size_t(frame_.width) * frame_.height) {
+    return;
+  }
+  const Functions& f = device_.fn();
+  const uint32_t out_width = uint32_t(std::abs(dst1.x - dst0.x)), out_height = uint32_t(std::abs(dst1.y - dst0.y));
+  const bool fsr = upscale_ == Upscale::kFsr1 && out_width >= frame_.width && out_height >= frame_.height &&
+                   (out_width > frame_.width || out_height > frame_.height);
+  const uint32_t index = gamma_next_;
+  GammaFrame& g = gamma_frames_[index];
+  gamma_next_ = (gamma_next_ + 1) % kGammaFrames;
+  // The output image: as large as the frame, exactly its size under FSR (EASU reads past the frame's edge).
+  if (g.image.width < frame_.width || g.image.height < frame_.height ||
+      (fsr && (g.image.width != frame_.width || g.image.height != frame_.height))) {
+    {
+      std::lock_guard queue_lock(device_.queue_mutex());
+      f.vkDeviceWaitIdle(device_.device());
+    }
+    DestroyImage(device_, g.image);
+    g.layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    if (!CreateImage2D(device_, frame_.width, frame_.height, VK_FORMAT_R8G8B8A8_UNORM,
+                       VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                           VK_IMAGE_USAGE_SAMPLED_BIT,
+                       VK_IMAGE_ASPECT_COLOR_BIT, g.image)) {
+      Fail("gamma image");
+      return;
+    }
+  }
+  if (frame_.on_gpu) {
+    RecordGamma(cb, g);
+  } else {
+    // The CPU frame's pixels (already through the ramp) copied into the image.
+    const VkDeviceSize bytes = VkDeviceSize(frame_.width) * frame_.height * 4;
+    if (g.upload.size < bytes) {
+      DestroyBuffer(device_, g.upload);
+      if (!CreateBuffer(device_, bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, g.upload)) {
+        Fail("frame upload buffer");
+        return;
+      }
+    }
+    std::memcpy(g.upload.mapped, frame_.pixels.data(), size_t(bytes));
+    Transition(cb, g.image, g.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    VkBufferImageCopy region{};
+    region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.imageExtent = {frame_.width, frame_.height, 1};
+    f.vkCmdCopyBufferToImage(cb, g.upload.buffer, g.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+  }
+  Transition(cb, g.image, g.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  VkImageBlit blit{};
+  blit.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  blit.srcOffsets[1] = {int32_t(frame_.width), int32_t(frame_.height), 1};
+  blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  blit.dstOffsets[0] = dst0;
+  blit.dstOffsets[1] = dst1;
+  if (fsr && RecordFsr(cb, index, out_width, out_height)) {
+    blit.srcOffsets[1] = {int32_t(out_width), int32_t(out_height), 1};
+    f.vkCmdBlitImage(cb, fsr_rcas_.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                     1, &blit, VK_FILTER_NEAREST);
+    return;
+  }
+  f.vkCmdBlitImage(cb, g.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
+                   &blit, VK_FILTER_LINEAR);
+}
+
+void VulkanRenderer::RecordGamma(VkCommandBuffer cb, GammaFrame& g) {
   Image& frame_image = frame_surface_ ? frame_surface_->image : frame_resolved_->image;
   VkImageLayout& frame_layout = frame_surface_ ? frame_surface_->layout : frame_resolved_->layout;
   // The layout the batches recorded so far leave the frame in: this present's command buffer, submitted apart from
@@ -7710,24 +7785,6 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
   if (frame_surface_) ResolveSamples(cb, *frame_surface_, int32_t(frame_x_), int32_t(frame_y_),
                                      int32_t(frame_x_ + frame_.width), int32_t(frame_y_ + frame_.height));
   const Functions& f = device_.fn();
-  const uint32_t index = gamma_next_;
-  GammaFrame& g = gamma_frames_[index];
-  gamma_next_ = (gamma_next_ + 1) % kGammaFrames;
-  // The output image, as large as the frame.
-  if (g.image.width < frame_.width || g.image.height < frame_.height) {
-    {
-      std::lock_guard queue_lock(device_.queue_mutex());
-      f.vkDeviceWaitIdle(device_.device());
-    }
-    DestroyImage(device_, g.image);
-    g.layout = VK_IMAGE_LAYOUT_UNDEFINED;
-    if (!CreateImage2D(device_, frame_.width, frame_.height, VK_FORMAT_R8G8B8A8_UNORM,
-                       VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-                       VK_IMAGE_ASPECT_COLOR_BIT, g.image)) {
-      Fail("gamma image");
-      return;
-    }
-  }
   // The ramp as 8-bit outputs (the shader's LUT), and the set (the frame's surface may change from frame to frame).
   uint32_t* lut = static_cast<uint32_t*>(g.lut.mapped);
   for (uint32_t ch = 0; ch < 3; ++ch) {
@@ -7760,23 +7817,6 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
   if (batches_layout != VK_IMAGE_LAYOUT_UNDEFINED) {
     Transition(cb, frame_image, frame_layout, batches_layout, VK_IMAGE_ASPECT_COLOR_BIT);
   }
-  Transition(cb, g.image, g.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
-  VkImageBlit blit{};
-  blit.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-  blit.srcOffsets[1] = {int32_t(frame_.width), int32_t(frame_.height), 1};
-  blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-  blit.dstOffsets[0] = dst0;
-  blit.dstOffsets[1] = dst1;
-  const uint32_t out_width = uint32_t(std::abs(dst1.x - dst0.x)), out_height = uint32_t(std::abs(dst1.y - dst0.y));
-  if (upscale_ == Upscale::kFsr1 && out_width >= frame_.width && out_height >= frame_.height &&
-      (out_width > frame_.width || out_height > frame_.height) && RecordFsr(cb, index, out_width, out_height)) {
-    blit.srcOffsets[1] = {int32_t(out_width), int32_t(out_height), 1};
-    f.vkCmdBlitImage(cb, fsr_rcas_.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                     1, &blit, VK_FILTER_NEAREST);
-    return;
-  }
-  f.vkCmdBlitImage(cb, g.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
-                   &blit, VK_FILTER_LINEAR);
 }
 
 bool VulkanRenderer::FsrPass() {
@@ -7904,36 +7944,6 @@ bool VulkanRenderer::RecordFsr(VkCommandBuffer cb, uint32_t index, uint32_t widt
   f.vkCmdDispatch(cb, groups_x, groups_y, 1);
   Transition(cb, fsr_rcas_, fsr_rcas_layout_, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   return true;
-}
-
-Fsr1Constants Fsr1Setup(uint32_t frame_width, uint32_t frame_height, uint32_t image_width, uint32_t image_height,
-                        uint32_t out_width, uint32_t out_height, float sharpness) {
-  const auto bits = [](float v) { return std::bit_cast<uint32_t>(v); };
-  const float in_w = float(frame_width), in_h = float(frame_height);
-  const float size_w = float(image_width), size_h = float(image_height);
-  const float out_w = float(out_width), out_h = float(out_height);
-  Fsr1Constants c{};
-  uint32_t* e = c.easu;
-  e[0] = bits(in_w / out_w);
-  e[1] = bits(in_h / out_h);
-  e[2] = bits(0.5f * in_w / out_w - 0.5f);
-  e[3] = bits(0.5f * in_h / out_h - 0.5f);
-  e[4] = bits(1.0f / size_w);
-  e[5] = bits(1.0f / size_h);
-  e[6] = bits(1.0f / size_w);
-  e[7] = bits(-1.0f / size_h);
-  e[8] = bits(-1.0f / size_w);
-  e[9] = bits(2.0f / size_h);
-  e[10] = bits(1.0f / size_w);
-  e[11] = bits(2.0f / size_h);
-  e[12] = bits(0.0f / size_w);
-  e[13] = bits(4.0f / size_h);
-  e[16] = out_width;
-  e[17] = out_height;
-  c.rcas[0] = bits(std::exp2(-sharpness));
-  c.rcas[4] = out_width;
-  c.rcas[5] = out_height;
-  return c;
 }
 
 void VulkanRenderer::GammaRamp(const uint32_t* table, const uint32_t*) {

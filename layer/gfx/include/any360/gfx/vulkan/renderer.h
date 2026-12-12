@@ -223,14 +223,18 @@ class VulkanRenderer : public gfx::Renderer {
   // from the title's own MSAA (drawn as pixels). Before Initialize.
   void SetMsaa(uint32_t samples) { msaa_ = samples; }
   // How a presented frame is scaled to the window: a linear blit (the default), or FSR 1 (EASU upsampling, then RCAS
-  // sharpening by `sharpness` stops, 0 the sharpest) when the window is larger than the frame. Also set with
-  // ANY360_UPSCALE=fsr1 and ANY360_FSR_SHARPNESS=<stops>.
+  // sharpening by `sharpness` stops, 0 the sharpest) when the window is larger than the frame, for GPU and CPU frames
+  // alike. The constructor takes ANY360_UPSCALE and ANY360_FSR_SHARPNESS (UpscaleFromEnvironment).
   enum class Upscale : uint8_t { kLinear, kFsr1 };
   void SetUpscale(Upscale upscale, float sharpness = 0.2f) {
     upscale_ = upscale;
     fsr_sharpness_ = sharpness;
   }
   Upscale upscale() const { return upscale_; }
+  float fsr_sharpness() const { return fsr_sharpness_; }
+  // ANY360_UPSCALE=fsr1|linear and ANY360_FSR_SHARPNESS=<stops, 0 or more> over `upscale` and `sharpness`, when set
+  // (anything else left as it is).
+  static void UpscaleFromEnvironment(Upscale& upscale, float& sharpness);
   // The title's 2x MSAA drawn as one sample: its passes draw sample 0 alone (as views, at the console's position of
   // it), and what reads sample 1 reads sample 0 (a resolve averaging the two gives sample 0). Half the pixels a 2x
   // pass shades. Before Initialize.
@@ -406,8 +410,9 @@ class VulkanRenderer : public gfx::Renderer {
   static void TexelsToRGBA8(VkFormat format, std::vector<uint32_t>& pixels);
   // The 8-bit output of each 8-bit input through the gamma ramp's table, per channel (red, green, blue).
   const std::array<std::array<uint8_t, 256>, 3>& gamma_lut() const { return gamma_lut_; }
-  // Records the GPU frame's blit onto `target` (in TRANSFER_DST layout) over [dst0, dst1), through the gamma ramp (a
-  // compute pass into an intermediate image, then the blit).
+  // Records the frame's blit onto `target` (in TRANSFER_DST layout) over [dst0, dst1): a GPU frame through the gamma
+  // ramp (a compute pass into an intermediate image), a CPU frame's pixels copied into that image; then the linear
+  // blit, or FSR 1 and a 1:1 blit (SetUpscale).
   void RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffset3D dst0, VkOffset3D dst1);
 
   const RendererStats& stats() const { return stats_; }
@@ -530,6 +535,9 @@ class VulkanRenderer : public gfx::Renderer {
   VkPipelineLayout PipelineLayout(uint32_t vs_textures, uint32_t vs_samplers, uint32_t ps_textures, uint32_t ps_samplers);
   bool Fail(const std::string& why);
   bool GammaPass();  // the gamma pass's pipeline and resources, made on first use
+  struct GammaFrame;
+  // The GPU frame through the gamma ramp into `g`'s image (left in GENERAL layout).
+  void RecordGamma(VkCommandBuffer cb, GammaFrame& g);
   bool FsrPass();    // the FSR 1 passes' pipelines and resources, made on first use
   // EASU from gamma frame `index`'s image (the frame through the gamma ramp, frame_.width x frame_.height, in
   // TRANSFER_SRC_OPTIMAL) to a width x height image, then RCAS into fsr_rcas_, left in TRANSFER_SRC_OPTIMAL.
@@ -1354,6 +1362,7 @@ class VulkanRenderer : public gfx::Renderer {
     Image image;
     VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
     VkDescriptorSet easu_set = VK_NULL_HANDLE, rcas_set = VK_NULL_HANDLE;  // FSR 1's passes
+    Buffer upload;  // a CPU frame's pixels, made on the first one
   };
   static constexpr uint32_t kGammaFrames = 4;  // more than the presenter's frames in flight
   std::array<GammaFrame, kGammaFrames> gamma_frames_;

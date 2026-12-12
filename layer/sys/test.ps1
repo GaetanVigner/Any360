@@ -72,7 +72,7 @@ try {
         'xdk_zlib_tests', 'xdk_libpng_tests', 'xdk_crt_math_tests', 'xdk_xaudio_reverb_tests', 'xdk_d3d_tests',
         'xdk_d3d_state_tests', 'cpu_isa_tests', 'cpu_imports_tests', 'cpu_bind_tests', 'cpu_isa_tests_rex', 'gfx_cp_tests',
         'gfx_flat_key_map_tests', 'gfx_recipe_store_tests', 'gfx_patch_tests', 'gfx_write_back_tests', 'gfx_shader_tests',
-        'gfx_vulkan_tests', 'gfx_render_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'sys_io_tests',
+        'gfx_vulkan_tests', 'gfx_render_tests', 'gfx_fsr_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'sys_io_tests',
         'sys_runtime_tests', 'host_rexglue_tests', 'host_players_tests', 'host_system_tests', 'host_direct_calls_tests',
         'host_direct_calls_tests_kept', 'host_diagnostics_tests', 'host_hotkeys_tests', 'host_title_window_tests',
         'host_keyboard_tests', 'host_xdk_sides_tests', 'host_d3d_ring_tests', 'host_module_imports_tests', 'xma_tests',
@@ -169,6 +169,8 @@ try {
     if ($LASTEXITCODE) { throw "gfx_vulkan_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_render_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_render_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'gfx/gfx_fsr_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "gfx_fsr_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_bind_bench.exe') | Out-Host
     if ($LASTEXITCODE) { throw "gfx_bind_bench failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_submit_tests.exe') | Out-Host
@@ -240,7 +242,7 @@ try {
         $env:VK_INSTANCE_LAYERS = 'VK_LAYER_KHRONOS_validation'
         try {
             foreach ($gpu in $Gpus) {
-                foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_submit_tests', 'gfx_draw_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
+                foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_submit_tests', 'gfx_draw_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests', 'gfx_fsr_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
                     $suiteCovered += $test
                     $test_args = @(); if ($gpu) { $test_args += $gpu }
                     # gfx_render_tests under synchronization validation too: a missing barrier is reported every time

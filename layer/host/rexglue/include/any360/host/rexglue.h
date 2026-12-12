@@ -40,6 +40,8 @@ struct GlyphPage;  // any360/gfx/glyph_pages.h (SetGlyphPages's callers include 
 #define ANY360_REXGLUE_MSAA 1
 // GraphicsOptions has guest_msaa_one_sample.
 #define ANY360_REXGLUE_GUEST_MSAA_ONE_SAMPLE 1
+// GraphicsOptions has upscale and fsr_sharpness.
+#define ANY360_REXGLUE_UPSCALE 1
 
 namespace any360::host::rexglue {
 
@@ -56,6 +58,13 @@ struct GraphicsOptions {
   // The title's own 2x MSAA drawn as one sample (sample 0; a resolve averaging the two gives it): half the pixels its
   // 2x passes shade, its edges not smoothed. Also on with ANY360_GUEST_MSAA_ONE_SAMPLE=1.
   bool guest_msaa_one_sample = false;
+  // How frames are scaled to a window larger than them: a linear blit (the default), or FSR 1 (EASU upsampling, then
+  // RCAS sharpening by `fsr_sharpness` stops, 0 the sharpest). The settings --any360_upscale and
+  // --any360_fsr_sharpness (settings.h) override both, and ANY360_UPSCALE=fsr1|linear and ANY360_FSR_SHARPNESS=<stops>
+  // override those.
+  enum class Upscale : uint8_t { kLinear, kFsr1 };
+  Upscale upscale = Upscale::kLinear;
+  float fsr_sharpness = 0.2f;
   // Occlusion queries counted on the GPU (true), or answered with a fixed count, every object visible, as the
   // runtime's own GPU does (false): for a title whose culling flickers with real counts (Mirror's Edge's small
   // models, until the cause is found).

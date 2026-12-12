@@ -46,6 +46,13 @@ target_link_libraries(gfx_fsr_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_fsr_bench PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_fsr_bench PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 
+# FSR 1: Fsr1Setup against AMD's constant setup, the EASU and RCAS shaders against the C++ model (tests/fsr1_reference.h).
+add_executable(gfx_fsr_tests tests/gfx_fsr_tests.cpp)
+target_link_libraries(gfx_fsr_tests PRIVATE any360_gfx_vulkan)
+target_include_directories(gfx_fsr_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fsr1)
+target_compile_options(gfx_fsr_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_fsr_tests COMMAND gfx_fsr_tests)
+
 add_executable(gfx_overlay_tests tests/gfx_overlay_tests.cpp)
 target_link_libraries(gfx_overlay_tests PRIVATE any360_gfx_vulkan $<$<BOOL:${WIN32}>:psapi>)
 target_compile_options(gfx_overlay_tests PRIVATE -Wall -Wextra)
@@ -105,7 +112,8 @@ add_library(any360_gfx_vulkan STATIC src/vulkan/device.cpp src/vulkan/renderer.c
             src/vulkan/presenter.cpp src/vulkan/gamma_shader.cpp src/vulkan/depth_shader.cpp src/vulkan/tess_shader.cpp src/vulkan/depth_word_shader.cpp src/vulkan/memexport_apply_shader.cpp src/vulkan/view_rows_shader.cpp src/vulkan/views_resolve_shader.cpp src/vulkan/draw_extent.cpp
             src/vulkan/scale_shader.cpp src/vulkan/recipe_store.cpp
             src/vulkan/fixed16_shader.cpp src/vulkan/depth_stencil_copy_shader.cpp
-            src/vulkan/write_back.cpp src/vulkan/guest_indices.cpp)
+            src/vulkan/write_back.cpp src/vulkan/guest_indices.cpp src/vulkan/fsr1_setup.cpp)
+target_include_directories(any360_gfx_vulkan PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fsr1)
 target_link_libraries(any360_gfx_vulkan PUBLIC any360_gfx any360_xenos_shader)
 target_include_directories(any360_gfx_vulkan PUBLIC include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/vulkan-headers/include)
 # The Vulkan idiom {sType} leaves the other fields zero on purpose.

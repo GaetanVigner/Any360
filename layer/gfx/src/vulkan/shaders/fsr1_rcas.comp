@@ -1,5 +1,6 @@
 // FSR 1 RCAS (robust contrast-adaptive sharpening) of an RGBA8 image at the output size into a storage image, as
-// AMD's FidelityFX-FSR sample runs it: 64 invocations a 16x16 tile, four pixels each.
+// AMD's FidelityFX-FSR sample runs it: 64 invocations a 16x16 tile, four pixels each. Reads past the image's edge
+// read its edge pixels.
 #version 450
 #define A_GPU 1
 #define A_GLSL 1
@@ -14,7 +15,7 @@ layout(push_constant) uniform Constants {
 };
 
 #define FSR_RCAS_F 1
-AF4 FsrRcasLoadF(ASU2 p) { return texelFetch(sampler2D(source, source_sampler), p, 0); }
+AF4 FsrRcasLoadF(ASU2 p) { return texelFetch(sampler2D(source, source_sampler), clamp(p, ASU2(0), ASU2(size.xy) - 1), 0); }
 void FsrRcasInputF(inout AF1 r, inout AF1 g, inout AF1 b) {}
 #include "ffx_fsr1.h"
 

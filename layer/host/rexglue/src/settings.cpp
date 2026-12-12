@@ -54,6 +54,13 @@ REXCVAR_DEFINE_BOOL(any360_fps_overlay, false, "GPU",
                     "time and its slowest, median and 10% / 1% lows, GPU time a frame, command processor idle share); "
                     "every title on any360::gfx, nothing done when off");
 REXCVAR_DEFINE_STRING(any360_hitch_trace_folder, "logs", "GPU", "Any360: the folder the hitch tracer's reports go to");
+REXCVAR_DEFINE_STRING(any360_upscale, "", "GPU",
+                      "Any360: how frames are scaled to a window larger than them: linear (a linear blit) or fsr1 (FSR 1: "
+                      "EASU upsampling, then RCAS sharpening); empty: the title's choice (linear unless it sets one). "
+                      "ANY360_UPSCALE overrides it");
+REXCVAR_DEFINE_DOUBLE(any360_fsr_sharpness, -1.0, "GPU",
+                      "Any360: FSR 1's sharpening, in stops of reduction (0 the sharpest, 0.2 by default); below 0: the "
+                      "title's choice. ANY360_FSR_SHARPNESS overrides it");
 REXCVAR_DEFINE_INT32(any360_profile_seconds, 0, "GPU",
                      "Any360: samples where every thread spends its processor time for this many seconds and writes "
                      "profile.txt and profile.csv, function by function (any360/host/profiler.h); 0: off");
@@ -406,6 +413,8 @@ void MountFolderIfStarted(const std::string& guest_folder, const std::filesystem
 
 namespace any360::host::rexglue {
 bool FpsOverlay() { return REXCVAR_GET(any360_fps_overlay); }
+std::string UpscaleSetting() { return REXCVAR_GET(any360_upscale); }
+double FsrSharpnessSetting() { return REXCVAR_GET(any360_fsr_sharpness); }
 int HitchTraceMs() { return REXCVAR_GET(any360_hitch_trace_ms); }
 std::string HitchTraceFolder() { return REXCVAR_GET(any360_hitch_trace_folder); }
 int ProfileSeconds() { return REXCVAR_GET(any360_profile_seconds); }

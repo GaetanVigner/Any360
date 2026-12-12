@@ -1,0 +1,21 @@
+gfx_fsr_tests: Fsr1Setup's layout of FsrEasuCon/FsrRcasCon: 7 cases checked
+gfx_fsr_tests: NVIDIA GeForce RTX 5070 Ti
+gfx_fsr_tests: edges       64x64   ->  128x128  sharpness 0.0: EASU max 1 (483 px), RCAS max 1 (1337 px), chained max 3 (1821 px) of 16384
+gfx_fsr_tests: edges       64x64   ->  128x128  sharpness 0.2: EASU max 1 (483 px), RCAS max 1 (1330 px), chained max 2 (1679 px) of 16384
+gfx_fsr_tests: gradients   64x64   ->  128x128  sharpness 0.0: EASU max 1 (1251 px), RCAS max 1 (2385 px), chained max 5 (5262 px) of 16384
+gfx_fsr_tests: gradients   64x64   ->  128x128  sharpness 0.2: EASU max 1 (1251 px), RCAS max 1 (625 px), chained max 3 (3211 px) of 16384
+gfx_fsr_tests: noise       64x64   ->  128x128  sharpness 0.0: EASU max 1 (1433 px), RCAS max 1 (1525 px), chained max 3 (3073 px) of 16384
+gfx_fsr_tests: noise       64x64   ->  128x128  sharpness 0.2: EASU max 1 (1433 px), RCAS max 1 (1504 px), chained max 2 (2961 px) of 16384
+gfx_fsr_tests: edges       64x64   ->   96x96   sharpness 0.0: EASU max 1 (247 px), RCAS max 1 (895 px), chained max 3 (1103 px) of 9216
+gfx_fsr_tests: edges       64x64   ->   96x96   sharpness 0.2: EASU max 1 (247 px), RCAS max 1 (831 px), chained max 3 (1033 px) of 9216
+gfx_fsr_tests: gradients   64x64   ->   96x96   sharpness 0.0: EASU max 1 (622 px), RCAS max 1 (799 px), chained max 5 (2345 px) of 9216
+gfx_fsr_tests: gradients   64x64   ->   96x96   sharpness 0.2: EASU max 1 (622 px), RCAS max 1 (300 px), chained max 3 (1642 px) of 9216
+gfx_fsr_tests: noise       64x64   ->   96x96   sharpness 0.0: EASU max 1 (826 px), RCAS max 1 (879 px), chained max 3 (1709 px) of 9216
+gfx_fsr_tests: noise       64x64   ->   96x96   sharpness 0.2: EASU max 1 (826 px), RCAS max 1 (838 px), chained max 3 (1657 px) of 9216
+gfx_fsr_tests: edges     1280x720  -> 1920x1080 sharpness 0.0: EASU max 1 (59826 px), RCAS max 1 (187107 px), chained max 4 (241891 px) of 2073600
+gfx_fsr_tests: edges     1280x720  -> 1920x1080 sharpness 0.2: EASU max 1 (59826 px), RCAS max 1 (192409 px), chained max 3 (244482 px) of 2073600
+gfx_fsr_tests: gradients 1280x720  -> 1920x1080 sharpness 0.0: EASU max 1 (199038 px), RCAS max 1 (327526 px), chained max 5 (808438 px) of 2073600
+gfx_fsr_tests: gradients 1280x720  -> 1920x1080 sharpness 0.2: EASU max 1 (199038 px), RCAS max 1 (51894 px), chained max 3 (456697 px) of 2073600
+gfx_fsr_tests: noise     1280x720  -> 1920x1080 sharpness 0.0: EASU max 1 (181933 px), RCAS max 1 (195401 px), chained max 4 (383572 px) of 2073600
+gfx_fsr_tests: noise     1280x720  -> 1920x1080 sharpness 0.2: EASU max 1 (181933 px), RCAS max 1 (197357 px), chained max 3 (378091 px) of 2073600
+gfx_fsr_tests: all checks passed

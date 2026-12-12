@@ -1141,3 +1141,28 @@ ss_race at scale 2, `gfx_replay --bench --repeat 3`, 6 runs a variant: NVIDIA 10
 Radeon 886.1 -> 887.9 (within its spread, 881-906). Frames: Radeon scale 2 now the same in 3 of 3 runs (3 of 5 differed
 before); NVIDIA scales 1 and 2 and Radeon scale 1 the same as before. See
 `docs/perf/archive/2026-12-12-scaled-resolve-fill-barriers/`.
+### FSR 1 at present, opt-in (2026-12-12)
+
+Frames can be scaled to a window larger than them with AMD's FSR 1 (EASU upsampling, then RCAS sharpening; MIT,
+`layer/gfx/third_party/fsr1` vendored unchanged) instead of the linear blit. Linear stays the default. A title sets
+`GraphicsOptions::upscale = kFsr1` and `fsr_sharpness` (stops of reduction, 0 the sharpest, 0.2 by default;
+`ANY360_REXGLUE_UPSCALE`); the player sets `--any360_upscale=linear|fsr1` and `--any360_fsr_sharpness=<stops>` for every
+title; `ANY360_UPSCALE` and `ANY360_FSR_SHARPNESS` override both (`VulkanRenderer::SetUpscale`,
+`UpscaleFromEnvironment`).
+
+In `RecordFrameBlit`, when the window is larger than the frame on one axis and not smaller on the other: the frame
+through the gamma pass (a GPU frame) or copied in (a CPU frame read back from guest memory: under FSR it goes through
+`RecordFrameBlit` too, not `Presenter::Present(rgba)`), EASU into an image at the window's size, RCAS into a second one,
+then a 1:1 blit onto the swapchain image. The shaders are `src/vulkan/shaders/fsr1_{easu,rcas}.comp` over AMD's headers,
+precompiled into `src/vulkan/fsr1_shaders.h` by `tools/fsr1_shaders.py`; RCAS's reads are clamped to the image (AMD's
+sample reads outside it at the edges, undefined in Vulkan, black on NVIDIA). The push constants come from AMD's own
+`FsrEasuCon` / `FsrRcasCon` built for the CPU (`Fsr1Setup`, `src/vulkan/fsr1_setup.cpp`).
+
+Cost, 1280x720 to the window (GPU ms a frame over the linear blit, `gfx_fsr_bench`): RTX 5070 Ti +0.04 (800p), +0.07
+(1080p), +0.11 (1440p), +0.23 (4K); AMD Radeon iGPU +1.7, +3.5, +6.2, +14.0, EASU three quarters of it. Memory: two
+RGBA8 images at the window's size (15.8 MB at 1080p); CPU frames under FSR add a host-visible upload buffer a gamma
+frame (4 x 3.5 MB at 720p). Tests: `gfx_fsr_tests` (the shaders against the C++ model `tests/fsr1_reference.h` on
+edges, gradients and noise at 2x, 1.5x and 720p -> 1080p: each pass within 1 of 255, chained within 7) and
+`gfx_render_tests` (the renderer's GPU and CPU frames through FSR against the model). The study's benchmark hung on the
+Radeon: every frame of a 4K case in one 4.7 s submission, whose timestamps never arrived; it now submits frame by frame
+(docs/perf/archive/2026-12-12-fsr1).

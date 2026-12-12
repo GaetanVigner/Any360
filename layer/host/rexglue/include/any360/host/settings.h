@@ -51,6 +51,11 @@ std::string HitchTraceFolder();
 // The frame counter Any360 draws over every title's picture (any360_fps_overlay, gfx/frame_counter.h), on top of a
 // title's own GraphicsOptions::show_fps.
 bool FpsOverlay();
+// How frames are scaled to a window larger than them, for every title (any360_upscale: "linear", "fsr1", or empty for
+// the title's GraphicsOptions::upscale) and FSR 1's sharpness in stops (any360_fsr_sharpness, below 0 for the title's
+// GraphicsOptions::fsr_sharpness). ANY360_UPSCALE and ANY360_FSR_SHARPNESS override both.
+std::string UpscaleSetting();
+double FsrSharpnessSetting();
 // The function profiler's settings (any360/host/profiler.h): how long it samples (any360_profile_seconds, 0: off)
 // and how long after the graphics start it begins (any360_profile_after); its reports go to the hitch tracer's folder.
 int ProfileSeconds();
