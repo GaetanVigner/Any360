@@ -1,0 +1,17 @@
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 9 passes; timers off / on):
+  NOP (1 dword)                                           4.36    14.38   (2 dwords, 2.18 ns a dword)
+  type-0 run (4 dwords)                                   7.09    14.44   (5 dwords, 1.42 ns a dword)
+  type-0 run (16 dwords)                                  8.44    14.93   (17 dwords, 0.50 ns a dword)
+  type-0 run (64 dwords)                                 12.29    17.79   (65 dwords, 0.19 ns a dword)
+  SET_CONSTANT (4 dwords)                                 9.68    16.90   (6 dwords, 1.61 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.28    17.82   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               14.14    21.30   (66 dwords, 0.21 ns a dword)
+  LOAD_ALU_CONSTANT (16 dwords)                          12.10    19.69   (4 dwords, 3.03 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          16.09    22.84   (4 dwords, 4.02 ns a dword)
+  IM_LOAD (64 dwords, reloaded)                          18.07    25.47   (3 dwords, 6.02 ns a dword)
+  IM_LOAD (256 dwords, reloaded)                         37.04    43.64   (3 dwords, 12.35 ns a dword)
+  DRAW_INDX_2 auto (no-op renderer)                       9.18    16.13   (2 dwords, 4.59 ns a dword)
+  DRAW_INDX DMA (no-op renderer)                         11.67    19.29   (5 dwords, 2.33 ns a dword)
+  DRAW_INDX DMA (asynchronous renderer)                  55.49    56.63   (5 dwords, 11.10 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    68.33    79.59   (23 dwords, 2.97 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
