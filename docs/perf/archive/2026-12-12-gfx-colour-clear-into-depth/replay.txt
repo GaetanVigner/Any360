@@ -1,0 +1,60 @@
+﻿=== NVIDIA before before_1
+gfx_replay: 9728.2 ms in all; renderer ms: draws 7986.3 (setup 800.3 with textures 540.9 and their hashing 120.9, targets 6955.4, constants 54.7 with indices 0.0, record 170.7), submit 330.3, resolves 294.9, swaps 4.2; 30.73 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 399 texture uploads; 6897.6 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 423 EDRAM alias copies (141 depth into colour); 709 draw extents from their vertices (1.076 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1316425 (269.9 MB requested); process peak working set 901 MB, peak private 2454 MB
+exit 0
+=== NVIDIA before before_2
+gfx_replay: 2203.9 ms in all; renderer ms: draws 956.8 (setup 539.6 with textures 416.7 and their hashing 109.3, targets 199.4, constants 53.1 with indices 0.0, record 159.5), submit 271.0, resolves 241.3, swaps 1.3; 3.68 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 399 texture uploads; 155.2 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 423 EDRAM alias copies (141 depth into colour); 709 draw extents from their vertices (0.591 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1316395 (269.8 MB requested); process peak working set 862 MB, peak private 2436 MB
+exit 0
+=== NVIDIA before before_3
+gfx_replay: 2181.4 ms in all; renderer ms: draws 941.2 (setup 528.7 with textures 409.4 and their hashing 104.0, targets 184.0, constants 53.8 with indices 0.0, record 169.5), submit 277.2, resolves 240.2, swaps 1.4; 3.62 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 399 texture uploads; 138.3 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 423 EDRAM alias copies (141 depth into colour); 709 draw extents from their vertices (0.567 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1316395 (269.8 MB requested); process peak working set 862 MB, peak private 2430 MB
+exit 0
+=== NVIDIA after after_1
+gfx_replay: 2245.4 ms in all; renderer ms: draws 991.7 (setup 567.6 with textures 442.8 and their hashing 103.9, targets 202.0, constants 54.7 with indices 0.0, record 162.4), submit 270.1, resolves 248.0, swaps 1.4; 3.82 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 155.5 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (1.033 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327663 (273.3 MB requested); process peak working set 862 MB, peak private 2429 MB
+exit 0
+=== NVIDIA after after_2
+gfx_replay: 2297.3 ms in all; renderer ms: draws 1013.2 (setup 588.6 with textures 465.2 and their hashing 117.6, targets 196.1, constants 54.1 with indices 0.0, record 169.3), submit 289.8, resolves 254.8, swaps 1.3; 3.90 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 150.5 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.635 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327669 (273.3 MB requested); process peak working set 862 MB, peak private 2433 MB
+exit 0
+=== NVIDIA after after_3
+gfx_replay: 2218.8 ms in all; renderer ms: draws 976.0 (setup 556.1 with textures 436.0 and their hashing 106.1, targets 186.5, constants 55.6 with indices 0.0, record 172.8), submit 273.3, resolves 241.1, swaps 1.4; 3.76 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 142.5 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.570 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327663 (273.3 MB requested); process peak working set 862 MB, peak private 2431 MB
+exit 0
+=== Radeon before before_1
+gfx_replay: 20878.2 ms in all; renderer ms: draws 8160.7 (setup 3378.7 with textures 3240.5 and their hashing 138.8, targets 4512.9, constants 64.1 with indices 0.0, record 199.2), submit 447.8, resolves 3748.9, swaps 5.3; 31.40 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 399 texture uploads; 4162.1 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 423 EDRAM alias copies (141 depth into colour); 709 draw extents from their vertices (0.833 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1317426 (269.8 MB requested); process peak working set 1858 MB, peak private 2382 MB
+exit 0
+=== Radeon before before_2
+gfx_replay: 14287.8 ms in all; renderer ms: draws 3114.6 (setup 2758.2 with textures 2630.5 and their hashing 133.9, targets 101.5, constants 60.4 with indices 0.0, record 188.7), submit 329.1, resolves 3384.7, swaps 9.6; 11.98 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 399 texture uploads; 10.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 423 EDRAM alias copies (141 depth into colour); 709 draw extents from their vertices (0.786 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1317424 (269.8 MB requested); process peak working set 1823 MB, peak private 2354 MB
+exit 0
+=== Radeon before before_3
+gfx_replay: 14275.0 ms in all; renderer ms: draws 3105.8 (setup 2754.2 with textures 2625.6 and their hashing 130.5, targets 99.3, constants 60.8 with indices 0.0, record 185.7), submit 326.6, resolves 3406.7, swaps 9.4; 11.95 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 399 texture uploads; 10.1 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 423 EDRAM alias copies (141 depth into colour); 709 draw extents from their vertices (0.770 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1317424 (269.8 MB requested); process peak working set 1822 MB, peak private 2352 MB
+exit 0
+=== Radeon after after_1
+gfx_replay: 18362.4 ms in all; renderer ms: draws 7197.2 (setup 2764.6 with textures 2629.4 and their hashing 133.4, targets 4168.3, constants 64.1 with indices 0.0, record 194.1), submit 346.8, resolves 3479.9, swaps 8.5; 27.69 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 4031.5 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.818 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328705 (273.3 MB requested); process peak working set 1882 MB, peak private 2405 MB
+exit 0
+=== Radeon after after_2
+gfx_replay: 14203.7 ms in all; renderer ms: draws 3083.2 (setup 2724.9 with textures 2595.1 and their hashing 135.3, targets 97.7, constants 62.8 with indices 0.0, record 192.0), submit 337.8, resolves 3439.7, swaps 9.1; 11.86 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 10.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.808 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328714 (273.3 MB requested); process peak working set 1824 MB, peak private 2355 MB
+exit 0
+=== Radeon after after_3
+gfx_replay: 14332.5 ms in all; renderer ms: draws 3120.7 (setup 2755.4 with textures 2624.0 and their hashing 138.5, targets 98.2, constants 63.4 with indices 0.0, record 197.8), submit 339.4, resolves 3460.5, swaps 9.6; 12.01 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 10.4 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.792 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328716 (273.3 MB requested); process peak working set 1822 MB, peak private 2354 MB
+exit 0

@@ -1,0 +1,20 @@
+NVIDIA before half-res fill 46% 0% 93% 25% -> FAIL
+    resolve_2783.png: 640x242 rows 0-111 filled 46 %
+    resolve_2784.png: 640x242 rows -1--1 filled 0 %
+    resolve_2791.png: 640x120 rows 0-111 filled 93 %
+    resolve_2792.png: 640x120 rows 0-111 filled 25 %
+NVIDIA after  half-res fill 100% 100% 100% 100% -> PASS
+    resolve_2783.png: 640x242 rows 0-241 filled 100 %
+    resolve_2784.png: 640x242 rows 0-241 filled 100 %
+    resolve_2791.png: 640x120 rows 0-119 filled 100 %
+    resolve_2792.png: 640x120 rows 0-119 filled 100 %
+Radeon before half-res fill 46% 0% 93% 23% -> FAIL
+    resolve_2783.png: 640x242 rows 0-111 filled 46 %
+    resolve_2784.png: 640x242 rows -1--1 filled 0 %
+    resolve_2791.png: 640x120 rows 0-111 filled 93 %
+    resolve_2792.png: 640x120 rows 0-111 filled 23 %
+Radeon after  half-res fill 100% 100% 100% 100% -> PASS
+    resolve_2783.png: 640x242 rows 0-241 filled 100 %
+    resolve_2784.png: 640x242 rows 0-241 filled 100 %
+    resolve_2791.png: 640x120 rows 0-119 filled 100 %
+    resolve_2792.png: 640x120 rows 0-119 filled 100 %

@@ -44,6 +44,7 @@
 #include "any360/gfx/capture.h"
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/vulkan/renderer.h"
+#include "any360/sys/alloc_meter.h"
 
 #include <rex/graphics/pipeline/shader/spirv.h>
 
@@ -862,6 +863,19 @@ int main(int argc, char** argv) {
               (r.ns_memexport_sync_writeback - before.ns_memexport_sync_writeback) / 1e6,
               r.memexport_oversized_log_dwords * 4 / 1048576.0, r.memexport_oversized_vertices, r.memexport_oversized_stride,
               (2u << 20) * 4 / 1048576.0);
+  {  // host heap allocations of the whole run (alloc_meter.h) and the process's memory, for A/Bs
+    const auto allocs = any360::sys::ProcessAllocations();
+    double peak_mb = 0, private_mb = 0;
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS_EX pmc{};
+    if (GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pmc), sizeof(pmc))) {
+      peak_mb = pmc.PeakWorkingSetSize / 1048576.0;
+      private_mb = pmc.PeakPagefileUsage / 1048576.0;
+    }
+#endif
+    std::printf("gfx_replay: host allocations %llu (%.1f MB requested); process peak working set %.0f MB, peak private %.0f MB\n",
+                (unsigned long long)allocs.count, allocs.bytes / 1048576.0, peak_mb, private_mb);
+  }
   if (features) tracing.PrintFeatures();
   // Textures over a resolve kept on the GPU that could not copy from it, and why (they read guest memory instead).
   if (renderer.texture_cache()) {
