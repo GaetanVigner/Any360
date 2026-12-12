@@ -68,6 +68,7 @@ namespace any360::gfx::vk {
 // Kinds of GPU work, timed apart (RendererStats::ns_gpu_kind).
 enum GpuKind : uint8_t {
   kGpuOther, kGpuDraws, kGpuResolves, kGpuSampleResolves, kGpuDepthResolves, kGpuTextureCopies, kGpuWriteBacks,
+  kGpuLayerCopies,  // 2x MSAA as views: rows copied into the layers and back (CopyViews), apart from the other MSAA work
   kGpuKinds
 };
 
