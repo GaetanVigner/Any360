@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <emmintrin.h>
 #include <fstream>
 #include <mutex>
 #include <system_error>
@@ -49,6 +50,32 @@ std::string_view LowerView(std::string_view text, char (&buffer)[256], std::stri
   }
   for (size_t i = 0; i < text.size(); ++i) to[i] = char(text[i] >= 'A' && text[i] <= 'Z' ? text[i] + 32 : text[i]);
   return {to, text.size()};
+}
+
+// `n` bytes of `from` in lower case (ASCII) into `to`, 16 at a time.
+void LowerInto(const char* from, char* to, size_t n) {
+  size_t i = 0;
+  if (n >= 16) {
+    const __m128i a = _mm_set1_epi8('A'), bias = _mm_set1_epi8(char(0x80)), span = _mm_set1_epi8(char(-128 + 26)), bit = _mm_set1_epi8(0x20);
+    auto lower = [&](size_t at) {
+      const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(from + at));
+      const __m128i upper = _mm_cmplt_epi8(_mm_add_epi8(_mm_sub_epi8(v, a), bias), span);
+      _mm_storeu_si128(reinterpret_cast<__m128i*>(to + at), _mm_or_si128(v, _mm_and_si128(upper, bit)));
+    };
+    for (; i + 16 <= n; i += 16) lower(i);
+    if (i < n) lower(n - 16);
+    return;
+  }
+  for (; i < n; ++i) to[i] = char(from[i] >= 'A' && from[i] <= 'Z' ? from[i] + 32 : from[i]);
+}
+
+// A lower-case device path's key in the mount index: its length and its last eight bytes.
+uint64_t MountKey(const char* text, size_t n) {
+  uint64_t tail = 0;
+  if (n >= 8) std::memcpy(&tail, text + n - 8, 8);
+  else std::memcpy(&tail, text, n);
+  uint64_t k = (tail ^ (uint64_t(n) * 0x9E3779B97F4A7C15ull)) * 0xFF51AFD7ED558CCDull;
+  return k ^ (k >> 29);
 }
 
 // A DOS name as the links table keys it: lower case, without "\??\".
@@ -183,6 +210,7 @@ void FileSystem::Reset() {
     std::unique_lock lock(mounts_mutex_);
     mounts_.clear();
     parked_.clear();
+    IndexMounts();
   }
   {
     std::unique_lock lock(links_mutex_);
@@ -232,7 +260,7 @@ void FileSystem::AddMount(std::string_view device_path, const std::filesystem::p
     entry = std::move(*parked);
     parked_.erase(parked);
   } else {
-    entry = std::make_shared<const Mounted>(Mounted{std::string(device), host, read_only, null});
+    entry = std::make_shared<const Mounted>(Mounted{std::string(device), host, read_only, null, MountKey(device.data(), device.size())});
   }
   const std::string& name = entry->device;
   std::erase_if(mounts_, [&](const MountRef& m) { return m->device == name; });
@@ -240,6 +268,7 @@ void FileSystem::AddMount(std::string_view device_path, const std::filesystem::p
   // the last entry at least as long (the order a stable sort gave, without its buffer).
   auto at = std::find_if(mounts_.begin(), mounts_.end(), [&](const MountRef& m) { return m->device.size() < name.size(); });
   mounts_.insert(at, std::move(entry));
+  IndexMounts();
 }
 
 void FileSystem::Link(std::string_view link, std::string_view target) {
@@ -317,6 +346,7 @@ void FileSystem::Unmount(std::string_view device) {
   if (parked_.size() == kParked) parked_.erase(parked_.begin());
   parked_.push_back(std::move(*it));
   mounts_.erase(it);
+  IndexMounts();
 }
 
 void FileSystem::Unlink(std::string_view link) {
@@ -377,19 +407,36 @@ std::string FileSystem::Canonical(const std::string& guest_path) const {
   return std::string(CanonicalView(guest_path, buffer, spill));
 }
 
+void FileSystem::IndexMounts() {
+  size_t size = 16;
+  while (size < mounts_.size() * 4) size *= 2;
+  mount_slots_.assign(size, 0);
+  const size_t mask = size - 1;
+  for (size_t i = 0; i < mounts_.size(); ++i) {
+    size_t s = mounts_[i]->key & mask;
+    while (mount_slots_[s]) s = (s + 1) & mask;
+    mount_slots_[s] = uint32_t(i + 1);
+  }
+}
+
 const FileSystem::MountRef* FileSystem::FindMount(std::string_view device_path) const {
-  for (const MountRef& m : mounts_) {
-    const std::string& device = m->device;
-    const size_t n = device.size();
-    if (device_path.size() < n) continue;
-    if (device_path.size() > n && device_path[n] != '\\' && device_path[n] != '/') continue;
-    size_t i = 0;
-    while (i < n) {
-      const char c = device_path[i];
-      if (char(c >= 'A' && c <= 'Z' ? c + 32 : c) != device[i]) break;
-      ++i;
+  if (mounts_.empty()) return nullptr;
+  char buffer[512];
+  std::string spill;
+  char* lower = buffer;
+  if (device_path.size() > sizeof buffer) {
+    spill.resize(device_path.size());
+    lower = spill.data();
+  }
+  LowerInto(device_path.data(), lower, device_path.size());
+  const size_t mask = mount_slots_.size() - 1;
+  for (size_t n = device_path.size() + 1; n-- > 0;) {
+    if (n != device_path.size() && lower[n] != '\\' && lower[n] != '/') continue;
+    const uint64_t key = MountKey(lower, n);
+    for (size_t s = key & mask; mount_slots_[s]; s = (s + 1) & mask) {
+      const MountRef& m = mounts_[mount_slots_[s] - 1];
+      if (m->key == key && m->device.size() == n && std::memcmp(m->device.data(), lower, n) == 0) return &m;
     }
-    if (i == n) return &m;
   }
   return nullptr;
 }

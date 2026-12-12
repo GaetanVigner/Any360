@@ -1,0 +1,14 @@
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  XamProfileCreateEnumerator (+ NtClose) |       69.5 |       57.6       0.0    0.00 |      1.2x
+  XamProfileEnumerate (at the end)     |       68.4 |        8.9       0.0    0.00 |      7.7x
+  XamProfileFindAccount                |       66.7 |       14.3       0.0    0.00 |      4.7x
+  XamProfileGetLiveLegalLocale         |       67.7 |       19.8       0.0    0.00 |      3.4x
+  XamProfileOpen (mounted again)       |       67.7 |       15.9       0.0    0.00 |      4.3x
+  XamProfileClose (not mounted)        |       66.5 |       10.0       0.0    0.00 |      6.7x
+  XamProfileOpen + XamProfileClose (mounted, unmounted) |      133.4 |      158.2       0.1    0.00 |      0.8x
+  XamProfileCreate                     |       68.5 |        4.3       0.0    0.00 |     16.1x
+  XamProfileGetCreationStatus          |       68.0 |        4.1       0.0    0.00 |     16.7x
+  XamProfileLoadAccountInfo            |       68.0 |       12.6       0.0    0.00 |      5.4x
+  floor: an empty function through the same loop 1.40 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 820000 timed calls

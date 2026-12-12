@@ -147,6 +147,7 @@ class FileSystem {
     std::filesystem::path host;
     bool read_only;
     bool null = false;  // a raw device whose opens, reads and writes succeed and move nothing (MountNull)
+    uint64_t key = 0;   // MountKey of `device`
   };
   // A mount entry is shared, never changed once listed: an open file keeps the one it was opened on, so a Mount,
   // a remount of the same device or an Unmount while it is open leaves it valid (the list itself is reordered).
@@ -223,6 +224,9 @@ class FileSystem {
   static constexpr size_t kParked = 16;
   std::vector<MountRef> mounts_;       // longest device path first
   std::vector<MountRef> parked_;       // unmounted entries, oldest first (under mounts_mutex_)
+  // mounts_ by MountKey, open addressing: index + 1 into mounts_, 0 for an empty slot (under mounts_mutex_).
+  std::vector<uint32_t> mount_slots_;
+  void IndexMounts();
   mutable std::shared_mutex mounts_mutex_;  // the list: titles mount content on one thread while others open files
   using Links = std::map<std::string, std::string, std::less<>>;
   Links links_;  // lower-case DOS name -> device path
