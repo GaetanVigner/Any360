@@ -53,7 +53,7 @@ enum class Function : uint32_t {
   kD3dBlend, kD3dBoolConstants, kD3dIntConstants, kD3dPixelConstants, kD3dSetTexture, kD3dSetStreamSource,
   kD3dSamplerFilter, kD3dSetVertexDeclaration, kD3dSetShader, kD3dFlushCpuRange, kInflateFast, kPngFilterRow, kXMemSet, kSin, kCos, kAsin,
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kD3dViewport, kD3dQuery,
-  kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kCount
+  kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -1581,6 +1581,18 @@ struct FlushCpuRange {
   static constexpr Function kFunction = Function::kD3dFlushCpuRange;
   static bool Native(const any360::xdk::Memory&, PPCContext&) { return any360::xdk::D3dFlushCpuRange(); }
   static bool Writes(const PPCContext&, std::vector<any360::xdk::Range>&) { return true; }
+};
+// D3DVertexBuffer_Unlock (any360/xdk/d3d.h): r3 the vertex buffer. The lock count in its first word lowered (atomic);
+// on the last unlock the locked lines at +20 reset (their write-back a no-op, as FlushCpuRange). Reads no device field.
+struct VertexBufferUnlock {
+  static constexpr Function kFunction = Function::kD3dVertexBufferUnlock;
+  static constexpr bool kVoid = true;
+  static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) { return any360::xdk::D3dVertexBufferUnlock(m, ctx.r3.u32); }
+  static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
+    AddRange(w, ctx.r3.u32, 4);
+    AddRange(w, ctx.r3.u32 + 20, 4);
+    return true;
+  }
 };
 }  // namespace d3d_state
 

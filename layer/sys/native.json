@@ -77,6 +77,7 @@
   "D3DDevice_SetPixelShaderConstantB",
   "D3DDevice_SetPixelShader",
   "D3DResource_AddRef",
+  "D3DVertexBuffer_Unlock",
   "D3DDevice_SetRenderState_ViewportEnable",
   "D3DDevice_SetRenderState_DepthBias",
   "D3DDevice_SetRenderTarget",

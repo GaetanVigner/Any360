@@ -5020,9 +5020,9 @@
 <text x="170" y="555" font-size="11" fill="#8b949e">reference (recompiler)</text>
 <rect x="318" y="546" width="10" height="10" rx="2" fill="#f85149"/>
 <text x="332" y="555" font-size="11" fill="#8b949e">missing</text>
-<text x="0" y="577" font-size="16" fill="#c9d1d9" font-weight="600">XDK library functions native: 96.1% (248/258) <tspan font-size="12" font-weight="400" fill="#8b949e">· named by signature so far · one square per function</tspan></text>
+<text x="0" y="577" font-size="16" fill="#c9d1d9" font-weight="600">XDK library functions native: 96.5% (249/258) <tspan font-size="12" font-weight="400" fill="#8b949e">· named by signature so far · one square per function</tspan></text>
 <rect x="0" y="586" width="1000" height="140" fill="#0d1117"/>
-<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>D3D: 214 (95% native/ported; 204 native, 10 todo)</title>
+<a href="https://gaetanvigner.github.io/Any360/progress.html#xdk"><g class="blk"><title>D3D: 214 (96% native/ported; 205 native, 9 todo)</title>
 <rect x="0.00" y="586.00" width="22.54" height="22.83" fill="#2ea043"/>
 <rect x="23.04" y="586.00" width="22.54" height="22.83" fill="#2ea043"/>
 <rect x="46.08" y="586.00" width="22.54" height="22.83" fill="#2ea043"/>
@@ -5227,7 +5227,7 @@
 <rect x="483.85" y="702.67" width="22.54" height="22.83" fill="#2ea043"/>
 <rect x="506.89" y="702.67" width="22.54" height="22.83" fill="#2ea043"/>
 <rect x="529.93" y="702.67" width="22.54" height="22.83" fill="#2ea043"/>
-<rect x="552.97" y="702.67" width="22.54" height="22.83" fill="#f85149"/>
+<rect x="552.97" y="702.67" width="22.54" height="22.83" fill="#2ea043"/>
 <rect x="576.01" y="702.67" width="22.54" height="22.83" fill="#f85149"/>
 <rect x="599.05" y="702.67" width="22.54" height="22.83" fill="#f85149"/>
 <rect x="622.09" y="702.67" width="22.54" height="22.83" fill="#f85149"/>

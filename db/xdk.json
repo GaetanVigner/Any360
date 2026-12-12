@@ -1898,18 +1898,18 @@
   "titles": {
    "simpsons": "0x824418A0"
   },
-  "note": "not native: a register shuffle in front of D3DResource_LockCpu (sub_82441238). Any360's ResourceLock (Crackdown sub_826AC8F0) reads the current thread from r13 and merges the pending range inline; Simpsons' LockCpu calls its own functions for both (sub_82432FF0, sub_82456768) and its kick carries the port's hand patch: its own native, not a layout change"
+  "note": "not native: a register shuffle in front of D3DResource_LockCpu (sub_82441238). Any360's ResourceLock (Crackdown sub_826AC8F0) reads the current thread from r13 and merges the pending range inline; Simpsons' LockCpu calls its own functions for both (sub_82432FF0, sub_82456768) and its kick carries the port's hand patch: its own native, not a layout change. On hold: Any360's ResourceLock has to move onto the per-title D3dLayout first, which waits on D7"
  },
  {
   "name": "D3DVertexBuffer_Unlock",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x824419A0",
    "tdu": "0x82679470",
    "svr2009": "0x82252818"
   },
-  "note": "not native: a tail call into the resource unlock (sub_82441470: atomic count, cache flush of the locked lines), which has no Any360 native in any title yet"
+  "note": "D3dVertexBufferUnlock (any360/xdk/d3d.h): the resource unlock (Simpsons sub_82441470; TDU, SvR 2009 and Crackdown's sub_826ACB80 the same) with no mip tail: the lock count (bits 8-11, 256 a lock) lowered by one atomic CAS, and on the last unlock the locked lines at +20 reset; their dcbf write-back emits no code in recompiled titles"
  },
  {
   "name": "D3D_AddCallsToPrimaryBuffer",

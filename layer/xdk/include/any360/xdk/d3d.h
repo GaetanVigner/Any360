@@ -315,14 +315,16 @@ inline bool ResourceChainPlain(const Memory& m, uint32_t resource) {
   }
   return false;
 }
-// The count + delta, atomically on the big-endian word; the 32-bit count before.
-inline uint32_t AddToCount(const Memory& m, uint32_t resource, uint32_t delta) {
-  std::atomic_ref<uint32_t> word(*reinterpret_cast<uint32_t*>(m.Host(resource + 4)));
+// The big-endian word at `address` + delta, atomically (the runtime's lwarx/stwcx. loop); the word before.
+inline uint32_t AddToWord(const Memory& m, uint32_t address, uint32_t delta) {
+  std::atomic_ref<uint32_t> word(*reinterpret_cast<uint32_t*>(m.Host(address)));
   uint32_t old = word.load(std::memory_order_relaxed);
   while (!word.compare_exchange_weak(old, std::byteswap(std::byteswap(old) + delta), std::memory_order_acq_rel)) {
   }
   return std::byteswap(old);
 }
+// The reference count (+4) + delta; the 32-bit count before.
+inline uint32_t AddToCount(const Memory& m, uint32_t resource, uint32_t delta) { return AddToWord(m, resource + 4, delta); }
 inline bool HoldsParent(const Memory& m, uint32_t resource) {
   const uint32_t word = ResourceWord(m, resource);
   return (word & 0xF) == 4 && (word & 0x40000000u);
@@ -356,6 +358,27 @@ inline bool D3dResourceRelease(const Memory& m, uint32_t resource, Destroy&& des
   count = detail::ReleaseOne(m, resource, destroy, 0);
   return true;
 }
+
+// The resource unlock (Crackdown sub_826ACB80; The Simpsons Game sub_82441470, Test Drive Unlimited sub_82678F30,
+// SmackDown vs. Raw 2009 sub_82252378), the end of every resource's UnlockCpu. The lock count is bits 8-11 of the
+// resource's first word, 256 a lock, lowered atomically (other threads lock and unlock at the same time). On the last
+// unlock (the field was 1) the locked 128-byte lines are reset to none (0xFFFF0000; a range is first line << 16 | one
+// past the last): the head's at +20, then, when the call has a mip tail (r5 not 0), the tail's at +24. The runtime
+// writes their range back for the GPU (dcbf over it, sync), which recompiled code drops: nothing here, as
+// D3dFlushCpuRange. Declined (false, nothing changed): the resource not 4-byte aligned plain memory.
+inline bool D3dResourceUnlock(const Memory& m, uint32_t resource, bool tail) {
+  if ((resource & 3) || !IsPlainMemory(resource, 28)) [[unlikely]] return false;
+  if ((detail::AddToWord(m, resource, 0xFFFFFF00u) & 0xF00) != 0x100) return true;
+  constexpr uint32_t kNone = std::byteswap(0xFFFF0000u);
+  for (uint8_t* lines = m.Host(resource + 20), *end = lines + (tail ? 8 : 4); lines != end; lines += 4) {
+    if (detail::Load32(lines) != kNone) detail::Store32(lines, kNone);
+  }
+  return true;
+}
+
+// D3DVertexBuffer_Unlock (The Simpsons Game sub_824419A0, Test Drive Unlimited sub_82679470, SmackDown vs. Raw 2009
+// sub_82252818): the resource unlock with no mip tail (r5 0); its base address (+24) only reaches the write-back.
+inline bool D3dVertexBufferUnlock(const Memory& m, uint32_t buffer) { return D3dResourceUnlock(m, buffer, false); }
 
 // D3DResource_GetType (Crackdown sub_826ACDB0): the resource's type, the low 4 bits of its first word, refined for
 // textures and surfaces. A texture (3) by its dimension, bits 9-10 of its word at +48: 0 a line texture (20), 2 a

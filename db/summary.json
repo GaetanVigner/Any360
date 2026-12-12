@@ -1,5 +1,5 @@
 {
- "date": "2026-12-11",
+ "date": "2026-12-12",
  "reference": {
   "sdk": "ReXGlue",
   "version": "0.8.0"
@@ -159,8 +159,8 @@
  "xdk": {
   "total": 258,
   "any360": {
-   "native": 248,
-   "todo": 10
+   "native": 249,
+   "todo": 9
   },
   "unnamed_by_title": {
    "codbo": {},

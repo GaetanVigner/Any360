@@ -1,0 +1,8 @@
+xdk_d3d_tests: buffer append: 19617 calls compared (8369 copied, 4016 past their capacity)
+xdk_d3d_tests: resource AddRef + Release: 5.7 ns a pair (atomic), reference 1.2 ns; 0 bytes allocated
+xdk_d3d_tests: vertex buffer unlock: 20000 compared (7122 last unlocks, 7054 write-backs); a lock + unlock 3.90 ns (3.92 the last), lock + one CAS floor 3.87, reference without the atomic 0.00 (0.00); 0 bytes, 0 allocations a call
+xdk_d3d_tests: GetType 1.03 ns a call (reference 0.84), format block 0.23 ns (reference 2.01); 0 bytes, 0 allocations
+xdk_d3d_tests: texture sizes 0.08 ns a call (reference 0.08), level bytes 3.06 ns (reference 2.29), 177661 level calls compared, 22339 declined; 0 bytes, 0 allocations
+xdk_d3d_tests: 1376844 checks, 0 failing
+100% tests passed, 0 tests failed out of 1
+suite exit 0

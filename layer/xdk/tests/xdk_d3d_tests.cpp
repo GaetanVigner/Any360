@@ -498,6 +498,117 @@ void ResourceRefCounts() {
               native, model);
 }
 
+// D3DVertexBuffer_Unlock (The Simpsons Game sub_824419A0 into sub_82441470; Test Drive Unlimited and SmackDown vs.
+// Raw 2009 the same) and the resource unlock with a mip tail against their code read line by line: random buffers, the lock field (bits 8-11) at every value
+// and mostly 1 or 2, the locked lines none (0xFFFF0000) or a range, bit 21 on or off; the memory the same, and the
+// unlock's range write-back reached exactly when the native resets the lines. Then what is declined, the count under
+// 8 threads locking and unlocking at once (exact), and the time and allocations a call.
+void VertexBufferUnlocks() {
+  namespace xdk = any360::xdk;
+  namespace ref = any360::xdk::reference::unlock;
+  xdk_test::Pair p(47);
+  std::mt19937_64 rng(53);
+  const auto put = [&](uint32_t address, uint32_t value) {
+    xdk::detail::Set32(p.a.Host(address), value);
+    xdk::detail::Set32(p.b.Host(address), value);
+  };
+  uint64_t compared = 0, flushed = 0, last_unlocks = 0, tails = 0;
+  uint32_t fields_seen = 0;
+  for (int round = 0; round < 20000; ++round) {
+    const uint32_t buffer = 0x10000 + 32 * uint32_t(rng() % 2048);
+    const uint32_t field = rng() % 3 ? 1 + uint32_t(rng() % 2) : uint32_t(rng() % 16);
+    fields_seen |= 1u << field;
+    put(buffer, (uint32_t(rng()) & ~0xF00u) | field << 8);
+    const uint32_t first = uint32_t(rng() % 512), end = first + 1 + uint32_t(rng() % 512);
+    // A vertex buffer (+24 its data address, no tail) or, a third of the time, a resource unlock with a mip tail
+    // (r5 not 0), its lines at +24.
+    const bool tail = rng() % 3 == 0;
+    const uint32_t tail_first = uint32_t(rng() % 512), tail_end = tail_first + 1 + uint32_t(rng() % 512);
+    put(buffer + 20, rng() % 4 ? first << 16 | end : 0xFFFF0000u);
+    put(buffer + 24, tail ? (rng() % 4 ? tail_first << 16 | tail_end : 0xFFFF0000u) : uint32_t(rng()));
+    std::vector<std::pair<uint32_t, uint32_t>> flushes;
+    auto flush = [&](uint32_t from, uint32_t to) { flushes.push_back({from, to}); };
+    const uint32_t lines_before[2] = {xdk::detail::At32(p.a.Host(buffer + 20)), xdk::detail::At32(p.a.Host(buffer + 24))};
+    if (tail) {
+      CHECK(xdk::D3dResourceUnlock(p.a, buffer, true));
+      ref::ResourceUnlock(p.b, buffer, uint32_t(rng()) & ~3u, 0x4000 + 4 * uint32_t(rng() % 1024), flush);
+    } else {
+      CHECK(xdk::D3dVertexBufferUnlock(p.a, buffer));
+      ref::VertexBufferUnlock(p.b, buffer, flush);
+    }
+    CHECK(p.Same(buffer, buffer + 28, 0));
+    // The write-back is reached exactly where the native reset lines, with their length (a no-op on the host).
+    size_t resets = 0;
+    for (int i = 0; i < (tail ? 2 : 1); ++i) {
+      if (lines_before[i] == 0xFFFF0000u || xdk::detail::At32(p.a.Host(buffer + 20 + 4 * i)) != 0xFFFF0000u) continue;
+      CHECK(resets < flushes.size());
+      if (resets < flushes.size()) {
+        CHECK(flushes[resets].second - flushes[resets].first == ((lines_before[i] & 0xFFFF) - (lines_before[i] >> 16)) * 128);
+      }
+      ++resets;
+    }
+    CHECK(flushes.size() == resets);
+    ++compared, flushed += flushes.size(), last_unlocks += field == 1, tails += tail;
+  }
+  CHECK(compared == 20000 && flushed > 1000 && tails > 5000 && fields_seen == 0xFFFF);
+  // Declined, nothing changed: not aligned, not plain.
+  put(0x20000, 0x100), put(0x20014, 0x00010002);
+  CHECK(!xdk::D3dVertexBufferUnlock(p.a, 0x20002) && !xdk::D3dVertexBufferUnlock(p.a, 0x7FFFFFF0u));
+  CHECK(xdk::detail::At32(p.a.Host(0x20000)) == 0x100 && xdk::detail::At32(p.a.Host(0x20014)) == 0x00010002);
+  // 8 threads each locking (the lock's +256, atomically) and unlocking one buffer at once, the lines set by each lock:
+  // the field back to its value; other bits untouched.
+  put(0x30000, 0xA0000105u), put(0x30014, 0xFFFF0000u);
+  std::vector<std::thread> threads;
+  for (int t = 0; t < 8; ++t) {
+    threads.emplace_back([&] {
+      std::atomic_ref<uint32_t> word(*reinterpret_cast<uint32_t*>(p.a.Host(0x30000)));
+      for (int i = 0; i < 20000; ++i) {
+        uint32_t old = word.load(std::memory_order_relaxed);
+        while (!word.compare_exchange_weak(old, std::byteswap(std::byteswap(old) + 256u), std::memory_order_acq_rel)) {
+        }
+        xdk::D3dVertexBufferUnlock(p.a, 0x30000);
+      }
+    });
+  }
+  for (auto& t : threads) t.join();
+  CHECK(xdk::detail::At32(p.a.Host(0x30000)) == 0xA0000105u);
+  // Time a call: a buffer locked twice (the common unlock: the count lowered, nothing else) and the last unlock (the
+  // lines reset), against the reference. Bytes and allocations a call.
+  auto none = [](uint32_t, uint32_t) {};
+  const auto time = [&](auto&& call) {
+    const auto before = any360::sys::ThreadAllocations();
+    const auto start = steady_clock::now();
+    for (int i = 0; i < 1000000; ++i) call();
+    const double ns = double(std::chrono::duration_cast<std::chrono::nanoseconds>(steady_clock::now() - start).count()) / 1e6;
+    const auto spent = any360::sys::ThreadAllocations() - before;
+    CHECK(spent.count == 0 && spent.bytes == 0);
+    return ns;
+  };
+  const auto lock = [&](const xdk::Memory& m, uint32_t lines) {
+    xdk::detail::Set32(m.Host(0x30000), xdk::detail::At32(m.Host(0x30000)) + 256);
+    xdk::detail::Set32(m.Host(0x30014), lines);
+  };
+  put(0x30000, 0xA0000105u);
+  const double native_more = time([&] { lock(p.a, 0x00010002); xdk::D3dVertexBufferUnlock(p.a, 0x30000); });
+  const double model_more = time([&] { lock(p.b, 0x00010002); ref::VertexBufferUnlock(p.b, 0x30000, none); });
+  put(0x30000, 0xA0000005u);
+  const double native_last = time([&] { lock(p.a, 0x00010002); xdk::D3dVertexBufferUnlock(p.a, 0x30000); });
+  const double model_last = time([&] { lock(p.b, 0x00010002); ref::VertexBufferUnlock(p.b, 0x30000, none); });
+  // The floor: the same plain lock and one CAS on the word (the atomic the semantics need), nothing else.
+  const double floor = time([&] {
+    lock(p.a, 0x00010002);
+    std::atomic_ref<uint32_t> word(*reinterpret_cast<uint32_t*>(p.a.Host(0x30000)));
+    uint32_t old = word.load(std::memory_order_relaxed);
+    while (!word.compare_exchange_weak(old, std::byteswap(std::byteswap(old) - 256u), std::memory_order_acq_rel)) {
+    }
+  });
+  std::printf("xdk_d3d_tests: vertex buffer unlock: %llu compared (%llu last unlocks, %llu write-backs); a lock + unlock "
+              "%.2f ns (%.2f the last), lock + one CAS floor %.2f, reference without the atomic %.2f (%.2f); 0 bytes, "
+              "0 allocations a call\n",
+              (unsigned long long)compared, (unsigned long long)last_unlocks, (unsigned long long)flushed, native_more,
+              native_last, floor, model_more, model_last);
+}
+
 // D3DResource_GetType (Crackdown sub_826ACDB0) and the GPU format's block (sub_826ACFE8) against their code read line
 // by line. GetType: random resources, mostly textures and surfaces, every dimension, the array bit, a surface's parent
 // bit and its parent's dimension; r3 the same, every type it can give reached; and what it declines (read nothing).
@@ -734,6 +845,7 @@ void BufferAppend() {
 int main() {
   BufferAppend();
   ResourceRefCounts();
+  VertexBufferUnlocks();
   ResourceTypesAndBlocks();
   TextureSizes();
   Orders();

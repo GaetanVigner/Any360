@@ -1045,6 +1045,23 @@ struct ResourceRefCountCase {
   static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
 };
 
+// D3DVertexBuffer_Unlock (any360/xdk/d3d.h): a vertex buffer in the scratch, its lock field (bits 8-11 of its first
+// word) at 1 to 3 or any value, its locked lines none or a range, bit 21 on or off, its data address (+24) in the
+// scratch (the title's unlock writes back the lines' range there: dcbf, nothing in recompiled code).
+// A title registers it as State<xdk::d3d_state::VertexBufferUnlock, VertexBufferUnlocks>.
+struct VertexBufferUnlocks {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t buffer = s.scratch + 0x1000 + 32 * uint32_t(rng() % 64);
+    const uint32_t field = rng() % 4 ? 1 + uint32_t(rng() % 3) : uint32_t(rng() % 16);
+    Put32(s, buffer, (uint32_t(rng()) & ~0xF00u) | field << 8);
+    const uint32_t first = uint32_t(rng() % 32), end = first + 1 + uint32_t(rng() % 32);
+    Put32(s, buffer + 20, rng() % 4 ? first << 16 | end : 0xFFFF0000u);
+    Put32(s, buffer + 24, s.scratch + 0x4000);
+    ctx.r3.u64 = buffer;
+  }
+};
+
 // A fence (sub_826BB5C8): the cursor in the scratch, every flag shape, the value, the two words, the device's
 // counter address at random. PM4: the cursor back compared; records: through the canonical list (its length).
 template <bool kRecords>

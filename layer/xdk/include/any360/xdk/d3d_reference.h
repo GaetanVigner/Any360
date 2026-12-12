@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstdint>
+#include <utility>
 
 #include "d3d.h"
 #include "d3d_state.h"
@@ -1300,6 +1301,48 @@ inline uint64_t Release(const Memory& m, uint64_t r3, Destroy& destroy, uint32_t
   return 0;                                            // li r3,0
 }
 }  // namespace refcount
+
+// D3DVertexBuffer_Unlock (The Simpsons Game sub_824419A0) and the resource unlock it ends in (sub_82441470), as their
+// code reads; Test Drive Unlimited's (sub_82679470, sub_82678F30) are the same instructions, SmackDown vs. Raw 2009's
+// (sub_82252818, sub_82252378) the same with other registers, and Crackdown's resource unlock (sub_826ACB80) too.
+// SmackDown's rounds the base down to 128 bytes before adding the lines; only the write-back's range sees it.
+// `flush(r3, r4)` is the range write-back the unlock calls (sub_8245DA50: dcbf over [r3, r4), sync; the dcbf emit no
+// code in recompiled titles).
+namespace unlock {
+inline uint32_t lwz(const Memory& m, uint32_t ea) { return detail::At32(m.Host(ea)); }
+inline void stw(const Memory& m, uint32_t ea, uint32_t v) { detail::Set32(m.Host(ea), v); }
+// The address of a locked line range: kept as given when the resource's bit 21 is set, else the physical address's
+// view (r11 = ((r4 >> 20 & 0xFFF) + 512 & 0x1000) + (r4 & 0x1FFFFFFF) - 0x40000000).
+inline uint32_t LinesBase(uint32_t word, uint32_t address) {
+  if (word & 0x200000u) return address;                              // rlwinm. r9,r9,0,10,10; bne
+  const uint32_t high = (address >> 20) & 0xFFF;                     // rlwinm r9,r11,12,20,31
+  const uint32_t low = address & 0x1FFFFFFF;                         // clrlwi r10,r11,3
+  return (((high + 512) & 0x1000) + low) - 0x40000000u;              // addi; rlwinm 0x1000; add; subf r28
+}
+template <class Flush>
+inline void ResourceUnlock(const Memory& m, uint32_t r3, uint32_t r4, uint32_t r5, Flush& flush) {
+  const uint32_t r31 = r3, r29 = r5;                                 // mr r31,r3; mr r11,r4; mr r29,r5
+  const uint32_t r9 = lwz(m, r31);                                   // li r10,-256; lwarx r9,0,r31
+  stw(m, r31, r9 - 256);                                             // add r8,r10,r9; stwcx. r8
+  if ((r9 & 0xF00) != 256) return;                                   // rlwinm r10,r9,0,20,23; cmplwi 256; bne
+  const uint32_t r30 = 0xFFFF0000u;                                  // lis r30,-1
+  for (const auto& [field, base] : {std::pair<uint32_t, uint32_t>{20, r4}, {24, r29}}) {
+    if (field == 24 && r29 == 0) return;                             // cmplwi cr6,r29,0; beq
+    const uint32_t lines = lwz(m, r31 + field);                      // lwz r10,20(r31) / r11,24(r31)
+    if (lines == r30) continue;                                      // cmplw r10,r30; beq
+    const uint32_t word = lwz(m, r31);                               // lwz r9,0(r31)
+    const uint32_t first = lines >> 16, end = lines & 0xFFFF;        // rlwinm 16,16,31; clrlwi 16
+    stw(m, r31 + field, r30);                                        // stw r30,20(r31)
+    const uint32_t at = LinesBase(word, base);
+    flush(at + (first << 7), at + (end << 7));                       // r3 first line, r4 one past the last; bl
+  }
+}
+template <class Flush>
+inline void VertexBufferUnlock(const Memory& m, uint32_t r3, Flush& flush) {
+  const uint32_t r4 = lwz(m, r3 + 24) & 0xFFFFFFFCu;                 // lwz r11,24(r3); rlwinm r4,r11,0,0,29
+  ResourceUnlock(m, r3, r4, 0, flush);                               // li r5,0; b 0x82441470
+}
+}  // namespace unlock
 
 // D3DResource_GetType (Crackdown sub_826ACDB0) and the GPU format's block (sub_826ACFE8), as their code reads.
 namespace resource {
