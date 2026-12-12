@@ -412,10 +412,12 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
     const Frame& f = frame();
     if (!f.width || !f.height) return;
     WaitSubmitted();  // the frame's batches on the queue before the present's
-    const bool shown = f.on_gpu ? presenter_.Present([this](VkCommandBuffer cb, VkImage target, VkOffset3D a,
-                                                            VkOffset3D b) { RecordFrameBlit(cb, target, a, b); },
-                                                     f.width, f.height)
-                                : presenter_.Present(f.pixels.data(), f.width, f.height);
+    // GPU frames, and CPU frames under FSR, through the renderer's blit; other CPU frames through the presenter's.
+    const bool shown = f.on_gpu || upscale() == Upscale::kFsr1
+                           ? presenter_.Present([this](VkCommandBuffer cb, VkImage target, VkOffset3D a,
+                                                       VkOffset3D b) { RecordFrameBlit(cb, target, a, b); },
+                                                f.width, f.height)
+                           : presenter_.Present(f.pixels.data(), f.width, f.height);
     if (!shown) {  // out of date: the next frame goes to a new swapchain
       PresentFailed("present");
       Resize();
@@ -1444,6 +1446,24 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   binding->renderer->SetMsaa(options.msaa_samples);
   binding->renderer->SetGuestMsaaOneSample(options.guest_msaa_one_sample);
   binding->renderer->SetOcclusionCounts(options.occlusion_counts);
+  {
+    using Upscale = gfx::vk::VulkanRenderer::Upscale;
+    Upscale upscale = options.upscale == GraphicsOptions::Upscale::kFsr1 ? Upscale::kFsr1 : Upscale::kLinear;
+    float sharpness = options.fsr_sharpness;
+    if (const std::string mode = UpscaleSetting(); mode == "fsr1" || mode == "linear") {
+      upscale = mode == "fsr1" ? Upscale::kFsr1 : Upscale::kLinear;
+    } else if (!mode.empty() && options.log) {
+      options.log("Any360: any360_upscale=" + mode + " is neither linear nor fsr1: left as the title sets it");
+    }
+    if (const double stops = FsrSharpnessSetting(); stops >= 0.0) sharpness = float(stops);
+    gfx::vk::VulkanRenderer::UpscaleFromEnvironment(upscale, sharpness);
+    binding->renderer->SetUpscale(upscale, sharpness);
+    if (options.log && upscale == Upscale::kFsr1) {
+      char text[96];
+      std::snprintf(text, sizeof text, "Any360: frames scaled to the window with FSR 1 (sharpness %.2f stops)", sharpness);
+      options.log(text);
+    }
+  }
   if (!binding->renderer->Initialize() || !binding->renderer->Resize()) {
     error = "renderer: " + binding->renderer->last_error();
     binding->renderer.reset();

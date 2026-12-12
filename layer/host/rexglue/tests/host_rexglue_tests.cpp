@@ -18,8 +18,8 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
-#include <cstdio>
 #include <cstdlib>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <mutex>
@@ -97,6 +97,8 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   options.gpu = g_gpu;
   options.width = 320, options.height = 180;
   options.vblank_hz = 200.0;
+  options.upscale = GraphicsOptions::Upscale::kFsr1;
+  options.fsr_sharpness = 0.5f;
   // Tool mode has no display window: the binding renders and says it presents nowhere.
   options.log = [](const std::string& line) {
     std::lock_guard lock(g_log_mutex);
@@ -114,6 +116,12 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   {
     std::lock_guard lock(g_log_mutex);
     CHECK(g_log.find("no display window; frames are rendered, not presented") != std::string::npos);
+    // The upscale option reaches the renderer (unless ANY360_UPSCALE overrides it).
+    const char* upscale_env = std::getenv("ANY360_UPSCALE");
+    if (!upscale_env || !*upscale_env) {
+      CHECK(g_log.find("frames scaled to the window with FSR 1 (sharpness") != std::string::npos);
+      if (!std::getenv("ANY360_FSR_SHARPNESS")) CHECK(g_log.find("FSR 1 (sharpness 0.50 stops)") != std::string::npos);
+    }
   }
 
   // The title's side: a 64 KB ring and the write-back word in physical memory, the callback, then an INTERRUPT

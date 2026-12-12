@@ -26,6 +26,7 @@
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/vulkan/renderer.h"
 #include "any360/sys/alloc_meter.h"
+#include "fsr1_reference.h"
 #include "ucode_encode.h"
 
 // After Any360's headers: windows.h's macros (Yield) would rename their functions.
@@ -2900,48 +2901,66 @@ int main(int argc, char** argv) {
       }
       renderer.GammaRamp(table, nullptr);
     }
-    // The window path with FSR 1 (EASU then RCAS, sharpest) into a window 2x and 1.5x the frame: inside each
-    // quadrant, away from its edges by the kernels' reach, every pixel is the quadrant's colour (within 2 of 255 a
-    // channel: EASU's approximate reciprocals); at the edges FSR's pixels are nearer a pure colour than the linear
-    // blit's (sharper). A window the frame's size is not upscaled.
-    {
+    // The window path (RecordFrameBlit) into an out x out RGBA8 target, read back.
+    const auto present_window = [&](uint32_t out, std::vector<uint32_t>& pixels) {
       const auto& f = device.fn();
-      const auto present = [&](uint32_t out, std::vector<uint32_t>& pixels) {
-        vk::Image target;
-        vk::Buffer readback;
-        bool ok = vk::CreateImage2D(device, out, out, VK_FORMAT_R8G8B8A8_UNORM,
-                                    VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT,
-                                    target) &&
-                  vk::CreateBuffer(device, out * out * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback);
-        auto barrier = [&](VkCommandBuffer cb, VkImageLayout from, VkImageLayout to) {
-          VkImageMemoryBarrier2 b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
-          b.srcStageMask = b.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
-          b.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
-          b.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
-          b.oldLayout = from;
-          b.newLayout = to;
-          b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-          b.image = target.image;
-          b.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-          VkDependencyInfo dep{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
-          dep.imageMemoryBarrierCount = 1;
-          dep.pImageMemoryBarriers = &b;
-          f.vkCmdPipelineBarrier2(cb, &dep);
-        };
-        ok = ok && device.Submit([&](VkCommandBuffer cb) {
-          barrier(cb, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-          renderer.RecordFrameBlit(cb, target.image, {0, 0, 0}, {int32_t(out), int32_t(out), 1});
-          barrier(cb, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-          VkBufferImageCopy region{};
-          region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-          region.imageExtent = {out, out, 1};
-          f.vkCmdCopyImageToBuffer(cb, target.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
-        });
-        if (ok) pixels.assign(static_cast<const uint32_t*>(readback.mapped), static_cast<const uint32_t*>(readback.mapped) + out * out);
-        vk::DestroyImage(device, target);
-        vk::DestroyBuffer(device, readback);
-        return ok;
+      vk::Image target;
+      vk::Buffer readback;
+      bool ok = vk::CreateImage2D(device, out, out, VK_FORMAT_R8G8B8A8_UNORM,
+                                  VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT,
+                                  target) &&
+                vk::CreateBuffer(device, out * out * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback);
+      auto barrier = [&](VkCommandBuffer cb, VkImageLayout from, VkImageLayout to) {
+        VkImageMemoryBarrier2 b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+        b.srcStageMask = b.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+        b.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+        b.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+        b.oldLayout = from;
+        b.newLayout = to;
+        b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        b.image = target.image;
+        b.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+        VkDependencyInfo dep{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+        dep.imageMemoryBarrierCount = 1;
+        dep.pImageMemoryBarriers = &b;
+        f.vkCmdPipelineBarrier2(cb, &dep);
       };
+      ok = ok && device.Submit([&](VkCommandBuffer cb) {
+        barrier(cb, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+        renderer.RecordFrameBlit(cb, target.image, {0, 0, 0}, {int32_t(out), int32_t(out), 1});
+        barrier(cb, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+        VkBufferImageCopy region{};
+        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        region.imageExtent = {out, out, 1};
+        f.vkCmdCopyImageToBuffer(cb, target.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
+      });
+      if (ok) pixels.assign(static_cast<const uint32_t*>(readback.mapped), static_cast<const uint32_t*>(readback.mapped) + out * out);
+      vk::DestroyImage(device, target);
+      vk::DestroyBuffer(device, readback);
+      return ok;
+    };
+    // The largest channel difference between `got` (the window path into out x out under FSR 1) and the C++ model of
+    // FSR 1 (fsr1_reference.h) run on the frame as ReadFrame gives it; -1 when either is missing.
+    const auto fsr_against_model = [&](uint32_t out, float sharpness, const std::vector<uint32_t>& got) {
+      std::vector<uint32_t> frame, easu, expected;
+      if (!renderer.ReadFrame(frame) || frame.size() != size_t(kSize) * kSize || got.size() != size_t(out) * out) return -1;
+      const vk::Fsr1Constants c = vk::Fsr1Setup(kSize, kSize, kSize, kSize, out, out, sharpness);
+      fsr1_reference::Upscale(frame.data(), kSize, kSize, out, out, c.easu, c.rcas[0], easu, expected);
+      int worst = 0;
+      for (size_t i = 0; i < got.size(); ++i) {
+        for (uint32_t shift = 0; shift < 24; shift += 8) {
+          worst = std::max(worst, std::abs(int((got[i] >> shift) & 0xFF) - int((expected[i] >> shift) & 0xFF)));
+        }
+      }
+      return worst;
+    };
+    // Of 255 a channel, the model against both passes chained (as gfx_fsr_tests).
+    constexpr int kFsrTolerance = 7;
+    // The window path with FSR 1 (EASU then RCAS, sharpest) into a window 2x and 1.5x the frame: within kFsrTolerance
+    // of the model; inside each quadrant, away from its edges by the kernels' reach, every pixel is the quadrant's
+    // colour (within 2 of 255 a channel: EASU's approximate reciprocals); at the edges FSR's pixels are nearer a pure
+    // colour than the linear blit's (sharper). A window the frame's size is not upscaled.
+    {
       const auto near = [](uint32_t a, uint32_t b) {
         for (uint32_t shift = 0; shift < 24; shift += 8) {
           if (std::abs(int((a >> shift) & 0xFF) - int((b >> shift) & 0xFF)) > 2) return false;
@@ -2951,9 +2970,13 @@ int main(int argc, char** argv) {
       for (const uint32_t out : {kSize * 2, kSize * 3 / 2}) {
         std::vector<uint32_t> linear, fsr;
         renderer.SetUpscale(vk::VulkanRenderer::Upscale::kLinear);
-        CHECK(present(out, linear));
+        CHECK(present_window(out, linear));
         renderer.SetUpscale(vk::VulkanRenderer::Upscale::kFsr1, 0.0f);
-        CHECK(present(out, fsr));
+        CHECK(present_window(out, fsr));
+        const int model_diff = fsr_against_model(out, 0.0f, fsr);
+        std::printf("gfx_render_tests: FSR 1 window path, GPU frame %ux%u -> %ux%u: at most %d of 255 from the model\n", kSize,
+                    kSize, out, out, model_diff);
+        CHECK(model_diff >= 0 && model_diff <= kFsrTolerance);
         const auto off_pure = [&](uint32_t pixel) {
           int best = 1 << 30;
           for (uint32_t c : quadrant) {
@@ -2992,7 +3015,7 @@ int main(int argc, char** argv) {
         CHECK(fsr.size() == size_t(out) * out && inside > 0 && inside_wrong == 0 && blur_fsr < blur_linear);
       }
       std::vector<uint32_t> same_size;
-      CHECK(present(kSize, same_size) && same_size.size() == size_t(kSize) * kSize &&
+      CHECK(present_window(kSize, same_size) && same_size.size() == size_t(kSize) * kSize &&
             (same_size[0] & 0xFFFFFF) == (quadrant[0] & 0xFFFFFF));
       renderer.SetUpscale(vk::VulkanRenderer::Upscale::kLinear);
     }
@@ -3012,6 +3035,22 @@ int main(int argc, char** argv) {
     }
     std::printf("gfx_render_tests: swap: swizzled front buffer read on the CPU, %u pixels wrong\n", swizzled_wrong);
     CHECK(swizzled_wrong == 0);
+    // The CPU frame through the window path: copied 1:1 into a window its size, and through FSR 1 (default
+    // sharpness) into one 2x its size within kFsrTolerance of the model.
+    {
+      std::vector<uint32_t> same_size, fsr;
+      renderer.SetUpscale(vk::VulkanRenderer::Upscale::kLinear);
+      CHECK(present_window(kSize, same_size));
+      uint32_t copy_wrong = same_size.size() == frame_pixels.size() ? 0 : kSize * kSize;
+      for (size_t i = 0; i < same_size.size() && !copy_wrong; ++i) copy_wrong += (same_size[i] & 0xFFFFFF) != (frame_pixels[i] & 0xFFFFFF);
+      renderer.SetUpscale(vk::VulkanRenderer::Upscale::kFsr1);
+      CHECK(present_window(kSize * 2, fsr));
+      const int model_diff = fsr_against_model(kSize * 2, renderer.fsr_sharpness(), fsr);
+      std::printf("gfx_render_tests: CPU frame through the window path: %u pixels wrong 1:1; FSR 1 %ux%u -> %ux%u at most %d of 255 "
+                  "from the model\n", copy_wrong, kSize, kSize, kSize * 2, kSize * 2, model_diff);
+      CHECK(copy_wrong == 0 && model_diff >= 0 && model_diff <= kFsrTolerance);
+      renderer.SetUpscale(vk::VulkanRenderer::Upscale::kLinear);
+    }
     s.Shader(0, t::BuildFetchPositionShader());
   }
 
