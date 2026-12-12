@@ -346,10 +346,10 @@ uint32_t FileSystem::DeleteSymbolicLink(Guest g, uint32_t link) {
 
 // A guest path with links expanded and "\??\" removed: "\device\cdrom0\media\a.bin" (case kept for the components).
 std::string_view FileSystem::CanonicalView(std::string_view path, char (&buffer)[512], std::string& spill) const {
-  if (path.substr(0, 4) == "\\??\\") path.remove_prefix(4);
-  const size_t colon = path.find(':');
-  const size_t slash = path.find_first_of("\\/");
-  if (colon == std::string_view::npos || (slash != std::string_view::npos && slash < colon)) return path;
+  if (path.size() >= 4 && path[0] == '\\' && path[1] == '?' && path[2] == '?' && path[3] == '\\') path.remove_prefix(4);
+  size_t colon = 0;
+  while (colon < path.size() && path[colon] != ':' && path[colon] != '\\' && path[colon] != '/') ++colon;
+  if (colon == path.size() || path[colon] != ':') return path;
   char key_buffer[256];
   std::string key_spill;
   const std::string_view link = LowerView(path.substr(0, colon + 1), key_buffer, key_spill);

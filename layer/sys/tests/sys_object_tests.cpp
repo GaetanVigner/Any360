@@ -280,7 +280,23 @@ void MountLookups() {
   const std::vector<std::string> separators = {"", "\\", "/", "\\\\", "/\\"};
   const std::vector<std::string> rests = {"", "a.bin", "Media\\x", "media/y", std::string(300, 'n'), std::string(700, 'm') + "\\z"};
   int checks = 0, known = 0, resolved = 0;
+  std::vector<bool> mounted(devices.size(), true);
+  auto sorted = [&] {
+    mounts.clear();
+    for (size_t i = 0; i < devices.size(); ++i)
+      if (mounted[i]) mounts.emplace_back(lower(devices[i]), root / std::to_string(i));
+    std::stable_sort(mounts.begin(), mounts.end(), [](const auto& a, const auto& b) { return a.first.size() > b.first.size(); });
+  };
+  int toggles = 0;
   for (int round = 0; round < 40000; ++round) {
+    if (round % 97 == 96) {
+      const size_t i = pick(devices.size());
+      if (mounted[i]) Files().Unmount(mixed(devices[i]));
+      else Files().Mount(mixed(devices[i]), root / std::to_string(i), true);
+      mounted[i] = !mounted[i];
+      sorted();
+      ++toggles;
+    }
     std::string head;
     const size_t kind = pick(3);
     if (kind == 0) head = mixed(links[pick(links.size())].first);
@@ -304,8 +320,39 @@ void MountLookups() {
     ++resolved;
     CHECK(Files().Resolve(path) == (name.empty() ? *host : *host / name));
   }
+  for (size_t i = 0; i < devices.size(); ++i)
+    if (!mounted[i]) Files().Mount(devices[i], root / std::to_string(i), true);
   CHECK(!Files().Knows("") && !Files().Knows("\\??\\") && !Files().Knows("\\Device\\Cdrom0x\\a") && Files().Knows("\\DEVICE\\CDROM0"));
-  std::printf("sys_object_tests: mount lookups: %d paths, %d on a mount, %d resolved against the model\n", checks, known, resolved);
+  std::printf("sys_object_tests: mount lookups: %d paths, %d on a mount, %d resolved against the model, %d mounts and unmounts\n", checks,
+              known, resolved, toggles);
+  // Readers on devices that stay mounted (and on names never mounted) while a writer mounts, unmounts, links and
+  // unlinks others: every answer stays right.
+  {
+    std::atomic<bool> stop{false};
+    std::atomic<int> wrong{0}, reads{0};
+    std::vector<std::thread> readers;
+    for (int t = 0; t < 3; ++t) {
+      readers.emplace_back([&, t] {
+        while (!stop.load(std::memory_order_relaxed)) {
+          if (!Files().Knows(t & 1 ? "game:\\a.bin" : "\\Device\\Harddisk0\\Partition1\\x")) wrong.fetch_add(1);
+          if (Files().Knows("\\Device\\Cdrom01\\a") || Files().Knows("nowhere:\\a")) wrong.fetch_add(1);
+          if (Files().Resolve("c0:\\a.bin") != root / "3" / "a.bin") wrong.fetch_add(1);
+          reads.fetch_add(1, std::memory_order_relaxed);
+        }
+      });
+    }
+    for (int i = 0; i < 4000 || (reads.load(std::memory_order_relaxed) < 30000 && i < 4000000); ++i) {
+      const std::string device = "\\Device\\Busy\\" + std::to_string(i % 37);
+      Files().Mount(device, root / "1", false);
+      Files().Link("busy" + std::to_string(i % 11) + ":", device);
+      if (i % 3) Files().Unmount(device);
+      if (i % 5) Files().Unlink("busy" + std::to_string(i % 11) + ":");
+    }
+    stop.store(true);
+    for (std::thread& r : readers) r.join();
+    CHECK(wrong.load() == 0);
+    std::printf("sys_object_tests: mount lookups under a writer: %d reads, %d wrong\n", reads.load(), wrong.load());
+  }
   Files().Reset();
   fs::remove_all(root, ec);
 }

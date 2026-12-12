@@ -17,7 +17,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <atomic>
 #include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <vector>
 
@@ -559,6 +564,66 @@ int main(int argc, char** argv) {
              host_stat);
     // The path alone through the link and the mount list (no host file): what the locks around them cost.
     PrintRow("Files Knows (link + 17 mounts)", 0, Time(200000, [&] { g_sink = g_sink + Files().Knows("game:\\data.bin"); }), Measure{});
+    // ANY360_BENCH_PARTS: the lookup taken apart, for finding where its time goes (rows kept out of the archives).
+    if (std::getenv("ANY360_BENCH_PARTS")) {
+      const std::string linked = "game:\\data.bin", device = "\\Device\\Cdrom0\\data.bin", unknown = "zz:\\data.bin";
+      PrintRow("Files Knows part: link + 17 mounts, string made once", 0, Time(200000, [&] { g_sink = g_sink + Files().Knows(linked); }), Measure{});
+      PrintRow("Files Knows part: device path, 17 mounts", 0, Time(200000, [&] { g_sink = g_sink + Files().Knows(device); }), Measure{});
+      PrintRow("Files Knows part: unknown link", 0, Time(200000, [&] { g_sink = g_sink + Files().Knows(unknown); }), Measure{});
+    }
+    if (std::getenv("ANY360_BENCH_PARTS")) {
+      // The same work on plain tables: the link lowered and found, the device path built, the 17 device prefixes
+      // compared folding case, longest first; then with the two shared lock pairs around them, and the costs a
+      // lock-free reader would pay instead.
+      std::map<std::string, std::string, std::less<>> links{{"game:", "\\Device\\Cdrom0"}};
+      std::vector<std::string> devices;
+      for (int i = 10; i < 16; ++i) devices.push_back("\\device\\content\\" + std::to_string(i));
+      for (int i = 0; i < 10; ++i) devices.push_back("\\device\\content\\" + std::to_string(i));
+      devices.push_back("\\device\\cdrom0");
+      std::shared_mutex a, b;
+      auto plain = [&](bool locked) {
+        const std::string_view path = "game:\\data.bin";
+        const size_t colon = path.find(':');
+        char key[256], canonical[512];
+        for (size_t i = 0; i <= colon; ++i) key[i] = char(path[i] >= 'A' && path[i] <= 'Z' ? path[i] + 32 : path[i]);
+        std::string_view rest = path.substr(colon + 1);
+        while (!rest.empty() && (rest[0] == '\\' || rest[0] == '/')) rest.remove_prefix(1);
+        size_t size = 0;
+        {
+          std::shared_lock<std::shared_mutex> lock(a, std::defer_lock);
+          if (locked) lock.lock();
+          const auto it = links.find(std::string_view(key, colon + 1));
+          if (it == links.end()) return false;
+          std::memcpy(canonical, it->second.data(), it->second.size());
+          canonical[it->second.size()] = '\\';
+          std::memcpy(canonical + it->second.size() + 1, rest.data(), rest.size());
+          size = it->second.size() + 1 + rest.size();
+        }
+        std::shared_lock<std::shared_mutex> lock(b, std::defer_lock);
+        if (locked) lock.lock();
+        for (const std::string& device : devices) {
+          const size_t n = device.size();
+          if (size < n || (size > n && canonical[n] != '\\' && canonical[n] != '/')) continue;
+          size_t i = 0;
+          while (i < n && char(canonical[i] >= 'A' && canonical[i] <= 'Z' ? canonical[i] + 32 : canonical[i]) == device[i]) ++i;
+          if (i == n) return true;
+        }
+        return false;
+      };
+      PrintRow("Files Knows bound: the same lookups, no locks", 0, Time(200000, [&] { g_sink = g_sink + plain(false); }), Measure{});
+      PrintRow("Files Knows bound: the same lookups, two shared lock pairs", 0, Time(200000, [&] { g_sink = g_sink + plain(true); }), Measure{});
+      PrintRow("Files Knows bound: one shared lock pair", 0, Time(200000, [&] {
+                 std::shared_lock lock(a);
+                 g_sink = g_sink + 1;
+               }),
+               Measure{});
+      static std::atomic<uint64_t> generation{1};
+      static thread_local uint64_t seen = 1;
+      PrintRow("Files Knows bound: thread-local generation check", 0, Time(200000, [&] { g_sink = g_sink + (seen == generation.load(std::memory_order_acquire)); }),
+               Measure{});
+      std::atomic<std::shared_ptr<const std::vector<std::string>>> published(std::make_shared<const std::vector<std::string>>(devices));
+      PrintRow("Files Knows bound: atomic shared_ptr load and release", 0, Time(200000, [&] { g_sink = g_sink + published.load()->size(); }), Measure{});
+    }
     Files().Reset();
     fs::remove_all(root, ec);
   }
