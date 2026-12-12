@@ -93,6 +93,31 @@ Not in Draw's hands: texture-view misses cost what the texture cache's `View()` 
 on first use); in-game the texture sets are built by the recording threads (`RecordJob`, row #2), so the inline
 set path (350-740 ns a miss) is only the one-processor fallback.
 
+## Full bench: main against this change
+
+Any360 bench at `--scale 2` (1440p), uncapped, 600 frames, city v1, gpu v2 and exports v2. Main is a419690f and the
+change is a7cb5a9b, built from the same tree with the change's diff reversed. Runs alternate main, change, 5 times on
+each lane under `-Lane AB`. NVIDIA is lane A (cores 8-11); the Radeon iGPU is lane B (small profile, 0x5000). Each
+value is the median of 5 runs. The PM4 hash is the same on both sides in every scene, and the image checks show 0
+failing on both sides. The raw JSON is in `full-bench/`, and every metric is in `full-bench/summary.md`.
+
+| Lane, scene | avg FPS | median ms | 10% low | 1% low | CPU % | GPU % | MB | renderer draws ms |
+|---|---|---|---|---|---|---|---|---|
+| NVIDIA city | 669.1 -> 695.1 (+3.9%) | 1.47 -> 1.42 | 620.3 -> 655.3 (+5.6%) | 533.0 -> 568.0 (+6.6%) | 335 -> 326 | 14.5 -> 14.8 | 1065 -> 1066 | 1.316 -> 1.274 (-3.1%) |
+| NVIDIA gpu | 440.7 -> 464.5 (+5.4%) | 2.26 -> 2.14 | 427.2 -> 444.8 (+4.1%) | 379.1 -> 390.2 (+2.9%) | 372 -> 365 | 20.3 -> 21.3 | 1158 -> 1158 | 1.948 -> 1.858 (-4.6%) |
+| NVIDIA exports | 160.9 -> 164.4 (+2.1%) | 6.16 -> 6.05 | 151.8 -> 156.2 (+2.9%) | 140.7 -> 146.1 (+3.8%) | 208 -> 199 | 38.6 -> 39.3 | 1125 -> 1126 | 2.353 -> 2.297 (-2.4%) |
+| Radeon city | 181.5 -> 181.5 (0%) | 5.48 -> 5.47 | 173.2 -> 173.3 (+0.1%) | 165.8 -> 168.7 (+1.7%) | 130 -> 134 | 99.95 -> 99.95 | 1006 -> 1006 | 0.968 -> 0.926 (-4.4%) |
+| Radeon gpu | 182.2 -> 182.4 (+0.1%) | 5.46 -> 5.45 | 163.4 -> 165.2 (+1.1%) | 133.8 -> 129.3 (-3.4%) | 188 -> 189 | 99.0 -> 99.2 | 1096 -> 1097 | 1.523 -> 1.446 (-5.1%) |
+| Radeon exports | 92.9 -> 94.5 (+1.7%) | 10.56 -> 10.28 | 84.4 -> 85.7 (+1.6%) | 73.4 -> 74.6 (+1.6%) | 129 -> 128 | 75.3 -> 75.6 | 1243 -> 1245 | 1.544 -> 1.439 (-6.8%) |
+
+- Renderer draw time is down 2.4-6.8% in every scene on both GPUs. On NVIDIA, where the CPU limits, that shows
+  as +2.1 to +5.4% average FPS and +2.9 to +6.6% on the 1% lows. The Radeon iGPU is GPU-bound in city and gpu
+  (99% GPU), so its frame rate doesn't move there; exports gains 1.7%. The Radeon gpu 1% low (-3.4%) is a single
+  frame in 100 on a GPU at 99%, and its 10% low goes the other way.
+- Memory is unchanged (within 2 MB).
+- Builds of other sessions ran during both lanes; the lows lock suspends them, and the runs alternate, so both
+  sides saw the same load.
+
 ## Checks
 
 - Same image: replays of CoD, The Simpsons, TDU and Split/Second give the same swap images, frame for frame,
