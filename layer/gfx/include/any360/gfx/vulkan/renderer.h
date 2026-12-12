@@ -44,6 +44,7 @@
 #include <condition_variable>
 #include <atomic>
 #include <cstdint>
+#include <cstddef>
 #include <cstring>
 #include <map>
 #include <set>
@@ -1097,7 +1098,10 @@ class VulkanRenderer : public gfx::Renderer {
   std::vector<uint16_t> index_scratch_;
   // A draw as prepared here, recorded by RecordJob: what it binds, its dynamic state, its indices (converted into the
   // batch's ring at `index_dst`, reserved here).
+  // Made with nothing set (no zeroing): a draw zeroes the fields before `views` and fills in its bindings, and
+  // hands the job to a recording task with Queue: the head and the bindings it holds, not all 768 bytes.
   struct DrawJob {
+    DrawJob() {}
     VkPipeline pipeline;
     VkPipelineLayout layout;
     VkDescriptorSet sets[4];
@@ -1124,8 +1128,16 @@ class VulkanRenderer : public gfx::Renderer {
     static constexpr uint32_t kMaxBindings = 16;
     VkDescriptorSetLayout texture_layouts[2];
     uint8_t view_count[2], sampler_count[2];
-    VkImageView views[2][kMaxBindings];
-    VkSampler samplers[2][kMaxBindings];
+    VkImageView views[2][kMaxBindings];  // by stage, view_count of them set
+    VkSampler samplers[2][kMaxBindings];  // by stage, sampler_count of them set
+    void Clear() { std::memset(this, 0, offsetof(DrawJob, views)); }
+    void CopyTo(DrawJob& to) const {
+      std::memcpy(&to, this, offsetof(DrawJob, views));
+      for (uint32_t stage = 0; stage < 2; ++stage) {
+        std::copy_n(views[stage], view_count[stage], to.views[stage]);
+        std::copy_n(samplers[stage], sampler_count[stage], to.samplers[stage]);
+      }
+    }
   };
   void RecordJob(VkCommandBuffer cb, const DrawJob& job, RecordedState& rs, std::vector<uint16_t>& scratch) const;
   // Closes the host occlusion query a command buffer's last draws left open, if any.

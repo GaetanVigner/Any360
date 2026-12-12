@@ -1,0 +1,252 @@
+diff --git a/layer/gfx/include/any360/gfx/async_renderer.h b/layer/gfx/include/any360/gfx/async_renderer.h
+index af3b5009..24b8e3e6 100644
+--- a/layer/gfx/include/any360/gfx/async_renderer.h
++++ b/layer/gfx/include/any360/gfx/async_renderer.h
+@@ -83,6 +83,8 @@ class AsyncRenderer : public Renderer {
+   std::condition_variable work_, room_;
+   std::thread worker_;
+   std::vector<uint32_t> shadow_;  // the worker's register file
++  uint64_t writes_ = 0;                 // the register writes applied to shadow_, counted (DrawCall::writes)
++  std::vector<uint64_t> block_writes_;  // by block of shadow_: the write count at its last write (DrawCall::block_writes)
+   std::unordered_map<uint64_t, std::unique_ptr<Shader>, WordHash> shaders_;  // by type and hash (the producer's)
+ };
+ 
+diff --git a/layer/gfx/include/any360/gfx/command_processor.h b/layer/gfx/include/any360/gfx/command_processor.h
+index d43948eb..61871a7d 100644
+--- a/layer/gfx/include/any360/gfx/command_processor.h
++++ b/layer/gfx/include/any360/gfx/command_processor.h
+@@ -59,6 +59,12 @@ struct DrawCall {
+   const Shader* vertex_shader = nullptr;
+   const Shader* pixel_shader = nullptr;
+   const uint32_t* registers = nullptr;  // the register file at the draw (reg::kRegisterCount dwords)
++  // When the register file's writes are counted (the asynchronous renderer's): block_writes[b] is the count at the
++  // last write of block b (CommandProcessor::kBlockRegisters registers from b * kBlockRegisters), `writes` the count
++  // at this draw. A block whose count is at or below a count seen at an earlier draw has not changed since. Null:
++  // not counted (the renderer compares what it uses).
++  const uint64_t* block_writes = nullptr;
++  uint64_t writes = 0;
+ };
+ 
+ class Renderer {
+diff --git a/layer/gfx/include/any360/gfx/vulkan/renderer.h b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+index 8e23036f..626f3273 100644
+--- a/layer/gfx/include/any360/gfx/vulkan/renderer.h
++++ b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+@@ -1037,6 +1037,11 @@ class VulkanRenderer : public gfx::Renderer {
+     std::vector<uint8_t> bytes;
+     uint32_t offset = 0;
+     bool valid = false;
++    // Put straight from registers (the bool/loop and fetch constants) at a draw whose register writes are counted:
++    // whose counts (DrawCall::block_writes, one register file's) and the count then (DrawCall::writes). A block of its
++    // registers written at or before that count still holds the bytes kept here: not compared again.
++    const uint64_t* counts = nullptr;
++    uint64_t writes = 0;
+   };
+   std::array<LastConstants, 8> last_constants_;  // by constant buffer (fewer than 8)
+   std::vector<uint8_t> float_scratch_;  // a stage's float constants packed, before they are compared
+diff --git a/layer/gfx/src/async_renderer.cpp b/layer/gfx/src/async_renderer.cpp
+index 49da11cf..4f3fb1f7 100644
+--- a/layer/gfx/src/async_renderer.cpp
++++ b/layer/gfx/src/async_renderer.cpp
+@@ -1,5 +1,7 @@
+ #include "any360/gfx/async_renderer.h"
+ 
++#include <algorithm>
++#include <atomic>
+ #include <bit>
+ #include <chrono>
+ #include <cstring>
+@@ -9,6 +11,13 @@ namespace any360::gfx {
+ namespace {
+ constexpr uint32_t kBlockWords = CommandProcessor::kBlockRegisters;
+ constexpr uint32_t kBlocks = CommandProcessor::kDirtyWords * 64;
++// Each renderer's write counts start above every count an earlier one made (2^40 apart: a renderer makes fewer
++// writes than that), its blocks counted as written then: a renderer that kept constants from an earlier one's counts
++// (its counts at the same address) compares them again.
++uint64_t NextWritesBase() {
++  static std::atomic<uint64_t> next{1};
++  return next.fetch_add(uint64_t(1) << 40, std::memory_order_relaxed);
++}
+ constexpr uint32_t Align8(uint32_t bytes) { return (bytes + 7) & ~7u; }
+ 
+ struct DrawPayload {
+@@ -20,7 +29,8 @@ struct DrawPayload {
+ }  // namespace
+ 
+ AsyncRenderer::AsyncRenderer(CommandProcessor& cp, Renderer& target, size_t queue_bytes)
+-    : cp_(cp), target_(target), queue_((queue_bytes + 7) & ~size_t(7)), shadow_(size_t(kBlocks) * kBlockWords) {
++    : cp_(cp), target_(target), queue_((queue_bytes + 7) & ~size_t(7)), shadow_(size_t(kBlocks) * kBlockWords),
++      writes_(NextWritesBase()), block_writes_(kBlocks, writes_) {
+   // The worker starts from the register file as it is now.
+   std::memcpy(shadow_.data(), cp_.registers(), reg::kRegisterCount * 4);
+   uint64_t taken[CommandProcessor::kDirtyWords];
+@@ -264,6 +274,8 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
+         std::memcpy(run, p, 8);
+         const size_t words = size_t(run[1]) * kBlockWords;
+         std::memcpy(shadow_.data() + size_t(run[0]) * kBlockWords, p + 8, words * 4);
++        ++writes_;
++        std::fill_n(block_writes_.begin() + run[0], run[1], writes_);
+         p += 8 + words * 4;
+       }
+       break;
+@@ -294,6 +306,8 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
+       draw.vertex_shader = p.vertex_shader;
+       draw.pixel_shader = p.pixel_shader;
+       draw.registers = shadow_.data();
++      draw.block_writes = block_writes_.data();
++      draw.writes = writes_;
+       target_.Draw(draw);
+       break;
+     }
+diff --git a/layer/gfx/src/vulkan/renderer.cpp b/layer/gfx/src/vulkan/renderer.cpp
+index c214515b..26d35cbc 100644
+--- a/layer/gfx/src/vulkan/renderer.cpp
++++ b/layer/gfx/src/vulkan/renderer.cpp
+@@ -3177,7 +3177,42 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+     }
+     last.offset = offsets[index];
+     last.valid = true;
++    last.counts = nullptr;
+   };
++  // A buffer straight from registers, at a draw whose register writes are counted (the asynchronous renderer's):
++  // only its 32-byte blocks written since the draw that put it last are compared with the bytes kept, and copied into
++  // them where they differ. None differing (most draws: Crackdown rewrites its bool/loop constants with the same
++  // values, the bench's city leaves its fetch constants), the block put then is bound again; else the buffer is
++  // written into the batch's ring from the bytes kept. Without counts, or after another register file's, as `put`.
++  auto put_registers = [&](uint32_t index, uint32_t first_register, uint32_t bytes) {
++    constexpr uint32_t kBlock = CommandProcessor::kBlockRegisters, kBlockBytes = kBlock * 4;
++    LastConstants& last = last_constants_[index];
++    if (draw.block_writes && last.valid && last.counts == draw.block_writes && last.bytes.size() == bytes) {
++      const uint32_t first = first_register / kBlock;
++      bool changed = false;
++      for (uint32_t b = 0; b < bytes / kBlockBytes; ++b) {
++        if (draw.block_writes[first + b] <= last.writes) continue;
++        uint8_t* kept = last.bytes.data() + b * kBlockBytes;
++        const uint32_t* now = regs + first_register + b * kBlock;
++        if (std::memcmp(kept, now, kBlockBytes) != 0) std::memcpy(kept, now, kBlockBytes), changed = true;
++      }
++      last.writes = draw.writes;
++      if (!changed) {
++        offsets[index] = last.offset;
++        return;
++      }
++      offsets[index] = at;
++      std::memcpy(base + at, last.bytes.data(), bytes);
++      at = AlignUp(at + bytes, constant_alignment_);
++      last.offset = offsets[index];
++      return;
++    }
++    put(index, regs + first_register, bytes);
++    last.counts = draw.block_writes;
++    last.writes = draw.writes;
++  };
++  static_assert(kBoolLoopBytes % (CommandProcessor::kBlockRegisters * 4) == 0 &&
++                kFetchBytes % (CommandProcessor::kBlockRegisters * 4) == 0);
+   // System constants: the guest viewport transform (PA_CL_VTE_CNTL, PA_CL_VPORT_*) folded into the NDC scale and
+   // offset for a host viewport covering the target.
+   SpirvShaderTranslator::SystemConstants system_constants{};
+@@ -3328,8 +3363,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+   };
+   pack_floats(SpirvShaderTranslator::kConstantBufferFloatVertex, vs, 0x4000);
+   pack_floats(SpirvShaderTranslator::kConstantBufferFloatPixel, ps, 0x4000 + 256 * 4);
+-  put(SpirvShaderTranslator::kConstantBufferBoolLoop, regs + 0x4900, kBoolLoopBytes);
+-  put(SpirvShaderTranslator::kConstantBufferFetch, regs + 0x4800, kFetchBytes);
++  put_registers(SpirvShaderTranslator::kConstantBufferBoolLoop, 0x4900, kBoolLoopBytes);
++  put_registers(SpirvShaderTranslator::kConstantBufferFetch, 0x4800, kFetchBytes);
+ 
+   // Dynamic state: polygon offset (scaled to the depth format's unit), blend constants, stencil masks and refs.
+   float bias_scale = 0.0f, bias_offset = 0.0f;
+diff --git a/layer/gfx/tests/gfx_cp_tests.cpp b/layer/gfx/tests/gfx_cp_tests.cpp
+index 0511f7e6..c1a46e10 100644
+--- a/layer/gfx/tests/gfx_cp_tests.cpp
++++ b/layer/gfx/tests/gfx_cp_tests.cpp
+@@ -1052,6 +1052,89 @@ void CpDrawPath(int here = -1, int there = -1) {
+     CHECK(check.vertex.size() == draws && mismatches == 0);
+     if (mismatches) std::printf("gfx_cp_tests: %u register values differ from the stream's\n", mismatches);
+   }
++  // The register file's write counts (DrawCall::block_writes, writes): the renderer keeps the fetch and bool/loop
++  // constants it put, and at a later draw compares and updates only the 32-byte blocks written since (renderer.cpp
++  // put_registers). Each draw here plays that rule on both ranges; the bytes kept must equal the registers at every
++  // draw. The stream changes them, writes the same values again, writes the blocks around them, and an MMIO write on
++  // another thread changes one between kicks; then a second asynchronous renderer on the same target (its counts
++  // start above the first's) changes them while the first's kept bytes are still held.
++  {
++    struct Range {
++      uint32_t first, words;
++    };
++    static constexpr Range kRanges[] = {{0x4800, 192}, {0x4900, 40}};
++    struct CountTarget : Renderer {
++      struct Last {
++        const uint64_t* counts = nullptr;
++        uint64_t writes = 0;
++        std::vector<uint32_t> values;
++      } last[2];
++      uint64_t draws = 0, reused[2] = {}, put[2] = {}, wrong = 0, uncounted = 0, ahead = 0;
++      void Draw(const DrawCall& d) override {
++        ++draws;
++        if (!d.block_writes) {
++          ++uncounted;
++          return;
++        }
++        for (int r = 0; r < 2; ++r) {
++          const Range& range = kRanges[r];
++          Last& l = last[r];
++          if (l.counts == d.block_writes && !l.values.empty()) {
++            bool changed = false;
++            for (uint32_t b = 0; b < range.words / 8; ++b) {
++              const uint64_t at = d.block_writes[range.first / 8 + b];
++              ahead += at > d.writes;
++              if (at <= l.writes) continue;
++              const uint32_t* now = d.registers + range.first + 8 * b;
++              if (!std::equal(now, now + 8, l.values.begin() + 8 * b)) {
++                std::copy(now, now + 8, l.values.begin() + 8 * b);
++                changed = true;
++              }
++            }
++            ++(changed ? put[r] : reused[r]);
++          } else {
++            ++put[r];
++            l.values.assign(d.registers + range.first, d.registers + range.first + range.words);
++            l.counts = d.block_writes;
++          }
++          l.writes = d.writes;
++          wrong += !std::equal(l.values.begin(), l.values.end(), d.registers + range.first);
++        }
++      }
++    } counts;
++    const auto stream = [&](uint32_t from, uint32_t kicks) {
++      for (uint32_t k = from; k < from + kicks; ++k) {
++        if (k % 7 == 3) std::thread([&] { cp.WriteRegister(0x4810 + k % 8, 0xAB000000u + k); }).join();
++        for (uint32_t d = 0; d < 16; ++d) {
++          const uint32_t i = k * 16 + d;
++          switch (i % 6) {
++            case 0: ring.Put({Type0(0x4800 + 8 * (i % 24), 2), i, i ^ 5}); break;  // a fetch constant changed
++            case 1: ring.Put({Type0(0x4808, 2), 7, 7}); break;                      // the same values again
++            case 2: ring.Put({Type0(0x4900 + 8 * (i % 5), 1), i}); break;           // a bool/loop word changed
++            case 3: ring.Put({Type0(0x47F8, 8), i, 1, 2, 3, 4, 5, 6, 7}); break;   // the block before the ranges
++            case 4: ring.Put({Type0(0x48C0, 8), i, 1, 2, 3, 4, 5, 6, 7}); break;   // the block between them
++            default: break;                                                         // nothing written
++          }
++          ring.Put({Type0(0x2102, 1), i, Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
++        }
++        ring.Run();
++      }
++    };
++    for (uint32_t pass = 0; pass < 2; ++pass) {
++      AsyncRenderer async(cp, counts, size_t(1) << 20);
++      cp.SetRenderer(&async);
++      stream(60 * pass, 60);
++      async.Drain();
++      cp.SetRenderer(nullptr);
++    }
++    CHECK(counts.draws == 2 * 60 * 16 && counts.uncounted == 0 && counts.wrong == 0 && counts.ahead == 0);
++    CHECK(counts.reused[0] > 100 && counts.put[0] > 100 && counts.reused[1] > 100 && counts.put[1] > 100);
++    std::printf("gfx_cp_tests: register write counts: %llu draws over two renderers, fetch constants reused %llu / put "
++                "%llu, bool/loop reused %llu / put %llu, %llu kept unlike the registers\n",
++                static_cast<unsigned long long>(counts.draws), static_cast<unsigned long long>(counts.reused[0]),
++                static_cast<unsigned long long>(counts.put[0]), static_cast<unsigned long long>(counts.reused[1]),
++                static_cast<unsigned long long>(counts.put[1]), static_cast<unsigned long long>(counts.wrong));
++  }
+   UnpinSelf();
+   char where[64] = "unpinned";
+   if (here >= 0) std::snprintf(where, sizeof where, "on processors %d and %d", here, there);

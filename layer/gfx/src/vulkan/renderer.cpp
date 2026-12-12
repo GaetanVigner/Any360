@@ -3352,7 +3352,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
 
   // The indices: room in the batch's ring, reserved here; converted (endian-swapped to host order) where the draw
   // is recorded.
-  DrawJob job{};
+  DrawJob job;
+  job.Clear();
   job.query = UINT32_MAX;
   job.timing = UINT32_MAX;
   {
@@ -3653,7 +3654,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
         open_task_->samples = segment_samples_;
         open_task_->view_mask = segment_view_mask_;
       }
-      open_task_->jobs.push_back(job);
+      job.CopyTo(open_task_->jobs.emplace_back());
       if (open_task_->jobs.size() >= kChunkDraws) DispatchChunk();
     } else {
       RecordJob(cb, job, recorded_, index_scratch_);
@@ -4221,14 +4222,9 @@ void VulkanRenderer::RecordLoop(uint32_t index) {
     begin.pInheritanceInfo = &inheritance;
     f.vkBeginCommandBuffer(cb, &begin);
     RecordedState rs;  // a secondary command buffer starts with no state
-    for (const DrawJob& queued : task->jobs) {
-      if (queued.texture_layouts[0] || queued.texture_layouts[1]) {
-        DrawJob job = queued;
-        MakeTextureSets(w, b, job);
-        RecordJob(cb, job, rs, w.scratch);
-      } else {
-        RecordJob(cb, queued, rs, w.scratch);
-      }
+    for (DrawJob& job : task->jobs) {  // the task's until it is done: its sets made in place
+      if (job.texture_layouts[0] || job.texture_layouts[1]) MakeTextureSets(w, b, job);
+      RecordJob(cb, job, rs, w.scratch);
     }
     EndQuery(cb, rs);
     f.vkEndCommandBuffer(cb);
