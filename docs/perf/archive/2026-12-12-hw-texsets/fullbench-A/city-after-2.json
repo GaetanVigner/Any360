@@ -1,0 +1,10 @@
+{
+  "bench": "v2", "any360": "0.1.675 (d74879c4)",
+  "scene": "city", "device": "NVIDIA GeForce RTX 5070 Ti", "frames": 1200, "objects": 2000,
+  "fps": 590.039, "median_ms": 1.6356, "p10_fps": 516.182, "p1_fps": 353.282, "slowest_ms": 3.155,
+  "cpu_pct": 316.172, "cpu_allowed_pct": 79.0431, "cores": 4, "gpu_pct": 13.4239, "gpu_batches_pct": 12.5732, "private_mb": 1027.08, "peak_private_mb": 1027.08,
+  "ms": {"title_main": 0.981401, "title_render": 1.71653, "command_processor": 0.622487, "packets": "", "renderer_thread": 1.69557, "draws": 1.50276, "textures": 0.172005, "shaders": 9.72031e-05, "pipelines": 0.000284925, "guest_memory": 0, "submit": 0.348884, "submit_parts": "draw_handoff 0.3226; flush_wait 0.0001; flush_upload 0.0067; flush_end_rendering 0.0000; flush_pools_reset 0.0141; submit_thread 0.0508 (record_wait 0.0002, vkQueueSubmit 0.0271 x 1.00); record_threads 0.4196 (22.0 tasks); texture_sets 2483.8 (0.0 made, 0.00 flushes)", "resolves": 0.0446195, "swaps": 0.000272558, "gpu": 0.215152},
+  "per_frame": {"draws": 2483.76, "resolves": 2, "texture_uploads": 1.0157, "system_calls": 4070.95, "watched_writes": 63.9617, "host_allocations": 52.9243, "host_allocated_bytes": 11206.6, "occlusion_queries_timed": 0, "occlusion_queries_read": 0, "audio_callback_ms": 0.0154429, "occlusion_queries_answered_next_frame": 0},
+  "occlusion_query_latency_ms": {"median": 0, "max": 0},
+  "pm4_hash": "9ef04056384779e6", "audio_hash": "d690b21f714a3ae8"
+}

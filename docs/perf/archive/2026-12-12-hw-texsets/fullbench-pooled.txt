@@ -1,0 +1,6 @@
+lane A fps: 65 pairs, median ratio 0.9936, mean 0.9948, after higher in 30/65, sign test p=0.620
+lane A p10_fps: 65 pairs, median ratio 0.9902, mean 0.9893, after higher in 25/65, sign test p=0.082
+lane A p1_fps: 65 pairs, median ratio 0.9959, mean 0.9954, after higher in 30/65, sign test p=0.620
+lane B fps: 65 pairs, median ratio 1.0001, mean 1.0020, after higher in 42/65, sign test p=0.025
+lane B p10_fps: 65 pairs, median ratio 1.0009, mean 1.0009, after higher in 36/65, sign test p=0.457
+lane B p1_fps: 65 pairs, median ratio 0.9988, mean 0.9984, after higher in 31/65, sign test p=0.804

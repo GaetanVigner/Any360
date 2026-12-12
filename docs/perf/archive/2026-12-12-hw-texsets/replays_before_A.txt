@@ -1,0 +1,32 @@
+﻿
+== F:\Crackdown\captures\city.a360cap
+gfx_replay: 60 kicks (0 stopped early), 75349 pages (0 outside), 0 reference frames, 0 compared, 63 presented
+gfx_replay: 523.9 ms in all; renderer ms: draws 195.3 (setup 146.9 with textures 130.9 and their hashing 75.7, targets 11.3, constants 16.2 with indices 0.0, record 19.1), submit 55.7, resolves 56.7, swaps 0.0; 2.46 us a draw
+gfx_replay: texture sets: 63837 looked up, 12321 made (19.3%), 586.7 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 238071 draws, 18216 skipped, 0 failed; 2646 resolves, 112 shaders, 88 pipelines, 10 render targets, 269 texture uploads; 150.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 386 EDRAM alias copies (129 depth into colour); 657 draw extents from their vertices (0.677 ms); 2x as views: layers loaded 258 times, copied back 132 (501.8 Mpixels; 0 copies a row), 378 resolves from the layers
+== F:\COD BO\captures\ref_lamp.a360cap
+gfx_replay: frame 0: 1280x720, 2.22% of pixels off, mean difference 1.30 per channel
+gfx_replay: frame 1: 1280x720, 2.22% of pixels off, mean difference 1.29 per channel
+gfx_replay: frame 2: 1280x720, 2.22% of pixels off, mean difference 1.30 per channel
+gfx_replay: frame 3: 1280x720, 2.22% of pixels off, mean difference 1.29 per channel
+gfx_replay: frame 4: 1280x720, 2.22% of pixels off, mean difference 1.30 per channel
+gfx_replay: frame 5: 1280x720, 2.22% of pixels off, mean difference 1.29 per channel
+gfx_replay: 4 kicks (0 stopped early), 90613 pages (0 outside), 2 reference frames, 6 compared, 6 presented
+gfx_replay: 167.2 ms in all; renderer ms: draws 12.5 (setup 9.2 with textures 8.5 and their hashing 6.2, targets 0.8, constants 0.6 with indices 0.0, record 1.3), submit 27.1, resolves 0.9, swaps 0.0; 3.76 us a draw
+gfx_replay: texture sets: 821 looked up, 502 made (61.1%), 251.0 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 10014 draws, 582 skipped, 0 failed; 183 resolves, 128 shaders, 86 pipelines, 12 render targets, 179 texture uploads; 193.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 74 EDRAM alias copies (14 depth into colour); 126 draw extents from their vertices (0.143 ms); 2x as views: layers loaded 36 times, copied back 31 (83.9 Mpixels; 0 copies a row), 18 resolves from the layers
+== F:\TDU\captures\drive.a360cap
+gfx_replay: 9 kicks (0 stopped early), 93936 pages (0 outside), 0 reference frames, 0 compared, 3 presented
+gfx_replay: 132.8 ms in all; renderer ms: draws 16.4 (setup 9.9 with textures 8.3 and their hashing 4.4, targets 1.4, constants 1.6 with indices 0.0, record 3.3), submit 10.4, resolves 1.9, swaps 0.0; 1.83 us a draw
+gfx_replay: texture sets: 8315 looked up, 1042 made (12.5%), 1042.0 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 26847 draws, 0 skipped, 0 failed; 321 resolves, 250 shaders, 236 pipelines, 24 render targets, 281 texture uploads; 327.1 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 24 EDRAM alias copies (12 depth into colour); 0 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 18 times, copied back 13 (14.8 Mpixels; 0 copies a row), 54 resolves from the layers
+== F:\The simpsons\captures\street.a360cap
+gfx_replay: 3 kicks (0 stopped early), 55508 pages (0 outside), 0 reference frames, 0 compared, 6 presented
+gfx_replay: 71.8 ms in all; renderer ms: draws 5.4 (setup 3.7 with textures 3.2 and their hashing 2.0, targets 0.2, constants 0.6 with indices 0.0, record 0.9), submit 4.9, resolves 0.3, swaps 0.0; 2.65 us a draw
+gfx_replay: texture sets: 1408 looked up, 295 made (21.0%), 147.5 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 6150 draws, 0 skipped, 0 failed; 60 resolves, 58 shaders, 45 pipelines, 3 render targets, 117 texture uploads; 63.1 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 0 EDRAM alias copies (0 depth into colour); 42 draw extents from their vertices (0.063 ms); 2x as views: layers loaded 0 times, copied back 0 (0.0 Mpixels; 0 copies a row), 0 resolves from the layers
+== F:\Split-Second\captures\ss_race.a360cap
+gfx_replay: 30 kicks (0 stopped early), 100936 pages (0 outside), 0 reference frames, 0 compared, 15 presented
+gfx_replay: 1092.4 ms in all; renderer ms: draws 294.9 (setup 71.9 with textures 65.0 and their hashing 20.2, targets 84.8, constants 4.8 with indices 0.0, record 19.1), submit 507.6, resolves 11.3, swaps 0.0; 27.26 us a draw
+gfx_replay: texture sets: 10004 looked up, 4497 made (45.0%), 899.4 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 32448 draws, 28107 skipped, 0 failed; 1380 resolves, 412 shaders, 235 pipelines, 27 render targets, 714 texture uploads; 463.7 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 56876 EDRAM alias copies (87 depth into colour); 390 draw extents from their vertices (0.608 ms); 2x as views: layers loaded 90 times, copied back 193 (154.4 Mpixels; 0 copies a row), 0 resolves from the layers

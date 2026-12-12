@@ -1,0 +1,65 @@
+﻿
+== gfx_submit_tests NVIDIA
+gfx_submit_tests: NVIDIA GeForce RTX 5070 Ti
+gfx_submit_tests: 0 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3204 vkCmd calls, stream hash 635196defeab6c97
+gfx_submit_tests: 0 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 2 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 635196defeab6c97
+gfx_submit_tests: 2 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 4 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 635196defeab6c97
+gfx_submit_tests: 4 recording thread(s): 5.5 allocations (156 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: textured draws, 0 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: textured draws, 2 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: textured draws, 4 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: kept texture sets, 0 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1056 made, 0 flushes
+gfx_submit_tests: kept texture sets, 2 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 742 made, 22 flushes
+gfx_submit_tests: kept texture sets, 4 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 995 made, 44 flushes
+gfx_submit_tests: kept texture sets, 2 recording thread(s), 16 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1402 made, 105 flushes
+gfx_submit_tests: passed
+EXIT 0
+== gfx_resource_tests NVIDIA
+gfx_resource_tests: frame   300: 8.091 ms CPU, 0.022 ms GPU a frame; process 303.9 MB; textures 307, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame   600: 0.169 ms CPU, 0.021 ms GPU a frame; process 327.2 MB; textures 607, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame   900: 0.259 ms CPU, 0.021 ms GPU a frame; process 348.8 MB; textures 907, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  1200: 0.394 ms CPU, 0.021 ms GPU a frame; process 370.3 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  1500: 0.199 ms CPU, 0.021 ms GPU a frame; process 391.9 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  1800: 0.379 ms CPU, 0.021 ms GPU a frame; process 394.6 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  2100: 0.349 ms CPU, 0.021 ms GPU a frame; process 397.6 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  2400: 0.344 ms CPU, 0.021 ms GPU a frame; process 398.6 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  2700: 0.328 ms CPU, 0.021 ms GPU a frame; process 399.1 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  3000: 0.334 ms CPU, 0.021 ms GPU a frame; process 399.1 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: textures held 1207 (bound 1209)
+gfx_resource_tests: process memory from frame 1800 to 3000: +4.5 MB
+gfx_resource_tests: 0 failing checks
+EXIT 0
+== gfx_submit_tests Radeon
+gfx_submit_tests: AMD Radeon(TM) Graphics
+gfx_submit_tests: 0 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3204 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: 0 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 2 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: 2 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 4 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: 4 recording thread(s): 4.8 allocations (152 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: textured draws, 0 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: textured draws, 2 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: textured draws, 4 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: kept texture sets, 0 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1056 made, 0 flushes
+gfx_submit_tests: kept texture sets, 2 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 743 made, 22 flushes
+gfx_submit_tests: kept texture sets, 4 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1019 made, 44 flushes
+gfx_submit_tests: kept texture sets, 2 recording thread(s), 16 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1399 made, 103 flushes
+gfx_submit_tests: passed
+EXIT 0
+== gfx_resource_tests Radeon
+gfx_resource_tests: frame   300: 0.324 ms CPU, 0.020 ms GPU a frame; process 232.8 MB; textures 307, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame   600: 0.244 ms CPU, 0.020 ms GPU a frame; process 235.9 MB; textures 607, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame   900: 0.251 ms CPU, 0.020 ms GPU a frame; process 239.3 MB; textures 907, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  1200: 0.259 ms CPU, 0.020 ms GPU a frame; process 242.2 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  1500: 0.259 ms CPU, 0.020 ms GPU a frame; process 245.6 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  1800: 0.389 ms CPU, 0.020 ms GPU a frame; process 246.6 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  2100: 0.402 ms CPU, 0.021 ms GPU a frame; process 246.8 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  2400: 0.377 ms CPU, 0.020 ms GPU a frame; process 247.1 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  2700: 0.381 ms CPU, 0.020 ms GPU a frame; process 247.6 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: frame  3000: 0.386 ms CPU, 0.020 ms GPU a frame; process 248.7 MB; textures 1207, render targets 1, resolves 1, pipelines 1
+gfx_resource_tests: textures held 1207 (bound 1209)
+gfx_resource_tests: process memory from frame 1800 to 3000: +2.1 MB
+gfx_resource_tests: 0 failing checks
+EXIT 0
