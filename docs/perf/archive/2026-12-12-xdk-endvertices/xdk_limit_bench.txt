@@ -1,0 +1,9 @@
+﻿xdk_limit_bench: core 4.965 GHz (dependent adds), call floor 1.004 ns (4.98 cycles), 2097152 calls a run, best of 7; 
+widths: 3 loads, 2 stores, 6 ops a cycle; allocated 0 B in 0 over 385024 calls
+EndVertices: first version 4.465 ns, now 1.872 ns, model 3.911 ns, call floor 1.004 ns, work 0.369 ns
+xdk_limit_bench: core 4.998 GHz (dependent adds), call floor 1.009 ns (5.04 cycles), 2097152 calls a run, best of 7; 
+widths: 3 loads, 2 stores, 6 ops a cycle; allocated 0 B in 0 over 385024 calls
+EndVertices: first version 4.576 ns, now 2.038 ns, model 3.890 ns, call floor 1.009 ns, work 0.367 ns
+xdk_limit_bench: core 4.969 GHz (dependent adds), call floor 1.004 ns (4.99 cycles), 2097152 calls a run, best of 7; 
+widths: 3 loads, 2 stores, 6 ops a cycle; allocated 0 B in 0 over 385024 calls
+EndVertices: first version 4.453 ns, now 1.752 ns, model 3.902 ns, call floor 1.004 ns, work 0.369 ns

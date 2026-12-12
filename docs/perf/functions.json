@@ -1122,12 +1122,12 @@
 "speed":0.84,
 "archive":"2026-12-03-d3d7-simpsons-ring",
 "first":"2026-12-03-d3d7-simpsons-buffer",
-"bound_ns":1.006,
-"bound_measured_ns":7.5,
-"bound_basis":"call floor 1.006 ns measured (xdk_limit_bench); the title's 6.3 ns is under 100 floors; Any360 ns from the in-game self-test (2026-12-03-d3d7-simpsons-ring)",
-"bound_archive":"2026-12-10-xdk-limits-fields",
-"ceiling":6.262425447316103,
-"of_bound":13.413333333333332,
+"bound_ns":1.004,
+"bound_measured_ns":1.752,
+"bound_basis":"call floor 1.004 ns measured; work 2 loads, 1 store, 11 ops = 0.369 ns at 4.97 GHz",
+"bound_archive":"2026-12-12-xdk-endvertices",
+"ceiling":6.274900398406374,
+"of_bound":57.305936073059364,
 "limit":"limit < 100x"
 },
 {

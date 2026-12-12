@@ -28,9 +28,6 @@ struct Functions {
 struct DeviceOptions {
   bool validation = false;     // VK_LAYER_KHRONOS_validation when installed
   std::string prefer;          // a substring of the device name to choose ("Radeon", "NVIDIA"); else discrete first
-  // VK_EXT_graphics_pipeline_library with fast linking, where the device has it (ANY360_PIPELINE_LIBRARY=1 or fast:
-  // on as well). Off by default: docs/perf/archive/2026-12-11-gfx-pipeline-library.
-  bool pipeline_library = false;
   // Presenting to a window: the instance extensions the platform layer needs (VK_KHR_surface and the window
   // system's), and the surface it makes once the instance exists. The device then has a queue that presents to it
   // and VK_KHR_swapchain.
@@ -83,9 +80,6 @@ class Device {
   bool buffer_device_address() const { return buffer_device_address_; }
   bool push_descriptor() const { return push_descriptor_; }      // VK_KHR_push_descriptor
   bool descriptor_buffer() const { return descriptor_buffer_; }  // VK_EXT_descriptor_buffer
-  // VK_EXT_graphics_pipeline_library with fast linking (DeviceOptions::pipeline_library): pipelines linked from
-  // vertex input, pre-rasterization, fragment shader and fragment output libraries.
-  bool pipeline_library() const { return pipeline_library_; }
   // After VK_ERROR_DEVICE_LOST: what the driver says faulted (VK_EXT_device_fault), or why it cannot say.
   std::string DescribeFault() const;
   // Diagnostics (ANY360_GPU_CHECKPOINTS=1, VK_NV_device_diagnostic_checkpoints): a marker the GPU passes in `cb`, and
@@ -162,7 +156,6 @@ class Device {
   bool tessellation_ = false;
   bool multiview_tessellation_ = false;
   bool full_draw_index_uint32_ = false;
-  bool pipeline_library_ = false;
   bool device_fault_ = false;
   PFN_vkGetDeviceFaultInfoEXT get_fault_ = nullptr;
   PFN_vkCmdSetCheckpointNV set_checkpoint_ = nullptr;

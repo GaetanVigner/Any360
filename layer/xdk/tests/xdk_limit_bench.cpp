@@ -16,6 +16,7 @@
 #include "xdk_bench.h"
 
 #include "any360/xdk/d3d.h"
+#include "any360/xdk/d3d_buffer.h"
 #include "any360/xdk/d3d_reference.h"
 #include "any360/xdk/d3d_state.h"
 #include "any360/xdk/xaudio.h"
@@ -100,6 +101,32 @@ double Time(Call call, const xdk::Memory& m, const xdk::D3dLayout& l, uint32_t d
   const double ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
   g_sink = sum;
   return ns / calls;
+}
+
+// EndVertices (any360/xdk/d3d_buffer.h): the version first written (the layout's checks on each call, the tail's
+// flag through a reference), the current one (the layout's plan made once), the model; the same call shape as the
+// fields. Its work: two loads and a store of the device, the flag's test; the plain-memory check of the device's span.
+NOINLINE bool EndVerticesFirst(const xdk::Memory& m, const xdk::D3dLayout& l, uint64_t r3, uint64_t, uint64_t,
+                               uint64_t& out) {
+  const uint32_t device = uint32_t(r3);
+  const uint32_t last = std::max({l.begin_end, l.command_cursor, l.tiling_flags});
+  if (l.device_bytes < 4 || last > l.device_bytes - 4 || !xdk::IsPlainMemory(device, l.device_bytes)) return false;
+  uint8_t* d = m.Host(device);
+  out = !(d[l.tiling_flags] & 0x80);
+  xdk::detail::Store32(d + l.command_cursor, xdk::detail::Load32(d + l.begin_end));
+  return true;
+}
+xdk::D3dEndVerticesPlan g_end_vertices;
+NOINLINE bool EndVerticesNow(const xdk::Memory& m, const xdk::D3dLayout&, uint64_t r3, uint64_t, uint64_t,
+                             uint64_t& out) {
+  const int done = xdk::D3dEndVertices(m, g_end_vertices, uint32_t(r3));
+  out = uint64_t(done);
+  return done != xdk::kEndVerticesDeclined;
+}
+NOINLINE bool EndVerticesModel(const xdk::Memory& m, const xdk::D3dLayout& l, uint64_t r3, uint64_t, uint64_t,
+                               uint64_t& out) {
+  out = xdk::reference::buffer::EndVertices(m, l, r3);
+  return true;
 }
 
 // The core's clock: a chain of dependent adds (one cycle each) timed.
@@ -208,5 +235,22 @@ int main(int argc, char** argv) {
                 row.name, native[i], bound, ShapeName(row.code.shape), floor, w.loads, w.stores, uops, core, ghz);
   }
   FillRows(repeats, memory, floor);
+  // EndVertices: best of the repeats, each side.
+  g_end_vertices = xdk::EndVerticesPlan(layout);
+  double first = 1e30, now = 1e30, model = 1e30;
+  for (int r = 0; r < repeats; ++r) {
+    first = std::min(first, Time(&EndVerticesFirst, memory, layout, kDevice, kCalls));
+    now = std::min(now, Time(&EndVerticesNow, memory, layout, kDevice, kCalls));
+    model = std::min(model, Time(&EndVerticesModel, memory, layout, kDevice, kCalls));
+  }
+  // Work: 2 loads, 1 store, ops: the span check (2 compares), the host address, the flag's test, the result; and
+  // the call and return.
+  const double ev_uops = 2 + 1 + 6 + 2;
+  const double ev_core = std::max({2 / loads_a_cycle, 1 / stores_a_cycle, ev_uops / width}) / ghz;
+  std::printf("\nEndVertices: first version %.3f ns, now %.3f ns, model %.3f ns, call floor %.3f ns, work %.3f ns\n",
+              first, now, model, floor, ev_core);
+  std::printf("| EndVertices | D3D native against the title | %.3f | %.3f | call floor %.3f ns measured; work 2 loads, "
+              "1 store, %.0f ops = %.3f ns at %.2f GHz |\n",
+              now, std::max(floor, ev_core), floor, ev_uops, ev_core, ghz);
   return 0;
 }

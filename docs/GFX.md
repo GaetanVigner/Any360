@@ -675,13 +675,6 @@ Tests: `gfx_render_tests` (a chain of five resolves to one address, each sampled
 red/blue swapped one between them: every pixel right, sampled in place, no copy; a 64-row texture over a 40-row
 resolve: copied, the rows below zeros), under the validation layer on NVIDIA and AMD.
 
-### Pipeline libraries (VK_EXT_graphics_pipeline_library), off by default (2026-12-11)
-
-`ANY360_PIPELINE_LIBRARY=1` (or `DeviceOptions::pipeline_library`) links each new pipeline from vertex input,
-pre-rasterization, fragment shader and fragment output libraries, each made once for the pipelines that share it, and
-compiles the optimized pipeline on the compiler threads to replace it at a swap (`=fast`: the linked pipelines are
-kept). Measured on the titles' recipe stores it does not pay as a default: docs/perf/archive/2026-12-11-gfx-pipeline-library.
-
 ### What the shaders cost: pipeline statistics, the zero-multiply rule (2026-11-16)
 
 `ANY360_PIPELINE_STATS=<file>` (VK_KHR_pipeline_executable_properties) writes a line a pipeline with what the driver

@@ -1667,10 +1667,9 @@ struct PixelFloats {
 template <GuestFunction kTail>
 struct EndVertices {
   static bool Native(PPCContext& ctx, uint8_t* base) {
-    bool callback = false;
-    if (!any360::xdk::D3dEndVertices(SelfTestMemory(), xdk::g_d3d_layout, ctx.r3.u32, callback)) return false;
-    if (callback) kTail(ctx, base);
-    return true;
+    const int done = any360::xdk::D3dEndVertices(SelfTestMemory(), xdk::g_end_vertices, ctx.r3.u32);
+    if (done == any360::xdk::kEndVerticesDoneTail) kTail(ctx, base);
+    return done != any360::xdk::kEndVerticesDeclined;
   }
   static void Setup(CallSetup& s, PPCContext& ctx) {
     std::mt19937_64& rng = *s.rng;

@@ -1349,11 +1349,47 @@ void TestTitleBindings() {
   }
 }
 
+// EndVertices' device address (d3d_buffer.h detail::EndVerticesDevice): its one-compare heap path and its full check
+// decide as the first version did (the layout's fields inside its device, the device's span plain memory), and give
+// the same host address: devices around every edge of plain memory (0x7F000000, 0x80000000, 0xE0000000, 2^32),
+// spans 0, 4 and the layouts' own, a layout whose fields overrun its device. No memory is touched (a base and
+// physical offset of their own).
+void TestEndVerticesDevice() {
+  xdk::Memory m;
+  m.base = reinterpret_cast<uint8_t*>(uintptr_t(1) << 40);
+  m.physical_offset = 0x1000;
+  xdk::D3dLayout overrun;
+  overrun.begin_end = overrun.device_bytes - 2;
+  const xdk::D3dLayout layouts[] = {xdk::D3dLayout{}, Shifted(), overrun};
+  std::mt19937 rng(3100);
+  uint64_t fast = 0, full = 0, declined = 0;
+  for (const xdk::D3dLayout& l : layouts) {
+    const xdk::D3dEndVerticesPlan plan = xdk::EndVerticesPlan(l);
+    const uint32_t last = std::max({l.begin_end, l.command_cursor, l.tiling_flags});
+    const bool layout_ok = l.device_bytes != 0xFFFFFFFFu && l.device_bytes >= 4 && last <= l.device_bytes - 4;
+    CHECK((plan.span != 0) == layout_ok);
+    for (uint32_t edge : {0x0u, 0x7F000000u, 0x80000000u, 0xE0000000u, 0u - 0x10000u}) {
+      for (int i = 0; i < 4000; ++i) {
+        const uint32_t device = edge + uint32_t(int32_t(rng() % 0x20000) - 0x10000);
+        const bool plain = layout_ok && xdk::IsPlainMemory(device, l.device_bytes);
+        uint8_t* d = xdk::detail::EndVerticesDevice(m, plan, device);
+        CHECK((d != nullptr) == plain);
+        if (d) CHECK(d == m.Host(device));
+        if (!d) ++declined;
+        else if (uint64_t(device) + plan.span <= 0x7F000000u) ++fast;
+        else ++full;
+      }
+    }
+  }
+  CHECK(fast > 1000 && full > 1000 && declined > 1000);
+}
+
 int main() {
   const xdk::D3dLayout standard, shifted = Shifted();
   TestTitleLayouts();
   TestTitleBindings();
   TestStateFields(2800);
+  TestEndVerticesDevice();
   TestBufferWriters(standard, 2900);
   TestBufferWriters(shifted, 2950);
   TestViewportChain(standard, 2500);

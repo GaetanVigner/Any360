@@ -135,13 +135,6 @@ add_test(NAME gfx_bind_bench COMMAND gfx_bind_bench)
 add_test(NAME gfx_render_tests_checkpoints COMMAND gfx_render_tests)
 set_tests_properties(gfx_render_tests_checkpoints PROPERTIES ENVIRONMENT "ANY360_GPU_CHECKPOINTS=1")
 
-# Pipeline creation one pipeline after another: compiled whole, or linked from pipeline libraries; as a test, a store
-# of 18 pipelines it records itself (gfx_pipeline_bench --recipes FILE --mode whole|libraries [device]: a title's).
-add_executable(gfx_pipeline_bench tests/gfx_pipeline_bench.cpp)
-target_link_libraries(gfx_pipeline_bench PRIVATE any360_gfx_vulkan)
-target_compile_options(gfx_pipeline_bench PRIVATE -Wall -Wextra)
-add_test(NAME gfx_pipeline_bench COMMAND gfx_pipeline_bench)
-
 # Thousands of frames (textures changing and coming and going, a resolve, a swap): nothing the renderer holds grows
 # without bound, the process's memory stops growing; CPU and GPU time a frame reported as a baseline.
 add_executable(gfx_resource_tests tests/gfx_resource_tests.cpp)

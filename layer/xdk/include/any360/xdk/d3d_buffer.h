@@ -32,15 +32,42 @@ inline bool D3dReserve(const Memory& m, const D3dLayout& l, uint32_t device, uin
   return true;
 }
 
-// EndVertices: the cursor set to begin_end. `callback`: the runtime then calls the title's end-of-vertices function
-// (tiling_flags' bit 7 clear).
-inline bool D3dEndVertices(const Memory& m, const D3dLayout& l, uint32_t device, bool& callback) {
+// EndVertices: the cursor set to begin_end. The runtime then calls the title's end-of-vertices function when
+// tiling_flags' bit 7 is clear.
+// The layout's checks are made once, into a plan (EndVerticesPlan; span 0: the layout's fields are not all inside
+// its device, every call declined); a call then checks the device's span is plain memory and does the runtime's
+// two loads and store. Result: kDeclined (nothing written: the title's own code runs), kDone, kDoneTail (done, and
+// the title's end-of-vertices function runs next).
+struct D3dEndVerticesPlan {
+  uint32_t begin_end = 0, command_cursor = 0, tiling_flags = 0, span = 0;
+};
+constexpr D3dEndVerticesPlan EndVerticesPlan(const D3dLayout& l) {
   const uint32_t last = std::max({l.begin_end, l.command_cursor, l.tiling_flags});
-  if (l.device_bytes < 4 || last > l.device_bytes - 4 || !IsPlainMemory(device, l.device_bytes)) return false;
-  uint8_t* d = m.Host(device);
-  callback = !(d[l.tiling_flags] & 0x80);
-  detail::Store32(d + l.command_cursor, detail::Load32(d + l.begin_end));
-  return true;
+  if (l.device_bytes == 0xFFFFFFFFu || l.device_bytes < 4 || last > l.device_bytes - 4) return {};
+  return {l.begin_end, l.command_cursor, l.tiling_flags, l.device_bytes};
+}
+enum D3dEndVerticesResult : int { kEndVerticesDeclined = 0, kEndVerticesDone = 1, kEndVerticesDoneTail = 2 };
+namespace detail {
+// The device's host address, or nullptr when the plan declines (span 0) or its span is not plain memory: one compare
+// for a device in the heap below the GPU's register window, the full check otherwise.
+inline uint8_t* EndVerticesDevice(const Memory& m, const D3dEndVerticesPlan& p, uint32_t device) {
+  if (uint64_t(device) + p.span <= 0x7F000000u && p.span != 0) [[likely]] return m.base + device;
+  if (p.span == 0 || !IsPlainMemory(device, p.span)) return nullptr;
+  return m.Host(device);
+}
+}  // namespace detail
+inline int D3dEndVertices(const Memory& m, const D3dEndVerticesPlan& p, uint32_t device) {
+  uint8_t* d = detail::EndVerticesDevice(m, p, device);
+  if (!d) [[unlikely]] return kEndVerticesDeclined;
+  const uint8_t flags = d[p.tiling_flags];
+  detail::Store32(d + p.command_cursor, detail::Load32(d + p.begin_end));
+  return flags & 0x80 ? kEndVerticesDone : kEndVerticesDoneTail;
+}
+// The same on a layout (its plan made on each call).
+inline bool D3dEndVertices(const Memory& m, const D3dLayout& l, uint32_t device, bool& callback) {
+  const int r = D3dEndVertices(m, EndVerticesPlan(l), device);
+  callback = r == kEndVerticesDoneTail;
+  return r != kEndVerticesDeclined;
 }
 
 namespace detail {

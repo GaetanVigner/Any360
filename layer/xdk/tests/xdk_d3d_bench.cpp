@@ -142,7 +142,8 @@ int main(int argc, char** argv) {
     };
     row("RingAlloc 64 dwords", NsPerCall([&] { room(); xdk::D3dReserve(memory, l, kDevice, 64, cursor); }, 200000),
         NsPerCall([&] { room(); bref::RingAlloc(memory, l, kDevice, 64, out); }, 200000));
-    row("EndVertices", NsPerCall([&] { room(); xdk::D3dEndVertices(memory, l, kDevice, tail); }, 200000),
+    const xdk::D3dEndVerticesPlan end_plan = xdk::EndVerticesPlan(l);  // made once, as the host binding does
+    row("EndVertices", NsPerCall([&] { room(); tail = xdk::D3dEndVertices(memory, end_plan, kDevice) == 2; }, 200000),
         NsPerCall([&] { room(); bref::EndVertices(memory, l, kDevice); }, 200000));
     row("BeginVizQuery", NsPerCall([&] { room(); xdk::D3dBeginVizQuery(memory, l, kDevice, 5, 1); }, 200000),
         NsPerCall([&] { room(); bref::BeginVizQuery(memory, l, kDevice, 5, 1); }, 200000));

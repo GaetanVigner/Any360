@@ -723,12 +723,14 @@ inline void D3dGpuWaitStep(PPCContext& ctx, uint8_t* base, GuestFunction origina
 // replacement on the registers), Writes (the device bytes, sources and stack it may write) and kFunction. The
 // device's layout (g_d3d_layout): the title's runtime's, set by the title before its first D3D call (SetD3dLayout;
 // titles/<title>/d3d_layout.json, tools/d3d_layout_map.py); the default is the runtime Crackdown links.
-// g_d3d_ring_extent: its D3dRingExtent, kept with it.
+// g_d3d_ring_extent: its D3dRingExtent, and g_end_vertices: its EndVertices plan, kept with it.
 inline any360::xdk::D3dLayout g_d3d_layout{};
 inline uint32_t g_d3d_ring_extent = any360::xdk::D3dRingExtent(any360::xdk::D3dLayout{});
+inline any360::xdk::D3dEndVerticesPlan g_end_vertices = any360::xdk::EndVerticesPlan(any360::xdk::D3dLayout{});
 inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
   g_d3d_layout = layout;
   g_d3d_ring_extent = any360::xdk::D3dRingExtent(layout);
+  g_end_vertices = any360::xdk::EndVerticesPlan(layout);
 }
 // A kind whose function returns nothing (its r3 left as its code last used it) says so with kVoid.
 template <class Kind>
@@ -749,12 +751,10 @@ inline void D3dState(PPCContext& ctx, uint8_t* base, GuestFunction original) {
 // where the runtime's code calls it (with r3 the device).
 inline void D3dEndVertices(PPCContext& ctx, uint8_t* base, GuestFunction original, GuestFunction tail) {
   d3d::SawDevice(ctx, base, ctx.r3.u32);
-  bool callback = false;
   if (g_mode == Mode::kNative && g_memory.base == base) [[likely]] {
-    if (any360::xdk::D3dEndVertices(g_memory, g_d3d_layout, ctx.r3.u32, callback)) [[likely]] {
-      if (callback) tail(ctx, base);
-      return;
-    }
+    const int done = any360::xdk::D3dEndVertices(g_memory, g_end_vertices, ctx.r3.u32);
+    if (done == any360::xdk::kEndVerticesDoneTail) return tail(ctx, base);
+    if (done == any360::xdk::kEndVerticesDone) [[likely]] return;
   }
   original(ctx, base);
 }

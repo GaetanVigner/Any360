@@ -263,12 +263,10 @@ VulkanRenderer::~VulkanRenderer() {
     std::lock_guard lock(compile_mutex_);
     compile_stop_ = true;
     compile_queue_.clear();
-    optimize_queue_.clear();
   }
   compile_cv_.notify_all();
   for (std::thread& t : compilers_) t.join();
   TakeCompiledPipelines();
-  TakeOptimizedPipelines();
   SavePipelineCache();
   {
     std::lock_guard queue_lock(device_.queue_mutex());
@@ -351,12 +349,6 @@ VulkanRenderer::~VulkanRenderer() {
   }
   for (auto& [key, pipeline] : pipelines_) {
     if (pipeline) f.vkDestroyPipeline(d, pipeline, nullptr);
-  }
-  for (VkPipeline pipeline : retired_pipelines_) f.vkDestroyPipeline(d, pipeline, nullptr);
-  for (auto& part : libraries_) {
-    for (auto& [key, library] : part) {
-      if (library) f.vkDestroyPipeline(d, library, nullptr);
-    }
   }
   if (pipeline_cache_) f.vkDestroyPipelineCache(d, pipeline_cache_, nullptr);
   for (auto& [key, shader] : shaders_) {
@@ -655,11 +647,7 @@ bool VulkanRenderer::Initialize() {
     if (f.vkCreatePipelineCache(d, &cache_info, nullptr, &pipeline_cache_) != VK_SUCCESS) pipeline_cache_ = VK_NULL_HANDLE;
   }
   LoadRecipes();
-  if (const char* mode = std::getenv("ANY360_PIPELINE_LIBRARY"); mode && std::strcmp(mode, "fast") == 0) {
-    library_mode_ = PipelineLibraries::kFastOnly;
-  }
-  libraries_on_ = device_.pipeline_library() && library_mode_ != PipelineLibraries::kOff && !device_.pipeline_stats();
-  if (async_pipelines_ || (libraries_on_ && library_mode_ == PipelineLibraries::kOn)) {
+  if (async_pipelines_) {
     // A few threads: pipelines come in bursts (a new area), and the title's own threads keep the rest busy.
     const uint32_t threads = std::clamp(std::thread::hardware_concurrency() / 4, 1u, 3u);
     for (uint32_t i = 0; i < threads; ++i) compilers_.emplace_back([this] { CompilePipelines(); });
@@ -2180,20 +2168,7 @@ VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
     return it->second;
   }
   RecordRecipe(key);
-  if (libraries_on_) {
-    if (const VkPipeline linked = LinkPipeline(key, !async_pipelines_)) {
-      ++stats_.pipelines;
-      ++stats_.pipelines_linked;
-      pipelines_[key] = linked;
-      if (library_mode_ == PipelineLibraries::kOn) {
-        std::lock_guard lock(compile_mutex_);
-        optimize_queue_.push_back(key);
-        compile_cv_.notify_one();
-      }
-      return linked;
-    }
-  }
-  if (!async_pipelines_) {
+  if (compilers_.empty()) {
     const VkPipeline pipeline = CreatePipeline(key);
     if (pipeline) {
       ++stats_.pipelines;
@@ -2228,250 +2203,22 @@ VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, bool& pending) {
 void VulkanRenderer::TakeCompiledPipelines() {
   for (const auto& [key, pipeline] : compiled_) {
     compiling_.erase(key);
-    VkPipeline& slot = pipelines_[key];
-    if (slot) {
-      if (pipeline) device_.fn().vkDestroyPipeline(device_.device(), pipeline, nullptr);
-      continue;
-    }
-    slot = pipeline;
+    pipelines_[key] = pipeline;
     if (pipeline) ++stats_.pipelines;
   }
   compiled_.clear();
-  stats_.pipelines_linked += linked_by_compilers_;
-  linked_by_compilers_ = 0;
-  if (libraries_on_) {
-    std::lock_guard lock(library_mutex_);
-    stats_.pipeline_libraries = libraries_made_;
-  }
-}
-
-void VulkanRenderer::FinishOptimizedPipelines() {
-  FinishPipelines();
-  {
-    std::unique_lock lock(compile_mutex_);
-    compiled_cv_.wait(lock, [this] {
-      return compile_stop_ || compilers_.empty() || (optimize_queue_.empty() && !optimizing_ && compile_queue_.empty());
-    });
-  }
-  TakeOptimizedPipelines();
-}
-
-void VulkanRenderer::TakeOptimizedPipelines() {
-  std::lock_guard lock(compile_mutex_);
-  for (const auto& [key, pipeline] : optimized_) {
-    const auto it = pipelines_.find(key);
-    if (!pipeline || it == pipelines_.end()) {
-      if (pipeline) device_.fn().vkDestroyPipeline(device_.device(), pipeline, nullptr);
-      continue;
-    }
-    if (it->second) retired_pipelines_.push_back(it->second);
-    it->second = pipeline;
-    ++stats_.pipelines_optimized;
-  }
-  if (!optimized_.empty()) target_memo_.valid = false;
-  optimized_.clear();
-  optimized_ready_.store(0, std::memory_order_release);
-  std::lock_guard library_lock(library_mutex_);
-  stats_.pipeline_libraries = libraries_made_;
-}
-
-VulkanRenderer::PipelineKey VulkanRenderer::LibraryKey(const PipelineKey& key, uint32_t part) {
-  PipelineKey k{};
-  k.view_mask = key.view_mask;
-  switch (part) {
-    case kVertexInput:
-      k.topology = key.topology, k.primitive_restart = key.primitive_restart;
-      break;
-    case kPreRasterization:
-      k.vs_module = key.vs_module, k.layout = key.layout;
-      k.cull_mode = key.cull_mode, k.front_face_clockwise = key.front_face_clockwise, k.polygon_mode = key.polygon_mode;
-      break;
-    case kFragmentShader:
-      k.ps_module = key.ps_module, k.layout = key.layout;
-      k.depth_control = key.depth_control, k.depth_format = key.depth_format, k.samples = key.samples;
-      break;
-    default:
-      std::memcpy(k.color_formats, key.color_formats, sizeof(k.color_formats));
-      std::memcpy(k.blend_controls, key.blend_controls, sizeof(k.blend_controls));
-      k.color_masks = key.color_masks, k.depth_format = key.depth_format, k.samples = key.samples;
-      break;
-  }
-  k.padding_tess = part;
-  return k;
-}
-
-VkPipeline VulkanRenderer::Library(const PipelineKey& key, uint32_t part, bool make) {
-  const PipelineKey part_key = LibraryKey(key, part);
-  {
-    std::lock_guard lock(library_mutex_);
-    const auto it = libraries_[part].find(part_key);
-    if (it != libraries_[part].end()) return it->second;
-  }
-  if (!make) return VK_NULL_HANDLE;
-  const PipelineKey& k = part_key;
-  VkGraphicsPipelineLibraryCreateInfoEXT library{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT};
-  VkFormat color_formats[4] = {};
-  VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO, &library};
-  rendering.viewMask = k.view_mask;
-  VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO, &rendering};
-  info.flags = VK_PIPELINE_CREATE_LIBRARY_BIT_KHR;
-  VkPipelineShaderStageCreateInfo stage{VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO};
-  stage.pName = "main";
-  VkPipelineVertexInputStateCreateInfo vertex_input{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
-  VkPipelineInputAssemblyStateCreateInfo assembly{VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO};
-  VkPipelineViewportStateCreateInfo viewport{VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO};
-  VkPipelineRasterizationStateCreateInfo raster{VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO};
-  VkPipelineMultisampleStateCreateInfo multisample{VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO};
-  multisample.rasterizationSamples = VkSampleCountFlagBits(k.samples ? k.samples : 1);
-  VkPipelineDepthStencilStateCreateInfo depth_stencil{VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
-  VkPipelineColorBlendAttachmentState blend_attachments[4] = {};
-  VkPipelineColorBlendStateCreateInfo blend{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
-  VkDynamicState dynamic_states[4];
-  VkPipelineDynamicStateCreateInfo dynamic{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
-  dynamic.pDynamicStates = dynamic_states;
-  info.pDynamicState = &dynamic;
-  switch (part) {
-    case kVertexInput:
-      library.flags = VK_GRAPHICS_PIPELINE_LIBRARY_VERTEX_INPUT_INTERFACE_BIT_EXT;
-      assembly.topology = VkPrimitiveTopology(k.topology);
-      assembly.primitiveRestartEnable = k.primitive_restart ? VK_TRUE : VK_FALSE;
-      info.pVertexInputState = &vertex_input;
-      info.pInputAssemblyState = &assembly;
-      break;
-    case kPreRasterization:
-      library.flags = VK_GRAPHICS_PIPELINE_LIBRARY_PRE_RASTERIZATION_SHADERS_BIT_EXT;
-      stage.stage = VK_SHADER_STAGE_VERTEX_BIT;
-      stage.module = VkShaderModule(k.vs_module);
-      info.stageCount = 1;
-      info.pStages = &stage;
-      viewport.viewportCount = viewport.scissorCount = 1;
-      raster.polygonMode = VkPolygonMode(k.polygon_mode);
-      raster.cullMode = k.cull_mode;
-      raster.frontFace = k.front_face_clockwise ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
-      raster.depthBiasEnable = VK_TRUE;
-      raster.lineWidth = 1.0f;
-      info.pViewportState = &viewport;
-      info.pRasterizationState = &raster;
-      info.layout = VkPipelineLayout(k.layout);
-      dynamic_states[0] = VK_DYNAMIC_STATE_VIEWPORT, dynamic_states[1] = VK_DYNAMIC_STATE_SCISSOR;
-      dynamic_states[2] = VK_DYNAMIC_STATE_DEPTH_BIAS;
-      dynamic.dynamicStateCount = 3;
-      break;
-    case kFragmentShader: {
-      library.flags = VK_GRAPHICS_PIPELINE_LIBRARY_FRAGMENT_SHADER_BIT_EXT;
-      if (k.ps_module) {
-        stage.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-        stage.module = VkShaderModule(k.ps_module);
-        info.stageCount = 1;
-        info.pStages = &stage;
-      }
-      const uint32_t dc = k.depth_control;
-      depth_stencil.depthTestEnable = (dc >> 1) & 1;
-      depth_stencil.depthWriteEnable = ((dc >> 1) & 1) && ((dc >> 2) & 1);
-      depth_stencil.depthCompareOp = VkCompareOp((dc >> 4) & 7);
-      depth_stencil.stencilTestEnable = dc & 1;
-      depth_stencil.front = StencilState((dc >> 8) & 7, (dc >> 11) & 7, (dc >> 14) & 7, (dc >> 17) & 7);
-      depth_stencil.back = ((dc >> 7) & 1) ? StencilState((dc >> 20) & 7, (dc >> 23) & 7, (dc >> 26) & 7, (dc >> 29) & 7)
-                                           : depth_stencil.front;
-      info.pDepthStencilState = &depth_stencil;
-      info.pMultisampleState = &multisample;
-      info.layout = VkPipelineLayout(k.layout);
-      rendering.depthAttachmentFormat = rendering.stencilAttachmentFormat = VkFormat(k.depth_format);
-      dynamic_states[0] = VK_DYNAMIC_STATE_STENCIL_COMPARE_MASK, dynamic_states[1] = VK_DYNAMIC_STATE_STENCIL_WRITE_MASK;
-      dynamic_states[2] = VK_DYNAMIC_STATE_STENCIL_REFERENCE;
-      dynamic.dynamicStateCount = 3;
-      break;
-    }
-    default:
-      library.flags = VK_GRAPHICS_PIPELINE_LIBRARY_FRAGMENT_OUTPUT_INTERFACE_BIT_EXT;
-      for (uint32_t i = 0; i < 4; ++i) {
-        color_formats[i] = VkFormat(k.color_formats[i]);
-        VkPipelineColorBlendAttachmentState& a = blend_attachments[i];
-        a.colorWriteMask = (k.color_masks >> (4 * i)) & 0xF;
-        const uint32_t bc = k.blend_controls[i];
-        if (bc != kNoBlending && color_formats[i] != VK_FORMAT_UNDEFINED) {
-          a.blendEnable = VK_TRUE;
-          a.srcColorBlendFactor = BlendFactor(bc & 0x1F);
-          a.colorBlendOp = BlendOp((bc >> 5) & 7);
-          a.dstColorBlendFactor = BlendFactor((bc >> 8) & 0x1F);
-          a.srcAlphaBlendFactor = BlendFactor((bc >> 16) & 0x1F);
-          a.alphaBlendOp = BlendOp((bc >> 21) & 7);
-          a.dstAlphaBlendFactor = BlendFactor((bc >> 24) & 0x1F);
-        }
-      }
-      blend.attachmentCount = 4;
-      blend.pAttachments = blend_attachments;
-      rendering.colorAttachmentCount = 4;
-      rendering.pColorAttachmentFormats = color_formats;
-      rendering.depthAttachmentFormat = rendering.stencilAttachmentFormat = VkFormat(k.depth_format);
-      info.pColorBlendState = &blend;
-      info.pMultisampleState = &multisample;
-      dynamic_states[0] = VK_DYNAMIC_STATE_BLEND_CONSTANTS;
-      dynamic.dynamicStateCount = 1;
-      break;
-  }
-  VkPipeline made = VK_NULL_HANDLE;
-  if (device_.fn().vkCreateGraphicsPipelines(device_.device(), pipeline_cache_, 1, &info, nullptr, &made) != VK_SUCCESS) {
-    return VK_NULL_HANDLE;
-  }
-  std::lock_guard lock(library_mutex_);
-  const auto [it, added] = libraries_[part].emplace(part_key, made);
-  if (added) {
-    ++libraries_made_;
-  } else {
-    device_.fn().vkDestroyPipeline(device_.device(), made, nullptr);
-  }
-  return it->second;
-}
-
-VkPipeline VulkanRenderer::LinkPipeline(const PipelineKey& key, bool make) {
-  if (key.patch_control_points) return VK_NULL_HANDLE;
-  VkPipeline parts[kLibraryParts];
-  for (uint32_t part = 0; part < kLibraryParts; ++part) {
-    parts[part] = Library(key, part, make);
-    if (!parts[part]) return VK_NULL_HANDLE;
-  }
-  VkPipelineLibraryCreateInfoKHR libraries{VK_STRUCTURE_TYPE_PIPELINE_LIBRARY_CREATE_INFO_KHR};
-  libraries.libraryCount = kLibraryParts;
-  libraries.pLibraries = parts;
-  VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO, &libraries};
-  info.layout = VkPipelineLayout(key.layout);
-  VkPipeline pipeline = VK_NULL_HANDLE;
-  if (device_.fn().vkCreateGraphicsPipelines(device_.device(), VK_NULL_HANDLE, 1, &info, nullptr, &pipeline) != VK_SUCCESS) {
-    return VK_NULL_HANDLE;
-  }
-  return pipeline;
 }
 
 void VulkanRenderer::CompilePipelines() {
   std::unique_lock lock(compile_mutex_);
   for (;;) {
-    compile_cv_.wait(lock, [this] { return compile_stop_ || !compile_queue_.empty() || !optimize_queue_.empty(); });
+    compile_cv_.wait(lock, [this] { return compile_stop_ || !compile_queue_.empty(); });
     if (compile_stop_) return;
-    if (compile_queue_.empty()) {
-      const PipelineKey key = optimize_queue_.front();
-      optimize_queue_.pop_front();
-      ++optimizing_;
-      lock.unlock();
-      const VkPipeline pipeline = CreatePipeline(key);
-      lock.lock();
-      --optimizing_;
-      optimized_.emplace_back(key, pipeline);
-      optimized_ready_.store(1, std::memory_order_release);
-      compiled_cv_.notify_all();
-      continue;
-    }
     const PipelineKey key = compile_queue_.front();
     compile_queue_.pop_front();
     lock.unlock();
-    VkPipeline pipeline = libraries_on_ ? LinkPipeline(key, true) : VK_NULL_HANDLE;
-    const bool linked = pipeline != VK_NULL_HANDLE;
-    if (!linked) pipeline = CreatePipeline(key);
+    const VkPipeline pipeline = CreatePipeline(key);
     lock.lock();
-    if (linked) {
-      ++linked_by_compilers_;
-      if (library_mode_ == PipelineLibraries::kOn) optimize_queue_.push_back(key);
-    }
     compiled_.emplace_back(key, pipeline);
     ++compiled_total_;
     compiled_cv_.notify_all();
@@ -2557,79 +2304,8 @@ void VulkanRenderer::FinishPipelines() {
   TakeCompiledPipelines();
 }
 
-bool VulkanRenderer::RecipeKey(const PipelineRecipe& r, PipelineKey& key) {
-  auto translate = [&](uint32_t type, uint64_t hash, uint64_t modification) -> VkShaderModule {
-    gfx::Shader source;
-    {
-      std::lock_guard lock(recipes_mutex_);
-      const std::vector<uint32_t>* microcode = recipes_.shader(type, hash);
-      if (!microcode) return VK_NULL_HANDLE;
-      source.microcode = *microcode;
-    }
-    source.type = type, source.hash = hash;
-    TranslatedShader* shader = GetShader(source);
-    return shader ? GetModule(*shader, modification) : VK_NULL_HANDLE;
-  };
-  const VkShaderModule vs = translate(r.vs_type, r.vs_hash, r.vs_modification);
-  const VkShaderModule ps = r.ps_hash ? translate(r.ps_type, r.ps_hash, r.ps_modification) : VK_NULL_HANDLE;
-  const VkPipelineLayout layout = PipelineLayout(r.layout[0], r.layout[1], r.layout[2], r.layout[3]);
-  if (!vs || (r.ps_hash && !ps) || !layout) return false;
-  key = PipelineKey{};
-  key.vs_module = uint64_t(vs), key.ps_module = uint64_t(ps), key.layout = uint64_t(layout);
-  key.topology = r.topology, key.cull_mode = r.cull_mode, key.front_face_clockwise = r.front_face_clockwise;
-  key.polygon_mode = r.polygon_mode, key.depth_control = r.depth_control;
-  key.depth_format = r.depth_format != VK_FORMAT_UNDEFINED ? uint32_t(depth_format_) : uint32_t(VK_FORMAT_UNDEFINED);
-  std::memcpy(key.color_formats, r.color_formats, sizeof(key.color_formats));
-  std::memcpy(key.blend_controls, r.blend_controls, sizeof(key.blend_controls));
-  key.color_masks = r.color_masks, key.primitive_restart = r.primitive_restart;
-  key.view_mask = r.view_mask;
-  key.samples = 1;
-  return true;
-}
-
-std::vector<VulkanRenderer::RecipeTiming> VulkanRenderer::TimeRecipes() {
-  std::vector<RecipeTiming> timings;
-  std::vector<PipelineRecipe> recipes;
-  {
-    std::lock_guard lock(recipes_mutex_);
-    for (size_t index : recipes_.warm()) recipes.push_back(recipes_.entry(index).recipe);
-  }
-  using Clock = std::chrono::steady_clock;
-  auto ns = [](Clock::time_point a, Clock::time_point b) {
-    return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count());
-  };
-  for (const PipelineRecipe& r : recipes) {
-    PipelineKey key;
-    if (!RecipeKey(r, key) || pipelines_.count(key)) continue;
-    RecipeTiming t{};
-    VkPipeline pipeline = VK_NULL_HANDLE;
-    const auto start = Clock::now();
-    if (libraries_on_) {
-      uint32_t before;
-      {
-        std::lock_guard lock(library_mutex_);
-        before = libraries_made_;
-      }
-      for (uint32_t part = 0; part < kLibraryParts; ++part) Library(key, part, true);
-      const auto made = Clock::now();
-      pipeline = LinkPipeline(key, false);
-      const auto linked = Clock::now();
-      t.ns_libraries = ns(start, made), t.ns_pipeline = ns(made, linked);
-      std::lock_guard lock(library_mutex_);
-      t.libraries_made = libraries_made_ - before;
-    } else {
-      pipeline = CreatePipeline(key);
-      t.ns_pipeline = ns(start, Clock::now());
-    }
-    pipelines_[key] = pipeline;
-    t.made = pipeline != VK_NULL_HANDLE;
-    timings.push_back(t);
-  }
-  return timings;
-}
-
 size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
-  if (!async_pipelines_) return 0;  // pipelines made at the draw: nothing to gain ahead of it
+  if (compilers_.empty()) return 0;  // pipelines made at the draw: nothing to gain ahead of it
   const auto end = std::chrono::steady_clock::now() + budget;
   const std::vector<size_t>& warm = recipes_.warm();
   while (warm_next_ < warm.size() && std::chrono::steady_clock::now() < end) {
@@ -2639,8 +2315,31 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
       std::lock_guard lock(recipes_mutex_);
       r = recipes_.entry(index).recipe;
     }
-    PipelineKey key;
-    if (!RecipeKey(r, key)) continue;
+    auto translate = [&](uint32_t type, uint64_t hash, uint64_t modification) -> VkShaderModule {
+      gfx::Shader source;
+      {
+        std::lock_guard lock(recipes_mutex_);
+        const std::vector<uint32_t>* microcode = recipes_.shader(type, hash);
+        if (!microcode) return VK_NULL_HANDLE;
+        source.microcode = *microcode;
+      }
+      source.type = type, source.hash = hash;
+      TranslatedShader* shader = GetShader(source);
+      return shader ? GetModule(*shader, modification) : VK_NULL_HANDLE;
+    };
+    const VkShaderModule vs = translate(r.vs_type, r.vs_hash, r.vs_modification);
+    const VkShaderModule ps = r.ps_hash ? translate(r.ps_type, r.ps_hash, r.ps_modification) : VK_NULL_HANDLE;
+    const VkPipelineLayout layout = PipelineLayout(r.layout[0], r.layout[1], r.layout[2], r.layout[3]);
+    if (!vs || (r.ps_hash && !ps) || !layout) continue;
+    PipelineKey key{};
+    key.vs_module = uint64_t(vs), key.ps_module = uint64_t(ps), key.layout = uint64_t(layout);
+    key.topology = r.topology, key.cull_mode = r.cull_mode, key.front_face_clockwise = r.front_face_clockwise;
+    key.polygon_mode = r.polygon_mode, key.depth_control = r.depth_control;
+    key.depth_format = r.depth_format != VK_FORMAT_UNDEFINED ? uint32_t(depth_format_) : uint32_t(VK_FORMAT_UNDEFINED);
+    std::memcpy(key.color_formats, r.color_formats, sizeof(key.color_formats));
+    std::memcpy(key.blend_controls, r.blend_controls, sizeof(key.blend_controls));
+    key.color_masks = r.color_masks, key.primitive_restart = r.primitive_restart;
+    key.view_mask = r.view_mask;
     // The sample counts this run draws the recipe with: one recorded without host MSAA may be either now.
     uint32_t counts[2] = {1, 0};
     if (samples_ > VK_SAMPLE_COUNT_1_BIT) {
@@ -7124,7 +6823,6 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
     }
   }
   pipeline_waits_this_frame_ = 0;
-  if (optimized_ready_.load(std::memory_order_acquire)) TakeOptimizedPipelines();
   // The recipes of earlier runs, a little each frame until all are queued (2 ms here: menus and loading screens
   // swap too).
   if (warm_next_ < recipes_loaded_) WarmUpPipelines(std::chrono::microseconds(2000));
