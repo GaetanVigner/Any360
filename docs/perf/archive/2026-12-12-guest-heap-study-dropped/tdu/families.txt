@@ -1,0 +1,4 @@
+﻿tdu: 60 s profiled, title functions 188.9 ms/s of one core
+  XDK heap (code 82697300-8269B900)                                                             0.00 ms/s   0.00% of title time  (sampled: none)
+  XMemAlloc / XMemFree (8269B978, 8269BA10)                                                     0.00 ms/s   0.00% of title time  (sampled: none)
+  game allocator (8244DFF0, 8244DF80, 82602288 / 82602340 locks)                                0.00 ms/s   0.00% of title time  (sampled: none)

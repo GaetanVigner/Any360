@@ -1,0 +1,68 @@
+Profile: 25.0 s sampled every 2 ms, 46427 samples, 150020 ms of processor time caught running (6.00 cores), 0 ms of it under title functions; threads caught waiting in the kernel for 0 ms more (not counted); 3991554 cycles a ms
+
+Title functions by their own time (with the host code they call), then with what they call:
+  rank  address    own ms  own %  self ms   total ms  symbol
+
+Host code title functions call (bindings' handlers, natives, kernel exports), and its top caller:
+
+Host functions by the time they were the innermost frame (the kernel's left out):
+     1   54181.1 ms  36.12 %  00007FF8F2366A60
+     2   51694.3 ms  34.46 %  00007FF8F236A050
+     3   11268.5 ms   7.51 %  00007FF8F2366460
+     4   10213.9 ms   6.81 %  00007FF84D17EBE0
+     5   10051.0 ms   6.70 %  00007FF8EF3E1350
+     6    2050.1 ms   1.37 %  00007FF8F228B230
+     7    1320.8 ms   0.88 %  00007FF8F23691B0
+     8     512.3 ms   0.34 %  00007FF70AEA6C80
+     9     442.8 ms   0.30 %  00007FF84D2C2430
+    10     393.3 ms   0.26 %  00007FF8C44FDB00
+    11     351.0 ms   0.23 %  00007FF70AEBB400
+    12     332.4 ms   0.22 %  00007FF70AF17D30
+    13     227.4 ms   0.15 %  00007FF8F22D3170
+    14     186.2 ms   0.12 %  00007FF84D0E3310
+    15     177.4 ms   0.12 %  00007FF70AF16470
+    16     161.4 ms   0.11 %  00007FF84D1E6AB0
+    17     145.2 ms   0.10 %  00007FF84D1C95C0
+    18     131.4 ms   0.09 %  00007FF8F223BA90
+    19     125.1 ms   0.08 %  00007FF70A886FE0
+    20     124.8 ms   0.08 %  00007FF8F2255AD0
+    21     120.7 ms   0.08 %  00007FF70AEBC8C0
+    22     108.5 ms   0.07 %  00007FF70AE36670
+    23     105.7 ms   0.07 %  00007FF70AEA7F20
+    24     104.7 ms   0.07 %  00007FF70A851090
+    25      99.2 ms   0.07 %  00007FF84D288AF0
+    26      91.9 ms   0.06 %  00007FF8F2262770
+    27      80.7 ms   0.05 %  00007FF84D2BB540
+    28      78.6 ms   0.05 %  00007FF8EF6DCC30
+    29      73.3 ms   0.05 %  00007FF70AE9C860
+    30      69.6 ms   0.05 %  00007FF8C4CF7E00
+    31      68.0 ms   0.05 %  00007FF843F5B86E
+    32      63.3 ms   0.04 %  00007FF84D2A46B0
+    33      59.9 ms   0.04 %  00007FF84D305FD0
+    34      58.8 ms   0.04 %  00007FF70B439060
+    35      56.0 ms   0.04 %  00007FF70AE49EC0
+    36      55.7 ms   0.04 %  00007FF8F0DF3480
+    37      54.3 ms   0.04 %  00007FF70C1EB400
+    38      52.7 ms   0.04 %  00007FF8C44FE580
+    39      50.3 ms   0.03 %  00007FF8C44FC010
+    40      49.3 ms   0.03 %  00007FF70AEBAEE0
+    41      48.7 ms   0.03 %  00007FF84D2B4D20
+    42      48.0 ms   0.03 %  00007FF84D1D6790
+    43      47.5 ms   0.03 %  00007FF70A874BA0
+    44      46.9 ms   0.03 %  00007FF84D220270
+    45      45.9 ms   0.03 %  00007FF70AEFFD30
+    46      45.5 ms   0.03 %  00007FF70AEA4060
+    47      45.2 ms   0.03 %  00007FF8EF74A860
+    48      43.8 ms   0.03 %  00007FF84D1FB1A0
+    49      41.6 ms   0.03 %  00007FF70D89BB90
+    50      40.4 ms   0.03 %  00007FF8EF3E12F0
+    51      39.8 ms   0.03 %  00007FF70AF158D0
+    52      39.8 ms   0.03 %  00007FF8C4CF7930
+    53      38.2 ms   0.03 %  00007FF8EF3E5F50
+    54      37.5 ms   0.03 %  00007FF8C4D3FEF0
+    55      35.6 ms   0.02 %  00007FF70BFE2670
+    56      35.6 ms   0.02 %  00007FF84D6FA470
+    57      35.5 ms   0.02 %  00007FF8F2227290
+    58      34.2 ms   0.02 %  00007FF70A891760
+    59      31.7 ms   0.02 %  00007FF70AEA9900
+    60      31.5 ms   0.02 %  00007FF70D8F5160

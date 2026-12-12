@@ -1,0 +1,5 @@
+﻿crackdown: 80 s profiled, title functions 675.8 ms/s of one core
+  XDK heap (RtlAllocateHeap / RtlFreeHeap / RtlReAllocateHeap, code 82747400-8274A800)          0.00 ms/s   0.00% of title time  (sampled: none)
+  CRT malloc / free / realloc (82ABB658, 82AB81A0, 82AC18F8)                                    0.00 ms/s   0.00% of title time  (sampled: none)
+  XPhysicalAlloc / XPhysicalFree / protect (827424B8, 82742550, 82742540)                       0.08 ms/s   0.01% of title time  (sampled: 827424B8,82742550)
+  game allocator (alloc 82381650 / 82380A78 / 823808C8, free 82380C78, 82380BC0)                0.71 ms/s   0.11% of title time  (sampled: 82380A78,82380C78,82380BC0,823807D0,82380DB0,8237F440,8237F740)

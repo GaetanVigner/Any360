@@ -1,0 +1,18 @@
+﻿sub_82749258 lines=1160 callers=6 imports=KeGetCurrentProcessType,KeBugCheckEx,RtlEnterCriticalSection,RtlLeaveCriticalSection,NtAllocateVirtualMemory,RtlRaiseException subs=sub_82748700,sub_82747E48,sub_82ABDE40,sub_82749AEC
+   called by: sub_82749E28,sub_8274A728,sub_8282D380,sub_82ABB658,sub_82AC3110,sub_82AD54A8
+sub_82749B40 lines=344 callers=5 imports=KeGetCurrentProcessType,KeBugCheckEx,RtlEnterCriticalSection,RtlLeaveCriticalSection,NtFreeVirtualMemory subs=sub_82747A40,sub_82748940,sub_82747E48,sub_82749DD4
+   called by: sub_82749E28,sub_8274A6E0,sub_8282D380,sub_82AB81A0,sub_82AD54A8
+sub_82749E28 lines=1102 callers=2 imports=KeGetCurrentProcessType,KeBugCheckEx,RtlEnterCriticalSection,NtFreeVirtualMemory,RtlCompareMemoryUlong,RtlRaiseException subs=sub_82ABDE40,sub_82747E48,sub_82747F80,sub_82749258,sub_82AB5F10,sub_82749B40,sub_8274A664
+   called by: sub_82AC18F8,sub_82AD16D0
+sub_82ABB658 lines=128 callers=24 imports= subs=sub_8274A778,sub_82AC4A38,sub_82AC49F0,sub_82ABA738,sub_82749258,sub_82ACB410,sub_82ABF2D8
+   called by: sub_8239F858,sub_823B9708,sub_826AC160,sub_827183E8,sub_82742380,sub_82AB8D08,sub_82ABCCC8,sub_82ABE808,sub_82ABF998,sub_82AC18F8,sub_82AC3250,sub_82AC3320,sub_82AC33B8,sub_82AC4328,sub_82AC4C50,sub_82AC5D80,sub_82AC7408,sub_82AC7BA8,sub_82AC90D8,sub_82ACA108
+sub_82AB81A0 lines=58 callers=35 imports= subs=sub_8274A778,sub_82749B40,sub_82ABF2D8,sub_82742D10,sub_82ABF270
+   called by: sub_82188DD8,sub_8231CE88,sub_823A3188,sub_823A3828,sub_823A3B90,sub_823A3CB8,sub_826AC168,sub_82718388,sub_82742448,sub_828257A0,sub_82AB48F0,sub_82AB6F88,sub_82ABB240,sub_82ABCCC8,sub_82ABE808,sub_82AC18F8,sub_82AC1EB0,sub_82AC1FB0,sub_82AC3308,sub_82AC33B8
+sub_82AC18F8 lines=154 callers=3 imports= subs=sub_82ABB658,sub_82AB81A0,sub_8274A778,sub_82749E28,sub_82ACB410,sub_82ABF2D8,sub_82742D10,sub_82ABF270
+   called by: sub_82AB54D0,sub_82AC19F0,sub_82AE5888
+sub_82381650 lines=83 callers=1500 imports= subs=sub_823808C8,sub_82380A78
+   called by: sub_821309C0,sub_821324A8,sub_82132F38,sub_82133048,sub_821330F8,sub_821331A8,sub_82133F58,sub_82134008,sub_82134398,sub_82134448,sub_82134B08,sub_82135D40,sub_821383C8,sub_821392C8,sub_8213A868,sub_8213F2E0,sub_8213F968,sub_82140AF8,sub_82141660,sub_82144EA0
+sub_82380A78 lines=192 callers=263 imports=RtlEnterCriticalSection,RtlLeaveCriticalSection subs=sub_823807D0,sub_82380DB0,sub_8237F440,sub_82ABDE40
+   called by: sub_82136348,sub_8213A260,sub_8213A2F8,sub_8213A390,sub_8213A6F8,sub_8213A7D0,sub_8213B648,sub_8213C558,sub_8213E1A8,sub_82163190,sub_82166368,sub_8216D500,sub_8216EA30,sub_8216EEE0,sub_82176520,sub_821766A0,sub_82176958,sub_82176A50,sub_82176FB8,sub_82177798
+sub_82380C78 lines=181 callers=2516 imports=RtlEnterCriticalSection,RtlLeaveCriticalSection subs=sub_82380DB0,sub_82742540,sub_82ABDE40,sub_82742550,sub_823807D0,sub_8237F740
+   called by: sub_82130318,sub_82130CB0,sub_82130FD0,sub_821333E0,sub_82133618,sub_82134168,sub_82134D18,sub_82135DF0,sub_82136558,sub_82137270,sub_82137820,sub_82137888,sub_82137E90,sub_82138058,sub_821380C0,sub_82139370,sub_821393D8,sub_821398F8,sub_82139EC0,sub_8213A428
