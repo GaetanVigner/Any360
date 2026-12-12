@@ -51,3 +51,13 @@ version, and 2x faster than the model on the host.
 
 In game: binding it in The Simpsons Game again and re-running the self-test (the "EndVertices" row, title ns
 against native ns) is the next bench-batch check. Its result goes here.
+
+## In game (the Simpsons, Any360 0.1.700 a419690f, EndVertices bound locally in fork simpsons-d3d7)
+
+Lane A, cores 0xFF, NVIDIA, `--simpsons_ready_natives=true` (simpsons-d3d_selftest.txt):
+- EndVertices: 3000 calls, 0 declined, 0 different; median title 5.0 ns against native 5.0 ns (1.00x), both at the
+  self-test's timer floor (it reads in 1.25 ns steps); 0 B allocated. The in-game timer can't tell them apart; the
+  host limit bench (LIMITS.md: 1.752 ns against a 1.004 ns floor) is the measure.
+- The other six cases in the same run, all 0 different: SegmentEnd PM4 23.8/11.3 ns (2.11x), SegmentEnd records
+  22.5/11.3 (2.00x), RingAlloc 11.3/5.0 (2.24x), BeginVizQuery 17.5/11.3 (1.55x), EndVizQuery 18.8/12.5 (1.50x),
+  GpuBeginShaderConstantF4 22.5/12.5 (1.80x).

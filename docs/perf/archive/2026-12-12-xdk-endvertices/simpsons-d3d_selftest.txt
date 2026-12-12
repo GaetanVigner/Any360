@@ -1,0 +1,8 @@
+Any360 D3D self-test: 7 cases on a copy of device E3139380
+Segment end (PM4)              3000 calls, 0 declined, 0 different; median original 23.8 ns, native 11.3 ns (2.11x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 49 B (median)
+Segment end (records)          3000 calls, 0 declined, 0 different; median original 22.5 ns, native 11.3 ns (2.00x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 49 B (median)
+RingAlloc                      3000 calls, 0 declined, 0 different; median original 11.3 ns, native 5.0 ns (2.24x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 0 B (median)
+EndVertices                    3000 calls, 0 declined, 0 different; median original 5.0 ns, native 5.0 ns (1.00x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 4 B (median)
+BeginVizQuery                  3000 calls, 0 declined, 0 different; median original 17.5 ns, native 11.3 ns (1.55x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 21 B (median)
+EndVizQuery                    3000 calls, 0 declined, 0 different; median original 18.8 ns, native 12.5 ns (1.50x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 3 B (median)
+GpuBeginShaderConstantF4       3000 calls, 0 declined, 0 different; median original 22.5 ns, native 12.5 ns (1.80x faster); allocated per call: original 0.0 B in 0.00, native 0.0 B in 0.00; original's output 22 B (median)
