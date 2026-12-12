@@ -1,0 +1,18 @@
+sys_step12_bench: ns a call (fastest of 5 runs); host = what the host offers for the same work (ratio > 1: Any360 faster)
+sys_step12_bench: SHA paths: processor (SHA-NI) yes, host (CNG) yes; default processor. Rows marked [SHA-NI], [host] or [C++] force that path (SetShaPath)
+  call (guest state it uses)              bytes |        ns    B/call  allocs |   host ns    B/call  allocs |   speed
+  Files NtCreateFile+NtReadFile 16+NtClose        0 |   55893.7    1358.0   12.00 |   27345.5       0.0    0.00 |   0.49x
+  Files NtCreateFile+NtClose (host: path attributes)        0 |   22719.2    1358.0   12.00 |   20360.7       0.0    0.00 |   0.90x
+  Files Knows (link + 17 mounts)              0 |      51.8       0.0    0.00 |         -         -       - |
+  Files Knows part: link + 17 mounts, string made once        0 |      52.6       0.0    0.00 |         -         -       - |
+  Files Knows part: device path, 17 mounts        0 |      34.4       0.0    0.00 |         -         -       - |
+  Files Knows part: unknown link              0 |      19.8       0.0    0.00 |         -         -       - |
+  Files Knows bound: the same lookups, no locks        0 |      34.2       0.0    0.00 |         -         -       - |
+  Files Knows bound: the same lookups, two shared lock pairs        0 |      41.4       0.0    0.00 |         -         -       - |
+  Files Knows bound: one shared lock pair        0 |       3.8       0.0    0.00 |         -         -       - |
+  Files Knows bound: thread-local generation check        0 |       0.3       0.0    0.00 |         -         -       - |
+  Files Knows bound: atomic shared_ptr load and release        0 |       6.6       0.0    0.00 |         -         -       - |
+    32 chunks, 317995 bytes compressed: Any360 379.5 MB/s, FDI 382.6 MB/s
+    32 chunks, 316383 bytes compressed: Any360 400.1 MB/s, FDI 388.5 MB/s
+    32 chunks, 1049172 bytes compressed: Any360 2771.1 MB/s, FDI 1088.1 MB/s
+sys_step12_bench: allocated per call 2.81 B in 0.0230 allocations over 167629910 timed calls

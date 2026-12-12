@@ -1,0 +1,4 @@
+Files Knows (link + 17 mounts), median of 5: before 51.8 ns, after 44.3 ns (1.17x); 0 allocations both sides
+NtCreateFile+NtClose: 22913.8 -> 22711.9 ns; NtCreateFile+NtReadFile 16+NtClose: 55938.1 -> 55593.8 ns (unchanged)
+XamProfileOpen + XamProfileClose (sys_abi_bench): 135.4 -> 134.7 ns (unchanged)
+Taken apart (ANY360_BENCH_PARTS, diag/parts_*, medians of 5): link + 17 mounts 51.1 -> 43.4; device path, 17 mounts 34.2 -> 28.3; unknown link 19.6 -> 16.0; one shared lock pair 3.8; same lookups on plain tables 32.6-32.9, with two shared lock pairs 39.7-39.8; thread-local generation check 0.3; atomic shared_ptr load+release 6.5
