@@ -34,7 +34,6 @@ constexpr uint32_t kWsaENetDown = 10050, kWsaENotSock = 10038, kWsaInvalidHandle
 constexpr uint32_t kWsaWaitTimeout = 0x102, kWsaWaitFailed = 0xFFFFFFFF;
 constexpr uint32_t kInputFlagGamepad = 1;
 
-thread_local uint32_t t_wsa_error = 0;
 
 std::string GuestString(Guest g, uint32_t address, size_t max = 256) {
   if (!address) return {};
@@ -54,6 +53,8 @@ void DefaultStop(const char* reason, uint32_t code) {
 }
 
 }  // namespace
+
+thread_local uint32_t t_wsa_error = 0;
 
 std::atomic<Xam*> g_xam{nullptr};
 
@@ -115,17 +116,6 @@ void Xam::Complete(Guest g, uint32_t overlapped, uint32_t result, uint32_t lengt
 }
 
 // --- messages and notifications ------------------------------------------------------------------------------------
-
-uint32_t Xam::MsgStartIORequest(Guest g, uint32_t, uint32_t, uint32_t overlapped, uint32_t, uint32_t) {
-  // The system applications (presence, achievements, marketplace) accept every request of an offline title.
-  return Finish(g, overlapped, kErrorSuccess);
-}
-
-uint32_t Xam::MsgInProcessCall(uint32_t, uint32_t, uint32_t, uint32_t) { return kErrorSuccess; }
-
-uint32_t Xam::MsgSystemProcessCall(uint32_t app, uint32_t message, uint32_t buffer, uint32_t length) {
-  return MsgInProcessCall(app, message, buffer, length);
-}
 
 uint32_t Xam::MsgCompleteIORequest(Guest g, uint32_t overlapped, uint32_t result, uint32_t extended_error, uint32_t length) {
   g.Store32(overlapped + 0x00, result);
@@ -667,33 +657,6 @@ uint32_t Xam::NotifyGetNext(Guest g, uint32_t handle, uint32_t match_id, uint32_
 }
 
 // --- the local user -------------------------------------------------------------------------------------------------
-
-uint32_t Xam::UserGetXUID(Guest g, uint32_t user, uint32_t, uint32_t xuid_ptr) {
-  if (!xuid_ptr) return kErrorInvalidParameter;
-  if (user != 0) return kErrorNoSuchUser;
-  g.Store64(xuid_ptr, title_.xuid);
-  return kErrorSuccess;
-}
-
-uint32_t Xam::UserGetName(Guest g, uint32_t user, uint32_t buffer, uint32_t length) {
-  if (user != 0) return kErrorNoSuchUser;
-  if (!buffer || !length) return kErrorInvalidParameter;
-  const uint32_t n = std::min<uint32_t>(uint32_t(title_.gamertag.size()), length - 1);
-  std::memcpy(g.host(buffer), title_.gamertag.data(), n);
-  g.Store8(buffer + n, 0);
-  return kErrorSuccess;
-}
-
-uint32_t Xam::UserGetSigninInfo(Guest g, uint32_t user, uint32_t, uint32_t info) {
-  if (!info) return 0x80070057;  // E_INVALIDARG
-  std::memset(g.host(info), 0, 40);
-  if (user != 0) return kErrorNoSuchUser;
-  // XUSER_SIGNIN_INFO: XUID, flags, state, guest number, sponsor index, 16-byte name.
-  g.Store64(info, title_.xuid);
-  g.Store32(info + 12, 1);
-  std::memcpy(g.host(info + 24), title_.gamertag.data(), std::min<size_t>(15, title_.gamertag.size()));
-  return kErrorSuccess;
-}
 
 namespace {
 // The integer profile settings a new profile holds, as a console answers them before a title writes any: those
@@ -2030,8 +1993,6 @@ uint32_t Xam::SocketFailure(uint32_t) {
   t_wsa_error = kWsaENotSock;
   return 0xFFFFFFFF;
 }
-
-uint32_t Xam::WsaGetLastError() const { return t_wsa_error; }
 
 uint32_t Xam::WsaCreateEvent() {
   const uint32_t event = Objects().AllocateObject(kEventSize, true);

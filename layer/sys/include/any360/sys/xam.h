@@ -5,9 +5,11 @@
 // The answers are those of a retail console with one local profile signed in and no Xbox Live.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstring>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
@@ -22,6 +24,8 @@
 #include "input_glyphs.h"
 
 namespace any360::sys {
+
+extern thread_local uint32_t t_wsa_error;
 
 // Win32 / XAM result codes.
 constexpr uint32_t kErrorSuccess = 0, kErrorNoMoreFiles = 0x12, kErrorInvalidParameter = 0x57, kErrorInsufficientBuffer = 0x7A,
@@ -88,11 +92,13 @@ class Xam {
   void Notify(uint32_t id, uint32_t param);
 
   // Messages and notifications.
-  uint32_t MsgStartIORequest(Guest g, uint32_t app, uint32_t message, uint32_t overlapped, uint32_t buffer, uint32_t length);
-  uint32_t MsgInProcessCall(uint32_t app, uint32_t message, uint32_t arg1, uint32_t arg2);
+  uint32_t MsgStartIORequest(Guest g, uint32_t, uint32_t, uint32_t overlapped, uint32_t, uint32_t) {
+    return Finish(g, overlapped, kErrorSuccess);
+  }
+  uint32_t MsgInProcessCall(uint32_t, uint32_t, uint32_t, uint32_t) const { return kErrorSuccess; }
   uint32_t MsgCancelIORequest(Guest, uint32_t, uint32_t) { return kErrorSuccess; }
   // XMsgSystemProcessCall: a message to a system application, answered at once as the in-process form.
-  uint32_t MsgSystemProcessCall(uint32_t app, uint32_t message, uint32_t buffer, uint32_t length);
+  uint32_t MsgSystemProcessCall(uint32_t, uint32_t, uint32_t, uint32_t) const { return kErrorSuccess; }
   // XMsgCompleteIORequest: a request completed by the title itself (result, extended error and length).
   uint32_t MsgCompleteIORequest(Guest g, uint32_t overlapped, uint32_t result, uint32_t extended_error, uint32_t length);
   // XGetOverlappedResult: the result of a completed request (its length stored); a pending one is ERROR_IO_INCOMPLETE
@@ -103,9 +109,30 @@ class Xam {
 
   // The local user and profile.
   uint32_t UserGetSigninState(uint32_t user) const { return user == 0 ? 1 : 0; }  // signed in locally
-  uint32_t UserGetXUID(Guest g, uint32_t user, uint32_t type_mask, uint32_t xuid_ptr);
-  uint32_t UserGetName(Guest g, uint32_t user, uint32_t buffer, uint32_t length);
-  uint32_t UserGetSigninInfo(Guest g, uint32_t user, uint32_t flags, uint32_t info);
+  uint32_t UserGetXUID(Guest g, uint32_t user, uint32_t, uint32_t xuid_ptr) const {
+    if (!xuid_ptr) return kErrorInvalidParameter;
+    if (user != 0) return kErrorNoSuchUser;
+    g.Store64(xuid_ptr, title_.xuid);
+    return kErrorSuccess;
+  }
+  uint32_t UserGetName(Guest g, uint32_t user, uint32_t buffer, uint32_t length) const {
+    if (user != 0) return kErrorNoSuchUser;
+    if (!buffer || !length) return kErrorInvalidParameter;
+    const uint32_t n = std::min<uint32_t>(uint32_t(title_.gamertag.size()), length - 1);
+    std::memcpy(g.host(buffer), title_.gamertag.data(), n);
+    g.Store8(buffer + n, 0);
+    return kErrorSuccess;
+  }
+  uint32_t UserGetSigninInfo(Guest g, uint32_t user, uint32_t, uint32_t info) const {
+    if (!info) return 0x80070057;  // E_INVALIDARG
+    std::memset(g.host(info), 0, 40);
+    if (user != 0) return kErrorNoSuchUser;
+    // XUSER_SIGNIN_INFO: XUID, flags, state, guest number, sponsor index, 16-byte name.
+    g.Store64(info, title_.xuid);
+    g.Store32(info + 12, 1);
+    std::memcpy(g.host(info + 24), title_.gamertag.data(), std::min<size_t>(15, title_.gamertag.size()));
+    return kErrorSuccess;
+  }
   uint32_t UserCheckPrivilege(Guest g, uint32_t user, uint32_t, uint32_t out) {
     if (user != 0xFF && user != 0) return kErrorNoSuchUser;
     if (out) g.Store32(out, 1);
@@ -555,7 +582,7 @@ class Xam {
   uint32_t WsaStartup(Guest g, uint32_t version, uint32_t data);
   uint32_t Socket();
   uint32_t SocketFailure(uint32_t socket);
-  uint32_t WsaGetLastError() const;
+  uint32_t WsaGetLastError() const { return t_wsa_error; }
   uint32_t XNetGetTitleXnAddr(Guest g, uint32_t address);
   // Winsock events: manual-reset kernel events behind handles. The wait takes milliseconds (0xFFFFFFFF: for ever)
   // and answers WSA_WAIT_EVENT_0 + index (wait-any), 0 (wait-all), WSA_WAIT_TIMEOUT or WSA_WAIT_FAILED.
