@@ -213,8 +213,17 @@ class TextureCache {
     uint32_t scale = 1;  // host texels a guest texel along each axis (a resolution-scaled resolve)
     uint64_t order = 0;  // when it was set among the sources (a trimmed one keeps it): the newest wins rows two hold
     bool overlaid = false;  // a newer resolve wrote over its first rows (only its rows below are its own)
+    // Guest rows from its base the resolve wrote (its rectangle's bottom, with what earlier resolves there left
+    // unwritten): the memory it wrote over, which may be less than its image holds (an image kept for the
+    // destination, larger from an earlier resolve). 0: the image's rows.
+    uint32_t written_rows = 0;
   };
   void SetGpuSource(const GpuSource& source);
+  // The source at `base` (nullptr: none).
+  const GpuSource* FindGpuSource(uint32_t base) const {
+    const auto it = gpu_sources_.find(base);
+    return it == gpu_sources_.end() ? nullptr : &it->second;
+  }
   // Sampling a source's image itself instead of a copy (the renderer owns the image and its layout): a 2D-array view
   // of `source.image` in `format` with `components`, the image put in SHADER_READ_ONLY_OPTIMAL before the draws
   // recorded next. VK_NULL_HANDLE: copied instead (the image is no longer the destination's).

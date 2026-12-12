@@ -1,0 +1,4 @@
+NVIDIA interior  70 frames compared, 0 differ (0 pixels), 0 missing, 0 extra -> IDENTICAL
+NVIDIA ss_race   5 frames compared, 0 differ (0 pixels), 0 missing, 0 extra -> IDENTICAL
+Radeon interior  70 frames compared, 0 differ (0 pixels), 0 missing, 0 extra -> IDENTICAL
+Radeon ss_race   5 frames compared, 0 differ (0 pixels), 0 missing, 0 extra -> IDENTICAL

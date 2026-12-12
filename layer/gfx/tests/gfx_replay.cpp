@@ -882,6 +882,18 @@ int main(int argc, char** argv) {
     for (const auto& [why, count] : renderer.texture_cache()->source_misses()) {
       std::printf("gfx_replay: texture over a GPU resolve, not using it: %s x%u\n", why.c_str(), count);
     }
+    for (const auto& [path, count] : renderer.resolve_paths()) std::printf("gfx_replay: resolve path %s x%u\n", path.c_str(), count);
+    // The textures uploaded most often from guest memory (whole run): base, format, size, uploads, load time.
+    std::vector<std::pair<uint32_t, std::array<uint32_t, 5>>> uploaded;
+    uint64_t upload_ns = 0;
+    for (const auto& [key, u] : renderer.texture_cache()->upload_log()) uploaded.push_back({u.count, key}), upload_ns += u.ns;
+    std::sort(uploaded.rbegin(), uploaded.rend());
+    std::printf("gfx_replay: texture uploads by texture (%zu textures, %.1f ms loading):", uploaded.size(), upload_ns / 1e6);
+    for (size_t i = 0; i < uploaded.size() && i < 12; ++i) {
+      const auto& k = uploaded[i].second;
+      std::printf(" %08X fmt %u %ux%u x%u;", k[0], k[1], k[2], k[3], uploaded[i].first);
+    }
+    std::printf("\n");
   }
   if (!renderer.failures().empty()) {
     std::vector<std::pair<uint32_t, std::string>> reasons;

@@ -1,0 +1,13 @@
+Probe of the GPU source at 19AE1000 (the half-res depth resolve) on 0.1.690, Crackdown interior, NVIDIA scale 2:
+PROBE tex read fmt 23 640x242 pitch 640 endian 2: from GPU
+PROBE src erased by cover from 19A41000 fmt 44 2560x976 pitch 1280 scale 2 covered to 19CC1000
+PROBE src set 19AE1000 640x248 depth 1
+PROBE src erased by cover from 19A41000 fmt 44 2560x1440 pitch 640 scale 2 covered to 19C0D000
+PROBE tex read fmt 23 640x242 pitch 640 endian 2: from memory, no source there
+PROBE tex read fmt 23 640x242 pitch 640 endian 2: from memory, no source there
+PROBE src set 19AE1000 640x248 depth 1
+PROBE src erased by cover from 19A41000 fmt 44 2560x1440 pitch 640 scale 2 covered to 19C0D000
+PROBE tex read fmt 23 640x242 pitch 640 endian 2: from memory, no source there
+PROBE tex read fmt 23 640x242 pitch 640 endian 2: from memory, no source there
+PROBE src set 19AE1000 640x248 depth 1
+PROBE src erased by cover from 19A41000 fmt 44 2560x1440 pitch 640 scale 2 covered to 19C0D000

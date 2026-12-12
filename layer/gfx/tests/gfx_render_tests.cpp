@@ -1866,6 +1866,39 @@ int main(int argc, char** argv) {
     check("colour clear over D24S8 of pitch 240", 0, 240, 1800, 160, 0xFFFFFF22u, 0.0f);  // unorm 1.0, stencil 22
     check("narrow colour clear over D24S8 of pitch 80", 0, 80, 1600, 80, 0xFFFFFF11u, 0.0f);
   }
+  // A resolve's GPU source drops the sources starting within the memory it wrote: the rows it wrote, in 32-row tiles,
+  // not its image's rows (an image kept for its destination, taller from an earlier resolve). Crackdown's half-res
+  // depth, resolved right below a 248-row colour resolve kept in a 720-row image, lost its source and was read from
+  // memory every frame. Sources only (no image, no draw): at addresses nothing here reads, dropped after.
+  if (vk::TextureCache* cache = renderer.texture_cache()) {
+    const uint32_t colour = 0x1F00000, row_bytes = 64 * 4;
+    uint32_t wrong = 0;
+    struct Case {
+      const char* name;
+      uint32_t scale, image_rows, written_rows, depth_row;  // the depth source's first row below the colour's base
+      int expected;  // 0 dropped, 1 kept, 2 kept overlaid (its rows below the resolve's still its own)
+    };
+    for (const Case& c : {Case{"32 rows written in a 64-row image", 1, 64, 32, 32, 1},
+                          Case{"the same at scale 2", 2, 128, 32, 32, 1},
+                          Case{"40 rows written (a 32-row tile reaching it)", 1, 64, 40, 32, 2},
+                          Case{"rows written unknown: the image's", 1, 64, 0, 32, 0},
+                          Case{"64 rows written over a source 64 rows down", 1, 128, 64, 64, 1}}) {
+      const uint32_t depth = colour + c.depth_row * row_bytes;
+      vk::TextureCache::GpuSource d{VK_NULL_HANDLE, VK_FORMAT_R32_SFLOAT, depth, 64, 2, 64 * c.scale, 32 * c.scale, 1, true, c.scale};
+      d.written_rows = 32;
+      cache->SetGpuSource(d);
+      vk::TextureCache::GpuSource s{VK_NULL_HANDLE, VK_FORMAT_R8G8B8A8_UNORM, colour, 64, 2, 64 * c.scale, c.image_rows, 2, false, c.scale};
+      s.written_rows = c.written_rows;
+      cache->SetGpuSource(s);
+      const vk::TextureCache::GpuSource* found = cache->FindGpuSource(depth);
+      const int state = !found ? 0 : found->overlaid ? 2 : 1;
+      std::printf("gfx_render_tests: colour source over a depth source %u rows down, %s: depth source %s\n", c.depth_row,
+                  c.name, state == 0 ? "dropped" : state == 1 ? "kept" : "kept overlaid");
+      wrong += state != c.expected;
+      cache->DropGpuSources(colour, colour + 256 * row_bytes);
+    }
+    CHECK(wrong == 0);
+  }
   // A draw without clipping under Direct3D 9's 8192 scissor (a screen-space rectangle) writes the rows its vertices
   // reach, not the whole surface: a depth rectangle over the first tile row (pixel rows 0-15 at pitch 64) turns those
   // rows of a colour surface at the same base into depth words and leaves a colour surface a tile row lower as it was.

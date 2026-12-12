@@ -1,0 +1,71 @@
+before counters: uploads 440, alias copies 284, allocs 1328715 (273.3 MB), WS 1792 MB, private 2323 MB
+before n=5 total median 14327,7 ms (min 14311,3, max 14817,3; runs 14817/14794/14328/14311/14325) | draws 3114,7 submit 325,7 resolves 3454,9 swaps 9,4 (medians)
+after counters: uploads 371, alias copies 284, allocs 1328586 (273.2 MB), WS 1829 MB, private 2360 MB
+after  n=5 total median 14045,2 ms (min 14037,0, max 14517,5; runs 14518/14063/14037/14045/14044) | draws 757,3 submit 295,2 resolves 3460,7 swaps 9,3 (medians)
+change -2,0%
+=== Radeon 0.1.690 run 1
+gfx_replay: 18674.9 ms in all; renderer ms: draws 7141.9 (setup 2931.7 with textures 2781.5 and their hashing 148.1, targets 3936.0, constants 63.6 with indices 0.0, record 204.8), submit 354.9, resolves 3529.9, swaps 10.0; 27.48 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 3838.9 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.845 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328722 (273.3 MB requested); process peak working set 1845 MB, peak private 2371 MB
+exit 0
+=== Radeon 0.1.690 run 2
+gfx_replay: 14817.3 ms in all; renderer ms: draws 3282.2 (setup 2906.5 with textures 2771.4 and their hashing 153.4, targets 106.0, constants 62.6 with indices 0.0, record 201.3), submit 359.7, resolves 3505.7, swaps 9.9; 12.63 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 10.5 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.845 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328715 (273.3 MB requested); process peak working set 1792 MB, peak private 2323 MB
+exit 0
+=== Radeon 0.1.690 run 3
+gfx_replay: 14794.4 ms in all; renderer ms: draws 3253.5 (setup 2878.2 with textures 2745.1 and their hashing 146.1, targets 106.5, constants 63.4 with indices 0.0, record 199.6), submit 356.5, resolves 3504.3, swaps 9.2; 12.52 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 10.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.854 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328729 (273.3 MB requested); process peak working set 1823 MB, peak private 2353 MB
+exit 0
+=== Radeon 0.1.690 run 4
+gfx_replay: 14327.7 ms in all; renderer ms: draws 3114.7 (setup 2762.2 with textures 2631.7 and their hashing 131.6, targets 97.4, constants 63.5 with indices 0.0, record 186.0), submit 325.7, resolves 3452.1, swaps 9.2; 11.99 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 9.6 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.760 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328737 (273.3 MB requested); process peak working set 1823 MB, peak private 2353 MB
+exit 0
+=== Radeon 0.1.690 run 5
+gfx_replay: 14311.3 ms in all; renderer ms: draws 3095.7 (setup 2750.2 with textures 2622.0 and their hashing 129.3, targets 97.2, constants 60.9 with indices 0.0, record 181.7), submit 319.5, resolves 3453.9, swaps 9.4; 11.91 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 9.6 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.768 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328723 (273.3 MB requested); process peak working set 1823 MB, peak private 2354 MB
+exit 0
+=== Radeon 0.1.690 run 6
+gfx_replay: 14324.8 ms in all; renderer ms: draws 3100.8 (setup 2749.6 with textures 2624.6 and their hashing 131.1, targets 97.2, constants 62.8 with indices 0.0, record 185.4), submit 323.2, resolves 3454.9, swaps 9.4; 11.93 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 9.9 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.766 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328727 (273.3 MB requested); process peak working set 1824 MB, peak private 2355 MB
+exit 0
+=== Radeon fix run 1
+gfx_replay: 18289.4 ms in all; renderer ms: draws 4584.8 (setup 504.3 with textures 359.7 and their hashing 147.2, targets 3816.3, constants 62.0 with indices 0.0, record 196.4), submit 336.8, resolves 3534.6, swaps 9.3; 17.64 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 3722.8 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.889 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328582 (273.2 MB requested); process peak working set 1860 MB, peak private 2387 MB
+gfx_replay: texture uploads by texture (254 textures, 9.3 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== Radeon fix run 2
+gfx_replay: 14517.5 ms in all; renderer ms: draws 818.7 (setup 453.2 with textures 320.0 and their hashing 144.4, targets 103.4, constants 60.9 with indices 0.0, record 195.3), submit 339.2, resolves 3537.9, swaps 9.2; 3.15 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 10.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.869 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328586 (273.2 MB requested); process peak working set 1829 MB, peak private 2360 MB
+gfx_replay: texture uploads by texture (254 textures, 9.2 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== Radeon fix run 3
+gfx_replay: 14063.3 ms in all; renderer ms: draws 757.3 (setup 413.2 with textures 289.1 and their hashing 127.8, targets 98.9, constants 60.8 with indices 0.0, record 178.7), submit 323.1, resolves 3467.6, swaps 9.4; 2.91 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 9.6 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.779 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328593 (273.2 MB requested); process peak working set 1830 MB, peak private 2361 MB
+gfx_replay: texture uploads by texture (254 textures, 8.8 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== Radeon fix run 4
+gfx_replay: 14037.0 ms in all; renderer ms: draws 749.3 (setup 413.4 with textures 289.5 and their hashing 126.1, targets 98.1, constants 59.3 with indices 0.0, record 172.9), submit 293.4, resolves 3450.1, swaps 9.3; 2.88 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 9.7 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.807 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328597 (273.2 MB requested); process peak working set 1830 MB, peak private 2360 MB
+gfx_replay: texture uploads by texture (254 textures, 9.8 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== Radeon fix run 5
+gfx_replay: 14045.2 ms in all; renderer ms: draws 749.8 (setup 409.9 with textures 288.2 and their hashing 127.1, targets 99.0, constants 60.1 with indices 0.0, record 175.1), submit 294.8, resolves 3460.7, swaps 9.3; 2.89 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 9.5 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.789 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328585 (273.2 MB requested); process peak working set 1830 MB, peak private 2361 MB
+gfx_replay: texture uploads by texture (254 textures, 8.4 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== Radeon fix run 6
+gfx_replay: 14044.0 ms in all; renderer ms: draws 759.3 (setup 419.2 with textures 291.6 and their hashing 127.1, targets 99.8, constants 60.0 with indices 0.0, record 174.7), submit 295.2, resolves 3455.1, swaps 9.2; 2.92 us a draw
+gfx_replay: AMD Radeon(TM) Graphics: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 9.6 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.785 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1328588 (273.2 MB requested); process peak working set 1830 MB, peak private 2361 MB
+gfx_replay: texture uploads by texture (254 textures, 8.5 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0

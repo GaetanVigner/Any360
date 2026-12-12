@@ -1980,13 +1980,14 @@ void TextureCache::SetGpuSource(const GpuSource& source) {
   {
     const bool wide = source.format == VK_FORMAT_R16G16B16A16_SFLOAT || source.format == VK_FORMAT_R16G16B16A16_UNORM ||
                       source.format == VK_FORMAT_R16G16B16A16_SNORM;
-    const uint64_t covered = uint64_t(source.base) + uint64_t((source.pitch + 31) & ~31u) *
-                                                         ((source.height / std::max(source.scale, 1u) + 31) & ~31u) *
-                                                         (wide ? 8 : 4);
+    // The rows it wrote, not its image's: an image kept for the destination may hold more rows than this resolve
+    // wrote (an earlier, taller one), and the memory below them is not this resolve's (Crackdown's half-res depth
+    // resolved right below a 248-row colour resolve kept in a 720-row image: its source dropped, read from memory).
+    const uint32_t rows = source.written_rows ? source.written_rows : source.height / std::max(source.scale, 1u);
+    const uint64_t covered = uint64_t(source.base) + uint64_t((source.pitch + 31) & ~31u) * ((rows + 31) & ~31u) * (wide ? 8 : 4);
     // One reaching below this one's last row keeps its rows there (a band of a frame resolved in overlapping tiles),
     // overlaid: composed under newer ones only.
-    const uint64_t rows_end = uint64_t(source.base) + uint64_t((source.pitch + 31) & ~31u) *
-                                                          (source.height / std::max(source.scale, 1u)) * (wide ? 8 : 4);
+    const uint64_t rows_end = uint64_t(source.base) + uint64_t((source.pitch + 31) & ~31u) * rows * (wide ? 8 : 4);
     for (auto it = gpu_sources_.upper_bound(source.base); it != gpu_sources_.end() && it->first < covered;) {
       GpuSource& older = it->second;
       const bool older_wide = older.format == VK_FORMAT_R16G16B16A16_SFLOAT ||

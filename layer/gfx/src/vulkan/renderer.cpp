@@ -5519,8 +5519,10 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   }
   TrimResolvesBelow(dest_base);
   if (textures_) {
-    textures_->SetGpuSource({r.image.image, r.image.format, dest_base, pitch, dest_endian, r.image.width, r.image.height,
-                             ++resolve_generation_, false, scale_});
+    TextureCache::GpuSource source{r.image.image, r.image.format, dest_base, pitch, dest_endian, r.image.width,
+                                   r.image.height, ++resolve_generation_, false, scale_};
+    source.written_rows = ry1;
+    textures_->SetGpuSource(source);
   }
   return true;
 }
@@ -7439,8 +7441,10 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   }
   TrimResolvesBelow(dest_base);
   if (textures_) {
-    textures_->SetGpuSource({r.image.image, VK_FORMAT_R32_SFLOAT, dest_base, pitch, dest_endian, r.image.width,
-                             r.image.height, ++resolve_generation_, true, s});
+    TextureCache::GpuSource source{r.image.image, VK_FORMAT_R32_SFLOAT, dest_base, pitch, dest_endian, r.image.width,
+                                   r.image.height, ++resolve_generation_, true, s};
+    source.written_rows = uint32_t(y0) + height;
+    textures_->SetGpuSource(source);
   }
   return true;
 }

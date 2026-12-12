@@ -1,0 +1,71 @@
+before counters: uploads 440, alias copies 284, allocs 1327669 (273.3 MB), WS 864 MB, private 2436 MB
+before n=5 total median 2225,6 ms (min 2220,6, max 2282,7; runs 2283/2237/2221/2226/2224) | draws 980,7 submit 268,0 resolves 243,4 swaps 1,5 (medians)
+after counters: uploads 371, alias copies 284, allocs 1327540 (273.2 MB), WS 871 MB, private 2439 MB
+after  n=5 total median 2076,1 ms (min 2064,1, max 2130,2; runs 2130/2088/2069/2076/2064) | draws 709,2 submit 250,0 resolves 241,4 swaps 1,4 (medians)
+change -6,7%
+=== NVIDIA 0.1.690 run 1
+gfx_replay: 2255.5 ms in all; renderer ms: draws 987.6 (setup 582.9 with textures 458.9 and their hashing 113.8, targets 178.9, constants 55.7 with indices 0.0, record 164.9), submit 276.6, resolves 249.5, swaps 1.3; 3.80 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 133.2 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.620 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327669 (273.3 MB requested); process peak working set 864 MB, peak private 2432 MB
+exit 0
+=== NVIDIA 0.1.690 run 2
+gfx_replay: 2282.7 ms in all; renderer ms: draws 1006.0 (setup 579.1 with textures 454.5 and their hashing 112.8, targets 195.3, constants 55.4 with indices 0.0, record 171.0), submit 283.2, resolves 248.1, swaps 2.1; 3.87 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 149.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.617 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327669 (273.3 MB requested); process peak working set 864 MB, peak private 2436 MB
+exit 0
+=== NVIDIA 0.1.690 run 3
+gfx_replay: 2237.3 ms in all; renderer ms: draws 983.3 (setup 570.2 with textures 450.1 and their hashing 106.9, targets 175.0, constants 65.8 with indices 0.0, record 167.0), submit 268.0, resolves 242.9, swaps 1.5; 3.78 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 129.8 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.595 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327665 (273.3 MB requested); process peak working set 864 MB, peak private 2433 MB
+exit 0
+=== NVIDIA 0.1.690 run 4
+gfx_replay: 2220.6 ms in all; renderer ms: draws 973.0 (setup 568.4 with textures 444.4 and their hashing 105.2, targets 182.2, constants 55.8 with indices 0.0, record 161.5), submit 268.1, resolves 242.9, swaps 1.5; 3.74 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 137.6 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.556 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327663 (273.3 MB requested); process peak working set 863 MB, peak private 2433 MB
+exit 0
+=== NVIDIA 0.1.690 run 5
+gfx_replay: 2225.6 ms in all; renderer ms: draws 974.4 (setup 573.5 with textures 452.7 and their hashing 104.5, targets 181.4, constants 55.1 with indices 0.0, record 159.3), submit 266.9, resolves 246.3, swaps 1.5; 3.75 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 135.7 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.558 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327663 (273.3 MB requested); process peak working set 863 MB, peak private 2432 MB
+exit 0
+=== NVIDIA 0.1.690 run 6
+gfx_replay: 2224.2 ms in all; renderer ms: draws 980.7 (setup 568.3 with textures 443.5 and their hashing 103.9, targets 192.6, constants 55.0 with indices 0.0, record 159.6), submit 263.6, resolves 243.4, swaps 1.4; 3.77 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 440 texture uploads; 147.1 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.566 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327665 (273.3 MB requested); process peak working set 864 MB, peak private 2432 MB
+exit 0
+=== NVIDIA fix run 1
+gfx_replay: 2107.9 ms in all; renderer ms: draws 730.0 (setup 318.4 with textures 197.1 and their hashing 109.1, targets 181.0, constants 57.7 with indices 0.0, record 167.8), submit 257.7, resolves 242.0, swaps 1.5; 2.81 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 134.9 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.627 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327532 (273.2 MB requested); process peak working set 872 MB, peak private 2434 MB
+gfx_replay: texture uploads by texture (254 textures, 11.8 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== NVIDIA fix run 2
+gfx_replay: 2130.2 ms in all; renderer ms: draws 733.0 (setup 323.0 with textures 200.8 and their hashing 108.4, targets 184.8, constants 54.3 with indices 0.0, record 165.7), submit 254.4, resolves 272.3, swaps 1.4; 2.82 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 137.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.591 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327540 (273.2 MB requested); process peak working set 871 MB, peak private 2439 MB
+gfx_replay: texture uploads by texture (254 textures, 12.4 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== NVIDIA fix run 3
+gfx_replay: 2088.1 ms in all; renderer ms: draws 709.2 (setup 308.6 with textures 189.5 and their hashing 104.7, targets 180.8, constants 53.9 with indices 0.0, record 160.8), submit 250.7, resolves 241.4, swaps 1.5; 2.73 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 134.4 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.547 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327533 (273.2 MB requested); process peak working set 872 MB, peak private 2438 MB
+gfx_replay: texture uploads by texture (254 textures, 11.1 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== NVIDIA fix run 4
+gfx_replay: 2069.0 ms in all; renderer ms: draws 705.5 (setup 308.5 with textures 189.8 and their hashing 104.0, targets 177.5, constants 53.1 with indices 0.0, record 161.3), submit 250.0, resolves 239.3, swaps 1.4; 2.71 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 132.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.560 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327532 (273.2 MB requested); process peak working set 871 MB, peak private 2440 MB
+gfx_replay: texture uploads by texture (254 textures, 11.8 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== NVIDIA fix run 5
+gfx_replay: 2076.1 ms in all; renderer ms: draws 707.9 (setup 310.5 with textures 189.2 and their hashing 103.5, targets 177.4, constants 53.0 with indices 0.0, record 162.0), submit 249.5, resolves 243.0, swaps 1.5; 2.72 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 130.8 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.563 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327539 (273.2 MB requested); process peak working set 872 MB, peak private 2442 MB
+gfx_replay: texture uploads by texture (254 textures, 11.8 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
+=== NVIDIA fix run 6
+gfx_replay: 2064.1 ms in all; renderer ms: draws 711.9 (setup 307.7 with textures 186.8 and their hashing 102.4, targets 185.7, constants 52.8 with indices 0.0, record 160.6), submit 246.9, resolves 234.3, swaps 1.4; 2.74 us a draw
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 259880 draws, 20184 skipped, 0 failed; 2891 resolves, 120 shaders, 93 pipelines, 10 render targets, 371 texture uploads; 139.2 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 284 EDRAM alias copies (141 depth into colour, 1469 colour clears into depth, 3429 rectangles); 709 draw extents from their vertices (0.563 ms); 2x as views: layers loaded 283 times, copied back 142 (2187.5 Mpixels; 0 copies a row), 420 resolves from the layers
+gfx_replay: host allocations 1327532 (273.2 MB requested); process peak working set 872 MB, peak private 2439 MB
+gfx_replay: texture uploads by texture (254 textures, 11.8 ms loading): 1450B000 fmt 2 640x360 x21; 116B9000 fmt 2 1280x720 x21; 11606000 fmt 2 640x360 x21; 144C7000 fmt 2 640x360 x20; 14483000 fmt 2 640x360 x20; 143A2000 fmt 2 1280x720 x20; 1D9FC000 fmt 20 2048x4096 x1; 1D50B000 fmt 18 32x4 x1; 1D4F9000 fmt 18 256x256 x1; 1D4F1000 fmt 18 128x128 x1; 1D4E9000 fmt 18 128x128 x1; 1D3D7000 fmt 30 128x128 x1;
+exit 0
