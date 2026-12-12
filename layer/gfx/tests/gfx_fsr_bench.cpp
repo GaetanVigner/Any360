@@ -143,8 +143,8 @@ int main(int argc, char** argv) {
         f.vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, queries, 3);
       });
       uint64_t t[6] = {};
-      if (!submitted || f.vkGetQueryPoolResults(d, queries, 0, 6, sizeof(t), t, sizeof(uint64_t),
-                                                VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT) != VK_SUCCESS) {
+      if (!submitted ||
+          f.vkGetQueryPoolResults(d, queries, 0, 6, sizeof(t), t, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS) {
         std::printf("gfx_fsr_bench: frame %u at %ux%u not run (device lost?)\n", i, out.w, out.h);
         return 1;
       }

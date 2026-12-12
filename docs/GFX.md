@@ -1145,5 +1145,5 @@ RGBA8 images at the window's size (15.8 MB at 1080p); CPU frames under FSR add a
 frame (4 x 3.5 MB at 720p). Tests: `gfx_fsr_tests` (the shaders against the C++ model `tests/fsr1_reference.h` on
 edges, gradients and noise at 2x, 1.5x and 720p -> 1080p: each pass within 1 of 255, chained within 7) and
 `gfx_render_tests` (the renderer's GPU and CPU frames through FSR against the model). The study's benchmark hung on the
-Radeon: every frame of a 4K case in one 4.7 s submission, whose timestamps never arrived; it now submits frame by frame
-(docs/perf/archive/2026-12-12-fsr1).
+Radeon: every frame of a 4K case in one 4.7 s submission, reset by Windows' GPU watchdog (the device lost, its last
+timestamp never written, the wait for it endless); it now submits frame by frame (docs/perf/archive/2026-12-12-fsr1).

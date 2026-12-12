@@ -17,5 +17,24 @@ query results 0
 submit 3840x2160 returned 1 after 3.38 s
 (killed by the timeout at 100 s: vkGetQueryPoolResults with VK_QUERY_RESULT_WAIT_BIT never returned)
 
-The 4K submission held about 300 x (0.95 + 14.8) ms = 4.7 s of work; its fence signalled after 3.38 s, no device
-loss reported, no display-driver reset (event 4101) in the System log, and its timestamps never became available.
+Run again with, after each case's submission, one more (empty) submission, vkDeviceWaitIdle and the four
+timestamps read without WAIT_BIT and with their availability (2026-12-12 22:28):
+
+submit 1280x800 returned 1 after 0.59 s
+trivial submit 1, vkDeviceWaitIdle 0, queries without wait 0, available 1 1 1 1
+| 1280x800 | 0.133 | 1.843 | +1.711 | 7.8 |
+submit 1920x1080 returned 1 after 1.19 s
+trivial submit 1, vkDeviceWaitIdle 0, queries without wait 0, available 1 1 1 1
+| 1920x1080 | 0.239 | 3.725 | +3.486 | 15.8 |
+submit 2560x1440 returned 1 after 2.11 s
+trivial submit 1, vkDeviceWaitIdle 0, queries without wait 0, available 1 1 1 1
+| 2560x1440 | 0.408 | 6.622 | +6.214 | 28.1 |
+submit 3840x2160 returned 1 after 3.43 s
+trivial submit 0, vkDeviceWaitIdle 0, queries without wait 1, available 1 1 1 0
+
+The 4K submission held about 300 x (0.95 + 14.8) ms = 4.7 s of work. Windows' GPU watchdog reset the iGPU's engine
+during it: Application log, Windows Error Reporting 1001, LiveKernelEvent 141 (video engine timeout) with an
+AMD_WATCHDOG report, at 22:12 and at 22:28, the times of the two runs (none in the System log). The fence then
+signalled (3.4 s) and Device::Submit returned true, but the device was lost: the next submission failed, and the
+last timestamp was never written (VK_NOT_READY, available 0), so vkGetQueryPoolResults with WAIT_BIT waited
+forever.
