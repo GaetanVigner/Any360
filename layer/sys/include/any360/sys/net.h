@@ -1,6 +1,8 @@
 // xam.xex networking exports (NetDll_*): address parsing, fd_set tests, and the console's sockets on the host's.
 #pragma once
 
+#include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <map>
 #include <mutex>
@@ -15,7 +17,13 @@ uint32_t NetDll_inet_addr(Guest g, uint32_t string);
 // Writes a dotted string for the address into `out` (`size` bytes including the NUL).
 void NetDll_XNetInAddrToString(Guest g, uint32_t in_addr, uint32_t out, uint32_t size);
 // 1 when `socket` is one of the first min(fd_count, 64) handles of the fd_set.
-uint32_t NetDll___WSAFDIsSet(Guest g, uint32_t socket, uint32_t fd_set);
+inline uint32_t NetDll___WSAFDIsSet(Guest g, uint32_t socket, uint32_t fd_set) {
+  const uint32_t count = std::min<uint32_t>(g.Load32(fd_set), 64);
+  for (uint32_t i = 0; i < count; ++i) {
+    if (g.Load32(fd_set + 4 + 4 * i) == socket) return 1;
+  }
+  return 0;
+}
 
 // The console's sockets (the NetDll_* Winsock calls), on the host's: IPv4, TCP and UDP (VDP, the console's voice and
 // data protocol, as UDP), every Xbox constant mapped explicitly so any host runs them. Two modes:
@@ -102,6 +110,11 @@ class Network {
   uint32_t next_ = 0x100;
 };
 
-Network& Net();
+Network& NetInit();
+extern std::atomic<Network*> g_net;
+inline Network& Net() {
+  if (Network* net = g_net.load(std::memory_order_acquire)) [[likely]] return *net;
+  return NetInit();
+}
 
 }  // namespace any360::sys

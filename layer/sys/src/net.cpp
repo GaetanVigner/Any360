@@ -87,13 +87,6 @@ void NetDll_XNetInAddrToString(Guest g, uint32_t in_addr, uint32_t out, uint32_t
   g.Store8(out + n, 0);
 }
 
-uint32_t NetDll___WSAFDIsSet(Guest g, uint32_t socket, uint32_t fd_set) {
-  const uint32_t count = std::min<uint32_t>(g.Load32(fd_set), 64);
-  for (uint32_t i = 0; i < count; ++i) {
-    if (g.Load32(fd_set + 4 + 4 * i) == socket) return 1;
-  }
-  return 0;
-}
 
 // --- sockets ------------------------------------------------------------------------------------------------------
 
@@ -168,8 +161,11 @@ constexpr uint8_t kEthernet[6] = {0x02, 0x00, 0x00, 0xA3, 0x60, 0x01};
 
 }  // namespace
 
-Network& Net() {
+std::atomic<Network*> g_net{nullptr};
+
+Network& NetInit() {
   static Network network;
+  g_net.store(&network, std::memory_order_release);
   return network;
 }
 
