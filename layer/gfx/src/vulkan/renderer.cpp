@@ -1668,8 +1668,8 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
   const Functions& f = device_.fn();
   const VkImageAspectFlags aspect =
       s.key.depth ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
-  // Timed with the MSAA resolves (not in the presenter's command buffer).
-  if (batch_open_ && cb == current_piece_) GpuMark(batch(), cb, kGpuSampleResolves);
+  // Timed as layer copies (not in the presenter's command buffer).
+  if (batch_open_ && cb == current_piece_) GpuMark(batch(), cb, kGpuLayerCopies);
   // After what wrote either image (a pass reads and writes its attachments: nothing orders it with a copy).
   VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
   barrier.srcStageMask = barrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
