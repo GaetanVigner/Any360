@@ -196,6 +196,15 @@ add_executable(gfx_replay tests/gfx_replay.cpp)
 target_link_libraries(gfx_replay PRIVATE any360_gfx_vulkan $<$<BOOL:${WIN32}>:winmm psapi>)
 target_compile_options(gfx_replay PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_replay PRIVATE $<$<BOOL:${WIN32}>:_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN>)
+# Two replays of each capture give the same frames, pixel for pixel (tests/replay_determinism.cmake): the synthetic
+# capture gfx_render_tests --capture writes, and title captures named in ANY360_REPLAY_CAPTURES; on the GPUs in
+# ANY360_REPLAY_GPUS (else the default device). Skipped when no capture is there.
+add_test(NAME gfx_replay_determinism
+         COMMAND ${CMAKE_COMMAND} -DREPLAY=$<TARGET_FILE:gfx_replay>
+                 -DCAPTURES=${CMAKE_CURRENT_BINARY_DIR}/gfx_render_tests.a360cap
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_determinism.cmake)
+set_tests_properties(gfx_replay_determinism PROPERTIES SKIP_REGULAR_EXPRESSION "gfx_replay_determinism: no capture found, skipped"
+                     TIMEOUT 1800)
 
 # A window showing the whole chain every frame (PM4 -> command processor -> renderer -> resolve -> swap -> present).
 # The window comes from SDL3 (the platform layer's choice); until SDL3 is vendored, its headers and static library

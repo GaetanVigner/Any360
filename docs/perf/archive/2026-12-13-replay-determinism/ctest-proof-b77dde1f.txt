@@ -1,0 +1,2 @@
+﻿-- gfx_replay_determinism: city.a360cap on 'Radeon' at scale 1: 21 of 21 frames the same in two runs
+-- gfx_replay_determinism: city.a360cap on 'Radeon' at scale 2: 21 of 21 frames the same in two runs

@@ -1,0 +1,20 @@
+﻿cmake.exe : CMake Error at F:/Any360/any360-replay-det/layer/gfx/tests/replay_determinism.cmake:77 (message):
+Au caractère F:\Any360\any360-replay-det\out\runners\ctest-proof.ps1:10 : 9
++         & $global:CpCmake -DREPLAY="$exe" -DCAPTURES='F:/Crackdown/ca ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (CMake Error at ...e:77 (message)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  gfx_replay_determinism: city.a360cap on 'Radeon' at scale 1: 0 of 21 frames
+  the same in two runs (21 in the second), the first to differ is swap 0
+
+
+CMake Error at F:/Any360/any360-replay-det/layer/gfx/tests/replay_determinism.cmake:77 (message):
+  gfx_replay_determinism: city.a360cap on 'Radeon' at scale 2: 0 of 21 frames
+  the same in two runs (21 in the second), the first to differ is swap 0
+
+
+CMake Error at F:/Any360/any360-replay-det/layer/gfx/tests/replay_determinism.cmake:92 (message):
+  gfx_replay_determinism: 2 failing checks
+
+

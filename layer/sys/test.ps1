@@ -188,6 +188,16 @@ try {
     if ($LASTEXITCODE) { throw "gfx_render_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'gfx/gfx_replay.exe') $capture | Out-Host
     if ($LASTEXITCODE) { throw "gfx_replay failed ($LASTEXITCODE)" }
+    # Two replays of each capture give the same frames on each GPU asked for (gfx_replay_determinism): the synthetic
+    # capture above, and the title captures in ANY360_REPLAY_CAPTURES when it is set (never committed: title data).
+    $env:ANY360_REPLAY_GPUS = (@($Gpus | Where-Object { $_ }) -join ';')
+    try {
+        & (Join-Path (Split-Path $cmake) 'ctest.exe') --test-dir $BuildDir -R '^gfx_replay_determinism$' --output-on-failure -V |
+            Select-String 'gfx_replay_determinism:|tests passed|tests failed|Skipped' | Out-Host
+        if ($LASTEXITCODE) { throw "gfx_replay_determinism failed ($LASTEXITCODE)" }
+    } finally {
+        Remove-Item Env:ANY360_REPLAY_GPUS -ErrorAction SilentlyContinue
+    }
     # The GPU tests under the Vulkan validation layer, on each GPU asked for: no validation message allowed.
     $layers = @()
     $key = 'HKLM:\SOFTWARE\Khronos\Vulkan\ExplicitLayers'

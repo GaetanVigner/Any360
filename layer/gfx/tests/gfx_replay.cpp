@@ -7,6 +7,7 @@
 //     --gpu NAME  a substring of the device to use ("NVIDIA", "Radeon")
 //     --out DIR   writes each compared frame as DIR/frame_N_ours.png and DIR/frame_N_reference.png
 //     --swaps DIR writes each presented frame as DIR/swap_N.png (a capture without reference frames too)
+//     --digest    prints an FNV-1a hash of each presented frame's pixels (two replays of a capture must print the same)
 //     --trace     prints the frames' structure: runs of draws by render target (drawn, skipped, failed), each
 //                 resolve and each swap, in order
 //     --dump-resolves DIR  with --trace, writes each 32-bit resolve's destination as DIR/resolve_N.png (and depth
@@ -481,6 +482,7 @@ int main(int argc, char** argv) {
   bool bench = false;
   bool async = false;
   bool late_reads = false;
+  bool digest = false;  // --digest: an FNV-1a hash of each presented frame's pixels, one line a frame
   bool audit = false;  // --audit: GPU-side writes landing on compressed textures, printed at the end  // --late-reads: textures over resolves kept on the GPU read the frame before (as titles may set)
   uint32_t record_threads = 0;  // --threads N: draws recorded on N threads (secondary command buffers)  // --async: the renderer on a thread of its own (AsyncRenderer), as in a title  // --bench: as in a title (diagnostics off, textures watched instead of hashed), kick time only
   std::string profile;  // --profile FILE: the main thread's instruction pointer sampled during the last pass
@@ -495,6 +497,7 @@ int main(int argc, char** argv) {
     if (!std::strcmp(argv[i], "--gpu") && i + 1 < argc) options.prefer = argv[++i];
     else if (!std::strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
     else if (!std::strcmp(argv[i], "--swaps") && i + 1 < argc) swaps = argv[++i];
+    else if (!std::strcmp(argv[i], "--digest")) digest = true;
     else if (!std::strcmp(argv[i], "--trace")) trace = true;
     else if (!std::strcmp(argv[i], "--repeat") && i + 1 < argc) repeat = std::max(1, std::atoi(argv[++i]));
     else if (!std::strcmp(argv[i], "--dump-resolves") && i + 1 < argc) dump = argv[++i];
@@ -563,13 +566,22 @@ int main(int argc, char** argv) {
     // the replay rewrites that memory, as a title's own later writes would.
     renderer.Flush();
     renderer.WaitIdle();
-    if (!swaps.empty() && renderer.frame().number != last_swap) {
-      // Each presented frame as it is, with or without a reference (--swaps).
+    if ((!swaps.empty() || digest) && renderer.frame().number != last_swap) {
+      // Each presented frame as it is, with or without a reference (--swaps, --digest).
       last_swap = renderer.frame().number;
       std::vector<uint32_t> pixels;
       if (renderer.ReadFrame(pixels) && !pixels.empty()) {
-        WritePng(swaps + "/swap_" + std::to_string(swap_files++) + ".png", renderer.frame().width,
-                 renderer.frame().height, pixels.data());
+        if (digest) {
+          uint64_t h = 0xCBF29CE484222325ull;
+          for (uint32_t p : pixels) h = (h ^ p) * 0x100000001B3ull;
+          std::printf("gfx_replay: swap %u %ux%u digest %016llx\n", swap_files, renderer.frame().width, renderer.frame().height,
+                      (unsigned long long)h);
+        }
+        if (!swaps.empty()) {
+          WritePng(swaps + "/swap_" + std::to_string(swap_files) + ".png", renderer.frame().width, renderer.frame().height,
+                   pixels.data());
+        }
+        ++swap_files;
       }
     }
     drain_ns += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
