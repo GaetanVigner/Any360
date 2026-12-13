@@ -13,6 +13,7 @@ primitive reset index folded in with a compare and an OR, 64 bytes a loop then 1
 - `suite-both-gpus.txt`: test.ps1 on NVIDIA and Radeon, 0 failing checks, 0 validation messages.
 - In game: TDU batch 1 (merge dc0779c7 with this branch, 0x5000 + Radeon, ABBAAB, Lane AB) equal or better than
   a7aa8445: FPS 26.8 -> 27.2, 10% low 20.0 -> 20.4, 1% low 16.5 -> 16.2 (noise), 2975 -> 2913 MB.
+- Simpsons (batch dc0779c7, 0.1.701, Radeon 0x5000, 1440p uncapped, 240 s, one launch a side) against a7aa8445: PASS, 10% low 19.2 vs 19.6, 1% low 13.8 vs 14.4 (z 1.15, one launch's noise), FPS 19.6 vs 19.7, CPU 28% vs 29%, 0 errors, images match (at most 0.68% of pixels off by more than 16).
 
 Limit: the conversion runs at memcpy's speed on the same bytes (memory bound), so 100x is out of reach; what remains
 a draw is the call and its bookkeeping.
