@@ -7,6 +7,9 @@
 //     --gpu NAME  a substring of the device to use ("NVIDIA", "Radeon")
 //     --out DIR   writes each compared frame as DIR/frame_N_ours.png and DIR/frame_N_reference.png
 //     --swaps DIR writes each presented frame as DIR/swap_N.png (a capture without reference frames too)
+//     --present WxH  with --swaps, also each frame as the window path presents it into a WxH window:
+//                 DIR/swap_N_linear.png (the linear blit) and DIR/swap_N_fsr1_<sharpness>.png (FSR 1)
+//     --fsr-sharpness A[,B...]  the FSR 1 sharpness values (stops) --present writes (0.2 by default)
 //     --trace     prints the frames' structure: runs of draws by render target (drawn, skipped, failed), each
 //                 resolve and each swap, in order
 //     --dump-resolves DIR  with --trace, writes each 32-bit resolve's destination as DIR/resolve_N.png (and depth
@@ -459,6 +462,50 @@ class TracingRenderer : public Renderer {
 
 }  // namespace
 
+// The current frame as the window path (RecordFrameBlit) presents it into a width x height RGBA8 image, read back.
+bool PresentFrame(vk::Device& device, vk::VulkanRenderer& renderer, uint32_t width, uint32_t height,
+                  std::vector<uint32_t>& pixels) {
+  const auto& f = device.fn();
+  vk::Image target;
+  vk::Buffer readback;
+  bool ok = vk::CreateImage2D(device, width, height, VK_FORMAT_R8G8B8A8_UNORM,
+                              VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT,
+                              target) &&
+            vk::CreateBuffer(device, VkDeviceSize(width) * height * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback);
+  const auto barrier = [&](VkCommandBuffer cb, VkImageLayout from, VkImageLayout to) {
+    VkImageMemoryBarrier2 b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+    b.srcStageMask = b.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    b.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+    b.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+    b.oldLayout = from;
+    b.newLayout = to;
+    b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    b.image = target.image;
+    b.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    VkDependencyInfo dep{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dep.imageMemoryBarrierCount = 1;
+    dep.pImageMemoryBarriers = &b;
+    f.vkCmdPipelineBarrier2(cb, &dep);
+  };
+  ok = ok && device.Submit([&](VkCommandBuffer cb) {
+    barrier(cb, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    renderer.RecordFrameBlit(cb, target.image, {0, 0, 0}, {int32_t(width), int32_t(height), 1});
+    barrier(cb, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    VkBufferImageCopy region{};
+    region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.imageExtent = {width, height, 1};
+    f.vkCmdCopyImageToBuffer(cb, target.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
+  });
+  if (ok) {
+    const uint32_t* mapped = static_cast<const uint32_t*>(readback.mapped);
+    pixels.assign(mapped, mapped + size_t(width) * height);
+    for (uint32_t& p : pixels) p |= 0xFF000000u;
+  }
+  vk::DestroyImage(device, target);
+  vk::DestroyBuffer(device, readback);
+  return ok;
+}
+
 int main(int argc, char** argv) {
   std::setvbuf(stdout, nullptr, _IONBF, 0);  // a crash keeps what was printed
 #ifdef _WIN32
@@ -491,10 +538,21 @@ int main(int argc, char** argv) {
   std::string pipeline_cache;
   uint32_t msaa = 1;
   bool guest_one_sample = false;  // --guest-msaa-one-sample
+  uint32_t present_width = 0, present_height = 0;
+  std::vector<std::string> fsr_sharpness = {"0.2"};
   for (int i = 1; i < argc; ++i) {
     if (!std::strcmp(argv[i], "--gpu") && i + 1 < argc) options.prefer = argv[++i];
     else if (!std::strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
     else if (!std::strcmp(argv[i], "--swaps") && i + 1 < argc) swaps = argv[++i];
+    else if (!std::strcmp(argv[i], "--present") && i + 1 < argc) std::sscanf(argv[++i], "%ux%u", &present_width, &present_height);
+    else if (!std::strcmp(argv[i], "--fsr-sharpness") && i + 1 < argc) {
+      fsr_sharpness.clear();
+      for (std::string list = argv[++i]; !list.empty();) {
+        const size_t comma = list.find(',');
+        fsr_sharpness.push_back(list.substr(0, comma));
+        list = comma == std::string::npos ? std::string() : list.substr(comma + 1);
+      }
+    }
     else if (!std::strcmp(argv[i], "--trace")) trace = true;
     else if (!std::strcmp(argv[i], "--repeat") && i + 1 < argc) repeat = std::max(1, std::atoi(argv[++i]));
     else if (!std::strcmp(argv[i], "--dump-resolves") && i + 1 < argc) dump = argv[++i];
@@ -568,8 +626,25 @@ int main(int argc, char** argv) {
       last_swap = renderer.frame().number;
       std::vector<uint32_t> pixels;
       if (renderer.ReadFrame(pixels) && !pixels.empty()) {
-        WritePng(swaps + "/swap_" + std::to_string(swap_files++) + ".png", renderer.frame().width,
+        WritePng(swaps + "/swap_" + std::to_string(swap_files) + ".png", renderer.frame().width,
                  renderer.frame().height, pixels.data());
+        if (present_width && present_height) {
+          const std::string stem = swaps + "/swap_" + std::to_string(swap_files);
+          std::printf("gfx_replay: swap %u, %ux%u, %s frame, presented into %ux%u\n", swap_files, renderer.frame().width,
+                      renderer.frame().height, renderer.frame().on_gpu ? "GPU" : "CPU", present_width, present_height);
+          renderer.SetUpscale(vk::VulkanRenderer::Upscale::kLinear);
+          if (PresentFrame(device, renderer, present_width, present_height, pixels)) {
+            WritePng(stem + "_linear.png", present_width, present_height, pixels.data());
+          }
+          for (const std::string& sharpness : fsr_sharpness) {
+            renderer.SetUpscale(vk::VulkanRenderer::Upscale::kFsr1, std::strtof(sharpness.c_str(), nullptr));
+            if (PresentFrame(device, renderer, present_width, present_height, pixels)) {
+              WritePng(stem + "_fsr1_" + sharpness + ".png", present_width, present_height, pixels.data());
+            }
+          }
+          renderer.SetUpscale(vk::VulkanRenderer::Upscale::kLinear);
+        }
+        ++swap_files;
       }
     }
     drain_ns += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
