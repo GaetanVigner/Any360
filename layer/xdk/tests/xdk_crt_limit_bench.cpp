@@ -309,7 +309,7 @@ Ctx& Fresh() {
 }
 
 const std::vector<uint32_t> kBytes = {1, 4, 8, 16, 32, 64, 128, 256, 1024, 4096, 16384, 65536, 262144, 1048576};
-const std::vector<uint32_t> kLengths = {0, 1, 4, 7, 15, 16, 31, 33, 64, 256, 2048};
+const std::vector<uint32_t> kLengths = {0, 1, 4, 7, 8, 15, 16, 31, 33, 64, 128, 256, 512, 1024, 2048};
 
 std::vector<Case> Cases() {
   std::vector<Case> cases;

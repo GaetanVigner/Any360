@@ -669,9 +669,9 @@ namespace detail {
 inline bool AreApart(uint32_t a, uint32_t b, uint32_t size) { return a >= b ? a - b >= size : b - a >= size; }
 #if ANY360_XDK_CRT_SSE2
 namespace detail {
-// strncpy of 4 to 64 bytes on ranges apart, the source's blocks of 16 covering `count` in one page: each written byte
+// strncpy of 16 to 64 bytes on ranges apart, the source's blocks of 16 covering `count` in one page: each written byte
 // the source's while before its terminator (that included), else 0, by stores that overlap inside the `count` bytes.
-inline void StrncpyShort(uint8_t* to, const uint8_t* from, uint32_t count) {
+[[gnu::noinline]] inline void StrncpyShort(uint8_t* to, const uint8_t* from, uint32_t count) {
   uint64_t zero = ZeroBytes(Block(from)) | ZeroBytes(Block(from + 16)) << 16;
   if (count > 32) zero |= uint64_t(ZeroBytes(Block(from + 32)) | ZeroBytes(Block(from + 48)) << 16) << 32;
   const __m128i kept = _mm_set1_epi8(char(zero ? __builtin_ctzll(zero) + 1 : 64));
@@ -702,12 +702,12 @@ inline void StrncpyShort(uint8_t* to, const uint8_t* from, uint32_t count) {
 inline bool CrtStrncpyAccepts(uint32_t dest, uint32_t source, uint32_t count) {
   return IsPlainMemory(dest, count) && IsPlainMemory(source, count);
 }
-inline bool CrtStrncpy(const Memory& memory, uint32_t dest, uint32_t source, uint32_t count) {
+[[gnu::always_inline]] inline bool CrtStrncpy(const Memory& memory, uint32_t dest, uint32_t source, uint32_t count) {
   if (!CrtStrncpyAccepts(dest, source, count)) return false;
   uint8_t* to = memory.Host(dest);
   const uint8_t* from = memory.Host(source);
 #if ANY360_XDK_CRT_SSE2
-  if (count >= 4 && count <= 64 && detail::PageRoom(from) >= (count > 32 ? 64u : 32u) &&
+  if (count >= 16 && count <= 64 && detail::PageRoom(from) >= (count > 32 ? 64u : 32u) &&
       AreApart(dest, source, count)) {
     detail::StrncpyShort(to, from, count);
     return true;
@@ -1256,8 +1256,10 @@ inline bool CrtStricmp(const Memory& memory, uint32_t left, uint32_t right, uint
 }
 
 // strstr: the address of the first place in the string where `needle` is, in the whole register (r3 as it came
-// when `needle` is empty), or 0. Both strings must end in plain memory.
+// when `needle` is empty), or 0. Both strings must end in plain memory. A string of 65 to 1023 bytes is searched by
+// the host's strstr, any other by the scan below.
 namespace detail {
+inline constexpr uint32_t kStrstrHostFrom = 64, kStrstrHostTo = 1024;
 // One pass over the string: places tested 16 (or 32) at a time by the needle's first and last bytes, the block of
 // last bytes also finding the string's end; the bytes between are compared for a candidate. A block of last bytes is
 // read where it stays in its page, so every byte read is in the string or in a page of it.
@@ -1333,7 +1335,7 @@ template <bool kAvx2>
 }
 #endif
 }  // namespace detail
-inline bool CrtStrstr(const Memory& memory, uint64_t string_register, uint32_t needle, uint64_t& r3) {
+[[gnu::always_inline]] inline bool CrtStrstr(const Memory& memory, uint64_t string_register, uint32_t needle, uint64_t& r3) {
   const uint32_t needle_span = PlainSpan(needle);
   if (!needle_span) return false;
   const uint8_t* wanted = memory.Host(needle);
@@ -1350,6 +1352,14 @@ inline bool CrtStrstr(const Memory& memory, uint64_t string_register, uint32_t n
   }
   const uint8_t* wanted_end = detail::FindZero(wanted, needle_span);
   if (!wanted_end) return false;
+  const uint8_t* bytes_end = detail::FindZero(bytes, span);
+  if (!bytes_end) return false;
+  const uint32_t length = uint32_t(bytes_end - bytes);
+  if (length > detail::kStrstrHostFrom && length < detail::kStrstrHostTo) {
+    const char* found = std::strstr(reinterpret_cast<const char*>(bytes), reinterpret_cast<const char*>(wanted));
+    r3 = found ? string_register + uint64_t(found - reinterpret_cast<const char*>(bytes)) : 0;
+    return true;
+  }
   const uint32_t m = uint32_t(wanted_end - wanted);
   uint32_t i = 0;
 #if ANY360_XDK_CRT_SSE2
