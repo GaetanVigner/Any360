@@ -1336,11 +1336,20 @@ def discover(image, starts, entry):
                     if internal(target):
                         queue(target)
                 else:
-                    if target is not None and internal(target):
+                    if target is not None and internal(target) and not import_thunk(image, target):
                         queue(target)
                     break
             address += 4
     return sorted(visited)
+
+
+def import_thunk(image, address):
+    """Whether address holds an import thunk as the XEX loader leaves it (find_import's words, any library)."""
+    start = address - IMAGE_BASE
+    if start < 0 or start + 16 > len(image):
+        return False
+    first, second, mtctr, bctr = struct.unpack('>4I', image[start:start + 16])
+    return (mtctr, bctr) == (0x7D6903A6, 0x4E800420) and first >> 24 == 1 and second == first + 0x01000000
 
 
 EIEIO = 0x7C0006AC

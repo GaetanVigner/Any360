@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """tools/ppc_translate.py's translate_tree on a made-up image: a call cycle whose member fails on another callee drops
 every function of the cycle translated meanwhile, and keeps a callee outside the cycle; a cycle with no failure is
-translated whole; with a bind list, a callee outside it is called as the title's own function and not translated.
+translated whole; with a bind list, a callee outside it is called as the title's own function and not translated; a
+branch to an import thunk from a function with no .pdata length is a tail call, not more of its body.
 Exits 1 on a failure.
 
   python -I tools/test_ppc_translate.py
@@ -78,6 +79,16 @@ def main():
         check(False, 'A binds although it calls an address no function starts at')
     except t.Unsupported:
         pass
+    # A function with no .pdata length whose only instruction branches (b) to an import thunk: the thunk's words are
+    # not its body, the branch is a tail call to the import.
+    thunk = a + 0x10
+    image, sizes = image_of({a: [0x48000000 | (thunk - a)], thunk: [0x01010001, 0x02010001, 0x7D6903A6, 0x4E800420]})
+    check(t.import_thunk(image, thunk) and not t.import_thunk(image, a), 'the thunk is an import thunk, A is not')
+    check(t.discover(image, {a: 1}, a) == [a], f'A ends at its branch to the thunk ({[hex(x) for x in t.discover(image, {a: 1}, a)]})')
+    order = []
+    t.translate_tree(image, {a: 1}, a, set(), order, False, ('xboxkrnl', 'xam'))
+    check('ANY360_CPU_CALL_IMPORT(ctx, base, xam, 1); return;' in chr(10).join(order[0][1]) if order else False,
+          'A tail-calls the import')
     print(f'test_ppc_translate: {len(FAILURES)} failing checks')
     return 1 if FAILURES else 0
 
