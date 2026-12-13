@@ -57,7 +57,7 @@ bool RunWithin(uint64_t steps, F&& f) {
 
 namespace any360::cpu::test {
 
-constexpr uint32_t kMaxBlocks = 1u << 17;
+constexpr uint32_t kMaxBlocks = 1u << 18;
 inline uint8_t g_blocks[kMaxBlocks];
 
 }  // namespace any360::cpu::test
