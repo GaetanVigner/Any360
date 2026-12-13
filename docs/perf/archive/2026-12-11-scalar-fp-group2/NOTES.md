@@ -8,28 +8,28 @@ host and columns are group 1's ([2026-12-10-scalar-fp](../2026-12-10-scalar-fp/N
 
 The statements are ReXGlue's in every block, except for fctid/fctidz, which now saturate at 2^63 (see Differs from
 ReXGlue). Any360 runs at original speed (1x) on every row. The conversions' rows measure the cost of that fix, which
-is nothing measurable. Three runs are kept (`cpu_scalar_bench_run*.txt`, exe sha256 in `exe_sha256.txt`); the table
-gives their medians.
+is nothing measurable. Three runs are kept (`cpu_scalar_bench_run*.txt`, exe sha256 in `exe_sha256.txt`), measured on
+a fresh build at 17604377 (Assert-FreshBuild); the table gives their medians.
 
 | instruction | original ns | Any360 ns | FMA3 ns | floor ns | speed | ceiling |
 |---|---:|---:|---:|---:|---:|---:|
-| fneg (chain, kept) | 0.203 | 0.203 | 0.204 | 0.203 | 1.00x | 1.00x |
-| fneg (independent, kept) | 0.407 | 0.406 | 0.405 | 0.051 | 1.00x | 7.98x |
-| fabs (chain, kept) | 0.204 | 0.203 | 0.202 | 0.203 | 1.00x | 1.00x |
-| fabs (independent, kept) | 0.407 | 0.405 | 0.406 | 0.050 | 1.00x | 8.14x |
-| fcmpu (independent, kept) | 1.191 | 1.198 | 1.119 | 0.614 | 0.99x | 1.94x |
-| frsp (chain, kept) | 1.590 | 1.500 | 1.497 | 1.466 | 1.06x | 1.08x |
-| frsp (independent, kept) | 0.412 | 0.407 | 0.412 | 0.206 | 1.01x | 2.00x |
-| fcfid (chain) | 2.342 | 2.279 | 2.237 | 2.214 | 1.03x | 1.06x |
-| fcfid (independent) | 0.306 | 0.301 | 0.361 | 0.300 | 1.02x | 1.02x |
-| fdivs (chain) | 4.687 | 4.345 | 4.434 | 4.511 | 1.08x | 1.04x |
-| fdivs (independent) | 0.628 | 0.574 | 0.768 | 0.523 | 1.09x | 1.20x |
-| fsel (chain) | 0.756 | 0.759 | 0.679 | 0.753 | 1.00x | 1.00x |
-| fsel (independent) | 0.101 | 0.102 | 0.076 | 0.098 | 0.99x | 1.03x |
-| fctiwz (independent, kept) | 1.827 | 1.831 | 1.821 | 0.483 | 1.00x | 3.78x |
-| fctidz (independent, kept) | 1.830 | 1.830 | 1.829 | 0.484 | 1.00x | 3.78x |
-| fctiw (independent, kept) | 1.826 | 1.827 | 1.823 | 0.481 | 1.00x | 3.80x |
-| fctid (independent, kept) | 1.824 | 1.831 | 1.819 | 0.485 | 1.00x | 3.76x |
+| fneg (chain, kept) | 0.199 | 0.199 | 0.199 | 0.198 | 1.00x | 1.01x |
+| fneg (independent, kept) | 0.396 | 0.396 | 0.391 | 0.049 | 1.00x | 8.08x |
+| fabs (chain, kept) | 0.199 | 0.199 | 0.199 | 0.199 | 1.00x | 1.00x |
+| fabs (independent, kept) | 0.395 | 0.396 | 0.397 | 0.049 | 1.00x | 8.06x |
+| fcmpu (independent, kept) | 1.165 | 1.167 | 1.085 | 0.611 | 1.00x | 1.91x |
+| frsp (chain, kept) | 1.276 | 1.239 | 1.233 | 1.241 | 1.03x | 1.03x |
+| frsp (independent, kept) | 0.402 | 0.406 | 0.396 | 0.203 | 0.99x | 1.98x |
+| fcfid (chain) | 1.870 | 1.864 | 1.861 | 1.861 | 1.00x | 1.00x |
+| fcfid (independent) | 0.299 | 0.295 | 0.350 | 0.296 | 1.01x | 1.01x |
+| fdivs (chain) | 3.925 | 3.930 | 3.930 | 3.930 | 1.00x | 1.00x |
+| fdivs (independent) | 0.511 | 0.511 | 0.614 | 0.509 | 1.00x | 1.00x |
+| fsel (chain) | 0.618 | 0.621 | 0.621 | 0.599 | 1.00x | 1.03x |
+| fsel (independent) | 0.099 | 0.099 | 0.074 | 0.095 | 1.00x | 1.04x |
+| fctiwz (independent, kept) | 1.788 | 1.789 | 1.788 | 0.471 | 1.00x | 3.80x |
+| fctidz (independent, kept) | 1.788 | 1.783 | 1.784 | 0.477 | 1.00x | 3.75x |
+| fctiw (independent, kept) | 1.786 | 1.787 | 1.786 | 0.470 | 1.00x | 3.80x |
+| fctid (independent, kept) | 1.785 | 1.789 | 1.787 | 0.476 | 1.00x | 3.75x |
 
 - fmr has no row: a register move costs no instruction. The compiler renames it, in ReXGlue's code and in ours.
 - fcmpu chain and the conversions' chain rows are left out. A compare writes CR, not an FPR, so it has no FP
