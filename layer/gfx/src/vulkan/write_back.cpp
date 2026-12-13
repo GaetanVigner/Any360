@@ -5,11 +5,11 @@
 #include <cmath>
 #include <cstring>
 
-#include <emmintrin.h>
-#include <tmmintrin.h>
+#include <immintrin.h>
 
 #include "any360/gfx/command_processor.h"
 #include "any360/gfx/vulkan/textures.h"
+#include "any360/xdk/host_simd.h"
 
 namespace any360::gfx::vk {
 
@@ -251,6 +251,67 @@ ANY360_SSSE3 void WriteSpanRun(uint8_t* to, const uint8_t* from0, const uint8_t*
   }
 }
 
+#if defined(__clang__) || defined(__GNUC__)
+#define ANY360_AVX2 __attribute__((target("avx2")))
+#else
+#define ANY360_AVX2
+#endif
+
+// DepthWords4 on eight values.
+ANY360_AVX2 inline bool DepthWords8(__m256 value, bool float24, __m256i& words) {
+  if (float24) {
+    __m256i f = _mm256_castps_si256(value);
+    const __m256i zero = _mm256_or_si256(_mm256_cmpgt_epi32(_mm256_set1_epi32(1), f),
+                                         _mm256_cmpgt_epi32(f, _mm256_set1_epi32(0x7F800000)));
+    const __m256i big = _mm256_cmpgt_epi32(f, _mm256_set1_epi32(0x3FFFFFF8));
+    f = _mm256_or_si256(_mm256_and_si256(big, _mm256_set1_epi32(0x3FFFFFF8)), _mm256_andnot_si256(big, f));
+    const __m256i tiny = _mm256_andnot_si256(zero, _mm256_cmpgt_epi32(_mm256_set1_epi32(0x38800000), f));
+    if (_mm256_movemask_epi8(tiny)) return false;
+    f = _mm256_add_epi32(f, _mm256_set1_epi32(int32_t(0xC8000000u)));
+    f = _mm256_add_epi32(f, _mm256_add_epi32(_mm256_set1_epi32(3), _mm256_and_si256(_mm256_srli_epi32(f, 3), _mm256_set1_epi32(1))));
+    f = _mm256_and_si256(_mm256_srli_epi32(f, 3), _mm256_set1_epi32(0xFFFFFF));
+    words = _mm256_slli_epi32(_mm256_andnot_si256(zero, f), 8);
+    return true;
+  }
+  const __m256 clamped = _mm256_min_ps(_mm256_max_ps(value, _mm256_setzero_ps()), _mm256_set1_ps(1.0f));
+  const __m256 scaled = _mm256_mul_ps(clamped, _mm256_set1_ps(float(0xFFFFFF)));
+  const __m256 add = _mm256_and_ps(_mm256_cmp_ps(scaled, _mm256_set1_ps(0.5f), _CMP_GE_OQ),
+                                   _mm256_cmp_ps(scaled, _mm256_set1_ps(8388608.0f), _CMP_LT_OQ));
+  const __m256 rounded = _mm256_add_ps(scaled, _mm256_and_ps(add, _mm256_set1_ps(0.5f)));
+  words = _mm256_slli_epi32(_mm256_cvttps_epi32(rounded), 8);
+  return true;
+}
+
+// Two consecutive depth groups of a row (32 source bytes) to their two destinations.
+ANY360_AVX2 inline void WriteDepthGroups2(uint8_t* to0, uint8_t* to1, const uint8_t* from, const WriteBack& w, __m256i mask) {
+  __m256i words;
+  if (!DepthWords8(_mm256_loadu_ps(reinterpret_cast<const float*>(from)), w.float24, words)) {
+    uint32_t scalar[8];
+    for (uint32_t i = 0; i < 8; ++i) scalar[i] = FastDepthWord(w, from + 4 * i);
+    std::memcpy(to0, scalar, 16);
+    std::memcpy(to1, scalar + 4, 16);
+    return;
+  }
+  words = _mm256_shuffle_epi8(words, mask);
+  _mm_storeu_si128(reinterpret_cast<__m128i*>(to0), _mm256_castsi256_si128(words));
+  _mm_storeu_si128(reinterpret_cast<__m128i*>(to1), _mm256_extracti128_si256(words, 1));
+}
+
+// WriteSpanRun for depth (8 groups a span), two groups a step.
+template <bool kPair>
+ANY360_AVX2 void WriteDepthSpanRunAvx2(uint8_t* to, const uint8_t* from0, const uint8_t* from1, const uint32_t* table0,
+                                       const uint32_t* table1, uint32_t spans, uint32_t span_step, uint64_t limit,
+                                       const WriteBack& w, __m128i mask128) {
+  const __m256i mask = _mm256_broadcastsi128_si256(mask128);
+  for (uint32_t i = 0; i < spans; ++i, to += span_step, from0 += 128, from1 += 128) {
+    if (uint64_t(i) * span_step >= limit) break;
+    for (uint32_t g = 0; g < 8; g += 2) {
+      WriteDepthGroups2(to + table0[g], to + table0[g + 1], from0 + 16 * g, w, mask);
+      if constexpr (kPair) WriteDepthGroups2(to + table1[g], to + table1[g + 1], from1 + 16 * g, w, mask);
+    }
+  }
+}
+
 }  // namespace
 
 // The tiled offset of (x, y) is that of (x mod 32, y) plus (x / 32) << (log2 bytes + 10): the 32-element step of the
@@ -259,7 +320,13 @@ ANY360_SSSE3 void WriteSpanRun(uint8_t* to, const uint8_t* from0, const uint8_t*
 // first 32 elements (8 groups of 4-byte elements, 16 of 8-byte ones) and a step a span. A row's whole spans go
 // unrolled over the table with one bounds check a span, two rows at a time (WriteSpans2); depth is converted four
 // values at a time (DepthWords4).
-ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+  WriteBackTiledSimd(physical, mirror_bytes, src, w, xdk::HostSimd::kAuto);
+}
+
+ANY360_SSSE3 void WriteBackTiledSimd(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w,
+                                     xdk::HostSimd simd) {
+  const bool avx2 = w.depth && xdk::UseAvx2(simd);
   const uint32_t element = w.element, bpp_log2 = element == 8 ? 3 : 2;
   const uint32_t group = 16 / element, groups_a_span = 32 / group;
   const uint32_t span_step = 1u << (bpp_log2 + 10);
@@ -332,7 +399,10 @@ ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const
       const uint32_t* t1 = rows == 2 ? table[1] : table[0];
       const uint8_t* r0 = row[0] + size_t(b) * element;
       const uint8_t* r1 = (rows == 2 ? row[1] : row[0]) + size_t(b) * element;
-      if (w.depth) {  // 4-byte elements only
+      if (w.depth && avx2) {
+        if (rows == 2) WriteDepthSpanRunAvx2<true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+        else WriteDepthSpanRunAvx2<false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
+      } else if (w.depth) {  // 4-byte elements only
         if (rows == 2) WriteSpanRun<8, true, true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
         else WriteSpanRun<8, true, false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
       } else if (group == 4) {

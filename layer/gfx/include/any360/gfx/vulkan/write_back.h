@@ -6,6 +6,8 @@
 
 #include <cstdint>
 
+#include "any360/xdk/host_simd.h"
+
 namespace any360::gfx::vk {
 
 struct WriteBack {
@@ -20,6 +22,8 @@ struct WriteBack {
 
 // Writes `src` into `physical` (guest physical memory, `mirror_bytes` long; an element past its end is left out).
 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w);
+// The same on a vector path chosen by the caller (depth's whole spans: SSSE3 or AVX2).
+void WriteBackTiledSimd(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w, xdk::HostSimd simd);
 // The first version, kept as the model the tests compare WriteBackTiled with: one tiled offset per 16 bytes.
 void WriteBackTiledReference(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w);
 

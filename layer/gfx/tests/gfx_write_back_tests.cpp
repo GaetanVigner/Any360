@@ -1,7 +1,8 @@
 // Unit test and timings of the resolve write-back (any360/gfx/vulkan/write_back.h): WriteBackTiled against
 // WriteBackTiledReference (its first version) on random rectangles, both element sizes, every byte order, depth
 // unorm and float24, rectangles at any offset and width, one past the end of guest memory, and wide rows whose
-// spans pass the end part way. Then both timed on a 1280x720 colour resolve and a depth one.
+// spans pass the end part way, on each vector path the host has (SSSE3, AVX2). Then both timed on a 1280x720 colour
+// resolve and a depth one, and depth's two paths against each other.
 // Run: gfx_write_back_tests [--bench]
 #include <chrono>
 #include <cstdint>
@@ -15,6 +16,8 @@
 namespace {
 
 using any360::gfx::vk::WriteBack;
+using any360::xdk::HostSimd;
+HostSimd g_simd = HostSimd::kSse;
 int g_failures = 0;
 uint64_t g_checks = 0;
 #define CHECK(condition)                                                                     \
@@ -52,7 +55,7 @@ void Random() {
     const uint8_t fill = uint8_t(rng());
     std::memset(a.data(), fill, a.size());
     std::memset(b.data(), fill, b.size());
-    any360::gfx::vk::WriteBackTiled(a.data(), kMemory, src.data(), w);
+    any360::gfx::vk::WriteBackTiledSimd(a.data(), kMemory, src.data(), w, g_simd);
     any360::gfx::vk::WriteBackTiledReference(b.data(), kMemory, src.data(), w);
     CHECK(a == b);
   }
@@ -76,7 +79,7 @@ void MemoryEnd() {
           for (uint8_t& v : src) v = uint8_t(rng());
           std::memset(a.data(), 0x5A, a.size());
           std::memset(b.data(), 0x5A, b.size());
-          any360::gfx::vk::WriteBackTiled(a.data(), kMemory, src.data(), w);
+          any360::gfx::vk::WriteBackTiledSimd(a.data(), kMemory, src.data(), w, g_simd);
           any360::gfx::vk::WriteBackTiledReference(b.data(), kMemory, src.data(), w);
           CHECK(a == b);
         }
@@ -117,7 +120,7 @@ void DepthEdges() {
       }
       std::memset(a.data(), 0x5A, a.size());
       std::memset(r.data(), 0x5A, r.size());
-      any360::gfx::vk::WriteBackTiled(a.data(), uint32_t(a.size()), src.data(), w);
+      any360::gfx::vk::WriteBackTiledSimd(a.data(), uint32_t(a.size()), src.data(), w, g_simd);
       any360::gfx::vk::WriteBackTiledReference(r.data(), uint32_t(r.size()), src.data(), w);
       CHECK(a == r);
     }
@@ -147,6 +150,20 @@ void Bench() {
       const double tiled = time(any360::gfx::vk::WriteBackTiled);
       std::printf("write-back 1280x720 %s: first version %.3f ms, now %.3f ms (%.1fx)\n", depth ? "depth" : "colour",
                   reference, tiled, reference / tiled);
+      if (depth && any360::xdk::HostHasAvx2()) {
+        for (bool float24 : {false, true}) {
+          w.float24 = float24;
+          const auto simd = [&](HostSimd path) {
+            return [path](uint8_t* m, uint32_t n, const uint8_t* s, const WriteBack& wb) {
+              any360::gfx::vk::WriteBackTiledSimd(m, n, s, wb, path);
+            };
+          };
+          const double sse = time(simd(HostSimd::kSse)), avx2 = time(simd(HostSimd::kAvx2));
+          std::printf("write-back 1280x720 depth %s: SSSE3 %.3f ms, AVX2 %.3f ms (%.2fx)\n", float24 ? "float24" : "unorm24",
+                      sse, avx2, sse / avx2);
+        }
+        w.float24 = true;
+      }
     }
   }
 }
@@ -207,9 +224,13 @@ void Bound() {
 }  // namespace
 
 int main(int argc, char** argv) {
-  Random();
-  MemoryEnd();
-  DepthEdges();
+  for (HostSimd simd : {HostSimd::kSse, HostSimd::kAvx2}) {
+    if (simd == HostSimd::kAvx2 && !any360::xdk::HostHasAvx2()) continue;
+    g_simd = simd;
+    Random();
+    MemoryEnd();
+    DepthEdges();
+  }
   if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench(), Bound();
   std::printf("gfx_write_back_tests: %llu checks, %d failing\n", static_cast<unsigned long long>(g_checks), g_failures);
   return g_failures ? 1 : 0;
