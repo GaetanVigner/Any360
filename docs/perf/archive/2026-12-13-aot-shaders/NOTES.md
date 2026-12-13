@@ -21,11 +21,11 @@ the redirect on Windows. Logs and runner: [nvidia-cold-warm/](nvidia-cold-warm/)
 
 Share = translation / (analysis + translation + creation). Analysis (AnalyzeUcode) is 1-9 ms everywhere.
 
-- A cold driver cache costs 1.7-17.8 s of pipeline creation per capture (26-51x the warm cost): the stutter a first
+- A cold driver cache costs 1.7-17.8 s of pipeline creation per capture (36-51x the warm cost): the stutter a first
   run sees. A pack cannot ship it (driver blobs are never shipped); its recipes let warm-up create these pipelines
   before the draw that needs them, and the graphics pipeline library session can prebuild libraries from the pack's
   shader list.
-- SPIR-V translation is 24-258 ms per capture whatever the driver cache: 1-5% of a cold first run, 36-57% of a warm
+- SPIR-V translation is 24-258 ms per capture whatever the driver cache: 1-2% of a cold first run, 29-38% of a warm
   one (once the driver cache is warm, translation is what is left). A pre-translated pack removes it.
 
 ## Earlier runs on the shared driver cache (not controlled)
