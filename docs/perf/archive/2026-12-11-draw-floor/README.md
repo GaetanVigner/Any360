@@ -118,6 +118,23 @@ failing on both sides. The raw JSON is in `full-bench/`, and every metric is in 
 - Builds of other sessions ran during both lanes; the lows lock suspends them, and the runs alternate, so both
   sides saw the same load.
 
+## In game: Test Drive Unlimited
+
+TDU parked, ABBAAB, Radeon iGPU on cores 0x5000, `-Lane AB`, Any360 GPU in all 6 logs. The change ran in TDU's
+batch 2 (merge 7db28212: this change at a7cb5a9b plus sys-async-io-back bf465b1c), against main a419690f:
+
+| | main | batch 2 |
+|---|---|---|
+| steady FPS | 27.1 | 27.4 (z -1.8, not significant) |
+| 10% low | 20.2 | 20.3 |
+| 1% low | 16.4 | 16.4 |
+| CPU, % of a core | 69 | 67 |
+| GPU | 97% | 97% |
+| memory | ~3.0 GB | ~3.0 GB |
+
+0 errors, and the draw counts and luma are equal. TDU on the iGPU is GPU-bound, so the frame rate holds, as in the
+bench's Radeon city and gpu scenes. Logs: `F:\Crackdown\scratch\tdu\pairs\batch2`.
+
 ## Checks
 
 - Same image: replays of CoD, The Simpsons, TDU and Split/Second give the same swap images, frame for frame,
