@@ -1,0 +1,219 @@
+xam_abi_bench: process affinity mask 0xF00
+xam_abi_bench: guest blocks 30006000 30016000 30026000, kernel heap 30040000, pages 30440000
+xam_abi_bench: session CAFEDEAD/F8000000, listener F8000008/F8000004, content enumerator 0/F8000008 (reference/Any360)
+xam_abi_bench: content open always: 0
+xam_abi_bench: network side 0: sockets F800000C F8000010, bind 0, port 0
+xam_abi_bench: network side 1: sockets 100 104, bind 0, port 62973
+xam_abi_bench: network side 0: a datagram to itself received -1 bytes (last error 10035)
+xam_abi_bench: network side 1: a datagram to itself received 16 bytes (last error 0)
+xam_abi_bench: the reference's XNetRandom of 16 bytes over 0xEE: BBBBBBBB BBBBBBBB BBBBBBBB BBBBBBBB
+xam_abi_bench: batch 3 side 0: TCP socket F8000014 listen 0, event F8000018
+xam_abi_bench: batch 3 side 1: TCP socket 108 listen 0, event F800000C
+xam_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs); original = the reference runtime's __imp__ (stubs log to no sink); speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  (ABI floor)                          |       1.44 |       1.44       0.0    0.00 |      1.0x
+  (bound: clock read)                  |      17.34 |      17.34       0.0    0.00 |      1.0x
+  (bound: lock + unlock)               |       7.11 |       7.14       0.0    0.00 |      1.0x
+  (bound: zero 4 KB)                   |      27.61 |      27.48       0.0    0.00 |      1.0x
+  (bound: package exists)              |   20261.78 |   20265.26       0.0    0.00 |      1.0x
+  (bound: exists + create folder)      |  626186.67 |  637420.00     144.0    1.00 |      1.0x
+  (bound: socket + no UDP reset + closesocket) |   10657.08 |   10668.99       0.0    0.00 |      1.0x
+  (bound: setsockopt)                  |     351.23 |     348.49       0.0    0.00 |      1.0x
+  (bound: ioctlsocket)                 |     375.00 |     374.39       0.0    0.00 |      1.0x
+  (bound: select)                      |     865.93 |     858.64       0.0    0.00 |      1.0x
+  (bound: getsockname)                 |    1020.30 |    1013.04       0.0    0.00 |      1.0x
+  (bound: sendto + recvfrom)           |    4496.56 |    4470.91       0.0    0.00 |      1.0x
+  (bound: connect)                     |    1948.07 |    1951.83       0.0    0.00 |      1.0x
+  XMsgStartIORequest                   |     102.02 |       2.13       0.0    0.00 |     47.8x
+  XNotifyGetNext                       |      26.61 |       7.83       0.0    0.00 |      3.4x
+  XamAlloc + XamFree                   |    1069.45 |      50.30       0.0    0.00 |     21.3x
+  XamSessionRefObjByHandle             |       2.25 |       4.69       0.0    0.00 |      0.5x
+  XMsgInProcessCall                    |       5.09 |       1.83       0.0    0.00 |      2.8x
+  XamGetSystemVersion                  |       2.04 |       1.63       0.0    0.00 |      1.2x
+  XamUserGetSigninState                |       3.04 |       2.23       0.0    0.00 |      1.4x
+  XGetGameRegion                       |       2.03 |       1.62       0.0    0.00 |      1.2x
+  XGetVideoMode                        |     212.12 |       3.05       0.0    0.00 |     69.5x
+  XamUserGetXUID                       |       4.90 |       2.47       0.0    0.00 |      2.0x
+  XamUserReadProfileSettings           |      20.41 |      17.33       0.0    0.00 |      1.2x
+  XMsgCancelIORequest                  |       3.52 |       1.80       0.0    0.00 |      2.0x
+  XamUserCheckPrivilege                |       2.67 |       2.38       0.0    0.00 |      1.1x
+  XamVoiceClose                        |       2.03 |       1.62       0.0    0.00 |      1.2x
+  XamLoaderSetLaunchData               |          - |       4.54       0.0    0.00 |         -
+  XNetLogonGetTitleID                  |      68.31 |       2.70       0.0    0.00 |     25.3x
+  XamCreateEnumeratorHandle            |       1.83 |       1.62       0.0    0.00 |      1.1x
+  XamGetPrivateEnumStructureFromHandle |          - |       5.28       0.0    0.00 |         -
+  XamNotifyCreateListener + NtClose    |     546.36 |      82.25       8.0    1.00 |      6.6x
+  XamVoiceSubmitPacket                 |      70.49 |       1.62       0.0    0.00 |     43.4x
+  XamInputGetCapabilities              |          - |       7.41       0.0    0.00 |         -
+  XMsgStartIORequestEx                 |     103.39 |       2.45       0.0    0.00 |     42.2x
+  XNotifyPositionUI                    |       2.04 |       1.63       0.0    0.00 |      1.3x
+  XamUserAreUsersFriends               |       3.69 |       4.26       0.0    0.00 |      0.9x
+  XamUserCreateStatsEnumerator         |      67.76 |       1.62       0.0    0.00 |     41.8x
+  XGetLanguage                         |       2.03 |       1.62       0.0    0.00 |      1.3x
+  XamInputSetState                     |          - |       3.36       0.0    0.00 |         -
+  XamEnumerate                         |          - |       7.47       0.0    0.00 |         -
+  XamInputGetState                     |          - |      43.69       0.0    0.00 |         -
+  XamInputGetKeystrokeEx               |          - |      36.98       0.0    0.00 |         -
+  XMsgSystemProcessCall                |       5.95 |       1.80       0.0    0.00 |      3.3x
+  XamGetExecutionId                    |          - |       3.25       0.0    0.00 |         -
+  XamUserGetName                       |       6.83 |       4.62       0.0    0.00 |      1.5x
+  XamContentGetDeviceState             |       2.35 |       2.25       0.0    0.00 |      1.0x
+  XGetAVPack                           |       3.86 |       1.64       0.0    0.00 |      2.4x
+  XamContentGetDeviceData              |       6.39 |      35.38       0.0    0.00 |      0.2x
+  XamUserGetSigninInfo                 |       7.40 |       4.95       0.0    0.00 |      1.5x
+  XamSessionCreateHandle + NtClose     |      21.43 |      51.06       0.0    0.00 |      0.4x
+  XamShowSigninUI                      | 5131350.00 |       3.86       0.0    0.00 | 1327989.1x
+  XamShowMarketplaceUI                 |      68.42 |       3.99       0.0    0.00 |     17.1x
+  XamShowGamerCardUIForXUID            |      66.59 |       4.22       0.0    0.00 |     15.8x
+  XamShowFriendsUI                     |      67.36 |       4.09       0.0    0.00 |     16.5x
+  XamShowMessageBoxUIEx                |       3.26 |       3.37       0.0    0.00 |      1.0x
+  XamShowDeviceSelectorUI              |     242.45 |      22.24       0.0    0.00 |     10.9x
+  XamVoiceCreate                       |       2.23 |       2.65       0.0    0.00 |      0.8x
+  XamVoiceHeadsetPresent               |       2.02 |       1.61       0.0    0.00 |      1.3x
+  XamContentCreateEx + XamContentClose |          - |   22255.69     416.0    6.00 |         -
+  XamContentGetCreator                 |          - |   21463.40     320.0    3.00 |         -
+  NetDll_WSAStartup                    |      38.05 |       7.32       0.0    0.00 |      5.2x
+  NetDll_XNetStartup                   |       4.55 |       3.65       0.0    0.00 |      1.2x
+  NetDll_WSAGetLastError               |       4.90 |       2.25       0.0    0.00 |      2.2x
+  NetDll_inet_addr                     |      27.77 |       8.04       0.0    0.00 |      3.5x
+  NetDll_XNetGetTitleXnAddr            |       3.46 |       3.06       0.0    0.00 |      1.1x
+  NetDll_XNetRandom                    |       3.31 |       8.02       0.0    0.00 |      0.4x
+  NetDll_XNetXnAddrToInAddr            |       2.05 |       2.92       0.0    0.00 |      0.7x
+  NetDll_XNetServerToInAddr            |      66.28 |       2.28       0.0    0.00 |     29.1x
+  NetDll_XNetConnect                   |      68.12 |       2.46       0.0    0.00 |     27.6x
+  NetDll_XNetGetConnectStatus          |      68.01 |       2.64       0.0    0.00 |     25.8x
+  NetDll_XNetQosListen                 |       2.03 |       1.62       0.0    0.00 |      1.2x
+  NetDll_XNetGetEthernetLinkStatus     |       2.02 |       1.61       0.0    0.00 |      1.3x
+  NetDll___WSAFDIsSet                  |       2.19 |       2.47       0.0    0.00 |      0.9x
+  NetDll_socket + NetDll_closesocket   |   10760.35 |   10761.14      56.0    1.00 |      1.0x
+  NetDll_setsockopt                    |     371.84 |     366.54       0.0    0.00 |      1.0x
+  NetDll_ioctlsocket                   |     393.36 |     387.64       0.0    0.00 |      1.0x
+  NetDll_select                        |    1106.27 |    1127.63      20.0    3.00 |      1.0x
+  NetDll_getsockname                   |      68.53 |    1041.77       0.0    0.00 |      0.1x
+  NetDll_sendto + NetDll_recvfrom      |     468.85 |    4626.38       0.0    0.00 |      0.1x
+  NetDll_connect                       |      50.53 |    2022.45       0.0    0.00 |      0.0x
+  NetDll_WSAStartup + NetDll_WSACleanup |      39.96 |       9.38       0.0    0.00 |      4.3x
+  NetDll_XNetStartup + NetDll_XNetCleanup |       9.91 |       7.11       0.0    0.00 |      1.4x
+  NetDll_WSACreateEvent + NetDll_WSACloseEvent |    6621.08 |      95.85       0.0    0.00 |     69.1x
+  NetDll_XNetRegisterKey + NetDll_XNetUnregisterKey |     137.43 |       3.65       0.0    0.00 |     37.7x
+  NetDll_XNetCreateKey                 |      69.55 |       7.45       0.0    0.00 |      9.3x
+  NetDll_XNetInAddrToString            |       4.54 |       8.04       0.0    0.00 |      0.6x
+  NetDll_XNetInAddrToXnAddr            |       2.04 |       3.71       0.0    0.00 |      0.5x
+  NetDll_WSAResetEvent                 |     235.31 |      11.64       0.0    0.00 |     20.2x
+  NetDll_WSAWaitForMultipleEvents      |     547.47 |      88.36       4.0    1.00 |      6.2x
+  NetDll_getsockopt                    |      67.39 |      13.29       0.0    0.00 |      5.1x
+  NetDll_listen                        |      37.97 |      34.31       0.0    0.00 |      1.1x
+  NetDll_shutdown                      |     390.37 |     392.19       0.0    0.00 |      1.0x
+  XamShowFriendRequestUI               |      68.42 |       4.32       0.0    0.00 |     15.8x
+  XamShowGameInviteUI                  |      68.27 |       3.69       0.0    0.00 |     18.5x
+  XamShowPlayerReviewUI                |      68.25 |       3.77       0.0    0.00 |     18.1x
+  XamUserGetMembershipTierFromXUID     |      69.94 |       1.63       0.0    0.00 |     42.9x
+  XamUserGetOnlineCountryFromXUID      |      68.94 |       2.65       0.0    0.00 |     26.0x
+  (bound: getsockopt)                  |      27.90 |      27.74       0.0    0.00 |      1.0x
+  (bound: listen)                      |      22.88 |      23.02       0.0    0.00 |      1.0x
+  (bound: shutdown)                    |     379.43 |     379.88       0.0    0.00 |      1.0x
+xam_abi_bench: against the (ABI floor), 1.41 ns: floor% = floor / Any360 (100: at the floor), max = original / floor (the most any implementation reaches through this ABI); check = r3 and 256 output bytes of one call of each side from the same inputs (= equal, - the sides hold different objects)
+  call                                 |   original |     Any360 | floor% |       max | check
+  (ABI floor)                          |       1.44 |       1.44 |     98 |      1.0x | =
+  (bound: clock read)                  |      17.34 |      17.34 |      8 |     12.3x | r3 11E834C0/11E83588
+  (bound: lock + unlock)               |       7.11 |       7.14 |     20 |      5.0x | =
+  (bound: zero 4 KB)                   |      27.61 |      27.48 |      5 |     19.5x | =
+  (bound: package exists)              |   20261.78 |   20265.26 |      0 |  14324.3x | =
+  (bound: exists + create folder)      |  626186.67 |  637420.00 |      0 | 442691.2x | =
+  (bound: socket + no UDP reset + closesocket) |   10657.08 |   10668.99 |      0 |   7534.2x | =
+  (bound: setsockopt)                  |     351.23 |     348.49 |      0 |    248.3x | =
+  (bound: ioctlsocket)                 |     375.00 |     374.39 |      0 |    265.1x | =
+  (bound: select)                      |     865.93 |     858.64 |      0 |    612.2x | =
+  (bound: getsockname)                 |    1020.30 |    1013.04 |      0 |    721.3x | =
+  (bound: sendto + recvfrom)           |    4496.56 |    4470.91 |      0 |   3178.9x | =
+  (bound: connect)                     |    1948.07 |    1951.83 |      0 |   1377.2x | =
+  XMsgStartIORequest                   |     102.02 |       2.13 |     66 |     72.1x | r3 80070057/0
+  XNotifyGetNext                       |      26.61 |       7.83 |     18 |     18.8x | -
+  XamAlloc + XamFree                   |    1069.45 |      50.30 |      3 |    756.1x | -
+  XamSessionRefObjByHandle             |       2.25 |       4.69 |     30 |      1.6x | -
+  XMsgInProcessCall                    |       5.09 |       1.83 |     77 |      3.6x | r3 80070490/0
+  XamGetSystemVersion                  |       2.04 |       1.63 |     87 |      1.4x | =
+  XamUserGetSigninState                |       3.04 |       2.23 |     63 |      2.2x | =
+  XGetGameRegion                       |       2.03 |       1.62 |     87 |      1.4x | =
+  XGetVideoMode                        |     212.12 |       3.05 |     46 |    150.0x | =
+  XamUserGetXUID                       |       4.90 |       2.47 |     57 |      3.5x | out
+  XamUserReadProfileSettings           |      20.41 |      17.33 |      8 |     14.4x | =
+  XMsgCancelIORequest                  |       3.52 |       1.80 |     79 |      2.5x | =
+  XamUserCheckPrivilege                |       2.67 |       2.38 |     60 |      1.9x | out
+  XamVoiceClose                        |       2.03 |       1.62 |     87 |      1.4x | =
+  XamLoaderSetLaunchData               |       0.00 |       4.54 |     31 |      0.0x | -
+  XNetLogonGetTitleID                  |      68.31 |       2.70 |     52 |     48.3x | =
+  XamCreateEnumeratorHandle            |       1.83 |       1.62 |     87 |      1.3x | =
+  XamGetPrivateEnumStructureFromHandle |       0.00 |       5.28 |     27 |      0.0x | -
+  XamNotifyCreateListener + NtClose    |     546.36 |      82.25 |      2 |    386.3x | -
+  XamVoiceSubmitPacket                 |      70.49 |       1.62 |     87 |     49.8x | =
+  XamInputGetCapabilities              |       0.00 |       7.41 |     19 |      0.0x | -
+  XMsgStartIORequestEx                 |     103.39 |       2.45 |     58 |     73.1x | r3 80070057/0
+  XNotifyPositionUI                    |       2.04 |       1.63 |     87 |      1.4x | =
+  XamUserAreUsersFriends               |       3.69 |       4.26 |     33 |      2.6x | =
+  XamUserCreateStatsEnumerator         |      67.76 |       1.62 |     87 |     47.9x | r3 0/65B
+  XGetLanguage                         |       2.03 |       1.62 |     87 |      1.4x | =
+  XamInputSetState                     |       0.00 |       3.36 |     42 |      0.0x | -
+  XamEnumerate                         |       0.00 |       7.47 |     19 |      0.0x | -
+  XamInputGetState                     |       0.00 |      43.69 |      3 |      0.0x | -
+  XamInputGetKeystrokeEx               |       0.00 |      36.98 |      4 |      0.0x | -
+  XMsgSystemProcessCall                |       5.95 |       1.80 |     78 |      4.2x | r3 80070490/0
+  XamGetExecutionId                    |       0.00 |       3.25 |     44 |      0.0x | -
+  XamUserGetName                       |       6.83 |       4.62 |     31 |      4.8x | out
+  XamContentGetDeviceState             |       2.35 |       2.25 |     63 |      1.7x | =
+  XGetAVPack                           |       3.86 |       1.64 |     87 |      2.7x | =
+  XamContentGetDeviceData              |       6.39 |      35.38 |      4 |      4.5x | out
+  XamUserGetSigninInfo                 |       7.40 |       4.95 |     29 |      5.2x | out
+  XamSessionCreateHandle + NtClose     |      21.43 |      51.06 |      3 |     15.2x | r3 C0000008/0
+  XamShowSigninUI                      | 5131350.00 |       3.86 |     37 | 3627677.6x | =
+  XamShowMarketplaceUI                 |      68.42 |       3.99 |     35 |     48.4x | =
+  XamShowGamerCardUIForXUID            |      66.59 |       4.22 |     34 |     47.1x | =
+  XamShowFriendsUI                     |      67.36 |       4.09 |     35 |     47.6x | =
+  XamShowMessageBoxUIEx                |       3.26 |       3.37 |     42 |      2.3x | =
+  XamShowDeviceSelectorUI              |     242.45 |      22.24 |      6 |    171.4x | out
+  XamVoiceCreate                       |       2.23 |       2.65 |     53 |      1.6x | =
+  XamVoiceHeadsetPresent               |       2.02 |       1.61 |     88 |      1.4x | =
+  XamContentCreateEx + XamContentClose |       0.00 |   22255.69 |      0 |      0.0x | -
+  XamContentGetCreator                 |       0.00 |   21463.40 |      0 |      0.0x | -
+  NetDll_WSAStartup                    |      38.05 |       7.32 |     19 |     26.9x | out
+  NetDll_XNetStartup                   |       4.55 |       3.65 |     39 |      3.2x | =
+  NetDll_WSAGetLastError               |       4.90 |       2.25 |     63 |      3.5x | r3 490/0
+  NetDll_inet_addr                     |      27.77 |       8.04 |     18 |     19.6x | =
+  NetDll_XNetGetTitleXnAddr            |       3.46 |       3.06 |     46 |      2.4x | out
+  NetDll_XNetRandom                    |       3.31 |       8.02 |     18 |      2.3x | out
+  NetDll_XNetXnAddrToInAddr            |       2.05 |       2.92 |     48 |      1.4x | r3 1/0
+  NetDll_XNetServerToInAddr            |      66.28 |       2.28 |     62 |     46.9x | r3 0/2742
+  NetDll_XNetConnect                   |      68.12 |       2.46 |     57 |     48.2x | =
+  NetDll_XNetGetConnectStatus          |      68.01 |       2.64 |     54 |     48.1x | r3 0/2
+  NetDll_XNetQosListen                 |       2.03 |       1.62 |     87 |      1.4x | =
+  NetDll_XNetGetEthernetLinkStatus     |       2.02 |       1.61 |     88 |      1.4x | =
+  NetDll___WSAFDIsSet                  |       2.19 |       2.47 |     57 |      1.5x | -
+  NetDll_socket + NetDll_closesocket   |   10760.35 |   10761.14 |      0 |   7607.2x | =
+  NetDll_setsockopt                    |     371.84 |     366.54 |      0 |    262.9x | -
+  NetDll_ioctlsocket                   |     393.36 |     387.64 |      0 |    278.1x | -
+  NetDll_select                        |    1106.27 |    1127.63 |      0 |    782.1x | -
+  NetDll_getsockname                   |      68.53 |    1041.77 |      0 |     48.4x | -
+  NetDll_sendto + NetDll_recvfrom      |     468.85 |    4626.38 |      0 |    331.5x | -
+  NetDll_connect                       |      50.53 |    2022.45 |      0 |     35.7x | -
+  NetDll_WSAStartup + NetDll_WSACleanup |      39.96 |       9.38 |     15 |     28.2x | -
+  NetDll_XNetStartup + NetDll_XNetCleanup |       9.91 |       7.11 |     20 |      7.0x | -
+  NetDll_WSACreateEvent + NetDll_WSACloseEvent |    6621.08 |      95.85 |      1 |   4680.9x | -
+  NetDll_XNetRegisterKey + NetDll_XNetUnregisterKey |     137.43 |       3.65 |     39 |     97.2x | -
+  NetDll_XNetCreateKey                 |      69.55 |       7.45 |     19 |     49.2x | =
+  NetDll_XNetInAddrToString            |       4.54 |       8.04 |     18 |      3.2x | out
+  NetDll_XNetInAddrToXnAddr            |       2.04 |       3.71 |     38 |      1.4x | r3 1/0
+  NetDll_WSAResetEvent                 |     235.31 |      11.64 |     12 |    166.4x | -
+  NetDll_WSAWaitForMultipleEvents      |     547.47 |      88.36 |      2 |    387.0x | -
+  NetDll_getsockopt                    |      67.39 |      13.29 |     11 |     47.6x | -
+  NetDll_listen                        |      37.97 |      34.31 |      4 |     26.8x | -
+  NetDll_shutdown                      |     390.37 |     392.19 |      0 |    276.0x | -
+  XamShowFriendRequestUI               |      68.42 |       4.32 |     33 |     48.4x | =
+  XamShowGameInviteUI                  |      68.27 |       3.69 |     38 |     48.3x | =
+  XamShowPlayerReviewUI                |      68.25 |       3.77 |     38 |     48.3x | =
+  XamUserGetMembershipTierFromXUID     |      69.94 |       1.63 |     87 |     49.4x | r3 1/0
+  XamUserGetOnlineCountryFromXUID      |      68.94 |       2.65 |     53 |     48.7x | r3 1/67
+  (bound: getsockopt)                  |      27.90 |      27.74 |      5 |     19.7x | =
+  (bound: listen)                      |      22.88 |      23.02 |      6 |     16.2x | =
+  (bound: shutdown)                    |     379.43 |     379.88 |      0 |    268.2x | =
+xam_abi_bench: Any360 allocated per call 0.35 B in 0.0178 allocations over 14300199 timed calls
+xam_abi_bench: done
