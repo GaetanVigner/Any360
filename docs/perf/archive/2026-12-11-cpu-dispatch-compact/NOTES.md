@@ -51,7 +51,18 @@ TDU (`ab_tdu.txt`): table format 8 vs 4 bytes, same patched runtime. 5 launches 
 
 There were no crashes and no table entry out of the anchor's reach. Load time from table set-up to the next log line: 48 ms vs 49 ms (median).
 
-Simpsons: not measured yet. The first A/B faulted about 1 s after start on both sides. The cause was that its builds regenerated the code, and regeneration loses the fork's hand-made fixes (the regenerated code has 5,494 fewer functions). The A/B will be rerun on the fork's committed code, with the 4-byte change applied to `simpsons_init.h` / `simpsons_init.cpp` (`tools/simpsons_compact_transform.py`), and archived in a later commit.
+Simpsons, 1440p (`ab_simpsons.txt`): stock fork (8-byte table, stock runtime) vs patched fork (4-byte table, patched runtime), on the fork's committed generated code plus `tools/simpsons_compact_transform.py`, built against Any360 0.1.738 (`tools/simpsons_build.ps1`, Invoke-Build + Assert-FreshBuild). 5 launches a side, lane AB (builds paused), cores 0xFF, 1440p uncapped, 300 s each, steady periods after 185 s:
+
+| | 8-byte | 4-byte |
+|---|---|---|
+| Average FPS | 477.4 | 478.4 |
+| Median FPS | 478.8 | 478.9 |
+| 10% low | 466.8 | 468.0 |
+| 1% low | 400.7 | 408.1 |
+| Private memory (log) | 2,624 MB | 2,624 MB |
+| CPU, % of the 8 allowed | 20 | 20 |
+
+No crashes. The scene is GPU-bound (GPU 97-100 %, CPU 20 % of the 8 cores), so this run cannot show the dispatch cost: no difference beyond noise. A 2-core run (CPU-bound) follows.
 
 Smoke runs: Mirror's Edge with the 4-byte table, clean (30 FPS at the title's cap, peak working set 1,673 MB). WWE built with the 4-byte table but was not launched.
 
