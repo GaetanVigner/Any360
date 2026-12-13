@@ -1,0 +1,11 @@
+{
+ "_comment": "SvR2009's benchmark, one column per Any360 version, oldest first (tools/title_readme.py). Never rewrite an earlier column.",
+ "machine": "AMD Ryzen 7 7800X3D (game on 8 logical processors), NVIDIA GeForce RTX 5070 Ti, Windows 11",
+ "route": "boot, menus and a one-on-one match by input replay, 170 s a launch, match periods only",
+ "columns": [
+  {"any360": "0.1.726 (5bddf466)", "date": "2026-12-13", "resolution": "2560x1440 (2x)", "launches": "6 (5 reached the match)",
+   "fps": 428.2, "median_fps": 456.9, "p10": 328.3, "p1": 255.2, "cpu_pct": 257, "gpu_pct": 44, "memory_gb": 2.6,
+   "raw": "docs/perf/2026-12-13-any360-0.1.726/README.md",
+   "note": "first measured column; every system call on any360::sys, the GPU on any360::gfx"}
+ ]
+}
