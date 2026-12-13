@@ -105,6 +105,11 @@ using any360::xdk::ppc_model::Vctsxs;
 using any360::xdk::ppc_model::SllvEpi32;
 using any360::xdk::ppc_model::SllvEpi8;
 using any360::xdk::ppc_model::Vctuxs;
+using any360::xdk::ppc_model::Vsr;
+using any360::xdk::ppc_model::AddsEpu32;
+using any360::xdk::ppc_model::AvgEpi8;
+using any360::xdk::ppc_model::AvgEpi16;
+using any360::xdk::ppc_model::CmpgtEpu16;
 using any360::xdk::ppc_model::kPack2101010_Min10;
 using any360::xdk::ppc_model::kPack2101010_Max10;
 using any360::xdk::ppc_model::kPack2101010_Min2;
@@ -147,6 +152,11 @@ SUBSTITUTIONS = [
     (r'\bsimde_mm_sllv_epi32\(', 'SllvEpi32('),
     (r'(?:\brex::ppc::)?\bsimde_mm_sllv_epi8\(', 'SllvEpi8('),
     (r'(?:\brex::ppc::)?\bsimde_mm_vctuxs\(', 'Vctuxs('),
+    (r'(?:\brex::ppc::)?\bsimde_mm_vsr\(', 'Vsr('),
+    (r'\brex::ppc::simde_mm_adds_epu32\(', 'AddsEpu32('),
+    (r'\brex::ppc::simde_mm_avg_epi8\(', 'AvgEpi8('),
+    (r'\brex::ppc::simde_mm_avg_epi16\(', 'AvgEpi16('),
+    (r'\brex::ppc::simde_mm_cmpgt_epu16\(', 'CmpgtEpu16('),
     (r'\bPPCVRegister vTemp\{\};', 'VReg vTemp{.u64 = {}};'),
     (r'(?:\brex::ppc::)?\bsimde_mm_perm_epi8_\(', 'PermEpi8('),
     (r'\bsimde_mm_permute_ps\((simde_mm_load_ps\([^()]*\)), (\d+)\)', r'PermutePs<\2>(\1)'),
@@ -155,6 +165,7 @@ SUBSTITUTIONS = [
     (r'\bsimde__m128d\b', '__m128d'),
     (r'\bsimde__m128\b', '__m128'),
     (r'\bsimde_mm_', '_mm_'),
+    (r'\bSIMDE_MM_FROUND_', '_MM_FROUND_'),
     (r'\b__(save|rest)gprlr_(\d+)\(ctx, base\)', lambda m: '%sGprLr(ctx, base, %s)' % (m.group(1).capitalize(), m.group(2))),
     (r'\b__(save|rest)fpr_(\d+)\(ctx, base\)', lambda m: '%sFpr(ctx, base, %s)' % (m.group(1).capitalize(), m.group(2))),
     (r'\b__(save|rest)vmx_(\d+)\(ctx, base\)', lambda m: '%sVmx(ctx, base, %s)' % (m.group(1).capitalize(), m.group(2))),
@@ -895,8 +906,8 @@ def promote_memory(body, label, slots_written):
 
 
 UNSUPPORTED = re.compile(r'\b(PPC_CALL_INDIRECT|__imp__(?!sub_)(?!\w+\(ctx, base\))|'
-                         r'rex::(?!ppc::simde_mm_(?:vmaddfp|vnmsubfp|vmsum3fp|vmsum4fp|perm_epi8_|vrsqrtefp|cvtepu32_ps_|vctsxs|vctuxs|sllv_epi8)\()|REX_LOAD_STRING|'
-                         r'simde_mm_v(?!maddfp\(|nmsubfp\(|msum3fp\(|msum4fp\(|rsqrtefp\(|ctsxs\(|ctuxs\())')
+                         r'rex::(?!ppc::simde_mm_(?:vmaddfp|vnmsubfp|vmsum3fp|vmsum4fp|perm_epi8_|vrsqrtefp|cvtepu32_ps_|vctsxs|vctuxs|sllv_epi8|vsr|adds_epu32|avg_epi8|avg_epi16|cmpgt_epu16)\()|REX_LOAD_STRING|'
+                         r'simde_mm_v(?!maddfp\(|nmsubfp\(|msum3fp\(|msum4fp\(|rsqrtefp\(|ctsxs\(|ctuxs\(|sr\())')
 IMPORT = re.compile(r'\b__imp__(?!sub_)(\w+)\(ctx, base\)')
 _EXPORTS = {}
 

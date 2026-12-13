@@ -1692,6 +1692,179 @@ void ExpectVpkd3d128Halves(Ctx& c, const Memory&) {
   Pack(c.v97, c.v97, 3, 1, 1);
   Pack(c.v98, c.v98, 4, 2, 0);
 }
+uint32_t HalfOf(const VReg& v, int k) { return uint32_t(Byte(v, 2 * k) << 8) | Byte(v, 2 * k + 1); }
+template <typename F>
+void Halfwise(VReg& d, const VReg& a, const VReg& b, F f) {
+  VReg r;
+  for (int k = 0; k < 8; ++k) SetHalf(r, k, uint32_t(f(HalfOf(a, k), HalfOf(b, k))) & 0xFFFF);
+  d = r;
+}
+template <typename F>
+void Wordwise(VReg& d, const VReg& a, const VReg& b, F f) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) SetWord(r, i, uint32_t(f(Word(a, i), Word(b, i))));
+  d = r;
+}
+// vaddubm / vadduhm / vadduwm / vsubuhm modulo; vaddubs / vadduws saturated unsigned; vmaxsw signed; vavgsb / vavgsh
+// the signed (a + b + 1) >> 1; vcmpgtuh unsigned, all ones where greater.
+void ExpectVectorInteger(Ctx& c, const Memory&) {
+  Bytewise(c.v1, c.v2, c.v3, [](int a, int b) { return a + b; });
+  Halfwise(c.v4, c.v5, c.v6, [](uint32_t a, uint32_t b) { return a + b; });
+  Wordwise(c.v7, c.v8, c.v9, [](uint32_t a, uint32_t b) { return a + b; });
+  Halfwise(c.v10, c.v11, c.v12, [](uint32_t a, uint32_t b) { return a - b; });
+  Bytewise(c.v13, c.v14, c.v15, [](int a, int b) { return std::min(a + b, 255); });
+  Wordwise(c.v16, c.v17, c.v18, [](uint32_t a, uint32_t b) { return uint32_t(std::min<uint64_t>(uint64_t(a) + b, 0xFFFFFFFFu)); });
+  Wordwise(c.v19, c.v20, c.v21, [](uint32_t a, uint32_t b) { return uint32_t(std::max(int32_t(a), int32_t(b))); });
+  Bytewise(c.v22, c.v23, c.v24, [](int a, int b) { return (int(int8_t(a)) + int8_t(b) + 1) >> 1; });
+  Halfwise(c.v25, c.v26, c.v27, [](uint32_t a, uint32_t b) { return (int(int16_t(a)) + int16_t(b) + 1) >> 1; });
+  Halfwise(c.v28, c.v29, c.v30, [](uint32_t a, uint32_t b) { return a > b ? 0xFFFFu : 0u; });
+  Wordwise(c.v31, c.v31, c.v31, [](uint32_t a, uint32_t b) { return a + b; });
+}
+// vmrghb / vmrghh: the high bytes (halfwords) of vA and vB interleaved, vA's first; vmrglb / vmrglh the low ones.
+void MergeBytes(VReg& d, const VReg& a, const VReg& b, int first) {
+  VReg r;
+  for (int j = 0; j < 8; ++j) SetByte(r, 2 * j, Byte(a, first + j)), SetByte(r, 2 * j + 1, Byte(b, first + j));
+  d = r;
+}
+void MergeHalves(VReg& d, const VReg& a, const VReg& b, int first) {
+  VReg r;
+  for (int k = 0; k < 4; ++k) SetHalf(r, 2 * k, HalfOf(a, first + k)), SetHalf(r, 2 * k + 1, HalfOf(b, first + k));
+  d = r;
+}
+void ExpectVectorMergeBytes(Ctx& c, const Memory&) {
+  MergeBytes(c.v1, c.v2, c.v3, 0);
+  MergeHalves(c.v4, c.v5, c.v6, 0);
+  MergeBytes(c.v7, c.v8, c.v9, 8);
+  MergeHalves(c.v10, c.v11, c.v12, 4);
+  MergeBytes(c.v13, c.v13, c.v14, 0);
+  MergeHalves(c.v15, c.v16, c.v15, 4);
+}
+// vspltb / vsplth: byte (halfword) uimm of vB in every byte (halfword).
+void SplatByte(VReg& d, const VReg& b, int j) {
+  const uint8_t x = Byte(b, j);
+  for (int i = 0; i < 16; ++i) SetByte(d, i, x);
+}
+void SplatHalf(VReg& d, const VReg& b, int k) {
+  const uint32_t x = HalfOf(b, k);
+  for (int i = 0; i < 8; ++i) SetHalf(d, i, x);
+}
+void ExpectVectorSplatBytes(Ctx& c, const Memory&) {
+  SplatByte(c.v1, c.v2, 0);
+  SplatByte(c.v3, c.v4, 11);
+  SplatHalf(c.v5, c.v6, 0);
+  SplatHalf(c.v7, c.v8, 5);
+  SplatByte(c.v9, c.v9, 15);
+}
+// vupkhsb / vupklsb: bytes 0-7 (8-15) of vB sign-extended to halfwords; vupkhsh / vupklsh: halfwords 0-3 (4-7) to
+// words. vupkhsb128 / vupklsb128 with vA 96 are the halfword forms, else the byte ones.
+void UnpackBytes(VReg& d, const VReg& b, int first) {
+  VReg r;
+  for (int k = 0; k < 8; ++k) SetHalf(r, k, uint32_t(int32_t(int8_t(Byte(b, first + k)))) & 0xFFFF);
+  d = r;
+}
+void UnpackHalves(VReg& d, const VReg& b, int first) {
+  VReg r;
+  for (int i = 0; i < 4; ++i) SetWord(r, i, uint32_t(int32_t(int16_t(HalfOf(b, first + i)))));
+  d = r;
+}
+void ExpectVectorUnpack(Ctx& c, const Memory&) {
+  UnpackBytes(c.v1, c.v2, 0);
+  UnpackBytes(c.v3, c.v4, 8);
+  UnpackHalves(c.v5, c.v6, 0);
+  UnpackHalves(c.v7, c.v8, 4);
+  UnpackHalves(c.v9, c.v9, 0);
+  UnpackHalves(c.v64, c.v65, 0);
+  UnpackHalves(c.v66, c.v67, 4);
+  UnpackBytes(c.v68, c.v69, 0);
+  UnpackBytes(c.v70, c.v71, 8);
+}
+// vsr: the 128 bits of vA shifted right by the low three bits of vB's byte 15.
+void ShiftRight(VReg& d, const VReg& a, const VReg& b) {
+  const int n = Byte(b, 15) & 7;
+  VReg r;
+  for (int j = 0; j < 16; ++j) {
+    const int high = j > 0 ? Byte(a, j - 1) : 0;
+    SetByte(r, j, uint8_t(((high << 8) | Byte(a, j)) >> n));
+  }
+  d = r;
+}
+void ExpectVsr(Ctx& c, const Memory&) {
+  ShiftRight(c.v1, c.v2, c.v3);
+  ShiftRight(c.v4, c.v4, c.v5);
+}
+// vrfin / vrfiz / vrfip / vrfim: each element rounded to an integral value (nearest even, toward zero, +inf, -inf); a
+// NaN quieted, a denormal read as its signed zero.
+template <int kMode>
+uint32_t RoundIntegral(uint32_t x) {
+  if (IsNan(x)) return Quiet(x);
+  x = Flushed(x);
+  const float f = std::bit_cast<float>(x);
+  const float r = kMode == 0 ? std::nearbyint(f) : kMode == 1 ? std::trunc(f) : kMode == 2 ? std::ceil(f) : std::floor(f);
+  return std::bit_cast<uint32_t>(r);
+}
+void ExpectVectorRound(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  Elementwise(c.v1, c.v2, RoundIntegral<0>);
+  Elementwise(c.v3, c.v4, RoundIntegral<1>);
+  Elementwise(c.v5, c.v6, RoundIntegral<2>);
+  Elementwise(c.v7, c.v8, RoundIntegral<3>);
+  Elementwise(c.v70, c.v71, RoundIntegral<0>);
+  Elementwise(c.v72, c.v73, RoundIntegral<1>);
+  Elementwise(c.v74, c.v75, RoundIntegral<2>);
+  Elementwise(c.v76, c.v77, RoundIntegral<3>);
+}
+// vexptefp: the reference's estimate (ppc_model.h; checked against 2^x by name below); vlogefp: the host's log2f of
+// each element under the flush mode (the ISA's is an estimate within 1/32).
+void Exponential(VReg& d, const VReg& b) {
+  _mm_store_ps(d.f32, any360::xdk::ppc_model::Vexptefp(_mm_load_ps(b.f32)));
+}
+uint32_t Logarithm(uint32_t x) { return std::bit_cast<uint32_t>(log2f(std::bit_cast<float>(x))); }
+void ExpectVectorEstimates(Ctx& c, const Memory&) {
+  EnterVmx(c);
+  Exponential(c.v1, c.v2);
+  Elementwise(c.v3, c.v4, Logarithm);
+  Exponential(c.v80, c.v81);
+  Elementwise(c.v82, c.v83, Logarithm);
+}
+// vpkswss: the words of vA then vB saturated to signed halfwords; vpkuhus128 / vpkuwus128: unsigned halfwords (words)
+// saturated to unsigned bytes (halfwords).
+void PackSigned(VReg& d, const VReg& a, const VReg& b) {
+  VReg r;
+  for (int i = 0; i < 8; ++i) {
+    const int32_t x = int32_t(Word(i < 4 ? a : b, i & 3));
+    SetHalf(r, i, uint32_t(std::clamp(x, -32768, 32767)) & 0xFFFF);
+  }
+  d = r;
+}
+void PackUnsignedHalves(VReg& d, const VReg& a, const VReg& b) {
+  VReg r;
+  for (int j = 0; j < 16; ++j) SetByte(r, j, uint8_t(std::min(HalfOf(j < 8 ? a : b, j & 7), 255u)));
+  d = r;
+}
+void PackUnsignedWords(VReg& d, const VReg& a, const VReg& b) {
+  VReg r;
+  for (int k = 0; k < 8; ++k) SetHalf(r, k, std::min(Word(k < 4 ? a : b, k & 3), 0xFFFFu));
+  d = r;
+}
+void ExpectVectorPackSaturate(Ctx& c, const Memory&) {
+  PackSigned(c.v1, c.v2, c.v3);
+  PackSigned(c.v64, c.v65, c.v66);
+  PackUnsignedHalves(c.v67, c.v68, c.v69);
+  PackUnsignedWords(c.v70, c.v71, c.v72);
+  PackSigned(c.v4, c.v4, c.v4);
+}
+// stvehx: the halfword ea selects, at ea rounded down to a halfword.
+void ExpectStvehxAt(const Memory& m, uint32_t ea, const VReg& s) {
+  ea &= ~1u;
+  Store16(m, ea, uint16_t(HalfOf(s, int((ea & 0xF) >> 1))));
+}
+void ExpectStvehx(Ctx& c, const Memory& m) {
+  c.r6.u64 = 2, c.r7.u64 = 13;
+  const uint32_t r4 = uint32_t(c.r4.u64);
+  ExpectStvehxAt(m, r4 + 2, c.v8);
+  ExpectStvehxAt(m, r4 + 13, c.v9);
+  ExpectStvehxAt(m, r4, c.v10);
+}
 
 // Operand values of the floating-point cases. kSingle and kDouble: frA any edge, frB finite and not zero (no
 // operation makes a new NaN; a NaN operand goes through). kFused: values whose products and sums are exact in a
@@ -1985,6 +2158,16 @@ const Case kCases[] = {
     {"vcfpuxws128", ANY360_CPU_TRANSLATED(&isa::vcfpuxws128), &ExpectVcfpuxws128, Case::kAnyValue},
     {"vpkd3d128", ANY360_CPU_TRANSLATED(&isa::vpkd3d128), &ExpectVpkd3d128, Case::kAnyValue},
     {"vpkd3d128_halves", ANY360_CPU_TRANSLATED(&isa::vpkd3d128_halves), &ExpectVpkd3d128Halves, Case::kAnyValue},
+    {"vector_integer", ANY360_CPU_TRANSLATED(&isa::vector_integer), &ExpectVectorInteger, Case::kAnyValue},
+    {"vector_merge_bytes", ANY360_CPU_TRANSLATED(&isa::vector_merge_bytes), &ExpectVectorMergeBytes, Case::kAnyValue},
+    {"vector_splat_bytes", ANY360_CPU_TRANSLATED(&isa::vector_splat_bytes), &ExpectVectorSplatBytes, Case::kAnyValue},
+    {"vector_unpack", ANY360_CPU_TRANSLATED(&isa::vector_unpack), &ExpectVectorUnpack, Case::kAnyValue},
+    {"vsr", ANY360_CPU_TRANSLATED(&isa::vsr), &ExpectVsr, Case::kAnyValue},
+    {"vector_round", ANY360_CPU_TRANSLATED(&isa::vector_round), &ExpectVectorRound, Case::kAnyValue},
+    {"vector_estimates", ANY360_CPU_TRANSLATED(&isa::vector_estimates), &ExpectVectorEstimates, Case::kAnyValue},
+    {"vector_pack_saturate", ANY360_CPU_TRANSLATED(&isa::vector_pack_saturate), &ExpectVectorPackSaturate,
+     Case::kAnyValue},
+    {"stvehx", ANY360_CPU_TRANSLATED(&isa::stvehx), &ExpectStvehx, Case::kPointer},
 };
 
 uint64_t Bits(double x) { return std::bit_cast<uint64_t>(x); }
@@ -2169,6 +2352,19 @@ void KnownDifferences(const Memory& m) {
   }
   std::printf("cpu_isa_tests: vrsqrtefp over 1,048,576 positive normals: relative error at most %.3g (the ISA allows "
               "1/4096), %d estimates above 1 / sqrt(x)\n", worst, above);
+  double worst_exp = 0;
+  for (int i = 0; i < 253 * 4096; i += 4) {
+    alignas(16) float in[4], out[4];
+    for (int k = 0; k < 4; ++k) in[k] = -126.0f + float(i + k) / 4096.0f;
+    _mm_store_ps(out, any360::xdk::ppc_model::Vexptefp(_mm_load_ps(in)));
+    for (int k = 0; k < 4; ++k) {
+      const double exact = std::exp2(double(in[k]));
+      worst_exp = std::max(worst_exp, std::fabs(double(out[k]) - exact) / exact);
+    }
+  }
+  CHECK(worst_exp < 1.0 / 16);
+  std::printf("cpu_isa_tests: vexptefp over [-126, 127) in steps of 1/4096: relative error at most %.3g (the ISA allows "
+              "1/16)\n", worst_exp);
 }
 
 // The e2e test's aimed states (cpu_space.h, cpu_test.h): the variants of a value, the memory two spaces aimed alike
