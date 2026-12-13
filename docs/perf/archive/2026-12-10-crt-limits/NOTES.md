@@ -7,6 +7,7 @@
 Files:
 - `xdk_crt_limit_bench.txt`: this step (the perf index reads it).
 - `before-xdk_crt_limit_bench.txt`: the same bench built against origin/main's `crt.h` (named so the index skips it).
+- Binaries (SHA-256, first 16 digits; each built whole from source by clang++, no object reuse): before `2929fe2142adf70d`, after `cdc297461b0621d5`.
 - `before-after.txt`: both side by side (`ref`, `bef`, `aft`, speed over the reference, bound, reachable).
 - `xdk_crt_tests.txt` (2,531,093 checks, 0 failing), `xdk_crt_limit_bench_check.txt.log` (natives against the
   models on random inputs: 0 different). `xdk_crt_math_tests` is unchanged: `crt_math.h` is main's.

@@ -8,6 +8,7 @@
 // own code. Nothing has been written when it declines.
 #pragma once
 
+#include <bit>
 #include <cstdint>
 #include <cstring>
 
@@ -223,6 +224,29 @@ inline bool CrtMemmove(const Memory& memory, uint64_t dest_register, uint32_t so
   if (dest == source) return true;
   if (int32_t(dest) < int32_t(source)) return CrtMemcpy(memory, dest_register, source, size, stack_pointer);
   detail::Move(memory.Host(dest), memory.Host(source), size);
+  return true;
+}
+
+// memcpy_s and memmove_s (destination, its size, source, count): 0 in r3 for a count of 0; otherwise the copy
+// memcpy or memmove makes from the function's frame (112 and 96 bytes below the stack pointer: memcpy leaves the
+// destination's register below that) and 0. Decline what those copies decline, a null destination or source and a
+// count above the size: the function's own code reports those through _invalid_parameter.
+inline bool CrtMemcpyS(const Memory& memory, uint64_t dest_register, uint32_t size, uint32_t source, uint32_t count,
+                       uint32_t stack_pointer, uint64_t& r3) {
+  if (count) {
+    if (!uint32_t(dest_register) || !source || size < count) return false;
+    if (!CrtMemcpy(memory, dest_register, source, count, stack_pointer - 112)) return false;
+  }
+  r3 = 0;
+  return true;
+}
+inline bool CrtMemmoveS(const Memory& memory, uint64_t dest_register, uint32_t size, uint32_t source, uint32_t count,
+                        uint32_t stack_pointer, uint64_t& r3) {
+  if (count) {
+    if (!uint32_t(dest_register) || !source || size < count) return false;
+    if (!CrtMemmove(memory, dest_register, source, count, stack_pointer - 96)) return false;
+  }
+  r3 = 0;
   return true;
 }
 
@@ -730,6 +754,64 @@ namespace detail {
   return detail::WcscmpBlocks(memory, left_right, detail::kWideHead, r3);
 }
 
+// _wcsicmp: the difference, in the whole register, of the first two 16-bit elements that differ once A-Z are lowered
+// (+32; no other element changes), 0 when the strings end together. Declines a null string (the function reports it
+// through _invalid_parameter) and a string that reaches the register window.
+namespace detail {
+inline uint32_t LowerElement(uint32_t c) { return c - 65u <= 25u ? c + 32 : c; }
+#if ANY360_XDK_CRT_SSE2
+inline __m128i LowerElements(__m128i v) {
+  const __m128i swapped = _mm_or_si128(_mm_slli_epi16(v, 8), _mm_srli_epi16(v, 8));
+  const __m128i from_a = _mm_xor_si128(_mm_sub_epi16(swapped, _mm_set1_epi16(65)), _mm_set1_epi16(int16_t(0x8000)));
+  const __m128i upper = _mm_cmplt_epi16(from_a, _mm_set1_epi16(int16_t(0x8000 + 26)));
+  return _mm_add_epi16(swapped, _mm_and_si128(upper, _mm_set1_epi16(32)));
+}
+#endif
+[[gnu::noinline]] inline bool WcsicmpBlocks(const Memory& memory, uint64_t left_right, uint32_t i, uint64_t& r3) {
+  const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
+#if ANY360_XDK_CRT_SSE2
+  const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
+  const uint32_t span = left_span < right_span ? left_span : right_span;
+  const uint8_t* a = memory.Host(left);
+  const uint8_t* b = memory.Host(right);
+#endif
+  for (;;) {
+#if ANY360_XDK_CRT_SSE2
+    i = SkipBlocks(a, b, i, span, [&](uint32_t at) {
+      const __m128i x = Block(a + at), y = Block(b + at);
+      return (~Mask(_mm_cmpeq_epi16(LowerElements(x), LowerElements(y))) | ZeroElements(x)) & 0xFFFFu;
+    });
+#endif
+    if (IsRegisterWindow(left + i) || IsRegisterWindow(right + i)) return false;
+    const uint8_t* p = memory.Host(left + i);
+    const uint8_t* q = memory.Host(right + i);
+    const uint32_t x = LowerElement(uint32_t(p[0]) << 8 | p[1]), y = LowerElement(uint32_t(q[0]) << 8 | q[1]);
+    if (x != y || !x) {
+      r3 = uint64_t(int64_t(x) - int64_t(y));
+      return true;
+    }
+    i += 2;
+  }
+}
+}  // namespace detail
+inline bool CrtWcsicmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
+  if (!left || !right) return false;
+  const uint64_t left_right = uint64_t(left) << 32 | right;
+  if (PlainSpan(left) < detail::kWideHead || PlainSpan(right) < detail::kWideHead)
+    return detail::WcsicmpBlocks(memory, left_right, 0, r3);
+  const uint8_t* p = memory.Host(left);
+  const uint8_t* q = memory.Host(right);
+  for (uint32_t i = 0; i < detail::kWideHead; i += 2) {
+    const uint32_t x = detail::LowerElement(uint32_t(p[i]) << 8 | p[i + 1]);
+    const uint32_t y = detail::LowerElement(uint32_t(q[i]) << 8 | q[i + 1]);
+    if (x != y || !x) {
+      r3 = uint64_t(int64_t(x) - int64_t(y));
+      return true;
+    }
+  }
+  return detail::WcsicmpBlocks(memory, left_right, detail::kWideHead, r3);
+}
+
 // strlen and strcmp as loops of bytes. The three titles carry these two inside Havok's code (in Test Drive
 // Unlimited's map; at the head of Havok in Crackdown's): middleware, kept as it is, so no title binds them. They
 // are here, with their models and tests, for what they do: the C runtime's own strlen and strcmp are not the same
@@ -890,6 +972,10 @@ inline bool CrtStrstr(const Memory& memory, uint64_t string_register, uint32_t n
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
   if (!span) return false;
   const uint8_t* bytes = memory.Host(string);
+  if (!bytes[0]) {
+    r3 = 0;
+    return true;
+  }
   if (!std::memchr(wanted, 0, needle_span) || !std::memchr(bytes, 0, span)) return false;
   const char* found = std::strstr(reinterpret_cast<const char*>(bytes), reinterpret_cast<const char*>(wanted));
   r3 = found ? string_register + uint64_t(found - reinterpret_cast<const char*>(bytes)) : 0;
@@ -970,6 +1056,48 @@ inline bool CrtAddExp(const Memory& memory, uint32_t stack_pointer, uint64_t f1,
   detail::StoreBig64(memory.Host(write.at), f1);
   f1_out = WithExponentField(f1, uint32_t(f1 >> 52 & 0x7FF) + r4);
   detail::StoreBig64(memory.Host(stack_pointer - 16), f1_out);
+  return true;
+}
+
+
+// floor and ceil of the C runtime, no memory: x toward 0 through a 64-bit integer (fctidz, fcfid), then 1 taken off
+// (floor) or added (ceil) where that moved x the wrong way; x itself for zeros, NaNs and |x| above 1e18 (fsel). A
+// ceil in (-1, 0) is +0, as the function gives it. f1's bits in, f1's bits out.
+namespace detail {
+inline double ThroughInteger(double x) {
+  int64_t i;
+  if (x != x || x < -9223372036854775808.0) {
+    i = INT64_MIN;
+  } else if (x >= 9223372036854775808.0) {
+    i = INT64_MAX;
+  } else {
+    i = int64_t(x);
+  }
+  return double(i);
+}
+inline double Fsel(double a, double b, double c) { return a >= 0.0 ? b : c; }
+inline uint64_t RoundThroughInteger(uint64_t f1, bool up) {
+  const double x = std::bit_cast<double>(f1), t = ThroughInteger(x);
+  const double magnitude = std::bit_cast<double>(f1 & ~(1ull << 63));
+  const double moved = up ? Fsel(t - x, t, t + 1.0) : Fsel(x - t, t, t - 1.0);
+  return std::bit_cast<uint64_t>(Fsel(-magnitude, x, Fsel(1e18 - magnitude, moved, x)));
+}
+}  // namespace detail
+inline uint64_t CrtFloor(uint64_t f1) { return detail::RoundThroughInteger(f1, false); }
+inline uint64_t CrtCeil(uint64_t f1) { return detail::RoundThroughInteger(f1, true); }
+
+// The compiler's unsigned 64-bit to double helper (in the C runtime's range): the value's leading bit becomes the
+// implicit one, the next 52 bits are kept and the rest dropped (no rounding); 0 for 0. The double's bits are left at
+// r1 - 8 too. Declines a stack that is not plain memory.
+inline bool CrtUint64ToDouble(const Memory& memory, uint32_t stack_pointer, uint64_t r3, uint64_t& f1) {
+  if (stack_pointer < 8 || !IsPlainMemory(stack_pointer - 8, 8)) return false;
+  uint64_t bits = 0;
+  if (r3) {
+    const uint32_t shift = uint32_t(__builtin_clzll(r3));
+    bits = ((r3 << shift) >> 11 & 0xFFFFFFFFFFFFFull) | uint64_t(1086 - shift) << 52;
+  }
+  detail::StoreBig64(memory.Host(stack_pointer - 8), bits);
+  f1 = bits;
   return true;
 }
 

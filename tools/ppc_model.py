@@ -11,6 +11,9 @@ without the runtime's volatile accesses. The same operations in the same order, 
 recompiled code's traffic through the shared context. A header so made is a native function's first version, kept
 only when the benchmark and the check in game say so (docs/NATIVE_FUNCTIONS.md).
 
+With --stub <address> (repeatable), that callee is not taken along: its model traps. For the error reports a
+function's checked paths reach (the C runtime's _invalid_parameter), which a model's inputs must not take.
+
 With --promote <label> (repeatable, --native only), the loop from that label to its last branch back to it keeps the
 stack slots it reads and writes at r1 + K (K a constant) in locals: loaded where the loop is entered, stored back where
 it leaves, so memory is the same after the loop and every load and store of them inside it is gone. Checked, else the
@@ -1022,9 +1025,12 @@ def main():
     native = args[:1] == ['--native']
     if native:
         args = args[1:]
-    promote, promote_memory_at = [], []
-    while args[:1] in (['--promote'], ['--promote-memory']):
-        (promote if args[0] == '--promote' else promote_memory_at).append(args[1])
+    promote, promote_memory_at, stubs = [], [], set()
+    while args[:1] in (['--promote'], ['--promote-memory'], ['--stub']):
+        if args[0] == '--stub':
+            stubs.add(args[1].upper().replace('0X', ''))
+        else:
+            (promote if args[0] == '--promote' else promote_memory_at).append(args[1])
         args = args[2:]
     if promote and not native:
         sys.exit('--promote goes with --native')
@@ -1043,6 +1049,9 @@ def main():
         if address not in found:
             sys.exit('sub_%s: not in the generated code' % address)
         seen.add(address)
+        if address in stubs:
+            order.append(address)
+            return
         for callee in re.findall(r'\bsub_([0-9A-F]{8})\(ctx, base\)', found[address]):
             if callee != address:
                 walk(callee)
@@ -1055,6 +1064,9 @@ def main():
                          full_namespace=full_namespace)
     text += ''.join('%s void sub_%s(Ctx& ctx, const Memory& base);\n' % (qualifier, a) for a in order) + '\n'
     for address in order:
+        if address in stubs:
+            text += '%s void sub_%s(Ctx&, const Memory&) { __builtin_trap(); }\n\n' % (qualifier, address)
+            continue
         body = found[address]
         for line in body.splitlines():
             if not line.strip().startswith('//') and unsupported(line):
