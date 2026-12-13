@@ -1,0 +1,3 @@
+gfx_render_tests: at scale 2, 8 resolves k_16_16_16_16 to k_16_16_16_16_FLOAT (16 in a compute pass), their first row and column filled: 0 texels unlike the rest (0 in the first row or column), runs the same
+gfx_render_tests: at scale 2, 8 resolves k_16_16_16_16_FLOAT, bias -3 (16 in a compute pass), their first row and column filled: 0 texels unlike the rest (0 in the first row or column), runs the same
+gfx_render_tests: 0 failing checks

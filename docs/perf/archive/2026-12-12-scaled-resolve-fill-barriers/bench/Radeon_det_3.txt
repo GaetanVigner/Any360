@@ -1,0 +1,7 @@
+gfx_replay: pass 0: GPU 961.240 ms a frame running batches, 118112431.248 copying 388.93 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 112.486 draws 454.648 resolves 138.158 MSAA resolves 185.528 depth resolves 9.915 texture copies 49.195 write-backs 9.885
+gfx_replay: pass 1: GPU 892.938 ms a frame running batches, 94501322.853 copying 6247.83 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 90.428 draws 447.629 resolves 117.692 MSAA resolves 179.255 depth resolves 9.837 texture copies 42.817 write-backs 4.092
+gfx_replay: pass 2: GPU 902.981 ms a frame running batches, 118140002.196 copying 8197.61 MB of guest memory
+gfx_replay: pass 2: GPU ms a frame by kind: other 93.128 draws 447.431 resolves 120.736 MSAA resolves 183.023 depth resolves 9.922 texture copies 43.334 write-backs 4.230
+gfx_replay: 2947.3 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 2.2, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw

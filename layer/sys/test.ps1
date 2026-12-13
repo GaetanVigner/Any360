@@ -237,7 +237,14 @@ try {
                 foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_submit_tests', 'gfx_draw_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
                     $suiteCovered += $test
                     $test_args = @(); if ($gpu) { $test_args += $gpu }
-                    $out = & (Join-Path $BuildDir "gfx/$test.exe") @test_args 2>&1 | ForEach-Object { "$_" }
+                    # gfx_render_tests under synchronization validation too: a missing barrier is reported every time
+                    # rather than showing as a race now and then.
+                    if ($test -eq 'gfx_render_tests') { $env:VK_LAYER_VALIDATE_SYNC = '1'; $env:VK_LAYER_SYNCVAL_SHADER_ACCESSES_HEURISTIC = '1' }
+                    try {
+                        $out = & (Join-Path $BuildDir "gfx/$test.exe") @test_args 2>&1 | ForEach-Object { "$_" }
+                    } finally {
+                        Remove-Item Env:VK_LAYER_VALIDATE_SYNC, Env:VK_LAYER_SYNCVAL_SHADER_ACCESSES_HEURISTIC -ErrorAction SilentlyContinue
+                    }
                     if ($LASTEXITCODE) { $out | Out-Host; throw "$test failed under validation on '$gpu' ($LASTEXITCODE)" }
                     $errors = @($out | Select-String -SimpleMatch 'Validation Error')
                     $device = ($out | Select-String -Pattern '(NVIDIA|AMD|Intel|Radeon)[^,(]*' | Select-Object -First 1).Matches.Value

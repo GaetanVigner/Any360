@@ -1,0 +1,4 @@
+NVIDIA ref: GPU ms/frame median 102.76 (min 102.71 max 102.95, n=6); replay ms median 1854.0
+NVIDIA det: GPU ms/frame median 102.96 (min 102.89 max 103.01, n=6); replay ms median 1863.5
+Radeon ref: GPU ms/frame median 886.12 (min 881.13 max 906.43, n=6); replay ms median 2842.3
+Radeon det: GPU ms/frame median 887.89 (min 880.81 max 902.98, n=6); replay ms median 2854.6

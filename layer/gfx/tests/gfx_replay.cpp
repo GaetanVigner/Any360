@@ -370,6 +370,12 @@ class TracingRenderer : public Renderer {
         std::fwrite(physical_ + (regs[0x2319] & 0x1FFFFFFF), 1, span, raw);
         std::fclose(raw);
       }
+      // At a resolution scale, the image the GPU holds too (guest memory has one texel a guest texel of it).
+      uint32_t gpu_width = 0, gpu_height = 0;
+      std::vector<uint32_t> gpu;
+      if (r_.resolution_scale() > 1 && r_.ReadResolvedForTools(regs[0x2319], gpu_width, gpu_height, gpu) && !gpu.empty()) {
+        WritePng(dump_ + "/resolve_" + std::to_string(resolves_) + "_gpu.png", gpu_width, gpu_height, gpu.data());
+      }
       ++resolves_;
       WritePng(name, width, height, pixels.data());
       std::printf("    written to %s\n", name.c_str());
@@ -383,6 +389,16 @@ class TracingRenderer : public Renderer {
       for (uint32_t y = 0; y < height; ++y) {
         for (uint32_t x = 0; x < width; ++x) {
           span = std::max(span, uint32_t(vk::TiledOffset2D(int32_t(x), int32_t(y), width, 3)) + 8);
+        }
+      }
+      // At a resolution scale, the image the GPU holds too, its texels as stored.
+      uint32_t gpu_width = 0, gpu_height = 0, gpu_bytes = 0;
+      std::vector<uint8_t> gpu;
+      if (r_.resolution_scale() > 1 && r_.ReadResolvedRawForTools(regs[0x2319], gpu_width, gpu_height, gpu_bytes, gpu)) {
+        if (std::FILE* raw = std::fopen((dump_ + "/resolve_" + std::to_string(resolves_) + "_gpu_" + std::to_string(gpu_width) +
+                                         "x" + std::to_string(gpu_height) + "x" + std::to_string(gpu_bytes) + ".bin").c_str(), "wb")) {
+          std::fwrite(gpu.data(), 1, gpu.size(), raw);
+          std::fclose(raw);
         }
       }
       const std::string name = dump_ + "/resolve_" + std::to_string(resolves_++) + "_fmt" + std::to_string(format) + "_" +

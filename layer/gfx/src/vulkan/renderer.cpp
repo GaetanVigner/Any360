@@ -1790,6 +1790,12 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
       const uint32_t row_words = row_texels * parts[p].bytes / 16;
       const uint32_t push[6] = {row_words, rows, uint32_t(sc), uint32_t(rows_at[p] / 16), uint32_t(layers_at[p] / 16),
                                 into_views ? 1u : 0u};
+      // The parts' ranges of the buffer are apart, but the set binds all of it: ordered, so that the synchronization
+      // validation the tests run under has no write after write to report.
+      if (p) {
+        memory(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+               VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+      }
       f.vkCmdPushConstants(cb, view_rows_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), push);
       f.vkCmdDispatch(cb, (row_words + 63) / 64, rows, 1);
     }
@@ -5549,7 +5555,24 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
     // and columns at the top and left of the resolved area take the first covered one (a texture read 1:1 from such a
     // pass came back with its first row averaged with the clear colour).
     const int32_t fill = s / 2;
+    // The copies read and write what the compute pass just wrote in GENERAL (the transition below records no barrier
+    // then), and the scale pass after them (GENERAL too) reads what they wrote.
+    const auto barrier = [&](VkPipelineStageFlags2 src_stages, VkAccessFlags2 src_access, VkPipelineStageFlags2 dst_stages,
+                             VkAccessFlags2 dst_access) {
+      VkMemoryBarrier2 between{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+      between.srcStageMask = src_stages, between.srcAccessMask = src_access;
+      between.dstStageMask = dst_stages, between.dstAccessMask = dst_access;
+      VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+      dependency.memoryBarrierCount = 1;
+      dependency.pMemoryBarriers = &between;
+      f.vkCmdPipelineBarrier2(cb, &dependency);
+    };
+    const bool was_general = r.layout == VK_IMAGE_LAYOUT_GENERAL;
     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    if (was_general) {
+      barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+              VK_ACCESS_2_TRANSFER_READ_BIT | VK_ACCESS_2_TRANSFER_WRITE_BIT);
+    }
     for (int32_t k = 0; k < fill; ++k) {
       VkImageCopy row{};
       row.srcSubresource = row.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
@@ -5558,14 +5581,8 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
       row.extent = {width * uint32_t(s), 1, 1};
       f.vkCmdCopyImage(cb, r.image.image, VK_IMAGE_LAYOUT_GENERAL, r.image.image, VK_IMAGE_LAYOUT_GENERAL, 1, &row);
     }
-    VkMemoryBarrier2 between{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
-    between.srcStageMask = between.dstStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
-    between.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
-    between.dstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT | VK_ACCESS_2_TRANSFER_WRITE_BIT;
-    VkDependencyInfo rows_done{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
-    rows_done.memoryBarrierCount = 1;
-    rows_done.pMemoryBarriers = &between;
-    f.vkCmdPipelineBarrier2(cb, &rows_done);
+    barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+            VK_ACCESS_2_TRANSFER_READ_BIT | VK_ACCESS_2_TRANSFER_WRITE_BIT);
     for (int32_t k = 0; k < fill; ++k) {
       VkImageCopy column{};
       column.srcSubresource = column.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
@@ -5573,6 +5590,10 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
       column.dstOffset = {dx0 * s + k, dy0 * s, 0};
       column.extent = {1, height * uint32_t(s), 1};
       f.vkCmdCopyImage(cb, r.image.image, VK_IMAGE_LAYOUT_GENERAL, r.image.image, VK_IMAGE_LAYOUT_GENERAL, 1, &column);
+    }
+    if (bias && !fixed16 && !from_views && !half_bias) {
+      barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+              VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
     }
   }
   if (bias && !fixed16 && !from_views && !half_bias &&
@@ -6894,6 +6915,58 @@ bool VulkanRenderer::ReadImageRGBA8(Image& image, VkImageLayout& layout, uint32_
     pixels.resize(size_t(width) * height);
     std::memcpy(pixels.data(), readback.mapped, pixels.size() * 4);
     TexelsToRGBA8(image.format, pixels);
+  }
+  DestroyBuffer(device_, readback);
+  return ok;
+}
+
+bool VulkanRenderer::ReadResolvedRawForTools(uint32_t dest_base, uint32_t& width, uint32_t& height,
+                                             uint32_t& bytes_per_texel, std::vector<uint8_t>& bytes) {
+  const auto it = resolved_.find(dest_base & 0x1FFFFFFF);
+  if (it == resolved_.end() || !it->second.image.image || it->second.depth) return false;
+  Resolved& r = it->second;
+  switch (r.image.format) {
+    case VK_FORMAT_R16G16B16A16_SFLOAT:
+    case VK_FORMAT_R16G16B16A16_UNORM:
+    case VK_FORMAT_R16G16B16A16_SNORM:
+    case VK_FORMAT_R32G32_SFLOAT:
+      bytes_per_texel = 8;
+      break;
+    case VK_FORMAT_R32G32B32A32_SFLOAT:
+      bytes_per_texel = 16;
+      break;
+    case VK_FORMAT_R16G16_SFLOAT:
+    case VK_FORMAT_R16G16_UNORM:
+    case VK_FORMAT_R16G16_SNORM:
+    case VK_FORMAT_R32_SFLOAT:
+    case VK_FORMAT_R8G8B8A8_UNORM:
+    case VK_FORMAT_B8G8R8A8_UNORM:
+    case VK_FORMAT_A2B10G10R10_UNORM_PACK32:
+    case VK_FORMAT_A2R10G10B10_UNORM_PACK32:
+      bytes_per_texel = 4;
+      break;
+    default:
+      return false;
+  }
+  width = r.width * r.scale, height = r.height * r.scale;
+  Flush();
+  WaitIdle();
+  Buffer readback;
+  if (!CreateBuffer(device_, VkDeviceSize(width) * height * bytes_per_texel, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true,
+                    readback)) {
+    return false;
+  }
+  const bool ok = device_.Submit([&](VkCommandBuffer cb) {
+    Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    VkBufferImageCopy region{};
+    region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.imageOffset = {int32_t(r.x * r.scale), int32_t(r.y * r.scale), 0};
+    region.imageExtent = {width, height, 1};
+    device_.fn().vkCmdCopyImageToBuffer(cb, r.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
+  });
+  if (ok) {
+    bytes.resize(size_t(width) * height * bytes_per_texel);
+    std::memcpy(bytes.data(), readback.mapped, bytes.size());
   }
   DestroyBuffer(device_, readback);
   return ok;

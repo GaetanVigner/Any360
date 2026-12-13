@@ -1,0 +1,3 @@
+ss_race, scale 2, uncapped, gfx_replay --bench --repeat 3 (last pass), 6 runs each, first dropped, median of 5 (min-max)
+NVIDIA s2 GPU ms/frame: base 102.77 (102.72-102.95) -> fix 102.97 (102.89-103.01), +0.20%; resolves ms: base 43.755 (43.729-43.794) -> fix 43.815 (43.778-43.838), +0.14%
+Radeon s2 GPU ms/frame: base 888.89 (881.13-906.43) -> fix 887.52 (880.81-902.98), -0.15%; resolves ms: base 115.945 (114.409-120.602) -> fix 116.733 (115.298-120.736), +0.68%

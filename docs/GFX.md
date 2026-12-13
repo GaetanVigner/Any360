@@ -1121,3 +1121,23 @@ it whole, 3791 copies of 1280 x 512 a frame. Race replay: 56876 alias copies ove
 to before on NVIDIA at scales 1 and 2 and on Radeon at scale 1 (at scale 2 the Radeon's top 5 rows differ from run to
 run, before as after: docs/perf/archive/2026-12-11-edram-alias-rows-needed). Test:
 `gfx_render_tests` (EDRAM aliasing, rows below the scissor).
+
+### Barriers around the half-pixel fill of a scaled resolve (2026-12-12)
+
+At a resolution scale with D3D's pixel centres, a resolve's first `scale / 2` host rows and columns are copied from
+the next one (vkCmdCopyImage within the image). After a resolve through a compute pass (a k_16_16_16_16 target
+converted, a biased half-float resolve) the image is in GENERAL already, so the transition before the copies recorded
+no barrier: the copies read and overwrote texels the pass had not written yet. On the Radeon iGPU at scale 2 the top
+host row came out different from run to run (Split/Second's race, rows 0-6 of the presented frame, up to 5/255). The
+copies now wait for the compute pass's writes, and a scale pass after them (GENERAL too) waits for the copies.
+
+gfx_render_tests runs in the suite's validation pass with synchronization validation (VK_LAYER_VALIDATE_SYNC, shader
+access heuristic): a missing barrier is reported on every run, not as an occasional race. The resolve test at scale 2
+(both compute paths, 8 resolves, run twice) reports 20 hazards without these barriers and none with them. The view-rows
+pass orders its per-part dispatches (disjoint ranges of one buffer bound whole) so that the validation has nothing to
+report there either.
+
+ss_race at scale 2, `gfx_replay --bench --repeat 3`, 6 runs a variant: NVIDIA 102.76 -> 102.96 GPU ms a frame,
+Radeon 886.1 -> 887.9 (within its spread, 881-906). Frames: Radeon scale 2 now the same in 3 of 3 runs (3 of 5 differed
+before); NVIDIA scales 1 and 2 and Radeon scale 1 the same as before. See
+`docs/perf/archive/2026-12-12-scaled-resolve-fill-barriers/`.

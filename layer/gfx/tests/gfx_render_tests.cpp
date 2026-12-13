@@ -4756,6 +4756,73 @@ int main(int argc, char** argv) {
                   "floats\n", wrong);
       CHECK(scaled.stats().failed == 0 && wrong == 0);
     }
+    // At scale 2 with D3D's pixel centres, resolves through a compute pass (a k_16_16_16_16 target to a
+    // k_16_16_16_16_FLOAT texture, converted; a k_16_16_16_16_FLOAT one with an exponent bias) have their first host
+    // row and column filled from the next ones: each resolve's image the same colour everywhere, row 0 and column 0
+    // too (they were copied before the pass had written them, at random), and two runs the same bytes.
+    {
+      const uint32_t first_dest = 0x180000, rounds = 8;
+      auto run = [&](uint32_t target_format, uint32_t bias, std::vector<std::vector<uint8_t>>& images) {
+        const vk::SurfaceKey f16{1536, 64, target_format, 0};
+        const float zero4[4] = {};
+        CHECK(scaled.ClearColor(f16, zero4));
+        w.Reg(0x2302, 0);  // PA_SU_VTX_CNTL: D3D's pixel centres
+        w.Reg(0x2001, target_format << 16 | 1536);
+        w.Reg(kRbDepthControl, 0);
+        for (uint32_t i = 0; i < rounds; ++i) {
+          w.Vertices(0);
+          w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(1.0f + float(i)), Bits(-0.5f), Bits(0.25f), Bits(2.0f)});
+          w.DrawAuto(kTriangleStrip, 4);
+          w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+          // Colour 0, k_16_16_16_16_FLOAT, endian 8-in-16, the exponent bias.
+          w.Put({Type0(0x2318, 4), 0u, first_dest + i * 0x10000, 64u | 64u << 16, 1u | 32u << 7 | (bias & 0x3F) << 16});
+          w.Reg(0x2208, 6);
+          w.DrawAuto(8, 3);
+          w.Reg(0x2208, 4);
+        }
+        w.Reg(0x2001, 0);
+        w.Run();
+        images.assign(rounds, {});
+        for (uint32_t i = 0; i < rounds; ++i) {
+          uint32_t width = 0, height = 0, bytes = 0;
+          CHECK(scaled.ReadResolvedRawForTools(first_dest + i * 0x10000, width, height, bytes, images[i]));
+          CHECK(width == 128 && height == 128 && bytes == 8);
+        }
+      };
+      struct Case {
+        const char* name;
+        uint32_t target_format, bias;
+      };
+      for (const Case& c : {Case{"k_16_16_16_16 to k_16_16_16_16_FLOAT", 5, 0}, Case{"k_16_16_16_16_FLOAT, bias -3", 7, 0x3D}}) {
+      const uint32_t fixed16_before = scaled.stats().resolves_fixed16_on_gpu;
+      const uint64_t half_bias_before = scaled.stats().half_bias_resolves;
+      std::vector<std::vector<uint8_t>> once, twice;
+      run(c.target_format, c.bias, once);
+      run(c.target_format, c.bias, twice);
+      const uint64_t on_compute = scaled.stats().resolves_fixed16_on_gpu - fixed16_before +
+                                  (scaled.stats().half_bias_resolves - half_bias_before);
+      uint32_t uneven = 0, same_colour = 0, edge = 0;
+      for (uint32_t i = 0; i < rounds; ++i) {
+        const std::vector<uint8_t>& image = once[i];
+        if (image.size() != 128 * 128 * 8) {
+          ++uneven;
+          continue;
+        }
+        const uint8_t* centre = image.data() + (64 * 128 + 64) * 8;
+        for (uint32_t t = 0; t < 128 * 128; ++t) {
+          if (std::memcmp(image.data() + size_t(t) * 8, centre, 8) == 0) continue;
+          ++uneven;
+          edge += t < 128 || t % 128 == 0;
+        }
+        if (i && once[i - 1].size() == image.size()) same_colour += std::memcmp(once[i - 1].data() + (64 * 128 + 64) * 8, centre, 8) == 0;
+      }
+      const bool same_runs = once == twice;
+      std::printf("gfx_render_tests: at scale 2, %u resolves %s (%llu in a compute pass), their first row and column "
+                  "filled: %u texels unlike the rest (%u in the first row or column), runs %s\n",
+                  rounds, c.name, (unsigned long long)on_compute, uneven, edge, same_runs ? "the same" : "different");
+      CHECK(scaled.stats().failed == 0 && uneven == 0 && same_colour == 0 && same_runs && on_compute == 2 * rounds);
+      }
+    }
     // Polygon offset's slope at scale 2: the guest's unit is 1/16 of a guest pixel, and a host pixel is half of one,
     // so the depth slope per host pixel is half: the bias is scaled back up (as the reference does). A plane sloped
     // 1/128 a guest pixel along x, then the same plane 0.005 further with a slope bias of -16 (-1/128 at the guest's

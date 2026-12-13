@@ -416,6 +416,18 @@ class VulkanRenderer : public gfx::Renderer {
     const auto it = resolved_.find(dest_base & 0x1FFFFFFF);
     return it != resolved_.end() && it->second.image.image && WriteBackResolved(it->first, it->second);
   }
+  // A resolve kept on the GPU at `dest_base` as its image holds it (resolution scale included), 8-bit RGBA texels, for
+  // tools that compare replays at a scale (gfx_replay --dump-resolves): false when none is kept there.
+  bool ReadResolvedForTools(uint32_t dest_base, uint32_t& width, uint32_t& height, std::vector<uint32_t>& pixels) {
+    const auto it = resolved_.find(dest_base & 0x1FFFFFFF);
+    if (it == resolved_.end() || !it->second.image.image || it->second.depth) return false;
+    Resolved& r = it->second;
+    width = r.width * r.scale, height = r.height * r.scale;
+    return ReadImageRGBA8(r.image, r.layout, r.x * r.scale, r.y * r.scale, width, height, pixels);
+  }
+  // The same, any colour format, as the image's texels are stored (`bytes_per_texel` of them each).
+  bool ReadResolvedRawForTools(uint32_t dest_base, uint32_t& width, uint32_t& height, uint32_t& bytes_per_texel,
+                               std::vector<uint8_t>& bytes);
   size_t pipeline_count() const { return pipelines_.size(); }
   // A host that watches guest memory for CPU writes (as for textures): guest memory copied into video memory is then
   // copied again only after a write (GuestMemoryWritten), not at every batch. `watch(begin, end)` arms a one-shot watch.
