@@ -586,4 +586,54 @@ inline __m128 Vrsqrtefp(__m128 src) {
   return _mm_load_ps(reinterpret_cast<const float*>(lanes));
 }
 
+// vsr: the whole register shifted right by the low three bits of the guest's last byte (the host's low quadword).
+inline __m128i Vsr(__m128i a, __m128i b) {
+  const __m128i shift = _mm_and_si128(b, _mm_set_epi64x(0, 7));
+  return _mm_or_si128(_mm_srl_epi64(a, shift),
+                      _mm_sll_epi64(_mm_srli_si128(a, 8), _mm_sub_epi64(_mm_set_epi64x(0, 64), shift)));
+}
+
+// vadduws: each unsigned word sum saturated to 2^32 - 1.
+__attribute__((target("sse4.1"))) inline __m128i AddsEpu32(__m128i a, __m128i b) {
+  return _mm_add_epi32(a, _mm_min_epu32(_mm_xor_si128(a, _mm_cmpeq_epi32(a, a)), b));
+}
+
+// vavgsb / vavgsh: each signed (a + b + 1) >> 1.
+inline __m128i AvgEpi8(__m128i a, __m128i b) {
+  const __m128i bias = _mm_set1_epi8(char(0x80));
+  return _mm_xor_si128(bias, _mm_avg_epu8(_mm_xor_si128(bias, a), _mm_xor_si128(bias, b)));
+}
+inline __m128i AvgEpi16(__m128i a, __m128i b) {
+  const __m128i bias = _mm_set1_epi16(short(0x8000));
+  return _mm_xor_si128(bias, _mm_avg_epu16(_mm_xor_si128(bias, a), _mm_xor_si128(bias, b)));
+}
+
+// vcmpgtuh: each unsigned halfword of a greater than b's, as a mask.
+inline __m128i CmpgtEpu16(__m128i a, __m128i b) {
+  const __m128i bias = _mm_set1_epi16(short(0x8000));
+  return _mm_cmpgt_epi16(_mm_xor_si128(a, bias), _mm_xor_si128(b, bias));
+}
+
+// vexptefp: 2^x as 2^floor(x) * a degree 5 polynomial of the fraction, each step rounded (the reference's estimate).
+__attribute__((target("sse4.1"))) inline __m128 Vexptefp(__m128 x) {
+  const __m128 n = _mm_round_ps(x, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);
+  const __m128 f = _mm_sub_ps(x, n);
+  __m128 p = _mm_set1_ps(1.8775767e-3f);
+  p = _mm_add_ps(_mm_mul_ps(p, f), _mm_set1_ps(8.9893397e-3f));
+  p = _mm_add_ps(_mm_mul_ps(p, f), _mm_set1_ps(5.5826318e-2f));
+  p = _mm_add_ps(_mm_mul_ps(p, f), _mm_set1_ps(2.4015361e-1f));
+  p = _mm_add_ps(_mm_mul_ps(p, f), _mm_set1_ps(6.9315308e-1f));
+  p = _mm_add_ps(_mm_mul_ps(p, f), _mm_set1_ps(1.0f));
+  const __m128i exponent = _mm_slli_epi32(_mm_add_epi32(_mm_cvttps_epi32(n), _mm_set1_epi32(127)), 23);
+  return _mm_mul_ps(p, _mm_castsi128_ps(exponent));
+}
+
+// vlogefp: log2 of each element (the host's log2f).
+inline __m128 Vlogefp(__m128 x) {
+  alignas(16) float lanes[4];
+  _mm_store_ps(lanes, x);
+  for (float& lane : lanes) lane = log2f(lane);
+  return _mm_load_ps(lanes);
+}
+
 }  // namespace any360::xdk::ppc_model
