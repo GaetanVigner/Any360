@@ -15,3 +15,4 @@ The log of compute memexport stores was 64 MB fixed (8 batches). It now starts a
 - In game: TDU batch 1 (merge dc0779c7 with this branch, 0x5000 + Radeon, ABBAAB, Lane AB) equal or better than
   a7aa8445: FPS 26.8 -> 27.2, 10% low 20.0 -> 20.4, 1% low 16.5 -> 16.2 (noise), 2975 -> 2913 MB.
 - Simpsons (batch dc0779c7, 0.1.701, Radeon 0x5000, 1440p uncapped, 240 s, one launch a side) against a7aa8445: PASS, 10% low 19.2 vs 19.6, 1% low 13.8 vs 14.4 (z 1.15, one launch's noise), FPS 19.6 vs 19.7, CPU 28% vs 29%, 0 errors, images match (at most 0.68% of pixels off by more than 16).
+- Simpsons, this change alone (37d5963e, 0.1.655, against 9ccefe3, 0.1.653): 2 ABBA pairs, Radeon 0x5000, 1440p uncapped, 300 s: PASS, 2509 -> 2455 MB (-54 MB), FPS 19.8 -> 19.9, 10% low 19.5 = 19.5, 1% low 14.8 = 14.8, CPU 27% both, 0 hangs, 0 errors, images match (at most 0.53% of pixels off by more than 16).
