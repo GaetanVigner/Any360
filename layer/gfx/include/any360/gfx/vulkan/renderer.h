@@ -47,6 +47,7 @@
 #include <cstring>
 #include <map>
 #include <set>
+#include <source_location>
 #include <memory>
 #include <string>
 #include <vector>
@@ -499,7 +500,7 @@ class VulkanRenderer : public gfx::Renderer {
   // `one_sample`: sample 0 of each pixel instead of the average, the samples kept to resolve again (a copy a title
   // reads as data); averaged when the surface cannot.
   void ResolveSamples(VkCommandBuffer cb, Surface& surface, int32_t x0, int32_t y0, int32_t x1, int32_t y1,
-                      bool one_sample = false);
+                      bool one_sample = false, std::source_location site = std::source_location::current());
   bool SampleBitsViews(Surface& surface);
   // A surface back to one sample: its samples resolved, its multisampled image pooled once the batch has run (nothing
   // of it lost; the next surface of its size and format needing samples takes it, else freed after 2 s).
@@ -518,7 +519,7 @@ class VulkanRenderer : public gfx::Renderer {
   // Copies between a surface's layers and its rows over host pixels [left, right) x [top, bottom) of the rows (whole
   // pixel rows: both samples), outside a pass.
   void CopyViews(VkCommandBuffer cb, Surface& surface, int32_t left, int32_t top, int32_t right, int32_t bottom,
-                 bool into_views);
+                 bool into_views, uint32_t site_line = 0);
   std::vector<VkImageCopy> view_regions_;  // CopyViews' regions, reused
   // Guest 2x MSAA drawn as views (the default; ANY360_2X_AS_ROWS=1: as rows, both samples at the pixel's x).
   bool views_2x_ = true;
