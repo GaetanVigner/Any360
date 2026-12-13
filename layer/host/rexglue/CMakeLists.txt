@@ -8,6 +8,9 @@ add_library(any360_host_diagnostics STATIC src/thread_stacks.cpp src/hitch_trace
 target_include_directories(any360_host_diagnostics PUBLIC include)
 target_compile_options(any360_host_diagnostics PRIVATE -Wall -Wextra)
 if(WIN32)
+    set_source_files_properties(src/thread_stacks.cpp PROPERTIES COMPILE_OPTIONS "-fasync-exceptions")
+endif()
+if(WIN32)
   target_link_libraries(any360_host_diagnostics PUBLIC dbghelp psapi winmm gdi32)
 else()
   target_link_libraries(any360_host_diagnostics PUBLIC ${CMAKE_DL_LIBS})
@@ -142,6 +145,11 @@ if(WIN32)
     target_link_libraries(host_diagnostics_tests PRIVATE any360_host_diagnostics d3d11)
     target_compile_options(host_diagnostics_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_diagnostics_tests COMMAND host_diagnostics_tests)
+    # Stacks of threads stopped where the unwinder cannot read on, and names beside another dbghelp session.
+    add_executable(host_thread_stacks_tests tests/host_thread_stacks_tests.cpp)
+    target_link_libraries(host_thread_stacks_tests PRIVATE any360_host_diagnostics dbghelp)
+    target_compile_options(host_thread_stacks_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_thread_stacks_tests COMMAND host_thread_stacks_tests)
     # The verify and bench modes' two sides (src/xdk_sides.h): each run of a replacement on the call's registers, the
     # standing side's bytes kept.
     add_executable(host_xdk_sides_tests tests/host_xdk_sides_tests.cpp)

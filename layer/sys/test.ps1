@@ -313,6 +313,8 @@ try {
     }
     & (Join-Path $BuildDir 'host/rexglue/host_diagnostics_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "host_diagnostics_tests failed ($LASTEXITCODE)" }
+    & (Join-Path $BuildDir 'host/rexglue/host_thread_stacks_tests.exe') | Out-Host
+    if ($LASTEXITCODE) { throw "host_thread_stacks_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_hotkeys_tests.exe') | Out-Host
     if ($LASTEXITCODE) { throw "host_hotkeys_tests failed ($LASTEXITCODE)" }
     & (Join-Path $BuildDir 'host/rexglue/host_title_window_tests.exe') | Out-Host

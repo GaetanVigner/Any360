@@ -35,6 +35,18 @@ bool Readable(DWORD64 address) {
          address + 64 <= reinterpret_cast<DWORD64>(info.BaseAddress) + info.RegionSize;
 }
 
+// One frame of RtlVirtualUnwind; false when it faulted on the stack or registers of a thread caught mid-change.
+__declspec(noinline) bool UnwindStep(DWORD64 image_base, PRUNTIME_FUNCTION entry, CONTEXT* context) {
+  __try {
+    void* handler_data = nullptr;
+    DWORD64 frame = 0;
+    RtlVirtualUnwind(UNW_FLAG_NHANDLER, image_base, context->Rip, entry, context, &handler_data, &frame, nullptr);
+    return true;
+  } __except (EXCEPTION_EXECUTE_HANDLER) {
+    return false;
+  }
+}
+
 // A suspended thread's context into return addresses. Allocation-free: the thread may hold the heap lock.
 size_t Unwind(CONTEXT context, uint64_t* frames) {
   size_t count = 0;
@@ -44,9 +56,7 @@ size_t Unwind(CONTEXT context, uint64_t* frames) {
     const DWORD64 rsp = context.Rsp;
     DWORD64 image_base = 0;
     if (PRUNTIME_FUNCTION entry = RtlLookupFunctionEntry(context.Rip, &image_base, nullptr)) {
-      void* handler_data = nullptr;
-      DWORD64 frame = 0;
-      RtlVirtualUnwind(UNW_FLAG_NHANDLER, image_base, context.Rip, entry, &context, &handler_data, &frame, nullptr);
+      if (!UnwindStep(image_base, entry, &context)) break;
     } else {
       context.Rip = *reinterpret_cast<const DWORD64*>(context.Rsp);  // a leaf: the return address on top
       context.Rsp += 8;
@@ -129,10 +139,10 @@ std::string Describe(uint64_t address) {
   std::lock_guard lock(g_symbols);
   HANDLE process = GetCurrentProcess();
   static const bool symbols = [&] {
-    SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES);
-    const bool ok = SymInitializeW(process, nullptr, TRUE) != FALSE;
-    if (ok) SymRefreshModuleList(process);
-    return ok;
+    SymSetOptions(SymGetOptions() | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES);
+    SymInitializeW(process, nullptr, TRUE);
+    SymRefreshModuleList(process);
+    return SymGetModuleBase64(process, reinterpret_cast<DWORD64>(&Describe)) != 0;
   }();
   char hex[32];
   std::snprintf(hex, sizeof(hex), "%016llX", static_cast<unsigned long long>(address));
