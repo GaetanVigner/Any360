@@ -1,0 +1,25 @@
+interior cold exit 0, VkCache now 1 files, 1048576 bytes
+interior warm exit 0, VkCache now 1 files, 1048576 bytes
+ref_spawn3 cold exit 0, VkCache now 1 files, 4194304 bytes
+ref_spawn3 warm exit 0, VkCache now 1 files, 4194304 bytes
+ss_race cold exit 0, VkCache now 1 files, 4194304 bytes
+ss_race warm exit 0, VkCache now 1 files, 4194304 bytes
+drive cold exit 0, VkCache now 1 files, 2097152 bytes
+drive warm exit 0, VkCache now 1 files, 2097152 bytes
+homer cold exit 0, VkCache now 1 files, 524288 bytes
+homer warm exit 0, VkCache now 1 files, 524288 bytes
+user VkCache restored: 1725 files, 1822303172 bytes (before 1725 / 1822303172)
+city-cold: 108 shaders analysed in 3.8 ms, 112 translated in 68.2 ms, 88 pipelines created in 3761.3 ms (compile threads included), 0 warmed from recipes
+city-warm: 108 shaders analysed in 1.8 ms, 112 translated in 57.0 ms, 88 pipelines created in 6.6 ms (compile threads included), 0 warmed from recipes
+drive-cold: 212 shaders analysed in 3.4 ms, 250 translated in 120.2 ms, 236 pipelines created in 7241.4 ms (compile threads included), 0 warmed from recipes
+drive-warm: 212 shaders analysed in 2.7 ms, 250 translated in 103.3 ms, 236 pipelines created in 17.0 ms (compile threads included), 0 warmed from recipes
+homer-cold: 51 shaders analysed in 1.0 ms, 54 translated in 25.5 ms, 36 pipelines created in 1242.0 ms (compile threads included), 0 warmed from recipes
+homer-warm: 51 shaders analysed in 0.9 ms, 54 translated in 24.8 ms, 36 pipelines created in 2.7 ms (compile threads included), 0 warmed from recipes
+interior-cold: 116 shaders analysed in 2.4 ms, 120 translated in 68.9 ms, 93 pipelines created in 4000.3 ms (compile threads included), 0 warmed from recipes
+interior-warm: 116 shaders analysed in 2.0 ms, 120 translated in 63.5 ms, 93 pipelines created in 7.5 ms (compile threads included), 0 warmed from recipes
+ref_spawn3-cold: 243 shaders analysed in 8.1 ms, 248 translated in 252.7 ms, 181 pipelines created in 14037.4 ms (compile threads included), 0 warmed from recipes
+ref_spawn3-warm: 243 shaders analysed in 6.7 ms, 248 translated in 223.7 ms, 181 pipelines created in 14.9 ms (compile threads included), 0 warmed from recipes
+ss_race-cold: 405 shaders analysed in 8.6 ms, 412 translated in 263.1 ms, 235 pipelines created in 12406.5 ms (compile threads included), 0 warmed from recipes
+ss_race-warm: 405 shaders analysed in 7.4 ms, 412 translated in 227.6 ms, 235 pipelines created in 18.5 ms (compile threads included), 0 warmed from recipes
+
+[exited with code 0]

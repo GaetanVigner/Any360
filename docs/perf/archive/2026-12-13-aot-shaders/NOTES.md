@@ -28,6 +28,27 @@ Share = translation / (analysis + translation + creation). Analysis (AnalyzeUcod
 - SPIR-V translation is 24-258 ms per capture whatever the driver cache: 1-2% of a cold first run, 29-38% of a warm
   one (once the driver cache is warm, translation is what is left). A pre-translated pack removes it.
 
+## Radeon (0x5000 profile), cold and warm with the user's VkCache set aside
+
+AMD's Windows Vulkan driver has no known cache-path variable, so under -Lane AB (cores 0x5000) the user's
+`%LOCALAPPDATA%\AMD\VkCache` was renamed aside, each capture replayed cold then warm on a fresh cache, that cache
+renamed aside (`VkCache.aot-run-<stamp>-<capture>`, kept), and the user's folder put back: 1725 files and 1822303172
+bytes before and after. The driver wrote a fresh one-file VkCache each time (0.5-4 MB), and cold creation is
+426-942x the warm one, so the runs were cold. Logs, runner and its output: [radeon-cold-warm/](radeon-cold-warm/).
+
+| capture | shaders translated, cold / warm | pipelines created, cold | created, warm | cold / warm | translation share, cold | warm |
+|---|---|---|---|---|---|---|
+| Crackdown city | 112 in 68 / 57 ms | 88 in 3761 ms | 6.6 ms | 570x | 2% | 87% |
+| Crackdown interior | 120 in 69 / 64 ms | 93 in 4000 ms | 7.5 ms | 533x | 2% | 87% |
+| CoD BO ref_spawn3 | 248 in 253 / 224 ms | 181 in 14037 ms | 14.9 ms | 942x | 2% | 91% |
+| Split-Second ss_race | 412 in 263 / 228 ms | 235 in 12406 ms | 18.5 ms | 671x | 2% | 90% |
+| TDU drive | 250 in 120 / 103 ms | 236 in 7241 ms | 17.0 ms | 426x | 2% | 84% |
+| Simpsons homer | 54 in 26 / 25 ms | 36 in 1242 ms | 2.7 ms | 460x | 2% | 87% |
+
+- Cold: 1.2-14.0 s of pipeline creation per capture, translation 2%-2% of the first run.
+- Warm: the driver's own cache makes creation almost free (2.7-18.5 ms), and translation (25-228 ms) is
+  84%-91% of what is left: on this driver a pre-translated pack removes most of a warm first run.
+
 ## Earlier runs on the shared driver cache (not controlled)
 
 The same six captures on the user's shared NVIDIA cache, twice ([first-run/](first-run/), [first-run-run2/](first-run-run2/)):
@@ -37,5 +58,5 @@ neither cold nor warm; the first report of them as "warm" was wrong. Translation
 
 ## Next
 
-Radeon (0x5000 profile) cold and warm; then the three variants (no pack, recipes only, recipes + SPIR-V) with compile
+The three variants (no pack, recipes only, recipes + SPIR-V) with compile
 threads on: cold start to first frame, lows, dropped or late draws, CPU and RAM, images identical.
