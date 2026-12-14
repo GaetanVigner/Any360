@@ -1,0 +1,2 @@
+﻿gfx_write_back_tests: 3296 checks, 0 failing
+exit 0

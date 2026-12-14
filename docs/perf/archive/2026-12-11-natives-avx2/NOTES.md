@@ -22,7 +22,7 @@ From titles/crackdown/HOT_FUNCTIONS.md (Crackdown's city, ms of a core a second)
 | XAudioMixRamp | 8.5 ms/s | AVX + FMA, 128-bit | **done here** (below) |
 | texture untile / swap (`LoadLevel`) | 0.08-0.16 ms a frame | SSSE3 | tried, dropped (below) |
 | texture hash | 0.02-0.04 ms a frame | already AVX2 (gpu-fn-texcache) | nothing to add |
-| resolve write-back, depth | 0.05-0.11 ms a frame for all write-backs | SSSE3 | done on natives-avx2, lands after gpu-fn-writeback (below) |
+| resolve write-back, depth | 0.05-0.11 ms a frame for all write-backs | SSSE3 | **done here**, after gpu-fn-writeback (below) |
 | crt math (sin, cos, asin, atan2, pow) | under 1 ms/s | scalar FMA chains | closed: dependent chains, the bits require the same operation order |
 | libpng filter row | load time only (none after the city shows) | SSE2 Paeth | closed: Sub / Average / Paeth are byte-to-byte chains, and it runs at load only |
 | crypt blocks | load / sign checks | SHA-NI, BMI2 | owned by fx-xecrypt |
@@ -68,15 +68,47 @@ but: tiled levels 0-10% hot and nothing with the source just written by another 
 already at the gather floor (gpu-fn-texcache's limit proof); linear rows 1.34x hot, nothing into write-combined
 staging. Under the 1.2x screen where it matters: not kept.
 
-## Resolve write-back, depth, AVX2 (natives-avx2, lands after gpu-fn-writeback)
+## Resolve write-back, depth, AVX2 (landed after gpu-fn-writeback)
 
-`DepthWords8`: DepthWords4's integer and IEEE operations on eight values; whole spans two groups a step. Bit-exact on
-both paths (`gfx_write_back_tests`, 6592 checks, 0 failing). `gfx_write_back_bench_screen.txt`, 1280x720 depth:
-unorm24 1.23-1.38x, float24 1.21-1.45x (SSSE3 0.31-0.42 ms, AVX2 0.24-0.34 ms). It changes code that gpu-fn-writeback
-adds and is not on main yet; it is pushed with its full bench once that branch has landed.
+`DepthWords8`: DepthWords4's integer and IEEE operations on eight values; whole depth spans go two 16-byte groups a
+step. The row loop is a template on the path (`WriteBackRows<kAvx2Depth>`), so the SSSE3 instantiation is the code
+that was there. Rebased on 41d6beb6 (gpu-fn-writeback on main); base = 41d6beb6, after = the branch. Everything is
+in `writeback/`.
+
+Bit-exact against the reference on every case, each path: `tests-avx2.txt` (6592 checks, 0 failing: SSSE3 and AVX2),
+`tests-sse.txt` (`ANY360_HOST_SIMD=sse`, 3296 checks, 0 failing).
+
+Micro-bench (`micro/`, lane A cores 0x0F00 under the lock, 3 runs each, medians):
+
+| case | before | after | |
+|---|---:|---:|---:|
+| 1280x720 depth, cold | 353 µs | 282 µs | 1.25x |
+| 1280x720 depth, warm | 334 µs | 261 µs | 1.28x |
+| 1280x720 float24 depth, SSSE3 against AVX2 in one build | 0.353 ms | 0.267 ms | 1.32x |
+| 1280x720 colour, cold / warm | 148 / 98 µs | 144 / 100 µs | same code |
+| 512x128 colour, cold / warm | 8.7 / 6.6 µs | 10.0 / 6.6 µs | same code; cold spread 8.7-10.8 both sides |
+
+Bytes and allocations: none (the write-back takes the caller's buffers); process MB in the tables below.
+
+Full bench (`full/`, `fullbench.ps1`): 13 v2 scenes, 5 alternating launches a variant, `--scale 2`, uncapped,
+`-Lane AB` (lane A NVIDIA 0x0F00, lane B Radeon 0x5000). Tables `full/table-A.md`, `full/table-B.md`: FPS, median,
+10%/1% lows, CPU%, GPU%, MB, write-back CPU and GPU ms a frame. Only the `gpu` scene has a depth write-back (one a
+frame); there write-back CPU a frame 71.8 -> 69.8 µs (A), 73.8 -> 71.4 µs (B). Colour-only scenes: write-back CPU
+equal (city 29.4 / 30.0 A, 30.6 / 30.0 B). FPS: lane B within 1% on every scene but gpu (-2.9%); lane A moves both
+ways by up to 9% (lows to 21%) from launch to launch, in both directions across scenes the change does not reach.
+The gpu scene rerun alone (`gpu-recheck/`, 10 alternating launches each lane): A FPS +1.2%, 10% low +1.3%, 1% low
++10.0%, write-back CPU 74.1 -> 72.9 µs; B FPS +0.3%, lows +0.9% / +1.9%, write-back CPU 80.2 -> 76.5 µs. No low
+worse. Checks: the same before and after (the ones listed as failed compare `--scale 2` runs with files recorded at 1x,
+as in the gpu-fn-writeback archive); wrong values 0.
+
+First version (`full-shared-loop/`): the AVX2 branch inside the one SSSE3 loop. Write-back CPU a frame rose 2-4 µs on
+every scene, colour-only ones included (city 25.4 -> 27.8 µs on A): the shared loop's code got worse. Hence the
+template.
+
+Limit: LIMITS.md. 1280x720 depth warm is 261 µs against 116 µs for a memcpy of its bytes (2.25x the byte bound, was
+2.87x); 100x is under the byte bound.
 
 ## Not verified
 
 - The N100's gain: its Gracemont cores split 256-bit operations in two; `ANY360_HOST_SIMD=sse` lets a run there
   compare both paths in one build.
-- The write-back numbers above are a screen (one core, machine not locked); its locked runs go with its full bench.
