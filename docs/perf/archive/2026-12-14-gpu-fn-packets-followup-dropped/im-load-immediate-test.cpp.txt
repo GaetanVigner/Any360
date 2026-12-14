@@ -1,0 +1,40 @@
+// To insert in gfx_cp_packet_tests.cpp (follow-up branch, with the content key and a public shader_load_misses()
+// counter: ++ on LoadShader's miss path), called from main's model block.
+
+// IM_LOAD_IMMEDIATE: the same microcode, wherever in the stream it lands, is swapped and hashed once; other microcode
+// at the same place is loaded again; every draw sees the microcode loaded last.
+void ImmediateLoads() {
+  auto b = std::make_unique<Bench>();
+  CommandProcessor cp(b->memory.data());
+  struct LastDraw : Renderer {
+    std::vector<uint32_t> vertex;
+    uint64_t draws = 0;
+    void Draw(const DrawCall& d) override {
+      vertex = d.vertex_shader ? d.vertex_shader->microcode : std::vector<uint32_t>{};
+      ++draws;
+    }
+  } last;
+  cp.SetRenderer(&last);
+  auto run = [&](uint32_t pad, uint32_t seed) {
+    b->Begin();
+    for (uint32_t i = 0; i < pad; ++i) b->Put({Type3(pm4::NOP, 1), 0});
+    b->ib.push_back(Type3(pm4::IM_LOAD_IMMEDIATE, 2 + 64));
+    b->ib.push_back(0);
+    b->ib.push_back(64);
+    std::vector<uint32_t> words(64);
+    for (uint32_t i = 0; i < 64; ++i) words[i] = 0x10000u * seed + i, b->ib.push_back(words[i]);
+    b->Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 4});
+    b->Store();
+    cp.ExecuteIndirect(Bench::kIbAddress, uint32_t(b->ib.size()));
+    CHECK(last.vertex == words);
+  };
+  const uint64_t misses = cp.shader_load_misses();
+  for (uint32_t pad = 0; pad < 8; ++pad) run(pad, 1);
+  CHECK(cp.shader_load_misses() - misses == 1);
+  run(0, 2);
+  run(3, 1);
+  run(0, 2);
+  CHECK(cp.shader_load_misses() - misses == 2);
+  CHECK(last.draws == 11);
+  cp.SetRenderer(nullptr);
+}
