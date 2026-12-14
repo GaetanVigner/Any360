@@ -34,7 +34,6 @@ constexpr uint32_t kWsaENetDown = 10050, kWsaENotSock = 10038, kWsaInvalidHandle
 constexpr uint32_t kWsaWaitTimeout = 0x102, kWsaWaitFailed = 0xFFFFFFFF;
 constexpr uint32_t kInputFlagGamepad = 1;
 
-
 std::string GuestString(Guest g, uint32_t address, size_t max = 256) {
   if (!address) return {};
   std::string s;
@@ -55,14 +54,6 @@ void DefaultStop(const char* reason, uint32_t code) {
 }  // namespace
 
 thread_local uint32_t t_wsa_error = 0;
-
-std::atomic<Xam*> g_xam{nullptr};
-
-Xam& XamStateInit() {
-  static Xam xam;
-  g_xam.store(&xam, std::memory_order_release);
-  return xam;
-}
 
 Xam::Xam() { Reset(); }
 
@@ -966,11 +957,6 @@ uint32_t Xam::TaskSchedule(Guest g, uint32_t callback, uint32_t message, uint32_
   return Threads().CreateThread(g, handle_ptr, 0, 0, 0, callback, message, 0);
 }
 
-uint32_t Xam::VoiceCreate(Guest g, uint32_t voice_ptr) {
-  if (voice_ptr) g.Store32(voice_ptr, 0);
-  return kErrorAccessDenied;
-}
-
 uint32_t Xam::ShowMessageBoxUI(Guest g, uint32_t result_ptr, uint32_t overlapped) {
   if (result_ptr) g.Store32(result_ptr, 0);  // the first button
   return Finish(g, overlapped, kErrorSuccess);
@@ -1716,10 +1702,9 @@ uint32_t Xam::SystemModule(Guest g) {
 
 uint32_t Xam::LoadImage(Guest g, uint32_t name, uint32_t handle_ptr) {
   const std::string guest_path = GuestString(g, name, 260);
-  std::string path = guest_path;
-  for (char& c : path) c = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
-  const size_t slash = path.find_last_of("\\/:");
-  const std::string file = slash == std::string::npos ? path : path.substr(slash + 1);
+  const size_t slash = guest_path.find_last_of("\\/:");
+  std::string file = slash == std::string::npos ? guest_path : guest_path.substr(slash + 1);
+  for (char& c : file) c = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
   uint32_t handle = 0;
   if (file == "default.xex" || file == title_.module_name) handle = title_.module_handle;
   else if (file == "xam.xex" || file == "xboxkrnl.exe") handle = SystemModule(g);

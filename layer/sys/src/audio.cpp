@@ -33,10 +33,6 @@ bool ToPhysical(uint32_t address, uint32_t& physical) {
 }
 }
 
-AudioKernel& Audio() {
-  static AudioKernel audio;
-  return audio;
-}
 
 void AudioKernel::Reset() {
   Stop();

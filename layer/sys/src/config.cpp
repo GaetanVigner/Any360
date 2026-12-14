@@ -10,10 +10,6 @@ struct ErrorTable {
 extern const ErrorTable kErrorTables[];
 extern const unsigned kErrorTableCount;
 
-ConsoleSettings& Console() {
-  static ConsoleSettings settings;
-  return settings;
-}
 
 namespace {
 

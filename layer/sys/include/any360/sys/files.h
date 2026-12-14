@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "guest.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -292,6 +293,6 @@ class FileSystem {
   std::atomic<uint64_t> reads_queued_{0};  // the layer's changes to host directories (creations, removals, renames)
 };
 
-FileSystem& Files();
+inline FileSystem& Files() { return Instance<FileSystem>::Get(); }
 
 }  // namespace any360::sys

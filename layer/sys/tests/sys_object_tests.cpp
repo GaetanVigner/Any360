@@ -99,6 +99,30 @@ uint32_t Named(const char* name) {
   return attributes;
 }
 
+// Instance<T>: built once, on the first Get, and the same object for every caller, threads racing to the first Get
+// included.
+struct CountedService {
+  static inline std::atomic<int> built{0};
+  int value = 0;
+  CountedService() {
+    built.fetch_add(1);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    value = 7;
+  }
+};
+
+void Instances() {
+  CHECK(CountedService::built.load() == 0);
+  std::vector<std::thread> threads;
+  std::atomic<CountedService*> seen[8] = {};
+  for (int i = 0; i < 8; ++i) threads.emplace_back([&seen, i] { seen[i] = &Instance<CountedService>::Get(); });
+  for (std::thread& t : threads) t.join();
+  CHECK(CountedService::built.load() == 1);
+  for (const auto& s : seen) CHECK(s.load() == &Instance<CountedService>::Get() && s.load()->value == 7);
+  CHECK(CountedService::built.load() == 1);
+  CHECK(&XamState() == &XamState() && &Objects() == &Objects() && &Files() == &Files());
+}
+
 void Events() {
   Fresh();
   // Ke* on a guest object: the state is in the header, the previous state comes back.
@@ -617,6 +641,13 @@ void Timers() {
   CHECK(Objects().NtSetTimerEx(g, h, out + 8, 0, 0, 0, 0, out + 16) == 0 && g.Load32(out + 16) == 1);
   CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0 && g.Load32(out + 20) == 0x00AAAAAA && g.Load8(timer + 3) == 0);
   CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0 && g.Load8(out + 20) == 0);
+  CHECK(Objects().NtSetTimerEx(g, h, out + 8, 0, 0, 0, 0, out + 16) == 0 && g.Load32(out + 16) == 0);
+  // A periodic timer stays armed after it fires: cancelling it then still takes it off the armed list.
+  CHECK(Objects().NtSetTimerEx(g, h, out + 8, 0, 0, 0, 5, out + 16) == 0 && g.Load32(out + 16) == 1);
+  CHECK(Objects().WaitForHandle(g, h, kMainThread, &half_second) == 0 && g.Load8(timer + 3) == 1);
+  CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0 && g.Load8(timer + 3) == 0);
+  CHECK(Objects().NtSetTimerEx(g, h, out + 8, 0, 0, 0, 0, out + 16) == 0 && g.Load32(out + 16) == 0);
+  CHECK(Objects().NtCancelTimer(g, h, out + 20) == 0);
   // Not a timer: STATUS_OBJECT_TYPE_MISMATCH, nothing written; no handle: STATUS_INVALID_HANDLE.
   const uint32_t other = Objects().OpenHandle(Objects().AllocateObject(16));
   g.Store8(out + 20, 0x55);
@@ -638,6 +669,12 @@ void Timers() {
   CHECK(g.Load8(kt) == kNotificationTimer && g.Load8(kt + 2) == 2 && g.Load64(kt + 16) == 0);
   CHECK(Objects().SetTimer(g, kt, int64_t(SystemTime() - 10), 0) == 0);
   CHECK(Objects().WaitForObject(g, kt, kMainThread, &zero) == 0 && g.Load32(kt + 4) == 1);
+  // Initialised again while armed: no longer armed, cancel finds nothing, setting it again reports it was idle.
+  CHECK(Objects().SetTimer(g, kt, -100000000, 0) == 0 && g.Load8(kt + 3) == 1);
+  Objects().InitializeTimer(g, kt, 0, 2);
+  CHECK(g.Load8(kt + 3) == 0 && Objects().CancelTimer(g, kt) == 0);
+  CHECK(Objects().SetTimer(g, kt, -100000000, 0) == 0);
+  CHECK(Objects().CancelTimer(g, kt) == 1 && g.Load8(kt + 3) == 0 && Objects().CancelTimer(g, kt) == 0);
   CHECK(Objects().NtSetTimerEx(g, h, 0, 0, 0, 0, 0, 0) == kStatusInvalidParameter);
   CHECK(Objects().NtSetTimerEx(g, kHandleBase + 0x800, out + 8, 0, 0, 0, 0, 0) == kStatusInvalidHandle);
   // Absolute timeouts: a system time already past does not wait, a later one waits until then.
@@ -5771,6 +5808,7 @@ int main(int argc, char** argv) {
   WaitsThatSleep();
   Lifetimes();
   MultipleWaits();
+  Instances();
   Events();
   Semaphores();
   Mutants();

@@ -87,7 +87,6 @@ void NetDll_XNetInAddrToString(Guest g, uint32_t in_addr, uint32_t out, uint32_t
   g.Store8(out + n, 0);
 }
 
-
 // --- sockets ------------------------------------------------------------------------------------------------------
 
 namespace {
@@ -155,19 +154,9 @@ uint32_t ReadValue(Guest g, uint32_t value, uint32_t length) {
   return length == 1 ? g.Load8(value) : length == 2 ? g.Load16(value) : g.Load32(value);
 }
 
-// The 6 bytes of the console's Ethernet address in its XNADDR: a locally administered one, never 0 (titles built
-// on RakNet make their ids from it and refuse 0).
-constexpr uint8_t kEthernet[6] = {0x02, 0x00, 0x00, 0xA3, 0x60, 0x01};
 
 }  // namespace
 
-std::atomic<Network*> g_net{nullptr};
-
-Network& NetInit() {
-  static Network network;
-  g_net.store(&network, std::memory_order_release);
-  return network;
-}
 
 bool Network::Off() {
   if (mode_ != Mode::kOff) return false;
@@ -460,17 +449,6 @@ uint32_t Network::Select(Guest g, uint32_t read, uint32_t write, uint32_t except
     g.Store32(sets[i].address, kept);
   }
   return uint32_t(n);
-}
-
-uint32_t Network::XNetGetTitleXnAddr(Guest g, uint32_t xnaddr) {
-  if (xnaddr) std::memset(g.host(xnaddr), 0, 36);
-  if (mode_ == Mode::kOff) return 1;  // XNET_GET_XNADDR_NONE
-  if (xnaddr) {
-    // XNADDR: ina, inaOnline, wPortOnline, abEnet[6], abOnline[20].
-    std::memcpy(g.host(xnaddr), &kLoopback, 4);
-    std::memcpy(g.host(xnaddr + 10), kEthernet, 6);
-  }
-  return 4;  // XNET_GET_XNADDR_STATIC, as the reference
 }
 
 uint32_t Network::XNetXnAddrToInAddr(Guest g, uint32_t xnaddr, uint32_t in_addr) {

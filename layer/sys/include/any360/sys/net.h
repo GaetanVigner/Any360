@@ -2,12 +2,13 @@
 #pragma once
 
 #include <algorithm>
-#include <atomic>
 #include <cstdint>
+#include <cstring>
 #include <map>
 #include <mutex>
 
 #include "guest.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -17,6 +18,10 @@ uint32_t NetDll_inet_addr(Guest g, uint32_t string);
 // Writes a dotted string for the address into `out` (`size` bytes including the NUL).
 void NetDll_XNetInAddrToString(Guest g, uint32_t in_addr, uint32_t out, uint32_t size);
 // 1 when `socket` is one of the first min(fd_count, 64) handles of the fd_set.
+// The 6 bytes of the console's Ethernet address in its XNADDR: a locally administered one, never 0 (titles built
+// on RakNet make their ids from it and refuse 0).
+inline constexpr uint8_t kEthernet[6] = {0x02, 0x00, 0x00, 0xA3, 0x60, 0x01};
+
 inline uint32_t NetDll___WSAFDIsSet(Guest g, uint32_t socket, uint32_t fd_set) {
   const uint32_t count = std::min<uint32_t>(g.Load32(fd_set), 64);
   for (uint32_t i = 0; i < count; ++i) {
@@ -87,7 +92,17 @@ class Network {
 
   // XNet: the console's XNADDR (XNET_GET_XNADDR_STATIC, 127.0.0.1, in loopback; XNET_GET_XNADDR_NONE when off), and
   // the conversions between it and the IN_ADDR sockets use (the address itself: there is no other console).
-  uint32_t XNetGetTitleXnAddr(Guest g, uint32_t xnaddr);
+  uint32_t XNetGetTitleXnAddr(Guest g, uint32_t xnaddr) {
+    if (xnaddr) std::memset(g.host(xnaddr), 0, 36);
+    if (mode_ == Mode::kOff) return 1;  // XNET_GET_XNADDR_NONE
+    if (xnaddr) {
+      // XNADDR: ina, inaOnline, wPortOnline, abEnet[6], abOnline[20].
+      constexpr uint8_t kAddress[4] = {127, 0, 0, 1};
+      std::memcpy(g.host(xnaddr), kAddress, 4);
+      std::memcpy(g.host(xnaddr + 10), kEthernet, 6);
+    }
+    return 4;  // XNET_GET_XNADDR_STATIC, as the reference
+  }
   uint32_t XNetXnAddrToInAddr(Guest g, uint32_t xnaddr, uint32_t in_addr);
   uint32_t XNetInAddrToXnAddr(Guest g, uint32_t in_addr, uint32_t xnaddr, uint32_t xnkid);
   // XNetConnect / XNetGetConnectStatus: the address is the console's own: connected (2). Off: WSAENETDOWN, lost (3).
@@ -110,11 +125,6 @@ class Network {
   uint32_t next_ = 0x100;
 };
 
-Network& NetInit();
-extern std::atomic<Network*> g_net;
-inline Network& Net() {
-  if (Network* net = g_net.load(std::memory_order_acquire)) [[likely]] return *net;
-  return NetInit();
-}
+inline Network& Net() { return Instance<Network>::Get(); }
 
 }  // namespace any360::sys

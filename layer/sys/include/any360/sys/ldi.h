@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "guest.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -113,6 +114,6 @@ class LdiContexts {
   std::vector<Context> contexts_;  // a few at most: searched in order
   std::vector<std::unique_ptr<LzxDecoder>> spare_;
 };
-LdiContexts& Ldi();
+inline LdiContexts& Ldi() { return Instance<LdiContexts>::Get(); }
 
 }  // namespace any360::sys

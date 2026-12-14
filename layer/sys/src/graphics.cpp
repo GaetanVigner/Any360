@@ -12,10 +12,6 @@ namespace {
 constexpr uint32_t kPrcbDpcActive = 0x100 + 0x50, kPcrIrql = 0x18;
 }
 
-GraphicsKernel& Graphics() {
-  static GraphicsKernel graphics;
-  return graphics;
-}
 
 void GraphicsKernel::Reset() {
   StopVblank();

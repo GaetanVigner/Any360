@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "guest.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -227,6 +228,6 @@ class Scheduler {
   std::unordered_map<uint32_t, Blocks> blocks_;  // reclaimable KTHREAD -> its other blocks
 };
 
-Scheduler& Threads();
+inline Scheduler& Threads() { return Instance<Scheduler>::Get(); }
 
 }  // namespace any360::sys

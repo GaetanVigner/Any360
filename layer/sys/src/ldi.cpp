@@ -410,10 +410,6 @@ bool LzxDecoder::Decompress(const uint8_t* source, size_t size, uint8_t* destina
 
 // --- the LDI contexts ---
 
-LdiContexts& Ldi() {
-  static LdiContexts contexts;
-  return contexts;
-}
 
 LdiContexts::Context* LdiContexts::Find(Guest g, uint32_t handle) {
   for (Context& context : contexts_) {

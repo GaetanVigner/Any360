@@ -22,6 +22,7 @@
 #include "input.h"
 #include "input_bindings.h"
 #include "input_glyphs.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -360,7 +361,10 @@ class Xam {
   // Tasks: the callback runs on a new thread with the message as its context.
   uint32_t TaskSchedule(Guest g, uint32_t callback, uint32_t message, uint32_t handle_ptr);
   // Voice: no headset or voice device.
-  uint32_t VoiceCreate(Guest g, uint32_t voice_ptr);
+  uint32_t VoiceCreate(Guest g, uint32_t voice_ptr) {
+    if (voice_ptr) g.Store32(voice_ptr, 0);
+    return kErrorAccessDenied;
+  }
 
   // Enumerators: a handle on items of `item_size` bytes, handed out `per_call` at a time.
   uint32_t CreateEnumerator(Guest g, uint32_t item_size, uint32_t per_call, std::vector<std::vector<uint8_t>> items);
@@ -731,11 +735,6 @@ class Xam {
   std::vector<uint8_t> startup_params_;
 };
 
-Xam& XamStateInit();
-extern std::atomic<Xam*> g_xam;
-inline Xam& XamState() {
-  if (Xam* xam = g_xam.load(std::memory_order_acquire)) [[likely]] return *xam;
-  return XamStateInit();
-}
+inline Xam& XamState() { return Instance<Xam>::Get(); }
 
 }  // namespace any360::sys

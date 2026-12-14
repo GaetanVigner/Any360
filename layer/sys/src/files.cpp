@@ -173,10 +173,6 @@ void StoreStatus(Guest g, uint32_t io_status, uint32_t status, uint32_t informat
 
 }  // namespace
 
-FileSystem& Files() {
-  static FileSystem files;
-  return files;
-}
 
 FileSystem::FileSystem() { Reset(); }
 

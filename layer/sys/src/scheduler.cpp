@@ -91,10 +91,6 @@ void ParkIfShuttingDown() {
   for (;;) std::this_thread::sleep_for(std::chrono::hours(1));
 }
 
-Scheduler& Threads() {
-  static Scheduler scheduler;
-  return scheduler;
-}
 
 void Scheduler::SetDispatcher(Dispatcher dispatcher, void* user) {
   dispatcher_ = dispatcher;

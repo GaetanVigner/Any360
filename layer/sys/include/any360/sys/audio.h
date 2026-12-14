@@ -12,6 +12,7 @@
 
 #include "guest.h"
 #include "scheduler.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -113,6 +114,6 @@ class AudioKernel {
   std::vector<uint32_t> xma_registers_;
 };
 
-AudioKernel& Audio();
+inline AudioKernel& Audio() { return Instance<AudioKernel>::Get(); }
 
 }  // namespace any360::sys

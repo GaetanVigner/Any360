@@ -20,6 +20,7 @@
 
 #include "guest.h"
 #include "u32_map.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -273,7 +274,7 @@ class ObjectManager {
   std::vector<bool (*)(uint32_t)> close_hooks_, free_hooks_;
 };
 
-ObjectManager& Objects();
+inline ObjectManager& Objects() { return Instance<ObjectManager>::Get(); }
 
 // Step 12, tenth batch: ObCreateObject (object type, OBJECT_ATTRIBUTES, object size, object out), as Xenia's
 // xboxkrnl_ob.cc builds an object of a title's own type: the type's allocate procedure (X_OBJECT_TYPE +0x00, its pool

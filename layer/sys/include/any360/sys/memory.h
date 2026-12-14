@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "guest.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -129,6 +130,6 @@ class MemoryManager {
   mutable std::recursive_mutex mutex_;  // the public calls, from any thread
 };
 
-MemoryManager& Memory();
+inline MemoryManager& Memory() { return Instance<MemoryManager>::Get(); }
 
 }  // namespace any360::sys

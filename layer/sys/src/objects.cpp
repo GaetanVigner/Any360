@@ -46,10 +46,6 @@ uint64_t SystemTime() {
   return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(since_epoch).count() / 100) + 116444736000000000ull;
 }
 
-ObjectManager& Objects() {
-  static ObjectManager objects;
-  return objects;
-}
 
 void ObjectManager::SetKernelHeap(uint32_t begin, uint32_t size) {
   heap_begin_ = heap_next_ = begin;
@@ -295,7 +291,12 @@ uint32_t ObjectManager::ReleaseSemaphore(Guest g, uint32_t semaphore, uint32_t a
 }
 
 void ObjectManager::InitializeTimer(Guest g, uint32_t timer, uint32_t type, uint32_t process_type) {
-  // The other fields carry through calls; the header, due time and period are reset.
+  // The other fields carry through calls; the header, due time and period are reset. An armed timer initialised
+  // again is no longer armed.
+  if (g.Load8(timer + 3)) {
+    std::lock_guard lock(dispatcher_mutex_);
+    if (const auto it = std::find(timers_.begin(), timers_.end(), timer); it != timers_.end()) timers_.erase(it);
+  }
   g.Store8(timer + kHeaderType, uint8_t(kNotificationTimer + (type & 1)));
   g.Store8(timer + 2, uint8_t(process_type));
   g.Store8(timer + 3, 0);  // inserted
@@ -323,6 +324,7 @@ uint32_t ObjectManager::SetTimer(Guest g, uint32_t timer, int64_t due_time, uint
 }
 
 uint32_t ObjectManager::CancelTimer(Guest g, uint32_t timer) {
+  if (!g.Load8(timer + 3)) return 0;
   std::lock_guard lock(dispatcher_mutex_);
   auto it = std::find(timers_.begin(), timers_.end(), timer);
   if (it == timers_.end()) return 0;

@@ -12,6 +12,7 @@
 
 #include "guest.h"
 #include "scheduler.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -109,6 +110,6 @@ class GraphicsKernel {
   std::thread vblank_;
 };
 
-GraphicsKernel& Graphics();
+inline GraphicsKernel& Graphics() { return Instance<GraphicsKernel>::Get(); }
 
 }  // namespace any360::sys

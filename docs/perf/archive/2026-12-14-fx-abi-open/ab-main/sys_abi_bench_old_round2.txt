@@ -1,0 +1,249 @@
+binary sha256 00249B4F05907D88125DE033B376E4529172D29CC45201CD70C643AD22FA29E3
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  XeCryptMd5                           |       73.6 |      311.1       0.0    0.00 |      0.2x
+  XeCryptSha256                        |       72.3 |      152.1       0.0    0.00 |      0.5x
+  XeCryptMd5Init                       |       74.2 |        3.1       0.0    0.00 |     23.9x
+  XeCryptMd5Update                     |       72.7 |      244.7       0.0    0.00 |      0.3x
+  XeCryptMd5Final                      |       70.7 |       74.4       0.0    0.00 |      1.0x
+  XeCryptHmacMd5                       |       71.6 |      379.7       0.0    0.00 |      0.2x
+  XeCryptHmacShaInit                   |       72.7 |       12.1       0.0    0.00 |      6.0x
+  XeCryptHmacShaUpdate                 |       72.8 |      111.6       0.0    0.00 |      0.7x
+  XeCryptHmacShaFinal                  |       72.4 |       85.9       0.0    0.00 |      0.8x
+  XeCryptHmacShaVerify                 |       72.7 |      182.0       0.0    0.00 |      0.4x
+  XeCryptDesKey                        |       71.8 |       46.5       0.0    0.00 |      1.5x
+  XeCryptDesEcb                        |       71.2 |       67.0       0.0    0.00 |      1.1x
+  XeCryptDesCbc                        |       72.7 |     2101.6       0.0    0.00 |      0.0x
+  GetLastError                         |       73.5 |        3.1       0.0    0.00 |     24.0x
+  GetCurrentThreadId                   |       74.4 |        2.3       0.0    0.00 |     33.0x
+  GetTickCount                         |       71.2 |       17.4       0.0    0.00 |      4.1x
+  QueryPerformanceFrequency            |       71.1 |        3.1       0.0    0.00 |     23.1x
+  GetSystemTimeAsFileTime              |       76.1 |       19.8       0.0    0.00 |      3.8x
+  lstrlenW                             |       73.8 |        7.6       0.0    0.00 |      9.7x
+  GetModuleHandleA                     |       73.6 |       18.5       0.0    0.00 |      4.0x
+  XGetAudioFlags                       |       72.4 |        3.0       0.0    0.00 |     23.9x
+  XGetOverlappedExtendedError          |       72.1 |        3.3       0.0    0.00 |     22.1x
+  XamGetActiveDashAppInfo              |       72.9 |        2.5       0.0    0.00 |     29.6x
+  XamSetActiveDashAppInfo              |       73.5 |        2.7       0.0    0.00 |     27.7x
+  XamGetCachedTitleName                |       72.9 |       19.7       0.0    0.00 |      3.7x
+  XamGetDashBackstackData              |       74.1 |        2.0       0.0    0.00 |     36.5x
+  XamGetDashContext                    |       73.0 |        1.8       0.0    0.00 |     39.9x
+  XamGetLanguage                       |       71.7 |        4.2       0.0    0.00 |     16.9x
+  XamGetLanguageLocaleFallbackString   |       74.7 |        4.3       0.0    0.00 |     17.5x
+  XamGetLanguageTypeface               |       72.7 |       16.7       0.0    0.00 |      4.3x
+  XamGetOnlineCountryFeatures          |       73.0 |        6.1       0.0    0.00 |     12.0x
+  XamGetOnlineLanguageAndCountry       |       73.0 |        4.3       0.0    0.00 |     17.0x
+  XamIsChildAccountSignedIn            |       71.7 |        2.0       0.0    0.00 |     35.3x
+  XamIsCurrentTitleDash                |       71.3 |        2.2       0.0    0.00 |     31.8x
+  XamIsIptvEnabled                     |       75.0 |        2.0       0.0    0.00 |     36.8x
+  XamIsNuiUIActive                     |       73.6 |        2.0       0.0    0.00 |     36.5x
+  XamIsSystemExperienceTitleId         |       73.0 |        3.0       0.0    0.00 |     24.0x
+  XamIsSystemTitleId                   |       72.7 |        3.0       0.0    0.00 |     24.1x
+  XamIsXbox1TitleId                    |       71.4 |        3.0       0.0    0.00 |     23.6x
+  RtlGetLastError                      |       71.4 |        3.0       0.0    0.00 |     23.5x
+  RtlSetLastNTError                    |       71.5 |        7.5       0.0    0.00 |      9.6x
+  RtlRandom                            |       70.5 |        6.1       0.0    0.00 |     11.6x
+  RtlDowncaseUnicodeChar               |       72.7 |        3.2       0.0    0.00 |     22.5x
+  RtlGetStackLimits                    |       70.7 |        2.8       0.0    0.00 |     24.9x
+  RtlImageDirectoryEntryToData (file)  |       73.1 |        7.6       0.0    0.00 |      9.6x
+  KeQueryInterruptTime                 |       72.1 |       16.3       0.0    0.00 |      4.4x
+  KeSetPriorityThread                  |       73.4 |       11.3       0.0    0.00 |      6.5x
+  HalGetCurrentAVPack                  |       73.3 |        2.0       0.0    0.00 |     35.8x
+  XamGetLocaleDateFormat               |       73.3 |        2.9       0.0    0.00 |     25.7x
+  XamNuiHudGetEngagedTrackingID        |       73.0 |        2.0       0.0    0.00 |     36.0x
+  XamNuiHudGetInitializeFlags          |       73.5 |        2.0       0.0    0.00 |     36.2x
+  XamNuiHudGetVersions                 |       73.5 |        2.5       0.0    0.00 |     29.5x
+  XamNuiHudIsEnabled                   |       74.0 |        2.0       0.0    0.00 |     36.5x
+  XamNuiHudSetEngagedTrackingID        |       73.5 |        2.0       0.0    0.00 |     36.2x
+  XamNuiIdentityGetSessionId           |       72.1 |        2.9       0.0    0.00 |     25.3x
+  XamNuiIsChatMicEnabled               |       73.9 |        1.8       0.0    0.00 |     40.4x
+  XamNuiIsDeviceReady                  |       72.5 |        1.8       0.0    0.00 |     39.5x
+  XamSetDashContext                    |       72.6 |        3.0       0.0    0.00 |     23.9x
+  XamShowCreateProfileUI (no listener) |       74.1 |        4.0       0.0    0.00 |     18.3x
+  XamShowCreateProfileUIEx (no listener) |       72.6 |        4.0       0.0    0.00 |     18.1x
+  XamShowEditProfileUI (no listener)   |       72.7 |        3.9       0.0    0.00 |     18.4x
+  XamShowForcedNameChangeUI (no listener) |       70.9 |        4.1       0.0    0.00 |     17.3x
+  XamShowGamerCardUI (no listener)     |       73.5 |        4.1       0.0    0.00 |     18.1x
+  XamShowMultiplayerUpgradeUI          |       72.9 |        2.0       0.0    0.00 |     35.9x
+  XamShowNuiHardwareRequiredUI         |       73.9 |        1.9       0.0    0.00 |     39.8x
+  XamProfileCreateEnumerator (+ NtClose) |       72.2 |       61.3       0.0    0.00 |      1.2x
+  XamProfileEnumerate (at the end)     |       72.5 |        7.3       0.0    0.00 |     10.0x
+  XamProfileFindAccount                |       72.1 |       13.4       0.0    0.00 |      5.4x
+  XamProfileGetLiveLegalLocale         |       72.6 |       20.5       0.0    0.00 |      3.5x
+  XamProfileOpen (mounted again)       |       72.8 |       14.3       0.0    0.00 |      5.1x
+  XamUserGetCachedUserFlags            |       72.2 |        4.4       0.0    0.00 |     16.2x
+  XamUserGetIndexFromXUID              |       74.2 |        3.0       0.0    0.00 |     24.4x
+  XamUserGetOnlineLanguageFromXUID     |       73.8 |        2.8       0.0    0.00 |     26.1x
+  XamUserGetSubscriptionType           |       71.1 |        3.5       0.0    0.00 |     20.6x
+  XamUserGetUserFlags                  |       70.1 |        4.2       0.0    0.00 |     16.5x
+  XamUserGetUserFlagsFromXUID          |       71.7 |        4.5       0.0    0.00 |     16.0x
+  XamUserGetUserTenure                 |       71.6 |        2.2       0.0    0.00 |     32.2x
+  XamUserIsParentalControlled          |       70.0 |        2.0       0.0    0.00 |     34.7x
+  XamUserLogon                         |       70.7 |        3.2       0.0    0.00 |     21.9x
+  XamUserNuiGetUserIndexForSignin      |       69.9 |        3.0       0.0    0.00 |     23.2x
+  XamUserReadUserPreference            |       69.7 |        4.3       0.0    0.00 |     16.1x
+  XamUserWriteUserPreference           |       70.7 |        4.9       0.0    0.00 |     14.4x
+  XeCryptSha512Init                    |       71.8 |        4.3       0.0    0.00 |     16.6x
+  XeCryptSha512Update (256 B)          |       71.1 |      282.6       0.0    0.00 |      0.3x
+  XeCryptSha512Final                   |       72.0 |      155.9       0.0    0.00 |      0.5x
+  XeCryptBnQw_Copy (16 words)          |       70.5 |        4.1       0.0    0.00 |     17.4x
+  XeCryptBnQwNeModInv                  |       70.0 |        3.5       0.0    0.00 |     19.8x
+  XeCryptBnQwNeModMul (16 words)       |       71.5 |      396.2       0.0    0.00 |      0.2x
+  XeCryptBnQwBeSigFormat               |       69.9 |      903.4       0.0    0.00 |      0.1x
+  XeCryptBnDwLePkcs1Format (256 B)     |       71.6 |        8.3       0.0    0.00 |      8.6x
+  XeKeysGetConsoleType                 |       70.9 |        3.0       0.0    0.00 |     23.3x
+  XeKeysGetConsoleID                   |       71.5 |        3.2       0.0    0.00 |     22.1x
+  XeKeysGetKeyProperties               |       70.7 |        2.8       0.0    0.00 |     24.9x
+  XTLGetLanguageV2                     |       72.2 |        4.7       0.0    0.00 |     15.5x
+  XapipGetLocale                       |       71.8 |       15.7       0.0    0.00 |      4.6x
+  XapiFormatTimeOut                    |       70.7 |        3.3       0.0    0.00 |     21.7x
+  XamIptvGetServiceName                |       71.4 |        3.5       0.0    0.00 |     20.4x
+  XamAllocEx (physical 9 KB, + XamFree) |       70.9 |      147.6       0.0    0.00 |      0.5x
+  XamAllocEx (virtual 9 KB, + XamFree) |       70.6 |      105.5       0.0    0.00 |      0.7x
+  LDICreateDecompression + Destroy     |      141.7 |       33.6       0.8    0.00 |      4.2x
+  LDIDecompress (stream: 32 chunks, 1 MiB) |     2400.0 |  2719820.0       0.0    0.00 |      0.0x
+  XamContentCreateEnumeratorInternal (2, + NtClose) |       73.9 |   110409.0    3366.0   30.00 |      0.0x
+  XamContentGetMetaDataInternal        |       71.2 |    60088.5     944.0    9.00 |      0.0x
+  XamContentSetThumbnailInternal (4 B) |       72.6 |   186909.9     608.0    6.00 |      0.0x
+  XamContentRegisterChangeCallback     |       73.0 |        2.2       0.0    0.00 |     32.9x
+  XamLoaderRegisterLaunchRequestCallback |       72.8 |        2.0       0.0    0.00 |     35.9x
+  XamReadString                        |       71.0 |        3.6       0.0    0.00 |     19.5x
+  NetDll_WSAStartupEx                  |       73.6 |        7.4       0.0    0.00 |      9.9x
+  NetDll_XNetStartupEx                 |       74.0 |        4.7       0.0    0.00 |     15.8x
+  XamNetworkStorageUserHasPrivilege    |       73.7 |        2.0       0.0    0.00 |     36.5x
+  ObLookupAnyThreadByThreadId (unknown id) |       72.9 |       11.1       0.0    0.00 |      6.6x
+  ObCreateObject (unnamed, 0x40 B)     |       73.6 |       11.2       0.0    0.00 |      6.6x
+  ObCreateObject (named, 0x40 B)       |       74.7 |       19.1       0.0    0.00 |      3.9x
+  XexLoadImageFromMemory (not loaded)  |       73.0 |       26.6       0.0    0.00 |      2.7x
+  XamAvatarBeginEnumAssets             |       73.9 |        2.1       0.0    0.00 |     35.7x
+  XamAvatarEndEnumAssets               |       72.5 |        2.1       0.0    0.00 |     34.4x
+  XamAvatarEnumAssets                  |       73.2 |        1.8       0.0    0.00 |     39.9x
+  XamAvatarGenerateMipMaps             |       73.5 |        2.1       0.0    0.00 |     35.8x
+  XamAvatarGetAssetBinary              |       72.4 |        2.4       0.0    0.00 |     29.8x
+  XamAvatarGetAssetIcon                |       72.6 |        2.1       0.0    0.00 |     34.1x
+  XamAvatarGetAssets                   |       72.5 |        3.0       0.0    0.00 |     24.0x
+  XamAvatarGetAssetsResultSize         |       72.9 |        3.1       0.0    0.00 |     23.9x
+  XamAvatarGetInstalledAssetPackageDescription |       78.1 |       13.9       0.0    0.00 |      5.6x
+  XamAvatarGetInstrumentation          |       70.9 |        3.2       0.0    0.00 |     21.8x
+  XamAvatarSetManifest (in memory)     |       73.4 |       15.8       0.1    0.00 |      4.6x
+  XamAvatarGetManifestLocalUser        |       71.9 |       13.3       0.0    0.00 |      5.4x
+  XamAvatarGetManifestsByXuid          |       73.9 |        2.2       0.0    0.00 |     33.1x
+  XamAvatarGetMetadataRandom           |       71.8 |        2.2       0.0    0.00 |     32.2x
+  XamAvatarGetMetadataSignedOutProfile |       75.3 |        2.2       0.0    0.00 |     33.5x
+  XamAvatarGetMetadataSignedOutProfileCount |       74.0 |        2.2       0.0    0.00 |     33.3x
+  XamAvatarLoadAnimation               |       71.8 |        2.3       0.0    0.00 |     31.8x
+  XamAvatarManifestGetBodyType         |       72.2 |        2.0       0.0    0.00 |     35.4x
+  XamAvatarReinstallAwardedAsset       |       74.9 |        1.8       0.0    0.00 |     41.0x
+  XamAvatarSetCustomAsset              |       73.0 |        1.8       0.0    0.00 |     39.8x
+  XamAvatarSetMocks                    |       73.1 |        1.8       0.0    0.00 |     40.1x
+  XamAvatarWearNow                     |       72.9 |        2.8       0.0    0.00 |     25.7x
+  EnumerateMediaObjects                |       74.4 |        2.0       0.0    0.00 |     36.8x
+  EnumerateMediaObjects_               |       72.3 |        2.0       0.0    0.00 |     35.8x
+  EnumerateMediaObjects_0              |       73.1 |        2.0       0.0    0.00 |     36.2x
+  EnumerateMediaObjects_1              |       73.6 |        2.0       0.0    0.00 |     36.4x
+  XamMediaVerificationCreate           |       72.9 |        2.0       0.0    0.00 |     36.3x
+  XamMediaVerificationClose            |       71.8 |        2.0       0.0    0.00 |     35.5x
+  XamMediaVerificationInject           |       71.4 |        2.0       0.0    0.00 |     35.4x
+  XamMediaVerificationVerify (no callback) |       71.2 |        2.2       0.0    0.00 |     31.9x
+  XamMediaVerificationFailedBlocks     |       73.6 |        3.5       0.0    0.00 |     21.3x
+  XampWebInstrumentationSetProfileCounts |       74.5 |        2.0       0.0    0.00 |     36.7x
+  XampXAuthStartup                     |       73.0 |        2.9       0.0    0.00 |     25.4x
+  XampXAuthShutdown                    |       72.6 |        2.0       0.0    0.00 |     35.4x
+  XampXAuthGetTitleBuffer              |       73.1 |        2.0       0.0    0.00 |     35.7x
+  XamProfileClose (not mounted)        |       71.1 |        7.4       0.0    0.00 |      9.7x
+  XamProfileOpen + XamProfileClose (mounted, unmounted) |      143.7 |      135.6       0.0    0.00 |      1.1x
+  XamProfileCreate                     |       74.2 |        3.1       0.0    0.00 |     24.2x
+  XamProfileGetCreationStatus          |       72.6 |        3.1       0.0    0.00 |     23.6x
+  XamProfileLoadAccountInfo            |       72.3 |       11.1       0.0    0.00 |      6.5x
+  XamUserCreateTitlesPlayedEnumerator (+ NtClose) |       75.2 |       55.0       0.0    0.00 |      1.4x
+  XamUserIsGuest                       |       72.8 |        1.8       0.0    0.00 |     39.7x
+  XamUserIsUnsafeProgrammingAllowed    |       72.8 |        2.8       0.0    0.00 |     25.6x
+  XamUserLogonEx                       |       71.0 |        2.0       0.0    0.00 |     34.9x
+  XamUserNuiEnableBiometric            |       71.2 |        1.8       0.0    0.00 |     38.8x
+  XamUserNuiGetUserIndex               |       72.9 |        1.8       0.0    0.00 |     39.9x
+  XamUserNuiGetUserIndexForBind        |       71.2 |        2.0       0.0    0.00 |     35.1x
+  XamContentGetAttributesInternal      |       72.5 |    21283.9     304.0    3.00 |      0.0x
+  XamContentGetDeviceVolumePath        |       74.0 |        5.7       0.0    0.00 |     13.0x
+  XamContentGetLocalizedDeviceData (drive) |       73.4 |       35.6       0.0    0.00 |      2.1x
+  XamContentGetLocalizedDeviceData (disc) |       74.0 |       13.0       0.0    0.00 |      5.7x
+  XamContentGetLocalizedString         |       74.3 |       10.2       0.0    0.00 |      7.3x
+  XamContentLaunchImageFromFileInternal |       72.7 |        1.8       0.0    0.00 |     39.8x
+  XamContentLaunchImageInternal        |       70.3 |        1.8       0.0    0.00 |     38.7x
+  XamContentLaunchImageInternalEx      |       72.5 |        2.0       0.0    0.00 |     35.9x
+  XamContentResolveInternal (mounted again) |       72.5 |       47.8       0.0    0.00 |      1.5x
+  XamReadTile                          |       73.6 |        4.1       0.0    0.00 |     18.0x
+  XamReadTileEx                        |       70.7 |        4.0       0.0    0.00 |     17.8x
+  XamGetCountry                        |       72.3 |        2.9       0.0    0.00 |     25.2x
+  XamSetCountry (the same)             |       72.4 |        3.1       0.0    0.00 |     23.5x
+  XamGetDvrStorage                     |       72.9 |        2.2       0.0    0.00 |     32.5x
+  XamSetDvrStorage                     |       72.6 |        2.0       0.0    0.00 |     35.4x
+  XamGetLanguageTypefacePatch          |       74.5 |        3.5       0.0    0.00 |     21.4x
+  XamGetLiveHiveValueA                 |       73.5 |        3.7       0.0    0.00 |     19.8x
+  XamGetLiveHiveValueW                 |       71.3 |        3.7       0.0    0.00 |     19.3x
+  XamGetStagingMode                    |       71.9 |        2.0       0.0    0.00 |     35.1x
+  XamIsNatalPlaybackEnabled            |       73.6 |        2.0       0.0    0.00 |     36.1x
+  XamIsNuiAutomationEnabled            |       72.0 |        2.0       0.0    0.00 |     35.3x
+  XamNuiCameraElevationGetAngle        |       72.3 |        2.0       0.0    0.00 |     35.4x
+  XamNuiCameraGetTiltControllerType    |       73.1 |        2.0       0.0    0.00 |     35.9x
+  XamNuiCameraSetFlags                 |       74.0 |        2.0       0.0    0.00 |     36.1x
+  XamNuiCameraTiltGetStatus            |       72.6 |        2.0       0.0    0.00 |     35.4x
+  XamNuiCameraTiltSetCallback          |       72.5 |        2.0       0.0    0.00 |     35.4x
+  XamNuiGetDepthCalibration            |       71.3 |        2.0       0.0    0.00 |     35.1x
+  XamNuiIdentityAbort                  |       73.6 |        2.0       0.0    0.00 |     36.5x
+  XamNuiIdentityEnrollForSignIn        |       73.0 |        1.8       0.0    0.00 |     39.8x
+  XamNuiPlayerEngagementUpdate         |       72.3 |        1.8       0.0    0.00 |     39.6x
+  XamNuiSkeletonGetBestSkeletonIndex   |       73.5 |        2.0       0.0    0.00 |     36.2x
+  ExSetXConfigSetting (video flags)    |       72.5 |        3.5       0.0    0.00 |     21.0x
+  ExReadModifyWriteXConfigSettingUlong (retail flags) |       74.6 |        3.2       0.0    0.00 |     22.9x
+  LDIResetDecompression                |       73.9 |       11.8       0.0    0.00 |      6.3x
+  XamDoesOmniNeedConfiguration         |       73.2 |        1.8       0.0    0.00 |     40.2x
+  XamFirstRunExperienceShouldRun       |       70.6 |        1.8       0.0    0.00 |     38.7x
+  XamLogLocalizationEtx                |       71.8 |        1.8       0.0    0.00 |     39.6x
+  XamLookupCommonStringByIndex         |       73.3 |        1.8       0.0    0.00 |     40.4x
+  XamQueryLiveHiveA                    |       72.4 |        3.7       0.0    0.00 |     19.6x
+  XamXStudioRequest                    |       74.0 |        1.8       0.0    0.00 |     40.3x
+  XamShowGoldUpgradeUI                 |       73.5 |        1.8       0.0    0.00 |     39.8x
+  XamShowMarketplaceUIEx               |       72.8 |        4.1       0.0    0.00 |     17.9x
+  XamShowNuiDeviceSelectorUI           |       72.1 |        1.9       0.0    0.00 |     38.6x
+  XamShowNuiDirtyDiscErrorUI           |       72.9 |        1.8       0.0    0.00 |     39.5x
+  XamShowNuiGuideUI                    |       71.4 |        1.8       0.0    0.00 |     38.7x
+  XamShowNuiMessageBoxUI               |       74.7 |        1.8       0.0    0.00 |     40.8x
+  XamShowNuiSigninUI                   |       72.5 |        2.0       0.0    0.00 |     35.9x
+  XamShowSigninUIEx                    |       73.8 |        4.7       0.0    0.00 |     15.6x
+  XamLoaderGetMediaInfo                |       72.2 |        2.7       0.0    0.00 |     27.1x
+  XamLoaderGetMediaInfoEx              |       74.9 |        2.8       0.0    0.00 |     26.9x
+  XamUpdateGetBaseSystemVersion        |       74.3 |        2.0       0.0    0.00 |     36.6x
+  XamUpdateGetCurrentSystemVersion     |       73.7 |        2.0       0.0    0.00 |     36.5x
+  XexLoadExecutable (not loaded)       |       71.5 |       26.0       0.0    0.00 |      2.7x
+  XamInputNonControllerGetRaw          |       73.6 |        2.0       0.0    0.00 |     35.9x
+  XamInputNonControllerGetRawEx        |       73.1 |        2.5       0.0    0.00 |     28.9x
+  XamInputNonControllerSetRaw          |       72.3 |        2.0       0.0    0.00 |     35.6x
+  XamInputNonControllerSetRawEx        |       71.1 |        2.0       0.0    0.00 |     34.9x
+  NetDll_XHttpStartup                  |       70.9 |        3.0       0.0    0.00 |     23.3x
+  NetDll_XHttpOpen                     |       70.2 |        3.0       0.0    0.00 |     23.2x
+  XamNetworkStorageHasUserEnabledStorage (preference on) |       72.3 |        2.8       0.0    0.00 |     25.6x
+  XNotifyBroadcast (no listener)       |       69.3 |        3.3       0.0    0.00 |     21.2x
+  XNotifyQueueUI                       |       70.5 |        2.0       0.0    0.00 |     34.4x
+  XAutomationpUnbindController         |       71.3 |        2.0       0.0    0.00 |     34.8x
+  XamVoiceGetMicArrayStatus            |       69.8 |        2.0       0.0    0.00 |     34.4x
+  MicDeviceRequest (status)            |       70.6 |        3.2       0.0    0.00 |     22.3x
+  RmcDeviceRequest (status)            |       69.8 |        2.2       0.0    0.00 |     31.6x
+  CurlOpenTitleBackingFile             |       70.8 |        2.0       0.0    0.00 |     34.9x
+  RtlCompareMemoryUlong (256 bytes equal) |        6.8 |        6.5       0.0    0.00 |      1.0x
+  NtCancelTimer (idle timer; original: no handle) |        6.1 |       13.7       0.0    0.00 |      0.4x
+  HalSendSMCMessage (temperatures)     |       71.4 |        5.5       0.0    0.00 |     13.0x
+  HalOpenCloseODDTray (close)          |       69.1 |        3.4       0.0    0.00 |     20.1x
+  NtCancelIoFile (not a file)          |       70.2 |       12.6       0.0    0.00 |      5.6x
+  RtlRip                               |       66.9 |        3.6       0.0    0.00 |     18.5x
+  KeDelayExecutionThread (0)           |        0.0 |      186.3       0.0    0.00 |      0.0x
+  KeDelayExecutionThread (0, alertable) |        0.0 |      183.4       0.0    0.00 |      0.0x
+  host: std::this_thread::yield alone 174.7 ns a call (fastest of 9 runs)
+  host: PreciseSleep(50 us) took 514 us median, 802 us at the 99th percentile, 1006 us at most
+  host: PreciseSleep(100 us) took 514 us median, 962 us at the 99th percentile, 1006 us at most
+  host: PreciseSleep(200 us) took 516 us median, 1190 us at the 99th percentile, 1745 us at most
+  host: PreciseSleep(500 us) took 1004 us median, 1417 us at the 99th percentile, 1496 us at most
+  host: PreciseSleep(1000 us) took 1514 us median, 1854 us at the 99th percentile, 2132 us at most
+  KeDelayExecutionThread (0), spin pacing on: 215.5 ns a call, 0.0 B and 0.00 allocations
+  floor: an empty function through the same loop 1.42 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 2.30 B in 0.0211 allocations over 40860180 timed calls
+exit 0

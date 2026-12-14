@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "guest.h"
+#include "instance.h"
 
 namespace any360::sys {
 
@@ -20,7 +21,7 @@ struct ConsoleSettings {
   uint32_t retail_flags = 0x40;       // XCONFIG_USER_RETAIL_FLAGS
   uint8_t pc_flags = 0x03;            // XCONFIG_USER_PC_FLAGS: XBLAllowed | XBLMembershipCreationAllowed
 };
-ConsoleSettings& Console();
+inline ConsoleSettings& Console() { return Instance<ConsoleSettings>::Get(); }
 
 // NTSTATUS: writes the setting into buffer (buffer_size bytes) and its size into required_size when given.
 uint32_t ExGetXConfigSetting(Guest g, uint32_t category, uint32_t setting, uint32_t buffer, uint32_t buffer_size,

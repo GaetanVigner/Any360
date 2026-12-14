@@ -28,10 +28,6 @@ uint32_t Normalize(uint32_t protect) {
 
 }  // namespace
 
-MemoryManager& Memory() {
-  static MemoryManager manager;
-  return manager;
-}
 
 MemoryManager::MemoryManager() { Reset(); }
 
