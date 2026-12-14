@@ -456,8 +456,19 @@ class Xam {
   void SetInputReplay(InputRecording recording, std::chrono::steady_clock::duration from) {
     std::lock_guard lock(pads_mutex_);
     replay_ = std::move(recording);
-    replay_start_ = std::chrono::steady_clock::now() + from;
+    replay_from_ = input_clock_.At(std::chrono::steady_clock::now()) + from;
     replaying_ = !replay_.empty();
+  }
+  // The clock the replay and the recorder run on (InputClock): zero `frame_cap`, the wall clock; else the title's
+  // presented frames, each counting at most `frame_cap`. Set before SetInputReplay and SetInputRecorder.
+  void SetInputClock(std::chrono::steady_clock::duration frame_cap) {
+    std::lock_guard lock(pads_mutex_);
+    input_clock_.Start(std::chrono::steady_clock::now(), frame_cap);
+  }
+  // A frame the title presented (the host's swap), for the title's clock.
+  void NoteFrame(std::chrono::steady_clock::time_point at) {
+    std::lock_guard lock(pads_mutex_);
+    input_clock_.Frame(at);
   }
   // Appends what the recorder gathered since its last write (the sampling thread calls it; at most every half second
   // while it records, unless `now_anyway`).
@@ -715,13 +726,15 @@ class Xam {
   // The recorder (pads_mutex_): its events, their start, length, how many are written to its file.
   InputRecording recording_;
   std::string recording_path_;
-  std::chrono::steady_clock::time_point recording_start_{}, recording_next_write_{};
+  std::chrono::steady_clock::time_point recording_next_write_{};
+  std::chrono::steady_clock::duration recording_from_{};  // on input_clock_
   std::chrono::steady_clock::duration recording_length_{};
   size_t recording_written_ = 0;
   bool recording_on_ = false, recording_open_ = false;
   // The replay (pads_mutex_).
   InputRecording replay_;
-  std::chrono::steady_clock::time_point replay_start_{};
+  std::chrono::steady_clock::duration replay_from_{};  // on input_clock_
+  InputClock input_clock_;
   bool replaying_ = false;
   std::thread sampler_;
   std::atomic<bool> sampling_{false};

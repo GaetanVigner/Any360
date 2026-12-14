@@ -2678,6 +2678,64 @@ void XamTests() {
     while (XamState().InputGetKeystroke(g, 0, 0, buf) == 0) {
     }
   }
+  // The input clock: the wall clock with no cap; with a 50 ms cap, frames count their time up to 50 ms, the time
+  // since the last frame too, and a frame earlier than the last is ignored.
+  {
+    using C = std::chrono::steady_clock;
+    using ms = std::chrono::milliseconds;
+    const C::time_point t0{std::chrono::seconds(100)};
+    InputClock wall;
+    wall.Start(t0, C::duration::zero());
+    CHECK(wall.At(t0 + ms(5000)) == ms(5000));
+    wall.Frame(t0 + ms(10));
+    CHECK(wall.At(t0 + ms(5000)) == ms(5000));
+    InputClock frames;
+    frames.Start(t0, ms(50));
+    frames.Frame(t0 + ms(16));
+    frames.Frame(t0 + ms(32));
+    CHECK(frames.At(t0 + ms(32)) == ms(32));
+    frames.Frame(t0 + ms(2032));
+    CHECK(frames.At(t0 + ms(2032)) == ms(82));
+    CHECK(frames.At(t0 + ms(2042)) == ms(92));
+    CHECK(frames.At(t0 + ms(9000)) == ms(132));
+    frames.Frame(t0 + ms(2000));
+    CHECK(frames.At(t0 + ms(2032)) == ms(82));
+  }
+  // A replay on the title's frames (a 20 ms cap): A pressed 100 ms into the recording. With no frame presented for
+  // 400 ms the replay's clock is at 20 ms and the first controller shows nothing; frames every 10 ms bring it to A.
+  {
+    std::atomic<bool> host_all{true};
+    static std::atomic<bool>* all = &host_all;
+    XamState().host().controller_state = [](uint32_t, GamepadState& s) {
+      if (all->load()) s.buttons = 0xFFFF;
+      return true;
+    };
+    InputRecording a_at_100;
+    a_at_100.Add(std::chrono::milliseconds(0), GamepadState{});
+    GamepadState a;
+    a.buttons = 0x1000;
+    a_at_100.Add(std::chrono::milliseconds(100), a);
+    XamState().SetInputClock(std::chrono::milliseconds(20));
+    XamState().SetInputReplay(a_at_100, std::chrono::milliseconds(0));
+    std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    for (int i = 0; i < 10; ++i) {
+      XamState().InputGetState(g, 0, 0, buf);
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    CHECK(XamState().InputGetState(g, 0, 0, buf) == 0 && g.Load16(buf + 4) == 0);
+    bool seen = false;
+    for (int i = 0; i < 100 && !seen; ++i) {
+      XamState().NoteFrame(std::chrono::steady_clock::now());
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      seen = XamState().InputGetState(g, 0, 0, buf) == 0 && g.Load16(buf + 4) == 0x1000;
+    }
+    CHECK(seen);
+    XamState().SetInputReplay(InputRecording{}, std::chrono::milliseconds(0));
+    XamState().SetInputClock(std::chrono::milliseconds(0));
+    XamState().host().controller_state = nullptr;
+    while (XamState().InputGetKeystroke(g, 0, 0, buf) == 0) {
+    }
+  }
   CHECK(XamState().WsaStartup(g, 0x0202, buf) == 0 && g.Load16(buf) == 0x0202);
   CHECK(XamState().NetStartup() == 0);
   CHECK(XamState().Socket() == 0xFFFFFFFF && XamState().WsaGetLastError() == 10050);

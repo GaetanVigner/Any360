@@ -1473,7 +1473,8 @@ void Xam::Sample(uint32_t user, std::chrono::steady_clock::time_point at) {
   }
   pad = pads_[user].mapper.Map(pad);
   // A replay takes the first controller's place once it starts (the controller left out).
-  if (user == 0 && replaying_ && at >= replay_start_) pad = replay_.StateAt(at - replay_start_);
+  const auto clock = input_clock_.At(at);
+  if (user == 0 && replaying_ && clock >= replay_from_) pad = replay_.StateAt(clock - replay_from_);
   // The input script's presses join the first controller's samples: its state and its keystrokes both see them.
   if (user == 0 && !input_script_.empty()) {
     pad.buttons |= input_script_.ButtonsAt(at - input_script_start_);
@@ -1482,8 +1483,8 @@ void Xam::Sample(uint32_t user, std::chrono::steady_clock::time_point at) {
     if (triggers & InputScript::kRightTrigger) pad.right_trigger = 255;
   }
   // The recorder keeps what the title receives, from its start for its length (a neutral state closes it).
-  if (user == 0 && recording_on_ && at >= recording_start_) {
-    const auto since = at - recording_start_;
+  if (user == 0 && recording_on_ && clock >= recording_from_) {
+    const auto since = clock - recording_from_;
     if (recording_length_ > std::chrono::steady_clock::duration::zero() && since >= recording_length_) {
       recording_.Add(recording_length_, GamepadState{});
       recording_on_ = false;
@@ -1503,8 +1504,9 @@ bool Xam::SetInputRecorder(const std::string& path, std::chrono::steady_clock::d
   std::lock_guard lock(pads_mutex_);
   recording_ = InputRecording{};
   recording_path_ = path;
-  recording_start_ = std::chrono::steady_clock::now() + from;
-  recording_next_write_ = recording_start_;
+  const auto now = std::chrono::steady_clock::now();
+  recording_from_ = input_clock_.At(now) + from;
+  recording_next_write_ = now + from;
   recording_length_ = length;
   recording_written_ = 0;
   recording_on_ = true;

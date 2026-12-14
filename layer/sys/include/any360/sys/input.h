@@ -143,4 +143,35 @@ class InputRecording {
   std::vector<Event> events_;
 };
 
+// The time an input replay or recording runs on. With no cap, the wall clock. With a cap, the title's clock: each
+// presented frame (Frame) counts its wall time up to the cap, and the time since the last frame counts up to the cap
+// too; a slow frame, a stall or a load the title spends without presenting adds at most the cap.
+class InputClock {
+ public:
+  using Clock = std::chrono::steady_clock;
+  void Start(Clock::time_point now, Clock::duration cap) {
+    cap_ = cap;
+    origin_ = last_ = now;
+    elapsed_ = Clock::duration::zero();
+  }
+  void Frame(Clock::time_point now) {
+    if (now <= last_) return;
+    elapsed_ += Capped(now - last_);
+    last_ = now;
+  }
+  // The clock's time at `now` (zero at Start).
+  Clock::duration At(Clock::time_point now) const {
+    if (cap_ <= Clock::duration::zero()) return now - origin_;
+    return elapsed_ + (now > last_ ? Capped(now - last_) : Clock::duration::zero());
+  }
+  Clock::duration cap() const { return cap_; }
+
+ private:
+  Clock::duration Capped(Clock::duration d) const {
+    return cap_ > Clock::duration::zero() && d > cap_ ? cap_ : d;
+  }
+  Clock::duration cap_{}, elapsed_{};
+  Clock::time_point origin_{}, last_{};
+};
+
 }  // namespace any360::sys

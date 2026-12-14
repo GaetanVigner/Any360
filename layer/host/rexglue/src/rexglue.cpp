@@ -65,6 +65,7 @@
 #include "any360/sys/graphics.h"
 #include "any360/sys/guest_writes.h"
 #include "any360/sys/objects.h"
+#include "any360/sys/xam.h"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -411,6 +412,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
 
   void Swap(uint32_t frontbuffer, uint32_t width, uint32_t height, const uint32_t* registers) override {
     VulkanRenderer::Swap(frontbuffer, width, height, registers);
+    sys::XamState().NoteFrame(std::chrono::steady_clock::now());
     g_glyph_swapped.store(true, std::memory_order_release);  // the glyph thread updates the pages; the next frames
     g_glyph_wake.notify_one();                               // see the patches
     if (!title_) {  // no window (tool mode): rendered, not presented
