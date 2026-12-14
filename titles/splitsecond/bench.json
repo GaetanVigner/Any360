@@ -1,0 +1,21 @@
+{
+ "machine": "Windows 11, NVIDIA GPU, game on 8 cores (affinity 0xFF)",
+ "route": "recorded controller replay from boot into the first race; only launches that reach the race are counted",
+ "columns": [
+  {
+   "any360": "0.1.728 (00e03d25)",
+   "date": "2026-12-13",
+   "resolution": "2560x1344 (2x)",
+   "launches": 7,
+   "fps": 23.6,
+   "median_fps": 26.0,
+   "p10": 18.2,
+   "p1": 11.1,
+   "cpu_pct": 303,
+   "gpu_pct": 80,
+   "memory_gb": 7.1,
+   "raw": "docs/perf/2026-12-13-bench-0.1.728/README.md",
+   "note": "uncapped; 7 of 12 launches reached the race (the input replay falls out of step with uncapped menus)"
+  }
+ ]
+}
