@@ -52,3 +52,32 @@ The steady cost is the 544-byte system-constants compare on every draw and the f
 write-combined ring. A >=100x path has to stop rebuilding/comparing the system constants per draw (dirty flags
 from the state that feeds them, so that unchanged draws do no work) and to write the float constants straight
 from the register run into the ring. The floor is the bytes that change: ~80 B into WC memory a draw (~2-3 ns).
+
+## Ceiling of the next step (2026-12-13, base 0cedb024 with rdtsc timers; not landed: freeze of 2026-12-14)
+
+Per draw, timer pair overhead ("empty") included in each figure; hits/misses per constant buffer
+(0 system, 1 VS floats, 2 PS floats, 3 bool/loop, 4 fetch):
+
+| scene | draws | system build + put | VS floats | PS floats | empty pair | system hits | VS / PS float hits |
+|---|---:|---:|---:|---:|---:|---:|---|
+| city | 14.8 M | 158.3 | 99.5 | 89.9 | 30.3 | 99.8% | 0% / 0.04% |
+| gpu | 15.2 M | 195.5 | 129.6 | 97.8 | 31.2 | 99.6% | 0.04% / 1.4% |
+| exports | 15.5 M | 225.6 | 123.9 | 127.6 | 35.9 | 95.2% | 0% / 0.04% |
+| interior replay | 0.2 M | 285.3 | 232.2 | 153.4 | 32.6 | - | - |
+
+Reading:
+- The system constants (544 B) are built and compared on every draw, and the bytes are the same 95-99.8% of the
+  time: ~127-255 ticks a draw net of the timer, ~0.06-0.13 ms a frame on the bench scenes. That is the row's main
+  remaining cost. Write tracking can't serve it (most inputs are not registers); it needs a key of every input
+  (VTE, viewport, point size/minmax, VTX_CNTL, SC mode, RB_COLORCONTROL, alpha ref, surface info, the user clip
+  planes, color infos and bound targets, topology/primitive class, as-views, sample factors, width/pass height,
+  viewport extent, window offset, scissor size, and the used textures' fetch constants for
+  textures_whole_target), with the build moved into a pure function, a randomized ctest (hit == fresh build for
+  each input changed alone) and a verify mode over the replays and bench scenes. Not a small change: left for
+  after the freeze.
+- The float constants miss on nearly every draw in every scene (they are per-object), so their compare against the
+  last block never pays; writing them packed straight into the ring would drop the compare and the scratch swap
+  (~30-60 ticks a draw), not the write itself.
+- Floor: the bytes that change a draw must reach the write-combined ring: the VS + PS floats (64 + 16 B on city)
+  and the system constants on the 0.2-5% of draws that change them, ~2-3 ns a draw. The row is not at it; the
+  path above is the way there. Row 6 stays open.
