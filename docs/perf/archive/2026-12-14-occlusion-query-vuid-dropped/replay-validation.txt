@@ -1,0 +1,16 @@
+== NVIDIA exit 0, VUID lines 37
+3 x (Warning - This VUID has now been reported 10 times, which is the duplicate_message_limit value, this will be the last time reporting it).
+10 x Validation Error: [ VUID-VkClearDepthStencilValue-depth-00022 
+10 x The Vulkan spec states: Unless the VK_EXT_depth_range_unrestricted extension is enabled depth must be between 0.0 and 1.0, inclusive (https://docs.vulkan.org/spec/latest/chapters/clears.html#VUID-VkClearDepthStencilValue-depth-00022)
+7 x Validation Error: [ VUID-vkCmdBeginQuery-None-00807 
+7 x The Vulkan spec states: All queries used by the command must be unavailable (https://docs.vulkan.org/spec/latest/chapters/queries.html#VUID-vkCmdBeginQuery-None-00807)
+(Warning - This VUID has now been reported 10 times, which is the duplicate_message_limit value, this will be the last time reporting it).
+Validation Error: [ VUID-VkClearDepthStencilValue-depth-00022 ] | MessageID = 0xf1132ba6
+== Radeon exit 0, VUID lines 37
+3 x (Warning - This VUID has now been reported 10 times, which is the duplicate_message_limit value, this will be the last time reporting it).
+10 x Validation Error: [ VUID-VkClearDepthStencilValue-depth-00022 
+10 x The Vulkan spec states: Unless the VK_EXT_depth_range_unrestricted extension is enabled depth must be between 0.0 and 1.0, inclusive (https://docs.vulkan.org/spec/latest/chapters/clears.html#VUID-VkClearDepthStencilValue-depth-00022)
+7 x Validation Error: [ VUID-vkCmdBeginQuery-None-00807 
+7 x The Vulkan spec states: All queries used by the command must be unavailable (https://docs.vulkan.org/spec/latest/chapters/queries.html#VUID-vkCmdBeginQuery-None-00807)
+(Warning - This VUID has now been reported 10 times, which is the duplicate_message_limit value, this will be the last time reporting it).
+Validation Error: [ VUID-VkClearDepthStencilValue-depth-00022 ] | MessageID = 0xf1132ba6
