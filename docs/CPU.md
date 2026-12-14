@@ -16,13 +16,13 @@ memory), with ReXGlue's recompilation kept only as the oracle its output is comp
 Whole functions are what a title can run translated, so the share that counts is theirs: a function is translated
 only when all its instructions are covered and every function it calls is translated too.
 
-| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) | extents 2 (2026-12-02) | open tables (2026-12-03) | vmx128-3 (2026-12-04) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) | 50,874 (94.5%) | 51,909 (96.4%) | 52,199 (97.0%) |
-| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% | 82.2% | 88.9% | 91.0% |
-| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) | 36,102 (87.6%) | 38,923 (94.4%) | 40,211 (97.6%) |
-| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% | 75.2% | 84.4% | 93.9% |
-| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 | 327 | 327 | 341 |
+| | slice 1 (2026-11-26) | slice 2 (2026-11-27) | runtime hooks (2026-11-27) | bctr (2026-11-27) | scalar rest (2026-11-28) | vmx128-1 (2026-11-28) | `mffs` / `mtfsf`, cycles (2026-12-01) | vmx128-2 (2026-12-01) | extents (2026-12-01) | extents 2 (2026-12-02) | open tables (2026-12-03) | vmx128-3 (2026-12-04) | vmx128-4 (2026-12-13) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mirror's Edge functions | 6,514 of 53,832 (12.1%) | 15,644 (29.1%) | 16,272 (30.2%) | 17,321 (32.2%) | 30,907 (57.4%) | 31,436 (58.4%) | 31,457 (58.4%) | 31,519 (58.6%) | 50,787 (94.3%) | 50,874 (94.5%) | 51,909 (96.4%) | 52,199 (97.0%) | 53,821 (100.0%) |
+| Mirror's Edge instructions in them | 2.4% | 13.9% | 14.7% | 15.3% | 32.6% | 33.0% | 33.1% | 33.3% | 81.9% | 82.2% | 88.9% | 91.0% | 99.97% |
+| Crackdown functions | 4,631 of 41,219 (11.2%) | 11,567 (28.1%) | 12,156 (29.5%) | 13,138 (31.9%) | 14,832 (36.0%) | 16,257 (39.4%) | 16,265 (39.5%) | 16,489 (40.0%) | 29,557 (71.7%) | 36,102 (87.6%) | 38,923 (94.4%) | 40,211 (97.6%) | 41,203 (100.0%) |
+| Crackdown instructions in them | 1.3% | 10.6% | 11.4% | 12.3% | 17.4% | 21.4% | 21.4% | 22.3% | 54.5% | 75.2% | 84.4% | 93.9% | 99.95% |
+| mnemonics covered (of the 352 the titles use) | 52 | 120 | 125 | 128 | 243 | 295 | 297 | 327 | 327 | 327 | 327 | 341 | +38 vector (127 of the 139 vector ones) |
 | their static occurrences in the titles | 86.7% | 96.9% | 97.0% | 97.0% | 97.6% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% | 99.9% |
 
 The extents column is the function bounds found from the code (below, "Beside the instructions"), on top of everything
@@ -51,6 +51,8 @@ it, `vupkd3d128`, `vslw128`, the compares ..., goes with vmx128-2). vmx128-2 add
 `vcfpuxws128` and `vpkd3d128`: 89 of the 138, 97.7%. Its column is counted on main a419690f, on top of the open tables column; on main 005f6ee (setjmp / longjmp and the
 reservation sections in, open tables out) the batch took Mirror's Edge from 51,756 (96.1%) to 52,045 (96.7%) and
 Crackdown from 38,808 (94.2%) to 40,091 (97.3%).
+
+vmx128-4 (2026-12-13) adds 38 vector mnemonics (127 of the 139 vector mnemonics the titles use; the 12 left are in no function the strict count misses) and ends a function at a `b` to an import thunk (a tail call), which freed 387 Crackdown functions: Mirror's Edge 100.0% and Crackdown 100.0% of whole functions (strict; 11 and 16 left: setjmp / longjmp, short jump tables, a block falling off its end). See [perf/archive/2026-12-13-cpu-vmx128-4](perf/archive/2026-12-13-cpu-vmx128-4/) (NOTES.md).
 
 ## Instructions covered
 
