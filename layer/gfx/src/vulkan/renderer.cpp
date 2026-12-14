@@ -1583,8 +1583,12 @@ void VulkanRenderer::FreeSpareSamples(bool all) {
   }
 }
 
-void VulkanRenderer::DropSamples(Surface& s, int32_t top, int32_t bottom, bool whole_rows) {
+void VulkanRenderer::DropSamples(Surface& s, int32_t top, int32_t bottom, bool whole_rows, std::source_location site) {
   if (s.views.image) {
+    if (std::getenv("ANY360_LOG_VIEW_COPIES")) {  // DIAG msaa2x, not to land
+      std::fprintf(stderr, "viewstale drop %s surf=%ux%u rows=%d-%d whole=%d site=%u\n", s.key.depth ? "depth" : "colour",
+                   s.image.width, s.image.height, top, bottom, int(whole_rows), unsigned(site.line()));
+    }
     // The rows are about to be written outside the layers, and loaded into them again before the next pass draws
     // them. Rows the write replaces whole need nothing from the layers. What the layers hold newer goes into the rows
     // first when the rows newer in the rows (those written, with any stale already) would reach it: the two sides
@@ -1671,8 +1675,13 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
                  s.key.depth ? "depth" : "colour", int(s.image.format), s.image.width, s.image.height, left, right, top,
                  bottom, site_line);
   }
-  static const bool skip_copies = std::getenv("ANY360_SKIP_VIEW_COPIES") != nullptr;  // DIAG: their true GPU cost
-  if (skip_copies) return;
+  // DIAG: their true GPU cost. all, depth, colour, loads, backs.
+  static const std::string skip_copies = std::getenv("ANY360_SKIP_VIEW_COPIES") ? std::getenv("ANY360_SKIP_VIEW_COPIES") : "";
+  if (skip_copies == "1" || skip_copies == "all" || (skip_copies == "depth" && s.key.depth) ||
+      (skip_copies == "colour" && !s.key.depth) || (skip_copies == "loads" && into_views) ||
+      (skip_copies == "backs" && !into_views)) {
+    return;
+  }
   const Functions& f = device_.fn();
   const VkImageAspectFlags aspect =
       s.key.depth ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_COLOR_BIT;

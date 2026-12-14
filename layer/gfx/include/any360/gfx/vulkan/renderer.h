@@ -45,6 +45,8 @@
 #include <atomic>
 #include <cstdint>
 #include <cstring>
+#include <cstdio>   // DIAG msaa2x
+#include <cstdlib>  // DIAG msaa2x
 #include <map>
 #include <set>
 #include <source_location>
@@ -506,7 +508,8 @@ class VulkanRenderer : public gfx::Renderer {
   // of it lost; the next surface of its size and format needing samples takes it, else freed after 2 s).
   // top, bottom: the host rows about to be written in its image (a surface drawn as views loads them again).
   // `whole_rows`: the write that follows covers rows top to bottom across the surface's width.
-  void DropSamples(Surface& surface, int32_t top = 0, int32_t bottom = INT32_MAX, bool whole_rows = false);
+  void DropSamples(Surface& surface, int32_t top = 0, int32_t bottom = INT32_MAX, bool whole_rows = false,
+                   std::source_location site = std::source_location::current());
   // A surface's multisampled image (not yet drawn into).
   bool CreateSamples(Surface& surface);
   // A surface drawn back at one sample given its samples again, when a clear over `area` is about to cover all it
@@ -594,6 +597,10 @@ class VulkanRenderer : public gfx::Renderer {
     int32_t* w = surface->written;
     w[0] = std::min(w[0], left), w[1] = std::min(w[1], top), w[2] = std::max(w[2], right), w[3] = std::max(w[3], bottom);
     if (writes && surface->views.image && !surface->use_views) {  // its rows drawn, not its layers
+      if (std::getenv("ANY360_LOG_VIEW_COPIES")) {  // DIAG msaa2x, not to land
+        std::fprintf(stderr, "viewstale draw-as-rows %s surf=%ux%u rows=%d-%d\n", surface->key.depth ? "depth" : "colour",
+                     surface->image.width, surface->image.height, top, bottom);
+      }
       surface->StaleRows(top, bottom);
     }
     if (!surface->ms.image && !surface->use_views) return;
