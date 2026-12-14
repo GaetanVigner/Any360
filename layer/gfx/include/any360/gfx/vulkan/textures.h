@@ -239,7 +239,7 @@ class TextureCache {
     uint32_t width = 0, height = 0;
   };
   static constexpr size_t kFusedTargets = 4;
-  void FusedDepthTargets(uint32_t base, uint32_t pitch, std::vector<FusedTarget>& targets);
+  void FusedDepthTargets(uint32_t base, uint32_t pitch, VkImage image, std::vector<FusedTarget>& targets);
   // After the resolve at `base` was stored into its FusedDepthTargets: the generation SetGpuSource gave it, and the
   // rectangle it covered in its source (all of the source: the texture holds it whatever it held before).
   void FusedDepthWritten(uint32_t base, uint64_t generation, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
@@ -417,7 +417,7 @@ class TextureCache {
     VkImage image = VK_NULL_HANDLE;
   };
   std::map<uint32_t, std::vector<Fused>> fused_;
-  bool FusedDepthTarget(uint32_t base, uint32_t pitch, Fused& entry, FusedTarget& target);
+  bool FusedDepthTarget(uint32_t base, uint32_t pitch, VkImage image, Fused& entry, FusedTarget& target);
   void FusedWritten(Fused& entry, Texture& texture, uint32_t base, uint64_t generation, int32_t x0, int32_t y0,
                     uint32_t width, uint32_t height, uint32_t source_width, uint32_t source_height);
   uint32_t fused_skips_ = 0;

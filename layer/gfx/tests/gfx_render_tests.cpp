@@ -3493,7 +3493,23 @@ int main(int argc, char** argv) {
                     tc.gpu_copies() - before_copies - skips);
         CHECK(swapped_wrong == 0 && lower_wrong == 0);
         if (!std::getenv("ANY360_NO_FUSED_DEPTH")) CHECK(swapped_skips == 1 && skips == 2);
-        bands_again({{2, resolved}, {1, resolved + 32 * kSize * 4}});  // back to 0.25 above, 0.75 below
+        // After a CPU write over both bands (main's checks above: the texture reads memory) no resolve stores into the
+        // texture (FusedDepthTarget: "texture from memory"): resolved again, it is copied (none skipped); once more,
+        // stored by the resolves and skipped.
+        cpu_write(resolved, resolved + 2 * band_bytes);
+        sample_bands(0x3804, 0x3804);
+        const uint32_t cpu_skips = tc.fused_skips(), cpu_copies = tc.gpu_copies();
+        bands_again({{2, resolved}, {1, resolved + band_bytes}});  // 0.25 above, 0.75 below
+        const uint32_t after_cpu_wrong = sample_bands(0x3400, 0x3A00);
+        const bool copied_after_cpu = tc.gpu_copies() > cpu_copies && tc.fused_skips() == cpu_skips;
+        bands_again({{1, resolved}, {2, resolved + band_bytes}});  // 0.75 above, 0.25 below
+        const uint32_t again_wrong = sample_bands(0x3A00, 0x3400);
+        std::printf("gfx_render_tests: fused depth after a CPU write over both bands: %u + %u of %u pixels wrong, copied "
+                    "first %s, then %u skipped\n", after_cpu_wrong, again_wrong, kSize * kSize,
+                    copied_after_cpu ? "yes" : "no", tc.fused_skips() - cpu_skips);
+        CHECK(after_cpu_wrong == 0 && again_wrong == 0 && copied_after_cpu);
+        if (!std::getenv("ANY360_NO_FUSED_DEPTH")) CHECK(tc.fused_skips() - cpu_skips == 1);
+        bands_again({{2, resolved}, {1, resolved + band_bytes}});  // back to 0.25 above, 0.75 below (slice 0 below)
       }
       // A stacked depth texture whose two slices are each resolved in two bands (Split/Second's 2x MSAA depth: each
       // sample to a slice, in three predicated tiles): slice 0 the bands above, slice 1 (a slice further: 16 KB) 0.75

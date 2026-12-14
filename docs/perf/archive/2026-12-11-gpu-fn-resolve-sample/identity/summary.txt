@@ -1,0 +1,13 @@
+city: 21 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 79
+drive: 1 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
+homer: 21 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
+interior: 70 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 275
+ref_black: 2 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
+ref_debris: 2 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
+ref_lamp: 2 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
+ref_spawn3: 2 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
+ss_mainmenu: 10 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 9
+ss_menu: 32 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
+ss_race: 5 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 7
+street: 2 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
+t1: 3 presented frames, 0 differ (copy vs fused, byte-identical PNGs), depth copies skipped 0
