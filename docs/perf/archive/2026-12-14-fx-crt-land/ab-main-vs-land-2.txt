@@ -1,0 +1,332 @@
+memcpy             1 ref    14.8 bef     4.6 aft     4.8   3.1x bnd    3.9 reach    3.9x
+memcpy             4 ref    17.3 bef     4.2 aft     4.6   3.8x bnd    3.9 reach    4.5x
+memcpy             8 ref    23.9 bef     4.3 aft     4.4   5.4x bnd    3.9 reach    6.2x
+memcpy            16 ref    30.7 bef     4.4 aft     4.4   7.0x bnd    4.0 reach    7.6x
+memcpy            32 ref    42.8 bef     4.5 aft     4.5   9.4x bnd    4.1 reach   10.4x
+memcpy            64 ref    68.7 bef     5.3 aft     5.5  12.5x bnd    5.2 reach   13.3x
+memcpy           128 ref   120.7 bef     7.1 aft     7.1  16.9x bnd    5.8 reach   20.8x
+memcpy           256 ref   194.3 bef     9.1 aft     9.4  20.6x bnd    7.8 reach   24.8x
+memcpy          1024 ref   585.8 bef    19.0 aft    18.2  32.2x bnd   16.1 reach   36.5x
+memcpy          4096 ref  2266.1 bef    53.8 aft    53.2  42.6x bnd   52.9 reach   42.9x
+memcpy         16384 ref  8909.0 bef   359.2 aft   358.8  24.8x bnd  327.4 reach   27.2x
+memcpy         65536 ref 33893.6 bef  1305.2 aft  1272.4  26.6x bnd 1195.7 reach   28.4x
+memcpy         262144 ref 140461.2 bef  5038.1 aft  4933.9  28.5x bnd 4670.6 reach   30.1x
+memcpy         1048576 ref 562509.7 bef 20076.0 aft 20177.6  27.9x bnd 18258.1 reach   30.8x
+memcpy (plain      1 ref     5.3 bef     4.0 aft     3.8   1.4x bnd    3.8 reach    1.4x
+memcpy (plain      4 ref     8.3 bef     3.7 aft     3.6   2.3x bnd    3.9 reach    2.2x
+memcpy (plain      8 ref    10.9 bef     3.7 aft     3.7   3.0x bnd    3.9 reach    2.9x
+memcpy (plain     16 ref    14.8 bef     3.8 aft     3.7   4.0x bnd    3.9 reach    3.8x
+memcpy (plain     32 ref    22.0 bef     3.8 aft     3.9   5.7x bnd    4.2 reach    5.3x
+memcpy (plain     64 ref    37.5 bef     4.8 aft     4.7   7.9x bnd    4.8 reach    7.8x
+memcpy (plain    128 ref    67.5 bef     6.4 aft     6.5  10.4x bnd    5.6 reach   12.1x
+memcpy (plain    256 ref   128.0 bef     9.1 aft     8.6  14.9x bnd    7.4 reach   17.2x
+memcpy (plain   1024 ref   476.9 bef    16.6 aft    17.1  27.9x bnd   16.0 reach   29.8x
+memcpy (plain   4096 ref  1895.0 bef    55.3 aft    55.4  34.2x bnd   54.7 reach   34.6x
+memcpy (plain  16384 ref  7568.2 bef   362.3 aft   363.7  20.8x bnd  334.5 reach   22.6x
+memcpy (plain  65536 ref 29708.1 bef  1290.3 aft  1349.4  22.0x bnd 1177.5 reach   25.2x
+memcpy (plain  262144 ref 120329.0 bef  4965.0 aft  5049.5  23.8x bnd 4622.1 reach   26.0x
+memcpy (plain  1048576 ref 483868.3 bef 19808.2 aft 20194.5  24.0x bnd 18300.4 reach   26.4x
+memmove (desti     1 ref    12.6 bef     4.3 aft     4.2   3.0x bnd    3.4 reach    3.6x
+memmove (desti     4 ref    13.4 bef     4.1 aft     4.5   3.0x bnd    4.2 reach    3.2x
+memmove (desti     8 ref    14.8 bef     4.2 aft     4.1   3.6x bnd    3.4 reach    4.3x
+memmove (desti    16 ref    16.7 bef     4.1 aft     4.4   3.8x bnd    3.8 reach    4.4x
+memmove (desti    32 ref    21.4 bef     4.2 aft     4.2   5.0x bnd    4.0 reach    5.4x
+memmove (desti    64 ref    33.9 bef     4.7 aft     4.9   6.9x bnd    5.3 reach    6.4x
+memmove (desti   128 ref    55.7 bef     6.9 aft     6.5   8.6x bnd    5.3 reach   10.5x
+memmove (desti   256 ref    83.9 bef     9.5 aft     9.5   8.8x bnd    8.3 reach   10.1x
+memmove (desti  1024 ref   289.3 bef    18.3 aft    19.1  15.2x bnd   19.6 reach   14.8x
+memmove (desti  4096 ref  1091.6 bef    83.1 aft    78.9  13.8x bnd   78.9 reach   13.8x
+memmove (desti 16384 ref  4232.9 bef   291.1 aft   285.6  14.8x bnd  288.9 reach   14.7x
+memmove (desti 65536 ref 16877.7 bef   990.3 aft   953.6  17.7x bnd  946.5 reach   17.8x
+memmove (desti 262144 ref 68063.2 bef  3746.1 aft  3658.4  18.6x bnd 4036.9 reach   16.9x
+memmove (desti 1048576 ref 274970.8 bef 14591.2 aft 14866.6  18.5x bnd 13783.7 reach   19.9x
+memcpy_s           1 ref    16.9 bef     nan aft     4.6   3.6x bnd    3.8 reach    4.4x
+memcpy_s           4 ref    22.7 bef     nan aft     4.4   5.2x bnd    3.9 reach    5.9x
+memcpy_s           8 ref    29.9 bef     nan aft     4.4   6.8x bnd    3.9 reach    7.8x
+memcpy_s          16 ref    37.2 bef     nan aft     4.2   8.9x bnd    4.0 reach    9.3x
+memcpy_s          32 ref    48.8 bef     nan aft     4.5  10.9x bnd    4.2 reach   11.7x
+memcpy_s          64 ref    74.0 bef     nan aft     5.0  14.9x bnd    5.4 reach   13.7x
+memcpy_s         128 ref   126.4 bef     nan aft     7.0  18.0x bnd    5.8 reach   21.7x
+memcpy_s         256 ref   199.4 bef     nan aft     9.0  22.2x bnd    7.8 reach   25.5x
+memcpy_s        1024 ref   591.5 bef     nan aft    18.4  32.1x bnd   16.2 reach   36.6x
+memcpy_s        4096 ref  2287.1 bef     nan aft    58.7  39.0x bnd   52.9 reach   43.3x
+memcpy_s       16384 ref  8704.9 bef     nan aft   360.2  24.2x bnd  347.9 reach   25.0x
+memcpy_s       65536 ref 34207.2 bef     nan aft  1306.0  26.2x bnd 1208.2 reach   28.3x
+memcpy_s       262144 ref 139447.7 bef     nan aft  5053.0  27.6x bnd 4652.4 reach   30.0x
+memcpy_s       1048576 ref 574803.7 bef     nan aft 20025.9  28.7x bnd 18476.0 reach   31.1x
+memmove_s (des     1 ref    16.6 bef     nan aft     4.2   4.0x bnd    3.4 reach    4.9x
+memmove_s (des     4 ref    17.0 bef     nan aft     4.0   4.2x bnd    3.4 reach    5.0x
+memmove_s (des     8 ref    18.5 bef     nan aft     3.7   5.0x bnd    4.3 reach    4.3x
+memmove_s (des    16 ref    20.9 bef     nan aft     3.9   5.3x bnd    3.8 reach    5.5x
+memmove_s (des    32 ref    26.7 bef     nan aft     4.1   6.5x bnd    4.0 reach    6.8x
+memmove_s (des    64 ref    38.4 bef     nan aft     4.8   8.0x bnd    6.9 reach    5.6x
+memmove_s (des   128 ref    53.7 bef     nan aft     6.2   8.6x bnd    5.3 reach   10.1x
+memmove_s (des   256 ref    86.9 bef     nan aft     9.5   9.2x bnd    8.3 reach   10.4x
+memmove_s (des  1024 ref   296.4 bef     nan aft    21.6  13.7x bnd   19.6 reach   15.1x
+memmove_s (des  4096 ref  1115.6 bef     nan aft    79.2  14.1x bnd   79.9 reach   14.0x
+memmove_s (des 16384 ref  4367.9 bef     nan aft   310.9  14.1x bnd  385.0 reach   11.3x
+memmove_s (des 65536 ref 16877.9 bef     nan aft  1013.9  16.6x bnd  973.8 reach   17.3x
+memmove_s (des 262144 ref 68210.7 bef     nan aft  3887.1  17.6x bnd 3681.7 reach   18.5x
+memmove_s (des 1048576 ref 274421.2 bef     nan aft 14374.7  19.1x bnd 13822.1 reach   19.9x
+memset             1 ref     5.4 bef     2.5 aft     2.5   2.2x bnd    3.9 reach    1.4x
+memset             4 ref     7.2 bef     2.4 aft     2.4   3.0x bnd    3.9 reach    1.9x
+memset             8 ref     8.2 bef     2.4 aft     2.4   3.5x bnd    3.9 reach    2.1x
+memset            16 ref     9.2 bef     2.3 aft     2.3   4.0x bnd    4.3 reach    2.1x
+memset            32 ref    11.1 bef     2.4 aft     2.4   4.7x bnd    3.9 reach    2.8x
+memset            64 ref    15.3 bef     2.8 aft     2.8   5.5x bnd    5.2 reach    2.9x
+memset           128 ref    22.7 bef     3.4 aft     3.6   6.3x bnd    5.8 reach    3.9x
+memset           256 ref    38.5 bef     5.9 aft     5.8   6.6x bnd    6.6 reach    5.8x
+memset          1024 ref   130.6 bef    10.7 aft    10.4  12.5x bnd   10.8 reach   12.1x
+memset          4096 ref   497.0 bef    28.5 aft    29.7  16.7x bnd   30.4 reach   16.4x
+memset         16384 ref  1985.6 bef   191.9 aft   194.7  10.2x bnd  192.9 reach   10.3x
+memset         65536 ref  7903.5 bef   585.1 aft   595.0  13.3x bnd  584.9 reach   13.5x
+memset         262144 ref 31469.3 bef  2235.6 aft  2296.5  13.7x bnd 2143.1 reach   14.7x
+memset         1048576 ref 126104.0 bef  8963.3 aft  8548.3  14.8x bnd 8245.2 reach   15.3x
+XMemCpy           16 ref    43.0 bef     3.2 aft     3.2  13.3x bnd    4.0 reach   10.8x
+XMemCpy           32 ref    51.7 bef     3.3 aft     3.4  15.2x bnd    4.7 reach   11.0x
+XMemCpy           64 ref    59.2 bef     4.8 aft     4.6  12.8x bnd    4.8 reach   12.3x
+XMemCpy          128 ref    80.5 bef     5.5 aft     5.6  14.5x bnd    5.4 reach   15.0x
+XMemCpy          256 ref   113.9 bef     6.9 aft     7.2  15.8x bnd    7.1 reach   16.0x
+XMemCpy         1024 ref   293.4 bef    14.6 aft    14.7  19.9x bnd   16.0 reach   18.4x
+XMemCpy         1440 ref   392.3 bef    20.0 aft    20.4  19.3x bnd   21.7 reach   18.1x
+XMemCpy         4096 ref  1005.2 bef    51.3 aft    51.8  19.4x bnd   53.1 reach   18.9x
+XMemCpy        16384 ref  3980.5 bef   364.3 aft   363.9  10.9x bnd  344.9 reach   11.5x
+XMemCpy        65536 ref 15648.5 bef  1282.6 aft  1292.6  12.1x bnd 1236.7 reach   12.7x
+XMemCpy        262144 ref 62274.9 bef  4970.5 aft  5135.0  12.1x bnd 4794.4 reach   13.0x
+XMemCpy        1048576 ref 248644.5 bef 20034.9 aft 20368.5  12.2x bnd 18369.2 reach   13.5x
+XMemSet            1 ref     9.3 bef     3.0 aft     3.1   3.0x bnd    3.9 reach    2.4x
+XMemSet            3 ref    10.5 bef     3.1 aft     3.0   3.5x bnd    3.9 reach    2.7x
+XMemSet            8 ref    13.2 bef     3.0 aft     3.0   4.4x bnd    4.0 reach    3.3x
+XMemSet           16 ref    31.7 bef     3.1 aft     3.1  10.3x bnd    3.9 reach    8.1x
+XMemSet           64 ref    39.1 bef     4.6 aft     4.6   8.4x bnd    5.3 reach    7.4x
+XMemSet          128 ref    47.2 bef     5.1 aft     5.1   9.2x bnd    5.9 reach    8.0x
+XMemSet          256 ref    60.1 bef     5.4 aft     5.8  10.3x bnd    6.7 reach    9.0x
+XMemSet         1024 ref   127.9 bef     9.8 aft    10.1  12.7x bnd   10.6 reach   12.1x
+XMemSet         1440 ref   165.2 bef    11.8 aft    11.6  14.3x bnd   12.1 reach   13.7x
+XMemSet         4096 ref   403.7 bef    28.7 aft    28.9  14.0x bnd   29.4 reach   13.8x
+XMemSet        16384 ref  1550.5 bef   196.6 aft   196.1   7.9x bnd  194.4 reach    8.0x
+XMemSet        65536 ref  5963.9 bef   592.6 aft   586.9  10.2x bnd  588.5 reach   10.1x
+XMemSet        262144 ref 23697.3 bef  2153.1 aft  2146.8  11.0x bnd 2119.2 reach   11.2x
+XMemSet        1048576 ref 95046.8 bef  8331.5 aft  8308.2  11.4x bnd 8228.6 reach   11.6x
+wcscmp             0 ref     4.0 bef     2.2 aft     2.2   1.8x bnd    4.0 reach    1.0x
+wcscmp             1 ref     6.0 bef     2.5 aft     2.7   2.2x bnd    3.9 reach    1.5x
+wcscmp             4 ref    11.4 bef     3.5 aft     3.5   3.3x bnd    4.5 reach    2.5x
+wcscmp             7 ref    17.4 bef     4.8 aft     4.8   3.6x bnd    3.9 reach    4.5x
+wcscmp             8 ref    19.1 bef     9.4 aft     9.2   2.1x bnd    3.8 reach    5.1x
+wcscmp            15 ref    32.0 bef     9.5 aft     9.5   3.4x bnd    4.2 reach    7.7x
+wcscmp            16 ref    35.0 bef     9.9 aft     9.8   3.6x bnd    4.2 reach    8.3x
+wcscmp            31 ref    62.9 bef    10.8 aft    10.4   6.0x bnd    4.2 reach   14.8x
+wcscmp            33 ref    66.9 bef    10.3 aft    10.5   6.4x bnd    4.5 reach   14.9x
+wcscmp            64 ref   130.6 bef    13.7 aft    14.0   9.3x bnd    5.0 reach   26.3x
+wcscmp           128 ref   252.0 bef    17.3 aft    16.3  15.4x bnd    5.9 reach   42.6x
+wcscmp           256 ref   487.6 bef    24.3 aft    24.3  20.1x bnd    8.9 reach   55.0x
+wcscmp           512 ref   983.0 bef    44.5 aft    47.2  20.8x bnd   15.1 reach   65.1x
+wcscmp          1024 ref  1952.2 bef    74.5 aft    76.8  25.4x bnd   26.4 reach   74.0x
+wcscmp          2048 ref  3896.6 bef   134.2 aft   134.8  28.9x bnd   50.4 reach   77.3x
+_wcsicmp           0 ref     9.1 bef     nan aft     4.1   2.2x bnd    4.1 reach    2.2x
+_wcsicmp           1 ref    11.3 bef     nan aft     4.5   2.5x bnd    3.9 reach    2.9x
+_wcsicmp           4 ref    23.3 bef     nan aft     7.2   3.2x bnd    4.5 reach    5.2x
+_wcsicmp           7 ref    37.6 bef     nan aft     9.4   4.0x bnd    3.9 reach    9.6x
+_wcsicmp           8 ref    40.8 bef     nan aft    14.9   2.7x bnd    4.1 reach   10.0x
+_wcsicmp          15 ref    70.9 bef     nan aft    14.9   4.8x bnd    4.1 reach   17.1x
+_wcsicmp          16 ref    74.2 bef     nan aft    16.1   4.6x bnd    4.2 reach   17.5x
+_wcsicmp          31 ref   139.7 bef     nan aft    17.6   8.0x bnd    4.4 reach   31.7x
+_wcsicmp          33 ref   148.6 bef     nan aft    18.4   8.1x bnd    4.5 reach   32.7x
+_wcsicmp          64 ref   279.1 bef     nan aft    23.4  11.9x bnd    5.0 reach   56.2x
+_wcsicmp         128 ref   551.8 bef     nan aft    33.3  16.6x bnd    6.0 reach   92.1x
+_wcsicmp         256 ref  1086.2 bef     nan aft    51.8  21.0x bnd    9.0 reach  120.6x
+_wcsicmp         512 ref  2157.3 bef     nan aft    95.2  22.6x bnd   15.2 reach  142.2x
+_wcsicmp        1024 ref  4391.8 bef     nan aft   172.5  25.5x bnd   26.8 reach  163.9x
+_wcsicmp        2048 ref  8606.1 bef     nan aft   319.9  26.9x bnd   50.4 reach  170.7x
+_stricmp           0 ref     4.2 bef     2.5 aft     2.8   1.5x bnd    3.7 reach    1.1x
+_stricmp           1 ref     6.2 bef     2.7 aft     3.0   2.0x bnd    4.0 reach    1.5x
+_stricmp           4 ref    11.0 bef     3.6 aft     3.6   3.0x bnd    4.1 reach    2.7x
+_stricmp           7 ref    15.9 bef     4.5 aft     4.5   3.5x bnd    4.0 reach    4.0x
+_stricmp           8 ref    17.9 bef     4.9 aft     4.8   3.7x bnd    4.3 reach    4.2x
+_stricmp          15 ref    30.1 bef     6.4 aft     6.5   4.7x bnd    3.9 reach    7.8x
+_stricmp          16 ref    31.6 bef     6.9 aft     6.9   4.6x bnd    4.1 reach    7.8x
+_stricmp          31 ref    59.5 bef    11.2 aft    12.0   5.0x bnd    4.2 reach   14.3x
+_stricmp          33 ref    59.8 bef    16.2 aft    16.1   3.7x bnd    4.2 reach   14.3x
+_stricmp          64 ref   120.4 bef    18.0 aft    18.4   6.5x bnd    4.5 reach   26.8x
+_stricmp         128 ref   227.0 bef    21.8 aft    22.7  10.0x bnd    5.0 reach   45.4x
+_stricmp         256 ref   440.6 bef    29.5 aft    30.2  14.6x bnd    6.0 reach   73.0x
+_stricmp         512 ref   872.7 bef    44.8 aft    46.0  19.0x bnd    8.6 reach  101.1x
+_stricmp        1024 ref  1731.0 bef    78.8 aft    78.7  22.0x bnd   15.0 reach  115.5x
+_stricmp        2048 ref  3439.6 bef   133.3 aft   133.6  25.8x bnd   26.6 reach  129.2x
+wcslen             0 ref     3.0 bef     1.6 aft     2.0   1.4x bnd    3.8 reach    0.8x
+wcslen             1 ref     3.6 bef     1.9 aft     1.7   2.1x bnd    4.0 reach    0.9x
+wcslen             4 ref     6.1 bef     2.1 aft     2.2   2.8x bnd    4.0 reach    1.5x
+wcslen             7 ref     8.7 bef     2.5 aft     2.4   3.6x bnd    4.0 reach    2.2x
+wcslen             8 ref     9.4 bef     5.3 aft     5.4   1.7x bnd    4.3 reach    2.2x
+wcslen            15 ref    15.6 bef     5.3 aft     5.5   2.9x bnd    3.9 reach    4.0x
+wcslen            16 ref    16.5 bef     5.6 aft     5.8   2.9x bnd    4.1 reach    4.0x
+wcslen            31 ref    28.8 bef     6.0 aft     6.3   4.5x bnd    4.0 reach    7.1x
+wcslen            33 ref    30.2 bef     6.3 aft     6.5   4.6x bnd    4.3 reach    7.0x
+wcslen            64 ref    56.9 bef     8.2 aft     8.6   6.6x bnd    4.6 reach   12.4x
+wcslen           128 ref   118.0 bef    11.5 aft    12.1   9.7x bnd    5.2 reach   22.7x
+wcslen           256 ref   224.8 bef    17.6 aft    18.3  12.2x bnd    7.2 reach   31.5x
+wcslen           512 ref   438.5 bef    35.4 aft    35.9  12.2x bnd   10.7 reach   41.0x
+wcslen          1024 ref   864.0 bef    62.3 aft    62.8  13.8x bnd   17.8 reach   48.7x
+wcslen          2048 ref  1721.4 bef   115.7 aft   115.7  14.9x bnd   31.6 reach   54.5x
+strlen (loop o     0 ref     2.9 bef     3.1 aft     2.5   1.1x bnd    3.4 reach    0.8x
+strlen (loop o     1 ref     3.4 bef     2.7 aft     2.8   1.2x bnd    3.5 reach    1.0x
+strlen (loop o     4 ref     5.7 bef     3.4 aft     3.3   1.7x bnd    4.2 reach    1.4x
+strlen (loop o     7 ref     8.1 bef     4.0 aft     3.9   2.1x bnd    3.9 reach    2.1x
+strlen (loop o     8 ref     8.9 bef     4.0 aft     4.0   2.2x bnd    4.0 reach    2.2x
+strlen (loop o    15 ref    14.5 bef     4.4 aft     4.4   3.3x bnd    4.1 reach    3.5x
+strlen (loop o    16 ref    15.4 bef     4.5 aft     4.5   3.4x bnd    4.1 reach    3.7x
+strlen (loop o    31 ref    27.6 bef     4.5 aft     4.5   6.1x bnd    3.9 reach    7.0x
+strlen (loop o    33 ref    28.9 bef     4.9 aft     4.6   6.2x bnd    4.1 reach    7.0x
+strlen (loop o    64 ref    54.0 bef     4.9 aft     5.2  10.3x bnd    4.6 reach   11.7x
+strlen (loop o   128 ref   110.0 bef     6.4 aft     6.1  17.9x bnd    4.5 reach   24.6x
+strlen (loop o   256 ref   212.7 bef     9.5 aft     9.4  22.7x bnd    4.7 reach   45.7x
+strlen (loop o   512 ref   418.4 bef    16.1 aft    16.0  26.1x bnd    6.8 reach   61.6x
+strlen (loop o  1024 ref   829.8 bef    37.9 aft    30.2  27.5x bnd   10.7 reach   77.5x
+strlen (loop o  2048 ref  1645.3 bef    66.0 aft    65.9  25.0x bnd   17.6 reach   93.4x
+strcmp (loop o     0 ref     3.4 bef     3.3 aft     3.5   1.0x bnd    3.8 reach    0.9x
+strcmp (loop o     1 ref     5.0 bef     3.2 aft     3.4   1.5x bnd    4.0 reach    1.2x
+strcmp (loop o     4 ref     9.9 bef     3.1 aft     3.4   2.9x bnd    4.1 reach    2.4x
+strcmp (loop o     7 ref    14.6 bef     3.2 aft     3.4   4.3x bnd    4.1 reach    3.5x
+strcmp (loop o     8 ref    16.4 bef     3.4 aft     3.4   4.8x bnd    4.3 reach    3.8x
+strcmp (loop o    15 ref    28.2 bef     3.3 aft     3.6   7.9x bnd    3.9 reach    7.3x
+strcmp (loop o    16 ref    29.4 bef     3.6 aft     3.7   7.9x bnd    4.1 reach    7.2x
+strcmp (loop o    31 ref    56.0 bef     3.7 aft     3.7  15.2x bnd    4.4 reach   12.8x
+strcmp (loop o    33 ref    58.4 bef     7.0 aft     7.1   8.2x bnd    4.1 reach   14.3x
+strcmp (loop o    64 ref   112.5 bef     7.8 aft     7.7  14.6x bnd    4.3 reach   26.4x
+strcmp (loop o   128 ref   216.2 bef     9.8 aft    10.2  21.2x bnd    5.3 reach   41.0x
+strcmp (loop o   256 ref   422.0 bef    14.1 aft    14.8  28.5x bnd    6.1 reach   69.2x
+strcmp (loop o   512 ref   834.1 bef    22.1 aft    24.6  33.9x bnd    8.9 reach   93.5x
+strcmp (loop o  1024 ref  1660.3 bef    44.2 aft    46.5  35.7x bnd   15.3 reach  108.5x
+strcmp (loop o  2048 ref  3299.3 bef    69.0 aft    78.0  42.3x bnd   26.7 reach  123.6x
+strchr (not fo     0 ref     3.1 bef     2.5 aft     2.5   1.2x bnd    3.5 reach    0.9x
+strchr (not fo     1 ref     4.5 bef     2.4 aft     2.6   1.7x bnd    3.8 reach    1.2x
+strchr (not fo     4 ref     8.6 bef     2.4 aft     2.5   3.5x bnd    4.3 reach    2.0x
+strchr (not fo     7 ref    12.8 bef     2.4 aft     2.6   5.0x bnd    4.1 reach    3.1x
+strchr (not fo     8 ref    14.1 bef     2.4 aft     2.5   5.7x bnd    4.3 reach    3.3x
+strchr (not fo    15 ref    23.9 bef     2.5 aft     2.5   9.7x bnd    4.1 reach    5.8x
+strchr (not fo    16 ref    25.3 bef     2.7 aft     2.8   9.0x bnd    4.1 reach    6.1x
+strchr (not fo    31 ref    46.1 bef     2.6 aft     2.7  17.2x bnd    4.1 reach   11.3x
+strchr (not fo    33 ref    48.9 bef     5.1 aft     5.1   9.7x bnd    4.1 reach   11.8x
+strchr (not fo    64 ref    92.1 bef     5.9 aft     6.0  15.3x bnd    4.6 reach   19.9x
+strchr (not fo   128 ref   185.8 bef     8.6 aft     8.2  22.7x bnd    4.6 reach   40.2x
+strchr (not fo   256 ref   364.5 bef    12.4 aft    12.5  29.2x bnd    5.1 reach   71.5x
+strchr (not fo   512 ref   722.4 bef    23.0 aft    22.7  31.8x bnd    6.6 reach  109.9x
+strchr (not fo  1024 ref  1438.6 bef    50.8 aft    51.6  27.9x bnd   10.4 reach  137.7x
+strchr (not fo  2048 ref  2857.9 bef    90.6 aft    92.5  30.9x bnd   17.6 reach  162.2x
+strrchr (not f     0 ref     4.4 bef     2.3 aft     2.5   1.8x bnd    3.5 reach    1.2x
+strrchr (not f     1 ref     5.4 bef     2.4 aft     2.2   2.4x bnd    3.8 reach    1.4x
+strrchr (not f     4 ref     9.0 bef     2.4 aft     2.2   4.0x bnd    4.2 reach    2.1x
+strrchr (not f     7 ref    12.7 bef     2.4 aft     2.2   5.7x bnd    3.8 reach    3.3x
+strrchr (not f     8 ref    13.8 bef     2.4 aft     2.2   6.4x bnd    4.0 reach    3.4x
+strrchr (not f    15 ref    22.1 bef     2.4 aft     2.3   9.6x bnd    4.1 reach    5.4x
+strrchr (not f    16 ref    24.6 bef     2.8 aft     2.8   8.7x bnd    4.3 reach    5.7x
+strrchr (not f    31 ref    42.5 bef     2.9 aft     2.8  15.3x bnd    4.1 reach   10.4x
+strrchr (not f    33 ref    44.4 bef     6.7 aft     6.9   6.4x bnd    4.3 reach   10.3x
+strrchr (not f    64 ref    87.2 bef     8.0 aft     8.2  10.7x bnd    4.2 reach   20.6x
+strrchr (not f   128 ref   164.5 bef    11.6 aft    11.4  14.4x bnd    4.4 reach   37.4x
+strrchr (not f   256 ref   319.2 bef    18.9 aft    18.9  16.9x bnd    5.3 reach   60.6x
+strrchr (not f   512 ref   628.6 bef    33.2 aft    32.9  19.1x bnd    6.8 reach   93.0x
+strrchr (not f  1024 ref  1246.3 bef    61.5 aft    65.1  19.1x bnd   10.2 reach  122.4x
+strrchr (not f  2048 ref  2482.0 bef   118.1 aft   121.9  20.4x bnd   17.8 reach  139.8x
+strncmp (equal     0 ref     5.5 bef     3.0 aft     3.0   1.9x bnd    3.8 reach    1.4x
+strncmp (equal     1 ref     7.2 bef     3.2 aft     3.4   2.1x bnd    4.0 reach    1.8x
+strncmp (equal     4 ref    12.6 bef     4.6 aft     4.5   2.8x bnd    4.1 reach    3.1x
+strncmp (equal     7 ref    18.1 bef     5.8 aft     5.7   3.2x bnd    4.0 reach    4.6x
+strncmp (equal     8 ref    20.6 bef     6.1 aft     6.0   3.4x bnd    4.3 reach    4.8x
+strncmp (equal    15 ref    33.6 bef     8.8 aft     8.7   3.9x bnd    3.9 reach    8.6x
+strncmp (equal    16 ref    37.0 bef     9.2 aft     9.3   4.0x bnd    4.1 reach    9.1x
+strncmp (equal    31 ref    66.4 bef    15.3 aft    15.3   4.4x bnd    4.2 reach   16.0x
+strncmp (equal    33 ref    68.6 bef    19.2 aft    19.8   3.5x bnd    4.4 reach   15.5x
+strncmp (equal    64 ref   132.4 bef    20.0 aft    20.1   6.6x bnd    4.5 reach   29.6x
+strncmp (equal   128 ref   249.2 bef    22.6 aft    22.9  10.9x bnd    5.0 reach   50.0x
+strncmp (equal   256 ref   484.7 bef    27.1 aft    26.5  18.3x bnd    6.7 reach   72.7x
+strncmp (equal   512 ref   955.0 bef    36.9 aft    38.2  25.0x bnd    9.3 reach  103.0x
+strncmp (equal  1024 ref  1897.7 bef    54.3 aft    57.6  33.0x bnd   15.7 reach  120.8x
+strncmp (equal  2048 ref  3771.9 bef    88.9 aft    92.1  41.0x bnd   26.7 reach  141.1x
+strstr (not fo     0 ref     4.8 bef     7.1 aft     2.2   2.2x bnd    3.6 reach    1.3x
+strstr (not fo     1 ref     9.1 bef     7.0 aft     6.6   1.4x bnd    3.8 reach    2.4x
+strstr (not fo     4 ref    22.2 bef     7.3 aft     7.4   3.0x bnd    4.2 reach    5.2x
+strstr (not fo     7 ref    33.4 bef     7.9 aft     7.8   4.3x bnd    3.9 reach    8.6x
+strstr (not fo     8 ref    37.6 bef     8.0 aft     8.0   4.7x bnd    4.1 reach    9.3x
+strstr (not fo    15 ref    63.8 bef     8.4 aft     8.1   7.9x bnd    4.0 reach   16.2x
+strstr (not fo    16 ref    67.7 bef     8.6 aft     8.9   7.6x bnd    4.1 reach   16.4x
+strstr (not fo    31 ref   125.5 bef     8.8 aft     9.0  13.9x bnd    3.9 reach   32.2x
+strstr (not fo    33 ref   132.5 bef     9.2 aft     9.4  14.0x bnd    4.1 reach   32.2x
+strstr (not fo    64 ref   257.9 bef    10.3 aft    10.7  24.1x bnd    4.5 reach   57.8x
+strstr (not fo   128 ref   498.9 bef    13.8 aft    15.3  32.6x bnd    4.5 reach  110.4x
+strstr (not fo   256 ref  1008.9 bef    20.4 aft    20.7  48.7x bnd    5.4 reach  188.0x
+strstr (not fo   512 ref  2031.2 bef    36.0 aft    35.8  56.7x bnd    6.8 reach  298.4x
+strstr (not fo  1024 ref  4089.2 bef    79.8 aft    76.2  53.6x bnd   10.5 reach  388.1x
+strstr (not fo  2048 ref  8170.5 bef   156.7 aft   156.2  52.3x bnd   17.7 reach  461.6x
+wcscpy             0 ref     3.3 bef     5.1 aft     5.3   0.6x bnd    3.6 reach    0.9x
+wcscpy             1 ref     5.1 bef     5.6 aft     5.6   0.9x bnd    3.6 reach    1.4x
+wcscpy             4 ref    10.5 bef     6.2 aft     6.4   1.6x bnd    3.8 reach    2.8x
+wcscpy             7 ref    14.9 bef     6.9 aft     6.7   2.2x bnd    3.7 reach    4.1x
+wcscpy             8 ref    16.6 bef     9.1 aft     9.2   1.8x bnd    3.6 reach    4.6x
+wcscpy            15 ref    27.2 bef     9.1 aft     9.2   2.9x bnd    3.7 reach    7.4x
+wcscpy            16 ref    28.7 bef    10.4 aft    10.5   2.7x bnd    4.3 reach    6.7x
+wcscpy            31 ref    49.1 bef    11.0 aft    11.3   4.3x bnd    4.9 reach   10.0x
+wcscpy            33 ref    51.6 bef    11.7 aft    11.8   4.4x bnd    5.2 reach    9.9x
+wcscpy            64 ref    94.9 bef    14.1 aft    14.2   6.7x bnd    5.8 reach   16.3x
+wcscpy           128 ref   185.0 bef    18.4 aft    18.7   9.9x bnd    7.6 reach   24.3x
+wcscpy           256 ref   357.6 bef    27.6 aft    27.0  13.2x bnd   11.6 reach   30.9x
+wcscpy           512 ref   701.0 bef    52.9 aft    52.7  13.3x bnd   18.6 reach   37.6x
+wcscpy          1024 ref  1400.5 bef    90.2 aft    90.6  15.4x bnd   32.5 reach   43.1x
+wcscpy          2048 ref  2827.7 bef   157.2 aft   159.6  17.7x bnd   59.4 reach   47.6x
+wcsncpy (count     0 ref     5.5 bef     3.6 aft     3.5   1.6x bnd    3.7 reach    1.5x
+wcsncpy (count     1 ref     7.5 bef     3.9 aft     3.9   1.9x bnd    3.5 reach    2.1x
+wcsncpy (count     4 ref    13.5 bef     5.3 aft     5.4   2.5x bnd    3.8 reach    3.5x
+wcsncpy (count     7 ref    19.4 bef     6.7 aft     6.6   2.9x bnd    3.8 reach    5.1x
+wcsncpy (count     8 ref    21.3 bef     7.2 aft     7.5   2.9x bnd    3.7 reach    5.8x
+wcsncpy (count    15 ref    35.1 bef    10.1 aft    10.9   3.2x bnd    3.7 reach    9.6x
+wcsncpy (count    16 ref    38.0 bef    12.0 aft    12.2   3.1x bnd    4.3 reach    8.8x
+wcsncpy (count    31 ref    67.6 bef    12.5 aft    12.8   5.3x bnd    4.9 reach   13.8x
+wcsncpy (count    33 ref    72.1 bef    13.4 aft    13.8   5.2x bnd    5.1 reach   14.0x
+wcsncpy (count    64 ref   140.5 bef    15.8 aft    15.9   8.9x bnd    5.8 reach   24.0x
+wcsncpy (count   128 ref   273.7 bef    20.6 aft    20.5  13.3x bnd    7.8 reach   35.2x
+wcsncpy (count   256 ref   532.4 bef    30.1 aft    29.4  18.1x bnd   11.6 reach   45.9x
+wcsncpy (count   512 ref  1055.1 bef    54.6 aft    49.0  21.5x bnd   18.5 reach   57.1x
+wcsncpy (count  1024 ref  2075.5 bef    94.5 aft   102.9  20.2x bnd   32.5 reach   63.9x
+wcsncpy (count  2048 ref  4166.6 bef   163.2 aft   179.4  23.2x bnd   59.3 reach   70.2x
+strncpy (count     0 ref     5.3 bef     2.9 aft     2.9   1.8x bnd    3.6 reach    1.5x
+strncpy (count     1 ref     7.5 bef     3.2 aft     3.2   2.3x bnd    3.6 reach    2.1x
+strncpy (count     4 ref    13.2 bef     4.0 aft     4.0   3.3x bnd    3.6 reach    3.6x
+strncpy (count     7 ref    19.1 bef     4.8 aft     4.8   4.0x bnd    3.7 reach    5.2x
+strncpy (count     8 ref    21.1 bef     5.1 aft     5.1   4.2x bnd    3.7 reach    5.7x
+strncpy (count    15 ref    35.0 bef     7.1 aft     6.8   5.1x bnd    3.6 reach    9.6x
+strncpy (count    16 ref    37.3 bef     7.2 aft     7.2   5.2x bnd    3.6 reach   10.3x
+strncpy (count    31 ref    67.5 bef    11.3 aft    11.3   6.0x bnd    3.7 reach   18.1x
+strncpy (count    33 ref    71.0 bef    16.1 aft    14.8   4.8x bnd    4.1 reach   17.2x
+strncpy (count    64 ref   139.4 bef    15.6 aft    15.8   8.8x bnd    5.2 reach   26.7x
+strncpy (count   128 ref   257.9 bef    21.1 aft    17.5  14.7x bnd    6.2 reach   41.8x
+strncpy (count   256 ref   496.3 bef    22.3 aft    20.8  23.9x bnd    7.7 reach   64.3x
+strncpy (count   512 ref   989.4 bef    29.7 aft    29.1  34.0x bnd   11.7 reach   84.9x
+strncpy (count  1024 ref  1992.8 bef    47.6 aft    49.5  40.3x bnd   18.7 reach  106.7x
+strncpy (count  2048 ref  3966.2 bef    89.6 aft    89.1  44.5x bnd   33.3 reach  119.1x
+strncat (onto      0 ref     5.2 bef     6.3 aft     6.6   0.8x bnd    5.2 reach    1.0x
+strncat (onto      1 ref     8.3 bef     7.1 aft     7.3   1.1x bnd    5.3 reach    1.6x
+strncat (onto      4 ref    16.4 bef     8.6 aft     8.6   1.9x bnd    5.3 reach    3.1x
+strncat (onto      7 ref    23.0 bef    10.1 aft    10.3   2.2x bnd    5.4 reach    4.2x
+strncat (onto      8 ref    25.2 bef    10.9 aft    10.6   2.4x bnd    5.6 reach    4.5x
+strncat (onto     15 ref    40.4 bef    13.7 aft    14.0   2.9x bnd    5.2 reach    7.7x
+strncat (onto     16 ref    42.5 bef    14.5 aft    14.1   3.0x bnd    5.8 reach    7.4x
+strncat (onto     31 ref    75.2 bef    21.4 aft    21.3   3.5x bnd    5.2 reach   14.4x
+strncat (onto     33 ref    79.4 bef    34.5 aft    33.6   2.4x bnd    6.2 reach   12.8x
+strncat (onto     64 ref   152.3 bef    35.1 aft    34.2   4.5x bnd    7.3 reach   20.9x
+strncat (onto    128 ref   294.0 bef    36.5 aft    36.4   8.1x bnd    7.5 reach   39.0x
+strncat (onto    256 ref   573.4 bef    39.9 aft    40.1  14.3x bnd    8.8 reach   65.3x
+strncat (onto    512 ref  1129.9 bef    49.1 aft    49.2  23.0x bnd   12.4 reach   91.4x
+strncat (onto   1024 ref  2245.9 bef    69.5 aft    70.0  32.1x bnd   20.0 reach  112.1x
+strncat (onto   2048 ref  4462.1 bef   107.6 aft   108.7  41.0x bnd   33.9 reach  131.8x
+tolower            1 ref     2.2 bef     1.0 aft     1.2   1.8x bnd    1.4 reach    1.6x
+toupper            1 ref     2.1 bef     1.6 aft     1.8   1.2x bnd    1.4 reach    1.5x
+_finite            1 ref     2.5 bef     1.3 aft     1.8   1.4x bnd    1.4 reach    1.8x
+_isnan             1 ref     5.6 bef     1.9 aft     2.0   2.7x bnd    1.4 reach    4.0x
+_sptype            1 ref     5.5 bef     2.4 aft     1.9   2.9x bnd    1.4 reach    3.9x
+_get_exp           1 ref     2.3 bef     1.6 aft     1.2   1.9x bnd    1.4 reach    1.6x
+_set_exp           1 ref     6.8 bef     2.2 aft     2.3   3.0x bnd    1.4 reach    4.9x
+_add_exp           1 ref     7.2 bef     3.7 aft     3.7   2.0x bnd    1.4 reach    5.2x
+floor              1 ref     4.5 bef     nan aft     2.7   1.6x bnd    1.4 reach    3.2x
+ceil               1 ref     4.1 bef     nan aft     2.6   1.6x bnd    1.4 reach    2.9x
+unsigned 64-bi     1 ref     3.1 bef     nan aft     1.9   1.7x bnd    1.4 reach    2.2x
+over 100: [(('_wcsicmp', 256), 120.63), (('_wcsicmp', 512), 142.23), (('_wcsicmp', 1024), 163.88), (('_wcsicmp', 2048), 170.69), (('_stricmp', 512), 101.09), (('_stricmp', 1024), 115.45), (('_stricmp', 2048), 129.18), (('strcmp (loop of bytes)', 1024), 108.47), (('strcmp (loop of bytes)', 2048), 123.63), (('strchr (not found)', 512), 109.89), (('strchr (not found)', 1024), 137.67), (('strchr (not found)', 2048), 162.25), (('strrchr (not found)', 1024), 122.41), (('strrchr (not found)', 2048), 139.77), (('strncmp (equal, count past the end)', 512), 102.97), (('strncmp (equal, count past the end)', 1024), 120.85), (('strncmp (equal, count past the end)', 2048), 141.11), (('strstr (not found)', 128), 110.4), (('strstr (not found)', 256), 188.03), (('strstr (not found)', 512), 298.38), (('strstr (not found)', 1024), 388.15), (('strstr (not found)', 2048), 461.65), (('strncpy (count past the end)', 1024), 106.67), (('strncpy (count past the end)', 2048), 119.06), (('strncat (onto an empty string)', 1024), 112.07), (('strncat (onto an empty string)', 2048), 131.79)]
