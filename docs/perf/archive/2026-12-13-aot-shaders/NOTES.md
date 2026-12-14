@@ -1,5 +1,13 @@
 # AOT shaders and pipelines: where first-run time goes (2026-12-13)
 
+**Dropped for the 2026-12-14 freeze** (new work stopped, branch aot-shaders-dropped): only the measurement phase was
+done. Why the pack was worth building, from the tables below: a cold driver cache costs 1.2-17.8 s of pipeline
+creation per capture (NVIDIA 36-51x warm, Radeon 426-942x), which recipes shipped in a pack can move to warm-up
+before the first draw; on a warm driver cache SPIR-V translation (24-263 ms) is 29-38% of a first run on NVIDIA and
+84-91% on Radeon, which pre-translated SPIR-V removes. Not done: the pack format, the offline tool, the runtime load
+and fallback, their ctests, and the variant runs with compile threads on. Warm-up already creates pipelines from
+recorded microcode (WarmUpPipelines, only with compile threads), so the pack would feed it.
+
 `gfx_replay <capture> --gpu NVIDIA` on aot-shaders 56d7bd69 (first-run counters), no recipe store, compile threads
 off (pipelines made at the draw), lane A (cores 8-11), RTX 5070 Ti.
 
