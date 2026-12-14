@@ -1,0 +1,39 @@
+a-linear: 5 launches
+  simpsons_002.log: dip 1% low 454 FPS, slowest 3.3 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 695-763
+  simpsons_006.log: dip 1% low 513 FPS, slowest 4.7 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 753-816
+  simpsons_009.log: dip 1% low 499 FPS, slowest 4.0 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 741-796
+  simpsons_013.log: dip 1% low 504 FPS, slowest 3.0 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 745-803
+  simpsons_016.log: dip 1% low 489 FPS, slowest 3.2 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 749-798
+  steady (25 periods): FPS mean 759.4 (median 761.1, min 694.7), 10% low mean 637.4 (median 641.9, min 576.9), 1% low mean 512.8 (median 513.2, min 479.1); process private memory mean 2495 MB, max 2517 MB
+  usage: CPU% of a core mean 276 (median 275) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 35 (median 34); GPU% mean 51 (median 51); FPS per CPU% mean 2.75 (median 2.76); FPS per GPU% mean 14.79 (median 14.82)
+  dips (5): 1% low mean 491.9, slowest frame mean 3.6 ms, over 16.7 ms mean 0.0, texture loading mean 0.00 ms a frame
+b-fsr1: 5 launches
+  simpsons_003.log: dip 1% low 495 FPS, slowest 4.0 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 719-792
+  simpsons_007.log: dip 1% low 491 FPS, slowest 3.2 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 742-795
+  simpsons_010.log: dip 1% low 472 FPS, slowest 7.9 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 738-795
+  simpsons_014.log: dip 1% low 497 FPS, slowest 5.4 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 745-795
+  simpsons_017.log: dip 1% low 495 FPS, slowest 4.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 736-786
+  steady (25 periods): FPS mean 759.5 (median 760.1, min 719.0), 10% low mean 637.1 (median 637.5, min 587.5), 1% low mean 508.3 (median 504.9, min 489.0); process private memory mean 2495 MB, max 2535 MB
+  usage: CPU% of a core mean 276 (median 276) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 34 (median 34); GPU% mean 57 (median 57); FPS per CPU% mean 2.76 (median 2.77); FPS per GPU% mean 13.37 (median 13.37)
+  dips (5): 1% low mean 490.0, slowest frame mean 5.0 ms, over 16.7 ms mean 0.0, texture loading mean 0.00 ms a frame
+c-scale2: 5 launches
+  simpsons_004.log: dip 1% low 330 FPS, slowest 5.8 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 458-499
+  simpsons_008.log: dip 1% low 346 FPS, slowest 4.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 467-484
+  simpsons_011.log: dip 1% low 348 FPS, slowest 3.7 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 467-467
+  simpsons_015.log: dip 1% low 346 FPS, slowest 3.3 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 467-467
+  simpsons_018.log: dip 1% low 347 FPS, slowest 3.3 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 467-467
+  steady (25 periods): FPS mean 470.4 (median 467.1, min 458.2), 10% low mean 454.5 (median 455.1, min 434.0), 1% low mean 408.9 (median 419.1, min 347.8); process private memory mean 2744 MB, max 2769 MB
+  usage: CPU% of a core mean 175 (median 176) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 22 (median 22); GPU% mean 96 (median 39); FPS per CPU% mean 2.69 (median 2.68); FPS per GPU% mean 4.37 (median 3.27)
+  dips (5): 1% low mean 343.3, slowest frame mean 4.1 ms, over 16.7 ms mean 0.0, texture loading mean 0.00 ms a frame
+b-fsr1-s0: 2 launches
+  simpsons_005.log: dip 1% low 482 FPS, slowest 3.7 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 715-750
+  simpsons_012.log: dip 1% low 501 FPS, slowest 4.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 738-794
+  steady (10 periods): FPS mean 749.2 (median 746.0, min 715.2), 10% low mean 620.6 (median 622.4, min 588.2), 1% low mean 504.5 (median 505.0, min 488.1); process private memory mean 2520 MB, max 2538 MB
+  usage: CPU% of a core mean 274 (median 272) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 34 (median 34); GPU% mean 56 (median 56); FPS per CPU% mean 2.74 (median 2.73); FPS per GPU% mean 13.35 (median 13.39)
+  dips (2): 1% low mean 491.5, slowest frame mean 4.1 ms, over 16.7 ms mean 0.0, texture loading mean 0.00 ms a frame
+a-linear against b-fsr1: steady fps z +0.32, p10 z +0.69, p1 z +1.62; dips 1% low z +0.73, slowest z -1.36
+a-linear against b-fsr1: usage cpu z +0.32, gpu z -5.69, fps_per_cpu z -0.42, fps_per_gpu z +6.06
+a-linear against c-scale2: steady fps z +6.06, p10 z +6.06, p1 z +6.06; dips 1% low z +2.61, slowest z -0.94
+a-linear against c-scale2: usage cpu z +6.06, gpu z +0.24, fps_per_cpu z +2.11, fps_per_gpu z +5.00
+a-linear against b-fsr1-s0: steady fps z +1.50, p10 z +1.86, p1 z +1.73; dips 1% low z +0.39, slowest z -0.77
+a-linear against b-fsr1-s0: usage cpu z +0.97, gpu z -4.13, fps_per_cpu z +0.37, fps_per_gpu z +4.56
