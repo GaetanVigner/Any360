@@ -94,6 +94,7 @@ void Tests() {
   Objects().SetKernelHeap(0x10000, 0x100000);
   Objects().Reset();
   Files().Reset();
+  Files().SetAsyncIo(true);
   Files().Mount("\\Device\\Harddisk0\\Partition1", root, true);
   Files().Link("hdd:", "\\Device\\Harddisk0\\Partition1");
   SetGuestWriteHook([](uint32_t, uint32_t, void*) { g_told.fetch_add(1); }, nullptr);

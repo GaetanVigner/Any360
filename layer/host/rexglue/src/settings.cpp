@@ -100,10 +100,10 @@ REXCVAR_DEFINE_BOOL(any360_sys_idle_backoff, true, "Kernel",
                     "(polling memory for work, as a render thread waits for its commands) sleeps in slices once a wait "
                     "has gone on for 2 ms (1/8 of what it has waited, 100-500 us asked: 0.5-1 ms with Windows' timer) "
                     "instead of yielding; the work is seen at most a slice later");
-REXCVAR_DEFINE_BOOL(any360_sys_async_io, true, "Kernel",
+REXCVAR_DEFINE_BOOL(any360_sys_async_io, false, "Kernel",
                     "Any360: an NtReadFile on a handle opened for overlapped reads, given its offset, completes on the "
                     "layer's I/O threads (STATUS_PENDING at once, then the status block, event, completion port and APC); "
-                    "off: every read completes inside its call");
+                    "off (the default while a title crash with it on is open): every read completes inside its call");
 REXCVAR_DEFINE_BOOL(any360_sys_log_files, false, "Kernel",
                     "Any360: every file the title opens and closes and every read that gives fewer bytes than asked, by "
                     "guest path, in the log");

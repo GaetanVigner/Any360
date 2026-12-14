@@ -58,8 +58,8 @@ class FileSystem {
   // routine, or a completion port the file is bound to); when its bytes are in (the guest write hook told first),
   // the I/O status block is written, then the event set, the completion port's packet queued and the APC routine
   // queued on the thread that asked. Synchronous handles, reads at the file's position, NtReadFileScatter and
-  // XAM's Win32 ReadFile complete inside their call, as before. On by default; off: every read completes inside its
-  // call (titles that need it while this is new).
+  // XAM's Win32 ReadFile complete inside their call, as before. Off by default (every read completes inside its call)
+  // while a title crash with it on is open; on: SetAsyncIo(true).
   struct IoCompletion {
     uint32_t apc_routine = 0, apc_context = 0, thread = 0;  // thread: the KTHREAD the APC goes to
   };
@@ -283,7 +283,7 @@ class FileSystem {
   void IoThread();
   void Complete(Request& r, uint32_t status, uint32_t done);
   void CancelQueued(uint32_t object);
-  std::atomic<bool> async_io_{true};
+  std::atomic<bool> async_io_{false};
   std::deque<std::shared_ptr<Request>> io_queue_;
   mutable std::mutex io_mutex_;
   std::condition_variable io_work_, io_idle_;
