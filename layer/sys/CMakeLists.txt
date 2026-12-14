@@ -22,7 +22,7 @@ endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
-            src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp)
+            src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp)
 target_include_directories(any360_sys PUBLIC include)
 # Any360's version (VERSION + commits, tools/any360_version.py) in any360/sys/version_generated.h, refreshed at
 # every build: any360::sys::Version() (include/any360/sys/version.h).
@@ -69,6 +69,22 @@ add_executable(sys_processor_tests tests/sys_processor_tests.cpp)
 target_link_libraries(sys_processor_tests PRIVATE any360_sys)
 target_compile_options(sys_processor_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_processor_tests COMMAND sys_processor_tests)
+# SIGTERM and SIGINT as an orderly stop with a hard deadline (include/any360/sys/stop_signals.h); with SDL started before
+# and after the install when the reference SDK has SDL3 (SDL used to take the signal: the 2026-12-14 Linux hang).
+add_executable(sys_stop_signals_tests tests/sys_stop_signals_tests.cpp)
+target_link_libraries(sys_stop_signals_tests PRIVATE any360_sys)
+target_compile_options(sys_stop_signals_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_stop_signals_tests COMMAND sys_stop_signals_tests)
+if(WIN32 AND ANY360_REFERENCE_SDK AND EXISTS "${ANY360_REFERENCE_SDK}/include/SDL3/SDL.h"
+   AND EXISTS "${ANY360_REFERENCE_SDK}/lib/SDL3-staticrd.lib")
+  add_executable(sys_stop_signals_sdl_tests tests/sys_stop_signals_tests.cpp)
+  target_compile_definitions(sys_stop_signals_sdl_tests PRIVATE ANY360_STOP_SIGNALS_SDL)
+  target_include_directories(sys_stop_signals_sdl_tests SYSTEM PRIVATE "${ANY360_REFERENCE_SDK}/include")
+  target_link_libraries(sys_stop_signals_sdl_tests PRIVATE any360_sys "${ANY360_REFERENCE_SDK}/lib/SDL3-staticrd.lib"
+                        setupapi winmm imm32 version ole32 oleaut32 user32 gdi32 advapi32 shell32 cfgmgr32 uuid)
+  target_compile_options(sys_stop_signals_sdl_tests PRIVATE -Wall -Wextra)
+  add_test(NAME sys_stop_signals_sdl_tests COMMAND sys_stop_signals_sdl_tests)
+endif()
 # The A/B tool's reading of the frame lines (tools/frame_lows.py): frame figures, usage and efficiency.
 find_package(Python3 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)

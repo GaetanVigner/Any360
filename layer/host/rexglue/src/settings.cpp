@@ -16,6 +16,7 @@
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/stop_signals.h"
 #include "any360/sys/version.h"
 #include "any360/sys/processors.h"
 #include "any360/sys/xam.h"
@@ -42,6 +43,9 @@ REXCVAR_DEFINE_STRING(any360_sys_groups, "", "Kernel",
                       "Any360: system call groups run on any360::sys, comma-separated (stateless, files, objects, threads, "
                       "memory, xam, input, audio), all (the eight) or none; empty: the title's default (none unless "
                       "the title sets one)");
+REXCVAR_DEFINE_INT32(any360_stop_signal_seconds, 15, "Kernel",
+                     "Any360: SIGTERM or SIGINT (Ctrl+C) closes the title's window, its normal exit; if the process still "
+                     "runs this many seconds later it ends (any360/sys/stop_signals.h); a second signal ends it at once");
 REXCVAR_DEFINE_INT32(any360_hitch_trace_ms, 0, "GPU",
                      "Any360: a frame of play longer than this many milliseconds has every thread's stack sampled until "
                      "it ends, and hitch_<n>.txt says what each thread did meanwhile (any360/host/hitch_tracer.h); 0: off");
@@ -184,10 +188,27 @@ void ShowVersionInWindowTitle() {
   window->app_context().CallInUIThread([window] { window->SetTitle(any360::sys::TitleWithVersion(window->GetTitle())); });
 }
 
+// SIGTERM and SIGINT close the title's window, as its close button does (the runtime then stops the title, under its
+// own shutdown watchdog); the process ends at the deadline whatever happens. Without this, SDL (started for audio and
+// input) took the signal as a quit event no one read, and a Linux title outlived its timeout.
+static void InstallStopSignalsForTitle() {
+  any360::sys::StopSignalOptions options;
+  options.deadline = std::chrono::seconds(std::max(1, REXCVAR_GET(any360_stop_signal_seconds)));
+  options.log = [](const std::string& line) { REXLOG_WARN("Any360: {}", line); };
+  options.on_stop = [](int) {
+    rex::Runtime* const runtime = rex::Runtime::instance();
+    rex::ui::Window* const window = runtime ? runtime->display_window() : nullptr;
+    if (!window) return;  // no window to close: the deadline ends the process
+    window->app_context().CallInUIThread([window] { window->RequestClose(); });
+  };
+  any360::sys::InstallStopSignals(std::move(options));
+}
+
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
                              const std::vector<SystemMount>& title_mounts) {
   REXLOG_INFO("Any360 {}", any360::sys::VersionText());
   ShowVersionInWindowTitle();
+  InstallStopSignalsForTitle();
   if (const std::string affinity = REXCVAR_GET(any360_cpu_affinity); !affinity.empty()) {
     const uint64_t mask = ParseAffinityMask(affinity), before = ProcessAffinity();
     if (!mask) {
