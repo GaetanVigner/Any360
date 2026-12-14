@@ -1,7 +1,8 @@
 // Overlapped reads (FileSystem::ReadFileOverlapped): a read on an asynchronous handle with its offset answers
 // STATUS_PENDING and completes on the layer's I/O threads, each of its completions once (the I/O status block, the
 // event, the completion port's packet, the APC); cancellation and close with reads queued; many reads in flight on one
-// file and across files; the bytes, through the guest write hook; the synchronous cases left synchronous.
+// file and across files; completions in the order the reads were asked; the APC's thread kept until its APC is queued;
+// the bytes, through the guest write hook; the synchronous cases left synchronous.
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -218,6 +219,61 @@ void Tests() {
     if (!close) CHECK(Objects().Close(file) == 0);
     CHECK(Objects().Close(event) == 0 && Objects().Close(port) == 0);
   }
+  // In the order asked: a 192 KB read, then seven of 256 bytes, all queued while the I/O thread is held, on a file bound
+  // to a completion port; the packets come out in the order the reads were asked, so a title that waits for the last
+  // read finds the earlier buffers whole.
+  {
+    const uint32_t file = Open(3, true);
+    constexpr uint32_t port_out = 0x1200, info = 0x1210;
+    CHECK(Objects().CreateIoCompletion(g, port_out) == 0);
+    const uint32_t port = g.Load32(port_out);
+    g.Store32(info, port);
+    g.Store32(info + 4, 9);
+    CHECK(Files().SetInformation(g, file, kIosb + 0x100, info, 8, kFileCompletionInformation) == 0);
+    Files().HoldIo(true);
+    for (uint32_t i = 0; i < 8; ++i) {
+      g.Store64(kOffsets + 8 * i, i * 0x100);
+      bool queued = false;
+      CHECK(Files().ReadFileOverlapped(g, file, 0, {0, i + 1, 0}, kIosb + 8 * i, i ? kBuffers + 0x40000 + i * 0x1000 : kBuffers,
+                                       i ? 0x100 : 0x30000, kOffsets + 8 * i, queued) == kStatusPending && queued);
+    }
+    Files().HoldIo(false);
+    Files().DrainIo();
+    for (uint32_t i = 0; i < 8; ++i) {
+      CHECK(Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1);
+    }
+    CHECK(Bytes(3, kBuffers, 0, 0x30000) && Bytes(3, kBuffers + 0x41000, 0x100, 0x100));
+    CHECK(Objects().Close(file) == 0 && Objects().Close(port) == 0);
+  }
+
+  // The thread an APC goes to stays referenced until the APC is queued: a thread that ends with its read in flight keeps
+  // its KTHREAD block, so no new object takes that address and the late APC cannot land on another thread.
+  {
+    const uint32_t probe = Objects().AllocateObject(0x200, true);
+    Objects().ReferenceObject(probe);
+    Objects().DereferenceObject(g, probe);
+    const uint32_t again = Objects().AllocateObject(0x200, true);
+    CHECK(again == probe);  // the heap gives a freed block's address back: what the reference must prevent
+    const uint32_t thread = again;
+    Objects().ReferenceObject(thread);  // the thread's own reference
+    const uint32_t file = Open(3, true), event = Event();
+    Files().HoldIo(true);
+    g.Store64(kOffsets, 0);
+    bool queued = false;
+    CHECK(Files().ReadFileOverlapped(g, file, event, {0x82001000, 0x77, thread}, kIosb, kBuffers, 0x1000, kOffsets, queued) ==
+              kStatusPending && queued);
+    Objects().DereferenceObject(g, thread);  // the thread ends
+    const uint32_t next = Objects().AllocateObject(0x200, true);
+    CHECK(next != thread);
+    const size_t apcs = Threads().PendingApcs(thread);
+    Files().HoldIo(false);
+    Files().DrainIo();
+    CHECK(Threads().PendingApcs(thread) == apcs + 1 && Signalled(event));
+    Objects().ReferenceObject(next);
+    Objects().DereferenceObject(g, next);
+    CHECK(Objects().Close(file) == 0 && Objects().Close(event) == 0);
+  }
+
   CHECK(Files().CancelIo(0x1234) == kStatusInvalidHandle);
   CHECK(Files().reads_in_flight() == 0);
   std::printf("sys_async_io_tests: %llu reads went to the I/O threads\n", (unsigned long long)Files().reads_queued());

@@ -1158,7 +1158,7 @@ bool FileSystem::OnClose(uint32_t object) {
 // --- overlapped reads ---------------------------------------------------------------------------------------------
 
 constexpr uint32_t kStatusCancelled = 0xC0000120;
-constexpr size_t kIoThreads = 2;
+constexpr size_t kIoThreads = 1;  // one queue: reads complete in the order they were asked, as a device's queue does
 
 struct FileSystem::Request {
   Guest g;
@@ -1197,6 +1197,7 @@ uint32_t FileSystem::ReadFileOverlapped(Guest g, uint32_t handle, uint32_t event
   r->key = file->key;
   r->completion = completion;
   if (r->port) Objects().ReferenceObject(r->port);
+  if (r->completion.apc_routine && r->completion.thread) Objects().ReferenceObject(r->completion.thread);
   if (event) Objects().NtClearEvent(g, event);
   {
     std::lock_guard lock(io_mutex_);
@@ -1242,7 +1243,10 @@ void FileSystem::Complete(Request& r, uint32_t status, uint32_t done) {
     Objects().QueueCompletion(r.port, r.key, r.completion.apc_context, status, done);
     Objects().DereferenceObject(r.g, r.port);
   }
-  if (r.completion.apc_routine) Threads().QueueIoApc(r.completion.thread, r.completion.apc_routine, r.completion.apc_context, r.io_status, status);
+  if (r.completion.apc_routine) {
+    Threads().QueueIoApc(r.completion.thread, r.completion.apc_routine, r.completion.apc_context, r.io_status, status);
+    if (r.completion.thread) Objects().DereferenceObject(r.g, r.completion.thread);
+  }
   {
     std::lock_guard lock(io_mutex_);
     --io_in_flight_;
