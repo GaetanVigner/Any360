@@ -7286,7 +7286,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   // resolution: the texels stored into its image too, which then needs no copy out of this one.
   std::vector<TextureCache::FusedTarget>& fused = fused_targets_;
   fused.clear();
-  if (textures_ && s == 1) textures_->FusedDepthTargets(dest_base, pitch, fused);
+  if (textures_ && s == 1) textures_->FusedDepthTargets(dest_base, pitch, r.image.image, fused);
   const bool fuse = !fused.empty();
   // One set a dispatch: the resolve's (with the first texture), one more a further texture.
   if (depth_sets_ + std::max<size_t>(fused.size(), 1) > kDepthSets) Flush();  // resets the pool

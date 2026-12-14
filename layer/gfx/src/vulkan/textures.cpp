@@ -2057,13 +2057,13 @@ bool TextureCache::CompressedOver(uint32_t begin, uint32_t end, uint32_t& base, 
   return found;
 }
 
-void TextureCache::FusedDepthTargets(uint32_t base, uint32_t pitch, std::vector<FusedTarget>& targets) {
+void TextureCache::FusedDepthTargets(uint32_t base, uint32_t pitch, VkImage image, std::vector<FusedTarget>& targets) {
   targets.clear();
   const auto it = fused_.find(base);
   if (it == fused_.end()) return;
   for (size_t i = 0; i < it->second.size();) {
     FusedTarget target;
-    if (FusedDepthTarget(base, pitch, it->second[i], target)) {
+    if (FusedDepthTarget(base, pitch, image, it->second[i], target)) {
       targets.push_back(target);
       ++i;
     } else {
@@ -2073,19 +2073,21 @@ void TextureCache::FusedDepthTargets(uint32_t base, uint32_t pitch, std::vector<
   if (it->second.empty()) fused_.erase(it);
 }
 
-bool TextureCache::FusedDepthTarget(uint32_t base, uint32_t pitch, Fused& entry, FusedTarget& target) {
+bool TextureCache::FusedDepthTarget(uint32_t base, uint32_t pitch, VkImage image, Fused& entry, FusedTarget& target) {
   const auto slot = textures_.find(entry.key);
   const auto source = gpu_sources_.find(base);
   // Only into a texture holding resolves (gpu_generation: not one loaded from memory since), each of the source's
-  // writes stored there as well (FusedDepthWritten).
+  // writes stored there as well (FusedDepthWritten). The resolve's own image the one the texture took: its source may
+  // be gone meanwhile (a taller source above it, resolved again, covered it), each write into the image still stored.
+  const bool own = image == entry.image &&
+                   (source == gpu_sources_.end() || (source->second.image == entry.image && source->second.written == entry.generation));
   if (entry.pitch != pitch || slot == textures_.end() || !slot->second || !slot->second->image.image ||
-      !slot->second->gpu_generation || source == gpu_sources_.end() || source->second.image != entry.image ||
-      source->second.written != entry.generation ||
+      !slot->second->gpu_generation || !own ||
       !(slot->second->image.usage & VK_IMAGE_USAGE_STORAGE_BIT) || slot->second->image.format != VK_FORMAT_R32_SFLOAT ||
       entry.layer >= slot->second->image.layers) {
     if (Diagnosing()) {
       const char* why = entry.pitch != pitch ? "pitch" : slot == textures_.end() || !slot->second ? "texture gone"
-                        : !slot->second->gpu_generation ? "texture from memory" : source == gpu_sources_.end() ? "no source"
+                        : !slot->second->gpu_generation ? "texture from memory" : image != entry.image ? "resolve image changed"
                         : source->second.image != entry.image ? "source image changed"
                         : source->second.written != entry.generation ? "source written elsewhere" : "texture image";
       ++source_copies_[std::string("fused depth target refused: ") + why].first;
