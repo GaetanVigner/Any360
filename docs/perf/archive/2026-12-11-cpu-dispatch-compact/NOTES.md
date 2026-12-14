@@ -7,7 +7,7 @@ Adopted on 2026-12-11, weighing the gains against the loss:
 - **Gains:**
   - cold calls are 4-13% faster;
   - TDU runs about 1 FPS faster, with a better 1% low;
-  - each title's table takes 10-12 MB less RAM (Crackdown 20.7 → 10.4 MB, Mirror's Edge 25.3 → 12.7 MB).
+  - each title's table is half the size (Crackdown 20.7 → 10.4 MB, Mirror's Edge 25.3 → 12.7 MB, Simpsons 22.3 → 11.2 MB). The runtime commits and zeroes the whole table, so it is resident; it lives in guest memory (a shared mapping), so the gain shows in the working set, not in private memory. Simpsons at 1440p: peak working set -10.6 MB with no overlap across 5+5 launches; at 2 cores the peak working set, sampled every 2 s, moves by about ±10 MB from launch to launch and hides it (20 launches, 1645.0 → 1644.1 MB).
 
 ## Microbench: 8-byte vs 4-byte table, warm and cold
 
@@ -63,6 +63,18 @@ Simpsons, 1440p (`ab_simpsons.txt`): stock fork (8-byte table, stock runtime) vs
 | CPU, % of the 8 allowed | 20 | 20 |
 
 No crashes. The scene is GPU-bound (GPU 97-100 %, CPU 20 % of the 8 cores), so this run cannot show the dispatch cost: no difference beyond noise. A 2-core run (CPU-bound) follows.
+
+Simpsons, 2 cores (`ab_simpsons_2c_10x10.txt`, CPU-bound: CPU 91-92 % of the 2 allowed cores, GPU 74 %): same binaries, affinity 0x03, 10 launches a side in two alternating sets of 5+5, steady periods after 185 s. Per launch, 4-byte minus 8-byte (`tools/per_launch_t.py`):
+
+| | 8-byte | 4-byte | per-launch t |
+|---|---|---|---|
+| Average FPS | 354.6 | 355.3 | +0.13 |
+| Median FPS | 358.6 | 356.9 | -0.30 |
+| 10% low | 272.7 | 275.0 | +0.89 |
+| 1% low | 221.8 | 228.2 | +1.64 |
+| Peak working set (runner) | 1645.0 MB | 1644.1 MB | |
+
+No crashes. FPS is neutral (every per-launch t within ±1.7); the 8-byte side has the two worst dips (111 and 159 FPS 1% low in one period). Decision: the 4-byte table lands in the SDK runtime for its memory (11 MB smaller by construction, measured at 1440p), FPS neutral.
 
 Smoke runs: Mirror's Edge with the 4-byte table, clean (30 FPS at the title's cap, peak working set 1,673 MB). WWE built with the 4-byte table but was not launched.
 
