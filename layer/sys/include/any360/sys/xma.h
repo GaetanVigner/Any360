@@ -54,6 +54,13 @@ class XmaFrameDecoder {
   // its x86 assembly, or with ANY360_XMA_NO_SIMD=1, which forces its C versions for a same-build comparison).
   static int SimdFlags();
 
+  // FFmpeg's heap (av_malloc and the rest, on Any360's pool): bytes taken from the C runtime and not given back,
+  // blocks cached for reuse included, now and at their highest.
+  struct HeapBytes {
+    uint64_t held, peak;
+  };
+  static HeapBytes FfmpegHeap();
+
  private:
   AVPacket* packet_ = nullptr;
   const AVCodec* codec_ = nullptr;

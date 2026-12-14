@@ -9,9 +9,10 @@ less time a frame, the same output bit for bit on a capture of 110108 frames (`d
 
 ## Source
 
-Copied unchanged from the ReXGlue SDK's `thirdparty/FFmpeg` and `thirdparty/ffmpeg-overlay` (the SDK 0.8.0 source tree
+Copied from the ReXGlue SDK's `thirdparty/FFmpeg` and `thirdparty/ffmpeg-overlay` (the SDK 0.8.0 source tree
 in The Simpsons Game port; the SDK 0.10.0 libraries Crackdown links define the same symbols, and decode the capture to
-the same hash). https://github.com/xenia-project/FFmpeg is the fork's origin, https://ffmpeg.org FFmpeg's.
+the same hash), unchanged but for the one change below. https://github.com/xenia-project/FFmpeg is the fork's origin,
+https://ffmpeg.org FFmpeg's.
 
 Files:
 - The 170 C files the SDK compiles for x86-64 (`CMakeLists.txt` here lists them, as the SDK's own CMake does) and the
@@ -23,6 +24,14 @@ Files:
 - `compat/atomics/gcc/stdatomic.h` (Linux builds).
 
 Not copied: anything the SDK does not build, its ARM64 code (an ARM64 tree keeps the SDK's libraries).
+
+## What Any360 changes
+
+`libavutil/mem.c` and `libavutil/mem.h`: `av_set_allocator(malloc, realloc, free)`, set once before the first
+allocation, routes `av_malloc`, `av_realloc` and `av_free` (and every function built on them) through Any360's
+functions. `any360_sys_xma` sets it to a per-thread size-class pool (`src/xma.cpp`): 14 heap allocations a decoded
+XMA frame down to none, 11% less decode time, the same output bit for bit
+(`docs/perf/archive/2026-12-13-xma-ffmpeg-heap`). Without the call FFmpeg allocates as before.
 
 ## What Any360 adds
 

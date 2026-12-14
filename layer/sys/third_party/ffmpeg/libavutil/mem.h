@@ -699,6 +699,15 @@ static inline int av_size_mult(size_t a, size_t b, size_t *r)
 void av_max_alloc(size_t max);
 
 /**
+ * Route av_malloc, av_realloc and av_free (and every function built on them) through the given functions. Must be
+ * called before the first allocation; the blocks must be aligned for the build's SIMD (64 bytes covers every case).
+ * Can be set once.
+ *
+ * @return 0 on success, AVERROR(EINVAL) if already set or a function is NULL
+ */
+int av_set_allocator(void *(*malloc_fn)(size_t), void *(*realloc_fn)(void *, size_t), void (*free_fn)(void *));
+
+/**
  * @}
  * @}
  */

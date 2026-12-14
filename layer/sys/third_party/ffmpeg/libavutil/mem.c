@@ -70,8 +70,22 @@ void  free(void *ptr);
 
 static size_t max_alloc_size= INT_MAX;
 
+static void *(*hook_malloc)(size_t);
+static void *(*hook_realloc)(void *, size_t);
+static void (*hook_free)(void *);
+
 void av_max_alloc(size_t max){
     max_alloc_size = max;
+}
+
+int av_set_allocator(void *(*malloc_fn)(size_t), void *(*realloc_fn)(void *, size_t), void (*free_fn)(void *))
+{
+    if (hook_malloc || !malloc_fn || !realloc_fn || !free_fn)
+        return AVERROR(EINVAL);
+    hook_realloc = realloc_fn;
+    hook_free = free_fn;
+    hook_malloc = malloc_fn;
+    return 0;
 }
 
 void *av_malloc(size_t size)
@@ -80,6 +94,9 @@ void *av_malloc(size_t size)
 
     if (size > max_alloc_size)
         return NULL;
+
+    if (hook_malloc)
+        return hook_malloc(size);
 
 #if HAVE_POSIX_MEMALIGN
     if (size) //OS X on SDK 10.6 has a broken posix_memalign implementation
@@ -135,6 +152,9 @@ void *av_realloc(void *ptr, size_t size)
 {
     if (size > max_alloc_size)
         return NULL;
+
+    if (hook_realloc)
+        return hook_realloc(ptr, size + !size);
 
 #if HAVE_ALIGNED_MALLOC
     return _aligned_realloc(ptr, size + !size, ALIGN);
@@ -218,6 +238,10 @@ int av_reallocp_array(void *ptr, size_t nmemb, size_t size)
 
 void av_free(void *ptr)
 {
+    if (hook_free) {
+        hook_free(ptr);
+        return;
+    }
 #if HAVE_ALIGNED_MALLOC
     _aligned_free(ptr);
 #else

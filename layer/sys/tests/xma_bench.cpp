@@ -180,6 +180,8 @@ int main(int argc, char** argv) {
                 ns / double(frames), (unsigned long long)decoded, (unsigned long long)dropped, crt_text,
                 double(new_spent.count) / double(frames), double(new_spent.bytes) / double(frames),
                 (unsigned long long)hash);
+    const any360::sys::XmaFrameDecoder::HeapBytes heap = any360::sys::XmaFrameDecoder::FfmpegHeap();
+    std::printf("FFmpeg heap: %.1f KB held, %.1f KB at peak\n", double(heap.held) / 1024, double(heap.peak) / 1024);
   }
   return 0;
 }

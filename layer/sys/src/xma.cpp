@@ -22,11 +22,133 @@ extern "C" {
 #include "libavcodec/avcodec.h"
 #include "libavutil/cpu.h"
 #include "libavutil/error.h"
+#include "libavutil/mem.h"
 }
 
 namespace any360::sys {
 
 namespace {
+
+// FFmpeg's heap (av_malloc, av_realloc, av_free) on per-thread free lists by size class: a block carries a 64-byte
+// header with its capacity, classes run from 64 bytes to 4 KB, each thread keeps up to kCachedPerClass blocks a class
+// and frees its lists when it exits; larger blocks go to the C runtime as before.
+namespace ffmpeg_heap {
+
+constexpr size_t kAlign = 64, kHeader = 64, kSmallest = 64, kClasses = 7, kCachedPerClass = 32;
+constexpr uint32_t kMagic = 0xA3360F0Fu, kLarge = 0xFFFFFFFFu;
+
+struct Header {
+  size_t capacity;
+  uint32_t size_class;
+  uint32_t magic;
+};
+
+void* RawAlloc(size_t bytes) {
+#ifdef _WIN32
+  return _aligned_malloc(bytes, kAlign);
+#else
+  return std::aligned_alloc(kAlign, bytes);
+#endif
+}
+
+void RawFree(void* p) {
+#ifdef _WIN32
+  _aligned_free(p);
+#else
+  std::free(p);
+#endif
+}
+
+Header* HeaderOf(void* p) { return reinterpret_cast<Header*>(static_cast<uint8_t*>(p) - kHeader); }
+
+std::atomic<uint64_t> g_held{0}, g_peak{0};
+
+void Taken(uint64_t bytes) {
+  const uint64_t held = g_held.fetch_add(bytes, std::memory_order_relaxed) + bytes;
+  uint64_t peak = g_peak.load(std::memory_order_relaxed);
+  while (held > peak && !g_peak.compare_exchange_weak(peak, held, std::memory_order_relaxed)) {
+  }
+}
+
+void Released(Header* h) {
+  g_held.fetch_sub(kHeader + h->capacity, std::memory_order_relaxed);
+  RawFree(h);
+}
+
+struct Cache {
+  void* head[kClasses] = {};
+  uint32_t count[kClasses] = {};
+  bool alive = true;
+  ~Cache() {
+    alive = false;
+    for (size_t c = 0; c < kClasses; ++c) {
+      while (void* p = head[c]) {
+        head[c] = *static_cast<void**>(p);
+        Released(HeaderOf(p));
+      }
+    }
+  }
+};
+
+thread_local Cache t_cache;
+
+uint32_t ClassOf(size_t size) {
+  if (size > (kSmallest << (kClasses - 1))) return kLarge;
+  return size <= kSmallest ? 0 : uint32_t(std::bit_width(size - 1) - std::bit_width(kSmallest - 1));
+}
+
+void* New(size_t size, uint32_t size_class) {
+  const size_t capacity = size_class == kLarge ? (size + kAlign - 1) & ~(kAlign - 1) : kSmallest << size_class;
+  auto* base = static_cast<uint8_t*>(RawAlloc(kHeader + capacity));
+  if (!base) return nullptr;
+  Taken(kHeader + capacity);
+  auto* h = reinterpret_cast<Header*>(base);
+  h->capacity = capacity, h->size_class = size_class, h->magic = kMagic;
+  return base + kHeader;
+}
+
+void* Malloc(size_t size) {
+  const uint32_t size_class = ClassOf(size);
+  if (size_class != kLarge) {
+    Cache& cache = t_cache;
+    if (void* p = cache.head[size_class]) {
+      cache.head[size_class] = *static_cast<void**>(p);
+      --cache.count[size_class];
+      return p;
+    }
+  }
+  return New(size, size_class);
+}
+
+void Free(void* p) {
+  if (!p) return;
+  Header* h = HeaderOf(p);
+  if (h->size_class != kLarge) {
+    Cache& cache = t_cache;
+    if (cache.alive && cache.count[h->size_class] < kCachedPerClass) {
+      *static_cast<void**>(p) = cache.head[h->size_class];
+      cache.head[h->size_class] = p;
+      ++cache.count[h->size_class];
+      return;
+    }
+  }
+  Released(h);
+}
+
+void* Realloc(void* p, size_t size) {
+  if (!p) return Malloc(size);
+  const size_t capacity = HeaderOf(p)->capacity;
+  if (size <= capacity) return p;
+  void* q = Malloc(size);
+  if (!q) return nullptr;
+  std::memcpy(q, p, capacity);
+  Free(p);
+  return q;
+}
+
+[[maybe_unused]] const bool kInstalled = av_set_allocator(Malloc, Realloc, Free) == 0;
+
+}  // namespace ffmpeg_heap
 
 constexpr uint32_t kBytesPerPacket = 2048, kBitsPerPacket = kBytesPerPacket * 8, kBitsPerPacketHeader = 32,
                    kBitsPerFrameHeader = 15, kBytesPerPacketHeader = 4,
@@ -321,6 +443,10 @@ static void ApplySimdSwitch() {
 int XmaFrameDecoder::SimdFlags() {
   ApplySimdSwitch();
   return av_get_cpu_flags();
+}
+
+XmaFrameDecoder::HeapBytes XmaFrameDecoder::FfmpegHeap() {
+  return {ffmpeg_heap::g_held.load(std::memory_order_relaxed), ffmpeg_heap::g_peak.load(std::memory_order_relaxed)};
 }
 
 int XmaFrameDecoder::Prepare(uint32_t rate_id, bool stereo) {
