@@ -1,0 +1,39 @@
+﻿# Simpsons in-game A/B on 2 cores, 10+10 launches (runs _2c 1-5 and _2cb 1-5 each side): 8-byte table (stock fork) vs 4-byte table (patched fork), Any360 main 0.1.738 (f1050a87), same binaries as ab_simpsons.txt
+# lane AB (no -Cores, builds paused), affinity 0x03, uncapped, --any360_gpu_scale=2 (1440p), NVIDIA, 300 s a launch, alternating order
+# python tools/frame_lows.py simpsons_2c_all_runs.txt <logs> --after 185; per-launch t: per_launch_t.py 185 _2c,_2cb
+base: 10 launches
+  ab_simpsons_2c_base_run1.log: dip 1% low 218 FPS, slowest 20.5 ms, 1 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 348-362
+  ab_simpsons_2c_base_run2.log: dip 1% low 159 FPS, slowest 49.8 ms, 2 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 336-386
+  ab_simpsons_2c_base_run3.log: dip 1% low 216 FPS, slowest 5.1 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 336-350
+  ab_simpsons_2c_base_run4.log: dip 1% low 111 FPS, slowest 86.2 ms, 8 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 316-362
+  ab_simpsons_2c_base_run5.log: dip 1% low 222 FPS, slowest 5.7 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 354-372
+  ab_simpsons_2cb_base_run1.log: dip 1% low 224 FPS, slowest 6.6 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 351-364
+  ab_simpsons_2cb_base_run2.log: dip 1% low 200 FPS, slowest 23.0 ms, 3 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 361-389
+  ab_simpsons_2cb_base_run3.log: dip 1% low 220 FPS, slowest 5.6 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 347-366
+  ab_simpsons_2cb_base_run4.log: dip 1% low 217 FPS, slowest 6.6 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 346-362
+  ab_simpsons_2cb_base_run5.log: dip 1% low 218 FPS, slowest 5.8 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 348-365
+  steady (106 periods): FPS mean 355.3 (median 352.4, min 316.3), 10% low mean 273.1 (median 273.3, min 249.7), 1% low mean 223.9 (median 226.6, min 111.5); process private memory mean 2633 MB, max 2718 MB
+  usage: CPU% of a core mean 183 (median 185) [2 processors allowed, mask 0x3]; CPU% of the allowed mean 91 (median 92); GPU% mean 74 (median 73); FPS per CPU% mean 1.94 (median 1.92); FPS per GPU% mean 4.79 (median 4.80)
+  dips (10): 1% low mean 200.3, slowest frame mean 21.5 ms, over 16.7 ms mean 1.4, texture loading mean 0.00 ms a frame
+compact: 10 launches
+  ab_simpsons_2c_compact_run1.log: dip 1% low 222 FPS, slowest 20.4 ms, 1 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 348-364
+  ab_simpsons_2c_compact_run2.log: dip 1% low 219 FPS, slowest 5.6 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 350-361
+  ab_simpsons_2c_compact_run3.log: dip 1% low 224 FPS, slowest 6.8 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 378-392
+  ab_simpsons_2c_compact_run4.log: dip 1% low 223 FPS, slowest 9.4 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 349-365
+  ab_simpsons_2c_compact_run5.log: dip 1% low 220 FPS, slowest 6.2 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 346-361
+  ab_simpsons_2cb_compact_run1.log: dip 1% low 212 FPS, slowest 6.5 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 341-354
+  ab_simpsons_2cb_compact_run2.log: dip 1% low 226 FPS, slowest 6.1 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 349-366
+  ab_simpsons_2cb_compact_run3.log: dip 1% low 215 FPS, slowest 5.9 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 348-364
+  ab_simpsons_2cb_compact_run4.log: dip 1% low 222 FPS, slowest 14.1 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 346-363
+  ab_simpsons_2cb_compact_run5.log: dip 1% low 220 FPS, slowest 6.2 ms, 0 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 350-364
+  steady (108 periods): FPS mean 355.4 (median 352.2, min 341.2), 10% low mean 275.2 (median 274.9, min 262.0), 1% low mean 229.0 (median 229.2, min 215.4); process private memory mean 2626 MB, max 2636 MB
+  usage: CPU% of a core mean 183 (median 185) [2 processors allowed, mask 0x3]; CPU% of the allowed mean 92 (median 92); GPU% mean 74 (median 73); FPS per CPU% mean 1.94 (median 1.92); FPS per GPU% mean 4.82 (median 4.81)
+  dips (10): 1% low mean 220.5, slowest frame mean 8.7 ms, over 16.7 ms mean 0.1, texture loading mean 0.00 ms a frame
+base against compact: steady fps z +0.20, p10 z -2.18, p1 z -2.54; dips 1% low z -1.97, slowest z +0.34
+base against compact: usage cpu z -0.61, gpu z +1.54, fps_per_cpu z +0.72, fps_per_gpu z -2.86
+
+# per launch (mean of each launch's steady periods), compact - base:
+mean FPS: base 354.6 (sd 11.8), compact 355.3 (sd 9.7), per-launch t +0.13 (compact - base)
+median FPS: base 358.6 (sd 12.6), compact 356.9 (sd 11.6), per-launch t -0.30 (compact - base)
+10% low: base 272.7 (sd 6.6), compact 275.0 (sd 5.2), per-launch t +0.89 (compact - base)
+1% low: base 221.8 (sd 12.0), compact 228.2 (sd 3.8), per-launch t +1.64 (compact - base)
