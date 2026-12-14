@@ -1,23 +1,63 @@
 {
  "_comment": "Test Drive Unlimited's benchmark (tools/title_readme.py): one column per run, oldest first; earlier columns are never rewritten.",
  "machine": "Ryzen 7 7800X3D (16 logical processors), RTX 5070 Ti, Windows 11",
- "route": "a scripted input replay: intro skipped, the saved game continued, the throttle held on the island from 175 s; frames measured from 185 s",
+ "route": "a scripted input replay: intro skipped, the saved game continued, the throttle held on the island from 175 s; gameplay only: the periods logged 185 s or more after the log's first line, after the last scripted menu press (166 s) and the throttle (175 s); every period in that window draws 5,000+ a frame (the island, from about 106 s in every log), so no menu, intro video or loading time is in it",
  "columns": [
-  {"any360": "none", "date": "2026-11-27", "resolution": "1280x720 (1x)", "launches": 5,
-   "fps": 71.7, "median_fps": 77.8, "p10": 54.2, "p1": 34.1, "memory_gb": 17.2,
+  {
+   "any360": "none",
+   "date": "2026-11-27",
+   "resolution": "1280x720 (1x)",
+   "launches": 5,
+   "fps": 71.7,
+   "median_fps": 77.8,
+   "p10": 54.2,
+   "p1": 34.1,
+   "memory_gb": 17.2,
    "raw": "docs/perf/2026-11-27-any360-vs-rexglue/README.md",
-   "note": "ReXGlue only: the same build on ReXGlue's own GPU and kernel (not Any360), for comparison; memory 17.2 GB mean, 19.5 GB max, growing. Window visible."},
-  {"any360": "pre-0.1.568 (2f9a9d1)", "date": "2026-11-27", "resolution": "1280x720 (1x)", "launches": 5,
-   "fps": 115.0, "median_fps": 115.6, "p10": 110.3, "p1": 101.2, "memory_gb": 3.3,
+   "note": "ReXGlue only: the same build on ReXGlue's own GPU and kernel (not Any360), for comparison; memory 17.2 GB mean, 19.5 GB max, growing. Window visible."
+  },
+  {
+   "any360": "pre-0.1.568 (2f9a9d1)",
+   "date": "2026-11-27",
+   "resolution": "1280x720 (1x)",
+   "launches": 5,
+   "fps": 115.0,
+   "median_fps": 115.6,
+   "p10": 110.3,
+   "p1": 101.2,
+   "memory_gb": 3.3,
    "raw": "docs/perf/2026-11-27-any360-vs-rexglue/README.md",
-   "note": "Window visible."},
-  {"any360": "0.1.751 (41d6beb6)", "date": "2026-12-13", "resolution": "1280x720 (1x)", "launches": 5,
-   "fps": 138.9, "median_fps": 137.7, "p10": 131.9, "p1": 114.9, "cpu_pct": 253, "gpu_pct": 46, "memory_gb": 2.9,
+   "note": "Window visible."
+  },
+  {
+   "any360": "0.1.751 (41d6beb6)",
+   "date": "2026-12-13",
+   "resolution": "1280x720 (1x)",
+   "launches": 5,
+   "fps": 138.9,
+   "median_fps": 137.7,
+   "p10": 131.9,
+   "p1": 114.9,
+   "cpu_pct": 253,
+   "gpu_pct": 46,
+   "memory_gb": 2.9,
    "raw": "docs/perf/2026-12-13-any360-0.1.751/README.md",
-   "note": "Window off-screen (parked at -32000,-32000 without activation); present mode immediate."},
-  {"any360": "0.1.751 (41d6beb6)", "date": "2026-12-13", "resolution": "2560x1440 (2x)", "launches": 5,
-   "fps": 81.0, "median_fps": 80.6, "p10": 78.3, "p1": 74.6, "cpu_pct": 159, "gpu_pct": 88, "memory_gb": 4.1,
+   "note": "Window off-screen (parked at -32000,-32000 without activation); present mode immediate. Gameplay window: periods logged >= 185 s after the first log line (tools/frame_lows.py --after 185)."
+  },
+  {
+   "any360": "0.1.751 (41d6beb6)",
+   "date": "2026-12-13",
+   "resolution": "2560x1440 (2x)",
+   "launches": 5,
+   "fps": 81.0,
+   "median_fps": 80.6,
+   "p10": 78.3,
+   "p1": 74.6,
+   "cpu_pct": 159,
+   "gpu_pct": 88,
+   "memory_gb": 4.1,
    "raw": "docs/perf/2026-12-13-any360-0.1.751/README.md",
-   "note": "1440p block, alternated with the 720p launches in the same slot. Window off-screen; present mode immediate."}
+   "note": "1440p block, alternated with the 720p launches in the same slot. Window off-screen; present mode immediate. Gameplay window: periods logged >= 185 s after the first log line (tools/frame_lows.py --after 185)."
+  }
  ]
 }
