@@ -33,9 +33,10 @@ std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std
 // `title_mounts` (devices the title registers on the runtime's file system itself). False when the binding is off or
 // could not start (logged).
 // Sets the title's window title (the runtime's display window) to any360::sys::WindowTitle of it, "<game> | Any360
-// <version> (<commit>)" without the runtime's build stamp, on its UI thread, and SDL's application name (audio mixers)
-// to the game's name; nothing when the runtime has no window (tools, tests). StartSystemFromSettings and the graphics binding
-// call it. A title that sets its own window title later builds it with any360::sys::TitleWithVersion.
+// <version> (<commit>)" without the runtime's build stamp, on its UI thread, and on Linux SDL's application name
+// (audio mixers) to the game's name; nothing when the runtime has no window (tools, tests). StartSystemFromSettings
+// and the graphics binding call it. A title that sets its own window title later builds it with
+// any360::sys::WindowTitle.
 void ShowVersionInWindowTitle();
 
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
