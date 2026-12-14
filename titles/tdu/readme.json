@@ -3,8 +3,24 @@
  "readme": "F:/TDU/TDURewrite/README.md",
  "game": "Test Drive Unlimited (Xbox 360, 2006)",
  "screens": [
-  {"src": "docs/intro.jpg", "alt": "Test Drive Unlimited's airport intro, running recompiled on PC"},
-  {"src": "docs/title-any360.jpg", "alt": "The title screen, drawn by Any360's Vulkan renderer"}
+  {
+   "src": "docs/screenshots/driving-forest-1440p.jpg",
+   "alt": "Driving an Audi A3 through Oahu's forest at 1440p",
+   "scene": "driving through Oahu's forest at 1440p, Any360 0.1.751"
+  },
+  {
+   "src": "docs/screenshots/driving-forest-720p.jpg",
+   "alt": "Off-road on Oahu at 720p, other players' names on screen",
+   "scene": "off-road on Oahu at 720p, Any360 0.1.751"
+  },
+  {
+   "src": "docs/intro.jpg",
+   "alt": "Test Drive Unlimited's airport intro, running recompiled on PC"
+  },
+  {
+   "src": "docs/title-any360.jpg",
+   "alt": "The title screen, drawn by Any360's Vulkan renderer"
+  }
  ],
  "pitch": "It continues the TDU rewrite project as a recompilation of the Xbox 360 version with ReXGlue v0.10.0, then moves it off the emulation layers.",
  "own_copy": "You need your own copy of the game (European disc, title 494707D4); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
@@ -39,5 +55,9 @@
  ],
  "legal": [
   "An unofficial fan project, not affiliated with or endorsed by Atari or Eden Games. It is not a replacement for the game: you still need to own a copy, and nothing of the game is in this repository."
+ ],
+ "platforms": [
+  "Windows",
+  "Linux"
  ]
 }
