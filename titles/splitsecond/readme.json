@@ -2,7 +2,18 @@
  "_comment": "The texts of Split/Second's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/Split-Second/SplitSecondRewrite/README.md",
  "game": "Split/Second (Xbox 360, 2010)",
- "screens": [],
+ "screens": [
+  {
+   "src": "docs/screenshots/race-briefing-any360.jpg",
+   "scene": "race briefing",
+   "alt": "The race briefing screen, drawn by Any360's Vulkan renderer at 1440p"
+  },
+  {
+   "src": "docs/screenshots/car-select-any360.jpg",
+   "scene": "car select",
+   "alt": "Car select, drawn by Any360's Vulkan renderer (the 3D view's colours are still blown out: a known issue)"
+  }
+ ],
  "pitch": "It starts from a recompilation of the game's three code modules with ReXGlue v0.10.0: DEFAULT.XEX, a small loader, and two XEX DLLs it loads, SKIPPER.DLL and SPLITSECOND1.DLL (the game). It is the first title on Any360 whose code lives in DLL modules.",
  "own_copy": "You need your own copy of the game (the USA/Europe disc, title 425607E7); the recompiled C++ is generated on your machine from your disc's DEFAULT.XEX, SKIPPER.DLL and SPLITSECOND1.DLL.",
  "state": {
