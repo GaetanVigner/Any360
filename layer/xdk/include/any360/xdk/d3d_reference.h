@@ -1118,6 +1118,153 @@ inline void ViewportOfSurface(const Memory& m, const D3dLayout& l, uint32_t r3, 
   SetViewport(m, l, r3, l.surface_viewport, call);  // b 0x826b1c60
 }
 
+// IDirect3DQuery9::GetData (sub_826C0D38): r3 the query, r4 the data, r5 its size -> r3; `make_room()` its
+// bl 0x826bb408 (r3 the device). The device's fields at Crackdown's offsets (+10768, +10780, +10813, +10248), the
+// query's at +0, +4, +20, +24, +144.
+inline uint32_t lwbrx(const Memory& m, uint32_t ea) {
+  uint32_t v = 0;
+  for (int i = 3; i >= 0; --i) v = v << 8 | *m.Host(ea + i);
+  return v;
+}
+inline uint32_t cntlzw(uint32_t v) { return uint32_t(std::countl_zero(v)); }
+inline uint32_t slw(uint32_t v, uint32_t n) { return n & 0x20 ? 0u : v << (n & 0x1F); }
+// The block's address: rlwinm r9,r11,12,20,31; clrlwi r10,r11,3; addi r11,r9,512; rlwinm r11,r11,0,19,19;
+// add r11,r11,r10; addis r11,r11,-16384.
+inline uint32_t QueryBlock(uint32_t r11) {
+  return (rlwinm(rlwinm(r11, 12, 20, 31) + 512, 0, 19, 19) + (r11 & 0x1FFFFFFFu)) + 0xC0000000u;
+}
+// The float-depth path's word (r10 the halfword, its + 1 done by the caller).
+inline uint32_t QueryDepthWord(uint32_t r10) {
+  r10 = rlwinm(r10, 13, 8, 18);
+  if (r10 == 0) return 0;  // stw r27,80(r1)
+  uint32_t r9;
+  if (rlwinm(r10, 0, 8, 11) != 0) {
+    r9 = rlwinm(r10, 3, 9, 28);
+    r10 = ~r10;
+    r10 = rlwinm(r10, 12, 28, 31);
+    r10 = 127 - r10;
+    r10 = rlwinm(r10, 23, 0, 8);
+  } else {
+    r9 = rlwinm(r10, 12, 0, 19);
+    r9 = cntlzw(r9);
+    r9 = r9 + 1;
+    const uint32_t r8 = r9 + 3;
+    r9 = 113 - r9;
+    r9 = rlwinm(r9, 8, 0, 23);
+    r10 = slw(r10, r8);
+    r10 = r10 & 0x7FFFFFu;
+  }
+  return r10 | r9;
+}
+template <class Call>
+inline uint32_t QueryGetData(const Memory& m, uint32_t r3, uint32_t r4, uint32_t r5, Call&& make_room) {
+  const uint32_t r11 = r3, r31 = r4, r28 = r5;
+  r3 = lwz(m, r11);
+  uint32_t r10 = lwz(m, r11 + 4);
+  if (r10 == 9) {
+    if (lbz(m, r3 + 10813) & 4) {
+      stw(m, r31, 1);
+      return 0;
+    }
+    const uint32_t r9 = lwz(m, r11 + 20);
+    if (r9 != 0) {
+      r10 = lwz(m, r3 + 10768);
+      uint32_t r8 = lwz(m, r10);
+      r10 = lwz(m, r3 + 10780);
+      r8 = r10 - r8;
+      r10 = r10 - r9;
+      if (r10 < r8) {
+        if (r9 == lwz(m, r3 + 10780)) make_room();
+        stw(m, r31, 1);
+        if (r28 >= 16) stw(m, r31 + 4, 0), stw(m, r31 + 8, 0), stw(m, r31 + 12, 1);
+        return 1;
+      }
+    }
+    stw(m, r31, 0);
+    if (r28 >= 16) stw(m, r31 + 4, 0), stw(m, r31 + 8, 0), stw(m, r31 + 12, 0);
+    const uint32_t r29 = lwz(m, r11 + 144);
+    if (r29 == 0) return 0;
+    uint32_t a = r11 + 24;
+    for (uint32_t r30 = 0;;) {
+      const uint32_t b = QueryBlock(lwz(m, a));
+      r10 = lwz(m, b);
+      if (r10 == 0xFFFFFEEDu && lwz(m, b + 4) == 0xFFFFFEEDu && lwz(m, b + 8) == 0xFFFFFEEDu &&
+          lwz(m, b + 12) == 0xFFFFFEEDu) {
+        stw(m, r31, 1);
+        if (r28 >= 16) stw(m, r31 + 4, 0), stw(m, r31 + 8, 0), stw(m, r31 + 12, 1);
+        return 1;
+      }
+      uint32_t s = lwz(m, r31) - lwbrx(m, b + 48);
+      s = s - lwbrx(m, b + 52) + lwbrx(m, b + 20) + lwbrx(m, b + 16);
+      stw(m, r31, s);
+      if (r28 >= 16) {
+        uint32_t r22 = rlwinm(r10, 8, 24, 31);
+        r22 = rlwimi(r22, r10, 24, 16, 23);
+        r22 = rlwimi(r22, r10, 8, 8, 15);
+        r22 = rlwimi(r22, r10, 24, 0, 7);
+        const uint32_t d3 = lwz(m, r31 + 12), d1 = lwz(m, r31 + 4), d2 = lwz(m, r31 + 8);
+        uint32_t r7 = d3 - lwbrx(m, b + 32) - lwbrx(m, b + 36);
+        const uint32_t r9b = d1 - lwbrx(m, b + 40) - lwbrx(m, b + 44) + lwbrx(m, b + 12) + lwbrx(m, b + 8);
+        const uint32_t r11b = d2 - lwbrx(m, b + 56) - lwbrx(m, b + 60) + lwbrx(m, b + 28) + lwbrx(m, b + 24);
+        r7 = r7 + lwbrx(m, b + 4);
+        stw(m, r31 + 8, r11b);
+        stw(m, r31 + 4, r9b);
+        stw(m, r31 + 12, r7 + r22);
+      }
+      ++r30, a += 4;
+      if (!(r30 < r29)) return 0;
+    }
+  }
+  if (r10 == 10) {
+    if (lbz(m, r3 + 10813) & 4) {
+      for (uint32_t k = 0; k < 24; ++k) *m.Host(r31 + k) = 0;  // bl memset
+      return 0;
+    }
+    r10 = lwz(m, r3 + 10768);
+    const uint32_t r9 = lwz(m, r11 + 20);
+    uint32_t r8 = lwz(m, r10);
+    r10 = lwz(m, r3 + 10780);
+    r8 = r10 - r8;
+    r10 = r10 - r9;
+    if (r10 < r8) {
+      if (r9 == lwz(m, r3 + 10780)) make_room();
+      return 1;
+    }
+    const uint32_t b = QueryBlock(lwz(m, r11 + 24));
+    if (lwz(m, b) == 0xFFFFFEEDu) return 1;
+    uint32_t h2 = lhz(m, b + 2), h6 = lhz(m, b + 6), h0 = lhz(m, b), h4 = lhz(m, b + 4);
+    h2 += 1, h6 += 1;
+    const uint32_t r6 = lhz(m, r3 + 10248) & 1;
+    stw(m, r31, rotlw(h0, 3));
+    stw(m, r31 + 4, rlwinm(h2, 3, 0, 28));
+    stw(m, r31 + 8, rotlw(h4, 3));
+    stw(m, r31 + 12, rlwinm(h6, 3, 0, 28));
+    if (r6 == 1) {
+      stfs_(m, r31 + 16, double(std::bit_cast<float>(QueryDepthWord(lhz(m, b + 8)))));  // stw; lfs; stfs
+      stfs_(m, r31 + 20, double(std::bit_cast<float>(QueryDepthWord(lhz(m, b + 10) + 1))));
+    } else {
+      const uint32_t r10b = rlwinm(lhz(m, b + 10) + 1, 13, 0, 18), r11b = rotlw(lhz(m, b + 8), 13);
+      // extsw; std; lfd; fcfid; frsp
+      stfs_(m, r31 + 16, double(float(double(int64_t(int32_t(r11b))))));
+      stfs_(m, r31 + 20, double(float(double(int64_t(int32_t(r10b))))));
+    }
+    return 0;
+  }
+  if (r10 == 8) {
+    stw(m, r31, 1);
+    const uint32_t r9 = lwz(m, r3 + 10768), r10b = lwz(m, r11 + 20);
+    uint32_t r11b = lwz(m, r3 + 10780);
+    const uint32_t r8 = r11b - r10b;
+    r11b = r11b - lwz(m, r9);
+    if (r8 < r11b) {
+      if (r10b == lwz(m, r3 + 10780)) make_room();
+      return 1;
+    }
+    return 0;
+  }
+  return 0;
+}
+
 }  // namespace state
 
 // D3DResource_AddRef (Crackdown sub_826ACC90) and D3DResource_Release (sub_826ACD08), as their code reads.
@@ -1152,5 +1299,225 @@ inline uint64_t Release(const Memory& m, uint64_t r3, Destroy& destroy, uint32_t
   return 0;                                            // li r3,0
 }
 }  // namespace refcount
+
+// D3DResource_GetType (Crackdown sub_826ACDB0) and the GPU format's block (sub_826ACFE8), as their code reads.
+namespace resource {
+using refcount::lwz;
+using refcount::stw;
+inline uint64_t GetType(const Memory& m, uint64_t r3) {
+  uint32_t r10 = lwz(m, uint32_t(r3));                       // lwz r10,0(r3)
+  uint32_t r11 = r10 & 0xF;                                  // clrlwi r11,r10,28
+  if (r11 == 3) {                                            // cmplwi cr6,r11,3; bne 0x826ace0c
+    r10 = lwz(m, uint32_t(r3) + 48);                         // lwz r10,48(r3)
+    r10 = std::rotl(r10, 23) & 3;                            // rlwinm r10,r10,23,30,31
+    if (r10 == 3) return 18;                                 // li r11,18
+    if (r10 == 2) return 17;                                 // li r11,17
+    if (r10 == 0) return 20;                                 // li r11,20
+    r10 = lwz(m, uint32_t(r3) + 32);                         // lwz r10,32(r3)
+    if (r10 & 0x400) r11 = 19;                               // rlwinm. r10,r10,0,21,21; li r11,19
+    return r11;
+  }
+  if (r11 != 4) return r11;                                  // cmplwi cr6,r11,4; bne 0x826ace34
+  if (!(r10 & 0x40000000u)) return r11;                      // rlwinm. r10,r10,0,1,1; beq
+  r10 = lwz(m, uint32_t(r3) + 24);                           // lwz r10,24(r3)
+  r10 = lwz(m, r10 + 48);                                    // lwz r10,48(r10)
+  r10 &= 0x600;                                              // rlwinm r10,r10,0,21,22
+  if (r10 == 1024) r11 = 16;                                 // cmplwi cr6,r10,1024; li r11,16
+  return r11;                                                // mr r3,r11
+}
+inline void FormatBlock(const Memory& m, uint64_t r3, uint64_t r4, uint64_t r5) {
+  const uint32_t f = uint32_t(r3);
+  const auto both = [&](uint32_t r11, uint32_t r10) {        // loc_826AD028: stw r11,0(r4); stw r10,0(r5)
+    stw(m, uint32_t(r4), r11), stw(m, uint32_t(r5), r10);
+  };
+  if (f > 44) {                                              // bgt cr6,0x826ad040
+    if (f == 49) return both(4, 4);                          // beq 0x826ad070
+    if (f <= 50) return both(1, 1);                          // ble 0x826ad068
+    if (f <= 53) return both(4, 4);
+    if (f <= 57) return both(1, 1);
+    if (f <= 61) return both(4, 4);
+    return both(1, 1);                                       // loc_826AD068
+  }
+  if (f == 44) return both(4, 1);                            // beq 0x826ad038: li r11,4
+  if (f < 11) return both(1, 1);                             // blt 0x826ad068
+  if (f <= 12) return both(2, 1);                            // ble 0x826ad024: li r11,2
+  if (f <= 17) return both(1, 1);
+  if (f <= 20) return both(4, 4);                            // ble 0x826ad070
+  if (f == 39) return both(4, 1);
+  if (f != 40) return both(1, 1);                            // bne 0x826ad068
+  return both(2, 1);                                         // li r11,2; li r10,1
+}
+// sub_826AD598: a texture's sizes from its fetch constant, to *r4, *r5, *r6.
+inline void TextureDimensions(const Memory& m, uint64_t r3, uint64_t r4, uint64_t r5, uint64_t r6) {
+  const uint32_t t = uint32_t(r3);
+  uint32_t r11 = lwz(m, t + 48);                             // lwz r11,48(r3)
+  const uint32_t r9w = lwz(m, t + 40);                       // lwz r9,40(r3)
+  uint32_t r10 = std::rotl(r11, 23) & 3;                     // rlwinm. r10,r11,23,30,31
+  r11 = std::rotl(r9w, 2) & 2;                               // rlwinm r11,r9,2,30,30
+  r11 += 1;                                                  // addi r11,r11,1
+  uint32_t r9 = 0;
+  if (r10 == 0) {                                            // bne 0x826ad5cc
+    r10 = lwz(m, t + 36) & 0xFFFFFF;                         // lwz r10,36(r3); clrlwi r10,r10,8
+    r9 = 1;                                                  // li r9,1
+    stw(m, uint32_t(r4), r10 + r11);                         // add r11,r10,r11; stw r11,0(r4)
+    stw(m, uint32_t(r5), r9);                                // stw r9,0(r5)
+  } else if (r10 == 2) {                                     // cmplwi cr6,r10,2; bne 0x826ad608
+    stw(m, uint32_t(r4), (lwz(m, t + 36) & 0x7FF) + r11);    // clrlwi r10,r10,21; add; stw r10,0(r4)
+    stw(m, uint32_t(r5), (std::rotl(lwz(m, t + 36), 21) & 0x7FF) + r11);  // rlwinm r10,r10,21,21,31
+    stw(m, uint32_t(r6), (std::rotl(lwz(m, t + 36), 10) & 0x3FF) + r11);  // rlwinm r10,r10,10,22,31
+    return;                                                  // blr
+  } else {
+    stw(m, uint32_t(r4), (lwz(m, t + 36) & 0x1FFF) + r11);   // clrlwi r10,r10,19; li r9,1; stw r10,0(r4)
+    r9 = 1;
+    stw(m, uint32_t(r5), (std::rotl(lwz(m, t + 36), 19) & 0x1FFF) + r11);  // rlwinm r10,r10,19,19,31
+  }
+  stw(m, uint32_t(r6), r9);                                  // loc_826AD628: stw r9,0(r6)
+}
+// sub_826AD108: a texture level's sizes aligned (r3-r5 their words), r6 bits, r7 format, r8 kind, r9 fixed pitch ->
+// r3 its bytes. Its block from sub_826ACFE8 (FormatBlock above, into its stack words 84 and 80).
+inline uint64_t TextureLevelBytes(const Memory& m, uint64_t r3, uint64_t r4, uint64_t r5, uint64_t r6, uint64_t r7,
+                                  uint64_t r8, uint64_t r9) {
+  const uint32_t r31 = uint32_t(r3), r30 = uint32_t(r4), r29 = uint32_t(r5);
+  const uint32_t r28 = uint32_t(r8), r26 = uint32_t(r6), r23 = uint32_t(r9);
+  uint32_t r11 = r28 == 0 ? 0 : 0xFFFFFFFFu;                 // subfic r11,r28,0; subfe r11,r11,r11
+  r11 &= 31;                                                 // clrlwi r11,r11,27
+  uint32_t r25 = 32;                                         // li r25,32
+  const uint32_t r24 = r11 + 1;                              // addi r24,r11,1
+  const uint32_t r27 = r28 == 2 ? 4 : 1;                     // li r27,4; beq; li r27,1
+  uint8_t stack[8];                                          // the words at r1+80 (height) and r1+84 (width)
+  Memory s;
+  s.base = stack - 0x1000;
+  FormatBlock(s, r7, 0x1004, 0x1000);                        // addi r5,r1,80; addi r4,r1,84; mr r3,r7; bl
+  uint32_t r10 = lwz(s, 0x1000);                             // lwz r10,80(r1)
+  r11 = lwz(s, 0x1004);                                      // lwz r11,84(r1)
+  if (r23 == 0) {                                            // cmpwi cr6,r23,0; bne
+    uint32_t q = r11 * r10;                                  // mullw r9,r11,r10
+    q *= r26;                                                // mullw r9,r9,r26
+    q = std::rotl(q, 29) & 0x1FFFFFFFu;                      // rlwinm r9,r9,29,3,31
+    q = 256 / q;                                             // li r8,256; twllei r9,0; divwu r9,r8,r9 (q != 0 here)
+    if (q >= 32) r25 = q;                                    // cmplwi cr6,r9,32; blt; mr r25,r9
+  }
+  r11 *= r25;                                                // mullw r11,r11,r25
+  uint32_t v = lwz(m, r31) + r11 - 1;                        // lwz r9,0(r31); add; addi r9,r9,-1
+  r10 *= r24;                                                // mullw r10,r10,r24
+  stw(m, r31, v & ~(r11 - 1));                               // addi r11,r11,-1; andc r11,r9,r11; stw r11,0(r31)
+  v = lwz(m, r30) + r10 - 1;                                 // lwz r11,0(r30); add; addi
+  stw(m, r30, v & ~(r10 - 1));                               // andc r11,r11,r9; stw r11,0(r30)
+  v = lwz(m, r29) + r27 - 1;                                 // lwz r11,0(r29); add; addi
+  r11 = v & ~(r27 - 1);                                      // andc r11,r11,r8
+  stw(m, r29, r11);                                          // stw r11,0(r29)
+  r10 = lwz(m, r31);                                         // lwz r10,0(r31)
+  const uint32_t h = lwz(m, r30);                            // lwz r9,0(r30)
+  r10 *= r26;                                                // mullw r10,r10,r26
+  r10 = std::rotl(r10, 29) & 0x1FFFFFFFu;                    // rlwinm r10,r10,29,3,31
+  r10 *= h;                                                  // mullw r10,r10,r9
+  if (r28 == 2) return ((r11 * r10) + 4095) & 0xFFFFF000u;   // mullw r11,r11,r10; addi 4095; rlwinm 0,0,19
+  r10 = (r10 + 4095) & 0xFFFFF000u;                          // addi r10,r10,4095; rlwinm r10,r10,0,0,19
+  return uint64_t(int64_t(int32_t(r10)) * int64_t(int32_t(r11)));  // mullw r3,r10,r11: the signed 64-bit product
+}
+}  // namespace resource
+
+// The state fields (d3d_state.h, d3d_fields): their code's shapes, read off the recompiled functions (the unit test
+// lists each one's operands), run instruction by instruction.
+namespace fields {
+enum class Shape : uint8_t {
+  kInsert,       // lwz; rlwimi r11,r4,sh,mb,me; stw; the dirty bits (ld/ori/oris/or/std)
+  kOrAll,        // lwz; rlwinm r11,r11,0,mb,me; or r11,r11,r4; stw; dirty
+  kOrRotated,    // lwz r10; rlwinm r11,r4,sh,mb,me; rlwinm r10,r10,0,kmb,kme; or; stw; dirty
+  kStore,        // stw r4; dirty
+  kStoreByte,    // stb r4; dirty
+  kGet,          // lwz; rlwinm r3,r11,sh,mb,me
+  kGetWord,      // lwz r3
+  kStageInsert,  // the stage's dirty bit (srd of 1 << 63 by stage + 32); mulli r4,24; lwz; rlwimi r9,r5,sh,mb,me; stw; or +24
+  kStageBool,    // the same with cntlzw r5 >> 5 ^ 1 into word 5's low two bits cleared (rlwinm r9,r9,0,0,29)
+  kStageGet,     // mulli r4,24; lwz; rlwinm r3,r11,sh,mb,me
+  kStageGetHalf, // mulli r4,24; lhz; clrlwi r3,r11,clr
+  kStageGetMask, // mulli r4,24; lwz; clrlwi r11,r11,clr; subfic r11,r11,0; subfe r3,r11,r11
+  kStageByte,    // add r11,r3,r4; lbz r3
+};
+struct Code {
+  Shape shape;
+  uint32_t at, sh, mb, me, kmb, kme, clr, dirty_at;
+  uint64_t dirty;
+};
+// MASK(mb, me) of the 32-bit rotate instructions, big-endian bit numbers, wrapping when mb > me.
+inline uint32_t Mask(uint32_t mb, uint32_t me) {
+  uint32_t mask = 0;
+  for (uint32_t i = mb;; i = (i + 1) & 31) {
+    mask |= 0x80000000u >> i;
+    if (i == me) break;
+  }
+  return mask;
+}
+inline uint64_t ld(const Memory& m, uint32_t ea) { return uint64_t(refcount::lwz(m, ea)) << 32 | refcount::lwz(m, ea + 4); }
+inline void std_(const Memory& m, uint32_t ea, uint64_t v) {
+  refcount::stw(m, ea, uint32_t(v >> 32)), refcount::stw(m, ea + 4, uint32_t(v));
+}
+// r3 after the call (r3, r4, r5 its arguments).
+inline uint64_t Run(const Memory& m, const Code& c, uint64_t r3, uint64_t r4, uint64_t r5) {
+  using refcount::lwz;
+  using refcount::stw;
+  const uint32_t device = uint32_t(r3);
+  const auto dirty = [&] { std_(m, device + c.dirty_at, ld(m, device + c.dirty_at) | c.dirty); };
+  const auto stage_word = [&] { return uint32_t(r4 * 24 + r3) + c.at; };  // mulli r11,r4,24; add r11,r11,r3
+  const auto stage_dirty = [&] {
+    const uint64_t r10 = (r4 + 32) & 0xFFFFFFFFu;                   // addi r10,r4,32; clrldi r10,r10,32
+    const uint32_t n = uint32_t(r10 & 0x7F);                         // srd: the low 7 bits
+    const uint64_t bit = n >= 64 ? 0 : (uint64_t(1) << 63) >> n;    // li r9,1; rldicr r9,r9,63,63; srd
+    std_(m, device + 24, ld(m, device + 24) | bit);                  // ld r11,24(r3); or; std
+  };
+  switch (c.shape) {
+    case Shape::kInsert: {
+      const uint32_t mask = Mask(c.mb, c.me);
+      stw(m, device + c.at, (std::rotl(uint32_t(r4), int(c.sh)) & mask) | (lwz(m, device + c.at) & ~mask));
+      dirty();
+      return r3;
+    }
+    case Shape::kOrAll:
+      stw(m, device + c.at, (lwz(m, device + c.at) & Mask(c.mb, c.me)) | uint32_t(r4));
+      dirty();
+      return r3;
+    case Shape::kOrRotated:
+      stw(m, device + c.at, (std::rotl(uint32_t(r4), int(c.sh)) & Mask(c.mb, c.me)) | (lwz(m, device + c.at) & Mask(c.kmb, c.kme)));
+      dirty();
+      return r3;
+    case Shape::kStore:
+      stw(m, device + c.at, uint32_t(r4));
+      dirty();
+      return r3;
+    case Shape::kStoreByte:
+      m.Host(device + c.at)[0] = uint8_t(r4);
+      dirty();
+      return r3;
+    case Shape::kGet: return std::rotl(lwz(m, device + c.at), int(c.sh)) & Mask(c.mb, c.me);
+    case Shape::kGetWord: return lwz(m, device + c.at);
+    case Shape::kStageInsert: {
+      const uint32_t at = stage_word(), mask = Mask(c.mb, c.me);
+      stw(m, at, (std::rotl(uint32_t(r5), int(c.sh)) & mask) | (lwz(m, at) & ~mask));
+      stage_dirty();
+      return r3;
+    }
+    case Shape::kStageBool: {
+      const uint32_t at = stage_word();
+      const uint32_t r8 = ((uint32_t(std::countl_zero(uint32_t(r5))) >> 5) & 1) ^ 1;  // cntlzw; rlwinm 27,31,31; xori
+      stw(m, at, (lwz(m, at) & Mask(0, 29)) | r8);
+      stage_dirty();
+      return r3;
+    }
+    case Shape::kStageGet: return std::rotl(lwz(m, stage_word()), int(c.sh)) & Mask(c.mb, c.me);
+    case Shape::kStageGetHalf: {
+      const uint8_t* h = m.Host(stage_word());
+      return (uint32_t(h[0]) << 8 | h[1]) & (0xFFFFFFFFu >> c.clr);
+    }
+    case Shape::kStageGetMask: {
+      const uint64_t r11 = lwz(m, stage_word()) & (0xFFFFFFFFu >> c.clr);
+      const uint64_t carry = r11 == 0 ? 1 : 0;              // subfic r11,r11,0: CA when nothing is borrowed
+      return ~(uint64_t(0) - r11) + (uint64_t(0) - r11) + carry;  // subfe r3,r11,r11 (r11 now 0 - r11)
+    }
+    case Shape::kStageByte: return m.Host(uint32_t(r3 + r4) + c.at)[0];
+  }
+  return r3;
+}
+}  // namespace fields
 
 }  // namespace any360::xdk::reference

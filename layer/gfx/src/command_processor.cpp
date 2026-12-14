@@ -200,6 +200,7 @@ void CommandProcessor::Vblank() { ++counter_; }
 
 void CommandProcessor::StoreAfterDraws(uint32_t address, std::vector<uint32_t> raw_values, bool fence) {
   address &= ~3u;
+  (fence ? fences_ : stores_).fetch_add(1, std::memory_order_relaxed);
   if (!renderer_ || !(fence ? fences_after_draws_ : writes_after_draws_)) {
     // Now, in stream order.
     for (uint32_t i = 0; i < raw_values.size(); ++i) StoreRaw((address + 4 * i) & 0x1FFFFFFF, raw_values[i]);
@@ -212,7 +213,14 @@ void CommandProcessor::StoreAfterDraws(uint32_t address, std::vector<uint32_t> r
     first = queued_sequence_ + 1;
     for (uint32_t i = 0; i < raw_values.size(); ++i) queued_[(address + 4 * i) & 0x1FFFFFFF] = {raw_values[i], ++queued_sequence_};
   }
-  renderer_->WhenDone([this, address, first, raw_values = std::move(raw_values)] {
+  const auto queued_at = std::chrono::steady_clock::now();
+  renderer_->WhenDone([this, address, first, fence, queued_at, raw_values = std::move(raw_values)] {
+    if (fence) {
+      fences_landed_.fetch_add(1, std::memory_order_relaxed);
+      fence_latency_ns_.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                               std::chrono::steady_clock::now() - queued_at).count()),
+                                  std::memory_order_relaxed);
+    }
     std::lock_guard<std::mutex> lock(queued_mutex_);
     for (uint32_t i = 0; i < raw_values.size(); ++i) {
       const uint32_t at = (address + 4 * i) & 0x1FFFFFFF;
@@ -505,6 +513,7 @@ bool CommandProcessor::Execute() {
       }
       if (here) {
         ++direct_kicks_;
+        direct_dwords_.fetch_add(d.dwords & 0xFFFFF, std::memory_order_relaxed);
         RunIndirect(d.address, d.dwords, 0);
         if (stopping_) break;
         continue;

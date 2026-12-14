@@ -869,10 +869,312 @@ void TestViewportChain(xdk::D3dLayout l, uint32_t seed) {
   CHECK(p.native == q.native);
 }
 
+// IDirect3DQuery9::GetData against its instruction-by-instruction model (Crackdown's offsets: the standard layout).
+// The guest memory of these calls lies in the view at 0xC0000000, where the query's blocks are read: the query, the
+// device, the GPU's frame word, blocks given by either physical form (below 1 MB, or 0xE0000000 up: 0x1000 further on)
+// and the data. Random types (the three and others), the flags' bit 2, issued frames (0, this frame, in flight, done),
+// block counts (0-4, past 30 now and then), blocks unwritten (all four first words, or only the first), sizes, float
+// depth on or off, and data over the query, the device or a block (declined: memory as it was).
+void TestQueryGetData(uint32_t seed) {
+  constexpr uint32_t kView = 0xC0000000u;
+  const xdk::D3dLayout l;
+  std::mt19937_64 rng(seed);
+  std::vector<uint8_t> mem_a(kArena), mem_b(kArena);
+  xdk::Memory a, b;
+  a.base = reinterpret_cast<uint8_t*>(reinterpret_cast<uintptr_t>(mem_a.data()) - kView);
+  b.base = reinterpret_cast<uint8_t*>(reinterpret_cast<uintptr_t>(mem_b.data()) - kView);
+  const uint32_t query = kView + 0x1000, device = kView + 0x20000, done_word = kView + 0x30000;
+  const auto block_at = [&](uint32_t k) { return kView + 0x40000 + 0x1000 * k; };  // blocks 0-7
+  const auto put = [&](uint32_t at, uint32_t v) { ref::stw(a, at, v), ref::stw(b, at, v); };
+  uint64_t taken = 0, declined = 0, kicked = 0;
+  uint64_t by_type[4] = {};
+  for (int round = 0; round < 40; ++round) {
+    for (uint32_t i = 0; i < kArena; i += 8) {
+      const uint64_t v = rng();
+      std::memcpy(&mem_a[i], &v, 8);
+    }
+    mem_b = mem_a;
+    for (int call = 0; call < 500; ++call) {
+      const uint32_t pick = uint32_t(rng() % 16);
+      const uint32_t type = pick < 3 ? 8 : pick < 9 ? 9 : pick < 14 ? 10 : uint32_t(rng() % 32);
+      put(query + l.query_device, device), put(query + l.query_type, type);
+      const uint32_t now = rng() % 4 ? uint32_t(rng()) : uint32_t(rng() % 8);
+      put(device + l.resource_fence, now);
+      put(device + l.gpu_done_frame, rng() % 32 ? done_word : uint32_t(0x7F000000u + rng() % 64));
+      put(done_word, rng() % 8 ? now - uint32_t(rng() % 4) : uint32_t(rng()));
+      uint32_t stamp;
+      switch (rng() % 6) {
+        case 0: stamp = 0; break;
+        case 1: stamp = now; break;
+        case 2: stamp = now - uint32_t(rng() % 4); break;
+        default: stamp = uint32_t(rng()); break;
+      }
+      put(query + l.query_frame, stamp);
+      const uint8_t flags = uint8_t(rng() % 4 ? rng() & ~4u : rng());
+      *a.Host(device + l.query_flags) = *b.Host(device + l.query_flags) = flags;
+      const uint8_t depth_hi = uint8_t(rng());
+      *a.Host(device + l.depth_info + 1) = *b.Host(device + l.depth_info + 1) = depth_hi;
+      const uint32_t count = rng() % 12 ? uint32_t(rng() % 5) : 31 + uint32_t(rng() % 4);
+      put(query + l.query_block_count, count);
+      bool bad_block = false;
+      for (uint32_t i = 0; i < 30; ++i) {
+        const uint32_t k = uint32_t(rng() % 8), x = block_at(k) - kView;
+        uint32_t physical = rng() % 2 ? x : 0xE0000000u + x - 0x1000;  // the second form lands 0x1000 further on
+        if (rng() % 64 == 0) physical = 0x1FFFFFF8u;  // its block crosses into the physical view: not plain
+        if (i < (type == 9 ? count : 1) && physical == 0x1FFFFFF8u) bad_block = true;
+        put(query + l.query_blocks + 4 * i, physical);
+      }
+      for (uint32_t k = 0; k < 8; ++k) {
+        const uint32_t at = block_at(k);
+        for (uint32_t w = 0; w < 16; ++w) put(at + 4 * w, uint32_t(rng()));
+        switch (rng() % 5) {
+          case 0: for (uint32_t w = 0; w < 4; ++w) put(at + 4 * w, xdk::detail::kQueryUnwritten); break;
+          case 1: put(at, xdk::detail::kQueryUnwritten); break;  // the extent query's test, not the occlusion's
+          case 2: for (uint32_t w = 0; w < 16; ++w) put(at + 4 * w, uint32_t(rng() % 4096)); break;
+          default: break;
+        }
+      }
+      const uint32_t size = rng() % 3 ? (rng() % 2 ? 16u : 4u) : uint32_t(rng() % 40);
+      uint32_t data = kView + 0x60000 + 4 * uint32_t(rng() % 64);
+      switch (rng() % 24) {
+        case 0: data = query + 4 * uint32_t(rng() % 40); break;
+        case 1: data = device + 4 * uint32_t(rng() % 4096); break;
+        case 2: data = block_at(uint32_t(rng() % 8)) + 4 * uint32_t(rng() % 16) - 8; break;
+        default: break;
+      }
+      // The calls write only the data: compared around it after each call, everywhere after each round.
+      const auto window = [&](const std::vector<uint8_t>& mem, const std::vector<uint8_t>& other) {
+        const uint32_t from = data - kView >= 64 ? data - kView - 64 : 0, to = std::min<uint32_t>(data - kView + 88, kArena);
+        return std::memcmp(&mem[from], &other[from], to - from) == 0;
+      };
+      uint32_t kicks_a = 0, kicks_b = 0, result = 0xDEADu, planned_bytes = 0;
+      bool planned_kick = false;
+      const bool planned = xdk::D3dQueryGetDataPlan(a, l, query, data, size, planned_bytes, planned_kick);
+      const bool took = xdk::D3dQueryGetData(a, l, query, data, size, result, [&] { ++kicks_a; });
+      CHECK(planned == took);  // the plan (what verification compares) says what the call does
+      CHECK(!took || planned_kick == (kicks_a != 0));
+      CHECK(!took || planned_bytes == (type >= 8 && type <= 10 ? (type == 10 ? 24u : type == 9 && size >= 16 ? 16u : 4u) : 0u));
+      if (!took) {
+        ++declined;
+        CHECK(window(mem_a, mem_b));  // as it was: nothing ran on the model's side
+        CHECK(kicks_a == 0);
+        // A decline has a reason: the GPU word or a block not plain, more than 30 blocks, the data over the query,
+        // the device or a block.
+        const uint32_t written = type == 10 ? 24 : type == 9 && size >= 16 ? 16 : 4;
+        const bool over = xdk::detail::Overlap(data, written, query, l.query_bytes) ||
+                          xdk::detail::Overlap(data, written, device, l.device_bytes) ||
+                          (data >= block_at(0) - 64 && data < block_at(7) + 64);
+        CHECK(over || bad_block || count > 30 || ref::lwz(b, device + l.gpu_done_frame) != done_word);
+        continue;
+      }
+      ++taken;
+      ++by_type[type == 8 ? 0 : type == 9 ? 1 : type == 10 ? 2 : 3];
+      const uint32_t expect = ref::QueryGetData(b, query, data, size, [&] { ++kicks_b; });
+      CHECK(result == expect);
+      CHECK(kicks_a == kicks_b);
+      kicked += kicks_a;
+      const bool same = window(mem_a, mem_b);
+      CHECK(same);
+      if (!same) {
+        if (xdk_test::g_failures <= 40)
+          std::printf("query type %u size %u stamp %08X now %08X flags %02X count %u\n", type, size, stamp, now, flags, count);
+      }
+    }
+    CHECK(mem_a == mem_b);
+  }
+  CHECK(taken > 10000 && declined > 300 && kicked > 100);
+  CHECK(by_type[0] > 1000 && by_type[1] > 4000 && by_type[2] > 3000 && by_type[3] > 300);
+  // The extent query's float-depth bits on every 16-bit value and its + 1, against the reference's.
+  for (uint32_t h = 0; h <= 0x10000; ++h) CHECK(xdk::detail::QueryDepthBits(h) == ref::QueryDepthWord(h));
+  std::printf("xdk_d3d_state_tests: GetData %llu calls compared (event %llu, occlusion %llu, extent %llu, other %llu), "
+              "%llu kicks, %llu declined\n",
+              static_cast<unsigned long long>(taken), static_cast<unsigned long long>(by_type[0]),
+              static_cast<unsigned long long>(by_type[1]), static_cast<unsigned long long>(by_type[2]),
+              static_cast<unsigned long long>(by_type[3]), static_cast<unsigned long long>(kicked),
+              static_cast<unsigned long long>(declined));
+}
+
+// The render and sampler state fields (d3d_fields): each descriptor (from the register definitions) against its
+// function's code (the shape and operands read off the recompiled function, run by reference::fields) on random
+// devices, values (small, any 64 bits) and stages (past 31 now and then: declined, memory as it was); r3 and the
+// device the same. Then the time a call of all of them and the bytes and allocations (none).
+template <const xdk::D3dField& F>
+bool CallField(const xdk::Memory& m, const xdk::D3dLayout& l, uint64_t r3, uint64_t r4, uint64_t r5, uint64_t& out) {
+  if constexpr (F.Reads()) {
+    return xdk::D3dGetField<F>(m, l, uint32_t(r3), r4, out);
+  } else {
+    out = r3;
+    return xdk::D3dSetField<F>(m, l, uint32_t(r3), r4, r5);
+  }
+}
+void TestStateFields(uint32_t seed) {
+  namespace ref = any360::xdk::reference::fields;
+  struct Row {
+    const char* name;
+    uint32_t address;
+    bool (*call)(const xdk::Memory&, const xdk::D3dLayout&, uint64_t, uint64_t, uint64_t, uint64_t&);
+    ref::Code code;
+  };
+  static const Row kRows[] = {
+      {"SetRenderState_PrimitiveResetEnable", 0x826B0E90U, &CallField<xdk::d3d_fields::kPrimitiveResetEnable>, {ref::Shape::kInsert, 10440, 21, 10, 10, 0, 0, 0, 16, 0x40ULL}},
+      {"SetRenderState_FillMode", 0x826AF8E8U, &CallField<xdk::d3d_fields::kFillMode>, {ref::Shape::kInsert, 10440, 3, 21, 28, 0, 0, 0, 16, 0x40ULL}},
+      {"SetRenderState_MultiSampleAntiAlias", 0x826B0530U, &CallField<xdk::d3d_fields::kMultiSampleAntiAlias>, {ref::Shape::kInsert, 10440, 15, 16, 16, 0, 0, 0, 16, 0x40ULL}},
+      {"GetRenderState_PrimitiveResetEnable", 0x826B0EB0U, &CallField<xdk::d3d_fields::kGetPrimitiveResetEnable>, {ref::Shape::kGet, 10440, 11, 31, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_FillMode", 0x826AF908U, &CallField<xdk::d3d_fields::kGetFillMode>, {ref::Shape::kGet, 10440, 29, 24, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_MultiSampleAntiAlias", 0x826B0550U, &CallField<xdk::d3d_fields::kGetMultiSampleAntiAlias>, {ref::Shape::kGet, 10440, 17, 31, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"SetRenderState_PrimitiveResetIndex", 0x826B0EC0U, &CallField<xdk::d3d_fields::kPrimitiveResetIndex>, {ref::Shape::kStore, 10328, 0, 0, 0, 0, 0, 0, 16, 0x4000000000ULL}},
+      {"GetRenderState_PrimitiveResetIndex", 0x826B0EE0U, &CallField<xdk::d3d_fields::kGetPrimitiveResetIndex>, {ref::Shape::kGetWord, 10328, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"SetRenderState_ZFunc", 0x826B0048U, &CallField<xdk::d3d_fields::kZFunc>, {ref::Shape::kInsert, 10420, 4, 25, 27, 0, 0, 0, 16, 0x20800ULL}},
+      {"SetRenderState_TwoSidedStencilMode", 0x826B00C0U, &CallField<xdk::d3d_fields::kTwoSidedStencilMode>, {ref::Shape::kInsert, 10420, 7, 24, 24, 0, 0, 0, 16, 0x20800ULL}},
+      {"SetRenderState_StencilFunc", 0x826B00F8U, &CallField<xdk::d3d_fields::kStencilFunc>, {ref::Shape::kInsert, 10420, 8, 21, 23, 0, 0, 0, 16, 0x800ULL}},
+      {"SetRenderState_StencilFail", 0x826B0128U, &CallField<xdk::d3d_fields::kStencilFail>, {ref::Shape::kInsert, 10420, 11, 18, 20, 0, 0, 0, 16, 0x20800ULL}},
+      {"SetRenderState_StencilPass", 0x826B0198U, &CallField<xdk::d3d_fields::kStencilPass>, {ref::Shape::kInsert, 10420, 14, 15, 17, 0, 0, 0, 16, 0x800ULL}},
+      {"SetRenderState_StencilZFail", 0x826B0160U, &CallField<xdk::d3d_fields::kStencilZFail>, {ref::Shape::kInsert, 10420, 17, 12, 14, 0, 0, 0, 16, 0x20800ULL}},
+      {"SetRenderState_CCW_StencilFunc", 0x826B01C8U, &CallField<xdk::d3d_fields::kCcwStencilFunc>, {ref::Shape::kInsert, 10420, 20, 9, 11, 0, 0, 0, 16, 0x800ULL}},
+      {"SetRenderState_CCW_StencilFail", 0x826B01F8U, &CallField<xdk::d3d_fields::kCcwStencilFail>, {ref::Shape::kInsert, 10420, 23, 6, 8, 0, 0, 0, 16, 0x20800ULL}},
+      {"SetRenderState_CCW_StencilPass", 0x826B0268U, &CallField<xdk::d3d_fields::kCcwStencilPass>, {ref::Shape::kInsert, 10420, 26, 3, 5, 0, 0, 0, 16, 0x800ULL}},
+      {"SetRenderState_CCW_StencilZFail", 0x826B0230U, &CallField<xdk::d3d_fields::kCcwStencilZFail>, {ref::Shape::kInsert, 10420, 29, 0, 2, 0, 0, 0, 16, 0x20800ULL}},
+      {"GetRenderState_ZFunc", 0x826B0070U, &CallField<xdk::d3d_fields::kGetZFunc>, {ref::Shape::kGet, 10420, 28, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_TwoSidedStencilMode", 0x826B00E8U, &CallField<xdk::d3d_fields::kGetTwoSidedStencilMode>, {ref::Shape::kGet, 10420, 25, 31, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_StencilFunc", 0x826B0118U, &CallField<xdk::d3d_fields::kGetStencilFunc>, {ref::Shape::kGet, 10420, 24, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_StencilFail", 0x826B0150U, &CallField<xdk::d3d_fields::kGetStencilFail>, {ref::Shape::kGet, 10420, 21, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_StencilPass", 0x826B01B8U, &CallField<xdk::d3d_fields::kGetStencilPass>, {ref::Shape::kGet, 10420, 18, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_StencilZFail", 0x826B0188U, &CallField<xdk::d3d_fields::kGetStencilZFail>, {ref::Shape::kGet, 10420, 15, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_CCW_StencilFunc", 0x826B01E8U, &CallField<xdk::d3d_fields::kGetCcwStencilFunc>, {ref::Shape::kGet, 10420, 12, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_CCW_StencilFail", 0x826B0220U, &CallField<xdk::d3d_fields::kGetCcwStencilFail>, {ref::Shape::kGet, 10420, 9, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_CCW_StencilPass", 0x826B0288U, &CallField<xdk::d3d_fields::kGetCcwStencilPass>, {ref::Shape::kGet, 10420, 6, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_CCW_StencilZFail", 0x826B0258U, &CallField<xdk::d3d_fields::kGetCcwStencilZFail>, {ref::Shape::kGet, 10420, 3, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"SetRenderState_AlphaToMaskEnable", 0x826B0EE8U, &CallField<xdk::d3d_fields::kAlphaToMaskEnable>, {ref::Shape::kInsert, 10428, 4, 27, 27, 0, 0, 0, 16, 0x200ULL}},
+      {"SetRenderState_AlphaToMaskOffsets", 0x826B0F18U, &CallField<xdk::d3d_fields::kAlphaToMaskOffsets>, {ref::Shape::kInsert, 10428, 24, 0, 7, 0, 0, 0, 16, 0x200ULL}},
+      {"GetRenderState_AlphaToMaskEnable", 0x826B0F08U, &CallField<xdk::d3d_fields::kGetAlphaToMaskEnable>, {ref::Shape::kGet, 10428, 28, 31, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"D3D_SetHiZControlBit3", 0x826B10A0U, &CallField<xdk::d3d_fields::kHiZControlBit3>, {ref::Shape::kInsert, 10432, 3, 28, 28, 0, 0, 0, 16, 0x100ULL}},
+      {"D3D_SetHiZControlBit2", 0x826B10D0U, &CallField<xdk::d3d_fields::kHiZControlBit2>, {ref::Shape::kInsert, 10432, 2, 29, 29, 0, 0, 0, 16, 0x100ULL}},
+      {"D3D_SetHiZControlBit5", 0x826B1100U, &CallField<xdk::d3d_fields::kHiZControlBit5>, {ref::Shape::kInsert, 10432, 5, 26, 26, 0, 0, 0, 16, 0x100ULL}},
+      {"D3D_SetHiZControlByte1", 0x826B1130U, &CallField<xdk::d3d_fields::kHiZControlByte1>, {ref::Shape::kStoreByte, 10434, 0, 0, 0, 0, 0, 0, 16, 0x100ULL}},
+      {"D3D_GetHiZControlBit3", 0x826B10C0U, &CallField<xdk::d3d_fields::kGetHiZControlBit3>, {ref::Shape::kGet, 10432, 29, 31, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"D3D_GetHiZControlBit2", 0x826B10F0U, &CallField<xdk::d3d_fields::kGetHiZControlBit2>, {ref::Shape::kGet, 10432, 30, 31, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"D3D_GetHiZControlBit5", 0x826B1120U, &CallField<xdk::d3d_fields::kGetHiZControlBit5>, {ref::Shape::kGet, 10432, 27, 31, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"SetRenderState_StencilRef", 0x826B0298U, &CallField<xdk::d3d_fields::kStencilRef>, {ref::Shape::kStoreByte, 10371, 0, 0, 0, 0, 0, 0, 16, 0x10000000ULL}},
+      {"SetRenderState_StencilMask", 0x826B02B8U, &CallField<xdk::d3d_fields::kStencilMask>, {ref::Shape::kStoreByte, 10370, 0, 0, 0, 0, 0, 0, 16, 0x10000000ULL}},
+      {"SetRenderState_StencilWriteMask", 0x826B02D8U, &CallField<xdk::d3d_fields::kStencilWriteMask>, {ref::Shape::kStoreByte, 10369, 0, 0, 0, 0, 0, 0, 16, 0x10000000ULL}},
+      {"SetRenderState_CCW_StencilRef", 0x826B02F8U, &CallField<xdk::d3d_fields::kCcwStencilRef>, {ref::Shape::kStoreByte, 10367, 0, 0, 0, 0, 0, 0, 16, 0x20000000ULL}},
+      {"SetRenderState_CCW_StencilMask", 0x826B0318U, &CallField<xdk::d3d_fields::kCcwStencilMask>, {ref::Shape::kStoreByte, 10366, 0, 0, 0, 0, 0, 0, 16, 0x20000000ULL}},
+      {"SetRenderState_CCW_StencilWriteMask", 0x826B0338U, &CallField<xdk::d3d_fields::kCcwStencilWriteMask>, {ref::Shape::kStoreByte, 10365, 0, 0, 0, 0, 0, 0, 16, 0x20000000ULL}},
+      {"GetRenderState_ZEnable", 0x826B0010U, &CallField<xdk::d3d_fields::kGetZEnable>, {ref::Shape::kGetWord, 11596, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_StencilEnable", 0x826B00B8U, &CallField<xdk::d3d_fields::kGetStencilEnable>, {ref::Shape::kGetWord, 11600, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_ScissorTestEnable", 0x826B03B8U, &CallField<xdk::d3d_fields::kGetScissorTestEnable>, {ref::Shape::kGetWord, 11576, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_ColorWriteEnable", 0x826B05B8U, &CallField<xdk::d3d_fields::kGetColorWriteEnable>, {ref::Shape::kGetWord, 11580, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_ColorWriteEnable1", 0x826B05F8U, &CallField<xdk::d3d_fields::kGetColorWriteEnable1>, {ref::Shape::kGetWord, 11584, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_ColorWriteEnable2", 0x826B0638U, &CallField<xdk::d3d_fields::kGetColorWriteEnable2>, {ref::Shape::kGetWord, 11588, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_ColorWriteEnable3", 0x826B0678U, &CallField<xdk::d3d_fields::kGetColorWriteEnable3>, {ref::Shape::kGetWord, 11592, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_HighPrecisionBlendEnable", 0x826B0B98U, &CallField<xdk::d3d_fields::kGetHighPrecisionBlendEnable>, {ref::Shape::kGetWord, 11748, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_HighPrecisionBlendEnable1", 0x826B0C48U, &CallField<xdk::d3d_fields::kGetHighPrecisionBlendEnable1>, {ref::Shape::kGetWord, 11752, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_HighPrecisionBlendEnable2", 0x826B0CF8U, &CallField<xdk::d3d_fields::kGetHighPrecisionBlendEnable2>, {ref::Shape::kGetWord, 11756, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_HighPrecisionBlendEnable3", 0x826B0DA8U, &CallField<xdk::d3d_fields::kGetHighPrecisionBlendEnable3>, {ref::Shape::kGetWord, 11760, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_BlendOp", 0x826AFA60U, &CallField<xdk::d3d_fields::kGetBlendOp>, {ref::Shape::kGet, 11568, 27, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_BlendOpAlpha", 0x826AFBF0U, &CallField<xdk::d3d_fields::kGetBlendOpAlpha>, {ref::Shape::kGet, 11568, 11, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"SetSamplerState_AddressU", 0x826B18B0U, &CallField<xdk::d3d_fields::kAddressU>, {ref::Shape::kStageInsert, 1024, 10, 19, 21, 0, 0, 0, 0, 0x0ULL}},
+      {"SetSamplerState_AddressV", 0x826B1900U, &CallField<xdk::d3d_fields::kAddressV>, {ref::Shape::kStageInsert, 1024, 13, 16, 18, 0, 0, 0, 0, 0x0ULL}},
+      {"SetSamplerState_AddressW", 0x826B1950U, &CallField<xdk::d3d_fields::kAddressW>, {ref::Shape::kStageInsert, 1024, 16, 13, 15, 0, 0, 0, 0, 0x0ULL}},
+      {"SetSamplerState_MipFilter", 0x826B1490U, &CallField<xdk::d3d_fields::kMipFilter>, {ref::Shape::kStageInsert, 1036, 23, 7, 8, 0, 0, 0, 0, 0x0ULL}},
+      {"SetSamplerState_HGradientExpAdjust", 0x826B19F8U, &CallField<xdk::d3d_fields::kHGradientExpAdjust>, {ref::Shape::kStageInsert, 1040, 22, 5, 9, 0, 0, 0, 0, 0x0ULL}},
+      {"SetSamplerState_VGradientExpAdjust", 0x826B1A50U, &CallField<xdk::d3d_fields::kVGradientExpAdjust>, {ref::Shape::kStageInsert, 1040, 27, 0, 4, 0, 0, 0, 0, 0x0ULL}},
+      {"D3D_SetSamplerForceBorderWToMax", 0x826B1AA8U, &CallField<xdk::d3d_fields::kForceBorderWToMax>, {ref::Shape::kStageInsert, 1044, 2, 29, 29, 0, 0, 0, 0, 0x0ULL}},
+      {"SetSamplerState_TrilinearThreshold", 0x826B19A0U, &CallField<xdk::d3d_fields::kTrilinearThreshold>, {ref::Shape::kStageInsert, 1044, 3, 27, 28, 0, 0, 0, 0, 0x0ULL}},
+      {"SetSamplerState_BorderColor", 0x826B1840U, &CallField<xdk::d3d_fields::kBorderColor>, {ref::Shape::kStageBool, 1044, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetSamplerState_AddressU", 0x826B18E8U, &CallField<xdk::d3d_fields::kGetAddressU>, {ref::Shape::kStageGet, 1024, 22, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetSamplerState_AddressV", 0x826B1938U, &CallField<xdk::d3d_fields::kGetAddressV>, {ref::Shape::kStageGet, 1024, 19, 29, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetSamplerState_AddressW", 0x826B1988U, &CallField<xdk::d3d_fields::kGetAddressW>, {ref::Shape::kStageGetHalf, 1024, 0, 0, 0, 0, 0, 29, 0, 0x0ULL}},
+      {"GetSamplerState_MipFilter", 0x826B14D0U, &CallField<xdk::d3d_fields::kGetMipFilter>, {ref::Shape::kStageGet, 1036, 9, 30, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetSamplerState_BorderColor", 0x826B1890U, &CallField<xdk::d3d_fields::kGetBorderColor>, {ref::Shape::kStageGetMask, 1044, 0, 0, 0, 0, 0, 30, 0, 0x0ULL}},
+      {"GetSamplerState_MaxAnisotropy", 0x826B15E8U, &CallField<xdk::d3d_fields::kGetMaxAnisotropy>, {ref::Shape::kStageByte, 11644, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"GetSamplerState_MaxMipLevel", 0x826B17B0U, &CallField<xdk::d3d_fields::kGetMaxMipLevel>, {ref::Shape::kStageByte, 11670, 0, 0, 0, 0, 0, 0, 0, 0x0ULL}},
+      {"SetRenderState_Wrap0", 0x826B07A0U, &CallField<xdk::d3d_fields::kWrap0>, {ref::Shape::kOrAll, 10412, 0, 0, 27, 0, 0, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap1", 0x826B07C0U, &CallField<xdk::d3d_fields::kWrap1>, {ref::Shape::kOrRotated, 10412, 4, 0, 27, 28, 23, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap2", 0x826B07E8U, &CallField<xdk::d3d_fields::kWrap2>, {ref::Shape::kOrRotated, 10412, 8, 0, 23, 24, 19, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap3", 0x826B0810U, &CallField<xdk::d3d_fields::kWrap3>, {ref::Shape::kOrRotated, 10412, 12, 0, 19, 20, 15, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap4", 0x826B0838U, &CallField<xdk::d3d_fields::kWrap4>, {ref::Shape::kOrRotated, 10412, 16, 0, 15, 16, 11, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap5", 0x826B0860U, &CallField<xdk::d3d_fields::kWrap5>, {ref::Shape::kOrRotated, 10412, 20, 0, 11, 12, 7, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap6", 0x826B0888U, &CallField<xdk::d3d_fields::kWrap6>, {ref::Shape::kOrRotated, 10412, 24, 0, 7, 8, 3, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap7", 0x826B08B0U, &CallField<xdk::d3d_fields::kWrap7>, {ref::Shape::kInsert, 10412, 28, 0, 3, 0, 0, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap8", 0x826B08D0U, &CallField<xdk::d3d_fields::kWrap8>, {ref::Shape::kOrAll, 10416, 0, 0, 27, 0, 0, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap9", 0x826B08F0U, &CallField<xdk::d3d_fields::kWrap9>, {ref::Shape::kOrRotated, 10416, 4, 0, 27, 28, 23, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap10", 0x826B0918U, &CallField<xdk::d3d_fields::kWrap10>, {ref::Shape::kOrRotated, 10416, 8, 0, 23, 24, 19, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap11", 0x826B0940U, &CallField<xdk::d3d_fields::kWrap11>, {ref::Shape::kOrRotated, 10416, 12, 0, 19, 20, 15, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap12", 0x826B0968U, &CallField<xdk::d3d_fields::kWrap12>, {ref::Shape::kOrRotated, 10416, 16, 0, 15, 16, 11, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap13", 0x826B0990U, &CallField<xdk::d3d_fields::kWrap13>, {ref::Shape::kOrRotated, 10416, 20, 0, 11, 12, 7, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap14", 0x826B09B8U, &CallField<xdk::d3d_fields::kWrap14>, {ref::Shape::kOrRotated, 10416, 24, 0, 7, 8, 3, 0, 16, 0x2000ULL}},
+      {"SetRenderState_Wrap15", 0x826B09E0U, &CallField<xdk::d3d_fields::kWrap15>, {ref::Shape::kInsert, 10416, 28, 0, 3, 0, 0, 0, 16, 0x2000ULL}},
+      {"GetRenderState_Wrap1", 0x826B0A10U, &CallField<xdk::d3d_fields::kGetWrap1>, {ref::Shape::kGet, 10412, 28, 28, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_Wrap2", 0x826B0A20U, &CallField<xdk::d3d_fields::kGetWrap2>, {ref::Shape::kGet, 10412, 24, 28, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_Wrap3", 0x826B0A30U, &CallField<xdk::d3d_fields::kGetWrap3>, {ref::Shape::kGet, 10412, 20, 28, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_Wrap5", 0x826B0A50U, &CallField<xdk::d3d_fields::kGetWrap5>, {ref::Shape::kGet, 10412, 12, 28, 31, 0, 0, 0, 0, 0x0ULL}},
+      {"GetRenderState_Wrap7", 0x826B0A70U, &CallField<xdk::d3d_fields::kGetWrap7>, {ref::Shape::kGet, 10412, 4, 28, 31, 0, 0, 0, 0, 0x0ULL}},
+  };
+  const xdk::D3dLayout l;
+  std::mt19937_64 rng(seed);
+  Pair p(seed);
+  uint64_t compared = 0, declined = 0;
+  for (const Row& row : kRows) {
+    for (int call = 0; call < 3000; ++call) {
+      if (call % 500 == 0) {
+        for (uint32_t i = 0; i < 16384; i += 8) {
+          const uint64_t v = rng();
+          std::memcpy(&p.native[kDevice + i], &v, 8);
+        }
+        std::memcpy(&p.model[kDevice], &p.native[kDevice], 16384);
+      }
+      const uint64_t r4 = row.code.shape >= ref::Shape::kStageInsert ? (rng() % 16 ? rng() % 32 : rng() % 4 ? 32 + rng() % 64 : rng())
+                                                                       : (rng() % 2 ? rng() % 16 : rng() % 4 ? rng() % 256 : rng());
+      const uint64_t r5 = rng() % 2 ? rng() % 16 : rng() % 4 ? rng() % 256 : rng();
+      uint64_t out = 0xDEADu;
+      if (!row.call(p.a, l, kDevice, r4, r5, out)) {
+        ++declined;
+        CHECK(row.code.shape >= ref::Shape::kStageInsert && r4 >= 32);
+        CHECK(p.Same(kDevice, kDevice + 16384, 0));
+        continue;
+      }
+      ++compared;
+      const uint64_t expect = ref::Run(p.b, row.code, kDevice, r4, r5);
+      const bool same = out == expect && p.Same(kDevice, kDevice + 16384, 0);
+      CHECK(same);
+      if (!same && xdk_test::g_failures <= 20)
+        std::printf("field %s (sub_%08X) r4 %llX r5 %llX: r3 %llX, reference %llX\n", row.name, row.address,
+                    static_cast<unsigned long long>(r4), static_cast<unsigned long long>(r5),
+                    static_cast<unsigned long long>(out), static_cast<unsigned long long>(expect));
+    }
+  }
+  CHECK(compared > 250000 && declined > 2000);
+  // Time a call of each, and the bytes and allocations (none), the native against the reference.
+  const auto time = [&](auto&& one) {
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < 20000; ++i)
+      for (const Row& row : kRows) one(row, uint64_t(i & 31));
+    return double(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count()) /
+           (20000.0 * std::size(kRows));
+  };
+  volatile uint64_t sink = 0;
+  const any360::sys::AllocCounts before = any360::sys::ThreadAllocations();
+  const double native = time([&](const Row& row, uint64_t r) {
+    uint64_t out = 0;
+    row.call(p.a, l, kDevice, r, r + 1, out);
+    sink = out;
+  });
+  const any360::sys::AllocCounts spent = any360::sys::ThreadAllocations() - before;
+  const double model = time([&](const Row& row, uint64_t r) { sink = ref::Run(p.b, row.code, kDevice, r, r + 1); });
+  CHECK(spent.count == 0 && spent.bytes == 0);
+  std::printf("xdk_d3d_state_tests: state fields: %zu functions, %llu calls compared, %llu declined; %.2f ns a call "
+              "(reference %.2f); %llu bytes, %llu allocations\n",
+              std::size(kRows), static_cast<unsigned long long>(compared), static_cast<unsigned long long>(declined),
+              native, model, static_cast<unsigned long long>(spent.bytes), static_cast<unsigned long long>(spent.count));
+}
+
 int main() {
   const xdk::D3dLayout standard, shifted = Shifted();
+  TestStateFields(2800);
   TestViewportChain(standard, 2500);
   TestViewportChain(shifted, 2600);
+  TestQueryGetData(2700);
   TestRenderStateFields(standard, 2300);
   TestRenderStateFields(shifted, 2400);
   TestSurfaceSetters(standard, 2100);

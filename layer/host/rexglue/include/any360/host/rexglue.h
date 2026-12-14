@@ -65,6 +65,10 @@ struct GraphicsOptions {
   // With fences_after_draws: a fence once the batches before it no longer read guest memory (what they fetch copied
   // at their submission), unless they write some (resolves): not after the GPU has run them.
   bool fences_when_captured = true;
+  // Fences, memory writes and interrupts after the draws ride with the renderer's open batch to its next flush (the
+  // kick's end, a command processor wait, the swap) instead of flushing it at once (VulkanRenderer::SetDeferActions).
+  // The any360_defer_fences flag sets it too, for A/B runs.
+  bool defer_fences = false;
   // A texture the renderer must read from guest memory over a resolve it keeps on the GPU (a mip chain built from
   // per-level resolves) reads the resolve of a frame or so before instead of waiting for the GPU there: a stall each
   // time otherwise (Test Drive Unlimited: 105 -> 155 FPS in heavy scenes). Off by default: a title mixing CPU-written
@@ -127,6 +131,9 @@ bool SubmitBins(uint32_t position, uint32_t which, uint32_t value);
 uint64_t TilingBrackets(bool native);
 // The tile ops runs (the DPC's interpreter) so far, Any360's or the runtime's.
 uint64_t TileOpRuns(bool native);
+// Diagnostics: the D3D natives' hand-backs to the runtime's code since the last call, a frame over `frames` frames
+// (d3d_draw.h's fallback counters), the largest first: "name 1.25, ...", or "none".
+std::string TakeNativeFallbacks(double frames);
 // Changes the vertical blanks' rate while bound (a title pacing its videos on them: 60 while one plays, the unlocked
 // rate after); 0: back to the rate StartGraphics chose. Nothing while not bound.
 #define ANY360_REXGLUE_SET_VBLANK_HZ 1

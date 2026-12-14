@@ -12,6 +12,7 @@ namespace any360::sys {
 struct Activity {
   std::atomic<uint64_t> file_reads{0}, file_bytes{0}, file_ns{0};  // host file reads for the title
   std::atomic<uint64_t> waits_slept{0};                            // the title's waits that went to sleep
+  std::atomic<uint64_t> waits_ns{0};                               // and the time they slept
   std::atomic<uint64_t> xma_ns{0};                                 // XMA decoding
   std::atomic<uint64_t> memory_allocs{0}, memory_ns{0};            // the title's physical allocations (MmAllocatePhysicalMemoryEx)
 };
