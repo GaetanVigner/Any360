@@ -11,8 +11,19 @@ const char* VersionCommit();  // the short commit of the build's HEAD
 bool VersionModified();       // tracked files differed from that commit when it was built
 std::string VersionText();    // "0.1.504 (af7ecc0)", ", modified" before the parenthesis closes when it applies
 
-// A window title with this build's version: "<title> | Any360 <VersionText()>". A title that already ends with an
-// Any360 tag gets this build's instead. Titles that set their own window title pass it through this.
+// A window title with this build's version: "<WindowTitleWithoutRuntime(title)> | Any360 <VersionText()>". A title
+// that already ends with an Any360 tag gets this build's instead. WindowTitle is the same with no leading " | " when
+// nothing of the game's title is left.
 std::string TitleWithVersion(std::string_view title);
+
+// The game's part of a window title the runtime set: the title without an Any360 tag, without the runtime's build
+// stamp ("[rexglue-v<version>-<config>]") and without any other word naming the runtime. Its " | "-separated parts
+// (a resolution, a frame rate) stay. "Simpsons [rexglue-v0.8.0-Release]" -> "Simpsons".
+std::string WindowTitleWithoutRuntime(std::string_view title);
+// The game's name: the first " | "-separated part of WindowTitleWithoutRuntime(title).
+std::string WindowGameName(std::string_view title);
+// The window title Any360 shows: "<WindowTitleWithoutRuntime(title)> | Any360 <VersionText()>", or
+// "Any360 <VersionText()>" when nothing of the game's title is left.
+std::string WindowTitle(std::string_view title);
 
 }  // namespace any360::sys

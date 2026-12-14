@@ -23,6 +23,7 @@
 
 #include <rex/runtime.h>
 #include <rex/ui/window.h>
+#include <SDL3/SDL_hints.h>
 
 namespace {
 
@@ -192,7 +193,9 @@ void ShowVersionInWindowTitle() {
   rex::Runtime* const runtime = rex::Runtime::instance();
   rex::ui::Window* const window = runtime ? runtime->display_window() : nullptr;
   if (!window) return;
-  window->app_context().CallInUIThread([window] { window->SetTitle(any360::sys::TitleWithVersion(window->GetTitle())); });
+  const std::string game = any360::sys::WindowGameName(window->GetTitle());
+  SDL_SetHint(SDL_HINT_APP_NAME, game.empty() ? "Any360" : game.c_str());
+  window->app_context().CallInUIThread([window] { window->SetTitle(any360::sys::WindowTitle(window->GetTitle())); });
 }
 
 // SIGTERM and SIGINT close the title's window, as its close button does (the runtime then stops the title, under its

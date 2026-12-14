@@ -83,8 +83,9 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
 - Versions: every push is a version, `MAJOR.MINOR.N` with `MAJOR.MINOR` from `VERSION` and `N` the number of
   commits (`python -I tools/any360_version.py`), tagged `vMAJOR.MINOR.N`. A build reports it
   (`any360::sys::Version()`, the "Any360 <version> (<commit>)" log line, the window title; a port that sets its
-  own window title builds it with `any360::sys::TitleWithVersion`). Every title port records the Any360
-  version it was built and tested with (its commit messages, its README/progress page, its title bundle).
+  own window title builds it with `any360::sys::WindowTitle`, which also drops the runtime's build stamp). Every
+  title port records the Any360 version it was built and tested with (its commit messages, its README/progress
+  page, its title bundle).
   `VERSION` changes only by the owner's decision, for a milestone.
 - Title builds always use the latest Any360: before every title build, bring the Any360 checkout it builds from
   (`<TITLE>_ANY360_DIR`) up to `origin/main` (an A/B's variants: main, and main plus the change measured). Any360
