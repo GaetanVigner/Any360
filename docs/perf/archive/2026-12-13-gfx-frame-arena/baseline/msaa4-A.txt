@@ -1,0 +1,1 @@
+any360_bench: a frame: 2739 draws, 7.0 resolves, 1.02 texture uploads, 0.00 pipelines, 3392 system calls, 1.0 watched writes, 193920 PM4 dwords, 118.3 host allocations (19170 bytes); 635 audio frames, 204 vertical blanks, 0 draws failed

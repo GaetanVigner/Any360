@@ -1,0 +1,13 @@
+new+delete     4 B: 23.3 ns
+new+delete     8 B: 23.0 ns
+new+delete    32 B: 22.6 ns
+new+delete   128 B: 23.3 ns
+new+delete  1024 B: 22.8 ns
+116 blocks a frame (1 in 7 of 1 KB): 3.22 us a frame
+new+delete     4 B: 23.0 ns
+new+delete     8 B: 23.1 ns
+new+delete    32 B: 22.4 ns
+new+delete   128 B: 23.9 ns
+new+delete  1024 B: 22.9 ns
+116 blocks a frame (1 in 7 of 1 KB): 2.97 us a frame
+

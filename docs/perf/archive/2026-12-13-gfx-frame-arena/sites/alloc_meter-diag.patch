@@ -1,0 +1,41 @@
+diff --git a/layer/sys/src/alloc_meter.cpp b/layer/sys/src/alloc_meter.cpp
+index 4e673540..2c31a914 100644
+--- a/layer/sys/src/alloc_meter.cpp
++++ b/layer/sys/src/alloc_meter.cpp
+@@ -2,6 +2,16 @@
+ // forwards to the C runtime's heap: malloc / free, and _aligned_malloc / _aligned_free for the aligned ones (as the
+ // C runtime's own operator new does), so memory one module allocates another may free.
+ #include "any360/sys/alloc_meter.h"
++#if defined(_WIN32)
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#include <windows.h>
++#include <psapi.h>
++#include <cstdio>
++#include <cstring>
++#pragma comment(lib, "psapi.lib")
++#endif
+ 
+ #include <algorithm>
+ #include <atomic>
+@@ -55,9 +65,11 @@ ThreadBlock::~ThreadBlock() {
+ }
+ 
+ thread_local ThreadBlock t_block;
++#include "diag_alloc_sites.inc"
+ 
+ void* Allocate(std::size_t size) {
+   t_block.Add(size);
++  DIAG_RECORD(size);
+   for (;;) {
+     if (void* p = std::malloc(size ? size : 1)) return p;
+     std::new_handler handler = std::get_new_handler();
+@@ -68,6 +80,7 @@ void* Allocate(std::size_t size) {
+ 
+ void* AllocateAligned(std::size_t size, std::align_val_t alignment) {
+   t_block.Add(size);
++  DIAG_RECORD(size);
+   for (;;) {
+ #if defined(_WIN32)
+     if (void* p = _aligned_malloc(size ? size : 1, std::size_t(alignment))) return p;

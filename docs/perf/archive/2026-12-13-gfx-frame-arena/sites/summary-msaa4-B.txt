@@ -1,0 +1,89 @@
+# F:\Any360\arena-diag\any360_bench.exe: 124 addresses
+# C:\WINDOWS\System32\ucrtbase.dll: 1 addresses
+# C:\WINDOWS\System32\KERNEL32.DLL: 1 addresses
+# C:\WINDOWS\SYSTEM32\ntdll.dll: 6 addresses
+elapsed_ms 49312  allocations 173532  bytes 42114725  sites 55
+
+== top by bytes
+ 52.9% B  12.5% N      21744      22265856  any360::gfx::vk::TextureCache::ViewMiss (textures.cpp:1358:0)
+        any360::gfx::vk::TextureCache::ViewMiss <- any360::gfx::vk::TextureCache::View <- any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run
+ 35.0% B   0.0% N          1      14745639  any360::gfx::vk::VulkanRenderer::ReadImageRGBA8 (renderer.cpp:6850:0)
+        any360::gfx::vk::VulkanRenderer::ReadImageRGBA8 <- any360::gfx::vk::VulkanRenderer::ReadFrame <- any360::bench::BenchGpu::ReadFrame <- main <- __scrt_common_main_seh
+  2.6% B   1.7% N       2980       1074312  any360::gfx::vk::VulkanRenderer::Complete (renderer.cpp:5007:0)
+        any360::gfx::vk::VulkanRenderer::Complete <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30 <- KERNEL32.DLL+0x2dda7 <- ntdll.dll+0xc9c6c
+  1.9% B   6.0% N      10416        809472  any360::gfx::vk::VulkanRenderer::Copy (renderer.cpp:5751:0)
+        any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30 <- KERNEL32.DLL+0x2dda7
+  1.9% B   0.0% N          5        805851  any360::bench::BenchGpu::State::Report (gpu.cpp:208:0)
+        any360::bench::BenchGpu::State::Report <- any360::bench::BenchGpu::State::OnSwap <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360-
+  1.1% B   0.0% N          1        467571  any360::bench::BenchGpu::Summary (gpu.cpp:543:0)
+        any360::bench::BenchGpu::Summary <- main <- __scrt_common_main_seh <- KERNEL32.DLL+0x2dda7 <- ntdll.dll+0xc9c6c
+  1.0% B  49.4% N      85792        428956  any360::gfx::vk::VulkanRenderer::Draw (renderer.cpp:3491:0)
+        any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+  0.7% B   5.1% N       8916        285312  any360::sys::ObjectManager::WaitForObject (objects.cpp:932:0)
+        any360::sys::ObjectManager::WaitForObject <- any360_KeWaitForSingleObject <- any360::bench::`anonymous namespace'::Call <- any360::bench::`anonymous namespace'::WorkerThread <- any360::bench::`anonymous namespace'::Dispatch
+  0.6% B   3.4% N       5952        238080  any360::gfx::vk::VulkanRenderer::ClearColourOverDepth (renderer.cpp:999:0)
+        any360::gfx::vk::VulkanRenderer::ClearColourOverDepth <- any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+  0.4% B   0.9% N       1488        154752  any360::gfx::vk::TextureCache::SetGpuSource (textures.cpp:2025:0)
+        any360::gfx::vk::TextureCache::SetGpuSource <- any360::gfx::vk::VulkanRenderer::ResolveOnGpu <- any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360-
+  0.3% B   0.0% N          3        129589  any360::gfx::vk::VulkanRenderer::WriteQuery (renderer.cpp:5073:0)
+        any360::gfx::vk::VulkanRenderer::WriteQuery <- any360::gfx::vk::VulkanRenderer::FinishBatch <- any360::gfx::vk::VulkanRenderer::Complete <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+  0.3% B   0.6% N        997        112487  any360::gfx::CommandProcessor::LoadShader (command_processor.cpp:1223:0)
+        std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx: <- std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx: <- any360::gfx::CommandProcessor::LoadShader <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket
+  0.2% B   0.9% N       1488         95232  any360::gfx::CommandProcessor::StoreAfterDraws (command_processor.cpp:265:0)
+        any360::gfx::CommandProcessor::StoreAfterDraws <- any360::gfx::CommandProcessor::MemWrite <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket <- any360::gfx::CommandProcessor::Execute
+  0.2% B   1.7% N       2976         95232  any360::gfx::vk::VulkanRenderer::ClearColourOverDepth (renderer.cpp:934:0)
+        any360::gfx::vk::VulkanRenderer::ClearColourOverDepth <- any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+  0.2% B   5.1% N       8928         71424  any360::gfx::vk::TextureCache::ViewMiss (textures.cpp:1294:0)
+        any360::gfx::vk::TextureCache::ViewMiss <- any360::gfx::vk::TextureCache::View <- any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run
+  0.2% B   1.7% N       2976         71424  any360::gfx::vk::VulkanRenderer::ClearColourOverDepth (renderer.cpp:947:0)
+        any360::gfx::vk::VulkanRenderer::ClearColourOverDepth <- any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+  0.1% B   0.9% N       1488         59520  any360::gfx::CommandProcessor::StoreAfterDraws (command_processor.cpp:263:0)
+        any360::gfx::CommandProcessor::StoreAfterDraws <- any360::gfx::CommandProcessor::MemWrite <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket <- any360::gfx::CommandProcessor::Execute
+  0.1% B   5.1% N       8928         35712  any360::gfx::vk::TextureCache::ViewMiss (textures.cpp:1295:0)
+        any360::gfx::vk::TextureCache::ViewMiss <- any360::gfx::vk::TextureCache::View <- any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run
+  0.1% B   1.7% N       2976         35712  any360::gfx::vk::VulkanRenderer::SyncDepthIntoColour (renderer.cpp:1288:0)
+        any360::gfx::vk::VulkanRenderer::SyncDepthIntoColour <- any360::gfx::vk::VulkanRenderer::SyncAliases <- any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run
+  0.1% B   0.6% N        996         31872  any360::gfx::CommandProcessor::LoadShader (command_processor.cpp:1236:0)
+        any360::gfx::CommandProcessor::LoadShader <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket <- any360::gfx::CommandProcessor::RunIndirect <- any360::gfx::CommandProcessor::ExecuteType3
+
+== top by count
+  1.0% B  49.4% N      85792        428956  any360::gfx::vk::VulkanRenderer::Draw (renderer.cpp:3491:0)
+        any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+ 52.9% B  12.5% N      21744      22265856  any360::gfx::vk::TextureCache::ViewMiss (textures.cpp:1358:0)
+        any360::gfx::vk::TextureCache::ViewMiss <- any360::gfx::vk::TextureCache::View <- any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run
+  1.9% B   6.0% N      10416        809472  any360::gfx::vk::VulkanRenderer::Copy (renderer.cpp:5751:0)
+        any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30 <- KERNEL32.DLL+0x2dda7
+  0.1% B   5.1% N       8928         35712  any360::gfx::vk::TextureCache::ViewMiss (textures.cpp:1295:0)
+        any360::gfx::vk::TextureCache::ViewMiss <- any360::gfx::vk::TextureCache::View <- any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run
+  0.2% B   5.1% N       8928         71424  any360::gfx::vk::TextureCache::ViewMiss (textures.cpp:1294:0)
+        any360::gfx::vk::TextureCache::ViewMiss <- any360::gfx::vk::TextureCache::View <- any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run
+  0.7% B   5.1% N       8916        285312  any360::sys::ObjectManager::WaitForObject (objects.cpp:932:0)
+        any360::sys::ObjectManager::WaitForObject <- any360_KeWaitForSingleObject <- any360::bench::`anonymous namespace'::Call <- any360::bench::`anonymous namespace'::WorkerThread <- any360::bench::`anonymous namespace'::Dispatch
+  0.6% B   3.4% N       5952        238080  any360::gfx::vk::VulkanRenderer::ClearColourOverDepth (renderer.cpp:999:0)
+        any360::gfx::vk::VulkanRenderer::ClearColourOverDepth <- any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+  2.6% B   1.7% N       2980       1074312  any360::gfx::vk::VulkanRenderer::Complete (renderer.cpp:5007:0)
+        any360::gfx::vk::VulkanRenderer::Complete <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30 <- KERNEL32.DLL+0x2dda7 <- ntdll.dll+0xc9c6c
+  0.2% B   1.7% N       2976         71424  any360::gfx::vk::VulkanRenderer::ClearColourOverDepth (renderer.cpp:947:0)
+        any360::gfx::vk::VulkanRenderer::ClearColourOverDepth <- any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+  0.1% B   1.7% N       2976         35712  any360::gfx::vk::VulkanRenderer::SyncDepthIntoColour (renderer.cpp:1288:0)
+        any360::gfx::vk::VulkanRenderer::SyncDepthIntoColour <- any360::gfx::vk::VulkanRenderer::SyncAliases <- any360::gfx::vk::VulkanRenderer::Draw <- any360::gfx::AsyncRenderer::Execute <- any360::gfx::AsyncRenderer::Run
+  0.2% B   1.7% N       2976         95232  any360::gfx::vk::VulkanRenderer::ClearColourOverDepth (renderer.cpp:934:0)
+        any360::gfx::vk::VulkanRenderer::ClearColourOverDepth <- any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360- <- ucrtbase.dll+0x2cd30
+  0.2% B   0.9% N       1488         95232  any360::gfx::CommandProcessor::StoreAfterDraws (command_processor.cpp:265:0)
+        any360::gfx::CommandProcessor::StoreAfterDraws <- any360::gfx::CommandProcessor::MemWrite <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket <- any360::gfx::CommandProcessor::Execute
+  0.4% B   0.9% N       1488        154752  any360::gfx::vk::TextureCache::SetGpuSource (textures.cpp:2025:0)
+        any360::gfx::vk::TextureCache::SetGpuSource <- any360::gfx::vk::VulkanRenderer::ResolveOnGpu <- any360::gfx::vk::VulkanRenderer::Copy <- any360::gfx::AsyncRenderer::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360-
+  0.1% B   0.9% N       1488         59520  any360::gfx::CommandProcessor::StoreAfterDraws (command_processor.cpp:263:0)
+        any360::gfx::CommandProcessor::StoreAfterDraws <- any360::gfx::CommandProcessor::MemWrite <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket <- any360::gfx::CommandProcessor::Execute
+  0.0% B   0.9% N       1488          5952  any360::gfx::CommandProcessor::MemWrite (command_processor.cpp:936:0)
+        any360::gfx::CommandProcessor::MemWrite <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket <- any360::gfx::CommandProcessor::Execute <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360-
+  0.0% B   0.9% N       1486         11888  any360::bench::`anonymous namespace'::Call (title.cpp:227:0)
+        any360::bench::`anonymous namespace'::Call <- any360::bench::`anonymous namespace'::TitleMain <- any360::bench::`anonymous namespace'::Dispatch <- any360::sys::Scheduler::Run <- std::thread::_Invoke<std::tuple<`lambda at F:\Any360\any360-
+  0.3% B   0.6% N        997        112487  any360::gfx::CommandProcessor::LoadShader (command_processor.cpp:1223:0)
+        std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx: <- std::_Hash<std::_Umap_traits<unsigned long long,any360::gfx: <- any360::gfx::CommandProcessor::LoadShader <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket
+  0.1% B   0.6% N        996         31872  any360::gfx::CommandProcessor::LoadShader (command_processor.cpp:1236:0)
+        any360::gfx::CommandProcessor::LoadShader <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket <- any360::gfx::CommandProcessor::RunIndirect <- any360::gfx::CommandProcessor::ExecuteType3
+  0.1% B   0.6% N        996         31872  any360::gfx::CommandProcessor::LoadShader (command_processor.cpp:1232:0)
+        any360::gfx::CommandProcessor::LoadShader <- any360::gfx::CommandProcessor::ExecuteType3 <- any360::gfx::CommandProcessor::ExecutePacket <- any360::gfx::CommandProcessor::RunIndirect <- any360::gfx::CommandProcessor::ExecuteType3
+  0.0% B   0.2% N        321         10272  any360::sys::ObjectManager::WaitForObjects (objects.cpp:883:0)
+        any360::sys::ObjectManager::WaitForObjects <- any360_KeWaitForMultipleObjects <- any360::bench::`anonymous namespace'::Call <- any360::bench::`anonymous namespace'::TitleMain <- any360::bench::`anonymous namespace'::Dispatch
