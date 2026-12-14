@@ -107,6 +107,8 @@
        l.ring_write = 10952u;
        l.capture_interface = 21156u;
        l.ring_callback = 21296u;
+       l.lock_thread = 10888u;
+       l.pending_range = 11672u;
        return l;
      }()},
     {"mirrorsedge", [] {
@@ -216,6 +218,8 @@
        l.ring_write = 10952u;
        l.capture_interface = 21156u;
        l.ring_callback = 21296u;
+       l.lock_thread = 10888u;
+       l.pending_range = 11672u;
        return l;
      }()},
     {"simpsons", [] {
@@ -332,6 +336,8 @@
        l.no_segment_mask = 32u;
        l.top_round_mask = 0u;
        l.segment_tag_mask = 2164260864u;
+       l.lock_thread = 10888u;
+       l.pending_range = 11816u;
        l.bool_constants[0] = 5889u;
        l.bool_constants[1] = 5905u;
        l.int_constants[0] = 5921u;
@@ -452,5 +458,7 @@
        l.ring_write = 10812u;
        l.capture_interface = 21156u;
        l.ring_callback = 21296u;
+       l.lock_thread = 10760u;
+       l.pending_range = 11548u;
        return l;
      }()},
