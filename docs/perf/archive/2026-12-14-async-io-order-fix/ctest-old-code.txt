@@ -1,0 +1,52 @@
+--- run 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:267: next != thread
+sys_async_io_tests: 83 reads went to the I/O threads
+sys_async_io_tests: 8 failing checks
+exit 1
+--- run 2
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:267: next != thread
+sys_async_io_tests: 83 reads went to the I/O threads
+sys_async_io_tests: 6 failing checks
+exit 1
+--- run 3
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:267: next != thread
+sys_async_io_tests: 83 reads went to the I/O threads
+sys_async_io_tests: 7 failing checks
+exit 1
+--- run 4
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:267: next != thread
+sys_async_io_tests: 83 reads went to the I/O threads
+sys_async_io_tests: 5 failing checks
+exit 1
+--- run 5
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:243: Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kApc) == i + 1
+F:/Any360/any360-aio-fix/layer/sys/tests/sys_async_io_tests.cpp:267: next != thread
+sys_async_io_tests: 83 reads went to the I/O threads
+sys_async_io_tests: 6 failing checks
+exit 1
