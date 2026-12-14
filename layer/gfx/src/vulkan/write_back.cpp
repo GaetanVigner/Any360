@@ -320,13 +320,8 @@ ANY360_AVX2 void WriteDepthSpanRunAvx2(uint8_t* to, const uint8_t* from0, const 
 // first 32 elements (8 groups of 4-byte elements, 16 of 8-byte ones) and a step a span. A row's whole spans go
 // unrolled over the table with one bounds check a span, two rows at a time (WriteSpans2); depth is converted four
 // values at a time (DepthWords4).
-void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
-  WriteBackTiledSimd(physical, mirror_bytes, src, w, xdk::HostSimd::kAuto);
-}
-
-ANY360_SSSE3 void WriteBackTiledSimd(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w,
-                                     xdk::HostSimd simd) {
-  const bool avx2 = w.depth && xdk::UseAvx2(simd);
+template <bool kAvx2Depth>
+ANY360_SSSE3 void WriteBackRows(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
   const uint32_t element = w.element, bpp_log2 = element == 8 ? 3 : 2;
   const uint32_t group = 16 / element, groups_a_span = 32 / group;
   const uint32_t span_step = 1u << (bpp_log2 + 10);
@@ -399,7 +394,7 @@ ANY360_SSSE3 void WriteBackTiledSimd(uint8_t* physical, uint32_t mirror_bytes, c
       const uint32_t* t1 = rows == 2 ? table[1] : table[0];
       const uint8_t* r0 = row[0] + size_t(b) * element;
       const uint8_t* r1 = (rows == 2 ? row[1] : row[0]) + size_t(b) * element;
-      if (w.depth && avx2) {
+      if constexpr (kAvx2Depth) {
         if (rows == 2) WriteDepthSpanRunAvx2<true>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
         else WriteDepthSpanRunAvx2<false>(to, r0, r1, t0, t1, spans, span_step, limit, w, mask);
       } else if (w.depth) {  // 4-byte elements only
@@ -415,6 +410,19 @@ ANY360_SSSE3 void WriteBackTiledSimd(uint8_t* physical, uint32_t mirror_bytes, c
     }
     y += rows;
   }
+}
+
+void WriteBackTiledSimd(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w,
+                        xdk::HostSimd simd) {
+  if (w.depth && xdk::UseAvx2(simd)) {
+    WriteBackRows<true>(physical, mirror_bytes, src, w);
+  } else {
+    WriteBackRows<false>(physical, mirror_bytes, src, w);
+  }
+}
+
+void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+  WriteBackTiledSimd(physical, mirror_bytes, src, w, xdk::HostSimd::kAuto);
 }
 
 }  // namespace any360::gfx::vk
