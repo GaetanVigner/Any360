@@ -2,8 +2,20 @@
  "_comment": "The texts of The Simpsons Game's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/The simpsons/recomp-sys/README.md",
  "game": "The Simpsons Game (Xbox 360, 2007)",
+ "platforms": [
+  "Windows",
+  "Linux"
+ ],
  "screens": [
-  {"src": "docs/coop-any360.jpg", "alt": "Bart and Homer in split-screen co-op, drawn by Any360's Vulkan renderer"}
+  {
+   "src": "docs/coop-any360.jpg",
+   "alt": "Bart and Homer in split-screen co-op, drawn by Any360's Vulkan renderer",
+   "scene": "Bart and Homer in split-screen co-op"
+  },
+  {
+   "src": "docs/screenshots/land-of-chocolate-1440p.jpg",
+   "scene": "Homer in the Land of Chocolate at 2560x1440, Vulkan"
+  }
  ],
  "pitch": "It follows [YesterMester's port](https://github.com/YesterMester/TheSimpsonsGameRecomp) (v0.0.6.5, for Linux, Steam Deck and Windows) and takes it one step further: off the Xbox 360 emulation layers, until nothing of the console or of the ReXGlue runtime is left under the game.",
  "own_copy": "You need your own copy of the Xbox 360 game; the game runs only with data installed from an ISO of your own disc.",

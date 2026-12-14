@@ -1,0 +1,14 @@
+{
+ "machine": "RTX 5070 Ti, all 16 logical processors, Windows",
+ "route": "tools/any360-route.txt: menus, the opening cinematic, then the first level, Start every 60 s; 420 s a launch, the periods from 150 s on",
+ "columns": [
+  {"any360": "2f9a9d1", "date": "2026-11-26", "resolution": "1280x720 (1x)", "launches": 5,
+   "fps": 815.7, "median_fps": 809.2, "p10": 725.9, "p1": 598.0, "memory_gb": 2.73,
+   "raw": "docs/perf/archive/2026-11-26-any360-vs-rexglue/README.md",
+   "note": "the same launches against ReXGlue's own runtime and GPU: 727.3 FPS (median 731.9), 10% low 659.7, 1% low 404.4, 1.66 GB"},
+  {"any360": "0.1.751 (41d6beb6)", "date": "2026-12-13", "resolution": "1280x720 (1x)", "launches": 5,
+   "fps": 806.3, "median_fps": 793.6, "p10": 726.9, "p1": 500.5, "cpu_pct": 252, "gpu_pct": 51, "memory_gb": 2.44,
+   "raw": "docs/perf/archive/2026-12-13-any360-0.1.751/README.md",
+   "note": "at 2560x1440 (2x), 5 more launches: 477.0 FPS (median 477.6), 10% low 465.1, 1% low 407.2, CPU 151% of a core, GPU 99%, 2.61 GB"}
+ ]
+}
