@@ -5890,6 +5890,92 @@ int main(int argc, char** argv) {
     CHECK(failed == 0 && differ == 0 && counts.size() >= 3 && top[1] > kSize * kSize / 4);
     CHECK(direct[0] == 1 && backs[0] == 0 && direct[1] == 0 && backs[1] >= 1);
   }
+  // A resolve of one sample (0 or 1) of a k_8_8_8_8 2x surface drawn as views, at scales 1 and 2: from that sample's
+  // layer (one blit, nothing copied into the rows) every word is the one the copy through the rows gives, and the two
+  // samples differ along the triangle's edges (each resolve read its own sample).
+  {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
+    const uint32_t tri = kVertices + 0x3200, rect = kVertices + 0x3300, dest = 0x1D0000;
+    const float colour_a[4] = {255 / 255.0f, 50 / 255.0f, 150 / 255.0f, 255 / 255.0f};
+    const float colour_b[4] = {51 / 255.0f, 200 / 255.0f, 100 / 255.0f, 127 / 255.0f};
+    std::vector<uint32_t> words[2][2][2];  // [scale - 1][sample][through the rows]
+    uint32_t direct[2][2][2] = {}, backs[2][2][2] = {}, failed = 0;
+    for (const uint32_t scale : {1u, 2u}) {
+      for (const uint32_t sample : {0u, 1u}) {
+        for (const bool rows : {false, true}) {
+          set_env("ANY360_VIEWS_RESOLVE_ROWS", rows ? "1" : "");
+          vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+          CHECK(r2.Initialize());
+          set_env("ANY360_VIEWS_RESOLVE_ROWS", "");
+          CommandProcessor c(g_memory);
+          c.SetRenderer(&r2);
+          c.InitializeRingBuffer({}, kRing, 12);
+          Scene w{c};
+          std::memset(g_memory + dest, 0xCD, kSize * kSize * 4);
+          w.Defaults();
+          w.Reg(0x2000, kSize | 1u << 16);  // RB_SURFACE_INFO: pitch, 2x MSAA
+          w.Reg(0x2001, 0u << 16 | 1536);   // RB_COLOR_INFO: k_8_8_8_8 at tile 1536
+          w.Shader(0, t::BuildFetchPositionShader());
+          w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+          w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(colour_a[0]), Bits(colour_a[1]), Bits(colour_a[2]), Bits(colour_a[3])});
+          w.Vertices(0);
+          w.DrawAuto(kTriangleStrip, 4);
+          w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(colour_b[0]), Bits(colour_b[1]), Bits(colour_b[2]), Bits(colour_b[3])});
+          w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, tri | 3, 2u | 16u << 2});
+          w.DrawAuto(4, 3);  // a triangle list
+          w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+          // Control (colour 0, the one sample), base, pitch | height, info: endian 8-in-32, k_8_8_8_8.
+          w.Put({Type0(0x2318, 4), sample << 4, dest, kSize | kSize << 16, 2u | 6u << 7});
+          w.Reg(0x2208, 6);
+          w.DrawAuto(8, 3);
+          w.Reg(0x2208, 4);
+          w.Run();
+          r2.WriteBackForTools(dest);
+          r2.WaitIdle();
+          std::vector<uint32_t>& out = words[scale - 1][sample][rows];
+          for (uint32_t y = 0; y < kSize; ++y) {
+            for (uint32_t x = 0; x < kSize; ++x) {
+              uint32_t word;
+              std::memcpy(&word, g_memory + dest + vk::TiledOffset2D(int32_t(x), int32_t(y), kSize, 2), 4);
+              out.push_back(word);
+            }
+          }
+          direct[scale - 1][sample][rows] = r2.stats().view_direct_resolves;
+          backs[scale - 1][sample][rows] = r2.stats().view_resolves;
+          failed += r2.stats().failed;
+        }
+      }
+    }
+    for (const uint32_t scale : {1u, 2u}) {
+      uint32_t differ = 0, samples_differ = 0;
+      std::set<uint32_t> distinct;
+      for (size_t i = 0; i < words[scale - 1][0][0].size(); ++i) {
+        for (const uint32_t sample : {0u, 1u}) {
+          differ += words[scale - 1][sample][0][i] != words[scale - 1][sample][1][i];
+          distinct.insert(words[scale - 1][sample][0][i]);
+        }
+        samples_differ += words[scale - 1][0][0][i] != words[scale - 1][1][0][i];
+      }
+      std::printf("gfx_render_tests: 2x k_8_8_8_8 one-sample resolves at scale %u from the layers: %u of %u words differ "
+                  "from the copy through the rows (%zu distinct, samples 0 and 1 differ at %u); resolves from the layers "
+                  "%u and %u, copies into the rows %u and %u (through the rows: %u and %u) (%u failed)\n",
+                  scale, differ, 2 * kSize * kSize, distinct.size(), samples_differ, direct[scale - 1][0][0],
+                  direct[scale - 1][1][0], backs[scale - 1][0][0], backs[scale - 1][1][0], backs[scale - 1][0][1],
+                  backs[scale - 1][1][1], failed);
+      CHECK(failed == 0 && differ == 0 && distinct.size() >= 2 && samples_differ > 0);
+      for (const uint32_t sample : {0u, 1u}) {
+        CHECK(direct[scale - 1][sample][0] == 1 && backs[scale - 1][sample][0] == 0);
+        CHECK(direct[scale - 1][sample][1] == 0 && backs[scale - 1][sample][1] >= 1);
+      }
+    }
+  }
   // The queue from two threads at once: one-time submits on a thread of their own while the renderer draws and its
   // submitter thread submits batches. Every submit succeeds and no draw fails (Device::queue_mutex: unguarded, two
   // threads on the queue lost the device now and then at a title's start).

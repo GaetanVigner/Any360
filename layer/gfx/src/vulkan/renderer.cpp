@@ -5429,6 +5429,11 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   const bool from_views = views_format && (r.image.usage & VK_IMAGE_USAGE_STORAGE_BIT) &&
                           !(surface.StaleViews() && surface.views_stale[0] < rows_bottom && surface.views_stale[1] > rows_top);
   if (from_views && !ViewsResolvePass(any_format)) return false;
+  // One sample of such a surface (a guest resolve that copies sample 0 or 1, not their average): that sample's layer
+  // holds it at the destination's own rows, blitted as it is (any format a blit takes), with no copy into the rows.
+  const bool from_layer = views_resolve_ && !from_views && surface.views.image && !surface.key.depth && !fixed_source &&
+                          sample_x == 1 && sample_y == 2 && one_sample >= 0 && !fixed16 &&
+                          !(surface.StaleViews() && surface.views_stale[0] < rows_bottom && surface.views_stale[1] > rows_top);
   // A half-float resolve with a bias: the samples averaged and scaled into the destination in one compute pass.
   const bool half_bias = half_bias_one_pass_ && bias && !from_views && !fixed16 && format == VK_FORMAT_R16G16B16A16_SFLOAT;
   if (bias || fixed16 || from_views) {
@@ -5445,7 +5450,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   // A copy of a surface the title draws with one sample: one sample of the host's MSAA too. Averaged, a buffer of
   // data (the ids an outline pass compares) gets values no draw wrote, between those of the surfaces a pixel
   // covers, and the pass finds edges that are not there (lines inside The Simpsons Game's characters).
-  if (!from_views) {
+  if (!from_views && !from_layer) {
     ResolveSamples(cb, surface, x0 * int32_t(sample_x) * s, y0 * int32_t(sample_y) * s,
                    (x0 + int32_t(width)) * int32_t(sample_x) * s, (y0 + int32_t(height)) * int32_t(sample_y) * s,
                    /*one_sample=*/sample_x * sample_y == 1 || one_sample >= 0);
@@ -5540,6 +5545,20 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
       ++stats_.resolves_fixed16_on_gpu;
       if (fixed16_mode != kFixed16ToUnorm16) ++stats_.resolves_fixed16_converted;
     }
+  } else if (from_layer) {
+    // A layer's host rows are the guest pixel rows times the scale, as the destination's: one region.
+    Transition(cb, surface.views, surface.views_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    VkImageBlit region{};
+    region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, SampleLayer(uint32_t(one_sample)), 1};
+    region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.srcOffsets[0] = {x0 * s, y0 * s, 0};
+    region.srcOffsets[1] = {(x0 + int32_t(width)) * s, (y0 + int32_t(height)) * s, 1};
+    region.dstOffsets[0] = {dx0 * s, dy0 * s, 0};
+    region.dstOffsets[1] = {(dx0 + int32_t(width)) * s, (dy0 + int32_t(height)) * s, 1};
+    f.vkCmdBlitImage(cb, surface.views.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.image.image,
+                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST);
+    ++stats_.resolves_one_sample_on_gpu, ++stats_.view_direct_resolves;
   } else {
   Transition(cb, surface.image, surface.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
