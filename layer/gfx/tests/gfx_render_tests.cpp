@@ -3389,6 +3389,77 @@ int main(int argc, char** argv) {
       std::printf("gfx_render_tests: depth texture over two bands: %u of %u pixels wrong, %u copies from the resolves\n",
                   band_wrong, kSize * kSize, copied);
       CHECK(band_wrong == 0 && copied > 0);
+      // A CPU write over a held depth resolve, reported as the runtime's write watch does (rexglue's MemoryWritten: the
+      // texture cache's queue and CpuWrote, visible at the next kick): depth 0x808080 (0.502: 0x3804). The texture
+      // over it reads memory there next, the resolve's write-back landed or not: first over the lower band (the upper
+      // band's resolve above, as written back), then over both. Resolved again in bands, the texture shows the resolves
+      // again. Before the fix (2026-12-14) the sample after the write still showed the resolve (0x3A00): a resolve
+      // whose write-back had landed stayed a texture source, and a texture whose first rows had a source kept its
+      // other rows as it held them.
+      if (vk::TextureCache* cache = renderer.texture_cache()) {
+        auto sample_bands = [&](uint16_t above, uint16_t below) {
+          CHECK(renderer.ClearColor(target, zero));
+          scenario("depth texture over bands after a CPU write", nullptr, [&] {
+            s.Shader(0, t::BuildTexturedVertexShader());
+            s.Shader(1, t::BuildTexturedPixelShader(1));
+            s.Reg(0x2001, 7u << 16 | 1536);
+            s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+            s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+                   22u | 2u << 6 | resolved, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});
+            s.DrawAuto(kTriangleStrip, 4);
+          });
+          bytes.clear();
+          CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+          uint32_t wrong = bytes.size() == kSize * kSize * 8 ? 0 : kSize * kSize;
+          for (size_t i = 0; i + 8 <= bytes.size(); i += 8) {
+            uint16_t h;
+            std::memcpy(&h, bytes.data() + i, 2);
+            wrong += std::abs(int32_t(h) - int32_t(uint32_t(i / 8) / kSize < 32 ? above : below)) > 1;
+          }
+          return wrong;
+        };
+        auto resolve_bands = [&] {
+          scenario("depth resolved in bands again", nullptr, [&] {
+            s.Shader(0, t::BuildFetchPositionShader());
+            s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+            s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);
+            for (const auto& [set, dest] : {std::pair<uint32_t, uint32_t>{2, resolved}, {1, resolved + 32 * kSize * 4}}) {
+              s.Vertices(set);  // 0.25, then 0.75
+              s.Color(255, 255, 255, 255);
+              s.DrawAuto(kTriangleStrip, 4);
+              s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+              s.Put({Type0(0x2318, 4), 4u, dest, 64u | 32u << 16, 2u | 22u << 7});
+              s.Reg(0x2208, 6);
+              s.DrawAuto(8, 3);
+              s.Reg(0x2208, 4);
+            }
+            s.Reg(kRbDepthControl, 0);
+          });
+        };
+        const uint32_t band_bytes = 32 * kSize * 4;
+        auto cpu_write = [&](uint32_t begin, uint32_t end) {
+          std::memset(&g_memory[begin], 0x80, end - begin);
+          cache->QueueCpuWrite(begin, end);
+          renderer.CpuWrote(begin, end);
+          renderer.CpuWritesVisible(renderer.CpuWriteMark());
+        };
+        const uint64_t dropped = cache->cpu_dropped_sources();
+        cpu_write(resolved + band_bytes, resolved + 2 * band_bytes);
+        const uint32_t one_wrong = sample_bands(0x3400, 0x3804);
+        cpu_write(resolved, resolved + 2 * band_bytes);
+        const uint32_t both_wrong = sample_bands(0x3804, 0x3804);
+        const uint32_t copies_before = cache->gpu_copies();
+        resolve_bands();
+        const uint32_t again_wrong = sample_bands(0x3400, 0x3A00);
+        const bool copied_again = cache->gpu_copies() > copies_before;
+        std::printf("gfx_render_tests: after a CPU write over a held depth resolve: one band %u, both bands %u of %u pixels "
+                    "wrong; resolved again %u wrong (copied %s); %llu sources dropped by the writes\n",
+                    one_wrong, both_wrong, kSize * kSize, again_wrong, copied_again ? "yes" : "no",
+                    (unsigned long long)(cache->cpu_dropped_sources() - dropped));
+        CHECK(one_wrong == 0 && both_wrong == 0 && again_wrong == 0 && copied_again);
+        CHECK(cache->cpu_dropped_sources() - dropped >= 2);
+        resolve_bands();  // the bands as before for the checks below (0.25 above, 0.75 below)
+      }
       // A stacked depth texture whose two slices are each resolved in two bands (Split/Second's 2x MSAA depth: each
       // sample to a slice, in three predicated tiles): slice 0 the bands above, slice 1 (a slice further: 16 KB) 0.75
       // above and 0.25 below. Each slice and band sampled at one point, from the resolves.

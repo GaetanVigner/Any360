@@ -241,6 +241,9 @@ class TextureCache {
   void SetBeforeMemoryRead(std::function<void(uint32_t, uint32_t)> callback) { before_read_ = std::move(callback); }
   const std::function<void(uint32_t, uint32_t)>& BeforeMemoryRead() const { return before_read_; }
   void DropGpuSources(uint32_t begin, uint32_t end);
+  // Forgets the sources whose rows a CPU write covers, in part or whole: the title's data is in memory there now, so a
+  // texture over them reads memory, not what the resolve left in its image (its write-back landed or not).
+  void DropGpuSourcesWritten(const std::vector<std::pair<uint32_t, uint32_t>>& writes);
   bool CachedOver(uint64_t begin, uint64_t end) const;
   // For diagnostics: the cached compressed texture (DXT, DXN, CTX1, 5:6:5) over [begin, end) used last: its base,
   // format and the frames since it was used (0: this frame). Called on the cache's own thread.
@@ -252,6 +255,8 @@ class TextureCache {
   // own past the guest's resolution.
   bool last_view_patched() const { return last_view_patched_; }
   uint32_t gpu_copies() const { return gpu_copies_; }
+  // GPU sources (resolves kept on the GPU, write-back landed or not) a CPU write covered: textures read memory there.
+  uint64_t cpu_dropped_sources() const { return cpu_dropped_sources_; }
   // For diagnostics: textures over a GPU source that could not use it, by reason.
   std::map<std::string, uint32_t>& source_misses() { return source_misses_; }
 
@@ -351,6 +356,8 @@ class TextureCache {
   std::mutex changed_mutex_;
   std::vector<std::pair<uint32_t, uint32_t>> changed_;  // queued MemoryChanged ranges
   std::vector<std::pair<uint32_t, uint32_t>> changed_taken_;  // reused to apply them
+  std::vector<std::pair<uint32_t, uint32_t>> cpu_taken_;  // the CPU writes among them (DropGpuSourcesWritten)
+  uint64_t cpu_dropped_sources_ = 0;  // GPU sources a CPU write covered
   std::atomic<bool> any_changed_{false};  // checked by each View without the lock
   // CPU writes in report order: cpu_writes_[i] is write number cpu_applied_ + i.
   std::vector<std::pair<uint32_t, uint32_t>> cpu_writes_;

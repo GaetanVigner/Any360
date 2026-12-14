@@ -925,11 +925,13 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
       last_tsc_ = tsc;
     }
     const gfx::vk::GpuObjectCounts objects = gfx::vk::CreatedGpuObjects();
-    char detail[640];
+    const uint64_t cpu_dropped_now = texture_cache() ? texture_cache()->cpu_dropped_sources() : 0;
+    char detail[720];
     std::snprintf(detail, sizeof(detail),
                   "Any360: per frame: resolves %.1f on the GPU, %.1f read back, %.1f depth, %.1f written back later "
                   "(%.3f ms; the first version %.3f ms), GPU objects created %.2f buffers %.2f images (%.2f MB), "
-                  "%.2f superseded by the CPU; textures ms: hashing %.2f, "
+                  "%.2f superseded by the CPU, %.2f held resolves written over by the CPU (%llu so far); "
+                  "textures ms: hashing %.2f, "
                   "loading for uploads %.2f",
                   (s.resolves_on_gpu - last_.resolves_on_gpu) / n, (s.resolves_read_back - last_.resolves_read_back) / n,
                   (s.resolves_depth - last_.resolves_depth) / n, (s.resolve_write_backs - last_.resolve_write_backs) / n,
@@ -938,10 +940,12 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                   (objects.buffers - last_objects_.buffers) / n, (objects.images - last_objects_.images) / n,
                   (objects.bytes - last_objects_.bytes) / 1048576.0 / n,
                   (s.resolves_superseded - last_.resolves_superseded) / n,
+                  (cpu_dropped_now - last_cpu_dropped_) / n, (unsigned long long)cpu_dropped_now,
                   (s.ns_texture_hash - last_.ns_texture_hash) / ms,
                   (s.ns_texture_load - last_.ns_texture_load) / ms);
     log_(detail);
     last_objects_ = objects;
+    last_cpu_dropped_ = cpu_dropped_now;
     for (const std::string& line : TakeAuditLog()) log_("Any360: " + line);
     if (audit_hits_.load()) {
       log_("Any360: audited writes over compressed textures so far: " + std::to_string(audit_hits_.load()) + ", over one in use " +
@@ -1087,6 +1091,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
  private:
   std::array<uint64_t, 129> last_opcode_ticks_{};
   gfx::vk::GpuObjectCounts last_objects_{};
+  uint64_t last_cpu_dropped_ = 0;  // TextureCache::cpu_dropped_sources at the last report
   uint64_t frames_ = 0;
   std::chrono::steady_clock::time_point since_;
   std::chrono::steady_clock::time_point last_frame_;

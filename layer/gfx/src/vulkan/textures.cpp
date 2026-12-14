@@ -1974,6 +1974,8 @@ bool TextureCache::CompressedOver(uint32_t begin, uint32_t end, uint32_t& base, 
 }
 
 void TextureCache::SetGpuSource(const GpuSource& source) {
+  // CPU writes made visible before this resolve are applied first: applied later, they would drop it.
+  if (any_changed_.load(std::memory_order_acquire) || CpuWritesDue()) TakeChanges();
   // A source below which this one lands keeps only its rows above it: memory past them is this resolve's now (a
   // title resolving a frame in bands, after a resolve of the whole height to the first band's address: that one's
   // image still held the lower rows, sampled instead of the new band's).
@@ -2033,6 +2035,40 @@ void TextureCache::DropGpuSources(uint32_t begin, uint32_t end) {
   if (CachedOver(begin, end)) ++version_;
   for (auto it = gpu_sources_.begin(); it != gpu_sources_.end();) {
     it = it->first >= begin && it->first < end ? gpu_sources_.erase(it) : std::next(it);
+  }
+}
+
+void TextureCache::DropGpuSourcesWritten(const std::vector<std::pair<uint32_t, uint32_t>>& writes) {
+  if (writes.empty() || gpu_sources_.empty()) return;
+  for (auto it = gpu_sources_.begin(); it != gpu_sources_.end();) {
+    const GpuSource& s = it->second;
+    const bool wide = s.format == VK_FORMAT_R16G16B16A16_SFLOAT || s.format == VK_FORMAT_R16G16B16A16_UNORM ||
+                      s.format == VK_FORMAT_R16G16B16A16_SNORM;
+    // The rows it covers, whole 32-row tiles (a tiled surface's rows are laid out a tile at a time).
+    const uint64_t end = uint64_t(it->first) + uint64_t((s.pitch + 31) & ~31u) *
+                                                   ((s.height / std::max(s.scale, 1u) + 31) & ~31u) * (wide ? 8 : 4);
+    bool written = false;
+    for (const auto& [b, e] : writes) {
+      if (b >= end || it->first >= e) continue;
+      written = true;
+      // The textures over the rows written hold the resolve's data there, not the title's: none keeps its rows
+      // as current (ViewMiss's partial copy keeps a texture's rows below a source), all read memory next.
+      const uint32_t from = std::max<uint32_t>(b, it->first), to = uint32_t(std::min<uint64_t>(e, end));
+      for (auto& [key, texture] : textures_) {
+        if (texture && texture->begin < to && from < texture->end) {
+          texture->gpu_generation = 0;
+          texture->content_hash = 0;
+          texture->validated = 0;
+        }
+      }
+    }
+    if (!written) {
+      ++it;
+      continue;
+    }
+    ++version_;
+    ++cpu_dropped_sources_;
+    it = gpu_sources_.erase(it);
   }
 }
 
@@ -2100,9 +2136,12 @@ void TextureCache::TakeChanges() {
     any_changed_.store(false, std::memory_order_relaxed);
     const uint64_t due = std::min<uint64_t>(cpu_writes_.size(), cpu_visible_ - cpu_applied_);
     changed_taken_.insert(changed_taken_.end(), cpu_writes_.begin(), cpu_writes_.begin() + ptrdiff_t(due));
+    cpu_taken_.assign(cpu_writes_.begin(), cpu_writes_.begin() + ptrdiff_t(due));
     cpu_writes_.erase(cpu_writes_.begin(), cpu_writes_.begin() + ptrdiff_t(due));
     cpu_applied_ += due;
   }
+  DropGpuSourcesWritten(cpu_taken_);  // the title's writes over resolves: memory holds its data there now
+  cpu_taken_.clear();
   MemoryChanged(changed_taken_);  // a watched write is reported a page at a time: many ranges
   changed_taken_.clear();
 }
