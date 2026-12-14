@@ -30,7 +30,7 @@ Not copied: anything the SDK does not build, its ARM64 code (an ARM64 tree keeps
 `libavutil/mem.c` and `libavutil/mem.h`: `av_set_allocator(malloc, realloc, free)`, set once before the first
 allocation, routes `av_malloc`, `av_realloc` and `av_free` (and every function built on them) through Any360's
 functions. `any360_sys_xma` sets it to a per-thread size-class pool (`src/xma.cpp`): 14 heap allocations a decoded
-XMA frame down to none, 11% less decode time, the same output bit for bit
+XMA frame down to 0.02, 8% less decode time (median), the same output bit for bit
 (`docs/perf/archive/2026-12-13-xma-ffmpeg-heap`). Without the call FFmpeg allocates as before.
 
 ## What Any360 adds

@@ -1,0 +1,45 @@
+base 1 decode: 6429 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 1 decode: 6655 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 1 decode: 6907 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 1 decode: 6224 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.03 (1307 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 1 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 1 decode: 5315 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 1 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 1 decode: 5485 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 1 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 2 decode: 5361 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.03 (1307 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 2 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 2 decode: 5312 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 2 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 2 decode: 5405 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 2 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+base 2 decode: 5607 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 2 decode: 5946 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 2 decode: 5970 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 3 decode: 5573 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 3 decode: 5643 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 3 decode: 5882 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 3 decode: 5243 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.03 (1307 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 3 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 3 decode: 5522 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 3 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 3 decode: 5217 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 3 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 4 decode: 5238 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.03 (1307 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 4 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 4 decode: 5237 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 4 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 4 decode: 5234 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 4 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+base 4 decode: 5561 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 4 decode: 5669 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 4 decode: 5639 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 5 decode: 5790 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 5 decode: 5641 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+base 5 decode: 5694 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 14.06 (1979 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 5 decode: 5264 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.03 (1307 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 5 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 5 decode: 5232 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 5 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
+pool 5 decode: 5270 ns a frame (110108 decoded, 0 dropped); host heap a frame: C runtime allocations 0.02 (1305 B), 0.00 operator new (0 B); output hash 47221808C06B2A03
+pool 5 FFmpeg heap: 9322.9 KB held, 9322.9 KB at peak
