@@ -1,0 +1,15 @@
+ss_race scale 2, uncapped, gfx_replay --bench --repeat 3 (pass 2), 6 alternating runs, first dropped, median of 5 (min-max)
+NVIDIA frame ms: base 104.20 (102.58-105.45) -> new 60.59 (60.43-61.30), -41.8%
+NVIDIA copies ms: base nan (nan-nan) -> new 9.37 (9.35-9.52), +nan%
+NVIDIA resolves ms: base 44.37 (43.38-45.84) -> new 5.59 (5.56-5.80), -87.4%
+NVIDIA allocs: base 4393705.0 -> new 4394164.0
+NVIDIA alloc_mb: base 1397.7 -> new 1397.7
+NVIDIA peak_mb: base 2395.0 -> new 2412.0
+NVIDIA private_mb: base 4761.0 -> new 4759.0
+Radeon frame ms: base 876.35 (870.74-898.65) -> new 817.49 (812.09-823.64), -6.7%
+Radeon copies ms: base nan (nan-nan) -> new 135.32 (132.85-136.61), +nan%
+Radeon resolves ms: base 118.60 (117.07-121.58) -> new 102.83 (102.55-106.61), -13.3%
+Radeon allocs: base 4399394.0 -> new 4399362.0
+Radeon alloc_mb: base 1397.8 -> new 1397.7
+Radeon peak_mb: base 4194.0 -> new 4205.0
+Radeon private_mb: base 4665.0 -> new 4675.0

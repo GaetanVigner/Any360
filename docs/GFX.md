@@ -1166,3 +1166,15 @@ edges, gradients and noise at 2x, 1.5x and 720p -> 1080p: each pass within 1 of 
 `gfx_render_tests` (the renderer's GPU and CPU frames through FSR against the model). The study's benchmark hung on the
 Radeon: every frame of a 4K case in one 4.7 s submission, reset by Windows' GPU watchdog (the device lost, its last
 timestamp never written, the wait for it endless); it now submits frame by frame (docs/perf/archive/2026-12-12-fsr1).
+
+### One-sample resolves of a 2x surface from that sample's layer (2026-12-14)
+
+A guest resolve that copies one sample (0 or 1) of a 2x surface drawn as views used to copy both layers back into the
+rows image (image to buffer, a compute reorder, buffer to image at scales above 1), then blit that sample's rows a
+pixel row at a time. That sample's layer (`SampleLayer(sample)`) already holds it at the destination's rows: the resolve
+is one blit from it, and nothing is copied into the rows (the layers stay newer, copied back only when something reads
+the rows). It takes the same conditions as the averaging path (colour, layers not stale over the rectangle), any format
+a blit takes, and not the k_16_16_16_16 conversion. `ANY360_VIEWS_RESOLVE_ROWS=1` goes back to the copy (A/B).
+gfx_replay times the layer copies as their own kind, "2x layer copies" (the runtime log and the bench title add it into
+"MSAA resolves"). Split/Second race replay at scale 2: NVIDIA 104.2 -> 60.6 ms a frame, Radeon 876 -> 817, same frames
+(docs/perf/archive/2026-12-14-one-sample-resolves-from-layers).

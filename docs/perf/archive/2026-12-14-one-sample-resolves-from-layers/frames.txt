@@ -1,0 +1,12 @@
+﻿NVIDIA city s1 new vs base: 0 of 21 differ
+NVIDIA city s2 new vs base: 0 of 21 differ
+NVIDIA interior s1 new vs base: 0 of 70 differ
+NVIDIA interior s2 new vs base: 0 of 70 differ
+NVIDIA race s1 new vs base: 0 of 5 differ
+NVIDIA race s2 new vs base: 0 of 5 differ
+Radeon city s1 new vs base: 0 of 21 differ
+Radeon city s2 new vs base: 0 of 21 differ
+Radeon interior s1 new vs base: 0 of 70 differ
+Radeon race s1 new vs base: 0 of 5 differ
+Radeon race s2 new vs base: 0 of 5 differ
+Radeon interior s2 new vs base: 0 of 70 differ
