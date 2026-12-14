@@ -26,7 +26,7 @@ hint and the system places the threads. One log line names the mapping. With 6 o
 hint, the real process mask. `sys_object_tests` (scheduler): a thread created on hardware thread 4 and moved to 0 by
 `KeSetAffinityThread` is hinted 9 then 8 on a faked 0x300 host.
 
-## A/B on mask 0x300 (1 physical core + SMT: logical 8 and 9 are one core's two hardware threads), Crackdown dfab703, 3 v 3, 110 s, city route)
+## 2-core A/B (mask 0x300, Crackdown dfab703, 3 v 3, 110 s, city route)
 
 `runs.txt`. Inconclusive: every launch of both builds ends with the same access violation about 50 s in (same stack
 on both sides, not from this change), so each has one or two city samples and `frame_lows.py` finds no period in play.

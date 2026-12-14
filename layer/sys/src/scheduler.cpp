@@ -749,14 +749,14 @@ uint32_t Scheduler::Suspend(Guest g, uint32_t kthread, uint32_t* previous_count)
 uint32_t Scheduler::SetAffinity(Guest g, uint32_t kthread, uint32_t affinity, uint32_t previous_out) {
   // Unlike Windows NT the previous affinity goes through the pointer; the result is a status.
   if (!affinity) return kStatusInvalidParameter;
-  const bool own = current_ && current_->kthread == kthread;
-  const Thread* t = own ? current_ : Find(kthread);
-  if (!t) return kStatusInvalidHandle;
+  if (!Find(kthread)) return kStatusInvalidHandle;
   if (previous_out) g.Store32(previous_out, 1u << g.Load8(kthread + kCurrentCpu));
   const uint8_t cpu = CpuOf(affinity);
   g.Store8(kthread + kCurrentCpu, cpu);
-  g.Store8(t->pcr + kPrcbCurrentCpu, cpu);
-  if (own) Processors().HintCurrentThread(cpu);
+  if (Thread* t = Find(kthread)) {
+    g.Store8(t->pcr + kPrcbCurrentCpu, cpu);
+    if (t->runner == std::this_thread::get_id()) Processors().HintCurrentThread(cpu);
+  }
   return kStatusSuccess;
 }
 

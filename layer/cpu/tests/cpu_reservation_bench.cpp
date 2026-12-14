@@ -18,8 +18,6 @@
 #include <thread>
 #include <vector>
 
-#include <x86intrin.h>
-
 #include "any360/sys/alloc_meter.h"
 #include "any360/xdk/ppc_model.h"
 #include "cpu_space.h"
@@ -44,7 +42,7 @@ inline void LeaveGlobalLock() {
   g_count.fetch_sub(1);
   g_global.unlock();
 }
-inline uint64_t GlobalLockState() { return g_count.load() ? 0 : 0x8000; }
+inline uint64_t GlobalLockState() { return t_depth ? 0 : 0x8000; }
 
 }  // namespace bench
 
@@ -85,23 +83,6 @@ struct Result {
   double ns = 0, per_second = 0, bytes = 0, allocations = 0;
   uint64_t word = 0;
 };
-
-// The bounds: the least any translation of the section can do on x86-64, written by hand. One locked compare and swap
-// on the big-endian guest word after a plain load (the atomic add retries it), and the call alone.
-void BoundAdd(Ctx& ctx, const Memory& memory) {
-  uint32_t* word = reinterpret_cast<uint32_t*>(memory.base + ctx.r4.u32);
-  uint32_t seen = __atomic_load_n(word, __ATOMIC_RELAXED);
-  while (!__atomic_compare_exchange_n(word, &seen, std::byteswap(std::byteswap(seen) + 1), false, __ATOMIC_SEQ_CST,
-                                      __ATOMIC_RELAXED)) {
-  }
-}
-void BoundCas(Ctx& ctx, const Memory& memory) {
-  uint64_t* word = reinterpret_cast<uint64_t*>(memory.base + ctx.r4.u32);
-  uint64_t seen = __atomic_load_n(word, __ATOMIC_RELAXED);
-  ctx.r3.u64 = seen;
-  __atomic_compare_exchange_n(word, &seen, seen, false, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED);
-}
-[[gnu::noinline]] void Empty(Ctx&, const Memory&) { asm volatile(""); }
 
 Result Run(Section section, const Memory& memory, int threads, uint64_t sections, bool holder) {
   Store64(memory, kWord, 0);
@@ -166,60 +147,30 @@ int main(int argc, char** argv) {
   space.Page(kWord / any360::cpu::test::kPage);
   struct Case {
     const char* name;
-    Section locked, free, bound;
+    Section locked, free;
     bool counts;
   };
   const Case cases[] = {
       {"atomic add (lwarx / addi / stwcx.)", &any360::cpu::translated::isa_locked::lockfree_add,
-       &any360::cpu::translated::isa::lockfree_add, &BoundAdd, true},
+       &any360::cpu::translated::isa::lockfree_add, true},
       {"compare and swap (ld, ldarx / cmpd / stdcx.)", &any360::cpu::translated::isa_locked::lockfree_cas_hit,
-       &any360::cpu::translated::isa::lockfree_cas_hit, &BoundCas, false},
+       &any360::cpu::translated::isa::lockfree_cas_hit, false},
   };
   int failures = 0;
   std::printf("cpu_reservation_bench: %llu sections a thread, the slowest thread's time; original = every section "
-              "under the process-wide recursive lock, Any360 = without it, bound = one load and one locked compare and swap "
-              "by hand; ceiling = original / bound, the most any translation can gain\n",
+              "under the process-wide recursive lock, Any360 = without it\n",
               (unsigned long long)sections);
-  {
-    Result call{};
-    for (int repeat = 0; repeat < 5; ++repeat) {
-      const Result e = Run(&Empty, memory, 1, sections, false);
-      if (repeat == 0 || e.ns < call.ns) call = e;
-    }
-    std::printf("cpu_reservation_bench: the call alone (an empty section through the same pointer): %.2f ns\n", call.ns);
-  }
-  {
-    // mftb's floor: the host's clock read (the runtime's guest time base starts from it, then scales) against the
-    // processor's time stamp counter alone.
-    double clock_ns = 0, tsc_ns = 0;
-    uint64_t sink = 0;
-    for (int repeat = 0; repeat < 5; ++repeat) {
-      auto start = std::chrono::steady_clock::now();
-      for (uint64_t i = 0; i < sections; ++i) sink += uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
-      const double c = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / double(sections);
-      start = std::chrono::steady_clock::now();
-      for (uint64_t i = 0; i < sections; ++i) sink += __rdtsc();
-      const double t = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / double(sections);
-      if (repeat == 0 || c < clock_ns) clock_ns = c;
-      if (repeat == 0 || t < tsc_ns) tsc_ns = t;
-    }
-    std::printf("cpu_reservation_bench: time base: the host's clock read %.2f ns, the time stamp counter alone %.2f ns "
-                "(ceiling %.2fx) [%llu]\n", clock_ns, tsc_ns, clock_ns / tsc_ns, (unsigned long long)(sink & 1));
-  }
-  std::printf("  %-46s %7s %6s | %11s %11s %9s | %7s %8s %9s | %12s %12s | %s\n", "section", "threads", "holder",
-              "original ns", "Any360 ns", "bound ns", "speed", "ceiling", "of bound", "original /s", "Any360 /s",
-              "B / allocations a section");
+  std::printf("  %-46s %7s %6s | %11s %11s | %7s | %12s %12s | %s\n", "section", "threads", "holder", "original ns",
+              "Any360 ns", "speed", "original /s", "Any360 /s", "B / allocations a section");
   for (const Case& c : cases) {
     for (bool holder : {false, true}) {
-      for (int threads : {1, 2, 4}) {
-        Result original{}, any360{}, bound{};
+      for (int threads : {1, 2, 4, 6}) {
+        Result original{}, any360{};
         for (int repeat = 0; repeat < 3; ++repeat) {
           const Result o = Run(c.locked, memory, threads, sections, holder);
           const Result a = Run(c.free, memory, threads, sections, holder);
-          const Result b = Run(c.bound, memory, threads, sections, holder);
           if (repeat == 0 || o.ns < original.ns) original = o;
           if (repeat == 0 || a.ns < any360.ns) any360 = a;
-          if (repeat == 0 || b.ns < bound.ns) bound = b;
           if (c.counts) {
             const uint64_t want = uint64_t(threads) * sections;
             const uint32_t original_word = uint32_t(o.word >> 32), any360_word = uint32_t(a.word >> 32);
@@ -230,10 +181,9 @@ int main(int argc, char** argv) {
             }
           }
         }
-        std::printf("  %-46s %7d %6s | %11.1f %11.1f %9.1f | %6.2fx %7.2fx %8.0f%% | %12.0f %12.0f | %.0f / %.0f\n",
-                    c.name, threads, holder ? "yes" : "no", original.ns, any360.ns, bound.ns, original.ns / any360.ns,
-                    original.ns / bound.ns, 100.0 * bound.ns / any360.ns, original.per_second, any360.per_second,
-                    any360.bytes, any360.allocations);
+        std::printf("  %-46s %7d %6s | %11.1f %11.1f | %6.2fx | %12.0f %12.0f | %.0f / %.0f\n", c.name, threads,
+                    holder ? "yes" : "no", original.ns, any360.ns, original.ns / any360.ns, original.per_second,
+                    any360.per_second, any360.bytes, any360.allocations);
       }
     }
   }
