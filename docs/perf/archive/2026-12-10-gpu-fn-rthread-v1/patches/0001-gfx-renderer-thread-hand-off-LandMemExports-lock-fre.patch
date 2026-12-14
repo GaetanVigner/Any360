@@ -1,0 +1,715 @@
+From 5bcaa44ea1890513b0594df6ee4f7e12f69ffb76 Mon Sep 17 00:00:00 2001
+From: gaetan vigner <gaetan.vigner@gmail.Com>
+Date: Thu, 10 Dec 2026 15:00:09 +0100
+Subject: [PATCH 1/5] gfx: renderer-thread hand-off: LandMemExports lock-free
+ when no exporting batch runs, dirty-word summary for SendRegisters,
+ register-file ctest, gfx_rthread_bench
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ bench/src/gpu.cpp                             |   4 +-
+ bench/src/gpu.h                               |   1 +
+ bench/src/main.cpp                            |   2 +-
+ layer/gfx/CMakeLists.txt                      |   7 +
+ .../include/any360/gfx/command_processor.h    |  32 +-
+ .../gfx/include/any360/gfx/vulkan/renderer.h  |   7 +
+ layer/gfx/src/async_renderer.cpp              |  62 ++--
+ layer/gfx/src/vulkan/renderer.cpp             |  11 +
+ layer/gfx/tests/gfx_cp_tests.cpp              |  73 +++++
+ layer/gfx/tests/gfx_render_tests.cpp          |   6 +
+ layer/gfx/tests/gfx_rthread_bench.cpp         | 282 ++++++++++++++++++
+ 11 files changed, 455 insertions(+), 32 deletions(-)
+ create mode 100644 layer/gfx/tests/gfx_rthread_bench.cpp
+
+diff --git a/bench/src/gpu.cpp b/bench/src/gpu.cpp
+index 63f1889c..249bfd86 100644
+--- a/bench/src/gpu.cpp
++++ b/bench/src/gpu.cpp
+@@ -105,7 +105,7 @@ struct BenchGpu::State {
+   bool measuring = false;
+   Clock::time_point run_start{};
+   vk::RendererStats run_stats{};
+-  uint64_t run_cp_busy = 0, run_async_busy = 0, run_frames = 0;
++  uint64_t run_cp_busy = 0, run_async_busy = 0, run_async_bytes = 0, run_frames = 0;
+   std::array<uint64_t, 129> run_opcode_ticks{};
+   std::array<uint64_t, 128> run_opcode_counts{};
+   uint64_t run_tsc = 0;
+@@ -183,6 +183,7 @@ void BenchGpu::State::OnSwap(vk::VulkanRenderer& r) {
+     r.TakeQueryLatencies(period_latencies, dropped);  // the warm-up's, left out of the run
+     run_latencies.clear(), run_latencies_dropped = 0;
+     run_async_busy = async ? async->busy_ns() : 0;
++    run_async_bytes = async ? async->queued_bytes() : 0;
+     run_ms.clear();
+     run_ms.reserve(1 << 16);
+   } else if (measuring) {
+@@ -462,6 +463,7 @@ RunSummary BenchGpu::Summary() {
+     }
+   }
+   r.renderer_thread_ms = s.async ? double(s.async->busy_ns() - s.run_async_busy) / ms : 0;
++  r.queue_bytes = s.async ? double(s.async->queued_bytes() - s.run_async_bytes) / n : 0;
+   r.draws = (b.draws - a.draws) / n, r.resolves = (b.resolves - a.resolves) / n;
+   r.memexports = (b.memexports - a.memexports) / n, r.flushes = (b.flushes - a.flushes) / n;
+   r.idle_waits = (b.idle_waits - a.idle_waits) / n;
+diff --git a/bench/src/gpu.h b/bench/src/gpu.h
+index c906e079..489f9d46 100644
+--- a/bench/src/gpu.h
++++ b/bench/src/gpu.h
+@@ -55,6 +55,7 @@ struct RunSummary {
+          swaps_ms = 0, cp_ms = 0, gpu_ms = 0, renderer_thread_ms = 0;
+   double texture_hash_ms = 0, texture_load_ms = 0, texture_staging_ms = 0;  // within textures
+   double draws = 0, resolves = 0, texture_uploads = 0, pipelines = 0, failed = 0;
++  double queue_bytes = 0;  // bytes handed to the renderer's thread (calls and the registers they read)
+   double memexports = 0, flushes = 0, idle_waits = 0;  // memexport draws, batches submitted, waits for every batch
+   double memexport_mb = 0;  // MB of memexport streams sent up again and read back
+   // Host heap allocations a frame, every thread of the process (any360/sys/alloc_meter.h): calls and bytes.
+diff --git a/bench/src/main.cpp b/bench/src/main.cpp
+index 371710e0..357d2b5b 100644
+--- a/bench/src/main.cpp
++++ b/bench/src/main.cpp
+@@ -392,7 +392,7 @@ int main(int argc, char** argv) {
+         << ", \"shaders\": " << s.shaders_ms << ", \"pipelines\": " << s.pipelines_ms << ", \"guest_memory\": " << s.memory_ms
+         << ", \"submit\": " << s.submit_ms << ", \"resolves\": " << s.resolves_ms << ", \"swaps\": " << s.swaps_ms
+         << ", \"gpu\": " << s.gpu_ms << "},\n  \"per_frame\": {\"draws\": " << s.draws << ", \"resolves\": " << s.resolves
+-        << ", \"texture_uploads\": " << s.texture_uploads << ", \"system_calls\": " << result.kernel_calls
++        << ", \"queue_bytes\": " << s.queue_bytes << ", \"texture_uploads\": " << s.texture_uploads << ", \"system_calls\": " << result.kernel_calls
+         << ", \"watched_writes\": " << double(result.write_faults) / n << ", \"host_allocations\": " << s.allocations
+         << ", \"host_allocated_bytes\": " << s.allocated_bytes << ", \"occlusion_queries_timed\": " << s.queries_timed
+         << ", \"occlusion_queries_read\": " << result.queries_read << ", \"audio_callback_ms\": " << result.audio_callback_ms << ", \"occlusion_queries_answered_next_frame\": "
+diff --git a/layer/gfx/CMakeLists.txt b/layer/gfx/CMakeLists.txt
+index 13ef57a9..9536f87b 100644
+--- a/layer/gfx/CMakeLists.txt
++++ b/layer/gfx/CMakeLists.txt
+@@ -11,6 +11,13 @@ add_executable(gfx_cp_tests tests/gfx_cp_tests.cpp)
+ target_link_libraries(gfx_cp_tests PRIVATE any360_gfx)
+ target_compile_options(gfx_cp_tests PRIVATE -Wall -Wextra)
+ add_test(NAME gfx_cp_tests COMMAND gfx_cp_tests)
++# The hand-off to the renderer's thread against its floors (docs/perf/gpu-functions.md rows #3 and #8; not a test:
++# gfx_rthread_bench [producer_cpu worker_cpu]).
++if(WIN32)
++    add_executable(gfx_rthread_bench tests/gfx_rthread_bench.cpp)
++    target_link_libraries(gfx_rthread_bench PRIVATE any360_gfx)
++    target_compile_options(gfx_rthread_bench PRIVATE -Wall -Wextra)
++endif()
+ 
+ # The renderer's descriptor-set caches (flat_key_map.h) against std::map, their allocations; --bench times a batch.
+ add_executable(gfx_flat_key_map_tests tests/gfx_flat_key_map_tests.cpp)
+diff --git a/layer/gfx/include/any360/gfx/command_processor.h b/layer/gfx/include/any360/gfx/command_processor.h
+index d43948eb..6967fd0b 100644
+--- a/layer/gfx/include/any360/gfx/command_processor.h
++++ b/layer/gfx/include/any360/gfx/command_processor.h
+@@ -11,6 +11,7 @@
+ 
+ #include <array>
+ #include <atomic>
++#include <bit>
+ #include <chrono>
+ #include <condition_variable>
+ #include <cstdint>
+@@ -165,12 +166,26 @@ class CommandProcessor : public sys::GpuBackend {
+   // kept apart, looked at only when there are some); taken on the command processor's thread.
+   static constexpr uint32_t kBlockRegisters = 8;
+   static constexpr uint32_t kDirtyWords = (reg::kRegisterCount + 64 * kBlockRegisters - 1) / (64 * kBlockRegisters);
+-  void TakeDirtyBlocks(uint64_t (&blocks)[kDirtyWords]) {
+-    const bool mmio = mmio_any_.load(std::memory_order_acquire) && mmio_any_.exchange(false, std::memory_order_acq_rel);
+-    for (uint32_t w = 0; w < kDirtyWords; ++w) {
+-      blocks[w] = dirty_[w] | (mmio ? mmio_dirty_[w].exchange(0, std::memory_order_acq_rel) : 0);
++  // Returns which words of `blocks` have bits (bit w: word w); only those words are written (a draw writes a few
++  // blocks: the other words are neither read nor cleared).
++  static_assert(kDirtyWords <= 64);
++  uint64_t TakeDirtyBlocks(uint64_t (&blocks)[kDirtyWords]) {
++    uint64_t words = dirty_words_;
++    dirty_words_ = 0;
++    if (mmio_any_.load(std::memory_order_acquire) && mmio_any_.exchange(false, std::memory_order_acq_rel)) {
++      for (uint32_t w = 0; w < kDirtyWords; ++w) {
++        const uint64_t bits = mmio_dirty_[w].exchange(0, std::memory_order_acq_rel);
++        if (!bits) continue;
++        dirty_[w] |= bits;
++        words |= uint64_t(1) << w;
++      }
++    }
++    for (uint64_t left = words; left; left &= left - 1) {
++      const uint32_t w = uint32_t(std::countr_zero(left));
++      blocks[w] = dirty_[w];
+       dirty_[w] = 0;
+     }
++    return words;
+   }
+   uint32_t counter() const { return counter_; }
+   uint32_t read_pointer() const { return read_index_; }
+@@ -359,13 +374,18 @@ class CommandProcessor : public sys::GpuBackend {
+   std::atomic<uint64_t> progress_{0};
+   std::atomic<bool> spin_waits_{false};
+   std::array<std::atomic<uint64_t>, 129> opcode_ticks_{};
+-  void MarkDirty(uint32_t index) { dirty_[index >> 9] |= 1ull << ((index >> 3) & 63); }
++  void MarkDirty(uint32_t index) {
++    dirty_[index >> 9] |= 1ull << ((index >> 3) & 63);
++    dirty_words_ |= 1ull << (index >> 9);
++  }
+   void MarkDirty(uint32_t first, uint32_t count) {
+     for (uint32_t block = first >> 3, last = (first + count - 1) >> 3; block <= last; ++block) {
+       dirty_[block >> 6] |= 1ull << (block & 63);
++      dirty_words_ |= 1ull << (block >> 6);
+     }
+   }
+-  uint64_t dirty_[kDirtyWords] = {};
++  uint64_t dirty_[kDirtyWords] = {};  // valid in the words dirty_words_ names (the others: zero once taken)
++  uint64_t dirty_words_ = 0;          // bit w: dirty_[w] has bits
+   std::array<std::atomic<uint64_t>, kDirtyWords> mmio_dirty_{};
+   std::atomic<bool> mmio_any_{false};  // some mmio_dirty_ bit set
+   // Shaders loaded before, by address: their guest bytes as they were and their hash. A load of the same bytes reuses
+diff --git a/layer/gfx/include/any360/gfx/vulkan/renderer.h b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+index c2eafff4..bb5989e7 100644
+--- a/layer/gfx/include/any360/gfx/vulkan/renderer.h
++++ b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+@@ -664,6 +664,8 @@ class VulkanRenderer : public gfx::Renderer {
+   uint32_t memexport_dispatches_ = 0;
+  public:
+   uint32_t memexport_dispatches() const { return memexport_dispatches_; }
++  // Submitted batches whose exports may not have landed yet (0: LandMemExports returns without a lock).
++  uint32_t exports_running() const { return exports_running_.load(std::memory_order_acquire); }
+  private:
+   bool vram_guest_on_ = false;
+   // Pages (4 KB) of guest memory whose copy in video memory is current (with a watch set; else none are kept).
+@@ -793,6 +795,7 @@ class VulkanRenderer : public gfx::Renderer {
+     std::vector<MemExport> memexport_ranges;   // the streams they may write
+     Buffer memexport_log_readback;             // its log region, read back at its end
+     bool memexport_landed = false;             // its logged stores are in guest memory (memexport_land_mutex_)
++    bool counts_exports = false;  // counted in exports_running_ until done (set at its flush, cleared under done_mutex_)
+     std::vector<std::function<void()>> actions;
+     bool done = true;  // run, and what follows it done (guarded by done_mutex_)
+     // Its draws read no guest memory once submitted (what they fetch was copied on the CPU at the flush): what follows
+@@ -862,6 +865,10 @@ class VulkanRenderer : public gfx::Renderer {
+   void WaitBatch(uint32_t index);
+   void Complete();  // the completion thread
+   std::mutex done_mutex_;
++  // Submitted batches whose memory exports may still be unlanded: counted up at the flush (renderer thread), down when
++  // the completion thread marks one done. At zero LandMemExports takes no lock (a draw's index read skips done_mutex_).
++  // On its own line: written once per exporting batch, read at every indexed draw.
++  alignas(64) std::atomic<uint32_t> exports_running_{0};
+   // Dropped samples of finished batches (FinishBatch, the completion thread), taken by CreateSamples; freed after 2 s
+   // unused (FreeSpareSamples at each frame's end) or all at the end.
+   std::mutex sample_pool_mutex_;
+diff --git a/layer/gfx/src/async_renderer.cpp b/layer/gfx/src/async_renderer.cpp
+index 49da11cf..3b60cf5e 100644
+--- a/layer/gfx/src/async_renderer.cpp
++++ b/layer/gfx/src/async_renderer.cpp
+@@ -101,39 +101,53 @@ void AsyncRenderer::Announce() {
+ 
+ void AsyncRenderer::SendRegisters() {
+   uint64_t dirty[CommandProcessor::kDirtyWords];
+-  cp_.TakeDirtyBlocks(dirty);
+-  // Runs of consecutive written blocks, found by set bits (most draws write a few blocks).
+-  uint32_t runs[kBlocks][2];
+-  uint32_t run_count = 0, payload = 0;
+-  for (uint32_t w = 0; w < CommandProcessor::kDirtyWords; ++w) {
++  const uint64_t words = cp_.TakeDirtyBlocks(dirty);  // only the words named are written
++  if (!words) return;
++  // Runs of consecutive written blocks (most draws write a few): counted first (a run starts at a set bit whose lower
++  // neighbour is clear, the previous word's top bit for bit 0), then written straight into the queue.
++  uint32_t blocks = 0, run_count = 0;
++  uint64_t carry = 0;  // the previous word's top bit, when that word is the one just before
++  uint32_t previous = ~0u;
++  for (uint64_t left = words; left; left &= left - 1) {
++    const uint32_t w = uint32_t(std::countr_zero(left));
++    const uint64_t bits = dirty[w];
++    run_count += uint32_t(std::popcount(bits & ~(bits << 1 | (previous + 1 == w ? carry : 0))));
++    blocks += uint32_t(std::popcount(bits));
++    carry = bits >> 63, previous = w;
++  }
++  const uint32_t payload = blocks * kBlockWords * 4 + 8 * run_count;
++  uint8_t* at = Reserve(Align8(uint32_t(sizeof(Header)) + payload));
++  uint8_t* out = at + sizeof(Header);
++  uint8_t* open = nullptr;  // the last run's {first block, blocks}, extended while the next set bits follow it
++  uint32_t open_end = 0;
++  const uint32_t* registers = cp_.registers();
++  for (uint64_t left = words; left; left &= left - 1) {
++    const uint32_t w = uint32_t(std::countr_zero(left));
+     for (uint64_t bits = dirty[w]; bits;) {
+       const uint32_t first = std::countr_zero(bits);
+       const uint32_t length = std::countr_one(bits >> first);  // < 64 ones from first, or to the word's end
+       const uint32_t block = 64 * w + first;
+-      if (run_count && runs[run_count - 1][0] + runs[run_count - 1][1] == block) {
+-        runs[run_count - 1][1] += length;  // continues a run from the previous word
++      if (open && open_end == block) {
++        uint32_t run[2];
++        std::memcpy(run, open, 8);
++        run[1] += length;  // continues a run from the previous word
++        std::memcpy(open, run, 8);
+       } else {
+-        runs[run_count][0] = block, runs[run_count][1] = length, ++run_count;
++        const uint32_t run[2] = {block, length};
++        std::memcpy(out, run, 8);
++        open = out;
++        out += 8;
+       }
+-      payload += length * kBlockWords * 4;
++      open_end = block + length;
++      // The file's last block runs past its end: what is beyond stays zero.
++      const uint32_t at_word = block * kBlockWords, n = length * kBlockWords;
++      const uint32_t copied = at_word >= reg::kRegisterCount ? 0 : std::min(n, reg::kRegisterCount - at_word);
++      std::memcpy(out, registers + at_word, size_t(copied) * 4);
++      if (copied < n) std::memset(out + size_t(copied) * 4, 0, size_t(n - copied) * 4);
++      out += size_t(n) * 4;
+       bits = first + length >= 64 ? 0 : bits & ~(((uint64_t(1) << length) - 1) << first);
+     }
+   }
+-  if (!run_count) return;
+-  payload += 8 * run_count;
+-  uint8_t* at = Reserve(Align8(uint32_t(sizeof(Header)) + payload));
+-  uint8_t* out = at + sizeof(Header);
+-  const uint32_t* registers = cp_.registers();
+-  for (uint32_t r = 0; r < run_count; ++r) {
+-    std::memcpy(out, runs[r], 8);
+-    out += 8;
+-    // The file's last block runs past its end: what is beyond stays zero.
+-    const uint32_t first = runs[r][0] * kBlockWords, words = runs[r][1] * kBlockWords;
+-    const uint32_t copied = first >= reg::kRegisterCount ? 0 : std::min(words, reg::kRegisterCount - first);
+-    std::memcpy(out, registers + first, size_t(copied) * 4);
+-    if (copied < words) std::memset(out + size_t(copied) * 4, 0, size_t(words - copied) * 4);
+-    out += size_t(words) * 4;
+-  }
+   Publish(at, Op::kRegisters, payload);
+ }
+ 
+diff --git a/layer/gfx/src/vulkan/renderer.cpp b/layer/gfx/src/vulkan/renderer.cpp
+index 39a301e8..01349930 100644
+--- a/layer/gfx/src/vulkan/renderer.cpp
++++ b/layer/gfx/src/vulkan/renderer.cpp
+@@ -4421,6 +4421,10 @@ void VulkanRenderer::Flush() {
+       b.memexport_logs = memexport_logs_;
+       b.memexport_ranges = memexport_log_ranges_;
+       b.memexport_landed = false;
++      if (!b.memexport_ranges.empty() && !b.counts_exports) {
++        b.counts_exports = true;
++        exports_running_.fetch_add(1, std::memory_order_relaxed);  // before the batch is listed in flight
++      }
+     }
+     memexport_logs_.clear();
+     memexport_log_ranges_.clear();
+@@ -4808,6 +4812,10 @@ void VulkanRenderer::Complete() {
+         std::lock_guard lock(done_mutex_);
+         if (b.actions.empty()) {
+           b.done = true;
++          if (b.counts_exports) {
++            b.counts_exports = false;
++            exports_running_.fetch_sub(1, std::memory_order_release);  // its exports landed (FinishBatch)
++          }
+           in_flight_.pop_front();
+           TakeReleased(late);  // the captured batches that waited behind this one
+           break;
+@@ -6474,6 +6482,9 @@ void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
+     Flush();
+     WaitBatch(index);
+   }
++  // No submitted batch with exports still running: nothing to wait for, and no lock (an acquire pairs with the
++  // completion thread's release once a batch's exports are in guest memory).
++  if (exports_running_.load(std::memory_order_acquire) == 0) return;
+   for (;;) {
+     int32_t wait = -1;
+     {
+diff --git a/layer/gfx/tests/gfx_cp_tests.cpp b/layer/gfx/tests/gfx_cp_tests.cpp
+index 0511f7e6..3499c6a9 100644
+--- a/layer/gfx/tests/gfx_cp_tests.cpp
++++ b/layer/gfx/tests/gfx_cp_tests.cpp
+@@ -948,6 +948,78 @@ void AsyncDrawHandoff() {
+               kDraws, ns, wrong);
+ }
+ 
++// The register file each draw, copy and swap reads, through the asynchronous renderer against straight calls: the
++// same stream (Type 0 runs at random constants, runs across a dirty word's boundary and longer than a word, MMIO
++// writes between kicks, the file's last block) gives the same file at every call and the calls in the same order.
++struct FileHasher : Renderer {
++  std::vector<uint64_t> seen;  // per call: its kind in the low bits, the hash of the whole file
++  static uint64_t Hash(const uint32_t* r) {
++    uint64_t h = 1469598103934665603ull;
++    for (uint32_t i = 0; i < reg::kRegisterCount; ++i) h = (h ^ r[i]) * 1099511628211ull;
++    return h;
++  }
++  void Draw(const DrawCall& d) override { seen.push_back(Hash(d.registers) << 2 | 1); }
++  void Copy(const uint32_t* r) override { seen.push_back(Hash(r) << 2 | 2); }
++  void Swap(uint32_t, uint32_t, uint32_t, const uint32_t* r) override { seen.push_back(Hash(r) << 2 | 3); }
++};
++
++void AsyncRegisterFile() {
++  auto run = [](bool async_on) {
++    CommandProcessor cp(g_physical.data());
++    Ring ring{cp};
++    Fresh(cp, ring);
++    FileHasher target;
++    {
++      std::unique_ptr<AsyncRenderer> async;
++      if (async_on) async = std::make_unique<AsyncRenderer>(cp, target, size_t(1) << 16);  // small: it wraps
++      Renderer* const renderer = async ? static_cast<Renderer*>(async.get()) : &target;
++      cp.SetRenderer(renderer);
++      uint32_t seed = 12345;
++      auto next = [&] { return seed = seed * 1664525u + 1013904223u; };
++      const uint32_t auto_initiator = 4u << 16 | 2u << 6 | 1u << 11 | 8;
++      for (uint32_t k = 0; k < 200; ++k) {
++        for (uint32_t d = 0; d < 8; ++d) {
++          for (uint32_t w = next() % 4; w--;) {  // 0-3 runs of 1-24 registers among the ALU and fetch constants
++            const uint32_t count = 1 + next() % 24, base = 0x4000 + next() % (0x1000 - count);
++            ring.Put(Type0(base, count));
++            for (uint32_t i = 0; i < count; ++i) ring.Put(next());
++          }
++          if (d == 3) ring.Put({Type0(0x41FC, 8), next(), next(), next(), next(), next(), next(), next(), next()});  // words 32/33
++          ring.Put({Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
++        }
++        ring.Run();
++        if (k % 7 == 0) {  // a run of 1100 registers: 138 blocks, over two word boundaries
++          ring.Put(Type0(0x4010, 1100));
++          for (uint32_t i = 0; i < 1100; ++i) ring.Put(next());
++          ring.Put({Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
++          ring.Run();
++        }
++        if (k % 5 == 0) cp.WriteRegister(0x4100 + k % 64, next());  // MMIO, between kicks
++        if (k % 11 == 0) {  // the file's last block (registers 0x5000-0x5002, the rest of the block beyond the file)
++          ring.Put({Type0(0x5000, 3), next(), next(), next(), Type3(pm4::DRAW_INDX_2, 1), auto_initiator});
++          ring.Run();
++        }
++        if (k % 13 == 0) renderer->Copy(cp.registers());
++        if (k % 17 == 0) renderer->Swap(0, 1, 1, cp.registers());
++      }
++      if (async) async->Drain();
++    }
++    return target.seen;
++  };
++  const std::vector<uint64_t> direct = run(false), queued = run(true);
++  size_t first_wrong = direct.size();
++  for (size_t i = 0; i < std::min(direct.size(), queued.size()); ++i) {
++    if (direct[i] != queued[i]) {
++      first_wrong = i;
++      break;
++    }
++  }
++  std::printf("gfx_cp_tests: the register file through the asynchronous renderer: %zu calls direct, %zu queued, first "
++              "difference at %zd\n",
++              direct.size(), queued.size(), first_wrong == direct.size() ? ptrdiff_t(-1) : ptrdiff_t(first_wrong));
++  CHECK(direct.size() > 1600 && queued.size() == direct.size() && first_wrong == direct.size());
++}
++
+ // A draw's whole way through the command processor as a title sends it: a few constant registers then DRAW_INDX_2,
+ // 64 draws a kick, the packets decoded, the registers marked, the draw started and handed to the asynchronous
+ // renderer. Every draw reaches the target; the command processor's time a draw (minimum and median of 5 passes).
+@@ -1062,6 +1134,7 @@ void CpDrawPath(int here = -1, int there = -1) {
+ 
+ int main() {
+   AsyncDrawHandoff();
++  AsyncRegisterFile();
+   CpDrawPath();
+   // Pinned layouts, for A/Bs on a quiet machine only (in the suite, other processes on those processors make them
+   // meaningless): ANY360_CP_PINNED=1.
+diff --git a/layer/gfx/tests/gfx_render_tests.cpp b/layer/gfx/tests/gfx_render_tests.cpp
+index 898f0eaa..d2ad6995 100644
+--- a/layer/gfx/tests/gfx_render_tests.cpp
++++ b/layer/gfx/tests/gfx_render_tests.cpp
+@@ -902,6 +902,7 @@ int main(int argc, char** argv) {
+     const double submit_ms =
+         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - deferred_start).count();
+     const uint32_t landed_at_submit = written();
++    const uint32_t exports_held = renderer.exports_running();  // the exporting batch, its completion held
+     std::memset(g_memory + dest, 0xEE, 16);
+     const uint32_t texture_fetch[6] = {2u | 1u << 22, dest | 6u, 31u, 0x688u << 1, 0, 1u << 9};
+     std::string texture_error;
+@@ -914,6 +915,11 @@ int main(int argc, char** argv) {
+     const vk::RendererStats deferred_after = renderer.stats();
+     renderer.WaitIdle();
+     renderer.SetCompletionDelay(std::chrono::milliseconds(0));
++    // Once it completed, no batch with exports runs: a read of guest memory takes no lock and waits for nothing.
++    const uint32_t exports_after = renderer.exports_running();
++    std::printf("gfx_render_tests: exporting batches running while held %u, after completion %u\n", exports_held,
++                exports_after);
++    CHECK(exports_held >= 1 && exports_after == 0);
+     const bool cpu_kept = g_memory[dest] == 0xEE && g_memory[dest + 15] == 0xEE && g_memory[dest + 16] == 0xCD;
+     std::printf("gfx_render_tests: logged memexport: %u dispatches submitted in %.0f ms (completion held 300 ms), "
+                 "elements written at submission %X, fence saw them %d, texture read waited %u time(s) and saw them %d, "
+diff --git a/layer/gfx/tests/gfx_rthread_bench.cpp b/layer/gfx/tests/gfx_rthread_bench.cpp
+new file mode 100644
+index 00000000..eb68f971
+--- /dev/null
++++ b/layer/gfx/tests/gfx_rthread_bench.cpp
+@@ -0,0 +1,282 @@
++// Micro-benches of the hand-off to the renderer's thread (docs/perf/gpu-functions.md rows #3 and #8) and the floors
++// their limit proof compares them with (docs/perf/archive/2026-12-10-gpu-fn-rthread/).
++//
++//   gfx_rthread_bench [producer_cpu worker_cpu [seconds]]   (default 2 4: two cores of lane A; -1 -1: where the system
++//   puts them; seconds: only the hand-off at 4 blocks a draw, again and again for that long, for a sampling profiler)
++//
++// 1. The hand-off: kicks of 64 draws, each writing B register blocks (8 registers a block, Type 0) and DRAW_INDX_2,
++//    run by the command processor on the calling thread; the draws go straight to an empty renderer, or through the
++//    AsyncRenderer to the same empty renderer on its worker. The difference of the producer's time a draw is the
++//    hand-off's cost on the command processor's thread (SendRegisters, Reserve, Publish); the worker's busy time a
++//    draw (an empty target) is its cost on the renderer's thread (Run, Execute: the register copy into the shadow).
++// 2. Floors for the same bytes: one cache line handed between the two threads and back (latency), the bytes of a
++//    draw's registers streamed through an SPSC ring of the same size by the two threads (each message copied in and
++//    out, as the hand-off does), and the same copies within one thread (no line crosses a core).
++// 3. Row #3's lock: lock, scan an empty in-flight list and unlock a mutex another thread takes at 1 kHz (the
++//    completion thread's rhythm), against the atomic load that replaces it.
++#include <algorithm>
++#include <atomic>
++#include <bit>
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <deque>
++#include <mutex>
++#include <thread>
++#include <vector>
++
++#include "any360/gfx/async_renderer.h"
++#include "any360/gfx/command_processor.h"
++#if defined(_WIN32)
++#include <windows.h>
++#endif
++
++namespace {
++using namespace any360;
++using namespace any360::gfx;
++using Clock = std::chrono::steady_clock;
++
++std::vector<uint8_t> g_physical(0x200000);
++constexpr uint32_t kRing = 0x10000, kRingLog2 = 14, kWriteBack = 0x8000;  // a 128 KB ring: a kick fits
++
++void SetBig(uint32_t address, uint32_t value) {
++  value = std::byteswap(value);
++  std::memcpy(g_physical.data() + address, &value, 4);
++}
++
++struct Ring {
++  CommandProcessor& cp;
++  uint32_t write = 0;
++  void Put(uint32_t dword) {
++    SetBig(kRing + 4 * write, dword);
++    write = (write + 1) % cp.ring_dwords();
++  }
++  void Run() {
++    cp.WriteRegister(reg::CP_RB_WPTR, write);
++    if (!cp.Execute()) std::printf("gfx_rthread_bench: the ring stopped\n"), std::exit(1);
++  }
++};
++
++struct Empty : Renderer {
++  uint64_t draws = 0, sum = 0;
++  void Draw(const DrawCall& d) override {
++    ++draws;
++    sum += d.registers[0x4000];  // the registers read, as a renderer does
++  }
++};
++
++bool Pin(HANDLE thread, int cpu) {
++#if defined(_WIN32)
++  if (cpu < 0) return true;
++  DWORD_PTR process = 0, system = 0;
++  if (!GetProcessAffinityMask(GetCurrentProcess(), &process, &system) || !(process & (DWORD_PTR(1) << cpu))) return false;
++  return SetThreadAffinityMask(thread, DWORD_PTR(1) << cpu) != 0;
++#else
++  (void)thread, (void)cpu;
++  return true;
++#endif
++}
++
++double Median(std::vector<double> v) {
++  std::sort(v.begin(), v.end());
++  return v[v.size() / 2];
++}
++
++// One pass: kKicks kicks of 64 draws, each writing `blocks` blocks; the producer's ns a draw, the worker's busy ns a
++// draw (0 without the AsyncRenderer).
++struct Pass {
++  double producer_ns, worker_ns, queue_bytes;
++};
++Pass HandOff(uint32_t blocks, bool async_on, int here, int there) {
++  constexpr uint32_t kKicks = 400, kDraws = 64;
++  CommandProcessor cp(g_physical.data());
++  Ring ring{cp};
++  std::memset(g_physical.data(), 0, g_physical.size());
++  cp.InitializeRingBuffer({}, kRing, kRingLog2);
++  cp.EnableReadPointerWriteBack({}, kWriteBack, 6);
++  Empty target;
++  std::unique_ptr<AsyncRenderer> async;
++  if (async_on) {
++    async = std::make_unique<AsyncRenderer>(cp, target, size_t(1) << 20);
++    if (!Pin(HANDLE(async->worker_handle()), there)) std::printf("gfx_rthread_bench: processor %d not available\n", there);
++    cp.SetRenderer(async.get());
++  } else {
++    cp.SetRenderer(&target);
++  }
++  const uint32_t auto_initiator = 4u << 16 | 2u << 6 | 1u << 11 | 8;
++  auto kick = [&](uint32_t k) {
++    for (uint32_t d = 0; d < kDraws; ++d) {
++      // Constants: `blocks` blocks of 8 at a moving base, apart (each its own run, as draws write them sparsely).
++      for (uint32_t b = 0; b < blocks; ++b) {
++        const uint32_t block = 0x4000 + 8 * ((2 * b + (k * kDraws + d) * 2 * blocks) % 256);
++        ring.Put(pm4::Type0(block, 8));
++        for (uint32_t i = 0; i < 8; ++i) ring.Put(d + i + k);
++      }
++      ring.Put(pm4::Type0(0x2102, 1)), ring.Put(d), ring.Put(pm4::Type3(pm4::DRAW_INDX_2, 1)), ring.Put(auto_initiator);
++    }
++    ring.Run();
++  };
++  for (uint32_t k = 0; k < 50; ++k) kick(k);  // warm: the queue wraps, its pages touched
++  if (async) async->Drain();
++  const uint64_t busy0 = async ? async->busy_ns() : 0, bytes0 = async ? async->queued_bytes() : 0;
++  const auto start = Clock::now();
++  for (uint32_t k = 0; k < kKicks; ++k) kick(k);
++  const double ns = std::chrono::duration<double, std::nano>(Clock::now() - start).count();
++  if (async) async->Drain();
++  const double draws = double(kKicks) * kDraws;
++  Pass p{ns / draws, async ? double(async->busy_ns() - busy0) / draws : 0,
++         async ? double(async->queued_bytes() - bytes0) / draws : 0};
++  (void)here;
++  return p;
++}
++
++// A line handed to the other thread and back: half the round trip.
++double LineLatency(int here, int there) {
++  alignas(64) static std::atomic<uint64_t> line{0};
++  constexpr uint64_t kTrips = 200000;
++  line = 0;
++  std::thread other([&] {
++    Pin(GetCurrentThread(), there);
++    for (uint64_t v = 1; v < 2 * kTrips; v += 2) {
++      while (line.load(std::memory_order_acquire) != v) {
++      }
++      line.store(v + 1, std::memory_order_release);
++    }
++  });
++  Pin(GetCurrentThread(), here);
++  const auto start = Clock::now();
++  for (uint64_t v = 0; v < 2 * kTrips; v += 2) {
++    line.store(v + 1, std::memory_order_release);
++    while (line.load(std::memory_order_acquire) != v + 2) {
++    }
++  }
++  const double ns = std::chrono::duration<double, std::nano>(Clock::now() - start).count();
++  other.join();
++  return ns / kTrips / 2;
++}
++
++// `bytes` a message through an SPSC ring of 1 MB: copied in by the producer, out into a shadow by the consumer, the
++// position published every 2 KB (as the AsyncRenderer announces). Two threads: ns a message, the producer's view;
++// one thread: the same copies with no line crossing a core.
++double Stream(uint32_t bytes, bool two_threads, int here, int there) {
++  constexpr size_t kQueue = size_t(1) << 20;
++  constexpr uint64_t kMessages = 400000;
++  std::vector<uint8_t> queue(kQueue), source(bytes, 7), shadow(bytes);
++  alignas(64) static std::atomic<uint64_t> published{0};
++  alignas(64) static std::atomic<uint64_t> consumed{0};
++  published = 0, consumed = 0;
++  const uint64_t step = (bytes + 63) & ~uint64_t(63);
++  if (!two_threads) {
++    Pin(GetCurrentThread(), here);
++    const auto start = Clock::now();
++    for (uint64_t m = 0, at = 0; m < kMessages; ++m, at += step) {
++      std::memcpy(queue.data() + at % kQueue, source.data(), bytes);
++      std::memcpy(shadow.data(), queue.data() + at % kQueue, bytes);
++    }
++    return std::chrono::duration<double, std::nano>(Clock::now() - start).count() / kMessages;
++  }
++  std::thread consumer([&] {
++    Pin(GetCurrentThread(), there);
++    uint64_t at = 0;
++    for (uint64_t m = 0; m < kMessages; ++m, at += step) {
++      while (published.load(std::memory_order_acquire) < at + step) {
++      }
++      std::memcpy(shadow.data(), queue.data() + at % kQueue, bytes);
++      consumed.store(at + step, std::memory_order_release);
++    }
++  });
++  Pin(GetCurrentThread(), here);
++  const auto start = Clock::now();
++  uint64_t at = 0, announced = 0, seen = 0;
++  for (uint64_t m = 0; m < kMessages; ++m) {
++    while (at + step - seen > kQueue) seen = consumed.load(std::memory_order_acquire);
++    std::memcpy(queue.data() + at % kQueue, source.data(), bytes);
++    at += step;
++    if (at - announced >= 2048) published.store(announced = at, std::memory_order_release);
++  }
++  published.store(at, std::memory_order_release);
++  consumer.join();
++  return std::chrono::duration<double, std::nano>(Clock::now() - start).count() / kMessages;
++}
++
++// Row #3: the lock LandMemExports took at every draw that reads indices, against the count it now loads.
++void LockAgainstLoad(int here, int there) {
++  std::mutex mutex;
++  std::deque<uint32_t> in_flight;
++  alignas(64) std::atomic<uint32_t> running{0};
++  std::atomic<bool> stop{false};
++  std::thread completer([&] {
++    Pin(GetCurrentThread(), there);
++    while (!stop.load(std::memory_order_relaxed)) {
++      {
++        std::lock_guard lock(mutex);
++        in_flight.push_back(1), in_flight.pop_front();
++      }
++      std::this_thread::sleep_for(std::chrono::microseconds(1000));
++    }
++  });
++  Pin(GetCurrentThread(), here);
++  constexpr uint32_t kCalls = 4000000;
++  uint64_t found = 0;
++  std::vector<double> locked, loaded;
++  for (int pass = 0; pass < 5; ++pass) {
++    auto start = Clock::now();
++    for (uint32_t i = 0; i < kCalls; ++i) {
++      std::lock_guard lock(mutex);
++      for (uint32_t b : in_flight) found += b;
++    }
++    locked.push_back(std::chrono::duration<double, std::nano>(Clock::now() - start).count() / kCalls);
++    start = Clock::now();
++    for (uint32_t i = 0; i < kCalls; ++i) {
++      found += running.load(std::memory_order_acquire);
++      std::atomic_signal_fence(std::memory_order_seq_cst);  // one load a call, not hoisted
++    }
++    loaded.push_back(std::chrono::duration<double, std::nano>(Clock::now() - start).count() / kCalls);
++  }
++  stop = true;
++  completer.join();
++  std::printf("row #3 lock: mutex + empty scan %.2f ns a draw, atomic load %.3f ns (%.0fx) [%llu]\n", Median(locked),
++              Median(loaded), Median(locked) / Median(loaded), (unsigned long long)found);
++}
++
++}  // namespace
++
++int main(int argc, char** argv) {
++  const int here = argc > 2 ? std::atoi(argv[1]) : 2, there = argc > 2 ? std::atoi(argv[2]) : 4;
++  if (!Pin(GetCurrentThread(), here)) {
++    std::printf("gfx_rthread_bench: processor %d not available\n", here);
++    return 1;
++  }
++  std::printf("gfx_rthread_bench: producer on processor %d, worker on %d\n", here, there);
++  if (argc > 3) {
++    const auto until = Clock::now() + std::chrono::duration<double>(std::atof(argv[3]));
++    uint32_t passes = 0;
++    while (Clock::now() < until) HandOff(4, true, here, there), ++passes;
++    std::printf("%u passes\n", passes);
++    return 0;
++  }
++  std::printf("row #8 hand-off (median of 5 passes, ns a draw):\n");
++  std::printf("  blocks  queue B/draw  producer direct  producer async  hand-off (producer)  worker busy (empty target)\n");
++  for (uint32_t blocks : {1u, 2u, 4u, 8u, 16u}) {
++    std::vector<double> direct, async, worker, bytes;
++    for (int pass = 0; pass < 5; ++pass) {
++      const Pass d = HandOff(blocks, false, here, there), a = HandOff(blocks, true, here, there);
++      direct.push_back(d.producer_ns), async.push_back(a.producer_ns), worker.push_back(a.worker_ns);
++      bytes.push_back(a.queue_bytes);
++    }
++    std::printf("  %6u  %12.0f  %15.1f  %14.1f  %19.1f  %26.1f\n", blocks, Median(bytes), Median(direct), Median(async),
++                Median(async) - Median(direct), Median(worker));
++  }
++  const double latency = LineLatency(here, there);
++  std::printf("floor: one cache line to the other core %.1f ns (half a round trip)\n", latency);
++  std::printf("floor: a message through a 1 MB SPSC ring, copied in and out (ns a message):\n");
++  std::printf("  bytes  two threads  one thread  lines\n");
++  for (uint32_t bytes : {64u, 128u, 256u, 512u, 1024u}) {
++    std::vector<double> two, one;
++    for (int pass = 0; pass < 5; ++pass) two.push_back(Stream(bytes, true, here, there)), one.push_back(Stream(bytes, false, here, there));
++    std::printf("  %5u  %11.1f  %10.1f  %5u\n", bytes, Median(two), Median(one), (bytes + 63) / 64);
++  }
++  LockAgainstLoad(here, there);
++  return 0;
++}
+-- 
+2.42.0.windows.2
+

@@ -1,0 +1,172 @@
+From 91b5e087833e9d6680e684686d676880cb1b888a Mon Sep 17 00:00:00 2001
+From: gaetan vigner <gaetan.vigner@gmail.Com>
+Date: Thu, 10 Dec 2026 15:15:46 +0100
+Subject: [PATCH 4/5] gfx: #3 back (opt1 dropped its copy): LandMemExports
+ lock-free fast path
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../gfx/include/any360/gfx/vulkan/renderer.h  | 15 ++++++++--
+ layer/gfx/src/vulkan/renderer.cpp             | 29 +++++++++++++++----
+ layer/gfx/tests/gfx_render_tests.cpp          |  9 ++++--
+ 3 files changed, 41 insertions(+), 12 deletions(-)
+
+diff --git a/layer/gfx/include/any360/gfx/vulkan/renderer.h b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+index 54e45e6b..7900b10b 100644
+--- a/layer/gfx/include/any360/gfx/vulkan/renderer.h
++++ b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+@@ -79,9 +79,6 @@ struct RendererStats {
+   uint32_t memexports_logged = 0;   // of them, their stores logged by the shader and written once their batch has run
+   uint64_t memexport_logged_stores = 0;  // the stores those wrote into guest memory
+   uint32_t memexport_waits = 0;  // times the renderer waited for a batch's logged exports before reading that memory
+-  uint32_t memexport_sync_drawn = 0;      // synchronous (Flush + wait) because the exporting draw rasterizes
+-  uint32_t memexport_sync_unbounded = 0;  // synchronous: a compute export whose translation does not bound its stores
+-  uint32_t memexport_sync_oversized = 0;  // synchronous: a compute export whose log is larger than one batch's region
+   uint32_t memexport_reapplied = 0;  // logged exports written again over pages a later batch uploaded before they landed
+   uint32_t translations = 0;
+   uint32_t pipelines = 0;
+@@ -667,6 +664,8 @@ class VulkanRenderer : public gfx::Renderer {
+   uint32_t memexport_dispatches_ = 0;
+  public:
+   uint32_t memexport_dispatches() const { return memexport_dispatches_; }
++  // Submitted batches whose exports may not have landed yet (0: LandMemExports returns without a lock).
++  uint32_t exports_running() const { return exports_running_.load(std::memory_order_acquire); }
+  private:
+   bool vram_guest_on_ = false;
+   // Pages (4 KB) of guest memory whose copy in video memory is current (with a watch set; else none are kept).
+@@ -796,6 +795,7 @@ class VulkanRenderer : public gfx::Renderer {
+     std::vector<MemExport> memexport_ranges;   // the streams they may write
+     Buffer memexport_log_readback;             // its log region, read back at its end
+     bool memexport_landed = false;             // its logged stores are in guest memory (memexport_land_mutex_)
++    bool counts_exports = false;  // counted in exports_running_ until done (set at its flush, cleared under done_mutex_)
+     std::vector<std::function<void()>> actions;
+     bool done = true;  // run, and what follows it done (guarded by done_mutex_)
+     // Its draws read no guest memory once submitted (what they fetch was copied on the CPU at the flush): what follows
+@@ -865,6 +865,15 @@ class VulkanRenderer : public gfx::Renderer {
+   void WaitBatch(uint32_t index);
+   void Complete();  // the completion thread
+   std::mutex done_mutex_;
++  // Submitted batches whose memory exports may still be unlanded: counted up at the flush (renderer thread), down when
++  // the completion thread marks one done. At zero LandMemExports takes no lock (a draw's index read skips done_mutex_).
++  // On its own line: written once per exporting batch, read at every indexed draw.
++  alignas(64) std::atomic<uint32_t> exports_running_{0};
++  // The renderer thread's: bit i, batch i was flushed with exports since exports_running_ was last seen at zero. Their
++  // ranges (memexport_ranges, written only by this thread) are compared without a lock; done_mutex_ is taken only for
++  // a read over one of them (a batch still running must be waited for).
++  uint32_t export_batches_ = 0;
++  static_assert(kBatches <= 32);
+   // Dropped samples of finished batches (FinishBatch, the completion thread), taken by CreateSamples; freed after 2 s
+   // unused (FreeSpareSamples at each frame's end) or all at the end.
+   std::mutex sample_pool_mutex_;
+diff --git a/layer/gfx/src/vulkan/renderer.cpp b/layer/gfx/src/vulkan/renderer.cpp
+index 6b8c37a5..80d04ed6 100644
+--- a/layer/gfx/src/vulkan/renderer.cpp
++++ b/layer/gfx/src/vulkan/renderer.cpp
+@@ -3525,10 +3525,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+   }
+   mark(stats_.ns_draw_record);
+   ++stats_.draws;
+-  if (!exports.empty()) {
+-    ++stats_.memexport_sync_drawn;
+-    MemExported(std::move(exports));
+-  }
++  if (!exports.empty()) MemExported(std::move(exports));
+ }
+ 
+ std::vector<VulkanRenderer::MemExport> VulkanRenderer::MemExportRanges(const uint32_t* regs, const TranslatedShader* vs,
+@@ -3720,8 +3717,6 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
+     memexport_log_dwords_ += uint32_t(log_dwords);
+     return true;
+   }
+-  if (!log_dwords) ++stats_.memexport_sync_unbounded;
+-  else if (vram_guest_on_) ++stats_.memexport_sync_oversized;
+   MemExported(std::move(exports));
+   return true;
+ }
+@@ -4426,6 +4421,11 @@ void VulkanRenderer::Flush() {
+       b.memexport_logs = memexport_logs_;
+       b.memexport_ranges = memexport_log_ranges_;
+       b.memexport_landed = false;
++      if (!b.memexport_ranges.empty() && !b.counts_exports) {
++        b.counts_exports = true;
++        exports_running_.fetch_add(1, std::memory_order_relaxed);  // before the batch is listed in flight
++      }
++      if (!b.memexport_ranges.empty()) export_batches_ |= 1u << current_;
+     }
+     memexport_logs_.clear();
+     memexport_log_ranges_.clear();
+@@ -4813,6 +4813,10 @@ void VulkanRenderer::Complete() {
+         std::lock_guard lock(done_mutex_);
+         if (b.actions.empty()) {
+           b.done = true;
++          if (b.counts_exports) {
++            b.counts_exports = false;
++            exports_running_.fetch_sub(1, std::memory_order_release);  // its exports landed (FinishBatch)
++          }
+           in_flight_.pop_front();
+           TakeReleased(late);  // the captured batches that waited behind this one
+           break;
+@@ -6479,6 +6483,19 @@ void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
+     Flush();
+     WaitBatch(index);
+   }
++  // No submitted batch with exports still running: nothing to wait for, and no lock (an acquire pairs with the
++  // completion thread's release once a batch's exports are in guest memory).
++  if (exports_running_.load(std::memory_order_acquire) == 0) {
++    export_batches_ = 0;
++    return;
++  }
++  // Some run: only a read over the ranges of a batch flushed with exports since needs the lock (a batch whose slot
++  // was flushed again since holds that flush's ranges, or none).
++  bool overlaps = false;
++  for (uint32_t left = export_batches_; left && !overlaps; left &= left - 1) {
++    overlaps = over(batches_[std::countr_zero(left)].memexport_ranges);
++  }
++  if (!overlaps) return;
+   for (;;) {
+     int32_t wait = -1;
+     {
+diff --git a/layer/gfx/tests/gfx_render_tests.cpp b/layer/gfx/tests/gfx_render_tests.cpp
+index bd18fbc9..d2ad6995 100644
+--- a/layer/gfx/tests/gfx_render_tests.cpp
++++ b/layer/gfx/tests/gfx_render_tests.cpp
+@@ -832,7 +832,6 @@ int main(int argc, char** argv) {
+                                   t::CfExec(uc::ControlFlowOpcode::kExecEnd, 4, 2, 0)},
+                                  words));
+     const uint32_t memexports_before = renderer.stats().memexports;
+-    const uint32_t sync_drawn_before = renderer.stats().memexport_sync_drawn;
+     auto stream_constants = [&] {
+       s.Put({Type3(pm4::SET_CONSTANT, 21), 0u << 16 | 0,
+              Bits(0), Bits(1), Bits(0), Bits(0),
+@@ -860,8 +859,6 @@ int main(int argc, char** argv) {
+     });
+     const uint32_t drawn = written();
+     const bool counted = renderer.stats().memexports == memexports_before + 1;
+-    // A rasterizing export is synchronous (Flush + wait), counted under its cause.
+-    CHECK(renderer.stats().memexport_sync_drawn == sync_drawn_before + 1);
+     // Without rasterization (EDRAM mode 0: nothing reaches a target), as a compute dispatch: auto indices, then 16-bit
+     // DMA indices {2, 3} (swapped 8-in-16) that write elements 2 and 3 only.
+     const uint32_t dispatches_before = renderer.memexport_dispatches();
+@@ -905,6 +902,7 @@ int main(int argc, char** argv) {
+     const double submit_ms =
+         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - deferred_start).count();
+     const uint32_t landed_at_submit = written();
++    const uint32_t exports_held = renderer.exports_running();  // the exporting batch, its completion held
+     std::memset(g_memory + dest, 0xEE, 16);
+     const uint32_t texture_fetch[6] = {2u | 1u << 22, dest | 6u, 31u, 0x688u << 1, 0, 1u << 9};
+     std::string texture_error;
+@@ -917,6 +915,11 @@ int main(int argc, char** argv) {
+     const vk::RendererStats deferred_after = renderer.stats();
+     renderer.WaitIdle();
+     renderer.SetCompletionDelay(std::chrono::milliseconds(0));
++    // Once it completed, no batch with exports runs: a read of guest memory takes no lock and waits for nothing.
++    const uint32_t exports_after = renderer.exports_running();
++    std::printf("gfx_render_tests: exporting batches running while held %u, after completion %u\n", exports_held,
++                exports_after);
++    CHECK(exports_held >= 1 && exports_after == 0);
+     const bool cpu_kept = g_memory[dest] == 0xEE && g_memory[dest + 15] == 0xEE && g_memory[dest + 16] == 0xCD;
+     std::printf("gfx_render_tests: logged memexport: %u dispatches submitted in %.0f ms (completion held 300 ms), "
+                 "elements written at submission %X, fence saw them %d, texture read waited %u time(s) and saw them %d, "
+-- 
+2.42.0.windows.2
+

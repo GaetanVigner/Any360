@@ -1,0 +1,62 @@
+From cc3c345a05c05cc55e1ff54066779986d164e65a Mon Sep 17 00:00:00 2001
+From: gaetan vigner <gaetan.vigner@gmail.Com>
+Date: Thu, 10 Dec 2026 15:04:32 +0100
+Subject: [PATCH 2/5] gfx: LandMemExports compares the exporting batches'
+ ranges without the lock; locks only on an overlap
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ layer/gfx/include/any360/gfx/vulkan/renderer.h |  5 +++++
+ layer/gfx/src/vulkan/renderer.cpp              | 13 ++++++++++++-
+ 2 files changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/layer/gfx/include/any360/gfx/vulkan/renderer.h b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+index bb5989e7..7900b10b 100644
+--- a/layer/gfx/include/any360/gfx/vulkan/renderer.h
++++ b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+@@ -869,6 +869,11 @@ class VulkanRenderer : public gfx::Renderer {
+   // the completion thread marks one done. At zero LandMemExports takes no lock (a draw's index read skips done_mutex_).
+   // On its own line: written once per exporting batch, read at every indexed draw.
+   alignas(64) std::atomic<uint32_t> exports_running_{0};
++  // The renderer thread's: bit i, batch i was flushed with exports since exports_running_ was last seen at zero. Their
++  // ranges (memexport_ranges, written only by this thread) are compared without a lock; done_mutex_ is taken only for
++  // a read over one of them (a batch still running must be waited for).
++  uint32_t export_batches_ = 0;
++  static_assert(kBatches <= 32);
+   // Dropped samples of finished batches (FinishBatch, the completion thread), taken by CreateSamples; freed after 2 s
+   // unused (FreeSpareSamples at each frame's end) or all at the end.
+   std::mutex sample_pool_mutex_;
+diff --git a/layer/gfx/src/vulkan/renderer.cpp b/layer/gfx/src/vulkan/renderer.cpp
+index 01349930..80d04ed6 100644
+--- a/layer/gfx/src/vulkan/renderer.cpp
++++ b/layer/gfx/src/vulkan/renderer.cpp
+@@ -4425,6 +4425,7 @@ void VulkanRenderer::Flush() {
+         b.counts_exports = true;
+         exports_running_.fetch_add(1, std::memory_order_relaxed);  // before the batch is listed in flight
+       }
++      if (!b.memexport_ranges.empty()) export_batches_ |= 1u << current_;
+     }
+     memexport_logs_.clear();
+     memexport_log_ranges_.clear();
+@@ -6484,7 +6485,17 @@ void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
+   }
+   // No submitted batch with exports still running: nothing to wait for, and no lock (an acquire pairs with the
+   // completion thread's release once a batch's exports are in guest memory).
+-  if (exports_running_.load(std::memory_order_acquire) == 0) return;
++  if (exports_running_.load(std::memory_order_acquire) == 0) {
++    export_batches_ = 0;
++    return;
++  }
++  // Some run: only a read over the ranges of a batch flushed with exports since needs the lock (a batch whose slot
++  // was flushed again since holds that flush's ranges, or none).
++  bool overlaps = false;
++  for (uint32_t left = export_batches_; left && !overlaps; left &= left - 1) {
++    overlaps = over(batches_[std::countr_zero(left)].memexport_ranges);
++  }
++  if (!overlaps) return;
+   for (;;) {
+     int32_t wait = -1;
+     {
+-- 
+2.42.0.windows.2
+
