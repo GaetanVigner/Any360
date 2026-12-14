@@ -3503,11 +3503,11 @@ int main(int argc, char** argv) {
         const uint32_t after_cpu_wrong = sample_bands(0x3400, 0x3A00);
         const bool copied_after_cpu = tc.gpu_copies() > cpu_copies && tc.fused_skips() == cpu_skips;
         bands_again({{1, resolved}, {2, resolved + band_bytes}});  // 0.75 above, 0.25 below
-        const uint32_t again_wrong = sample_bands(0x3A00, 0x3400);
+        const uint32_t fused_again_wrong = sample_bands(0x3A00, 0x3400);
         std::printf("gfx_render_tests: fused depth after a CPU write over both bands: %u + %u of %u pixels wrong, copied "
-                    "first %s, then %u skipped\n", after_cpu_wrong, again_wrong, kSize * kSize,
+                    "first %s, then %u skipped\n", after_cpu_wrong, fused_again_wrong, kSize * kSize,
                     copied_after_cpu ? "yes" : "no", tc.fused_skips() - cpu_skips);
-        CHECK(after_cpu_wrong == 0 && again_wrong == 0 && copied_after_cpu);
+        CHECK(after_cpu_wrong == 0 && fused_again_wrong == 0 && copied_after_cpu);
         if (!std::getenv("ANY360_NO_FUSED_DEPTH")) CHECK(tc.fused_skips() - cpu_skips == 1);
         bands_again({{2, resolved}, {1, resolved + band_bytes}});  // back to 0.25 above, 0.75 below (slice 0 below)
       }
