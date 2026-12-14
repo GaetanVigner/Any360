@@ -1,0 +1,434 @@
+# vector mnemonics by static occurrences (ME + CD)
+
+## lvx128 23069 (ME 3435, CD 19634) e.g. mirrorsedge sub_8236E3C8: lvx128
+any360: ea = (ctx.r5.u32) & ~0xF; | _mm_store_si128((__m128i*)ctx.v13.u8, ShuffleEpi8(_mm_load_si128((__m128i*)Raw(base, ea)), _mm_load_si128((__m128i*)VectorMaskL)));
+rexglue: ea = (ctx.r9.u32) & ~0xF; | simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)REX_RAW_ADDR(ea)), simde_mm_load_si128((simde__m128i*)VectorMaskL)));
+
+## stvx 13829 (ME 8, CD 13821) e.g. mirrorsedge sub_82A09680: stvx
+any360: ea = (ctx.r3.u32) & ~0xF; | _mm_store_si128((__m128i*)Raw(base, ea), ShuffleEpi8(_mm_load_si128((__m128i*)ctx.v1.u8), _mm_load_si128((__m128i*)VectorMaskL)));
+rexglue: ea = (ctx.r11.u32) & ~0xF; | simde_mm_store_si128((simde__m128i*)REX_RAW_ADDR(ea), simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)ctx.v0.u8), simde_mm_load_si128((simde__m128i*)VectorMaskL)));
+
+## vmsum4fp128 6858 (ME 4909, CD 1949) e.g. mirrorsedge sub_8237EA60: vmsum4fp128
+any360: _mm_store_ps(ctx.v51.f32, Vmsum4fp(_mm_load_ps(ctx.v24.f32), _mm_load_ps(ctx.v46.f32)));
+rexglue: ctx.fpscr.enableFlushModeUnconditional(); | simde_mm_store_ps(ctx.v12.f32, rex::ppc::simde_mm_vmsum4fp(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v0.f32)));
+
+## vspltw 5999 (ME 469, CD 5530) e.g. mirrorsedge sub_82B98168: vspltw
+any360: _mm_store_si128((__m128i*)ctx.v5.u32, _mm_shuffle_epi32(_mm_load_si128((__m128i*)ctx.v8.u32), 0xFF));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u32, simde_mm_shuffle_epi32(simde_mm_load_si128((simde__m128i*)ctx.v0.u32), 0xFF));
+
+## vmulfp128 5891 (ME 318, CD 5573) e.g. mirrorsedge sub_8237EA60: vmulfp128
+any360: _mm_store_ps(ctx.v13.f32, _mm_mul_ps(_mm_load_ps(ctx.v41.f32), _mm_load_ps(ctx.v40.f32)));
+rexglue: ctx.fpscr.enableFlushModeUnconditional(); | simde_mm_store_ps(ctx.v13.f32, simde_mm_mul_ps(simde_mm_load_ps(ctx.v12.f32), simde_mm_load_ps(ctx.v13.f32)));
+
+## vmrghw128 5024 (ME 4953, CD 71) e.g. mirrorsedge sub_8237EA60: vmrghw128
+any360: _mm_store_si128((__m128i*)ctx.v51.u32, _mm_unpackhi_epi32(_mm_load_si128((__m128i*)ctx.v58.u32), _mm_load_si128((__m128i*)ctx.v59.u32)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v127.u32, simde_mm_unpackhi_epi32(simde_mm_load_si128((simde__m128i*)ctx.v13.u32), simde_mm_load_si128((simde__m128i*)ctx.v0.u32)));
+
+## lvlx 3982 (ME 431, CD 3551) e.g. mirrorsedge sub_82A65220: lvlx
+any360: ea = ctx.r31.u32; | _mm_store_si128((__m128i*)ctx.v8.u8, ShuffleEpi8(_mm_load_si128((__m128i*)Raw(base, ea & ~0xF)), _mm_load_si128((__m128i*)&VectorMaskL[(ea & 0xF) * 16])));
+rexglue: temp.u32 = ctx.r9.u32; | simde_mm_store_si128((simde__m128i*)ctx.v13.u8, simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)REX_RAW_ADDR(temp.u32 & ~0xF)), simde_mm_load_si128((simde__m128i*)&VectorMaskL[(temp.u32 & 0xF) * 16])));
+
+## vmaddfp 3686 (ME 223, CD 3463) e.g. mirrorsedge sub_8236E3C8: vmaddfp
+any360: _mm_store_ps(ctx.v11.f32, Vmaddfp(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v12.f32), _mm_load_ps(ctx.v13.f32)));
+rexglue: simde_mm_store_ps(ctx.v0.f32, rex::ppc::simde_mm_vmaddfp(simde_mm_load_ps(ctx.v13.f32), simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v13.f32)));
+
+## vmsum3fp128 3135 (ME 440, CD 2695) e.g. mirrorsedge sub_824616B0: vmsum3fp128
+any360: _mm_store_ps(ctx.v48.f32, Vmsum3fp(_mm_load_ps(ctx.v8.f32), _mm_load_ps(ctx.v8.f32)));
+rexglue: ctx.fpscr.enableFlushModeUnconditional(); | simde_mm_store_ps(ctx.v0.f32, rex::ppc::simde_mm_vmsum3fp(simde_mm_load_ps(ctx.v13.f32), simde_mm_load_ps(ctx.v0.f32)));
+
+## stvx128 2932 (ME 1658, CD 1274) e.g. mirrorsedge sub_8236E3C8: stvx128
+any360: ea = (ctx.r10.u32) & ~0xF; | _mm_store_si128((__m128i*)Raw(base, ea), ShuffleEpi8(_mm_load_si128((__m128i*)ctx.v11.u8), _mm_load_si128((__m128i*)VectorMaskL)));
+rexglue: ea = (ctx.r1.u32 + ctx.r12.u32) & ~0xF; | simde_mm_store_si128((simde__m128i*)REX_RAW_ADDR(ea), simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)ctx.v126.u8), simde_mm_load_si128((simde__m128i*)VectorMaskL)));
+
+## vpermwi128 2758 (ME 333, CD 2425) e.g. mirrorsedge sub_8237EA60: vpermwi128
+any360: _mm_store_si128((__m128i*)ctx.v40.u32, _mm_shuffle_epi32(_mm_load_si128((__m128i*)ctx.v44.u32), 0x44));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v13.u32, simde_mm_shuffle_epi32(simde_mm_load_si128((simde__m128i*)ctx.v0.u32), 0x78));
+
+## vor 2452 (ME 566, CD 1886) e.g. mirrorsedge sub_8237EA60: vor
+any360: _mm_store_si128((__m128i*)ctx.v17.u8, _mm_load_si128((__m128i*)ctx.v0.u8));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v12.u8, simde_mm_load_si128((simde__m128i*)ctx.v13.u8));
+
+## vsubfp 2228 (ME 201, CD 2027) e.g. mirrorsedge sub_82A65220: vsubfp
+any360: _mm_store_ps(ctx.v12.f32, _mm_sub_ps(_mm_load_ps(ctx.v12.f32), _mm_load_ps(ctx.v8.f32)));
+rexglue: ctx.fpscr.enableFlushModeUnconditional(); | simde_mm_store_ps(ctx.v0.f32, simde_mm_sub_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v12.f32)));
+
+## vmrghw 1998 (ME 24, CD 1974) e.g. mirrorsedge sub_82B993A8: vmrghw
+any360: _mm_store_si128((__m128i*)ctx.v10.u32, _mm_unpackhi_epi32(_mm_load_si128((__m128i*)ctx.v3.u32), _mm_load_si128((__m128i*)ctx.v8.u32)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u32, simde_mm_unpackhi_epi32(simde_mm_load_si128((simde__m128i*)ctx.v12.u32), simde_mm_load_si128((simde__m128i*)ctx.v11.u32)));
+
+## stvewx 1611 (ME 130, CD 1481) e.g. mirrorsedge sub_82C98DC0: stvewx
+any360: ea = (ctx.r31.u32) & ~0x3; | Store32(base, ea, ctx.v9.u32[3 - ((ea & 0xF) >> 2)]);
+rexglue: ea = (ctx.r5.u32) & ~0x3; | REX_STORE_U32(ea, ctx.v13.u32[3 - ((ea & 0xF) >> 2)]);
+
+## vrlimi128 1607 (ME 156, CD 1451) e.g. mirrorsedge sub_82375050: vrlimi128
+any360: _mm_store_ps(ctx.v58.f32, _mm_blend_ps(_mm_load_ps(ctx.v58.f32), PermutePs<57>(_mm_load_ps(ctx.v59.f32)), 4));
+rexglue: simde_mm_store_ps(ctx.v13.f32, simde_mm_blend_ps(simde_mm_load_ps(ctx.v13.f32), simde_mm_permute_ps(simde_mm_load_ps(ctx.v11.f32), 57), 4));
+
+## vaddfp 1353 (ME 113, CD 1240) e.g. mirrorsedge sub_82A65220: vaddfp
+any360: _mm_store_ps(ctx.v10.f32, _mm_add_ps(_mm_load_ps(ctx.v8.f32), _mm_load_ps(ctx.v12.f32)));
+rexglue: simde_mm_store_ps(ctx.v0.f32, simde_mm_add_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v13.f32)));
+
+## vmrglw128 1296 (ME 1274, CD 22) e.g. mirrorsedge sub_8237EA60: vmrglw128
+any360: _mm_store_si128((__m128i*)ctx.v54.u32, _mm_unpacklo_epi32(_mm_load_si128((__m128i*)ctx.v60.u32), _mm_load_si128((__m128i*)ctx.v61.u32)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v9.u32, simde_mm_unpacklo_epi32(simde_mm_load_si128((simde__m128i*)ctx.v125.u32), simde_mm_load_si128((simde__m128i*)ctx.v127.u32)));
+
+## vnmsubfp 1043 (ME 69, CD 974) e.g. mirrorsedge sub_8237EA60: vnmsubfp
+any360: _mm_store_ps(ctx.v30.f32, Vnmsubfp(_mm_load_ps(ctx.v10.f32), _mm_load_ps(ctx.v8.f32), _mm_load_ps(ctx.v13.f32)));
+rexglue: simde_mm_store_ps(ctx.v0.f32, rex::ppc::simde_mm_vnmsubfp(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v11.f32), simde_mm_load_ps(ctx.v13.f32)));
+
+## vspltisw 846 (ME 61, CD 785) e.g. mirrorsedge sub_824616B0: vspltisw
+any360: _mm_store_si128((__m128i*)ctx.v0.u32, _mm_set1_epi32(int(0x0)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v13.u32, simde_mm_set1_epi32(int(0x1)));
+
+## vxor 828 (ME 110, CD 718) e.g. mirrorsedge sub_82B98168: vxor
+any360: _mm_store_si128((__m128i*)ctx.v5.u8, _mm_xor_si128(_mm_load_si128((__m128i*)ctx.v10.u8), _mm_load_si128((__m128i*)ctx.v11.u8)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_setzero_si128());
+
+## vsel 821 (ME 147, CD 674) e.g. mirrorsedge sub_8237EA60: vsel
+any360: _mm_store_si128((__m128i*)ctx.v11.u8, _mm_or_si128(_mm_andnot_si128(_mm_load_si128((__m128i*)ctx.v14.u8), _mm_load_si128((__m128i*)ctx.v17.u8)), _mm_and_si128(_mm_load_si128((__m128i*)ctx.v14.u8), _mm_load_si128((__m128i*)ctx.v12.u8))));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_or_si128(simde_mm_andnot_si128(simde_mm_load_si128((simde__m128i*)ctx.v7.u8), simde_mm_load_si128((simde__m128i*)ctx.v0.u8)), simde_mm_and_si128(simde_mm_load_si128((simde__m128i*)ctx.v7.u8), simde_mm_load_si128((simde__m128i*)ctx.v5.u8))));
+
+## vor128 780 (ME 193, CD 587) e.g. mirrorsedge sub_8237EA60: vor128
+any360: _mm_store_si128((__m128i*)ctx.v47.u8, _mm_load_si128((__m128i*)ctx.v54.u8));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v127.u8, simde_mm_load_si128((simde__m128i*)ctx.v1.u8));
+
+## lvrx 715 (ME 337, CD 378) e.g. mirrorsedge sub_82A65220: lvrx
+any360: ea = ctx.r30.u32 + ctx.r31.u32; | _mm_store_si128((__m128i*)ctx.v13.u8, ea & 0xF ? ShuffleEpi8(_mm_load_si128((__m128i*)Raw(base, ea & ~0xF)), _mm_load_si128((__m128i*)&VectorMaskR[(ea & 0xF) * 16])) : _mm_setzero_si128());
+rexglue: temp.u32 = ctx.r11.u32 + ctx.r8.u32; | simde_mm_store_si128((simde__m128i*)ctx.v0.u8, temp.u32 & 0xF ? simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)REX_RAW_ADDR(temp.u32 & ~0xF)), simde_mm_load_si128((simde__m128i*)&VectorMaskR[(temp.u32 & 0xF) * 16])) : simde_mm_setzero_si128());
+
+## vsldoi 715 (ME 324, CD 391) e.g. mirrorsedge sub_82A65220: vsldoi
+any360: _mm_store_si128((__m128i*)ctx.v13.u8, _mm_alignr_epi8(_mm_load_si128((__m128i*)ctx.v13.u8), _mm_load_si128((__m128i*)ctx.v13.u8), 12));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_alignr_epi8(simde_mm_load_si128((simde__m128i*)ctx.v0.u8), simde_mm_load_si128((simde__m128i*)ctx.v0.u8), 12));
+
+## vmrglw 697 (ME 16, CD 681) e.g. mirrorsedge sub_82B993A8: vmrglw
+any360: _mm_store_si128((__m128i*)ctx.v8.u32, _mm_unpacklo_epi32(_mm_load_si128((__m128i*)ctx.v3.u32), _mm_load_si128((__m128i*)ctx.v8.u32)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v12.u32, simde_mm_unpacklo_epi32(simde_mm_load_si128((simde__m128i*)ctx.v12.u32), simde_mm_load_si128((simde__m128i*)ctx.v11.u32)));
+
+## vrsqrtefp 597 (ME 11, CD 586) e.g. mirrorsedge sub_82C98DC0: vrsqrtefp
+any360: _mm_store_ps(ctx.v10.f32, Vrsqrtefp(_mm_load_ps(ctx.v9.f32)));
+rexglue: simde_mm_store_ps(ctx.v13.f32, rex::ppc::simde_mm_vrsqrtefp(simde_mm_load_ps(ctx.v0.f32)));
+
+## vcfsx 543 (ME 11, CD 532) e.g. mirrorsedge sub_82C98DC0: vcfsx
+any360: _mm_store_ps(ctx.v5.f32, _mm_mul_ps(_mm_cvtepi32_ps(_mm_load_si128((__m128i*)ctx.v5.u32)), _mm_castsi128_ps(_mm_set1_epi32(int(0x3F000000)))));
+rexglue: ctx.fpscr.enableFlushMode(); | simde_mm_store_ps(ctx.v11.f32, simde_mm_mul_ps(simde_mm_cvtepi32_ps(simde_mm_load_si128((simde__m128i*)ctx.v13.u32)), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x3F000000)))));
+
+## vcmpeqfp 527 (ME 27, CD 500) e.g. mirrorsedge sub_8237EA60: vcmpeqfp
+any360: _mm_store_ps(ctx.v14.f32, _mm_cmpeq_ps(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v0.f32)));
+rexglue: simde_mm_store_ps(ctx.v7.f32, simde_mm_cmpeq_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v7.f32)));
+
+## vperm 464 (ME 91, CD 373) e.g. mirrorsedge sub_82A09680: vperm
+any360: _mm_store_si128((__m128i*)ctx.v1.u8, PermEpi8(_mm_load_si128((__m128i*)ctx.v1.u8), _mm_load_si128((__m128i*)ctx.v2.u8), _mm_load_si128((__m128i*)ctx.v0.u8)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v13.u8, rex::ppc::simde_mm_perm_epi8_(simde_mm_load_si128((simde__m128i*)ctx.v12.u8), simde_mm_load_si128((simde__m128i*)ctx.v12.u8), simde_mm_load_si128((simde__m128i*)ctx.v0.u8)));
+
+## vspltw128 446 (ME 218, CD 228) e.g. mirrorsedge sub_8237EA60: vspltw128
+any360: _mm_store_si128((__m128i*)ctx.v12.u32, _mm_shuffle_epi32(_mm_load_si128((__m128i*)ctx.v57.u32), 0x0));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v58.u32, simde_mm_shuffle_epi32(simde_mm_load_si128((simde__m128i*)ctx.v18.u32), 0xFF));
+
+## vsubfp128 404 (ME 66, CD 338) e.g. mirrorsedge sub_824616B0: vsubfp128
+any360: _mm_store_ps(ctx.v50.f32, _mm_sub_ps(_mm_load_ps(ctx.v52.f32), _mm_load_ps(ctx.v51.f32)));
+rexglue: ctx.fpscr.enableFlushModeUnconditional(); | simde_mm_store_ps(ctx.v126.f32, simde_mm_sub_ps(simde_mm_load_ps(ctx.v127.f32), simde_mm_load_ps(ctx.v12.f32)));
+
+## vaddfp128 403 (ME 40, CD 363) e.g. mirrorsedge sub_824616B0: vaddfp128
+any360: _mm_store_ps(ctx.v49.f32, _mm_add_ps(_mm_load_ps(ctx.v52.f32), _mm_load_ps(ctx.v51.f32)));
+rexglue: simde_mm_store_ps(ctx.v127.f32, simde_mm_add_ps(simde_mm_load_ps(ctx.v10.f32), simde_mm_load_ps(ctx.v126.f32)));
+
+## vupkd3d128 364 (ME 52, CD 312) e.g. mirrorsedge sub_8236E3C8: vupkd3d128
+any360: vTemp.u32[0] = ctx.v62.u8[3] | 0x3F800000; | vTemp.u32[1] = ctx.v62.u8[0] | 0x3F800000; | vTemp.u32[2] = ctx.v62.u8[1] | 0x3F800000; | vTemp.u32[3] = ctx.v62.u8[2] | 0x3F800000; | ctx.v12 = vTemp;
+rexglue: temp.f32 = 3.0f; | temp.s32 += ctx.v28.s16[1]; | vTemp.f32[3] = temp.f32; | temp.f32 = 3.0f; | temp.s32 += ctx.v28.s16[0]; | vTemp.f32[2] = temp.f32; | vTemp.f32[1] = 0.0f; | vTemp.f32[0] = 1.0f; | ctx.v11 = vTemp;
+
+## stvlx128 332 (ME 331, CD 1) e.g. mirrorsedge sub_8281F1E8: stvlx128
+any360: ea = ctx.r9.u32; | { const VReg lanes = ctx.v59; | for (size_t i = 0; i < (16 - (ea & 0xF)); i++) Store8(base, ea + i, lanes.u8[15 - i]); }
+rexglue: ea = ctx.r8.u32; | for (size_t i = 0; i < (16 - (ea & 0xF)); i++) | REX_STORE_U8(ea + i, ctx.v125.u8[15 - i]);
+
+## vperm128 313 (ME 292, CD 21) e.g. mirrorsedge sub_8248D528: vperm128
+any360: _mm_store_si128((__m128i*)ctx.v61.u8, PermEpi8(_mm_load_si128((__m128i*)ctx.v63.u8), _mm_load_si128((__m128i*)ctx.v62.u8), _mm_load_si128((__m128i*)ctx.v0.u8)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v63.u8, rex::ppc::simde_mm_perm_epi8_(simde_mm_load_si128((simde__m128i*)ctx.v6.u8), simde_mm_load_si128((simde__m128i*)ctx.v19.u8), simde_mm_load_si128((simde__m128i*)ctx.v2.u8)));
+
+## vcmpgtfp 263 (ME 206, CD 57) e.g. mirrorsedge sub_82A65220: vcmpgtfp
+any360: _mm_store_ps(ctx.v0.f32, _mm_cmpgt_ps(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v12.f32)));
+rexglue: simde_mm_store_ps(ctx.v27.f32, simde_mm_cmpgt_ps(simde_mm_load_ps(ctx.v13.f32), simde_mm_load_ps(ctx.v0.f32)));
+
+## vminfp 242 (ME 137, CD 105) e.g. mirrorsedge sub_82B98168: vminfp
+any360: _mm_store_ps(ctx.v6.f32, _mm_min_ps(_mm_load_ps(ctx.v9.f32), _mm_load_ps(ctx.v8.f32)));
+rexglue: simde_mm_store_ps(ctx.v0.f32, simde_mm_min_ps(simde_mm_load_ps(ctx.v11.f32), simde_mm_load_ps(ctx.v0.f32)));
+
+## vmaxfp 211 (ME 135, CD 76) e.g. mirrorsedge sub_82B98168: vmaxfp
+any360: _mm_store_ps(ctx.v7.f32, _mm_max_ps(_mm_load_ps(ctx.v9.f32), _mm_load_ps(ctx.v8.f32)));
+rexglue: simde_mm_store_ps(ctx.v0.f32, simde_mm_max_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v13.f32)));
+
+## vmaddcfp128 204 (ME 0, CD 204) e.g. crackdown sub_821670F0: vmaddcfp128
+any360: _mm_store_ps(ctx.v13.f32, Vmaddfp(_mm_load_ps(ctx.v126.f32), _mm_load_ps(ctx.v13.f32), _mm_load_ps(ctx.v127.f32)));
+rexglue: simde_mm_store_ps(ctx.v127.f32, rex::ppc::simde_mm_vmaddfp(simde_mm_load_ps(ctx.v13.f32), simde_mm_load_ps(ctx.v127.f32), simde_mm_load_ps(ctx.v0.f32)));
+
+## vand 198 (ME 43, CD 155) e.g. mirrorsedge sub_82A65220: vand
+any360: _mm_store_si128((__m128i*)ctx.v0.u8, _mm_and_si128(_mm_load_si128((__m128i*)ctx.v0.u8), _mm_load_si128((__m128i*)ctx.v10.u8)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_and_si128(simde_mm_load_si128((simde__m128i*)ctx.v0.u8), simde_mm_load_si128((simde__m128i*)ctx.v13.u8)));
+
+## lvlx128 195 (ME 190, CD 5) e.g. mirrorsedge sub_8236E3C8: lvlx128
+any360: ea = ctx.r11.u32; | _mm_store_si128((__m128i*)ctx.v63.u8, ShuffleEpi8(_mm_load_si128((__m128i*)Raw(base, ea & ~0xF)), _mm_load_si128((__m128i*)&VectorMaskL[(ea & 0xF) * 16])));
+rexglue: temp.u32 = ctx.r10.u32; | simde_mm_store_si128((simde__m128i*)ctx.v127.u8, simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)REX_RAW_ADDR(temp.u32 & ~0xF)), simde_mm_load_si128((simde__m128i*)&VectorMaskL[(temp.u32 & 0xF) * 16])));
+
+## vmaddfp128 189 (ME 41, CD 148) e.g. mirrorsedge sub_82532E88: vmaddfp128
+any360: _mm_store_ps(ctx.v13.f32, Vmaddfp(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v125.f32), _mm_load_ps(ctx.v13.f32)));
+rexglue: ctx.fpscr.enableFlushModeUnconditional(); | simde_mm_store_ps(ctx.v12.f32, rex::ppc::simde_mm_vmaddfp(simde_mm_load_ps(ctx.v126.f32), simde_mm_load_ps(ctx.v124.f32), simde_mm_load_ps(ctx.v12.f32)));
+
+## vandc 162 (ME 156, CD 6) e.g. mirrorsedge sub_82A65220: vandc
+any360: _mm_store_si128((__m128i*)ctx.v0.u8, _mm_andnot_si128(_mm_load_si128((__m128i*)ctx.v6.u8), _mm_load_si128((__m128i*)ctx.v0.u8)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v6.u8, simde_mm_andnot_si128(simde_mm_load_si128((simde__m128i*)ctx.v4.u8), simde_mm_load_si128((simde__m128i*)ctx.v9.u8)));
+
+## vspltisw128 160 (ME 61, CD 99) e.g. mirrorsedge sub_8237EA60: vspltisw128
+any360: _mm_store_si128((__m128i*)ctx.v63.u32, _mm_set1_epi32(int(0xFFFFFFFF)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v57.u32, simde_mm_set1_epi32(int(0x1)));
+
+## vslw128 149 (ME 136, CD 13) e.g. mirrorsedge sub_8237EA60: vslw128
+any360: { __m128i a = _mm_load_si128((__m128i*)ctx.v63.u8); __m128i b = _mm_load_si128((__m128i*)ctx.v63.u8); __m128i shift = _mm_and_si128(b, _mm_set1_epi32(0x1F)); _mm_store_si128((__m128i*)ctx.v58.u8, SllvEpi32(a, shift)); }
+rexglue: { | simde__m128i a = simde_mm_load_si128((simde__m128i*)ctx.v127.u8); | simde__m128i b = simde_mm_load_si128((simde__m128i*)ctx.v127.u8); | simde__m128i shift = simde_mm_and_si128(b, simde_mm_set1_epi32(0x1F)); | simde_mm_store_si128((simde__m128i*)ctx.v12.u8, simde_mm_sllv_epi32(a, shift));
+
+## stvrx 138 (ME 4, CD 134) e.g. mirrorsedge sub_82D0D510: stvrx
+any360: ea = ctx.r31.u32 + ctx.r11.u32; | { const VReg lanes = ctx.v11; | for (size_t i = 0; i < (ea & 0xF); i++) Store8(base, ea - i - 1, lanes.u8[i]); }
+rexglue: ea = ctx.r7.u32 + ctx.r11.u32; | for (size_t i = 0; i < (ea & 0xF); i++) | REX_STORE_U8(ea - i - 1, ctx.v0.u8[i]);
+
+## vslw 137 (ME 70, CD 67) e.g. mirrorsedge sub_82B98168: vslw
+any360: { __m128i a = _mm_load_si128((__m128i*)ctx.v0.u8); __m128i b = _mm_load_si128((__m128i*)ctx.v0.u8); __m128i shift = _mm_and_si128(b, _mm_set1_epi32(0x1F)); _mm_store_si128((__m128i*)ctx.v10.u8, SllvEpi32(a, shift)); }
+rexglue: { | simde__m128i a = simde_mm_load_si128((simde__m128i*)ctx.v27.u8); | simde__m128i b = simde_mm_load_si128((simde__m128i*)ctx.v27.u8); | simde__m128i shift = simde_mm_and_si128(b, simde_mm_set1_epi32(0x1F)); | simde_mm_store_si128((simde__m128i*)ctx.v12.u8, simde_mm_sllv_epi32(a, shift));
+
+## stvlx 126 (ME 0, CD 126) e.g. crackdown sub_82222AC8: stvlx
+any360: ea = ctx.r11.u32; | { const VReg lanes = ctx.v0; | for (size_t i = 0; i < (16 - (ea & 0xF)); i++) Store8(base, ea + i, lanes.u8[15 - i]); }
+rexglue: ea = ctx.r3.u32; | for (size_t i = 0; i < (16 - (ea & 0xF)); i++) | REX_STORE_U8(ea + i, ctx.v0.u8[15 - i]);
+
+## lvsl 124 (ME 68, CD 56) e.g. mirrorsedge sub_8248D528: lvsl
+any360: ea = ctx.r4.u32; | _mm_store_si128((__m128i*)ctx.v0.u8, _mm_load_si128((__m128i*)&VectorShiftTableL[(ea & 0xF) * 16]));
+rexglue: temp.u32 = ctx.r4.u32; | simde_mm_store_si128((simde__m128i*)ctx.v7.u8, simde_mm_load_si128((simde__m128i*)&VectorShiftTableL[(temp.u32 & 0xF) * 16]));
+
+## vcmpeqfp128 123 (ME 4, CD 119) e.g. mirrorsedge sub_82821A98: vcmpeqfp128
+any360: _mm_store_ps(ctx.v63.f32, _mm_cmpeq_ps(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v0.f32)));
+rexglue: simde_mm_store_ps(ctx.v126.f32, simde_mm_cmpeq_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v10.f32)));
+
+## vrefp 121 (ME 4, CD 117) e.g. mirrorsedge sub_82D0D510: vrefp
+any360: _mm_store_ps(ctx.v13.f32, _mm_div_ps(_mm_set1_ps(1), _mm_load_ps(ctx.v0.f32)));
+rexglue: simde_mm_store_ps(ctx.v0.f32, simde_mm_div_ps(simde_mm_set1_ps(1), simde_mm_load_ps(ctx.v0.f32)));
+
+## vcmpgtfp. 115 (ME 93, CD 22) e.g. mirrorsedge sub_82B993A8: vcmpgtfp.
+any360: _mm_store_ps(ctx.v12.f32, _mm_cmpgt_ps(_mm_load_ps(ctx.v10.f32), _mm_load_ps(ctx.v12.f32))); | ctx.cr6.setFromMask(_mm_load_ps(ctx.v12.f32), 0xF);
+rexglue: simde_mm_store_ps(ctx.v0.f32, simde_mm_cmpgt_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v12.f32))); | ctx.cr6.setFromMask(simde_mm_load_ps(ctx.v0.f32), 0xF);
+
+## stvewx128 112 (ME 109, CD 3) e.g. mirrorsedge sub_8248D528: stvewx128
+any360: ea = (ctx.r3.u32) & ~0x3; | Store32(base, ea, ctx.v55.u32[3 - ((ea & 0xF) >> 2)]);
+rexglue: ea = (ctx.r10.u32) & ~0x3; | REX_STORE_U32(ea, ctx.v124.u32[3 - ((ea & 0xF) >> 2)]);
+
+## vcsxwfp128 79 (ME 2, CD 77) e.g. mirrorsedge sub_82821A98: vcsxwfp128
+any360: _mm_store_ps(ctx.v13.f32, _mm_mul_ps(_mm_cvtepi32_ps(_mm_load_si128((__m128i*)ctx.v63.u32)), _mm_castsi128_ps(_mm_set1_epi32(int(0x3F000000)))));
+rexglue: simde_mm_store_ps(ctx.v11.f32, simde_mm_mul_ps(simde_mm_cvtepi32_ps(simde_mm_load_si128((simde__m128i*)ctx.v57.u32)), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x3F000000)))));
+
+## vxor128 76 (ME 32, CD 44) e.g. mirrorsedge sub_8237EA60: vxor128
+any360: _mm_store_si128((__m128i*)ctx.v8.u8, _mm_xor_si128(_mm_load_si128((__m128i*)ctx.v58.u8), _mm_load_si128((__m128i*)ctx.v51.u8)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_xor_si128(simde_mm_load_si128((simde__m128i*)ctx.v55.u8), simde_mm_load_si128((simde__m128i*)ctx.v9.u8)));
+
+## vspltisb 76 (ME 0, CD 76) e.g. crackdown sub_821346D8: vspltisb
+any360: _mm_store_si128((__m128i*)ctx.v12.u8, _mm_set1_epi8(char(0x0)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v13.u8, simde_mm_set1_epi8(char(0x0)));
+
+## vcmpequw128. 72 (ME 72, CD 0) e.g. mirrorsedge sub_82A65220: vcmpequw128.
+any360: _mm_store_si128((__m128i*)ctx.v0.u8, _mm_cmpeq_epi32(_mm_load_si128((__m128i*)ctx.v0.u32), _mm_load_si128((__m128i*)ctx.v125.u32))); | ctx.cr6.setFromMask(_mm_load_ps(ctx.v0.f32), 0xF);
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v10.u8, simde_mm_cmpeq_epi32(simde_mm_load_si128((simde__m128i*)ctx.v10.u32), simde_mm_load_si128((simde__m128i*)ctx.v126.u32))); | ctx.cr6.setFromMask(simde_mm_load_ps(ctx.v10.f32), 0xF);
+
+## vctsxs 70 (ME 0, CD 70) e.g. crackdown sub_82132978: vctsxs
+any360: _mm_store_si128((__m128i*)ctx.v13.s32, Vctsxs(_mm_load_ps(ctx.v13.f32)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.s32, rex::ppc::simde_mm_vctsxs(simde_mm_load_ps(ctx.v0.f32)));
+
+## vsldoi128 55 (ME 36, CD 19) e.g. mirrorsedge sub_8236E3C8: vsldoi128
+any360: _mm_store_si128((__m128i*)ctx.v62.u8, _mm_alignr_epi8(_mm_load_si128((__m128i*)ctx.v63.u8), _mm_load_si128((__m128i*)ctx.v63.u8), 12));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v11.u8, simde_mm_alignr_epi8(simde_mm_load_si128((simde__m128i*)ctx.v28.u8), simde_mm_load_si128((simde__m128i*)ctx.v54.u8), 8));
+
+## vpkd3d128 54 (ME 0, CD 54) e.g. crackdown sub_8221EAC8: vpkd3d128
+any360: temp.u32 = ctx.v0.u32[3] & 0x7FFFFFFF; | ctx.v13.u16[3] = uint16_t(((temp.u32 >= 0x47FFE000u) ? 0x7FFFu : ((temp.u32 < 0x38800000u) ? 0u : (((temp.u32 + 0xC8000000u) >> 13) & 0x7FFFu))) | ((ctx.v0.u32[3] & 0x80000000u) >> 16)); | temp.u32 = ctx.v0.u32[2] & 0x7FFFFFFF; | ctx.v13.u16[2] = uint16_t(((temp.u32 >= 0x47FFE000u) ? 0x7FFFu : ((temp.u32 < 0x38800000u) ? 0u : (((temp.u32 + 0xC8000000u) >> 13) & 0x7FFFu))) | ((ctx.v0.u32[2] & 0x80000000u) >> 16)); | temp.u32 = ctx.v0.u32[1] & 0x7FFFFFFF; | ctx.v13.u16[1] = uint16_t(((temp.u32 >= 0x47FFE000u) ? 0x7FFFu : ((temp.u32 < 0x38800000u) ? 0u : (((temp.u32 + 0xC8000000u) >> 13) & 0x7FFFu))) | ((ctx.v0.u32[1] & 0x80000000u) >> 16)); | temp.u32 = ctx.v0.u32[0] & 0x7FFFFFFF; | ctx.v13.u16[0] = uint16_t(((temp.u32 >= 0x47FFE000u) ? 0x7FFFu : ((temp.u32 < 0x38800000u) ? 0u : (((temp.u32 + 0xC8000000u) >> 13) & 0x7FFFu))) | ((ctx.v0.u32[0] & 0x80000000u) >> 16));
+rexglue: ctx.fpscr.enableFlushModeUnconditional(); | temp.u32 = ctx.v0.u32[3] & 0x7FFFFFFF; | ctx.v13.u16[3] = uint16_t(((temp.u32 >= 0x47FFE000u) ? 0x7FFFu : ((temp.u32 < 0x38800000u) ? 0u : (((temp.u32 + 0xC8000000u) >> 13) & 0x7FFFu))) | ((ctx.v0.u32[3] & 0x80000000u) >> 16)); | temp.u32 = ctx.v0.u32[2] & 0x7FFFFFFF; | ctx.v13.u16[2] = uint16_t(((temp.u32 >= 0x47FFE000u) ? 0x7FFFu : ((temp.u32 < 0x38800000u) ? 0u : (((temp.u32 + 0xC8000000u) >> 13) & 0x7FFFu))) | ((ctx.v0.u32[2] & 0x80000000u) >> 16)); | temp.u32 = ctx.v0.u32[1] & 0x7FFFFFFF; | ctx.v13.u16[1] = uint16_t(((temp.u32 >= 0x47FFE000u) ? 0x7FFFu : ((temp.u32 < 0x38800000u) ? 0u : (((temp.u32 + 0xC8000000u) >> 13) & 0x7FFFu))) | ((ctx.v0.u32[1] & 0x80000000u) >> 16)); | temp.u32 = ctx.v0.u32[0] & 0x7FFFFFFF; | ctx.v13.u16[0] = uint16_t(((temp.u32 >= 0x47FFE000u) ? 0x7FFFu : ((temp.u32 < 0x38800000u) ? 0u : (((temp.u32 + 0xC8000000u) >> 13) & 0x7FFFu))) | ((ctx.v0.u32[0] & 0x80000000u) >> 16));
+
+## lvrx128 45 (ME 41, CD 4) e.g. mirrorsedge sub_824616B0: lvrx128
+any360: ea = ctx.r29.u32 + ctx.r5.u32; | _mm_store_si128((__m128i*)ctx.v62.u8, ea & 0xF ? ShuffleEpi8(_mm_load_si128((__m128i*)Raw(base, ea & ~0xF)), _mm_load_si128((__m128i*)&VectorMaskR[(ea & 0xF) * 16])) : _mm_setzero_si128());
+rexglue: temp.u32 = ctx.r11.u32 + ctx.r10.u32; | simde_mm_store_si128((simde__m128i*)ctx.v127.u8, temp.u32 & 0xF ? simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)REX_RAW_ADDR(temp.u32 & ~0xF)), simde_mm_load_si128((simde__m128i*)&VectorMaskR[(temp.u32 & 0xF) * 16])) : simde_mm_setzero_si128());
+
+## vcuxwfp128 40 (ME 24, CD 16) e.g. mirrorsedge sub_82532E88: vcuxwfp128
+any360: _mm_store_ps(ctx.v0.f32, CvtEpu32Ps(_mm_load_si128((__m128i*)ctx.v56.u32)));
+rexglue: ctx.fpscr.enableFlushMode(); | simde_mm_store_ps(ctx.v126.f32, rex::ppc::simde_mm_cvtepu32_ps_(simde_mm_load_si128((simde__m128i*)ctx.v13.u32)));
+
+## stvrx128 40 (ME 39, CD 1) e.g. mirrorsedge sub_8281F1E8: stvrx128
+any360: ea = ctx.r9.u32 + ctx.r7.u32; | { const VReg lanes = ctx.v59; | for (size_t i = 0; i < (ea & 0xF); i++) Store8(base, ea - i - 1, lanes.u8[i]); }
+rexglue: ea = ctx.r7.u32 + ctx.r6.u32; | for (size_t i = 0; i < (ea & 0xF); i++) | REX_STORE_U8(ea - i - 1, ctx.v125.u8[i]);
+
+## vcmpgefp 40 (ME 2, CD 38) e.g. mirrorsedge sub_82CD1D00: vcmpgefp
+any360: _mm_store_ps(ctx.v10.f32, _mm_cmpge_ps(_mm_load_ps(ctx.v8.f32), _mm_load_ps(ctx.v10.f32)));
+rexglue: simde_mm_store_ps(ctx.v12.f32, simde_mm_cmpge_ps(simde_mm_load_ps(ctx.v9.f32), simde_mm_load_ps(ctx.v12.f32)));
+
+## lvsr 38 (ME 6, CD 32) e.g. mirrorsedge sub_82B42D60: lvsr
+any360: ea = ctx.r10.u32; | _mm_store_si128((__m128i*)ctx.v7.u8, _mm_load_si128((__m128i*)&VectorShiftTableR[(ea & 0xF) * 16]));
+rexglue: temp.u32 = ctx.r11.u32; | simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_load_si128((simde__m128i*)&VectorShiftTableR[(temp.u32 & 0xF) * 16]));
+
+## vsel128 37 (ME 0, CD 37) e.g. crackdown sub_82158CA0: vsel128
+any360: _mm_store_si128((__m128i*)ctx.v124.u8, _mm_or_si128(_mm_andnot_si128(_mm_load_si128((__m128i*)ctx.v124.u8), _mm_load_si128((__m128i*)ctx.v0.u8)), _mm_and_si128(_mm_load_si128((__m128i*)ctx.v124.u8), _mm_load_si128((__m128i*)ctx.v10.u8))));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v126.u8, simde_mm_or_si128(simde_mm_andnot_si128(simde_mm_load_si128((simde__m128i*)ctx.v126.u8), simde_mm_load_si128((simde__m128i*)ctx.v0.u8)), simde_mm_and_si128(simde_mm_load_si128((simde__m128i*)ctx.v126.u8), simde_mm_load_si128((simde__m128i*)ctx.v9.u8))));
+
+## vcmpequw. 35 (ME 35, CD 0) e.g. mirrorsedge sub_82B98168: vcmpequw.
+any360: _mm_store_si128((__m128i*)ctx.v7.u8, _mm_cmpeq_epi32(_mm_load_si128((__m128i*)ctx.v7.u32), _mm_load_si128((__m128i*)ctx.v4.u32))); | ctx.cr6.setFromMask(_mm_load_ps(ctx.v7.f32), 0xF);
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_cmpeq_epi32(simde_mm_load_si128((simde__m128i*)ctx.v0.u32), simde_mm_load_si128((simde__m128i*)ctx.v3.u32))); | ctx.cr6.setFromMask(simde_mm_load_ps(ctx.v0.f32), 0xF);
+
+## vcmpgtfp128 31 (ME 26, CD 5) e.g. mirrorsedge sub_824616B0: vcmpgtfp128
+any360: _mm_store_ps(ctx.v13.f32, _mm_cmpgt_ps(_mm_load_ps(ctx.v50.f32), _mm_load_ps(ctx.v127.f32)));
+rexglue: simde_mm_store_ps(ctx.v122.f32, simde_mm_cmpgt_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v11.f32)));
+
+## vnmsubfp128 31 (ME 1, CD 30) e.g. mirrorsedge sub_82821E50: vnmsubfp128
+any360: _mm_store_ps(ctx.v13.f32, Vnmsubfp(_mm_load_ps(ctx.v63.f32), _mm_load_ps(ctx.v61.f32), _mm_load_ps(ctx.v13.f32)));
+rexglue: simde_mm_store_ps(ctx.v124.f32, rex::ppc::simde_mm_vnmsubfp(simde_mm_load_ps(ctx.v13.f32), simde_mm_load_ps(ctx.v12.f32), simde_mm_load_ps(ctx.v124.f32)));
+
+## vsrw 29 (ME 10, CD 19) e.g. mirrorsedge sub_82D0C260: vsrw
+any360: ctx.v7.u32[0] = ctx.v11.u32[0] >> (ctx.v13.u8[0] & 0x1F); | ctx.v7.u32[1] = ctx.v11.u32[1] >> (ctx.v13.u8[4] & 0x1F); | ctx.v7.u32[2] = ctx.v11.u32[2] >> (ctx.v13.u8[8] & 0x1F); | ctx.v7.u32[3] = ctx.v11.u32[3] >> (ctx.v13.u8[12] & 0x1F);
+rexglue: ctx.v10.u32[0] = ctx.v8.u32[0] >> (ctx.v3.u8[0] & 0x1F); | ctx.v10.u32[1] = ctx.v8.u32[1] >> (ctx.v3.u8[4] & 0x1F); | ctx.v10.u32[2] = ctx.v8.u32[2] >> (ctx.v3.u8[8] & 0x1F); | ctx.v10.u32[3] = ctx.v8.u32[3] >> (ctx.v3.u8[12] & 0x1F);
+
+## vcmpeqfp. 28 (ME 2, CD 26) e.g. mirrorsedge sub_82D0DE80: vcmpeqfp.
+any360: _mm_store_ps(ctx.v0.f32, _mm_cmpeq_ps(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v13.f32))); | ctx.cr6.setFromMask(_mm_load_ps(ctx.v0.f32), 0xF);
+rexglue: ctx.fpscr.enableFlushMode(); | simde_mm_store_ps(ctx.v13.f32, simde_mm_cmpeq_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v13.f32))); | ctx.cr6.setFromMask(simde_mm_load_ps(ctx.v13.f32), 0xF);
+
+## vcmpequw 24 (ME 16, CD 8) e.g. mirrorsedge sub_82C98DC0: vcmpequw
+any360: _mm_store_si128((__m128i*)ctx.v7.u8, _mm_cmpeq_epi32(_mm_load_si128((__m128i*)ctx.v7.u32), _mm_load_si128((__m128i*)ctx.v0.u32)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_cmpeq_epi32(simde_mm_load_si128((simde__m128i*)ctx.v0.u32), simde_mm_load_si128((simde__m128i*)ctx.v9.u32)));
+
+## vrefp128 23 (ME 1, CD 22) e.g. mirrorsedge sub_8237EA60: vrefp128
+any360: _mm_store_ps(ctx.v0.f32, _mm_div_ps(_mm_set1_ps(1), _mm_load_ps(ctx.v51.f32)));
+rexglue: simde_mm_store_ps(ctx.v48.f32, simde_mm_div_ps(simde_mm_set1_ps(1), simde_mm_load_ps(ctx.v26.f32)));
+
+## vnor 20 (ME 20, CD 0) e.g. mirrorsedge sub_82C98DC0: vnor
+any360: _mm_store_si128((__m128i*)ctx.v7.u8, _mm_xor_si128(_mm_or_si128(_mm_load_si128((__m128i*)ctx.v7.u8), _mm_load_si128((__m128i*)ctx.v7.u8)), _mm_set1_epi32(-1)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v19.u8, simde_mm_xor_si128(simde_mm_or_si128(simde_mm_load_si128((simde__m128i*)ctx.v13.u8), simde_mm_load_si128((simde__m128i*)ctx.v13.u8)), simde_mm_set1_epi32(-1)));
+
+## vmaxfp128 19 (ME 7, CD 12) e.g. mirrorsedge sub_8248D528: vmaxfp128
+any360: _mm_store_ps(ctx.v39.f32, _mm_max_ps(_mm_load_ps(ctx.v44.f32), _mm_load_ps(ctx.v45.f32)));
+rexglue: simde_mm_store_ps(ctx.v56.f32, simde_mm_max_ps(simde_mm_load_ps(ctx.v56.f32), simde_mm_load_ps(ctx.v0.f32)));
+
+## vminfp128 18 (ME 7, CD 11) e.g. mirrorsedge sub_8248D528: vminfp128
+any360: _mm_store_ps(ctx.v40.f32, _mm_min_ps(_mm_load_ps(ctx.v44.f32), _mm_load_ps(ctx.v45.f32)));
+rexglue: simde_mm_store_ps(ctx.v55.f32, simde_mm_min_ps(simde_mm_load_ps(ctx.v55.f32), simde_mm_load_ps(ctx.v0.f32)));
+
+## lvx 18 (ME 9, CD 9) e.g. mirrorsedge sub_82A09680: lvx
+any360: ea = (ctx.r4.u32) & ~0xF; | _mm_store_si128((__m128i*)ctx.v1.u8, ShuffleEpi8(_mm_load_si128((__m128i*)Raw(base, ea)), _mm_load_si128((__m128i*)VectorMaskL)));
+rexglue: ea = (ctx.r11.u32 + ctx.r12.u32) & ~0xF; | simde_mm_store_si128((simde__m128i*)ctx.v20.u8, simde_mm_shuffle_epi8(simde_mm_load_si128((simde__m128i*)REX_RAW_ADDR(ea)), simde_mm_load_si128((simde__m128i*)VectorMaskL)));
+
+## vrsqrtefp128 15 (ME 2, CD 13) e.g. mirrorsedge sub_82821A98: vrsqrtefp128
+any360: _mm_store_ps(ctx.v0.f32, Vrsqrtefp(_mm_load_ps(ctx.v61.f32)));
+rexglue: simde_mm_store_ps(ctx.v126.f32, rex::ppc::simde_mm_vrsqrtefp(simde_mm_load_ps(ctx.v127.f32)));
+
+## vcfux 15 (ME 0, CD 15) e.g. crackdown sub_8281E018: vcfux
+any360: _mm_store_ps(ctx.v0.f32, CvtEpu32Ps(_mm_load_si128((__m128i*)ctx.v0.u32)));
+rexglue: simde_mm_store_ps(ctx.v13.f32, simde_mm_mul_ps(rex::ppc::simde_mm_cvtepu32_ps_(simde_mm_load_si128((simde__m128i*)ctx.v13.u32)), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x30000000)))));
+
+## vcmpgtfp128. 13 (ME 4, CD 9) e.g. mirrorsedge sub_82782870: vcmpgtfp128.
+any360: _mm_store_ps(ctx.v48.f32, _mm_cmpgt_ps(_mm_load_ps(ctx.v49.f32), _mm_load_ps(ctx.v1.f32))); | ctx.cr6.setFromMask(_mm_load_ps(ctx.v48.f32), 0xF);
+rexglue: simde_mm_store_ps(ctx.v0.f32, simde_mm_cmpgt_ps(simde_mm_load_ps(ctx.v118.f32), simde_mm_load_ps(ctx.v0.f32))); | ctx.cr6.setFromMask(simde_mm_load_ps(ctx.v0.f32), 0xF);
+
+## vcmpgefp. 13 (ME 5, CD 8) e.g. mirrorsedge sub_82CA8A20: vcmpgefp.
+any360: _mm_store_ps(ctx.v0.f32, _mm_cmpge_ps(_mm_load_ps(ctx.v11.f32), _mm_load_ps(ctx.v0.f32))); | ctx.cr6.setFromMask(_mm_load_ps(ctx.v0.f32), 0xF);
+rexglue: simde_mm_store_ps(ctx.v0.f32, simde_mm_cmpge_ps(simde_mm_load_ps(ctx.v9.f32), simde_mm_load_ps(ctx.v0.f32))); | ctx.cr6.setFromMask(simde_mm_load_ps(ctx.v0.f32), 0xF);
+
+## vandc128 9 (ME 8, CD 1) e.g. mirrorsedge sub_82782870: vandc128
+any360: _mm_store_si128((__m128i*)ctx.v55.u8, _mm_andnot_si128(_mm_load_si128((__m128i*)ctx.v60.u8), _mm_load_si128((__m128i*)ctx.v56.u8)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_andnot_si128(simde_mm_load_si128((simde__m128i*)ctx.v127.u8), simde_mm_load_si128((simde__m128i*)ctx.v1.u8)));
+
+## vcmpequw128 7 (ME 4, CD 3) e.g. mirrorsedge sub_82CA1500: vcmpequw128
+any360: _mm_store_si128((__m128i*)ctx.v9.u8, _mm_cmpeq_epi32(_mm_load_si128((__m128i*)ctx.v9.u32), _mm_load_si128((__m128i*)ctx.v127.u32)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v6.u8, simde_mm_cmpeq_epi32(simde_mm_load_si128((simde__m128i*)ctx.v6.u32), simde_mm_load_si128((simde__m128i*)ctx.v127.u32)));
+
+## vcmpgefp128 6 (ME 6, CD 0) e.g. mirrorsedge sub_82A65220: vcmpgefp128
+any360: _mm_store_ps(ctx.v10.f32, _mm_cmpge_ps(_mm_load_ps(ctx.v10.f32), _mm_load_ps(ctx.v126.f32)));
+rexglue: simde_mm_store_ps(ctx.v9.f32, simde_mm_cmpge_ps(simde_mm_load_ps(ctx.v9.f32), simde_mm_load_ps(ctx.v126.f32)));
+
+## vcmpgefp128. 5 (ME 5, CD 0) e.g. mirrorsedge sub_824616B0: vcmpgefp128.
+any360: _mm_store_ps(ctx.v47.f32, _mm_cmpge_ps(_mm_load_ps(ctx.v126.f32), _mm_load_ps(ctx.v48.f32))); | ctx.cr6.setFromMask(_mm_load_ps(ctx.v47.f32), 0xF);
+rexglue: simde_mm_store_ps(ctx.v50.f32, simde_mm_cmpge_ps(simde_mm_load_ps(ctx.v62.f32), simde_mm_load_ps(ctx.v51.f32))); | ctx.cr6.setFromMask(simde_mm_load_ps(ctx.v50.f32), 0xF);
+
+## vcmpbfp 4 (ME 0, CD 4) e.g. crackdown sub_825C3928: vcmpbfp
+any360: _mm_store_ps(vTemp.f32, _mm_and_ps(_mm_cmpgt_ps(_mm_load_ps(ctx.v3.f32), _mm_load_ps(ctx.v1.f32)), _mm_castsi128_ps(_mm_set1_epi32(int(0x80000000))))); | _mm_store_ps(ctx.v7.f32, _mm_and_ps(_mm_cmplt_ps(_mm_load_ps(ctx.v3.f32), _mm_xor_ps(_mm_load_ps(ctx.v1.f32), _mm_castsi128_ps(_mm_set1_epi32(int(0x80000000))))), _mm_castsi128_ps(_mm_set1_epi32(int(0x40000000))))); | _mm_store_ps(ctx.v7.f32, _mm_or_ps(_mm_load_ps(vTemp.f32), _mm_load_ps(ctx.v7.f32)));
+rexglue: simde_mm_store_ps(vTemp.f32, simde_mm_and_ps(simde_mm_cmpgt_ps(simde_mm_load_ps(ctx.v3.f32), simde_mm_load_ps(ctx.v1.f32)), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x80000000))))); | simde_mm_store_ps(ctx.v7.f32, simde_mm_and_ps(simde_mm_cmplt_ps(simde_mm_load_ps(ctx.v3.f32), simde_mm_xor_ps(simde_mm_load_ps(ctx.v1.f32), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x80000000))))), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x40000000))))); | simde_mm_store_ps(ctx.v7.f32, simde_mm_or_ps(simde_mm_load_ps(vTemp.f32), simde_mm_load_ps(ctx.v7.f32)));
+
+## vcmpbfp. 2 (ME 0, CD 2) e.g. crackdown sub_82343008: vcmpbfp.
+any360: _mm_store_ps(vTemp.f32, _mm_and_ps(_mm_cmpgt_ps(_mm_load_ps(ctx.v13.f32), _mm_load_ps(ctx.v0.f32)), _mm_castsi128_ps(_mm_set1_epi32(int(0x80000000))))); | _mm_store_ps(ctx.v13.f32, _mm_and_ps(_mm_cmplt_ps(_mm_load_ps(ctx.v13.f32), _mm_xor_ps(_mm_load_ps(ctx.v0.f32), _mm_castsi128_ps(_mm_set1_epi32(int(0x80000000))))), _mm_castsi128_ps(_mm_set1_epi32(int(0x40000000))))); | _mm_store_ps(ctx.v13.f32, _mm_or_ps(_mm_load_ps(vTemp.f32), _mm_load_ps(ctx.v13.f32))); | ctx.cr6.setFromMask(_mm_castsi128_ps(_mm_or_si128(_mm_load_si128((__m128i*)ctx.v13.f32), _mm_slli_epi32(_mm_load_si128((__m128i*)ctx.v13.f32), 1))), 0xF);
+rexglue: simde_mm_store_ps(vTemp.f32, simde_mm_and_ps(simde_mm_cmpgt_ps(simde_mm_load_ps(ctx.v13.f32), simde_mm_load_ps(ctx.v0.f32)), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x80000000))))); | simde_mm_store_ps(ctx.v13.f32, simde_mm_and_ps(simde_mm_cmplt_ps(simde_mm_load_ps(ctx.v13.f32), simde_mm_xor_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x80000000))))), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x40000000))))); | simde_mm_store_ps(ctx.v13.f32, simde_mm_or_ps(simde_mm_load_ps(vTemp.f32), simde_mm_load_ps(ctx.v13.f32))); | ctx.cr6.setFromMask(simde_mm_castsi128_ps(simde_mm_or_si128(simde_mm_load_si128((simde__m128i*)ctx.v13.f32), simde_mm_slli_epi32(simde_mm_load_si128((simde__m128i*)ctx.v13.f32), 1))), 0xF);
+
+## vand128 2 (ME 0, CD 2) e.g. crackdown sub_829B6510: vand128
+any360: _mm_store_si128((__m128i*)ctx.v0.u8, _mm_and_si128(_mm_load_si128((__m128i*)ctx.v127.u8), _mm_load_si128((__m128i*)ctx.v12.u8)));
+rexglue: simde_mm_store_si128((simde__m128i*)ctx.v0.u8, simde_mm_and_si128(simde_mm_load_si128((simde__m128i*)ctx.v127.u8), simde_mm_load_si128((simde__m128i*)ctx.v12.u8)));
+
+## vsrw128 2 (ME 0, CD 2) e.g. crackdown sub_82A814B0: vsrw128
+any360: ctx.v13.u32[0] = ctx.v13.u32[0] >> (ctx.v125.u8[0] & 0x1F); | ctx.v13.u32[1] = ctx.v13.u32[1] >> (ctx.v125.u8[4] & 0x1F); | ctx.v13.u32[2] = ctx.v13.u32[2] >> (ctx.v125.u8[8] & 0x1F); | ctx.v13.u32[3] = ctx.v13.u32[3] >> (ctx.v125.u8[12] & 0x1F);
+rexglue: ctx.v12.u32[0] = ctx.v14.u32[0] >> (ctx.v63.u8[0] & 0x1F); | ctx.v12.u32[1] = ctx.v14.u32[1] >> (ctx.v63.u8[4] & 0x1F); | ctx.v12.u32[2] = ctx.v14.u32[2] >> (ctx.v63.u8[8] & 0x1F); | ctx.v12.u32[3] = ctx.v14.u32[3] >> (ctx.v63.u8[12] & 0x1F);
+
+## vcmpbfp128. 1 (ME 0, CD 1) e.g. crackdown sub_822608A8: vcmpbfp128.
+any360: _mm_store_ps(vTemp.f32, _mm_and_ps(_mm_cmpgt_ps(_mm_load_ps(ctx.v0.f32), _mm_load_ps(ctx.v124.f32)), _mm_castsi128_ps(_mm_set1_epi32(int(0x80000000))))); | _mm_store_ps(ctx.v10.f32, _mm_and_ps(_mm_cmplt_ps(_mm_load_ps(ctx.v0.f32), _mm_xor_ps(_mm_load_ps(ctx.v124.f32), _mm_castsi128_ps(_mm_set1_epi32(int(0x80000000))))), _mm_castsi128_ps(_mm_set1_epi32(int(0x40000000))))); | _mm_store_ps(ctx.v10.f32, _mm_or_ps(_mm_load_ps(vTemp.f32), _mm_load_ps(ctx.v10.f32))); | ctx.cr6.setFromMask(_mm_castsi128_ps(_mm_or_si128(_mm_load_si128((__m128i*)ctx.v10.f32), _mm_slli_epi32(_mm_load_si128((__m128i*)ctx.v10.f32), 1))), 0xF);
+rexglue: simde_mm_store_ps(vTemp.f32, simde_mm_and_ps(simde_mm_cmpgt_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_load_ps(ctx.v124.f32)), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x80000000))))); | simde_mm_store_ps(ctx.v10.f32, simde_mm_and_ps(simde_mm_cmplt_ps(simde_mm_load_ps(ctx.v0.f32), simde_mm_xor_ps(simde_mm_load_ps(ctx.v124.f32), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x80000000))))), simde_mm_castsi128_ps(simde_mm_set1_epi32(int(0x40000000))))); | simde_mm_store_ps(ctx.v10.f32, simde_mm_or_ps(simde_mm_load_ps(vTemp.f32), simde_mm_load_ps(ctx.v10.f32))); | ctx.cr6.setFromMask(simde_mm_castsi128_ps(simde_mm_or_si128(simde_mm_load_si128((simde__m128i*)ctx.v10.f32), simde_mm_slli_epi32(simde_mm_load_si128((simde__m128i*)ctx.v10.f32), 1))), 0xF);
+
+## vcmpeqfp128. 1 (ME 0, CD 1) e.g. crackdown sub_82338220: vcmpeqfp128.
+any360: _mm_store_ps(ctx.v13.f32, _mm_cmpeq_ps(_mm_load_ps(ctx.v12.f32), _mm_load_ps(ctx.v127.f32))); | ctx.cr6.setFromMask(_mm_load_ps(ctx.v13.f32), 0xF);
+rexglue: simde_mm_store_ps(ctx.v13.f32, simde_mm_cmpeq_ps(simde_mm_load_ps(ctx.v12.f32), simde_mm_load_ps(ctx.v127.f32))); | ctx.cr6.setFromMask(simde_mm_load_ps(ctx.v13.f32), 0xF);
+
+## vsraw 1 (ME 0, CD 1) e.g. crackdown sub_825E79F0: vsraw
+any360: ctx.v0.s32[0] = ctx.v0.s32[0] >> (ctx.v7.u8[0] & 0x1F); | ctx.v0.s32[1] = ctx.v0.s32[1] >> (ctx.v7.u8[4] & 0x1F); | ctx.v0.s32[2] = ctx.v0.s32[2] >> (ctx.v7.u8[8] & 0x1F); | ctx.v0.s32[3] = ctx.v0.s32[3] >> (ctx.v7.u8[12] & 0x1F);
+rexglue: ctx.v0.s32[0] = ctx.v0.s32[0] >> (ctx.v12.u8[0] & 0x1F); | ctx.v0.s32[1] = ctx.v0.s32[1] >> (ctx.v12.u8[4] & 0x1F); | ctx.v0.s32[2] = ctx.v0.s32[2] >> (ctx.v12.u8[8] & 0x1F); | ctx.v0.s32[3] = ctx.v0.s32[3] >> (ctx.v12.u8[12] & 0x1F);
+
+# non-strict reasons mirrorsedge (1730 functions)
+  1561 only callees / tree  e.g. 8225F058
+    36 vecword op4 x11=080 x6=00  e.g. 828368C8
+    24 vector vupkhsb128  e.g. 82837B38
+    20 vecword op4 x11=2C4 x6=04  e.g. 828368C8
+    14 vector vupklsb128  e.g. 82841BB0
+    12 vector vpkuhus128  e.g. 82532218
+    12 vector vpkuwus128  e.g. 82532218
+    11 vecword op4 x11=000 x6=00  e.g. 82839080
+     7 vector vexptefp128  e.g. 824987D0
+     5 vecword op4 x11=04C x6=0C  e.g. 82842800
+     4 vecword op4 x11=24E x6=0E  e.g. 82A641F8
+     3 vector vlogefp128  e.g. 824987D0
+     3 vector vrfim128  e.g. 824987D0
+     3 vector vrfiz128  e.g. 824987D0
+     3 vecword op4 x11=20C x6=0C  e.g. 829FD258
+     2 vector vrfin128  e.g. 828034E0
+     1 vecword op4 x11=182 x6=02  e.g. 8282D6C0
+     1 vecword op4 x11=280 x6=00  e.g. 8282D6C0
+     1 vecword op4 x11=14C x6=0C  e.g. 82842800
+     1 vecword op4 x11=542 x6=02  e.g. 82842800
+     1 vecword op4 x11=502 x6=02  e.g. 82842A68
+     1 vecword op4 x11=00C x6=0C  e.g. 82842A68
+     1 vecword op4 x11=10C x6=0C  e.g. 82842A68
+     1 vector vpkswss128  e.g. 82A2A540
+     1 opcode 31 xo 167  e.g. 82AC1088
+     1 vecword op4 x11=24C x6=0C  e.g. 82AC1088
+
+# non-strict reasons crackdown (1122 functions)
+   927 only callees / tree  e.g. 8213FA58
+    36 vecword op4 x11=080 x6=00  e.g. 82A5D9C0
+    24 vecword op4 x11=24E x6=0E  e.g. 82A5D9C0
+    20 vecword op4 x11=2C4 x6=04  e.g. 82A61918
+    14 vecword op4 x11=2CE x6=0E  e.g. 82A5D9C0
+    11 vecword op4 x11=20A x6=0A  e.g. 8224B528
+    11 vecword op4 x11=24C x6=0C  e.g. 823B8268
+    11 vecword op4 x11=000 x6=00  e.g. 82A5F440
+    11 vecword op4 x11=20E x6=0E  e.g. 82A5F440
+     9 opcode 31 xo 167  e.g. 823B8268
+     8 vecword op4 x11=18A x6=0A  e.g. 826C9CF8
+     6 vecword op4 x11=2CA x6=0A  e.g. 82334270
+     6 vecword op4 x11=28E x6=0E  e.g. 82A5F440
+     5 vecword op4 x11=24A x6=0A  e.g. 826BDF20
+     4 vecword op4 x11=1CA x6=0A  e.g. 826C9DE8
+     2 vecword op4 x11=20C x6=0C  e.g. 827425B0
+     2 vecword op4 x11=246 x6=06  e.g. 829BEBA8
+     2 vecword op4 x11=040 x6=00  e.g. 829BEBA8
+     1 discover: jump table at X shorter than its bound check  e.g. 826C3D90
+     1 vecword op4 x11=440 x6=00  e.g. 829BEBA8
+     1 vecword op4 x11=182 x6=02  e.g. 82A57288
+     1 vecword op4 x11=280 x6=00  e.g. 82A57288
+     1 vecword op4 x11=04C x6=0C  e.g. 82A6E290
+     1 vecword op4 x11=14C x6=0C  e.g. 82A6E290
+     1 vecword op4 x11=542 x6=02  e.g. 82A6E290
+     1 vecword op4 x11=502 x6=02  e.g. 82A6E540
+     1 vecword op4 x11=00C x6=0C  e.g. 82A6E540
+     1 vecword op4 x11=10C x6=0C  e.g. 82A6E540
+     1 vecword op4 x11=200 x6=00  e.g. 82A78BA0
+     1 vecword op4 x11=1CE x6=0E  e.g. 82A91150
+     1 opcode 0  e.g. 82AD6B68

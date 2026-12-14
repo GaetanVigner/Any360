@@ -1,0 +1,16 @@
+﻿ 0 caught       ppc_translate.py: 'vaddubs': ('adds_epu8', 'u8') -> 'vaddubs': ('adds_epi8', 'u8')  [FAILED vector_integer state 0: v13 800000227effffff406bffff427f8000/80]
+ 1 caught       ppc_translate.py: 'vmaxsw': ('max_epi32', 's32') -> 'vmaxsw': ('max_epu32', 's32')  [FAILED vector_integer state 0: v19 7f7fffff7f800000c214800041960000/7f]
+ 2 caught       ppc_translate.py: 'vsubuhm': ('sub_epi16', 'u16') -> 'vsubuhm': ('sub_epi8', 'u16')  [FAILED vector_integer state 0: v10 4335c000ffc0000000c0000180700000/43]
+ 3 caught       ppc_translate.py: f'_mm_unpack{half}_{width}({si(vb)}, {si(va)})' -> f'_mm_unpack{half}_{width}({si(va)}, {si(vb)})'  [FAILED vector_merge_bytes state 0: v1 c2404c0000a2002842c2d3b480800000]
+ 4 caught       ppc_translate.py: mask = f'_mm_set1_epi8(char(0x{15 - (uimm & 15):X}))' -> mask = f'_mm_set1_epi8(char(0x{uimm & 15:X}))'  [FAILED vector_splat_bytes state 0: v1 00000000000000000000000000000000]
+ 5 caught       ppc_translate.py: halves = base.endswith('h') or (name.endswith('128') and va  -> halves = base.endswith('h') or name.endswith('128')  [FAILED vector_unpack state 0: v68 000000000000000000007f7fffffffff/000]
+ 6 caught       ppc_translate.py: source = si(vb) if base[4] == 'l' else -> source = si(vb) if base[4] == 'h' else  [FAILED vector_unpack state 0: v1 0000000000000000ffc2ffcb00000000/0040]
+ 7 caught       ppc_translate.py: 'vrfip': 'POS_INF', 'vrfim': 'NEG_INF' -> 'vrfip': 'NEG_INF', 'vrfim': 'POS_INF'  [FAILED vector_round state 0: v7 c284000042b4000042ec000042c20000/c2860]
+ 8 caught       ppc_translate.py: f'_mm_packs_epi32({si(vb, "s32")}, {si(va, "s32")})' -> f'_mm_packs_epi32({si(va, "s32")}, {si(vb, "s32")})'  [FAILED vector_pack_saturate state 0: v1 80007fff800080007fff8000000080]
+ 9 MISSED       ppc_translate.py: _mm_set1_epi16(0xFF))' -> _mm_set1_epi16(0x1FF))'
+10 caught       ppc_translate.py: f'ea = ({index}) & ~0x1;', f'Store16(base, ea, {v}.u16[7 - ( -> f'ea = ({index}) & ~0x1;', f'Store16(base, ea, {v}.u16[(ea &  [FAILED stvehx state 0: memory at 1073743874]
+11 caught       ppc_model.h: _mm_set_epi64x(0, 7) -> _mm_set_epi64x(0, 15)  [FAILED vsr state 17: v4 00c267000041f2000000000000c22080/c267000041f20]
+12 caught       ppc_model.h: return _mm_xor_si128(bias, _mm_avg_epu8( -> return _mm_xor_si128(_mm_setzero_si128(), _mm_avg_epu8(  [FAILED vector_integer state 0: v22 a1ab8081804680805f008080a18a4080/21]
+13 caught       ppc_model.h: return _mm_cmpgt_epi16(_mm_xor_si128(a, bias), _mm_xor_si128 -> return _mm_cmpgt_epi16(a, b);  [FAILED vector_integer state 0: v28 000000000000ffff0000ffffffff0000/00]
+14 MISSED       ppc_model.h: p = _mm_add_ps(_mm_mul_ps(p, f), _mm_set1_ps(6.9315308e-1f)) -> p = _mm_add_ps(_mm_mul_ps(p, f), _mm_set1_ps(6.9315307e-1f))
+15 caught       ppc_model.h: for (float& lane : lanes) lane = log2f(lane); -> for (float& lane : lanes) lane = std::log2(double(lane));  [FAILED vector_estimates state 1: v3 ff800000ffc0000040c38e6c40b879d4/c]
