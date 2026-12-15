@@ -54,6 +54,17 @@ class RenderTest(unittest.TestCase):
         self.assertIn(tr.badge('Any360', '0.1.726', 'blue'), self.text)
         self.assertEqual(tr.badge('a-b', 'c d', 'x'), 'https://img.shields.io/badge/a--b-c%20d-x')
 
+    def test_badge_shows_the_release_version(self):
+        cfg = dict(CFG, release={'any360': '0.1.824 (781573ef)'})
+        text = '\n'.join(tr.render('game', cfg, PROGRESS, BENCH))
+        self.assertIn(tr.badge('Any360', '0.1.824', 'blue'), text)
+        self.assertNotIn(tr.badge('Any360', '0.1.726', 'blue'), text)
+        self.assertIn('| | Any360 0.1.700 (2026-12-01) | Any360 0.1.726 (2026-12-12) |', text)  # columns keep theirs
+        text = '\n'.join(tr.render('game', cfg, PROGRESS, {}))
+        self.assertIn(tr.badge('Any360', '0.1.824', 'blue'), text)  # a release without a bench yet
+        self.assertEqual(tr.release_any360(CFG, BENCH), '0.1.726')  # no release: the newest column's
+        self.assertIsNone(tr.release_any360(CFG, {}))
+
     def test_no_bench_yet(self):
         text = '\n'.join(tr.render('game', CFG, PROGRESS, {}))
         self.assertIn('Not measured yet.', text)
@@ -71,7 +82,13 @@ class TitlesTest(unittest.TestCase):
                 out = Path(tmp) / f'{folder.name}.md'
                 subprocess.run([sys.executable, '-I', str(root / 'tools' / 'title_readme.py'), folder.name,
                                 '--out', str(out)], check=True, capture_output=True)
-                self.assertIn('(this repository)', out.read_text(encoding='utf-8'), folder.name)
+                text = out.read_text(encoding='utf-8')
+                self.assertIn('(this repository)', text, folder.name)
+                release = json.loads((folder / 'readme.json').read_text(encoding='utf-8')).get('release')
+                if release:  # the badge is the release's Any360, whatever the bench's newest column says
+                    version = tr.short_version(release['any360'])
+                    self.assertIn(tr.badge('Any360', version, 'blue'), text, folder.name)
+                    self.assertEqual(text.count('img.shields.io/badge/Any360-'), 1, folder.name)
 
 
 if __name__ == '__main__':

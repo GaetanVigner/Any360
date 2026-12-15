@@ -2,6 +2,9 @@
  "_comment": "The texts of Split/Second's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/Split-Second/SplitSecondRewrite/README.md",
  "game": "Split/Second (Xbox 360, 2010)",
+ "release": {
+  "any360": "0.1.808 (846d19f5)"
+ },
  "screens": [
   {
    "src": "docs/screenshots/race-briefing-any360.jpg",

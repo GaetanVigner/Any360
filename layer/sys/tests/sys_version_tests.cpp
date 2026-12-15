@@ -180,6 +180,44 @@ int main(int argc, char** argv) {
           "WindowTitle(title, name) names no runtime");
   }
 
+  // ReXGlue v0.10.0 (Mirror's Edge): the runtime's title, then Any360's, as a release check printed both polled titles.
+  {
+    const std::string seen = "mirrorsedge [rexglue-v0.10.0-Release] mirrorsedge | Any360 0.1.824 (781573ef)";
+    Check(WindowTitle(seen) == "mirrorsedge" + tag, "WindowTitle: v0.10.0 stamp between two app ids, tagged");
+    Check(WindowTitle(seen, "Mirror's Edge\xE2\x84\xA2") == "Mirror's Edge" + tag,
+          "WindowTitle(title, name): v0.10.0 stamp between two app ids, tagged");
+    Check(WindowTitle("mirrorsedge [rexglue-v0.10.0-Release]") == "mirrorsedge" + tag, "WindowTitle: v0.10.0 stamp");
+    Check(WindowTitle("mirrorsedge [rexglue-v0.10.0-Release]", "Mirror's Edge") == "Mirror's Edge" + tag,
+          "WindowTitle(title, name): v0.10.0 stamp");
+    Check(WindowTitle("mirrorsedge [rexglue-v0.10.0-Release] mirrorsedge") == "mirrorsedge" + tag,
+          "WindowTitle: the same name on both sides of the stamp counts once");
+    Check(WindowTitle("mirrorsedge [rexglue-v0.10.0-Debug] | Any360 0.1.824 (781573ef)", "Mirror's Edge") ==
+              "Mirror's Edge" + tag,
+          "WindowTitle(title, name): v0.10.0 Debug stamp, another build's tag");
+    Check(WindowTitle("mirrorsedge [rexglue-v0.10.0-Release]" + tag) == "mirrorsedge" + tag,
+          "WindowTitle: v0.10.0 stamp before this build's tag");
+    Check(WindowTitle("Game [rexglue-v0.10.0-Release] Two") == "Game Two" + tag,
+          "WindowTitle keeps different words on both sides of the stamp");
+    Check(WindowTitle("Game Game [rexglue-v0.10.0-Release]") == "Game Game" + tag,
+          "WindowTitle keeps a name that repeats a word itself");
+    // Any360 retitled the window before the display name was known (ShowVersionInWindowTitle(window)): the app id the
+    // runtime gave it still takes the display name, once.
+    const std::string early = WindowTitle("mirrorsedge [rexglue-v0.10.0-Release]");
+    Check(WindowTitle(early, "Mirror's Edge") == early, "WindowTitle(title, name) keeps a name it cannot tell the runtime's");
+    const std::string named = WindowTitle(early, "Mirror's Edge", "mirrorsedge [rexglue-v0.10.0-Release]");
+    Check(named == "Mirror's Edge" + tag, "WindowTitle(title, name, runtime name) replaces the retitled app id");
+    Check(WindowTitle(named, "Mirror's Edge", "mirrorsedge") == named, "WindowTitle(title, name, runtime name) is stable");
+    Check(WindowTitle("mirrorsedge | Any360 0.1.824 (781573ef) ", "Mirror's Edge", "mirrorsedge") == "Mirror's Edge" + tag,
+          "WindowTitle(title, name, runtime name) replaces another build's tag");
+    Check(WindowTitle("mirrorsedge | 1280x720" + tag, "Mirror's Edge", "mirrorsedge") ==
+              "Mirror's Edge | 1280x720" + tag,
+          "WindowTitle(title, name, runtime name) keeps the parts after the game's");
+    Check(WindowTitle("Crackdown Recompiled | 1280x720" + tag, "Crackdown", "crackdown") ==
+              "Crackdown Recompiled | 1280x720" + tag,
+          "WindowTitle(title, name, runtime name): a title that named its window keeps its name");
+    Check(WindowTitle(early, "", "mirrorsedge") == early, "WindowTitle(title, name, runtime name): no display name");
+  }
+
   // The display name from the executable's SPA (XDBF): string 0x8000 in the XSTC default language.
   {
     const std::vector<uint8_t> spa = Xdbf({

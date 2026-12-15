@@ -2,6 +2,8 @@
 
 #include "any360/sys/version_generated.h"
 
+#include <vector>
+
 namespace any360::sys {
 
 const char* Version() { return ANY360_VERSION; }
@@ -38,9 +40,31 @@ std::string Trim(std::string_view text) {
   return std::string(text);
 }
 
-// The part without bracketed groups naming the runtime and without words naming it; spaces collapsed to one.
+// The words of `text` that do not name the runtime, one space between them.
+std::string WordsWithoutRuntime(std::string_view text) {
+  std::string words;
+  size_t at = 0;
+  while (at < text.size()) {
+    while (at < text.size() && IsSpace(text[at])) ++at;
+    size_t end = at;
+    while (end < text.size() && !IsSpace(text[end])) ++end;
+    if (end > at) {
+      const std::string_view word = text.substr(at, end - at);
+      if (!NamesRuntime(word)) {
+        if (!words.empty()) words += ' ';
+        words += word;
+      }
+    }
+    at = end;
+  }
+  return words;
+}
+
+// The part without bracketed groups naming the runtime and without words naming it; spaces collapsed to one. The
+// same words on both sides of a removed group count once: a title polled across the runtime's title and Any360's
+// ("mirrorsedge [rexglue-v0.10.0-Release] mirrorsedge") keeps one name.
 std::string PartWithoutRuntime(std::string_view part) {
-  std::string kept;
+  std::vector<std::string> pieces(1);
   size_t i = 0;
   while (i < part.size()) {
     if (part[i] == '[') {
@@ -48,25 +72,21 @@ std::string PartWithoutRuntime(std::string_view part) {
       const size_t end = close == std::string_view::npos ? part.size() : close + 1;
       if (NamesRuntime(part.substr(i, end - i))) {
         i = end;
+        pieces.emplace_back();
         continue;
       }
     }
-    kept += part[i++];
+    pieces.back() += part[i++];
   }
   std::string words;
-  size_t at = 0;
-  while (at < kept.size()) {
-    while (at < kept.size() && IsSpace(kept[at])) ++at;
-    size_t end = at;
-    while (end < kept.size() && !IsSpace(kept[end])) ++end;
-    if (end > at) {
-      const std::string_view word(kept.data() + at, end - at);
-      if (!NamesRuntime(word)) {
-        if (!words.empty()) words += ' ';
-        words += word;
-      }
-    }
-    at = end;
+  std::string last;
+  for (const std::string& piece : pieces) {
+    const std::string kept = WordsWithoutRuntime(piece);
+    if (kept.empty()) continue;
+    if (!last.empty() && Lower(kept) == Lower(last)) continue;
+    if (!words.empty()) words += ' ';
+    words += kept;
+    last = kept;
   }
   return words;
 }
@@ -139,13 +159,20 @@ std::string WindowDisplayName(std::string_view name) {
 }
 
 std::string WindowTitle(std::string_view title, std::string_view display_name) {
+  return WindowTitle(title, display_name, {});
+}
+
+std::string WindowTitle(std::string_view title, std::string_view display_name, std::string_view runtime_name) {
   const std::string name = WindowDisplayName(display_name);
   if (name.empty()) return WindowTitle(title);
   const std::string clean = WindowTitleWithoutRuntime(title);
-  // The game's part as the window has it, before any Any360 tag: the runtime's own name carries its build stamp.
+  // The game's part as the window has it, before any Any360 tag: the runtime's own name carries its build stamp, or
+  // is `runtime_name` once Any360 dropped that stamp itself.
   std::string_view untagged = title.substr(0, title.find(" | Any360 "));
   const std::string_view game = untagged.substr(0, untagged.find(kSeparator));
-  if (!clean.empty() && !NamesRuntime(game)) return WindowTitle(title);
+  const std::string runtime_game = WindowTitleWithoutRuntime(runtime_name);
+  const bool runtime_named = NamesRuntime(game) || (!runtime_game.empty() && Trim(game) == runtime_game);
+  if (!clean.empty() && !runtime_named) return WindowTitle(title);
   // The parts after the game's (a resolution, a frame rate) stay. A game part that was the stamp alone left nothing in
   // `clean`: every part of it is one of those.
   std::string rest = clean;

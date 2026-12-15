@@ -35,5 +35,9 @@ std::string WindowDisplayName(std::string_view name);
 // window after the port's app id, "tdu") or no game part at all. A title that named its window itself keeps its name,
 // and an empty display name changes nothing. Applying it to its own result gives the same title.
 std::string WindowTitle(std::string_view title, std::string_view display_name);
+// The same, with `runtime_name` the name the runtime gave the window (WindowGameName of its first title, the app id):
+// a game part equal to it also counts as the runtime's, so a window Any360 already retitled before the display name was
+// known ("mirrorsedge | Any360 <version>") still takes it. Empty: as WindowTitle(title, display_name).
+std::string WindowTitle(std::string_view title, std::string_view display_name, std::string_view runtime_name);
 
 }  // namespace any360::sys

@@ -17,6 +17,10 @@ bench.json:
                   "launches": 6, "fps": 61.2, "median_fps": 60.8, "p10": 55.0, "p1": 48.3,
                   "cpu_pct": 245, "gpu_pct": 62, "memory_gb": 3.1, "raw": "docs/perf/<dir>/README.md", "note": ""}]}
 Any figure may be missing (shown as a dash).
+
+readme.json "release": {"any360": "0.1.824 (781573ef)"}, the Any360 version the title's latest release was built on:
+the Any360 badge shows it (the bench columns keep their own versions). Without it the badge falls back to the newest
+bench column's version.
 """
 import argparse
 import json
@@ -66,6 +70,16 @@ def short_version(any360):
     return str(any360).split(' ')[0]
 
 
+def release_any360(cfg, bench):
+    """The Any360 version for the badge: the latest release's (readme.json "release"), else the newest bench
+    column's; None when neither is known."""
+    release = (cfg.get('release') or {}).get('any360')
+    if release:
+        return short_version(release)
+    columns = bench.get('columns', [])
+    return short_version(columns[-1]['any360']) if columns else None
+
+
 def bench_table(bench):
     """The benchmark's Markdown table: one row a figure, one column an Any360 version, newest on the right."""
     columns = bench.get('columns', [])
@@ -108,8 +122,9 @@ def render(title, cfg, progress, bench):
         badges.append(f'[![Latest release](https://img.shields.io/github/v/release/{repo}?label=release)]'
                       f'(https://github.com/{repo}/releases/latest)')
     columns = bench.get('columns', [])
-    if columns:
-        badges.append(f"[![Any360]({badge('Any360', short_version(columns[-1]['any360']), 'blue')})]({ANY360})")
+    any360 = release_any360(cfg, bench)
+    if any360:
+        badges.append(f"[![Any360]({badge('Any360', any360, 'blue')})]({ANY360})")
     platforms = cfg.get('platforms', ['Windows'])
     badges.append(f"![Platform]({badge('platform', ' | '.join(platforms), 'lightgrey')})")
     add(' '.join(badges), '')
