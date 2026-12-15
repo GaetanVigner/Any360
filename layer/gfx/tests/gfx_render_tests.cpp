@@ -2358,6 +2358,36 @@ int main(int argc, char** argv) {
       CHECK(host == 2);
     }
   }
+  // A guest query over draws into two colour targets: the second draw ends the first draw's pass and begins another.
+  // Each pass takes its own host query (2), and the count is both full quads' samples. Before the fix the second draw
+  // took the first pass's query index before ending its pass and began it again in the new one (no reset between:
+  // VUID-vkCmdBeginQuery-None-00807, one host query, the first pass's samples lost).
+  if (renderer.CountsSamples()) {
+    const uint32_t begin = 0x1F0000, end = 0x1F0040;
+    std::memset(g_memory + begin, 0, 0x80);
+    for (uint32_t word = 8; word < 24; word += 4) SetBig(end + word, 0xFFFFFEED);
+    const uint64_t host_before = renderer.stats().host_queries;
+    scenario("occlusion query over two passes", nullptr, [&] {
+      s.Vertices(0);
+      s.Reg(0x2325, begin);
+      s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+      s.Color(90, 40, 200, 255);
+      s.Reg(0x2001, 1536);  // RB_COLOR_INFO: k_8_8_8_8 at EDRAM tile 1536 (another pass)
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Reg(0x2001, 0);     // back to the target the scenario reads
+      s.Color(20, 200, 40, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Reg(0x2325, end);
+      s.Put({Type3(pm4::EVENT_WRITE_ZPD, 1), 0x15});
+    });
+    renderer.WaitIdle();
+    uint32_t count = 0;
+    std::memcpy(&count, g_memory + end + 16, 4);
+    const uint64_t host = renderer.stats().host_queries - host_before;
+    std::printf("gfx_render_tests: occlusion query over two passes: %u samples (two full quads %u), %llu host queries\n",
+                count, 2 * kSize * kSize, (unsigned long long)host);
+    CHECK(count == 2 * kSize * kSize && host == 2);
+  }
   // Occlusion counts switched off (SetOcclusionCounts(false)): the renderer no longer counts, and the command
   // processor answers the query at once with its fixed count (every object visible), the draw that passes nothing too.
   {

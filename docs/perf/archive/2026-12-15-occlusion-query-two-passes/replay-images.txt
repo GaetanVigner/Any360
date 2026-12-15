@@ -1,0 +1,10 @@
+NVIDIA main exit 0, 21 frames
+NVIDIA main2 exit 0, 21 frames
+NVIDIA fixed exit 0, 21 frames
+NVIDIA main2 vs main: 21 identical, 0 different
+NVIDIA fixed vs main: 21 identical, 0 different
+Radeon main exit 0, 21 frames
+Radeon main2 exit 0, 21 frames
+Radeon fixed exit 0, 21 frames
+Radeon main2 vs main: 21 identical, 0 different
+Radeon fixed vs main: 21 identical, 0 different

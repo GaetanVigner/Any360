@@ -3554,19 +3554,6 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     batch_sets_.Insert(set_key.data(), uint32_t(set_key.size()), uint64_t(texture_sets[stage]));
   }
 
-  if (query_open_) {
-    // The guest query's consecutive draws in one command buffer and render pass share a host query, open from the
-    // first to the last (RecordJob, EndQuery). Inside a multiview pass (2x drawn as views) it takes one index per view,
-    // consecutive from job.query.
-    if (query_chain_ == UINT32_MAX) {
-      const uint32_t views = as_views ? 2 : 1;
-      query_chain_ = kQueriesPerBatch * current_ + queries_used_;
-      queries_used_ += views;
-      for (uint32_t view = 0; view < views; ++view) query_parts_.push_back(query_chain_ + view);
-      ++stats_.host_queries;
-    }
-    job.query = query_chain_;
-  }
   job.pipeline = pipeline;
   job.layout = pipeline_layout;
   job.sets[SpirvShaderTranslator::kDescriptorSetSharedMemoryAndEdram] = shared_set_;
@@ -3721,6 +3708,21 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
         }
       }
       marks.push_back(std::move(described));
+    }
+    if (query_open_) {
+      // The guest query's consecutive draws in one command buffer and render pass share a host query, open from the
+      // first to the last (RecordJob, EndQuery). Inside a multiview pass (2x drawn as views) it takes one index per
+      // view, consecutive from job.query. Taken here, once the draw's pass is settled: a draw that ends the open pass
+      // (EndRendering above) starts a new chain, never reusing the ended pass's index (begun twice without a reset:
+      // VUID-vkCmdBeginQuery-None-00807, and the first pass's samples lost).
+      if (query_chain_ == UINT32_MAX) {
+        const uint32_t views = as_views ? 2 : 1;
+        query_chain_ = kQueriesPerBatch * current_ + queries_used_;
+        queries_used_ += views;
+        for (uint32_t view = 0; view < views; ++view) query_parts_.push_back(query_chain_ + view);
+        ++stats_.host_queries;
+      }
+      job.query = query_chain_;
     }
     if (segment_secondary_) {
       if (!open_task_) {

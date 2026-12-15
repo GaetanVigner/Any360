@@ -1,0 +1,14 @@
+== NVIDIA gfx_render_tests exit 1, VUID lines 4, 00807 2
+gfx_render_tests: occlusion query over two passes: 4096 samples (two full quads 8192), 1 host queries
+gfx_render_tests: NVIDIA GeForce RTX 5070 Ti (depth D24S8), 223 draws, 0 skipped, 0 failed, 27 shaders, 60 pipelines, 37 render targets, 17 texture uploads, 152 resolves
+gfx_render_tests: capture: 1151 KB, 2 kicks, 263 pages, 1 frame; replay: 2 draws, 0 failed, 0 of 4096 pixels differ from the reference
+gfx_render_tests: depth and stencil between 2x surfaces' layers at scale 1: 0 of 12288 words differ between the draw (0) and the image copy (0); 501 depth values, the two stencil colours 1988 and 1540 pixels, 0 untouched (0 failed)
+gfx_render_tests: depth and stencil between 2x surfaces' layers at scale 2: 0 of 12288 words differ between the draw (0) and the image copy (0); 511 depth values, the two stencil colours 1989 and 1540 pixels, 0 untouched (0 failed)
+gfx_render_tests: 2x depth layers loaded again over a band at scale 1: 0 of 32768 words differ between two renderers, 0 from round to round (10 loads, 4 depth values, 0 untouched, 0 failed)
+== Radeon gfx_render_tests exit 1, VUID lines 4, 00807 2
+gfx_render_tests: occlusion query over two passes: 4096 samples (two full quads 8192), 1 host queries
+gfx_render_tests: AMD Radeon(TM) Graphics (depth D32S8), 223 draws, 0 skipped, 0 failed, 27 shaders, 60 pipelines, 37 render targets, 17 texture uploads, 152 resolves
+gfx_render_tests: capture: 1151 KB, 2 kicks, 263 pages, 1 frame; replay: 2 draws, 0 failed, 0 of 4096 pixels differ from the reference
+gfx_render_tests: depth and stencil between 2x surfaces' layers at scale 1: 0 of 12288 words differ between the draw (1) and the image copy (0); 573 depth values, the two stencil colours 1988 and 1540 pixels, 0 untouched (0 failed)
+gfx_render_tests: depth and stencil between 2x surfaces' layers at scale 2: 0 of 12288 words differ between the draw (1) and the image copy (0); 576 depth values, the two stencil colours 1989 and 1540 pixels, 0 untouched (0 failed)
+gfx_render_tests: 2x depth layers loaded again over a band at scale 1: 0 of 32768 words differ between two renderers, 0 from round to round (10 loads, 4 depth values, 0 untouched, 0 failed)
