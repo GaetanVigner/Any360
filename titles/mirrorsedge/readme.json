@@ -2,7 +2,28 @@
  "_comment": "The texts of Mirror's Edge's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/Mirrorsedge/MirrorsEdgeRewrite/README.md",
  "game": "Mirror's Edge (Xbox 360, 2008)",
- "screens": [],
+ "screens": [
+  {
+   "src": "docs/screenshots/pope-office-720p.jpg",
+   "alt": "Mirror's Edge Xbox 360 recompiled PC screenshot – the officer in Robert Pope's office",
+   "scene": "Robert Pope's office at 720p, Any360 0.1.824"
+  },
+  {
+   "src": "docs/screenshots/handshake-720p.jpg",
+   "alt": "Mirror's Edge Xbox 360 recompiled PC screenshot – Faith's hand in first person",
+   "scene": "first person in Pope's office at 720p, Any360 0.1.824"
+  },
+  {
+   "src": "docs/screenshots/office-cutscene-720p.jpg",
+   "alt": "Mirror's Edge Xbox 360 recompiled PC screenshot – the office cutscene",
+   "scene": "the office cutscene at 720p, Any360 0.1.824"
+  },
+  {
+   "src": "docs/screenshots/main-menu-720p.jpg",
+   "alt": "Mirror's Edge Xbox 360 recompiled PC screenshot – the main menu",
+   "scene": "the main menu at 720p, Any360 0.1.811"
+  }
+ ],
  "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: the sixth title the toolkit runs, and the first on Unreal Engine 3, whose depth pre-pass, predicated tiling and shadow maps fixed renderer bugs every title shares.",
  "own_copy": "You need your own copy of the game (the USA disc, title 45410850); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
  "state": {
@@ -35,5 +56,8 @@
  ],
  "legal": [
   "An unofficial fan project, not affiliated with or endorsed by Electronic Arts or DICE. It is not a replacement for the game: you still need to own a copy, and nothing of the game is in this repository."
+ ],
+ "platforms": [
+  "Windows"
  ]
 }

@@ -1,0 +1,33 @@
+{
+ "_comment": "Mirror's Edge's benchmark (tools/title_readme.py): one column per run, oldest first; earlier columns are never rewritten.",
+ "machine": "Ryzen 7 7800X3D (game on cores 0-7), RTX 5070 Ti, 32 GB, Windows 11",
+ "route": "route2, a recorded input replay from boot through the menus into the first level; the game's 62 FPS limit, the vblank and the vsync lifted",
+ "columns": [
+  {
+   "any360": "none",
+   "date": "2026-11-26",
+   "resolution": "1280x720 (1x)",
+   "launches": 6,
+   "fps": 205.0,
+   "median_fps": 200.8,
+   "p10": 170.0,
+   "p1": 146.0,
+   "memory_gb": 13.3,
+   "raw": "docs/perf/2026-11-26-any360-vs-rexglue/NOTES.md",
+   "note": "ReXGlue only: the same build on ReXGlue's own GPU and kernel (not Any360), for comparison; memory grows with every frame drawn. Periods 40-100 s after launch (older protocol, not cut to gameplay by a log marker); medians of the launches."
+  },
+  {
+   "any360": "pre-0.1.568 (65dcfdb)",
+   "date": "2026-11-26",
+   "resolution": "1280x720 (1x)",
+   "launches": 5,
+   "fps": 179.0,
+   "median_fps": 177.0,
+   "p10": 144.0,
+   "p1": 121.0,
+   "memory_gb": 4.1,
+   "raw": "docs/perf/2026-11-26-any360-vs-rexglue/NOTES.md",
+   "note": "Periods 40-100 s after launch (older protocol, not cut to gameplay by a log marker); medians of the launches. No new column for the 2026-12-14 release: release benches come later as a separate pass."
+  }
+ ]
+}
