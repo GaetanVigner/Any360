@@ -1,0 +1,13 @@
+drive 1
+homer 21
+interior 70
+ref_black 2
+ref_debris 2
+ref_lamp 2
+ref_spawn3 2
+ss_mainmenu 10
+ss_menu 32
+ss_race 5
+street 2
+t1 3
+same=173 diff=0 missing=0

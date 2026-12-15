@@ -2136,13 +2136,14 @@ bool TextureCache::FusedDepthTarget(uint32_t base, uint32_t pitch, VkImage image
 }
 
 void TextureCache::FusedDepthWritten(uint32_t base, uint64_t generation, int32_t x0, int32_t y0, uint32_t width,
-                                     uint32_t height, uint32_t source_width, uint32_t source_height) {
+                                     uint32_t height, uint32_t source_width, uint32_t source_height, VkImage image) {
   const auto it = fused_.find(base);
   if (it == fused_.end()) return;
-  const auto source = gpu_sources_.find(base);
+  // FusedDepthTargets stored into the textures that took this image (as FusedDepthTarget: the source at `base` may
+  // be gone, joined into a taller one above it).
   std::erase_if(it->second, [&](Fused& entry) {
     const auto slot = textures_.find(entry.key);
-    if (slot == textures_.end() || !slot->second || source == gpu_sources_.end() || source->second.image != entry.image) {
+    if (slot == textures_.end() || !slot->second || image != entry.image) {
       return true;
     }
     FusedWritten(entry, *slot->second, base, generation, x0, y0, width, height, source_width, source_height);

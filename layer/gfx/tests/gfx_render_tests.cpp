@@ -3480,6 +3480,9 @@ int main(int argc, char** argv) {
         // Sampled again after its bands were resolved again: each resolve stored straight into the texture that
         // copied them (FusedDepthTarget), so it needs no copy. Both bands swapped (0.75 above, 0.25 below), then only
         // the lower band again (0.75: the upper one as the texture holds it).
+        // Main's checks above leave the texture read from memory and its sources resolved anew: one sampling copies
+        // them first (the texture learns where each lands), as after the first sampling above.
+        sample_bands(0x3400, 0x3A00);
         vk::TextureCache& tc = *cache;
         const uint32_t before_copies = tc.gpu_copies(), before_skips = tc.fused_skips();
         bands_again({{1, resolved}, {2, resolved + 32 * kSize * 4}});  // 0.75 above, 0.25 below

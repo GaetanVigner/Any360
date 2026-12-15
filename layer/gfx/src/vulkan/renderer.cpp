@@ -7812,7 +7812,8 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
     source.written_rows = uint32_t(y0) + height;
     textures_->SetGpuSource(source);
     if (fuse) {
-      textures_->FusedDepthWritten(dest_base, resolve_generation_, x0, y0, width, height, r.image.width, r.image.height);
+      textures_->FusedDepthWritten(dest_base, resolve_generation_, x0, y0, width, height, r.image.width, r.image.height,
+                                   r.image.image);
     }
   }
   return true;

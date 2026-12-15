@@ -1,0 +1,4 @@
+NVIDIA copy: GPU 53.67 ms/frame, depth resolves 2.83, texture copies 2.50 (n=6)
+NVIDIA fused: GPU 52.93 ms/frame, depth resolves 3.09, texture copies 1.45 (n=6)
+Radeon copy: GPU 946.43 ms/frame, depth resolves 30.52, texture copies 32.16 (n=6)
+Radeon fused: GPU 940.62 ms/frame, depth resolves 41.14, texture copies 12.44 (n=6)

@@ -241,9 +241,10 @@ class TextureCache {
   static constexpr size_t kFusedTargets = 4;
   void FusedDepthTargets(uint32_t base, uint32_t pitch, VkImage image, std::vector<FusedTarget>& targets);
   // After the resolve at `base` was stored into its FusedDepthTargets: the generation SetGpuSource gave it, and the
-  // rectangle it covered in its source (all of the source: the texture holds it whatever it held before).
+  // rectangle it covered in its source (all of the source: the texture holds it whatever it held before), and the
+  // resolve's image (the textures that took it were stored into, its source at `base` kept or not).
   void FusedDepthWritten(uint32_t base, uint64_t generation, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
-                         uint32_t source_width, uint32_t source_height);
+                         uint32_t source_width, uint32_t source_height, VkImage image);
   uint32_t fused_skips() const { return fused_skips_; }  // copies out of depth resolves not made: stored in place
   // Sampling a source's image itself instead of a copy (the renderer owns the image and its layout): a 2D-array view
   // of `source.image` in `format` with `components`, the image put in SHADER_READ_ONLY_OPTIMAL before the draws

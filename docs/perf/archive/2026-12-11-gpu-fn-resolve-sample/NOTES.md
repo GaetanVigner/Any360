@@ -76,6 +76,40 @@ Tests: `gfx_render_tests`, "depth texture over two bands resolved again":
 - the bands resolved again (swapped), then the lower band only: both copies skipped, pixels right;
 - a CPU write over a band: the next sampling copies, then the one after skips again.
 
+## Rerun 2026-12-14 (`rerun-2026-12-14/`)
+
+Done on main 1d43e9e4 plus this branch, after two changes:
+- The fix: `FusedDepthTarget` still stores when the resolve writes its own image, even if the texture's source is
+  gone. Main's resolve joining keeps depth resolve images taller than the band, so resolving the upper band again
+  covered the lower band's base and dropped its source. The fused store was refused ("no source") and the copy made.
+- Main's stale-sample bug: after a CPU write over a held depth resolve, the sample still showed the resolve, in both
+  the copy and fused variants. Found by these tests and fixed on main by the write-back session (0.1.811, bed86a85,
+  with its own always-on checks). This branch was then rebased onto it.
+- After the rebase, `FusedDepthWritten` follows the same rule as `FusedDepthTarget`. It records the store in each
+  texture that took the resolve's image, whether the source at that base is kept or not (joined into a taller one).
+  Before, the store was made but not recorded, and the next sampling copied anyway. Main's checks for a CPU write
+  run first and leave the texture read from memory, so the fused checks start with one sampling that copies.
+  gfx_render_tests passes on NVIDIA in both variants; the bench and identity below ran before this change.
+
+Results (ms per 21-frame pass, median of passes 1-2 over 3 runs; `bench/summary.txt`):
+
+| GPU | variant | texture copies | depth resolves | GPU total |
+|---|---|---|---|---|
+| Radeon (lane B) | copy | 32.2 | 30.5 | 946.4 |
+| Radeon (lane B) | fused | 12.4 | 41.1 | 940.6 |
+| NVIDIA (lane A) | copy | 2.50 | 2.83 | 53.67 |
+| NVIDIA (lane A) | fused | 1.45 | 3.09 | 52.93 |
+
+Radeon GPU -5.8 ms a pass (-0.28 ms a frame, -0.6 %); NVIDIA -0.74 ms a pass (-1.4 %).
+
+Identity (`identity-summary.txt`): 173 of 173 presented frames of the 13 captures are byte-identical between copy and
+fused. Validation: no VUID on either GPU. The earlier 00807 is gone from main.
+
+Tests: `gfx_render_tests` "depth texture over two bands resolved again". The bands resolved again (swapped), then the
+lower band only: 2 copies skipped, pixels right. Main's checks for a CPU write over held resolves follow. Then this
+branch's check: after a CPU write over both bands, the next re-resolve copies and the one after skips. The fused
+checks need fused on; the pixel checks run either way.
+
 ## Left
 
 The single-source "size" copies (colour 1280x484 from 1280x488 is the biggest: 104 Mtexels a pass) go through the
