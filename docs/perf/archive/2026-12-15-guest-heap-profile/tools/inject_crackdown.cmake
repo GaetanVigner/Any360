@@ -1,0 +1,6 @@
+function(heap_probe_add)
+  set(probe "F:/Crackdown/scratch/fx-kernel/heap/probe/crackdown_probe.cpp")
+  target_sources(crackdown PRIVATE "${probe}")
+  set_source_files_properties("${probe}" TARGET_DIRECTORY crackdown PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/guest-symbols/base")
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL heap_probe_add)

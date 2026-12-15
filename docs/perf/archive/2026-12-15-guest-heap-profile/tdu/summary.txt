@@ -1,0 +1,13 @@
+game RtlAllocateHeap             620 calls/s     421 ns/call   0.261 ms/s  overlap  0.00%  >20us 3  threads 2  size log2 p50/p90/p99 9/14/14 (<=256B 66%)  ns log2 p50/p99 7/12  heaps 40010000:3458
+game RtlFreeHeap                  78 calls/s     224 ns/call   0.018 ms/s  overlap  0.00%  >20us 0  threads 2  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 7/11  heaps 40010000:2685
+game XMemAlloc                   539 calls/s    2507 ns/call   1.351 ms/s  overlap  0.00%  >20us 4  threads 1  size log2 p50/p90/p99 8/12/13 (<=256B 76%)  ns log2 p50/p99 8/13  heaps 
+game game_8244DF80               674 calls/s     974 ns/call   0.657 ms/s  overlap  0.00%  >20us 0  threads 5  size log2 p50/p90/p99 32/32/32 (<=256B 0%)  ns log2 p50/p99 10/12  heaps 
+game game_8244DFF0               245 calls/s     196 ns/call   0.048 ms/s  overlap  0.00%  >20us 0  threads 2  size log2 p50/p90/p99 32/32/32 (<=256B 1%)  ns log2 p50/p99 7/11  heaps 
+load RtlAllocateHeap             710 calls/s     381 ns/call   0.270 ms/s  overlap  0.00%  >20us 6  threads 2  size log2 p50/p90/p99 14/14/14 (<=256B 8%)  ns log2 p50/p99 7/10  heaps 40010000:2838
+load RtlFreeHeap                 652 calls/s     323 ns/call   0.210 ms/s  overlap  0.00%  >20us 1  threads 2  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 7/10  heaps 40010000:2607
+load RtlReAllocateHeap             1 calls/s  392533 ns/call   0.294 ms/s  overlap  0.00%  >20us 1  threads 1  size log2 p50/p90/p99 10/11/11 (<=256B 33%)  ns log2 p50/p99 11/21  heaps 40010000:3
+load RtlSizeHeap                  51 calls/s      62 ns/call   0.003 ms/s  overlap  0.00%  >20us 0  threads 1  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 7/8  heaps 40010000:204
+load XMemAlloc                   107 calls/s  223242 ns/call  23.831 ms/s  overlap  0.00%  >20us 183  threads 1  size log2 p50/p90/p99 8/17/22 (<=256B 53%)  ns log2 p50/p99 10/20  heaps 
+load XMemFree                      2 calls/s    1786 ns/call   0.003 ms/s  overlap  0.00%  >20us 0  threads 1  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 7/13  heaps 
+load game_8244DF80               477 calls/s     610 ns/call   0.291 ms/s  overlap  0.00%  >20us 0  threads 2  size log2 p50/p90/p99 32/32/32 (<=256B 0%)  ns log2 p50/p99 9/11  heaps 
+load game_8244DFF0                12 calls/s     567 ns/call   0.007 ms/s  overlap  0.00%  >20us 0  threads 1  size log2 p50/p90/p99 32/32/32 (<=256B 0%)  ns log2 p50/p99 8/13  heaps 

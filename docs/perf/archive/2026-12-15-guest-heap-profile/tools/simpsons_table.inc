@@ -1,0 +1,8 @@
+HEAP_PROBE(824371F0, 0, "RtlAllocateHeap", 5, 3)
+HEAP_PROBE(824384B0, 1, "RtlFreeHeap", 0, 3)
+HEAP_PROBE(82438A58, 2, "RtlReAllocateHeap", 6, 3)
+HEAP_PROBE(82436488, 3, "RtlSizeHeap", 0, 3)
+HEAP_PROBE(82A3E6D0, 4, "malloc", 3, 0)
+HEAP_PROBE(82A3EA40, 5, "free", 0, 0)
+HEAP_PROBE(82237608, 6, "game_alloc_82237608", 3, 0)
+HEAP_PROBE(822377E8, 7, "game_822377E8", 3, 0)

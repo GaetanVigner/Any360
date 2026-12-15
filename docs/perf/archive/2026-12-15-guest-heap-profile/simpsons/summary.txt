@@ -1,0 +1,11 @@
+game RtlAllocateHeap               2 calls/s  0.0/frame    1300 ns/call   0.003 ms/s  overlap  0.00%  >20us 0  threads 2  size log2 p50/p90/p99 2/2/2 (<=256B 100%)  ns log2 p50/p99 10/11  heaps 40010000:27
+game RtlFreeHeap                   1 calls/s  0.0/frame    1400 ns/call   0.001 ms/s  overlap  0.00%  >20us 0  threads 5  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 11/11  heaps 40010000:5
+game free                          1 calls/s  0.0/frame   25300 ns/call   0.025 ms/s  overlap  0.00%  >20us 1  threads 4  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 15/15  heaps 
+game malloc                        2 calls/s  0.0/frame   21450 ns/call   0.043 ms/s  overlap  0.00%  >20us 1  threads 1  size log2 p50/p90/p99 2/2/2 (<=256B 100%)  ns log2 p50/p99 14/15  heaps 
+load RtlAllocateHeap               4 calls/s  0.1/frame    1504 ns/call   0.006 ms/s  overlap  0.00%  >20us 0  threads 2  size log2 p50/p90/p99 8/11/12 (<=256B 84%)  ns log2 p50/p99 10/14  heaps 40010000:25
+load RtlFreeHeap                   1 calls/s  0.0/frame    3325 ns/call   0.002 ms/s  overlap  0.00%  >20us 0  threads 4  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 11/14  heaps 40010000:4
+load RtlReAllocateHeap             1 calls/s  0.0/frame    6775 ns/call   0.005 ms/s  overlap  0.00%  >20us 0  threads 1  size log2 p50/p90/p99 10/12/12 (<=256B 25%)  ns log2 p50/p99 12/15  heaps 40010000:4
+load RtlSizeHeap                  63 calls/s  1.1/frame      41 ns/call   0.003 ms/s  overlap  0.00%  >20us 0  threads 1  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 0/10  heaps 40010000:378
+load free                          0 calls/s  0.0/frame  151267 ns/call   0.076 ms/s  overlap  0.00%  >20us 3  threads 3  size log2 p50/p90/p99 -/-/- (<=256B 0%)  ns log2 p50/p99 15/19  heaps 
+load game_alloc_82237608           1 calls/s  0.0/frame     675 ns/call   0.000 ms/s  overlap  0.00%  >20us 0  threads 1  size log2 p50/p90/p99 32/32/32 (<=256B 25%)  ns log2 p50/p99 0/12  heaps 
+load malloc                        1 calls/s  0.0/frame   39825 ns/call   0.053 ms/s  overlap  0.00%  >20us 4  threads 1  size log2 p50/p90/p99 2/12/12 (<=256B 75%)  ns log2 p50/p99 14/18  heaps 
