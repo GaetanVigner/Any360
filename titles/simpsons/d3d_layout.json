@@ -1032,6 +1032,24 @@
     "sub_824572F8"
    ],
    "reference": 0
+  },
+  "owner_thread": {
+   "value": 10888,
+   "evidence": "read in the title's code: the thread that writes the command buffer: LockCpu compares it with the current thread (lwz r11,10888(r31) against sub_82432FF0's r13+256 -> +332) and writes its flush packets only then",
+   "functions": [
+    "sub_82441238",
+    "sub_82432FF0"
+   ],
+   "reference": 10760
+  },
+  "pending_range": {
+   "value": 11816,
+   "evidence": "read in the title's code: the CPU-written range pending a flush (64 bits: high end, low start): LockCpu merges a lock's physical range into it from another thread (addi r3,r31,11816; sub_82456768's ldarx/stdcx.)",
+   "functions": [
+    "sub_82441238",
+    "sub_82456768"
+   ],
+   "reference": 11544
   }
  },
  "unknown": [

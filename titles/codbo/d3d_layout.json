@@ -654,7 +654,9 @@
   "direct_scratch_mask",
   "no_segment_mask",
   "top_round_mask",
-  "segment_tag_mask"
+  "segment_tag_mask",
+  "owner_thread",
+  "pending_range"
  ],
  "unknown_reference": {
   "bool_constants[0]": 9984,
@@ -699,6 +701,8 @@
   "direct_scratch_mask": 4,
   "no_segment_mask": 64,
   "top_round_mask": 4095,
-  "segment_tag_mask": 0
+  "segment_tag_mask": 0,
+  "owner_thread": 10760,
+  "pending_range": 11544
  }
 }

@@ -1,0 +1,32 @@
+TSC 4.200 GHz
+SegmentEnd                  34416 calls
+  under SegmentClose             original 34416 calls, Any360 0 calls (one side only)
+SegmentClose                70391 calls
+  under RingMakeSpace            original 34416 calls median 310.2 ns, Any360 35975 calls median 230.0 ns (1.35x)
+KickOff                    140782 calls
+  under SegmentClose             original 34416 calls median 129.8 ns, Any360 35975 calls median 60.0 ns (2.16x)
+  under RingMakeSpace            original 34416 calls median 2000.0 ns, Any360 35975 calls median 1810.0 ns (1.10x)
+AddCallsToPrimaryBuffer    140782 calls
+  under KickOff                  original 68832 calls median 170.0 ns, Any360 71950 calls median 90.0 ns (1.89x)
+RingMakeSpace               70391 calls
+  under BlockOnFence             original 4 calls median 3890.1 ns, Any360 1 calls median 3410.3 ns (1.14x)
+  under LockCpu                  original 816 calls, Any360 0 calls (one side only)
+  under D3DVertexBuffer_Lock     original 0 calls, Any360 2772 calls (one side only)
+  under (none)                   original 33596 calls median 2689.8 ns, Any360 33202 calls median 2459.3 ns (1.09x)
+BlockOnFence                17375 calls
+  under BlockUntilIdle           original 1 calls, Any360 0 calls (one side only)
+  under LockCpu                  original 6415 calls median 70.0 ns, Any360 3201 calls median 80.0 ns (0.87x)
+  under D3DVertexBuffer_Lock     original 0 calls, Any360 3286 calls (one side only)
+  under (none)                   original 2213 calls median 130.0 ns, Any360 2259 calls median 40.0 ns (3.25x)
+BlockUntilIdle                  1 calls
+  under (none)                   original 1 calls, Any360 0 calls (one side only)
+LockCpu                   3984366 calls
+  under D3DVertexBuffer_Lock     original 262144 calls, Any360 0 calls (one side only)
+  under (none)                   original 3164 calls median 399.8 ns, Any360 3233 calls median 420.0 ns (0.95x)
+ResourceUnlock            3985408 calls
+  under D3DVertexBuffer_Unlock   original 262144 calls, Any360 0 calls (one side only)
+  under (none)                   original 3257 calls median 130.0 ns, Any360 3140 calls median 40.0 ns (3.25x)
+D3DVertexBuffer_Lock      7957714 calls
+  under (none)                   original 262144 calls median 80.2 ns, Any360 262144 calls median 50.0 ns (1.60x)
+D3DVertexBuffer_Unlock    7957713 calls
+  under (none)                   original 262144 calls median 50.2 ns, Any360 262144 calls median 10.0 ns (5.02x)

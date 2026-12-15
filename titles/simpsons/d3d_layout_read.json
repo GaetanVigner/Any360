@@ -20,6 +20,8 @@
   "direct_scratch_mask": {"value": 2, "functions": ["sub_82456E68", "sub_82457210"], "evidence": "query_flags' bit 1 (lbz 10941; rlwinm. r11,r11,0,30,30): the capture path in AddCallsToPrimaryBuffer, the scratch written at once in SegmentEnd (Crackdown's bit 2)"},
   "no_segment_mask": {"value": 32, "functions": ["sub_82456D60", "sub_82457B40"], "evidence": "query_flags' bit 5 (rlwinm. r11,r11,0,26,26): SegmentClose skips the end and the submit; the allocator sets it when it fails (Crackdown's bit 6)"},
   "top_round_mask": {"value": 0, "functions": ["sub_82457B40"], "evidence": "SegmentClose does not round segment_top (Crackdown's rounds it up to 4096 with a capture interface set)"},
-  "segment_tag_mask": {"value": 2164260864, "functions": ["sub_824572F8"], "evidence": "KickOff hands AddCallsToPrimaryBuffer (clrlwi r10,r27,8; oris r10,r10,33024) and AddCallsToPrimaryBuffer reads the dwords back with clrlwi r5,r10,8"}
+  "segment_tag_mask": {"value": 2164260864, "functions": ["sub_824572F8"], "evidence": "KickOff hands AddCallsToPrimaryBuffer (clrlwi r10,r27,8; oris r10,r10,33024) and AddCallsToPrimaryBuffer reads the dwords back with clrlwi r5,r10,8"},
+  "owner_thread": {"value": 10888, "functions": ["sub_82441238", "sub_82432FF0"], "evidence": "the thread that writes the command buffer: LockCpu compares it with the current thread (lwz r11,10888(r31) against sub_82432FF0's r13+256 -> +332) and writes its flush packets only then"},
+  "pending_range": {"value": 11816, "functions": ["sub_82441238", "sub_82456768"], "evidence": "the CPU-written range pending a flush (64 bits: high end, low start): LockCpu merges a lock's physical range into it from another thread (addi r3,r31,11816; sub_82456768's ldarx/stdcx.)"}
  }
 }

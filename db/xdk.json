@@ -88,7 +88,7 @@
  {
   "name": "_wcsicmp",
   "library": "CRT",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x82ABAED0"
   },
@@ -115,7 +115,7 @@
  {
   "name": "ceil",
   "library": "CRT",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x82AB5FD0"
   },
@@ -133,7 +133,7 @@
  {
   "name": "floor",
   "library": "CRT",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x82AB5EC8"
   },
@@ -180,7 +180,7 @@
  {
   "name": "memcpy_s",
   "library": "CRT",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x82AB61F0"
   },
@@ -203,7 +203,7 @@
  {
   "name": "memmove_s",
   "library": "CRT",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x82AB62C8"
   },
@@ -347,7 +347,7 @@
  {
   "name": "unsigned 64-bit to double",
   "library": "CRT",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x82AC2BB0"
   },
@@ -1927,9 +1927,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AC8F0"
+   "crackdown": "0x826AC8F0",
+   "simpsons": "0x82441238"
   },
-  "note": "CPU lock of a resource: its fence waited, the locked pages' cache flushed (or the range added to the device's pending one from another thread), the locked lines widened, the lock count raised"
+  "note": "CPU lock of a resource: its fence waited, the locked pages' cache flushed (or the range added to the device's pending one from another thread), the locked lines widened, the lock count raised; Simpsons: Any360's ResourceLock (any360/host/d3d_draw.h) runs inside D3DVertexBuffer_Lock, direct calls stay on the title's code (0.95x in game: 420 against 400 ns, a GPU fence wait; docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks)"
  },
  {
   "name": "D3DResource_Release",
@@ -1948,11 +1949,11 @@
  {
   "name": "D3DVertexBuffer_Lock",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x824418A0"
   },
-  "note": "not native: a register shuffle in front of D3DResource_LockCpu (sub_82441238). Any360's ResourceLock (Crackdown sub_826AC8F0) reads the current thread from r13 and merges the pending range inline; Simpsons' LockCpu calls its own functions for both (sub_82432FF0, sub_82456768) and its kick carries the port's hand patch: its own native, not a layout change. On hold: Any360's ResourceLock has to move onto the per-title D3dLayout first, which waits on D7"
+  "note": "d3d_draw::VertexBufferLock (any360/host/d3d_draw.h): the register shuffle in front of D3DResource_LockCpu, which runs as Any360's ResourceLock on the title's D3dLayout (owner_thread, pending_range) (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
  {
   "name": "D3DVertexBuffer_Unlock",
@@ -1963,7 +1964,7 @@
    "tdu": "0x82679470",
    "svr2009": "0x82252818"
   },
-  "note": "D3dVertexBufferUnlock (any360/xdk/d3d.h): the resource unlock (Simpsons sub_82441470; TDU, SvR 2009 and Crackdown's sub_826ACB80 the same) with no mip tail: the lock count (bits 8-11, 256 a lock) lowered by one atomic CAS, and on the last unlock the locked lines at +20 reset; their dcbf write-back emits no code in recompiled titles"
+  "note": "D3dVertexBufferUnlock (any360/xdk/d3d.h): the resource unlock (Simpsons sub_82441470; TDU, SvR 2009 and Crackdown's sub_826ACB80 the same) with no mip tail: the lock count (bits 8-11, 256 a lock) lowered by one atomic CAS, and on the last unlock the locked lines at +20 reset; their dcbf write-back emits no code in recompiled titles; Simpsons binds it through d3d_draw::VertexBufferUnlock"
  },
  {
   "name": "D3D_AddCallsToPrimaryBuffer",
@@ -2005,22 +2006,22 @@
  {
   "name": "D3D_BlockOnFence",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x824574B8"
   },
-  "note": "not native: waits for the GPU's fence (75% Crackdown's sub_826BB4F0, bound there to a pacing hook in the title's repository, no Any360 native): the kick, then the runtime's GPU wait (sub_82451DE0, the step sub_82452018 native, sub_82451E10); a wait, not a transform: Any360's GPU wait is the native"
+  "note": "d3d_draw::BlockOnFence (any360/host/d3d_draw.h) on the title's D3dLayout: the kick, then the runtime's GPU wait (begin, step, end); a GPU-bound wait (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
  {
   "name": "D3D_BlockUntilIdle",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x82458080",
    "codbo": "0x824A7490",
    "splitsecond": "0x888E6C88"
   },
-  "note": "not native: a fence written (two words at the cursor), BlockOnFence on it, then a spin on pending_segments (+11000) until 0; follows BlockOnFence (a wait on the GPU)"
+  "note": "d3d_draw::BlockUntilIdle (any360/host/d3d_draw.h) on the title's D3dLayout: a fence written (two words at the cursor), BlockOnFence on it, then pending_segments spun down to 0; a GPU-bound wait (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
  {
   "name": "D3D_ChainSegment",
@@ -2296,12 +2297,12 @@
  {
   "name": "D3D_RingMakeSpace",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x82457CC8",
    "codbo": "0x824A71E0"
   },
-  "note": "not native: the kick (88% Crackdown's sub_826BB408, which Any360 leaves to the runtime there too): the pending segment's flush packets (sub_82457050), KickOff, SegmentClose, the frame's fence wait; the port's hand patch guards its result (two pages made writable): its callees SegmentClose, SegmentEnd and KickOff are native (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
+  "note": "d3d_draw::Kick (any360/host/d3d_draw.h) on the title's D3dLayout: the pending segment's flush packets, KickOff, SegmentClose, the frame's fence wait through the runtime's GPU wait; the port's hand patch guard kept (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
  {
   "name": "D3D_RingSubmit",

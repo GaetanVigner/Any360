@@ -16886,24 +16886,43 @@
 "owner":"the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository",
 "units":[
 {
-"id":"D3D_RingMakeSpace",
-"family":"D3D",
+"id":"floor",
+"family":"CRT",
 "state":"missing",
-"uses":257,
-"source":"static call sites",
+"uses":18010.0,
+"source":"calls a second (profile)",
 "titles":{
-"simpsons":142,
-"codbo":115
+"crackdown":86
 }
 },
 {
-"id":"D3DVertexBuffer_Lock",
-"family":"D3D",
+"id":"memmove_s",
+"family":"CRT",
 "state":"missing",
-"uses":84,
+"uses":401,
 "source":"static call sites",
 "titles":{
-"simpsons":84
+"crackdown":401
+}
+},
+{
+"id":"_wcsicmp",
+"family":"CRT",
+"state":"missing",
+"uses":132,
+"source":"static call sites",
+"titles":{
+"crackdown":132
+}
+},
+{
+"id":"unsigned 64-bit to double",
+"family":"CRT",
+"state":"missing",
+"uses":90,
+"source":"static call sites",
+"titles":{
+"crackdown":90
 }
 },
 {
@@ -16921,25 +16940,23 @@
 }
 },
 {
-"id":"D3D_BlockUntilIdle",
-"family":"D3D",
+"id":"ceil",
+"family":"CRT",
 "state":"missing",
-"uses":37,
+"uses":64,
 "source":"static call sites",
 "titles":{
-"simpsons":14,
-"codbo":13,
-"splitsecond":10
+"crackdown":64
 }
 },
 {
-"id":"D3D_BlockOnFence",
-"family":"D3D",
+"id":"memcpy_s",
+"family":"CRT",
 "state":"missing",
-"uses":15,
+"uses":35,
 "source":"static call sites",
 "titles":{
-"simpsons":15
+"crackdown":35
 }
 },
 {

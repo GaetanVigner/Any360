@@ -218,6 +218,7 @@ void Fence(bool records) {
           : Native([](PPCContext &c) { return draw::Fence(c, Mem(), false); }));
 }
 
+const any360::xdk::D3dLayout g_layout{};
 uint32_t g_extent = 0;
 void SegmentEnd() {
   const any360::xdk::D3dLayout l{};
@@ -235,7 +236,7 @@ void SegmentEnd() {
   PPCContext e{};
   e.r3.u64 = kDevice, e.r4.u64 = at;
   Measure("Segment end (PM4)", e, [](PPCContext &c) {
-    return draw::SegmentEnd(c, Mem(), any360::xdk::D3dLayout{}, g_extent);
+    return draw::SegmentEnd(c, Mem(), g_layout, g_extent);
   });
 }
 
@@ -274,11 +275,75 @@ void RingAlloc() {
   e.r3.u64 = kDevice, e.r4.u64 = 16;
   Measure("RingAlloc", e, [](PPCContext &c) {
     uint32_t cursor;
-    if (!any360::xdk::D3dReserve(Mem(), any360::xdk::D3dLayout{}, c.r3.u32,
+    if (!any360::xdk::D3dReserve(Mem(), g_layout, c.r3.u32,
                                  c.r4.u32, cursor))
       return false;
     c.r3.u64 = cursor;
     return true;
+  });
+}
+
+// The resource lock (ResourceLock, the D3D runtime's LockCpu) on a resource with
+// no fence: from another thread than the device's owner its range merged into
+// the device's pending one, from the owner a 44-byte flush packet at the cursor
+// (room left, no kick); the lock count raised by one CAS either way.
+// D3DVertexBuffer_Lock: the same lock behind its register shuffle.
+constexpr uint32_t kSlot = 0x00700100u, kThreadBlock = 0x00700200u,
+                   kResource = 0x00700800u;
+void NoCall(PPCContext &, uint8_t *) {}
+void LockSetup(bool owner) {
+  const any360::xdk::D3dLayout l{};
+  any360::host::rexglue::xdk::g_d3d_layout = l;
+  draw::g_runtime.block_on_fence = &NoCall;
+  draw::g_runtime.make_room = &MakeRoomStandIn;
+  draw::g_runtime.device_slot = kSlot;
+  Put(kSlot, kSlot + 16), Put(kSlot + 16, kDevice);
+  Put(kThreadBlock + 256, kThreadBlock + 64), Put(kThreadBlock + 64 + 332, 7);
+  Put(kDevice + l.owner_thread, owner ? 7 : 3);
+  Put(kDevice + l.pending_range, 0x00100000u),
+      Put(kDevice + l.pending_range + 4, 0x00200000u);
+  Put(kDevice + l.command_cursor, kScratch + 0x10000),
+      Put(kDevice + l.command_limit, kScratch + 0x30000);
+  Put(kResource, 0x00000003u), Put(kResource + 8, 0), Put(kResource + 12, 0),
+      Put(kResource + 20, 0xFFFF0000u), Put(kResource + 24, 0x40010000u),
+      Put(kResource + 28, 0x8000u);
+  Put(kStack + 84, 0x03000000u);
+}
+void ResourceLock(bool owner) {
+  LockSetup(owner);
+  PPCContext e{};
+  e.r1.u64 = kStack, e.r13.u64 = kThreadBlock, e.r3.u64 = kResource,
+  e.r4.u64 = 10, e.r6.u64 = 0x40010000u, e.r8.u64 = 0x40010100u,
+  e.r9.u64 = 0x4000u, e.r10.u64 = 0;
+  Measure(owner ? "Resource lock (packet)" : "Resource lock (merge)", e,
+          [](PPCContext &c) {
+            return draw::ResourceLock(c, g_arena.data(), Mem(), false);
+          });
+}
+void VertexBufferLock() {
+  LockSetup(false);
+  PPCContext e{};
+  e.r1.u64 = kStack, e.r13.u64 = kThreadBlock, e.r3.u64 = kResource,
+  e.r5.u64 = 0x55, e.r6.u64 = 0;
+  Measure("VertexBuffer lock (merge)", e, [](PPCContext &c) {
+    return draw::VertexBufferLock(c, g_arena.data(), Mem(), false);
+  });
+}
+
+// BlockOnFence on a fence the GPU has passed: two loads and a compare, no call.
+void BlockOnFenceDone() {
+  const any360::xdk::D3dLayout l{};
+  g_extent = any360::xdk::D3dRingExtent(l);
+  draw::g_runtime.make_room = &MakeRoomStandIn;
+  draw::g_runtime.wait_begin = &NoCall, draw::g_runtime.wait_step = &NoCall,
+  draw::g_runtime.wait_end = &NoCall;
+  Put(kDevice + l.gpu_done_frame, kScratch + 0x8000);
+  Put(kScratch + 0x8000, 10), Put(kDevice + l.segment_counter, 10);
+  PPCContext e{};
+  e.r1.u64 = kStack, e.r3.u64 = kDevice, e.r4.u64 = 5, e.r5.u64 = 0;
+  Measure("BlockOnFence (passed)", e, [](PPCContext &c) {
+    return draw::BlockOnFence(c, g_arena.data(), Mem(),
+                              g_layout, g_extent);
   });
 }
 
@@ -294,6 +359,10 @@ int main(int argc, char **argv) {
   SwapPacket(false);
   SwapPacket(true);
   RingAlloc();
+  ResourceLock(false);
+  ResourceLock(true);
+  VertexBufferLock();
+  BlockOnFenceDone();
   std::printf("%-24s %10s %10s %10s %7s %5s\n", "function", "native ns",
               "bound ns", "floor ns", "bytes", "runs");
   for (const Result &r : g_results)

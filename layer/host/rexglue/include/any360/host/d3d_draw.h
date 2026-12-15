@@ -8,10 +8,12 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <immintrin.h>
 #include <string>
 #include <thread>
 #include <vector>
@@ -58,6 +60,11 @@ struct Runtime {
   GuestFunction ring_submit = nullptr;     // r3 device, r4 the segment's {dwords, address}, r5 1 (RingSubmit's)
   GuestFunction segment_submit = nullptr;  // r3 device, r4 end, r5 address, r6 dwords, r7 count, r8 list (SegmentSubmit's)
   GuestFunction segment_room = nullptr;    // r3 device, r4 0: a new segment from the allocator (the command buffer full)
+  GuestFunction segment_close = nullptr;   // r3 device: the segment closed, the next one opened (SegmentClose's)
+  // BlockOnFence's wait on the GPU: r3 the wait's state (64 bytes), r4 device, r5 the argument to begin it; the step
+  // -> r3 1 to keep waiting; the end.
+  GuestFunction wait_begin = nullptr, wait_step = nullptr, wait_end = nullptr;
+  uint32_t kick_wait_switch = 0;  // the title's global that makes the kick wait on the fence before the last (non-zero)
   GuestFunction pending_segment = nullptr;  // r3 device, r4 -> its address, r5 -> its dwords: the segment written so far
   GuestFunction fence = nullptr;            // r3 device, r4 cursor, r5 flags, r6 r7 the interrupt's words (Fence's)
   uint32_t tiled_callback = 0;              // the interrupt callback a tiled recording's end fence names (its lists)
@@ -2285,6 +2292,53 @@ inline void ResourceLockOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction
   if (m.base == base && NativeDraws() && ResourceLock(ctx, base, m, DrawRecords())) return;
   original(ctx, base);
 }
+
+// D3D's resource unlock (The Simpsons Game sub_82441470): r3 the resource, r5 its mip tail (0: none), as
+// any360::xdk::D3dResourceUnlock.
+inline bool ResourceUnlock(PPCContext& ctx, const any360::xdk::Memory& m) {
+  return any360::xdk::D3dResourceUnlock(m, ctx.r3.u32, ctx.r5.u32 != 0);
+}
+inline void ResourceUnlockOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && NativeDraws() && ResourceUnlock(ctx, m)) return;
+  original(ctx, base);
+}
+
+// D3DVertexBuffer_Lock (The Simpsons Game sub_824418A0): r3 the buffer, r5 kept in the caller's frame (+36), r6 the
+// flags. The resource lock (ResourceLock) on the whole buffer: its address (+24) and size (+28), write lock (r4 10),
+// the coherency control 0x03000000. D3DVertexBuffer_Unlock (sub_824419A0): any360::xdk::D3dVertexBufferUnlock.
+inline bool VertexBufferLock(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, bool records) {
+  using namespace detail;
+  const uint32_t buffer = ctx.r3.u32, entry = ctx.r1.u32, frame = entry - 96;
+  if (!any360::xdk::IsPlainMemory(buffer, 32) || !any360::xdk::IsPlainMemory(frame, 96 + 40)) return false;
+  const uint8_t* b = m.Host(buffer);
+  const uint32_t address = At32(b + 24) & ~3u, size = At32(b + 28) & 0x03FFFFFCu, flags = ctx.r6.u32, kept = ctx.r5.u32;
+  const uint64_t saved[6] = {ctx.r4.u64, ctx.r6.u64, ctx.r7.u64, ctx.r8.u64, ctx.r9.u64, ctx.r10.u64};
+  ctx.r1.u64 = frame;
+  ctx.r4.u64 = 10, ctx.r5.u64 = 0, ctx.r6.u64 = address, ctx.r7.u64 = 0, ctx.r8.u64 = address;
+  ctx.r9.u64 = size, ctx.r10.u64 = flags;
+  Set32(m.Host(entry + 36), kept), Set32(m.Host(frame + 84), 0x03000000u);
+  const bool taken = ResourceLock(ctx, base, m, records);
+  if (!taken) {
+    ctx.r4.u64 = saved[0], ctx.r5.u64 = kept, ctx.r6.u64 = saved[1], ctx.r7.u64 = saved[2];
+    ctx.r8.u64 = saved[3], ctx.r9.u64 = saved[4], ctx.r10.u64 = saved[5];
+  }
+  ctx.r1.u64 = entry;
+  return taken;
+}
+inline void VertexBufferLockOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && NativeDraws() && VertexBufferLock(ctx, base, m, DrawRecords())) return;
+  original(ctx, base);
+}
+inline bool VertexBufferUnlock(PPCContext& ctx, const any360::xdk::Memory& m) {
+  return any360::xdk::D3dVertexBufferUnlock(m, ctx.r3.u32);
+}
+inline void VertexBufferUnlockOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && NativeDraws() && VertexBufferUnlock(ctx, m)) return;
+  original(ctx, base);
+}
 // The kick's submit to the primary ring (Crackdown sub_826BAD58, The Simpsons Game's AddCallsToPrimaryBuffer
 // sub_82456E68): r3 device, r4 the segments ({+0 their dwords, +4 their address} each), r5 how many. One segment
 // handed to the command processor directly at the title's ring write index (ring_write), which stays: no ring space
@@ -2462,6 +2516,132 @@ inline void SegmentCloseOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeSegments() &&
       SegmentClose(ctx, base, m, xdk::g_d3d_layout, xdk::g_d3d_ring_extent))
+    return;
+  original(ctx, base);
+}
+
+// The kick (RingMakeSpace; The Simpsons Game sub_82457CC8): r3 device -> r3 the command buffer's cursor. Unless the
+// command buffer is recorded (tiling_flags bit 7) or tiled (tiled_recording): the segment written so far
+// (Runtime::pending_segment) submitted after a 4-dword block from Runtime::allocate (on segment_chain). Then the
+// segment closed (Runtime::segment_close); unless recorded, with the title's kick_wait_switch set and query_flags'
+// direct_scratch_mask clear, a wait on the fence before the last (segment_counter - 2) and the mask set.
+inline bool Kick(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, const any360::xdk::D3dLayout& l,
+                 uint32_t extent) {
+  using namespace detail;
+  const Runtime& rt = g_runtime;
+  const uint32_t device = ctx.r3.u32, entry = ctx.r1.u32, frame = entry - 112;
+  if (!rt.pending_segment || !rt.allocate || !rt.segment_submit || !rt.segment_close || !rt.block_on_fence || !extent ||
+      !any360::xdk::IsPlainMemory(device, extent) || !any360::xdk::IsPlainMemory(rt.kick_wait_switch, 4) ||
+      !any360::xdk::IsPlainMemory(entry - 1024, 1024))
+    return false;
+  uint8_t* d = m.Host(device);
+  ctx.r1.u64 = frame;
+  if (!At32(d + l.tiled_recording) && !(d[l.tiling_flags] & 0x80)) {
+    Call(ctx, base, rt.pending_segment, device, frame + 84, frame + 80);
+    if (const uint32_t dwords = At32(m.Host(frame + 80))) {
+      if (const uint32_t end = uint32_t(Call(ctx, base, rt.allocate, device, 4, 4))) {
+        ctx.r7.u64 = 0, ctx.r8.u64 = device + l.segment_chain;
+        Call(ctx, base, rt.segment_submit, device, end, At32(m.Host(frame + 84)), dwords);
+      }
+    }
+  }
+  ctx.r3.u64 = device;
+  rt.segment_close(ctx, base);
+  if (!(d[l.tiling_flags] & 0x80) && At32(m.Host(rt.kick_wait_switch)) && !(d[l.query_flags] & l.direct_scratch_mask)) {
+    Call(ctx, base, rt.block_on_fence, device, At32(d + l.segment_counter) - 2, 0, 0);
+    d[l.query_flags] |= uint8_t(l.direct_scratch_mask);
+  }
+  ctx.r1.u64 = entry;
+  ctx.r3.u64 = At32(d + l.command_cursor);
+  return true;
+}
+inline void KickOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && NativeDraws() && NativeSegments() && Kick(ctx, base, m, xdk::g_d3d_layout, xdk::g_d3d_ring_extent))
+    return;
+  original(ctx, base);
+}
+
+// BlockOnFence (The Simpsons Game sub_824574B8): r3 device, r4 a fence, r5 the wait's argument. Nothing when the
+// fence is 0 or the GPU passed it (the done counter at *gpu_done_frame, counted back from segment_counter); the
+// fence being the current one: nothing when tiled (tiled_recording), else the kick (Runtime::make_room) first. Then
+// the GPU's wait on a 64-byte state in its frame: Runtime::wait_begin, wait_step until the fence is passed or the
+// step returns 0, wait_end. r3 as the last call left it (the device before any).
+inline bool BlockOnFence(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, const any360::xdk::D3dLayout& l,
+                         uint32_t extent) {
+  using namespace detail;
+  const Runtime& rt = g_runtime;
+  const uint32_t device = ctx.r3.u32, fence = ctx.r4.u32, argument = ctx.r5.u32, entry = ctx.r1.u32,
+                 frame = entry - 144;
+  if (!rt.make_room || !rt.wait_begin || !rt.wait_step || !rt.wait_end || !extent ||
+      !any360::xdk::IsPlainMemory(device, extent) || !any360::xdk::IsPlainMemory(entry - 1024, 1024))
+    return false;
+  uint8_t* d = m.Host(device);
+  if (!fence) return true;
+  if (!any360::xdk::IsPlainMemory(At32(d + l.gpu_done_frame), 4)) return false;
+  const auto pending = [&] {
+    const uint32_t counter = At32(d + l.segment_counter);
+    return counter - fence < counter - At32(m.Host(At32(d + l.gpu_done_frame)));
+  };
+  if (!pending()) return true;
+  if (fence == At32(d + l.segment_counter)) {
+    if (At32(d + l.tiled_recording)) return true;
+    ctx.r1.u64 = frame;
+    ctx.r3.u64 = device;
+    rt.make_room(ctx, base);
+    ctx.r1.u64 = entry;
+  }
+  if (!pending()) return true;
+  ctx.r1.u64 = frame;
+  Call(ctx, base, rt.wait_begin, frame + 80, device, argument);
+  while (pending()) {
+    ctx.r3.u64 = frame + 80;
+    rt.wait_step(ctx, base);
+    if (!ctx.r3.u32) break;
+  }
+  ctx.r3.u64 = frame + 80;
+  rt.wait_end(ctx, base);
+  ctx.r1.u64 = entry;
+  return true;
+}
+inline void BlockOnFenceOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && NativeDraws() && NativeSegments() &&
+      BlockOnFence(ctx, base, m, xdk::g_d3d_layout, xdk::g_d3d_ring_extent))
+    return;
+  original(ctx, base);
+}
+
+// BlockUntilIdle (The Simpsons Game sub_82458080): r3 device. The kick (Runtime::make_room) when the cursor is past
+// command_end; a register write (0x05C8 = 0x00020000) after the cursor; BlockOnFence (Runtime::block_on_fence) on
+// segment_counter with argument 4; then a spin until pending_segments is 0 (the runtime's interrupt clears it).
+inline bool BlockUntilIdle(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, const any360::xdk::D3dLayout& l,
+                           uint32_t extent) {
+  using namespace detail;
+  const Runtime& rt = g_runtime;
+  const uint32_t device = ctx.r3.u32, entry = ctx.r1.u32;
+  if (!rt.make_room || !rt.block_on_fence || !extent || !any360::xdk::IsPlainMemory(device, extent) ||
+      !any360::xdk::IsPlainMemory(entry - 1024, 1024))
+    return false;
+  uint8_t* d = m.Host(device);
+  ctx.r1.u64 = entry - 96;
+  uint32_t cursor = At32(d + l.command_cursor);
+  if (cursor > At32(d + l.command_end)) {
+    rt.make_room(ctx, base);
+    cursor = ctx.r3.u32;
+  }
+  Set32(m.Host(cursor + 4), 0x05C8u), Set32(m.Host(cursor + 8), 0x00020000u);
+  Set32(d + l.command_cursor, cursor + 8);
+  Call(ctx, base, rt.block_on_fence, device, At32(d + l.segment_counter), 4, 0);
+  const volatile uint32_t* pending = reinterpret_cast<const volatile uint32_t*>(d + l.pending_segments);
+  while (*pending) _mm_pause();
+  ctx.r1.u64 = entry;
+  return true;
+}
+inline void BlockUntilIdleOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && NativeDraws() && NativeSegments() &&
+      BlockUntilIdle(ctx, base, m, xdk::g_d3d_layout, xdk::g_d3d_ring_extent))
     return;
   original(ctx, base);
 }
