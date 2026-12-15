@@ -1,23 +1,29 @@
 {
  "_comment": "The texts of Call of Duty: Black Ops's README that are its own (tools/title_readme.py has the common ones).",
- "readme": "F:/COD BO/CoDBoRewrite/README.md",
+ "readme": "F:/COD BO/codbo-refresh/README.md",
  "game": "Call of Duty: Black Ops (Xbox 360, 2010)",
- "screens": [],
+ "screens": [
+  {
+   "src": "docs/screenshots/kino-theater-1440p.jpg",
+   "alt": "Call of Duty: Black Ops zombies, the theater at 1440p, running recompiled on PC",
+   "scene": "Zombies in the theater at 1440p, Any360 0.1.808"
+  }
+ ],
  "pitch": "It starts from a recompilation of the campaign and Zombies executable with ReXGlue v0.10.0, built directly on Any360 from its first day: the fifth title the toolkit runs, and the first ported with nothing written for it in Any360 but the system calls no title before it used.",
  "own_copy": "You need your own copy of the game (the USA/Europe disc, title 41560855); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
  "state": {
   "recompiled": "`default.xex` (the campaign and Zombies) fully translated (18,886 functions; the ones reached only through pointers are declared in [config/](config/)); `default_mp.xex`, the multiplayer, is not recompiled yet",
-  "library": "not started: the C runtime and XDK functions Any360 already has for the other titles are to be found in this executable and checked in game before they are bound",
+  "library": "16 XDK functions found in this executable, bound behind `--codbo_xdk_natives_unchecked` and checked on its own D3D layout by the in-game self-test (0 different); the C runtime functions Any360 has for the other titles are still to be found and checked here",
   "game": "not started (the count is in the table above)"
  },
  "run": [
-  "Both bindings are opt-in:",
+  "Both bindings are on by default: `codbo.exe` draws through `any360::gfx` (Vulkan) and makes every Xbox system call on `any360::sys`, as Any360Launcher starts it. To run on ReXGlue's runtime instead, as recompiled:",
   "",
   "```",
-  "codbo.exe --any360_gpu=true --any360_sys_groups=stateless,files,objects,threads,memory,xam,input,audio",
+  "codbo.exe --any360_gpu=false --any360_sys_groups=none",
   "```",
   "",
-  "`--any360_gpu=true` draws the game through `any360::gfx`; `--any360_sys_groups` puts the Xbox system calls on `any360::sys`. Without them the game runs on ReXGlue's runtime, as recompiled."
+  "`--any360_sys_groups` also takes a list of groups (`stateless,files,objects,threads,memory,xam,input,audio`), to put only some of them on `any360::sys`. `--any360_gpu_scale=2` renders at 2560x1440; `--codbo_max_fps=N` and `--codbo_r_vsync=0|1` set the game's own frame limiters (`com_maxfps`, `r_vsync`)."
  ],
  "build": [
   "Windows, Visual Studio 2022 with the C++ and Clang tools, an install of the ReXGlue SDK v0.10.0 (`-Sdk`, the folder with `bin\\rexglue.exe`, `include\\` and `lib\\`) and an [Any360](https://github.com/GaetanVigner/Any360) checkout (`-Any360`).",
@@ -35,5 +41,9 @@
  ],
  "legal": [
   "An unofficial fan project, not affiliated with or endorsed by Activision or Treyarch. It is not a replacement for the game: you still need to own a copy, and nothing of the game is in this repository."
+ ],
+ "platforms": [
+  "Windows",
+  "Linux"
  ]
 }

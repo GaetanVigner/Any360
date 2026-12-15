@@ -1,0 +1,33 @@
+{
+ "_comment": "Call of Duty: Black Ops's benchmark (tools/title_readme.py): one column per run, oldest first; earlier columns are never rewritten.",
+ "machine": "Ryzen 7 7800X3D (the game on logical processors 0-7), RTX 5070 Ti, 32 GB, Windows 11",
+ "route": "a scripted input route (`--any360_input_script`): New Game to the first level, Operation 40; gameplay only: the periods logged from 185 s to 230 s after launch, the player standing in the bar after its scripted scene, so no menu, intro video or cutscene is in the window",
+ "columns": [
+  {
+   "any360": "none",
+   "date": "2026-11-27",
+   "resolution": "1280x720 (1x)",
+   "launches": 5,
+   "fps": 204.2,
+   "median_fps": 204.8,
+   "p10": 178.0,
+   "p1": 160.2,
+   "memory_gb": 3.76,
+   "raw": "docs/perf/2026-11-27-any360-vs-rexglue/NOTES.md",
+   "note": "ReXGlue only: the same build on ReXGlue's own kernel and Direct3D 12 GPU (`--any360_gpu=false --any360_sys_groups=input --any360_xdk_natives=false`; Any360's input only, so the scripted route reaches the game), for comparison. Alternating with the next column; private memory 3.76 GB mean, 3.98 GB max."
+  },
+  {
+   "any360": "pre-0.1.568 (81b3a4b)",
+   "date": "2026-11-27",
+   "resolution": "1280x720 (1x)",
+   "launches": 5,
+   "fps": 182.3,
+   "median_fps": 187.9,
+   "p10": 123.2,
+   "p1": 90.9,
+   "memory_gb": 3.65,
+   "raw": "docs/perf/2026-11-27-any360-vs-rexglue/NOTES.md",
+   "note": "All eight `any360::sys` groups and `any360::gfx`. Against ReXGlue: -11% average, -31% 10% low, -43% 1% low (rank test z -5.80 on each); private memory 3.65 GB mean, 3.70 GB max. Not measured again for v2026.12.14 (no release benchmarks that night)."
+  }
+ ]
+}
