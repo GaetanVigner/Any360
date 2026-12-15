@@ -125,7 +125,11 @@ def read_binaries(zips, exe):
     out = {}
     for path in zips:
         path = Path(path)
-        info = {'exe': None, 'icon': None, 'stamps': set(), 'blobs': []}
+        info = {'exe': None, 'icon': None, 'stamps': set(), 'blobs': [], 'launchers': {}}
+        out[path.name] = info
+        if not zipfile.is_zipfile(path):
+            info['bad'] = True
+            continue
         with zipfile.ZipFile(path) as z:
             if 'windows' in path.name:
                 member = game_exe(z, exe) if exe else None
@@ -134,12 +138,13 @@ def read_binaries(zips, exe):
                     data = z.read(member)
                     info['icon'] = has_group_icon(data)
                     info['stamps'] = stamps(data)
+                tops = [n for n in z.namelist() if n.count('/') == 1 and n.lower().endswith('.exe') and n != member]
+                info['launchers'] = {n: has_group_icon(z.read(n)) for n in tops}
             else:
                 for i in z.infolist():
                     leaf = i.filename.split('/')[-1]
                     if not i.is_dir() and i.file_size > 4096 and ('.' not in leaf or leaf.endswith('.so')):
                         info['blobs'].append(z.read(i))
-        out[path.name] = info
     return out
 
 
@@ -164,6 +169,14 @@ def shown_version(binaries, repo, tag):
         else:
             errors.append(f'the Linux build does not show Any360 {version} ({commit}): built from another revision?')
     return version, errors, notes
+
+
+def given_version(given, read, errors, notes):
+    """--any360: used when the binaries tell no version; a version they do tell must be the same."""
+    given = given.lstrip('v')
+    if read is not None and read != given:
+        return read, errors + [f'--any360 {given} but the build shows Any360 {read}'], notes
+    return given, [e for e in errors if '--any360' not in e], notes + [f'Any360 version given: {given}']
 
 
 # ---- README and catalog ------------------------------------------------------------------------------------------
@@ -251,12 +264,17 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
             continue
         if info is None:
             soft.append(f'{name}: game exe icon not checked (zip not read)')
+        elif info.get('bad'):
+            soft.append(f'{name}: not a zip file')
         elif not info['exe']:
             soft.append(f'{name}: no game exe {exe or "(no Windows executable in the catalog)"}')
         elif info['icon'] is not True:
             soft.append(f'{name}: {info["exe"]} has no embedded icon (RT_GROUP_ICON)')
         else:
             notes.append(f'{name}: {info["exe"]} has its icon')
+        for launcher, icon in (info or {}).get('launchers', {}).items():
+            notes.append(f'{name}: micro-launcher {launcher} ' + ('has an icon' if icon else 'has no icon') +
+                         ' (reported, not refused)')
 
     if readme_cfg is None or readme is None:
         soft.append('README icon not checked (README or titles/<id>/readme.json not found)')
@@ -313,7 +331,7 @@ def main(argv=None):
 
     latest = None
     if args.dist:
-        names = sorted(p.name for p in args.dist.iterdir() if p.is_file() and p.name.startswith(f'{repo}-'))
+        names = sorted(p.name for p in args.dist.iterdir() if p.is_file() and p.name.startswith(f'{repo}-{args.tag}-'))
     else:
         release = json.loads(gh('release', 'view', args.tag, '-R', full_repo, '--json', 'assets'))
         names = [a['name'] for a in release['assets']]
@@ -336,10 +354,9 @@ def main(argv=None):
             version_errors = ['the binaries are read from the zips: pass --work <folder>']
         if folder:
             binaries = read_binaries([folder / n for n in wanted], windows_exe(entry))
-            if not args.any360:
-                shown, version_errors, version_notes = shown_version(binaries, repo, args.tag)
+            shown, version_errors, version_notes = shown_version(binaries, repo, args.tag)
     if args.any360:
-        shown, version_errors, version_notes = args.any360.lstrip('v'), [], [f'Any360 version given: {args.any360}']
+        shown, version_errors, version_notes = given_version(args.any360, shown, version_errors, version_notes)
 
     readme_cfg = None
     if entry and (ROOT / 'titles' / str(entry.get('id')) / 'readme.json').exists():

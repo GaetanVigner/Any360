@@ -1,4 +1,7 @@
 """Tests for tools/release_check.py: python -I -m unittest discover -s tools -p "test_*.py"."""
+import contextlib
+import io
+import json
 import struct
 import sys
 import tempfile
@@ -187,6 +190,28 @@ class BinariesTest(unittest.TestCase):
                 z.writestr(f'{top}/demo', b'\0' * 5000 + b'\x000.1.846\x00abcdef12\x00')
             _, errors, _ = rc.shown_version(rc.read_binaries(zips, 'demo.exe'), REPO, NEW)
             self.assertTrue(errors and 'Linux build does not show' in errors[0])
+
+    def test_any360_flag_cannot_override_a_read_stamp(self):
+        version, errors, _ = rc.given_version('0.1.847', '0.1.846', [], [])
+        self.assertEqual((version, errors), ('0.1.846', ['--any360 0.1.847 but the build shows Any360 0.1.846']))
+        version, errors, _ = rc.given_version('v0.1.847', None, ['... pass --any360 <X.Y.N>'], [])
+        self.assertEqual((version, errors), ('0.1.847', []))
+
+    def test_dist_reads_only_the_tag(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as tmp:
+            tmp = Path(tmp)
+            for name in four('v0.1.846.1') + four():
+                zipfile.ZipFile(tmp / name, 'w').close()
+            catalog = tmp / 'catalog.json'
+            catalog.write_text(json.dumps(CATALOG), encoding='utf-8')
+            readme = tmp / 'README.md'
+            readme.write_text(README, encoding='utf-8')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rc.main([REPO, NEW, '--dist', str(tmp), '--catalog', str(catalog), '--readme', str(readme),
+                         '--any360', '0.1.847'])
+            self.assertNotIn('unexpected asset', out.getvalue())
+            self.assertNotIn('missing asset', out.getvalue())
 
     def test_ambiguous_stamp_asks_for_any360(self):
         read = {rc.asset_name(REPO, NEW, 'windows-x64'): {'exe': 'demo.exe', 'icon': True, 'blobs': [],

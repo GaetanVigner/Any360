@@ -58,6 +58,7 @@ only), `"glyphs"` (true/false) and `"state"` (`alpha`, `beta` or `release`).
 It downloads the raw and Windows zips into `--work` and refuses the release unless: the tag has the format above;
 the 4 assets and nothing else are there; the Windows game exe shows the tag's Any360 version (`X.Y.N\0<commit>` from
 `version.cpp`, and the Linux binaries the same version and commit; `--any360 X.Y.N` when the binaries do not tell
-it); the game exe has its icon in both Windows zips; the README shows the icon; the release is Latest; the title is
+it; a readable stamp wins over a different `--any360`); the game exe (the catalog's Windows executable) has its
+icon in both Windows zips (the standalone's micro-launcher exe is reported, not refused); the README shows the icon; the release is Latest; the title is
 in the catalog with the fields above and patterns that pick the raw zips. A legacy date tag is refused only on the
 packages, Latest and the catalog entry; the rest is reported. The release is done once it prints `PASS`.
