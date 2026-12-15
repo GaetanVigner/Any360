@@ -89,7 +89,10 @@ Done on main 1d43e9e4 plus this branch, after two changes:
   texture that took the resolve's image, whether the source at that base is kept or not (joined into a taller one).
   Before, the store was made but not recorded, and the next sampling copied anyway. Main's checks for a CPU write
   run first and leave the texture read from memory, so the fused checks start with one sampling that copies.
-  gfx_render_tests passes on NVIDIA in both variants; the bench and identity below ran before this change.
+  gfx_render_tests passes on NVIDIA in both variants. The bench below ran before this change.
+- Identity after the change (277f6a96, `identity-both-gpus-277f6a96.txt`): 173 of 173 frames identical between copy
+  and fused on NVIDIA and on Radeon. ss_mainmenu exits 1 in every run ("truncated chunk": the capture file); all 10
+  of its frames still match.
 
 Results (ms per 21-frame pass, median of passes 1-2 over 3 runs; `bench/summary.txt`):
 
