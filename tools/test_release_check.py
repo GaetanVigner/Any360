@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -20,7 +21,7 @@ CATALOG = {'titles': [{'id': 'demo', 'repo': f'{rc.OWNER}/{REPO}', 'glyphs': Tru
                                   {'os': 'linux', 'name': f'{REPO}-*-linux-x64.zip'}],
                        'executable': [{'os': 'windows', 'path': 'demo.exe'}, {'os': 'linux', 'path': 'demo.sh'}]}]}
 README_CFG = {'icon': 'docs/icon.png'}
-README = '# Demo\n\n<p align="center"><img src="docs/icon.png" width="128" alt="Demo icon"></p>\n\nText.\n\n## Play it\n'
+README = '# Demo\n\n<p align="center"><img src="docs/icon.png" width="128" alt="Demo icon"></p>\n\nText.\n\n## Play it\n\n## License\n\nPolyForm Noncommercial 1.0.0.\n'
 
 
 def four(tag=NEW):
@@ -44,9 +45,12 @@ def pe(icon=True, stamp=b'0.1.847\x00abcdef12\x00'):
     return bytes(data) + b'\x1a\x1a' + stamp + b'tail'
 
 
-def binaries(icon=True, version='0.1.847'):
-    info = {'exe': 'top/demo.exe', 'icon': icon, 'stamps': {(version, 'abcdef12')}, 'blobs': []}
-    return {rc.asset_name(REPO, NEW, p): dict(info) for p in rc.WINDOWS}
+def binaries(icon=True, version='0.1.847', launcher=True):
+    info = {'exe': 'top/demo.exe', 'icon': icon, 'stamps': {(version, 'abcdef12')}, 'blobs': [], 'launchers': {}}
+    out = {rc.asset_name(REPO, NEW, p): dict(info) for p in rc.WINDOWS}
+    if launcher is not None:
+        out[rc.asset_name(REPO, NEW, 'windows-x64-standalone')]['launchers'] = {'top/Demo.exe': launcher}
+    return out
 
 
 def run(names=None, tag=NEW, catalog=CATALOG, **kw):
@@ -55,6 +59,7 @@ def run(names=None, tag=NEW, catalog=CATALOG, **kw):
     kw.setdefault('readme', README)
     kw.setdefault('readme_cfg', README_CFG)
     kw.setdefault('latest', tag)
+    kw.setdefault('license_files', ['README.md', 'LICENSE', 'src'])
     return rc.check(REPO, tag, four(tag) if names is None else names, catalog, **kw)
 
 
@@ -153,7 +158,7 @@ class IconTest(unittest.TestCase):
         self.assertTrue(all('RT_GROUP_ICON' in e for e in errors))
 
     def test_readme_without_icon_fails(self):
-        errors, _ = run(readme='# Demo\n\n## Play it\n\n<img src="docs/icon.png">\n')
+        errors, _ = run(readme='# Demo\n\n## Play it\n\n<img src="docs/icon.png">\n\n## License\n')
         self.assertEqual(len(errors), 1)
         self.assertIn('does not show docs/icon.png', errors[0])
 
@@ -167,13 +172,59 @@ class IconTest(unittest.TestCase):
         self.assertIsNone(rc.has_group_icon(b'\x7fELF' + bytes(64)))
 
 
+class LauncherIconTest(unittest.TestCase):
+    def test_launcher_without_icon_fails(self):
+        errors, _ = run(binaries=binaries(launcher=False))
+        self.assertEqual(len(errors), 1)
+        self.assertIn('micro-launcher top/Demo.exe has no embedded icon', errors[0])
+
+    def test_standalone_without_launcher_fails(self):
+        errors, _ = run(binaries=binaries(launcher=None))
+        self.assertEqual(len(errors), 1)
+        self.assertIn('no micro-launcher exe', errors[0])
+
+    def test_legacy_launcher_without_icon_is_a_note(self):
+        read = {rc.asset_name(REPO, LEGACY, p): v for p, v in zip(rc.WINDOWS, binaries(launcher=False).values())}
+        errors, notes = run(tag=LEGACY, binaries=read)
+        self.assertEqual(errors, [])
+        self.assertTrue(any('micro-launcher' in n and 'no embedded icon' in n for n in notes))
+
+
+class LicenseTest(unittest.TestCase):
+    def test_license_variants_pass(self):
+        for files in (['LICENSE'], ['LICENSE.md'], ['licence.txt'], ['COPYING']):
+            self.assertEqual(run(license_files=files)[0], [], files)
+
+    def test_no_license_fails_new_and_legacy(self):
+        for tag in (NEW, LEGACY):
+            errors, _ = run(tag=tag, binaries=None if tag == LEGACY else binaries(), license_files=['README.md'],
+                            license_ref=tag)
+            self.assertTrue(any(f'has no LICENSE file at {tag}' in e for e in errors), tag)
+
+    def test_license_not_read_fails(self):
+        errors, _ = run(license_files=None)
+        self.assertEqual(errors, ['LICENSE not checked'])
+
+    def test_readme_license_line(self):
+        for text in ('## License\n', '## Licence\n', 'License: PolyForm Noncommercial 1.0.0\n', '**License**: x\n'):
+            self.assertEqual(run(readme=README.split('## License')[0] + text)[0], [], text)
+        errors, _ = run(readme=README.split('## License')[0] + '## Legal\n\nSee the licensing terms.\n')
+        self.assertEqual(len(errors), 1)
+        self.assertIn('no License line', errors[0])
+
+    def test_legacy_readme_license_is_a_note(self):
+        errors, notes = run(tag=LEGACY, binaries=None, readme=README.split('## License')[0])
+        self.assertEqual(errors, [])
+        self.assertTrue(any('no License line' in n for n in notes))
+
+
 class BinariesTest(unittest.TestCase):
     def test_read_zips(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as tmp:
             tmp = Path(tmp)
             top = f'{REPO}-{NEW}'
             for package, members in (('windows-x64', {f'{top}/demo.exe': pe()}),
-                                     ('windows-x64-standalone', {f'{top}/Demo.exe': pe(icon=False, stamp=b''),
+                                     ('windows-x64-standalone', {f'{top}/Demo.exe': pe(stamp=b''),
                                                                  f'{top}/games/demo/build/demo.exe': pe()}),
                                      ('linux-x64', {f'{top}/demo': b'\0' * 5000 + b'\x000.1.847\x00..abcdef12\x00'})):
                 with zipfile.ZipFile(tmp / rc.asset_name(REPO, NEW, package), 'w') as z:
@@ -207,7 +258,7 @@ class BinariesTest(unittest.TestCase):
             readme = tmp / 'README.md'
             readme.write_text(README, encoding='utf-8')
             out = io.StringIO()
-            with contextlib.redirect_stdout(out):
+            with contextlib.redirect_stdout(out), mock.patch.object(rc, 'root_files', return_value=(['LICENSE'], NEW)):
                 rc.main([REPO, NEW, '--dist', str(tmp), '--catalog', str(catalog), '--readme', str(readme),
                          '--any360', '0.1.847'])
             self.assertNotIn('unexpected asset', out.getvalue())

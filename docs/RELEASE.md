@@ -28,10 +28,17 @@ alone, what Any360Launcher's store downloads):
 Every port shows the game's own icon (the XEX title image, `icons/title.png` from the pipeline's `metadata` step)
 in three places, the same way in every title:
 
-- the Windows exe: an embedded multi-size `.ico` (an `RT_GROUP_ICON` resource), in both Windows packages;
+- the Windows exes: an embedded multi-size `.ico` (an `RT_GROUP_ICON` resource) in the game exe of both Windows
+  packages and in the standalone's micro-launcher exe, the one the player clicks;
 - the window: set by Any360 from the same image;
 - the top of the game README: an `<img>` of `titles/<id>/readme.json` `"icon"`, written by
   [tools/title_readme.py](../tools/title_readme.py).
+
+## License
+
+Every port repository has a `LICENSE` from its creation: PolyForm Noncommercial 1.0.0 (free to use and modify, no
+commercial use), unless upstream code it contains forbids that (GPL code, for one); its README has a License line
+(`## License`, from `titles/<id>/readme.json` `"license"`).
 
 ## Catalog
 
@@ -59,6 +66,8 @@ It downloads the raw and Windows zips into `--work` and refuses the release unle
 the 4 assets and nothing else are there; the Windows game exe shows the tag's Any360 version (`X.Y.N\0<commit>` from
 `version.cpp`, and the Linux binaries the same version and commit; `--any360 X.Y.N` when the binaries do not tell
 it; a readable stamp wins over a different `--any360`); the game exe (the catalog's Windows executable) has its
-icon in both Windows zips (the standalone's micro-launcher exe is reported, not refused); the README shows the icon; the release is Latest; the title is
+icon in both Windows zips and the standalone's micro-launcher exe too; the README shows the icon and has a License
+line; the repository has a `LICENSE` at the tag (a legacy
+tag: on the default branch); the release is Latest; the title is
 in the catalog with the fields above and patterns that pick the raw zips. A legacy date tag is refused only on the
-packages, Latest and the catalog entry; the rest is reported. The release is done once it prints `PASS`.
+packages, Latest, the catalog entry and `LICENSE`; the rest is reported. The release is done once it prints `PASS`.

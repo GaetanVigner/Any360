@@ -11,8 +11,8 @@
 
 A release passes when:
 - its tag is v<Any360 version>.<iteration> (v0.1.847.1: the first release on Any360 0.1.847, .2 a re-release on the
-  same version). Date tags up to v2026.12.15 are legacy: only the packages, the Latest flag and the catalog entry
-  are refused; the rest is reported;
+  same version). Date tags up to v2026.12.15 are legacy: only the packages, the Latest flag, the catalog entry and
+  LICENSE are refused; the rest is reported;
 - it has exactly 4 assets, no other file: <Repo>-<tag>-windows-x64-standalone.zip, <Repo>-<tag>-windows-x64.zip,
   <Repo>-<tag>-linux-x64-standalone.zip and <Repo>-<tag>-linux-x64.zip;
 - the Any360 version the build shows is the tag's: the game exe of the Windows raw zip holds version.cpp's
@@ -20,6 +20,9 @@ A release passes when:
 - the game exe (the catalog's Windows executable) has an icon group resource (RT_GROUP_ICON) in both Windows zips;
 - the README shows the icon: an <img> of readme.json's "icon" path (titles/<id>/readme.json) before its first
   "## " heading;
+- the standalone zip's micro-launcher exe (the exe the player clicks) has the icon too;
+- the repository has a LICENSE file at the tag (the default branch for a legacy tag or a tag not pushed yet) and the README a
+  License line ("## License" or a line starting with "License");
 - the published release is the repository's Latest (the launcher's store installs releases/latest);
 - its title is in the catalog, each catalog asset pattern (the store's download) picks the raw zip of its OS, and
   the entry has "glyphs" (true/false), "state" (alpha, beta or release) and a Windows and a Linux pattern.
@@ -48,6 +51,8 @@ WINDOWS = ('windows-x64', 'windows-x64-standalone')
 # version.cpp's two strings as MSVC lays them out: "0.1.810\0" then the commit "08b8b750\0".
 VERSION_STAMP = re.compile(rb'(?<![0-9.])(\d+\.\d+\.\d+)\x00{1,8}([0-9a-f]{7,40})\x00')
 RT_GROUP_ICON = 14
+LICENSE_FILE = re.compile(r'^(LICENSE|LICENCE|COPYING)(\.md|\.txt)?$', re.IGNORECASE)
+README_LICENSE = re.compile(r'^[ \t]*(#+[ \t]*)?(\*\*)?Licen[cs]e\b', re.IGNORECASE | re.MULTILINE)
 
 
 def tag_kind(tag):
@@ -229,12 +234,13 @@ def windows_exe(entry):
 # ---- the check -----------------------------------------------------------------------------------------------------
 
 def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_notes=(), binaries=None, latest=None,
-          readme=None, readme_cfg=None):
+          readme=None, readme_cfg=None, license_files=None, license_ref=None):
     """(errors, notes) for one release.
 
     shown: the Any360 version the build shows (None: not read); binaries: read_binaries() of the Windows zips (None:
     not read); latest: the repository's Latest tag (None: not asked, a local dist); readme / readme_cfg: the README
-    text and titles/<id>/readme.json (None: not read)."""
+    text and titles/<id>/readme.json (None: not read); license_files: the repository's root file names at license_ref
+    (None: not read)."""
     full_repo = repo if '/' in repo else f'{OWNER}/{repo}'
     repo = full_repo.split('/')[-1]
     kind, detail = tag_kind(tag)
@@ -272,9 +278,14 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
             soft.append(f'{name}: {info["exe"]} has no embedded icon (RT_GROUP_ICON)')
         else:
             notes.append(f'{name}: {info["exe"]} has its icon')
-        for launcher, icon in (info or {}).get('launchers', {}).items():
-            notes.append(f'{name}: micro-launcher {launcher} ' + ('has an icon' if icon else 'has no icon') +
-                         ' (reported, not refused)')
+        if package == 'windows-x64-standalone' and info is not None and not info.get('bad'):
+            if not info.get('launchers'):
+                soft.append(f'{name}: no micro-launcher exe at the top of the zip')
+            for launcher, icon in info.get('launchers', {}).items():
+                if icon is True:
+                    notes.append(f'{name}: micro-launcher {launcher} has its icon')
+                else:
+                    soft.append(f'{name}: micro-launcher {launcher} has no embedded icon (RT_GROUP_ICON)')
 
     if readme_cfg is None or readme is None:
         soft.append('README icon not checked (README or titles/<id>/readme.json not found)')
@@ -285,8 +296,21 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
     else:
         notes.append(f'the README shows {readme_cfg["icon"]}')
 
+    where = (' on the default branch' if license_ref == 'the default branch' else f' at {license_ref}') if license_ref else ''
+    if license_files is None:
+        hard.append(f'LICENSE not checked{where}')
+    else:
+        found = [n for n in license_files if LICENSE_FILE.match(n)]
+        if found:
+            notes.append(f'{found[0]}{where}')
+        else:
+            hard.append(f'{full_repo} has no LICENSE file{where} (PolyForm Noncommercial 1.0.0 unless upstream code '
+                        'forbids it)')
+    if readme is not None and not README_LICENSE.search(readme):
+        soft.append('the README has no License line (a "## License" heading or a line starting with "License")')
+
     if kind == 'legacy':
-        notes.insert(0, f'legacy date tag {tag}: only the packages, Latest and the catalog entry are refused')
+        notes.insert(0, f'legacy date tag {tag}: only the packages, Latest, the catalog entry and LICENSE are refused')
         return hard, notes + [f'legacy, not refused: {s}' for s in soft]
     return hard + soft, notes
 
@@ -310,6 +334,16 @@ def load_readme(path, full_repo):
     result = subprocess.run(['gh', 'api', f'repos/{full_repo}/readme', '-H', 'Accept: application/vnd.github.raw'],
                             capture_output=True, text=True, encoding='utf-8')
     return result.stdout if result.returncode == 0 else None
+
+
+def root_files(full_repo, ref):
+    """(names at the repository's root at ref, the ref used): the tag, else the default branch (a tag not pushed yet)."""
+    for r in (ref, None):
+        path = f'repos/{full_repo}/contents' + (f'?ref={r}' if r else '')
+        result = subprocess.run(['gh', 'api', path, '-q', '.[].name'], capture_output=True, text=True, encoding='utf-8')
+        if result.returncode == 0:
+            return result.stdout.split(), r or 'the default branch'
+    return None, ref
 
 
 def main(argv=None):
@@ -361,9 +395,12 @@ def main(argv=None):
     readme_cfg = None
     if entry and (ROOT / 'titles' / str(entry.get('id')) / 'readme.json').exists():
         readme_cfg = json.loads((ROOT / 'titles' / entry['id'] / 'readme.json').read_text(encoding='utf-8'))
+    # a legacy tag's commit cannot gain a LICENSE: its repository's default branch has to have one
+    license_files, license_ref = root_files(full_repo, args.tag if kind == 'new' else None)
     errors, notes = check(full_repo, args.tag, names, catalog, shown=shown, version_errors=version_errors,
                           version_notes=version_notes, binaries=binaries, latest=latest,
-                          readme=load_readme(args.readme, full_repo), readme_cfg=readme_cfg)
+                          readme=load_readme(args.readme, full_repo), readme_cfg=readme_cfg,
+                          license_files=license_files, license_ref=license_ref)
     print(f'{full_repo} {args.tag}: ' + ('PASS' if not errors else f'FAIL ({len(errors)})'))
     for line in notes:
         print(f'  note: {line}')
