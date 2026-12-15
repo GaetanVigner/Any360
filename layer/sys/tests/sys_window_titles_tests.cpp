@@ -7,6 +7,7 @@
 
 #include "any360/sys/version.h"
 #include "any360/sys/window_titles.h"
+#include "mini_png.h"
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -67,6 +68,8 @@ struct Record {
   HWND window = nullptr;
   std::vector<std::string> titles;
   std::vector<std::string> shown;
+  std::vector<HICON> icons_set;      // every WM_SETICON (big) from creation on
+  std::vector<HICON> icon_at_show;   // the big icon each time the window became visible
 };
 Record g_record;
 
@@ -78,6 +81,9 @@ LRESULT CALLBACK Recorder(int code, WPARAM wparam, LPARAM lparam) {
     } else if (m->message == WM_WINDOWPOSCHANGED &&
                (reinterpret_cast<const WINDOWPOS*>(m->lParam)->flags & SWP_SHOWWINDOW)) {
       g_record.shown.push_back(TextOf(m->hwnd));
+      g_record.icon_at_show.push_back(reinterpret_cast<HICON>(SendMessageW(m->hwnd, WM_GETICON, ICON_BIG, 0)));
+    } else if (m->message == WM_SETICON && m->wParam == ICON_BIG) {
+      g_record.icons_set.push_back(reinterpret_cast<HICON>(m->lParam));
     }
   }
   return CallNextHookEx(nullptr, code, wparam, lparam);
@@ -179,6 +185,42 @@ void WindowsTests() {
     Check(MakeWindow(utf8, false).final_title == any360::sys::WindowTitle(utf8), "UTF-8 titles round-trip");
   }
 
+  // The title's icon: given with the title the watch replaces, so the window has it before it is first shown, both ways.
+  {
+    const std::vector<uint8_t> png = any360::sys::test::MiniPng(16, 16, std::vector<uint32_t>(256, 0xFF2080F0u));
+    Check(any360::sys::SetWatchedWindowIcon(png), "SetWatchedWindowIcon of a PNG file");
+    for (const bool at_creation : {true, false}) {
+      const std::string way = at_creation ? "icon, titled at creation (Win32)" : "icon, titled after (SDL)";
+      const Made made = MakeWindow(kStamps[0], at_creation);
+      Check(!made.record.icons_set.empty() && made.record.icons_set.front(), way + ": the icon is set");
+      Check(made.record.icon_at_show.size() == 1 && made.record.icon_at_show.front() &&
+                made.record.icon_at_show.front() == made.record.icons_set.back(),
+            way + ": the window has the icon when it is first shown");
+    }
+    // A title that names no runtime is not the title's window: its icon stays the default.
+    Check(MakeWindow("Notepad", true).record.icons_set.empty(), "icon: another window keeps its default");
+    // No image, or not an image: no icon, the window keeps its default.
+    Check(!any360::sys::SetWatchedWindowIcon({}), "SetWatchedWindowIcon of nothing: no icon");
+    Check(!any360::sys::WatchedWindowIcon(), "no watched icon after an empty image");
+    Made made = MakeWindow(kStamps[0], false);
+    Check(made.record.icons_set.empty() && made.record.icon_at_show.size() == 1 && !made.record.icon_at_show.front(),
+          "fallback: no image, the window shows its default icon");
+    const std::vector<uint8_t> junk = {0x89, 'P', 'N', 'G', 1, 2, 3};
+    Check(!any360::sys::SetWatchedWindowIcon(junk), "SetWatchedWindowIcon of a broken PNG: no icon");
+    made = MakeWindow(kStamps[1], true);
+    Check(made.record.icons_set.empty(), "fallback: a broken image, the window keeps its default icon");
+    // The icon set later, when the executable is loaded (the first run): on the window at once.
+    HWND later = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kClass, L"later", WS_OVERLAPPEDWINDOW, -32000,
+                                 -32000, 64, 64, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    any360::sys::RgbaImage image;
+    any360::sys::DecodePng(png, image);
+    Check(any360::sys::SetNativeWindowIcon(later, image) && SendMessageW(later, WM_GETICON, ICON_BIG, 0) != 0,
+          "SetNativeWindowIcon gives a window the icon");
+    Check(!any360::sys::SetNativeWindowIcon(later, {}), "SetNativeWindowIcon of an empty image: nothing");
+    Check(!any360::sys::SetNativeWindowIcon(nullptr, image), "SetNativeWindowIcon without a window: nothing");
+    DestroyWindow(later);
+  }
+
   any360::sys::StopWatchingWindowTitles();
   Check(!any360::sys::WatchingWindowTitles(), "StopWatchingWindowTitles");
   Check(NamesRexglue(MakeWindow(kStamps[0], false).final_title), "no watch after StopWatchingWindowTitles");
@@ -204,6 +246,19 @@ int main() {
         "the first title: \"<app id> | Any360 <version> (<commit>)\"");
   for (const char* own : {"Crackdown | 1280x720", "Any360 Bench", "", "Game | Any360 0.0.1 (0000000)"}) {
     Check(!WindowTitleNamesRuntime(own) && WindowTitleShown(own) == own, std::string("a title of its own stays: ") + own);
+  }
+  // Where an executable's icon is kept between runs: one file per executable path, named after it.
+  {
+    const std::filesystem::path a = WindowIconCachePath("C:/Games/Mirror's Edge/mirrorsedge.exe");
+    const std::filesystem::path b = WindowIconCachePath("D:/Other/mirrorsedge.exe");
+    if (!a.empty()) {
+      Check(a.extension() == ".png" && a.parent_path().filename() == "window_icons", "the icon cache: window_icons/*.png");
+      Check(a.stem().string().rfind("mirrorsedge-", 0) == 0, "the icon cache file is named after the executable");
+      Check(a != b, "two executables of the same name keep two icons");
+      Check(a == WindowIconCachePath("C:/Games/Mirror's Edge/mirrorsedge.exe"), "the icon cache path is stable");
+    }
+    Check(WindowIconCachePath("").empty(), "no executable, no icon cache");
+    Check(!CurrentExecutablePath().empty(), "CurrentExecutablePath");
   }
 #ifdef _WIN32
   WindowsTests();

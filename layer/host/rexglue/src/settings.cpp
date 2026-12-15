@@ -12,8 +12,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
-#include <memory>
 #include <iterator>
+#include <memory>
+#include <optional>
 #include <sstream>
 
 #include "any360/sys/camera.h"
@@ -43,6 +44,8 @@
 #ifndef _WIN32
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_video.h>
 #include <dlfcn.h>
 #endif
@@ -243,6 +246,29 @@ static std::string TitleDisplayName(rex::Runtime* runtime) {
   return name;
 }
 
+// The title image of its executable's SPA (a PNG file, any360/sys/title_name.h), read once the runtime has loaded it:
+// nothing while it has not, empty when the executable has none.
+static std::optional<std::vector<uint8_t>> TitleImage(rex::Runtime* runtime) {
+  static std::once_flag once;
+  static std::vector<uint8_t> image;
+  rex::system::KernelState* const kernel = runtime->kernel_state();
+  if (!kernel || !kernel->memory()) return std::nullopt;
+  auto module = kernel->GetExecutableModule();
+  if (!module) return std::nullopt;
+  std::call_once(once, [&] {
+    const any360::sys::Guest g{kernel->memory()->virtual_membase()};
+    image = any360::sys::XexTitleImage(g, module->guest_xex_header(), module->title_id());
+    REXLOG_INFO("Any360: the title's image: {}", image.empty() ? std::string("none in its executable (default icon)")
+                                                               : std::to_string(image.size()) + " bytes of PNG");
+  });
+  return image;
+}
+
+static std::vector<uint8_t> ReadWholeFile(const std::filesystem::path& path) {
+  std::ifstream file(path, std::ios::binary);
+  return std::vector<uint8_t>((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
 // The name the runtime gave the title's window (its app id), as the window title watch saw it when it replaced the
 // runtime's title: ShowVersionInWindowTitle() puts the display name in its place.
 static std::mutex runtime_window_name_lock;
@@ -262,6 +288,15 @@ static void RememberRuntimeWindowName(const std::string& runtime_title) {
 // SDL's windows: SDL_CreateWindow sets the first title on the window while it is hidden, and the window events SDL
 // sends from there on (its first pixel size, inside SDL_CreateWindow, before SDL_ShowWindow) reach an event watch at
 // once, on the UI thread.
+static void GiveSdlIcon(SDL_Window* window, const any360::sys::RgbaImage* image) {
+  if (!window || !image || !image->width) return;
+  SDL_Surface* const surface = SDL_CreateSurfaceFrom(int(image->width), int(image->height), SDL_PIXELFORMAT_RGBA32,
+                                                     const_cast<uint32_t*>(image->pixels.data()), int(image->width * 4));
+  if (!surface) return;
+  SDL_SetWindowIcon(window, surface);  // SDL copies it
+  SDL_DestroySurface(surface);
+}
+
 static bool SDLCALL RetitleSdlWindow(void*, SDL_Event* event) {
   if (event->type < SDL_EVENT_WINDOW_FIRST || event->type > SDL_EVENT_WINDOW_LAST) return true;
   SDL_Window* const window = SDL_GetWindowFromID(event->window.windowID);
@@ -269,6 +304,7 @@ static bool SDLCALL RetitleSdlWindow(void*, SDL_Event* event) {
   if (!title || !any360::sys::WindowTitleNamesRuntime(title)) return true;
   const std::string runtime_title = title;
   SDL_SetWindowTitle(window, any360::sys::WindowTitleShown(runtime_title).c_str());
+  GiveSdlIcon(window, any360::sys::WatchedWindowIcon().get());
   RememberRuntimeWindowName(runtime_title);
   return true;
 }
@@ -283,9 +319,44 @@ struct Api {
   int (*is_a)(void*, GType) = nullptr;
   const char* (*get_title)(void*) = nullptr;
   void (*set_title)(void*, const char*) = nullptr;
+  void* (*pixbuf_from_data)(const uint8_t*, int, int, int, int, int, int, void (*)(uint8_t*, void*), void*) = nullptr;
+  void (*set_icon)(void*, void*) = nullptr;
+  void (*unref)(void*) = nullptr;
+  void* (*list_toplevels)() = nullptr;
+  void (*list_free)(void*) = nullptr;
   GType window_type = 0;
 };
 static Api api;
+struct GList {
+  void* data;
+  GList* next;
+  GList* prev;
+};
+
+// `window` (a GtkWindow) gets `image`, its pixels kept alive as long as the pixbuf that shows them.
+static void GiveIcon(void* window, const std::shared_ptr<const any360::sys::RgbaImage>& image) {
+  if (!window || !image || !image->width || !api.pixbuf_from_data || !api.set_icon) return;
+  auto* const kept = new std::shared_ptr<const any360::sys::RgbaImage>(image);
+  void* const pixbuf = api.pixbuf_from_data(reinterpret_cast<const uint8_t*>(image->pixels.data()), 0 /* RGB */, 1, 8,
+                                            int(image->width), int(image->height), int(image->width * 4),
+                                            [](uint8_t*, void* held) {
+                                              delete static_cast<std::shared_ptr<const any360::sys::RgbaImage>*>(held);
+                                            },
+                                            kept);
+  if (!pixbuf) {
+    delete kept;
+    return;
+  }
+  api.set_icon(window, pixbuf);  // the window holds a reference
+  api.unref(pixbuf);
+}
+
+static void GiveIconToWindows(const std::shared_ptr<const any360::sys::RgbaImage>& image) {
+  if (!api.list_toplevels || !api.list_free) return;
+  void* const list = api.list_toplevels();
+  for (auto* at = static_cast<GList*>(list); at; at = at->next) GiveIcon(at->data, image);
+  api.list_free(list);
+}
 
 static int RetitleWindow(void*, unsigned count, const void* params, void*) {
   void* const object = count ? api.value_get_object(params) : nullptr;  // params[0]: the widget
@@ -294,6 +365,7 @@ static int RetitleWindow(void*, unsigned count, const void* params, void*) {
   if (!title || !any360::sys::WindowTitleNamesRuntime(title)) return 1;
   const std::string runtime_title = title;
   api.set_title(object, any360::sys::WindowTitleShown(runtime_title).c_str());
+  GiveIcon(object, any360::sys::WatchedWindowIcon());
   RememberRuntimeWindowName(runtime_title);
   return 1;  // stays
 }
@@ -318,6 +390,9 @@ static bool Watch() {
       !Find(api.set_title, "gtk_window_set_title")) {
     return false;  // no GTK in the process
   }
+  Find(api.pixbuf_from_data, "gdk_pixbuf_new_from_data"), Find(api.set_icon, "gtk_window_set_icon");
+  Find(api.unref, "g_object_unref"), Find(api.list_toplevels, "gtk_window_list_toplevels");
+  Find(api.list_free, "g_list_free");
   api.window_type = window_type();
   class_ref(api.window_type);  // GtkWindow's class and its parents' (GtkWidget's signals among them)
   const unsigned realize = lookup("realize", widget_type());
@@ -330,8 +405,15 @@ static bool Watch() {
 // process (static initialisation, on its first thread, which is the UI thread), before the runtime makes its window
 // and titles it "<app id> [rexglue-v<version>-<config>]". Windows: any360::sys::WatchWindowTitles (Win32 and SDL
 // windows alike); elsewhere SDL's and GTK's windows. The window shows "<app id> | Any360 <version> (<commit>)" until
-// ShowVersionInWindowTitle() puts the display name in place of the app id.
+// ShowVersionInWindowTitle() puts the display name in place of the app id. The window has the title's icon from its
+// creation too, when an earlier run of the same executable kept it (any360::sys::WindowIconCachePath); otherwise from
+// ShowVersionInWindowTitle(), once the runtime loaded the executable, and its default icon until then.
 static bool WatchTitleWindowsFromEntry() {
+  // The title's icon from the window's creation: the title image a run before this one kept for this executable.
+  const std::filesystem::path cached = any360::sys::WindowIconCachePath(any360::sys::CurrentExecutablePath());
+  if (!cached.empty()) {
+    any360::sys::SetWatchedWindowIcon(ReadWholeFile(cached));
+  }
 #ifdef _WIN32
   return any360::sys::WatchWindowTitles(&RememberRuntimeWindowName);
 #else
@@ -353,8 +435,38 @@ void ShowVersionInWindowTitle() {
       any360::sys::WindowGameName(any360::sys::WindowTitle(window->GetTitle(), display_name, runtime_name));
   SDL_SetHint(SDL_HINT_APP_NAME, game.empty() ? "Any360" : game.c_str());
 #endif
-  window->app_context().CallInUIThread([window, display_name, runtime_name] {
+  // The title image, now that the executable is loaded: on the window, and kept for the next run's window from its
+  // creation. No image: the window keeps its default icon, and so does the next run.
+  std::shared_ptr<const any360::sys::RgbaImage> icon;
+  if (const std::optional<std::vector<uint8_t>> image = TitleImage(runtime)) {
+    any360::sys::SetWatchedWindowIcon(*image);
+    icon = any360::sys::WatchedWindowIcon();
+    const std::filesystem::path cached = any360::sys::WindowIconCachePath(any360::sys::CurrentExecutablePath());
+    if (!cached.empty()) {
+      std::error_code error;
+      if (!icon) {
+        std::filesystem::remove(cached, error);
+      } else if (ReadWholeFile(cached) != *image) {
+        std::filesystem::create_directories(cached.parent_path(), error);
+        std::ofstream(cached, std::ios::binary | std::ios::trunc)
+            .write(reinterpret_cast<const char*>(image->data()), std::streamsize(image->size()));
+      }
+    }
+  }
+  window->app_context().CallInUIThread([window, display_name, runtime_name, icon] {
     window->SetTitle(any360::sys::WindowTitle(window->GetTitle(), display_name, runtime_name));
+    if (icon) {
+#ifdef _WIN32
+      any360::sys::SetNativeWindowIcon(window->GetNativeWindowHandle(), *icon);
+#else
+      int count = 0;
+      if (SDL_Window** const windows = SDL_GetWindows(&count)) {
+        for (int i = 0; i < count; ++i) GiveSdlIcon(windows[i], icon.get());
+        SDL_free(windows);
+      }
+      gtk::GiveIconToWindows(icon);
+#endif
+    }
     // The final title is set: the thread hook, which costs every message the UI thread is sent, has done its part.
     any360::sys::StopWatchingWindowTitles();
   });

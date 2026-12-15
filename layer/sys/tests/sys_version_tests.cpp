@@ -10,7 +10,9 @@
 #include <utility>
 #include <vector>
 
+#include "any360/sys/png.h"
 #include "any360/sys/title_name.h"
+#include "mini_png.h"
 #include "any360/sys/version.h"
 
 namespace {
@@ -255,6 +257,43 @@ int main(int argc, char** argv) {
     Check(XexTitleName(g, 0, 0x4D5307DC).empty(), "XexTitleName: no header");
     g.Store32(header + 0x20, 0x00020104);
     Check(XexTitleName(g, header, 0x4D5307DC).empty(), "XexTitleName: no resource list");
+  }
+
+  // The title image (the icon): image 0x8000 of the SPA, a PNG file.
+  {
+    const std::vector<uint8_t> png = test::MiniPng(2, 2, {0xFF0000FFu, 0xFF00FF00u, 0xFFFF0000u, 0x80FFFFFFu});
+    const std::vector<uint8_t> spa = Xdbf({
+        {2, 0x10, test::MiniPng(1, 1, {0xFF000000u})},
+        {2, 0x8000, png},
+        {3, 1, Xstr({{0x8000, "Demo"}})},
+    });
+    Check(XdbfTitleImage(spa.data(), spa.size()) == png, "XdbfTitleImage reads image 0x8000");
+    RgbaImage decoded;
+    Check(DecodePng(XdbfTitleImage(spa.data(), spa.size()), decoded) && decoded.width == 2 && decoded.height == 2 &&
+              decoded.at(1, 1) == 0x80FFFFFFu,
+          "the title image decodes");
+    const std::vector<uint8_t> no_image = Xdbf({{2, 0x10, png}, {3, 1, Xstr({{0x8000, "Demo"}})}});
+    Check(XdbfTitleImage(no_image.data(), no_image.size()).empty(), "XdbfTitleImage: no image 0x8000 (default icon)");
+    const std::vector<uint8_t> not_png = Xdbf({{2, 0x8000, {1, 2, 3, 4, 5, 6, 7, 8, 9}}});
+    Check(XdbfTitleImage(not_png.data(), not_png.size()).empty(), "XdbfTitleImage: not a PNG file");
+    const std::vector<uint8_t> image_last = Xdbf({{3, 1, Xstr({{0x8000, "Demo"}})}, {2, 0x8000, png}});
+    Check(XdbfTitleImage(image_last.data(), image_last.size()) == png, "XdbfTitleImage: the image last");
+    Check(XdbfTitleImage(image_last.data(), image_last.size() - 5).empty(), "XdbfTitleImage: an image cut short");
+    Check(XdbfTitleImage(nullptr, 0).empty(), "XdbfTitleImage of nothing");
+
+    std::vector<uint8_t> memory(0x8000);
+    const Guest g{memory.data()};
+    const uint32_t header = 0x100, info = 0x400, spa_at = 0x1000;
+    g.Store32(header + 0x14, 1);
+    g.Store32(header + 0x18, 0x000002FF), g.Store32(header + 0x1C, info - header);
+    g.Store32(info, 4 + 16);
+    std::memcpy(g.host(info + 4), "4D5307DC", 8);
+    g.Store32(info + 12, spa_at), g.Store32(info + 16, uint32_t(spa.size()));
+    std::memcpy(g.host(spa_at), spa.data(), spa.size());
+    Check(XexTitleImage(g, header, 0x4D5307DC) == png, "XexTitleImage finds the SPA's image under the title id");
+    Check(XexTitleName(g, header, 0x4D5307DC) == "Demo", "XexTitleName from the same SPA");
+    Check(XexTitleImage(g, header, 0x12345678).empty(), "XexTitleImage: another title id");
+    Check(XexTitleImage(g, 0, 0x4D5307DC).empty(), "XexTitleImage: no header");
   }
 
   // sys_version_tests <spa file>...: the display name each SPA (tools/title_metadata.py's spa()) gives a window.

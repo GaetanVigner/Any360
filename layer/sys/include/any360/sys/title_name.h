@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "any360/sys/guest.h"
 
@@ -19,5 +20,12 @@ std::string XdbfTitleName(const uint8_t* data, size_t size);
 // The display name in the SPA of the executable loaded at `xex_header` (its XEX2 header in guest memory): the
 // resource named after `title_id`, read with XdbfTitleName. Empty when the image has no such resource.
 std::string XexTitleName(Guest g, uint32_t xex_header, uint32_t title_id);
+
+// The title image (image id 0x8000, the icon the dashboard showed: a PNG file, the one tools/title_metadata.py writes to
+// a bundle's icons/title.png) of an XDBF database. Empty when the bytes are not an XDBF database, have no such image,
+// the image is not a PNG file or runs past `size`.
+std::vector<uint8_t> XdbfTitleImage(const uint8_t* data, size_t size);
+// The title image in the SPA of the executable loaded at `xex_header`, read with XdbfTitleImage.
+std::vector<uint8_t> XexTitleImage(Guest g, uint32_t xex_header, uint32_t title_id);
 
 }  // namespace any360::sys

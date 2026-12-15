@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <utility>
 
 namespace any360::sys {
 
@@ -10,7 +11,8 @@ namespace {
 constexpr uint32_t kXdbfMagic = 0x58444246;  // "XDBF"
 constexpr uint32_t kXstrMagic = 0x58535452;  // "XSTR"
 constexpr uint64_t kXstcId = 0x58535443;     // "XSTC": the default language
-constexpr uint16_t kMetadata = 1, kStrings = 3;
+constexpr uint16_t kMetadata = 1, kImages = 2, kStrings = 3;
+constexpr uint64_t kTitleImage = 0x8000;
 constexpr uint16_t kTitleString = 0x8000;
 constexpr uint32_t kEnglish = 1;
 
@@ -58,7 +60,18 @@ std::string XdbfTitleName(const uint8_t* data, size_t size) {
   return {};
 }
 
-std::string XexTitleName(Guest g, uint32_t xex_header, uint32_t title_id) {
+std::vector<uint8_t> XdbfTitleImage(const uint8_t* data, size_t size) {
+  static constexpr uint8_t kPng[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+  if (!data || size < 24 || Be32(data) != kXdbfMagic) return {};
+  const Span image = Entry(data, size, kImages, kTitleImage);
+  if (image.size < sizeof kPng || std::memcmp(data + image.at, kPng, sizeof kPng) != 0) return {};
+  return std::vector<uint8_t>(data + image.at, data + image.at + image.size);
+}
+
+namespace {
+
+// The SPA of the executable loaded at `xex_header`: the resource named after `title_id` (address, size), or {0, 0}.
+std::pair<uint32_t, uint32_t> XexSpa(Guest g, uint32_t xex_header, uint32_t title_id) {
   if (!g.base || !xex_header || !title_id) return {};
   // XEX2: the optional headers at +0x18 as (key, value) pairs, their count at +0x14; XEX_HEADER_RESOURCE_INFO
   // (0x000002FF) sits at an offset from the header: its total size, then (8-character name, address, size) a resource.
@@ -85,9 +98,21 @@ std::string XexTitleName(Guest g, uint32_t xex_header, uint32_t title_id) {
     if (std::strcmp(name, wanted) != 0) continue;
     const uint32_t address = g.Load32(entry + 8), size = g.Load32(entry + 12);
     if (!address || size < 24 || size > (16u << 20)) return {};
-    return XdbfTitleName(g.host(address), size);
+    return {address, size};
   }
   return {};
+}
+
+}  // namespace
+
+std::string XexTitleName(Guest g, uint32_t xex_header, uint32_t title_id) {
+  const auto [address, size] = XexSpa(g, xex_header, title_id);
+  return size ? XdbfTitleName(g.host(address), size) : std::string();
+}
+
+std::vector<uint8_t> XexTitleImage(Guest g, uint32_t xex_header, uint32_t title_id) {
+  const auto [address, size] = XexSpa(g, xex_header, title_id);
+  return size ? XdbfTitleImage(g.host(address), size) : std::vector<uint8_t>();
 }
 
 }  // namespace any360::sys

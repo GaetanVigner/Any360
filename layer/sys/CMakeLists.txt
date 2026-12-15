@@ -37,7 +37,7 @@ target_include_directories(any360_sys PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/genera
 if(WIN32)
   target_link_libraries(any360_sys PUBLIC ws2_32)  # the host's sockets (src/host_sockets.cpp)
   target_link_libraries(any360_sys PUBLIC bcrypt)  # the host's hashes, CNG (src/crypt_host.cpp)
-  target_link_libraries(any360_sys PUBLIC user32)  # the window title watch's thread hook (src/window_titles.cpp)
+  target_link_libraries(any360_sys PUBLIC user32 gdi32)  # the window title watch: thread hook, icons (src/window_titles.cpp)
   target_link_libraries(any360_sys PUBLIC winmm)  # the timer resolution (src/timer_resolution.cpp)
   target_link_libraries(any360_sys PUBLIC shell32 ole32)  # the known folders (src/user_data_copy.cpp)
   target_link_libraries(any360_sys PUBLIC psapi)  # the loaded modules (src/exit_trace.cpp)

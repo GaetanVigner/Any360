@@ -3,8 +3,14 @@
 // before the window is shown.
 #pragma once
 
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <span>
 #include <string>
 #include <string_view>
+
+#include "any360/sys/png.h"
 
 namespace any360::sys {
 
@@ -28,5 +34,24 @@ bool WatchWindowTitles(RuntimeWindowTitleSeen seen = nullptr);
 void StopWatchingWindowTitles();
 // Whether the watch is on.
 bool WatchingWindowTitles();
+
+// The title's icon on its window from the window's creation: the watch gives it to the window whose runtime title it
+// replaces (the title's), as it replaces the title and again as the window is about to be shown. `png` is a PNG file
+// (the title image of the executable's SPA, title_name.h); empty or not decodable: no icon, the window keeps its
+// default. True when an icon is set.
+bool SetWatchedWindowIcon(std::span<const uint8_t> png);
+// The icon SetWatchedWindowIcon set, for the host's toolkit hooks (SDL, GTK); null when none.
+std::shared_ptr<const RgbaImage> WatchedWindowIcon();
+// Windows: gives `native_window` (an HWND) `image` as its big and small icon now, on any thread. False elsewhere, for
+// an empty image or on failure.
+bool SetNativeWindowIcon(void* native_window, const RgbaImage& image);
+
+// Where the title image of `executable` is kept between runs (the image is in the executable's SPA, read only once the
+// runtime loaded it, seconds after the window opened; the next run has it from the window's creation):
+// %LOCALAPPDATA%\Any360\window_icons on Windows, $XDG_CACHE_HOME/any360/window_icons (~/.cache) elsewhere, one file per
+// executable path ("<name>-<hash of the path>.png"). Empty when there is no such folder.
+std::filesystem::path WindowIconCachePath(const std::filesystem::path& executable);
+// This process's executable (its full path); empty when the system does not say.
+std::filesystem::path CurrentExecutablePath();
 
 }  // namespace any360::sys
