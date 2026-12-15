@@ -60,6 +60,10 @@ struct TitleSettings {
   uint32_t xex_header = 0;     // guest address of the XEX2 header, for RtlImageXexHeaderField and friends
   std::string module_name = "default.xex";
   std::filesystem::path content_root;  // where content packages (saves, DLC) live on the host
+  // Marketplace content (type 0x00000002, DLC) belongs to the console, not a profile: the console and the reference
+  // runtime keep it under the zero XUID, <user data>/0000000000000000/<title id>, which is where launchers install it.
+  // Empty: kept under content_root like the other types.
+  std::filesystem::path marketplace_root;
   // Where the binary profile settings a title writes (XPROFILE_TITLE_SPECIFIC1..3, its options) are kept on the host,
   // one file per setting named by its id in hex holding its bytes; empty: kept in memory for the run only.
   std::filesystem::path profile_root;
@@ -651,6 +655,8 @@ class Xam {
   Enumerator* FindEnumerator(uint32_t handle);
   std::filesystem::path ContentPath(Guest g, uint32_t content_data) const;
   std::filesystem::path ContentHeaderPath(const std::filesystem::path& package) const;
+  // The folder that holds a content type's packages' type folders: marketplace_root for Marketplace content when set.
+  const std::filesystem::path& ContentRootFor(uint32_t content_type) const;
   uint32_t online_schema_ = 0;
   uint8_t dash_app_info_[12] = {};
   uint32_t dash_context_ = 0;

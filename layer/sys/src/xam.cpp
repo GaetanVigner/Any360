@@ -28,6 +28,7 @@ namespace {
 
 constexpr uint32_t kStatusNotFound = 0xC0000225, kStatusProcedureNotFound = 0xC000007A;
 constexpr uint32_t kXuserSize = 40;                    // X_USER_PROFILE_SETTING
+constexpr uint32_t kMarketplaceContent = 0x00000002;  // XCONTENTTYPE_MARKETPLACE: DLC, the console's, not a profile's
 constexpr uint32_t kContentDataSize = 0x134, kContentAggregateSize = 0x148;           // XCONTENT_DATA: device, type, 128 wide chars, 42-byte file name
 constexpr uint32_t kContentFileNameOffset = 0x108;
 constexpr uint32_t kWsaENetDown = 10050, kWsaENotSock = 10038, kWsaInvalidHandle = 6, kWsaInvalidParameter = 87;
@@ -1052,13 +1053,21 @@ std::filesystem::path Xam::ContentPath(Guest g, uint32_t content_data) const {
   // every package of the type (it happened: a title asked for a package with an empty name and all its saved games
   // went). No such package exists: an empty path, which every caller refuses.
   if (name.find_first_not_of(". ") == std::string::npos) return {};
-  return title_.content_root / type / name;
+  return ContentRootFor(g.Load32(content_data + 4)) / type / name;
+}
+
+const std::filesystem::path& Xam::ContentRootFor(uint32_t content_type) const {
+  return content_type == kMarketplaceContent && !title_.marketplace_root.empty() ? title_.marketplace_root
+                                                                                  : title_.content_root;
 }
 
 // The package's XCONTENT_DATA as the title gave it (its display name above all), kept beside the packages as the
-// runtime keeps it: Headers/<type>/<file name>.header, an XCONTENT_AGGREGATE_DATA.
+// runtime keeps it: Headers/<type>/<file name>.header, an XCONTENT_AGGREGATE_DATA, under the same root as the package
+// (<root>/<type>/<file name>). Marketplace content installed by a launcher adds its licence mask after it (4 bytes,
+// little-endian, as the reference runtime writes and reads it).
 std::filesystem::path Xam::ContentHeaderPath(const std::filesystem::path& package) const {
-  return title_.content_root / "Headers" / package.parent_path().filename() / (package.filename().string() + ".header");
+  return package.parent_path().parent_path() / "Headers" / package.parent_path().filename() /
+         (package.filename().string() + ".header");
 }
 
 uint32_t Xam::ContentCreate(Guest g, uint32_t user, uint32_t root_name, uint32_t content_data, uint32_t flags, uint32_t disposition_ptr,
@@ -1092,7 +1101,17 @@ uint32_t Xam::ContentCreate(Guest g, uint32_t user, uint32_t root_name, uint32_t
     open_content_.push_back(root);
   }
   if (disposition_ptr) g.Store32(disposition_ptr, result ? 0 : disposition);
-  if (license_ptr) g.Store32(license_ptr, 0);
+  if (license_ptr) {
+    // A Marketplace package's licence: the mask its header keeps after the aggregate data, 0 without one.
+    uint8_t mask[4] = {};
+    if (!result && g.Load32(content_data + 4) == kMarketplaceContent) {
+      std::ifstream header(ContentHeaderPath(path), std::ios::binary);
+      if (!header || !header.seekg(kContentAggregateSize).read(reinterpret_cast<char*>(mask), sizeof mask)) {
+        std::fill(std::begin(mask), std::end(mask), uint8_t(0));
+      }
+    }
+    g.Store32(license_ptr, uint32_t(mask[0]) | uint32_t(mask[1]) << 8 | uint32_t(mask[2]) << 16 | uint32_t(mask[3]) << 24);
+  }
   // Through an overlapped structure the disposition is also its length (a title passing no disposition pointer reads
   // it there: 0 means neither opened nor created).
   return Finish(g, overlapped, result, result ? 0 : disposition, true);
@@ -1142,7 +1161,7 @@ std::vector<std::vector<uint8_t>> Xam::ContentItems(uint32_t device_id, uint32_t
   std::snprintf(type, sizeof type, "%08X", content_type);
   std::error_code error;
   std::vector<std::string> names;
-  for (const auto& entry : std::filesystem::directory_iterator(title_.content_root / type, error)) {
+  for (const auto& entry : std::filesystem::directory_iterator(ContentRootFor(content_type) / type, error)) {
     if (entry.is_directory()) names.push_back(entry.path().filename().string());
   }
   std::sort(names.begin(), names.end());
@@ -1154,7 +1173,7 @@ std::vector<std::vector<uint8_t>> Xam::ContentItems(uint32_t device_id, uint32_t
     std::memcpy(item.data(), be_device, 4);
     std::memcpy(item.data() + 4, be_type, 4);
     // The display name the title gave (its header), else the file name (UTF-16BE).
-    std::ifstream header(ContentHeaderPath(title_.content_root / type / name), std::ios::binary);
+    std::ifstream header(ContentHeaderPath(ContentRootFor(content_type) / type / name), std::ios::binary);
     if (!header || !header.seekg(8).read(reinterpret_cast<char*>(item.data() + 8), kContentFileNameOffset - 8)) {
       std::fill(item.begin() + 8, item.begin() + kContentFileNameOffset, uint8_t(0));
       for (size_t i = 0; i < name.size() && i < 127; ++i) item[8 + 2 * i + 1] = uint8_t(name[i]);
@@ -1362,7 +1381,7 @@ uint32_t Xam::ContentResolveInternal(Guest g, uint32_t content_data, uint32_t pa
     }
     if (only_dots) return Finish(g, overlapped, kErrorInvalidParameter);
     const std::string_view resolved(text, n);
-    if (ascii && Files().IsMountedOn(resolved, title_.content_root, resolved.substr(name_at - 9, 8), resolved.substr(name_at))) {
+    if (ascii && Files().IsMountedOn(resolved, ContentRootFor(type), resolved.substr(name_at - 9, 8), resolved.substr(name_at))) {
       if (path && size) {
         const uint32_t length = std::min<uint32_t>(n, size - 1);
         std::memcpy(g.host(path), text, length);

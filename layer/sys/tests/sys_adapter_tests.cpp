@@ -204,6 +204,58 @@ void ContentData(uint32_t at, const char* name, uint32_t device = 1) {
   std::memcpy(g_base + at + 0x108, name, std::strlen(name));
 }
 
+// Marketplace content (DLC) as a launcher installs it: under marketplace_root (the zero XUID's folder), not the
+// profile's content_root, with a header that keeps the package's licence mask after the aggregate data. Enumerated
+// with its display name, opened with its licence, its files found through the root name.
+void MarketplaceContentAdapters() {
+  const std::filesystem::path market = XamState().title().content_root.parent_path() / "market";
+  XamState().title().marketplace_root = market;
+  const char* id = "E4DDBC100F97B6954B84E82ED807E79B5A4314C0";
+  std::filesystem::create_directories(market / "00000002" / id / "Streaming");
+  std::ofstream(market / "00000002" / id / "Streaming" / "pack.bin") << "dlc";
+  std::vector<uint8_t> header(0x148 + 4, 0);
+  header[3] = 1, header[7] = 2;  // device 1, type 2 (big-endian)
+  for (int i = 0; i < 4; ++i) header[8 + 2 * i + 1] = uint8_t("Pack"[i]);
+  std::memcpy(header.data() + 0x108, id, 40);
+  header[0x140] = 0x4D, header[0x141] = 0x53, header[0x142] = 0x07, header[0x143] = 0xDC;
+  header[0x148] = 0x0B;  // licence mask 0x0000000B, little-endian
+  std::filesystem::create_directories(market / "Headers" / "00000002");
+  std::ofstream(market / "Headers" / "00000002" / (std::string(id) + ".header"), std::ios::binary)
+      .write(reinterpret_cast<const char*>(header.data()), std::streamsize(header.size()));
+  // A saved game of the profile stays under content_root: the two roots are kept apart.
+  std::filesystem::create_directories(XamState().title().content_root / "00000002" / "not-a-pack");
+
+  // Enumerated from the shared folder only, with the header's display name and the folder's name.
+  CHECK(Call("XamContentCreateEnumerator", {0, 1, 2, 0, 4, kOut + 4, kOut}) == 0);
+  std::memset(g_base + kBuf, 0, 4 * 0x134);
+  CHECK(Call("XamEnumerate", {G().Load32(kOut), 0, kBuf, 4 * 0x134, kOut + 8, 0}) == 0 && G().Load32(kOut + 8) == 1);
+  CHECK(G().Load32(kBuf + 4) == 2 && G().Load16(kBuf + 8) == 'P' && G().Load16(kBuf + 14) == 'k');
+  CHECK(!std::memcmp(g_base + kBuf + 0x108, id, 40));
+  Call("NtClose", {G().Load32(kOut)});
+
+  // Opened (open existing) with its licence; its files through the root name; closed.
+  std::memcpy(g_base + kData + 0x400, g_base + kBuf, 0x134);
+  std::memcpy(g_base + kData + 0x180, "DLC1", 5);
+  G().Store32(kOut + 0x20, 0xAAAAAAAA);
+  CHECK(Call("XamContentCreate", {0, kData + 0x180, kData + 0x400, 3, 0, kOut + 0x20, 0}) == 0);
+  CHECK(G().Load32(kOut + 0x20) == 0x0000000B);
+  CHECK(Files().Resolve("DLC1:\\Streaming\\pack.bin") == market / "00000002" / id / "Streaming" / "pack.bin");
+  CHECK(Call("XamContentClose", {kData + 0x180, 0}) == 0);
+  // A saved game (type 1) still gets licence 0.
+  ContentData(kData + 0x200, "lsave");
+  G().Store32(kOut + 0x20, 0xAAAAAAAA);
+  CHECK(Call("XamContentCreate", {0, kData + 0x180, kData + 0x200, 4, 0, kOut + 0x20, 0}) == 0 && G().Load32(kOut + 0x20) == 0);
+  CHECK(Call("XamContentClose", {kData + 0x180, 0}) == 0 && Call("XamContentDelete", {0, kData + 0x200, 0}) == 0);
+  // Without a marketplace root, Marketplace content is under content_root as before.
+  XamState().title().marketplace_root.clear();
+  CHECK(Call("XamContentCreateEnumerator", {0, 1, 2, 0, 4, kOut + 4, kOut}) == 0);
+  CHECK(Call("XamEnumerate", {G().Load32(kOut), 0, kBuf, 4 * 0x134, kOut + 8, 0}) == 0 && G().Load32(kOut + 8) == 1);
+  CHECK(!std::memcmp(g_base + kBuf + 0x108, "not-a-pack", 10));
+  Call("NtClose", {G().Load32(kOut)});
+  std::error_code error;
+  std::filesystem::remove_all(XamState().title().content_root / "00000002", error);
+}
+
 void ContentAdapters() {
   // A package made as a title makes it (its folder and header), closed again.
   ContentData(kData + 0x200, "cpkg");
@@ -797,6 +849,7 @@ int main() {
   MediaAdapters();
   UserAdapters();
   ContentAdapters();
+  MarketplaceContentAdapters();
   InfoAdapters();
   NuiAdapters();
   MiscAdapters();

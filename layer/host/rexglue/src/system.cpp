@@ -575,10 +575,12 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
       std::snprintf(title_id, sizeof title_id, "%08X", title.title_id);
       const std::filesystem::path root(options.user_data_root);
       title.content_root = root / xuid / title_id;
+      title.marketplace_root = root / "0000000000000000" / title_id;
       title.profile_root = root / title_id / "profile" / title.gamertag;
       if (g_log) {
-        g_log("XAM content at " + title.content_root.string() + ", profile settings at " + title.profile_root.string() +
-              ", profile " + title.gamertag);
+        g_log("XAM content at " + title.content_root.string() + ", Marketplace content at " +
+              title.marketplace_root.string() + ", profile settings at " + title.profile_root.string() + ", profile " +
+              title.gamertag);
       }
     }
   }
