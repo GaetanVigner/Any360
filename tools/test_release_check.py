@@ -1,0 +1,200 @@
+"""Tests for tools/release_check.py: python -I -m unittest discover -s tools -p "test_*.py"."""
+import struct
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import release_check as rc  # noqa: E402
+
+REPO = 'DemoRewrite'
+NEW = 'v0.1.847.1'
+LEGACY = 'v2026.12.14'
+CATALOG = {'titles': [{'id': 'demo', 'repo': f'{rc.OWNER}/{REPO}', 'glyphs': True, 'state': 'beta',
+                       'assets': [{'os': 'windows', 'name': f'{REPO}-*-windows-x64.zip'},
+                                  {'os': 'linux', 'name': f'{REPO}-*-linux-x64.zip'}],
+                       'executable': [{'os': 'windows', 'path': 'demo.exe'}, {'os': 'linux', 'path': 'demo.sh'}]}]}
+README_CFG = {'icon': 'docs/icon.png'}
+README = '# Demo\n\n<p align="center"><img src="docs/icon.png" width="128" alt="Demo icon"></p>\n\nText.\n\n## Play it\n'
+
+
+def four(tag=NEW):
+    return [rc.asset_name(REPO, tag, p) for p in rc.PACKAGES]
+
+
+def pe(icon=True, stamp=b'0.1.847\x00abcdef12\x00'):
+    """A minimal PE32+ image: one .rsrc section whose root directory lists RT_GROUP_ICON (14) or RT_VERSION (16)."""
+    data = bytearray(0x400)
+    data[:2] = b'MZ'
+    struct.pack_into('<I', data, 0x3C, 0x40)
+    data[0x40:0x44] = b'PE\0\0'
+    struct.pack_into('<HH', data, 0x44, 0x8664, 1)
+    struct.pack_into('<H', data, 0x54, 240)
+    optional = 0x58
+    struct.pack_into('<H', data, optional, 0x20B)
+    struct.pack_into('<II', data, optional + 112 + 16, 0x1000, 0x100)
+    struct.pack_into('<8sIIII', data, optional + 240, b'.rsrc', 0x100, 0x1000, 0x100, 0x200)
+    struct.pack_into('<HH', data, 0x200 + 12, 0, 1)
+    struct.pack_into('<II', data, 0x200 + 16, 14 if icon else 16, 0x80000018)
+    return bytes(data) + b'\x1a\x1a' + stamp + b'tail'
+
+
+def binaries(icon=True, version='0.1.847'):
+    info = {'exe': 'top/demo.exe', 'icon': icon, 'stamps': {(version, 'abcdef12')}, 'blobs': []}
+    return {rc.asset_name(REPO, NEW, p): dict(info) for p in rc.WINDOWS}
+
+
+def run(names=None, tag=NEW, catalog=CATALOG, **kw):
+    kw.setdefault('shown', '0.1.847' if tag == NEW else None)
+    kw.setdefault('binaries', binaries())
+    kw.setdefault('readme', README)
+    kw.setdefault('readme_cfg', README_CFG)
+    kw.setdefault('latest', tag)
+    return rc.check(REPO, tag, four(tag) if names is None else names, catalog, **kw)
+
+
+class PackagesTest(unittest.TestCase):
+    def test_four_pass(self):
+        errors, _ = run()
+        self.assertEqual(errors, [])
+
+    def test_one_zip_fails(self):
+        errors, _ = run([rc.asset_name(REPO, NEW, 'windows-x64')])
+        self.assertEqual(sum('missing asset' in e for e in errors), 3)
+
+    def test_misnamed_asset_fails(self):
+        names = four()
+        names[1] = f'{REPO}-{NEW}-win64.zip'
+        errors, _ = run(names)
+        self.assertTrue(any('missing asset' in e and 'windows-x64.zip' in e for e in errors))
+        self.assertTrue(any('unexpected asset' in e and 'win64' in e for e in errors))
+
+    def test_extra_stray_zip_fails(self):
+        errors, _ = run(four() + [f'{REPO}-{NEW}-symbols.zip'])
+        self.assertEqual(errors, [f'unexpected asset {REPO}-{NEW}-symbols.zip (a release is exactly the 4 packages)'])
+
+    def test_other_tag_in_names_fails(self):
+        errors, _ = run(four('v0.1.846.1'))
+        self.assertEqual(sum('missing asset' in e for e in errors), 4)
+
+
+class TagTest(unittest.TestCase):
+    def test_kinds(self):
+        self.assertEqual(rc.tag_kind('v0.1.847.1'), ('new', '0.1.847'))
+        self.assertEqual(rc.tag_kind('v0.1.847.12'), ('new', '0.1.847'))
+        self.assertEqual(rc.tag_kind('v2026.12.14')[0], 'legacy')
+        self.assertEqual(rc.tag_kind('v2026.12.15')[0], 'legacy')
+        for bad in ('v2026.12.16', 'v0.1.847', 'v0.1.847.0', '0.1.847.1', 'v1.0'):
+            self.assertIsNone(rc.tag_kind(bad)[0], bad)
+
+    def test_bad_tag_fails(self):
+        errors, _ = run(four('v0.1.847'), tag='v0.1.847', shown='0.1.847')
+        self.assertTrue(any('is not v<Any360 version>' in e for e in errors))
+
+    def test_version_mismatch_fails(self):
+        errors, _ = run(shown='0.1.846')
+        self.assertEqual(errors, ['tag v0.1.847.1 is for Any360 0.1.847 but the build shows Any360 0.1.846'])
+
+    def test_version_not_read_fails(self):
+        errors, _ = run(shown=None)
+        self.assertEqual(errors, ['the Any360 version the build shows was not read'])
+
+    def test_not_latest_fails(self):
+        errors, _ = run(latest='v2026.12.14')
+        self.assertTrue(errors and 'not the Latest release' in errors[0])
+
+    def test_legacy_reports_only(self):
+        legacy_catalog = {'titles': [dict(CATALOG['titles'][0], glyphs=None, state=None)]}
+        errors, notes = run(tag=LEGACY, catalog=legacy_catalog, binaries=None, readme_cfg={})
+        self.assertEqual(errors, [])
+        self.assertTrue(any('"glyphs"' in n for n in notes))
+        self.assertTrue(any('icon' in n for n in notes))
+
+    def test_legacy_still_needs_the_four(self):
+        errors, _ = run([rc.asset_name(REPO, LEGACY, 'windows-x64')], tag=LEGACY, binaries=None)
+        self.assertEqual(sum('missing asset' in e for e in errors), 3)
+
+
+class CatalogTest(unittest.TestCase):
+    def test_title_missing_fails_even_legacy(self):
+        for tag in (NEW, LEGACY):
+            errors, _ = run(tag=tag, catalog={'titles': []})
+            self.assertTrue(any('is not in the catalog' in e for e in errors), tag)
+
+    def test_new_needs_glyphs_and_state(self):
+        catalog = {'titles': [dict(CATALOG['titles'][0], state='gold')]}
+        del catalog['titles'][0]['glyphs']
+        errors, _ = run(catalog=catalog)
+        self.assertEqual(len(errors), 2)
+
+    def test_pattern_must_pick_the_raw_zip(self):
+        catalog = {'titles': [dict(CATALOG['titles'][0], assets=[{'os': 'windows', 'name': f'{REPO}-*-windows-x64*.zip'},
+                                                                 {'os': 'linux', 'name': f'{REPO}-*-linux-x64.zip'}])]}
+        errors, _ = run(catalog=catalog)
+        self.assertEqual(len(errors), 1)
+        self.assertIn('picks', errors[0])
+
+    def test_store_pattern_with_both_tag_formats(self):
+        for tag in (NEW, LEGACY):
+            for os_name, package in rc.RAW.items():
+                picked = [n for n in four(tag) if rc.asset_matches(f'{REPO}-*-{package}.zip', n)]
+                self.assertEqual(picked, [rc.asset_name(REPO, tag, package)], (tag, os_name))
+
+
+class IconTest(unittest.TestCase):
+    def test_no_exe_icon_fails(self):
+        errors, _ = run(binaries=binaries(icon=False))
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all('RT_GROUP_ICON' in e for e in errors))
+
+    def test_readme_without_icon_fails(self):
+        errors, _ = run(readme='# Demo\n\n## Play it\n\n<img src="docs/icon.png">\n')
+        self.assertEqual(len(errors), 1)
+        self.assertIn('does not show docs/icon.png', errors[0])
+
+    def test_readme_json_without_icon_fails(self):
+        errors, _ = run(readme_cfg={})
+        self.assertEqual(errors, ['titles/<id>/readme.json has no "icon"'])
+
+    def test_pe_parser(self):
+        self.assertTrue(rc.has_group_icon(pe(icon=True)))
+        self.assertFalse(rc.has_group_icon(pe(icon=False)))
+        self.assertIsNone(rc.has_group_icon(b'\x7fELF' + bytes(64)))
+
+
+class BinariesTest(unittest.TestCase):
+    def test_read_zips(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as tmp:
+            tmp = Path(tmp)
+            top = f'{REPO}-{NEW}'
+            for package, members in (('windows-x64', {f'{top}/demo.exe': pe()}),
+                                     ('windows-x64-standalone', {f'{top}/Demo.exe': pe(icon=False, stamp=b''),
+                                                                 f'{top}/games/demo/build/demo.exe': pe()}),
+                                     ('linux-x64', {f'{top}/demo': b'\0' * 5000 + b'\x000.1.847\x00..abcdef12\x00'})):
+                with zipfile.ZipFile(tmp / rc.asset_name(REPO, NEW, package), 'w') as z:
+                    for name, data in members.items():
+                        z.writestr(name, data)
+            zips = [tmp / rc.asset_name(REPO, NEW, p) for p in ('windows-x64', 'windows-x64-standalone', 'linux-x64')]
+            read = rc.read_binaries(zips, 'demo.exe')
+            self.assertEqual(read[zips[1].name]['exe'], f'{top}/games/demo/build/demo.exe')
+            version, errors, _ = rc.shown_version(read, REPO, NEW)
+            self.assertEqual((version, errors), ('0.1.847', []))
+            self.assertEqual(run(binaries=read, shown=version)[0], [])
+
+            with zipfile.ZipFile(zips[2], 'w') as z:
+                z.writestr(f'{top}/demo', b'\0' * 5000 + b'\x000.1.846\x00abcdef12\x00')
+            _, errors, _ = rc.shown_version(rc.read_binaries(zips, 'demo.exe'), REPO, NEW)
+            self.assertTrue(errors and 'Linux build does not show' in errors[0])
+
+    def test_ambiguous_stamp_asks_for_any360(self):
+        read = {rc.asset_name(REPO, NEW, 'windows-x64'): {'exe': 'demo.exe', 'icon': True, 'blobs': [],
+                                                          'stamps': {('0.1.847', 'abcdef12'), ('1.2.3', 'deadbeef')}}}
+        version, errors, _ = rc.shown_version(read, REPO, NEW)
+        self.assertIsNone(version)
+        self.assertIn('--any360', errors[0])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -34,6 +34,8 @@ the executable may be absolute while titles are built in place.
 title's GitHub release, unpack into `titles/<id>`, and play. Nothing in the
 layout above changes for it.
 
+A title's GitHub releases follow [RELEASE.md](RELEASE.md) (tag, 4 packages, checks, `tools/release_check.py`).
+
 ## Artwork
 
 A disc has no box art (it came from the Xbox Live Marketplace), so the cover

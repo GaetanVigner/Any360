@@ -127,3 +127,7 @@ Two things the comparison taught:
 macro, Ghidra path and language, project and output directories. The language `PowerPC:BE:64:A2ALT-32addr` covers
 the Xenon's 64-bit PowerPC with 32-bit addressing and AltiVec; VMX128-specific encodings decompile with Ghidra's
 Xenon extension when installed (the recompiled C++ of those instructions is in the generated code either way).
+
+Every port shows the game's icon (the XEX title image the `metadata` step reads) in the same three places: the
+Windows exe (an embedded multi-size `.ico`), the window (set by Any360) and the top of the game README. Releases
+follow [RELEASE.md](RELEASE.md): tag, the 4 packages, the catalog entry, the checks and `tools/release_check.py`.
