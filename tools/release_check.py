@@ -21,8 +21,9 @@ A release passes when:
 - the README shows the icon: an <img> of readme.json's "icon" path (titles/<id>/readme.json) before its first
   "## " heading;
 - the standalone zip's micro-launcher exe (the exe the player clicks) has the icon too;
-- the repository has a LICENSE file at the tag (the default branch for a legacy tag or a tag not pushed yet) and the README a
-  License line ("## License" or a line starting with "License");
+- the repository has a LICENSE file at the tag (the default branch for a legacy tag or a tag not pushed yet), and
+  the README a License line ("## License" or a line starting with "License") naming that file's license (AGPL-3.0
+  for a new port; a repository's existing license, GPL-2.0, GPL-3.0, BSD-3-Clause..., stays);
 - the published release is the repository's Latest (the launcher's store installs releases/latest);
 - its title is in the catalog, each catalog asset pattern (the store's download) picks the raw zip of its OS, and
   the entry has "glyphs" (true/false), "state" (alpha, beta or release) and a Windows and a Linux pattern.
@@ -53,6 +54,42 @@ VERSION_STAMP = re.compile(rb'(?<![0-9.])(\d+\.\d+\.\d+)\x00{1,8}([0-9a-f]{7,40}
 RT_GROUP_ICON = 14
 LICENSE_FILE = re.compile(r'^(LICENSE|LICENCE|COPYING)(\.md|\.txt)?$', re.IGNORECASE)
 README_LICENSE = re.compile(r'^[ \t]*(#+[ \t]*)?(\*\*)?Licen[cs]e\b', re.IGNORECASE | re.MULTILINE)
+# SPDX id -> (how its text starts or reads, how a README names it)
+LICENSES = {
+    'AGPL-3.0': (r'GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3',
+                 r'AGPL[- ]?v?3|Affero General Public License,?\s+(v|version\s*)?3'),
+    'GPL-3.0': (r'(?<!AFFERO )(?<!LESSER )GNU GENERAL PUBLIC LICENSE\s+Version 3',
+                r'(?<![AL])GPL[- ]?v?3|(?<!Affero )(?<!Lesser )GNU General Public License,?\s+(v|version\s*)?3'),
+    'GPL-2.0': (r'(?<!LESSER )GNU GENERAL PUBLIC LICENSE\s+Version 2',
+                r'(?<![AL])GPL[- ]?v?2|(?<!Lesser )GNU General Public License,?\s+(v|version\s*)?2'),
+    'LGPL-3.0': (r'GNU LESSER GENERAL PUBLIC LICENSE\s+Version 3', r'LGPL[- ]?v?3|Lesser General Public License'),
+    'BSD-3-Clause': (r'Neither the name of', r'BSD[- ]?3|3-Clause BSD|BSD 3-Clause'),
+    'MIT': (r'Permission is hereby granted, free of charge', r'\bMIT\b'),
+    'PolyForm-Noncommercial-1.0.0': (r'PolyForm Noncommercial', r'PolyForm Noncommercial'),
+}
+
+
+def license_of(text):
+    """The SPDX id of a LICENSE text, or None."""
+    for spdx, (body, _) in LICENSES.items():
+        if re.search(body, text or ''):
+            return spdx
+    return None
+
+
+def readme_license_section(readme):
+    """The README's License heading or line and what follows it up to the next heading."""
+    m = README_LICENSE.search(readme)
+    if not m:
+        return None
+    rest = readme[m.start():]
+    end = re.search(r'\n#', rest[1:])
+    return rest[:end.start() + 1] if end else rest
+
+
+def names_license(section, spdx):
+    pattern = LICENSES.get(spdx, (None, r'(?<![\w-])' + re.escape(spdx) + r'(?!\w)'))[1]
+    return re.search(pattern, section, re.IGNORECASE) is not None
 
 
 def tag_kind(tag):
@@ -234,13 +271,13 @@ def windows_exe(entry):
 # ---- the check -----------------------------------------------------------------------------------------------------
 
 def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_notes=(), binaries=None, latest=None,
-          readme=None, readme_cfg=None, license_files=None, license_ref=None):
+          readme=None, readme_cfg=None, license_files=None, license_ref=None, license_id=None):
     """(errors, notes) for one release.
 
     shown: the Any360 version the build shows (None: not read); binaries: read_binaries() of the Windows zips (None:
     not read); latest: the repository's Latest tag (None: not asked, a local dist); readme / readme_cfg: the README
     text and titles/<id>/readme.json (None: not read); license_files: the repository's root file names at license_ref
-    (None: not read)."""
+    (None: not read); license_id: the SPDX id of the LICENSE file's text (None: not recognised)."""
     full_repo = repo if '/' in repo else f'{OWNER}/{repo}'
     repo = full_repo.split('/')[-1]
     kind, detail = tag_kind(tag)
@@ -304,10 +341,17 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
         if found:
             notes.append(f'{found[0]}{where}')
         else:
-            hard.append(f'{full_repo} has no LICENSE file{where} (PolyForm Noncommercial 1.0.0 unless upstream code '
-                        'forbids it)')
-    if readme is not None and not README_LICENSE.search(readme):
+            hard.append(f'{full_repo} has no LICENSE file{where} (AGPL-3.0 for a new port)')
+    section = readme_license_section(readme) if readme is not None else None
+    if readme is not None and section is None:
         soft.append('the README has no License line (a "## License" heading or a line starting with "License")')
+    elif section is not None and license_files is not None and any(LICENSE_FILE.match(n) for n in license_files):
+        if license_id is None:
+            soft.append("the LICENSE file's license is not recognised: the README License line is not checked")
+        elif not names_license(section, license_id):
+            soft.append(f'the README License line does not name {license_id}, the LICENSE file\'s license')
+        else:
+            notes.append(f'LICENSE is {license_id}, and the README says so')
 
     if kind == 'legacy':
         notes.insert(0, f'legacy date tag {tag}: only the packages, Latest, the catalog entry and LICENSE are refused')
@@ -334,6 +378,23 @@ def load_readme(path, full_repo):
     result = subprocess.run(['gh', 'api', f'repos/{full_repo}/readme', '-H', 'Accept: application/vnd.github.raw'],
                             capture_output=True, text=True, encoding='utf-8')
     return result.stdout if result.returncode == 0 else None
+
+
+def license_spdx(full_repo, ref, files):
+    """The SPDX id of the repository's LICENSE at ref: from its text, else from GitHub's license API."""
+    name = next((n for n in files or [] if LICENSE_FILE.match(n)), None)
+    if not name:
+        return None
+    query = f'?ref={ref}' if ref and ref != 'the default branch' else ''
+    result = subprocess.run(['gh', 'api', f'repos/{full_repo}/contents/{name}{query}', '-H',
+                             'Accept: application/vnd.github.raw'], capture_output=True, text=True, encoding='utf-8')
+    spdx = license_of(result.stdout) if result.returncode == 0 else None
+    if spdx:
+        return spdx
+    result = subprocess.run(['gh', 'api', f'repos/{full_repo}/license{query}', '-q', '.license.spdx_id'],
+                            capture_output=True, text=True, encoding='utf-8')
+    found = result.stdout.strip() if result.returncode == 0 else ''
+    return found if found and found != 'NOASSERTION' else None
 
 
 def root_files(full_repo, ref):
@@ -400,7 +461,8 @@ def main(argv=None):
     errors, notes = check(full_repo, args.tag, names, catalog, shown=shown, version_errors=version_errors,
                           version_notes=version_notes, binaries=binaries, latest=latest,
                           readme=load_readme(args.readme, full_repo), readme_cfg=readme_cfg,
-                          license_files=license_files, license_ref=license_ref)
+                          license_files=license_files, license_ref=license_ref,
+                          license_id=license_spdx(full_repo, license_ref, license_files))
     print(f'{full_repo} {args.tag}: ' + ('PASS' if not errors else f'FAIL ({len(errors)})'))
     for line in notes:
         print(f'  note: {line}')

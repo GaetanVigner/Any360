@@ -21,7 +21,7 @@ CATALOG = {'titles': [{'id': 'demo', 'repo': f'{rc.OWNER}/{REPO}', 'glyphs': Tru
                                   {'os': 'linux', 'name': f'{REPO}-*-linux-x64.zip'}],
                        'executable': [{'os': 'windows', 'path': 'demo.exe'}, {'os': 'linux', 'path': 'demo.sh'}]}]}
 README_CFG = {'icon': 'docs/icon.png'}
-README = '# Demo\n\n<p align="center"><img src="docs/icon.png" width="128" alt="Demo icon"></p>\n\nText.\n\n## Play it\n\n## License\n\nPolyForm Noncommercial 1.0.0.\n'
+README = '# Demo\n\n<p align="center"><img src="docs/icon.png" width="128" alt="Demo icon"></p>\n\nText.\n\n## Play it\n\n## License\n\nAGPL-3.0, see LICENSE.\n'
 
 
 def four(tag=NEW):
@@ -60,6 +60,7 @@ def run(names=None, tag=NEW, catalog=CATALOG, **kw):
     kw.setdefault('readme_cfg', README_CFG)
     kw.setdefault('latest', tag)
     kw.setdefault('license_files', ['README.md', 'LICENSE', 'src'])
+    kw.setdefault('license_id', 'AGPL-3.0')
     return rc.check(REPO, tag, four(tag) if names is None else names, catalog, **kw)
 
 
@@ -158,7 +159,7 @@ class IconTest(unittest.TestCase):
         self.assertTrue(all('RT_GROUP_ICON' in e for e in errors))
 
     def test_readme_without_icon_fails(self):
-        errors, _ = run(readme='# Demo\n\n## Play it\n\n<img src="docs/icon.png">\n\n## License\n')
+        errors, _ = run(readme='# Demo\n\n## Play it\n\n<img src="docs/icon.png">\n\n## License\n\nAGPL-3.0\n')
         self.assertEqual(len(errors), 1)
         self.assertIn('does not show docs/icon.png', errors[0])
 
@@ -206,11 +207,39 @@ class LicenseTest(unittest.TestCase):
         self.assertEqual(errors, ['LICENSE not checked'])
 
     def test_readme_license_line(self):
-        for text in ('## License\n', '## Licence\n', 'License: PolyForm Noncommercial 1.0.0\n', '**License**: x\n'):
+        for text in ('## License\n\nAGPL-3.0\n', '## Licence\n\nGNU Affero General Public License v3\n',
+                     'License: AGPLv3\n', '**License**: AGPL-3.0 (third-party code keeps its own notice)\n'):
             self.assertEqual(run(readme=README.split('## License')[0] + text)[0], [], text)
         errors, _ = run(readme=README.split('## License')[0] + '## Legal\n\nSee the licensing terms.\n')
         self.assertEqual(len(errors), 1)
         self.assertIn('no License line', errors[0])
+
+    def test_license_of_text(self):
+        for text, spdx in (('GNU AFFERO GENERAL PUBLIC LICENSE\n Version 3, 19 November 2007', 'AGPL-3.0'),
+                           ('GNU GENERAL PUBLIC LICENSE\n Version 3, 29 June 2007\n ... version 3 of the GNU Affero '
+                            'General Public License into', 'GPL-3.0'),
+                           ('GNU GENERAL PUBLIC LICENSE\n Version 2, June 1991', 'GPL-2.0'),
+                           ('Redistribution ... 3. Neither the name of the copyright holder', 'BSD-3-Clause'),
+                           ('Permission is hereby granted, free of charge, to any person', 'MIT'),
+                           ('All rights reserved.', None)):
+            self.assertEqual(rc.license_of(text), spdx, spdx)
+
+    def test_readme_names_the_files_license(self):
+        cases = (('AGPL-3.0', 'AGPL-3.0', True), ('AGPL-3.0', 'GPL-3.0', False), ('GPL-3.0', 'AGPL-3.0', False),
+                 ('GPL-2.0', 'GPL v2', True), ('GPL-2.0', 'GNU General Public License version 2', True),
+                 ('GPL-3.0', 'GPLv3', True), ('BSD-3-Clause', 'BSD 3-Clause', True), ('GPL-2.0', 'GPL-3.0', False))
+        for spdx, line, ok in cases:
+            readme = README.split('## License')[0] + f'## License\n\n{line}\n'
+            errors, _ = run(readme=readme, license_id=spdx)
+            self.assertEqual(errors == [], ok, (spdx, line, errors))
+            if not ok:
+                self.assertIn(f'does not name {spdx}', errors[0])
+
+    def test_unrecognised_license_fails_new_notes_legacy(self):
+        errors, _ = run(license_id=None)
+        self.assertEqual(errors, ["the LICENSE file's license is not recognised: the README License line is not checked"])
+        errors, notes = run(tag=LEGACY, binaries=None, license_id=None)
+        self.assertEqual(errors, [])
 
     def test_legacy_readme_license_is_a_note(self):
         errors, notes = run(tag=LEGACY, binaries=None, readme=README.split('## License')[0])

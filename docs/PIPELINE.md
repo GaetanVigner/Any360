@@ -130,6 +130,6 @@ Xenon extension when installed (the recompiled C++ of those instructions is in t
 
 Every port shows the game's icon (the XEX title image the `metadata` step reads) in the same three places: the
 Windows exes (an embedded multi-size `.ico` in the game exe and in the standalone's micro-launcher), the window (set
-by Any360) and the top of the game README. Every port repository has a `LICENSE` from its creation, PolyForm
-Noncommercial 1.0.0 unless upstream code it contains forbids that (GPL), and a License line in its README. Releases
+by Any360) and the top of the game README. Every port repository has a `LICENSE` from its creation, the standard
+AGPL-3.0 (third-party code keeps its own notice), and a License line in its README naming it. Releases
 follow [RELEASE.md](RELEASE.md): tag, the 4 packages, the catalog entry, the checks and `tools/release_check.py`.

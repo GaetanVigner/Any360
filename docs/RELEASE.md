@@ -36,9 +36,10 @@ in three places, the same way in every title:
 
 ## License
 
-Every port repository has a `LICENSE` from its creation: PolyForm Noncommercial 1.0.0 (free to use and modify, no
-commercial use), unless upstream code it contains forbids that (GPL code, for one); its README has a License line
-(`## License`, from `titles/<id>/readme.json` `"license"`).
+Every port repository has a `LICENSE` from its creation: the standard AGPL-3.0. A repository that already has
+another licence keeps it (CrackdownRewrite GPL-2.0, TheSimpsonsGameRewrite GPL-3.0, Any360 BSD-3-Clause).
+Third-party code keeps its own notice. The README has a License line (`## License`, from `titles/<id>/readme.json`
+`"license"`) naming the `LICENSE` file's licence.
 
 ## Catalog
 
@@ -66,8 +67,8 @@ It downloads the raw and Windows zips into `--work` and refuses the release unle
 the 4 assets and nothing else are there; the Windows game exe shows the tag's Any360 version (`X.Y.N\0<commit>` from
 `version.cpp`, and the Linux binaries the same version and commit; `--any360 X.Y.N` when the binaries do not tell
 it; a readable stamp wins over a different `--any360`); the game exe (the catalog's Windows executable) has its
-icon in both Windows zips and the standalone's micro-launcher exe too; the README shows the icon and has a License
-line; the repository has a `LICENSE` at the tag (a legacy
-tag: on the default branch); the release is Latest; the title is
-in the catalog with the fields above and patterns that pick the raw zips. A legacy date tag is refused only on the
+icon in both Windows zips and the standalone's micro-launcher exe too; the README shows the icon; the repository
+has a `LICENSE` at the tag (a legacy tag: on the default branch) and the README a License line naming its licence
+(read from its text, else GitHub's license API); the release is Latest; the title is in the catalog
+with the fields above and patterns that pick the raw zips. A legacy date tag is refused only on the
 packages, Latest, the catalog entry and `LICENSE`; the rest is reported. The release is done once it prints `PASS`.
