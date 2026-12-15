@@ -32,11 +32,13 @@ std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std
 // allow_game_relative_writes), saves and profile settings where the runtime keeps them (user_data_root), plus
 // `title_mounts` (devices the title registers on the runtime's file system itself). False when the binding is off or
 // could not start (logged).
-// Sets the title's window title (the runtime's display window) to any360::sys::WindowTitle of it, "<game> | Any360
-// <version> (<commit>)" without the runtime's build stamp, on its UI thread, and on Linux SDL's application name
-// (audio mixers) to the game's name; nothing when the runtime has no window (tools, tests). StartSystemFromSettings
-// and the graphics binding call it. A title that sets its own window title later builds it with
-// any360::sys::WindowTitle.
+// Sets the title's window title (the runtime's display window) to any360::sys::WindowTitle of it and the title's
+// display name, "<game> | Any360 <version> (<commit>)" without the runtime's build stamp, on its UI thread, and on
+// Linux SDL's application name (audio mixers) to the game's name; nothing when the runtime has no window (tools,
+// tests). <game> is the display name the executable's SPA carries (any360::sys::XexTitleName, "Test Drive
+// Unlimited") in place of the name the runtime gave the window (the port's app id), or the app id when the executable
+// has none. StartSystemFromSettings and the graphics binding call it. A title that sets its own window title builds
+// it with any360::sys::WindowTitle and keeps its name.
 void ShowVersionInWindowTitle();
 
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,

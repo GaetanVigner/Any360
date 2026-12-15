@@ -26,4 +26,14 @@ std::string WindowGameName(std::string_view title);
 // "Any360 <VersionText()>" when nothing of the game's title is left.
 std::string WindowTitle(std::string_view title);
 
+// A title's display name as a window shows it: without trademark signs (U+2122, U+00AE, U+00A9), spaces collapsed to
+// one and trimmed. "The Simpsons™ Game" -> "The Simpsons Game".
+std::string WindowDisplayName(std::string_view name);
+// The window title Any360 shows for a title whose display name is `display_name` (its executable's, title_name.h):
+// WindowTitle(title) with WindowDisplayName(display_name) as the game's part when the window still has the name the
+// runtime gave it (its game part carries the runtime's build stamp or a word naming the runtime: the runtime names a
+// window after the port's app id, "tdu") or no game part at all. A title that named its window itself keeps its name,
+// and an empty display name changes nothing. Applying it to its own result gives the same title.
+std::string WindowTitle(std::string_view title, std::string_view display_name);
+
 }  // namespace any360::sys

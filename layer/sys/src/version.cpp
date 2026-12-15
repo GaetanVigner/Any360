@@ -110,4 +110,50 @@ std::string WindowTitle(std::string_view title) {
   return clean + std::string(" | Any360 ") + VersionText();
 }
 
+std::string WindowDisplayName(std::string_view name) {
+  static constexpr std::string_view kSigns[] = {"\xE2\x84\xA2", "\xC2\xAE", "\xC2\xA9"};  // TM, (R), (C)
+  std::string kept;
+  for (size_t i = 0; i < name.size();) {
+    bool sign = false;
+    for (std::string_view s : kSigns) {
+      if (name.substr(i, s.size()) == s) {
+        i += s.size();
+        sign = true;
+        break;
+      }
+    }
+    if (!sign) kept += name[i++];
+  }
+  std::string words;
+  for (size_t at = 0; at < kept.size();) {
+    while (at < kept.size() && IsSpace(kept[at])) ++at;
+    size_t end = at;
+    while (end < kept.size() && !IsSpace(kept[end])) ++end;
+    if (end > at) {
+      if (!words.empty()) words += ' ';
+      words.append(kept, at, end - at);
+    }
+    at = end;
+  }
+  return words;
+}
+
+std::string WindowTitle(std::string_view title, std::string_view display_name) {
+  const std::string name = WindowDisplayName(display_name);
+  if (name.empty()) return WindowTitle(title);
+  const std::string clean = WindowTitleWithoutRuntime(title);
+  // The game's part as the window has it, before any Any360 tag: the runtime's own name carries its build stamp.
+  std::string_view untagged = title.substr(0, title.find(" | Any360 "));
+  const std::string_view game = untagged.substr(0, untagged.find(kSeparator));
+  if (!clean.empty() && !NamesRuntime(game)) return WindowTitle(title);
+  // The parts after the game's (a resolution, a frame rate) stay. A game part that was the stamp alone left nothing in
+  // `clean`: every part of it is one of those.
+  std::string rest = clean;
+  if (!PartWithoutRuntime(Trim(game)).empty()) {
+    const size_t cut = clean.find(kSeparator);
+    rest = cut == std::string::npos ? std::string() : clean.substr(cut + kSeparator.size());
+  }
+  return WindowTitle(rest.empty() ? name : name + std::string(kSeparator) + rest);
+}
+
 }  // namespace any360::sys

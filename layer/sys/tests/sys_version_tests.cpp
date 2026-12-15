@@ -1,8 +1,16 @@
 // Any360's version as a build reports it (include/any360/sys/version.h): MAJOR.MINOR.N, a commit, the text form.
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <initializer_list>
+#include <iterator>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "any360/sys/title_name.h"
 #include "any360/sys/version.h"
 
 namespace {
@@ -33,9 +41,54 @@ bool IsVersion(const std::string& text) {
   return dots == 2 && digit;
 }
 
+void Put16(std::vector<uint8_t>& out, uint16_t v) { out.insert(out.end(), {uint8_t(v >> 8), uint8_t(v)}); }
+void Put32(std::vector<uint8_t>& out, uint32_t v) {
+  out.insert(out.end(), {uint8_t(v >> 24), uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v)});
+}
+void Put64(std::vector<uint8_t>& out, uint64_t v) { Put32(out, uint32_t(v >> 32)), Put32(out, uint32_t(v)); }
+
+std::vector<uint8_t> Xstc(uint32_t language) {
+  std::vector<uint8_t> out{'X', 'S', 'T', 'C'};
+  Put32(out, 1), Put32(out, 4), Put32(out, language);
+  return out;
+}
+
+std::vector<uint8_t> Xstr(std::initializer_list<std::pair<uint16_t, std::string>> strings) {
+  std::vector<uint8_t> body;
+  Put16(body, uint16_t(strings.size()));
+  for (const auto& [id, text] : strings) {
+    Put16(body, id), Put16(body, uint16_t(text.size()));
+    body.insert(body.end(), text.begin(), text.end());
+  }
+  std::vector<uint8_t> out{'X', 'S', 'T', 'R'};
+  Put32(out, 1), Put32(out, uint32_t(body.size()));
+  out.insert(out.end(), body.begin(), body.end());
+  return out;
+}
+
+struct XdbfEntry {
+  uint16_t section;
+  uint64_t id;
+  std::vector<uint8_t> data;
+};
+
+// An XDBF database as tools/test_title_metadata.py builds one: header, entries, one free slot, then the data.
+std::vector<uint8_t> Xdbf(std::initializer_list<XdbfEntry> entries) {
+  std::vector<uint8_t> out{'X', 'D', 'B', 'F'}, data;
+  Put32(out, 0x10000), Put32(out, uint32_t(entries.size())), Put32(out, uint32_t(entries.size())), Put32(out, 1),
+      Put32(out, 1);
+  for (const XdbfEntry& entry : entries) {
+    Put16(out, entry.section), Put64(out, entry.id), Put32(out, uint32_t(data.size())), Put32(out, uint32_t(entry.data.size()));
+    data.insert(data.end(), entry.data.begin(), entry.data.end());
+  }
+  Put32(out, uint32_t(data.size())), Put32(out, 0);
+  out.insert(out.end(), data.begin(), data.end());
+  return out;
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
   using namespace any360::sys;
   const std::string version = Version();
   Check(IsVersion(version), "Version() is MAJOR.MINOR.N");
@@ -82,6 +135,98 @@ int main() {
   Check(WindowGameName("Crackdown | 1280x720 | Any360 0.0.1 (0000000)") == "Crackdown", "WindowGameName");
   Check(WindowGameName("Simpsons [rexglue-v0.8.0-Release]") == "Simpsons", "WindowGameName drops the stamp");
   Check(WindowGameName("") == "", "WindowGameName of an empty title");
+
+  // The display name: it takes the place of the name the runtime gave the window (the app id and its build stamp).
+  Check(WindowDisplayName("The Simpsons\xE2\x84\xA2 Game") == "The Simpsons Game", "WindowDisplayName drops TM");
+  Check(WindowDisplayName(" Mirror's Edge\xE2\x84\xA2 ") == "Mirror's Edge", "WindowDisplayName trims");
+  Check(WindowDisplayName("A\xC2\xAE  B\xC2\xA9") == "A B", "WindowDisplayName drops (R), (C), collapses spaces");
+  Check(WindowDisplayName("D\xC3\xA9mo") == "D\xC3\xA9mo", "WindowDisplayName keeps other UTF-8");
+  Check(WindowTitle("tdu [rexglue-v0.8.0-Release]", "Test Drive Unlimited") == "Test Drive Unlimited" + tag,
+        "WindowTitle(title, name): the display name replaces the runtime's name");
+  Check(WindowTitle("simpsons [rexglue-v0.8.0-Release]", "The Simpsons\xE2\x84\xA2 Game") == "The Simpsons Game" + tag,
+        "WindowTitle(title, name) shows the display name without its trademark sign");
+  Check(WindowTitle("tdu [rexglue-v0.8.0-Release] | 1280x720", "Test Drive Unlimited") ==
+            "Test Drive Unlimited | 1280x720" + tag,
+        "WindowTitle(title, name) keeps the parts after the game's");
+  Check(WindowTitle("[rexglue-v0.8.0-Release] | 1280x720", "Test Drive Unlimited") ==
+            "Test Drive Unlimited | 1280x720" + tag,
+        "WindowTitle(title, name) of a bare stamp and a resolution");
+  Check(WindowTitle("tdu [rexglue-v0.8.0-Release]", "") == "tdu" + tag,
+        "WindowTitle(title, name): an empty display name leaves the app id");
+  Check(WindowTitle("tdu [rexglue-v0.8.0-Release]", " \xE2\x84\xA2 ") == "tdu" + tag,
+        "WindowTitle(title, name): a name of signs and spaces is empty");
+  Check(WindowTitle("", "Test Drive Unlimited") == "Test Drive Unlimited" + tag,
+        "WindowTitle(title, name) of an empty title");
+  Check(WindowTitle("Any360 0.0.1 (0000000)", "Test Drive Unlimited") == "Test Drive Unlimited" + tag,
+        "WindowTitle(title, name) of a bare tag");
+  Check(WindowTitle("Crackdown Recompiled | 1280x720", "Crackdown") == "Crackdown Recompiled | 1280x720" + tag,
+        "WindowTitle(title, name): a title that named its window keeps its name");
+  Check(WindowTitle("Crackdown Recompiled | 1280x720" + tag, "Crackdown") == "Crackdown Recompiled | 1280x720" + tag,
+        "WindowTitle(title, name) keeps a tagged title's own name");
+  {
+    const std::string once = WindowTitle("tdu [rexglue-v0.8.0-Release] | 1280x720", "Test Drive Unlimited");
+    Check(WindowTitle(once, "Test Drive Unlimited") == once, "WindowTitle(title, name) is stable when applied twice");
+    Check(WindowTitle(once) == once, "WindowTitle keeps a display-named title");
+    Check(WindowTitle("tdu [rexglue-v0.8.0-Release] | Any360 0.0.1 (0000000)", "Test Drive Unlimited") ==
+              "Test Drive Unlimited" + tag,
+          "WindowTitle(title, name) replaces another build's tag");
+    std::string lower = WindowTitle("x [REXGLUE-v1] | ReXGlue", "Game");
+    for (char& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    Check(lower == "game" + std::string(" | any360 ") + [&] {
+            std::string t = VersionText();
+            for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            return t;
+          }(),
+          "WindowTitle(title, name) names no runtime");
+  }
+
+  // The display name from the executable's SPA (XDBF): string 0x8000 in the XSTC default language.
+  {
+    const std::vector<uint8_t> spa = Xdbf({
+        {1, 0x58535443, Xstc(4)},
+        {3, 1, Xstr({{0x8000, "Demo\xE2\x84\xA2"}, {10, "First"}})},
+        {3, 4, Xstr({{10, "Premier"}, {0x8000, "D\xC3\xA9mo"}})},
+    });
+    Check(XdbfTitleName(spa.data(), spa.size()) == "D\xC3\xA9mo", "XdbfTitleName reads the default language's title");
+    const std::vector<uint8_t> english = Xdbf({{3, 1, Xstr({{10, "First"}, {0x8000, "Demo"}})}});
+    Check(XdbfTitleName(english.data(), english.size()) == "Demo", "XdbfTitleName: English without XSTC");
+    const std::vector<uint8_t> none = Xdbf({{3, 1, Xstr({{10, "First"}})}});
+    Check(XdbfTitleName(none.data(), none.size()).empty(), "XdbfTitleName: no title string");
+    Check(XdbfTitleName(spa.data(), 20).empty(), "XdbfTitleName: shorter than a header");
+    Check(XdbfTitleName(spa.data(), spa.size() - 3).empty(), "XdbfTitleName: a table cut short");
+    std::vector<uint8_t> bad = spa;
+    bad[0] = 'Y';
+    Check(XdbfTitleName(bad.data(), bad.size()).empty(), "XdbfTitleName: not XDBF");
+    Check(XdbfTitleName(nullptr, 0).empty(), "XdbfTitleName of nothing");
+
+    // An XEX2 header in guest memory with a resource list: one other resource, then the SPA under the title id.
+    std::vector<uint8_t> memory(0x4000);
+    const Guest g{memory.data()};
+    const uint32_t header = 0x100, info = 0x400, spa_at = 0x1000;
+    g.Store32(header + 0x14, 2);
+    g.Store32(header + 0x18, 0x00010001), g.Store32(header + 0x1C, 0);
+    g.Store32(header + 0x20, 0x000002FF), g.Store32(header + 0x24, info - header);
+    g.Store32(info, 4 + 2 * 16);
+    std::memcpy(g.host(info + 4), "media\0\0\0", 8);
+    g.Store32(info + 12, 0x2000), g.Store32(info + 16, 4);
+    std::memcpy(g.host(info + 20), "4d5307dc", 8);
+    g.Store32(info + 28, spa_at), g.Store32(info + 32, uint32_t(spa.size()));
+    std::memcpy(g.host(spa_at), spa.data(), spa.size());
+    Check(XexTitleName(g, header, 0x4D5307DC) == "D\xC3\xA9mo", "XexTitleName finds the SPA under the title id");
+    Check(XexTitleName(g, header, 0x12345678).empty(), "XexTitleName: no resource for another title id");
+    Check(XexTitleName(g, 0, 0x4D5307DC).empty(), "XexTitleName: no header");
+    g.Store32(header + 0x20, 0x00020104);
+    Check(XexTitleName(g, header, 0x4D5307DC).empty(), "XexTitleName: no resource list");
+  }
+
+  // sys_version_tests <spa file>...: the display name each SPA (tools/title_metadata.py's spa()) gives a window.
+  for (int i = 1; i < argc; ++i) {
+    std::ifstream file(argv[i], std::ios::binary);
+    const std::vector<uint8_t> blob((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    const std::string name = XdbfTitleName(blob.data(), blob.size());
+    std::printf("%s: \"%s\" -> \"%s\"\n", argv[i], name.c_str(), WindowDisplayName(name).c_str());
+    Check(!WindowDisplayName(name).empty(), "the SPA file has a display name");
+  }
   std::printf("sys_version_tests: Any360 %s, %s\n", VersionText().c_str(), failures ? "FAILED" : "passed");
   return failures ? 1 : 0;
 }

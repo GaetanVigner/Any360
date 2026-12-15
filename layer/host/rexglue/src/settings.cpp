@@ -22,7 +22,13 @@
 #include "any360/sys/xam.h"
 
 #include <rex/runtime.h>
+#include <rex/system/kernel_state.h>
+#include <rex/system/user_module.h>
+#include <rex/system/xmemory.h>
 #include <rex/ui/window.h>
+#include <mutex>
+#include "any360/sys/guest.h"
+#include "any360/sys/title_name.h"
 #ifndef _WIN32
 #include <SDL3/SDL_hints.h>
 #endif
@@ -195,15 +201,34 @@ std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std
   return unique;
 }
 
+// The title's display name from its executable's SPA (any360/sys/title_name.h), read once the runtime has loaded it;
+// empty when it has none (the window then keeps the runtime's name for it).
+static std::string TitleDisplayName(rex::Runtime* runtime) {
+  static std::once_flag once;
+  static std::string name;
+  rex::system::KernelState* const kernel = runtime->kernel_state();
+  if (!kernel || !kernel->memory()) return {};
+  auto module = kernel->GetExecutableModule();
+  if (!module) return {};
+  std::call_once(once, [&] {
+    const any360::sys::Guest g{kernel->memory()->virtual_membase()};
+    name = any360::sys::WindowDisplayName(any360::sys::XexTitleName(g, module->guest_xex_header(), module->title_id()));
+    REXLOG_INFO("Any360: the title's display name: \"{}\"{}", name, name.empty() ? " (none in its executable)" : "");
+  });
+  return name;
+}
+
 void ShowVersionInWindowTitle() {
   rex::Runtime* const runtime = rex::Runtime::instance();
   rex::ui::Window* const window = runtime ? runtime->display_window() : nullptr;
   if (!window) return;
+  const std::string display_name = TitleDisplayName(runtime);
 #ifndef _WIN32
-  const std::string game = any360::sys::WindowGameName(window->GetTitle());
+  const std::string game = any360::sys::WindowGameName(any360::sys::WindowTitle(window->GetTitle(), display_name));
   SDL_SetHint(SDL_HINT_APP_NAME, game.empty() ? "Any360" : game.c_str());
 #endif
-  window->app_context().CallInUIThread([window] { window->SetTitle(any360::sys::WindowTitle(window->GetTitle())); });
+  window->app_context().CallInUIThread(
+      [window, display_name] { window->SetTitle(any360::sys::WindowTitle(window->GetTitle(), display_name)); });
 }
 
 // SIGTERM and SIGINT close the title's window, as its close button does (the runtime then stops the title, under its
