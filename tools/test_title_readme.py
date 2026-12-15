@@ -71,6 +71,95 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn('img.shields.io/badge/Any360', text)
 
 
+def fresh(cfg=CFG):
+    return tr.sections('game', cfg, PROGRESS, BENCH)
+
+
+class KeepEditsTest(unittest.TestCase):
+    """Regenerating a README keeps every line outside the managed sections and the progress block."""
+
+    def readme_with_edits(self):
+        lines = tr.merge(None, fresh())
+        lines.insert(0, 'A line of my own above everything.')
+        at = lines.index(tr.PROGRESS_BEGIN)
+        lines[at + 1:at + 1] = ['Progress filled by title_progress.', '| a | b |']
+        lines.insert(lines.index('<!-- title_readme:badges end -->') + 1, '[![Mine](https://example.com/b.svg)](x)')
+        lines.append('My footer.')
+        return lines
+
+    def test_edits_kept_and_idempotent(self):
+        before = self.readme_with_edits()
+        cfg = dict(CFG, pitch='A new pitch.')
+        once = tr.merge(before, fresh(cfg))
+        twice = tr.merge(once, fresh(cfg))
+        self.assertEqual(once, twice)
+        for line in ('A line of my own above everything.', '[![Mine](https://example.com/b.svg)](x)', 'My footer.'):
+            self.assertIn(line, once)
+        self.assertEqual(once[0], 'A line of my own above everything.')
+        self.assertEqual(once[-1], 'My footer.')
+        self.assertTrue(any('A new pitch.' in line for line in once))
+        self.assertFalse(any('Its own pitch.' in line for line in once))
+
+    def test_progress_block_not_emptied(self):
+        once = tr.merge(self.readme_with_edits(), fresh())
+        self.assertEqual(tr.progress_block(once), ['Progress filled by title_progress.', '| a | b |'])
+        legacy = [line for line in self.readme_with_edits() if not tr.BEGIN.fullmatch(line)
+                  and not line.startswith('<!-- title_readme:')]  # a README from before the markers
+        legacy = [line for line in legacy if 'my own' not in line and 'Mine' not in line and 'footer' not in line]
+        out = tr.merge(legacy, fresh())
+        self.assertEqual(tr.progress_block(out), ['Progress filled by title_progress.', '| a | b |'])
+
+    def test_hand_edit_inside_a_section_refused(self):
+        lines = tr.merge(None, fresh())
+        at = lines.index('<!-- title_readme:badges end -->')
+        lines[at - 2] += ' [![Mine](https://example.com/b.svg)](x)'
+        with self.assertRaises(tr.Refused) as caught:
+            tr.merge(lines, fresh())
+        self.assertIn('[badges]', str(caught.exception))
+        self.assertNotIn('Mine', '\n'.join(tr.merge(lines, fresh(), force=True)))
+
+    def test_legacy_readme_line_not_dropped_silently(self):
+        legacy = [line for line in tr.merge(None, fresh()) if not line.startswith('<!-- title_readme:')]
+        legacy.insert(3, 'Listed somewhere.')
+        with self.assertRaises(tr.Refused) as caught:
+            tr.merge(legacy, fresh())
+        self.assertIn('Listed somewhere.', str(caught.exception))
+        out = tr.merge(legacy, fresh(), adopt=True)
+        self.assertNotIn('Listed somewhere.', out)
+        self.assertEqual(tr.merge(out, fresh()), out)  # markers in from then on
+
+    def test_new_section_inserted_in_order(self):
+        lines = tr.merge(None, fresh())
+        a, b = lines.index('<!-- title_readme:fork end -->'), lines.index([l for l in lines if 'title_readme:fork begin' in l][0])
+        del lines[b:a + 1]
+        out = tr.merge(lines, fresh())
+        self.assertEqual(out, tr.merge(None, fresh()))
+
+    def test_playported_and_platforms(self):
+        cfg = dict(CFG, playported='https://playported.com/ports/1-game/', platforms=['Windows', 'Linux'])
+        text = '\n'.join(tr.render('game', cfg, PROGRESS, BENCH))
+        self.assertIn('[![Listed on PlayPorted](https://playported.com/badge.svg)](https://playported.com/ports/1-game/)',
+                      text)
+        self.assertIn(tr.badge('platform', 'Windows | Linux', 'lightgrey'), text)
+        text = '\n'.join(tr.render('game', CFG, PROGRESS, BENCH))
+        self.assertNotIn('PlayPorted', text)
+        self.assertIn(tr.badge('platform', 'Windows', 'lightgrey'), text)
+
+    def test_cli_keeps_crlf_and_edits(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'README.md'
+            run = [sys.executable, '-I', str(root / 'tools' / 'title_readme.py'), 'crackdown', '--out', str(out)]
+            subprocess.run(run, check=True, capture_output=True)
+            text = out.read_text(encoding='utf-8').replace('<!-- progress:end -->', 'kept\n<!-- progress:end -->')
+            out.write_bytes(('Mine.\n' + text).replace('\n', '\r\n').encode('utf-8'))
+            subprocess.run(run, check=True, capture_output=True)
+            raw = out.read_bytes().decode('utf-8')
+            self.assertTrue(raw.startswith('Mine.\r\n'))
+            self.assertIn('kept\r\n<!-- progress:end -->', raw)
+            self.assertNotIn('\n', raw.replace('\r\n', ''))
+
+
 class TitlesTest(unittest.TestCase):
     def test_every_title_renders(self):
         """Every title's own files render (no missing key), each listing itself."""
@@ -84,6 +173,7 @@ class TitlesTest(unittest.TestCase):
                                 '--out', str(out)], check=True, capture_output=True)
                 text = out.read_text(encoding='utf-8')
                 self.assertIn('(this repository)', text, folder.name)
+                self.assertFalse(any(ord(c) < 32 and c not in '\n' for c in text), folder.name)  # no stray JSON escape
                 release = json.loads((folder / 'readme.json').read_text(encoding='utf-8')).get('release')
                 if release:  # the badge is the release's Any360, whatever the bench's newest column says
                     version = tr.short_version(release['any360'])

@@ -36,12 +36,12 @@
   "`--any360_gpu=false` draws the game through ReXGlue's GPU instead of `any360::gfx`; `--any360_sys_groups=none` puts the Xbox system calls back on ReXGlue's kernel."
  ],
  "build": [
-  "Windows, Visual Studio 2022 with the C++ and Clang tools, an install of the ReXGlue SDK v0.10.0 (`-Sdk`, the folder with `bin\rexglue.exe`, `include\\` and `lib\\`), an [Any360](https://github.com/GaetanVigner/Any360) checkout (`-Any360`) and FFmpeg's headers for the XMA decoder (`-FFmpeg`).",
+  "Windows, Visual Studio 2022 with the C++ and Clang tools, an install of the ReXGlue SDK v0.10.0 (`-Sdk`, the folder with `bin\\rexglue.exe`, `include\\` and `lib\\`), an [Any360](https://github.com/GaetanVigner/Any360) checkout (`-Any360`) and FFmpeg's headers for the XMA decoder (`-FFmpeg`).",
   "",
   "1. Extract your disc into `game\\` (for example with [extract-xiso](https://github.com/XboxDev/extract-xiso)), or make `game\\` a junction to it, so that `game\\default.xex` exists.",
   "2. `powershell -File codegen.ps1 -Sdk <sdk>` generates the C++ into `generated\\default\\`.",
-  "3. `powershell -File build.ps1 -Sdk <sdk> -Any360 <any360> -FFmpeg <headers>` builds `out\build\\svr2009.exe` (set `CMAKE_BUILD_PARALLEL_LEVEL` to 3 or so with 32 GB of RAM: the recompiled units are large).",
-  "4. Run `out\build\\svr2009.exe`. It finds `game\\` next to itself or in the repository; logs are written to `out\build\\logs\\`."
+  "3. `powershell -File build.ps1 -Sdk <sdk> -Any360 <any360> -FFmpeg <headers>` builds `out\\build\\svr2009.exe` (set `CMAKE_BUILD_PARALLEL_LEVEL` to 3 or so with 32 GB of RAM: the recompiled units are large).",
+  "4. Run `out\\build\\svr2009.exe`. It finds `game\\` next to itself or in the repository; logs are written to `out\\build\\logs\\`."
  ],
  "credits": [
   "WWE SmackDown vs. Raw 2009 by Yuke's, published by THQ (2008).",
@@ -50,7 +50,9 @@
  "legal": [
   "An unofficial fan project, not affiliated with or endorsed by THQ, Yuke's or WWE. It is not a replacement for the game: you still need to own a copy, and nothing of the game is in this repository."
  ],
+ "playported": "https://playported.com/ports/3765-wwe-smackdown-vs-raw-2009/",
  "platforms": [
-  "Windows"
+  "Windows",
+  "Linux"
  ]
 }

@@ -5,6 +5,7 @@
  "release": {
   "any360": "0.1.808 (846d19f5)"
  },
+ "playported": "https://playported.com/ports/3803-the-simpsons-game/",
  "platforms": [
   "Windows",
   "Linux"
