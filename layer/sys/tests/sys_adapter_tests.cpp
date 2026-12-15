@@ -264,6 +264,15 @@ void ContentAdapters() {
   Console().language = saved_language;
   CHECK(Call("XamContentGetLocalizedString", {0, kOut, 64, 0, 0}) == 87);
 
+  // The language the player chose (--any360_language): every language call answers it; an id outside 1-17 is refused.
+  CHECK(Call("XGetLanguage", {}) == 1 && Call("XamGetLanguage", {}) == 1);
+  CHECK(SetConsoleLanguage(4) && Call("XGetLanguage", {}) == 4 && Call("XamGetLanguage", {}) == 4);
+  std::memset(g_base + kOut, 0, 8);
+  CHECK(Call("ExGetXConfigSetting", {3, 0x09, kOut, 4, 0}) == 0 && G().Load32(kOut) == 4);
+  CHECK(SetConsoleLanguage(13) && Call("XGetLanguage", {}) == 1 && Call("XamGetLanguage", {}) == 13);  // Swedish: not a base language
+  CHECK(!SetConsoleLanguage(0) && !SetConsoleLanguage(18) && Console().language == 13);
+  Console().language = saved_language;
+
   // XamContentResolveInternal: the package's device path, mounted on its folder (made when asked); through a root
   // name, the name (taken: ERROR_ALREADY_EXISTS, the path still given); the disc's path as Xenia gives it.
   ContentData(kData + 0x400, "rpkg");

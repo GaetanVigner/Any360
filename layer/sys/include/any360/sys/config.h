@@ -23,6 +23,16 @@ struct ConsoleSettings {
 };
 inline ConsoleSettings& Console() { return Instance<ConsoleSettings>::Get(); }
 
+// The console's language for the run, as the player chose it (an XC_LANGUAGE id: 1 English, 2 Japanese, 3 German,
+// 4 French, 5 Spanish, 6 Italian, 7 Korean, 8 Traditional Chinese, 9 Portuguese, 10 Simplified Chinese, 11 Polish,
+// 12 Russian, up to 17). False, and nothing changed, for any other id.
+constexpr uint32_t kMaxConsoleLanguage = 17;
+inline bool SetConsoleLanguage(uint32_t language) {
+  if (language < 1 || language > kMaxConsoleLanguage) return false;
+  Console().language = language;
+  return true;
+}
+
 // NTSTATUS: writes the setting into buffer (buffer_size bytes) and its size into required_size when given.
 uint32_t ExGetXConfigSetting(Guest g, uint32_t category, uint32_t setting, uint32_t buffer, uint32_t buffer_size,
                              uint32_t required_size);

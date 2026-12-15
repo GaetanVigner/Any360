@@ -11,7 +11,8 @@ namespace any360::sys {
 
 inline uint32_t XGetAVPack() { return 6; }         // VGA
 inline uint32_t XGetGameRegion() { return 0xFFFF; }  // every region
-inline uint32_t XGetLanguage() { return 1; }       // English
+// XGetLanguage: the base language (up to Russian, 12), as XTLGetLanguageV2: the console's language when it is one.
+uint32_t XGetLanguage();
 inline uint32_t XamGetSystemVersion() { return 0; }
 
 // Locales, as XAM's tables give them (the reference's): the console's country (ConsoleSettings) gives the locale, or

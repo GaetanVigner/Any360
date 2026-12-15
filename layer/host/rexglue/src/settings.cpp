@@ -12,6 +12,7 @@
 #include <iterator>
 #include <sstream>
 
+#include "any360/sys/config.h"
 #include "any360/sys/files.h"
 #include "any360/sys/net.h"
 #include "any360/sys/objects.h"
@@ -79,6 +80,10 @@ REXCVAR_DEFINE_INT32(any360_profile_seconds, 0, "GPU",
                      "profile.txt and profile.csv, function by function (any360/host/profiler.h); 0: off");
 REXCVAR_DEFINE_INT32(any360_profile_after, 60, "GPU",
                      "Any360: the seconds after the graphics start the profiler waits before it samples");
+REXCVAR_DEFINE_UINT32(any360_language, 0, "Kernel",
+                      "Any360: the console's language the title sees (XC_LANGUAGE: 1 English, 2 Japanese, 3 German, "
+                      "4 French, 5 Spanish, 6 Italian, 7 Korean, 8 Traditional Chinese, 9 Portuguese, 10 Simplified "
+                      "Chinese, 11 Polish, 12 Russian, up to 17); 0: English. The runtime's user_language follows it");
 REXCVAR_DEFINE_BOOL(any360_sys_trace, false, "Kernel",
                     "Any360: log the first call of each system call that goes to any360::sys, and to the runtime");
 REXCVAR_DEFINE_BOOL(any360_sys_trace_all, false, "Kernel",
@@ -369,6 +374,16 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
                   ProcessAffinity(), before, g_entry_affinity);
     } else {
       REXLOG_ERROR("Any360: the system refused processors mask 0x{:X}", mask);
+    }
+  }
+  // The player's language, the same on both sides: any360::sys's console settings and the runtime's calls not switched.
+  if (const uint32_t language = REXCVAR_GET(any360_language); language) {
+    if (any360::sys::SetConsoleLanguage(language) &&
+        rex::cvar::SetFlagByName("user_language", std::to_string(language))) {
+      REXLOG_INFO("Any360: the console's language is {}", language);
+    } else {
+      REXLOG_ERROR("Any360: any360_language={} is not a console language (1-{}): English", language,
+                   any360::sys::kMaxConsoleLanguage);
     }
   }
   const std::vector<std::string> groups = SystemGroupsNamed(REXCVAR_GET(any360_sys_groups), g_default_groups);

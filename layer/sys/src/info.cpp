@@ -337,6 +337,8 @@ uint32_t XTLGetLanguageV2() {
   return region == 0x101 ? 2 : 7;           // Japanese, Korean
 }
 
+uint32_t XGetLanguage() { return XTLGetLanguageV2(); }
+
 uint32_t XapipGetLocale(Guest g, uint32_t length, uint32_t buffer) {
   const char* language = Lookup(kOnlineLanguageStrings, Console().language, static_cast<const char*>(nullptr));
   const char* country = Lookup(kOnlineCountryStrings, Console().country, static_cast<const char*>(nullptr));
