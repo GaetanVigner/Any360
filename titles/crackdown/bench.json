@@ -1,0 +1,33 @@
+{
+ "_comment": "Crackdown's benchmark (tools/title_readme.py): one column per run, oldest first; earlier columns are never rewritten.",
+ "machine": "Ryzen 7 7800X3D (16 logical processors), RTX 5070 Ti, Windows 11",
+ "route": "title screen to Pacific City by a scripted input replay (--any360_input_script=12:start,16:a,...,50:a), 130 s a launch, 10 s periods: the first dropped as warm-up, the one with the lowest 1% low reported apart as the dip; gameplay only (the city), no menu in the counted periods",
+ "columns": [
+  {
+   "any360": "none",
+   "date": "2026-11-26",
+   "resolution": "1280x720 (1x)",
+   "launches": 6,
+   "fps": 269.1,
+   "median_fps": 273.2,
+   "p10": 254.7,
+   "p1": 215.3,
+   "memory_gb": 3.43,
+   "raw": "docs/perf/2026-11-26-any360-vs-rexglue/README.md",
+   "note": "ReXGlue only: the same build on ReXGlue's own kernel and Xenos GPU on D3D12, for comparison; memory grows through a run (2.4 to 3.4 GB). Minimized, uncapped."
+  },
+  {
+   "any360": "pre-0.1.568 (81b3a4b)",
+   "date": "2026-11-26",
+   "resolution": "1280x720 (1x)",
+   "launches": 6,
+   "fps": 293.8,
+   "median_fps": 303.9,
+   "p10": 242.0,
+   "p1": 195.7,
+   "memory_gb": 2.8,
+   "raw": "docs/perf/2026-11-26-any360-vs-rexglue/README.md",
+   "note": "any360::sys (8 groups) + any360::gfx Vulkan + XDK natives; memory flat. Minimized, uncapped."
+  }
+ ]
+}

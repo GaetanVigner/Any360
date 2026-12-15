@@ -3,9 +3,18 @@
  "readme": "F:/Crackdown/crackdown-any360-sys/README.md",
  "game": "Crackdown (Xbox 360, 2007)",
  "screens": [
-  {"src": "docs/city-any360.jpg", "alt": "Pacific City, drawn by Any360's Vulkan renderer"}
+  {
+   "src": "docs/city-any360.jpg",
+   "alt": "Crackdown Xbox 360 recompiled PC screenshot - Pacific City on Any360's Vulkan renderer",
+   "scene": "Pacific City"
+  },
+  {
+   "src": "docs/screenshots/agency-1440p.jpg",
+   "alt": "Crackdown Xbox 360 recompiled PC screenshot - the Agency at 2560x1440",
+   "scene": "the Agency at 1440p"
+  }
  ],
- "pitch": "It follows [saulob's PC port](https://github.com/saulob/crackdown-xbox360-recompiled) (currently v0.6.2: launcher, offline achievements, 4K and ultrawide, keyboard and mouse) and works on one goal: the game on its own code, with nothing of the console left under it, the Steam Deck as the first target and Windows running the same code.",
+ "pitch": "It follows [saulob's PC port](https://github.com/saulob/crackdown-xbox360-recompiled) (launcher, offline achievements, 4K and ultrawide, keyboard and mouse).",
  "own_copy": "Bring your own Crackdown disc.",
  "state": {
   "recompiled": "the whole game plays, as upstream's port does",
@@ -39,5 +48,9 @@
   "An unofficial fan project, not affiliated with or endorsed by Microsoft or Realtime Worlds; it contains none of their files, and Crackdown and its assets are not covered by this project's licence.",
   "",
   "Original code in this project is under the GNU General Public License v2.0 only ([LICENSE](LICENSE)). Third-party components keep their licences: [packaging/licenses/ReXGlue-LICENSE.txt](packaging/licenses/ReXGlue-LICENSE.txt), [packaging/licenses/THIRD-PARTY-LICENSES.txt](packaging/licenses/THIRD-PARTY-LICENSES.txt)."
+ ],
+ "platforms": [
+  "Windows",
+  "Linux"
  ]
 }
