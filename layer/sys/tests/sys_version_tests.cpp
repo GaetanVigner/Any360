@@ -200,8 +200,8 @@ int main(int argc, char** argv) {
           "WindowTitle keeps different words on both sides of the stamp");
     Check(WindowTitle("Game Game [rexglue-v0.10.0-Release]") == "Game Game" + tag,
           "WindowTitle keeps a name that repeats a word itself");
-    // Any360 retitled the window before the display name was known (ShowVersionInWindowTitle(window)): the app id the
-    // runtime gave it still takes the display name, once.
+    // Any360 retitled the window before the display name was known (the window title watch, window_titles.h): the app
+    // id the runtime gave it still takes the display name, once.
     const std::string early = WindowTitle("mirrorsedge [rexglue-v0.10.0-Release]");
     Check(WindowTitle(early, "Mirror's Edge") == early, "WindowTitle(title, name) keeps a name it cannot tell the runtime's");
     const std::string named = WindowTitle(early, "Mirror's Edge", "mirrorsedge [rexglue-v0.10.0-Release]");

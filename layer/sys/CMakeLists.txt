@@ -23,7 +23,7 @@ endfunction()
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
-            src/title_name.cpp)
+            src/title_name.cpp src/window_titles.cpp)
 target_include_directories(any360_sys PUBLIC include)
 # Any360's version (VERSION + commits, tools/any360_version.py) in any360/sys/version_generated.h, refreshed at
 # every build: any360::sys::Version() (include/any360/sys/version.h).
@@ -37,6 +37,7 @@ target_include_directories(any360_sys PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/genera
 if(WIN32)
   target_link_libraries(any360_sys PUBLIC ws2_32)  # the host's sockets (src/host_sockets.cpp)
   target_link_libraries(any360_sys PUBLIC bcrypt)  # the host's hashes, CNG (src/crypt_host.cpp)
+  target_link_libraries(any360_sys PUBLIC user32)  # the window title watch's thread hook (src/window_titles.cpp)
 endif()
 # std::thread and the condition variables (the scheduler, objects): libpthread on older glibc (Ubuntu 20.04's 2.31).
 find_package(Threads REQUIRED)
@@ -60,6 +61,11 @@ add_executable(sys_version_tests tests/sys_version_tests.cpp)
 target_link_libraries(sys_version_tests PRIVATE any360_sys)
 target_compile_options(sys_version_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_version_tests COMMAND sys_version_tests)
+# The first title a window shows names no runtime (include/any360/sys/window_titles.h): real windows on Windows.
+add_executable(sys_window_titles_tests tests/sys_window_titles_tests.cpp)
+target_link_libraries(sys_window_titles_tests PRIVATE any360_sys)
+target_compile_options(sys_window_titles_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_window_titles_tests COMMAND sys_window_titles_tests)
 # The compact indirect-call table's entry format (include/any360/sys/dispatch_table.h).
 add_executable(sys_dispatch_table_tests tests/sys_dispatch_table_tests.cpp)
 target_include_directories(sys_dispatch_table_tests PRIVATE include)

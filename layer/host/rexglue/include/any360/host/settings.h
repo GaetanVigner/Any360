@@ -16,10 +16,6 @@
 
 #include "system.h"
 
-namespace rex::ui {
-class Window;
-}  // namespace rex::ui
-
 namespace any360::host::rexglue {
 
 // The groups switched when any360_sys_groups is left empty (same syntax: `all`, a list), for a title whose port runs on
@@ -43,13 +39,11 @@ std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std
 // Unlimited") in place of the name the runtime gave the window (the port's app id), or the app id when the executable
 // has none. StartSystemFromSettings and the graphics binding call it. A title that sets its own window title builds
 // it with any360::sys::WindowTitle and keeps its name.
+// Before it, from the window's first title on, the window shows "<app id> | Any360 <version> (<commit>)": the binding
+// watches the process's windows from its start (static initialisation, any360::sys::WatchWindowTitles on Windows, SDL's
+// and GTK's windows elsewhere) and replaces a title naming the runtime before the window shows it. No title calls
+// anything for it; this call ends the watch's Windows hook once the final title is set.
 void ShowVersionInWindowTitle();
-// The same for `window` (the title's ReXApp::window()) as soon as the runtime made it, before it has a runtime or the
-// title's executable: the runtime titles its window "<app id> [rexglue-v<version>-<config>]" when it opens it, seconds
-// before OnPostSetup. Call it on the UI thread from the title's OnFinalizePaths (the first hook with the window open):
-// the window shows "<app id> | Any360 <version> (<commit>)" at once, and ShowVersionInWindowTitle() later puts the
-// display name in place of the app id. Nothing when `window` is null.
-void ShowVersionInWindowTitle(rex::ui::Window* window);
 
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
                              const std::vector<SystemMount>& title_mounts = {});

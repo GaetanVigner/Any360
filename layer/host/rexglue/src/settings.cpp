@@ -29,8 +29,12 @@
 #include <mutex>
 #include "any360/sys/guest.h"
 #include "any360/sys/title_name.h"
+#include "any360/sys/window_titles.h"
 #ifndef _WIN32
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_video.h>
+#include <dlfcn.h>
 #endif
 
 namespace {
@@ -218,9 +222,8 @@ static std::string TitleDisplayName(rex::Runtime* runtime) {
   return name;
 }
 
-// The name the runtime gave the title's window (its app id) when Any360 dropped the runtime's build stamp before the
-// display name could be read (ShowVersionInWindowTitle(window)): ShowVersionInWindowTitle() still puts the display name
-// in its place.
+// The name the runtime gave the title's window (its app id), as the window title watch saw it when it replaced the
+// runtime's title: ShowVersionInWindowTitle() puts the display name in its place.
 static std::mutex runtime_window_name_lock;
 static std::string runtime_window_name;
 
@@ -229,23 +232,94 @@ static std::string RuntimeWindowName() {
   return runtime_window_name;
 }
 
-void ShowVersionInWindowTitle(rex::ui::Window* window) {
-  if (!window) return;
-  const std::string title = window->GetTitle();
-  const std::string game = any360::sys::WindowGameName(title);
-  {
-    std::lock_guard<std::mutex> lock(runtime_window_name_lock);
-    // Only the runtime's own title (its build stamp or a word naming it) names the runtime's window: a title that
-    // named its window itself keeps its name.
-    if (runtime_window_name.empty() && any360::sys::WindowTitleWithoutRuntime(title) != title) {
-      runtime_window_name = game;
-    }
-  }
-#ifndef _WIN32
-  SDL_SetHint(SDL_HINT_APP_NAME, game.empty() ? "Any360" : game.c_str());
-#endif
-  window->SetTitle(any360::sys::WindowTitle(title));
+static void RememberRuntimeWindowName(const std::string& runtime_title) {
+  std::lock_guard<std::mutex> lock(runtime_window_name_lock);
+  if (runtime_window_name.empty()) runtime_window_name = any360::sys::WindowGameName(runtime_title);
 }
+
+#ifndef _WIN32
+// SDL's windows: SDL_CreateWindow sets the first title on the window while it is hidden, and the window events SDL
+// sends from there on (its first pixel size, inside SDL_CreateWindow, before SDL_ShowWindow) reach an event watch at
+// once, on the UI thread.
+static bool SDLCALL RetitleSdlWindow(void*, SDL_Event* event) {
+  if (event->type < SDL_EVENT_WINDOW_FIRST || event->type > SDL_EVENT_WINDOW_LAST) return true;
+  SDL_Window* const window = SDL_GetWindowFromID(event->window.windowID);
+  const char* const title = window ? SDL_GetWindowTitle(window) : nullptr;
+  if (!title || !any360::sys::WindowTitleNamesRuntime(title)) return true;
+  const std::string runtime_title = title;
+  SDL_SetWindowTitle(window, any360::sys::WindowTitleShown(runtime_title).c_str());
+  RememberRuntimeWindowName(runtime_title);
+  return true;
+}
+
+// GTK's windows: the title set before gtk_widget_show_all is replaced when the window is realized, before it is
+// mapped (an emission hook on GtkWidget::realize). GTK is the runtime's, already in the process: its functions are
+// looked up, nothing is linked.
+namespace gtk {
+using GType = size_t;
+struct Api {
+  void* (*value_get_object)(const void*) = nullptr;
+  int (*is_a)(void*, GType) = nullptr;
+  const char* (*get_title)(void*) = nullptr;
+  void (*set_title)(void*, const char*) = nullptr;
+  GType window_type = 0;
+};
+static Api api;
+
+static int RetitleWindow(void*, unsigned count, const void* params, void*) {
+  void* const object = count ? api.value_get_object(params) : nullptr;  // params[0]: the widget
+  if (!object || !api.is_a(object, api.window_type)) return 1;
+  const char* const title = api.get_title(object);
+  if (!title || !any360::sys::WindowTitleNamesRuntime(title)) return 1;
+  const std::string runtime_title = title;
+  api.set_title(object, any360::sys::WindowTitleShown(runtime_title).c_str());
+  RememberRuntimeWindowName(runtime_title);
+  return 1;  // stays
+}
+
+template <typename F>
+static bool Find(F& f, const char* name) {
+  f = reinterpret_cast<F>(dlsym(RTLD_DEFAULT, name));
+  return f != nullptr;
+}
+
+static bool Watch() {
+  GType (*window_type)() = nullptr;
+  GType (*widget_type)() = nullptr;
+  void* (*class_ref)(GType) = nullptr;
+  unsigned (*lookup)(const char*, GType) = nullptr;
+  unsigned long (*add_hook)(unsigned, uint32_t, int (*)(void*, unsigned, const void*, void*), void*, void (*)(void*)) =
+      nullptr;
+  if (!Find(window_type, "gtk_window_get_type") || !Find(widget_type, "gtk_widget_get_type") ||
+      !Find(class_ref, "g_type_class_ref") || !Find(lookup, "g_signal_lookup") ||
+      !Find(add_hook, "g_signal_add_emission_hook") || !Find(api.value_get_object, "g_value_get_object") ||
+      !Find(api.is_a, "g_type_check_instance_is_a") || !Find(api.get_title, "gtk_window_get_title") ||
+      !Find(api.set_title, "gtk_window_set_title")) {
+    return false;  // no GTK in the process
+  }
+  api.window_type = window_type();
+  class_ref(api.window_type);  // GtkWindow's class and its parents' (GtkWidget's signals among them)
+  const unsigned realize = lookup("realize", widget_type());
+  return realize && add_hook(realize, 0, RetitleWindow, nullptr, nullptr) != 0;
+}
+}  // namespace gtk
+#endif
+
+// The title's window shows no runtime name from its first title on, whatever the port: the watch starts with the
+// process (static initialisation, on its first thread, which is the UI thread), before the runtime makes its window
+// and titles it "<app id> [rexglue-v<version>-<config>]". Windows: any360::sys::WatchWindowTitles (Win32 and SDL
+// windows alike); elsewhere SDL's and GTK's windows. The window shows "<app id> | Any360 <version> (<commit>)" until
+// ShowVersionInWindowTitle() puts the display name in place of the app id.
+static bool WatchTitleWindowsFromEntry() {
+#ifdef _WIN32
+  return any360::sys::WatchWindowTitles(&RememberRuntimeWindowName);
+#else
+  const bool sdl = SDL_AddEventWatch(RetitleSdlWindow, nullptr);
+  const bool gtk = gtk::Watch();
+  return sdl || gtk;
+#endif
+}
+[[maybe_unused]] static const bool g_title_windows_watched = WatchTitleWindowsFromEntry();
 
 void ShowVersionInWindowTitle() {
   rex::Runtime* const runtime = rex::Runtime::instance();
@@ -260,6 +334,8 @@ void ShowVersionInWindowTitle() {
 #endif
   window->app_context().CallInUIThread([window, display_name, runtime_name] {
     window->SetTitle(any360::sys::WindowTitle(window->GetTitle(), display_name, runtime_name));
+    // The final title is set: the thread hook, which costs every message the UI thread is sent, has done its part.
+    any360::sys::StopWatchingWindowTitles();
   });
 }
 

@@ -1,6 +1,7 @@
 #include "any360/sys/version.h"
 
 #include "any360/sys/version_generated.h"
+#include "any360/sys/window_titles.h"
 
 #include <vector>
 
@@ -117,6 +118,12 @@ std::string WindowTitleWithoutRuntime(std::string_view title) {
 
 std::string TitleWithVersion(std::string_view title) {
   return WindowTitleWithoutRuntime(title) + " | Any360 " + VersionText();
+}
+
+bool WindowTitleNamesRuntime(std::string_view title) { return NamesRuntime(title); }
+
+std::string WindowTitleShown(std::string_view title) {
+  return NamesRuntime(title) ? WindowTitle(title) : std::string(title);
 }
 
 std::string WindowGameName(std::string_view title) {
