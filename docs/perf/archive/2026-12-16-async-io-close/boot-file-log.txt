@@ -1,0 +1,12 @@
+﻿18:54:01.601 files: open D:\sound\svr09.fev: handle F8100028
+18:54:01.604 files: close D:\sound\svr09.fev
+18:54:01.609 files: read of D:\sound\svr09.fev at 0, 1208320 bytes: 1206913 read
+18:54:01.654 files: open D:\plist360.arc: handle F8100478
+18:54:01.658 files: read of D:\plist360.arc at 0, 118784 bytes: 117488 read
+18:54:01.658 files: close D:\plist360.arc
+18:54:01.658 files: open D:\pac\plist360.h: handle F8100478
+18:54:01.663 files: read of D:\pac\plist360.h at 0, 6144 bytes: 4501 read
+18:54:01.663 files: close D:\pac\plist360.h
+18:54:01.666 files: open d:\pac\_startup.pac: handle F8100478
+18:54:01.666 files: close d:\pac\_startup.pac
+18:54:01.671 files: read of d:\pac\_startup.pac at 0, 1982464 bytes: 1981240 read

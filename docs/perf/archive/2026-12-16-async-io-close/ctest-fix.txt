@@ -1,0 +1,12 @@
+--- run 1
+sys_async_io_tests: 85 reads went to the I/O threads
+sys_async_io_tests: 0 failing checks
+exit 0
+--- run 2
+sys_async_io_tests: 85 reads went to the I/O threads
+sys_async_io_tests: 0 failing checks
+exit 0
+--- run 3
+sys_async_io_tests: 85 reads went to the I/O threads
+sys_async_io_tests: 0 failing checks
+exit 0

@@ -1,0 +1,42 @@
+--- run 1
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:215: close ? Bytes(2, kBuffers, 0, 0x4000) : g.Load8(kBuffers) == 0xCC && g.Load8(kBuffers + 0x3FFF) == 0xCC
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:243: g.Load32(kIosb) == 0 && g.Load32(kIosb + 4) == 0x4000 && Signalled(event) && Bytes(2, kBuffers, 0x2000, 0x4000)
+sys_async_io_tests: 85 reads went to the I/O threads
+sys_async_io_tests: 10 failing checks
+exit 1
+--- run 2
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:215: close ? Bytes(2, kBuffers, 0, 0x4000) : g.Load8(kBuffers) == 0xCC && g.Load8(kBuffers + 0x3FFF) == 0xCC
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:243: g.Load32(kIosb) == 0 && g.Load32(kIosb + 4) == 0x4000 && Signalled(event) && Bytes(2, kBuffers, 0x2000, 0x4000)
+sys_async_io_tests: 85 reads went to the I/O threads
+sys_async_io_tests: 10 failing checks
+exit 1
+--- run 3
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:213: g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:215: close ? Bytes(2, kBuffers, 0, 0x4000) : g.Load8(kBuffers) == 0xCC && g.Load8(kBuffers + 0x3FFF) == 0xCC
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:218: g.Load32(kPortIosb) == status && g.Load32(kKey) == 7
+F:/Any360/any360-aio-close/layer/sys/tests/sys_async_io_tests.cpp:243: g.Load32(kIosb) == 0 && g.Load32(kIosb + 4) == 0x4000 && Signalled(event) && Bytes(2, kBuffers, 0x2000, 0x4000)
+sys_async_io_tests: 85 reads went to the I/O threads
+sys_async_io_tests: 10 failing checks
+exit 1
