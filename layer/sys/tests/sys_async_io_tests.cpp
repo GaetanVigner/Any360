@@ -1,8 +1,8 @@
 // Overlapped reads (FileSystem::ReadFileOverlapped): a read on an asynchronous handle with its offset answers
 // STATUS_PENDING and completes on the layer's I/O threads, each of its completions once (the I/O status block, the
-// event, the completion port's packet, the APC); cancellation and close with reads queued; many reads in flight on one
-// file and across files; completions in the order the reads were asked; the APC's thread kept until its APC is queued;
-// the bytes, through the guest write hook; the synchronous cases left synchronous.
+// event, the completion port's packet, the APC); cancellation with reads queued, and close (the reads go on); many
+// reads in flight on one file and across files; completions in the order the reads were asked; the APC's thread kept
+// until its APC is queued; the bytes, through the guest write hook; the synchronous cases left synchronous.
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -182,8 +182,9 @@ void Tests() {
     for (uint32_t e : events) CHECK(Objects().Close(e) == 0);
   }
 
-  // Cancelled, and closed, with reads queued (the I/O threads held): each completes once with STATUS_CANCELLED, its
-  // event set, its port packet queued; nothing written into the buffer.
+  // Cancelled with reads queued (the I/O thread held): each completes once with STATUS_CANCELLED, its event set, its
+  // port packet queued, nothing written into the buffer. Closed with reads queued: each still completes once, with its
+  // bytes and STATUS_SUCCESS, as a title that closes its handle and then waits for the read expects.
   for (const bool close : {false, true}) {
     const uint32_t file = Open(2, true), event = Event();
     constexpr uint32_t port_out = 0x1200, info = 0x1210;
@@ -208,17 +209,43 @@ void Tests() {
     }
     Files().HoldIo(false);
     Files().DrainIo();
-    for (uint32_t i = 0; i < 4; ++i) CHECK(g.Load32(kIosb + 8 * i) == kStatusCancelled && g.Load32(kIosb + 8 * i + 4) == 0);
-    CHECK(Signalled(event) && g.Load8(kBuffers) == 0xCC && g.Load8(kBuffers + 0x3FFF) == 0xCC);
+    const uint32_t status = close ? 0 : kStatusCancelled, done = close ? 0x1000 : 0;
+    for (uint32_t i = 0; i < 4; ++i) CHECK(g.Load32(kIosb + 8 * i) == status && g.Load32(kIosb + 8 * i + 4) == done);
+    CHECK(Signalled(event));
+    CHECK(close ? Bytes(2, kBuffers, 0, 0x4000) : g.Load8(kBuffers) == 0xCC && g.Load8(kBuffers + 0x3FFF) == 0xCC);
     uint32_t packets = 0;
     while (Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0) {
-      CHECK(g.Load32(kPortIosb) == kStatusCancelled && g.Load32(kKey) == 7);
+      CHECK(g.Load32(kPortIosb) == status && g.Load32(kKey) == 7);
       ++packets;
     }
     CHECK(packets == 4);
     if (!close) CHECK(Objects().Close(file) == 0);
     CHECK(Objects().Close(event) == 0 && Objects().Close(port) == 0);
   }
+  // Closed with a read queued, then a new handle opened (it may take the closed one's value) and read from: the queued
+  // read holds its own host file, so it reads the file it was asked on, and the new handle reads its own.
+  {
+    const uint32_t file = Open(2, true), event = Event(), event2 = Event();
+    std::memset(g.host(kBuffers), 0xCC, 0x8000);
+    Files().HoldIo(true);
+    g.Store64(kOffsets, 0x2000);
+    bool queued = false;
+    CHECK(Files().ReadFileOverlapped(g, file, event, {}, kIosb, kBuffers, 0x4000, kOffsets, queued) == kStatusPending &&
+          queued);
+    CHECK(Objects().Close(file) == 0);
+    const uint32_t other = Open(3, true);
+    g.Store64(kOffsets + 8, 0x1000);
+    CHECK(Files().ReadFileOverlapped(g, other, event2, {}, kIosb + 8, kBuffers + 0x4000, 0x4000, kOffsets + 8,
+                                     queued) == kStatusPending && queued);
+    Files().HoldIo(false);
+    Files().DrainIo();
+    CHECK(g.Load32(kIosb) == 0 && g.Load32(kIosb + 4) == 0x4000 && Signalled(event) &&
+          Bytes(2, kBuffers, 0x2000, 0x4000));
+    CHECK(g.Load32(kIosb + 8) == 0 && g.Load32(kIosb + 12) == 0x4000 && Signalled(event2) &&
+          Bytes(3, kBuffers + 0x4000, 0x1000, 0x4000));
+    CHECK(Objects().Close(other) == 0 && Objects().Close(event) == 0 && Objects().Close(event2) == 0);
+  }
+
   // In the order asked: a 192 KB read, then seven of 256 bytes, all queued while the I/O thread is held, on a file bound
   // to a completion port; the packets come out in the order the reads were asked, so a title that waits for the last
   // read finds the earlier buffers whole.

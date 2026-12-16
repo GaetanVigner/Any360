@@ -1145,7 +1145,7 @@ bool FileSystem::OnClose(uint32_t object) {
     if (log_ && log_calls_) log_("files: close " + it->second.guest);
     open_.erase(it);
   }
-  CancelQueued(object);
+  // Reads queued on the file go on: each holds the host file, and a close does not cancel them (CancelIo does).
   if (remove) {
     HostChanged();
     std::error_code error;
