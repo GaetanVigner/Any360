@@ -28,14 +28,19 @@ void InitializeHeader(Guest g, uint32_t object, uint8_t type, uint32_t signal_st
 }
 
 // How long a wait may last: for ever without a timeout, a relative timeout's length (negative, 100 ns units), or the
-// time left until an absolute one (a system time; zero once it has passed).
+// time left until an absolute one (a system time; zero once it has passed). Past half of what nanoseconds hold (146
+// years; INT64_MIN, Sleep(INFINITE)'s interval, among them): for ever, so that no deadline after now overflows.
 std::chrono::nanoseconds WaitLimit(const int64_t* timeout) {
   constexpr auto kForever = std::chrono::nanoseconds::max();
+  constexpr uint64_t kMaxUnits = uint64_t(kForever.count() / 2 / 100);
   if (!timeout) return kForever;
-  if (*timeout <= 0) return std::chrono::nanoseconds(-*timeout * 100);
+  if (*timeout <= 0) {
+    const uint64_t units = uint64_t(0) - uint64_t(*timeout);
+    return units > kMaxUnits ? kForever : std::chrono::nanoseconds(int64_t(units) * 100);
+  }
   const uint64_t now = SystemTime(), due = uint64_t(*timeout);
   if (due <= now) return std::chrono::nanoseconds(0);
-  return due - now > uint64_t(kForever.count() / 100) ? kForever : std::chrono::nanoseconds((due - now) * 100);
+  return due - now > kMaxUnits ? kForever : std::chrono::nanoseconds((due - now) * 100);
 }
 
 }  // namespace
@@ -310,7 +315,8 @@ void ObjectManager::InitializeTimer(Guest g, uint32_t timer, uint32_t type, uint
 uint32_t ObjectManager::SetTimer(Guest g, uint32_t timer, int64_t due_time, uint32_t period_ms) {
   std::lock_guard lock(dispatcher_mutex_);
   const bool was_armed = std::find(timers_.begin(), timers_.end(), timer) != timers_.end();
-  const uint64_t due = due_time < 0 ? SystemTime() + uint64_t(-due_time) : uint64_t(due_time);
+  const uint64_t now = SystemTime(), ahead = uint64_t(0) - uint64_t(due_time);
+  const uint64_t due = due_time >= 0 ? uint64_t(due_time) : ahead > ~now ? ~0ull : now + ahead;
   g.Store64(timer + kTimerDueTime, due);
   g.Store32(timer + kTimerPeriod, period_ms);
   g.Store32(timer + kHeaderSignalState, 0);

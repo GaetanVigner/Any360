@@ -52,6 +52,7 @@ extern "C" __declspec(dllimport) int __stdcall CloseHandle(void* handle);
 #include <map>
 #include <mutex>
 #include <random>
+#include <limits>
 #include <thread>
 
 // watched_memory.cpp: memory whose watched pages are read-only until code writes to them, as a renderer keeps the
@@ -3666,6 +3667,44 @@ void SimpsonsTests() {
   CHECK(Threads().Delay(gm, pcr, second, true) == kStatusUserApc);
   queuer.join();
   CHECK(Threads().DeliverApcs(gm, pcr, 0x7F000) == 1 && delivered.back() == std::vector<uint64_t>({4, 5, 6}));
+  // The interval of Sleep(INFINITE) and SleepEx(INFINITE, TRUE) (INT64_MIN, one past what nanoseconds hold): an
+  // alertable delay without end, which only an APC ends, however late it is queued.
+  {
+    const int64_t forever = std::numeric_limits<int64_t>::min();
+    std::thread late([&] {
+      std::this_thread::sleep_for(std::chrono::milliseconds(60));
+      Threads().QueueApc(gm, thread_handle, 0, 0x82000000, 10, 11, 12);
+    });
+    const auto start = std::chrono::steady_clock::now();
+    CHECK(Threads().Delay(gm, pcr, forever, true) == kStatusUserApc);
+    CHECK(std::chrono::steady_clock::now() - start >= std::chrono::milliseconds(50));
+    late.join();
+    CHECK(Threads().DeliverApcs(gm, pcr, 0x7F000) == 1 && delivered.back() == std::vector<uint64_t>({10, 11, 12}));
+  }
+  // Not alertable, the same interval does not return at all (looked at 100 ms on; the thread is left to sleep).
+  {
+    auto returned = std::make_shared<std::atomic<bool>>(false);
+    std::thread([returned, gm, pcr] {
+      Threads().Delay(gm, pcr, std::numeric_limits<int64_t>::min(), false);
+      returned->store(true);
+    }).detach();
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    CHECK(!returned->load());
+  }
+  // A wait whose relative timeout is that interval (or any past 146 years) waits for its object, not a timeout.
+  {
+    const int64_t forever = std::numeric_limits<int64_t>::min(), ages = -(int64_t(1) << 62);
+    for (const int64_t* timeout : {&forever, &ages}) {
+      std::thread setter([&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+        Objects().NtSetEvent(gm, sync, 0);
+      });
+      const auto start = std::chrono::steady_clock::now();
+      CHECK(Objects().WaitForHandle(gm, sync, kthread, timeout, false) == 0);
+      CHECK(std::chrono::steady_clock::now() - start >= std::chrono::milliseconds(30));
+      setter.join();
+    }
+  }
   // A timer's APC is queued on the thread that set it when it expires, with the system time; an alertable delay sees it.
   CHECK(Objects().CreateTimer(gm, out, 0, 0) == 0);
   const uint32_t timer_handle = gm.Load32(out);

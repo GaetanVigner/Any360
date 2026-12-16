@@ -11,6 +11,7 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <limits>
 #include <thread>
 
 #include "any360/sys/ldi.h"
@@ -680,14 +681,29 @@ uint32_t Scheduler::Delay(Guest g, uint32_t pcr, int64_t interval, bool alertabl
   if (kthread && g.Load8(kthread + kSuspendCount) != 0) {
     if (Thread* t = Find(kthread)) PauseWhileSuspended(g, t);
   }
-  std::chrono::nanoseconds duration{0};
+  // In 100 ns units: relative when negative, absolute system time when positive. Past half of what nanoseconds hold
+  // (146 years; INT64_MIN, the interval of Sleep(INFINITE), among them): a delay without end.
+  constexpr uint64_t kMaxUnits = uint64_t(std::numeric_limits<int64_t>::max()) / 2 / 100;
+  uint64_t units = 0;
   if (interval < 0) {
-    duration = std::chrono::nanoseconds(-interval * 100);
+    units = uint64_t(0) - uint64_t(interval);
   } else if (interval > 0) {
     const uint64_t now = SystemTime();
-    if (uint64_t(interval) > now) duration = std::chrono::nanoseconds((uint64_t(interval) - now) * 100);
+    if (uint64_t(interval) > now) units = uint64_t(interval) - now;
   }
+  const bool forever = units > kMaxUnits;
+  const std::chrono::nanoseconds duration(forever ? 0 : int64_t(units) * 100);
   if (alertable && PendingApcs(kthread)) return kStatusUserApc;
+  if (forever && !alertable) {
+    for (;;) std::this_thread::sleep_for(std::chrono::hours(1));
+  }
+  if (forever) {
+    for (;;) {
+      Objects().Poll(g);  // a timer expiring may queue an APC on this thread
+      if (PendingApcs(kthread)) return kStatusUserApc;
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+  }
   if (duration.count() == 0) {
     // Alertable ones yield (a sleep would hold back an APC queued meanwhile); the others may be paced.
     if (alertable) {
