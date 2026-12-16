@@ -198,6 +198,17 @@ void CancelOwnTimer(PPCContext& ctx, uint8_t* base) {
   g_cancel_timer(ctx, base);
 }
 
+// MmAllocatePhysicalMemoryEx and the MmFreePhysicalMemory of its result on Any360's side: the size in r4 (r3 flags, r5
+// protection, r6-r7 the physical range, r8 the alignment). The reference runtime's needs its kernel's memory (it
+// faults in this bench): no original.
+Function g_phys_alloc = nullptr, g_phys_free = nullptr;
+void PhysicalPairNative(PPCContext& ctx, uint8_t* base) {
+  g_phys_alloc(ctx, base);
+  const uint32_t address = ctx.r3.u32;
+  ctx.r3.u64 = 0, ctx.r4.u64 = address;
+  if (address) g_phys_free(ctx, base);
+}
+
 // XamAllocEx on Any360's side with the XamFree that returns its pages (the reference's stub allocates nothing).
 Function g_alloc_ex = nullptr, g_free = nullptr;
 constexpr uint32_t kAllocOut = 0x40020D00;
@@ -796,6 +807,44 @@ int main(int argc, char** argv) {
     any360::sys::Threads().SetSpinPacing(false);
     std::printf("  KeDelayExecutionThread (0), spin pacing on: %.1f ns a call, %.1f B and %.2f allocations\n", paced.ns,
                 paced.bytes, paced.allocations);
+  }
+  // Physical allocation on a fragmented view, as a title's loading leaves it (Crackdown: ~1,100 live blocks of 4 to
+  // 12 KB in the 4 KB view, 2026-12-15-guest-heap-profile): 2,000 pages taken one by one, every third given back, so
+  // an 8 KB request walks past every block to the bottom; then a 4 MB request (its zeroing). Any360's side alone,
+  // on the bench's 16 MB physical view (no original: see PhysicalPairNative).
+  if (!g_only || std::strstr("MmAllocatePhysicalMemoryEx (fragmented view)", g_only)) {
+    g_phys_alloc = Native("MmAllocatePhysicalMemoryEx"), g_phys_free = Native("MmFreePhysicalMemory");
+    {
+      PPCContext ctx{};
+      ctx.fpscr.InitHost();
+      std::vector<uint32_t> taken;
+      for (int i = 0; i < 2000; ++i) {
+        ctx.r3.u64 = 0, ctx.r4.u64 = 0x1000, ctx.r5.u64 = 0x4, ctx.r6.u64 = 0, ctx.r7.u64 = 0xFFFFFFFF, ctx.r8.u64 = 0;
+        g_phys_alloc(ctx, g_base);
+        taken.push_back(ctx.r3.u32);
+      }
+      for (size_t i = 0; i < taken.size(); i += 3) {
+        ctx.r3.u64 = 0, ctx.r4.u64 = taken[i];
+        if (taken[i]) g_phys_free(ctx, g_base);
+      }
+    }
+    for (const uint32_t bytes : {0x2000u, 0x400000u}) {
+      const Measure ours = Time(PhysicalPairNative, Args({0, bytes, 0x4, 0, 0xFFFFFFFF, 0}), bytes > 0x10000 ? 200 : 2000, true);
+      std::printf("  %-36s | %10s | %10.1f %9.1f %7.2f |\n",
+                  bytes > 0x10000 ? "MmAllocatePhysicalMemoryEx 4 MB +Free" : "MmAllocatePhysicalMemoryEx 8 KB +Free", "-",
+                  ours.ns, ours.bytes, ours.allocations);
+    }
+    // The zeroing's floor on this host: a 4 MB fill of memory already touched, as std::memset does it.
+    std::vector<uint8_t> block(0x400000, 1);
+    double best = 1e30;
+    for (uint32_t r = 0; r < g_repeats * 10; ++r) {
+      const auto start = std::chrono::steady_clock::now();
+      std::memset(block.data(), 0, block.size());
+      asm volatile("" : : "r"(block.data()) : "memory");
+      best = std::min(best, std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count());
+    }
+    std::printf("  host: std::memset of 4 MB already touched %.0f ns (%.1f GB/s, fastest of %u)\n", best, 0x400000 / best,
+                g_repeats * 10);
   }
   std::printf("  floor: an empty function through the same loop %.2f ns a call (fastest of before and after the table, "
               "1,000,000 calls a run)\n",

@@ -1,0 +1,77 @@
+diff --git a/layer/sys/src/memory.cpp b/layer/sys/src/memory.cpp
+index 96e8af3b..761866b6 100644
+--- a/layer/sys/src/memory.cpp
++++ b/layer/sys/src/memory.cpp
+@@ -6,6 +6,16 @@
+ #include <algorithm>
+ #include <cstring>
+ #include <utility>
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
++// PHYS-PROBE (scratch, not for landing)
++#define NOMINMAX
++#define WIN32_LEAN_AND_MEAN
++#include <windows.h>
++namespace { thread_local int g_probe_fresh = -1; thread_local const any360::sys::Guest* g_probe_g = nullptr; FILE* ProbeFile() { static FILE* f = [] { const char* p = std::getenv("ANY360_PHYS_PROBE"); return p ? std::fopen(p, "w") : nullptr; }(); return f; } }
++namespace { thread_local long long g_probe_claim_ns = 0, g_probe_steps = 0;
++long long ProbeNow() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); } }
+ 
+ namespace any360::sys {
+ 
+@@ -140,6 +150,7 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
+       uint32_t next = start - std::min(start, align_pages);  // one step down
+       if (start >= start_min) {
+         const uint32_t taken = blocking(start);
++        ++g_probe_steps;
+         if (taken == kFits) {
+           if (Claim(heap, start, pages, protect)) return take(start);
+         } else if (taken >= start && taken < start + pages) {
+@@ -156,6 +167,7 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
+   for (uint32_t start = RoundUp(start_min, align_pages); start + pages <= heap.pages.size();) {
+     uint32_t next = start + align_pages;
+     const uint32_t taken = blocking(start);
++    ++g_probe_steps;
+     if (taken == kFits) {
+       if (Claim(heap, start, pages, protect)) return take(start);
+     } else if (taken >= start && taken < start + pages) {
+@@ -227,7 +239,11 @@ bool MemoryManager::Decommit(Heap& heap, uint32_t address, uint32_t size) {
+ bool MemoryManager::Claim(Heap& heap, uint32_t start, uint32_t pages, uint32_t protect) {
+   if (!owner_.claim) return true;
+   const uint32_t address = heap.spec.base + (start << heap.shift);
+-  if (owner_.claim(address, pages << heap.shift, protect, owner_.user)) return true;
++  { MEMORY_BASIC_INFORMATION mbi{}; g_probe_fresh = g_probe_g && VirtualQuery(g_probe_g->host(address), &mbi, sizeof(mbi)) ? (mbi.State != MEM_COMMIT) : -1; }
++  const long long c0 = ProbeNow();
++  const bool claimed = owner_.claim(address, pages << heap.shift, protect, owner_.user);
++  g_probe_claim_ns += ProbeNow() - c0;
++  if (claimed) return true;
+   // The other side holds part of the range; its binder marks what it holds. Should it mark nothing, the first page is
+   // taken as the other side's, so a search moves on.
+   bool unmarked = true;
+@@ -382,13 +398,26 @@ uint32_t MemoryManager::AllocatePhysical(Guest g, uint32_t, uint32_t size, uint3
+   const uint32_t low = heap->spec.base + std::min(min_address > offset ? min_address - offset : 0, heap->spec.size - 1);
+   const uint32_t high = heap->spec.base + std::min(max_address > offset ? max_address - offset : 0, heap->spec.size - 1);
+   uint32_t address = 0;
++  g_probe_claim_ns = 0;
++  g_probe_steps = 0;
++  g_probe_fresh = -1;
++  g_probe_g = &g;
++  const long long t0 = ProbeNow();
+   if (!AllocRange(*heap, low, high, adjusted_size, adjusted_alignment, kCommitted, Normalize(protect), true, address)) return 0;
++  const long long t1 = ProbeNow();
+   std::memset(g.host(address), 0, adjusted_size);
++  const long long t2 = ProbeNow();
++  if (FILE* probe = ProbeFile()) {
++    std::fprintf(probe, "A\t%u\t%u\t%u\t%lld\t%lld\t%lld\t%lld\t%08X\t%d\t%08X\t%08X\n", adjusted_size, page_size, adjusted_alignment, t1 - t0 - g_probe_claim_ns,
++                 g_probe_claim_ns, t2 - t1, g_probe_steps, address, g_probe_fresh, min_address, max_address);
++    std::fflush(probe);
++  }
+   return address;
+ }
+ 
+ void MemoryManager::FreePhysical(uint32_t, uint32_t address) {
+   std::lock_guard lock(mutex_);
++  if (FILE* probe = ProbeFile()) { std::fprintf(probe, "F\t%08X\n", address); std::fflush(probe); }
+   if (Heap* heap = Find(address)) Release(*heap, address, nullptr);
+ }
+ 

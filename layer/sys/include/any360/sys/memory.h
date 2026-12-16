@@ -109,6 +109,7 @@ class MemoryManager {
     HeapSpec spec;
     uint32_t shift = 0;
     std::vector<Page> pages;
+    std::vector<uint64_t> taken;  // one bit a page: not free (pages[p].state != kFree)
   };
   const Heap* Find(uint32_t address) const;
   Heap* Find(uint32_t address) { return const_cast<Heap*>(const_cast<const MemoryManager*>(this)->Find(address)); }
@@ -122,9 +123,18 @@ class MemoryManager {
   bool Decommit(Heap& heap, uint32_t address, uint32_t size);
   bool PhysicalFree(uint32_t physical, uint32_t size) const;
   void MarkPhysical(uint32_t physical, uint32_t size, bool used);
+  // Pages [start, start + count) of `heap` taken or freed in its page map (`taken`).
+  static void MarkTaken(Heap& heap, uint32_t start, uint32_t count, bool taken);
+  // 64 pages of `heap` from page 64 * word, a bit set for each page taken in the heap or whose physical pages another
+  // view of the physical space holds.
+  uint64_t TakenWord(const Heap& heap, uint32_t word) const;
+  // The highest page at or below `page` / the lowest at or above it that is free in that sense, or kNoPage.
+  uint32_t FreeAtOrBelow(const Heap& heap, uint32_t page) const;
+  uint32_t FreeAtOrAbove(const Heap& heap, uint32_t page) const;
+  static constexpr uint32_t kNoPage = 0xFFFFFFFF;
 
   std::vector<Heap> heaps_;
-  std::vector<uint8_t> physical_pages_;  // 4 KB pages of the physical space, 1 = in use
+  std::vector<uint64_t> physical_pages_;  // 4 KB pages of the physical space, one bit a page, 1 = in use
   uint32_t physical_space_ = 0;
   SharedOwner owner_;
   mutable std::recursive_mutex mutex_;  // the public calls, from any thread

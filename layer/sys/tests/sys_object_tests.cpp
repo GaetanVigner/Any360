@@ -1768,6 +1768,122 @@ void MemoryTests() {
                 "%d failed, %d missed windows, %d out of bounds\n",
                 bottom_up, top_down, failed, missed, out_of_bounds);
   }
+  // A shared owner that already holds scattered ranges (it refuses a claim touching one and marks it, as a binder's
+  // runtime does): every result stays the highest window a one-window request gets, and nothing it holds is handed out.
+  {
+    Memory().Reset({{0x00000000, 0x100000, 0x1000, false}, {0x100000, 0x40000, 0x1000, true}, {0x140000, 0x80000, 0x10000, true}});
+    static std::vector<std::pair<uint32_t, uint32_t>> held;  // [address, address + size) of the 4 KB view
+    held.clear();
+    for (uint32_t a = 0x101000; a < 0x140000; a += 0x7000) held.push_back({a, 0x1000 + (a / 0x7000 % 3) * 0x1000});
+    MemoryManager::SharedOwner owner;
+    owner.claim = [](uint32_t address, uint32_t size, uint32_t, void*) {
+      for (const auto& [base, bytes] : held) {
+        if (address < base + bytes && base < address + size) {
+          Memory().MarkForeign(base, bytes);
+          return false;
+        }
+      }
+      return true;
+    };
+    Memory().SetSharedOwner(owner);
+    uint32_t seed = 0x5EEDu;
+    auto random = [&](uint32_t n) {
+      seed = seed * 1664525u + 1013904223u;
+      return (seed >> 8) % n;
+    };
+    std::vector<uint32_t> live;
+    int allocs = 0, missed = 0, handed_held = 0;
+    for (int step = 0; step < 1500; ++step) {
+      if (random(3) == 0 && !live.empty()) {
+        const size_t i = random(uint32_t(live.size()));
+        Memory().FreePhysical(0, live[i]);
+        live[i] = live.back();
+        live.pop_back();
+        continue;
+      }
+      const uint32_t bytes = (1 + random(3)) * 0x1000;
+      const uint32_t a = Memory().AllocatePhysical(gm, 0, bytes, kPageReadWrite, 0, 0x3FFFF, 0);
+      ++allocs;
+      if (!a) continue;
+      live.push_back(a);
+      for (const auto& [base, size] : held) handed_held += a < base + size && base < a + bytes;
+      for (uint32_t c = a - 0x100000 + 0x1000; c + bytes - 1 <= 0x3FFFF; c += 0x1000) {
+        if (const uint32_t probe = Memory().AllocatePhysical(gm, 0, bytes, kPageReadWrite, c, c + bytes - 1, 0)) {
+          ++missed;
+          Memory().FreePhysical(0, probe);
+        }
+      }
+    }
+    Memory().SetSharedOwner({});
+    CHECK(missed == 0 && handed_held == 0 && allocs > 500);
+    std::printf("sys_object_tests: allocation search beside a shared owner: %d allocations, %d missed windows, %d in its ranges\n",
+                allocs, missed, handed_held);
+  }
+  // Exhaustion, then threads: the 4 KB physical view filled page by page fails the next call and gives back the page
+  // freed last; four threads allocating and freeing at once never get overlapping ranges and leave the view empty.
+  {
+    Memory().Reset({{0x00000000, 0x100000, 0x1000, false}, {0x100000, 0x40000, 0x1000, true}});
+    std::vector<uint32_t> all;
+    for (uint32_t a; (a = Memory().AllocatePhysical(gm, 0, 0x1000, kPageReadWrite, 0, 0xFFFFFFFF, 0)) != 0;) all.push_back(a);
+    CHECK(all.size() == 0x3F && Memory().AllocatePhysical(gm, 0, 0x1000, kPageReadWrite, 0, 0xFFFFFFFF, 0) == 0);
+    Memory().FreePhysical(0, all[17]);
+    CHECK(Memory().AllocatePhysical(gm, 0, 0x1000, kPageReadWrite, 0, 0xFFFFFFFF, 0) == all[17]);
+    for (uint32_t a : all) Memory().FreePhysical(0, a);
+    std::atomic<int> overlaps{0}, allocated{0};
+    std::vector<std::atomic<uint8_t>> owner_of(0x40);
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 4; ++t) {
+      threads.emplace_back([&, t] {
+        uint32_t seed = 0x1000u + t;
+        std::vector<std::pair<uint32_t, uint32_t>> mine;
+        for (int step = 0; step < 4000; ++step) {
+          seed = seed * 1664525u + 1013904223u;
+          if ((seed >> 20) % 2 && !mine.empty()) {
+            const auto [a, bytes] = mine.back();
+            mine.pop_back();
+            for (uint32_t q = (a - 0x100000) / 0x1000; q < (a - 0x100000 + bytes) / 0x1000; ++q) owner_of[q] = 0;
+            Memory().FreePhysical(0, a);
+            continue;
+          }
+          const uint32_t bytes = (1 + (seed >> 24) % 3) * 0x1000;
+          if (const uint32_t a = Memory().AllocatePhysical(gm, 0, bytes, kPageReadWrite, 0, 0xFFFFFFFF, 0)) {
+            ++allocated;
+            for (uint32_t q = (a - 0x100000) / 0x1000; q < (a - 0x100000 + bytes) / 0x1000; ++q) {
+              if (owner_of[q].exchange(uint8_t(t + 1)) != 0) ++overlaps;
+            }
+            mine.push_back({a, bytes});
+          }
+        }
+        for (const auto& [a, bytes] : mine) {
+          for (uint32_t q = (a - 0x100000) / 0x1000; q < (a - 0x100000 + bytes) / 0x1000; ++q) owner_of[q] = 0;
+          Memory().FreePhysical(0, a);
+        }
+      });
+    }
+    for (std::thread& thread : threads) thread.join();
+    std::vector<uint32_t> again;
+    for (uint32_t a; (a = Memory().AllocatePhysical(gm, 0, 0x1000, kPageReadWrite, 0, 0xFFFFFFFF, 0)) != 0;) again.push_back(a);
+    CHECK(overlaps == 0 && allocated > 1000 && again.size() == all.size());
+    std::printf("sys_object_tests: physical exhaustion and 4 threads: %d allocations, %d overlaps, %zu pages free after\n",
+                allocated.load(), overlaps.load(), again.size());
+  }
+  // Large blocks come back zeroed when their pages were written before (the fill that bypasses the caches), as small ones.
+  {
+    std::vector<uint8_t> big(0x500000);
+    const Guest gb{big.data()};
+    Memory().Reset({{0x00000000, 0x100000, 0x1000, false}, {0x100000, 0x400000, 0x1000, true}});
+    for (const uint32_t bytes : {0x3000u, 0x100000u, 0x2FF000u}) {
+      const uint32_t a = Memory().AllocatePhysical(gb, 0, bytes, kPageReadWrite, 0, 0xFFFFFFFF, 0);
+      CHECK(a != 0);
+      std::memset(gb.host(a), 0xCD, bytes);
+      Memory().FreePhysical(0, a);
+      const uint32_t b = Memory().AllocatePhysical(gb, 0, bytes, kPageReadWrite, 0, 0xFFFFFFFF, 0);
+      bool zero = b == a;
+      for (uint32_t i = 0; zero && i < bytes; ++i) zero = gb.host(b)[i] == 0;
+      CHECK(zero);
+      Memory().FreePhysical(0, b);
+    }
+  }
   Memory().Reset();
 }
 

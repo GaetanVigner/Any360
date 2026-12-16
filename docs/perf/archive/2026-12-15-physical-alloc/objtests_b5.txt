@@ -1,0 +1,23 @@
+sys_object_tests: pool: 23 slabs after the rounds, 1 double frees seen
+sys_object_tests: file lookups: 4 directory listings
+sys_object_tests: process allocations: 12 calls and 1088 bytes while the other thread runs, 12 and 1088 after it ends; this thread's own 1
+sys_object_tests: mount lookups: 40000 paths, 10405 on a mount, 3738 resolved against the model, 412 mounts and unmounts
+sys_object_tests: mount lookups under a writer: 30003 reads, 0 wrong
+sys_object_tests: profile open + close: 0.0 allocations, 0 bytes a pair
+sys_object_tests: input recording: 3 changes, at 0, 217, 421 ms
+sys_object_tests: allocation search on random fragmentation: 921 bottom up, 910 top down (bounded, aligned), 1123 failed, 0 missed windows, 0 out of bounds
+sys_object_tests: allocation search beside a shared owner: 999 allocations, 0 missed windows, 0 in its ranges
+sys_object_tests: physical exhaustion and 4 threads: 7629 allocations, 0 overlaps, 63 pages free after
+sys_object_tests: zero delays: 102 before the suspend, 0 spins while suspended (30 ms), 100 after the resume
+sys_object_tests: thread ids from the host's first id: 1000, 1001
+sys_object_tests: KeSetAffinityThread on itself, ns / B / allocations a call: moving 11.2 / 0 / 0, staying 10.1 / 0 / 0; on a simulated 2-processor host with the system's hint, moving 488.2 / 0 / 0, staying 5.5 / 0 / 0; on a simulated 6-processor host (no hint), moving 4.9 / 0 / 0; the system's hint alone (bound when moving on fewer than 6): 385.9 ns; the console runtime's work a call (two stores, the host thread pinned): 5071.0 ns
+sys_object_tests: spin pacer at 62 FPS: 0 of 280 frames late (worst 0.000 ms), 88% of the wait slept, margin 0.80 ms, 291 sleeps, 0 unsafe ends
+sys_object_tests: spin pacer with 3 ms overshoots: 3 spikes, 1 of 380 frames late (worst 2.000 ms), 59% slept, margin 0.78 ms
+sys_object_tests: spin pacer on a job system's yields: 0 sleeps over 51584 zero delays
+sys_object_tests: spin pacer from 30 to 62 FPS: 0 late before, 1 of the 30 frames after the switch (worst 16.64 ms), 0 late later with 82% slept
+sys_object_tests: spin pacer with heavy stretches: 0 of 280 frames late, 42% slept
+sys_object_tests: spin pacer, back-off on, Windows sleeps: 0 of 260 frames late, 86% of the wait slept, margin 1.01 ms, 0 back-off slices
+sys_object_tests: spin pacer on a render thread's waits (16.13 ms +- 1 ms): 0% of the idle time slept, 0 of 560 frames' work seen late (worst 0.000 ms)
+sys_object_tests: idle back-off off: 3900 jobs, 0% of the idle time slept, work seen at worst 0.000 ms late (0.000 ms after waits under 2 ms), 0 slices over 21379521 zero delays
+sys_object_tests: idle back-off on: 3900 jobs, 84% of the idle time slept, work seen at worst 1.358 ms late (0.000 ms after waits under 2 ms), 22518 slices over 4710041 zero delays
+sys_object_tests: 0 failing checks

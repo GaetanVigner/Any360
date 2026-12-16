@@ -1,0 +1,21 @@
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  MmAllocatePhysicalMemoryEx 8 KB +Free |          - |      433.7       0.0    0.00 |
+  MmAllocatePhysicalMemoryEx 4 MB +Free |          - |    70547.0       0.0    0.00 |
+  host: std::memset of 4 MB already touched 55600 ns (75.4 GB/s, fastest of 50)
+  floor: an empty function through the same loop 1.50 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 11000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  MmAllocatePhysicalMemoryEx 8 KB +Free |          - |      818.8       0.0    0.00 |
+  MmAllocatePhysicalMemoryEx 4 MB +Free |          - |    69570.5       0.0    0.00 |
+  host: std::memset of 4 MB already touched 54100 ns (77.5 GB/s, fastest of 50)
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 11000 timed calls
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 5 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  MmAllocatePhysicalMemoryEx 8 KB +Free |          - |      426.9       0.0    0.00 |
+  MmAllocatePhysicalMemoryEx 4 MB +Free |          - |    69348.5       0.0    0.00 |
+  host: std::memset of 4 MB already touched 54700 ns (76.7 GB/s, fastest of 50)
+  floor: an empty function through the same loop 1.44 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 11000 timed calls

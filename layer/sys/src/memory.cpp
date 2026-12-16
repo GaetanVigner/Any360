@@ -4,8 +4,13 @@
 #include "any360/sys/pool.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstring>
 #include <utility>
+
+#if defined(__SSE2__) || defined(_M_X64) || defined(_M_AMD64)
+#include <emmintrin.h>
+#endif
 
 namespace any360::sys {
 
@@ -51,10 +56,11 @@ void MemoryManager::Reset(const std::vector<HeapSpec>& specs) {
     heap.spec = spec;
     heap.shift = uint32_t(std::countr_zero(spec.page_size));
     heap.pages.resize(spec.size / spec.page_size);
+    heap.taken.assign((heap.pages.size() + 63) / 64, 0);
     heaps_.push_back(std::move(heap));
     if (spec.physical) physical_space_ = std::max(physical_space_, spec.size + (spec.base >= 0xE0000000 ? 0x1000u : 0u));
   }
-  physical_pages_.assign(physical_space_ / 0x1000 + 1, 0);
+  physical_pages_.assign((physical_space_ / 0x1000 + 1 + 63) / 64, 0);
 }
 
 const MemoryManager::Heap* MemoryManager::Find(uint32_t address) const {
@@ -77,17 +83,100 @@ uint32_t MemoryManager::PhysicalAddress(uint32_t address) const {
   return address - heap->spec.base + (heap->spec.base >= 0xE0000000 ? 0x1000 : 0);
 }
 
-bool MemoryManager::PhysicalFree(uint32_t physical, uint32_t size) const {
-  for (uint32_t p = physical / 0x1000; p < (physical + size) / 0x1000 && p < physical_pages_.size(); ++p) {
-    if (physical_pages_[p]) return false;
+namespace {
+
+// Bits [first, first + count) of `bits` set or cleared, a word at a time.
+void SetBits(std::vector<uint64_t>& bits, uint64_t first, uint64_t count, bool value) {
+  const uint64_t end = std::min<uint64_t>(first + count, uint64_t(bits.size()) * 64);
+  while (first < end) {
+    const uint64_t word = first / 64, low = first % 64, n = std::min<uint64_t>(64 - low, end - first);
+    const uint64_t mask = (n == 64 ? ~0ull : ((1ull << n) - 1)) << low;
+    bits[word] = value ? bits[word] | mask : bits[word] & ~mask;
+    first += n;
   }
-  return true;
+}
+
+// The 64 bits of `bits` from bit `first` (bits past the end read as 0).
+uint64_t BitsAt(const std::vector<uint64_t>& bits, uint64_t first) {
+  const uint64_t word = first / 64, low = first % 64;
+  const uint64_t a = word < bits.size() ? bits[word] : 0, b = word + 1 < bits.size() ? bits[word + 1] : 0;
+  return low ? (a >> low) | (b << (64 - low)) : a;
+}
+
+// Whether any of bits [first, first + count) is set.
+bool AnyBit(const std::vector<uint64_t>& bits, uint64_t first, uint64_t count) {
+  for (uint64_t at = first; at < first + count; at += 64) {
+    const uint64_t n = std::min<uint64_t>(64, first + count - at);
+    if (BitsAt(bits, at) & (n == 64 ? ~0ull : ((1ull << n) - 1))) return true;
+  }
+  return false;
+}
+
+// Whole pages zeroed; from 1 MB with stores that bypass the caches.
+void ZeroPages(uint8_t* p, uint32_t size) {
+#if defined(__SSE2__) || defined(_M_X64) || defined(_M_AMD64)
+  if (size >= 0x100000 && reinterpret_cast<uintptr_t>(p) % 64 == 0 && size % 64 == 0) {
+    const __m128i zero = _mm_setzero_si128();
+    for (uint32_t i = 0; i < size; i += 64) {
+      _mm_stream_si128(reinterpret_cast<__m128i*>(p + i), zero);
+      _mm_stream_si128(reinterpret_cast<__m128i*>(p + i + 16), zero);
+      _mm_stream_si128(reinterpret_cast<__m128i*>(p + i + 32), zero);
+      _mm_stream_si128(reinterpret_cast<__m128i*>(p + i + 48), zero);
+    }
+    _mm_sfence();
+    return;
+  }
+#endif
+  std::memset(p, 0, size);
+}
+
+}  // namespace
+
+bool MemoryManager::PhysicalFree(uint32_t physical, uint32_t size) const {
+  const uint64_t first = physical / 0x1000, end = std::max<uint64_t>(first, (uint64_t(physical) + size) / 0x1000);
+  return !AnyBit(physical_pages_, first, end - first);
 }
 
 void MemoryManager::MarkPhysical(uint32_t physical, uint32_t size, bool used) {
-  for (uint32_t p = physical / 0x1000; p < (physical + size) / 0x1000 && p < physical_pages_.size(); ++p) {
-    physical_pages_[p] = used ? 1 : 0;
+  const uint64_t first = physical / 0x1000, end = std::max<uint64_t>(first, (uint64_t(physical) + size) / 0x1000);
+  SetBits(physical_pages_, first, end - first, used);
+}
+
+void MemoryManager::MarkTaken(Heap& heap, uint32_t start, uint32_t count, bool taken) {
+  SetBits(heap.taken, start, std::min<uint64_t>(count, heap.pages.size() > start ? heap.pages.size() - start : 0), taken);
+}
+
+uint64_t MemoryManager::TakenWord(const Heap& heap, uint32_t word) const {
+  uint64_t bits = heap.taken[word];
+  if (!heap.spec.physical) return bits;
+  const uint64_t per_page = heap.spec.page_size / 0x1000, physical_first = PhysicalAddress(heap.spec.base) / 0x1000;
+  if (per_page == 1) return bits | BitsAt(physical_pages_, physical_first + uint64_t(word) * 64);
+  for (uint32_t i = 0; i < 64; ++i) {
+    if (!(bits >> i & 1) && AnyBit(physical_pages_, physical_first + (uint64_t(word) * 64 + i) * per_page, per_page)) bits |= 1ull << i;
   }
+  return bits;
+}
+
+uint32_t MemoryManager::FreeAtOrBelow(const Heap& heap, uint32_t page) const {
+  if (page >= heap.pages.size()) page = uint32_t(heap.pages.size() - 1);
+  for (int64_t word = page / 64; word >= 0; --word) {
+    uint64_t free = ~TakenWord(heap, uint32_t(word));
+    if (word == page / 64 && page % 64 != 63) free &= (2ull << (page % 64)) - 1;
+    if (free) return uint32_t(word * 64 + 63 - std::countl_zero(free));
+  }
+  return kNoPage;
+}
+
+uint32_t MemoryManager::FreeAtOrAbove(const Heap& heap, uint32_t page) const {
+  for (uint64_t word = page / 64; word * 64 < heap.pages.size(); ++word) {
+    uint64_t free = ~TakenWord(heap, uint32_t(word));
+    if (word == page / 64) free &= ~0ull << (page % 64);
+    if (free) {
+      const uint64_t found = word * 64 + std::countr_zero(free);
+      return found < heap.pages.size() ? uint32_t(found) : kNoPage;
+    }
+  }
+  return kNoPage;
 }
 
 bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t size, uint32_t alignment, uint8_t state,
@@ -112,9 +201,9 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
     if (found != kFits) return found;  // the highest
     if (heap.spec.physical) {
       const uint32_t physical = physical_base + (start << heap.shift);
-      const uint32_t begin = physical / 0x1000, end = std::min<uint32_t>((physical + size) / 0x1000, uint32_t(physical_pages_.size()));
+      const uint32_t begin = physical / 0x1000, end = std::min<uint32_t>((physical + size) / 0x1000, uint32_t(physical_pages_.size() * 64));
       for (uint32_t q = begin; q < end; ++q) {
-        if (physical_pages_[q]) {
+        if (physical_pages_[q / 64] >> (q % 64) & 1) {
           found = start + ((q * 0x1000 - physical) >> heap.shift);
           if (top_down) return found;
         }
@@ -126,6 +215,7 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
     for (uint32_t p = start; p < start + pages; ++p) {
       heap.pages[p] = {start, pages, state, uint16_t(protect), uint16_t(protect)};
     }
+    MarkTaken(heap, start, pages, true);
     if (heap.spec.physical) MarkPhysical(PhysicalAddress(heap.spec.base + (start << heap.shift)), size, true);
     address = heap.spec.base + (start << heap.shift);
     return true;
@@ -133,6 +223,46 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
   // Heaps that do not start at zero skip their first page, as the kernel does, so no allocation is at a heap's base
   // that could be mistaken for a null or an image address; the low heap skips page 0 (null).
   const uint32_t start_min = std::max<uint32_t>(first, 1);
+  if (top_down && pages <= 64) {
+    // A word of the page map at a time: the starts of every free window of `pages` pages in the word (the free bits
+    // anded with themselves shifted down, the next word up supplying the window's end), kept when aligned and in
+    // range; the highest is the window a page-by-page search would reach first.
+    const uint32_t end = std::min<uint32_t>(last, uint32_t(heap.pages.size() - 1));
+    if (end + 1 < pages) return false;
+    int64_t limit = (end + 1 - pages) / align_pages * align_pages;
+    const uint64_t words = (heap.pages.size() + 63) / 64;
+    auto free_word = [&](uint64_t word) -> uint64_t {
+      if (word >= words) return 0;
+      uint64_t free = ~TakenWord(heap, uint32_t(word));
+      const uint64_t past = heap.pages.size() - word * 64;
+      return past >= 64 ? free : free & ((1ull << past) - 1);
+    };
+    while (limit >= int64_t(start_min)) {
+      const uint64_t word = uint64_t(limit) / 64;
+      const unsigned __int128 x = (unsigned __int128)free_word(word) | ((unsigned __int128)free_word(word + 1) << 64);
+      unsigned __int128 y = x;
+      for (uint32_t i = 1; i < pages; ++i) y &= x >> i;
+      uint64_t starts = uint64_t(y);
+      const uint32_t top_bit = uint32_t(uint64_t(limit) % 64);
+      if (top_bit != 63) starts &= (2ull << top_bit) - 1;
+      if (word * 64 < start_min) starts &= ~0ull << (start_min - word * 64);
+      if (align_pages > 1) {
+        uint64_t aligned = 0;
+        for (uint64_t at = (word * 64 + align_pages - 1) / align_pages * align_pages; at < word * 64 + 64; at += align_pages) {
+          aligned |= 1ull << (at - word * 64);
+        }
+        starts &= aligned;
+      }
+      if (!starts) {
+        limit = int64_t(word * 64) - 1;
+        continue;
+      }
+      const uint32_t candidate = uint32_t(word * 64 + 63 - std::countl_zero(starts));
+      if (blocking(candidate) == kFits && Claim(heap, candidate, pages, protect)) return take(candidate);
+      limit = int64_t(candidate) - 1;  // refused: what the other side holds is marked now
+    }
+    return false;
+  }
   if (top_down) {
     uint32_t start = std::min<uint32_t>(last, uint32_t(heap.pages.size() - 1));
     start = start + 1 >= pages ? (start + 1 - pages) / align_pages * align_pages : 0;
@@ -144,8 +274,9 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
           if (Claim(heap, start, pages, protect)) return take(start);
         } else if (taken >= start && taken < start + pages) {
           // Every window holding `taken` fails: the next one ends below it.
-          next = taken >= pages ? std::min(next, (taken - pages) / align_pages * align_pages) : 0;
-          if (taken < pages) return false;
+          const uint32_t free = FreeAtOrBelow(heap, taken);
+          if (free == kNoPage || free + 1 < pages) return false;
+          next = std::min(next, (free + 1 - pages) / align_pages * align_pages);
         }
       }
       if (start < align_pages || start < start_min) break;
@@ -159,7 +290,9 @@ bool MemoryManager::AllocRange(Heap& heap, uint32_t low, uint32_t high, uint32_t
     if (taken == kFits) {
       if (Claim(heap, start, pages, protect)) return take(start);
     } else if (taken >= start && taken < start + pages) {
-      next = std::max(next, RoundUp(taken + 1, align_pages));  // the next window starts above it
+      const uint32_t free = FreeAtOrAbove(heap, taken + 1);
+      if (free == kNoPage) return false;
+      next = std::max(next, RoundUp(free, align_pages));  // every window starting below the next free page holds a taken one
     }
     start = next;
   }
@@ -200,6 +333,7 @@ bool MemoryManager::AllocFixed(Heap& heap, uint32_t address, uint32_t size, uint
       page.protect = uint16_t(protect);
     }
   }
+  MarkTaken(heap, start, pages, true);
   return true;
 }
 
@@ -211,6 +345,7 @@ bool MemoryManager::Release(Heap& heap, uint32_t address, uint32_t* size) {
   if (size) *size = pages << heap.shift;
   if (heap.spec.physical) MarkPhysical(PhysicalAddress(address), pages << heap.shift, false);
   for (uint32_t p = start; p < start + pages && p < heap.pages.size(); ++p) heap.pages[p] = {};
+  MarkTaken(heap, start, pages, false);
   if (owner_.release) owner_.release(address, owner_.user);
   return true;
 }
@@ -251,6 +386,7 @@ void MemoryManager::MarkForeign(uint32_t address, uint32_t size) {
     if (heap->pages[p].state != kFree) continue;
     heap->pages[p] = {start, end - start, kCommitted, uint16_t(kPageReadWrite), uint16_t(kPageReadWrite)};
   }
+  MarkTaken(*heap, start, end - start, true);
   if (heap->spec.physical) MarkPhysical(PhysicalAddress(heap->spec.base + (start << heap->shift)), (end - start) << heap->shift, true);
 }
 
@@ -383,7 +519,7 @@ uint32_t MemoryManager::AllocatePhysical(Guest g, uint32_t, uint32_t size, uint3
   const uint32_t high = heap->spec.base + std::min(max_address > offset ? max_address - offset : 0, heap->spec.size - 1);
   uint32_t address = 0;
   if (!AllocRange(*heap, low, high, adjusted_size, adjusted_alignment, kCommitted, Normalize(protect), true, address)) return 0;
-  std::memset(g.host(address), 0, adjusted_size);
+  ZeroPages(g.host(address), adjusted_size);
   return address;
 }
 
@@ -449,7 +585,7 @@ uint32_t MemoryManager::QueryStatistics(Guest g, uint32_t stats) const {
   if (!stats) return kStatusInvalidParameter;
   if (g.Load32(stats) != 104) return kStatusBufferTooSmall;
   uint32_t used_physical_pages = 0, reserved_virtual_bytes = 0;
-  for (uint8_t p : physical_pages_) used_physical_pages += p;
+  for (uint64_t word : physical_pages_) used_physical_pages += uint32_t(std::popcount(word));
   for (const Heap& heap : heaps_) {
     if (heap.spec.physical) continue;
     for (const Page& page : heap.pages) {
