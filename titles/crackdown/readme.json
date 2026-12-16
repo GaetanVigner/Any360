@@ -50,7 +50,7 @@
  "legal": [
   "An unofficial fan project, not affiliated with or endorsed by Microsoft or Realtime Worlds; it contains none of their files, and Crackdown and its assets are not covered by this project's licence.",
   "",
-  "Original code in this project is under the GNU General Public License v2.0 only ([LICENSE](LICENSE)). Third-party components keep their licences: [packaging/licenses/ReXGlue-LICENSE.txt](packaging/licenses/ReXGlue-LICENSE.txt), [packaging/licenses/THIRD-PARTY-LICENSES.txt](packaging/licenses/THIRD-PARTY-LICENSES.txt)."
+  "License: [GNU General Public License v2.0 only](LICENSE) for the original code in this project. Third-party components keep their licences: [packaging/licenses/ReXGlue-LICENSE.txt](packaging/licenses/ReXGlue-LICENSE.txt), [packaging/licenses/THIRD-PARTY-LICENSES.txt](packaging/licenses/THIRD-PARTY-LICENSES.txt)."
  ],
  "platforms": [
   "Windows",
