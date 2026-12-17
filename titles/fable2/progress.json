@@ -1,0 +1,40 @@
+{
+ "_comment": "Where tools/title_progress.py finds Fable II and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "name": "Fable II",
+ "github": "GaetanVigner/Fable2Rewrite",
+ "readme": "F:/Fable2/Fable2Rewrite/README.md",
+ "out": "F:/Fable2/Fable2Rewrite/docs/progress",
+ "generated": "F:/Fable2/Fable2Rewrite/generated/default",
+ "port_src": [
+  "F:/Fable2/Fable2Rewrite/src"
+ ],
+ "sys": {
+  "groups": [
+   "stateless",
+   "files",
+   "objects",
+   "threads",
+   "memory",
+   "xam",
+   "input",
+   "audio"
+  ],
+  "default": true,
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel)"
+ },
+ "gfx": {
+  "bound": true,
+  "default": true,
+  "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
+  "todo": [
+   "the resolve from host format 64 to format 6 (the boot logo videos' frames): not drawn yet, the logos are black",
+   "presents stop at the end of the boot logos: the title's D3D waits on a fence the command processor never retires"
+  ]
+ },
+ "next": [
+  "the title screen and the opening on the Any360 GPU once the fence stall is fixed"
+ ],
+ "open": [
+  "with the Any360 GPU the boot stops after the logo videos; with --any360_gpu=false it reaches the title screen (attract video)"
+ ]
+}
