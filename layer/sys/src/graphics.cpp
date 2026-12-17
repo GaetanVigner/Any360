@@ -9,7 +9,7 @@
 namespace any360::sys {
 
 namespace {
-constexpr uint32_t kPrcbDpcActive = 0x100 + 0x50, kPcrIrql = 0x18;
+constexpr uint32_t kPrcbDpcActive = 0x100 + 0x50, kPcrIrql = 0x18, kPrcbCurrentCpu = 0x10C, kThreadCurrentCpu = 0xBF;
 }
 
 
@@ -71,12 +71,15 @@ bool GraphicsKernel::Swap(Guest g, uint32_t buffer, uint32_t fetch, uint32_t fro
   return true;
 }
 
-bool GraphicsKernel::RaiseInterrupt(Guest g, uint32_t source) {
+bool GraphicsKernel::RaiseInterrupt(Guest g, uint32_t source, uint32_t cpu) {
+  if (cpu >= 6) cpu = kVblankCpu;
   if (callback_ && dispatch_) {
-    dispatch_(callback_, source, user_data_, dispatch_user_);
+    dispatch_(callback_, source, user_data_, cpu, dispatch_user_);
     return true;
   }
   if (!callback_ || !context_.pcr) return false;
+  g.Store8(context_.pcr + kPrcbCurrentCpu, uint8_t(cpu));
+  g.Store8(context_.kthread + kThreadCurrentCpu, uint8_t(cpu));
   // At dispatch level, as a DPC: the title's handler checks this through KeGetCurrentProcessType and the IRQL.
   g.Store32(context_.pcr + kPrcbDpcActive, 1);
   g.Store8(context_.pcr + kPcrIrql, 2);
@@ -103,7 +106,7 @@ void GraphicsKernel::StartVblank(double hz) {
       }
       next += period;
       if (backend_) backend_->Vblank();
-      RaiseInterrupt(Objects().guest(), 0);
+      RaiseInterrupt(Objects().guest(), 0, kVblankCpu);
       if (backend_) backend_->GuestProgress();
     }
   });

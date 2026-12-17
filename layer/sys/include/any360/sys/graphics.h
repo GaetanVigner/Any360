@@ -51,8 +51,8 @@ class GraphicsKernel {
   void Reset();
   void SetBackend(GpuBackend* backend) { backend_ = backend; }
   // Runs the title's interrupt callback (`callback(source, user_data)`) on a guest thread of the host's, at dispatch
-  // level as the host's kernel does it; null: on the layer's own context (the default).
-  using InterruptDispatch = void (*)(uint32_t callback, uint32_t source, uint32_t user_data, void* user);
+  // level as the host's kernel does it, current on processor `cpu`; null: on the layer's own context (the default).
+  using InterruptDispatch = void (*)(uint32_t callback, uint32_t source, uint32_t user_data, uint32_t cpu, void* user);
   void SetInterruptDispatch(InterruptDispatch dispatch, void* user) {
     dispatch_ = dispatch;
     dispatch_user_ = user;
@@ -81,9 +81,11 @@ class GraphicsKernel {
     return backend_ && backend_->SubmitBins(position, which, value);
   }
 
-  // Runs the title's interrupt callback for `source` (0 vertical blank, 1 command processor). Returns false when no
-  // callback is set.
-  bool RaiseInterrupt(Guest g, uint32_t source);
+  // Runs the title's interrupt callback for `source` (0 vertical blank, 1 command processor) on hardware thread `cpu`
+  // (the one an INTERRUPT packet names; the vertical blank's is 2): the callback reads it from its PCR. Returns false
+  // when no callback is set.
+  static constexpr uint32_t kVblankCpu = 2;
+  bool RaiseInterrupt(Guest g, uint32_t source, uint32_t cpu = kVblankCpu);
   // A host thread raising vertical-blank interrupts at `hz` until StopVblank.
   void StartVblank(double hz);
   void StopVblank();

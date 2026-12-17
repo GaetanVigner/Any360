@@ -1,0 +1,13 @@
+sys_object_tests with the processor dropped (the old behaviour):
+﻿F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:3242: interrupt_cpu == 2 && interrupt_thread_cpu == 2
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:3247: interrupt_cpu == cpu && interrupt_thread_cpu == cpu
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:3247: interrupt_cpu == cpu && interrupt_thread_cpu == cpu
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:3247: interrupt_cpu == cpu && interrupt_thread_cpu == cpu
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:3250: source == 0 && interrupt_cpu == 2 && interrupt_thread_cpu == 2
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:3251: Graphics().RaiseInterrupt(gm, 1, 7) && interrupt_cpu == 2
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:3263: interrupts > before_vblank + 5 && source == 0 && interrupt_cpu == 2
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:3279: Graphics().RaiseInterrupt(gm, 1, 4) && raised.count == 2 && raised.cpu == 4
+sys_object_tests: 8 failing checks
+
+With the fix:
+sys_object_tests: 0 failing checks

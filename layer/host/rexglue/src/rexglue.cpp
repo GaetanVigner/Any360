@@ -1158,11 +1158,11 @@ class InterruptThread {
     wake_.notify_all();
   }
   // Called on any thread; returns once the callback has run.
-  void Raise(uint32_t callback, uint32_t source, uint32_t user_data) {
+  void Raise(uint32_t callback, uint32_t source, uint32_t user_data, uint32_t cpu) {
     std::unique_lock lock(mutex_);
     if (stopping_) return;
     const uint64_t ticket = ++queued_;
-    requests_.push_back({callback, source, user_data});
+    requests_.push_back({callback, source, user_data, uint8_t(cpu)});
     wake_.notify_all();
     done_.wait(lock, [&] { return stopping_ || served_ >= ticket; });
   }
@@ -1170,6 +1170,7 @@ class InterruptThread {
  private:
   struct Request {
     uint32_t callback, source, user_data;
+    uint8_t cpu;
   };
   int Run() {
     auto* thread = rex::system::XThread::GetCurrentThread();
@@ -1180,7 +1181,7 @@ class InterruptThread {
       const Request r = requests_.front();
       requests_.pop_front();
       lock.unlock();
-      if (thread->active_cpu() != 2) thread->SetActiveCpu(2);  // the reference's choice for GPU interrupts
+      if (thread->active_cpu() != r.cpu) thread->SetActiveCpu(r.cpu);
       uint64_t args[] = {r.source, r.user_data};
       kernel_->function_dispatcher()->ExecuteInterrupt(thread->thread_state(), r.callback, args, 2);
       lock.lock();
@@ -1575,9 +1576,9 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   sys::Graphics().Reset();
   sys::Graphics().SetBackend(binding->cp.get());
   sys::Graphics().SetInterruptDispatch(
-      [](uint32_t callback, uint32_t source, uint32_t user_data, void* user) {
+      [](uint32_t callback, uint32_t source, uint32_t user_data, uint32_t cpu, void* user) {
         if (source == 1) d3d_draw::CheckTileListAgain("an interrupt");
-        static_cast<Binding*>(user)->interrupts.Raise(callback, source, user_data);
+        static_cast<Binding*>(user)->interrupts.Raise(callback, source, user_data, cpu);
       },
       binding.get());
   diagnostics::SetGuestFaultNotes(&d3d_draw::TileListNotes);

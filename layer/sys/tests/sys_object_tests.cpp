@@ -3227,10 +3227,11 @@ void GraphicsAudioTests() {
   CHECK(!Graphics().RaiseInterrupt(gm, 0));  // no callback yet
   std::atomic<int> interrupts{0};
   uint64_t source = 99, user = 0;
-  uint32_t irql = 0, dpc = 0, interrupt_pcr = 0;
+  uint32_t irql = 0, dpc = 0, interrupt_pcr = 0, interrupt_cpu = 99, interrupt_thread_cpu = 99;
   g_code[0x5000] = [&](uint32_t pcr, uint64_t a0, uint64_t a1) -> uint64_t {
     source = a0, user = a1, interrupt_pcr = pcr;
     irql = gm.Load8(pcr + 0x18), dpc = gm.Load32(pcr + 0x150);
+    interrupt_cpu = gm.Load8(pcr + 0x10C), interrupt_thread_cpu = gm.Load8(gm.Load32(pcr + 0x100) + 0xBF);
     ++interrupts;
     return 0;
   };
@@ -3238,31 +3239,44 @@ void GraphicsAudioTests() {
   CHECK(Graphics().interrupt_callback() == 0x5000);
   CHECK(Graphics().RaiseInterrupt(gm, 1));
   CHECK(interrupts == 1 && source == 1 && user == 0x1234 && irql == 2 && dpc == 1);
+  CHECK(interrupt_cpu == 2 && interrupt_thread_cpu == 2);
+  // An INTERRUPT packet's processor: the callback runs current on it (a title's handler acknowledges the bit of the
+  // processor it reads from its PCR).
+  for (const uint32_t cpu : {4u, 0u, 5u}) {
+    CHECK(Graphics().RaiseInterrupt(gm, 1, cpu));
+    CHECK(interrupt_cpu == cpu && interrupt_thread_cpu == cpu);
+  }
+  CHECK(Graphics().RaiseInterrupt(gm, 0));
+  CHECK(source == 0 && interrupt_cpu == 2 && interrupt_thread_cpu == 2);
+  CHECK(Graphics().RaiseInterrupt(gm, 1, 7) && interrupt_cpu == 2);
   CHECK(interrupt_pcr && gm.Load8(interrupt_pcr + 0x18) == 0 && gm.Load32(interrupt_pcr + 0x150) == 0);
   // Its context is a KTHREAD of the title process, current on its PCR.
   const uint32_t kthread = gm.Load32(interrupt_pcr + 0x100);
   CHECK(kthread && gm.Load32(kthread + 0x84) == Threads().process() && gm.Load32(interrupt_pcr + 0x30 + 4) == interrupt_pcr);
+  const int before_vblank = interrupts;
   Graphics().StartVblank(1000.0);
   const auto vblank_give_up = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-  while (interrupts <= 5 && std::chrono::steady_clock::now() < vblank_give_up) {
+  while (interrupts <= before_vblank + 5 && std::chrono::steady_clock::now() < vblank_give_up) {
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
   }
   Graphics().StopVblank();
-  CHECK(interrupts > 5 && source == 0);
+  CHECK(interrupts > before_vblank + 5 && source == 0 && interrupt_cpu == 2);
   // A host's interrupt dispatch runs the callback instead of the layer's context.
   {
     struct Raised {
-      uint32_t callback = 0, source = 0, user_data = 0, count = 0;
+      uint32_t callback = 0, source = 0, user_data = 0, cpu = 0, count = 0;
     } raised;
     Graphics().SetInterruptDispatch(
-        [](uint32_t callback, uint32_t source, uint32_t user_data, void* user) {
+        [](uint32_t callback, uint32_t source, uint32_t user_data, uint32_t cpu, void* user) {
           auto& r = *static_cast<Raised*>(user);
-          r = {callback, source, user_data, r.count + 1};
+          r = {callback, source, user_data, cpu, r.count + 1};
         },
         &raised);
     const int before = interrupts;
     CHECK(Graphics().RaiseInterrupt(gm, 1));
     CHECK(raised.count == 1 && raised.callback == 0x5000 && raised.source == 1 && raised.user_data == 0x1234);
+    CHECK(raised.cpu == 2);
+    CHECK(Graphics().RaiseInterrupt(gm, 1, 4) && raised.count == 2 && raised.cpu == 4);
     CHECK(interrupts == before);
     Graphics().SetInterruptDispatch(nullptr, nullptr);
   }

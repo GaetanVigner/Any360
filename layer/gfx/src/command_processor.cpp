@@ -314,7 +314,7 @@ void CommandProcessor::Interrupt(uint32_t source, uint32_t cpu) {
   if (interrupt_) {
     interrupt_(source, cpu);
   } else {
-    sys::Graphics().RaiseInterrupt(sys::Objects().guest(), source);
+    sys::Graphics().RaiseInterrupt(sys::Objects().guest(), source, cpu);
   }
 }
 
