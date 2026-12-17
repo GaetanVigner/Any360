@@ -1,0 +1,15 @@
+{
+  "_comment": "Any360 versions a title release must not ship on as built (docs/RELEASE.md). tools/release_check.py refuses a release whose Any360 version is in a range of a hold, unless every zip read ships <game exe>.toml next to the game exe with the override line. Lifting a hold = closing or removing its range here. Ranges are inclusive; an upper bound of null is open.",
+  "holds": [
+    {
+      "name": "async-io",
+      "reason": "any360_sys_async_io (overlapped reads) on by default: SvR2009 crashed 1 time in 3 with it on",
+      "override": "any360_sys_async_io = false",
+      "ranges": [
+        ["0.1.611", "0.1.623", "29ec5f91 turned it on, fbf0cfff took it out"],
+        ["0.1.777", "0.1.799", "95334865 brought it back, 0fac1785 turned the default off"],
+        ["0.1.823", "0.1.855", "018d63d3 turned the default on again, 3e8db54c (0.1.856) off; 8af11c22 (0.1.863) on again after the infinite-delay fix (f40447f5, 0.1.862) that caused the crash"]
+      ]
+    }
+  ]
+}

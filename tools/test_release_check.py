@@ -301,5 +301,38 @@ class BinariesTest(unittest.TestCase):
         self.assertIn('--any360', errors[0])
 
 
+class HoldsTest(unittest.TestCase):
+    HOLD = {'name': 'async-io', 'reason': 'r', 'override': 'any360_sys_async_io = false',
+            'ranges': [['0.1.611', '0.1.623', ''], ['0.1.823', None, '']]}
+
+    def test_ranges_are_inclusive_and_open_ended(self):
+        held = lambda v: bool(rc.holds_on(v, [self.HOLD]))
+        self.assertEqual([held(v) for v in ('0.1.610', '0.1.611', '0.1.623', '0.1.624', '0.1.823', '0.1.900')],
+                         [False, True, True, False, True, True])
+
+    def test_override_line(self):
+        self.assertTrue(rc.overrides('a = 1\n  any360_sys_async_io=false  # off\n', self.HOLD['override']))
+        self.assertFalse(rc.overrides('any360_sys_async_io = true\n', self.HOLD['override']))
+        self.assertFalse(rc.overrides('# any360_sys_async_io = false\n', self.HOLD['override']))
+
+    def test_held_release_needs_the_override_in_every_zip(self):
+        ok = {'configs': {'Demo/demo.toml': 'any360_sys_async_io = false'}}
+        errors, notes = rc.check_holds('0.1.830', [self.HOLD], {'a.zip': ok, 'b.zip': {'configs': {}}})
+        self.assertEqual(len(errors), 1)
+        self.assertIn('b.zip', errors[0])
+        errors, notes = rc.check_holds('0.1.830', [self.HOLD], {'a.zip': ok})
+        self.assertEqual(errors, [])
+        self.assertEqual(len(notes), 1)
+        self.assertTrue(rc.check_holds('0.1.830', [self.HOLD], None)[0])  # zips not read: refused
+        self.assertEqual(rc.check_holds('0.1.700', [self.HOLD], None), ([], []))
+
+    def test_the_holds_file(self):
+        holds = json.loads(rc.HOLDS.read_text(encoding='utf-8'))['holds']
+        held = lambda v: bool(rc.holds_on(v, holds))
+        # async-io on: 0.1.823-0.1.855 held; off from 0.1.856; on again from 0.1.863 with the infinite-delay fix
+        self.assertEqual([held(v) for v in ('0.1.808', '0.1.824', '0.1.855', '0.1.856', '0.1.863')],
+                         [False, True, True, False, False])
+
+
 if __name__ == '__main__':
     unittest.main()
