@@ -166,7 +166,7 @@ void KeLeaveCriticalRegion(Guest g, uint32_t pcr) {
 }
 
 uint32_t KeTlsAlloc(Guest g, uint32_t pcr) {
-  const uint32_t process = Threads().TitleProcess(g);
+  const uint32_t process = g.Load32(CurrentThread(g, pcr) + kThreadProcess);
   if (!process) return 0xFFFFFFFF;
   for (uint32_t index = 0; index < 8; ++index) {
     std::atomic<uint32_t>& word = Word(g, process + kProcessTlsBitmap + 4 * index);
@@ -188,7 +188,7 @@ uint32_t KeTlsAlloc(Guest g, uint32_t pcr) {
 uint32_t KeTlsFree(Guest g, uint32_t pcr, uint32_t slot) {
   if (slot == 0xFFFFFFFF) return 0;
   if (slot < 256) {
-    if (const uint32_t process = Threads().TitleProcess(g)) {
+    if (const uint32_t process = g.Load32(CurrentThread(g, pcr) + kThreadProcess)) {
       Word(g, process + kProcessTlsBitmap + 4 * (slot / 32)).fetch_or(BigEndian(1u << (31 - slot % 32)));
     }
   }
@@ -196,12 +196,12 @@ uint32_t KeTlsFree(Guest g, uint32_t pcr, uint32_t slot) {
 }
 
 uint32_t KeTlsGetValue(Guest g, uint32_t pcr, uint32_t slot) {
-  if (slot >= Threads().tls_slots()) return 0;
+  if (slot * 4 > Threads().tls_bytes()) return 0;
   return g.Load32(g.Load32(CurrentThread(g, pcr) + kThreadTls) + slot * 4);
 }
 
 uint32_t KeTlsSetValue(Guest g, uint32_t pcr, uint32_t slot, uint32_t value) {
-  if (slot >= Threads().tls_slots()) return 0;
+  if (slot * 4 >= Threads().tls_bytes()) return 0;
   g.Store32(g.Load32(CurrentThread(g, pcr) + kThreadTls) + slot * 4, value);
   return 1;
 }

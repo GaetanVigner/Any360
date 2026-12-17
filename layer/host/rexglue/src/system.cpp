@@ -555,6 +555,9 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
     title.title_id = module->title_id();
     // A thread created with no stack size gets the title's default, as the console's kernel gives it.
     any360::sys::Threads().SetDefaultStackSize(module->stack_size());
+    // One KPROCESS for the title, the runtime's: its main thread's TLS slots and any360::sys's threads' come from the
+    // same bitmap.
+    any360::sys::Threads().SetProcess(kernel->GetTitleProcess());
     rex::xex2_opt_tls_info* tls = nullptr;
     if (XSUCCEEDED(module->GetOptHeader(rex::XEX_HEADER_TLS_INFO, &tls)) && tls) {
       any360::sys::Threads().SetTls(tls->slot_count, tls->raw_data_address, tls->raw_data_size, tls->data_size);

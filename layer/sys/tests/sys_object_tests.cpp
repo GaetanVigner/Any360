@@ -1238,7 +1238,7 @@ void StackTests() {
 // Thread-local storage from the title's XEX TLS header (Forza Motorsport 2's: 64 slots after 0x180C bytes of static
 // data): PCR+0 points at the static data, a copy of the title's image; the KTHREAD's TLS address at the slots after
 // it. Writing every slot leaves the static data and the next block alone; KeTlsAlloc hands out only the slots there
-// are. With no header, 1024 slots and no static data. Every thread allocates from the title's one TLS bitmap.
+// are. With no header, 1024 slots and no static data. The host's KPROCESS is the one every thread allocates from.
 void TlsTests() {
   Fresh();
   Objects().SetKernelHeap(0x10000, 0x70000);
@@ -1254,9 +1254,9 @@ void TlsTests() {
   CHECK(slots == data + kImageSize);
   CHECK(std::memcmp(gm.host(data), gm.host(kImage), kImageSize) == 0);
   for (uint32_t slot = 0; slot < kSlots; ++slot) CHECK(KeTlsGetValue(gm, a.pcr, slot) == 0);
-  for (uint32_t slot = 0; slot < kSlots + 8; ++slot) KeTlsSetValue(gm, a.pcr, slot, 0xA5000000 | slot);
+  for (uint32_t slot = 0; slot < kSlots; ++slot) KeTlsSetValue(gm, a.pcr, slot, 0xA5000000 | slot);
   for (uint32_t slot = 0; slot < kSlots; ++slot) CHECK(KeTlsGetValue(gm, a.pcr, slot) == (0xA5000000 | slot));
-  CHECK(KeTlsGetValue(gm, a.pcr, kSlots) == 0);
+  CHECK(KeTlsGetValue(gm, a.pcr, 0x1000) == 0 && KeTlsSetValue(gm, a.pcr, 0x1000, 1) == 0);
   CHECK(std::memcmp(gm.host(data), gm.host(kImage), kImageSize) == 0);
   const uint32_t b_data = gm.Load32(b.pcr);
   CHECK(std::memcmp(gm.host(b_data), gm.host(kImage), kImageSize) == 0);
@@ -1271,19 +1271,21 @@ void TlsTests() {
   CHECK(Threads().CreateContext(gm, 0x4000, c) == 0);
   CHECK(gm.Load32(c.kthread + 0x68) == gm.Load32(c.pcr));
   KeTlsSetValue(gm, c.pcr, kTlsSlots - 1, 0x1234);
-  CHECK(KeTlsGetValue(gm, c.pcr, kTlsSlots - 1) == 0x1234 && KeTlsGetValue(gm, c.pcr, kTlsSlots) == 0);
+  CHECK(KeTlsGetValue(gm, c.pcr, kTlsSlots - 1) == 0x1234 && KeTlsGetValue(gm, c.pcr, kTlsSlots + 1) == 0);
   Threads().Shutdown();
 
-  // A thread whose KTHREAD names another KPROCESS (the title's main thread, made by the reference runtime) takes its
-  // slots from the same bitmap as the scheduler's threads: no slot is handed out twice.
+  // The host's KPROCESS (the runtime's title process, its main thread's): the scheduler's threads name it and take
+  // their slots from its bitmap, so a slot the runtime's thread took is not handed out again.
   Fresh();
   Objects().SetKernelHeap(0x10000, 0x70000);
   Objects().SetGuest(Guest{g_memory.data()});
   Objects().Reset();
   constexpr uint32_t kForeignProcess = 0x7000;
   for (uint32_t i = 0; i < 8; ++i) gm.Store32(kForeignProcess + 0x30 + 4 * i, 0xFFFFFFFF);
+  Threads().SetProcess(kForeignProcess);
   GuestContext d{}, e{};
   CHECK(Threads().CreateContext(gm, 0x4000, d) == 0 && Threads().CreateContext(gm, 0x4000, e) == 0);
+  CHECK(gm.Load32(d.kthread + 0x84) == kForeignProcess);
   gm.Store32(e.kthread + 0x84, kForeignProcess);
   const uint32_t first = KeTlsAlloc(gm, e.pcr), second = KeTlsAlloc(gm, d.pcr), third = KeTlsAlloc(gm, e.pcr);
   CHECK(first != 0xFFFFFFFF && second != 0xFFFFFFFF && third != 0xFFFFFFFF);

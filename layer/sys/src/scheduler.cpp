@@ -220,10 +220,7 @@ std::string Scheduler::DescribeCurrentThread(Guest g) const {
   return text;
 }
 
-uint32_t Scheduler::TitleProcess(Guest g) { return EnsureProcess(g) == kStatusSuccess ? process_ : 0; }
-
 uint32_t Scheduler::EnsureProcess(Guest g) {
-  std::lock_guard lock(process_mutex_);
   if (!process_) {
     process_ = Objects().AllocateObject(kProcessSize);
     if (!process_) return kStatusNoMemory;

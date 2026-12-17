@@ -60,9 +60,6 @@ class Scheduler {
   // The KPROCESS new threads belong to (its type and TLS bitmap); allocated in the kernel heap when none is set.
   void SetProcess(uint32_t kprocess);
   uint32_t process() const { return process_; }
-  // The title's KPROCESS, allocated on first use: the one TLS bitmap of every thread of the title, whichever runtime
-  // created the thread (a KTHREAD the reference runtime made points at a KPROCESS of its own). 0 when out of memory.
-  uint32_t TitleProcess(Guest g);
   // Default stack size of a thread created with none: the host sets the title's (its XEX header's default stack
   // size, as the console's kernel takes); 64 KB otherwise. 0 keeps the current one.
   void SetDefaultStackSize(uint32_t size) {
@@ -80,6 +77,9 @@ class Scheduler {
     tls_image_size_ = slots ? std::min(image_size, tls_data_size_) : 0;
   }
   uint32_t tls_slots() const { return tls_slots_; }
+  // The bytes a thread's KeTlsGetValue and KeTlsSetValue may reach from its slots: the whole block, as the console's
+  // kernel bounds them.
+  uint32_t tls_bytes() const { return tls_data_size_ + tls_slots_ * 4; }
   // The id of the next thread created here (KTHREAD thread id, ExCreateThread's thread id), then counting up; 1 by
   // default and after Reset. A host whose runtime makes threads of its own numbers them apart: titles tell their
   // threads apart by these ids, and two threads with one id each took the other for itself (Mirror's Edge's render
@@ -241,7 +241,6 @@ class Scheduler {
     uint32_t pcr, tls, stack;
   };
   mutable std::mutex threads_mutex_;  // threads_ and blocks_
-  std::mutex process_mutex_;
   std::vector<Thread*> threads_;
   std::unordered_map<uint32_t, Blocks> blocks_;  // reclaimable KTHREAD -> its other blocks
 };

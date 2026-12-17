@@ -8,10 +8,9 @@ sys_object_tests: 4 failing checks
 With the fix (static data from the XEX TLS header, then the slots):
 sys_object_tests: 0 failing checks
 
-Second fix (one TLS bitmap for every thread of the title). TlsTests' last case, a thread whose KTHREAD names another
-KPROCESS, on the old KeTlsAlloc (the bitmap of the current thread's KPROCESS):
-F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:1290: first != second && second != third && first != third
-F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:1292: KeTlsAlloc(gm, e.pcr) == first
-sys_object_tests: 2 failing checks
-With the fix:
-sys_object_tests: 0 failing checks
+sys_runtime_tests (KeTls* against the reference, 64 trials each) with the fix:
+KeTlsAlloc: 64 trials equal
+KeTlsFree: 64 trials equal
+KeTlsGetValue: 64 trials equal
+KeTlsSetValue: 64 trials equal
+sys_runtime_tests: 32 system calls, 0 failing
