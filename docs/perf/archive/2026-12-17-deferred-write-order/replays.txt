@@ -1,0 +1,8 @@
+# Split/Second race_route.rec replays, 150 s each (opt2, cores 8-11, NVIDIA)
+
+0.1.865 as released: froze 5 of 5 (45-127 s), and in every earlier series.
+0.1.865, --any360_gpu_fences_when_captured=false: 0 of 5 frozen (one run ended at 72 s, see below).
+0.1.871 + this fix: 0 of 14 frozen (five runs ended early, at 51 to 132 s, see below; one other drove into a menu off its route and stayed at 30 FPS).
+
+The early ends: the process exits with code -1 and no log line, with and without the fix (also on 0.1.865 with
+released fences off); a separate bug, under investigation.
