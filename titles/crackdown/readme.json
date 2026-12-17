@@ -18,7 +18,7 @@
    "scene": "the Agency at 1440p"
   }
  ],
- "pitch": "It follows [saulob's PC port](https://github.com/saulob/crackdown-xbox360-recompiled) (launcher, offline achievements, 4K and ultrawide, keyboard and mouse).",
+ "pitch": "It follows [saulob's PC port](https://github.com/saulob/crackdown-xbox360-recompiled) (offline achievements, 4K and ultrawide, keyboard and mouse).",
  "own_copy": "Bring your own Crackdown disc.",
  "state": {
   "recompiled": "the whole game plays, as upstream's port does",
@@ -35,7 +35,7 @@
   "`--any360_gpu=true` draws the game through `any360::gfx` (160-220 FPS at 1440p with 4x MSAA in the city on an RTX 5070 Ti); `--any360_sys_groups` puts the 248 system calls the game imports on `any360::sys`. The library functions run on `any360::xdk` by default (`--any360_xdk_natives=false` runs the game's own; `--any360_xdk_verify=true` runs both on every call and compares them). Left without a frame limit the title screen runs above 1,500 frames a second and does not take the Start button: `--crackdown_frame_rate=60` until that is fixed."
  ],
  "build": [
-  "Windows, Visual Studio 2022 with the C++ and Clang tools: `tools\\build.ps1` builds `build\\crackdown.exe`, as upstream's port does ([docs/LEGACY_README.md](docs/LEGACY_README.md) has upstream's page: installing, the launcher, hotkeys, features, known issues). The build needs an [Any360](https://github.com/GaetanVigner/Any360) checkout next to this repository (`../any360`, or `-DCRACKDOWN_ANY360_DIR=<path>`)."
+  "Windows, Visual Studio 2022 with the C++ and Clang tools: `tools\\build.ps1` builds `build\\crackdown.exe`, as upstream's port does ([saulob's repository](https://github.com/saulob/crackdown-xbox360-recompiled) has upstream's page: installing, hotkeys, features, known issues). The build needs an [Any360](https://github.com/GaetanVigner/Any360) checkout next to this repository (`../any360`, or `-DCRACKDOWN_ANY360_DIR=<path>`)."
  ],
  "fork": [
   "Besides Any360 under the game, this repository works on **a renderer that knows the game**: once the game's draws reach a renderer that understands them as passes and objects instead of Xbox 360 command packets, the same draw records feed FSR upscaling (motion vectors need per-object draw identity) and, later and optionally, ray-traced lighting. On the Steam Deck's four cores the emulation of the console's GPU, not the GPU itself, is the limit.",
@@ -45,8 +45,7 @@
  "credits": [
   "Crackdown by Realtime Worlds, published by Microsoft Game Studios (2007).",
   "[saulob/crackdown-xbox360-recompiled](https://github.com/saulob/crackdown-xbox360-recompiled), the PC port this repository follows.",
-  "[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), the recompiler and runtime (BSD 3-Clause).",
-  "[TRG Launcher](https://github.com/TekRantGaming/trg-launcher), the launcher interface (MIT)."
+  "[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), the recompiler and runtime (BSD 3-Clause)."
  ],
  "legal": [
   "An unofficial fan project, not affiliated with or endorsed by Microsoft or Realtime Worlds; it contains none of their files, and Crackdown and its assets are not covered by this project's licence.",
