@@ -23,7 +23,7 @@ endfunction()
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
-            src/title_name.cpp src/window_titles.cpp)
+            src/title_name.cpp src/window_titles.cpp src/fibers.cpp)
 target_include_directories(any360_sys PUBLIC include)
 # Any360's version (VERSION + commits, tools/any360_version.py) in any360/sys/version_generated.h, refreshed at
 # every build: any360::sys::Version() (include/any360/sys/version.h).
@@ -56,6 +56,12 @@ add_executable(sys_object_tests tests/sys_object_tests.cpp tests/watched_memory.
 target_link_libraries(sys_object_tests PRIVATE any360_sys)
 target_compile_options(sys_object_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_object_tests COMMAND sys_object_tests)
+# Guest fibers on host fibers (include/any360/sys/fibers.h): switching, 1000 fibers, deletion, a fiber ended by an
+# exception, a host thread's end, a resume from a thread that does not own the fiber.
+add_executable(sys_fiber_tests tests/sys_fiber_tests.cpp)
+target_link_libraries(sys_fiber_tests PRIVATE any360_sys)
+target_compile_options(sys_fiber_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_fiber_tests COMMAND sys_fiber_tests)
 # Any360's version as a build reports it (include/any360/sys/version.h).
 add_executable(sys_version_tests tests/sys_version_tests.cpp)
 target_link_libraries(sys_version_tests PRIVATE any360_sys)
@@ -100,6 +106,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_inventory_modules_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_inventory_modules.py)
   # Any360's version: VERSION + one number a commit (tools/any360_version.py).
   add_test(NAME tools_any360_version_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_any360_version.py)
+  # XAPI's fiber functions found in a title's generated code, their bindings written (tools/xapi_fibers.py).
+  add_test(NAME tools_xapi_fibers_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xapi_fibers.py)
 endif()
 # The input bindings (docs/GLYPHS.md): the JSON reader, the launcher's file, layer 1's mapper; --bench times a sample.
 add_executable(sys_input_tests tests/sys_input_tests.cpp)

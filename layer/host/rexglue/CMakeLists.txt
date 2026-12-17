@@ -15,8 +15,23 @@ if(WIN32)
 else()
   target_link_libraries(any360_host_diagnostics PUBLIC ${CMAKE_DL_LIBS})
 endif()
-add_library(any360_host_rexglue STATIC src/rexglue.cpp src/system.cpp src/title_window.cpp)
+add_library(any360_host_rexglue STATIC src/rexglue.cpp src/system.cpp src/title_window.cpp src/guest_fibers.cpp)
 target_include_directories(any360_host_rexglue PUBLIC include)
+# any360_bind_xapi_fibers(<title target> <title's generated folder>): XAPI's fiber functions found in the title's
+# generated code (tools/xapi_fibers.py) and bound on Any360's guest fibers (any360/host/guest_fibers.h), the bindings
+# written at build time into <target>_xapi_fibers.cpp. A title with no fibers gets no binding.
+set(ANY360_XAPI_FIBERS_TOOL "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xapi_fibers.py" CACHE INTERNAL "tools/xapi_fibers.py")
+function(any360_bind_xapi_fibers target generated)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_xapi_fibers.cpp")
+  file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
+  add_custom_command(OUTPUT "${_out}"
+    COMMAND Python3::Interpreter -I "${ANY360_XAPI_FIBERS_TOOL}" --generated "${generated}" --out "${_out}"
+            --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_xapi_fibers.json"
+    DEPENDS "${ANY360_XAPI_FIBERS_TOOL}" ${_sources}
+    COMMENT "XAPI fibers of ${target} (tools/xapi_fibers.py)" VERBATIM)
+  target_sources(${target} PRIVATE "${_out}")
+endfunction()
 # The renderer stays private: its vendored headers (fmt among them) must not reach the title's sources.
 target_link_libraries(any360_host_rexglue PUBLIC any360_sys_ppc any360_host_diagnostics any360_gfx PRIVATE any360_gfx_vulkan)
 target_compile_options(any360_host_rexglue PRIVATE -Wall -Wextra)
@@ -157,6 +172,17 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_xdk_sides_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_xdk_sides_tests COMMAND host_xdk_sides_tests)
+    # XAPI's fibers bound on any360::sys's guest fibers (any360/host/guest_fibers.h): both titles' shapes, the whole
+    # register file, 1000 fibers, deletion, a fiber's self-delete, the benchmark against the floor.
+    add_executable(host_guest_fibers_tests tests/host_guest_fibers_tests.cpp)
+    target_link_libraries(host_guest_fibers_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_guest_fibers_tests PRIVATE -Wall -Wextra)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_guest_fibers_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_guest_fibers_tests>")
+    endforeach()
+    add_test(NAME host_guest_fibers_tests COMMAND host_guest_fibers_tests)
     add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
     target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")

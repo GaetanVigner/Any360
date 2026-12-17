@@ -1,0 +1,106 @@
+"""XAPI's fiber functions found in generated code (tools/xapi_fibers.py), on generated sources written here: both
+SwitchToFiber variants, the bindings written, a title with no fibers, a VMX set with no layout, two candidates."""
+
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import xapi_fibers  # noqa: E402
+
+KSP, CREATE_STACK, DELETE_STACK = 0x83000100, 0x83000110, 0x83000120
+
+
+def function(address, asm):
+    lines = ['DEFINE_REX_FUNC(sub_%08X) {' % address, '\tREX_FUNC_PROLOGUE();']
+    for i in asm:
+        lines.append('\t// ' + i)
+        lines.append('\tctx.r0.u64 = 0;')
+    return '\n'.join(lines + ['}', ''])
+
+
+def switch(vmx):
+    asm = list(xapi_fibers.SWITCH_PROLOGUE)
+    asm += ['std r%d,%d(r5)' % (14 + i, 152 + 8 * i) for i in range(18)] + ['stw r6,296(r5)', 'stw r7,28(r5)']
+    for n in vmx:
+        asm.append('stvlxl128 v%d,r5,r11' % n if n >= 64 else 'stvxl v%d,r9,r11' % n)
+    asm += ['ld r%d,%d(r3)' % (14 + i, 152 + 8 * i) for i in range(18)] + ['mtcr r6', 'mtlr r7']
+    asm += xapi_fibers.SWITCH_EPILOGUE + ['b 0x%08x' % KSP]
+    return asm
+
+
+DELETE = ['mflr r12', 'lwz r11,256(r13)', 'mr r31,r3', 'lwz r11,356(r11)', 'cmplw cr6,r11,r31', 'bne cr6,0x82000040',
+          'bl 0x82000300', 'li r3,1', 'bl 0x82000400', 'lwz r4,12(r31)', 'lwz r3,4(r31)', 'bl 0x%08x' % DELETE_STACK,
+          'blr']
+TO_THREAD = ['lwz r11,256(r13)', 'lwz r3,356(r11)', 'cmplwi cr6,r3,0', 'beq cr6,0x82000320', 'li r10,0',
+             'stw r10,356(r11)', 'li r3,1', 'blr', 'li r3,1281', 'blr']
+CREATE = ['li r3,2640', 'bl 0x82000500', 'bl 0x%08x' % CREATE_STACK, 'lis r11,-31900', 'addi r11,r11,-12736',
+          'std r10,48(r31)', 'std r9,288(r31)', 'stw r11,28(r31)', 'blr']
+TO_FIBER = ['lwz r31,256(r13)', 'lwz r11,356(r31)', 'li r3,1280', 'li r3,2640', 'bl 0x82000500', 'stw r3,356(r31)',
+            'blr']
+
+
+class XapiFibersTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = pathlib.Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, functions, imports=True):
+        table = ['\t{ 0x%08X, __imp__KeSetCurrentStackPointers },' % KSP,
+                 '\t{ 0x%08X, __imp__MmCreateKernelStack },' % CREATE_STACK,
+                 '\t{ 0x%08X, __imp__MmDeleteKernelStack },' % DELETE_STACK] if imports else []
+        (self.dir / 'title_init.cpp').write_text('\n'.join(table) + '\n')
+        (self.dir / 'title_recomp.0.cpp').write_text(''.join(function(a, asm) for a, asm in functions))
+
+    def run_tool(self):
+        out = self.dir / 'out' / 'fibers.cpp'
+        code = xapi_fibers.main(['--generated', str(self.dir), '--out', str(out)])
+        return code, out.read_text() if out.exists() else ''
+
+    def family(self, vmx):
+        return [(0x82000100, switch(vmx)), (0x82000200, DELETE), (0x82000300, TO_THREAD), (0x82000400, CREATE),
+                (0x82000500, TO_FIBER), (0x82000600, ['mr r3,r31', 'bl 0x82000700', 'li r3,14', 'bl 0x82000800'] +
+                                          switch(vmx))]
+
+    def test_vmx64_variant(self):
+        self.write(self.family(range(64, 128)))
+        code, text = self.run_tool()
+        self.assertEqual(code, 0)
+        self.assertIn('ANY360_XDK_BIND_WITH(82000100, XapiSwitchToFiber, &::any360::sys::kXapiFiberVmx64)', text)
+        self.assertIn('ANY360_XDK_BIND(82000200, XapiDeleteFiber)', text)
+        self.assertIn('ANY360_XDK_BIND(82000300, XapiConvertFiberToThread)', text)
+        self.assertIn('fiber start thunk (CreateFiber\'s lr slot): 0x8363CE40', text)
+        self.assertIn('ConvertThreadToFiber: 0x82000500', text)
+
+    def test_vmx14_and_none_variants(self):
+        self.write(self.family(range(14, 32)))
+        self.assertIn('kXapiFiberVmx14', self.run_tool()[1])
+        self.write(self.family([]))
+        self.assertIn('&::any360::sys::kXapiFiber)', self.run_tool()[1])
+
+    def test_no_fibers(self):
+        self.write([(0x82000200, ['li r3,0', 'blr'])], imports=False)
+        code, text = self.run_tool()
+        self.assertEqual(code, 0)
+        self.assertIn('nothing bound', text)
+        self.assertNotIn('ANY360_XDK_BIND', text.replace('ANY360_XDK_BIND is', ''))
+
+    def test_unknown_vmx_set(self):
+        self.write(self.family(range(64, 96)))
+        self.assertEqual(self.run_tool()[0], 1)
+
+    def test_two_candidates(self):
+        self.write(self.family(range(64, 128)) + [(0x82000900, DELETE)])
+        self.assertEqual(self.run_tool()[0], 1)
+
+    def test_missing_delete(self):
+        self.write([f for f in self.family(range(64, 128)) if f[0] != 0x82000200])
+        self.assertEqual(self.run_tool()[0], 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
