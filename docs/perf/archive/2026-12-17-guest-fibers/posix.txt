@@ -1,0 +1,7 @@
+﻿# sys_fiber_tests on Linux (WSL), built from layer/sys/src/fibers.cpp + layer/sys/tests/sys_fiber_tests.cpp:
+# g++-11 -std=c++2b -O2 -Wall -Wextra -include shim.h (std::byteswap for libstdc++ 11) ... -pthread
+# 2026-12-17T22:45:57.6784966+01:00
+Linux 6.6.87.2-microsoft-standard-WSL2
+g++-11 (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+ldd (Ubuntu GLIBC 2.35-0ubuntu3.19) 2.35
+sys_fiber_tests: all passed

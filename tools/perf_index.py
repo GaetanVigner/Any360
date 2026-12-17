@@ -25,6 +25,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   Basis (which of the bandwidth, dependency chain, uops or call floor sets it). The latest folder wins, as for times.
 - cpu_scalar_bench_run*.txt: one translated PowerPC instruction in a block of 64, ns an instruction, against the
   reference runtime's statements for it.
+- host_guest_fibers*.txt: XAPI's SwitchToFiber on Any360's guest fibers (host_guest_fibers_tests' benchmark), ns and
+  host memory a switch; the title's own code has no time (recompiled, it does not switch).
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
 of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 
@@ -296,11 +298,31 @@ def scalar_rows(path):
                 'versus': 'reference recompilation', 'versus_ns': float(original)}
 
 
+FIBER_TIME = re.compile(rf'^Any360 XapiSwitchToFiber \(stack pointer call stubbed\):\s+{NUMBER} ns a switch')
+FIBER_ALLOC = re.compile(rf'^host allocations: {NUMBER} a switch, {NUMBER} B a switch')
+
+
+def fiber_rows(path):
+    ns = None
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        line = line.lstrip('\ufeff')
+        m = FIBER_TIME.match(line)
+        if m:
+            ns = float(m.group(1))
+            continue
+        m = FIBER_ALLOC.match(line)
+        if m and ns is not None:
+            yield ('XapiSwitchToFiber', 'a switch, stack pointer call stubbed'), {
+                'ns': ns, 'bytes': float(m.group(2)), 'allocs': float(m.group(1)), 'versus': None, 'versus_ns': None}
+            ns = None
+
+
 SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows),
            ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),
-           ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows)]
+           ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows),
+           ('host_guest_fibers*.txt', fiber_rows)]
 
 
 def limit_rows(path):

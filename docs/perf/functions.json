@@ -17002,6 +17002,26 @@
 "limit":"stub"
 },
 {
+"function":"XapiSwitchToFiber",
+"measure":"a switch, stack pointer call stubbed",
+"ns":73.3,
+"bytes":0.0,
+"allocs":0.0,
+"versus":null,
+"versus_ns":null,
+"speed":null,
+"archive":"2026-12-17-guest-fibers",
+"first":"2026-12-17-guest-fibers",
+"bound_ns":56.6,
+"bound_measured_ns":73.3,
+"bound_basis":"bare host fiber switch 23.1 + the register file copied out and in; 1.30x",
+"differs":"",
+"bound_archive":"2026-12-17-guest-fibers",
+"ceiling":null,
+"of_bound":77.21691678035471,
+"limit":"limit, no reference"
+},
+{
 "function":"XapiThreadFlags (XapipCreateThread)",
 "measure":"0 bytes, without the ABI",
 "ns":1.2,

@@ -1,0 +1,12 @@
+﻿1000 fibers: 100000 runs, 0 register or stack differences
+
+benchmark: 200000 round trips (2 switches each), best of 5
+sizeof(PPCContext) 2688 B, non-volatile set 1616 B (r14-r31, f14-f31, v14-v31, v64-v127, cr2-cr4, fpscr)
+floor, bare host fiber switch:                             22.5 ns a switch
+floor, + the whole register file copied out and in:        58.4 ns a switch
+floor, + the non-volatile set copied out and in:           64.5 ns a switch
+Any360 XapiSwitchToFiber (stack pointer call stubbed):      89.2 ns a switch
+host allocations: 0.000 a switch, 0.000 B a switch
+ratio to the floor with the whole register file: 1.53x; to the bare switch: 3.96x
+memory a fiber: 35.9 KB private (committed stack + records), 2816 B host heap in 2.0 allocations, 16.0 MB stack reserved
+host_guest_fibers_tests: all passed
