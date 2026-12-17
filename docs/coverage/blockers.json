@@ -1,0 +1,6 @@
+[
+{"name": "SwitchToFiber", "library": "xapi", "family": "fibers", "titles": ["forza2", "farcry3"], "state": "missing", "version": null, "addresses": {"forza2": "82756590", "farcry3": "8363CE50"}, "note": "Recompiled, the switch returns to its caller instead of entering the target fiber; a first switch must start the fiber at its entry (Far Cry 3: start thunk 8363CE40 with the fiber's r31), later ones resume it with every saved register (Far Cry 3 saves VMX128 v0-v127)."},
+{"name": "CreateFiber", "library": "xapi", "family": "fibers", "titles": ["forza2", "farcry3"], "state": "missing", "version": null, "note": "Fills the guest fiber structure; needs the host fiber its first switch starts."},
+{"name": "ConvertThreadToFiber", "library": "xapi", "family": "fibers", "titles": ["forza2", "farcry3"], "state": "missing", "version": null, "note": "Fills the guest fiber structure; the calling host thread must become a host fiber."},
+{"name": "DeleteFiber", "library": "xapi", "family": "fibers", "titles": ["forza2", "farcry3"], "state": "missing", "version": null, "note": "Must free the fiber's host fiber and its stack."}
+]
