@@ -1,0 +1,44 @@
+{
+ "_comment": "The texts of Forza Motorsport 2's README that are its own (tools/title_readme.py has the common ones).",
+ "readme": "F:/Forza2/Forza2Rewrite/README.md",
+ "game": "Forza Motorsport 2 (Xbox 360, 2007)",
+ "icon": "docs/icon.png",
+ "screens": [],
+ "pitch": "It starts from a recompilation of the game's executable with ReXGlue v0.10.0, built directly on Any360 from its first day: its coroutines run on Any360's guest fibers (XAPI's fiber family on host fibers).",
+ "own_copy": "You need your own copy of the game (the Europe disc, title 4D5307EA); the recompiled C++ is generated on your machine from your disc's `default.xex`.",
+ "state": {
+  "recompiled": "`default.xex` fully translated (the branch targets the analyzer misses are declared in [config/overrides.toml](config/overrides.toml), the functions reached only through data in [config/discovered-functions.toml](config/discovered-functions.toml))",
+  "library": "XAPI's fiber family (SwitchToFiber, CreateFiber, DeleteFiber, ConvertThreadToFiber, ConvertFiberToThread) bound to Any360's guest fibers, found by their instructions at build time; the C runtime and the other XDK functions Any360 already has are not bound yet",
+  "game": "in progress (the count is in the table above)"
+ },
+ "run": [
+  "Both bindings are on by default:",
+  "",
+  "```",
+  "forza2.exe",
+  "```",
+  "",
+  "`--any360_gpu=false` draws the game through ReXGlue's GPU instead of `any360::gfx`; `--any360_sys_groups=none` puts the Xbox system calls back on ReXGlue's kernel."
+ ],
+ "build": [
+  "Windows, Visual Studio 2022 with the C++ and Clang tools, an install of the ReXGlue SDK v0.10.0 (`-Sdk`, the folder with `bin\\rexglue.exe`, `include\\` and `lib\\`), an [Any360](https://github.com/GaetanVigner/Any360) checkout (`-Any360`) and FFmpeg's headers for the XMA decoder (`-FFmpeg`).",
+  "",
+  "1. Extract your disc into `game\\` (for example with [extract-xiso](https://github.com/XboxDev/extract-xiso)), or make `game\\` a junction to it, so that `game\\default.xex` exists.",
+  "2. `powershell -File codegen.ps1 -Sdk <sdk>` generates the C++ into `generated\\default\\`.",
+  "3. `powershell -File build.ps1 -Sdk <sdk> -Any360 <any360> -FFmpeg <headers>` builds `out\\build\\forza2.exe` (set `CMAKE_BUILD_PARALLEL_LEVEL` to 3 or so with 32 GB of RAM: the recompiled units are large).",
+  "4. Run `out\\build\\forza2.exe`. It finds `game\\` next to itself or in the repository; logs are written to `out\\build\\logs\\`."
+ ],
+ "credits": [
+  "Forza Motorsport 2 by Turn 10 Studios, published by Microsoft Game Studios (2007).",
+  "[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), the recompiler and runtime (BSD 3-Clause)."
+ ],
+ "legal": [
+  "An unofficial fan project, not affiliated with or endorsed by Microsoft or Turn 10 Studios. It is not a replacement for the game: you still need to own a copy, and nothing of the game is in this repository.",
+  "",
+  "License: [GNU Affero General Public License v3.0](LICENSE) for this project's own code. Third-party components keep their own licences; the game's data and assets belong to their owners and are not included."
+ ],
+ "platforms": [
+  "Windows",
+  "Linux"
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "_comment": "Where tools/title_progress.py finds Forza Motorsport 2 and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "name": "Forza Motorsport 2",
+ "github": "GaetanVigner/Forza2Rewrite",
+ "readme": "F:/Forza2/Forza2Rewrite/README.md",
+ "out": "F:/Forza2/Forza2Rewrite/docs/progress",
+ "generated": "F:/Forza2/Forza2Rewrite/generated/default",
+ "port_src": [
+  "F:/Forza2/Forza2Rewrite/src"
+ ],
+ "sys": {
+  "groups": [
+   "stateless",
+   "files",
+   "objects",
+   "threads",
+   "memory",
+   "xam",
+   "input",
+   "audio"
+  ],
+  "default": true,
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel)"
+ },
+ "gfx": {
+  "bound": true,
+  "default": true,
+  "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
+  "todo": []
+ },
+ "next": [
+  "Resolves of half-float targets to k_2_10_10_10 on the GPU (a conversion pass, as Fixed16OnGpu does for k_16_16_16_16)",
+  "The scene's colours against the reference runtime's (--any360_gpu=false)"
+ ],
+ "open": [
+  "The race draws its scene with a blue cast and vertical stripes, and some frames black (the HDR scene resolved to k_2_10_10_10 and the luminance chain to k_8 on the CPU path; the conversions match the reference's resolve shaders, the cause is elsewhere)",
+  "The race runs at about 16 frames a second: its HDR scene's two tiles (1280x512, 1280x208) are resolved to k_2_10_10_10 on the renderer's CPU path every frame (a flush and a wait each); menus run at 60",
+  "Not checked yet: a race to its end, steering and force feedback, audio in a race, saving"
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "_comment": "Where the Forza Motorsport 2 pipeline finds the title (nothing of it is in this repository): the ReXGlue codegen output of default.xex in the Forza2Rewrite checkout, generated from the player's own disc (Europe).",
+ "xex": "F:/Forza2/game/default.xex",
+ "image": "F:/Forza2/Forza2Rewrite/out/image/default_image.bin",
+ "generated": "F:/Forza2/Forza2Rewrite/generated/default",
+ "port_src": "F:/Forza2/Forza2Rewrite/src",
+ "sdk": "F:/The simpsons/recomp-refresh/tools/rexglue-sdk",
+ "bind_macro": "ANY360_XDK_BIND",
+ "image_base": "0x82000000"
+}
