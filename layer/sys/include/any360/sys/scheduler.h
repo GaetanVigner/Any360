@@ -6,6 +6,7 @@
 // running one pauses at its next delay, yield or wait.
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -18,6 +19,7 @@
 
 #include "guest.h"
 #include "instance.h"
+#include "threading.h"
 
 namespace any360::sys {
 
@@ -58,12 +60,26 @@ class Scheduler {
   // The KPROCESS new threads belong to (its type and TLS bitmap); allocated in the kernel heap when none is set.
   void SetProcess(uint32_t kprocess);
   uint32_t process() const { return process_; }
+  // The title's KPROCESS, allocated on first use: the one TLS bitmap of every thread of the title, whichever runtime
+  // created the thread (a KTHREAD the reference runtime made points at a KPROCESS of its own). 0 when out of memory.
+  uint32_t TitleProcess(Guest g);
   // Default stack size of a thread created with none: the host sets the title's (its XEX header's default stack
   // size, as the console's kernel takes); 64 KB otherwise. 0 keeps the current one.
   void SetDefaultStackSize(uint32_t size) {
     if (size) default_stack_size_ = size;
   }
   uint32_t default_stack_size() const { return default_stack_size_; }
+  // The thread-local storage of threads created from now on, from the title's XEX TLS header: `slots` dynamic slots
+  // (KeTlsAlloc's) after `data_size` bytes of static data (the title's thread variables, PCR+0), the first
+  // `image_size` of them copied from the guest's `image` and the rest zero. 0 slots: kTlsSlots slots and no static
+  // data, as for a XEX with no TLS header.
+  void SetTls(uint32_t slots, uint32_t image, uint32_t image_size, uint32_t data_size) {
+    tls_slots_ = slots ? slots : kTlsSlots;
+    tls_data_size_ = slots ? (data_size + 3) & ~3u : 0;
+    tls_image_ = slots ? image : 0;
+    tls_image_size_ = slots ? std::min(image_size, tls_data_size_) : 0;
+  }
+  uint32_t tls_slots() const { return tls_slots_; }
   // The id of the next thread created here (KTHREAD thread id, ExCreateThread's thread id), then counting up; 1 by
   // default and after Reset. A host whose runtime makes threads of its own numbers them apart: titles tell their
   // threads apart by these ids, and two threads with one id each took the other for itself (Mirror's Edge's render
@@ -199,6 +215,7 @@ class Scheduler {
   void* dispatcher_user_ = nullptr;
   uint32_t process_ = 0;
   uint32_t default_stack_size_ = 0x10000;
+  uint32_t tls_slots_ = kTlsSlots, tls_data_size_ = 0, tls_image_ = 0, tls_image_size_ = 0;
   std::function<void(const std::string&)> stack_log_;
   std::chrono::milliseconds stack_interval_{0};
   bool log_creation_ = false;
@@ -224,6 +241,7 @@ class Scheduler {
     uint32_t pcr, tls, stack;
   };
   mutable std::mutex threads_mutex_;  // threads_ and blocks_
+  std::mutex process_mutex_;
   std::vector<Thread*> threads_;
   std::unordered_map<uint32_t, Blocks> blocks_;  // reclaimable KTHREAD -> its other blocks
 };

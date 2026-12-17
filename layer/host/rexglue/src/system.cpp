@@ -555,6 +555,10 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
     title.title_id = module->title_id();
     // A thread created with no stack size gets the title's default, as the console's kernel gives it.
     any360::sys::Threads().SetDefaultStackSize(module->stack_size());
+    rex::xex2_opt_tls_info* tls = nullptr;
+    if (XSUCCEEDED(module->GetOptHeader(rex::XEX_HEADER_TLS_INFO, &tls)) && tls) {
+      any360::sys::Threads().SetTls(tls->slot_count, tls->raw_data_address, tls->raw_data_size, tls->data_size);
+    }
     const std::string& path = module->path();
     const size_t slash = path.find_last_of("\\/:");
     title.module_name = slash == std::string::npos ? path : path.substr(slash + 1);

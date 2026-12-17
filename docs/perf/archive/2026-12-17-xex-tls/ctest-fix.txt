@@ -1,0 +1,17 @@
+sys_object_tests TlsTests, on the old thread context (one 4 KB block for PCR+0 and the KTHREAD's TLS slots, no image):
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:1254: slots == data + kImageSize
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:1255: std::memcmp(gm.host(data), gm.host(kImage), kImageSize) == 0
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:1260: std::memcmp(gm.host(data), gm.host(kImage), kImageSize) == 0
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:1262: std::memcmp(gm.host(b_data), gm.host(kImage), kImageSize) == 0
+sys_object_tests: 4 failing checks
+
+With the fix (static data from the XEX TLS header, then the slots):
+sys_object_tests: 0 failing checks
+
+Second fix (one TLS bitmap for every thread of the title). TlsTests' last case, a thread whose KTHREAD names another
+KPROCESS, on the old KeTlsAlloc (the bitmap of the current thread's KPROCESS):
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:1290: first != second && second != third && first != third
+F:/Any360/any360-forza2/layer/sys/tests/sys_object_tests.cpp:1292: KeTlsAlloc(gm, e.pcr) == first
+sys_object_tests: 2 failing checks
+With the fix:
+sys_object_tests: 0 failing checks

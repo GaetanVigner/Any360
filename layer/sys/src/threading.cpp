@@ -166,16 +166,21 @@ void KeLeaveCriticalRegion(Guest g, uint32_t pcr) {
 }
 
 uint32_t KeTlsAlloc(Guest g, uint32_t pcr) {
-  const uint32_t process = g.Load32(CurrentThread(g, pcr) + kThreadProcess);
+  const uint32_t process = Threads().TitleProcess(g);
   if (!process) return 0xFFFFFFFF;
   for (uint32_t index = 0; index < 8; ++index) {
-    const uint32_t bits = g.Load32(process + kProcessTlsBitmap + 4 * index);
-    if (!bits) continue;
-    const uint32_t leading = uint32_t(std::countl_zero(bits));
-    const uint32_t slot = index * 32 + leading;
-    g.Store32(process + kProcessTlsBitmap + 4 * index, bits & ~(1u << (31 - leading)));
-    KeTlsSetValue(g, pcr, slot, 0);
-    return slot;
+    std::atomic<uint32_t>& word = Word(g, process + kProcessTlsBitmap + 4 * index);
+    uint32_t stored = word.load();
+    for (;;) {
+      const uint32_t bits = BigEndian(stored);
+      if (!bits) break;
+      const uint32_t leading = uint32_t(std::countl_zero(bits));
+      const uint32_t slot = index * 32 + leading;
+      if (slot >= Threads().tls_slots()) return 0xFFFFFFFF;
+      if (!word.compare_exchange_weak(stored, BigEndian(bits & ~(1u << (31 - leading))))) continue;
+      KeTlsSetValue(g, pcr, slot, 0);
+      return slot;
+    }
   }
   return 0xFFFFFFFF;
 }
@@ -183,23 +188,20 @@ uint32_t KeTlsAlloc(Guest g, uint32_t pcr) {
 uint32_t KeTlsFree(Guest g, uint32_t pcr, uint32_t slot) {
   if (slot == 0xFFFFFFFF) return 0;
   if (slot < 256) {
-    const uint32_t process = g.Load32(CurrentThread(g, pcr) + kThreadProcess);
-    if (process) {
-      const uint32_t address = process + kProcessTlsBitmap + 4 * (slot / 32), mask = 1u << (31 - slot % 32);
-      const uint32_t bits = g.Load32(address);
-      if (!(bits & mask)) g.Store32(address, bits | mask);
+    if (const uint32_t process = Threads().TitleProcess(g)) {
+      Word(g, process + kProcessTlsBitmap + 4 * (slot / 32)).fetch_or(BigEndian(1u << (31 - slot % 32)));
     }
   }
   return 1;
 }
 
 uint32_t KeTlsGetValue(Guest g, uint32_t pcr, uint32_t slot) {
-  if (slot * 4 > kTlsSlots * 4) return 0;
+  if (slot >= Threads().tls_slots()) return 0;
   return g.Load32(g.Load32(CurrentThread(g, pcr) + kThreadTls) + slot * 4);
 }
 
 uint32_t KeTlsSetValue(Guest g, uint32_t pcr, uint32_t slot, uint32_t value) {
-  if (slot * 4 >= kTlsSlots * 4) return 0;
+  if (slot >= Threads().tls_slots()) return 0;
   g.Store32(g.Load32(CurrentThread(g, pcr) + kThreadTls) + slot * 4, value);
   return 1;
 }

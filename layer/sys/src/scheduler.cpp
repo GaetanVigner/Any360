@@ -39,7 +39,6 @@ constexpr uint32_t kPcrSize = 0x2D8, kPcrTls = 0x0, kPcrIrql = 0x18, kPcrSelf = 
                    kPrcb = 0x100, kPrcbCurrentThread = 0x100, kPrcbCurrentCpu = 0x10C, kPcrPrcb = 0x2A8;
 // KPROCESS fields.
 constexpr uint32_t kProcessSize = 0x60, kProcessTypeField = 0x2F, kProcessTlsBitmap = 0x30;
-constexpr uint32_t kTlsBytes = 1024 * 4;
 constexpr uint32_t kStatusSuccess = 0;
 
 // Thrown by TerminateThread on a scheduler thread: unwinds to the trampoline.
@@ -221,7 +220,10 @@ std::string Scheduler::DescribeCurrentThread(Guest g) const {
   return text;
 }
 
+uint32_t Scheduler::TitleProcess(Guest g) { return EnsureProcess(g) == kStatusSuccess ? process_ : 0; }
+
 uint32_t Scheduler::EnsureProcess(Guest g) {
+  std::lock_guard lock(process_mutex_);
   if (!process_) {
     process_ = Objects().AllocateObject(kProcessSize);
     if (!process_) return kStatusNoMemory;
@@ -241,8 +243,9 @@ uint32_t Scheduler::CreateContext(Guest g, uint32_t stack_size, GuestContext& co
   if (!stack_size) stack_size = default_stack_size_;
   stack_size = std::max<uint32_t>(0x4000, (stack_size + 0xFFF) & ~0xFFFu);
 
+  const uint32_t tls_bytes = tls_data_size_ + tls_slots_ * 4;
   const uint32_t kthread = Objects().AllocateObject(kThreadSize, reclaimable),
-                 pcr = Objects().AllocateObject(kPcrSize, reclaimable), tls = Objects().AllocateObject(kTlsBytes, reclaimable),
+                 pcr = Objects().AllocateObject(kPcrSize, reclaimable), tls = Objects().AllocateObject(tls_bytes, reclaimable),
                  stack = Objects().AllocateObject(stack_size + kStackRedZone + 0x1000, reclaimable);
   if (!kthread || !pcr || !tls || !stack) {
     for (const uint32_t block : {kthread, pcr, tls, stack}) {
@@ -256,7 +259,8 @@ uint32_t Scheduler::CreateContext(Guest g, uint32_t stack_size, GuestContext& co
   }
   std::memset(g.host(kthread), 0, kThreadSize);
   std::memset(g.host(pcr), 0, kPcrSize);
-  std::memset(g.host(tls), 0, kTlsBytes);
+  std::memset(g.host(tls), 0, tls_bytes);
+  if (tls_image_size_) std::memcpy(g.host(tls), g.host(tls_image_), tls_image_size_);
   // The red zone below the stack belongs to the stack's block: a thread running past its end writes there first.
   const uint32_t stack_limit = (stack + kStackRedZone + 0xFFF) & ~0xFFFu, stack_base = stack_limit + stack_size;
   std::memset(g.host(stack), kStackFill, stack_size + kStackRedZone + 0x1000);
@@ -269,7 +273,7 @@ uint32_t Scheduler::CreateContext(Guest g, uint32_t stack_size, GuestContext& co
   g.Store32(kthread + kStackBase, stack_base);
   g.Store32(kthread + kStackLimit, stack_limit);
   g.Store32(kthread + kStackKernel, stack_base - 240);
-  g.Store32(kthread + kTlsAddress, tls);
+  g.Store32(kthread + kTlsAddress, tls + tls_data_size_);
   g.Store8(kthread + kPriority, 8);
   g.Store8(kthread + kProcessType, g.Load8(process_ + kProcessTypeField));
   g.Store8(kthread + kProcessTypeDup, g.Load8(process_ + kProcessTypeField));
