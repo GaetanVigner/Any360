@@ -29,7 +29,9 @@ Every port shows the game's own icon (the XEX title image, `icons/title.png` fro
 in three places, the same way in every title:
 
 - the Windows exes: an embedded multi-size `.ico` (an `RT_GROUP_ICON` resource) in the game exe of both Windows
-  packages and in the standalone's micro-launcher exe, the one the player clicks;
+  packages (`cmake/any360_title_icon.cmake` at build time, from the XEX through `tools/title_icon.py`) and in the
+  standalone's micro-launcher exe, the one the player clicks (Any360Catalog `package_standalone.py` copies the game
+  exe's icon onto it and refuses a game exe without one);
 - the window: set by Any360 from the same image;
 - the top of the game README: an `<img>` of `titles/<id>/readme.json` `"icon"`, written by
   [tools/title_readme.py](../tools/title_readme.py).
@@ -38,8 +40,8 @@ in three places, the same way in every title:
 
 Every port repository has a `LICENSE` from its creation: the standard AGPL-3.0. A repository that already has
 another licence keeps it (CrackdownRewrite GPL-2.0, TheSimpsonsGameRewrite GPL-3.0, Any360 BSD-3-Clause).
-Third-party code keeps its own notice. The README has a License line (`## License`, from `titles/<id>/readme.json`
-`"license"`) naming the `LICENSE` file's licence.
+Third-party code keeps its own notice. The README has a License line (a `License: ...` line of `titles/<id>/readme.json`
+`"legal"`, under "Legal and licence") naming the `LICENSE` file's licence.
 
 ## Catalog
 
