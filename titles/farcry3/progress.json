@@ -1,0 +1,35 @@
+{
+ "_comment": "Where tools/title_progress.py finds Far Cry 3 and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "name": "Far Cry 3",
+ "github": "GaetanVigner/FarCry3Rewrite",
+ "readme": "F:/FarCry3/FarCry3Rewrite/README.md",
+ "out": "F:/FarCry3/FarCry3Rewrite/docs/progress",
+ "generated": "F:/FarCry3/FarCry3Rewrite/generated/default",
+ "port_src": [
+  "F:/FarCry3/FarCry3Rewrite/src"
+ ],
+ "sys": {
+  "groups": [
+   "stateless",
+   "files",
+   "objects",
+   "threads",
+   "memory",
+   "xam",
+   "input",
+   "audio"
+  ],
+  "default": true,
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel)"
+ },
+ "gfx": {
+  "bound": true,
+  "default": true,
+  "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
+  "todo": []
+ },
+ "next": [],
+ "open": [
+  "Blocked at the first fiber switch: every Dunia job thread faults in XAPI SwitchToFiber (sub_8363CE50, start thunk 0x8363CE40) 13 s after boot; waits for Any360's host fiber switch"
+ ]
+}

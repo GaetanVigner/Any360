@@ -1,0 +1,10 @@
+{
+ "_comment": "Where the Far Cry 3 pipeline finds the title (nothing of it is in this repository): the ReXGlue codegen output of default.xex in the FarCry3Rewrite checkout, generated from the player's own disc (USA/Europe). default.xex is LZX-compressed; the image is what the repository's farcry3_dump_image target writes.",
+ "xex": "F:/FarCry3/game/default.xex",
+ "image": "F:/FarCry3/FarCry3Rewrite/out/image/default_image.bin",
+ "generated": "F:/FarCry3/FarCry3Rewrite/generated/default",
+ "port_src": "F:/FarCry3/FarCry3Rewrite/src",
+ "sdk": "F:/The simpsons/recomp-refresh/tools/rexglue-sdk",
+ "bind_macro": "ANY360_XDK_BIND",
+ "image_base": "0x82000000"
+}
