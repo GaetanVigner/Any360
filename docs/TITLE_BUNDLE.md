@@ -88,9 +88,19 @@ bytes are decrypted — CBC decrypts any block from the one before it — then t
 XDBF is read: namespace 1 metadata (`XSTC` default language, `XACH`
 achievements), 2 images (title icon `0x8000`), 3 one string table per
 language (title name `0x8000`). pycryptodome is used when installed; a small
-pure-Python AES does it otherwise. LZX-compressed executables are not
-supported yet. Tests: `tools/test_title_metadata.py` (FIPS-197 and NIST CBC
-vectors, a synthetic XDBF and XEX with a zero run inside the resource).
+pure-Python AES does it otherwise. An LZX-compressed executable ("normal"
+compression) is decrypted whole, its SHA-1-chained blocks joined and the LZX
+stream decoded up to the end of the resource (`lzx_decompress`, libmspack's
+behaviour: frames of 32 KB realigned on 16 bits, the Intel E8 translation on
+the output only): about 45 s for Far Cry 3's 12 MB executable without
+pycryptodome, once (tools/title_icon.py redoes nothing while the XEX is
+unchanged). Tests: `tools/test_title_metadata.py`, ctest
+`tools_title_metadata_tests` (FIPS-197 and NIST CBC vectors, a synthetic XDBF
+and XEX with a zero run inside the resource, LZX streams from a small encoder:
+literals, matches, the repeated-offset queue, the length tree, uncompressed
+blocks, frame realignment, E8 translation, and an LZX XEX with hashed blocks).
+Far Cry 3's decoded image is byte-equal to the ReXGlue runtime's load of it
+but for the 47 import-thunk bytes the loader writes.
 
 Checked on the four titles of this machine (2026-11-14): Crackdown 43
 achievements / 900 G (the resource is byte-equal to the port's decrypted

@@ -25,12 +25,15 @@ AES-128-CBC (the retail key, public in every Xbox 360 tool) over a stream
 that "basic" compression splits into data runs and zero runs, and CBC
 decrypts any block from the one before it. pycryptodome is used when it is
 installed; a small pure-Python AES does the job otherwise (a few seconds for
-a 500 KB resource). LZX-compressed executables ("normal" compression) are not
-supported yet.
+a 500 KB resource). An LZX-compressed executable ("normal" compression) is
+decrypted whole, its hashed blocks joined and the LZX stream decoded up to the
+end of the resource (lzx_decompress below, the libmspack decoder's behaviour;
+about a minute for a 12 MB executable without pycryptodome).
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import struct
 import sys
@@ -151,6 +154,273 @@ class Aes128:
         return bytes(out)
 
 
+# ---- LZX -----------------------------------------------------------------------
+
+class LzxError(Exception):
+    pass
+
+
+LZX_FRAME = 0x8000
+_LZX_POSITION_SLOTS = (30, 32, 34, 36, 38, 42, 50, 66, 98, 162, 290)
+_LZX_EXTRA_BITS = [min(17, max(0, i // 2 - 1)) for i in range(290)]
+_LZX_POSITION_BASE = [0] * 290
+for _i in range(1, 290):
+    _LZX_POSITION_BASE[_i] = _LZX_POSITION_BASE[_i - 1] + (1 << _LZX_EXTRA_BITS[_i - 1])
+_LZX_TABLE_BITS = 10
+
+
+class _Huffman:
+    """Canonical Huffman decoding: codes up to _LZX_TABLE_BITS bits from one table, longer ones by length."""
+
+    def __init__(self, lengths: list[int], allow_empty: bool = False):
+        self.empty = not any(lengths)
+        if self.empty:
+            if allow_empty:
+                return
+            raise LzxError('empty Huffman tree')
+        self.max_len = max(lengths)
+        by_len = [[] for _ in range(self.max_len + 1)]
+        for sym, length in enumerate(lengths):
+            if length:
+                by_len[length].append(sym)
+        self.first = [0] * (self.max_len + 2)
+        self.syms = by_len
+        code = 0
+        table = [None] * (1 << _LZX_TABLE_BITS)
+        for length in range(1, self.max_len + 1):
+            self.first[length] = code
+            for sym in by_len[length]:
+                if length <= _LZX_TABLE_BITS:
+                    shift = _LZX_TABLE_BITS - length
+                    start = code << shift
+                    entry = (sym, length)
+                    for i in range(start, start + (1 << shift)):
+                        table[i] = entry
+                code += 1
+            code <<= 1
+        if code >> 1 != 1 << self.max_len:
+            raise LzxError('incomplete Huffman tree')
+        self.table = table
+
+
+class _LzxBits:
+    """libmspack's MSB-first bit reader over 16-bit little-endian words (zeros past the end)."""
+
+    def __init__(self, data: bytes):
+        self.data = data
+        self.pos = 0
+        self.buf = 0
+        self.left = 0
+
+    def ensure(self, n: int) -> None:
+        while self.left < n:
+            d, p = self.data, self.pos
+            word = (d[p] if p < len(d) else 0) | ((d[p + 1] if p + 1 < len(d) else 0) << 8)
+            if p >= len(d) + 4:
+                raise LzxError('LZX stream ends early')
+            self.pos = p + 2
+            self.buf = (self.buf << 16) | word
+            self.left += 16
+
+    def read(self, n: int) -> int:
+        if n == 0:
+            return 0
+        self.ensure(n)
+        self.left -= n
+        value = self.buf >> self.left
+        self.buf &= (1 << self.left) - 1
+        return value
+
+    def symbol(self, tree: _Huffman) -> int:
+        self.ensure(16)
+        entry = tree.table[(self.buf >> (self.left - _LZX_TABLE_BITS)) & ((1 << _LZX_TABLE_BITS) - 1)]
+        if entry is not None:
+            sym, length = entry
+            self.left -= length
+            self.buf &= (1 << self.left) - 1
+            return sym
+        for length in range(_LZX_TABLE_BITS + 1, tree.max_len + 1):
+            code = self.buf >> (self.left - length)
+            index = code - tree.first[length]
+            if 0 <= index < len(tree.syms[length]):
+                self.left -= length
+                self.buf &= (1 << self.left) - 1
+                return tree.syms[length][index]
+        raise LzxError('bad Huffman code')
+
+
+def _lzx_lengths(bits: _LzxBits, lengths: list[int], first: int, last: int) -> None:
+    pretree = _Huffman([bits.read(4) for _ in range(20)])
+    x = first
+    while x < last:
+        z = bits.symbol(pretree)
+        if z == 17:
+            run = bits.read(4) + 4
+            lengths[x:x + run] = [0] * run
+            x += run
+        elif z == 18:
+            run = bits.read(5) + 20
+            lengths[x:x + run] = [0] * run
+            x += run
+        elif z == 19:
+            run = bits.read(1) + 4
+            z = bits.symbol(pretree)
+            value = (lengths[x] - z) % 17
+            lengths[x:x + run] = [value] * run
+            x += run
+        else:
+            lengths[x] = (lengths[x] - z) % 17
+            x += 1
+
+
+def lzx_decompress(data: bytes, window_bits: int, out_len: int, upto: int | None = None) -> bytes:
+    """An LZX stream (the Microsoft CAB/XEX format, no reset interval) of out_len bytes, decoded whole or, with upto,
+    frame by frame until upto bytes are out (the result is then cut there)."""
+    if not 15 <= window_bits <= 21:
+        raise LzxError(f'LZX window of 2^{window_bits} bytes')
+    window_size = 1 << window_bits
+    num_main = 256 + (_LZX_POSITION_SLOTS[window_bits - 15] << 3)
+    bits = _LzxBits(data)
+    out = bytearray(out_len)
+    posn = 0
+    r0 = r1 = r2 = 1
+    main_len = [0] * (num_main + 64)
+    length_len = [0] * (249 + 64)
+    main = length = aligned = None
+    block_type = 0
+    block_length = block_remaining = 0
+    intel_size = 0
+    intel_started = False
+    if bits.read(1):
+        high = bits.read(16)
+        intel_size = (high << 16) | bits.read(16)
+    intel_frames = []
+    offset = 0
+    stop = out_len if upto is None else min(upto, out_len)
+    while offset < stop:
+        frame_size = min(LZX_FRAME, out_len - offset)
+        frame_end = offset + frame_size
+        while posn < frame_end:
+            if block_remaining == 0:
+                if block_type == 3 and block_length & 1:
+                    bits.pos += 1
+                block_type = bits.read(3)
+                high = bits.read(16)
+                block_remaining = block_length = (high << 8) | bits.read(8)
+                if block_type == 2:
+                    aligned = _Huffman([bits.read(3) for _ in range(8)])
+                if block_type in (1, 2):
+                    _lzx_lengths(bits, main_len, 0, 256)
+                    _lzx_lengths(bits, main_len, 256, num_main)
+                    main = _Huffman(main_len[:num_main])
+                    if main_len[0xE8]:
+                        intel_started = True
+                    _lzx_lengths(bits, length_len, 0, 249)
+                    length = _Huffman(length_len[:249], allow_empty=True)
+                elif block_type == 3:
+                    intel_started = True
+                    if bits.left == 0:
+                        bits.ensure(16)
+                    bits.left = 0
+                    bits.buf = 0
+                    if bits.pos + 12 > len(bits.data):
+                        raise LzxError('LZX stream ends early')
+                    r0, r1, r2 = struct.unpack_from('<III', bits.data, bits.pos)
+                    bits.pos += 12
+                else:
+                    raise LzxError(f'LZX block type {block_type}')
+            run = min(block_remaining, frame_end - posn)
+            block_remaining -= run
+            if block_type == 3:
+                chunk = bits.data[bits.pos:bits.pos + run]
+                if len(chunk) != run:
+                    raise LzxError('LZX stream ends early')
+                out[posn:posn + run] = chunk
+                bits.pos += run
+                posn += run
+                continue
+            end = posn + run
+            is_aligned = block_type == 2
+            while posn < end:
+                sym = bits.symbol(main)
+                if sym < 256:
+                    out[posn] = sym
+                    posn += 1
+                    continue
+                sym -= 256
+                match_length = sym & 7
+                if match_length == 7:
+                    if length.empty:
+                        raise LzxError('LZX length symbol with an empty length tree')
+                    match_length += bits.symbol(length)
+                match_length += 2
+                slot = sym >> 3
+                if slot == 0:
+                    match_offset = r0
+                elif slot == 1:
+                    match_offset = r1
+                    r1 = r0
+                    r0 = match_offset
+                elif slot == 2:
+                    match_offset = r2
+                    r2 = r0
+                    r0 = match_offset
+                else:
+                    extra = 17 if slot >= 36 else _LZX_EXTRA_BITS[slot]
+                    match_offset = _LZX_POSITION_BASE[slot] - 2
+                    if extra >= 3 and is_aligned:
+                        if extra > 3:
+                            match_offset += bits.read(extra - 3) << 3
+                        match_offset += bits.symbol(aligned)
+                    elif extra:
+                        match_offset += bits.read(extra)
+                    r2 = r1
+                    r1 = r0
+                    r0 = match_offset
+                src = posn - match_offset
+                if src < 0 or match_offset > window_size:
+                    raise LzxError('LZX match before the start of the output')
+                if posn + match_length > out_len:
+                    raise LzxError('LZX match past the end of the output')
+                if match_offset >= match_length:
+                    out[posn:posn + match_length] = out[src:src + match_length]
+                else:
+                    for i in range(match_length):
+                        out[posn + i] = out[src + i]
+                posn += match_length
+            if posn > end:
+                over = posn - end
+                if over > block_remaining:
+                    raise LzxError('LZX match runs past its block')
+                block_remaining -= over
+        if posn != frame_end:
+            raise LzxError('LZX match crosses a frame')
+        if bits.left > 0:
+            bits.ensure(16)
+        if bits.left & 15:
+            bits.read(bits.left & 15)
+        if intel_started and intel_size and offset // LZX_FRAME < 32768 and frame_size > 10:
+            intel_frames.append((offset, frame_end))
+        offset = frame_end
+    if not intel_frames:
+        return bytes(out[:stop])
+    result = bytearray(out[:offset])
+    for start, stop in intel_frames:
+        cur = i = start
+        while i < stop - 10:
+            if result[i] != 0xE8:
+                i += 1
+                cur += 1
+                continue
+            abs_off = struct.unpack_from('<i', out, i + 1)[0]
+            if -cur <= abs_off < intel_size:
+                rel = abs_off - cur if abs_off >= 0 else abs_off + intel_size
+                struct.pack_into('<I', result, i + 1, rel & 0xFFFFFFFF)
+            i += 5
+            cur += 5
+    return bytes(result[:stop])
+
+
 # ---- XEX2 ---------------------------------------------------------------------
 
 class XexError(Exception):
@@ -197,9 +467,14 @@ class Xex:
                     self.runs.append((image + size, zeros, None))
                 image += size + zeros
                 stream += size
+        elif self.compression == 2:
+            self.window_size, self.first_block_size = struct.unpack_from('>II', data, fmt + 8)
+            self.first_block_hash = data[fmt + 16:fmt + 36]
+            self.image_size = struct.unpack_from('>I', data, security + 0x004)[0]
         else:
-            raise XexError('LZX-compressed executable (normal compression) not supported yet')
+            raise XexError(f'unknown XEX compression {self.compression}')
         self._aes = None
+        self._lzx_image: dict[bytes, bytes] = {}
 
     def resources(self) -> list[tuple[str, int, int]]:
         """(name, address, size) of every resource of the image."""
@@ -227,9 +502,48 @@ class Xex:
         plain = Aes128(session).decrypt_cbc(cipher, iv)
         return plain[start - begin:start - begin + length]
 
+    def _lzx_blocks(self, key: bytes) -> bytes:
+        """The LZX stream of a normal-compression image: the decrypted file's hashed blocks, their chunks joined."""
+        stream = self._stream(0, len(self.data) - self.image_offset, key) if self.encryption else \
+            self.data[self.image_offset:]
+        out = bytearray()
+        at, size, digest = 0, self.first_block_size, self.first_block_hash
+        while size:
+            block = stream[at:at + size]
+            if len(block) != size or hashlib.sha1(block).digest() != digest:
+                raise XexError('an LZX block does not match its hash (wrong key or damaged file)')
+            next_size = struct.unpack_from('>I', block, 0)[0]
+            next_digest = block[4:24]
+            p = 24
+            while True:
+                chunk = (block[p] << 8) | block[p + 1]
+                p += 2
+                if not chunk:
+                    break
+                out += block[p:p + chunk]
+                p += chunk
+            at += size
+            size, digest = next_size, next_digest
+        return bytes(out)
+
+    def _lzx(self, key: bytes, length: int) -> bytes:
+        cached = self._lzx_image.get(key)
+        if cached is None or len(cached) < length:
+            window_bits = self.window_size.bit_length() - 1
+            try:
+                cached = lzx_decompress(self._lzx_blocks(key), window_bits, self.image_size, length)
+            except LzxError as error:
+                raise XexError(f'LZX: {error}') from error
+            self._lzx_image[key] = cached
+        return cached
+
     def read(self, address: int, length: int, key: bytes = RETAIL_KEY) -> bytes:
         """Bytes of the loaded image at a guest address."""
         offset = address - self.load_address
+        if self.compression == 2:
+            if offset < 0 or offset + length > self.image_size:
+                raise XexError('image range beyond the file')
+            return self._lzx(key, offset + length)[offset:offset + length]
         out = bytearray()
         for image, size, stream in self.runs:
             lo, hi = max(offset, image), min(offset + length, image + size)
@@ -248,7 +562,10 @@ class Xex:
         for res_name, address, size in self.resources():
             if res_name.upper() == name:
                 for key in (RETAIL_KEY, DEVKIT_KEY):
-                    blob = self.read(address, size, key)
+                    try:
+                        blob = self.read(address, size, key)
+                    except XexError:
+                        continue
                     if blob[:4] == b'XDBF':
                         return blob
                 raise XexError('the SPA resource does not decrypt with the retail or devkit key')

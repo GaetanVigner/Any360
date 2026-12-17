@@ -268,6 +268,7 @@ if(_any360_top_dir STREQUAL _any360_sys_dir)  # Any360's own build, not a title'
   endif()
   if(Python3_Interpreter_FOUND)
     add_test(NAME tools_title_icon_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_title_icon.py)
+    add_test(NAME tools_title_metadata_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_title_metadata.py)
     if(TARGET title_icon_probe)
       set_tests_properties(tools_title_icon_tests PROPERTIES ENVIRONMENT
         "ANY360_TITLE_ICON_EXE=$<TARGET_FILE:title_icon_probe>;ANY360_TITLE_ICON_RC_EXE=$<TARGET_FILE:title_icon_rc_probe>;ANY360_TITLE_ICON_OWN_EXE=$<TARGET_FILE:title_icon_own_probe>")
