@@ -1,5 +1,5 @@
 {
- "date": "2026-12-15",
+ "date": "2026-12-17",
  "reference": {
   "sdk": "ReXGlue",
   "version": "0.8.0"
@@ -36,6 +36,22 @@
    "sites_native": 1534,
    "mvp_sites": 1504,
    "mvp_sites_native": 1504
+  },
+  "farcry3": {
+   "imports": 326,
+   "imports_native": 308,
+   "mvp_total": 286,
+   "mvp_native": 273,
+   "mnemonics": 377,
+   "instructions": 6911471,
+   "sdk": "0.8.0",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 3171,
+   "sites_native": 3149,
+   "mvp_sites": 3110,
+   "mvp_sites_native": 3097
   },
   "mirrorsedge": {
    "imports": 275,
@@ -128,7 +144,7 @@
  },
  "system_calls": {
   "total": 2914,
-  "used": 396,
+  "used": 424,
   "any360": {
    "native": 852,
    "todo": 2062
@@ -147,7 +163,7 @@
  },
  "instructions": {
   "total": 1842,
-  "used": 356,
+  "used": 368,
   "any360": {
    "todo": 1842
   },
@@ -174,6 +190,7 @@
     "XAPI (Win32 layer over the kernel and XAM)": 194,
     "kernel import thunks": 2
    },
+   "farcry3": {},
    "mirrorsedge": {},
    "simpsons": {
     "XDK D3DX and XGraphics (shader compiler)": 10871,

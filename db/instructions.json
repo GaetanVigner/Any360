@@ -32,6 +32,7 @@
 "titles":{
 "codbo":22633,
 "crackdown":28492,
+"farcry3":65047,
 "mirrorsedge":36777,
 "simpsons":36630,
 "splitsecond":47988,
@@ -46,6 +47,7 @@
 "any360":"todo",
 "titles":{
 "codbo":22,
+"farcry3":75,
 "splitsecond":37
 }
 },
@@ -65,6 +67,7 @@
 "any360":"todo",
 "titles":{
 "codbo":42,
+"farcry3":48,
 "splitsecond":37
 }
 },
@@ -101,6 +104,7 @@
 "titles":{
 "codbo":130756,
 "crackdown":313453,
+"farcry3":828574,
 "mirrorsedge":314733,
 "simpsons":290986,
 "splitsecond":368045,
@@ -116,6 +120,7 @@
 "titles":{
 "codbo":2228,
 "crackdown":3642,
+"farcry3":10369,
 "mirrorsedge":5287,
 "simpsons":5059,
 "splitsecond":8875,
@@ -131,6 +136,7 @@
 "titles":{
 "codbo":2991,
 "crackdown":684,
+"farcry3":767,
 "mirrorsedge":917,
 "simpsons":798,
 "splitsecond":1414,
@@ -145,6 +151,7 @@
 "any360":"todo",
 "titles":{
 "codbo":117,
+"farcry3":230,
 "splitsecond":33
 }
 },
@@ -189,6 +196,7 @@
 "titles":{
 "codbo":612,
 "crackdown":541,
+"farcry3":1795,
 "mirrorsedge":1670,
 "simpsons":493,
 "splitsecond":990,
@@ -268,6 +276,7 @@
 "titles":{
 "codbo":2235,
 "crackdown":1823,
+"farcry3":5046,
 "mirrorsedge":3259,
 "simpsons":2880,
 "splitsecond":6089,
@@ -283,6 +292,7 @@
 "titles":{
 "codbo":343,
 "crackdown":645,
+"farcry3":797,
 "mirrorsedge":1468,
 "simpsons":1313,
 "splitsecond":1060,
@@ -298,6 +308,7 @@
 "titles":{
 "codbo":100,
 "crackdown":785,
+"farcry3":423,
 "mirrorsedge":619,
 "simpsons":810,
 "splitsecond":390,
@@ -321,6 +332,7 @@
 "titles":{
 "codbo":1,
 "crackdown":19,
+"farcry3":3,
 "mirrorsedge":17,
 "simpsons":32,
 "splitsecond":19,
@@ -376,6 +388,7 @@
 "titles":{
 "codbo":32181,
 "crackdown":67456,
+"farcry3":166847,
 "mirrorsedge":71965,
 "simpsons":81476,
 "splitsecond":87786,
@@ -671,6 +684,7 @@
 "titles":{
 "codbo":274,
 "crackdown":1319,
+"farcry3":2540,
 "mirrorsedge":1264,
 "simpsons":2342,
 "splitsecond":1516,
@@ -686,6 +700,7 @@
 "titles":{
 "codbo":1979,
 "crackdown":18348,
+"farcry3":52210,
 "mirrorsedge":40894,
 "simpsons":21186,
 "splitsecond":26284,
@@ -733,6 +748,7 @@
 "titles":{
 "codbo":1705,
 "crackdown":1360,
+"farcry3":6736,
 "mirrorsedge":4106,
 "simpsons":1147,
 "splitsecond":7262,
@@ -756,6 +772,7 @@
 "titles":{
 "codbo":13,
 "crackdown":6,
+"farcry3":6,
 "mirrorsedge":5,
 "simpsons":6,
 "splitsecond":13,
@@ -843,6 +860,7 @@
 "titles":{
 "codbo":2,
 "crackdown":2,
+"farcry3":2,
 "simpsons":2,
 "splitsecond":4
 }
@@ -896,6 +914,7 @@
 "titles":{
 "codbo":411,
 "crackdown":2,
+"farcry3":452,
 "mirrorsedge":2,
 "simpsons":2,
 "splitsecond":743,
@@ -918,6 +937,7 @@
 "any360":"todo",
 "titles":{
 "codbo":409,
+"farcry3":950,
 "splitsecond":1603
 }
 },
@@ -986,6 +1006,7 @@
 "titles":{
 "codbo":2,
 "crackdown":2,
+"farcry3":2,
 "mirrorsedge":2,
 "simpsons":2,
 "splitsecond":6,
@@ -1089,6 +1110,7 @@
 "titles":{
 "codbo":38197,
 "crackdown":87833,
+"farcry3":216879,
 "mirrorsedge":110179,
 "simpsons":103559,
 "splitsecond":117912,
@@ -1144,6 +1166,7 @@
 "titles":{
 "codbo":595,
 "crackdown":1443,
+"farcry3":4776,
 "mirrorsedge":2219,
 "simpsons":3593,
 "splitsecond":2110,
@@ -1247,6 +1270,7 @@
 "titles":{
 "codbo":6494,
 "crackdown":12525,
+"farcry3":19041,
 "mirrorsedge":12599,
 "simpsons":12423,
 "splitsecond":17030,
@@ -1302,6 +1326,7 @@
 "titles":{
 "codbo":105,
 "crackdown":109,
+"farcry3":280,
 "mirrorsedge":112,
 "simpsons":416,
 "splitsecond":262,
@@ -1341,6 +1366,7 @@
 "titles":{
 "codbo":3333,
 "crackdown":4982,
+"farcry3":19871,
 "mirrorsedge":6182,
 "simpsons":6970,
 "splitsecond":8149,
@@ -1396,6 +1422,7 @@
 "titles":{
 "codbo":67,
 "crackdown":56,
+"farcry3":164,
 "mirrorsedge":69,
 "simpsons":172,
 "splitsecond":145,
@@ -1435,6 +1462,7 @@
 "titles":{
 "codbo":90408,
 "crackdown":153104,
+"farcry3":581577,
 "mirrorsedge":181126,
 "simpsons":173381,
 "splitsecond":216136,
@@ -1458,6 +1486,7 @@
 "titles":{
 "codbo":7234,
 "crackdown":10948,
+"farcry3":20804,
 "mirrorsedge":17996,
 "simpsons":14276,
 "splitsecond":19259,
@@ -1513,6 +1542,7 @@
 "titles":{
 "codbo":135,
 "crackdown":120,
+"farcry3":424,
 "mirrorsedge":159,
 "simpsons":511,
 "splitsecond":398,
@@ -1552,6 +1582,7 @@
 "titles":{
 "codbo":13028,
 "crackdown":27662,
+"farcry3":107561,
 "mirrorsedge":36247,
 "simpsons":60553,
 "splitsecond":42718,
@@ -1567,6 +1598,7 @@
 "titles":{
 "codbo":1,
 "crackdown":1,
+"farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
 "splitsecond":1
@@ -1581,6 +1613,7 @@
 "titles":{
 "codbo":10556,
 "crackdown":20024,
+"farcry3":27476,
 "mirrorsedge":23865,
 "simpsons":22471,
 "splitsecond":28651,
@@ -1636,6 +1669,7 @@
 "titles":{
 "codbo":82,
 "crackdown":86,
+"farcry3":194,
 "mirrorsedge":96,
 "simpsons":229,
 "splitsecond":184,
@@ -1675,6 +1709,7 @@
 "titles":{
 "codbo":27336,
 "crackdown":55179,
+"farcry3":135879,
 "mirrorsedge":76157,
 "simpsons":66766,
 "splitsecond":81856,
@@ -1698,6 +1733,7 @@
 "titles":{
 "codbo":1,
 "crackdown":1,
+"farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
 "splitsecond":2,
@@ -1737,6 +1773,7 @@
 "titles":{
 "codbo":200,
 "crackdown":445,
+"farcry3":1042,
 "mirrorsedge":1863,
 "simpsons":1358,
 "splitsecond":646,
@@ -1934,7 +1971,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"crackdown":6
+"crackdown":6,
+"farcry3":30
 }
 },
 {
@@ -1983,7 +2021,9 @@
 "family":"branch / trap",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":17
+}
 },
 {
 "id":"PPC_INST_BNSLRL",
@@ -2104,7 +2144,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"crackdown":15
+"crackdown":15,
+"farcry3":265
 }
 },
 {
@@ -2153,7 +2194,9 @@
 "family":"branch / trap",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":7
+}
 },
 {
 "id":"PPC_INST_BSOLRL",
@@ -2399,6 +2442,7 @@
 "titles":{
 "codbo":422,
 "crackdown":1545,
+"farcry3":1552,
 "mirrorsedge":1165,
 "simpsons":1770,
 "splitsecond":1446,
@@ -2414,6 +2458,7 @@
 "titles":{
 "codbo":11551,
 "crackdown":30710,
+"farcry3":73627,
 "mirrorsedge":24101,
 "simpsons":36750,
 "splitsecond":37888,
@@ -2445,6 +2490,7 @@
 "titles":{
 "codbo":123,
 "crackdown":103,
+"farcry3":274,
 "mirrorsedge":186,
 "simpsons":206,
 "splitsecond":174,
@@ -2460,6 +2506,7 @@
 "titles":{
 "codbo":82,
 "crackdown":103,
+"farcry3":969,
 "mirrorsedge":161,
 "simpsons":186,
 "splitsecond":196,
@@ -2491,6 +2538,7 @@
 "titles":{
 "codbo":180,
 "crackdown":173,
+"farcry3":2669,
 "mirrorsedge":120,
 "simpsons":151,
 "splitsecond":298,
@@ -2506,6 +2554,7 @@
 "titles":{
 "codbo":338,
 "crackdown":290,
+"farcry3":746,
 "mirrorsedge":1062,
 "simpsons":545,
 "splitsecond":523,
@@ -2529,6 +2578,7 @@
 "titles":{
 "codbo":6062,
 "crackdown":25308,
+"farcry3":64766,
 "mirrorsedge":32050,
 "simpsons":33254,
 "splitsecond":34433,
@@ -2544,6 +2594,7 @@
 "titles":{
 "codbo":34979,
 "crackdown":97712,
+"farcry3":170370,
 "mirrorsedge":117252,
 "simpsons":107625,
 "splitsecond":126458,
@@ -2559,6 +2610,7 @@
 "titles":{
 "codbo":7417,
 "crackdown":6456,
+"farcry3":16249,
 "mirrorsedge":14832,
 "simpsons":9132,
 "splitsecond":13966,
@@ -2574,6 +2626,7 @@
 "titles":{
 "codbo":31992,
 "crackdown":32974,
+"farcry3":63432,
 "mirrorsedge":45359,
 "simpsons":46345,
 "splitsecond":58532,
@@ -2597,6 +2650,7 @@
 "titles":{
 "codbo":14,
 "crackdown":23,
+"farcry3":14,
 "mirrorsedge":23,
 "simpsons":190,
 "splitsecond":32,
@@ -2612,6 +2666,7 @@
 "titles":{
 "codbo":795,
 "crackdown":12492,
+"farcry3":5559,
 "mirrorsedge":4976,
 "simpsons":3895,
 "splitsecond":2206,
@@ -2754,6 +2809,7 @@
 "any360":"todo",
 "titles":{
 "codbo":3,
+"farcry3":3,
 "mirrorsedge":2,
 "simpsons":5,
 "splitsecond":5,
@@ -2865,6 +2921,7 @@
 "titles":{
 "codbo":4,
 "crackdown":65,
+"farcry3":22,
 "mirrorsedge":74,
 "simpsons":48,
 "splitsecond":50,
@@ -2936,6 +2993,7 @@
 "titles":{
 "codbo":2,
 "crackdown":2,
+"farcry3":2,
 "mirrorsedge":2,
 "simpsons":4,
 "splitsecond":4,
@@ -2959,6 +3017,7 @@
 "titles":{
 "codbo":34,
 "crackdown":19,
+"farcry3":36,
 "mirrorsedge":34,
 "simpsons":63,
 "splitsecond":64,
@@ -3166,6 +3225,7 @@
 "titles":{
 "codbo":35,
 "crackdown":26,
+"farcry3":75,
 "mirrorsedge":34,
 "simpsons":29,
 "splitsecond":61,
@@ -3189,6 +3249,7 @@
 "titles":{
 "codbo":39,
 "crackdown":33,
+"farcry3":108,
 "mirrorsedge":32,
 "simpsons":43,
 "splitsecond":132,
@@ -3236,6 +3297,7 @@
 "titles":{
 "codbo":697,
 "crackdown":284,
+"farcry3":2266,
 "mirrorsedge":1173,
 "simpsons":760,
 "splitsecond":1222,
@@ -3259,6 +3321,7 @@
 "titles":{
 "codbo":328,
 "crackdown":577,
+"farcry3":1066,
 "mirrorsedge":736,
 "simpsons":1219,
 "splitsecond":1288,
@@ -4042,6 +4105,7 @@
 "titles":{
 "codbo":2,
 "crackdown":1,
+"farcry3":1,
 "mirrorsedge":1,
 "simpsons":5,
 "splitsecond":3,
@@ -4057,6 +4121,7 @@
 "titles":{
 "codbo":68,
 "crackdown":2,
+"farcry3":162,
 "mirrorsedge":4,
 "simpsons":14,
 "splitsecond":106
@@ -5671,6 +5736,7 @@
 "titles":{
 "codbo":878,
 "crackdown":2357,
+"farcry3":2965,
 "mirrorsedge":905,
 "simpsons":3189,
 "splitsecond":2568,
@@ -5686,6 +5752,7 @@
 "titles":{
 "codbo":2572,
 "crackdown":1505,
+"farcry3":2136,
 "mirrorsedge":1530,
 "simpsons":1763,
 "splitsecond":3419,
@@ -5701,6 +5768,7 @@
 "titles":{
 "codbo":2313,
 "crackdown":1682,
+"farcry3":3755,
 "mirrorsedge":2517,
 "simpsons":1954,
 "splitsecond":4063,
@@ -5724,6 +5792,7 @@
 "titles":{
 "codbo":598,
 "crackdown":658,
+"farcry3":1978,
 "mirrorsedge":1855,
 "simpsons":864,
 "splitsecond":661,
@@ -5739,6 +5808,7 @@
 "titles":{
 "codbo":77,
 "crackdown":2985,
+"farcry3":319,
 "mirrorsedge":163,
 "simpsons":140,
 "splitsecond":250,
@@ -5754,6 +5824,7 @@
 "titles":{
 "codbo":7237,
 "crackdown":4544,
+"farcry3":12993,
 "mirrorsedge":23123,
 "simpsons":5842,
 "splitsecond":6873,
@@ -5769,6 +5840,7 @@
 "titles":{
 "codbo":2959,
 "crackdown":5078,
+"farcry3":5357,
 "mirrorsedge":4349,
 "simpsons":3523,
 "splitsecond":5506,
@@ -5808,6 +5880,7 @@
 "titles":{
 "codbo":7536,
 "crackdown":8759,
+"farcry3":19224,
 "mirrorsedge":14452,
 "simpsons":10489,
 "splitsecond":12760,
@@ -5831,6 +5904,7 @@
 "titles":{
 "codbo":10,
 "crackdown":9,
+"farcry3":10,
 "mirrorsedge":10,
 "simpsons":12,
 "splitsecond":19,
@@ -5846,6 +5920,7 @@
 "titles":{
 "codbo":155,
 "crackdown":792,
+"farcry3":816,
 "mirrorsedge":310,
 "simpsons":527,
 "splitsecond":758,
@@ -5858,7 +5933,9 @@
 "family":"floating point",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":4
+}
 },
 {
 "id":"PPC_INST_FCTIWZ",
@@ -5869,6 +5946,7 @@
 "titles":{
 "codbo":1131,
 "crackdown":923,
+"farcry3":1952,
 "mirrorsedge":1235,
 "simpsons":1193,
 "splitsecond":1920,
@@ -5892,6 +5970,7 @@
 "titles":{
 "codbo":71,
 "crackdown":105,
+"farcry3":254,
 "mirrorsedge":723,
 "simpsons":127,
 "splitsecond":177,
@@ -5907,6 +5986,7 @@
 "titles":{
 "codbo":2107,
 "crackdown":2310,
+"farcry3":4926,
 "mirrorsedge":2944,
 "simpsons":2146,
 "splitsecond":3185,
@@ -5938,6 +6018,7 @@
 "titles":{
 "codbo":101,
 "crackdown":105,
+"farcry3":199,
 "mirrorsedge":233,
 "simpsons":148,
 "splitsecond":248,
@@ -5953,6 +6034,7 @@
 "titles":{
 "codbo":9645,
 "crackdown":3348,
+"farcry3":11223,
 "mirrorsedge":22392,
 "simpsons":5870,
 "splitsecond":6282,
@@ -5968,6 +6050,7 @@
 "titles":{
 "codbo":12947,
 "crackdown":8251,
+"farcry3":20873,
 "mirrorsedge":15087,
 "simpsons":8706,
 "splitsecond":18920,
@@ -5991,6 +6074,7 @@
 "titles":{
 "codbo":23,
 "crackdown":39,
+"farcry3":21,
 "mirrorsedge":96,
 "simpsons":37,
 "splitsecond":97,
@@ -6006,6 +6090,7 @@
 "titles":{
 "codbo":875,
 "crackdown":518,
+"farcry3":1602,
 "mirrorsedge":5529,
 "simpsons":747,
 "splitsecond":869,
@@ -6021,6 +6106,7 @@
 "titles":{
 "codbo":286,
 "crackdown":517,
+"farcry3":1058,
 "mirrorsedge":821,
 "simpsons":722,
 "splitsecond":787,
@@ -6036,6 +6122,7 @@
 "titles":{
 "codbo":16459,
 "crackdown":10279,
+"farcry3":30237,
 "mirrorsedge":55076,
 "simpsons":13587,
 "splitsecond":14427,
@@ -6051,6 +6138,7 @@
 "titles":{
 "codbo":22,
 "crackdown":2,
+"farcry3":6,
 "mirrorsedge":12,
 "simpsons":1,
 "splitsecond":2
@@ -6065,6 +6153,7 @@
 "titles":{
 "codbo":1730,
 "crackdown":1294,
+"farcry3":2225,
 "mirrorsedge":3062,
 "simpsons":1108,
 "splitsecond":1569,
@@ -6085,7 +6174,9 @@
 "family":"floating point",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":1
+}
 },
 {
 "id":"PPC_INST_FNMADDS",
@@ -6096,6 +6187,7 @@
 "titles":{
 "codbo":47,
 "crackdown":10,
+"farcry3":28,
 "mirrorsedge":137,
 "simpsons":19,
 "splitsecond":16,
@@ -6119,6 +6211,7 @@
 "titles":{
 "codbo":19,
 "crackdown":24,
+"farcry3":48,
 "mirrorsedge":33,
 "simpsons":33,
 "splitsecond":37,
@@ -6134,6 +6227,7 @@
 "titles":{
 "codbo":589,
 "crackdown":337,
+"farcry3":1025,
 "mirrorsedge":2918,
 "simpsons":694,
 "splitsecond":1056,
@@ -6199,6 +6293,7 @@
 "titles":{
 "codbo":4046,
 "crackdown":5178,
+"farcry3":7290,
 "mirrorsedge":6006,
 "simpsons":4212,
 "splitsecond":6535,
@@ -6214,6 +6309,7 @@
 "titles":{
 "codbo":23,
 "crackdown":2,
+"farcry3":4,
 "mirrorsedge":3,
 "splitsecond":2,
 "svr2009":2
@@ -6244,6 +6340,7 @@
 "titles":{
 "codbo":1769,
 "crackdown":553,
+"farcry3":4571,
 "mirrorsedge":2794,
 "simpsons":549,
 "splitsecond":1239,
@@ -6259,6 +6356,7 @@
 "titles":{
 "codbo":6,
 "crackdown":14,
+"farcry3":12,
 "mirrorsedge":618,
 "simpsons":15,
 "splitsecond":25,
@@ -6274,6 +6372,7 @@
 "titles":{
 "codbo":869,
 "crackdown":955,
+"farcry3":2390,
 "mirrorsedge":1331,
 "simpsons":688,
 "splitsecond":781,
@@ -6289,6 +6388,7 @@
 "titles":{
 "codbo":61,
 "crackdown":108,
+"farcry3":252,
 "mirrorsedge":177,
 "simpsons":109,
 "splitsecond":200,
@@ -6304,6 +6404,7 @@
 "titles":{
 "codbo":9041,
 "crackdown":5706,
+"farcry3":19818,
 "mirrorsedge":20481,
 "simpsons":7648,
 "splitsecond":7741,
@@ -6479,6 +6580,7 @@
 "titles":{
 "codbo":14734,
 "crackdown":25602,
+"farcry3":57625,
 "mirrorsedge":22319,
 "simpsons":23679,
 "splitsecond":32655,
@@ -6510,6 +6612,7 @@
 "titles":{
 "codbo":288,
 "crackdown":23,
+"farcry3":730,
 "mirrorsedge":14,
 "simpsons":22,
 "splitsecond":1553,
@@ -6532,6 +6635,7 @@
 "any360":"todo",
 "titles":{
 "codbo":10,
+"farcry3":14,
 "splitsecond":39
 }
 },
@@ -6552,6 +6656,7 @@
 "titles":{
 "codbo":1332,
 "crackdown":1180,
+"farcry3":2303,
 "mirrorsedge":1169,
 "simpsons":2094,
 "splitsecond":2374,
@@ -6575,6 +6680,7 @@
 "titles":{
 "codbo":12677,
 "crackdown":28398,
+"farcry3":122305,
 "mirrorsedge":34909,
 "simpsons":34723,
 "splitsecond":33262,
@@ -6590,6 +6696,7 @@
 "titles":{
 "codbo":47,
 "crackdown":2,
+"farcry3":91,
 "mirrorsedge":3,
 "simpsons":2,
 "splitsecond":48,
@@ -6629,6 +6736,7 @@
 "titles":{
 "codbo":82,
 "crackdown":5,
+"farcry3":534,
 "mirrorsedge":3,
 "simpsons":5,
 "splitsecond":134,
@@ -6670,6 +6778,7 @@
 "titles":{
 "codbo":280,
 "crackdown":137,
+"farcry3":502,
 "mirrorsedge":215,
 "simpsons":385,
 "splitsecond":221,
@@ -6693,6 +6802,7 @@
 "titles":{
 "codbo":7344,
 "crackdown":12591,
+"farcry3":17717,
 "mirrorsedge":11972,
 "simpsons":12740,
 "splitsecond":15355,
@@ -6731,6 +6841,7 @@
 "any360":"todo",
 "titles":{
 "codbo":2,
+"farcry3":12,
 "splitsecond":14
 }
 },
@@ -6769,6 +6880,7 @@
 "titles":{
 "codbo":28,
 "crackdown":86,
+"farcry3":50,
 "mirrorsedge":180,
 "simpsons":209,
 "splitsecond":159,
@@ -6832,6 +6944,7 @@
 "titles":{
 "codbo":60778,
 "crackdown":63157,
+"farcry3":139655,
 "mirrorsedge":103184,
 "simpsons":59339,
 "splitsecond":74531,
@@ -6854,6 +6967,7 @@
 "any360":"todo",
 "titles":{
 "codbo":246,
+"farcry3":619,
 "splitsecond":724
 }
 },
@@ -6873,6 +6987,7 @@
 "any360":"todo",
 "titles":{
 "codbo":15,
+"farcry3":172,
 "splitsecond":93
 }
 },
@@ -6893,6 +7008,7 @@
 "titles":{
 "codbo":1683,
 "crackdown":1343,
+"farcry3":2898,
 "mirrorsedge":1663,
 "simpsons":1694,
 "splitsecond":3137,
@@ -6916,6 +7032,7 @@
 "titles":{
 "codbo":12,
 "crackdown":199,
+"farcry3":625,
 "mirrorsedge":67,
 "simpsons":415,
 "splitsecond":144,
@@ -6938,6 +7055,7 @@
 "any360":"todo",
 "titles":{
 "codbo":3,
+"farcry3":10,
 "splitsecond":26
 }
 },
@@ -6973,6 +7091,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":73,
+"farcry3":74,
 "mirrorsedge":56,
 "simpsons":135,
 "splitsecond":66
@@ -7014,6 +7133,7 @@
 "titles":{
 "codbo":9840,
 "crackdown":8333,
+"farcry3":12205,
 "mirrorsedge":7219,
 "simpsons":11226,
 "splitsecond":11531,
@@ -7044,6 +7164,7 @@
 "any360":"todo",
 "titles":{
 "codbo":137,
+"farcry3":320,
 "splitsecond":330
 }
 },
@@ -7063,6 +7184,7 @@
 "any360":"todo",
 "titles":{
 "codbo":29,
+"farcry3":44,
 "splitsecond":57
 }
 },
@@ -7083,6 +7205,7 @@
 "titles":{
 "codbo":1034,
 "crackdown":384,
+"farcry3":1061,
 "mirrorsedge":989,
 "simpsons":929,
 "splitsecond":973,
@@ -7106,6 +7229,7 @@
 "titles":{
 "codbo":83777,
 "crackdown":161944,
+"farcry3":384313,
 "mirrorsedge":168704,
 "simpsons":171275,
 "splitsecond":204590,
@@ -7129,6 +7253,7 @@
 "titles":{
 "codbo":64188,
 "crackdown":104794,
+"farcry3":262483,
 "mirrorsedge":113692,
 "simpsons":95196,
 "splitsecond":104857,
@@ -7239,6 +7364,7 @@
 "any360":"todo",
 "titles":{
 "codbo":4,
+"farcry3":4,
 "splitsecond":8
 }
 },
@@ -7249,6 +7375,7 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
+"farcry3":101,
 "simpsons":278,
 "splitsecond":85
 }
@@ -7260,6 +7387,7 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
+"farcry3":19,
 "splitsecond":5
 }
 },
@@ -7272,6 +7400,7 @@
 "titles":{
 "codbo":1,
 "crackdown":4303,
+"farcry3":930,
 "mirrorsedge":511,
 "simpsons":2532,
 "splitsecond":634,
@@ -7287,6 +7416,7 @@
 "titles":{
 "codbo":639,
 "crackdown":36,
+"farcry3":1301,
 "mirrorsedge":711,
 "simpsons":4,
 "splitsecond":1893,
@@ -7317,6 +7447,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":399,
+"farcry3":11,
 "mirrorsedge":372,
 "simpsons":129,
 "splitsecond":6
@@ -7331,6 +7462,7 @@
 "titles":{
 "codbo":399,
 "crackdown":4,
+"farcry3":621,
 "mirrorsedge":41,
 "simpsons":4,
 "splitsecond":137,
@@ -7362,6 +7494,7 @@
 "titles":{
 "codbo":26,
 "crackdown":61,
+"farcry3":26,
 "mirrorsedge":124,
 "simpsons":274,
 "splitsecond":53,
@@ -7384,6 +7517,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":33,
+"farcry3":6,
 "mirrorsedge":6,
 "simpsons":91,
 "splitsecond":34,
@@ -7407,6 +7541,7 @@
 "titles":{
 "codbo":180,
 "crackdown":180,
+"farcry3":180,
 "mirrorsedge":180,
 "simpsons":180,
 "splitsecond":360,
@@ -7422,6 +7557,7 @@
 "titles":{
 "codbo":4669,
 "crackdown":22025,
+"farcry3":25229,
 "mirrorsedge":5928,
 "simpsons":21258,
 "splitsecond":29707,
@@ -7442,7 +7578,9 @@
 "family":"VMX / VMX128",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":128
+}
 },
 {
 "id":"PPC_INST_LWA",
@@ -7453,6 +7591,7 @@
 "titles":{
 "codbo":12,
 "crackdown":142,
+"farcry3":616,
 "mirrorsedge":61,
 "simpsons":197,
 "splitsecond":89,
@@ -7468,6 +7607,7 @@
 "titles":{
 "codbo":643,
 "crackdown":96,
+"farcry3":21307,
 "mirrorsedge":196,
 "simpsons":146,
 "splitsecond":914,
@@ -7499,6 +7639,7 @@
 "titles":{
 "codbo":2,
 "crackdown":8,
+"farcry3":11,
 "mirrorsedge":7,
 "simpsons":10,
 "splitsecond":7,
@@ -7514,6 +7655,7 @@
 "titles":{
 "codbo":69,
 "crackdown":66,
+"farcry3":154,
 "mirrorsedge":28,
 "simpsons":71,
 "splitsecond":52,
@@ -7536,6 +7678,7 @@
 "any360":"todo",
 "titles":{
 "codbo":20,
+"farcry3":18,
 "mirrorsedge":28,
 "splitsecond":4,
 "svr2009":1
@@ -7550,6 +7693,7 @@
 "titles":{
 "codbo":99053,
 "crackdown":287667,
+"farcry3":753859,
 "mirrorsedge":434861,
 "simpsons":342633,
 "splitsecond":410351,
@@ -7581,6 +7725,7 @@
 "titles":{
 "codbo":497,
 "crackdown":10,
+"farcry3":2164,
 "mirrorsedge":7,
 "simpsons":24,
 "splitsecond":1727,
@@ -7602,6 +7747,7 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
+"farcry3":11,
 "splitsecond":9
 }
 },
@@ -7622,6 +7768,7 @@
 "titles":{
 "codbo":9257,
 "crackdown":13892,
+"farcry3":18280,
 "mirrorsedge":19372,
 "simpsons":13450,
 "splitsecond":19431,
@@ -8125,6 +8272,7 @@
 "titles":{
 "codbo":1,
 "crackdown":1,
+"farcry3":9,
 "mirrorsedge":1,
 "splitsecond":2,
 "svr2009":1
@@ -8571,6 +8719,7 @@
 "titles":{
 "codbo":5,
 "crackdown":5,
+"farcry3":7,
 "mirrorsedge":5,
 "simpsons":5,
 "splitsecond":10,
@@ -8906,6 +9055,7 @@
 "titles":{
 "codbo":13869,
 "crackdown":27283,
+"farcry3":123763,
 "mirrorsedge":41163,
 "simpsons":33865,
 "splitsecond":40576,
@@ -9113,6 +9263,7 @@
 "titles":{
 "codbo":690,
 "crackdown":98,
+"farcry3":21398,
 "mirrorsedge":199,
 "simpsons":148,
 "splitsecond":962,
@@ -9143,6 +9294,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":68,
+"farcry3":126,
 "mirrorsedge":227,
 "simpsons":12,
 "splitsecond":30,
@@ -9470,6 +9622,7 @@
 "titles":{
 "codbo":26,
 "crackdown":576,
+"farcry3":880,
 "mirrorsedge":17,
 "simpsons":667,
 "splitsecond":853,
@@ -9669,6 +9822,7 @@
 "titles":{
 "codbo":101105,
 "crackdown":215295,
+"farcry3":711730,
 "mirrorsedge":264130,
 "simpsons":267093,
 "splitsecond":298852,
@@ -9908,6 +10062,7 @@
 "titles":{
 "codbo":2,
 "crackdown":2,
+"farcry3":4,
 "mirrorsedge":2,
 "simpsons":2,
 "splitsecond":3,
@@ -9947,6 +10102,7 @@
 "titles":{
 "codbo":4179,
 "crackdown":21018,
+"farcry3":61717,
 "mirrorsedge":46255,
 "simpsons":24670,
 "splitsecond":35651,
@@ -10346,6 +10502,7 @@
 "titles":{
 "codbo":5,
 "crackdown":5,
+"farcry3":7,
 "mirrorsedge":5,
 "simpsons":5,
 "splitsecond":9,
@@ -10657,6 +10814,7 @@
 "titles":{
 "codbo":7824,
 "crackdown":16508,
+"farcry3":80596,
 "mirrorsedge":24510,
 "simpsons":22860,
 "splitsecond":22584,
@@ -10728,6 +10886,7 @@
 "titles":{
 "codbo":1520,
 "crackdown":213,
+"farcry3":42984,
 "mirrorsedge":465,
 "simpsons":323,
 "splitsecond":2022,
@@ -11223,6 +11382,7 @@
 "titles":{
 "codbo":1,
 "crackdown":1,
+"farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
 "splitsecond":1
@@ -11273,6 +11433,7 @@
 "titles":{
 "codbo":2,
 "crackdown":4,
+"farcry3":3,
 "splitsecond":13,
 "svr2009":7
 }
@@ -11294,6 +11455,7 @@
 "titles":{
 "codbo":143,
 "crackdown":1195,
+"farcry3":44,
 "mirrorsedge":29,
 "simpsons":150,
 "splitsecond":101,
@@ -11309,6 +11471,7 @@
 "titles":{
 "codbo":69,
 "crackdown":129,
+"farcry3":29,
 "mirrorsedge":64,
 "simpsons":48,
 "splitsecond":71,
@@ -11332,6 +11495,7 @@
 "titles":{
 "codbo":92,
 "crackdown":41,
+"farcry3":141,
 "mirrorsedge":44,
 "simpsons":75,
 "splitsecond":324,
@@ -11371,6 +11535,7 @@
 "titles":{
 "codbo":6368,
 "crackdown":3536,
+"farcry3":13364,
 "mirrorsedge":3168,
 "simpsons":4742,
 "splitsecond":4403,
@@ -11386,6 +11551,7 @@
 "titles":{
 "codbo":2352,
 "crackdown":2274,
+"farcry3":4644,
 "mirrorsedge":3260,
 "simpsons":3282,
 "splitsecond":5392,
@@ -11470,6 +11636,7 @@
 "titles":{
 "codbo":367,
 "crackdown":247,
+"farcry3":829,
 "mirrorsedge":718,
 "simpsons":369,
 "splitsecond":710,
@@ -11597,6 +11764,7 @@
 "titles":{
 "codbo":7,
 "crackdown":8,
+"farcry3":10,
 "mirrorsedge":14,
 "simpsons":14,
 "splitsecond":10
@@ -11611,6 +11779,7 @@
 "titles":{
 "codbo":276,
 "crackdown":468,
+"farcry3":479,
 "mirrorsedge":738,
 "simpsons":686,
 "splitsecond":615,
@@ -11626,6 +11795,7 @@
 "titles":{
 "codbo":2234,
 "crackdown":6894,
+"farcry3":6278,
 "mirrorsedge":4916,
 "simpsons":5460,
 "splitsecond":6209,
@@ -11641,6 +11811,7 @@
 "titles":{
 "codbo":14,
 "crackdown":18,
+"farcry3":61,
 "mirrorsedge":37,
 "simpsons":20,
 "splitsecond":61,
@@ -11656,6 +11827,7 @@
 "titles":{
 "codbo":9753,
 "crackdown":10809,
+"farcry3":24263,
 "mirrorsedge":10577,
 "simpsons":16724,
 "splitsecond":13705,
@@ -11679,6 +11851,7 @@
 "titles":{
 "codbo":510,
 "crackdown":1756,
+"farcry3":647,
 "mirrorsedge":2453,
 "simpsons":2118,
 "splitsecond":1701,
@@ -11806,6 +11979,7 @@
 "titles":{
 "codbo":355,
 "crackdown":799,
+"farcry3":472,
 "mirrorsedge":115,
 "simpsons":110,
 "splitsecond":290,
@@ -11821,6 +11995,7 @@
 "titles":{
 "codbo":747,
 "crackdown":999,
+"farcry3":2221,
 "mirrorsedge":1951,
 "simpsons":1124,
 "splitsecond":1035,
@@ -11836,6 +12011,7 @@
 "titles":{
 "codbo":59,
 "crackdown":55,
+"farcry3":177,
 "mirrorsedge":1653,
 "simpsons":76,
 "splitsecond":132,
@@ -11883,6 +12059,7 @@
 "titles":{
 "codbo":925,
 "crackdown":10027,
+"farcry3":4234,
 "mirrorsedge":5151,
 "simpsons":5677,
 "splitsecond":5252,
@@ -11898,6 +12075,7 @@
 "titles":{
 "codbo":26152,
 "crackdown":68777,
+"farcry3":95183,
 "mirrorsedge":73952,
 "simpsons":73032,
 "splitsecond":83270,
@@ -11929,6 +12107,7 @@
 "titles":{
 "codbo":8,
 "crackdown":5,
+"farcry3":29,
 "mirrorsedge":11,
 "simpsons":4,
 "splitsecond":18,
@@ -11944,6 +12123,7 @@
 "titles":{
 "codbo":15,
 "crackdown":7,
+"farcry3":6,
 "mirrorsedge":3,
 "simpsons":4,
 "splitsecond":12,
@@ -11959,6 +12139,7 @@
 "titles":{
 "codbo":2988,
 "crackdown":3676,
+"farcry3":6708,
 "mirrorsedge":9416,
 "simpsons":5582,
 "splitsecond":7382,
@@ -12118,6 +12299,7 @@
 "titles":{
 "codbo":34,
 "crackdown":129,
+"farcry3":112,
 "mirrorsedge":161,
 "simpsons":403,
 "splitsecond":186,
@@ -12189,6 +12371,7 @@
 "titles":{
 "codbo":967,
 "crackdown":1953,
+"farcry3":3871,
 "mirrorsedge":2536,
 "simpsons":2640,
 "splitsecond":3231,
@@ -12220,6 +12403,7 @@
 "titles":{
 "codbo":6,
 "crackdown":152,
+"farcry3":12,
 "mirrorsedge":8,
 "simpsons":223,
 "splitsecond":71,
@@ -12235,6 +12419,7 @@
 "titles":{
 "codbo":28,
 "crackdown":68,
+"farcry3":54,
 "mirrorsedge":75,
 "simpsons":96,
 "splitsecond":61,
@@ -12274,6 +12459,7 @@
 "titles":{
 "codbo":150,
 "crackdown":92,
+"farcry3":363,
 "mirrorsedge":93,
 "simpsons":193,
 "splitsecond":466,
@@ -12289,6 +12475,7 @@
 "titles":{
 "codbo":2210,
 "crackdown":5890,
+"farcry3":5721,
 "mirrorsedge":5688,
 "simpsons":4002,
 "splitsecond":4545,
@@ -12304,6 +12491,7 @@
 "titles":{
 "codbo":54,
 "crackdown":374,
+"farcry3":90,
 "mirrorsedge":251,
 "simpsons":764,
 "splitsecond":380,
@@ -12375,6 +12563,7 @@
 "titles":{
 "codbo":602,
 "crackdown":1225,
+"farcry3":710,
 "mirrorsedge":1378,
 "simpsons":1317,
 "splitsecond":1777,
@@ -12398,6 +12587,7 @@
 "titles":{
 "codbo":8459,
 "crackdown":23634,
+"farcry3":60602,
 "mirrorsedge":15857,
 "simpsons":15834,
 "splitsecond":28827,
@@ -12437,6 +12627,7 @@
 "titles":{
 "codbo":349,
 "crackdown":8,
+"farcry3":493,
 "mirrorsedge":5,
 "simpsons":9,
 "splitsecond":960,
@@ -12459,6 +12650,7 @@
 "any360":"todo",
 "titles":{
 "codbo":6,
+"farcry3":10,
 "splitsecond":29
 }
 },
@@ -12479,6 +12671,7 @@
 "titles":{
 "codbo":1255,
 "crackdown":1132,
+"farcry3":1459,
 "mirrorsedge":656,
 "simpsons":1043,
 "splitsecond":1618,
@@ -12502,6 +12695,7 @@
 "titles":{
 "codbo":14217,
 "crackdown":31753,
+"farcry3":120686,
 "mirrorsedge":37380,
 "simpsons":34538,
 "splitsecond":37966,
@@ -12533,6 +12727,7 @@
 "titles":{
 "codbo":89,
 "crackdown":4,
+"farcry3":150,
 "mirrorsedge":5,
 "simpsons":4,
 "splitsecond":94,
@@ -12564,6 +12759,7 @@
 "titles":{
 "codbo":106,
 "crackdown":3,
+"farcry3":530,
 "mirrorsedge":3,
 "simpsons":3,
 "splitsecond":189,
@@ -12585,6 +12781,7 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
+"farcry3":2,
 "splitsecond":4
 }
 },
@@ -12605,6 +12802,7 @@
 "titles":{
 "codbo":451,
 "crackdown":109,
+"farcry3":166,
 "mirrorsedge":142,
 "simpsons":224,
 "splitsecond":231,
@@ -12628,6 +12826,7 @@
 "titles":{
 "codbo":4356,
 "crackdown":6920,
+"farcry3":12859,
 "mirrorsedge":5612,
 "simpsons":4026,
 "splitsecond":9850,
@@ -12666,6 +12865,7 @@
 "any360":"todo",
 "titles":{
 "codbo":4,
+"farcry3":17,
 "splitsecond":17
 }
 },
@@ -12702,6 +12902,7 @@
 "titles":{
 "codbo":19,
 "crackdown":43,
+"farcry3":15,
 "mirrorsedge":88,
 "simpsons":100,
 "splitsecond":82,
@@ -12725,6 +12926,7 @@
 "titles":{
 "codbo":110,
 "crackdown":1368,
+"farcry3":247,
 "mirrorsedge":323,
 "simpsons":1498,
 "splitsecond":279,
@@ -12780,6 +12982,7 @@
 "titles":{
 "codbo":34307,
 "crackdown":67128,
+"farcry3":99169,
 "mirrorsedge":70693,
 "simpsons":42502,
 "splitsecond":60248,
@@ -12802,6 +13005,7 @@
 "any360":"todo",
 "titles":{
 "codbo":424,
+"farcry3":847,
 "simpsons":8,
 "splitsecond":1197
 }
@@ -12822,6 +13026,7 @@
 "any360":"todo",
 "titles":{
 "codbo":1,
+"farcry3":118,
 "splitsecond":48
 }
 },
@@ -12842,6 +13047,7 @@
 "titles":{
 "codbo":1091,
 "crackdown":1044,
+"farcry3":1553,
 "mirrorsedge":757,
 "simpsons":929,
 "splitsecond":1614,
@@ -12865,6 +13071,7 @@
 "titles":{
 "codbo":3985,
 "crackdown":10457,
+"farcry3":14436,
 "mirrorsedge":5833,
 "simpsons":9385,
 "splitsecond":7605,
@@ -12879,6 +13086,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":3,
+"farcry3":3,
 "mirrorsedge":3,
 "simpsons":4,
 "splitsecond":8,
@@ -12917,6 +13125,7 @@
 "any360":"todo",
 "titles":{
 "codbo":183,
+"farcry3":490,
 "splitsecond":301
 }
 },
@@ -12936,6 +13145,7 @@
 "any360":"todo",
 "titles":{
 "codbo":2,
+"farcry3":10,
 "splitsecond":38
 }
 },
@@ -12956,6 +13166,7 @@
 "titles":{
 "codbo":441,
 "crackdown":274,
+"farcry3":591,
 "mirrorsedge":284,
 "simpsons":410,
 "splitsecond":463,
@@ -13058,6 +13269,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":118,
+"farcry3":25,
 "mirrorsedge":1,
 "simpsons":5,
 "splitsecond":1,
@@ -13072,6 +13284,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":1633,
+"farcry3":1192,
 "mirrorsedge":130,
 "simpsons":3960,
 "splitsecond":815,
@@ -13087,6 +13300,7 @@
 "titles":{
 "codbo":283,
 "crackdown":3,
+"farcry3":1020,
 "mirrorsedge":324,
 "splitsecond":819,
 "svr2009":218
@@ -13101,6 +13315,7 @@
 "titles":{
 "codbo":3,
 "crackdown":127,
+"farcry3":17,
 "mirrorsedge":3,
 "simpsons":82,
 "splitsecond":6,
@@ -13116,6 +13331,7 @@
 "titles":{
 "codbo":416,
 "crackdown":1,
+"farcry3":420,
 "mirrorsedge":396,
 "simpsons":292,
 "splitsecond":821,
@@ -13136,7 +13352,9 @@
 "family":"VMX / VMX128",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":128
+}
 },
 {
 "id":"PPC_INST_STVRX",
@@ -13147,6 +13365,7 @@
 "titles":{
 "codbo":3,
 "crackdown":135,
+"farcry3":17,
 "mirrorsedge":7,
 "simpsons":82,
 "splitsecond":6,
@@ -13162,6 +13381,7 @@
 "titles":{
 "codbo":60,
 "crackdown":1,
+"farcry3":64,
 "mirrorsedge":40,
 "splitsecond":109,
 "svr2009":39
@@ -13192,6 +13412,7 @@
 "titles":{
 "codbo":179,
 "crackdown":14546,
+"farcry3":179,
 "mirrorsedge":179,
 "simpsons":179,
 "splitsecond":358,
@@ -13207,6 +13428,7 @@
 "titles":{
 "codbo":4069,
 "crackdown":3396,
+"farcry3":19248,
 "mirrorsedge":3969,
 "simpsons":13729,
 "splitsecond":23345,
@@ -13238,6 +13460,7 @@
 "titles":{
 "codbo":53308,
 "crackdown":168614,
+"farcry3":443183,
 "mirrorsedge":224081,
 "simpsons":192092,
 "splitsecond":210096,
@@ -13253,6 +13476,7 @@
 "titles":{
 "codbo":7,
 "crackdown":5,
+"farcry3":108,
 "mirrorsedge":5,
 "simpsons":10,
 "splitsecond":11,
@@ -13284,6 +13508,7 @@
 "titles":{
 "codbo":741,
 "crackdown":111,
+"farcry3":21436,
 "mirrorsedge":261,
 "simpsons":171,
 "splitsecond":966,
@@ -13315,6 +13540,7 @@
 "titles":{
 "codbo":15663,
 "crackdown":28199,
+"farcry3":127258,
 "mirrorsedge":42300,
 "simpsons":35057,
 "splitsecond":45497,
@@ -13338,6 +13564,7 @@
 "titles":{
 "codbo":26,
 "crackdown":22,
+"farcry3":182,
 "mirrorsedge":110,
 "simpsons":26,
 "splitsecond":83,
@@ -13361,6 +13588,7 @@
 "titles":{
 "codbo":3547,
 "crackdown":4486,
+"farcry3":4491,
 "mirrorsedge":4560,
 "simpsons":5051,
 "splitsecond":5117,
@@ -13416,6 +13644,7 @@
 "titles":{
 "codbo":7268,
 "crackdown":17805,
+"farcry3":21862,
 "mirrorsedge":13463,
 "simpsons":13790,
 "splitsecond":15425,
@@ -13431,6 +13660,7 @@
 "titles":{
 "codbo":331,
 "crackdown":983,
+"farcry3":968,
 "mirrorsedge":339,
 "simpsons":311,
 "splitsecond":591,
@@ -13454,6 +13684,7 @@
 "titles":{
 "codbo":1304,
 "crackdown":1357,
+"farcry3":5248,
 "mirrorsedge":676,
 "simpsons":742,
 "splitsecond":3844,
@@ -13493,6 +13724,7 @@
 "titles":{
 "codbo":956,
 "crackdown":1256,
+"farcry3":3480,
 "mirrorsedge":1254,
 "simpsons":1387,
 "splitsecond":3038,
@@ -13547,6 +13779,7 @@
 "any360":"todo",
 "titles":{
 "codbo":23,
+"farcry3":117,
 "splitsecond":42
 }
 },
@@ -13647,6 +13880,7 @@
 "titles":{
 "codbo":1,
 "crackdown":3,
+"farcry3":6,
 "mirrorsedge":2,
 "simpsons":1,
 "splitsecond":2,
@@ -13758,6 +13992,7 @@
 "titles":{
 "codbo":8,
 "crackdown":5,
+"farcry3":29,
 "mirrorsedge":10,
 "simpsons":3,
 "splitsecond":17,
@@ -13797,6 +14032,7 @@
 "titles":{
 "codbo":21,
 "crackdown":20,
+"farcry3":86,
 "mirrorsedge":25,
 "simpsons":32,
 "splitsecond":107,
@@ -14356,6 +14592,7 @@
 "titles":{
 "codbo":12,
 "crackdown":16,
+"farcry3":105,
 "mirrorsedge":7,
 "simpsons":491,
 "splitsecond":1630,
@@ -14395,6 +14632,7 @@
 "titles":{
 "codbo":18,
 "crackdown":170,
+"farcry3":244,
 "mirrorsedge":246,
 "simpsons":170,
 "splitsecond":272,
@@ -14434,6 +14672,7 @@
 "titles":{
 "codbo":129,
 "crackdown":646,
+"farcry3":635,
 "mirrorsedge":764,
 "simpsons":1082,
 "splitsecond":846,
@@ -14569,6 +14808,7 @@
 "titles":{
 "codbo":8,
 "crackdown":1412,
+"farcry3":898,
 "mirrorsedge":118,
 "simpsons":1896,
 "splitsecond":736,
@@ -14584,6 +14824,7 @@
 "titles":{
 "codbo":238,
 "crackdown":377,
+"farcry3":627,
 "mirrorsedge":150,
 "simpsons":106,
 "splitsecond":823,
@@ -14616,6 +14857,7 @@
 "any360":"todo",
 "titles":{
 "codbo":2,
+"farcry3":2,
 "simpsons":193,
 "splitsecond":2
 }
@@ -14652,6 +14894,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":3,
+"farcry3":4,
 "simpsons":3,
 "splitsecond":3
 }
@@ -14662,7 +14905,9 @@
 "family":"VMX / VMX128",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":1
+}
 },
 {
 "id":"PPC_INST_VADDUWM",
@@ -14673,6 +14918,7 @@
 "titles":{
 "codbo":40,
 "crackdown":196,
+"farcry3":48,
 "mirrorsedge":196,
 "simpsons":196,
 "splitsecond":28,
@@ -14688,6 +14934,7 @@
 "titles":{
 "codbo":36,
 "crackdown":1,
+"farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
 "svr2009":1
@@ -14701,6 +14948,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":166,
+"farcry3":339,
 "mirrorsedge":44,
 "simpsons":332,
 "splitsecond":200,
@@ -14716,6 +14964,7 @@
 "titles":{
 "codbo":433,
 "crackdown":2,
+"farcry3":126,
 "mirrorsedge":6,
 "simpsons":3,
 "splitsecond":64,
@@ -14730,6 +14979,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":16,
+"farcry3":15,
 "mirrorsedge":166,
 "simpsons":106
 }
@@ -14743,6 +14993,7 @@
 "titles":{
 "codbo":30,
 "crackdown":1,
+"farcry3":18,
 "mirrorsedge":15,
 "simpsons":4,
 "splitsecond":8,
@@ -14815,6 +15066,7 @@
 "any360":"todo",
 "titles":{
 "codbo":115,
+"farcry3":107,
 "mirrorsedge":7,
 "splitsecond":70,
 "svr2009":15
@@ -14828,6 +15080,7 @@
 "any360":"todo",
 "titles":{
 "codbo":5,
+"farcry3":12,
 "mirrorsedge":31,
 "svr2009":5
 }
@@ -14840,6 +15093,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":933,
+"farcry3":10,
 "mirrorsedge":15,
 "simpsons":1411,
 "splitsecond":3,
@@ -14854,6 +15108,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":163,
+"farcry3":22,
 "mirrorsedge":4,
 "simpsons":272,
 "splitsecond":2,
@@ -14879,6 +15134,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":1,
+"farcry3":14,
 "simpsons":8,
 "splitsecond":8
 }
@@ -14892,6 +15148,7 @@
 "titles":{
 "codbo":3,
 "crackdown":539,
+"farcry3":423,
 "mirrorsedge":32,
 "simpsons":279,
 "splitsecond":27,
@@ -14907,6 +15164,7 @@
 "titles":{
 "codbo":14,
 "crackdown":120,
+"farcry3":416,
 "mirrorsedge":10,
 "simpsons":43,
 "splitsecond":663,
@@ -14937,6 +15195,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":8,
+"farcry3":110,
 "mirrorsedge":51,
 "simpsons":57,
 "splitsecond":50
@@ -14950,6 +15209,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":3,
+"farcry3":73,
 "mirrorsedge":83,
 "simpsons":37,
 "splitsecond":17,
@@ -14964,6 +15224,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":47,
+"farcry3":142,
 "mirrorsedge":9,
 "simpsons":70,
 "splitsecond":64
@@ -14977,6 +15238,7 @@
 "any360":"todo",
 "titles":{
 "codbo":43,
+"farcry3":105,
 "mirrorsedge":11,
 "splitsecond":18
 }
@@ -14989,6 +15251,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":92,
+"farcry3":307,
 "mirrorsedge":312,
 "simpsons":199,
 "splitsecond":82
@@ -15003,6 +15266,7 @@
 "titles":{
 "codbo":93,
 "crackdown":14,
+"farcry3":178,
 "mirrorsedge":37,
 "simpsons":73,
 "splitsecond":36,
@@ -15049,6 +15313,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":4,
+"farcry3":5,
 "simpsons":4,
 "splitsecond":4
 }
@@ -15072,6 +15337,7 @@
 "titles":{
 "codbo":711,
 "crackdown":77,
+"farcry3":292,
 "mirrorsedge":396,
 "simpsons":23,
 "splitsecond":413,
@@ -15087,6 +15353,7 @@
 "titles":{
 "codbo":2,
 "crackdown":84,
+"farcry3":53,
 "simpsons":416,
 "splitsecond":57
 }
@@ -15099,6 +15366,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":1,
+"farcry3":2,
 "simpsons":29
 }
 },
@@ -15111,6 +15379,7 @@
 "titles":{
 "codbo":48,
 "crackdown":16,
+"farcry3":38,
 "mirrorsedge":121,
 "simpsons":27,
 "splitsecond":27,
@@ -15137,6 +15406,7 @@
 "any360":"todo",
 "titles":{
 "codbo":2,
+"farcry3":2,
 "mirrorsedge":8,
 "splitsecond":19,
 "svr2009":7
@@ -15162,6 +15432,7 @@
 "any360":"todo",
 "titles":{
 "codbo":1,
+"farcry3":1,
 "mirrorsedge":3,
 "splitsecond":3,
 "svr2009":2
@@ -15176,6 +15447,7 @@
 "titles":{
 "codbo":34,
 "crackdown":204,
+"farcry3":182,
 "mirrorsedge":4,
 "simpsons":183,
 "splitsecond":287
@@ -15190,6 +15462,7 @@
 "titles":{
 "codbo":485,
 "crackdown":3701,
+"farcry3":4818,
 "mirrorsedge":503,
 "simpsons":4140,
 "splitsecond":4221,
@@ -15205,6 +15478,7 @@
 "titles":{
 "codbo":18,
 "crackdown":148,
+"farcry3":237,
 "mirrorsedge":67,
 "simpsons":261,
 "splitsecond":266
@@ -15218,6 +15492,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":81,
+"farcry3":286,
 "mirrorsedge":135,
 "simpsons":66,
 "splitsecond":95
@@ -15232,6 +15507,7 @@
 "titles":{
 "codbo":70,
 "crackdown":12,
+"farcry3":137,
 "mirrorsedge":9,
 "simpsons":17,
 "splitsecond":114,
@@ -15315,6 +15591,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":110,
+"farcry3":274,
 "mirrorsedge":137,
 "simpsons":69,
 "splitsecond":116
@@ -15329,6 +15606,7 @@
 "titles":{
 "codbo":29,
 "crackdown":11,
+"farcry3":117,
 "mirrorsedge":9,
 "simpsons":17,
 "splitsecond":104,
@@ -15400,6 +15678,7 @@
 "titles":{
 "codbo":12,
 "crackdown":1,
+"farcry3":5,
 "mirrorsedge":1,
 "simpsons":2,
 "svr2009":1
@@ -15414,6 +15693,7 @@
 "titles":{
 "codbo":24,
 "crackdown":1,
+"farcry3":22,
 "mirrorsedge":5,
 "simpsons":2,
 "svr2009":1
@@ -15427,6 +15707,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":1981,
+"farcry3":644,
 "mirrorsedge":28,
 "simpsons":1164,
 "splitsecond":207,
@@ -15442,6 +15723,7 @@
 "titles":{
 "codbo":332,
 "crackdown":71,
+"farcry3":1193,
 "mirrorsedge":4971,
 "simpsons":89,
 "splitsecond":196,
@@ -15469,6 +15751,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":1,
+"farcry3":11,
 "mirrorsedge":1,
 "simpsons":2,
 "svr2009":1
@@ -15482,6 +15765,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":685,
+"farcry3":87,
 "mirrorsedge":18,
 "simpsons":351,
 "svr2009":3
@@ -15496,6 +15780,7 @@
 "titles":{
 "codbo":134,
 "crackdown":22,
+"farcry3":309,
 "mirrorsedge":1280,
 "simpsons":64,
 "splitsecond":33,
@@ -15511,6 +15796,7 @@
 "titles":{
 "codbo":20,
 "crackdown":2808,
+"farcry3":2532,
 "mirrorsedge":564,
 "simpsons":2140,
 "splitsecond":2942,
@@ -15526,6 +15812,7 @@
 "titles":{
 "codbo":469,
 "crackdown":1953,
+"farcry3":1563,
 "mirrorsedge":4925,
 "simpsons":1408,
 "splitsecond":414,
@@ -15621,6 +15908,7 @@
 "titles":{
 "codbo":343,
 "crackdown":6065,
+"farcry3":8154,
 "mirrorsedge":614,
 "simpsons":7559,
 "splitsecond":6887,
@@ -15668,6 +15956,7 @@
 "titles":{
 "codbo":25,
 "crackdown":985,
+"farcry3":1841,
 "mirrorsedge":76,
 "simpsons":847,
 "splitsecond":811,
@@ -15682,6 +15971,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":30,
+"farcry3":72,
 "mirrorsedge":1,
 "simpsons":43,
 "splitsecond":196
@@ -15694,6 +15984,7 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
+"farcry3":7,
 "mirrorsedge":20
 }
 },
@@ -15703,7 +15994,9 @@
 "family":"VMX / VMX128",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":3
+}
 },
 {
 "id":"PPC_INST_VOR",
@@ -15714,6 +16007,7 @@
 "titles":{
 "codbo":30,
 "crackdown":2216,
+"farcry3":1055,
 "mirrorsedge":623,
 "simpsons":2418,
 "splitsecond":415,
@@ -15729,6 +16023,7 @@
 "titles":{
 "codbo":696,
 "crackdown":607,
+"farcry3":3643,
 "mirrorsedge":419,
 "simpsons":3414,
 "splitsecond":2803,
@@ -15744,6 +16039,7 @@
 "titles":{
 "codbo":14,
 "crackdown":483,
+"farcry3":10,
 "mirrorsedge":91,
 "simpsons":1305,
 "splitsecond":25,
@@ -15759,6 +16055,7 @@
 "titles":{
 "codbo":462,
 "crackdown":21,
+"farcry3":272,
 "mirrorsedge":473,
 "simpsons":154,
 "splitsecond":577,
@@ -15774,6 +16071,7 @@
 "titles":{
 "codbo":127,
 "crackdown":2431,
+"farcry3":5113,
 "mirrorsedge":368,
 "simpsons":2482,
 "splitsecond":2791,
@@ -15789,6 +16087,7 @@
 "titles":{
 "codbo":89,
 "crackdown":178,
+"farcry3":3,
 "mirrorsedge":3,
 "simpsons":12,
 "splitsecond":106,
@@ -15856,6 +16155,7 @@
 "any360":"todo",
 "titles":{
 "codbo":57,
+"farcry3":45,
 "mirrorsedge":2,
 "splitsecond":20,
 "svr2009":2
@@ -15908,6 +16208,7 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
+"farcry3":2,
 "mirrorsedge":31
 }
 },
@@ -15917,7 +16218,9 @@
 "family":"VMX / VMX128",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":1
+}
 },
 {
 "id":"PPC_INST_VPKUWUM128",
@@ -15956,6 +16259,7 @@
 "titles":{
 "codbo":1,
 "crackdown":141,
+"farcry3":182,
 "mirrorsedge":5,
 "simpsons":215,
 "splitsecond":48,
@@ -15971,6 +16275,7 @@
 "titles":{
 "codbo":9,
 "crackdown":22,
+"farcry3":55,
 "mirrorsedge":23,
 "simpsons":3,
 "splitsecond":10,
@@ -15996,6 +16301,7 @@
 "any360":"todo",
 "titles":{
 "codbo":4,
+"farcry3":18,
 "mirrorsedge":5,
 "splitsecond":6,
 "svr2009":3
@@ -16020,6 +16326,7 @@
 "any360":"todo",
 "titles":{
 "codbo":4,
+"farcry3":5,
 "mirrorsedge":3,
 "splitsecond":7,
 "svr2009":6
@@ -16039,7 +16346,9 @@
 "family":"VMX / VMX128",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":9
+}
 },
 {
 "id":"PPC_INST_VRFIZ",
@@ -16060,6 +16369,7 @@
 "any360":"todo",
 "titles":{
 "codbo":4,
+"farcry3":6,
 "mirrorsedge":5,
 "splitsecond":8,
 "svr2009":7
@@ -16090,6 +16400,7 @@
 "titles":{
 "codbo":72,
 "crackdown":1692,
+"farcry3":1492,
 "mirrorsedge":294,
 "simpsons":1053,
 "splitsecond":323,
@@ -16121,6 +16432,7 @@
 "titles":{
 "codbo":4,
 "crackdown":586,
+"farcry3":451,
 "mirrorsedge":11,
 "simpsons":77,
 "splitsecond":14
@@ -16135,6 +16447,7 @@
 "titles":{
 "codbo":33,
 "crackdown":13,
+"farcry3":243,
 "mirrorsedge":2,
 "simpsons":4,
 "splitsecond":618,
@@ -16150,6 +16463,7 @@
 "titles":{
 "codbo":103,
 "crackdown":716,
+"farcry3":1117,
 "mirrorsedge":184,
 "simpsons":728,
 "splitsecond":733,
@@ -16165,6 +16479,7 @@
 "titles":{
 "codbo":3,
 "crackdown":38,
+"farcry3":112,
 "mirrorsedge":8,
 "simpsons":157,
 "splitsecond":39,
@@ -16188,6 +16503,7 @@
 "titles":{
 "codbo":2,
 "crackdown":51,
+"farcry3":2,
 "mirrorsedge":18,
 "simpsons":74,
 "splitsecond":3,
@@ -16203,6 +16519,7 @@
 "titles":{
 "codbo":8,
 "crackdown":770,
+"farcry3":11,
 "mirrorsedge":356,
 "simpsons":1178,
 "splitsecond":17,
@@ -16218,6 +16535,7 @@
 "titles":{
 "codbo":101,
 "crackdown":19,
+"farcry3":1661,
 "mirrorsedge":269,
 "simpsons":5,
 "splitsecond":64,
@@ -16271,6 +16589,7 @@
 "titles":{
 "codbo":54,
 "crackdown":13,
+"farcry3":283,
 "mirrorsedge":172,
 "simpsons":19,
 "splitsecond":109,
@@ -16286,6 +16605,7 @@
 "titles":{
 "codbo":3,
 "crackdown":2,
+"farcry3":3,
 "mirrorsedge":3,
 "simpsons":2,
 "splitsecond":4,
@@ -16301,6 +16621,7 @@
 "titles":{
 "codbo":2,
 "crackdown":120,
+"farcry3":28,
 "mirrorsedge":1,
 "simpsons":7,
 "splitsecond":5,
@@ -16316,6 +16637,7 @@
 "titles":{
 "codbo":2,
 "crackdown":134,
+"farcry3":2,
 "mirrorsedge":58,
 "simpsons":160,
 "splitsecond":3,
@@ -16328,7 +16650,9 @@
 "family":"VMX / VMX128",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":1
+}
 },
 {
 "id":"PPC_INST_VSPLTISW",
@@ -16339,6 +16663,7 @@
 "titles":{
 "codbo":12,
 "crackdown":888,
+"farcry3":594,
 "mirrorsedge":71,
 "simpsons":645,
 "splitsecond":105,
@@ -16354,6 +16679,7 @@
 "titles":{
 "codbo":237,
 "crackdown":100,
+"farcry3":1214,
 "mirrorsedge":168,
 "simpsons":29,
 "splitsecond":901,
@@ -16369,6 +16695,7 @@
 "titles":{
 "codbo":26,
 "crackdown":6028,
+"farcry3":3817,
 "mirrorsedge":492,
 "simpsons":5471,
 "splitsecond":2410,
@@ -16384,6 +16711,7 @@
 "titles":{
 "codbo":692,
 "crackdown":231,
+"farcry3":2411,
 "mirrorsedge":685,
 "simpsons":774,
 "splitsecond":4033,
@@ -16455,7 +16783,9 @@
 "family":"VMX / VMX128",
 "reference":"handled",
 "any360":"todo",
-"titles":{}
+"titles":{
+"farcry3":2
+}
 },
 {
 "id":"PPC_INST_VSRO",
@@ -16481,6 +16811,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":56,
+"farcry3":6,
 "mirrorsedge":10,
 "simpsons":95,
 "splitsecond":1
@@ -16495,6 +16826,7 @@
 "titles":{
 "codbo":31,
 "crackdown":4,
+"farcry3":19,
 "mirrorsedge":38,
 "simpsons":2,
 "splitsecond":12,
@@ -16518,6 +16850,7 @@
 "titles":{
 "codbo":1,
 "crackdown":2286,
+"farcry3":2430,
 "mirrorsedge":210,
 "simpsons":2865,
 "splitsecond":1262,
@@ -16533,6 +16866,7 @@
 "titles":{
 "codbo":274,
 "crackdown":338,
+"farcry3":1046,
 "mirrorsedge":250,
 "simpsons":476,
 "splitsecond":1704,
@@ -16555,6 +16889,7 @@
 "any360":"todo",
 "titles":{
 "codbo":9,
+"farcry3":1,
 "splitsecond":1
 }
 },
@@ -16592,6 +16927,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":1,
+"farcry3":1,
 "simpsons":1,
 "splitsecond":1
 }
@@ -16619,7 +16955,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"codbo":18
+"codbo":18,
+"farcry3":4
 }
 },
 {
@@ -16671,6 +17008,7 @@
 "titles":{
 "codbo":49,
 "crackdown":320,
+"farcry3":413,
 "mirrorsedge":59,
 "simpsons":276,
 "splitsecond":74,
@@ -16704,6 +17042,7 @@
 "any360":"todo",
 "titles":{
 "codbo":359,
+"farcry3":74,
 "mirrorsedge":254,
 "splitsecond":28,
 "svr2009":254
@@ -16718,6 +17057,7 @@
 "titles":{
 "codbo":1,
 "crackdown":182,
+"farcry3":1,
 "mirrorsedge":4,
 "simpsons":451,
 "splitsecond":1
@@ -16750,6 +17090,7 @@
 "any360":"todo",
 "titles":{
 "codbo":353,
+"farcry3":55,
 "mirrorsedge":128,
 "splitsecond":18,
 "svr2009":128
@@ -16764,6 +17105,7 @@
 "titles":{
 "codbo":1,
 "crackdown":98,
+"farcry3":1,
 "simpsons":244,
 "splitsecond":1
 }
@@ -16776,6 +17118,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":720,
+"farcry3":276,
 "mirrorsedge":110,
 "simpsons":985,
 "splitsecond":462
@@ -16790,6 +17133,7 @@
 "titles":{
 "codbo":56,
 "crackdown":45,
+"farcry3":429,
 "mirrorsedge":51,
 "simpsons":85,
 "splitsecond":559,
@@ -16821,6 +17165,7 @@
 "titles":{
 "codbo":1245,
 "crackdown":671,
+"farcry3":1252,
 "mirrorsedge":1704,
 "simpsons":731,
 "splitsecond":1779,
@@ -16836,6 +17181,7 @@
 "titles":{
 "codbo":174,
 "crackdown":3651,
+"farcry3":354,
 "mirrorsedge":1890,
 "simpsons":1597,
 "splitsecond":281,
@@ -16859,6 +17205,7 @@
 "titles":{
 "codbo":26,
 "crackdown":19,
+"farcry3":97,
 "mirrorsedge":25,
 "simpsons":34,
 "splitsecond":57,

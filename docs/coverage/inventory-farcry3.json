@@ -1,0 +1,26 @@
+{
+ "name": "farcry3",
+ "date": "2026-12-17",
+ "functions": 165696,
+ "instructions": 6911362,
+ "native": 0,
+ "verified": 0,
+ "library": 0,
+ "modules": {
+  "default.xex (the game)": {
+   "kind": "game",
+   "functions": 165696,
+   "instructions": 6911362,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  }
+ },
+ "translated": [],
+ "translated_by_file": {},
+ "imports": {
+  "total": 0,
+  "by_state": {},
+  "by_library": {}
+ }
+}
