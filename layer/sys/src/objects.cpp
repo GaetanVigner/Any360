@@ -598,7 +598,10 @@ uint32_t ObjectManager::Duplicate(Guest g, uint32_t handle, uint32_t new_handle_
 }
 
 uint32_t ObjectManager::ReferenceObjectByHandle(Guest g, uint32_t handle, uint32_t thread, uint32_t object_out) {
+  // The current-thread pseudo handle references the thread as any handle does: the title's ObDereferenceObject that
+  // follows must not take the thread's own reference, which keeps its object until it ends.
   if (handle == kCurrentThreadHandle) {
+    if (thread) ReferenceObject(thread);
     if (object_out) g.Store32(object_out, thread);
     return kStatusSuccess;
   }

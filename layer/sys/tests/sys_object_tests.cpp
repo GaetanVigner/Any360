@@ -243,7 +243,25 @@ void References() {
   // The current-thread pseudo handle.
   CHECK(Objects().ReferenceObjectByHandle(g, kCurrentThreadHandle, kMainThread, out + 8) == 0 && g.Load32(out + 8) == kMainThread);
   CHECK(Objects().ReferenceObjectByHandle(g, kHandleBase + 0x1000, kMainThread, out + 8) == kStatusInvalidHandle);
-  // DUPLICATE_CLOSE_SOURCE.
+  // A reference taken on the current-thread pseudo handle is one the title drops (ObDereferenceObject): the thread's
+  // own reference still keeps its object when its last handle closes, until the thread itself lets go.
+  {
+    static uint32_t watched = 0;
+    static bool freed = false;
+    Objects().AddFreeHook([](uint32_t object) {
+      freed |= object == watched;
+      return false;
+    });
+    const uint32_t me = Objects().AllocateObject(0x200, true);
+    Objects().ReferenceObject(me);  // the thread's own, until it ends
+    const uint32_t mine = Objects().OpenHandle(me);
+    watched = me, freed = false;
+    CHECK(Objects().ReferenceObjectByHandle(g, kCurrentThreadHandle, me, out + 8) == 0 && g.Load32(out + 8) == me);
+    CHECK(Objects().DereferenceObject(g, me) == 0);
+    CHECK(Objects().Close(mine) == 0 && !freed);
+    CHECK(Objects().DereferenceObject(g, me) == 0 && freed);
+    watched = 0;
+  }  // DUPLICATE_CLOSE_SOURCE.
   CHECK(Objects().CreateEvent(g, out, 0, 0, 0) == 0);
   const uint32_t h3 = g.Load32(out);
   CHECK(Objects().Duplicate(g, h3, out + 12, 1) == 0 && Objects().Lookup(h3) == 0 && Objects().Lookup(g.Load32(out + 12)) != 0);
