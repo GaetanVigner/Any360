@@ -2,6 +2,7 @@
  "_comment": "The texts of The Simpsons Game's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/The simpsons/recomp-sys/README.md",
  "game": "The Simpsons Game (Xbox 360, 2007)",
+ "icon": "docs/icon.png",
  "release": {
   "any360": "0.1.808 (846d19f5)"
  },

@@ -28,6 +28,10 @@ bench.json:
                   "cpu_pct": 245, "gpu_pct": 62, "memory_gb": 3.1, "raw": "docs/perf/<dir>/README.md", "note": ""}]}
 Any figure may be missing (shown as a dash).
 
+readme.json "icon": the path of the game's icon in the title repository (docs/icon.png, its XEX title image,
+tools/title_icon.py), shown at the top of the README; without it the README has no icon. The licence is a "License: ..."
+line of "legal" (docs/RELEASE.md).
+
 readme.json "release": {"any360": "0.1.824 (781573ef)"}, the Any360 version the title's latest release was built on:
 the Any360 badge shows it (the bench columns keep their own versions). Without it the badge falls back to the newest
 bench column's version. readme.json "platforms" (default ["Windows"]) fills the platform badge; "playported", the
@@ -133,6 +137,10 @@ def sections(title, cfg, progress, bench):
 
     def add(*lines):
         out[-1][1].extend(lines)
+
+    section('icon')  # readme.json "icon": the game's icon (its XEX title image), committed in the title repository
+    if cfg.get('icon'):
+        add(f'<img src="{cfg["icon"]}" alt="{name} icon" width="128" height="128" align="right"/>', '')
 
     section('header')
     add(f'# {name} (Xbox 360) — native PC recompilation (static recomp) on Any360', '')

@@ -2,6 +2,7 @@
  "_comment": "The texts of Test Drive Unlimited's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/TDU/TDURewrite/README.md",
  "game": "Test Drive Unlimited (Xbox 360, 2006)",
+ "icon": "docs/icon.png",
  "release": {
   "any360": "0.1.808 (846d19f5)"
  },
