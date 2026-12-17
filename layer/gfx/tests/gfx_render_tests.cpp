@@ -1529,6 +1529,130 @@ int main(int argc, char** argv) {
       CHECK(refused == 0 && wrong == 0 && values == 3 * 3 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * 4 &&
             converted == expect_on_gpu);
     }
+    // A k_8_8_8_8 target resolved to a k_8 texture, and k_16_16_16_16_FLOAT and k_2_10_10_10_FLOAT_AS_16_16_16_16
+    // targets to k_2_10_10_10 ones, against the reference's resolve: the samples averaged as floats, times 2^bias, red
+    // and blue swapped when asked; k_8 the first component, k_2_10_10_10 the four packed 10:10:10:2 (8-in-32), each
+    // clamped to 0...1 and rounded. The target holds each pixel's position or a constant colour (over 1, under 0, and
+    // between); at 1x and 2x MSAA (both samples averaged, sample 1 alone); biases -6 and 0. Forza Motorsport 2's race
+    // (its luminance chain to k_8, its HDR scene to k_2_10_10_10; refused before, the scene black).
+    {
+      const uint32_t rect = kVertices + 0x800, dest = 0x180000;
+      auto half_to_float = [](uint16_t h) {
+        const uint32_t sign = uint32_t(h & 0x8000) << 16, e = (h >> 10) & 0x1F, m = h & 0x3FF;
+        if (!e) return std::bit_cast<float>(sign) + (sign ? -1.0f : 1.0f) * float(m) * std::ldexp(1.0f, -24);
+        if (e == 31) return std::bit_cast<float>(sign | 0x7F800000u | m << 13);
+        return std::bit_cast<float>(sign | (e + 112) << 23 | m << 13);
+      };
+      uint32_t wrong = 0, values = 0, scenarios = 0, refused = 0;
+      const uint32_t converted_before = renderer.stats().resolves_unorm_converted;
+      for (const uint32_t target_format : {0u, 7u, 12u}) {
+        const uint32_t dest_format = target_format == 0 ? 2 : 7, target_bytes = target_format == 0 ? 4 : 8;
+        for (const uint32_t msaa : {0u, 1u}) {
+          for (const uint32_t select : msaa ? std::vector<uint32_t>{4u, 1u} : std::vector<uint32_t>{0u}) {
+            for (const int32_t bias : {-6, 0}) {
+              for (const uint32_t swap : {0u, 1u}) {
+                for (const bool positions : {true, false}) {
+                  const uint32_t w = kSize, h = msaa ? kSize / 2 : kSize, sample_y = msaa ? 2 : 1;
+                  const uint32_t dest_bytes = dest_format == 2 ? 1 : 4;
+                  const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(h)}};
+                  for (uint32_t i = 0; i < 3; ++i) {
+                    SetBig(rect + 8 * i, Bits(rv[i][0]));
+                    SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+                  }
+                  std::memset(g_memory + dest, 0xCD, size_t(w) * h * dest_bytes);
+                  const vk::SurfaceKey target{1536, kSize, target_format, 0};
+                  const float zero[4] = {};
+                  CHECK(renderer.ClearColor(target, zero));
+                  const uint32_t failed_before = renderer.stats().failed;
+                  scenario("resolve to k_8 / k_2_10_10_10", nullptr, [&] {
+                    s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0),
+                                                           {0, positions}));
+                    s.Reg(0x2000, w | msaa << 16);
+                    s.Reg(0x2001, target_format << 16 | 1536);
+                    s.Reg(0x2302, 1);
+                    s.Put({Type0(0x210F, 6), Bits(w / 2.0f), Bits(w / 2.0f), Bits(-float(h) / 2.0f), Bits(h / 2.0f), Bits(1),
+                           Bits(0)});
+                    s.Put({Type0(0x200E, 2), 0, h << 16 | w});
+                    s.Put({Type0(0x2080, 3), 0, 0, h << 16 | w});
+                    if (positions) s.Reg(0x2180, 1u << 18);
+                    s.Reg(0x2181, 0);
+                    s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(0.3f), Bits(2.5f), Bits(0.75f), Bits(-0.5f)});
+                    s.Vertices(0);
+                    s.DrawAuto(kTriangleStrip, 4);
+                    s.Reg(0x2180, 0);
+                    s.Reg(0x2302, 0);
+                    s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+                    // Control (colour 0, the samples), base, pitch | height, info: 8-in-32 for k_2_10_10_10, the
+                    // format, the bias, the red/blue swap.
+                    s.Put({Type0(0x2318, 4), select << 4, dest, w | h << 16,
+                           (dest_format == 7 ? 2u : 0u) | dest_format << 7 | (uint32_t(bias) & 0x3F) << 16 | swap << 24});
+                    s.Reg(0x2208, 6);
+                    s.DrawAuto(8, 3);
+                    s.Reg(0x2208, 4);
+                    s.Reg(0x2000, kSize);
+                  });
+                  renderer.Flush();
+                  renderer.WaitIdle();
+                  refused += renderer.stats().failed - failed_before;
+                  ++scenarios;
+                  std::vector<uint8_t> samples;
+                  CHECK(renderer.ReadBack(target, w, h * sample_y, samples));
+                  if (samples.size() != size_t(w) * h * sample_y * target_bytes) {
+                    ++wrong;
+                    continue;
+                  }
+                  const uint32_t first = msaa ? (select == 1 ? 1 : 0) : 0, count = msaa && select == 4 ? 2 : 1;
+                  const float factor = std::ldexp(1.0f, bias) / float(count);
+                  for (uint32_t y = 0; y < h; ++y) {
+                    for (uint32_t x = 0; x < w; ++x) {
+                      float v[4] = {};
+                      for (uint32_t k = first; k < first + count; ++k) {
+                        const uint8_t* texel = samples.data() + ((size_t(y) * sample_y + k) * w + x) * target_bytes;
+                        for (uint32_t c = 0; c < 4; ++c) {
+                          if (target_bytes == 4) {
+                            v[c] += float(texel[c]) / 255.0f;
+                          } else {
+                            uint16_t half;
+                            std::memcpy(&half, texel + 2 * c, 2);
+                            v[c] += half_to_float(half);
+                          }
+                        }
+                      }
+                      for (float& c : v) c = std::clamp(c * factor, 0.0f, 1.0f);
+                      if (swap) std::swap(v[0], v[2]);
+                      const uint8_t* out = g_memory + dest + vk::TiledOffset2D(int32_t(x), int32_t(y), w, dest_format == 2 ? 0 : 2);
+                      if (dest_format == 2) {
+                        wrong += out[0] != uint32_t(std::floor(v[0] * 255.0f + 0.5f));
+                        ++values;
+                      } else {
+                        const uint32_t got = uint32_t(out[0]) << 24 | uint32_t(out[1]) << 16 | uint32_t(out[2]) << 8 | out[3];
+                        const uint32_t expect[4] = {uint32_t(std::floor(v[0] * 1023.0f + 0.5f)),
+                                                    uint32_t(std::floor(v[1] * 1023.0f + 0.5f)),
+                                                    uint32_t(std::floor(v[2] * 1023.0f + 0.5f)),
+                                                    uint32_t(std::floor(v[3] * 3.0f + 0.5f))};
+                        wrong += (got & 0x3FF) != expect[0];
+                        wrong += (got >> 10 & 0x3FF) != expect[1];
+                        wrong += (got >> 20 & 0x3FF) != expect[2];
+                        wrong += (got >> 30) != expect[3];
+                        values += 4;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+      const uint32_t converted = renderer.stats().resolves_unorm_converted - converted_before;
+      std::printf("gfx_render_tests: resolves to k_8 and k_2_10_10_10 (%u, %u refused): %u of %u values differ from the "
+                  "reference's, %u converted\n", scenarios, refused, wrong, values, converted);
+      const uint32_t per_target = 3 * 2 * 2 * 2;
+      CHECK(refused == 0 && wrong == 0 && scenarios == 3 * per_target && converted == scenarios &&
+            values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 4 + 4));
+    }
     // A k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, on the GPU
     // (ScaleOnGpu): every component times 1/8, as the CPU path writes it (half floats, 8-in-16). Small, it is read
     // back into guest memory once the batch has run.
@@ -3257,8 +3381,8 @@ int main(int argc, char** argv) {
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 37 && stats.texture_uploads == 17 && stats.resolves == 152);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 37 && stats.texture_uploads == 17 && stats.resolves == 224);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

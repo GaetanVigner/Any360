@@ -130,6 +130,7 @@ struct RendererStats {
   uint32_t resolves_biased_on_gpu = 0;  // GPU resolves with an exponent bias (ScaleOnGpu)
   uint32_t resolves_fixed16_on_gpu = 0;  // k_16_16_16_16 resolves converted on the GPU (Fixed16OnGpu)
   uint32_t resolves_fixed16_converted = 0;  // among them, to k_16_16_16_16_FLOAT or k_8_8_8_8 textures
+  uint32_t resolves_unorm_converted = 0;  // 8_8_8_8 or half-float targets into k_8 or k_2_10_10_10 on the CPU
   uint32_t resolves_not_written = 0;  // to a format a resolve cannot write: clears only
   uint32_t resolves_one_sample_on_gpu = 0;  // one sample of a 2x surface's pixels, on the GPU
   uint32_t resolves_superseded = 0;  // resolves kept on the GPU the CPU wrote over before they were written back

@@ -5996,7 +5996,14 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     const bool fixed16 = dest_format == 26 && host == VK_FORMAT_R16G16B16A16_SNORM;
     // A k_16_16_16_16 target into a k_16_16_16_16_FLOAT or k_8_8_8_8 texture, as the reference converts it (below).
     const bool fixed_convert = host == VK_FORMAT_R16G16B16A16_SNORM && (dest_format == 32 || dest_format == 6);
-    if (fixed16) {
+    // An 8_8_8_8 or half-float target into a k_8 or k_2_10_10_10 texture, as the reference's resolve packs it: the
+    // samples averaged as floats, times 2^bias, red and blue swapped when asked, then k_8 its first component and
+    // k_2_10_10_10 all four, clamped to 0...1 and rounded to 8 bits (k_8) or 10:10:10:2.
+    const bool unorm_convert = !fixed_convert && (dest_format == 2 || dest_format == 7) &&
+                               (host == VK_FORMAT_R8G8B8A8_UNORM || host == VK_FORMAT_R16G16B16A16_SFLOAT);
+    if (unorm_convert) {
+      dest_bytes = dest_format == 2 ? 1 : 4, source_bytes = host == VK_FORMAT_R8G8B8A8_UNORM ? 4 : 8;
+    } else if (fixed16) {
       dest_bytes = 8, source_bytes = 8;
     } else if (fixed_convert) {
       dest_bytes = dest_format == 32 ? 8 : 4, source_bytes = 8;
@@ -6026,7 +6033,47 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       f.vkCmdCopyImageToBuffer(cb, surface->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
     });
     std::vector<uint8_t> resolved;
-    if (ok && fixed_convert) {
+    if (ok && unorm_convert) {
+      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
+      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
+      const uint32_t bpp_log2 = dest_format == 2 ? 0 : 2;
+      for (uint32_t y = 0; y < height; ++y) {
+        for (uint32_t x = 0; x < width; ++x) {
+          float value[4] = {};
+          for (uint32_t s = 0; s < sample_count; ++s) {
+            const uint32_t sample = first_sample + s;
+            const uint8_t* texel = samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
+                                              (sample >> 1) * scale_) * source_bytes;
+            for (uint32_t c = 0; c < 4; ++c) {
+              if (source_bytes == 4) {
+                value[c] += float(texel[c]) * (1.0f / 255.0f);
+              } else {
+                uint16_t half;
+                std::memcpy(&half, texel + 2 * c, 2);
+                value[c] += HalfToFloat(half);
+              }
+            }
+          }
+          for (float& v : value) v = std::clamp(v * factor, 0.0f, 1.0f);
+          if (dest_swap) std::swap(value[0], value[2]);
+          const uint32_t address = dest_base + uint32_t(TiledOffset2D(int32_t(uint32_t(x0) + x), int32_t(uint32_t(y0) + y),
+                                                                      dest_pitch, bpp_log2));
+          if (dest_format == 2) {
+            if (address < mirror_bytes_) physical_[address] = uint8_t(std::floor(value[0] * 255.0f + 0.5f));
+            continue;
+          }
+          const uint32_t packed = uint32_t(std::floor(value[0] * 1023.0f + 0.5f)) |
+                                  uint32_t(std::floor(value[1] * 1023.0f + 0.5f)) << 10 |
+                                  uint32_t(std::floor(value[2] * 1023.0f + 0.5f)) << 20 |
+                                  uint32_t(std::floor(value[3] * 3.0f + 0.5f)) << 30;
+          uint8_t element[4];
+          std::memcpy(element, &packed, 4);
+          SwapElement(element, 4, dest_endian);
+          if (address + 4 <= mirror_bytes_) std::memcpy(physical_ + address, element, 4);
+        }
+      }
+      ++stats_.resolves_unorm_converted;
+    } else if (ok && fixed_convert) {
       // Each selected sample's word times 32/32767, no lower than -1, the samples summed in order, times 2^bias /
       // samples; to half floats, or clamped to 0...1 and rounded to 8 bits; red and blue swapped when asked.
       const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
@@ -6107,7 +6154,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
         }
       }
     }
-    if (ok && !fixed_convert) {
+    if (ok && !fixed_convert && !unorm_convert) {
       const uint8_t* src = resolved.empty() ? static_cast<const uint8_t*>(readback.mapped) : resolved.data();
       const float scale = std::ldexp(1.0f, dest_bias);
       const uint32_t bpp_log2 = dest_bytes == 8 ? 3 : 2;

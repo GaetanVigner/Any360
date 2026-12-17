@@ -1,0 +1,9 @@
+gfx_render_tests with the conversion off (the old behaviour):
+gfx_render_tests: resolves to k_8 and k_2_10_10_10 (72, 72 refused): 589824 of 589824 values differ from the reference's, 0 converted
+F:/Any360/any360-forza2/layer/gfx/tests/gfx_render_tests.cpp:1654: refused == 0 && wrong == 0 && scenarios == 3 * per_target && converted == scenarios && values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 4 + 4)
+gfx_render_tests: 2 failing checks
+(line 3385: the run's resolve total, 224 with the new scenarios)
+
+With the fix:
+gfx_render_tests: resolves to k_8 and k_2_10_10_10 (72, 0 refused): 0 of 589824 values differ from the reference's, 72 converted
+gfx_render_tests: 0 failing checks
