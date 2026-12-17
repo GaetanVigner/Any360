@@ -19,6 +19,8 @@
 #include <functional>
 #include <string>
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -1096,6 +1098,81 @@ int main(int argc, char** argv) {
                 over_after.memexport_waits - over_before.memexport_waits, int(video_ok), int(guest_ok));
     CHECK(over_after.memexport_reapplied - over_before.memexport_reapplied == 1 && over_ms < 250);
     CHECK(over_after.memexport_waits == over_before.memexport_waits && video_ok && guest_ok);
+    // Guest writes deferred to a batch's end run in the order they were asked for, whatever thread runs them: an
+    // action of a batch released at submission (it reads no guest memory once staged) still running on the thread that
+    // released it, and an action asked for after it (the next fence of the stream), which the old code ran at once on
+    // the asking thread. The older fence then landed over the newer one, and a title waiting for the newer one waited
+    // for ever (Split/Second, 60-90 s into a race).
+    {
+      renderer.WaitIdle();
+      const uint32_t released_before = renderer.stats().batches_released;
+      std::mutex order_mutex;
+      std::condition_variable order_cv;
+      bool first_started = false, first_go = false;
+      std::thread::id first_thread;
+      std::vector<int> order;
+      // Vertices in pages no draw read before: the batch stages them, so it can be released before it has run.
+      const uint32_t fresh = 0x1FC000;  // no other test reads it
+      std::memset(g_memory + fresh, 0, 128);
+      // Ahead of it, a batch held in flight 300 ms (SetCompletionDelay) that is never released (its logged exports land
+      // once it has run): the draw's batch is released only when that one is done, on the completion thread, with the
+      // first action attached by then.
+      renderer.SetCompletionDelay(std::chrono::milliseconds(300));
+      s.Defaults();
+      s.Shader(0, t::BuildCfShader({t::CfAlloc(uc::AllocType::kVsPosition, 0),
+                                    t::CfExec(uc::ControlFlowOpcode::kExec, 2, 2, 0b0001),
+                                    t::CfAlloc(uc::AllocType::kMemory, 0),
+                                    t::CfExec(uc::ControlFlowOpcode::kExecEnd, 4, 2, 0)},
+                                   words));
+      s.Reg(0x2208, 0);
+      stream_constants();
+      s.Put({Type3(pm4::DRAW_INDX, 4), 0, 2u << 16 | 0u << 6 | 1u, indices, 1u << 30 | 2u});
+      s.Reg(0x2208, 4);
+      s.Run();
+      s.Defaults();
+      s.Shader(0, t::BuildFetchPositionShader());
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, fresh | 3, 2u | 32u << 2});  // vertices from guest memory
+      s.DrawAuto(kTriangleStrip, 16);
+      s.Run();
+      renderer.WhenDone([&] {
+        std::unique_lock lock(order_mutex);
+        first_started = true, first_thread = std::this_thread::get_id();
+        order_cv.notify_all();
+        order_cv.wait_for(lock, std::chrono::seconds(5), [&] { return first_go; });
+        order.push_back(1);
+      });
+      bool started;
+      {
+        std::unique_lock lock(order_mutex);
+        started = order_cv.wait_for(lock, std::chrono::seconds(5), [&] { return first_started; });
+      }
+      renderer.WhenDone([&] {
+        std::lock_guard lock(order_mutex);
+        order.push_back(2);
+      });
+      {
+        std::lock_guard lock(order_mutex);
+        first_go = true;
+      }
+      order_cv.notify_all();
+      renderer.WaitIdle();
+      renderer.SetCompletionDelay(std::chrono::milliseconds(0));
+      bool both;
+      {
+        std::unique_lock lock(order_mutex);
+        both = order_cv.wait_for(lock, std::chrono::seconds(5), [&] { return order.size() == 2; });
+      }
+      // The waiter above may miss the last push (it is not notified): looked at once more after the wait.
+      std::lock_guard lock(order_mutex);
+      both = order.size() == 2;
+      const uint32_t released = renderer.stats().batches_released - released_before;
+      std::printf("gfx_render_tests: deferred writes in order: %u batch(es) released, first started %d on "
+                  "another thread %d; order %d then %d\n",
+                  released, int(started), int(first_thread != std::this_thread::get_id()),
+                  order.size() > 0 ? order[0] : 0, order.size() > 1 ? order[1] : 0);
+      CHECK(released >= 1 && started && first_thread != std::this_thread::get_id());
+      CHECK(both && order[0] == 1 && order[1] == 2);
+    }
     s.Shader(0, t::BuildFetchPositionShader());
     std::printf("gfx_render_tests: memexport: drawn %X, without rasterization %X, from DMA indices %X (elements written), "
                 "%u dispatches\n", drawn, computed, indexed, dispatches);

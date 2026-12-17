@@ -136,6 +136,7 @@ struct RendererStats {
   uint32_t resolve_write_backs = 0;  // GPU resolves written into guest memory later (read by a texture otherwise)
   uint32_t resolve_read_waits = 0;   // texture reads of memory a resolve still writes: waited for that resolve's batch
   uint32_t idle_waits = 0;           // waits for every batch in flight (WaitIdle)
+  uint32_t batches_released = 0;     // batches whose deferred writes ran at submission (captured, fences_when_captured)
   // Their pixels written into guest memory (WriteBackTiled), and with ANY360_WRITE_BACK_BENCH the first version on
   // the same pixels too (each write-back done both ways, in alternating order: the same bytes twice), and a plain
   // memcpy of its bytes into a scratch buffer last (the bound: the bytes moved once, after the two passes).
@@ -929,8 +930,20 @@ class VulkanRenderer : public gfx::Renderer {
   void FinishMemExportLogs(Batch& b);
   void FinishWriteBacks(Batch& b);
   // The batches submitted after every batch before them was done or released, and captured, released: what follows
-  // them is taken into `actions`, in order (under done_mutex_).
-  void TakeReleased(std::vector<std::function<void()>>& actions);
+  // them is queued to run (QueueActions), in order (under done_mutex_).
+  void TakeReleased();
+  // What follows batches (WhenDone: guest writes such as fences, interrupts) runs in the order it became due, though
+  // the completion, submission and recording threads each make some due: queued under done_mutex_ as they are taken,
+  // run by one thread at a time, outside the lock. Run anywhere at once, an older fence value could land after a newer
+  // one, and a title waiting for the newer one waited for ever.
+  void QueueActions(std::vector<std::function<void()>>& actions);  // under done_mutex_; leaves ctions empty
+  // Runs what is queued, unless another thread is running it: then returns (wait false; that thread runs it next) or
+  // waits until what was queued before the call has run (wait true).
+  void RunActions(bool wait);
+  std::deque<std::function<void()>> ready_actions_;  // under done_mutex_
+  uint64_t actions_queued_ = 0, actions_run_ = 0;    // under done_mutex_
+  bool running_actions_ = false;                     // under done_mutex_
+  std::condition_variable actions_cv_;
   bool fences_when_captured_ = true;
   std::chrono::milliseconds completion_delay_{0};
   bool late_resolve_reads_ = false;
@@ -959,7 +972,6 @@ class VulkanRenderer : public gfx::Renderer {
 
  private:
   int32_t submitted_unlisted_ = -1;  // the batch handed to the submission thread before Flush listed it in flight
-  std::vector<std::function<void()>> released_actions_;  // the submission thread's
   void WaitBatch(uint32_t index);
   void Complete();  // the completion thread
   std::mutex done_mutex_;
@@ -1135,7 +1147,6 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<VkSampler> samplers;
   } stage_textures_[2];
   std::vector<uint64_t> set_key_;
-  std::vector<std::function<void()>> finished_actions_;  // the completion thread's, swapped with a batch's
   std::vector<VkDescriptorImageInfo> set_infos_;
   std::vector<VkWriteDescriptorSet> set_writes_;
   // Dynamic state last recorded into the open batch, so a draw records only what changed.

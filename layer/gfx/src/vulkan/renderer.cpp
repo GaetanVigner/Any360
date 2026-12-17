@@ -4577,17 +4577,46 @@ void VulkanRenderer::Submit(uint32_t index) {
       Fail("batch submission");
     }
   }
-  std::vector<std::function<void()>>& released = released_actions_;
   {
     std::lock_guard lock(done_mutex_);
     b.submitted = true;
-    TakeReleased(released);
+    TakeReleased();
   }
-  for (auto& action : released) action();
-  released.clear();
+  RunActions(false);
 }
 
-void VulkanRenderer::TakeReleased(std::vector<std::function<void()>>& actions) {
+void VulkanRenderer::QueueActions(std::vector<std::function<void()>>& actions) {
+  for (auto& action : actions) ready_actions_.push_back(std::move(action));
+  actions_queued_ += actions.size();
+  actions.clear();
+}
+
+void VulkanRenderer::RunActions(bool wait) {
+  std::unique_lock lock(done_mutex_);
+  const uint64_t due = actions_queued_;
+  while (actions_run_ < due) {
+    if (running_actions_) {
+      if (!wait) return;  // the thread running them runs these next, in order
+      actions_cv_.wait(lock, [&] { return actions_run_ >= due || !running_actions_; });
+      continue;
+    }
+    running_actions_ = true;
+    while (!ready_actions_.empty()) {
+      std::function<void()> action = std::move(ready_actions_.front());
+      ready_actions_.pop_front();
+      lock.unlock();
+      action();
+      action = nullptr;  // what it holds released outside the lock too
+      lock.lock();
+      ++actions_run_;
+      actions_cv_.notify_all();
+    }
+    running_actions_ = false;
+    actions_cv_.notify_all();
+  }
+}
+
+void VulkanRenderer::TakeReleased() {
   if (!fences_when_captured_) return;
   // In submission order: those in flight, then the one being submitted if Flush has not listed it yet.
   auto release = [&](uint32_t i) {
@@ -4601,8 +4630,8 @@ void VulkanRenderer::TakeReleased(std::vector<std::function<void()>>& actions) {
     }
     if (!b.memexport_logs.empty()) return false;  // what it exports is in guest memory once it has run
     b.released = true;
-    for (auto& action : b.actions) actions.push_back(std::move(action));
-    b.actions.clear();
+    std::atomic_ref<uint32_t>(stats_.batches_released).fetch_add(1, std::memory_order_relaxed);
+    QueueActions(b.actions);
     return true;
   };
   for (uint32_t i : in_flight_) {
@@ -4903,8 +4932,9 @@ void VulkanRenderer::Flush() {
   b.uploaded = upload;
   submission.upload = upload;
   {
+    // Not done from its last use: the submission thread may look at it (TakeReleased) before it is listed below.
     std::lock_guard lock(done_mutex_);
-    b.submitted = b.released = false;
+    b.submitted = b.released = b.done = false;
     submitted_unlisted_ = int32_t(submitted);
   }
   if (submitter_.joinable()) {
@@ -4920,7 +4950,6 @@ void VulkanRenderer::Flush() {
   batch_open_ = false;
   {
     std::lock_guard lock(done_mutex_);
-    b.done = false;
     in_flight_.push_back(submitted);
     last_submitted_ = int32_t(submitted);
     if (submitted_unlisted_ == int32_t(submitted)) submitted_unlisted_ = -1;
@@ -4971,14 +5000,17 @@ void VulkanRenderer::WhenDone(std::function<void()> action) {
     return;
   }
   {
-    // Nothing recorded since the last submission: after that one, or now if it has run.
+    // Nothing recorded since the last submission: after that one, or now if it has run (after what is still running of
+    // the batches before: a later fence lands after an earlier one).
     std::lock_guard lock(done_mutex_);
     if (last_submitted_ >= 0 && !batches_[last_submitted_].done && !batches_[last_submitted_].released) {
       batches_[last_submitted_].actions.push_back(std::move(action));
       return;
     }
+    ready_actions_.push_back(std::move(action));
+    ++actions_queued_;
   }
-  action();
+  RunActions(false);
 }
 
 void VulkanRenderer::WaitBatch(uint32_t index) {
@@ -5085,23 +5117,20 @@ void VulkanRenderer::Complete() {
     complete_phase_ = 5;
     // Actions WhenDone attached while these ran, until none is left: then the batch is done.
     for (;;) {
-      std::vector<std::function<void()>>& late = finished_actions_;
       {
         std::lock_guard lock(done_mutex_);
         if (b.actions.empty()) {
           b.done = true;
           in_flight_.pop_front();
-          TakeReleased(late);  // the captured batches that waited behind this one
+          TakeReleased();  // the captured batches that waited behind this one
           break;
         }
-        late.swap(b.actions);
+        QueueActions(b.actions);
       }
-      for (auto& action : late) action();
-      late.clear();
+      RunActions(true);
     }
     complete_phase_ = 6;
-    for (auto& action : finished_actions_) action();  // the batches released after it
-    finished_actions_.clear();
+    RunActions(true);  // the batches released after it
     complete_phase_ = 0;
     done_cv_.notify_all();
   }
@@ -5252,13 +5281,11 @@ void VulkanRenderer::FinishBatch(Batch& b) {
     }
     b.spare_samples.clear();
   }
-  std::vector<std::function<void()>>& actions = finished_actions_;  // reused: no allocation per batch
   {
     std::lock_guard lock(done_mutex_);
-    actions.swap(b.actions);
+    QueueActions(b.actions);
   }
-  for (auto& action : actions) action();
-  actions.clear();
+  RunActions(true);
 }
 
 namespace {
