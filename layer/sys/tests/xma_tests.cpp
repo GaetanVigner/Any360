@@ -166,6 +166,32 @@ int main() {
   CHECK((Word(g, context, 0) >> 20 & 1) == 0);  // buffer 0 consumed
   CHECK((Word(g, context, 4) >> 31) == 1);      // buffer 1 current
 
+  // Physical addresses through the runtime's physical mapping when the host gives one: every view of a page (the
+  // 0x00000000 physical address, 0xA0000000, 0xC0000000 and 0xE0000000 views) is the same byte there, and the decoder
+  // reads its inputs there (Forza Motorsport 2's buffers sit in pages the 0xA0000000 view of the runtime does not map).
+  {
+    std::vector<uint8_t> physical(0x50000, 0);
+    SetPhysicalMembase(physical.data());
+    for (const uint32_t view : {0x00000000u, 0xA0000000u, 0xC0000000u, 0xE0000000u}) {
+      CHECK(g.physical(view | 0x30010) == physical.data() + 0x30010);
+    }
+    physical[input0 + 3] = 0xFF;
+    std::memset(g.host(0xA0000000u | input0), 0x5A, 2048);
+    SetWord(g, context, 0, 1u | (1u << 20) | (1u << 21) | (8u << 22));
+    SetWord(g, context, 1, (1u << 31) | (1u << 20) | 1u);
+    SetWord(g, context, 2, 32);
+    SetWord(g, context, 4, 0);
+    SetWord(g, context, 5, input0);
+    SetWord(g, context, 6, input1);
+    SetWord(g, context, 9, 0);
+    decoder.ContextEnabled(g, context);
+    CHECK((Word(g, context, 0) >> 20 & 1) == 0);
+    CHECK((Word(g, context, 4) >> 31) == 1);
+    CHECK(physical[input0 + 3] == 0xFF && g.Load8(0xA0000000u | input0) == 0x5A);
+    SetPhysicalMembase(nullptr);
+    CHECK(g.physical(0x30010) == g.host(0xA0030010));
+  }
+
   // Disabled, a context is not decoded however often the thread runs.
   SetWord(g, context, 0, 1u | (1u << 20) | (8u << 22));
   SetWord(g, context, 4, 0);

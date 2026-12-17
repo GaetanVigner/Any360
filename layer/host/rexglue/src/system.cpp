@@ -505,6 +505,7 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
   // must find the same bytes there.
   const auto* physical = kernel->memory()->LookupHeap(0xE0000000);
   any360::sys::SetPhysicalHostOffset(physical ? physical->host_address_offset() : 0);
+  any360::sys::SetPhysicalMembase(kernel->memory()->TranslatePhysical<uint8_t*>(0));
   any360::sys::Objects().SetGuest(any360::sys::Guest{g_base});
   any360::sys::Objects().SetKernelHeap(heap, options.kernel_heap_size);
   any360::sys::Objects().SetHandleBase(options.handle_base);

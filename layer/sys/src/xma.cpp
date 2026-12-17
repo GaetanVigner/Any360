@@ -543,8 +543,7 @@ struct XmaDecoder::Context {
 
   Context(Guest guest, uint32_t at) : g(guest), address(at) {}
   uint8_t* Guest32(uint32_t a) const { return g.host(a); }
-  // A physical address as the host sees it: the 0xA0000000 view maps all of physical memory.
-  uint8_t* Physical(uint32_t p) const { return g.host(0xA0000000u | (p & 0x1FFFFFFFu)); }
+  uint8_t* Physical(uint32_t p) const { return g.physical(p); }
 
   void ResetDecoder() {
     codec.Reset();

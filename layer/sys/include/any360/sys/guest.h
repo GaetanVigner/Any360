@@ -14,11 +14,20 @@ namespace any360::sys {
 // further, and its title's code adds the same. 0 (one flat space) unless the binder sets it.
 inline uint32_t g_physical_host_offset = 0;
 inline void SetPhysicalHostOffset(uint32_t offset) { g_physical_host_offset = offset; }
+// The runtime's mapping of physical memory (512 MB, physical address 0 first), the bytes every view of a physical page
+// shows; null (the 0xA0000000 view then) unless the binder sets it.
+inline uint8_t* g_physical_membase = nullptr;
+inline void SetPhysicalMembase(uint8_t* membase) { g_physical_membase = membase; }
 
 struct Guest {
   uint8_t* base;
 
   uint8_t* host(uint32_t address) const { return base + address + (address >= 0xE0000000u ? g_physical_host_offset : 0u); }
+  // A physical address (what MmGetPhysicalAddress gives, what the audio and GPU hardware read) as the host sees it.
+  uint8_t* physical(uint32_t address) const {
+    address &= 0x1FFFFFFFu;
+    return g_physical_membase ? g_physical_membase + address : host(0xA0000000u | address);
+  }
 
   uint8_t Load8(uint32_t address) const { return *host(address); }
   void Store8(uint32_t address, uint8_t value) const { *host(address) = value; }

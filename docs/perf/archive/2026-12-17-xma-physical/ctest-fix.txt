@@ -1,0 +1,9 @@
+xma_tests on the old translation (the 0xA0000000 view of guest memory):
+F:/Any360/any360-forza2/layer/sys/tests/xma_tests.cpp:176: g.physical(view | 0x30010) == physical.data() + 0x30010
+F:/Any360/any360-forza2/layer/sys/tests/xma_tests.cpp:176: g.physical(view | 0x30010) == physical.data() + 0x30010
+F:/Any360/any360-forza2/layer/sys/tests/xma_tests.cpp:176: g.physical(view | 0x30010) == physical.data() + 0x30010
+F:/Any360/any360-forza2/layer/sys/tests/xma_tests.cpp:176: g.physical(view | 0x30010) == physical.data() + 0x30010
+xma_tests: 4 failing checks
+
+With the fix:
+xma_tests: 0 failing checks
