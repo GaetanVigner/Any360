@@ -1,0 +1,17 @@
+{
+ "_comment": "Named address ranges of Burnout Paradise's two code modules for the inventory: DEFAULT.XEX (UltimateLauncher_X360_External.exe, the launcher, base 0x82000000) and BURNOUTUPDATE.XEX (Burnout_X360_External.dll, the game, 0x88000000). The library ranges (XDK D3D runtime, C runtime, Lua, middleware) are not found yet: each image counts as the module's own code until tools/library_ranges.py has placed them.",
+ "modules": [
+  {
+   "start": "0x88000000",
+   "end": "0x88D70000",
+   "name": "BURNOUTUPDATE.XEX (the game)",
+   "kind": "game"
+  },
+  {
+   "start": "0x82000000",
+   "end": "0x82E40000",
+   "name": "DEFAULT.XEX (the launcher)",
+   "kind": "game"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "_comment": "Where the Burnout Paradise pipeline finds the title (nothing of it is in this repository): the ReXGlue codegen output of its two code modules in the BurnoutParadiseRewrite checkout, generated from the player's own disc (The Ultimate Box, Japan/Europe): DEFAULT.XEX (UltimateLauncher_X360_External.exe, the launcher) and BURNOUTUPDATE.XEX (Burnout_X360_External.dll, the game). The image is the game module's (base 0x88000000).",
+ "xex": "F:/BurnoutParadise/game/BURNOUTUPDATE.XEX",
+ "image": "F:/BurnoutParadise/BurnoutParadiseRewrite/out/image/burnoutupdate_image.bin",
+ "generated": [
+  "F:/BurnoutParadise/BurnoutParadiseRewrite/generated/default",
+  "F:/BurnoutParadise/BurnoutParadiseRewrite/generated/burnoutupdate"
+ ],
+ "port_src": "F:/BurnoutParadise/BurnoutParadiseRewrite/src",
+ "sdk": "F:/The simpsons/recomp-refresh/tools/rexglue-sdk",
+ "bind_macro": "ANY360_XDK_BIND",
+ "image_base": "0x88000000"
+}

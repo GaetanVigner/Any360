@@ -1,0 +1,40 @@
+{
+ "_comment": "Where tools/title_progress.py finds Burnout Paradise and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "name": "Burnout Paradise",
+ "github": "GaetanVigner/BurnoutParadiseRewrite",
+ "readme": "F:/BurnoutParadise/BurnoutParadiseRewrite/README.md",
+ "out": "F:/BurnoutParadise/BurnoutParadiseRewrite/docs/progress",
+ "generated": [
+  "F:/BurnoutParadise/BurnoutParadiseRewrite/generated/default",
+  "F:/BurnoutParadise/BurnoutParadiseRewrite/generated/burnoutupdate"
+ ],
+ "port_src": [
+  "F:/BurnoutParadise/BurnoutParadiseRewrite/src"
+ ],
+ "sys": {
+  "groups": [
+   "stateless",
+   "files",
+   "objects",
+   "threads",
+   "memory",
+   "xam",
+   "input",
+   "audio"
+  ],
+  "default": true,
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel)"
+ },
+ "gfx": {
+  "bound": true,
+  "default": true,
+  "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
+  "todo": []
+ },
+ "next": [
+  "past the title screen: the main menu, then a car in Paradise City"
+ ],
+ "open": [
+  "on Any360 0.1.925: the launcher (DEFAULT.XEX) loads the game module (BURNOUTUPDATE.XEX); the Criterion logo and the Paradise City title screen at 30 FPS with no failed draw; green vertical streaks over the VP6 videos (logo, title screen)"
+ ]
+}

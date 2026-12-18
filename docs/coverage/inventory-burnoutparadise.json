@@ -1,0 +1,34 @@
+{
+ "name": "burnoutparadise",
+ "date": "2026-12-18",
+ "functions": 46070,
+ "instructions": 3900156,
+ "native": 0,
+ "verified": 0,
+ "library": 0,
+ "modules": {
+  "BURNOUTUPDATE.XEX (the game)": {
+   "kind": "game",
+   "functions": 24382,
+   "instructions": 2043645,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "DEFAULT.XEX (the launcher)": {
+   "kind": "game",
+   "functions": 21688,
+   "instructions": 1856511,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  }
+ },
+ "translated": [],
+ "translated_by_file": {},
+ "imports": {
+  "total": 0,
+  "by_state": {},
+  "by_library": {}
+ }
+}

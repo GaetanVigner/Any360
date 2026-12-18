@@ -6,7 +6,7 @@
  },
  "system_calls": {
   "total": 2914,
-  "used_by_titles": 424,
+  "used_by_titles": 436,
   "native": 861,
   "ported": 0,
   "runnable": 861,
@@ -24,7 +24,7 @@
  },
  "instructions": {
   "total": 1842,
-  "used_by_titles": 379,
+  "used_by_titles": 398,
   "native": 0,
   "reference": 497,
   "by_family": {
@@ -63,6 +63,7 @@
   "native": 281,
   "ported": 0,
   "unnamed_by_title": {
+   "burnoutparadise": {},
    "codbo": {},
    "crackdown": {
     "XDK D3DX and XGraphics (shader compiler)": 4171,
@@ -141,6 +142,22 @@
   }
  },
  "titles": {
+  "burnoutparadise": {
+   "imports": 294,
+   "imports_native": 292,
+   "mvp_total": 256,
+   "mvp_native": 254,
+   "mnemonics": 379,
+   "instructions": 3900156,
+   "sdk": "0.8.0",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 4270,
+   "sites_native": 4266,
+   "mvp_sites": 4139,
+   "mvp_sites_native": 4135
+  },
   "codbo": {
    "imports": 255,
    "imports_native": 255,

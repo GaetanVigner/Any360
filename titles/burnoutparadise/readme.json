@@ -1,0 +1,43 @@
+{
+ "_comment": "The texts of Burnout Paradise's README that are its own (tools/title_readme.py has the common ones).",
+ "readme": "F:/BurnoutParadise/BurnoutParadiseRewrite/README.md",
+ "game": "Burnout Paradise - The Ultimate Box (Xbox 360, 2009)",
+ "icon": "docs/icon.png",
+ "screens": [],
+ "pitch": "It starts from a recompilation of the game's two code modules with ReXGlue v0.10.0, built directly on Any360 from its first day: a launcher executable that loads the game itself as a title DLL, and the first open-world racing game among the toolkit's titles.",
+ "own_copy": "You need your own copy of the game (The Ultimate Box, the Japan/Europe disc, title 45410806); the recompiled C++ is generated on your machine from your disc's `DEFAULT.XEX` and `BURNOUTUPDATE.XEX`.",
+ "state": {
+  "recompiled": "`DEFAULT.XEX` (the launcher) and `BURNOUTUPDATE.XEX` (the game, a title DLL) fully translated (the branch targets the analyzer misses are declared in [config/](config/))",
+  "library": "the C runtime natives Any360 has are bound in the launcher at build time (`any360_bind_xdk_crt`); the game module's are not yet",
+  "game": "not started (the count is in the table above)"
+ },
+ "run": [
+  "Both bindings are on by default:",
+  "",
+  "```",
+  "burnoutparadise.exe",
+  "```",
+  "",
+  "`--any360_gpu=false` draws the game through ReXGlue's GPU instead of `any360::gfx`; `--any360_sys_groups=none` puts the Xbox system calls back on ReXGlue's kernel."
+ ],
+ "build": [
+  "Windows, Visual Studio 2022 with the C++ and Clang tools, an install of the ReXGlue SDK v0.10.0 (`-Sdk`, the folder with `bin\\rexglue.exe`, `include\\` and `lib\\`), an [Any360](https://github.com/GaetanVigner/Any360) checkout (`-Any360`) and FFmpeg's headers for the XMA decoder (`-FFmpeg`).",
+  "",
+  "1. Extract your disc into `game\\` (for example with [extract-xiso](https://github.com/XboxDev/extract-xiso), or `python tools/xiso_extract.py <iso> game`), or make `game\\` a junction to it, so that `game\\DEFAULT.XEX` and `game\\BURNOUTUPDATE.XEX` exist. `$SystemUpdate` is not needed.",
+  "2. `powershell -File codegen.ps1 -Sdk <sdk>` generates the C++ into `generated\\default\\` and `generated\\burnoutupdate\\`.",
+  "3. `powershell -File build.ps1 -Sdk <sdk> -Any360 <any360> -FFmpeg <headers>` builds `out\\build\\burnoutparadise.exe` (set `CMAKE_BUILD_PARALLEL_LEVEL` to 3 or so with 32 GB of RAM: the recompiled units are large).",
+  "4. Run `out\\build\\burnoutparadise.exe`. It finds `game\\` next to itself or in the repository; logs are written to `out\\build\\logs\\`."
+ ],
+ "credits": [
+  "Burnout Paradise by Criterion Games, published by Electronic Arts (2008; The Ultimate Box, 2009).",
+  "[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), the recompiler and runtime (BSD 3-Clause)."
+ ],
+ "legal": [
+  "An unofficial fan project, not affiliated with or endorsed by Electronic Arts, Criterion Games or Microsoft. It is not a replacement for the game: you still need to own a copy, and nothing of the game is in this repository.",
+  "",
+  "License: [GNU Affero General Public License v3.0](LICENSE) for this project's own code. Third-party components keep their own licences; the game's data and assets belong to their owners and are not included."
+ ],
+ "platforms": [
+  "Windows"
+ ]
+}

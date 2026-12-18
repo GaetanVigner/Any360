@@ -1,0 +1,4074 @@
+{
+ "name": "burnoutparadise",
+ "date": "2026-12-18",
+ "sdk": {
+  "path": "F:\\The simpsons\\recomp-refresh\\tools\\rexglue-sdk",
+  "version": "0.8.0",
+  "exports_known": 2914,
+  "exports_implemented": 489,
+  "exports_stub": 2410,
+  "instruction_ids": 1842,
+  "instruction_ids_handled": 497
+ },
+ "compare_sdk": null,
+ "imports": [
+  {
+   "name": "DbgBreakPoint",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "DbgPrint",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExAcquireReadWriteLockExclusive",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExAcquireReadWriteLockShared",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExAllocatePoolTypeWithTag",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExAllocatePoolWithTag",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExCreateThread",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExFreePool",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExGetXConfigSetting",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExInitializeReadWriteLock",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExRegisterTitleTerminateNotification",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExReleaseReadWriteLock",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ExTerminateThread",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "HalReturnToFirmware",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "IoCheckShareAccess",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "IoCompleteRequest",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "IoCreateDevice",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "IoDeleteDevice",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "IoDismountVolume",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "IoDismountVolumeByFileHandle",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "IoInvalidDeviceRequest",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "IoRemoveShareAccess",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "IoSetShareAccess",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "KeAcquireSpinLockAtRaisedIrql",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeBugCheck",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeBugCheckEx",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeDelayExecutionThread",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeEnableFpuExceptions",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeEnterCriticalRegion",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeGetCurrentProcessType",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeInitializeApc",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeInitializeSemaphore",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeInsertQueueApc",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeLeaveCriticalRegion",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeLockL2",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeQueryPerformanceFrequency",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeQuerySystemTime",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeRaiseIrqlToDpcLevel",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeReleaseSemaphore",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeReleaseSpinLockFromRaisedIrql",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeResetEvent",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeResumeThread",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeSetAffinityThread",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeSetBasePriorityThread",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeSetEvent",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeTlsAlloc",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeTlsFree",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeTlsGetValue",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeTlsSetValue",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeUnlockL2",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeWaitForMultipleObjects",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KeWaitForSingleObject",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KfAcquireSpinLock",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KfLowerIrql",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KfReleaseSpinLock",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "KiApcNormalRoutineNop",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "MmAllocatePhysicalMemoryEx",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "MmFreePhysicalMemory",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "MmGetPhysicalAddress",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "MmQueryAddressProtect",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "MmQueryStatistics",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSACleanup",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSACloseEvent",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSACreateEvent",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSAGetLastError",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSAGetOverlappedResult",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSARecv",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSARecvFrom",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSAResetEvent",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSASetEvent",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSAStartup",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_WSAWaitForMultipleEvents",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetCleanup",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetConnect",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetCreateKey",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetDnsLookup",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetDnsRelease",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetGetConnectStatus",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetGetEthernetLinkStatus",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetGetTitleXnAddr",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetQosListen",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetQosLookup",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetQosRelease",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetQosServiceLookup",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetRandom",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetRegisterKey",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetServerToInAddr",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetStartup",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetUnregisterKey",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_XNetXnAddrToInAddr",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_accept",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_bind",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_closesocket",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_connect",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_getpeername",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_getsockname",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_getsockopt",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_ioctlsocket",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_listen",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_recv",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_recvfrom",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_select",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_send",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_sendto",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_setsockopt",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_shutdown",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NetDll_socket",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtAllocateVirtualMemory",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtCancelTimer",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtClearEvent",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtClose",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtCreateEvent",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtCreateFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtCreateMutant",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtCreateSemaphore",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtCreateTimer",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtDeviceIoControlFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtDuplicateObject",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtFlushBuffersFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtFreeVirtualMemory",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtOpenFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtQueryDirectoryFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtQueryFullAttributesFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtQueryInformationFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtQueryVirtualMemory",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtQueryVolumeInformationFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtReadFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtReadFileScatter",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtReleaseMutant",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtReleaseSemaphore",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtResumeThread",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtSetEvent",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtSetInformationFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtSetTimerEx",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtWaitForMultipleObjectsEx",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtWaitForSingleObjectEx",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtWriteFile",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "NtYieldExecution",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ObCreateSymbolicLink",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ObDeleteSymbolicLink",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ObDereferenceObject",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "ObIsTitleObject",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "ObReferenceObject",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "ObReferenceObjectByHandle",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlCaptureContext",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlCompareMemoryUlong",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlCompareStringN",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlEnterCriticalSection",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlFillMemoryUlong",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlImageXexHeaderField",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlInitAnsiString",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlInitializeCriticalSection",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlInitializeCriticalSectionAndSpinCount",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlLeaveCriticalSection",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlMultiByteToUnicodeN",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlNtStatusToDosError",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlRaiseException",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlTimeFieldsToTime",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlTimeToTimeFields",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlTryEnterCriticalSection",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlUnicodeToMultiByteN",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlUnwind",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "RtlUpcaseUnicodeChar",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "StfsControlDevice",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "StfsCreateDevice",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdCallGraphicsNotificationRoutines",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdEnableDisableClockGating",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdEnableRingBufferRPtrWriteBack",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdGetCurrentDisplayGamma",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdGetCurrentDisplayInformation",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdGetSystemCommandBuffer",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdInitializeEngines",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdInitializeRingBuffer",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdInitializeScalerCommandBuffer",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdIsHSIOTrainingSucceeded",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdPersistDisplay",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdQueryVideoFlags",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdQueryVideoMode",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdRetrainEDRAM",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdRetrainEDRAMWorker",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdSetDisplayMode",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdSetGraphicsInterruptCallback",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdSetSystemCommandBufferGpuIdentifierAddress",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdShutdownEngines",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "VdSwap",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XAudioGetSpeakerConfig",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XAudioGetVoiceCategoryVolume",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XAudioGetVoiceCategoryVolumeChangeMask",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XAudioRegisterRenderDriverClient",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XAudioSubmitRenderDriverFrame",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XAudioUnregisterRenderDriverClient",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XGetAVPack",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XGetGameRegion",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XGetLanguage",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XGetVideoMode",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMACreateContext",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMADisableContext",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMAEnableContext",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMAGetOutputBufferReadOffset",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMAGetOutputBufferWriteOffset",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMAInitializeContext",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMAIsInputBuffer0Valid",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMAIsInputBuffer1Valid",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMAIsOutputBufferValid",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMAReleaseContext",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMASetInputBuffer0",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMASetInputBuffer0Valid",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMASetInputBuffer1",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMASetInputBuffer1Valid",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMASetInputBufferReadOffset",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMASetOutputBufferReadOffset",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMASetOutputBufferValid",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMsgCancelIORequest",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMsgInProcessCall",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMsgStartIORequest",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XMsgStartIORequestEx",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XNetLogonGetMachineID",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XNetLogonGetTitleID",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XNotifyGetNext",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XUsbcamCreate",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XUsbcamDestroy",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XUsbcamGetState",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XUsbcamReadFrame",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XUsbcamSetCaptureMode",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XUsbcamSetConfig",
+   "library": "xboxkrnl",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamAlloc",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamBackgroundDownloadItemGetHistoryStatus",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamBackgroundDownloadItemGetStatus",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamContentClose",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamContentCreateEnumerator",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamContentCreateEx",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamContentDelete",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamContentFlush",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamContentGetDeviceData",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamContentGetDeviceState",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamContentSetThumbnail",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamCreateEnumeratorHandle",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamEnumerate",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamFree",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamGetExecutionId",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamGetPrivateEnumStructureFromHandle",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamGetSystemVersion",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamInputGetCapabilities",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamInputGetState",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamInputSetState",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamLoaderGetLaunchData",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamLoaderLaunchTitle",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamLoaderSetLaunchData",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamLoaderTerminateTitle",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamNotifyCreateListener",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamParseGamerTileKey",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamReadTileToTexture",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamSessionCreateHandle",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamSessionRefObjByHandle",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowDeviceSelectorUI",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowDirtyDiscErrorUI",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowFriendsUI",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowGamerCardUIForXUID",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowKeyboardUI",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowMarketplaceDownloadItemsUI",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowMessageBoxUI",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowMessageBoxUIEx",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowMessagesUI",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowPlayerReviewUI",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamShowSigninUI",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamTaskCloseHandle",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamTaskSchedule",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamTaskShouldExit",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserAreUsersFriends",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserCheckPrivilege",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserCreateAchievementEnumerator",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserGetMembershipTierFromXUID",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserGetName",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserGetOnlineCountryFromXUID",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserGetSigninInfo",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserGetSigninState",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserGetXUID",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamUserReadProfileSettings",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamVoiceClose",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamVoiceCreate",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamVoiceHeadsetPresent",
+   "library": "xam",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XamVoiceSubmitPacket",
+   "library": "xam",
+   "state": "stub",
+   "kind": "function"
+  },
+  {
+   "name": "XeCryptSha",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XeKeysConsolePrivateKeySign",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XeKeysConsoleSignatureVerification",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XexCheckExecutablePrivilege",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XexGetModuleHandle",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XexGetProcedureAddress",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XexLoadImage",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "XexUnloadImage",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "__C_specific_handler",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "_snprintf",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "_vsnprintf",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  },
+  {
+   "name": "sprintf",
+   "library": "xboxkrnl",
+   "state": "implemented",
+   "kind": "function"
+  }
+ ],
+ "instructions": [
+  {
+   "mnemonic": "addi",
+   "id": "PPC_INST_ADDI",
+   "count": 413309,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lwz",
+   "id": "PPC_INST_LWZ",
+   "count": 384367,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stw",
+   "id": "PPC_INST_STW",
+   "count": 274548,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mr",
+   "id": "PPC_INST_MR",
+   "count": 235743,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "li",
+   "id": "PPC_INST_LI",
+   "count": 225975,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bl",
+   "id": "PPC_INST_BL",
+   "count": 145740,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lis",
+   "id": "PPC_INST_LIS",
+   "count": 121991,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "add",
+   "id": "PPC_INST_ADD",
+   "count": 110313,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rlwinm",
+   "id": "PPC_INST_RLWINM",
+   "count": 103990,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cmplwi",
+   "id": "PPC_INST_CMPLWI",
+   "count": 99791,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "beq",
+   "id": "PPC_INST_BEQ",
+   "count": 97192,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "b",
+   "id": "PPC_INST_B",
+   "count": 81347,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cmpwi",
+   "id": "PPC_INST_CMPWI",
+   "count": 79442,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bne",
+   "id": "PPC_INST_BNE",
+   "count": 74602,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lfs",
+   "id": "PPC_INST_LFS",
+   "count": 70241,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stfs",
+   "id": "PPC_INST_STFS",
+   "count": 67820,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lvx128",
+   "id": "PPC_INST_LVX128",
+   "count": 61829,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lbz",
+   "id": "PPC_INST_LBZ",
+   "count": 57688,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stb",
+   "id": "PPC_INST_STB",
+   "count": 55731,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stvx128",
+   "id": "PPC_INST_STVX128",
+   "count": 45928,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "std",
+   "id": "PPC_INST_STD",
+   "count": 42512,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "ld",
+   "id": "PPC_INST_LD",
+   "count": 37825,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "subf",
+   "id": "PPC_INST_SUBF",
+   "count": 36620,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "clrlwi",
+   "id": "PPC_INST_CLRLWI",
+   "count": 35390,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "blr",
+   "id": "PPC_INST_BLR",
+   "count": 34074,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "ori",
+   "id": "PPC_INST_ORI",
+   "count": 33438,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vspltw",
+   "id": "PPC_INST_VSPLTW",
+   "count": 30656,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stwu",
+   "id": "PPC_INST_STWU",
+   "count": 28630,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mflr",
+   "id": "PPC_INST_MFLR",
+   "count": 27707,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "blt",
+   "id": "PPC_INST_BLT",
+   "count": 27151,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmulfp128",
+   "id": "PPC_INST_VMULFP128",
+   "count": 23571,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lwzx",
+   "id": "PPC_INST_LWZX",
+   "count": 23469,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cmpw",
+   "id": "PPC_INST_CMPW",
+   "count": 22750,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mtctr",
+   "id": "PPC_INST_MTCTR",
+   "count": 21929,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "ble",
+   "id": "PPC_INST_BLE",
+   "count": 21917,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bge",
+   "id": "PPC_INST_BGE",
+   "count": 21076,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cmplw",
+   "id": "PPC_INST_CMPLW",
+   "count": 19796,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "srawi",
+   "id": "PPC_INST_SRAWI",
+   "count": 19583,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lhz",
+   "id": "PPC_INST_LHZ",
+   "count": 18655,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmaddfp",
+   "id": "PPC_INST_VMADDFP",
+   "count": 17804,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bctrl",
+   "id": "PPC_INST_BCTRL",
+   "count": 15844,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "sth",
+   "id": "PPC_INST_STH",
+   "count": 15499,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "addis",
+   "id": "PPC_INST_ADDIS",
+   "count": 14276,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mtlr",
+   "id": "PPC_INST_MTLR",
+   "count": 13577,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vor",
+   "id": "PPC_INST_VOR",
+   "count": 13519,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lfd",
+   "id": "PPC_INST_LFD",
+   "count": 13064,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rotlwi",
+   "id": "PPC_INST_ROTLWI",
+   "count": 12832,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mullw",
+   "id": "PPC_INST_MULLW",
+   "count": 12333,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bgt",
+   "id": "PPC_INST_BGT",
+   "count": 11689,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fmuls",
+   "id": "PPC_INST_FMULS",
+   "count": 11083,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lvlx",
+   "id": "PPC_INST_LVLX",
+   "count": 10924,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stwx",
+   "id": "PPC_INST_STWX",
+   "count": 10671,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fcmpu",
+   "id": "PPC_INST_FCMPU",
+   "count": 10531,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "extsh",
+   "id": "PPC_INST_EXTSH",
+   "count": 9034,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fsubs",
+   "id": "PPC_INST_FSUBS",
+   "count": 8884,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "or",
+   "id": "PPC_INST_OR",
+   "count": 8832,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lbzx",
+   "id": "PPC_INST_LBZX",
+   "count": 8172,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mulli",
+   "id": "PPC_INST_MULLI",
+   "count": 7906,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fmr",
+   "id": "PPC_INST_FMR",
+   "count": 7647,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "clrldi",
+   "id": "PPC_INST_CLRLDI",
+   "count": 7642,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vperm",
+   "id": "PPC_INST_VPERM",
+   "count": 7430,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fadds",
+   "id": "PPC_INST_FADDS",
+   "count": 6867,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "and",
+   "id": "PPC_INST_AND",
+   "count": 6705,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "extsb",
+   "id": "PPC_INST_EXTSB",
+   "count": 6510,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsubfp",
+   "id": "PPC_INST_VSUBFP",
+   "count": 6186,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrlimi128",
+   "id": "PPC_INST_VRLIMI128",
+   "count": 6059,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vslh",
+   "id": "PPC_INST_VSLH",
+   "count": 6050,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "subfic",
+   "id": "PPC_INST_SUBFIC",
+   "count": 5981,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "xor",
+   "id": "PPC_INST_XOR",
+   "count": 5978,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vaddshs",
+   "id": "PPC_INST_VADDSHS",
+   "count": 5864,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vadduhm",
+   "id": "PPC_INST_VADDUHM",
+   "count": 5546,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vnmsubfp",
+   "id": "PPC_INST_VNMSUBFP",
+   "count": 5412,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stfd",
+   "id": "PPC_INST_STFD",
+   "count": 5337,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vor128",
+   "id": "PPC_INST_VOR128",
+   "count": 5257,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "extsw",
+   "id": "PPC_INST_EXTSW",
+   "count": 5246,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rlwimi",
+   "id": "PPC_INST_RLWIMI",
+   "count": 5119,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vspltisw",
+   "id": "PPC_INST_VSPLTISW",
+   "count": 5073,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fcfid",
+   "id": "PPC_INST_FCFID",
+   "count": 4849,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stbx",
+   "id": "PPC_INST_STBX",
+   "count": 4826,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "frsp",
+   "id": "PPC_INST_FRSP",
+   "count": 4813,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcfsx",
+   "id": "PPC_INST_VCFSX",
+   "count": 4698,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "sld",
+   "id": "PPC_INST_SLD",
+   "count": 4692,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "ldx",
+   "id": "PPC_INST_LDX",
+   "count": 4120,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cntlzw",
+   "id": "PPC_INST_CNTLZW",
+   "count": 4112,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rldicr",
+   "id": "PPC_INST_RLDICR",
+   "count": 4020,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "addic.",
+   "id": "PPC_INST_ADDIC",
+   "count": 3963,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmsum3fp128",
+   "id": "PPC_INST_VMSUM3FP128",
+   "count": 3904,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fmadds",
+   "id": "PPC_INST_FMADDS",
+   "count": 3803,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cmpldi",
+   "id": "PPC_INST_CMPLDI",
+   "count": 3802,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bdnz",
+   "id": "PPC_INST_BDNZ",
+   "count": 3668,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lhzx",
+   "id": "PPC_INST_LHZX",
+   "count": 3597,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rldicl",
+   "id": "PPC_INST_RLDICL",
+   "count": 3477,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fsel",
+   "id": "PPC_INST_FSEL",
+   "count": 3419,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "subf.",
+   "id": "PPC_INST_SUBF",
+   "count": 3396,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vaddfp",
+   "id": "PPC_INST_VADDFP",
+   "count": 3306,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rlwinm.",
+   "id": "PPC_INST_RLWINM",
+   "count": 3268,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmrghb",
+   "id": "PPC_INST_VMRGHB",
+   "count": 3252,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lfsx",
+   "id": "PPC_INST_LFSX",
+   "count": 3046,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mfocrf",
+   "id": "PPC_INST_MFOCRF",
+   "count": 2981,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "srd",
+   "id": "PPC_INST_SRD",
+   "count": 2839,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "slw",
+   "id": "PPC_INST_SLW",
+   "count": 2724,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stfiwx",
+   "id": "PPC_INST_STFIWX",
+   "count": 2701,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsrah",
+   "id": "PPC_INST_VSRAH",
+   "count": 2684,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsubshs",
+   "id": "PPC_INST_VSUBSHS",
+   "count": 2662,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "clrlwi.",
+   "id": "PPC_INST_CLRLWI",
+   "count": 2657,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vslw",
+   "id": "PPC_INST_VSLW",
+   "count": 2633,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsel",
+   "id": "PPC_INST_VSEL",
+   "count": 2563,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mtmsrd",
+   "id": "PPC_INST_MTMSRD",
+   "count": 2542,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fctiwz",
+   "id": "PPC_INST_FCTIWZ",
+   "count": 2424,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpermwi128",
+   "id": "PPC_INST_VPERMWI128",
+   "count": 2406,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stvewx",
+   "id": "PPC_INST_STVEWX",
+   "count": 2390,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bctr",
+   "id": "PPC_INST_BCTR",
+   "count": 2376,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fdivs",
+   "id": "PPC_INST_FDIVS",
+   "count": 2330,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stdx",
+   "id": "PPC_INST_STDX",
+   "count": 2302,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "addze",
+   "id": "PPC_INST_ADDZE",
+   "count": 2221,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lvsl",
+   "id": "PPC_INST_LVSL",
+   "count": 2081,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsldoi",
+   "id": "PPC_INST_VSLDOI",
+   "count": 1967,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "andc",
+   "id": "PPC_INST_ANDC",
+   "count": 1916,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "sthx",
+   "id": "PPC_INST_STHX",
+   "count": 1915,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stfsx",
+   "id": "PPC_INST_STFSX",
+   "count": 1843,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrsqrtefp",
+   "id": "PPC_INST_VRSQRTEFP",
+   "count": 1829,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmrglb",
+   "id": "PPC_INST_VMRGLB",
+   "count": 1718,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "xori",
+   "id": "PPC_INST_XORI",
+   "count": 1715,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtfp.",
+   "id": "PPC_INST_VCMPGTFP",
+   "count": 1688,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmrghw",
+   "id": "PPC_INST_VMRGHW",
+   "count": 1671,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vand",
+   "id": "PPC_INST_VAND",
+   "count": 1666,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmaddfp128",
+   "id": "PPC_INST_VMADDFP128",
+   "count": 1626,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "neg",
+   "id": "PPC_INST_NEG",
+   "count": 1570,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vspltish",
+   "id": "PPC_INST_VSPLTISH",
+   "count": 1538,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vandc",
+   "id": "PPC_INST_VANDC",
+   "count": 1508,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mulld",
+   "id": "PPC_INST_MULLD",
+   "count": 1505,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vaddsws",
+   "id": "PPC_INST_VADDSWS",
+   "count": 1497,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "divwu",
+   "id": "PPC_INST_DIVWU",
+   "count": 1492,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "divw",
+   "id": "PPC_INST_DIVW",
+   "count": 1457,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lvrx",
+   "id": "PPC_INST_LVRX",
+   "count": 1444,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vspltw128",
+   "id": "PPC_INST_VSPLTW128",
+   "count": 1423,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cmpld",
+   "id": "PPC_INST_CMPLD",
+   "count": 1400,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mr.",
+   "id": "PPC_INST_MR",
+   "count": 1396,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vxor",
+   "id": "PPC_INST_VXOR",
+   "count": 1385,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fmul",
+   "id": "PPC_INST_FMUL",
+   "count": 1373,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmrglw",
+   "id": "PPC_INST_VMRGLW",
+   "count": 1297,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "oris",
+   "id": "PPC_INST_ORIS",
+   "count": 1287,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vnmsubfp128",
+   "id": "PPC_INST_VNMSUBFP128",
+   "count": 1277,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stwcx.",
+   "id": "PPC_INST_STWCX",
+   "count": 1274,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpkshus",
+   "id": "PPC_INST_VPKSHUS",
+   "count": 1228,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mfmsr",
+   "id": "PPC_INST_MFMSR",
+   "count": 1170,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "beqlr",
+   "id": "PPC_INST_BEQLR",
+   "count": 1169,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fneg",
+   "id": "PPC_INST_FNEG",
+   "count": 1142,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lwarx",
+   "id": "PPC_INST_LWARX",
+   "count": 1112,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vperm128",
+   "id": "PPC_INST_VPERM128",
+   "count": 1086,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "twllei",
+   "id": "PPC_INST_TWLLEI",
+   "count": 1071,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsubfp128",
+   "id": "PPC_INST_VSUBFP128",
+   "count": 1055,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rldimi",
+   "id": "PPC_INST_RLDIMI",
+   "count": 1025,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtfp",
+   "id": "PPC_INST_VCMPGTFP",
+   "count": 1005,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fadd",
+   "id": "PPC_INST_FADD",
+   "count": 990,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsraw",
+   "id": "PPC_INST_VSRAW",
+   "count": 984,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fsub",
+   "id": "PPC_INST_FSUB",
+   "count": 959,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrefp",
+   "id": "PPC_INST_VREFP",
+   "count": 932,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpeqfp",
+   "id": "PPC_INST_VCMPEQFP",
+   "count": 921,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vctsxs",
+   "id": "PPC_INST_VCTSXS",
+   "count": 879,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsubuhm",
+   "id": "PPC_INST_VSUBUHM",
+   "count": 848,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "subfe",
+   "id": "PPC_INST_SUBFE",
+   "count": 819,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsubsws",
+   "id": "PPC_INST_VSUBSWS",
+   "count": 816,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fabs",
+   "id": "PPC_INST_FABS",
+   "count": 795,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fnmsubs",
+   "id": "PPC_INST_FNMSUBS",
+   "count": 770,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fctidz",
+   "id": "PPC_INST_FCTIDZ",
+   "count": 760,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stvlx128",
+   "id": "PPC_INST_STVLX128",
+   "count": 742,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bnelr",
+   "id": "PPC_INST_BNELR",
+   "count": 732,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stvlx",
+   "id": "PPC_INST_STVLX",
+   "count": 724,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmaxfp",
+   "id": "PPC_INST_VMAXFP",
+   "count": 700,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vminfp",
+   "id": "PPC_INST_VMINFP",
+   "count": 695,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lha",
+   "id": "PPC_INST_LHA",
+   "count": 677,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vupkhsh",
+   "id": "PPC_INST_VUPKHSH",
+   "count": 676,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "not",
+   "id": "PPC_INST_NOT",
+   "count": 661,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcfux",
+   "id": "PPC_INST_VCFUX",
+   "count": 642,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stvx",
+   "id": "PPC_INST_STVX",
+   "count": 618,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cntlzd",
+   "id": "PPC_INST_CNTLZD",
+   "count": 600,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgefp",
+   "id": "PPC_INST_VCMPGEFP",
+   "count": 577,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "andi.",
+   "id": "PPC_INST_ANDI",
+   "count": 563,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vslw128",
+   "id": "PPC_INST_VSLW128",
+   "count": 555,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmaxsh",
+   "id": "PPC_INST_VMAXSH",
+   "count": 554,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stvrx",
+   "id": "PPC_INST_STVRX",
+   "count": 516,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fmsubs",
+   "id": "PPC_INST_FMSUBS",
+   "count": 515,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fmadd",
+   "id": "PPC_INST_FMADD",
+   "count": 495,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vspltisw128",
+   "id": "PPC_INST_VSPLTISW128",
+   "count": 479,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lvx",
+   "id": "PPC_INST_LVX",
+   "count": 466,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vspltisb",
+   "id": "PPC_INST_VSPLTISB",
+   "count": 457,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vupklsh",
+   "id": "PPC_INST_VUPKLSH",
+   "count": 444,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmrghh",
+   "id": "PPC_INST_VMRGHH",
+   "count": 443,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcsxwfp128",
+   "id": "PPC_INST_VCSXWFP128",
+   "count": 429,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "sradi",
+   "id": "PPC_INST_SRADI",
+   "count": 422,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vadduwm",
+   "id": "PPC_INST_VADDUWM",
+   "count": 409,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cmpd",
+   "id": "PPC_INST_CMPD",
+   "count": 406,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vaddfp128",
+   "id": "PPC_INST_VADDFP128",
+   "count": 392,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fdiv",
+   "id": "PPC_INST_FDIV",
+   "count": 388,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "twlgei",
+   "id": "PPC_INST_TWLGEI",
+   "count": 385,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cmpdi",
+   "id": "PPC_INST_CMPDI",
+   "count": 384,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmrglh",
+   "id": "PPC_INST_VMRGLH",
+   "count": 382,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "blelr",
+   "id": "PPC_INST_BLELR",
+   "count": 357,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpeqfp.",
+   "id": "PPC_INST_VCMPEQFP",
+   "count": 356,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "dcbzl",
+   "id": "PPC_INST_DCBZL",
+   "count": 332,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vnor",
+   "id": "PPC_INST_VNOR",
+   "count": 330,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "sraw",
+   "id": "PPC_INST_SRAW",
+   "count": 324,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgefp.",
+   "id": "PPC_INST_VCMPGEFP",
+   "count": 319,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fmsub",
+   "id": "PPC_INST_FMSUB",
+   "count": 314,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmaddcfp128",
+   "id": "PPC_INST_VMADDCFP128",
+   "count": 293,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmsum4fp128",
+   "id": "PPC_INST_VMSUM4FP128",
+   "count": 288,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vctuxs",
+   "id": "PPC_INST_VCTUXS",
+   "count": 283,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpkswss",
+   "id": "PPC_INST_VPKSWSS",
+   "count": 278,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mulhwu",
+   "id": "PPC_INST_MULHWU",
+   "count": 262,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "srw",
+   "id": "PPC_INST_SRW",
+   "count": 261,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "extsb.",
+   "id": "PPC_INST_EXTSB",
+   "count": 258,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vxor128",
+   "id": "PPC_INST_VXOR128",
+   "count": 256,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "subfc",
+   "id": "PPC_INST_SUBFC",
+   "count": 253,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vavgub",
+   "id": "PPC_INST_VAVGUB",
+   "count": 240,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpeqfp128",
+   "id": "PPC_INST_VCMPEQFP128",
+   "count": 236,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fsqrts",
+   "id": "PPC_INST_FSQRTS",
+   "count": 224,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vminsh",
+   "id": "PPC_INST_VMINSH",
+   "count": 216,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsplth",
+   "id": "PPC_INST_VSPLTH",
+   "count": 214,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mulhw",
+   "id": "PPC_INST_MULHW",
+   "count": 203,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtuh",
+   "id": "PPC_INST_VCMPGTUH",
+   "count": 192,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "add.",
+   "id": "PPC_INST_ADD",
+   "count": 188,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpeqfp128.",
+   "id": "PPC_INST_VCMPEQFP128",
+   "count": 186,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vaddubm",
+   "id": "PPC_INST_VADDUBM",
+   "count": 180,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgefp128",
+   "id": "PPC_INST_VCMPGEFP128",
+   "count": 178,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bgtlr",
+   "id": "PPC_INST_BGTLR",
+   "count": 177,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vupkhsb",
+   "id": "PPC_INST_VUPKHSB",
+   "count": 176,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtfp128.",
+   "id": "PPC_INST_VCMPGTFP128",
+   "count": 174,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrfim",
+   "id": "PPC_INST_VRFIM",
+   "count": 169,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vminfp128",
+   "id": "PPC_INST_VMINFP128",
+   "count": 168,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmrghw128",
+   "id": "PPC_INST_VMRGHW128",
+   "count": 166,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bgelr",
+   "id": "PPC_INST_BGELR",
+   "count": 151,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bltlr",
+   "id": "PPC_INST_BLTLR",
+   "count": 150,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtfp128",
+   "id": "PPC_INST_VCMPGTFP128",
+   "count": 150,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lwa",
+   "id": "PPC_INST_LWA",
+   "count": 150,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vandc128",
+   "id": "PPC_INST_VANDC128",
+   "count": 148,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmaxfp128",
+   "id": "PPC_INST_VMAXFP128",
+   "count": 147,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsrw",
+   "id": "PPC_INST_VSRW",
+   "count": 144,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "and.",
+   "id": "PPC_INST_AND",
+   "count": 143,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "dcbt",
+   "id": "PPC_INST_DCBT",
+   "count": 132,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmrglw128",
+   "id": "PPC_INST_VMRGLW128",
+   "count": 129,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrefp128",
+   "id": "PPC_INST_VREFP128",
+   "count": 124,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtsh",
+   "id": "PPC_INST_VCMPGTSH",
+   "count": 124,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "nor",
+   "id": "PPC_INST_NOR",
+   "count": 122,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lhax",
+   "id": "PPC_INST_LHAX",
+   "count": 115,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrfin",
+   "id": "PPC_INST_VRFIN",
+   "count": 112,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vupkd3d128",
+   "id": "PPC_INST_VUPKD3D128",
+   "count": 111,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vand128",
+   "id": "PPC_INST_VAND128",
+   "count": 98,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stdcx.",
+   "id": "PPC_INST_STDCX",
+   "count": 98,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrfiz",
+   "id": "PPC_INST_VRFIZ",
+   "count": 98,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtsw.",
+   "id": "PPC_INST_VCMPGTSW",
+   "count": 96,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vupklsb",
+   "id": "PPC_INST_VUPKLSB",
+   "count": 92,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "divd",
+   "id": "PPC_INST_DIVD",
+   "count": 85,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vexptefp",
+   "id": "PPC_INST_VEXPTEFP",
+   "count": 84,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "srad",
+   "id": "PPC_INST_SRAD",
+   "count": 84,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsr",
+   "id": "PPC_INST_VSR",
+   "count": 80,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vlogefp",
+   "id": "PPC_INST_VLOGEFP",
+   "count": 79,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vslb",
+   "id": "PPC_INST_VSLB",
+   "count": 74,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsububm",
+   "id": "PPC_INST_VSUBUBM",
+   "count": 70,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcuxwfp128",
+   "id": "PPC_INST_VCUXWFP128",
+   "count": 68,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrlh",
+   "id": "PPC_INST_VRLH",
+   "count": 66,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtuh.",
+   "id": "PPC_INST_VCMPGTUH",
+   "count": 66,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lfdx",
+   "id": "PPC_INST_LFDX",
+   "count": 66,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fnmsub",
+   "id": "PPC_INST_FNMSUB",
+   "count": 64,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "extsh.",
+   "id": "PPC_INST_EXTSH",
+   "count": 63,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "srawi.",
+   "id": "PPC_INST_SRAWI",
+   "count": 60,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsel128",
+   "id": "PPC_INST_VSEL128",
+   "count": 59,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "ldarx",
+   "id": "PPC_INST_LDARX",
+   "count": 58,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpkswus",
+   "id": "PPC_INST_VPKSWUS",
+   "count": 56,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vavgsh",
+   "id": "PPC_INST_VAVGSH",
+   "count": 54,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "eqv",
+   "id": "PPC_INST_EQV",
+   "count": 52,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "divdu",
+   "id": "PPC_INST_DIVDU",
+   "count": 50,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtsh.",
+   "id": "PPC_INST_VCMPGTSH",
+   "count": 48,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpkuhus",
+   "id": "PPC_INST_VPKUHUS",
+   "count": 44,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lbzu",
+   "id": "PPC_INST_LBZU",
+   "count": 44,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vslo",
+   "id": "PPC_INST_VSLO",
+   "count": 42,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgefp128.",
+   "id": "PPC_INST_VCMPGEFP128",
+   "count": 42,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lwbrx",
+   "id": "PPC_INST_LWBRX",
+   "count": 40,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vaddsbs",
+   "id": "PPC_INST_VADDSBS",
+   "count": 40,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fsqrt",
+   "id": "PPC_INST_FSQRT",
+   "count": 38,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "orc",
+   "id": "PPC_INST_ORC",
+   "count": 38,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "tdllei",
+   "id": "PPC_INST_TDLLEI",
+   "count": 36,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "xoris",
+   "id": "PPC_INST_XORIS",
+   "count": 34,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpequw",
+   "id": "PPC_INST_VCMPEQUW",
+   "count": 33,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpequh",
+   "id": "PPC_INST_VCMPEQUH",
+   "count": 32,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsrh",
+   "id": "PPC_INST_VSRH",
+   "count": 32,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vspltb",
+   "id": "PPC_INST_VSPLTB",
+   "count": 32,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vavguh",
+   "id": "PPC_INST_VAVGUH",
+   "count": 32,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rotldi",
+   "id": "PPC_INST_ROTLDI",
+   "count": 28,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "tdlgei",
+   "id": "PPC_INST_TDLGEI",
+   "count": 28,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mftb",
+   "id": "PPC_INST_MFTB",
+   "count": 28,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rotlwi.",
+   "id": "PPC_INST_ROTLWI",
+   "count": 24,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsldoi128",
+   "id": "PPC_INST_VSLDOI128",
+   "count": 24,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsraw128",
+   "id": "PPC_INST_VSRAW128",
+   "count": 22,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcfpsxws128",
+   "id": "PPC_INST_VCFPSXWS128",
+   "count": 22,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "divw.",
+   "id": "PPC_INST_DIVW",
+   "count": 21,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fctid",
+   "id": "PPC_INST_FCTID",
+   "count": 20,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpkshus128",
+   "id": "PPC_INST_VPKSHUS128",
+   "count": 20,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsrab",
+   "id": "PPC_INST_VSRAB",
+   "count": 20,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtub",
+   "id": "PPC_INST_VCMPGTUB",
+   "count": 20,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrsqrtefp128",
+   "id": "PPC_INST_VRSQRTEFP128",
+   "count": 18,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "xor.",
+   "id": "PPC_INST_XOR",
+   "count": 18,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stbu",
+   "id": "PPC_INST_STBU",
+   "count": 18,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "addze.",
+   "id": "PPC_INST_ADDZE",
+   "count": 17,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stfdx",
+   "id": "PPC_INST_STFDX",
+   "count": 17,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lwzu",
+   "id": "PPC_INST_LWZU",
+   "count": 16,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vaddubs",
+   "id": "PPC_INST_VADDUBS",
+   "count": 16,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stwux",
+   "id": "PPC_INST_STWUX",
+   "count": 16,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lvlx128",
+   "id": "PPC_INST_LVLX128",
+   "count": 16,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vminuw",
+   "id": "PPC_INST_VMINUW",
+   "count": 16,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpequh.",
+   "id": "PPC_INST_VCMPEQUH",
+   "count": 16,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsubsbs",
+   "id": "PPC_INST_VSUBSBS",
+   "count": 16,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpgtuw",
+   "id": "PPC_INST_VCMPGTUW",
+   "count": 16,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mulhdu",
+   "id": "PPC_INST_MULHDU",
+   "count": 14,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vupklsb128",
+   "id": "PPC_INST_VUPKLSB128",
+   "count": 14,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpkshss",
+   "id": "PPC_INST_VPKSHSS",
+   "count": 14,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lvrx128",
+   "id": "PPC_INST_LVRX128",
+   "count": 14,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "or.",
+   "id": "PPC_INST_OR",
+   "count": 13,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "dcbz",
+   "id": "PPC_INST_DCBZ",
+   "count": 12,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mullw.",
+   "id": "PPC_INST_MULLW",
+   "count": 12,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vupkhsb128",
+   "id": "PPC_INST_VUPKHSB128",
+   "count": 12,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vsrw128",
+   "id": "PPC_INST_VSRW128",
+   "count": 12,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bdnzf",
+   "id": "PPC_INST_BDNZF",
+   "count": 12,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "addic",
+   "id": "PPC_INST_ADDIC",
+   "count": 12,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpequw128",
+   "id": "PPC_INST_VCMPEQUW128",
+   "count": 12,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stvrx128",
+   "id": "PPC_INST_STVRX128",
+   "count": 12,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "andc.",
+   "id": "PPC_INST_ANDC",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vexptefp128",
+   "id": "PPC_INST_VEXPTEFP128",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "lwax",
+   "id": "PPC_INST_LWAX",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "twi",
+   "id": "PPC_INST_TWI",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bdnz+",
+   "id": "PPC_INST_BDNZ",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "ldu",
+   "id": "PPC_INST_LDU",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mffs",
+   "id": "PPC_INST_MFFS",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mtfsf",
+   "id": "PPC_INST_MTFSF",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "divwu.",
+   "id": "PPC_INST_DIVWU",
+   "count": 10,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stwbrx",
+   "id": "PPC_INST_STWBRX",
+   "count": 8,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "beq-",
+   "id": "PPC_INST_BEQ",
+   "count": 8,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "rotlw",
+   "id": "PPC_INST_ROTLW",
+   "count": 8,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vnor128",
+   "id": "PPC_INST_VNOR128",
+   "count": 7,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrfim128",
+   "id": "PPC_INST_VRFIM128",
+   "count": 7,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcfpuxws128",
+   "id": "PPC_INST_VCFPUXWS128",
+   "count": 7,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "beqlr+",
+   "id": "PPC_INST_BEQLR",
+   "count": 6,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "extsw.",
+   "id": "PPC_INST_EXTSW",
+   "count": 6,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpkuwus",
+   "id": "PPC_INST_VPKUWUS",
+   "count": 6,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "fnmadd",
+   "id": "PPC_INST_FNMADD",
+   "count": 6,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "stdu",
+   "id": "PPC_INST_STDU",
+   "count": 6,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vlogefp128",
+   "id": "PPC_INST_VLOGEFP128",
+   "count": 5,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "slw.",
+   "id": "PPC_INST_SLW",
+   "count": 5,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrfiz128",
+   "id": "PPC_INST_VRFIZ128",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vpkd3d128",
+   "id": "PPC_INST_VPKD3D128",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bne-",
+   "id": "PPC_INST_BNE",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "cror",
+   "id": "PPC_INST_CROR",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "crorc",
+   "id": "PPC_INST_CRORC",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bdnzt",
+   "id": "PPC_INST_BDNZT",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "db16cyc",
+   "id": "PPC_INST_DB16CYC",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mtcr",
+   "id": "PPC_INST_MTCR",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "subfc.",
+   "id": "PPC_INST_SUBFC",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bdz-",
+   "id": "PPC_INST_BDZ",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bdzlr-",
+   "id": "PPC_INST_BDZLR",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpequb",
+   "id": "PPC_INST_VCMPEQUB",
+   "count": 4,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vrfin128",
+   "id": "PPC_INST_VRFIN128",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "srw.",
+   "id": "PPC_INST_SRW",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "neg.",
+   "id": "PPC_INST_NEG",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vadduws",
+   "id": "PPC_INST_VADDUWS",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vmaxsw",
+   "id": "PPC_INST_VMAXSW",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vcmpbfp",
+   "id": "PPC_INST_VCMPBFP",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "beqlr-",
+   "id": "PPC_INST_BEQLR",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bge+",
+   "id": "PPC_INST_BGE",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bge-",
+   "id": "PPC_INST_BGE",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "sync",
+   "id": "PPC_INST_SYNC",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "vavgsb",
+   "id": "PPC_INST_VAVGSB",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "eieio",
+   "id": "PPC_INST_EIEIO",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "blrl",
+   "id": "PPC_INST_BLRL",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "nand",
+   "id": "PPC_INST_NAND",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "beq+",
+   "id": "PPC_INST_BEQ",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "not.",
+   "id": "PPC_INST_NOT",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mtxer",
+   "id": "PPC_INST_MTXER",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "bnectr",
+   "id": "PPC_INST_BNECTR",
+   "count": 2,
+   "state": "handled"
+  },
+  {
+   "mnemonic": "mfcr",
+   "id": "PPC_INST_MFCR",
+   "count": 2,
+   "state": "handled"
+  }
+ ],
+ "unknown_tokens": {},
+ "unimplemented_markers": {},
+ "functions": {
+  "total": 46070,
+  "hooked": 0,
+  "sources": 288,
+  "hooked_addresses": []
+ },
+ "families": {
+  "load / store / cache": 1326625,
+  "integer": 1153271,
+  "branch / trap": 541006,
+  "VMX / VMX128": 341875,
+  "floating point": 239658,
+  "compare / CR": 227779,
+  "system": 69942
+ },
+ "blockers": []
+}

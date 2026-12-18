@@ -5,6 +5,22 @@
   "version": "0.8.0"
  },
  "titles": {
+  "burnoutparadise": {
+   "imports": 294,
+   "imports_native": 292,
+   "mvp_total": 256,
+   "mvp_native": 254,
+   "mnemonics": 379,
+   "instructions": 3900156,
+   "sdk": "0.8.0",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 4270,
+   "sites_native": 4266,
+   "mvp_sites": 4139,
+   "mvp_sites_native": 4135
+  },
   "codbo": {
    "imports": 255,
    "imports_native": 255,
@@ -192,7 +208,7 @@
  },
  "system_calls": {
   "total": 2914,
-  "used": 424,
+  "used": 436,
   "any360": {
    "native": 861,
    "todo": 2053
@@ -211,7 +227,7 @@
  },
  "instructions": {
   "total": 1842,
-  "used": 379,
+  "used": 398,
   "any360": {
    "todo": 1842
   },
@@ -227,6 +243,7 @@
    "todo": 7
   },
   "unnamed_by_title": {
+   "burnoutparadise": {},
    "codbo": {},
    "crackdown": {
     "XDK D3DX and XGraphics (shader compiler)": 4171,
