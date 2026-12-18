@@ -65,6 +65,11 @@ the same CrtMemcpy at 85-95% of it from 1 to 64 bytes.
 - Forza Motorsport 2 (menus, then an Exhibition race): 46,000,000 calls, 0 different (memcpy 34.9M, character class
   6.8M, strstr 3.8M, strtol 142k, memmove 116k, _wcsicmp 90k, strncmp 46k).
 
-From Any360 0.1.915, `_wcsicmp`, the character classes and strtol (its core and entries) run as host routines by
+- Far Cry 3 (Any360 0.1.917, the binder's 14 bindings with this memcpy build found by its signature, New Game then
+  about 3.5 minutes of open world): "33000000 calls verified against the functions' own code (memcpy 16831479, forward
+  copy 55513, memset 9247738, memmove 1255083, strncmp 25559, _stricmp 2672265, character class 2912364),
+  0 different". 39678 forward copies were left to their own code (declined).
+
+From Any360 0.1.917, `_wcsicmp`, the character classes and strtol (its core and entries) run as host routines by
 default. `_strtoi64`, floor, ceil, unsigned 64-bit to double, memcpy_s and memmove_s still need
 --any360_xdk_unchecked=true: no title's run has counted them yet.
