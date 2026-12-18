@@ -411,6 +411,7 @@ void ChooseCamera() {
     return;
   }
   any360::sys::Usbcam().SetDevice(g_camera.get());
+  any360::sys::Usbcam().SetLog([](const std::string& line) { REXLOG_INFO("Any360 {}", line); });
   REXLOG_INFO("Any360: the host camera \"{}\" is the titles' Vision camera", name);
 }
 

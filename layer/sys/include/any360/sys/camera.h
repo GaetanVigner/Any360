@@ -17,6 +17,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -92,6 +93,14 @@ class UsbCamera : public CameraSink {
                      uint32_t completion, uint32_t context);
   uint32_t ReadFrame(Guest g, uint32_t handle, uint32_t buffer, uint32_t size, uint32_t completion, uint32_t context);
 
+  // A call the camera does not implement (GetConfig, Snapshot, SetView, GetView, Reset): STATUS_DEVICE_NOT_CONNECTED,
+  // logged the first time a title makes it with a camera chosen.
+  uint32_t Unsupported(const char* call);
+  // Where the camera reports what titles ask of it: each capture mode and its result, each UVC control set, the first
+  // frame of each capture (its host format, size, stride and mean luma once converted), the first failure of each
+  // read result, and each unsupported call once.
+  void SetLog(std::function<void(const std::string&)> log);
+
   // The value SetConfig last gave (unit, selector), 0 when none.
   uint32_t Config(uint32_t unit, uint32_t selector) const;
 
@@ -116,12 +125,20 @@ class UsbCamera : public CameraSink {
   };
 
   bool Valid(uint32_t handle) const { return created_ && handle == kUsbcamHandle; }
+  uint32_t ReadFrameNow(Guest g, uint32_t handle, uint32_t buffer, uint32_t size, uint32_t completion, uint32_t context);
   uint32_t Finish(uint32_t routine, uint32_t context, uint32_t result, uint32_t bytes);
   void StartWorker(Guest g);
   void StopCapture();
   void Run();
   bool CopyFrame(Guest g, uint32_t buffer);
 
+  void Note(const std::string& line) const {
+    if (log_) log_(line);
+  }
+
+  std::function<void(const std::string&)> log_;
+  std::vector<std::string> noted_;  // unsupported calls and read failures already logged
+  bool first_frame_ = false;
   CameraDevice* device_ = nullptr;
   bool created_ = false, capturing_ = false;
   PixelFormat format_ = PixelFormat::kNone;

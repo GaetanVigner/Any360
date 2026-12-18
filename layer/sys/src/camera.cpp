@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <string>
 
 #include "any360/sys/objects.h"
 
@@ -153,6 +154,30 @@ std::vector<std::string> ListCameraDevices() { return {}; }
 std::unique_ptr<CameraDevice> OpenCameraDevice(const std::string&) { return nullptr; }
 #endif
 
+static const char* FormatName(PixelFormat format) {
+  switch (format) {
+    case PixelFormat::kNv12: return "NV12";
+    case PixelFormat::kYuy2: return "YUY2";
+    case PixelFormat::kUyvy: return "UYVY";
+    case PixelFormat::kBgra: return "BGRA";
+    case PixelFormat::kNone: break;
+  }
+  return "none";
+}
+
+void UsbCamera::SetLog(std::function<void(const std::string&)> log) { log_ = std::move(log); }
+
+uint32_t UsbCamera::Unsupported(const char* call) {
+  if (device_) {
+    std::lock_guard lock(mutex_);
+    if (std::find(noted_.begin(), noted_.end(), call) == noted_.end()) {
+      noted_.emplace_back(call);
+      Note(std::string("camera: ") + call + " is not implemented: STATUS_DEVICE_NOT_CONNECTED");
+    }
+  }
+  return kStatusDeviceNotConnected;
+}
+
 void UsbCamera::SetDevice(CameraDevice* device) {
   Reset();
   device_ = device;
@@ -199,8 +224,18 @@ uint32_t UsbCamera::SetCaptureMode(Guest g, uint32_t handle, uint32_t, uint32_t 
   if (!device_) return kStatusDeviceNotConnected;
   if (!Valid(handle)) return kErrorInvalidHandle;
   const PixelFormat format = GuestSubtype(g, subtype);
-  if (format == PixelFormat::kNone) return kErrorNotSupported;
-  if (!width || !height || width > 4096 || height > 4096) return kErrorInvalidParameter;
+  const std::string asked = std::string("camera: capture mode ") +
+                            (subtype ? std::to_string(g.Load32(subtype)) : std::string("0")) + " (" +
+                            FormatName(format) + ") " + std::to_string(width) + "x" + std::to_string(height) +
+                            ", interval " + std::to_string(interval) + ": ";
+  if (format == PixelFormat::kNone) {
+    Note(asked + "subtype not supported");
+    return kErrorNotSupported;
+  }
+  if (!width || !height || width > 4096 || height > 4096) {
+    Note(asked + "invalid size");
+    return kErrorInvalidParameter;
+  }
   StopCapture();
   {
     std::lock_guard lock(mutex_);
@@ -209,9 +244,11 @@ uint32_t UsbCamera::SetCaptureMode(Guest g, uint32_t handle, uint32_t, uint32_t 
     height_ = height;
     frame_.assign(FrameBytes(format, width, height), 0);
     sequence_ = 0;
+    first_frame_ = true;
   }
   const uint32_t fps = interval ? std::clamp(10000000u / interval, 1u, 120u) : 30u;
   capturing_ = device_->Start(width, height, fps, this);
+  Note(asked + (capturing_ ? "capturing" : "the host device did not start"));
   return Finish(completion, context, capturing_ ? kErrorSuccess : kErrorNotReady, 0);
 }
 
@@ -223,6 +260,8 @@ uint32_t UsbCamera::SetConfig(Guest g, uint32_t handle, uint32_t unit, uint32_t 
   const uint32_t v = size == 1 ? g.Load8(value) : size == 2 ? g.Load16(value) : g.Load32(value);
   auto it = std::find_if(controls_.begin(), controls_.end(),
                          [&](const Control& c) { return c.unit == unit && c.selector == selector; });
+  Note("camera: control unit " + std::to_string(unit) + " selector " + std::to_string(selector) + " = " +
+       std::to_string(v));
   if (it == controls_.end()) {
     controls_.push_back({unit, selector, v});
   } else {
@@ -241,6 +280,21 @@ uint32_t UsbCamera::Config(uint32_t unit, uint32_t selector) const {
 uint32_t UsbCamera::ReadFrame(Guest g, uint32_t handle, uint32_t buffer, uint32_t size, uint32_t completion,
                               uint32_t context) {
   if (!device_) return kStatusDeviceNotConnected;
+  const uint32_t result = ReadFrameNow(g, handle, buffer, size, completion, context);
+  if (result != kErrorSuccess && result != kErrorIoPending) {
+    const std::string key = "read " + std::to_string(result);
+    std::lock_guard lock(mutex_);
+    if (std::find(noted_.begin(), noted_.end(), key) == noted_.end()) {
+      noted_.push_back(key);
+      Note("camera: a frame read answered " + std::to_string(result) + " (buffer " + std::to_string(size) +
+           " bytes, a frame " + std::to_string(FrameBytes(format_, width_, height_)) + ")");
+    }
+  }
+  return result;
+}
+
+uint32_t UsbCamera::ReadFrameNow(Guest g, uint32_t handle, uint32_t buffer, uint32_t size, uint32_t completion,
+                                 uint32_t context) {
   if (!Valid(handle)) return kErrorInvalidHandle;
   if (format_ == PixelFormat::kNone || !capturing_) return kErrorNotReady;
   if (!buffer) return kErrorInvalidParameter;
@@ -265,6 +319,17 @@ void UsbCamera::Frame(const HostFrame& frame) {
   if (format_ == PixelFormat::kNone) return;
   ConvertFrame(frame, format_, width_, height_, frame_.data());
   ++sequence_;
+  if (first_frame_) {
+    first_frame_ = false;
+    const size_t luma_bytes = format_ == PixelFormat::kNv12 ? size_t(width_) * height_ : frame_.size();
+    const size_t step = format_ == PixelFormat::kNv12 ? 1 : 2;
+    const size_t first = format_ == PixelFormat::kUyvy ? 1 : 0;
+    uint64_t sum = 0, n = 0;
+    for (size_t i = first; i < luma_bytes; i += step) sum += frame_[i], ++n;
+    Note(std::string("camera: first frame ") + FormatName(frame.format) + " " + std::to_string(frame.width) + "x" +
+         std::to_string(frame.height) + ", stride " + std::to_string(frame.stride) + ", mean luma " +
+         std::to_string(n ? sum / n : 0) + " as " + FormatName(format_));
+  }
   wake_.notify_all();
 }
 

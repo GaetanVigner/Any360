@@ -1575,17 +1575,17 @@ ANY360_SYS_EXPORT(XUsbcamSetCaptureMode) {
   ctx.r3.u64 = Usbcam().SetCaptureMode({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32,
                                        ctx.r10.u32, StackArgument(ctx, base, 8));
 }
-ANY360_SYS_EXPORT(XUsbcamGetConfig) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamGetConfig) { ctx.r3.u64 = Usbcam().Unsupported("XUsbcamGetConfig"); }
 ANY360_SYS_EXPORT(XUsbcamSetConfig) {
   ctx.r3.u64 = Usbcam().SetConfig({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32);
 }
 ANY360_SYS_EXPORT(XUsbcamReadFrame) {
   ctx.r3.u64 = Usbcam().ReadFrame({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32);
 }
-ANY360_SYS_EXPORT(XUsbcamSnapshot) { ctx.r3.u64 = 0xC000009D; }
-ANY360_SYS_EXPORT(XUsbcamSetView) { ctx.r3.u64 = 0xC000009D; }
-ANY360_SYS_EXPORT(XUsbcamGetView) { ctx.r3.u64 = 0xC000009D; }
-ANY360_SYS_EXPORT(XUsbcamReset) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamSnapshot) { ctx.r3.u64 = Usbcam().Unsupported("XUsbcamSnapshot"); }
+ANY360_SYS_EXPORT(XUsbcamSetView) { ctx.r3.u64 = Usbcam().Unsupported("XUsbcamSetView"); }
+ANY360_SYS_EXPORT(XUsbcamGetView) { ctx.r3.u64 = Usbcam().Unsupported("XUsbcamGetView"); }
+ANY360_SYS_EXPORT(XUsbcamReset) { ctx.r3.u64 = Usbcam().Unsupported("XUsbcamReset"); }
 
 // Batch 29: RSA's public operation (sys_io_tests against the reference).
 ANY360_SYS_EXPORT(XeCryptBnQwNeRsaPubCrypt) { ctx.r3.u64 = XeCryptBnQwNeRsaPubCrypt({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }

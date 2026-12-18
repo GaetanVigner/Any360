@@ -16,6 +16,7 @@
 #include <mutex>
 #include <thread>
 #include <random>
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -1001,6 +1002,11 @@ int Scenario() {
   FakeDevice device;
   auto& cam = any360::sys::Usbcam();
   cam.SetDevice(&device);
+  std::vector<std::string> lines;
+  cam.SetLog([&](const std::string& line) { lines.push_back(line); });
+  const auto logged = [&](const char* text) {
+    return std::count_if(lines.begin(), lines.end(), [&](const std::string& l) { return l.find(text) != std::string::npos; });
+  };
 
   CAMERA_CHECK(Call(base, "XUsbcamGetState", {}) == 2);
   CAMERA_CHECK(Call(base, "XUsbcamCreate", {kFrame, 0x4B000, kHandle}) == 0);
@@ -1044,6 +1050,14 @@ int Scenario() {
   }
   CAMERA_CHECK(bytes_ok);
 
+  CAMERA_CHECK(logged("(none) 64x48, interval 333333: subtype not supported") == 1);
+  CAMERA_CHECK(logged("(NV12) 64x48, interval 333333: capturing") == 1);
+  CAMERA_CHECK(logged("control unit 2 selector 5 = 1") == 1);
+  CAMERA_CHECK(logged("a frame read answered 21") == 1 && logged("a frame read answered 122 (buffer 4607 bytes, a frame 4608)") == 1);
+  CAMERA_CHECK(logged("first frame BGRA 128x96, stride 512, mean luma 82 as NV12") == 1);
+  CAMERA_CHECK(Call(base, "XUsbcamSnapshot", {handle}) == 0xC000009D && Call(base, "XUsbcamSnapshot", {handle}) == 0xC000009D);
+  CAMERA_CHECK(logged("XUsbcamSnapshot is not implemented") == 1);
+
   // YUY2 at the source's own size: the frame unchanged.
   StoreSubtype(g, "YUY2");
   CAMERA_CHECK(Call(base, "XUsbcamSetCaptureMode", {handle, 4, kSubtype, 32, 8, 0, 0, 0}, 0) == 0);
@@ -1076,6 +1090,9 @@ int Scenario() {
       ++failures;
     }
   }
+
+  CAMERA_CHECK(logged("first frame YUY2 32x8, stride 64") == 1);
+  cam.SetLog(nullptr);
 
   // No camera again: today's answers.
   cam.SetDevice(nullptr);
