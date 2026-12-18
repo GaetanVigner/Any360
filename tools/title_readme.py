@@ -55,7 +55,10 @@ TITLES = [('crackdown', 'Crackdown', 'GaetanVigner/CrackdownRewrite'),
           ('codbo', 'Call of Duty: Black Ops', 'GaetanVigner/CoDBoRewrite'),
           ('mirrorsedge', "Mirror's Edge", 'GaetanVigner/MirrorsEdgeRewrite'),
           ('svr2009', 'WWE SmackDown vs. Raw 2009', 'GaetanVigner/SvR2009Rewrite'),
-          ('splitsecond', 'Split/Second', 'GaetanVigner/SplitSecondRewrite')]
+          ('splitsecond', 'Split/Second', 'GaetanVigner/SplitSecondRewrite'),
+          ('farcry3', 'Far Cry 3', 'GaetanVigner/FarCry3Rewrite'),
+          ('forza2', 'Forza Motorsport 2', 'GaetanVigner/Forza2Rewrite'),
+          ('fable2', 'Fable II', 'GaetanVigner/Fable2Rewrite')]
 # The README's own markers: each managed section sits between '<!-- title_readme:<section> begin <hash> -->' and
 # '<!-- title_readme:<section> end -->'. Everything outside them is never touched.
 MARK = 'title_readme'
