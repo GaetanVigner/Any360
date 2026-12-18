@@ -223,7 +223,8 @@ struct FileSystem::Mounted::Volume {
   uint32_t sectors_per_cluster = 0;  // 0: not formatted
 };
 
-void FileSystem::MountVolume(std::string_view device, const std::filesystem::path& host, uint64_t bytes) {
+void FileSystem::MountVolume(std::string_view device, const std::filesystem::path& host, uint64_t bytes,
+                             std::string_view file_system) {
   auto volume = std::make_shared<Mounted::Volume>();
   volume->bytes = bytes;
   volume->header_file = host;
@@ -233,6 +234,7 @@ void FileSystem::MountVolume(std::string_view device, const std::filesystem::pat
   std::ifstream in(volume->header_file, std::ios::binary);
   in.read(reinterpret_cast<char*>(volume->header.data()), volume->header.size());
   if (in.gcount() >= 12) volume->sectors_per_cluster = FatxSectorsPerCluster(volume->header.data());
+  if (!file_system.empty()) AddMount(file_system, host, false, false, volume);
   AddMount(device, host, false, false, std::move(volume));
 }
 

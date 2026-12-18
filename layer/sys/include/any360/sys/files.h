@@ -97,8 +97,11 @@ class FileSystem {
   // itself it is the raw partition a title formats: a FATX header written at offset 0 empties the folder and sets the
   // cluster size FsSizeInformation reports, the header kept beside the folder (`host` + ".header") and read back at
   // offset 0; other raw reads give zeros and other raw writes move nothing. Opened as a directory, or a path under
-  // it, it is the folder. Unformatted, the volume's size query answers STATUS_UNRECOGNIZED_VOLUME.
-  void MountVolume(std::string_view device, const std::filesystem::path& host, uint64_t bytes);
+  // it, it is the folder. Unformatted, the volume's size query answers STATUS_UNRECOGNIZED_VOLUME. `file_system`,
+  // when given, names the same volume as the file system device XAPI's utility drive mounts on it
+  // ("\Device\cache1" over "\Device\Harddisk0\Cache1"), the target of the title's cache: link.
+  void MountVolume(std::string_view device, const std::filesystem::path& host, uint64_t bytes,
+                   std::string_view file_system = {});
   // A symbolic link from a DOS name ("game:", "\??\D:") to a device path.
   void Link(std::string_view link, std::string_view target);
   // The device's entry is set aside, not freed: mounted again on the same folder with the same rights, it comes back

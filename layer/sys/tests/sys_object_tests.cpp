@@ -2469,7 +2469,7 @@ void FileTests() {
   {
     const fs::path volume = root / "cache" / "Cache1";
     const uint32_t header = kScratch + 0x3000, at = kScratch + 0x380, h_out = kScratch + 0x388;
-    Files().MountVolume("\\Device\\Harddisk0\\Cache1", volume, kCachePartitionBytes);
+    Files().MountVolume("\\Device\\Harddisk0\\Cache1", volume, kCachePartitionBytes, "\\Device\\cache1");
     CHECK(Files().DeviceIoControl(g, iosb, 0x74004, info, 16) == 0 && g.Load64(info + 8) == kCachePartitionBytes);
     CHECK(Files().DeviceIoControl(g, iosb, 0x70000, info, 8) == 0 && g.Load32(info) == kCachePartitionBytes / 512 &&
           g.Load32(info + 4) == 512);
@@ -2541,6 +2541,15 @@ void FileTests() {
     CHECK(Files().CreateFile(g, out, kRead, path("cache:\\valid.txt"), iosb, 0, kOpen, kFileSynchronousIo) == 0);
     CHECK(Files().ReadFile(g, g.Load32(out), 0, iosb, buf, 2, 0) == 0 && std::memcmp(g.host(buf), "ok", 2) == 0);
     CHECK(Objects().Close(g.Load32(out)) == 0);
+    // XAPI's utility drive links cache: to its file system device on the partition, "\Device\cache1".
+    g.Store16(pat + 0x20, 14);
+    std::memcpy(g.host(pat + 0x28), "\\Device\\cache1", 14);
+    CHECK(Files().CreateSymbolicLink(g, pat, pat + 0x20) == 0);
+    CHECK(Files().CreateFile(g, out, kRead, path("cache:\\valid.txt"), iosb, 0, kOpen, kFileSynchronousIo) == 0);
+    CHECK(Files().ReadFile(g, g.Load32(out), 0, iosb, buf, 2, 0) == 0 && std::memcmp(g.host(buf), "ok", 2) == 0);
+    CHECK(Objects().Close(g.Load32(out)) == 0);
+    CHECK(Files().CreateFile(g, out, kWrite, path("cache:\\sub"), iosb, 0, kCreate, kFileDirectoryFile) == 0 &&
+          Objects().Close(g.Load32(out)) == 0 && fs::is_directory(volume / "sub"));
   }
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\media"), iosb, 0, kOpen, kFileNonDirectoryFile) == kStatusFileIsADirectory);
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\media\\data.bin"), iosb, 0, kOpen, kFileDirectoryFile) == kStatusNotADirectory);
