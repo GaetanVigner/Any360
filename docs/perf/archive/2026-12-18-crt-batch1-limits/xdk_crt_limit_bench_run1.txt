@@ -1,0 +1,101 @@
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+atoi (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      30.95 ->     13.29 (   2.33x) |    1.20 |      0.00 |      1.20 |     9% |    25.86x
+    work floor 1: 5.03 ns, native / work floor 38%, reference / work floor 6.16x
+         2 |      33.75 ->     14.59 (   2.31x) |    1.19 |      0.00 |      1.19 |     8% |    28.28x
+    work floor 2: 5.33 ns, native / work floor 37%, reference / work floor 6.33x
+         4 |      38.10 ->     14.87 (   2.56x) |    1.21 |      0.00 |      1.21 |     8% |    31.47x
+    work floor 4: 6.62 ns, native / work floor 44%, reference / work floor 5.76x
+         6 |      44.33 ->     16.19 (   2.74x) |    1.21 |      0.00 |      1.21 |     7% |    36.68x
+    work floor 6: 7.73 ns, native / work floor 48%, reference / work floor 5.74x
+         9 |      53.04 ->     18.34 (   2.89x) |    1.49 |      0.00 |      1.49 |     8% |    35.66x
+    work floor 9: 9.22 ns, native / work floor 50%, reference / work floor 5.75x
+_atoi64 (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      28.39 ->     13.57 (   2.09x) |    1.20 |      0.00 |      1.20 |     9% |    23.68x
+    work floor 1: 4.79 ns, native / work floor 35%, reference / work floor 5.93x
+         2 |      38.23 ->     17.80 (   2.15x) |    1.81 |      0.00 |      1.81 |    10% |    21.08x
+    work floor 2: 5.57 ns, native / work floor 31%, reference / work floor 6.87x
+         4 |      37.05 ->     15.27 (   2.43x) |    1.21 |      0.00 |      1.21 |     8% |    30.57x
+    work floor 4: 6.47 ns, native / work floor 42%, reference / work floor 5.72x
+         6 |      42.59 ->     16.83 (   2.53x) |    1.21 |      0.00 |      1.21 |     7% |    35.34x
+    work floor 6: 7.81 ns, native / work floor 46%, reference / work floor 5.45x
+         9 |      50.03 ->     18.86 (   2.65x) |    1.20 |      0.00 |      1.20 |     6% |    41.56x
+    work floor 9: 9.08 ns, native / work floor 48%, reference / work floor 5.51x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 424804352 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+strtol (base 16, end pointer) (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      33.57 ->     15.19 (   2.21x) |    1.20 |      0.00 |      1.20 |     8% |    28.05x
+    work floor 1: 5.86 ns, native / work floor 39%, reference / work floor 5.73x
+         2 |      36.96 ->     15.52 (   2.38x) |    1.55 |      0.00 |      1.55 |    10% |    23.79x
+    work floor 2: 8.40 ns, native / work floor 54%, reference / work floor 4.40x
+         4 |      41.47 ->     18.83 (   2.20x) |    1.27 |      0.00 |      1.27 |     7% |    32.65x
+    work floor 4: 8.24 ns, native / work floor 44%, reference / work floor 5.04x
+         6 |      49.24 ->     19.10 (   2.58x) |    1.20 |      0.00 |      1.20 |     6% |    40.88x
+    work floor 6: 8.47 ns, native / work floor 44%, reference / work floor 5.82x
+         9 |      55.40 ->     21.30 (   2.60x) |    1.19 |      0.00 |      1.19 |     6% |    46.42x
+    work floor 9: 10.16 ns, native / work floor 48%, reference / work floor 5.45x
+strtol (edge strings, bases 0-36) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      49.20 ->     30.11 (   1.63x) |    1.20 |      0.00 |      1.20 |     4% |    41.15x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 227067904 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+isdigit (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.11 ->      1.44 (   1.47x) |    1.21 |      0.00 |      1.21 |    84% |     1.74x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 42685440 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+floor (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.60 ->      1.23 (   2.93x) |    1.58 |      0.00 |      1.58 |   129% |     2.27x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 42685440 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+ceil (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.54 ->      1.47 (   2.41x) |    1.20 |      0.00 |      1.20 |    82% |     2.95x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 42685440 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+unsigned 64-bit to double (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.96 ->      1.72 (   1.72x) |    1.20 |      0.00 |      1.20 |    70% |     2.47x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 42685440 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 397092864 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 397092864 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+_wcsicmp (elements), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       7.87 ->      4.56 (   1.73x) |    2.03 |      3.82 |      3.82 |    84% |     2.06x
+         1 |      11.67 ->      6.97 (   1.67x) |    1.23 |      3.52 |      3.52 |    51% |     3.32x
+         4 |      24.67 ->      6.97 (   3.54x) |    1.23 |      4.43 |      4.43 |    64% |     5.57x
+         7 |      41.29 ->      6.99 (   5.91x) |    2.12 |      3.66 |      3.66 |    52% |    11.29x
+         8 |      49.86 ->     14.01 (   3.56x) |    1.23 |      3.72 |      3.72 |    27% |    13.41x
+        15 |     109.37 ->     22.30 (   4.90x) |    2.03 |      3.85 |      3.85 |    17% |    28.40x
+        16 |      77.39 ->     15.51 (   4.99x) |    2.06 |      4.02 |      4.02 |    26% |    19.27x
+        31 |     213.87 ->     16.24 (  13.17x) |    1.21 |      4.41 |      4.41 |    27% |    48.51x
+        33 |     238.48 ->     16.47 (  14.48x) |    1.61 |      3.98 |      3.98 |    24% |    59.97x
+        64 |     435.08 ->     17.05 (  25.52x) |    2.11 |      9.37 |      9.37 |    55% |    46.42x
+       128 |     630.29 ->     19.45 (  32.41x) |    2.15 |     10.15 |     10.15 |    52% |    62.07x
+       256 |    1158.30 ->     23.59 (  49.09x) |    2.23 |      8.67 |      8.67 |    37% |   133.66x
+       512 |    3380.31 ->     45.80 (  73.81x) |    2.04 |     19.75 |     19.75 |    43% |   171.13x
+      1024 |    6363.68 ->     54.43 ( 116.92x) |    2.17 |     36.43 |     36.43 |    67% |   174.70x
+      2048 |   11544.31 ->     96.65 ( 119.45x) |    2.47 |     66.61 |     66.61 |    69% |   173.31x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 667095744 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+host C library, ns a call (bytes, allocations a call)
+  atoi                                1 |    16.04 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       1 |     9.01 | 0.00 B | 0.0000
+  atoi                                2 |     8.51 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       2 |    20.91 | 0.00 B | 0.0000
+  atoi                                4 |    11.81 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       4 |    12.27 | 0.00 B | 0.0000
+  atoi                                6 |    13.44 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       6 |    13.83 | 0.00 B | 0.0000
+  atoi                                9 |    15.07 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       9 |    16.35 | 0.00 B | 0.0000
+  isdigit                             1 |     0.25 | 0.00 B | 0.0000
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 120429568 timed calls (at most 0.00 B a call in a run)
+compared: 0 different

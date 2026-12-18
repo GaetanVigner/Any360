@@ -10,6 +10,8 @@ add_executable(xdk_crt_tests tests/xdk_crt_tests.cpp)
 target_link_libraries(xdk_crt_tests PRIVATE any360_xdk)
 target_compile_options(xdk_crt_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_crt_tests COMMAND xdk_crt_tests)
+add_test(NAME xdk_crt_tests_sse COMMAND xdk_crt_tests)
+set_tests_properties(xdk_crt_tests_sse PROPERTIES ENVIRONMENT ANY360_HOST_SIMD=sse)
 
 add_executable(xdk_xapi_tests tests/xdk_xapi_tests.cpp)
 target_link_libraries(xdk_xapi_tests PRIVATE any360_xdk)
@@ -74,7 +76,7 @@ if(Python3_Interpreter_FOUND AND EXISTS ${XDK_CRT_REF_PIPELINE})
     add_executable(xdk_crt_limit_bench tests/xdk_crt_limit_bench.cpp ${XDK_CRT_REF_OUT}/crt_reference_models.h)
     target_include_directories(xdk_crt_limit_bench PRIVATE ${XDK_CRT_REF_OUT})
     target_link_libraries(xdk_crt_limit_bench PRIVATE any360_xdk)
-    target_compile_options(xdk_crt_limit_bench PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+    target_compile_options(xdk_crt_limit_bench PRIVATE -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                            -Wno-unused-but-set-variable -Wno-unused-parameter)
     # The same calls through the PowerPC ABI on the title's own functions and on the natives, every byte and
     # register compared (end to end, the title's image needed).

@@ -12,8 +12,10 @@
 #include <cstdint>
 #include <cstring>
 
+#include "any360/xdk/host_simd.h"
+
 #if defined(__SSE2__) || defined(_M_X64) || defined(_M_AMD64)
-#include <emmintrin.h>
+#include <immintrin.h>
 #define ANY360_XDK_CRT_SSE2 1
 #endif
 
@@ -767,6 +769,38 @@ inline __m128i LowerElements(__m128i v) {
   return _mm_add_epi16(swapped, _mm_and_si128(upper, _mm_set1_epi16(32)));
 }
 #endif
+#if ANY360_XDK_CRT_SSE2
+// The bits of the bytes of the block whose element ends the work: elements that differ once lowered, zeros. The raw
+// comparison comes first: a block whose elements are all equal and none zero ends nothing, and one whose first stop
+// is a zero both strings share ends there.
+inline uint32_t WcsicmpStops(__m128i x, __m128i y) {
+  const uint32_t differ = ~Mask(_mm_cmpeq_epi16(x, y)) & 0xFFFFu, zeros = ZeroElements(x);
+  const uint32_t raw = differ | zeros;
+  if (!raw) return 0;
+  const uint32_t first = raw & (0u - raw);
+  if (!(first & differ)) return first;
+  return (~Mask(_mm_cmpeq_epi16(LowerElements(x), LowerElements(y))) | zeros) & 0xFFFFu;
+}
+// From offset i on, while i + 64 <= limit: the 64-byte blocks at a + i and b + i whose elements are all equal and
+// none zero. The offset of the first block that is not, or the first that does not fit.
+[[gnu::noinline, gnu::target("avx2")]] inline uint32_t SkipEqualElements64(const uint8_t* a, const uint8_t* b,
+                                                                          uint32_t i, uint32_t limit) {
+  const __m256i zero = _mm256_setzero_si256();
+  for (; i + 64 <= limit; i += 64) {
+    const __m256i x0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(a + i));
+    const __m256i y0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(b + i));
+    const __m256i x1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(a + i + 32));
+    const __m256i y1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(b + i + 32));
+    const __m256i equal = _mm256_and_si256(_mm256_cmpeq_epi16(x0, y0), _mm256_cmpeq_epi16(x1, y1));
+    const __m256i zeros = _mm256_or_si256(_mm256_cmpeq_epi16(x0, zero), _mm256_cmpeq_epi16(x1, zero));
+    if (uint32_t(_mm256_movemask_epi8(_mm256_andnot_si256(zeros, equal))) != 0xFFFFFFFFu) return i;
+  }
+  return i;
+}
+#endif
+// From offset i on: the bytes both strings have in their current pages (and in their plain spans) go by blocks (64
+// bytes on an AVX2 host, then 16), the element a block flags gives the result; an element no block covers goes on
+// its own.
 [[gnu::noinline]] inline bool WcsicmpBlocks(const Memory& memory, uint64_t left_right, uint32_t i, uint64_t& r3) {
   const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
 #if ANY360_XDK_CRT_SSE2
@@ -774,13 +808,22 @@ inline __m128i LowerElements(__m128i v) {
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
+  const bool wide = HostHasAvx2();
 #endif
   for (;;) {
 #if ANY360_XDK_CRT_SSE2
-    i = SkipBlocks(a, b, i, span, [&](uint32_t at) {
-      const __m128i x = Block(a + at), y = Block(b + at);
-      return (~Mask(_mm_cmpeq_epi16(LowerElements(x), LowerElements(y))) | ZeroElements(x)) & 0xFFFFu;
-    });
+    if (i < span) {
+      const uint32_t room_a = PageRoom(a + i), room_b = PageRoom(b + i);
+      const uint32_t room = room_a < room_b ? room_a : room_b;
+      const uint32_t limit = room < span - i ? i + room : span;
+      if (wide && limit - i >= 64) i = SkipEqualElements64(a, b, i, limit);
+      for (; i + 16 <= limit; i += 16) {
+        if (const uint32_t stop = WcsicmpStops(Block(a + i), Block(b + i))) {
+          i += uint32_t(__builtin_ctz(stop));
+          break;
+        }
+      }
+    }
 #endif
     if (IsRegisterWindow(left + i) || IsRegisterWindow(right + i)) return false;
     const uint8_t* p = memory.Host(left + i);
@@ -797,19 +840,27 @@ inline __m128i LowerElements(__m128i v) {
 inline bool CrtWcsicmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
   if (!left || !right) return false;
   const uint64_t left_right = uint64_t(left) << 32 | right;
-  if (PlainSpan(left) < detail::kWideHead || PlainSpan(right) < detail::kWideHead)
-    return detail::WcsicmpBlocks(memory, left_right, 0, r3);
+#if ANY360_XDK_CRT_SSE2
+  if (PlainSpan(left) < 16 || PlainSpan(right) < 16) return detail::WcsicmpBlocks(memory, left_right, 0, r3);
   const uint8_t* p = memory.Host(left);
   const uint8_t* q = memory.Host(right);
-  for (uint32_t i = 0; i < detail::kWideHead; i += 2) {
-    const uint32_t x = detail::LowerElement(uint32_t(p[i]) << 8 | p[i + 1]);
-    const uint32_t y = detail::LowerElement(uint32_t(q[i]) << 8 | q[i + 1]);
-    if (x != y || !x) {
-      r3 = uint64_t(int64_t(x) - int64_t(y));
-      return true;
-    }
+  const uint32_t x0 = detail::LowerElement(uint32_t(p[0]) << 8 | p[1]);
+  const uint32_t y0 = detail::LowerElement(uint32_t(q[0]) << 8 | q[1]);
+  if (x0 != y0 || !x0) {
+    r3 = uint64_t(int64_t(x0) - int64_t(y0));
+    return true;
   }
-  return detail::WcsicmpBlocks(memory, left_right, detail::kWideHead, r3);
+  if (detail::PageRoom(p) < 16 || detail::PageRoom(q) < 16) return detail::WcsicmpBlocks(memory, left_right, 2, r3);
+  const uint32_t stop = detail::WcsicmpStops(detail::Block(p), detail::Block(q));
+  if (!stop) return detail::WcsicmpBlocks(memory, left_right, 16, r3);
+  const uint32_t i = uint32_t(__builtin_ctz(stop));
+  const uint32_t x = detail::LowerElement(uint32_t(p[i]) << 8 | p[i + 1]);
+  const uint32_t y = detail::LowerElement(uint32_t(q[i]) << 8 | q[i + 1]);
+  r3 = uint64_t(int64_t(x) - int64_t(y));
+  return true;
+#else
+  return detail::WcsicmpBlocks(memory, left_right, 0, r3);
+#endif
 }
 
 // strlen and strcmp as loops of bytes. The three titles carry these two inside Havok's code (in Test Drive
@@ -1082,9 +1133,21 @@ inline uint64_t RoundThroughInteger(uint64_t f1, bool up) {
   const double moved = up ? Fsel(t - x, t, t + 1.0) : Fsel(x - t, t, t - 1.0);
   return std::bit_cast<uint64_t>(Fsel(-magnitude, x, Fsel(1e18 - magnitude, moved, x)));
 }
+// The same values by the host's rounding (SSE4.1's roundsd, which the titles' recompiled code is built with): x
+// itself for a NaN (roundsd would quiet a signalling one), and for ceil +0 where it gives -0 from a nonzero x.
+__attribute__((target("sse4.1"))) inline uint64_t RoundBySse41(uint64_t f1, bool up) {
+  const double value = std::bit_cast<double>(f1);
+  if (value != value) [[unlikely]] return f1;
+  const __m128d x = _mm_set_sd(value);
+  if (!up) return uint64_t(_mm_cvtsi128_si64(_mm_castpd_si128(_mm_round_sd(x, x, _MM_FROUND_FLOOR | _MM_FROUND_NO_EXC))));
+  const __m128d t = _mm_round_sd(x, x, _MM_FROUND_CEIL | _MM_FROUND_NO_EXC);
+  const __m128d zero = _mm_setzero_pd();
+  const __m128d positive_zero = _mm_and_pd(_mm_cmpneq_sd(x, zero), _mm_cmpeq_sd(t, zero));
+  return uint64_t(_mm_cvtsi128_si64(_mm_castpd_si128(_mm_andnot_pd(positive_zero, t))));
+}
 }  // namespace detail
-inline uint64_t CrtFloor(uint64_t f1) { return detail::RoundThroughInteger(f1, false); }
-inline uint64_t CrtCeil(uint64_t f1) { return detail::RoundThroughInteger(f1, true); }
+inline uint64_t CrtFloor(uint64_t f1) { return detail::RoundBySse41(f1, false); }
+inline uint64_t CrtCeil(uint64_t f1) { return detail::RoundBySse41(f1, true); }
 
 // The compiler's unsigned 64-bit to double helper (in the C runtime's range): the value's leading bit becomes the
 // implicit one, the next 52 bits are kept and the rest dropped (no rounding); 0 for 0. The double's bits are left at

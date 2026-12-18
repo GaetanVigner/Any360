@@ -3,10 +3,12 @@
 // into a model by tools/crt_reference_models.py), the native, the call floor (an empty function taking the same
 // call) and the bandwidth floor (hand-written AVX2 or rep movs/stos kernels moving the same bytes on host pointers,
 // with no guest address checks; the faster of the two). Bound = the larger of the two floors. Speedup = reference /
-// native; reachable = reference / bound: below 100x, no native can reach 100x on that call.
+// native; reachable = reference / bound: below 100x, no native can reach 100x on that call. A line with a work kernel
+// (the strtol core's) also times the least its call must do, stores and reads with no check, on the same calls
+// ("work floor", a bound of its own for the line's LIMITS.md row).
 // Before timing, each size's first calls run on both sides from the same memory and are compared: r3 (or f1) and
 // every byte of the destination, the stack below r1 and the caller's home words. A difference fails the run.
-// Run: xdk_crt_limit_bench <image.bin of the title> [repeats]
+// Run: xdk_crt_limit_bench <image.bin of the title> [repeats] [check | math | host | <part of a line's name>]
 #include <algorithm>
 #include <cctype>
 #include <bit>
@@ -180,6 +182,7 @@ struct Case {
   uint32_t compare_span = 0;                     // destination bytes compared (0: the call's size)
   bool own_frame = false;                        // a frame below r1 no caller sees: not compared
   uint32_t frame_span = 64;                      // the bytes below r1 compared (unless own_frame)
+  std::function<uint64_t(const Call&)> work = nullptr;  // the least a call must do, without its checks (see WorkFloor)
 };
 
 uint64_t RunReference(void (*f)(Ctx&, const Memory&), Ctx& ctx) {
@@ -278,6 +281,11 @@ void Measure(const Case& c, uint32_t repeats) {
     const double bound = std::max(t_call, t_bw);
     std::printf("  %8u | %10.2f -> %9.2f (%7.2fx) | %7.2f | %9.2f | %9.2f | %5.0f%% | %8.2fx\n", size, t_ref, t_nat,
                 t_ref / t_nat, t_call, t_bw, bound, 100.0 * bound / t_nat, t_ref / bound);
+    if (c.work) {
+      const double t_work = xdk_bench::Fastest(calls, repeats, [&](const Call& call) -> uint32_t { return uint32_t(c.work(call)); });
+      std::printf("    work floor %u: %.2f ns, native / work floor %.0f%%, reference / work floor %.2fx\n", size, t_work,
+                  100.0 * t_work / t_nat, t_ref / t_work);
+    }
   }
 }
 
@@ -324,6 +332,36 @@ void CoreFrame(int save_first = 23) {
   x.r12.u64 = uint32_t(x.lr);
   any360::xdk::ppc_model::SaveGprLr(x, g_memory, save_first);
   any360::xdk::ppc_model::Store32(g_memory, kStack - 160, kStack);
+}
+// The least a strtol core call does whatever its code: the registers it keeps, lr and its back chain stored below
+// r1 (big-endian, as the core leaves them), the locale's info, byte width and table words read in turn, and for the
+// fewest characters any of the line's strings takes (its digits and the byte that ends them) the byte and its class
+// word, summed into the value. No check, no branch on the characters: what a native cannot go under.
+template <uint32_t kSaveFirst>
+uint64_t ParseWork(const Call& c, uint32_t characters) {
+  uint8_t* frame = H(kStack);
+  const Ctx& x = Fresh();
+  const uint64_t gpr[10] = {x.r22.u64, x.r23.u64, x.r24.u64, x.r25.u64, x.r26.u64,
+                            x.r27.u64, x.r28.u64, x.r29.u64, x.r30.u64, x.r31.u64};
+  for (uint32_t n = kSaveFirst; n < 32; ++n) {
+    const uint64_t v = __builtin_bswap64(gpr[n - 22]);
+    std::memcpy(frame - 8 * (33 - n), &v, 8);
+  }
+  const uint32_t lr = __builtin_bswap32(uint32_t(x.lr)), chain = __builtin_bswap32(kStack);
+  std::memcpy(frame - 8, &lr, 4);
+  std::memcpy(frame - 160, &chain, 4);
+  const auto word = [](uint32_t at) {
+    uint32_t v;
+    std::memcpy(&v, H(at), 4);
+    return __builtin_bswap32(v);
+  };
+  const uint32_t info = word(kLocalePointer);
+  const uint32_t width = word(info + 172);
+  const uint8_t* table = H(word(info + 200));
+  const uint8_t* s = H(c.source);
+  uint64_t value = width;
+  for (uint32_t i = 0; i < characters; ++i) value = value * 10 + (table[2 * s[i]] << 8 | table[2 * s[i] + 1]) + s[i];
+  return value;
 }
 // What memcpy_s, memmove_s and _wcsicmp leave below r1 besides their callee's writes, as their handlers write it
 // (any360/host/xdk_natives.h): memcpy_s __savegprlr_29 and its 112-byte frame; memmove_s lr, r31 and its 96-byte
@@ -708,6 +746,7 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtStrtol(g_memory, kLocalePointer, c.source, 0, 10, 0, kStack, r3); });
                    },
                    nullptr, nullptr, 16});
+  cases.back().work = [](const Call& c) { return ParseWork<23>(c, c.size - 8 + 1 + 0); };
   cases.back().frame_span = 192;
   cases.push_back({"_atoi64", kDigits, "digits", number_calls, decimal_string,
                    [](const Call& c) {
@@ -720,6 +759,7 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtStrtoi64(g_memory, kLocalePointer, c.source, 0, 10, 0, kStack, r3); });
                    },
                    nullptr, nullptr, 16});
+  cases.back().work = [](const Call& c) { return ParseWork<24>(c, c.size - 8 + 1 + 0); };
   cases.back().frame_span = 192;
   cases.push_back({"strtol (base 16, end pointer)", kDigits, "digits", number_calls, hex_string,
                    [](const Call& c) {
@@ -732,6 +772,7 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtStrtol(g_memory, kLocalePointer, c.source, c.dest, 16, 0, kStack, r3); });
                    },
                    nullptr, nullptr, 16});
+  cases.back().work = [](const Call& c) { return ParseWork<23>(c, c.size - 8 + 1 + 2); };
   cases.back().frame_span = 192;
   // The edge cases against the title's code: prefixes with nothing after them, digits at and past the base, the
   // ends of the ranges, every base the core takes, the end pointer (timed too, as one mix).
@@ -963,6 +1004,7 @@ void MeasureMath(const Latency& l) {
   }
 }
 
+
 }  // namespace
 
 // The host C library on the same strings (its atoi, strtol and isdigit, "C" locale): the work a host routine does
@@ -996,7 +1038,8 @@ void MeasureHostParsers(uint32_t repeats) {
 
 int main(int argc, char** argv) {
   if (argc < 2 || !MapGuest(argv[1])) {
-    std::printf("usage: xdk_crt_limit_bench <image.bin of %s> [repeats]\n", ANY360_CRT_REF_TITLE);
+    std::printf("usage: xdk_crt_limit_bench <image.bin of %s> [repeats] [check | math | host | <part of a name>]\n",
+                ANY360_CRT_REF_TITLE);
     return 2;
   }
   const uint32_t repeats = argc > 2 ? uint32_t(std::atoi(argv[2])) : 7;
@@ -1006,6 +1049,18 @@ int main(int argc, char** argv) {
   if (argc > 3 && std::string(argv[3]) == "check") {
     for (const Case& c : Cases())
       for (uint32_t size : c.sizes) Check(c, c.calls(size), size);
+    std::printf("compared: %d different\n", g_failures);
+    return g_failures ? 1 : 0;
+  }
+  const std::string only = argc > 3 && !math_only ? argv[3] : "";
+  if (!only.empty()) {
+    if (only == "host") {
+      MeasureHostParsers(repeats);
+    } else {
+      for (const Case& c : Cases())
+        if (c.name.find(only) != std::string::npos) Measure(c, repeats);
+    }
+    xdk_bench::PrintAllocated("xdk_crt_limit_bench");
     std::printf("compared: %d different\n", g_failures);
     return g_failures ? 1 : 0;
   }

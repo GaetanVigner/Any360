@@ -838,6 +838,8 @@ void UnnamedFirst() {
   for (uint64_t b : doubles) {
     const uint64_t down = xdk::CrtFloor(b), up = xdk::CrtCeil(b);
     CHECK(down == xdk::reference::Floor(b) && up == xdk::reference::Ceil(b));
+    CHECK(xdk::detail::RoundBySse41(b, false) == down && xdk::detail::RoundBySse41(b, true) == up);
+    CHECK(xdk::detail::RoundThroughInteger(b, false) == down && xdk::detail::RoundThroughInteger(b, true) == up);
     const double x = std::bit_cast<double>(b);
     if (std::isfinite(x) && std::fabs(x) <= 1e18 && x != 0) {
       CHECK(down == bits(std::floor(x)));
@@ -894,15 +896,40 @@ void UnnamedFirst() {
     }
   };
   for (uint32_t round = 0; round < 60000; ++round) {
-    std::vector<uint16_t> a(rng() % 80), b;
+    const bool long_run = round % 3 == 0;
+    std::vector<uint16_t> a(long_run ? rng() % 700 : rng() % 80), b;
     for (uint16_t& c : a) c = alphabet[rng() % std::size(alphabet)];
     b = a;
-    for (uint16_t& c : b) {
-      if (rng() % 2 && ((c | 32) - 'a') < 26u) c ^= 32;
+    if (long_run) {
+      if (!b.empty() && rng() % 2) {
+        uint16_t& c = b[rng() % b.size()];
+        if (((c | 32) - 'a') < 26u) c ^= 32;
+      }
+    } else {
+      for (uint16_t& c : b) {
+        if (rng() % 2 && ((c | 32) - 'a') < 26u) c ^= 32;
+      }
     }
     if (rng() % 2 && !b.empty()) b[rng() % b.size()] = alphabet[rng() % std::size(alphabet)];
     if (rng() % 4 == 0) b.resize(rng() % (b.size() + 1));
     const uint32_t left = 0x30000 + 2 * (round & 7), right = 0x31000 + 2 * (round & 3);
+    put(left, a);
+    put(right, b);
+    uint64_t r3 = 0;
+    CHECK(xdk::CrtWcsicmp(p.a, left, right, r3) && r3 == xdk::reference::Wcsicmp(p.b, left, right));
+    CHECK(xdk::CrtWcsicmp(p.a, right, left, r3) && r3 == xdk::reference::Wcsicmp(p.b, right, left));
+  }
+  // Strings longer than a page: every block path crosses a 4 KB boundary of the host's memory, with the difference
+  // (or none) before it, on it or after it.
+  for (uint32_t round = 0; round < 3000; ++round) {
+    std::vector<uint16_t> a(2050 + rng() % 300), b;
+    for (uint16_t& c : a) c = alphabet[rng() % 4];
+    b = a;
+    const uint32_t kind = rng() % 4, at = rng() % uint32_t(a.size());
+    if (kind == 1) b[at] ^= 32;
+    if (kind == 2) b[at] = alphabet[4 + rng() % (std::size(alphabet) - 4)];
+    if (kind == 3) b.resize(at);
+    const uint32_t left = 0x40000 + rng() % 4096, right = 0x48000 + rng() % 4096;
     put(left, a);
     put(right, b);
     uint64_t r3 = 0;
