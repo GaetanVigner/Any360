@@ -742,26 +742,26 @@ inline bool Takes(Function function, const PPCContext& ctx, const void* build) {
 }
 }  // namespace crt
 
-#define ANY360_XDK_CRT_HANDLER(Name, function, step)                                    \
+#define ANY360_XDK_CRT_HANDLER(Name, function, step, checked)                           \
   inline void Name(PPCContext& ctx, uint8_t* base, GuestFunction original) {             \
     if (g_mode == Mode::kNative) [[likely]] {                                            \
-      if (g_unchecked && step(ctx)) [[likely]] return;                                   \
+      if ((checked || g_unchecked) && step(ctx)) [[likely]] return;                      \
       original(ctx, base);                                                               \
       return;                                                                            \
     }                                                                                    \
     RunCrtSlow(Function::function, ctx, base, original, nullptr);                        \
   }
-ANY360_XDK_CRT_HANDLER(CrtFloorNative, kFloor, crt::Floor)
-ANY360_XDK_CRT_HANDLER(CrtCeilNative, kCeil, crt::Ceil)
-ANY360_XDK_CRT_HANDLER(CrtUint64ToDoubleNative, kUint64ToDouble, crt::Uint64ToDouble)
-ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp)
-ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS)
-ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS)
+ANY360_XDK_CRT_HANDLER(CrtFloorNative, kFloor, crt::Floor, false)
+ANY360_XDK_CRT_HANDLER(CrtCeilNative, kCeil, crt::Ceil, false)
+ANY360_XDK_CRT_HANDLER(CrtUint64ToDoubleNative, kUint64ToDouble, crt::Uint64ToDouble, false)
+ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp, true)
+ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS, false)
+ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS, false)
 #undef ANY360_XDK_CRT_HANDLER
 inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
                            const any360::xdk::CrtCtypeBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && crt::Ctype(ctx, *build)) [[likely]] return;
+    if (crt::Ctype(ctx, *build)) [[likely]] return;
     original(ctx, base);
     return;
   }
@@ -769,7 +769,7 @@ inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction origina
 }
 inline void CrtParseNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const CrtParseBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && crt::Parse(ctx, *build)) [[likely]] return;
+    if ((!build->wide64 || g_unchecked) && crt::Parse(ctx, *build)) [[likely]] return;
     original(ctx, base);
     return;
   }

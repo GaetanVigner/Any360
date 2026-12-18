@@ -39,8 +39,7 @@ REXCVAR_DEFINE_STRING(any360_xdk_skip, "", "Kernel",
                       "_set_exp, _add_exp, XAudio mix ramp, D3D dirty constants, D3D dirty words, D3D set shader constants, XAudio fill)");
 REXCVAR_DEFINE_BOOL(any360_xdk_unchecked, false, "Kernel",
                     "Any360: the bound library functions whose in-game check is pending (the C runtime's floor, ceil, "
-                    "unsigned 64-bit to double, memcpy_s, memmove_s, _wcsicmp, the character classes, strtol and "
-                    "_strtoi64) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
+                    "unsigned 64-bit to double, memcpy_s, memmove_s and _strtoi64) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
                     "both sides whatever this says)");
 REXCVAR_DEFINE_BOOL(any360_xdk_bench, false, "Kernel",
                     "Any360: every call of a bound library function is timed both ways, its own code and the host "
@@ -1161,7 +1160,9 @@ thread_local bool g_in_crt_parse = false;
 void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build) {
   const uint32_t f = uint32_t(function);
   Mode mode = SlowMode(f, base);
-  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked)) {
+  const bool checked = function == Function::kWcsicmp || function == Function::kCtype ||
+                       function == Function::kStrtol;
+  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked && !checked)) {
     original(ctx, base);
     return;
   }

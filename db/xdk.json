@@ -139,7 +139,7 @@
    "forza2": "0x82416438",
    "tdu": "0x82784130"
   },
-  "note": "16-bit elements, A-Z lowered; the difference of the first lowered elements that differ; EINVAL and 0x7FFFFFFF for a null string. Any360: xdk::CrtWcsicmp (null strings declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "16-bit elements, A-Z lowered; the difference of the first lowered elements that differ; EINVAL and 0x7FFFFFFF for a null string. Any360: xdk::CrtWcsicmp (null strings declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "asin",
@@ -171,7 +171,7 @@
    "simpsons": "0x82A3C638",
    "tdu": "0x82640E38"
   },
-  "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68)"
+  "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68)"
  },
  {
   "name": "ceil",
@@ -214,7 +214,7 @@
    "svr2009": "0x8257E5E8",
    "tdu": "0x8264CDA8"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x107. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x107. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "isalpha",
@@ -230,7 +230,7 @@
    "svr2009": "0x8257E508",
    "tdu": "0x8264CB40"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x103. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x103. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "iscntrl",
@@ -243,7 +243,7 @@
    "svr2009": "0x8257E608",
    "tdu": "0x8264CEB0"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x20. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x20. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "isdigit",
@@ -259,7 +259,7 @@
    "svr2009": "0x8257E568",
    "tdu": "0x8264CC48"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 4. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 4. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "isgraph",
@@ -269,7 +269,7 @@
    "simpsons": "0x82A402A8",
    "tdu": "0x8264CE58"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x117. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x117. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "islower",
@@ -281,7 +281,7 @@
    "svr2009": "0x8257E548",
    "tdu": "0x8264CBF0"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 2. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 2. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "isprint",
@@ -292,7 +292,7 @@
    "simpsons": "0x82A40250",
    "tdu": "0x8264CE00"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x157. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x157. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "ispunct",
@@ -305,7 +305,7 @@
    "svr2009": "0x8257E5C8",
    "tdu": "0x8264CD50"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x10. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x10. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "isspace",
@@ -321,7 +321,7 @@
    "svr2009": "0x8257E5A8",
    "tdu": "0x8264CCF8"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 8. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 8. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "isxdigit",
@@ -337,7 +337,7 @@
    "svr2009": "0x8257E588",
    "tdu": "0x8264CCA0"
   },
-  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x80. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x80. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "mbtowc",
@@ -536,7 +536,7 @@
    "simpsons": "0x82A415D8",
    "tdu": "0x8264E498"
   },
-  "note": "the strtol core with the global locale, signed. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game (also at: simpsons 0x82A415F8; tdu 0x8264E4B8)"
+  "note": "the strtol core with the global locale, signed. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A415F8; tdu 0x8264E4B8)"
  },
  {
   "name": "strtol core",
@@ -550,7 +550,7 @@
    "simpsons": "0x82A412E0",
    "tdu": "0x8264E1A0"
   },
-  "note": "_strtol_l's core: string, end pointer, base, flags (1 unsigned); spaces, a sign, 0x for base 16 (base 0: 16, 8 or 10), digits below the base, classes from the current locale's table (spaces 8, digits 4, letters 0x103); EINVAL / ERANGE through errno. Any360: xdk::CrtStrtol (the errno paths, multibyte locales and aliased end pointers declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "_strtol_l's core: string, end pointer, base, flags (1 unsigned); spaces, a sign, 0x for base 16 (base 0: 16, 8 or 10), digits below the base, classes from the current locale's table (spaces 8, digits 4, letters 0x103); EINVAL / ERANGE through errno. Any360: xdk::CrtStrtol (the errno paths, multibyte locales and aliased end pointers declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
  {
   "name": "strtol entry (base 0, flags 1)",
@@ -572,7 +572,7 @@
    "simpsons": "0x82A41618",
    "tdu": "0x8264E4D8"
   },
-  "note": "the strtol core with the global locale, unsigned. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game (also at: simpsons 0x82A41638; tdu 0x8264E4F8)"
+  "note": "the strtol core with the global locale, unsigned. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A41638; tdu 0x8264E4F8)"
  },
  {
   "name": "tolower",

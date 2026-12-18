@@ -1,7 +1,8 @@
 // The C runtime's handlers (any360/host/xdk_natives.h) as a title calls them: each run on a guest arena through its
 // registers, every byte of the arena compared with what the function leaves (the reference model's writes, the
 // registers its __savegprlr_N keeps, the return address, its frame's back chain) and the registers it returns. A call
-// the native declines, and every call with any360_xdk_unchecked off, runs the title's own function (a stand-in here)
+// the native declines, and with any360_xdk_unchecked off every call of a function whose in-game check is pending
+// (not _wcsicmp, the character classes or strtol), runs the title's own function (a stand-in here)
 // with nothing written. strtol's builds read their arguments from the registers or constants the recognizer gives.
 // Run: host_xdk_crt_tests
 #include <bit>
@@ -200,22 +201,31 @@ void Switch() {
   Locale();
   std::memcpy(At(kStrings), "123", 4);
   const CrtParseBuild atoi{kLocalePointer, false, 3, -1, -1, -1, 10, 0, 23};
+  const CrtParseBuild atoi64{kLocalePointer, true, 3, -1, -1, -1, 10, 0, 23};
   const ax::CrtCtypeBuild isdigit{kInfo, 4};
   g_unchecked = false;
   for (Mode mode : {Mode::kNative, Mode::kOriginal}) {
     g_mode = mode;
+    const bool native = mode == Mode::kNative;
     const std::vector<uint8_t> before = g_arena;
     g_original_calls = 0;
     PPCContext ctx = Entry(rng);
     ctx.r3.u64 = kStrings;
     CrtParseNative(ctx, nullptr, &Original, &atoi);
+    if (native) CHECK(ctx.r3.u64 == 123);
+    ctx = Entry(rng);
     ctx.r3.u64 = '5';
     CrtCtypeNative(ctx, nullptr, &Original, &isdigit);
+    if (native) CHECK(ctx.r3.u64 != 0);
+    const std::vector<uint8_t> after_checked = g_arena;
+    ctx.r3.u64 = kStrings;
+    CrtParseNative(ctx, nullptr, &Original, &atoi64);
     ctx.f1.f64 = 2.5;
     CrtFloorNative(ctx, nullptr, &Original);
-    CHECK(g_original_calls == 3);
-    CHECK(g_arena == before);
+    CHECK(g_original_calls == (native ? 2 : 4));
+    CHECK(g_arena == after_checked);
     CHECK(ctx.f1.f64 == 2.5);
+    if (!native) CHECK(g_arena == before);
   }
   g_mode = Mode::kNative;
   g_unchecked = true;

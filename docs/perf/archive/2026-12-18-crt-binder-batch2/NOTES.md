@@ -28,7 +28,7 @@ beside CrtMemcpy: 181,436 random calls (sizes 0-8191, overlapping and not, the r
 0 differences in memory, r3 and the 8 bytes below the stack pointer (`memcpy_18a0_run.txt`). A second run adds 300 copies of
 8 KiB to 256 KiB (the build has no dcbz, a 128-byte block loop past 128 bytes): 181,700 calls, 0 differences
 (`memcpy_18a0_run2.txt`). Its signature was added
-once a title's in-game check ran it (Any360 0.1.913): Fable II with `--any360_xdk_verify=true`, 0 different over 44M
+once a title's in-game check ran it (Any360 0.1.914): Fable II with `--any360_xdk_verify=true`, 0 different over 44M
 verified calls, 40.1M of them this memcpy (the port's run on 0.1.911).
 
 Time a call (fastest of 7, cores 8-11, MSVC clang -O2 -march=x86-64-v3), host memory 0 bytes and 0 allocations a call:
@@ -55,3 +55,16 @@ native is at 73-105% of that bound (within 1.5x). Below 1 KiB the host memcpy co
 inlined into the timing loop with no call, no range test and no store of r3, which the contract needs. The native's
 bound with those included (call floor plus bandwidth floor) is in `2026-12-18-crt-batch1/xdk_crt_limit_bench_run*.txt`:
 the same CrtMemcpy at 85-95% of it from 1 to 64 bytes.
+
+## In-game checks (the ports' runs with --any360_xdk_verify=true --any360_xdk_unchecked=true)
+
+- Fable II (Any360 0.1.911): "44000000 calls verified against the functions' own code (memcpy 40113988, forward copy
+  1155074, memset 2139102, memmove 176050, strncmp 46014, _stricmp 332236, strstr 37483, character class 57),
+  0 different". 3499 forward copies were left to their own code (declined); bytes next to a destination changed by
+  other threads during a call, not a difference.
+- Forza Motorsport 2 (menus, then an Exhibition race): 46,000,000 calls, 0 different (memcpy 34.9M, character class
+  6.8M, strstr 3.8M, strtol 142k, memmove 116k, _wcsicmp 90k, strncmp 46k).
+
+From Any360 0.1.915, `_wcsicmp`, the character classes and strtol (its core and entries) run as host routines by
+default. `_strtoi64`, floor, ceil, unsigned 64-bit to double, memcpy_s and memmove_s still need
+--any360_xdk_unchecked=true: no title's run has counted them yet.
