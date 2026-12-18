@@ -27,13 +27,14 @@
   "default": true,
   "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
   "todo": [
-   "1D textures: one draw a frame on the title screen is not drawn yet (texture 1: 1D textures)"
+   "1D textures: nearly every in-game draw samples one (texture slots 1, 4, 5, 16, 17); the opening's 3D scene is black without them",
+   "the resolve from host format 37 to format 3 (in game, 128x128 down to 32x32 targets)"
   ]
  },
  "next": [
-  "past the title screen: the opening, in game"
+  "the opening drawn once 1D textures land, then playable"
  ],
  "open": [
-  "on Any360 0.1.892 the boot reaches the title screen (logo videos, Press A to start, attract video) at 30 FPS; nothing past it tested yet"
+  "on Any360 0.1.892: title screen, main menu, New Game, the character choice, the Bowerstone Old Town loading screen and the intro video all run at 30 FPS; in game the 3D scene is black (1D textures, 1,673 of about 2,700 draws a frame not drawn)"
  ]
 }
