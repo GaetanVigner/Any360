@@ -420,7 +420,8 @@ std::string_view FileSystem::CanonicalView(std::string_view path, char (&buffer)
   std::shared_lock lock(links_mutex_);
   const auto it = links_.find(link);
   if (it == links_.end()) return {};
-  const std::string& target = it->second;
+  std::string_view target = it->second;
+  while (!target.empty() && (target.back() == '\\' || target.back() == '/')) target.remove_suffix(1);
   const size_t size = target.size() + 1 + rest.size();
   char* to = buffer;
   if (size > sizeof buffer) {

@@ -2523,6 +2523,24 @@ void FileTests() {
     CHECK(status == 0 && g.Load32(info + 16) == 32 && g.Load64(info) == kCachePartitionBytes / 0x4000);
     CHECK(Files().CreateFile(g, out, kRead, path("\\Device\\Harddisk0\\Cache1\\a.bin"), iosb, 0, kOpen, 0) == kStatusObjectNameNotFound);
     CHECK(fs::exists(fs::path(volume) += ".header"));
+    // The utility drive's link, its target ending with a separator: a file created and read back through it.
+    g.Store16(pat, 10);
+    g.Store32(pat + 4, pat + 8);
+    std::memcpy(g.host(pat + 8), "\\??\\cache:", 10);
+    g.Store16(pat + 0x20, 25);
+    g.Store32(pat + 0x24, pat + 0x28);
+    std::memcpy(g.host(pat + 0x28), "\\Device\\Harddisk0\\Cache1\\", 25);
+    CHECK(Files().CreateSymbolicLink(g, pat, pat + 0x20) == 0);
+    CHECK(Files().CreateFile(g, out, kRead, path("cache:\\valid.txt"), iosb, 0, kOpen, 0) == kStatusObjectNameNotFound);
+    CHECK(Files().CreateFile(g, out, kWrite, path("cache:\\valid.txt"), iosb, 0, kCreate, kFileSynchronousIo) == 0);
+    std::memcpy(g.host(buf), "ok", 2);
+    CHECK(Files().WriteFile(g, g.Load32(out), 0, iosb, buf, 2, 0) == 0 && Objects().Close(g.Load32(out)) == 0);
+    CHECK(fs::exists(volume / "valid.txt"));
+    CHECK(Files().CreateFile(g, out, kRead, path("cache:\\"), iosb, 0, kOpen, kFileDirectoryFile) == 0 &&
+          Objects().Close(g.Load32(out)) == 0);
+    CHECK(Files().CreateFile(g, out, kRead, path("cache:\\valid.txt"), iosb, 0, kOpen, kFileSynchronousIo) == 0);
+    CHECK(Files().ReadFile(g, g.Load32(out), 0, iosb, buf, 2, 0) == 0 && std::memcmp(g.host(buf), "ok", 2) == 0);
+    CHECK(Objects().Close(g.Load32(out)) == 0);
   }
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\media"), iosb, 0, kOpen, kFileNonDirectoryFile) == kStatusFileIsADirectory);
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\media\\data.bin"), iosb, 0, kOpen, kFileDirectoryFile) == kStatusNotADirectory);
