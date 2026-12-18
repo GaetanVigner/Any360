@@ -26,14 +26,12 @@
   "bound": true,
   "default": true,
   "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
-  "todo": [
-   "15 smeared rows along the bottom edge in the first free-roam views by the brazier (the band over the opening's cutscene is gone)"
-  ]
+  "todo": []
  },
  "next": [
   "the first quest in Bowerstone Old Town, then the rest of the opening"
  ],
  "open": [
-  "on Any360 0.1.920: title screen, main menu, New Game, character choice, the loading screen, the intro video and Bowerstone Old Town at 30 FPS with no draw left undrawn; the hero walks, runs and turns the camera; the C runtime natives bound (0 different over 44 million checked calls); the first quest not reached yet"
+  "on Any360 0.1.922: title screen, main menu, New Game, character choice, the loading screen, the intro video and Bowerstone Old Town at 30 FPS with no draw left undrawn and no known picture fault; the hero walks, runs and turns the camera; the C runtime natives bound (0 different over 44 million checked calls); the first quest not reached yet"
  ]
 }
