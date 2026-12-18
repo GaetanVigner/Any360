@@ -30,11 +30,16 @@
  },
  "next": [
   "Resolves of half-float targets to k_2_10_10_10 on the GPU (a conversion pass, as Fixed16OnGpu does for k_16_16_16_16)",
-  "The C runtime natives' in-game check (--any360_xdk_verify=true), so they run without --any360_xdk_unchecked"
+  "A career race driven to its end (the input replay only knows the oval; on the Test Track it stops at the first barrier)",
+  "Force feedback felt on a real controller (none is plugged into this machine)"
  ],
  "open": [
   "A race is played to its end on Any360 0.1.887 (Nissan Speedway, 2 laps, results screen; driven by an input replay, 26 min with no fault), but at about 16 frames a second: the HDR scene's two tiles (1280x512, 1280x208) are resolved to k_2_10_10_10 on the renderer's CPU path every frame (a flush and a wait each); menus run at 60",
   "The race's colours are right on 0.1.904: no blue cast and no stripes, with the C runtime natives on (--any360_xdk_unchecked=true); frames were checked by screenshot only, not each one",
-  "Not checked yet: force feedback, audio in a race, saving, a career event"
+  "The C runtime natives verified in game on 0.1.904 (--any360_xdk_verify=true, menus and part of the race): 46,000,000 calls (memcpy 34.9 M, character class 6.8 M, strstr 3.8 M, strtol, memmove, _wcsicmp, strncmp), 0 different",
+  "Audio plays in a race: the process's output peak averages 0.13 in the race against 0.01 to 0.04 in menus (Windows session meter; not listened to)",
+  "Saves are written and read back: a new career (Europe, VW Golf GTI Mk2, 2,000 CR) saved on creation comes back after a restart, straight to the career's main menu",
+  "A career event starts and runs: European Open on the Test Track, 12 minutes with no fault; not finished, the scripted driving stays against a tyre barrier",
+  "Force feedback: Forza calls XamInputSetState, which Any360 passes to the host controller; not felt, no physical controller here"
  ]
 }
