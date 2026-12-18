@@ -1,0 +1,26 @@
+{
+ "name": "fable2",
+ "date": "2026-12-18",
+ "functions": 60355,
+ "instructions": 4500085,
+ "native": 0,
+ "verified": 0,
+ "library": 0,
+ "modules": {
+  "default.xex (the game)": {
+   "kind": "game",
+   "functions": 60355,
+   "instructions": 4500085,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  }
+ },
+ "translated": [],
+ "translated_by_file": {},
+ "imports": {
+  "total": 0,
+  "by_state": {},
+  "by_library": {}
+ }
+}

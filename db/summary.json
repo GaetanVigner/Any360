@@ -38,20 +38,20 @@
    "mvp_sites_native": 1504
   },
   "fable2": {
-   "imports": 0,
-   "imports_native": 0,
-   "mvp_total": 0,
-   "mvp_native": 0,
-   "mnemonics": 0,
-   "instructions": 0,
-   "sdk": "",
+   "imports": 254,
+   "imports_native": 254,
+   "mvp_total": 232,
+   "mvp_native": 232,
+   "mnemonics": 349,
+   "instructions": 4500085,
+   "sdk": "0.8.0",
    "unnamed_library_functions": 0,
    "source": "",
    "description": "",
-   "sites": 0,
-   "sites_native": 0,
-   "mvp_sites": 0,
-   "mvp_sites_native": 0
+   "sites": 2141,
+   "sites_native": 2141,
+   "mvp_sites": 2112,
+   "mvp_sites_native": 2112
   },
   "farcry3": {
    "imports": 326,
@@ -195,7 +195,7 @@
  },
  "instructions": {
   "total": 1842,
-  "used": 375,
+  "used": 378,
   "any360": {
    "todo": 1842
   },
