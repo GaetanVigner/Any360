@@ -30,11 +30,11 @@
  },
  "next": [
   "Resolves of half-float targets to k_2_10_10_10 on the GPU (a conversion pass, as Fixed16OnGpu does for k_16_16_16_16)",
-  "The scene's colours against the reference runtime's (--any360_gpu=false)"
+  "The C runtime natives' in-game check (--any360_xdk_verify=true), so they run without --any360_xdk_unchecked"
  ],
  "open": [
   "A race is played to its end on Any360 0.1.887 (Nissan Speedway, 2 laps, results screen; driven by an input replay, 26 min with no fault), but at about 16 frames a second: the HDR scene's two tiles (1280x512, 1280x208) are resolved to k_2_10_10_10 on the renderer's CPU path every frame (a flush and a wait each); menus run at 60",
-  "The race draws its scene with a blue cast and vertical stripes, and some frames black (a k_2_10_10_10_AS_16_16_16_16 texture read over a resolve kept on the GPU and not written back is the lead; the CPU conversions match the reference's resolve shaders)",
+  "The race's colours are right on 0.1.904: no blue cast and no stripes, with the C runtime natives on (--any360_xdk_unchecked=true); frames were checked by screenshot only, not each one",
   "Not checked yet: force feedback, audio in a race, saving, a career event"
  ]
 }
