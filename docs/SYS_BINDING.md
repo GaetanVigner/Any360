@@ -322,8 +322,13 @@ listed ~2,900 such calls, all files:
   before creating it) as the console would, with NT's statuses. Only a path relative to a directory the runtime
   opened would still be the runtime's; symbolic links are made on any360::sys's side alone.
 - **The raw hard drive devices** (`\Device\Harddisk0\Partition0`, `Cache0`, `Cache1`), which titles' cache code
-  opens, queries and formats: `FileSystem::MountNull` answers them as the reference does (opens, reads and writes
-  succeed and move nothing); the ReXGlue binder mounts them.
+  opens, queries and formats: `FileSystem::MountNull` answers Partition0 as the reference does (opens, reads and
+  writes succeed and move nothing). With a user data folder, `Cache0` and `Cache1` are the title's own 2 GB volumes
+  (`FileSystem::MountVolume`, `<user data>/<title id>/cache/Cache<n>`): the utility drive's format (a FATX header
+  written at offset 0) empties the folder and sets the cluster size `NtQueryVolumeInformationFile` reports, the
+  header kept beside the folder; files under the device live in the folder across launches. Before, the size query
+  answered 32 sectors a cluster whatever the format, so XMountUtilityDriveEx with 0x2000-byte clusters (Grand Theft
+  Auto IV) failed with STATUS_UNRECOGNIZED_VOLUME and `cache:` never existed. The ReXGlue binder mounts them.
 - **Profile defaults**: the integer settings a new profile holds (vibration on, voice volume, auto aim, the gamer
   card's) answer the console's default until a title writes them. Without them Crackdown read vibration as off.
 

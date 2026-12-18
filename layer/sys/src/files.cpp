@@ -215,13 +215,63 @@ void FileSystem::Mount(std::string_view device, const std::filesystem::path& hos
 
 void FileSystem::MountNull(std::string_view device) { AddMount(device, {}, false, true); }
 
-void FileSystem::AddMount(std::string_view device_path, const std::filesystem::path& host, bool read_only, bool null) {
+struct FileSystem::Mounted::Volume {
+  std::filesystem::path header_file;
+  uint64_t bytes = 0;
+  std::mutex mutex;
+  std::array<uint8_t, kVolumeHeaderBytes> header{};
+  uint32_t sectors_per_cluster = 0;  // 0: not formatted
+};
+
+void FileSystem::MountVolume(std::string_view device, const std::filesystem::path& host, uint64_t bytes) {
+  auto volume = std::make_shared<Mounted::Volume>();
+  volume->bytes = bytes;
+  volume->header_file = host;
+  volume->header_file += ".header";
+  std::error_code error;
+  std::filesystem::create_directories(host, error);
+  std::ifstream in(volume->header_file, std::ios::binary);
+  in.read(reinterpret_cast<char*>(volume->header.data()), volume->header.size());
+  if (in.gcount() >= 12) volume->sectors_per_cluster = FatxSectorsPerCluster(volume->header.data());
+  AddMount(device, host, false, false, std::move(volume));
+}
+
+uint32_t FileSystem::VolumeTransfer(Guest g, const Open& file, uint32_t buffer, uint32_t length, uint64_t offset, bool write) {
+  Mounted::Volume& v = *file.mount->volume;
+  std::lock_guard lock(v.mutex);
+  if (write) {
+    if (offset == 0 && length >= 12 && FatxSectorsPerCluster(g.host(buffer))) {
+      HostChanged();
+      std::error_code error;
+      for (const auto& entry : std::filesystem::directory_iterator(file.mount->host, error)) {
+        std::filesystem::remove_all(entry.path(), error);
+      }
+      v.header.fill(0);
+      std::memcpy(v.header.data(), g.host(buffer), std::min<size_t>(length, v.header.size()));
+      v.sectors_per_cluster = FatxSectorsPerCluster(v.header.data());
+      std::ofstream(v.header_file, std::ios::binary | std::ios::trunc)
+          .write(reinterpret_cast<const char*>(v.header.data()), std::streamsize(v.header.size()));
+    }
+    return length;
+  }
+  std::memset(g.host(buffer), 0, length);
+  if (offset < v.header.size() && v.sectors_per_cluster) {
+    std::memcpy(g.host(buffer), v.header.data() + offset, std::min<uint64_t>(length, v.header.size() - offset));
+  }
+  return length;
+}
+
+void FileSystem::AddMount(std::string_view device_path, const std::filesystem::path& host, bool read_only, bool null,
+                          std::shared_ptr<Mounted::Volume> volume) {
   // A device mounted again (a title opening the same content or profile twice) is replaced, not listed twice; the
   // files open on the entry it replaces keep that one.
   char buffer[256];
   std::string spill;
   const std::string_view device = LowerView(device_path, buffer, spill);
-  auto same = [&](const MountRef& m) { return m->device == device && m->host.native() == host.native() && m->read_only == read_only && m->null == null; };
+  auto same = [&](const MountRef& m) {
+    return m->device == device && m->host.native() == host.native() && m->read_only == read_only && m->null == null &&
+           !m->volume && !volume;
+  };
   {
     // The same device on the same folder with the same rights (a package resolved or opened again): the entry kept
     // as it is, nothing made.
@@ -240,7 +290,7 @@ void FileSystem::AddMount(std::string_view device_path, const std::filesystem::p
     entry = std::move(*parked);
     parked_.erase(parked);
   } else {
-    entry = std::make_shared<const Mounted>(Mounted{std::string(device), host, read_only, null});
+    entry = std::make_shared<const Mounted>(Mounted{std::string(device), host, read_only, null, std::move(volume)});
   }
   const std::string& name = entry->device;
   std::erase_if(mounts_, [&](const MountRef& m) { return m->device == name; });
@@ -571,7 +621,8 @@ uint32_t FileSystem::OpenPath(Guest g, const std::string& guest, uint32_t access
   };
   std::string rest;
   const MountRef mount = MountOf(Canonical(guest), rest);
-  if (mount && mount->null) {  // the device itself, nothing under it
+  const bool volume_raw = mount && mount->volume && rest.empty() && !(options & kFileDirectoryFile);
+  if (mount && (mount->null || volume_raw)) {  // the device itself, nothing under it
     if (!rest.empty() && rest != "\\") return fail(kStatusObjectPathNotFound, kDoesNotExist);
     const uint32_t object = Objects().AllocateObject(16, true);
     if (!object) return fail(0xC0000017, kDoesNotExist);
@@ -579,6 +630,7 @@ uint32_t FileSystem::OpenPath(Guest g, const std::string& guest, uint32_t access
     Open file;
     file.guest = guest;
     file.mount = mount;
+    file.raw = true;
     file.asynchronous = (options & kFileSynchronousIo) == 0;
     size_t open_now = 0;
     {
@@ -771,6 +823,13 @@ uint32_t FileSystem::Transfer(Guest g, uint32_t handle, uint32_t event, uint32_t
   }
   uint64_t offset = at ? *at : offset_ptr ? g.Load64(offset_ptr) : ~0ull;
   if (!at && offset >= 0xFFFFFFFFFFFFFFFEull) offset = file->position;  // FILE_USE_FILE_POINTER_POSITION
+  if (file->raw) {
+    const uint32_t moved = VolumeTransfer(g, *file, buffer, length, offset, write);
+    file->position = offset + moved;
+    StoreStatus(g, io_status, kStatusSuccess, moved);
+    if (event) Objects().NtSetEvent(g, event, 0);
+    return kStatusSuccess;
+  }
   uint32_t done = 0, status = kStatusSuccess;
   if (write) {
     if (file->mount->read_only) return kStatusAccessDenied;
@@ -852,12 +911,13 @@ uint32_t FileSystem::WriteFile(Guest g, uint32_t handle, uint32_t event, uint32_
 }
 
 uint32_t FileSystem::DeviceControl(Guest g, uint32_t code, uint32_t output, uint32_t output_length, uint32_t& written) {
-  constexpr uint32_t kGetDriveGeometry = 0x70000, kGetPartitionInfo = 0x74004, kCacheBytes = 0xFF000;
+  constexpr uint32_t kGetDriveGeometry = 0x70000, kGetPartitionInfo = 0x74004;
+  constexpr uint64_t kCacheBytes = kCachePartitionBytes;
   constexpr uint32_t kStatusBufferTooSmall = 0xC0000023;
   written = 0;
   if (code == kGetDriveGeometry) {
     if (output_length < 8) return kStatusBufferTooSmall;
-    g.Store32(output, kCacheBytes / 512);  // sectors
+    g.Store32(output, uint32_t(kCacheBytes / 512));  // sectors
     g.Store32(output + 4, 512);            // bytes a sector
     written = 8;
   } else if (code == kGetPartitionInfo) {
@@ -1090,6 +1150,25 @@ uint32_t FileSystem::QueryVolume(Guest g, uint32_t handle, uint32_t io_status, u
       written = 17;  // up to the label, which is empty
       break;
     case kFsSizeInformation: {
+      if (const auto& v = file->mount->volume) {
+        uint32_t sectors;
+        {
+          std::lock_guard lock(v->mutex);
+          sectors = v->sectors_per_cluster;
+        }
+        if (!sectors) return kStatusUnrecognizedVolume;
+        const uint64_t unit = uint64_t(sectors) * 0x200;
+        uint64_t used = 0;
+        std::error_code error;
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(file->mount->host, error)) {
+          if (entry.is_regular_file(error)) used += (entry.file_size(error) + unit - 1) / unit * unit;
+        }
+        g.Store64(info, v->bytes / unit);
+        g.Store64(info + 8, used < v->bytes ? (v->bytes - used) / unit : 0);
+        g.Store32(info + 16, sectors);
+        g.Store32(info + 20, 0x200);
+        break;
+      }
       std::error_code error;
       const auto space = std::filesystem::space(file->mount->host, error);
       const uint64_t unit = 0x200 * 32;  // 32 sectors of 512 bytes

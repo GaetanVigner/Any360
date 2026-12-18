@@ -520,7 +520,8 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
        }});
   any360::sys::Objects().Reset();
   any360::sys::Files().Reset();
-  // The raw hard drive devices the runtime answers as null devices (titles' cache code probes and formats them).
+  // The raw hard drive devices the runtime answers as null devices (titles' cache code probes and formats them); the
+  // cache partitions become the title's own volumes once its user data folder is known.
   for (const char* device : {"\\Device\\Harddisk0\\Partition0", "\\Device\\Harddisk0\\Cache0", "\\Device\\Harddisk0\\Cache1"}) {
     any360::sys::Files().MountNull(device);
   }
@@ -585,10 +586,14 @@ bool StartSystem(const SystemOptions& options, std::string& error) {
       title.content_root = root / xuid / title_id;
       title.marketplace_root = root / "0000000000000000" / title_id;
       title.profile_root = root / title_id / "profile" / title.gamertag;
+      any360::sys::Files().MountVolume("\\Device\\Harddisk0\\Cache0", root / title_id / "cache" / "Cache0",
+                                       any360::sys::kCachePartitionBytes);
+      any360::sys::Files().MountVolume("\\Device\\Harddisk0\\Cache1", root / title_id / "cache" / "Cache1",
+                                       any360::sys::kCachePartitionBytes);
       if (g_log) {
         g_log("XAM content at " + title.content_root.string() + ", Marketplace content at " +
-              title.marketplace_root.string() + ", profile settings at " + title.profile_root.string() + ", profile " +
-              title.gamertag);
+              title.marketplace_root.string() + ", profile settings at " + title.profile_root.string() +
+              ", cache partitions at " + (root / title_id / "cache").string() + ", profile " + title.gamertag);
       }
     }
   }

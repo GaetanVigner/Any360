@@ -9,6 +9,8 @@
 #include <condition_variable>
 #include <deque>
 #include <thread>
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -31,7 +33,16 @@ constexpr uint32_t kStatusNoMoreFiles = 0x80000006, kStatusInvalidInfoClass = 0x
                    kStatusObjectNameInvalid = 0xC0000033, kStatusObjectNameNotFound = 0xC0000034,
                    kStatusObjectNameCollision = 0xC0000035, kStatusObjectPathNotFound = 0xC000003A,
                    kStatusFileIsADirectory = 0xC00000BA, kStatusNotADirectory = 0xC0000103,
-                   kStatusDirectoryNotEmpty = 0xC0000101;
+                   kStatusDirectoryNotEmpty = 0xC0000101, kStatusUnrecognizedVolume = 0xC000014F;
+// A hard drive cache partition (Cache0, Cache1): its length, and the bytes of its first block kept as its header.
+constexpr uint64_t kCachePartitionBytes = 0x80000000;
+constexpr size_t kVolumeHeaderBytes = 0x1000;
+// The sectors a cluster of the FATX header at `header` ("XTAF", serial, sectors a cluster: big-endian words); 0 when
+// it is not one.
+inline uint32_t FatxSectorsPerCluster(const uint8_t* header) {
+  if (header[0] != 'X' || header[1] != 'T' || header[2] != 'A' || header[3] != 'F') return 0;
+  return uint32_t(header[8]) << 24 | uint32_t(header[9]) << 16 | uint32_t(header[10]) << 8 | header[11];
+}
 // Creation dispositions, the action reported in the I/O status block, create options, attributes.
 enum Disposition : uint32_t { kSupersede = 0, kOpen = 1, kCreate = 2, kOpenIf = 3, kOverwrite = 4, kOverwriteIf = 5 };
 enum Action : uint32_t { kSuperseded = 0, kOpened = 1, kCreated = 2, kOverwritten = 3, kExists = 4, kDoesNotExist = 5 };
@@ -82,6 +93,12 @@ class FileSystem {
   // A raw device titles probe and format but need not keep (the hard drive's Partition0, Cache0, Cache1, as the
   // reference answers them): the device opens, reads and writes succeed and transfer nothing.
   void MountNull(std::string_view device);
+  // A hard drive cache (utility) partition kept in the host folder `host` for `bytes` bytes. Opened as the device
+  // itself it is the raw partition a title formats: a FATX header written at offset 0 empties the folder and sets the
+  // cluster size FsSizeInformation reports, the header kept beside the folder (`host` + ".header") and read back at
+  // offset 0; other raw reads give zeros and other raw writes move nothing. Opened as a directory, or a path under
+  // it, it is the folder. Unformatted, the volume's size query answers STATUS_UNRECOGNIZED_VOLUME.
+  void MountVolume(std::string_view device, const std::filesystem::path& host, uint64_t bytes);
   // A symbolic link from a DOS name ("game:", "\??\D:") to a device path.
   void Link(std::string_view link, std::string_view target);
   // The device's entry is set aside, not freed: mounted again on the same folder with the same rights, it comes back
@@ -116,8 +133,8 @@ class FileSystem {
   uint32_t WriteFileGather(Guest g, uint32_t handle, uint32_t event, uint32_t io_status, uint32_t segments, uint32_t length,
                            uint32_t offset_ptr);
   uint32_t QueryInformation(Guest g, uint32_t handle, uint32_t io_status, uint32_t info, uint32_t length, uint32_t info_class);
-  // NtDeviceIoControlFile: the disk queries the cache (utility) partition's mount makes, answered for a 1 MB
-  // partition of 512-byte sectors as the reference does (drive geometry, partition info); others are invalid.
+  // NtDeviceIoControlFile: the disk queries the cache (utility) partition's mount makes, answered for a
+  // kCachePartitionBytes partition of 512-byte sectors (drive geometry, partition info); others are invalid.
   uint32_t DeviceIoControl(Guest g, uint32_t io_status, uint32_t code, uint32_t output, uint32_t output_length);
   // IoSynchronousDeviceIoControlRequest: the same queries, the bytes written stored at `returned` when given.
   uint32_t SynchronousDeviceIoControl(Guest g, uint32_t code, uint32_t output, uint32_t output_length, uint32_t returned);
@@ -177,6 +194,8 @@ class FileSystem {
     std::filesystem::path host;
     bool read_only;
     bool null = false;  // a raw device whose opens, reads and writes succeed and move nothing (MountNull)
+    struct Volume;
+    std::shared_ptr<Volume> volume;  // a cache partition (MountVolume)
   };
   // A mount entry is shared, never changed once listed: an open file keeps the one it was opened on, so a Mount,
   // a remount of the same device or an Unmount while it is open leaves it valid (the list itself is reordered).
@@ -189,6 +208,7 @@ class FileSystem {
     std::shared_ptr<HostFile> host_file;  // none for a raw device
     MountRef mount;
     bool directory = false, delete_on_close = false;
+    bool raw = false;  // the device itself (a null mount, or a volume opened as its partition)
     // Opened without FILE_SYNCHRONOUS_IO_*: NtReadFile / NtWriteFile complete at once but answer STATUS_PENDING, as
     // the reference does, so kernel32's overlapped ReadFile takes its pending path (Crackdown's save loader reads
     // the length back through GetOverlappedResult only on that path).
@@ -203,7 +223,9 @@ class FileSystem {
   // A transfer's answer to NtReadFile / NtWriteFile: STATUS_PENDING for a completed one on an asynchronous file.
   uint32_t Pending(uint32_t handle, uint32_t status);
   MountRef MountOf(const std::string& device_path, std::string& rest) const;
-  void AddMount(std::string_view device, const std::filesystem::path& host, bool read_only, bool null);
+  void AddMount(std::string_view device, const std::filesystem::path& host, bool read_only, bool null,
+                std::shared_ptr<Mounted::Volume> volume = nullptr);
+  uint32_t VolumeTransfer(Guest g, const Open& file, uint32_t buffer, uint32_t length, uint64_t offset, bool write);
   std::string Canonical(const std::string& guest_path) const;
   // Canonical without allocating: in `buffer` when it fits, else in `spill`; empty for an unknown link.
   std::string_view CanonicalView(std::string_view guest_path, char (&buffer)[512], std::string& spill) const;

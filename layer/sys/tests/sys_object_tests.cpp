@@ -2463,6 +2463,67 @@ void FileTests() {
   CHECK(Files().WriteFile(g, g.Load32(out), 0, iosb, buf, 512, 0) == 0);
   CHECK(Objects().Close(g.Load32(out)) == 0);
   CHECK(Files().CreateFile(g, out, kRead, path("\\Device\\Harddisk0\\Cache0\\file"), iosb, 0, kOpen, 0) == kStatusObjectPathNotFound);
+  // A cache partition as a title's utility drive mounts it (Grand Theft Auto IV): the partition's length, unformatted
+  // until a FATX header lands at offset 0; then the cluster size it names, files kept across a remount, a format
+  // with another cluster size emptying it.
+  {
+    const fs::path volume = root / "cache" / "Cache1";
+    const uint32_t header = kScratch + 0x3000, at = kScratch + 0x380, h_out = kScratch + 0x388;
+    Files().MountVolume("\\Device\\Harddisk0\\Cache1", volume, kCachePartitionBytes);
+    CHECK(Files().DeviceIoControl(g, iosb, 0x74004, info, 16) == 0 && g.Load64(info + 8) == kCachePartitionBytes);
+    CHECK(Files().DeviceIoControl(g, iosb, 0x70000, info, 8) == 0 && g.Load32(info) == kCachePartitionBytes / 512 &&
+          g.Load32(info + 4) == 512);
+    auto size_query = [&](uint32_t& status) {
+      CHECK(Files().CreateFile(g, out, 0x100001, path("\\Device\\Harddisk0\\Cache1\\"), iosb, 3, kOpen, 0x800021) == 0);
+      const uint32_t d = g.Load32(out);
+      status = Files().QueryVolume(g, d, iosb, info, 24, kFsSizeInformation);
+      CHECK(Objects().Close(d) == 0);
+    };
+    uint32_t status = 0;
+    size_query(status);
+    CHECK(status == kStatusUnrecognizedVolume);
+    auto format = [&](uint32_t sectors) {
+      CHECK(Files().CreateFile(g, h_out, 0x100003, path("\\Device\\Harddisk0\\Cache1"), iosb, 0, kOpen, 0x18) == 0);
+      const uint32_t raw = g.Load32(h_out);
+      std::memset(g.host(header), 0, 0x1000);
+      g.Store64(at, 0);
+      CHECK(Files().WriteFile(g, raw, 0, iosb, header, 0x1000, at) == 0 && g.Load32(iosb + 4) == 0x1000);
+      g.Store64(at, 0x1000);
+      std::memset(g.host(header), 0xFF, 0x1000);
+      CHECK(Files().WriteFile(g, raw, 0, iosb, header, 0x1000, at) == 0);
+      std::memset(g.host(header), 0, 0x1000);
+      g.Store32(header, 0x58544146);
+      g.Store32(header + 4, 0x12345678);
+      g.Store32(header + 8, sectors);
+      g.Store32(header + 12, 1);
+      g.Store64(at, 0);
+      CHECK(Files().WriteFile(g, raw, 0, iosb, header, 0x1000, at) == 0);
+      std::memset(g.host(buf), 0xEE, 16);
+      CHECK(Files().ReadFile(g, raw, 0, iosb, buf, 16, at) == 0 && g.Load32(iosb + 4) == 16 && g.Load32(buf) == 0x58544146 &&
+            g.Load32(buf + 8) == sectors && g.Load32(buf + 12) == 1);
+      CHECK(Objects().Close(raw) == 0);
+    };
+    format(16);
+    size_query(status);
+    CHECK(status == 0 && g.Load32(info + 16) == 16 && g.Load32(info + 20) == 0x200 &&
+          g.Load64(info) == kCachePartitionBytes / 0x2000 && g.Load64(info + 8) == kCachePartitionBytes / 0x2000);
+    CHECK(Files().CreateFile(g, out, kWrite, path("\\Device\\Harddisk0\\Cache1\\a.bin"), iosb, 0, kCreate, kFileSynchronousIo) == 0);
+    std::memcpy(g.host(buf), "cache", 5);
+    CHECK(Files().WriteFile(g, g.Load32(out), 0, iosb, buf, 5, 0) == 0 && Objects().Close(g.Load32(out)) == 0);
+    size_query(status);
+    CHECK(status == 0 && g.Load64(info + 8) == kCachePartitionBytes / 0x2000 - 1);
+    Files().MountVolume("\\Device\\Harddisk0\\Cache1", volume, kCachePartitionBytes);
+    size_query(status);
+    CHECK(status == 0 && g.Load32(info + 16) == 16);
+    CHECK(Files().CreateFile(g, out, kRead, path("\\Device\\Harddisk0\\Cache1\\a.bin"), iosb, 0, kOpen, kFileSynchronousIo) == 0);
+    CHECK(Files().ReadFile(g, g.Load32(out), 0, iosb, buf, 5, 0) == 0 && std::memcmp(g.host(buf), "cache", 5) == 0);
+    CHECK(Objects().Close(g.Load32(out)) == 0);
+    format(32);
+    size_query(status);
+    CHECK(status == 0 && g.Load32(info + 16) == 32 && g.Load64(info) == kCachePartitionBytes / 0x4000);
+    CHECK(Files().CreateFile(g, out, kRead, path("\\Device\\Harddisk0\\Cache1\\a.bin"), iosb, 0, kOpen, 0) == kStatusObjectNameNotFound);
+    CHECK(fs::exists(fs::path(volume) += ".header"));
+  }
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\media"), iosb, 0, kOpen, kFileNonDirectoryFile) == kStatusFileIsADirectory);
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\media\\data.bin"), iosb, 0, kOpen, kFileDirectoryFile) == kStatusNotADirectory);
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\..\\x"), iosb, 0, kOpen, 0) == kStatusObjectPathNotFound);
@@ -3023,9 +3084,9 @@ void XamTests() {
   XamState().host().load_module = nullptr;
   XamState().host().module_procedure = nullptr;
   // The cache partition's disk queries.
-  CHECK(Files().DeviceIoControl(g, ov, 0x70000, buf, 8) == 0 && g.Load32(buf) == 0xFF000 / 512 && g.Load32(buf + 4) == 512 &&
+  CHECK(Files().DeviceIoControl(g, ov, 0x70000, buf, 8) == 0 && g.Load32(buf) == kCachePartitionBytes / 512 && g.Load32(buf + 4) == 512 &&
         g.Load32(ov + 4) == 8);
-  CHECK(Files().DeviceIoControl(g, 0, 0x74004, buf, 16) == 0 && g.Load64(buf + 8) == 0xFF000);
+  CHECK(Files().DeviceIoControl(g, 0, 0x74004, buf, 16) == 0 && g.Load64(buf + 8) == kCachePartitionBytes);
   CHECK(Files().DeviceIoControl(g, 0, 0x74004, buf, 8) == 0xC0000023u);
   CHECK(Files().DeviceIoControl(g, 0, 0x12345, buf, 16) == kStatusInvalidParameter);
   // The title id comes from the execution info of the XEX header the title set.
