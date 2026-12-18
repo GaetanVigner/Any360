@@ -1853,6 +1853,21 @@ void ExpectVectorPackSaturate(Ctx& c, const Memory&) {
   PackUnsignedWords(c.v70, c.v71, c.v72);
   PackSigned(c.v4, c.v4, c.v4);
 }
+// vpkuhus / vpkuwus and their 128 forms with vD the same register as vA, vB or both: every source element is read
+// before vD is written.
+void ExpectVectorPackUnsigned(Ctx& c, const Memory&) {
+  PackUnsignedHalves(c.v1, c.v2, c.v3);
+  PackUnsignedHalves(c.v4, c.v4, c.v5);
+  PackUnsignedHalves(c.v6, c.v7, c.v6);
+  PackUnsignedHalves(c.v8, c.v8, c.v8);
+  PackUnsignedWords(c.v9, c.v10, c.v11);
+  PackUnsignedWords(c.v12, c.v12, c.v13);
+  PackUnsignedWords(c.v14, c.v15, c.v14);
+  PackUnsignedHalves(c.v80, c.v80, c.v81);
+  PackUnsignedHalves(c.v82, c.v83, c.v82);
+  PackUnsignedWords(c.v84, c.v84, c.v85);
+  PackUnsignedWords(c.v86, c.v87, c.v86);
+}
 // stvehx: the halfword ea selects, at ea rounded down to a halfword.
 void ExpectStvehxAt(const Memory& m, uint32_t ea, const VReg& s) {
   ea &= ~1u;
@@ -2166,6 +2181,8 @@ const Case kCases[] = {
     {"vector_round", ANY360_CPU_TRANSLATED(&isa::vector_round), &ExpectVectorRound, Case::kAnyValue},
     {"vector_estimates", ANY360_CPU_TRANSLATED(&isa::vector_estimates), &ExpectVectorEstimates, Case::kAnyValue},
     {"vector_pack_saturate", ANY360_CPU_TRANSLATED(&isa::vector_pack_saturate), &ExpectVectorPackSaturate,
+     Case::kAnyValue},
+    {"vector_pack_unsigned", ANY360_CPU_TRANSLATED(&isa::vector_pack_unsigned), &ExpectVectorPackUnsigned,
      Case::kAnyValue},
     {"stvehx", ANY360_CPU_TRANSLATED(&isa::stvehx), &ExpectStvehx, Case::kPointer},
 };
