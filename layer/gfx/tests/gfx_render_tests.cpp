@@ -4960,7 +4960,7 @@ int main(int argc, char** argv) {
           }
         }
       };
-      // dimension_field: fetch constant word 5's (1 2D, 2 3D, 3 cube); size: word 2.
+      // dimension_field: fetch constant word 5's (0 1D, 1 2D, 2 3D, 3 cube); size: word 2.
       auto dimension_case = [&](const char* unit, uint32_t base, uint32_t dimension_field, uint32_t size, D dimension,
                                 std::array<float, 3> coords, float x, float y) {
         t::Alu load;
@@ -4996,6 +4996,15 @@ int main(int argc, char** argv) {
       // whatever w asks.
       dimension_case("2D textures with a stack depth, not stacked", 0x180000, 1, 3u | 3u << 13 | 2u << 26, D::k3DOrStacked,
                      {0.5f, 0.5f, 2.5f / 3}, 1, 2);
+      // A 1D texture (word 5's dimension 0, word 2 its width - 1): one linear row of 8 texels (i + 1, i + 2), read
+      // with tfetch1D at normalized x. Fable II's title screen (refused before).
+      for (uint32_t i = 0; i < 8; ++i) {
+        SetBig(0x1EC000 + i * 8, Bits(i + 1.0f));
+        SetBig(0x1EC000 + i * 8 + 4, Bits(i + 2.0f));
+      }
+      for (uint32_t texel : {5u, 0u, 7u}) {
+        dimension_case("textures (1D)", 0x1EC000, 0, 7u, D::k1D, {(texel + 0.5f) / 8, 0.5f, 0.0f}, texel + 1.0f, texel + 2.0f);
+      }
       fill(0x190000, 4, 8192);
       for (uint32_t slice : {2u, 3u}) {
         dimension_case("textures (3D)", 0x190000, 2, 3u | 3u << 11 | 3u << 22, D::k3DOrStacked, {0.5f, 0.5f, (slice + 0.5f) / 4},

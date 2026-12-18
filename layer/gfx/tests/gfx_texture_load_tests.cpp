@@ -427,6 +427,52 @@ void Bench() {
   }
 }
 
+// 1D textures (linear, one row a level): the base at its address, each mip level at the mip address after the ones
+// before it, each level one row aligned to 256 bytes and to 4 KB (no 32-row tile height), as the reference lays them.
+void TestOneD() {
+  constexpr uint32_t kMemory = 4u << 20;
+  std::vector<uint8_t> memory(kMemory);
+  for (uint32_t i = 0; i < kMemory; i += 4) {
+    const uint32_t v = Rand();
+    std::memcpy(&memory[i], &v, 4);
+  }
+  vk::Device device;
+  vk::TextureCache cache(device, memory.data(), kMemory);
+  uint32_t checked = 0;
+  for (uint32_t width : {1u, 5u, 64u, 300u, 1000u, 4096u}) {
+    for (uint32_t extra_pitch : {0u, 64u}) {
+      Shape s;
+      s.format = 6, s.endian = 0, s.tiled = 0, s.dimension = 0, s.width = width, s.height = 1;
+      s.pitch = ((width + 31) & ~31u) + extra_pitch;
+      s.base = 0x20000, s.mip_address = 0x200000, s.mip_min = 0, s.mip_max = 15;
+      uint32_t d[6];
+      MakeFetch(s, d);
+      const vk::TextureFetch t = vk::TextureFetch::Parse(d);
+      CHECK(t.dimension == 0 && t.width == width && t.height == 1 && t.depth == 1);
+      uint32_t first, last;
+      t.Levels(first, last);
+      CHECK(first == 0 && last == uint32_t(std::bit_width(width) - 1));
+      const uint32_t pow2 = std::bit_ceil(width);
+      uint32_t mip_offset = 0;
+      for (uint32_t level = first; level <= last; ++level) {
+        const uint32_t texels = std::max(width >> level, 1u);
+        const uint32_t address = level == 0 ? s.base : s.mip_address + mip_offset;
+        if (level) mip_offset += (((std::max(pow2 >> level, 1u) * 4 + 255) & ~255u) + 4095) & ~4095u;
+        std::vector<uint8_t> got;
+        std::string error;
+        CHECK(cache.LoadLevelBlocks(d, level, got, error));
+        CHECK(got.size() == size_t(texels) * 4);
+        if (got.size() == size_t(texels) * 4 && std::memcmp(got.data(), &memory[address], got.size()) != 0) {
+          std::printf("1D level differs: %s\n", Describe(s, level).c_str());
+          ++g_failures;
+        }
+        ++checked;
+      }
+    }
+  }
+  std::printf("1D textures: %u levels at the reference's addresses\n", checked);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -438,6 +484,7 @@ int main(int argc, char** argv) {
   TestTiledDecomposition();
   TestHash();
   TestLoads();
+  TestOneD();
   if (g_failures) {
     std::printf("gfx_texture_load_tests: %d failures\n", g_failures);
     return 1;

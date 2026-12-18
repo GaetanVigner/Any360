@@ -1188,3 +1188,14 @@ Without an exponent bias it stays on the GPU: the blit converts each component t
 resolves and front buffers are read back from that image. With a bias it goes through the CPU path, which converts
 the 10-bit words the same way (`TenBitToUnorm8`: the selected samples as 0...1, averaged, times 2^bias, rounded to 8
 bits). gfx_render_tests checks both paths, with and without the swap, against those values.
+
+### 1D textures (2026-12-18)
+
+A fetch constant of dimension 0 (word 2 the width - 1, up to 2^24 texels) is a 2D image one row high, sampled as the
+2D array the shader translator already binds for tfetch1D (Fable II's title screen, one draw a frame refused before).
+Laid out as `texture_util::GetGuestTextureLayout` lays 1D textures: each level one row, its pitch aligned as a 2D
+level's, every level 4 KB-aligned with no 32-row tile height (the mips from the mip address one after the other).
+A width over the device's `maxImageDimension2D` is still refused (the reference maps those to several rows).
+Tests: gfx_texture_load_tests "1D textures" (every level of linear k_8_8_8_8 1D textures of 1 to 4096 texels, with
+and without a wider pitch, at the reference's addresses); gfx_render_tests "textures (1D)" (tfetch1D of three texels
+of a k_32_32_FLOAT row, on NVIDIA and Radeon).

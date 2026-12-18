@@ -545,6 +545,8 @@ Placement Place(const TextureFetch& t, const TextureFormatInfo& info, uint32_t l
     p.z_rows = stride_rows;
     p.slice_stride = (((p.pitch_blocks + 31) & ~31u) * bpb * stride_rows + 4095) & ~4095u;
     if (!t.tiled) p.slice_stride = std::max(p.slice_stride, (p.row_pitch * stride_rows + 4095) & ~4095u);
+    // A 1D level is one row: its rows are not aligned to a tile's 32.
+    if (t.dimension == 0) p.z_rows = (rows + bsh - 1) / bsh, p.slice_stride = (p.row_pitch * p.z_rows + 4095) & ~4095u;
     p.level_bytes = p.slice_stride * t.slices();
     // A 3D texture's z slices are packed at the row pitch times the tile-aligned rows (the whole volume, its depth
     // aligned to 4, is what aligns to 4 KB); stacked layers and cube faces each align.
@@ -1169,7 +1171,11 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   // The data dimension (fetch constant word 5): 0 1D, 1 2D or stacked, 2 3D, 3 cube.
   const ViewType matching = t.dimension == 3 ? ViewType::kCube : t.dimension == 2 ? ViewType::k3D : ViewType::k2DArray;
   if (type != matching) return Empty(type, error);
-  if (t.dimension == 0) return error = "1D textures (not yet)", VK_NULL_HANDLE;
+  // A 1D texture: a 2D image one row high (the shaders sample it as a 2D array).
+  if (t.dimension == 0 && t.width > device_.properties().limits.maxImageDimension2D) {
+    return error = "1D texture of " + std::to_string(t.width) + " texels wider than the device's 2D images (not yet)",
+           VK_NULL_HANDLE;
+  }
   const bool cube = t.dimension == 3, volume = t.dimension == 2;
   // The layers of the host image (stacked slices, cube faces) and its depth (a 3D texture's z slices).
   const uint32_t layers = volume ? 1 : t.depth, image_depth = volume ? t.depth : 1;
