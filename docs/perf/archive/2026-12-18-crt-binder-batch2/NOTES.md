@@ -27,8 +27,9 @@ validated titles has. Its contract is the one CrtMemcpy keeps (it saves r3 at -8
 beside CrtMemcpy: 181,436 random calls (sizes 0-8191, overlapping and not, the register's upper half set or not):
 0 differences in memory, r3 and the 8 bytes below the stack pointer (`memcpy_18a0_run.txt`). A second run adds 300 copies of
 8 KiB to 256 KiB (the build has no dcbz, a 128-byte block loop past 128 bytes): 181,700 calls, 0 differences
-(`memcpy_18a0_run2.txt`). Its signature is not
-added in this change: it is bound once a title's in-game check runs it (the binder's rule).
+(`memcpy_18a0_run2.txt`). Its signature was added
+once a title's in-game check ran it (Any360 0.1.913): Fable II with `--any360_xdk_verify=true`, 0 different over 44M
+verified calls, 40.1M of them this memcpy (the port's run on 0.1.911).
 
 Time a call (fastest of 7, cores 8-11, MSVC clang -O2 -march=x86-64-v3), host memory 0 bytes and 0 allocations a call:
 

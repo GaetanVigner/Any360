@@ -28,7 +28,8 @@
   {"kind": "strncmp", "sha256": "056349cca60f715317d37d5e58c39ed977d777c9887915ebb32b771156ef5b17", "length": 19, "from": "crackdown 0x82AB9440"},
   {"kind": "strstr", "sha256": "09e737031c757825da035e8b2f5f875ebd2e782be22d414f34feba635d7a915d", "length": 56, "from": "crackdown 0x82AB93C0"},
   {"kind": "strstr", "sha256": "b7c3997b0d140cb6c3e388a51a6bdd023e1848e9a9ae846332d12cd854a1ad26", "length": 31, "from": "simpsons 0x82A3EFB0"},
-  {"kind": "strstr", "sha256": "13fa653a136d91637225aa7e5fe81fd9d0b09251bc8395adbb0315e43bf6fde1", "length": 166, "from": "tdu 0x82644078"}
+  {"kind": "strstr", "sha256": "13fa653a136d91637225aa7e5fe81fd9d0b09251bc8395adbb0315e43bf6fde1", "length": 166, "from": "tdu 0x82644078"},
+  {"kind": "memcpy", "sha256": "18a088ddab42aee2063822aa6364b7261bb626c32ebc433c6f38e5f819d17df8", "length": 290, "from": "fable2 0x82CA2C60"}
  ],
  "character_class": [
   {"sha256": "f58f22a13bdc07dff14b0967f1fea2efe6178257cc92d862c4f955e6c903ef2a", "length": 7, "from": "crackdown 0x82ABF4B8"}
