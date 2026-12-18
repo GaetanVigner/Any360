@@ -206,8 +206,10 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   `XamInputGetCapabilitiesEx` and `XamInputGetKeystroke` on the existing input code (and `XamInputGetKeystrokeEx` now
   writes the keystroke's user back, as the reference); no Kinect (`XamNuiGetDeviceStatus` zeroed), no HID keyboard or
   mouse (`HidReadKeys` STATUS_DEVICE_NOT_CONNECTED, `HidGetCapabilities` / `HidReadMouseChanges` unsuccessful,
-  `HidGetLastInputTime` 0), the USB camera's buffers created and the camera not connected (`XUsbcamCreate`,
-  `XUsbcamGetState`).
+  `HidGetLastInputTime` 0), the USB camera's buffers created and destroyed and the camera not connected (`XUsbcamCreate`,
+  `XUsbcamDestroy`, `XUsbcamGetState`; STATUS_DEVICE_NOT_CONNECTED with nothing written from `XUsbcamSetCaptureMode`,
+  `XUsbcamGetConfig`, `XUsbcamSetConfig`, `XUsbcamReadFrame`, `XUsbcamSnapshot`, `XUsbcamSetView`, `XUsbcamGetView`,
+  `XUsbcamReset`, against their model in `sys_io_tests`).
 - **The kernel's exported variables** (`sys_object_tests`): a second table in `exports.cpp`
   (`ANY360_SYS_VARIABLE`, `kVariables`, `VariableAddress`) for the data a title imports by address, created once in
   the kernel heap by `KernelVariables` (`variables.h`): `XboxHardwareInfo` (flags 0x20, six hardware threads),

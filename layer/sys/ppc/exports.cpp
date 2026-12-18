@@ -1564,9 +1564,19 @@ ANY360_SYS_EXPORT(HidGetLastInputTime) {
   if (ctx.r3.u32) Guest{base}.Store32(ctx.r3.u32, 0);
   ctx.r3.u64 = 0;
 }
-// The Xbox Live Vision camera: creating its buffers succeeds (titles stop loading otherwise), and it is not connected.
+// The Xbox Live Vision camera: creating and destroying its buffers succeed (titles stop loading otherwise), it is not
+// connected, and every call that needs the camera returns STATUS_DEVICE_NOT_CONNECTED with nothing written.
 ANY360_SYS_EXPORT(XUsbcamCreate) { ctx.r3.u64 = 0; }
+ANY360_SYS_EXPORT(XUsbcamDestroy) { ctx.r3.u64 = 0; }
 ANY360_SYS_EXPORT(XUsbcamGetState) { ctx.r3.u64 = 0; }
+ANY360_SYS_EXPORT(XUsbcamSetCaptureMode) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamGetConfig) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamSetConfig) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamReadFrame) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamSnapshot) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamSetView) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamGetView) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamReset) { ctx.r3.u64 = 0xC000009D; }
 
 // Batch 29: RSA's public operation (sys_io_tests against the reference).
 ANY360_SYS_EXPORT(XeCryptBnQwNeRsaPubCrypt) { ctx.r3.u64 = XeCryptBnQwNeRsaPubCrypt({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
@@ -2082,7 +2092,16 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(HidReadMouseChanges),
     ANY360_SYS_ENTRY(HidGetLastInputTime),
     ANY360_SYS_ENTRY(XUsbcamCreate),
+    ANY360_SYS_ENTRY(XUsbcamDestroy),
     ANY360_SYS_ENTRY(XUsbcamGetState),
+    ANY360_SYS_ENTRY(XUsbcamSetCaptureMode),
+    ANY360_SYS_ENTRY(XUsbcamGetConfig),
+    ANY360_SYS_ENTRY(XUsbcamSetConfig),
+    ANY360_SYS_ENTRY(XUsbcamReadFrame),
+    ANY360_SYS_ENTRY(XUsbcamSnapshot),
+    ANY360_SYS_ENTRY(XUsbcamSetView),
+    ANY360_SYS_ENTRY(XUsbcamGetView),
+    ANY360_SYS_ENTRY(XUsbcamReset),
     ANY360_SYS_ENTRY(RtlCopyString),
     ANY360_SYS_ENTRY(RtlCopyUnicodeString),
     ANY360_SYS_ENTRY(RtlFreeUnicodeString),

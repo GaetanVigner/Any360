@@ -2178,8 +2178,35 @@ ANY360_REXGLUE_BIND_SYSTEM(HidGetLastInputTime, kStateless)
 #ifndef ANY360_REXGLUE_SKIP_XUsbcamCreate
 ANY360_REXGLUE_BIND_SYSTEM(XUsbcamCreate, kStateless)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamDestroy
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamDestroy, kStateless)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XUsbcamGetState
 ANY360_REXGLUE_BIND_SYSTEM(XUsbcamGetState, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamSetCaptureMode
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamSetCaptureMode, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamGetConfig
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamGetConfig, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamSetConfig
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamSetConfig, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamReadFrame
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamReadFrame, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamSnapshot
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamSnapshot, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamSetView
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamSetView, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamGetView
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamGetView, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XUsbcamReset
+ANY360_REXGLUE_BIND_SYSTEM(XUsbcamReset, kStateless)
 #endif
 #ifndef ANY360_REXGLUE_SKIP_XeCryptBnQwNeRsaPubCrypt
 ANY360_REXGLUE_BIND_SYSTEM(XeCryptBnQwNeRsaPubCrypt, kStateless)

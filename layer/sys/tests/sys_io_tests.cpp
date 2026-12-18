@@ -296,6 +296,20 @@ Function Native(const char* name) {
   std::exit(2);
 }
 
+// The USB camera as the console reports it with none connected (the reference library lacks these exports): buffers
+// created and destroyed, state 0, STATUS_DEVICE_NOT_CONNECTED for every call that needs the camera, nothing written.
+template <uint32_t kStatus>
+void UsbcamModel(PPCContext& ctx, uint8_t*) {
+  ctx.r3.u64 = kStatus;
+}
+void UsbcamArguments(Scene&, PPCContext& ctx, std::mt19937& rng) {
+  ctx.r3.u64 = rng() % 4 ? kBlockB + 0x100 + 4 * (rng() % 64) : rng() % 8;
+  ctx.r4.u64 = rng() % 4 ? kBlockB + 0x400 + 4 * (rng() % 64) : 0x4B000;
+  ctx.r5.u64 = rng() % 4 ? kBlockB + 0x800 : 0;
+  ctx.r6.u64 = rng() % 2 ? kBlockA + 0x100 : 0;
+}
+#define USBCAM_CASE(name, status) {#name, Native(#name), &UsbcamModel<status>, UsbcamArguments}
+
 // The kernel's RtlCompareMemoryUlong, where the reference runtime differs (it counts the equal words of the whole
 // block): the bytes of the leading words equal to the pattern, up to the first that differs, the length cut to a
 // multiple of four, any alignment.
@@ -684,12 +698,23 @@ const Case kCases[] = {
       ctx.r4.u64 = out;
       ctx.r5.u64 = key;
     }),
-    // Devices the console does not have: Kinect, HID keyboard and mouse (the reference library lacks the USB camera's).
+    // Devices the console does not have: Kinect, HID keyboard and mouse, the USB camera (against its model).
     CASE(XamNuiGetDeviceStatus, [](Scene&, PPCContext& ctx, std::mt19937&) { ctx.r3.u64 = kBlockB + 0x100; }),
     CASE(HidReadKeys, nullptr),
     CASE(HidGetCapabilities, nullptr),
     CASE(HidReadMouseChanges, nullptr),
     CASE(HidGetLastInputTime, [](Scene&, PPCContext& ctx, std::mt19937& rng) { ctx.r3.u64 = rng() % 4 ? kBlockB + 0x100 : 0; }),
+    USBCAM_CASE(XUsbcamCreate, 0),
+    USBCAM_CASE(XUsbcamDestroy, 0),
+    USBCAM_CASE(XUsbcamGetState, 0),
+    USBCAM_CASE(XUsbcamSetCaptureMode, 0xC000009D),
+    USBCAM_CASE(XUsbcamGetConfig, 0xC000009D),
+    USBCAM_CASE(XUsbcamSetConfig, 0xC000009D),
+    USBCAM_CASE(XUsbcamReadFrame, 0xC000009D),
+    USBCAM_CASE(XUsbcamSnapshot, 0xC000009D),
+    USBCAM_CASE(XUsbcamSetView, 0xC000009D),
+    USBCAM_CASE(XUsbcamGetView, 0xC000009D),
+    USBCAM_CASE(XUsbcamReset, 0xC000009D),
     CASE(OutputDebugStringA, [](Scene& s, PPCContext& ctx, std::mt19937& rng) {
       s.Text(kString1, rng, rng() % 40);
       ctx.r3.u64 = kString1;

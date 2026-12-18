@@ -7,12 +7,12 @@
  "system_calls": {
   "total": 2914,
   "used_by_titles": 424,
-  "native": 852,
+  "native": 861,
   "ported": 0,
-  "runnable": 852,
+  "runnable": 861,
   "by_state": {
-   "native": 852,
-   "stub": 2052,
+   "native": 861,
+   "stub": 2043,
    "missing": 10
   },
   "by_library": {
