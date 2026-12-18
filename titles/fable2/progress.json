@@ -27,14 +27,13 @@
   "default": true,
   "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
   "todo": [
-   "the resolve from host format 64 to format 6 (the boot logo videos' frames): not drawn yet, the logos are black",
-   "presents stop at the end of the boot logos: the title's D3D waits on a fence the command processor never retires"
+   "1D textures: one draw a frame on the title screen is not drawn yet (texture 1: 1D textures)"
   ]
  },
  "next": [
-  "the title screen and the opening on the Any360 GPU once the fence stall is fixed"
+  "past the title screen: the opening, in game"
  ],
  "open": [
-  "with the Any360 GPU the boot stops after the logo videos; with --any360_gpu=false it reaches the title screen (attract video)"
+  "on Any360 0.1.892 the boot reaches the title screen (logo videos, Press A to start, attract video) at 30 FPS; nothing past it tested yet"
  ]
 }
