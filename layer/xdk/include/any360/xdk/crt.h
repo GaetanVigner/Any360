@@ -164,6 +164,36 @@ inline uint64_t ByteSwap64(uint64_t v) {
 #endif
 }
 
+// What a register save that keeps r`first`-r31 (22 to 31) leaves below r1 (the CRT's __savegprlr_<first>): `gpr`
+// (r22-r31) from r`first` on as big-endian doublewords from r1 - 8 * (33 - first), `lr` as a word at r1 - 8, each
+// `first` from 22 to 31 with its own unrolled stores. The caller has checked that [r1 - 8 * (33 - first), r1) is plain memory.
+template <uint32_t kFirst>
+inline void StoreGprSaveFrom(uint8_t* frame, const uint64_t (&gpr)[10], uint32_t lr) {
+#pragma clang loop unroll(full)
+  for (uint32_t n = kFirst; n < 32; ++n) Store64(frame + 8 * (n - kFirst), ByteSwap64(gpr[n - 22]));
+  const uint32_t word = __builtin_bswap32(lr);
+  std::memcpy(frame + 8 * (32 - kFirst), &word, 4);
+}
+inline void StoreGprSave(const Memory& memory, uint32_t r1, const uint64_t (&gpr)[10], uint32_t first, uint32_t lr) {
+  uint8_t* frame = memory.Host(r1 - 8 * (33 - first));
+  switch (first) {
+    case 22: return StoreGprSaveFrom<22>(frame, gpr, lr);
+    case 23: return StoreGprSaveFrom<23>(frame, gpr, lr);
+    case 24: return StoreGprSaveFrom<24>(frame, gpr, lr);
+    case 25: return StoreGprSaveFrom<25>(frame, gpr, lr);
+    case 26: return StoreGprSaveFrom<26>(frame, gpr, lr);
+    case 27: return StoreGprSaveFrom<27>(frame, gpr, lr);
+    case 28: return StoreGprSaveFrom<28>(frame, gpr, lr);
+    case 29: return StoreGprSaveFrom<29>(frame, gpr, lr);
+    case 30: return StoreGprSaveFrom<30>(frame, gpr, lr);
+    case 31: return StoreGprSaveFrom<31>(frame, gpr, lr);
+    default: break;
+  }
+  for (uint32_t n = first; n < 32; ++n) Store64(frame + 8 * (n - first), ByteSwap64(gpr[n - 22]));
+  const uint32_t word = __builtin_bswap32(lr);
+  std::memcpy(frame + 8 * (32 - first), &word, 4);
+}
+
 // Both ranges of a copy are plain memory: one test for the usual case (everything below the GPU's registers).
 inline bool ArePlain(uint32_t dest, uint32_t source, uint32_t size) {
   if (((uint64_t(dest > source ? dest : source)) + size) <= 0x7F000000ull) return true;
@@ -782,33 +812,62 @@ inline uint32_t WcsicmpStops(__m128i x, __m128i y) {
   return (~Mask(_mm_cmpeq_epi16(LowerElements(x), LowerElements(y))) | zeros) & 0xFFFFu;
 }
 // From offset i on, while i + 64 <= limit: the 64-byte blocks at a + i and b + i whose elements are all equal and
-// none zero. The offset of the first block that is not, or the first that does not fit.
-[[gnu::noinline, gnu::target("avx2")]] inline uint32_t SkipEqualElements64(const uint8_t* a, const uint8_t* b,
-                                                                          uint32_t i, uint32_t limit) {
+// none zero (an element is equal and nonzero when the smaller of it and its equality mask is not 0), 128 bytes a turn
+// while they fit. The offset of the first 64-byte block that is not, or the first that does not fit.
+[[gnu::always_inline, gnu::target("avx2")]] inline __m256i EqualNonzero(const uint8_t* a, const uint8_t* b) {
+  const __m256i x = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(a));
+  return _mm256_min_epu16(x, _mm256_cmpeq_epi16(x, _mm256_loadu_si256(reinterpret_cast<const __m256i*>(b))));
+}
+[[gnu::target("avx2")]] inline uint32_t SkipEqualElements64(const uint8_t* a, const uint8_t* b, uint32_t i,
+                                                            uint32_t limit) {
   const __m256i zero = _mm256_setzero_si256();
-  for (; i + 64 <= limit; i += 64) {
-    const __m256i x0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(a + i));
-    const __m256i y0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(b + i));
-    const __m256i x1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(a + i + 32));
-    const __m256i y1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(b + i + 32));
-    const __m256i equal = _mm256_and_si256(_mm256_cmpeq_epi16(x0, y0), _mm256_cmpeq_epi16(x1, y1));
-    const __m256i zeros = _mm256_or_si256(_mm256_cmpeq_epi16(x0, zero), _mm256_cmpeq_epi16(x1, zero));
-    if (uint32_t(_mm256_movemask_epi8(_mm256_andnot_si256(zeros, equal))) != 0xFFFFFFFFu) return i;
+  for (; i + 128 <= limit; i += 128) {
+    const __m256i low = _mm256_min_epu16(EqualNonzero(a + i, b + i), EqualNonzero(a + i + 32, b + i + 32));
+    const __m256i high = _mm256_min_epu16(EqualNonzero(a + i + 64, b + i + 64), EqualNonzero(a + i + 96, b + i + 96));
+    if (!_mm256_testz_si256(_mm256_cmpeq_epi16(_mm256_min_epu16(low, high), zero), _mm256_set1_epi8(-1))) {
+      if (_mm256_testz_si256(_mm256_cmpeq_epi16(low, zero), _mm256_set1_epi8(-1))) i += 64;
+      return i;
+    }
+  }
+  if (i + 64 <= limit) {
+    const __m256i both = _mm256_min_epu16(EqualNonzero(a + i, b + i), EqualNonzero(a + i + 32, b + i + 32));
+    if (_mm256_testz_si256(_mm256_cmpeq_epi16(both, zero), _mm256_set1_epi8(-1))) i += 64;
   }
   return i;
 }
+// From offset i (i < limit, i even) to limit: 16-byte blocks, then one 16-byte block that ends with the last whole
+// element before limit, its elements before i left out. The offset of the element a block flags, or the first offset
+// no block covered, in `i`; whether a block flagged one.
+[[gnu::always_inline]] inline bool WcsicmpRun(const uint8_t* a, const uint8_t* b, uint32_t& i, uint32_t limit) {
+  for (; i + 16 <= limit; i += 16) {
+    if (const uint32_t stop = WcsicmpStops(Block(a + i), Block(b + i))) {
+      i += uint32_t(__builtin_ctz(stop));
+      return true;
+    }
+  }
+  const uint32_t end = i + ((limit - i) & ~1u);
+  if (end > i && end >= 16) {
+    const uint32_t from = end - 16, skip = i - from;
+    const uint32_t stop = WcsicmpStops(Block(a + from), Block(b + from)) >> skip << skip;
+    i = stop ? from + uint32_t(__builtin_ctz(stop)) : end;
+    return stop != 0;
+  }
+  return false;
+}
+// Whether the host runs the AVX2 bodies below (read once).
+inline const bool kWcsicmpAvx2 = HostHasAvx2();
 #endif
 // From offset i on: the bytes both strings have in their current pages (and in their plain spans) go by blocks (64
-// bytes on an AVX2 host, then 16), the element a block flags gives the result; an element no block covers goes on
-// its own.
-[[gnu::noinline]] inline bool WcsicmpBlocks(const Memory& memory, uint64_t left_right, uint32_t i, uint64_t& r3) {
+// bytes on an AVX2 host, then WcsicmpRun's), the element a block flags gives the result; an element no block covers
+// goes on its own. One body, built whole for AVX2 or for SSE2.
+template <bool kWide>
+[[gnu::always_inline]] inline bool WcsicmpLoop(const Memory& memory, uint64_t left_right, uint32_t i, uint64_t& r3) {
   const uint32_t left = uint32_t(left_right >> 32), right = uint32_t(left_right);
 #if ANY360_XDK_CRT_SSE2
   const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
   const uint32_t span = left_span < right_span ? left_span : right_span;
   const uint8_t* a = memory.Host(left);
   const uint8_t* b = memory.Host(right);
-  const bool wide = HostHasAvx2();
 #endif
   for (;;) {
 #if ANY360_XDK_CRT_SSE2
@@ -816,13 +875,10 @@ inline uint32_t WcsicmpStops(__m128i x, __m128i y) {
       const uint32_t room_a = PageRoom(a + i), room_b = PageRoom(b + i);
       const uint32_t room = room_a < room_b ? room_a : room_b;
       const uint32_t limit = room < span - i ? i + room : span;
-      if (wide && limit - i >= 64) i = SkipEqualElements64(a, b, i, limit);
-      for (; i + 16 <= limit; i += 16) {
-        if (const uint32_t stop = WcsicmpStops(Block(a + i), Block(b + i))) {
-          i += uint32_t(__builtin_ctz(stop));
-          break;
-        }
+      if constexpr (kWide) {
+        if (limit - i >= 64) i = SkipEqualElements64(a, b, i, limit);
       }
+      WcsicmpRun(a, b, i, limit);
     }
 #endif
     if (IsRegisterWindow(left + i) || IsRegisterWindow(right + i)) return false;
@@ -836,12 +892,69 @@ inline uint32_t WcsicmpStops(__m128i x, __m128i y) {
     i += 2;
   }
 }
+#if ANY360_XDK_CRT_SSE2
+[[gnu::noinline, gnu::target("avx2")]] inline bool WcsicmpBlocksAvx2(const Memory& memory, uint64_t left_right,
+                                                                     uint32_t i, uint64_t& r3) {
+  return WcsicmpLoop<true>(memory, left_right, i, r3);
+}
+#endif
+[[gnu::noinline]] inline bool WcsicmpBlocksSse(const Memory& memory, uint64_t left_right, uint32_t i, uint64_t& r3) {
+  return WcsicmpLoop<false>(memory, left_right, i, r3);
+}
+inline bool WcsicmpBlocks(const Memory& memory, uint64_t left_right, uint32_t i, uint64_t& r3) {
+#if ANY360_XDK_CRT_SSE2
+  if (kWcsicmpAvx2) return WcsicmpBlocksAvx2(memory, left_right, i, r3);
+#endif
+  return WcsicmpBlocksSse(memory, left_right, i, r3);
+}
+#if ANY360_XDK_CRT_SSE2
+// After the entry's first block (p and q at the strings, limit the bytes both have in their pages and plain spans,
+// at least 16): the next three 16-byte blocks, the 64-byte blocks of SkipEqualElements64 (kWide), WcsicmpRun's to
+// limit; WcsicmpBlocks from the first byte no block covered.
+template <bool kWide>
+[[gnu::always_inline]] inline bool WcsicmpAfterFirst(const Memory& memory, uint64_t left_right, const uint8_t* p,
+                                                     const uint8_t* q, uint32_t limit, uint64_t& r3) {
+  const auto result = [&](uint32_t i) {
+    const uint32_t x = LowerElement(uint32_t(p[i]) << 8 | p[i + 1]);
+    const uint32_t y = LowerElement(uint32_t(q[i]) << 8 | q[i + 1]);
+    r3 = uint64_t(int64_t(x) - int64_t(y));
+    return true;
+  };
+  const auto stops_at = [&](uint32_t at) {
+    const uint32_t stop = WcsicmpStops(Block(p + at), Block(q + at));
+    return stop ? result(at + uint32_t(__builtin_ctz(stop))) : false;
+  };
+  uint32_t at = 16;
+  if (limit >= 64) {
+    if (stops_at(16) || stops_at(32) || stops_at(48)) return true;
+    at = 64;
+    if constexpr (kWide) {
+      if (at + 64 <= limit) at = SkipEqualElements64(p, q, at, limit);
+    }
+  }
+  if (WcsicmpRun(p, q, at, limit)) return result(at);
+  return WcsicmpBlocks(memory, left_right, at, r3);
+}
+[[gnu::noinline, gnu::target("avx2")]] inline bool WcsicmpAfterFirstAvx2(const Memory& memory, uint64_t left_right,
+                                                                         const uint8_t* p, const uint8_t* q,
+                                                                         uint32_t limit, uint64_t& r3) {
+  return WcsicmpAfterFirst<true>(memory, left_right, p, q, limit, r3);
+}
+[[gnu::noinline]] inline bool WcsicmpAfterFirstSse(const Memory& memory, uint64_t left_right, const uint8_t* p,
+                                                   const uint8_t* q, uint32_t limit, uint64_t& r3) {
+  return WcsicmpAfterFirst<false>(memory, left_right, p, q, limit, r3);
+}
+#endif
 }  // namespace detail
+// The first element alone, the first 16-byte block inline, the rest by WcsicmpAfterFirst (strings in plain memory
+// with their first 16 bytes in their pages) or WcsicmpBlocks.
 inline bool CrtWcsicmp(const Memory& memory, uint32_t left, uint32_t right, uint64_t& r3) {
   if (!left || !right) return false;
   const uint64_t left_right = uint64_t(left) << 32 | right;
 #if ANY360_XDK_CRT_SSE2
-  if (PlainSpan(left) < 16 || PlainSpan(right) < 16) return detail::WcsicmpBlocks(memory, left_right, 0, r3);
+  const uint32_t left_span = PlainSpan(left), right_span = PlainSpan(right);
+  const uint32_t span = left_span < right_span ? left_span : right_span;
+  if (span < 16) return detail::WcsicmpBlocks(memory, left_right, 0, r3);
   const uint8_t* p = memory.Host(left);
   const uint8_t* q = memory.Host(right);
   const uint32_t x0 = detail::LowerElement(uint32_t(p[0]) << 8 | p[1]);
@@ -850,14 +963,19 @@ inline bool CrtWcsicmp(const Memory& memory, uint32_t left, uint32_t right, uint
     r3 = uint64_t(int64_t(x0) - int64_t(y0));
     return true;
   }
-  if (detail::PageRoom(p) < 16 || detail::PageRoom(q) < 16) return detail::WcsicmpBlocks(memory, left_right, 2, r3);
-  const uint32_t stop = detail::WcsicmpStops(detail::Block(p), detail::Block(q));
-  if (!stop) return detail::WcsicmpBlocks(memory, left_right, 16, r3);
-  const uint32_t i = uint32_t(__builtin_ctz(stop));
-  const uint32_t x = detail::LowerElement(uint32_t(p[i]) << 8 | p[i + 1]);
-  const uint32_t y = detail::LowerElement(uint32_t(q[i]) << 8 | q[i + 1]);
-  r3 = uint64_t(int64_t(x) - int64_t(y));
-  return true;
+  const uint32_t room_p = detail::PageRoom(p), room_q = detail::PageRoom(q);
+  const uint32_t room = room_p < room_q ? room_p : room_q;
+  if (room < 16) return detail::WcsicmpBlocks(memory, left_right, 2, r3);
+  if (const uint32_t stop = detail::WcsicmpStops(detail::Block(p), detail::Block(q))) {
+    const uint32_t i = uint32_t(__builtin_ctz(stop));
+    const uint32_t x = detail::LowerElement(uint32_t(p[i]) << 8 | p[i + 1]);
+    const uint32_t y = detail::LowerElement(uint32_t(q[i]) << 8 | q[i + 1]);
+    r3 = uint64_t(int64_t(x) - int64_t(y));
+    return true;
+  }
+  const uint32_t limit = room < span ? room : span;
+  if (detail::kWcsicmpAvx2) return detail::WcsicmpAfterFirstAvx2(memory, left_right, p, q, limit, r3);
+  return detail::WcsicmpAfterFirstSse(memory, left_right, p, q, limit, r3);
 #else
   return detail::WcsicmpBlocks(memory, left_right, 0, r3);
 #endif

@@ -577,10 +577,7 @@ inline void SaveGprLr(PPCContext& ctx, uint32_t first) {
   const uint32_t r1 = ctx.r1.u32;
   const uint64_t gpr[10] = {ctx.r22.u64, ctx.r23.u64, ctx.r24.u64, ctx.r25.u64, ctx.r26.u64,
                             ctx.r27.u64, ctx.r28.u64, ctx.r29.u64, ctx.r30.u64, ctx.r31.u64};
-  for (uint32_t n = first; n < 32; ++n) {
-    any360::xdk::detail::Store64(g_memory.Host(r1 - 8 * (33 - n)), any360::xdk::detail::ByteSwap64(gpr[n - 22]));
-  }
-  any360::xdk::detail::GuestStore32(g_memory, r1 - 8, uint32_t(ctx.lr));
+  any360::xdk::detail::StoreGprSave(g_memory, r1, gpr, first, uint32_t(ctx.lr));
   ctx.r12.u64 = uint32_t(ctx.lr);
 }
 inline void SaveGprLr22(PPCContext& ctx) { SaveGprLr(ctx, 22); }

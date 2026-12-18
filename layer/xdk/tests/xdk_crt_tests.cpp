@@ -974,9 +974,19 @@ void Parsers() {
   const auto put32 = [&](uint32_t at, uint32_t v) {
     for (int i = 0; i < 4; ++i) p.native[at + i] = p.model[at + i] = uint8_t(v >> (24 - 8 * i));
   };
+  uint32_t table_at = kTable;
   const auto put_table = [&](const std::vector<uint8_t>& t) {
-    std::memcpy(&p.native[kTable], t.data(), 512);
-    std::memcpy(&p.model[kTable], t.data(), 512);
+    std::memcpy(&p.native[table_at], t.data(), 512);
+    std::memcpy(&p.model[table_at], t.data(), 512);
+  };
+  // The table moved to `to` (its bytes copied, its old place filled with other classes), the locale's info pointing
+  // there.
+  const auto move_table = [&](uint32_t to) {
+    std::memmove(&p.native[to], &p.native[table_at], 512);
+    std::memmove(&p.model[to], &p.model[table_at], 512);
+    for (uint32_t i = 0; i < 512; ++i) p.native[table_at + i] = p.model[table_at + i] = uint8_t(p.native[to + i] ^ 0x0C);
+    table_at = to;
+    put32(kInfo + 200, to);
   };
   put32(kPointer, kInfo);
   put32(kInfo + 172, 1);
@@ -1068,6 +1078,7 @@ void Parsers() {
     } else if (round % 50000 == 0) {
       put_table(c_locale);
     }
+    if (round % 997 == 500) move_table(table_at == kTable ? kTable + 0x800 : kTable);
     std::string text;
     const uint32_t length = rng() % 24;
     for (uint32_t i = 0; i < length; ++i) text += alphabet[rng() % (sizeof(alphabet) - 1)];
@@ -1086,6 +1097,7 @@ void Parsers() {
     aliased = aliased || stack != kStack;
     run(rng() % 50 ? at : 0, end, base, flags, stack, aliased);
   }
+  move_table(kTable);
   put_table(c_locale);
   // A locale of multibyte characters, a locale pointer, a table, a string, an end pointer that is not plain memory.
   write_string(kString, "123");
@@ -1104,7 +1116,29 @@ void Parsers() {
   CHECK(p.SameEverywhere());
 }
 
+// The register save's frame: for each first register, r`first`-r31 as big-endian doublewords from
+// r1 - 8 * (33 - first) and lr as a big-endian word at r1 - 8, nothing else written.
+void GprSave() {
+  std::mt19937_64 rng(151);
+  for (uint32_t first = 22; first < 32; ++first) {
+    for (uint32_t round = 0; round < 64; ++round) {
+      Pair p(uint32_t(152 + round));
+      uint64_t gpr[10];
+      for (uint64_t& g : gpr) g = rng();
+      const uint32_t lr = uint32_t(rng());
+      const uint32_t r1 = 0x20000 + 8 * uint32_t(rng() % 512) + (round & 7);
+      xdk::detail::StoreGprSave(p.a, r1, gpr, first, lr);
+      for (uint32_t n = first; n < 32; ++n) {
+        for (uint32_t i = 0; i < 8; ++i) p.model[r1 - 8 * (33 - n) + i] = uint8_t(gpr[n - 22] >> (56 - 8 * i));
+      }
+      for (uint32_t i = 0; i < 4; ++i) p.model[r1 - 8 + i] = uint8_t(lr >> (24 - 8 * i));
+      CHECK(p.SameEverywhere());
+    }
+  }
+}
+
 int main() {
+  GprSave();
   Predicates();
   UnnamedFirst();
   Parsers();

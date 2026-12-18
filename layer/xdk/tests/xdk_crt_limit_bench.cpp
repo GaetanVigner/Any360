@@ -4,8 +4,9 @@
 // call) and the bandwidth floor (hand-written AVX2 or rep movs/stos kernels moving the same bytes on host pointers,
 // with no guest address checks; the faster of the two). Bound = the larger of the two floors. Speedup = reference /
 // native; reachable = reference / bound: below 100x, no native can reach 100x on that call. A line with a work kernel
-// (the strtol core's) also times the least its call must do, stores and reads with no check, on the same calls
-// ("work floor", a bound of its own for the line's LIMITS.md row).
+// (the strtol core's, _wcsicmp's) also times the least its call must do with nothing checked, on the same calls: the
+// frame its handler writes, then the body's reads and arithmetic ("work floor", a bound of its own for the line's
+// LIMITS.md row).
 // Before timing, each size's first calls run on both sides from the same memory and are compared: r3 (or f1) and
 // every byte of the destination, the stack below r1 and the caller's home words. A difference fails the run.
 // Run: xdk_crt_limit_bench <image.bin of the title> [repeats] [check | math | host | <part of a line's name>]
@@ -326,19 +327,23 @@ Ctx& Fresh() {
 constexpr uint32_t kLocalePointer = 0x82BA44C8;
 const xdk::CrtCtypeBuild kIsdigit{0x82BA43E8, 4};
 // What the strtol core leaves below r1 before it reads anything: __savegprlr_23 (r23-r31, lr through r12) and its
-// 160-byte frame's back chain.
-void CoreFrame(int save_first = 23) {
-  Ctx& x = Fresh();
-  x.r12.u64 = uint32_t(x.lr);
-  any360::xdk::ppc_model::SaveGprLr(x, g_memory, save_first);
-  any360::xdk::ppc_model::Store32(g_memory, kStack - 160, kStack);
+// 160-byte frame's back chain, stored by the handler's code (any360/host/xdk_natives.h: SaveGprLr), `save_first` a
+// value the compiler cannot fold, as the handler's build gives it.
+void CoreFrame(uint32_t save_first = 23) {
+  const Ctx& x = Fresh();
+  const uint64_t gpr[10] = {x.r22.u64, x.r23.u64, x.r24.u64, x.r25.u64, x.r26.u64,
+                            x.r27.u64, x.r28.u64, x.r29.u64, x.r30.u64, x.r31.u64};
+  asm volatile("" : "+r"(save_first));
+  xdk::detail::StoreGprSave(g_memory, kStack, gpr, save_first, uint32_t(x.lr));
+  const uint32_t chain = __builtin_bswap32(kStack);
+  std::memcpy(H(kStack - 160), &chain, 4);
 }
-// The least a strtol core call does whatever its code: the registers it keeps, lr and its back chain stored below
-// r1 (big-endian, as the core leaves them), the locale's info, byte width and table words read in turn, and for the
-// fewest characters any of the line's strings takes (its digits and the byte that ends them) the byte and its class
-// word, summed into the value. No check, no branch on the characters: what a native cannot go under.
-template <uint32_t kSaveFirst>
-uint64_t ParseWork(const Call& c, uint32_t characters) {
+// The least a strtol core call does whatever its code, with nothing checked: the registers it keeps, lr and its back
+// chain stored below r1 (big-endian, as the core leaves them), the locale's info, byte width and table words read in
+// turn, then the string: spaces and a sign by the table's classes, base 0's and base 16's prefix, each digit's value
+// from its class with the multiply and add checked for overflow, the end pointer stored when there is one.
+template <uint32_t kSaveFirst, typename Value>
+uint64_t ParseWork(const Call& c, uint32_t base, uint32_t end_pointer) {
   uint8_t* frame = H(kStack);
   const Ctx& x = Fresh();
   const uint64_t gpr[10] = {x.r22.u64, x.r23.u64, x.r24.u64, x.r25.u64, x.r26.u64,
@@ -358,10 +363,29 @@ uint64_t ParseWork(const Call& c, uint32_t characters) {
   const uint32_t info = word(kLocalePointer);
   const uint32_t width = word(info + 172);
   const uint8_t* table = H(word(info + 200));
+  const auto cls = [table](uint32_t ch) { return uint32_t(table[2 * ch]) << 8 | table[2 * ch + 1]; };
   const uint8_t* s = H(c.source);
-  uint64_t value = width;
-  for (uint32_t i = 0; i < characters; ++i) value = value * 10 + (table[2 * s[i]] << 8 | table[2 * s[i] + 1]) + s[i];
-  return value;
+  const uint8_t* p = s;
+  while (cls(*p) & 8) ++p;
+  const bool minus = *p == '-';
+  if (*p == '-' || *p == '+') ++p;
+  if (base == 0) base = *p != '0' ? 10 : (p[1] | 32) == 'x' ? 16 : 8;
+  if (base == 16 && *p == '0' && (p[1] | 32) == 'x') p += 2;
+  const uint8_t* digits = p;
+  Value value = 0;
+  bool overflow = false;
+  for (;; ++p) {
+    const uint32_t k = cls(*p);
+    const uint32_t d = k & 4 ? *p - uint32_t('0') : k & 0x103 ? (*p | 32u) - uint32_t('a') + 10 : 99;
+    if (d >= base) break;
+    overflow |= __builtin_mul_overflow(value, Value(base), &value);
+    overflow |= __builtin_add_overflow(value, Value(d), &value);
+  }
+  if (end_pointer) {
+    const uint32_t end = __builtin_bswap32(p == digits ? c.source : c.source + uint32_t(p - s));
+    std::memcpy(H(end_pointer), &end, 4);
+  }
+  return (overflow ? ~0ull : minus ? 0 - uint64_t(value) : uint64_t(value)) + width;
 }
 // What memcpy_s, memmove_s and _wcsicmp leave below r1 besides their callee's writes, as their handlers write it
 // (any360/host/xdk_natives.h): memcpy_s __savegprlr_29 and its 112-byte frame; memmove_s lr, r31 and its 96-byte
@@ -379,8 +403,27 @@ void MemmoveSFrame() {
 }
 void WcsicmpFrame() {
   Ctx& x = Fresh();
-  any360::xdk::ppc_model::Store32(g_memory, kStack - 8, uint32_t(x.lr));
-  any360::xdk::ppc_model::Store32(g_memory, kStack - 96, kStack);
+  const uint32_t lr = __builtin_bswap32(uint32_t(x.lr)), chain = __builtin_bswap32(kStack);
+  std::memcpy(H(kStack - 8), &lr, 4);
+  std::memcpy(H(kStack - 96), &chain, 4);
+}
+// _wcsicmp's work with nothing checked: the frame, then both strings (from 32 elements on an AVX2 host first by
+// 64-byte blocks of equal nonzero elements) 16 bytes a step, each block's elements compared raw and lowered, the
+// result from the first element that ends the work.
+uint64_t WcsicmpWork(const Call& c) {
+  WcsicmpFrame();
+  const uint8_t* a = H(c.dest);
+  const uint8_t* b = H(c.source);
+  uint32_t from = 0;
+  if (c.size >= 32 && xdk::HostHasAvx2()) from = xdk::detail::SkipEqualElements64(a, b, 0, 1u << 30);
+  for (uint32_t at = from;; at += 16) {
+    if (const uint32_t stop = xdk::detail::WcsicmpStops(xdk::detail::Block(a + at), xdk::detail::Block(b + at))) {
+      const uint32_t i = at + uint32_t(__builtin_ctz(stop));
+      const uint32_t x = xdk::detail::LowerElement(uint32_t(a[i]) << 8 | a[i + 1]);
+      const uint32_t y = xdk::detail::LowerElement(uint32_t(b[i]) << 8 | b[i + 1]);
+      return uint64_t(int64_t(x) - int64_t(y));
+    }
+  }
 }
 const std::vector<uint32_t> kDigits = {1, 2, 4, 6, 9};
 // Numbers of `digits` digits, each call its own string (spaces and a sign in front of some), the end pointer's
@@ -427,6 +470,8 @@ void PutEdge(const Call& c) {
 }
 const std::vector<uint32_t> kBytes = {1, 4, 8, 16, 32, 64, 128, 256, 1024, 4096, 16384, 65536, 262144, 1048576};
 const std::vector<uint32_t> kLengths = {0, 1, 4, 7, 8, 15, 16, 31, 33, 64, 128, 256, 512, 1024, 2048};
+
+
 
 std::vector<Case> Cases() {
   std::vector<Case> cases;
@@ -553,6 +598,7 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtWcsicmp(g_memory, c.dest, c.source, r3); });
                    },
                    [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr, 0, false, 128});
+  cases.back().work = WcsicmpWork;
   cases.push_back({"_stricmp", kLengths, "bytes", string_calls(1), two_strings(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -746,7 +792,7 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtStrtol(g_memory, kLocalePointer, c.source, 0, 10, 0, kStack, r3); });
                    },
                    nullptr, nullptr, 16});
-  cases.back().work = [](const Call& c) { return ParseWork<23>(c, c.size - 8 + 1 + 0); };
+  cases.back().work = [](const Call& c) { return ParseWork<23, uint32_t>(c, 10, 0); };
   cases.back().frame_span = 192;
   cases.push_back({"_atoi64", kDigits, "digits", number_calls, decimal_string,
                    [](const Call& c) {
@@ -759,7 +805,7 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtStrtoi64(g_memory, kLocalePointer, c.source, 0, 10, 0, kStack, r3); });
                    },
                    nullptr, nullptr, 16});
-  cases.back().work = [](const Call& c) { return ParseWork<24>(c, c.size - 8 + 1 + 0); };
+  cases.back().work = [](const Call& c) { return ParseWork<24, uint64_t>(c, 10, 0); };
   cases.back().frame_span = 192;
   cases.push_back({"strtol (base 16, end pointer)", kDigits, "digits", number_calls, hex_string,
                    [](const Call& c) {
@@ -772,7 +818,7 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtStrtol(g_memory, kLocalePointer, c.source, c.dest, 16, 0, kStack, r3); });
                    },
                    nullptr, nullptr, 16});
-  cases.back().work = [](const Call& c) { return ParseWork<23>(c, c.size - 8 + 1 + 2); };
+  cases.back().work = [](const Call& c) { return ParseWork<23, uint32_t>(c, 16, c.dest); };
   cases.back().frame_span = 192;
   // The edge cases against the title's code: prefixes with nothing after them, digits at and past the base, the
   // ends of the ranges, every base the core takes, the end pointer (timed too, as one mix).
@@ -790,6 +836,7 @@ std::vector<Case> Cases() {
                    },
                    nullptr, nullptr, 16});
   cases.back().frame_span = 192;
+  cases.back().work = [](const Call& c) { return ParseWork<23, uint32_t>(c, EdgeBase(c), c.dest); };
   scalar("isdigit", [](const Call& c) {
            Ctx& x = Fresh();
            x.r3.u64 = c.source & 0xFF;

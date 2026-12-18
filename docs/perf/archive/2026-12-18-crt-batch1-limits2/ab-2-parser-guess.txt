@@ -1,0 +1,68 @@
+﻿xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 5 runs
+TMP scan exact v guess (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       7.39 ->     11.08 (   0.67x) |    1.90 |      0.00 |      1.90 |    17% |     3.89x
+         2 |       8.15 ->     12.52 (   0.65x) |    2.28 |      0.00 |      2.28 |    18% |     3.58x
+         4 |       9.41 ->     15.55 (   0.61x) |    1.50 |      0.00 |      1.50 |    10% |     6.27x
+         6 |      13.95 ->     23.65 (   0.59x) |    1.64 |      0.00 |      1.64 |     7% |     8.48x
+         9 |      20.04 ->     36.15 (   0.55x) |    1.93 |      0.00 |      1.93 |     5% |    10.38x
+TMP scan guess v guess-flat (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      14.18 ->     23.82 (   0.60x) |    1.43 |      0.00 |      1.43 |     6% |     9.92x
+         2 |      13.16 ->     22.78 (   0.58x) |    1.41 |      0.00 |      1.41 |     6% |     9.31x
+         4 |      15.78 ->     25.19 (   0.63x) |    1.39 |      0.00 |      1.39 |     6% |    11.32x
+         6 |      17.87 ->     27.70 (   0.65x) |    1.40 |      0.00 |      1.40 |     5% |    12.72x
+         9 |      22.52 ->     39.92 (   0.56x) |    1.51 |      0.00 |      1.51 |     4% |    14.94x
+compared: 0 different
+atoi (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      39.89 ->     19.79 (   2.02x) |    1.45 |      0.00 |      1.45 |     7% |    27.52x
+    work floor 1: 7.94 ns, native / work floor 40%, reference / work floor 5.02x
+         2 |      45.32 ->     24.94 (   1.82x) |    1.53 |      0.00 |      1.53 |     6% |    29.68x
+    work floor 2: 6.03 ns, native / work floor 24%, reference / work floor 7.51x
+         4 |      47.25 ->     21.04 (   2.25x) |    1.69 |      0.00 |      1.69 |     8% |    28.01x
+    work floor 4: 8.57 ns, native / work floor 41%, reference / work floor 5.51x
+         6 |      60.52 ->     30.59 (   1.98x) |    2.05 |      0.00 |      2.05 |     7% |    29.52x
+    work floor 6: 9.86 ns, native / work floor 32%, reference / work floor 6.14x
+         9 |      52.65 ->     26.28 (   2.00x) |    1.43 |      0.00 |      1.43 |     5% |    36.69x
+    work floor 9: 9.17 ns, native / work floor 35%, reference / work floor 5.74x
+_atoi64 (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      28.81 ->     15.39 (   1.87x) |    1.39 |      0.00 |      1.39 |     9% |    20.69x
+    work floor 1: 4.74 ns, native / work floor 31%, reference / work floor 6.07x
+         2 |      32.81 ->     16.75 (   1.96x) |    2.16 |      0.00 |      2.16 |    13% |    15.16x
+    work floor 2: 7.41 ns, native / work floor 44%, reference / work floor 4.43x
+         4 |      39.32 ->     19.97 (   1.97x) |    2.11 |      0.00 |      2.11 |    11% |    18.64x
+    work floor 4: 11.32 ns, native / work floor 57%, reference / work floor 3.48x
+         6 |      60.39 ->     33.79 (   1.79x) |    2.06 |      0.00 |      2.06 |     6% |    29.25x
+    work floor 6: 11.42 ns, native / work floor 34%, reference / work floor 5.29x
+         9 |      76.54 ->     43.89 (   1.74x) |    1.82 |      0.00 |      1.82 |     4% |    42.06x
+    work floor 9: 13.41 ns, native / work floor 31%, reference / work floor 5.71x
+compared: 0 different
+strtol (base 16, end pointer) (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      50.89 ->     25.44 (   2.00x) |    1.49 |      0.00 |      1.49 |     6% |    34.21x
+    work floor 1: 7.33 ns, native / work floor 29%, reference / work floor 6.95x
+         2 |      37.45 ->     20.07 (   1.87x) |    1.74 |      0.00 |      1.74 |     9% |    21.53x
+    work floor 2: 7.77 ns, native / work floor 39%, reference / work floor 4.82x
+         4 |      56.90 ->     28.47 (   2.00x) |    1.95 |      0.00 |      1.95 |     7% |    29.23x
+    work floor 4: 11.18 ns, native / work floor 39%, reference / work floor 5.09x
+         6 |      66.33 ->     36.20 (   1.83x) |    2.08 |      0.00 |      2.08 |     6% |    31.83x
+    work floor 6: 10.25 ns, native / work floor 28%, reference / work floor 6.47x
+         9 |      91.94 ->     37.79 (   2.43x) |    1.42 |      0.00 |      1.42 |     4% |    64.78x
+    work floor 9: 10.34 ns, native / work floor 27%, reference / work floor 8.90x
+strtol (edge strings, bases 0-36) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      58.55 ->     36.62 (   1.60x) |    1.64 |      0.00 |      1.64 |     4% |    35.70x
+compared: 0 different
+_wcsicmp (elements), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |      13.08 ->      8.97 (   1.46x) |    1.94 |      3.91 |      3.91 |    44% |     3.34x
+         1 |      11.47 ->      7.52 (   1.53x) |    2.03 |      3.73 |      3.73 |    50% |     3.08x
+         4 |      42.77 ->     10.88 (   3.93x) |    1.46 |      4.95 |      4.95 |    45% |     8.65x
+         7 |      49.91 ->      8.52 (   5.86x) |    2.12 |      5.51 |      5.51 |    65% |     9.05x
+         8 |      75.76 ->      8.17 (   9.28x) |    2.08 |      3.83 |      3.83 |    47% |    19.80x
+        15 |     118.19 ->      8.44 (  14.00x) |    1.42 |      4.64 |      4.64 |    55% |    25.49x
+        16 |     117.11 ->      9.09 (  12.89x) |    1.40 |      4.14 |      4.14 |    46% |    28.30x
+        31 |     144.40 ->      9.48 (  15.24x) |    1.39 |      4.40 |      4.40 |    46% |    32.79x
+        33 |     153.74 ->     16.70 (   9.21x) |    1.41 |      4.01 |      4.01 |    24% |    38.38x
+        64 |     298.30 ->     17.01 (  17.54x) |    1.39 |      4.50 |      4.50 |    26% |    66.25x
+       128 |     580.63 ->     18.87 (  30.77x) |    1.40 |      5.83 |      5.83 |    31% |    99.67x
+       256 |    1139.47 ->     22.83 (  49.91x) |    1.39 |      8.58 |      8.58 |    38% |   132.77x
+       512 |    2294.97 ->     32.50 (  70.62x) |    1.40 |     14.77 |     14.77 |    45% |   155.41x
+      1024 |    5124.97 ->     57.01 (  89.89x) |    1.39 |     26.95 |     26.95 |    47% |   190.19x
+      2048 |    9504.37 ->     91.22 ( 104.19x) |    1.44 |     49.57 |     49.57 |    54% |   191.73x
+compared: 0 different

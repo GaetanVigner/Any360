@@ -1,0 +1,96 @@
+﻿xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+TMP wcs a697 v new (elements), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       5.37 ->      5.55 (   0.97x) |    1.20 |      0.00 |      1.20 |    22% |     4.49x
+         1 |       7.35 ->      6.79 (   1.08x) |    1.32 |      0.00 |      1.32 |    19% |     5.58x
+         4 |      12.40 ->     10.51 (   1.18x) |    1.76 |      0.00 |      1.76 |    17% |     7.03x
+         7 |       7.65 ->      6.74 (   1.13x) |    1.42 |      0.00 |      1.42 |    21% |     5.37x
+         8 |      14.50 ->      8.72 (   1.66x) |    1.22 |      0.00 |      1.22 |    14% |    11.90x
+        15 |      15.03 ->      9.22 (   1.63x) |    1.44 |      0.00 |      1.44 |    16% |    10.47x
+        16 |      20.56 ->     12.93 (   1.59x) |    1.22 |      0.00 |      1.22 |     9% |    16.86x
+        31 |      15.60 ->      9.44 (   1.65x) |    1.22 |      0.00 |      1.22 |    13% |    12.74x
+        33 |      18.42 ->     13.03 (   1.41x) |    1.68 |      0.00 |      1.68 |    13% |    10.99x
+        64 |      17.94 ->     13.04 (   1.38x) |    1.22 |      0.00 |      1.22 |     9% |    14.75x
+       128 |      20.00 ->     14.99 (   1.33x) |    1.21 |      0.00 |      1.21 |     8% |    16.51x
+       256 |      24.26 ->     19.18 (   1.27x) |    1.98 |      0.00 |      1.98 |    10% |    12.26x
+       512 |      41.91 ->     31.44 (   1.33x) |    1.24 |      0.00 |      1.24 |     4% |    33.77x
+      1024 |      50.37 ->     43.39 (   1.16x) |    1.24 |      0.00 |      1.24 |     3% |    40.69x
+      2048 |      86.66 ->     74.90 (   1.16x) |    1.31 |      0.00 |      1.31 |     2% |    66.24x
+TMP atoi nocache v cache (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      16.13 ->     17.42 (   0.93x) |    2.05 |      0.00 |      2.05 |    12% |     7.87x
+         2 |      17.22 ->     17.02 (   1.01x) |    1.21 |      0.00 |      1.21 |     7% |    14.22x
+         4 |      18.02 ->     18.97 (   0.95x) |    1.91 |      0.00 |      1.91 |    10% |     9.43x
+         6 |      33.60 ->     33.07 (   1.02x) |    2.03 |      0.00 |      2.03 |     6% |    16.55x
+         9 |      26.82 ->     27.09 (   0.99x) |    2.06 |      0.00 |      2.06 |     8% |    13.04x
+TMP frame const v runtime (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.19 ->      6.92 (   0.32x) |    1.21 |      0.00 |      1.21 |    18% |     1.80x
+         2 |       2.30 ->      7.31 (   0.32x) |    2.03 |      0.00 |      2.03 |    28% |     1.13x
+         4 |       2.24 ->      6.87 (   0.33x) |    1.97 |      0.00 |      1.97 |    29% |     1.14x
+         6 |       3.69 ->     11.54 (   0.32x) |    1.79 |      0.00 |      1.79 |    15% |     2.06x
+         9 |       4.42 ->     13.39 (   0.33x) |    1.22 |      0.00 |      1.22 |     9% |     3.64x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 652151136 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+_wcsicmp (elements), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |      11.77 ->      8.48 (   1.39x) |    1.24 |      3.78 |      3.78 |    45% |     3.11x
+    work floor 0: 6.87 ns, native / work floor 81%, reference / work floor 1.71x
+         1 |      14.66 ->      6.82 (   2.15x) |    2.05 |      3.67 |      3.67 |    54% |     3.99x
+    work floor 1: 9.43 ns, native / work floor 138%, reference / work floor 1.55x
+         4 |      24.37 ->      6.46 (   3.77x) |    1.21 |      4.50 |      4.50 |    70% |     5.42x
+    work floor 4: 5.21 ns, native / work floor 81%, reference / work floor 4.68x
+         7 |      41.24 ->      6.96 (   5.93x) |    1.29 |      3.62 |      3.62 |    52% |    11.38x
+    work floor 7: 5.37 ns, native / work floor 77%, reference / work floor 7.68x
+         8 |      60.95 ->      8.89 (   6.85x) |    1.58 |      3.70 |      3.70 |    42% |    16.47x
+    work floor 8: 7.27 ns, native / work floor 82%, reference / work floor 8.38x
+        15 |      79.37 ->      8.57 (   9.26x) |    1.22 |      3.71 |      3.71 |    43% |    21.39x
+    work floor 15: 5.47 ns, native / work floor 64%, reference / work floor 14.51x
+        16 |      78.85 ->      9.27 (   8.51x) |    1.23 |      3.94 |      3.94 |    43% |    20.00x
+    work floor 16: 8.02 ns, native / work floor 86%, reference / work floor 9.84x
+        31 |     168.49 ->      9.15 (  18.41x) |    1.21 |      4.14 |      4.14 |    45% |    40.71x
+    work floor 31: 7.12 ns, native / work floor 78%, reference / work floor 23.68x
+        33 |     163.38 ->     12.38 (  13.20x) |    1.23 |      3.99 |      3.99 |    32% |    40.96x
+    work floor 33: 7.40 ns, native / work floor 60%, reference / work floor 22.07x
+        64 |     363.83 ->     12.84 (  28.33x) |    1.30 |      5.38 |      5.38 |    42% |    67.59x
+    work floor 64: 13.12 ns, native / work floor 102%, reference / work floor 27.73x
+       128 |     758.28 ->     15.10 (  50.23x) |    1.19 |      6.34 |      6.34 |    42% |   119.66x
+    work floor 128: 9.85 ns, native / work floor 65%, reference / work floor 76.96x
+       256 |    1654.52 ->     20.42 (  81.02x) |    2.18 |     12.95 |     12.95 |    63% |   127.78x
+    work floor 256: 22.03 ns, native / work floor 108%, reference / work floor 75.09x
+       512 |    2680.57 ->     27.08 (  99.00x) |    2.01 |     14.50 |     14.50 |    54% |   184.89x
+    work floor 512: 19.75 ns, native / work floor 73%, reference / work floor 135.72x
+      1024 |    6412.33 ->     50.05 ( 128.13x) |    1.20 |     26.61 |     26.61 |    53% |   240.95x
+    work floor 1024: 39.76 ns, native / work floor 79%, reference / work floor 161.29x
+      2048 |    8690.90 ->     85.57 ( 101.57x) |    1.25 |     48.91 |     48.91 |    57% |   177.67x
+    work floor 2048: 71.17 ns, native / work floor 83%, reference / work floor 122.11x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 778278368 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+atoi (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      29.65 ->     16.77 (   1.77x) |    1.19 |      0.00 |      1.19 |     7% |    24.85x
+    work floor 1: 6.69 ns, native / work floor 40%, reference / work floor 4.43x
+         2 |      32.92 ->     16.98 (   1.94x) |    1.20 |      0.00 |      1.20 |     7% |    27.32x
+    work floor 2: 7.55 ns, native / work floor 44%, reference / work floor 4.36x
+         4 |      37.48 ->     18.50 (   2.03x) |    1.20 |      0.00 |      1.20 |     6% |    31.32x
+    work floor 4: 9.37 ns, native / work floor 51%, reference / work floor 4.00x
+         6 |      44.49 ->     19.09 (   2.33x) |    1.21 |      0.00 |      1.21 |     6% |    36.74x
+    work floor 6: 10.88 ns, native / work floor 57%, reference / work floor 4.09x
+         9 |      51.27 ->     21.46 (   2.39x) |    1.20 |      0.00 |      1.20 |     6% |    42.76x
+    work floor 9: 17.20 ns, native / work floor 80%, reference / work floor 2.98x
+_atoi64 (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      28.26 ->     16.92 (   1.67x) |    1.21 |      0.00 |      1.21 |     7% |    23.45x
+    work floor 1: 5.70 ns, native / work floor 34%, reference / work floor 4.96x
+         2 |      31.26 ->     17.19 (   1.82x) |    1.20 |      0.00 |      1.20 |     7% |    26.14x
+    work floor 2: 6.66 ns, native / work floor 39%, reference / work floor 4.69x
+         4 |      36.20 ->     18.43 (   1.96x) |    1.20 |      0.00 |      1.20 |     6% |    30.24x
+    work floor 4: 10.01 ns, native / work floor 54%, reference / work floor 3.62x
+         6 |      40.84 ->     22.87 (   1.79x) |    1.20 |      0.00 |      1.20 |     5% |    34.12x
+    work floor 6: 10.06 ns, native / work floor 44%, reference / work floor 4.06x
+         9 |      51.83 ->     26.05 (   1.99x) |    1.21 |      0.00 |      1.21 |     5% |    42.80x
+    work floor 9: 14.19 ns, native / work floor 54%, reference / work floor 3.65x
+TMP atoi nocache v cache (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      16.84 ->     15.98 (   1.05x) |    1.20 |      0.00 |      1.20 |     8% |    14.03x
+         2 |      17.08 ->     16.90 (   1.01x) |    1.22 |      0.00 |      1.22 |     7% |    13.98x
+         4 |      17.92 ->     17.31 (   1.04x) |    1.22 |      0.00 |      1.22 |     7% |    14.72x
+         6 |      19.02 ->     19.05 (   1.00x) |    1.20 |      0.00 |      1.20 |     6% |    15.86x
+         9 |      21.07 ->     21.15 (   1.00x) |    1.22 |      0.00 |      1.22 |     6% |    17.26x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 584105984 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
