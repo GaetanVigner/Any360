@@ -1004,6 +1004,12 @@ class VulkanRenderer : public gfx::Renderer {
   // colour surface kept the frame before, and the lighting added it to characters (seen through, half transparent).
   bool SyncDepthIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom);
   void TrimResolvesBelow(uint32_t dest_base);
+  // Queues the write-back of every resolve kept on the GPU, not yet in guest memory, whose memory meets
+  // [begin, end): a resolve on the CPU about to write there is newer and must land after it.
+  void WriteBackResolvesUnder(uint32_t begin, uint32_t end);
+  // The end of the guest memory a resolve's rows [0, bottom) reach at its destination format.
+  uint32_t ResolveDestEnd(uint32_t dest_base, uint32_t dest_pitch, uint32_t bottom, bool is_depth,
+                          uint32_t dest_format) const;
   bool CopyDepthWords(Surface& depth, Surface& colour, uint32_t depth_row, uint32_t colour_row, uint32_t rows);
   bool DepthWordPass();
   VkDescriptorSetLayout depth_word_layout_ = VK_NULL_HANDLE;

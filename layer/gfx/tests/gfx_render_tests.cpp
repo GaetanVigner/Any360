@@ -1380,6 +1380,64 @@ int main(int argc, char** argv) {
         }
       }
     }
+    // A resolve on the CPU over one kept on the GPU, not yet written back: guest memory holds the newer one's texels
+    // once a texture reads there (the older one written back first, not after). Forza Motorsport 2 resolves its screen
+    // on the GPU, then next frame its HDR scene on the CPU to the same base: the screen's bytes landed over the
+    // HDR scene's. 384x192 texels: too large to be read back with the GPU resolve.
+    {
+      const uint32_t rect = kVertices + 0x800, resolved = 0xA0000, w = 384, h = 192;
+      const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(h)}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect + 8 * i, Bits(rv[i][0]));
+        SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+      }
+      std::memset(g_memory + resolved, 0xCD, size_t(w) * h * 4);
+      const vk::SurfaceKey key{1536, w, 0, 0};
+      const float zero[4] = {};
+      CHECK(renderer.ClearColor(key, zero));
+      const auto resolve = [&](float grey_or_red, int32_t bias) {
+        scenario("resolve on the CPU over a GPU resolve", nullptr, [&] {
+          s.Reg(0x2000, w);
+          s.Reg(0x2001, 0u << 16 | 1536);
+          s.Put({Type0(0x210F, 6), Bits(w / 2.0f), Bits(w / 2.0f), Bits(-float(h) / 2.0f), Bits(h / 2.0f), Bits(1), Bits(0)});
+          s.Put({Type0(0x200E, 2), 0, h << 16 | w});
+          s.Put({Type0(0x2080, 3), 0, 0, h << 16 | w});
+          s.Vertices(0);
+          const bool red = grey_or_red < 0;
+          const float c = red ? 1.0f : grey_or_red;
+          s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(c), Bits(red ? 0.0f : c), Bits(red ? 0.0f : c), Bits(1.0f)});
+          s.DrawAuto(kTriangleStrip, 4);
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+          // Control (colour 0), base, pitch | height, info: no endian swap, k_8_8_8_8, the bias.
+          s.Put({Type0(0x2318, 4), 0u, resolved, w | h << 16, 6u << 7 | (uint32_t(bias) & 0x3F) << 16});
+          s.Reg(0x2208, 6);
+          s.DrawAuto(8, 3);
+          s.Reg(0x2208, 4);
+          s.Reg(0x2000, kSize);
+        });
+      };
+      const auto stats_before = renderer.stats();
+      resolve(-1, 0);  // red, on the GPU, kept there
+      const bool kept = renderer.stats().resolves_on_gpu == stats_before.resolves_on_gpu + 1 &&
+                        renderer.stats().resolves_read_back == stats_before.resolves_read_back;
+      resolve(0.6f, -1);  // grey, halved: on the CPU
+      // What a texture over the destination does before reading guest memory.
+      renderer.texture_cache()->BeforeMemoryRead()(resolved, resolved + w * h * 4);
+      renderer.WaitIdle();
+      const int32_t expect[4] = {77, 77, 77, 128};  // 153 / 2, alpha 255 / 2
+      uint32_t wrong = 0;
+      for (uint32_t y = 0; y < h; y += 7) {
+        for (uint32_t x = 0; x < w; x += 7) {
+          const uint8_t* texel = g_memory + resolved + vk::TiledOffset2D(int32_t(x), int32_t(y), w, 2);
+          for (uint32_t c = 0; c < 4; ++c) wrong += std::abs(int32_t(texel[c]) - expect[c]) > 1;
+        }
+      }
+      const uint8_t* first = g_memory + resolved;
+      std::printf("gfx_render_tests: resolve on the CPU over a GPU resolve (kept %u): %u %u %u %u, %u wrong\n", kept,
+                  first[0], first[1], first[2], first[3], wrong);
+      CHECK(kept);
+      CHECK(wrong == 0);
+    }
     // The same resolve on the GPU (Fixed16OnGpu) against the CPU path's words, bit for bit: a k_16_16_16_16 target
     // holding each pixel's position (parameter generation: 0.5 to 63.5, the range's top clamped), at 1x and at 2x
     // MSAA (the samples averaged), with exponent biases of -6, 0 and +1; the expected words computed from the
@@ -3427,13 +3485,13 @@ int main(int argc, char** argv) {
   // colour surfaces and the unclipped rectangle's two colour surfaces (25); the depth pre-pass check's shorter
   // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28);
   // the colour-clear-over-depth checks' three colour targets, three depth surfaces and three colour surfaces read over
-  // them (37).
+  // them (37); the 384-wide k_8_8_8_8 target of the resolve on the CPU over a GPU resolve (38).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 37 && stats.texture_uploads == 17 && stats.resolves == 228);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 38 && stats.texture_uploads == 17 && stats.resolves == 230);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

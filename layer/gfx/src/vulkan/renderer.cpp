@@ -5987,6 +5987,11 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     // Its write into guest memory recorded in the batch, done when the batch has run (no wait here).
     QueueWriteBack(dest_base, resolved_[dest_base]);
   } else if (read_back) {
+    // An earlier resolve kept on the GPU over this memory, not yet written back, is older than this one: into guest
+    // memory first (landed by the wait below), else its write-back, when a texture reads there, would put its texels
+    // over this one's. Forza Motorsport 2 resolves its screen on the GPU, then next frame its HDR scene on the CPU to
+    // the same base: the screen's k_8_8_8_8 bytes landed over the HDR scene's (the frame's lower band changed).
+    WriteBackResolvesUnder(dest_base, ResolveDestEnd(dest_base, dest_pitch, uint32_t(y0) + height, is_depth, dest_format));
     // The draws before the resolve must be in the surface, and the submitter thread done with the queue: the copy
     // below is a one-time submit that waits for the queue to be idle, and a queue used from two threads at once is
     // undefined (Call of Duty: Black Ops's first resolve on this path hung the renderer there for good).
@@ -6444,16 +6449,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   }
   // Textures over the destination are hashed again before their next use (the tiled rows the rectangle reaches).
   if (textures_ && writes) {
-    // The destination's texel size: 64-bit formats (k_16_16_16_16 and its float and EXPAND forms, k_32_32 and
-    // k_32_32_FLOAT) and 128-bit ones; with 4 bytes, half of a k_16_16_16_16 resolve stayed stale in a title whose
-    // textures are watched (Call of Duty: Black Ops's HDR bloom).
-    const uint32_t element = is_depth                                                                      ? 4
-                             : dest_format == 26 || dest_format == 29 || dest_format == 32 ||
-                                       dest_format == 34 || dest_format == 37                              ? 8
-                             : dest_format == 35 || dest_format == 38                                      ? 16
-                                                                                                           : 4;
-    const uint64_t rows = (uint64_t(y0) + height + 31) & ~uint64_t(31);
-    const uint32_t end = uint32_t(std::min<uint64_t>(dest_base + rows * ((dest_pitch + 31) & ~31u) * element, mirror_bytes_));
+    const uint32_t end = ResolveDestEnd(dest_base, dest_pitch, uint32_t(y0) + height, is_depth, dest_format);
     if (!on_gpu || read_back) AuditWrite(on_gpu ? "resolve (queued)" : "resolve on the CPU", dest_base, end);
     textures_->MemoryChanged(dest_base, end);
     GuestMemoryWritten(dest_base, end);  // the pages copied into video memory too (vertices a title resolved)
@@ -7741,6 +7737,30 @@ void VulkanRenderer::TrimResolvesBelow(uint32_t dest_base) {
     } else {
       r.height = std::min(r.height, kept - r.y);
     }
+  }
+}
+
+uint32_t VulkanRenderer::ResolveDestEnd(uint32_t dest_base, uint32_t dest_pitch, uint32_t bottom, bool is_depth,
+                                        uint32_t dest_format) const {
+  // The destination's texel size: 64-bit formats (k_16_16_16_16 and its float and EXPAND forms, k_32_32 and
+  // k_32_32_FLOAT) and 128-bit ones; with 4 bytes, half of a k_16_16_16_16 resolve stayed stale in a title whose
+  // textures are watched (Call of Duty: Black Ops's HDR bloom). Whole tiled rows of 32.
+  const uint32_t element = is_depth                                                                      ? 4
+                           : dest_format == 26 || dest_format == 29 || dest_format == 32 ||
+                                     dest_format == 34 || dest_format == 37                              ? 8
+                           : dest_format == 35 || dest_format == 38                                      ? 16
+                                                                                                         : 4;
+  const uint64_t rows = (uint64_t(bottom) + 31) & ~uint64_t(31);
+  return uint32_t(std::min<uint64_t>(dest_base + rows * ((dest_pitch + 31) & ~31u) * element, mirror_bytes_));
+}
+
+void VulkanRenderer::WriteBackResolvesUnder(uint32_t begin, uint32_t end) {
+  for (auto& [base, r] : resolved_) {
+    if (base >= end) break;
+    if (!r.stale || !r.pitch || !r.height) continue;
+    const uint64_t element = ResolveElementBytes(r.image.format);
+    if (uint64_t(base) + uint64_t(r.pitch) * element * ((uint64_t(r.y) + r.height + 31) & ~uint64_t(31)) <= begin) continue;
+    QueueWriteBack(base, r);
   }
 }
 

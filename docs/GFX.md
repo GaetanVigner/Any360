@@ -1199,3 +1199,15 @@ A width over the device's `maxImageDimension2D` is still refused (the reference 
 Tests: gfx_texture_load_tests "1D textures" (every level of linear k_8_8_8_8 1D textures of 1 to 4096 texels, with
 and without a wider pitch, at the reference's addresses); gfx_render_tests "textures (1D)" (tfetch1D of three texels
 of a k_32_32_FLOAT row, on NVIDIA and Radeon).
+
+### A resolve on the CPU over one kept on the GPU (2026-12-18)
+
+A resolve kept on the GPU is written into guest memory only when something reads there (a texture that cannot use
+the image in place, the CPU). A later resolve on the CPU path to the same memory wrote its texels at once, but left the
+older one pending: the next texture read there wrote the older image back over the newer texels. Forza Motorsport 2
+resolves its screen on the GPU (k_8_8_8_8, red/blue swap), then next frame its HDR scene on the CPU to the same base,
+the front buffer it presents from (its blue race picture has another cause, still open). Before a
+resolve on the CPU writes, every resolve kept on the GPU whose memory meets its destination is now queued for guest
+memory (`WriteBackResolvesUnder`), landed by the wait the CPU path already does, so the newer resolve lands last.
+gfx_render_tests resolves 384x192 texels red on the GPU (too large to be read back), then grey with a bias on the CPU
+to the same base, and checks guest memory holds the grey once a texture over it reads there.
