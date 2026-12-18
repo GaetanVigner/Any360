@@ -12,7 +12,9 @@
 #include <windows.h>
 #else
 #include <sys/mman.h>
+#if !(defined(__x86_64__) && defined(__ELF__))
 #include <ucontext.h>
+#endif
 #endif
 
 namespace any360::sys {
@@ -164,6 +166,101 @@ void FreeHost(GuestFiber& fiber) {
   A::host(fiber) = nullptr;
 }
 void SwitchHost(GuestFiber&, GuestFiber& to) { SwitchToFiber(A::host(to)); }
+#elif defined(__x86_64__) && defined(__ELF__)
+}  // namespace
+}  // namespace fibers
+}  // namespace any360::sys
+
+extern "C" void any360_fiber_swap(void** save, void* load);
+extern "C" void any360_fiber_entry();
+
+// any360_fiber_swap: pushes the callee-saved registers, MXCSR and the x87 control word on the current stack, stores
+// the stack pointer at *save, loads `load` as the stack pointer and pops the same frame from it.
+// any360_fiber_entry: a started fiber's first return address; calls r12 with rbx.
+asm(R"(
+  .text
+  .p2align 4
+  .globl any360_fiber_swap
+  .hidden any360_fiber_swap
+  .type any360_fiber_swap, @function
+any360_fiber_swap:
+  pushq %rbp
+  pushq %rbx
+  pushq %r12
+  pushq %r13
+  pushq %r14
+  pushq %r15
+  subq $8, %rsp
+  stmxcsr (%rsp)
+  fnstcw 4(%rsp)
+  movq %rsp, (%rdi)
+  movq %rsi, %rsp
+  ldmxcsr (%rsp)
+  fldcw 4(%rsp)
+  addq $8, %rsp
+  popq %r15
+  popq %r14
+  popq %r13
+  popq %r12
+  popq %rbx
+  popq %rbp
+  ret
+  .size any360_fiber_swap, .-any360_fiber_swap
+
+  .p2align 4
+  .globl any360_fiber_entry
+  .hidden any360_fiber_entry
+  .type any360_fiber_entry, @function
+any360_fiber_entry:
+  movq %rbx, %rdi
+  callq *%r12
+  ud2
+  .size any360_fiber_entry, .-any360_fiber_entry
+)");
+
+namespace any360::sys {
+namespace fibers {
+namespace {
+
+void HostEntry(GuestFiber* self) { Trampoline(self); }
+
+// A started fiber's first frame, as any360_fiber_swap pops it: MXCSR and the x87 control word, r15-r12, rbx, rbp,
+// then the return address; any360_fiber_entry starts with the stack 16-byte aligned.
+bool StartHost(GuestFiber& fiber) {
+  const size_t size = g_host_stack.load();
+  void* stack = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+  if (stack == MAP_FAILED) return false;
+  auto* frame = reinterpret_cast<uint64_t*>(static_cast<uint8_t*>(stack) + size - 80);
+  uint32_t mxcsr;
+  uint16_t control;
+  __asm__ volatile("stmxcsr %0" : "=m"(mxcsr));
+  __asm__ volatile("fnstcw %0" : "=m"(control));
+  frame[0] = uint64_t(mxcsr) | (uint64_t(control) << 32);
+  frame[1] = frame[2] = frame[3] = 0;
+  frame[4] = reinterpret_cast<uint64_t>(&HostEntry);
+  frame[5] = reinterpret_cast<uint64_t>(&fiber);
+  frame[6] = 0;
+  frame[7] = reinterpret_cast<uint64_t>(&any360_fiber_entry);
+  frame[8] = frame[9] = 0;
+  A::host(fiber) = frame;
+  A::stack(fiber) = stack;
+  A::stack_size(fiber) = size;
+  return true;
+}
+bool ConvertHost(GuestFiber& fiber) {
+  A::host(fiber) = nullptr;
+  A::converted(fiber) = true;
+  return true;
+}
+void FreeHost(GuestFiber& fiber) {
+  A::host(fiber) = nullptr;
+  if (A::stack(fiber)) munmap(A::stack(fiber), A::stack_size(fiber));
+  A::stack(fiber) = nullptr;
+}
+void SwitchHost(GuestFiber& from, GuestFiber& to) {
+  if (&from == &to) return;
+  any360_fiber_swap(&A::host(from), A::host(to));
+}
 #else
 void HostEntry(unsigned int high, unsigned int low) {
   Trampoline(reinterpret_cast<GuestFiber*>((uintptr_t(high) << 32) | uintptr_t(low)));

@@ -358,12 +358,12 @@ uint64_t PrivateBytes() {
   K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pmc), sizeof(pmc));
   return pmc.PrivateUsage;
 }
+#endif
 
 // The floor: two host fibers switching back and forth; each switch copies `bytes` of registers out and `bytes` in.
 struct FloorState {
   void* main = nullptr;
   void* other = nullptr;
-  size_t bytes = 0;
   alignas(64) PPCContext live{};
   alignas(64) PPCContext saved[2]{};
   int mode = 0;  // 0 nothing, 1 the whole register file, 2 the non-volatile set (PPCContext::SaveNonVolatiles)
@@ -377,6 +377,7 @@ void FloorLoad(int side) {
   if (g_floor.mode == 1) std::memcpy(&g_floor.live, &g_floor.saved[side], sizeof(PPCContext));
   if (g_floor.mode == 2) g_floor.live.RestoreNonVolatiles(reinterpret_cast<const uint8_t*>(&g_floor.saved[side]));
 }
+#ifdef _WIN32
 void WINAPI FloorEntry(void*) {
   for (;;) {
     FloorSave(1);
@@ -384,17 +385,43 @@ void WINAPI FloorEntry(void*) {
     FloorLoad(1);
   }
 }
+void FloorStart() {
+  g_floor.main = GetCurrentFiber();
+  g_floor.other = CreateFiberEx(64 * 1024, 1u << 20, FIBER_FLAG_FLOAT_SWITCH, &FloorEntry, nullptr);
+}
+void FloorSwitch() { SwitchToFiber(g_floor.other); }
+void FloorEnd() { DeleteFiber(g_floor.other); }
+#else
+// Off Windows the bare switch is any360::sys's own (fibers::Switch between two host fibers).
+using any360::sys::GuestFiber;
+constexpr uint32_t kFloorFiber = 0x3800;
+void FloorEntry(GuestFiber& self) {
+  for (;;) {
+    FloorSave(1);
+    any360::sys::fibers::Switch(G(), self, *static_cast<GuestFiber*>(g_floor.main), kXapiFiber);
+    FloorLoad(1);
+  }
+}
+void FloorStart() {
+  g_floor.main = &any360::sys::fibers::Current(kMainFiber);
+  g_floor.other = &any360::sys::fibers::Start(kFloorFiber, &FloorEntry, nullptr, nullptr, nullptr);
+}
+void FloorSwitch() {
+  any360::sys::fibers::Switch(G(), *static_cast<GuestFiber*>(g_floor.main), *static_cast<GuestFiber*>(g_floor.other),
+                              kXapiFiber);
+}
+void FloorEnd() { CHECK(any360::sys::fibers::Delete(G(), kFloorFiber, kXapiFiber)); }
+#endif
 double FloorNs(int mode, int trips) {
   g_floor.mode = mode;
   const auto t0 = std::chrono::steady_clock::now();
   for (int i = 0; i < trips; ++i) {
     FloorSave(0);
-    SwitchToFiber(g_floor.other);
+    FloorSwitch();
     FloorLoad(0);
   }
   return std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - t0).count() / (2.0 * trips);
 }
-#endif
 
 void Bench(PPCContext& ctx, bool long_run) {
   const int trips = long_run ? 2000000 : 200000;
@@ -403,17 +430,14 @@ void Bench(PPCContext& ctx, bool long_run) {
   std::printf("\nbenchmark: %d round trips (2 switches each), best of %d\n", trips, repeats);
   std::printf("sizeof(PPCContext) %zu B, non-volatile set %zu B (r14-r31, f14-f31, v14-v31, v64-v127, cr2-cr4, fpscr)\n",
               sizeof(PPCContext), PPCContext::kNonVolatileSaveSize);
-#ifdef _WIN32
-  g_floor.main = GetCurrentFiber();
-  g_floor.other = CreateFiberEx(64 * 1024, 1u << 20, FIBER_FLAG_FLOAT_SWITCH, &FloorEntry, nullptr);
+  FloorStart();
   double floor[3] = {1e9, 1e9, 1e9};
   for (int r = 0; r < repeats; ++r)
     for (int mode = 0; mode < 3; ++mode) floor[mode] = std::min(floor[mode], FloorNs(mode, trips));
-  DeleteFiber(g_floor.other);
+  FloorEnd();
   std::printf("floor, bare host fiber switch:                          %7.1f ns a switch\n", floor[0]);
   std::printf("floor, + the whole register file copied out and in:     %7.1f ns a switch\n", floor[1]);
   std::printf("floor, + the non-volatile set copied out and in:        %7.1f ns a switch\n", floor[2]);
-#endif
   CreateFiberCoroutine(kCoFiber, kStartB, 7, 0);
   Resume(ctx);
   double ours = 1e9;
@@ -429,10 +453,8 @@ void Bench(PPCContext& ctx, bool long_run) {
   std::printf("Any360 XapiSwitchToFiber (stack pointer call stubbed):   %7.1f ns a switch\n", ours);
   std::printf("host allocations: %.3f a switch, %.3f B a switch\n", double(spent.count) / (2.0 * trips),
               double(spent.bytes) / (2.0 * trips));
-#ifdef _WIN32
   std::printf("ratio to the floor with the whole register file: %.2fx; to the bare switch: %.2fx\n", ours / floor[1],
               ours / floor[0]);
-#endif
   CHECK(spent.count == 0);
   ctx.r3.u64 = kCoFiber;
   XapiDeleteFiber(ctx, Base(), &DeleteFiberOwn);

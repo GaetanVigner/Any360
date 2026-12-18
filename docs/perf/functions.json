@@ -20459,13 +20459,13 @@
 {
 "function":"XapiSwitchToFiber",
 "measure":"a switch, stack pointer call stubbed",
-"ns":73.3,
+"ns":75.0,
 "bytes":0.0,
 "allocs":0.0,
 "versus":null,
 "versus_ns":null,
 "speed":null,
-"archive":"2026-12-17-guest-fibers",
+"archive":"2026-12-18-fibers-posix-switch",
 "first":"2026-12-17-guest-fibers",
 "bound_ns":56.6,
 "bound_measured_ns":73.3,
@@ -20473,7 +20473,7 @@
 "differs":"",
 "bound_archive":"2026-12-17-guest-fibers",
 "ceiling":null,
-"of_bound":77.21691678035471,
+"of_bound":75.46666666666667,
 "limit":"limit, no reference"
 },
 {

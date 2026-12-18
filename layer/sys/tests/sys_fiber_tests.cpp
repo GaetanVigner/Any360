@@ -3,7 +3,9 @@
 // switched in a random order with their stack state checked, DeleteFiber of a suspended fiber (host fiber and stack
 // freed, counters, the structure's address reused by CreateFiber), a fiber ended by an exception (the thread's fiber
 // gets it, the ended host fiber is freed), a host thread's end freeing its fibers, a resume from a host thread that
-// does not own the fiber (refused), ConvertFiberToThread's detach, and a slot reused under a stale token.
+// does not own the fiber (refused), ConvertFiberToThread's detach, a slot reused under a stale token, and the host
+// state a switch keeps: each fiber's MXCSR and x87 control word, a started fiber's 16-byte stack alignment and the
+// starting thread's MXCSR, values held in registers across a switch.
 // Run: sys_fiber_tests
 #include <cstdint>
 #include <cstdio>
@@ -14,6 +16,10 @@
 #include <vector>
 
 #include "any360/sys/fibers.h"
+
+#if defined(__x86_64__) || defined(_M_X64)
+#include <xmmintrin.h>
+#endif
 
 namespace {
 
@@ -274,6 +280,88 @@ void DetachTest() {
   worker.join();
 }
 
+#if defined(__x86_64__) || defined(_M_X64)
+uint16_t ControlWord() {
+#if defined(_MSC_VER) && !defined(__clang__)
+  return 0;
+#else
+  uint16_t control;
+  __asm__ volatile("fnstcw %0" : "=m"(control));
+  return control;
+#endif
+}
+void SetControlWord(uint16_t control) {
+#if !(defined(_MSC_VER) && !defined(__clang__))
+  __asm__ volatile("fldcw %0" : : "m"(control));
+#else
+  (void)control;
+#endif
+}
+
+struct HostState {
+  uint32_t first_csr = 0;
+  uintptr_t aligned_local = 0;
+  uint32_t csr_after = 0;
+  uint16_t control_after = 0;
+  uint64_t sum = 0;
+};
+constexpr uint32_t kFiberCsr = 0x7F80 | 0x6000, kHomeCsr = 0x1F80 | 0x2000;
+constexpr uint16_t kFiberControl = 0x0C7F, kHomeControl = 0x047F;
+
+void HostStateEntry(GuestFiber& self) {
+  auto* state = static_cast<HostState*>(self.start[0]);
+  alignas(16) volatile uint8_t local[16] = {};
+  state->aligned_local = reinterpret_cast<uintptr_t>(&local[0]);
+  state->first_csr = _mm_getcsr();
+  _mm_setcsr(kFiberCsr);
+  SetControlWord(kFiberControl);
+  uint64_t a = 0x1111111111111111ull ^ self.guest(), b = 0x2222222222222222ull, c = 0x3333333333333333ull,
+           d = 0x4444444444444444ull, e = 0x5555555555555555ull, f = 0x6666666666666666ull;
+  for (int i = 0; i < 4; ++i) {
+    fibers::Switch(G(), self, *g_home, L);
+    state->csr_after = _mm_getcsr();
+    state->control_after = ControlWord();
+    a += 1, b += 2, c += 3, d += 4, e += 5, f += 6;
+  }
+  state->sum = a + b + c + d + e + f;
+  for (;;) fibers::Switch(G(), self, *g_home, L);
+}
+
+void HostStateTest() {
+  const uint32_t saved_csr = _mm_getcsr();
+  const uint16_t saved_control = ControlWord();
+  GuestFiber& home = fibers::Current(kThreadFiber);
+  g_home = &home;
+  _mm_setcsr(kHomeCsr);
+  SetControlWord(kHomeControl);
+  CreateFiber(FiberAt(7));
+  HostState state;
+  GuestFiber& co = fibers::Start(FiberAt(7), &HostStateEntry, &state, nullptr, nullptr);
+  uint64_t a = 7, b = 11, c = 13;
+  for (int i = 0; i < 5; ++i) {
+    fibers::Switch(G(), home, co, L);
+    CHECK(_mm_getcsr() == kHomeCsr);
+    if (ControlWord()) CHECK(ControlWord() == kHomeControl);
+    a *= 3, b *= 5, c *= 7;
+  }
+  CHECK(a == 7 * 243 && b == 11 * 3125 && c == 13 * 16807);
+#ifndef _WIN32
+  CHECK(state.first_csr == kHomeCsr);
+#endif
+  CHECK(state.aligned_local % 16 == 0);
+  CHECK(state.csr_after == kFiberCsr);
+  if (state.control_after) CHECK(state.control_after == kFiberControl);
+  const uint64_t base = (0x1111111111111111ull ^ FiberAt(7)) + 0x2222222222222222ull + 0x3333333333333333ull +
+                        0x4444444444444444ull + 0x5555555555555555ull + 0x6666666666666666ull;
+  CHECK(state.sum == base + 4 * (1 + 2 + 3 + 4 + 5 + 6));
+  CHECK(fibers::Delete(G(), FiberAt(7), L));
+  _mm_setcsr(saved_csr);
+  SetControlWord(saved_control);
+}
+#else
+void HostStateTest() {}
+#endif
+
 }  // namespace
 
 int main() {
@@ -285,6 +373,7 @@ int main() {
   ThreadEndTest();
   ForeignTest();
   DetachTest();
+  HostStateTest();
   fibers::ReleaseThread();
   CHECK(fibers::Counters().live == 0);
   CHECK(fibers::Counters().reserved == 0);
