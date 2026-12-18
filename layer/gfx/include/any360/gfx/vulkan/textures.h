@@ -254,6 +254,15 @@ class TextureCache {
   }
   // Before a copy out of a source: its image put in TRANSFER_SRC_OPTIMAL (it may be sampled in place since).
   void SetSourceForCopy(std::function<void(const GpuSource&)> source_for_copy) { source_for_copy_ = std::move(source_for_copy); }
+  // A k_8_8_8_8 texture over a depth resolve kept on the GPU (the same base, pitch and byte order): its texels the
+  // guest's depth words (depth << 8, stencil 0) as a write-back would leave them in memory. `prepare` (before the
+  // copy is recorded: it may flush) says whether it can; `record` writes `width` x `height` of them from the source's
+  // image (TRANSFER_SRC_OPTIMAL) into `image`'s first layer (TRANSFER_DST_OPTIMAL).
+  void SetDepthWords(std::function<bool(const GpuSource&, uint32_t, uint32_t)> prepare,
+                     std::function<void(VkCommandBuffer, const GpuSource&, VkImage, uint32_t, uint32_t)> record) {
+    depth_words_prepare_ = std::move(prepare), depth_words_record_ = std::move(record);
+  }
+  uint32_t depth_word_copies() const { return depth_word_copies_; }  // textures made of a depth resolve's words
   // Whether the last view View returned is a source's own image: valid only for the draws recorded next (its layout
   // changes with the next resolve or write-back), so not to be kept by fetch constant.
   bool last_view_direct() const { return last_view_direct_; }
@@ -370,6 +379,8 @@ class TextureCache {
   uint32_t direct_views_ = 0;
   std::function<VkImageView(const GpuSource&, VkFormat, VkComponentMapping)> source_view_;
   std::function<void(const GpuSource&)> source_for_copy_;
+  std::function<bool(const GpuSource&, uint32_t, uint32_t)> depth_words_prepare_;
+  std::function<void(VkCommandBuffer, const GpuSource&, VkImage, uint32_t, uint32_t)> depth_words_record_;
   uint64_t* last_used_ = nullptr;
   struct FastKeyHash {
     size_t operator()(const std::array<uint32_t, 8>& key) const {
@@ -422,6 +433,7 @@ class TextureCache {
   void FusedWritten(Fused& entry, Texture& texture, uint32_t base, uint64_t generation, int32_t x0, int32_t y0,
                     uint32_t width, uint32_t height, uint32_t source_width, uint32_t source_height);
   uint32_t fused_skips_ = 0;
+  uint32_t depth_word_copies_ = 0;
   bool fused_off_ = false;  // ANY360_NO_FUSED_DEPTH=1: every such texture copies (the A/B and image checks)
 };
 

@@ -3750,6 +3750,45 @@ int main(int argc, char** argv) {
         for (uint32_t i = 0; i < below; ++i) below_changed += g_memory[dest + dest_bytes + i] != 0xCD;
       };
       tiles("depth resolved in tiles side by side", {{2, dest}, {1, right}});  // 0.25, then 0.75
+      // The same depth read as a k_8_8_8_8 texture before anything wrote it back (Far Cry 3 reads its depth so too):
+      // each texel the guest's depth word (depth << 8, stencil 0: red 0, green and blue the depth's low bytes, alpha its
+      // high one), made from the resolve on the GPU, not uploaded from memory (still 0xCD there).
+      uint32_t words_wrong = 0, word_uploads = 0, word_copies = 0;
+      {
+        CHECK(renderer.ClearColor(target, zero));
+        const uint32_t uploads_before = renderer.stats().texture_uploads;
+        const uint32_t copies_before = renderer.texture_cache()->depth_word_copies();
+        scenario("depth words as a k_8_8_8_8 texture", nullptr, [&] {
+          s.Shader(0, t::BuildTexturedVertexShader());
+          s.Shader(1, t::BuildTexturedPixelShader(1));
+          s.Reg(0x2001, 7u << 16 | 1536);
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+          s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+                 6u | 2u << 6 | dest, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});  // k_8_8_8_8, 8-in-32
+          s.DrawAuto(kTriangleStrip, 4);
+        });
+        word_uploads = renderer.stats().texture_uploads - uploads_before;
+        word_copies = renderer.texture_cache()->depth_word_copies() - copies_before;
+        bytes.clear();
+        CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+        const auto half = [](uint16_t h) {  // normal halves and zero (the unorm values here)
+          const uint32_t e = (h >> 10) & 31, m = h & 1023;
+          return e ? std::ldexp(1.0f + m / 1024.0f, int(e) - 15) : std::ldexp(m / 1024.0f, -14);
+        };
+        words_wrong = bytes.size() == kSize * kSize * 8 ? 0 : kSize * kSize;
+        for (size_t i = 0; i + 8 <= bytes.size(); i += 8) {
+          uint16_t c[4];
+          std::memcpy(c, bytes.data() + i, 8);
+          // The words as the write-back rounds them (lround of the float times 0xFFFFFF): 0.75 is 0xBFFFFF.
+          const uint32_t word = (uint32_t(i / 8) % kSize < 32 ? 0x400000u : 0xBFFFFFu) << 8;
+          for (uint32_t k = 0; k < 4; ++k) {
+            if (std::abs(half(c[k]) - float((word >> (8 * k)) & 0xFF) / 255.0f) > 0.002f) {
+              ++words_wrong;
+              break;
+            }
+          }
+        }
+      }
       uint32_t first_wrong, first_uploads, first_memory, first_below;
       check(0x3400, 0x3A00, 0x400000, 0xC00000, first_wrong, first_uploads, first_memory, first_below);
       tiles("depth resolved in the left tile again", {{0, dest}});  // 0.5
@@ -3761,6 +3800,9 @@ int main(int argc, char** argv) {
                   next_uploads, next_below);
       CHECK(first_wrong == 0 && first_memory == 0 && first_uploads == 0 && first_below == 0);
       CHECK(next_wrong == 0 && next_memory == 0 && next_uploads == 0 && next_below == 0);
+      std::printf("gfx_render_tests: depth words as a k_8_8_8_8 texture: %u of %u pixels wrong, %u uploads, %u made on the "
+                  "GPU\n", words_wrong, kSize * kSize, word_uploads, word_copies);
+      CHECK(words_wrong == 0 && word_uploads == 0 && word_copies == 1);
     }
     // A frame resolved in bands after a resolve of its whole height: the 64 rows above went to `resolved` (0.5);
     // now 32 rows at depth 0.25 to `resolved` and 32 rows at 0.75 to the 32 rows below it (Mirror's Edge's depth in

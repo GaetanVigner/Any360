@@ -114,6 +114,7 @@ struct RendererStats {
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
   uint32_t edram_alias_copies = 0;     // copies between surfaces over the same EDRAM (SyncAliases)
   uint32_t edram_depth_to_colour = 0;
+  uint32_t depth_word_textures = 0;  // k_8_8_8_8 textures made of a depth resolve's words on the GPU
   uint32_t edram_colour_clears_into_depth = 0;  // depth surfaces a colour clear over their EDRAM tiles set (ClearColourOverDepth)
   uint32_t edram_colour_clear_rects = 0;        // and the rectangles of them it cleared
   uint32_t targets_reused = 0;  // draws that took the last draw's targets, scissor and pipeline as they were
@@ -1016,6 +1017,12 @@ class VulkanRenderer : public gfx::Renderer {
   uint32_t ResolveDestEnd(uint32_t dest_base, uint32_t dest_pitch, uint32_t bottom, bool is_depth,
                           uint32_t dest_format) const;
   bool CopyDepthWords(Surface& depth, Surface& colour, uint32_t depth_row, uint32_t colour_row, uint32_t rows);
+  bool EnsureDepthWordBuffer(VkDeviceSize total);  // the depth word buffer at least `total` bytes (may flush)
+  // A k_8_8_8_8 texture over a depth resolve kept on the GPU (TextureCache::SetDepthWords): whether the resolve's
+  // words can be made for it (the pass and buffer ready), then recorded into its image as a write-back leaves them.
+  bool PrepareDepthWords(const TextureCache::GpuSource& source, uint32_t width, uint32_t height);
+  void RecordDepthWords(VkCommandBuffer cb, const TextureCache::GpuSource& source, VkImage image, uint32_t width,
+                        uint32_t height);
   bool DepthWordPass();
   VkDescriptorSetLayout depth_word_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_word_pipeline_layout_ = VK_NULL_HANDLE;

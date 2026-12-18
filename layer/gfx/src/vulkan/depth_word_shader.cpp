@@ -12,7 +12,7 @@
 //     if (i < count) {
 //       uint raw = data[depth + i], d;
 //       if (mode == 0) d = raw & 0xFFFFFF;                                  // D24 unorm as it is
-//       else if (mode == 1) d = min(uint(clamp(uintBitsToFloat(raw), 0, 1) * 16777215 + 0.5), 0xFFFFFF);  // to unorm24
+//       else if (mode == 1) d = lround(clamp(uintBitsToFloat(raw), 0, 1) * 16777215);  // to unorm24 (DepthWord)
 //       else if (mode == 2) d = FloatTo20e4(raw);                            // a float to float24 (textures.cpp)
 //       else d = FloatTo20e4(floatBitsToUint(float(raw & 0xFFFFFF) / 16777215));  // D24 unorm to float24
 //       uint s = (data[stencil + (i >> 2)] >> ((i & 3) * 8)) & 0xFF;
@@ -82,14 +82,21 @@ std::vector<uint32_t> BuildDepthWordShader() {
     const spv::Id value = b.createUnaryOp(spv::OpBitcast, t_float, raw);
     const spv::Id clamped = b.createBuiltinCall(t_float, glsl, GLSLstd450FClamp,
                                                 {value, b.makeFloatConstant(0.0f), b.makeFloatConstant(1.0f)});
-    // 1.0 * 16777215 + 0.5 rounds to 16777216 in float: clamped back to 24 bits.
-    const spv::Id from_float = b.createBuiltinCall(
-        t_uint, glsl, GLSLstd450UMin,
-        {b.createUnaryOp(spv::OpConvertFToU, t_uint,
-                         b.createBinOp(spv::OpFAdd, t_float,
-                                       b.createBinOp(spv::OpFMul, t_float, clamped, b.makeFloatConstant(16777215.0f)),
-                                       b.makeFloatConstant(0.5f))),
-         u(0xFFFFFF)});
+    // Scaled in float (not fused with the add: the product rounded as the CPU rounds it), then rounded half away from
+    // zero as the write-back's lround is (DepthWord): 0.5 added only from 0.5 to 2^23, where the add is exact (below,
+    // 0.5 - 2^-25 plus 0.5 rounds up to 1 in float; from 2^23 the value is already whole, and adding 0.5 rounded a
+    // tie to even: 0.75 gave 0xC00000 where memory holds 0xBFFFFF).
+    const spv::Id scaled = b.createBinOp(spv::OpFMul, t_float, clamped, b.makeFloatConstant(16777215.0f));
+    b.addDecoration(scaled, spv::DecorationNoContraction);
+    const spv::Id half_up = b.createBinOp(spv::OpLogicalAnd, t_bool,
+                                          b.createBinOp(spv::OpFOrdGreaterThanEqual, t_bool, scaled, b.makeFloatConstant(0.5f)),
+                                          b.createBinOp(spv::OpFOrdLessThan, t_bool, scaled, b.makeFloatConstant(8388608.0f)));
+    const spv::Id unorm_rounded = b.createBinOp(
+        spv::OpFAdd, t_float, scaled,
+        b.createTriOp(spv::OpSelect, t_float, half_up, b.makeFloatConstant(0.5f), b.makeFloatConstant(0.0f)));
+    b.addDecoration(unorm_rounded, spv::DecorationNoContraction);
+    const spv::Id from_float =
+        b.createBuiltinCall(t_uint, glsl, GLSLstd450UMin, {b.createUnaryOp(spv::OpConvertFToU, t_uint, unorm_rounded), u(0xFFFFFF)});
     // Mode 2: a float, to float24 (FloatTo20e4: 4 exponent bits, bias 15, 20 mantissa bits, to nearest even); mode 3:
     // the host's D24 unorm as a float first (a D24FS8 surface on a D24 host).
     const spv::Id unorm_as_float = b.createBinOp(spv::OpFDiv, t_float, b.createUnaryOp(spv::OpConvertUToF, t_float, unorm24),

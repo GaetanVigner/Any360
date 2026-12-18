@@ -532,6 +532,11 @@ bool VulkanRenderer::Initialize() {
   textures_->SetSourceForCopy([this](const TextureCache::GpuSource& s) {
     SourceLayout(s.base, s.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
   });
+  textures_->SetDepthWords(
+      [this](const TextureCache::GpuSource& s, uint32_t width, uint32_t height) { return PrepareDepthWords(s, width, height); },
+      [this](VkCommandBuffer cb, const TextureCache::GpuSource& s, VkImage image, uint32_t width, uint32_t height) {
+        RecordDepthWords(cb, s, image, width, height);
+      });
   // Texture sets: allocated per draw, each batch's pool reset once the batch has run.
   VkDescriptorPoolSize draw_sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, kDrawDescriptors}, {VK_DESCRIPTOR_TYPE_SAMPLER, kDrawDescriptors}};
   VkDescriptorPoolCreateInfo draw_pool_info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
@@ -1379,26 +1384,7 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
   const VkDeviceSize texels = VkDeviceSize(width) * uint32_t(height);
   const VkDeviceSize depth_bytes = texels * 4, stencil_bytes = (texels + 15) & ~VkDeviceSize(15);
   const VkDeviceSize total = depth_bytes * 2 + stencil_bytes;
-  if (depth_word_buffer_.size < total) {
-    // Grown (rarely): the batches that use the old one run first.
-    Flush();
-    WaitIdle();
-    DestroyBuffer(device_, depth_word_buffer_);
-    if (!CreateBuffer(device_, std::max<VkDeviceSize>(total, 4u << 20),
-                      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                      false, depth_word_buffer_)) {
-      depth_word_buffer_ = {};
-      return Fail("depth word buffer");
-    }
-    const VkDescriptorBufferInfo info{depth_word_buffer_.buffer, 0, VK_WHOLE_SIZE};
-    VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-    write.dstSet = depth_word_set_;
-    write.dstBinding = 0;
-    write.descriptorCount = 1;
-    write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-    write.pBufferInfo = &info;
-    f.vkUpdateDescriptorSets(device_.device(), 1, &write, 0, nullptr);
-  }
+  if (!EnsureDepthWordBuffer(total)) return false;
   // Its samples resolved first (nothing lost), as SyncAliases does.
   DropSamples(colour, colour_top, colour_top + height, width >= colour.image.width);
   EndRendering();
@@ -1452,6 +1438,93 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
   ++stats_.edram_alias_copies;
   ++stats_.edram_depth_to_colour;
   return true;
+}
+
+bool VulkanRenderer::EnsureDepthWordBuffer(VkDeviceSize total) {
+  if (depth_word_buffer_.size >= total) return true;
+  // Grown (rarely): the batches that use the old one run first.
+  Flush();
+  WaitIdle();
+  DestroyBuffer(device_, depth_word_buffer_);
+  if (!CreateBuffer(device_, std::max<VkDeviceSize>(total, 4u << 20),
+                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                    false, depth_word_buffer_)) {
+    depth_word_buffer_ = {};
+    return Fail("depth word buffer");
+  }
+  const VkDescriptorBufferInfo info{depth_word_buffer_.buffer, 0, VK_WHOLE_SIZE};
+  VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+  write.dstSet = depth_word_set_;
+  write.dstBinding = 0;
+  write.descriptorCount = 1;
+  write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+  write.pBufferInfo = &info;
+  device_.fn().vkUpdateDescriptorSets(device_.device(), 1, &write, 0, nullptr);
+  return true;
+}
+
+// The buffer's parts for `texels` depth words: the source's floats, a zero stencil byte each, then the words.
+namespace {
+struct DepthWordParts {
+  VkDeviceSize depth_bytes, stencil_bytes, total;
+};
+DepthWordParts DepthWordLayout(VkDeviceSize texels) {
+  const VkDeviceSize depth_bytes = texels * 4, stencil_bytes = (texels + 15) & ~VkDeviceSize(15);
+  return {depth_bytes, stencil_bytes, depth_bytes * 2 + stencil_bytes};
+}
+}  // namespace
+
+bool VulkanRenderer::PrepareDepthWords(const TextureCache::GpuSource& source, uint32_t width, uint32_t height) {
+  const auto it = resolved_.find(source.base);
+  if (it == resolved_.end() || it->second.image.image != source.image || !it->second.depth || it->second.scale != 1 ||
+      width > source.width || height > source.height) {
+    return false;
+  }
+  return DepthWordPass() && EnsureDepthWordBuffer(DepthWordLayout(VkDeviceSize(width) * height).total);
+}
+
+void VulkanRenderer::RecordDepthWords(VkCommandBuffer cb, const TextureCache::GpuSource& source, VkImage image,
+                                      uint32_t width, uint32_t height) {
+  const Functions& f = device_.fn();
+  const auto it = resolved_.find(source.base);
+  const bool float24 = it != resolved_.end() && it->second.float24;
+  const DepthWordParts parts = DepthWordLayout(VkDeviceSize(width) * height);
+  auto barrier = [&](VkPipelineStageFlags2 src, VkAccessFlags2 src_access, VkPipelineStageFlags2 dst, VkAccessFlags2 dst_access) {
+    VkMemoryBarrier2 b{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+    b.srcStageMask = src, b.srcAccessMask = src_access, b.dstStageMask = dst, b.dstAccessMask = dst_access;
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.memoryBarrierCount = 1;
+    dependency.pMemoryBarriers = &b;
+    f.vkCmdPipelineBarrier2(cb, &dependency);
+  };
+  // After whatever read or wrote the buffer before (an earlier copy of this batch).
+  barrier(VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+          VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
+  // The resolve's floats (its first `height` rows, `width` texels each), and zero stencil bytes.
+  VkBufferImageCopy floats{};
+  floats.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  floats.imageExtent = {width, height, 1};
+  f.vkCmdCopyImageToBuffer(cb, source.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &floats);
+  f.vkCmdFillBuffer(cb, depth_word_buffer_.buffer, parts.depth_bytes, parts.stencil_bytes, 0);
+  barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+          VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+  // A float to unorm24 (1) or to float24 (2), as the write-back converts it (DepthWord).
+  const uint32_t texels = width * height;
+  const uint32_t push[5] = {texels, float24 ? 2u : 1u, 0u, uint32_t(parts.depth_bytes / 4),
+                            uint32_t((parts.depth_bytes + parts.stencil_bytes) / 4)};
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_layout_, 0, 1, &depth_word_set_, 0, nullptr);
+  f.vkCmdPushConstants(cb, depth_word_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), push);
+  f.vkCmdDispatch(cb, (texels + 63) / 64, 1, 1);
+  barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+          VK_ACCESS_2_TRANSFER_READ_BIT);
+  // Each word's bytes as the texel's (red the low byte: the stencil), as the memory the write-back leaves reads.
+  VkBufferImageCopy words{};
+  words.bufferOffset = parts.depth_bytes + parts.stencil_bytes;
+  words.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  words.imageExtent = {width, height, 1};
+  f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &words);
+  ++stats_.depth_word_textures;
 }
 
 bool VulkanRenderer::SampleBitsViews(Surface& s) {

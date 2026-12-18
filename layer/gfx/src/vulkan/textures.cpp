@@ -1243,6 +1243,8 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   // Memory below those rows holds what earlier resolves left there; the texture keeps its own rows below, which
   // hold the same (no read of guest memory, which a live title may be writing back meanwhile).
   bool partial = false;
+  // Made of a depth source's words (SetDepthWords), not copied from its image.
+  bool depth_words = false;
   uint64_t source_generation = 0;
   if (t.tiled && t.dimension == 1 && first_level == 0 && last_level == 0 &&
       (info->convert == TextureFormatInfo::kNone || info->convert == TextureFormatInfo::kDepthUnorm24 ||
@@ -1401,6 +1403,22 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
           sources.push_back(s);
           source_generation = s->generation;
           partial = true;
+        }
+      }
+    }
+    // A k_8_8_8_8 texture over a depth resolve (the same base, pitch and byte order, within its rows): the resolve's
+    // depth words as a write-back leaves them in memory, made on the GPU (SetDepthWords). Far Cry 3 samples its depth
+    // so beside the k_24_8 texture over it; read from memory, it was written back and uploaded every frame.
+    if (sources.empty() && t.depth == 1 && depth_words_record_ && info->format == VK_FORMAT_R8G8B8A8_UNORM &&
+        info->convert == TextureFormatInfo::kNone && !is_signed) {
+      const auto it = gpu_sources_.find(t.base & 0x1FFFFFFF);
+      if (it != gpu_sources_.end()) {
+        const GpuSource& c = it->second;
+        if (c.depth && c.scale == 1 && !c.overlaid && c.pitch == t.pitch && c.endian == t.endian && t.width <= c.width &&
+            t.height <= ((c.height + 31) & ~31u) && depth_words_prepare_(c, t.width, std::min(t.height, c.height))) {
+          sources.push_back(&c);
+          source_generation = c.generation;
+          depth_words = true;
         }
       }
     }
@@ -1642,8 +1660,9 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
           after_clear.pMemoryBarriers = &cleared;
           f.vkCmdPipelineBarrier2(cb, &after_clear);
         }
+        if (depth_words) depth_words_record_(cb, *sources[0], image.image, t.width, copy_height);
         // The destination's bytes as they are (a B8G8R8A8 or A2R10G10B10 source is a resolve with the red/blue swap).
-        for (uint32_t slice = 0; slice < uint32_t(sources.size()); ++slice) {
+        for (uint32_t slice = 0; slice < uint32_t(sources.size()) && !depth_words; ++slice) {
           VkImageCopy region{};
           region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
           region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, band_rows.empty() ? slice : band_slices[slice], 1};
@@ -1694,6 +1713,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
       slot->gpu_generation = source_generation;
       slot->content_hash = 0;  // read from memory again once the source is gone
       ++gpu_copies_;
+      depth_word_copies_ += depth_words;
     }
   } else if (slot->content_hash != hash) {
     slot->gpu_generation = 0;

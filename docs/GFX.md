@@ -1229,5 +1229,25 @@ the same scale (a colour resolve there) is replaced, not joined.
   upload, guest memory gets both halves and nothing below them; a next frame re-resolving the left tile only keeps
   the right one. Without the join: 1 upload.
 - Far Cry 3 capture: the fmt 23 (1280x704) and fmt 22 (2304x768) textures over depth no longer miss their source.
-- Still open: the same depth read as a k_8_8_8_8 texture (fmt 6, x84 in the capture) still writes back and uploads;
-  a GPU view of a depth source needs the depth word encoded as the write-back does.
+- The same depth read as a k_8_8_8_8 texture: next section.
+
+### Depth read as a k_8_8_8_8 texture, made on the GPU (2026-12-18)
+
+A title may sample a depth resolve's memory as a k_8_8_8_8 texture as well as k_24_8 (Far Cry 3 does both at the
+same base in one draw). The texture cache had no source for that format, so the resolve was written back and the
+texture uploaded from memory every frame.
+
+`TextureCache::SetDepthWords`: a k_8_8_8_8 texture over a depth resolve kept on the GPU, with the same base, pitch
+and byte order and within its rows, gets the guest's depth words (depth << 8, stencil 0) as the write-back would
+leave them. `VulkanRenderer::RecordDepthWords` copies the resolve's floats to the depth word buffer, runs the
+`depth_word` compute pass (`SyncDepthIntoColour`'s) and copies the words into the texture: red is the stencil byte,
+green and blue the depth's low bytes, alpha its high byte.
+
+The pass's float to unorm24 now rounds as the write-back's `lround` does: 0.5 is added only from 0.5 to 2^23, and the
+product is not fused with the add. Before, 0.75 gave 0xC00000 where memory holds 0xBFFFFF (green and blue 0xFF
+against 0x00). `SyncDepthIntoColour` gets the same rounding, which matches the CPU depth resolve.
+
+- Test: `gfx_render_tests` "depth words as a k_8_8_8_8 texture": the words of both tiles, memory still 0xCD, no
+  upload, made on the GPU once. Without it: one upload from the written-back memory.
+- Far Cry 3 capture (NVIDIA, 3 runs each): no texture over a depth resolve misses its source any more; 147C0000 and
+  14B58000 are no longer uploaded. Replay 2034 to 1930 ms (-5%), uploads 1380 to 1345.
