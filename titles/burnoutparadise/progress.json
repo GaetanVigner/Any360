@@ -32,9 +32,12 @@
   "todo": []
  },
  "next": [
-  "past the title screen: the main menu, then a car in Paradise City"
+  "the first events (races, Road Rage) and a longer drive across Paradise City",
+  "rebuild on the shared codegen once it carries patch 0133, then refresh this page"
  ],
  "open": [
-  "on Any360 0.1.925: the launcher (DEFAULT.XEX) loads the game module (BURNOUTUPDATE.XEX); the Criterion logo and the Paradise City title screen at 30 FPS with no failed draw; green vertical streaks over the VP6 videos (logo, title screen)"
+  "on Any360 0.1.929: the launcher (DEFAULT.XEX) loads the game module (BURNOUTUPDATE.XEX); title screen, menus, the intro and the DMV license, then drivable in Paradise City (a car in Motor City and the Waterfront, a bike) at 60 FPS with no failed draw; the save reloads; the host camera is taken as the Vision camera with no hang (taking a photo not checked)",
+  "the VP6 videos (logo, attract, intro, map) are clean only with the CPU handler's codegen patch 0133 (vpkuhus/vpkuwus writing their destination while it is still read), not in the shared codegen yet; without it they show green vertical streaks",
+  "in 3D gameplay the last 16 rows of the 1280x720 frame (one EDRAM tile row) show a stale blurred band; menus and videos are clean"
  ]
 }
