@@ -1,0 +1,7 @@
+xdk_crt_tests: 5979885 checks, 0 failing
+  parsers: 29637 taken, 18363 handed to the original
+host_xdk_crt_tests: 597842 checks, 0 failing
+compared: 0 different
+
+OK
+xdk_crt: ctype 1

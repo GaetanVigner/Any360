@@ -53,7 +53,8 @@ enum class Function : uint32_t {
   kD3dBlend, kD3dBoolConstants, kD3dIntConstants, kD3dPixelConstants, kD3dSetTexture, kD3dSetStreamSource,
   kD3dSamplerFilter, kD3dSetVertexDeclaration, kD3dSetShader, kD3dFlushCpuRange, kInflateFast, kPngFilterRow, kXMemSet, kSin, kCos, kAsin,
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kD3dViewport, kD3dQuery,
-  kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock, kCount
+  kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
+  kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -583,6 +584,200 @@ inline void SaveGprLr(PPCContext& ctx, uint32_t first) {
   ctx.r12.u64 = uint32_t(ctx.lr);
 }
 inline void SaveGprLr22(PPCContext& ctx) { SaveGprLr(ctx, 22); }
+
+// The C runtime's functions bound while their in-game check is pending (any360_xdk_unchecked, off by default: their
+// own code runs). The verify and bench modes run them whatever the setting says. Resolved with the mode.
+extern bool g_unchecked;
+// Where a strtol or _strtoi64 entry finds the core's arguments: a register (3-10) or, for -1, the constant. The core,
+// strtol and atoi (and their 64-bit twins) are each bound with their own build; `save_first` is the first register
+// the core's __savegprlr_N keeps, below its 160-byte frame.
+struct CrtParseBuild {
+  uint32_t locale_pointer;
+  bool wide64;
+  int8_t string_register, end_register, base_register, flags_register;
+  uint32_t base, flags;
+  uint32_t save_first;
+};
+// The slow modes (verify, bench, unchecked off, any360_xdk_skip) of the functions below; `build` the binding's
+// parameter (CrtCtypeBuild, CrtParseBuild) or null.
+void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build);
+
+// Each does the whole call on the title's registers and leaves what the function's own code leaves (the frame it
+// builds below r1, r12 the return address where it saves lr), or returns false before writing anything.
+namespace crt {
+// floor and ceil: f1 to f1, the host's flush-to-zero mode off as the function's first instruction leaves it.
+inline bool Floor(PPCContext& ctx) {
+  ctx.fpscr.disableFlushMode();
+  ctx.f1.u64 = any360::xdk::CrtFloor(ctx.f1.u64);
+  return true;
+}
+inline bool Ceil(PPCContext& ctx) {
+  ctx.fpscr.disableFlushMode();
+  ctx.f1.u64 = any360::xdk::CrtCeil(ctx.f1.u64);
+  return true;
+}
+// The unsigned 64-bit to double helper: r3 in, the bits in f1, at r1 - 8 and in r3; r5 the shift's complement.
+inline bool Uint64ToDouble(PPCContext& ctx) {
+  uint64_t f1;
+  if (!any360::xdk::CrtUint64ToDouble(g_memory, ctx.r1.u32, ctx.r3.u64, f1)) return false;
+  const uint64_t shift = ctx.r3.u64 ? uint64_t(__builtin_clzll(ctx.r3.u64)) : 64;
+  ctx.r5.u64 = ctx.r3.u64 ? 1086 - shift : 64;
+  ctx.r3.u64 = f1;
+  ctx.fpscr.disableFlushMode();
+  ctx.f1.u64 = f1;
+  return true;
+}
+// _wcsicmp: r3 and r4; lr at r1 - 8 and its 96-byte frame's back chain.
+inline bool Wcsicmp(PPCContext& ctx) {
+  const uint32_t r1 = ctx.r1.u32;
+  uint64_t r3;
+  if (r1 < 96 || !any360::xdk::IsPlainMemory(r1 - 96, 96) || !any360::xdk::CrtWcsicmp(g_memory, ctx.r3.u32, ctx.r4.u32, r3)) {
+    return false;
+  }
+  any360::xdk::detail::GuestStore32(g_memory, r1 - 8, uint32_t(ctx.lr));
+  any360::xdk::detail::GuestStore32(g_memory, r1 - 96, r1);
+  ctx.r12.u64 = uint32_t(ctx.lr);
+  ctx.r3.u64 = r3;
+  return true;
+}
+// memcpy_s (r3 destination, r4 its size, r5 source, r6 count): r29-r31 and lr saved, its 112-byte frame, memcpy's
+// save of the destination below that frame.
+inline bool MemcpyS(PPCContext& ctx) {
+  const uint32_t r1 = ctx.r1.u32;
+  if (r1 < 120 || !any360::xdk::IsPlainMemory(r1 - 120, 120)) return false;
+  const bool copies = ctx.r6.u32 != 0;
+  if (copies && (!ctx.r3.u32 || !ctx.r5.u32 || ctx.r4.u32 < ctx.r6.u32 ||
+                 !any360::xdk::CrtMemcpyAccepts(ctx.r3.u32, ctx.r5.u32, ctx.r6.u32))) {
+    return false;
+  }
+  SaveGprLr(ctx, 29);
+  any360::xdk::detail::GuestStore32(g_memory, r1 - 112, r1);
+  uint64_t r3 = 0;
+  any360::xdk::CrtMemcpyS(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, r1, r3);
+  ctx.r3.u64 = r3;
+  return true;
+}
+// memmove_s: the same arguments; lr at r1 - 8, r31 at r1 - 16, its 96-byte frame, memmove's own writes below it.
+inline bool MemmoveS(PPCContext& ctx) {
+  const uint32_t r1 = ctx.r1.u32;
+  if (r1 < 104 || !any360::xdk::IsPlainMemory(r1 - 104, 104)) return false;
+  if (ctx.r6.u32 && (!ctx.r3.u32 || !ctx.r5.u32 || ctx.r4.u32 < ctx.r6.u32 ||
+                     !any360::xdk::CrtMemmoveAccepts(ctx.r3.u32, ctx.r5.u32, ctx.r6.u32))) {
+    return false;
+  }
+  any360::xdk::detail::GuestStore32(g_memory, r1 - 8, uint32_t(ctx.lr));
+  any360::xdk::detail::Store64(g_memory.Host(r1 - 16), any360::xdk::detail::ByteSwap64(ctx.r31.u64));
+  any360::xdk::detail::GuestStore32(g_memory, r1 - 96, r1);
+  ctx.r12.u64 = uint32_t(ctx.lr);
+  uint64_t r3 = 0;
+  any360::xdk::CrtMemmoveS(g_memory, ctx.r3.u64, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, r1, r3);
+  ctx.r3.u64 = r3;
+  return true;
+}
+// isdigit, isalpha, isspace...: r3 the character.
+inline bool Ctype(PPCContext& ctx, const any360::xdk::CrtCtypeBuild& build) {
+  uint64_t r3;
+  if (!any360::xdk::CrtCtype(g_memory, build, ctx.r3.u32, r3)) return false;
+  ctx.r3.u64 = r3;
+  return true;
+}
+inline uint32_t ParseArgument(const PPCContext& ctx, int8_t reg, uint32_t constant) {
+  switch (reg) {
+    case 3: return ctx.r3.u32;
+    case 4: return ctx.r4.u32;
+    case 5: return ctx.r5.u32;
+    case 6: return ctx.r6.u32;
+    case 7: return ctx.r7.u32;
+    case 8: return ctx.r8.u32;
+    case 9: return ctx.r9.u32;
+    case 10: return ctx.r10.u32;
+    default: return constant;
+  }
+}
+// strtol, _strtoi64 and the entries that end in them: the core's frame (the registers from save_first, lr, the back
+// chain 160 bytes down), the end pointer, r3.
+inline bool Parse(PPCContext& ctx, const CrtParseBuild& build) {
+  const uint32_t r1 = ctx.r1.u32;
+  const uint32_t string = ParseArgument(ctx, build.string_register, 0);
+  const uint32_t end = ParseArgument(ctx, build.end_register, 0);
+  const uint32_t number_base = ParseArgument(ctx, build.base_register, build.base);
+  const uint32_t flags = ParseArgument(ctx, build.flags_register, build.flags);
+  uint64_t r3;
+  const bool taken = build.wide64 ? any360::xdk::CrtStrtoi64(g_memory, build.locale_pointer, string, end, number_base, flags, r1, r3)
+                                  : any360::xdk::CrtStrtol(g_memory, build.locale_pointer, string, end, number_base, flags, r1, r3);
+  if (!taken) return false;
+  SaveGprLr(ctx, build.save_first);
+  any360::xdk::detail::GuestStore32(g_memory, r1 - 160, r1);
+  ctx.r3.u64 = r3;
+  return true;
+}
+// Whether each takes a call, with nothing written (the verify and bench modes ask before either side runs).
+inline bool Takes(Function function, const PPCContext& ctx, const void* build) {
+  const uint32_t r1 = ctx.r1.u32;
+  uint64_t r3;
+  switch (function) {
+    case Function::kFloor:
+    case Function::kCeil: return true;
+    case Function::kUint64ToDouble: return r1 >= 8 && any360::xdk::IsPlainMemory(r1 - 8, 8);
+    case Function::kWcsicmp:
+      return r1 >= 96 && any360::xdk::IsPlainMemory(r1 - 96, 96) &&
+             any360::xdk::CrtWcsicmp(g_memory, ctx.r3.u32, ctx.r4.u32, r3);
+    case Function::kMemcpyS:
+      return r1 >= 120 && any360::xdk::IsPlainMemory(r1 - 120, 120) &&
+             (!ctx.r6.u32 || (ctx.r3.u32 && ctx.r5.u32 && ctx.r4.u32 >= ctx.r6.u32 &&
+                              any360::xdk::CrtMemcpyAccepts(ctx.r3.u32, ctx.r5.u32, ctx.r6.u32)));
+    case Function::kMemmoveS:
+      return r1 >= 104 && any360::xdk::IsPlainMemory(r1 - 104, 104) &&
+             (!ctx.r6.u32 || (ctx.r3.u32 && ctx.r5.u32 && ctx.r4.u32 >= ctx.r6.u32 &&
+                              any360::xdk::CrtMemmoveAccepts(ctx.r3.u32, ctx.r5.u32, ctx.r6.u32)));
+    case Function::kCtype:
+      return any360::xdk::CrtCtype(g_memory, *static_cast<const any360::xdk::CrtCtypeBuild*>(build), ctx.r3.u32, r3);
+    default: {
+      const auto& b = *static_cast<const CrtParseBuild*>(build);
+      any360::xdk::detail::ParsedNumber parsed;
+      const uint32_t string = ParseArgument(ctx, b.string_register, 0), end = ParseArgument(ctx, b.end_register, 0);
+      const uint32_t number_base = ParseArgument(ctx, b.base_register, b.base);
+      const uint32_t flags = ParseArgument(ctx, b.flags_register, b.flags);
+      return b.wide64 ? any360::xdk::CrtParseNumberPlan<uint64_t>(g_memory, b.locale_pointer, string, end, number_base, flags, r1, parsed)
+                      : any360::xdk::CrtParseNumberPlan<uint32_t>(g_memory, b.locale_pointer, string, end, number_base, flags, r1, parsed);
+    }
+  }
+}
+}  // namespace crt
+
+#define ANY360_XDK_CRT_HANDLER(Name, function, step)                                    \
+  inline void Name(PPCContext& ctx, uint8_t* base, GuestFunction original) {             \
+    if (g_mode == Mode::kNative) [[likely]] {                                            \
+      if (g_unchecked && step(ctx)) [[likely]] return;                                   \
+      original(ctx, base);                                                               \
+      return;                                                                            \
+    }                                                                                    \
+    RunCrtSlow(Function::function, ctx, base, original, nullptr);                        \
+  }
+ANY360_XDK_CRT_HANDLER(CrtFloorNative, kFloor, crt::Floor)
+ANY360_XDK_CRT_HANDLER(CrtCeilNative, kCeil, crt::Ceil)
+ANY360_XDK_CRT_HANDLER(CrtUint64ToDoubleNative, kUint64ToDouble, crt::Uint64ToDouble)
+ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp)
+ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS)
+ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS)
+#undef ANY360_XDK_CRT_HANDLER
+inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
+                           const any360::xdk::CrtCtypeBuild* build) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && crt::Ctype(ctx, *build)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunCrtSlow(Function::kCtype, ctx, base, original, build);
+}
+inline void CrtParseNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const CrtParseBuild* build) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && crt::Parse(ctx, *build)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunCrtSlow(build->wide64 ? Function::kStrtoi64 : Function::kStrtol, ctx, base, original, build);
+}
 
 // libpng 1.0.5's png_read_filter_row (any360/xdk/libpng.h): r3 png_ptr, r4 row_info, r5 row, r6 prev_row, r7 the
 // filter. Leaves what the function leaves below r1: r29-r31 and the return address saved, and its 112-byte frame's

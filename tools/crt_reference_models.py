@@ -22,7 +22,8 @@ FUNCTIONS = [
     ('isnan', '_isnan'), ('sptype', '_sptype'), ('get_exp', '_get_exp'), ('set_exp', '_set_exp'),
     ('add_exp', '_add_exp'), ('sin', 'sin'), ('cos', 'cos'), ('asin', 'asin'), ('atan2', 'atan2'), ('pow', 'pow'),
     ('floor', 'floor'), ('ceil', 'ceil'), ('ultod', 'unsigned 64-bit to double'), ('memcpy_s', 'memcpy_s'),
-    ('memmove_s', 'memmove_s'), ('wcsicmp', '_wcsicmp'),
+    ('memmove_s', 'memmove_s'), ('wcsicmp', '_wcsicmp'), ('atoi', 'atoi'), ('strtol', 'strtol'),
+    ('isdigit', 'isdigit'), ('atoi64', '_atoi64'),
 ]
 
 # The error reports of the checked functions (titles/<title>/crt_names.json): their models trap, the inputs never

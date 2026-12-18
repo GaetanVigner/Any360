@@ -160,7 +160,7 @@ def glue_rows(path):
                                     'versus_ns': found[theirs][0]}
 
 
-CRT_HEAD = re.compile(r'^(\S.*?) \((bytes|elements|call)\), ns a call:')
+CRT_HEAD = re.compile(r"^(\S.*?) \((bytes|elements|call|digits)\), ns a call:")
 CRT_ROW = re.compile(rf'^\s+(\d+) \|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|\s+{NUMBER} \|\s+{NUMBER} \|\s+{NUMBER} \|')
 CRT_MATH = re.compile(rf'^  (\S+)\s+(.+?)\s+\|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|\s+{NUMBER} \|\s+{NUMBER} \|\s+{NUMBER} \|')
 CRT_ALLOCATED = re.compile(rf'^xdk_crt_limit_bench: allocated per call {NUMBER} B in {NUMBER} allocations')

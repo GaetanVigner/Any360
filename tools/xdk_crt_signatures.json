@@ -1,0 +1,18 @@
+{
+ "note": "Builds of the C runtime functions Any360 binds (tools/xdk_crt.py): the SHA-256 of each build's normalized instructions, read by hand from the title named, and what its native needs to know about it (registers: where the strtol core takes the string, the end pointer, the base and the flags)",
+ "functions": [
+  {"kind": "floor", "sha256": "690d9bccb6839ae6a1008dbf1e1e993d188df4d5c7ff8225bdc94b148d5b29fd", "length": 15, "from": "crackdown 0x82AB5EC8"},
+  {"kind": "ceil", "sha256": "9bd564fe4fc59f37c81f207a8c72eef5d77d22cf9a2763147a5b2bb1c60c8f2a", "length": 15, "from": "crackdown 0x82AB5FD0"},
+  {"kind": "uint64_to_double", "sha256": "dd47a15acb50618e9850b8c535ae29e929cee9f09fd550933225832b75a23501", "length": 71, "from": "crackdown 0x82AC2BB0"},
+  {"kind": "memcpy_s", "sha256": "6aa3fbec8fbb045968baec1e7b380e462a59f0a078e4ed4a648153936d0205ba", "length": 54, "from": "crackdown 0x82AB61F0"},
+  {"kind": "memmove_s", "sha256": "651c48cdc1b6ccaef723a3a60733a8dd694969d40012ff5a7431b929184cda74", "length": 48, "from": "crackdown 0x82AB62C8"},
+  {"kind": "_wcsicmp", "sha256": "9566aa146ef3c007b1469bc69e2c8a93accf687e410ac1f6e589759ad8edd3ab", "length": 50, "from": "crackdown 0x82ABAED0"},
+  {"kind": "strtol", "sha256": "13ee78d6f7e3e684264070e6ee1e0bf32d8e0d6f225d935a7940ce1866679496", "length": 182, "from": "codbo 0x825FAC50", "registers": [3, 4, 5, 6]},
+  {"kind": "strtol", "sha256": "ac6f7481e763b42ffa2a5f25ad59d6e4bb53f68de9e262764a175cce017f9c6c", "length": 189, "from": "crackdown 0x82ABB320", "registers": [4, 5, 6, 7]},
+  {"kind": "strtol", "sha256": "3c09676544d92c92778e150e4072cf382e3323492bcebcfbc566950f3a1c44e1", "length": 188, "from": "mirrorsedge 0x829E7EB0", "registers": [4, 5, 6, 7]},
+  {"kind": "_strtoi64", "sha256": "f76034b830801a29d01a33dc1e94bb853aef98b8efa9c3d74d989f4e46dcf700", "length": 182, "from": "crackdown 0x82AC4618", "registers": [4, 5, 6, 7]}
+ ],
+ "character_class": [
+  {"sha256": "f58f22a13bdc07dff14b0967f1fea2efe6178257cc92d862c4f955e6c903ef2a", "length": 7, "from": "crackdown 0x82ABF4B8"}
+ ]
+}

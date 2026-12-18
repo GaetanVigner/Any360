@@ -1,0 +1,502 @@
+// The C runtime's handlers (any360/host/xdk_natives.h) as a title calls them: each run on a guest arena through its
+// registers, every byte of the arena compared with what the function leaves (the reference model's writes, the
+// registers its __savegprlr_N keeps, the return address, its frame's back chain) and the registers it returns. A call
+// the native declines, and every call with any360_xdk_unchecked off, runs the title's own function (a stand-in here)
+// with nothing written. strtol's builds read their arguments from the registers or constants the recognizer gives.
+// Run: host_xdk_crt_tests
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <random>
+#include <string>
+#include <vector>
+
+#include <xmmintrin.h>
+
+#include "any360/host/xdk_natives.h"
+#include "any360/xdk/crt_reference.h"
+
+namespace {
+
+int g_failures = 0;
+long g_checks = 0;
+#define CHECK(condition)                                          \
+  do {                                                            \
+    ++g_checks;                                                   \
+    if (!(condition)) {                                           \
+      if (g_failures < 20) std::printf("FAILED line %d: %s\n", __LINE__, #condition); \
+      ++g_failures;                                               \
+    }                                                             \
+  } while (0)
+
+using namespace any360::host::rexglue::xdk;
+namespace ax = any360::xdk;
+
+constexpr uint32_t kArena = 0x40000000u, kSize = 0x10000u;
+constexpr uint32_t kLocalePointer = kArena + 0x100, kInfo = kArena + 0x200, kTable = kArena + 0x400;
+constexpr uint32_t kMultibytePointer = kArena + 0x104, kMultibyteInfo = kArena + 0x700;
+constexpr uint32_t kStrings = kArena + 0x1000, kEnd = kArena + 0x3000, kStack = kArena + 0x8000;
+constexpr uint64_t kSentinel = 0xD15EA5EDull;
+std::vector<uint8_t> g_arena(kSize);
+int g_original_calls = 0;
+
+void Original(PPCContext& ctx, uint8_t*) {
+  ++g_original_calls;
+  ctx.r3.u64 = kSentinel;
+}
+
+uint8_t* At(uint32_t address) { return g_arena.data() + (address - kArena); }
+void Put32(std::vector<uint8_t>& m, uint32_t address, uint32_t v) {
+  for (int i = 0; i < 4; ++i) m[address - kArena + i] = uint8_t(v >> (24 - 8 * i));
+}
+void Put64(std::vector<uint8_t>& m, uint32_t address, uint64_t v) {
+  for (int i = 0; i < 8; ++i) m[address - kArena + i] = uint8_t(v >> (56 - 8 * i));
+}
+uint32_t Get32(uint32_t address) {
+  const uint8_t* p = At(address);
+  return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+}
+uint64_t Get64(uint32_t address) { return uint64_t(Get32(address)) << 32 | Get32(address + 4); }
+
+uint16_t CClass(int c) {
+  uint16_t v = 0;
+  if (c >= '0' && c <= '9') v |= 4 | 0x80;
+  if (c >= 'A' && c <= 'Z') v |= 1 | 0x100;
+  if (c >= 'a' && c <= 'z') v |= 2 | 0x100;
+  if ((c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')) v |= 0x80;
+  if (c == ' ' || (c >= 9 && c <= 13)) v |= 8;
+  if (c < 32 || c == 127) v |= 0x20;
+  if (c > 32 && c < 127 && !(v & 0x107)) v |= 0x10;
+  if (c == ' ') v |= 0x40;
+  return v;
+}
+
+void Locale() {
+  std::fill(g_arena.begin(), g_arena.end(), uint8_t(0xA5));
+  Put32(g_arena, kLocalePointer, kInfo);
+  Put32(g_arena, kInfo + 172, 1);
+  Put32(g_arena, kInfo + 200, kTable);
+  Put32(g_arena, kMultibytePointer, kMultibyteInfo);
+  Put32(g_arena, kMultibyteInfo + 172, 2);
+  Put32(g_arena, kMultibyteInfo + 200, kTable);
+  for (int c = 0; c < 256; ++c) {
+    At(kTable + 2 * c)[0] = uint8_t(CClass(c) >> 8);
+    At(kTable + 2 * c)[1] = uint8_t(CClass(c));
+  }
+}
+
+void SetRegister(PPCContext& ctx, int reg, uint32_t value) {
+  switch (reg) {
+    case 3: ctx.r3.u64 = value; break;
+    case 4: ctx.r4.u64 = value; break;
+    case 5: ctx.r5.u64 = value; break;
+    case 6: ctx.r6.u64 = value; break;
+    case 7: ctx.r7.u64 = value; break;
+    default: break;
+  }
+}
+
+PPCContext Entry(std::mt19937_64& rng) {
+  PPCContext ctx{};
+  for (uint64_t* r : {&ctx.r3.u64, &ctx.r4.u64, &ctx.r5.u64, &ctx.r6.u64, &ctx.r7.u64, &ctx.r8.u64, &ctx.r22.u64,
+                      &ctx.r23.u64, &ctx.r24.u64, &ctx.r25.u64, &ctx.r26.u64, &ctx.r27.u64, &ctx.r28.u64,
+                      &ctx.r29.u64, &ctx.r30.u64, &ctx.r31.u64}) {
+    *r = rng();
+  }
+  ctx.r1.u64 = kStack;
+  ctx.lr = uint32_t(rng()) | 0x82000000u;
+  ctx.fpscr.csr = _mm_getcsr();
+  return ctx;
+}
+
+// What __savegprlr_<first> and stwu r1,-frame(r1) leave below r1.
+void ExpectFrame(std::vector<uint8_t>& m, const PPCContext& ctx, uint32_t first, uint32_t frame) {
+  const uint64_t gpr[10] = {ctx.r22.u64, ctx.r23.u64, ctx.r24.u64, ctx.r25.u64, ctx.r26.u64,
+                            ctx.r27.u64, ctx.r28.u64, ctx.r29.u64, ctx.r30.u64, ctx.r31.u64};
+  for (uint32_t n = first; n < 32; ++n) Put64(m, kStack - 8 * (33 - n), gpr[n - 22]);
+  Put32(m, kStack - 8, uint32_t(ctx.lr));
+  Put32(m, kStack - frame, kStack);
+}
+
+struct ParseCase {
+  CrtParseBuild build;
+  int string, end, base, flags;  // the registers each argument is in, -1 for the build's constant
+};
+
+void Parses() {
+  std::mt19937_64 rng(0x5EED);
+  const char* fixed[] = {"0", "123", "  -42x", "+7", "0x1F", "0X", "0x", "017", "08", "z", "Zz", "-2147483648",
+                         "2147483648", "4294967295", "4294967296", "-1", "\t\n\v 99", "", "9223372036854775807",
+                         "9223372036854775808", "18446744073709551615", "18446744073709551616", "-0x8000000000000000",
+                         "  +", "--1", "1\xFF", "\xB2"};
+  const ParseCase cases[] = {
+      {{kLocalePointer, false, 4, 5, 6, 7, 0, 0, 23}, 4, 5, 6, 7},     // the core
+      {{kLocalePointer, false, 3, 4, 5, 6, 0, 0, 23}, 3, 4, 5, 6},     // another build's core
+      {{kLocalePointer, false, 3, -1, -1, -1, 10, 0, 23}, 3, -1, -1, -1},  // atoi
+      {{kLocalePointer, false, 3, 4, 5, -1, 0, 1, 23}, 3, 4, 5, -1},   // strtoul
+      {{kLocalePointer, true, 4, 5, 6, 7, 0, 0, 24}, 4, 5, 6, 7},      // _strtoi64's core
+      {{kLocalePointer, true, 3, -1, -1, -1, 10, 0, 24}, 3, -1, -1, -1},   // _atoi64
+      {{kLocalePointer, true, 3, 4, 5, -1, 0, 1, 24}, 3, 4, 5, -1},    // _strtoui64
+      {{kMultibytePointer, false, 3, 4, 5, -1, 0, 0, 23}, 3, 4, 5, -1},  // a multibyte locale: declined
+  };
+  const uint32_t bases[] = {0, 2, 8, 10, 16, 36, 1, 37};
+  int taken = 0, declined = 0;
+  for (int round = 0; round < 6000; ++round) {
+    for (const ParseCase& pc : cases) {
+      Locale();
+      std::string text;
+      if (round < int(std::size(fixed))) {
+        text = fixed[round];
+      } else {
+        const char alphabet[] = " \t+-0123456789abcxyzABXZ\x80\xFF";
+        const int length = int(rng() % 24);
+        for (int i = 0; i < length; ++i) text += alphabet[rng() % (sizeof(alphabet) - 1)];
+      }
+      std::memcpy(At(kStrings), text.c_str(), text.size() + 1);
+      PPCContext ctx = Entry(rng);
+      const uint32_t base = pc.base < 0 ? pc.build.base : bases[rng() % std::size(bases)];
+      const uint32_t flags = pc.flags < 0 ? pc.build.flags : uint32_t(rng() % 3);
+      const uint32_t end = pc.end < 0 ? 0 : (rng() % 4 ? kEnd : 0);
+      SetRegister(ctx, pc.string, kStrings);
+      SetRegister(ctx, pc.end, end);
+      SetRegister(ctx, pc.base, base);
+      SetRegister(ctx, pc.flags, flags);
+      const PPCContext entry = ctx;
+
+      std::vector<uint8_t> expected = g_arena;
+      ax::Memory reference_memory{expected.data() - kArena, 0};
+      const ax::reference::StrtolResult r =
+          pc.build.wide64 ? ax::reference::Strtoi64(reference_memory, pc.build.locale_pointer, kStrings, end, base, flags)
+                          : ax::reference::Strtol(reference_memory, pc.build.locale_pointer, kStrings, end, base, flags);
+      const bool takes = crt::Takes(pc.build.wide64 ? Function::kStrtoi64 : Function::kStrtol, ctx, &pc.build);
+
+      g_original_calls = 0;
+      std::vector<uint8_t> before = g_arena;
+      CrtParseNative(ctx, nullptr, &Original, &pc.build);
+      const bool done = r.path == ax::reference::StrtolResult::kDone && flags <= 1;
+      CHECK(takes == done);
+      CHECK(g_original_calls == (done ? 0 : 1));
+      if (done) {
+        ++taken;
+        ExpectFrame(expected, entry, pc.build.save_first, 160);
+        CHECK(g_arena == expected);
+        CHECK(ctx.r3.u64 == r.r3);
+        CHECK(ctx.r12.u64 == uint32_t(entry.lr));
+        CHECK(ctx.r1.u64 == entry.r1.u64 && ctx.r31.u64 == entry.r31.u64 && ctx.r23.u64 == entry.r23.u64);
+      } else {
+        ++declined;
+        CHECK(g_arena == before);
+        CHECK(ctx.r3.u64 == kSentinel);
+      }
+    }
+  }
+  std::printf("  parsers: %d taken, %d handed to the original\n", taken, declined);
+}
+
+void Switch() {
+  std::mt19937_64 rng(7);
+  Locale();
+  std::memcpy(At(kStrings), "123", 4);
+  const CrtParseBuild atoi{kLocalePointer, false, 3, -1, -1, -1, 10, 0, 23};
+  const ax::CrtCtypeBuild isdigit{kInfo, 4};
+  g_unchecked = false;
+  for (Mode mode : {Mode::kNative, Mode::kOriginal}) {
+    g_mode = mode;
+    const std::vector<uint8_t> before = g_arena;
+    g_original_calls = 0;
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = kStrings;
+    CrtParseNative(ctx, nullptr, &Original, &atoi);
+    ctx.r3.u64 = '5';
+    CrtCtypeNative(ctx, nullptr, &Original, &isdigit);
+    ctx.f1.f64 = 2.5;
+    CrtFloorNative(ctx, nullptr, &Original);
+    CHECK(g_original_calls == 3);
+    CHECK(g_arena == before);
+    CHECK(ctx.f1.f64 == 2.5);
+  }
+  g_mode = Mode::kNative;
+  g_unchecked = true;
+}
+
+void Ctypes() {
+  std::mt19937_64 rng(11);
+  Locale();
+  for (uint32_t mask : {4u, 8u, 0x80u, 0x103u, 0x107u, 0x10u, 0x20u, 0x40u}) {
+    const ax::CrtCtypeBuild build{kInfo, mask};
+    for (uint32_t c = 0; c < 0x1000; ++c) {
+      g_original_calls = 0;
+      PPCContext ctx = Entry(rng);
+      ctx.r3.u64 = (rng() & ~0xFFFFFFFFull) | c;
+      const std::vector<uint8_t> before = g_arena;
+      CHECK(crt::Takes(Function::kCtype, ctx, &build));
+      CrtCtypeNative(ctx, nullptr, &Original, &build);
+      CHECK(g_original_calls == 0);
+      CHECK(ctx.r3.u64 == ax::reference::Ctype(ax::Memory{g_arena.data() - kArena, 0}, kInfo, mask, c));
+      CHECK(g_arena == before);
+    }
+  }
+  // A table word in the GPU's register window: the title's own code.
+  Put32(g_arena, kInfo + 200, 0x7F000000u);
+  const ax::CrtCtypeBuild build{kInfo, 4};
+  PPCContext ctx = Entry(rng);
+  ctx.r3.u64 = '1';
+  g_original_calls = 0;
+  CHECK(!crt::Takes(Function::kCtype, ctx, &build));
+  CrtCtypeNative(ctx, nullptr, &Original, &build);
+  CHECK(g_original_calls == 1 && ctx.r3.u64 == kSentinel);
+}
+
+void Floats() {
+  std::mt19937_64 rng(13);
+  Locale();
+  const double specials[] = {0.0, -0.0, 0.5, -0.5, 1.5, -1.5, 2.0, 1e300, -1e300, 4503599627370495.5,
+                             std::numeric_limits<double>::denorm_min(), -std::numeric_limits<double>::denorm_min(),
+                             std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()};
+  for (int i = 0; i < 20000; ++i) {
+    const double x = i < int(std::size(specials)) ? specials[i] : std::bit_cast<double>(rng());
+    if (std::isnan(x)) continue;
+    PPCContext ctx = Entry(rng);
+    ctx.f1.f64 = x;
+    CrtFloorNative(ctx, nullptr, &Original);
+    CHECK(ctx.f1.u64 == ax::CrtFloor(std::bit_cast<uint64_t>(x)) && ctx.f1.f64 == std::floor(x));
+    ctx.f1.f64 = x;
+    CrtCeilNative(ctx, nullptr, &Original);
+    CHECK(ctx.f1.u64 == ax::CrtCeil(std::bit_cast<uint64_t>(x)) && ctx.f1.f64 == std::ceil(x));
+  }
+  for (int i = 0; i < 20000; ++i) {
+    const uint64_t v = i == 0 ? 0 : i == 1 ? ~0ull : rng() >> (rng() % 64);
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = v;
+    std::vector<uint8_t> expected = g_arena;
+    CrtUint64ToDoubleNative(ctx, nullptr, &Original);
+    const uint32_t shift = v ? uint32_t(__builtin_clzll(v)) : 64;
+    const uint64_t want = v ? (((v << shift) >> 11) & 0xFFFFFFFFFFFFFull) | uint64_t(1086 - shift) << 52 : 0;
+    Put64(expected, kStack - 8, want);
+    CHECK(ctx.f1.u64 == want && ctx.r3.u64 == want);
+    CHECK(ctx.r5.u64 == (v ? 1086 - shift : 64));
+    CHECK(g_arena == expected);
+    if (v >> 53 == 0) CHECK(std::bit_cast<double>(want) == double(v));
+  }
+}
+
+void Copies() {
+  std::mt19937_64 rng(17);
+  const uint32_t dest = kArena + 0x4000, source = kArena + 0x4100;
+  for (int i = 0; i < 4000; ++i) {
+    Locale();
+    for (uint32_t k = 0; k < 0x300; ++k) At(dest + k)[0] = uint8_t(rng());
+    const bool move = i & 1;
+    const uint32_t count = uint32_t(rng() % 0x80);
+    const uint32_t from = move ? dest + uint32_t(rng() % 0x100) : source;
+    const uint32_t size = rng() % 8 ? count + uint32_t(rng() % 4) : count - (count ? 1 : 0);
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = dest;
+    ctx.r4.u64 = size;
+    ctx.r5.u64 = from;
+    ctx.r6.u64 = count;
+    const PPCContext entry = ctx;
+    const std::vector<uint8_t> before = g_arena;
+    std::vector<uint8_t> moved = g_arena;
+    std::memmove(moved.data() + (dest - kArena), moved.data() + (from - kArena), count);
+    g_original_calls = 0;
+    if (move) {
+      CrtMemmoveSNative(ctx, nullptr, &Original);
+    } else {
+      CrtMemcpySNative(ctx, nullptr, &Original);
+    }
+    const bool accepted = size >= count;
+    CHECK(g_original_calls == (accepted ? 0 : 1));
+    if (!accepted) {
+      CHECK(g_arena == before);
+      continue;
+    }
+    CHECK(ctx.r3.u64 == 0);
+    CHECK(std::memcmp(At(dest), moved.data() + (dest - kArena), 0x300) == 0);
+    CHECK(Get32(kStack - 8) == uint32_t(entry.lr) && ctx.r12.u64 == uint32_t(entry.lr));
+    if (move) {
+      CHECK(Get64(kStack - 16) == entry.r31.u64 && Get32(kStack - 96) == kStack);
+    } else {
+      CHECK(Get64(kStack - 32) == entry.r29.u64 && Get64(kStack - 24) == entry.r30.u64 &&
+            Get64(kStack - 16) == entry.r31.u64 && Get32(kStack - 112) == kStack);
+    }
+    // Nothing written outside the destination and the frames below r1.
+    for (uint32_t a = kArena; a < kArena + kSize; ++a) {
+      if ((a >= dest && a < dest + 0x300) || (a >= kStack - 128 && a < kStack)) continue;
+      if (g_arena[a - kArena] != before[a - kArena]) {
+        CHECK(false);
+        break;
+      }
+    }
+  }
+  // A null destination with a count: the title's own code (it raises the invalid parameter handler).
+  PPCContext ctx = Entry(rng);
+  ctx.r3.u64 = 0;
+  ctx.r4.u64 = 16;
+  ctx.r5.u64 = source;
+  ctx.r6.u64 = 4;
+  g_original_calls = 0;
+  CrtMemcpySNative(ctx, nullptr, &Original);
+  ctx.r3.u64 = 0;
+  CrtMemmoveSNative(ctx, nullptr, &Original);
+  CHECK(g_original_calls == 2);
+}
+
+void Wide() {
+  std::mt19937_64 rng(19);
+  const uint32_t a = kArena + 0x5000, b = kArena + 0x5800;
+  const auto put = [](uint32_t at, const std::u16string& s) {
+    for (size_t i = 0; i <= s.size(); ++i) {
+      const char16_t c = i < s.size() ? s[i] : 0;
+      At(at + 2 * uint32_t(i))[0] = uint8_t(c >> 8);
+      At(at + 2 * uint32_t(i))[1] = uint8_t(c);
+    }
+  };
+  const auto fold = [](char16_t c) { return c >= 'A' && c <= 'Z' ? char16_t(c + 32) : c; };
+  for (int i = 0; i < 20000; ++i) {
+    Locale();
+    std::u16string x, y;
+    const int length = int(rng() % 8);
+    for (int k = 0; k < length; ++k) {
+      const char16_t c = u"aAbBzZ@[`{0éÉ"[rng() % 13];
+      x += c;
+      y += rng() % 4 ? (rng() % 2 && c >= 'a' && c <= 'z' ? char16_t(c - 32) : c) : u"aB["[rng() % 3];
+    }
+    if (rng() % 4 == 0) y.resize(rng() % (y.size() + 1));
+    put(a, x);
+    put(b, y);
+    int want = 0;
+    for (size_t k = 0;; ++k) {
+      const int p = k < x.size() ? fold(x[k]) : 0, q = k < y.size() ? fold(y[k]) : 0;
+      if (p != q || !p) {
+        want = p - q;
+        break;
+      }
+    }
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = a;
+    ctx.r4.u64 = b;
+    const PPCContext entry = ctx;
+    std::vector<uint8_t> expected = g_arena;
+    Put32(expected, kStack - 8, uint32_t(entry.lr));
+    Put32(expected, kStack - 96, kStack);
+    g_original_calls = 0;
+    CrtWcsicmpNative(ctx, nullptr, &Original);
+    CHECK(g_original_calls == 0);
+    CHECK((int32_t(ctx.r3.u32) > 0) == (want > 0) && (int32_t(ctx.r3.u32) < 0) == (want < 0));
+    CHECK(ctx.r12.u64 == uint32_t(entry.lr));
+    CHECK(g_arena == expected);
+  }
+}
+
+
+// The verify and bench modes (RunCrtSlow): the two sides on one call. Stand-ins for the title's own strtol core
+// and atoi (a tail branch to the core with base 10): what the core does, by the reference model, with the frame it
+// leaves; `g_flip` makes the core leave another back chain or another r3, a difference verify must count.
+const CrtParseBuild kCore{kLocalePointer, false, 4, 5, 6, 7, 0, 0, 23};
+const CrtParseBuild kAtoi{kLocalePointer, false, 3, -1, -1, -1, 10, 0, 23};
+int g_flip = 0;
+int g_core_runs = 0;
+
+void CoreOriginal(PPCContext& ctx, uint8_t*) {
+  ++g_core_runs;
+  const uint32_t r1 = ctx.r1.u32;
+  const ax::reference::StrtolResult r =
+      ax::reference::Strtol(g_memory, kLocalePointer, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32);
+  const uint64_t gpr[10] = {ctx.r22.u64, ctx.r23.u64, ctx.r24.u64, ctx.r25.u64, ctx.r26.u64,
+                            ctx.r27.u64, ctx.r28.u64, ctx.r29.u64, ctx.r30.u64, ctx.r31.u64};
+  for (uint32_t n = 23; n < 32; ++n) Put64(g_arena, r1 - 8 * (33 - n), gpr[n - 22]);
+  Put32(g_arena, r1 - 8, uint32_t(ctx.lr));
+  Put32(g_arena, r1 - 160, r1 + (g_flip == 1 ? 4 : 0));
+  ctx.r12.u64 = uint32_t(ctx.lr);
+  ctx.r3.u64 = r.r3 + (g_flip == 2 ? 1 : 0);
+}
+
+void AtoiOriginal(PPCContext& ctx, uint8_t* base) {
+  PPCContext core = ctx;
+  core.r4.u64 = ctx.r3.u32;
+  core.r5.u64 = 0;
+  core.r6.u64 = 10;
+  core.r7.u64 = 0;
+  CrtParseNative(core, base, &CoreOriginal, &kCore);
+  ctx.r3 = core.r3;
+  ctx.r12 = core.r12;
+}
+
+void FloorOriginal(PPCContext& ctx, uint8_t*) { ctx.f1.u64 = ax::CrtFloor(ctx.f1.u64) ^ (g_flip ? 1 : 0); }
+
+void VerifyAndBench() {
+  std::mt19937_64 rng(23);
+  for (Mode mode : {Mode::kVerify, Mode::kBench}) {
+    g_mode = mode;
+    for (int flip = 0; flip < 3; ++flip) {
+      for (const bool nested : {false, true}) {
+        if (mode == Mode::kBench && flip) continue;
+        Locale();
+        std::memcpy(At(kStrings), "  -1234x", 9);
+        g_flip = flip;
+        PPCContext ctx = Entry(rng);
+        if (nested) {
+          ctx.r3.u64 = kStrings;
+        } else {
+          ctx.r4.u64 = kStrings, ctx.r5.u64 = kEnd, ctx.r6.u64 = 10, ctx.r7.u64 = 0;
+        }
+        const PPCContext entry = ctx;
+        std::vector<uint8_t> expected = g_arena;
+        if (!nested) Put32(expected, kEnd, kStrings + 7);
+        ExpectFrame(expected, entry, 23, 160);
+        if (flip == 1) Put32(expected, kStack - 160, kStack + 4);
+        const Counters before = GetCounters();
+        g_core_runs = 0;
+        if (nested) {
+          CrtParseNative(ctx, nullptr, &AtoiOriginal, &kAtoi);
+        } else {
+          CrtParseNative(ctx, nullptr, &CoreOriginal, &kCore);
+        }
+        const Counters after = GetCounters();
+        // The title's own result stands in verify; in bench the side that ran last, the same bytes here.
+        CHECK(g_arena == expected);
+        CHECK(ctx.r3.u64 == uint64_t(-1234) + (flip == 2 ? 1 : 0));
+        CHECK(ctx.r12.u64 == uint32_t(entry.lr));
+        CHECK(g_core_runs >= 1);
+        if (mode == Mode::kVerify) {
+          CHECK(after.verified == before.verified + 1);
+          CHECK(after.different == before.different + (flip ? 1 : 0));
+        }
+      }
+    }
+    for (int flip = 0; flip < 2; ++flip) {
+      g_flip = flip;
+      PPCContext ctx = Entry(rng);
+      ctx.f1.f64 = -2.5;
+      const Counters before = GetCounters();
+      CrtFloorNative(ctx, nullptr, &FloorOriginal);
+      const Counters after = GetCounters();
+      CHECK(ctx.f1.u64 == (ax::CrtFloor(std::bit_cast<uint64_t>(-2.5)) ^ uint64_t(mode == Mode::kVerify && flip)));
+      if (mode == Mode::kVerify) CHECK(after.different == before.different + uint64_t(flip));
+      if (mode == Mode::kBench) break;
+    }
+  }
+  g_flip = 0;
+  g_mode = Mode::kNative;
+}
+
+}  // namespace
+
+int main() {
+  g_memory.base = g_arena.data() - kArena;
+  g_memory.physical_offset = 0;
+  g_mode = Mode::kNative;
+  g_unchecked = true;
+  Parses();
+  Switch();
+  Ctypes();
+  Floats();
+  Copies();
+  Wide();
+  VerifyAndBench();
+  std::printf("host_xdk_crt_tests: %ld checks, %d failing\n", g_checks, g_failures);
+  return g_failures ? 1 : 0;
+}

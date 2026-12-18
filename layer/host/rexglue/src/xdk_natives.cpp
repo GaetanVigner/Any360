@@ -37,6 +37,11 @@ REXCVAR_DEFINE_STRING(any360_xdk_skip, "", "Kernel",
                       "strncmp, strncpy, strrchr, tolower, toupper, wcsncpy, wcscpy, strncat, wcscmp, strlen, strcmp, "
                       "mbtowc, GetLastError, SetLastError, _stricmp, strstr, _finite, _isnan, _sptype, _get_exp, "
                       "_set_exp, _add_exp, XAudio mix ramp, D3D dirty constants, D3D dirty words, D3D set shader constants, XAudio fill)");
+REXCVAR_DEFINE_BOOL(any360_xdk_unchecked, false, "Kernel",
+                    "Any360: the bound library functions whose in-game check is pending (the C runtime's floor, ceil, "
+                    "unsigned 64-bit to double, memcpy_s, memmove_s, _wcsicmp, the character classes, strtol and "
+                    "_strtoi64) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
+                    "both sides whatever this says)");
 REXCVAR_DEFINE_BOOL(any360_xdk_bench, false, "Kernel",
                     "Any360: every call of a bound library function is timed both ways, its own code and the host "
                     "routine; the log gets the calls and nanoseconds of each by size (slow)");
@@ -52,6 +57,7 @@ namespace any360::host::rexglue::xdk {
 
 Mode g_mode = Mode::kUnresolved;
 any360::xdk::Memory g_memory;
+bool g_unchecked = false;
 
 namespace {
 
@@ -70,7 +76,9 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "D3D query", "D3D resource type", "D3D format block",
                                             "D3D DrawVerticesUP", "D3D texture size",
                                             "D3D state field", "D3D buffer append", "D3D command buffer",
-                                            "D3D vertex buffer unlock"};
+                                            "D3D vertex buffer unlock", "floor", "ceil",
+                                            "unsigned 64-bit to double", "memcpy_s", "memmove_s", "_wcsicmp",
+                                            "character class", "strtol", "_strtoi64"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -128,6 +136,7 @@ Mode Resolve(uint8_t* base) {
   g_memory.base = base;
   g_memory.physical_offset = uint32_t(rex::memory::GuestPtr<uint8_t*>(base, 0xE0000000u) - (base + 0xE0000000u));
   Mode mode = Mode::kNative;
+  g_unchecked = REXCVAR_GET(any360_xdk_unchecked);
   if (!REXCVAR_GET(any360_xdk_natives)) {
     mode = Mode::kOriginal;
   } else if (const std::string skip = REXCVAR_GET(any360_xdk_skip); !skip.empty()) {
@@ -720,9 +729,9 @@ void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFu
       // The first few calls that differ at first: where, for the cases that agree when run again.
       static std::atomic<uint32_t> first_logged{0};
       if (!tries && first_logged.fetch_add(1, std::memory_order_relaxed) < 8) {
-        const uint32_t word_at = s.writes[std::min(range, s.writes.size() - 1)].at + (at & ~3u);
+        const uint32_t word_at = s.writes.empty() ? 0 : s.writes[std::min(range, s.writes.size() - 1)].at + (at & ~3u);
         uint32_t replacement = 0, own = 0;
-        if (!same_bytes) {
+        if (!same_bytes && !s.writes.empty()) {
           std::memcpy(&replacement, g_memory.Host(word_at), 4);
           std::memcpy(&own, first[range].data() + (at & ~3u), 4);
         }
@@ -739,7 +748,7 @@ void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFu
         uint32_t own_at = 0;
         const bool own_repeats = same_as(first, own_range, own_at);
         uint32_t own_second = 0;
-        std::memcpy(&own_second, g_memory.Host(word_at), 4);
+        if (!s.writes.empty()) std::memcpy(&own_second, g_memory.Host(word_at), 4);
         REXLOG_WARN("Any360 xdk: {}: its own code again on the same input: {} (range {} at +{:X}; the word {:08X})",
                     kNames[f], own_repeats ? "the same bytes" : "other bytes", own_range, own_at,
                     std::byteswap(own_second));
@@ -1143,6 +1152,101 @@ void RunPngFilterRowSlow(PPCContext& ctx, uint8_t* base, GuestFunction original)
   sides.call = fmt::format("filter {} row {:08X} prev {:08X} rowbytes {} depth {}", filter, row, prev, rowbytes,
                            any360::xdk::IsPlainMemory(info, 12) ? *g_memory.Host(info + 11) : 0);
   RunSides(mode, sides, ctx, base, original);
+}
+
+// The parse entries end in one another (atoi in strtol, strtol in its core), each bound: only the outermost of a
+// thread's nested calls runs both sides, the inner ones their own code.
+thread_local bool g_in_crt_parse = false;
+
+void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build) {
+  const uint32_t f = uint32_t(function);
+  Mode mode = SlowMode(f, base);
+  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked)) {
+    original(ctx, base);
+    return;
+  }
+  const auto step = [function, build](PPCContext& c) {
+    switch (function) {
+      case Function::kFloor: return crt::Floor(c);
+      case Function::kCeil: return crt::Ceil(c);
+      case Function::kUint64ToDouble: return crt::Uint64ToDouble(c);
+      case Function::kMemcpyS: return crt::MemcpyS(c);
+      case Function::kMemmoveS: return crt::MemmoveS(c);
+      case Function::kWcsicmp: return crt::Wcsicmp(c);
+      case Function::kCtype: return crt::Ctype(c, *static_cast<const any360::xdk::CrtCtypeBuild*>(build));
+      default: return crt::Parse(c, *static_cast<const CrtParseBuild*>(build));
+    }
+  };
+  if (mode == Mode::kNative) {
+    if (!step(ctx)) original(ctx, base);
+    return;
+  }
+  const bool parse = function == Function::kStrtol || function == Function::kStrtoi64;
+  if (parse && g_in_crt_parse) {
+    original(ctx, base);
+    return;
+  }
+  const uint32_t r1 = ctx.r1.u32;
+  if (!crt::Takes(function, ctx, build)) {
+    original(ctx, base);
+    g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  Sides sides;
+  sides.f = f;
+  sides.work = 1;
+  const auto add = [&](uint32_t at, uint32_t size) {
+    if (size) sides.writes.push_back({at, size});
+  };
+  switch (function) {
+    case Function::kUint64ToDouble: add(r1 - 8, 8); break;
+    case Function::kWcsicmp: add(r1 - 96, 96); break;
+    case Function::kMemcpyS:
+      add(r1 - 120, 120);
+      add(ctx.r3.u32, ctx.r6.u32);
+      sides.work = ctx.r6.u32;
+      break;
+    case Function::kMemmoveS:
+      add(r1 - 104, 104);
+      add(ctx.r3.u32, ctx.r6.u32);
+      sides.work = ctx.r6.u32;
+      break;
+    case Function::kStrtol:
+    case Function::kStrtoi64: {
+      const auto& b = *static_cast<const CrtParseBuild*>(build);
+      add(r1 - 160, 160);
+      if (const uint32_t end = crt::ParseArgument(ctx, b.end_register, 0)) add(end, 4);
+      break;
+    }
+    default: break;
+  }
+  if (sides.work > kMostChecked) {
+    original(ctx, base);
+    g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  sides.native = [step, original, base](PPCContext& c) {
+    if (!step(c)) original(c, base);
+  };
+  sides.differs = [function](const PPCContext& a, const PPCContext& b) -> const char* {
+    switch (function) {
+      case Function::kFloor:
+      case Function::kCeil: return a.f1.u64 != b.f1.u64 ? "f1" : nullptr;
+      case Function::kUint64ToDouble:
+        if (a.f1.u64 != b.f1.u64) return "f1";
+        if (a.r3.u64 != b.r3.u64) return "r3";
+        return a.r5.u64 != b.r5.u64 ? "r5" : nullptr;
+      case Function::kCtype: return a.r3.u64 != b.r3.u64 ? "r3" : nullptr;
+      default:
+        if (a.r3.u64 != b.r3.u64) return "r3";
+        return a.r12.u32 != b.r12.u32 ? "r12" : nullptr;
+    }
+  };
+  sides.call = fmt::format("r3 {:016X} r4 {:08X} r5 {:08X} r6 {:08X} f1 {:016X}", ctx.r3.u64, ctx.r4.u32, ctx.r5.u32,
+                           ctx.r6.u32, ctx.f1.u64);
+  if (parse) g_in_crt_parse = true;
+  RunSides(mode, sides, ctx, base, original);
+  if (parse) g_in_crt_parse = false;
 }
 
 void RunCrtMathSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original,

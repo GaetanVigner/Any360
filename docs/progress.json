@@ -59,8 +59,8 @@
   }
  },
  "xdk": {
-  "total": 269,
-  "native": 256,
+  "total": 288,
+  "native": 281,
   "ported": 0,
   "unnamed_by_title": {
    "codbo": {},
@@ -75,6 +75,7 @@
     "kernel import thunks": 2
    },
    "farcry3": {},
+   "forza2": {},
    "mirrorsedge": {},
    "simpsons": {
     "XDK D3DX and XGraphics (shader compiler)": 10871,
@@ -185,6 +186,22 @@
    "sites_native": 3149,
    "mvp_sites": 3110,
    "mvp_sites_native": 3097
+  },
+  "forza2": {
+   "imports": 0,
+   "imports_native": 0,
+   "mvp_total": 0,
+   "mvp_native": 0,
+   "mnemonics": 0,
+   "instructions": 0,
+   "sdk": "",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 0,
+   "sites_native": 0,
+   "mvp_sites": 0,
+   "mvp_sites_native": 0
   },
   "mirrorsedge": {
    "imports": 275,

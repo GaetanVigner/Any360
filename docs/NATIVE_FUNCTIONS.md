@@ -849,6 +849,35 @@ The self-test's times are medians (1.25 ns ticks), the in-game ones means over t
 handful of instructions where the call through the binding costs what the work does. Raw outputs:
 `docs/perf/archive/2026-11-27-tdu-ready-natives/`.
 
+### The C runtime's first batch, bound by its instructions (2026-12-18)
+
+The first natives a title gets without an address: `tools/xdk_crt.py` finds them in the title's generated code by
+the SHA-256 of their normalized instructions (`tools/xdk_crt_signatures.json`), reads from the body what the native
+needs (a character class's locale and bits, a strtol core's locale word and first saved register) and also binds the
+entries that only move arguments into a bound core, their arguments worked out through the moves. A title adds one
+CMake line, `any360_bind_xdk_crt(<target> <generated folder> [<addresses left out>])`. Every handler writes what the
+function leaves below r1 (its saved registers, return address and back chain) and r12.
+
+| Function | Library | Handler | Declines | Bound in (by instructions) |
+|---|---|---|---|---|
+| `floor`, `ceil` | CRT | `CrtFloorNative`, `CrtCeilNative` | nothing | Crackdown |
+| unsigned 64-bit to double | CRT | `CrtUint64ToDoubleNative` | a stack that is not plain memory | Crackdown |
+| `memcpy_s`, `memmove_s` | CRT | `CrtMemcpySNative`, `CrtMemmoveSNative` | a null pointer or a size under the count (the invalid parameter handler), what `memcpy` / `memmove` decline | memcpy_s: Crackdown, The Simpsons Game, Test Drive Unlimited; memmove_s: Crackdown |
+| `_wcsicmp` | CRT | `CrtWcsicmpNative` | a null string, a string in the register window | Crackdown, Test Drive Unlimited, Forza Motorsport 2 |
+| `isdigit`, `isalpha`, `isspace`, `isalnum`, `isxdigit`, `islower`, `ispunct`, `isprint`, `isgraph`, `iscntrl` | CRT | `CrtCtypeNative` (the build's locale and bits) | a table word that is not plain memory | 9 of the 10 titles (not Split/Second) |
+| `strtol` core and `atoi`, `strtol`, `strtoul` | CRT | `CrtParseNative` | a null string, a bad base, flags past 1, a multibyte locale, overflow (errno), a string, end pointer or frame that overlap or are not plain memory | Crackdown, The Simpsons Game, Test Drive Unlimited, Forza Motorsport 2, Mirror's Edge, Call of Duty: Black Ops |
+| `_strtoi64` core and `_atoi64`, `_strtoi64`, `_strtoui64` | CRT | `CrtParseNative` (64-bit) | the same | Crackdown, The Simpsons Game, Test Drive Unlimited, Forza Motorsport 2 |
+
+- Run as host routines only with `--any360_xdk_unchecked=true` (off by default: the title's own code runs). The
+  in-game check (`--any360_xdk_verify=true`, 0 different) is pending in every title.
+- `xdk_crt_tests` (the parsers against branch-by-branch models of the cores, the classes), `host_xdk_crt_tests` (the
+  handlers through their registers, every byte, verify and bench modes), `xdk_crt_limit_bench_check` (the natives
+  against Crackdown's recompiled functions, frames included), `tools_xdk_crt_tests` (the recognizer).
+- Measured (docs/perf/archive/2026-12-18-crt-batch1/): atoi 29-53 -> 13-19 ns (2.2-2.8x), strtol 34-57 -> 15-22 ns,
+  isdigit 2.2 -> 1.4 ns; 0 allocations. The parsers are open: the host's atoi/strtol are 1.3-1.6x faster.
+- Crackdown's 0x82AB61E0 is `_wtoi`, not `_atoi64`; the wide parsers (`_wtoi`, `wcstol`) and the builds that do not
+  match yet (SvR 2009 and Far Cry 3's strtol, three titles' memcpy_s, two titles' _wcsicmp...) are next.
+
 ### Found on the way
 
 - Crackdown crashed after 40 to 55 seconds with a gamepad connected and the input group on `any360::sys`: its

@@ -76,6 +76,12 @@ if(Python3_Interpreter_FOUND AND EXISTS ${XDK_CRT_REF_PIPELINE})
     target_link_libraries(xdk_crt_limit_bench PRIVATE any360_xdk)
     target_compile_options(xdk_crt_limit_bench PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
                            -Wno-unused-but-set-variable -Wno-unused-parameter)
+    # The same calls through the PowerPC ABI on the title's own functions and on the natives, every byte and
+    # register compared (end to end, the title's image needed).
+    string(JSON XDK_CRT_REF_IMAGE ERROR_VARIABLE XDK_CRT_REF_NO_IMAGE GET "${XDK_CRT_REF_JSON}" image)
+    if(NOT XDK_CRT_REF_NO_IMAGE AND EXISTS ${XDK_CRT_REF_IMAGE})
+      add_test(NAME xdk_crt_limit_bench_check COMMAND xdk_crt_limit_bench ${XDK_CRT_REF_IMAGE} 1 check)
+    endif()
   endif()
 endif()
 add_executable(xdk_xapi_bench tests/xdk_xapi_bench.cpp)

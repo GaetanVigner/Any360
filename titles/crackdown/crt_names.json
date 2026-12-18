@@ -15,6 +15,10 @@
   "atoi",
   "strtol(s, NULL, 10) through the locale-taking helper"
  ],
+ "0x82AB5EB8": [
+  "_atoi64",
+  "_strtoi64(s, NULL, 10)"
+ ],
  "0x82AB5EC8": [
   "floor",
   "fctidz / fcfid truncation, minus 1 below a negative non-integer; |x| >= 2^52 and NaN returned as they are (fsel)"
@@ -24,8 +28,8 @@
   "fctidz / fcfid truncation, plus 1 above a positive non-integer; |x| >= 2^52 and NaN returned as they are (fsel)"
  ],
  "0x82AB61E0": [
-  "_atoi64",
-  "_strtoi64(s, NULL, 10)"
+  "_wtoi",
+  "wcstol(s, NULL, 10): 16-bit characters (its core reads them with lhz and classes them through iswctype and _wchartodigit)"
  ],
  "0x82AB61F0": [
   "memcpy_s",
@@ -107,9 +111,17 @@
   "_unlock_file",
   "an _iob stream: _unlock(index + 16); any other: LeaveCriticalSection on the stream's lock"
  ],
+ "0x82ABB320": [
+  "_strtol_l core",
+  "spaces, sign, 0x prefix, digits below the base through the locale's class table (spaces 8, digits 4, letters 0x103); EINVAL through _invalid_parameter for a null string or a bad base, ERANGE out of range; __savegprlr_23, a 160-byte frame"
+ ],
  "0x82ABB618": [
   "strtol",
   "the locale-taking strtol helper with the global locale"
+ ],
+ "0x82ABB638": [
+  "strtoul",
+  "the strtol core with the unsigned flag and the global locale"
  ],
  "0x82ABB658": [
   "malloc",
@@ -123,9 +135,13 @@
   "_wtof",
   "_wtof_l(s, NULL)"
  ],
+ "0x82ABC5E8": [
+  "_wcstol_l core",
+  "strtol's branches on 16-bit characters: iswctype(c, 8) for spaces, _wchartodigit for digits (every Unicode digit block), A-Z / a-z letters"
+ ],
  "0x82ABC890": [
-  "_strtoi64",
-  "the locale-taking _strtoi64 helper with the global locale"
+  "wcstol",
+  "the locale-taking wcstol core (0x82ABC5E8) with the global locale"
  ],
  "0x82ABD620": [
   "printf to a sized buffer (likely _snprintf)",
@@ -152,12 +168,24 @@
   "copies the exception record template, sets the pure magic 0x01994000 for a pure throw info, raises"
  ],
  "0x82ABF498": [
-  "isalpha (likely)",
-  "the C locale's _pctype entry for c & 0x103 (_UPPER | _LOWER | _ALPHA), no locale check"
+  "isalpha",
+  "the static locale's class table entry for c & 0x103 (_UPPER | _LOWER | _ALPHA), no locale check"
  ],
  "0x82ABF4B8": [
   "isdigit",
   "the global locale's ctype table, bit _DIGIT (4)"
+ ],
+ "0x82ABF4D8": [
+  "isxdigit",
+  "the static locale's class table entry for c & 0x80"
+ ],
+ "0x82ABF4F8": [
+  "isspace",
+  "the static locale's class table entry for c & 8"
+ ],
+ "0x82ABF518": [
+  "isalnum",
+  "the static locale's class table entry for c & 0x107"
  ],
  "0x82ABF538": [
   "__mb_cur_max getter",
@@ -195,6 +223,14 @@
   "strlen (words)",
   "bytes up to a word boundary, then four bytes a word with the 0x7F7F7F7F test"
  ],
+ "0x82AC4618": [
+  "_strtoi64_l core",
+  "strtol's branches into 64 bits (divdu, mulld, cmpld), __savegprlr_24, a 160-byte frame"
+ ],
+ "0x82AC48F0": [
+  "_strtoi64",
+  "the locale-taking _strtoi64 core (0x82AC4618) with the global locale"
+ ],
  "0x82AC4920": [
   "_invalid_parameter",
   "the registered handler, else _invoke_watson (trap)"
@@ -218,6 +254,10 @@
  "0x82AC5FE0": [
   "_flush (likely)",
   "writes a stream's buffer when it was written to (flags 0x83 / 0x40 / 0x2)"
+ ],
+ "0x82AC69D8": [
+  "_isctype_l",
+  "c + 1 above 256: 0; else the current locale's class table entry for c & the mask"
  ],
  "0x82AC7B88": [
   "_unlock",

@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""The C runtime functions of a title's generated code that Any360 has natives for, and their bindings
+(any360/host/xdk_natives.h): found by their instructions, never by address.
+
+Each known build of a function is a signature in tools/xdk_crt_signatures.json: the SHA-256 of its instructions
+normalized (branch targets inside the function as offsets, others as EXT, the values lis / addi build as #, the ABI's
+register save and restore helpers by name), with what its native needs to know about that build (where the strtol
+core finds its arguments). From the matched body the tool reads the rest: the static locale and the class bits of a
+character class function (isdigit, isalpha, isspace...), the word holding the current locale of a strtol core, the
+first register its __savegprlr_N keeps. Entries that only move arguments and constants before a tail branch to a
+bound strtol core or to another such entry (strtol, atoi, _atoi64, _strtoi64...) are bound too, with their arguments
+worked out through the moves.
+
+Writes a C++ file of bindings:
+
+  static const ::any360::xdk::CrtCtypeBuild kCtype_82ABF4B8{0x82BA43E8, 0x4};
+  ANY360_XDK_BIND_WITH(82ABF4B8, CrtCtypeNative, &kCtype_82ABF4B8)
+  ANY360_XDK_BIND(82AB5EC8, CrtFloorNative)
+
+The natives run only with --any360_xdk_unchecked=true until their in-game check (--any360_xdk_verify=true) is done.
+
+  python -I tools/xdk_crt.py --generated <title's generated folder> --out <file.cpp> [--json <file.json>]
+      [--except <address>,...]   functions the title still binds to a copy of its own, left out until it drops it
+  python -I tools/xdk_crt.py --generated <folder> --learn <kind>=<address>[:<option>=<value>,...] ...
+      prints the signature of a build read by hand, to add to tools/xdk_crt_signatures.json
+
+CMake: any360_bind_xdk_crt(<target> <generated folder>) (layer/host/rexglue/CMakeLists.txt) runs it at build time.
+Standard library only, Python 3.8.
+"""
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+SIGNATURES = Path(__file__).resolve().parent / 'xdk_crt_signatures.json'
+DEFINE = re.compile(r'^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL|REX_FUNC)\((?:__imp__)?sub_([0-9A-F]{8})\)')
+ASM = re.compile(r'^\s*// ([a-z].*?)\s*$')
+HELPER = re.compile(r'\b(__(?:save|rest)(?:gpr|fpr|vmx)\w*?_\d+)\(ctx, base\)')
+LIS = re.compile(r'^lis (r\d+),(-?\d+)$')
+ADDI = re.compile(r'^addi (r\d+),(r\d+),(-?\d+)$')
+# What the natives of each kind are bound with (any360/host/xdk_natives.h).
+HANDLERS = {'floor': 'CrtFloorNative', 'ceil': 'CrtCeilNative', 'uint64_to_double': 'CrtUint64ToDoubleNative',
+            'memcpy_s': 'CrtMemcpySNative', 'memmove_s': 'CrtMemmoveSNative', '_wcsicmp': 'CrtWcsicmpNative'}
+# The words a function's text must have to be read further: every kind's instructions have one.
+KEYS = ('fctidz', 'cntlzd', 'lhzx r11,', '172(r10)', 'li r10,22', 'li r11,22', 'lhz r11,0(r3)', 'b 0x', 'mr ')
+MASK_RLWINM = re.compile(r'^rlwinm r3,r11,0,(\d+),(\d+)$')
+MASK_ANDI = re.compile(r'^andi\. r3,r11,(\d+)$')
+
+
+class Unrecognised(Exception):
+    pass
+
+
+def functions(generated):
+    """(address, [(instruction, helper or None)]) of each function of the generated sources."""
+    for path in sorted(Path(generated).glob('*.cpp')):
+        if path.name.endswith(('_init.cpp', '_register.cpp')):
+            continue
+        address, body = None, []
+        with open(path, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                m = DEFINE.match(line)
+                if m:
+                    if address is not None:
+                        yield address, body
+                    address, body = int(m.group(1), 16), []
+                    continue
+                if address is None:
+                    continue
+                a = ASM.match(line)
+                if a:
+                    body.append([a.group(1), None])
+                    continue
+                h = HELPER.search(line)
+                if h and body and body[-1][1] is None and body[-1][0].startswith(('bl ', 'b ')):
+                    body[-1][1] = h.group(1)
+        if address is not None:
+            yield address, body
+
+
+def normalize(address, body):
+    out, lis = [], set()
+    for i, (ins, helper) in enumerate(body):
+        if helper:
+            out.append(ins.split()[0] + ' ' + helper)
+            continue
+        m = LIS.match(ins)
+        if m:
+            lis.add(m.group(1))
+            out.append('lis %s,#' % m.group(1))
+            continue
+        m = ADDI.match(ins)
+        if m and m.group(2) in lis:
+            out.append('addi %s,%s,#' % (m.group(1), m.group(2)))
+            continue
+
+        def target(t):
+            to = int(t.group(1), 16)
+            return 'L%+d' % (to - (address + 4 * i)) if 0 <= to - address < 4 * len(body) else 'EXT'
+        out.append(re.sub(r'0x([0-9a-f]{8})', target, ins))
+    return out
+
+
+def digest(lines):
+    return hashlib.sha256('\n'.join(lines).encode('ascii')).hexdigest()
+
+
+def ctype_lines(norm):
+    """A character class function's lines with its class bits taken out, and the bits; None for another shape."""
+    if len(norm) != 7 or not norm[-1] == 'blr':
+        return None
+    m = MASK_RLWINM.match(norm[-2])
+    if m and m.group(1) == m.group(2):
+        mask = 1 << (31 - int(m.group(1)))
+    else:
+        m = MASK_ANDI.match(norm[-2])
+        if not m:
+            return None
+        mask = int(m.group(1))
+    return norm[:-2] + ['MASK', 'blr'], mask
+
+
+def constants(body):
+    """The values lis / addi / ori leave in registers, in order, as they are first built (no branches between)."""
+    regs, seen = {}, []
+    for ins, _ in body:
+        m = LIS.match(ins)
+        if m:
+            regs[m.group(1)] = (int(m.group(2)) << 16) & 0xFFFFFFFF
+            seen.append(regs[m.group(1)])
+            continue
+        m = ADDI.match(ins)
+        if m and m.group(2) in regs:
+            regs[m.group(1)] = (regs[m.group(2)] + int(m.group(3))) & 0xFFFFFFFF
+            seen.append(regs[m.group(1)])
+    return regs, seen
+
+
+def locale_pointer(body):
+    """The word a strtol core loads the current locale's info from: the load whose result's + 172 it reads."""
+    regs = {}
+    for i, (ins, _) in enumerate(body):
+        m = LIS.match(ins)
+        if m:
+            regs[m.group(1)] = (int(m.group(2)) << 16) & 0xFFFFFFFF
+            continue
+        m = ADDI.match(ins)
+        if m and m.group(2) in regs:
+            regs[m.group(1)] = (regs[m.group(2)] + int(m.group(3))) & 0xFFFFFFFF
+            continue
+        m = re.match(r'^lwz (r\d+),(-?\d+)\((r\d+)\)$', ins)
+        if m and m.group(3) in regs and i + 1 < len(body) and body[i + 1][0] == 'lwz r11,172(%s)' % m.group(1):
+            return (regs[m.group(3)] + int(m.group(2))) & 0xFFFFFFFF
+    raise Unrecognised('no locale load in a strtol core')
+
+
+def save_first(body):
+    for _, helper in body[:3]:
+        m = re.match(r'^__savegprlr_(\d+)$', helper or '')
+        if m:
+            return int(m.group(1))
+    raise Unrecognised('no __savegprlr_N at a strtol core\'s entry')
+
+
+def wrapper_moves(body):
+    """For an entry made of moves and constants then a tail branch: (target, {register: ('arg', n) | ('const', v)})."""
+    if not 2 <= len(body) <= 12:
+        return None
+    m = re.match(r'^b 0x([0-9a-f]{8})$', body[-1][0])
+    if not m or body[-1][1]:
+        return None
+    regs = {'r%d' % n: ('arg', n) for n in range(3, 11)}
+    for ins, _ in body[:-1]:
+        if (mm := re.match(r'^mr (r\d+),(r\d+)$', ins)):
+            regs[mm.group(1)] = regs.get(mm.group(2), ('unknown', 0))
+        elif (mm := re.match(r'^li (r\d+),(-?\d+)$', ins)):
+            regs[mm.group(1)] = ('const', int(mm.group(2)) & 0xFFFFFFFF)
+        elif (mm := LIS.match(ins)):
+            regs[mm.group(1)] = ('const', (int(mm.group(2)) << 16) & 0xFFFFFFFF)
+        elif (mm := ADDI.match(ins)) and regs.get(mm.group(2), ('',))[0] == 'const':
+            regs[mm.group(1)] = ('const', (regs[mm.group(2)][1] + int(mm.group(3))) & 0xFFFFFFFF)
+        else:
+            return None
+    return int(m.group(1), 16), regs
+
+
+def load_signatures():
+    return json.loads(SIGNATURES.read_text(encoding='utf-8'))
+
+
+def recognise(generated, signatures=None):
+    signatures = signatures or load_signatures()
+    by_hash = {s['sha256']: s for s in signatures['functions']}
+    ctype_hashes = {s['sha256'] for s in signatures['character_class']}
+    found = []          # (address, kind, parameters)
+    parse = {}          # address -> parse build
+    wrappers = {}
+    for address, body in functions(generated):
+        if not body:
+            continue
+        text = ' '.join(i for i, _ in body)
+        if not any(k in text for k in KEYS):
+            continue
+        norm = normalize(address, body)
+        c = ctype_lines(norm)
+        if c and digest(c[0]) in ctype_hashes:
+            regs, _ = constants(body)
+            found.append((address, 'ctype', {'locale': regs['r11'], 'mask': c[1]}))
+            continue
+        s = by_hash.get(digest(norm))
+        if s:
+            if s['kind'] in ('strtol', '_strtoi64'):
+                build = {'locale_pointer': locale_pointer(body), 'wide64': s['kind'] == '_strtoi64',
+                         'registers': s['registers'], 'base': 0, 'flags': 0, 'save_first': save_first(body)}
+                parse[address] = build
+                found.append((address, s['kind'] + ' core', build))
+            else:
+                found.append((address, s['kind'], {}))
+            continue
+        w = wrapper_moves(body)
+        if w:
+            wrappers[address] = w
+    # Entries that end in a bound core, directly or through others: their arguments through the moves.
+    changed = True
+    while changed:
+        changed = False
+        for address, (target, regs) in list(wrappers.items()):
+            if address in parse or target not in parse:
+                continue
+            inner = parse[target]
+            build = dict(inner)
+            ok = True
+            arguments = []
+            for role, reg in zip(('string', 'end', 'base', 'flags'), inner['registers']):
+                if reg is None:
+                    arguments.append(None)
+                    build[role] = inner[role] if role in ('base', 'flags') else 0
+                    continue
+                value = regs.get('r%d' % reg, ('unknown', 0))
+                if value[0] == 'arg':
+                    arguments.append(value[1])
+                elif value[0] == 'const' and role in ('end', 'base', 'flags'):
+                    arguments.append(None)
+                    if role == 'end' and value[1] != 0:
+                        ok = False
+                    build[role] = value[1]
+                else:
+                    ok = False
+            if not ok or arguments[0] is None or (build['flags'] > 1 and arguments[3] is None):
+                continue
+            build['registers'] = arguments
+            parse[address] = build
+            found.append((address, ('_strtoi64' if build['wide64'] else 'strtol') + ' entry', build))
+            changed = True
+    return sorted(found)
+
+
+def render(found):
+    lines = ['// Generated by tools/xdk_crt.py from the title\'s generated code: the C runtime functions bound on',
+             '// Any360\'s natives (any360/host/xdk_natives.h), found by their instructions. Do not edit.',
+             '// They run as host routines with --any360_xdk_unchecked=true (their in-game check is pending).']
+    if not found:
+        lines.append('// None in this title.')
+        return '\n'.join(lines) + '\n'
+    lines += ['#include "any360/host/xdk_natives.h"', '']
+    for address, kind, p in found:
+        a = '%08X' % address
+        if kind == 'ctype':
+            lines.append('static const ::any360::xdk::CrtCtypeBuild kCtype_%s{0x%08X, 0x%X};' % (a, p['locale'], p['mask']))
+            lines.append('ANY360_XDK_BIND_WITH(%s, CrtCtypeNative, &kCtype_%s)' % (a, a))
+        elif kind.startswith(('strtol', '_strtoi64')):
+            regs = ['-1' if r is None else str(r) for r in p['registers']]
+            lines.append('// %s' % kind)
+            lines.append('static const ::any360::host::rexglue::xdk::CrtParseBuild kParse_%s{0x%08X, %s, %s, %s, %s, %s, %uu, %uu, %u};'
+                         % (a, p['locale_pointer'], 'true' if p['wide64'] else 'false', regs[0], regs[1], regs[2],
+                            regs[3], p['base'], p['flags'], p['save_first']))
+            lines.append('ANY360_XDK_BIND_WITH(%s, CrtParseNative, &kParse_%s)' % (a, a))
+        else:
+            lines.append('ANY360_XDK_BIND(%s, %s)  // %s' % (a, HANDLERS[kind], kind))
+    return '\n'.join(lines) + '\n'
+
+
+def learn(generated, specs):
+    wanted = {}
+    for spec in specs:
+        kind, _, rest = spec.partition('=')
+        address, _, options = rest.partition(':')
+        wanted[int(address, 16)] = (kind, dict(o.split('=') for o in options.split(',') if o))
+    out = []
+    for address, body in functions(generated):
+        if address not in wanted:
+            continue
+        kind, options = wanted[address]
+        norm = normalize(address, body)
+        if kind == 'ctype':
+            c = ctype_lines(norm)
+            if not c:
+                raise Unrecognised('0x%08X is not a character class function' % address)
+            out.append(('character_class', {'sha256': digest(c[0]), 'length': len(norm), 'from': '0x%08X' % address}))
+            continue
+        entry = {'kind': kind, 'sha256': digest(norm), 'length': len(norm), 'from': '0x%08X' % address}
+        if 'registers' in options:
+            entry['registers'] = [int(r) for r in options['registers'].split('/')]
+        out.append(('functions', entry))
+    for table, entry in out:
+        print(table, json.dumps(entry))
+    return 0
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    p.add_argument('--generated', required=True)
+    p.add_argument('--out')
+    p.add_argument('--json')
+    p.add_argument('--learn', nargs='+')
+    p.add_argument('--except', dest='excluded', default='')
+    args = p.parse_args(argv)
+    try:
+        if args.learn:
+            return learn(args.generated, args.learn)
+        found = recognise(args.generated)
+        excluded = {int(a, 16) for a in args.excluded.replace(';', ',').split(',') if a.strip()}
+        found = [f for f in found if f[0] not in excluded]
+    except Unrecognised as e:
+        print('xdk_crt: ' + str(e), file=sys.stderr)
+        return 1
+    if args.out:
+        text = render(found)
+        out = Path(args.out)
+        if not out.exists() or out.read_text(encoding='utf-8') != text:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding='utf-8')
+    if args.json:
+        Path(args.json).write_text(json.dumps([{'address': '0x%08X' % a, 'kind': k, 'build': p} for a, k, p in found],
+                                              indent=1) + '\n', encoding='utf-8')
+    kinds = {}
+    for _, k, _ in found:
+        kinds[k] = kinds.get(k, 0) + 1
+    print('xdk_crt: ' + (', '.join('%s %d' % kv for kv in sorted(kinds.items())) or 'nothing bound'))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

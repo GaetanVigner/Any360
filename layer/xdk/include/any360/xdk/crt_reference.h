@@ -406,4 +406,181 @@ inline uint64_t Uint64ToDouble(const Memory& memory, uint32_t r1, uint64_t r3) {
   return r3;
 }
 
+// The character class functions: lis/addi the static locale, lwz its table (+200), rlwinm the 32-bit index c * 2,
+// lhzx the class word, then rlwinm or andi. of the function's bits.
+inline uint64_t Ctype(const Memory& memory, uint32_t locale, uint32_t mask, uint64_t r3) {
+  const auto word = [&](uint32_t at) {
+    const uint8_t* p = memory.Host(at);
+    return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+  };
+  const uint32_t r10 = uint32_t(r3) << 1;
+  const uint32_t r11 = word(locale + 200);
+  const uint8_t* p = memory.Host(r11 + r10);
+  return (uint32_t(p[0]) << 8 | p[1]) & mask;
+}
+
+// The strtol core, branch by branch as its code goes (r25 the string, r23 the end pointer, r28 the base, r24 the
+// flags, r26 the value, r29 the next byte's address, r31 the byte). What it ends with: the paths that call errno
+// (EINVAL with _invalid_parameter, ERANGE) are reported, not taken; the end pointer's stores are made in order.
+struct StrtolResult {
+  enum Path { kDone, kInvalid, kRange, kMultibyte } path;
+  uint64_t r3;
+};
+inline StrtolResult Strtol(const Memory& memory, uint32_t locale_pointer, uint32_t r25, uint32_t r23, uint32_t r28,
+                           uint32_t r24) {
+  const auto word = [&](uint32_t at) {
+    const uint8_t* p = memory.Host(at);
+    return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+  };
+  const auto store = [&](uint32_t at, uint32_t v) {
+    uint8_t* p = memory.Host(at);
+    p[0] = uint8_t(v >> 24), p[1] = uint8_t(v >> 16), p[2] = uint8_t(v >> 8), p[3] = uint8_t(v);
+  };
+  const auto byte = [&](uint32_t at) { return uint32_t(*memory.Host(at)); };
+  const auto half = [&](uint32_t at) { return uint32_t(*memory.Host(at)) << 8 | *memory.Host(at + 1); };
+  const auto extsb = [](uint32_t b) { return int32_t(int8_t(uint8_t(b))); };
+  if (r23) store(r23, r25);
+  if (!r25) return {StrtolResult::kInvalid, 0};
+  if (r28 != 0 && (int32_t(r28) < 2 || int32_t(r28) > 36)) return {StrtolResult::kInvalid, 0};
+  uint32_t r31 = byte(r25), r29 = r25 + 1;
+  uint64_t r26 = 0;
+  const uint32_t r10 = word(locale_pointer);
+  for (;;) {
+    if (int32_t(word(r10 + 172)) > 1) return {StrtolResult::kMultibyte, 0};
+    if (!(half(word(r10 + 200) + (r31 & 0xFF) * 2) & 8)) break;
+    r31 = byte(r29++);
+  }
+  if (extsb(r31) == 45) r24 |= 2;
+  if (extsb(r31) == 45 || extsb(r31) == 43) r31 = byte(r29++);
+  if (r28 == 0) {
+    if (extsb(r31) != 48) {
+      r28 = 10;
+    } else {
+      const int32_t x = extsb(byte(r29));
+      r28 = (x == 120 || x == 88) ? 16 : 8;
+    }
+  }
+  if (r28 == 16 && extsb(r31) == 48) {
+    const int32_t x = extsb(byte(r29));
+    if (x == 120 || x == 88) {
+      r31 = byte(r29 + 1);
+      r29 += 2;
+    }
+  }
+  const uint32_t r8 = word(r10 + 200), r9 = 0xFFFFFFFFu / r28;
+  for (;;) {
+    const uint32_t r11c = half(r8 + (r31 & 0xFF) * 2);
+    uint32_t r11;
+    if (r11c & 4) {
+      r11 = uint32_t(extsb(r31) - 48);
+    } else if (r11c & 259) {
+      int32_t u = extsb(r31);
+      if (u >= 97 && u <= 122) u -= 32;
+      r11 = uint32_t(u - 55);
+    } else {
+      break;
+    }
+    if (r11 >= r28) break;
+    r24 |= 8;
+    if (uint32_t(r26) < r9 || (uint32_t(r26) == r9 && r11 <= 0xFFFFFFFFu - r9 * r28)) {
+      r26 = uint64_t(int64_t(int32_t(uint32_t(r26))) * int64_t(int32_t(r28))) + uint64_t(int64_t(int32_t(r11)));
+    } else {
+      r24 |= 4;
+      if (!r23) break;
+    }
+    r31 = byte(r29++);
+  }
+  r29 -= 1;
+  if (!(r24 & 8)) {
+    if (r23) r29 = r25;
+    r26 = 0;
+  } else if (r24 & 4) {
+    return {StrtolResult::kRange, 0};
+  } else if (!(r24 & 1)) {
+    if ((r24 & 2) ? uint32_t(r26) > 0x80000000u : uint32_t(r26) > 0x7FFFFFFFu) return {StrtolResult::kRange, 0};
+  }
+  if (r23) store(r23, r29);
+  if (r24 & 2) r26 = uint64_t(0) - r26;
+  return {StrtolResult::kDone, r26};
+}
+// _strtoi64's core: the same branches, the value in 64 bits (divdu, cmpld, mulld; the digit zero-extended).
+inline StrtolResult Strtoi64(const Memory& memory, uint32_t locale_pointer, uint32_t r25, uint32_t r23, uint32_t r28,
+                           uint32_t r24) {
+  const auto word = [&](uint32_t at) {
+    const uint8_t* p = memory.Host(at);
+    return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+  };
+  const auto store = [&](uint32_t at, uint32_t v) {
+    uint8_t* p = memory.Host(at);
+    p[0] = uint8_t(v >> 24), p[1] = uint8_t(v >> 16), p[2] = uint8_t(v >> 8), p[3] = uint8_t(v);
+  };
+  const auto byte = [&](uint32_t at) { return uint32_t(*memory.Host(at)); };
+  const auto half = [&](uint32_t at) { return uint32_t(*memory.Host(at)) << 8 | *memory.Host(at + 1); };
+  const auto extsb = [](uint32_t b) { return int32_t(int8_t(uint8_t(b))); };
+  if (r23) store(r23, r25);
+  if (!r25) return {StrtolResult::kInvalid, 0};
+  if (r28 != 0 && (int32_t(r28) < 2 || int32_t(r28) > 36)) return {StrtolResult::kInvalid, 0};
+  uint32_t r31 = byte(r25), r29 = r25 + 1;
+  uint64_t r26 = 0;
+  const uint32_t r10 = word(locale_pointer);
+  for (;;) {
+    if (int32_t(word(r10 + 172)) > 1) return {StrtolResult::kMultibyte, 0};
+    if (!(half(word(r10 + 200) + (r31 & 0xFF) * 2) & 8)) break;
+    r31 = byte(r29++);
+  }
+  if (extsb(r31) == 45) r24 |= 2;
+  if (extsb(r31) == 45 || extsb(r31) == 43) r31 = byte(r29++);
+  if (r28 == 0) {
+    if (extsb(r31) != 48) {
+      r28 = 10;
+    } else {
+      const int32_t x = extsb(byte(r29));
+      r28 = (x == 120 || x == 88) ? 16 : 8;
+    }
+  }
+  if (r28 == 16 && extsb(r31) == 48) {
+    const int32_t x = extsb(byte(r29));
+    if (x == 120 || x == 88) {
+      r31 = byte(r29 + 1);
+      r29 += 2;
+    }
+  }
+  const uint32_t r7 = word(r10 + 200);
+  const uint64_t r9 = uint64_t(int64_t(int32_t(r28))), r8 = ~0ull / r9;
+  for (;;) {
+    const uint32_t r11c = half(r7 + (r31 & 0xFF) * 2);
+    uint32_t r11;
+    if (r11c & 4) {
+      r11 = uint32_t(extsb(r31) - 48);
+    } else if (r11c & 259) {
+      int32_t u = extsb(r31);
+      if (u >= 97 && u <= 122) u -= 32;
+      r11 = uint32_t(u - 55);
+    } else {
+      break;
+    }
+    if (r11 >= r28) break;
+    r24 |= 8;
+    if (r26 < r8 || (r26 == r8 && uint64_t(r11) <= ~0ull - (~0ull / r9) * r9)) {
+      r26 = r9 * r26 + uint64_t(r11);
+    } else {
+      r24 |= 4;
+      if (!r23) break;
+    }
+    r31 = byte(r29++);
+  }
+  r29 -= 1;
+  if (!(r24 & 8)) {
+    if (r23) r29 = r25;
+    r26 = 0;
+  } else if (r24 & 4) {
+    return {StrtolResult::kRange, 0};
+  } else if (!(r24 & 1)) {
+    if ((r24 & 2) ? r26 > 0x8000000000000000ull : r26 > 0x7FFFFFFFFFFFFFFFull) return {StrtolResult::kRange, 0};
+  }
+  if (r23) store(r23, r29);
+  if (r24 & 2) r26 = uint64_t(0) - r26;
+  return {StrtolResult::kDone, r26};
+}
+
 }  // namespace any360::xdk::reference

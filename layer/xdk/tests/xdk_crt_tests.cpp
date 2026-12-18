@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <cstring>
 #include <random>
+#include <string>
+#include <utility>
 #include <vector>
 
 #if defined(_WIN32)
@@ -914,9 +916,171 @@ void UnnamedFirst() {
   CHECK(p.SameEverywhere());
 }
 
+// The C runtime's class table of the "C" locale (the CRT's bits: upper 1, lower 2, digit 4, space 8, punctuation
+// 0x10, control 0x20, blank 0x40, hex 0x80, alpha 0x100), 256 big-endian words.
+std::vector<uint8_t> CLocaleClasses() {
+  std::vector<uint8_t> t(512);
+  for (uint32_t c = 0; c < 256; ++c) {
+    uint32_t k = 0;
+    if (c < 0x20 || c == 0x7F) k |= 0x20;
+    if ((c >= 9 && c <= 13) || c == ' ') k |= 8;
+    if (c == 9 || c == ' ') k |= 0x40;
+    if (c >= '0' && c <= '9') k |= 0x84;
+    if (c >= 'A' && c <= 'Z') k |= 0x101 | (c <= 'F' ? 0x80 : 0);
+    if (c >= 'a' && c <= 'z') k |= 0x102 | (c <= 'f' ? 0x80 : 0);
+    if (c > ' ' && c < 0x7F && !(k & 0x184)) k |= 0x10;
+    t[2 * c] = uint8_t(k >> 8), t[2 * c + 1] = uint8_t(k);
+  }
+  return t;
+}
+
+// The character classes and the strtol core: the "C" locale's table and random tables, every index of the table
+// and indexes far out (EOF, c above 255, a negative int), strings of spaces, signs, prefixes, digits and letters in
+// every base, values at the edges of the ranges, the end pointer apart, null, inside the string and inside the
+// function's frame; locales of multibyte characters; null strings and bad bases and flags. Every call taken leaves
+// what the model leaves (r3 and the end pointer); every call declined leaves memory untouched and is one the header
+// gives a reason for.
+void Parsers() {
+  std::mt19937_64 rng(141);
+  Pair p(142);
+  constexpr uint32_t kTable = 0x40000, kInfo = 0x41000, kPointer = 0x42000, kEnd = 0x43000, kString = 0x50000;
+  const auto put32 = [&](uint32_t at, uint32_t v) {
+    for (int i = 0; i < 4; ++i) p.native[at + i] = p.model[at + i] = uint8_t(v >> (24 - 8 * i));
+  };
+  const auto put_table = [&](const std::vector<uint8_t>& t) {
+    std::memcpy(&p.native[kTable], t.data(), 512);
+    std::memcpy(&p.model[kTable], t.data(), 512);
+  };
+  put32(kPointer, kInfo);
+  put32(kInfo + 172, 1);
+  put32(kInfo + 200, kTable);
+  const std::vector<uint8_t> c_locale = CLocaleClasses();
+  put_table(c_locale);
+  // Classes: the static locale's table at +200.
+  for (uint32_t mask : {4u, 8u, 0x80u, 0x103u, 0x107u, 0x10u, 0xFFFFu}) {
+    const xdk::CrtCtypeBuild build{kInfo, mask};
+    for (uint32_t c = 0; c < 256; ++c) {
+      uint64_t r3 = 0;
+      CHECK(xdk::CrtCtype(p.a, build, c, r3) && r3 == xdk::reference::Ctype(p.b, kInfo, mask, c));
+      CHECK(r3 == ((uint32_t(c_locale[2 * c]) << 8 | c_locale[2 * c + 1]) & mask));
+    }
+    for (uint64_t c : {0xFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull, 256ull, 0x1000ull, 0x1200000100ull, 0x7FFFull}) {
+      uint64_t r3 = 0;
+      CHECK(xdk::CrtCtype(p.a, build, c, r3) && r3 == xdk::reference::Ctype(p.b, kInfo, mask, c));
+    }
+    uint64_t r3 = 9;
+    CHECK(!xdk::CrtCtype(p.a, {0x7F000000u - 200, mask}, 1, r3) && r3 == 9);
+  }
+  if (true) {
+    uint64_t r3 = 0;
+    CHECK(!xdk::CrtCtype(p.a, {kInfo, 4}, uint32_t(0x7F000000u - kTable) / 2, r3));
+  }
+  for (const bool wide : {false, true}) {
+  // strtol: what the model says of a call, on a copy of the model's memory.
+  const auto model_of = [&](uint32_t string, uint32_t end, uint32_t base, uint32_t flags) {
+    std::vector<uint8_t> saved(p.model.begin() + (end ? end : 0), p.model.begin() + (end ? end + 4 : 0));
+    const xdk::reference::StrtolResult r = (wide ? xdk::reference::Strtoi64 : xdk::reference::Strtol)(p.b, kPointer, string, end, base, flags);
+    return std::make_pair(r, saved);
+  };
+  const auto run = [&](uint32_t string, uint32_t end, uint32_t base, uint32_t flags, uint32_t stack, bool aliased) {
+    uint64_t r3 = 0x5555;
+    const bool taken = (wide ? xdk::CrtStrtoi64 : xdk::CrtStrtol)(p.a, kPointer, string, end, base, flags, stack, r3);
+    const bool sane = string && flags <= 1 && (base == 0 || (int32_t(base) >= 2 && int32_t(base) <= 36));
+    if (taken) {
+      const auto [r, saved] = model_of(string, end, base, flags);
+      CHECK(r.path == xdk::reference::StrtolResult::kDone && r3 == r.r3);
+      CHECK(p.SameEverywhere());
+      return std::make_pair(true, r3);
+    }
+    CHECK(r3 == 0x5555);
+    CHECK(p.SameEverywhere());
+    if (sane) {
+      const auto [r, saved] = model_of(string, end, base, flags);
+      CHECK(r.path != xdk::reference::StrtolResult::kDone || aliased);
+      if (end) std::memcpy(&p.model[end], &p.native[end], 4);
+    }
+    return std::make_pair(false, r3);
+  };
+  const auto write_string = [&](uint32_t at, const std::string& text) {
+    std::memcpy(&p.native[at], text.data(), text.size() + 1);
+    std::memcpy(&p.model[at], text.data(), text.size() + 1);
+  };
+  const char* fixed[] = {"0", "1", "-1", "+1", "  42", "\t\n\v\f\r 42z", "2147483647", "2147483648", "-2147483648",
+                         "-2147483649", "4294967295", "4294967296", "-4294967295", "0x", "0X1F", "0x1g", "0xg", "  -0x7fffffff",
+                         "0x80000000", "077", "08", "z", "Z", "zz", "-", "+", " ", "", "+-1", "--1", "00000000000000000001",
+                         "99999999999999999999", "1z", "0b101", "\xB2", "\x80\x31", "1\xFF", "0x0x1", "  +0xFFFFFFFF",
+                         "  -0xFFFFFFFF", "12345678901234567890", "000000000000000000000000000000000000000000000000000007", "9223372036854775807",
+                         "9223372036854775808", "-9223372036854775808", "-9223372036854775809", "18446744073709551615",
+                         "18446744073709551616", "0x7FFFFFFFFFFFFFFF", "-0x8000000000000000", "0xFFFFFFFFFFFFFFFF"};
+  for (const char* text : fixed) {
+    write_string(kString, text);
+    for (uint32_t base : {0u, 2u, 8u, 10u, 16u, 36u, 1u, 37u, 0xFFFFFFFFu}) {
+      for (uint32_t flags : {0u, 1u, 2u}) {
+        for (uint32_t end : {0u, kEnd}) {
+          const auto [taken, r3] = run(kString, end, base, flags, kStack, false);
+          if (taken && base == 10 && flags == 0) {
+            const long long host = std::strtoll(text, nullptr, 10);
+            CHECK(int64_t(r3) == host);
+          }
+          if (taken && wide && flags == 1 && !std::strchr(text, '-')) CHECK(r3 == std::strtoull(text, nullptr, int(base)));
+          if (taken && base == 16 && flags == 1) {
+            const unsigned long long host = std::strtoull(text, nullptr, 16);
+            if (!wide && !std::strchr(text, '-')) CHECK(r3 == host);
+          }
+        }
+      }
+    }
+  }
+  // Random strings over the characters the scan looks at, random tables.
+  const char alphabet[] = " \t\n+-0123456789abcdefxyzABCDEFXYZ\x80\xB0\xFF.";
+  for (uint32_t round = 0; round < 300000; ++round) {
+    if (round % 50000 == 25000) {
+      std::vector<uint8_t> t(512);
+      for (uint8_t& b : t) b = uint8_t(rng());
+      put_table(t);
+    } else if (round % 50000 == 0) {
+      put_table(c_locale);
+    }
+    std::string text;
+    const uint32_t length = rng() % 24;
+    for (uint32_t i = 0; i < length; ++i) text += alphabet[rng() % (sizeof(alphabet) - 1)];
+    if (rng() % 4 == 0) text = std::string(rng() % 4, ' ') + (rng() % 2 ? "-" : "") + std::to_string(rng() >> (rng() % 64));
+    const uint32_t at = kString + uint32_t(rng() % 64);
+    write_string(at, text);
+    const uint32_t base = rng() % 8 ? (rng() % 3 ? (rng() % 2 ? 0 : 10) : rng() % 37) : uint32_t(rng());
+    const uint32_t flags = rng() % 10 ? uint32_t(rng() % 2) : uint32_t(rng());
+    uint32_t end = rng() % 3 ? kEnd + uint32_t(rng() % 8) : 0;
+    bool aliased = false;
+    if (rng() % 20 == 0) {
+      end = at + uint32_t(rng() % (text.size() + 4));
+      aliased = true;
+    }
+    const uint32_t stack = rng() % 20 ? kStack : at + uint32_t(rng() % 200);
+    aliased = aliased || stack != kStack;
+    run(rng() % 50 ? at : 0, end, base, flags, stack, aliased);
+  }
+  put_table(c_locale);
+  // A locale of multibyte characters, a locale pointer, a table, a string, an end pointer that is not plain memory.
+  write_string(kString, "123");
+  put32(kInfo + 172, 2);
+  run(kString, kEnd, 10, 0, kStack, false);
+  put32(kInfo + 172, 1);
+  uint64_t r3 = 0;
+  CHECK(!xdk::CrtStrtol(p.a, 0x7F000000, kString, kEnd, 10, 0, kStack, r3));
+  CHECK(!xdk::CrtStrtol(p.a, kPointer, 0x7F000000, kEnd, 10, 0, kStack, r3));
+  CHECK(!xdk::CrtStrtol(p.a, kPointer, kString, 0x7EFFFFFE, 10, 0, kStack, r3));
+  CHECK(!xdk::CrtStrtol(p.a, kPointer, kString, kEnd, 10, 0, 100, r3));
+  put32(kInfo + 200, 0x7EFFFF00);
+  CHECK(!xdk::CrtStrtol(p.a, kPointer, kString, kEnd, 10, 0, kStack, r3));
+  put32(kInfo + 200, kTable);
+  }
+  CHECK(p.SameEverywhere());
+}
+
 int main() {
   Predicates();
   UnnamedFirst();
+  Parsers();
   for (Function f : {kMemcpy, kCopyForward}) {
     SmallCopies(f);
     DeclinedCopies(f);

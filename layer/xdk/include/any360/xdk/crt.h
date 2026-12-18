@@ -1101,4 +1101,164 @@ inline bool CrtUint64ToDouble(const Memory& memory, uint32_t stack_pointer, uint
   return true;
 }
 
+// The C runtime's character classes (isdigit, isalpha, isspace, isalnum, isxdigit...): the 16-bit word of the
+// locale's class table for c (the table's address at locale + 200, c taken as a 32-bit index, unmasked), and of it
+// the bits of `mask`. `locale` is the build's static locale info. Declines a table word that is not plain memory.
+struct CrtCtypeBuild {
+  uint32_t locale;
+  uint32_t mask;
+};
+namespace detail {
+inline uint32_t BigLoad32(const Memory& memory, uint32_t address) { return __builtin_bswap32(Load32(memory.Host(address))); }
+inline uint32_t BigLoad16(const Memory& memory, uint32_t address) {
+  const uint8_t* p = memory.Host(address);
+  return uint32_t(p[0]) << 8 | p[1];
+}
+inline void BigStore32(const Memory& memory, uint32_t address, uint32_t value) {
+  Store32(memory.Host(address), __builtin_bswap32(value));
+}
+}  // namespace detail
+inline bool CrtCtype(const Memory& memory, const CrtCtypeBuild& build, uint32_t c, uint64_t& r3) {
+  if (!IsPlainMemory(build.locale + 200, 4)) return false;
+  const uint32_t at = detail::BigLoad32(memory, build.locale + 200) + (c << 1);
+  if (!IsPlainMemory(at, 2)) return false;
+  r3 = detail::BigLoad16(memory, at) & build.mask;
+  return true;
+}
+
+// strtol and strtoul of the C runtime (the locale-taking core every build has: atoi, atol, strtol, strtoul end
+// there): string, end pointer (or 0), base, flags (0 signed, 1 unsigned). The current locale's info is the word at
+// `locale_pointer`; its class table (at info + 200) gives the spaces (8), digits (4) and letters (0x103) of each
+// byte. Leading spaces, a sign, a 0x / 0X prefix for base 16 (base 0: 16 after 0x, 8 after 0, 10 otherwise), then
+// digits below the base. Returns the value, negated for a minus sign, as a 64-bit register: the digits' value
+// (below 2^32) or its negation; 0 and the string itself as the end for no digit. The end pointer gets the address
+// after the last digit.
+// Declines, before writing anything: a null string, a base other than 0 or 2-36, flags other than 0 or 1, a value
+// out of range (the function sets errno: ERANGE), a locale whose characters take more than one byte (info + 172
+// above 1), a table, string or end pointer that is not plain memory, a string that reaches the 160 bytes below
+// `stack_pointer` (the function's frame) and an end pointer that reaches the string or that frame.
+namespace detail {
+struct ParsedNumber {
+  uint64_t value;
+  uint32_t end;
+};
+// The scan of the string: false when the call is declined.
+template <typename Value>
+inline bool ParseNumber(const Memory& memory, uint32_t locale_pointer, uint32_t string, int32_t base, uint32_t flags,
+                        uint32_t& last_read, ParsedNumber& out) {
+  if (!string || flags > 1 || (base != 0 && (base < 2 || base > 36))) return false;
+  if (!IsPlainMemory(locale_pointer, 4)) return false;
+  const uint32_t info = BigLoad32(memory, locale_pointer);
+  if (!IsPlainMemory(info + 172, 32)) return false;
+  if (int32_t(BigLoad32(memory, info + 172)) > 1) return false;
+  const uint32_t table_at = BigLoad32(memory, info + 200);
+  if (!IsPlainMemory(table_at, 512)) return false;
+  const uint8_t* table = memory.Host(table_at);
+  const auto cls = [table](uint32_t c) { return uint32_t(table[2 * c]) << 8 | table[2 * c + 1]; };
+  const uint32_t span = PlainSpan(string);
+  const uint8_t* s = memory.Host(string);
+  uint32_t i = 0;
+  const auto next = [&](uint32_t& c) {
+    if (i >= span) return false;
+    c = s[i++];
+    return true;
+  };
+  uint32_t c;
+  if (!next(c)) return false;
+  while (cls(c) & 8) {
+    if (!next(c)) return false;
+  }
+  bool minus = false;
+  if (c == '-' || c == '+') {
+    minus = c == '-';
+    if (!next(c)) return false;
+  }
+  uint32_t b = uint32_t(base);
+  const auto x_follows = [&] {
+    if (i >= span) return -1;
+    return (s[i] == 'x' || s[i] == 'X') ? 1 : 0;
+  };
+  if (b == 0) {
+    if (c != '0') {
+      b = 10;
+    } else {
+      const int x = x_follows();
+      if (x < 0) return false;
+      b = x ? 16 : 8;
+    }
+  }
+  if (b == 16 && c == '0') {
+    const int x = x_follows();
+    if (x < 0) return false;
+    if (x) {
+      i += 1;
+      if (!next(c)) return false;
+    }
+  }
+  constexpr Value kHigh = Value(Value(1) << (sizeof(Value) * 8 - 1));
+  Value value = 0;
+  bool digits = false;
+  for (;;) {
+    const uint32_t k = cls(c);
+    uint32_t v;
+    if (k & 4) {
+      v = uint32_t(int32_t(int8_t(c)) - 48);
+    } else if (k & 0x103) {
+      int32_t u = int8_t(c);
+      if (u >= 'a' && u <= 'z') u -= 32;
+      v = uint32_t(u - 55);
+    } else {
+      break;
+    }
+    if (v >= b) break;
+    digits = true;
+    if (__builtin_mul_overflow(value, Value(b), &value) || __builtin_add_overflow(value, Value(v), &value)) return false;
+    if (!next(c)) return false;
+  }
+  last_read = string + i;
+  if (!digits) {
+    out = {0, string};
+    return true;
+  }
+  if (!flags && value > (minus ? kHigh : Value(kHigh - 1))) return false;
+  out = {minus ? uint64_t(0) - value : uint64_t(value), string + i - 1};
+  return true;
+}
+inline bool Reaches(uint32_t a, uint32_t a_size, uint32_t b, uint32_t b_size) {
+  return uint64_t(a) < uint64_t(b) + b_size && uint64_t(b) < uint64_t(a) + a_size;
+}
+}  // namespace detail
+// Whether the scan takes the call, with nothing written: the value and the end pointer's word it would leave.
+template <typename Value>
+inline bool CrtParseNumberPlan(const Memory& memory, uint32_t locale_pointer, uint32_t string, uint32_t end_pointer,
+                               uint32_t base, uint32_t flags, uint32_t stack_pointer, detail::ParsedNumber& parsed) {
+  uint32_t last_read = 0;
+  if (stack_pointer < 160 || !IsPlainMemory(stack_pointer - 160, 160)) return false;
+  if (!detail::ParseNumber<Value>(memory, locale_pointer, string, int32_t(base), flags, last_read, parsed)) return false;
+  if (detail::Reaches(string, last_read - string, stack_pointer - 160, 160)) return false;
+  return !end_pointer || (IsPlainMemory(end_pointer, 4) && !detail::Reaches(end_pointer, 4, string, last_read - string) &&
+                          !detail::Reaches(end_pointer, 4, stack_pointer - 160, 160));
+}
+template <typename Value>
+inline bool CrtParseNumber(const Memory& memory, uint32_t locale_pointer, uint32_t string, uint32_t end_pointer,
+                           uint32_t base, uint32_t flags, uint32_t stack_pointer, uint64_t& r3) {
+  detail::ParsedNumber parsed;
+  if (!CrtParseNumberPlan<Value>(memory, locale_pointer, string, end_pointer, base, flags, stack_pointer, parsed)) {
+    return false;
+  }
+  if (end_pointer) detail::BigStore32(memory, end_pointer, parsed.end);
+  r3 = parsed.value;
+  return true;
+}
+inline bool CrtStrtol(const Memory& memory, uint32_t locale_pointer, uint32_t string, uint32_t end_pointer, uint32_t base,
+                      uint32_t flags, uint32_t stack_pointer, uint64_t& r3) {
+  return CrtParseNumber<uint32_t>(memory, locale_pointer, string, end_pointer, base, flags, stack_pointer, r3);
+}
+// _strtoi64 and _strtoui64: the same scan into 64 bits (atoi64 ends there); the value in range of a signed 64-bit
+// integer unless unsigned, returned negated for a minus sign.
+inline bool CrtStrtoi64(const Memory& memory, uint32_t locale_pointer, uint32_t string, uint32_t end_pointer,
+                        uint32_t base, uint32_t flags, uint32_t stack_pointer, uint64_t& r3) {
+  return CrtParseNumber<uint64_t>(memory, locale_pointer, string, end_pointer, base, flags, stack_pointer, r3);
+}
+
 }  // namespace any360::xdk

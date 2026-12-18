@@ -32,6 +32,25 @@ function(any360_bind_xapi_fibers target generated)
     COMMENT "XAPI fibers of ${target} (tools/xapi_fibers.py)" VERBATIM)
   target_sources(${target} PRIVATE "${_out}")
 endfunction()
+# any360_bind_xdk_crt(<title target> <title's generated folder> [<addresses left out>]): the C runtime functions
+# Any360 has natives for, found in the title's generated code by their instructions (tools/xdk_crt.py), bound at
+# build time into <target>_xdk_crt.cpp. They run as host routines with --any360_xdk_unchecked=true. The optional list
+# leaves out functions the title still binds to a copy of its own (semicolon- or comma-separated addresses).
+set(ANY360_XDK_CRT_TOOL "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xdk_crt.py" CACHE INTERNAL "tools/xdk_crt.py")
+set(ANY360_XDK_CRT_SIGNATURES "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xdk_crt_signatures.json" CACHE INTERNAL
+    "tools/xdk_crt_signatures.json")
+function(any360_bind_xdk_crt target generated)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt.cpp")
+  string(REPLACE ";" "," _except "${ARGN}")
+  file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
+  add_custom_command(OUTPUT "${_out}"
+    COMMAND Python3::Interpreter -I "${ANY360_XDK_CRT_TOOL}" --generated "${generated}" --out "${_out}"
+            --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt.json" "--except=${_except}"
+    DEPENDS "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_CRT_SIGNATURES}" ${_sources}
+    COMMENT "C runtime natives of ${target} (tools/xdk_crt.py)" VERBATIM)
+  target_sources(${target} PRIVATE "${_out}")
+endfunction()
 # The renderer stays private: its vendored headers (fmt among them) must not reach the title's sources.
 target_link_libraries(any360_host_rexglue PUBLIC any360_sys_ppc any360_host_diagnostics any360_gfx PRIVATE any360_gfx_vulkan)
 target_compile_options(any360_host_rexglue PRIVATE -Wall -Wextra)
@@ -172,6 +191,24 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_xdk_sides_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_xdk_sides_tests COMMAND host_xdk_sides_tests)
+    # The C runtime's handlers (floor, ceil, unsigned 64-bit to double, memcpy_s, memmove_s, _wcsicmp, the character
+    # classes, strtol and _strtoi64 with their entries) through their registers: every byte of the frames they leave,
+    # the registers returned, the calls handed to the title's own code, any360_xdk_unchecked off.
+    add_executable(host_xdk_crt_tests tests/host_xdk_crt_tests.cpp)
+    target_link_libraries(host_xdk_crt_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_xdk_crt_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_xdk_crt_tests COMMAND host_xdk_crt_tests)
+    # Crackdown's bindings written by any360_bind_xdk_crt and compiled against the handlers, when its generated
+    # code is on this machine (titles/crackdown/pipeline.json).
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/crackdown/pipeline.json" _crt_pipeline)
+    string(JSON _crt_generated ERROR_VARIABLE _crt_no_generated GET "${_crt_pipeline}" generated)
+    if(NOT _crt_no_generated AND EXISTS "${_crt_generated}")
+      add_library(host_xdk_crt_bindings OBJECT)
+      target_link_libraries(host_xdk_crt_bindings PRIVATE any360_host_rexglue)
+      target_compile_options(host_xdk_crt_bindings PRIVATE -Wall -Wextra)
+      any360_bind_xdk_crt(host_xdk_crt_bindings "${_crt_generated}")
+    endif()
     # XAPI's fibers bound on any360::sys's guest fibers (any360/host/guest_fibers.h): both titles' shapes, the whole
     # register file, 1000 fibers, deletion, a fiber's self-delete, the benchmark against the floor.
     add_executable(host_guest_fibers_tests tests/host_guest_fibers_tests.cpp)

@@ -8,6 +8,7 @@
 // every byte of the destination, the stack below r1 and the caller's home words. A difference fails the run.
 // Run: xdk_crt_limit_bench <image.bin of the title> [repeats]
 #include <algorithm>
+#include <cctype>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -35,8 +36,11 @@
 #include "xdk_bench.h"
 
 #include "any360/xdk/crt.h"
+#include "any360/xdk/crt_reference.h"
 #include "any360/xdk/crt_math.h"
 #include "any360/xdk/xapi.h"
+// A trap of a recompiled function (strtol's divide by a zero base) stops the bench.
+#define ANY360_CPU_TRAP(ctx, base, type) std::abort()
 #include "crt_reference_models.h"
 
 namespace {
@@ -175,6 +179,7 @@ struct Case {
   std::function<void(const Call&)> reset;        // what a timed call must find again (timed on every side)
   uint32_t compare_span = 0;                     // destination bytes compared (0: the call's size)
   bool own_frame = false;                        // a frame below r1 no caller sees: not compared
+  uint32_t frame_span = 64;                      // the bytes below r1 compared (unless own_frame)
 };
 
 uint64_t RunReference(void (*f)(Ctx&, const Memory&), Ctx& ctx) {
@@ -199,17 +204,17 @@ void Check(const Case& c, const std::vector<Call>& calls, uint32_t size) {
   for (uint32_t i = 0; i < n; ++i) {
     const Call& call = calls[i];
     c.prepare(call);
-    const uint32_t span = (c.compare_span ? c.compare_span : call.size) + 64;
-    std::vector<uint8_t> dest0(H(call.dest), H(call.dest) + span), stack0(H(kStack - 64), H(kStack + 64));
+    const uint32_t span = (c.compare_span ? c.compare_span : call.size) + 64, below = c.frame_span;
+    std::vector<uint8_t> dest0(H(call.dest), H(call.dest) + span), stack0(H(kStack - below), H(kStack + 64));
     if (c.reset) c.reset(call);
     const uint64_t r_ref = c.reference(call);
-    std::vector<uint8_t> dest1(H(call.dest), H(call.dest) + span), stack1(H(kStack - 64), H(kStack + 64));
-    std::memcpy(H(call.dest), dest0.data(), span), std::memcpy(H(kStack - 64), stack0.data(), 128);
+    std::vector<uint8_t> dest1(H(call.dest), H(call.dest) + span), stack1(H(kStack - below), H(kStack + 64));
+    std::memcpy(H(call.dest), dest0.data(), span), std::memcpy(H(kStack - below), stack0.data(), below + 64);
     if (c.reset) c.reset(call);
     const uint64_t r_nat = c.native(call);
     const bool same = r_ref == r_nat && std::memcmp(dest1.data(), H(call.dest), span) == 0 &&
-                      std::memcmp(stack1.data() + (c.own_frame ? 64 : 0), H(kStack - (c.own_frame ? 0 : 64)),
-                                  c.own_frame ? 64 : 128) == 0;
+                      std::memcmp(stack1.data() + (c.own_frame ? below : 0), H(kStack - (c.own_frame ? 0 : below)),
+                                  c.own_frame ? 64 : below + 64) == 0;
     if (!same) {
       if (g_failures < 20 || i == 0)
         std::printf("DIFFERENT: %s size %u call %u: r3 %llx / %llx\n", c.name.c_str(), size, i,
@@ -308,6 +313,80 @@ Ctx& Fresh() {
   return ctx;
 }
 
+// Crackdown's C runtime: the word holding the current locale's info (strtol's) and the static locale info with
+// isdigit's bits (read from their code).
+constexpr uint32_t kLocalePointer = 0x82BA44C8;
+const xdk::CrtCtypeBuild kIsdigit{0x82BA43E8, 4};
+// What the strtol core leaves below r1 before it reads anything: __savegprlr_23 (r23-r31, lr through r12) and its
+// 160-byte frame's back chain.
+void CoreFrame(int save_first = 23) {
+  Ctx& x = Fresh();
+  x.r12.u64 = uint32_t(x.lr);
+  any360::xdk::ppc_model::SaveGprLr(x, g_memory, save_first);
+  any360::xdk::ppc_model::Store32(g_memory, kStack - 160, kStack);
+}
+// What memcpy_s, memmove_s and _wcsicmp leave below r1 besides their callee's writes, as their handlers write it
+// (any360/host/xdk_natives.h): memcpy_s __savegprlr_29 and its 112-byte frame; memmove_s lr, r31 and its 96-byte
+// frame; _wcsicmp lr and its 96-byte frame.
+void MemcpySFrame() {
+  Ctx& x = Fresh();
+  any360::xdk::ppc_model::SaveGprLr(x, g_memory, 29);
+  any360::xdk::ppc_model::Store32(g_memory, kStack - 112, kStack);
+}
+void MemmoveSFrame() {
+  Ctx& x = Fresh();
+  any360::xdk::ppc_model::Store32(g_memory, kStack - 8, uint32_t(x.lr));
+  any360::xdk::ppc_model::Store64(g_memory, kStack - 16, x.r31.u64);
+  any360::xdk::ppc_model::Store32(g_memory, kStack - 96, kStack);
+}
+void WcsicmpFrame() {
+  Ctx& x = Fresh();
+  any360::xdk::ppc_model::Store32(g_memory, kStack - 8, uint32_t(x.lr));
+  any360::xdk::ppc_model::Store32(g_memory, kStack - 96, kStack);
+}
+const std::vector<uint32_t> kDigits = {1, 2, 4, 6, 9};
+// Numbers of `digits` digits, each call its own string (spaces and a sign in front of some), the end pointer's
+// word at the call's destination.
+std::vector<Call> NumberCalls(uint32_t digits) { return StringCalls(digits + 8, 1, digits * 11 + 5); }
+void PutNumber(const Call& c, bool hex) {
+  uint8_t* p = H(c.source);
+  const uint32_t digits = c.size - 8;
+  uint32_t n = 0, salt = c.source * 2654435761u;
+  for (uint32_t i = 0; i < salt % 3; ++i) p[n++] = ' ';
+  if (salt & 8) p[n++] = (salt & 16) ? '-' : '+';
+  if (hex) p[n++] = '0', p[n++] = 'x';
+  for (uint32_t i = 0; i < digits; ++i) {
+    const uint32_t d = (salt >> (i % 24)) % (hex ? 16 : 10);
+    p[n++] = uint8_t(d < 10 ? '0' + d : 'a' + d - 10);
+  }
+  if (hex && digits >= 8) {
+    for (uint32_t i = 0; i + 7 < digits; ++i) p[n - digits + i] = '0';
+    p[n - 7] = uint8_t('0' + (salt >> 5) % 8);
+  }
+  p[n] = 0;
+}
+// Edge strings, one a call by its slot, and the base each is read in.
+const char* const kEdges[] = {"0x", "0xg", "0X1F", "08", "077", "0", "-0", "+0x7fffffff", "-0x80000000", "2147483647",
+                              "-2147483648", "  \t\n-1", "z", "Z9", "zz", "-", "+", "", " ", "1z", "0x0x1", "0b101",
+                              "00000000000000000000000000000001", "\xB2", "\x80\x31", "1\xFF", "+-1", "--1"};
+constexpr uint32_t kEdgeBases[] = {0, 2, 8, 10, 16, 36};
+uint32_t EdgeIndex(const Call& c) { return (c.source / 64) % uint32_t(std::size(kEdges)); }
+// The first base from the call's own on that reads the string without overflow (the original's errno and invalid
+// parameter calls are not in the model), the string put first.
+uint32_t EdgeBase(const Call& c) {
+  const uint32_t first = (c.source / 64 / std::size(kEdges)) % std::size(kEdgeBases);
+  for (uint32_t i = 0; i < std::size(kEdgeBases); ++i) {
+    const uint32_t base = kEdgeBases[(first + i) % std::size(kEdgeBases)];
+    if (xdk::reference::Strtol(g_memory, kLocalePointer, c.source, 0, base, 0).path == xdk::reference::StrtolResult::kDone) {
+      return base;
+    }
+  }
+  return 10;
+}
+void PutEdge(const Call& c) {
+  const char* text = kEdges[EdgeIndex(c)];
+  std::memcpy(H(c.source), text, std::strlen(text) + 1);
+}
 const std::vector<uint32_t> kBytes = {1, 4, 8, 16, 32, 64, 128, 256, 1024, 4096, 16384, 65536, 262144, 1048576};
 const std::vector<uint32_t> kLengths = {0, 1, 4, 7, 8, 15, 16, 31, 33, 64, 128, 256, 512, 1024, 2048};
 
@@ -315,6 +394,9 @@ std::vector<Case> Cases() {
   std::vector<Case> cases;
   auto bytes_calls = [](uint32_t size) { return SpreadCalls(size, size * 7 + 1); };
   auto nothing = [](const Call&) {};
+  auto number_calls = [](uint32_t digits) { return NumberCalls(digits); };
+  auto decimal_string = [](const Call& c) { PutNumber(c, false); };
+  auto hex_string = [](const Call& c) { PutNumber(c, true); };
   cases.push_back({"memcpy", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -351,8 +433,11 @@ std::vector<Case> Cases() {
                      x.r3.u64 = c.dest, x.r4.u64 = c.size, x.r5.u64 = c.source, x.r6.u64 = c.size;
                      return RunReference(ANY360_CRT_REF_MEMCPY_S, x);
                    },
-                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtMemcpyS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); }); },
-                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, true});
+                   [](const Call& c) {
+                     MemcpySFrame();
+                     return Returned([&](uint64_t& r3) { return xdk::CrtMemcpyS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); });
+                   },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, false, 128});
   cases.push_back({"memmove_s (destination above)", kBytes, "bytes",
                    [](uint32_t size) {
                      std::vector<Call> calls = SpreadCalls(size + 8, size * 5 + 3);
@@ -365,8 +450,11 @@ std::vector<Case> Cases() {
                      x.r3.u64 = c.dest, x.r4.u64 = c.size, x.r5.u64 = c.source, x.r6.u64 = c.size;
                      return RunReference(ANY360_CRT_REF_MEMMOVE_S, x);
                    },
-                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtMemmoveS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); }); },
-                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, true});
+                   [](const Call& c) {
+                     MemmoveSFrame();
+                     return Returned([&](uint64_t& r3) { return xdk::CrtMemmoveS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); });
+                   },
+                   [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, false, 128});
   cases.push_back({"memset", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -422,8 +510,11 @@ std::vector<Case> Cases() {
                      x.r3.u64 = c.dest, x.r4.u64 = c.source;
                      return RunReference(ANY360_CRT_REF_WCSICMP, x);
                    },
-                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcsicmp(g_memory, c.dest, c.source, r3); }); },
-                   [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr, 0, true});
+                   [](const Call& c) {
+                     WcsicmpFrame();
+                     return Returned([&](uint64_t& r3) { return xdk::CrtWcsicmp(g_memory, c.dest, c.source, r3); });
+                   },
+                   [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr, 0, false, 128});
   cases.push_back({"_stricmp", kLengths, "bytes", string_calls(1), two_strings(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -603,6 +694,67 @@ std::vector<Case> Cases() {
            return x.f1.u64;
          },
          [=](const Call& c) { return Returned([&](uint64_t& f1) { return xdk::CrtUint64ToDouble(g_memory, kStack, wide(c), f1); }); });
+  // The strtol core (atoi and strtol of Crackdown's build reach it by tail branches): decimal and hexadecimal
+  // numbers of 1 to 9 digits after spaces and a sign, read from the guest's own locale; the native side leaves what
+  // the core leaves below r1 (r23-r31 and lr, its frame's back chain) before its own work.
+  cases.push_back({"atoi", kDigits, "digits", number_calls, decimal_string,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_ATOI, x);
+                   },
+                   [](const Call& c) {
+                     CoreFrame();
+                     return Returned([&](uint64_t& r3) { return xdk::CrtStrtol(g_memory, kLocalePointer, c.source, 0, 10, 0, kStack, r3); });
+                   },
+                   nullptr, nullptr, 16});
+  cases.back().frame_span = 192;
+  cases.push_back({"_atoi64", kDigits, "digits", number_calls, decimal_string,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_ATOI64, x);
+                   },
+                   [](const Call& c) {
+                     CoreFrame(24);
+                     return Returned([&](uint64_t& r3) { return xdk::CrtStrtoi64(g_memory, kLocalePointer, c.source, 0, 10, 0, kStack, r3); });
+                   },
+                   nullptr, nullptr, 16});
+  cases.back().frame_span = 192;
+  cases.push_back({"strtol (base 16, end pointer)", kDigits, "digits", number_calls, hex_string,
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source, x.r4.u64 = c.dest, x.r5.u64 = 16;
+                     return RunReference(ANY360_CRT_REF_STRTOL, x);
+                   },
+                   [](const Call& c) {
+                     CoreFrame();
+                     return Returned([&](uint64_t& r3) { return xdk::CrtStrtol(g_memory, kLocalePointer, c.source, c.dest, 16, 0, kStack, r3); });
+                   },
+                   nullptr, nullptr, 16});
+  cases.back().frame_span = 192;
+  // The edge cases against the title's code: prefixes with nothing after them, digits at and past the base, the
+  // ends of the ranges, every base the core takes, the end pointer (timed too, as one mix).
+  cases.push_back({"strtol (edge strings, bases 0-36)", {1}, "call",
+                   [](uint32_t) { return StringCalls(64, 1, 977); },
+                   [](const Call& c) { PutEdge(c); },
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source, x.r4.u64 = c.dest, x.r5.u64 = EdgeBase(c);
+                     return RunReference(ANY360_CRT_REF_STRTOL, x);
+                   },
+                   [](const Call& c) {
+                     CoreFrame();
+                     return Returned([&](uint64_t& r3) { return xdk::CrtStrtol(g_memory, kLocalePointer, c.source, c.dest, EdgeBase(c), 0, kStack, r3); });
+                   },
+                   nullptr, nullptr, 16});
+  cases.back().frame_span = 192;
+  scalar("isdigit", [](const Call& c) {
+           Ctx& x = Fresh();
+           x.r3.u64 = c.source & 0xFF;
+           return RunReference(ANY360_CRT_REF_ISDIGIT, x);
+         },
+         [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtCtype(g_memory, kIsdigit, c.source & 0xFF, r3); }); });
   return cases;
 }
 
@@ -813,6 +965,35 @@ void MeasureMath(const Latency& l) {
 
 }  // namespace
 
+// The host C library on the same strings (its atoi, strtol and isdigit, "C" locale): the work a host routine does
+// when it is handed a host pointer, with the bytes and allocations of its runs.
+void MeasureHostParsers(uint32_t repeats) {
+  std::printf("host C library, ns a call (bytes, allocations a call)\n");
+  const auto row = [&](const char* name, uint32_t size, const std::vector<Call>& calls, auto&& f) {
+    const xdk_bench::Allocated before = xdk_bench::g_allocated;
+    const double t = xdk_bench::Fastest(calls, repeats, f);
+    const xdk_bench::Allocated& after = xdk_bench::g_allocated;
+    const double n = double(after.calls - before.calls);
+    std::printf("  %-32s %4u | %8.2f | %.2f B | %.4f\n", name, size, t, n ? double(after.bytes - before.bytes) / n : 0.0,
+                n ? double(after.count - before.count) / n : 0.0);
+  };
+  for (uint32_t digits : kDigits) {
+    std::vector<Call> calls = NumberCalls(digits);
+    for (const Call& c : calls) PutNumber(c, false);
+    row("atoi", digits, calls, [](const Call& c) { return uint32_t(std::atoi(reinterpret_cast<const char*>(H(c.source)))); });
+    for (const Call& c : calls) PutNumber(c, true);
+    row("strtol (base 16, end pointer)", digits, calls, [](const Call& c) {
+      char* end = nullptr;
+      const long v = std::strtol(reinterpret_cast<const char*>(H(c.source)), &end, 16);
+      return uint32_t(v) + uint32_t(reinterpret_cast<uintptr_t>(end));
+    });
+  }
+  std::vector<Call> scalars(1024);
+  xdk_bench::Random random(17);
+  for (Call& c : scalars) c.dest = 0x1000 + (random.Next() & 0xFF0), c.source = random.Next(), c.size = 1;
+  row("isdigit", 1, scalars, [](const Call& c) { return uint32_t(std::isdigit(int(c.source & 0xFF)) != 0); });
+}
+
 int main(int argc, char** argv) {
   if (argc < 2 || !MapGuest(argv[1])) {
     std::printf("usage: xdk_crt_limit_bench <image.bin of %s> [repeats]\n", ANY360_CRT_REF_TITLE);
@@ -828,8 +1009,10 @@ int main(int argc, char** argv) {
     std::printf("compared: %d different\n", g_failures);
     return g_failures ? 1 : 0;
   }
-  if (!math_only)
+  if (!math_only) {
     for (const Case& c : Cases()) Measure(c, repeats);
+    MeasureHostParsers(repeats);
+  }
   if (std::string(ANY360_CRT_REF_TITLE) == "crackdown") MeasureMath(MeasureLatency());
   xdk_bench::PrintAllocated("xdk_crt_limit_bench");
   std::printf("compared: %d different\n", g_failures);
