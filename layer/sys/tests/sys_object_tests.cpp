@@ -2550,6 +2550,9 @@ void FileTests() {
     CHECK(Objects().Close(g.Load32(out)) == 0);
     CHECK(Files().CreateFile(g, out, kWrite, path("cache:\\sub"), iosb, 0, kCreate, kFileDirectoryFile) == 0 &&
           Objects().Close(g.Load32(out)) == 0 && fs::is_directory(volume / "sub"));
+    // Without XEX privilege 23 (both utility partitions) XAPI links only cache:, so cache1: does not exist.
+    CHECK(Files().CreateFile(g, out, kRead, path("cache1:\\valid.txt"), iosb, 0, kOpen, kFileSynchronousIo) ==
+          kStatusObjectPathNotFound);
   }
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\media"), iosb, 0, kOpen, kFileNonDirectoryFile) == kStatusFileIsADirectory);
   CHECK(Files().CreateFile(g, out, kRead, path("game:\\media\\data.bin"), iosb, 0, kOpen, kFileDirectoryFile) == kStatusNotADirectory);
