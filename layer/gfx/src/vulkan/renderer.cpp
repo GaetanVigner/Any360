@@ -6092,13 +6092,17 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     const bool fixed_convert = host == VK_FORMAT_R16G16B16A16_SNORM && (dest_format == 32 || dest_format == 6);
     // A k_2_10_10_10 target into a k_8_8_8_8 texture: each component to 8 bits (below), as the GPU path's blit does.
     const bool ten_to_8 = dest_format == 6 && host == VK_FORMAT_A2B10G10R10_UNORM_PACK32;
-    // An 8_8_8_8 or half-float target into a k_8, k_1_5_5_5, k_2_10_10_10 or k_16_16_16_16 texture, as the
-    // reference's resolve packs it: the samples averaged as floats, times 2^bias, red and blue swapped when asked,
-    // then k_8 its first component and the others all four, clamped to 0...1 and rounded to 8 bits (k_8), 5:5:5:1
-    // (red in the low bits), 10:10:10:2 or 16 bits each. Fable II resolves 8_8_8_8 targets to k_1_5_5_5; Far Cry 3
-    // its half-float targets to k_16_16_16_16 with a bias.
-    const bool unorm_convert = !fixed_convert && (dest_format == 2 || dest_format == 3 || dest_format == 7 || dest_format == 26) &&
-                               (host == VK_FORMAT_R8G8B8A8_UNORM || host == VK_FORMAT_R16G16B16A16_SFLOAT);
+    // An 8_8_8_8 or half-float target into a k_8, k_1_5_5_5, k_2_10_10_10 or k_16_16_16_16 texture (and a half-float
+    // one into k_8_8_8_8), as the reference's resolve packs it: the samples averaged as floats, times 2^bias, red and
+    // blue swapped when asked, then k_8 its first component and the others all four, clamped to 0...1 and rounded to
+    // 8 bits (k_8, k_8_8_8_8: red in the low byte), 5:5:5:1 (red in the low bits), 10:10:10:2 or 16 bits each.
+    // Fable II resolves 8_8_8_8 targets to k_1_5_5_5; Far Cry 3 its half-float targets to k_16_16_16_16 with a bias;
+    // Grand Theft Auto IV a k_2_10_10_10_FLOAT_AS_16_16_16_16 target to k_8_8_8_8 with red and blue swapped.
+    const bool half_to_8 = dest_format == 6 && host == VK_FORMAT_R16G16B16A16_SFLOAT;
+    const bool unorm_convert = !fixed_convert &&
+                               (((dest_format == 2 || dest_format == 3 || dest_format == 7 || dest_format == 26) &&
+                                 (host == VK_FORMAT_R8G8B8A8_UNORM || host == VK_FORMAT_R16G16B16A16_SFLOAT)) ||
+                                half_to_8);
     if (unorm_convert) {
       dest_bytes = dest_format == 2 ? 1 : dest_format == 3 ? 2 : dest_format == 26 ? 8 : 4;
       source_bytes = host == VK_FORMAT_R8G8B8A8_UNORM ? 4 : 8;
@@ -6171,6 +6175,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
               const uint16_t word = uint16_t(unorm(c, 65535.0f));
               std::memcpy(element + 2 * c, &word, 2);
             }
+          } else if (dest_format == 6) {
+            for (uint32_t c = 0; c < 4; ++c) element[c] = uint8_t(unorm(c, 255.0f));
           } else {
             const uint32_t packed = unorm(0, 1023.0f) | unorm(1, 1023.0f) << 10 | unorm(2, 1023.0f) << 20 | unorm(3, 3.0f) << 30;
             std::memcpy(element, &packed, 4);

@@ -1300,3 +1300,16 @@ word's bytes (k_8_8_8_8 and k_2_10_10_10 hosts, drawn as one image), cleared by 
   targets" test moved to tiles no clear reaches (an earlier test's clear now lands in its old ones).
 - Fable II brazier capture (0.1.920): bottom 16 rows' mean row-to-row change in the 3 haze frames 0.6-1.1 before,
   3.5-4.0 now (4.0-4.6 just above).
+
+### Half-float targets resolved to k_8_8_8_8 on the CPU (2026-12-18)
+
+A half-float target (k_16_16_16_16_FLOAT, k_2_10_10_10_FLOAT_AS_16_16_16_16: host RGBA16F) resolved on the CPU to a
+k_8_8_8_8 texture was refused. It now goes through the same packing as the k_1_5_5_5 and k_16_16_16_16 resolves:
+the samples averaged as floats, times 2^bias, red and blue swapped when asked, each component clamped to 0...1 and
+rounded to 8 bits, red in the low byte.
+
+- Grand Theft Auto IV resolves a k_2_10_10_10_FLOAT_AS_16_16_16_16 target at 1280x720 to k_8_8_8_8 with the swap
+  in its first seconds: 316 draws were not drawn in the first 5 s.
+- Test: `gfx_render_tests` "resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16": three more cases (both
+  half-float targets, 8-in-32 and no swap of bytes), at 1x and 2x MSAA, biases -6 and 0, with and without the swap.
+  Before: those 72 scenarios refused. Now: 0 of 2,424,832 values differ from the reference's.

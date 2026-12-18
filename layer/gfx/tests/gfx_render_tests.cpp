@@ -1639,7 +1639,8 @@ int main(int argc, char** argv) {
             converted == expect_on_gpu);
     }
     // A k_8_8_8_8 target resolved to k_8 and k_1_5_5_5 textures, and k_16_16_16_16_FLOAT and
-    // k_2_10_10_10_FLOAT_AS_16_16_16_16 targets to k_2_10_10_10 and k_16_16_16_16 ones, against the reference's
+    // k_2_10_10_10_FLOAT_AS_16_16_16_16 targets to k_2_10_10_10, k_16_16_16_16 and k_8_8_8_8 ones (Grand Theft Auto
+    // IV's, swapped, refused before), against the reference's
     // resolve: the samples averaged as floats, times 2^bias, red and blue swapped when asked; k_8 the first component,
     // the others all four packed 5:5:5:1 (red low; 8-in-16 and 8-in-32, two texels a word), 10:10:10:2 (8-in-32) or
     // 16:16:16:16 (8-in-16), each clamped to 0...1 and rounded. The target holds each pixel's position or a constant
@@ -1659,7 +1660,8 @@ int main(int argc, char** argv) {
       struct Case {
         uint32_t target_format, dest_format, endian;
       };
-      const Case cases[] = {{0, 2, 0}, {7, 7, 2}, {12, 7, 2}, {0, 3, 1}, {0, 3, 2}, {7, 26, 1}, {12, 26, 1}};
+      const Case cases[] = {{0, 2, 0}, {7, 7, 2}, {12, 7, 2}, {0, 3, 1}, {0, 3, 2}, {7, 26, 1}, {12, 26, 1},
+                            {7, 6, 2}, {12, 6, 2}, {12, 6, 0}};
       for (const Case& c : cases) {
         const uint32_t target_format = c.target_format, dest_format = c.dest_format, endian = c.endian;
         const uint32_t target_bytes = target_format == 0 ? 4 : 8;
@@ -1762,6 +1764,10 @@ int main(int argc, char** argv) {
                       } else if (dest_format == 2) {
                         wrong += out[0] != uint32_t(std::floor(v[0] * 255.0f + 0.5f));
                         ++values;
+                      } else if (dest_format == 6) {
+                        // Red in the low byte; 8-in-32: the bytes reversed.
+                        for (uint32_t k = 0; k < 4; ++k) wrong += out[endian == 2 ? 3 - k : k] != unorm(k, 255.0f);
+                        values += 4;
                       } else {
                         const uint32_t got = uint32_t(out[0]) << 24 | uint32_t(out[1]) << 16 | uint32_t(out[2]) << 8 | out[3];
                         const uint32_t expect[4] = {uint32_t(std::floor(v[0] * 1023.0f + 0.5f)),
@@ -1789,7 +1795,7 @@ int main(int argc, char** argv) {
                   "%u values differ from the reference's, %u converted\n", scenarios, refused, wrong, values, converted);
       const uint32_t per_case = 3 * 2 * 2 * 2;
       CHECK(refused == 0 && wrong == 0 && scenarios == uint32_t(std::size(cases)) * per_case && converted == scenarios &&
-            values == expect_values && expect_values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 6 * 4));
+            values == expect_values && expect_values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 9 * 4));
     }
     // A k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, on the GPU
     // (ScaleOnGpu): every component times 1/8, as the CPU path writes it (half floats, 8-in-16). Small, it is read
@@ -3609,7 +3615,7 @@ int main(int argc, char** argv) {
   // over the logged memory exports (17).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
   // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 42 && stats.texture_uploads == 17 && stats.resolves == 328);
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 42 && stats.texture_uploads == 17 && stats.resolves == 400);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
