@@ -125,14 +125,34 @@ class TracingRenderer : public Renderer {
                   (unsigned long long)(draw.vertex_shader ? draw.vertex_shader->hash : 0),
                   (unsigned long long)(draw.pixel_shader ? draw.pixel_shader->hash : 0));
     }
-    if (pick_x_ >= 0 && (regs[0x2208] & 7) == 5 && (regs[0x2002] & 0xFFF)) {
-      // Depth-only draws at a depth base other than 0: what they write into the EDRAM other surfaces may alias.
+    if (pick_x_ >= 0 && (regs[0x2208] & 7) == 5) {
+      // Depth-only draws: what they write into the EDRAM other surfaces may alias (base 0 too: a depth clear there
+      // lands on the colour targets drawn at tile 0).
       std::printf("    depth draw %u: surface %08X depth %08X depthcontrol %08X stencilref %08X stencilref_bf %08X "
                   "colour mask %08X, vs %016llX ps %016llX, prim %u, %u indices, viewport z scale %g offset %g\n",
                   draws_, regs[0x2000], regs[0x2002], regs[0x2200], regs[0x210D], regs[0x210C], regs[0x2104],
                   draw.vertex_shader ? (unsigned long long)draw.vertex_shader->hash : 0ull,
                   draw.pixel_shader ? (unsigned long long)draw.pixel_shader->hash : 0ull, draw.primitive_type,
                   draw.index_count, std::bit_cast<float>(regs[0x2113]), std::bit_cast<float>(regs[0x2114]));
+      if (draw.vertex_shader) {  // its first vertex (a clear's depth is its z)
+        rex::graphics::SpirvShader parsed(rex::graphics::xenos::ShaderType::kVertex, draw.vertex_shader->hash,
+                                          draw.vertex_shader->microcode.data(), draw.vertex_shader->microcode.size(),
+                                          std::endian::native);
+        rex::string::StringBuffer text;
+        parsed.AnalyzeUcode(text);
+        for (const auto& binding : parsed.vertex_bindings()) {
+          const uint32_t* f = regs + 0x4800 + 2 * binding.fetch_constant;
+          const uint32_t base = f[0] & 0x1FFFFFFC, endian = f[1] & 3;
+          std::printf("      first vertex at %08X:", base);
+          for (uint32_t w = 0; w < binding.stride_words && w < 16; ++w) {
+            uint32_t v;
+            std::memcpy(&v, physical_ + base + 4 * w, 4);
+            v = endian == 2 ? std::byteswap(v) : endian == 1 ? ((v << 8) & 0xFF00FF00) | ((v >> 8) & 0x00FF00FF) : v;
+            std::printf(" %g", std::bit_cast<float>(v));
+          }
+          std::printf("\n");
+        }
+      }
     }
     if (pick_x_ >= 0 && (regs[0x2208] & 7) == 4 && (regs[0x2104] & 0xF)) {
       const uint32_t pitch = regs[0x2000] & 0x3FFF;

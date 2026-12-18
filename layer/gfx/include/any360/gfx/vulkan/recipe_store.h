@@ -28,6 +28,8 @@ struct PipelineRecipe {
   uint32_t samples;    // 0 one sample with host MSAA on, 1 the host MSAA, 2 not known (recorded without host MSAA)
   uint32_t view_mask;  // PipelineKey::view_mask
 };
+// PipelineRecipe::polygon_mode's top bit: PipelineKey::depth_clamp (stores of earlier versions read as no clamp).
+inline constexpr uint32_t kRecipeDepthClamp = 1u << 31;
 
 class PipelineRecipeStore {
  public:

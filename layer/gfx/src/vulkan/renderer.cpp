@@ -2394,6 +2394,7 @@ void VulkanRenderer::RecordRecipe(const PipelineKey& key) {
   r.color_masks = key.color_masks, r.primitive_restart = key.primitive_restart;
   r.samples = samples_ == VK_SAMPLE_COUNT_1_BIT ? 2 : key.samples > 1 ? 1 : 0;
   r.view_mask = key.view_mask;
+  if (key.depth_clamp) r.polygon_mode |= kRecipeDepthClamp;
   std::lock_guard lock(recipes_mutex_);
   recipes_.Record(r, vs->second.first->microcode, key.ps_module ? &ps->second.first->microcode : nullptr);
 }
@@ -2453,6 +2454,8 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
     std::memcpy(key.blend_controls, r.blend_controls, sizeof(key.blend_controls));
     key.color_masks = r.color_masks, key.primitive_restart = r.primitive_restart;
     key.view_mask = r.view_mask;
+    key.polygon_mode = r.polygon_mode & ~kRecipeDepthClamp;
+    key.depth_clamp = (r.polygon_mode & kRecipeDepthClamp) && device_.depth_clamp() ? 1u : 0u;
     // The sample counts this run draws the recipe with: one recorded without host MSAA may be either now.
     uint32_t counts[2] = {1, 0};
     if (samples_ > VK_SAMPLE_COUNT_1_BIT) {
@@ -2506,6 +2509,7 @@ VkPipeline VulkanRenderer::CreatePipeline(const PipelineKey& key) {
   raster.cullMode = key.cull_mode;
   raster.frontFace = key.front_face_clockwise ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
   raster.depthBiasEnable = VK_TRUE;  // the bias itself is dynamic
+  raster.depthClampEnable = key.depth_clamp ? VK_TRUE : VK_FALSE;
   raster.lineWidth = 1.0f;
   VkPipelineMultisampleStateCreateInfo multisample{VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO};
   multisample.rasterizationSamples = VkSampleCountFlagBits(key.samples ? key.samples : 1);
@@ -3206,6 +3210,10 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   }
   key.depth_control = depth_control;
   key.depth_format = depth_surface ? depth_format_ : VK_FORMAT_UNDEFINED;
+  // Without clipping (clip_disable: Direct3D 9's screen-space rectangles, its clears among them) nothing is cut at
+  // the near and far planes either: the depth is clamped, as the reference does (no depth clip). A clear's z a hair
+  // below 0 is drawn at depth 0, not dropped.
+  key.depth_clamp = ((regs[kPaClClipCntl] >> 16) & 1) && depth_surface && device_.depth_clamp() ? 1u : 0u;
   key.samples = uint32_t(pass_samples);
   key.view_mask = as_views ? ViewMask() : 0u;
   if (tessellated) {

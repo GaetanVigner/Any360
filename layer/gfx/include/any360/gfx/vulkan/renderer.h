@@ -514,7 +514,7 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t samples;           // host MSAA samples of the pass's targets
     uint32_t view_mask;         // the pass's views (0b11: a 2x MSAA pass drawn one layer a sample; 0: none)
     uint32_t patch_control_points;  // tessellated: control points a patch (vs_module is then the evaluation stage)
-    uint32_t padding_tess;
+    uint32_t depth_clamp;           // PA_CL_CLIP_CNTL clip_disable: no near/far clipping, depth clamped to 0-1
     uint64_t tess_vertex_module, tess_control_module;  // tessellated: the helper vertex and control shaders
     bool operator<(const PipelineKey& other) const { return std::memcmp(this, &other, sizeof(*this)) < 0; }
     bool operator==(const PipelineKey& other) const { return std::memcmp(this, &other, sizeof(*this)) == 0; }

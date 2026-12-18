@@ -71,6 +71,7 @@ class Device {
   bool storage_write_without_format() const { return storage_write_without_format_; }  // stores into any storage format
   bool stencil_export() const { return stencil_export_; }  // VK_EXT_shader_stencil_export: fragment shaders write stencil
   bool fill_mode_non_solid() const { return fill_mode_non_solid_; }  // line and point polygon modes (wireframe)
+  bool depth_clamp() const { return depth_clamp_; }  // depth clamped instead of clipped (depthClampEnable)
   bool tessellation() const { return tessellation_; }                    // tessellation control and evaluation stages
   bool multiview_tessellation() const { return multiview_tessellation_; }  // tessellation inside a multiview pass
   bool full_draw_index_uint32() const { return full_draw_index_uint32_; }  // every 32-bit index value drawn as is
@@ -155,6 +156,7 @@ class Device {
   bool stencil_export_ = false;
   bool storage_image_extended_formats_ = false;
   bool fill_mode_non_solid_ = false;
+  bool depth_clamp_ = false;
   bool tessellation_ = false;
   bool multiview_tessellation_ = false;
   bool full_draw_index_uint32_ = false;

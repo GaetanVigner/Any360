@@ -2363,6 +2363,45 @@ int main(int argc, char** argv) {
     CHECK(renderer.stats().extents_estimated > estimated);
     CHECK(near_depth == 16 * kSize && near_red == (kSize - 16) * kSize && far_red == kSize * kSize);
   }
+  // Without clipping (PA_CL_CLIP_CNTL clip_disable) a rectangle just behind the near plane is drawn, its depth clamped
+  // to 0, as Direct3D 9's clears on the console are (Fable II clears a target through a 4x MSAA depth alias with z
+  // -3.7e-9: dropped, the colour kept the previous clear's depth words and a heat haze map shifted the frame's
+  // bottom rows into streaks). A rectangle at z 0.75, then one at z -3.7e-9: the colour at the base reads depth 0.
+  {
+    const vk::SurfaceKey colour{1024, kSize, 0, 0};
+    const float red[4] = {1, 0, 0, 1};
+    auto rectangle = [&](float z) {
+      const float rect[3][4] = {{0, 0, z, 1}, {float(kSize), 0, z, 1}, {0, 16, z, 1}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        for (uint32_t c = 0; c < 4; ++c) SetBig(kVertices + 0xA00 + 16 * i + 4 * c, Bits(rect[i][c]));
+      }
+      s.Reg(0x2204, 1u << 16);  // PA_CL_CLIP_CNTL: clip_disable
+      s.Reg(0x2206, 3u << 8);   // PA_CL_VTE_CNTL: window coordinates as they are
+      s.Put({Type0(0x200E, 2), 0, 8192u << 16 | 8192u});
+      s.Put({Type0(0x2080, 3), 0, 0, 8192u << 16 | 8192u});
+      s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);  // z_enable, z_write, ALWAYS
+      s.Reg(kRbColorMask, 0);
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (kVertices + 0xA00) | 3, 2u | 12u << 2});
+      s.DrawAuto(8, 3);
+    };
+    scenario("unclipped rectangle behind the near plane", nullptr, [&] {
+      s.Run();
+      CHECK(renderer.ClearColor(colour, red));
+      rectangle(0.75f);
+      rectangle(-3.7252903e-9f);
+    });
+    std::vector<uint8_t> bytes;
+    uint32_t zero = 0, other = 0;
+    if (renderer.ReadBack(colour, kSize, 16, bytes) && bytes.size() == size_t(kSize) * 16 * 4) {
+      for (size_t i = 0; i < size_t(kSize) * 16; ++i) {
+        uint32_t word;
+        std::memcpy(&word, bytes.data() + 4 * i, 4);
+        ((word >> 8) == 0 ? zero : other) += 1;
+      }
+    }
+    std::printf("gfx_render_tests: unclipped rectangle behind the near plane: %u depth words 0, %u others\n", zero, other);
+    CHECK(zero == kSize * 16 && other == 0);
+  }
   // Scissor: the window scissor (16, 16)-(48, 48).
   {
     Pixels p = scenario("scissor", nullptr, [&] {

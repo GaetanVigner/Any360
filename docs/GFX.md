@@ -1266,3 +1266,21 @@ refused and every draw sampling them failed.
   reference's.
 - Fable II (Bowerstone capture): 8_8_8_8 targets to k_1_5_5_5; 21,928 failed draws before, 0 now (the frames were
   black, now drawn). Far Cry 3: half-float targets to k_16_16_16_16 with a bias; 16 failed draws before, 0 now.
+
+### Depth clamped, not clipped, without clipping (2026-12-18)
+
+A draw with PA_CL_CLIP_CNTL clip_disable (Direct3D 9's screen-space rectangles, its clears among them) is not clipped
+on the console, and that includes the near and far planes. The host still clipped z outside 0 to w. Such draws now
+use depthClampEnable: no z clipping, and depth clamped to 0-1, as the reference does (no depth clip).
+
+- Fable II clears its heat haze target through a 4x MSAA depth alias of the same EDRAM, with z -3.7e-9. The host
+  dropped that rectangle, so the colour kept the depth words of the clear before it (0.75, read as (0, 0, 0, 0.75)).
+  The haze pass turned that into a constant vertical offset, which shifted the frame down and smeared its bottom
+  rows into vertical streaks around the brazier.
+- The flag goes into the pipeline key, and into the recipe's polygon_mode top bit (stores from earlier versions read
+  as no clamp).
+- Test: `gfx_render_tests` "unclipped rectangle behind the near plane": a rectangle at z 0.75, then one at
+  z -3.7e-9, over a colour surface at the depth's base. Before: 0 of 1024 depth words read 0. Now: all 1024 do.
+- `gfx_replay --pick` now prints depth-only draws at base 0 too, with their first vertex (a clear's depth is its z).
+- Fable II brazier capture: the 3 haze frames of 7 had streaks before (mean row-to-row change of the bottom rows 1.0
+  against 5.7 above them). None now (5.8 against 5.7).
