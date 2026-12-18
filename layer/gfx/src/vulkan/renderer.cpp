@@ -5312,6 +5312,16 @@ float HalfToFloat(uint16_t h) {
   if (exponent == 31) return std::bit_cast<float>(sign | 0x7F800000 | mantissa << 13);
   return std::bit_cast<float>(sign | (exponent - 15 + 127) << 23 | mantissa << 13);
 }
+// `count` A2B10G10R10 words (red in the low bits) to one R8G8B8A8 texel: each component as 0...1 (10 bits, the
+// alpha 2), summed, times `factor` (2^bias / count), clamped to 0...1 and rounded to nearest 8-bit value.
+void TenBitToUnorm8(const uint32_t* words, uint32_t count, float factor, uint8_t* out) {
+  float sum[4] = {};
+  for (uint32_t s = 0; s < count; ++s) {
+    for (uint32_t c = 0; c < 3; ++c) sum[c] += float((words[s] >> (10 * c)) & 0x3FF) * (1.0f / 1023.0f);
+    sum[3] += float(words[s] >> 30) * (1.0f / 3.0f);
+  }
+  for (uint32_t c = 0; c < 4; ++c) out[c] = uint8_t(std::floor(std::clamp(sum[c] * factor, 0.0f, 1.0f) * 255.0f + 0.5f));
+}
 // Endian128 of RB_COPY_DEST_INFO on a 32- or 64-bit element (as little-endian bytes in `bytes`).
 // SSSE3's byte shuffle (every x86-64 CPU this runs on has it; the build targets the baseline).
 #if defined(__clang__) || defined(__GNUC__)
@@ -5842,6 +5852,10 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   if (!is_depth && (!msaa || sample_count == sample_x * sample_y || one_sample_2x)) {
     if (dest_format == 6 && host_format == VK_FORMAT_R8G8B8A8_UNORM) {
       gpu_format = dest_swap ? VK_FORMAT_B8G8R8A8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
+    } else if (dest_format == 6 && host_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32) {
+      // k_8_8_8_8 from a k_2_10_10_10 target: the blit converts each component (10 bits and the 2-bit alpha to 8,
+      // rounded to nearest), the red/blue swap kept in the image's component order as above.
+      gpu_format = dest_swap ? VK_FORMAT_B8G8R8A8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
     } else if (!dest_swap && dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) {
       gpu_format = host_format;
     } else if (!dest_swap && dest_format == 31 && host_format == VK_FORMAT_R16G16_SFLOAT) {
@@ -5960,6 +5974,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   // A 10-bit resolve kept on the GPU is written back from its image's bytes too (a texture taller than the resolve,
   // its other rows written by the CPU, reads guest memory: The Simpsons Game's 64x8 palette rows in a 64x64 texture).
   const bool cpu_has_format = is_depth || (dest_format == 6 && host_format == VK_FORMAT_R8G8B8A8_UNORM) ||
+                              (dest_format == 6 && host_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32) ||
                               (dest_format == 32 && host_format == VK_FORMAT_R16G16B16A16_SFLOAT) ||
                               (dest_format == 36 && gpu_format == VK_FORMAT_R32_SFLOAT) ||
                               (dest_format == 7 && gpu_format != VK_FORMAT_UNDEFINED) ||
@@ -5996,6 +6011,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     const bool fixed16 = dest_format == 26 && host == VK_FORMAT_R16G16B16A16_SNORM;
     // A k_16_16_16_16 target into a k_16_16_16_16_FLOAT or k_8_8_8_8 texture, as the reference converts it (below).
     const bool fixed_convert = host == VK_FORMAT_R16G16B16A16_SNORM && (dest_format == 32 || dest_format == 6);
+    // A k_2_10_10_10 target into a k_8_8_8_8 texture: each component to 8 bits (below), as the GPU path's blit does.
+    const bool ten_to_8 = dest_format == 6 && host == VK_FORMAT_A2B10G10R10_UNORM_PACK32;
     // An 8_8_8_8 or half-float target into a k_8 or k_2_10_10_10 texture, as the reference's resolve packs it: the
     // samples averaged as floats, times 2^bias, red and blue swapped when asked, then k_8 its first component and
     // k_2_10_10_10 all four, clamped to 0...1 and rounded to 8 bits (k_8) or 10:10:10:2.
@@ -6007,8 +6024,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       dest_bytes = 8, source_bytes = 8;
     } else if (fixed_convert) {
       dest_bytes = dest_format == 32 ? 8 : 4, source_bytes = 8;
-    } else if (dest_format == 6 && host == VK_FORMAT_R8G8B8A8_UNORM) {
-      dest_bytes = 4, source_bytes = 4;  // k_8_8_8_8 from an 8_8_8_8 target
+    } else if ((dest_format == 6 && host == VK_FORMAT_R8G8B8A8_UNORM) || ten_to_8) {
+      dest_bytes = 4, source_bytes = 4;  // k_8_8_8_8 from an 8_8_8_8 or 2_10_10_10 target
     } else if (dest_format == 32 && host == VK_FORMAT_R16G16B16A16_SFLOAT) {
       dest_bytes = 8, source_bytes = 8;  // k_16_16_16_16_FLOAT from a 16_16_16_16_FLOAT target
     } else {
@@ -6108,6 +6125,23 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
           if (address + dest_bytes <= mirror_bytes_) std::memcpy(physical_ + address, element, dest_bytes);
         }
       }
+    } else if (ok && ten_to_8) {
+      // Each selected sample's components as 0...1 (10 bits, alpha 2), summed, times 2^bias / samples, clamped and
+      // rounded to 8 bits (TenBitToUnorm8); the swap and tiling below.
+      const uint8_t* samples = static_cast<const uint8_t*>(readback.mapped);
+      const float factor = std::ldexp(1.0f, dest_bias) / float(sample_count);
+      resolved.resize(size_t(width) * height * 4);
+      for (uint32_t y = 0; y < height; ++y) {
+        for (uint32_t x = 0; x < width; ++x) {
+          uint32_t words[4] = {};
+          for (uint32_t s = 0; s < sample_count; ++s) {
+            const uint32_t sample = first_sample + s;
+            std::memcpy(&words[s], samples + (size_t(y * host_y + (sample & 1) * scale_) * samples_wide + x * host_x +
+                                              (sample >> 1) * scale_) * 4, 4);
+          }
+          TenBitToUnorm8(words, sample_count, factor, resolved.data() + (size_t(y) * width + x) * 4);
+        }
+      }
     } else if (ok && host_x * host_y > 1) {
       // One texel a pixel: the selected sample, or the average of the selected samples (8-bit components rounded to
       // nearest, half floats averaged as floats); of a scaled sample, its top-left host pixel.
@@ -6187,7 +6221,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
           if (dest_bytes == 4) {
             uint8_t c[4];
             for (int i = 0; i < 4; ++i) {
-              c[i] = dest_bias ? uint8_t(std::clamp(std::lround(texel[i] * scale), 0L, 255L)) : texel[i];
+              // (A converted 10-bit texel has its bias already.)
+              c[i] = dest_bias && !ten_to_8 ? uint8_t(std::clamp(std::lround(texel[i] * scale), 0L, 255L)) : texel[i];
             }
             if (dest_swap) std::swap(c[0], c[2]);
             std::memcpy(element, c, 4);  // component 0 in the low byte, as the GPU writes

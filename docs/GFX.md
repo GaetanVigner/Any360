@@ -1178,3 +1178,13 @@ a blit takes, and not the k_16_16_16_16 conversion. `ANY360_VIEWS_RESOLVE_ROWS=1
 gfx_replay times the layer copies as their own kind, "2x layer copies" (the runtime log and the bench title add it into
 "MSAA resolves"). Split/Second race replay at scale 2: NVIDIA 104.2 -> 60.6 ms a frame, Radeon 876 -> 817, same frames
 (docs/perf/archive/2026-12-14-one-sample-resolves-from-layers).
+
+### k_2_10_10_10 targets resolved to k_8_8_8_8 textures (2026-12-18)
+
+A colour resolve from a k_2_10_10_10 target (an A2B10G10R10 host image) into a k_8_8_8_8 texture used to fail
+("resolve from host format 64 to format 6 (not yet)") and write nothing (Fable II's logo videos stayed black).
+Without an exponent bias it stays on the GPU: the blit converts each component to 8 bits, rounded to nearest (the
+2-bit alpha to 0, 85, 170, 255), the red/blue swap kept in the image's component order as for an 8-bit target; small
+resolves and front buffers are read back from that image. With a bias it goes through the CPU path, which converts
+the 10-bit words the same way (`TenBitToUnorm8`: the selected samples as 0...1, averaged, times 2^bias, rounded to 8
+bits). gfx_render_tests checks both paths, with and without the swap, against those values.
