@@ -1638,12 +1638,14 @@ int main(int argc, char** argv) {
       CHECK(refused == 0 && wrong == 0 && values == 3 * 3 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * 4 &&
             converted == expect_on_gpu);
     }
-    // A k_8_8_8_8 target resolved to a k_8 texture, and k_16_16_16_16_FLOAT and k_2_10_10_10_FLOAT_AS_16_16_16_16
-    // targets to k_2_10_10_10 ones, against the reference's resolve: the samples averaged as floats, times 2^bias, red
-    // and blue swapped when asked; k_8 the first component, k_2_10_10_10 the four packed 10:10:10:2 (8-in-32), each
-    // clamped to 0...1 and rounded. The target holds each pixel's position or a constant colour (over 1, under 0, and
-    // between); at 1x and 2x MSAA (both samples averaged, sample 1 alone); biases -6 and 0. Forza Motorsport 2's race
-    // (its luminance chain to k_8, its HDR scene to k_2_10_10_10; refused before, the scene black).
+    // A k_8_8_8_8 target resolved to k_8 and k_1_5_5_5 textures, and k_16_16_16_16_FLOAT and
+    // k_2_10_10_10_FLOAT_AS_16_16_16_16 targets to k_2_10_10_10 and k_16_16_16_16 ones, against the reference's
+    // resolve: the samples averaged as floats, times 2^bias, red and blue swapped when asked; k_8 the first component,
+    // the others all four packed 5:5:5:1 (red low; 8-in-16 and 8-in-32, two texels a word), 10:10:10:2 (8-in-32) or
+    // 16:16:16:16 (8-in-16), each clamped to 0...1 and rounded. The target holds each pixel's position or a constant
+    // colour (over 1, under 0, and between); at 1x and 2x MSAA (both samples averaged, sample 1 alone); biases -6 and
+    // 0. Forza Motorsport 2's race (its luminance chain to k_8, its HDR scene to k_2_10_10_10; refused before, the
+    // scene black), Fable II's k_1_5_5_5 maps and Far Cry 3's k_16_16_16_16 HDR chain (refused before).
     {
       const uint32_t rect = kVertices + 0x800, dest = 0x180000;
       auto half_to_float = [](uint16_t h) {
@@ -1652,17 +1654,23 @@ int main(int argc, char** argv) {
         if (e == 31) return std::bit_cast<float>(sign | 0x7F800000u | m << 13);
         return std::bit_cast<float>(sign | (e + 112) << 23 | m << 13);
       };
-      uint32_t wrong = 0, values = 0, scenarios = 0, refused = 0;
+      uint32_t wrong = 0, values = 0, scenarios = 0, refused = 0, expect_values = 0;
       const uint32_t converted_before = renderer.stats().resolves_unorm_converted;
-      for (const uint32_t target_format : {0u, 7u, 12u}) {
-        const uint32_t dest_format = target_format == 0 ? 2 : 7, target_bytes = target_format == 0 ? 4 : 8;
+      struct Case {
+        uint32_t target_format, dest_format, endian;
+      };
+      const Case cases[] = {{0, 2, 0}, {7, 7, 2}, {12, 7, 2}, {0, 3, 1}, {0, 3, 2}, {7, 26, 1}, {12, 26, 1}};
+      for (const Case& c : cases) {
+        const uint32_t target_format = c.target_format, dest_format = c.dest_format, endian = c.endian;
+        const uint32_t target_bytes = target_format == 0 ? 4 : 8;
         for (const uint32_t msaa : {0u, 1u}) {
           for (const uint32_t select : msaa ? std::vector<uint32_t>{4u, 1u} : std::vector<uint32_t>{0u}) {
             for (const int32_t bias : {-6, 0}) {
               for (const uint32_t swap : {0u, 1u}) {
                 for (const bool positions : {true, false}) {
                   const uint32_t w = kSize, h = msaa ? kSize / 2 : kSize, sample_y = msaa ? 2 : 1;
-                  const uint32_t dest_bytes = dest_format == 2 ? 1 : 4;
+                  const uint32_t dest_bytes = dest_format == 2 ? 1 : dest_format == 3 ? 2 : dest_format == 26 ? 8 : 4;
+                  const uint32_t bpp_log2 = dest_bytes == 1 ? 0 : dest_bytes == 2 ? 1 : dest_bytes == 4 ? 2 : 3;
                   const float rv[3][2] = {{0, 0}, {float(w), 0}, {float(w), float(h)}};
                   for (uint32_t i = 0; i < 3; ++i) {
                     SetBig(rect + 8 * i, Bits(rv[i][0]));
@@ -1691,10 +1699,10 @@ int main(int argc, char** argv) {
                     s.Reg(0x2180, 0);
                     s.Reg(0x2302, 0);
                     s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
-                    // Control (colour 0, the samples), base, pitch | height, info: 8-in-32 for k_2_10_10_10, the
-                    // format, the bias, the red/blue swap.
+                    // Control (colour 0, the samples), base, pitch | height, info: the byte order, the format, the
+                    // bias, the red/blue swap.
                     s.Put({Type0(0x2318, 4), select << 4, dest, w | h << 16,
-                           (dest_format == 7 ? 2u : 0u) | dest_format << 7 | (uint32_t(bias) & 0x3F) << 16 | swap << 24});
+                           endian | dest_format << 7 | (uint32_t(bias) & 0x3F) << 16 | swap << 24});
                     s.Reg(0x2208, 6);
                     s.DrawAuto(8, 3);
                     s.Reg(0x2208, 4);
@@ -1710,6 +1718,7 @@ int main(int argc, char** argv) {
                     ++wrong;
                     continue;
                   }
+                  expect_values += w * h * (dest_format == 2 ? 1 : 4);
                   const uint32_t first = msaa ? (select == 1 ? 1 : 0) : 0, count = msaa && select == 4 ? 2 : 1;
                   const float factor = std::ldexp(1.0f, bias) / float(count);
                   for (uint32_t y = 0; y < h; ++y) {
@@ -1729,8 +1738,28 @@ int main(int argc, char** argv) {
                       }
                       for (float& c : v) c = std::clamp(c * factor, 0.0f, 1.0f);
                       if (swap) std::swap(v[0], v[2]);
-                      const uint8_t* out = g_memory + dest + vk::TiledOffset2D(int32_t(x), int32_t(y), w, dest_format == 2 ? 0 : 2);
-                      if (dest_format == 2) {
+                      const uint8_t* out = g_memory + dest + vk::TiledOffset2D(int32_t(x), int32_t(y), w, bpp_log2);
+                      const auto unorm = [&](uint32_t k, float max) { return uint32_t(std::floor(v[k] * max + 0.5f)); };
+                      if (dest_format == 3) {
+                        // 8-in-16: the texel's two bytes; 8-in-32: the word of it and its pair, big-endian, this
+                        // texel's half.
+                        uint32_t got;
+                        if (endian == 1) {
+                          got = uint32_t(out[0]) << 8 | out[1];
+                        } else {
+                          const uint8_t* pair = g_memory + dest + vk::TiledOffset2D(int32_t(x & ~1u), int32_t(y), w, 1);
+                          const uint32_t word = uint32_t(pair[0]) << 24 | uint32_t(pair[1]) << 16 | uint32_t(pair[2]) << 8 | pair[3];
+                          got = (word >> (16 * (x & 1))) & 0xFFFF;
+                        }
+                        wrong += (got & 31) != unorm(0, 31.0f);
+                        wrong += (got >> 5 & 31) != unorm(1, 31.0f);
+                        wrong += (got >> 10 & 31) != unorm(2, 31.0f);
+                        wrong += (got >> 15) != unorm(3, 1.0f);
+                        values += 4;
+                      } else if (dest_format == 26) {
+                        for (uint32_t k = 0; k < 4; ++k) wrong += (uint32_t(out[2 * k]) << 8 | out[2 * k + 1]) != unorm(k, 65535.0f);
+                        values += 4;
+                      } else if (dest_format == 2) {
                         wrong += out[0] != uint32_t(std::floor(v[0] * 255.0f + 0.5f));
                         ++values;
                       } else {
@@ -1756,11 +1785,11 @@ int main(int argc, char** argv) {
       s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
       SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
       const uint32_t converted = renderer.stats().resolves_unorm_converted - converted_before;
-      std::printf("gfx_render_tests: resolves to k_8 and k_2_10_10_10 (%u, %u refused): %u of %u values differ from the "
-                  "reference's, %u converted\n", scenarios, refused, wrong, values, converted);
-      const uint32_t per_target = 3 * 2 * 2 * 2;
-      CHECK(refused == 0 && wrong == 0 && scenarios == 3 * per_target && converted == scenarios &&
-            values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 4 + 4));
+      std::printf("gfx_render_tests: resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16 (%u, %u refused): %u of "
+                  "%u values differ from the reference's, %u converted\n", scenarios, refused, wrong, values, converted);
+      const uint32_t per_case = 3 * 2 * 2 * 2;
+      CHECK(refused == 0 && wrong == 0 && scenarios == uint32_t(std::size(cases)) * per_case && converted == scenarios &&
+            values == expect_values && expect_values == 2 * 2 * 2 * (kSize * kSize + 2 * kSize * kSize / 2) * (1 + 6 * 4));
     }
     // A k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, on the GPU
     // (ScaleOnGpu): every component times 1/8, as the CPU path writes it (half floats, 8-in-16). Small, it is read
@@ -3490,8 +3519,8 @@ int main(int argc, char** argv) {
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 38 && stats.texture_uploads == 17 && stats.resolves == 230);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 38 && stats.texture_uploads == 17 && stats.resolves == 326);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

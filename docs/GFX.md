@@ -1251,3 +1251,18 @@ against 0x00). `SyncDepthIntoColour` gets the same rounding, which matches the C
   upload, made on the GPU once. Without it: one upload from the written-back memory.
 - Far Cry 3 capture (NVIDIA, 3 runs each): no texture over a depth resolve misses its source any more; 147C0000 and
   14B58000 are no longer uploaded. Replay 2034 to 1930 ms (-5%), uploads 1380 to 1345.
+
+### Resolves to k_1_5_5_5 and k_16_16_16_16 on the CPU (2026-12-18)
+
+The CPU resolve path that packs 8_8_8_8 and half-float targets as the reference does (the samples averaged as floats,
+times 2^bias, red and blue swapped when asked, clamped and rounded) wrote k_8 and k_2_10_10_10 only. It now also
+writes k_1_5_5_5 (5:5:5:1, red in the low bits) and k_16_16_16_16 (16-bit unorm each). Before, these resolves were
+refused and every draw sampling them failed.
+
+- A 16-bit element swaps 8-in-16 on its own. 8-in-32 and 16-in-32 span two texels, so those words are swapped after
+  the texels are written, pairs of an even x and the next (consecutive in the tiled layout).
+- Test: `gfx_render_tests` "resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16": seven target/format/byte
+  order cases at 1x and 2x MSAA, biases -6 and 0, with and without the swap; 0 of 1,638,400 values differ from the
+  reference's.
+- Fable II (Bowerstone capture): 8_8_8_8 targets to k_1_5_5_5; 21,928 failed draws before, 0 now (the frames were
+  black, now drawn). Far Cry 3: half-float targets to k_16_16_16_16 with a bias; 16 failed draws before, 0 now.
