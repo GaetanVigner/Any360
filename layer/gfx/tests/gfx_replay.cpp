@@ -411,6 +411,24 @@ class TracingRenderer : public Renderer {
         std::fclose(raw);
         std::printf("    written to %s\n", name.c_str());
       }
+    } else if (!dump_.empty() && format == 7 && !(regs[0x2318] & 0x8) && width && height &&
+               r_.stats().failed == failed) {
+      // A k_2_10_10_10 resolve (HDR chains resolve half-float targets to it on the CPU): its texels as the title
+      // reads them, the 10-bit components shown at 8 bits (the 2-bit alpha left out).
+      r_.WriteBackForTools(regs[0x2319]);
+      std::vector<uint32_t> pixels(size_t(width) * height);
+      for (uint32_t y = 0; y < height; ++y) {
+        for (uint32_t x = 0; x < width; ++x) {
+          uint32_t v;
+          const uint32_t at = (regs[0x2319] & 0x1FFFFFFF) + uint32_t(vk::TiledOffset2D(int32_t(x), int32_t(y), width, 2));
+          std::memcpy(&v, physical_ + at, 4);
+          v = (info & 7) == 2 ? std::byteswap(v) : (info & 7) == 1 ? ((v & 0x00FF00FFu) << 8 | (v >> 8) & 0x00FF00FFu) : v;
+          pixels[size_t(y) * width + x] = ((v >> 2) & 0xFF) | ((v >> 12) & 0xFF) << 8 | ((v >> 22) & 0xFF) << 16 | 0xFF000000u;
+        }
+      }
+      const std::string name = dump_ + "/resolve_" + std::to_string(resolves_++) + "_fmt7.png";
+      WritePng(name, width, height, pixels.data());
+      std::printf("    written to %s\n", name.c_str());
     } else if (!dump_.empty() && (regs[0x2318] & 7) == 0 && width && height) {
       // A colour 0 resolve in another format (k_2_10_10_10: The Simpsons Game) is often left on the GPU: its source
       // surface read back instead, as the host keeps it (8-bit components for k_2_10_10_10 targets).

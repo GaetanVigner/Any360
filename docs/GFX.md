@@ -1211,3 +1211,23 @@ resolve on the CPU writes, every resolve kept on the GPU whose memory meets its 
 memory (`WriteBackResolvesUnder`), landed by the wait the CPU path already does, so the newer resolve lands last.
 gfx_render_tests resolves 384x192 texels red on the GPU (too large to be read back), then grey with a bias on the CPU
 to the same base, and checks guest memory holds the grey once a texture over it reads there.
+
+### Depth resolved in tiles side by side (2026-12-18)
+
+A title drawing its frame in two predicated tiles side by side resolves each tile's depth to the same destination:
+the left one at its base, the right one at the base plus the tiled offset of its first column (Far Cry 3: x 864 of
+a 1280x704 frame). Each was an image of its own, so the 1280x704 depth texture over the base found no source whole
+and read guest memory: both written back and uploaded every frame.
+
+`JoinContainingResolve` (the colour resolves' rule, shared now) moves such a depth resolve into the earlier depth
+image that holds it at a whole tile, and `ResolveDepthOnGpu` stores it there at that place, its rectangle joined with
+the one still to write back. Depth only beside it (a column offset): bands one under the other stay separate
+sources, which the texture cache composes and stores into in place. An earlier occupant that is not a depth image of
+the same scale (a colour resolve there) is replaced, not joined.
+
+- Test: `gfx_render_tests` "depth resolved in tiles side by side": the texture reads 0.25 / 0.75 per half with no
+  upload, guest memory gets both halves and nothing below them; a next frame re-resolving the left tile only keeps
+  the right one. Without the join: 1 upload.
+- Far Cry 3 capture: the fmt 23 (1280x704) and fmt 22 (2304x768) textures over depth no longer miss their source.
+- Still open: the same depth read as a k_8_8_8_8 texture (fmt 6, x84 in the capture) still writes back and uploads;
+  a GPU view of a depth source needs the depth word encoded as the write-back does.

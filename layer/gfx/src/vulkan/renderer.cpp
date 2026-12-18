@@ -5903,66 +5903,23 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                   !msaa ? "" : sample_count == sample_x * sample_y ? ", samples averaged" : ", one sample", width, height);
     ++resolve_paths_[path];
   }
-  if (depth_on_gpu && !ResolveDepthOnGpu(*surface, x0, y0, width, height, host_x, host_y, first_sample, dest_base,
-                                         dest_pitch, dest_endian, (regs[kPaSuVtxCntl] & 1) == 0)) {
-    return;
+  if (depth_on_gpu) {
+    // Within an earlier depth resolve's image at a whole tile of it: stored there (JoinContainingResolve), at the
+    // scale ResolveDepthOnGpu resolves at.
+    const bool from_views = surface->use_views && surface->views.image && surface->key.depth;
+    int32_t dest_dx = 0, dest_dy = 0;
+    JoinContainingResolve(dest_base, VK_FORMAT_R32_SFLOAT, dest_pitch, from_views ? scale_ : 1, dest_endian, true, width,
+                          dest_dx, dest_dy);
+    if (!ResolveDepthOnGpu(*surface, x0, y0, width, height, host_x, host_y, first_sample, dest_base, dest_pitch,
+                           dest_endian, (regs[kPaSuVtxCntl] & 1) == 0, dest_dx, dest_dy)) {
+      return;
+    }
   }
   if (gpu_format != VK_FORMAT_UNDEFINED) {
-    // A destination within one an earlier resolve kept on the GPU (same pitch and format), at a whole tile of it:
-    // that image at the tile's place. The Simpsons Game's split screen resolves each player's half to the full
-    // screen's base, the second half's at the base plus x 640's tiled offset; apart, a texture of the whole screen
-    // would read the first half only.
-    const uint32_t aligned_pitch = (dest_pitch + 31) & ~31u;
-    const uint32_t texel_log2 = ResolveElementBytes(gpu_format) == 8 ? 3 : 2;
+    // A destination within one an earlier resolve kept on the GPU, at a whole tile of it: that image at the tile's
+    // place (JoinContainingResolve).
     int32_t dest_dx = 0, dest_dy = 0;
-    // A front buffer is presented whole from its own base, never a band of another image: two front buffers back to
-    // back (Split/Second's, the second's base the first's end) joined, the second showed a stale frame every other
-    // swap.
-    const bool presented = front_buffers_.count(dest_base) != 0;
-    for (auto it = resolved_.lower_bound(dest_base); !presented && it != resolved_.begin();) {
-      --it;
-      const Resolved& c = it->second;
-      if (!c.image.image || c.image.format != gpu_format || c.pitch != aligned_pitch || c.scale != scale_ ||
-          c.endian != dest_endian) {
-        continue;
-      }
-      const uint32_t held_rows = c.image.height / c.scale;
-      const uint32_t delta = dest_base - it->first;
-      // Within the image, or its first row right below it: the next band of a screen resolved in bands (Mirror's
-      // Edge resolves rows 0-511, then 512-719 at the base plus 512 rows; apart, a texture of the whole screen found
-      // neither image whole and read guest memory, the bands written back first every frame).
-      if (uint64_t(delta) > (uint64_t(aligned_pitch) * held_rows << texel_log2)) continue;
-      int32_t dx = -1, dy = -1;
-      for (uint32_t ty = 0; ty <= held_rows && dx < 0; ty += 32) {
-        for (uint32_t tx = 0; tx < aligned_pitch; tx += 32) {
-          if (uint32_t(TiledOffset2D(int32_t(tx), int32_t(ty), dest_pitch, texel_log2)) == delta) {
-            dx = int32_t(tx), dy = int32_t(ty);
-            break;
-          }
-        }
-      }
-      // Only where its width fits (a match of the tiled offset elsewhere would write past the image's side); it may
-      // reach below the image, which grows to hold it (Test Drive Unlimited's second screen band starts at row 352
-      // of the first band's 384-row image).
-      if (dx < 0 || uint32_t(dx) + width > c.image.width / c.scale) continue;
-      const auto own = resolved_.find(dest_base);
-      if (own != resolved_.end()) {
-        // An image of its own from before: superseded (its texels now live in the containing one).
-        if (own->second.stale) WriteBackResolved(own->first, own->second);
-        Record();
-        RetireResolveImage(own->second.image);
-        if (own->second.small.image) batch().retired.push_back(own->second.small);
-        for (Resolved::Spare& s : own->second.spares) {
-          RetireResolveImage(s.image);
-          if (s.small.image) batch().retired.push_back(s.small);
-        }
-        resolved_.erase(own);
-        if (textures_) textures_->DropGpuSources(dest_base, dest_base + 1);
-      }
-      dest_base = it->first;
-      dest_dx = dx, dest_dy = dy;
-      break;
-    }
+    JoinContainingResolve(dest_base, gpu_format, dest_pitch, scale_, dest_endian, false, width, dest_dx, dest_dy);
     if (!ResolveOnGpu(*surface, x0, y0, width, height, sample_x, sample_y, dest_base, dest_pitch, dest_endian,
                       gpu_format, dest_dx, dest_dy, (regs[kPaSuVtxCntl] & 1) == 0, dest_bias,
                       fixed_target && dest_swap, one_sample_2x ? int32_t(first_sample) : -1)) {
@@ -7764,9 +7721,74 @@ void VulkanRenderer::WriteBackResolvesUnder(uint32_t begin, uint32_t end) {
   }
 }
 
+void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format, uint32_t dest_pitch, uint32_t scale,
+                                           uint32_t dest_endian, bool depth, uint32_t width, int32_t& dest_dx,
+                                           int32_t& dest_dy) {
+  // A destination within one an earlier resolve kept on the GPU (same pitch, format, scale and kind), at a whole tile
+  // of it: that image at the tile's place. The Simpsons Game's split screen resolves each player's half to the full
+  // screen's base, the second half's at the base plus x 640's tiled offset; apart, a texture of the whole screen
+  // would read the first half only. Depth too: Far Cry 3 draws its frame in two predicated tiles side by side and
+  // resolves the second's depth at the base plus x 864's tiled offset; apart, its depth texture found neither image
+  // whole and read guest memory, both written back every frame.
+  const uint32_t aligned_pitch = (dest_pitch + 31) & ~31u;
+  const uint32_t texel_log2 = ResolveElementBytes(format) == 8 ? 3 : 2;
+  // A front buffer is presented whole from its own base, never a band of another image: two front buffers back to
+  // back (Split/Second's, the second's base the first's end) joined, the second showed a stale frame every other
+  // swap.
+  if (front_buffers_.count(dest_base)) return;
+  for (auto it = resolved_.lower_bound(dest_base); it != resolved_.begin();) {
+    --it;
+    const Resolved& c = it->second;
+    if (!c.image.image || c.image.format != format || c.pitch != aligned_pitch || c.scale != scale ||
+        c.endian != dest_endian || c.depth != depth) {
+      continue;
+    }
+    const uint32_t held_rows = c.image.height / c.scale;
+    const uint32_t delta = dest_base - it->first;
+    // Within the image, or its first row right below it: the next band of a screen resolved in bands (Mirror's
+    // Edge resolves rows 0-511, then 512-719 at the base plus 512 rows; apart, a texture of the whole screen found
+    // neither image whole and read guest memory, the bands written back first every frame).
+    if (uint64_t(delta) > (uint64_t(aligned_pitch) * held_rows << texel_log2)) continue;
+    int32_t dx = -1, dy = -1;
+    for (uint32_t ty = 0; ty <= held_rows && dx < 0; ty += 32) {
+      for (uint32_t tx = 0; tx < aligned_pitch; tx += 32) {
+        if (uint32_t(TiledOffset2D(int32_t(tx), int32_t(ty), dest_pitch, texel_log2)) == delta) {
+          dx = int32_t(tx), dy = int32_t(ty);
+          break;
+        }
+      }
+    }
+    // Only where its width fits (a match of the tiled offset elsewhere would write past the image's side); it may
+    // reach below the image, which grows to hold it (Test Drive Unlimited's second screen band starts at row 352
+    // of the first band's 384-row image).
+    if (dx < 0 || uint32_t(dx) + width > c.image.width / c.scale) continue;
+    // Depth beside it only: depth bands one under the other stay sources of their own, which the texture cache
+    // composes and stores into in place (its bands and fused targets).
+    if (depth && dx == 0) continue;
+    const auto own = resolved_.find(dest_base);
+    if (own != resolved_.end()) {
+      // An image of its own from before: superseded (its texels now live in the containing one).
+      if (own->second.stale) WriteBackResolved(own->first, own->second);
+      Record();
+      RetireResolveImage(own->second.image);
+      if (own->second.small.image) batch().retired.push_back(own->second.small);
+      for (Resolved::Spare& s : own->second.spares) {
+        RetireResolveImage(s.image);
+        if (s.small.image) batch().retired.push_back(s.small);
+      }
+      resolved_.erase(own);
+      if (textures_) textures_->DropGpuSources(dest_base, dest_base + 1);
+    }
+    dest_base = it->first;
+    dest_dx = dx, dest_dy = dy;
+    return;
+  }
+}
+
 bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0, uint32_t width, uint32_t height,
                                        uint32_t sample_x, uint32_t sample_y, uint32_t sample, uint32_t dest_base,
-                                       uint32_t dest_pitch, uint32_t dest_endian, bool d3d_centres) {
+                                       uint32_t dest_pitch, uint32_t dest_endian, bool d3d_centres, int32_t dest_dx,
+                                       int32_t dest_dy) {
   if (!DepthPass()) return false;
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
@@ -7778,7 +7800,11 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
     vi.subresourceRange = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1};
     if (f.vkCreateImageView(d, &vi, nullptr, &surface.depth_view) != VK_SUCCESS) return Fail("depth resolve view");
   }
-  const uint32_t pitch = (dest_pitch + 31) & ~31u, rows = uint32_t(y0) + height;  // rows as resolved (see ResolveOnGpu)
+  // The destination's texels: the source's, moved by dest_dx/dest_dy within a containing resolve (JoinContainingResolve).
+  const uint32_t pitch = (dest_pitch + 31) & ~31u;
+  const int32_t dx0 = x0 + dest_dx, dy0 = y0 + dest_dy;
+  if (dx0 < 0 || dy0 < 0 || uint32_t(dx0) >= pitch) return Fail("depth resolve outside its destination");
+  width = std::min<uint32_t>(width, pitch - uint32_t(dx0));
   Resolved& r = resolved_[dest_base];
   // At the guest resolution whatever the resolution scale (one host pixel of each guest pixel or sample): a depth
   // texture is data a title samples texel by texel, a shadow map's percentage-closer filter with offsets of one guest
@@ -7805,6 +7831,12 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
     r.image = Image{};
     r.layout = VK_IMAGE_LAYOUT_UNDEFINED;
   }
+  // An earlier depth resolve's texels in this image, not yet written back, kept (another tile's, beside this one): its
+  // rectangle joins this one's. Anything else there (a colour resolve's) is replaced.
+  const bool keep = r.image.image && r.stale && r.depth && r.scale == s && r.image.format == VK_FORMAT_R32_SFLOAT &&
+                    r.pitch == pitch && r.width && r.height;
+  // Rows as resolved (see ResolveOnGpu), with the rows kept.
+  const uint32_t rows = std::max(uint32_t(dy0) + height, keep ? r.y + r.height : 0u);
   if (!EnsureResolveImage(r, VK_FORMAT_R32_SFLOAT, pitch * s, rows * s,
                           VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
                               VK_IMAGE_USAGE_SAMPLED_BIT)) {
@@ -7899,7 +7931,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   // From a layer: a guest pixel is scale x scale host pixels there, each read.
   const int32_t region[8] = {from_views ? x0 * sc : x0 * int32_t(sample_x) + (int32_t(sample_x) > sc ? int32_t(sample >> 1) * sc : 0) + centre,
                              from_views ? y0 * sc : y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0) + centre,
-                             x0 * rs, y0 * rs, int32_t(width) * rs, int32_t(height) * rs,
+                             dx0 * rs, dy0 * rs, int32_t(width) * rs, int32_t(height) * rs,
                              rs > 1 || from_views ? 1 : int32_t(sample_x), rs > 1 || from_views ? 1 : int32_t(sample_y)};
   f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
   for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
@@ -7907,7 +7939,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
       // Where the resolve's texel (x0, y0) lands in the texture and the texture's size, then the first store's
       // bounds: the resolve's image (the first dispatch), else this texture again with the second store off.
       const TextureCache::FusedTarget& t = fused[i];
-      const int32_t at[2] = {x0 + t.x, y0 + t.y};
+      const int32_t at[2] = {dx0 + t.x, dy0 + t.y};
       const int32_t fused_region[6] = {at[0], at[1], i ? 0 : int32_t(t.width), i ? 0 : int32_t(t.height),
                                        i ? int32_t(t.width) : int32_t(r.image.width),
                                        i ? int32_t(t.height) : int32_t(r.image.height)};
@@ -7926,24 +7958,32 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
                   VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT);
   }
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
-  r.pitch = pitch, r.endian = dest_endian, r.x = uint32_t(x0), r.y = uint32_t(y0), r.width = width, r.height = height;
+  // The rectangle to write back: this one, with what earlier ones left unwritten (the other predicated tile).
+  uint32_t rx0 = uint32_t(dx0), ry0 = uint32_t(dy0), rx1 = rx0 + width, ry1 = ry0 + height;
+  if (keep) {
+    rx0 = std::min(rx0, r.x), ry0 = std::min(ry0, r.y);
+    rx1 = std::max(rx1, r.x + r.width), ry1 = std::max(ry1, r.y + r.height);
+  }
+  rx1 = std::min(rx1, r.image.width / s), ry1 = std::min(ry1, r.image.height / s);
+  rx0 = std::min(rx0, rx1), ry0 = std::min(ry0, ry1);
+  r.pitch = pitch, r.endian = dest_endian, r.x = rx0, r.y = ry0, r.width = rx1 - rx0, r.height = ry1 - ry0;
   r.stale = true;
   r.depth = true;
   r.float24 = surface.key.format == 1;
   r.d3d_centres = d3d_centres;
   r.scale = s;
   if (guest_watch_) {  // a CPU write into the destination supersedes it (CpuWrote)
-    const uint64_t end = uint64_t(dest_base) + uint64_t(pitch) * ((uint32_t(y0) + height + 31) & ~31u) * 4;
+    const uint64_t end = uint64_t(dest_base) + uint64_t(pitch) * ((ry1 + 31) & ~31u) * 4;
     guest_watch_(dest_base, uint32_t(std::min<uint64_t>(end, mirror_bytes_)));
   }
   TrimResolvesBelow(dest_base);
   if (textures_) {
     TextureCache::GpuSource source{r.image.image, VK_FORMAT_R32_SFLOAT, dest_base, pitch, dest_endian, r.image.width,
                                    r.image.height, ++resolve_generation_, true, s};
-    source.written_rows = uint32_t(y0) + height;
+    source.written_rows = ry1;
     textures_->SetGpuSource(source);
     if (fuse) {
-      textures_->FusedDepthWritten(dest_base, resolve_generation_, x0, y0, width, height, r.image.width, r.image.height,
+      textures_->FusedDepthWritten(dest_base, resolve_generation_, dx0, dy0, width, height, r.image.width, r.image.height,
                                    r.image.image);
     }
   }

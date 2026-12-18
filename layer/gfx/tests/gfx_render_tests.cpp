@@ -3680,6 +3680,88 @@ int main(int argc, char** argv) {
     }
     std::printf("gfx_render_tests: depth texture (k_24_8): %u of %u pixels not 0.5\n", half_wrong, kSize * kSize);
     CHECK(half_wrong == 0);
+    // A frame drawn in two predicated tiles side by side (Far Cry 3's): the left tile's depth (0.25) resolved to
+    // `dest`, columns 0-31, then the right tile's (0.75, drawn at the same EDRAM columns) to `dest` plus the tiled
+    // offset of column 32. The 64x64 texture over both reads each half from the one image both are stored into, and
+    // guest memory gets both halves, nothing below their rows; apart, the texture found neither resolve whole and read
+    // guest memory, both written back first every frame. A next frame re-resolves the left tile only (0.5) before
+    // the texture is sampled: the right half is still the first frame's.
+    {
+      const uint32_t dest = 0xB0000, dest_bytes = 64 * 64 * 4, below = 32 * 64 * 4;
+      std::memset(g_memory + dest, 0xCD, dest_bytes + below);
+      const float rv[3][2] = {{0, 0}, {32, 0}, {32, float(kSize)}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect + 8 * i, Bits(rv[i][0]));
+        SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+      }
+      const uint32_t right = dest + uint32_t(vk::TiledOffset2D(32, 0, 64, 2));
+      const auto tiles = [&](const char* name, std::initializer_list<std::pair<uint32_t, uint32_t>> resolves) {
+        scenario(name, nullptr, [&] {
+          s.Shader(0, t::BuildFetchPositionShader());
+          s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+          s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);  // z_enable, z_write, ALWAYS
+          for (const auto& [set, base] : resolves) {
+            s.Vertices(set);
+            s.Color(255, 255, 255, 255);
+            s.DrawAuto(kTriangleStrip, 4);
+            s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+            s.Put({Type0(0x2318, 4), 4u, base, 64u | 64u << 16, 2u | 22u << 7});  // depth, k_24_8, 8-in-32
+            s.Reg(0x2208, 6);
+            s.DrawAuto(8, 3);
+            s.Reg(0x2208, 4);
+          }
+        });
+      };
+      // The texture's pixels not `left` / `right` (halves), its uploads, then guest memory's words not `left_word` /
+      // `right_word` once a texture reads it as another format would (both tiles written back), and bytes changed below.
+      const auto check = [&](uint16_t left, uint16_t right_half, int32_t left_word, int32_t right_word, uint32_t& texture_wrong,
+                             uint32_t& uploaded, uint32_t& memory_wrong, uint32_t& below_changed) {
+        CHECK(renderer.ClearColor(target, zero));
+        const uint32_t uploads_before = renderer.stats().texture_uploads;
+        scenario("depth texture over tiles side by side", nullptr, [&] {
+          s.Shader(0, t::BuildTexturedVertexShader());
+          s.Shader(1, t::BuildTexturedPixelShader(1));
+          s.Reg(0x2001, 7u << 16 | 1536);
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+          s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+                 22u | 2u << 6 | dest, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});
+          s.DrawAuto(kTriangleStrip, 4);
+        });
+        bytes.clear();
+        CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+        texture_wrong = bytes.size() == kSize * kSize * 8 ? 0 : kSize * kSize;
+        for (size_t i = 0; i + 8 <= bytes.size(); i += 8) {
+          uint16_t h;
+          std::memcpy(&h, bytes.data() + i, 2);
+          texture_wrong += std::abs(int32_t(h) - int32_t(uint32_t(i / 8) % kSize < 32 ? left : right_half)) > 1;
+        }
+        uploaded = renderer.stats().texture_uploads - uploads_before;
+        renderer.texture_cache()->BeforeMemoryRead()(dest, dest + dest_bytes);
+        renderer.WaitIdle();
+        memory_wrong = 0;
+        for (uint32_t y = 0; y < kSize; ++y) {
+          for (uint32_t x = 0; x < kSize; ++x) {
+            uint32_t big;
+            std::memcpy(&big, g_memory + dest + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+            memory_wrong += std::abs(int32_t(std::byteswap(big) >> 8) - (x < 32 ? left_word : right_word)) > 2;
+          }
+        }
+        below_changed = 0;
+        for (uint32_t i = 0; i < below; ++i) below_changed += g_memory[dest + dest_bytes + i] != 0xCD;
+      };
+      tiles("depth resolved in tiles side by side", {{2, dest}, {1, right}});  // 0.25, then 0.75
+      uint32_t first_wrong, first_uploads, first_memory, first_below;
+      check(0x3400, 0x3A00, 0x400000, 0xC00000, first_wrong, first_uploads, first_memory, first_below);
+      tiles("depth resolved in the left tile again", {{0, dest}});  // 0.5
+      uint32_t next_wrong, next_uploads, next_memory, next_below;
+      check(0x3800, 0x3A00, 0x800000, 0xC00000, next_wrong, next_uploads, next_memory, next_below);
+      std::printf("gfx_render_tests: depth resolved in tiles side by side: texture %u, memory %u of %u pixels wrong, %u "
+                  "uploads, %u bytes below changed; the left tile again: %u, %u wrong, %u uploads, %u below\n",
+                  first_wrong, first_memory, kSize * kSize, first_uploads, first_below, next_wrong, next_memory,
+                  next_uploads, next_below);
+      CHECK(first_wrong == 0 && first_memory == 0 && first_uploads == 0 && first_below == 0);
+      CHECK(next_wrong == 0 && next_memory == 0 && next_uploads == 0 && next_below == 0);
+    }
     // A frame resolved in bands after a resolve of its whole height: the 64 rows above went to `resolved` (0.5);
     // now 32 rows at depth 0.25 to `resolved` and 32 rows at 0.75 to the 32 rows below it (Mirror's Edge's depth in
     // two predicated tiles). The 64-row texture over both reads each band from its own resolve: the older image's

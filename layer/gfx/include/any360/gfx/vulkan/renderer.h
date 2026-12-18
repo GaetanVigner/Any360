@@ -452,10 +452,11 @@ class VulkanRenderer : public gfx::Renderer {
     return it == resolved_.end() ? 0 : it->second.scale;
   }
   // Writes a resolve kept on the GPU at `dest_base` into guest memory now, for tools that read the destination
-  // (gfx_replay --dump-resolves): false when none is kept there.
+  // (gfx_replay --dump-resolves): false when none is kept there, or guest memory already holds it or newer texels (a
+  // resolve on the CPU since: written back again, the older image went over them, and the replay went on with it).
   bool WriteBackForTools(uint32_t dest_base) {
     const auto it = resolved_.find(dest_base & 0x1FFFFFFF);
-    return it != resolved_.end() && it->second.image.image && WriteBackResolved(it->first, it->second);
+    return it != resolved_.end() && it->second.image.image && (!it->second.stale || WriteBackResolved(it->first, it->second));
   }
   // A resolve kept on the GPU at `dest_base` as its image holds it (resolution scale included), 8-bit RGBA texels, for
   // tools that compare replays at a scale (gfx_replay --dump-resolves): false when none is kept there.
@@ -996,7 +997,11 @@ class VulkanRenderer : public gfx::Renderer {
   // colour resolves' half-pixel fill takes it).
   bool ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0, uint32_t width, uint32_t height, uint32_t sample_x,
                          uint32_t sample_y, uint32_t sample, uint32_t dest_base, uint32_t dest_pitch, uint32_t dest_endian,
-                         bool d3d_centres);
+                         bool d3d_centres, int32_t dest_dx = 0, int32_t dest_dy = 0);
+  // Moves `dest_base` to an earlier resolve kept on the GPU (the same format, pitch, scale, endianness and kind) that
+  // holds it at a whole tile, the tile's place in that image into `dest_dx` / `dest_dy`; else leaves them as they are.
+  void JoinContainingResolve(uint32_t& dest_base, VkFormat format, uint32_t dest_pitch, uint32_t scale, uint32_t dest_endian,
+                             bool depth, uint32_t width, int32_t& dest_dx, int32_t& dest_dy);
   bool DepthPass();
   // EDRAM a depth surface wrote last, under a colour surface of the same pitch whose host texels are the EDRAM word
   // (k_8_8_8_8, k_2_10_10_10): the depth words (depth << 8 | stencil, as the console lays them out) copied into it.
