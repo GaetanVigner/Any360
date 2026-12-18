@@ -11,6 +11,12 @@ re-release on the same Any360. The Any360 part is the version the build shows (i
 `any360::sys::Version()`). Date tags (`v2026.12.14`) are legacy: the releases that carry them stay until the
 title's next release; no new date tag.
 
+## Release title
+
+`<Game name> <tag>`, for example `WWE SmackDown vs. Raw 2009 v0.1.865.1`: the game name is the title's catalog
+`"title"`, exactly, then one space and the tag. Nothing else: no Any360 version, no platform, no free text (those
+go in the notes). A legacy date tag's release has the same form (`Crackdown v2026.12.14`).
+
 ## Packages
 
 Exactly 4 assets, no other file, Windows and Linux, each standalone (with the micro-launcher) and raw (the port
@@ -60,12 +66,13 @@ only), `"glyphs"` (true/false) and `"state"` (`alpha`, `beta` or `release`).
 
 ## Publishing
 
-`gh release create <tag> <the 4 zips> -R GaetanVigner/<Repo> --latest` (`--latest`: the store installs
+`gh release create <tag> <the 4 zips> -R GaetanVigner/<Repo> --latest --title "<Game name> <tag>"` (`--latest`: the store installs
 `releases/latest`, and GitHub's own pick can prefer an older date tag), then the gate on what was published:
 
     python -I tools/release_check.py <Repo> <tag> --work <scratch folder>
 
 It downloads the raw and Windows zips into `--work` and refuses the release unless: the tag has the format above;
+the release title is `<Game name> <tag>` with the catalog's game name;
 the 4 assets and nothing else are there; the Windows game exe shows the tag's Any360 version (`X.Y.N\0<commit>` from
 `version.cpp`, and the Linux binaries the same version and commit; `--any360 X.Y.N` when the binaries do not tell
 it; a readable stamp wins over a different `--any360`); the game exe (the catalog's Windows executable) has its
@@ -73,4 +80,4 @@ icon in both Windows zips and the standalone's micro-launcher exe too; the READM
 has a `LICENSE` at the tag (a legacy tag: on the default branch) and the README a License line naming its licence
 (read from its text, else GitHub's license API); the release is Latest; the title is in the catalog
 with the fields above and patterns that pick the raw zips. A legacy date tag is refused only on the
-packages, Latest, the catalog entry and `LICENSE`; the rest is reported. The release is done once it prints `PASS`.
+packages, the release title, Latest, the catalog entry and `LICENSE`; the rest is reported. The release is done once it prints `PASS`.

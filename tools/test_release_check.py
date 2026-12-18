@@ -16,7 +16,7 @@ import release_check as rc  # noqa: E402
 REPO = 'DemoRewrite'
 NEW = 'v0.1.847.1'
 LEGACY = 'v2026.12.14'
-CATALOG = {'titles': [{'id': 'demo', 'repo': f'{rc.OWNER}/{REPO}', 'glyphs': True, 'state': 'beta',
+CATALOG = {'titles': [{'id': 'demo', 'title': 'Demo: The Game', 'repo': f'{rc.OWNER}/{REPO}', 'glyphs': True, 'state': 'beta',
                        'assets': [{'os': 'windows', 'name': f'{REPO}-*-windows-x64.zip'},
                                   {'os': 'linux', 'name': f'{REPO}-*-linux-x64.zip'}],
                        'executable': [{'os': 'windows', 'path': 'demo.exe'}, {'os': 'linux', 'path': 'demo.sh'}]}]}
@@ -124,6 +124,39 @@ class TagTest(unittest.TestCase):
     def test_legacy_still_needs_the_four(self):
         errors, _ = run([rc.asset_name(REPO, LEGACY, 'windows-x64')], tag=LEGACY, binaries=None)
         self.assertEqual(sum('missing asset' in e for e in errors), 3)
+
+
+class TitleTest(unittest.TestCase):
+    def test_game_name_and_tag_pass(self):
+        errors, _ = run(title=f'Demo: The Game {NEW}')
+        self.assertEqual(errors, [])
+
+    def test_not_read_passes(self):
+        errors, _ = run(title=None)
+        self.assertEqual(errors, [])
+
+    def test_free_text_fails(self):
+        for bad in (f'Demo: The Game {NEW} (Any360 0.1.847)', f'DemoRewrite {NEW}', f'Demo for Any360 ({NEW})',
+                    NEW, f'demo: the game {NEW}', f'Demo: The Game  {NEW}', f'Demo: The Game v0.1.846.1'):
+            errors, _ = run(title=bad)
+            self.assertEqual(len(errors), 1, bad)
+            self.assertIn(f'not "Demo: The Game {NEW}"', errors[0])
+            self.assertIn(f'gh release edit {NEW} --title', errors[0])
+
+    def test_legacy_title_refused(self):
+        legacy_catalog = {'titles': [dict(CATALOG['titles'][0], glyphs=None, state=None)]}
+        errors, _ = run(tag=LEGACY, catalog=legacy_catalog, binaries=None, readme_cfg={},
+                        title=f'Demo for Any360 Launcher ({LEGACY})')
+        self.assertEqual(errors, [f'the release title is "Demo for Any360 Launcher ({LEGACY})", not '
+                                  f'"Demo: The Game {LEGACY}" (<Game name> <tag>): '
+                                  f'gh release edit {LEGACY} --title "Demo: The Game {LEGACY}"'])
+        errors, _ = run(tag=LEGACY, catalog=legacy_catalog, binaries=None, readme_cfg={}, title=f'Demo: The Game {LEGACY}')
+        self.assertEqual(errors, [])
+
+    def test_catalog_without_title_fails(self):
+        catalog = {'titles': [{k: v for k, v in CATALOG['titles'][0].items() if k != 'title'}]}
+        errors, _ = run(catalog=catalog, title=f'Demo: The Game {NEW}')
+        self.assertTrue(any('no "title"' in e for e in errors))
 
 
 class CatalogTest(unittest.TestCase):

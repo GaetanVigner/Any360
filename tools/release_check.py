@@ -272,6 +272,23 @@ def check_catalog(entry, full_repo, tag, names):
     return hard, soft
 
 
+def release_title(entry, tag):
+    """The release title a tag gets: the catalog's game name, a space, the tag."""
+    return f'{entry["title"]} {tag}' if entry and entry.get('title') else None
+
+
+def check_title(entry, tag, title):
+    if title is None:
+        return []
+    expected = release_title(entry, tag)
+    if expected is None:
+        return ['release title not checked: the catalog entry has no "title" (the game name)']
+    if title != expected:
+        return [f'the release title is "{title}", not "{expected}" (<Game name> <tag>): '
+                f'gh release edit {tag} --title "{expected}"']
+    return []
+
+
 def windows_exe(entry):
     for e in (entry or {}).get('executable', []):
         if e.get('os') == 'windows':
@@ -320,13 +337,14 @@ def check_holds(version, holds, binaries):
 
 
 def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_notes=(), binaries=None, latest=None,
-          readme=None, readme_cfg=None, license_files=None, license_ref=None, license_id=None, holds=()):
+          readme=None, readme_cfg=None, license_files=None, license_ref=None, license_id=None, holds=(), title=None):
     """(errors, notes) for one release.
 
     shown: the Any360 version the build shows (None: not read); binaries: read_binaries() of the Windows zips (None:
     not read); latest: the repository's Latest tag (None: not asked, a local dist); readme / readme_cfg: the README
     text and titles/<id>/readme.json (None: not read); license_files: the repository's root file names at license_ref
-    (None: not read); license_id: the SPDX id of the LICENSE file's text (None: not recognised)."""
+    (None: not read); license_id: the SPDX id of the LICENSE file's text (None: not recognised); title: the release's
+    title (None: not read, a local dist)."""
     full_repo = repo if '/' in repo else f'{OWNER}/{repo}'
     repo = full_repo.split('/')[-1]
     kind, detail = tag_kind(tag)
@@ -341,6 +359,7 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
     cat_hard, cat_soft = check_catalog(entry, full_repo, tag, names)
     hard += cat_hard
     soft += cat_soft
+    hard += check_title(entry, tag, title)
 
     soft += list(version_errors)
     if kind == 'new' and shown is None and not version_errors:
@@ -481,12 +500,13 @@ def main(argv=None):
     catalog = load_catalog(args.catalog)
     entry = catalog_entry(catalog, full_repo)
 
-    latest = None
+    latest, title = None, None
     if args.dist:
         names = sorted(p.name for p in args.dist.iterdir() if p.is_file() and p.name.startswith(f'{repo}-{args.tag}-'))
     else:
-        release = json.loads(gh('release', 'view', args.tag, '-R', full_repo, '--json', 'assets'))
+        release = json.loads(gh('release', 'view', args.tag, '-R', full_repo, '--json', 'assets,name'))
         names = [a['name'] for a in release['assets']]
+        title = release['name']
         listed = json.loads(gh('release', 'list', '-R', full_repo, '--json', 'tagName,isLatest', '-L', '100'))
         latest = next((r['tagName'] for r in listed if r['isLatest']), '')
 
@@ -520,7 +540,7 @@ def main(argv=None):
                           readme=load_readme(args.readme, full_repo), readme_cfg=readme_cfg,
                           license_files=license_files, license_ref=license_ref,
                           license_id=license_spdx(full_repo, license_ref, license_files),
-                          holds=json.loads(HOLDS.read_text(encoding='utf-8'))['holds'])
+                          holds=json.loads(HOLDS.read_text(encoding='utf-8'))['holds'], title=title)
     print(f'{full_repo} {args.tag}: ' + ('PASS' if not errors else f'FAIL ({len(errors)})'))
     for line in notes:
         print(f'  note: {line}')
