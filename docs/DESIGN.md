@@ -216,7 +216,7 @@ any360/
   README.md  LICENSE  NOTICE.md
   docs/            DESIGN.md, COMPARISON.md, progress.html / .svg / .json, coverage/<title>.{md,json}
   layer/           status.json (components by stage, with states)
-  sdk/             stage 0: baseline.env, patches/<area>/NNNN-*.patch, apply + build scripts            (planned)
+  sdk/             stage 0: rexglue-sdk/baseline.env, rexglue-sdk/patches/NNNN-*.patch, build-rexglue.ps1 (started: codegen)
   src/sys/         stage 1: any360::sys, the portable kernel / XAM semantics                            (planned)
   src/gfx/         stage 1: hle_frame_abi.h, hle_records.h, pm4_decode.h, record walker, Vulkan renderer (planned)
   src/platform/    stage 3: SDL3 window / input / audio, file system, build targets                      (planned)
@@ -231,7 +231,7 @@ any360/
 | # | Milestone | Done when |
 |---|---|---|
 | L1 | Skeleton, design, coverage of both titles, progress page | done (2026-10-30) |
-| L2 | Stage 0 moved: baseline, patch series by area, build scripts; Crackdown builds from Any360's copy | Crackdown's `patches/rexglue-sdk/` reduced to game-only patches (none expected) |
+| L2 | Stage 0 moved: baseline, patch series by area, build scripts; Crackdown builds from Any360's copy | Crackdown's `patches/rexglue-sdk/` reduced to game-only patches (none expected). Started 2026-12-18: the codegen series and its shared SDK ([SDK.md](SDK.md)); the runtime patches are still Crackdown's |
 | L3 | Stage 1 graphics: `hle_frame_abi.h`, `hle_records.h`, `pm4_decode.h`, the record walker with XDK roles abstracted, the native pass pipeline, in `src/gfx` | Crackdown's capture and native shadow atlas run from `any360::gfx` |
 | L4 | XDK binding by signature for the Crackdown and Simpsons builds | both titles' D3D entry points resolved by hash; Simpsons records flowing |
 | L5 | Stage 1 system: `any360::sys` for the ~60 threading and ~40 file imports first, A/B against rexruntime | Crackdown boots to the city with those imports native |

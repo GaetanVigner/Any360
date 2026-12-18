@@ -293,16 +293,20 @@ The stock ReXGlue 0.10.0 codegen writes some vector instructions into vD one lan
 sources, so with vD the same register as vA or vB a later statement reads bytes an earlier one overwrote:
 
 - `vpkuhus` / `vpkuwus` and their 128 forms: `vpkuhus vD,vD,vZero` gives guest elements 4-7 as 0 (Burnout Paradise's
-  VP6 IDCT and colour packers: the green chroma streaks over its videos). Fixed by the SDK patch
-  `0133-vpk-unsigned-saturate-alias` (one vector expression, both sources loaded before the store; self-contained, on
-  the stock baseline).
-- `vpkd3d128` formats 3, 4 and 5 packed into their own source: fixed by `0005-vpkd3d128-in-place-source`.
+  VP6 IDCT and colour packers: the green chroma streaks over its videos).
+- `vpkd3d128` formats 3, 4 and 5 packed into their own source; its half formats (3, 5) also encoded IEEE halves
+  (denormals, a saturation at 65504) where the VMX128 unit writes GPU halves (no denormal, truncated, the extended
+  range up to 131008).
+
+Both are fixed in Any360's ReXGlue patch series (`sdk/rexglue-sdk/patches`, [SDK.md](SDK.md)): `0001` for
+`vpkd3d128`, `0002` for the unsigned saturating packs.
 
 The translation reads both sources first (`vector_pack_unsigned` in the ISA cases: vD = vA, vD = vB, all three
 equal). `tools/vector_alias_check.py` finds every such instruction in a title's generated code (a lane read after
 another lane of the same register was written by the same instruction); `tools_vector_alias_tests` runs it on every
-title whose generated code is on the machine, against `tools/vector_alias_pending.json` (the titles still to
-regenerate with the fix, their sites by mnemonic).
+title whose generated code is on the machine, against `tools/vector_alias_pending.json` (the most sites each
+title may have until it is regenerated with the shared SDK; more fail the suite, fewer are reported so the entry is
+lowered).
 
 ## Tests
 

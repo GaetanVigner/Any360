@@ -80,6 +80,21 @@ class Statements(unittest.TestCase):
         self.assertEqual(sites, [('sub_82000040', 'vpkuhus', 'v4,v4,v5')])
 
 
+class Pending(unittest.TestCase):
+    def test_more_sites_than_pending_fail(self):
+        self.assertTrue(vector_alias_check.compare('t', {'vpkuwus': 5}, {'vpkuwus': 4})[0])
+        self.assertTrue(vector_alias_check.compare('t', {'vpkd3d128': 1}, {})[0])
+
+    def test_fewer_sites_than_pending_pass_and_ask_to_lower(self):
+        failed, line = vector_alias_check.compare('t', {}, {'vpkuwus': 4})
+        self.assertFalse(failed)
+        self.assertIn('lower its entry', line)
+
+    def test_same_sites_pass(self):
+        self.assertEqual(vector_alias_check.compare('t', {'vpkuwus': 4}, {'vpkuwus': 4}),
+                         (False, "vector_alias_check: t: {'vpkuwus': 4} (as expected)"))
+
+
 class Titles(unittest.TestCase):
     def test_titles_against_pending(self):
         self.assertFalse(vector_alias_check.check_titles())

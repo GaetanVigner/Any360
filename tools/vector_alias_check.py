@@ -11,7 +11,8 @@ A statement may read back the lane it writes itself (`x = a; x |= b`); any other
   python -I tools/vector_alias_check.py <generated folder>...        the instructions found, by mnemonic, with sites
   python -I tools/vector_alias_check.py --titles                     every title of titles/*/pipeline.json whose
                                                                      generated code is on this machine, against
-                                                                     tools/vector_alias_pending.json; exit 1 on a change
+                                                                     tools/vector_alias_pending.json; exit 1 on a site
+                                                                     beyond it
 """
 import argparse
 import collections
@@ -96,17 +97,24 @@ def title_folders():
     return found
 
 
+def compare(title, counts, expected):
+    """(failed, line) for a title's sites by mnemonic against the most the pending file allows."""
+    if any(n > expected.get(m, 0) for m, n in counts.items()):
+        return True, f'vector_alias_check: {title}: {counts or "none"}; {PENDING.name} allows {expected or "none"}'
+    if counts != expected:
+        return False, (f'vector_alias_check: {title}: {counts or "none"}, fewer than {PENDING.name} allows '
+                       f'({expected}): lower its entry')
+    return False, f'vector_alias_check: {title}: {counts or "none"} (as expected)'
+
+
 def check_titles():
     pending = json.loads(PENDING.read_text(encoding='utf-8'))['titles']
     failed = False
     for title, folders in title_folders().items():
         counts = dict(collections.Counter(m for _, m, _ in scan(folders)))
-        expected = pending.get(title, {}).get('sites', {})
-        if counts != expected:
-            failed = True
-            print(f'vector_alias_check: {title}: {counts or "none"}; {PENDING.name} expects {expected or "none"}')
-        else:
-            print(f'vector_alias_check: {title}: {counts or "none"} (as expected)')
+        title_failed, line = compare(title, counts, pending.get(title, {}).get('sites', {}))
+        failed |= title_failed
+        print(line)
     return failed
 
 

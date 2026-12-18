@@ -1,5 +1,5 @@
 {
- "_comment": "Titles whose generated code still has vector instructions that read a lane another lane of the same instruction overwrote (tools/vector_alias_check.py), by mnemonic, until each is regenerated with a codegen that has the fix: vpkuhus / vpkuwus need rexglue-sdk 0133-vpk-unsigned-saturate-alias, vpkd3d128 in place needs 0005-vpkd3d128-in-place-source. A title not listed must have none.",
+ "_comment": "Titles whose generated code still has vector instructions that read a lane another lane of the same instruction overwrote (tools/vector_alias_check.py), by mnemonic: the most each may have until it is regenerated with the shared ReXGlue SDK (sdk/build-rexglue.ps1), whose series fixes vpkd3d128 in place (0001) and vpkuhus / vpkuwus (0002). More sites than listed fail the suite; fewer are reported, and the entry is lowered. A title not listed must have none.",
  "titles": {
   "codbo": {"sites": {"vpkd3d128": 9}},
   "forza2": {"sites": {"vpkd3d128": 4}},

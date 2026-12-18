@@ -76,6 +76,7 @@ if(ANY360_REFERENCE_SDK)
 endif()
 add_test(NAME tools_cpu_e2e_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_cpu_e2e.py)
 add_test(NAME tools_vector_alias_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_vector_alias_check.py)
+add_test(NAME sdk_series_tests COMMAND Python3::Interpreter -I ${ANY360_ROOT}/tools/test_sdk_series.py)
 
 add_custom_command(
   OUTPUT ${CPU_GENERATED}/cpu_reservation_locked.h
