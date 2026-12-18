@@ -2284,6 +2284,56 @@ int main(int argc, char** argv) {
     check("colour clear over D24FS8 of pitch 80", 1, 80, 1900, 160, 0xD0000011u, 0.5f);  // float24 0.25, stencil 11
     check("colour clear over D24S8 of pitch 240", 0, 240, 1800, 160, 0xFFFFFF22u, 0.0f);  // unorm 1.0, stencil 22
     check("narrow colour clear over D24S8 of pitch 80", 0, 80, 1600, 80, 0xFFFFFF11u, 0.0f);
+    // The same clear over colour surfaces in other groups: k_8_8_8_8 of pitch 240, k_2_10_10_10 of pitch 160. Fable
+    // II resolves its haze target 8 rows below what its own clears cover, rows a scene resolve's clear had zeroed
+    // at another pitch and format; kept stale, they smeared the frame's bottom rows.
+    auto check_colour = [&](const char* name, uint32_t format, uint32_t pitch, uint32_t colour_base, uint32_t word) {
+      const float rv[3][2] = {{0, 0}, {160, 0}, {160, 40}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect + 8 * i, Bits(rv[i][0]));
+        SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+      }
+      const uint32_t other_base = colour_base - 1, rows = 96, tiles = (pitch + 79) / 80;
+      const vk::SurfaceKey other{other_base, pitch, format, 0};
+      const float grey[4] = {0.5f, 0.25f, 0.75f, 1.0f};
+      CHECK(renderer.ClearColor(other, grey));
+      auto read = [&] {
+        std::vector<uint8_t> bytes;
+        std::vector<uint32_t> w(pitch * rows, 0);
+        CHECK(renderer.ReadBack(other, pitch, rows, bytes));
+        if (bytes.size() == w.size() * 4) std::memcpy(w.data(), bytes.data(), bytes.size());
+        return w;
+      };
+      const std::vector<uint32_t> before = read();
+      const uint32_t carried = renderer.stats().edram_colour_clears_into_colour;
+      scenario(name, nullptr, [&] {
+        s.Put({Type0(0x2000, 2), 160u, 0u << 16 | colour_base});
+        s.Put({Type0(0x200E, 2), 0, 48u << 16 | 160u});
+        s.Put({Type0(0x2080, 3), 0, 0, 48u << 16 | 160u});
+        s.Reg(0x231E, word);
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+        s.Put({Type0(0x2318, 4), 1u << 8 | 1u << 20, resolved, 160u | 48u << 16, 6u << 7});
+        s.Reg(0x2208, 6);
+        s.DrawAuto(8, 3);
+        s.Reg(0x2208, 4);
+      });
+      const std::vector<uint32_t> after = read();
+      uint32_t right = 0, cleared = 0;
+      for (uint32_t y = 0; y < rows; ++y) {
+        for (uint32_t x = 0; x < pitch; ++x) {
+          const uint32_t i = y * pitch + x;
+          const int64_t t = int64_t(other_base) + int64_t(y / 16) * tiles + x / 80 - int64_t(colour_base);
+          const bool c = t >= 0 && t < 4;  // the colour's tile rows 0 and 1, both its columns
+          const bool ok = c ? after[i] == word : after[i] == before[i] && before[i] != word;
+          right += ok, cleared += c && ok;
+        }
+      }
+      std::printf("gfx_render_tests: %s: %u of %u words right (%u cleared), %u surfaces cleared\n", name, right,
+                  rows * pitch, cleared, renderer.stats().edram_colour_clears_into_colour - carried);
+      CHECK(right == rows * pitch && cleared > 0);
+    };
+    check_colour("colour clear over k_8_8_8_8 of pitch 240", 0, 240, 1400, 0x00000000u);
+    check_colour("colour clear over k_2_10_10_10 of pitch 160", 2, 160, 1200, 0xC0100401u);
   }
   // A resolve's GPU source drops the sources starting within the memory it wrote: the rows it wrote, in 32-row tiles,
   // not its image's rows (an image kept for its destination, taller from an earlier resolve). Crackdown's half-res
@@ -2924,7 +2974,7 @@ int main(int argc, char** argv) {
   {
     uint32_t nonzero = 0;
     for (const uint32_t format : {0u, 6u, 7u}) {
-      const vk::SurfaceKey fresh{1900 + format * 8, kSize, format, 0};
+      const vk::SurfaceKey fresh{1960 + format * 8, kSize, format, 0};  // tiles no clear reaches
       std::vector<uint8_t> bytes;
       CHECK(renderer.ReadBack(fresh, kSize, kSize, bytes));
       for (uint8_t b : bytes) nonzero += b != 0;
@@ -3559,7 +3609,7 @@ int main(int argc, char** argv) {
   // over the logged memory exports (17).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
   // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 38 && stats.texture_uploads == 17 && stats.resolves == 326);
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 42 && stats.texture_uploads == 17 && stats.resolves == 328);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

@@ -117,6 +117,7 @@ struct RendererStats {
   uint32_t depth_word_textures = 0;  // k_8_8_8_8 textures made of a depth resolve's words on the GPU
   uint32_t edram_colour_clears_into_depth = 0;  // depth surfaces a colour clear over their EDRAM tiles set (ClearColourOverDepth)
   uint32_t edram_colour_clear_rects = 0;        // and the rectangles of them it cleared
+  uint32_t edram_colour_clears_into_colour = 0; // colour surfaces of other pitches or formats it set (the same)
   uint32_t targets_reused = 0;  // draws that took the last draw's targets, scissor and pipeline as they were
   uint32_t extents_estimated = 0;  // draws without clipping whose rows came from their vertices (EstimateVertexMaxY)
   uint64_t ns_extents = 0;         // time running their vertex shaders on the CPU for it  // of them, depth words into a colour surface (SyncDepthIntoColour)
@@ -640,7 +641,9 @@ class VulkanRenderer : public gfx::Renderer {
   // stencil, 24-bit unorm or float24), as the console's one EDRAM holds it. A depth pass at half resolution over the
   // tiles of a full-resolution colour target, cleared through that target and tested GEQUAL (Crackdown's smoke),
   // otherwise kept what an earlier pass left there and rejected everything. `skip`: a depth surface the same resolve
-  // clears itself. Colour draws over depth are not carried (their content is not one value).
+  // clears itself. Colour draws over depth are not carried (their content is not one value). Colour surfaces of
+  // other pitches or formats over those tiles (k_8_8_8_8 and k_2_10_10_10 hosts) take the word too: Fable II resolves
+  // its haze target 8 rows below what its clears cover, rows a scene resolve's clear had zeroed at another pitch.
   void ClearColourOverDepth(Surface& colour, int32_t left, int32_t top, int32_t right, int32_t bottom,
                             uint32_t word, const Surface* skip);
   std::map<std::array<uint32_t, 4>, std::unique_ptr<EdramGroup>> edram_groups_;

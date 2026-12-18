@@ -930,7 +930,14 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
   bool carried = false;
   std::vector<std::pair<Surface*, size_t>> whole_rows;  // (surface, its group's tile row) it took whole
   for (auto& [key, d] : surfaces_) {
-    if (!key.depth || !d || d.get() == skip || !d->image.image) continue;
+    if (!d || d.get() == skip || d.get() == &colour || !d->image.image) continue;
+    // Colour surfaces of other pitches or formats (their own groups) too, where a host texel is the EDRAM word's
+    // bytes (k_8_8_8_8: R in the low byte; k_2_10_10_10: R in the low bits) and drawn as one image.
+    const bool into_colour = !key.depth;
+    if (into_colour && (d->group == colour.group || d->use_views || d->views.image ||
+                        (d->image.format != VK_FORMAT_R8G8B8A8_UNORM && d->image.format != VK_FORMAT_A2B10G10R10_UNORM_PACK32))) {
+      continue;
+    }
     const int64_t depth_tiles = (int64_t(key.pitch) + 79) / 80;
     const int64_t depth_rows = int64_t(d->image.height) / row_height;
     const int64_t depth_base = key.base, depth_end = depth_base + depth_rows * depth_tiles;
@@ -987,27 +994,56 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
     }
     EndRendering();
     const VkCommandBuffer cb = Record();
-    const VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-    Transition(cb, d->image, d->layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspects);
-    VkRenderingAttachmentInfo attachment{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
-    attachment.imageView = d->image.view;
-    attachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-    attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-    attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
-    rendering.renderArea = {{box[0], box[1]}, {uint32_t(box[2] - box[0]), uint32_t(box[3] - box[1])}};
-    rendering.layerCount = 1;
-    rendering.pDepthAttachment = rendering.pStencilAttachment = &attachment;
-    // The word as this surface's depth and stencil (as RB_DEPTH_CLEAR is read: D24FS8 holds float24).
-    VkClearAttachment clear{};
-    clear.aspectMask = aspects;
-    clear.clearValue.depthStencil = {key.format ? Float20e4ToFloat(word >> 8) : float(word >> 8) / float(0xFFFFFF), word & 0xFF};
-    device_.fn().vkCmdBeginRendering(cb, &rendering);
-    device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
-    device_.fn().vkCmdEndRendering(cb);
+    if (into_colour) {
+      // The word as this surface's channels: exact (k / 255 and k / 1023 round back to k).
+      VkClearAttachment clear{};
+      clear.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+      float* c = clear.clearValue.color.float32;
+      if (d->image.format == VK_FORMAT_R8G8B8A8_UNORM) {
+        for (uint32_t i = 0; i < 4; ++i) c[i] = float((word >> (8 * i)) & 0xFF) / 255.0f;
+      } else {
+        for (uint32_t i = 0; i < 3; ++i) c[i] = float((word >> (10 * i)) & 0x3FF) / 1023.0f;
+        c[3] = float(word >> 30) / 3.0f;
+      }
+      Transition(cb, d->image, d->layout, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+      VkRenderingAttachmentInfo attachment{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+      attachment.imageView = d->image.view;
+      attachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+      attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+      attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+      VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+      rendering.renderArea = {{box[0], box[1]}, {uint32_t(box[2] - box[0]), uint32_t(box[3] - box[1])}};
+      rendering.layerCount = 1;
+      rendering.colorAttachmentCount = 1;
+      rendering.pColorAttachments = &attachment;
+      device_.fn().vkCmdBeginRendering(cb, &rendering);
+      device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+      device_.fn().vkCmdEndRendering(cb);
+      ++stats_.edram_colour_clears_into_colour;
+    }
+    if (!into_colour) {
+      const VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+      Transition(cb, d->image, d->layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspects);
+      VkRenderingAttachmentInfo attachment{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+      attachment.imageView = d->image.view;
+      attachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+      attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+      attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+      VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+      rendering.renderArea = {{box[0], box[1]}, {uint32_t(box[2] - box[0]), uint32_t(box[3] - box[1])}};
+      rendering.layerCount = 1;
+      rendering.pDepthAttachment = rendering.pStencilAttachment = &attachment;
+      // The word as this surface's depth and stencil (as RB_DEPTH_CLEAR is read: D24FS8 holds float24).
+      VkClearAttachment clear{};
+      clear.aspectMask = aspects;
+      clear.clearValue.depthStencil = {key.format ? Float20e4ToFloat(word >> 8) : float(word >> 8) / float(0xFFFFFF), word & 0xFF};
+      device_.fn().vkCmdBeginRendering(cb, &rendering);
+      device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+      device_.fn().vkCmdEndRendering(cb);
+      ++stats_.edram_colour_clears_into_depth;
+    }
     int32_t* w = d->written;
     w[0] = std::min(w[0], box[0]), w[1] = std::min(w[1], box[1]), w[2] = std::max(w[2], box[2]), w[3] = std::max(w[3], box[3]);
-    ++stats_.edram_colour_clears_into_depth;
     stats_.edram_colour_clear_rects += uint32_t(rects.size());
     carried = true;
     // Rows it took whole (all its tiles) are its, newest; another surface of its group that took them whole from this
@@ -6505,7 +6541,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
         }
       }
     }
-    // The depth surfaces over the EDRAM tiles the colour clear covers hold its word now (at any pitch).
+    // The depth surfaces, and the colour surfaces of other pitches and formats, over the EDRAM tiles the colour clear
+    // covers hold its word now.
     if (color_target) {
       ClearColourOverDepth(*color_target, x0 * int32_t(sample_x), y0 * int32_t(sample_y),
                            (x0 + int32_t(width)) * int32_t(sample_x), (y0 + int32_t(height)) * int32_t(sample_y),

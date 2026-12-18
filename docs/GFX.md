@@ -1284,3 +1284,19 @@ use depthClampEnable: no z clipping, and depth clamped to 0-1, as the reference 
 - `gfx_replay --pick` now prints depth-only draws at base 0 too, with their first vertex (a clear's depth is its z).
 - Fable II brazier capture: the 3 haze frames of 7 had streaks before (mean row-to-row change of the bottom rows 1.0
   against 5.7 above them). None now (5.8 against 5.7).
+
+### A resolve's colour clear over colour surfaces of other pitches and formats (2026-12-18)
+
+A resolve that clears its colour target set the word in the EDRAM tiles it covers: the target itself, its group
+(same pitch and format) and the depth surfaces over those tiles (ClearColourOverDepth). Colour surfaces of other
+pitches or formats over the same tiles kept what they held. They now take the word too, where a host texel is the
+word's bytes (k_8_8_8_8 and k_2_10_10_10 hosts, drawn as one image), cleared by tile as the depth surfaces are.
+
+- Fable II clears its 576x360 heat haze target down to row 351 and resolves it down to row 359. On the console,
+  rows 352-359 hold what the scene resolve's clear left in those tiles (0, at pitch 1120 as k_2_10_10_10_FLOAT):
+  a neutral offset. Here the haze target kept stale rows, and the haze pass smeared the frame's bottom 16 rows.
+- Test: `gfx_render_tests` "colour clear over k_8_8_8_8 of pitch 240" and "colour clear over k_2_10_10_10 of
+  pitch 160": every EDRAM tile checked. Before: 0 words cleared. Now: 5120 each, the rest kept. The "fresh render
+  targets" test moved to tiles no clear reaches (an earlier test's clear now lands in its old ones).
+- Fable II brazier capture (0.1.920): bottom 16 rows' mean row-to-row change in the 3 haze frames 0.6-1.1 before,
+  3.5-4.0 now (4.0-4.6 just above).
