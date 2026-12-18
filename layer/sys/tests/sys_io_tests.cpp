@@ -10,12 +10,19 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
+#include <condition_variable>
 #include <functional>
+#include <mutex>
+#include <thread>
 #include <random>
 #include <string>
 #include <vector>
 
 #include "any360/sys/net.h"
+#include "any360/sys/camera.h"
+#include "any360/sys/objects.h"
+#include "any360/sys/scheduler.h"
 #include "any360/sys/exports.h"
 #include "guest_memory.h"
 
@@ -912,6 +919,175 @@ Result Run(const Case& c, Function f, uint32_t trial, std::vector<uint8_t>& imag
   return r;
 }
 
+
+// The USB camera with a host device chosen: a fake device the test feeds frames to, the calls made through the ABI as
+// Burnout Paradise's camera library makes them, every completion routine recorded by the dispatcher.
+namespace camera {
+
+using any360::sys::Guest;
+using any360::sys::HostFrame;
+using any360::sys::PixelFormat;
+
+constexpr uint32_t kHeap = 0x50000000, kHeapSize = 0x400000, kHandle = 0x40020000, kValue = 0x40020010,
+                   kSubtype = 0x40020020, kFrame = 0x40030000, kFrameArea = 0x8000, kRoutine = 0x82001000;
+
+struct FakeDevice : any360::sys::CameraDevice {
+  uint32_t width = 0, height = 0, fps = 0, starts = 0, stops = 0;
+  bool Start(uint32_t w, uint32_t h, uint32_t f, any360::sys::CameraSink*) override {
+    width = w, height = h, fps = f, ++starts;
+    return true;
+  }
+  void Stop() override { ++stops; }
+};
+
+struct Done {
+  uint32_t routine, context, result, bytes;
+};
+std::mutex g_mutex;
+std::condition_variable g_done;
+std::vector<Done> g_completions;
+
+uint64_t Record(uint32_t address, uint32_t, uint32_t, const uint64_t* args, uint32_t count, void*) {
+  std::lock_guard lock(g_mutex);
+  g_completions.push_back({address, count > 0 ? uint32_t(args[0]) : 0, count > 1 ? uint32_t(args[1]) : 0,
+                           count > 2 ? uint32_t(args[2]) : 0});
+  g_done.notify_all();
+  return 0;
+}
+
+bool WaitCompletions(size_t n) {
+  std::unique_lock lock(g_mutex);
+  return g_done.wait_for(lock, std::chrono::seconds(5), [&] { return g_completions.size() >= n; });
+}
+
+uint64_t Call(uint8_t* base, const char* name, std::initializer_list<uint64_t> args, uint32_t stack_argument = 0) {
+  PPCContext ctx{};
+  ctx.fpscr.InitHost();
+  ctx.r1.u64 = kStack + kStackSize - 0x1000;
+  Guest{base}.Store32(ctx.r1.u32 + 0x54, stack_argument);
+  PPCRegister* regs[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
+  size_t i = 0;
+  for (const uint64_t a : args) regs[i++]->u64 = a;
+  ctx.lr = 0x82000000;
+  Native(name)(ctx, base);
+  return ctx.r3.u64;
+}
+
+void StoreSubtype(Guest g, const char* fourcc) {
+  static const uint8_t kTail[12] = {0x00, 0x00, 0x00, 0x10, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71};
+  for (int i = 0; i < 4; ++i) g.Store8(kSubtype + i, uint8_t(fourcc[3 - i]));
+  std::memcpy(g.host(kSubtype + 4), kTail, sizeof(kTail));
+}
+
+int Scenario() {
+  int failures = 0;
+#define CAMERA_CHECK(cond)                                                    \
+  do {                                                                        \
+    if (!(cond)) {                                                            \
+      std::printf("camera scenario: line %d: %s\n", __LINE__, #cond);        \
+      ++failures;                                                             \
+    }                                                                         \
+  } while (0)
+  auto& memory = any360::test::GuestMemory::Get();
+  uint8_t* base = memory.base();
+  const Guest g{base};
+  memory.Fill(kHeap, kHeapSize, 0);
+  memory.Fill(kHandle, 0x100, 0);
+  memory.Fill(kFrame, kFrameArea, 0xEE);
+  any360::sys::Objects().SetKernelHeap(kHeap, kHeapSize);
+  any360::sys::Objects().SetGuest(g);
+  any360::sys::Objects().Reset();
+  any360::sys::Threads().SetDispatcher(&Record, nullptr);
+  FakeDevice device;
+  auto& cam = any360::sys::Usbcam();
+  cam.SetDevice(&device);
+
+  CAMERA_CHECK(Call(base, "XUsbcamGetState", {}) == 2);
+  CAMERA_CHECK(Call(base, "XUsbcamCreate", {kFrame, 0x4B000, kHandle}) == 0);
+  CAMERA_CHECK(g.Load32(kHandle) == any360::sys::kUsbcamHandle);
+  const uint32_t handle = g.Load32(kHandle);
+  CAMERA_CHECK(Call(base, "XUsbcamSetCaptureMode", {handle, 4, kSubtype, 64, 48, 333333, 0, kRoutine}, 0x1111) == 50);
+
+  // A UVC control: (unit 2, selector 5) of one byte, through a completion routine and without one.
+  g.Store8(kValue, 1);
+  CAMERA_CHECK(Call(base, "XUsbcamSetConfig", {handle, 2, 5, kValue, 1, kRoutine, 0x2222}) == 997);
+  CAMERA_CHECK(WaitCompletions(1));
+  g.Store16(kValue, 0x1234);
+  CAMERA_CHECK(Call(base, "XUsbcamSetConfig", {handle, 2, 2, kValue, 2, 0, 0}) == 0);
+  CAMERA_CHECK(Call(base, "XUsbcamSetConfig", {handle, 2, 2, kValue, 3, 0, 0}) == 87);
+  CAMERA_CHECK(Call(base, "XUsbcamSetConfig", {handle + 1, 2, 2, kValue, 2, 0, 0}) == 6);
+  CAMERA_CHECK(cam.Config(2, 5) == 1 && cam.Config(2, 2) == 0x1234 && cam.Config(1, 4) == 0);
+
+  // NV12 at 64 x 48, 30 frames a second (an interval of 333333 x 100 ns), the context the ninth argument.
+  StoreSubtype(g, "NV12");
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, 0x1000, kRoutine, 0x3333}) == 21);
+  CAMERA_CHECK(Call(base, "XUsbcamSetCaptureMode", {handle, 4, kSubtype, 64, 48, 333333, 0, kRoutine}, 0x4444) == 997);
+  CAMERA_CHECK(WaitCompletions(2));
+  CAMERA_CHECK(device.width == 64 && device.height == 48 && device.fps == 30 && device.starts == 1);
+  const uint32_t nv12 = 64 * 48 * 3 / 2;
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, nv12 - 1, kRoutine, 0x5555}) == 122);
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, nv12, kRoutine, 0x5555}) == 997);
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  {
+    std::lock_guard lock(g_mutex);
+    CAMERA_CHECK(g_completions.size() == 2);  // no frame yet: the read waits
+  }
+  // A red 128 x 96 BGRA frame: Y 82, U 90, V 240 (BT.601, limited range) everywhere.
+  std::vector<uint8_t> red(128 * 96 * 4);
+  for (size_t i = 0; i < red.size(); i += 4) red[i] = 0, red[i + 1] = 0, red[i + 2] = 255, red[i + 3] = 255;
+  cam.Frame({PixelFormat::kBgra, 128, 96, 128 * 4, red.data(), red.size()});
+  CAMERA_CHECK(WaitCompletions(3));
+  bool bytes_ok = true;
+  for (uint32_t i = 0; i < kFrameArea; ++i) {
+    const uint8_t want = i < 64 * 48 ? 82 : i < nv12 ? ((i - 64 * 48) % 2 ? 240 : 90) : 0xEE;
+    bytes_ok = bytes_ok && base[kFrame + i] == want;
+  }
+  CAMERA_CHECK(bytes_ok);
+
+  // YUY2 at the source's own size: the frame unchanged.
+  StoreSubtype(g, "YUY2");
+  CAMERA_CHECK(Call(base, "XUsbcamSetCaptureMode", {handle, 4, kSubtype, 32, 8, 0, 0, 0}, 0) == 0);
+  CAMERA_CHECK(device.width == 32 && device.height == 8 && device.starts == 2 && device.stops == 1);
+  std::vector<uint8_t> yuy2(32 * 8 * 2);
+  for (size_t i = 0; i < yuy2.size(); ++i) yuy2[i] = uint8_t(i * 7 + 3);
+  memory.Fill(kFrame, kFrameArea, 0xEE);
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, uint32_t(yuy2.size()), kRoutine, 0x6666}) == 997);
+  cam.Frame({PixelFormat::kYuy2, 32, 8, 64, yuy2.data(), yuy2.size()});
+  CAMERA_CHECK(WaitCompletions(4));
+  CAMERA_CHECK(std::memcmp(base + kFrame, yuy2.data(), yuy2.size()) == 0 && base[kFrame + yuy2.size()] == 0xEE);
+
+  // Destroy with a read pending: the read completes, aborted, before Destroy returns.
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, uint32_t(yuy2.size()), kRoutine, 0x7777}) == 997);
+  CAMERA_CHECK(Call(base, "XUsbcamDestroy", {handle}) == 0);
+  {
+    std::lock_guard lock(g_mutex);
+    CAMERA_CHECK(g_completions.size() == 5);
+  }
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, uint32_t(yuy2.size()), kRoutine, 0x8888}) == 6);
+  CAMERA_CHECK(device.stops == 2);
+
+  const Done want[] = {{kRoutine, 0x2222, 0, 0}, {kRoutine, 0x4444, 0, 0}, {kRoutine, 0x5555, 0, nv12},
+                       {kRoutine, 0x6666, 0, uint32_t(yuy2.size())}, {kRoutine, 0x7777, 995, 0}};
+  for (size_t i = 0; i < std::size(want) && i < g_completions.size(); ++i) {
+    const Done& d = g_completions[i];
+    if (d.routine != want[i].routine || d.context != want[i].context || d.result != want[i].result ||
+        d.bytes != want[i].bytes) {
+      std::printf("camera scenario: completion %zu: (%#x, %#x, %u, %u)\n", i, d.routine, d.context, d.result, d.bytes);
+      ++failures;
+    }
+  }
+
+  // No camera again: today's answers.
+  cam.SetDevice(nullptr);
+  any360::sys::Threads().SetDispatcher(nullptr, nullptr);
+  CAMERA_CHECK(Call(base, "XUsbcamGetState", {}) == 0);
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, 0x1000, kRoutine, 0}) == 0xC000009D);
+#undef CAMERA_CHECK
+  std::printf("camera scenario: %s\n", failures ? "failing" : "fake device equal to the model");
+  return failures;
+}
+
+}  // namespace camera
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -974,6 +1150,7 @@ int main(int argc, char** argv) {
     else ++failures;
     std::fflush(stdout);  // a case that crashes leaves the ones before it on screen
   }
+  failures += camera::Scenario() ? 1 : 0;
   std::printf("sys_io_tests: %zu system calls, %d failing\n", sizeof(kCases) / sizeof(kCases[0]), failures);
   return failures ? 1 : 0;
 }

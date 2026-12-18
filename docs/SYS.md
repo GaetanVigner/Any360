@@ -206,10 +206,14 @@ to the reference, or, where the reference is not faithful, when the scenario tes
   `XamInputGetCapabilitiesEx` and `XamInputGetKeystroke` on the existing input code (and `XamInputGetKeystrokeEx` now
   writes the keystroke's user back, as the reference); no Kinect (`XamNuiGetDeviceStatus` zeroed), no HID keyboard or
   mouse (`HidReadKeys` STATUS_DEVICE_NOT_CONNECTED, `HidGetCapabilities` / `HidReadMouseChanges` unsuccessful,
-  `HidGetLastInputTime` 0), the USB camera's buffers created and destroyed and the camera not connected (`XUsbcamCreate`,
-  `XUsbcamDestroy`, `XUsbcamGetState`; STATUS_DEVICE_NOT_CONNECTED with nothing written from `XUsbcamSetCaptureMode`,
+  `HidGetLastInputTime` 0), the USB camera (`any360/sys/camera.h`): with no host camera chosen (the default) its buffers created and destroyed and the camera not connected (`XUsbcamCreate`,
+  `XUsbcamDestroy` 0, `XUsbcamGetState` 0; STATUS_DEVICE_NOT_CONNECTED with nothing written from `XUsbcamSetCaptureMode`,
   `XUsbcamGetConfig`, `XUsbcamSetConfig`, `XUsbcamReadFrame`, `XUsbcamSnapshot`, `XUsbcamSetView`, `XUsbcamGetView`,
-  `XUsbcamReset`, against their model in `sys_io_tests`).
+  `XUsbcamReset`, against their model in `sys_io_tests`); with one chosen (`--any360_camera`, Media Foundation on Windows,
+  V4L2 on Linux) it is ready (state 2) and Create, Destroy, SetCaptureMode, SetConfig and ReadFrame drive it, frames
+  converted to the subtype the title asks for (NV12, YUY2, UYVY) at its size, completion routines run on the camera's own
+  guest context (the fake-device scenario in `sys_io_tests`); GetConfig, Snapshot, SetView, GetView and Reset, which no
+  known title calls, answer as with no camera.
 - **The kernel's exported variables** (`sys_object_tests`): a second table in `exports.cpp`
   (`ANY360_SYS_VARIABLE`, `kVariables`, `VariableAddress`) for the data a title imports by address, created once in
   the kernel heap by `KernelVariables` (`variables.h`): `XboxHardwareInfo` (flags 0x20, six hardware threads),

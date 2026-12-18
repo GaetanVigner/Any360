@@ -23,7 +23,7 @@ endfunction()
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
-            src/title_name.cpp src/window_titles.cpp src/fibers.cpp)
+            src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
 target_include_directories(any360_sys PUBLIC include)
 # Any360's version (VERSION + commits, tools/any360_version.py) in any360/sys/version_generated.h, refreshed at
 # every build: any360::sys::Version() (include/any360/sys/version.h).
@@ -38,6 +38,7 @@ if(WIN32)
   target_link_libraries(any360_sys PUBLIC ws2_32)  # the host's sockets (src/host_sockets.cpp)
   target_link_libraries(any360_sys PUBLIC bcrypt)  # the host's hashes, CNG (src/crypt_host.cpp)
   target_link_libraries(any360_sys PUBLIC user32)  # the window title watch's thread hook (src/window_titles.cpp)
+  target_link_libraries(any360_sys PUBLIC mfplat mf mfreadwrite mfuuid ole32)  # the capture devices (src/camera_mf.cpp)
 endif()
 # std::thread and the condition variables (the scheduler, objects): libpthread on older glibc (Ubuntu 20.04's 2.31).
 find_package(Threads REQUIRED)

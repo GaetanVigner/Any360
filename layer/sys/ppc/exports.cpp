@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "any360/sys/audio.h"
+#include "any360/sys/camera.h"
 #include "any360/sys/variables.h"
 #include "any360/sys/config.h"
 #include "any360/sys/crypt.h"
@@ -1564,15 +1565,23 @@ ANY360_SYS_EXPORT(HidGetLastInputTime) {
   if (ctx.r3.u32) Guest{base}.Store32(ctx.r3.u32, 0);
   ctx.r3.u64 = 0;
 }
-// The Xbox Live Vision camera: creating and destroying its buffers succeed (titles stop loading otherwise), it is not
-// connected, and every call that needs the camera returns STATUS_DEVICE_NOT_CONNECTED with nothing written.
-ANY360_SYS_EXPORT(XUsbcamCreate) { ctx.r3.u64 = 0; }
-ANY360_SYS_EXPORT(XUsbcamDestroy) { ctx.r3.u64 = 0; }
-ANY360_SYS_EXPORT(XUsbcamGetState) { ctx.r3.u64 = 0; }
-ANY360_SYS_EXPORT(XUsbcamSetCaptureMode) { ctx.r3.u64 = 0xC000009D; }
+// The Xbox Live Vision camera (any360/sys/camera.h): the host device chosen for it, or none (the default) as a
+// console with no camera: Create and Destroy 0, GetState 0, every other call STATUS_DEVICE_NOT_CONNECTED with nothing
+// written. GetConfig, Snapshot, SetView, GetView and Reset answer as with no camera either way.
+ANY360_SYS_EXPORT(XUsbcamCreate) { ctx.r3.u64 = Usbcam().Create({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); }
+ANY360_SYS_EXPORT(XUsbcamDestroy) { ctx.r3.u64 = Usbcam().Destroy({base}, ctx.r3.u32); }
+ANY360_SYS_EXPORT(XUsbcamGetState) { ctx.r3.u64 = Usbcam().GetState(); }
+ANY360_SYS_EXPORT(XUsbcamSetCaptureMode) {
+  ctx.r3.u64 = Usbcam().SetCaptureMode({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32,
+                                       ctx.r10.u32, StackArgument(ctx, base, 8));
+}
 ANY360_SYS_EXPORT(XUsbcamGetConfig) { ctx.r3.u64 = 0xC000009D; }
-ANY360_SYS_EXPORT(XUsbcamSetConfig) { ctx.r3.u64 = 0xC000009D; }
-ANY360_SYS_EXPORT(XUsbcamReadFrame) { ctx.r3.u64 = 0xC000009D; }
+ANY360_SYS_EXPORT(XUsbcamSetConfig) {
+  ctx.r3.u64 = Usbcam().SetConfig({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32);
+}
+ANY360_SYS_EXPORT(XUsbcamReadFrame) {
+  ctx.r3.u64 = Usbcam().ReadFrame({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32);
+}
 ANY360_SYS_EXPORT(XUsbcamSnapshot) { ctx.r3.u64 = 0xC000009D; }
 ANY360_SYS_EXPORT(XUsbcamSetView) { ctx.r3.u64 = 0xC000009D; }
 ANY360_SYS_EXPORT(XUsbcamGetView) { ctx.r3.u64 = 0xC000009D; }

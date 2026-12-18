@@ -8,10 +8,14 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
+#include <memory>
 #include <iterator>
 #include <sstream>
 
+#include "any360/sys/camera.h"
 #include "any360/sys/config.h"
 #include "any360/sys/files.h"
 #include "any360/sys/net.h"
@@ -165,6 +169,13 @@ REXCVAR_DEFINE_INT32(any360_keyboard_player, -1, "Kernel",
 REXCVAR_DEFINE_INT32(any360_input_step_us, 16683, "Kernel",
                      "Any360 input group: polls step through the queued changes at most this often (one console frame), so "
                      "each stays visible for a frame; 0: every poll steps");
+
+REXCVAR_DEFINE_STRING(any360_camera, "", "Kernel",
+                      "Any360: the host camera titles see as their Xbox Live Vision camera (a part of its name, as "
+                      "any360_list_devices lists them); empty: no camera");
+REXCVAR_DEFINE_STRING(any360_list_devices, "", "Kernel",
+                      "Any360: writes the host's capture devices to this file as JSON ({\"cameras\": [names]}) and "
+                      "ends the process before the title starts");
 
 namespace any360::host::rexglue {
 
@@ -360,9 +371,56 @@ static void InstallStopSignalsForTitle() {
   any360::sys::InstallStopSignals(std::move(options));
 }
 
+namespace {
+
+std::string JsonString(const std::string& text) {
+  std::string out = "\"";
+  for (const char c : text) {
+    if (c == '"' || c == '\\') {
+      out += '\\';
+      out += c;
+    } else if (uint8_t(c) < 0x20) {
+      char escaped[8];
+      std::snprintf(escaped, sizeof(escaped), "\\u%04x", unsigned(uint8_t(c)));
+      out += escaped;
+    } else {
+      out += c;
+    }
+  }
+  return out + "\"";
+}
+
+void ListDevicesAndExit(const std::string& path) {
+  std::string text = "{\"cameras\": [";
+  const std::vector<std::string> cameras = any360::sys::ListCameraDevices();
+  for (size_t i = 0; i < cameras.size(); ++i) text += (i ? ", " : "") + JsonString(cameras[i]);
+  text += "]}\n";
+  std::ofstream(path, std::ios::binary) << text;
+  std::fflush(nullptr);
+  std::_Exit(0);
+}
+
+std::unique_ptr<any360::sys::CameraDevice> g_camera;
+
+void ChooseCamera() {
+  const std::string name = REXCVAR_GET(any360_camera);
+  if (name.empty()) return;
+  g_camera = any360::sys::OpenCameraDevice(name);
+  if (!g_camera) {
+    REXLOG_WARN("Any360: no host camera named like \"{}\": the titles see no camera", name);
+    return;
+  }
+  any360::sys::Usbcam().SetDevice(g_camera.get());
+  REXLOG_INFO("Any360: the host camera \"{}\" is the titles' Vision camera", name);
+}
+
+}  // namespace
+
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
                              const std::vector<SystemMount>& title_mounts) {
+  if (const std::string path = REXCVAR_GET(any360_list_devices); !path.empty()) ListDevicesAndExit(path);
   REXLOG_INFO("Any360 {}", any360::sys::VersionText());
+  ChooseCamera();
   ShowVersionInWindowTitle();
   InstallStopSignalsForTitle();
   if (const std::string affinity = REXCVAR_GET(any360_cpu_affinity); !affinity.empty()) {
@@ -562,6 +620,7 @@ void StopSystemFromSettings() {
   StopAudio();
 #endif
   any360::sys::XamState().StopInputSampling();
+  any360::sys::Usbcam().Shutdown();
   // The title's threads park in their next system call or wait: the runtime frees the guest memory next.
   any360::sys::BeginShutdown();
 }

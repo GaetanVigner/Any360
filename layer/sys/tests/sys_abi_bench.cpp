@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "any360/sys/alloc_meter.h"
+#include "any360/sys/camera.h"
 #include "any360/sys/crypt.h"
 #include "any360/sys/exports.h"
 #include "any360/sys/ldi.h"
@@ -109,6 +110,7 @@ using any360::sys::AllocCounts;
 using any360::sys::ThreadAllocations;
 
 // Guest layout: a PCR whose +0x100 is the current KTHREAD, buffers, a stack.
+constexpr uint32_t kUsbcamArg = 0x40020800;
 constexpr uint32_t kPcr = 0x40000000, kThread = 0x40001000, kIn = 0x40010000, kOut = 0x40020000, kState = 0x40030000,
                    kKey = 0x40031000, kFeed = 0x40031100, kText = 0x40032000, kStack = 0x40100000, kStackSize = 0x10000,
                    kHeap = 0x41000000, kImage = 0x40300000;
@@ -845,6 +847,80 @@ int main(int argc, char** argv) {
     }
     std::printf("  host: std::memset of 4 MB already touched %.0f ns (%.1f GB/s, fastest of %u)\n", best, 0x400000 / best,
                 g_repeats * 10);
+  }
+  // The USB camera with a host device chosen (a device that delivers nothing: the bench feeds frames itself): the
+  // calls a title makes between frames, then a frame's work, converting a host frame into the subtype and size the
+  // title set (into the camera's own buffer, which ReadFrame then copies into the title's). No original: the
+  // reference library has no XUsbcam export and the console's calls go to the camera's driver. Host floor: a memcpy
+  // of the NV12 frame, the least a read can cost.
+  if (!g_only || std::strstr("XUsbcam (host camera)", g_only)) {
+    struct BenchCamera : any360::sys::CameraDevice {
+      bool Start(uint32_t, uint32_t, uint32_t, any360::sys::CameraSink*) override { return true; }
+      void Stop() override {}
+    } device;
+    auto& cam = any360::sys::Usbcam();
+    const uint32_t buffer = 0x46000000, handle_out = kOut + 0x900, subtype = kOut + 0xA00, value = kOut + 0xA40;
+    std::printf("  XUsbcam, no camera chosen:\n");
+    for (const char* name : {"XUsbcamGetState", "XUsbcamReadFrame", "XUsbcamSetConfig"}) {
+      const Measure ours = Time(Native(name), Args({kUsbcamArg, 0x4B000, 0, 0, 0, 0, 0, 0}), 20000, true);
+      std::printf("  %-36s | %10s | %10.1f %9.1f %7.2f |\n", name, "-", ours.ns, ours.bytes, ours.allocations);
+    }
+    cam.SetDevice(&device);
+    PPCContext ctx{};
+    ctx.fpscr.InitHost();
+    ctx.r1.u64 = kStack + kStackSize - 0x1000, ctx.r3.u64 = buffer, ctx.r4.u64 = 0x4B000, ctx.r5.u64 = handle_out;
+    Native("XUsbcamCreate")(ctx, g_base);
+    const uint32_t handle = Load32(handle_out);
+    static const uint8_t kNv12[16] = {0x32, 0x31, 0x56, 0x4E, 0x00, 0x00, 0x00, 0x10, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71};
+    std::memcpy(g_base + subtype, kNv12, 16);
+    ctx.r3.u64 = handle, ctx.r4.u64 = 4, ctx.r5.u64 = subtype, ctx.r6.u64 = 640, ctx.r7.u64 = 480, ctx.r8.u64 = 333333;
+    ctx.r9.u64 = 0, ctx.r10.u64 = 0;
+    Native("XUsbcamSetCaptureMode")(ctx, g_base);
+    std::printf("  XUsbcam, a host camera chosen (NV12 640x480 set: %llu):\n", (unsigned long long)ctx.r3.u64);
+    g_base[value] = 1;
+    for (const auto& [name, args] : {std::pair{"XUsbcamGetState", Args({})},
+                                     std::pair{"XUsbcamSetConfig (1 byte, no routine)", Args({handle, 2, 5, value, 1, 0, 0})}}) {
+      const Measure ours = Time(Native(std::strncmp(name, "XUsbcamSetConfig", 16) ? name : "XUsbcamSetConfig"), args, 20000, true);
+      std::printf("  %-36s | %10s | %10.1f %9.1f %7.2f |\n", name, "-", ours.ns, ours.bytes, ours.allocations);
+    }
+    struct Source {
+      const char* name;
+      any360::sys::PixelFormat format;
+      uint32_t width, height, bpp;
+    };
+    for (const Source& src : {Source{"BGRA 640x480 -> NV12 640x480", any360::sys::PixelFormat::kBgra, 640, 480, 4},
+                              Source{"YUY2 640x480 -> NV12 640x480", any360::sys::PixelFormat::kYuy2, 640, 480, 2},
+                              Source{"BGRA 1280x720 -> NV12 640x480", any360::sys::PixelFormat::kBgra, 1280, 720, 4}}) {
+      std::vector<uint8_t> pixels(size_t(src.width) * src.height * src.bpp);
+      for (size_t i = 0; i < pixels.size(); ++i) pixels[i] = uint8_t(i * 31 + 5);
+      const any360::sys::HostFrame frame{src.format, src.width, src.height, int32_t(src.width * src.bpp), pixels.data(), pixels.size()};
+      double best = 1e30;
+      const AllocCounts before = ThreadAllocations();
+      for (uint32_t r = 0; r < g_repeats; ++r) {
+        const auto start = std::chrono::steady_clock::now();
+        for (int i = 0; i < 20; ++i) cam.Frame(frame);
+        best = std::min(best, std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 20);
+      }
+      const AllocCounts spent = ThreadAllocations() - before;
+      const double frames = 20.0 * g_repeats;
+      std::printf("  %-36s | %10s | %10.0f %9.1f %7.2f |\n", src.name, "-", best, spent.bytes / frames, spent.count / frames);
+    }
+    {
+      std::vector<uint8_t> from(640 * 480 * 3 / 2, 1);
+      double best = 1e30;
+      for (uint32_t r = 0; r < g_repeats; ++r) {
+        const auto start = std::chrono::steady_clock::now();
+        for (int i = 0; i < 20; ++i) {
+          std::memcpy(g_base + buffer, from.data(), from.size());
+          asm volatile("" : : "r"(g_base + buffer) : "memory");
+        }
+        best = std::min(best, std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 20);
+      }
+      std::printf("  host: std::memcpy of one NV12 640x480 frame %.0f ns (fastest of %u)\n", best, g_repeats);
+    }
+    ctx.r3.u64 = handle;
+    Native("XUsbcamDestroy")(ctx, g_base);
+    cam.SetDevice(nullptr);
   }
   std::printf("  floor: an empty function through the same loop %.2f ns a call (fastest of before and after the table, "
               "1,000,000 calls a run)\n",
