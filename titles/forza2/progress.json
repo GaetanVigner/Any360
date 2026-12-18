@@ -33,8 +33,8 @@
   "The scene's colours against the reference runtime's (--any360_gpu=false)"
  ],
  "open": [
-  "The race draws its scene with a blue cast and vertical stripes, and some frames black (the HDR scene resolved to k_2_10_10_10 and the luminance chain to k_8 on the CPU path; the conversions match the reference's resolve shaders, the cause is elsewhere)",
-  "The race runs at about 16 frames a second: its HDR scene's two tiles (1280x512, 1280x208) are resolved to k_2_10_10_10 on the renderer's CPU path every frame (a flush and a wait each); menus run at 60",
-  "Not checked yet: a race to its end, steering and force feedback, audio in a race, saving"
+  "A race is played to its end on Any360 0.1.887 (Nissan Speedway, 2 laps, results screen; driven by an input replay, 26 min with no fault), but at about 16 frames a second: the HDR scene's two tiles (1280x512, 1280x208) are resolved to k_2_10_10_10 on the renderer's CPU path every frame (a flush and a wait each); menus run at 60",
+  "The race draws its scene with a blue cast and vertical stripes, and some frames black (a k_2_10_10_10_AS_16_16_16_16 texture read over a resolve kept on the GPU and not written back is the lead; the CPU conversions match the reference's resolve shaders)",
+  "Not checked yet: force feedback, audio in a race, saving, a career event"
  ]
 }
