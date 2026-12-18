@@ -1,4 +1,4 @@
-# The USB camera's system calls (2026-12-18, Any360 0.1.924)
+# The USB camera's system calls (2026-12-18, Any360 0.1.925)
 
 Burnout Paradise's title DLL (BURNOUTUPDATE.XEX) imports XUsbcamDestroy, XUsbcamSetConfig, XUsbcamSetCaptureMode and
 XUsbcamReadFrame; any360::sys had only XUsbcamCreate and XUsbcamGetState, so the DLL did not link. The whole family
