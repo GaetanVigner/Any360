@@ -1,0 +1,4 @@
+SetEvent (FC3 sub_8362B630) -> NtSetEvent        wrapper + stub import  6.34 ns, stub import alone  1.15 ns, the wrapper's own work  5.19 ns
+ResetEvent (FC3 sub_8362B670) -> NtClearEvent    wrapper + stub import  6.23 ns, stub import alone  1.09 ns, the wrapper's own work  5.15 ns
+calls 560000000 errors 0
+exit 0

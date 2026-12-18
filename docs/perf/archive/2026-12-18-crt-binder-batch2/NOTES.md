@@ -25,7 +25,9 @@ The most called CRT function of Far Cry 3 and Fable II (1980 and 1310 call sites
 validated titles has. Its contract is the one CrtMemcpy keeps (it saves r3 at -8(r1) and returns the destination).
 `memcpy_18a0_harness.cpp` compiles the title's recompiled function (from the port's generated code, not kept here)
 beside CrtMemcpy: 181,436 random calls (sizes 0-8191, overlapping and not, the register's upper half set or not):
-0 differences in memory, r3 and the 8 bytes below the stack pointer (`memcpy_18a0_run.txt`). Its signature is not
+0 differences in memory, r3 and the 8 bytes below the stack pointer (`memcpy_18a0_run.txt`). A second run adds 300 copies of
+8 KiB to 256 KiB (the build has no dcbz, a 128-byte block loop past 128 bytes): 181,700 calls, 0 differences
+(`memcpy_18a0_run2.txt`). Its signature is not
 added in this change: it is bound once a title's in-game check runs it (the binder's rule).
 
 Time a call (fastest of 7, cores 8-11, MSVC clang -O2 -march=x86-64-v3), host memory 0 bytes and 0 allocations a call:

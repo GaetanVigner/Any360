@@ -32,11 +32,11 @@ int main(int argc, char** argv) {
   std::vector<uint8_t> pattern(kSize), after(kSize);
   for (auto& b : pattern) b = uint8_t(rng());
   long cases = 0, accepted = 0, differences = 0;
-  for (int i = 0; i < 200000; ++i) {
-    u32 n = (i % 4 == 0) ? u32(rng() % 8192) : u32(rng() % 300);
+  for (int i = 0; i < 200300; ++i) {
+    u32 n = i >= 200000 ? 8192 + u32(rng() % (262144 - 8192)) : (i % 4 == 0) ? u32(rng() % 8192) : u32(rng() % 300);
     u32 src = kRegion + 0x1000 + u32(rng() % 0x100000);
     u32 dest;
-    if (i % 5 == 0) dest = src + u32(rng() % 64) - 32; else dest = kRegion + 0x200000 + u32(rng() % 0x100000);
+    if (i % 5 == 0) dest = src + u32(rng() % 64) - 32; else dest = kRegion + 0x200000 + u32(rng() % (i >= 200000 ? 0x100000 : 0x100000));
     u64 upper = (i % 7 == 0) ? (rng() & 0xFFFFFFFF00000000ull) : 0;
     if (!any360::xdk::CrtMemcpyAccepts(dest, src, n)) continue;
     ++cases;
@@ -52,7 +52,7 @@ int main(int argc, char** argv) {
       if (++differences < 10) std::printf("differs: dest %08X src %08X n %u upper %llx\n", dest, src, n, (unsigned long long)upper);
     }
   }
-  std::printf("memcpy 18a0 build: %ld calls, %ld accepted by the native, %ld differences (memory, r3, the save at r1-8)\n", cases, accepted, differences);
+  std::printf("memcpy 18a0 build (sizes 0-8191, then 300 of 8 KiB-256 KiB): %ld calls, %ld accepted by the native, %ld differences (memory, r3, the save at r1-8)\n", cases, accepted, differences);
   // Timing, best of 7, per size, aligned and misaligned.
   for (u32 n : {16u, 64u, 256u, 1024u, 4096u, 65536u}) {
     for (u32 mis : {0u, 3u}) {
