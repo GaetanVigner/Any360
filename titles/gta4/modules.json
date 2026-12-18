@@ -1,0 +1,11 @@
+{
+ "_comment": "Named address ranges of the Grand Theft Auto IV (USA, default.xex) image for the inventory. The library ranges (XDK D3D runtime, C runtime, middleware) are not found yet: the whole image counts as the game's own code until tools/library_ranges.py has placed them.",
+ "modules": [
+  {
+   "start": "0x82000000",
+   "end": "0x831F0000",
+   "name": "default.xex (the game)",
+   "kind": "game"
+  }
+ ]
+}

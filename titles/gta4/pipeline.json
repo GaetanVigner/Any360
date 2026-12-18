@@ -1,0 +1,10 @@
+{
+ "_comment": "Where the Grand Theft Auto IV pipeline finds the title (nothing of it is in this repository): the ReXGlue codegen output of default.xex in the GTA4Rewrite checkout, generated from the player's own disc (USA). The image is what the repository's gta4_dump_image target writes.",
+ "xex": "F:/GTA4/game/default.xex",
+ "image": "F:/GTA4/GTA4Rewrite/out/image/default_image.bin",
+ "generated": "F:/GTA4/GTA4Rewrite/generated/default",
+ "port_src": "F:/GTA4/GTA4Rewrite/src",
+ "sdk": "F:/The simpsons/recomp-refresh/tools/rexglue-sdk",
+ "bind_macro": "ANY360_XDK_BIND",
+ "image_base": "0x82000000"
+}

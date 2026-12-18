@@ -24,7 +24,7 @@
  },
  "instructions": {
   "total": 1842,
-  "used_by_titles": 378,
+  "used_by_titles": 379,
   "native": 0,
   "reference": 497,
   "by_family": {
@@ -77,6 +77,7 @@
    "fable2": {},
    "farcry3": {},
    "forza2": {},
+   "gta4": {},
    "mirrorsedge": {},
    "simpsons": {
     "XDK D3DX and XGraphics (shader compiler)": 10871,
@@ -219,6 +220,22 @@
    "sites_native": 3549,
    "mvp_sites": 3498,
    "mvp_sites_native": 3498
+  },
+  "gta4": {
+   "imports": 237,
+   "imports_native": 237,
+   "mvp_total": 214,
+   "mvp_native": 214,
+   "mnemonics": 320,
+   "instructions": 2316491,
+   "sdk": "0.8.0",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 1241,
+   "sites_native": 1241,
+   "mvp_sites": 1211,
+   "mvp_sites_native": 1211
   },
   "mirrorsedge": {
    "imports": 275,

@@ -1,0 +1,37 @@
+{
+ "_comment": "Where tools/title_progress.py finds Grand Theft Auto IV and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "name": "Grand Theft Auto IV",
+ "github": "GaetanVigner/GTA4Rewrite",
+ "readme": "F:/GTA4/GTA4Rewrite/README.md",
+ "out": "F:/GTA4/GTA4Rewrite/docs/progress",
+ "generated": "F:/GTA4/GTA4Rewrite/generated/default",
+ "port_src": [
+  "F:/GTA4/GTA4Rewrite/src"
+ ],
+ "sys": {
+  "groups": [
+   "stateless",
+   "files",
+   "objects",
+   "threads",
+   "memory",
+   "xam",
+   "input",
+   "audio"
+  ],
+  "default": true,
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel)"
+ },
+ "gfx": {
+  "bound": true,
+  "default": true,
+  "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
+  "todo": []
+ },
+ "next": [
+  "the boot: the first frames, the logo videos and the title screen"
+ ],
+ "open": [
+  "on Any360 0.1.923: default.xex fully translated (36,964 functions) and built with the C runtime natives bound; the boot runs the title's first instructions on any360::sys and any360::gfx"
+ ]
+}
