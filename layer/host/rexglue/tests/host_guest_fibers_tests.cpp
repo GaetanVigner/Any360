@@ -55,7 +55,7 @@ using any360::sys::kXapiFiberVmx64;
 
 constexpr uint32_t kPcr = 0x100, kThread = 0x400, kMainFiber = 0x1000, kCoFiber = 0x2000, kResult = 0x3000;
 constexpr uint32_t kStartA = 0x8000, kStartB = 0x8100, kThunk = 0x8200, kJob = 0x8300, kManyStart = 0x8400,
-                   kSelfDelete = 0x8500, kJob14 = 0x8600;
+                   kSelfDelete = 0x8500, kJob14 = 0x8600, kCsrProbe = 0x8700;
 constexpr uint32_t kMainStack = 0x7000, kCoStack = 0x9000;
 constexpr uint32_t kFiberArea = 0x100000, kFiberStride = 0xA60, kStackArea = 0x200000;
 std::vector<uint8_t> g_memory(0x400000);
@@ -209,6 +209,18 @@ void Job14(PPCContext& ctx, uint8_t*) {
   }
 }
 
+// A start routine that reads the host's floating-point control bits the guest owns against the context's.
+uint32_t g_csr_host = 0, g_csr_context = 0, g_csr_runs = 0;
+void CsrProbe(PPCContext& ctx, uint8_t*) {
+  constexpr uint32_t mask = decltype(ctx.fpscr)::GuestMask;
+  for (;;) {
+    g_csr_host = ctx.fpscr.getcsr() & mask;
+    g_csr_context = ctx.fpscr.csr & mask;
+    ++g_csr_runs;
+    Switch(ctx, kMainFiber);
+  }
+}
+
 void ManyEntry(PPCContext& ctx, uint8_t*);
 void SelfDelete(PPCContext& ctx, uint8_t*);
 
@@ -221,6 +233,7 @@ GuestFunction Lookup(uint32_t address) {
     case kManyStart: return &ManyEntry;
     case kSelfDelete: return &SelfDelete;
     case kJob14: return &Job14;
+    case kCsrProbe: return &CsrProbe;
     default: return nullptr;
   }
 }
@@ -592,6 +605,27 @@ int main(int argc, char** argv) {
   CHECK(g_job_runs == 2);
   ctx.r3.u64 = kJobFiber;
   XapiDeleteFiber(ctx, Base(), &DeleteFiberOwn);
+
+  // A started fiber's host floating-point control: the rounding and flush bits the context holds (flush on, round
+  // toward zero), not the host's default.
+  {
+    constexpr uint32_t kCsrFiber = 0x4400;
+    ctx.fpscr.enableFlushModeUnconditional();
+    ctx.fpscr.storeFromGuest(1);
+    const uint32_t want = ctx.fpscr.csr & decltype(ctx.fpscr)::GuestMask;
+    CreateFiberCoroutine(kCsrFiber, kCsrProbe, 0, 0);
+    Switch(ctx, kCsrFiber);
+    CHECK(g_csr_runs == 1);
+    CHECK(g_csr_context == want);
+    CHECK(g_csr_host == want);
+    Switch(ctx, kCsrFiber);
+    CHECK(g_csr_runs == 2 && g_csr_host == want);
+    CHECK((ctx.fpscr.getcsr() & decltype(ctx.fpscr)::GuestMask) == want);
+    ctx.fpscr.disableFlushModeUnconditional();
+    ctx.fpscr.storeFromGuest(0);
+    ctx.r3.u64 = kCsrFiber;
+    XapiDeleteFiber(ctx, Base(), &DeleteFiberOwn);
+  }
 
   // Forza Motorsport 2's variant loads v14-v31 at a fiber's start and nothing else of the VMX file.
   {

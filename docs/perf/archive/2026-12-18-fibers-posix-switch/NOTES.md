@@ -31,7 +31,10 @@ above the bare switch is the copy of the guest register file every XAPI switch m
 
 A started fiber's first MXCSR differs by platform: off Windows it is the starting thread's (the frame built above);
 a Windows fiber made by CreateFiberEx starts with the system's default. Each fiber keeps its own across switches on
-both (sys_fiber_tests checks it), and the guest's fpscr bits are kept by the binding (host_guest_fibers_tests).
+both (sys_fiber_tests checks it). The binding (any360/host/guest_fibers.h) now sets the host's rounding and flush
+bits to the context's when a fiber first runs (Any360 0.1.910): the runtime keeps those bits cached in the context
+and skips writing MXCSR when the cache says they are already set, so a Windows fiber started from a thread in flush
+mode ran its first stretch without it (host_guest_fibers_tests reproduces it).
 
 Windows (`host_guest_fibers_windows_run1.txt`, same lane, the suite's build): unchanged switch code, the same bench after this change: 75.0 ns a
 switch, floors 22.4 ns (bare SwitchToFiber), 56.3 ns (+ the register file), 57.1 ns (+ the non-volatile set); 1.34x of

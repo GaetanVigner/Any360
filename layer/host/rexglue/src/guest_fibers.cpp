@@ -54,7 +54,8 @@ void SetStackPointers(PPCContext& ctx, uint8_t* base, Guest g, uint32_t thread, 
   g_stack_pointers.load(std::memory_order_relaxed)(ctx, base);
 }
 
-// A fiber's first run: the registers CreateFiber left in the guest structure, then the guest code at its lr slot.
+// A fiber's first run: the registers CreateFiber left in the guest structure, the host's floating-point control bits
+// set to the context's, then the guest code at its lr slot.
 void RunGuest(GuestFiber& self) {
   PPCContext& ctx = *static_cast<PPCContext*>(self.start[0]);
   uint8_t* base = static_cast<uint8_t*>(self.start[1]);
@@ -71,6 +72,7 @@ void RunGuest(GuestFiber& self) {
     for (uint32_t i = 0; i < 16; ++i) (&ctx.v0)[n].u8[15 - i] = src[i];
   }
   ctx.lr = g.Load32(f + l.lr);
+  ctx.fpscr.restoreGuestBits(ctx.fpscr.csr);
   const GuestFunction entry = g_lookup.load()(uint32_t(ctx.lr));
   if (!entry) throw std::runtime_error("guest fiber start address has no function");
   entry(ctx, base);
