@@ -797,6 +797,8 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
   slot->key = key;
   // A colour surface made over EDRAM that depth was written to holds the depth words (SyncDepthIntoColour).
   slot->depth_over_row = key.depth ? SIZE_MAX : 0;
+  // A depth surface made over EDRAM a colour surface wrote holds its words (SyncColourIntoDepth).
+  slot->colour_over_row = key.depth ? 0 : SIZE_MAX;
   const VkFormat format = key.depth ? depth_format_ : ColorTargetFormat(key.format);
   if (format == VK_FORMAT_UNDEFINED || key.pitch == 0 || key.base >= 2048) return nullptr;
   // The rows the surface can span from its base to the end of EDRAM (2048 tiles of 80x16 samples at 32 bpp).
@@ -909,6 +911,14 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
       if (!other || key.depth || key.pitch != s->key.pitch || key.base % tiles_per_row != s->key.base % tiles_per_row) continue;
       const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
       if (to > 0 && from < int64_t(other->have.size())) other->depth_over_row = std::min(other->depth_over_row, size_t(std::max<int64_t>(from, 0)));
+    }
+  } else if (first < last && !Is64bpp(s->key.format)) {
+    // The depth surfaces of this pitch over these tile rows read the colour words from now on (SyncColourIntoDepth).
+    const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
+    for (auto& [key, other] : surfaces_) {
+      if (!other || !key.depth || key.pitch != s->key.pitch || key.base % tiles_per_row != s->key.base % tiles_per_row) continue;
+      const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
+      if (to > 0 && from < int64_t(other->have.size())) other->colour_over_row = std::min(other->colour_over_row, size_t(std::max<int64_t>(from, 0)));
     }
   }
 }
@@ -1077,7 +1087,8 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
 }
 
 bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bottom, int32_t need_bottom) {
-  const bool from_depth = DepthOver(&s, need_bottom) && SyncDepthIntoColour(s, need_bottom, skip_top, skip_bottom);
+  const bool from_depth = (DepthOver(&s, need_bottom) && SyncDepthIntoColour(s, need_bottom, skip_top, skip_bottom)) |
+                          (ColourOver(&s, need_bottom) && SyncColourIntoDepth(s, need_bottom, skip_top, skip_bottom));
   if (!GroupNewer(&s, need_bottom)) return from_depth;
   EdramGroup& g = *s.group;
   const Functions& f = device_.fn();
@@ -1395,9 +1406,10 @@ bool VulkanRenderer::SyncDepthIntoColour(Surface& s, int32_t need_bottom, int32_
     const uint32_t depth_row = uint32_t(s.row0 + i - depth->row0);
     if (!CopyDepthWords(*depth, s, depth_row, uint32_t(i), uint32_t(end - i))) break;
     copied = true;
-    // This surface holds the row's newest content now: other colour surfaces over it copy from here.
+    // This surface holds the row's newest content now: other colour surfaces over it copy from here. At the depth's
+    // version: the depth still holds the same words, so not newer than it (nothing to convert back into it).
     for (size_t j = i; j < end; ++j) {
-      own.version[s.row0 + j] = ++edram_version_;
+      own.version[s.row0 + j] = depth->group->version[s.row0 + j];
       own.writer[s.row0 + j] = &s;
       s.have[j] = own.version[s.row0 + j];
     }
@@ -1473,6 +1485,150 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
   w[3] = std::max(w[3], colour_top + height);
   ++stats_.edram_alias_copies;
   ++stats_.edram_depth_to_colour;
+  return true;
+}
+
+bool VulkanRenderer::SyncColourIntoDepth(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
+  s.colour_over_row = SIZE_MAX;
+  if (!s.key.depth || !s.group || !s.image.image) return false;
+  const uint32_t tiles_per_row = (s.key.pitch + 79) / 80;
+  EdramGroup& own = *s.group;
+  // The colour surfaces over this EDRAM whose host texels are the EDRAM word (k_8_8_8_8, k_2_10_10_10), and the
+  // groups of every other surface over it: a row a colour surface of another format, or another depth format, wrote
+  // last holds no words this one can take.
+  std::vector<Surface*> colours;
+  std::vector<const EdramGroup*> others;
+  for (auto& [key, other] : surfaces_) {
+    if (!other || !other->group || other->group == &own || key.pitch != s.key.pitch ||
+        key.base % tiles_per_row != s.key.base % tiles_per_row) {
+      continue;
+    }
+    if (std::find(others.begin(), others.end(), other->group) == others.end()) others.push_back(other->group);
+    if (!key.depth && other->image.image &&
+        (other->image.format == VK_FORMAT_R8G8B8A8_UNORM || other->image.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
+      colours.push_back(other.get());
+    }
+  }
+  if (colours.empty()) return false;
+  // Each row's newest writer, when it is such a colour surface (its version above this group's and every other's).
+  auto newest = [&](size_t i) -> Surface* {
+    const size_t row = s.row0 + i;
+    uint64_t newest_version = std::max<uint64_t>(s.have[i], own.version[row]);
+    const EdramGroup* newest_group = &own;
+    for (const EdramGroup* group : others) {
+      if (row < group->version.size() && group->version[row] > newest_version) {
+        newest_version = group->version[row];
+        newest_group = group;
+      }
+    }
+    if (newest_group == &own) return nullptr;
+    Surface* writer = newest_group->writer[row];
+    if (!writer || std::find(colours.begin(), colours.end(), writer) == colours.end() || row < writer->row0 ||
+        row - writer->row0 >= writer->have.size()) {
+      return nullptr;
+    }
+    return writer;
+  };
+  const int32_t row_height = 16 * int32_t(scale_);
+  const size_t needed = RowsAbove(s, need_bottom);
+  for (size_t i = needed; i < s.have.size() && s.colour_over_row == SIZE_MAX; ++i) {
+    if (newest(i)) s.colour_over_row = i;
+  }
+  auto overwritten = [&](size_t i) {
+    return int32_t(i) * row_height >= skip_top && int32_t(i + 1) * row_height <= skip_bottom;
+  };
+  bool copied = false;
+  for (size_t i = 0; i < needed;) {
+    Surface* colour = overwritten(i) ? nullptr : newest(i);
+    if (!colour) {
+      ++i;
+      continue;
+    }
+    size_t end = i + 1;
+    while (end < needed && !overwritten(end) && newest(end) == colour) ++end;
+    const uint32_t colour_row = uint32_t(s.row0 + i - colour->row0);
+    if (!CopyColourWords(*colour, s, colour_row, uint32_t(i), uint32_t(end - i))) break;
+    copied = true;
+    // This surface holds the row's newest content now, at the colour's version (the colour surface holds the same
+    // words: nothing to convert back into it); the other depth surfaces of its group copy from here.
+    for (size_t j = i; j < end; ++j) {
+      own.version[s.row0 + j] = colour->group->version[s.row0 + j];
+      own.writer[s.row0 + j] = &s;
+      s.have[j] = own.version[s.row0 + j];
+    }
+    i = end;
+  }
+  if (copied) target_memo_.valid = false;
+  return copied;
+}
+
+bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t colour_row, uint32_t depth_row,
+                                     uint32_t rows) {
+  if (!DepthWordPass()) return false;
+  const Functions& f = device_.fn();
+  const int32_t row_height = 16 * int32_t(scale_);
+  const int32_t colour_top = int32_t(colour_row) * row_height, depth_top = int32_t(depth_row) * row_height;
+  const int32_t height = std::min({int32_t(rows) * row_height, int32_t(colour.image.height) - colour_top,
+                                   int32_t(depth.image.height) - depth_top});
+  const uint32_t width = std::min(colour.image.width, depth.image.width);
+  if (height <= 0 || !width) return false;
+  const VkDeviceSize texels = VkDeviceSize(width) * uint32_t(height);
+  const VkDeviceSize depth_bytes = texels * 4, stencil_bytes = (texels + 15) & ~VkDeviceSize(15);
+  const VkDeviceSize total = depth_bytes * 2 + stencil_bytes;
+  if (!EnsureDepthWordBuffer(total)) return false;
+  // The depth surface's samples and layers first (what they hold newer kept, then loaded again from the rows).
+  DropSamples(depth, depth_top, depth_top + height, width >= depth.image.width);
+  EndRendering();
+  const VkCommandBuffer cb = Record();
+  // The colour surface's samples into its single-sample image, then its words copied out.
+  ResolveSamples(cb, colour, 0, colour_top, int32_t(width), colour_top + height);
+  Transition(cb, colour.image, colour.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  auto barrier = [&](VkPipelineStageFlags2 src, VkAccessFlags2 src_access, VkPipelineStageFlags2 dst, VkAccessFlags2 dst_access) {
+    VkMemoryBarrier2 b{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+    b.srcStageMask = src, b.srcAccessMask = src_access, b.dstStageMask = dst, b.dstAccessMask = dst_access;
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.memoryBarrierCount = 1;
+    dependency.pMemoryBarriers = &b;
+    f.vkCmdPipelineBarrier2(cb, &dependency);
+  };
+  barrier(VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+          VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
+  VkBufferImageCopy words{};
+  words.bufferOffset = depth_bytes + stencil_bytes;
+  words.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  words.imageOffset = {0, colour_top, 0};
+  words.imageExtent = {width, uint32_t(height), 1};
+  f.vkCmdCopyImageToBuffer(cb, colour.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &words);
+  barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+          VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+  // Mode (depth_word_shader.cpp): to the host's D24 unorm (4) or a float (5) from unorm24; from float24 (D24FS8) to a
+  // float (6) or the host's D24 unorm (7).
+  const bool host_unorm = depth.image.format == VK_FORMAT_D24_UNORM_S8_UINT, float24 = depth.key.format == 1;
+  const uint32_t push[5] = {uint32_t(texels), host_unorm ? (float24 ? 7u : 4u) : (float24 ? 6u : 5u), 0u,
+                            uint32_t(depth_bytes / 4), uint32_t((depth_bytes + stencil_bytes) / 4)};
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_layout_, 0, 1, &depth_word_set_, 0, nullptr);
+  f.vkCmdPushConstants(cb, depth_word_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), push);
+  f.vkCmdDispatch(cb, uint32_t((texels + 63) / 64), 1, 1);
+  barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+          VK_ACCESS_2_TRANSFER_READ_BIT);
+  // The depth and stencil into the depth surface's rows.
+  const VkImageAspectFlags depth_aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+  Transition(cb, depth.image, depth.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, depth_aspects);
+  VkBufferImageCopy regions[2]{};
+  regions[0].imageSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1};
+  regions[0].imageOffset = {0, depth_top, 0};
+  regions[0].imageExtent = {width, uint32_t(height), 1};
+  regions[1] = regions[0];
+  regions[1].bufferOffset = depth_bytes;
+  regions[1].imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
+  f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 2, regions);
+  recorded_.valid = false;  // the compute pipeline replaced what the draws had bound
+  int32_t* w = depth.written;
+  w[0] = std::min(w[0], 0), w[1] = std::min(w[1], depth_top), w[2] = std::max(w[2], int32_t(width));
+  w[3] = std::max(w[3], depth_top + height);
+  ++stats_.edram_alias_copies;
+  ++stats_.edram_colour_to_depth;
   return true;
 }
 

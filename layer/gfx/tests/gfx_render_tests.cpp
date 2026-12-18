@@ -2223,6 +2223,58 @@ int main(int argc, char** argv) {
     CHECK(renderer.ClearColor({784, kSize, 0, 0}, red));
     CHECK(all(words({784, kSize, 0, 0}), Rgba(255, 0, 0, 255)));
   }
+  // The reverse: colour words drawn over the EDRAM of a depth surface are its depth from then on (depth << 8 | stencil;
+  // 24-bit unorm for D24S8, float24 for D24FS8). Titles restore a depth buffer this way: Grand Theft Auto IV draws its
+  // packed depth as k_8_8_8_8 at the depth's base after its G-buffer, then tests its light volumes against it (they
+  // tested against the depth left there before, lighting nothing below the last predicated tile). A quad writes the
+  // words of depth 0.625 and stencil 5A at the depth's tile 1024 (the depth bound, not written), then over the target:
+  // a quad at 0.5 passes LESS, one at 0.75 does not, and a quad passes stencil EQUAL 5A.
+  {
+    const uint32_t green = Rgba(0, 255, 0, 255), red = Rgba(255, 0, 0, 255), blue = Rgba(0, 0, 255, 255);
+    auto restore = [&](uint32_t depth_format, uint32_t depth24) {
+      if (depth_format) s.Reg(0x2002, 1u << 16 | 1024);
+      s.Reg(0x2001, 0u << 16 | 1024);  // RB_COLOR_INFO: k_8_8_8_8 over the depth's tile 1024
+      s.Reg(kRbDepthControl, 0);
+      s.Vertices(1);
+      // The word as the colour: R the low byte (the stencil), then the depth's bits.
+      s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(0x5A / 255.0f), Bits((depth24 & 0xFF) / 255.0f),
+             Bits(((depth24 >> 8) & 0xFF) / 255.0f), Bits((depth24 >> 16) / 255.0f)});
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Reg(0x2001, 0);  // back to the target the scenario reads
+    };
+    for (const uint32_t depth_format : {0u, 1u}) {
+      // 0.625: unorm24 0xA00000; float24 exponent 14 (bias 15), mantissa 0.25.
+      const uint32_t depth24 = depth_format ? 0xE40000u : 0xA00000u;
+      const uint32_t converted = renderer.stats().edram_colour_to_depth;
+      if (depth_format) CHECK(renderer.ClearDepthStencil({1024, kSize, 1, 1}, 1.0f, 0));
+      Pixels p = scenario(depth_format ? "D24FS8 restored as colour words" : "D24S8 restored as colour words", nullptr, [&] {
+        restore(depth_format, depth24);
+        s.Reg(kRbDepthControl, 1u << 1 | 1u << 4);  // z_enable, LESS, no write
+        s.Vertices(0);
+        s.Color(0, 255, 0, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Vertices(1);
+        s.Color(255, 0, 0, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+      });
+      const uint32_t depth_green = p.Count(green), depth_red = p.Count(red);
+      if (depth_format) CHECK(renderer.ClearDepthStencil({1024, kSize, 1, 1}, 1.0f, 0));
+      p = scenario(depth_format ? "D24FS8 stencil restored as colour words" : "D24S8 stencil restored as colour words", nullptr, [&] {
+        restore(depth_format, depth24);
+        s.Reg(kRbStencilRefMask, 0xFFu << 16 | 0xFFu << 8 | 0x5A);
+        s.Reg(kRbDepthControl, 1u | 2u << 8);  // stencil on, EQUAL, keep; no depth test
+        s.Vertices(1);
+        s.Color(0, 0, 255, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+      });
+      std::printf("gfx_render_tests: %s restored as colour words: %u of %u pixels pass LESS at 0.5, %u at 0.75; %u pass "
+                  "stencil EQUAL 5A; %u conversions\n",
+                  depth_format ? "D24FS8" : "D24S8", depth_green, kSize * kSize, depth_red, p.Count(blue),
+                  renderer.stats().edram_colour_to_depth - converted);
+      CHECK(depth_green == kSize * kSize && depth_red == 0 && p.Count(blue) == kSize * kSize);
+      CHECK(renderer.stats().edram_colour_to_depth > converted);
+    }
+  }
   // A colour clear over a depth surface of another pitch (one EDRAM): a resolve clearing 40 rows of a 160-pitch colour
   // target (2 tiles a row) at tile `colour_base` covers its first two tile rows whole, EDRAM tiles colour_base to
   // colour_base + 3. A depth surface of pitch 80 (1 tile a row) a tile before reads the clear word in its tile rows

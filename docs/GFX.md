@@ -1313,3 +1313,24 @@ rounded to 8 bits, red in the low byte.
 - Test: `gfx_render_tests` "resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16": three more cases (both
   half-float targets, 8-in-32 and no swap of bytes), at 1x and 2x MSAA, biases -6 and 0, with and without the swap.
   Before: those 72 scenarios refused. Now: 0 of 2,424,832 values differ from the reference's.
+
+### Colour words drawn over depth become its depth (2026-12-18)
+
+A colour surface whose texels are the EDRAM word (k_8_8_8_8, k_2_10_10_10) drawn over the EDRAM of a depth surface of
+the same pitch now becomes that depth surface's depth and stencil there. Before, only the reverse was done (depth words
+into a colour surface, SyncDepthIntoColour), plus colour clears into depth. SyncColourIntoDepth is the mirror: before a
+depth surface is drawn with or read, the rows a colour surface wrote last are copied out, read as depth << 8 | stencil
+(24-bit unorm for D24S8, float24 for D24FS8) by the depth word compute shader's reverse modes, and copied into the
+depth and stencil aspects. Like the reverse, only the rows the caller uses are converted.
+
+- Two related changes. A depth target that is only tested no longer marks its EDRAM rows as written: they are
+  unchanged, so a colour surface over them stays newer. And a conversion in either direction takes the version of the
+  rows it copied, not a newer one: the source holds the same words, so nothing is converted back on the next draw.
+- Grand Theft Auto IV draws its G-buffer in three predicated tiles (rows 0-255, 256-511, 512-719), restores the
+  screen's depth by drawing its packed words as k_8_8_8_8 at the depth's base, then tests its light volumes against
+  that depth. The volumes tested against the last tile's depth instead: nothing below row 512 was lit, the upper rows
+  showed ghosted buildings and a translucent car, and the screen was cut at 71% of its height.
+- Test: `gfx_render_tests` "D24S8 / D24FS8 restored as colour words": a quad writes the words of depth 0.625 and
+  stencil 5A over the depth's tile, with the depth bound but not written. A quad at 0.5 must pass LESS, one at 0.75 must
+  not, and a quad must pass stencil EQUAL 5A. Before: 0 of 4096 pixels passed at 0.5 and 0 passed the stencil test.
+  Now: 4096 of 4096 each, two conversions per format.

@@ -19,6 +19,11 @@
 //       data[words + i] = d << 8 | s;
 //     }
 //   }
+//
+// Modes 4-7 go the other way (SyncColourIntoDepth): a colour surface's EDRAM words (data[words + i]) into depth for
+// the host's depth aspect (data[depth + i]) and the stencil bytes, 4 to a word (written by every fourth invocation):
+//   4: the depth's 24 bits as the host's D24 unorm; 5: unorm24 to a float; 6: float24 to a float (D24FS8 on a float
+//   host); 7: float24 to the host's D24 unorm.
 #include <cstdint>
 #include <vector>
 
@@ -73,6 +78,7 @@ std::vector<uint32_t> BuildDepthWordShader() {
 
   const spv::Id i = b.createCompositeExtract(b.createLoad(global_id, spv::NoPrecision), t_uint, 0);
   spv::Builder::If if_inside(b.createBinOp(spv::OpULessThan, t_bool, i, member(0)), spv::SelectionControlMaskNone, b);
+  spv::Builder::If if_forward(b.createBinOp(spv::OpULessThan, t_bool, member(1), u(4)), spv::SelectionControlMaskNone, b);
   {
     const spv::Id mode = member(1);
     const spv::Id raw = load(op(spv::OpIAdd, member(2), i));
@@ -124,6 +130,51 @@ std::vector<uint32_t> BuildDepthWordShader() {
     const spv::Id word = op(spv::OpBitwiseOr, op(spv::OpShiftLeftLogical, depth, u(8)), stencil);
     b.createStore(word, b.createAccessChain(spv::StorageClassUniform, data, {int0, op(spv::OpIAdd, member(4), i)}));
   }
+  if_forward.makeBeginElse();
+  {
+    const spv::Id mode = member(1);
+    const spv::Id word = load(op(spv::OpIAdd, member(4), i));
+    const spv::Id d24 = op(spv::OpShiftRightLogical, word, u(8));
+    // float24 (4 exponent bits, bias 15, 20 mantissa bits) as a float: normal values rebiased, denormals scaled.
+    const spv::Id exponent = op(spv::OpShiftRightLogical, d24, u(20));
+    const spv::Id f24_normal = op(spv::OpIAdd, op(spv::OpShiftLeftLogical, d24, u(3)), u(0x38000000u));
+    const spv::Id f24_denormal = b.createUnaryOp(
+        spv::OpBitcast, t_uint,
+        b.createBinOp(spv::OpFMul, t_float, b.createUnaryOp(spv::OpConvertUToF, t_float, op(spv::OpBitwiseAnd, d24, u(0xFFFFF))),
+                      b.makeFloatConstant(5.820766091346741e-11f)));  // 2^-34
+    const spv::Id f24 = select(b.createBinOp(spv::OpIEqual, t_bool, exponent, u(0)), f24_denormal, f24_normal);
+    const spv::Id unorm_as_float =
+        b.createBinOp(spv::OpFDiv, t_float, b.createUnaryOp(spv::OpConvertUToF, t_float, d24), b.makeFloatConstant(16777215.0f));
+    const spv::Id f24_scaled = b.createBinOp(spv::OpFAdd, t_float,
+                                             b.createBinOp(spv::OpFMul, t_float, b.createUnaryOp(spv::OpBitcast, t_float, f24),
+                                                           b.makeFloatConstant(16777215.0f)),
+                                             b.makeFloatConstant(0.5f));
+    const spv::Id f24_unorm =
+        b.createBuiltinCall(t_uint, glsl, GLSLstd450UMin, {b.createUnaryOp(spv::OpConvertFToU, t_uint, f24_scaled), u(0xFFFFFF)});
+    const spv::Id out = select(b.createBinOp(spv::OpIEqual, t_bool, mode, u(4)), d24,
+                               select(b.createBinOp(spv::OpIEqual, t_bool, mode, u(5)),
+                                      b.createUnaryOp(spv::OpBitcast, t_uint, unorm_as_float),
+                                      select(b.createBinOp(spv::OpIEqual, t_bool, mode, u(6)), f24, f24_unorm)));
+    b.createStore(out, b.createAccessChain(spv::StorageClassUniform, data, {int0, op(spv::OpIAdd, member(2), i)}));
+    // Every fourth texel's invocation: the stencil bytes of texels i to i + 3 (those past the count zero).
+    spv::Builder::If if_fourth(b.createBinOp(spv::OpIEqual, t_bool, op(spv::OpBitwiseAnd, i, u(3)), u(0)),
+                               spv::SelectionControlMaskNone, b);
+    {
+      spv::Id stencils = op(spv::OpBitwiseAnd, word, u(0xFF));
+      for (uint32_t k = 1; k < 4; ++k) {
+        const spv::Id index = op(spv::OpIAdd, i, u(k));
+        const spv::Id inside = b.createBinOp(spv::OpULessThan, t_bool, index, member(0));
+        // The index clamped into the words so the load stays inside the buffer.
+        const spv::Id safe = select(inside, index, i);
+        const spv::Id other = op(spv::OpBitwiseAnd, load(op(spv::OpIAdd, member(4), safe)), u(0xFF));
+        stencils = op(spv::OpBitwiseOr, stencils, op(spv::OpShiftLeftLogical, select(inside, other, u(0)), u(8 * k)));
+      }
+      b.createStore(stencils, b.createAccessChain(spv::StorageClassUniform, data,
+                                                  {int0, op(spv::OpIAdd, member(3), op(spv::OpShiftRightLogical, i, u(2)))}));
+    }
+    if_fourth.makeEndIf();
+  }
+  if_forward.makeEndIf();
   if_inside.makeEndIf();
   b.makeReturn(true);
   b.leaveFunction();

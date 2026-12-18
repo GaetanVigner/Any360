@@ -114,6 +114,7 @@ struct RendererStats {
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
   uint32_t edram_alias_copies = 0;     // copies between surfaces over the same EDRAM (SyncAliases)
   uint32_t edram_depth_to_colour = 0;
+  uint32_t edram_colour_to_depth = 0;  // of them, colour words into a depth surface (SyncColourIntoDepth)
   uint32_t depth_word_textures = 0;  // k_8_8_8_8 textures made of a depth resolve's words on the GPU
   uint32_t edram_colour_clears_into_depth = 0;  // depth surfaces a colour clear over their EDRAM tiles set (ClearColourOverDepth)
   uint32_t edram_colour_clear_rects = 0;        // and the rectangles of them it cleared
@@ -345,6 +346,9 @@ class VulkanRenderer : public gfx::Renderer {
     // A colour surface: the first of its tile rows a depth surface wrote over since it last looked at them
     // (SyncDepthIntoColour); SIZE_MAX when none.
     size_t depth_over_row = SIZE_MAX;
+    // A depth surface: the first of its tile rows a colour surface wrote over since it last looked at them
+    // (SyncColourIntoDepth); SIZE_MAX when none.
+    size_t colour_over_row = SIZE_MAX;
     // Guest 2x MSAA drawn at the console's sample positions (UseViews): two layers of a pixel each (sample 0, then 1,
     // the pass's views), each drawn with its sample's offset. The image keeps its rows (a pixel's samples one under the
     // other, as EDRAM holds them) for everything else: the layers are copied into them before they are read
@@ -616,7 +620,7 @@ class VulkanRenderer : public gfx::Renderer {
   // Whether a surface over shared EDRAM has rows above `need_bottom` (host rows) another one wrote since it last held
   // them: depth words over a colour surface's rows, or rows a surface of its group wrote.
   bool AliasesNewer(const Surface* surface, int32_t need_bottom = INT32_MAX) const {
-    return DepthOver(surface, need_bottom) || GroupNewer(surface, need_bottom);
+    return DepthOver(surface, need_bottom) || ColourOver(surface, need_bottom) || GroupNewer(surface, need_bottom);
   }
   // The tile rows above host row `bottom` (all of them for INT32_MAX).
   size_t RowsAbove(const Surface& surface, int32_t bottom) const {
@@ -625,6 +629,9 @@ class VulkanRenderer : public gfx::Renderer {
   }
   bool DepthOver(const Surface* surface, int32_t need_bottom) const {
     return surface && surface->depth_over_row < RowsAbove(*surface, need_bottom);
+  }
+  bool ColourOver(const Surface* surface, int32_t need_bottom) const {
+    return surface && surface->colour_over_row < RowsAbove(*surface, need_bottom);
   }
   bool GroupNewer(const Surface* surface, int32_t need_bottom = INT32_MAX) const {
     if (!surface || !surface->group || surface->group->members < 2) return false;
@@ -665,7 +672,9 @@ class VulkanRenderer : public gfx::Renderer {
   // `writes`: the rows change (false: a depth target only tested).
   void GrowDrawn(Surface* surface, int32_t left, int32_t top, int32_t right, int32_t bottom, bool writes = true) {
     if (!surface) return;
-    if (surface->group) MarkWritten(surface, top, bottom);
+    // EDRAM the draw leaves as it was is not newer there (a depth target only tested: a colour surface over it, or its
+    // words drawn into it, stay newer).
+    if (surface->group && writes) MarkWritten(surface, top, bottom);
     int32_t* w = surface->written;
     w[0] = std::min(w[0], left), w[1] = std::min(w[1], top), w[2] = std::max(w[2], right), w[3] = std::max(w[3], bottom);
     if (writes && surface->views.image && !surface->use_views) {  // its rows drawn, not its layers
@@ -1012,6 +1021,12 @@ class VulkanRenderer : public gfx::Renderer {
   // Titles clear a colour buffer by drawing depth over its EDRAM (Mirror's Edge's light buffer): without it the
   // colour surface kept the frame before, and the lighting added it to characters (seen through, half transparent).
   bool SyncDepthIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom);
+  // The reverse: EDRAM a colour surface whose host texels are the EDRAM word wrote last, under a depth surface of the
+  // same pitch: its words read as depth << 8 | stencil and stored into the depth surface. Titles restore a depth buffer
+  // by drawing its packed words as colour over its EDRAM (Grand Theft Auto IV, after its G-buffer drawn in predicated
+  // tiles): without it the depth surface kept the last tile's depth, and the light volumes tested against it.
+  bool SyncColourIntoDepth(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom);
+  bool CopyColourWords(Surface& colour, Surface& depth, uint32_t colour_row, uint32_t depth_row, uint32_t rows);
   void TrimResolvesBelow(uint32_t dest_base);
   // Queues the write-back of every resolve kept on the GPU, not yet in guest memory, whose memory meets
   // [begin, end): a resolve on the CPU about to write there is newer and must land after it.
