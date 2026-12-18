@@ -28,8 +28,10 @@
   "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
   "todo": []
  },
- "next": [],
+ "next": [
+  "the opening once the dispatcher deadlock is fixed, then playable"
+ ],
  "open": [
-  "Blocked at the first fiber switch: every Dunia job thread faults in XAPI SwitchToFiber (sub_8363CE50, start thunk 0x8363CE40) 13 s after boot; waits for Any360's host fiber switch"
+  "on Any360 0.1.896 with guest fibers: title screen, main menu and New Game at 30 FPS; the new game's loading screen deadlocks about 62 s after boot (ObjectManager::SetEvent faults on a watched page while holding the dispatcher lock, while the interrupt thread holds the runtime's global lock and waits for it)"
  ]
 }
