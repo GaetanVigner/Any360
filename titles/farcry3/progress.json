@@ -29,9 +29,9 @@
   "todo": []
  },
  "next": [
-  "the opening once the dispatcher deadlock is fixed, then playable"
+  "the in-game view: its depth resolves and the resolves from host format 97 to format 26 (a yellow striped frame at about 7 FPS so far), then playable"
  ],
  "open": [
-  "on Any360 0.1.896 with guest fibers: title screen, main menu and New Game at 30 FPS; the new game's loading screen deadlocks about 62 s after boot (ObjectManager::SetEvent faults on a watched page while holding the dispatcher lock, while the interrupt thread holds the runtime's global lock and waits for it)"
+  "on Any360 0.1.917 (CRT natives bound, guest fibers): title screen, main menu, New Game, intro videos and the open world reached about 135 s after boot; the in-game frame is a yellow striped pattern at 6-8 FPS (resolves about 53 ms a frame); the CRT natives verified in game: 33,000,000 calls, 0 different"
  ]
 }
