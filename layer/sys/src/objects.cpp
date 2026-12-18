@@ -1,8 +1,10 @@
 #include "any360/sys/objects.h"
 #include "any360/sys/activity.h"
+#include "any360/sys/guest_writes.h"
 #include "any360/sys/scheduler.h"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -15,6 +17,38 @@ namespace any360::sys {
 namespace {
 
 constexpr uint32_t kStatusSuccess = 0;
+
+// Object header stores made while dispatcher_mutex_ is held: written through Guest::unwatched, the ranges written past
+// a watch told to the host (TellGuestWritten) when the thread's outermost HeaderScope ends, after the lock.
+struct HeaderWrite {
+  uint32_t address, length;
+};
+thread_local std::vector<HeaderWrite> t_header_writes;
+thread_local int t_header_scopes = 0;
+
+class HeaderScope {
+ public:
+  HeaderScope() { ++t_header_scopes; }
+  ~HeaderScope() {
+    if (--t_header_scopes || t_header_writes.empty()) return;
+    for (const HeaderWrite& w : t_header_writes) TellGuestWritten(w.address, w.length);
+    t_header_writes.clear();
+  }
+  HeaderScope(const HeaderScope&) = delete;
+  HeaderScope& operator=(const HeaderScope&) = delete;
+};
+
+template <typename T>
+void StoreHeader(Guest g, uint32_t address, T value) {
+  uint8_t* at = g.unwatched(address);
+  if constexpr (sizeof(T) > 1) value = std::byteswap(value);
+  std::memcpy(at, &value, sizeof(T));
+  if (at == g.host(address)) return;
+  for (const HeaderWrite& w : t_header_writes) {
+    if (w.address == address && w.length >= sizeof(T)) return;
+  }
+  t_header_writes.push_back({address, uint32_t(sizeof(T))});
+}
 
 void InitializeHeader(Guest g, uint32_t object, uint8_t type, uint32_t signal_state) {
   g.Store8(object + kHeaderType, type);
@@ -255,24 +289,27 @@ void ObjectManager::InitializeEvent(Guest g, uint32_t event, uint32_t type, uint
 }
 
 uint32_t ObjectManager::SetEvent(Guest g, uint32_t event) {
+  const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(event + kHeaderSignalState);
-  g.Store32(event + kHeaderSignalState, 1);  // a waiter consumes a synchronization event
+  StoreHeader<uint32_t>(g, event + kHeaderSignalState, 1);  // a waiter consumes a synchronization event
   Wake(event);
   return previous;
 }
 
 uint32_t ObjectManager::ResetEvent(Guest g, uint32_t event) {
+  const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(event + kHeaderSignalState);
-  g.Store32(event + kHeaderSignalState, 0);
+  StoreHeader<uint32_t>(g, event + kHeaderSignalState, 0);
   return previous;
 }
 
 uint32_t ObjectManager::PulseEvent(Guest g, uint32_t event) {
+  const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(event + kHeaderSignalState);
-  g.Store32(event + kHeaderSignalState, 0);  // waiters are released, the event ends unsignalled
+  StoreHeader<uint32_t>(g, event + kHeaderSignalState, 0);  // waiters are released, the event ends unsignalled
   return previous;
 }
 
@@ -282,6 +319,7 @@ void ObjectManager::InitializeSemaphore(Guest g, uint32_t semaphore, uint32_t co
 }
 
 uint32_t ObjectManager::ReleaseSemaphore(Guest g, uint32_t semaphore, uint32_t adjustment, uint32_t& status) {
+  const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(semaphore + kHeaderSignalState);
   const uint32_t limit = g.Load32(semaphore + kSemaphoreLimit);
@@ -289,7 +327,7 @@ uint32_t ObjectManager::ReleaseSemaphore(Guest g, uint32_t semaphore, uint32_t a
     status = kStatusSemaphoreLimitExceeded;
     return previous;
   }
-  g.Store32(semaphore + kHeaderSignalState, previous + adjustment);
+  StoreHeader<uint32_t>(g, semaphore + kHeaderSignalState, previous + adjustment);
   Wake(semaphore);
   status = kStatusSuccess;
   return previous;
@@ -313,14 +351,15 @@ void ObjectManager::InitializeTimer(Guest g, uint32_t timer, uint32_t type, uint
 }
 
 uint32_t ObjectManager::SetTimer(Guest g, uint32_t timer, int64_t due_time, uint32_t period_ms) {
+  const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const bool was_armed = std::find(timers_.begin(), timers_.end(), timer) != timers_.end();
   const uint64_t now = SystemTime(), ahead = uint64_t(0) - uint64_t(due_time);
   const uint64_t due = due_time >= 0 ? uint64_t(due_time) : ahead > ~now ? ~0ull : now + ahead;
-  g.Store64(timer + kTimerDueTime, due);
-  g.Store32(timer + kTimerPeriod, period_ms);
-  g.Store32(timer + kHeaderSignalState, 0);
-  g.Store8(timer + 3, 1);
+  StoreHeader<uint64_t>(g, timer + kTimerDueTime, due);
+  StoreHeader<uint32_t>(g, timer + kTimerPeriod, period_ms);
+  StoreHeader<uint32_t>(g, timer + kHeaderSignalState, 0);
+  StoreHeader<uint8_t>(g, timer + 3, 1);
   if (!was_armed) timers_.push_back(timer);
   // The waits that sleep on it, and the wait of the thread its APC goes to, went to sleep before this due time
   // was known: they wake to sleep again until it, not until their next look.
@@ -331,15 +370,17 @@ uint32_t ObjectManager::SetTimer(Guest g, uint32_t timer, int64_t due_time, uint
 
 uint32_t ObjectManager::CancelTimer(Guest g, uint32_t timer) {
   if (!g.Load8(timer + 3)) return 0;
+  const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   auto it = std::find(timers_.begin(), timers_.end(), timer);
   if (it == timers_.end()) return 0;
   timers_.erase(it);
-  g.Store8(timer + 3, 0);
+  StoreHeader<uint8_t>(g, timer + 3, 0);
   return 1;
 }
 
 void ObjectManager::Poll(Guest g) {
+  const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint64_t now = SystemTime();
   for (size_t i = 0; i < timers_.size();) {
@@ -348,7 +389,7 @@ void ObjectManager::Poll(Guest g) {
       ++i;
       continue;
     }
-    g.Store32(timer + kHeaderSignalState, 1);
+    StoreHeader<uint32_t>(g, timer + kHeaderSignalState, 1);
     Wake(timer);
     if (const auto apc = timer_apcs_.find(timer); apc != timer_apcs_.end()) {
       const TimerApc& a = apc->second;
@@ -356,10 +397,10 @@ void ObjectManager::Poll(Guest g) {
     }
     const uint32_t period = g.Load32(timer + kTimerPeriod);
     if (period) {
-      g.Store64(timer + kTimerDueTime, now + uint64_t(period) * 10'000);
+      StoreHeader<uint64_t>(g, timer + kTimerDueTime, now + uint64_t(period) * 10'000);
       ++i;
     } else {
-      g.Store8(timer + 3, 0);
+      StoreHeader<uint8_t>(g, timer + 3, 0);
       timers_.erase(timers_.begin() + long(i));
     }
   }
@@ -375,6 +416,7 @@ void ObjectManager::InitializeMutant(Guest g, uint32_t mutant, uint32_t owner_th
 }
 
 uint32_t ObjectManager::ReleaseMutant(Guest g, uint32_t mutant, uint32_t current_thread, uint32_t& status) {
+  const HeaderScope headers;
   std::lock_guard lock(dispatcher_mutex_);
   const uint32_t previous = g.Load32(mutant + kHeaderSignalState);
   if (g.Load32(mutant + kMutantOwner) != current_thread) {
@@ -382,8 +424,8 @@ uint32_t ObjectManager::ReleaseMutant(Guest g, uint32_t mutant, uint32_t current
     return previous;
   }
   const uint32_t state = previous + 1;
-  g.Store32(mutant + kHeaderSignalState, state);
-  if (state == 1) g.Store32(mutant + kMutantOwner, 0);
+  StoreHeader<uint32_t>(g, mutant + kHeaderSignalState, state);
+  if (state == 1) StoreHeader<uint32_t>(g, mutant + kMutantOwner, 0);
   Wake(mutant);
   status = kStatusSuccess;
   return previous;
@@ -695,22 +737,22 @@ bool ObjectManager::TrySatisfy(Guest g, uint32_t object, uint32_t thread) {
       return state != 0;
     case kSynchronizationEvent:
       if (!state) return false;
-      g.Store32(object + kHeaderSignalState, 0);
+      StoreHeader<uint32_t>(g, object + kHeaderSignalState, 0);
       return true;
     case kSemaphore:
       if (!state) return false;
-      g.Store32(object + kHeaderSignalState, state - 1);
+      StoreHeader<uint32_t>(g, object + kHeaderSignalState, state - 1);
       return true;
     case kMutant: {
       const uint32_t owner = g.Load32(object + kMutantOwner);
       if (int32_t(state) <= 0 && owner != thread) return false;
-      g.Store32(object + kHeaderSignalState, state - 1);  // recursive acquisition goes negative
-      g.Store32(object + kMutantOwner, thread);
+      StoreHeader<uint32_t>(g, object + kHeaderSignalState, state - 1);  // recursive acquisition goes negative
+      StoreHeader<uint32_t>(g, object + kMutantOwner, thread);
       return true;
     }
     case kSynchronizationTimer:
       if (!state) return false;
-      g.Store32(object + kHeaderSignalState, 0);
+      StoreHeader<uint32_t>(g, object + kHeaderSignalState, 0);
       return true;
     default:
       return state != 0;
@@ -877,6 +919,7 @@ uint32_t ObjectManager::WaitForObjects(Guest g, uint32_t count, const uint32_t* 
     return 0;
   };
   Threads().ReportStacks(g);
+  const HeaderScope headers;
   std::unique_lock lock(dispatcher_mutex_);
   ReportWaits();
   int32_t taken = attempt();
@@ -926,6 +969,7 @@ uint32_t ObjectManager::WaitForHandles(Guest g, uint32_t count, uint32_t handles
 
 uint32_t ObjectManager::WaitForObject(Guest g, uint32_t object, uint32_t thread, const int64_t* timeout, bool alertable) {
   Threads().ReportStacks(g);
+  const HeaderScope headers;
   std::unique_lock lock(dispatcher_mutex_);
   ReportWaits();
   Poll(g);

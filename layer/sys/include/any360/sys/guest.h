@@ -29,6 +29,15 @@ struct Guest {
     return g_physical_membase ? g_physical_membase + address : host(0xA0000000u | address);
   }
 
+  // Where a store to `address` lands without passing a host's watch on its page: a physical view's address through the
+  // runtime's mapping of physical memory (the view at 0xE0000000 starts at physical 0x1000), any other address where
+  // host() puts it.
+  uint8_t* unwatched(uint32_t address) const {
+    if (address < 0xA0000000u || !g_physical_membase) return host(address);
+    const uint32_t offset = (address & 0x1FFFFFFFu) + (address >= 0xE0000000u ? 0x1000u : 0u);
+    return offset <= 0x1FFFFFF8u ? g_physical_membase + offset : host(address);
+  }
+
   uint8_t Load8(uint32_t address) const { return *host(address); }
   void Store8(uint32_t address, uint8_t value) const { *host(address) = value; }
 

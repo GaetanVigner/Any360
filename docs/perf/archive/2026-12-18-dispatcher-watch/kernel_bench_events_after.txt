@@ -1,0 +1,76 @@
+      |                             ^
+      |                    ^
+      |                                                       ^
+      |                                               ^
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  KeSetEvent                               | checking
+  KeSetEvent                               | original answers 0x1, the console 0
+  KeSetEvent                               |      212.0 |       29.4       0.0    0.00 |      7.2x
+  KeResetEvent                             | checking
+  KeResetEvent                             |      239.8 |       13.0       0.0    0.00 |     18.4x
+  NtSetEvent                               | checking
+  NtSetEvent                               |      205.1 |       25.7       0.0    0.00 |      8.0x
+  NtClearEvent                             | checking
+  NtClearEvent                             |      230.5 |       17.7       0.0    0.00 |     13.0x
+  NtPulseEvent                             | checking
+  NtPulseEvent                             |      236.7 |       17.2       0.0    0.00 |     13.7x
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  KeSetEvent                               | abi    |     29.36 |     3.03 |     1.64 |     3.03 |        10% |    70.0x |    7.2x | open
+  KeSetEvent                               | direct |     25.07 |     2.66 |     1.64 |     2.66 |        11% |    79.7x |    8.5x | open
+  KeResetEvent                             | abi    |     13.02 |     2.57 |     1.64 |     2.57 |        20% |    93.3x |   18.4x | open
+  KeResetEvent                             | direct |     12.50 |     2.71 |     1.64 |     2.71 |        22% |    88.5x |   19.2x | open
+  NtSetEvent                               | abi    |     25.66 |     2.44 |     1.64 |     2.44 |         9% |    84.2x |    8.0x | open
+  NtSetEvent                               | direct |     17.98 |     2.42 |     1.64 |     2.42 |        13% |    84.6x |   11.4x | open
+  NtClearEvent                             | abi    |     17.73 |     2.38 |     1.64 |     2.38 |        13% |    96.6x |   13.0x | open
+  NtClearEvent                             | direct |     16.65 |     2.55 |     1.64 |     2.55 |        15% |    90.4x |   13.8x | open
+  NtPulseEvent                             | abi    |     17.21 |     2.44 |     1.64 |     2.44 |        14% |    97.2x |   13.7x | open
+  NtPulseEvent                             | direct |     17.36 |     2.50 |     1.64 |     2.50 |        14% |    94.9x |   13.6x | open
+sys_kernel_bench: 5 calls, 0 answering differently
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  KeSetEvent                               | checking
+  KeSetEvent                               | original answers 0x1, the console 0
+  KeSetEvent                               |      206.3 |       14.9       0.0    0.00 |     13.9x
+  KeResetEvent                             | checking
+  KeResetEvent                             |      238.3 |       13.2       0.0    0.00 |     18.1x
+  NtSetEvent                               | checking
+  NtSetEvent                               |      201.7 |       16.4       0.0    0.00 |     12.3x
+  NtClearEvent                             | checking
+  NtClearEvent                             |      233.3 |       13.9       0.0    0.00 |     16.8x
+  NtPulseEvent                             | checking
+  NtPulseEvent                             |      235.8 |       13.9       0.0    0.00 |     16.9x
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  KeSetEvent                               | abi    |     14.87 |     2.38 |     1.63 |     2.38 |        16% |    86.8x |   13.9x | open
+  KeSetEvent                               | direct |     13.69 |     2.48 |     1.63 |     2.48 |        18% |    83.0x |   15.1x | open
+  KeResetEvent                             | abi    |     13.17 |     3.19 |     1.63 |     3.19 |        24% |    74.8x |   18.1x | open
+  KeResetEvent                             | direct |     12.23 |     2.69 |     1.63 |     2.69 |        22% |    88.6x |   19.5x | open
+  NtSetEvent                               | abi    |     16.36 |     3.04 |     1.63 |     3.04 |        19% |    66.3x |   12.3x | open
+  NtSetEvent                               | direct |     15.21 |     2.51 |     1.63 |     2.51 |        17% |    80.4x |   13.3x | open
+  NtClearEvent                             | abi    |     13.86 |     2.97 |     1.63 |     2.97 |        21% |    78.6x |   16.8x | open
+  NtClearEvent                             | direct |     13.54 |     2.48 |     1.63 |     2.48 |        18% |    93.9x |   17.2x | open
+  NtPulseEvent                             | abi    |     13.95 |     2.38 |     1.63 |     2.38 |        17% |    99.3x |   16.9x | open
+  NtPulseEvent                             | direct |     13.12 |     2.50 |     1.63 |     2.50 |        19% |    94.5x |   18.0x | open
+sys_kernel_bench: 5 calls, 0 answering differently
+  call                                     |   original |     Any360    B/call  allocs |     speed
+  KeSetEvent                               | checking
+  KeSetEvent                               | original answers 0x1, the console 0
+  KeSetEvent                               |      207.3 |       14.7       0.0    0.00 |     14.1x
+  KeResetEvent                             | checking
+  KeResetEvent                             |      238.6 |       13.9       0.0    0.00 |     17.2x
+  NtSetEvent                               | checking
+  NtSetEvent                               |      201.1 |       16.9       0.0    0.00 |     11.9x
+  NtClearEvent                             | checking
+  NtClearEvent                             |      230.7 |       14.0       0.0    0.00 |     16.5x
+  NtPulseEvent                             | checking
+  NtPulseEvent                             |      236.0 |       14.5       0.0    0.00 |     16.3x
+  call                                     | path   |  measured |    floor |     work |    bound | % of bound |  ceiling |   speed | verdict
+  KeSetEvent                               | abi    |     14.74 |     2.46 |     1.71 |     2.46 |        17% |    84.3x |   14.1x | open
+  KeSetEvent                               | direct |     13.68 |     2.48 |     1.71 |     2.48 |        18% |    83.4x |   15.2x | open
+  KeResetEvent                             | abi    |     13.88 |     3.17 |     1.71 |     3.17 |        23% |    75.4x |   17.2x | open
+  KeResetEvent                             | direct |     12.14 |     2.65 |     1.71 |     2.65 |        22% |    90.0x |   19.6x | open
+  NtSetEvent                               | abi    |     16.91 |     2.48 |     1.71 |     2.48 |        15% |    80.9x |   11.9x | open
+  NtSetEvent                               | direct |     14.93 |     2.48 |     1.71 |     2.48 |        17% |    80.9x |   13.5x | open
+  NtClearEvent                             | abi    |     13.97 |     2.48 |     1.71 |     2.48 |        18% |    93.2x |   16.5x | open
+  NtClearEvent                             | direct |     12.78 |     2.48 |     1.71 |     2.48 |        19% |    93.2x |   18.1x | open
+  NtPulseEvent                             | abi    |     14.49 |     2.45 |     1.71 |     2.45 |        17% |    96.3x |   16.3x | open
+  NtPulseEvent                             | direct |     13.20 |     2.48 |     1.71 |     2.48 |        19% |    95.4x |   17.9x | open
+sys_kernel_bench: 5 calls, 0 answering differently

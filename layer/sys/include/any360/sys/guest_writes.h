@@ -40,4 +40,7 @@ inline void BeforeGuestWrite(uint32_t address, uint32_t length) {
   hook(address, length, s.user.load(std::memory_order_relaxed));
 }
 
+// Called by the layer after it wrote [address, address + length) past the host's watch (Guest::unwatched).
+inline void TellGuestWritten(uint32_t address, uint32_t length) { BeforeGuestWrite(address, length); }
+
 }  // namespace any360::sys

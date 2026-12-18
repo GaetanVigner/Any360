@@ -56,6 +56,12 @@ add_executable(sys_object_tests tests/sys_object_tests.cpp tests/watched_memory.
 target_link_libraries(sys_object_tests PRIVATE any360_sys)
 target_compile_options(sys_object_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_object_tests COMMAND sys_object_tests)
+# The dispatcher's header writes against pages a host watches under its own global lock (two threads, a time limit).
+add_executable(sys_dispatcher_watch_tests tests/sys_dispatcher_watch_tests.cpp)
+target_link_libraries(sys_dispatcher_watch_tests PRIVATE any360_sys)
+target_compile_options(sys_dispatcher_watch_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_dispatcher_watch_tests COMMAND sys_dispatcher_watch_tests)
+set_tests_properties(sys_dispatcher_watch_tests PROPERTIES TIMEOUT 120)
 # Guest fibers on host fibers (include/any360/sys/fibers.h): switching, 1000 fibers, deletion, a fiber ended by an
 # exception, a host thread's end, a resume from a thread that does not own the fiber.
 add_executable(sys_fiber_tests tests/sys_fiber_tests.cpp)
