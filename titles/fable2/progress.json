@@ -27,14 +27,13 @@
   "default": true,
   "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
   "todo": [
-   "the resolve from host format 37 to format 3 (in game, 128x128 down to 32x32 targets): up to 8 draws a frame not drawn",
-   "a band of vertical streaks over the bottom of the frame in some views (the opening scene by the brazier), not in others"
+   "a band of vertical streaks over the bottom of the frame in the opening views by the brazier, not elsewhere"
   ]
  },
  "next": [
   "the first quest in Bowerstone Old Town, then the rest of the opening"
  ],
  "open": [
-  "on Any360 0.1.898: title screen, main menu, New Game, character choice, the loading screen, the intro video and Bowerstone Old Town at 30 FPS (about 2,700 draws a frame); the hero walks, runs and turns the camera; the first quest not reached yet"
+  "on Any360 0.1.911: title screen, main menu, New Game, character choice, the loading screen, the intro video and Bowerstone Old Town at 30 FPS with no draw left undrawn; the hero walks, runs and turns the camera; the C runtime natives bound (0 different over 44 million checked calls); the first quest not reached yet"
  ]
 }
