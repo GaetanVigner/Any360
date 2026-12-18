@@ -135,6 +135,23 @@ class XdkCrtTests(unittest.TestCase):
         self.assertNotIn('82000140', out.read_text())
         self.assertEqual([e['address'] for e in json.loads(report.read_text())], ['0x82000100'])
 
+    def test_plain_kinds_bound_by_handler(self):
+        body = ['addi r9,r3,-1', 'lbzu r6,1(r4)', 'ori r6,r6,32', 'stbu r6,1(r9)', 'b 0x82000904', 'blr']
+        sig = {'functions': [{'kind': kind, 'sha256': xdk_crt.digest(xdk_crt.normalize(0x82000900 + 0x100 * i,
+                                                                                         [[x, None] for x in body]))}
+                             for i, kind in enumerate(['_stricmp'])],
+               'character_class': []}
+        self.write([(0x82000900, body), (0x82000A00, ['li r3,0', 'blr'])])
+        found = xdk_crt.recognise(str(self.dir), sig)
+        self.assertEqual([(a, k) for a, k, _ in found], [(0x82000900, '_stricmp')])
+        self.assertIn('ANY360_XDK_BIND(82000900, CrtStricmp)  // _stricmp', xdk_crt.render(found))
+
+    def test_handlers_exist(self):
+        natives = (pathlib.Path(__file__).resolve().parent.parent / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' /
+                   'host' / 'xdk_natives.h').read_text(encoding='utf-8')
+        for handler in xdk_crt.HANDLERS.values():
+            self.assertTrue('void %s(PPCContext& ctx' % handler in natives or '(%s,' % handler in natives, handler)
+
     def test_signatures_file(self):
         sig = xdk_crt.load_signatures()
         kinds = set(xdk_crt.HANDLERS) | {'strtol', '_strtoi64'}

@@ -1,0 +1,14 @@
+# 2026-12-18T07:04:32+01:00 Linux 6.6.87.2-microsoft-standard-WSL2 Ubuntu clang version 20.1.8 (++20250708083436+6fb913d3e2ec-1~exp1~20250708203453.133) ldd (Ubuntu GLIBC 2.31-0ubuntu9.18) 2.31
+# Any360 4e994c0a CRT batch 1: _wcsicmp body without the hand-over step, unrolled strtol frame, honest work floors
+== sys_fiber_tests
+sys_fiber_tests: all passed
+exit 0
+== host/rexglue/host_guest_fibers_tests
+1000 fibers: 100000 runs, 0 register or stack differences
+
+benchmark: 200000 round trips (2 switches each), best of 5
+sizeof(PPCContext) 2688 B, non-volatile set 1616 B (r14-r31, f14-f31, v14-v31, v64-v127, cr2-cr4, fpscr)
+Any360 XapiSwitchToFiber (stack pointer call stubbed):     321.7 ns a switch
+host allocations: 0.000 a switch, 0.000 B a switch
+host_guest_fibers_tests: all passed
+exit 0

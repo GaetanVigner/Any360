@@ -1,0 +1,2 @@
+glibc swapcontext: 245.1 ns a switch (best of 5, 400000 round trips)
+register-only switch (callee-saved + mxcsr/x87 cw): 7.7 ns a switch (best of 5)

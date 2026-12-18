@@ -274,3 +274,14 @@ if(WIN32)
     target_compile_options(host_keyboard_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_keyboard_tests COMMAND host_keyboard_tests)
 endif()
+
+# The guest fibers' binding off Windows (POSIX ucontext), against the runtime's shared library.
+if(NOT WIN32 AND ANY360_REFERENCE_SDK AND EXISTS "${ANY360_REFERENCE_SDK}/lib/librexruntime.so")
+    enable_testing()
+    add_executable(host_guest_fibers_tests tests/host_guest_fibers_tests.cpp)
+    target_link_libraries(host_guest_fibers_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/librexruntime.so"
+                          "${ANY360_REFERENCE_SDK}/lib/libspdlog.a" "${ANY360_REFERENCE_SDK}/lib/libfmt.a")
+    set_target_properties(host_guest_fibers_tests PROPERTIES BUILD_RPATH "${ANY360_REFERENCE_SDK}/lib")
+    target_compile_options(host_guest_fibers_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_guest_fibers_tests COMMAND host_guest_fibers_tests)
+endif()

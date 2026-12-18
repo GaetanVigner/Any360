@@ -10,7 +10,25 @@
   {"kind": "strtol", "sha256": "13ee78d6f7e3e684264070e6ee1e0bf32d8e0d6f225d935a7940ce1866679496", "length": 182, "from": "codbo 0x825FAC50", "registers": [3, 4, 5, 6]},
   {"kind": "strtol", "sha256": "ac6f7481e763b42ffa2a5f25ad59d6e4bb53f68de9e262764a175cce017f9c6c", "length": 189, "from": "crackdown 0x82ABB320", "registers": [4, 5, 6, 7]},
   {"kind": "strtol", "sha256": "3c09676544d92c92778e150e4072cf382e3323492bcebcfbc566950f3a1c44e1", "length": 188, "from": "mirrorsedge 0x829E7EB0", "registers": [4, 5, 6, 7]},
-  {"kind": "_strtoi64", "sha256": "f76034b830801a29d01a33dc1e94bb853aef98b8efa9c3d74d989f4e46dcf700", "length": 182, "from": "crackdown 0x82AC4618", "registers": [4, 5, 6, 7]}
+  {"kind": "_strtoi64", "sha256": "f76034b830801a29d01a33dc1e94bb853aef98b8efa9c3d74d989f4e46dcf700", "length": 182, "from": "crackdown 0x82AC4618", "registers": [4, 5, 6, 7]},
+  {"kind": "memcpy", "sha256": "22ef64f16f66a630721e8aa1c9c8d20a6016bbf1b0a4467ab0a99482d7beea7d", "length": 264, "from": "crackdown 0x82ABDF90"},
+  {"kind": "memcpy", "sha256": "f15570dfeb259694bd22dae39730b7fbad17128727646888e39b0b4dd3589b15", "length": 278, "from": "simpsons 0x82A3CD80"},
+  {"kind": "memcpy", "sha256": "0b8c2ba1942887a196a344163688e816bade862280b223ef117798b6e92889bd", "length": 264, "from": "tdu 0x82645BF0"},
+  {"kind": "copy_forward", "sha256": "56174138d0c67a0a565e6d9b4d88b3286f5987a88ce61c5ffa2515078d3d3229", "length": 77, "from": "crackdown 0x82ABE3B0"},
+  {"kind": "copy_forward", "sha256": "3bbcb4e21e3b0f0a5cf8496e6f22a46293be664dee98e8c5aae663ef477eb56c", "length": 42, "from": "simpsons 0x82A3D1D8"},
+  {"kind": "copy_forward", "sha256": "99aec1327b99020e0514a8384f055ffd793620034dbe23a1118f4351bd5cb254", "length": 173, "from": "tdu 0x82646010"},
+  {"kind": "memset", "sha256": "4eccd6f691c2c0bdb49210e0dd77f2de188a8fd149c22c68ed30e8040e96dd81", "length": 159, "from": "crackdown 0x82ABDE40"},
+  {"kind": "memset", "sha256": "f046330bde79cf3f17f307ec7aa1af19af27a8c8e7c12338fa61bcdeee4bf07e", "length": 40, "from": "simpsons 0x82A3C440"},
+  {"kind": "memset", "sha256": "9b161ac2039b826d45d2219b11b8dd56c8edd807326f0e9896ab916747cb8b94", "length": 176, "from": "tdu 0x826460C0"},
+  {"kind": "memmove", "sha256": "c58c20008e30941907385bff1237e142c0d2b58e558e8ad37048a0b3bf635bd0", "length": 66, "from": "crackdown 0x82AB5F10"},
+  {"kind": "memmove", "sha256": "6d9770606e5d4992767ac2241fd78bacb8196c8f61f4bd8bac351b77a2a841e1", "length": 47, "from": "simpsons 0x82A3E2B0"},
+  {"kind": "memmove", "sha256": "0d6cfe3f2f19c9b7afad93ece85d59dadab50342927d0475cecb18af962b8577", "length": 108, "from": "tdu 0x82644930"},
+  {"kind": "_stricmp", "sha256": "6fe7d9cf8b7fa363ca38c7a409848af1881385e8271996092a787fc1b73b2a6b", "length": 25, "from": "crackdown 0x82ABD120"},
+  {"kind": "_stricmp", "sha256": "dc35ad8a7dcf86a5f03fc2172103870d2c8fc2e31ca9ffd692a75b116f7d9ad7", "length": 21, "from": "simpsons 0x82A419A0"},
+  {"kind": "strncmp", "sha256": "056349cca60f715317d37d5e58c39ed977d777c9887915ebb32b771156ef5b17", "length": 19, "from": "crackdown 0x82AB9440"},
+  {"kind": "strstr", "sha256": "09e737031c757825da035e8b2f5f875ebd2e782be22d414f34feba635d7a915d", "length": 56, "from": "crackdown 0x82AB93C0"},
+  {"kind": "strstr", "sha256": "b7c3997b0d140cb6c3e388a51a6bdd023e1848e9a9ae846332d12cd854a1ad26", "length": 31, "from": "simpsons 0x82A3EFB0"},
+  {"kind": "strstr", "sha256": "13fa653a136d91637225aa7e5fe81fd9d0b09251bc8395adbb0315e43bf6fde1", "length": 166, "from": "tdu 0x82644078"}
  ],
  "character_class": [
   {"sha256": "f58f22a13bdc07dff14b0967f1fea2efe6178257cc92d862c4f955e6c903ef2a", "length": 7, "from": "crackdown 0x82ABF4B8"}

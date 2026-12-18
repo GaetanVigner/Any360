@@ -42,9 +42,12 @@ LIS = re.compile(r'^lis (r\d+),(-?\d+)$')
 ADDI = re.compile(r'^addi (r\d+),(r\d+),(-?\d+)$')
 # What the natives of each kind are bound with (any360/host/xdk_natives.h).
 HANDLERS = {'floor': 'CrtFloorNative', 'ceil': 'CrtCeilNative', 'uint64_to_double': 'CrtUint64ToDoubleNative',
-            'memcpy_s': 'CrtMemcpySNative', 'memmove_s': 'CrtMemmoveSNative', '_wcsicmp': 'CrtWcsicmpNative'}
+            'memcpy_s': 'CrtMemcpySNative', 'memmove_s': 'CrtMemmoveSNative', '_wcsicmp': 'CrtWcsicmpNative',
+            'memcpy': 'CrtMemcpy', 'copy_forward': 'CrtCopyForward', 'memset': 'CrtMemset', 'memmove': 'CrtMemmove',
+            '_stricmp': 'CrtStricmp', 'strncmp': 'CrtStrncmp', 'strstr': 'CrtStrstr'}
 # The words a function's text must have to be read further: every kind's instructions have one.
-KEYS = ('fctidz', 'cntlzd', 'lhzx r11,', '172(r10)', 'li r10,22', 'li r11,22', 'lhz r11,0(r3)', 'b 0x', 'mr ')
+KEYS = ('fctidz', 'cntlzd', 'lhzx r11,', '172(r10)', 'li r10,22', 'li r11,22', 'lhz r11,0(r3)', 'b 0x', 'mr ',
+        'ori r6,r6,32')
 MASK_RLWINM = re.compile(r'^rlwinm r3,r11,0,(\d+),(\d+)$')
 MASK_ANDI = re.compile(r'^andi\. r3,r11,(\d+)$')
 
