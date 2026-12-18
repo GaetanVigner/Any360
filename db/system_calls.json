@@ -35,6 +35,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -45,6 +46,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -65,6 +67,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -74,6 +77,7 @@
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -95,6 +99,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -105,6 +110,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -126,6 +132,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -136,6 +143,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -156,6 +164,7 @@
 "titles":[
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -184,6 +193,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -193,6 +203,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -214,6 +225,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -224,6 +236,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -244,6 +257,7 @@
 "titles":[
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "svr2009"
@@ -269,6 +283,7 @@
 "titles":[
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -319,6 +334,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -329,6 +345,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -350,6 +367,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -360,6 +378,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -389,6 +408,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -417,6 +437,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -437,6 +458,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -447,6 +469,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -466,11 +489,13 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond"
 ],
 "sites":{
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -507,6 +532,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -517,6 +543,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -535,6 +562,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[
+"forza2",
 "mirrorsedge",
 "simpsons"
 ],
@@ -566,6 +594,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -584,11 +613,13 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond"
 ],
 "sites":{
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -609,6 +640,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -619,6 +651,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -637,6 +670,7 @@
 "reference":"stub",
 "any360":"native",
 "titles":[
+"forza2",
 "simpsons"
 ],
 "sites":{
@@ -666,6 +700,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -684,10 +719,12 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "splitsecond"
 ],
 "sites":{
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "simpsons":1,
@@ -707,6 +744,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -717,6 +755,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -738,6 +777,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -747,6 +787,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -898,6 +939,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "simpsons",
 "sonic06",
 "splitsecond",
@@ -907,6 +949,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "simpsons":1,
@@ -957,6 +1000,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -967,6 +1011,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -986,6 +1031,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -993,6 +1039,7 @@
 "tdu"
 ],
 "sites":{
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1013,6 +1060,7 @@
 "titles":[
 "codbo",
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "svr2009",
@@ -1021,6 +1069,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -1039,6 +1088,7 @@
 "titles":[
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -1065,6 +1115,7 @@
 "titles":[
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -1072,6 +1123,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1091,12 +1143,14 @@
 "titles":[
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond"
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1117,6 +1171,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -1126,6 +1181,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1147,6 +1203,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "svr2009",
@@ -1191,6 +1248,7 @@
 "titles":[
 "codbo",
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "tdu"
@@ -1198,6 +1256,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1
@@ -1231,6 +1290,7 @@
 "titles":[
 "codbo",
 "crackdown",
+"forza2",
 "simpsons",
 "svr2009",
 "tdu"
@@ -1255,12 +1315,14 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009",
 "tdu"
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "simpsons":1,
@@ -1283,6 +1345,7 @@
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "simpsons":1
 },
@@ -1300,6 +1363,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "svr2009",
@@ -1308,6 +1372,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1328,6 +1393,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "svr2009",
@@ -1336,6 +1402,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1404,6 +1471,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -1412,6 +1480,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1433,6 +1502,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -1484,6 +1554,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -1492,6 +1563,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1513,6 +1585,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -1523,6 +1596,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -1561,6 +1635,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -2981,6 +3056,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "svr2009",
@@ -2989,6 +3065,7 @@
 "sites":{
 "codbo":3,
 "crackdown":2,
+"fable2":1,
 "farcry3":4,
 "forza2":1,
 "mirrorsedge":3,
@@ -3153,6 +3230,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -3163,6 +3241,7 @@
 "sites":{
 "codbo":2,
 "crackdown":1,
+"fable2":2,
 "farcry3":1,
 "forza2":3,
 "mirrorsedge":2,
@@ -3184,6 +3263,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -3194,6 +3274,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":2,
 "forza2":1,
 "mirrorsedge":1,
@@ -3215,6 +3296,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -3225,6 +3307,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -3468,6 +3551,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -3477,6 +3561,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -3509,6 +3594,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "sonic06",
 "svr2009",
 "tdu"
@@ -3532,6 +3618,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "mirrorsedge",
 "sonic06",
 "svr2009",
@@ -3556,6 +3643,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "sonic06",
 "svr2009",
@@ -3582,6 +3670,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -3592,6 +3681,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -3675,6 +3765,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "splitsecond",
 "svr2009",
@@ -3683,6 +3774,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -3715,6 +3807,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "svr2009",
 "tdu"
@@ -3753,6 +3846,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "svr2009",
 "tdu"
@@ -4439,6 +4533,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -4448,6 +4543,7 @@
 "sites":{
 "codbo":14,
 "crackdown":12,
+"fable2":8,
 "farcry3":10,
 "forza2":8,
 "mirrorsedge":7,
@@ -4481,6 +4577,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -4490,6 +4587,7 @@
 "sites":{
 "codbo":17,
 "crackdown":16,
+"fable2":9,
 "farcry3":9,
 "forza2":10,
 "mirrorsedge":8,
@@ -4595,6 +4693,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -4605,6 +4704,7 @@
 "sites":{
 "codbo":13,
 "crackdown":13,
+"fable2":7,
 "farcry3":10,
 "forza2":10,
 "mirrorsedge":7,
@@ -4627,6 +4727,7 @@
 "tdu"
 ],
 "sites":{
+"fable2":1,
 "splitsecond":1
 },
 "gfx_audio":false
@@ -4659,6 +4760,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -4669,6 +4771,7 @@
 "sites":{
 "codbo":21,
 "crackdown":21,
+"fable2":20,
 "farcry3":17,
 "forza2":20,
 "mirrorsedge":22,
@@ -4690,6 +4793,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -4699,6 +4803,7 @@
 "sites":{
 "codbo":3,
 "crackdown":3,
+"fable2":3,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":3,
@@ -4745,6 +4850,7 @@
 "tdu"
 ],
 "sites":{
+"fable2":1,
 "splitsecond":1
 },
 "gfx_audio":false
@@ -4761,6 +4867,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -4771,6 +4878,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -4956,6 +5064,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -4965,6 +5074,7 @@
 "sites":{
 "codbo":4,
 "crackdown":3,
+"fable2":6,
 "farcry3":5,
 "forza2":1,
 "mirrorsedge":3,
@@ -5022,6 +5132,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -5031,6 +5142,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -5064,6 +5176,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -5074,6 +5187,7 @@
 "sites":{
 "codbo":4,
 "crackdown":5,
+"fable2":4,
 "farcry3":4,
 "forza2":4,
 "mirrorsedge":5,
@@ -5107,6 +5221,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -5115,6 +5230,7 @@
 "sites":{
 "codbo":3,
 "crackdown":3,
+"fable2":3,
 "farcry3":3,
 "forza2":3,
 "mirrorsedge":3,
@@ -5136,6 +5252,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -5144,6 +5261,7 @@
 "sites":{
 "codbo":2,
 "crackdown":1,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -5207,6 +5325,7 @@
 "sites":{
 "codbo":2,
 "crackdown":1,
+"fable2":1,
 "farcry3":2,
 "simpsons":1
 },
@@ -5230,6 +5349,7 @@
 "sites":{
 "codbo":2,
 "crackdown":1,
+"fable2":1,
 "farcry3":2,
 "simpsons":1
 },
@@ -5247,6 +5367,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -5257,6 +5378,7 @@
 "sites":{
 "codbo":3,
 "crackdown":4,
+"fable2":4,
 "farcry3":4,
 "forza2":3,
 "mirrorsedge":3,
@@ -5285,6 +5407,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "simpsons":1
@@ -5455,6 +5578,7 @@
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -5931,6 +6055,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "svr2009",
@@ -5939,6 +6064,7 @@
 "sites":{
 "codbo":3,
 "crackdown":2,
+"fable2":1,
 "farcry3":3,
 "forza2":1,
 "mirrorsedge":1,
@@ -5959,6 +6085,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -5968,6 +6095,7 @@
 "sites":{
 "codbo":3,
 "crackdown":2,
+"fable2":2,
 "farcry3":3,
 "forza2":1,
 "mirrorsedge":1,
@@ -5989,6 +6117,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -5999,6 +6128,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -6116,6 +6246,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6126,6 +6257,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -6147,6 +6279,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6157,6 +6290,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -6177,6 +6311,7 @@
 "titles":[
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6205,6 +6340,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6215,6 +6351,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -6251,6 +6388,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6331,6 +6469,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6339,6 +6478,7 @@
 "tdu"
 ],
 "sites":{
+"fable2":1,
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -6389,6 +6529,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6398,6 +6539,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -6434,6 +6576,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "mirrorsedge",
 "simpsons"
 ],
@@ -6754,6 +6897,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6764,6 +6908,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":2,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -6797,6 +6942,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6807,6 +6953,7 @@
 "sites":{
 "codbo":8,
 "crackdown":6,
+"fable2":6,
 "farcry3":7,
 "forza2":5,
 "mirrorsedge":6,
@@ -6912,6 +7059,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6922,6 +7070,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -6943,6 +7092,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -6953,6 +7103,7 @@
 "sites":{
 "codbo":5,
 "crackdown":16,
+"fable2":14,
 "farcry3":6,
 "forza2":4,
 "mirrorsedge":21,
@@ -7549,6 +7700,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -7559,6 +7711,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -7608,6 +7761,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond"
@@ -7652,6 +7806,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -7659,6 +7814,7 @@
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -7725,6 +7881,7 @@
 "splitsecond"
 ],
 "sites":{
+"fable2":1,
 "mirrorsedge":1,
 "simpsons":1,
 "splitsecond":1
@@ -7774,6 +7931,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":2,
 "mirrorsedge":1,
 "simpsons":1,
@@ -7822,12 +7980,14 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "sonic06",
 "svr2009",
 "tdu"
 ],
 "sites":{
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "simpsons":1,
@@ -7847,6 +8007,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -7857,6 +8018,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -8012,6 +8174,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -8021,6 +8184,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -8077,6 +8241,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -8085,6 +8250,7 @@
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -8129,6 +8295,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -8139,6 +8306,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -8376,6 +8544,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -8477,6 +8646,7 @@
 ],
 "sites":{
 "crackdown":2,
+"fable2":2,
 "farcry3":1,
 "simpsons":3
 },
@@ -8504,6 +8674,7 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -8751,6 +8922,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "simpsons":1
 },
@@ -8780,6 +8952,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -8788,6 +8961,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -8809,6 +8983,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -8817,6 +8992,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -8838,6 +9014,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -8846,6 +9023,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -8867,6 +9045,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -8875,6 +9054,7 @@
 "sites":{
 "codbo":3,
 "crackdown":3,
+"fable2":3,
 "farcry3":3,
 "forza2":3,
 "mirrorsedge":3,
@@ -8968,6 +9148,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -8977,6 +9158,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -8998,6 +9180,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -9007,6 +9190,7 @@
 "sites":{
 "codbo":10,
 "crackdown":11,
+"fable2":12,
 "farcry3":7,
 "forza2":11,
 "mirrorsedge":12,
@@ -11176,6 +11360,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -11186,6 +11371,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -11207,6 +11393,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -11217,6 +11404,7 @@
 "sites":{
 "codbo":2,
 "crackdown":14,
+"fable2":2,
 "farcry3":3,
 "forza2":6,
 "mirrorsedge":2,
@@ -11238,6 +11426,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -11248,6 +11437,7 @@
 "sites":{
 "codbo":3,
 "crackdown":2,
+"fable2":2,
 "farcry3":3,
 "forza2":1,
 "mirrorsedge":1,
@@ -11305,6 +11495,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -11315,6 +11506,7 @@
 "sites":{
 "codbo":1,
 "crackdown":6,
+"fable2":3,
 "farcry3":3,
 "forza2":2,
 "mirrorsedge":4,
@@ -26128,6 +26320,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26138,6 +26331,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":2,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":2,
@@ -26171,6 +26365,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26181,6 +26376,7 @@
 "sites":{
 "codbo":5,
 "crackdown":2,
+"fable2":5,
 "farcry3":5,
 "forza2":2,
 "mirrorsedge":5,
@@ -26261,6 +26457,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "tdu"
@@ -26310,6 +26507,7 @@
 ],
 "sites":{
 "codbo":2,
+"fable2":3,
 "farcry3":2,
 "mirrorsedge":2,
 "svr2009":2
@@ -26340,6 +26538,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26350,6 +26549,7 @@
 "sites":{
 "codbo":2,
 "crackdown":3,
+"fable2":3,
 "farcry3":2,
 "forza2":3,
 "mirrorsedge":3,
@@ -26382,6 +26582,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26391,6 +26592,7 @@
 ],
 "sites":{
 "codbo":5,
+"fable2":4,
 "farcry3":5,
 "forza2":2,
 "mirrorsedge":5,
@@ -26412,6 +26614,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26422,6 +26625,7 @@
 "sites":{
 "codbo":15,
 "crackdown":16,
+"fable2":16,
 "farcry3":16,
 "forza2":13,
 "mirrorsedge":12,
@@ -26491,6 +26695,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26501,6 +26706,7 @@
 "sites":{
 "codbo":12,
 "crackdown":8,
+"fable2":10,
 "farcry3":12,
 "forza2":8,
 "mirrorsedge":11,
@@ -26558,6 +26764,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26568,6 +26775,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -26676,6 +26884,7 @@
 "any360":"native",
 "titles":[
 "codbo",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26775,6 +26984,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -26785,6 +26995,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -26827,6 +27038,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "mirrorsedge"
 ],
 "sites":{
@@ -26844,6 +27056,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "mirrorsedge"
 ],
 "sites":{
@@ -26954,6 +27167,7 @@
 ],
 "sites":{
 "codbo":2,
+"fable2":2,
 "farcry3":2,
 "mirrorsedge":2,
 "svr2009":2
@@ -26978,6 +27192,7 @@
 ],
 "sites":{
 "codbo":11,
+"fable2":11,
 "farcry3":11,
 "mirrorsedge":11,
 "svr2009":11
@@ -27014,6 +27229,7 @@
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "svr2009":1
@@ -27050,6 +27266,7 @@
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "svr2009":1
@@ -27103,6 +27320,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "svr2009",
 "tdu"
@@ -27240,6 +27458,7 @@
 ],
 "sites":{
 "codbo":2,
+"fable2":2,
 "farcry3":2,
 "mirrorsedge":2,
 "svr2009":2
@@ -27276,6 +27495,7 @@
 ],
 "sites":{
 "codbo":3,
+"fable2":3,
 "farcry3":3,
 "mirrorsedge":3,
 "svr2009":3
@@ -27356,6 +27576,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -27366,6 +27587,7 @@
 "sites":{
 "codbo":1,
 "crackdown":87,
+"fable2":89,
 "farcry3":1,
 "forza2":87,
 "mirrorsedge":91,
@@ -27435,6 +27657,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -27445,6 +27668,7 @@
 "sites":{
 "codbo":7,
 "crackdown":6,
+"fable2":10,
 "farcry3":10,
 "forza2":8,
 "mirrorsedge":7,
@@ -27466,6 +27690,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -27476,6 +27701,7 @@
 "sites":{
 "codbo":4,
 "crackdown":4,
+"fable2":5,
 "farcry3":4,
 "forza2":4,
 "mirrorsedge":4,
@@ -27569,6 +27795,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -27579,6 +27806,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -27631,6 +27859,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -27662,6 +27891,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -27672,6 +27902,7 @@
 "sites":{
 "codbo":8,
 "crackdown":3,
+"fable2":3,
 "farcry3":8,
 "forza2":2,
 "mirrorsedge":6,
@@ -27765,6 +27996,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -27775,6 +28007,7 @@
 "sites":{
 "codbo":50,
 "crackdown":8,
+"fable2":45,
 "farcry3":56,
 "forza2":7,
 "mirrorsedge":43,
@@ -27844,6 +28077,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -27854,6 +28088,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -27875,6 +28110,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -27885,6 +28121,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -28001,6 +28238,7 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28009,6 +28247,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -28135,6 +28374,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28145,6 +28385,7 @@
 "sites":{
 "codbo":8,
 "crackdown":3,
+"fable2":3,
 "farcry3":8,
 "forza2":2,
 "mirrorsedge":6,
@@ -28205,6 +28446,7 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "simpsons",
 "sonic06",
 "splitsecond",
@@ -28243,6 +28485,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28253,6 +28496,7 @@
 "sites":{
 "codbo":4,
 "crackdown":4,
+"fable2":4,
 "farcry3":3,
 "forza2":4,
 "mirrorsedge":4,
@@ -28274,6 +28518,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28284,6 +28529,7 @@
 "sites":{
 "codbo":7,
 "crackdown":4,
+"fable2":7,
 "farcry3":8,
 "forza2":5,
 "mirrorsedge":7,
@@ -28303,6 +28549,7 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28311,6 +28558,7 @@
 ],
 "sites":{
 "crackdown":86,
+"fable2":89,
 "forza2":86,
 "mirrorsedge":90,
 "simpsons":117,
@@ -28352,6 +28600,7 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28360,6 +28609,7 @@
 ],
 "sites":{
 "crackdown":2,
+"fable2":2,
 "forza2":2,
 "mirrorsedge":2,
 "simpsons":2,
@@ -28379,6 +28629,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28389,6 +28640,7 @@
 "sites":{
 "codbo":1,
 "crackdown":109,
+"fable2":112,
 "farcry3":1,
 "forza2":109,
 "mirrorsedge":113,
@@ -28470,6 +28722,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28480,6 +28733,7 @@
 "sites":{
 "codbo":4,
 "crackdown":5,
+"fable2":2,
 "farcry3":5,
 "forza2":4,
 "mirrorsedge":4,
@@ -28527,6 +28781,7 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28535,6 +28790,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -28606,6 +28862,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28616,6 +28873,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -28649,6 +28907,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28659,6 +28918,7 @@
 "sites":{
 "codbo":3,
 "crackdown":3,
+"fable2":4,
 "farcry3":3,
 "forza2":3,
 "mirrorsedge":4,
@@ -28694,7 +28954,8 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
-"farcry3"
+"farcry3",
+"forza2"
 ],
 "sites":{
 "farcry3":2,
@@ -28732,6 +28993,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28742,6 +29004,7 @@
 "sites":{
 "codbo":15,
 "crackdown":14,
+"fable2":9,
 "farcry3":20,
 "forza2":12,
 "mirrorsedge":13,
@@ -28956,6 +29219,7 @@
 "tdu"
 ],
 "sites":{
+"fable2":1,
 "simpsons":2
 },
 "gfx_audio":false
@@ -28972,6 +29236,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -28982,6 +29247,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":1,
 "farcry3":2,
 "forza2":1,
 "mirrorsedge":1,
@@ -29003,6 +29269,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29013,6 +29280,7 @@
 "sites":{
 "codbo":9,
 "crackdown":10,
+"fable2":8,
 "farcry3":9,
 "forza2":9,
 "mirrorsedge":11,
@@ -29034,6 +29302,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29044,6 +29313,7 @@
 "sites":{
 "codbo":13,
 "crackdown":8,
+"fable2":12,
 "farcry3":13,
 "forza2":8,
 "mirrorsedge":12,
@@ -29075,6 +29345,7 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29083,6 +29354,7 @@
 ],
 "sites":{
 "crackdown":108,
+"fable2":112,
 "forza2":108,
 "mirrorsedge":112,
 "simpsons":144,
@@ -29102,6 +29374,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29112,6 +29385,7 @@
 "sites":{
 "codbo":14,
 "crackdown":10,
+"fable2":13,
 "farcry3":14,
 "forza2":10,
 "mirrorsedge":13,
@@ -29197,6 +29471,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29207,6 +29482,7 @@
 "sites":{
 "codbo":4,
 "crackdown":3,
+"fable2":3,
 "farcry3":5,
 "forza2":3,
 "mirrorsedge":4,
@@ -29225,7 +29501,8 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
-"farcry3"
+"farcry3",
+"forza2"
 ],
 "sites":{
 "farcry3":1,
@@ -29242,7 +29519,8 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
-"farcry3"
+"farcry3",
+"forza2"
 ],
 "sites":{
 "farcry3":1,
@@ -29262,6 +29540,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29272,6 +29551,7 @@
 "sites":{
 "codbo":5,
 "crackdown":5,
+"fable2":5,
 "farcry3":5,
 "forza2":5,
 "mirrorsedge":5,
@@ -29293,6 +29573,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29303,6 +29584,7 @@
 "sites":{
 "codbo":16,
 "crackdown":6,
+"fable2":6,
 "farcry3":11,
 "forza2":6,
 "mirrorsedge":6,
@@ -29393,6 +29675,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29403,6 +29686,7 @@
 "sites":{
 "codbo":2,
 "crackdown":1,
+"fable2":3,
 "farcry3":4,
 "forza2":1,
 "mirrorsedge":2,
@@ -29422,6 +29706,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "sonic06",
 "splitsecond",
@@ -29429,6 +29714,7 @@
 "tdu"
 ],
 "sites":{
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "simpsons":1,
@@ -29457,6 +29743,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "mirrorsedge":1,
 "simpsons":1,
 "splitsecond":2
@@ -29474,6 +29761,7 @@
 "titles":[
 "codbo",
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -29482,6 +29770,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -29549,6 +29838,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29559,6 +29849,7 @@
 "sites":{
 "codbo":13,
 "crackdown":13,
+"fable2":12,
 "farcry3":13,
 "forza2":13,
 "mirrorsedge":13,
@@ -29580,6 +29871,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -29588,6 +29880,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -29609,6 +29902,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29619,6 +29913,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -29640,6 +29935,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29650,6 +29946,7 @@
 "sites":{
 "codbo":27,
 "crackdown":16,
+"fable2":14,
 "farcry3":32,
 "forza2":19,
 "mirrorsedge":21,
@@ -29683,6 +29980,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29693,6 +29991,7 @@
 "sites":{
 "codbo":4,
 "crackdown":2,
+"fable2":4,
 "farcry3":4,
 "forza2":2,
 "mirrorsedge":3,
@@ -29714,6 +30013,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29724,6 +30024,7 @@
 "sites":{
 "codbo":6,
 "crackdown":5,
+"fable2":1,
 "farcry3":8,
 "forza2":6,
 "mirrorsedge":6,
@@ -29757,6 +30058,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -29766,6 +30068,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -29787,6 +30090,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "simpsons",
 "sonic06",
 "splitsecond",
@@ -29796,6 +30100,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "simpsons":1,
@@ -29828,6 +30133,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -29836,6 +30142,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -29869,6 +30176,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "svr2009",
 "tdu"
@@ -29895,6 +30203,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29905,6 +30214,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -29926,6 +30236,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29936,6 +30247,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":1,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -29957,6 +30269,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -29967,6 +30280,7 @@
 "sites":{
 "codbo":10,
 "crackdown":8,
+"fable2":10,
 "farcry3":10,
 "forza2":8,
 "mirrorsedge":10,
@@ -30012,6 +30326,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30022,6 +30337,7 @@
 "sites":{
 "codbo":9,
 "crackdown":8,
+"fable2":5,
 "farcry3":11,
 "forza2":9,
 "mirrorsedge":8,
@@ -30056,6 +30372,7 @@
 "simpsons"
 ],
 "sites":{
+"fable2":1,
 "farcry3":1,
 "simpsons":2
 },
@@ -30096,6 +30413,7 @@
 "simpsons"
 ],
 "sites":{
+"fable2":1,
 "simpsons":1
 },
 "gfx_audio":false
@@ -30112,6 +30430,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30161,6 +30480,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30171,6 +30491,7 @@
 "sites":{
 "codbo":1,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":1,
 "mirrorsedge":1,
@@ -30192,6 +30513,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30202,6 +30524,7 @@
 "sites":{
 "codbo":4,
 "crackdown":7,
+"fable2":2,
 "farcry3":4,
 "forza2":5,
 "mirrorsedge":2,
@@ -30283,6 +30606,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30293,6 +30617,7 @@
 "sites":{
 "codbo":2,
 "crackdown":3,
+"fable2":3,
 "farcry3":3,
 "forza2":2,
 "mirrorsedge":2,
@@ -30314,6 +30639,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30324,6 +30650,7 @@
 "sites":{
 "codbo":6,
 "crackdown":3,
+"fable2":4,
 "farcry3":8,
 "forza2":3,
 "mirrorsedge":4,
@@ -30345,6 +30672,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30355,6 +30683,7 @@
 "sites":{
 "codbo":3,
 "crackdown":4,
+"fable2":1,
 "farcry3":3,
 "forza2":6,
 "mirrorsedge":3,
@@ -30395,6 +30724,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -30404,6 +30734,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -30425,6 +30756,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "simpsons",
 "sonic06",
 "splitsecond",
@@ -30434,6 +30766,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "simpsons":1,
@@ -30466,6 +30799,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30476,6 +30810,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -30497,6 +30832,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30507,6 +30843,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -30528,6 +30865,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30538,6 +30876,7 @@
 "sites":{
 "codbo":14,
 "crackdown":7,
+"fable2":5,
 "farcry3":14,
 "forza2":9,
 "mirrorsedge":10,
@@ -30583,6 +30922,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -30591,6 +30931,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -30609,6 +30950,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "simpsons"
 ],
 "sites":{
@@ -30629,6 +30971,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30638,6 +30981,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -30658,6 +31002,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30668,6 +31013,7 @@
 "sites":{
 "codbo":10,
 "crackdown":3,
+"fable2":5,
 "farcry3":11,
 "forza2":3,
 "mirrorsedge":5,
@@ -30689,6 +31035,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30699,6 +31046,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -30720,6 +31068,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30730,6 +31079,7 @@
 "sites":{
 "codbo":13,
 "crackdown":7,
+"fable2":3,
 "farcry3":13,
 "forza2":8,
 "mirrorsedge":10,
@@ -30767,12 +31117,14 @@
 "titles":[
 "codbo",
 "farcry3",
+"forza2",
 "simpsons",
 "splitsecond",
 "tdu"
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "simpsons":1,
@@ -30804,6 +31156,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30814,6 +31167,7 @@
 "sites":{
 "codbo":2,
 "crackdown":3,
+"fable2":1,
 "farcry3":2,
 "forza2":3,
 "mirrorsedge":2,
@@ -30835,6 +31189,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30845,6 +31200,7 @@
 "sites":{
 "codbo":4,
 "crackdown":2,
+"fable2":4,
 "farcry3":4,
 "forza2":2,
 "mirrorsedge":4,
@@ -30866,6 +31222,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -30876,6 +31233,7 @@
 "sites":{
 "codbo":19,
 "crackdown":18,
+"fable2":22,
 "farcry3":19,
 "forza2":17,
 "mirrorsedge":19,
@@ -30939,6 +31297,7 @@
 ],
 "sites":{
 "codbo":2,
+"fable2":2,
 "farcry3":2,
 "mirrorsedge":2,
 "svr2009":2
@@ -31041,6 +31400,7 @@
 ],
 "sites":{
 "codbo":1,
+"fable2":1,
 "farcry3":1,
 "mirrorsedge":1,
 "splitsecond":1,
@@ -31060,6 +31420,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31070,6 +31431,7 @@
 "sites":{
 "codbo":4,
 "crackdown":5,
+"fable2":6,
 "farcry3":6,
 "forza2":5,
 "mirrorsedge":4,
@@ -31189,6 +31551,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31198,6 +31561,7 @@
 "sites":{
 "codbo":1,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":1,
@@ -31234,6 +31598,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31244,6 +31609,7 @@
 "sites":{
 "codbo":7,
 "crackdown":7,
+"fable2":7,
 "farcry3":7,
 "forza2":7,
 "mirrorsedge":7,
@@ -31283,6 +31649,7 @@
 ],
 "sites":{
 "codbo":11,
+"fable2":2,
 "farcry3":11,
 "mirrorsedge":2,
 "svr2009":11
@@ -31385,6 +31752,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31395,6 +31763,7 @@
 "sites":{
 "codbo":143,
 "crackdown":172,
+"fable2":265,
 "farcry3":833,
 "forza2":1090,
 "mirrorsedge":183,
@@ -31416,6 +31785,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31426,6 +31796,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -31447,6 +31818,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "sonic06",
 "tdu"
@@ -31454,6 +31826,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1
@@ -31508,6 +31881,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31518,6 +31892,7 @@
 "sites":{
 "codbo":5,
 "crackdown":2,
+"fable2":2,
 "farcry3":5,
 "forza2":2,
 "mirrorsedge":2,
@@ -31539,6 +31914,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31549,6 +31925,7 @@
 "sites":{
 "codbo":33,
 "crackdown":20,
+"fable2":16,
 "farcry3":38,
 "forza2":21,
 "mirrorsedge":24,
@@ -31570,6 +31947,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "sonic06",
 "tdu"
@@ -31577,6 +31955,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1
@@ -31595,6 +31974,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31605,6 +31985,7 @@
 "sites":{
 "codbo":14,
 "crackdown":51,
+"fable2":66,
 "farcry3":58,
 "forza2":34,
 "mirrorsedge":27,
@@ -31626,6 +32007,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "simpsons",
 "sonic06",
 "splitsecond",
@@ -31635,6 +32017,7 @@
 "sites":{
 "codbo":2,
 "crackdown":11,
+"fable2":17,
 "farcry3":68,
 "forza2":53,
 "simpsons":1,
@@ -31655,6 +32038,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31665,6 +32049,7 @@
 "sites":{
 "codbo":163,
 "crackdown":227,
+"fable2":697,
 "farcry3":1059,
 "forza2":1299,
 "mirrorsedge":200,
@@ -31710,6 +32095,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31720,6 +32106,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -31753,6 +32140,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31763,6 +32151,7 @@
 "sites":{
 "codbo":11,
 "crackdown":6,
+"fable2":6,
 "farcry3":10,
 "forza2":6,
 "mirrorsedge":7,
@@ -31784,6 +32173,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31794,6 +32184,7 @@
 "sites":{
 "codbo":3,
 "crackdown":3,
+"fable2":3,
 "farcry3":3,
 "forza2":3,
 "mirrorsedge":3,
@@ -31856,6 +32247,7 @@
 ],
 "sites":{
 "codbo":10,
+"fable2":3,
 "farcry3":11,
 "mirrorsedge":6,
 "svr2009":7
@@ -31874,6 +32266,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -31883,6 +32276,7 @@
 "sites":{
 "codbo":7,
 "crackdown":8,
+"fable2":7,
 "farcry3":7,
 "forza2":8,
 "mirrorsedge":7,
@@ -31954,6 +32348,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31964,6 +32359,7 @@
 "sites":{
 "codbo":6,
 "crackdown":5,
+"fable2":6,
 "farcry3":6,
 "forza2":5,
 "mirrorsedge":6,
@@ -31985,6 +32381,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -31995,6 +32392,7 @@
 "sites":{
 "codbo":5,
 "crackdown":4,
+"fable2":6,
 "farcry3":6,
 "forza2":5,
 "mirrorsedge":5,
@@ -32016,6 +32414,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -32026,6 +32425,7 @@
 "sites":{
 "codbo":3,
 "crackdown":4,
+"fable2":4,
 "farcry3":185,
 "forza2":5,
 "mirrorsedge":58,
@@ -32047,6 +32447,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "sonic06",
 "tdu"
@@ -32054,6 +32455,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1
@@ -32072,6 +32474,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -32082,6 +32485,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -32139,6 +32543,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -32149,6 +32554,7 @@
 "sites":{
 "codbo":3,
 "crackdown":3,
+"fable2":3,
 "farcry3":3,
 "forza2":3,
 "mirrorsedge":3,
@@ -32188,6 +32594,7 @@
 ],
 "sites":{
 "codbo":2,
+"fable2":2,
 "farcry3":2,
 "mirrorsedge":2,
 "svr2009":2
@@ -32242,6 +32649,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "splitsecond",
@@ -32251,6 +32659,7 @@
 "sites":{
 "codbo":1,
 "crackdown":3,
+"fable2":3,
 "farcry3":1,
 "forza2":2,
 "mirrorsedge":2,
@@ -32270,6 +32679,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "tdu"
 ],
 "sites":{
@@ -32319,11 +32729,13 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "splitsecond",
 "tdu"
 ],
 "sites":{
 "crackdown":2,
+"fable2":2,
 "forza2":1,
 "splitsecond":1
 },
@@ -32341,6 +32753,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -32351,6 +32764,7 @@
 "sites":{
 "codbo":1,
 "crackdown":4,
+"fable2":3,
 "farcry3":4,
 "forza2":7,
 "mirrorsedge":8,
@@ -32372,6 +32786,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -32382,6 +32797,7 @@
 "sites":{
 "codbo":1,
 "crackdown":2,
+"fable2":2,
 "farcry3":3,
 "forza2":6,
 "mirrorsedge":4,
@@ -32403,6 +32819,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -32413,6 +32830,7 @@
 "sites":{
 "codbo":2,
 "crackdown":7,
+"fable2":7,
 "farcry3":9,
 "forza2":18,
 "mirrorsedge":10,
@@ -32434,6 +32852,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -32444,6 +32863,7 @@
 "sites":{
 "codbo":5,
 "crackdown":5,
+"fable2":5,
 "farcry3":15,
 "forza2":13,
 "mirrorsedge":12,
@@ -33174,9 +33594,11 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "svr2009"
 ],
 "sites":{
+"fable2":1,
 "forza2":1,
 "svr2009":1
 },
@@ -33191,9 +33613,11 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "svr2009"
 ],
 "sites":{
+"fable2":1,
 "forza2":1,
 "svr2009":1
 },
@@ -33208,9 +33632,11 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "svr2009"
 ],
 "sites":{
+"fable2":1,
 "forza2":1,
 "svr2009":1
 },
@@ -33228,6 +33654,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "sonic06",
 "splitsecond",
@@ -33237,6 +33664,7 @@
 "sites":{
 "codbo":7,
 "crackdown":3,
+"fable2":5,
 "farcry3":7,
 "forza2":2,
 "mirrorsedge":7,
@@ -33269,6 +33697,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33279,6 +33708,7 @@
 "sites":{
 "codbo":7,
 "crackdown":3,
+"fable2":1,
 "farcry3":8,
 "forza2":2,
 "mirrorsedge":5,
@@ -33300,6 +33730,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33310,6 +33741,7 @@
 "sites":{
 "codbo":4,
 "crackdown":2,
+"fable2":4,
 "farcry3":4,
 "forza2":4,
 "mirrorsedge":3,
@@ -33329,6 +33761,7 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33337,6 +33770,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -33356,6 +33790,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33366,6 +33801,7 @@
 "sites":{
 "codbo":10,
 "crackdown":3,
+"fable2":4,
 "farcry3":10,
 "forza2":3,
 "mirrorsedge":2,
@@ -33406,6 +33842,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "simpsons":2,
 "splitsecond":2
@@ -33524,6 +33961,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "simpsons":1,
 "splitsecond":2
@@ -33582,6 +34020,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33736,6 +34175,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33746,6 +34186,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":3,
 "forza2":1,
 "mirrorsedge":1,
@@ -33791,6 +34232,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33801,6 +34243,7 @@
 "sites":{
 "codbo":1,
 "crackdown":3,
+"fable2":2,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":2,
@@ -33834,6 +34277,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33844,6 +34288,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -33889,6 +34334,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33899,6 +34345,7 @@
 "sites":{
 "codbo":1,
 "crackdown":2,
+"fable2":1,
 "farcry3":1,
 "forza2":2,
 "mirrorsedge":1,
@@ -33920,6 +34367,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33930,6 +34378,7 @@
 "sites":{
 "codbo":3,
 "crackdown":3,
+"fable2":3,
 "farcry3":3,
 "forza2":3,
 "mirrorsedge":3,
@@ -33975,6 +34424,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -33985,6 +34435,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34054,6 +34505,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34064,6 +34516,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34085,6 +34538,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34095,6 +34549,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34128,6 +34583,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34138,6 +34594,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34159,6 +34616,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34169,6 +34627,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34190,6 +34649,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34200,6 +34660,7 @@
 "sites":{
 "codbo":2,
 "crackdown":1,
+"fable2":1,
 "farcry3":2,
 "forza2":1,
 "mirrorsedge":2,
@@ -34237,6 +34698,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34247,6 +34709,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34268,6 +34731,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34278,6 +34742,7 @@
 "sites":{
 "codbo":3,
 "crackdown":2,
+"fable2":3,
 "farcry3":4,
 "forza2":2,
 "mirrorsedge":3,
@@ -34395,6 +34860,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34405,6 +34871,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34443,6 +34910,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34453,6 +34921,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -34514,6 +34983,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34524,6 +34994,7 @@
 "sites":{
 "codbo":3,
 "crackdown":3,
+"fable2":3,
 "farcry3":3,
 "forza2":3,
 "mirrorsedge":3,
@@ -34569,6 +35040,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34579,6 +35051,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -34624,6 +35097,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34634,6 +35108,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34883,6 +35358,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34893,6 +35369,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34914,6 +35391,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34924,6 +35402,7 @@
 "sites":{
 "codbo":1,
 "crackdown":2,
+"fable2":2,
 "farcry3":1,
 "forza2":2,
 "mirrorsedge":2,
@@ -34945,6 +35424,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34955,6 +35435,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -34986,6 +35467,7 @@
 "any360":"native",
 "titles":[
 "crackdown",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -34994,6 +35476,7 @@
 ],
 "sites":{
 "crackdown":1,
+"fable2":1,
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1,
@@ -35013,6 +35496,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -35023,6 +35507,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -35577,6 +36062,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -35587,6 +36073,7 @@
 "sites":{
 "codbo":2,
 "crackdown":1,
+"fable2":1,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":1,
@@ -35606,6 +36093,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35629,6 +36117,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -35639,6 +36128,7 @@
 "sites":{
 "codbo":2,
 "crackdown":1,
+"fable2":1,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":1,
@@ -35658,6 +36148,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35679,6 +36170,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35700,6 +36192,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35721,6 +36214,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35742,6 +36236,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35763,6 +36258,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35784,6 +36280,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35805,6 +36302,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35826,6 +36324,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35847,6 +36346,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35868,6 +36368,7 @@
 "any360":"native",
 "titles":[
 "farcry3",
+"forza2",
 "simpsons",
 "svr2009"
 ],
@@ -35956,6 +36457,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "svr2009"
 ],
 "sites":{
@@ -35973,6 +36475,7 @@
 "reference":"implemented",
 "any360":"native",
 "titles":[
+"forza2",
 "svr2009"
 ],
 "sites":{
@@ -36349,6 +36852,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "svr2009",
 "tdu"
@@ -36375,6 +36879,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "svr2009",
 "tdu"
@@ -36413,6 +36918,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "sonic06",
 "svr2009",
@@ -36436,6 +36942,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "sonic06",
 "svr2009",
@@ -36459,6 +36966,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -36469,6 +36977,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,
@@ -36646,6 +37155,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -36656,6 +37166,7 @@
 "sites":{
 "codbo":2,
 "crackdown":2,
+"fable2":2,
 "farcry3":2,
 "forza2":2,
 "mirrorsedge":2,
@@ -36677,6 +37188,7 @@
 "codbo",
 "crackdown",
 "farcry3",
+"forza2",
 "mirrorsedge",
 "simpsons",
 "sonic06",
@@ -36687,6 +37199,7 @@
 "sites":{
 "codbo":1,
 "crackdown":1,
+"fable2":1,
 "farcry3":1,
 "forza2":1,
 "mirrorsedge":1,

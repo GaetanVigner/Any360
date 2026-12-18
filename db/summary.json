@@ -37,6 +37,22 @@
    "mvp_sites": 1504,
    "mvp_sites_native": 1504
   },
+  "fable2": {
+   "imports": 0,
+   "imports_native": 0,
+   "mvp_total": 0,
+   "mvp_native": 0,
+   "mnemonics": 0,
+   "instructions": 0,
+   "sdk": "",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 0,
+   "sites_native": 0,
+   "mvp_sites": 0,
+   "mvp_sites_native": 0
+  },
   "farcry3": {
    "imports": 326,
    "imports_native": 308,
@@ -54,20 +70,20 @@
    "mvp_sites_native": 3097
   },
   "forza2": {
-   "imports": 0,
-   "imports_native": 0,
-   "mvp_total": 0,
-   "mvp_native": 0,
-   "mnemonics": 0,
-   "instructions": 0,
-   "sdk": "",
+   "imports": 265,
+   "imports_native": 265,
+   "mvp_total": 229,
+   "mvp_native": 229,
+   "mnemonics": 326,
+   "instructions": 1951981,
+   "sdk": "0.8.0",
    "unnamed_library_functions": 0,
    "source": "",
    "description": "",
-   "sites": 0,
-   "sites_native": 0,
-   "mvp_sites": 0,
-   "mvp_sites_native": 0
+   "sites": 3549,
+   "sites_native": 3549,
+   "mvp_sites": 3498,
+   "mvp_sites_native": 3498
   },
   "mirrorsedge": {
    "imports": 275,
@@ -179,7 +195,7 @@
  },
  "instructions": {
   "total": 1842,
-  "used": 368,
+  "used": 375,
   "any360": {
    "todo": 1842
   },
@@ -206,6 +222,7 @@
     "XAPI (Win32 layer over the kernel and XAM)": 194,
     "kernel import thunks": 2
    },
+   "fable2": {},
    "farcry3": {},
    "forza2": {},
    "mirrorsedge": {},

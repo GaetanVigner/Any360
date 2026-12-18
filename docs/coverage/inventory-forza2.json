@@ -1,0 +1,90 @@
+{
+ "name": "forza2",
+ "date": "2026-12-18",
+ "functions": 50411,
+ "instructions": 1951981,
+ "native": 0,
+ "verified": 0,
+ "library": 0,
+ "modules": {
+  "code 824xxxxx": {
+   "kind": "game",
+   "functions": 5072,
+   "instructions": 267173,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 823xxxxx": {
+   "kind": "game",
+   "functions": 4103,
+   "instructions": 261489,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 825xxxxx": {
+   "kind": "game",
+   "functions": 4746,
+   "instructions": 259817,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 827xxxxx": {
+   "kind": "game",
+   "functions": 5314,
+   "instructions": 259027,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 822xxxxx": {
+   "kind": "game",
+   "functions": 5695,
+   "instructions": 258769,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 826xxxxx": {
+   "kind": "game",
+   "functions": 4194,
+   "instructions": 257827,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 828xxxxx": {
+   "kind": "game",
+   "functions": 15830,
+   "instructions": 246281,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 829xxxxx": {
+   "kind": "game",
+   "functions": 4671,
+   "instructions": 92869,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 821xxxxx": {
+   "kind": "game",
+   "functions": 786,
+   "instructions": 48729,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  }
+ },
+ "translated": [],
+ "translated_by_file": {},
+ "imports": {
+  "total": 0,
+  "by_state": {},
+  "by_library": {}
+ }
+}
