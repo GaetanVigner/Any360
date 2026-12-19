@@ -16,7 +16,7 @@ the decrypted image (`out/image/burnoutupdate_image.bin`):
 | XUsbcamGetState | none | 0 not connected, 1 not ready, 2 ready: the library maps 2 to success, 1 to ERROR_NOT_READY (21), the rest to ERROR_DEVICE_NOT_CONNECTED (1167) (sub_886CB020) |
 | XUsbcamSetCaptureMode | r3 handle, r4 4, r5 the address of a big-endian media subtype GUID, r6 width, r7 height, r8 the frame interval in 100 ns units (10,000,000 / fps, sub_886CACE0), r9 0, r10 completion routine, 9th argument (r1+0x54) its context | Win32 code, 997 pending (sub_886C5210) |
 | XUsbcamSetConfig | r3 handle, r4 unit, r5 selector, r6 the address of the value, r7 its size (1, 2 or 4), r8 completion routine, r9 its context | Win32 code, 997 pending (sub_886C5038, sub_886CB4F0) |
-| XUsbcamReadFrame | r3 handle, r4 buffer, r5 its size, r6 completion routine, r7 its context | Win32 code, 997 pending (sub_886C5330) |
+| XUsbcamReadFrame | r3 handle, r4 buffer, r5 the caller's bytes a row (2 x width; corrected 2026-12-19, below), r6 completion routine, r7 its context | Win32 code, 997 pending (sub_886C5330) |
 
 - The subtype Burnout passes (0x8893B810) is `{3231564E-0000-0010-8000-00AA00389B71}`, MEDIASUBTYPE_NV12, stored
   big-endian (Data1 the FourCC 'NV12'). Its default mode (0x8893B84C) is 0x0500 x 0x03C0, 1280 x 960; the frame
@@ -104,3 +104,22 @@ volume ranges: no samples pass through it. Any360 has no online play, so a host 
 player hears or sees: the picker would be a choice with nothing behind it, so it is left out until a title uses
 captured audio. Findings (packet layout: +0 status, +4 bytes, +8 buffer, +12 size, +20 format, 16 kHz, 20 ms
 packets; formats 0 raw PCM, 1 4-bit ADPCM, 2 mu-law) are kept for that day in microphone.md.
+
+## Correction (2026-12-19): ReadFrame's third argument is a row pitch
+
+Burnout Paradise's driver photo came out flat magenta. With the camera log, run 031 showed the title asking NV12 at
+160 x 120 and its first ReadFrame passing 320 bytes, refused with 122. The library's own check in sub_886C5330 refuses
+only a non-zero value under twice the mode's width. Its frame queue (sub_886C8F08) gives each read the pair
+{2 x width, a buffer in a block of width x height x 2 bytes a frame}. So r5 is the caller's bytes a row, not the
+buffer's size, and every read had failed. The photo was the queue's 0xCD fill: Y = U = V = 0xCD is about
+RGB(255, 127, 255) in BT.601, and the saved Mugshots held 0xCD only.
+
+Any360 now refuses a non-zero pitch under 2 x width (122), as the library does, and writes the frame packed from the
+buffer's start, `FrameBytes` of the subtype (NV12 1.5 bytes a pixel, YUY2 / UYVY 2), within the width x height x 2
+block. Whether the console lays NV12 rows at that pitch is not known: the title's use of the frame was not read. The
+next photo test settles it: a sheared or striped image means rows at the pitch.
+
+The log now counts reads, on the 1st, 10th, 100th completed read and so on, with the refused count, and prints the
+mean luma of frame 31 beside the first one: a black first frame from a camera warming up is told apart from a dark
+feed. sys_io_tests: the read as the library makes it (pitch 2 x width, the block 0xCD-filled, every byte checked),
+a pitch one under (122), and a YUY2 128 x 96 frame scaled to NV12 64 x 48 checked byte by byte.

@@ -8,7 +8,8 @@
 //   XUsbcamSetCaptureMode(handle, mode, subtype, width, height, interval, r9, completion, context)
 //       subtype: the address of a big-endian media subtype GUID (NV12, YUY2, UYVY); interval in 100 ns units
 //   XUsbcamSetConfig(handle, unit, selector, value, size, completion, context)   a UVC control's current value
-//   XUsbcamReadFrame(handle, buffer, size, completion, context) the next frame, in the subtype set, width x height
+//   XUsbcamReadFrame(handle, buffer, pitch, completion, context) the next frame, in the subtype set, width x height,
+//       packed from the buffer's start; pitch: the caller's bytes a row, at least 2 x width (0 taken as that)
 // Results are Win32 codes. With a completion routine the call answers ERROR_IO_PENDING and the routine runs once,
 // later, as routine(context, result, bytes) on the camera's own guest context; without one the call answers the
 // result itself.
@@ -91,7 +92,7 @@ class UsbCamera : public CameraSink {
                           uint32_t interval, uint32_t completion, uint32_t context);
   uint32_t SetConfig(Guest g, uint32_t handle, uint32_t unit, uint32_t selector, uint32_t value, uint32_t size,
                      uint32_t completion, uint32_t context);
-  uint32_t ReadFrame(Guest g, uint32_t handle, uint32_t buffer, uint32_t size, uint32_t completion, uint32_t context);
+  uint32_t ReadFrame(Guest g, uint32_t handle, uint32_t buffer, uint32_t pitch, uint32_t completion, uint32_t context);
 
   // A call the camera does not implement (GetConfig, Snapshot, SetView, GetView, Reset): STATUS_DEVICE_NOT_CONNECTED,
   // logged the first time a title makes it with a camera chosen.
@@ -125,7 +126,7 @@ class UsbCamera : public CameraSink {
   };
 
   bool Valid(uint32_t handle) const { return created_ && handle == kUsbcamHandle; }
-  uint32_t ReadFrameNow(Guest g, uint32_t handle, uint32_t buffer, uint32_t size, uint32_t completion, uint32_t context);
+  uint32_t ReadFrameNow(Guest g, uint32_t handle, uint32_t buffer, uint32_t pitch, uint32_t completion, uint32_t context);
   uint32_t Finish(uint32_t routine, uint32_t context, uint32_t result, uint32_t bytes);
   void StartWorker(Guest g);
   void StopCapture();
@@ -139,6 +140,8 @@ class UsbCamera : public CameraSink {
   std::function<void(const std::string&)> log_;
   std::vector<std::string> noted_;  // unsupported calls and read failures already logged
   bool first_frame_ = false;
+  uint64_t reads_done_ = 0, reads_failed_ = 0;
+  void Completed(uint64_t count);
   CameraDevice* device_ = nullptr;
   bool created_ = false, capturing_ = false;
   PixelFormat format_ = PixelFormat::kNone;

@@ -980,6 +980,25 @@ void StoreSubtype(Guest g, const char* fourcc) {
   std::memcpy(g.host(kSubtype + 4), kTail, sizeof(kTail));
 }
 
+// A YUY2 128 x 96 source scaled to NV12 64 x 48: every luma the source's, every chroma pair its U and V.
+int ConvertYuy2ToNv12() {
+  int failures = 0;
+  std::vector<uint8_t> src(128 * 96 * 2);
+  for (size_t i = 0; i < src.size(); i += 4) src[i] = 200, src[i + 1] = 60, src[i + 2] = 200, src[i + 3] = 180;
+  std::vector<uint8_t> out(any360::sys::FrameBytes(PixelFormat::kNv12, 64, 48) + 4, 0xEE);
+  any360::sys::ConvertFrame({PixelFormat::kYuy2, 128, 96, 256, src.data(), src.size()}, PixelFormat::kNv12, 64, 48,
+                            out.data());
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t want = i < 64 * 48 ? 200 : i < 64 * 48 * 3 / 2 ? ((i - 64 * 48) % 2 ? 180 : 60) : 0xEE;
+    if (out[i] != want) {
+      std::printf("camera convert: byte %zu is %u, not %u\n", i, out[i], want);
+      ++failures;
+      break;
+    }
+  }
+  return failures;
+}
+
 int Scenario() {
   int failures = 0;
 #define CAMERA_CHECK(cond)                                                    \
@@ -1031,8 +1050,10 @@ int Scenario() {
   CAMERA_CHECK(WaitCompletions(2));
   CAMERA_CHECK(device.width == 64 && device.height == 48 && device.fps == 30 && device.starts == 1);
   const uint32_t nv12 = 64 * 48 * 3 / 2;
-  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, nv12 - 1, kRoutine, 0x5555}) == 122);
-  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, nv12, kRoutine, 0x5555}) == 997);
+  // The pitch argument as the XDK's camera library passes it: 2 x width, the buffer width x height x 2 bytes.
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, 2 * 64 - 1, kRoutine, 0x5555}) == 122);
+  memory.Fill(kFrame, 64 * 48 * 2, 0xCD);
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, 2 * 64, kRoutine, 0x5555}) == 997);
   std::this_thread::sleep_for(std::chrono::milliseconds(20));
   {
     std::lock_guard lock(g_mutex);
@@ -1045,7 +1066,7 @@ int Scenario() {
   CAMERA_CHECK(WaitCompletions(3));
   bool bytes_ok = true;
   for (uint32_t i = 0; i < kFrameArea; ++i) {
-    const uint8_t want = i < 64 * 48 ? 82 : i < nv12 ? ((i - 64 * 48) % 2 ? 240 : 90) : 0xEE;
+    const uint8_t want = i < 64 * 48 ? 82 : i < nv12 ? ((i - 64 * 48) % 2 ? 240 : 90) : i < 64 * 48 * 2 ? 0xCD : 0xEE;
     bytes_ok = bytes_ok && base[kFrame + i] == want;
   }
   CAMERA_CHECK(bytes_ok);
@@ -1053,7 +1074,8 @@ int Scenario() {
   CAMERA_CHECK(logged("(none) 64x48, interval 333333: subtype not supported") == 1);
   CAMERA_CHECK(logged("(NV12) 64x48, interval 333333: capturing") == 1);
   CAMERA_CHECK(logged("control unit 2 selector 5 = 1") == 1);
-  CAMERA_CHECK(logged("a frame read answered 21") == 1 && logged("a frame read answered 122 (buffer 4607 bytes, a frame 4608)") == 1);
+  CAMERA_CHECK(logged("a frame read answered 21") == 1 && logged("a frame read answered 122 (pitch 127 bytes, width 64)") == 1);
+  CAMERA_CHECK(logged("camera: 1 frame reads completed, 2 refused") == 1);
   CAMERA_CHECK(logged("first frame BGRA 128x96, stride 512, mean luma 82 as NV12") == 1);
   CAMERA_CHECK(Call(base, "XUsbcamSnapshot", {handle}) == 0xC000009D && Call(base, "XUsbcamSnapshot", {handle}) == 0xC000009D);
   CAMERA_CHECK(logged("XUsbcamSnapshot is not implemented") == 1);
@@ -1168,6 +1190,7 @@ int main(int argc, char** argv) {
     std::fflush(stdout);  // a case that crashes leaves the ones before it on screen
   }
   failures += camera::Scenario() ? 1 : 0;
+  failures += camera::ConvertYuy2ToNv12() ? 1 : 0;
   std::printf("sys_io_tests: %zu system calls, %d failing\n", sizeof(kCases) / sizeof(kCases[0]), failures);
   return failures ? 1 : 0;
 }
