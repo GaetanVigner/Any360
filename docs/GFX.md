@@ -521,9 +521,9 @@ fraction, as the reference does at scale). Before, rows were twice too far down:
 light halos read the scene's depth at the wrong place and showed as their sharp-edged quads (a lamp over a door).
 Black Ops's spawn reference capture: 1.91% to 1.10% of pixels off.
 
-PA_CL_CLIP_CNTL clip_disable is not honoured yet: the reference clamps depth then (depthClampEnable). Any360 did for a
-day; no Black Ops reference capture changed with it, and an in-game report of dark walls first blamed on it was the
-scaled post-processing below, so it stays out until a capture shows a draw that needs it.
+PA_CL_CLIP_CNTL clip_disable was left out here: no Black Ops reference capture changed with it, and an in-game report
+of dark walls first blamed on it was the scaled post-processing below. It came back on 2026-12-18 (Fable II), see
+"Depth clamped, not clipped, without clipping".
 
 ### Data passes at a resolution scale: 1:1 fetches at the guest pixel's centre, half-pixel fill (2026-11-13)
 
@@ -1282,6 +1282,13 @@ use depthClampEnable: no z clipping, and depth clamped to 0-1, as the reference 
 - Test: `gfx_render_tests` "unclipped rectangle behind the near plane": a rectangle at z 0.75, then one at
   z -3.7e-9, over a colour surface at the depth's base. Before: 0 of 1024 depth words read 0. Now: all 1024 do.
 - `gfx_replay --pick` now prints depth-only draws at base 0 too, with their first vertex (a clear's depth is its z).
+- 2026-12-19: the clamp now applies with or without a depth target (it first needed one). Burnout Paradise clears
+  the leftover half tile row of a 640x360 target (rows 352-359) with a 1x colour-only rectangle at z -3.7e-9: it was
+  clipped away, the rows kept an older clear, and the frame's bottom 16 rows (703-718) showed a band. The reference
+  sets depthClampEnable from clip_disable alone (Vulkan pipeline cache; DepthClipEnable = !clip_disable in D3D12).
+  On a device without depthClamp the draw is still clipped (the reference refuses the pipeline there).
+  Test: `gfx_render_tests` "unclipped colour rectangle behind the near plane": before, 0 of 1024 pixels green;
+  now all 1024, none below.
 - Fable II brazier capture: the 3 haze frames of 7 had streaks before (mean row-to-row change of the bottom rows 1.0
   against 5.7 above them). None now (5.8 against 5.7).
 

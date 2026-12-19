@@ -2539,6 +2539,31 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: unclipped rectangle behind the near plane: %u depth words 0, %u others\n", zero, other);
     CHECK(zero == kSize * 16 && other == 0);
   }
+  // The same without a depth target: a colour-only rectangle at z -3.7e-9 with clip_disable (Direct3D 9 clearing the
+  // leftover half tile row of a target with a 1x colour rectangle) is drawn over its 16 rows, not clipped away.
+  {
+    const uint32_t green = Rgba(0, 255, 0, 255);
+    const float rect[3][4] = {{0, 0, -3.7252903e-9f, 1}, {float(kSize), 0, -3.7252903e-9f, 1}, {0, 16, -3.7252903e-9f, 1}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      for (uint32_t c = 0; c < 4; ++c) SetBig(kVertices + 0xA00 + 16 * i + 4 * c, Bits(rect[i][c]));
+    }
+    Pixels p = scenario("unclipped colour rectangle behind the near plane", nullptr, [&] {
+      s.Reg(0x2204, 1u << 16);  // PA_CL_CLIP_CNTL: clip_disable
+      s.Reg(0x2206, 3u << 8);   // PA_CL_VTE_CNTL: window coordinates as they are
+      s.Put({Type0(0x200E, 2), 0, 8192u << 16 | 8192u});
+      s.Put({Type0(0x2080, 3), 0, 0, 8192u << 16 | 8192u});
+      s.Color(0, 255, 0, 255);
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (kVertices + 0xA00) | 3, 2u | 12u << 2});
+      s.DrawAuto(8, 3);
+    });
+    uint32_t inside = 0, outside = 0;
+    for (uint32_t y = 0; y < kSize; ++y) {
+      for (uint32_t x = 0; x < kSize; ++x) (y < 16 ? inside : outside) += p.At(x, y) == green;
+    }
+    std::printf("gfx_render_tests: unclipped colour rectangle behind the near plane: %u green in its 16 rows, %u below\n",
+                inside, outside);
+    CHECK(inside == kSize * 16 && outside == 0);
+  }
   // Scissor: the window scissor (16, 16)-(48, 48).
   {
     Pixels p = scenario("scissor", nullptr, [&] {

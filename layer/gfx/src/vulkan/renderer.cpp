@@ -3407,9 +3407,9 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   key.depth_control = depth_control;
   key.depth_format = depth_surface ? depth_format_ : VK_FORMAT_UNDEFINED;
   // Without clipping (clip_disable: Direct3D 9's screen-space rectangles, its clears among them) nothing is cut at
-  // the near and far planes either: the depth is clamped, as the reference does (no depth clip). A clear's z a hair
-  // below 0 is drawn at depth 0, not dropped.
-  key.depth_clamp = ((regs[kPaClClipCntl] >> 16) & 1) && depth_surface && device_.depth_clamp() ? 1u : 0u;
+  // the near and far planes either, with or without a depth target: the depth is clamped, as the reference does (no
+  // depth clip). A clear's z a hair below 0 is drawn at depth 0, not dropped.
+  key.depth_clamp = ((regs[kPaClClipCntl] >> 16) & 1) && device_.depth_clamp() ? 1u : 0u;
   key.samples = uint32_t(pass_samples);
   key.view_mask = as_views ? ViewMask() : 0u;
   if (tessellated) {
