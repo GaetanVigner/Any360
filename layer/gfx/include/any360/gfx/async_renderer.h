@@ -46,6 +46,15 @@ class AsyncRenderer : public Renderer {
   void GammaRamp(const uint32_t* table, const uint32_t* pwl) override;
   bool CountsSamples() const override { return target_.CountsSamples(); }  // set when the target starts
   void OcclusionQuery(bool end, uint32_t address) override;
+  // Once what is queued has run (the worker idle), the target's.
+  std::vector<uint8_t> SaveState(std::string& summary) override {
+    Drain();
+    return target_.SaveState(summary);
+  }
+  bool RestoreState(const std::vector<uint8_t>& state, std::string& summary) override {
+    Drain();
+    return target_.RestoreState(state, summary);
+  }
 
  private:
   enum class Op : uint32_t { kWrap, kRegisters, kShaderLoaded, kDraw, kCopy, kSwap, kFlush, kWhenDone, kInvalidate, kGammaRamp, kQuery, kCpuWritesVisible };

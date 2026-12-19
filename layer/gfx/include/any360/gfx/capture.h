@@ -19,6 +19,9 @@
 //   kGammaRamp  256 u32 (the 256-entry table, DC_LUT_30_COLOR values) then 384 u32 (the PWL ramp: 128 entries of
 //               red, green, blue DC_LUT_PWL_DATA values) when the capture starts (optional: the ramp is written long
 //               before, through registers the register file does not keep)
+//   kRendererState  the producing renderer's state when the capture starts (Renderer::SaveState: resolves it kept
+//               on the GPU, which guest memory lacks; optional, opaque here): put back before the first kick, after
+//               the first pages (a replay would otherwise take those pages for CPU writes over it)
 // The pages hold the title's data: captures stay on the machine that made them, never in a repository.
 #pragma once
 
@@ -36,7 +39,9 @@ class CommandProcessor;
 namespace any360::gfx::capture {
 
 constexpr uint32_t kVersion = 1, kPageBytes = 4096;
-enum ChunkType : uint32_t { kInfo = 1, kMemory = 2, kRegisters = 3, kPages = 4, kKick = 5, kFrame = 6, kShaders = 7, kGammaRamp = 8 };
+enum ChunkType : uint32_t {
+  kInfo = 1, kMemory = 2, kRegisters = 3, kPages = 4, kKick = 5, kFrame = 6, kShaders = 7, kGammaRamp = 8, kRendererState = 9
+};
 
 class Writer {
  public:
@@ -49,6 +54,8 @@ class Writer {
   void Shaders(const std::vector<uint32_t>& vertex, const std::vector<uint32_t>& pixel);
   // The display gamma ramp when the capture starts (256 table entries, 384 PWL values).
   void GammaRamp(const uint32_t* table, const uint32_t* pwl);
+  // The renderer's state when the capture starts (Renderer::SaveState), if it keeps any.
+  void RendererState(const std::vector<uint8_t>& state);
   // Before the GPU runs the ring from `read` to `write`: the pages written since the last kick, then the kick.
   void Kick(uint32_t ring_base, uint32_t ring_dwords, uint32_t read, uint32_t write);
   // The reference's frame at a swap.
@@ -91,15 +98,19 @@ struct ReplayStats {
   uint64_t physical_bytes = 0;  // the capture's
   uint64_t ns_kicks = 0;  // spent running the kicks (the command processor and renderer, not reading the capture)
   std::string info;
+  bool state = false, state_restored = false;  // a kRendererState chunk; put back into the renderer
+  uint64_t state_bytes = 0;
+  std::string state_summary;  // the renderer's summary of what it holds after it (or why it could not)
 };
 // Set while a replay runs a kick (for a profiler to sample only that).
 inline std::atomic<bool> g_replaying_kick{false};
 using FrameHandler = std::function<void(uint32_t width, uint32_t height, const uint32_t* rgba)>;
 // `before_memory`: called before the replay rewrites guest memory (a renderer on another thread finishes first);
 // `memory_written`: for each page whose content the replay changed (as a title's write watch reports CPU writes).
+// `restore_state`: the renderer's state the capture starts from is put back (false: ignored, as before it was kept).
 bool Replay(const std::string& path, CommandProcessor& cp, uint8_t* physical, uint64_t bytes, const FrameHandler& frame,
             ReplayStats& stats, std::string& error, const std::function<void()>& before_memory = {},
-            const std::function<void(uint32_t begin, uint32_t end)>& memory_written = {});
+            const std::function<void(uint32_t begin, uint32_t end)>& memory_written = {}, bool restore_state = true);
 
 // A fast 64-bit hash of a page (change detection, not security).
 uint64_t PageHash(const uint8_t* page);

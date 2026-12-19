@@ -7497,6 +7497,125 @@ int main(int argc, char** argv) {
     SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
   }
 
+  // A capture's start state (Renderer::SaveState): two bands kept on the GPU (288 rows each, not read back) resolved
+  // before a capture starts, then presented in turn by its kicks. Replayed into a fresh renderer with the state put
+  // back: the frames the capture recorded, and the same resolve layout (every resolve and GPU source kept from the
+  // cases before, line for line). With the state ignored (as before it was kept): the frames read memory that never
+  // held the bands.
+  {
+    constexpr uint32_t kWide = 256, kTall = 288;
+    const uint32_t rect = kVertices + 0x800, low = 0x160000, high = low + kWide * kTall * 4;
+    const float rv[3][2] = {{0, 0}, {float(kWide), 0}, {float(kWide), float(kTall)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    const vk::SurfaceKey key{0, kWide, 0, 0};
+    s.Put({Type0(0x2000, 2), kWide, 0u << 16 | 0});  // RB_SURFACE_INFO pitch 256, RB_COLOR_INFO k_8_8_8_8
+    s.Put({Type0(0x2080, 3), 0, 0, 512u << 16 | kWide});
+    s.Put({Type0(0x200E, 2), 0, 512u << 16 | kWide});
+    s.Run();
+    const float colours[2][4] = {{1, 0, 1, 1}, {1, 1, 1, 1}};
+    for (uint32_t i = 0; i < 2; ++i) {
+      const uint32_t base = i ? high : low;
+      CHECK(renderer.ClearColor(key, colours[i]));
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      s.Put({Type0(0x2318, 4), 0u, base, kWide | kTall << 16, 6u << 7});  // k_8_8_8_8, no swap
+      s.Reg(0x2208, 6);
+      s.DrawAuto(8, 3);
+      s.Reg(0x2208, 4);
+      s.Put({Type0(0x4800, 6), 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31, 6u | base,
+             (kWide - 1) | (kTall - 1) << 13, 0x688u << 1, 0, 1u << 9});
+      s.Run();
+    }
+    const std::string path = "gfx_render_tests_state.a360cap";
+    std::string saved;
+    uint64_t state_bytes = 0;
+    uint32_t reference_right = 0;
+    {
+      capture::Writer writer;
+      CHECK(writer.Open(path, g_memory, kMemory, cp.registers(), reg::kRegisterCount, "gfx_render_tests state"));
+      writer.Shaders(cp.shader(0).microcode, cp.shader(1).microcode);
+      writer.GammaRamp(cp.gamma_table(), cp.gamma_pwl());
+      const std::vector<uint8_t> state = renderer.SaveState(saved);
+      state_bytes = state.size();
+      writer.RendererState(state);
+      cp.SetCapture(&writer);
+      std::vector<uint32_t> frame;
+      for (uint32_t i = 0; i < 2; ++i) {
+        const uint32_t base = i ? high : low;
+        // The front buffer: texture fetch constant 0 (what VdSwap writes), then the swap.
+        s.Put({Type0(0x4800, 6), 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31, 6u | base,
+               (kWide - 1) | (kTall - 1) << 13, 0x688u << 1, 0, 1u << 9});
+        s.Put({Type3(pm4::XE_SWAP, 4), 0x53574150, base, kWide, kTall});
+        s.Run();
+        const uint32_t want = Rgba(uint8_t(colours[i][0] * 255), uint8_t(colours[i][1] * 255),
+                                   uint8_t(colours[i][2] * 255), 255);
+        CHECK(renderer.ReadFrame(frame) && frame.size() == kWide * kTall);
+        if (frame.size() != kWide * kTall) continue;
+        for (uint32_t px : frame) reference_right += px == want;
+        writer.Frame(kWide, kTall, frame.data());
+      }
+      cp.SetCapture(nullptr);
+      writer.Close();
+    }
+    auto replay = [&](bool restore, capture::ReplayStats& rs) {
+      uint32_t wrong = 0, compared = 0;
+      auto* fresh = static_cast<uint8_t*>(::operator new(kMemory, std::align_val_t(65536)));
+      std::memset(fresh, 0, kMemory);
+      {
+        vk::VulkanRenderer replay_renderer(device, fresh, kMemory);
+        CHECK(replay_renderer.Initialize());
+        CommandProcessor replay_cp(fresh);
+        replay_cp.SetRenderer(&replay_renderer);
+        replay_cp.SetInterruptHandler([](uint32_t, uint32_t) {});
+        std::string error;
+        const bool ok = capture::Replay(path, replay_cp, fresh, kMemory, [&](uint32_t w, uint32_t h, const uint32_t* rgba) {
+          std::vector<uint32_t> ours;
+          if (!replay_renderer.ReadFrame(ours) || ours.size() != size_t(w) * h) {
+            wrong += w * h;
+            return;
+          }
+          ++compared;
+          for (size_t i = 0; i < ours.size(); ++i) wrong += ours[i] != rgba[i];
+        }, rs, error, {}, {}, restore);
+        CHECK(ok && rs.frames == 2 && rs.state);
+        CHECK(replay_renderer.stats().failed == 0);
+      }
+      ::operator delete(fresh, std::align_val_t(65536));
+      return wrong;
+    };
+    capture::ReplayStats with_state, without_state;
+    const uint32_t wrong_with = replay(true, with_state), wrong_without = replay(false, without_state);
+    auto layout = [](const std::string& summary) {
+      const size_t line = summary.find('\n');
+      return line == std::string::npos ? std::string() : summary.substr(line + 1);
+    };
+    const std::string live = layout(saved), put_back = layout(with_state.state_summary);
+    const bool same_layout = with_state.state_restored && !live.empty() && live == put_back;
+    auto lines = [&](const char* kind) {
+      size_t n = 0;
+      for (size_t at = 0; (at = live.find(kind, at)) != std::string::npos; ++at) n += at == 0 || live[at - 1] == '\n';
+      return n;
+    };
+    const size_t resolves = lines("resolve "), sources = lines("source ");
+    std::printf("gfx_render_tests: capture start state: %zu resolves and %zu GPU sources (%llu KB); put back: layout %s, "
+                "%u of %u pixels differ from the capture's frames; ignored: %u differ\n",
+                resolves, sources, (unsigned long long)(state_bytes >> 10), same_layout ? "the same" : "DIFFERENT",
+                wrong_with, 2 * kWide * kTall, wrong_without);
+    if (!same_layout) {
+      std::printf("gfx_render_tests:   saved: %s\ngfx_render_tests:   put back: %s\n", saved.substr(0, 2000).c_str(),
+                  with_state.state_summary.substr(0, 2000).c_str());
+    }
+    CHECK(reference_right == 2 * kWide * kTall);
+    CHECK(same_layout && wrong_with == 0 && wrong_without > 0);
+    CHECK(!without_state.state_restored);
+    std::remove(path.c_str());
+    SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
+    SetBig(rect + 8 * 2, Bits(float(kSize)));
+    SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+  }
+
   // The title's 2x MSAA drawn as one sample (SetGuestMsaaOneSample), against a renderer drawing both: a rectangle
   // from x = -1 to a vertical edge at window x 32.6 over a 64x32 2x surface (column 32's samples at 32.25 and 32.75:
   // sample 0 lit, sample 1 not), then resolved with the samples averaged (k_8_8_8_8). Both samples: column 32's

@@ -96,6 +96,15 @@ class Renderer {
   // command processor reports a fixed count at once.
   virtual bool CountsSamples() const { return false; }
   virtual void OcclusionQuery(bool /*end*/, uint32_t /*address*/) {}
+  // What the renderer keeps of earlier frames that guest memory lacks (resolves kept on the GPU, the textures read
+  // from them), for a capture to start from: saved once every draw so far has run (opaque to the capture; empty:
+  // nothing to save) with a summary of it, and put back by a replay into a fresh renderer before its first kick
+  // (false with the reason in `summary` when it cannot be, else the summary of what it now holds).
+  virtual std::vector<uint8_t> SaveState(std::string& /*summary*/) { return {}; }
+  virtual bool RestoreState(const std::vector<uint8_t>& /*state*/, std::string& summary) {
+    summary = "the renderer keeps no state";
+    return false;
+  }
 };
 
 // A 64-bit key's bits mixed, for hash maps looked up per shader load or draw (std::hash hashes it a byte at a time).
@@ -110,6 +119,7 @@ class CommandProcessor : public sys::GpuBackend {
   ~CommandProcessor() override;
 
   void SetRenderer(Renderer* renderer) { renderer_ = renderer; }
+  Renderer* renderer() const { return renderer_; }
   // Interrupts the command stream raises (source 1, once per CPU in INTERRUPT's mask) and vertical blanks (source 0,
   // CPU 2). The default runs the title's callback through sys::Graphics().
   using InterruptHandler = std::function<void(uint32_t source, uint32_t cpu)>;

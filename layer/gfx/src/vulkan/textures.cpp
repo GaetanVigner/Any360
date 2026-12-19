@@ -2410,6 +2410,33 @@ void TextureCache::SetGpuSource(const GpuSource& source) {
   if (CachedOver(source.base, end)) ++version_;
 }
 
+std::vector<TextureCache::GpuSource> TextureCache::SaveGpuSources(uint64_t& order, uint64_t& trimmed) const {
+  std::vector<GpuSource> sources;
+  sources.reserve(gpu_sources_.size());
+  for (const auto& [base, source] : gpu_sources_) {
+    sources.push_back(source);
+    sources.back().epoch = epoch_ - std::min(epoch_, source.epoch);
+  }
+  order = source_order_;
+  trimmed = trimmed_generation_;
+  return sources;
+}
+
+void TextureCache::RestoreGpuSources(const std::vector<GpuSource>& sources, uint64_t order, uint64_t trimmed) {
+  const uint64_t visible = cpu_visible_;
+  cpu_visible_ = UINT64_MAX;
+  TakeChanges();
+  cpu_visible_ = visible == UINT64_MAX ? visible : std::max(visible, cpu_applied_);
+  for (const GpuSource& s : sources) {
+    GpuSource& set = gpu_sources_[s.base] = s;
+    set.epoch = epoch_ - std::min(epoch_, s.epoch);
+  }
+  source_order_ = std::max(source_order_, order);
+  trimmed_generation_ = std::max(trimmed_generation_, trimmed);
+  ++version_;
+  fast_.clear();
+}
+
 void TextureCache::DropGpuSources(uint32_t begin, uint32_t end, const char* cause, bool memory_holds_it) {
   if (CachedOver(begin, end)) ++version_;
   for (auto it = gpu_sources_.begin(); it != gpu_sources_.end();) {

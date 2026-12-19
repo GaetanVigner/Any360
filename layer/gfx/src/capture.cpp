@@ -77,6 +77,10 @@ void Writer::Shaders(const std::vector<uint32_t>& vertex, const std::vector<uint
   Chunk(kShaders, payload.data(), payload.size() * 4);
 }
 
+void Writer::RendererState(const std::vector<uint8_t>& state) {
+  if (file_ && !state.empty()) Chunk(kRendererState, state.data(), state.size());
+}
+
 void Writer::GammaRamp(const uint32_t* table, const uint32_t* pwl) {
   if (!file_) return;
   Chunk(kGammaRamp, table, 256 * 4, pwl, 384 * 4);
@@ -186,8 +190,9 @@ void Reader::Close() {
 
 bool Replay(const std::string& path, CommandProcessor& cp, uint8_t* physical, uint64_t bytes, const FrameHandler& frame,
             ReplayStats& stats, std::string& error, const std::function<void()>& before_memory,
-            const std::function<void(uint32_t begin, uint32_t end)>& memory_written) {
+            const std::function<void(uint32_t begin, uint32_t end)>& memory_written, bool restore_state) {
   Reader reader;
+  std::vector<uint8_t> state;  // held until the first kick: after the first pages, which would otherwise drop it
   if (!reader.Open(path)) return error = reader.error(), false;
   uint32_t type;
   std::vector<uint8_t> payload;
@@ -244,7 +249,22 @@ bool Replay(const std::string& path, CommandProcessor& cp, uint8_t* physical, ui
         cp.RestoreGammaRamp(words, words + 256);
         break;
       }
+      case kRendererState:
+        stats.state = true;
+        stats.state_bytes = payload.size();
+        if (restore_state) state = payload;
+        break;
       case kKick:
+        if (!state.empty()) {
+          if (before_memory) before_memory();  // a renderer on another thread done with the pages first
+          if (Renderer* renderer = cp.renderer()) {
+            stats.state_restored = renderer->RestoreState(state, stats.state_summary);
+          } else {
+            stats.state_summary = "no renderer";
+          }
+          state.clear();
+          state.shrink_to_fit();
+        }
         ++stats.kicks;
         {
           const auto start = std::chrono::steady_clock::now();

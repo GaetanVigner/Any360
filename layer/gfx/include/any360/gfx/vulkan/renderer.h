@@ -401,6 +401,14 @@ class VulkanRenderer : public gfx::Renderer {
     if (textures_) textures_->CpuWritesVisible(mark);
   }
   void GammaRamp(const uint32_t* table, const uint32_t* pwl) override;
+  // A capture's start state (resolve_state.cpp): the resolves kept here (their images' texels, rectangles and
+  // write-back state) and the texture cache's GPU sources over them, saved once every batch has run and put back
+  // into a renderer that holds none. Not kept: the spares and small images, EDRAM, the textures cached from memory.
+  std::vector<uint8_t> SaveState(std::string& summary) override;
+  bool RestoreState(const std::vector<uint8_t>& state, std::string& summary) override;
+  // The resolves and GPU sources, a line each (images numbered in the order of the resolves' bases): what a
+  // capture's start state holds, the same after it is put back.
+  std::string ResolveLayout() const;
   bool CountsSamples() const override { return query_pool_ != VK_NULL_HANDLE && occlusion_counts_; }
   // Occlusion queries counted on the GPU (the default), or answered at once with a fixed count by the command
   // processor, as the runtime's own GPU does (every object visible). Before the first query.

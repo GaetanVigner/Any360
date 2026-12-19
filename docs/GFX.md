@@ -1468,3 +1468,36 @@ stencil's step needs is taken only at a resolution scale (AMD emulates it): 0.4 
 `gfx_write_back_tests --bench`, 1280x720: depth 0.48-0.50 ms, depth with stencil 0.49-0.54 ms. A depth/colour sync
 takes one copy region per half instead of one (regions kept between calls, no allocation). The frame's total grows
 more, since the lights now pass their stencil test and draw.
+
+### Captures start from the renderer's resolves (2026-12-19)
+
+A capture taken mid-run held guest memory and registers, not what the renderer kept of earlier frames. Resolves too
+large to read back stay on the GPU, and textures over them read the texture cache's GPU sources. The layout those
+sources reach over many frames (images joined over several resolves, sources of other pitches trimmed, dropped or
+overlaid) was never made again in a replay. Far Cry 3's overexposed scene ran from a source layout like that in game,
+while its captures replayed the camp clean: in game a 1280x704 texture missed its source and read memory holding
+another resolve; in the replay its source was a joined image and did not miss.
+
+- `Renderer::SaveState` / `RestoreState` (opaque to the capture: chunk `kRendererState`, [CAPTURE.md](CAPTURE.md)).
+  The Vulkan renderer (resolve_state.cpp) saves each kept resolve with its image's texels, its rectangle, its
+  stale and write-back state (what guest memory holds), its stencil image, the spares a source still reads, and every
+  GPU source verbatim (generation, order, rows written, overlaid), once every batch has run (no write-back pending).
+  `AsyncRenderer` drains its queue first.
+- The title's binding saves it when a capture opens and logs the layout (`Any360: capture start, renderer state:`,
+  a line a resolve and a source, images numbered in the order of the resolves' bases).
+- The replay puts it back verbatim into its fresh renderer just before the first kick: after the first pages, which
+  a replay with the write watch (`--bench`) otherwise reports as CPU writes over the sources (they are applied
+  first). `gfx_replay` prints the same layout lines; comparing them with the title's log shows whether the replay
+  starts where the game was.
+
+Not kept: the spares no source reads, the small images of scaled write-backs (made again), EDRAM, the textures
+cached from guest memory (read again from the capture's pages). A state saved at another resolution scale is not put
+back.
+
+Test: `gfx_render_tests` "capture start state": two 256x288 bands kept on the GPU, then a capture whose kicks
+present them. Replayed with the state: the same layout (the 21 resolves and 13 GPU sources the cases before left,
+line for line) and 0 of 147456 pixels different from the capture's frames. Replayed with it ignored: all 147456
+differ.
+
+Cost: only when a capture opens (each kept image read back once, then written with the capture) and when a replay
+starts; nothing per frame. The test's state is 1965 KB.

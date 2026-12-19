@@ -222,6 +222,12 @@ class TextureCache {
     uint64_t epoch = 0;  // the frame it was set in (SetGpuSource): for diagnostics, a miss's age
   };
   void SetGpuSource(const GpuSource& source);
+  // The sources as they are, for a capture's start state (`order`: the last order given, `trimmed`: the last
+  // generation a trim gave; each source's epoch becomes its age in frames), and put back as they were into a cache
+  // that holds none (a replay's, before its first kick): no trim, no drop. The CPU writes reported before (the
+  // capture's first pages: memory as the sources' resolves left it) are applied first, so they do not drop them.
+  std::vector<GpuSource> SaveGpuSources(uint64_t& order, uint64_t& trimmed) const;
+  void RestoreGpuSources(const std::vector<GpuSource>& sources, uint64_t order, uint64_t trimmed);
   // The source at `base` (nullptr: none).
   const GpuSource* FindGpuSource(uint32_t base) const {
     const auto it = gpu_sources_.find(base);

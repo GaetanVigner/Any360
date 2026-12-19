@@ -1340,6 +1340,17 @@ void CaptureAtKick(Binding& b) {
       return;
     }
     writer->Shaders(b.cp->shader(0).microcode, b.cp->shader(1).microcode);
+    // What the renderer kept of earlier frames (resolves on the GPU, the textures read from them): a replay puts it
+    // back before the first kick. Its layout goes to the log, to compare with the replay's.
+    if (gfx::Renderer* renderer = b.cp->renderer()) {
+      std::string summary;
+      const std::vector<uint8_t> state = renderer->SaveState(summary);
+      writer->RendererState(state);
+      if (b.log && !summary.empty()) {
+        if (summary.back() == '\n') summary.pop_back();
+        b.log("Any360: capture start, " + summary);
+      }
+    }
     std::lock_guard lock(b.capture_mutex);
     b.writer = std::move(writer);
     b.cp->SetCapture(b.writer.get(), b.capture_kicks);

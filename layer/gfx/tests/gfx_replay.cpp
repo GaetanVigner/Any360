@@ -583,6 +583,7 @@ int main(int argc, char** argv) {
   bool bench = false;
   bool async = false;
   bool late_reads = false;
+  bool no_state = false;  // --no-state: the renderer's state a capture starts from is ignored (as before it was kept)
   bool digest = false;  // --digest: an FNV-1a hash of each presented frame's pixels, one line a frame
   bool audit = false;  // --audit: GPU-side writes landing on compressed textures, printed at the end  // --late-reads: textures over resolves kept on the GPU read the frame before (as titles may set)
   uint32_t record_threads = 0;  // --threads N: draws recorded on N threads (secondary command buffers)  // --async: the renderer on a thread of its own (AsyncRenderer), as in a title  // --bench: as in a title (diagnostics off, textures watched instead of hashed), kick time only
@@ -619,6 +620,7 @@ int main(int argc, char** argv) {
     else if (!std::strcmp(argv[i], "--fences-after-gpu")) fences_after_gpu = true;
     else if (!std::strcmp(argv[i], "--async")) async = true;
     else if (!std::strcmp(argv[i], "--late-reads")) late_reads = true;
+    else if (!std::strcmp(argv[i], "--no-state")) no_state = true;
     else if (!std::strcmp(argv[i], "--audit")) audit = true;
     else if (!std::strcmp(argv[i], "--pipeline-cache") && i + 1 < argc) pipeline_cache = argv[++i];
     else if (!std::strcmp(argv[i], "--msaa") && i + 1 < argc) msaa = uint32_t(std::atoi(argv[++i]));
@@ -872,8 +874,22 @@ int main(int argc, char** argv) {
                            if (renderer.texture_cache()) renderer.texture_cache()->QueueMemoryChanged(begin, end);
                            renderer.GuestMemoryWritten(begin, end);
                          })
-                               : std::function<void(uint32_t, uint32_t)>());
+                               : std::function<void(uint32_t, uint32_t)>(),
+                         !no_state);
     drain();
+    // The renderer's start state (resolves kept on the GPU, the textures read from them), put back in the first pass:
+    // later ones start from what the pass before left.
+    if (pass == 0 && stats.state) {
+      std::printf("gfx_replay: renderer state (%llu KB): %s%c", (unsigned long long)(stats.state_bytes >> 10),
+                  no_state ? "ignored (--no-state)" : stats.state_restored ? "put back" : "not put back", 10);
+      size_t at = 0;
+      while (at < stats.state_summary.size()) {
+        const size_t end = stats.state_summary.find(10, at);
+        std::printf("gfx_replay: state: %s%c", stats.state_summary.substr(at, end - at).c_str(), 10);
+        if (end == std::string::npos) break;
+        at = end + 1;
+      }
+    }
     if (bench) {
       {
         static uint64_t last_gpu = 0, last_upload = 0, last_bytes = 0;

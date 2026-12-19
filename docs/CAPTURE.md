@@ -22,6 +22,7 @@ The format is defined in `layer/gfx/include/any360/gfx/capture.h`. Everything is
 | `kKick` (5) | u32 ring base (physical), u32 ring dwords, u32 read index, u32 write index: the ring span the GPU then ran |
 | `kGammaRamp` (8) | Optional. 256 u32 (the 256-entry table, `DC_LUT_30_COLOR` values) then 384 u32 (the PWL ramp, 128 entries of red, green and blue `DC_LUT_PWL_DATA`): the display gamma ramp when the capture starts. The title writes it long before, through registers the register file does not keep |
 | `kFrame` (6) | Optional. u32 width, u32 height, then RGBA8 pixels (R in the low byte): the reference's presented frame, after the kick that swapped |
+| `kRendererState` (9) | Optional, opaque to the capture: the producing renderer's state when the capture starts (`Renderer::SaveState`). Any360's Vulkan renderer saves the resolves it kept on the GPU (their images' texels, rectangles and write-back state) and the texture cache's GPU sources over them. The replay puts it back before the first kick, after the first pages |
 
 Changes to memory are found by hashing each 4 KB page at every kick, split across threads. For 512 MB this costs
 tens of milliseconds per kick: a capture is meant to cover a few frames, not to run all the time.
@@ -46,6 +47,11 @@ It prints:
 - for each reference frame: the share of pixels off by more than 8 in red, green or blue, and the mean difference.
 
 With `--out DIR`, `gfx_replay` also writes `frame_N_ours.png` and `frame_N_reference.png`.
+
+A capture with a renderer state prints `renderer state (N KB): put back`, then a `state:` line for each resolve
+and GPU source it now holds: the same lines the title's log shows at the capture's start (`Any360: capture start,
+renderer state: ...`). A state saved at another resolution scale is not put back (the line says so: replay at the
+capture's scale). With `--repeat`, only the first pass starts from it. `--no-state` ignores it, as before it was kept.
 
 The format and the replay are tested end to end. `gfx_render_tests` captures a frame of two triangles, a resolve and
 a swap, then replays it into fresh memory with a fresh command processor and renderer. The replayed frame must
