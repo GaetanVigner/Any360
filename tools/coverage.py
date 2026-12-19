@@ -18,9 +18,12 @@ game code or data. Standard library only.
       [--port-src <recomp>/src] [--compare-sdk <other-sdk-src>] [--out docs/coverage]
   python tools/coverage.py --compare docs/coverage/crackdown.json docs/coverage/simpsons.json [--out docs/coverage]
 
-Functions that block a port (`docs/coverage/blockers.json`, one entry a line, kept by hand): each names the function,
-its library, its family, the titles it blocks and its state (missing or stub until it lands; done with the Any360
-version it landed in). A title's report lists the open ones that block it; BLOCKERS.md lists them all.
+What blocks a port (`docs/coverage/blockers.json`, one entry a line, kept by hand), by kind: `missing` a function
+Any360 does not provide yet (state missing or stub), `wrong` an existing one behaving wrongly, `gpu` the graphics side,
+`codegen` the recompiled code (state open). Each entry names the function or unit, its library, its family, the titles
+it blocks and its state; done with the Any360 version it landed in. Every kind but `missing` gives a one-line symptom
+and, once done, the repro test. A title's report lists the open ones that block it; BLOCKERS.md lists them all, one
+section a kind.
 
   python tools/coverage.py --blockers [--out docs/coverage]
   python tools/coverage.py --mark-done fibers --version 0.1.900 [--out docs/coverage]   (a family or function names)
@@ -303,8 +306,11 @@ def markdown(report):
 
 # --- functions blocking a port -----------------------------------------------------------------------------------
 
-BLOCKER_STATES = ('missing', 'stub', 'done')
-BLOCKER_KEYS = {'name', 'library', 'family', 'titles', 'state', 'version', 'addresses', 'note'}
+BLOCKER_KINDS = ('missing', 'wrong', 'gpu', 'codegen')
+BLOCKER_STATES = {'missing': ('missing', 'stub', 'done'), 'wrong': ('open', 'done'), 'gpu': ('open', 'done'),
+                  'codegen': ('open', 'done')}
+BLOCKER_KEYS = {'kind', 'name', 'library', 'family', 'titles', 'state', 'version', 'addresses', 'symptom', 'test',
+                'note'}
 TITLE_ID = re.compile(r'^[a-z0-9]+$')
 VERSION = re.compile(r'^\d+\.\d+\.\d+$')
 ADDRESS = re.compile(r'^[0-9A-F]{8}$')
@@ -318,17 +324,27 @@ def check_blockers(entries):
         extra = set(e) - BLOCKER_KEYS
         if extra:
             raise ValueError(f'{where}: unknown keys {sorted(extra)}')
+        if e.get('kind') not in BLOCKER_KINDS:
+            raise ValueError(f'{where}: kind must be one of {BLOCKER_KINDS}')
         for key in ('name', 'library', 'family'):
             if not isinstance(e.get(key), str) or not e[key]:
                 raise ValueError(f'{where}: {key} must be a non-empty string')
+        for key in ('symptom', 'test'):
+            if key in e and (not isinstance(e[key], str) or not e[key] or '\n' in e[key]):
+                raise ValueError(f'{where}: {key} must be one non-empty line')
+        if e['kind'] != 'missing' and 'symptom' not in e:
+            raise ValueError(f'{where}: a {e["kind"]} entry needs its symptom')
         if (e['library'], e['name']) in seen:
             raise ValueError(f'{where}: listed twice')
         seen.add((e['library'], e['name']))
         titles = e.get('titles')
         if not isinstance(titles, list) or not titles or not all(isinstance(t, str) and TITLE_ID.match(t) for t in titles):
             raise ValueError(f'{where}: titles must be a non-empty list of title ids')
-        if e.get('state') not in BLOCKER_STATES:
-            raise ValueError(f'{where}: state must be one of {BLOCKER_STATES}')
+        states = BLOCKER_STATES[e['kind']]
+        if e.get('state') not in states:
+            raise ValueError(f'{where}: state must be one of {states}')
+        if e['kind'] != 'missing' and e['state'] == 'done' and 'test' not in e:
+            raise ValueError(f'{where}: a done {e["kind"]} entry names its repro test')
         version = e.get('version')
         if e['state'] == 'done' and not (isinstance(version, str) and VERSION.match(version)):
             raise ValueError(f'{where}: done needs the Any360 version it landed in')
@@ -372,31 +388,59 @@ def blockers_for(entries, title):
     return [e for e in entries if title in e['titles'] and e['state'] != 'done']
 
 
+KIND_TITLES = {'missing': 'Missing functions', 'wrong': 'Functions behaving wrongly', 'gpu': 'Graphics',
+               'codegen': 'Recompiled code'}
+KIND_TEXT = {
+    'missing': 'A function a title cannot run past until Any360 provides it.',
+    'wrong': 'A function Any360 provides that behaved wrongly for a title, with the symptom and the test that repeats it.',
+    'gpu': 'A graphics fault a title showed, with the symptom and the test that repeats it.',
+    'codegen': 'Recompiled code a title ran wrongly, with the symptom and the test that repeats it.',
+}
+
+
 def blockers_markdown(entries):
     open_entries = [e for e in entries if e['state'] != 'done']
-    done = [e for e in entries if e['state'] == 'done']
     titles = sorted({t for e in open_entries for t in e['titles']})
-    md = ['# Functions blocking a port', '',
-          f'Generated by `tools/coverage.py --blockers` from [blockers.json](blockers.json). A function a title cannot '
-          f'run past until Any360 provides it; marked done, with the version, when it lands on main. '
-          f'{len(open_entries)} open, {len(done)} done.', '',
-          '## Open', '']
-    if open_entries:
-        md += ['| Family | Function | Library | State | Blocks | Note |', '|---|---|---|---|---|---|']
-        for e in sorted(open_entries, key=lambda e: (e['family'], e['name'])):
-            blocks = ', '.join(t + (f' (`{e["addresses"][t]}`)' if t in e.get('addresses', {}) else '') for t in e['titles'])
-            md.append(f'| {e["family"]} | `{e["name"]}` | {e["library"]} | {e["state"]} | {blocks} | {e.get("note", "")} |')
-        md += ['', '## By title', '', '| Title | Open blockers |', '|---|---|']
-        md += [f'| {t} | ' + ', '.join(f'`{e["name"]}`' for e in open_entries if t in e['titles']) + ' |' for t in titles]
+    md = ['# What blocks a port', '',
+          f'Generated by `tools/coverage.py --blockers` from [blockers.json](blockers.json), one section a kind; an '
+          f'entry is marked done, with the version, when its fix lands on main. {len(open_entries)} open, '
+          f'{len(entries) - len(open_entries)} done.', '']
+    for kind in BLOCKER_KINDS:
+        of_kind = [e for e in entries if e['kind'] == kind]
+        opened = [e for e in of_kind if e['state'] != 'done']
+        done = [e for e in of_kind if e['state'] == 'done']
+        md += [f'## {KIND_TITLES[kind]} (`{kind}`)', '', f'{KIND_TEXT[kind]} {len(opened)} open, {len(done)} done.', '',
+               '### Open', '']
+        if opened:
+            md += ['| Family | Function | Library | State | Blocks | ' + ('Note |' if kind == 'missing' else 'Symptom |'),
+                   '|---|---|---|---|---|---|']
+            for e in sorted(opened, key=lambda e: (e['family'], e['name'])):
+                blocks = ', '.join(t + (f' (`{e["addresses"][t]}`)' if t in e.get('addresses', {}) else '')
+                                   for t in e['titles'])
+                text = e.get('note', '') if kind == 'missing' else e['symptom']
+                md.append(f'| {e["family"]} | `{e["name"]}` | {e["library"]} | {e["state"]} | {blocks} | {text} |')
+        else:
+            md.append('None.')
+        md += ['', '### Done', '']
+        if not done:
+            md.append('None yet.')
+        elif kind == 'missing':
+            md += ['| Family | Function | Library | Blocked | Landed in |', '|---|---|---|---|---|']
+            md += [f'| {e["family"]} | `{e["name"]}` | {e["library"]} | {", ".join(e["titles"])} | {e["version"]} |'
+                   for e in sorted(done, key=lambda e: (e['family'], e['name']))]
+        else:
+            md += ['| Family | Function | Library | Blocked | Symptom | Test | Landed in |',
+                   '|---|---|---|---|---|---|---|']
+            md += [f'| {e["family"]} | `{e["name"]}` | {e["library"]} | {", ".join(e["titles"])} | {e["symptom"]} | '
+                   f'{e["test"]} | {e["version"]} |' for e in sorted(done, key=lambda e: (e['family'], e['name']))]
+        md.append('')
+    md += ['## By title', '']
+    if titles:
+        md += ['| Title | Open entries |', '|---|---|']
+        md += [f'| {t} | ' + ', '.join(f'`{e["name"]}` ({e["kind"]})' for e in open_entries if t in e['titles']) + ' |'
+               for t in titles]
     else:
-        md.append('None.')
-    md += ['', '## Done', '']
-    if done:
-        md += ['| Family | Function | Library | Blocked | Landed in |', '|---|---|---|---|---|']
-        md += [f'| {e["family"]} | `{e["name"]}` | {e["library"]} | {", ".join(e["titles"])} | {e["version"]} |'
-               for e in sorted(done, key=lambda e: (e['family'], e['name']))]
-    else:
-        md.append('None yet.')
+        md.append('None open.')
     return '\n'.join(md) + '\n'
 
 
@@ -405,8 +449,8 @@ def blockers_section(entries):
     if not entries:
         return md + ['None open ([BLOCKERS.md](BLOCKERS.md)).', '']
     md += ['Open entries of [BLOCKERS.md](BLOCKERS.md): the title cannot run past them until Any360 provides them.', '',
-           '| Family | Function | Library | State |', '|---|---|---|---|']
-    md += [f'| {e["family"]} | `{e["name"]}` | {e["library"]} | {e["state"]} |' for e in entries]
+           '| Kind | Family | Function | Library | State |', '|---|---|---|---|---|']
+    md += [f'| {e["kind"]} | {e["family"]} | `{e["name"]}` | {e["library"]} | {e["state"]} |' for e in entries]
     return md + ['']
 
 
