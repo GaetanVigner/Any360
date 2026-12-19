@@ -37,3 +37,8 @@ of Electronic Arts and Twentieth Century Fox. This project is not affiliated wit
 
 `layer/sys/src/error_tables.cpp` is data derived from Xenia (`xboxkrnl_error.cc`, Copyright 2022 Ben Vanik, BSD 3-Clause
 license), through the ReXGlue SDK. The mapping itself is the one the Xbox 360 kernel applies; the lookup code is Any360's.
+
+## vpkd3d128 test values
+
+The `vpkd3d128` register values in `layer/cpu/tests/cpu_isa_tests.cpp` (`PackVectors`) come from Xenia's instruction
+test `src/xenia/cpu/ppc/testing/instr_vpkd3d128.s` (Xenia project, BSD 3-Clause license).

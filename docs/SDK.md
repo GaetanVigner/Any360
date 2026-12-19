@@ -20,6 +20,11 @@ The checks:
 - The vector forms the patches change were run against the ISA models of `cpu_isa_tests` (Forza 2, Far Cry 3, The
   Simpsons Game, CoD BO and GTA IV regenerated: the 13 distinct forms, 3000 states each, all equal; with the stock
   codegen 5 of them differ).
+- `cpu_isa_tests` checks its `vpkd3d128` model against the 28 register values of Xenia's instruction test
+  (`instr_vpkd3d128.s`). Format 5 with mask 2 writes 64 bits at its shift and keeps the other half of vD. ReXGlue
+  v0.8 (and the Simpsons port built on it) cleared that other half: two of the 28 values then differ. `0001` writes only its 64 bits.
+  Xenia's values cover format 5 only at shift 0. At shift 2 (The Simpsons Game's `vpkd3d128 v0,v0,5,2,2`), Xenia's
+  emitter puts the 64 bits in elements 0 and 1 and keeps elements 2 and 3 (`ppc_emit_altivec.cc`, pack 2, shift 2).
 
 ## The shared SDK
 
@@ -63,3 +68,12 @@ Taking each of these needs a test against the ISA models first.
   Unowa001's crackdown-recomp (BSD 3-Clause), whose notice has to come with it.
 
 Split/Second's series has the same three codegen patches as Crackdown (0005, 0052, 0095), byte for byte.
+
+## Checked and not needed
+
+- The Simpsons port's `PPCJumpBuffer` (its v0.8 `ppc_setjmp` storage as an `alignas(16)` wrapper of `jmp_buf`). On
+  Windows `setjmp` stores the XMM registers aligned and faults on an 8-byte-aligned buffer. With the SDK's clang and the
+  MSVC headers, `jmp_buf` already has an alignment of 16. That is also the default `operator new` alignment, so the map
+  of `get_jmp_buf_map()` takes its nodes from plain `operator new`. In a port that operator is Any360's
+  (`layer/sys/src/alloc_meter.cpp`), which forwards to `malloc`, and `malloc` returns 16-byte-aligned memory on x64. On
+  Linux `jmp_buf` holds no vector register.

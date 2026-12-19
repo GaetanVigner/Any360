@@ -1692,6 +1692,51 @@ void ExpectVpkd3d128Halves(Ctx& c, const Memory&) {
   Pack(c.v97, c.v97, 3, 1, 1);
   Pack(c.v98, c.v98, 4, 2, 0);
 }
+// Xenia's vpkd3d128 instruction test (src/xenia/cpu/ppc/testing/instr_vpkd3d128.s): vB, form, mask, shift and the vD
+// it gives from a vD of CDCDCDCD in every element. Mask 2 writes 64 bits at its shift and keeps the rest of vD.
+void PackVectors() {
+  struct Vector {
+    uint32_t source[4];
+    int form, mask, shift;
+    uint32_t result[4];
+  };
+  static constexpr Vector kVectors[] = {
+      {{0x00000001, 0x00000002, 0x00000003, 0x00000004}, 0, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x00000000}},
+      {{0x40800000, 0x40000000, 0xC2F60000, 0x4B3BDF83}, 0, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0xFFFF0000}},
+      {{0x40800000, 0x40000000, 0xC2F60000, 0xFFFFFFFF}, 0, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x00FF0000}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x04010203}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 1, 1, {0xCDCDCDCD, 0xCDCDCDCD, 0x04010203, 0xCDCDCDCD}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 1, 2, {0xCDCDCDCD, 0x04010203, 0xCDCDCDCD, 0xCDCDCDCD}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 1, 3, {0x04010203, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 2, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0x00000000, 0x04010203}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 2, 1, {0xCDCDCDCD, 0x00000000, 0x04010203, 0xCDCDCDCD}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 2, 2, {0x00000000, 0x04010203, 0xCDCDCDCD, 0xCDCDCDCD}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 2, 3, {0x04010203, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 3, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0x00000000, 0x04010203}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 3, 1, {0xCDCDCDCD, 0x00000000, 0x04010203, 0xCDCDCDCD}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 3, 2, {0x00000000, 0x04010203, 0xCDCDCDCD, 0xCDCDCDCD}},
+      {{0x40400001, 0x40400002, 0x40400003, 0x40400004}, 0, 3, 3, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x00000000}},
+      {{0x43817E00, 0xC37CFC00, 0x42A23EC8, 0x403DB757}, 1, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x7FFF8001}},
+      {{0x412FDF00, 0xC09FBE00, 0x42A23EC8, 0x403DB757}, 1, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x7FFF8001}},
+      {{0x40407FFF, 0x403F8001, 0x00000000, 0x00000000}, 1, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x7FFF8001}},
+      {{0x40404000, 0x403FC000, 0x40400003, 0x403F8001}, 1, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x4000C000}},
+      {{0x4040FFFE, 0x403FF333, 0x42A23EC8, 0x403DB757}, 1, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x7FFFF333}},
+      {{0x403F8001, 0x403FFFF8, 0x4040007F, 0x40400000}, 4, 2, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0x8001FFF8, 0x007F0000}},
+      {{0xB8FF8000, 0xB8FF8000, 0xC04001FF, 0x4E9A5A5A}, 2, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0xE0180601}},
+      {{0x42C80000, 0xC2C80000, 0x40400000, 0x3F800000}, 2, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x000805FF}},
+      {{0x3F000000, 0xBF000000, 0x3F800000, 0x00000000}, 2, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x20180601}},
+      {{0x3FC00000, 0xBFC00000, 0x42A23EC8, 0x403DB757}, 3, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x3E00BE00}},
+      {{0x3F000000, 0xBF000000, 0x00000000, 0x00000000}, 3, 1, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD, 0x3800B800}},
+      {{0x3FC00000, 0xBFC00000, 0x3FC00000, 0xBFC00000}, 5, 2, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0x3E00BE00, 0x3E00BE00}},
+      {{0x3F000000, 0xBF000000, 0x3F800000, 0xBF800000}, 5, 2, 0, {0xCDCDCDCD, 0xCDCDCDCD, 0x3800B800, 0x3C00BC00}},
+  };
+  for (const Vector& v : kVectors) {
+    VReg b, d;
+    for (int i = 0; i < 4; ++i) SetWord(b, i, v.source[i]), SetWord(d, i, 0xCDCDCDCDu);
+    Pack(d, b, v.form, v.mask, v.shift);
+    for (int i = 0; i < 4; ++i) CHECK(Word(d, i) == v.result[i]);
+  }
+}
 uint32_t HalfOf(const VReg& v, int k) { return uint32_t(Byte(v, 2 * k) << 8) | Byte(v, 2 * k + 1); }
 template <typename F>
 void Halfwise(VReg& d, const VReg& a, const VReg& b, F f) {
@@ -2478,6 +2523,7 @@ int main() {
   }
   KnownDifferences(translated_memory);
   translated_space.Reset();
+  PackVectors();
   AimedDraws(translated_space, expected_space);
   std::printf("cpu_isa_tests: %s%zu cases, %d states, %s\n", kContext, sizeof kCases / sizeof kCases[0], checked,
               g_failures ? "FAILED" : "all match the ISA");
