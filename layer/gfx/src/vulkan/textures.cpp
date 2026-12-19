@@ -1454,25 +1454,8 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
   const std::array<uint32_t, 5> key = {fetch[0] & 0xFFC00003, fetch[1], fetch[2], fetch[5] & 0xFFFFFE00,
                                        (fetch[4] & 0x3FC) | (scale > 1 ? 1u : 0u)};
   auto& slot = textures_[key];
-  if (!source && Diagnosing()) {
-    // For diagnostics: a GPU source within this texture's memory it could not use, and why.
-    auto near = gpu_sources_.end();
-    for (const auto& [begin, end] : ranges) {
-      const auto it = gpu_sources_.lower_bound(begin);
-      if (it != gpu_sources_.end() && it->first < end) {
-        near = it;
-        break;
-      }
-    }
-    if (near != gpu_sources_.end()) {
-      const GpuSource& s = near->second;
-      char why[200];
-      std::snprintf(why, sizeof(why), "fmt %u %ux%u depth %u dim %u tiled %u levels %u-%u pitch %u/%u at +0x%X (source %s %ux%u)",
-                    t.format, t.width, t.height, t.depth, t.dimension, t.tiled, first_level, last_level, t.pitch, s.pitch,
-                    near->first - (t.base & 0x1FFFFFFF), s.depth ? "depth" : "colour", s.width, s.height);
-      if (Diagnosing()) ++source_misses_[why];
-    }
-  }
+  // For diagnostics: a GPU source within this texture's memory it could not use, and why.
+  if (!source && Diagnosing()) NoteSourceMiss(t, *info, first_level, last_level, ranges.data(), ranges.size());
   // The content is hashed again only when memory may have changed since it last was (MemoryChanged, NewFrame).
   uint64_t hash = slot ? slot->content_hash : 0;
   // Memory only: the key holds what lays the data out, and sampling fields (clamp, filters) the title changes
@@ -2200,6 +2183,171 @@ void TextureCache::FusedWritten(Fused& entry, Texture& texture, uint32_t base, u
   entry.generation = generation;
 }
 
+namespace {
+// The bytes of a texel of a GPU source's image (its rows in memory: 8 for the 64-bit formats).
+uint32_t SourceTexelBytes(VkFormat format) {
+  return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16A16_UNORM ||
+                 format == VK_FORMAT_R16G16B16A16_SNORM
+             ? 8
+             : 4;
+}
+uint64_t SourceEnd(uint32_t base, const TextureCache::GpuSource& s) {
+  return uint64_t(base) + uint64_t((s.pitch + 31) & ~31u) * ((s.height / std::max(s.scale, 1u) + 31) & ~31u) *
+                              SourceTexelBytes(s.format);
+}
+}  // namespace
+
+void TextureCache::NoteSourceDrop(uint32_t base, const GpuSource& s, const char* cause, bool memory_holds_it) {
+  if (!Diagnosing()) return;
+  source_drops_[source_drops_next_++ % kSourceDrops] =
+      SourceDrop{base, uint32_t(std::min<uint64_t>(SourceEnd(base, s), 0x20000000)), epoch_, cause, memory_holds_it};
+}
+
+void TextureCache::NoteSourceMiss(const TextureFetch& t, const TextureFormatInfo& info, uint32_t first_level,
+                                  uint32_t last_level, const std::pair<uint32_t, uint32_t>* ranges, size_t range_count) {
+  const uint32_t base = t.base & 0x1FFFFFFF;
+  // The sources over the texture's memory (the first is the one reported), and the drops there lately.
+  const GpuSource* sources[4] = {};
+  uint32_t source_bases[4] = {};
+  size_t found = 0;
+  for (size_t r = 0; r < range_count && found < 4; ++r) {
+    // One starting below the range whose rows reach into it (a containing resolve), then those starting within it.
+    auto it = gpu_sources_.lower_bound(ranges[r].first);
+    if (it != gpu_sources_.begin()) {
+      const auto below = std::prev(it);
+      if (SourceEnd(below->first, below->second) > ranges[r].first) {
+        sources[found] = &below->second, source_bases[found++] = below->first;
+      }
+    }
+    for (; it != gpu_sources_.end() && it->first < ranges[r].second && found < 4; ++it) {
+      sources[found] = &it->second, source_bases[found++] = it->first;
+    }
+  }
+  const SourceDrop* drops[4] = {};
+  size_t dropped = 0;
+  for (size_t i = 0; i < kSourceDrops && dropped < 4; ++i) {
+    const SourceDrop& d = source_drops_[(source_drops_next_ + kSourceDrops - 1 - i) % kSourceDrops];  // newest first
+    if (!d.cause || d.memory_holds_it || epoch_ - d.frame > 4) continue;
+    for (size_t r = 0; r < range_count; ++r) {
+      if (d.begin < ranges[r].second && ranges[r].first < d.end) {
+        drops[dropped++] = &d;
+        break;
+      }
+    }
+  }
+  if (!found && !dropped) return;
+
+  // Why the first source over it was not used: the first condition a source must meet (TextureCache::View) it fails.
+  char why[160];
+  const GpuSource* s = found ? sources[0] : nullptr;
+  if (!s) {
+    std::snprintf(why, sizeof(why), "no source: %s %llu frame(s) before", drops[0]->cause,
+                  (unsigned long long)(epoch_ - drops[0]->frame));
+  } else {
+    const bool depth_texture =
+        info.convert == TextureFormatInfo::kDepthUnorm24 || info.convert == TextureFormatInfo::kDepthFloat24;
+    const bool same_bytes =
+        s->format == info.format || (s->format == VK_FORMAT_B8G8R8A8_UNORM && info.format == VK_FORMAT_R8G8B8A8_UNORM) ||
+        (s->format == VK_FORMAT_R16G16_SNORM && info.format == VK_FORMAT_R16G16_UNORM) ||
+        (s->format == VK_FORMAT_A2R10G10B10_UNORM_PACK32 && info.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32);
+    const uint64_t row_bytes = uint64_t((t.pitch + 31) & ~31u) * info.block_bytes;
+    const int64_t delta = int64_t(source_bases[0]) - int64_t(base);
+    const uint32_t source_rows = s->height / std::max(s->scale, 1u);
+    if (!same_bytes) {
+      std::snprintf(why, sizeof(why), "host format %u, the texture's %u", uint32_t(s->format), uint32_t(info.format));
+    } else if (s->depth != depth_texture) {
+      std::snprintf(why, sizeof(why), "a %s source for a %s texture", s->depth ? "depth" : "colour",
+                    depth_texture ? "depth" : "colour");
+    } else if (s->pitch != t.pitch) {
+      std::snprintf(why, sizeof(why), "pitch %u, the texture's %u", s->pitch, t.pitch);
+    } else if (s->endian != t.endian) {
+      std::snprintf(why, sizeof(why), "endian %u, the texture's %u", s->endian, t.endian);
+    } else if (t.width * s->scale > s->width) {
+      std::snprintf(why, sizeof(why), "%u texels wide, the texture %u", s->width / std::max(s->scale, 1u), t.width);
+    } else if (row_bytes && delta % int64_t(row_bytes * 32)) {
+      std::snprintf(why, sizeof(why), "starting %lld bytes in, not at a 32-row tile of the texture", (long long)delta);
+    } else if (s->overlaid) {
+      std::snprintf(why, sizeof(why), "overlaid (a newer resolve wrote over its first rows)");
+    } else {
+      const int64_t first_row = row_bytes ? delta / int64_t(row_bytes) : 0;
+      if (first_row <= 0 && first_row + source_rows >= t.height) {
+        std::snprintf(why, sizeof(why), "it holds all the base level's rows (levels %u-%u, or a layout no path takes)",
+                      first_level, last_level);
+      } else {
+        std::snprintf(why, sizeof(why), "it holds rows %lld-%lld of the texture's %u, no source the rest",
+                      (long long)first_row, (long long)(first_row + source_rows), t.height);
+      }
+    }
+  }
+  char key[400];
+  if (s) {
+    std::snprintf(key, sizeof(key),
+                  "fmt %u %ux%u depth %u dim %u tiled %u levels %u-%u pitch %u/%u at %08X, source %08X (%+lld) %s "
+                  "host %u %ux%u scale %u: %s",
+                  t.format, t.width, t.height, t.depth, t.dimension, t.tiled, first_level, last_level, t.pitch, s->pitch,
+                  base, source_bases[0], (long long)(int64_t(source_bases[0]) - int64_t(base)),
+                  s->depth ? "depth" : "colour", uint32_t(s->format), s->width / std::max(s->scale, 1u),
+                  s->height / std::max(s->scale, 1u), s->scale, why);
+  } else {
+    std::snprintf(key, sizeof(key), "fmt %u %ux%u depth %u dim %u tiled %u levels %u-%u pitch %u at %08X: %s", t.format,
+                  t.width, t.height, t.depth, t.dimension, t.tiled, first_level, last_level, t.pitch, base, why);
+  }
+  auto it = source_misses_.find(key);
+  if (it == source_misses_.end()) {
+    if (source_misses_.size() >= kSourceMissesMax) {
+      ++source_misses_over_;
+      return;
+    }
+    it = source_misses_.emplace(key, SourceMiss{}).first;
+    it->second.first_frame = epoch_;
+    std::string detail;
+    char item[160];
+    for (size_t i = 0; i < found; ++i) {
+      const GpuSource& c = *sources[i];
+      std::snprintf(item, sizeof(item), "%s%08X %s host %u %ux%u pitch %u written %u rows set %llu frame(s) ago%s",
+                    i ? ", " : "sources ", source_bases[i], c.depth ? "depth" : "colour", uint32_t(c.format),
+                    c.width / std::max(c.scale, 1u), c.height / std::max(c.scale, 1u), c.pitch, c.written_rows,
+                    (unsigned long long)(epoch_ - c.epoch), c.overlaid ? " overlaid" : "");
+      detail += item;
+    }
+    for (size_t i = 0; i < dropped; ++i) {
+      std::snprintf(item, sizeof(item), "%s%08X-%08X %s %llu frame(s) ago", i ? ", " : (found ? "; dropped " : "dropped "),
+                    drops[i]->begin, drops[i]->end, drops[i]->cause, (unsigned long long)(epoch_ - drops[i]->frame));
+      detail += item;
+    }
+    it->second.detail = std::move(detail);
+  }
+  SourceMiss& miss = it->second;
+  ++miss.count;
+  miss.last_frame = epoch_;
+  if (s) {
+    const uint64_t age = epoch_ - s->epoch, resolves = source_order_ - s->order;
+    miss.min_age = std::min(miss.min_age, age), miss.max_age = std::max(miss.max_age, age);
+    miss.min_resolves = std::min(miss.min_resolves, resolves), miss.max_resolves = std::max(miss.max_resolves, resolves);
+  }
+  const uint32_t state = source_state_ ? source_state_(s ? source_bases[0] : drops[0]->begin) : 0;
+  ++miss.states[std::min<uint32_t>(state, 4)];
+}
+
+std::string TextureCache::FormatSourceMiss(const std::string& why, const SourceMiss& miss) {
+  char head[200];
+  std::snprintf(head, sizeof(head), " x%u, frames %llu-%llu", miss.count, (unsigned long long)miss.first_frame,
+                (unsigned long long)miss.last_frame);
+  std::string line = why + head;
+  if (miss.max_age || miss.min_age != UINT64_MAX) {
+    std::snprintf(head, sizeof(head), ", source set %llu-%llu frame(s) and %llu-%llu resolve(s) before",
+                  (unsigned long long)miss.min_age, (unsigned long long)miss.max_age,
+                  (unsigned long long)miss.min_resolves, (unsigned long long)miss.max_resolves);
+    line += head;
+  }
+  line += ", memory:";
+  for (size_t i = 0; i < miss.states.size(); ++i) {
+    if (miss.states[i]) line += std::string(" ") + kSourceStates[i] + " x" + std::to_string(miss.states[i]);
+  }
+  if (!miss.detail.empty()) line += " (" + miss.detail + ")";
+  return line;
+}
+
 void TextureCache::SetGpuSource(const GpuSource& source) {
   // CPU writes made visible before this resolve are applied first: applied later, they would drop it.
   if (any_changed_.load(std::memory_order_acquire) || CpuWritesDue()) TakeChanges();
@@ -2214,6 +2362,7 @@ void TextureCache::SetGpuSource(const GpuSource& source) {
     if (row_bytes && source.base < older.base + rows * row_bytes) {
       const uint32_t kept = uint32_t((source.base - older.base) / row_bytes) & ~31u;
       if (!kept) {
+        NoteSourceDrop(it->first, older, "trimmed away by a resolve at its first row");
         it = gpu_sources_.erase(it);
         continue;
       }
@@ -2248,21 +2397,28 @@ void TextureCache::SetGpuSource(const GpuSource& source) {
         ++it;
         continue;
       }
+      NoteSourceDrop(it->first, older, "covered by a newer resolve");
       it = gpu_sources_.erase(it);
     }
   }
   GpuSource& set = gpu_sources_[source.base] = source;
   set.written = source.generation;
   set.order = ++source_order_;
+  set.epoch = epoch_;
   // The rows it covers, at most 8 bytes a texel (the format is the texture's to say).
   const uint64_t end = uint64_t(source.base) + uint64_t(source.pitch) * ((source.height + 31) & ~31u) * 8;
   if (CachedOver(source.base, end)) ++version_;
 }
 
-void TextureCache::DropGpuSources(uint32_t begin, uint32_t end) {
+void TextureCache::DropGpuSources(uint32_t begin, uint32_t end, const char* cause, bool memory_holds_it) {
   if (CachedOver(begin, end)) ++version_;
   for (auto it = gpu_sources_.begin(); it != gpu_sources_.end();) {
-    it = it->first >= begin && it->first < end ? gpu_sources_.erase(it) : std::next(it);
+    if (it->first >= begin && it->first < end) {
+      NoteSourceDrop(it->first, it->second, cause, memory_holds_it);
+      it = gpu_sources_.erase(it);
+    } else {
+      ++it;
+    }
   }
 }
 
@@ -2296,6 +2452,7 @@ void TextureCache::DropGpuSourcesWritten(const std::vector<std::pair<uint32_t, u
     }
     ++version_;
     ++cpu_dropped_sources_;
+    NoteSourceDrop(it->first, it->second, "dropped by a CPU write");
     it = gpu_sources_.erase(it);
   }
 }

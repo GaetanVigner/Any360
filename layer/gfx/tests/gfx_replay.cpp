@@ -1027,8 +1027,13 @@ int main(int argc, char** argv) {
   if (features) tracing.PrintFeatures();
   // Textures over a resolve kept on the GPU that could not copy from it, and why (they read guest memory instead).
   if (renderer.texture_cache()) {
-    for (const auto& [why, count] : renderer.texture_cache()->source_misses()) {
-      std::printf("gfx_replay: texture over a GPU resolve, not using it: %s x%u\n", why.c_str(), count);
+    for (const auto& [why, miss] : renderer.texture_cache()->source_misses()) {
+      std::printf("gfx_replay: texture over a GPU resolve, not using it: %s\n",
+                  vk::TextureCache::FormatSourceMiss(why, miss).c_str());
+    }
+    if (renderer.texture_cache()->source_misses_over()) {
+      std::printf("gfx_replay: texture over a GPU resolve, not using it: %llu more\n",
+                  (unsigned long long)renderer.texture_cache()->source_misses_over());
     }
     for (const auto& [path, count] : renderer.resolve_paths()) std::printf("gfx_replay: resolve path %s x%u\n", path.c_str(), count);
     // The textures uploaded most often from guest memory (whole run): base, format, size, uploads, load time.

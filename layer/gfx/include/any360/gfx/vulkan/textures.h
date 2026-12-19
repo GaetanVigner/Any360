@@ -219,6 +219,7 @@ class TextureCache {
     // unwritten): the memory it wrote over, which may be less than its image holds (an image kept for the
     // destination, larger from an earlier resolve). 0: the image's rows.
     uint32_t written_rows = 0;
+    uint64_t epoch = 0;  // the frame it was set in (SetGpuSource): for diagnostics, a miss's age
   };
   void SetGpuSource(const GpuSource& source);
   // The source at `base` (nullptr: none).
@@ -271,7 +272,9 @@ class TextureCache {
   // on the GPU only, when the texture does not read it as it is (another layout, stacked slices...).
   void SetBeforeMemoryRead(std::function<void(uint32_t, uint32_t)> callback) { before_read_ = std::move(callback); }
   const std::function<void(uint32_t, uint32_t)>& BeforeMemoryRead() const { return before_read_; }
-  void DropGpuSources(uint32_t begin, uint32_t end);
+  // `cause` for diagnostics; `memory_holds_it`: guest memory holds the data now (a resolve on the CPU wrote it), so a
+  // texture reading memory there is no miss.
+  void DropGpuSources(uint32_t begin, uint32_t end, const char* cause = "dropped", bool memory_holds_it = false);
   // Forgets the sources whose rows a CPU write covers, in part or whole: the title's data is in memory there now, so a
   // texture over them reads memory, not what the resolve left in its image (its write-back landed or not).
   void DropGpuSourcesWritten(const std::vector<std::pair<uint32_t, uint32_t>>& writes);
@@ -288,8 +291,28 @@ class TextureCache {
   uint32_t gpu_copies() const { return gpu_copies_; }
   // GPU sources (resolves kept on the GPU, write-back landed or not) a CPU write covered: textures read memory there.
   uint64_t cpu_dropped_sources() const { return cpu_dropped_sources_; }
-  // For diagnostics: textures over a GPU source that could not use it, by reason.
-  std::map<std::string, uint32_t>& source_misses() { return source_misses_; }
+  // For diagnostics: textures over a GPU source that could not use it (read from guest memory instead), by what they
+  // are, the source and why it was not used; with when it happened and what guest memory held of the source then.
+  struct SourceMiss {
+    uint32_t count = 0;
+    uint64_t first_frame = 0, last_frame = 0;  // NewFrame's count
+    uint64_t min_age = UINT64_MAX, max_age = 0;  // frames since the source was set (SetGpuSource)
+    uint64_t min_resolves = UINT64_MAX, max_resolves = 0;  // resolves set since it
+    // Per miss, what guest memory held of the source then (SourceState): kSourceStates' order.
+    std::array<uint32_t, 5> states{};
+    std::string detail;  // at its first miss: every source over the texture, the sources dropped there lately
+  };
+  static constexpr const char* kSourceStates[5] = {"no resolve there", "kept on the GPU only", "write-back pending",
+                                                   "write-back landed", "memory holds another resolve"};
+  static constexpr size_t kSourceMissesMax = 64;  // distinct misses kept between two reads (more: counted only)
+  std::map<std::string, SourceMiss>& source_misses() { return source_misses_; }
+  uint64_t source_misses_over() const { return source_misses_over_; }
+  // One miss as a log line (after the "not using it:" prefix).
+  static std::string FormatSourceMiss(const std::string& why, const SourceMiss& miss);
+  // For diagnostics: what guest memory holds of the resolve at a destination base (an index into kSourceStates).
+  void SetSourceState(std::function<uint32_t(uint32_t)> state) { source_state_ = std::move(state); }
+  // The frames counted so far (NewFrame).
+  uint64_t frame() const { return epoch_; }
   // For diagnostics: copies out of a GPU source that were not sampled in place instead, by reason (and texels).
   std::map<std::string, std::pair<uint32_t, uint64_t>>& source_copies() { return source_copies_; }
 
@@ -415,7 +438,23 @@ class TextureCache {
   std::map<uint32_t, GpuSource> gpu_sources_;  // by base
   std::function<void(uint32_t, uint32_t)> before_read_;
   uint32_t gpu_copies_ = 0;
-  std::map<std::string, uint32_t> source_misses_;
+  std::map<std::string, SourceMiss> source_misses_;
+  uint64_t source_misses_over_ = 0;
+  std::function<uint32_t(uint32_t)> source_state_;
+  // For diagnostics: the GPU sources dropped lately (the last kSourceDrops), what dropped them and when.
+  struct SourceDrop {
+    uint32_t begin = 0, end = 0;  // the memory its rows covered
+    uint64_t frame = 0;
+    const char* cause = nullptr;
+    bool memory_holds_it = false;
+  };
+  static constexpr size_t kSourceDrops = 32;
+  std::array<SourceDrop, kSourceDrops> source_drops_{};
+  size_t source_drops_next_ = 0;
+  void NoteSourceDrop(uint32_t base, const GpuSource& s, const char* cause, bool memory_holds_it = false);
+  // A texture reading guest memory where a GPU source is, or one was dropped lately: noted in source_misses_.
+  void NoteSourceMiss(const TextureFetch& t, const TextureFormatInfo& info, uint32_t first_level, uint32_t last_level,
+                      const std::pair<uint32_t, uint32_t>* ranges, size_t range_count);
   std::map<std::string, std::pair<uint32_t, uint64_t>> source_copies_;
   // Depth resolves stored straight into a texture (FusedDepthTarget), by the resolve's base: the texture's key, the
   // row and layer the resolve's top row lands on, the resolve's pitch.

@@ -974,7 +974,10 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
       textures->upload_log().clear();
       if (!textures->source_misses().empty()) {
         std::string misses = "Any360: textures over a GPU resolve not using it:";
-        for (const auto& [why, count] : textures->source_misses()) misses += " " + why + " x" + std::to_string(count) + ";";
+        for (const auto& [why, miss] : textures->source_misses()) {
+          misses += " " + gfx::vk::TextureCache::FormatSourceMiss(why, miss) + ";";
+        }
+        if (textures->source_misses_over()) misses += " (" + std::to_string(textures->source_misses_over()) + " more)";
         log_(misses);
         textures->source_misses().clear();
       }

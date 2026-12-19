@@ -1390,3 +1390,38 @@ draw or a resolve reads its words. Until now, each format kept its own surface, 
   front buffer's clear (`FF9A7A50`, drawn last over the same EDRAM) read as 7e3, white, as the console shows it;
   `bench/expected/hdr.txt` written again (NVIDIA, checked on Radeon). Frame rate unchanged (911 FPS before, 918
   after, NVIDIA).
+
+### Why a texture over a GPU resolve read memory instead (2026-12-19)
+
+The "textures over a GPU resolve not using it" diagnostic now says, for each miss:
+- the texture's base and the source's, in full, and how far apart they are;
+- why the source was not used: the first condition it fails (host format, depth or colour, pitch, endian, width,
+  not at a 32-row tile of the texture, overlaid, or the rows it holds);
+- when it happened: the frames of the first and last miss;
+- the source's age: frames and resolves since it was set;
+- what guest memory held of the resolve at each miss: no resolve there, kept on the GPU only, write-back pending,
+  write-back landed, or another resolve's write-back.
+
+At its first miss, it also lists every source over the texture, including one starting above it whose rows reach
+into it. It also lists the sources dropped there in the last 4 frames and what dropped them: a CPU write, a newer
+resolve covering it, trimmed away by a resolve over its first rows, superseded by a containing resolve.
+
+A texture where no source is left but one was dropped lately is a miss too ("no source: dropped by a CPU write"). The
+exception is memory a resolve on the CPU wrote, which holds the data.
+
+- Why: Far Cry 3's shop shows tile-wide columns and overexposure in game, but its capture's replay renders it clean.
+  The old line (format, size, an offset, the source's size) could not tell why a texture read memory live, nor
+  whether that memory held the resolve yet. This is the log to fix it from, after a live run.
+- How: `TextureCache::NoteSourceMiss`, only while diagnostics are on.
+  - The key stays stable: same texture, same source, same reason. Counts, frames, ages and memory states add up in
+    the value.
+  - At most 64 distinct misses are kept between two reads; more are only counted.
+  - `NoteSourceDrop` keeps the last 32 drops.
+  - The renderer answers the memory state (`SetSourceState`) from its kept resolves.
+  - Both readers print it with `TextureCache::FormatSourceMiss`: the title's periodic log line, and
+    `gfx_replay`'s summary.
+- Test: `gfx_render_tests` "miss noted". A 64-wide k_8_8_8_8 texture over a 128-pitch source gives "pitch 128, the
+  texture's 64", age 0, 1 resolve since, no resolve there. One over a source a CPU write dropped gives "no source:
+  dropped by a CPU write" with the dropped range. Texture uploads 17 → 19.
+- Cost: none with diagnostics off; with them on, a map lookup per miss (a draw's texture fetch that already reads
+  memory). No frame changes.

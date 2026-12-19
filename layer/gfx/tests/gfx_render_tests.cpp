@@ -2528,6 +2528,44 @@ int main(int argc, char** argv) {
     }
     CHECK(wrong == 0);
   }
+  // A texture over a GPU source it cannot use reads guest memory: the miss is noted with the first condition the
+  // source fails, its age and what memory holds of it; one over memory a source was dropped from lately, with what
+  // dropped it. The log a live run is read from where its capture's replay does not show the fault (Far Cry 3's shop).
+  if (vk::TextureCache* cache = renderer.texture_cache()) {
+    const uint32_t wide = 0x1E4000, written = 0x1E8000;
+    cache->source_misses().clear();
+    vk::TextureCache::GpuSource a{VK_NULL_HANDLE, VK_FORMAT_R8G8B8A8_UNORM, wide, 128, 2, 128, 64, 1, false, 1};
+    a.written_rows = 64;
+    cache->SetGpuSource(a);
+    // Below it: its rows past 32 trimmed (the memory is the newer one's).
+    vk::TextureCache::GpuSource b{VK_NULL_HANDLE, VK_FORMAT_R8G8B8A8_UNORM, written, 64, 2, 64, 64, 2, false, 1};
+    b.written_rows = 64;
+    cache->SetGpuSource(b);
+    cache->DropGpuSourcesWritten({{written, written + 0x100}});
+    std::string error;
+    for (const uint32_t base : {wide, written}) {
+      // k_8_8_8_8, 64x64, tiled, pitch 64, endian 8in32 (as the sources)
+      const uint32_t fetch[6] = {2u | (64u / 32) << 22 | 1u << 31, base | 6u | 2u << 6, 63u | 63u << 13, 0x688u << 1, 0,
+                                 1u << 9};
+      const bool viewed = cache->View(fetch, vk::TextureCache::ViewType::k2DArray, error) != VK_NULL_HANDLE;
+      if (!viewed) std::printf("gfx_render_tests: texture at %08X not viewed: %s\n", base, error.c_str());
+      CHECK(viewed);
+    }
+    uint32_t pitch_misses = 0, drop_misses = 0;
+    for (const auto& [why, miss] : cache->source_misses()) {
+      std::printf("gfx_render_tests: miss noted: %s\n", vk::TextureCache::FormatSourceMiss(why, miss).c_str());
+      const std::string line = vk::TextureCache::FormatSourceMiss(why, miss);
+      pitch_misses += why.find("at 001E4000, source 001E4000 (+0) colour host 37 128x32 scale 1: pitch "
+                               "128, the texture's 64") != std::string::npos &&
+                      miss.count == 1 && miss.min_age == 0 && miss.max_resolves == 1 && miss.states[0] == 1 &&
+                      line.find("sources 001E4000") != std::string::npos;
+      drop_misses += why.find("at 001E8000: no source: dropped by a CPU write 0 frame(s) before") != std::string::npos &&
+                     miss.count == 1 && line.find("dropped 001E8000-001EC000 dropped by a CPU write") != std::string::npos;
+    }
+    CHECK(pitch_misses == 1 && drop_misses == 1);
+    cache->DropGpuSources(wide, wide + 0x10000);
+    cache->source_misses().clear();
+  }
   // A draw without clipping under Direct3D 9's 8192 scissor (a screen-space rectangle) writes the rows its vertices
   // reach, not the whole surface: a depth rectangle over the first tile row (pixel rows 0-15 at pitch 64) turns those
   // rows of a colour surface at the same base into depth words and leaves a colour surface a tile row lower as it was.
@@ -3793,10 +3831,10 @@ int main(int argc, char** argv) {
   // same EDRAM (46).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
-  // over the logged memory exports (17).
+  // over the logged memory exports (17), the two textures over a GPU source they cannot use (19).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
   // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 46 && stats.texture_uploads == 17 && stats.resolves == 400);
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 46 && stats.texture_uploads == 19 && stats.resolves == 400);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

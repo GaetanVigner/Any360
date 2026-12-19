@@ -517,6 +517,15 @@ bool VulkanRenderer::Initialize() {
       }
     }
   });
+  // For diagnostics (a texture's miss over a GPU source): what guest memory holds of the resolve there.
+  textures_->SetSourceState([this](uint32_t base) -> uint32_t {
+    const auto it = resolved_.find(base);
+    if (it == resolved_.end()) return 0;
+    const Resolved& r = it->second;
+    if (r.stale) return 1;
+    if (r.write_back->pending.load(std::memory_order_acquire)) return 2;
+    return r.write_back->landed.load(std::memory_order_acquire) == r.Signature() ? 3 : 4;
+  });
   textures_->SetRecorder([this] {
     VkCommandBuffer cb = Record();
     EndRendering();  // transfers and barriers are recorded outside rendering
@@ -6395,7 +6404,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     Flush();
     WaitIdle();
   }
-  if (!on_gpu && writes && textures_) textures_->DropGpuSources(dest_base, dest_base + 1);
+  if (!on_gpu && writes && textures_) textures_->DropGpuSources(dest_base, dest_base + 1, "written by a resolve on the CPU", true);
   if (on_gpu || !writes) {
     // On the GPU (and queued for guest memory when read back), or nothing to write.
   } else if (is_depth) {
@@ -6990,7 +6999,7 @@ void VulkanRenderer::ApplyCpuWrites() {
       r.stale = false;
       r.x = r.y = r.width = r.height = 0;
       r.write_back->landed.store(0, std::memory_order_relaxed);
-      if (textures_) textures_->DropGpuSources(base, base + 1);
+      if (textures_) textures_->DropGpuSources(base, base + 1, "dropped by a CPU write");
       ++stats_.resolves_superseded;
       break;
     }
@@ -8251,7 +8260,7 @@ void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format,
         if (s.small.image) batch().retired.push_back(s.small);
       }
       resolved_.erase(own);
-      if (textures_) textures_->DropGpuSources(dest_base, dest_base + 1);
+      if (textures_) textures_->DropGpuSources(dest_base, dest_base + 1, "superseded by a containing resolve");
     }
     dest_base = it->first;
     dest_dx = dx, dest_dy = dy;
