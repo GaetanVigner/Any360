@@ -2275,6 +2275,79 @@ int main(int argc, char** argv) {
       CHECK(renderer.stats().edram_colour_to_depth > converted);
     }
   }
+  // Colour formats over the same EDRAM: a surface of another 32-bit format reads the words drawn last (the console
+  // has one EDRAM). Far Cry 3 draws its scene as k_2_10_10_10_FLOAT and resolves the same tiles as k_2_10_10_10: the
+  // k_2_10_10_10 surface kept what was drawn there before, a white frame crossed by black dashes. Tile 1100, 64 wide:
+  // k_2_10_10_10_FLOAT cleared to known floats reads back as k_2_10_10_10 with their exact 7e3 words; every 7e3 code
+  // written as k_2_10_10_10 reads back as k_2_10_10_10_FLOAT as the code's value, and back again as the same word; a
+  // k_2_10_10_10 write after it stays its own, and k_8_8_8_8 (bits as they are) reads the words too.
+  {
+    const vk::SurfaceKey unorm{1100, kSize, 2, 0}, floats{1100, kSize, 3, 0}, bytes8{1100, kSize, 0, 0};
+    auto words = [&](const vk::SurfaceKey& key) {
+      std::vector<uint8_t> bytes;
+      std::vector<uint32_t> w(kSize * kSize, 0);
+      CHECK(renderer.ReadBack(key, kSize, kSize, bytes));
+      if (bytes.size() == w.size() * 4) std::memcpy(w.data(), bytes.data(), bytes.size());
+      return w;
+    };
+    auto half_to_float = [](uint16_t h) {
+      const uint32_t exponent = (h >> 10) & 0x1F, mantissa = h & 0x3FF;
+      const float magnitude = exponent ? std::ldexp(1.0f + float(mantissa) / 1024.0f, int(exponent) - 15)
+                                       : std::ldexp(float(mantissa) / 1024.0f, -14);
+      return (h & 0x8000) ? -magnitude : magnitude;
+    };
+    auto halves = [&]() {
+      std::vector<uint8_t> bytes;
+      std::vector<float> v(kSize * kSize * 4, -1.0f);
+      CHECK(renderer.ReadBack(floats, kSize, kSize, bytes));
+      if (bytes.size() == v.size() * 2) {
+        for (size_t i = 0; i < v.size(); ++i) v[i] = half_to_float(uint16_t(bytes[2 * i] | bytes[2 * i + 1] << 8));
+      }
+      return v;
+    };
+    auto all = [](const std::vector<uint32_t>& w, uint32_t value) {
+      return std::all_of(w.begin(), w.end(), [&](uint32_t v) { return v == value; });
+    };
+    const uint32_t converted = renderer.stats().edram_colour_formats;
+    // 1.5: 7e3 exponent 3, mantissa 64; 0.125: denormal, mantissa 64; 31.875 the largest; alpha 1 = 3. Then values
+    // past the range: negative to 0, 100 clamped to 31.875, alpha 0.4 to 1 of 3.
+    const float known[4] = {1.5f, 0.125f, 31.875f, 1.0f};
+    CHECK(renderer.ClearColor(floats, known));
+    const std::vector<uint32_t> packed = words(unorm);
+    std::printf("gfx_render_tests: k_2_10_10_10_FLOAT 1.5 0.125 31.875 1 read as k_2_10_10_10: %08X\n", packed[0]);
+    CHECK(all(packed, 0x1C0u | 0x040u << 10 | 0x3FFu << 20 | 3u << 30));
+    const float clamped[4] = {-2.0f, 100.0f, 0.2509765625f, 0.4f};
+    CHECK(renderer.ClearColor(floats, clamped));
+    const std::vector<uint32_t> clamped_words = words(unorm);
+    std::printf("gfx_render_tests: k_2_10_10_10_FLOAT -2 100 0.251 0.4 read as k_2_10_10_10: %08X\n", clamped_words[0]);
+    CHECK(all(clamped_words, 0u | 0x3FFu << 10 | 0x080u << 20 | 1u << 30));
+    // Every code, three to a word, one alpha each, there and back.
+    uint32_t wrong_values = 0, wrong_words = 0;
+    for (uint32_t code = 0; code < 1024; code += 3) {
+      const uint32_t c[3] = {code, std::min(code + 1, 1023u), std::min(code + 2, 1023u)};
+      const uint32_t a = (code / 3) & 3;
+      const float rgba[4] = {float(c[0]) / 1023.0f, float(c[1]) / 1023.0f, float(c[2]) / 1023.0f, float(a) / 3.0f};
+      CHECK(renderer.ClearColor(unorm, rgba));
+      const std::vector<float> v = halves();
+      for (uint32_t k = 0; k < 3; ++k) wrong_values += v[k] != vk::Float7e3ToFloat(c[k]);
+      wrong_values += std::fabs(v[3] - float(a) / 3.0f) > 1e-3f;
+      const float back[4] = {v[0], v[1], v[2], v[3]};
+      CHECK(renderer.ClearColor(floats, back));
+      wrong_words += words(unorm)[0] != (c[0] | c[1] << 10 | c[2] << 20 | a << 30);
+    }
+    std::printf("gfx_render_tests: 7e3 codes as k_2_10_10_10_FLOAT and back: %u wrong values, %u wrong words\n",
+                wrong_values, wrong_words);
+    CHECK(wrong_values == 0 && wrong_words == 0);
+    // k_2_10_10_10 written after: its own; k_8_8_8_8 reads its bits.
+    const float red[4] = {1, 0, 0, 1};
+    CHECK(renderer.ClearColor(floats, known));
+    CHECK(renderer.ClearColor(unorm, red));
+    CHECK(all(words(unorm), 0x3FFu | 3u << 30));
+    CHECK(all(words(bytes8), 0x3FFu | 3u << 30));
+    std::printf("gfx_render_tests: colour formats over the same EDRAM: %u conversions\n",
+                renderer.stats().edram_colour_formats - converted);
+    CHECK(renderer.stats().edram_colour_formats > converted);
+  }
   // A surface running past the end of EDRAM: a depth surface at tile 2046 (64 wide, a tile a row) reaches tile 2048 at
   // row 32, yet a title draws all of its rows. Fable II draws its depth pre-pass at tile 1008 of a 2X 1120x720 target
   // (1260 tiles): its depth stopped at row 592, and the shadow mask built from it was flat below. A quad at 0.5 writes
@@ -3716,13 +3789,14 @@ int main(int argc, char** argv) {
   // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28);
   // the colour-clear-over-depth checks' three colour targets, three depth surfaces and three colour surfaces read over
   // them (37); the 384-wide k_8_8_8_8 target of the resolve on the CPU over a GPU resolve (38); 42 with the checks
-  // added since; the depth surface past the end of EDRAM (43).
+  // added since; the depth surface past the end of EDRAM (43); k_2_10_10_10, k_2_10_10_10_FLOAT and k_8_8_8_8 over the
+  // same EDRAM (46).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
   // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 43 && stats.texture_uploads == 17 && stats.resolves == 400);
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 46 && stats.texture_uploads == 17 && stats.resolves == 400);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

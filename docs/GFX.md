@@ -1357,3 +1357,36 @@ surface alone: they alias no other surface (a surface at tile 0 does not see the
   Before: 2048 of 4096 pixels drawn (rows 32-63 none). Now: 4096 of 4096, and 0 at 0.75.
 - Not covered: the visible step at row 592 in Fable II (a band of the second predicated tile of its HDR scene) does not
   come from this: rendered again with the depth and the mask whole, the frame does not change. It is still open.
+
+### Colour surfaces of other formats over the same EDRAM (2026-12-19)
+
+A 32-bit colour surface now reads the words a colour surface of another 32-bit format wrote last over the same EDRAM
+tiles (same pitch, bases a whole number of tile rows apart). The console has one EDRAM, and a format is only how a
+draw or a resolve reads its words. Until now, each format kept its own surface, untouched by the others.
+
+- Why: Far Cry 3 draws its open-world scene as k_2_10_10_10_FLOAT, then resolves the same tiles as k_2_10_10_10.
+  The k_2_10_10_10 surface still held what was drawn as k_2_10_10_10 before: a white frame crossed by black dashes,
+  one tile (80x8 at 2X) each, where colour clears of another pitch had fallen. After the fix, the replay of its
+  in-game capture shows the scene.
+- How: `MarkWritten` flags the colour surfaces of other formats over the written rows (`format_over_row`).
+  `SyncAliases` then takes each row whose newest writer, across every group, is such a surface
+  (`SyncFormatsIntoColour`), only over the rows the caller uses, as depth into colour does. Two cases for the words:
+  - between host formats whose texels are the EDRAM word (k_8_8_8_8, k_2_10_10_10, k_16_16, k_16_16_FLOAT,
+    k_32_FLOAT), an image copy of the same bits;
+  - to or from k_2_10_10_10_FLOAT (four halves on the host), the depth word compute pass in two new modes. Mode 8
+    packs halves into 7e3 words as `xenos::Float32To7e3` does: negative, zero and NaN to 0, clamped to 31.875, to
+    nearest even, alpha to 2 bits. Mode 9 unpacks the words back, exactly: every 7e3 value is a half.
+  64-bit formats (other tile layout) and depth (`SyncDepthIntoColour` / `SyncColourIntoDepth`) are unchanged.
+- Test: `gfx_render_tests` "colour formats over the same EDRAM", at tile 1100, 64 wide:
+  - k_2_10_10_10_FLOAT cleared to 1.5, 0.125, 31.875, 1 reads back as k_2_10_10_10 `FFF101C0`;
+  - -2, 100, 0.251, 0.4 read back as `480FFC00` (clamps, tie to even);
+  - every 7e3 code written as k_2_10_10_10 reads back as k_2_10_10_10_FLOAT as `Float7e3ToFloat` of the code, then
+    back to the same word;
+  - a k_2_10_10_10 write after the float one stays its own, and k_8_8_8_8 reads its bits.
+  Before: words 0, 1368 wrong values. Now: 0 wrong values, 0 wrong words.
+- Cost: one copy, or one compute pass, per run of rows another format wrote, when a draw or resolve reaches them
+  (78 in the Far Cry 3 capture's 8 frames).
+- Bench title: the `hdr` scene never clears its k_2_10_10_10_FLOAT target in its own format, so its sky is now the
+  front buffer's clear (`FF9A7A50`, drawn last over the same EDRAM) read as 7e3, white, as the console shows it;
+  `bench/expected/hdr.txt` written again (NVIDIA, checked on Radeon). Frame rate unchanged (911 FPS before, 918
+  after, NVIDIA).

@@ -24,6 +24,10 @@
 // the host's depth aspect (data[depth + i]) and the stencil bytes, 4 to a word (written by every fourth invocation):
 //   4: the depth's 24 bits as the host's D24 unorm; 5: unorm24 to a float; 6: float24 to a float (D24FS8 on a float
 //   host); 7: float24 to the host's D24 unorm.
+//
+// Modes 8 and 9 are for colour (SyncFormatsIntoColour): k_2_10_10_10_FLOAT's host texels, four halves (two words at
+// data[depth + 2i]), to its EDRAM words (data[words + i]: three 7e3 components, R in the low bits, and a 2-bit
+// alpha), as the console's render backend packs them (8); and the words back to the halves, exactly (9).
 #include <cstdint>
 #include <vector>
 
@@ -78,6 +82,7 @@ std::vector<uint32_t> BuildDepthWordShader() {
 
   const spv::Id i = b.createCompositeExtract(b.createLoad(global_id, spv::NoPrecision), t_uint, 0);
   spv::Builder::If if_inside(b.createBinOp(spv::OpULessThan, t_bool, i, member(0)), spv::SelectionControlMaskNone, b);
+  spv::Builder::If if_depth(b.createBinOp(spv::OpULessThan, t_bool, member(1), u(8)), spv::SelectionControlMaskNone, b);
   spv::Builder::If if_forward(b.createBinOp(spv::OpULessThan, t_bool, member(1), u(4)), spv::SelectionControlMaskNone, b);
   {
     const spv::Id mode = member(1);
@@ -175,6 +180,78 @@ std::vector<uint32_t> BuildDepthWordShader() {
     if_fourth.makeEndIf();
   }
   if_forward.makeEndIf();
+  if_depth.makeBeginElse();
+  {
+    const spv::Id t_vec2 = b.makeVectorType(t_float, 2);
+    const spv::Id mode = member(1);
+    const spv::Id half0 = op(spv::OpIAdd, member(2), op(spv::OpShiftLeftLogical, i, u(1)));
+    const spv::Id half1 = op(spv::OpIAdd, half0, u(1));
+    const spv::Id word_index = op(spv::OpIAdd, member(4), i);
+    spv::Builder::If if_pack(b.createBinOp(spv::OpIEqual, t_bool, mode, u(8)), spv::SelectionControlMaskNone, b);
+    {
+      // A float to 7e3 (xenos::Float32To7e3): negative, zero and NaN to 0, clamped to 31.875, to nearest even.
+      auto to_7e3 = [&](spv::Id value) {
+        const spv::Id bits = b.createUnaryOp(spv::OpBitcast, t_uint, value);
+        const spv::Id positive = b.createBinOp(
+            spv::OpLogicalAnd, t_bool,
+            b.createBinOp(spv::OpSGreaterThan, t_bool, b.createUnaryOp(spv::OpBitcast, t_int, bits), b.makeIntConstant(0)),
+            b.createBinOp(spv::OpULessThanEqual, t_bool, bits, u(0x7F800000u)));
+        const spv::Id f = b.createBuiltinCall(t_uint, glsl, GLSLstd450UMin, {bits, u(0x41FF7FFFu)});
+        // Below 2^-2: a denormal 7e3 (the shift's operand wraps for normal values, whose result is not used).
+        const spv::Id shift = b.createBuiltinCall(t_uint, glsl, GLSLstd450UMin,
+                                                  {op(spv::OpISub, u(125), op(spv::OpShiftRightLogical, f, u(23))), u(24)});
+        const spv::Id denormal =
+            op(spv::OpShiftRightLogical, op(spv::OpBitwiseOr, u(0x800000), op(spv::OpBitwiseAnd, f, u(0x7FFFFF))), shift);
+        const spv::Id normal = op(spv::OpIAdd, f, u(0xC2000000u));  // the exponent bias from 127 to 3
+        const spv::Id biased = select(b.createBinOp(spv::OpULessThan, t_bool, f, u(0x3E800000u)), denormal, normal);
+        const spv::Id rounded =
+            op(spv::OpIAdd, biased, op(spv::OpIAdd, u(0x7FFF), op(spv::OpBitwiseAnd, op(spv::OpShiftRightLogical, biased, u(16)), u(1))));
+        return select(positive, op(spv::OpBitwiseAnd, op(spv::OpShiftRightLogical, rounded, u(16)), u(0x3FF)), u(0));
+      };
+      const spv::Id rg = b.createBuiltinCall(t_vec2, glsl, GLSLstd450UnpackHalf2x16, {load(half0)});
+      const spv::Id ba = b.createBuiltinCall(t_vec2, glsl, GLSLstd450UnpackHalf2x16, {load(half1)});
+      const spv::Id alpha = b.createBuiltinCall(
+          t_float, glsl, GLSLstd450FClamp,
+          {b.createCompositeExtract(ba, t_float, 1), b.makeFloatConstant(0.0f), b.makeFloatConstant(1.0f)});
+      // The 2-bit alpha as unorm, to nearest (NaN clamps to 0).
+      const spv::Id alpha2 = b.createUnaryOp(
+          spv::OpConvertFToU, t_uint,
+          b.createBinOp(spv::OpFAdd, t_float, b.createBinOp(spv::OpFMul, t_float, alpha, b.makeFloatConstant(3.0f)),
+                        b.makeFloatConstant(0.5f)));
+      spv::Id word = to_7e3(b.createCompositeExtract(rg, t_float, 0));
+      word = op(spv::OpBitwiseOr, word, op(spv::OpShiftLeftLogical, to_7e3(b.createCompositeExtract(rg, t_float, 1)), u(10)));
+      word = op(spv::OpBitwiseOr, word, op(spv::OpShiftLeftLogical, to_7e3(b.createCompositeExtract(ba, t_float, 0)), u(20)));
+      word = op(spv::OpBitwiseOr, word, op(spv::OpShiftLeftLogical, alpha2, u(30)));
+      b.createStore(word, b.createAccessChain(spv::StorageClassUniform, data, {int0, word_index}));
+    }
+    if_pack.makeBeginElse();
+    {
+      // 7e3 to a float (Float7e3ToFloat): normal values rebiased, denormals scaled; all exact in a half.
+      const spv::Id word = load(word_index);
+      auto from_7e3 = [&](uint32_t shift) {
+        const spv::Id code = op(spv::OpBitwiseAnd, op(spv::OpShiftRightLogical, word, u(shift)), u(0x3FF));
+        const spv::Id mantissa = op(spv::OpBitwiseAnd, code, u(0x7F)), exponent = op(spv::OpShiftRightLogical, code, u(7));
+        const spv::Id normal = b.createUnaryOp(
+            spv::OpBitcast, t_float,
+            op(spv::OpBitwiseOr, op(spv::OpShiftLeftLogical, op(spv::OpIAdd, exponent, u(124)), u(23)),
+               op(spv::OpShiftLeftLogical, mantissa, u(16))));
+        const spv::Id denormal = b.createBinOp(spv::OpFMul, t_float, b.createUnaryOp(spv::OpConvertUToF, t_float, mantissa),
+                                               b.makeFloatConstant(1.0f / 512.0f));
+        return b.createTriOp(spv::OpSelect, t_float, b.createBinOp(spv::OpIEqual, t_bool, exponent, u(0)), denormal, normal);
+      };
+      const spv::Id alpha = b.createBinOp(spv::OpFDiv, t_float,
+                                          b.createUnaryOp(spv::OpConvertUToF, t_float, op(spv::OpShiftRightLogical, word, u(30))),
+                                          b.makeFloatConstant(3.0f));
+      const spv::Id rg = b.createCompositeConstruct(t_vec2, {from_7e3(0), from_7e3(10)});
+      const spv::Id ba = b.createCompositeConstruct(t_vec2, {from_7e3(20), alpha});
+      b.createStore(b.createBuiltinCall(t_uint, glsl, GLSLstd450PackHalf2x16, {rg}),
+                    b.createAccessChain(spv::StorageClassUniform, data, {int0, half0}));
+      b.createStore(b.createBuiltinCall(t_uint, glsl, GLSLstd450PackHalf2x16, {ba}),
+                    b.createAccessChain(spv::StorageClassUniform, data, {int0, half1}));
+    }
+    if_pack.makeEndIf();
+  }
+  if_depth.makeEndIf();
   if_inside.makeEndIf();
   b.makeReturn(true);
   b.leaveFunction();
