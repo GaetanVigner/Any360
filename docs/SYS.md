@@ -332,6 +332,18 @@ to the reference, or, where the reference is not faithful, when the scenario tes
 The display and console settings are `VideoSettings` / `ConsoleSettings` (defaults: 1280x720 at 60 Hz, English,
 country 103); `SetDebugPrintSink` receives `DbgPrint` text.
 
+## Host timer resolution
+
+`StartSystemFromSettings` calls `any360::sys::KeepTimerResolution()` (`src/timer_resolution.cpp`), on Windows only,
+for the title process's life: it requests a 1 ms timer period (`timeBeginPeriod(1)`, which SDL3 already does for a
+visible window) and opts out of Windows 11 dropping it while the window is minimized or hidden
+(`PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION`). Without the opt-out a guest 1 ms delay took 15.56 ms minimized
+(docs/perf/archive/2026-12-19-timer-resolution).
+
+Cost: a 1 ms period wakes the processor more often, so a minimized or hidden title draws more power than Windows'
+default would let it, which matters on battery (laptops, handhelds). It ends with the process. A later per-title or
+launcher option may turn the opt-out off for players who prefer battery life while the title is minimized.
+
 ## What the oracles taught
 
 - The reference formats a negative 64-bit value with an unsigned conversion through a signed remainder (garbage digits),
