@@ -892,5 +892,32 @@
    "total": 323
   },
   "toolkit_done": 7
+ },
+ {
+  "date": "2026-12-19",
+  "system_calls": {
+   "native": 861,
+   "ported": 0,
+   "runnable": 861,
+   "total": 2914
+  },
+  "instructions": {
+   "native": 0,
+   "reference": 497,
+   "total": 1842
+  },
+  "xdk": {
+   "native": 281,
+   "ported": 0,
+   "total": 288
+  },
+  "gpu": {
+   "native": 285,
+   "reference": 0,
+   "nosource": 38,
+   "counted": 285,
+   "total": 323
+  },
+  "toolkit_done": 7
  }
 ]

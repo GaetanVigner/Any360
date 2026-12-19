@@ -29,9 +29,10 @@
   "todo": []
  },
  "next": [
-  "the boot: the first frames, the logo videos and the title screen"
+  "the picture: vertical column stripes and ghosted rectangles over the scene (reported to any360::gfx)",
+  "frame rate: about 22 FPS while driving (4,700 draws a frame)"
  ],
  "open": [
-  "on Any360 0.1.923: default.xex fully translated (36,964 functions) and built with the C runtime natives bound; the boot runs the title's first instructions on any360::sys and any360::gfx"
+  "on Any360 0.1.941: the story opens and Niko drives Roman's taxi in Liberty City; regenerated on the shared ReXGlue SDK (its in-place vpkuwus fix: the physics broadphase let the car fall through the dock), the cache partition mounts (cache: holds the copied .img archives)"
  ]
 }
