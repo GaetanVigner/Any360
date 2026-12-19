@@ -1,12 +1,12 @@
 {
  "name": "forza2",
- "date": "2026-12-18",
+ "date": "2026-12-19",
  "sdk": {
-  "path": "F:\\The simpsons\\recomp-refresh\\tools\\rexglue-sdk",
-  "version": "0.8.0",
+  "path": "F:\\Any360\\rexglue-sdk\\src",
+  "version": "0.10.0",
   "exports_known": 2914,
-  "exports_implemented": 489,
-  "exports_stub": 2410,
+  "exports_implemented": 493,
+  "exports_stub": 2406,
   "instruction_ids": 1842,
   "instruction_ids_handled": 497
  },

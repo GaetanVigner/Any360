@@ -1,8 +1,8 @@
 {
- "date": "2026-12-18",
+ "date": "2026-12-19",
  "reference": {
   "sdk": "ReXGlue",
-  "version": "0.8.0"
+  "version": "0.10.0"
  },
  "titles": {
   "burnoutparadise": {
@@ -12,7 +12,7 @@
    "mvp_native": 254,
    "mnemonics": 379,
    "instructions": 3900156,
-   "sdk": "0.8.0",
+   "sdk": "0.10.0",
    "unnamed_library_functions": 0,
    "source": "",
    "description": "",
@@ -60,7 +60,7 @@
    "mvp_native": 232,
    "mnemonics": 349,
    "instructions": 4500085,
-   "sdk": "0.8.0",
+   "sdk": "0.10.0",
    "unnamed_library_functions": 0,
    "source": "",
    "description": "",
@@ -76,7 +76,7 @@
    "mvp_native": 273,
    "mnemonics": 377,
    "instructions": 6911471,
-   "sdk": "0.8.0",
+   "sdk": "0.10.0",
    "unnamed_library_functions": 0,
    "source": "",
    "description": "",
@@ -92,7 +92,7 @@
    "mvp_native": 229,
    "mnemonics": 326,
    "instructions": 1951981,
-   "sdk": "0.8.0",
+   "sdk": "0.10.0",
    "unnamed_library_functions": 0,
    "source": "",
    "description": "",
@@ -108,7 +108,7 @@
    "mvp_native": 214,
    "mnemonics": 320,
    "instructions": 2316491,
-   "sdk": "0.8.0",
+   "sdk": "0.10.0",
    "unnamed_library_functions": 0,
    "source": "",
    "description": "",
@@ -171,8 +171,8 @@
    "mvp_total": 231,
    "mvp_native": 231,
    "mnemonics": 309,
-   "instructions": 1748910,
-   "sdk": "0.8.0",
+   "instructions": 1749160,
+   "sdk": "0.10.0",
    "unnamed_library_functions": 0,
    "source": "",
    "description": "",
@@ -214,8 +214,8 @@
    "todo": 2053
   },
   "reference": {
-   "implemented": 489,
-   "stub": 2410,
+   "implemented": 493,
+   "stub": 2406,
    "missing": 15
   },
   "libraries": {

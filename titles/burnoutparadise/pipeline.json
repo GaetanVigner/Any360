@@ -7,7 +7,7 @@
   "F:/BurnoutParadise/BurnoutParadiseRewrite/generated/burnoutupdate"
  ],
  "port_src": "F:/BurnoutParadise/BurnoutParadiseRewrite/src",
- "sdk": "F:/The simpsons/recomp-refresh/tools/rexglue-sdk",
+ "sdk": "F:/Any360/rexglue-sdk/src",
  "bind_macro": "ANY360_XDK_BIND",
  "image_base": "0x88000000"
 }

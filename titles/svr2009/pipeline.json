@@ -4,7 +4,7 @@
  "image": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/out/image/default_image.bin",
  "generated": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/generated/default",
  "port_src": "F:/WWE SmackDown vs. Raw 2009/SvR2009Rewrite/src",
- "sdk": "F:/The simpsons/recomp-refresh/tools/rexglue-sdk",
+ "sdk": "F:/Any360/rexglue-sdk/src",
  "bind_macro": "ANY360_XDK_BIND",
  "image_base": "0x82000000"
 }

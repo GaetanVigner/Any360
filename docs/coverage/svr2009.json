@@ -1,12 +1,12 @@
 {
  "name": "svr2009",
- "date": "2026-12-03",
+ "date": "2026-12-19",
  "sdk": {
-  "path": "F:\\The simpsons\\recomp-refresh\\tools\\rexglue-sdk",
-  "version": "0.8.0",
+  "path": "F:\\Any360\\rexglue-sdk\\src",
+  "version": "0.10.0",
   "exports_known": 2914,
-  "exports_implemented": 489,
-  "exports_stub": 2410,
+  "exports_implemented": 493,
+  "exports_stub": 2406,
   "instruction_ids": 1842,
   "instruction_ids_handled": 497
  },
@@ -1619,25 +1619,25 @@
   {
    "mnemonic": "lwz",
    "id": "PPC_INST_LWZ",
-   "count": 191179,
+   "count": 191226,
    "state": "handled"
   },
   {
    "mnemonic": "addi",
    "id": "PPC_INST_ADDI",
-   "count": 151911,
+   "count": 151934,
    "state": "handled"
   },
   {
    "mnemonic": "mr",
    "id": "PPC_INST_MR",
-   "count": 139060,
+   "count": 139069,
    "state": "handled"
   },
   {
    "mnemonic": "li",
    "id": "PPC_INST_LI",
-   "count": 132642,
+   "count": 132662,
    "state": "handled"
   },
   {
@@ -1649,7 +1649,7 @@
   {
    "mnemonic": "stw",
    "id": "PPC_INST_STW",
-   "count": 108420,
+   "count": 108428,
    "state": "handled"
   },
   {
@@ -1661,31 +1661,31 @@
   {
    "mnemonic": "cmpwi",
    "id": "PPC_INST_CMPWI",
-   "count": 60125,
+   "count": 60127,
    "state": "handled"
   },
   {
    "mnemonic": "lis",
    "id": "PPC_INST_LIS",
-   "count": 52572,
+   "count": 52585,
    "state": "handled"
   },
   {
    "mnemonic": "cmplwi",
    "id": "PPC_INST_CMPLWI",
-   "count": 50609,
+   "count": 50618,
    "state": "handled"
   },
   {
    "mnemonic": "b",
    "id": "PPC_INST_B",
-   "count": 49192,
+   "count": 49206,
    "state": "handled"
   },
   {
    "mnemonic": "bne",
    "id": "PPC_INST_BNE",
-   "count": 39168,
+   "count": 39176,
    "state": "handled"
   },
   {
@@ -1697,13 +1697,13 @@
   {
    "mnemonic": "rlwinm",
    "id": "PPC_INST_RLWINM",
-   "count": 35029,
+   "count": 35033,
    "state": "handled"
   },
   {
    "mnemonic": "std",
    "id": "PPC_INST_STD",
-   "count": 31024,
+   "count": 31026,
    "state": "handled"
   },
   {
@@ -1715,7 +1715,7 @@
   {
    "mnemonic": "ld",
    "id": "PPC_INST_LD",
-   "count": 27363,
+   "count": 27365,
    "state": "handled"
   },
   {
@@ -1727,7 +1727,7 @@
   {
    "mnemonic": "blr",
    "id": "PPC_INST_BLR",
-   "count": 23315,
+   "count": 23332,
    "state": "handled"
   },
   {
@@ -1745,13 +1745,13 @@
   {
    "mnemonic": "lbz",
    "id": "PPC_INST_LBZ",
-   "count": 18651,
+   "count": 18653,
    "state": "handled"
   },
   {
    "mnemonic": "mtctr",
    "id": "PPC_INST_MTCTR",
-   "count": 15150,
+   "count": 15163,
    "state": "handled"
   },
   {
@@ -1763,13 +1763,13 @@
   {
    "mnemonic": "stb",
    "id": "PPC_INST_STB",
-   "count": 14154,
+   "count": 14155,
    "state": "handled"
   },
   {
    "mnemonic": "blt",
    "id": "PPC_INST_BLT",
-   "count": 13638,
+   "count": 13641,
    "state": "handled"
   },
   {
@@ -1785,33 +1785,33 @@
    "state": "handled"
   },
   {
-   "mnemonic": "ble",
-   "id": "PPC_INST_BLE",
-   "count": 9216,
+   "mnemonic": "ori",
+   "id": "PPC_INST_ORI",
+   "count": 9219,
    "state": "handled"
   },
   {
-   "mnemonic": "ori",
-   "id": "PPC_INST_ORI",
-   "count": 9215,
+   "mnemonic": "ble",
+   "id": "PPC_INST_BLE",
+   "count": 9217,
    "state": "handled"
   },
   {
    "mnemonic": "cmplw",
    "id": "PPC_INST_CMPLW",
-   "count": 8920,
+   "count": 8923,
    "state": "handled"
   },
   {
    "mnemonic": "lwzx",
    "id": "PPC_INST_LWZX",
-   "count": 8911,
+   "count": 8914,
    "state": "handled"
   },
   {
    "mnemonic": "clrlwi",
    "id": "PPC_INST_CLRLWI",
-   "count": 8894,
+   "count": 8896,
    "state": "handled"
   },
   {
@@ -1823,13 +1823,13 @@
   {
    "mnemonic": "bge",
    "id": "PPC_INST_BGE",
-   "count": 7780,
+   "count": 7781,
    "state": "handled"
   },
   {
    "mnemonic": "cmpw",
    "id": "PPC_INST_CMPW",
-   "count": 7179,
+   "count": 7182,
    "state": "handled"
   },
   {
@@ -1853,13 +1853,13 @@
   {
    "mnemonic": "lvx128",
    "id": "PPC_INST_LVX128",
-   "count": 6102,
+   "count": 6108,
    "state": "handled"
   },
   {
    "mnemonic": "stvx128",
    "id": "PPC_INST_STVX128",
-   "count": 5332,
+   "count": 5334,
    "state": "handled"
   },
   {
@@ -1895,7 +1895,7 @@
   {
    "mnemonic": "sth",
    "id": "PPC_INST_STH",
-   "count": 4740,
+   "count": 4741,
    "state": "handled"
   },
   {
@@ -1967,13 +1967,13 @@
   {
    "mnemonic": "cntlzw",
    "id": "PPC_INST_CNTLZW",
-   "count": 2585,
+   "count": 2586,
    "state": "handled"
   },
   {
    "mnemonic": "bctr",
    "id": "PPC_INST_BCTR",
-   "count": 2024,
+   "count": 2037,
    "state": "handled"
   },
   {
@@ -2051,7 +2051,7 @@
   {
    "mnemonic": "xori",
    "id": "PPC_INST_XORI",
-   "count": 1100,
+   "count": 1101,
    "state": "handled"
   },
   {
@@ -2183,7 +2183,7 @@
   {
    "mnemonic": "vspltw128",
    "id": "PPC_INST_VSPLTW128",
-   "count": 555,
+   "count": 556,
    "state": "handled"
   },
   {
@@ -2237,7 +2237,7 @@
   {
    "mnemonic": "vmulfp128",
    "id": "PPC_INST_VMULFP128",
-   "count": 453,
+   "count": 454,
    "state": "handled"
   },
   {
@@ -2297,13 +2297,13 @@
   {
    "mnemonic": "vperm128",
    "id": "PPC_INST_VPERM128",
-   "count": 339,
+   "count": 342,
    "state": "handled"
   },
   {
    "mnemonic": "vspltisw128",
    "id": "PPC_INST_VSPLTISW128",
-   "count": 317,
+   "count": 318,
    "state": "handled"
   },
   {
@@ -2433,21 +2433,21 @@
    "state": "handled"
   },
   {
+   "mnemonic": "bgelr",
+   "id": "PPC_INST_BGELR",
+   "count": 149,
+   "state": "handled"
+  },
+  {
    "mnemonic": "vaddfp128",
    "id": "PPC_INST_VADDFP128",
    "count": 148,
    "state": "handled"
   },
   {
-   "mnemonic": "bgelr",
-   "id": "PPC_INST_BGELR",
-   "count": 147,
-   "state": "handled"
-  },
-  {
    "mnemonic": "bltlr",
    "id": "PPC_INST_BLTLR",
-   "count": 146,
+   "count": 147,
    "state": "handled"
   },
   {
@@ -2459,13 +2459,13 @@
   {
    "mnemonic": "vupkd3d128",
    "id": "PPC_INST_VUPKD3D128",
-   "count": 135,
+   "count": 136,
    "state": "handled"
   },
   {
    "mnemonic": "bgtlr",
    "id": "PPC_INST_BGTLR",
-   "count": 129,
+   "count": 130,
    "state": "handled"
   },
   {
@@ -2517,15 +2517,15 @@
    "state": "handled"
   },
   {
-   "mnemonic": "sradi",
-   "id": "PPC_INST_SRADI",
+   "mnemonic": "vcuxwfp128",
+   "id": "PPC_INST_VCUXWFP128",
    "count": 87,
    "state": "handled"
   },
   {
-   "mnemonic": "vcuxwfp128",
-   "id": "PPC_INST_VCUXWFP128",
-   "count": 86,
+   "mnemonic": "sradi",
+   "id": "PPC_INST_SRADI",
+   "count": 87,
    "state": "handled"
   },
   {
@@ -3474,18 +3474,19 @@
  "unknown_tokens": {},
  "unimplemented_markers": {},
  "functions": {
-  "total": 30289,
+  "total": 30328,
   "hooked": 0,
   "sources": 111,
   "hooked_addresses": []
  },
  "families": {
-  "load / store / cache": 626493,
-  "integer": 421114,
-  "branch / trap": 361900,
+  "load / store / cache": 626592,
+  "integer": 421158,
+  "branch / trap": 361961,
   "floating point": 133991,
-  "compare / CR": 127921,
-  "system": 51919,
-  "VMX / VMX128": 25572
- }
+  "compare / CR": 127938,
+  "system": 51932,
+  "VMX / VMX128": 25588
+ },
+ "blockers": []
 }

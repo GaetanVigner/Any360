@@ -4,7 +4,7 @@
  "image": "F:/Fable2/Fable2Rewrite/out/image/default_image.bin",
  "generated": "F:/Fable2/Fable2Rewrite/generated/default",
  "port_src": "F:/Fable2/Fable2Rewrite/src",
- "sdk": "F:/The simpsons/recomp-refresh/tools/rexglue-sdk",
+ "sdk": "F:/Any360/rexglue-sdk/src",
  "bind_macro": "ANY360_XDK_BIND",
  "image_base": "0x82000000"
 }
