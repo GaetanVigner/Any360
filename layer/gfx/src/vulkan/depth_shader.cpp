@@ -23,6 +23,13 @@
 //
 // with the store into `dest` clipped to [0, limit) the same way: a further texture sampling the resolve takes a
 // dispatch of its own with that texture as `dest` (and `limit2` 0).
+//
+// Stencil (not fused): the surface's stencil aspect into an R8UI image, the same texels (the resolve's stencil, which
+// the guest's depth word holds in its low byte):
+//
+//   layout(set = 0, binding = 0) uniform utexture2D stencil;
+//   layout(set = 0, binding = 1, r8ui) writeonly uniform uimage2D dest;
+//       imageStore(dest, dest + ivec2(p), uvec4(texelFetch(stencil, source + ivec2(p) * scale, 0).r));
 #include <cstdint>
 #include <vector>
 
@@ -30,25 +37,29 @@
 
 namespace any360::gfx::vk {
 
-std::vector<uint32_t> BuildDepthCopyShader(bool fused) {
+std::vector<uint32_t> BuildDepthCopyShader(bool fused, bool stencil) {
   spv::SpvBuildLogger logger;
   spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
   b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
   b.addCapability(spv::CapabilityShader);
+  if (stencil) b.addCapability(spv::CapabilityStorageImageExtendedFormats);  // r8ui
 
   const spv::Id t_bool = b.makeBoolType();
   const spv::Id t_uint = b.makeUintType(32), t_int = b.makeIntType(32), t_float = b.makeFloatType(32);
   const spv::Id t_uvec2 = b.makeVectorType(t_uint, 2), t_ivec2 = b.makeVectorType(t_int, 2);
   const spv::Id t_uvec3 = b.makeVectorType(t_uint, 3), t_vec4 = b.makeVectorType(t_float, 4);
+  const spv::Id t_uvec4 = b.makeVectorType(t_uint, 4);
+  const spv::Id t_texel = stencil ? t_uint : t_float, t_texel4 = stencil ? t_uvec4 : t_vec4;
 
   // Interface.
   const spv::Id global_id = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_uvec3, "gl_GlobalInvocationID");
   b.addDecoration(global_id, spv::DecorationBuiltIn, spv::BuiltInGlobalInvocationId);
-  const spv::Id t_depth = b.makeImageType(t_float, spv::Dim2D, false, false, false, 1, spv::ImageFormatUnknown);
+  const spv::Id t_depth = b.makeImageType(t_texel, spv::Dim2D, false, false, false, 1, spv::ImageFormatUnknown);
   const spv::Id depth = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_depth, "depth");
   b.addDecoration(depth, spv::DecorationDescriptorSet, 0);
   b.addDecoration(depth, spv::DecorationBinding, 0);
-  const spv::Id t_dest = b.makeImageType(t_float, spv::Dim2D, false, false, false, 2, spv::ImageFormatR32f);
+  const spv::Id t_dest = b.makeImageType(t_texel, spv::Dim2D, false, false, false, 2,
+                                         stencil ? spv::ImageFormatR8ui : spv::ImageFormatR32f);
   const spv::Id dest = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_dest, "dest");
   b.addDecoration(dest, spv::DecorationDescriptorSet, 0);
   b.addDecoration(dest, spv::DecorationBinding, 1);
@@ -86,13 +97,13 @@ std::vector<uint32_t> BuildDepthCopyShader(bool fused) {
   {
     const spv::Id p_int = b.createUnaryOp(spv::OpBitcast, t_ivec2, p);
     const spv::Id source = b.createBinOp(spv::OpIAdd, t_ivec2, member(0), b.createBinOp(spv::OpIMul, t_ivec2, p_int, member(3)));
-    const spv::Id texel = b.createOp(spv::OpImageFetch, t_vec4,
+    const spv::Id texel = b.createOp(spv::OpImageFetch, t_texel4,
                                      std::vector<spv::IdImmediate>{{true, b.createLoad(depth, spv::NoPrecision)},
                                                                    {true, source},
                                                                    {false, spv::ImageOperandsLodMask},
                                                                    {true, b.makeIntConstant(0)}});
-    const spv::Id d = b.createCompositeExtract(texel, t_float, 0);
-    const spv::Id value = b.createCompositeConstruct(t_vec4, {d, d, d, d});
+    const spv::Id d = b.createCompositeExtract(texel, t_texel, 0);
+    const spv::Id value = b.createCompositeConstruct(t_texel4, {d, d, d, d});
     const spv::Id at = b.createBinOp(spv::OpIAdd, t_ivec2, member(1), p_int);
     // The store at `q` into `image` when within [0, limit).
     auto clipped = [&](spv::Id image, spv::Id q, spv::Id limit) {

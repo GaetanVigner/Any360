@@ -16,6 +16,8 @@ struct WriteBack {
   uint32_t endian = 0;          // RB_COPY_DEST_INFO's Endian128
   uint32_t element = 4;         // bytes an element: 4 or 8
   bool depth = false, float24 = false;
+  // Depth: the stencil bytes (`width` a row, `height` rows), each word's low byte; nullptr: 0.
+  const uint8_t* stencil = nullptr;
 };
 
 // Writes `src` into `physical` (guest physical memory, `mirror_bytes` long; an element past its end is left out).

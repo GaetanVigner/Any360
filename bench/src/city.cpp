@@ -1047,9 +1047,12 @@ uint32_t City::CheckRt(const CityMemory& m, uint32_t last_frame, uint32_t wrong[
             right = right && uint16_t(p[2 * c] << 8 | p[2 * c + 1]) == want;
           }
         } else {
-          // The EDRAM word: 24-bit depth << 8 | stencil (never written), within one unit of the depth.
+          // The EDRAM word: 24-bit depth << 8 | stencil (never written), within one unit of the depth. A depth tile
+          // holds its 40-sample halves swapped against a colour tile: colour column x is depth column x + 40 or
+          // x - 40 (columns 24-39 pair with samples past the 64-wide surface: their own column).
+          const uint32_t half = x < 24 ? x + 40 : x >= 40 ? x - 40 : x;
           const uint32_t got = LoadBe32(base + kRtOffsetDepth + t32) >> 8;
-          const uint32_t want = uint32_t(std::lround(double(RtDepth(k)) * 16777215.0));
+          const uint32_t want = uint32_t(std::lround(double(RtDepth(RtRect(half, y))) * 16777215.0));
           right = (got > want ? got - want : want - got) <= 1;
         }
         wrong[cell] += !right;

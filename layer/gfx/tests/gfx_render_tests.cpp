@@ -2275,6 +2275,83 @@ int main(int argc, char** argv) {
       CHECK(renderer.stats().edram_colour_to_depth > converted);
     }
   }
+  // A depth tile holds its two 40-sample halves swapped against a colour tile over the same EDRAM (xenos.h): titles
+  // restoring depth and stencil through a colour alias draw each half's words in the other half (Far Cry 3's night
+  // camp, lit only where the stencil matched: in alternate 40-pixel columns). Pitch 64: one tile a row, its second
+  // half 24 samples wide (its columns 24-39 pair with samples past the surface: kept in place). Rectangles in window
+  // coordinates over columns 0-23 of the first tile row:
+  // - depth 0.5 / stencil 5A drawn there: the colour surface reads those words at columns 40-63 (from 0-23), and the
+  //   cleared depth (1.0 / 0) at columns 0-23 (from 40-63);
+  // - colour words of stencil 33 drawn there: a stencil EQUAL 33 draw over the screen passes at columns 40-63 only.
+  {
+    const float half_rect[3][4] = {{0, 0, 0.5f, 1}, {24, 0, 0.5f, 1}, {0, 16, 0.5f, 1}};
+    const float screen_rect[3][4] = {{0, 0, 0.5f, 1}, {float(kSize), 0, 0.5f, 1}, {0, float(kSize), 0.5f, 1}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      for (uint32_t c = 0; c < 4; ++c) {
+        SetBig(kVertices + 0x6000 + 16 * i + 4 * c, Bits(half_rect[i][c]));
+        SetBig(kVertices + 0x6100 + 16 * i + 4 * c, Bits(screen_rect[i][c]));
+      }
+    }
+    const auto window_rects = [&] {
+      s.Reg(0x2204, 1u << 16);  // PA_CL_CLIP_CNTL: clip_disable
+      s.Reg(0x2206, 3u << 8);   // PA_CL_VTE_CNTL: window coordinates as they are
+      s.Put({Type0(0x200E, 2), 0, 8192u << 16 | 8192u});
+      s.Put({Type0(0x2080, 3), 0, 0, 8192u << 16 | 8192u});
+    };
+    const auto rect = [&](uint32_t at) {
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (kVertices + at) | 3, 2u | 12u << 2});
+      s.DrawAuto(8, 3);
+    };
+    scenario("depth over half a tile", nullptr, [&] {
+      window_rects();
+      s.Reg(kRbStencilRefMask, 0xFFu << 16 | 0xFFu << 8 | 0x5A);
+      s.Reg(kRbDepthControl, 1u | 1u << 1 | 1u << 2 | 7u << 4 | 7u << 8 | 2u << 14);  // stencil REPLACE, z ALWAYS
+      s.Reg(kRbColorMask, 0);
+      rect(0x6000);
+    });
+    std::vector<uint8_t> bytes;
+    std::vector<uint32_t> words(kSize * kSize, 0);
+    CHECK(renderer.ReadBack({1024, kSize, 0, 0}, kSize, kSize, bytes) && bytes.size() == words.size() * 4);
+    if (bytes.size() == words.size() * 4) std::memcpy(words.data(), bytes.data(), bytes.size());
+    uint32_t moved = 0, back = 0;
+    for (uint32_t y = 0; y < 16; ++y) {
+      for (uint32_t x = 40; x < kSize; ++x) {
+        const uint32_t w = words[y * kSize + x];
+        moved += (w & 0xFF) == 0x5A && std::abs(int32_t(w >> 8) - 0x800000) <= 2;
+      }
+      for (uint32_t x = 0; x < 24; ++x) back += words[y * kSize + x] == 0xFFFFFF00u;
+    }
+    std::printf("gfx_render_tests: depth over half a tile: %u of %u words at columns 40-63 hold it, %u of %u at 0-23 the "
+                "cleared depth (%08X %08X)\n",
+                moved, 16 * 24, back, 16 * 24, words[0], words[40]);
+    CHECK(moved == 16 * 24 && back == 16 * 24);
+    const uint32_t blue = Rgba(0, 0, 255, 255);
+    Pixels p = scenario("colour words over half a depth tile", nullptr, [&] {
+      window_rects();
+      s.Reg(0x2001, 0u << 16 | 1024);  // RB_COLOR_INFO: k_8_8_8_8 over the depth's tile 1024
+      s.Reg(kRbDepthControl, 0);
+      // The word as the colour: R the low byte (the stencil 33), then depth 0x400000.
+      s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(0x33 / 255.0f), Bits(0.0f), Bits(0.0f), Bits(0x40 / 255.0f)});
+      rect(0x6000);
+      s.Reg(0x2001, 0);
+      s.Reg(kRbStencilRefMask, 0xFFu << 16 | 0xFFu << 8 | 0x33);
+      s.Reg(kRbDepthControl, 1u | 2u << 8);  // stencil on, EQUAL, keep; no depth test
+      s.Color(0, 0, 255, 255);
+      rect(0x6100);
+    });
+    uint32_t passed = 0, passed_where = 0;
+    for (uint32_t y = 0; y < kSize; ++y) {
+      for (uint32_t x = 0; x < kSize; ++x) {
+        const bool is_blue = p.At(x, y) == blue;
+        passed += is_blue;
+        passed_where += is_blue && y < 16 && x >= 40;
+      }
+    }
+    std::printf("gfx_render_tests: colour words over half a depth tile: %u pixels pass stencil EQUAL 33, %u of them at "
+                "columns 40-63 of the first 16 rows (of %u)\n",
+                passed, passed_where, 16 * 24);
+    CHECK(passed == 16 * 24 && passed_where == 16 * 24);
+  }
   // Colour formats over the same EDRAM: a surface of another 32-bit format reads the words drawn last (the console
   // has one EDRAM). Far Cry 3 draws its scene as k_2_10_10_10_FLOAT and resolves the same tiles as k_2_10_10_10: the
   // k_2_10_10_10 surface kept what was drawn there before, a white frame crossed by black dashes. Tile 1100, 64 wide:
@@ -4001,6 +4078,70 @@ int main(int argc, char** argv) {
     }
     std::printf("gfx_render_tests: depth resolve: %u of %u words wrong (%08X)\n", wrong_words, kSize * kSize, sample);
     CHECK(wrong_words == 0);
+    // A depth resolve on the GPU keeps the stencil: the guest's depth word is depth << 8 | stencil, both in the words a
+    // k_8_8_8_8 texture over it reads (made on the GPU) and in what the write-back leaves in memory. Far Cry 3 resolves
+    // its depth and stencil as k_8_8_8_8, draws the words back over the depth's EDRAM, then lights only where the
+    // stencil matches: with the stencil 0, nothing in its night camp was lit. A quad at 0.5 writes stencil 5A.
+    {
+      const uint32_t stencil_dest = 0x98000;
+      std::memset(g_memory + stencil_dest, 0xCD, 64 * 64 * 4);
+      scenario("depth resolve with stencil", nullptr, [&] {
+        s.Shader(0, t::BuildFetchPositionShader());
+        s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+        s.Reg(kRbStencilRefMask, 0xFFu << 16 | 0xFFu << 8 | 0x5A);
+        // stencil on, ALWAYS, REPLACE on pass; z_enable, z_write, ALWAYS
+        s.Reg(kRbDepthControl, 1u | 1u << 1 | 1u << 2 | 7u << 4 | 7u << 8 | 2u << 14);
+        s.Vertices(0);
+        s.Color(255, 255, 255, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(kRbDepthControl, 0);
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+        s.Put({Type0(0x2318, 4), 4u, stencil_dest, 64u | 64u << 16, 2u | 6u << 7});  // depth, k_8_8_8_8, 8-in-32
+        s.Reg(0x2208, 6);
+        s.DrawAuto(8, 3);
+        s.Reg(0x2208, 4);
+      });
+      // The words as a k_8_8_8_8 texture (red the low byte: the stencil) into a k_16_16_16_16_FLOAT target.
+      const vk::SurfaceKey words_target{1536, kSize, 7, 0};
+      const float no_colour[4] = {0, 0, 0, 0};
+      CHECK(renderer.ClearColor(words_target, no_colour));
+      scenario("depth words with stencil as a k_8_8_8_8 texture", nullptr, [&] {
+        s.Shader(0, t::BuildTexturedVertexShader());
+        s.Shader(1, t::BuildTexturedPixelShader(1));
+        s.Reg(0x2001, 7u << 16 | 1536);
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+        s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+               6u | 2u << 6 | stencil_dest, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});  // k_8_8_8_8, 8-in-32
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(0x2001, 0);
+      });
+      std::vector<uint8_t> texels;
+      CHECK(renderer.ReadBack(words_target, kSize, kSize, texels));
+      uint32_t texture_wrong = texels.size() == kSize * kSize * 8 ? 0 : kSize * kSize;
+      for (size_t i = 0; i + 8 <= texels.size(); i += 8) {
+        uint16_t h;
+        std::memcpy(&h, texels.data() + i, 2);
+        const uint32_t e = (h >> 10) & 31, m = h & 1023;
+        const float red = e ? std::ldexp(1.0f + m / 1024.0f, int(e) - 15) : std::ldexp(m / 1024.0f, -14);
+        texture_wrong += std::fabs(red - 0x5A / 255.0f) > 0.002f;
+      }
+      // Then written back into memory.
+      renderer.texture_cache()->BeforeMemoryRead()(stencil_dest, stencil_dest + 64 * 64 * 4);
+      renderer.WaitIdle();
+      uint32_t memory_wrong = 0, memory_sample = 0;
+      for (uint32_t y = 0; y < kSize; ++y) {
+        for (uint32_t x = 0; x < kSize; ++x) {
+          uint32_t big;
+          std::memcpy(&big, g_memory + stencil_dest + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+          const uint32_t word = std::byteswap(big);
+          if (x == 10 && y == 10) memory_sample = word;
+          memory_wrong += (word & 0xFF) != 0x5A || std::abs(int32_t(word >> 8) - 0x800000) > 2;
+        }
+      }
+      std::printf("gfx_render_tests: depth resolve with stencil 5A: texture %u, memory %u of %u words wrong (%08X)\n",
+                  texture_wrong, memory_wrong, kSize * kSize, memory_sample);
+      CHECK(texture_wrong == 0 && memory_wrong == 0);
+    }
     const vk::SurfaceKey target{1536, kSize, 7, 0};
     const float zero[4] = {0, 0, 0, 0};
     CHECK(renderer.ClearColor(target, zero));

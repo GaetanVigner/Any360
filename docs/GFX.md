@@ -1425,3 +1425,34 @@ exception is memory a resolve on the CPU wrote, which holds the data.
   dropped by a CPU write" with the dropped range. Texture uploads 17 → 19.
 - Cost: none with diagnostics off; with them on, a map lookup per miss (a draw's texture fetch that already reads
   memory). No frame changes.
+
+### Depth resolves keep the stencil; depth tiles swap their halves (2026-12-19)
+
+The guest's depth word is `depth << 8 | stencil`. A depth resolve on the GPU used to keep only the depth floats, so the
+words it gave a k_8_8_8_8 texture over the resolve, and what the write-back left in memory, had stencil 0. Titles that
+evict depth and stencil and draw them back over the depth's EDRAM through a colour alias (Far Cry 3 before its lights,
+which draw with stencil EQUAL) then lost every stencil mark: its night camp came out unlit.
+
+- `ResolveDepthOnGpu` also copies the surface's stencil aspect into an R8_UINT image beside the resolve (one texel a
+  guest texel; depth_shader.cpp's stencil variant, sharing the depth copy's layout). Without r8ui storage images the
+  stencil stays 0, as before.
+- `RecordDepthWords` copies it below the depth instead of zeros; `QueueWriteBack` reads it back after the floats and
+  `WriteBackTiled` ORs each byte into its word (SSSE3 path, scalar edges and reference alike).
+- A depth tile holds its two 40x16-sample halves swapped against a colour tile (xenos.h). `CopyDepthWords` and
+  `CopyColourWords` now swap them in the copy, so a restore drawn through a colour alias lands on the right columns
+  (before, it landed in alternate 40-pixel columns). Surfaces are laid out in samples, so a half is 40 host texels
+  (at scale 1) at every MSAA mode. Limit: halves whose pair lies past the surface's width (a pitch not a whole number
+  of tiles, such as 1024 or 864) keep their own columns, as before the swap. That is right where the tile holds one
+  value (a clear); on the console those depth columns would keep what they held.
+
+Tests: `gfx_render_tests` "depth resolve with stencil" (texture words and memory hold stencil 5A), "depth over half a
+tile" and "colour words over half a depth tile" (a stencil EQUAL draw passes only on the swapped half);
+`gfx_write_back_tests` checks the stencil bytes on every path and against the reference.
+
+Cost: one 8x8 compute dispatch at guest resolution per depth resolve (one byte a texel) and width x height more
+readback bytes on a depth write-back; a depth/colour sync takes one copy region per half instead of one (regions kept
+between calls, no allocation). Far Cry 3's camp replay (scale 2, GPU time a frame, 3 rounds of 4 passes): depth
+resolves 0.49 -> 0.89 ms on the RTX 5070 Ti and 8.6 -> 12.7 ms on the Radeon iGPU (the stencil dispatch and its
+barriers; fusing it into the depth copy's dispatch is the next step). `gfx_write_back_tests --bench`, 1280x720: depth
+0.48-0.50 ms, depth with stencil 0.49-0.54 ms. The frame's total grows more, since the lights now pass their stencil
+test and draw.

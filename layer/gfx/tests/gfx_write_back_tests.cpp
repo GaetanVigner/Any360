@@ -10,6 +10,7 @@
 #include <random>
 #include <vector>
 
+#include "any360/gfx/vulkan/textures.h"  // TiledOffset2D
 #include "any360/gfx/vulkan/write_back.h"
 
 namespace {
@@ -27,7 +28,7 @@ constexpr uint32_t kMemory = 8u << 20;
 
 void Random() {
   std::mt19937 rng(41);
-  std::vector<uint8_t> a(kMemory), b(kMemory), src;
+  std::vector<uint8_t> a(kMemory), b(kMemory), src, stencil;
   for (int round = 0; round < 3000; ++round) {
     WriteBack w;
     w.element = rng() % 3 == 0 ? 8 : 4;
@@ -48,6 +49,12 @@ void Random() {
         const float f = float(rng() % 100001) / 100000.0f;
         std::memcpy(&src[i], &f, 4);
       }
+    }
+    // A depth resolve's stencil bytes (each word's low byte), now and then.
+    if (w.depth && rng() % 2) {
+      stencil.resize(size_t(w.width) * w.height);
+      for (uint8_t& v : stencil) v = uint8_t(rng());
+      w.stencil = stencil.data();
     }
     const uint8_t fill = uint8_t(rng());
     std::memset(a.data(), fill, a.size());
@@ -128,8 +135,11 @@ void Bench() {
   std::vector<uint8_t> memory(kMemory * 2), src(1280 * 720 * 4);
   std::mt19937 rng(43);
   for (uint8_t& v : src) v = uint8_t(rng());
-  for (bool depth : {false, true}) {
-    if (depth) {  // depth as a GPU leaves it: floats in [0, 1]
+  std::vector<uint8_t> stencil(1280 * 720);
+  for (uint8_t& v : stencil) v = uint8_t(rng());
+  for (int kind = 0; kind < 3; ++kind) {
+    const bool depth = kind > 0;
+    if (kind == 1) {  // depth as a GPU leaves it: floats in [0, 1]
       for (size_t i = 0; i + 4 <= src.size(); i += 4) {
         const float f = float(rng() % 1000001) / 1000000.0f;
         std::memcpy(&src[i], &f, 4);
@@ -137,6 +147,7 @@ void Bench() {
     }
     WriteBack w;
     w.width = 1280, w.height = 720, w.pitch = 1280, w.endian = 2, w.element = 4, w.depth = depth, w.float24 = depth;
+    if (kind == 2) w.stencil = stencil.data();  // and its stencil bytes
     for (int repeat = 0; repeat < 3; ++repeat) {
       const auto time = [&](auto&& f) {
         const auto start = std::chrono::steady_clock::now();
@@ -145,7 +156,8 @@ void Bench() {
       };
       const double reference = time(any360::gfx::vk::WriteBackTiledReference);
       const double tiled = time(any360::gfx::vk::WriteBackTiled);
-      std::printf("write-back 1280x720 %s: first version %.3f ms, now %.3f ms (%.1fx)\n", depth ? "depth" : "colour",
+      std::printf("write-back 1280x720 %s: first version %.3f ms, now %.3f ms (%.1fx)\n",
+                  kind == 2 ? "depth with stencil" : depth ? "depth" : "colour",
                   reference, tiled, reference / tiled);
     }
   }
@@ -206,8 +218,43 @@ void Bound() {
 
 }  // namespace
 
+// A depth write-back with stencil bytes: each word in memory is the depth << 8 | its stencil byte, in the
+// destination's byte order, on every path (elements alone, groups, whole spans, row pairs).
+void Stencil() {
+  std::vector<uint8_t> memory(1 << 20);
+  std::mt19937 rng(53);
+  for (uint32_t endian = 0; endian < 4; ++endian) {
+    WriteBack w;
+    w.depth = true, w.endian = endian, w.pitch = 128, w.x = 3, w.y = 1, w.width = 101, w.height = 37;
+    std::vector<uint8_t> src(size_t(w.width) * w.height * 4), stencil(size_t(w.width) * w.height);
+    for (size_t i = 0; i < stencil.size(); ++i) {
+      const float f = 0.5f;
+      std::memcpy(&src[i * 4], &f, 4);
+      stencil[i] = uint8_t(rng());
+    }
+    w.stencil = stencil.data();
+    std::memset(memory.data(), 0, memory.size());
+    any360::gfx::vk::WriteBackTiled(memory.data(), uint32_t(memory.size()), src.data(), w);
+    uint32_t wrong = 0;
+    for (uint32_t y = 0; y < w.height; ++y) {
+      for (uint32_t x = 0; x < w.width; ++x) {
+        uint32_t v;
+        std::memcpy(&v, memory.data() + any360::gfx::vk::TiledOffset2D(int32_t(w.x + x), int32_t(w.y + y), w.pitch, 2), 4);
+        if (endian == 1) v = ((v & 0x00FF00FFu) << 8) | ((v >> 8) & 0x00FF00FFu);  // 8 in 16
+        if (endian == 2) v = (v >> 24) | ((v >> 8) & 0xFF00u) | ((v << 8) & 0xFF0000u) | (v << 24);  // 8 in 32
+        if (endian == 3) v = (v >> 16) | (v << 16);  // 16 in 32
+        wrong += v != (0x800000u << 8 | stencil[size_t(y) * w.width + x]);
+      }
+    }
+    std::printf("gfx_write_back_tests: depth with stencil, endian %u: %u of %u words wrong\n", endian, wrong,
+                w.width * w.height);
+    CHECK(wrong == 0);
+  }
+}
+
 int main(int argc, char** argv) {
   Random();
+  Stencil();
   MemoryEnd();
   DepthEdges();
   if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) Bench(), Bound();

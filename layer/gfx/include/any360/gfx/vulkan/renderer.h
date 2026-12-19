@@ -324,6 +324,7 @@ class VulkanRenderer : public gfx::Renderer {
     Image image;
     VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
     VkImageView depth_view = VK_NULL_HANDLE;  // a depth surface's depth aspect, sampled by depth resolves
+    VkImageView stencil_view = VK_NULL_HANDLE;  // its stencil aspect, the same (the depth word's low byte)
     // With host MSAA (SetMsaa): the multisampled image draws render into, resolved into `image` before anything
     // reads it; `drawn`: the host pixels drawn since (left, top, right, bottom; empty: nothing to resolve).
     Image ms;
@@ -361,6 +362,7 @@ class VulkanRenderer : public gfx::Renderer {
     Image views;
     VkImageLayout views_layout = VK_IMAGE_LAYOUT_UNDEFINED;
     VkImageView views_depth[2] = {};  // a depth surface's layers' depth aspect, one each (depth resolves read them)
+    VkImageView views_stencil[2] = {};  // their stencil aspect, the same
     VkImageView views_copy[2] = {};   // a depth surface's two layers, depth aspect then stencil (DepthStencilCopy)
     bool use_views = false;    // draws render into views
     // Host rows of the image holding what the layers do not (written outside the layers since they last matched; [0] >= [1]:
@@ -848,6 +850,12 @@ class VulkanRenderer : public gfx::Renderer {
     };
     static constexpr size_t kSpares = 4;
     std::vector<Spare> spares;  // oldest first
+    // A depth resolve's stencil (the depth word's low byte), R8_UINT at the guest's resolution, one texel a guest
+    // texel of the destination, in TRANSFER_SRC_OPTIMAL between uses: what the write-back and the depth words a
+    // k_8_8_8_8 texture reads put below the depth. `stencil_valid`: it holds this depth resolve's (else 0 is used).
+    Image stencil;
+    VkImageLayout stencil_layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    bool stencil_valid = false;
   };
   // Writes a resolve kept on the GPU into guest memory: now (WriteBackResolved: the batch runs), or when the batch
   // has run (QueueWriteBack: its copy recorded in the batch; the CPU reads guest memory only after a fence, which runs
@@ -869,6 +877,7 @@ class VulkanRenderer : public gfx::Renderer {
     std::shared_ptr<Resolved::WriteBackState> state;
     uint32_t base, x, y, width, height, pitch, endian, element;
     bool depth, float24;
+    bool stencil = false;  // a depth resolve's stencil bytes follow the floats in the buffer (width a row)
     uint64_t signature;  // the resolve's Signature when queued
   };
   // Batches in flight: each submission keeps what its commands use until the GPU has run it. A completion thread
@@ -1092,6 +1101,20 @@ class VulkanRenderer : public gfx::Renderer {
   VkDescriptorSetLayout depth_fused_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_fused_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline depth_fused_pipeline_ = VK_NULL_HANDLE;
+  // The depth resolve's stencil (depth_shader.cpp's stencil variant, the depth copy's layout): none without r8ui
+  // storage images (the stencil is then 0, as before).
+  VkPipeline stencil_pipeline_ = VK_NULL_HANDLE;
+
+ public:
+  // A run of columns a copy between a depth surface and a colour alias moves (renderer.cpp's SwappedHalves).
+  struct HalfRun {
+    uint32_t from, to, width;
+  };
+
+ private:
+  // CopyDepthWords' and CopyColourWords' column runs and copy regions, kept between calls.
+  std::vector<HalfRun> half_runs_;
+  std::vector<VkBufferImageCopy> half_regions_;
   std::vector<TextureCache::FusedTarget> fused_targets_;  // the depth resolve's (kept: no allocation a resolve)
   // Tessellation's helper stages (tess_shader.cpp), made on first use: the vertex shaders (indices, adaptive edge
   // factors) and the control shaders by domain (quads), patch indexing and adaptive factors.

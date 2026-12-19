@@ -336,6 +336,7 @@ VulkanRenderer::~VulkanRenderer() {
   if (gamma_pool_) f.vkDestroyDescriptorPool(d, gamma_pool_, nullptr);
   if (depth_pipeline_) f.vkDestroyPipeline(d, depth_pipeline_, nullptr);
   if (depth_fused_pipeline_) f.vkDestroyPipeline(d, depth_fused_pipeline_, nullptr);
+  if (stencil_pipeline_) f.vkDestroyPipeline(d, stencil_pipeline_, nullptr);
   if (depth_fused_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_fused_pipeline_layout_, nullptr);
   if (depth_fused_layout_) f.vkDestroyDescriptorSetLayout(d, depth_fused_layout_, nullptr);
   if (depth_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_pipeline_layout_, nullptr);
@@ -415,6 +416,10 @@ VulkanRenderer::~VulkanRenderer() {
   DestroyBuffer(device_, memexport_log_);
   for (auto& [key, surface] : surfaces_) {
     if (surface->depth_view) f.vkDestroyImageView(d, surface->depth_view, nullptr);
+    if (surface->stencil_view) f.vkDestroyImageView(d, surface->stencil_view, nullptr);
+    for (VkImageView v : surface->views_stencil) {
+      if (v) f.vkDestroyImageView(d, v, nullptr);
+    }
     if (surface->ms_bits) f.vkDestroyImageView(d, surface->ms_bits, nullptr);
     if (surface->image_bits) f.vkDestroyImageView(d, surface->image_bits, nullptr);
     DestroyImage(device_, surface->image);
@@ -434,6 +439,7 @@ VulkanRenderer::~VulkanRenderer() {
   for (auto& [base, r] : resolved_) {
     DestroyImage(device_, r.image);
     DestroyImage(device_, r.small);
+    DestroyImage(device_, r.stencil);
     for (Resolved::Spare& s : r.spares) {
       DestroyImage(device_, s.image);
       DestroyImage(device_, s.small);
@@ -1449,6 +1455,29 @@ bool VulkanRenderer::SyncDepthIntoColour(Surface& s, int32_t need_bottom, int32_
   return copied;
 }
 
+namespace {
+// A depth tile holds its two 40x16-sample halves swapped against a colour tile (xenos.h; titles restoring depth through
+// a colour alias draw them so): a word at column x of a colour surface is at x with its tile half swapped in a depth
+// surface over the same EDRAM. Surfaces are laid out in samples (an MSAA surface's pitch counts its samples), so a half
+// is 40 host texels at scale 1 at any MSAA mode. The columns of [0, width) as runs (from x, to x, width) a copy between
+// the two takes, `half` host texels a half. A column whose other half is past the surface's width (a pitch not a whole
+// number of tiles: the tile's last samples are in EDRAM, not in the host image) keeps its own column: right where the
+// tile holds one value (a clear), as it was before the swap.
+using HalfRun = VulkanRenderer::HalfRun;
+size_t SwappedHalves(uint32_t width, uint32_t half, std::vector<HalfRun>& runs) {
+  runs.clear();
+  for (uint32_t x = 0; x < width; x += half) {
+    const uint32_t tile = x / (2 * half), within = x % (2 * half);
+    const uint32_t to = tile * 2 * half + (within < half ? within + half : within - half);
+    const uint32_t columns = std::min(half, width - x);
+    const uint32_t paired = to < width ? std::min(columns, width - to) : 0;
+    if (paired) runs.push_back({x, to, paired});
+    if (paired < columns) runs.push_back({x + paired, x + paired, columns - paired});
+  }
+  return runs.size();
+}
+}  // namespace
+
 bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t depth_row, uint32_t colour_row,
                                     uint32_t rows) {
   if (!DepthWordPass()) return false;
@@ -1502,14 +1531,23 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
   f.vkCmdDispatch(cb, uint32_t((texels + 63) / 64), 1, 1);
   barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
           VK_ACCESS_2_TRANSFER_READ_BIT);
-  // The words as the colour surface's texels (its bytes are the EDRAM word).
+  // The words as the colour surface's texels (its bytes are the EDRAM word), each tile's halves swapped back.
   Transition(cb, colour.image, colour.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
-  VkBufferImageCopy words{};
-  words.bufferOffset = depth_bytes + stencil_bytes;
-  words.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-  words.imageOffset = {0, colour_top, 0};
-  words.imageExtent = {width, uint32_t(height), 1};
-  f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, colour.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &words);
+  std::vector<HalfRun>& runs = half_runs_;  // reused: no allocation a copy
+  std::vector<VkBufferImageCopy>& words = half_regions_;
+  words.resize(SwappedHalves(width, 40 * scale_, runs));
+  for (size_t i = 0; i < runs.size(); ++i) {
+    words[i] = {};
+    words[i].bufferOffset = depth_bytes + stencil_bytes + VkDeviceSize(runs[i].from) * 4;
+    words[i].bufferRowLength = width;
+    words[i].imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    words[i].imageOffset = {int32_t(runs[i].to), colour_top, 0};
+    words[i].imageExtent = {runs[i].width, uint32_t(height), 1};
+  }
+  if (!words.empty()) {
+    f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, colour.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                             uint32_t(words.size()), words.data());
+  }
   int32_t* w = colour.written;
   w[0] = std::min(w[0], 0), w[1] = std::min(w[1], colour_top), w[2] = std::max(w[2], int32_t(width));
   w[3] = std::max(w[3], colour_top + height);
@@ -1642,17 +1680,28 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   f.vkCmdDispatch(cb, uint32_t((texels + 63) / 64), 1, 1);
   barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
           VK_ACCESS_2_TRANSFER_READ_BIT);
-  // The depth and stencil into the depth surface's rows.
+  // The depth and stencil into the depth surface's rows, each tile's halves swapped (a depth tile's layout).
   const VkImageAspectFlags depth_aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
   Transition(cb, depth.image, depth.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, depth_aspects);
-  VkBufferImageCopy regions[2]{};
-  regions[0].imageSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1};
-  regions[0].imageOffset = {0, depth_top, 0};
-  regions[0].imageExtent = {width, uint32_t(height), 1};
-  regions[1] = regions[0];
-  regions[1].bufferOffset = depth_bytes;
-  regions[1].imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
-  f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 2, regions);
+  std::vector<HalfRun>& runs = half_runs_;  // reused: no allocation a copy
+  SwappedHalves(width, 40 * scale_, runs);
+  std::vector<VkBufferImageCopy>& regions = half_regions_;
+  regions.resize(runs.size() * 2);
+  for (size_t i = 0; i < runs.size(); ++i) {
+    VkBufferImageCopy& d = regions[2 * i] = {};
+    d.bufferOffset = VkDeviceSize(runs[i].from) * 4;
+    d.bufferRowLength = width;
+    d.imageSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1};
+    d.imageOffset = {int32_t(runs[i].to), depth_top, 0};
+    d.imageExtent = {runs[i].width, uint32_t(height), 1};
+    VkBufferImageCopy& st = regions[2 * i + 1] = d;
+    st.bufferOffset = depth_bytes + runs[i].from;
+    st.imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
+  }
+  if (!regions.empty()) {
+    f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                             uint32_t(regions.size()), regions.data());
+  }
   recorded_.valid = false;  // the compute pipeline replaced what the draws had bound
   int32_t* w = depth.written;
   w[0] = std::min(w[0], 0), w[1] = std::min(w[1], depth_top), w[2] = std::max(w[2], int32_t(width));
@@ -1873,7 +1922,19 @@ void VulkanRenderer::RecordDepthWords(VkCommandBuffer cb, const TextureCache::Gp
   floats.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
   floats.imageExtent = {width, height, 1};
   f.vkCmdCopyImageToBuffer(cb, source.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &floats);
-  f.vkCmdFillBuffer(cb, depth_word_buffer_.buffer, parts.depth_bytes, parts.stencil_bytes, 0);
+  // The resolve's stencil below the depth when it kept one (else 0).
+  if (it != resolved_.end() && it->second.stencil_valid && it->second.stencil.width >= width &&
+      it->second.stencil.height >= height) {
+    Resolved& r = it->second;
+    Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    VkBufferImageCopy stencil{};
+    stencil.bufferOffset = parts.depth_bytes;
+    stencil.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    stencil.imageExtent = {width, height, 1};
+    f.vkCmdCopyImageToBuffer(cb, r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &stencil);
+  } else {
+    f.vkCmdFillBuffer(cb, depth_word_buffer_.buffer, parts.depth_bytes, parts.stencil_bytes, 0);
+  }
   barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
           VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
   // A float to unorm24 (1) or to float24 (2), as the write-back converts it (DepthWord).
@@ -5904,6 +5965,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   if (!EnsureResolveImage(r, format, pitch * scale_, rows * scale_,
                           VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
                               storage)) {
+    if (r.stencil.image) batch().retired.push_back(r.stencil);
     resolved_.erase(dest_base);
     return Fail("resolve image");
   }
@@ -7189,13 +7251,15 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
   w.float24 = r.float24;
   w.element = ResolveElementBytes(r.image.format);
   w.signature = r.Signature();
+  // A depth resolve's stencil, the low byte of each word, when it kept one over the rectangle.
+  w.stencil = w.depth && r.stencil_valid && r.stencil.width >= r.x + r.width && r.stencil.height >= r.y + r.height;
   // A scaled depth resolve is taken down by the depth copy's compute pass (a set of the batch's pool).
   const bool depth_down = w.depth && r.scale > 1;
   if (depth_down) {
     if (!DepthPass()) return false;
     if (depth_sets_ >= kDepthSets) Flush();  // resets the pool
   }
-  if (!r.width || !AcquireReadback(VkDeviceSize(r.width) * r.height * w.element, w.buffer)) {
+  if (!r.width || !AcquireReadback(VkDeviceSize(r.width) * r.height * (w.element + (w.stencil ? 1 : 0)), w.buffer)) {
     return false;
   }
   EndRendering();
@@ -7285,6 +7349,12 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
   region.imageOffset = {int32_t(r.x), int32_t(r.y), 0};
   region.imageExtent = {r.width, r.height, 1};
   device_.fn().vkCmdCopyImageToBuffer(cb, source->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, w.buffer.buffer, 1, &region);
+  if (w.stencil) {
+    Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    VkBufferImageCopy stencil = region;
+    stencil.bufferOffset = VkDeviceSize(r.width) * r.height * w.element;
+    device_.fn().vkCmdCopyImageToBuffer(cb, r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, w.buffer.buffer, 1, &stencil);
+  }
   if (sampled == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   }
@@ -7435,6 +7505,7 @@ void VulkanRenderer::FinishWriteBacks(Batch& b) {
     params.base = w.base, params.x = w.x, params.y = w.y, params.width = w.width, params.height = w.height;
     params.pitch = w.pitch, params.endian = w.endian, params.element = w.element, params.depth = w.depth;
     params.float24 = w.float24;
+    params.stencil = w.stencil ? static_cast<const uint8_t*>(w.buffer.mapped) + size_t(w.width) * w.height * w.element : nullptr;
     {
       static const bool bench = std::getenv("ANY360_WRITE_BACK_BENCH") != nullptr;
       static uint64_t order = 0;
@@ -7691,7 +7762,7 @@ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint3
 }
 
 std::vector<uint32_t> BuildGammaShader();  // gamma_shader.cpp
-std::vector<uint32_t> BuildDepthCopyShader(bool fused);  // depth_shader.cpp
+std::vector<uint32_t> BuildDepthCopyShader(bool fused, bool stencil = false);  // depth_shader.cpp
 struct TessellationConstants {
   uint32_t set, binding;
   uint32_t vertex_base_index, vertex_index_min, vertex_index_max, factor_min, factor_max;
@@ -8113,6 +8184,23 @@ bool VulkanRenderer::DepthPass() {
   const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &depth_pipeline_);
   f.vkDestroyShaderModule(d, module, nullptr);
   if (created != VK_SUCCESS) return Fail("depth copy pipeline");
+  if (device_.storage_image_extended_formats()) {
+    // The stencil the same way (r8ui storage: without it the stencil stays 0, as before).
+    const std::vector<uint32_t> stencil_code = BuildDepthCopyShader(false, true);
+    VkShaderModuleCreateInfo stencil_module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+    stencil_module_info.codeSize = stencil_code.size() * 4;
+    stencil_module_info.pCode = stencil_code.data();
+    VkShaderModule stencil_module = VK_NULL_HANDLE;
+    if (f.vkCreateShaderModule(d, &stencil_module_info, nullptr, &stencil_module) != VK_SUCCESS) {
+      return Fail("stencil copy shader");
+    }
+    VkComputePipelineCreateInfo stencil_info = pipeline_info;
+    stencil_info.stage.module = stencil_module;
+    const VkResult stencil_created =
+        f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &stencil_info, nullptr, &stencil_pipeline_);
+    f.vkDestroyShaderModule(d, stencil_module, nullptr);
+    if (stencil_created != VK_SUCCESS) return Fail("stencil copy pipeline");
+  }
   {
     VkDescriptorSetLayoutBinding fused_bindings[3] = {
         {0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
@@ -8259,6 +8347,7 @@ void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format,
         RetireResolveImage(s.image);
         if (s.small.image) batch().retired.push_back(s.small);
       }
+      if (own->second.stencil.image) batch().retired.push_back(own->second.stencil);
       resolved_.erase(own);
       if (textures_) textures_->DropGpuSources(dest_base, dest_base + 1, "superseded by a containing resolve");
     }
@@ -8323,6 +8412,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   if (!EnsureResolveImage(r, VK_FORMAT_R32_SFLOAT, pitch * s, rows * s,
                           VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
                               VK_IMAGE_USAGE_SAMPLED_BIT)) {
+    if (r.stencil.image) batch().retired.push_back(r.stencil);
     resolved_.erase(dest_base);
     return Fail("depth resolve image");
   }
@@ -8333,7 +8423,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   if (textures_ && s == 1) textures_->FusedDepthTargets(dest_base, pitch, r.image.image, fused);
   const bool fuse = !fused.empty();
   // One set a dispatch: the resolve's (with the first texture), one more a further texture.
-  if (depth_sets_ + std::max<size_t>(fused.size(), 1) > kDepthSets) Flush();  // resets the pool
+  if (depth_sets_ + std::max<size_t>(fused.size(), 1) + 1 > kDepthSets) Flush();  // resets the pool (+1: the stencil)
   VkDescriptorSet sets[1 + TextureCache::kFusedTargets] = {};
   for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
     VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
@@ -8434,6 +8524,91 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
       f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, sizeof(region), sizeof(fused_region), fused_region);
     }
     f.vkCmdDispatch(cb, (width * s + 7) / 8, (height * s + 7) / 8, 1);
+  }
+  // The stencil of the same texels, at the guest's resolution (one host pixel of each guest pixel, as the depth at
+  // scale 1): kept beside the depth for the depth words a texture or the write-back makes (the low byte).
+  const bool had_stencil = r.stencil_valid;
+  r.stencil_valid = false;
+  if (stencil_pipeline_) {
+    const uint32_t stencil_width = r.image.width / s, stencil_height = r.image.height / s;
+    bool ready = r.stencil.image && r.stencil.width >= stencil_width && r.stencil.height >= stencil_height;
+    if (!ready) {
+      Image grown;
+      if (CreateImage2D(device_, stencil_width, stencil_height, VK_FORMAT_R8_UINT,
+                        VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                        VK_IMAGE_ASPECT_COLOR_BIT, grown)) {
+        VkImageLayout grown_layout = VK_IMAGE_LAYOUT_UNDEFINED;
+        Transition(cb, grown, grown_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+        const VkClearColorValue zero{};
+        const VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+        f.vkCmdClearColorImage(cb, grown.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &zero, 1, &range);
+        if (keep && had_stencil && r.stencil.image) {
+          // The earlier tile's stencil stays with its depth (kept above).
+          VkMemoryBarrier2 cleared{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+          cleared.srcStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, cleared.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+          cleared.dstStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, cleared.dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+          VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+          dependency.memoryBarrierCount = 1;
+          dependency.pMemoryBarriers = &cleared;
+          f.vkCmdPipelineBarrier2(cb, &dependency);
+          Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+          VkImageCopy copy{};
+          copy.srcSubresource = copy.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+          copy.extent = {std::min(r.stencil.width, stencil_width), std::min(r.stencil.height, stencil_height), 1};
+          f.vkCmdCopyImage(cb, r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, grown.image,
+                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+        }
+        if (r.stencil.image) batch().retired.push_back(r.stencil);
+        r.stencil = grown;
+        r.stencil_layout = grown_layout;
+        ready = true;
+      } else {
+        DestroyImage(device_, grown);
+      }
+    }
+    VkImageView& stencil_view = from_views ? surface.views_stencil[layer] : surface.stencil_view;
+    if (ready && !stencil_view) {
+      VkImageViewCreateInfo vi{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+      vi.image = from_views ? surface.views.image : surface.image.image;
+      vi.viewType = VK_IMAGE_VIEW_TYPE_2D;
+      vi.format = from_views ? surface.views.format : surface.image.format;
+      vi.subresourceRange = {VK_IMAGE_ASPECT_STENCIL_BIT, 0, 1, from_views ? layer : 0u, 1};
+      if (f.vkCreateImageView(d, &vi, nullptr, &stencil_view) != VK_SUCCESS) stencil_view = VK_NULL_HANDLE;
+    }
+    VkDescriptorSet stencil_set = VK_NULL_HANDLE;
+    if (ready && stencil_view) {
+      VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+      alloc.descriptorPool = batch().depth_pool;
+      alloc.descriptorSetCount = 1;
+      alloc.pSetLayouts = &depth_layout_;
+      if (f.vkAllocateDescriptorSets(d, &alloc, &stencil_set) != VK_SUCCESS) stencil_set = VK_NULL_HANDLE;
+      else ++depth_sets_;
+    }
+    if (stencil_set) {
+      const VkDescriptorImageInfo stencil_source{VK_NULL_HANDLE, stencil_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+      const VkDescriptorImageInfo stencil_dest{VK_NULL_HANDLE, r.stencil.view, VK_IMAGE_LAYOUT_GENERAL};
+      VkWriteDescriptorSet stencil_writes[2] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
+      stencil_writes[0].dstSet = stencil_writes[1].dstSet = stencil_set;
+      stencil_writes[0].dstBinding = 0, stencil_writes[1].dstBinding = 1;
+      stencil_writes[0].descriptorCount = stencil_writes[1].descriptorCount = 1;
+      stencil_writes[0].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+      stencil_writes[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+      stencil_writes[0].pImageInfo = &stencil_source;
+      stencil_writes[1].pImageInfo = &stencil_dest;
+      f.vkUpdateDescriptorSets(d, 2, stencil_writes, 0, nullptr);
+      Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
+      f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, stencil_pipeline_);
+      f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_layout_, 0, 1, &stencil_set, 0, nullptr);
+      // From a layer at the host's resolution: one host pixel of each guest pixel (the one the depth's `centre` picks).
+      const int32_t stencil_region[8] = {from_views ? x0 * sc + centre : region[0], from_views ? y0 * sc + centre : region[1],
+                                         dx0, dy0, int32_t(width), int32_t(height),
+                                         from_views ? sc : region[6], from_views ? sc : region[7]};
+      f.vkCmdPushConstants(cb, depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(stencil_region), stencil_region);
+      f.vkCmdDispatch(cb, (width + 7) / 8, (height + 7) / 8, 1);
+      Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+      // A tile joining an earlier one keeps that one's stencil only if it had one.
+      r.stencil_valid = !keep || had_stencil;
+    }
   }
   if (fuse) {
     fused_barrier(VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
