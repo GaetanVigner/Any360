@@ -2275,6 +2275,35 @@ int main(int argc, char** argv) {
       CHECK(renderer.stats().edram_colour_to_depth > converted);
     }
   }
+  // A surface running past the end of EDRAM: a depth surface at tile 2046 (64 wide, a tile a row) reaches tile 2048 at
+  // row 32, yet a title draws all of its rows. Fable II draws its depth pre-pass at tile 1008 of a 2X 1120x720 target
+  // (1260 tiles): its depth stopped at row 592, and the shadow mask built from it was flat below. A quad at 0.5 writes
+  // the depth over all 64 rows, then one at 0.75 must fail LESS everywhere.
+  {
+    const uint32_t green = Rgba(0, 255, 0, 255), red = Rgba(255, 0, 0, 255);
+    CHECK(renderer.ClearDepthStencil({2046, kSize, 0, 1}, 1.0f, 0));
+    Pixels p = scenario("depth past the end of EDRAM", nullptr, [&] {
+      s.Reg(0x2002, 2046);  // RB_DEPTH_INFO: D24S8 at tile 2046
+      s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 1u << 4);  // z_enable, z_write, LESS
+      s.Vertices(0);
+      s.Color(0, 255, 0, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Reg(kRbDepthControl, 1u << 1 | 1u << 4);  // LESS, no write
+      s.Vertices(1);
+      s.Color(255, 0, 0, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+    });
+    uint32_t low_green = 0, low_red = 0;
+    for (uint32_t y = 32; y < kSize; ++y) {
+      for (uint32_t x = 0; x < kSize; ++x) {
+        low_green += p.At(x, y) == green;
+        low_red += p.At(x, y) == red;
+      }
+    }
+    std::printf("gfx_render_tests: depth past the end of EDRAM: %u of %u pixels at 0.5, %u at 0.75 (rows 32-63: %u, %u)\n",
+                p.Count(green), kSize * kSize, p.Count(red), low_green, low_red);
+    CHECK(p.Count(green) == kSize * kSize && p.Count(red) == 0);
+  }
   // A colour clear over a depth surface of another pitch (one EDRAM): a resolve clearing 40 rows of a 160-pitch colour
   // target (2 tiles a row) at tile `colour_base` covers its first two tile rows whole, EDRAM tiles colour_base to
   // colour_base + 3. A depth surface of pitch 80 (1 tile a row) a tile before reads the clear word in its tile rows
@@ -3661,13 +3690,14 @@ int main(int argc, char** argv) {
   // colour surfaces and the unclipped rectangle's two colour surfaces (25); the depth pre-pass check's shorter
   // colour target (26); the depth-below-the-scissor check's depth surface and the colour surface read over it (28);
   // the colour-clear-over-depth checks' three colour targets, three depth surfaces and three colour surfaces read over
-  // them (37); the 384-wide k_8_8_8_8 target of the resolve on the CPU over a GPU resolve (38).
+  // them (37); the 384-wide k_8_8_8_8 target of the resolve on the CPU over a GPU resolve (38); 42 with the checks
+  // added since; the depth surface past the end of EDRAM (43).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
   // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 42 && stats.texture_uploads == 17 && stats.resolves == 400);
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 43 && stats.texture_uploads == 17 && stats.resolves == 400);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)

@@ -1334,3 +1334,19 @@ depth and stencil aspects. Like the reverse, only the rows the caller uses are c
   stencil 5A over the depth's tile, with the depth bound but not written. A quad at 0.5 must pass LESS, one at 0.75 must
   not, and a quad must pass stencil EQUAL 5A. Before: 0 of 4096 pixels passed at 0.5 and 0 passed the stencil test.
   Now: 4096 of 4096 each, two conversions per format.
+
+### Surfaces past the end of EDRAM (2026-12-19)
+
+A surface's image now holds all the rows EDRAM has at its pitch (2048 tiles), whatever its base, instead of stopping
+at tile 2048. The console wraps the addressing of rows past the end back to tile 0. Here those rows belong to the
+surface alone: they alias no other surface (a surface at tile 0 does not see them, nor they it).
+
+- Why: Fable II draws its depth pre-pass at tile 1008 of a 2X 1120x720 target: 1260 tiles, colour masked off. The
+  depth stopped at row 592, the end of EDRAM. Its depth resolve and the k_8 shadow mask built from it were empty and
+  flat from row 592 down.
+- Cost: a surface with a high base is now as tall as one at tile 0 of the same pitch (at most 4096 rows, as before).
+- Test: `gfx_render_tests` "depth past the end of EDRAM": a depth surface at tile 2046 (64 wide, a tile a row) reaches
+  tile 2048 at row 32. A quad at 0.5 writes the depth over all 64 rows, then a quad at 0.75 must fail LESS everywhere.
+  Before: 2048 of 4096 pixels drawn (rows 32-63 none). Now: 4096 of 4096, and 0 at 0.75.
+- Not covered: the visible step at row 592 in Fable II (a band of the second predicated tile of its HDR scene) does not
+  come from this: rendered again with the depth and the mask whole, the frame does not change. It is still open.

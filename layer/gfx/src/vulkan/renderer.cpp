@@ -801,9 +801,13 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
   slot->colour_over_row = key.depth ? 0 : SIZE_MAX;
   const VkFormat format = key.depth ? depth_format_ : ColorTargetFormat(key.format);
   if (format == VK_FORMAT_UNDEFINED || key.pitch == 0 || key.base >= 2048) return nullptr;
-  // The rows the surface can span from its base to the end of EDRAM (2048 tiles of 80x16 samples at 32 bpp).
+  // The rows the surface can span: all of EDRAM's (2048 tiles of 80x16 samples at 32 bpp), whatever its base. A
+  // surface whose rows run past tile 2048 still has them (the console wraps its addressing back to tile 0); here they
+  // are the surface's own, aliasing no other surface. Fable II draws its depth pre-pass at tile 1008 of a 2X 1120x720
+  // target (1260 tiles, colour masked off): cut at the end of EDRAM, its depth stopped at row 592 and the shadow
+  // mask built from it was flat below.
   const uint32_t tiles_per_row = (key.pitch + 79) / 80 * (!key.depth && Is64bpp(key.format) ? 2 : 1);
-  const uint32_t height = std::min<uint32_t>(4096, (2048 - key.base) / tiles_per_row * 16);
+  const uint32_t height = std::min<uint32_t>(4096, 2048 / tiles_per_row * 16);
   if (!height) return nullptr;
   // Host pixels: the resolution scale's along each axis (the key stays in guest samples).
   // Colour surfaces are also sampled: the gamma pass reads the presented frame from its surface.
