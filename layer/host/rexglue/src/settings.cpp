@@ -22,6 +22,7 @@
 #include "any360/sys/objects.h"
 #include "any360/sys/scheduler.h"
 #include "any360/sys/stop_signals.h"
+#include "any360/sys/timer_resolution.h"
 #include "any360/sys/version.h"
 #include "any360/sys/processors.h"
 #include "any360/sys/xam.h"
@@ -421,6 +422,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
                              const std::vector<SystemMount>& title_mounts) {
   if (const std::string path = REXCVAR_GET(any360_list_devices); !path.empty()) ListDevicesAndExit(path);
   REXLOG_INFO("Any360 {}", any360::sys::VersionText());
+  REXLOG_INFO("Any360: {}", any360::sys::KeepTimerResolution());
   ChooseCamera();
   ShowVersionInWindowTitle();
   InstallStopSignalsForTitle();
