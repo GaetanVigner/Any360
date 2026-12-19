@@ -58,7 +58,7 @@ A graphics fault a title showed, with the symptom and the test that repeats it. 
 |---|---|---|---|---|---|
 | edram | `HDR tile seam at row 592` | gpu | open | fable2 | On snow, a straight seam at row 592 of 720 with everything below about +18/255 brighter (Radeon, 0.1.936). |
 | edram | `vertical bars over the scene` | gpu | open | gta4 | Night drive on 0.1.941: blocky vertical column stripes and ghosted rectangles over the buildings, mostly on the left half. |
-| resolves | `shop overexposure and tile columns (live only)` | gpu | open | farcry3 | On 0.1.959 in game, the shop scene is overexposed, with columns about one EDRAM tile (80 px) wide and a noise band over the bottom rows. |
+| resolves | `shop overexposure and tile columns (live only)` | gpu | open | farcry3 | In game the night-camp scene comes out blown out and nearly white, showing the shop/street imagery of another scene. On 0.1.959 it also had columns about one EDRAM tile (80 px) wide and a noise band over the bottom rows; on 0.1.961 the band is gone and the columns mostly, with a horizontal seam at y 360 and a lower half from another image. |
 
 ### Done
 

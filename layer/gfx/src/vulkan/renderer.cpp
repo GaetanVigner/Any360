@@ -336,7 +336,10 @@ VulkanRenderer::~VulkanRenderer() {
   if (gamma_pool_) f.vkDestroyDescriptorPool(d, gamma_pool_, nullptr);
   if (depth_pipeline_) f.vkDestroyPipeline(d, depth_pipeline_, nullptr);
   if (depth_fused_pipeline_) f.vkDestroyPipeline(d, depth_fused_pipeline_, nullptr);
-  if (stencil_pipeline_) f.vkDestroyPipeline(d, stencil_pipeline_, nullptr);
+  if (depth_stencil_pipeline_) f.vkDestroyPipeline(d, depth_stencil_pipeline_, nullptr);
+  if (depth_stencil_fused_pipeline_) f.vkDestroyPipeline(d, depth_stencil_fused_pipeline_, nullptr);
+  if (depth_stencil_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_stencil_pipeline_layout_, nullptr);
+  if (depth_stencil_layout_) f.vkDestroyDescriptorSetLayout(d, depth_stencil_layout_, nullptr);
   if (depth_fused_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_fused_pipeline_layout_, nullptr);
   if (depth_fused_layout_) f.vkDestroyDescriptorSetLayout(d, depth_fused_layout_, nullptr);
   if (depth_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_pipeline_layout_, nullptr);
@@ -8184,23 +8187,6 @@ bool VulkanRenderer::DepthPass() {
   const VkResult created = f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &depth_pipeline_);
   f.vkDestroyShaderModule(d, module, nullptr);
   if (created != VK_SUCCESS) return Fail("depth copy pipeline");
-  if (device_.storage_image_extended_formats()) {
-    // The stencil the same way (r8ui storage: without it the stencil stays 0, as before).
-    const std::vector<uint32_t> stencil_code = BuildDepthCopyShader(false, true);
-    VkShaderModuleCreateInfo stencil_module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
-    stencil_module_info.codeSize = stencil_code.size() * 4;
-    stencil_module_info.pCode = stencil_code.data();
-    VkShaderModule stencil_module = VK_NULL_HANDLE;
-    if (f.vkCreateShaderModule(d, &stencil_module_info, nullptr, &stencil_module) != VK_SUCCESS) {
-      return Fail("stencil copy shader");
-    }
-    VkComputePipelineCreateInfo stencil_info = pipeline_info;
-    stencil_info.stage.module = stencil_module;
-    const VkResult stencil_created =
-        f.vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &stencil_info, nullptr, &stencil_pipeline_);
-    f.vkDestroyShaderModule(d, stencil_module, nullptr);
-    if (stencil_created != VK_SUCCESS) return Fail("stencil copy pipeline");
-  }
   {
     VkDescriptorSetLayoutBinding fused_bindings[3] = {
         {0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
@@ -8236,9 +8222,51 @@ bool VulkanRenderer::DepthPass() {
     f.vkDestroyShaderModule(d, fused_module, nullptr);
     if (fused_created != VK_SUCCESS) return Fail("fused depth copy pipeline");
   }
-  // Sets of either layout (a fused one takes a second storage image).
-  const VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, kDepthSets},
-                                         {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 2 * kDepthSets}};
+  if (device_.storage_image_extended_formats()) {
+    // With the stencil (r8ui storage: without it the stencil stays 0, as before): the depth copy's bindings, then the
+    // stencil aspect and its R8UI image; one layout for the plain and the fused copy.
+    const VkDescriptorSetLayoutBinding stencil_bindings[5] = {
+        {0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+        {1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+        {2, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+        {3, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr},
+        {4, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr}};
+    VkDescriptorSetLayoutCreateInfo stencil_layout_info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+    stencil_layout_info.bindingCount = 5;
+    stencil_layout_info.pBindings = stencil_bindings;
+    if (f.vkCreateDescriptorSetLayout(d, &stencil_layout_info, nullptr, &depth_stencil_layout_) != VK_SUCCESS) {
+      return Fail("depth and stencil copy set layout");
+    }
+    const VkPushConstantRange stencil_push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 80};
+    VkPipelineLayoutCreateInfo stencil_pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+    stencil_pipeline_layout_info.setLayoutCount = 1;
+    stencil_pipeline_layout_info.pSetLayouts = &depth_stencil_layout_;
+    stencil_pipeline_layout_info.pushConstantRangeCount = 1;
+    stencil_pipeline_layout_info.pPushConstantRanges = &stencil_push;
+    if (f.vkCreatePipelineLayout(d, &stencil_pipeline_layout_info, nullptr, &depth_stencil_pipeline_layout_) != VK_SUCCESS) {
+      return Fail("depth and stencil copy pipeline layout");
+    }
+    for (bool fused : {false, true}) {
+      const std::vector<uint32_t> stencil_code = BuildDepthCopyShader(fused, true);
+      VkShaderModuleCreateInfo stencil_module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+      stencil_module_info.codeSize = stencil_code.size() * 4;
+      stencil_module_info.pCode = stencil_code.data();
+      VkShaderModule stencil_module = VK_NULL_HANDLE;
+      if (f.vkCreateShaderModule(d, &stencil_module_info, nullptr, &stencil_module) != VK_SUCCESS) {
+        return Fail("depth and stencil copy shader");
+      }
+      VkComputePipelineCreateInfo stencil_info = pipeline_info;
+      stencil_info.stage.module = stencil_module;
+      stencil_info.layout = depth_stencil_pipeline_layout_;
+      const VkResult stencil_created = f.vkCreateComputePipelines(
+          d, VK_NULL_HANDLE, 1, &stencil_info, nullptr, fused ? &depth_stencil_fused_pipeline_ : &depth_stencil_pipeline_);
+      f.vkDestroyShaderModule(d, stencil_module, nullptr);
+      if (stencil_created != VK_SUCCESS) return Fail("depth and stencil copy pipeline");
+    }
+  }
+  // Sets of any layout (a fused one takes a second storage image; with the stencil, one more of each).
+  const VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 2 * kDepthSets},
+                                         {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 3 * kDepthSets}};
   VkDescriptorPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
   pool_info.maxSets = kDepthSets;
   pool_info.poolSizeCount = 2;
@@ -8423,39 +8451,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   if (textures_ && s == 1) textures_->FusedDepthTargets(dest_base, pitch, r.image.image, fused);
   const bool fuse = !fused.empty();
   // One set a dispatch: the resolve's (with the first texture), one more a further texture.
-  if (depth_sets_ + std::max<size_t>(fused.size(), 1) + 1 > kDepthSets) Flush();  // resets the pool (+1: the stencil)
-  VkDescriptorSet sets[1 + TextureCache::kFusedTargets] = {};
-  for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
-    VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-    alloc.descriptorPool = batch().depth_pool;
-    alloc.descriptorSetCount = 1;
-    alloc.pSetLayouts = fuse ? &depth_fused_layout_ : &depth_layout_;
-    if (f.vkAllocateDescriptorSets(d, &alloc, &sets[i]) != VK_SUCCESS) return Fail("depth resolve set");
-    ++depth_sets_;
-  }
-  const VkDescriptorSet set = sets[0];
-  const VkDescriptorImageInfo source{VK_NULL_HANDLE, from_views ? surface.views_depth[layer] : surface.depth_view,
-                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-  const VkDescriptorImageInfo dest{VK_NULL_HANDLE, r.image.view, VK_IMAGE_LAYOUT_GENERAL};
-  const VkDescriptorImageInfo dest2{VK_NULL_HANDLE, fuse ? fused[0].view : VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL};
-  VkWriteDescriptorSet writes[3] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET},
-                                    {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
-  writes[0].dstSet = writes[1].dstSet = writes[2].dstSet = set;
-  writes[0].dstBinding = 0, writes[1].dstBinding = 1, writes[2].dstBinding = 2;
-  writes[0].descriptorCount = writes[1].descriptorCount = writes[2].descriptorCount = 1;
-  writes[0].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-  writes[1].descriptorType = writes[2].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-  writes[0].pImageInfo = &source;
-  writes[1].pImageInfo = &dest;
-  writes[2].pImageInfo = &dest2;
-  f.vkUpdateDescriptorSets(d, fuse ? 3 : 2, writes, 0, nullptr);
-  for (size_t i = 1; i < fused.size(); ++i) {  // a further texture: it as both stores' image (limit2 0: one store)
-    const VkDescriptorImageInfo further{VK_NULL_HANDLE, fused[i].view, VK_IMAGE_LAYOUT_GENERAL};
-    writes[0].dstSet = writes[1].dstSet = writes[2].dstSet = sets[i];
-    writes[1].pImageInfo = writes[2].pImageInfo = &further;
-    f.vkUpdateDescriptorSets(d, 3, writes, 0, nullptr);
-  }
-
+  if (depth_sets_ + std::max<size_t>(fused.size(), 1) > kDepthSets) Flush();  // resets the pool
   // After the draws in the batch. The sample's position in its pixel: bit 0 down, bit 1 right.
   EndRendering();
   VkCommandBuffer cb = Record();
@@ -8472,64 +8468,13 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
                VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
   }
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
-  // The texture's layer: after the draws that sampled it, stored into, then sampled again by the draws after.
-  auto fused_barrier = [&](VkImageLayout from, VkImageLayout to, VkPipelineStageFlags2 src_stage, VkAccessFlags2 src,
-                           VkPipelineStageFlags2 dst_stage, VkAccessFlags2 dst) {
-    VkImageMemoryBarrier2 barriers[TextureCache::kFusedTargets];
-    for (size_t i = 0; i < fused.size(); ++i) {
-      VkImageMemoryBarrier2& barrier = barriers[i] = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
-      barrier.srcStageMask = src_stage, barrier.srcAccessMask = src;
-      barrier.dstStageMask = dst_stage, barrier.dstAccessMask = dst;
-      barrier.oldLayout = from, barrier.newLayout = to;
-      barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-      barrier.image = fused[i].image;
-      barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, fused[i].layer, 1};
-    }
-    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
-    dependency.imageMemoryBarrierCount = uint32_t(fused.size());
-    dependency.pImageMemoryBarriers = barriers;
-    f.vkCmdPipelineBarrier2(cb, &dependency);
-  };
-  if (fuse) {
-    fused_barrier(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-                  VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-                  VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
-  }
-  const VkPipelineLayout layout = fuse ? depth_fused_pipeline_layout_ : depth_pipeline_layout_;
-  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, fuse ? depth_fused_pipeline_ : depth_pipeline_);
-  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, nullptr);
-  // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them (its top-left one read, or
-  // with D3D's pixel centres the one `scale / 2` down and right).
-  const int32_t sc = int32_t(scale_), rs = int32_t(s), centre = d3d_centres ? sc / 2 : 0;
-  // From a layer: a guest pixel is scale x scale host pixels there, each read.
-  const int32_t region[8] = {from_views ? x0 * sc : x0 * int32_t(sample_x) + (int32_t(sample_x) > sc ? int32_t(sample >> 1) * sc : 0) + centre,
-                             from_views ? y0 * sc : y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0) + centre,
-                             dx0 * rs, dy0 * rs, int32_t(width) * rs, int32_t(height) * rs,
-                             rs > 1 || from_views ? 1 : int32_t(sample_x), rs > 1 || from_views ? 1 : int32_t(sample_y)};
-  f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
-  for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
-    if (fuse) {
-      // Where the resolve's texel (x0, y0) lands in the texture and the texture's size, then the first store's
-      // bounds: the resolve's image (the first dispatch), else this texture again with the second store off.
-      const TextureCache::FusedTarget& t = fused[i];
-      const int32_t at[2] = {dx0 + t.x, dy0 + t.y};
-      const int32_t fused_region[6] = {at[0], at[1], i ? 0 : int32_t(t.width), i ? 0 : int32_t(t.height),
-                                       i ? int32_t(t.width) : int32_t(r.image.width),
-                                       i ? int32_t(t.height) : int32_t(r.image.height)};
-      if (i) {
-        const int32_t dest_at[2] = {at[0], at[1]};
-        f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &sets[i], 0, nullptr);
-        f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 8, sizeof(dest_at), dest_at);
-      }
-      f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, sizeof(region), sizeof(fused_region), fused_region);
-    }
-    f.vkCmdDispatch(cb, (width * s + 7) / 8, (height * s + 7) / 8, 1);
-  }
-  // The stencil of the same texels, at the guest's resolution (one host pixel of each guest pixel, as the depth at
-  // scale 1): kept beside the depth for the depth words a texture or the write-back makes (the low byte).
+  // The stencil of the same texels, stored by the same dispatch at the guest's resolution (one host pixel of each
+  // guest pixel, as the depth at scale 1): kept beside the depth for the depth words a texture or the write-back makes
+  // (the low byte).
   const bool had_stencil = r.stencil_valid;
   r.stencil_valid = false;
-  if (stencil_pipeline_) {
+  bool with_stencil = false;
+  if (depth_stencil_pipeline_) {
     const uint32_t stencil_width = r.image.width / s, stencil_height = r.image.height / s;
     bool ready = r.stencil.image && r.stencil.width >= stencil_width && r.stencil.height >= stencil_height;
     if (!ready) {
@@ -8575,41 +8520,144 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
       vi.subresourceRange = {VK_IMAGE_ASPECT_STENCIL_BIT, 0, 1, from_views ? layer : 0u, 1};
       if (f.vkCreateImageView(d, &vi, nullptr, &stencil_view) != VK_SUCCESS) stencil_view = VK_NULL_HANDLE;
     }
-    VkDescriptorSet stencil_set = VK_NULL_HANDLE;
     if (ready && stencil_view) {
-      VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-      alloc.descriptorPool = batch().depth_pool;
-      alloc.descriptorSetCount = 1;
-      alloc.pSetLayouts = &depth_layout_;
-      if (f.vkAllocateDescriptorSets(d, &alloc, &stencil_set) != VK_SUCCESS) stencil_set = VK_NULL_HANDLE;
-      else ++depth_sets_;
-    }
-    if (stencil_set) {
-      const VkDescriptorImageInfo stencil_source{VK_NULL_HANDLE, stencil_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-      const VkDescriptorImageInfo stencil_dest{VK_NULL_HANDLE, r.stencil.view, VK_IMAGE_LAYOUT_GENERAL};
-      VkWriteDescriptorSet stencil_writes[2] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
-      stencil_writes[0].dstSet = stencil_writes[1].dstSet = stencil_set;
-      stencil_writes[0].dstBinding = 0, stencil_writes[1].dstBinding = 1;
-      stencil_writes[0].descriptorCount = stencil_writes[1].descriptorCount = 1;
-      stencil_writes[0].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-      stencil_writes[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-      stencil_writes[0].pImageInfo = &stencil_source;
-      stencil_writes[1].pImageInfo = &stencil_dest;
-      f.vkUpdateDescriptorSets(d, 2, stencil_writes, 0, nullptr);
       Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
-      f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, stencil_pipeline_);
-      f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_layout_, 0, 1, &stencil_set, 0, nullptr);
-      // From a layer at the host's resolution: one host pixel of each guest pixel (the one the depth's `centre` picks).
-      const int32_t stencil_region[8] = {from_views ? x0 * sc + centre : region[0], from_views ? y0 * sc + centre : region[1],
-                                         dx0, dy0, int32_t(width), int32_t(height),
-                                         from_views ? sc : region[6], from_views ? sc : region[7]};
-      f.vkCmdPushConstants(cb, depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(stencil_region), stencil_region);
-      f.vkCmdDispatch(cb, (width + 7) / 8, (height + 7) / 8, 1);
-      Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
-      // A tile joining an earlier one keeps that one's stencil only if it had one.
-      r.stencil_valid = !keep || had_stencil;
+      with_stencil = true;
     }
   }
+  VkDescriptorSet sets[1 + TextureCache::kFusedTargets] = {};
+  for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
+    VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+    alloc.descriptorPool = batch().depth_pool;
+    alloc.descriptorSetCount = 1;
+    alloc.pSetLayouts = with_stencil ? &depth_stencil_layout_ : fuse ? &depth_fused_layout_ : &depth_layout_;
+    if (f.vkAllocateDescriptorSets(d, &alloc, &sets[i]) != VK_SUCCESS) return Fail("depth resolve set");
+    ++depth_sets_;
+  }
+  const VkDescriptorSet set = sets[0];
+  const VkDescriptorImageInfo source{VK_NULL_HANDLE, from_views ? surface.views_depth[layer] : surface.depth_view,
+                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+  const VkDescriptorImageInfo dest{VK_NULL_HANDLE, r.image.view, VK_IMAGE_LAYOUT_GENERAL};
+  const VkDescriptorImageInfo dest2{VK_NULL_HANDLE, fuse ? fused[0].view : VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL};
+  const VkDescriptorImageInfo stencil_source{VK_NULL_HANDLE,
+                                             with_stencil ? (from_views ? surface.views_stencil[layer] : surface.stencil_view)
+                                                          : VK_NULL_HANDLE,
+                                             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+  const VkDescriptorImageInfo stencil_dest{VK_NULL_HANDLE, with_stencil ? r.stencil.view : VK_NULL_HANDLE,
+                                           VK_IMAGE_LAYOUT_GENERAL};
+  // Bindings 0-1, 2 when fused, 3-4 with the stencil.
+  VkWriteDescriptorSet writes[5];
+  const VkDescriptorImageInfo* infos[5] = {&source, &dest, &dest2, &stencil_source, &stencil_dest};
+  const VkDescriptorType types[5] = {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+                                     VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+                                     VK_DESCRIPTOR_TYPE_STORAGE_IMAGE};
+  uint32_t write_count = 0;
+  for (uint32_t binding = 0; binding < 5; ++binding) {
+    if ((binding == 2 && !fuse) || (binding >= 3 && !with_stencil)) continue;
+    VkWriteDescriptorSet& w = writes[write_count++] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+    w.dstSet = set, w.dstBinding = binding, w.descriptorCount = 1, w.descriptorType = types[binding];
+    w.pImageInfo = infos[binding];
+  }
+  f.vkUpdateDescriptorSets(d, write_count, writes, 0, nullptr);
+  for (size_t i = 1; i < fused.size(); ++i) {  // a further texture: it as both stores' image (limit2 0: one store)
+    const VkDescriptorImageInfo further{VK_NULL_HANDLE, fused[i].view, VK_IMAGE_LAYOUT_GENERAL};
+    for (uint32_t w = 0; w < write_count; ++w) {
+      writes[w].dstSet = sets[i];
+      if (writes[w].dstBinding == 1 || writes[w].dstBinding == 2) writes[w].pImageInfo = &further;
+    }
+    f.vkUpdateDescriptorSets(d, write_count, writes, 0, nullptr);
+  }
+
+  // The texture's layer: after the draws that sampled it, stored into, then sampled again by the draws after.
+  auto fused_barrier = [&](VkImageLayout from, VkImageLayout to, VkPipelineStageFlags2 src_stage, VkAccessFlags2 src,
+                           VkPipelineStageFlags2 dst_stage, VkAccessFlags2 dst) {
+    VkImageMemoryBarrier2 barriers[TextureCache::kFusedTargets];
+    for (size_t i = 0; i < fused.size(); ++i) {
+      VkImageMemoryBarrier2& barrier = barriers[i] = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+      barrier.srcStageMask = src_stage, barrier.srcAccessMask = src;
+      barrier.dstStageMask = dst_stage, barrier.dstAccessMask = dst;
+      barrier.oldLayout = from, barrier.newLayout = to;
+      barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+      barrier.image = fused[i].image;
+      barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, fused[i].layer, 1};
+    }
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.imageMemoryBarrierCount = uint32_t(fused.size());
+    dependency.pImageMemoryBarriers = barriers;
+    f.vkCmdPipelineBarrier2(cb, &dependency);
+  };
+  if (fuse) {
+    fused_barrier(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+                  VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                  VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+  }
+  const VkPipelineLayout layout = with_stencil ? depth_stencil_pipeline_layout_
+                                 : fuse       ? depth_fused_pipeline_layout_
+                                              : depth_pipeline_layout_;
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE,
+                      with_stencil ? (fuse ? depth_stencil_fused_pipeline_ : depth_stencil_pipeline_)
+                      : fuse       ? depth_fused_pipeline_
+                                   : depth_pipeline_);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, nullptr);
+  // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them (its top-left one read, or
+  // with D3D's pixel centres the one `scale / 2` down and right).
+  const int32_t sc = int32_t(scale_), rs = int32_t(s), centre = d3d_centres ? sc / 2 : 0;
+  // From a layer: a guest pixel is scale x scale host pixels there, each read.
+  const int32_t region[8] = {from_views ? x0 * sc : x0 * int32_t(sample_x) + (int32_t(sample_x) > sc ? int32_t(sample >> 1) * sc : 0) + centre,
+                             from_views ? y0 * sc : y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0) + centre,
+                             dx0 * rs, dy0 * rs, int32_t(width) * rs, int32_t(height) * rs,
+                             rs > 1 || from_views ? 1 : int32_t(sample_x), rs > 1 || from_views ? 1 : int32_t(sample_y)};
+  f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
+  // The stencil image's compute writes made visible (before another dispatch that binds it, and the copies out of
+  // it): a barrier on this image only, not a drain.
+  auto stencil_stored = [&] {
+    VkImageMemoryBarrier2 stored{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+    stored.srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, stored.srcAccessMask = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
+    stored.dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
+    stored.dstAccessMask = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_TRANSFER_READ_BIT | VK_ACCESS_2_TRANSFER_WRITE_BIT;
+    stored.oldLayout = stored.newLayout = VK_IMAGE_LAYOUT_GENERAL;
+    stored.srcQueueFamilyIndex = stored.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    stored.image = r.stencil.image;
+    stored.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.imageMemoryBarrierCount = 1;
+    dependency.pImageMemoryBarriers = &stored;
+    f.vkCmdPipelineBarrier2(cb, &dependency);
+  };
+  if (with_stencil) {
+    // The stencil read at the depth's texel (from a layer: the one `centre` picks in each guest pixel's scale x scale),
+    // stored at the guest texel, one each `rs` host pixels along each axis.
+    const int32_t stencil_region[6] = {from_views ? centre : 0, from_views ? centre : 0, dx0, dy0, rs, rs};
+    f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 56, sizeof(stencil_region), stencil_region);
+  }
+  for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
+    if (fuse) {
+      // Where the resolve's texel (x0, y0) lands in the texture and the texture's size, then the first store's
+      // bounds: the resolve's image (the first dispatch), else this texture again with the second store off.
+      const TextureCache::FusedTarget& t = fused[i];
+      const int32_t at[2] = {dx0 + t.x, dy0 + t.y};
+      const int32_t fused_region[6] = {at[0], at[1], i ? 0 : int32_t(t.width), i ? 0 : int32_t(t.height),
+                                       i ? int32_t(t.width) : int32_t(r.image.width),
+                                       i ? int32_t(t.height) : int32_t(r.image.height)};
+      if (i) {
+        const int32_t dest_at[2] = {at[0], at[1]};
+        f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &sets[i], 0, nullptr);
+        f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 8, sizeof(dest_at), dest_at);
+        if (i == 1 && with_stencil) {
+          // Stored by the first dispatch: off here (the image still bound, after its writes).
+          const int32_t no_stencil[2] = {0, 0};
+          f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 72, sizeof(no_stencil), no_stencil);
+          stencil_stored();
+        }
+      }
+      f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, sizeof(region), sizeof(fused_region), fused_region);
+    }
+    f.vkCmdDispatch(cb, (width * s + 7) / 8, (height * s + 7) / 8, 1);
+  }
+  // A tile joining an earlier one keeps that one's stencil only if it had one. The image stays in GENERAL: the
+  // depth words and the write-back that read it take it to TRANSFER_SRC (a full barrier, only when read).
+  r.stencil_valid = with_stencil && (!keep || had_stencil);
+  if (with_stencil) stencil_stored();
   if (fuse) {
     fused_barrier(VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,

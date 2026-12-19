@@ -1434,8 +1434,9 @@ evict depth and stencil and draw them back over the depth's EDRAM through a colo
 which draw with stencil EQUAL) then lost every stencil mark: its night camp came out unlit.
 
 - `ResolveDepthOnGpu` also copies the surface's stencil aspect into an R8_UINT image beside the resolve (one texel a
-  guest texel; depth_shader.cpp's stencil variant, sharing the depth copy's layout). Without r8ui storage images the
-  stencil stays 0, as before.
+  guest texel), in the depth copy's own dispatch (depth_shader.cpp's stencil variants, plain and fused: bindings 3-4,
+  an 80-byte push). The image stays in GENERAL behind a barrier on its compute writes only; the depth words and the
+  write-back take it to TRANSFER_SRC when they read it. Without r8ui storage images the stencil stays 0, as before.
 - `RecordDepthWords` copies it below the depth instead of zeros; `QueueWriteBack` reads it back after the floats and
   `WriteBackTiled` ORs each byte into its word (SSSE3 path, scalar edges and reference alike).
 - A depth tile holds its two 40x16-sample halves swapped against a colour tile (xenos.h). `CopyDepthWords` and
@@ -1449,10 +1450,21 @@ Tests: `gfx_render_tests` "depth resolve with stencil" (texture words and memory
 tile" and "colour words over half a depth tile" (a stencil EQUAL draw passes only on the swapped half);
 `gfx_write_back_tests` checks the stencil bytes on every path and against the reference.
 
-Cost: one 8x8 compute dispatch at guest resolution per depth resolve (one byte a texel) and width x height more
-readback bytes on a depth write-back; a depth/colour sync takes one copy region per half instead of one (regions kept
-between calls, no allocation). Far Cry 3's camp replay (scale 2, GPU time a frame, 3 rounds of 4 passes): depth
-resolves 0.49 -> 0.89 ms on the RTX 5070 Ti and 8.6 -> 12.7 ms on the Radeon iGPU (the stencil dispatch and its
-barriers; fusing it into the depth copy's dispatch is the next step). `gfx_write_back_tests --bench`, 1280x720: depth
-0.48-0.50 ms, depth with stencil 0.49-0.54 ms. The frame's total grows more, since the lights now pass their stencil
-test and draw.
+Cost, Far Cry 3's camp replay (GPU ms a frame in depth resolves, 4 passes x 3 rounds; the RTX 5070 Ti, then the
+Radeon iGPU):
+
+| | NVIDIA s2 | Radeon s2 | NVIDIA s1 | Radeon s1 |
+|---|---|---|---|---|
+| no stencil (0.1.960) | 0.49 | 8.4 | 0.47 | 6.1 |
+| a dispatch of its own (0.1.961) | 0.91 | 12.9 | | |
+| in the depth dispatch (now) | 0.54 | 12.0 | 0.50 | 9.1 |
+
+On the Radeon, what is left is the stencil read: the same dispatch storing a constant instead takes 9.4 ms at s2
+(2.6 ms of the 3.6 are the read, the rest its stores and barrier). Copying the stencil aspect out instead (to a buffer,
+then into the image, no shader read; possible at s1 without MSAA) measured far worse: 21 ms on the Radeon, 1.0 ms on
+the NVIDIA, so it was dropped. Each depth resolve reads its stencil once a guest texel, the least a resolve that keeps
+it can read; skipping resolves whose stencil was never written is the step left. The integer division the
+stencil's step needs is taken only at a resolution scale (AMD emulates it): 0.4 ms of the Radeon's cost before.
+`gfx_write_back_tests --bench`, 1280x720: depth 0.48-0.50 ms, depth with stencil 0.49-0.54 ms. A depth/colour sync
+takes one copy region per half instead of one (regions kept between calls, no allocation). The frame's total grows
+more, since the lights now pass their stencil test and draw.

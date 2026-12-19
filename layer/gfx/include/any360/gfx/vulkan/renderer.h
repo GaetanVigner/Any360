@@ -1101,9 +1101,11 @@ class VulkanRenderer : public gfx::Renderer {
   VkDescriptorSetLayout depth_fused_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_fused_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline depth_fused_pipeline_ = VK_NULL_HANDLE;
-  // The depth resolve's stencil (depth_shader.cpp's stencil variant, the depth copy's layout): none without r8ui
-  // storage images (the stencil is then 0, as before).
-  VkPipeline stencil_pipeline_ = VK_NULL_HANDLE;
+  // The depth copy that also stores the stencil (depth_shader.cpp's stencil variants, plain and fused), one layout
+  // for both (bindings 0-4, an 80-byte push): none without r8ui storage images (the stencil is then 0, as before).
+  VkDescriptorSetLayout depth_stencil_layout_ = VK_NULL_HANDLE;
+  VkPipelineLayout depth_stencil_pipeline_layout_ = VK_NULL_HANDLE;
+  VkPipeline depth_stencil_pipeline_ = VK_NULL_HANDLE, depth_stencil_fused_pipeline_ = VK_NULL_HANDLE;
 
  public:
   // A run of columns a copy between a depth surface and a colour alias moves (renderer.cpp's SwappedHalves).
