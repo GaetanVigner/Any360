@@ -128,6 +128,11 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_players_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_players_tests COMMAND host_players_tests)
+    add_executable(host_clock_tests tests/host_clock_tests.cpp)
+    target_link_libraries(host_clock_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_clock_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_clock_tests COMMAND host_clock_tests)
     add_executable(host_system_tests tests/host_system_tests.cpp)
     target_link_libraries(host_system_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
