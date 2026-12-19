@@ -54,3 +54,27 @@ so whether these titles' time is frames x 5.3 us or overhead on the kick path (c
 loop's own work) is not known. To measure first: kicks, frames decoded and empty kicks a second in each title
 (counters on `XmaDecoder::Context::Work`), then time a kick against its frames. Work on the kick path only if time a
 kick is well above its frames' decode time.
+
+## 3. The D3D GPU wait step found by its body, parked with the renderer work
+
+Parked on 2026-12-19: binding the step has no effect until a title draws through the Any360 renderer
+(`D3dGpuWaitStep` runs the title's own step and sleeps on GPU progress only when `GraphicsBound()`), and Forza 2,
+Far Cry 3 and Fable II still draw through the reference. It goes with those titles' move to the Any360 renderer.
+
+Today the step is bound by an address written by hand in four ports (Test Drive Unlimited, The Simpsons Game, Call
+of Duty: Black Ops, Mirror's Edge: `db/xdk_seed.json`). Nothing finds it in a new title: Forza 2's sub_82369340 has the
+older form's exact body and is not bound, and Far Cry 3's sub_83657888 has a newer form no list names.
+
+The two forms, as the recompilation shows them:
+- older (Forza 2 0x82369340, 53 instructions; the four ports above): eight db16cyc, a spin count kept in memory
+  (load, add, store, compare), the device's stop flag, the ring's read pointer, the hang check after about five
+  seconds;
+- newer (Far Cry 3 0x83657888, 56 instructions): the same eight db16cyc and checks, the spin count in ctr (mtctr ...
+  bdnz) with the thread's priority lowered and raised around it (cctpl / cctpm), and one more load and compare
+  before the hang check.
+
+The work: a recognizer of both forms in the XDK binder (instructions normalized as `tools/xdk_crt.py` does, with the
+form's fixed points checked, not one hash), emitting the step's binding the way `any360_bind_xdk_crt` emits the C
+runtime's. It replaces the four hand-written addresses, and its tests run on Forza 2's and Far Cry 3's bytes, plus
+one byte changed in each fixed point, which must not match. Each title's binding still needs its in-game check on
+the Any360 renderer before it is counted.
