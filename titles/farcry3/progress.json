@@ -29,9 +29,9 @@
   "todo": []
  },
  "next": [
-  "the in-game view: its depth resolves and the resolves from host format 97 to format 26 (a yellow striped frame at about 7 FPS so far), then playable"
+  "the in-game view: the frame is still a yellow striped pattern (textures over GPU resolves not using them: format 6 1280x704 over colour resolves, format 54); then playable"
  ],
  "open": [
-  "on Any360 0.1.917 (CRT natives bound, guest fibers): title screen, main menu, New Game, intro videos and the open world reached about 135 s after boot; the in-game frame is a yellow striped pattern at 6-8 FPS (resolves about 53 ms a frame); the CRT natives verified in game: 33,000,000 calls, 0 different"
+  "on Any360 0.1.938 (shared ReXGlue SDK, CRT natives, guest fibers): title screen, main menu, New Game, intro videos and the open world reached about 135 s after boot; no resolve left 'not yet'; the in-game frame is still a yellow striped pattern at 6-7 FPS (draws about 73 ms a frame, 69 of them on textures; resolves about 50 ms)"
  ]
 }
