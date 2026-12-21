@@ -141,11 +141,17 @@ def is_flatpak_bundle(path):
         return f.read(len(FLATPAK_MAGIC)) == FLATPAK_MAGIC
 
 
+def optional_assets(repo, tag):
+    """Files a release may carry without needing them: the Flatpak added to a release made before FLATPAK_SINCE."""
+    return [] if needs_flatpak(tag) else [flatpak_name(repo, tag)]
+
+
 def check_assets(repo, tag, names):
     want = release_assets(repo, tag)
     have = list(names)
     errors = [f'missing asset {n}' for n in want if n not in have]
-    errors += [f'unexpected asset {n} (a release is exactly its {len(want)} packages)' for n in sorted(set(have) - set(want))]
+    errors += [f'unexpected asset {n} (a release is exactly its {len(want)} packages)'
+               for n in sorted(set(have) - set(want) - set(optional_assets(repo, tag)))]
     errors += [f'asset {n} listed twice' for n in want if have.count(n) > 1]
     return errors
 

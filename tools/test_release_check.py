@@ -101,10 +101,16 @@ class FlatpakTest(unittest.TestCase):
         self.assertFalse(rc.needs_flatpak('v0.1.965'))
         self.assertEqual(rc.flatpak_name(REPO, self.FROM), f'{REPO}-{self.FROM}-linux-x64.flatpak')
 
-    def test_before_the_tool_four_zips_pass_and_a_flatpak_is_unexpected(self):
+    def test_before_the_tool_four_zips_pass_and_a_flatpak_may_be_added(self):
         self.assertEqual(run(four(self.BEFORE), tag=self.BEFORE, shown='0.1.964', binaries=binaries(tag=self.BEFORE))[0], [])
-        errors, _ = run(four(self.BEFORE) + [rc.flatpak_name(REPO, self.BEFORE)], tag=self.BEFORE, shown='0.1.964', binaries=binaries(tag=self.BEFORE))
-        self.assertEqual(errors, [f'unexpected asset {REPO}-{self.BEFORE}-linux-x64.flatpak (a release is exactly its 4 packages)'])
+        names = four(self.BEFORE) + [rc.flatpak_name(REPO, self.BEFORE)]
+        self.assertEqual(run(names, tag=self.BEFORE, shown='0.1.964', binaries=binaries(tag=self.BEFORE))[0], [])
+        errors, _ = run(names + [f'{REPO}-{self.BEFORE}-linux-x64.AppImage'], tag=self.BEFORE, shown='0.1.964', binaries=binaries(tag=self.BEFORE))
+        self.assertEqual(errors, [f'unexpected asset {REPO}-{self.BEFORE}-linux-x64.AppImage (a release is exactly its 4 packages)'])
+
+    def test_legacy_may_carry_it(self):
+        errors, _ = run(four(LEGACY) + [rc.flatpak_name(REPO, LEGACY)], tag=LEGACY, binaries=None)
+        self.assertFalse([e for e in errors if 'asset' in e])
 
     def test_from_the_tool_the_flatpak_is_required(self):
         errors, _ = run(four(self.FROM), tag=self.FROM, shown='0.1.965', binaries=binaries(tag=self.FROM))

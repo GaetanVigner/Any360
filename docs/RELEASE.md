@@ -30,7 +30,7 @@ way to play the title on a Steam Deck ([STEAMDECK.md](STEAMDECK.md)):
 | `<Repo>-<tag>-windows-x64.zip` | Windows, raw |
 | `<Repo>-<tag>-linux-x64-standalone.zip` | Linux, with the micro-launcher |
 | `<Repo>-<tag>-linux-x64.zip` | Linux, raw |
-| `<Repo>-<tag>-linux-x64.flatpak` | Linux Flatpak (`io.github.gaetanvigner.any360.<id>`), made from the raw Linux zip; tags on Any360 0.1.965 and later |
+| `<Repo>-<tag>-linux-x64.flatpak` | Linux Flatpak (`io.github.gaetanvigner.any360.<id>`), made from the raw Linux zip; required on tags on Any360 0.1.965 and later, and may be added to an earlier release (built from its published Linux zip) |
 
 ## The game icon
 
