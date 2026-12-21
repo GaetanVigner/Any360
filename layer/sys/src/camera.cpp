@@ -242,7 +242,7 @@ uint32_t UsbCamera::SetCaptureMode(Guest g, uint32_t handle, uint32_t, uint32_t 
     format_ = format;
     width_ = width;
     height_ = height;
-    frame_.assign(FrameBytes(format, width, height), 0);
+    frame_.assign(FrameBytes(PixelFormat::kYuy2, width, height), 0);
     sequence_ = 0;
     first_frame_ = true;
   }
@@ -309,23 +309,30 @@ void UsbCamera::Completed(uint64_t count) {
   }
 }
 
+uint32_t UsbCamera::CopyFrame(Guest g, uint32_t buffer, uint32_t pitch) const {
+  const uint32_t row = 2 * width_, stride = pitch ? pitch : row;
+  for (uint32_t y = 0; y < height_; ++y) {
+    std::memcpy(g.host(buffer + y * stride), frame_.data() + size_t(y) * row, row);
+  }
+  return row * height_;
+}
+
 uint32_t UsbCamera::ReadFrameNow(Guest g, uint32_t handle, uint32_t buffer, uint32_t pitch, uint32_t completion,
                                  uint32_t context) {
   if (!Valid(handle)) return kErrorInvalidHandle;
   if (format_ == PixelFormat::kNone || !capturing_) return kErrorNotReady;
   if (!buffer) return kErrorInvalidParameter;
-  const uint32_t bytes = FrameBytes(format_, width_, height_);
   if (pitch && pitch < 2 * width_) return kErrorInsufficientBuffer;
   std::unique_lock lock(mutex_);
   if (completion) {
-    reads_.push_back({buffer, completion, context, sequence_});
+    reads_.push_back({buffer, completion, context, pitch, sequence_});
     return kErrorIoPending;
   }
   const uint64_t after = sequence_;
   if (!wake_.wait_for(lock, std::chrono::seconds(1), [&] { return sequence_ > after || !capturing_; }) || !capturing_) {
     return kErrorTimeout;
   }
-  std::memcpy(g.host(buffer), frame_.data(), bytes);
+  CopyFrame(g, buffer, pitch);
   return kErrorSuccess;
 }
 
@@ -333,19 +340,16 @@ void UsbCamera::Frame(const HostFrame& frame) {
   if (!frame.data || !frame.width || !frame.height || frame.format == PixelFormat::kNone) return;
   std::lock_guard lock(mutex_);
   if (format_ == PixelFormat::kNone) return;
-  ConvertFrame(frame, format_, width_, height_, frame_.data());
+  ConvertFrame(frame, PixelFormat::kYuy2, width_, height_, frame_.data());
   ++sequence_;
   if (first_frame_ || sequence_ == 31) {
     first_frame_ = false;
-    const size_t luma_bytes = format_ == PixelFormat::kNv12 ? size_t(width_) * height_ : frame_.size();
-    const size_t step = format_ == PixelFormat::kNv12 ? 1 : 2;
-    const size_t first = format_ == PixelFormat::kUyvy ? 1 : 0;
     uint64_t sum = 0, n = 0;
-    for (size_t i = first; i < luma_bytes; i += step) sum += frame_[i], ++n;
+    for (size_t i = 0; i < frame_.size(); i += 2) sum += frame_[i], ++n;
     Note(std::string(sequence_ == 1 ? "camera: first frame " : "camera: frame 31 ") + FormatName(frame.format) + " " +
          std::to_string(frame.width) + "x" +
          std::to_string(frame.height) + ", stride " + std::to_string(frame.stride) + ", mean luma " +
-         std::to_string(n ? sum / n : 0) + " as " + FormatName(format_));
+         std::to_string(n ? sum / n : 0) + " as YUY2 rows");
   }
   wake_.notify_all();
 }
@@ -370,8 +374,7 @@ void UsbCamera::Run() {
     while (!reads_.empty() && reads_.front().after < sequence_) {
       const Read r = reads_.front();
       reads_.pop_front();
-      const uint32_t bytes = FrameBytes(format_, width_, height_);
-      std::memcpy(g.host(r.buffer), frame_.data(), bytes);
+      const uint32_t bytes = CopyFrame(g, r.buffer, r.pitch);
       completions_.push_back({r.routine, r.context, kErrorSuccess, bytes});
       Completed(1);
     }

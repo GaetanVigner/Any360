@@ -1049,7 +1049,6 @@ int Scenario() {
   CAMERA_CHECK(Call(base, "XUsbcamSetCaptureMode", {handle, 4, kSubtype, 64, 48, 333333, 0, kRoutine}, 0x4444) == 997);
   CAMERA_CHECK(WaitCompletions(2));
   CAMERA_CHECK(device.width == 64 && device.height == 48 && device.fps == 30 && device.starts == 1);
-  const uint32_t nv12 = 64 * 48 * 3 / 2;
   // The pitch argument as the XDK's camera library passes it: 2 x width, the buffer width x height x 2 bytes.
   CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, 2 * 64 - 1, kRoutine, 0x5555}) == 122);
   memory.Fill(kFrame, 64 * 48 * 2, 0xCD);
@@ -1059,14 +1058,16 @@ int Scenario() {
     std::lock_guard lock(g_mutex);
     CAMERA_CHECK(g_completions.size() == 2);  // no frame yet: the read waits
   }
-  // A red 128 x 96 BGRA frame: Y 82, U 90, V 240 (BT.601, limited range) everywhere.
+  // A red 128 x 96 BGRA frame: Y 82, U 90, V 240 (BT.601, limited range) everywhere, read as YUY2 rows whatever the
+  // subtype: the XDK camera library's buffers are 2 bytes a pixel at its pitch.
   std::vector<uint8_t> red(128 * 96 * 4);
   for (size_t i = 0; i < red.size(); i += 4) red[i] = 0, red[i + 1] = 0, red[i + 2] = 255, red[i + 3] = 255;
   cam.Frame({PixelFormat::kBgra, 128, 96, 128 * 4, red.data(), red.size()});
   CAMERA_CHECK(WaitCompletions(3));
   bool bytes_ok = true;
   for (uint32_t i = 0; i < kFrameArea; ++i) {
-    const uint8_t want = i < 64 * 48 ? 82 : i < nv12 ? ((i - 64 * 48) % 2 ? 240 : 90) : i < 64 * 48 * 2 ? 0xCD : 0xEE;
+    static const uint8_t kYuy2Red[4] = {82, 90, 82, 240};  // Y0 U Y1 V
+    const uint8_t want = i < 64 * 48 * 2 ? kYuy2Red[i % 4] : 0xEE;
     bytes_ok = bytes_ok && base[kFrame + i] == want;
   }
   CAMERA_CHECK(bytes_ok);
@@ -1076,21 +1077,31 @@ int Scenario() {
   CAMERA_CHECK(logged("control unit 2 selector 5 = 1") == 1);
   CAMERA_CHECK(logged("a frame read answered 21") == 1 && logged("a frame read answered 122 (pitch 127 bytes, width 64)") == 1);
   CAMERA_CHECK(logged("camera: 1 frame reads completed, 2 refused") == 1);
-  CAMERA_CHECK(logged("first frame BGRA 128x96, stride 512, mean luma 82 as NV12") == 1);
+  CAMERA_CHECK(logged("first frame BGRA 128x96, stride 512, mean luma 82 as YUY2 rows") == 1);
   CAMERA_CHECK(Call(base, "XUsbcamSnapshot", {handle}) == 0xC000009D && Call(base, "XUsbcamSnapshot", {handle}) == 0xC000009D);
   CAMERA_CHECK(logged("XUsbcamSnapshot is not implemented") == 1);
 
-  // YUY2 at the source's own size: the frame unchanged.
+  // YUY2 at the source's own size, read at a pitch of 80 bytes: each 64-byte row unchanged at its pitch, the 16
+  // bytes after it untouched.
   StoreSubtype(g, "YUY2");
   CAMERA_CHECK(Call(base, "XUsbcamSetCaptureMode", {handle, 4, kSubtype, 32, 8, 0, 0, 0}, 0) == 0);
   CAMERA_CHECK(device.width == 32 && device.height == 8 && device.starts == 2 && device.stops == 1);
   std::vector<uint8_t> yuy2(32 * 8 * 2);
   for (size_t i = 0; i < yuy2.size(); ++i) yuy2[i] = uint8_t(i * 7 + 3);
   memory.Fill(kFrame, kFrameArea, 0xEE);
-  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, uint32_t(yuy2.size()), kRoutine, 0x6666}) == 997);
+  CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, 80, kRoutine, 0x6666}) == 997);
   cam.Frame({PixelFormat::kYuy2, 32, 8, 64, yuy2.data(), yuy2.size()});
   CAMERA_CHECK(WaitCompletions(4));
-  CAMERA_CHECK(std::memcmp(base + kFrame, yuy2.data(), yuy2.size()) == 0 && base[kFrame + yuy2.size()] == 0xEE);
+  bool rows_ok = true;
+  for (uint32_t y = 0; y < 8; ++y) {
+    rows_ok = rows_ok && std::memcmp(base + kFrame + y * 80, yuy2.data() + y * 64, 64) == 0;
+    for (uint32_t i = 64; i < 80; ++i) rows_ok = rows_ok && base[kFrame + y * 80 + i] == 0xEE;
+  }
+  CAMERA_CHECK(rows_ok && base[kFrame + 8 * 80] == 0xEE);
+  {
+    std::lock_guard lock(g_mutex);
+    CAMERA_CHECK(g_completions.back().bytes == 32 * 8 * 2);
+  }
 
   // Destroy with a read pending: the read completes, aborted, before Destroy returns.
   CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, uint32_t(yuy2.size()), kRoutine, 0x7777}) == 997);
@@ -1102,7 +1113,7 @@ int Scenario() {
   CAMERA_CHECK(Call(base, "XUsbcamReadFrame", {handle, kFrame, uint32_t(yuy2.size()), kRoutine, 0x8888}) == 6);
   CAMERA_CHECK(device.stops == 2);
 
-  const Done want[] = {{kRoutine, 0x2222, 0, 0}, {kRoutine, 0x4444, 0, 0}, {kRoutine, 0x5555, 0, nv12},
+  const Done want[] = {{kRoutine, 0x2222, 0, 0}, {kRoutine, 0x4444, 0, 0}, {kRoutine, 0x5555, 0, 64 * 48 * 2},
                        {kRoutine, 0x6666, 0, uint32_t(yuy2.size())}, {kRoutine, 0x7777, 995, 0}};
   for (size_t i = 0; i < std::size(want) && i < g_completions.size(); ++i) {
     const Done& d = g_completions[i];

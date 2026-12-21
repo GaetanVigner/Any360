@@ -8,8 +8,9 @@
 //   XUsbcamSetCaptureMode(handle, mode, subtype, width, height, interval, r9, completion, context)
 //       subtype: the address of a big-endian media subtype GUID (NV12, YUY2, UYVY); interval in 100 ns units
 //   XUsbcamSetConfig(handle, unit, selector, value, size, completion, context)   a UVC control's current value
-//   XUsbcamReadFrame(handle, buffer, pitch, completion, context) the next frame, in the subtype set, width x height,
-//       packed from the buffer's start; pitch: the caller's bytes a row, at least 2 x width (0 taken as that)
+//   XUsbcamReadFrame(handle, buffer, pitch, completion, context) the next frame, width x height, as YUY2 rows (Y0 U
+//       Y1 V, 2 bytes a pixel) whatever the subtype set, row y at buffer + y x pitch; pitch: the caller's bytes a
+//       row, at least 2 x width (0 taken as that); the completion's byte count is 2 x width x height
 // Results are Win32 codes. With a completion routine the call answers ERROR_IO_PENDING and the routine runs once,
 // later, as routine(context, result, bytes) on the camera's own guest context; without one the call answers the
 // result itself.
@@ -118,7 +119,7 @@ class UsbCamera : public CameraSink {
     uint32_t routine, context, result, bytes;
   };
   struct Read {
-    uint32_t buffer, routine, context;
+    uint32_t buffer, routine, context, pitch;
     uint64_t after;  // completes with the first frame past this sequence number
   };
   struct Control {
@@ -131,7 +132,6 @@ class UsbCamera : public CameraSink {
   void StartWorker(Guest g);
   void StopCapture();
   void Run();
-  bool CopyFrame(Guest g, uint32_t buffer);
 
   void Note(const std::string& line) const {
     if (log_) log_(line);
@@ -152,7 +152,8 @@ class UsbCamera : public CameraSink {
   std::condition_variable wake_;
   std::deque<Completion> completions_;
   std::deque<Read> reads_;
-  std::vector<uint8_t> frame_;  // the latest host frame, converted to format_ at width_ x height_
+  std::vector<uint8_t> frame_;  // the latest host frame, converted to YUY2 at width_ x height_
+  uint32_t CopyFrame(Guest g, uint32_t buffer, uint32_t pitch) const;
   uint64_t sequence_ = 0;
   uint32_t dispatching_ = 0;
   bool stop_ = false;

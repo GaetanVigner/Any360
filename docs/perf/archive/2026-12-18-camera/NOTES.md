@@ -123,3 +123,21 @@ The log now counts reads, on the 1st, 10th, 100th completed read and so on, with
 mean luma of frame 31 beside the first one: a black first frame from a camera warming up is told apart from a dark
 feed. sys_io_tests: the read as the library makes it (pitch 2 x width, the block 0xCD-filled, every byte checked),
 a pitch one under (122), and a YUY2 128 x 96 frame scaled to NV12 64 x 48 checked byte by byte.
+
+## Correction (2026-12-21): the frame is YUY2 rows at the caller's pitch
+
+Burnout Paradise on 0.1.968 (camera sending black: Y 16, U and V 128) showed its photo green at the top and bottom
+with one flat mid-grey band at about 50-75% of the height. That is what the title shows when it reads the buffer as
+2-byte-a-pixel 4:2:2 rows at its pitch of 320 (2 x 160), while Any360 wrote NV12 packed from the start:
+- rows 0-59 held our Y plane (16): read as Y = U = V = 16, dark green;
+- rows 60-89 held our UV plane (128): Y = U = V = 128, mid grey;
+- rows 90-119 were untouched zeros: green again.
+The top and bottom greens are the same colour, and only this reading gives a grey band. Reading NV12 at a 320
+pitch would give a bright green band instead.
+
+So XUsbcamReadFrame now writes YUY2 rows (Y0 U Y1 V) at buffer + y x pitch whatever the subtype the title asked for
+(Burnout asks NV12), 2 x width bytes a row; the completion's byte count is 2 x width x height. This also matches the
+XDK library's buffers (2 x width a row, w x h x 2 a block) and its pitch check.
+
+Still unverified: YUY2 against UYVY order. A uniform black frame cannot tell them apart. With a real picture, the
+wrong order shows as a half-resolution, posterised image.
