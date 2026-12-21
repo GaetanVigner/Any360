@@ -109,6 +109,7 @@ struct RendererStats {
   uint64_t half_bias_resolves = 0;     // half-float resolves with an exponent bias, in one compute pass
   uint64_t view_alias_copies = 0;
   uint64_t depth_copy_draws = 0;       // depth and stencil copied between layers by a draw (stencil export)      // EDRAM alias copies from one surface's layers into another's (AliasLayers)
+  uint64_t depth_word_draws = 0;       // colour words written into depth by a draw (stencil export, CopyColourWords)
   uint64_t host_queries = 0;  // host occlusion queries begun: one for a guest query's consecutive draws in a command buffer
   uint32_t view_copies_by_rows = 0;    // of those, copies outside a batch (a region a pixel row's sample: slow)
   uint32_t view_direct_resolves = 0;   // colour resolves averaged straight from the layers (no copy into the rows)
@@ -1093,13 +1094,21 @@ class VulkanRenderer : public gfx::Renderer {
   VkDescriptorSet view_rows_set_ = VK_NULL_HANDLE;
   Buffer view_rows_buffer_;  // both orders of the rows copied, grown as needed
   VkDescriptorSetLayout depth_layout_ = VK_NULL_HANDLE;
-  // Depth and stencil copied between layers by a draw (stencil export) instead of vkCmdCopyImage;
-  // ANY360_DEPTH_COPY_IMAGE=1: always the image copy (A/B).
+  // Depth and stencil copied between layers by a draw (stencil export) instead of vkCmdCopyImage, and colour words
+  // written into depth by a draw instead of vkCmdCopyBufferToImage; ANY360_DEPTH_COPY_IMAGE=1: always the copies (A/B).
   bool depth_copy_draw_ = true;
   VkDescriptorSetLayout depth_copy_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_copy_pipeline_layout_ = VK_NULL_HANDLE;
   std::map<VkFormat, VkPipeline> depth_copy_pipelines_;
   VkPipeline DepthStencilCopyPipeline(VkFormat format);
+  VkPipelineLayout depth_words_pipeline_layout_ = VK_NULL_HANDLE;
+  std::map<VkFormat, VkPipeline> depth_words_pipelines_;
+  VkPipeline DepthWordsPipeline(VkFormat format);
+  VkPipeline DepthReplacePipeline(VkFormat format, VkPipelineLayout layout, const std::vector<uint32_t>& fragment,
+                                  uint32_t view_mask);
+  // The depth word pass's depth and stencil (stencil bytes from word `stencil_word`) into the rows from `top`, a draw.
+  void DepthWordsDraw(VkCommandBuffer cb, Surface& depth, VkPipeline pipeline, int32_t top, uint32_t width, uint32_t height,
+                      uint32_t stencil_word, bool unorm);
   bool DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& from, int32_t dest_row, int32_t source_row, uint32_t width,
                         uint32_t rows);
   VkPipelineLayout depth_pipeline_layout_ = VK_NULL_HANDLE;

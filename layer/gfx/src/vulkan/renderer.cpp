@@ -348,6 +348,10 @@ VulkanRenderer::~VulkanRenderer() {
     if (pipeline) f.vkDestroyPipeline(d, pipeline, nullptr);
   }
   if (depth_copy_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_copy_pipeline_layout_, nullptr);
+  for (auto& [format, pipeline] : depth_words_pipelines_) {
+    if (pipeline) f.vkDestroyPipeline(d, pipeline, nullptr);
+  }
+  if (depth_words_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_words_pipeline_layout_, nullptr);
   if (depth_copy_layout_) f.vkDestroyDescriptorSetLayout(d, depth_copy_layout_, nullptr);
   if (memexport_apply_pipeline_) f.vkDestroyPipeline(d, memexport_apply_pipeline_, nullptr);
   if (memexport_apply_pipeline_layout_) f.vkDestroyPipelineLayout(d, memexport_apply_pipeline_layout_, nullptr);
@@ -1237,6 +1241,7 @@ bool VulkanRenderer::AliasLayers(Surface& s, Surface& writer, int32_t top, int32
 
 std::vector<uint32_t> BuildDepthStencilCopyVertexShader();    // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildDepthStencilCopyFragmentShader();  // depth_stencil_copy_shader.cpp
+std::vector<uint32_t> BuildDepthWordsFragmentShader();        // depth_stencil_copy_shader.cpp
 
 VkPipeline VulkanRenderer::DepthStencilCopyPipeline(VkFormat format) {
   if (const auto known = depth_copy_pipelines_.find(format); known != depth_copy_pipelines_.end()) return known->second;
@@ -1258,8 +1263,35 @@ VkPipeline VulkanRenderer::DepthStencilCopyPipeline(VkFormat format) {
     pipeline_layout_info.pPushConstantRanges = &push;
     if (f.vkCreatePipelineLayout(d, &pipeline_layout_info, nullptr, &depth_copy_pipeline_layout_) != VK_SUCCESS) return VK_NULL_HANDLE;
   }
+  pipeline = DepthReplacePipeline(format, depth_copy_pipeline_layout_, BuildDepthStencilCopyFragmentShader(), 0b11);
+  return pipeline;
+}
+
+VkPipeline VulkanRenderer::DepthWordsPipeline(VkFormat format) {
+  if (const auto known = depth_words_pipelines_.find(format); known != depth_words_pipelines_.end()) return known->second;
+  VkPipeline& pipeline = depth_words_pipelines_[format];
+  if (!depth_words_pipeline_layout_) {
+    const VkPushConstantRange push{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 20};
+    VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+    pipeline_layout_info.setLayoutCount = 1;
+    pipeline_layout_info.pSetLayouts = &depth_word_layout_;
+    pipeline_layout_info.pushConstantRangeCount = 1;
+    pipeline_layout_info.pPushConstantRanges = &push;
+    if (device_.fn().vkCreatePipelineLayout(device_.device(), &pipeline_layout_info, nullptr, &depth_words_pipeline_layout_) !=
+        VK_SUCCESS) {
+      return VK_NULL_HANDLE;
+    }
+  }
+  pipeline = DepthReplacePipeline(format, depth_words_pipeline_layout_, BuildDepthWordsFragmentShader(), 0);
+  return pipeline;
+}
+
+VkPipeline VulkanRenderer::DepthReplacePipeline(VkFormat format, VkPipelineLayout layout, const std::vector<uint32_t>& fragment,
+                                                uint32_t view_mask) {
+  const Functions& f = device_.fn();
+  const VkDevice d = device_.device();
   VkShaderModule modules[2] = {};
-  const std::vector<uint32_t> code[2] = {BuildDepthStencilCopyVertexShader(), BuildDepthStencilCopyFragmentShader()};
+  const std::vector<uint32_t> code[2] = {BuildDepthStencilCopyVertexShader(), fragment};
   for (uint32_t i = 0; i < 2; ++i) {
     VkShaderModuleCreateInfo module_info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
     module_info.codeSize = code[i].size() * 4;
@@ -1297,7 +1329,7 @@ VkPipeline VulkanRenderer::DepthStencilCopyPipeline(VkFormat format) {
   dynamic_state.dynamicStateCount = 2;
   dynamic_state.pDynamicStates = dynamic;
   VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
-  rendering.viewMask = 0b11;
+  rendering.viewMask = view_mask;
   rendering.depthAttachmentFormat = rendering.stencilAttachmentFormat = format;
   VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO, &rendering};
   info.stageCount = 2;
@@ -1310,7 +1342,8 @@ VkPipeline VulkanRenderer::DepthStencilCopyPipeline(VkFormat format) {
   info.pDepthStencilState = &depth;
   info.pColorBlendState = &blend;
   info.pDynamicState = &dynamic_state;
-  info.layout = depth_copy_pipeline_layout_;
+  info.layout = layout;
+  VkPipeline pipeline = VK_NULL_HANDLE;
   if (f.vkCreateGraphicsPipelines(d, pipeline_cache_, 1, &info, nullptr, &pipeline) != VK_SUCCESS) pipeline = VK_NULL_HANDLE;
   for (VkShaderModule m : modules) f.vkDestroyShaderModule(d, m, nullptr);
   return pipeline;
@@ -1681,29 +1714,37 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_layout_, 0, 1, &depth_word_set_, 0, nullptr);
   f.vkCmdPushConstants(cb, depth_word_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), push);
   f.vkCmdDispatch(cb, uint32_t((texels + 63) / 64), 1, 1);
-  barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
-          VK_ACCESS_2_TRANSFER_READ_BIT);
-  // The depth and stencil into the depth surface's rows, each tile's halves swapped (a depth tile's layout).
-  const VkImageAspectFlags depth_aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-  Transition(cb, depth.image, depth.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, depth_aspects);
-  std::vector<HalfRun>& runs = half_runs_;  // reused: no allocation a copy
-  SwappedHalves(width, 40 * scale_, runs);
-  std::vector<VkBufferImageCopy>& regions = half_regions_;
-  regions.resize(runs.size() * 2);
-  for (size_t i = 0; i < runs.size(); ++i) {
-    VkBufferImageCopy& d = regions[2 * i] = {};
-    d.bufferOffset = VkDeviceSize(runs[i].from) * 4;
-    d.bufferRowLength = width;
-    d.imageSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1};
-    d.imageOffset = {int32_t(runs[i].to), depth_top, 0};
-    d.imageExtent = {runs[i].width, uint32_t(height), 1};
-    VkBufferImageCopy& st = regions[2 * i + 1] = d;
-    st.bufferOffset = depth_bytes + runs[i].from;
-    st.imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
-  }
-  if (!regions.empty()) {
-    f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                             uint32_t(regions.size()), regions.data());
+  // The depth and stencil into the depth surface's rows, each tile's halves swapped (a depth tile's layout): by a draw
+  // where the device exports stencil, else copied.
+  const VkPipeline words_pipeline = depth_copy_draw_ && device_.stencil_export() ? DepthWordsPipeline(depth.image.format) : VK_NULL_HANDLE;
+  if (words_pipeline) {
+    barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+            VK_ACCESS_2_SHADER_STORAGE_READ_BIT);
+    DepthWordsDraw(cb, depth, words_pipeline, depth_top, width, uint32_t(height), uint32_t(depth_bytes / 4), host_unorm);
+  } else {
+    barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+            VK_ACCESS_2_TRANSFER_READ_BIT);
+    const VkImageAspectFlags depth_aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+    Transition(cb, depth.image, depth.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, depth_aspects);
+    std::vector<HalfRun>& runs = half_runs_;  // reused: no allocation a copy
+    SwappedHalves(width, 40 * scale_, runs);
+    std::vector<VkBufferImageCopy>& regions = half_regions_;
+    regions.resize(runs.size() * 2);
+    for (size_t i = 0; i < runs.size(); ++i) {
+      VkBufferImageCopy& d = regions[2 * i] = {};
+      d.bufferOffset = VkDeviceSize(runs[i].from) * 4;
+      d.bufferRowLength = width;
+      d.imageSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1};
+      d.imageOffset = {int32_t(runs[i].to), depth_top, 0};
+      d.imageExtent = {runs[i].width, uint32_t(height), 1};
+      VkBufferImageCopy& st = regions[2 * i + 1] = d;
+      st.bufferOffset = depth_bytes + runs[i].from;
+      st.imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
+    }
+    if (!regions.empty()) {
+      f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                               uint32_t(regions.size()), regions.data());
+    }
   }
   recorded_.valid = false;  // the compute pipeline replaced what the draws had bound
   int32_t* w = depth.written;
@@ -1712,6 +1753,33 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   ++stats_.edram_alias_copies;
   ++stats_.edram_colour_to_depth;
   return true;
+}
+
+void VulkanRenderer::DepthWordsDraw(VkCommandBuffer cb, Surface& depth, VkPipeline pipeline, int32_t top, uint32_t width,
+                                    uint32_t height, uint32_t stencil_word, bool unorm) {
+  const Functions& f = device_.fn();
+  Transition(cb, depth.image, depth.layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+             VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+  VkRenderingAttachmentInfo a{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+  a.imageView = depth.image.view;
+  a.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+  a.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+  a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+  VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+  rendering.renderArea = {{0, top}, {width, height}};
+  rendering.layerCount = 1;
+  rendering.pDepthAttachment = rendering.pStencilAttachment = &a;
+  f.vkCmdBeginRendering(cb, &rendering);
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, depth_words_pipeline_layout_, 0, 1, &depth_word_set_, 0, nullptr);
+  const uint32_t push[5] = {width, uint32_t(top), 40 * scale_, stencil_word, unorm ? 1u : 0u};
+  f.vkCmdPushConstants(cb, depth_words_pipeline_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), push);
+  const VkViewport vp{0, 0, float(depth.image.width), float(depth.image.height), 0, 1};
+  f.vkCmdSetViewport(cb, 0, 1, &vp);
+  f.vkCmdSetScissor(cb, 0, 1, &rendering.renderArea);
+  f.vkCmdDraw(cb, 3, 1, 0, 0);
+  f.vkCmdEndRendering(cb);
+  ++stats_.depth_word_draws;
 }
 
 bool VulkanRenderer::SyncFormatsIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
@@ -7945,7 +8013,8 @@ bool VulkanRenderer::DepthWordPass() {
   if (depth_word_pipeline_) return true;
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
-  const VkDescriptorSetLayoutBinding binding{0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr};
+  const VkDescriptorSetLayoutBinding binding{0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1,
+                                             VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, nullptr};
   VkDescriptorSetLayoutCreateInfo layout_info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
   layout_info.bindingCount = 1;
   layout_info.pBindings = &binding;

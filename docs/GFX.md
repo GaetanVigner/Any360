@@ -1523,3 +1523,43 @@ capture without the state. Left: a green glow and a noise band over the bottom r
 still miss there (640x352 ones over 13734000 and 14260000).
 
 Cost: one comparison per candidate image, as before.
+
+### Colour words written into depth by a draw (2026-12-21)
+
+`CopyColourWords` (SyncColourIntoDepth) now writes the converted depth and stencil into the depth surface's rows with
+a draw: FragDepth and an exported stencil reference, the fragment shader reading the depth word pass's buffer directly
+and swapping each tile's halves (depth_stencil_copy_shader.cpp, `DepthWordsDraw`). Before, it used
+`vkCmdCopyBufferToImage`. It needs VK_EXT_shader_stencil_export; without it (the RTX 5070 Ti), or with
+`ANY360_DEPTH_COPY_IMAGE=1`, the copy stays.
+
+- Far Cry 3 on the Radeon iGPU gave a different image on each replay of the same capture, from the first swap. NVIDIA
+  was stable. The first draw that differed (1552 of the 0.1.942 capture) tests GEQUAL against a depth image whose rows
+  0-351 the alias path had just copied in. The image's previous depth had been copied out (TRANSFER_SRC) and drawn into
+  before. With the depth test off, or with the image's contents dropped (oldLayout UNDEFINED) before the copy, every
+  run gave the same result.
+- Our use was checked first. The barrier covers the whole image (both aspects, mip 0, every layer), waits for the
+  attachment writes before the copy, and makes the transfer writes visible to the fragment tests after it. The
+  regions are legal partial copies of each aspect, and sync validation reports nothing. So the transfer is correct
+  and correctly ordered: Radeon's hierarchical depth keeps the bounds of what was drawn before over a partial copy
+  into the image, a driver issue. A draw keeps them in step.
+- Dropping the contents before this one copy was enough to make all of Far Cry 3's digests match. The `SyncAliases`
+  image copy between depth surfaces could do the same on Radeon; no capture has shown it yet.
+- Test: `gfx_render_tests` "D24S8 / D24FS8 drawn, then restored as colour words, 640x352". A 640x352 depth surface is
+  drawn at 0.25 (ALWAYS, written), the words of 0.625 are restored over it through a colour alias, and then quads at
+  0.5 (LESS) and 0.75 are drawn, each step in its own submission. Before, on the Radeon iGPU: 1920-3136 of 225280
+  pixels passed at 0.5, a different count on each run. Now: all of them, on every run, on both GPUs. The 64x64
+  surfaces of the earlier checks passed before as well.
+- Far Cry 3's replays on the Radeon iGPU (0.1.942 and 0.1.963 captures): the digests now match from run to run.
+  Crackdown city and Split/Second race match before and after on the Radeon iGPU. All four match on NVIDIA.
+
+Cost (`gfx_replay --bench --repeat 4`, pass 3, GPU ms a frame, before -> after):
+
+| | Radeon iGPU | RTX 5070 Ti |
+|---|---|---|
+| Far Cry 3 0.1.942 (total; "other") | 1180.9 -> 1133.3; 89.3 -> 57.6 | 51.0 -> 51.8 (unchanged path) |
+| Far Cry 3 0.1.963 (total; "other") | 1211.6 -> 1167.9; 94.6 -> 64.6 | 52.6 -> 52.4 |
+| Crackdown city | 1098.1 -> 1104.0 | 58.1 -> 58.4 |
+| Split/Second race | 322.4 -> 316.9 | 36.3 -> 36.3 |
+
+Using a draw is cheaper than the copy on the Radeon iGPU: the partial copy into a compressed depth image cost about
+30 ms a frame in Far Cry 3. The other rows are within run-to-run noise.

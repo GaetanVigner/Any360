@@ -7759,6 +7759,78 @@ int main(int argc, char** argv) {
     CHECK(other_differ == 0 && resolve_differ == 0 && half == 32 && full == 32);
   }
 
+  // Colour words over depth drawn first, at 640x352 (Far Cry 3's half-resolution target), each step its own submission:
+  // depth 0.25 drawn (ALWAYS, written), the words of 0.625 and stencil 5A restored over it through a colour alias, then
+  // quads at 0.5 (must pass LESS) and 0.75 (must not). Radeon's hierarchical depth kept the drawn depth's bounds over a
+  // copy into the image: some tiles failed LESS at 0.5, a different count each run. Last, as its surfaces span the rest
+  // of EDRAM at pitch 640.
+  {
+    WriteQuad(0, 0.5f);
+    WriteQuad(1, 0.75f);
+    WriteQuad(2, 0.25f);
+    s.Shader(0, t::BuildFetchPositionShader());
+    s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+    const uint32_t green = Rgba(0, 255, 0, 255), red = Rgba(255, 0, 0, 255);
+    auto restore = [&](uint32_t depth_format, uint32_t depth24) {
+      if (depth_format) s.Reg(0x2002, 1u << 16 | 1024);
+      s.Reg(0x2001, 0u << 16 | 1024);  // RB_COLOR_INFO: k_8_8_8_8 over the depth's tile 1024
+      s.Reg(kRbDepthControl, 0);
+      s.Vertices(1);
+      s.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(0x5A / 255.0f), Bits((depth24 & 0xFF) / 255.0f),
+             Bits(((depth24 >> 8) & 0xFF) / 255.0f), Bits((depth24 >> 16) / 255.0f)});
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Reg(0x2001, 0);
+    };
+    for (const uint32_t depth_format : {0u, 1u}) {
+      constexpr uint32_t kWide = 640, kRows = 352;
+      const uint32_t depth24 = depth_format ? 0xE40000u : 0xA00000u;
+      const vk::SurfaceKey colour{0, kWide, 0, 0}, depth{1024, kWide, depth_format, 1};
+      const uint64_t word_draws = renderer.stats().depth_word_draws;
+      CHECK(renderer.ClearColor(colour, black));
+      CHECK(renderer.ClearDepthStencil(depth, 1.0f, 0));
+      auto wide = [&] {
+        s.Defaults();
+        s.Put({Type0(0x2000, 3), kWide, 0u << 16 | 0, depth_format << 16 | 1024});
+        s.Put({Type0(0x210F, 6), Bits(kWide / 2.0f), Bits(kWide / 2.0f), Bits(-float(kRows) / 2.0f), Bits(kRows / 2.0f),
+               Bits(1), Bits(0)});
+        s.Put({Type0(0x200E, 2), 0, kRows << 16 | kWide});
+        s.Put({Type0(0x2080, 3), 0, 0, kRows << 16 | kWide});
+      };
+      wide();
+      s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);  // z_enable, write, ALWAYS
+      s.Vertices(2);
+      s.Color(0, 0, 255, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Run();
+      wide();
+      restore(depth_format, depth24);
+      s.Run();
+      wide();
+      s.Reg(kRbDepthControl, 1u << 1 | 1u << 4);  // z_enable, LESS, no write
+      s.Vertices(0);
+      s.Color(0, 255, 0, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Vertices(1);
+      s.Color(255, 0, 0, 255);
+      s.DrawAuto(kTriangleStrip, 4);
+      s.Run();
+      std::vector<uint8_t> bytes;
+      CHECK(renderer.ReadBack(colour, kWide, kRows, bytes) && bytes.size() == size_t(kWide) * kRows * 4);
+      uint32_t wide_green = 0, wide_red = 0;
+      for (size_t i = 0; i + 4 <= bytes.size(); i += 4) {
+        uint32_t w;
+        std::memcpy(&w, bytes.data() + i, 4);
+        wide_green += w == green;
+        wide_red += w == red;
+      }
+      std::printf("gfx_render_tests: %s drawn, then restored as colour words, 640x352: %u of %u pixels pass LESS at 0.5, "
+                  "%u at 0.75\n",
+                  depth_format ? "D24FS8" : "D24S8", wide_green, kWide * kRows, wide_red);
+      CHECK(wide_green == kWide * kRows && wide_red == 0);
+      CHECK(!device.stencil_export() || renderer.stats().depth_word_draws > word_draws);
+    }
+  }
+
   std::printf("gfx_render_tests: guest memory %s\n", renderer.guest_memory_in_place() ? "read in place" : "copied per draw");
   std::printf("gfx_render_tests: %d failing checks\n", g_failures);
   return g_failures ? 1 : 0;
