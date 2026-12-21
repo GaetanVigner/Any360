@@ -5,6 +5,7 @@
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
+#include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <chrono>
@@ -23,6 +24,7 @@
 #include "any360/sys/scheduler.h"
 #include "any360/sys/stop_signals.h"
 #include "any360/sys/timer_resolution.h"
+#include "any360/sys/exit_trace.h"
 #include "any360/sys/user_data_copy.h"
 #include "any360/sys/version.h"
 #include "any360/sys/processors.h"
@@ -419,6 +421,22 @@ void ChooseCamera() {
 
 }  // namespace
 
+// Every exit from inside the process leaves a line in the title's log and in <hitch trace folder>/any360_exit.txt,
+// both flushed before the process goes on ending (any360/sys/exit_trace.h).
+static void InstallExitTraceForTitle() {
+  any360::sys::ExitTraceOptions options;
+  const std::filesystem::path folder = HitchTraceFolder();
+  std::error_code ec;
+  std::filesystem::create_directories(folder, ec);
+  options.path = (folder / "any360_exit.txt").string();
+  options.log = [](const std::string& line) {
+    REXLOG_ERROR("Any360 {}", line);
+    spdlog::apply_all([](const std::shared_ptr<spdlog::logger>& logger) { logger->flush(); });
+  };
+  any360::sys::InstallExitTrace(std::move(options));
+  REXLOG_INFO("Any360: exit trace to {}", (folder / "any360_exit.txt").string());
+}
+
 static void CopyLegacyUserDataOnce(const std::filesystem::path& user_data_root) {
   const auto legacy = any360::sys::LegacyUserDataFolder(user_data_root);
   if (!legacy) return;
@@ -435,6 +453,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
                              const std::vector<SystemMount>& title_mounts) {
   if (const std::string path = REXCVAR_GET(any360_list_devices); !path.empty()) ListDevicesAndExit(path);
   REXLOG_INFO("Any360 {}", any360::sys::VersionText());
+  InstallExitTraceForTitle();
   REXLOG_INFO("Any360: {}", any360::sys::KeepTimerResolution());
   ChooseCamera();
   ShowVersionInWindowTitle();

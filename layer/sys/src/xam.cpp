@@ -1,3 +1,4 @@
+#include "any360/sys/exit_trace.h"
 #include "any360/sys/xam.h"
 
 #include <algorithm>
@@ -1896,7 +1897,10 @@ uint32_t Xam::CreateDevice(Guest g, uint32_t device_out) {
 
 // --- stops --------------------------------------------------------------------------------------------------------
 
-void Xam::Stop(const char* reason, uint32_t code) { (host_.stop ? host_.stop : DefaultStop)(reason, code); }
+void Xam::Stop(const char* reason, uint32_t code) {
+  NoteExit(std::string("guest: ") + reason, code);
+  (host_.stop ? host_.stop : DefaultStop)(reason, code);
+}
 
 uint32_t Xam::RaiseException(Guest g, uint32_t record) {
   const uint32_t code = record ? g.Load32(record) : 0;
