@@ -73,6 +73,11 @@ release source, with the same runtime patches:
     CMake builds `lib<name>.so`. `DynamicLibrary::LoadModule` loads `lib<name>.so` (`<name>.dll` on Windows) from the
     executable's folder, else through the library search, and the error says which file and why. Its tests build two
     such modules beside `unit_tests` and load both by name. It applies after the base set, not to the release alone.
+  - `0004-gpu-cvar-defined-in-shared-code`: the base set's 0099 defines `gpu_skip_unchanged_constant_writes` in the
+    D3D12 command processor, which Linux does not build, while the shared command processor reads it: on Linux
+    `librexgpu-xenos.so` kept an undefined symbol and did not load. The flag is defined in the shared command
+    processor. Its test loads the GPU plugin library beside `unit_tests` with every symbol resolved (`RTLD_NOW`), and
+    the script loads every library of the install the same way before installing it.
 - `bin/rexglue` is built from the release with only `sdk/rexglue-sdk/patches`, as on Windows.
 
 ```bash

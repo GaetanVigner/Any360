@@ -1,0 +1,85 @@
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index 93a9279..9f31e76 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -125,7 +125,10 @@ REXCVAR_DEFINE_BOOL(gpu_cached_indirect_buffers, true, "GPU",
+                     "its register writes, constant loads, shader loads and draws without parsing "
+                     "its packets")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+-REXCVAR_DECLARE(bool, gpu_skip_unchanged_constant_writes);
++REXCVAR_DEFINE_BOOL(gpu_skip_unchanged_constant_writes, true, "GPU",
++                    "Keep the uploaded constant buffers, texture bindings and sampler state when the "
++                    "game rewrites float, bool, loop or fetch constants with the values they have")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ 
+ namespace rex::graphics {
+ 
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index ac5bbd3..e791535 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -68,10 +68,7 @@ REXCVAR_DEFINE_UINT32(d3d12_async_submission_draws, 2000, "GPU/D3D12",
+                       "(0 = only where it already ends)")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ 
+-REXCVAR_DEFINE_BOOL(gpu_skip_unchanged_constant_writes, true, "GPU",
+-                    "Keep the uploaded constant buffers, texture bindings and sampler state when the "
+-                    "game rewrites float, bool, loop or fetch constants with the values they have")
+-    .lifecycle(rex::cvar::Lifecycle::kHotReload);
++REXCVAR_DECLARE(bool, gpu_skip_unchanged_constant_writes);
+ REXCVAR_DEFINE_BOOL(gpu_draw_identity_memo, false, "GPU",
+                     "With gpu_cached_indirect_buffers: a draw of a cached indirect buffer reuses the "
+                     "shader variants, pipeline, viewport and texture bindings its previous execution "
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index c768d63..f0b35da 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -12,6 +12,7 @@ add_executable(unit_tests
+     core/stream_test.cpp
+     core/chrono_test.cpp
+     core/shm_unlinked_test.cpp
++    graphics/gpu_plugin_load_test.cpp
+     ppc/import_function_test.cpp
+     ppc/stack_test.cpp
+     system/guest_path_test.cpp
+@@ -91,6 +92,9 @@ foreach(_rex_test_module a b)
+     add_dependencies(unit_tests rex_test_module_${_rex_test_module})
+ endforeach()
+ 
++target_compile_definitions(unit_tests PRIVATE REX_TEST_GPU_PLUGIN_FILE="$<TARGET_FILE_NAME:rexgpu-xenos>")
++add_dependencies(unit_tests rexgpu-xenos)
++
+ # Discover tests
+ include(Catch)
+ catch_discover_tests(unit_tests
+diff --git a/tests/unit/graphics/gpu_plugin_load_test.cpp b/tests/unit/graphics/gpu_plugin_load_test.cpp
+new file mode 100755
+index 0000000..433807c
+--- /dev/null
++++ b/tests/unit/graphics/gpu_plugin_load_test.cpp
+@@ -0,0 +1,25 @@
++/**
++ * Unit tests for the GPU plugin library: it loads with every symbol resolved, as a title loads it.
++ */
++
++#include <dlfcn.h>
++
++#include <filesystem>
++#include <string>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/filesystem.h>
++#include <rex/platform.h>
++
++#if REX_PLATFORM_LINUX
++TEST_CASE("The GPU plugin library loads with every symbol resolved", "[gpu][any360]") {
++  const std::filesystem::path path = rex::filesystem::GetExecutableFolder() / REX_TEST_GPU_PLUGIN_FILE;
++  REQUIRE(std::filesystem::exists(path));
++  void* handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
++  const char* error = handle ? nullptr : dlerror();
++  INFO((error ? error : ""));
++  REQUIRE(handle != nullptr);
++  CHECK(dlclose(handle) == 0);
++}
++#endif

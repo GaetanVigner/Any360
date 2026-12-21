@@ -193,6 +193,10 @@ elf_files() {
 }
 FLOOR="$(elf_files | xargs -0 readelf -V | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
 [ -n "$FLOOR" ] || fail "no glibc version found in the install's binaries"
+while IFS= read -r -d '' library; do
+  python3 -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1], mode=ctypes.RTLD_LOCAL | 2)' "$library" ||
+    fail "$library does not load with every symbol resolved"
+done < <(find "$NEXT/lib" -maxdepth 1 -type f -name '*.so' -print0)
 GLIBC="$(ldd --version | sed -n '1s/.* //p')"
 [ "$(printf '%s\n%s\n' "${FLOOR#GLIBC_}" "$GLIBC" | sort -V | tail -1)" = "$GLIBC" ] ||
   fail "the install needs $FLOOR, above the build host's glibc $GLIBC"
