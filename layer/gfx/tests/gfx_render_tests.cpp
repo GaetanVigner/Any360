@@ -7497,6 +7497,55 @@ int main(int argc, char** argv) {
     SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
   }
 
+  // A resolve within an earlier one's image at a tiled offset joins it only beside another (reaching the destination's
+  // right side, or right of the last resolve there): a 64-wide resolve whose base is the tiled offset of x 64, row 64
+  // of a 256x288 image kept on the GPU is a destination of its own (Far Cry 3's 864-wide resolve to a new destination
+  // matched x 256, row 352 of an older image and was joined there: the texture of its destination read memory). A
+  // 128-wide one at x 128 (the right half) joins it.
+  {
+    constexpr uint32_t kWide = 256, kTall = 288;
+    const uint32_t rect = kVertices + 0x800, image = 0x160000;
+    const vk::SurfaceKey key{0, kWide, 0, 0};
+    s.Put({Type0(0x2000, 2), kWide, 0u << 16 | 0});  // RB_SURFACE_INFO pitch 256, RB_COLOR_INFO k_8_8_8_8
+    s.Put({Type0(0x2080, 3), 0, 0, 512u << 16 | kWide});
+    s.Put({Type0(0x200E, 2), 0, 512u << 16 | kWide});
+    s.Run();
+    auto resolve = [&](uint32_t base, uint32_t width, uint32_t height) {
+      const float rv[3][2] = {{0, 0}, {float(width), 0}, {float(width), float(height)}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect + 8 * i, Bits(rv[i][0]));
+        SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+      }
+      const float colour[4] = {0, 0.5f, 1, 1};
+      CHECK(renderer.ClearColor(key, colour));
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      s.Put({Type0(0x2318, 4), 0u, base, kWide | height << 16, 6u << 7});  // k_8_8_8_8, no swap
+      s.Reg(0x2208, 6);
+      s.DrawAuto(8, 3);
+      s.Reg(0x2208, 4);
+      s.Run();
+    };
+    auto own = [&](uint32_t base) {
+      char line[32];
+      std::snprintf(line, sizeof(line), "resolve %08X:", base);
+      return renderer.ResolveLayout().find(line) != std::string::npos;
+    };
+    resolve(image, kWide, kTall);  // kept on the GPU (288 KB)
+    const uint32_t inside = image + uint32_t(vk::TiledOffset2D(64, 64, kWide, 2));
+    const uint32_t right = image + uint32_t(vk::TiledOffset2D(128, 0, kWide, 2));
+    resolve(inside, 64, 64);
+    const bool inside_own = own(inside);
+    resolve(image, kWide, kTall);
+    resolve(right, 128, kTall);
+    const bool right_own = own(right);
+    std::printf("gfx_render_tests: resolves at a tiled offset of a kept image: 64 wide at x 64 row 64 %s, 128 wide at x 128 %s\n",
+                inside_own ? "apart" : "JOINED", right_own ? "APART" : "joined");
+    CHECK(inside_own && !right_own);
+    SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
+    SetBig(rect + 8 * 2, Bits(float(kSize)));
+    SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+  }
+
   // A capture's start state (Renderer::SaveState): two bands kept on the GPU (288 rows each, not read back) resolved
   // before a capture starts, then presented in turn by its kicks. Replayed into a fresh renderer with the state put
   // back: the frames the capture recorded, and the same resolve layout (every resolve and GPU source kept from the

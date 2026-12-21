@@ -8361,6 +8361,12 @@ void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format,
     // reach below the image, which grows to hold it (Test Drive Unlimited's second screen band starts at row 352
     // of the first band's 384-row image).
     if (dx < 0 || uint32_t(dx) + width > c.image.width / c.scale) continue;
+    // Beside another, as the halves and tiles above: reaching the destination's right side, or right of the last
+    // resolve there on its rows. A tiled offset matches other places too: Far Cry 3's 864-wide resolve to a new
+    // 1280-pitch destination matched x 256, row 352 of an older 1280x1760 image below which it lies, joined there
+    // instead of its own (0, 0); the texture of the whole destination then found no source and read memory holding
+    // another resolve (its overexposed camp).
+    if (dx > 0 && uint32_t(dx) + width != dest_pitch && (uint32_t(dy) != c.y || uint32_t(dx) != c.x + c.width)) continue;
     // Depth beside it only: depth bands one under the other stay sources of their own, which the texture cache
     // composes and stores into in place (its bands and fused targets).
     if (depth && dx == 0) continue;

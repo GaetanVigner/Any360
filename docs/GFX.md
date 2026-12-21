@@ -1501,3 +1501,25 @@ differ.
 
 Cost: only when a capture opens (each kept image read back once, then written with the capture) and when a replay
 starts; nothing per frame. The test's state is 1965 KB.
+
+### Resolves join an image at a tiled offset only beside another (2026-12-19)
+
+`JoinContainingResolve` puts a resolve whose base lies within an earlier resolve's image (same pitch, format, scale,
+kind) at the place whose tiled offset matches: The Simpsons Game's split screen and Far Cry 3's predicated tiles
+resolve the right part at the base plus its tiled offset. A tiled offset matches other places too. Far Cry 3's
+camp, with the capture's start state (0.1.963), showed it: its 864-wide resolve to a new 1280-pitch destination at
+13734000 matched x 256, row 352 of an older 1280x1760 image at 13574000, below which it lies, and was joined there.
+Its destination then had no source of its own, and the 1280x704 texture over it read memory holding a 640-pitch
+resolve instead (the overexposed, shifted copies of the frame in game).
+
+A join at x > 0 now needs the resolve beside another: reaching the destination's right side (the right half or tile),
+or right of the last resolve there on its rows. Joins at x 0 (bands one under the other) are as before.
+
+Test: `gfx_render_tests` "resolves at a tiled offset of a kept image": a 64-wide resolve at the tiled offset of x 64,
+row 64 of a 256x288 image stays apart (it joined before the change: the test fails without it), a 128-wide one at
+x 128 joins. Far Cry 3's 0.1.963 capture: the 1280x704 texture over 13734000 finds its source (41 misses a run
+before; 13AA4000 and 13E14000 beside it too), the right side of the frame and the character are drawn as in the
+capture without the state. Left: a green glow and a noise band over the bottom rows, from the other textures that
+still miss there (640x352 ones over 13734000 and 14260000).
+
+Cost: one comparison per candidate image, as before.
