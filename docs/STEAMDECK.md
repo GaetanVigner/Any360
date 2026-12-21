@@ -20,7 +20,7 @@ There is no `apt`, no writable `/usr`, and no root by default. Flathub is set up
 In Desktop Mode (Steam button > Power > Switch to Desktop):
 
 1. Download the `.flatpak` (the launcher's from its release, a title's from the title's release).
-2. In Konsole (Discover does not install these bundles, see Known limits):
+2. In Konsole (Discover installs them too, but its Launch button does not start the launcher, see Known limits):
 
        flatpak install --user ./any360-launcher-0.3.3-linux-x86_64.flatpak
        flatpak install --user ./MirrorsEdgeRewrite-v0.1.865.1-linux-x64.flatpak
@@ -99,11 +99,9 @@ Titles the launcher starts run **inside the launcher's sandbox**, on its runtime
   needs `--game_data_root=` (or `ANY360_GAME_DIR`) and a `flatpak override` for that folder.
 - Two sets of saves (launcher and title Flatpak), see above.
 - Launcher 0.3.2's AppImage and `.deb` do not start (the library path above); 0.3.3's do.
-- Discover does not install the `.flatpak` bundles (seen on a Deck with launcher 0.3.3, 2026-12-22);
-  `flatpak install --user` in Konsole does. Discover's bundle path never reads the bundle's `runtime-repo`
-  (only its `.flatpakref` path does), so it cannot fetch a runtime that is not installed yet, and it installs into
-  the system installation, whose `install-bundle` action asks for an administrator password that a Deck has none of
-  by default.
+- Seen on a Deck with launcher 0.3.3 (2026-12-22): Discover installs the bundle, but its Launch button does
+  nothing; `flatpak run io.github.gaetanvigner.any360launcher` from Konsole starts the launcher. Cause not
+  confirmed yet: start it from Konsole (or the application menu) until then.
 - The bundles carry no AppStream catalog data (built with `appstream-compose: false`, which the flatpak-builder of
   Ubuntu 22.04 needs): once installed, the application menu shows the name and icon from the desktop entry only.
 
