@@ -118,7 +118,7 @@ class Stage(unittest.TestCase):
         self.assertIn('Demo: The "Game"', (stage / f'{APP}.metainfo.xml').read_text())
         script = (stage / 'any360-title').read_bytes()
         self.assertNotIn(b'\r', script)
-        self.assertIn(b'Demo: The \\"Game\\": no game folder', script)
+        self.assertIn(b'Demo: The \\"Game\\": no game folder with default.xex', script)
         self.assertIn(f'.var/app/{tf.LAUNCHER_APP}/data/Any360/titles/demo/game'.encode(), script)
 
     def test_without_icon_the_desktop_entry_has_none(self):
@@ -180,14 +180,20 @@ class StartScript(unittest.TestCase):
         r = subprocess.run([str(self.script), *args], capture_output=True, text=True, env=environment)
         return r.returncode, r.stdout.splitlines(), r.stderr
 
+    def game(self, folder):
+        folder.mkdir(parents=True)
+        (folder / 'default.xex').write_bytes(b'XEX2')
+        return folder
+
     def test_no_game_folder_exits_2_and_says_so(self):
+        (self.data / 'game').mkdir()
         code, out, err = self.run_script()
         self.assertEqual((code, out), (2, []))
         self.assertIn('no game folder', err)
 
     def test_the_launchers_activated_game_is_found(self):
-        game = self.home / '.var' / 'app' / tf.LAUNCHER_APP / 'data' / 'Any360' / 'titles' / 'demo' / 'game'
-        game.mkdir(parents=True)
+        (self.data / 'game').mkdir()
+        game = self.game(self.home / '.var' / 'app' / tf.LAUNCHER_APP / 'data' / 'Any360' / 'titles' / 'demo' / 'game')
         code, out, _ = self.run_script('--x=1')
         self.assertEqual(code, 0)
         self.assertEqual(out, [f'--game_data_root={game}', f'--user_data_root={self.data}/user_data',
@@ -196,15 +202,14 @@ class StartScript(unittest.TestCase):
         self.assertTrue((self.data / 'logs').is_dir())
 
     def test_the_sandbox_game_folder_wins_over_the_launchers(self):
-        (self.home / '.local' / 'share' / 'Any360' / 'titles' / 'demo' / 'game').mkdir(parents=True)
-        (self.data / 'game').mkdir()
+        self.game(self.home / '.local' / 'share' / 'Any360' / 'titles' / 'demo' / 'game')
+        self.game(self.data / 'game')
         _, out, _ = self.run_script()
         self.assertIn(f'--game_data_root={self.data}/game', out)
 
     def test_any360_game_dir_wins(self):
-        (self.data / 'game').mkdir()
-        mine = self.dir / 'mine'
-        mine.mkdir()
+        self.game(self.data / 'game')
+        mine = self.game(self.dir / 'mine')
         _, out, _ = self.run_script(ANY360_GAME_DIR=str(mine))
         self.assertIn(f'--game_data_root={mine}', out)
 

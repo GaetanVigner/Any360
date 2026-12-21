@@ -39,7 +39,7 @@ as in `titles/<id>`, for example `io.github.gaetanvigner.any360.mirrorsedge`).
 |---|---|---|
 | Settings | `~/.var/app/io.github.gaetanvigner.any360launcher/config/Any360Launcher` | - |
 | Installed titles | `~/.var/app/io.github.gaetanvigner.any360launcher/data/Any360/titles/<id>` (build, game, user data) | the port inside the Flatpak |
-| Game files | the title's `game/` folder, activated from your disc by the launcher | the first of: `--game_data_root=`, `$ANY360_GAME_DIR`, `~/.var/app/<app id>/data/game`, the launcher Flatpak's activated `titles/<id>/game`, `~/.local/share/Any360/titles/<id>/game`, `/run/media/.../Any360Library/<id>/game` |
+| Game files | the title's `game/` folder, activated from your disc by the launcher | the first holding `default.xex` of: `--game_data_root=`, `$ANY360_GAME_DIR`, `~/.var/app/<app id>/data/game`, the launcher Flatpak's activated `titles/<id>/game`, `~/.local/share/Any360/titles/<id>/game`, `/run/media/.../Any360Library/<id>/game` |
 | Saves, profile, screenshots | the title's `user_data` in its bundle | `~/.var/app/<app id>/data/user_data` |
 
 A title played from its own Flatpak and from the launcher keeps two separate sets of saves (the two sandboxes do
@@ -50,7 +50,7 @@ not share their data). Copy `user_data` across to move them.
 | | Launcher | Title | Why |
 |---|---|---|---|
 | `--device=all` | yes | yes | the GPU (Vulkan, RADV) and the controllers (`/dev/input`, `/dev/hidraw`, Steam Input's virtual pad) |
-| `--socket=wayland`, `fallback-x11`, `--share=ipc` | yes | yes | the window (Gamescope in Gaming Mode, KWin in Desktop Mode) |
+| `--socket=wayland`, `--socket=x11`, `--share=ipc` | yes | yes | the window: KWin (Wayland) in Desktop Mode, gamescope's Xwayland in Gaming Mode (so X11 is always given, not only as a fallback) |
 | `--socket=pulseaudio` | yes | yes | sound (PipeWire's Pulse server) |
 | `--share=network` | yes | no | the catalog and the GitHub downloads |
 | `--filesystem=/run/media` | read-write | read-only | the microSD card and USB drives (an `Any360Library` there) |
@@ -62,8 +62,9 @@ No access to the rest of the home folder or the system. Another folder (a second
     flatpak override --user --filesystem=/path/to/folder io.github.gaetanvigner.any360launcher
     flatpak override --user --filesystem=/path/to/game:ro io.github.gaetanvigner.any360.<id>
 
-The launcher's file dialogs (disc image, new install folder) go through the desktop portal: a file chosen outside
-these folders reaches the launcher as a `/run/user/1000/doc/...` path, which keeps working for that app.
+The launcher's file dialogs (disc image, new install folder) are zenity's, built into the Flatpak; inside a sandbox
+GTK hands them to the desktop portal, so a file chosen outside these folders should reach the launcher as a
+`/run/user/1000/doc/...` path that keeps working for that app (check 2 below).
 
 Titles the launcher starts run **inside the launcher's sandbox**, on its runtime, as its child process (Any360Launcher
 `docs/FLATPAK.md` says why): they get the launcher's permissions, no more.
@@ -72,18 +73,24 @@ Titles the launcher starts run **inside the launcher's sandbox**, on its runtime
 
 1. In Desktop Mode, open Steam > Games > Add a Non-Steam Game to My Library, tick **Any360 Launcher** (or a title
    installed as a Flatpak: its game name), Add Selected Programs. Steam starts them with `flatpak run <app id>`.
-2. Back in Gaming Mode, they are in the Library under Non-Steam. The launcher opens its Big Picture view by itself
-   there (it reads Steam's `SteamDeck` / `SteamGamepadUI` environment, which `flatpak run` passes through).
-3. Steam Input: keep the default "Gamepad" layout. The Deck's controls reach the titles as Steam's virtual Xbox pad;
-   Any360 draws the Steam Deck prompts for it (docs/GLYPHS.md). A title started by the launcher inherits the
-   launcher's Steam Input layout.
+2. Back in Gaming Mode, they are in the Library under Non-Steam. The launcher should open its Big Picture view by
+   itself there: it reads Steam's `SteamDeck` / `SteamGamepadUI` environment, which `flatpak run` passes into the
+   sandbox (check 6).
+3. Steam Input: keep the default "Gamepad" layout. The Deck's controls should reach the titles as Steam's virtual
+   Xbox pad, with Any360's Steam Deck prompts (docs/GLYPHS.md); a title started by the launcher is the launcher's
+   child process, so it should get the launcher's layout (check 6).
 4. Arguments for a title (for example a game folder elsewhere): Properties > Launch Options, added after the app id
    in the target Steam wrote (`flatpak run io.github.gaetanvigner.any360.<id> --game_data_root=/run/media/...`).
 
 ## Known limits
 
-- Not yet run on a Deck: built and installed in WSL (Ubuntu 22.04) only, where there is no real GPU. The GPU,
-  controllers, sound and Gaming Mode are what the checks below are for.
+- Not yet run on a Deck. Checked in WSL (Ubuntu 22.04, no real GPU, 2026-12-21): both bundles install; the
+  launcher loads its library and gets to GTK (no display tried); in its title Flatpak, Mirror's Edge (v0.1.847.1)
+  under a virtual X display creates its Vulkan device (llvmpipe) and swapchain, starts SDL input, writes its log in
+  the app's data and finds the launcher's game folder, up to the missing game files. The GPU on RADV, controllers,
+  sound and Gaming Mode are what the checks below are for.
+- A title given a game folder without `default.xex` stops at "Entrypoint XEX not found" without exiting (the
+  runtime's behaviour): the start script only picks a folder that holds `default.xex`.
 - A title Flatpak has no network: titles do not use it today (no system link, no Live).
 - A title Flatpak finds a game the launcher activated only in the folders listed above; a library on another drive
   needs `--game_data_root=` (or `ANY360_GAME_DIR`) and a `flatpak override` for that folder.
@@ -126,4 +133,7 @@ Both build on Linux (here: WSL Ubuntu-22.04) with `flatpak-builder` and Flathub'
       python3 -I tools/title_flatpak.py <Repo>-<tag>-linux-x64.zip --id <id> --name "<Game name>" [--icon title.png]
 
   It writes `<Repo>-<tag>-linux-x64.flatpak` beside the zip ([RELEASE.md](RELEASE.md) says when a release carries it).
-  From Windows: `wsl -d Ubuntu-22.04 -- python3 -I tools/title_flatpak.py ...`. Tests: `tools/test_title_flatpak.py`.
+  It needs flatpak-builder on the PATH (Any360Launcher's `tools/ci/setup-linux.sh` installs it with apt). From
+  Windows, through a login shell so that a user-installed flatpak-builder is found too:
+  `wsl -d Ubuntu-22.04 -- bash -lc 'python3 -I tools/title_flatpak.py ...'` from the checkout's `/mnt/...` path.
+  Tests: `tools/test_title_flatpak.py`.

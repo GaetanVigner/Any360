@@ -9,7 +9,8 @@ io.github.gaetanvigner.any360.<id> on org.freedesktop.Platform 26.08, holding th
 the C++ runtime the start script adds for older systems: the runtime's is newer) under /app/lib/any360-title and a
 start script, /app/bin/any360-title. No game file goes in.
 
-The start script passes --game_data_root=<the first folder found> unless the arguments give one:
+The start script passes --game_data_root=<the first of these folders that holds default.xex> unless the arguments
+give one:
   $ANY360_GAME_DIR; $XDG_DATA_HOME/game (the sandbox's own: ~/.var/app/<app>/data/game); the title's activated
   game in Any360 Launcher's Flatpak (~/.var/app/io.github.gaetanvigner.any360launcher/data/Any360/titles/<id>/game),
   in Any360's titles folder (~/.local/share/Any360/titles/<id>/game), or in an Any360Library on removable media
@@ -20,7 +21,8 @@ $XDG_DATA_HOME (/app is read-only).
 
 --icon: a PNG (the bundle's icons/title.png, 64x64) shown in the desktop entry. --stage-only writes the manifest
 and its files to <work> without building (no flatpak-builder needed). Building needs flatpak-builder and
-org.freedesktop.Sdk//26.08 for the user (Linux, or WSL: wsl -d Ubuntu-22.04 -- python3 -I tools/title_flatpak.py).
+org.freedesktop.Sdk//26.08 for the user (Linux, or WSL through a login shell:
+wsl -d Ubuntu-22.04 -- bash -lc 'python3 -I tools/title_flatpak.py ...').
 """
 import argparse
 import json
@@ -46,7 +48,7 @@ PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
 FINISH_ARGS = [
     '--share=ipc',
     '--socket=wayland',
-    '--socket=fallback-x11',
+    '--socket=x11',
     '--socket=pulseaudio',
     '--device=all',
     f'--filesystem=~/.var/app/{LAUNCHER_APP}/data/Any360/titles:ro',
@@ -75,10 +77,10 @@ if [ -z "$game_given" ]; then
       "$HOME/.var/app/{launcher}/data/Any360/titles/{id}/game" \\
       "$HOME/.local/share/Any360/titles/{id}/game" \\
       /run/media/*/*/Any360Library/{id}/game /run/media/*/Any360Library/{id}/game; do
-    if [ -n "$dir" ] && [ -d "$dir" ]; then game="$dir"; break; fi
+    if [ -n "$dir" ] && [ -f "$dir/default.xex" ]; then game="$dir"; break; fi
   done
   if [ -z "$game" ]; then
-    echo "{name}: no game folder. Activate the game with Any360 Launcher, put the disc's files in $data/game," >&2
+    echo "{name}: no game folder with default.xex. Activate the game with Any360 Launcher, put the disc's files in $data/game," >&2
     echo "or pass --game_data_root=<folder> (or set ANY360_GAME_DIR) to a folder the sandbox can read." >&2
     exit 2
   fi
