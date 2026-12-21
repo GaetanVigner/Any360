@@ -19,12 +19,17 @@ The game folders are read-only in the sandbox. --user_data_root is $XDG_DATA_HOM
 screenshots) and --log_file $XDG_DATA_HOME/logs/<exe>.log unless the arguments give them; the title runs in
 $XDG_DATA_HOME (/app is read-only).
 
---icon: a PNG (the bundle's icons/title.png, 64x64) shown in the desktop entry. --stage-only writes the manifest
+The bundle carries the title's AppStream data (its catalog, share/app-info/xmls/<app>.xml.gz), with the desktop
+entry as its launchable: Discover reads it from the bundle to show and start the app.
+
+--icon: a PNG (the bundle's icons/title.png, 64x64) shown in the desktop entry, and in Discover when 64x64 or
+128x128. --stage-only writes the manifest
 and its files to <work> without building (no flatpak-builder needed). Building needs flatpak-builder and
 org.freedesktop.Sdk//26.08 for the user (Linux, or WSL through a login shell:
 wsl -d Ubuntu-22.04 -- bash -lc 'python3 -I tools/title_flatpak.py ...').
 """
 import argparse
+import gzip
 import json
 import re
 import shutil
@@ -127,6 +132,8 @@ METAINFO = """<?xml version="1.0" encoding="UTF-8"?>
 </component>
 """
 
+CATALOG_ICON_SIZES = ((64, 64), (128, 128))
+
 
 def app_id(title_id):
     if not TITLE_ID.match(title_id):
@@ -183,6 +190,8 @@ def manifest(app, exe):
                 f'install -Dm644 {app}.desktop -t /app/share/applications',
                 f'install -Dm644 {app}.metainfo.xml -t /app/share/metainfo',
                 f'if [ -f icon.png ]; then install -Dm644 icon.png /app/share/icons/hicolor/$(cat icon.size)/apps/{app}.png; fi',
+                f'install -Dm644 {app}.xml.gz -t /app/share/app-info/xmls',
+                f'if [ -f icon.png ]; then install -Dm644 icon.png /app/share/app-info/icons/flatpak/$(cat icon.size)/{app}.png; fi',
             ],
             'sources': [{'type': 'dir', 'path': 'stage'}],
         }],
@@ -229,14 +238,35 @@ def stage(zip_path, title_id, name, icon, work):
              START_SCRIPT.format(exe=exe, name=sh_quoted(name), id=title_id, launcher=LAUNCHER_APP))
     write_lf(st / f'{app}.desktop',
              DESKTOP.format(name=name, icon=f'Icon={app}\n' if icon_data else ''))
-    write_lf(st / f'{app}.metainfo.xml',
-             METAINFO.format(app=app, name=xml_text(name), repo=repo, tag=tag))
+    metainfo = METAINFO.format(app=app, name=xml_text(name), repo=repo, tag=tag)
+    write_lf(st / f'{app}.metainfo.xml', metainfo)
+    size = None
     if icon_data:
         (st / 'icon.png').write_bytes(icon_data)
-        w, h = png_size(icon_data)
-        write_lf(st / 'icon.size', f'{w}x{h}')
+        size = png_size(icon_data)
+        write_lf(st / 'icon.size', f'{size[0]}x{size[1]}')
+    (st / f'{app}.xml.gz').write_bytes(
+        gzip.compress(catalog(metainfo, app, size if size in CATALOG_ICON_SIZES else 'stock' if size else None).encode(), mtime=0))
     write_lf(work / f'{app}.json', json.dumps(manifest(app, exe), indent=2) + '\n')
     return app, repo, tag, exe
+
+
+def catalog(metainfo, app, icon):
+    """The AppStream catalog of one component (share/app-info/xmls/<app>.xml.gz), which flatpak build-bundle puts
+    in the bundle: the metainfo's component and its Flatpak ref, with icon (w, h) the cached icon of that size,
+    'stock' the installed theme icon, None no icon."""
+    lines = metainfo.split('\n')
+    if not lines[0].startswith('<?xml') or metainfo.count('</component>') != 1:
+        raise ValueError('the metainfo is one <component> after the XML declaration')
+    extra = [f'  <bundle type="flatpak">app/{app}/x86_64/master</bundle>']
+    if icon == 'stock':
+        extra.append(f'  <icon type="stock">{app}</icon>')
+    elif icon:
+        w, h = icon
+        extra.append(f'  <icon type="cached" width="{w}" height="{h}">{app}.png</icon>')
+    body = '\n'.join(lines[1:]).replace('</component>', '\n'.join(extra) + '\n</component>')
+    component = '\n'.join('  ' + l if l else l for l in body.rstrip('\n').split('\n'))
+    return f'{lines[0]}\n<components version="0.14" origin="{app}">\n{component}\n</components>\n'
 
 
 def write_lf(path, text):

@@ -1,4 +1,5 @@
 """Tests for tools/title_flatpak.py: python -I -m unittest discover -s tools -p "test_*.py"."""
+import gzip
 import json
 import os
 import shutil
@@ -10,6 +11,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).parent))
 import title_flatpak as tf  # noqa: E402
@@ -125,6 +127,47 @@ class Stage(unittest.TestCase):
         tf.stage(raw_zip(self.dir), 'demo', 'Demo', None, self.work)
         self.assertNotIn('Icon=', (self.work / 'stage' / f'{APP}.desktop').read_text())
         self.assertFalse((self.work / 'stage' / 'icon.png').exists())
+
+    def appstream(self, icon_size=None, name='Demo & Co'):
+        icon = None
+        if icon_size:
+            icon = self.dir / 'title.png'
+            icon.write_bytes(png(*icon_size))
+        tf.stage(raw_zip(self.dir), 'demo', name, icon, self.work)
+        data = (self.work / 'stage' / f'{APP}.xml.gz').read_bytes()
+        return data, ElementTree.fromstring(gzip.decompress(data))
+
+    def test_the_appstream_catalog_names_the_app_and_its_desktop_entry(self):
+        data, root = self.appstream()
+        self.assertEqual((root.tag, root.get('origin')), ('components', APP))
+        components = root.findall('component')
+        self.assertEqual(len(components), 1)
+        c = components[0]
+        self.assertEqual(c.get('type'), 'desktop-application')
+        self.assertEqual(c.findtext('id'), APP)
+        self.assertEqual(c.findtext('name'), 'Demo & Co')
+        self.assertEqual([(l.get('type'), l.text) for l in c.findall('launchable')], [('desktop-id', f'{APP}.desktop')])
+        self.assertEqual([(b.get('type'), b.text) for b in c.findall('bundle')], [('flatpak', f'app/{APP}/x86_64/master')])
+        self.assertEqual(c.findall('icon'), [])
+        self.assertEqual(data[4:8], b'\0\0\0\0')
+        m = json.loads((self.work / f'{APP}.json').read_text())
+        self.assertIn(f'install -Dm644 {APP}.xml.gz -t /app/share/app-info/xmls', m['modules'][0]['build-commands'])
+
+    def test_a_64_or_128_icon_is_cached_in_the_catalog(self):
+        for size in ((64, 64), (128, 128)):
+            _, root = self.appstream(size)
+            icons = root.find('component').findall('icon')
+            self.assertEqual([(i.get('type'), i.get('width'), i.get('height'), i.text) for i in icons],
+                             [('cached', str(size[0]), str(size[1]), f'{APP}.png')], size)
+
+    def test_another_icon_size_is_the_stock_icon(self):
+        _, root = self.appstream((256, 256))
+        icons = root.find('component').findall('icon')
+        self.assertEqual([(i.get('type'), i.text) for i in icons], [('stock', APP)])
+
+    def test_a_metainfo_with_two_components_is_refused(self):
+        with self.assertRaises(ValueError):
+            tf.catalog('<?xml version="1.0"?>\n<component/></component></component>\n', APP, None)
 
     def test_a_non_png_icon_is_refused(self):
         icon = self.dir / 'title.png'
