@@ -8,12 +8,12 @@ There is no `apt`, no writable `/usr`, and no root by default. Flathub is set up
 
 | Deliverable | Made by | On SteamOS |
 |---|---|---|
-| `Any360Launcher_<version>_x86_64.flatpak` (Open edition) | Any360Launcher `tools/ci/build-local.ps1 -Flatpak` | **The way to install the launcher.** GNOME 51 runtime from Flathub, nothing outside `~` |
-| `<Repo>-<tag>-linux-x64.flatpak` (one per title release) | [tools/title_flatpak.py](../tools/title_flatpak.py) from the raw Linux zip | **The way to play a title without the launcher**, from Gaming Mode. freedesktop 26.08 runtime |
+| `any360-launcher-<version>-linux-x86_64.flatpak` (Open edition, on releases from 0.3.3) | Any360Launcher `tools/ci/build-local.ps1 -Flatpak` | **The way to install the launcher.** GNOME 51 runtime from Flathub, nothing outside `~` |
+| `<Repo>-<tag>-linux-x64.flatpak` (on every title's current release since 2026-12-21) | [tools/title_flatpak.py](../tools/title_flatpak.py) from the raw Linux zip | **The way to play a title without the launcher**, from Gaming Mode. freedesktop 26.08 runtime |
 | `<Repo>-<tag>-linux-x64.zip` (raw) | Any360Catalog `package_build.py` | Runs from any folder in `~` (glibc 2.31+, X11/Wayland, Vulkan; its `lib/` C++ runtime is only used on older systems). It needs the game folder on its command line (`--game_data_root=`): the launcher's store installs it and passes it |
 | `<Repo>-<tag>-linux-x64-standalone.zip` | Any360Catalog `package_standalone.py` | The micro-launcher needs the system's WebKitGTK 4.1, which SteamOS does not promise: not checked. The title's Flatpak does its job on the Deck |
-| Any360 Launcher AppImage | Any360Launcher `build-linux.sh` | Fallback only. **0.3.2's does not start**: the NetVue shell looked for the .NET library beside its executable (`usr/bin`), the bundle puts it in `usr/lib/<product>`. Fixed for the next launcher release (NetVue's shell also looks in Tauri's resource folder; every Linux package is now start-checked at build time) |
-| Any360 Launcher `.deb` | Any360Launcher `build-linux.sh` | **Not for SteamOS**: needs `dpkg`/`apt` and root to write `/usr`. 0.3.2's has the same library path problem as the AppImage, fixed the same way |
+| Any360 Launcher AppImage | Any360Launcher `build-linux.sh` | Fallback only. 0.3.2's does not start (the NetVue shell looked for the .NET library beside its executable, `usr/bin`, the bundle puts it in `usr/lib/<product>`); fixed in 0.3.3 (NetVue's shell also looks in Tauri's resource folder; every Linux package is start-checked at build time) |
+| Any360 Launcher `.deb` | Any360Launcher `build-linux.sh` | **Not for SteamOS**: needs `dpkg`/`apt` and root to write `/usr`. 0.3.2's has the same library path problem as the AppImage, fixed in 0.3.3 |
 
 ## Install
 
@@ -22,8 +22,8 @@ In Desktop Mode (Steam button > Power > Switch to Desktop):
 1. Download the `.flatpak` (the launcher's from its release, a title's from the title's release).
 2. Open it with Discover, or in Konsole:
 
-       flatpak install --user ./Any360Launcher_0.3.2_x86_64.flatpak
-       flatpak install --user ./MirrorsEdgeRewrite-v0.1.847.1-linux-x64.flatpak
+       flatpak install --user ./any360-launcher-0.3.3-linux-x86_64.flatpak
+       flatpak install --user ./MirrorsEdgeRewrite-v0.1.865.1-linux-x64.flatpak
 
    The runtime (`org.gnome.Platform//51` for the launcher, `org.freedesktop.Platform//26.08` for a title) and the
    Vulkan driver extension come from Flathub on the first install.
@@ -98,7 +98,7 @@ Titles the launcher starts run **inside the launcher's sandbox**, on its runtime
 - A title Flatpak finds a game the launcher activated only in the folders listed above; a library on another drive
   needs `--game_data_root=` (or `ANY360_GAME_DIR`) and a `flatpak override` for that folder.
 - Two sets of saves (launcher and title Flatpak), see above.
-- Launcher 0.3.2's AppImage and `.deb` do not start (the library path above); the next launcher release's do.
+- Launcher 0.3.2's AppImage and `.deb` do not start (the library path above); 0.3.3's do.
 - The bundles carry no AppStream catalog data (built with `appstream-compose: false`, which the flatpak-builder of
   Ubuntu 22.04 needs): Discover shows the name and icon from the desktop entry only.
 
