@@ -23,6 +23,7 @@
 #include "any360/sys/scheduler.h"
 #include "any360/sys/stop_signals.h"
 #include "any360/sys/timer_resolution.h"
+#include "any360/sys/user_data_copy.h"
 #include "any360/sys/version.h"
 #include "any360/sys/processors.h"
 #include "any360/sys/xam.h"
@@ -418,6 +419,18 @@ void ChooseCamera() {
 
 }  // namespace
 
+static void CopyLegacyUserDataOnce(const std::filesystem::path& user_data_root) {
+  const auto legacy = any360::sys::LegacyUserDataFolder(user_data_root);
+  if (!legacy) return;
+  const any360::sys::LegacyUserDataCopy copy = any360::sys::CopyLegacyUserData(*legacy, user_data_root);
+  if (copy.already_done || copy.no_legacy) return;
+  for (const std::string& name : copy.copied) REXLOG_INFO("Any360: user data copied from {}: {}", legacy->string(), name);
+  for (const std::string& name : copy.failed) REXLOG_ERROR("Any360: user data not copied from {}: {}", legacy->string(), name);
+  REXLOG_INFO("Any360: user data from {} into {}: {} files copied ({} bytes), {} already there kept, {} failed{}",
+              legacy->string(), user_data_root.string(), copy.copied.size(), copy.bytes, copy.kept.size(),
+              copy.failed.size(), copy.failed.empty() ? "; the legacy folder is left as it was" : "; retried at the next start");
+}
+
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
                              const std::vector<SystemMount>& title_mounts) {
   if (const std::string path = REXCVAR_GET(any360_list_devices); !path.empty()) ListDevicesAndExit(path);
@@ -466,6 +479,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
                             !game_writes, {"game:", "d:"}});
   options.mounts.insert(options.mounts.end(), title_mounts.begin(), title_mounts.end());
   options.user_data_root = std::filesystem::absolute(user_data_root).string();
+  CopyLegacyUserDataOnce(options.user_data_root);
   std::string error;
   InstallCrashReport();  // a crash of a title without its own reporter still says where
   if (!StartSystem(options, error)) {

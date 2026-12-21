@@ -21,7 +21,7 @@ function(any360_copy_glyphs target)
 endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
-            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/timer_resolution.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
+            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
 target_include_directories(any360_sys PUBLIC include)
@@ -39,6 +39,7 @@ if(WIN32)
   target_link_libraries(any360_sys PUBLIC bcrypt)  # the host's hashes, CNG (src/crypt_host.cpp)
   target_link_libraries(any360_sys PUBLIC user32)  # the window title watch's thread hook (src/window_titles.cpp)
   target_link_libraries(any360_sys PUBLIC winmm)  # the timer resolution (src/timer_resolution.cpp)
+  target_link_libraries(any360_sys PUBLIC shell32 ole32)  # the known folders (src/user_data_copy.cpp)
   target_link_libraries(any360_sys PUBLIC mfplat mf mfreadwrite mfuuid ole32)  # the capture devices (src/camera_mf.cpp)
 endif()
 # std::thread and the condition variables (the scheduler, objects): libpthread on older glibc (Ubuntu 20.04's 2.31).
@@ -76,6 +77,10 @@ target_link_libraries(sys_version_tests PRIVATE any360_sys)
 target_compile_options(sys_version_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_version_tests COMMAND sys_version_tests)
 # The first title a window shows names no runtime (include/any360/sys/window_titles.h): real windows on Windows.
+add_executable(sys_user_data_copy_tests tests/sys_user_data_copy_tests.cpp)
+target_link_libraries(sys_user_data_copy_tests PRIVATE any360_sys)
+target_compile_options(sys_user_data_copy_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_user_data_copy_tests COMMAND sys_user_data_copy_tests)
 add_executable(sys_timer_resolution_tests tests/sys_timer_resolution_tests.cpp)
 target_link_libraries(sys_timer_resolution_tests PRIVATE any360_sys)
 target_compile_options(sys_timer_resolution_tests PRIVATE -Wall -Wextra)
