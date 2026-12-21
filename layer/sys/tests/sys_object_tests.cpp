@@ -3654,9 +3654,14 @@ void TduTests() {
   fs::create_directories(root);
   {
     std::ofstream f(root / "out.bin", std::ios::binary);
-    const uint8_t xex[0x40] = {'X', 'E', 'X', '2', 0, 0, 0, 1, 0, 0, 0, 0x20};
+    uint8_t xex[0x240] = {'X', 'E', 'X', '2', 0, 0, 0, 1, 0, 0, 0x02, 0x00, 0, 0, 0, 0, 0, 0, 0, 0x90};
+    for (int i = 0; i < 16; ++i) xex[0x90 + 0x140 + i] = uint8_t(0xA0 + i);
     std::ofstream x(root / "default.xex", std::ios::binary);
     x.write(reinterpret_cast<const char*>(xex), sizeof xex);
+    xex[0x13] = 0x00;
+    xex[0x12] = 0x02;
+    std::ofstream past(root / "past.xex", std::ios::binary);
+    past.write(reinterpret_cast<const char*>(xex), sizeof xex);
     std::ofstream bad(root / "bad.xex", std::ios::binary);
     bad.write("MZ\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", 24);
   }
@@ -3684,10 +3689,21 @@ void TduTests() {
     CHECK(bytes.size() == 0x1800 && uint8_t(bytes[0x10]) == 0x10 && uint8_t(bytes[0x1010]) == uint8_t(0x10 * 3));
   }
   CHECK(Files().WriteFileGather(g, 0x1234, 0, iosb, pages, 0x10, 0) == kStatusInvalidHandle);
-  std::memset(g.host(buf), 0, 0x40);
-  CHECK(XamState().LoadImageHeaders(g, path("\\Device\\Harddisk0\\Partition1\\default.xex"), buf, 0x40) == 0 && g.Load32(buf) == 0x58455832 &&
-        g.Load32(buf + 8) == 0x20);
-  CHECK(XamState().LoadImageHeaders(g, path("\\Device\\Harddisk0\\Partition1\\default.xex"), buf, 0x10) == 0xC0000023u);
+  // The headers as Call of Duty: Black Ops reads them for its cache drive: the security info at file offset 0x90, its
+  // media ID at +0x140, read through the pointer the kernel leaves at +0x10 (IMAGE_XEX_HEADER::SecurityInfo).
+  {
+    const uint32_t headers = 0x24000;
+    std::memset(g.host(headers), 0xEE, 0x240);
+    CHECK(XamState().LoadImageHeaders(g, path("\\Device\\Harddisk0\\Partition1\\default.xex"), headers, 0x10000) == 0 &&
+          g.Load32(headers) == 0x58455832 && g.Load32(headers + 8) == 0x200);
+    CHECK(g.Load32(headers + 0x10) == headers + 0x90);
+    bool media_id = true;
+    for (uint32_t i = 0; i < 16; ++i) media_id &= g.Load8(g.Load32(headers + 0x10) + 0x140 + i) == 0xA0 + i;
+    CHECK(media_id);
+    CHECK(g.Load8(headers + 0x200) == 0xEE);
+    CHECK(XamState().LoadImageHeaders(g, path("\\Device\\Harddisk0\\Partition1\\default.xex"), headers, 0x1FF) == 0xC0000023u);
+    CHECK(XamState().LoadImageHeaders(g, path("\\Device\\Harddisk0\\Partition1\\past.xex"), headers, 0x10000) == 0xC000007Bu);
+  }
   CHECK(XamState().LoadImageHeaders(g, path("\\Device\\Harddisk0\\Partition1\\bad.xex"), buf, 0x40) == 0xC000007Bu);
   CHECK(XamState().LoadImageHeaders(g, path("\\Device\\Harddisk0\\Partition1\\none.xex"), buf, 0x40) == kStatusNoSuchFile);
   // The synchronous form of the disk queries.

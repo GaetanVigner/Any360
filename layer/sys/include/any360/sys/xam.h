@@ -552,7 +552,9 @@ class Xam {
   uint32_t XAuthStartup(Guest g, uint32_t settings);
   uint32_t UnloadImage(uint32_t handle);
   // XexLoadImageHeaders: the XEX2 headers of the image an ANSI_STRING path names, copied to `buffer` (its first
-  // header-size bytes); STATUS_NO_SUCH_FILE, STATUS_INVALID_IMAGE_FORMAT, STATUS_BUFFER_TOO_SMALL otherwise.
+  // header-size bytes) with +0x10 (IMAGE_XEX_HEADER::SecurityInfo) turned from a file offset into a pointer into
+  // `buffer`, as the kernel leaves it; the directory entries keep their offsets. STATUS_NO_SUCH_FILE,
+  // STATUS_INVALID_IMAGE_FORMAT (also a security info outside the headers), STATUS_BUFFER_TOO_SMALL otherwise.
   uint32_t LoadImageHeaders(Guest g, uint32_t path, uint32_t buffer, uint32_t size);
   uint32_t GetProcedureAddress(Guest g, uint32_t module, uint32_t ordinal, uint32_t out);
   uint32_t CheckExecutablePrivilege(Guest g, uint32_t privilege) const;

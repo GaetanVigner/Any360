@@ -1763,11 +1763,14 @@ uint32_t Xam::LoadImageHeaders(Guest g, uint32_t path, uint32_t buffer, uint32_t
   const auto be32 = [&](size_t at) { return uint32_t(head[at]) << 24 | uint32_t(head[at + 1]) << 16 | uint32_t(head[at + 2]) << 8 | head[at + 3]; };
   if (stream.gcount() != std::streamsize(sizeof head) || be32(0) != kXex2) return kStatusInvalidImageFormat;
   const uint32_t header_size = be32(8);  // the headers end where the PE image begins
-  if (header_size < sizeof head) return kStatusInvalidImageFormat;
+  const uint32_t security = be32(0x10);
+  if (header_size < sizeof head || security < sizeof head || security >= header_size) return kStatusInvalidImageFormat;
   if (header_size > size) return kStatusBufferTooSmall;
   stream.seekg(0);
   stream.read(reinterpret_cast<char*>(g.host(buffer)), header_size);
-  return stream.gcount() == std::streamsize(header_size) ? kStatusSuccess : kStatusInvalidImageFormat;
+  if (stream.gcount() != std::streamsize(header_size)) return kStatusInvalidImageFormat;
+  g.Store32(buffer + 0x10, buffer + security);
+  return kStatusSuccess;
 }
 
 uint32_t Xam::GetProcedureAddress(Guest g, uint32_t module, uint32_t ordinal, uint32_t out) {
