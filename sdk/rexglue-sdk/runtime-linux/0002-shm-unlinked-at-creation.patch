@@ -1,0 +1,75 @@
+diff --git a/src/core/memory_posix.cpp b/src/core/memory_posix.cpp
+index b52bf39..c3b173b 100644
+--- a/src/core/memory_posix.cpp
++++ b/src/core/memory_posix.cpp
+@@ -483,6 +483,9 @@ FileMappingHandle CreateFileMappingHandle(const std::filesystem::path& path, siz
+     shm_unlink(full_path.c_str());
+     return kFileMappingHandleInvalid;
+   }
++  // The name is removed once the object exists: the descriptor and the views keep the object,
++  // and nothing stays in /dev/shm after the process ends.
++  shm_unlink(full_path.c_str());
+   return static_cast<FileMappingHandle>(ret);
+ #endif
+ }
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 5c67400..ce8941e 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -10,6 +10,7 @@ add_executable(unit_tests
+     core/hash_test.cpp
+     core/stream_test.cpp
+     core/chrono_test.cpp
++    core/shm_unlinked_test.cpp
+     ppc/import_function_test.cpp
+     ppc/stack_test.cpp
+     system/guest_path_test.cpp
+diff --git a/tests/unit/core/shm_unlinked_test.cpp b/tests/unit/core/shm_unlinked_test.cpp
+new file mode 100644
+index 0000000..e4b6dc8
+--- /dev/null
++++ b/tests/unit/core/shm_unlinked_test.cpp
+@@ -0,0 +1,43 @@
++/**
++ * @file        tests/unit/core/shm_unlinked_test.cpp
++ * @brief       A file mapping leaves no name in /dev/shm once created, and its views still share
++ *              its memory.
++ */
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/memory/utils.h>
++#include <rex/platform.h>
++
++#if REX_PLATFORM_LINUX && !REX_PLATFORM_ANDROID
++
++#include <unistd.h>
++
++#include <cstdint>
++#include <filesystem>
++#include <string>
++
++TEST_CASE("A file mapping leaves no name in /dev/shm", "[memory][any360]") {
++  const std::string name = "rex_shm_test_" + std::to_string(getpid());
++  const size_t size = rex::memory::page_size() * 2;
++  auto handle = rex::memory::CreateFileMappingHandle(name, size,
++                                                     rex::memory::PageAccess::kReadWrite, true);
++  REQUIRE(handle != rex::memory::kFileMappingHandleInvalid);
++  CHECK_FALSE(std::filesystem::exists("/dev/shm/" + name));
++
++  auto* a = static_cast<volatile uint32_t*>(
++      rex::memory::MapFileView(handle, nullptr, size, rex::memory::PageAccess::kReadWrite, 0));
++  auto* b = static_cast<volatile uint32_t*>(
++      rex::memory::MapFileView(handle, nullptr, size, rex::memory::PageAccess::kReadWrite, 0));
++  REQUIRE(a);
++  REQUIRE(b);
++  a[5] = 0xC0FFEEu;
++  CHECK(b[5] == 0xC0FFEEu);
++
++  rex::memory::UnmapFileView(handle, const_cast<uint32_t*>(a), size);
++  rex::memory::UnmapFileView(handle, const_cast<uint32_t*>(b), size);
++  rex::memory::CloseFileMappingHandle(handle, name);
++  CHECK_FALSE(std::filesystem::exists("/dev/shm/" + name));
++}
++
++#endif

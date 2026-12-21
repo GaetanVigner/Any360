@@ -1,0 +1,272 @@
+diff --git a/include/rex/platform/dynlib.h b/include/rex/platform/dynlib.h
+index 718d34f..ac7e84a 100644
+--- a/include/rex/platform/dynlib.h
++++ b/include/rex/platform/dynlib.h
+@@ -6,6 +6,8 @@
+ 
+ #include <cstdint>
+ #include <filesystem>
++#include <string>
++#include <string_view>
+ 
+ #include <rex/platform.h>
+ 
+@@ -33,9 +35,19 @@ class DynamicLibrary {
+   bool Load(const std::filesystem::path& path, SymbolResolution mode = SymbolResolution::kLazy);
+   // Takes a reference to a library the process has already loaded; never loads one.
+   bool LoadExisting(const std::filesystem::path& path);
++  // Loads a library by the name its build target has: ModuleFileName(name) in the executable's folder, else
++  // ModuleFileName(name) through the platform's library search.
++  bool LoadModule(std::string_view name, SymbolResolution mode = SymbolResolution::kLazy);
+   void Close();
+   explicit operator bool() const { return handle_ != nullptr; }
+ 
++  // The file a build target named `name` produces as a shared library: lib<name>.so on Linux and Android,
++  // lib<name>.dylib on macOS, <name>.dll on Windows.
++  static std::filesystem::path ModuleFileName(std::string_view name);
++
++  // The platform's reason the last Load or LoadModule of this object failed; empty after a success.
++  const std::string& error() const { return error_; }
++
+   void* GetRawSymbol(const char* name) const;
+ 
+   template <typename T>
+@@ -45,6 +57,7 @@ class DynamicLibrary {
+ 
+  private:
+   void* handle_ = nullptr;
++  std::string error_;
+ };
+ 
+ namespace lib_names {
+diff --git a/src/core/dynlib_posix.cpp b/src/core/dynlib_posix.cpp
+index cd58006..24b8002 100644
+--- a/src/core/dynlib_posix.cpp
++++ b/src/core/dynlib_posix.cpp
+@@ -5,6 +5,8 @@ static_assert(REX_PLATFORM_LINUX || REX_PLATFORM_MAC, "This file is POSIX-only")
+ 
+ #include <dlfcn.h>
+ 
++#include <rex/filesystem.h>
++
+ namespace rex::platform {
+ 
+ DynamicLibrary::~DynamicLibrary() {
+@@ -28,9 +30,29 @@ bool DynamicLibrary::Load(const std::filesystem::path& path, SymbolResolution mo
+   Close();
+   int flags = (mode == SymbolResolution::kImmediate) ? RTLD_NOW : RTLD_LAZY;
+   handle_ = dlopen(path.c_str(), flags);
++  const char* reason = handle_ ? nullptr : dlerror();
++  error_ = reason ? reason : "";
+   return handle_ != nullptr;
+ }
+ 
++std::filesystem::path DynamicLibrary::ModuleFileName(std::string_view name) {
++#if REX_PLATFORM_MAC
++  return "lib" + std::string(name) + ".dylib";
++#else
++  return "lib" + std::string(name) + ".so";
++#endif
++}
++
++bool DynamicLibrary::LoadModule(std::string_view name, SymbolResolution mode) {
++  const std::filesystem::path file = ModuleFileName(name);
++  const std::filesystem::path beside = rex::filesystem::GetExecutableFolder() / file;
++  std::error_code ec;
++  if (std::filesystem::exists(beside, ec)) {
++    return Load(beside, mode);
++  }
++  return Load(file, mode);
++}
++
+ bool DynamicLibrary::LoadExisting(const std::filesystem::path& path) {
+   Close();
+   handle_ = dlopen(path.c_str(), RTLD_NOLOAD | RTLD_LAZY);
+diff --git a/src/core/dynlib_win.cpp b/src/core/dynlib_win.cpp
+index 62aafa6..15266f6 100644
+--- a/src/core/dynlib_win.cpp
++++ b/src/core/dynlib_win.cpp
+@@ -1,6 +1,10 @@
+ #include <rex/platform.h>
+ #include <rex/platform/dynlib.h>
+ 
++#include <string>
++
++#include <rex/filesystem.h>
++
+ static_assert(REX_PLATFORM_WIN32, "This file is Windows-only");
+ 
+ #include "platform_win.h"
+@@ -28,9 +32,24 @@ bool DynamicLibrary::Load(const std::filesystem::path& path, SymbolResolution /*
+   // Windows resolves all imports at load time; mode is informational only.
+   Close();
+   handle_ = static_cast<void*>(LoadLibraryW(path.c_str()));
++  error_ = handle_ ? "" : "LoadLibraryW error " + std::to_string(GetLastError());
+   return handle_ != nullptr;
+ }
+ 
++std::filesystem::path DynamicLibrary::ModuleFileName(std::string_view name) {
++  return std::string(name) + ".dll";
++}
++
++bool DynamicLibrary::LoadModule(std::string_view name, SymbolResolution mode) {
++  const std::filesystem::path file = ModuleFileName(name);
++  const std::filesystem::path beside = rex::filesystem::GetExecutableFolder() / file;
++  std::error_code ec;
++  if (std::filesystem::exists(beside, ec)) {
++    return Load(beside, mode);
++  }
++  return Load(file, mode);
++}
++
+ bool DynamicLibrary::LoadExisting(const std::filesystem::path& path) {
+   Close();
+   // Without GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT this adds a reference, which Close releases.
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index 80fda47..ca3745e 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -759,9 +759,11 @@ object_ref<UserModule> KernelState::LoadUserModule(const std::string_view raw_na
+     }
+ 
+     rex::platform::DynamicLibrary library_local;
+-    if (!library_local.Load(std::filesystem::path(recomp->shared_lib_name),
+-                            rex::platform::SymbolResolution::kImmediate)) {
+-      REXSYS_ERROR("Failed to load shared library for module '{}'", recomp->pe_name);
++    if (!library_local.LoadModule(recomp->shared_lib_name,
++                                  rex::platform::SymbolResolution::kImmediate)) {
++      REXSYS_ERROR("Failed to load shared library {} for module '{}': {}",
++                   rex::platform::DynamicLibrary::ModuleFileName(recomp->shared_lib_name).string(),
++                   recomp->pe_name, library_local.error());
+     } else {
+       auto register_func = reinterpret_cast<runtime::FunctionDispatcher::RegisterFn>(
+           library_local.GetRawSymbol("ReXModule_Register"));
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index ce8941e..c768d63 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -5,6 +5,7 @@ add_executable(unit_tests
+     memory/heap_allocation_test.cpp
+     kernel/object_table_test.cpp
+     core/cvar_test.cpp
++    core/dynlib_module_test.cpp
+     core/fiber_test.cpp
+     core/filesystem_test.cpp
+     core/hash_test.cpp
+@@ -70,6 +71,26 @@ if(UNIX AND NOT APPLE)
+     )
+ endif()
+ 
++# Two shared libraries named as CMake names a build target's (lib<name>.so, <name>.dll), beside unit_tests:
++# DynamicLibrary::LoadModule loads them by target name, as the kernel loads a title's recompiled XEX modules.
++foreach(_rex_test_module a b)
++    add_library(rex_test_module_${_rex_test_module} SHARED core/dynlib_modules/module.cpp)
++    if(_rex_test_module STREQUAL "a")
++        set(_rex_test_module_id 1)
++    else()
++        set(_rex_test_module_id 2)
++    endif()
++    target_compile_definitions(rex_test_module_${_rex_test_module} PRIVATE REX_TEST_MODULE_ID=${_rex_test_module_id})
++    set_target_properties(rex_test_module_${_rex_test_module} PROPERTIES
++        RUNTIME_OUTPUT_DIRECTORY $<TARGET_FILE_DIR:rexruntime>
++        LIBRARY_OUTPUT_DIRECTORY $<TARGET_FILE_DIR:rexruntime>
++        DEBUG_POSTFIX ""
++        RELWITHDEBINFO_POSTFIX ""
++        MINSIZEREL_POSTFIX ""
++    )
++    add_dependencies(unit_tests rex_test_module_${_rex_test_module})
++endforeach()
++
+ # Discover tests
+ include(Catch)
+ catch_discover_tests(unit_tests
+diff --git a/tests/unit/core/dynlib_module_test.cpp b/tests/unit/core/dynlib_module_test.cpp
+new file mode 100644
+index 0000000..767aea5
+--- /dev/null
++++ b/tests/unit/core/dynlib_module_test.cpp
+@@ -0,0 +1,69 @@
++/**
++ * Unit tests for DynamicLibrary::LoadModule: libraries loaded by their build target's name, as the kernel loads a
++ * title's recompiled XEX modules (shared_lib_name), two of them held at once.
++ */
++
++#include <filesystem>
++#include <string>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/filesystem.h>
++#include <rex/platform.h>
++#include <rex/platform/dynlib.h>
++
++using rex::platform::DynamicLibrary;
++using rex::platform::SymbolResolution;
++
++namespace {
++
++using ModuleId = int (*)();
++
++int LoadedId(const DynamicLibrary& library) {
++  auto id = library.GetSymbol<ModuleId>("rex_test_module_id");
++  REQUIRE(id != nullptr);
++  return id();
++}
++
++}  // namespace
++
++TEST_CASE("ModuleFileName follows the platform's shared library naming", "[dynlib][any360]") {
++#if REX_PLATFORM_WIN32
++  CHECK(DynamicLibrary::ModuleFileName("title_module") == std::filesystem::path("title_module.dll"));
++#elif REX_PLATFORM_MAC
++  CHECK(DynamicLibrary::ModuleFileName("title_module") == std::filesystem::path("libtitle_module.dylib"));
++#else
++  CHECK(DynamicLibrary::ModuleFileName("title_module") == std::filesystem::path("libtitle_module.so"));
++#endif
++}
++
++TEST_CASE("LoadModule loads two modules by target name and keeps both", "[dynlib][any360]") {
++  for (const char* name : {"rex_test_module_a", "rex_test_module_b"}) {
++    CHECK(std::filesystem::exists(rex::filesystem::GetExecutableFolder() / DynamicLibrary::ModuleFileName(name)));
++  }
++  DynamicLibrary a;
++  DynamicLibrary b;
++  REQUIRE(a.LoadModule("rex_test_module_a", SymbolResolution::kImmediate));
++  REQUIRE(b.LoadModule("rex_test_module_b", SymbolResolution::kImmediate));
++  CHECK(a.error().empty());
++  CHECK(b.error().empty());
++  CHECK(LoadedId(a) == 1);
++  CHECK(LoadedId(b) == 2);
++  b.Close();
++  CHECK(LoadedId(a) == 1);
++}
++
++#if !REX_PLATFORM_WIN32
++TEST_CASE("Load with a bare target name does not find the module on POSIX", "[dynlib][any360]") {
++  DynamicLibrary bare;
++  CHECK_FALSE(bare.Load(std::filesystem::path("rex_test_module_a"), SymbolResolution::kImmediate));
++  CHECK_FALSE(bare.error().empty());
++}
++#endif
++
++TEST_CASE("LoadModule reports why a module is missing", "[dynlib][any360]") {
++  DynamicLibrary missing;
++  CHECK_FALSE(missing.LoadModule("rex_test_module_missing", SymbolResolution::kImmediate));
++  CHECK_FALSE(missing.error().empty());
++  CHECK_FALSE(missing);
++}
+diff --git a/tests/unit/core/dynlib_modules/module.cpp b/tests/unit/core/dynlib_modules/module.cpp
+new file mode 100644
+index 0000000..f792a05
+--- /dev/null
++++ b/tests/unit/core/dynlib_modules/module.cpp
+@@ -0,0 +1,9 @@
++#if defined(_WIN32)
++#define REX_TEST_MODULE_EXPORT extern "C" __declspec(dllexport)
++#else
++#define REX_TEST_MODULE_EXPORT extern "C" __attribute__((visibility("default")))
++#endif
++
++REX_TEST_MODULE_EXPORT int rex_test_module_id() {
++  return REX_TEST_MODULE_ID;
++}

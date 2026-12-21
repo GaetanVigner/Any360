@@ -44,6 +44,49 @@ series and base.
 
 Run it again after a change to the series or to the base SDK's runtime.
 
+## The shared SDK on Linux
+
+`sdk/build-rexglue-linux.sh` builds `<shared>/linux-amd64` on Linux (WSL Ubuntu 20.04 here, so the install needs
+glibc 2.31 at most). The Windows install copies a base built elsewhere; the Linux one is built whole from the
+release source, with the same runtime patches:
+
+- `sdk/rexglue-sdk/base/`: the patch set of the Windows base runtime. `base.env` names the Crackdown port's commit whose
+  `patches/rexglue-sdk` holds it, and this folder carries the two patches that commit has in another state (0129 and
+  0130, byte for byte as the base was built). `windows-base.txt` lists every patch of the Windows base with its
+  SHA-256 (from its `rexruntime-patch-Release.txt`): the script refuses a set that differs. The Crackdown port's
+  `.linux.patch` files of that commit apply too, as in its own Linux build.
+- `sdk/rexglue-sdk/runtime-linux/`: Any360's Linux runtime patches, applied after the base. Each adds a unit test
+  (tag `[any360]`) to the release's `unit_tests`, which the script builds and runs (`0001` also links it with
+  `xxhash`: the release's `unit_tests` does not build without it).
+  - `0001-mmio-watch-fault-without-maps-scan`: on Linux `memory::QueryProtect` reads all of `/proc/self/maps`, and
+    the MMIO handler ran it on every write-watch fault under the global lock (level streaming in The Simpsons Game
+    spent most of a thread's time there). The access violation callback now runs first, and the protection recheck
+    only for a fault the callback does not handle. The Simpsons port's v0.8 fix dropped the recheck, so a read fault
+    whose watch another thread had already cleared went unhandled; here it resumes. The test counts the read
+    system calls over 1000 watch faults and repeats that race.
+  - `0002-shm-unlinked-at-creation`: the guest memory file was unlinked from `/dev/shm` only on a clean exit, so a
+    crash or a killed process left it there holding its memory, until `/dev/shm` filled up and the next start died
+    of SIGBUS. It is unlinked once created. The test checks that the name is gone and that two views still share the
+    memory.
+  - `0003-module-library-file-names` (the Split/Second port's 0203): the kernel loaded a title's recompiled XEX
+    module (`XexLoadImage`, the release's `shared_lib_name`) with `dlopen("<name>")`, which finds nothing on Linux:
+    CMake builds `lib<name>.so`. `DynamicLibrary::LoadModule` loads `lib<name>.so` (`<name>.dll` on Windows) from the
+    executable's folder, else through the library search, and the error says which file and why. Its tests build two
+    such modules beside `unit_tests` and load both by name. It applies after the base set, not to the release alone.
+- `bin/rexglue` is built from the release with only `sdk/rexglue-sdk/patches`, as on Windows.
+
+```bash
+sdk/build-rexglue-linux.sh --base-repo <Crackdown port clone> --mirror <shared>/src   # build and install
+sdk/build-rexglue-linux.sh --check --base-repo <Crackdown port clone>                # the install is current
+```
+
+The install holds Debug, Release and RelWithDebInfo, as the release archive does; `any360-rexglue.txt` records the
+release, every patch with its hash, the toolchain, the glibc and the hash of `bin/rexglue`. It runs from any folder
+and needs neither root nor a system path: the binaries find their libraries through `$ORIGIN`, the pkg-config files
+through `${pcfiledir}`, and the script refuses an install that names a path of the build machine or needs a newer
+glibc than the build host's (2.31 on Ubuntu 20.04; the install needs 2.30). The release's PowerPC instruction tests are
+not built: their prebuilt assembler needs glibc 2.33.
+
 ## A port on the shared SDK
 
 1. Point the port's SDK at `F:\Any360\rexglue-sdk\win-amd64`. That means its `-Sdk` (or its build script's SDK
