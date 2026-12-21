@@ -12,8 +12,8 @@ There is no `apt`, no writable `/usr`, and no root by default. Flathub is set up
 | `<Repo>-<tag>-linux-x64.flatpak` (one per title release) | [tools/title_flatpak.py](../tools/title_flatpak.py) from the raw Linux zip | **The way to play a title without the launcher**, from Gaming Mode. freedesktop 26.08 runtime |
 | `<Repo>-<tag>-linux-x64.zip` (raw) | Any360Catalog `package_build.py` | Runs from any folder in `~` (glibc 2.31+, X11/Wayland, Vulkan; its `lib/` C++ runtime is only used on older systems). It needs the game folder on its command line (`--game_data_root=`): the launcher's store installs it and passes it |
 | `<Repo>-<tag>-linux-x64-standalone.zip` | Any360Catalog `package_standalone.py` | The micro-launcher needs the system's WebKitGTK 4.1, which SteamOS does not promise: not checked. The title's Flatpak does its job on the Deck |
-| Any360 Launcher AppImage | Any360Launcher `build-linux.sh` | Fallback only. **Does not start today** (0.3.2): the NetVue shell looks for the .NET library beside its executable (`usr/bin`), the bundle puts it in `usr/lib/<product>` (seen in WSL: "cannot load .../usr/bin/Any360Launcher.Standalone.so") |
-| Any360 Launcher `.deb` | Any360Launcher `build-linux.sh` | **Not for SteamOS**: needs `dpkg`/`apt` and root to write `/usr`. It has the same library path problem as the AppImage |
+| Any360 Launcher AppImage | Any360Launcher `build-linux.sh` | Fallback only. **0.3.2's does not start**: the NetVue shell looked for the .NET library beside its executable (`usr/bin`), the bundle puts it in `usr/lib/<product>`. Fixed for the next launcher release (NetVue's shell also looks in Tauri's resource folder; every Linux package is now start-checked at build time) |
+| Any360 Launcher `.deb` | Any360Launcher `build-linux.sh` | **Not for SteamOS**: needs `dpkg`/`apt` and root to write `/usr`. 0.3.2's has the same library path problem as the AppImage, fixed the same way |
 
 ## Install
 
@@ -95,8 +95,7 @@ Titles the launcher starts run **inside the launcher's sandbox**, on its runtime
 - A title Flatpak finds a game the launcher activated only in the folders listed above; a library on another drive
   needs `--game_data_root=` (or `ANY360_GAME_DIR`) and a `flatpak override` for that folder.
 - Two sets of saves (launcher and title Flatpak), see above.
-- The AppImage and the `.deb` do not start yet (the library path above); a fix belongs in NetVue's shell (look in
-  Tauri's resource folder too) or in the launcher's bundle config.
+- Launcher 0.3.2's AppImage and `.deb` do not start (the library path above); the next launcher release's do.
 - The bundles carry no AppStream catalog data (built with `appstream-compose: false`, which the flatpak-builder of
   Ubuntu 22.04 needs): Discover shows the name and icon from the desktop entry only.
 
