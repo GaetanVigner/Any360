@@ -223,7 +223,9 @@ class FileSystem {
     size_t next = 0;
   };
   Open* Find(uint32_t handle);
-  // A transfer's answer to NtReadFile / NtWriteFile: STATUS_PENDING for a completed one on an asynchronous file.
+  // A transfer's answer to NtReadFile / NtWriteFile: STATUS_PENDING for a completed one on an asynchronous file. A
+  // completed transfer sets its event, if any, and the file object itself (a notification event's header): a title
+  // that passed no event waits on the file's handle.
   uint32_t Pending(uint32_t handle, uint32_t status);
   MountRef MountOf(const std::string& device_path, std::string& rest) const;
   void AddMount(std::string_view device, const std::filesystem::path& host, bool read_only, bool null,

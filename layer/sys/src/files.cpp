@@ -818,20 +818,23 @@ uint32_t FileSystem::Transfer(Guest g, uint32_t handle, uint32_t event, uint32_t
   if (event && !Objects().EventHandleValid(event)) return kStatusInvalidHandle;
   Open* file = Find(handle);
   if (!file) return kStatusInvalidHandle;
+  const uint32_t object = Objects().Lookup(handle);
+  auto complete = [&](uint32_t status, uint32_t done) {
+    StoreStatus(g, io_status, status, done);
+    if (event) Objects().NtSetEvent(g, event, 0);
+    Objects().SetEvent(Objects().guest(), object);
+    return status;
+  };
   if (file->directory) return kStatusInvalidParameter;
   if (file->mount && file->mount->null) {  // done, nothing moved
-    StoreStatus(g, io_status, kStatusSuccess, 0);
-    if (event) Objects().NtSetEvent(g, event, 0);
-    return kStatusSuccess;
+    return complete(kStatusSuccess, 0);
   }
   uint64_t offset = at ? *at : offset_ptr ? g.Load64(offset_ptr) : ~0ull;
   if (!at && offset >= 0xFFFFFFFFFFFFFFFEull) offset = file->position;  // FILE_USE_FILE_POINTER_POSITION
   if (file->raw) {
     const uint32_t moved = VolumeTransfer(g, *file, buffer, length, offset, write);
     file->position = offset + moved;
-    StoreStatus(g, io_status, kStatusSuccess, moved);
-    if (event) Objects().NtSetEvent(g, event, 0);
-    return kStatusSuccess;
+    return complete(kStatusSuccess, moved);
   }
   uint32_t done = 0, status = kStatusSuccess;
   if (write) {
@@ -850,9 +853,7 @@ uint32_t FileSystem::Transfer(Guest g, uint32_t handle, uint32_t event, uint32_t
     LogRead(*file, offset, length, done, usable);
   }
   file->position = offset + done;
-  StoreStatus(g, io_status, status, done);
-  if (event) Objects().NtSetEvent(g, event, 0);
-  return status;
+  return complete(status, done);
 }
 
 uint32_t FileSystem::ReadFile(Guest g, uint32_t handle, uint32_t event, uint32_t io_status, uint32_t buffer, uint32_t length,

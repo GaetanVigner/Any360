@@ -2617,6 +2617,26 @@ void FileTests() {
   CHECK(Files().CreateFile(g, out, kRead | kWrite, path("hdd:\\save.bak"), iosb, 0, kOverwriteIf, 0) == 0 &&
         g.Load32(iosb + 4) == kOverwritten && fs::file_size(root / "hdd" / "save.bak") == 0);
   CHECK(Objects().Close(g.Load32(out)) == 0);
+  // An asynchronous handle (no FILE_SYNCHRONOUS_IO_*): a write or a read with no event answers STATUS_PENDING and
+  // signals the file object itself when it completes, so a wait on the handle ends (Call of Duty: Black Ops writes
+  // cache:\$cache$\dir with Event 0, then waits on the file's handle).
+  CHECK(Files().CreateFile(g, out, kRead | kWrite, path("hdd:\\async.bin"), iosb, 0, kOpenIf, 0) == 0);
+  {
+    const uint32_t a = g.Load32(out), object = Objects().Lookup(a);
+    const int64_t zero = 0;
+    CHECK(Objects().WaitForObjects(g, 1, &object, kWaitAny, kMainThread, &zero) == kStatusTimeout);
+    std::memcpy(g.host(buf), "0123456789ABCDEF", 16);
+    g.Store64(out + 8, 4096);
+    CHECK(Files().WriteFile(g, a, 0, iosb, buf, 16, out + 8) == 0x103u);
+    CHECK(g.Load32(iosb) == 0 && g.Load32(iosb + 4) == 16 && fs::file_size(root / "hdd" / "async.bin") == 4096 + 16);
+    CHECK(Objects().WaitForObjects(g, 1, &object, kWaitAny, kMainThread, &zero) == 0);
+    CHECK(Objects().WaitForObjects(g, 1, &object, kWaitAny, kMainThread, &zero) == 0);  // a notification: it stays set
+    std::memset(g.host(buf), 0, 16);
+    CHECK(Files().ReadFile(g, a, 0, iosb, buf, 16, out + 8) == 0x103u && g.Load32(iosb + 4) == 16 &&
+          std::memcmp(g.host(buf), "0123456789ABCDEF", 16) == 0);
+    CHECK(Objects().WaitForObjects(g, 1, &object, kWaitAny, kMainThread, &zero) == 0);
+    CHECK(Objects().Close(a) == 0);
+  }
   // Delete on close, through the disposition class; the file goes when its last handle does.
   CHECK(Files().CreateFile(g, out, kRead | kWrite | 0x10000, path("hdd:\\save.bak"), iosb, 0, kOpen, 0) == 0);
   const uint32_t del = g.Load32(out);
