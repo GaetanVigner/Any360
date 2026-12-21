@@ -216,11 +216,13 @@ void FileSystem::Mount(std::string_view device, const std::filesystem::path& hos
 void FileSystem::MountNull(std::string_view device) { AddMount(device, {}, false, true); }
 
 struct FileSystem::Mounted::Volume {
+  static constexpr uint64_t kPageBytes = 0x1000;
   std::filesystem::path header_file;
   uint64_t bytes = 0;
   std::mutex mutex;
   std::array<uint8_t, kVolumeHeaderBytes> header{};
   uint32_t sectors_per_cluster = 0;  // 0: not formatted
+  std::unordered_map<uint64_t, std::unique_ptr<uint8_t[]>> pages;  // raw bytes written since the last format, by page
 };
 
 void FileSystem::MountVolume(std::string_view device, const std::filesystem::path& host, uint64_t bytes,
@@ -251,14 +253,40 @@ uint32_t FileSystem::VolumeTransfer(Guest g, const Open& file, uint32_t buffer, 
       v.header.fill(0);
       std::memcpy(v.header.data(), g.host(buffer), std::min<size_t>(length, v.header.size()));
       v.sectors_per_cluster = FatxSectorsPerCluster(v.header.data());
+      v.pages.clear();
       std::ofstream(v.header_file, std::ios::binary | std::ios::trunc)
           .write(reinterpret_cast<const char*>(v.header.data()), std::streamsize(v.header.size()));
     }
+    const uint8_t* from = g.host(buffer);
+    for (uint64_t at = offset, end = offset + length; at < end;) {
+      const uint64_t page = at / Mounted::Volume::kPageBytes, within = at % Mounted::Volume::kPageBytes;
+      const uint64_t n = std::min(end - at, Mounted::Volume::kPageBytes - within);
+      auto it = v.pages.find(page);
+      if (it == v.pages.end() && std::all_of(from, from + n, [](uint8_t b) { return b == 0; })) {
+        from += n;
+        at += n;
+        continue;
+      }
+      if (it == v.pages.end()) {
+        it = v.pages.emplace(page, std::make_unique<uint8_t[]>(Mounted::Volume::kPageBytes)).first;
+        std::memset(it->second.get(), 0, Mounted::Volume::kPageBytes);
+      }
+      std::memcpy(it->second.get() + within, from, n);
+      from += n;
+      at += n;
+    }
     return length;
   }
-  std::memset(g.host(buffer), 0, length);
+  uint8_t* to = g.host(buffer);
+  std::memset(to, 0, length);
   if (offset < v.header.size() && v.sectors_per_cluster) {
-    std::memcpy(g.host(buffer), v.header.data() + offset, std::min<uint64_t>(length, v.header.size() - offset));
+    std::memcpy(to, v.header.data() + offset, std::min<uint64_t>(length, v.header.size() - offset));
+  }
+  for (uint64_t at = offset, end = offset + length; at < end;) {
+    const uint64_t page = at / Mounted::Volume::kPageBytes, within = at % Mounted::Volume::kPageBytes;
+    const uint64_t n = std::min(end - at, Mounted::Volume::kPageBytes - within);
+    if (auto it = v.pages.find(page); it != v.pages.end()) std::memcpy(to + (at - offset), it->second.get() + within, n);
+    at += n;
   }
   return length;
 }
@@ -826,6 +854,7 @@ uint32_t FileSystem::Transfer(Guest g, uint32_t handle, uint32_t event, uint32_t
     return status;
   };
   if (file->directory) return kStatusInvalidParameter;
+  Objects().ResetEvent(Objects().guest(), object);
   if (file->mount && file->mount->null) {  // done, nothing moved
     return complete(kStatusSuccess, 0);
   }
@@ -868,6 +897,8 @@ uint32_t FileSystem::ReadFileScatter(Guest g, uint32_t handle, uint32_t event, u
   if (!file) return kStatusInvalidHandle;
   uint64_t offset = offset_ptr ? g.Load64(offset_ptr) : ~0ull;
   if (offset >= 0xFFFFFFFFFFFFFFFEull) offset = file->position;
+  const uint32_t object = Objects().Lookup(handle);
+  Objects().ResetEvent(Objects().guest(), object);
   uint32_t done = 0, status = kStatusSuccess;
   bool usable = false;
   for (uint32_t page = 0; file->host_file && done < length; ++page) {
@@ -882,6 +913,7 @@ uint32_t FileSystem::ReadFileScatter(Guest g, uint32_t handle, uint32_t event, u
   file->position = offset + done;
   StoreStatus(g, io_status, status, done);
   if (event) Objects().NtSetEvent(g, event, 0);
+  Objects().SetEvent(Objects().guest(), object);
   return status;
 }
 
@@ -894,6 +926,8 @@ uint32_t FileSystem::WriteFileGather(Guest g, uint32_t handle, uint32_t event, u
   if (file->mount->read_only) return kStatusAccessDenied;
   uint64_t offset = offset_ptr ? g.Load64(offset_ptr) : ~0ull;
   if (offset >= 0xFFFFFFFFFFFFFFFEull) offset = file->position;
+  const uint32_t object = Objects().Lookup(handle);
+  Objects().ResetEvent(Objects().guest(), object);
   std::fstream stream(file->host, std::ios::binary | std::ios::in | std::ios::out);
   stream.seekp(std::streamoff(offset));
   uint32_t done = 0;
@@ -906,6 +940,7 @@ uint32_t FileSystem::WriteFileGather(Guest g, uint32_t handle, uint32_t event, u
   file->position = offset + done;
   StoreStatus(g, io_status, status, done);
   if (event) Objects().NtSetEvent(g, event, 0);
+  Objects().SetEvent(Objects().guest(), object);
   return status;
 }
 
@@ -1041,7 +1076,9 @@ uint32_t FileSystem::SetInformation(Guest g, uint32_t handle, uint32_t io_status
       const std::filesystem::path to = Resolve(target, &parent);
       std::string rest_from, rest_to;
       const MountRef target_mount = MountOf(Canonical(target), rest_to);
-      if (!parent || !target_mount || target_mount->device != file->mount->device) {
+      const bool same_volume = target_mount && (target_mount->device == file->mount->device ||
+                                                (!target_mount->host.empty() && target_mount->host == file->mount->host));
+      if (!parent || !same_volume) {
         status = kStatusObjectPathNotFound;
       } else if (file->mount->read_only) {
         status = kStatusAccessDenied;
@@ -1281,6 +1318,10 @@ uint32_t FileSystem::ReadFileOverlapped(Guest g, uint32_t handle, uint32_t event
   r->completion = completion;
   if (r->port) Objects().ReferenceObject(r->port);
   if (r->completion.apc_routine && r->completion.thread) Objects().ReferenceObject(r->completion.thread);
+  if (r->object) {
+    Objects().ReferenceObject(r->object);
+    Objects().ResetEvent(Objects().guest(), r->object);
+  }
   if (event) Objects().NtClearEvent(g, event);
   {
     std::lock_guard lock(io_mutex_);
@@ -1322,12 +1363,16 @@ void FileSystem::IoThread() {
 void FileSystem::Complete(Request& r, uint32_t status, uint32_t done) {
   StoreStatus(r.g, r.io_status, status, done);
   if (r.event) Objects().NtSetEvent(r.g, r.event, 0);
+  if (r.object) {
+    Objects().SetEvent(Objects().guest(), r.object);
+    Objects().DereferenceObject(r.g, r.object);
+  }
   if (r.port) {
     Objects().QueueCompletion(r.port, r.key, r.completion.apc_context, status, done);
     Objects().DereferenceObject(r.g, r.port);
   }
   if (r.completion.apc_routine) {
-    Threads().QueueIoApc(r.completion.thread, r.completion.apc_routine, r.completion.apc_context, r.io_status, status);
+    Threads().QueueIoApc(r.completion.thread, r.completion.apc_routine, r.completion.apc_context, r.io_status, kStatusPending);
     if (r.completion.thread) Objects().DereferenceObject(r.g, r.completion.thread);
   }
   {

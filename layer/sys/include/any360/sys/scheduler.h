@@ -160,10 +160,10 @@ class Scheduler {
   uint32_t QueueApc(Guest g, uint32_t handle, uint32_t current, uint32_t routine, uint32_t context, uint32_t arg1, uint32_t arg2);
   // The same on a KTHREAD, from the kernel itself (timer expiry, I/O completion).
   void QueueApcTo(uint32_t kthread, uint32_t routine, uint32_t context, uint32_t arg1, uint32_t arg2);
-  // An I/O call's completion APC: routine(context, I/O status block, 0) queued on the caller when the transfer
-  // succeeded and both routine and context are given, as the reference; the routine's low bit (no completion port)
-  // is dropped.
-  void QueueIoApc(uint32_t kthread, uint32_t routine, uint32_t context, uint32_t io_status, uint32_t status);
+  // An I/O call's completion APC: routine(context, I/O status block, 0) queued on the caller when a routine is given
+  // and the call returned STATUS_PENDING (whatever the transfer's final status) or a status that is not an error, as
+  // NT's I/O completion does; the context may be 0. The routine's low bit (no completion port) is dropped.
+  void QueueIoApc(uint32_t kthread, uint32_t routine, uint32_t context, uint32_t io_status, uint32_t returned);
   // User-mode APCs queued on a thread (the ones an alertable wait runs).
   size_t PendingApcs(uint32_t kthread) const;
 

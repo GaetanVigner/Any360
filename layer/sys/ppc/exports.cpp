@@ -242,7 +242,7 @@ static uint32_t ThreadOf(PPCContext& ctx, uint8_t* base) { return Guest{base}.Lo
 // status its I/O status block holds.
 static uint32_t IoApc(PPCContext& ctx, uint8_t* base, uint32_t status) {
   const uint32_t completed = status == 0x103 && ctx.r7.u32 ? Guest{base}.Load32(ctx.r7.u32) : status;
-  Threads().QueueIoApc(ThreadOf(ctx, base), ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, completed);
+  Threads().QueueIoApc(ThreadOf(ctx, base), ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, status);
   Files().Completed({base}, ctx.r3.u32, ctx.r6.u32, completed, ctx.r7.u32);
   return status;
 }

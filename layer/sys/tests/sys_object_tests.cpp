@@ -2501,6 +2501,21 @@ void FileTests() {
       std::memset(g.host(buf), 0xEE, 16);
       CHECK(Files().ReadFile(g, raw, 0, iosb, buf, 16, at) == 0 && g.Load32(iosb + 4) == 16 && g.Load32(buf) == 0x58544146 &&
             g.Load32(buf + 8) == sectors && g.Load32(buf + 12) == 1);
+      // Raw writes past the header read back (a title's FAT), across a page; the format dropped what came before it.
+      g.Store64(at, 0x1000);
+      CHECK(Files().ReadFile(g, raw, 0, iosb, buf, 16, at) == 0 && g.Load64(buf) == 0 && g.Load64(buf + 8) == 0);
+      std::memcpy(g.host(buf), "FAT-CLUSTER-1234", 16);
+      g.Store64(at, 0x1FF8);
+      CHECK(Files().WriteFile(g, raw, 0, iosb, buf, 16, at) == 0 && g.Load32(iosb + 4) == 16);
+      std::memset(g.host(buf), 0xEE, 32);
+      g.Store64(at, 0x1FF0);
+      CHECK(Files().ReadFile(g, raw, 0, iosb, buf, 32, at) == 0 && g.Load32(iosb + 4) == 32 && g.Load64(buf) == 0 &&
+            std::memcmp(g.host(buf + 8), "FAT-CLUSTER-1234", 16) == 0 && g.Load64(buf + 24) == 0);
+      g.Store64(at, 0x2000);
+      std::memset(g.host(buf), 0, 4);
+      CHECK(Files().WriteFile(g, raw, 0, iosb, buf, 4, at) == 0);  // zeros over written bytes replace them
+      CHECK(Files().ReadFile(g, raw, 0, iosb, buf, 16, at) == 0 && g.Load32(buf) == 0 &&
+            std::memcmp(g.host(buf + 4), "1234", 4) == 0 && g.Load64(buf + 8) == 0);
       CHECK(Objects().Close(raw) == 0);
     };
     format(16);
@@ -2509,7 +2524,20 @@ void FileTests() {
           g.Load64(info) == kCachePartitionBytes / 0x2000 && g.Load64(info + 8) == kCachePartitionBytes / 0x2000);
     CHECK(Files().CreateFile(g, out, kWrite, path("\\Device\\Harddisk0\\Cache1\\a.bin"), iosb, 0, kCreate, kFileSynchronousIo) == 0);
     std::memcpy(g.host(buf), "cache", 5);
-    CHECK(Files().WriteFile(g, g.Load32(out), 0, iosb, buf, 5, 0) == 0 && Objects().Close(g.Load32(out)) == 0);
+    CHECK(Files().WriteFile(g, g.Load32(out), 0, iosb, buf, 5, 0) == 0);
+    // A rename through the partition's other name (\Device\cache1) stays on the same volume.
+    const auto rename = [&](const char* to) {
+      g.Store32(info, 0);
+      g.Store32(info + 4, 0);
+      g.Store16(info + 8, uint16_t(std::strlen(to)));
+      g.Store32(info + 12, info + 16);
+      std::memcpy(g.host(info + 16), to, std::strlen(to));
+      return Files().SetInformation(g, g.Load32(out), iosb, info, 16, kFileRenameInformation);
+    };
+    CHECK(rename("\\Device\\cache1\\b.bin") == 0 && fs::exists(volume / "b.bin") && !fs::exists(volume / "a.bin"));
+    CHECK(rename("\\Device\\Harddisk0\\Cache1\\a.bin") == 0 && fs::exists(volume / "a.bin"));
+    CHECK(rename("\\Device\\Harddisk0\\Partition1\\a.bin") == kStatusObjectPathNotFound);
+    CHECK(Objects().Close(g.Load32(out)) == 0);
     size_query(status);
     CHECK(status == 0 && g.Load64(info + 8) == kCachePartitionBytes / 0x2000 - 1);
     Files().MountVolume("\\Device\\Harddisk0\\Cache1", volume, kCachePartitionBytes);
@@ -2578,7 +2606,8 @@ void FileTests() {
   CHECK(Files().QueryDirectory(g, d, iosb, info, 64, 0, 0) == kStatusInfoLengthMismatch);
   std::memcpy(g.host(pat + 8), "*.zzz", 6);
   CHECK(Files().QueryDirectory(g, d, iosb, info, 0x100, pat, 0) == kStatusNoSuchFile);
-  CHECK(Files().QueryVolume(g, d, iosb, info, 16, kFsAttributeInformation) == 0 && std::memcmp(g.host(info + 12), "FATX", 4) == 0);
+  CHECK(Files().QueryVolume(g, d, iosb, info, 16, kFsAttributeInformation) == 0 && std::memcmp(g.host(info + 12), "FATX", 4) == 0 &&
+        g.Load32(info + 4) == 255);
   CHECK(Files().QueryVolume(g, d, iosb, info, 24, kFsSizeInformation) == 0 && g.Load32(info + 20) == 0x200 && g.Load64(info + 8) == 0);
   CHECK(Files().QueryVolume(g, d, iosb, info, 8, kFsDeviceInformation) == 0 && g.Load32(info) == 7);
   CHECK(Files().QueryVolume(g, d, iosb, info, 8, 2) == kStatusInvalidInfoClass);
@@ -2635,6 +2664,17 @@ void FileTests() {
     CHECK(Files().ReadFile(g, a, 0, iosb, buf, 16, out + 8) == 0x103u && g.Load32(iosb + 4) == 16 &&
           std::memcmp(g.host(buf), "0123456789ABCDEF", 16) == 0);
     CHECK(Objects().WaitForObjects(g, 1, &object, kWaitAny, kMainThread, &zero) == 0);
+    // Gathered writes and scattered reads clear it when they start and set it when they end.
+    const uint32_t segments = out + 0x20;
+    g.Store32(segments, buf);
+    g.Store64(out + 8, 0);
+    CHECK(Objects().ResetEvent(Objects().guest(), object) == 1);
+    CHECK(Objects().WaitForObjects(g, 1, &object, kWaitAny, kMainThread, &zero) == kStatusTimeout);
+    CHECK(Files().WriteFileGather(g, a, 0, iosb, segments, 16, out + 8) == 0 &&
+          Objects().WaitForObjects(g, 1, &object, kWaitAny, kMainThread, &zero) == 0);
+    Objects().ResetEvent(Objects().guest(), object);
+    CHECK(Files().ReadFileScatter(g, a, 0, iosb, segments, 16, out + 8) == 0 &&
+          Objects().WaitForObjects(g, 1, &object, kWaitAny, kMainThread, &zero) == 0);
     CHECK(Objects().Close(a) == 0);
   }
   // Delete on close, through the disposition class; the file goes when its last handle does.
@@ -3933,13 +3973,17 @@ void SimpsonsTests() {
   CHECK(Threads().Delay(gm, pcr, second, true) == kStatusUserApc && Threads().DeliverApcs(gm, pcr, 0x7F000) == 1);
   const uint64_t fired = delivered.back()[1] | delivered.back()[2] << 32;
   CHECK(delivered.back()[0] == 9 && fired >= before && fired <= SystemTime());
-  // I/O completion APCs: queued for a successful transfer with a routine (low bit dropped) and a context only.
+  // I/O completion APCs: queued when a routine is given (low bit dropped) and the call answered success or
+  // STATUS_PENDING, whatever the transfer ended in; the context may be 0. A call that failed queues none.
   Threads().QueueIoApc(kthread, 0x82000001, 0x55, 0x1800, 0);
-  Threads().QueueIoApc(kthread, 0x82000000, 0x55, 0x1800, 0xC0000011);  // end of file
+  Threads().QueueIoApc(kthread, 0x82000000, 0x55, 0x1800, 0xC0000011);  // end of file, answered by the call
   Threads().QueueIoApc(kthread, 0x82000000, 0, 0x1800, 0);
+  Threads().QueueIoApc(kthread, 0x82000000, 0x66, 0x1810, 0x103);       // pending: ends in end of file all the same
   Threads().QueueIoApc(kthread, 1, 0x55, 0x1800, 0);
-  CHECK(Threads().PendingApcs(kthread) == 1 && Threads().DeliverApcs(gm, pcr, 0x7F000) == 1 &&
-        delivered.back() == std::vector<uint64_t>({0x55, 0x1800, 0}));
+  CHECK(Threads().PendingApcs(kthread) == 3 && Threads().DeliverApcs(gm, pcr, 0x7F000) == 3);
+  CHECK(delivered.size() >= 3 && delivered[delivered.size() - 3] == std::vector<uint64_t>({0x55, 0x1800, 0}) &&
+        delivered[delivered.size() - 2] == std::vector<uint64_t>({0, 0x1800, 0}) &&
+        delivered.back() == std::vector<uint64_t>({0x66, 0x1810, 0}));
   // Kernel APCs: laid out as the reference, queued once on a thread that may queue APCs, removable.
   const uint32_t kapc = Objects().AllocateObject(40), kapc2 = Objects().AllocateObject(40);
   Threads().KeInitializeApc(gm, kapc, kthread, 0x82000200, 0, 0x82000000, 1, 0x66);

@@ -127,12 +127,22 @@ void Tests() {
           g.Load32(kApc) == 0x99 && g.Load32(kPortIosb) == 0 && g.Load32(kPortIosb + 4) == 0x8000);
     CHECK(Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == kStatusTimeout);  // once
     CHECK(Threads().PendingApcs(kThread) == apcs + 1);
-    // Past the end: STATUS_END_OF_FILE in the block, nothing read, the event set once more.
+    // Past the end: STATUS_END_OF_FILE in the block, nothing read, the event set once more; the call answered
+    // STATUS_PENDING, so its APC is queued all the same, with a context of 0 (the XAPI cache manager's NtWriteFile).
+    // The file object is cleared when the read is queued and set when it completes.
+    const uint32_t object = Objects().Lookup(file);
+    const auto object_set = [&] { return Objects().guest().Load32(object + 4) != 0; };
+    CHECK(object_set());
     CHECK(Objects().NtClearEvent(g, event) == 0 && !Signalled(event));
     g.Store64(kOffsets, kFileBytes);
-    CHECK(Files().ReadFileOverlapped(g, file, event, {}, kIosb, kBuffers, 0x100, kOffsets, queued) == kStatusPending && queued);
+    Files().HoldIo(true);
+    CHECK(Files().ReadFileOverlapped(g, file, event, {0x82001000, 0, kThread}, kIosb, kBuffers, 0x100, kOffsets, queued) ==
+              kStatusPending && queued);
+    CHECK(!object_set());
+    Files().HoldIo(false);
     Files().DrainIo();
-    CHECK(g.Load32(kIosb) == 0xC0000011 && g.Load32(kIosb + 4) == 0 && Signalled(event));
+    CHECK(g.Load32(kIosb) == 0xC0000011 && g.Load32(kIosb + 4) == 0 && Signalled(event) && object_set());
+    CHECK(Threads().PendingApcs(kThread) == apcs + 2);
     CHECK(Objects().RemoveIoCompletion(g, port, kKey, kApc, kPortIosb, &zero) == 0 && g.Load32(kPortIosb) == 0xC0000011);
     CHECK(Objects().Close(file) == 0 && Objects().Close(event) == 0 && Objects().Close(port) == 0);
   }

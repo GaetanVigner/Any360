@@ -153,8 +153,11 @@ uint32_t Scheduler::QueueApc(Guest g, uint32_t handle, uint32_t current, uint32_
   return kStatusSuccess;
 }
 
-void Scheduler::QueueIoApc(uint32_t kthread, uint32_t routine, uint32_t context, uint32_t io_status, uint32_t status) {
-  if (status == kStatusSuccess && (routine & ~1u) && context) QueueApcTo(kthread, routine & ~1u, context, io_status, 0);
+void Scheduler::QueueIoApc(uint32_t kthread, uint32_t routine, uint32_t context, uint32_t io_status, uint32_t returned) {
+  constexpr uint32_t kStatusPending = 0x103, kErrorSeverity = 0xC0000000;
+  if ((routine & ~1u) && (returned == kStatusPending || returned < kErrorSeverity)) {
+    QueueApcTo(kthread, routine & ~1u, context, io_status, 0);
+  }
 }
 
 void Scheduler::QueueApcTo(uint32_t kthread, uint32_t routine, uint32_t context, uint32_t arg1, uint32_t arg2) {
