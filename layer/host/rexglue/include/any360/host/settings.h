@@ -45,6 +45,13 @@ std::vector<std::string> SystemGroupsNamed(const std::string& setting, const std
 // anything for it; this call ends the watch's Windows hook once the final title is set.
 void ShowVersionInWindowTitle();
 
+// The title's entry executable as ReXApp::OnLoadXexImage takes it: "game:\<name>" with default.xex's name in
+// `game_data_root` in whatever case the folder holds it (a disc copied to Linux keeps DEFAULT.XEX, and the runtime
+// looks for game:\default.xex as written). `xex_image` is left as it was when the folder holds no such file. A
+// port's OnLoadXexImage calls it with game_data_root(); its OnConfigurePaths tests a folder with HoldsEntryXex.
+void UseEntryXexName(const std::filesystem::path& game_data_root, std::string& xex_image);
+bool HoldsEntryXex(const std::filesystem::path& folder);
+
 bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root,
                              const std::vector<SystemMount>& title_mounts = {});
 

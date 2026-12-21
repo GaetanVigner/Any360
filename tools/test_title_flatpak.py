@@ -191,6 +191,22 @@ class StartScript(unittest.TestCase):
         self.assertEqual((code, out), (2, []))
         self.assertIn('no game folder', err)
 
+    def test_an_upper_case_default_xex_is_found(self):
+        game = self.data / 'game'
+        game.mkdir()
+        (game / 'DEFAULT.XEX').write_bytes(b'XEX2')
+        (game / 'default.xex.txt').write_bytes(b'')
+        code, out, _ = self.run_script()
+        self.assertEqual(code, 0)
+        self.assertEqual(out[0], f'--game_data_root={game}')
+
+    def test_a_folder_named_default_xex_is_no_game(self):
+        game = self.data / 'game'
+        (game / 'Default.Xex').mkdir(parents=True)
+        code, out, err = self.run_script()
+        self.assertEqual((code, out), (2, []))
+        self.assertIn('no game folder', err)
+
     def test_the_launchers_activated_game_is_found(self):
         (self.data / 'game').mkdir()
         game = self.game(self.home / '.var' / 'app' / tf.LAUNCHER_APP / 'data' / 'Any360' / 'titles' / 'demo' / 'game')

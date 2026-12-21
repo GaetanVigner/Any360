@@ -25,6 +25,7 @@
 #include "any360/sys/stop_signals.h"
 #include "any360/sys/timer_resolution.h"
 #include "any360/sys/exit_trace.h"
+#include "any360/sys/host_names.h"
 #include "any360/sys/user_data_copy.h"
 #include "any360/sys/version.h"
 #include "any360/sys/processors.h"
@@ -436,6 +437,15 @@ static void InstallExitTraceForTitle() {
   any360::sys::InstallExitTrace(std::move(options));
   REXLOG_INFO("Any360: exit trace to {}", (folder / "any360_exit.txt").string());
 }
+
+void UseEntryXexName(const std::filesystem::path& game_data_root, std::string& xex_image) {
+  const std::string name = any360::sys::EntryXexName(game_data_root);
+  if (name.empty() || name == "default.xex") return;
+  REXLOG_INFO("Any360: the entry executable is {} in {}", name, game_data_root.string());
+  xex_image = "game:\\" + name;
+}
+
+bool HoldsEntryXex(const std::filesystem::path& folder) { return !any360::sys::EntryXexName(folder).empty(); }
 
 static void CopyLegacyUserDataOnce(const std::filesystem::path& user_data_root) {
   const auto legacy = any360::sys::LegacyUserDataFolder(user_data_root);

@@ -9,7 +9,7 @@ io.github.gaetanvigner.any360.<id> on org.freedesktop.Platform 26.08, holding th
 the C++ runtime the start script adds for older systems: the runtime's is newer) under /app/lib/any360-title and a
 start script, /app/bin/any360-title. No game file goes in.
 
-The start script passes --game_data_root=<the first of these folders that holds default.xex> unless the arguments
+The start script passes --game_data_root=<the first of these folders that holds default.xex, in any case> unless the arguments
 give one:
   $ANY360_GAME_DIR; $XDG_DATA_HOME/game (the sandbox's own: ~/.var/app/<app>/data/game); the title's activated
   game in Any360 Launcher's Flatpak (~/.var/app/io.github.gaetanvigner.any360launcher/data/Any360/titles/<id>/game),
@@ -72,12 +72,18 @@ for arg in "$@"; do
   esac
 done
 data="${{XDG_DATA_HOME:-$HOME/.local/share}}"
+has_entry() {{
+  for f in "$1"/*; do
+    case "${{f##*/}}" in [dD][eE][fF][aA][uU][lL][tT].[xX][eE][xX]) [ -f "$f" ] && return 0 ;; esac
+  done
+  return 1
+}}
 if [ -z "$game_given" ]; then
   for dir in "${{ANY360_GAME_DIR:-}}" "$data/game" \\
       "$HOME/.var/app/{launcher}/data/Any360/titles/{id}/game" \\
       "$HOME/.local/share/Any360/titles/{id}/game" \\
       /run/media/*/*/Any360Library/{id}/game /run/media/*/Any360Library/{id}/game; do
-    if [ -n "$dir" ] && [ -f "$dir/default.xex" ]; then game="$dir"; break; fi
+    if [ -n "$dir" ] && has_entry "$dir"; then game="$dir"; break; fi
   done
   if [ -z "$game" ]; then
     echo "{name}: no game folder with default.xex. Activate the game with Any360 Launcher, put the disc's files in $data/game," >&2

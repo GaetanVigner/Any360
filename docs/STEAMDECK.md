@@ -39,7 +39,7 @@ as in `titles/<id>`, for example `io.github.gaetanvigner.any360.mirrorsedge`).
 |---|---|---|
 | Settings | `~/.var/app/io.github.gaetanvigner.any360launcher/config/Any360Launcher` | - |
 | Installed titles | `~/.var/app/io.github.gaetanvigner.any360launcher/data/Any360/titles/<id>` (build, game, user data) | the port inside the Flatpak |
-| Game files | the title's `game/` folder, activated from your disc by the launcher | the first holding `default.xex` of: `--game_data_root=`, `$ANY360_GAME_DIR`, `~/.var/app/<app id>/data/game`, the launcher Flatpak's activated `titles/<id>/game`, `~/.local/share/Any360/titles/<id>/game`, `/run/media/.../Any360Library/<id>/game` |
+| Game files | the title's `game/` folder, activated from your disc by the launcher | the first holding `default.xex` (in any case: a disc's `DEFAULT.XEX` counts) of: `--game_data_root=`, `$ANY360_GAME_DIR`, `~/.var/app/<app id>/data/game`, the launcher Flatpak's activated `titles/<id>/game`, `~/.local/share/Any360/titles/<id>/game`, `/run/media/.../Any360Library/<id>/game` |
 | Saves, profile, screenshots | the title's `user_data` in its bundle | `~/.var/app/<app id>/data/user_data` |
 
 A title played from its own Flatpak and from the launcher keeps two separate sets of saves (the two sandboxes do
@@ -90,7 +90,10 @@ Titles the launcher starts run **inside the launcher's sandbox**, on its runtime
   the app's data and finds the launcher's game folder, up to the missing game files. The GPU on RADV, controllers,
   sound and Gaming Mode are what the checks below are for.
 - A title given a game folder without `default.xex` stops at "Entrypoint XEX not found" without exiting (the
-  runtime's behaviour): the start script only picks a folder that holds `default.xex`.
+  runtime's behaviour): the start script only picks a folder that holds `default.xex`, in any case. The runtime asks
+  for `game:\default.xex` as written, which a Linux file system matches only in lower case; a port's
+  `OnLoadXexImage` calls `any360::host::rexglue::UseEntryXexName(game_data_root(), xex_image)` and its
+  `OnConfigurePaths` tests a folder with `HoldsEntryXex`, so a disc copied with `DEFAULT.XEX` starts as it is.
 - A title Flatpak has no network: titles do not use it today (no system link, no Live).
 - A title Flatpak finds a game the launcher activated only in the folders listed above; a library on another drive
   needs `--game_data_root=` (or `ANY360_GAME_DIR`) and a `flatpak override` for that folder.
