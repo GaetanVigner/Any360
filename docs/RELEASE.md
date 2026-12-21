@@ -1,7 +1,8 @@
 # Releasing a title
 
 The rule every game repository follows for a GitHub release. Titles publish by hand with `gh`; the packages are
-made by Any360Catalog's `tools/package_build.py` (raw) and `tools/package_standalone.py` (standalone), and
+made by Any360Catalog's `tools/package_build.py` (raw) and `tools/package_standalone.py` (standalone), the
+Flatpak by [tools/title_flatpak.py](../tools/title_flatpak.py) from the raw Linux zip, and
 [tools/release_check.py](../tools/release_check.py) is the gate: a release is done only once it passes.
 
 ## Tag
@@ -19,8 +20,9 @@ go in the notes). A legacy date tag's release has the same form (`Crackdown v202
 
 ## Packages
 
-Exactly 4 assets, no other file, Windows and Linux, each standalone (with the micro-launcher) and raw (the port
-alone, what Any360Launcher's store downloads):
+Exactly these assets, no other file: Windows and Linux, each standalone (with the micro-launcher) and raw (the port
+alone, what Any360Launcher's store downloads), and from Any360 0.1.965 (the tag's version) the Linux Flatpak, the
+way to play the title on a Steam Deck ([STEAMDECK.md](STEAMDECK.md)):
 
 | Asset | |
 |---|---|
@@ -28,6 +30,7 @@ alone, what Any360Launcher's store downloads):
 | `<Repo>-<tag>-windows-x64.zip` | Windows, raw |
 | `<Repo>-<tag>-linux-x64-standalone.zip` | Linux, with the micro-launcher |
 | `<Repo>-<tag>-linux-x64.zip` | Linux, raw |
+| `<Repo>-<tag>-linux-x64.flatpak` | Linux Flatpak (`io.github.gaetanvigner.any360.<id>`), made from the raw Linux zip; tags on Any360 0.1.965 and later |
 
 ## The game icon
 
@@ -60,20 +63,25 @@ only), `"glyphs"` (true/false) and `"state"` (`alpha`, `beta` or `release`).
 1. Build on a pushed Any360 version that is not held: a build on a version with an in-game hold is never published.
 2. Windows: a launch through the title screen into gameplay, 0 errors.
 3. Linux: a smoke test (start, run, stop cleanly).
-4. README: `"release": {"any360": "<version> (<commit>)"}` in `titles/<id>/readme.json`, then
+4. Flatpak (tags on Any360 0.1.965 and later), on Linux or WSL with flatpak-builder and `org.freedesktop.Sdk//26.08`
+   ([STEAMDECK.md](STEAMDECK.md), "Building the Flatpaks"):
+   `python3 -I tools/title_flatpak.py <dist>/<Repo>-<tag>-linux-x64.zip --id <id> --name "<Game name>" --icon <bundle>/icons/title.png`,
+   which writes `<Repo>-<tag>-linux-x64.flatpak` beside the zip.
+5. README: `"release": {"any360": "<version> (<commit>)"}` in `titles/<id>/readme.json`, then
    `python -I tools/title_readme.py <id>` and commit the README in the game repository.
-5. `python -I tools/release_check.py <Repo> <tag> --dist <folder with the 4 zips>`.
+6. `python -I tools/release_check.py <Repo> <tag> --dist <folder with the packages>` (it also checks that the
+   `.flatpak` is a Flatpak bundle).
 
 ## Publishing
 
-`gh release create <tag> <the 4 zips> -R GaetanVigner/<Repo> --latest --title "<Game name> <tag>"` (`--latest`: the store installs
+`gh release create <tag> <the packages> -R GaetanVigner/<Repo> --latest --title "<Game name> <tag>"` (`--latest`: the store installs
 `releases/latest`, and GitHub's own pick can prefer an older date tag), then the gate on what was published:
 
     python -I tools/release_check.py <Repo> <tag> --work <scratch folder>
 
 It downloads the raw and Windows zips into `--work` and refuses the release unless: the tag has the format above;
 the release title is `<Game name> <tag>` with the catalog's game name;
-the 4 assets and nothing else are there; the Windows game exe shows the tag's Any360 version (`X.Y.N\0<commit>` from
+the 4 zips (and from Any360 0.1.965 the `.flatpak`) and nothing else are there; the Windows game exe shows the tag's Any360 version (`X.Y.N\0<commit>` from
 `version.cpp`, and the Linux binaries the same version and commit; `--any360 X.Y.N` when the binaries do not tell
 it; a readable stamp wins over a different `--any360`); the game exe (the catalog's Windows executable) has its
 icon in both Windows zips and the standalone's micro-launcher exe too; the README shows the icon; the repository

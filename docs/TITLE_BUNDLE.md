@@ -34,7 +34,7 @@ the executable may be absolute while titles are built in place.
 title's GitHub release, unpack into `titles/<id>`, and play. Nothing in the
 layout above changes for it.
 
-A title's GitHub releases follow [RELEASE.md](RELEASE.md) (tag, 4 packages, checks, `tools/release_check.py`).
+A title's GitHub releases follow [RELEASE.md](RELEASE.md) (tag, packages, checks, `tools/release_check.py`).
 
 ## Artwork
 

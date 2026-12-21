@@ -45,11 +45,11 @@ def pe(icon=True, stamp=b'0.1.847\x00abcdef12\x00'):
     return bytes(data) + b'\x1a\x1a' + stamp + b'tail'
 
 
-def binaries(icon=True, version='0.1.847', launcher=True):
+def binaries(icon=True, version='0.1.847', launcher=True, tag=NEW):
     info = {'exe': 'top/demo.exe', 'icon': icon, 'stamps': {(version, 'abcdef12')}, 'blobs': [], 'launchers': {}}
-    out = {rc.asset_name(REPO, NEW, p): dict(info) for p in rc.WINDOWS}
+    out = {rc.asset_name(REPO, tag, p): dict(info) for p in rc.WINDOWS}
     if launcher is not None:
-        out[rc.asset_name(REPO, NEW, 'windows-x64-standalone')]['launchers'] = {'top/Demo.exe': launcher}
+        out[rc.asset_name(REPO, tag, 'windows-x64-standalone')]['launchers'] = {'top/Demo.exe': launcher}
     return out
 
 
@@ -82,11 +82,66 @@ class PackagesTest(unittest.TestCase):
 
     def test_extra_stray_zip_fails(self):
         errors, _ = run(four() + [f'{REPO}-{NEW}-symbols.zip'])
-        self.assertEqual(errors, [f'unexpected asset {REPO}-{NEW}-symbols.zip (a release is exactly the 4 packages)'])
+        self.assertEqual(errors, [f'unexpected asset {REPO}-{NEW}-symbols.zip (a release is exactly its 4 packages)'])
 
     def test_other_tag_in_names_fails(self):
         errors, _ = run(four('v0.1.846.1'))
         self.assertEqual(sum('missing asset' in e for e in errors), 4)
+
+
+class FlatpakTest(unittest.TestCase):
+    BEFORE = 'v0.1.964.1'
+    FROM = 'v0.1.965.1'
+
+    def test_only_from_the_version_with_the_tool(self):
+        self.assertFalse(rc.needs_flatpak(self.BEFORE))
+        self.assertTrue(rc.needs_flatpak(self.FROM))
+        self.assertTrue(rc.needs_flatpak('v0.2.1.1'))
+        self.assertFalse(rc.needs_flatpak(LEGACY))
+        self.assertFalse(rc.needs_flatpak('v0.1.965'))
+        self.assertEqual(rc.flatpak_name(REPO, self.FROM), f'{REPO}-{self.FROM}-linux-x64.flatpak')
+
+    def test_before_the_tool_four_zips_pass_and_a_flatpak_is_unexpected(self):
+        self.assertEqual(run(four(self.BEFORE), tag=self.BEFORE, shown='0.1.964', binaries=binaries(tag=self.BEFORE))[0], [])
+        errors, _ = run(four(self.BEFORE) + [rc.flatpak_name(REPO, self.BEFORE)], tag=self.BEFORE, shown='0.1.964', binaries=binaries(tag=self.BEFORE))
+        self.assertEqual(errors, [f'unexpected asset {REPO}-{self.BEFORE}-linux-x64.flatpak (a release is exactly its 4 packages)'])
+
+    def test_from_the_tool_the_flatpak_is_required(self):
+        errors, _ = run(four(self.FROM), tag=self.FROM, shown='0.1.965', binaries=binaries(tag=self.FROM))
+        self.assertEqual(errors, [f'missing asset {REPO}-{self.FROM}-linux-x64.flatpak'])
+        names = four(self.FROM) + [rc.flatpak_name(REPO, self.FROM)]
+        self.assertEqual(run(names, tag=self.FROM, shown='0.1.965', binaries=binaries(tag=self.FROM))[0], [])
+        errors, _ = run(names + [f'{REPO}-{self.FROM}-linux-x64.AppImage'], tag=self.FROM, shown='0.1.965', binaries=binaries(tag=self.FROM))
+        self.assertEqual(errors, [f'unexpected asset {REPO}-{self.FROM}-linux-x64.AppImage (a release is exactly its 5 packages)'])
+
+    def test_legacy_never_needs_it(self):
+        errors, _ = run(four(LEGACY), tag=LEGACY, binaries=None)
+        self.assertFalse([e for e in errors if 'flatpak' in e])
+
+    def test_dist_checks_the_bundle(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as tmp:
+            tmp = Path(tmp)
+            for name in four(self.FROM):
+                zipfile.ZipFile(tmp / name, 'w').close()
+            bundle = tmp / rc.flatpak_name(REPO, self.FROM)
+            catalog = tmp / 'catalog.json'
+            catalog.write_text(json.dumps(CATALOG), encoding='utf-8')
+            readme = tmp / 'README.md'
+            readme.write_text(README, encoding='utf-8')
+
+            def dist():
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), mock.patch.object(rc, 'root_files', return_value=(['LICENSE'], self.FROM)):
+                    rc.main([REPO, self.FROM, '--dist', str(tmp), '--catalog', str(catalog), '--readme', str(readme),
+                             '--any360', '0.1.965'])
+                return out.getvalue()
+
+            bundle.write_bytes(b'PK\x03\x04 not a bundle')
+            self.assertIn(f'{bundle.name} is not a Flatpak bundle', dist())
+            bundle.write_bytes(rc.FLATPAK_MAGIC + b'\x01\x00 ref')
+            out = dist()
+            self.assertNotIn('Flatpak bundle', out)
+            self.assertNotIn('asset', out)
 
 
 class TagTest(unittest.TestCase):

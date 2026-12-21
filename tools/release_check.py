@@ -13,8 +13,10 @@ A release passes when:
 - its tag is v<Any360 version>.<iteration> (v0.1.847.1: the first release on Any360 0.1.847, .2 a re-release on the
   same version). Date tags up to v2026.12.15 are legacy: only the packages, the Latest flag, the catalog entry and
   LICENSE are refused (and a held version, when --inspect reads it); the rest is reported;
-- it has exactly 4 assets, no other file: <Repo>-<tag>-windows-x64-standalone.zip, <Repo>-<tag>-windows-x64.zip,
-  <Repo>-<tag>-linux-x64-standalone.zip and <Repo>-<tag>-linux-x64.zip;
+- it has exactly its packages, no other file: <Repo>-<tag>-windows-x64-standalone.zip, <Repo>-<tag>-windows-x64.zip,
+  <Repo>-<tag>-linux-x64-standalone.zip and <Repo>-<tag>-linux-x64.zip, and from Any360 0.1.965 (the tag's version,
+  where tools/title_flatpak.py exists) <Repo>-<tag>-linux-x64.flatpak too; with --dist, the .flatpak is a Flatpak
+  bundle (its file starts with "flatpak\0");
 - the Any360 version the build shows is the tag's: the game exe of the Windows raw zip holds version.cpp's
   "X.Y.N\\0<commit>\\0", and the Linux raw zip's binaries hold the same version and commit (or --any360);
 - the game exe (the catalog's Windows executable) has an icon group resource (RT_GROUP_ICON) in both Windows zips;
@@ -49,6 +51,9 @@ LEGACY_TAG = re.compile(r'^v(\d{4})\.(\d{2})\.(\d{2})$')
 LEGACY_LAST = (2026, 12, 15)
 STATES = ('alpha', 'beta', 'release')
 PACKAGES = ('windows-x64-standalone', 'windows-x64', 'linux-x64-standalone', 'linux-x64')
+FLATPAK = 'linux-x64'
+FLATPAK_SINCE = '0.1.965'
+FLATPAK_MAGIC = b'flatpak\0'
 RAW = {'windows': 'windows-x64', 'linux': 'linux-x64'}
 WINDOWS = ('windows-x64', 'windows-x64-standalone')
 # version.cpp's two strings as MSVC lays them out: "0.1.810\0" then the commit "08b8b750\0".
@@ -108,15 +113,39 @@ def tag_kind(tag):
     return None, f'tag {tag} is not v<Any360 version>.<iteration> (v0.1.847.1)'
 
 
+def version_key(version):
+    return tuple(int(p) for p in version.split('.'))
+
+
 def asset_name(repo, tag, package):
     return f'{repo}-{tag}-{package}.zip'
 
 
+def flatpak_name(repo, tag):
+    return f'{repo}-{tag}-{FLATPAK}.flatpak'
+
+
+def needs_flatpak(tag):
+    """True when the release carries the title's Flatpak: a new tag on Any360 FLATPAK_SINCE or later."""
+    kind, version = tag_kind(tag)
+    return kind == 'new' and version_key(version) >= version_key(FLATPAK_SINCE)
+
+
+def release_assets(repo, tag):
+    """Every file the release is made of."""
+    return [asset_name(repo, tag, p) for p in PACKAGES] + ([flatpak_name(repo, tag)] if needs_flatpak(tag) else [])
+
+
+def is_flatpak_bundle(path):
+    with open(path, 'rb') as f:
+        return f.read(len(FLATPAK_MAGIC)) == FLATPAK_MAGIC
+
+
 def check_assets(repo, tag, names):
-    want = [asset_name(repo, tag, p) for p in PACKAGES]
+    want = release_assets(repo, tag)
     have = list(names)
     errors = [f'missing asset {n}' for n in want if n not in have]
-    errors += [f'unexpected asset {n} (a release is exactly the 4 packages)' for n in sorted(set(have) - set(want))]
+    errors += [f'unexpected asset {n} (a release is exactly its {len(want)} packages)' for n in sorted(set(have) - set(want))]
     errors += [f'asset {n} listed twice' for n in want if have.count(n) > 1]
     return errors
 
@@ -297,10 +326,6 @@ def windows_exe(entry):
 
 
 # ---- the check -----------------------------------------------------------------------------------------------------
-
-def version_key(version):
-    return tuple(int(p) for p in version.split('.'))
-
 
 def holds_on(version, holds):
     """The holds whose ranges hold version."""
@@ -501,8 +526,12 @@ def main(argv=None):
     entry = catalog_entry(catalog, full_repo)
 
     latest, title = None, None
+    bundle_errors = []
     if args.dist:
         names = sorted(p.name for p in args.dist.iterdir() if p.is_file() and p.name.startswith(f'{repo}-{args.tag}-'))
+        flatpak = flatpak_name(repo, args.tag)
+        if flatpak in names and not is_flatpak_bundle(args.dist / flatpak):
+            bundle_errors.append(f'{flatpak} is not a Flatpak bundle (tools/title_flatpak.py makes it)')
     else:
         release = json.loads(gh('release', 'view', args.tag, '-R', full_repo, '--json', 'assets,name'))
         names = [a['name'] for a in release['assets']]
@@ -541,6 +570,7 @@ def main(argv=None):
                           license_files=license_files, license_ref=license_ref,
                           license_id=license_spdx(full_repo, license_ref, license_files),
                           holds=json.loads(HOLDS.read_text(encoding='utf-8'))['holds'], title=title)
+    errors = bundle_errors + errors
     print(f'{full_repo} {args.tag}: ' + ('PASS' if not errors else f'FAIL ({len(errors)})'))
     for line in notes:
         print(f'  note: {line}')
