@@ -2590,11 +2590,14 @@ int main(int argc, char** argv) {
     check_colour("colour clear over k_8_8_8_8 of pitch 240", 0, 240, 1400, 0x00000000u);
     check_colour("colour clear over k_2_10_10_10 of pitch 160", 2, 160, 1200, 0xC0100401u);
     // Channels at the edges of a unorm step (1, 127, 128, 254; 10 bits: 1, 511, 512, alpha 2) and a stencil above
-    // 127, each word to the bit; the rectangles drawn unless ANY360_CLEAR_ATTACHMENTS=1.
+    // 127, each word to the bit; the rectangles drawn (from one a clear, below the default of 8 that the clears above
+    // take through vkCmdClearAttachments) unless ANY360_CLEAR_ATTACHMENTS=1.
     const uint64_t clear_draws = renderer.stats().edram_clear_draws;
+    renderer.SetClearDrawMinRects(1);
     check_colour("colour clear of edge channels over k_8_8_8_8 of pitch 240", 0, 240, 1400, 0x01807FFEu);
     check_colour("colour clear of edge channels over k_2_10_10_10 of pitch 160", 2, 160, 1200, 0xA007FC01u);
     check("colour clear of stencil 0x81 over D24FS8 of pitch 80", 1, 80, 1900, 160, 0x7FFFFF81u, 0.5f);
+    renderer.SetClearDrawMinRects(8);
     const char* attachments = std::getenv("ANY360_CLEAR_ATTACHMENTS");
     std::printf("gfx_render_tests: colour clears over other surfaces: %llu rectangles drawn\n",
                 (unsigned long long)(renderer.stats().edram_clear_draws - clear_draws));
@@ -6738,6 +6741,107 @@ int main(int argc, char** argv) {
           values.size() > (above_one ? 4u : kSize / 2) &&
           loads >= 2 * kRounds);
     CHECK(load_draws[1] == 0 && (!device.stencil_export() || load_draws[0] >= kRounds));
+  }
+  // Depth between two single-sample surfaces over the same EDRAM, at 640x352 (Far Cry 3's half-resolution target;
+  // smaller surfaces do not show a stale AMD depth cache): A at tile 1024 drawn at 0.5, B 11 tile rows further (A's rows
+  // 176 on) drawn sloped along x, then A again at 0.45 tested LESS: its rows 176 on are B's, taken in from it before the
+  // draw. Rows 0-191 of A resolved, the same words whether the rows come across by a draw (where the device exports
+  // stencil) or by the image copy (ANY360_DEPTH_COPY_IMAGE=1).
+  {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
+    constexpr uint32_t kWide = 640, kTall = 352, kRead = 192, kSplit = 176;
+    const uint32_t quads = kVertices + 0x3400, rect = kVertices + 0x3300, dest = 0x180000;
+    const float depth_of[3] = {0.5f, 0.3f, 0.45f};
+    for (uint32_t q = 0; q < 3; ++q) {
+      const float xs[4] = {-1, 1, -1, 1}, ys[4] = {-1, -1, 1, 1};
+      for (uint32_t i = 0; i < 4; ++i) {
+        const float v[4] = {xs[i], ys[i], depth_of[q] + (q == 1 ? 0.1f * xs[i] : 0.0f), 1};
+        for (uint32_t k = 0; k < 4; ++k) SetBig(quads + 64 * q + 16 * i + 4 * k, Bits(v[k]));
+      }
+    }
+    const float rv[3][2] = {{0, 0}, {float(kWide), 0}, {float(kWide), float(kRead)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    std::vector<uint32_t> words[2];
+    uint64_t draws[2] = {};
+    uint32_t failed = 0, copies = 0;
+    for (const uint32_t run : {0u, 1u}) {
+      set_env("ANY360_DEPTH_COPY_IMAGE", run ? "1" : "");
+      vk::VulkanRenderer r2(device, g_memory, kMemory, 1);
+      CHECK(r2.Initialize());
+      set_env("ANY360_DEPTH_COPY_IMAGE", "");
+      CommandProcessor c(g_memory);
+      c.SetRenderer(&r2);
+      c.InitializeRingBuffer({}, kRing, 12);
+      Scene w{c};
+      std::memset(g_memory + dest, 0xCD, kWide * kRead * 4);
+      w.Defaults();
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(kRbColorMask, 0);
+      w.Reg(0x2000, kWide);
+      w.Put({Type0(0x210F, 6), Bits(kWide / 2.0f), Bits(kWide / 2.0f), Bits(-float(kTall) / 2.0f), Bits(kTall / 2.0f),
+             Bits(1), Bits(0)});
+      w.Put({Type0(0x200E, 2), 0, kTall << 16 | kWide});
+      w.Put({Type0(0x2080, 3), 0, 0, kTall << 16 | kWide});
+      auto quad = [&](uint32_t q, uint32_t base, uint32_t depth_control) {
+        w.Reg(0x2002, base);  // RB_DEPTH_INFO: D24S8
+        w.Reg(kRbDepthControl, depth_control);
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 64 * q) | 3, 2u | 16u << 2});
+        w.DrawAuto(kTriangleStrip, 4);
+      };
+      quad(0, 1024, 1u << 1 | 1u << 2 | 7u << 4);                   // A: 0.5 (z_enable, z_write, ALWAYS)
+      quad(1, 1024 + kSplit / 16 * kWide / 80, 1u << 1 | 1u << 2 | 7u << 4);  // B: 0.2-0.4 over A's rows 176 on
+      quad(2, 1024, 1u << 1 | 1u << 2 | 1u << 4);                   // A: 0.45 where nearer (LESS)
+      w.Reg(0x2002, 1024);
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      w.Put({Type0(0x2318, 4), 4u, dest, kWide | kRead << 16, 2u | 22u << 7});  // depth, k_24_8, 8-in-32
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Run();
+      r2.WriteBackForTools(dest);
+      r2.WaitIdle();
+      for (uint32_t y = 0; y < kRead; ++y) {
+        for (uint32_t x = 0; x < kWide; ++x) {
+          uint32_t word;
+          std::memcpy(&word, g_memory + dest + vk::TiledOffset2D(int32_t(x), int32_t(y), kWide, 2), 4);
+          words[run].push_back(std::byteswap(word) >> 8);
+        }
+      }
+      draws[run] = r2.stats().depth_copy_draws;
+      copies += r2.stats().edram_alias_copies;
+      failed += r2.stats().failed;
+    }
+    uint32_t differ = 0, top_wrong = 0, below = 0;
+    const uint32_t near = words[0][0];
+    std::set<uint32_t> lower;
+    for (uint32_t i = 0; i < kWide * kRead; ++i) {
+      differ += words[0][i] != words[1][i];
+      if (i / kWide < kSplit) {
+        top_wrong += words[0][i] != near;
+      } else {
+        below += words[0][i] < near;
+        lower.insert(words[0][i]);
+      }
+    }
+    std::printf("gfx_render_tests: depth between single-sample surfaces over one EDRAM, 640x352: %u of %u words differ "
+                "between the draw (%llu) and the image copy (%llu); %u above row 176 not 0.45, %u of %u below it "
+                "nearer (%zu values); %u alias copies, %u failed\n",
+                differ, kWide * kRead, (unsigned long long)draws[0], (unsigned long long)draws[1], top_wrong, below,
+                kWide * (kRead - kSplit), lower.size(), copies, failed);
+    CHECK(std::abs(double(near) / 0xFFFFFF - 0.45) < 1e-4);
+    CHECK(failed == 0 && differ == 0 && top_wrong == 0 && below == kWide * (kRead - kSplit) && lower.size() > 16 && copies >= 2);
+    CHECK(draws[1] == 0 && (!device.stencil_export() || draws[0] > 0));
   }
   // 2x MSAA sample positions. The console's sample 0 of a 2x pixel lies at (-0.25, +0.25) of a pixel from its centre
   // (window coordinates, y down), sample 1 at (+0.25, -0.25). A title that moves its 2x viewport by the sample's

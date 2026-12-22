@@ -57,14 +57,16 @@ std::vector<uint32_t> BuildDepthStencilCopyVertexShader() {
   return std::vector<uint32_t>(words.begin(), words.end());
 }
 
-std::vector<uint32_t> BuildDepthStencilCopyFragmentShader() {
+std::vector<uint32_t> BuildDepthStencilCopyFragmentShader(bool layers) {
   spv::SpvBuildLogger logger;
   spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
   b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
   b.addCapability(spv::CapabilityShader);
-  b.addCapability(spv::CapabilityMultiView);
+  if (layers) {
+    b.addCapability(spv::CapabilityMultiView);
+    b.addExtension("SPV_KHR_multiview");
+  }
   b.addCapability(spv::CapabilityStencilExportEXT);
-  b.addExtension("SPV_KHR_multiview");
   b.addExtension("SPV_EXT_shader_stencil_export");
 
   const spv::Id t_int = b.makeIntType(32), t_uint = b.makeUintType(32), t_float = b.makeFloatType(32);
@@ -74,19 +76,22 @@ std::vector<uint32_t> BuildDepthStencilCopyFragmentShader() {
 
   const spv::Id frag_coord = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_vec4, "gl_FragCoord");
   b.addDecoration(frag_coord, spv::DecorationBuiltIn, spv::BuiltInFragCoord);
-  const spv::Id view_index = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_int, "gl_ViewIndex");
-  b.addDecoration(view_index, spv::DecorationBuiltIn, spv::BuiltInViewIndex);
-  b.addDecoration(view_index, spv::DecorationFlat);
+  spv::Id view_index = 0;
+  if (layers) {
+    view_index = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_int, "gl_ViewIndex");
+    b.addDecoration(view_index, spv::DecorationBuiltIn, spv::BuiltInViewIndex);
+    b.addDecoration(view_index, spv::DecorationFlat);
+  }
   const spv::Id frag_depth = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_float, "gl_FragDepth");
   b.addDecoration(frag_depth, spv::DecorationBuiltIn, spv::BuiltInFragDepth);
   const spv::Id frag_stencil = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_int, "gl_FragStencilRefARB");
   b.addDecoration(frag_stencil, spv::DecorationBuiltIn, spv::BuiltInFragStencilRefEXT);
 
-  const spv::Id t_depth = b.makeImageType(t_float, spv::Dim2D, false, true, false, 1, spv::ImageFormatUnknown);
+  const spv::Id t_depth = b.makeImageType(t_float, spv::Dim2D, false, layers, false, 1, spv::ImageFormatUnknown);
   const spv::Id depth = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_depth, "depth");
   b.addDecoration(depth, spv::DecorationDescriptorSet, 0);
   b.addDecoration(depth, spv::DecorationBinding, 0);
-  const spv::Id t_stencil = b.makeImageType(t_uint, spv::Dim2D, false, true, false, 1, spv::ImageFormatUnknown);
+  const spv::Id t_stencil = b.makeImageType(t_uint, spv::Dim2D, false, layers, false, 1, spv::ImageFormatUnknown);
   const spv::Id stencil = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_stencil, "stencil");
   b.addDecoration(stencil, spv::DecorationDescriptorSet, 0);
   b.addDecoration(stencil, spv::DecorationBinding, 1);
@@ -97,7 +102,8 @@ std::vector<uint32_t> BuildDepthStencilCopyFragmentShader() {
 
   spv::Function* main = b.makeEntryPoint("main");
   spv::Instruction* entry = b.addEntryPoint(spv::ExecutionModelFragment, main, "main");
-  for (spv::Id v : {frag_coord, view_index, frag_depth, frag_stencil}) entry->addIdOperand(v);
+  for (spv::Id v : {frag_coord, frag_depth, frag_stencil}) entry->addIdOperand(v);
+  if (layers) entry->addIdOperand(view_index);
   b.addExecutionMode(main, spv::ExecutionModeOriginUpperLeft);
   b.addExecutionMode(main, spv::ExecutionModeDepthReplacing);
   b.addExecutionMode(main, spv::ExecutionModeStencilRefReplacingEXT);
@@ -107,8 +113,10 @@ std::vector<uint32_t> BuildDepthStencilCopyFragmentShader() {
   const spv::Id pixel = b.createUnaryOp(spv::OpConvertFToS, t_ivec2, xy);
   const spv::Id shift = b.createLoad(b.createAccessChain(spv::StorageClassPushConstant, offset, {b.makeIntConstant(0)}), spv::NoPrecision);
   const spv::Id source = b.createBinOp(spv::OpIAdd, t_ivec2, pixel, shift);
-  const spv::Id at = b.createCompositeConstruct(
-      t_ivec3, {b.createCompositeExtract(source, t_int, 0), b.createCompositeExtract(source, t_int, 1), b.createLoad(view_index, spv::NoPrecision)});
+  const spv::Id at = !layers ? source
+                             : b.createCompositeConstruct(t_ivec3, {b.createCompositeExtract(source, t_int, 0),
+                                                                    b.createCompositeExtract(source, t_int, 1),
+                                                                    b.createLoad(view_index, spv::NoPrecision)});
   const spv::Id zero = b.makeIntConstant(0);
   const spv::Id d = b.createOp(spv::OpImageFetch, t_vec4,
                                std::vector<spv::IdImmediate>{{true, b.createLoad(depth, spv::NoPrecision)}, {true, at},
@@ -479,21 +487,17 @@ std::vector<uint32_t> BuildClearFragmentShader(bool depth) {
   b.addMemberDecoration(t_value, 0, spv::DecorationOffset, 0);
   b.addDecoration(t_value, spv::DecorationBlock);
   const spv::Id value_block = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_value, "value");
-  const spv::Id out = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, depth ? t_float : t_vec4,
-                                       depth ? "gl_FragDepth" : "colour");
-  if (depth) {
-    b.addDecoration(out, spv::DecorationBuiltIn, spv::BuiltInFragDepth);
-  } else {
-    b.addDecoration(out, spv::DecorationLocation, 0);
-  }
   spv::Function* main = b.makeEntryPoint("main");
   spv::Instruction* entry = b.addEntryPoint(spv::ExecutionModelFragment, main, "main");
-  entry->addIdOperand(out);
   b.addExecutionMode(main, spv::ExecutionModeOriginUpperLeft);
-  if (depth) b.addExecutionMode(main, spv::ExecutionModeDepthReplacing);
-  const spv::Id value =
-      b.createLoad(b.createAccessChain(spv::StorageClassPushConstant, value_block, {b.makeIntConstant(0)}), spv::NoPrecision);
-  b.createStore(depth ? b.createCompositeExtract(value, t_float, 0) : value, out);
+  if (!depth) {
+    const spv::Id out = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_vec4, "colour");
+    b.addDecoration(out, spv::DecorationLocation, 0);
+    entry->addIdOperand(out);
+    b.createStore(
+        b.createLoad(b.createAccessChain(spv::StorageClassPushConstant, value_block, {b.makeIntConstant(0)}), spv::NoPrecision),
+        out);
+  }
   b.makeReturn(true);
   b.leaveFunction();
   std::vector<unsigned int> words;

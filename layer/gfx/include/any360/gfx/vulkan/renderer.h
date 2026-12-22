@@ -466,6 +466,8 @@ class VulkanRenderer : public gfx::Renderer {
   void RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffset3D dst0, VkOffset3D dst1);
 
   const RendererStats& stats() const { return stats_; }
+  // Clears of other surfaces over at least `rects` rectangles are drawn, fewer go to vkCmdClearAttachments (8 by default).
+  void SetClearDrawMinRects(size_t rects) { clear_draw_min_rects_ = rects; }
   // Each occlusion query's time from its end (EVENT_WRITE_ZPD) to its counts written into guest memory, in
   // microseconds, since the last call (any thread; at most kQueryLatencies kept a period, `dropped` the rest).
   static constexpr size_t kQueryLatencies = 1 << 16;
@@ -1162,8 +1164,8 @@ class VulkanRenderer : public gfx::Renderer {
   std::map<VkFormat, VkPipeline> clear_pipelines_;
   VkPipeline ClearPipeline(VkFormat format);
   // `rects` of `d`, in the rendering open on `cb`, set to `value` (its colour, or depth in value[0] and `stencil`) by a
-  // draw each; the viewport's depth range is [0, max_depth]. False when there is no pipeline for its format.
-  bool ClearRects(VkCommandBuffer cb, const Surface& d, const float value[4], uint32_t stencil, float max_depth,
+  // draw each: the depth is the viewport's, its range [value[0], value[0]]. False when there is no pipeline for its format.
+  bool ClearRects(VkCommandBuffer cb, const Surface& d, const float value[4], uint32_t stencil,
                   const std::vector<VkClearRect>& rects);
   VkDescriptorSetLayout depth_copy_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_copy_pipeline_layout_ = VK_NULL_HANDLE;
@@ -1183,6 +1185,13 @@ class VulkanRenderer : public gfx::Renderer {
   // back): depth and stencil where the device exports stencil, unsigned normalized colour; false otherwise.
   bool ViewsCopyDraw(VkCommandBuffer cb, Surface& s, int32_t left, int32_t top, int32_t right, int32_t bottom, bool into_views);
   std::map<uint32_t, VkPipeline> views_copy_pipelines_;  // by format << 3 | back << 2 | view mask
+  // Depth and stencil rows [source_top, source_top + height) of single-sample `from` into rows from `top` of `s`, a draw
+  // (stencil export); false where the device or the images take no draw.
+  bool RowsCopyDraw(VkCommandBuffer cb, Surface& s, Surface& from, int32_t top, int32_t source_top, uint32_t width,
+                    uint32_t height);
+  std::map<VkFormat, VkPipeline> rows_copy_pipelines_;
+  bool rows_copy_draw_ = true;
+  size_t clear_draw_min_rects_ = 8;
   VkPipelineLayout depth_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline depth_pipeline_ = VK_NULL_HANDLE;
   // The depth resolve also storing into a texture's image (TextureCache::FusedDepthTarget): binding 2, 48 bytes of
