@@ -25,7 +25,7 @@
         {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
       ],
-      "proofs": {"D3D runtime": {"100x": 1, "limit": 59, "open": 60, "unmeasured": 24}, "CRT": {"limit": 12, "open": 13, "unmeasured": 1}, "XAPI": {"limit": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 6}, "libpng / zlib": {"unmeasured": 2}},
+      "proofs": {"D3D runtime": {"100x": 1, "limit": 59, "open": 60, "unmeasured": 24}, "CRT": {"limit": 11, "open": 14, "unmeasured": 1}, "XAPI": {"limit": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 6}, "libpng / zlib": {"unmeasured": 2}},
       "counted": "2026-12-22",
       "repo": "5db2453 2026-12-15",
       "middleware": {"Lua": 600, "Havok": 2699, "Bink": 127, "other middleware": 2128}
@@ -198,15 +198,15 @@
         "system calls": [254, 254],
         "D3D runtime": [408, 3],
         "D3DX / XGraphics": [4253, 0],
-        "CRT": [568, 19],
+        "CRT": [568, 18],
         "XAPI": [280, 2],
         "audio (XAudio, XMA)": [478, 0],
         "Xbox Live and voice (XOnline, XHV)": [387, 0],
         "libpng / zlib": [383, 0]
       },
-      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 5, "open": 11, "unmeasured": 3}, "XAPI": {"open": 1, "unmeasured": 1}},
+      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 5, "open": 10, "unmeasured": 3}, "XAPI": {"open": 1, "unmeasured": 1}},
       "counted": "2026-12-22",
-      "repo": "209ad6d 2026-12-22",
+      "repo": "8d63eca 2026-12-22",
       "note": "Library ranges from titles/fable2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
       "middleware": {"Lua": 808, "Havok": 4885, "Bink": 104, "other middleware": 1807}
     },

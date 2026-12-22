@@ -185,7 +185,7 @@
      "total": 595,
      "ported": 26,
      "100x": 0,
-     "limit": 12
+     "limit": 11
     },
     "XAPI": {
      "total": 194,
@@ -535,7 +535,7 @@
     },
     "CRT": {
      "total": 568,
-     "ported": 19,
+     "ported": 18,
      "100x": 0,
      "limit": 5
     },
@@ -775,9 +775,9 @@
   },
   "all": {
    "total": 80555,
-   "ported": 463,
+   "ported": 462,
    "100x": 2,
-   "limit": 139
+   "limit": 138
   }
  },
  "titles": {

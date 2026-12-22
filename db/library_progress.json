@@ -243,8 +243,8 @@
    ]
   },
   "fable2": {
-   "date": "2026-12-22", "repo": "209ad6d 2026-12-22",
-   "counts": {"D3D runtime": {"total": 408, "bound": 3}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568, "bound": 19}, "XAPI": {"total": 280, "bound": 2}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 383}},
+   "date": "2026-12-22", "repo": "8d63eca 2026-12-22",
+   "counts": {"D3D runtime": {"total": 408, "bound": 3}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568, "bound": 18}, "XAPI": {"total": 280, "bound": 2}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 383}},
    "middleware": {"Lua": 808, "Havok": 4885, "Bink": 104, "other middleware": 1807},
    "bound": [
     {"address": "0x82B90FC0", "category": "D3D runtime", "name": "D3DDevice_SetRenderState_ViewportEnable", "handler": "D3dState"},
@@ -266,7 +266,6 @@
     {"address": "0x82CA9A18", "category": "CRT", "name": "wcscmp", "handler": "CrtWcscmp"},
     {"address": "0x82CAA2E0", "category": "CRT", "name": "memmove", "handler": "CrtMemmove"},
     {"address": "0x82CAAAC8", "category": "CRT", "name": "wcsncpy", "handler": "CrtWcsncpy"},
-    {"address": "0x82CAAB60", "category": "CRT", "name": "wcscpy", "handler": "CrtWcscpy"},
     {"address": "0x82CC1C20", "category": "XAPI", "name": "SetLastError", "handler": "XapiSetLastError"},
     {"address": "0x82CC1C70", "category": "XAPI", "name": "GetLastError", "handler": "XapiGetLastError"},
     {"address": "0x83002270", "category": "CRT", "name": "strlen (words)", "handler": "CrtStrlenWordsNative"},
