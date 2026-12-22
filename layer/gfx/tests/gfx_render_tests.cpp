@@ -2474,7 +2474,8 @@ int main(int argc, char** argv) {
     };
     // depth_pitch: 80 or 240; clear_width: 160 or 80 columns of the 160-pitch colour, 40 rows.
     auto check = [&](const char* name, uint32_t depth_format, uint32_t depth_pitch, uint32_t colour_base,
-                     uint32_t clear_width, uint32_t word, float before_depth) {
+                     uint32_t clear_width, uint32_t word, float before_depth, uint32_t expect = 0) {
+      if (!expect) expect = word;
       const float rv[3][2] = {{0, 0}, {float(clear_width), 0}, {float(clear_width), 40}};
       for (uint32_t i = 0; i < 3; ++i) {
         SetBig(rect + 8 * i, Bits(rv[i][0]));
@@ -2502,22 +2503,39 @@ int main(int argc, char** argv) {
         const int64_t t = tile - int64_t(colour_base);
         return t >= 0 && t < 4 && (t % 2) < int64_t(clear_width / 80);
       };
-      uint32_t right = 0, cleared = 0, kept = 0;
+      uint32_t right = 0, cleared = 0, kept = 0, first_wrong = UINT32_MAX;
       for (uint32_t y = 0; y < rows; ++y) {
         for (uint32_t x = 0; x < depth_pitch; ++x) {
           const uint32_t i = y * depth_pitch + x;
           const bool c = covered(int64_t(depth_base) + int64_t(y / 16) * depth_tiles + x / 80);
-          const bool ok = c ? after[i] == word : after[i] == before[i] && before[i] != word;
+          const bool ok = c ? after[i] == expect : after[i] == before[i] && before[i] != expect;
           right += ok, cleared += c && ok, kept += !c && ok;
+          if (!ok && first_wrong == UINT32_MAX) first_wrong = i;
         }
       }
-      std::printf("gfx_render_tests: %s: %u of %u words right (%u carried, %u kept; held %08X), %u surfaces cleared\n", name,
+      std::printf("gfx_render_tests: %s: %u of %u words right (%u carried, %u kept; held %08X), %u surfaces cleared", name,
                   right, rows * depth_pitch, cleared, kept, before[0],
                   renderer.stats().edram_colour_clears_into_depth - carried);
+      if (first_wrong != UINT32_MAX) {
+        std::printf("; first wrong at row %u column %u: %08X", first_wrong / depth_pitch, first_wrong % depth_pitch,
+                    after[first_wrong]);
+      }
+      std::printf("\n");
       CHECK(right == rows * depth_pitch && cleared > 0);
       CHECK(renderer.stats().edram_colour_clears_into_depth > carried);
     };
     // D24FS8 first, highest in EDRAM: each surface spans to its end, so one made later lower down is not over it yet.
+    // A word above float24 1.0 (0xFFFFFF: 1.99999988, white or opaque black over depth): a depth clear value outside
+    // [0, 1] (VUID-VkClearDepthStencilValue-depth-00022 without VK_EXT_depth_range_unrestricted): kept to the bit with
+    // the extension (the Radeon's D32S8 and the NVIDIA's D24S8 alike), 1.0 (0xF00000) without it.
+    {
+      const bool unrestricted = device.depth_unrestricted();
+      const bool kept = unrestricted;
+      std::printf("gfx_render_tests: depth clear values outside [0, 1] %s\n",
+                  unrestricted ? "kept (VK_EXT_depth_range_unrestricted)" : "clamped (no VK_EXT_depth_range_unrestricted)");
+      check("colour clear above 1.0 over D24FS8 of pitch 80", 1, 80, 2000, 160, 0xFFFFFF33u, 0.5f,
+            kept ? 0xFFFFFF33u : 0xF0000033u);
+    }
     check("colour clear over D24FS8 of pitch 80", 1, 80, 1900, 160, 0xD0000011u, 0.5f);  // float24 0.25, stencil 11
     check("colour clear over D24S8 of pitch 240", 0, 240, 1800, 160, 0xFFFFFF22u, 0.0f);  // unorm 1.0, stencil 22
     check("narrow colour clear over D24S8 of pitch 80", 0, 80, 1600, 80, 0xFFFFFF11u, 0.0f);
@@ -3486,6 +3504,33 @@ int main(int argc, char** argv) {
     }
     std::printf("gfx_render_tests: resolve: sampled back, %u of %u pixels wrong\n", wrong, kSize * kSize);
     CHECK(wrong == 0);
+    // A resolve clearing a D24FS8 depth surface to the float24 word 0xFFFFFF (1.99999988: above 1.0, a depth clear
+    // value Vulkan takes only with VK_EXT_depth_range_unrestricted, else clamped to 1.0): a quad at depth 0.5 tested
+    // LESS then draws everywhere. Before the fix the validation layer reported VUID-VkClearDepthStencilValue-depth-00022.
+    {
+      const uint32_t red = Rgba(255, 0, 0, 255);
+      Pixels far = scenario("resolve clearing float24 depth above 1.0", nullptr, [&] {
+        s.Reg(0x2002, 1u << 16 | 1024);  // RB_DEPTH_INFO: D24FS8 at EDRAM tile 1024
+        s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+        s.Put({Type0(0x2318, 4), 0u | 1u << 8 | 1u << 9, 0x1B8000u, 64u | 64u << 16, 2u | 6u << 7});
+        s.Reg(0x231E, 0xFF00FF00);
+        s.Reg(0x231D, 0xFFFFFF00);  // RB_DEPTH_CLEAR: float24 0xFFFFFF, stencil 0
+        s.Reg(0x2208, 6);
+        s.DrawAuto(8, 3);
+        s.Reg(0x2208, 4);
+        s.Shader(0, t::BuildFetchPositionShader());
+        s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+        s.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 1u << 4);
+        s.Vertices(0);
+        s.Color(255, 0, 0, 255);
+        s.DrawAuto(kTriangleStrip, 4);
+        s.Reg(kRbDepthControl, 0);
+        s.Reg(0x2002, 0);
+      });
+      std::printf("gfx_render_tests: resolve clearing float24 depth above 1.0: %u of %u pixels drawn at depth 0.5\n",
+                  far.Count(red), kSize * kSize);
+      CHECK(far.Count(red) == kSize * kSize);
+    }
     // Textures of a resolve's exact size sample its image in place (no copy). A chain at one address (a luminance or
     // bloom chain): each step resolves the target, cleared to its own colour, to one address and samples it back in the
     // same batch; the image goes from sampled to resolved into and back each step. Between two steps the destination
@@ -3905,13 +3950,14 @@ int main(int argc, char** argv) {
   // the colour-clear-over-depth checks' three colour targets, three depth surfaces and three colour surfaces read over
   // them (37); the 384-wide k_8_8_8_8 target of the resolve on the CPU over a GPU resolve (38); 42 with the checks
   // added since; the depth surface past the end of EDRAM (43); k_2_10_10_10, k_2_10_10_10_FLOAT and k_8_8_8_8 over the
-  // same EDRAM (46).
+  // same EDRAM (46); the colour clear above 1.0 over a D24FS8 surface: its colour target, depth surface and colour
+  // surface read over it (49).
   // Texture uploads: 14 (the minified patched texture adds its guest image and its patched one), and the linear
   // texture over the resolve still in flight (15), the texture around a resolve kept on the GPU (16), and the texture
   // over the logged memory exports (17), the two textures over a GPU source they cannot use (19).
   // Resolves: 90, and the superseded write-back check's three (93); 149 with the checks added since; the three colour
-  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326).
-  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 46 && stats.texture_uploads == 19 && stats.resolves == 400);
+  // clears over depth of another pitch (152); the 72 to k_8 and k_2_10_10_10 (224); the four k_2_10_10_10 to k_8_8_8_8 (228); the two of a resolve on the CPU over a GPU resolve (230); the 96 to k_1_5_5_5 and k_16_16_16_16 (326); the resolve clearing float24 depth above 1.0 and the colour clear above 1.0 over D24FS8 (402).
+  CHECK(stats.failed == 0 && stats.skipped == 0 && stats.render_targets == 49 && stats.texture_uploads == 19 && stats.resolves == 402);
   // (The resolved texture is read from the resolve on the GPU, not uploaded; the one read while the cache is walked
   // is, and the patched texture's five (patched, removed, patched over new content, another patch over it, removed over it): 12 uploads. 90 resolves: the five of the scenarios before (one with an exponent bias on the GPU), the six
   // k_16_16_16_16 ones on the GPU, the 70 with one, the two screen bands, the chain's six and the 40-row one.)
@@ -6522,6 +6568,10 @@ int main(int argc, char** argv) {
   // then drawn as views again with the depth test (its rows loaded into the layers first), several rounds: every
   // resolved depth word the same from round to round and between two renderers, the second loading the rows by the
   // copies through the buffer (ANY360_VIEWS_LOAD_COPY=1) where the first draws them, at resolution scales 1 and 2.
+  // Then the same over D24FS8 with a 1x resolve clearing the rows to float24 0xFFFFFF (above 1.0) each round and the
+  // 0.7 pass over the top half only: the rows below the band reach the layers by the load alone, and read back
+  // 0xFFFFFF where the device keeps depth outside [0, 1] in a float image, 1.0 (0xF00000) where it clamps.
+  for (const bool above_one : {false, true})
   for (const uint32_t scale : {1u, 2u}) {
     auto set_env = [](const char* name, const char* value) {
 #ifdef _WIN32
@@ -6532,7 +6582,7 @@ int main(int argc, char** argv) {
 #endif
     };
     const uint32_t quads = kVertices + 0x3200, rect = kVertices + 0x3100;
-    const float depth_of[3] = {0.5f, 0.65f, 0.7f}, bottom_of[3] = {-1, 0, -1};  // full, top half, full
+    const float depth_of[3] = {0.5f, 0.65f, 0.7f}, bottom_of[3] = {-1, 0, above_one ? 0.0f : -1.0f};
     for (uint32_t q = 0; q < 3; ++q) {
       const float xs[4] = {-1, 1, -1, 1}, ys[4] = {bottom_of[q], bottom_of[q], 1, 1};
       for (uint32_t i = 0; i < 4; ++i) {
@@ -6550,6 +6600,7 @@ int main(int argc, char** argv) {
     std::vector<uint32_t> words[2], colour_words[2];  // [renderer]
     uint32_t loads = 0, failed = 0;
     uint64_t load_draws[2] = {}, colour_draws[2] = {};
+    VkFormat r_depth_format = VK_FORMAT_UNDEFINED;
     for (const uint32_t run : {0u, 1u}) {
       set_env("ANY360_VIEWS_LOAD_COPY", run ? "1" : "");
       vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
@@ -6565,7 +6616,7 @@ int main(int argc, char** argv) {
       w.Shader(0, t::BuildFetchPositionShader());
       w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
       w.Reg(kRbColorMask, 0xF);
-      w.Reg(0x2002, 1024);
+      w.Reg(0x2002, (above_one ? 1u << 16 : 0u) | 1024);  // RB_DEPTH_INFO: D24FS8 or D24S8 at EDRAM tile 1024
       w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(kSize) / 2.0f), Bits(kSize / 2.0f),
              Bits(1), Bits(0)});
       for (uint32_t round = 0; round < kRounds; ++round) {
@@ -6578,8 +6629,19 @@ int main(int argc, char** argv) {
           w.DrawAuto(kTriangleStrip, 4);
         };
         quad(0, 1, 1u << 1 | 1u << 2 | 7u << 4);  // 2x: 0.5 everywhere (z_enable, z_write, ALWAYS)
+        if (above_one) {
+          // 1x: a resolve clearing depth to float24 0xFFFFFF, stencil 0 (its colour to where this round's first depth
+          // resolve goes next).
+          w.Reg(0x2000, kSize);
+          w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+          w.Put({Type0(0x2318, 4), 1u << 9, dest + 2 * round * kSize * kSize * 4, kSize | kSize << 16, 2u | 6u << 7});
+          w.Reg(0x231D, 0xFFFFFF00);
+          w.Reg(0x2208, 6);
+          w.DrawAuto(8, 3);
+          w.Reg(0x2208, 4);
+        }
         quad(1, 0, 1u << 1 | 1u << 2 | 7u << 4);  // 1x over the same EDRAM: 0.9 over its top half
-        quad(2, 1, 1u << 1 | 1u << 2 | 1u << 4);  // 2x: 0.7 where it is nearer (LESS)
+        quad(2, 1, 1u << 1 | 1u << 2 | 1u << 4);  // 2x: 0.7 where it is nearer (LESS), its top half over D24FS8
         w.Reg(0x2000, kSize | 1u << 16);
         w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
         for (uint32_t sample = 0; sample < 2; ++sample) {
@@ -6614,6 +6676,7 @@ int main(int argc, char** argv) {
       load_draws[run] = r2.stats().depth_copy_draws;
       colour_draws[run] = r2.stats().colour_copy_draws;
       failed += r2.stats().failed;
+      r_depth_format = r2.depth_format();
     }
     const size_t round_words = 2 * kSize * kSize;
     uint32_t differ = 0, rounds_differ = 0, untouched = 0;
@@ -6636,19 +6699,22 @@ int main(int argc, char** argv) {
                 scale, colour_differ, colour_words[0].size(), (unsigned long long)colour_draws[0],
                 (unsigned long long)colour_draws[1], colours.size(), colour_untouched);
     CHECK(colour_differ == 0 && colour_untouched == 0 && colours.size() >= 3 && colour_draws[0] >= kRounds && colour_draws[1] == 0);
-    // The rows below the 1x pass's band, which only the 2x passes reach: 0.5 (the 0.7 pass fails LESS there), in
-    // both renderers.
+    // The rows below the 1x pass's band: 0.5 (only the 2x passes reach them; the 0.7 pass fails LESS there), or the
+    // clear's word over D24FS8, in both renderers.
+    const uint32_t lower =
+        !above_one ? 0x800000u : device.depth_unrestricted() && r_depth_format != VK_FORMAT_D24_UNORM_S8_UINT ? 0xFFFFFFu : 0xF00000u;
     uint32_t lower_wrong = 0;
     for (uint32_t run = 0; run < 2; ++run) {
       for (size_t i = 0; i < words[run].size(); ++i) {
-        if ((i / kSize) % kSize >= kSize * 5 / 8) lower_wrong += (std::byteswap(words[run][i]) >> 8) != 0x800000u;
+        if ((i / kSize) % kSize >= kSize * 5 / 8) lower_wrong += (std::byteswap(words[run][i]) >> 8) != lower;
       }
     }
-    std::printf("gfx_render_tests: 2x depth layers loaded again over a band at scale %u: %u of %zu words differ "
-                "between the draw (%llu) and the copies (%llu), %u from round to round, %u below the band not 0.5 "
+    std::printf("gfx_render_tests: 2x depth layers loaded again over a band%s at scale %u: %u of %zu words differ "
+                "between the draw (%llu) and the copies (%llu), %u from round to round, %u below the band not %06X "
                 "(%u loads, %zu depth values, %u untouched, %u failed)\n",
-                scale, differ, words[0].size(), (unsigned long long)load_draws[0], (unsigned long long)load_draws[1],
-                rounds_differ, lower_wrong, loads, values.size(), untouched, failed);
+                above_one ? " (D24FS8, cleared above 1.0)" : "", scale, differ, words[0].size(),
+                (unsigned long long)load_draws[0], (unsigned long long)load_draws[1],
+                rounds_differ, lower_wrong, lower, loads, values.size(), untouched, failed);
     CHECK(failed == 0 && differ == 0 && rounds_differ == 0 && lower_wrong == 0 && untouched == 0 && values.size() > kSize / 2 &&
           loads >= 2 * kRounds);
     CHECK(load_draws[1] == 0 && (!device.stencil_export() || load_draws[0] >= kRounds));

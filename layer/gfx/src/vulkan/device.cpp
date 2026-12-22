@@ -327,6 +327,12 @@ bool Device::Create(const DeviceOptions& options) {
           std::strcmp(e.extensionName, VK_AMD_SHADER_INFO_EXTENSION_NAME) == 0) {
         device_extensions.push_back(VK_AMD_SHADER_INFO_EXTENSION_NAME);
       }
+      // ANY360_NO_DEPTH_UNRESTRICTED=1 leaves it off (the clamp path, as on a device without it).
+      if (std::strcmp(e.extensionName, VK_EXT_DEPTH_RANGE_UNRESTRICTED_EXTENSION_NAME) == 0 &&
+          !(std::getenv("ANY360_NO_DEPTH_UNRESTRICTED") && *std::getenv("ANY360_NO_DEPTH_UNRESTRICTED") == '1')) {
+        device_extensions.push_back(VK_EXT_DEPTH_RANGE_UNRESTRICTED_EXTENSION_NAME);
+        depth_unrestricted_ = true;
+      }
       if (std::strcmp(e.extensionName, VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME) == 0) {
         device_extensions.push_back(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
         stencil_export_ = true;

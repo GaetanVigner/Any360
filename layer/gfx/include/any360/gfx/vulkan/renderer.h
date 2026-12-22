@@ -608,6 +608,11 @@ class VulkanRenderer : public gfx::Renderer {
   void Transition(VkCommandBuffer cb, Image& image, VkImageLayout& layout, VkImageLayout to, VkImageAspectFlags aspect);
 
   Device& device_;
+  // A depth clear value as Vulkan takes it: as is with VK_EXT_depth_range_unrestricted (a float24 word above 1.0 kept
+  // to the bit), else clamped to [0, 1] (fragments never pass 1.0, so depth tests see no difference).
+  float ClearDepth(float depth) const {
+    return device_.depth_unrestricted() ? depth : depth < 0.0f ? 0.0f : depth > 1.0f ? 1.0f : depth;
+  }
   uint8_t* physical_;  // written by resolves
   uint32_t mirror_bytes_;
   uint32_t scale_ = 1;  // resolution scale

@@ -1110,7 +1110,8 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
       // The word as this surface's depth and stencil (as RB_DEPTH_CLEAR is read: D24FS8 holds float24).
       VkClearAttachment clear{};
       clear.aspectMask = aspects;
-      clear.clearValue.depthStencil = {key.format ? Float20e4ToFloat(word >> 8) : float(word >> 8) / float(0xFFFFFF), word & 0xFF};
+      clear.clearValue.depthStencil = {ClearDepth(key.format ? Float20e4ToFloat(word >> 8) : float(word >> 8) / float(0xFFFFFF)),
+                                       word & 0xFF};
       device_.fn().vkCmdBeginRendering(cb, &rendering);
       device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
       device_.fn().vkCmdEndRendering(cb);
@@ -2767,7 +2768,7 @@ bool VulkanRenderer::ClearDepthStencil(const SurfaceKey& key, float depth, uint3
   return device_.Submit([&](VkCommandBuffer cb) {
     const VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
     Transition(cb, s->image, s->layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspects);
-    const VkClearDepthStencilValue value{depth, stencil};
+    const VkClearDepthStencilValue value{ClearDepth(depth), stencil};
     VkImageSubresourceRange range{aspects, 0, 1, 0, 1};
     f.vkCmdClearDepthStencilImage(cb, s->image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1, &range);
     if (s->ms.image) {
@@ -7243,7 +7244,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       // D24FS8 holds depth as float24 (20e4: 4 exponent bits, bias 15, 20 mantissa bits); the host depth buffer
       // holds the same value in its own format.
       const float depth = ((depth_info >> 16) & 1) ? Float20e4ToFloat(clear >> 8) : float(clear >> 8) / float(0xFFFFFF);
-      depth_value.depthStencil = {depth, clear & 0xFF};
+      depth_value.depthStencil = {ClearDepth(depth), clear & 0xFF};
     }
     {
       // In the batch, after whatever it copies from the surface. A render pass over the rectangle that clears on

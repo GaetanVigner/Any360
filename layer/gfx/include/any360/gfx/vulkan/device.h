@@ -69,6 +69,9 @@ class Device {
   bool occlusion_query_precise() const { return occlusion_query_precise_; }  // exact sample counts
   bool storage_image_extended_formats() const { return storage_image_extended_formats_; }  // rgba16 storage images
   bool storage_write_without_format() const { return storage_write_without_format_; }  // stores into any storage format
+  // VK_EXT_depth_range_unrestricted: depth clear values outside [0, 1] (a float24 clear word above 1.0, kept to the
+  // bit in a float depth image); without it the renderer clamps them (VUID-VkClearDepthStencilValue-depth-00022).
+  bool depth_unrestricted() const { return depth_unrestricted_; }
   bool stencil_export() const { return stencil_export_; }  // VK_EXT_shader_stencil_export: fragment shaders write stencil
   bool fill_mode_non_solid() const { return fill_mode_non_solid_; }  // line and point polygon modes (wireframe)
   bool depth_clamp() const { return depth_clamp_; }  // depth clamped instead of clipped (depthClampEnable)
@@ -165,6 +168,7 @@ class Device {
   bool occlusion_query_precise_ = false;
   bool storage_write_without_format_ = false;
   bool stencil_export_ = false;
+  bool depth_unrestricted_ = false;
   bool storage_image_extended_formats_ = false;
   bool fill_mode_non_solid_ = false;
   bool depth_clamp_ = false;
