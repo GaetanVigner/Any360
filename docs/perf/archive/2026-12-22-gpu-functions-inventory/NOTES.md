@@ -89,8 +89,12 @@ Two cautions:
   1.5e8 ms), and on NVIDIA whole batches' kinds went missing (lane A's kinds summed to 8 of 72 ms). `g4/A` and
   `g4/B` are therefore not used. The lane B rerun without them (`B/g4/`, `run_g4b.ps1`) sums to the batches' time
   within 1%.
-- Every extra mark is an ALL_COMMANDS timestamp that serializes the GPU. The pass totals rose 1.6x (SS race 1052 ->
-  1694 ms a pass), so the split is given as proportions of the old 22.3 / 22.4 ms of "other".
+- The pass totals of the diag run were 1.6x the inventory's (SS race 1052 -> 1694 ms a pass). This was first put
+  down to the extra marks serializing the GPU. That is not the cause: gpu-opt-drawpath alternated 0.1.983 and
+  0.1.1020 without the diag marks, 3x3 in one lane B lock, and both gave 1678 ms a pass (kicks 1.8-2.06 s for both).
+  The Radeon iGPU's own state changes between locks (clocks, or memory bandwidth taken by lane A's load). The 1052
+  run and the diag run were measured in two such states. So lane B totals compare only within one lock.
+  The split is still given as proportions of the old 22.3 / 22.4 ms of "other".
 
 Per pass, lane B, scale 2, passes 1-2: SS race (5 frames a pass): batch start 71, pass end 71,
 MemExportWithoutRasterization 45-66 ms. FC3 (8 frames a pass): batch start 134, pass end 170, CopyFormatWords 95 ms.
