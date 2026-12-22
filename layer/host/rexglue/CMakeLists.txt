@@ -257,6 +257,13 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_xdk_bind_bench PRIVATE -Wall -Wextra -march=x86-64-v3 -ffp-contract=off)
     add_test(NAME host_xdk_bind_bench_check COMMAND host_xdk_bind_bench 20000)
+    # The library natives once measured below the title's code, through the bound function against their own code,
+    # alternating passes; the test runs it short (every case's results checked first).
+    add_executable(host_xdk_leaf_bind_bench tests/host_xdk_leaf_bind_bench.cpp)
+    target_link_libraries(host_xdk_leaf_bind_bench PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_xdk_leaf_bind_bench PRIVATE -Wall -Wextra -march=x86-64-v3 -ffp-contract=off)
+    add_test(NAME host_xdk_leaf_bind_bench_check COMMAND host_xdk_leaf_bind_bench 5)
     # Crackdown's bindings written by any360_bind_xdk_crt and compiled against the handlers, when its generated
     # code is on this machine (titles/crackdown/pipeline.json).
     file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/crackdown/pipeline.json" _crt_pipeline)

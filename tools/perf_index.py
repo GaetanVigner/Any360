@@ -33,6 +33,9 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   host memory a switch; the title's own code has no time (recompiled, it does not switch).
 - host_xapi_fiber_create_run*.txt: XAPI's CreateFiber and ConvertThreadToFiber against each title's recompiled
   function through the ABI (host_xapi_fiber_create_tests --bench).
+- host_xdk_leaf_bind_bench*.txt: a library native through the bound function a title calls against the title's
+  recompiled code, alternating passes (the median pass of each side), superseding the function's in-game or
+  self-test row ("D3D native against the title") of an older folder;
 - xdk_xaudio_i3dl2_bench_run*.txt: XAudio's I3DL2 reverb against the title's recompiled code, in the C runtime
   benches' form (a call, its floors: dependency chain and operations at throughput).
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
@@ -202,6 +205,19 @@ def crt_limit_rows(path):
                     'bound_ns': float(bound), 'bound_measured_ns': float(nat), 'bound_basis': 'dependency chain'})
 
 
+LEAF_ROW = re.compile(rf'^  row \| (.+?) \| (.+?) \| {NUMBER} \| {NUMBER} \| {NUMBER} \| {NUMBER}\s*$')
+SELF_TEST_MEASURE = 'D3D native against the title'
+
+
+def leaf_bind_rows(path):
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        m = LEAF_ROW.match(line)
+        if m:
+            name, measure, own, bound, b, allocs = m.groups()
+            yield (name, measure), {'ns': float(bound), 'bytes': float(b), 'allocs': float(allocs), 'versus': 'title',
+                                    'versus_ns': float(own)}
+
+
 BUILD_HEAD = re.compile(r"^(XAudio .+?) \((\w+)\), ns a call:")
 BUILD_ROW = re.compile(rf'^\s+\d+ \|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|')
 BUILD_ALLOCATED = re.compile(rf'^XAudio .+?: allocated per call {NUMBER} B in {NUMBER} allocations')
@@ -356,7 +372,7 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),
            ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows),
            ('host_guest_fibers*.txt', fiber_rows), ('host_xapi_fiber_create_run*.txt', abi_rows),
-           ('xdk_xaudio_i3dl2_bench_run*.txt', crt_limit_rows), ('bench_lane*_*-*.txt', build_rows)]
+           ('xdk_xaudio_i3dl2_bench_run*.txt', crt_limit_rows), ('host_xdk_leaf_bind_bench*.txt', leaf_bind_rows), ('bench_lane*_*-*.txt', build_rows)]
 
 
 def limit_rows(path):
@@ -461,6 +477,10 @@ def collect():
         for key, row in found.items():
             latest[key] = dict(row, archive=folder.name)
             first.setdefault(key, folder.name)
+        bound_here = {name for (name, measure) in found if measure.endswith(', through the binding')}
+        for key in [k for k in latest if k[0] in bound_here and k[1] == SELF_TEST_MEASURE]:
+            if latest[key]['archive'] != folder.name:
+                del latest[key]
     return latest, first
 
 
