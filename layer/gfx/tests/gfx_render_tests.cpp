@@ -4051,6 +4051,41 @@ int main(int argc, char** argv) {
                   wrong, refused, not_written);
       CHECK(wrong == 0 && refused == 0 && not_written == 4);
     }
+    // A resolve whose rectangle has nothing inside the scissor (Forza Motorsport 2's second HDR tile, rows 512-720
+    // under a scissor ending at row 512): nothing copied and nothing cleared, as the reference does, and not refused.
+    {
+      const vk::SurfaceKey fixed{1536, kSize, 5, 0};
+      const uint16_t words[4] = {0x0100, 0xFF00, 0x2000, 0x0001};
+      const uint32_t dest = 0xA0000, bytes = kSize * kSize * 8;
+      std::memset(g_memory + dest, 0xCD, bytes);
+      const uint32_t failed_before = renderer.stats().failed, empty_before = renderer.stats().resolves_empty;
+      uint32_t wrong = 0;
+      for (const bool clear : {false, true}) {
+        std::vector<uint8_t> before;
+        CHECK(renderer.ReadBack(fixed, kSize, kSize, before));
+        scenario("resolve with nothing inside the scissor", nullptr, [&] {
+          s.Reg(0x2001, 1536u | 5u << 16);  // RB_COLOR_INFO: base 1536, k_16_16_16_16
+          s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (kVertices + 0x800) | 3, 2u | 6u << 2});
+          s.Put({Type0(kPaScWindowScissorTl, 2), kSize << 16, kSize << 16 | kSize});
+          s.Put({Type0(0x2318, 4), clear ? 1u << 8 : 0u, dest, 64u | 64u << 16, 26u << 7});
+          s.Put({Type0(0x231E, 2), uint32_t(words[0]) | uint32_t(words[1]) << 16, uint32_t(words[2]) | uint32_t(words[3]) << 16});
+          s.Reg(0x2208, 6);
+          s.DrawAuto(8, 3);
+          s.Reg(0x2208, 4);
+        });
+        renderer.Flush();
+        renderer.WaitIdle();
+        for (uint32_t i = 0; i < bytes; ++i) wrong += g_memory[dest + i] != 0xCD;
+        std::vector<uint8_t> after;
+        CHECK(renderer.ReadBack(fixed, kSize, kSize, after));
+        wrong += after != before;
+      }
+      const uint32_t refused = renderer.stats().failed - failed_before;
+      const uint32_t empty = renderer.stats().resolves_empty - empty_before;
+      std::printf("gfx_render_tests: resolves with nothing inside the scissor: %u wrong, %u refused, %u empty (of 2)\n",
+                  wrong, refused, empty);
+      CHECK(wrong == 0 && refused == 0 && empty == 2);
+    }
     const uint32_t rect = kVertices + 0x800, quad = kVertices + 0x400, resolved = 0x90000;
     std::memset(g_memory + resolved, 0xCD, 64 * 64 * 4);
     scenario("depth resolve", nullptr, [&] {

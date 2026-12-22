@@ -137,6 +137,7 @@ struct RendererStats {
   uint32_t resolves_fixed16_converted = 0;  // among them, to k_16_16_16_16_FLOAT or k_8_8_8_8 textures
   uint32_t resolves_unorm_converted = 0;  // 8_8_8_8 or half-float targets into k_8 or k_2_10_10_10 on the CPU
   uint32_t resolves_not_written = 0;  // to a format a resolve cannot write: clears only
+  uint32_t resolves_empty = 0;        // a rectangle with nothing inside the scissor: no copy, no clear
   uint32_t resolves_one_sample_on_gpu = 0;  // one sample of a 2x surface's pixels, on the GPU
   uint32_t resolves_superseded = 0;  // resolves kept on the GPU the CPU wrote over before they were written back
   uint32_t resolve_write_backs = 0;  // GPU resolves written into guest memory later (read by a texture otherwise)

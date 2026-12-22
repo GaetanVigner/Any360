@@ -6372,7 +6372,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   x0 &= ~7, y0 &= ~7, x1 = (x1 + 7) & ~7, y1 = (y1 + 7) & ~7;
   x1 = std::min(x1, int32_t(pitch & ~7u));
   if (x0 >= x1 || y0 >= y1) {
-    Fail("resolve region empty");
+    ++stats_.resolves;
+    ++stats_.resolves_empty;
     return;
   }
 
