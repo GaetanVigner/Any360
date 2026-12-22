@@ -1,0 +1,20 @@
+me-a: 5 launches
+  mirrorsedge-me-a-1.log: dip 1% low 76 FPS, slowest 16.5 ms, 0 over 16.7 ms, texture loading up to 0.02 ms a frame; steady FPS 134-214
+  mirrorsedge-me-a-2.log: dip 1% low 85 FPS, slowest 16.4 ms, 0 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 141-226
+  mirrorsedge-me-a-3.log: no period in play
+  mirrorsedge-me-a-4.log: dip 1% low 0 FPS, slowest 6372.4 ms, 1 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 132-135
+  mirrorsedge-me-a-5.log: dip 1% low 83 FPS, slowest 16.0 ms, 0 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 145-224
+  steady (19 periods): FPS mean 176.9 (median 169.3, min 131.5), 10% low mean 141.1 (median 135.1, min 101.5), 1% low mean 108.3 (median 105.7, min 64.1); process private memory mean 2899 MB, max 2914 MB
+  usage: CPU% of a core mean 343 (median 345) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 43 (median 43); GPU% mean 46 (median 46); FPS per CPU% mean 0.52 (median 0.51); FPS per GPU% mean 3.82 (median 3.99)
+  dips (4): 1% low mean 61.1, slowest frame mean 1605.3 ms, over 16.7 ms mean 0.2, texture loading mean 0.04 ms a frame
+me-b: 5 launches
+  mirrorsedge-me-b-1.log: dip 1% low 83 FPS, slowest 15.4 ms, 0 over 16.7 ms, texture loading up to 0.02 ms a frame; steady FPS 156-212
+  mirrorsedge-me-b-2.log: dip 1% low 39 FPS, slowest 41.4 ms, 33 over 16.7 ms, texture loading up to 0.03 ms a frame; steady FPS 98-215
+  mirrorsedge-me-b-3.log: dip 1% low 86 FPS, slowest 15.5 ms, 0 over 16.7 ms, texture loading up to 0.03 ms a frame; steady FPS 157-226
+  mirrorsedge-me-b-4.log: dip 1% low 83 FPS, slowest 17.0 ms, 1 over 16.7 ms, texture loading up to 0.02 ms a frame; steady FPS 134-220
+  mirrorsedge-me-b-5.log: dip 1% low 64 FPS, slowest 30.5 ms, 5 over 16.7 ms, texture loading up to 0.02 ms a frame; steady FPS 130-234
+  steady (28 periods): FPS mean 176.1 (median 170.7, min 97.5), 10% low mean 139.0 (median 135.6, min 78.1), 1% low mean 100.5 (median 102.0, min 47.4); process private memory mean 2961 MB, max 3022 MB
+  usage: CPU% of a core mean 352 (median 356) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 44 (median 44); GPU% mean 51 (median 50); FPS per CPU% mean 0.50 (median 0.50); FPS per GPU% mean 3.43 (median 3.43)
+  dips (5): 1% low mean 71.0, slowest frame mean 24.0 ms, over 16.7 ms mean 7.8, texture loading mean 0.02 ms a frame
+me-a against me-b: steady fps z +0.05, p10 z -0.04, p1 z +0.76; dips 1% low z -0.49, slowest z +0.24
+me-a against me-b: usage cpu z -3.15, gpu z -2.35, fps_per_cpu z +0.46, fps_per_gpu z +2.59
