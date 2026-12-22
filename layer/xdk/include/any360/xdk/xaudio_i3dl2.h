@@ -322,15 +322,21 @@ template <uint32_t kEntries, bool kLinearPaths, CrossfadeForm kForm>
 // sample before). State: +16 y1, +20 y2, +24 g, +28 a. out[0] is the last frame's last y2, out[1..256] this frame's.
 // Unrolled by 4 (kBy8 false) or 8: the first lane of each group fused another way than the others.
 template <bool kBy8>
-[[gnu::always_inline]] inline void LowPass2(Guest st, const float* in, float* out) {
+struct LowPass2Unit {
+  Guest st;
+  const float* in;
+  float* out;
+  float y1, y2, a, g, one_minus_a, c;
+  LowPass2Unit(Guest state, const float* input, float* output)
+      : st(state), in(input), out(output), y1(state.F(16)), y2(state.F(20)), a(state.F(28)), g(state.F(24)) {
 #pragma clang fp contract(off)
-  constexpr uint32_t kLanes = kBy8 ? 8 : 4;
-  float y1 = st.F(16), y2 = st.F(20);
-  out[0] = y2;
-  const float a = st.F(28), g = st.F(24);
-  const float one_minus_a = 1.0f - a;
-  const float c = g * one_minus_a;
-  for (uint32_t i = 0; i < 256; i += kLanes) {
+    out[0] = y2;
+    one_minus_a = 1.0f - a;
+    c = g * one_minus_a;
+  }
+  [[gnu::always_inline]] void Group(uint32_t i) {
+#pragma clang fp contract(off)
+    constexpr uint32_t kLanes = kBy8 ? 8 : 4;
     float xg[kLanes];
     for (uint32_t k = 1; k < kLanes; ++k) xg[k] = in[i + k] * g;
     if constexpr (kBy8) {
@@ -351,8 +357,30 @@ template <bool kBy8>
       y1 = Fma(xg[k], one_minus_a, ay1);
     }
   }
-  st.SetF(20, y2);
-  st.SetF(16, y1);
+  void Finish() const {
+    st.SetF(20, y2);
+    st.SetF(16, y1);
+  }
+};
+
+// Two channels' LowPass2 in one pass, their recurrences side by side.
+template <bool kBy8>
+[[gnu::always_inline]] inline void LowPass2Pair(Guest sa, const float* in_a, float* out_a, Guest sb,
+                                                const float* in_b, float* out_b) {
+  LowPass2Unit<kBy8> a(sa, in_a, out_a), b(sb, in_b, out_b);
+  for (uint32_t i = 0; i < 256; i += kBy8 ? 8 : 4) {
+    a.Group(i);
+    b.Group(i);
+  }
+  a.Finish();
+  b.Finish();
+}
+
+template <bool kBy8>
+[[gnu::always_inline]] inline void LowPass2(Guest st, const float* in, float* out) {
+  LowPass2Unit<kBy8> u(st, in, out);
+  for (uint32_t i = 0; i < 256; i += kBy8 ? 8 : 4) u.Group(i);
+  u.Finish();
 }
 
 // A delay line read at three taps: out_a = B * gb + A * ga (fused on B's product, or on A's with kAFirst), out_b =
@@ -811,6 +839,219 @@ template <bool kBlocks, Form kForm>
   put(0x420D0, o420D0), put(0x440E8, o440E8), put(0x450FC, o450FC), put(0x45108, o45108), put(0x49118, o49118);
 }
 
+// A history's values over a frame: p[0] its h1 and p[1] its h0 before the frame, p[2 + i] what sample i pushes; at
+// sample i it gives p[i] (the older) or p[i + 1].
+struct HistoryRun {
+  float p[258];
+  uint32_t off;
+  HistoryRun(const History& h) : off(h.older ? 0 : 1) { p[0] = h.h1, p[1] = h.h0; }
+  float Picked(uint32_t i) const { return p[i + off]; }
+  void Store(Guest s, uint32_t at) const { s.SetF(at, p[257]), s.SetF(at + 4, p[256]); }
+};
+
+// The late reverb with every line in blocks (LateLinesInBlocks), a unit at a time over the frame: each of the
+// network's outputs is an array, x[0] what the frame before left and x[1 + i] sample i's, so that sample i reads
+// x[i] where LateReverb reads the `was` value. The four histories that push what they read run side by side in one
+// pass; the rest are loops of independent samples.
+template <Form kForm>
+[[gnu::always_inline]] inline void LateReverbBlocks(Guest s, const float* e1, const float* e2, const float* a_mid_b,
+                                                    const float* b_mid_b, float* ua, float* ub, float* va,
+                                                    float* vb) {
+#pragma clang fp contract(off)
+  const auto f = [&](uint32_t at) { return s.F(at); };
+  const auto hist = [&](uint32_t at, uint32_t flag_at) {
+    return HistoryRun(History{f(at), f(at + 4), (s.W(flag_at) & 1) != 0});
+  };
+  constexpr float kTwo = 2.0f, kEight = 8.0f;
+  const auto c = [&](uint32_t at) { return Coef{s.F(at)}; };
+  const Coef c28E7C = c(0x28E7C), c28E80 = c(0x28E80), c29694 = c(0x29694), c29698 = c(0x29698), c29EAC = c(0x29EAC),
+             c29EC4 = c(0x29EC4), c29EC8 = c(0x29EC8), c29ECC = c(0x29ECC), c29EE8 = c(0x29EE8), c29EEC = c(0x29EEC),
+             c29F00 = c(0x29F00), c29F0C = c(0x29F0C), c2DF20 = c(0x2DF20), c2DF38 = c(0x2DF38), c2DF3C = c(0x2DF3C),
+             c2E750 = c(0x2E750), c2E754 = c(0x2E754), c2EF68 = c(0x2EF68), c2EF80 = c(0x2EF80), c2EF84 = c(0x2EF84),
+             c2EF88 = c(0x2EF88), c2EFA4 = c(0x2EFA4), c2EFA8 = c(0x2EFA8), c2EFBC = c(0x2EFBC), c2EFC8 = c(0x2EFC8),
+             c32FDC = c(0x32FDC), c32FF4 = c(0x32FF4), c32FF8 = c(0x32FF8), c3500C = c(0x3500C), c35010 = c(0x35010),
+             c35014 = c(0x35014), c37028 = c(0x37028), c3702C = c(0x3702C), c39040 = c(0x39040), c39044 = c(0x39044),
+             c3A058 = c(0x3A058), c3A064 = c(0x3A064), c3E07C = c(0x3E07C), c3E080 = c(0x3E080), c3E094 = c(0x3E094),
+             c3E098 = c(0x3E098), c400AC = c(0x400AC), c400B0 = c(0x400B0), c400B4 = c(0x400B4), c420C8 = c(0x420C8),
+             c420CC = c(0x420CC), c440E0 = c(0x440E0), c440E4 = c(0x440E4), c450F8 = c(0x450F8), c45104 = c(0x45104),
+             c4911C = c(0x4911C), c49120 = c(0x49120);
+  const LateLine* l = kLateLines;
+  BlockRing<1> d28E90(s, l[0]), d296A8(s, l[1]);
+  BlockRing<2> d29F1C(s, l[2]);
+  BlockRing<1> d2DF4C(s, l[3]), d2E764(s, l[4]);
+  BlockRing<2> d2EFD8(s, l[5]);
+  BlockRing<1> d33008(s, l[6]), d35024(s, l[7]), d3703C(s, l[8]), d39054(s, l[9]);
+  BlockRing<2> d3A074(s, l[10]);
+  BlockRing<1> d3E0A8(s, l[11]), d400C4(s, l[12]), d420DC(s, l[13]), d440F4(s, l[14]);
+  BlockRing<2> d45114(s, l[15]);
+  HistoryRun h29EB8 = hist(0x29EB8, 0x29EA8), h29ED8 = hist(0x29ED8, 0x29EC0), h29EF4 = hist(0x29EF4, 0x29EE0),
+             h2DF2C = hist(0x2DF2C, 0x2DF1C), h2EF74 = hist(0x2EF74, 0x2EF64), h2EF94 = hist(0x2EF94, 0x2EF7C),
+             h2EFB0 = hist(0x2EFB0, 0x2EF9C), h32FE8 = hist(0x32FE8, 0x32FD8), h3E088 = hist(0x3E088, 0x3E074),
+             h49128 = hist(0x49128, 0x49114);
+  float o28E84[257], o2969C[257], o29EB0[257], o29ED0[257], o29EE4[257], o29F04[257], o29F10[257], o2DF24[257],
+      o2DF40[257], o2E758[257], o2EF6C[257], o2EF8C[257], o2EFA0[257], o2EFC0[257], o2EFCC[257], o32FE0[257],
+      o32FFC[257], o35018[257], o37030[257], o39048[257], o3A05C[257], o3A068[257], o3E078[257], o3E09C[257],
+      o400B8[257], o420D0[257], o440E8[257], o450FC[257], o45108[257], o49118[257];
+  const struct {
+    float* x;
+    uint32_t at;
+  } outputs[] = {{o28E84, 0x28E84}, {o2969C, 0x2969C}, {o29EB0, 0x29EB0}, {o29ED0, 0x29ED0}, {o29EE4, 0x29EE4},
+                 {o29F04, 0x29F04}, {o29F10, 0x29F10}, {o2DF24, 0x2DF24}, {o2DF40, 0x2DF40}, {o2E758, 0x2E758},
+                 {o2EF6C, 0x2EF6C}, {o2EF8C, 0x2EF8C}, {o2EFA0, 0x2EFA0}, {o2EFC0, 0x2EFC0}, {o2EFCC, 0x2EFCC},
+                 {o32FE0, 0x32FE0}, {o32FFC, 0x32FFC}, {o35018, 0x35018}, {o37030, 0x37030}, {o39048, 0x39048},
+                 {o3A05C, 0x3A05C}, {o3A068, 0x3A068}, {o3E078, 0x3E078}, {o3E09C, 0x3E09C}, {o400B8, 0x400B8},
+                 {o420D0, 0x420D0}, {o440E8, 0x440E8}, {o450FC, 0x450FC}, {o45108, 0x45108}, {o49118, 0x49118}};
+  for (const auto& o : outputs) o.x[0] = f(o.at);
+  constexpr uint32_t n = 256;
+  // The lines' taps alone.
+  for (uint32_t i = 0; i < n; ++i) {
+    o450FC[i + 1] = d45114.taps[0][i] * c450F8;
+    o45108[i + 1] = d45114.taps[1][i] * c45104;
+    o3A05C[i + 1] = d3A074.taps[1][i] * c3A058;
+    o3A068[i + 1] = d3A074.taps[0][i] * c3A064;
+    o29F04[i + 1] = d29F1C.taps[0][i] * c29F00;
+    o29F10[i + 1] = d29F1C.taps[1][i] * c29F0C;
+    o2EFC0[i + 1] = d2EFD8.taps[1][i] * c2EFBC;
+    o2EFCC[i + 1] = c2EFC8 * d2EFD8.taps[0][i];
+  }
+  // The histories that push a value of the sample before.
+  std::memcpy(h49128.p + 2, o450FC, 4 * n);
+  std::memcpy(h3E088.p + 2, o3A05C, 4 * n);
+  std::memcpy(h2DF2C.p + 2, o29F04, 4 * n);
+  std::memcpy(h32FE8.p + 2, o2EFC0, 4 * n);
+  for (uint32_t i = 0; i < n; ++i) {
+    o49118[i + 1] = Fma(h49128.Picked(i), c49120, c4911C * o450FC[i]);
+    o3E078[i + 1] = Fma(h3E088.Picked(i), c3E080, c3E07C * o3A05C[i]);
+    o2DF24[i + 1] = h2DF2C.Picked(i) * c2DF20;
+    o32FE0[i + 1] = h32FE8.Picked(i) * c32FDC;
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d28E90.taps[0][i];
+    const float m34 = kForm.late_m34_input_last ? (Fma(c28E80, r, o49118[i]) + o3E078[i]) + ua[i]
+                                                : (Fma(c28E80, r, ua[i]) + o49118[i]) + o3E078[i];
+    d28E90.out[i] = m34;
+    o28E84[i + 1] = Fma(c28E7C, m34, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d296A8.taps[0][i];
+    const float m57 = Fma(c29698, r, o28E84[i]);
+    d296A8.out[i] = m57;
+    o2969C[i + 1] = Fma(m57, c29694, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) h29EB8.p[2 + i] = a_mid_b[i] + o2969C[i];
+  for (uint32_t i = 0; i < n; ++i) o29EB0[i + 1] = Fma(h29EB8.Picked(i), c29EAC, h29EB8.p[2 + i]);
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d2DF4C.taps[0][i];
+    const float m96 = Fma(c2DF3C, r, o49118[i] - o3E078[i]) + ub[i];
+    d2DF4C.out[i] = m96;
+    o2DF40[i + 1] = Fma(m96, c2DF38, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d2E764.taps[0][i];
+    const float m102 = Fma(c2E754, r, o2DF40[i]);
+    d2E764.out[i] = m102;
+    o2E758[i + 1] = Fma(m102, c2E750, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) h2EF74.p[2 + i] = b_mid_b[i] + o2E758[i];
+  for (uint32_t i = 0; i < n; ++i) o2EF6C[i + 1] = Fma(h2EF74.Picked(i), c2EF68, h2EF74.p[2 + i]);
+  // The four histories that push what they read, side by side.
+  for (uint32_t i = 0; i < n; ++i) {
+    {
+      const float picked = h29ED8.Picked(i);
+      const float m73 = Fma(c29EC8, picked, o29EB0[i]);
+      h29ED8.p[2 + i] = m73;
+      o29ED0[i + 1] = kForm.late_29ED0_m73 ? Fma(picked, c29ECC, m73 * c29EC4) : Fma(m73, c29EC4, c29ECC * picked);
+    }
+    {
+      const float picked = h2EF94.Picked(i);
+      const float m113 = Fma(c2EF84, picked, o2EF6C[i]);
+      h2EF94.p[2 + i] = m113;
+      o2EF8C[i + 1] = kForm.late_2EF8C_m113 ? Fma(m113, c2EF80, picked * c2EF88) : Fma(picked, c2EF88, m113 * c2EF80);
+    }
+    {
+      const float m79 = Fma(h29EF4.Picked(i), c29EEC, o29ED0[i]);
+      h29EF4.p[2 + i] = m79;
+      o29EE4[i + 1] = c29EE8 * m79;
+    }
+    {
+      const float m119 = Fma(h2EFB0.Picked(i), c2EFA8, o2EF8C[i]);
+      h2EFB0.p[2 + i] = m119;
+      o2EFA0[i + 1] = m119 * c2EFA4;
+    }
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    d29F1C.out[i] = o29EE4[i] * kEight;
+    d2EFD8.out[i] = o2EFA0[i] * kEight;
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d33008.taps[0][i];
+    const float m139 = (Fma(r, c32FF8, vb[i]) + o32FE0[i]) + o2DF24[i];
+    d33008.out[i] = m139;
+    o32FFC[i + 1] = Fma(m139, c32FF4, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d35024.taps[0][i];
+    const float m124 = va[i] + o32FFC[i];
+    d35024.out[i] = Fma(r, c35010, m124);
+    o35018[i + 1] = Fma(c3500C, m124, r * c35014);
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d3703C.taps[0][i];
+    const float m151 = Fma(r, c3702C, o35018[i]);
+    d3703C.out[i] = m151;
+    o37030[i + 1] = Fma(m151, c37028, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d39054.taps[0][i];
+    const float m157 = Fma(r, c39044, va[i]) + o37030[i];
+    d39054.out[i] = m157;
+    o39048[i + 1] = Fma(m157, c39040, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) d3A074.out[i] = a_mid_b[i] + o39048[i];
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d3E0A8.taps[0][i];
+    const float m177 = Fma(r, c3E098, o32FE0[i] - o2DF24[i]) + va[i];
+    d3E0A8.out[i] = m177;
+    o3E09C[i + 1] = Fma(m177, c3E094, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d400C4.taps[0][i];
+    const float m174 = vb[i] + o3E09C[i];
+    d400C4.out[i] = Fma(r, c400B0, m174);
+    o400B8[i + 1] = Fma(m174, c400AC, r * c400B4);
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d420DC.taps[0][i];
+    const float m189 = Fma(c420CC, r, o400B8[i]);
+    d420DC.out[i] = m189;
+    o420D0[i + 1] = Fma(m189, c420C8, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) {
+    const float r = d440F4.taps[0][i];
+    const float m196 = Fma(r, c440E4, vb[i]) + o420D0[i];
+    d440F4.out[i] = m196;
+    o440E8[i + 1] = Fma(m196, c440E0, r);
+  }
+  for (uint32_t i = 0; i < n; ++i) d45114.out[i] = b_mid_b[i] + o440E8[i];
+  for (uint32_t i = 0; i < n; ++i) {
+    const float s51 = kForm.late_sums_late_first ? (e1[i] + o29F10[i]) + o45108[i] : (e1[i] + o45108[i]) + o29F10[i];
+    const float s46 = kForm.late_sums_late_first ? e2[i] + o2EFCC[i] : e2[i] + o3A068[i];
+    const float s59 = kForm.late_sums_late_first ? s46 + o3A068[i] : s46 + o2EFCC[i];
+    ua[i] = s51 * kTwo;
+    ub[i] = s59 * kTwo;
+    va[i] = o29F10[i];
+    vb[i] = o2EFCC[i];
+  }
+  d28E90.Finish(); d296A8.Finish(); d29F1C.Finish(); d2DF4C.Finish();
+  d2E764.Finish(); d2EFD8.Finish(); d33008.Finish(); d35024.Finish();
+  d3703C.Finish(); d39054.Finish(); d3A074.Finish(); d3E0A8.Finish();
+  d400C4.Finish(); d420DC.Finish(); d440F4.Finish(); d45114.Finish();
+  h29EB8.Store(s, 0x29EB8), h29ED8.Store(s, 0x29ED8), h29EF4.Store(s, 0x29EF4), h2DF2C.Store(s, 0x2DF2C);
+  h2EF74.Store(s, 0x2EF74), h2EF94.Store(s, 0x2EF94), h2EFB0.Store(s, 0x2EFB0), h32FE8.Store(s, 0x32FE8);
+  h3E088.Store(s, 0x3E088), h49128.Store(s, 0x49128);
+  for (const auto& o : outputs) s.SetF(o.at, o.x[n]);
+}
+
 __attribute__((target("ssse3"))) inline __m128 LoadGuestVector(const uint8_t* p) {
   const __m128i swap = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
   return _mm_castsi128_ps(_mm_shuffle_epi8(_mm_loadu_si128(reinterpret_cast<const __m128i*>(p)), swap));
@@ -946,12 +1187,13 @@ template <Form kForm, bool kFusedVectors>
   const auto load_input = [&](uint32_t at) {
     for (uint32_t i = 0; i < 260; ++i) input[i] = Guest{memory.Host(at)}.F(4 * i);
   };
-  const auto channel = [&](Channel& c, uint32_t at, uint32_t delay, uint32_t low, uint32_t early,
-                           uint32_t all_pass128, uint32_t mid, uint32_t all_pass256, uint32_t all_pass512,
-                           uint32_t late) {
-    load_input(at);
-    CrossfadeDelay<16384, true, kForm.delay>(s + delay, input, c.delayed);
-    LowPass2<kForm.low_pass_by_8>(s + low, c.delayed, c.low);
+  load_input(plan.inputs[0]);
+  CrossfadeDelay<16384, true, kForm.delay>(s + 0x68, input, a.delayed);
+  load_input(plan.inputs[1]);
+  CrossfadeDelay<16384, true, kForm.delay>(s + 0x10088, input, b.delayed);
+  LowPass2Pair<kForm.low_pass_by_8>(s + 0x200A8, a.delayed, a.low, s + 0x200C8, b.delayed, b.low);
+  const auto channel = [&](Channel& c, uint32_t early, uint32_t all_pass128, uint32_t mid, uint32_t all_pass256,
+                           uint32_t all_pass512, uint32_t late) {
     TapDelay3<512, kForm.tap_a_first>(s + early, c.low, c.early_a, c.early_b);
     AllPass128(s + all_pass128, c.early_a);
     TapDelay3<2048, kForm.tap_a_first>(s + mid, c.early_a, c.mid_a, c.mid_b);
@@ -959,12 +1201,12 @@ template <Form kForm, bool kFusedVectors>
     AllPass<512>(s + all_pass512, c.mid_a, c.diffused);
     TapDelay2<1024>(s + late, c.diffused, c.late_a, c.late_b);
   };
-  channel(a, plan.inputs[0], 0x68, 0x200A8, 0x200F0, 0x2091C, 0x20B34, 0x22B60, 0x22F78, 0x23790);
-  channel(b, plan.inputs[1], 0x10088, 0x200C8, 0x247B8, 0x24FE4, 0x251FC, 0x27228, 0x27640, 0x27E58);
+  channel(a, 0x200F0, 0x2091C, 0x20B34, 0x22B60, 0x22F78, 0x23790);
+  channel(b, 0x247B8, 0x24FE4, 0x251FC, 0x27228, 0x27640, 0x27E58);
   EarlyMix(s, a, b, e1, e2);
   // ua, ub: the channels' first late taps; va, vb: their second.
   if (LateLinesInBlocks(s)) {
-    LateReverb<true, kForm>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
+    LateReverbBlocks<kForm>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
   } else {
     LateReverb<false, kForm>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
   }
