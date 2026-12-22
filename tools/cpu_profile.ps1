@@ -28,7 +28,7 @@
   -Pid picks the process. By name, it refuses when more than one process has that name (benches on two lanes).
 #>
 param([string]$ProcessName = '', [Alias('Pid')][int]$ProcessId = 0, [string]$Title = '', [int]$Seconds = 60, [int]$Top = 40, [string]$Out = '',
-      [string]$LinesOf = '')  # not $Lines: PowerShell's names ignore case, and $lines is the report
+      [string]$LinesOf = '', [string]$Raw = '', [switch]$RawOnly)  # not $Lines: PowerShell's names ignore case, and $lines is the report
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -44,6 +44,8 @@ public static class CpuProfile {
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
   [DllImport("kernel32.dll")] static extern bool ReadProcessMemory(IntPtr process, IntPtr address, byte[] buffer, IntPtr size, out IntPtr read);
   [DllImport("kernel32.dll")] static extern bool QueryThreadCycleTime(IntPtr thread, out ulong cycles);
+  [DllImport("kernel32.dll")] static extern int GetThreadDescription(IntPtr thread, out IntPtr description);
+  [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr memory);
   [DllImport("dbghelp.dll")] static extern uint SymSetOptions(uint options);
   [DllImport("dbghelp.dll", CharSet = CharSet.Ansi)] static extern bool SymInitialize(IntPtr process, string path, bool invade);
   [DllImport("dbghelp.dll")] static extern bool SymFromAddr(IntPtr process, ulong address, out ulong displacement, IntPtr symbol);
@@ -54,7 +56,19 @@ public static class CpuProfile {
   // address into the executable found on the stack -> cycles.
   public static Dictionary<int, Dictionary<ulong, ulong>> ByThread = new Dictionary<int, Dictionary<ulong, ulong>>();
   public static Dictionary<ulong, ulong> Callers = new Dictionary<ulong, ulong>();
+  // The same callers by thread (-Raw): which of the executable's functions a thread's DLL time (its waits) is for.
+  public static Dictionary<int, Dictionary<ulong, ulong>> CallersByThread = new Dictionary<int, Dictionary<ulong, ulong>>();
   public static long Samples = 0;
+  // Every thread seen: its name (SetThreadDescription) and its cycles over the whole run, sampled or not.
+  public static Dictionary<int, string> ThreadNames = new Dictionary<int, string>();
+  public static Dictionary<int, ulong> FirstCycles = new Dictionary<int, ulong>(), LastCycles = new Dictionary<int, ulong>();
+  static string Describe(IntPtr thread) {
+    IntPtr text;
+    if (GetThreadDescription(thread, out text) < 0 || text == IntPtr.Zero) return "";
+    string name = Marshal.PtrToStringUni(text);
+    LocalFree(text);
+    return name ?? "";
+  }
   static IntPtr process;
 
   static void Add(Dictionary<ulong, ulong> to, ulong key, ulong cycles) {
@@ -67,7 +81,9 @@ public static class CpuProfile {
     // The class lives as long as the PowerShell session: nothing of an earlier run stays.
     ByThread.Clear();
     Callers.Clear();
+    CallersByThread.Clear();
     Samples = 0;
+    ThreadNames.Clear(); FirstCycles.Clear(); LastCycles.Clear();
     process = OpenProcess(0x0410, false, pid);
     if (process == IntPtr.Zero) return false;
     IntPtr raw = Marshal.AllocHGlobal(1232 + 16);
@@ -88,14 +104,18 @@ public static class CpuProfile {
         foreach (ProcessThread thread in target.Threads) {
           IntPtr handle;
           if (!handles.TryGetValue(thread.Id, out handle)) {
-            handle = OpenThread(0x004A, false, thread.Id);
+            handle = OpenThread(0x004A | 0x0800, false, thread.Id);
+            if (handle == IntPtr.Zero) handle = OpenThread(0x004A, false, thread.Id);
             if (handle == IntPtr.Zero) continue;
             handles[thread.Id] = handle;
+            ThreadNames[thread.Id] = Describe(handle);
           }
           ulong cycles, before;
           if (!QueryThreadCycleTime(handle, out cycles)) continue;
           bool known = at_refresh.TryGetValue(thread.Id, out before);
           at_refresh[thread.Id] = cycles;
+          if (!FirstCycles.ContainsKey(thread.Id)) FirstCycles[thread.Id] = cycles;
+          LastCycles[thread.Id] = cycles;
           if (!known) { at_sample[thread.Id] = cycles; continue; }
           if (cycles - before > 400000) active.Add(thread.Id);
         }
@@ -130,7 +150,12 @@ public static class CpuProfile {
         Dictionary<ulong, ulong> mine;
         if (!ByThread.TryGetValue(tid, out mine)) ByThread[tid] = mine = new Dictionary<ulong, ulong>();
         Add(mine, rip, used);
-        if (caller != 0) Add(Callers, caller, used);
+        if (caller != 0) {
+          Add(Callers, caller, used);
+          Dictionary<ulong, ulong> theirs;
+          if (!CallersByThread.TryGetValue(tid, out theirs)) CallersByThread[tid] = theirs = new Dictionary<ulong, ulong>();
+          Add(theirs, caller, used);
+        }
         ++Samples;
       }
       next_round += round;
@@ -201,6 +226,33 @@ $cpu_before = $p.TotalProcessorTime.TotalSeconds; $started = Get-Date
 if (-not [CpuProfile]::Run($p.Id, $Seconds, $low, $high, $code_low, $code_high)) { 'cannot open the process'; exit 1 }
 $wall = ((Get-Date) - $started).TotalSeconds
 $p.Refresh(); $cpu_used = if ($p.HasExited) { 0 } else { $p.TotalProcessorTime.TotalSeconds - $cpu_before }
+function Write-Raw {
+  # Every sample's instruction address by thread (cycles on it), with the module it lies in, so the instructions can be
+  # classified offline (disassembly of the hot functions); and every thread's name and cycles over the whole run.
+  $rows = New-Object System.Collections.Generic.List[string]
+  $rows.Add("# $ProcessName pid $($p.Id) wall_s $($wall.ToString('F3', [Globalization.CultureInfo]::InvariantCulture)) cpu_s $($cpu_used.ToString('F3', [Globalization.CultureInfo]::InvariantCulture)) exe_base 0x$('{0:X}' -f $low) exe $($main.FileName)")
+  $rows.Add('kind,thread,address,cycles,module_base,module')
+  foreach ($tid in [CpuProfile]::ThreadNames.Keys) {
+    $first = [uint64]0; $last = [uint64]0
+    [void][CpuProfile]::FirstCycles.TryGetValue($tid, [ref]$first); [void][CpuProfile]::LastCycles.TryGetValue($tid, [ref]$last)
+    $rows.Add("thread,$tid,`"$([CpuProfile]::ThreadNames[$tid] -replace '[,`"]', ' ')`",$($last - $first),,")
+  }
+  foreach ($tid in [CpuProfile]::ByThread.Keys) {
+    foreach ($pair in [CpuProfile]::ByThread[$tid].GetEnumerator()) {
+      $a = [uint64]$pair.Key
+      $m = if ($a -ge $low -and $a -lt $high) { $null } else { $modules | Where-Object { $a -ge $_.Low -and $a -lt $_.High } | Select-Object -First 1 }
+      $mb = if ($m) { $m.Low } else { $low }; $mn = if ($m) { $m.Name } else { 'exe' }
+      $rows.Add("sample,$tid,0x$('{0:X}' -f $a),$($pair.Value),0x$('{0:X}' -f $mb),$mn")
+    }
+  }
+  foreach ($tid in [CpuProfile]::CallersByThread.Keys) {
+    foreach ($pair in [CpuProfile]::CallersByThread[$tid].GetEnumerator()) { $rows.Add("caller,$tid,0x$('{0:X}' -f $pair.Key),$($pair.Value),0x$('{0:X}' -f $low),exe") }
+  }
+  $rows | Set-Content -Path $Raw -Encoding ascii
+  "written: $Raw ($($rows.Count - 2) rows)"
+}
+# -RawOnly: the samples only, no symbols (a big PDB takes minutes to load; llvm-symbolizer reads it offline).
+if ($RawOnly) { Write-Raw; [CpuProfile]::Close(); exit 0 }
 if (-not [CpuProfile]::OpenSymbols((Split-Path $main.FileName -Parent))) { 'cannot load the symbols'; exit 1 }
 
 # The title's modules, to place its recompiled functions (sub_XXXXXXXX).
@@ -303,3 +355,4 @@ if ($Out) {
   $rows | Set-Content -Path "$Out.csv" -Encoding ascii
   "written: $Out ($($lines.Count) lines) and $Out.csv ($($rows.Count - 1) rows)"
 } else { $lines }
+if ($Raw) { Write-Raw }

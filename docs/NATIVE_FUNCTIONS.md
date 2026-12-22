@@ -485,6 +485,19 @@ word again: no write is slept through. `any360_d3d_wait_sleep=false` gives the s
 not bound to Any360 the step is its own code alone.
 
 It is not a replacement that computes the same thing faster, so the rule's check of both sides does not apply.
+
+Bound by its shape (2026-12-22): `tools/xdk_crt.py` also finds the step in every title that runs
+`any360_bind_xdk_crt`, by what all the versions at hand share rather than by a hash, since the device offsets move:
+at most 80 instructions, exactly eight `db16cyc`, `li r11,4`, the thread's `lwz 256(r13)` and the time's `lwz 88`,
+a stop-flag byte tested on one bit, and a `subf` of the time compared on cr6 (the time-out). Found: Split/Second
+`sub_888E0A70`, Burnout Paradise `sub_825C1FD8`, Far Cry 3 `sub_83657888`, GTA IV `sub_829CFED0`, Forza Motorsport 2
+`sub_82369340`, Fable II `sub_82B9BF90`, Sonic `sub_8253EA08`, and the five bound by hand (Mirror's Edge, The Simpsons
+Game, Crackdown, Black Ops, Test Drive Unlimited). A step the title already binds in its own sources (an
+`*_BIND(addr, ...)`, a `REX_HOOK`, an `extern "C" void sub_X(` definition) is left out, so nothing is defined twice:
+the CMake function hands the target's own C/C++ sources to the tool (`--sources`). Not covered yet: copies in a
+title's module DLLs (Split/Second's game code is in SPLITSECOND1.DLL; an exe-side bind does not replace a module's
+function), NFS Most Wanted's older step (no `db16cyc` in it, a 2000 ms time-out), and titles that do not run the
+CMake function (SvR 2009). Test: `tools_xdk_crt_tests` (both shapes found, near misses refused, own bindings left out).
 What stands for it: `xdk_d3d_tests` (every order of the look, the write and the step on one thread; 20,000 waits
 raced against a writer, with and without other progress; two waiters; a lost wake would show as a wait of five
 seconds), `gfx_cp_tests` (3,000 waits on a memory write and the read pointer, against the command processor

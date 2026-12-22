@@ -21,6 +21,9 @@ The natives run only with --any360_xdk_unchecked=true until their in-game check 
 
   python -I tools/xdk_crt.py --generated <title's generated folder> --out <file.cpp> [--json <file.json>]
       [--except <address>,...]   functions the title still binds to a copy of its own, left out until it drops it
+      [--sources <list file> --source-dir <dir>]   the title's own sources (one path a line, relative to the dir):
+                                 a function they already bind (ANY360_XDK_BIND, <TITLE>_BIND, REX_HOOK..., an
+                                 extern "C" sub_<address>) is left out, so the two never define the same symbol
   python -I tools/xdk_crt.py --generated <folder> --learn <kind>=<address>[:<option>=<value>,...] ...
       prints the signature of a build read by hand, to add to tools/xdk_crt_signatures.json
 
@@ -44,12 +47,40 @@ ADDI = re.compile(r'^addi (r\d+),(r\d+),(-?\d+)$')
 HANDLERS = {'floor': 'CrtFloorNative', 'ceil': 'CrtCeilNative', 'uint64_to_double': 'CrtUint64ToDoubleNative',
             'memcpy_s': 'CrtMemcpySNative', 'memmove_s': 'CrtMemmoveSNative', '_wcsicmp': 'CrtWcsicmpNative',
             'memcpy': 'CrtMemcpy', 'copy_forward': 'CrtCopyForward', 'memset': 'CrtMemset', 'memmove': 'CrtMemmove',
-            '_stricmp': 'CrtStricmp', 'strncmp': 'CrtStrncmp', 'strstr': 'CrtStrstr'}
+            '_stricmp': 'CrtStricmp', 'strncmp': 'CrtStrncmp', 'strstr': 'CrtStrstr',
+            'd3d_wait_step': 'D3dGpuWaitStep'}
 # The words a function's text must have to be read further: every kind's instructions have one.
 KEYS = ('fctidz', 'cntlzd', 'lhzx r11,', '172(r10)', 'li r10,22', 'li r11,22', 'lhz r11,0(r3)', 'b 0x', 'mr ',
-        'ori r6,r6,32')
+        'ori r6,r6,32', 'db16cyc')
 MASK_RLWINM = re.compile(r'^rlwinm r3,r11,0,(\d+),(\d+)$')
 MASK_ANDI = re.compile(r'^andi\. r3,r11,(\d+)$')
+
+
+# The XDK D3D runtime's GPU wait step (any360/xdk/d3d.h, D3dGpuWaitStep): one look of the BlockOnFence /
+# BlockUntilIdle loop. Its builds differ (the device offsets of its flag byte and ring read pointer from one XDK to the
+# next, the delay loop's counter in a register or on the stack, the time-out a constant or a global), so it is found
+# by its shape, not a hash: a delay of eight db16cyc in a loop of four (li r11,4), a device flag bit tested (lbz, then
+# rlwinm. of one bit of it), the processor block's thread (256(r13)) and its time base (88), and the time since the
+# last look compared with the time-out (subf, then cmplw / cmplwi on cr6).
+WAIT_STEP_MARKS = (re.compile(r'^li r11,4$'), re.compile(r'^lwz r\d+,256\(r13\)$'), re.compile(r'^lwz r\d+,88\(r\d+\)$'))
+WAIT_STEP_FLAG = re.compile(r'^lbz (r\d+),\d+\(r\d+\)$')
+WAIT_STEP_BIT = re.compile(r'^rlwinm\. (r\d+),(r\d+),0,(\d+),(\d+)$')
+WAIT_STEP_TIME = re.compile(r'^subf (r\d+),(r\d+),(r\d+)$')
+WAIT_STEP_LIMIT = re.compile(r'^cmplwi? cr6,(r\d+),')
+
+
+def wait_step(body):
+    """Whether a function is the D3D runtime's GPU wait step (WAIT_STEP_MARKS and the flag / time-out pairs)."""
+    ins = [i for i, _ in body]
+    if len(ins) > 80 or ins.count('db16cyc') != 8:
+        return False
+    if not all(any(m.match(i) for i in ins) for m in WAIT_STEP_MARKS):
+        return False
+    flag = any(WAIT_STEP_FLAG.match(a) and WAIT_STEP_BIT.match(b) and WAIT_STEP_BIT.match(b).group(2) == WAIT_STEP_FLAG.match(a).group(1)
+               and WAIT_STEP_BIT.match(b).group(3) == WAIT_STEP_BIT.match(b).group(4) for a, b in zip(ins, ins[1:]))
+    limit = any(WAIT_STEP_TIME.match(ins[k]) and any(WAIT_STEP_LIMIT.match(x) and WAIT_STEP_LIMIT.match(x).group(1) == WAIT_STEP_TIME.match(ins[k]).group(1)
+                                                   for x in ins[k + 1:k + 3]) for k in range(len(ins)))
+    return flag and limit
 
 
 class Unrecognised(Exception):
@@ -206,6 +237,9 @@ def recognise(generated, signatures=None):
         text = ' '.join(i for i, _ in body)
         if not any(k in text for k in KEYS):
             continue
+        if wait_step(body):
+            found.append((address, 'd3d_wait_step', {}))
+            continue
         norm = normalize(address, body)
         c = ctype_lines(norm)
         if c and digest(c[0]) in ctype_hashes:
@@ -313,6 +347,34 @@ def learn(generated, specs):
     return 0
 
 
+# How a title's own sources bind a function: its bind macros (ANY360_XDK_BIND, CRACKDOWN_BIND ...), the runtime's
+# hooks, or a definition of the weak symbol itself.
+BOUND = (re.compile(r'\b[A-Z][A-Z0-9_]*_BIND(?:_WITH)?\(\s*(?:0x)?([0-9A-Fa-f]{8})\b'),
+         re.compile(r'\bREX_HOOK\w*\(\s*(?:sub_)?(?:0x)?([0-9A-Fa-f]{8})\b'),
+         re.compile(r'extern\s+"C"\s+void\s+sub_([0-9A-Fa-f]{8})\s*\('))
+
+
+def bound_in(list_file, source_dir, generated):
+    """The addresses the title's sources (a list file of paths) bind themselves; the generated folder is skipped."""
+    found = set()
+    skip = Path(generated).resolve()
+    for line in Path(list_file).read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line or not line.endswith(('.cpp', '.cc', '.cxx', '.h', '.hpp', '.inc')):
+            continue
+        path = Path(line) if Path(line).is_absolute() else Path(source_dir) / line
+        try:
+            path = path.resolve()
+            if skip in path.parents or not path.is_file():
+                continue
+            text = path.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        for pattern in BOUND:
+            found.update(int(a, 16) for a in pattern.findall(text))
+    return found
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--generated', required=True)
@@ -320,12 +382,16 @@ def main(argv=None):
     p.add_argument('--json')
     p.add_argument('--learn', nargs='+')
     p.add_argument('--except', dest='excluded', default='')
+    p.add_argument('--sources')
+    p.add_argument('--source-dir', default='.')
     args = p.parse_args(argv)
     try:
         if args.learn:
             return learn(args.generated, args.learn)
         found = recognise(args.generated)
         excluded = {int(a, 16) for a in args.excluded.replace(';', ',').split(',') if a.strip()}
+        if args.sources:
+            excluded |= bound_in(args.sources, args.source_dir, args.generated)
         found = [f for f in found if f[0] not in excluded]
     except Unrecognised as e:
         print('xdk_crt: ' + str(e), file=sys.stderr)

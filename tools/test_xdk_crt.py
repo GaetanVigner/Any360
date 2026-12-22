@@ -146,6 +146,42 @@ class XdkCrtTests(unittest.TestCase):
         self.assertEqual([(a, k) for a, k, _ in found], [(0x82000900, '_stricmp')])
         self.assertIn('ANY360_XDK_BIND(82000900, CrtStricmp)  // _stricmp', xdk_crt.render(found))
 
+    def test_d3d_wait_step(self):
+        # Two builds of the XDK D3D runtime's GPU wait step (Mirror's Edge's: priority lowered, counter in ctr, time-out
+        # 5000; Crackdown's: counter on the stack, other device offsets, another flag bit), and near misses refused.
+        delay = ['db16cyc'] * 8
+        me = (['mflr r12', 'stwu r1,-112(r1)', 'mr r31,r3', 'li r11,4', 'lwz r29,0(r31)', 'cctpl'] + delay +
+              ['addic. r11,r11,-1', 'bne 0x82000a1c', 'cctpm', 'lbz r11,10941(r29)', 'rlwinm. r11,r11,0,30,30',
+               'bne 0x82000ac0', 'lwz r11,10896(r29)', 'lwz r10,256(r13)', 'lwz r30,88(r10)', 'stw r30,12(r31)',
+               'lwz r11,12(r31)', 'subf r11,r11,r30', 'cmplwi cr6,r11,5000', 'bge cr6,0x82000ab0', 'li r3,1', 'blr'])
+        cd = (['mflr r12', 'stwu r1,-128(r1)', 'mr r31,r3', 'li r11,4', 'lwz r29,0(r31)', 'stw r11,80(r1)'] + delay +
+              ['lwz r11,80(r1)', 'addi r11,r11,-1', 'stw r11,80(r1)', 'cmplwi cr6,r11,0', 'bne cr6,0x82000b18',
+               'lbz r11,10813(r29)', 'rlwinm. r11,r11,0,29,29', 'bne 0x82000bc0', 'lwz r10,256(r13)',
+               'lwz r11,10768(r29)', 'lwz r30,88(r10)', 'lwz r10,12(r31)', 'subf r10,r10,r30', 'lwz r11,-3720(r11)',
+               'cmplw cr6,r10,r11', 'bge cr6,0x82000bb0', 'li r3,1', 'blr'])
+        seven = [i for i in me if i != 'db16cyc'] + delay[:7]                  # not the eight-word delay
+        no_limit = [i for i in me if not i.startswith('cmplwi cr6,r11,5000')]  # no time-out
+        no_flag = [i for i in me if not i.startswith('rlwinm.')]               # no device flag bit
+        self.write([(0x82000A00, me), (0x82000B00, cd), (0x82000C00, seven), (0x82000D00, no_limit),
+                    (0x82000E00, no_flag)])
+        found = xdk_crt.recognise(str(self.dir), {'functions': [], 'character_class': []})
+        self.assertEqual([(a, k) for a, k, _ in found], [(0x82000A00, 'd3d_wait_step'), (0x82000B00, 'd3d_wait_step')])
+        self.assertIn('ANY360_XDK_BIND(82000A00, D3dGpuWaitStep)  // d3d_wait_step', xdk_crt.render(found))
+
+    def test_bound_in_title_sources(self):
+        # A function the title binds itself (its own macro, a hook, the weak symbol defined) is left out of the file;
+        # the generated folder in the list is not read.
+        gen = self.dir / 'generated'
+        gen.mkdir()
+        (gen / 'title_recomp.0.cpp').write_text('ANY360_XDK_BIND(82000E00, Nothing)\n')
+        src = self.dir / 'src'
+        src.mkdir()
+        (src / 'natives.cpp').write_text('ANY360_XDK_BIND(82000A00, D3dGpuWaitStep)\nTITLE_BIND(0x82000B00, Poll)\n')
+        (src / 'hooks.cpp').write_text('REX_HOOK_RAW(sub_82000C00)\nextern "C" void sub_82000D00(PPCContext& ctx, uint8_t* base) {}\n')
+        (self.dir / 'list.txt').write_text('src/natives.cpp\nsrc/hooks.cpp\ngenerated/title_recomp.0.cpp\nsrc/missing.cpp\n')
+        self.assertEqual(xdk_crt.bound_in(self.dir / 'list.txt', self.dir, gen),
+                         {0x82000A00, 0x82000B00, 0x82000C00, 0x82000D00})
+
     def test_handlers_exist(self):
         natives = (pathlib.Path(__file__).resolve().parent.parent / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' /
                    'host' / 'xdk_natives.h').read_text(encoding='utf-8')

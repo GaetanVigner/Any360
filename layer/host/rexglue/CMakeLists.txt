@@ -44,10 +44,15 @@ function(any360_bind_xdk_crt target generated)
   set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt.cpp")
   string(REPLACE ";" "," _except "${ARGN}")
   file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
+  # The title's own sources: a function they bind themselves is left out (no symbol defined twice).
+  set(_own "$<FILTER:$<FILTER:$<TARGET_PROPERTY:${target},SOURCES>,INCLUDE,\\.(c|cc|cpp|cxx|h|hpp|inl)$>,EXCLUDE,(_xdk_crt\\.cpp|_recomp\\.[0-9]+\\.cpp)$>")
+  set(_list "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt_sources.txt")
+  file(GENERATE OUTPUT "${_list}" CONTENT "$<JOIN:${_own},\n>\n")
   add_custom_command(OUTPUT "${_out}"
     COMMAND Python3::Interpreter -I "${ANY360_XDK_CRT_TOOL}" --generated "${generated}" --out "${_out}"
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt.json" "--except=${_except}"
-    DEPENDS "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_CRT_SIGNATURES}" ${_sources}
+            --sources "${_list}" --source-dir "${CMAKE_CURRENT_SOURCE_DIR}"
+    DEPENDS "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_CRT_SIGNATURES}" ${_sources} "${_list}" "${_own}"
     COMMENT "C runtime natives of ${target} (tools/xdk_crt.py)" VERBATIM)
   target_sources(${target} PRIVATE "${_out}")
 endfunction()
