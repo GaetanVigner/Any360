@@ -167,6 +167,13 @@ int main(int argc, char** argv) {
   for (int i = 1; i + 1 < argc; ++i) {
     if (!std::strcmp(argv[i], "--gpu")) g_gpu = argv[++i];
   }
+  // The guest vertical blanks' rate: an explicit rate whatever vsync says, else 60 with vsync and 1000 without.
+  CHECK(any360::host::rexglue::GuestVblankHz(0.0, true) == 60.0);
+  CHECK(any360::host::rexglue::GuestVblankHz(0.0, false) == 1000.0);
+  CHECK(any360::host::rexglue::GuestVblankHz(1000.0, true) == 1000.0);
+  CHECK(any360::host::rexglue::GuestVblankHz(240.0, true) == 240.0);
+  CHECK(any360::host::rexglue::GuestVblankHz(60.0, false) == 60.0);
+  CHECK(any360::host::rexglue::GuestVblankHz(-1.0, true) == 60.0);
   const std::filesystem::path root = std::filesystem::temp_directory_path() / "any360-host-rexglue-tests";
   std::filesystem::create_directories(root);
   rex::Runtime runtime(root);

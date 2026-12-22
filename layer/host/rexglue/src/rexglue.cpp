@@ -1607,9 +1607,8 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
     binding->sampler = std::make_unique<Sampler>(options.profile_path);
     binding->renderer->sampler_ = binding->sampler.get();
   }
-  double vblank_hz = options.vblank_hz;
   const bool vsync = rex::cvar::GetFlagByName("vsync") == "true";
-  if (vblank_hz <= 0.0) vblank_hz = vsync ? 60.0 : 1000.0;
+  const double vblank_hz = GuestVblankHz(options.vblank_hz, vsync);
   // As the runtime's own command processor: without vsync, waits spin.
   binding->cp->SetSpinWaits(!vsync && options.spin != 0);
   if (binding->async) binding->async->SetSpin(options.spin != 0);
@@ -1688,6 +1687,11 @@ void StopGraphics() {
 }
 
 bool GraphicsBound() { return g_bound; }
+
+double GuestVblankHz(double requested, bool vsync) {
+  if (requested > 0.0) return requested;
+  return vsync ? 60.0 : 1000.0;
+}
 
 void SetVblankHz(double hz) {
   if (!g_bound) return;

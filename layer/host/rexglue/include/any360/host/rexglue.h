@@ -163,6 +163,10 @@ uint64_t TileOpRuns(bool native);
 // rate after); 0: back to the rate StartGraphics chose. Nothing while not bound.
 #define ANY360_REXGLUE_SET_VBLANK_HZ 1
 void SetVblankHz(double hz);
+// The guest's vertical blanks a second StartGraphics starts with: `requested` (GraphicsOptions::vblank_hz,
+// --any360_gpu_vblank_hz) when above 0, whatever vsync says; else 60 with vsync on, 1000 with it off. Vsync itself
+// paces only the host's presents.
+double GuestVblankHz(double requested, bool vsync);
 // For comparison with the runtime's own GPU (the graphics not bound): its VdSwap calls counted, `log` given frames
 // per second and the slowest frame every `seconds`, as the binding's own report does. Call before the title's first
 // VdSwap; null `log`: nothing reported. any360_hitch_trace_ms and any360_profile_seconds work there as on the binding's
