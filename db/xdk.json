@@ -3801,6 +3801,24 @@
   "note": "The XDK's vector fill (XMemCpy's counterpart): the low byte of r4 into r5 bytes at r3, returns r3; bytes below 16, then stvlx, 16-byte vectors stepped by a global of the title (16), 128-byte lines zeroed (dcbz128) then filled, stvrx. Named after what it does. Any360: xdk::XMemSet, bound in Crackdown (base guest, its step global at 0x82B84FE8)"
  },
  {
+  "name": "XAudio I3DL2 process",
+  "library": "XAudio",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x82CD7788",
+   "svr2009": "0x8275F548",
+   "crackdown": "0x82A4F410",
+   "forza2": "0x823F1588",
+   "simpsons": "0x82C51D90",
+   "tdu": "0x826B39C0",
+   "sonic06": "0x82564590",
+   "mirrorsedge": "0x82825B98",
+   "gta4": "0x8216E1B0",
+   "burnoutparadise": "0x886A5C30"
+  },
+  "note": "XAudio's process of an I3DL2 reverb effect for one frame (named after what it does): under XAudio's lock (the mix's), the changes pending applied (the wet level +188, the I3DL2 parameters +189, a reset +190) and cleared; then the reverb's frame (XAudio I3DL2 reverb) on the state at the effect plus its virtual base offset, 256 samples. No Any360 native yet. Mirror's Edge and GTA IV inline the wet level's step; Burnout Paradise's reverb is of a build the reverb native is not proven against."
+ },
+ {
   "name": "XAudio I3DL2 reverb",
   "library": "XAudio",
   "any360": "native",
@@ -3816,6 +3834,26 @@
    "gta4": "0x8216EC60"
   },
   "note": "XAudio's I3DL2 reverb: one frame of 256 samples, two channels in, four out, state in line (0x4B9D0 bytes), ten stages called only from it. 6.2% of Fable II's CPU. Five builds of it, differing in which multiplies and adds their compiler fused (i3dl2::Form, XAudioI3dl2Build): A Fable II, SvR 2009, Burnout Paradise; B Crackdown (vectors fused) and Forza 2 (split); C The Simpsons Game; D Test Drive Unlimited, Sonic the Hedgehog; E Mirror's Edge, GTA IV. Any360: xdk::XAudioI3dl2Reverb(build, vmaddfp) (any360/xdk/xaudio_i3dl2.h), the stages written as C++ with each instruction's operand order and fused or not as the build has it: the same bits as each title's recompiled code, flush mode included (xdk_xaudio_i3dl2_builds_tests_<title>, 504 frames each, 0 different; 2026-12-22-xaudio-builds). Bound in Fable II (in-game verify on 0.1.1023: the bytes the same, the flush mode different in every call, fixed in 0.1.1035); the other titles' lines come from tools/xaudio_bindings.py. Crackdown keeps XAudio reverb (bound)."
+ },
+ {
+  "name": "XAudio XMA submit",
+  "library": "XAudio",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x82CD42B8",
+   "svr2009": "0x8275A458",
+   "mirrorsedge": "0x8282C598",
+   "gta4": "0x8216C968",
+   "burnoutparadise": "0x825E2290",
+   "crackdown": "0x82A52850",
+   "forza2": "0x823E9AC8",
+   "codbo": "0x8253C0B0",
+   "splitsecond": "0x88DBEA70",
+   "simpsons": "0x82C4B4C8",
+   "tdu": "0x826A88F8",
+   "sonic06": "0x8255CF10"
+  },
+  "note": "XAudio's submit of its XMA contexts to the decoder (named after what it does): each entry's buffer flushed, with the list's flag 0x20000 each entry's 48 bytes copied to its decoder context, each context kicked (1 << (index & 31) to the XMA register 0x7FEA1940 + 4 * (index >> 5)), the flags 0x30000 cleared; returns 0. The same loads, stores and register writes in every build; builds differ in the registers they leave (none read by their callers) and in the stack slots they keep (The Simpsons Game: its flush loop's locals; TDU and Sonic: r3 and the last context spilled). Burnout Paradise has a second copy in its update module (0x886B0530). No Any360 native yet."
  },
  {
   "name": "XAudio fill 1024",
