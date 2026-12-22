@@ -1222,14 +1222,15 @@ template <Form kForm, bool kFusedVectors>
 }
 
 // The frame compiled for a host with AVX2, FMA and MOVBE (its multiply-adds one instruction each, its guest loads and
-// stores byte-swapped in the access), and for any x86-64 host (the vmaddfp split only).
+// stores byte-swapped in the access), and for any x86-64 host (the vmaddfp split only); each a function of its own,
+// with its own stack frame.
 template <Form kForm, bool kFusedVectors>
-__attribute__((target("avx2,fma,movbe"))) inline void FrameFma(const Memory& memory, uint32_t r1, uint32_t r3,
+__attribute__((target("avx2,fma,movbe"), noinline)) inline void FrameFma(const Memory& memory, uint32_t r1, uint32_t r3,
                                                               const XAudioI3dl2Plan& plan) {
   Frame<kForm, kFusedVectors>(memory, r1, r3, plan);
 }
 template <Form kForm>
-inline void FramePlain(const Memory& memory, uint32_t r1, uint32_t r3, const XAudioI3dl2Plan& plan) {
+[[gnu::noinline]] inline void FramePlain(const Memory& memory, uint32_t r1, uint32_t r3, const XAudioI3dl2Plan& plan) {
   Frame<kForm, false>(memory, r1, r3, plan);
 }
 template <Form kForm>
