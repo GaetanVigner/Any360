@@ -1,0 +1,20 @@
+ANY360_PRESENT_MODE=immediate ANY360_GPU_ROBUST=1 ANY360_STRUCTURED_JUMPS=0 |: 5 launches
+  v0-r1.log: dip 1% low 36 FPS, slowest 29.3 ms, 196 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 62-70
+  v0-r2.log: dip 1% low 36 FPS, slowest 33.0 ms, 194 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 64-70
+  v0-r3.log: dip 1% low 36 FPS, slowest 30.2 ms, 205 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 63-69
+  v0-r4.log: dip 1% low 37 FPS, slowest 33.2 ms, 181 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 63-70
+  v0-r5.log: dip 1% low 39 FPS, slowest 28.8 ms, 187 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 63-70
+  steady (30 periods): FPS mean 67.1 (median 67.2, min 62.5), 10% low mean 58.8 (median 59.1, min 52.0), 1% low mean 46.6 (median 46.8, min 40.6); process private memory mean 0 MB, max 0 MB
+  usage: CPU% of a core mean 395 (median 396) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 49 (median 50); GPU% mean 98 (median 98); FPS per CPU% mean 0.17 (median 0.17); FPS per GPU% mean 0.69 (median 0.69)
+  dips (5): 1% low mean 36.7, slowest frame mean 30.9 ms, over 16.7 ms mean 192.6, texture loading mean 0.04 ms a frame
+ANY360_PRESENT_MODE=immediate ANY360_GPU_ROBUST=1 ANY360_STRUCTURED_JUMPS=1 |: 5 launches
+  v1-r1.log: dip 1% low 34 FPS, slowest 31.9 ms, 202 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 64-70
+  v1-r2.log: dip 1% low 36 FPS, slowest 29.3 ms, 183 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 64-71
+  v1-r3.log: dip 1% low 39 FPS, slowest 26.5 ms, 193 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 64-70
+  v1-r4.log: dip 1% low 37 FPS, slowest 29.8 ms, 199 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 63-70
+  v1-r5.log: dip 1% low 37 FPS, slowest 33.0 ms, 193 over 16.7 ms, texture loading up to 0.04 ms a frame; steady FPS 65-71
+  steady (30 periods): FPS mean 67.6 (median 67.7, min 62.9), 10% low mean 59.5 (median 59.6, min 53.7), 1% low mean 47.3 (median 47.8, min 44.6); process private memory mean 0 MB, max 0 MB
+  usage: CPU% of a core mean 394 (median 396) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 49 (median 50); GPU% mean 97 (median 97); FPS per CPU% mean 0.17 (median 0.17); FPS per GPU% mean 0.69 (median 0.70)
+  dips (5): 1% low mean 36.7, slowest frame mean 30.1 ms, over 16.7 ms mean 194.0, texture loading mean 0.04 ms a frame
+ANY360_PRESENT_MODE=immediate ANY360_GPU_ROBUST=1 ANY360_STRUCTURED_JUMPS=0 | against ANY360_PRESENT_MODE=immediate ANY360_GPU_ROBUST=1 ANY360_STRUCTURED_JUMPS=1 |: steady fps z -1.01, p10 z -0.92, p1 z -1.49; dips 1% low z -0.52, slowest z +0.52
+ANY360_PRESENT_MODE=immediate ANY360_GPU_ROBUST=1 ANY360_STRUCTURED_JUMPS=0 | against ANY360_PRESENT_MODE=immediate ANY360_GPU_ROBUST=1 ANY360_STRUCTURED_JUMPS=1 |: usage cpu z -0.01, gpu z +0.86, fps_per_cpu z -0.89, fps_per_gpu z -1.46
