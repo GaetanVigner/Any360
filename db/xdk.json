@@ -978,6 +978,17 @@
   "note": "the copy of a title's shader constants into the device: count vectors from any alignment (lvlx, lvrx) to device + (first + 112) * 16, four then one at a time, then the dirty bits or-ed into the device's first doubleword; saves r7 at r1 + 48. The same steps in another order in both runtimes. Named after what it does. Any360: xdk::D3dSetShaderConstants, bound in both"
  },
  {
+  "name": "D3D tiling GPU wait",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "crackdown": "0x826CD950",
+   "codbo": "0x824B5770",
+   "splitsecond": "0x888E7338"
+  },
+  "note": "the tiling's wait for the GPU (Crackdown's d3d_tiling Wait): KeGetCurrentProcessType picks the device, then each of its 6 tiling slots (Crackdown device + 11212, 56 bytes apart; Split/Second + 11340, 108 apart) runs the GPU wait's begin, its step (D3D GPU wait step) and its end with the time accounting. Split/Second's SKIPPER.DLL has its own copy at 0x980669B0. Split/Second's profile gave it 8.4% inclusive (0.90% self, 2.9 ms a frame at build 0.1.871): the spin of the wait step, native and module-bound since v0.1.1007. Not native itself: its own work is a loop over the slots around the bound step (F:/Crackdown/scratch/d3d-texture-variants/splitsecond.md, docs/perf/archive/2026-12-22-d3d-texture-variants)"
+ },
+ {
   "name": "D3DDevice_BeginIndexedVertices",
   "library": "D3D",
   "any360": "native",
@@ -1046,7 +1057,7 @@
  {
   "name": "D3DDevice_CreateTexture",
   "library": "D3D",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "simpsons": "0x82440578",
    "tdu": "0x82672FF0",
@@ -1060,9 +1071,10 @@
    "gta4": "0x829D3400",
    "nfsmw": "0x82589EA8",
    "sonic06": "0x8253A8D8",
-   "mirrorsedge": "0x82812418"
+   "mirrorsedge": "0x82812418",
+   "crackdown": "0x826AEC58"
   },
-  "note": "not native: allocates the texture header and its memory through the title's allocator (sub_8243F928); same reason as CreateShaderA (writes the title's heap)"
+  "note": "allocates its 52-byte header (attributes 0x64800000), the base level's memory and the mips' through the title's own allocator (not an any360::sys wrapper: the allocator is the title's code, e.g. The Simpsons Game sub_8238E880; sub_8243F928 is its header function XGSetTextureHeaderEx), then its header function fills the header. Any360: texture::CreateTexture (any360/host/xdk_natives.h; layout and header fill in any360/xdk/d3d_texture.h) calls the same allocator and frees with the frame and return addresses of the title's own calls, bound by tools/d3d_textures.py (any360_bind_d3d_textures) and pending its in-game check (any360_xdk_unchecked). Fifteen builds read by their instructions: the root in three shapes (Crackdown frees through a scoped object), six header functions, two levels functions, five size functions, five level-bytes functions. Guest DLL modules have their own copy: Split/Second SKIPPER.DLL 0x9804E5F8 (SPLITSECOND1.DLL's listed), Burnout Paradise's launcher 0x825BDF18 (its update module's listed). Need for Speed: Most Wanted 0x82589EA8 is the 2005 runtime (a 40-byte header, the fetch constant at +16): not read, its own code runs. host_d3d_texture_tests: 3000 calls a module, every byte, register and allocator call the same (docs/perf/archive/2026-12-22-d3d-texture-variants)"
  },
  {
   "name": "D3DDevice_DrawIndexedVertices",
@@ -2632,9 +2644,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B1308"
+   "crackdown": "0x826B1308",
+   "mirrorsedge": "0x82801D98"
   },
-  "note": "fetch constant words 3-4: mag filter and anisotropy"
+  "note": "fetch constant words 3-4: mag filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants)"
  },
  {
   "name": "D3DDevice_SetSamplerState_MaxAnisotropy",
@@ -2652,9 +2665,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B1180"
+   "crackdown": "0x826B1180",
+   "mirrorsedge": "0x82801BF0"
   },
-  "note": "fetch constant words 3-4: min filter and anisotropy"
+  "note": "fetch constant words 3-4: min filter and anisotropy. Mirror's Edge's build: its fetch constants at 1152 and its table at 0x821CD2D8 (D3dLayout); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants)"
  },
  {
   "name": "D3DDevice_SetSamplerState_MipFilter",
@@ -2693,9 +2707,10 @@
    "forza2": "0x82370E48",
    "sonic06": "0x82543918",
    "burnoutparadise": "0x88688770",
-   "gta4": "0x829CA240"
+   "gta4": "0x829CA240",
+   "mirrorsedge": "0x82802790"
   },
-  "note": "stream's vertex fetch constant, stride byte; old buffer released"
+  "note": "stream's vertex fetch constant, stride byte; old buffer released. Mirror's Edge's build never reads the offset (r6): the buffer is bound from its start (D3dLayout stream_offset 0); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants)"
  },
  {
   "name": "D3DDevice_SetTexture",
@@ -2706,9 +2721,10 @@
    "crackdown": "0x826AF038",
    "tdu": "0x82673358",
    "forza2": "0x8236C208",
-   "sonic06": "0x8253AC40"
+   "sonic06": "0x8253AC40",
+   "mirrorsedge": "0x828127E0"
   },
-  "note": ""
+  "note": "Mirror's Edge's build has a 192-byte frame (its release record 112 below the caller's stack pointer: D3dLayout texture_record); xdk_d3d_binder_variants_tests against its recompiled code (docs/perf/archive/2026-12-22-d3d-texture-variants)"
  },
  {
   "name": "D3DDevice_SetVertexDeclaration",

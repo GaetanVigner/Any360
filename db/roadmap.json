@@ -18834,28 +18834,6 @@
 }
 },
 {
-"id":"D3DDevice_CreateTexture",
-"family":"D3D",
-"state":"missing",
-"uses":170,
-"source":"static call sites",
-"titles":{
-"simpsons":44,
-"tdu":0,
-"codbo":3,
-"svr2009":26,
-"splitsecond":7,
-"burnoutparadise":5,
-"fable2":12,
-"farcry3":8,
-"forza2":16,
-"gta4":7,
-"nfsmw":25,
-"sonic06":10,
-"mirrorsedge":7
-}
-},
-{
 "id":"SwitchToThread",
 "family":"XAPI",
 "state":"missing",
@@ -18927,6 +18905,18 @@
 "source":"static call sites",
 "titles":{
 "simpsons":4
+}
+},
+{
+"id":"D3D tiling GPU wait",
+"family":"D3D",
+"state":"missing",
+"uses":3,
+"source":"static call sites",
+"titles":{
+"crackdown":1,
+"codbo":1,
+"splitsecond":1
 }
 }
 ]

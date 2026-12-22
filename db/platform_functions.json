@@ -131,7 +131,7 @@
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
       ],
       "note": "ViewportEnable and DrawVerticesUP bound on the title's D3D layout (titles/mirrorsedge/d3d_layout.json, 2026-11-28). strchr: not called in any run. The GPU wait step (frame pacing, refresh-codbo) was bound on 2026-11-23, before that split, and stays bound.",
-      "proofs": {"D3D runtime": {"open": 7, "unmeasured": 2}, "CRT": {"limit": 3, "open": 10, "unmeasured": 1}},
+      "proofs": {"D3D runtime": {"open": 8, "unmeasured": 1}, "CRT": {"limit": 3, "open": 10, "unmeasured": 1}},
       "counted": "2026-12-22",
       "repo": "4c68704 2026-12-17",
       "middleware": {"Bink": 107, "PhysX": 4831}
@@ -198,13 +198,13 @@
         "system calls": [254, 254],
         "D3D runtime": [408, 3],
         "D3DX / XGraphics": [4253, 0],
-        "CRT": [568, 18],
+        "CRT": [568, 19],
         "XAPI": [280, 2],
         "audio (XAudio, XMA)": [478, 0],
         "Xbox Live and voice (XOnline, XHV)": [387, 0],
         "libpng / zlib": [383, 0]
       },
-      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 5, "open": 10, "unmeasured": 3}, "XAPI": {"open": 1, "unmeasured": 1}},
+      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 5, "open": 11, "unmeasured": 3}, "XAPI": {"open": 1, "unmeasured": 1}},
       "counted": "2026-12-22",
       "repo": "209ad6d 2026-12-22",
       "note": "Library ranges from titles/fable2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
@@ -277,7 +277,7 @@
       },
       "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 4, "open": 3, "unmeasured": 25}},
       "counted": "2026-12-22",
-      "repo": "66c6680 2026-12-22",
+      "repo": "6281709 2026-12-22",
       "note": "Library ranges from titles/nfsmw/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default.",
       "middleware": {"Lua": 306}
     },

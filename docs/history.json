@@ -934,9 +934,9 @@
    "total": 1842
   },
   "xdk": {
-   "native": 290,
+   "native": 291,
    "ported": 0,
-   "total": 298
+   "total": 299
   },
   "gpu": {
    "native": 285,
@@ -947,7 +947,7 @@
   },
   "libraries": {
    "total": 80555,
-   "ported": 462,
+   "ported": 463,
    "100x": 2,
    "limit": 139
   },
