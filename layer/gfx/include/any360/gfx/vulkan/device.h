@@ -85,9 +85,13 @@ class Device {
   bool descriptor_buffer() const { return descriptor_buffer_; }  // VK_EXT_descriptor_buffer
   // After VK_ERROR_DEVICE_LOST: what the driver says faulted (VK_EXT_device_fault), or why it cannot say.
   std::string DescribeFault() const;
-  // Diagnostics (ANY360_GPU_CHECKPOINTS=1, VK_NV_device_diagnostic_checkpoints): a marker the GPU passes in `cb`, and
-  // after a lost device the last marker each pipeline stage passed (stage flags, marker).
-  bool checkpoints() const { return set_checkpoint_ != nullptr; }
+  // Diagnostics (ANY360_GPU_CHECKPOINTS=1): a marker the GPU passes in `cb`, and after a lost device or a stalled
+  // batch the last marker each pipeline stage passed (stage flags, marker). VK_NV_device_diagnostic_checkpoints where
+  // the device has it; else VK_AMD_buffer_marker, the marker written at the top and the bottom of the pipe into
+  // uncached host memory (VK_AMD_device_coherent_memory where offered), readable while the GPU hangs. A marker keeps
+  // its high 32 bits' low 8 bits and its low 24 bits with AMD's 32-bit markers.
+  bool checkpoints() const { return set_checkpoint_ != nullptr || write_marker_ != nullptr; }
+  bool buffer_markers() const { return write_marker_ != nullptr; }
   // Diagnostics: with ANY360_PIPELINE_STATS=<file> (VK_KHR_pipeline_executable_properties), what the driver made of
   // each pipeline's shaders (registers, instructions, spills...) can be asked for (renderer: one line a pipeline).
   bool pipeline_stats() const { return get_executables_ != nullptr; }
@@ -107,7 +111,13 @@ class Device {
     set_name_(device_, &info);
   }
   void SetCheckpoint(VkCommandBuffer cb, uint64_t marker) const {
-    if (set_checkpoint_) set_checkpoint_(cb, reinterpret_cast<const void*>(uintptr_t(marker)));
+    if (set_checkpoint_) {
+      set_checkpoint_(cb, reinterpret_cast<const void*>(uintptr_t(marker)));
+    } else if (write_marker_) {
+      const uint32_t packed = uint32_t((marker >> 32) & 0xFF) << 24 | uint32_t(marker & 0xFFFFFF);
+      write_marker_(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, marker_buffer_, 0, packed);
+      write_marker_(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, marker_buffer_, 4, packed);
+    }
   }
   std::vector<std::pair<VkPipelineStageFlags, uint64_t>> QueueCheckpoints() const;
   const std::string& error() const { return error_; }
@@ -126,6 +136,7 @@ class Device {
   }
 
  private:
+  void CreateMarkers(bool coherent_memory);
   // A command pool, its command buffer and the fence its submit signals. Vulkan wants a pool, and every command
   // buffer recorded from it, used by one thread at a time: one shared pool, allocated from, recorded and freed by a
   // renderer's read-back and another thread's one-time submit at once, crashed in the driver now and then; and a
@@ -165,6 +176,10 @@ class Device {
   PFN_vkCmdSetCheckpointNV set_checkpoint_ = nullptr;
   PFN_vkSetDebugUtilsObjectNameEXT set_name_ = nullptr;
   PFN_vkGetQueueCheckpointDataNV get_checkpoints_ = nullptr;
+  PFN_vkCmdWriteBufferMarkerAMD write_marker_ = nullptr;
+  VkBuffer marker_buffer_ = VK_NULL_HANDLE;
+  VkDeviceMemory marker_memory_ = VK_NULL_HANDLE;
+  const volatile uint32_t* markers_ = nullptr;  // top of pipe, bottom of pipe
   std::mutex one_time_mutex_;                         // guards the two lists below (not held while recording)
   std::vector<std::unique_ptr<OneTime>> one_times_;  // every one made, destroyed with the device
   std::vector<OneTime*> idle_one_times_;              // those no submit is using

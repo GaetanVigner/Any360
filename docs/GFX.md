@@ -447,9 +447,13 @@ any360::gfx and on ReXGlue's own Vulkan backend alike, never on its Direct3D 12 
   derivatives did, and the change held 10 minutes where six runs before had frozen in 1 to 5.
 - **Shared memory addresses are taken modulo 512 MB** (a vertex fetch or memexport past the buffer is undefined in
   Vulkan; Direct3D reads 0).
-- **Diagnostic**: `ANY360_GPU_CHECKPOINTS=1` marks every draw for the GPU (`VK_NV_device_diagnostic_checkpoints`);
-  after a lost device the stall log names the draw each pipeline stage last passed, with its shaders, index range,
-  vertex buffers and textures.
+- **Diagnostic**: `ANY360_GPU_CHECKPOINTS=1` marks every draw for the GPU (`VK_NV_device_diagnostic_checkpoints`,
+  else `VK_AMD_buffer_marker`: the marker written at the top and the bottom of the pipe into uncached host memory,
+  `VK_AMD_device_coherent_memory` where offered); after a lost device, and as soon as a batch is not finished after
+  1 s, the stall log names the draw each pipeline stage last passed, with its shaders, index range, vertex buffers and
+  textures. The 1 s report matters on Windows: after a TDR the driver may end the process before the fence wait
+  returns (Mirror's Edge uncapped on the Radeon, 2026-12-22), so nothing after the wait is written. Test:
+  `gfx_vulkan_tests` (a marker read back once its command buffer ran).
 
 Tests: `gfx_shader_tests` (the jump's selection, the address mask), `gfx_render_tests` (control flow cases, a
 vertex fetch past 512 MB drawn from the wrapped address), `gfx_render_tests_checkpoints` (every scene with the

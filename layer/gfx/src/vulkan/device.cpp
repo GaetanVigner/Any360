@@ -284,7 +284,8 @@ bool Device::Create(const DeviceOptions& options) {
   if (surface_) device_extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
   // Diagnostics: ANY360_GPU_CHECKPOINTS=1 marks every draw for the GPU, so a lost device says which it stopped in.
   const char* checkpoints_env = std::getenv("ANY360_GPU_CHECKPOINTS");
-  bool checkpoints = false;
+  bool checkpoints = false, buffer_marker = false, coherent_memory = false;
+  VkPhysicalDeviceCoherentMemoryFeaturesAMD coherent{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COHERENT_MEMORY_FEATURES_AMD};
   // Importing host memory: the renderer then reads guest memory in place instead of copying it.
   {
     uint32_t count = 0;
@@ -303,6 +304,16 @@ bool Device::Create(const DeviceOptions& options) {
           std::strcmp(e.extensionName, VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME) == 0) {
         device_extensions.push_back(VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME);
         checkpoints = true;
+      }
+      if (checkpoints_env && *checkpoints_env == '1' &&
+          std::strcmp(e.extensionName, VK_AMD_BUFFER_MARKER_EXTENSION_NAME) == 0) {
+        buffer_marker = true;
+      }
+      if (checkpoints_env && *checkpoints_env == '1' &&
+          std::strcmp(e.extensionName, VK_AMD_DEVICE_COHERENT_MEMORY_EXTENSION_NAME) == 0) {
+        VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &coherent};
+        fn_.vkGetPhysicalDeviceFeatures2(physical_, &features);
+        coherent_memory = coherent.deviceCoherentMemory;
       }
       if (stats_env && *stats_env &&
           std::strcmp(e.extensionName, VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME) == 0) {
@@ -352,6 +363,15 @@ bool Device::Create(const DeviceOptions& options) {
       }
     }
   }
+  buffer_marker = buffer_marker && !checkpoints;
+  coherent_memory = coherent_memory && buffer_marker;
+  if (buffer_marker) device_extensions.push_back(VK_AMD_BUFFER_MARKER_EXTENSION_NAME);
+  if (coherent_memory) {
+    device_extensions.push_back(VK_AMD_DEVICE_COHERENT_MEMORY_EXTENSION_NAME);
+    coherent.deviceCoherentMemory = VK_TRUE;
+    coherent.pNext = enabled.pNext;
+    enabled.pNext = &coherent;
+  }
   device_info.enabledExtensionCount = uint32_t(device_extensions.size());
   device_info.ppEnabledExtensionNames = device_extensions.data();
   if (fn_.vkCreateDevice(physical_, &device_info, nullptr, &device_) != VK_SUCCESS) {
@@ -386,11 +406,46 @@ bool Device::Create(const DeviceOptions& options) {
         reinterpret_cast<PFN_vkGetQueueCheckpointDataNV>(fn_.vkGetDeviceProcAddr(device_, "vkGetQueueCheckpointDataNV"));
     if (!set_checkpoint_ || !get_checkpoints_) set_checkpoint_ = nullptr, get_checkpoints_ = nullptr;
   }
+  if (buffer_marker) CreateMarkers(coherent_memory);
   return true;
+}
+
+void Device::CreateMarkers(bool coherent_memory) {
+  auto write = reinterpret_cast<PFN_vkCmdWriteBufferMarkerAMD>(fn_.vkGetDeviceProcAddr(device_, "vkCmdWriteBufferMarkerAMD"));
+  if (!write) return;
+  VkBufferCreateInfo info{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
+  info.size = 8;
+  info.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+  if (fn_.vkCreateBuffer(device_, &info, nullptr, &marker_buffer_) != VK_SUCCESS) return;
+  VkMemoryRequirements req;
+  fn_.vkGetBufferMemoryRequirements(device_, marker_buffer_, &req);
+  const VkMemoryPropertyFlags host = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+  VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+  alloc.allocationSize = req.size;
+  alloc.memoryTypeIndex = coherent_memory ? MemoryType(req.memoryTypeBits, host | VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD |
+                                                                              VK_MEMORY_PROPERTY_DEVICE_UNCACHED_BIT_AMD)
+                                          : UINT32_MAX;
+  if (alloc.memoryTypeIndex == UINT32_MAX) alloc.memoryTypeIndex = MemoryType(req.memoryTypeBits, host);
+  void* mapped = nullptr;
+  if (alloc.memoryTypeIndex == UINT32_MAX || fn_.vkAllocateMemory(device_, &alloc, nullptr, &marker_memory_) != VK_SUCCESS ||
+      fn_.vkBindBufferMemory(device_, marker_buffer_, marker_memory_, 0) != VK_SUCCESS ||
+      fn_.vkMapMemory(device_, marker_memory_, 0, VK_WHOLE_SIZE, 0, &mapped) != VK_SUCCESS) {
+    return;
+  }
+  std::memset(mapped, 0, 8);
+  markers_ = static_cast<const volatile uint32_t*>(mapped);
+  write_marker_ = write;
 }
 
 std::vector<std::pair<VkPipelineStageFlags, uint64_t>> Device::QueueCheckpoints() const {
   std::vector<std::pair<VkPipelineStageFlags, uint64_t>> passed;
+  if (markers_) {
+    for (const auto [stage, slot] : {std::pair{VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0}, std::pair{VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 1}}) {
+      const uint32_t packed = markers_[slot];
+      if (packed) passed.push_back({VkPipelineStageFlags(stage), uint64_t(packed >> 24) << 32 | (packed & 0xFFFFFF)});
+    }
+    return passed;
+  }
   if (!get_checkpoints_) return passed;
   uint32_t count = 0;
   get_checkpoints_(queue_, &count, nullptr);
@@ -442,6 +497,9 @@ void Device::Destroy() {
     }
     one_times_.clear();
     idle_one_times_.clear();
+    if (marker_buffer_) fn_.vkDestroyBuffer(device_, marker_buffer_, nullptr);
+    if (marker_memory_) fn_.vkFreeMemory(device_, marker_memory_, nullptr);
+    marker_buffer_ = VK_NULL_HANDLE, marker_memory_ = VK_NULL_HANDLE, markers_ = nullptr, write_marker_ = nullptr;
     fn_.vkDestroyDevice(device_, nullptr);
   }
   if (surface_ && instance_) fn_.vkDestroySurfaceKHR(instance_, surface_, nullptr);

@@ -4,6 +4,7 @@
 // Without a Vulkan 1.3 device the test reports it and passes (CI machines without a GPU). Before the device: the
 // presenter's choice of present mode.
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -269,6 +270,34 @@ int main(int argc, char** argv) {
     if (m) f.vkDestroyShaderModule(device.device(), m, nullptr);
   }
   layout.Destroy(device);
+  device.Destroy();
+
+  // ANY360_GPU_CHECKPOINTS=1: a marker set in a command buffer is read back once it ran (VK_AMD_buffer_marker: at the
+  // top and the bottom of the pipe, the batch's low 8 bits and the ordinal's low 24 kept).
+  {
+#if defined(_WIN32)
+    _putenv_s("ANY360_GPU_CHECKPOINTS", "1");
+#else
+    setenv("ANY360_GPU_CHECKPOINTS", "1", 1);
+#endif
+    vk::Device marked;
+    CHECK(marked.Create(options));
+    const uint64_t marker = uint64_t(3) << 32 | 0x123456;
+    CHECK(marked.Submit([&](VkCommandBuffer cb) { marked.SetCheckpoint(cb, marker); }));
+    const auto passed = marked.QueueCheckpoints();
+    if (marked.buffer_markers()) {
+      CHECK(passed.size() == 2);
+      for (const auto& [stage, value] : passed) CHECK(value == marker);
+    }
+    std::printf("gfx_vulkan_tests: GPU checkpoints %s, %zu read back\n",
+                marked.buffer_markers() ? "VK_AMD_buffer_marker" : marked.checkpoints() ? "VK_NV_device_diagnostic_checkpoints" : "none",
+                passed.size());
+#if defined(_WIN32)
+    _putenv_s("ANY360_GPU_CHECKPOINTS", "");
+#else
+    unsetenv("ANY360_GPU_CHECKPOINTS");
+#endif
+  }
   std::printf("gfx_vulkan_tests: %d failing checks\n", g_failures);
   return g_failures ? 1 : 0;
 }

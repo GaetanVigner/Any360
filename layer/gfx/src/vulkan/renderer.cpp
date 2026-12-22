@@ -5633,7 +5633,8 @@ size_t VulkanRenderer::batches_in_flight() {
 void VulkanRenderer::ReportCheckpoints() const {
   // The last marker each stage passed: the draw after the earliest of them is where the GPU stopped.
   if (!device_.checkpoints()) {
-    stall_log_("Any360: no GPU checkpoints (ANY360_GPU_CHECKPOINTS=1 with VK_NV_device_diagnostic_checkpoints)");
+    stall_log_("Any360: no GPU checkpoints (ANY360_GPU_CHECKPOINTS=1 with VK_NV_device_diagnostic_checkpoints or "
+               "VK_AMD_buffer_marker)");
     return;
   }
   const auto passed = device_.QueueCheckpoints();
@@ -5647,7 +5648,7 @@ void VulkanRenderer::ReportCheckpoints() const {
     }
     char flags[32];
     std::snprintf(flags, sizeof flags, "stage %08X", unsigned(stage));
-    stall_log_("Any360: lost device, last checkpoint passed at " + std::string(flags) + ": " + what);
+    stall_log_("Any360: last GPU checkpoint passed at " + std::string(flags) + ": " + what);
   }
 }
 
@@ -5688,6 +5689,7 @@ void VulkanRenderer::Complete() {
         }
         stall_log_("Any360: batch " + std::to_string(index) + " not finished by the GPU after 1 s; " +
                    std::to_string(b.memexport_dispatches) + " memexport dispatches; its shaders (vertex/pixel):" + shaders);
+        ReportCheckpoints();
       }
       // A driver may report a lost device's fences as signalled: the checkpoints are read whatever the wait says.
       const VkResult waited = device_.fn().vkWaitForFences(device_.device(), 1, &b.fence, VK_TRUE, UINT64_MAX);
