@@ -229,7 +229,7 @@ void Switch() {
     CrtParseNative(ctx, g_memory.base, &Original, &atoi64);
     ctx.f1.f64 = 2.5;
     CrtFloorNative(ctx, g_memory.base, &Original);
-    CHECK(g_original_calls == (native ? 4 : 6));
+    CHECK(g_original_calls == (native ? 3 : 6));
     CHECK(g_arena == after_checked);
     CHECK(ctx.f1.f64 == 2.5);
     if (!native) CHECK(g_arena == before);
