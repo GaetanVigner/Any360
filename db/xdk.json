@@ -784,9 +784,12 @@
    "fable2": "0x82B9BF90",
    "forza2": "0x82369340",
    "sonic06": "0x8253EA08",
-   "farcry3": "0x83657888"
+   "farcry3": "0x83657888",
+   "gta4": "0x829CFED0",
+   "burnoutparadise": "0x825C1FD8",
+   "nfsmw": "0x825A5B20"
   },
-  "note": "the step every wait of the D3D runtime for the GPU loops on (eight db16cyc, the device's stop flag, the ring's read pointer, the hang check after about five seconds); named after what it does. Call of Duty: Black Ops has it at 0x824B3F38. Any360: xdk::D3dGpuWait (sleeps on the GPU's progress count after the step's own code), bound in Test Drive Unlimited, The Simpsons Game, Call of Duty: Black Ops and Mirror's Edge; Crackdown's port keeps its own hook (blocks on the words the GPU writes) The Simpsons Game's plan names it D3D_PollGpuProgress (the same address, 0x82452018)."
+  "note": "the step every wait of the D3D runtime for the GPU loops on (eight db16cyc, the device's stop flag, the ring's read pointer, the hang check after about five seconds; the 2005 runtime of Need for Speed: Most Wanted has no pause in the step, its callers pause, and a two-second hang check); named after what it does. The guest DLL modules have their own copy: Split/Second 0x888E0A70 in SPLITSECOND1.DLL (the one listed) and 0x9804B778 in SKIPPER.DLL, Burnout Paradise 0x88690510 in its update module (docs/perf/archive/2026-12-22-d3d-gpu-wait-all). Call of Duty: Black Ops has it at 0x824B3F38. Any360: xdk::D3dGpuWait (sleeps on the GPU's progress count after the step's own code), bound in Test Drive Unlimited, The Simpsons Game, Call of Duty: Black Ops and Mirror's Edge; Crackdown's port keeps its own hook (blocks on the words the GPU writes) The Simpsons Game's plan names it D3D_PollGpuProgress (the same address, 0x82452018)."
  },
  {
   "name": "D3D buffer append",

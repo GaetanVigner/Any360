@@ -18638,28 +18638,6 @@
 "evidence":"never-seen"
 },
 {
-"id":"XamBackgroundDownloadItemGetHistoryStatus",
-"family":"background download",
-"state":"stub",
-"uses":2,
-"source":"static call sites",
-"titles":{
-"burnoutparadise":2
-},
-"evidence":"never-seen"
-},
-{
-"id":"XamBackgroundDownloadItemGetStatus",
-"family":"background download",
-"state":"stub",
-"uses":2,
-"source":"static call sites",
-"titles":{
-"burnoutparadise":2
-},
-"evidence":"never-seen"
-},
-{
 "id":"NetDll_XHttpCloseHandle",
 "family":"net",
 "state":"stub",
