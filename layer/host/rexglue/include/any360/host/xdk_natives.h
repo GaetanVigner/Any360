@@ -226,7 +226,7 @@ extern bool g_unchecked;
 inline void CrtStrchr(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
     uint64_t r3;
-    if (g_unchecked && any360::xdk::CrtStrchr(g_memory, ctx.r3.u64, ctx.r4.u32, r3)) [[likely]] {
+    if (any360::xdk::CrtStrchr(g_memory, ctx.r3.u64, ctx.r4.u32, r3)) [[likely]] {
       ctx.r3.u64 = r3;
       return;
     }
@@ -711,15 +711,17 @@ inline bool Ceil(PPCContext& ctx) {
   return true;
 }
 // The unsigned 64-bit to double helper: r3 in, the bits in f1, at r1 - 8 and in r3; r5 the shift's complement.
-inline bool Uint64ToDouble(PPCContext& ctx) {
+inline bool Uint64ToDouble(PPCContext& ctx, uint8_t* base) {
   uint64_t f1, r5;
-  if (!any360::xdk::CrtUint64ToDouble(g_memory, ctx.r1.u32, ctx.r3.u64, f1, r5)) return false;
+  const any360::xdk::Memory memory{base, g_memory.physical_offset};
+  if (!any360::xdk::CrtUint64ToDouble(memory, ctx.r1.u32, ctx.r3.u64, f1, r5)) return false;
   ctx.r5.u64 = r5;
   ctx.r3.u64 = f1;
   ctx.fpscr.disableFlushMode();
   ctx.f1.u64 = f1;
   return true;
 }
+inline bool Uint64ToDouble(PPCContext& ctx) { return Uint64ToDouble(ctx, g_memory.base); }
 // _wcsicmp: r3 and r4; lr at r1 - 8 and its 96-byte frame's back chain.
 inline bool Wcsicmp(PPCContext& ctx) {
   const uint32_t r1 = ctx.r1.u32;
@@ -768,12 +770,14 @@ inline bool MemmoveS(PPCContext& ctx) {
   return true;
 }
 // isdigit, isalpha, isspace...: r3 the character.
-inline bool Ctype(PPCContext& ctx, const any360::xdk::CrtCtypeBuild& build) {
+inline bool Ctype(PPCContext& ctx, uint8_t* base, const any360::xdk::CrtCtypeBuild& build) {
   uint64_t r3;
-  if (!any360::xdk::CrtCtype(g_memory, build, ctx.r3.u32, r3)) return false;
+  const any360::xdk::Memory memory{base, g_memory.physical_offset};
+  if (!any360::xdk::CrtCtype(memory, build, ctx.r3.u32, r3)) return false;
   ctx.r3.u64 = r3;
   return true;
 }
+inline bool Ctype(PPCContext& ctx, const any360::xdk::CrtCtypeBuild& build) { return Ctype(ctx, g_memory.base, build); }
 inline uint32_t ParseArgument(const PPCContext& ctx, int8_t reg, uint32_t constant) {
   switch (reg) {
     case 3: return ctx.r3.u32;
@@ -897,7 +901,14 @@ inline bool Takes(Function function, const PPCContext& ctx, const void* build) {
   }
 ANY360_XDK_CRT_HANDLER(CrtFloorNative, kFloor, crt::Floor, false)
 ANY360_XDK_CRT_HANDLER(CrtCeilNative, kCeil, crt::Ceil, false)
-ANY360_XDK_CRT_HANDLER(CrtUint64ToDoubleNative, kUint64ToDouble, crt::Uint64ToDouble, false)
+inline void CrtUint64ToDoubleNative(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && crt::Uint64ToDouble(ctx, base)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  CrtSlowCall<Function::kUint64ToDouble>(ctx, base, original, nullptr);
+}
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp, true)
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpUncheckedNative, kWcsicmp, crt::Wcsicmp, false)
 ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS, false)
@@ -926,7 +937,7 @@ inline void CrtExpNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
 inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
                            const any360::xdk::CrtCtypeBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (g_unchecked && crt::Ctype(ctx, *build)) [[likely]] return;
+    if (crt::Ctype(ctx, base, *build)) [[likely]] return;
     original(ctx, base);
     return;
   }

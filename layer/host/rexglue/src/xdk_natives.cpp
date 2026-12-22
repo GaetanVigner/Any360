@@ -1210,6 +1210,14 @@ template <bool (*Step)(PPCContext&)>
 void CrtStep(PPCContext& c, uint8_t* base, GuestFunction original, const void*) {
   if (!Step(c)) original(c, base);
 }
+template <bool (*Step)(PPCContext&, uint8_t*)>
+void CrtStepBase(PPCContext& c, uint8_t* base, GuestFunction original, const void*) {
+  if (!Step(c, base)) original(c, base);
+}
+template <class Build, bool (*Step)(PPCContext&, uint8_t*, const Build&)>
+void CrtStepWithBase(PPCContext& c, uint8_t* base, GuestFunction original, const void* build) {
+  if (!Step(c, base, *static_cast<const Build*>(build))) original(c, base);
+}
 template <class Build, bool (*Step)(PPCContext&, const Build&)>
 void CrtStepWith(PPCContext& c, uint8_t* base, GuestFunction original, const void* build) {
   if (!Step(c, *static_cast<const Build*>(build))) original(c, base);
@@ -1220,11 +1228,11 @@ CrtCall CrtDirect(Function function) {
   switch (function) {
     case Function::kFloor: return CrtStep<crt::Floor>;
     case Function::kCeil: return CrtStep<crt::Ceil>;
-    case Function::kUint64ToDouble: return CrtStep<crt::Uint64ToDouble>;
+    case Function::kUint64ToDouble: return CrtStepBase<crt::Uint64ToDouble>;
     case Function::kMemcpyS: return CrtStep<crt::MemcpyS>;
     case Function::kMemmoveS: return CrtStep<crt::MemmoveS>;
     case Function::kWcsicmp: return CrtStep<crt::Wcsicmp>;
-    case Function::kCtype: return CrtStepWith<any360::xdk::CrtCtypeBuild, crt::Ctype>;
+    case Function::kCtype: return CrtStepWithBase<any360::xdk::CrtCtypeBuild, crt::Ctype>;
     case Function::kStrlenWords: return CrtStep<crt::StrlenWords>;
     case Function::kWcschr: return CrtStep<crt::Wcschr>;
     case Function::kWcsstr: return CrtStep<crt::Wcsstr>;
@@ -1238,7 +1246,7 @@ CrtCall CrtDirect(Function function) {
 void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build) {
   const uint32_t f = uint32_t(function);
   Mode mode = SlowMode(f, base);
-  const bool checked = function == Function::kWcsicmp ||
+  const bool checked = function == Function::kWcsicmp || function == Function::kCtype ||
                        function == Function::kStrtol;
   if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked && !checked)) {
     original(ctx, base);
