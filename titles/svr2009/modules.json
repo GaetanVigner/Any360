@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of the WWE SmackDown vs. Raw 2009 (USA/Europe, default.xex, XDK 2.0.7645) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); middleware = third-party code kept or relinked, never rewritten (Lua 5.1, zlib 1.2.3, libpng 1.2, the GameSpy SDK, FMOD Ex 4.12 with Ogg Vorbis, Bink); everything else is the game's own code. Evidence (tools/library_ranges.py over titles/svr2009/library_evidence.json): functions with the same instructions in the other titles' library ranges (Mirror's Edge's first, the closest XDK build), the system calls a window makes and the strings it refers to (FMOD's source paths, Lua's and libpng's messages, GameSpy's hosts, Bink's header errors). Each range runs from the first to the last proven function of its window. The D3DX range is split around libpng; Lua around the title's file-pack loader and its zlib inflate.",
+ "_comment": "Named address ranges of the WWE SmackDown vs. Raw 2009 (USA/Europe, default.xex, XDK 2.0.7645) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); middleware = third-party code kept or relinked, never rewritten (Lua 5.1, zlib 1.2.3, libpng 1.2, the GameSpy SDK, FMOD Ex 4.12 with Ogg Vorbis, Bink); everything else is the game's own code. Evidence (tools/library_ranges.py over titles/svr2009/library_evidence.json): functions with the same instructions in the other titles' library ranges (Mirror's Edge's first, the closest XDK build), the system calls a window makes and the strings it refers to (FMOD's source paths, Lua's and libpng's messages, GameSpy's hosts, Bink's header errors). Each range runs from the first to the last proven function of its window. The D3DX range is split around libpng; Lua around the title's file-pack loader and its zlib inflate. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Lua 5.1, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/svr2009/library_evidence.json gives each range its evidence and version).",
  "modules": [
   {
    "start": "0x8224B808",
@@ -29,6 +29,18 @@
    "start": "0x82458078",
    "end": "0x8246C5B8",
    "name": "Lua 5.1 (VM, parser, standard libraries)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x8246CA60",
+   "end": "0x8246F328",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
+   "start": "0x8246F8F0",
+   "end": "0x82476B28",
+   "name": "Lua 5.1",
    "kind": "middleware"
   },
   {

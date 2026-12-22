@@ -89,5 +89,37 @@
   "from": "82D40000",
   "to": "82E68000",
   "proof": "crackdown 82(8|9[0-2])|simpsons 82(5|6[0-6])|xgraphics|ucode|vfetch|swizzle|loop|IL_REGTYPE|aModifiers|bias"
+ },
+ {
+  "name": "Bink video",
+  "kind": "middleware",
+  "from": "82EB74D8",
+  "to": "82EC6538",
+  "evidence": "functions identical (14+ instructions) to functions found beside the same library's strings in at least two other titles (matches: fable2 76, codbo 15, splitsecond 14, gta4 8, forza2 7, svr2009 7, tdu 7, crackdown 6, farcry3 6)",
+  "proof": "\"Error\\ reading\\ Bink\\ header\\.\"|\"Not\\ a\\ Bink\\ file\\.\"|\"The\\ file\\ doesn't\\ contain\\ any\\ compressed\\ frames\\ yet\\.\"|codbo\\ 82613688|codbo\\ 82614DA0|codbo\\ 82615580|codbo\\ 82616988|codbo\\ 826169F0|codbo\\ 82616CB8|codbo\\ 82616ED0|codbo\\ 82617408|codbo\\ 8261CD00|codbo\\ 8261CDC0|codbo\\ 8261E508|codbo\\ 8261E918|codbo\\ 8261EE30|codbo\\ 8261EFB8|codbo\\ 8261FD80|crackdown\\ 82B6B110|crackdown\\ 82B6C018|crackdown\\ 82B6C228|crackdown\\ 82B71A20|crackdown\\ 82B71CA0|crackdown\\ 82B754A8|fable2\\ 832B36B0|fable2\\ 832B3700|fable2\\ 832B39F8|fable2\\ 832B3B30|fable2\\ 832B3C30|fable2\\ 832B3C88|fable2\\ 832B3CF8|fable2\\ 832B3D90|fable2\\ 832B3DE0|fable2\\ 832B3EB8|fable2\\ 832B4F98|fable2\\ 832B50C0|fable2\\ 832B51F0|fable2\\ 832B53E0|fable2\\ 832B5530|fable2\\ 832B5A18|fable2\\ 832B5E40|fable2\\ 832B6110|fable2\\ 832B64D0|fable2\\ 832B6838|fable2\\ 832B6C38|fable2\\ 832B7098|fable2\\ 832B7318|fable2\\ 832B7F28|fable2\\ 832B8058|fable2\\ 832B8168|fable2\\ 832B8230|fable2\\ 832B8600|fable2\\ 832B8690|fable2\\ 832B86F8|fable2\\ 832B8960|fable2\\ 832B8A20|fable2\\ 832B8B18|fable2\\ 832B8B80|fable2\\ 832B8C28|fable2\\ 832B8DA8|fable2\\ 832B8E50|fable2\\ 832B8F88|fable2\\ 832B8FF0|fable2\\ 832B9098|fable2\\ 832B9110|fable2\\ 832B9180|fable2\\ 832B9398|fable2\\ 832B93F8|fable2\\ 832B9518|fable2\\ 832B95B0|fable2\\ 832B9DB8|fable2\\ 832BA0B0|fable2\\ 832BA368|fable2\\ 832BA608|fable2\\ 832BA838|fable2\\ 832BAA28|fable2\\ 832BACB8|fable2\\ 832BB018|fable2\\ 832BD3E8|fable2\\ 832BD7B0|fable2\\ 832BDBA0|fable2\\ 832BDC90|fable2\\ 832BDFD8|fable2\\ 832BEBE8|fable2\\ 832BECC0|fable2\\ 832BED90|fable2\\ 832BEFC0|fable2\\ 832BF218|fable2\\ 832BF5A0|fable2\\ 832BF9D0|fable2\\ 832BFA70|fable2\\ 832BFB18|fable2\\ 832BFF28|fable2\\ 832C0440|fable2\\ 832C05C8|fable2\\ 832C0798|fable2\\ 832C0998|fable2\\ 832C0CB8|fable2\\ 832C1030|fable2\\ 832C1E88|farcry3\\ 83DE6FF0|farcry3\\ 83DECB40|farcry3\\ 83DEE088|farcry3\\ 83DEE498|farcry3\\ 83DEE9B0|farcry3\\ 83DEEB38|forza2\\ 829504D0|forza2\\ 829530B0|forza2\\ 82953FC0|forza2\\ 829541D0|forza2\\ 82959968|forza2\\ 82959C38|forza2\\ 8295D400|gta4\\ 82A03AF0|gta4\\ 82A04EA0|gta4\\ 82A065E8|gta4\\ 82A074F0|gta4\\ 82A07758|gta4\\ 82A0D1B8|gta4\\ 82A0D488|gta4\\ 82A10BF0|splitsecond\\ 88E6B650|splitsecond\\ 88E6CE38|splitsecond\\ 88E6D588|splitsecond\\ 88E6EB28|splitsecond\\ 88E6EB90|splitsecond\\ 88E6EE58|splitsecond\\ 88E6F070|splitsecond\\ 88E6F5A8|splitsecond\\ 88E74F30|splitsecond\\ 88E76740|splitsecond\\ 88E76B50|splitsecond\\ 88E77068|splitsecond\\ 88E771F0|splitsecond\\ 88E77FB8|svr2009\\ 8278F5F8|svr2009\\ 8278FDA8|svr2009\\ 82790648|svr2009\\ 82792D50|svr2009\\ 82793C60|svr2009\\ 82793EC8|svr2009\\ 8279C950|tdu\\ 82B84490|tdu\\ 82B854F8|tdu\\ 82B85708|tdu\\ 82B8B370|tdu\\ 82B8B5F0|tdu\\ 82B8FDE0|tdu\\ 82B8FE80"
+ },
+ {
+  "name": "zlib 1.2.3",
+  "kind": "library",
+  "from": "827EE310",
+  "to": "827F20C0",
+  "evidence": "functions identical (14+ instructions) to functions found beside the same library's strings in at least two other titles (matches: fable2 7, svr2009 5, farcry3 4, gta4 4, tdu 2, codbo 1, crackdown 1, forza2 1, splitsecond 1). Version: zlib 1.2 layout (inflate's messages in inflate() and inflate_fast() only); 'inflate 1.2.3' / '1.2.3' in the image",
+  "proof": "\"insufficient\\ memory\"|\"invalid\\ block\\ type\"|\"invalid\\ stored\\ block\\ lengths\"|\"too\\ many\\ length\\ or\\ distance\\ symbols\"|codbo\\ 823C9500|crackdown\\ 826AB510|fable2\\ 82B516A0|fable2\\ 82B51840|fable2\\ 82B52500|fable2\\ 82B52828|fable2\\ 82B52960|fable2\\ 82B52B70|fable2\\ 82B55128|farcry3\\ 836885D0|farcry3\\ 83689210|farcry3\\ 83689538|farcry3\\ 83C35FA0|forza2\\ 827FDC78|gta4\\ 827F88A0|gta4\\ 827F8BD0|gta4\\ 827F8F00|gta4\\ 82805578|splitsecond\\ 88886DD8|svr2009\\ 82453010|svr2009\\ 82453C98|svr2009\\ 82453FC0|svr2009\\ 824542F8|svr2009\\ 82456EC0|tdu\\ 8260AE40|tdu\\ 8260B4B0"
+ },
+ {
+  "name": "zlib 1.2.3",
+  "kind": "library",
+  "from": "827FB940",
+  "to": "827FE408",
+  "evidence": "functions identical (14+ instructions) to functions found beside the same library's strings in at least two other titles (matches: fable2 13, svr2009 13, codbo 2, gta4 2, splitsecond 2, farcry3 1). Version: zlib 1.2 layout (inflate's messages in inflate() and inflate_fast() only); 'inflate 1.2.3' / '1.2.3' in the image",
+  "proof": "\"invalid\\ distance\\ code\"|\"invalid\\ distance\\ too\\ far\\ back\"|\"invalid\\ literal/length\\ code\"|codbo\\ 823CADA0|codbo\\ 823CAF00|fable2\\ 82B57438|fable2\\ 82B57760|fable2\\ 82B57AF0|fable2\\ 82B57C48|fable2\\ 82B58178|fable2\\ 82B582A0|fable2\\ 82B58830|fable2\\ 82B58930|fable2\\ 82B58BD0|fable2\\ 82B58F70|fable2\\ 82B591A8|fable2\\ 82B59600|fable2\\ 82B59760|farcry3\\ 83C385E0|gta4\\ 82806AA8|gta4\\ 828070D0|splitsecond\\ 8888C690|splitsecond\\ 88D9E758|svr2009\\ 8246CA60|svr2009\\ 8246CD70|svr2009\\ 8246CEC8|svr2009\\ 8246D118|svr2009\\ 8246D240|svr2009\\ 8246D7D0|svr2009\\ 8246DA70|svr2009\\ 8246DEC8|svr2009\\ 8246E028|svr2009\\ 8246E3E0|svr2009\\ 8246E4E0|svr2009\\ 8246E880|svr2009\\ 8246EAB8"
+ },
+ {
+  "name": "zlib 1.1.x",
+  "kind": "library",
+  "from": "82B52000",
+  "to": "82B56D28",
+  "evidence": ". Version: zlib 1.1 layout (messages spread over infblock, infcodes, inftrees), the functions of fable2's and svr2009's libpng/zlib ranges",
+  "proof": "\"(invalid|incorrect|incomplete|oversubscribed|empty distance|too many length)[^\"]*\"|fable2 82D(2[C-F]|3[0-9A-F]|4[0-9A-E])[0-9A-F]{3}|svr2009 825(B[D-F]|C[0-9A-F]|D[0-2])[0-9A-F]{3}"
  }
 ]

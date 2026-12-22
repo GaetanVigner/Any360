@@ -3,7 +3,8 @@
  "titles": {
   "burnoutparadise": {
    "date": "2026-12-22", "repo": "6b10294 2026-12-22",
-   "counts": {"D3D runtime": {"total": 1042}, "D3DX / XGraphics": {"total": 601}, "CRT": {"total": 924, "bound": 13}, "XAPI": {"total": 560}, "audio (XAudio, XMA)": {"total": 1038}, "Xbox Live and voice (XOnline, XHV)": {"total": 696}},
+   "counts": {"D3D runtime": {"total": 1042}, "D3DX / XGraphics": {"total": 601}, "CRT": {"total": 924, "bound": 13}, "XAPI": {"total": 560}, "audio (XAudio, XMA)": {"total": 1038}, "Xbox Live and voice (XOnline, XHV)": {"total": 696}, "libpng / zlib": {"total": 34}},
+   "middleware": {"Lua": 1131},
    "bound": [
     {"address": "0x8278DB10", "category": "CRT", "name": "_stricmp", "handler": "CrtStricmp"},
     {"address": "0x8278DB68", "category": "CRT", "name": "CrtParseNative", "handler": "CrtParseNative"},
@@ -22,7 +23,8 @@
   },
   "codbo": {
    "date": "2026-12-22", "repo": "7c50a92 2026-12-22",
-   "counts": {"D3D runtime": {"total": 564, "bound": 10}, "D3DX / XGraphics": {"total": 272}, "CRT": {"total": 359, "bound": 6}, "XAPI": {"total": 388}, "audio (XAudio, XMA)": {"total": 668}, "Xbox Live and voice (XOnline, XHV)": {"total": 142}},
+   "counts": {"D3D runtime": {"total": 564, "bound": 10}, "D3DX / XGraphics": {"total": 272}, "CRT": {"total": 359, "bound": 6}, "XAPI": {"total": 388}, "audio (XAudio, XMA)": {"total": 668}, "Xbox Live and voice (XOnline, XHV)": {"total": 142}, "libpng / zlib": {"total": 32}},
+   "middleware": {"Bink": 130},
    "bound": [
     {"address": "0x824A01B8", "category": "D3D runtime", "name": "D3D_TextureDimensions", "handler": "xn::D3dState"},
     {"address": "0x824A0378", "category": "D3D runtime", "name": "D3D_GpuFormatBlock", "handler": "xn::D3dState"},
@@ -44,7 +46,8 @@
   },
   "crackdown": {
    "date": "2026-12-22", "repo": "5db2453 2026-12-15",
-   "counts": {"D3D runtime": {"total": 556, "bound": 194, "verified": 132}, "D3DX / XGraphics": {"total": 4171, "title_local": 39}, "CRT": {"total": 595, "bound": 26, "title_local": 4}, "XAPI": {"total": 194, "bound": 3}, "audio (XAudio, XMA)": {"total": 484, "bound": 11, "title_local": 3}, "Xbox Live and voice (XOnline, XHV)": {"total": 378, "title_local": 5}, "libpng / zlib": {"total": 194, "bound": 2, "title_local": 3}, "kernel import thunks": {"total": 2}},
+   "counts": {"D3D runtime": {"total": 556, "bound": 194, "verified": 132}, "D3DX / XGraphics": {"total": 4171, "title_local": 39}, "CRT": {"total": 595, "bound": 26, "title_local": 4}, "XAPI": {"total": 194, "bound": 3}, "audio (XAudio, XMA)": {"total": 484, "bound": 11, "title_local": 3}, "Xbox Live and voice (XOnline, XHV)": {"total": 378, "title_local": 5}, "libpng / zlib": {"total": 203, "verified": 1, "bound": 2, "title_local": 3}, "kernel import thunks": {"total": 2}},
+   "middleware": {"Lua": 600, "Havok": 2699, "Bink": 127, "other middleware": 1875},
    "bound": [
     {"address": "0x826AC8F0", "category": "D3D runtime", "name": "D3DResource_LockCpu", "handler": "ResourceLockOrOriginal"},
     {"address": "0x826ACC90", "category": "D3D runtime", "name": "D3DResource_AddRef", "handler": "ResourceAddRefOrOriginal"},
@@ -285,11 +288,13 @@
    ]
   },
   "fable2": {
-   "date": "2026-12-22", "repo": "584a90e 2026-12-22",
-   "counts": {"D3D runtime": {"total": 408, "bound": 2}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568, "bound": 14}, "XAPI": {"total": 280}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 346}},
+   "date": "2026-12-22", "repo": "1314732 2026-12-22",
+   "counts": {"D3D runtime": {"total": 408, "bound": 3}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568, "bound": 14}, "XAPI": {"total": 280}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 422}},
+   "middleware": {"Lua": 808, "Havok": 4963, "Bink": 104},
    "bound": [
     {"address": "0x82B90FC0", "category": "D3D runtime", "name": "D3DDevice_SetRenderState_ViewportEnable", "handler": "D3dState"},
     {"address": "0x82B93150", "category": "D3D runtime", "name": "D3D buffer append", "handler": "D3dBufferAppend"},
+    {"address": "0x82B9BF90", "category": "D3D runtime", "name": "D3D GPU wait step", "handler": "D3dGpuWaitStep"},
     {"address": "0x82CA2C60", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
     {"address": "0x82CA30E8", "category": "CRT", "name": "memcpy (plain forward copy)", "handler": "CrtCopyForward"},
     {"address": "0x82CA3190", "category": "CRT", "name": "memset", "handler": "CrtMemset"},
@@ -308,7 +313,8 @@
   },
   "farcry3": {
    "date": "2026-12-22", "repo": "4296088 2026-12-22",
-   "counts": {"D3D runtime": {"total": 639, "bound": 1}, "D3DX / XGraphics": {"total": 357}, "CRT": {"total": 516, "bound": 14}, "XAPI": {"total": 410, "bound": 3}, "audio (XAudio, XMA)": {"total": 950}, "Xbox Live and voice (XOnline, XHV)": {"total": 213}},
+   "counts": {"D3D runtime": {"total": 639, "bound": 1}, "D3DX / XGraphics": {"total": 357}, "CRT": {"total": 516, "bound": 14}, "XAPI": {"total": 410, "bound": 3}, "audio (XAudio, XMA)": {"total": 950}, "Xbox Live and voice (XOnline, XHV)": {"total": 213}, "libpng / zlib": {"total": 291}},
+   "middleware": {"Lua": 552, "Havok": 2242, "Bink": 136},
    "bound": [
     {"address": "0x8360D4B0", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
     {"address": "0x8360D938", "category": "CRT", "name": "memcpy (plain forward copy)", "handler": "CrtCopyForward"},
@@ -332,7 +338,8 @@
   },
   "forza2": {
    "date": "2026-12-22", "repo": "4c5256b 2026-12-22",
-   "counts": {"D3D runtime": {"total": 571, "bound": 1}, "D3DX / XGraphics": {"total": 1116}, "CRT": {"total": 564, "bound": 15}, "XAPI": {"total": 225, "bound": 3}, "audio (XAudio, XMA)": {"total": 505}, "Xbox Live and voice (XOnline, XHV)": {"total": 373}},
+   "counts": {"D3D runtime": {"total": 571, "bound": 1}, "D3DX / XGraphics": {"total": 1116}, "CRT": {"total": 564, "bound": 15}, "XAPI": {"total": 225, "bound": 3}, "audio (XAudio, XMA)": {"total": 505}, "Xbox Live and voice (XOnline, XHV)": {"total": 373}, "libpng / zlib": {"total": 30}},
+   "middleware": {"Lua": 475, "Bink": 133},
    "bound": [
     {"address": "0x82369340", "category": "D3D runtime", "name": "D3D GPU wait step", "handler": "D3dGpuWaitStep"},
     {"address": "0x82413620", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
@@ -358,6 +365,7 @@
   "gta4": {
    "date": "2026-12-22", "repo": "06c0801 2026-12-22",
    "counts": {"D3D runtime": {"total": 531, "bound": 1}, "D3DX / XGraphics": {"total": 21}, "CRT": {"total": 256, "bound": 9}, "XAPI": {"total": 295}, "audio (XAudio, XMA)": {"total": 459}, "Xbox Live and voice (XOnline, XHV)": {"total": 360}},
+   "middleware": {"Bink": 130},
    "bound": [
     {"address": "0x82990830", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
     {"address": "0x82990CB8", "category": "CRT", "name": "memcpy (plain forward copy)", "handler": "CrtCopyForward"},
@@ -373,7 +381,8 @@
   },
   "mirrorsedge": {
    "date": "2026-12-22", "repo": "4c68704 2026-12-17",
-   "counts": {"D3D runtime": {"total": 538, "bound": 9}, "D3DX / XGraphics": {"total": 4134}, "CRT": {"total": 389, "bound": 14}, "XAPI": {"total": 195}, "audio (XAudio, XMA)": {"total": 331}, "Xbox Live and voice (XOnline, XHV)": {"total": 333}, "libpng / zlib": {"total": 84}},
+   "counts": {"D3D runtime": {"total": 538, "bound": 9}, "D3DX / XGraphics": {"total": 4134}, "CRT": {"total": 389, "bound": 14}, "XAPI": {"total": 195}, "audio (XAudio, XMA)": {"total": 331}, "Xbox Live and voice (XOnline, XHV)": {"total": 333}, "libpng / zlib": {"total": 146}},
+   "middleware": {"Bink": 107, "PhysX": 4831},
    "bound": [
     {"address": "0x827FEAE0", "category": "D3D runtime", "name": "D3DResource_AddRef", "handler": "ResourceAddRefOrOriginal"},
     {"address": "0x827FEB58", "category": "D3D runtime", "name": "D3DResource_Release", "handler": "ResourceReleaseOrOriginal"},
@@ -403,6 +412,7 @@
   "nfsmw": {
    "date": "2026-12-22", "repo": "b394250 2026-12-22",
    "counts": {"D3D runtime": {"total": 1237}, "D3DX / XGraphics": {"total": 1837}, "CRT": {"total": 699, "bound": 31}, "XAPI": {"total": 313}, "audio (XAudio, XMA)": {"total": 1104}, "Xbox Live and voice (XOnline, XHV)": {"total": 886}},
+   "middleware": {},
    "bound": [
     {"address": "0x826B7358", "category": "CRT", "name": "memmove_s", "handler": "CrtMemmoveSNative"},
     {"address": "0x826B9330", "category": "CRT", "name": "strstr", "handler": "CrtStrstr"},
@@ -440,6 +450,7 @@
   "simpsons": {
    "date": "2026-12-22", "repo": "dc70ade6 2026-12-19",
    "counts": {"D3D runtime": {"total": 1636, "bound": 4}, "D3DX / XGraphics": {"total": 10871}, "CRT": {"total": 1091, "bound": 22}, "XAPI": {"total": 348, "bound": 2}, "audio (XAudio, XMA)": {"total": 1430}, "Xbox Live and voice (XOnline, XHV)": {"total": 756}, "kernel import thunks": {"total": 96}},
+   "middleware": {"Lua": 883, "Havok": 6638},
    "bound": [
     {"address": "0x824324A8", "category": "XAPI", "name": "", "handler": ""},
     {"address": "0x82445278", "category": "D3D runtime", "name": "D3DDevice_SetPixelShader", "handler": "D3dState"},
@@ -472,8 +483,9 @@
    ]
   },
   "sonic06": {
-   "date": "2026-12-22", "repo": "3e8b9fe 2026-12-22",
-   "counts": {"D3D runtime": {"total": 626, "bound": 1}, "D3DX / XGraphics": {"total": 4179}, "CRT": {"total": 513, "bound": 17}, "XAPI": {"total": 134}, "audio (XAudio, XMA)": {"total": 474}},
+   "date": "2026-12-22", "repo": "0b4f37b 2026-12-22",
+   "counts": {"D3D runtime": {"total": 626, "bound": 1}, "D3DX / XGraphics": {"total": 4179}, "CRT": {"total": 513, "bound": 17}, "XAPI": {"total": 134}, "audio (XAudio, XMA)": {"total": 474}, "libpng / zlib": {"total": 8}},
+   "middleware": {"Lua": 375, "Havok": 2205, "CRI": 541},
    "bound": [
     {"address": "0x8253EA08", "category": "D3D runtime", "name": "D3D GPU wait step", "handler": "D3dGpuWaitStep"},
     {"address": "0x826DF680", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
@@ -497,19 +509,22 @@
   },
   "splitsecond": {
    "date": "2026-12-22", "repo": "af9693d 2026-12-17",
-   "counts": {"D3D runtime": {"total": 1231}, "D3DX / XGraphics": {"total": 4308}, "CRT": {"total": 861}, "XAPI": {"total": 373}, "audio (XAudio, XMA)": {"total": 1768}, "Xbox Live and voice (XOnline, XHV)": {"total": 257}},
+   "counts": {"D3D runtime": {"total": 1231}, "D3DX / XGraphics": {"total": 4308}, "CRT": {"total": 861}, "XAPI": {"total": 373}, "audio (XAudio, XMA)": {"total": 1768}, "Xbox Live and voice (XOnline, XHV)": {"total": 257}, "libpng / zlib": {"total": 416}},
+   "middleware": {"Havok": 4603, "Bink": 132},
    "bound": [
    ]
   },
   "svr2009": {
    "date": "2026-12-22", "repo": "af6323d 2026-12-17",
-   "counts": {"D3D runtime": {"total": 558}, "D3DX / XGraphics": {"total": 404}, "CRT": {"total": 371}, "XAPI": {"total": 356}, "audio (XAudio, XMA)": {"total": 479}, "Xbox Live and voice (XOnline, XHV)": {"total": 281}},
+   "counts": {"D3D runtime": {"total": 558}, "D3DX / XGraphics": {"total": 404}, "CRT": {"total": 371}, "XAPI": {"total": 356}, "audio (XAudio, XMA)": {"total": 479}, "Xbox Live and voice (XOnline, XHV)": {"total": 281}, "libpng / zlib": {"total": 257}},
+   "middleware": {"Lua": 547, "Bink": 110, "FMOD": 1867, "other middleware": 1214},
    "bound": [
    ]
   },
   "tdu": {
    "date": "2026-12-22", "repo": "ea62690 2026-12-15",
-   "counts": {"D3D runtime": {"total": 1436, "bound": 28}, "CRT": {"total": 762, "bound": 23}, "XAPI": {"total": 324, "bound": 1}, "audio (XAudio, XMA)": {"total": 1388, "bound": 6}, "Xbox Live and voice (XOnline, XHV)": {"total": 956}},
+   "counts": {"D3D runtime": {"total": 1436, "bound": 28}, "CRT": {"total": 762, "bound": 23}, "XAPI": {"total": 324, "bound": 1}, "audio (XAudio, XMA)": {"total": 1388, "bound": 6}, "Xbox Live and voice (XOnline, XHV)": {"total": 956}, "libpng / zlib": {"total": 67}},
+   "middleware": {"Havok": 8156, "Bink": 205},
    "bound": [
     {"address": "0x8263FF40", "category": "CRT", "name": "strncmp", "handler": "CrtStrncmp"},
     {"address": "0x826401C8", "category": "CRT", "name": "strncpy", "handler": "CrtStrncpy"},

@@ -22,6 +22,7 @@ import argparse
 import bisect
 import hashlib
 import json
+import os
 import pickle
 import re
 import struct
@@ -30,7 +31,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / 'out' / 'library_scan'
+CACHE = Path(os.environ.get('ANY360_LIBRARY_SCAN_CACHE') or ROOT / 'out' / 'library_scan')  # elsewhere when out/ is not wanted
 FUNC = re.compile(r'DEFINE_REX_FUNC\(sub_([0-9A-Fa-f]{8})\)')
 MNEMONIC = re.compile(r'^[ \t]*// ([a-z][a-z0-9_.]*[+-]?)(?: [^\n]*)?\n(?![ \t]*//)', re.M)
 IMPORT = re.compile(r'__imp__([A-Za-z0-9_]+)\(')
@@ -59,20 +60,21 @@ def scan(name, generated):
     return functions
 
 
-def string_references(image, start, end):
-    """(address of the reference, string) for every printable string the code in [start, end) refers to."""
-    for address in range(start & ~3, min(end, BASE + len(image) - 28), 4):
-        word = struct.unpack_from('>I', image, address - BASE)[0]
+def string_references(image, start, end, base=BASE):
+    """(address of the reference, string) for every printable string the code in [start, end) refers to; base: the
+    address the image is loaded at (a title's XEX DLLs load elsewhere than 0x82000000)."""
+    for address in range(max(start, base) & ~3, min(end, base + len(image) - 28), 4):
+        word = struct.unpack_from('>I', image, address - base)[0]
         if word >> 26 != 15 or (word >> 16) & 31 != 0:  # lis rX,hi
             continue
         reg, hi = (word >> 21) & 31, word & 0xFFFF
         for k in range(1, 7):
-            nxt = struct.unpack_from('>I', image, address - BASE + 4 * k)[0]
+            nxt = struct.unpack_from('>I', image, address - base + 4 * k)[0]
             if nxt >> 26 == 14 and (nxt >> 16) & 31 == reg:  # addi rY,rX,lo
                 lo = nxt & 0xFFFF
                 target = ((hi << 16) + (lo - 0x10000 if lo & 0x8000 else lo)) & 0xFFFFFFFF
-                if BASE <= target < BASE + len(image):
-                    m = re.match(rb'[\x20-\x7e]{6,80}', image[target - BASE:target - BASE + 81])
+                if base <= target < base + len(image):
+                    m = re.match(rb'[\x20-\x7e]{6,80}', image[target - base:target - base + 81])
                     if m:
                         yield address, m.group().decode('ascii')
                 break

@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of the Forza Motorsport 2 (default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/forza2/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
+ "_comment": "Named address ranges of the Forza Motorsport 2 (default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/forza2/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Lua 5.1.1, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/forza2/library_evidence.json gives each range its evidence and version).",
  "modules": [
   {
    "start": "0x823691C0",
@@ -44,6 +44,18 @@
    "kind": "library"
   },
   {
+   "start": "0x824B6608",
+   "end": "0x824C684C",
+   "name": "Lua 5.1.1",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x8254D110",
+   "end": "0x82553098",
+   "name": "Lua 5.1.1",
+   "kind": "middleware"
+  },
+  {
    "start": "0x8272F650",
    "end": "0x82732368",
    "name": "XDK D3D runtime",
@@ -74,10 +86,28 @@
    "kind": "library"
   },
   {
+   "start": "0x827D4E88",
+   "end": "0x827D5E40",
+   "name": "Lua 5.1.1",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x827FD9C0",
+   "end": "0x82802D78",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
    "start": "0x82803630",
    "end": "0x828049F8",
    "name": "C runtime (CRT)",
    "kind": "library"
+  },
+  {
+   "start": "0x8294FE00",
+   "end": "0x8296054C",
+   "name": "Bink video",
+   "kind": "middleware"
   }
  ]
 }

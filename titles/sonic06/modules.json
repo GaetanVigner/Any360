@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of the Sonic the Hedgehog (2006) (default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/sonic06/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. No libpng / zlib, kernel import thunk or Xbox Live range was proven.",
+ "_comment": "Named address ranges of the Sonic the Hedgehog (2006) (default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/sonic06/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. No libpng, kernel import thunk or Xbox Live range was proven. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): CRI Audio 2.02.11, criHeap 0.84.01 and CRI Base 1.00.04 (CRIWARE), Havok Physics (3.x), Lua 5.0, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/sonic06/library_evidence.json gives each range its evidence and version).",
  "modules": [
   {
    "start": "0x82533DB0",
@@ -17,6 +17,18 @@
    "start": "0x82559E90",
    "end": "0x8257DE28",
    "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x825D5048",
+   "end": "0x825E6968",
+   "name": "Lua 5.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x826DC180",
+   "end": "0x826DE7D8",
+   "name": "zlib 1.2.3",
    "kind": "library"
   },
   {
@@ -38,6 +50,18 @@
    "kind": "library"
   },
   {
+   "start": "0x82827A18",
+   "end": "0x8289D900",
+   "name": "Havok Physics (3.x)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x828FE6C0",
+   "end": "0x82914550",
+   "name": "CRI Audio 2.02.11, criHeap 0.84.01 and CRI Base 1.00.04 (CRIWARE)",
+   "kind": "middleware"
+  },
+  {
    "start": "0x82914C28",
    "end": "0x82915618",
    "name": "C runtime (CRT)",
@@ -50,10 +74,22 @@
    "kind": "library"
   },
   {
+   "start": "0x82AABAC0",
+   "end": "0x82AC4F50",
+   "name": "Havok Physics (3.x)",
+   "kind": "middleware"
+  },
+  {
    "start": "0x82AC66F0",
    "end": "0x82AC9A00",
    "name": "XDK D3DX and XGraphics (shader compiler)",
    "kind": "library"
+  },
+  {
+   "start": "0x82AC9F98",
+   "end": "0x82AD9F88",
+   "name": "Havok Physics (3.x)",
+   "kind": "middleware"
   }
  ]
 }

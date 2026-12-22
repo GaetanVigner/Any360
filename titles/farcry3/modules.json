@@ -1,11 +1,17 @@
 {
- "_comment": "Named address ranges of the Far Cry 3 (USA/Europe, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/farcry3/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
+ "_comment": "Named address ranges of the Far Cry 3 (USA/Europe, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/farcry3/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 2010.2.0, Lua 5.1, libpng 1.2.15, zlib 1.2.3, zlib 1.2.5 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/farcry3/library_evidence.json gives each range its evidence and version).",
  "modules": [
   {
    "start": "0x82342638",
    "end": "0x82346D88",
    "name": "XAPI (Win32 layer over the kernel and XAM)",
    "kind": "library"
+  },
+  {
+   "start": "0x829E7620",
+   "end": "0x82A01B18",
+   "name": "Lua 5.1",
+   "kind": "middleware"
   },
   {
    "start": "0x8360D4B0",
@@ -26,9 +32,51 @@
    "kind": "library"
   },
   {
+   "start": "0x83686EC0",
+   "end": "0x8368D0C8",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
+   "start": "0x8368D460",
+   "end": "0x8369ECD8",
+   "name": "libpng 1.2.15",
+   "kind": "library"
+  },
+  {
    "start": "0x8369ED50",
    "end": "0x836DF980",
    "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x83844F20",
+   "end": "0x8384FEB0",
+   "name": "Havok Physics 2010.2.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x83869170",
+   "end": "0x838714A8",
+   "name": "Havok Physics 2010.2.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x838D6A90",
+   "end": "0x83927600",
+   "name": "Havok Physics 2010.2.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x839A2440",
+   "end": "0x839A4B40",
+   "name": "Havok Physics 2010.2.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x83C31680",
+   "end": "0x83C39630",
+   "name": "zlib 1.2.5",
    "kind": "library"
   },
   {
@@ -48,6 +96,18 @@
    "end": "0x83D5A2B0",
    "name": "XAPI (Win32 layer over the kernel and XAM)",
    "kind": "library"
+  },
+  {
+   "start": "0x83D5ACA8",
+   "end": "0x83D83DD8",
+   "name": "Havok Physics 2010.2.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x83DDF6A8",
+   "end": "0x83DF2008",
+   "name": "Bink video",
+   "kind": "middleware"
   },
   {
    "start": "0x82000000",

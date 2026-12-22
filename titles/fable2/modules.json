@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of the Fable II (USA/Europe Rev 2, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/fable2/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
+ "_comment": "Named address ranges of the Fable II (USA/Europe Rev 2, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/fable2/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 5.1.0, Lua 5.1.2, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/fable2/library_evidence.json gives each range its evidence and version).",
  "modules": [
   {
    "start": "0x82170050",
@@ -8,10 +8,28 @@
    "kind": "library"
   },
   {
+   "start": "0x82A1E620",
+   "end": "0x82A38E58",
+   "name": "Lua 5.1.2",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82B51478",
+   "end": "0x82B5A1D0",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
    "start": "0x82B90780",
    "end": "0x82BA8718",
    "name": "XDK D3D runtime",
    "kind": "library"
+  },
+  {
+   "start": "0x82BC5448",
+   "end": "0x82BE35A0",
+   "name": "Lua 5.1.2",
+   "kind": "middleware"
   },
   {
    "start": "0x82CA2A78",
@@ -50,6 +68,30 @@
    "kind": "library"
   },
   {
+   "start": "0x82D4E3D0",
+   "end": "0x82D7E7F8",
+   "name": "Havok Physics 5.1.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82D7F908",
+   "end": "0x82D963B8",
+   "name": "Havok Physics 5.1.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82D98178",
+   "end": "0x82DAE898",
+   "name": "Havok Physics 5.1.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x82DAFCA0",
+   "end": "0x82E69670",
+   "name": "Havok Physics 5.1.0",
+   "kind": "middleware"
+  },
+  {
    "start": "0x82FFFBA8",
    "end": "0x83004740",
    "name": "C runtime (CRT)",
@@ -62,6 +104,12 @@
    "kind": "library"
   },
   {
+   "start": "0x830C32F0",
+   "end": "0x830E72E0",
+   "name": "Havok Physics 5.1.0",
+   "kind": "middleware"
+  },
+  {
    "start": "0x830F0620",
    "end": "0x830F09F0",
    "name": "C runtime (CRT)",
@@ -72,6 +120,12 @@
    "end": "0x832100B8",
    "name": "XDK D3DX and XGraphics (shader compiler)",
    "kind": "library"
+  },
+  {
+   "start": "0x832B36B0",
+   "end": "0x832C23A8",
+   "name": "Bink video",
+   "kind": "middleware"
   },
   {
    "start": "0x82000000",

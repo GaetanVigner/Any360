@@ -16,5 +16,8 @@
  {"name": "XAPI (Win32 layer over the kernel and XAM)", "kind": "library", "from": "82AD6708", "to": "82AD77A0", "proof": "tdu 8269|simpsons 82B7"},
  {"name": "Lua", "kind": "middleware", "from": "82AD77A0", "to": "82AF8000", "proof": "simpsons 828[3-5]|lua|Lua|`"},
  {"name": "kernel import thunks", "kind": "library", "from": "82B67000", "to": "82B68000", "exact": true},
- {"name": "Bink video", "kind": "middleware", "from": "82B68000", "to": "82B79000", "proof": "tdu 82B[89]|Bink"}
+ {"name": "Bink video", "kind": "middleware", "from": "82B68000", "to": "82B79000", "proof": "tdu 82B[89]|Bink"},
+ {"name": "zlib 1.2.3", "kind": "library", "from": "826A9990", "to": "826AC160",
+  "evidence": "functions identical (14+ instructions) to functions found beside the same library's strings in at least two other titles (matches: gta4 4, codbo 1, fable2 1, farcry3 1, forza2 1, mirrorsedge 1, splitsecond 1, svr2009 1, tdu 1). Version: zlib 1.2 layout (inflate's messages in inflate() and inflate_fast() only); 'inflate 1.2.3' / '1.2.3' in the image",
+  "proof": "\"header\\ crc\\ mismatch\"|\"incorrect\\ data\\ check\"|\"incorrect\\ header\\ check\"|\"incorrect\\ length\\ check\"|\"invalid\\ bit\\ length\\ repeat\"|\"invalid\\ block\\ type\"|\"invalid\\ code\\ lengths\\ set\"|\"invalid\\ distance\\ code\"|\"invalid\\ distance\\ too\\ far\\ back\"|\"invalid\\ distances\\ set\"|\"invalid\\ literal/length\\ code\"|\"invalid\\ literal/lengths\\ set\"|\"invalid\\ stored\\ block\\ lengths\"|\"invalid\\ window\\ size\"|\"too\\ many\\ length\\ or\\ distance\\ symbols\"|\"unknown\\ compression\\ method\"|\"unknown\\ header\\ flags\\ set\"|codbo\\ 823C9500|fable2\\ 82B55128|farcry3\\ 83C35FA0|forza2\\ 827FEB50|gta4\\ 827FFBB8|gta4\\ 82803AB0|gta4\\ 82805578|gta4\\ 82805610|mirrorsedge\\ 827F2028|splitsecond\\ 88886DD8|svr2009\\ 82456EC0|tdu\\ 826080F0"}
 ]

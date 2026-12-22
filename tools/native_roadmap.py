@@ -206,6 +206,12 @@ def platform_functions_section():
           'it. Titles marked ~ have no `modules.json` yet: their library ranges come from landmarks matched against '
           'the other titles, +-10-20%. Source: `db/platform_functions.json`, `db/library_progress.json`.', '']
     md += library_progress.table()
+    middleware = library_progress.middleware_table()
+    if len(middleware) > 2:
+        md += ['', 'Third-party middleware the titles link, functions by title (its ranges in each `modules.json`; '
+               'not platform code, so outside the counts above). A middleware several titles share is decompiled '
+               'once, not per title: docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md ranks them.', '']
+        md += middleware
     md += ['', 'System calls are done on every title; the XDK libraries the titles link (D3D runtime first, then the '
            'CRT, XAPI and audio) are what remains. Cheapest next steps: functions Any360 already has native but a '
            'title does not bind yet, each bound after its in-game check (docs/NATIVE_FUNCTIONS.md):', '']

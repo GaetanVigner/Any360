@@ -1,6 +1,12 @@
 {
- "_comment": "Named address ranges of the Call of Duty: Black Ops (USA/Europe, default.xex, title 41560855) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the game's own code (the IW engine, Treyarch's). Evidence (tools/library_ranges.py over titles/codbo/library_evidence.json): functions with the same instructions inside the same library's range of the other titles (crackdown, simpsons, tdu, mirrorsedge modules.json), and the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*; audio: XAudio*, XMA*; CRT: KeTls*). The audio range rests mostly on those calls (6 functions shared with the other titles: CoD links a newer XDK, xdk-main-jun10). Each range runs from the first to the last proven function of its window; 0x824EFEC8-0x824F62F8 between Xbox Live and audio is not settled and counted as neither.",
+ "_comment": "Named address ranges of the Call of Duty: Black Ops (USA/Europe, default.xex, title 41560855) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the game's own code (the IW engine, Treyarch's). Evidence (tools/library_ranges.py over titles/codbo/library_evidence.json): functions with the same instructions inside the same library's range of the other titles (crackdown, simpsons, tdu, mirrorsedge modules.json), and the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*; audio: XAudio*, XMA*; CRT: KeTls*). The audio range rests mostly on those calls (6 functions shared with the other titles: CoD links a newer XDK, xdk-main-jun10). Each range runs from the first to the last proven function of its window; 0x824EFEC8-0x824F62F8 between Xbox Live and audio is not settled and counted as neither. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/codbo/library_evidence.json gives each range its evidence and version).",
  "modules": [
+  {
+   "start": "0x823C69B0",
+   "end": "0x823CBA30",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
   {
    "start": "0x824A01B8",
    "end": "0x824C08A8",
@@ -42,6 +48,12 @@
    "end": "0x8260BFF0",
    "name": "XAPI (Win32 layer over the kernel and XAM)",
    "kind": "library"
+  },
+  {
+   "start": "0x82612E60",
+   "end": "0x826225A8",
+   "name": "Bink video",
+   "kind": "middleware"
   }
  ]
 }

@@ -182,7 +182,7 @@
      "limit": 0
     },
     "libpng / zlib": {
-     "total": 194,
+     "total": 203,
      "ported": 2,
      "100x": 0,
      "limit": 0
@@ -268,6 +268,12 @@
      "ported": 0,
      "100x": 0,
      "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 67,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
     }
    },
    "codbo": {
@@ -303,6 +309,12 @@
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 142,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 32,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -346,7 +358,7 @@
      "limit": 0
     },
     "libpng / zlib": {
-     "total": 84,
+     "total": 146,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -388,6 +400,12 @@
      "ported": 0,
      "100x": 0,
      "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 416,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
     }
    },
    "svr2009": {
@@ -423,6 +441,12 @@
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 281,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 257,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -464,12 +488,18 @@
      "ported": 0,
      "100x": 0,
      "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 34,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
     }
    },
    "fable2": {
     "D3D runtime": {
      "total": 408,
-     "ported": 2,
+     "ported": 3,
      "100x": 0,
      "limit": 0
     },
@@ -504,7 +534,7 @@
      "limit": 0
     },
     "libpng / zlib": {
-     "total": 346,
+     "total": 422,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -546,6 +576,12 @@
      "ported": 0,
      "100x": 0,
      "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 291,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
     }
    },
    "forza2": {
@@ -581,6 +617,12 @@
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 373,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 30,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -692,12 +734,18 @@
      "ported": 0,
      "100x": 0,
      "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 8,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
     }
    }
   },
   "all": {
-   "total": 79256,
-   "ported": 486,
+   "total": 80538,
+   "ported": 487,
    "100x": 2,
    "limit": 54
   }

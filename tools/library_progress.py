@@ -44,6 +44,7 @@ PERF = ROOT / 'docs' / 'perf' / 'functions.json'
 
 CATEGORIES = ['D3D runtime', 'D3DX / XGraphics', 'CRT', 'XAPI', 'audio (XAudio, XMA)',
               'Xbox Live and voice (XOnline, XHV)', 'libpng / zlib', 'kernel import thunks']
+MIDDLEWARE = ['Lua', 'Havok', 'Bink', 'CRI', 'Boost', 'FMOD', 'PhysX', 'other middleware']
 PROOFS = ['100x', 'limit', 'open', 'unmeasured']
 LIMIT_WORDS = ('limit', 'at limit')
 ABOUT = ("Xbox platform functions each title imports or links (system calls, XDK D3D runtime, D3DX/XGraphics, CRT, "
@@ -56,12 +57,29 @@ ABOUT = ("Xbox platform functions each title imports or links (system calls, XDK
          "covered = native in Any360 inside a parent the title binds natively (run only when that parent declines), "
          "counted apart; pacing = native, held back while the owner of frame pacing (owner) works on it; not_worth = "
          "native, checked, measured without a gain (why: the measure and its archive), bound in no title; estimated = "
-         "library ranges found by landmarks matched against other titles (no modules.json yet), +-10-20%.")
+         "library ranges found by landmarks matched against other titles (no modules.json yet), +-10-20%. middleware: the "
+         "title's functions in its third-party middleware ranges (Lua, Havok, Bink, CRI ...; zlib and libpng count as "
+         "libpng / zlib above), by middleware, apart from the platform counts.")
 
 
-def category_of(module):
-    """The platform category of a library range, from its name in modules.json (None: not a platform library)."""
+def category_of(module, kind='library'):
+    """The category of a library or middleware range, from its name in modules.json: a platform category
+    (CATEGORIES), a middleware one (MIDDLEWARE) or None (the title's own code)."""
     m = module.lower()
+    if re.search(r'\blua\b', m):
+        return 'Lua'
+    if 'havok' in m:
+        return 'Havok'
+    if 'bink' in m:
+        return 'Bink'
+    if re.search(r'\bcri\b|criware', m):
+        return 'CRI'
+    if 'boost' in m:
+        return 'Boost'
+    if 'fmod' in m:
+        return 'FMOD'
+    if 'physx' in m:
+        return 'PhysX'
     if 'd3dx' in m or 'xgraphics' in m or 'shader compiler' in m:
         return 'D3DX / XGraphics'
     if 'd3d' in m:
@@ -78,7 +96,7 @@ def category_of(module):
         return 'libpng / zlib'
     if 'import thunk' in m:
         return 'kernel import thunks'
-    return None
+    return 'other middleware' if kind == 'middleware' else None
 
 
 def load(path, default=None):
@@ -208,11 +226,15 @@ def refresh_title(title, seed):
         if b['name']:
             names.setdefault(a, b['name'])
     counts = defaultdict(Counter)
+    middleware = Counter()
     bound = []
     for r in rows:
-        if r['kind'] != 'library':
+        if r['kind'] not in ('library', 'middleware'):
             continue
-        cat = category_of(r['module'])
+        cat = category_of(r['module'], r['kind'])
+        if cat in MIDDLEWARE:
+            middleware[cat] += 1
+            continue
         if not cat:
             continue
         counts[cat]['total'] += 1
@@ -228,6 +250,7 @@ def refresh_title(title, seed):
     port = Path(cfg['port_src'][0]) if cfg.get('port_src') else None
     return {'repo': repo_commit(port) if port else '',
             'counts': {c: dict(counts[c]) for c in CATEGORIES if c in counts},
+            'middleware': {c: middleware[c] for c in MIDDLEWARE if middleware[c]},
             'bound': bound}
 
 
@@ -260,6 +283,7 @@ def write_platform(joined, snapshot):
         for cat, c in cats.items():
             counts[cat] = [c['total'], c['bound']]
         t['proofs'] = {cat: {p: c[p] for p in PROOFS if c[p]} for cat, c in cats.items() if c['bound']}
+        t['middleware'] = snapshot['titles'][title].get('middleware', {})
         t['counted'] = snapshot['titles'][title]['date']
         t['repo'] = snapshot['titles'][title]['repo']
     PLATFORM.write_text(dump_platform(data), encoding='utf-8')
@@ -268,7 +292,8 @@ def write_platform(joined, snapshot):
 def dump_platform(data):
     """platform_functions.json as it is kept: a category's pair or a list a line each, readable in a diff."""
     lines = ['{']
-    for key in ('date', 'about', 'categories'):
+    data['middleware_categories'] = MIDDLEWARE
+    for key in ('date', 'about', 'categories', 'middleware_categories'):
         lines.append(f'  {json.dumps(key)}: {json.dumps(data[key], ensure_ascii=False)},')
     lines.append('  "titles": {')
     titles = list(data['titles'].items())
@@ -303,6 +328,7 @@ def dump_snapshot(snapshot):
         lines.append(f'  {json.dumps(name)}: {{')
         lines.append(f'   "date": {json.dumps(t["date"])}, "repo": {json.dumps(t["repo"])},')
         lines.append(f'   "counts": {json.dumps(t["counts"])},')
+        lines.append(f'   "middleware": {json.dumps(t.get("middleware", {}))},')
         lines.append('   "bound": [')
         for j, b in enumerate(t['bound']):
             lines.append('    ' + json.dumps({k: b[k] for k in ('address', 'category', 'name', 'handler')})
@@ -341,6 +367,19 @@ def table(joined=None):
     md.append('| bound, proof 100x / limit / open / unmeasured | ' + ' | '.join(
         ' / '.join(str(proofs[n].get(p, 0)) for p in PROOFS) if 'proofs' in titles[n] else '-' for n in names) + ' |')
     md.append('| covered by a bound parent | ' + ' | '.join(f'{len(titles[n].get("covered", []))}' for n in names) + ' |')
+    return md
+
+
+def middleware_table():
+    """Markdown rows: each title's functions in its middleware ranges, by middleware (db/platform_functions.json)."""
+    data = load(PLATFORM)
+    titles = {n: t.get('middleware', {}) for n, t in data['titles'].items()}
+    names = [n for n, m in titles.items() if m]
+    cats = [c for c in data.get('middleware_categories', MIDDLEWARE) if any(c in titles[n] for n in names)]
+    md = ['| middleware | ' + ' | '.join(names) + ' | titles |', '|---|' + '---:|' * (len(names) + 1)]
+    for c in cats:
+        md.append(f'| {c} | ' + ' | '.join(f'{titles[n][c]:,}' if c in titles[n] else '-' for n in names)
+                  + f' | {sum(1 for n in names if c in titles[n])} |')
     return md
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/library_progress.py and the library tracking it reads: the proof rule on made-up perf rows, the categories of
-the library ranges' names, and the database kept consistent (every native in layer/sys/native.json has its record in
-db/xdk_seed.json, every perf alias a seed record names exists in docs/perf/functions.json, and
+the library and middleware ranges' names (every range of every title has one, and no two ranges of a title overlap),
+and the database kept consistent (every native in layer/sys/native.json has its record in db/xdk_seed.json, every perf alias a seed record names exists in docs/perf/functions.json, and
 db/platform_functions.json's library counts are the snapshot's, not typed). Exits 1 on a failure.
 
   python -I tools/test_library_progress.py
@@ -48,10 +48,43 @@ def test_categories():
         'XDK Xbox Live and voice (XOnline, XHV)': 'Xbox Live and voice (XOnline, XHV)',
         'libpng 1.0.5 and zlib 1.1.4': 'libpng / zlib',
         'kernel import thunks': 'kernel import thunks',
-        'Havok Physics': None,
+        'zlib 1.2.3': 'libpng / zlib',
+        'zlib 1.1.x': 'libpng / zlib',
+        'libpng 1.2.35': 'libpng / zlib',
+        'Havok Physics': 'Havok',
+        'Havok Physics 5.5.0': 'Havok',
+        'Lua': 'Lua',
+        'Lua 5.1 (VM, parser, standard libraries)': 'Lua',
+        'Bink video': 'Bink',
+        'CRI Audio 2.02.11, criHeap 0.84.01 and CRI Base 1.00.04 (CRIWARE)': 'CRI',
+        'FMOD Ex 4.12 (with Ogg Vorbis)': 'FMOD',
+        'PhysX (NVIDIA physics)': 'PhysX',
+        'game code (lua_wrapper)': None,
     }
     for module, category in expected.items():
         check(lp.category_of(module) == category, f'category of {module!r}: {lp.category_of(module)!r}')
+    check(lp.category_of('SpeedTree', 'middleware') == 'other middleware', 'an unnamed middleware: other middleware')
+    check(lp.category_of('SpeedTree') is None, 'a library-kind range of no category: None')
+    check(lp.category_of('CRI Audio', 'middleware') == 'CRI', 'CRI Audio is CRI, not XDK audio')
+    for name in lp.MIDDLEWARE:
+        check(name not in lp.CATEGORIES, f'{name}: a middleware category is not a platform one')
+    for title in sorted(p.parent.name for p in (ROOT / 'titles').glob('*/modules.json')):
+        for m in json.loads((ROOT / 'titles' / title / 'modules.json').read_text(encoding='utf-8'))['modules']:
+            if m['kind'] == 'middleware':
+                check(lp.category_of(m['name'], m['kind']) in lp.MIDDLEWARE + lp.CATEGORIES,
+                      f'{title} {m["name"]!r}: middleware without a category')
+            if m['kind'] == 'library':
+                check(lp.category_of(m['name'], m['kind']) in lp.CATEGORIES,
+                      f'{title} {m["name"]!r}: a library range is not in a platform category')
+
+
+def test_modules_disjoint():
+    for title in sorted(p.parent.name for p in (ROOT / 'titles').glob('*/modules.json')):
+        ranges = sorted((int(m['start'], 16), int(m['end'], 16), m['name'])
+                        for m in json.loads((ROOT / 'titles' / title / 'modules.json').read_text(encoding='utf-8'))['modules']
+                        if m['kind'] != 'game')
+        for (a, b, n), (c, d, o) in zip(ranges, ranges[1:]):
+            check(b <= c, f'{title}: {n!r} {a:08X}-{b:08X} overlaps {o!r} {c:08X}-{d:08X}')
 
 
 def test_perf_variants():
@@ -81,6 +114,9 @@ def test_database():
             check(counts.get(category) == [c['total'], c.get('bound', 0)],
                   f'{title} {category}: platform_functions {counts.get(category)} is not the snapshot\'s '
                   f'[{c["total"]}, {c.get("bound", 0)}] (run python -I tools/library_progress.py)')
+        check(platform['titles'].get(title, {}).get('middleware', {}) == t.get('middleware', {}),
+              f'{title}: platform_functions middleware counts are not the snapshot\'s (run python -I tools/library_progress.py)')
+        check(all(c in lp.MIDDLEWARE for c in t.get('middleware', {})), f'{title}: unknown middleware category')
         check(len(t['bound']) == sum(c.get('bound', 0) for c in t['counts'].values()),
               f'{title}: the bound list and the counts differ')
 
@@ -116,6 +152,7 @@ def test_build_bindings():
 def main():
     test_proof_rule()
     test_categories()
+    test_modules_disjoint()
     test_perf_variants()
     test_build_bindings()
     test_database()

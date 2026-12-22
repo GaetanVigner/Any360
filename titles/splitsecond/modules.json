@@ -1,6 +1,18 @@
 {
- "_comment": "Named address ranges of Split/Second's three code modules: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000) for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/splitsecond/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
+ "_comment": "Named address ranges of Split/Second's three code modules: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000) for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/splitsecond/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 5.5.0, libpng 1.2.35, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/splitsecond/library_evidence.json gives each range its evidence and version).",
  "modules": [
+  {
+   "start": "0x8886DB70",
+   "end": "0x88883290",
+   "name": "libpng 1.2.35",
+   "kind": "library"
+  },
+  {
+   "start": "0x888854E0",
+   "end": "0x8888CF68",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
   {
    "start": "0x888BBBB0",
    "end": "0x888D15F8",
@@ -32,9 +44,45 @@
    "kind": "library"
   },
   {
+   "start": "0x88C23AF8",
+   "end": "0x88C64E18",
+   "name": "Havok Physics 5.5.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x88C71300",
+   "end": "0x88C8F1C0",
+   "name": "Havok Physics 5.5.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x88C90870",
+   "end": "0x88CD0F98",
+   "name": "Havok Physics 5.5.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x88CD2BF8",
+   "end": "0x88CF8A58",
+   "name": "Havok Physics 5.5.0",
+   "kind": "middleware"
+  },
+  {
    "start": "0x88D22530",
    "end": "0x88D32A98",
    "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88D7DA50",
+   "end": "0x88D818D8",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
+   "start": "0x88D9D330",
+   "end": "0x88D9FBC8",
+   "name": "zlib 1.2.3",
    "kind": "library"
   },
   {
@@ -42,6 +90,18 @@
    "end": "0x88DB6414",
    "name": "C runtime (CRT)",
    "kind": "library"
+  },
+  {
+   "start": "0x88DB9D90",
+   "end": "0x88E1BE48",
+   "name": "Havok Physics 5.5.0",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x88E6AE10",
+   "end": "0x88E7A7E0",
+   "name": "Bink video",
+   "kind": "middleware"
   },
   {
    "start": "0x92003E10",

@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of Burnout Paradise's two code modules: DEFAULT.XEX (UltimateLauncher_X360_External.exe, the launcher, base 0x82000000) and BURNOUTUPDATE.XEX (Burnout_X360_External.dll, the game, 0x88000000), each linking its own copy of the XDK libraries for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/burnoutparadise/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
+ "_comment": "Named address ranges of Burnout Paradise's two code modules: DEFAULT.XEX (UltimateLauncher_X360_External.exe, the launcher, base 0x82000000) and BURNOUTUPDATE.XEX (Burnout_X360_External.dll, the game, 0x88000000), each linking its own copy of the XDK libraries for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/burnoutparadise/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Lua 5.1, Lua 5.1.3, zlib 1.1.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/burnoutparadise/library_evidence.json gives each range its evidence and version).",
  "modules": [
   {
    "start": "0x825A8A88",
@@ -24,6 +24,18 @@
    "end": "0x825F5AA0",
    "name": "XDK Xbox Live and voice (XOnline, XHV)",
    "kind": "library"
+  },
+  {
+   "start": "0x82742440",
+   "end": "0x82744C88",
+   "name": "zlib 1.1.3",
+   "kind": "library"
+  },
+  {
+   "start": "0x82768E80",
+   "end": "0x8278B970",
+   "name": "Lua 5.1",
+   "kind": "middleware"
   },
   {
    "start": "0x8278C9E0",
@@ -78,6 +90,24 @@
    "end": "0x886C3D40",
    "name": "XDK Xbox Live and voice (XOnline, XHV)",
    "kind": "library"
+  },
+  {
+   "start": "0x888106D8",
+   "end": "0x88812F20",
+   "name": "zlib 1.1.3",
+   "kind": "library"
+  },
+  {
+   "start": "0x88832DF8",
+   "end": "0x88839220",
+   "name": "Lua 5.1.3",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x8883C1F8",
+   "end": "0x88859F30",
+   "name": "Lua 5.1.3",
+   "kind": "middleware"
   },
   {
    "start": "0x8885BEC0",
