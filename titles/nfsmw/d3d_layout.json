@@ -1,0 +1,602 @@
+{
+ "_comment": "D3dLayout of nfsmw (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title.",
+ "reference": "crackdown",
+ "fields": {
+  "state_dirty": {
+   "value": 16,
+   "evidence": "11 of 19 pairings",
+   "functions": [
+    "sub_82589518",
+    "sub_8258CF50",
+    "sub_8258CFF0",
+    "sub_8258D070"
+   ],
+   "reference": 16
+  },
+  "blend_flags": {
+   "value": 11704,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8258C870"
+   ],
+   "reference": 11572
+  },
+  "target_blend[0]": {
+   "value": 11640,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10424
+  },
+  "float_dirty[0]": {
+   "value": 0,
+   "evidence": "232 of 234 pairings",
+   "functions": [
+    "sub_82587C80",
+    "sub_82588068",
+    "sub_82588178",
+    "sub_82588790"
+   ],
+   "reference": 0
+  },
+  "float_dirty[1]": {
+   "value": 8,
+   "evidence": "44 of 45 pairings",
+   "functions": [
+    "sub_82589518",
+    "sub_825898A0",
+    "sub_8258F278",
+    "sub_8258F478"
+   ],
+   "reference": 8
+  },
+  "fetch_dirty": {
+   "value": 24,
+   "evidence": "9 of 21 pairings",
+   "functions": [
+    "sub_8258BE00",
+    "sub_8258F478",
+    "sub_825A34B0",
+    "sub_825A5090"
+   ],
+   "reference": 24
+  },
+  "resource_fence": {
+   "value": 10396,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_825902F8",
+    "sub_82597070",
+    "sub_82597970",
+    "sub_82597A30"
+   ],
+   "reference": 10780
+  },
+  "shader_flags": {
+   "value": 10433,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_82597070"
+   ],
+   "reference": 10813
+  },
+  "clip_control": {
+   "value": 11652,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10436
+  },
+  "mode_control": {
+   "value": 11656,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_8258BBC0"
+   ],
+   "reference": 10440
+  },
+  "poly_offset": {
+   "value": 11920,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8258BBA0",
+    "sub_8258BBC0"
+   ],
+   "reference": 10704
+  },
+  "zero_float": {
+   "value": 2181438696,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8258BBC0",
+    "sub_825A6AD0"
+   ],
+   "reference": 2181505756
+  },
+  "color_mask": {
+   "value": 11548,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8258BDA8"
+   ],
+   "reference": 10332
+  },
+  "depth_control": {
+   "value": 11636,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10420
+  },
+  "depth_word": {
+   "value": 11648,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10432
+  },
+  "tiling_flags": {
+   "value": 10432,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82597070"
+   ],
+   "reference": 10812
+  },
+  "depth_flags": {
+   "value": 10434,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_825963C8",
+    "sub_825AA730"
+   ],
+   "reference": 10814
+  },
+  "tiling_options": {
+   "value": 10435,
+   "evidence": "segment -380 (fields 10814 and 10872 of the reference)",
+   "reference": 10815
+  },
+  "command_end": {
+   "value": 8,
+   "evidence": "3 of 5 pairings",
+   "functions": [
+    "sub_8258FC10",
+    "sub_825A4EC8",
+    "sub_825AAC18"
+   ],
+   "reference": 56
+  },
+  "command_limit": {
+   "value": 4,
+   "evidence": "5 of 6 pairings",
+   "functions": [
+    "sub_82595D88",
+    "sub_825963C8",
+    "sub_825A27F0",
+    "sub_825A28A8"
+   ],
+   "reference": 52
+  },
+  "segment_top": {
+   "value": 14000,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_825963C8"
+   ],
+   "reference": 14540
+  },
+  "color_control": {
+   "value": 11644,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10428
+  },
+  "blend_color": {
+   "value": 11552,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8258B530",
+    "sub_8258B5D0"
+   ],
+   "reference": 10336
+  },
+  "blend_float_scale": {
+   "value": 2181759008,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8258B4C8",
+    "sub_8258B5D0"
+   ],
+   "reference": 2182009956
+  },
+  "blend_rounding": {
+   "value": 2181443020,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_8258B4C8",
+    "sub_8258B5D0",
+    "sub_825A7278"
+   ],
+   "reference": 2181497980
+  },
+  "viewport_scale": {
+   "value": 11592,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10376
+  },
+  "wrapping": {
+   "value": 11628,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10412
+  },
+  "stencil_ref_mask": {
+   "value": 11584,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 11580,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10364
+  },
+  "query_device": {
+   "value": 0,
+   "evidence": "232 of 234 pairings",
+   "functions": [
+    "sub_82587C80",
+    "sub_82588068",
+    "sub_82588178",
+    "sub_82588790"
+   ],
+   "reference": 0
+  },
+  "query_type": {
+   "value": 4,
+   "evidence": "589 of 591 pairings",
+   "functions": [
+    "sub_825888B8",
+    "sub_82589488",
+    "sub_82589518",
+    "sub_825898A0"
+   ],
+   "reference": 4
+  },
+  "query_state": {
+   "value": 16,
+   "evidence": "11 of 19 pairings",
+   "functions": [
+    "sub_82589518",
+    "sub_8258CF50",
+    "sub_8258CFF0",
+    "sub_8258D070"
+   ],
+   "reference": 16
+  },
+  "query_frame": {
+   "value": 20,
+   "evidence": "4 of 9 pairings",
+   "functions": [
+    "sub_8258D358",
+    "sub_825A7800"
+   ],
+   "reference": 20
+  },
+  "query_blocks": {
+   "value": 24,
+   "evidence": "9 of 21 pairings",
+   "functions": [
+    "sub_8258BE00",
+    "sub_8258F478",
+    "sub_825A34B0",
+    "sub_825A5090"
+   ],
+   "reference": 24
+  },
+  "query_bytes": {
+   "value": 144,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8258F478"
+   ],
+   "reference": 148
+  },
+  "gpu_done_frame": {
+   "value": 10384,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82597A30"
+   ],
+   "reference": 10768
+  },
+  "query_flags": {
+   "value": 10433,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_82597070"
+   ],
+   "reference": 10813
+  },
+  "segment_counter": {
+   "value": 10396,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_825902F8",
+    "sub_82597070",
+    "sub_82597970",
+    "sub_82597A30"
+   ],
+   "reference": 10780
+  },
+  "segment_word": {
+   "value": 14004,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_825963C8"
+   ],
+   "reference": 14544
+  },
+  "tiled_recording": {
+   "value": 13520,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_825963C8",
+    "sub_82597070"
+   ],
+   "reference": 12944
+  },
+  "pending_segments": {
+   "value": 10492,
+   "evidence": "6 of 6 pairings",
+   "functions": [
+    "sub_82596FB0"
+   ],
+   "reference": 10872
+  },
+  "ring_write": {
+   "value": 10444,
+   "evidence": "segment -380 (fields 10814 and 10872 of the reference)",
+   "reference": 10824
+  },
+  "state_busy": {
+   "value": 28,
+   "evidence": "6 of 7 pairings",
+   "functions": [
+    "sub_82588790",
+    "sub_82588A50",
+    "sub_82588F48",
+    "sub_825895C0"
+   ],
+   "reference": 40
+  },
+  "mirror_2180": {
+   "value": 11616,
+   "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
+   "reference": 10400
+  },
+  "owner_thread": {
+   "value": 10376,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_825A15B8",
+    "sub_825A4EC8"
+   ],
+   "reference": 10760
+  },
+  "fence_scratch": {
+   "value": 10388,
+   "evidence": "segment -384 (fields 10760 and 10780 of the reference)",
+   "reference": 10772
+  },
+  "device_bytes": {
+   "value": 16384,
+   "reference": 16384,
+   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_word, at 14004)"
+  }
+ },
+ "unknown": [
+  "constant_dirty",
+  "blend_control",
+  "target_blend[1]",
+  "target_blend[2]",
+  "target_blend[3]",
+  "bool_constants[0]",
+  "bool_constants[1]",
+  "int_constants[0]",
+  "int_constants[1]",
+  "float_constant_base[0]",
+  "float_constant_base[1]",
+  "blend_extent",
+  "fetch_constants",
+  "vertex_fetch_last",
+  "texture_bound",
+  "stream_bound",
+  "texture_mip_floor",
+  "texture_mip_ceiling",
+  "stream_stride",
+  "shader_stream_stride",
+  "resource_busy_mask",
+  "release_cursor",
+  "release_end",
+  "sampler_filter_table",
+  "stage_filter_index",
+  "stage_lod_limit",
+  "vertex_declaration",
+  "pixel_shader",
+  "vertex_shader",
+  "vte_control",
+  "surfaces",
+  "tiled_surfaces",
+  "surface_info",
+  "color_info",
+  "color_mask_set",
+  "depth_enable_set",
+  "stencil_enable_set",
+  "target_as_wide",
+  "bin_mask_set",
+  "tiling_pending[0]",
+  "tiling_pending[1]",
+  "tiling_hiz_pitch",
+  "command_cursor",
+  "begin_end",
+  "segment",
+  "clip_planes",
+  "clip_plane_flag",
+  "index_buffer",
+  "blend_byte_scale",
+  "slope_scale_factor",
+  "viewport_set",
+  "scissor_set",
+  "window_scissor",
+  "scissor_enable",
+  "tiled_size",
+  "tile_count",
+  "tile_rects",
+  "tile_offsets",
+  "tile_bins",
+  "sample_control",
+  "reset_index",
+  "surface_viewport",
+  "surface_scissor",
+  "query_block_count",
+  "depth_info",
+  "viz_ids",
+  "viz_depth",
+  "viz_used",
+  "viz_control",
+  "segment_start",
+  "segment_saved",
+  "segment_chain",
+  "capture_interface",
+  "ring_callback",
+  "direct_scratch_mask",
+  "no_segment_mask",
+  "top_round_mask",
+  "segment_tag_mask",
+  "mirror_2100",
+  "mirror_2280",
+  "mirror_2300",
+  "shader_interpolation",
+  "pending_range",
+  "fence_shift",
+  "begin_counts",
+  "present_mode",
+  "mark_ring",
+  "mark_mode",
+  "mark_read",
+  "mark_write",
+  "ring_base",
+  "ring_wrap",
+  "tiling_bins_set",
+  "tile_values",
+  "tiling_hiz_height",
+  "tiling_begin_flags",
+  "clear_color",
+  "clear_depth",
+  "clear_stencil",
+  "tiled_depth",
+  "tiled_depth_state",
+  "tile_lists[0]",
+  "tile_lists[1]",
+  "saved_chain",
+  "saved_command"
+ ],
+ "unknown_reference": {
+  "constant_dirty": 32,
+  "blend_control": 11568,
+  "target_blend[1]": 10456,
+  "target_blend[2]": 10460,
+  "target_blend[3]": 10464,
+  "bool_constants[0]": 9984,
+  "bool_constants[1]": 10000,
+  "int_constants[0]": 10016,
+  "int_constants[1]": 10080,
+  "float_constant_base[0]": 112,
+  "float_constant_base[1]": 368,
+  "blend_extent": 11576,
+  "fetch_constants": 1024,
+  "vertex_fetch_last": 1784,
+  "texture_bound": 12264,
+  "stream_bound": 12180,
+  "texture_mip_floor": 11670,
+  "texture_mip_ceiling": 11696,
+  "stream_stride": 12248,
+  "shader_stream_stride": 11552,
+  "resource_busy_mask": 10784,
+  "release_cursor": 13148,
+  "release_end": 13152,
+  "sampler_filter_table": 2181996080,
+  "stage_filter_index": 11644,
+  "stage_lod_limit": 11722,
+  "vertex_declaration": 12156,
+  "pixel_shader": 12412,
+  "vertex_shader": 12416,
+  "vte_control": 10444,
+  "surfaces": 12160,
+  "tiled_surfaces": 12448,
+  "surface_info": 10240,
+  "color_info": 10244,
+  "color_mask_set": 11580,
+  "depth_enable_set": 11596,
+  "stencil_enable_set": 11600,
+  "target_as_wide": 11748,
+  "bin_mask_set": 12436,
+  "tiling_pending[0]": 11841,
+  "tiling_pending[1]": 11907,
+  "tiling_hiz_pitch": 12892,
+  "command_cursor": 48,
+  "begin_end": 13076,
+  "segment": 13140,
+  "clip_planes": 10144,
+  "clip_plane_flag": 10292,
+  "index_buffer": 11540,
+  "blend_byte_scale": 2181493716,
+  "slope_scale_factor": 2193262132,
+  "viewport_set": 12368,
+  "scissor_set": 12396,
+  "window_scissor": 10308,
+  "scissor_enable": 11576,
+  "tiled_size": 12900,
+  "tile_count": 12468,
+  "tile_rects": 12472,
+  "tile_offsets": 12712,
+  "tile_bins": 12428,
+  "sample_control": 10556,
+  "reset_index": 10328,
+  "surface_viewport": 2181996040,
+  "surface_scissor": 2181996064,
+  "query_block_count": 144,
+  "depth_info": 10248,
+  "viz_ids": 4294967295,
+  "viz_depth": 4294967295,
+  "viz_used": 4294967295,
+  "viz_control": 4294967295,
+  "segment_start": 14552,
+  "segment_saved": 12952,
+  "segment_chain": 13000,
+  "capture_interface": 21156,
+  "ring_callback": 21296,
+  "direct_scratch_mask": 4,
+  "no_segment_mask": 64,
+  "top_round_mask": 4095,
+  "segment_tag_mask": 0,
+  "mirror_2100": 10316,
+  "mirror_2280": 10468,
+  "mirror_2300": 10552,
+  "shader_interpolation": 12420,
+  "pending_range": 11544,
+  "fence_shift": 11196,
+  "begin_counts": 13080,
+  "present_mode": 13220,
+  "mark_ring": 21268,
+  "mark_mode": 21272,
+  "mark_read": 21276,
+  "mark_write": 21280,
+  "ring_base": 14520,
+  "ring_wrap": 14524,
+  "tiling_bins_set": 10804,
+  "tile_values": 12832,
+  "tiling_hiz_height": 12896,
+  "tiling_begin_flags": 12908,
+  "clear_color": 12912,
+  "clear_depth": 12928,
+  "clear_stencil": 12932,
+  "tiled_depth": 12444,
+  "tiled_depth_state": 12440,
+  "tile_lists[0]": 12960,
+  "tile_lists[1]": 12980,
+  "saved_chain": 13020,
+  "saved_command": 13040
+ }
+}

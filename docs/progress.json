@@ -6,7 +6,7 @@
  },
  "system_calls": {
   "total": 2914,
-  "used_by_titles": 436,
+  "used_by_titles": 480,
   "native": 876,
   "ported": 0,
   "runnable": 876,
@@ -24,7 +24,7 @@
  },
  "instructions": {
   "total": 1842,
-  "used_by_titles": 398,
+  "used_by_titles": 399,
   "native": 0,
   "reference": 497,
   "by_family": {
@@ -83,7 +83,16 @@
     "XAPI (Win32 layer over the kernel and XAM)": 194,
     "kernel import thunks": 2
    },
-   "fable2": {},
+   "fable2": {
+    "XDK D3DX and XGraphics (shader compiler)": 4253,
+    "libpng and zlib": 346,
+    "XDK audio (XAudio, XMA)": 478,
+    "C runtime (CRT)": 568,
+    "XDK D3D runtime": 408,
+    "XDK Xbox Live and voice (XOnline, XHV)": 387,
+    "XAPI (Win32 layer over the kernel and XAM)": 280,
+    "zlib 1.2.3": 37
+   },
    "farcry3": {},
    "forza2": {
     "XDK D3DX and XGraphics (shader compiler)": 1116,
@@ -96,7 +105,14 @@
    },
    "gta4": {},
    "mirrorsedge": {},
-   "nfsmw": {},
+   "nfsmw": {
+    "XDK D3DX and XGraphics (shader compiler)": 1841,
+    "XDK Xbox Live and voice (XOnline, XHV)": 887,
+    "C runtime (CRT)": 700,
+    "XDK D3D runtime": 1237,
+    "XDK audio (XAudio, XMA)": 1131,
+    "XAPI (Win32 layer over the kernel and XAM)": 313
+   },
    "simpsons": {
     "XDK D3DX and XGraphics (shader compiler)": 10871,
     "C runtime (CRT)": 1091,
@@ -837,7 +853,7 @@
    "mnemonics": 349,
    "instructions": 4500085,
    "sdk": "0.10.0",
-   "unnamed_library_functions": 0,
+   "unnamed_library_functions": 6757,
    "source": "",
    "description": "",
    "sites": 2141,
@@ -910,20 +926,20 @@
    "mvp_sites_native": 1642
   },
   "nfsmw": {
-   "imports": 0,
-   "imports_native": 0,
-   "mvp_total": 0,
-   "mvp_native": 0,
-   "mnemonics": 0,
-   "instructions": 0,
-   "sdk": "",
-   "unnamed_library_functions": 0,
+   "imports": 353,
+   "imports_native": 325,
+   "mvp_total": 311,
+   "mvp_native": 283,
+   "mnemonics": 349,
+   "instructions": 2041401,
+   "sdk": "0.10.0",
+   "unnamed_library_functions": 6109,
    "source": "",
    "description": "",
-   "sites": 0,
-   "sites_native": 0,
-   "mvp_sites": 0,
-   "mvp_sites_native": 0
+   "sites": 2278,
+   "sites_native": 2250,
+   "mvp_sites": 2184,
+   "mvp_sites_native": 2156
   },
   "simpsons": {
    "imports": 317,
