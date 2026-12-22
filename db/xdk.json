@@ -3937,7 +3937,7 @@
    "forza2": "0x823F2880",
    "sonic06": "0x82565638"
   },
-  "note": "XAudio's mix of a source into a destination with a volume ramp: four vectors of four samples at a time, vmaddfp with the gains kept in four running sums of four steps; named after what it does. Any360: xdk::XAudioMixRamp(VectorMultiplyAdd), bound in Crackdown (fused) and Test Drive Unlimited; the same bits as Forza 2's, Sonic's and TDU's recompiled code with kSplit (2000 ramps each, registers included). The other builds' ramps (simpsons 0x82C3DA80, fable2 0x82CD8E38, svr2009 0x82760860, mirrorsedge 0x82824D10, gta4 0x8216DBB0) have other statements and stay their own code: the mix native does their work."
+  "note": "XAudio's mix of a source into a destination with a volume ramp: four vectors of four samples at a time, vmaddfp with the gains kept in four running sums of four steps; named after what it does. Any360: xdk::XAudioMixRamp(VectorMultiplyAdd), bound in Crackdown (fused) and Test Drive Unlimited; the same bits as Forza 2's, Sonic's and TDU's recompiled code with kSplit (2000 ramps each, registers included). Fable II's 0x82CD8E38 and SvR 2009's 0x82760860 are one other form (B) of the same arithmetic in the same order, other registers left; no native of form B yet. The other builds' ramps (simpsons 0x82C3DA80, mirrorsedge 0x82824D10, gta4 0x8216DBB0) have other statements and stay their own code: the mix native does their work."
  },
  {
   "name": "XAudio reverb",
