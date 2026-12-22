@@ -123,6 +123,7 @@ struct RendererStats {
   uint32_t depth_word_textures = 0;  // k_8_8_8_8 textures made of a depth resolve's words on the GPU
   uint32_t edram_colour_clears_into_depth = 0;  // depth surfaces a colour clear over their EDRAM tiles set (ClearColourOverDepth)
   uint32_t edram_colour_clear_rects = 0;        // and the rectangles of them it cleared
+  uint64_t edram_clear_draws = 0;               // of them, drawn (ClearRects), not cleared by vkCmdClearAttachments
   uint32_t edram_colour_clears_into_colour = 0; // colour surfaces of other pitches or formats it set (the same)
   uint32_t targets_reused = 0;  // draws that took the last draw's targets, scissor and pipeline as they were
   uint32_t extents_estimated = 0;  // draws without clipping whose rows came from their vertices (EstimateVertexMaxY)
@@ -1154,6 +1155,16 @@ class VulkanRenderer : public gfx::Renderer {
   // A depth surface's rows and layers copied into each other by a draw (DepthStencilViewsCopy), loads of only the
   // stale rows; ANY360_VIEWS_LOAD_COPY=1: the copies through the buffer, loads of all the rows (A/B).
   bool views_load_draw_ = true;
+  // A colour clear's rectangles over another surface's EDRAM drawn, one scissored draw each (ClearRects), instead of
+  // vkCmdClearAttachments; ANY360_CLEAR_ATTACHMENTS=1: the clear command (A/B).
+  bool clear_draw_ = true;
+  VkPipelineLayout clear_pipeline_layout_ = VK_NULL_HANDLE;
+  std::map<VkFormat, VkPipeline> clear_pipelines_;
+  VkPipeline ClearPipeline(VkFormat format);
+  // `rects` of `d`, in the rendering open on `cb`, set to `value` (its colour, or depth in value[0] and `stencil`) by a
+  // draw each; the viewport's depth range is [0, max_depth]. False when there is no pipeline for its format.
+  bool ClearRects(VkCommandBuffer cb, const Surface& d, const float value[4], uint32_t stencil, float max_depth,
+                  const std::vector<VkClearRect>& rects);
   VkDescriptorSetLayout depth_copy_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_copy_pipeline_layout_ = VK_NULL_HANDLE;
   std::map<VkFormat, VkPipeline> depth_copy_pipelines_;
@@ -1162,7 +1173,7 @@ class VulkanRenderer : public gfx::Renderer {
   std::map<VkFormat, VkPipeline> depth_words_pipelines_;
   VkPipeline DepthWordsPipeline(VkFormat format);
   VkPipeline DepthReplacePipeline(VkFormat format, VkPipelineLayout layout, const std::vector<uint32_t>& fragment,
-                                  uint32_t view_mask);
+                                  uint32_t view_mask, bool stencil_reference = false);
   // The depth word pass's depth and stencil (stencil bytes from word `stencil_word`) into the rows from `top`, a draw.
   void DepthWordsDraw(VkCommandBuffer cb, Surface& depth, VkPipeline pipeline, int32_t top, uint32_t width, uint32_t height,
                       uint32_t stencil_word, bool unorm);

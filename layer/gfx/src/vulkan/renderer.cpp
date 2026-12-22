@@ -362,6 +362,10 @@ VulkanRenderer::~VulkanRenderer() {
   for (auto& [key, pipeline] : views_copy_pipelines_) {
     if (pipeline) f.vkDestroyPipeline(d, pipeline, nullptr);
   }
+  for (auto& [format, pipeline] : clear_pipelines_) {
+    if (pipeline) f.vkDestroyPipeline(d, pipeline, nullptr);
+  }
+  if (clear_pipeline_layout_) f.vkDestroyPipelineLayout(d, clear_pipeline_layout_, nullptr);
   if (depth_words_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_words_pipeline_layout_, nullptr);
   if (depth_copy_layout_) f.vkDestroyDescriptorSetLayout(d, depth_copy_layout_, nullptr);
   if (memexport_apply_pipeline_) f.vkDestroyPipeline(d, memexport_apply_pipeline_, nullptr);
@@ -480,6 +484,7 @@ bool VulkanRenderer::Initialize() {
   if (const char* rows = std::getenv("ANY360_VIEWS_RESOLVE_ROWS"); rows && *rows == '1') views_resolve_ = false;  // A/B
   if (const char* image = std::getenv("ANY360_DEPTH_COPY_IMAGE"); image && *image == '1') depth_copy_draw_ = false;  // A/B
   if (const char* load = std::getenv("ANY360_VIEWS_LOAD_COPY"); load && *load == '1') views_load_draw_ = false;  // A/B
+  if (const char* clears = std::getenv("ANY360_CLEAR_ATTACHMENTS"); clears && *clears == '1') clear_draw_ = false;  // A/B
   if (const char* two = std::getenv("ANY360_HALF_BIAS_TWO_PASSES"); two && *two == '1') half_bias_one_pass_ = false;  // A/B
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
@@ -986,6 +991,25 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
   s->marked_epoch = edram_epoch_, s->marked_changes = g.changes;
 }
 
+bool VulkanRenderer::ClearRects(VkCommandBuffer cb, const Surface& d, const float value[4], uint32_t stencil, float max_depth,
+                                const std::vector<VkClearRect>& rects) {
+  const VkPipeline pipeline = clear_draw_ ? ClearPipeline(d.image.format) : VK_NULL_HANDLE;
+  if (!pipeline) return false;
+  const Functions& f = device_.fn();
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+  f.vkCmdPushConstants(cb, clear_pipeline_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, 16, value);
+  if (d.key.depth) f.vkCmdSetStencilReference(cb, VK_STENCIL_FACE_FRONT_AND_BACK, stencil);
+  const VkViewport vp{0, 0, float(d.image.width), float(d.image.height), 0, max_depth};
+  f.vkCmdSetViewport(cb, 0, 1, &vp);
+  for (const VkClearRect& r : rects) {
+    f.vkCmdSetScissor(cb, 0, 1, &r.rect);
+    f.vkCmdDraw(cb, 3, 1, 0, 0);
+  }
+  recorded_.valid = false;  // its pipeline and static state replaced what the draws had bound
+  stats_.edram_clear_draws += rects.size();
+  return true;
+}
+
 void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t top, int32_t right, int32_t bottom,
                                           uint32_t word, const Surface* skip) {
   if (colour.key.depth || Is64bpp(colour.key.format)) return;
@@ -1091,7 +1115,9 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
       rendering.colorAttachmentCount = 1;
       rendering.pColorAttachments = &attachment;
       device_.fn().vkCmdBeginRendering(cb, &rendering);
-      device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+      if (!ClearRects(cb, *d, c, 0, 1.0f, rects)) {
+        device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+      }
       device_.fn().vkCmdEndRendering(cb);
       ++stats_.edram_colour_clears_into_colour;
     }
@@ -1113,7 +1139,10 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
       clear.clearValue.depthStencil = {ClearDepth(key.format ? Float20e4ToFloat(word >> 8) : float(word >> 8) / float(0xFFFFFF)),
                                        word & 0xFF};
       device_.fn().vkCmdBeginRendering(cb, &rendering);
-      device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+      const float value[4] = {clear.clearValue.depthStencil.depth, 0, 0, 0};
+      if (!ClearRects(cb, *d, value, clear.clearValue.depthStencil.stencil, std::max(1.0f, value[0]), rects)) {
+        device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+      }
       device_.fn().vkCmdEndRendering(cb);
       ++stats_.edram_colour_clears_into_depth;
     }
@@ -1267,6 +1296,7 @@ bool VulkanRenderer::AliasLayers(Surface& s, Surface& writer, int32_t top, int32
 std::vector<uint32_t> BuildDepthStencilCopyVertexShader();    // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildDepthStencilCopyFragmentShader();  // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildDepthWordsFragmentShader();        // depth_stencil_copy_shader.cpp
+std::vector<uint32_t> BuildClearFragmentShader(bool depth);   // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildDepthStencilViewsLoadFragmentShader();  // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildDepthStencilViewsBackFragmentShader();  // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildColourViewsCopyFragmentShader(bool into_views);  // depth_stencil_copy_shader.cpp
@@ -1314,8 +1344,26 @@ VkPipeline VulkanRenderer::DepthWordsPipeline(VkFormat format) {
   return pipeline;
 }
 
+VkPipeline VulkanRenderer::ClearPipeline(VkFormat format) {
+  if (const auto known = clear_pipelines_.find(format); known != clear_pipelines_.end()) return known->second;
+  VkPipeline& pipeline = clear_pipelines_[format];
+  if (!clear_pipeline_layout_) {
+    const VkPushConstantRange push{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 16};
+    VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+    pipeline_layout_info.pushConstantRangeCount = 1;
+    pipeline_layout_info.pPushConstantRanges = &push;
+    if (device_.fn().vkCreatePipelineLayout(device_.device(), &pipeline_layout_info, nullptr, &clear_pipeline_layout_) !=
+        VK_SUCCESS) {
+      return VK_NULL_HANDLE;
+    }
+  }
+  const bool depth = format == VK_FORMAT_D32_SFLOAT_S8_UINT || format == VK_FORMAT_D24_UNORM_S8_UINT;
+  pipeline = DepthReplacePipeline(format, clear_pipeline_layout_, BuildClearFragmentShader(depth), 0, true);
+  return pipeline;
+}
+
 VkPipeline VulkanRenderer::DepthReplacePipeline(VkFormat format, VkPipelineLayout layout, const std::vector<uint32_t>& fragment,
-                                                uint32_t view_mask) {
+                                                uint32_t view_mask, bool stencil_reference) {
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
   VkShaderModule modules[2] = {};
@@ -1358,9 +1406,9 @@ VkPipeline VulkanRenderer::DepthReplacePipeline(VkFormat format, VkPipelineLayou
   write_all.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
   VkPipelineColorBlendStateCreateInfo blend{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
   if (colour) blend.attachmentCount = 1, blend.pAttachments = &write_all;
-  const VkDynamicState dynamic[2] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
+  const VkDynamicState dynamic[3] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_STENCIL_REFERENCE};
   VkPipelineDynamicStateCreateInfo dynamic_state{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
-  dynamic_state.dynamicStateCount = 2;
+  dynamic_state.dynamicStateCount = stencil_reference && !colour ? 3 : 2;
   dynamic_state.pDynamicStates = dynamic;
   VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
   rendering.viewMask = view_mask;

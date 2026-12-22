@@ -469,4 +469,36 @@ std::vector<uint32_t> BuildDepthWordsFragmentShader() {
   return std::vector<uint32_t>(words.begin(), words.end());
 }
 
+std::vector<uint32_t> BuildClearFragmentShader(bool depth) {
+  spv::SpvBuildLogger logger;
+  spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
+  b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
+  b.addCapability(spv::CapabilityShader);
+  const spv::Id t_float = b.makeFloatType(32), t_vec4 = b.makeVectorType(t_float, 4);
+  const spv::Id t_value = b.makeStructType({t_vec4}, "Value");
+  b.addMemberDecoration(t_value, 0, spv::DecorationOffset, 0);
+  b.addDecoration(t_value, spv::DecorationBlock);
+  const spv::Id value_block = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_value, "value");
+  const spv::Id out = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, depth ? t_float : t_vec4,
+                                       depth ? "gl_FragDepth" : "colour");
+  if (depth) {
+    b.addDecoration(out, spv::DecorationBuiltIn, spv::BuiltInFragDepth);
+  } else {
+    b.addDecoration(out, spv::DecorationLocation, 0);
+  }
+  spv::Function* main = b.makeEntryPoint("main");
+  spv::Instruction* entry = b.addEntryPoint(spv::ExecutionModelFragment, main, "main");
+  entry->addIdOperand(out);
+  b.addExecutionMode(main, spv::ExecutionModeOriginUpperLeft);
+  if (depth) b.addExecutionMode(main, spv::ExecutionModeDepthReplacing);
+  const spv::Id value =
+      b.createLoad(b.createAccessChain(spv::StorageClassPushConstant, value_block, {b.makeIntConstant(0)}), spv::NoPrecision);
+  b.createStore(depth ? b.createCompositeExtract(value, t_float, 0) : value, out);
+  b.makeReturn(true);
+  b.leaveFunction();
+  std::vector<unsigned int> words;
+  b.dump(words);
+  return std::vector<uint32_t>(words.begin(), words.end());
+}
+
 }  // namespace any360::gfx::vk
