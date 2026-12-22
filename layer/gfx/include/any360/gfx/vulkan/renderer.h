@@ -496,9 +496,13 @@ class VulkanRenderer : public gfx::Renderer {
   // Writes a resolve kept on the GPU at `dest_base` into guest memory now, for tools that read the destination
   // (gfx_replay --dump-resolves): false when none is kept there, or guest memory already holds it or newer texels (a
   // resolve on the CPU since: written back again, the older image went over them, and the replay went on with it).
+  // A write-back already recorded in a batch (not stale, pending) is waited for: memory holds it on return.
   bool WriteBackForTools(uint32_t dest_base) {
     const auto it = resolved_.find(dest_base & 0x1FFFFFFF);
-    return it != resolved_.end() && it->second.image.image && (!it->second.stale || WriteBackResolved(it->first, it->second));
+    if (it == resolved_.end() || !it->second.image.image) return false;
+    if (it->second.stale) return WriteBackResolved(it->first, it->second);
+    WaitPendingWriteBack(it->second);
+    return true;
   }
   // A resolve kept on the GPU at `dest_base` as its image holds it (resolution scale included), 8-bit RGBA texels, for
   // tools that compare replays at a scale (gfx_replay --dump-resolves): false when none is kept there.
@@ -849,6 +853,9 @@ class VulkanRenderer : public gfx::Renderer {
     Image image;
     VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
     uint32_t pitch = 0, endian = 0, x = 0, y = 0, width = 0, height = 0;  // the last resolve's rectangle
+    // The last resolve's own rectangle, without what earlier ones left unwritten (x, y, width, height then hold the
+    // union): where JoinContainingResolve takes the next one beside it.
+    uint32_t last_x = 0, last_y = 0, last_width = 0;
     bool stale = false;    // guest memory lacks it (a resolve kept on the GPU only)
     // The state of its writes into guest memory, shared with the write-backs queued in batches (the completion
     // thread sets it once a batch has run, also after this destination was superseded and erased).
@@ -890,6 +897,9 @@ class VulkanRenderer : public gfx::Renderer {
     Image stencil;
     VkImageLayout stencil_layout = VK_IMAGE_LAYOUT_UNDEFINED;
     bool stencil_valid = false;
+    // SeedJoinedRows: the rows a joined destination starts at and the order of the source copied there last.
+    int32_t seeded_row = -1;
+    uint64_t seeded_order = 0;
   };
   // Writes a resolve kept on the GPU into guest memory: now (WriteBackResolved: the batch runs), or when the batch
   // has run (QueueWriteBack: its copy recorded in the batch; the CPU reads guest memory only after a fence, which runs
@@ -899,6 +909,8 @@ class VulkanRenderer : public gfx::Renderer {
   // resolves wrote there (copied in the batch; the old image freed once the batch has run).
   bool EnsureResolveImage(Resolved& r, VkFormat format, uint32_t pitch, uint32_t rows, VkImageUsageFlags usage);
   bool QueueWriteBack(uint32_t base, Resolved& r);
+  // Waits for the batch that holds `r`'s recorded write-back, if one is pending (flushed first when still open).
+  void WaitPendingWriteBack(const Resolved& r);
   // Textures sampling a resolve's image in place (TextureCache::SetSourceView): the destination's Resolved while
   // `image` is still its image, its views by format and components, and the image put in a layout for the next use.
   Resolved* SourceResolved(uint32_t base, VkImage image);
@@ -1068,8 +1080,14 @@ class VulkanRenderer : public gfx::Renderer {
                          bool d3d_centres, int32_t dest_dx = 0, int32_t dest_dy = 0);
   // Moves `dest_base` to an earlier resolve kept on the GPU (the same format, pitch, scale, endianness and kind) that
   // holds it at a whole tile, the tile's place in that image into `dest_dx` / `dest_dy`; else leaves them as they are.
+  // `dest_rows`: the destination's rows (RB_COPY_DEST_PITCH), for SeedJoinedRows (0: no seed).
   void JoinContainingResolve(uint32_t& dest_base, VkFormat format, uint32_t dest_pitch, uint32_t scale, uint32_t dest_endian,
-                             bool depth, uint32_t width, int32_t& dest_dx, int32_t& dest_dy);
+                             bool depth, uint32_t width, int32_t& dest_dx, int32_t& dest_dy, uint32_t dest_rows = 0);
+  // A resolve joined at row `dest_dy` of the image at `dest_base` (JoinContainingResolve) from `own_base`, its own
+  // destination of `rows` rows: those rows of the image first take what memory holds there, the newest other resolve
+  // kept on the GPU over them (4-byte texels, the same pitch and scale), copied as its words are, when one was set
+  // there since the rows last took one. The resolve may write a few rectangles only.
+  void SeedJoinedRows(uint32_t own_base, uint32_t dest_base, uint32_t dest_pitch, int32_t dest_dy, uint32_t rows);
   bool DepthPass();
   // EDRAM a depth surface wrote last, under a colour surface of the same pitch whose host texels are the EDRAM word
   // (k_8_8_8_8, k_2_10_10_10): the depth words (depth << 8 | stencil, as the console lays them out) copied into it.

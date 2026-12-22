@@ -530,10 +530,7 @@ bool VulkanRenderer::Initialize() {
         if (r.stale) {
           WriteBackResolved(base, r);
         } else {
-          // Its write is recorded in a batch: done once that batch has run (the batches after it may still run).
-          const uint32_t index = r.pending_batch;
-          if (index == current_ && batch_open_) Flush();
-          WaitBatch(index);
+          WaitPendingWriteBack(r);
         }
       }
     }
@@ -6499,6 +6496,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   // The rectangle to write back: this one, with what earlier ones left unwritten (another player's half).
   uint32_t rx0 = uint32_t(dx0), ry0 = uint32_t(dy0), rx1 = rx0 + width, ry1 = ry0 + height;
+  r.last_x = rx0, r.last_y = ry0, r.last_width = width;
   if (r.stale && r.width && r.height) {
     rx0 = std::min(rx0, r.x), ry0 = std::min(ry0, r.y);
     rx1 = std::max(rx1, r.x + r.width), ry1 = std::max(ry1, r.y + r.height);
@@ -6733,7 +6731,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     // A destination within one an earlier resolve kept on the GPU, at a whole tile of it: that image at the tile's
     // place (JoinContainingResolve).
     int32_t dest_dx = 0, dest_dy = 0;
-    JoinContainingResolve(dest_base, gpu_format, dest_pitch, scale_, dest_endian, false, width, dest_dx, dest_dy);
+    JoinContainingResolve(dest_base, gpu_format, dest_pitch, scale_, dest_endian, false, width, dest_dx, dest_dy,
+                          (regs[kRbCopyDestPitch] >> 16) & 0x3FFF);
     if (!ResolveOnGpu(*surface, x0, y0, width, height, sample_x, sample_y, dest_base, dest_pitch, dest_endian,
                       gpu_format, dest_dx, dest_dy, (regs[kPaSuVtxCntl] & 1) == 0, dest_bias,
                       fixed_target && dest_swap, one_sample_2x ? int32_t(first_sample) : -1)) {
@@ -7540,6 +7539,14 @@ bool VulkanRenderer::WriteBackResolved(uint32_t base, Resolved& r) {
   Flush();
   WaitBatch(index);
   return true;
+}
+
+void VulkanRenderer::WaitPendingWriteBack(const Resolved& r) {
+  if (!r.write_back->pending.load(std::memory_order_acquire)) return;
+  // Its write is recorded in a batch: done once that batch has run (the batches after it may still run).
+  const uint32_t index = r.pending_batch;
+  if (index == current_ && batch_open_) Flush();
+  WaitBatch(index);
 }
 
 bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
@@ -8631,9 +8638,83 @@ void VulkanRenderer::WriteBackResolvesUnder(uint32_t begin, uint32_t end) {
   }
 }
 
+void VulkanRenderer::SeedJoinedRows(uint32_t own_base, uint32_t dest_base, uint32_t dest_pitch, int32_t dest_dy,
+                                    uint32_t rows) {
+  // Far Cry 3 resolves a 640x352 k_32_FLOAT buffer to 14260000, then a k_8_8_8_8 one to 14184000 right above it,
+  // then light in a few rectangles to 14260000 as k_8_8_8_8: those joined the k_8_8_8_8 image at row 352, whose rows
+  // there held nothing, and the texture over 14260000 read memory below the rectangles (noise over the bottom of
+  // the lit scene, black live). The console's memory holds the k_32_FLOAT words around them.
+  const auto joined = resolved_.find(dest_base);
+  if (!textures_ || !rows || joined == resolved_.end() || !joined->second.image.image) return;
+  Resolved& r = joined->second;
+  if (ResolveElementBytes(r.image.format) != 4 || r.depth) return;
+  const uint32_t pitch = (dest_pitch + 31) & ~31u;
+  const uint64_t row_bytes = uint64_t(pitch) * 4;
+  // The newest other resolve kept on the GPU whose rows hold the destination's first one, a whole number of 32-row
+  // tiles below its base (at its base itself: its own resolve's image).
+  const Resolved* from = nullptr;
+  uint32_t from_top = 0;
+  uint64_t from_order = 0;
+  auto it = resolved_.upper_bound(own_base);
+  for (uint32_t looked = 0; it != resolved_.begin() && looked < 16; ++looked) {
+    --it;
+    const Resolved& c = it->second;
+    if (&c == &r || !c.image.image || c.depth || c.pitch != pitch || c.scale != r.scale ||
+        ResolveElementBytes(c.image.format) != 4) {
+      continue;
+    }
+    const uint64_t delta = uint64_t(own_base) - it->first;
+    if (delta % (row_bytes * 32)) continue;
+    const uint32_t top = uint32_t(delta / row_bytes);
+    const TextureCache::GpuSource* source = textures_->FindGpuSource(it->first);
+    if (!source || source->image != c.image.image || source->height / std::max(source->scale, 1u) <= top) continue;
+    if (!from || source->order > from_order) from = &c, from_top = top, from_order = source->order;
+  }
+  if (!from || (r.seeded_row == dest_dy && r.seeded_order == from_order)) return;
+  const uint32_t s = r.scale;
+  const uint32_t copied = std::min(rows, from->image.height / s - from_top);
+  if (!EnsureResolveImage(r, r.image.format, std::max(r.image.width, pitch * s), (uint32_t(dest_dy) + copied) * s,
+                          r.image.usage)) {
+    return;
+  }
+  EndRendering();
+  VkCommandBuffer cb = Record();
+  Resolved& source = resolved_.find(own_base - uint32_t(uint64_t(from_top) * row_bytes))->second;
+  Transition(cb, source.image, source.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+  VkImageCopy region{};
+  region.srcSubresource = region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+  region.srcOffset = {0, int32_t(from_top * s), 0};
+  region.dstOffset = {0, dest_dy * int32_t(s), 0};
+  region.extent = {std::min(pitch * s, std::min(source.image.width, r.image.width)), copied * s, 1};
+  device_.fn().vkCmdCopyImage(cb, source.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.image.image,
+                              VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+  // The copy before the resolve's own writes into the rows, in the same layout (no transition, no barrier of its own).
+  VkMemoryBarrier2 seeded{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+  seeded.srcStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
+  seeded.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+  seeded.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+  seeded.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+  VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+  dependency.memoryBarrierCount = 1;
+  dependency.pMemoryBarriers = &seeded;
+  device_.fn().vkCmdPipelineBarrier2(cb, &dependency);
+  // The rows are the image's now: written back and given to textures with the resolve's rectangle.
+  const uint32_t y1 = uint32_t(dest_dy) + copied;
+  if (r.stale && r.width && r.height) {
+    const uint32_t x1 = std::max(r.x + r.width, pitch), bottom = std::max(r.y + r.height, y1);
+    r.y = std::min(r.y, uint32_t(dest_dy)), r.x = 0, r.width = x1, r.height = bottom - r.y;
+  } else {
+    r.x = 0, r.y = uint32_t(dest_dy), r.width = pitch, r.height = copied;
+  }
+  r.stale = true;
+  r.seeded_row = dest_dy;
+  r.seeded_order = from_order;
+}
+
 void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format, uint32_t dest_pitch, uint32_t scale,
                                            uint32_t dest_endian, bool depth, uint32_t width, int32_t& dest_dx,
-                                           int32_t& dest_dy) {
+                                           int32_t& dest_dy, uint32_t dest_rows) {
   // A destination within one an earlier resolve kept on the GPU (same pitch, format, scale and kind), at a whole tile
   // of it: that image at the tile's place. The Simpsons Game's split screen resolves each player's half to the full
   // screen's base, the second half's at the base plus x 640's tiled offset; apart, a texture of the whole screen
@@ -8677,10 +8758,17 @@ void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format,
     // 1280-pitch destination matched x 256, row 352 of an older 1280x1760 image below which it lies, joined there
     // instead of its own (0, 0); the texture of the whole destination then found no source and read memory holding
     // another resolve (its overexposed camp).
-    if (dx > 0 && uint32_t(dx) + width != dest_pitch && (uint32_t(dy) != c.y || uint32_t(dx) != c.x + c.width)) continue;
+    // The last resolve's own rectangle, not the union kept for the write-back: Far Cry 3's three 768-wide shadow
+    // cascades side by side in a 2304-wide atlas joined in the first frame only, the union then 2304 wide (the
+    // second cascade apart, its atlas texture read memory: no shadow map, the lit world black).
+    if (dx > 0 && uint32_t(dx) + width != dest_pitch && (uint32_t(dy) != c.last_y || uint32_t(dx) != c.last_x + c.last_width)) {
+      continue;
+    }
     // Depth beside it only: depth bands one under the other stay sources of their own, which the texture cache
     // composes and stores into in place (its bands and fused targets).
     if (depth && dx == 0) continue;
+    // Its rows there first take what memory holds (its own image from before, in another format, included).
+    if (!depth && dx == 0 && dy > 0 && dest_rows) SeedJoinedRows(dest_base, it->first, dest_pitch, dy, dest_rows);
     const auto own = resolved_.find(dest_base);
     if (own != resolved_.end()) {
       // An image of its own from before: superseded (its texels now live in the containing one).
@@ -8983,6 +9071,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
   // The rectangle to write back: this one, with what earlier ones left unwritten (the other predicated tile).
   uint32_t rx0 = uint32_t(dx0), ry0 = uint32_t(dy0), rx1 = rx0 + width, ry1 = ry0 + height;
+  r.last_x = rx0, r.last_y = ry0, r.last_width = width;
   if (keep) {
     rx0 = std::min(rx0, r.x), ry0 = std::min(ry0, r.y);
     rx1 = std::max(rx1, r.x + r.width), ry1 = std::max(ry1, r.y + r.height);

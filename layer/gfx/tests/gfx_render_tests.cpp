@@ -77,7 +77,7 @@ int g_failures = 0;
     }                                                                     \
   } while (0)
 
-constexpr uint32_t kMemory = 0x200000, kRing = 0x10000, kVertices = 0x40000, kIndices = 0x48000, kSize = 64;
+constexpr uint32_t kMemory = 0x600000, kRing = 0x10000, kVertices = 0x40000, kIndices = 0x48000, kSize = 64;
 // Guest memory: page-aligned so the renderer can import it in place (--copy shifts it off alignment, so the
 // renderer takes its copying path instead).
 uint8_t* const g_storage = [] {
@@ -7576,6 +7576,137 @@ int main(int argc, char** argv) {
     std::printf("gfx_render_tests: resolves at a tiled offset of a kept image: 64 wide at x 64 row 64 %s, 128 wide at x 128 %s\n",
                 inside_own ? "apart" : "JOINED", right_own ? "APART" : "joined");
     CHECK(inside_own && !right_own);
+    SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
+    SetBig(rect + 8 * 2, Bits(float(kSize)));
+    SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+  }
+
+  // Resolves joined at a row offset of a kept image, as Far Cry 3's light buffers are, read by textures:
+  // - Overlaid: a 256x288 resolve joined 160 rows down an image at J (kept, 288 rows), then a 320-row resolve 160 rows
+  //   above J writing over J's first rows. A texture at the joined resolve's base reads J's rows 160-448, below what
+  //   the newer resolve wrote: J's image, not memory (it read memory, J's source overlaid).
+  // - Seeded: a k_32_FLOAT resolve to U, a k_8_8_8_8 one to U's 288 rows above it (J2), then a 64x64 k_8_8_8_8
+  //   rectangle to U, joined at J2's row 288. Memory around the rectangle holds the k_32_FLOAT words: the joined rows
+  //   take them first, so a texture over U finds every row in the image and memory gets them on a write-back (the
+  //   rows below the rectangle were read from memory, which held neither).
+  if (vk::TextureCache* cache = renderer.texture_cache()) {
+    constexpr uint32_t kWide = 256, kTall = 288, kRowBytes = kWide * 4;
+    const uint32_t rect = kVertices + 0x800;
+    auto surface = [&](uint32_t format, uint32_t base) {
+      s.Put({Type0(0x2000, 2), kWide, format << 16 | base});  // RB_SURFACE_INFO pitch 256, RB_COLOR_INFO
+      s.Put({Type0(0x2080, 3), 0, 0, 512u << 16 | kWide});
+      s.Put({Type0(0x200E, 2), 0, 512u << 16 | kWide});
+      s.Run();
+    };
+    auto resolve = [&](const vk::SurfaceKey& key, const float* colour, uint32_t base, uint32_t width, uint32_t height,
+                       uint32_t dest_rows, uint32_t dest_format) {
+      const float rv[3][2] = {{0, 0}, {float(width), 0}, {float(width), float(height)}};
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(rect + 8 * i, Bits(rv[i][0]));
+        SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+      }
+      CHECK(renderer.ClearColor(key, colour));
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      // endian 0; k_32_FLOAT as a float number (Far Cry 3's info 0000F202: kept on the GPU)
+      s.Put({Type0(0x2318, 4), 0u, base, kWide | dest_rows << 16, dest_format << 7 | (dest_format == 36 ? 7u << 13 : 0u)});
+      s.Reg(0x2208, 6);
+      s.DrawAuto(8, 3);
+      s.Reg(0x2208, 4);
+      s.Run();
+    };
+    auto missed = [&](uint32_t base) {
+      cache->source_misses().clear();
+      std::string error;
+      // k_8_8_8_8, 256x288, tiled, pitch 256, endian 0
+      const uint32_t fetch[6] = {2u | (kWide / 32) << 22 | 1u << 31, base | 6u, (kWide - 1) | (kTall - 1) << 13,
+                                 0x688u << 1, 0, 1u << 9};
+      const bool viewed = cache->View(fetch, vk::TextureCache::ViewType::k2DArray, error) != VK_NULL_HANDLE;
+      CHECK(viewed);
+      uint32_t misses = 0;
+      for (const auto& [why, miss] : cache->source_misses()) {
+        std::printf("gfx_render_tests:   miss: %s\n", vk::TextureCache::FormatSourceMiss(why, miss).c_str());
+        misses += miss.count;
+      }
+      cache->source_misses().clear();
+      return misses;
+    };
+    const vk::SurfaceKey colour_key{0, kWide, 0, 0}, float_key{1024, kWide, 14, 0};
+    const float blue[4] = {0, 0.5f, 1, 1}, green[4] = {0, 1, 0, 1}, half[4] = {0.5f, 0.5f, 0.5f, 0.5f};
+    surface(0, 0);
+    const uint32_t j = 0x240000, joined = j + 160 * kRowBytes, above = j - 160 * kRowBytes;
+    resolve(colour_key, blue, j, kWide, kTall, kTall, 6);
+    resolve(colour_key, green, joined, kWide, kTall, kTall, 6);
+    resolve(colour_key, blue, above, kWide, 320, 320, 6);
+    const vk::TextureCache::GpuSource* jsource = cache->FindGpuSource(j);
+    const bool overlaid = jsource && jsource->overlaid;
+    const uint32_t overlaid_misses = missed(joined);
+    const uint32_t j2 = 0x2C0000, u = j2 + kTall * kRowBytes;
+    surface(14, 1024);
+    resolve(float_key, half, u, kWide, kTall, kTall, 36);
+    surface(0, 0);
+    resolve(colour_key, blue, j2, kWide, kTall, kTall, 6);
+    resolve(colour_key, green, u, 64, 64, kTall, 6);
+    const uint32_t seeded_misses = missed(u);
+    CHECK(renderer.WriteBackForTools(j2));
+    uint32_t word = 0, rect_word = 0;
+    std::memcpy(&word, g_memory + u + uint32_t(vk::TiledOffset2D(200, 200, kWide, 2)), 4);
+    std::memcpy(&rect_word, g_memory + u + uint32_t(vk::TiledOffset2D(10, 10, kWide, 2)), 4);
+    std::printf("gfx_render_tests: resolves joined at a row offset: overlaid source %s, its texture %u misses; "
+                "seeded rows: texture %u misses, memory below the rectangle %08X (want %08X), in it %08X\n",
+                overlaid ? "yes" : "NO", overlaid_misses, seeded_misses, word, Bits(0.5f), rect_word);
+    CHECK(overlaid && overlaid_misses == 0 && seeded_misses == 0 && word == Bits(0.5f) && rect_word != word);
+    cache->DropGpuSources(above, j2);
+    cache->DropGpuSources(j2, j2 + 0x100000);
+    SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
+    SetBig(rect + 8 * 2, Bits(float(kSize)));
+    SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+  }
+
+  // Three resolves side by side in one destination (Far Cry 3's 768-wide shadow cascades in a 2304-wide atlas), here
+  // 256 wide in a 1024 pitch, 288 rows each (kept on the GPU), two frames: the second and third join the first's image
+  // beside the last resolve there in both. The second frame's first resolve kept the union of the three for its
+  // write-back (768 wide), and the second, compared with that, stayed apart: the atlas texture read memory.
+  {
+    constexpr uint32_t kWide = 1024, kTall = 288, kPart = 256;
+    const uint32_t rect = kVertices + 0x800, atlas = 0x400000;
+    const vk::SurfaceKey key{0, kWide, 0, 0};
+    s.Put({Type0(0x2000, 2), kWide, 0u << 16 | 0});  // RB_SURFACE_INFO pitch 1024, RB_COLOR_INFO k_8_8_8_8
+    s.Put({Type0(0x2080, 3), 0, 0, 512u << 16 | kWide});
+    s.Put({Type0(0x200E, 2), 0, 512u << 16 | kWide});
+    s.Run();
+    const float rv[3][2] = {{0, 0}, {float(kPart), 0}, {float(kPart), float(kTall)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    auto resolve = [&](uint32_t base) {
+      const float colour[4] = {1, 0.5f, 0, 1};
+      CHECK(renderer.ClearColor(key, colour));
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      s.Put({Type0(0x2318, 4), 0u, base, kWide | kTall << 16, 6u << 7});  // k_8_8_8_8, no swap
+      s.Reg(0x2208, 6);
+      s.DrawAuto(8, 3);
+      s.Reg(0x2208, 4);
+      s.Run();
+    };
+    auto own = [&](uint32_t base) {
+      char line[32];
+      std::snprintf(line, sizeof(line), "resolve %08X:", base);
+      return renderer.ResolveLayout().find(line) != std::string::npos;
+    };
+    const uint32_t second = atlas + uint32_t(vk::TiledOffset2D(int32_t(kPart), 0, kWide, 2));
+    const uint32_t third = atlas + uint32_t(vk::TiledOffset2D(int32_t(2 * kPart), 0, kWide, 2));
+    uint32_t apart = 0;
+    for (uint32_t frame = 0; frame < 2; ++frame) {
+      resolve(atlas);
+      resolve(second);
+      apart += own(second);
+      resolve(third);
+      apart += own(third);
+    }
+    std::printf("gfx_render_tests: three resolves side by side, two frames: %u of 4 apart\n", apart);
+    CHECK(apart == 0);
+    if (vk::TextureCache* cache = renderer.texture_cache()) cache->DropGpuSources(atlas, atlas + 0x200000);
     SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
     SetBig(rect + 8 * 2, Bits(float(kSize)));
     SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));

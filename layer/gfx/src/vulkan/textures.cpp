@@ -1275,6 +1275,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
       auto it = gpu_sources_.upper_bound(address);
       const GpuSource* newest = nullptr;
       uint32_t newest_base = 0;
+      uint64_t latest_order = 0;  // the last set of the sources over `address`
       for (uint32_t looked = 0; it != gpu_sources_.begin() && looked < 16; ++looked) {
         --it;
         const GpuSource& c = it->second;
@@ -1284,12 +1285,21 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
                                    : 4;
         const uint64_t c_bytes = uint64_t(c.pitch) * ((c.height / std::max(c.scale, 1u) + 31) & ~31u) * texel;
         if (uint64_t(address) >= it->first + c_bytes) continue;
+        latest_order = std::max(latest_order, c.order);
         if (!newest || c.generation > newest->generation) newest = &c, newest_base = it->first;
       }
       if (!newest || newest_base == address) return nullptr;
       const uint64_t delta = uint64_t(address) - newest_base;
       if (delta % (row_bytes * 32)) return nullptr;
       top = uint32_t(delta / row_bytes);
+      // Overlaid (a newer resolve wrote over its first rows), it still holds this texture's when they lie below the
+      // newer ones: the last set of the sources over the texture's first row, the newer ones end above it (a source
+      // starting below would have trimmed it above its own base). Far Cry 3 resolves 640x352 to 14260000, joined at
+      // row 160 of an image at 141FC000 whose first 160 rows the next 352-row resolve to 14184000 wrote over: the
+      // texture at 14260000 read memory instead, which held another resolve (noise over the lit scene's bottom rows).
+      if (newest->overlaid && newest->order == latest_order) {
+        return fits(*newest, top + rows, /*overlaid=*/true) ? newest : nullptr;
+      }
       return usable(newest_base, top + rows);
     };
     for (uint32_t slice = 0; slice < t.depth; ++slice) {

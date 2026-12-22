@@ -1550,6 +1550,35 @@ still miss there (640x352 ones over 13734000 and 14260000).
 
 Cost: one comparison per candidate image, as before.
 
+### Resolves joined at a row offset; the beside rule after the first frame (2026-12-22)
+
+Three fixes to the joins of `JoinContainingResolve`, found on Far Cry 3's 0.1.968 capture.
+
+- The beside rule of the 0.1.968 change compared a resolve against the union of the image's write-back rectangles,
+  kept from frame to frame, instead of the rectangle of the last resolve there. Far Cry 3's three 768-wide shadow
+  cascades in a 2304-wide atlas (12D04000) joined in the first frame only: from the second on the union already
+  spanned the atlas, so the second cascade stayed apart and the atlas texture read memory ("fmt 22 2304x768 ...
+  starting 98304 bytes in", once a draw). `Resolved` keeps the last resolve's own x, y and width (`last_x`, `last_y`,
+  `last_width`), set by both GPU resolve paths.
+- An overlaid GPU source (`TextureCache::within`) is usable when it is the last one set over the texture's first row:
+  the newer resolves end above it. Far Cry 3's 640x352 k_32_FLOAT texture at 14260000, joined at row 160 of 141FC000,
+  missed 14 times a replay.
+- A resolve joined at x 0 and a row offset into a 4-byte image (`SeedJoinedRows`): before it, the joined rows take a
+  bit copy of the newest 4-byte GPU resolve kept over them, which memory holds. Far Cry 3's light rectangles to
+  14260000 (k_8_8_8_8) join the image at 14184000 at row 352, over a k_32_FLOAT resolve there; the texture read
+  only the rectangles (45 misses, "holds rows -352-320"). The copy runs before the joined resolve's own image is
+  erased, once per source.
+
+Tests: `gfx_render_tests` "resolves joined at a row offset" (an overlaid source with no miss; seeded rows that keep
+the k_32_FLOAT words around a later 64x64 rectangle) and "three resolves side by side, two frames" (all three join in
+both frames). Each fails without its fix. Far Cry 3's 0.1.968 replay: the shadow atlas and 14260000 misses are gone,
+so are the 14184000 ones over the joined rectangles (one fmt 29 read of rows 0-320 in one frame is left); Vaas is lit as in game. Left: the world stays dark in replay and moving characters leave a copy each frame
+(the trails seen in game), and the band over the bottom rows.
+
+Cost: the beside check reads three more fields; the seed is one image copy per joined source, not per frame.
+
+Found by the test: `WriteBackForTools` (gfx_replay --dump-resolves) returned at once when the resolve's write-back was already recorded in a batch (not stale, pending), so the tool could read memory before it landed (9 of 20 runs). It now waits for that batch as a texture read does (`WaitPendingWriteBack`, shared by both). Titles were not hit: their reads go through the texture path, which already waited.
+
 ### Colour words written into depth by a draw (2026-12-21)
 
 `CopyColourWords` (SyncColourIntoDepth) now writes the converted depth and stencil into the depth surface's rows with
