@@ -156,6 +156,40 @@ inline const bool kHostRunsFrameFma = HostRunsFrameFma();
 inline constexpr float kFadeStep = 0.0002f;   // the crossfade's change a sample
 inline constexpr float kFadeFrame = 0.0512f;  // 256 of them
 
+// The guest's floats from `at` in a line of `mask + 1` entries, wrapping, into the host's `out`.
+inline void LoadLine(Guest s, uint32_t line, uint32_t mask, uint32_t from, float* out, uint32_t n) {
+  for (uint32_t done = 0; done < n;) {
+    const uint32_t at = (from + done) & mask, run = std::min(n - done, mask + 1 - at);
+    const uint8_t* src = s.p + line + 4 * at;
+    for (uint32_t k = 0; k < run; ++k) {
+      uint32_t v;
+      std::memcpy(&v, src + 4 * k, 4);
+      out[done + k] = std::bit_cast<float>(std::byteswap(v));
+    }
+    done += run;
+  }
+}
+inline void StoreLine(Guest s, uint32_t line, uint32_t mask, uint32_t from, const float* in, uint32_t n) {
+  for (uint32_t done = 0; done < n;) {
+    const uint32_t at = (from + done) & mask, run = std::min(n - done, mask + 1 - at);
+    uint8_t* dst = s.p + line + 4 * at;
+    for (uint32_t k = 0; k < run; ++k) {
+      const uint32_t v = std::byteswap(std::bit_cast<uint32_t>(in[done + k]));
+      std::memcpy(dst + 4 * k, &v, 4);
+    }
+    done += run;
+  }
+}
+
+// A tap `back` samples behind a line the frame writes from `pos` (`in` its 256 samples, written one a sample after
+// the tap's read): the line's samples from before the frame, and the frame's own where the tap reaches one it wrote.
+inline void TapReads(Guest s, uint32_t line, uint32_t mask, uint32_t pos, uint32_t back, const float* in,
+                     float* out) {
+  LoadLine(s, line, mask, pos - back, out, 256);
+  const uint32_t e = back & mask;
+  if (e != 0 && e < 256) std::memcpy(out + e, in, 4 * (256 - e));
+}
+
 // A delay line read at two taps (A, B) mixed by a fade: out = B * fade + A * (1 - fade), the fade falling by
 // kFadeStep a sample. State: +4 fade, +8 tap A, +12 tap B, +16 the tap A moves to when the fade has run out, +20 the
 // last output, +24 the write position, +32 the line (kEntries floats). out[0] is the last frame's last output,
@@ -261,15 +295,18 @@ template <uint32_t kEntries, bool kLinearPaths, CrossfadeForm kForm>
     return;
   }
   float w = 1.0f - fade;
+  float a[256], b[256], fades[256], ws[256];
+  TapReads(st, 32, kMask, pos, tap_a, in, a);
+  TapReads(st, 32, kMask, pos, tap_b, in, b);
+  StoreLine(st, 32, kMask, pos, in, 256);
+  for (uint32_t i = 0; i < 256; ++i) {
+    ws[i] = w;
+    fades[i] = fade;
+    w = w + kFadeStep;
+    fade = fade - kFadeStep;
+  }
   const auto loop = [&]<Fade kFade>() {
-    for (uint32_t i = 0; i < 256; ++i) {
-      const float a = st.F(linear ? line(from_a + i) : masked(from_a + i)), wi = w;
-      w = w + kFadeStep;
-      const float b = st.F(linear ? line(from_b + i) : masked(from_b + i));
-      st.SetF(line(pos + i), in[i]);
-      out[1 + i] = Faded(kFade, a, b, fade, wi);
-      fade = fade - kFadeStep;
-    }
+    for (uint32_t i = 0; i < 256; ++i) out[1 + i] = Faded(kFade, a[i], b[i], fades[i], ws[i]);
   };
   switch (linear ? kForm.linear : kForm.masked) {
     case Fade::kB: loop.template operator()<Fade::kB>(); break;
@@ -329,17 +366,31 @@ template <uint32_t kEntries, bool kAFirst>
   const float ga = st.F(4), gb = st.F(16), gc = st.F(28);
   out_a[0] = st.F(8);
   out_b[0] = st.F(32);
+  float a[256], b[256], c[256];
+  TapReads(st, 44, kMask, pos, tap_a, in, a);
+  TapReads(st, 44, kMask, pos, tap_b, in, b);
+  TapReads(st, 44, kMask, pos, tap_c, in, c);
+  StoreLine(st, 44, kMask, pos, in, 256);
   for (uint32_t i = 0; i < 256; ++i) {
-    const float a = st.F(44 + 4 * ((pos - tap_a + i) & kMask));
-    const float b = st.F(44 + 4 * ((pos - tap_b + i) & kMask));
-    const float c = st.F(44 + 4 * ((pos - tap_c + i) & kMask));
-    st.SetF(44 + 4 * (pos + i), in[i]);
-    out_b[1 + i] = c * gc;
-    out_a[1 + i] = kAFirst ? Fma(a, ga, b * gb) : Fma(b, gb, a * ga);
+    out_b[1 + i] = c[i] * gc;
+    out_a[1 + i] = kAFirst ? Fma(a[i], ga, b[i] * gb) : Fma(b[i], gb, a[i] * ga);
   }
   st.SetF(8, out_a[256]);
   st.SetF(32, out_b[256]);
   st.SetW(36, (pos + 256) & kMask);
+}
+
+// An all-pass's line values: w = g1 * v + x, `v` holding the line's samples from before the frame; where the line's
+// delay `e` is within the frame (1 to 255), sample i >= e reads the w the frame wrote e samples before, computed a
+// span of e samples at a time.
+[[gnu::always_inline]] inline void AllPassLine(float g1, uint32_t e, const float* x, float* v, float* w) {
+#pragma clang fp contract(off)
+  if (e == 0 || e >= 256) e = 256;
+  for (uint32_t i0 = 0; i0 < 256; i0 += e) {
+    const uint32_t n = std::min(e, 256 - i0);
+    if (i0 != 0) std::memcpy(v + i0, w + i0 - e, 4 * n);
+    for (uint32_t k = 0; k < n; ++k) w[i0 + k] = Fma(g1, v[i0 + k], x[i0 + k]);
+  }
 }
 
 // An all-pass on a delay line: w = g1 * v + x into the line, y = g2 * w + v, v the line D samples back; its output a
@@ -351,17 +402,15 @@ template <uint32_t kEntries>
   constexpr uint32_t kMask = kEntries - 1;
   const uint32_t pos = st.W(16), delay = st.W(0);
   const float g1 = st.F(8), g2 = st.F(4);
-  float last = st.F(12);
-  for (uint32_t i = 0; i < 256; ++i) {
-    const float x = in[i];
-    const float v = st.F(24 + 4 * ((pos - delay + i) & kMask));
-    const float w = Fma(g1, v, x);
-    st.SetF(24 + 4 * (pos + i), w);
-    out[i] = last;
-    last = Fma(g2, w, v);
-  }
-  st.SetF(12, last);
-  in[256] = last;
+  float v[256], w[256], y[256];
+  LoadLine(st, 24, kMask, pos - delay, v, 256);
+  AllPassLine(g1, delay & kMask, in, v, w);
+  StoreLine(st, 24, kMask, pos, w, 256);
+  for (uint32_t i = 0; i < 256; ++i) y[i] = Fma(g2, w[i], v[i]);
+  out[0] = st.F(12);
+  std::memcpy(out + 1, y, 4 * 255);
+  st.SetF(12, y[255]);
+  in[256] = y[255];
   st.SetW(16, (pos + 256) & kMask);
 }
 
@@ -371,6 +420,19 @@ template <uint32_t kEntries>
 #pragma clang fp contract(off)
   const uint32_t pos = st.W(16), delay = st.W(0);
   const float g1 = st.F(8), g2 = st.F(4);
+  if (pos == 0) {
+    const uint32_t e = delay & 127;
+    float v[256], w[256], y[256];
+    LoadLine(st, 24, 127, 0 - e, v, 256);
+    AllPassLine(g1, e == 0 ? 128 : e, x, v, w);
+    StoreLine(st, 24, 127, 0, w + 128, 128);
+    for (uint32_t i = 0; i < 256; ++i) y[i] = Fma(g2, w[i], v[i]);
+    x[0] = st.F(12);
+    std::memcpy(x + 1, y, 4 * 255);
+    st.SetF(12, y[255]);
+    x[256] = y[255];
+    return;
+  }
   float last = st.F(12);
   for (uint32_t i = 0; i < 256; ++i) {
     const uint32_t at = i < 128 ? pos + i : i - 128;
@@ -395,12 +457,13 @@ template <uint32_t kEntries>
   const float ga = st.F(4), gb = st.F(16);
   out_a[0] = st.F(8);
   out_b[0] = st.F(20);
+  float a[256], b[256];
+  TapReads(st, 32, kMask, pos, tap_a, in, a);
+  TapReads(st, 32, kMask, pos, tap_b, in, b);
+  StoreLine(st, 32, kMask, pos, in, 256);
   for (uint32_t i = 0; i < 256; ++i) {
-    const float a = st.F(32 + 4 * ((pos - tap_a + i) & kMask));
-    const float b = st.F(32 + 4 * ((pos - tap_b + i) & kMask));
-    out_a[1 + i] = a * ga;
-    st.SetF(32 + 4 * (pos + i), in[i]);
-    out_b[1 + i] = b * gb;
+    out_a[1 + i] = a[i] * ga;
+    out_b[1 + i] = b[i] * gb;
   }
   st.SetF(8, out_a[256]);
   st.SetF(20, out_b[256]);
@@ -466,31 +529,6 @@ struct GuestRing {
   void Write(uint32_t, float v) { s.SetF(line + 4 * pos, v), pos = (pos + 1) & mask; }
   void Finish() const { s.SetW(pos_at, pos); }
 };
-
-// The guest's floats from `at` in a line of `mask + 1` entries, wrapping, into the host's `out`.
-inline void LoadLine(Guest s, uint32_t line, uint32_t mask, uint32_t from, float* out, uint32_t n) {
-  for (uint32_t done = 0; done < n;) {
-    const uint32_t at = (from + done) & mask, run = std::min(n - done, mask + 1 - at);
-    const uint8_t* src = s.p + line + 4 * at;
-    for (uint32_t k = 0; k < run; ++k) {
-      uint32_t v;
-      std::memcpy(&v, src + 4 * k, 4);
-      out[done + k] = std::bit_cast<float>(std::byteswap(v));
-    }
-    done += run;
-  }
-}
-inline void StoreLine(Guest s, uint32_t line, uint32_t mask, uint32_t from, const float* in, uint32_t n) {
-  for (uint32_t done = 0; done < n;) {
-    const uint32_t at = (from + done) & mask, run = std::min(n - done, mask + 1 - at);
-    uint8_t* dst = s.p + line + 4 * at;
-    for (uint32_t k = 0; k < run; ++k) {
-      const uint32_t v = std::byteswap(std::bit_cast<uint32_t>(in[done + k]));
-      std::memcpy(dst + 4 * k, &v, 4);
-    }
-    done += run;
-  }
-}
 
 // A late line whose taps reach no sample the frame writes before reading it (each tap 0 or at least a frame back,
 // modulo the line): its taps' 256 samples loaded before the frame, its 256 writes kept and stored after.
