@@ -353,6 +353,29 @@ if(WIN32)
         add_test(NAME host_d3d_limit_bench_check_high COMMAND host_d3d_limit_bench ${_d3d_ref_image} check 1 A0010000)
       endif()
     endif()
+    # host_d3d_query_bench [check | <case>] [runs]: the later runtime's GetData through its binding against Fable II's
+    # recompiled sub_8220BE78 (a model made by tools/ppc_model.py into the build folder); its check (20,000 calls,
+    # every byte, r3 and the kicks) runs in the suite when the title's generated code is on this machine.
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/fable2/pipeline.json" _d3d_query_pipeline)
+    string(JSON _d3d_query_generated ERROR_VARIABLE _d3d_query_no_generated GET "${_d3d_query_pipeline}" generated)
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(WIN32 AND Python3_Interpreter_FOUND AND NOT _d3d_query_no_generated AND EXISTS "${_d3d_query_generated}")
+      set(_d3d_query_out ${CMAKE_CURRENT_BINARY_DIR}/d3d_query)
+      add_custom_command(
+        OUTPUT ${_d3d_query_out}/d3d_query_model.h
+        COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py --external 821E8D20
+                ${_d3d_query_generated} d3d_query ${_d3d_query_out}/d3d_query_model.h 8220BE78
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py
+        VERBATIM)
+      add_executable(host_d3d_query_bench tests/host_d3d_query_bench.cpp ${_d3d_query_out}/d3d_query_model.h)
+      target_include_directories(host_d3d_query_bench PRIVATE ${_d3d_query_out})
+      target_compile_definitions(host_d3d_query_bench PRIVATE ANY360_D3D_QUERY_TITLE="Fable II")
+      target_link_libraries(host_d3d_query_bench PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                            "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+      target_compile_options(host_d3d_query_bench PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                             -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-value)
+      add_test(NAME host_d3d_query_bench_check COMMAND host_d3d_query_bench check)
+    endif()
     add_executable(host_d3d_layout_tests tests/host_d3d_layout_tests.cpp)
     target_link_libraries(host_d3d_layout_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")

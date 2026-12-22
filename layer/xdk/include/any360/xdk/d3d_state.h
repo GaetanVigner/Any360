@@ -113,6 +113,11 @@ struct D3dLayout {
   uint32_t query_device = 0, query_type = 4, query_state = 16, query_frame = 20, query_blocks = 24, query_block_count = 144;
   uint32_t query_bytes = 148;
   uint32_t gpu_done_frame = 10768, query_flags = 10813, depth_info = 10248;
+  // The later runtime's query (Fable II's, Black Ops'): its status byte (bit 6 issued, bit 7 set by an occlusion
+  // query's answer; 0xFFFFFFFF: Crackdown's runtime, which has none). Value (`_mask`, not an offset): query_flags' bit
+  // that answers the occlusion and extent queries at once.
+  uint32_t query_status = 0xFFFFFFFFu;
+  uint32_t query_now_mask = 4;
   // The visibility queries (BeginVizQuery / EndVizQuery): the open queries' words (a byte each, from viz_ids + 1, the
   // innermost at viz_ids + viz_depth's byte), the ids in use (64 bits, a bit an id), the mirror's word the brackets
   // set (PA_SC_VIZ_QUERY). Not in Crackdown's runtime (0xFFFFFFFF: the natives decline).
@@ -1366,6 +1371,66 @@ inline uint32_t QueryDepthBits(uint32_t h) {
   const uint32_t exponent = std::rotl(113u - lead, 8) & 0xFFFFFF00u;
   return exponent | ((shift & 0x20u ? 0u : v << shift) & 0x007FFFFFu);
 }
+// The later runtime's GetData result for a query not issued (its status byte's bit 6 clear): D3DERR_NOTAVAILABLE.
+inline constexpr uint32_t kQueryNotIssued = 0x8876086Au;
+inline bool QueryLater(const D3dLayout& l) { return l.query_status != 0xFFFFFFFFu; }
+// The extent query's block as GetData writes it out: x and y (min, max + 1) in eighths, the depth's min and max + 1
+// as floats (float depth: the runtime's bits; else the 24-bit value).
+inline void QueryExtentOut(const D3dLayout& l, const uint8_t* d, const uint8_t* b, uint8_t* out) {
+  const auto half = [&](uint32_t at) { return uint32_t(b[at]) << 8 | b[at + 1]; };
+  Set32(out, half(0) << 3), Set32(out + 4, (half(2) + 1) << 3);
+  Set32(out + 8, half(4) << 3), Set32(out + 12, (half(6) + 1) << 3);
+  if ((uint32_t(d[l.depth_info]) << 8 | d[l.depth_info + 1]) & 1) {
+    Set32(out + 16, QueryDepthBits(half(8))), Set32(out + 20, QueryDepthBits(half(10) + 1));
+  } else {
+    SetFloat(out + 16, float(double(int32_t(half(8) << 13))));
+    SetFloat(out + 20, float(double(int32_t(((half(10) + 1) << 13) & 0xFFFFE000u))));
+  }
+}
+// What the later runtime's GetData reads and decides before its first write: false when it declines. `issued`
+// false: the query's status says not issued (nothing else read). Else the query's device and type, the bytes it may
+// write at the data, whether it answers at once (query_flags' query_now_mask), whether the query is in flight (and
+// kicks), and its blocks (at least one for an occlusion query, as its loop reads the first before its count) checked.
+struct QueryLaterCall {
+  bool issued = false, now = false, flight = false, kicks = false;
+  uint32_t device = 0, type = 0, written = 0, blocks = 0;
+};
+inline bool QueryLaterPrepare(const Memory& m, const D3dLayout& l, uint32_t query, uint32_t data, uint32_t size,
+                              QueryLaterCall& c) {
+  if (!IsPlainMemory(query, l.query_bytes) || l.query_status >= l.query_bytes || l.query_now_mask > 0xFFu) return false;
+  const uint8_t* q = m.Host(query);
+  c.issued = (q[l.query_status] & 0x40) != 0;
+  if (!c.issued) return true;
+  c.device = At32(q + l.query_device), c.type = At32(q + l.query_type);
+  if (c.type < 8 || c.type > 10) return true;
+  c.written = c.type == 10 ? 24 : c.type == 9 && size >= 16 ? 16 : 4;
+  if (!IsPlainMemory(c.device, l.device_bytes) || !IsPlainMemory(data, c.written) ||
+      Overlap(data, c.written, c.device, l.device_bytes) || Overlap(data, c.written, query, l.query_bytes))
+    return false;
+  const uint8_t* d = m.Host(c.device);
+  c.now = c.type == 10 && (d[l.query_flags] & l.query_now_mask);
+  if (c.now) return true;
+  const uint32_t stamp = At32(q + l.query_frame), frame = At32(d + l.resource_fence);
+  if (c.type != 9 || stamp != 0) {
+    const uint32_t done_at = At32(d + l.gpu_done_frame);
+    if (!IsPlainMemory(done_at, 4)) return false;
+    c.flight = frame - stamp < frame - At32(m.Host(done_at));
+  }
+  if (c.flight) {
+    c.kicks = stamp == frame;
+    return true;
+  }
+  if (c.type == 8) return true;
+  const uint32_t count = c.type == 9 ? std::max(At32(q + l.query_block_count), 1u) : 1;
+  if (count > 30) return false;
+  const uint32_t read = c.type == 9 ? 64 : 12;
+  for (uint32_t i = 0; i < count; ++i) {
+    const uint32_t block = QueryBlockAddress(At32(q + l.query_blocks + 4 * i));
+    if (!IsPlainMemory(block, read) || Overlap(block, read, data, c.written)) return false;
+  }
+  c.blocks = count;
+  return true;
+}
 }  // namespace detail
 
 // What GetData would do, without doing it: false when it declines; else the bytes it may write at the data (0 for a
@@ -1375,7 +1440,13 @@ inline bool D3dQueryGetDataPlan(const Memory& m, const D3dLayout& l, uint32_t qu
                                 uint32_t& written, bool& kicks) {
   using namespace detail;
   written = 0, kicks = false;
-  if (!IsPlainMemory(query, l.query_bytes)) return false;
+  if (QueryLater(l)) {
+    QueryLaterCall c;
+    if (!QueryLaterPrepare(m, l, query, data, size, c)) return false;
+    written = c.written, kicks = c.kicks;
+    return true;
+  }
+  if (!IsPlainMemory(query, l.query_bytes) || l.query_now_mask > 0xFFu) return false;
   const uint8_t* q = m.Host(query);
   const uint32_t device = At32(q + l.query_device), type = At32(q + l.query_type);
   if (type < 8 || type > 10) return true;
@@ -1384,7 +1455,7 @@ inline bool D3dQueryGetDataPlan(const Memory& m, const D3dLayout& l, uint32_t qu
       Overlap(data, written, device, l.device_bytes) || Overlap(data, written, query, l.query_bytes))
     return false;
   const uint8_t* d = m.Host(device);
-  if (type != 8 && (d[l.query_flags] & 4)) return true;
+  if (type != 8 && (d[l.query_flags] & l.query_now_mask)) return true;
   const uint32_t stamp = At32(q + l.query_frame), now = At32(d + l.resource_fence);
   bool flight = false;
   if (type != 9 || stamp != 0) {
@@ -1419,11 +1490,77 @@ inline bool D3dQueryGetDataPlan(const Memory& m, const D3dLayout& l, uint32_t qu
 // depth (min, max + 1) as floats (from RB_DEPTH_INFO's float-depth bit, the runtime's bits; else the 24-bit value).
 // Any other type: 0. Declined, before any write: memory not plain, more than 30 blocks, the data over the query, the
 // device or a block it reads after writing.
+//
+// The later runtime's (query_status known): a query whose status byte's bit 6 is clear answers kQueryNotIssued, nothing
+// written. Event and extent as above, without the extent's unwritten test, the flags' bit query_now_mask. Occlusion:
+// no answer at once before the sums; issued and in flight: TRUE, 0, 0, TRUE; else the sums over its blocks (at least
+// one: the count read after the first), then with the flags' bit the first word TRUE; then when the last block's words
+// 4 and 5 (as stored) are both 0xFFFFFEED (unless the flags' bit), TRUE, 0, 0, TRUE and S_FALSE; else the status byte's
+// bit 7 set and S_OK.
+template <class MakeRoom>
+inline bool D3dQueryGetDataLater(const Memory& m, const D3dLayout& l, uint32_t query, uint32_t data, uint32_t size,
+                                 uint32_t& result, MakeRoom&& make_room) {
+  using namespace detail;
+  QueryLaterCall c;
+  if (!QueryLaterPrepare(m, l, query, data, size, c)) return false;
+  if (!c.issued) {
+    result = kQueryNotIssued;
+    return true;
+  }
+  result = 0;
+  if (!c.written) return true;
+  uint8_t* q = m.Host(query);
+  const uint8_t* d = m.Host(c.device);
+  uint8_t* out = m.Host(data);
+  const bool wide = size >= 16;
+  const auto busy = [&] {
+    Set32(out, 1);
+    if (wide) Set32(out + 4, 0), Set32(out + 8, 0), Set32(out + 12, 1);
+  };
+  if (c.now) {
+    std::memset(out, 0, 24);
+    return true;
+  }
+  if (c.type == 8) Set32(out, 1);
+  if (c.flight) {
+    if (c.kicks) make_room();
+    if (c.type == 9) busy();
+    result = 1;
+    return true;
+  }
+  if (c.type == 9) {
+    uint32_t sum[4] = {};
+    uint32_t w4 = 0, w5 = 0;
+    for (uint32_t i = 0; i < c.blocks; ++i) {
+      const uint8_t* b = m.Host(QueryBlockAddress(At32(q + l.query_blocks + 4 * i)));
+      const auto le = [&](uint32_t word) { return Load32(b + 4 * word); };
+      sum[0] += le(4) + le(5) - le(12) - le(13);
+      sum[1] += le(2) + le(3) - le(10) - le(11);
+      sum[2] += le(6) + le(7) - le(14) - le(15);
+      sum[3] += le(0) + le(1) - le(8) - le(9);
+      w4 = At32(b + 16), w5 = At32(b + 20);
+    }
+    Set32(out, sum[0]);
+    if (wide) Set32(out + 4, sum[1]), Set32(out + 8, sum[2]), Set32(out + 12, sum[3]);
+    if (d[l.query_flags] & l.query_now_mask) Set32(out, 1), w4 = w5 = 0;
+    if (w4 == kQueryUnwritten && w5 == kQueryUnwritten) {
+      busy();
+      result = 1;
+      return true;
+    }
+    q[l.query_status] |= 0x80;
+  } else if (c.type == 10) {
+    QueryExtentOut(l, d, m.Host(QueryBlockAddress(At32(q + l.query_blocks))), out);
+  }
+  return true;
+}
+
 template <class MakeRoom>
 inline bool D3dQueryGetData(const Memory& m, const D3dLayout& l, uint32_t query, uint32_t data, uint32_t size,
                             uint32_t& result, MakeRoom&& make_room) {
   using namespace detail;
-  if (!IsPlainMemory(query, l.query_bytes)) return false;
+  if (QueryLater(l)) return D3dQueryGetDataLater(m, l, query, data, size, result, make_room);
+  if (!IsPlainMemory(query, l.query_bytes) || l.query_now_mask > 0xFFu) return false;
   const uint8_t* q = m.Host(query);
   const uint32_t device = At32(q + l.query_device), type = At32(q + l.query_type);
   if (type < 8 || type > 10) {
@@ -1436,7 +1573,7 @@ inline bool D3dQueryGetData(const Memory& m, const D3dLayout& l, uint32_t query,
     return false;
   const uint8_t* d = m.Host(device);
   uint8_t* out = m.Host(data);
-  if (type != 8 && (d[l.query_flags] & 4)) {
+  if (type != 8 && (d[l.query_flags] & l.query_now_mask)) {
     if (type == 9) Set32(out, 1);
     else std::memset(out, 0, 24);
     result = 0;

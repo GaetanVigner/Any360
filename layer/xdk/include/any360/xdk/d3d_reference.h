@@ -1267,6 +1267,110 @@ inline uint32_t QueryGetData(const Memory& m, uint32_t r3, uint32_t r4, uint32_t
   return 0;
 }
 
+// The later runtime's IDirect3DQuery9::GetData (Fable II sub_8220BE78): r3 the query, r4 the data, r5 its size -> r3
+// (as the recompiled code leaves it: 64 bits, the error sign-extended); `make_room()` its bl 0x821e8d20 (r3 the
+// device). The device's fields at Fable II's offsets (+10896, +10908, +10941, +10376), the query's at +0, +4, +20 (a
+// byte), +24, +28, +148.
+template <class Call>
+inline uint64_t QueryGetDataLater(const Memory& m, uint32_t r3, uint32_t r4, uint32_t r5, Call&& make_room) {
+  const uint32_t r25 = r3, r31 = r4, r22 = r5;
+  uint32_t r20 = lbz(m, r25 + 20);
+  r3 = lwz(m, r25);
+  if ((r20 & 0x40) == 0) return uint64_t(int64_t(int32_t(0x8876086Au)));  // lis r3,-30602; ori r3,r3,2154
+  const uint32_t r11 = lwz(m, r25 + 4);
+  const auto busy_wide = [&] { stw(m, r31 + 8, 0), stw(m, r31 + 4, 0), stw(m, r31 + 12, 1); };  // loc_8220BF04
+  const auto fence_wait = [&](uint32_t stamp) {  // loc_8220C0FC
+    if (stamp == lwz(m, r3 + 10908)) make_room();
+    return uint64_t(1);
+  };
+  if (r11 == 9) {
+    const uint32_t stamp = lwz(m, r25 + 24);
+    if (stamp != 0) {
+      const uint32_t r10 = lwz(m, lwz(m, r3 + 10896)), r9 = lwz(m, r3 + 10908);
+      if (r9 - stamp < r9 - r10) {
+        if (stamp == r9) make_room();
+        stw(m, r31, 1);
+        if (r22 >= 16) busy_wide();
+        return 1;
+      }
+    }
+    stw(m, r31, 0);
+    if (r22 >= 16) stw(m, r31 + 4, 0), stw(m, r31 + 8, 0), stw(m, r31 + 12, 0);
+    const uint32_t r23 = lwz(m, r25 + 148);
+    uint32_t r24 = 0, r26 = r25 + 28, r10 = 0, r9 = 0;
+    do {  // loc_8220BF40
+      const uint32_t b = QueryBlock(lwz(m, r26));
+      r9 = lwz(m, b + 20);
+      r10 = lwz(m, b + 16);
+      uint32_t r6 = rlwinm(r9, 8, 24, 31);
+      uint32_t r4b = rlwinm(r10, 8, 24, 31);
+      r6 = rlwimi(r6, r9, 24, 16, 23);
+      r4b = rlwimi(r4b, r10, 24, 16, 23);
+      r6 = rlwimi(r6, r9, 8, 8, 15);
+      r6 = rlwimi(r6, r9, 24, 0, 7);
+      r4b = rlwimi(r4b, r10, 8, 8, 15);
+      r4b = rlwimi(r4b, r10, 24, 0, 7);
+      uint32_t r8 = lwz(m, r31) - lwbrx(m, b + 48);
+      r8 = r8 - lwbrx(m, b + 52) + r6 + r4b;
+      stw(m, r31, r8);
+      if (r22 >= 16) {
+        const uint32_t d1 = lwz(m, r31 + 4), d2 = lwz(m, r31 + 8), d3 = lwz(m, r31 + 12);
+        const uint32_t r5b = d1 - lwbrx(m, b + 40) - lwbrx(m, b + 44) + lwbrx(m, b + 12) + lwbrx(m, b + 8);
+        const uint32_t r7 = d2 - lwbrx(m, b + 56) - lwbrx(m, b + 60) + lwbrx(m, b + 28) + lwbrx(m, b + 24);
+        const uint32_t r11b = d3 - lwbrx(m, b + 32) - lwbrx(m, b + 36) + lwbrx(m, b + 4) + lwbrx(m, b);
+        stw(m, r31 + 4, r5b), stw(m, r31 + 8, r7), stw(m, r31 + 12, r11b);
+      }
+      ++r24, r26 += 4;
+    } while (r24 < r23);
+    if (lbz(m, r3 + 10941) & 2) {
+      r10 = 0;
+      stw(m, r31, 1);
+      r9 = 0;
+    }
+    if (r10 == 0xFFFFFEEDu && r9 == 0xFFFFFEEDu) {
+      stw(m, r31, 1);
+      if (r22 >= 16) busy_wide();
+      return 1;
+    }
+    r20 = rlwimi(r20, 1, 7, 0, 24);
+    *m.Host(r25 + 20) = uint8_t(r20);  // stb r20,20(r25)
+    return 0;
+  }
+  if (r11 == 10) {
+    if (lbz(m, r3 + 10941) & 2) {
+      for (uint32_t k = 0; k < 24; ++k) *m.Host(r31 + k) = 0;  // bl 0x82ca3190 (memset)
+      return 0;
+    }
+    const uint32_t r10 = lwz(m, lwz(m, r3 + 10896)), r9 = lwz(m, r3 + 10908), stamp = lwz(m, r25 + 24);
+    if (r9 - stamp < r9 - r10) return fence_wait(stamp);
+    const uint32_t b = QueryBlock(lwz(m, r25 + 28));
+    uint32_t h2 = lhz(m, b + 2), h6 = lhz(m, b + 6);
+    const uint32_t h0 = lhz(m, b), h4 = lhz(m, b + 4);
+    h2 += 1, h6 += 1;
+    const uint32_t r6 = lhz(m, r3 + 10376);
+    stw(m, r31 + 4, rlwinm(h2, 3, 0, 28));
+    stw(m, r31, rotlw(h0, 3));
+    stw(m, r31 + 8, rotlw(h4, 3));
+    stw(m, r31 + 12, rlwinm(h6, 3, 0, 28));
+    if ((r6 & 1) == 1) {
+      stfs_(m, r31 + 16, double(std::bit_cast<float>(QueryDepthWord(lhz(m, b + 8)))));  // stw; lfs; stfs
+      stfs_(m, r31 + 20, double(std::bit_cast<float>(QueryDepthWord(lhz(m, b + 10) + 1))));
+    } else {
+      const uint32_t r10b = rlwinm(lhz(m, b + 10) + 1, 13, 0, 18), r11b = rotlw(lhz(m, b + 8), 13);
+      // extsw; std; lfd; fcfid; frsp
+      stfs_(m, r31 + 16, double(float(double(int64_t(int32_t(r11b))))));
+      stfs_(m, r31 + 20, double(float(double(int64_t(int32_t(r10b))))));
+    }
+    return 0;
+  }
+  if (r11 == 8) {
+    stw(m, r31, 1);
+    const uint32_t r10 = lwz(m, lwz(m, r3 + 10896)), r9 = lwz(m, r3 + 10908), stamp = lwz(m, r25 + 24);
+    if (r9 - stamp < r9 - r10) return fence_wait(stamp);
+  }
+  return 0;
+}
+
 }  // namespace state
 
 // D3DResource_AddRef (Crackdown sub_826ACC90) and D3DResource_Release (sub_826ACD08), as their code reads.

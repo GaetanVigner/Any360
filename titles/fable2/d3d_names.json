@@ -1,5 +1,10 @@
 {
  "_comment": "Names of fable2's XDK D3D runtime functions, matched to the named functions of crackdown, codbo by instructions with addresses and numbers masked (tools/d3d_names_map.py): the same instructions, or at least 85% the same with the next closest candidate 10 points behind; a name matched to two functions, or a function to two names, left out. Address -> [name, description, how it was matched].",
+ "0x8220BE78": [
+  "D3DQuery_GetData",
+  "the later runtime's GetData: status byte at +20 (bit 6 issued, bit 7 set by an occlusion answer), frame +24, blocks +28, count +148; device +10896, +10908, +10941 bit 1, +10376",
+  "read by hand (outside the D3D range; the same code as codbo's sub_824B8170)"
+ ],
  "0x82B908D0": [
   "D3DDevice_SetRenderState_SeparateAlphaBlendEnable",
   "blend flags bit 30; render targets' blend words",

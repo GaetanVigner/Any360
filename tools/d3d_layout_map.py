@@ -162,7 +162,7 @@ def layout_defaults():
 
 
 # The layout's values (bits, roundings), not offsets: never paired, only read by hand.
-VALUES = {'direct_scratch_mask', 'no_segment_mask', 'top_round_mask', 'segment_tag_mask'}
+VALUES = {'direct_scratch_mask', 'no_segment_mask', 'top_round_mask', 'segment_tag_mask', 'query_now_mask'}
 
 
 def main():

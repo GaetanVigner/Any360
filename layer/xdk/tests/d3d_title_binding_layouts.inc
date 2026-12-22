@@ -160,8 +160,8 @@
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
-       l.query_frame = 20u;
-       l.query_blocks = 24u;
+       l.query_frame = 24u;
+       l.query_blocks = 28u;
        l.gpu_done_frame = 10896u;
        l.query_flags = 10941u;
        l.segment_counter = 10908u;
@@ -180,6 +180,11 @@
        l.ring_wrap = 14900u;
        l.tiling_bins_set = 10932u;
        l.device_bytes = 16384u;
+       l.query_status = 20u;
+       l.query_block_count = 148u;
+       l.query_bytes = 152u;
+       l.query_now_mask = 2u;
+       l.depth_info = 10376u;
        l.blend_flags = 0xFFFFFFFFu;
        l.bool_constants[0] = 0xFFFFFFFFu;
        l.bool_constants[1] = 0xFFFFFFFFu;
@@ -242,9 +247,6 @@
        l.reset_index = 0xFFFFFFFFu;
        l.surface_viewport = 0xFFFFFFFFu;
        l.surface_scissor = 0xFFFFFFFFu;
-       l.query_block_count = 0xFFFFFFFFu;
-       l.query_bytes = 0xFFFFFFFFu;
-       l.depth_info = 0xFFFFFFFFu;
        l.viz_ids = 0xFFFFFFFFu;
        l.viz_depth = 0xFFFFFFFFu;
        l.viz_used = 0xFFFFFFFFu;

@@ -1,5 +1,5 @@
 {
- "_comment": "D3dLayout of fable2 (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title. mode_control is left unknown: the pairings put depth_word at 10568 (2 of 2, shift +136), the very offset the +128 segment shift would give mode_control (10440 + 128), so one of the two is wrong and only mode_control rests on an inference.",
+ "_comment": "D3dLayout of fable2 (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title. mode_control is left unknown: the pairings put depth_word at 10568 (2 of 2, shift +136), the very offset the +128 segment shift would give mode_control (10440 + 128), so one of the two is wrong and only mode_control rests on an inference. query_status, query_frame, query_blocks, query_block_count, query_bytes, query_now_mask and depth_info are read by hand in GetData (sub_8220BE78, titles/fable2/d3d_layout_read.json).",
  "reference": "crackdown",
  "fields": {
   "state_dirty": {
@@ -272,24 +272,18 @@
    "reference": 16
   },
   "query_frame": {
-   "value": 20,
-   "evidence": "8 of 17 pairings",
+   "value": 24,
+   "evidence": "read in the title's code: the frame the query was issued in: lwz r11,24(r25), compared with the device's frame now (+10908) and the GPU's done frame (*(+10896)); the pairings' 20 came from functions that do not read the query",
    "functions": [
-    "sub_82B91E58",
-    "sub_82B939F8",
-    "sub_82B9D618",
-    "sub_82BA21F8"
+    "sub_8220BE78"
    ],
    "reference": 20
   },
   "query_blocks": {
-   "value": 24,
-   "evidence": "9 of 14 pairings",
+   "value": 28,
+   "evidence": "read in the title's code: the result blocks' physical addresses: addi r26,r25,28 then lwz r10,0(r26) a block (occlusion), lwz r10,28(r25) (extent), each turned into the 0xC0000000 view and flushed (dcbf)",
    "functions": [
-    "sub_82B91E58",
-    "sub_82B924D8",
-    "sub_82B92538",
-    "sub_82B92580"
+    "sub_8220BE78"
    ],
    "reference": 24
   },
@@ -418,6 +412,46 @@
    "value": 16384,
    "reference": 16384,
    "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_start, at 14928)"
+  },
+  "query_status": {
+   "value": 20,
+   "evidence": "read in the title's code: GetData's lbz r20,20(r25) on the query: bit 6 clear answers D3DERR_NOTAVAILABLE (lis r3,-30602; ori r3,r3,2154), an occlusion query's answer sets bit 7 (rlwimi r20,r11,7,0,24; stb r20,20(r25))",
+   "functions": [
+    "sub_8220BE78"
+   ],
+   "reference": 4294967295
+  },
+  "query_block_count": {
+   "value": 148,
+   "evidence": "read in the title's code: the occlusion loop's count: lwz r23,148(r25), compared after the first block (cmplw cr6,r24,r23)",
+   "functions": [
+    "sub_8220BE78"
+   ],
+   "reference": 144
+  },
+  "query_bytes": {
+   "value": 152,
+   "evidence": "read in the title's code: a bound, not a field: the last query word GetData reads is the count at 148",
+   "functions": [
+    "sub_8220BE78"
+   ],
+   "reference": 148
+  },
+  "query_now_mask": {
+   "value": 2,
+   "evidence": "read in the title's code: query_flags' bit 1 (lbz 10941; rlwinm. 0,30,30): the extent query's 24 zero bytes, the occlusion query's first word TRUE (Crackdown's bit 2)",
+   "functions": [
+    "sub_8220BE78"
+   ],
+   "reference": 4
+  },
+  "depth_info": {
+   "value": 10376,
+   "evidence": "read in the title's code: the extent query's float-depth test: lhz r6,10376(r3); clrlwi r9,r6,31 (Crackdown's +10248, RB_DEPTH_INFO's mirror, the +128 segment)",
+   "functions": [
+    "sub_8220BE78"
+   ],
+   "reference": 10248
   }
  },
  "unknown": [
@@ -483,9 +517,6 @@
   "reset_index",
   "surface_viewport",
   "surface_scissor",
-  "query_block_count",
-  "query_bytes",
-  "depth_info",
   "viz_ids",
   "viz_depth",
   "viz_used",
@@ -585,9 +616,6 @@
   "reset_index": 10328,
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
-  "query_block_count": 144,
-  "query_bytes": 148,
-  "depth_info": 10248,
   "viz_ids": 4294967295,
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
@@ -621,6 +649,7 @@
   "tile_lists[0]": 12960,
   "tile_lists[1]": 12980,
   "saved_chain": 13020,
-  "saved_command": 13040
+  "saved_command": 13040,
+  "mode_control": 10440
  }
 }

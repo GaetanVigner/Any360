@@ -1437,17 +1437,20 @@ struct ViewportOfSurface {
     return true;
   }
 };
-// IDirect3DQuery9::GetData: r3 the query, r4 the data, r5 its size -> r3 S_OK or S_FALSE. Its kick is the runtime's
-// make_room (`g_make_room`, the title's) on the query's device, from GetData's frame (208 bytes).
+// IDirect3DQuery9::GetData: r3 the query, r4 the data, r5 its size -> r3 S_OK, S_FALSE or (the later runtime's, a
+// query not issued) D3DERR_NOTAVAILABLE sign-extended. Its kick is the runtime's make_room (`g_make_room`, the
+// title's) on the query's device, from GetData's frame (`g_get_data_frame` bytes: Crackdown's 208, the title's own
+// when it binds the later runtime's). The later runtime's (the layout's query_status known) runs only with
+// any360_xdk_unchecked while its in-game check is pending: its own code otherwise (verify and bench compare both).
 inline GuestFunction g_make_room = nullptr;
-inline constexpr uint32_t kGetDataFrame = 208;
+inline uint32_t g_get_data_frame = 208;
 struct MakeRoomCall {
   PPCContext& ctx;
   uint8_t* base;
   uint32_t query;
   void operator()() const {
     const uint64_t r1 = ctx.r1.u64;
-    ctx.r1.u64 = r1 - kGetDataFrame;
+    ctx.r1.u64 = r1 - g_get_data_frame;
     ctx.r3.u64 = any360::xdk::detail::Get32(g_memory, query + g_d3d_layout.query_device);
     g_make_room(ctx, base);
     ctx.r1.u64 = r1;
@@ -1457,15 +1460,17 @@ struct QueryGetData {
   static constexpr Function kFunction = Function::kD3dQuery;
   static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
     if (!g_make_room) return false;
+    if (any360::xdk::detail::QueryLater(g_d3d_layout) && g_mode == Mode::kNative && !g_unchecked) return false;
     const uint32_t query = ctx.r3.u32;
     uint32_t result;
     if (!any360::xdk::D3dQueryGetData(m, g_d3d_layout, query, ctx.r4.u32, ctx.r5.u32, result,
                                       MakeRoomCall{ctx, m.base, query}))
       return false;
-    ctx.r3.u64 = result;
+    ctx.r3.s64 = int32_t(result);
     return true;
   }
-  // The data's bytes. Declined when the call would kick the command buffer (twice when verified).
+  // The data's bytes (and the later runtime's status byte of the query). Declined when the call would kick the
+  // command buffer (twice when verified).
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
     uint32_t written;
     bool kicks;
@@ -1474,6 +1479,7 @@ struct QueryGetData {
         kicks)
       return false;
     if (written) AddRange(w, ctx.r4.u32, written);
+    if (any360::xdk::detail::QueryLater(g_d3d_layout)) AddRange(w, ctx.r3.u32 + g_d3d_layout.query_status, 1);
     return true;
   }
 };

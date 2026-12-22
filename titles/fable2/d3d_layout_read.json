@@ -1,0 +1,12 @@
+{
+ "_comment": "Fields of Fable II's D3D device and query read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how. sub_8220BE78 is the runtime's IDirect3DQuery9::GetData (the later runtime's, Black Ops' sub_824B8170 the same), outside the modules.json range like its kick sub_821E8D20.",
+ "fields": {
+  "query_status": {"value": 20, "functions": ["sub_8220BE78"], "evidence": "GetData's lbz r20,20(r25) on the query: bit 6 clear answers D3DERR_NOTAVAILABLE (lis r3,-30602; ori r3,r3,2154), an occlusion query's answer sets bit 7 (rlwimi r20,r11,7,0,24; stb r20,20(r25))"},
+  "query_frame": {"value": 24, "functions": ["sub_8220BE78"], "evidence": "the frame the query was issued in: lwz r11,24(r25), compared with the device's frame now (+10908) and the GPU's done frame (*(+10896)); the pairings' 20 came from functions that do not read the query"},
+  "query_blocks": {"value": 28, "functions": ["sub_8220BE78"], "evidence": "the result blocks' physical addresses: addi r26,r25,28 then lwz r10,0(r26) a block (occlusion), lwz r10,28(r25) (extent), each turned into the 0xC0000000 view and flushed (dcbf)"},
+  "query_block_count": {"value": 148, "functions": ["sub_8220BE78"], "evidence": "the occlusion loop's count: lwz r23,148(r25), compared after the first block (cmplw cr6,r24,r23)"},
+  "query_bytes": {"value": 152, "functions": ["sub_8220BE78"], "evidence": "a bound, not a field: the last query word GetData reads is the count at 148"},
+  "query_now_mask": {"value": 2, "functions": ["sub_8220BE78"], "evidence": "query_flags' bit 1 (lbz 10941; rlwinm. 0,30,30): the extent query's 24 zero bytes, the occlusion query's first word TRUE (Crackdown's bit 2)"},
+  "depth_info": {"value": 10376, "functions": ["sub_8220BE78"], "evidence": "the extent query's float-depth test: lhz r6,10376(r3); clrlwi r9,r6,31 (Crackdown's +10248, RB_DEPTH_INFO's mirror, the +128 segment)"}
+ }
+}

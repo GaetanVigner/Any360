@@ -145,8 +145,8 @@
        l.query_device = 0u;
        l.query_type = 4u;
        l.query_state = 16u;
-       l.query_frame = 20u;
-       l.query_blocks = 24u;
+       l.query_frame = 24u;
+       l.query_blocks = 28u;
        l.gpu_done_frame = 10896u;
        l.query_flags = 10941u;
        l.segment_counter = 10908u;
@@ -165,13 +165,18 @@
        l.ring_wrap = 14900u;
        l.tiling_bins_set = 10932u;
        l.device_bytes = 16384u;
+       l.query_status = 20u;
+       l.query_block_count = 148u;
+       l.query_bytes = 152u;
+       l.query_now_mask = 2u;
+       l.depth_info = 10376u;
        l.blend_flags = 11852u;
        l.bool_constants[0] = 9984u;
        l.bool_constants[1] = 10000u;
        l.int_constants[0] = 10016u;
        l.int_constants[1] = 10080u;
        l.float_constant_base[0] = 112u;
-       l.float_constant_base[1] = 368u;
+       l.float_constant_base[1] = 372u;
        l.blend_extent = 11856u;
        l.vertex_fetch_last = 1784u;
        l.texture_bound = 12544u;
@@ -206,11 +211,11 @@
        l.segment = 13420u;
        l.color_control = 10556u;
        l.clip_planes = 10144u;
-       l.clip_plane_flag = 10292u;
+       l.clip_plane_flag = 10420u;
        l.index_buffer = 11668u;
        l.viewport_set = 12648u;
        l.scissor_set = 12676u;
-       l.window_scissor = 10308u;
+       l.window_scissor = 10436u;
        l.scissor_enable = 11856u;
        l.tiled_size = 13180u;
        l.tile_count = 12748u;
@@ -218,10 +223,7 @@
        l.tile_offsets = 12992u;
        l.tile_bins = 12708u;
        l.sample_control = 10684u;
-       l.reset_index = 10328u;
-       l.query_block_count = 144u;
-       l.query_bytes = 148u;
-       l.depth_info = 10248u;
+       l.reset_index = 10456u;
        l.segment_saved = 13232u;
        l.tiled_recording = 13224u;
        l.pending_segments = 11000u;
@@ -229,7 +231,7 @@
        l.ring_write = 10952u;
        l.capture_interface = 21156u;
        l.ring_callback = 21672u;
-       l.mirror_2100 = 10316u;
+       l.mirror_2100 = 10444u;
        l.mirror_2280 = 10596u;
        l.mirror_2300 = 10680u;
        l.shader_interpolation = 12700u;
@@ -248,6 +250,7 @@
        l.tile_lists[1] = 13260u;
        l.saved_chain = 13300u;
        l.saved_command = 13320u;
+       l.mode_control = 10568u;
        return l;
      }()},
     {"mirrorsedge", [] {
