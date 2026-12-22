@@ -19,6 +19,20 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
 - Current graphics direction (docs/D3D.md): replace each title's XDK D3D runtime with native code that writes no PM4,
   Crackdown first, toward a native Vulkan renderer whose primary target is small hardware (Steam Deck class).
 
+## Porting a title
+
+- Titles are migrated one at a time, never several in parallel: each new or existing port goes through the whole
+  migration before the next one starts. Goal: 0 ReXGlue in every port.
+- The order for each title: a full decompilation (REA / Ghidra, `docs/PIPELINE.md`: import, inventory, decompile),
+  then every library function Any360 has a native for is recognised and bound (D3D, CRT, XAPI, XAudio...), and the
+  title moves onto `any360::sys` / `any360::gfx` in place of ReXGlue; only then test runs and measurements; then, as
+  on Crackdown, the slow parts of the title's own code are found through the decompilation and the profile and
+  rewritten as native code in the port.
+- A port tracks three numbers: library functions with a known address not yet bound, functions in the title not yet
+  recognised, and library functions with no Any360 native yet (ranked by calls, for the library owner), plus what it
+  still takes from ReXGlue (`tools/coverage.py`).
+- No game run that does not measure a change or prove a status step.
+
 ## Doing the work
 
 - A feature is done right or left out (switched off): no half version that still costs and gives little.
