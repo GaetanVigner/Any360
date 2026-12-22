@@ -149,7 +149,7 @@
      "total": 556,
      "ported": 194,
      "100x": 1,
-     "limit": 0
+     "limit": 61
     },
     "D3DX / XGraphics": {
      "total": 4171,
@@ -243,7 +243,7 @@
      "total": 1436,
      "ported": 28,
      "100x": 1,
-     "limit": 0
+     "limit": 11
     },
     "CRT": {
      "total": 762,
@@ -281,7 +281,7 @@
      "total": 564,
      "ported": 10,
      "100x": 0,
-     "limit": 0
+     "limit": 1
     },
     "D3DX / XGraphics": {
      "total": 272,
@@ -747,7 +747,7 @@
    "total": 80532,
    "ported": 510,
    "100x": 2,
-   "limit": 68
+   "limit": 141
   }
  },
  "titles": {

@@ -16,7 +16,7 @@ Counted on 2026-12-22: what each title imports or links from the Xbox platform, 
 | category | crackdown | simpsons | tdu | codbo | mirrorsedge | splitsecond | svr2009 | burnoutparadise | fable2 | farcry3 | forza2 | gta4 | nfsmw | sonic06 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | system calls | 248 / 248 | 317 / 317 | 303 / 327 | 255 / 255 | 275 / 275 | 0 / 245 | 267 / 267 | 294 / 294 | 254 / 254 | 326 / 326 | 265 / 265 | 237 / 237 | 353 / 353 | 156 / 156 |
-| D3D runtime | 194 / 556 (1 100x) | 4 / 1,636 | 28 / 1,436 (1 100x) | 10 / 564 | 9 / 538 | 0 / 1,231 | 0 / 558 | 1 / 1,042 | 3 / 408 | 1 / 639 | 1 / 571 | 1 / 531 | 1 / 1,237 | 1 / 626 |
+| D3D runtime | 194 / 556 (1 100x, 61 limit) | 4 / 1,636 | 28 / 1,436 (1 100x, 11 limit) | 10 / 564 (1 limit) | 9 / 538 | 0 / 1,231 | 0 / 558 | 1 / 1,042 | 3 / 408 | 1 / 639 | 1 / 571 | 1 / 531 | 1 / 1,237 | 1 / 626 |
 | D3DX / XGraphics | 0 / 4,171 | 0 / 10,871 | - | 0 / 272 | 0 / 4,134 | 0 / 4,308 | 0 / 404 | 0 / 601 | 0 / 4,253 | 0 / 357 | 0 / 1,116 | 0 / 21 | 0 / 1,841 | 0 / 4,179 |
 | CRT | 26 / 595 (12 limit) | 22 / 1,091 (5 limit) | 23 / 762 (7 limit) | 6 / 359 (2 limit) | 14 / 389 (3 limit) | 0 / 861 | 0 / 371 | 15 / 924 (4 limit) | 17 / 568 (5 limit) | 17 / 516 (8 limit) | 19 / 564 (5 limit) | 10 / 256 (4 limit) | 32 / 700 (4 limit) | 18 / 513 (2 limit) |
 | XAPI | 3 / 194 (2 limit) | 2 / 348 | 1 / 324 (1 limit) | 0 / 388 | 0 / 195 | 0 / 373 | 0 / 356 | 0 / 560 | 0 / 280 | 5 / 410 (2 limit) | 5 / 225 (2 limit) | 0 / 295 | 0 / 313 | 0 / 134 |
@@ -25,7 +25,7 @@ Counted on 2026-12-22: what each title imports or links from the Xbox platform, 
 | libpng / zlib | 2 / 203 | - | 0 / 67 | 0 / 32 | 0 / 146 | 0 / 416 | 0 / 257 | 0 / 34 | 0 / 383 | 0 / 291 | 0 / 30 | - | - | 0 / 8 |
 | kernel import thunks | 0 / 2 | 0 / 96 | - | - | - | - | - | - | - | - | - | - | - | - |
 | **all** | **484 / 6,831 (7.1%)** | **345 / 16,545 (2.1%)** | **361 / 5,260 (6.9%)** | **271 / 2,680 (10.1%)** | **298 / 6,341 (4.7%)** | **0 / 9,459 (0.0%)** | **267 / 2,973 (9.0%)** | **312 / 5,189 (6.0%)** | **274 / 7,011 (3.9%)** | **349 / 3,702 (9.4%)** | **290 / 3,649 (7.9%)** | **248 / 2,159 (11.5%)** | **386 / 6,462 (6.0%)** | **175 / 6,090 (2.9%)** |
-| bound, proof 100x / limit / open / unmeasured | 1 / 14 / 187 / 34 | 0 / 5 / 16 / 7 | 1 / 8 / 45 / 4 | 0 / 2 / 13 / 1 | 0 / 3 / 17 / 3 | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 4 / 3 / 11 | 0 / 5 / 10 / 5 | 0 / 10 / 2 / 11 | 0 / 7 / 7 / 11 | 0 / 4 / 0 / 7 | 0 / 4 / 3 / 26 | 0 / 2 / 3 / 14 |
+| bound, proof 100x / limit / open / unmeasured | 1 / 75 / 126 / 34 | 0 / 5 / 16 / 7 | 1 / 19 / 34 / 4 | 0 / 3 / 12 / 1 | 0 / 3 / 17 / 3 | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 4 / 3 / 11 | 0 / 5 / 10 / 5 | 0 / 10 / 2 / 11 | 0 / 7 / 7 / 11 | 0 / 4 / 0 / 7 | 0 / 4 / 3 / 26 | 0 / 2 / 3 / 14 |
 | covered by a bound parent | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Third-party middleware the titles link, functions by title (its ranges in each `modules.json`; not platform code, so outside the counts above). A middleware several titles share is decompiled once, not per title: docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md ranks them.
