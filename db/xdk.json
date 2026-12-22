@@ -3279,6 +3279,22 @@
   "note": "saves the caller's r1, r14-r31, cr, lr, fpscr, f14-f31 and a VMX set (v14-v31 in Forza Motorsport 2's build, v64-v127 in Far Cry 3's) in the current fiber (KTHREAD + 356, a 2640-byte structure: v_n at +592 + 16 n), loads the target's (r3), sets KTHREAD + 356 and tail-branches to KeSetCurrentStackPointers; recompiled, its blr returns to the host caller instead of the target fiber. Any360: xdk::XapiSwitchToFiber (any360/host/guest_fibers.h on any360/sys/fibers.h), each guest fiber on a host fiber, layout per variant; found and bound by tools/xapi_fibers.py (any360_bind_xapi_fibers)"
  },
  {
+  "name": "SwitchToThread",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x82CBD098",
+   "simpsons": "0x82B76B98",
+   "codbo": "0x824CFF58",
+   "splitsecond": "0x888FD3B0",
+   "forza2": "0x8240C618",
+   "farcry3": "0x8362B820",
+   "burnoutparadise": "0x827A4310",
+   "nfsmw": "0x8284ECC8"
+  },
+  "note": "NtYieldExecution, then r3 = status != STATUS_NO_YIELD_PERFORMED (0x40000024); 96-byte frame, lr at r1 - 8. Two builds: cntlzw/rlwinm/xori (Fable II, The Simpsons Game, Forza Motorsport 2, NFS Most Wanted, Burnout Paradise, also its update module 0x88873CB8) and addic/subfe (Black Ops, Far Cry 3, Split/Second, also its modules 0x92007E50 and 0x980D7BD8). Not native: it only wraps the kernel export; the time profiles give it (Fable II 8.0%) is any360::sys NtYieldExecution under the callers' polling loops (docs/perf/archive/2026-12-22-xapi-spin)"
+ },
+ {
   "name": "XMemCpy",
   "library": "XAPI",
   "any360": "native",

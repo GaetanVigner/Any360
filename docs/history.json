@@ -936,13 +936,13 @@
   "xdk": {
    "native": 281,
    "ported": 0,
-   "total": 288
+   "total": 289
   },
   "gpu": {
    "native": 285,
    "reference": 0,
-   "nosource": 38,
-   "counted": 285,
+   "nosource": 37,
+   "counted": 286,
    "total": 323
   },
   "libraries": {

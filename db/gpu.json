@@ -1350,8 +1350,8 @@
 "name":"k_1_REVERSE",
 "family":"texture formats",
 "value":0,
-"state":"nosource",
-"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches)"
+"state":"missing",
+"note":"no texel layout: the reference loads none of it (unknown load shader in its Vulkan and D3D12 caches); sourced by: forza2 (1502)"
 },
 {
 "id":"texture formats:k_1",

@@ -59,7 +59,7 @@
   }
  },
  "xdk": {
-  "total": 288,
+  "total": 289,
   "native": 281,
   "ported": 0,
   "unnamed_by_title": {
@@ -102,8 +102,8 @@
   "total": 323,
   "native": 285,
   "reference": 0,
-  "nosource": 38,
-  "counted": 285,
+  "nosource": 37,
+  "counted": 286,
   "by_family": {
    "command processor": {
     "native": 43,
@@ -132,7 +132,8 @@
     "native": 9
    },
    "texture formats": {
-    "nosource": 22,
+    "missing": 1,
+    "nosource": 21,
     "native": 42
    },
    "vertex formats": {

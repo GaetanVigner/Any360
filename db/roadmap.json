@@ -18487,6 +18487,22 @@
 ]
 },
 {
+"area":"GPU units",
+"owner":"the GPU sessions (any360::gfx)",
+"units":[
+{
+"id":"k_1_REVERSE",
+"family":"texture formats",
+"state":"missing",
+"uses":1502,
+"source":"uses in the reference captures",
+"titles":{
+"forza2":1502
+}
+}
+]
+},
+{
 "area":"XDK library functions",
 "owner":"the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository",
 "units":[
@@ -18509,6 +18525,23 @@
 "gta4":7,
 "nfsmw":0,
 "sonic06":0
+}
+},
+{
+"id":"SwitchToThread",
+"family":"XAPI",
+"state":"missing",
+"uses":57,
+"source":"static call sites",
+"titles":{
+"fable2":11,
+"simpsons":10,
+"codbo":6,
+"splitsecond":1,
+"forza2":15,
+"farcry3":7,
+"burnoutparadise":7,
+"nfsmw":0
 }
 },
 {
@@ -37100,11 +37133,6 @@
 "evidence":"never-seen"
 }
 ]
-},
-{
-"area":"GPU units",
-"owner":"the GPU sessions (any360::gfx)",
-"units":[]
 }
 ]
 }
