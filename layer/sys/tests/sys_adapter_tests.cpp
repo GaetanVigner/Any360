@@ -5,6 +5,7 @@
 // is not run (it stubs these calls), only linked for the PowerPC context's type.
 #include <rex/ppc.h>
 
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +14,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <string>
+#include <thread>
 
 #include "any360/sys/config.h"
 #include "any360/sys/exports.h"
@@ -587,6 +589,42 @@ void InputNetNotifyAdapters() {
   SetWin32LastError(G(), kKThread, 99);
   CHECK(Call("NetDll_XHttpStartup", {1, 0, 0}) == 1 && Win32LastError(G(), kKThread) == 0);
   CHECK(Call("NetDll_XHttpOpen", {1, kData, 0, 0, 0, 0}) == 0 && Win32LastError(G(), kKThread) == 50);
+  // No session, so no handle: each handle call fails with ERROR_INVALID_HANDLE and writes nothing; shutdown succeeds.
+  G().Store32(kOut, 0x55), G().Store32(kOut + 4, 0x66);
+  for (const char* name : {"NetDll_XHttpCloseHandle", "NetDll_XHttpConnect", "NetDll_XHttpOpenRequest",
+                           "NetDll_XHttpSendRequest", "NetDll_XHttpReceiveResponse", "NetDll_XHttpQueryHeaders",
+                           "NetDll_XHttpReadData", "NetDll_XHttpWriteData", "NetDll_XHttpSetOption", "NetDll_XHttpDoWork"}) {
+    SetWin32LastError(G(), kKThread, 99);
+    CHECK(Call(name, {1, 0, kOut, kOut + 4, kOut, kOut + 4, 0, 0}) == 0 && Win32LastError(G(), kKThread) == 6);
+  }
+  SetWin32LastError(G(), kKThread, 99);
+  CHECK(Call("NetDll_XHttpSetStatusCallback", {1, 0, 0x82001000, 0xFFFFFFFF, 0}) == 0xFFFFFFFF &&
+        Win32LastError(G(), kKThread) == 6);
+  CHECK(G().Load32(kOut) == 0x55 && G().Load32(kOut + 4) == 0x66);
+  CHECK(Call("NetDll_XHttpShutdown", {1}) == 1 && Win32LastError(G(), kKThread) == 0);
+  // NtYieldExecution: STATUS_SUCCESS when another thread of this processor ran, else STATUS_NO_YIELD_PERFORMED.
+  {
+    const uint32_t alone = Call("NtYieldExecution", {});
+    CHECK(alone == 0 || alone == 0x40000024);
+#if defined(_WIN32)
+    const DWORD_PTR one = DWORD_PTR(1) << (GetActiveProcessorCount(ALL_PROCESSOR_GROUPS) - 1);
+    const DWORD_PTR previous = SetThreadAffinityMask(GetCurrentThread(), one);
+    std::atomic<bool> stop{false}, started{false};
+    std::thread spinner([&] {
+      SetThreadAffinityMask(GetCurrentThread(), one);
+      started = true;
+      while (!stop.load(std::memory_order_relaxed)) {
+      }
+    });
+    while (!started) Sleep(1);
+    int yielded = 0;
+    for (int i = 0; i < 100; ++i) yielded += Call("NtYieldExecution", {}) == 0;
+    stop = true;
+    spinner.join();
+    SetThreadAffinityMask(GetCurrentThread(), previous);
+    CHECK(yielded >= 95);
+#endif
+  }
   // Network storage: off unless the user's preference says on (user 0 only).
   CHECK(Call("XamNetworkStorageHasUserEnabledStorage", {0}) == 0 && Call("XamNetworkStorageHasUserEnabledStorage", {4}) == 0);
   CHECK(Call("XamUserWriteUserPreference", {0, 0x20, 0x20, 0}) == 0);

@@ -21,6 +21,7 @@
 #include "any360/sys/ldi.h"
 #include "any360/sys/memory.h"
 #include "any360/sys/net.h"
+#include "any360/sys/xhttp.h"
 #include "any360/sys/objects.h"
 #include "any360/sys/rtl.h"
 #include "any360/sys/scheduler.h"
@@ -745,6 +746,33 @@ ANY360_SYS_EXPORT(NetDll_XHttpStartup) {
 ANY360_SYS_EXPORT(NetDll_XHttpOpen) {
   SetWin32LastError({base}, ThreadOf(ctx, base), 50);  // ERROR_NOT_SUPPORTED
   ctx.r3.u64 = 0;
+}
+// The calls on a session, connection or request handle (no session opens, so no handle is valid): the failure value
+// with ERROR_INVALID_HANDLE (6), nothing written. (caller, handle, ...)
+static void XHttpNoHandle(PPCContext& ctx, uint8_t* base, uint32_t failure) {
+  SetWin32LastError({base}, ThreadOf(ctx, base), 6);
+  ctx.r3.u64 = failure;
+}
+ANY360_SYS_EXPORT(NetDll_XHttpShutdown) {
+  SetWin32LastError({base}, ThreadOf(ctx, base), 0);
+  ctx.r3.u64 = 1;
+}
+ANY360_SYS_EXPORT(NetDll_XHttpCloseHandle) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpConnect) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpSetStatusCallback) { XHttpNoHandle(ctx, base, 0xFFFFFFFF); }  // XHTTP_INVALID_STATUS_CALLBACK
+ANY360_SYS_EXPORT(NetDll_XHttpOpenRequest) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpSendRequest) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpReceiveResponse) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpQueryHeaders) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpReadData) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpWriteData) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpSetOption) { XHttpNoHandle(ctx, base, 0); }
+ANY360_SYS_EXPORT(NetDll_XHttpDoWork) { XHttpNoHandle(ctx, base, 0); }
+// (caller, url, length, flags, XHTTP_URL_COMPONENTS*): TRUE, or FALSE with the thread's last error.
+ANY360_SYS_EXPORT(NetDll_XHttpCrackUrl) {
+  const uint32_t error = XHttpCrackUrl({base}, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32);
+  SetWin32LastError({base}, ThreadOf(ctx, base), error);
+  ctx.r3.u64 = error ? 0 : 1;
 }
 ANY360_SYS_EXPORT(XamNetworkStorageHasUserEnabledStorage) {
   ctx.r3.u64 = XamState().NetworkStorageHasUserEnabledStorage(ctx.r3.u32);
@@ -1855,6 +1883,19 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(XamInputNonControllerSetRaw),
     ANY360_SYS_ENTRY(XamInputNonControllerSetRawEx),
     ANY360_SYS_ENTRY(NetDll_XHttpOpen),
+    ANY360_SYS_ENTRY(NetDll_XHttpShutdown),
+    ANY360_SYS_ENTRY(NetDll_XHttpCloseHandle),
+    ANY360_SYS_ENTRY(NetDll_XHttpConnect),
+    ANY360_SYS_ENTRY(NetDll_XHttpSetStatusCallback),
+    ANY360_SYS_ENTRY(NetDll_XHttpOpenRequest),
+    ANY360_SYS_ENTRY(NetDll_XHttpSendRequest),
+    ANY360_SYS_ENTRY(NetDll_XHttpReceiveResponse),
+    ANY360_SYS_ENTRY(NetDll_XHttpQueryHeaders),
+    ANY360_SYS_ENTRY(NetDll_XHttpReadData),
+    ANY360_SYS_ENTRY(NetDll_XHttpWriteData),
+    ANY360_SYS_ENTRY(NetDll_XHttpSetOption),
+    ANY360_SYS_ENTRY(NetDll_XHttpDoWork),
+    ANY360_SYS_ENTRY(NetDll_XHttpCrackUrl),
     ANY360_SYS_ENTRY(NetDll_XHttpStartup),
     ANY360_SYS_ENTRY(XamNetworkStorageHasUserEnabledStorage),
     ANY360_SYS_ENTRY(XNotifyBroadcast),

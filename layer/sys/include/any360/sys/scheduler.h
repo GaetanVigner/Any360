@@ -117,6 +117,8 @@ class Scheduler {
   // A relative interval (negative, 100 ns) sleeps, zero yields, an absolute one waits until that system time. An
   // alertable delay ends early with STATUS_USER_APC once a user APC is queued on the thread (not delivered here).
   uint32_t Delay(Guest g, uint32_t pcr, int64_t interval, bool alertable = false);
+  // NtYieldExecution: STATUS_SUCCESS when another thread ran, STATUS_NO_YIELD_PERFORMED (0x40000024) when none was
+  // ready on this processor (Windows; elsewhere the host does not say, and the answer is STATUS_SUCCESS).
   uint32_t Yield(Guest g, uint32_t pcr);
   // Spin pacing (spin_pacer.h): a thread's non-alertable zero delays that wait at a steady cadence (a frame limiter's
   // Sleep(0) loop) sleep until shortly before the predicted end of the wait instead of yielding all through it. Off:

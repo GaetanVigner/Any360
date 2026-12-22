@@ -20,6 +20,12 @@
 #include "any360/sys/threading.h"
 #include "any360/sys/variables.h"
 
+#if defined(_WIN32)
+extern "C" __declspec(dllimport) int __stdcall SwitchToThread();
+#else
+#include <sched.h>
+#endif
+
 namespace any360::sys {
 
 namespace {
@@ -730,9 +736,14 @@ uint32_t Scheduler::Delay(Guest g, uint32_t pcr, int64_t interval, bool alertabl
 }
 
 uint32_t Scheduler::Yield(Guest g, uint32_t pcr) {
+  constexpr uint32_t kStatusNoYieldPerformed = 0x40000024;
   if (Thread* t = Find(g.Load32(pcr + kPrcbCurrentThread))) PauseWhileSuspended(g, t);
-  std::this_thread::yield();
+#if defined(_WIN32)
+  return SwitchToThread() ? kStatusSuccess : kStatusNoYieldPerformed;
+#else
+  sched_yield();
   return kStatusSuccess;
+#endif
 }
 
 void Scheduler::SetCurrentStackPointers(Guest g, uint32_t pcr, uint32_t kthread, uint32_t alloc_base, uint32_t base,

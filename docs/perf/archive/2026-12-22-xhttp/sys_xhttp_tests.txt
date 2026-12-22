@@ -1,0 +1,3 @@
+sys_xhttp_tests: 19875 calls compared with WinHttpCrackUrl
+sys_xhttp_tests: Far Cry 3's crack: Any360 50.9 ns, host WinHttpCrackUrl 171.6 ns a call (fastest of 9)
+sys_xhttp_tests: passed

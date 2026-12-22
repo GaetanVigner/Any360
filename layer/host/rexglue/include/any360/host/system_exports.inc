@@ -837,6 +837,45 @@ ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpStartup, kXam)
 #ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpOpen
 ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpOpen, kXam)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpShutdown
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpShutdown, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpCloseHandle
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpCloseHandle, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpConnect
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpConnect, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpSetStatusCallback
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpSetStatusCallback, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpOpenRequest
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpOpenRequest, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpSendRequest
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpSendRequest, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpReceiveResponse
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpReceiveResponse, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpQueryHeaders
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpQueryHeaders, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpReadData
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpReadData, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpWriteData
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpWriteData, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpSetOption
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpSetOption, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpDoWork
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpDoWork, kXam)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_NetDll_XHttpCrackUrl
+ANY360_REXGLUE_BIND_SYSTEM(NetDll_XHttpCrackUrl, kXam)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_XamNetworkStorageHasUserEnabledStorage
 ANY360_REXGLUE_BIND_SYSTEM(XamNetworkStorageHasUserEnabledStorage, kXam)
 #endif

@@ -102,7 +102,11 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(XAutomationpUnbindController) X(XamVoiceGetMicArrayStatus) X(MicDeviceRequest) X(HalOpenCloseODDTray)              \
   X(HalSendSMCMessage) X(NtCancelIoFile) X(RtlRip) X(KeDelayExecutionThread) X(RmcDeviceRequest)   \
   X(CurlOpenTitleBackingFile) X(RtlCompareMemoryUlong) X(NtCancelTimer)                                              \
-  X(XamBackgroundDownloadItemGetStatus) X(XamBackgroundDownloadItemGetHistoryStatus)
+  X(XamBackgroundDownloadItemGetStatus) X(XamBackgroundDownloadItemGetHistoryStatus)                                  \
+  X(NetDll_XHttpShutdown) X(NetDll_XHttpCloseHandle) X(NetDll_XHttpConnect) X(NetDll_XHttpSetStatusCallback)          \
+  X(NetDll_XHttpOpenRequest) X(NetDll_XHttpSendRequest) X(NetDll_XHttpReceiveResponse) X(NetDll_XHttpQueryHeaders)    \
+  X(NetDll_XHttpReadData) X(NetDll_XHttpWriteData) X(NetDll_XHttpSetOption) X(NetDll_XHttpDoWork)                      \
+  X(NetDll_XHttpCrackUrl)
 STEP12_CALLS(REFERENCE)
 
 namespace {
@@ -177,6 +181,27 @@ Measure Time(Function f, const Arguments& args, uint32_t n, bool count) {
 }
 
 [[gnu::noinline]] void EmptyFunction(PPCContext&, uint8_t*) { asm volatile(""); }
+
+// XHttpCrackUrl as Far Cry 3 calls it: its XHTTP_URL_COMPONENTS (60 bytes, host and path copied into buffers of 64
+// and 128) set again before each call, on both sides, since a call rewrites its lengths.
+constexpr uint32_t kCrackUrl = kOut + 0x2000, kCrackComponents = kOut + 0x2100, kCrackHost = kOut + 0x2200,
+                   kCrackPath = kOut + 0x2300;
+constexpr char kCrackUrlText[] = "http://ubi.example.com:8080/news/feed.xml?lang=en";
+void ResetCrackComponents() {
+  std::memset(g_base + kCrackComponents, 0, 64);
+  Store32(kCrackComponents, 60);
+  Store32(kCrackComponents + 16, kCrackHost), Store32(kCrackComponents + 20, 64);
+  Store32(kCrackComponents + 44, kCrackPath), Store32(kCrackComponents + 48, 128);
+}
+Function g_crack_native = nullptr;
+void CrackUrlReference(PPCContext& ctx, uint8_t* base) {
+  ResetCrackComponents();
+  __imp__NetDll_XHttpCrackUrl(ctx, base);
+}
+void CrackUrlNative(PPCContext& ctx, uint8_t* base) {
+  ResetCrackComponents();
+  g_crack_native(ctx, base);
+}
 
 struct Row {
   const char* name;
@@ -434,6 +459,8 @@ int main(int argc, char** argv) {
   Store16(kObjectName, 13), Store16(kObjectName + 2, 13), Store32(kObjectName + 4, kObjectName + 8);
   std::memcpy(g_base + kObjectName + 8, "\\Title\\Event7", 13);
   std::memcpy(g_base + kObjectName + 0x40, "dlc.xex", 8);
+  std::memcpy(g_base + kCrackUrl, kCrackUrlText, sizeof kCrackUrlText);
+  g_crack_native = Native("NetDll_XHttpCrackUrl");
   any360::sys::Threads().SetDispatcher(&AllocateProcedure, nullptr);
   // Media: an X_SECURITY_FAILURE_INFORMATION (its size first) and XAUTH_SETTINGS of size 8.
   constexpr uint32_t kMediaInfo = 0x4002C900;
@@ -747,6 +774,25 @@ int main(int argc, char** argv) {
        Args({0x11, kOut + 0x600, 0, 1, kOut + 0x900, kOut + 0x904, kOut + 0x908}), 20000, nullptr, 1168},
       {"XamBackgroundDownloadItemGetHistoryStatus", __imp__XamBackgroundDownloadItemGetHistoryStatus,
        Args({0x11, kOut + 0x600, 1}), 20000, nullptr, 1168},
+      // XHTTP with no session (Far Cry 3's imports): every handle call fails with ERROR_INVALID_HANDLE; the handle
+      // is the 0 a failed XHttpOpen gave.
+      {"NetDll_XHttpShutdown", __imp__NetDll_XHttpShutdown, Args({1}), 20000, nullptr, 1},
+      {"NetDll_XHttpCloseHandle", __imp__NetDll_XHttpCloseHandle, Args({1, 0}), 20000, nullptr, 0},
+      {"NetDll_XHttpConnect", __imp__NetDll_XHttpConnect, Args({1, 0, kIn, 80, 0}), 20000, nullptr, 0},
+      {"NetDll_XHttpSetStatusCallback", __imp__NetDll_XHttpSetStatusCallback, Args({1, 0, 0x82001000, 0xFFFFFFFF, 0}),
+       20000, nullptr, 0xFFFFFFFF},
+      {"NetDll_XHttpOpenRequest", __imp__NetDll_XHttpOpenRequest, Args({1, 0, kIn, kIn, 0, 0, 0, 0}), 20000, nullptr, 0},
+      {"NetDll_XHttpSendRequest", __imp__NetDll_XHttpSendRequest, Args({1, 0, 0, 0, 0, 0, 0, 0}), 20000, nullptr, 0},
+      {"NetDll_XHttpReceiveResponse", __imp__NetDll_XHttpReceiveResponse, Args({1, 0, 0}), 20000, nullptr, 0},
+      {"NetDll_XHttpQueryHeaders", __imp__NetDll_XHttpQueryHeaders, Args({1, 0, 22, 0, kOut + 0x700, kOut + 0x7F0, 0}),
+       20000, nullptr, 0},
+      {"NetDll_XHttpReadData", __imp__NetDll_XHttpReadData, Args({1, 0, kOut + 0x700, 0x80, kOut + 0x7F0}), 20000,
+       nullptr, 0},
+      {"NetDll_XHttpWriteData", __imp__NetDll_XHttpWriteData, Args({1, 0, kIn, 0x80, kOut + 0x7F0}), 20000, nullptr, 0},
+      {"NetDll_XHttpSetOption", __imp__NetDll_XHttpSetOption, Args({1, 0, 2, kIn, 4}), 20000, nullptr, 0},
+      {"NetDll_XHttpDoWork", __imp__NetDll_XHttpDoWork, Args({1, 0, 0}), 20000, nullptr, 0},
+      {"NetDll_XHttpCrackUrl (Far Cry 3's call)", &CrackUrlReference, Args({1, kCrackUrl, 0, 0, kCrackComponents}), 20000,
+       &CrackUrlNative, 1},
       // A zero delay: Sleep(0) / SleepEx(0, ...), what a title's spin loops call (a frame limiter waiting for its
       // time, a job system yielding): the host thread yields at once. The stack monitor on, as in a title. The
       // reference's KeDelayExecutionThread needs a thread of its own runtime (it faults on the bench's): no original

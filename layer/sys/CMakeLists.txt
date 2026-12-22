@@ -20,7 +20,7 @@ function(any360_copy_glyphs target)
     VERBATIM)
 endfunction()
 
-add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
+add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/xhttp.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
@@ -191,6 +191,14 @@ add_executable(sys_async_io_tests tests/sys_async_io_tests.cpp)
 target_link_libraries(sys_async_io_tests PRIVATE any360_sys)
 target_compile_options(sys_async_io_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_async_io_tests COMMAND sys_async_io_tests)
+add_executable(sys_xhttp_tests tests/sys_xhttp_tests.cpp)
+target_link_libraries(sys_xhttp_tests PRIVATE any360_sys)
+if(WIN32)
+  target_link_libraries(sys_xhttp_tests PRIVATE winhttp)
+endif()
+target_compile_options(sys_xhttp_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_xhttp_tests COMMAND sys_xhttp_tests)
+
 add_executable(sys_net_tests tests/sys_net_tests.cpp)
 target_link_libraries(sys_net_tests PRIVATE any360_sys)
 target_compile_options(sys_net_tests PRIVATE -Wall -Wextra)

@@ -1,0 +1,19 @@
+sys_abi_bench: ns a call through the PowerPC ABI (fastest of 9 runs), hashes and ciphers on 256 bytes; original = the reference runtime's __imp__ (it stubs these: returns at once); its heap is not seen by the allocation meter; speed = original / Any360 (> 1: Any360 faster)
+  call                                 |   original |     Any360    B/call  allocs |     speed
+  NetDll_XHttpStartup                  |       69.7 |        2.7       0.0    0.00 |     25.9x
+  NetDll_XHttpOpen                     |       70.4 |        2.4       0.0    0.00 |     29.2x
+  NetDll_XHttpShutdown                 |       70.7 |        2.7       0.0    0.00 |     26.3x
+  NetDll_XHttpCloseHandle              |       69.7 |        2.7       0.0    0.00 |     25.9x
+  NetDll_XHttpConnect                  |       70.7 |        2.7       0.0    0.00 |     26.2x
+  NetDll_XHttpSetStatusCallback        |       69.3 |        2.7       0.0    0.00 |     25.7x
+  NetDll_XHttpOpenRequest              |       71.0 |        2.5       0.0    0.00 |     28.1x
+  NetDll_XHttpSendRequest              |       69.7 |        2.4       0.0    0.00 |     28.8x
+  NetDll_XHttpReceiveResponse          |       68.2 |        2.7       0.0    0.00 |     25.4x
+  NetDll_XHttpQueryHeaders             |       70.4 |        2.7       0.0    0.00 |     26.3x
+  NetDll_XHttpReadData                 |       70.7 |        2.5       0.0    0.00 |     28.5x
+  NetDll_XHttpWriteData                |       71.0 |        2.4       0.0    0.00 |     29.3x
+  NetDll_XHttpSetOption                |       70.9 |        2.7       0.0    0.00 |     26.3x
+  NetDll_XHttpDoWork                   |       70.5 |        2.7       0.0    0.00 |     26.3x
+  NetDll_XHttpCrackUrl (Far Cry 3's call) |       70.1 |       53.4       0.0    0.00 |      1.3x
+  floor: an empty function through the same loop 1.45 ns a call (fastest of before and after the table, 1,000,000 calls a run)
+sys_abi_bench: Any360 allocated per call 0.00 B in 0.0000 allocations over 2700000 timed calls

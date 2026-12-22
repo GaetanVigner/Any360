@@ -7,12 +7,12 @@
  "system_calls": {
   "total": 2914,
   "used_by_titles": 436,
-  "native": 863,
+  "native": 876,
   "ported": 0,
-  "runnable": 863,
+  "runnable": 876,
   "by_state": {
-   "native": 863,
-   "stub": 2041,
+   "native": 876,
+   "stub": 2028,
    "missing": 10
   },
   "by_library": {
@@ -817,9 +817,9 @@
   },
   "farcry3": {
    "imports": 326,
-   "imports_native": 308,
+   "imports_native": 321,
    "mvp_total": 286,
-   "mvp_native": 273,
+   "mvp_native": 286,
    "mnemonics": 377,
    "instructions": 6911471,
    "sdk": "0.10.0",
@@ -827,9 +827,9 @@
    "source": "",
    "description": "",
    "sites": 3171,
-   "sites_native": 3149,
+   "sites_native": 3162,
    "mvp_sites": 3110,
-   "mvp_sites_native": 3097
+   "mvp_sites_native": 3110
   },
   "forza2": {
    "imports": 265,
