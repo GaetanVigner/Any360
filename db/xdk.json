@@ -539,9 +539,19 @@
   "titles": {
    "crackdown": "0x82AB57F8",
    "forza2": "0x82415758",
-   "fable2": "0x821FE378"
+   "fable2": "0x821FE378",
+   "mirrorsedge": "0x82B5A5C0",
+   "svr2009": "0x8257D090",
+   "gta4": "0x829917F0",
+   "farcry3": "0x836109E0",
+   "simpsons": "0x82A3DDA8",
+   "burnoutparadise": "0x8885C4B8",
+   "splitsecond": "0x888BD178",
+   "codbo": "0x825F9538",
+   "tdu": "0x82642460",
+   "sonic06": "0x826E14C0"
   },
-  "note": "The C runtime's pow (Cephes' algorithm): integer powers by squaring, otherwise log2 in sixteenths against a 2^(-i/16) table and exp2 by a polynomial, through its own frexp, integer test, log, _get_exp and _set_exp; the build's table (Crackdown: 0x82063B38) and constants from the runtime's pool. Any360: xdk::CrtPow (the same bits; x = 0, infinities and NaNs declined), bound in Crackdown; bound by tools/xdk_crt.py (by its instructions and the log it calls) in Crackdown, Forza 2 and Fable II: Fable II's build keeps 128 (the integer path's largest y) and the log's constants in the pool; TDU has the same function at 0x82642460 (not bound)"
+  "note": "The C runtime's pow (Cephes' algorithm): integer powers by squaring, otherwise log2 in sixteenths against a 2^(-i/16) table and exp2 by a polynomial, through its own frexp, integer test, log, _get_exp and _set_exp; the build's table (Crackdown: 0x82063B38) and constants from the runtime's pool. Any360: xdk::CrtPow (the same bits; x = 0, infinities and NaNs declined), bound in Crackdown; bound by tools/xdk_crt.py (by its instructions and the log it calls) in Crackdown, Forza 2 and Fable II: Fable II's build keeps 128 (the integer path's largest y) and the log's constants in the pool; recognised by its instructions, not bound, check pending (each title's recompiled pow through the ABI, 0 different, before tools/xdk_crt.py learns its build): Mirror's Edge 0x82B5A5C0, SvR 2009 0x8257D090, GTA IV 0x829917F0, Far Cry 3 0x836109E0, The Simpsons 0x82A3DDA8, Burnout Paradise 0x8885C4B8 (generated/burnoutupdate), Split/Second 0x888BD178 (generated/splitsecond1), Black Ops 0x825F9538, Test Drive Unlimited 0x82642460, Sonic 0x826E14C0; NFS Most Wanted 0x826B7DB0 is probably another build (386 instructions, 14 callees), not read yet"
  },
  {
   "name": "sin",
