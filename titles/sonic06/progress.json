@@ -7,5 +7,25 @@
  "generated": "F:/Sonic/SonicTheHedgehogRewrite/generated/default",
  "port_src": [
   "F:/Sonic/SonicTheHedgehogRewrite/src"
- ]
+ ],
+ "sys": {
+  "groups": [
+   "stateless",
+   "files",
+   "objects",
+   "threads",
+   "memory",
+   "xam",
+   "input",
+   "audio"
+  ],
+  "default": true,
+  "where": "all eight groups, by default (`--any360_sys_groups=none` for ReXGlue's kernel)"
+ },
+ "gfx": {
+  "bound": true,
+  "default": true,
+  "where": "by default (`--any360_gpu=false` for ReXGlue's GPU)",
+  "todo": []
+ }
 }
