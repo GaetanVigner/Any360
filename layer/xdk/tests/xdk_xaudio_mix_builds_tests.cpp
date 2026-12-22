@@ -8,7 +8,7 @@
 //
 //   xdk_xaudio_mix_builds_tests_<title> <the title's image.bin> [bench [runs]]
 // With `bench`: a call of eight matrix entries mixed in (mode 0) timed on the native and on the title's code
-// (xdk_xaudio_builds_bench.h), at most 2000 calls a run and 60 s in all.
+// (xdk_xaudio_builds_bench.h), 16 calls a batch, at most 2000 batches a run and 60 s in all.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -281,7 +281,7 @@ int main(int argc, char** argv) {
     const int runs = argc > 3 ? std::atoi(argv[3]) : 5;
     return xaudio_builds_bench::Bench(
         "XAudio mix", XDK_MIX_TITLE, runs, 2000, reset, [&](int) { Native(native, c, kMadd); },
-        [&](int) { Original(original, c); });
+        [&](int) { Original(original, c); }, 16);
   }
   std::mt19937_64 rng(29);
   uint64_t compared = 0, errors = 0, other_differs = 0;

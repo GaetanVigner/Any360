@@ -45,6 +45,8 @@ target_link_libraries(xdk_xaudio_i3dl2_tests PRIVATE any360_xdk)
 target_compile_options(xdk_xaudio_i3dl2_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-parameter)
 add_test(NAME xdk_xaudio_i3dl2_tests COMMAND xdk_xaudio_i3dl2_tests)
 add_executable(xdk_xaudio_i3dl2_bench tests/xdk_xaudio_i3dl2_bench.cpp)
+add_executable(xdk_xaudio_i3dl2_stages_bench tests/xdk_xaudio_i3dl2_stages_bench.cpp)
+target_link_libraries(xdk_xaudio_i3dl2_stages_bench PRIVATE any360_xdk)
 target_link_libraries(xdk_xaudio_i3dl2_bench PRIVATE any360_xdk)
 target_compile_options(xdk_xaudio_i3dl2_bench PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-parameter)
 
