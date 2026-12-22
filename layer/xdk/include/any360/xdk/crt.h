@@ -1425,8 +1425,9 @@ struct CrtCtypeBuild {
 namespace detail {
 inline uint32_t BigLoad32(const Memory& memory, uint32_t address) { return __builtin_bswap32(Load32(memory.Host(address))); }
 inline uint32_t BigLoad16(const Memory& memory, uint32_t address) {
-  const uint8_t* p = memory.Host(address);
-  return uint32_t(p[0]) << 8 | p[1];
+  uint16_t v;
+  std::memcpy(&v, memory.Host(address), 2);
+  return __builtin_bswap16(v);
 }
 inline void BigStore32(const Memory& memory, uint32_t address, uint32_t value) {
   Store32(memory.Host(address), __builtin_bswap32(value));

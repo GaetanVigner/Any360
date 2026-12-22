@@ -176,7 +176,7 @@ void Parses() {
 
       g_original_calls = 0;
       std::vector<uint8_t> before = g_arena;
-      CrtParseNative(ctx, nullptr, &Original, &pc.build);
+      CrtParseNative(ctx, g_memory.base, &Original, &pc.build);
       const bool done = r.path == ax::reference::StrtolResult::kDone && flags <= 1;
       CHECK(takes == done);
       CHECK(g_original_calls == (done ? 0 : 1));
@@ -212,24 +212,24 @@ void Switch() {
     g_original_calls = 0;
     PPCContext ctx = Entry(rng);
     ctx.r3.u64 = kStrings;
-    CrtParseNative(ctx, nullptr, &Original, &atoi);
+    CrtParseNative(ctx, g_memory.base, &Original, &atoi);
     if (native) CHECK(ctx.r3.u64 == 123);
     ctx = Entry(rng);
     ctx.r3.u64 = '5';
     const std::vector<uint8_t> after_checked = g_arena;
-    CrtCtypeNative(ctx, nullptr, &Original, &isdigit);
+    CrtCtypeNative(ctx, g_memory.base, &Original, &isdigit);
     ctx.r3.u64 = kStrings;
     ctx.r4.u64 = 0;
-    CrtStrchr(ctx, nullptr, &Original);
+    CrtStrchr(ctx, g_memory.base, &Original);
     ctx.r3.u64 = 0;
     ctx.r4.u64 = kStrings;
     ctx.r5.u64 = 1;
-    CrtMbtowc(ctx, nullptr, &Original);
+    CrtMbtowc(ctx, g_memory.base, &Original);
     ctx.r3.u64 = kStrings;
-    CrtParseNative(ctx, nullptr, &Original, &atoi64);
+    CrtParseNative(ctx, g_memory.base, &Original, &atoi64);
     ctx.f1.f64 = 2.5;
-    CrtFloorNative(ctx, nullptr, &Original);
-    CHECK(g_original_calls == (native ? 5 : 6));
+    CrtFloorNative(ctx, g_memory.base, &Original);
+    CHECK(g_original_calls == (native ? 3 : 6));
     CHECK(g_arena == after_checked);
     CHECK(ctx.f1.f64 == 2.5);
     if (!native) CHECK(g_arena == before);
@@ -249,7 +249,7 @@ void Ctypes() {
       ctx.r3.u64 = (rng() & ~0xFFFFFFFFull) | c;
       const std::vector<uint8_t> before = g_arena;
       CHECK(crt::Takes(Function::kCtype, ctx, &build));
-      CrtCtypeNative(ctx, nullptr, &Original, &build);
+      CrtCtypeNative(ctx, g_memory.base, &Original, &build);
       CHECK(g_original_calls == 0);
       CHECK(ctx.r3.u64 == ax::reference::Ctype(ax::Memory{g_arena.data() - kArena, 0}, kInfo, mask, c));
       CHECK(g_arena == before);
@@ -262,7 +262,7 @@ void Ctypes() {
   ctx.r3.u64 = '1';
   g_original_calls = 0;
   CHECK(!crt::Takes(Function::kCtype, ctx, &build));
-  CrtCtypeNative(ctx, nullptr, &Original, &build);
+  CrtCtypeNative(ctx, g_memory.base, &Original, &build);
   CHECK(g_original_calls == 1 && ctx.r3.u64 == kSentinel);
 }
 
@@ -277,10 +277,10 @@ void Floats() {
     if (std::isnan(x)) continue;
     PPCContext ctx = Entry(rng);
     ctx.f1.f64 = x;
-    CrtFloorNative(ctx, nullptr, &Original);
+    CrtFloorNative(ctx, g_memory.base, &Original);
     CHECK(ctx.f1.u64 == ax::CrtFloor(std::bit_cast<uint64_t>(x)) && ctx.f1.f64 == std::floor(x));
     ctx.f1.f64 = x;
-    CrtCeilNative(ctx, nullptr, &Original);
+    CrtCeilNative(ctx, g_memory.base, &Original);
     CHECK(ctx.f1.u64 == ax::CrtCeil(std::bit_cast<uint64_t>(x)) && ctx.f1.f64 == std::ceil(x));
   }
   for (int i = 0; i < 20000; ++i) {
@@ -288,7 +288,7 @@ void Floats() {
     PPCContext ctx = Entry(rng);
     ctx.r3.u64 = v;
     std::vector<uint8_t> expected = g_arena;
-    CrtUint64ToDoubleNative(ctx, nullptr, &Original);
+    CrtUint64ToDoubleNative(ctx, g_memory.base, &Original);
     const uint32_t shift = v ? uint32_t(__builtin_clzll(v)) : 64;
     const uint64_t want = v ? (((v << shift) >> 11) & 0xFFFFFFFFFFFFFull) | uint64_t(1086 - shift) << 52 : 0;
     Put64(expected, kStack - 8, want);
@@ -320,9 +320,9 @@ void Copies() {
     std::memmove(moved.data() + (dest - kArena), moved.data() + (from - kArena), count);
     g_original_calls = 0;
     if (move) {
-      CrtMemmoveSNative(ctx, nullptr, &Original);
+      CrtMemmoveSNative(ctx, g_memory.base, &Original);
     } else {
-      CrtMemcpySNative(ctx, nullptr, &Original);
+      CrtMemcpySNative(ctx, g_memory.base, &Original);
     }
     const bool accepted = size >= count;
     CHECK(g_original_calls == (accepted ? 0 : 1));
@@ -355,9 +355,9 @@ void Copies() {
   ctx.r5.u64 = source;
   ctx.r6.u64 = 4;
   g_original_calls = 0;
-  CrtMemcpySNative(ctx, nullptr, &Original);
+  CrtMemcpySNative(ctx, g_memory.base, &Original);
   ctx.r3.u64 = 0;
-  CrtMemmoveSNative(ctx, nullptr, &Original);
+  CrtMemmoveSNative(ctx, g_memory.base, &Original);
   CHECK(g_original_calls == 2);
 }
 
@@ -400,7 +400,7 @@ void Wide() {
     Put32(expected, kStack - 8, uint32_t(entry.lr));
     Put32(expected, kStack - 96, kStack);
     g_original_calls = 0;
-    CrtWcsicmpNative(ctx, nullptr, &Original);
+    CrtWcsicmpNative(ctx, g_memory.base, &Original);
     CHECK(g_original_calls == 0);
     CHECK((int32_t(ctx.r3.u32) > 0) == (want > 0) && (int32_t(ctx.r3.u32) < 0) == (want < 0));
     CHECK(ctx.r12.u64 == uint32_t(entry.lr));
@@ -548,19 +548,19 @@ void Batch2() {
     g_original_calls = 0;
     PPCContext ctx = Entry(rng);
     ctx.r3.u64 = narrow;
-    CrtStrlenWordsNative(ctx, nullptr, &Original);
+    CrtStrlenWordsNative(ctx, g_memory.base, &Original);
     CHECK(ctx.r3.u64 == ax::reference::StrlenWords(memory, narrow) && ctx.r3.u64 == length);
     const uint32_t character = uint32_t(rng() % 3 ? (rng() % 2) << 8 | ('a' + rng() % 3) : 0) | uint32_t(rng() << 16);
     ctx = Entry(rng);
     ctx.r3.u64 = (rng() & ~0xFFFFFFFFull) | wide;
     ctx.r4.u64 = character;
     const uint64_t wide_register = ctx.r3.u64;
-    CrtWcschrNative(ctx, nullptr, &Original);
+    CrtWcschrNative(ctx, g_memory.base, &Original);
     CHECK(ctx.r3.u64 == ax::reference::Wcschr(memory, wide_register, character));
     ctx = Entry(rng);
     ctx.r3.u64 = wide_register;
     ctx.r4.u64 = needle;
-    CrtWcsstrNative(ctx, nullptr, &Original);
+    CrtWcsstrNative(ctx, g_memory.base, &Original);
     CHECK(ctx.r3.u64 == ax::reference::Wcsstr(memory, wide_register, needle));
     CHECK(g_original_calls == 0 && g_arena == before);
   }
@@ -572,7 +572,7 @@ void Batch2() {
       ctx.r4.u64 = r4;
       const std::vector<uint8_t> before = g_arena;
       g_original_calls = 0;
-      CrtAsinAcosNative(ctx, nullptr, &Original, &asin);
+      CrtAsinAcosNative(ctx, g_memory.base, &Original, &asin);
       if (std::isnan(x)) {
         CHECK(g_original_calls == 1 && ctx.f1.u64 == std::bit_cast<uint64_t>(x));
       } else {
@@ -585,7 +585,7 @@ void Batch2() {
     ctx.f1.f64 = e;
     g_original_calls = 0;
     std::vector<uint8_t> expected = g_arena;
-    CrtExpNative(ctx, nullptr, &Original, &exp);
+    CrtExpNative(ctx, g_memory.base, &Original, &exp);
     if (std::isnan(e)) {
       CHECK(g_original_calls == 1 && g_arena == expected);
       continue;
@@ -600,16 +600,16 @@ void Batch2() {
     g_original_calls = 0;
     PPCContext ctx = Entry(rng);
     ctx.r3.u64 = kStrings;
-    CrtStrlenWordsNative(ctx, nullptr, &Original);
-    CrtWcschrNative(ctx, nullptr, &Original);
-    CrtWcsstrNative(ctx, nullptr, &Original);
+    CrtStrlenWordsNative(ctx, g_memory.base, &Original);
+    CrtWcschrNative(ctx, g_memory.base, &Original);
+    CrtWcsstrNative(ctx, g_memory.base, &Original);
     ctx.f1.f64 = 0.25;
-    CrtAsinAcosNative(ctx, nullptr, &Original, &asin);
+    CrtAsinAcosNative(ctx, g_memory.base, &Original, &asin);
     CHECK(ctx.f1.f64 == 0.25);
-    CrtExpNative(ctx, nullptr, &Original, &exp);
+    CrtExpNative(ctx, g_memory.base, &Original, &exp);
     CHECK(ctx.f1.f64 == 0.25 && ctx.r3.u64 == kSentinel && g_original_calls == 5 && g_arena == before);
     ctx.r4.u64 = kStrings;
-    CrtWcsicmpUncheckedNative(ctx, nullptr, &Original);
+    CrtWcsicmpUncheckedNative(ctx, g_memory.base, &Original);
     CHECK(ctx.r3.u64 == kSentinel && g_original_calls == 6 && g_arena == before);
   }
   g_unchecked = true;
