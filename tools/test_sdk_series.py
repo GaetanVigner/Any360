@@ -12,6 +12,8 @@ The install patches (sdk/rexglue-sdk/install, applied to an installed SDK by bot
 lib/cmake/rexglue and apply to the release's files at their installed paths. The x86-64-v3 check the series adds to
 the translated code's header refuses, with the suite's C++ compiler ($ANY360_CXX, else clang++ on the PATH), code
 compiled with -msse4.1 or for x86-64-v2 and accepts the options the install patch gives translated code.
+The fused vector multiply-add and dot product helpers the series adds to that header are built for x86-64-v3 and for
+SSE4.1 (tools/test_sdk_series_vmadd.cpp): both give the same bits, and the reference's, on special and random values.
 """
 import shutil
 import hashlib
@@ -46,6 +48,10 @@ def patches(folder='patches'):
 def source_clone():
     shared = Path(os.environ['ANY360_REXGLUE_DIR']) if os.environ.get('ANY360_REXGLUE_DIR') else ROOT.parent / 'rexglue-sdk'
     return shared / 'src'
+
+
+def simde_include():
+    return source_clone().parent / ('win-amd64' if os.name == 'nt' else 'linux-amd64') / 'include'
 
 
 def apply_series(src, commit, series):
@@ -160,6 +166,37 @@ class Series(unittest.TestCase):
                 refused = compile_with(flags)
                 self.assertNotEqual(refused.returncode, 0, flags)
                 self.assertIn('x86-64-v3', refused.stderr, flags)
+
+    def test_vector_multiply_add_rounds_once(self):
+        cxx = compiler()
+        self.assertTrue(cxx, 'no C++ compiler: set ANY360_CXX or put clang++ on the PATH')
+        helpers = added_lines(SERIES / 'patches' / '0004-fused-vector-multiply-add.patch',
+                              'resources/templates/codegen/pch_h.inja')
+        self.assertIn('inline simde__m128 simde_mm_vmaddfp(simde__m128 a, simde__m128 b, simde__m128 c) {', helpers)
+        builders = added_lines(SERIES / 'patches' / '0004-fused-vector-multiply-add.patch',
+                               'src/codegen/builders/vector.cpp')
+        for helper in ('vmaddfp', 'vnmsubfp', 'vmsum3fp', 'vmsum4fp'):
+            self.assertTrue(any(f'rex::ppc::simde_mm_{helper}(' in line for line in builders), helper)
+        include = simde_include()
+        self.assertTrue((include / 'simde' / 'x86' / 'fma.h').exists(), f'no SIMDe headers under {include}')
+        with tempfile.TemporaryDirectory() as scratch:
+            (Path(scratch) / 'vmadd.h').write_text('\n'.join(helpers) + '\n', encoding='utf-8')
+            common = ['-std=c++17', '-O2', '-ffp-contract=off', f'-I{scratch}', f'-I{include}',
+                      str(ROOT / 'tools' / 'test_sdk_series_vmadd.cpp')]
+            macros = subprocess.run([cxx, '-E', '-dM', '-march=x86-64-v3', f'-I{include}',
+                                     str(Path(scratch) / 'vmadd.h')], capture_output=True, text=True)
+            self.assertIn('REX_PPC_FMA_ASM', macros.stdout, macros.stderr)
+            outputs = {}
+            for name, flags in (('v3', ['-march=x86-64-v3']), ('emulated', ['-msse4.1'])):
+                exe = Path(scratch) / f'vmadd_{name}.exe'
+                built = subprocess.run([cxx, *flags, *common, '-o', str(exe)], capture_output=True, text=True)
+                self.assertEqual(built.returncode, 0, built.stderr)
+                run = subprocess.run([str(exe)], capture_output=True, text=True)
+                self.assertEqual(run.returncode, 0, f'{name}: ' + run.stdout[-2000:])
+                outputs[name] = run.stdout
+            self.assertEqual(outputs['v3'], outputs['emulated'])
+            print(f'sdk_series_tests: vmaddfp/vnmsubfp/vmsum fused and emulated agree on '
+                  f'{outputs["v3"].count(chr(10)) - 1} values, 0 different from the reference')
 
     def test_linux_runtime_patches_add_a_unit_test(self):
         for patch in patches('runtime-linux'):

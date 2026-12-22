@@ -17,7 +17,8 @@ is pinned by version, commit and archive hash (`sdk/baseline.env`).
 The layer was extracted from the Crackdown port (GPL-2.0 repository, upstream saulob/crackdown-xbox360-recompiled);
 the parts carried here are the author's own SDK patches, host code and tools, relicensed by their author under BSD
 3-Clause. Patches 0054-0058, 0078-0083, 0095, 0096, 0103 and 0115 of that set are adapted from Unowa001/crackdown-recomp
-(BSD 3-Clause) and will keep that notice when they move here. The Simpsons Game recomp (YesterMester/TheSimpsonsGameRecomp,
+(BSD 3-Clause) and will keep that notice when they move here. Patch
+`0004-fused-vector-multiply-add` of `sdk/rexglue-sdk/patches` is Crackdown's 0095, adapted, and carries that notice. The Simpsons Game recomp (YesterMester/TheSimpsonsGameRecomp,
 GPL-3.0) is measured by the tools and cited in the documents; no code from it is included.
 
 ## No game code or data

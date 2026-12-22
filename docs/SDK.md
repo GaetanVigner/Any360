@@ -10,6 +10,7 @@ plugin, are not part of it.
 | `0001-vpkd3d128-in-place-source` | `vpkd3d128` formats 3, 4 and 5 into their own source register read the source after writing part of it. Formats 3 and 5 (two or four halves) wrote IEEE halves (denormals, saturation at 65504) instead of GPU halves (no denormal, truncated, extended range up to 131008, as `rex::float_to_xenos_half`). | Crackdown's `0005` (also in Split/Second's series) |
 | `0002-vpk-unsigned-saturate-alias` | `vpkuhus` / `vpkuwus` and their 128 forms with vD = vA or vB: each lane of vD was stored while the sources were still being read (`vpkuhus vD,vD,vZero` gave guest elements 4-7 as 0: Burnout Paradise's green video streaks). | Crackdown's `0133` |
 | `0003-translated-code-x86-64-v3-check` | Translated title code is built for x86-64-v3 (AVX2, BMI2, FMA, F16C, LZCNT, MOVBE), with no CPUID fallback. The translated code's header (`<project>_pch.h`) stops its build with an `#error` when it is compiled for less on x86-64 (clang/GCC: the six features; MSVC: AVX2). | Any360 |
+| `0004-fused-vector-multiply-add` | `vmaddfp`, `vmaddfp128`, `vmaddcfp128`, `vnmsubfp` and `vnmsubfp128` were a multiply then an add (two roundings); the VMX unit rounds once. They are now one fused multiply-add (`vfmadd132ps` on x86-64-v3; a round-to-odd emulation on a host without FMA, which gives the same bits). `vmsum3fp128` / `vmsum4fp128` were `dpps` (a rounding after every product and sum); their products and sums are now in double, rounded to float once. Every title but Crackdown, which carries the same fix, had these split: XAudio's mix, mix ramp and I3DL2 reverb output among others (docs/perf/archive/2026-12-22-xaudio-builds/NOTES.md). | Crackdown's `0095` (adapted from Unowa001/crackdown-recomp, BSD 3-Clause) |
 
 The checks:
 
@@ -110,6 +111,22 @@ hashes in the install's stamp.
 `sdk_series_tests` checks that the install patches change only `lib/cmake/rexglue/` and apply to the release's
 files, and compiles `0003`'s check with the suite's C++ compiler: the options of the install patch pass, and
 `-msse4.1`, `-march=x86-64-v2` and x86-64-v3 without MOVBE are refused.
+
+It also builds `tools/test_sdk_series_vmadd.cpp` on the helpers `0004` adds, twice: for x86-64-v3 (the fused
+instruction) and for SSE4.1 (the emulation). Both must give the same bits for every multiply-add and the same value
+for every dot product, and match a reference (`std::fma` and double sums with the flush mode applied to inputs and
+result) on 17^3 special triples (zeros, denormals, infinities, quiet and signalling NaNs, values near the float range
+ends) and 200,000 random ones.
+
+#### Known deviations in floating-point NaN results
+
+- When several operands are NaNs, the NaN a result carries is not always the console's. A fused vector multiply-add
+  gives the first NaN of vA, vC, vB (the two factors, then the addend). The PowerPC orders the operands vA, vB, vC.
+  The scalar `fadd`/`fmul` family and the dot products take the order the compiler chose. Keeping the console's
+  order would fix the operand order of every floating-point operation. Native functions compare two NaNs as the
+  same value.
+- Crackdown's own `0095` uses `vfmadd213ps`, which gives the first NaN of vC, vA, vB. Its results differ from the
+  shared series' only where both factors are NaNs.
 
 ## A port on the shared SDK
 
