@@ -5147,6 +5147,7 @@ void VulkanRenderer::Submit(uint32_t index) {
     std::atomic_ref<uint64_t>(stats_.queue_submits).fetch_add(1, std::memory_order_relaxed);
   }
   if (const VkResult result = submitted; result != VK_SUCCESS) {
+    NoteGpuFailure("vkQueueSubmit", result);
     // The first failure with its result (and the driver's fault description when the device is lost).
     static bool told = false;
     if (!told) {
@@ -5675,7 +5676,9 @@ void VulkanRenderer::Complete() {
     // SetCompletionDelay: held until that long after its submission, as a GPU that far behind would be.
     if (completion_delay_.count()) std::this_thread::sleep_until(submitted_at_[index] + completion_delay_);
     // A batch the GPU has not finished after a second (the driver resets the GPU at two): its shaders are reported.
-    if (device_.fn().vkWaitForFences(device_.device(), 1, &b.fence, VK_TRUE, 1000000000ull) == VK_TIMEOUT) {
+    const VkResult first_wait = device_.fn().vkWaitForFences(device_.device(), 1, &b.fence, VK_TRUE, 1000000000ull);
+    NoteGpuFailure("vkWaitForFences", first_wait);
+    if (first_wait == VK_TIMEOUT) {
       if (stall_log_) {
         std::string shaders;
         for (const auto& [vs, ps] : b.shader_pairs) {
@@ -5688,6 +5691,7 @@ void VulkanRenderer::Complete() {
       }
       // A driver may report a lost device's fences as signalled: the checkpoints are read whatever the wait says.
       const VkResult waited = device_.fn().vkWaitForFences(device_.device(), 1, &b.fence, VK_TRUE, UINT64_MAX);
+      NoteGpuFailure("vkWaitForFences", waited);
       if (stall_log_) {
         stall_log_("Any360: batch " + std::to_string(index) + " ended its wait with VkResult " + std::to_string(int(waited)));
         ReportCheckpoints();

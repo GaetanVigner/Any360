@@ -214,4 +214,9 @@ GpuObjectCounts CreatedGpuObjects();
 // creates in a steady scene.
 void SetAllocationLog(std::function<void(const std::string&)> log);
 
+// After a Vulkan call fails in a way the renderer cannot go on from (any error result but VK_ERROR_OUT_OF_DATE_KHR,
+// which a new swapchain answers): any360::sys::NoteGpuFailure("<call> returned <result>"), once per call and result.
+// True when it was noted.
+bool NoteGpuFailure(const char* call, VkResult result);
+
 }  // namespace any360::gfx::vk

@@ -4,6 +4,9 @@
 #include <atomic>
 #include <cstring>
 #include <mutex>
+#include <set>
+
+#include "any360/sys/exit_trace.h"
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -517,15 +520,19 @@ bool Device::EndOneTime(OneTime* one) {
   VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
   submit.commandBufferCount = 1;
   submit.pCommandBuffers = &one->cb;
-  bool ok;
+  VkResult submitted;
   {
     std::lock_guard queue_lock(queue_mutex_);
-    ok = fn_.vkQueueSubmit(queue_, 1, &submit, one->fence) == VK_SUCCESS;
+    submitted = fn_.vkQueueSubmit(queue_, 1, &submit, one->fence);
   }
+  NoteGpuFailure("vkQueueSubmit", submitted);
+  const bool ok = submitted == VK_SUCCESS;
   // The fence of a vkQueueSubmit covers every command submitted before it too (and the barrier BeginOneTime records
   // orders them): once signalled, the queue has run everything up to this submit, as vkQueueWaitIdle did, without
   // holding the queue from other threads while it waits.
-  if (ok && fn_.vkWaitForFences(device_, 1, &one->fence, VK_TRUE, UINT64_MAX) != VK_SUCCESS) {
+  if (const VkResult waited = ok ? fn_.vkWaitForFences(device_, 1, &one->fence, VK_TRUE, UINT64_MAX) : VK_SUCCESS;
+      waited != VK_SUCCESS) {
+    NoteGpuFailure("vkWaitForFences", waited);
     return false;  // the command buffer may still be pending (a lost device): not given back, freed with the device
   }
   std::lock_guard lock(one_time_mutex_);
@@ -683,6 +690,29 @@ void DestroyImage(const Device& d, Image& i) {
   if (i.image) d.fn().vkDestroyImage(d.device(), i.image, nullptr);
   if (i.memory) d.fn().vkFreeMemory(d.device(), i.memory, nullptr);
   i = {};
+}
+
+bool NoteGpuFailure(const char* call, VkResult result) {
+  if (result >= 0 || result == VK_ERROR_OUT_OF_DATE_KHR) return false;
+  static std::mutex mutex;
+  static std::set<std::pair<std::string, int>> noted;
+  {
+    std::lock_guard lock(mutex);
+    if (!noted.emplace(call, int(result)).second) return false;
+  }
+  std::string what = std::string(call) + " returned ";
+  switch (result) {
+    case VK_ERROR_DEVICE_LOST: what += "VK_ERROR_DEVICE_LOST"; break;
+    case VK_ERROR_SURFACE_LOST_KHR: what += "VK_ERROR_SURFACE_LOST_KHR"; break;
+    case VK_ERROR_OUT_OF_HOST_MEMORY: what += "VK_ERROR_OUT_OF_HOST_MEMORY"; break;
+    case VK_ERROR_OUT_OF_DEVICE_MEMORY: what += "VK_ERROR_OUT_OF_DEVICE_MEMORY"; break;
+    case VK_ERROR_INITIALIZATION_FAILED: what += "VK_ERROR_INITIALIZATION_FAILED"; break;
+    case VK_ERROR_NATIVE_WINDOW_IN_USE_KHR: what += "VK_ERROR_NATIVE_WINDOW_IN_USE_KHR"; break;
+    case VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT: what += "VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT"; break;
+    default: what += "VkResult " + std::to_string(int(result)); break;
+  }
+  any360::sys::NoteGpuFailure(what);
+  return true;
 }
 
 }  // namespace any360::gfx::vk

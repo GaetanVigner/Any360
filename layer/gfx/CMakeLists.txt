@@ -59,6 +59,12 @@ target_compile_options(gfx_overlay_tests PRIVATE -Wall -Wextra)
 target_compile_definitions(gfx_overlay_tests PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX WIN32_LEAN_AND_MEAN>)
 add_test(NAME gfx_overlay_tests COMMAND gfx_overlay_tests)
 
+# NoteGpuFailure: which Vulkan results it notes, once per call and result, and the line the exit trace gets.
+add_executable(gfx_gpu_failure_tests tests/gfx_gpu_failure_tests.cpp)
+target_link_libraries(gfx_gpu_failure_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_gpu_failure_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_gpu_failure_tests COMMAND gfx_gpu_failure_tests)
+
 # any360_xenos_shader: the Xenos microcode -> SPIR-V shader translator, vendored from the ReXGlue SDK (derived from
 # Xenia; BSD-3, third_party/xenos_shader/LICENSE and NOTICE.md) with the glslang SPIR-V builder and header-only fmt.
 # Vendored files keep their upstream paths; third_party/xenos_shader/shim/ holds our stand-ins for the SDK

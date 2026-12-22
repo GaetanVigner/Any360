@@ -173,6 +173,7 @@ bool Presenter::Resize(uint32_t width, uint32_t height) {
   info.oldSwapchain = swapchain_;
   VkSwapchainKHR next = VK_NULL_HANDLE;
   if (const VkResult made = f.vkCreateSwapchainKHR(d, &info, nullptr, &next); made != VK_SUCCESS) {
+    NoteGpuFailure("vkCreateSwapchainKHR", made);
     return Fail("vkCreateSwapchainKHR failed", made);
   }
   DestroySwapchain();
@@ -225,9 +226,9 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   const uint32_t slot = slot_;
   // This slot's last present has run; a CPU frame rewrites the shared frame image and staging: all of them.
   if (rgba) {
-    f.vkWaitForFences(d, kFrames, fences_, VK_TRUE, UINT64_MAX);
+    NoteGpuFailure("vkWaitForFences", f.vkWaitForFences(d, kFrames, fences_, VK_TRUE, UINT64_MAX));
   } else {
-    f.vkWaitForFences(d, 1, &fences_[slot], VK_TRUE, UINT64_MAX);
+    NoteGpuFailure("vkWaitForFences", f.vkWaitForFences(d, 1, &fences_[slot], VK_TRUE, UINT64_MAX));
   }
   const VkCommandBuffer cb = cbs_[slot];
   // The frame image (RGBA8, the front buffer's size) and its staging memory, for CPU frames.
@@ -246,8 +247,11 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   // The acquired image is waited for on the CPU; the present submit waits on nothing on the queue.
   const VkResult acquired = f.vkAcquireNextImageKHR(d, swapchain_, UINT64_MAX, VK_NULL_HANDLE, acquired_[slot], &index);
   if (acquired == VK_ERROR_OUT_OF_DATE_KHR) return OutOfDate();
-  if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR) return Fail("vkAcquireNextImageKHR failed", acquired);
-  f.vkWaitForFences(d, 1, &acquired_[slot], VK_TRUE, UINT64_MAX);
+  if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR) {
+    NoteGpuFailure("vkAcquireNextImageKHR", acquired);
+    return Fail("vkAcquireNextImageKHR failed", acquired);
+  }
+  NoteGpuFailure("vkWaitForFences", f.vkWaitForFences(d, 1, &acquired_[slot], VK_TRUE, UINT64_MAX));
   f.vkResetFences(d, 1, &acquired_[slot]);
   f.vkResetFences(d, 1, &fences_[slot]);
 
@@ -306,6 +310,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   submit.pSignalSemaphores = &rendered_[index];
   std::unique_lock queue_lock(device_.queue_mutex());  // the submit and the present, as one use of the queue
   if (const VkResult submitted = f.vkQueueSubmit(device_.queue(), 1, &submit, fences_[slot]); submitted != VK_SUCCESS) {
+    NoteGpuFailure("vkQueueSubmit", submitted);
     return Fail("vkQueueSubmit failed", submitted);
   }
   slot_ = (slot + 1) % kFrames;
@@ -316,6 +321,7 @@ bool Presenter::PresentWith(const uint32_t* rgba, const BlitFn* blit_source, uin
   present.pSwapchains = &swapchain_;
   present.pImageIndices = &index;
   const VkResult presented = f.vkQueuePresentKHR(device_.queue(), &present);
+  NoteGpuFailure("vkQueuePresentKHR", presented);
   queue_lock.unlock();
   if (presented != VK_SUCCESS && presented != VK_SUBOPTIMAL_KHR) {
     return presented == VK_ERROR_OUT_OF_DATE_KHR ? OutOfDate() : Fail("vkQueuePresentKHR failed", presented);
