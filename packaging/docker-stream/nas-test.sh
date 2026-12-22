@@ -12,8 +12,10 @@
 # ./nas-test-out), SAMPLE (seconds between samples, default 30), STOP_ON_FAULT (default 1: stop at the first guest
 # fault), GDB_ON_FAULT (default 1: attach gdb before stopping), TEST_ENV ("NAME=value ..." for the title's container),
 # CLEAR_DATA (default 0; 1 empties the title's test user data folder before the run), COOL_BELOW (default 70: wait
-# until the host's hottest thermal zone is below this many degrees C before starting).
+# until the host's hottest thermal zone is below this many degrees C before starting, the play container already
+# stopped), COOL_MAX_WAIT (default 1800 seconds of waiting before giving up).
 # Exit status 3: the host became unreachable or rebooted during the run (a queue of runs should stop).
+# Exit status 4: the host did not cool down within COOL_MAX_WAIT (no run).
 #
 # Output in OUT/<date>-<label>/: summary.txt (samples: GPU busy and frequency, CPU % per core, temperature, throttle
 # reasons, memory), fps.txt, runs.txt (the "=== <label> (<log>)" line tools/frame_lows.py reads), logs/ (the title's
@@ -51,8 +53,6 @@ fi
 
 host_temp() { r 'cat /sys/class/thermal/thermal_zone*/temp' | sort -n | tail -1 | awk '{print int($1/1000)}'; }
 cool="${COOL_BELOW:-70}"
-until t=$(host_temp); [ "${t:-0}" -lt "$cool" ]; do log "waiting for the host to cool below ${cool}C (now ${t}C)"; sleep 30; done
-boot_before=$(r "awk '/^btime/{print \$2}' /proc/stat")
 
 was_running=$(d inspect -f '{{.State.Running}}' "$play" 2>/dev/null || echo false)
 [ "$was_running" = true ] && { log "stopping $play"; d stop -t 20 "$play" >/dev/null; }
@@ -62,6 +62,13 @@ restore() {
 }
 trap restore EXIT
 trap 'exit 130' INT TERM
+cool_max="${COOL_MAX_WAIT:-1800}"
+waited=0
+until t=$(host_temp); [ "${t:-0}" -lt "$cool" ]; do
+  if [ "$waited" -ge "$cool_max" ]; then log "the host stayed at ${t}C, above ${cool}C, for ${cool_max}s: no run"; exit 4; fi
+  log "waiting for the host to cool below ${cool}C (now ${t}C)"; sleep 30; waited=$((waited + 30))
+done
+boot_before=$(r "awk '/^btime/{print \$2}' /proc/stat")
 
 in_title 'rm -rf /t/logs' >/dev/null
 if [ "${CLEAR_DATA:-0}" = 1 ]; then
