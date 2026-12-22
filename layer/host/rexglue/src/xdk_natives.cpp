@@ -6,6 +6,7 @@
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
+#include <rex/system/mmio_handler.h>
 #include <rex/system/xmemory.h>
 
 #include <algorithm>
@@ -15,6 +16,7 @@
 #include <functional>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #if defined(_M_X64) || defined(__x86_64__)
@@ -81,7 +83,8 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "unsigned 64-bit to double", "memcpy_s", "memmove_s", "_wcsicmp",
                                             "character class", "strtol", "_strtoi64",
                                             "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp", "CreateFiber",
-                                            "ConvertThreadToFiber", "XAudio mix", "D3D CreateTexture"};
+                                            "ConvertThreadToFiber", "XAudio mix", "D3D CreateTexture",
+                                            "XAudio XMA submit", "XAudio I3DL2 process"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -676,7 +679,8 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
 namespace {
 
 // The registers XAudio's mix writes, named, for the comparison of its two sides: the first that differs, or null.
-const char* FirstDifferentRegister(const PPCContext& a, const PPCContext& b, bool groups) {
+const char* FirstDifferentRegister(const PPCContext& a, const PPCContext& b, bool groups,
+                                   any360::xdk::XAudioMixRampForm form) {
   const struct {
     const char* name;
     const PPCRegister& x;
@@ -698,15 +702,33 @@ const char* FirstDifferentRegister(const PPCContext& a, const PPCContext& b, boo
              {"v9", a.v9, b.v9, false},    {"v10", a.v10, b.v10, true},  {"v11", a.v11, b.v11, true},
              {"v12", a.v12, b.v12, true},  {"v13", a.v13, b.v13, true},  {"v29", a.v29, b.v29, false},
              {"v30", a.v30, b.v30, false}, {"v31", a.v31, b.v31, false}};
+  const bool b_form = form == any360::xdk::XAudioMixRampForm::kB;
   for (const auto& v : vrs) {
-    if ((v.always || groups) && std::memcmp(v.x.u32, v.y.u32, 16) != 0) return v.name;
+    if (b_form && v.name == std::string_view("v29")) continue;
+    const bool always = b_form ? v.always && v.name != std::string_view("v10") : v.always;
+    if ((always || groups) && std::memcmp(v.x.u32, v.y.u32, 16) != 0) return v.name;
+  }
+  if (b_form) {
+    const struct {
+      const char* name;
+      const V& x;
+      const V& y;
+    } high[] = {{"v61", a.v61, b.v61}, {"v62", a.v62, b.v62}, {"v63", a.v63, b.v63}};
+    for (const auto& v : high) {
+      if (std::memcmp(v.x.u32, v.y.u32, 16) != 0) return v.name;
+    }
   }
   return nullptr;
 }
 
 // The replacement on a copy of the title's registers, as the plain native path gives them back.
-bool MixNative(PPCContext& ctx, any360::xdk::VmxRegisters x, bool groups, any360::xdk::VectorMultiplyAdd madd) {
-  if (!any360::xdk::XAudioMixRamp(g_memory, x, madd)) return false;
+bool MixNative(PPCContext& ctx, any360::xdk::VmxRegisters x, bool groups, any360::xdk::VectorMultiplyAdd madd,
+               any360::xdk::XAudioMixRampForm form) {
+  if (!any360::xdk::XAudioMixRamp(g_memory, x, madd, form)) return false;
+  if (form == any360::xdk::XAudioMixRampForm::kB) {
+    FromVmxFormB(x, ctx, groups);
+    return true;
+  }
   FromVmx(x, ctx);
   if (groups) GroupVectorsFromVmx(x, ctx);
   return true;
@@ -901,7 +923,8 @@ Mode SlowMode(uint32_t f, uint8_t* base) {
 
 }  // namespace
 
-void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::VectorMultiplyAdd madd) {
+void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::VectorMultiplyAdd madd,
+                any360::xdk::XAudioMixRampForm form) {
   constexpr uint32_t f = uint32_t(Function::kMixRamp);
   const Mode mode = SlowMode(f, base);
   any360::xdk::VmxRegisters x;
@@ -910,7 +933,7 @@ void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::
   const bool groups = any360::xdk::detail::MixRampGroups(samples) != 0;
   ctx.fpscr.enableFlushMode();  // as the function's first vector instruction does: both sides start so
   if (mode == Mode::kNative) {
-    if (!MixNative(ctx, x, groups, madd)) original(ctx, base);
+    if (!MixNative(ctx, x, groups, madd, form)) original(ctx, base);
     return;
   }
   if (mode == Mode::kOriginal || !any360::xdk::XAudioMixRampAccepts(x)) {
@@ -923,8 +946,8 @@ void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::
   s.f = f;
   s.writes = {any360::xdk::XAudioMixRampWrite(x), {uint32_t(x.gpr[1]) - 8, 8}};
   s.work = samples;
-  s.native = [&](PPCContext& c) { MixNative(c, x, groups, madd); };
-  s.differs = [&](const PPCContext& a, const PPCContext& b) { return FirstDifferentRegister(a, b, groups); };
+  s.native = [&](PPCContext& c) { MixNative(c, x, groups, madd, form); };
+  s.differs = [&](const PPCContext& a, const PPCContext& b) { return FirstDifferentRegister(a, b, groups, form); };
   s.call = fmt::format("r3 {:016X} r4 {:016X} r5 {:08X} r6 {:08X} samples {}", x.gpr[3], x.gpr[4], uint32_t(x.gpr[5]),
                        uint32_t(x.gpr[6]), samples);
   RunSides(mode, s, ctx, base, original);
@@ -1495,6 +1518,81 @@ void RunXAudioMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, ui
   any360::xdk::XAudioMixLock(g_memory, lock, ctx.r13.u32, kernel);
   RunSides(mode, sides, ctx, base, original);
   any360::xdk::XAudioMixUnlock(g_memory, lock, ctx.r13.u32, kernel);
+}
+
+void XmaRegisterStores::Store32(uint32_t address, uint32_t value) {
+  rex::runtime::MMIOHandler::global_handler()->CheckStore(address, value);
+}
+
+namespace {
+// The XMA register writes of a side that must not reach the decoder (the verify's native side): kept, not written.
+struct XmaRegisterLog {
+  std::vector<std::pair<uint32_t, uint32_t>> stores;
+  void Store32(uint32_t address, uint32_t value) { stores.emplace_back(address, value); }
+};
+}  // namespace
+
+void RunXmaSubmitSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::XAudioXmaSubmitStack stack) {
+  const uint32_t f = uint32_t(Function::kXAudioXmaSubmit);
+  const Mode mode = SlowMode(f, base);
+  const auto native = [=](PPCContext& c) {
+    XmaRegisterStores stores;
+    if (any360::xdk::XAudioXmaSubmit(g_memory, c.r3.u32, c.r1.u32, stack, stores)) {
+      c.r3.u64 = 0;
+      return;
+    }
+    original(c, base);
+  };
+  if (mode == Mode::kNative || mode == Mode::kBench) {
+    native(ctx);
+    return;
+  }
+  if (mode == Mode::kOriginal) {
+    original(ctx, base);
+    return;
+  }
+  // Verify: the native side keeps its register writes (the title's own code makes them, once); its bytes compared.
+  const uint32_t list = ctx.r3.u32, r1 = ctx.r1.u32;
+  if (!any360::xdk::XAudioXmaSubmitAccepts(g_memory, list, r1, stack)) {
+    original(ctx, base);
+    g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  Sides sides;
+  sides.f = f;
+  sides.writes.push_back({list, 12});
+  const uint32_t count = any360::xdk::detail::LoadBE32(g_memory, list), entries = any360::xdk::detail::LoadBE32(g_memory, list + 8);
+  if (any360::xdk::detail::LoadBE32(g_memory, list + 4) & any360::xdk::kXAudioXmaSubmitCopy) {
+    for (uint32_t i = 0; i < count; ++i) {
+      const uint32_t context =
+          any360::xdk::detail::LoadBE32(g_memory, entries + any360::xdk::kXAudioXmaSubmitEntry * i + 64) & ~0xFu;
+      sides.writes.push_back({context, 48});
+    }
+  }
+  any360::xdk::Range slots[2];
+  const uint32_t n = any360::xdk::detail::XAudioXmaStackSlots(stack, r1, slots);
+  for (uint32_t s = 0; s < n; ++s) sides.writes.push_back(slots[s]);
+  sides.work = count;
+  sides.native = [=](PPCContext& c) {
+    XmaRegisterLog log;
+    if (any360::xdk::XAudioXmaSubmit(g_memory, c.r3.u32, c.r1.u32, stack, log)) c.r3.u64 = 0;
+  };
+  sides.differs = [](const PPCContext& a, const PPCContext& b) -> const char* {
+    return a.r3.u32 != b.r3.u32 ? "r3" : nullptr;
+  };
+  sides.call = fmt::format("list {:08X}, {} entries", list, count);
+  RunSides(mode, sides, ctx, base, original);
+}
+
+void RunI3dl2ProcessSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb) {
+  const uint32_t f = uint32_t(Function::kXAudioI3dl2Process);
+  const Mode mode = SlowMode(f, base);
+  if (mode == Mode::kNative) {
+    if (!XAudioI3dl2ProcessNative(ctx, base, lock, reverb)) original(ctx, base);
+    return;
+  }
+  // Every other mode runs the title's own code; the reverb's frame it calls is verified and timed by its own binding.
+  original(ctx, base);
 }
 
 void RunCrtMath2Slow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original,

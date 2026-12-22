@@ -131,7 +131,7 @@ def find_mix(found):
             form = fingerprint(body)
             mixes.append({'mix': address, 'lock': '0x%08X' % lock, 'ramp': ramp[0], 'fill': fill[0],
                           'fill_step': '0x%08X' % step, 'madd': madd, 'form': form, 'proven': form in MIX_FORMS,
-                          'ramp_bound': fingerprint(text(found, ramp[0])) in MIX_RAMP_FORMS})
+                          'ramp_bound': MIX_RAMP_FORMS.get(fingerprint(text(found, ramp[0])))})
     return mixes
 
 
@@ -147,7 +147,8 @@ MIX_FORMS = {
     '1054028bcd37',  # gta4
 }
 MIX_RAMP_FORMS = {
-    '998385676ef6',  # crackdown, forza2, sonic06, tdu
+    '998385676ef6': 'A',  # crackdown, forza2, sonic06, tdu
+    '3139a4a15bf9': 'B',  # fable2, svr2009
 }
 
 
@@ -230,9 +231,9 @@ def lines_for(title, mixes, reverbs):
         out.append('ANY360_XDK_BIND_XAUDIO_MIX(%s, %s, %s, k%s)' % (m['mix'], m['lock'], m['fill_step'],
                                                                      m['madd'].capitalize()))
         if m['ramp_bound']:
-            out.append('// XAudio\'s mix ramp (xdk::XAudioMixRamp), the mix\'s callee.')
-            out.append('ANY360_XDK_BIND_WITH(%s, XAudioMixRamp, ::any360::xdk::VectorMultiplyAdd::k%s)'
-                       % (m['ramp'], m['madd'].capitalize()))
+            out.append('// XAudio\'s mix ramp (xdk::XAudioMixRamp), the mix\'s callee: form %s.' % m['ramp_bound'])
+            out.append('ANY360_XDK_BIND_XAUDIO_MIX_RAMP(%s, k%s, k%s)'
+                       % (m['ramp'], m['ramp_bound'], m['madd'].capitalize()))
         else:
             out.append('// The mix ramp sub_%s has another form than the native ramp\'s: left to its own code.'
                        % m['ramp'])

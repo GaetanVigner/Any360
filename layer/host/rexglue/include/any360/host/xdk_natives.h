@@ -35,7 +35,9 @@
 #include "any360/xdk/d3d_state.h"
 #include "any360/xdk/d3d_texture.h"
 #include "any360/xdk/xaudio.h"
+#include "any360/xdk/xaudio_effect.h"
 #include "any360/xdk/xaudio_mix.h"
+#include "any360/xdk/xaudio_xma.h"
 #include "any360/xdk/libpng.h"
 #include "any360/xdk/zlib.h"
 #include "d3d_selftest.h"
@@ -57,7 +59,8 @@ enum class Function : uint32_t {
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kXAudioI3dl2Reverb, kD3dViewport, kD3dQuery,
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
-  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kD3dCreateTexture, kCount
+  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kD3dCreateTexture,
+  kXAudioXmaSubmit, kXAudioI3dl2Process, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -76,7 +79,8 @@ template <Function F>
   RunSlow(F, ctx, base, original);
 }
 // The same for XAudio's mix (its own registers and memory: XAudioMixRamp below).
-void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::VectorMultiplyAdd madd);
+void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::VectorMultiplyAdd madd,
+                any360::xdk::XAudioMixRampForm form = any360::xdk::XAudioMixRampForm::kA);
 // And for the D3D runtime's upload of the dirty shader constants (D3dDirtyConstants below).
 void RunConstantsSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t cursor_offset, bool words);
 // And for its copy of a title's shader constants into the device (D3dSetShaderConstants below).
@@ -483,6 +487,38 @@ inline void FromVmx(const any360::xdk::VmxRegisters& x, PPCContext& ctx) {
   VectorTo(ctx.v12, x.vr[12]);
   VectorTo(ctx.v13, x.vr[13]);
 }
+// Form B's (any360/xdk/xaudio.h): v0, v11-v13 and v61-v63 always, v1-v10, v30, v31 after a group.
+inline void FromVmxFormB(const any360::xdk::VmxRegisters& x, PPCContext& ctx, bool groups) {
+  ctx.r3.u64 = x.gpr[3];
+  ctx.r4.u64 = x.gpr[4];
+  ctx.r5.u64 = x.gpr[5];
+  ctx.r6.u64 = x.gpr[6];
+  ctx.r7.u64 = x.gpr[7];
+  ctx.r8.u64 = x.gpr[8];
+  ctx.r9.u64 = x.gpr[9];
+  ctx.r10.u64 = x.gpr[10];
+  ctx.r11.u64 = x.gpr[11];
+  VectorTo(ctx.v0, x.vr[0]);
+  VectorTo(ctx.v11, x.vr[11]);
+  VectorTo(ctx.v12, x.vr[12]);
+  VectorTo(ctx.v13, x.vr[13]);
+  VectorTo(ctx.v61, x.vr61[0]);
+  VectorTo(ctx.v62, x.vr61[1]);
+  VectorTo(ctx.v63, x.vr61[2]);
+  if (!groups) return;
+  VectorTo(ctx.v1, x.vr[1]);
+  VectorTo(ctx.v2, x.vr[2]);
+  VectorTo(ctx.v3, x.vr[3]);
+  VectorTo(ctx.v4, x.vr[4]);
+  VectorTo(ctx.v5, x.vr[5]);
+  VectorTo(ctx.v6, x.vr[6]);
+  VectorTo(ctx.v7, x.vr[7]);
+  VectorTo(ctx.v8, x.vr[8]);
+  VectorTo(ctx.v9, x.vr[9]);
+  VectorTo(ctx.v10, x.vr[10]);
+  VectorTo(ctx.v30, x.vr[30]);
+  VectorTo(ctx.v31, x.vr[31]);
+}
 // The vectors a mix of at least one group writes besides v0 and v10-v13.
 inline void GroupVectorsFromVmx(const any360::xdk::VmxRegisters& x, PPCContext& ctx) {
   VectorTo(ctx.v1, x.vr[1]);
@@ -498,15 +534,21 @@ inline void GroupVectorsFromVmx(const any360::xdk::VmxRegisters& x, PPCContext& 
   VectorTo(ctx.v30, x.vr[30]);
   VectorTo(ctx.v31, x.vr[31]);
 }
-// `madd`: the build's recompiled vmaddfp (kFused in Crackdown, kSplit in the titles whose code splits it).
+// `madd`: the build's recompiled vmaddfp (kFused in Crackdown, kSplit in the titles whose code splits it); `form` the
+// registers its build leaves (XAudioMixRampForm).
 inline void XAudioMixRamp(PPCContext& ctx, uint8_t* base, GuestFunction original,
-                          any360::xdk::VectorMultiplyAdd madd = any360::xdk::VectorMultiplyAdd::kFused) {
+                          any360::xdk::VectorMultiplyAdd madd = any360::xdk::VectorMultiplyAdd::kFused,
+                          any360::xdk::XAudioMixRampForm form = any360::xdk::XAudioMixRampForm::kA) {
   if (g_mode == Mode::kNative) [[likely]] {
     any360::xdk::VmxRegisters x;
     ToVmx(ctx, x);
     const bool groups = any360::xdk::detail::MixRampGroups(uint32_t(x.gpr[7])) != 0;
     ctx.fpscr.enableFlushMode();  // as the function's first vector instruction does
-    if (any360::xdk::XAudioMixRamp(g_memory, x, madd)) [[likely]] {
+    if (any360::xdk::XAudioMixRamp(g_memory, x, madd, form)) [[likely]] {
+      if (form == any360::xdk::XAudioMixRampForm::kB) {
+        FromVmxFormB(x, ctx, groups);
+        return;
+      }
       FromVmx(x, ctx);
       if (groups) GroupVectorsFromVmx(x, ctx);
       return;
@@ -514,7 +556,7 @@ inline void XAudioMixRamp(PPCContext& ctx, uint8_t* base, GuestFunction original
     original(ctx, base);
     return;
   }
-  RunMixSlow(ctx, base, original, madd);
+  RunMixSlow(ctx, base, original, madd, form);
 }
 
 // XAudio's mix of one voice into another (any360/xdk/xaudio_mix.h): r3 the mix, r4 and r5 the voices; returns r3.
@@ -580,16 +622,66 @@ extern "C" void __imp__KeReleaseSpinLockFromRaisedIrql(PPCContext& ctx, uint8_t*
 extern "C" void __imp__KfLowerIrql(PPCContext& ctx, uint8_t* base);
 
 namespace any360::host::rexglue::xdk {
+inline constexpr XAudioMixImports kXAudioImports{&__imp__KeRaiseIrqlToDpcLevel, &__imp__KeAcquireSpinLockAtRaisedIrql,
+                                                 &__imp__KeReleaseSpinLockFromRaisedIrql, &__imp__KfLowerIrql};
 inline void XAudioMix(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, uint32_t fill_step,
                       any360::xdk::VectorMultiplyAdd madd = any360::xdk::VectorMultiplyAdd::kFused) {
-  static constexpr XAudioMixImports kImports{&__imp__KeRaiseIrqlToDpcLevel, &__imp__KeAcquireSpinLockAtRaisedIrql,
-                                             &__imp__KeReleaseSpinLockFromRaisedIrql, &__imp__KfLowerIrql};
+  static constexpr const XAudioMixImports& kImports = kXAudioImports;
   if (g_mode == Mode::kNative) [[likely]] {
     if (XAudioMixNative(ctx, base, lock, fill_step, kImports, madd)) [[likely]] return;
     original(ctx, base);
     return;
   }
   RunXAudioMixSlow(ctx, base, original, lock, fill_step, kImports, madd);
+}
+
+// XAudio's submit of its XMA contexts (any360/xdk/xaudio_xma.h): r3 the list; returns r3 = 0. `stack` the stack slots
+// its build keeps. The XMA registers are written through the runtime's MMIO handler, as the title's stores are.
+struct XmaRegisterStores {
+  void Store32(uint32_t address, uint32_t value);
+};
+void RunXmaSubmitSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::XAudioXmaSubmitStack stack);
+inline void XAudioXmaSubmit(PPCContext& ctx, uint8_t* base, GuestFunction original,
+                            any360::xdk::XAudioXmaSubmitStack stack = any360::xdk::XAudioXmaSubmitStack::kNone) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    XmaRegisterStores stores;
+    if (any360::xdk::XAudioXmaSubmit(g_memory, ctx.r3.u32, ctx.r1.u32, stack, stores)) [[likely]] {
+      ctx.r3.u64 = 0;
+      return;
+    }
+    original(ctx, base);
+    return;
+  }
+  RunXmaSubmitSlow(ctx, base, original, stack);
+}
+
+// XAudio's process of an I3DL2 reverb effect for one frame (any360/xdk/xaudio_effect.h): r3 the effect, r4 and r5 the
+// frame's input and output; `lock` the build's XAudio lock, `reverb` the reverb's frame as the title binds it
+// (ANY360_XDK_BIND_XAUDIO_I3DL2). The lock's kernel calls and the reverb run on the call's context with r1 at the
+// function's frame.
+inline bool XAudioI3dl2ProcessNative(PPCContext& ctx, uint8_t* base, uint32_t lock, GuestFunction reverb) {
+  const uint64_t r1 = ctx.r1.u64, r3 = ctx.r3.u64, r4 = ctx.r4.u64, r5 = ctx.r5.u64;
+  ctx.r1.u64 = uint32_t(ctx.r1.u32 - any360::xdk::kXAudioI3dl2ProcessFrame);
+  XAudioMixKernel kernel{&ctx, base, &kXAudioImports};
+  uint32_t state = 0;
+  if (!any360::xdk::XAudioI3dl2ProcessLocked(g_memory, uint32_t(r3), lock, ctx.r13.u32, kernel, state)) {
+    ctx.r1.u64 = r1, ctx.r3.u64 = r3, ctx.r4.u64 = r4, ctx.r5.u64 = r5;
+    return false;
+  }
+  ctx.r3.u64 = state, ctx.r4.u64 = r4, ctx.r5.u64 = r5, ctx.r6.u64 = any360::xdk::kXAudioI3dl2ProcessSamples;
+  reverb(ctx, base);
+  ctx.r1.u64 = r1;
+  return true;
+}
+void RunI3dl2ProcessSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb);
+inline void XAudioI3dl2Process(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock,
+                               GuestFunction reverb) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (XAudioI3dl2ProcessNative(ctx, base, lock, reverb)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunI3dl2ProcessSlow(ctx, base, original, lock, reverb);
 }
 
 // The D3D runtime's upload of the shader constants a mask marks as changed (any360/xdk/d3d.h): r3 the device,
@@ -2271,6 +2363,32 @@ Counters GetCounters();
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::xdk::XAudioMix(ctx, base, &__imp__sub_##address, lock, fill_step,             \
                                             ::any360::xdk::VectorMultiplyAdd::madd);                       \
+  }
+// XAudio's submit of its XMA contexts (XAudioXmaSubmit) with its build's stack slots (kNone, kFlushLocals, kSpills):
+//   ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(82CD42B8, kNone)
+#define ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(address, stack)                                                  \
+  extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
+  extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
+    ::any360::host::rexglue::xdk::XAudioXmaSubmit(ctx, base, &__imp__sub_##address,                        \
+                                                  ::any360::xdk::XAudioXmaSubmitStack::stack);             \
+  }
+// XAudio's process of an I3DL2 effect (XAudioI3dl2Process) with its build's lock and the reverb's frame it calls (the
+// frame bound with ANY360_XDK_BIND_XAUDIO_I3DL2):
+//   ANY360_XDK_BIND_XAUDIO_I3DL2_PROCESS(82CD7788, 0x83337070, 82CD6010)
+#define ANY360_XDK_BIND_XAUDIO_I3DL2_PROCESS(address, lock, reverb)                                        \
+  extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
+  extern "C" void sub_##reverb(PPCContext& __restrict ctx, uint8_t* base);                                 \
+  extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
+    ::any360::host::rexglue::xdk::XAudioI3dl2Process(ctx, base, &__imp__sub_##address, lock, &sub_##reverb); \
+  }
+// XAudio's mix ramp (XAudioMixRamp) in its build's form (kA, kB) and vmaddfp:
+//   ANY360_XDK_BIND_XAUDIO_MIX_RAMP(82CD8E38, kB, kSplit)
+#define ANY360_XDK_BIND_XAUDIO_MIX_RAMP(address, form, madd)                                               \
+  extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
+  extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
+    ::any360::host::rexglue::xdk::XAudioMixRamp(ctx, base, &__imp__sub_##address,                          \
+                                                ::any360::xdk::VectorMultiplyAdd::madd,                    \
+                                                ::any360::xdk::XAudioMixRampForm::form);                   \
   }
 #define ANY360_XDK_BIND_XAUDIO_I3DL2(address, build, madd)                                                 \
   extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \

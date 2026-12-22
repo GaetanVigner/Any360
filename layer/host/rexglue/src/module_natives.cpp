@@ -10,6 +10,10 @@ namespace any360::host::rexglue {
 namespace {
 const ModuleNative kModuleNatives[] = {
     {"D3dGpuWaitStep", &xdk::D3dGpuWaitStep},
+    {"XAudioXmaSubmit",
+     [](PPCContext& ctx, uint8_t* base, GuestFunction original) {
+       xdk::XAudioXmaSubmit(ctx, base, original, ::any360::xdk::XAudioXmaSubmitStack::kNone);
+     }},
 };
 }  // namespace
 }  // namespace any360::host::rexglue
