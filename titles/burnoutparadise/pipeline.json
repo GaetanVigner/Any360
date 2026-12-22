@@ -9,5 +9,11 @@
  "port_src": "F:/BurnoutParadise/BurnoutParadiseRewrite/src",
  "sdk": "F:/Any360/rexglue-sdk/src",
  "bind_macro": "ANY360_XDK_BIND",
- "image_base": "0x88000000"
+ "image_base": "0x88000000",
+ "ghidra": "C:/Tools/ghidra_12.1.4_PUBLIC",
+ "language": "PowerPC:BE:64:A2ALT-32addr",
+ "project_dir": "F:/BurnoutParadise/re/ghidra-project",
+ "project_name": "burnoutparadise-seeded",
+ "decomp_dir": "F:/BurnoutParadise/BurnoutParadiseRewrite/decomp",
+ "max_cpu": 4
 }

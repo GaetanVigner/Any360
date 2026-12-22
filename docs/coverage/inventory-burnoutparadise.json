@@ -1,34 +1,138 @@
 {
  "name": "burnoutparadise",
- "date": "2026-12-18",
+ "date": "2026-12-22",
  "functions": 46070,
- "instructions": 3900156,
- "native": 0,
+ "instructions": 3900166,
+ "native": 2,
  "verified": 0,
- "library": 0,
+ "library": 6024,
  "modules": {
   "BURNOUTUPDATE.XEX (the game)": {
    "kind": "game",
-   "functions": 24382,
-   "instructions": 2043645,
+   "functions": 21361,
+   "instructions": 1863077,
    "native": 0,
    "verified": 0,
    "native_instructions": 0
   },
   "DEFAULT.XEX (the launcher)": {
    "kind": "game",
-   "functions": 21688,
-   "instructions": 1856511,
+   "functions": 18683,
+   "instructions": 1675261,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK audio (XAudio, XMA)": {
+   "kind": "library",
+   "functions": 1038,
+   "instructions": 70662,
+   "native": 2,
+   "verified": 0,
+   "native_instructions": 2886
+  },
+  "C runtime (CRT)": {
+   "kind": "library",
+   "functions": 924,
+   "instructions": 57279,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK D3D runtime": {
+   "kind": "library",
+   "functions": 1042,
+   "instructions": 56960,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK Xbox Live and voice (XOnline, XHV)": {
+   "kind": "library",
+   "functions": 696,
+   "instructions": 41794,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Lua 5.1.3": {
+   "kind": "middleware",
+   "functions": 580,
+   "instructions": 38054,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Lua 5.1": {
+   "kind": "middleware",
+   "functions": 551,
+   "instructions": 37077,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XAPI (Win32 layer over the kernel and XAM)": {
+   "kind": "library",
+   "functions": 560,
+   "instructions": 31064,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK D3DX and XGraphics (shader compiler)": {
+   "kind": "library",
+   "functions": 601,
+   "instructions": 23872,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "zlib 1.1.3": {
+   "kind": "library",
+   "functions": 34,
+   "instructions": 5066,
    "native": 0,
    "verified": 0,
    "native_instructions": 0
   }
  },
- "translated": [],
- "translated_by_file": {},
+ "translated": [
+  {
+   "address": "825D6298",
+   "instructions": 1443,
+   "handler": "XAudioI3dl2Reverb",
+   "file": "xdk_natives.cpp",
+   "purpose": "The launcher's XDK library functions done by Any360's host code (any360/host/xdk_natives.h), beside the C runtime functions and the D3D GPU wait step that any360_bind_xdk_crt finds on its own (CMakeLists.txt). Each binding keeps the functio",
+   "impl": ""
+  },
+  {
+   "address": "886A4538",
+   "instructions": 1443,
+   "handler": "XAudioI3dl2Reverb",
+   "file": "burnoutupdate_xdk_natives.cpp",
+   "purpose": "BURNOUTUPDATE.XEX's XDK library functions bound on the executable's natives (any360/host/module_imports.h), beside the D3D GPU wait step that any360_bind_d3d_gpu_wait finds on its own (CMakeLists.txt). Each binding keeps the module's own co",
+   "impl": ""
+  }
+ ],
+ "translated_by_file": {
+  "xdk_natives": 1,
+  "burnoutupdate_xdk_natives": 1
+ },
  "imports": {
-  "total": 0,
-  "by_state": {},
-  "by_library": {}
+  "total": 294,
+  "by_state": {
+   "implemented": 256,
+   "stub": 38
+  },
+  "by_library": {
+   "xam": {
+    "implemented": 90,
+    "stub": 24
+   },
+   "xboxkrnl": {
+    "implemented": 166,
+    "stub": 14
+   }
+  }
  }
 }

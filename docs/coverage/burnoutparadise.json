@@ -1,6 +1,6 @@
 {
  "name": "burnoutparadise",
- "date": "2026-12-19",
+ "date": "2026-12-22",
  "sdk": {
   "path": "F:\\Any360\\rexglue-sdk\\src",
   "version": "0.10.0",
@@ -1805,7 +1805,7 @@
   {
    "mnemonic": "li",
    "id": "PPC_INST_LI",
-   "count": 225975,
+   "count": 225976,
    "state": "handled"
   },
   {
@@ -1817,7 +1817,7 @@
   {
    "mnemonic": "lis",
    "id": "PPC_INST_LIS",
-   "count": 121991,
+   "count": 121992,
    "state": "handled"
   },
   {
@@ -1835,7 +1835,7 @@
   {
    "mnemonic": "cmplwi",
    "id": "PPC_INST_CMPLWI",
-   "count": 99791,
+   "count": 99792,
    "state": "handled"
   },
   {
@@ -1859,13 +1859,13 @@
   {
    "mnemonic": "bne",
    "id": "PPC_INST_BNE",
-   "count": 74602,
+   "count": 74603,
    "state": "handled"
   },
   {
    "mnemonic": "lfs",
    "id": "PPC_INST_LFS",
-   "count": 70241,
+   "count": 70243,
    "state": "handled"
   },
   {
@@ -1883,7 +1883,7 @@
   {
    "mnemonic": "lbz",
    "id": "PPC_INST_LBZ",
-   "count": 57688,
+   "count": 57689,
    "state": "handled"
   },
   {
@@ -1925,7 +1925,7 @@
   {
    "mnemonic": "blr",
    "id": "PPC_INST_BLR",
-   "count": 34074,
+   "count": 34075,
    "state": "handled"
   },
   {
@@ -1985,7 +1985,7 @@
   {
    "mnemonic": "ble",
    "id": "PPC_INST_BLE",
-   "count": 21917,
+   "count": 21918,
    "state": "handled"
   },
   {
@@ -2093,7 +2093,7 @@
   {
    "mnemonic": "fcmpu",
    "id": "PPC_INST_FCMPU",
-   "count": 10531,
+   "count": 10532,
    "state": "handled"
   },
   {
@@ -4057,17 +4057,20 @@
  "unimplemented_markers": {},
  "functions": {
   "total": 46070,
-  "hooked": 0,
+  "hooked": 2,
   "sources": 288,
-  "hooked_addresses": []
+  "hooked_addresses": [
+   "825D6298",
+   "886A4538"
+  ]
  },
  "families": {
-  "load / store / cache": 1326625,
+  "load / store / cache": 1326628,
   "integer": 1153271,
-  "branch / trap": 541006,
+  "branch / trap": 541009,
   "VMX / VMX128": 341875,
-  "floating point": 239658,
-  "compare / CR": 227779,
+  "floating point": 239661,
+  "compare / CR": 227780,
   "system": 69942
  },
  "blockers": []
