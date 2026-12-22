@@ -1,5 +1,5 @@
 {
- "date": "2026-12-19",
+ "date": "2026-12-22",
  "reference": {
   "sdk": "ReXGlue",
   "version": "0.10.0"
@@ -139,6 +139,276 @@
     "nosource": 1,
     "native": 15
    }
+  }
+ },
+ "libraries": {
+  "by_title": {
+   "crackdown": {
+    "D3D runtime": {
+     "total": 556,
+     "ported": 194,
+     "100x": 1,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 4171,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 595,
+     "ported": 26,
+     "100x": 0,
+     "limit": 12
+    },
+    "XAPI": {
+     "total": 194,
+     "ported": 3,
+     "100x": 0,
+     "limit": 2
+    },
+    "audio (XAudio, XMA)": {
+     "total": 484,
+     "ported": 11,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 378,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 194,
+     "ported": 2,
+     "100x": 0,
+     "limit": 0
+    },
+    "kernel import thunks": {
+     "total": 2,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "simpsons": {
+    "D3D runtime": {
+     "total": 1636,
+     "ported": 4,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 10871,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 1091,
+     "ported": 22,
+     "100x": 0,
+     "limit": 5
+    },
+    "XAPI": {
+     "total": 348,
+     "ported": 2,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 1430,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 756,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "kernel import thunks": {
+     "total": 96,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "tdu": {
+    "D3D runtime": {
+     "total": 1436,
+     "ported": 28,
+     "100x": 1,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 762,
+     "ported": 23,
+     "100x": 0,
+     "limit": 7
+    },
+    "XAPI": {
+     "total": 324,
+     "ported": 1,
+     "100x": 0,
+     "limit": 1
+    },
+    "audio (XAudio, XMA)": {
+     "total": 1388,
+     "ported": 6,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 956,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "codbo": {
+    "D3D runtime": {
+     "total": 564,
+     "ported": 10,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 272,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 359,
+     "ported": 6,
+     "100x": 0,
+     "limit": 2
+    },
+    "XAPI": {
+     "total": 388,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 668,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 142,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "mirrorsedge": {
+    "D3D runtime": {
+     "total": 538,
+     "ported": 9,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 4134,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 389,
+     "ported": 14,
+     "100x": 0,
+     "limit": 3
+    },
+    "XAPI": {
+     "total": 195,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 331,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 333,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 84,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "splitsecond": {
+    "D3D runtime": {
+     "total": 600,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 354,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "svr2009": {
+    "D3D runtime": {
+     "total": 558,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 404,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 371,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 356,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 479,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 281,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   }
+  },
+  "all": {
+   "total": 39468,
+   "ported": 361,
+   "100x": 2,
+   "limit": 32
   }
  },
  "titles": {

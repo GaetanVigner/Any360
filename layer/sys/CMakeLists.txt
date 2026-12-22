@@ -137,6 +137,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_xapi_fibers_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xapi_fibers.py)
   # The C runtime functions found in a title's generated code, their bindings written (tools/xdk_crt.py).
   add_test(NAME tools_xdk_crt_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xdk_crt.py)
+  # The titles' library functions: ported and proved per title, the database kept consistent (tools/library_progress.py).
+  add_test(NAME tools_library_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_progress.py)
 endif()
 # The input bindings (docs/GLYPHS.md): the JSON reader, the launcher's file, layer 1's mapper; --bench times a sample.
 add_executable(sys_input_tests tests/sys_input_tests.cpp)

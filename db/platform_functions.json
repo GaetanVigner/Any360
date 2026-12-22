@@ -1,17 +1,17 @@
 {
-  "date": "2026-11-27",
-  "about": "Xbox platform functions each title imports or links (system calls, XDK D3D runtime, D3DX/XGraphics, CRT, XAPI, audio, Xbox Live, libpng/zlib, import thunks), not the game's own code nor its middleware. ported = native in Any360 and bound in the title; ready = native in Any360, not bound in that title yet; covered = native in Any360 inside a parent the title binds natively (run only when that parent declines), counted apart; pacing = native, held back while the owner of frame pacing (owner) works on it; not_worth = native, checked, measured without a gain (why: the measure and its archive), bound in no title. Crackdown recounted 2026-11-27 (D3D range from 0x826AC6C8). Counts from the 2026-11-26 refresh of each title on Any360 main (81b3a4b / 226b68b / 65dcfdb); estimated = library ranges found by landmarks matched against other titles (no modules.json yet), +-10-20%.",
+  "date": "2026-12-22",
+  "about": "Xbox platform functions each title imports or links (system calls, XDK D3D runtime, D3DX/XGraphics, CRT, XAPI, audio, Xbox Live, libpng/zlib, import thunks), not the game's own code nor its middleware. counts: [in the title, ported]; the library categories are written by tools/library_progress.py from db/library_progress.json (total: the title's functions in its library ranges; ported: bound to a native of Any360 in the title's port; counted / repo: the day and the title repository's commit read), the system calls by hand. proofs: the ported functions by their proof in docs/perf/functions.json (100x, limit, open, unmeasured; the rule in tools/library_progress.py). ready = native in Any360, not bound in that title yet; covered = native in Any360 inside a parent the title binds natively (run only when that parent declines), counted apart; pacing = native, held back while the owner of frame pacing (owner) works on it; not_worth = native, checked, measured without a gain (why: the measure and its archive), bound in no title; estimated = library ranges found by landmarks matched against other titles (no modules.json yet), +-10-20%.",
   "categories": ["system calls", "D3D runtime", "D3DX / XGraphics", "CRT", "XAPI", "audio (XAudio, XMA)", "Xbox Live and voice (XOnline, XHV)", "libpng / zlib", "kernel import thunks"],
   "titles": {
     "crackdown": {
       "estimated": false,
       "counts": {
         "system calls": [248, 248],
-        "D3D runtime": [556, 185],
+        "D3D runtime": [556, 194],
         "D3DX / XGraphics": [4171, 0],
         "CRT": [595, 26],
-        "XAPI": [194, 2],
-        "audio (XAudio, XMA)": [484, 7],
+        "XAPI": [194, 3],
+        "audio (XAudio, XMA)": [484, 11],
         "Xbox Live and voice (XOnline, XHV)": [378, 0],
         "libpng / zlib": [194, 2],
         "kernel import thunks": [2, 0]
@@ -23,16 +23,19 @@
       "not_worth": [
         {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
-      ]
+      ],
+      "proofs": {"D3D runtime": {"100x": 1, "open": 169, "unmeasured": 24}, "CRT": {"limit": 12, "open": 13, "unmeasured": 1}, "XAPI": {"limit": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 6}, "libpng / zlib": {"unmeasured": 2}},
+      "counted": "2026-12-22",
+      "repo": "5db2453 2026-12-15"
     },
     "simpsons": {
       "estimated": false,
       "counts": {
         "system calls": [317, 317],
-        "D3D runtime": [1636, 1],
+        "D3D runtime": [1636, 4],
         "D3DX / XGraphics": [10871, 0],
-        "CRT": [1092, 15],
-        "XAPI": [349, 1],
+        "CRT": [1091, 22],
+        "XAPI": [348, 2],
         "audio (XAudio, XMA)": [1430, 0],
         "Xbox Live and voice (XOnline, XHV)": [756, 0],
         "kernel import thunks": [96, 0]
@@ -43,20 +46,23 @@
       "not_worth": [
         {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
-      ]
+      ],
+      "proofs": {"D3D runtime": {"open": 2, "unmeasured": 2}, "CRT": {"limit": 5, "open": 14, "unmeasured": 3}, "XAPI": {"unmeasured": 2}},
+      "counted": "2026-12-22",
+      "repo": "dc70ade6 2026-12-19"
     },
     "tdu": {
       "estimated": false,
       "counts": {
         "system calls": [327, 303],
-        "D3D runtime": [1436, 4],
-        "CRT": [761, 23],
+        "D3D runtime": [1436, 28],
+        "CRT": [762, 23],
         "XAPI": [324, 1],
         "audio (XAudio, XMA)": [1388, 6],
         "Xbox Live and voice (XOnline, XHV)": [956, 0]
       },
       "note": "D3D: names from titles/tdu/d3d_names.json (matched to Crackdown's by instructions) and the device layout from titles/tdu/d3d_layout.json (tools/d3d_layout_map.py: 82 of 101 fields read; a native reading an unknown field is not bound). D3D_EmptyShaderExports and D3D_RemapShaderExports are called by D3D_LinkShaders alone: covered once it is bound. 53 of the render-state, sampler-state and HiZ setters and getters have no direct caller (reached through the runtime's tables). The GPU wait step (frame pacing) was bound before the split and stays bound.",
-            "pacing": {"owner": "refresh-codbo", "functions": ["D3D_SegmentSubmit"]},
+      "pacing": {"owner": "refresh-codbo", "functions": ["D3D_SegmentSubmit"]},
       "ready": ["D3DDevice_DrawVerticesUP", "D3DDevice_SetTexture", "D3DDevice_SetRenderState_ViewportEnable", "D3DDevice_SetRenderState_DepthBias", "D3DDevice_SetRenderState_CullMode", "D3DDevice_SetRenderState_AlphaFunc", "D3DDevice_SetRenderState_ZWriteEnable", "D3DDevice_SetRenderState_SlopeScaleDepthBias", "D3DDevice_SetClipPlane", "D3DDevice_GetRenderState_CullMode", "D3DDevice_GetRenderState_AlphaTestEnable", "D3DDevice_GetRenderState_AlphaFunc", "D3DDevice_GetRenderState_ZWriteEnable", "D3DDevice_GetRenderState_BlendFactor", "D3DResource_AddRef", "D3DResource_Release", "D3DResource_GetType", "D3D_GpuFormatBlock", "D3DDevice_SetRenderState_PrimitiveResetEnable", "D3DDevice_SetRenderState_FillMode", "D3DDevice_SetRenderState_MultiSampleAntiAlias", "D3DDevice_GetRenderState_PrimitiveResetEnable", "D3DDevice_GetRenderState_FillMode", "D3DDevice_GetRenderState_MultiSampleAntiAlias", "D3DDevice_GetRenderState_PrimitiveResetIndex", "D3DDevice_SetRenderState_StencilFunc", "D3DDevice_SetRenderState_StencilPass", "D3DDevice_SetRenderState_CCW_StencilFunc", "D3DDevice_SetRenderState_CCW_StencilPass", "D3DDevice_GetRenderState_ZFunc", "D3DDevice_GetRenderState_TwoSidedStencilMode", "D3DDevice_GetRenderState_StencilFunc", "D3DDevice_GetRenderState_StencilFail", "D3DDevice_GetRenderState_StencilPass", "D3DDevice_GetRenderState_StencilZFail", "D3DDevice_GetRenderState_CCW_StencilFunc", "D3DDevice_GetRenderState_CCW_StencilFail", "D3DDevice_GetRenderState_CCW_StencilPass", "D3DDevice_GetRenderState_CCW_StencilZFail", "D3DDevice_SetRenderState_AlphaToMaskEnable", "D3DDevice_SetRenderState_AlphaToMaskOffsets", "D3DDevice_GetRenderState_AlphaToMaskEnable", "D3D_SetHiZControlBit3", "D3D_SetHiZControlBit2", "D3D_SetHiZControlBit5", "D3D_SetHiZControlByte1", "D3D_GetHiZControlBit3", "D3D_GetHiZControlBit2", "D3D_GetHiZControlBit5", "D3DDevice_GetSamplerState_AddressU", "D3DDevice_GetSamplerState_AddressV", "D3DDevice_GetSamplerState_AddressW", "D3DDevice_GetSamplerState_MipFilter", "D3DDevice_GetSamplerState_BorderColor", "D3DDevice_GetRenderState_Wrap1", "D3DDevice_GetRenderState_Wrap2", "D3DDevice_GetRenderState_Wrap3", "D3DDevice_GetRenderState_Wrap5", "D3DDevice_GetRenderState_Wrap7", "D3D_TextureDimensions", "D3DDevice_SetRenderState_SeparateAlphaBlendEnable", "D3DDevice_SetStreamSource", "D3DDevice_SetVertexDeclaration", "D3D_OcclusionQueryBeginEnd", "D3D_FlushCpuCacheRange", "D3D_FlushWaitGroup", "D3D_FlushFetchConstants", "D3D_LinkShaders", "D3D_EmptyShaderExports", "D3D_RemapShaderExports", "D3D_SegmentEnd"],
       "not_worth": [
         {"name": "_finite", "why": "0.67x, self-test; docs/NATIVE_FUNCTIONS.md, 2026-11-27"},
@@ -64,15 +70,18 @@
         {"name": "mbtowc", "why": "0.8x, 39 calls driving; docs/NATIVE_FUNCTIONS.md, 2026-11-27"},
         {"name": "GetLastError", "why": "1.0x driving; docs/NATIVE_FUNCTIONS.md, 2026-11-27"},
         {"name": "SetLastError", "why": "0.98x driving; docs/NATIVE_FUNCTIONS.md, 2026-11-27"}
-      ]
+      ],
+      "proofs": {"D3D runtime": {"100x": 1, "open": 26, "unmeasured": 1}, "CRT": {"limit": 7, "open": 14, "unmeasured": 2}, "XAPI": {"limit": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 1}},
+      "counted": "2026-12-22",
+      "repo": "ea62690 2026-12-15"
     },
     "codbo": {
       "estimated": false,
       "counts": {
         "system calls": [255, 255],
-        "D3D runtime": [564, 1],
+        "D3D runtime": [564, 10],
         "D3DX / XGraphics": [272, 0],
-        "CRT": [359, 0],
+        "CRT": [359, 6],
         "XAPI": [388, 0],
         "audio (XAudio, XMA)": [668, 0],
         "Xbox Live and voice (XOnline, XHV)": [142, 0]
@@ -82,13 +91,16 @@
         {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
       ],
-      "note": "Counts from titles/codbo/modules.json (tools/library_ranges.py over titles/codbo/library_evidence.json, 2026-11-30), not landmark estimates. D3D: names from titles/codbo/d3d_names.json (18, matched to Crackdown's and xdk_seed's by instructions with addresses and immediates masked: CoD links a newer XDK, xdk-main-jun10, whose device fields moved, mostly by +128) and the device layout from titles/codbo/d3d_layout.json (tools/d3d_layout_map.py: 74 of 101 fields read; a native reading an unknown field, index_buffer for SetIndices among them, is not bound until it is read). Each ready function is bound only after its in-game check on CoD's layout. Frame pacing (refresh-codbo): the GPU wait step is bound (counted as ported); D3D_RingMakeSpace and D3D_BlockUntilIdle are named but have no native yet; D3DQuery_GetData is not found by body."
+      "note": "Counts from titles/codbo/modules.json (tools/library_ranges.py over titles/codbo/library_evidence.json, 2026-11-30), not landmark estimates. D3D: names from titles/codbo/d3d_names.json (18, matched to Crackdown's and xdk_seed's by instructions with addresses and immediates masked: CoD links a newer XDK, xdk-main-jun10, whose device fields moved, mostly by +128) and the device layout from titles/codbo/d3d_layout.json (tools/d3d_layout_map.py: 74 of 101 fields read; a native reading an unknown field, index_buffer for SetIndices among them, is not bound until it is read). Each ready function is bound only after its in-game check on CoD's layout. Frame pacing (refresh-codbo): the GPU wait step is bound (counted as ported); D3D_RingMakeSpace and D3D_BlockUntilIdle are named but have no native yet; D3DQuery_GetData is not found by body.",
+      "proofs": {"D3D runtime": {"open": 10}, "CRT": {"limit": 2, "open": 3, "unmeasured": 1}},
+      "counted": "2026-12-22",
+      "repo": "7c50a92 2026-12-22"
     },
     "mirrorsedge": {
       "estimated": false,
       "counts": {
         "system calls": [275, 275],
-        "D3D runtime": [538, 10],
+        "D3D runtime": [538, 9],
         "D3DX / XGraphics": [4134, 0],
         "CRT": [389, 14],
         "XAPI": [195, 0],
@@ -111,7 +123,34 @@
         {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
       ],
-      "note": "ViewportEnable and DrawVerticesUP bound on the title's D3D layout (titles/mirrorsedge/d3d_layout.json, 2026-11-28). strchr: not called in any run. The GPU wait step (frame pacing, refresh-codbo) was bound on 2026-11-23, before that split, and stays bound."
+      "note": "ViewportEnable and DrawVerticesUP bound on the title's D3D layout (titles/mirrorsedge/d3d_layout.json, 2026-11-28). strchr: not called in any run. The GPU wait step (frame pacing, refresh-codbo) was bound on 2026-11-23, before that split, and stays bound.",
+      "proofs": {"D3D runtime": {"open": 7, "unmeasured": 2}, "CRT": {"limit": 3, "open": 10, "unmeasured": 1}},
+      "counted": "2026-12-22",
+      "repo": "4c68704 2026-12-17"
+    },
+    "splitsecond": {
+      "estimated": false,
+      "counts": {
+        "D3D runtime": [600, 0],
+        "CRT": [354, 0]
+      },
+      "proofs": {},
+      "counted": "2026-12-22",
+      "repo": "af9693d 2026-12-17"
+    },
+    "svr2009": {
+      "estimated": false,
+      "counts": {
+        "D3D runtime": [558, 0],
+        "D3DX / XGraphics": [404, 0],
+        "CRT": [371, 0],
+        "XAPI": [356, 0],
+        "audio (XAudio, XMA)": [479, 0],
+        "Xbox Live and voice (XOnline, XHV)": [281, 0]
+      },
+      "proofs": {},
+      "counted": "2026-12-22",
+      "repo": "af6323d 2026-12-17"
     }
   }
 }

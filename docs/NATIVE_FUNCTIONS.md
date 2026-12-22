@@ -87,6 +87,33 @@ Then, and only then, optimization:
 Each title's library build differs (no function is byte-identical across the three titles so far): the address is
 per title, the native function is shared, and the check in game is run again for every title that binds it.
 
+## Tracking: ported and proved, per title
+
+The table "Xbox platform functions by title" (docs/ROADMAP.md), `db/platform_functions.json`'s library counts and
+the progress page's "Library functions per title" are derived, never typed. Each change that ports or binds a library
+function, in the same push:
+
+1. registers the native: its record in `db/xdk_seed.json` (one entry a line: `name`, `library`, the address in each
+   title that has it, and `perf`, the names its rows have in `docs/perf/functions.json` when the benchmark calls it
+   otherwise, e.g. `"perf": ["blend color source"]`), its name in `layer/sys/native.json` "xdk", and the title's
+   `titles/<title>/d3d_names.json` or `crt_names.json` for an address no seed record names yet;
+2. archives its benchmark and its limit proof (`docs/perf/README.md`: 100x, or a `LIMITS.md` row) and runs
+   `python -I tools/perf_index.py`;
+3. on the machine with the title repositories, after a binding lands in a title:
+   `python -I tools/library_progress.py --refresh --title <title>` (reads the title's port sources and generated code,
+   read only, and writes `db/library_progress.json` with the repository's commit); elsewhere
+   `python -I tools/library_progress.py` joins today's proofs to the last snapshot;
+4. regenerates `python -I tools/build_db.py`, `python -I tools/native_roadmap.py`, `python -I tools/progress_page.py`;
+5. runs `tools/test_library_progress.py` (ctest `tools_library_progress_tests`): it fails when a native has no seed
+   record, a `perf` name matches no row, or the counts were edited by hand.
+
+What counts: a function is ported in a title when the title's port binds it to a native of Any360 (a port binding
+it to its own decompiled copy, `decomp::`, does not count: the shared native is to replace it). Its proof, from its
+rows in `docs/perf/functions.json` (a benchmark's variants such as "Clear (records)" count, its PM4 variants do not:
+docs/D3D.md), is `100x` when every measure is 100x its original or faster, `limit` when every measure is 100x or
+proved at its theoretical limit (`limit < 100x`, `at limit`), `open` when any measure is neither, and `unmeasured`
+when it has no row. Only `100x` and `limit` close a function.
+
 ## State
 
 Five functions that copy and fill, the same code in the three titles at hand, then twenty-four more of the C

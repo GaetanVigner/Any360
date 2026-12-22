@@ -222,6 +222,23 @@ def history_svg(history):
 
 # --- the page ----------------------------------------------------------------------------------------------------
 
+def library_summary():
+    """The titles' statically linked library functions: in the title, ported, and the ported ones' proofs
+    (db/platform_functions.json, written by tools/library_progress.py), by title and category, and over all titles."""
+    data = load_json(DB / 'platform_functions.json', {'titles': {}})
+    by_title, total = {}, Counter()
+    for title, t in data['titles'].items():
+        cats = {}
+        for cat, (in_title, ported) in t['counts'].items():
+            if cat == 'system calls':
+                continue
+            proofs = t.get('proofs', {}).get(cat, {})
+            cats[cat] = {'total': in_title, 'ported': ported, '100x': proofs.get('100x', 0), 'limit': proofs.get('limit', 0)}
+            total.update(cats[cat])
+        by_title[title] = cats
+    return {'by_title': by_title, 'all': {k: total[k] for k in ('total', 'ported', '100x', 'limit')}}
+
+
 def main():
     calls = load_json(DB / 'system_calls.json', [])
     instructions = load_json(DB / 'instructions.json', [])
@@ -257,6 +274,7 @@ def main():
                 'nosource': sum(1 for r in gpu if r['state'] == 'nosource'),
                 'counted': sum(1 for r in gpu if r['state'] != 'nosource'),
                 'by_family': {f: dict(Counter(r['state'] for r in gpu if r['family'] == f)) for f in sorted({r['family'] for r in gpu})}},
+        'libraries': library_summary(),
         'titles': db_summary.get('titles', {}),
         'toolkit': {'components': len(comps), 'done': sum(1 for x in comps if x['state'] == 'done'),
                     'in_progress': sum(1 for x in comps if x['state'] == 'in progress'), 'patches': {k: v['count'] for k, v in patches.items()}},
@@ -268,7 +286,8 @@ def main():
                     'system_calls': {k: summary['system_calls'][k] for k in ('native', 'ported', 'runnable', 'total')},
                     'instructions': {k: summary['instructions'][k] for k in ('native', 'reference', 'total')},
                     'xdk': {k: summary['xdk'][k] for k in ('native', 'ported', 'total')},
-                    'gpu': {k: summary['gpu'][k] for k in ('native', 'reference', 'nosource', 'counted', 'total')}, 'toolkit_done': summary['toolkit']['done']})
+                    'gpu': {k: summary['gpu'][k] for k in ('native', 'reference', 'nosource', 'counted', 'total')},
+                    'libraries': summary['libraries']['all'], 'toolkit_done': summary['toolkit']['done']})
     history_path.write_text(json.dumps(history, indent=1) + '\n', encoding='utf-8')
     (DOCS / 'progress.json').write_text(json.dumps(summary, indent=1) + '\n', encoding='utf-8')
 
@@ -345,6 +364,7 @@ label.t{color:var(--muted);font-size:12.5px;cursor:pointer}.muted{color:var(--mu
 <h2>XDK library functions</h2>
 <p>Statically linked library functions known by name, with the address each title has them at (<code>db/xdk_seed.json</code>). The unnamed library ranges of each title (below) are the pool signature matching will name.</p>
 <div id="xdk"></div>
+<h3>Library functions per title</h3><p>Each title's functions in its library ranges, how many its port binds to a native of Any360 (ported), and how many of those are 100x their original or proved at their theoretical limit (<code>db/platform_functions.json</code>, <code>tools/library_progress.py</code>).</p><div id="xdk-titles"></div>
 <h3>Unnamed library functions per title</h3><div id="xdk-unnamed"></div>
 </section>
 
@@ -467,6 +487,8 @@ $('#overview-cards').innerHTML = `
 // XDK.
 table('#xdk', [{k:'library',t:'Library'},{k:'name',t:'Function',f:v=>`<code>${h(v)}</code>`},{k:'any360',t:'State',f:v=>dot(CS[v], v)},
                {k:'titles',t:'Known at',f:v=>Object.entries(v).map(([t,a])=>`${h(t)} <code>${h(a)}</code>`).join(', ')},{k:'note',t:'Note',f:v=>`<span class="muted">${h(v||'')}</span>`}], D.xdk, {sort:'library', asc:true});
+table('#xdk-titles', [{k:'title',t:'Title'},{k:'category',t:'Category'},{k:'total',t:'In the title',n:1,f:num},{k:'ported',t:'Ported',n:1,f:num},{k:'x100',t:'100x',n:1,f:num},{k:'limit',t:'At limit',n:1,f:num}],
+      Object.entries(S.libraries.by_title).flatMap(([t,cs])=>Object.entries(cs).map(([c,v])=>({title:t,category:c,total:v.total,ported:v.ported,x100:v['100x'],limit:v.limit}))), {sort:'ported'});
 table('#xdk-unnamed', [{k:'title',t:'Title'},{k:'range',t:'Library range'},{k:'functions',t:'Functions',n:1,f:num}],
       Object.entries(sx.unnamed_by_title).flatMap(([title, ranges]) => Object.entries(ranges).map(([range, functions]) => ({title, range, functions}))), {sort:'functions'});
 // Sources.
