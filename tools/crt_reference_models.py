@@ -5,8 +5,8 @@ Usage: crt_reference_models.py <title> <out folder>
 Nothing of the title is kept in the repository: the headers go to the build folder. Crackdown's list is FUNCTIONS
 and CRACKDOWN_MORE; another title's is its entry in TITLE_FUNCTIONS (builds Crackdown does not have). For a function
 whose native reads its build's table, the header also defines ANY360_CRT_REF_<KEY>_TABLE (tools/xdk_crt.py's
-table_base on the title's instructions); for another title's pow, ANY360_CRT_REF_POW_BUILD (tools/xdk_crt.py's
-pow_build).
+table_base on the title's instructions); for another title's pow, ANY360_CRT_REF_POW_BUILD (the build tools/xdk_crt.py
+binds, the log it calls with it).
 """
 import json
 import subprocess
@@ -81,12 +81,13 @@ def main():
         for address, body in xdk_crt.functions(pipeline['generated']):
             if address in tabled:
                 lines.append('#define ANY360_CRT_REF_%s_TABLE 0x%08Xu' % (tabled[address].upper(), xdk_crt.table_base(body)))
-            if address in powed:
-                b = xdk_crt.pow_build(body)
+        for address, kind, b in xdk_crt.recognise(pipeline['generated']) if powed else []:
+            if kind == 'pow' and address in powed:
                 lines.append('#define ANY360_CRT_REF_POW_BUILD 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu, 0u, 0x%08Xu, 0x%08Xu, 0x%08Xu, '
-                             '0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu'
+                             '0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu, {%s}'
                              % (b['table'], b['zero'], b['one'], b['minus_one'], b['sixteenth'], b['two'], b['sixteen'],
-                                b['y_limit'], b['huge'], b['nan'], b['integer_limit']))
+                                b['y_limit'], b['huge'], b['nan'], b['integer_limit'],
+                                ', '.join('0x%08Xu' % b['log'][r] for r in xdk_crt.POW_LOG_ROLES)))
     with open(out / "crt_reference_models.h", "w", encoding="utf-8", newline="\n") as f:
         f.write('\n'.join(lines) + '\n')
 

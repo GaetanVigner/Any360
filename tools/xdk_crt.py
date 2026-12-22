@@ -62,7 +62,7 @@ GATED = {'floor', 'ceil', 'uint64_to_double', 'memcpy_s', 'memmove_s', 'strlen_w
 TABLES = {'asin_acos': ('CrtAsinAcosNative', 'CrtAsinBuild'), 'exp': ('CrtExpNative', 'CrtExpBuild')}
 # The words a function's text must have to be read further: every kind's instructions have one.
 KEYS = ('fctidz', 'cntlzd', 'lhzx r11,', '172(r10)', 'li r10,22', 'li r11,22', 'lhz r11,0(r3)', 'b 0x', 'mr ',
-        'ori r6,r6,32', 'db16cyc', 'lbz r4,0(r3)', 'fsqrt', 'fctiwz')
+        'ori r6,r6,32', 'db16cyc', 'lbz r4,0(r3)', 'fsqrt', 'fctiwz', 'stfd f1,16(r1)')
 MASK_RLWINM = re.compile(r'^rlwinm r3,r11,0,(\d+),(\d+)$')
 MASK_ANDI = re.compile(r'^andi\. r3,r11,(\d+)$')
 
@@ -193,6 +193,48 @@ def table_base(body):
 POW_CONSTANTS = ('zero', 'one', 'huge', 'nan', 'minus_one', 'y_limit', 'integer_limit', 'sixteenth', 'two', 'sixteen')
 
 
+# The constants of the log pow calls (CrtPowLogBuild), in the order of CrtPowLogBuild's initialiser.
+POW_LOG_ROLES = ('sqrt_half', 'ln2_hi', 'p0', 'q0', 'q1', 'p1', 'ln2_lo', 'q2', 'p2', 'two53', 'min', 'half')
+
+
+def double_loads(body):
+    """The distinct addresses a function's lfd read through lis / addi chains, in the order of their first loads."""
+    regs, loads = {}, []
+    for ins, _ in body:
+        m = LIS.match(ins)
+        if m:
+            regs[m.group(1)] = (int(m.group(2)) << 16) & 0xFFFFFFFF
+            continue
+        m = ADDI.match(ins)
+        if m:
+            if m.group(2) in regs:
+                regs[m.group(1)] = (regs[m.group(2)] + int(m.group(3))) & 0xFFFFFFFF
+            else:
+                regs.pop(m.group(1), None)
+            continue
+        m = re.match(r'^lfd f\d+,(-?\d+)\((r\d+)\)$', ins)
+        if m and m.group(2) in regs:
+            at = (regs[m.group(2)] + int(m.group(1))) & 0xFFFFFFFF
+            if at not in loads:
+                loads.append(at)
+            continue
+        m = re.match(r'^[a-z]+\.? (r\d+),', ins)
+        if m and not ins.startswith(('st', 'cmp')):
+            regs.pop(m.group(1), None)
+    return loads
+
+
+def pow_log_build(body, roles):
+    """The log's constants of a known build: its signature names the role of each distinct load (null: not one)."""
+    loads = double_loads(body)
+    if len(loads) != len(roles):
+        raise Unrecognised('pow log: %d constants, not %d' % (len(loads), len(roles)))
+    build = {r: at for r, at in zip(roles, loads) if r}
+    if set(build) != set(POW_LOG_ROLES):
+        raise Unrecognised('pow log: roles %s' % sorted(build))
+    return build
+
+
 def pow_build(body):
     """pow's table (its first lis / addi address) and constants (the first ten distinct lis + lfd addresses)."""
     regs, table, loads = {}, None, []
@@ -297,6 +339,7 @@ def recognise(generated, signatures=None):
     found = []          # (address, kind, parameters)
     parse = {}          # address -> parse build
     wrappers = {}
+    logs, pow_calls = {}, {}  # pow's logs by address; each pow's callees
     for address, body in functions(generated):
         if not body:
             continue
@@ -328,6 +371,9 @@ def recognise(generated, signatures=None):
                 found.append((address, s['kind'], {'table': table_base(body)}))
             elif s['kind'] == 'pow':
                 found.append((address, 'pow', pow_build(body)))
+                pow_calls[address] = [int(i[3:], 16) for i, _ in body if i.startswith('bl 0x')]
+            elif s['kind'] == 'pow_log':
+                logs[address] = pow_log_build(body, s['roles'])
             else:
                 found.append((address, s['kind'], {}))
             continue
@@ -366,6 +412,17 @@ def recognise(generated, signatures=None):
             parse[address] = build
             found.append((address, ('_strtoi64' if build['wide64'] else 'strtol') + ' entry', build))
             changed = True
+    # pow is bound with the log it calls, a known build; without one, not bound.
+    for i, (address, kind, build) in enumerate(found):
+        if kind != 'pow':
+            continue
+        log = [logs[c] for c in pow_calls[address] if c in logs]
+        if not log:
+            print('xdk_crt: pow 0x%08X not bound: the log it calls is no known build' % address, file=sys.stderr)
+            found[i] = None
+            continue
+        build['log'] = log[0]
+    found = [f for f in found if f]
     step = wait_step(generated)
     if step is not None:
         found.append((step, 'd3d_wait_step', {}))
@@ -396,9 +453,10 @@ def render(found):
             lines.append('ANY360_XDK_BIND_WITH(%s, CrtParseNative, &kParse_%s)' % (a, a))
         elif kind == 'pow':
             lines.append('static const ::any360::xdk::CrtPowBuild kPow_%s{0x%08X, 0x%08X, 0x%08X, 0x%08X, 0, 0x%08X, 0x%08X, '
-                         '0x%08X, 0x%08X, 0x%08X, 0x%08X, 0x%08X};'
+                         '0x%08X, 0x%08X, 0x%08X, 0x%08X, 0x%08X, {%s}};'
                          % (a, p['table'], p['zero'], p['one'], p['minus_one'], p['sixteenth'], p['two'], p['sixteen'],
-                            p['y_limit'], p['huge'], p['nan'], p['integer_limit']))
+                            p['y_limit'], p['huge'], p['nan'], p['integer_limit'],
+                            ', '.join('0x%08X' % p['log'][r] for r in POW_LOG_ROLES)))
             lines.append('ANY360_XDK_BIND_WITH(%s, CrtPowNative, &kPow_%s)' % (a, a))
         elif kind in TABLES:
             handler, build = TABLES[kind]
