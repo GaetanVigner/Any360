@@ -15,7 +15,7 @@ Writes a C++ file:
 
   static const ::any360::host::rexglue::xdk::D3dTextureBuild kD3dTextureBuild = {...};
   ANY360_XDK_BIND_WITH(<CreateTexture>, D3dCreateTexture, &kD3dTextureBuild)
-  ANY360_D3D_TEXTURE_CASE(create_texture, "D3D CreateTexture", __imp__sub_<CreateTexture>, kD3dTextureBuild)
+  ANY360_D3D_TEXTURE_CASE(create_texture, "D3D CreateTexture", __imp__sub_<CreateTexture>, kD3dTextureBuild);
 
 or one with no binding when the folder has no CreateTexture.
 
@@ -257,7 +257,7 @@ def bindings(build):
               '    0x%08Xu, 0x%08Xu, %du};' % (build['header_free_tag'], build['memory_free_tag'],
                                          build.get('line_as_2d', 0)),
               'ANY360_XDK_BIND_WITH(%08X, D3dCreateTexture, &kD3dTextureBuild)' % build['function'],
-              'ANY360_D3D_TEXTURE_CASE(create_texture, "D3D CreateTexture", __imp__sub_%08X, kD3dTextureBuild)'
+              'ANY360_D3D_TEXTURE_CASE(create_texture, "D3D CreateTexture", __imp__sub_%08X, kD3dTextureBuild);'
               % build['function'], '']
     return '\n'.join(lines)
 

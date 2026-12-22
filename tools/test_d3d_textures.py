@@ -80,7 +80,7 @@ class Bindings(unittest.TestCase):
         text = d3d_textures.bindings(self.PLAIN)
         self.assertIn('ANY360_XDK_BIND_WITH(82B923B8, D3dCreateTexture, &kD3dTextureBuild)', text)
         self.assertIn('ANY360_D3D_TEXTURE_CASE(create_texture, "D3D CreateTexture", __imp__sub_82B923B8, '
-                      'kD3dTextureBuild)', text)
+                      'kD3dTextureBuild);', text)
         self.assertIn('&sub_8222CA28, &sub_822023F0, nullptr, nullptr, &sub_821FB520,', text)
         self.assertIn('{0x82B9247Cu, 0x00000000u}, {0x82B924A8u, 0x00000000u},', text)
 

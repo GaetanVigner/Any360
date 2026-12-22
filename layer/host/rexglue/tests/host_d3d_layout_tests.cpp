@@ -214,7 +214,8 @@ const std::vector<Word>& Others() {
       OTHER(blend_byte_scale), OTHER(blend_float_scale), OTHER(blend_rounding), OTHER(slope_scale_factor),
       OTHER(surface_viewport), OTHER(surface_scissor), OTHER(query_device), OTHER(query_type), OTHER(query_state),
       OTHER(query_frame), OTHER(query_blocks), OTHER(query_block_count), OTHER(query_bytes),
-      OTHER(direct_scratch_mask), OTHER(no_segment_mask), OTHER(top_round_mask), OTHER(segment_tag_mask)};
+      OTHER(direct_scratch_mask), OTHER(no_segment_mask), OTHER(top_round_mask), OTHER(segment_tag_mask),
+      OTHER(texture_record), OTHER(stream_record), OTHER(stream_offset)};
   return words;
 }
 
