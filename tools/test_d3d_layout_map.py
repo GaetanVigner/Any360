@@ -12,6 +12,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inventory  # noqa: E402  (a title's generated folders)
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -21,7 +24,7 @@ def generated(title):
         if path.exists():
             folder = json.loads(path.read_text(encoding='utf-8')).get('generated')
             if folder:
-                return any(Path(folder).glob('*recomp*.cpp'))
+                return bool(inventory.generated_files(folder, '*recomp*.cpp'))
     return False
 
 

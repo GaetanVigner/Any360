@@ -37,6 +37,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+import inventory  # noqa: E402  (a title's generated folders)
 import shared_functions as sf  # noqa: E402
 
 MEM = re.compile(r'^(\S+)\s+(.*)$')
@@ -55,7 +56,7 @@ def raw_bodies(title):
             if generated:
                 break
     bodies = {}
-    for path in sorted(Path(generated).glob('*recomp*.cpp')):
+    for path in inventory.generated_files(generated, '*recomp*.cpp'):
         name, asm = None, []
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
             m = sf.DEFINE.match(line)
