@@ -73,8 +73,8 @@ def main():
     row = label('Alone', measure(10.0, versus_ns=None))
     check(row['limit'] == '', f'no bound, no reference: {row["limit"]}')
     counts = perf_index.status_counts([{'limit': s} for s in ('stub', 'open (slower than the host)', 'open', 'differs: x', '',
-                                                              'limit, no reference')])
-    check(counts == '0 100x, 0 limit < 100x, 0 at limit, 1 limit, no reference, 2 open, 1 differs, 1 stub, 1 without a bound',
+                                                              'limit, no reference', 'not bound')])
+    check(counts == '0 100x, 0 limit < 100x, 0 at limit, 1 limit, no reference, 2 open, 1 differs, 1 stub, 1 not bound, 1 without a bound',
           f'counts: {counts}')
 
     with tempfile.TemporaryDirectory() as folder:
