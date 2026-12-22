@@ -15,6 +15,7 @@
   "atan2",
   "pow",
   "XAudio reverb",
+  "XAudio I3DL2 reverb",
   "D3D GPU wait step",
   "D3D buffer append",
   "D3D_RingAlloc",

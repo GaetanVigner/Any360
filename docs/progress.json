@@ -59,8 +59,8 @@
   }
  },
  "xdk": {
-  "total": 295,
-  "native": 289,
+  "total": 297,
+  "native": 290,
   "ported": 0,
   "unnamed_by_title": {
    "burnoutparadise": {},
@@ -511,9 +511,9 @@
     },
     "CRT": {
      "total": 568,
-     "ported": 14,
+     "ported": 19,
      "100x": 0,
-     "limit": 4
+     "limit": 5
     },
     "XAPI": {
      "total": 280,
@@ -555,15 +555,15 @@
     },
     "CRT": {
      "total": 516,
-     "ported": 14,
+     "ported": 17,
      "100x": 0,
-     "limit": 5
+     "limit": 8
     },
     "XAPI": {
      "total": 410,
-     "ported": 3,
+     "ported": 5,
      "100x": 0,
-     "limit": 0
+     "limit": 2
     },
     "audio (XAudio, XMA)": {
      "total": 950,
@@ -599,15 +599,15 @@
     },
     "CRT": {
      "total": 564,
-     "ported": 15,
+     "ported": 19,
      "100x": 0,
-     "limit": 3
+     "limit": 5
     },
     "XAPI": {
      "total": 225,
-     "ported": 3,
+     "ported": 5,
      "100x": 0,
-     "limit": 0
+     "limit": 2
     },
     "audio (XAudio, XMA)": {
      "total": 505,
@@ -643,9 +643,9 @@
     },
     "CRT": {
      "total": 256,
-     "ported": 9,
+     "ported": 10,
      "100x": 0,
-     "limit": 3
+     "limit": 4
     },
     "XAPI": {
      "total": 295,
@@ -669,21 +669,21 @@
    "nfsmw": {
     "D3D runtime": {
      "total": 1237,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
     "D3DX / XGraphics": {
-     "total": 1837,
+     "total": 1841,
      "ported": 0,
      "100x": 0,
      "limit": 0
     },
     "CRT": {
-     "total": 699,
-     "ported": 31,
+     "total": 700,
+     "ported": 32,
      "100x": 0,
-     "limit": 3
+     "limit": 4
     },
     "XAPI": {
      "total": 313,
@@ -692,13 +692,13 @@
      "limit": 0
     },
     "audio (XAudio, XMA)": {
-     "total": 1104,
+     "total": 1131,
      "ported": 0,
      "100x": 0,
      "limit": 0
     },
     "Xbox Live and voice (XOnline, XHV)": {
-     "total": 886,
+     "total": 887,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -719,9 +719,9 @@
     },
     "CRT": {
      "total": 513,
-     "ported": 17,
+     "ported": 18,
      "100x": 0,
-     "limit": 1
+     "limit": 2
     },
     "XAPI": {
      "total": 134,
@@ -744,10 +744,10 @@
    }
   },
   "all": {
-   "total": 80499,
-   "ported": 487,
+   "total": 80532,
+   "ported": 507,
    "100x": 2,
-   "limit": 54
+   "limit": 67
   }
  },
  "titles": {

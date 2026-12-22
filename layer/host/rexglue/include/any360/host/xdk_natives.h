@@ -53,7 +53,7 @@ enum class Function : uint32_t {
   kGetLastError, kSetLastError, kStricmp, kStrstr, kFinite, kIsnan, kSptype, kGetExp, kSetExp, kAddExp, kMixRamp, kDirtyConstants, kDirtyWords, kSetConstants, kFill,
   kD3dBlend, kD3dBoolConstants, kD3dIntConstants, kD3dPixelConstants, kD3dSetTexture, kD3dSetStreamSource,
   kD3dSamplerFilter, kD3dSetVertexDeclaration, kD3dSetShader, kD3dFlushCpuRange, kInflateFast, kPngFilterRow, kXMemSet, kSin, kCos, kAsin,
-  kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kD3dViewport, kD3dQuery,
+  kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kXAudioI3dl2Reverb, kD3dViewport, kD3dQuery,
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
   kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kCount
@@ -85,6 +85,9 @@ void RunCrtMathSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunc
 // XAudio's I3DL2 reverb (any360/xdk/xaudio_reverb.h): one frame of the effect, r3 its state, r4 and r5 its
 // channels. Defined in xdk_natives.cpp (the native leaf is long; only that file compiles it).
 void XAudioReverb(PPCContext& ctx, uint8_t* base, GuestFunction original);
+// The same effect as the XDK build of Fable II and SvR 2009 compiles it (any360/xdk/xaudio_i3dl2.h): r3 its state, r4
+// its two input pointers, r5 its output pointers. Defined in xdk_natives.cpp.
+void XAudioI3dl2Reverb(PPCContext& ctx, uint8_t* base, GuestFunction original);
 // And for the C runtime's atan2 and pow (CrtAtan2, CrtPow below): `function` one of the two.
 void RunCrtMath2Slow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original,
                      const any360::xdk::CrtAtan2Build& atan2, const any360::xdk::CrtPowBuild& pow);

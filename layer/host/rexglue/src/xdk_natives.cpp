@@ -1,5 +1,6 @@
 #include "any360/host/xdk_natives.h"
 
+#include "any360/xdk/xaudio_i3dl2.h"
 #include "any360/xdk/xaudio_reverb.h"
 #include "xdk_sides.h"
 
@@ -72,7 +73,7 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "D3D pixel shader constants", "D3D SetTexture", "D3D SetStreamSource",
                                             "D3D sampler filter", "D3D SetVertexDeclaration", "D3D SetShader",
                                             "D3D CPU range flush", "zlib inflate_fast", "png_read_filter_row", "XMemSet", "sin", "cos", "asin",
-                                            "D3D render state", "atan2", "pow", "D3D surfaces", "XAudio reverb", "D3D viewport",
+                                            "D3D render state", "atan2", "pow", "D3D surfaces", "XAudio reverb", "XAudio I3DL2 reverb", "D3D viewport",
                                             "D3D query", "D3D resource type", "D3D format block",
                                             "D3D DrawVerticesUP", "D3D texture size",
                                             "D3D state field", "D3D buffer append", "D3D command buffer",
@@ -1296,6 +1297,50 @@ void RunCrtMathSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunc
     return a.f1.u64 != b.f1.u64 ? "f1" : nullptr;
   };
   sides.call = fmt::format("f1 {:016X} ({})", ctx.f1.u64, ctx.f1.f64);
+  RunSides(mode, sides, ctx, base, original);
+}
+
+void XAudioI3dl2Reverb(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const auto native = [&](PPCContext& c, const any360::xdk::XAudioI3dl2Plan* known) {
+    any360::xdk::XAudioI3dl2Plan plan;
+    if (known) plan = *known;
+    if (known || any360::xdk::XAudioI3dl2Planned(g_memory, c.r1.u32, c.r3.u32, c.r4.u32, c.r5.u32, plan)) {
+      uint32_t csr = c.fpscr.csr;
+      any360::xdk::XAudioI3dl2Reverb(g_memory, c.r1.u32, c.r3.u32, plan, csr);
+      c.fpscr.csr = csr;
+      return true;
+    }
+    original(c, base);
+    return false;
+  };
+  if (g_mode == Mode::kNative) [[likely]] {
+    native(ctx, nullptr);
+    return;
+  }
+  const uint32_t f = uint32_t(Function::kXAudioI3dl2Reverb);
+  const Mode mode = SlowMode(f, base);
+  any360::xdk::XAudioI3dl2Plan plan;
+  if (mode == Mode::kNative) {
+    native(ctx, nullptr);
+    return;
+  }
+  if (mode == Mode::kOriginal ||
+      !any360::xdk::XAudioI3dl2Planned(g_memory, ctx.r1.u32, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, plan)) {
+    original(ctx, base);
+    if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  // What either side leaves for its caller: the state, the four outputs, the caller's word; registers: none (the
+  // nonvolatile ones come back as they were).
+  Sides sides;
+  sides.f = f;
+  sides.writes.assign(std::begin(plan.writes), std::end(plan.writes));
+  sides.work = 1;
+  sides.native = [native, plan](PPCContext& c) { native(c, &plan); };
+  sides.differs = [](const PPCContext& a, const PPCContext& b) -> const char* {
+    return (a.fpscr.csr ^ b.fpscr.csr) & any360::xdk::kXAudioI3dl2FlushMask ? "flush mode" : nullptr;
+  };
+  sides.call = fmt::format("state {:08X}, inputs {:08X} {:08X}", ctx.r3.u32, plan.inputs[0], plan.inputs[1]);
   RunSides(mode, sides, ctx, base, original);
 }
 

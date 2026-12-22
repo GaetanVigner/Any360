@@ -1,0 +1,7 @@
+  late lines: sample by sample 343 frames, a frame at a time 317
+  crossfade +00068: fade runs out 83, copy 49, linear 131, masked 397
+  crossfade +10088: fade runs out 81, copy 63, linear 116, masked 400
+  crossfade +4B190: fade runs out 80, copy 0, linear 0, masked 580
+  crossfade +4B5B0: fade runs out 75, copy 0, linear 0, masked 585
+xdk_xaudio_i3dl2_tests: 660 frames compared with the model (state, outputs, caller's word) in 120 sequences
+xdk_xaudio_i3dl2_tests: 1348 checks, 0 failing

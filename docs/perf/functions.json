@@ -22087,6 +22087,26 @@
 "limit":"open"
 },
 {
+"function":"XAudio I3DL2 reverb",
+"measure":"a call, against the recompiled code",
+"ns":14800.0,
+"bytes":0.0,
+"allocs":0.0,
+"versus":"title",
+"versus_ns":88700.0,
+"speed":5.993243243243243,
+"archive":"2026-12-22-xdk-audio-82CD6010",
+"first":"2026-12-22-xdk-audio-82CD6010",
+"bound_ns":2777.1,
+"bound_measured_ns":14800.0,
+"bound_basis":"operations floor 2777.1 ns (17,184 recompiled multiply-adds at 0.137 ns and 19,406 float operations at 0.051 ns, every one at AVX2 vector throughput) over the chain floor 0.58 us (256 dependent multiply-adds); recompiled 88.7 us, at most 32x",
+"differs":"",
+"bound_archive":"2026-12-22-xdk-audio-82CD6010",
+"ceiling":31.939793309567534,
+"of_bound":18.76418918918919,
+"limit":"open"
+},
+{
 "function":"XAudio mix",
 "measure":"1 entries, against the recompiled code",
 "ns":50.84,

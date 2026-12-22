@@ -1,0 +1,17 @@
+﻿lane B (affinity 0xF000), run 6, exit 0
+ns a frame        |  average   median  10% low   1% low |  CPU%
+run 1 native      |    19813    16600    28000    29900 |  78.8
+run 1 recompiled  |   122034    97900   168600   188600 |  96.0   (5.90x on the median)
+run 2 native      |    22731    20900    31200    35700 | 103.0
+run 2 recompiled  |   104552    97100   103100   185800 |  97.1   (4.65x on the median)
+run 3 native      |    16664    16600    16900    20700 |  93.7
+run 3 recompiled  |    98633    97200   100200   147000 | 102.9   (5.86x on the median)
+run 4 native      |    16925    16800    17200    22900 |  92.2
+run 4 recompiled  |    97942    96500    99100   137600 | 103.7   (5.74x on the median)
+run 5 native      |    17287    16800    17400    28500 |  90.3
+run 5 recompiled  |   113447    97300   163800   181300 | 103.3   (5.79x on the median)
+floors on this host (FMA unit used): a recompiled multiply-add 2.09 ns in a chain, 0.492 ns at throughput, a float operation 0.078 ns at throughput; chain 534 ns (256 links), operations 9959 ns (17184 multiply-adds, 19406 others)
+XAudio I3DL2 reverb (call), ns a call:
+       1 |  96500.0 ->  16600.0 ( 5.81x) |    533.9 |   9958.6 |   9958.6 |
+xdk_xaudio_i3dl2_bench: allocated per call 0.00 B in 0.0000 allocations over 20000 timed calls (at most 0.00 B a call in a run)
+

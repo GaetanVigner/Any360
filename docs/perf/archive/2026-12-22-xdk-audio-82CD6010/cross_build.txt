@@ -1,0 +1,25 @@
+﻿burnoutupdate: 108 frames, 0 different
+svr2009: 108 frames, 0 different
+  mirrorsedge: frame differs first at state +20524
+  mirrorsedge: frame differs first at state +200DC
+mirrorsedge: 108 frames, 108 different
+  gta4: frame differs first at state +20524
+  gta4: frame differs first at state +200DC
+gta4: 108 frames, 108 different
+burnoutparadise: 108 frames, 0 different
+  crackdown: frame differs first at state +247D8
+  crackdown: frame differs first at state +24BFC
+crackdown: 108 frames, 108 different
+  simpsons: frame differs first at state +7C
+  simpsons: frame differs first at state +20134
+simpsons: 108 frames, 108 different
+  tdu: frame differs first at state +20550
+  tdu: frame differs first at state +20934
+tdu: 108 frames, 108 different
+  forza2: frame differs first at state +247D8
+  forza2: frame differs first at state +24BFC
+forza2: 108 frames, 106 different
+  sonic06: frame differs first at state +20550
+  sonic06: frame differs first at state +20934
+sonic06: 108 frames, 108 different
+fable2: 108 frames, 0 different

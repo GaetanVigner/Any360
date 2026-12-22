@@ -1,0 +1,58 @@
+Crackdown sub_82A4B7C8 vs Forza 2 sub_823F29A8 (addresses and numbers masked):
+152c152
+< 	simde_mm_store_ps(ctx.vN.fN, rex::ppc::simde_mm_vmaddfp(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)));
+---
+> 	simde_mm_store_ps(ctx.vN.fN, simde_mm_add_ps(simde_mm_mul_ps(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)), simde_mm_load_ps(ctx.vN.fN)));
+273c273
+< 	simde_mm_store_ps(ctx.vN.fN, rex::ppc::simde_mm_vmaddfp(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)));
+---
+> 	simde_mm_store_ps(ctx.vN.fN, simde_mm_add_ps(simde_mm_mul_ps(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)), simde_mm_load_ps(ctx.vN.fN)));
+
+Test Drive Unlimited sub_826B5240 vs Sonic the Hedgehog sub_82565760:
+(identical)
+
+Crackdown vs Test Drive Unlimited:
+123d122
+< 	ctx.rN.sN = ctx.rN.sN + N;
+125a125
+> 	ctx.rN.sN = ctx.rN.sN + N;
+146a147,150
+> 	simde_mm_store_siN((simde__mNi*)ctx.vN.uN, simde_mm_shuffle_epiN(simde_mm_load_siN((simde__mNi*)ctx.vN.uN), NxN));
+> 	ea = (ctx.rN.uN) & ~NxN;
+> 	simde_mm_store_siN((simde__mNi*)REX_RAW_ADDR(ea), simde_mm_shuffle_epiN(simde_mm_load_siN((simde__mNi*)ctx.vN.uN), simde_mm_load_siN((simde__mNi*)VectorMaskL)));
+> 	ctx.rN.sN = ctx.rN.sN + N;
+150d153
+< 	simde_mm_store_siN((simde__mNi*)ctx.vN.uN, simde_mm_shuffle_epiN(simde_mm_load_siN((simde__mNi*)ctx.vN.uN), NxN));
+152c155,158
+< 	simde_mm_store_ps(ctx.vN.fN, rex::ppc::simde_mm_vmaddfp(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)));
+---
+> 	simde_mm_store_ps(ctx.vN.fN, simde_mm_add_ps(simde_mm_mul_ps(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)), simde_mm_load_ps(ctx.vN.fN)));
+> 	ea = (ctx.rN.uN) & ~NxN;
+> 	simde_mm_store_siN((simde__mNi*)REX_RAW_ADDR(ea), simde_mm_shuffle_epiN(simde_mm_load_siN((simde__mNi*)ctx.vN.uN), simde_mm_load_siN((simde__mNi*)VectorMaskL)));
+> 	ctx.rN.sN = ctx.rN.sN + N;
+180,181d185
+< 	ctx.fpscr.enableFlushMode();
+< 	simde_mm_store_ps(ctx.vN.fN, simde_mm_add_ps(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)));
+183c187,188
+< 	ctx.crN.compare<uintN_t>(ctx.rN.uN, N, ctx.xer);
+---
+> 	ctx.rN.sN = ctx.rN.sN + N;
+> 	ctx.fpscr.enableFlushMode();
+184a190,193
+> 	ctx.crN.compare<uintN_t>(ctx.rN.uN, N, ctx.xer);
+> 	ea = (ctx.rN.uN) & ~NxN;
+> 	simde_mm_store_siN((simde__mNi*)ctx.vN.uN, simde_mm_shuffle_epiN(simde_mm_load_siN((simde__mNi*)REX_RAW_ADDR(ea)), simde_mm_load_siN((simde__mNi*)VectorMaskL)));
+> 	simde_mm_store_ps(ctx.vN.fN, simde_mm_add_ps(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)));
+188a198
+> 	ctx.rN.sN = ctx.rN.sN + N;
+191a202,203
+> 	ea = (ctx.rN.uN) & ~NxN;
+> 	simde_mm_store_siN((simde__mNi*)REX_RAW_ADDR(ea), simde_mm_shuffle_epiN(simde_mm_load_siN((simde__mNi*)ctx.vN.uN), simde_mm_load_siN((simde__mNi*)VectorMaskL)));
+273c285
+< 	simde_mm_store_ps(ctx.vN.fN, rex::ppc::simde_mm_vmaddfp(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)));
+---
+> 	simde_mm_store_ps(ctx.vN.fN, simde_mm_add_ps(simde_mm_mul_ps(simde_mm_load_ps(ctx.vN.fN), simde_mm_load_ps(ctx.vN.fN)), simde_mm_load_ps(ctx.vN.fN)));
+314d325
+< 	ctx.crN.compare<intN_t>(ctx.rN.sN, N, ctx.xer);
+315a327
+> 	ctx.crN.compare<intN_t>(ctx.rN.sN, N, ctx.xer);

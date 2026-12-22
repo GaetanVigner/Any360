@@ -3405,6 +3405,30 @@
   "note": "The XDK's vector fill (XMemCpy's counterpart): the low byte of r4 into r5 bytes at r3, returns r3; bytes below 16, then stvlx, 16-byte vectors stepped by a global of the title (16), 128-byte lines zeroed (dcbz128) then filled, stvrx. Named after what it does. Any360: xdk::XMemSet, bound in Crackdown (base guest, its step global at 0x82B84FE8)"
  },
  {
+  "name": "XAudio I3DL2 reverb",
+  "library": "XAudio",
+  "any360": "native",
+  "titles": {
+   "fable2": "0x82CD6010",
+   "svr2009": "0x8275DD78",
+   "burnoutparadise": "0x886A4538"
+  },
+  "note": "XAudio's I3DL2 reverb (the function of XAudio reverb), as the XDK build of these three titles compiles it: one frame of 256 samples, two channels in, four out, state in line (0x4B9D0 bytes); its ten stages are called only from it (Fable II 82CD4A10..82CD5AB8, SvR 2009 8275C7D0..8275D878, Burnout Paradise 886A2EE0..886A3F70). 6.2% of Fable II's CPU. The three builds differ only in where their constants are (Burnout Paradise's launcher module has its own copy at 0x825D6298). Any360: xdk::XAudioI3dl2Reverb (any360/xdk/xaudio_i3dl2.h), the stages written as C++ with each instruction's operand order and fused or not as the build has it: the same bits as each of the three titles' recompiled code (xdk_xaudio_i3dl2_tests against Fable II's, 660 frames; SvR 2009's and both Burnout Paradise modules' 0 different), not bound yet (binding lines in the archive's NOTES.md). The other builds fuse differently (XAudio I3DL2 reverb, other builds)."
+ },
+ {
+  "name": "XAudio I3DL2 reverb, other builds",
+  "library": "XAudio",
+  "any360": "todo",
+  "titles": {
+   "simpsons": "0x82C50660",
+   "tdu": "0x826B2260",
+   "mirrorsedge": "0x82826620",
+   "gta4": "0x8216EC60",
+   "sonic06": "0x82562E70"
+  },
+  "note": "The same function (XAudio's I3DL2 reverb, the same state and stages) in builds whose compiler fused other multiplies and adds: The Simpsons Game alone, Test Drive Unlimited with Sonic the Hedgehog, Mirror's Edge with GTA IV (Crackdown and Forza 2 are XAudio reverb). xdk::XAudioI3dl2Reverb gives other bits than their recompiled code (every frame differs), so it is not theirs. Not found by its signature in Call of Duty: Black Ops, Split/Second and Far Cry 3; Need for Speed: Most Wanted has XAudio's I3DL2 parameter code (sub_828619C0, sub_82863628 write the state's +0x47B0/+0x47B4) but its frame function was not found."
+ },
+ {
   "name": "XAudio fill 1024",
   "library": "XAudio",
   "any360": "native",
@@ -3466,9 +3490,11 @@
   "titles": {
    "crackdown": "0x82A4B7C8",
    "simpsons": "0x82C3DC08",
-   "tdu": "0x826B5240"
+   "tdu": "0x826B5240",
+   "forza2": "0x823F29A8",
+   "sonic06": "0x82565760"
   },
-  "note": "XAudio's mix of one voice's output into another's buffer: the destination's format step in mode 1, XAudio's lock (a build's global), then a matrix of entries (source channel, destination channel, gain now, gain wanted) ramping each channel's 256 samples (mode 0 adds through the mix ramp, any other mode overwrites) or, without a matrix, channel to channel; the same steps in the three builds (stack slots and lock address differ). Named after what it does. Any360: xdk::XAudioMix (reuses the mix ramp's loop, XMemCpy, XMemSet), not bound yet (Crackdown's binding prepared, its in-game check to come)"
+  "note": "XAudio's mix of one voice's output into another's buffer: the destination's format step in mode 1, XAudio's lock (a build's global), then a matrix of entries (source channel, destination channel, gain now, gain wanted) ramping each channel's 256 samples (mode 0 adds through the mix ramp, any other mode overwrites) or, without a matrix, channel to channel; the same steps in the three builds (stack slots and lock address differ). Named after what it does. Any360: xdk::XAudioMix (reuses the mix ramp's loop, XMemCpy, XMemSet), not bound yet (Crackdown's binding prepared, its in-game check to come). Forza 2 (lock 0x829F102C) has Crackdown's statements and Sonic the Hedgehog (lock 0x82D3B048) Test Drive Unlimited's, addresses aside (found as the mix ramp's caller, 2026-12-22-xdk-audio-82CD6010); their recompiled code, like Test Drive Unlimited's, makes the console's two vmaddfp a multiply then an add, so its bits can differ from the fused native where the two roundings differ"
  },
  {
   "name": "XAudio mix ramp",
