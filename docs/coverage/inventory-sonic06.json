@@ -1,0 +1,189 @@
+{
+ "name": "sonic06",
+ "date": "2026-12-22",
+ "functions": 36855,
+ "instructions": 2515907,
+ "native": 1,
+ "verified": 0,
+ "library": 8996,
+ "modules": {
+  "XDK D3DX and XGraphics (shader compiler)": {
+   "kind": "library",
+   "functions": 4179,
+   "instructions": 477244,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 824xxxxx": {
+   "kind": "game",
+   "functions": 4658,
+   "instructions": 264042,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 823xxxxx": {
+   "kind": "game",
+   "functions": 3826,
+   "instructions": 259320,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 822xxxxx": {
+   "kind": "game",
+   "functions": 4093,
+   "instructions": 256902,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 826xxxxx": {
+   "kind": "game",
+   "functions": 4243,
+   "instructions": 230913,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 827xxxxx": {
+   "kind": "game",
+   "functions": 1169,
+   "instructions": 200465,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 825xxxxx": {
+   "kind": "game",
+   "functions": 3263,
+   "instructions": 161760,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 821xxxxx": {
+   "kind": "game",
+   "functions": 3368,
+   "instructions": 161511,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Havok Physics (3.x)": {
+   "kind": "middleware",
+   "functions": 2147,
+   "instructions": 158423,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 828xxxxx": {
+   "kind": "game",
+   "functions": 2175,
+   "instructions": 142194,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 82Axxxxx": {
+   "kind": "game",
+   "functions": 1018,
+   "instructions": 39312,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK audio (XAudio, XMA)": {
+   "kind": "library",
+   "functions": 474,
+   "instructions": 36513,
+   "native": 1,
+   "verified": 0,
+   "native_instructions": 63
+  },
+  "C runtime (CRT)": {
+   "kind": "library",
+   "functions": 513,
+   "instructions": 33359,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK D3D runtime": {
+   "kind": "library",
+   "functions": 626,
+   "instructions": 33350,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "CRI Audio 2.02.11, criHeap 0.84.01 and CRI Base 1.00.04 (CRIWARE)": {
+   "kind": "middleware",
+   "functions": 541,
+   "instructions": 22065,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Lua 5.0": {
+   "kind": "middleware",
+   "functions": 375,
+   "instructions": 17799,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 82Bxxxxx": {
+   "kind": "game",
+   "functions": 22,
+   "instructions": 10668,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XAPI (Win32 layer over the kernel and XAM)": {
+   "kind": "library",
+   "functions": 134,
+   "instructions": 6728,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "zlib 1.2.3": {
+   "kind": "library",
+   "functions": 8,
+   "instructions": 2690,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 829xxxxx": {
+   "kind": "game",
+   "functions": 23,
+   "instructions": 649,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  }
+ },
+ "translated": [
+  {
+   "address": "82565638",
+   "instructions": 63,
+   "handler": "XAudioMixRamp",
+   "file": "xdk_natives.cpp",
+   "purpose": "Functions of the XDK's libraries done by Any360's host code (any360/host/xdk_natives.h) instead of their recompiled code. Each binding keeps the function's own code as its fallback; --any360_xdk_natives=false runs the functions' own code al",
+   "impl": ""
+  }
+ ],
+ "translated_by_file": {
+  "xdk_natives": 1
+ },
+ "imports": {
+  "total": 0,
+  "by_state": {},
+  "by_library": {}
+ }
+}
