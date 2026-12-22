@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cwchar>
 #include <fstream>
 #include <functional>
 #include <string>
@@ -258,6 +259,10 @@ double FloorBandwidth(const std::vector<Call>& calls, uint32_t repeats, const Ca
 }
 
 void Measure(const Case& c, uint32_t repeats) {
+  if (std::string(c.unit) == "check") {
+    for (uint32_t size : c.sizes) Check(c, c.calls(size), size);
+    return;
+  }
   std::printf("%s (%s), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable\n",
               c.name.c_str(), c.unit);
   for (uint32_t size : c.sizes) {
@@ -315,6 +320,86 @@ std::vector<Call> StringCalls(uint32_t length, uint32_t width, uint32_t seed) {
   }
   return calls;
 }
+
+// Strings spread over 44 MB, one every 128 bytes, each one's first byte in the last 16 bytes of a cache line, called
+// in a shuffled order: the lines the calls read do not stay in the caches from one pass over the calls to the next,
+// and the processor's prefetch cannot guess the next one.
+std::vector<Call> ColdStringCalls(uint32_t length) {
+  const uint32_t count = (44u << 20) / 128;
+  std::vector<Call> calls(count);
+  for (uint32_t i = 0; i < count; ++i) {
+    calls[i].size = length;
+    calls[i].dest = 4096;
+    calls[i].source = (16u << 20) + i * 128 + 48 + (i * 7) % 16;
+  }
+  xdk_bench::Random random(length * 131 + 7);
+  for (uint32_t i = count - 1; i > 0; --i) std::swap(calls[i], calls[random.Next() % (i + 1)]);
+  return calls;
+}
+
+// The batch-1 CrtStrchr (unaligned blocks from the first byte), kept to time against the aligned one.
+namespace previous {
+[[gnu::noinline]] inline bool StrchrBlocks(const Memory& memory, uint64_t string_register, uint32_t character,
+                                           uint64_t& r3) {
+  const uint32_t string = uint32_t(string_register), span = xdk::PlainSpan(string);
+  uint32_t i = span < xdk::detail::kScalarHead ? span : xdk::detail::kScalarHead;
+  const uint8_t* bytes = memory.Host(string);
+  const __m128i wanted = _mm_set1_epi8(char(character));
+  const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+  while (i < span) {
+    i = xdk::detail::SkipBlocks(bytes, bytes, i, span, [&](uint32_t at) {
+      const __m128i v = xdk::detail::Block(bytes + at);
+      return xdk::detail::ZeroBytes(v) | (xdk::detail::Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
+    });
+    if (i >= span) break;
+    const uint8_t byte = bytes[i];
+    if (character ? byte == character : byte == 0) {
+      r3 = (string_register & 0xFFFFFFFF00000000ull) | (string + i);
+      return true;
+    }
+    if (!byte) {
+      r3 = 0;
+      return true;
+    }
+    ++i;
+  }
+  return false;
+}
+[[gnu::always_inline]] inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t character,
+                                             uint64_t& r3) {
+  const uint32_t string = uint32_t(string_register), span = xdk::PlainSpan(string);
+  if (!span) return false;
+  const uint8_t* bytes = memory.Host(string);
+  constexpr uint32_t kHead = xdk::detail::kScalarHead;
+  if (span >= kHead && xdk::detail::PageRoom(bytes) >= kHead) {
+    const __m128i wanted = _mm_set1_epi8(char(character));
+    const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+    for (uint32_t at = 0; at < kHead; at += 16) {
+      const __m128i v = xdk::detail::Block(bytes + at);
+      if (const uint32_t stop = xdk::detail::ZeroBytes(v) | (xdk::detail::Mask(_mm_cmpeq_epi8(v, wanted)) & can_match)) {
+        const uint32_t i = at + uint32_t(__builtin_ctz(stop));
+        const uint8_t byte = bytes[i];
+        r3 = (character ? byte == character : byte == 0) ? (string_register & 0xFFFFFFFF00000000ull) | (string + i) : 0;
+        return true;
+      }
+    }
+    return StrchrBlocks(memory, string_register, character, r3);
+  }
+  const uint32_t head = span < kHead ? span : kHead;
+  for (uint32_t i = 0; i < head; ++i) {
+    const uint8_t byte = bytes[i];
+    if (character ? byte == character : byte == 0) {
+      r3 = (string_register & 0xFFFFFFFF00000000ull) | (string + i);
+      return true;
+    }
+    if (!byte) {
+      r3 = 0;
+      return true;
+    }
+  }
+  return StrchrBlocks(memory, string_register, character, r3);
+}
+}  // namespace previous
 
 Ctx& Fresh() {
   static Ctx ctx;
@@ -473,6 +558,13 @@ const std::vector<uint32_t> kLengths = {0, 1, 4, 7, 8, 15, 16, 31, 33, 64, 128, 
 
 
 
+std::vector<Call> ScalarCalls(uint32_t) {
+  std::vector<Call> calls(1024);
+  xdk_bench::Random random(17);
+  for (Call& c : calls) c.dest = 0x1000 + (random.Next() & 0xFF0), c.source = random.Next(), c.size = 1;
+  return calls;
+}
+
 std::vector<Case> Cases() {
   std::vector<Case> cases;
   auto bytes_calls = [](uint32_t size) { return SpreadCalls(size, size * 7 + 1); };
@@ -480,6 +572,7 @@ std::vector<Case> Cases() {
   auto number_calls = [](uint32_t digits) { return NumberCalls(digits); };
   auto decimal_string = [](const Call& c) { PutNumber(c, false); };
   auto hex_string = [](const Call& c) { PutNumber(c, true); };
+#ifdef ANY360_CRT_REF_MEMCPY
   cases.push_back({"memcpy", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -567,6 +660,7 @@ std::vector<Case> Cases() {
                    [](const Call& c) { return Moved{0, 0, c.size}; }, nullptr, 0, true});
 
   // Read-only string functions over equal strings (they read to the end), a character that is not there.
+#endif
   auto one_string = [](uint32_t width) {
     return [width](const Call& c) { PutString(c.source, c.size, width); };
   };
@@ -579,6 +673,7 @@ std::vector<Case> Cases() {
   auto string_calls = [](uint32_t width) {
     return [width](uint32_t length) { return StringCalls(length, width, length * 3 + width); };
   };
+#ifdef ANY360_CRT_REF_WCSCMP
   cases.push_back({"wcscmp", kLengths, "elements", string_calls(2), two_strings(2),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -639,6 +734,32 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrchr(g_memory, c.source, '!', r3); }); },
                    [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+  // strchr as the titles call it most: found at the first byte, short strings, cold memory; each also with the
+  // batch-1 native.
+  auto strchr_case = [&](std::string name, std::vector<uint32_t> sizes, std::function<std::vector<Call>(uint32_t)> calls,
+                         uint32_t character, bool previous_native) {
+    cases.push_back({name, sizes, "bytes", calls, one_string(1),
+                     [character](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.source, x.r4.u64 = character;
+                       return RunReference(ANY360_CRT_REF_STRCHR, x);
+                     },
+                     [character, previous_native](const Call& c) {
+                       return Returned([&](uint64_t& r3) {
+                         return previous_native ? previous::CrtStrchr(g_memory, c.source, character, r3)
+                                                : xdk::CrtStrchr(g_memory, c.source, character, r3);
+                       });
+                     },
+                     [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+  };
+  const std::vector<uint32_t> kShort = {0, 1, 4, 10, 16};
+  strchr_case("strchr (not found, the batch-1 native)", kLengths, string_calls(1), '!', true);
+  strchr_case("strchr (found at the first byte)", {1, 10, 64}, string_calls(1), 'a', false);
+  strchr_case("strchr (found at the first byte, the batch-1 native)", {1, 10, 64}, string_calls(1), 'a', true);
+  strchr_case("strchr (cold, not found)", kShort, ColdStringCalls, '!', false);
+  strchr_case("strchr (cold, not found, the batch-1 native)", kShort, ColdStringCalls, '!', true);
+  strchr_case("strchr (cold, found at the first byte)", {1, 10}, ColdStringCalls, 'a', false);
+  strchr_case("strchr (cold, found at the first byte, the batch-1 native)", {1, 10}, ColdStringCalls, 'a', true);
   cases.push_back({"strrchr (not found)", kLengths, "bytes", string_calls(1), one_string(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -843,6 +964,97 @@ std::vector<Case> Cases() {
            return RunReference(ANY360_CRT_REF_ISDIGIT, x);
          },
          [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtCtype(g_memory, kIsdigit, c.source & 0xFF, r3); }); });
+#endif
+#ifdef ANY360_CRT_REF_STRLEN_WORDS
+  cases.push_back({"strlen (words)", kLengths, "bytes", string_calls(1), one_string(1),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_STRLEN_WORDS, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrlen(g_memory, c.source, r3); }); },
+                   [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+#endif
+#ifdef ANY360_CRT_REF_WCSCHR
+  cases.push_back({"wcschr (not found)", kLengths, "elements", string_calls(2), one_string(2),
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source, x.r4.u64 = '!';
+                     return RunReference(ANY360_CRT_REF_WCSCHR, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcschr(g_memory, c.source, '!', r3); }); },
+                   [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+#endif
+#ifdef ANY360_CRT_REF_WCSSTR
+  cases.push_back({"wcsstr (not found)", kLengths, "elements", string_calls(2),
+                   [](const Call& c) {
+                     PutString(c.source, c.size, 2);
+                     const uint8_t needle[6] = {0, 'a', 0, '!', 0, 0};
+                     std::memcpy(H(c.dest), needle, 6);
+                   },
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.source, x.r4.u64 = c.dest;
+                     return RunReference(ANY360_CRT_REF_WCSSTR, x);
+                   },
+                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcsstr(g_memory, c.source, c.dest, r3); }); },
+                   [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr, 8});
+#endif
+#if defined(ANY360_CRT_REF_FLOOR_FSEL) && defined(ANY360_CRT_REF_CEIL_FSEL)
+  auto mixed_value = [](const Call& c) {
+    const double values[8] = {1.5, -2.25, 0.3, -0.7, 123456.789, -1e17 + 0.5, 3e18, -0.0};
+    return std::bit_cast<uint64_t>(values[c.source % 8]);
+  };
+  auto rounded = [mixed_value](void (*f)(Ctx&, const Memory&), const Call& c) {
+    Ctx& x = Fresh();
+    x.f1.u64 = mixed_value(c);
+    f(x, g_memory);
+    return x.f1.u64;
+  };
+  cases.push_back({"floor (Mirror's Edge's build)", {1}, "call", ScalarCalls, [](const Call&) {},
+                   [=](const Call& c) { return rounded(ANY360_CRT_REF_FLOOR_FSEL, c); },
+                   [=](const Call& c) { return xdk::CrtFloor(mixed_value(c)); }, nullptr, nullptr, 16});
+  cases.push_back({"ceil (Mirror's Edge's build)", {1}, "call", ScalarCalls, [](const Call&) {},
+                   [=](const Call& c) { return rounded(ANY360_CRT_REF_CEIL_FSEL, c); },
+                   [=](const Call& c) { return xdk::CrtCeil(mixed_value(c)); }, nullptr, nullptr, 16});
+  // Every exponent and sign (NaNs included: floor and ceil take them), compared only.
+  std::vector<uint32_t> seeds(256);
+  for (uint32_t i = 0; i < 256; ++i) seeds[i] = i + 1;
+  auto seeded_calls = [](uint32_t seed) {
+    std::vector<Call> calls(64);
+    xdk_bench::Random random(seed * 7919u);
+    for (Call& c : calls) c.dest = 0x1000 + (random.Next() & 0xFF0), c.source = random.Next(), c.size = random.Next();
+    return calls;
+  };
+  cases.push_back({"floor and ceil (Mirror's Edge's builds), every bit pattern", seeds, "check", seeded_calls, [](const Call&) {},
+                   [=](const Call& c) {
+                     Ctx& x = Fresh();
+                     const uint64_t v = uint64_t(c.source) << 32 | c.size;
+                     x.f1.u64 = v;
+                     ANY360_CRT_REF_FLOOR_FSEL(x, g_memory);
+                     const uint64_t f = x.f1.u64;
+                     x.f1.u64 = v;
+                     ANY360_CRT_REF_CEIL_FSEL(x, g_memory);
+                     return f ^ (x.f1.u64 * 3);
+                   },
+                   [=](const Call& c) {
+                     const uint64_t v = uint64_t(c.source) << 32 | c.size;
+                     return xdk::CrtFloor(v) ^ (xdk::CrtCeil(v) * 3);
+                   },
+                   nullptr, nullptr, 16});
+#endif
+#ifdef ANY360_CRT_REF_ULTOD_SHORT
+  auto wide_value = [](const Call& c) { return (uint64_t(c.source) << 32 | c.dest * 2654435761u) >> (c.source % 64); };
+  cases.push_back({"unsigned 64-bit to double (10 instructions)", {1}, "call", ScalarCalls, [](const Call&) {},
+                   [=](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = wide_value(c);
+                     ANY360_CRT_REF_ULTOD_SHORT(x, g_memory);
+                     return x.f1.u64;
+                   },
+                   [=](const Call& c) { return Returned([&](uint64_t& f1) { return xdk::CrtUint64ToDouble(g_memory, kStack, wide_value(c), f1); }); },
+                   nullptr, nullptr, 16});
+#endif
   return cases;
 }
 
@@ -933,11 +1145,38 @@ double RefMath(void (*f)(Ctx&, const Memory&), double x, double y) {
   return c.f1.f64;
 }
 
+#ifdef ANY360_CRT_REF_SIN
 NOINLINE double RefSin(double x, double) { return RefMath(ANY360_CRT_REF_SIN, x, 0); }
 NOINLINE double RefCos(double x, double) { return RefMath(ANY360_CRT_REF_COS, x, 0); }
 NOINLINE double RefAsin(double x, double) { return RefMath(ANY360_CRT_REF_ASIN, x, 0); }
 NOINLINE double RefAtan2(double y, double x) { return RefMath(ANY360_CRT_REF_ATAN2, y, x); }
 NOINLINE double RefPow(double x, double y) { return RefMath(ANY360_CRT_REF_POW, x, y); }
+#endif
+#ifdef ANY360_CRT_REF_ASIN_ACOS
+template <uint32_t kR4>
+NOINLINE double RefCore(double x, double) {
+  Ctx& c = Fresh();
+  c.f1.f64 = x, c.r4.u64 = kR4;
+  ANY360_CRT_REF_ASIN_ACOS(c, g_memory);
+  return c.f1.f64;
+}
+template <uint32_t kR4>
+NOINLINE double NatCore(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtAsinAcos(g_memory, {ANY360_CRT_REF_ASIN_ACOS_TABLE}, x, kR4, r);
+  return r;
+}
+NOINLINE double RefAcos(double x, double y) { return RefCore<1>(x, y); }
+NOINLINE double NatAcos(double x, double y, bool& ok) { return NatCore<1>(x, y, ok); }
+#endif
+#ifdef ANY360_CRT_REF_EXP
+NOINLINE double RefExp(double x, double) { return RefMath(ANY360_CRT_REF_EXP, x, 0); }
+NOINLINE double NatExp(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtExp(g_memory, {ANY360_CRT_REF_EXP_TABLE}, kStack, x, r);
+  return r;
+}
+#endif
 NOINLINE double NatSin(double x, double, bool& ok) {
   double r = 0;
   ok = xdk::CrtSin(g_memory, kTrig, kStack, x, r);
@@ -978,7 +1217,9 @@ std::vector<std::pair<double, double>> Uniform(double lo, double hi, double lo2,
 // The operations on each function's path, in the order the reference does them (the native's code, crt_math.h,
 // is that order; operations that do not wait on one another are counted once, the longer of the two chains).
 std::vector<MathCase> MathCases() {
-  return {
+  std::vector<MathCase> cases;
+#ifdef ANY360_CRT_REF_SIN
+  cases = {
       {"sin", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 1), RefSin,
        [](double x, double y, bool& ok) { return NatSin(x, y, ok); },
        [](const Latency& l) { return 2 * l.bits + 4 * l.mul + 10 * l.fma + l.convert; }},
@@ -998,6 +1239,18 @@ std::vector<MathCase> MathCases() {
        [](double x, double y, bool& ok) { return NatPow(x, y, ok); },
        [](const Latency& l) { return 8 * l.bits + 7 * l.add + 13 * l.mul + 13 * l.fma + l.div + 3 * l.convert; }},
   };
+#endif
+#if defined(ANY360_CRT_REF_ASIN_ACOS) && defined(ANY360_CRT_REF_SIN)
+  cases.push_back({"acos", "|x| at most 0.5", Uniform(-0.5, 0.5, 0, 0, 10), RefAcos, NatAcos,
+                   [](const Latency& l) { return 2 * l.bits + 3 * l.mul + 4 * l.fma + l.div + 2 * l.add; }});
+  cases.push_back({"acos", "|x| above 0.5 (the square root)", Uniform(0.5, 1, 0, 0, 11), RefAcos, NatAcos,
+                   [](const Latency& l) { return 3 * l.bits + 3 * l.mul + l.sqrt + l.div + 3 * l.add; }});
+#endif
+#ifdef ANY360_CRT_REF_EXP
+  cases.push_back({"exp", "x in [-20, 20]", Uniform(-20, 20, 0, 0, 12), RefExp, NatExp,
+                   [](const Latency& l) { return 3 * l.bits + 3 * l.mul + l.convert + 4 * l.fma + 2 * l.add + l.div; }});
+#endif
+  return cases;
 }
 
 template <typename F>
@@ -1021,25 +1274,60 @@ double Chain(const std::vector<std::pair<double, double>>& args, F&& f) {
   return best;
 }
 
+void CheckMath(const MathCase& m) {
+  for (const auto& [x, y] : m.args) {
+    std::memset(H(kStack - 64), 0, 128);
+    const double r = m.reference(x, y);
+    std::memcpy(g_stack_ref, H(kStack - 16), 32);
+    std::memset(H(kStack - 64), 0, 128);
+    bool ok = false;
+    const double n = m.native(x, y, ok);
+    std::memcpy(g_stack_nat, H(kStack - 16), 32);
+    if (!ok || std::bit_cast<uint64_t>(r) != std::bit_cast<uint64_t>(n) ||
+        std::memcmp(g_stack_ref, g_stack_nat, sizeof g_stack_ref)) {
+      if (g_failures < 20) std::printf("DIFFERENT: %s(%.17g, %.17g): %.17g / %.17g%s\n", m.name, x, y, r, n, ok ? "" : " (declined)");
+      ++g_failures;
+    }
+  }
+}
+
+// Arguments compared only (not timed): each function's special values and the ends of its ranges, so that every
+// path of the native meets the title's own code (NaNs are declined: the title's code runs them).
+std::vector<MathCase> MathEdges() {
+  std::vector<std::pair<double, double>> edges;
+  const double inf = INFINITY, specials[] = {0.0, -0.0, inf, -inf, 1.0, -1.0, 0.5, -0.5, 0.49999999999999994,
+                                             0.5000000000000001, 1.0000000000000002, -1.0000000000000002, 2.0,
+                                             1e-310, -1e-310, 1e300, -1e300, 709.782712893384, 709.79, -708.39,
+                                             -708.4, -745.2, -746.0, 700.0, -700.0, 1023.0, -1100.0};
+  for (double x : specials) edges.push_back({x, 0.0});
+  xdk_bench::Random random(23);
+  for (int i = 0; i < 4096; ++i) {
+    const uint64_t bits = uint64_t(random.Next()) << 32 | random.Next();
+    if (!std::isnan(std::bit_cast<double>(bits))) edges.push_back({std::bit_cast<double>(bits), 0.0});
+    edges.push_back({(double(random.Next()) / 4294967296.0 - 0.5) * 1500.0, 0.0});
+  }
+  std::vector<MathCase> cases;
+#ifdef ANY360_CRT_REF_ASIN_ACOS
+  cases.push_back({"acos", "edges", edges, RefAcos, NatAcos, nullptr});
+  cases.push_back({"asin (the core, r4 0)", "edges", edges, RefCore<0>, NatCore<0>, nullptr});
+  std::vector<std::pair<double, double>> unit;
+  for (int i = -2000; i <= 2000; ++i) unit.push_back({i / 2000.0, 0.0});
+  cases.push_back({"acos", "[-1, 1] in steps of 1/2000", unit, RefAcos, NatAcos, nullptr});
+  cases.push_back({"asin (the core, r4 0)", "[-1, 1] in steps of 1/2000", unit, RefCore<0>, NatCore<0>, nullptr});
+#endif
+#ifdef ANY360_CRT_REF_EXP
+  cases.push_back({"exp", "edges", edges, RefExp, NatExp, nullptr});
+#endif
+  return cases;
+}
+
 void MeasureMath(const Latency& l) {
+  for (const MathCase& m : MathEdges()) CheckMath(m);
   std::printf("math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / "
               "bound, reachable\n");
   const double floor = Chain(Uniform(-1, 1, 0, 0, 9), Identity);
   for (const MathCase& m : MathCases()) {
-    for (const auto& [x, y] : m.args) {
-      std::memset(H(kStack - 64), 0, 128);
-      const double r = m.reference(x, y);
-      std::memcpy(g_stack_ref, H(kStack - 16), 32);
-      std::memset(H(kStack - 64), 0, 128);
-      bool ok = false;
-      const double n = m.native(x, y, ok);
-      std::memcpy(g_stack_nat, H(kStack - 16), 32);
-      if (!ok || std::bit_cast<uint64_t>(r) != std::bit_cast<uint64_t>(n) ||
-          std::memcmp(g_stack_ref, g_stack_nat, sizeof g_stack_ref)) {
-        if (g_failures < 20) std::printf("DIFFERENT: %s(%.17g, %.17g): %.17g / %.17g%s\n", m.name, x, y, r, n, ok ? "" : " (declined)");
-        ++g_failures;
-      }
-    }
+    CheckMath(m);
     const double t_ref = Chain(m.args, m.reference);
     const double t_nat = Chain(m.args, [&](double x, double y) {
       bool ok;
@@ -1081,6 +1369,26 @@ void MeasureHostParsers(uint32_t repeats) {
   xdk_bench::Random random(17);
   for (Call& c : scalars) c.dest = 0x1000 + (random.Next() & 0xFF0), c.source = random.Next(), c.size = 1;
   row("isdigit", 1, scalars, [](const Call& c) { return uint32_t(std::isdigit(int(c.source & 0xFF)) != 0); });
+  // strlen, wcschr and wcsstr on host strings (wchar_t in the host's order), the not-found searches of the bench's
+  // lines; acos and exp of the host's math library on the arguments of the chains (here not chained).
+  for (uint32_t length : {16u, 256u, 2048u}) {
+    std::vector<Call> calls = StringCalls(length, 2, length * 3 + 2);
+    for (const Call& c : calls) {
+      PutString(c.source, length, 1);
+      auto* w = reinterpret_cast<wchar_t*>(H(c.dest & ~1u));
+      for (uint32_t i = 0; i < length; ++i) w[i] = wchar_t('a' + i % 26);
+      w[length] = 0;
+    }
+    row("strlen", length, calls, [](const Call& c) { return uint32_t(std::strlen(reinterpret_cast<const char*>(H(c.source)))); });
+    row("wcschr (not found)", length, calls, [](const Call& c) {
+      return uint32_t(reinterpret_cast<uintptr_t>(std::wcschr(reinterpret_cast<const wchar_t*>(H(c.dest & ~1u)), L'!')));
+    });
+    row("wcsstr (not found)", length, calls, [](const Call& c) {
+      return uint32_t(reinterpret_cast<uintptr_t>(std::wcsstr(reinterpret_cast<const wchar_t*>(H(c.dest & ~1u)), L"a!")));
+    });
+  }
+  row("acos", 1, scalars, [](const Call& c) { return uint32_t(std::acos(double(c.source) / 4294967296.0) * 1000.0); });
+  row("exp", 1, scalars, [](const Call& c) { return uint32_t(std::exp(double(c.source) / 107374182.4 - 20.0) * 1000.0); });
 }
 
 int main(int argc, char** argv) {
@@ -1096,6 +1404,8 @@ int main(int argc, char** argv) {
   if (argc > 3 && std::string(argv[3]) == "check") {
     for (const Case& c : Cases())
       for (uint32_t size : c.sizes) Check(c, c.calls(size), size);
+    for (const MathCase& m : MathCases()) CheckMath(m);
+    for (const MathCase& m : MathEdges()) CheckMath(m);
     std::printf("compared: %d different\n", g_failures);
     return g_failures ? 1 : 0;
   }
@@ -1115,7 +1425,7 @@ int main(int argc, char** argv) {
     for (const Case& c : Cases()) Measure(c, repeats);
     MeasureHostParsers(repeats);
   }
-  if (std::string(ANY360_CRT_REF_TITLE) == "crackdown") MeasureMath(MeasureLatency());
+  if (!MathCases().empty()) MeasureMath(MeasureLatency());
   xdk_bench::PrintAllocated("xdk_crt_limit_bench");
   std::printf("compared: %d different\n", g_failures);
   return g_failures ? 1 : 0;

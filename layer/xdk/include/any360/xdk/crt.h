@@ -402,24 +402,14 @@ namespace detail {
 // strchr: the address of the first byte equal to `character` (the 32 bits of r4, compared with the byte as a whole:
 // a value above 255 is never found), of the terminator when `character` is 0, or 0. `string_register` is r3 whole:
 // the address found keeps its high half.
+#if !ANY360_XDK_CRT_SSE2
 namespace detail {
 [[gnu::noinline]] inline bool StrchrBlocks(const Memory& memory, uint64_t string_register, uint32_t character,
                                            uint64_t& r3) {
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
   uint32_t i = span < kScalarHead ? span : kScalarHead;
   const uint8_t* bytes = memory.Host(string);
-#if ANY360_XDK_CRT_SSE2
-  const __m128i wanted = _mm_set1_epi8(char(character));
-  const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
-#endif
   while (i < span) {
-#if ANY360_XDK_CRT_SSE2
-    i = SkipBlocks(bytes, bytes, i, span, [&](uint32_t at) {
-      const __m128i v = Block(bytes + at);
-      return ZeroBytes(v) | (Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
-    });
-    if (i >= span) break;
-#endif
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) {
       r3 = (string_register & 0xFFFFFFFF00000000ull) | (string + i);
@@ -434,28 +424,35 @@ namespace detail {
   return false;
 }
 }  // namespace detail
+#endif
 [[gnu::always_inline]] inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
   if (!span) return false;
   const uint8_t* bytes = memory.Host(string);
-  const uint32_t head = span < detail::kScalarHead ? span : detail::kScalarHead;
 #if ANY360_XDK_CRT_SSE2
-  if (head == detail::kScalarHead && detail::PageRoom(bytes) >= detail::kScalarHead) {
-    const __m128i wanted = _mm_set1_epi8(char(character));
-    const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
-    for (uint32_t at = 0; at < detail::kScalarHead; at += 16) {
-      const __m128i v = detail::Block(bytes + at);
-      if (const uint32_t stop = detail::ZeroBytes(v) | (detail::Mask(_mm_cmpeq_epi8(v, wanted)) & can_match)) {
-        const uint32_t i = at + uint32_t(__builtin_ctz(stop));
-        const uint8_t byte = bytes[i];
-        r3 = (character ? byte == character : byte == 0) ? (string_register & 0xFFFFFFFF00000000ull) | (string + i)
-                                                         : 0;
-        return true;
-      }
+  // The guest's aligned 16-byte blocks, the first one holding the first byte (its bytes before the string dropped): a
+  // block reads only the cache line, the page and the plain span of a byte of the string, and no line past the one
+  // that stops.
+  const __m128i wanted = _mm_set1_epi8(char(character));
+  const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+  const auto stops = [&](const uint8_t* block) {
+    const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(block));
+    return detail::ZeroBytes(v) | (detail::Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
+  };
+  const uint32_t skew = string & 15u;
+  uint32_t at = 0, stop = stops(bytes - skew) >> skew;
+  if (!stop) {
+    for (at = 16 - skew; at < span; at += 16) {
+      if ((stop = stops(bytes + at))) break;
     }
-    return detail::StrchrBlocks(memory, string_register, character, r3);
+    if (!stop) return false;
   }
-#endif
+  const uint32_t i = at + uint32_t(__builtin_ctz(stop));
+  const uint8_t byte = bytes[i];
+  r3 = (character ? byte == character : byte == 0) ? (string_register & 0xFFFFFFFF00000000ull) | (string + i) : 0;
+  return true;
+#else
+  const uint32_t head = span < detail::kScalarHead ? span : detail::kScalarHead;
   for (uint32_t i = 0; i < head; ++i) {
     const uint8_t byte = bytes[i];
     if (character ? byte == character : byte == 0) {
@@ -468,6 +465,7 @@ namespace detail {
     }
   }
   return detail::StrchrBlocks(memory, string_register, character, r3);
+#endif
 }
 
 // strncmp: the difference of the first two bytes that differ within `count` bytes (a signed 32-bit count: none
@@ -1440,6 +1438,112 @@ inline bool CrtStrtol(const Memory& memory, uint32_t locale_pointer, uint32_t st
 inline bool CrtStrtoi64(const Memory& memory, uint32_t locale_pointer, uint32_t string, uint32_t end_pointer,
                         uint32_t base, uint32_t flags, uint32_t stack_pointer, uint64_t& r3) {
   return CrtParseNumber<uint64_t>(memory, locale_pointer, string, end_pointer, base, flags, stack_pointer, r3);
+}
+
+// wcschr: the first 16-bit element that is zero or the low half of r4; r3 + 2 * its index (a 64-bit add) when it is
+// the low half of r4 (the terminator when that is 0), else 0. Declines a string that has not stopped within its plain
+// span.
+inline bool CrtWcschr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+  const uint32_t string = uint32_t(string_register), count = PlainSpan(string) / 2;
+  if (!count) return false;
+  const uint8_t* p = memory.Host(string);
+  const uint32_t wanted = character & 0xFFFFu;
+#if ANY360_XDK_CRT_SSE2
+  const __m128i w = _mm_set1_epi16(short(((wanted & 0xFF) << 8) | (wanted >> 8)));
+  if (!(string & 1u)) {
+    // An even string: the guest's aligned 16-byte blocks, whose lanes are its elements, the first one holding the
+    // first element (the bytes before the string dropped), as CrtStrchr reads.
+    const auto stops = [&](const uint8_t* block) {
+      const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(block));
+      return detail::ZeroElements(v) | detail::Mask(_mm_cmpeq_epi16(v, w));
+    };
+    const uint32_t skew = string & 15u;
+    uint32_t at = 0, stop = stops(p - skew) >> skew;
+    if (!stop) {
+      for (at = 16 - skew; at < 2 * count; at += 16) {
+        if ((stop = stops(p + at))) break;
+      }
+      if (!stop) return false;
+    }
+    const uint32_t i = (at + uint32_t(__builtin_ctz(stop))) / 2;
+    const uint32_t element = uint32_t(p[2 * i]) << 8 | p[2 * i + 1];
+    r3 = element == wanted ? string_register + 2 * uint64_t(i) : 0;
+    return true;
+  }
+#endif
+  for (uint32_t i = 0; i < count; ++i) {
+#if ANY360_XDK_CRT_SSE2
+    if (2 * i >= detail::kWideHead) {
+      i = detail::SkipBlocks(p, p, 2 * i, 2 * count, [&](uint32_t at) {
+            const __m128i v = detail::Block(p + at);
+            return detail::ZeroElements(v) | detail::Mask(_mm_cmpeq_epi16(v, w));
+          }) / 2;
+      if (i >= count) break;
+    }
+#endif
+    const uint32_t element = uint32_t(p[2 * i]) << 8 | p[2 * i + 1];
+    if (element == wanted) {
+      r3 = string_register + 2 * uint64_t(i);
+      return true;
+    }
+    if (!element) {
+      r3 = 0;
+      return true;
+    }
+  }
+  return false;
+}
+
+// wcsstr: r3 for an empty needle; else the first place of the string where the needle's 16-bit elements all are,
+// r3 + 2 * its index (a 64-bit add), or 0. Declines a needle, and a string with a needle, that do not end within their
+// plain spans.
+inline bool CrtWcsstr(const Memory& memory, uint64_t string_register, uint32_t needle, uint64_t& r3) {
+  const uint32_t needle_count = PlainSpan(needle) / 2;
+  if (!needle_count) return false;
+  const uint8_t* wanted = memory.Host(needle);
+  if (!(wanted[0] | wanted[1])) {
+    r3 = string_register;
+    return true;
+  }
+  const uint32_t string = uint32_t(string_register), string_count = PlainSpan(string) / 2;
+  if (!string_count) return false;
+  const uint8_t* bytes = memory.Host(string);
+  if (!(bytes[0] | bytes[1])) {
+    r3 = 0;
+    return true;
+  }
+  const uint32_t n = detail::ZeroElementIndex(wanted, needle_count);
+  if (n == needle_count) return false;
+  const uint32_t m = detail::ZeroElementIndex(bytes, string_count);
+  if (m == string_count) return false;
+  if (n > m) {
+    r3 = 0;
+    return true;
+  }
+  const uint32_t last = m - n;
+#if ANY360_XDK_CRT_SSE2
+  const __m128i first = _mm_set1_epi16(short(wanted[1] << 8 | wanted[0]));
+  const __m128i second = n > 1 ? _mm_set1_epi16(short(wanted[3] << 8 | wanted[2])) : first;
+  const uint32_t step = n > 1 ? 2 : 0;
+#endif
+  for (uint32_t at = 0; at <= last; ++at) {
+#if ANY360_XDK_CRT_SSE2
+    if (last - at >= 8) {
+      at = detail::SkipBlocks(bytes, bytes + step, 2 * at, 2 * (last + 1), [&](uint32_t i) {
+             return detail::Mask(_mm_and_si128(_mm_cmpeq_epi16(detail::Block(bytes + i), first),
+                                               _mm_cmpeq_epi16(detail::Block(bytes + step + i), second)));
+           }) / 2;
+      if (at > last) break;
+    }
+#endif
+    if (bytes[2 * at] == wanted[0] && bytes[2 * at + 1] == wanted[1] &&
+        std::memcmp(bytes + 2 * at, wanted, 2 * size_t(n)) == 0) {
+      r3 = string_register + 2 * uint64_t(at);
+      return true;
+    }
+  }
+  r3 = 0;
+  return true;
 }
 
 }  // namespace any360::xdk

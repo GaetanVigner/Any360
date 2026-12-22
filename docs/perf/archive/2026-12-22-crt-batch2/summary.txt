@@ -1,0 +1,226 @@
+== lane A: fastest of the runs (original -> native, bound, native/bound, runs)
+acos |x| above 0.5 (the square root)                        1 |     19.07 ->    12.33 (  1.55x) | bound   12.65 |  103% | runs 5
+acos |x| at most 0.5                                        1 |     16.47 ->    11.86 (  1.39x) | bound   10.75 |   91% | runs 5
+ceil (Mirror's Edge's build)                                1 |      3.52 ->     1.44 (  2.44x) | bound    1.24 |   86% | runs 5
+exp x in [-20, 20]                                          1 |     28.95 ->    17.56 (  1.65x) | bound   13.43 |   76% | runs 5
+floor (Mirror's Edge's build)                               1 |      3.54 ->     1.24 (  2.85x) | bound    1.23 |   99% | runs 5
+host acos                                                   1 | host     3.84 | runs 15
+host exp                                                    1 | host     3.54 | runs 15
+host strlen                                                16 | host     3.81 | runs 15
+host strlen                                               256 | host    13.83 | runs 15
+host strlen                                              2048 | host   106.38 | runs 15
+host wcschr (not found)                                    16 | host     3.44 | runs 15
+host wcschr (not found)                                   256 | host    17.83 | runs 15
+host wcschr (not found)                                  2048 | host   140.25 | runs 15
+host wcsstr (not found)                                    16 | host     3.07 | runs 15
+host wcsstr (not found)                                   256 | host    22.10 | runs 15
+host wcsstr (not found)                                  2048 | host   179.65 | runs 15
+strchr (cold, found at the first byte)                      1 |      7.08 ->     5.97 (  1.19x) | bound    6.48 |  109% | runs 5
+strchr (cold, found at the first byte)                     10 |      7.27 ->     5.97 (  1.22x) | bound    8.69 |  146% | runs 5
+strchr (cold, found at the first byte, the batch-1 native)     1 |      6.73 ->     6.41 (  1.05x) | bound    7.70 |  120% | runs 5
+strchr (cold, found at the first byte, the batch-1 native)    10 |      6.71 ->     6.99 (  0.96x) | bound    9.32 |  133% | runs 5
+strchr (cold, not found)                                    0 |      7.89 ->     6.70 (  1.18x) | bound    7.22 |  108% | runs 5
+strchr (cold, not found)                                    1 |     13.93 ->     7.85 (  1.77x) | bound    6.85 |   87% | runs 5
+strchr (cold, not found)                                    4 |     33.33 ->    13.99 (  2.38x) | bound    8.83 |   63% | runs 5
+strchr (cold, not found)                                   10 |     36.26 ->    12.38 (  2.93x) | bound    9.53 |   77% | runs 5
+strchr (cold, not found)                                   16 |     58.44 ->    10.54 (  5.54x) | bound   11.60 |  110% | runs 5
+strchr (cold, not found, the batch-1 native)                0 |      7.60 ->     7.25 (  1.05x) | bound    7.53 |  104% | runs 5
+strchr (cold, not found, the batch-1 native)                1 |     12.59 ->     8.18 (  1.54x) | bound    7.86 |   96% | runs 5
+strchr (cold, not found, the batch-1 native)                4 |     29.40 ->    10.66 (  2.76x) | bound    9.77 |   92% | runs 5
+strchr (cold, not found, the batch-1 native)               10 |     39.83 ->     7.88 (  5.05x) | bound    9.26 |  118% | runs 5
+strchr (cold, not found, the batch-1 native)               16 |     52.06 ->    10.59 (  4.92x) | bound    9.52 |   90% | runs 5
+strchr (found at the first byte)                            1 |      3.06 ->     2.89 (  1.06x) | bound    3.53 |  122% | runs 5
+strchr (found at the first byte)                           10 |      3.09 ->     2.89 (  1.07x) | bound    4.34 |  150% | runs 5
+strchr (found at the first byte)                           64 |      3.08 ->     2.89 (  1.07x) | bound    3.94 |  136% | runs 5
+strchr (found at the first byte, the batch-1 native)        1 |      3.09 ->     2.90 (  1.07x) | bound    3.52 |  121% | runs 5
+strchr (found at the first byte, the batch-1 native)       10 |      3.08 ->     2.88 (  1.07x) | bound    4.32 |  150% | runs 5
+strchr (found at the first byte, the batch-1 native)       64 |      3.09 ->     2.88 (  1.07x) | bound    3.93 |  136% | runs 5
+strchr (not found)                                          0 |      3.06 ->     1.85 (  1.65x) | bound    3.32 |  179% | runs 5
+strchr (not found)                                          1 |      4.49 ->     1.89 (  2.38x) | bound    3.52 |  186% | runs 5
+strchr (not found)                                          4 |      8.77 ->     2.00 (  4.38x) | bound    3.98 |  199% | runs 5
+strchr (not found)                                          7 |     13.09 ->     2.12 (  6.17x) | bound    3.70 |  175% | runs 5
+strchr (not found)                                          8 |     14.43 ->     2.15 (  6.71x) | bound    3.91 |  182% | runs 5
+strchr (not found)                                         15 |     24.51 ->     2.44 ( 10.05x) | bound    3.72 |  152% | runs 5
+strchr (not found)                                         16 |     25.81 ->     2.47 ( 10.45x) | bound    3.93 |  159% | runs 5
+strchr (not found)                                         31 |     46.97 ->     2.85 ( 16.48x) | bound    3.52 |  124% | runs 5
+strchr (not found)                                         33 |     49.97 ->     2.89 ( 17.29x) | bound    3.70 |  128% | runs 5
+strchr (not found)                                         64 |     93.34 ->     3.70 ( 25.23x) | bound    3.93 |  106% | runs 5
+strchr (not found)                                        128 |    188.81 ->     5.27 ( 35.83x) | bound    3.97 |   75% | runs 5
+strchr (not found)                                        256 |    367.84 ->     8.59 ( 42.82x) | bound    4.66 |   54% | runs 5
+strchr (not found)                                        512 |    728.91 ->    15.06 ( 48.40x) | bound    6.32 |   42% | runs 5
+strchr (not found)                                       1024 |   1465.17 ->    34.44 ( 42.54x) | bound   10.31 |   30% | runs 5
+strchr (not found)                                       2048 |   2908.14 ->    59.98 ( 48.49x) | bound   17.77 |   30% | runs 5
+strchr (not found, the batch-1 native)                      0 |      3.07 ->     2.88 (  1.07x) | bound    3.32 |  115% | runs 5
+strchr (not found, the batch-1 native)                      1 |      4.52 ->     2.88 (  1.57x) | bound    3.52 |  122% | runs 5
+strchr (not found, the batch-1 native)                      4 |      8.81 ->     2.89 (  3.05x) | bound    3.96 |  137% | runs 5
+strchr (not found, the batch-1 native)                      7 |     13.11 ->     2.88 (  4.55x) | bound    3.72 |  129% | runs 5
+strchr (not found, the batch-1 native)                      8 |     14.42 ->     2.88 (  5.01x) | bound    3.92 |  136% | runs 5
+strchr (not found, the batch-1 native)                     15 |     24.88 ->     2.88 (  8.64x) | bound    3.76 |  131% | runs 5
+strchr (not found, the batch-1 native)                     16 |     26.35 ->     3.27 (  8.06x) | bound    3.94 |  120% | runs 5
+strchr (not found, the batch-1 native)                     31 |     48.89 ->     3.27 ( 14.95x) | bound    3.50 |  107% | runs 5
+strchr (not found, the batch-1 native)                     33 |     51.51 ->     5.55 (  9.28x) | bound    3.70 |   67% | runs 5
+strchr (not found, the batch-1 native)                     64 |     99.08 ->     6.36 ( 15.58x) | bound    3.92 |   62% | runs 5
+strchr (not found, the batch-1 native)                    128 |    200.42 ->     8.32 ( 24.09x) | bound    3.96 |   48% | runs 5
+strchr (not found, the batch-1 native)                    256 |    389.95 ->    13.06 ( 29.86x) | bound    4.69 |   36% | runs 5
+strchr (not found, the batch-1 native)                    512 |    767.11 ->    23.89 ( 32.11x) | bound    6.30 |   26% | runs 5
+strchr (not found, the batch-1 native)                   1024 |   1529.77 ->    51.88 ( 29.49x) | bound   10.30 |   20% | runs 5
+strchr (not found, the batch-1 native)                   2048 |   3032.57 ->    93.19 ( 32.54x) | bound   17.77 |   19% | runs 5
+strlen (words)                                              0 |      3.94 ->     2.91 (  1.35x) | bound    3.33 |  114% | runs 5
+strlen (words)                                              1 |      5.68 ->     2.98 (  1.91x) | bound    3.54 |  119% | runs 5
+strlen (words)                                              4 |      8.11 ->     3.76 (  2.16x) | bound    3.99 |  106% | runs 5
+strlen (words)                                              7 |      9.05 ->     4.29 (  2.11x) | bound    3.73 |   87% | runs 5
+strlen (words)                                              8 |      9.49 ->     4.48 (  2.12x) | bound    3.93 |   88% | runs 5
+strlen (words)                                             15 |     11.62 ->     4.83 (  2.41x) | bound    3.74 |   77% | runs 5
+strlen (words)                                             16 |     11.86 ->     4.87 (  2.44x) | bound    3.93 |   81% | runs 5
+strlen (words)                                             31 |     16.63 ->     4.82 (  3.45x) | bound    3.52 |   73% | runs 5
+strlen (words)                                             33 |     17.12 ->     5.11 (  3.35x) | bound    3.72 |   73% | runs 5
+strlen (words)                                             64 |     26.80 ->     5.27 (  5.09x) | bound    3.95 |   75% | runs 5
+strlen (words)                                            128 |     46.72 ->     6.17 (  7.57x) | bound    4.03 |   65% | runs 5
+strlen (words)                                            256 |     87.01 ->     9.77 (  8.91x) | bound    4.69 |   48% | runs 5
+strlen (words)                                            512 |    173.35 ->    16.59 ( 10.45x) | bound    6.36 |   38% | runs 5
+strlen (words)                                           1024 |    333.87 ->    37.04 (  9.01x) | bound   10.31 |   28% | runs 5
+strlen (words)                                           2048 |    653.19 ->    65.05 ( 10.04x) | bound   17.78 |   27% | runs 5
+unsigned 64-bit to double (10 instructions)                 1 |      2.94 ->     1.67 (  1.76x) | bound    1.43 |   86% | runs 5
+wcschr (not found)                                          0 |      3.95 ->     2.28 (  1.73x) | bound    3.52 |  154% | runs 5
+wcschr (not found)                                          1 |      5.19 ->     2.53 (  2.05x) | bound    3.83 |  151% | runs 5
+wcschr (not found)                                          4 |      9.30 ->     3.54 (  2.63x) | bound    4.13 |  117% | runs 5
+wcschr (not found)                                          7 |     13.65 ->     4.52 (  3.02x) | bound    3.75 |   83% | runs 5
+wcschr (not found)                                          8 |     15.02 ->     5.22 (  2.88x) | bound    4.14 |   79% | runs 5
+wcschr (not found)                                         15 |     25.02 ->     5.25 (  4.77x) | bound    3.52 |   67% | runs 5
+wcschr (not found)                                         16 |     26.51 ->     5.54 (  4.79x) | bound    3.71 |   67% | runs 5
+wcschr (not found)                                         31 |     47.91 ->     5.81 (  8.25x) | bound    3.75 |   65% | runs 5
+wcschr (not found)                                         33 |     50.99 ->     6.20 (  8.22x) | bound    3.93 |   63% | runs 5
+wcschr (not found)                                         64 |     99.75 ->     7.73 ( 12.90x) | bound    3.95 |   51% | runs 5
+wcschr (not found)                                        128 |    191.90 ->    11.38 ( 16.86x) | bound    4.68 |   41% | runs 5
+wcschr (not found)                                        256 |    374.42 ->    18.29 ( 20.47x) | bound    6.32 |   35% | runs 5
+wcschr (not found)                                        512 |    739.36 ->    37.98 ( 19.47x) | bound   10.25 |   27% | runs 5
+wcschr (not found)                                       1024 |   1476.83 ->    64.42 ( 22.93x) | bound   17.97 |   28% | runs 5
+wcschr (not found)                                       2048 |   2922.72 ->   116.88 ( 25.01x) | bound   31.16 |   27% | runs 5
+wcsstr (not found)                                          0 |      4.69 ->     3.75 (  1.25x) | bound    3.51 |   94% | runs 5
+wcsstr (not found)                                          1 |      8.72 ->     6.40 (  1.36x) | bound    3.80 |   59% | runs 5
+wcsstr (not found)                                          4 |     19.80 ->    13.06 (  1.52x) | bound    4.13 |   32% | runs 5
+wcsstr (not found)                                          7 |     29.31 ->    16.19 (  1.81x) | bound    3.75 |   23% | runs 5
+wcsstr (not found)                                          8 |     32.70 ->    16.90 (  1.93x) | bound    4.13 |   24% | runs 5
+wcsstr (not found)                                         15 |     54.93 ->    15.62 (  3.52x) | bound    3.52 |   23% | runs 5
+wcsstr (not found)                                         16 |     58.11 ->    16.89 (  3.44x) | bound    3.71 |   22% | runs 5
+wcsstr (not found)                                         31 |    108.91 ->    18.54 (  5.87x) | bound    3.74 |   20% | runs 5
+wcsstr (not found)                                         33 |    114.81 ->    13.81 (  8.31x) | bound    3.94 |   29% | runs 5
+wcsstr (not found)                                         64 |    216.71 ->    21.70 (  9.99x) | bound    3.96 |   18% | runs 5
+wcsstr (not found)                                        128 |    426.24 ->    27.02 ( 15.77x) | bound    4.68 |   17% | runs 5
+wcsstr (not found)                                        256 |    845.15 ->    38.13 ( 22.16x) | bound    6.33 |   17% | runs 5
+wcsstr (not found)                                        512 |   1697.75 ->    73.97 ( 22.95x) | bound   10.29 |   14% | runs 5
+wcsstr (not found)                                       1024 |   3369.94 ->   132.77 ( 25.38x) | bound   17.94 |   14% | runs 5
+wcsstr (not found)                                       2048 |   6785.27 ->   243.62 ( 27.85x) | bound   31.29 |   13% | runs 5
+== lane B: fastest of the runs (original -> native, bound, native/bound, runs)
+acos |x| above 0.5 (the square root)                        1 |     19.43 ->    12.41 (  1.57x) | bound   13.52 |  109% | runs 5
+acos |x| at most 0.5                                        1 |     18.57 ->    11.90 (  1.56x) | bound   11.47 |   96% | runs 5
+ceil (Mirror's Edge's build)                                1 |      3.54 ->     1.45 (  2.44x) | bound    1.24 |   86% | runs 5
+exp x in [-20, 20]                                          1 |     28.83 ->    17.66 (  1.63x) | bound   13.45 |   76% | runs 5
+floor (Mirror's Edge's build)                               1 |      3.51 ->     1.24 (  2.83x) | bound    1.24 |  100% | runs 5
+host acos                                                   1 | host     3.87 | runs 15
+host exp                                                    1 | host     3.58 | runs 15
+host strlen                                                16 | host     3.82 | runs 15
+host strlen                                               256 | host    13.99 | runs 15
+host strlen                                              2048 | host   106.87 | runs 15
+host wcschr (not found)                                    16 | host     3.46 | runs 15
+host wcschr (not found)                                   256 | host    17.88 | runs 15
+host wcschr (not found)                                  2048 | host   140.68 | runs 15
+host wcsstr (not found)                                    16 | host     3.08 | runs 15
+host wcsstr (not found)                                   256 | host    22.18 | runs 15
+host wcsstr (not found)                                  2048 | host   173.19 | runs 15
+strchr (cold, found at the first byte)                      1 |      7.16 ->     6.62 (  1.08x) | bound    7.90 |  119% | runs 5
+strchr (cold, found at the first byte)                     10 |      6.59 ->     6.03 (  1.09x) | bound    9.76 |  162% | runs 5
+strchr (cold, found at the first byte, the batch-1 native)     1 |      6.51 ->    10.28 (  0.63x) | bound    8.95 |   87% | runs 5
+strchr (cold, found at the first byte, the batch-1 native)    10 |      6.73 ->     7.62 (  0.88x) | bound    9.26 |  122% | runs 5
+strchr (cold, not found)                                    0 |      7.33 ->     6.01 (  1.22x) | bound    6.06 |  101% | runs 5
+strchr (cold, not found)                                    1 |     11.14 ->     6.46 (  1.72x) | bound    9.09 |  141% | runs 5
+strchr (cold, not found)                                    4 |     54.92 ->    19.12 (  2.87x) | bound    7.69 |   40% | runs 5
+strchr (cold, not found)                                   10 |     38.99 ->    13.76 (  2.83x) | bound    9.56 |   69% | runs 5
+strchr (cold, not found)                                   16 |     59.68 ->    15.73 (  3.79x) | bound   12.95 |   82% | runs 5
+strchr (cold, not found, the batch-1 native)                0 |      9.54 ->    11.44 (  0.83x) | bound    7.87 |   69% | runs 5
+strchr (cold, not found, the batch-1 native)                1 |     13.61 ->    12.25 (  1.11x) | bound    8.71 |   71% | runs 5
+strchr (cold, not found, the batch-1 native)                4 |     41.01 ->    17.22 (  2.38x) | bound    9.10 |   53% | runs 5
+strchr (cold, not found, the batch-1 native)               10 |     37.46 ->     8.64 (  4.34x) | bound   16.17 |  187% | runs 5
+strchr (cold, not found, the batch-1 native)               16 |     77.28 ->    18.09 (  4.27x) | bound   13.93 |   77% | runs 5
+strchr (found at the first byte)                            1 |      3.09 ->     2.90 (  1.07x) | bound    3.55 |  122% | runs 5
+strchr (found at the first byte)                           10 |      3.10 ->     2.90 (  1.07x) | bound    4.37 |  151% | runs 5
+strchr (found at the first byte)                           64 |      3.10 ->     2.89 (  1.07x) | bound    3.99 |  138% | runs 5
+strchr (found at the first byte, the batch-1 native)        1 |      3.10 ->     2.90 (  1.07x) | bound    3.54 |  122% | runs 5
+strchr (found at the first byte, the batch-1 native)       10 |      3.09 ->     2.90 (  1.07x) | bound    4.34 |  150% | runs 5
+strchr (found at the first byte, the batch-1 native)       64 |      3.10 ->     2.89 (  1.07x) | bound    3.96 |  137% | runs 5
+strchr (not found)                                          0 |      3.08 ->     1.86 (  1.66x) | bound    3.33 |  179% | runs 5
+strchr (not found)                                          1 |      4.54 ->     1.90 (  2.39x) | bound    3.54 |  186% | runs 5
+strchr (not found)                                          4 |      8.89 ->     2.01 (  4.42x) | bound    3.98 |  198% | runs 5
+strchr (not found)                                          7 |     13.25 ->     2.13 (  6.22x) | bound    3.72 |  175% | runs 5
+strchr (not found)                                          8 |     14.67 ->     2.17 (  6.76x) | bound    3.93 |  181% | runs 5
+strchr (not found)                                         15 |     24.67 ->     2.46 ( 10.03x) | bound    3.74 |  152% | runs 5
+strchr (not found)                                         16 |     26.20 ->     2.48 ( 10.56x) | bound    3.95 |  159% | runs 5
+strchr (not found)                                         31 |     47.88 ->     2.87 ( 16.68x) | bound    3.52 |  123% | runs 5
+strchr (not found)                                         33 |     50.73 ->     2.91 ( 17.43x) | bound    3.72 |  128% | runs 5
+strchr (not found)                                         64 |     95.22 ->     3.71 ( 25.67x) | bound    3.94 |  106% | runs 5
+strchr (not found)                                        128 |    192.29 ->     5.33 ( 36.08x) | bound    3.96 |   74% | runs 5
+strchr (not found)                                        256 |    374.80 ->     8.64 ( 43.38x) | bound    4.70 |   54% | runs 5
+strchr (not found)                                        512 |    739.24 ->    15.29 ( 48.35x) | bound    6.36 |   42% | runs 5
+strchr (not found)                                       1024 |   1465.74 ->    34.65 ( 42.30x) | bound   10.35 |   30% | runs 5
+strchr (not found)                                       2048 |   2925.98 ->    60.04 ( 48.73x) | bound   17.97 |   30% | runs 5
+strchr (not found, the batch-1 native)                      0 |      3.10 ->     2.90 (  1.07x) | bound    3.33 |  115% | runs 5
+strchr (not found, the batch-1 native)                      1 |      4.55 ->     2.90 (  1.57x) | bound    3.53 |  122% | runs 5
+strchr (not found, the batch-1 native)                      4 |      8.90 ->     2.89 (  3.08x) | bound    3.98 |  138% | runs 5
+strchr (not found, the batch-1 native)                      7 |     13.24 ->     2.90 (  4.57x) | bound    3.74 |  129% | runs 5
+strchr (not found, the batch-1 native)                      8 |     14.65 ->     2.89 (  5.07x) | bound    3.95 |  137% | runs 5
+strchr (not found, the batch-1 native)                     15 |     25.18 ->     2.89 (  8.71x) | bound    3.75 |  130% | runs 5
+strchr (not found, the batch-1 native)                     16 |     26.73 ->     3.30 (  8.10x) | bound    3.98 |  121% | runs 5
+strchr (not found, the batch-1 native)                     31 |     49.36 ->     3.29 ( 15.00x) | bound    3.53 |  107% | runs 5
+strchr (not found, the batch-1 native)                     33 |     52.23 ->     5.55 (  9.41x) | bound    3.72 |   67% | runs 5
+strchr (not found, the batch-1 native)                     64 |     98.98 ->     6.40 ( 15.47x) | bound    3.94 |   62% | runs 5
+strchr (not found, the batch-1 native)                    128 |    202.02 ->     8.43 ( 23.96x) | bound    4.00 |   47% | runs 5
+strchr (not found, the batch-1 native)                    256 |    392.22 ->    13.32 ( 29.45x) | bound    4.70 |   35% | runs 5
+strchr (not found, the batch-1 native)                    512 |    777.97 ->    23.71 ( 32.81x) | bound    6.37 |   27% | runs 5
+strchr (not found, the batch-1 native)                   1024 |   1541.40 ->    53.65 ( 28.73x) | bound   10.37 |   19% | runs 5
+strchr (not found, the batch-1 native)                   2048 |   3084.43 ->    94.09 ( 32.78x) | bound   17.93 |   19% | runs 5
+strlen (words)                                              0 |      3.95 ->     2.93 (  1.35x) | bound    3.33 |  114% | runs 5
+strlen (words)                                              1 |      5.67 ->     2.97 (  1.91x) | bound    3.54 |  119% | runs 5
+strlen (words)                                              4 |      8.14 ->     3.78 (  2.15x) | bound    3.98 |  105% | runs 5
+strlen (words)                                              7 |      9.05 ->     4.27 (  2.12x) | bound    3.73 |   87% | runs 5
+strlen (words)                                              8 |      9.53 ->     4.44 (  2.15x) | bound    3.93 |   89% | runs 5
+strlen (words)                                             15 |     11.68 ->     4.86 (  2.40x) | bound    3.74 |   77% | runs 5
+strlen (words)                                             16 |     11.91 ->     4.91 (  2.43x) | bound    3.95 |   80% | runs 5
+strlen (words)                                             31 |     16.66 ->     4.84 (  3.44x) | bound    3.54 |   73% | runs 5
+strlen (words)                                             33 |     17.20 ->     5.12 (  3.36x) | bound    3.72 |   73% | runs 5
+strlen (words)                                             64 |     26.97 ->     5.14 (  5.25x) | bound    3.95 |   77% | runs 5
+strlen (words)                                            128 |     46.88 ->     6.16 (  7.61x) | bound    4.02 |   65% | runs 5
+strlen (words)                                            256 |     87.46 ->     9.83 (  8.90x) | bound    4.67 |   48% | runs 5
+strlen (words)                                            512 |    174.22 ->    16.73 ( 10.41x) | bound    6.42 |   38% | runs 5
+strlen (words)                                           1024 |    333.87 ->    37.36 (  8.94x) | bound   10.39 |   28% | runs 5
+strlen (words)                                           2048 |    654.22 ->    67.36 (  9.71x) | bound   17.88 |   27% | runs 5
+unsigned 64-bit to double (10 instructions)                 1 |      2.94 ->     1.68 (  1.75x) | bound    1.44 |   86% | runs 5
+wcschr (not found)                                          0 |      3.97 ->     2.30 (  1.73x) | bound    3.55 |  154% | runs 5
+wcschr (not found)                                          1 |      5.17 ->     2.54 (  2.04x) | bound    3.82 |  150% | runs 5
+wcschr (not found)                                          4 |      9.33 ->     3.56 (  2.62x) | bound    4.14 |  116% | runs 5
+wcschr (not found)                                          7 |     13.66 ->     4.58 (  2.98x) | bound    3.75 |   82% | runs 5
+wcschr (not found)                                          8 |     15.08 ->     5.26 (  2.87x) | bound    4.16 |   79% | runs 5
+wcschr (not found)                                         15 |     25.16 ->     5.30 (  4.75x) | bound    3.54 |   67% | runs 5
+wcschr (not found)                                         16 |     26.59 ->     5.70 (  4.66x) | bound    3.72 |   65% | runs 5
+wcschr (not found)                                         31 |     48.23 ->     5.85 (  8.24x) | bound    3.80 |   65% | runs 5
+wcschr (not found)                                         33 |     51.20 ->     6.32 (  8.10x) | bound    3.97 |   63% | runs 5
+wcschr (not found)                                         64 |    100.66 ->     8.34 ( 12.07x) | bound    3.97 |   48% | runs 5
+wcschr (not found)                                        128 |    192.06 ->    12.87 ( 14.92x) | bound    4.73 |   37% | runs 5
+wcschr (not found)                                        256 |    375.82 ->    19.15 ( 19.63x) | bound    6.43 |   34% | runs 5
+wcschr (not found)                                        512 |    741.29 ->    39.09 ( 18.96x) | bound   10.41 |   27% | runs 5
+wcschr (not found)                                       1024 |   1471.39 ->    64.49 ( 22.82x) | bound   17.95 |   28% | runs 5
+wcschr (not found)                                       2048 |   2937.61 ->   117.37 ( 25.03x) | bound   31.55 |   27% | runs 5
+wcsstr (not found)                                          0 |      4.71 ->     3.79 (  1.24x) | bound    3.56 |   94% | runs 5
+wcsstr (not found)                                          1 |      8.81 ->     6.44 (  1.37x) | bound    3.85 |   60% | runs 5
+wcsstr (not found)                                          4 |     19.85 ->    13.40 (  1.48x) | bound    4.15 |   31% | runs 5
+wcsstr (not found)                                          7 |     29.28 ->    16.51 (  1.77x) | bound    3.76 |   23% | runs 5
+wcsstr (not found)                                          8 |     32.37 ->    17.00 (  1.90x) | bound    4.15 |   24% | runs 5
+wcsstr (not found)                                         15 |     54.60 ->    16.44 (  3.32x) | bound    3.53 |   21% | runs 5
+wcsstr (not found)                                         16 |     58.00 ->    17.19 (  3.37x) | bound    3.72 |   22% | runs 5
+wcsstr (not found)                                         31 |    109.01 ->    18.57 (  5.87x) | bound    3.75 |   20% | runs 5
+wcsstr (not found)                                         33 |    115.87 ->    13.98 (  8.29x) | bound    3.95 |   28% | runs 5
+wcsstr (not found)                                         64 |    217.06 ->    21.91 (  9.91x) | bound    3.96 |   18% | runs 5
+wcsstr (not found)                                        128 |    427.08 ->    27.04 ( 15.79x) | bound    4.75 |   18% | runs 5
+wcsstr (not found)                                        256 |    847.10 ->    38.18 ( 22.19x) | bound    6.39 |   17% | runs 5
+wcsstr (not found)                                        512 |   1699.17 ->    74.47 ( 22.82x) | bound   10.36 |   14% | runs 5
+wcsstr (not found)                                       1024 |   3376.52 ->   133.18 ( 25.35x) | bound   18.11 |   14% | runs 5
+wcsstr (not found)                                       2048 |   6765.46 ->   245.67 ( 27.54x) | bound   31.56 |   13% | runs 5

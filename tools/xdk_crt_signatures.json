@@ -29,7 +29,22 @@
   {"kind": "strstr", "sha256": "09e737031c757825da035e8b2f5f875ebd2e782be22d414f34feba635d7a915d", "length": 56, "from": "crackdown 0x82AB93C0"},
   {"kind": "strstr", "sha256": "b7c3997b0d140cb6c3e388a51a6bdd023e1848e9a9ae846332d12cd854a1ad26", "length": 31, "from": "simpsons 0x82A3EFB0"},
   {"kind": "strstr", "sha256": "13fa653a136d91637225aa7e5fe81fd9d0b09251bc8395adbb0315e43bf6fde1", "length": 166, "from": "tdu 0x82644078"},
-  {"kind": "memcpy", "sha256": "18a088ddab42aee2063822aa6364b7261bb626c32ebc433c6f38e5f819d17df8", "length": 290, "from": "fable2 0x82CA2C60"}
+  {"kind": "memcpy", "sha256": "18a088ddab42aee2063822aa6364b7261bb626c32ebc433c6f38e5f819d17df8", "length": 290, "from": "fable2 0x82CA2C60"},
+  {"kind": "strlen_words", "sha256": "a3b52faf2e41314922da20071ee1b420aa6b1a1afd0a64ebf795888962994334", "length": 31, "from": "crackdown 0x82AC3D40"},
+  {"kind": "wcschr", "sha256": "2436b5aa046fe46d44ff6604a43398f4df6b1ef83286f6f859c68fccc53fc11f", "length": 16, "from": "crackdown 0x82AB9D58"},
+  {"kind": "wcsstr", "sha256": "ea846f6966fc7b577a1831a67224190143d3bbc0b6c4b6a13a4f8b7f1e12ebbe", "length": 30, "from": "crackdown 0x82ABCFB8"},
+  {"kind": "asin_acos", "sha256": "0d6459e55481980f60a4918b634111d0060cd01765f4cc8d75fd29be4689fc77", "length": 61, "from": "crackdown 0x82AB65F0"},
+  {"kind": "asin_acos", "sha256": "6543f2dc742c8368bbefbc5858627e22b37a6007e3ab6a41054165473fef36e8", "length": 62, "from": "mirrorsedge 0x829E5F50"},
+  {"kind": "exp", "sha256": "26250898eaccc528843f2ae0b189f83843058379461087f2534e4e09a76bc411", "length": 55, "from": "mirrorsedge 0x829E5BA8"},
+  {"kind": "floor", "sha256": "6722b85f8240a8832184e9ac716955c48118b802d8752ce1a28a3d1113daf857", "length": 15, "from": "mirrorsedge 0x829E59A8"},
+  {"kind": "ceil", "sha256": "23154d905a2a70b762f45938b88c0d3591c26e4fbee301ab1c331a08748e7e14", "length": 15, "from": "mirrorsedge 0x829E6438"},
+  {"kind": "floor", "sha256": "7d47e4b293e0ecb83a5bf255f51c5c409bb7641abe93f547bab81be48ab5d664", "length": 15, "from": "splitsecond 0x888BD968"},
+  {"kind": "ceil", "sha256": "6f342fca4aa6e792105902972b07e13f1a6b9f6a24ca54e61d278d980b011c2d", "length": 15, "from": "splitsecond 0x888BCD80"},
+  {"kind": "floor", "sha256": "ecfb6e1068819c1c4eb8dcd40b51b7fbdecf212af274bd01a5abc314dfc50723", "length": 15, "from": "svr2009 0x8257E470"},
+  {"kind": "ceil", "sha256": "5cd7d45614981b7ecdee98c78d47d9673b1d9f6e733d35a8f059acc727fd59f8", "length": 15, "from": "svr2009 0x8257E258"},
+  {"kind": "ceil", "sha256": "ee0fc7e4b7e76f7bacd029e4a26a7c8746123cdd6eaf1837c159bac6346e8f50", "length": 15, "from": "codbo 0x825FAC10"},
+  {"kind": "floor", "sha256": "5920731ac1fede756db3edaf981c5b7b76c7deb922f03745ecaf8b8ae1ce8f97", "length": 15, "from": "simpsons 0x82A3D790"},
+  {"kind": "uint64_to_double", "sha256": "130837c1273159d75a4ba89b9bbf66d885adc91ef0fe030f8497f703b8d4d40a", "length": 10, "from": "simpsons 0x82A426F0"}
  ],
  "character_class": [
   {"sha256": "f58f22a13bdc07dff14b0967f1fea2efe6178257cc92d862c4f955e6c903ef2a", "length": 7, "from": "crackdown 0x82ABF4B8"}

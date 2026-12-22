@@ -1,0 +1,120 @@
+# Tests run for crt-batch2 (2026-12-22), on the worktree's final code rebased on origin/main
+
+## Unit and end-to-end (the targets' executables and tools/test_xdk_crt.py)
+xdk_crt_tests: 7058128 checks, 0 failing
+exit 0
+xdk_crt_math_tests: sin, cos, asin: 372058 calls compared with their models (result bits and memory), 20 NaN arguments declined by sin and cos; atan2, pow: 319790 compared, 1562 declined (NaN, infinity, pow of 0)
+xdk_crt_math_tests: asin / acos core 239996 compared; exp 164400 compared, 28 NaN declined; floor and ceil against the fsel build 500026 each
+xdk_crt_math_tests: 3614215 checks, 0 failing
+exit 0
+  parsers: 29637 taken, 18363 handed to the original
+host_xdk_crt_tests: 713847 checks, 0 failing
+exit 0
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 1 runs
+compared: 0 different
+exit 0
+xdk_crt_limit_bench: mirrorsedge's recompiled functions against the natives, fastest of 1 runs
+compared: 0 different
+exit 0
+xdk_crt_limit_bench: simpsons's recompiled functions against the natives, fastest of 1 runs
+compared: 0 different
+exit 0
+OK
+xdk_crt: ctype 1
+
+## CTest: every test but the GPU, bench and timing ones (-E '^(gfx_|any360_bench|bench_)|host_d3d_ring_bench|host_abi_bench_pin|host_crypt_bench'), 73 tests
+ 1/73 Test #20: tools_library_progress_tests ............***Failed    0.24 sec
+FAIL: floor: perf alias "floor (Mirror's Edge's build)" is not in docs/perf/functions.json
+FAIL: ceil: perf alias "ceil (Mirror's Edge's build)" is not in docs/perf/functions.json
+FAIL: unsigned 64-bit to double: perf alias 'unsigned 64-bit to double (10 instructions)' is not in docs/perf/functions.json
+FAIL: wcschr: perf alias 'wcschr (not found)' is not in docs/perf/functions.json
+FAIL: wcsstr: perf alias 'wcsstr (not found)' is not in docs/perf/functions.json
+FAIL: asin / acos core: perf alias 'acos' is not in docs/perf/functions.json
+ 2/73 Test #68: host_d3d_ring_tests .....................   Passed   62.15 sec
+ 3/73 Test #52: tools_vector_alias_tests ................   Passed   24.06 sec
+ 4/73 Test #40: xdk_d3d_tests ...........................   Passed   24.61 sec
+ 5/73 Test #27: ffmpeg_glue_tests .......................   Passed   23.65 sec
+ 6/73 Test #34: xdk_xapi_tests ..........................   Passed   17.96 sec
+ 7/73 Test #42: xdk_d3d_state_tests .....................   Passed  169.76 sec
+ 8/73 Test #46: cpu_isa_tests ...........................   Passed   22.40 sec
+ 9/73 Test #47: cpu_isa_tests_rex .......................   Passed   20.65 sec
+10/73 Test #69: host_d3d_layout_tests ...................   Passed   15.99 sec
+11/73 Test #33: xdk_crt_tests_sse .......................   Passed   14.73 sec
+12/73 Test #32: xdk_crt_tests ...........................   Passed   14.66 sec
+13/73 Test #39: xdk_zlib_tests ..........................   Passed    7.54 sec
+14/73 Test  #1: sys_object_tests ........................   Passed    8.27 sec
+15/73 Test #23: sys_ldi_tests ...........................   Passed    6.90 sec
+16/73 Test #53: sdk_series_tests ........................   Passed    5.72 sec
+17/73 Test #16: tools_any360_version_tests ..............   Passed    4.69 sec
+18/73 Test #38: xdk_libpng_tests ........................   Passed    4.94 sec
+19/73 Test #50: cpu_scalar_vex_isolation ................   Passed    0.95 sec
+20/73 Test #14: tools_frame_lows_tests ..................   Passed    1.06 sec
+21/73 Test #37: xdk_xaudio_reverb_tests .................   Passed    1.91 sec
+22/73 Test #55: tools_title_icon_tests ..................   Passed    1.45 sec
+23/73 Test #63: host_diagnostics_tests ..................   Passed    1.59 sec
+24/73 Test #29: sys_io_tests ............................   Passed    0.71 sec
+25/73 Test  #8: sys_timer_resolution_tests ..............   Passed    1.19 sec
+26/73 Test  #2: sys_dispatcher_watch_tests ..............   Passed    1.15 sec
+27/73 Test #67: host_guest_fibers_tests .................   Passed    0.69 sec
+28/73 Test #66: host_xdk_crt_tests ......................   Passed    0.92 sec
+29/73 Test #43: xdk_crt_limit_bench_check ...............   Passed    0.59 sec
+30/73 Test #56: tools_title_metadata_tests ..............   Passed    0.47 sec
+31/73 Test #58: host_players_tests ......................   Passed    0.65 sec
+32/73 Test #65: host_xdk_sides_tests ....................   Passed    0.62 sec
+33/73 Test #15: tools_inventory_modules_tests ...........   Passed    0.96 sec
+34/73 Test #25: sys_async_io_tests ......................   Passed    0.47 sec
+35/73 Test #17: tools_xapi_fibers_tests .................   Passed    0.38 sec
+36/73 Test #57: host_rexglue_tests ......................   Passed    0.98 sec
+37/73 Test #70: host_module_imports_tests ...............   Passed    0.72 sec
+38/73 Test #13: sys_stop_signals_sdl_tests ..............   Passed    0.33 sec
+39/73 Test #18: tools_xdk_crt_tests .....................   Passed    0.42 sec
+40/73 Test #51: tools_cpu_e2e_tests .....................   Passed    1.04 sec
+41/73 Test #12: sys_stop_signals_tests ..................   Passed    0.32 sec
+42/73 Test #35: xdk_xaudio_tests ........................   Passed    0.29 sec
+43/73 Test #48: cpu_scalar_fma_tests ....................   Passed    0.21 sec
+44/73 Test #49: cpu_scalar_exact_tests ..................   Passed    0.23 sec
+45/73 Test #60: host_system_tests .......................   Passed    0.23 sec
+46/73 Test  #3: sys_fiber_tests .........................   Passed    0.14 sec
+47/73 Test #44: xdk_crt_limit_bench_mirrorsedge_check ...   Passed    0.04 sec
+48/73 Test  #6: sys_exit_trace_tests ....................   Passed    0.25 sec
+49/73 Test #31: sys_runtime_tests .......................   Passed    0.13 sec
+50/73 Test #36: xdk_crt_math_tests ......................   Passed    0.09 sec
+51/73 Test #61: host_direct_calls_tests .................   Passed    0.08 sec
+52/73 Test #22: sys_png_tests ...........................   Passed    0.41 sec
+53/73 Test #71: host_hotkeys_tests ......................   Passed    0.19 sec
+54/73 Test #26: sys_net_tests ...........................   Passed    0.07 sec
+55/73 Test #45: xdk_crt_limit_bench_simpsons_check ......   Passed    0.04 sec
+56/73 Test  #9: sys_window_titles_tests .................   Passed    0.09 sec
+57/73 Test #59: host_clock_tests ........................   Passed    0.09 sec
+58/73 Test #64: host_thread_stacks_tests ................   Passed    0.09 sec
+59/73 Test #30: sys_adapter_tests .......................   Passed    0.09 sec
+60/73 Test #62: host_direct_calls_tests_kept ............   Passed    0.06 sec
+61/73 Test  #7: sys_user_data_copy_tests ................   Passed    0.07 sec
+62/73 Test #28: xma_tests ...............................   Passed    0.06 sec
+63/73 Test #24: sys_guest_write_tests ...................   Passed    0.05 sec
+64/73 Test #54: cpu_imports_tests .......................   Passed    0.04 sec
+65/73 Test  #4: sys_version_tests .......................   Passed    0.02 sec
+66/73 Test #21: sys_input_tests .........................   Passed    0.06 sec
+67/73 Test  #5: sys_host_names_tests ....................   Passed    0.04 sec
+68/73 Test #72: host_title_window_tests .................   Passed    0.04 sec
+69/73 Test #73: host_keyboard_tests .....................   Passed    0.04 sec
+70/73 Test #11: sys_processor_tests .....................   Passed    0.04 sec
+71/73 Test #10: sys_dispatch_table_tests ................   Passed    0.06 sec
+72/73 Test #19: tools_xdk_d3d_wait_tests ................   Passed    0.63 sec
+73/73 Test #41: xdk_d3d_wait_forms_tests ................   Passed    0.65 sec
+99% tests passed, 1 tests failed out of 73
+
+tools_library_progress_tests failed above only because the perf index did not yet have this batch's rows; after tools/perf_index.py:
+library_progress tests: passed
+
+## floor / ceil constants read from each title's image (the lfd targets of each build)
+crackdown 82AB5EC8 f12=1e+18@82063D20 f13=1.0@820ED510
+crackdown 82AB5FD0 f12=1e+18@82063D20 f13=1.0@820ED510
+mirrorsedge 829E6438 f13=1.0@821D0228 f0=1e+18@82089D08
+mirrorsedge 829E59A8 f13=1.0@821D0228 f0=1e+18@82089D08
+simpsons 82A3D790 f12=1e+18@82196EA0 f13=1.0@821DD0D0
+splitsecond 888BCD80 f13=1.0@880171B0 f0=1e+18@881110C0
+splitsecond 888BD968 f13=1.0@880171B0 f0=1e+18@881110C0
+svr2009 8257E470 f13=1.0@8204F8F8 f0=1e+18@82079150
+svr2009 8257E258 f13=1.0@8204F8F8 f0=1e+18@82079150
+codbo 825FAC10 f13=1.0@8201C240 f0=1e+18@820E8A70

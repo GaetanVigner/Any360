@@ -77,7 +77,8 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "D3D state field", "D3D buffer append", "D3D command buffer",
                                             "D3D vertex buffer unlock", "floor", "ceil",
                                             "unsigned 64-bit to double", "memcpy_s", "memmove_s", "_wcsicmp",
-                                            "character class", "strtol", "_strtoi64"};
+                                            "character class", "strtol", "_strtoi64",
+                                            "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -1175,6 +1176,11 @@ void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction
       case Function::kMemmoveS: return crt::MemmoveS(c);
       case Function::kWcsicmp: return crt::Wcsicmp(c);
       case Function::kCtype: return crt::Ctype(c, *static_cast<const any360::xdk::CrtCtypeBuild*>(build));
+      case Function::kStrlenWords: return crt::StrlenWords(c);
+      case Function::kWcschr: return crt::Wcschr(c);
+      case Function::kWcsstr: return crt::Wcsstr(c);
+      case Function::kAsinAcos: return crt::AsinAcos(c, *static_cast<const any360::xdk::CrtAsinBuild*>(build));
+      case Function::kExp: return crt::Exp(c, *static_cast<const any360::xdk::CrtExpBuild*>(build));
       default: return crt::Parse(c, *static_cast<const CrtParseBuild*>(build));
     }
   };
@@ -1201,6 +1207,7 @@ void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction
   };
   switch (function) {
     case Function::kUint64ToDouble: add(r1 - 8, 8); break;
+    case Function::kExp: add(r1 - 16, 8); break;
     case Function::kWcsicmp: add(r1 - 96, 96); break;
     case Function::kMemcpyS:
       add(r1 - 120, 120);
@@ -1232,7 +1239,9 @@ void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction
   sides.differs = [function](const PPCContext& a, const PPCContext& b) -> const char* {
     switch (function) {
       case Function::kFloor:
-      case Function::kCeil: return a.f1.u64 != b.f1.u64 ? "f1" : nullptr;
+      case Function::kCeil:
+      case Function::kAsinAcos:
+      case Function::kExp: return a.f1.u64 != b.f1.u64 ? "f1" : nullptr;
       case Function::kUint64ToDouble:
         if (a.f1.u64 != b.f1.u64) return "f1";
         if (a.r3.u64 != b.r3.u64) return "r3";

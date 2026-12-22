@@ -46,6 +46,10 @@ struct CrtPowBuild {
   uint32_t zero = 0, one = 0, minus_one = 0, half = 0, sixteenth = 0, two = 0, sixteen = 0;
   uint32_t y_limit = 0, huge = 0, nan = 0;
 };
+// Where a build of 55 instructions keeps exp's coefficients and limits (+0 to +111).
+struct CrtExpBuild {
+  uint32_t table = 0;
+};
 
 namespace detail {
 
@@ -446,6 +450,78 @@ inline bool CrtPow(const Memory& memory, const CrtPowBuild& b, uint32_t r1, doub
   } else {
     result = PowSetExp(w, exponent) * sign;
   }
+  return true;
+}
+
+// The asin / acos core: f1 the argument, r4 0 (asin) or 1 (acos); the builds that branch to it with r4 set give
+// asin and acos. The same operations as CrtAsin on the same table (+0 to +135), the acos ends taking the table's
+// +16 and +32 entries. Writes nothing. Declines r4 other than 0 and 1, a NaN and a table that is not plain memory.
+inline bool CrtAsinAcos(const Memory& memory, const CrtAsinBuild& b, double x, uint32_t r4, double& result) {
+  using namespace detail;
+  if (r4 > 1 || std::isnan(x) || !IsPlainMemory(b.table, 136)) return false;
+  const uint8_t* a = memory.Host(b.table);
+  const double threshold = GuestSingle(a + 12);
+  double ax = Abs(x), s, u;
+  uint32_t index;
+  if (ax > threshold) {
+    s = (GuestSingle(a + 4) - ax) * threshold;
+    u = FlipSign(std::sqrt(s) * GuestSingle(a + 8));
+    index = 1 - r4;
+  } else {
+    s = ax * ax;
+    if (r4 == 0 && x == GuestSingle(a + 0)) {
+      result = x;
+      return true;
+    }
+    u = ax;
+    index = r4;
+  }
+  double q = std::fma(GuestDouble(a + 120) + s, s, GuestDouble(a + 112));
+  double p = std::fma(GuestDouble(a + 80), s, GuestDouble(a + 72));
+  p = std::fma(p, s, GuestDouble(a + 64));
+  q = std::fma(q, s, GuestDouble(a + 104));
+  p = std::fma(p, s, GuestDouble(a + 56));
+  q = std::fma(q, s, GuestDouble(a + 96));
+  p = std::fma(p, s, GuestDouble(a + 48));
+  q = std::fma(q, s, GuestDouble(a + 88));
+  const double v = ((p * s) * u) / q + u;
+  if (r4 == 0) {
+    const double w = GuestDouble(a + 16 + 8 * index) + v;
+    result = x >= 0.0 ? w : FlipSign(w);
+  } else {
+    result = x >= 0.0 ? GuestDouble(a + 16 + 8 * index) - v : GuestDouble(a + 32 + 8 * index) + v;
+  }
+  return true;
+}
+
+// exp, the build of 55 instructions: n = x log2(e) rounded by fctid, r = x - n ln2 in two fused steps, 1/2 + a
+// rational function of r, n + 1 added to its exponent field in place unless n + 1 is 0, then the table's +16 above
+// its +0 and its +104 below its +8. Leaves at r1 - 16 what the function leaves there: that double, or fctiwz of n
+// when n + 1 is 0. Declines a NaN (its payload's way through the fused steps is the compiler's) and a stack or a
+// table that is not plain memory.
+inline bool CrtExp(const Memory& memory, const CrtExpBuild& b, uint32_t r1, double x, double& result) {
+  using namespace detail;
+  if (std::isnan(x) || r1 < 16 || !IsPlainMemory(r1 - 16, 8) || !IsPlainMemory(b.table, 112)) return false;
+  const uint8_t* t = memory.Host(b.table);
+  const double n = double(Fctid(GuestDouble(t + 32) * x));
+  double r = -std::fma(GuestDouble(t + 40), n, -x);
+  const int32_t whole = Fctiwz(n);
+  r = -std::fma(GuestDouble(t + 48), n, -r);
+  const double s = r * r;
+  const double p = std::fma(std::fma(GuestDouble(t + 72), s, GuestDouble(t + 64)), s, GuestDouble(t + 56)) * r;
+  const double q = std::fma(std::fma(GuestDouble(t + 96), s, GuestDouble(t + 88)), s, GuestDouble(t + 80));
+  double v = p / (q - p) + GuestSingle(t + 108);
+  uint64_t left = uint64_t(int64_t(whole));
+  if (const uint32_t scale = uint32_t(whole) + 1) {
+    const uint64_t bits = std::bit_cast<uint64_t>(v);
+    const uint32_t top = uint32_t(bits >> 48);
+    const uint32_t field = ((((top >> 4) & 0x7FF) - 1022 + scale + 1022) << 4 | (top & 0x800F)) & 0xFFFF;
+    left = (bits & 0x0000FFFFFFFFFFFFull) | uint64_t(field) << 48;
+    v = std::bit_cast<double>(left);
+  }
+  GuestStoreBits(memory.Host(r1 - 16), left);
+  v = x - GuestDouble(t + 0) >= 0.0 ? GuestDouble(t + 16) : v;
+  result = GuestDouble(t + 8) - x >= 0.0 ? GuestSingle(t + 104) : v;
   return true;
 }
 

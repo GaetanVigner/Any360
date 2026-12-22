@@ -283,6 +283,11 @@
   "ispunct",
   "isprint",
   "isgraph",
-  "iscntrl"
+  "iscntrl",
+  "strlen (words)",
+  "wcschr",
+  "wcsstr",
+  "asin / acos core",
+  "exp"
  ]
 }

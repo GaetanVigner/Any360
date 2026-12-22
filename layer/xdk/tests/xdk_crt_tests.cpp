@@ -819,6 +819,106 @@ void ScanSweep() {
   }
 }
 
+// strlen (the build that reads words), wcschr and wcsstr against their models: random strings over a few elements
+// (so that characters and needles are found, found late and not found), 64-bit string registers, and every length
+// to 2048 ending on the last element before a page that cannot be read, at every alignment of 64 for the short ones.
+// Declined: a string that reaches the register window or does not end before it.
+void WordsAndWide() {
+  constexpr uint32_t kPage = 4096, kGuest = 0x10000, kPages = 2;
+#if defined(_WIN32)
+  auto* pages = static_cast<uint8_t*>(VirtualAlloc(nullptr, (kPages + 1) * kPage, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+  DWORD old = 0;
+  CHECK(pages && VirtualProtect(pages + kPages * kPage, kPage, PAGE_NOACCESS, &old));
+#else
+  auto* pages = static_cast<uint8_t*>(
+      mmap(nullptr, (kPages + 1) * kPage, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+  CHECK(pages != MAP_FAILED && mprotect(pages + kPages * kPage, kPage, PROT_NONE) == 0);
+#endif
+  Memory m{};
+  m.base = pages - kGuest;
+  const uint32_t limit = kGuest + kPages * kPage, needle = kGuest;
+  std::mt19937 rng(141);
+  uint64_t r3 = 0;
+  const auto element = [&](uint32_t alphabet) { return uint16_t((rng() % 2 ? 0x100 : 0) | ("abc"[rng() % alphabet])); };
+  const auto put_wide = [&](uint32_t at, uint32_t length, uint32_t alphabet) {
+    for (uint32_t i = 0; i < length; ++i) {
+      const uint16_t e = element(alphabet);
+      *m.Host(at + 2 * i) = uint8_t(e >> 8), *m.Host(at + 2 * i + 1) = uint8_t(e);
+    }
+    *m.Host(at + 2 * length) = *m.Host(at + 2 * length + 1) = 0;
+  };
+  const auto check = [&](uint32_t at, uint32_t length) {
+    for (uint32_t i = 0; i < length; ++i) *m.Host(at + i) = uint8_t("AbcDeFghIjKlmnOp\x80\xFF"[rng() % 18]);
+    *m.Host(at + length) = 0;
+    CHECK(xdk::CrtStrlen(m, at, r3) && r3 == xdk::reference::StrlenWords(m, at) && r3 == length);
+    if (at % 2 || (at - kGuest) < 0x400) return;
+    const uint32_t wide_length = (limit - at) / 2 - 1 < length ? (limit - at) / 2 - 1 : length;
+    put_wide(at, wide_length, 3);
+    const uint64_t reg = (uint64_t(rng()) << 32) | at;
+    const uint32_t present = wide_length ? (uint32_t(*m.Host(at + 2 * (rng() % wide_length))) << 8) : 'b';
+    for (uint32_t character : {0u, 0xFFFF0000u, present | 'a', present | 'c', 0x10061u, uint32_t('z')}) {
+      CHECK(xdk::CrtWcschr(m, reg, character, r3) && r3 == xdk::reference::Wcschr(m, reg, character));
+    }
+    for (int round = 0; round < 3; ++round) {
+      const uint32_t size = 1 + rng() % 6;
+      if (wide_length && size <= wide_length) {
+        const uint32_t from = round == 0 ? wide_length - size : rng() % (wide_length - size + 1);
+        std::memcpy(m.Host(needle), m.Host(at + 2 * from), 2 * size);
+        if (round == 2) *m.Host(needle + 2 * (rng() % size) + 1) ^= 0x20;
+      } else {
+        for (uint32_t i = 0; i < size; ++i) *m.Host(needle + 2 * i) = 0, *m.Host(needle + 2 * i + 1) = 'a';
+      }
+      *m.Host(needle + 2 * size) = *m.Host(needle + 2 * size + 1) = 0;
+      CHECK(xdk::CrtWcsstr(m, reg, needle, r3) && r3 == xdk::reference::Wcsstr(m, reg, needle));
+    }
+  };
+  for (uint32_t length = 0; length <= 2048; ++length) {
+    check(limit - (length + 1), length);
+    check(limit - 2 * (length + 1), length);
+    if (length <= 80 || length % 61 == 0) {
+      for (uint32_t align = 0; align < 64; ++align) check(kGuest + 0x400 + align, length);
+    }
+  }
+  // Random strings over two or three elements, short needles, the empty string and the empty needle.
+  for (uint32_t round = 0; round < 100000; ++round) {
+    const uint32_t at = kGuest + 0x400 + 2 * (round & 31), length = rng() % 40, alphabet = 2 + rng() % 2;
+    put_wide(at, length, alphabet);
+    const uint32_t size = rng() % 5;
+    put_wide(needle, size, alphabet);
+    const uint64_t reg = (uint64_t(rng()) << 32) | at;
+    CHECK(xdk::CrtWcsstr(m, reg, needle, r3) && r3 == xdk::reference::Wcsstr(m, reg, needle));
+    const uint32_t high = uint32_t(rng()) & 0xFFFF0000u;
+    const uint32_t character = rng() % 8 == 0 ? high : high | element(alphabet);
+    CHECK(xdk::CrtWcschr(m, reg, character, r3) && r3 == xdk::reference::Wcschr(m, reg, character));
+  }
+  // Declined: no terminator before the register window, a string or needle in it.
+  {
+    std::vector<uint8_t> edge(64, 0x41);
+    Memory at_edge{};
+    at_edge.base = edge.data() + 64 - 0x7F000000ull;
+    CHECK(!xdk::CrtStrlen(at_edge, 0x7F000000 - 16, r3));
+    CHECK(!xdk::CrtWcschr(at_edge, 0x7F000000 - 16, 'b', r3) && !xdk::CrtWcsstr(at_edge, 0x7F000000 - 64, 0x7F000000 - 16, r3));
+    edge[0] = edge[1] = 0;
+    CHECK(xdk::CrtWcsstr(at_edge, 0x7F000000 - 16, 0x7F000000 - 64, r3) && r3 == 0x7F000000 - 16);
+    CHECK(!xdk::CrtWcsstr(at_edge, 0x7F000000 - 64 + 2, 0x7F000000 - 16, r3));
+    edge[62] = edge[63] = 0;
+    CHECK(xdk::CrtWcschr(at_edge, 0x7F000000 - 16, 'b', r3) && r3 == 0);
+    CHECK(xdk::CrtStrlen(at_edge, 0x7F000000 - 16, r3) && r3 == 14);
+  }
+  const Memory nowhere{};
+  CHECK(!xdk::CrtStrlen(nowhere, 0x7F000000, r3) && !xdk::CrtWcschr(nowhere, 0x7FC80000, 'a', r3) &&
+        !xdk::CrtWcsstr(nowhere, 0x1000, 0x7F000000, r3));
+  put_wide(needle, 2, 2);
+  CHECK(!xdk::CrtWcsstr(m, 0x7F000000, needle, r3));
+  *m.Host(needle) = *m.Host(needle + 1) = 0;
+  CHECK(xdk::CrtWcsstr(m, 0x7F000000, needle, r3) && r3 == 0x7F000000);
+#if defined(_WIN32)
+  VirtualFree(pages, 0, MEM_RELEASE);
+#else
+  munmap(pages, 2 * kPage);
+#endif
+}
+
 void UnnamedFirst() {
   std::mt19937_64 rng(131);
   const auto bits = [](double d) { return std::bit_cast<uint64_t>(d); };
@@ -1155,6 +1255,7 @@ int main() {
   Searches();
   BlocksAtPageEnds();
   ScanSweep();
+  WordsAndWide();
   Doubles();
   SavedRegister();
   for (uint32_t seed = 1; seed <= 4; ++seed) Random(seed, 100000);

@@ -22,7 +22,8 @@ namespace {
 namespace xdk = any360::xdk;
 
 constexpr uint32_t kTrig = 0x1000, kOne = 0x1100, kBig = 0x1108, kAsin = 0x1200, kAtan2 = 0x1300, kPow = 0x1400,
-                   kPool = 0x1600, kStack = xdk_test::kStack;
+                   kPool = 0x1600, kExp = 0x1800, kStack = xdk_test::kStack;
+const xdk::CrtExpBuild kExpBuild{kExp};
 const xdk::CrtTrigBuild kTrigBuild{kTrig, kOne, kBig};
 const xdk::CrtAsinBuild kAsinBuild{kAsin};
 const xdk::CrtAtan2Build kAtan2Build{kAtan2};
@@ -101,6 +102,20 @@ void Tables(std::vector<uint8_t>& m) {
   const double pool[10] = {0.0, 1.0, -1.0, 0.5, 0.0625, 2.0, 16.0, 1e20, std::numeric_limits<double>::infinity(),
                            -std::numeric_limits<double>::quiet_NaN()};
   for (int i = 0; i < 10; ++i) PutD(m, kPool + 8 * i, pool[i]);
+  // asin / acos core: the acos ends (pi/2 and pi less the asin offsets) after asin's two offsets.
+  PutD(m, kAsin + 32, pi / 2);
+  PutD(m, kAsin + 40, pi);
+  // exp: its limits, what it gives past them, log2(e), ln 2 in two parts, a rational function, 0 and 1/2.
+  PutD(m, kExp + 0, 709.782712893384);
+  PutD(m, kExp + 8, -708.3964185322641);
+  PutD(m, kExp + 16, std::numeric_limits<double>::infinity());
+  PutD(m, kExp + 32, 1.4426950408889634);
+  PutD(m, kExp + 40, 0.693359375);
+  PutD(m, kExp + 48, -2.1219444005469057e-4);
+  const double ep2[6] = {0.25, 6.9436000151179e-3, 1.6520330026828e-5, 0.5, 5.5553866696900e-2, 4.9586288490544e-4};
+  for (int i = 0; i < 6; ++i) PutD(m, kExp + 56 + 8 * i, ep2[i]);
+  PutS(m, kExp + 104, 0.0f);
+  PutS(m, kExp + 108, 0.5f);
 }
 
 uint64_t g_compared = 0, g_declined = 0;
@@ -215,6 +230,79 @@ int main() {
     Compare2(1, positive(rng) / 50.0, unit(rng) * 2e20);
     Compare2(1, 2.0, 1023.0 + unit(rng) * 4.0);
   }
+  // The asin / acos core (r4 0 and 1; asin's path must match CrtAsin's model too) and exp.
+  uint64_t core = 0, exps = 0, exp_declined = 0;
+  auto compare_core = [&](double x) {
+    for (uint32_t r4 = 0; r4 < 2; ++r4) {
+      double native = 0;
+      const bool taken = xdk::CrtAsinAcos(pair.a, kAsinBuild, x, r4, native);
+      CHECK(taken == !std::isnan(x));
+      if (!taken) continue;
+      const double model = xdk::reference::CrtAsinAcos(pair.b, kAsinBuild, x, r4);
+      const bool same = std::bit_cast<uint64_t>(native) == std::bit_cast<uint64_t>(model);
+      CHECK(same);
+      if (r4 == 0 && !std::isnan(x)) CHECK(std::bit_cast<uint64_t>(model) == std::bit_cast<uint64_t>(xdk::reference::CrtAsin(pair.b, kAsinBuild, x)));
+      if (!same && xdk_test::g_failures < 10)
+        std::printf("  core r4 %u (%.17g): native %016llX, model %016llX\n", r4, x,
+                    (unsigned long long)std::bit_cast<uint64_t>(native), (unsigned long long)std::bit_cast<uint64_t>(model));
+      ++core;
+    }
+  };
+  auto compare_exp = [&](double x) {
+    double native = 0;
+    const bool taken = xdk::CrtExp(pair.a, kExpBuild, kStack, x, native);
+    CHECK(taken == !std::isnan(x));
+    if (!taken) {
+      ++exp_declined;
+      return;
+    }
+    const double model = xdk::reference::CrtExp(pair.b, kExpBuild, kStack, x);
+    const bool same = std::bit_cast<uint64_t>(native) == std::bit_cast<uint64_t>(model) &&
+                      std::memcmp(&pair.native[kStack - 64], &pair.model[kStack - 64], 128) == 0;
+    CHECK(same);
+    if (!same && xdk_test::g_failures < 10)
+      std::printf("  exp(%.17g): native %016llX, model %016llX\n", x, (unsigned long long)std::bit_cast<uint64_t>(native),
+                  (unsigned long long)std::bit_cast<uint64_t>(model));
+    ++exps;
+  };
+  for (double x : specials) compare_core(x), compare_exp(x);
+  for (int i = 0; i < 40000; ++i) {
+    const double bits = std::bit_cast<double>(rng());
+    compare_core(bits), compare_exp(bits);
+    compare_core(unit(rng));
+    compare_core(0.5 + (int64_t(rng() % 2001) - 1000) * 1e-16);
+    compare_exp(wide(rng));
+    compare_exp(angle(rng));
+    compare_exp(unit(rng) * 1e-300);
+  }
+  for (int i = -1100; i <= 1100; ++i) compare_exp(i * 0.6931471805599453), compare_exp(i * 0.69314718055994529 + 1e-9);
+  {
+    double r = 0;
+    CHECK(!xdk::CrtAsinAcos(pair.a, kAsinBuild, 0.3, 2, r));
+  }
+  // floor and ceil against the build on fsel, and the 10-instruction unsigned 64-bit to double against CrtUint64ToDouble.
+  uint64_t rounded = 0;
+  auto compare_round = [&](double x) {
+    const uint64_t f = xdk::CrtFloor(std::bit_cast<uint64_t>(x)), c = xdk::CrtCeil(std::bit_cast<uint64_t>(x));
+    CHECK(f == std::bit_cast<uint64_t>(xdk::reference::FloorFsel(1.0, 1e18, x)));
+    CHECK(c == std::bit_cast<uint64_t>(xdk::reference::CeilFsel(1.0, 1e18, x)));
+    ++rounded;
+  };
+  for (double x : specials) compare_round(x);
+  for (int i = 0; i < 100000; ++i) {
+    compare_round(std::bit_cast<double>(rng()));
+    compare_round(wide(rng));
+    compare_round(unit(rng) * 1e-300);
+    compare_round(std::ldexp(unit(rng), 50 + int(rng() % 14)));
+    compare_round(double(int64_t(rng() % 2001) - 1000) * 0.5);
+  }
+  for (int i = 0; i < 100000; ++i) {
+    const uint64_t v = i < 64 ? 1ull << i : i < 128 ? (1ull << (i - 64)) - 1 : rng() >> (rng() % 64);
+    uint64_t native = 0;
+    CHECK(xdk::CrtUint64ToDouble(pair.a, kStack, v, native));
+    CHECK(native == xdk::reference::Uint64ToDoubleShort(pair.b, kStack, v));
+    CHECK(std::memcmp(&pair.native[kStack - 16], &pair.model[kStack - 16], 32) == 0);
+  }
   CHECK(pair.SameEverywhere());
   // Declined, nothing written: a stack or a table that is not plain memory.
   {
@@ -230,6 +318,8 @@ int main() {
     xdk::CrtPowBuild far = kPowBuild;
     far.nan = 0x7EFFFFFC;
     CHECK(!xdk::CrtPow(pair.a, far, kStack, 3.0, 2.0, r));
+    CHECK(!xdk::CrtAsinAcos(pair.a, {0x7EFFFFC0}, 0.3, 1, r));
+    CHECK(!xdk::CrtExp(pair.a, kExpBuild, 0x7F000010, 1.0, r) && !xdk::CrtExp(pair.a, {0x7EFFFFC0}, kStack, 1.0, r));
     CHECK(pair.native == before);
   }
   std::printf("xdk_crt_math_tests: sin, cos, asin: %llu calls compared with their models (result bits and memory), "
@@ -237,5 +327,8 @@ int main() {
               "pow of 0)\n",
               (unsigned long long)g_compared, (unsigned long long)g_declined, (unsigned long long)g_compared2,
               (unsigned long long)g_declined2);
+  std::printf("xdk_crt_math_tests: asin / acos core %llu compared; exp %llu compared, %llu NaN declined; floor and ceil "
+              "against the fsel build %llu each\n",
+              (unsigned long long)core, (unsigned long long)exps, (unsigned long long)exp_declined, (unsigned long long)rounded);
   return xdk_test::Finish("xdk_crt_math_tests");
 }

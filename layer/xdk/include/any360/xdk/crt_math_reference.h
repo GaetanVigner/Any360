@@ -469,4 +469,109 @@ inline double CrtPow(const Memory& m, const CrtPowBuild& b, uint32_t r1, double 
   return SetExp(f31, r4) * f25;
 }
 
+// The asin / acos core: f1 the argument, r4 0 for asin and 1 for acos (asin and acos are `li r4,0|1` and a branch to
+// it). Two builds, the same operations: the table's +0 to +135.
+inline double CrtAsinAcos(const Memory& m, const CrtAsinBuild& b, double f1, uint32_t r4) {
+  using namespace math_detail;
+  const uint32_t a = b.table;
+  double f13 = std::bit_cast<double>(std::bit_cast<uint64_t>(f1) & ~0x8000000000000000ull), f0 = S(m, a + 12);
+  uint32_t r10;
+  if (f13 > f0) {
+    r10 = 1 - r4;
+    f13 = S(m, a + 4) - f13;
+    f0 = f13 * f0;
+    f13 = std::sqrt(f0);
+    f13 = f13 * S(m, a + 8);
+    f13 = Neg(f13);
+  } else {
+    r10 = r4;
+    f0 = f13 * f13;
+    if (r4 == 0 && f1 == S(m, a + 0)) return f1;  // beqlr
+  }
+  double f10 = D(m, a + 120) + f0;
+  double f11 = std::fma(D(m, a + 80), f0, D(m, a + 72));
+  f10 = std::fma(f10, f0, D(m, a + 112));
+  f11 = std::fma(f11, f0, D(m, a + 64));
+  f10 = std::fma(f10, f0, D(m, a + 104));
+  f11 = std::fma(f11, f0, D(m, a + 56));
+  f10 = std::fma(f10, f0, D(m, a + 96));
+  f11 = std::fma(f11, f0, D(m, a + 48));
+  const double f12 = std::fma(f10, f0, D(m, a + 88));
+  f0 = f11 * f0;
+  f0 = f0 * f13;
+  f0 = f0 / f12;
+  f0 = f0 + f13;
+  if (r4 == 0) {
+    f0 = D(m, a + 16 + 8 * r10) + f0;
+    return f1 >= 0.0 ? f0 : Neg(f0);
+  }
+  const double plus = D(m, a + 32 + 8 * r10) + f0, minus = D(m, a + 16 + 8 * r10) - f0;
+  return f1 >= 0.0 ? minus : plus;
+}
+
+// exp (the build of 55 instructions): n = x * log2(e) rounded (fctid), r = x - n * ln2 in two fused steps, a rational
+// function of r, then n + 1 added to its exponent field in place (sth of the top halfword at r1 - 16) unless n + 1 is
+// 0; past the table's +0 (above) or below its +8 the table's +16 or +104. Leaves at r1 - 16 the last double it
+// stored there (fctiwz of n when n + 1 is 0).
+inline double CrtExp(const Memory& m, const CrtExpBuild& b, uint32_t r1, double f1) {
+  using namespace math_detail;
+  const uint32_t t = b.table;
+  double f5 = D(m, t + 32) * f1;
+  f5 = double(any360::xdk::detail::Fctid(f5));
+  double f13 = -std::fma(D(m, t + 40), f5, -f1);
+  const int64_t f4 = any360::xdk::detail::Fctiwz(f5);
+  St64(m, r1 - 16, uint64_t(f4));
+  const uint32_t r10 = uint32_t(f4) + 1;
+  f13 = -std::fma(D(m, t + 48), f5, -f13);
+  double f12 = f13 * f13;
+  double f11 = std::fma(D(m, t + 72), f12, D(m, t + 64));
+  const double f10 = std::fma(D(m, t + 96), f12, D(m, t + 88));
+  f11 = std::fma(f11, f12, D(m, t + 56));
+  f12 = std::fma(f10, f12, D(m, t + 80));
+  f13 = f11 * f13;
+  f12 = f12 - f13;
+  f13 = f13 / f12;
+  double f0 = f13 + S(m, t + 108);
+  if (r10 != 0) {
+    const uint64_t bits = std::bit_cast<uint64_t>(f0);
+    const uint32_t top = uint32_t(bits >> 48);
+    const uint32_t r8 = top & 0x800F;
+    const int64_t r9 = int16_t(int32_t((top >> 4) & 0x7FF) - 1022);
+    const uint32_t field = ((uint32_t(int64_t(r9) + int64_t(int32_t(r10))) + 1022) << 4 | r8) & 0xFFFF;
+    const uint64_t scaled = (bits & 0x0000FFFFFFFFFFFFull) | uint64_t(field) << 48;
+    St64(m, r1 - 16, scaled);
+    f0 = std::bit_cast<double>(scaled);
+  }
+  f0 = f1 - D(m, t + 0) >= 0.0 ? D(m, t + 16) : f0;
+  return D(m, t + 8) - f1 >= 0.0 ? S(m, t + 104) : f0;
+}
+
+// floor and ceil, the build of 15 instructions on fsel: the truncation (fctidz, fcfid) less (plus) `one` where it is
+// above (below) x; x itself past `limit` in magnitude, for a NaN and for a zero.
+inline double FloorFsel(double one, double limit, double f1) {
+  const double f12 = double(any360::xdk::detail::Fctidz(f1));
+  const double f0 = limit - std::fabs(f1), f11 = -std::fabs(f1), f10 = f1 - f12;
+  const double f13 = f10 >= 0.0 ? f12 : f12 - one;
+  const double f0b = f0 >= 0.0 ? f13 : f1;
+  return f11 >= 0.0 ? f1 : f0b;
+}
+inline double CeilFsel(double one, double limit, double f1) {
+  const double f12 = double(any360::xdk::detail::Fctidz(f1));
+  const double f0 = limit - std::fabs(f1), f11 = -std::fabs(f1), f10 = f12 - f1;
+  const double f13 = f10 >= 0.0 ? f12 : f12 + one;
+  const double f0b = f0 >= 0.0 ? f13 : f1;
+  return f11 >= 0.0 ? f1 : f0b;
+}
+
+// The unsigned 64-bit to double helper of 10 instructions: cntlzd, sld, then the 52 bits under the leading one and
+// the exponent 1086 - leading zeros inserted; stored at r1 - 8 and loaded into f1.
+inline uint64_t Uint64ToDoubleShort(const Memory& m, uint32_t r1, uint64_t r3) {
+  using namespace math_detail;
+  const uint64_t r5 = r3 ? uint64_t(__builtin_clzll(r3)) : 64;
+  uint64_t v = r5 >= 64 ? 0 : r3 << r5;
+  if (v != 0) v = (v >> 11 & 0xFFFFFFFFFFFFFull) | ((1086 - r5) & 0x7FF) << 52;
+  St64(m, r1 - 8, v);
+  return v;
+}
+
 }  // namespace any360::xdk::reference

@@ -2,7 +2,10 @@
 xdk_crt_limit_bench: one header a function, from the addresses db/xdk.json gives for the title.
 
 Usage: crt_reference_models.py <title> <out folder>
-Nothing of the title is kept in the repository: the headers go to the build folder.
+Nothing of the title is kept in the repository: the headers go to the build folder. Crackdown's list is FUNCTIONS
+and CRACKDOWN_MORE; another title's is its entry in TITLE_FUNCTIONS (builds Crackdown does not have). For a function
+whose native reads its build's table, the header also defines ANY360_CRT_REF_<KEY>_TABLE (tools/xdk_crt.py's
+table_base on the title's instructions).
 """
 import json
 import subprocess
@@ -26,6 +29,13 @@ FUNCTIONS = [
     ('isdigit', 'isdigit'), ('atoi64', '_atoi64'),
 ]
 
+CRACKDOWN_MORE = [('strlen_words', 'strlen (words)'), ('wcschr', 'wcschr'), ('wcsstr', 'wcsstr'),
+                  ('asin_acos', 'asin / acos core')]
+TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos core'), ('floor_fsel', 'floor'),
+                                   ('ceil_fsel', 'ceil')],
+                   'simpsons': [('ultod_short', 'unsigned 64-bit to double')]}
+TABLES = {'asin_acos', 'exp'}
+
 # The error reports of the checked functions (titles/<title>/crt_names.json): their models trap, the inputs never
 # take them.
 STUBBED = {'_invalid_parameter', '_errno'}
@@ -43,7 +53,8 @@ def main():
         if address.startswith('0x') and entry[0] in STUBBED:
             stubs += ['--stub', address[2:].upper()]
     roots = []
-    for key, name in FUNCTIONS:
+    listed = FUNCTIONS + CRACKDOWN_MORE if title == 'crackdown' else TITLE_FUNCTIONS[title]
+    for key, name in listed:
         address = entries[name]['titles'][title]
         root = address[2:].upper()
         subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), *stubs, pipeline['generated'],
@@ -55,6 +66,13 @@ def main():
     lines.append('#define ANY360_CRT_REF_TITLE "%s"' % title)
     lines += ['#define ANY360_CRT_REF_%s any360::xdk::reference::crt_%s::sub_%s' % (key.upper(), key, root)
               for key, root in roots]
+    tabled = {int(root, 16): key for key, root in roots if key in TABLES}
+    if tabled:
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import xdk_crt
+        for address, body in xdk_crt.functions(pipeline['generated']):
+            if address in tabled:
+                lines.append('#define ANY360_CRT_REF_%s_TABLE 0x%08Xu' % (tabled[address].upper(), xdk_crt.table_base(body)))
     with open(out / "crt_reference_models.h", "w", encoding="utf-8", newline="\n") as f:
         f.write('\n'.join(lines) + '\n')
 

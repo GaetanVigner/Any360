@@ -175,15 +175,31 @@ class XdkCrtTests(unittest.TestCase):
         self.assertEqual(xdk_crt.bound_in(self.dir / 'list.txt', self.dir, gen),
                          {0x82000A00, 0x82000B00, 0x82000C00, 0x82000D00})
 
+    def test_table_kinds(self):
+        # exp's head (Mirror's Edge's build): the table is what r11 holds at its first load, not after later adds.
+        body = ['lis r11,-31993', 'addi r11,r11,1864', 'lfd f0,32(r11)', 'fmul f5,f0,f1', 'addi r11,r11,16',
+                'lfd f13,0(r11)', 'fctiwz f4,f5', 'blr']
+        sig = {'functions': [{'kind': 'exp', 'sha256': xdk_crt.digest(xdk_crt.normalize(0x82000900,
+                                                                                      [[x, None] for x in body]))}],
+               'character_class': []}
+        self.write([(0x82000900, body)])
+        found = xdk_crt.recognise(str(self.dir), sig)
+        self.assertEqual(found, [(0x82000900, 'exp', {'table': 0x83070748})])
+        text = xdk_crt.render(found)
+        self.assertIn('static const ::any360::xdk::CrtExpBuild kTable_82000900{0x83070748};  // exp', text)
+        self.assertIn('ANY360_XDK_BIND_WITH(82000900, CrtExpNative, &kTable_82000900)', text)
+        with self.assertRaises(xdk_crt.Unrecognised):
+            xdk_crt.table_base([['lis r10,-31993', None], ['lfd f0,0(r10)', None]])
+
     def test_handlers_exist(self):
         natives = (pathlib.Path(__file__).resolve().parent.parent / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' /
                    'host' / 'xdk_natives.h').read_text(encoding='utf-8')
-        for handler in xdk_crt.HANDLERS.values():
+        for handler in list(xdk_crt.HANDLERS.values()) + [h for h, _ in xdk_crt.TABLES.values()]:
             self.assertTrue('void %s(PPCContext& ctx' % handler in natives or '(%s,' % handler in natives, handler)
 
     def test_signatures_file(self):
         sig = xdk_crt.load_signatures()
-        kinds = set(xdk_crt.HANDLERS) | {'strtol', '_strtoi64'}
+        kinds = set(xdk_crt.HANDLERS) | set(xdk_crt.TABLES) | {'strtol', '_strtoi64'}
         hashes = [s['sha256'] for s in sig['functions'] + sig['character_class']]
         self.assertEqual(len(hashes), len(set(hashes)))
         for s in sig['functions']:

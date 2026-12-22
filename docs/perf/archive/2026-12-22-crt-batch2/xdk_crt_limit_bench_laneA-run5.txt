@@ -1,0 +1,158 @@
+== crackdown-host
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+host C library, ns a call (bytes, allocations a call)
+  strlen                             16 |     4.00 | 0.00 B | 0.0000
+  wcschr (not found)                 16 |     3.46 | 0.00 B | 0.0000
+  wcsstr (not found)                 16 |     3.26 | 0.00 B | 0.0000
+  strlen                            256 |    14.41 | 0.00 B | 0.0000
+  wcschr (not found)                256 |    18.25 | 0.00 B | 0.0000
+  wcsstr (not found)                256 |    22.10 | 0.00 B | 0.0000
+  strlen                           2048 |   107.17 | 0.00 B | 0.0000
+  wcschr (not found)               2048 |   140.58 | 0.00 B | 0.0000
+  wcsstr (not found)               2048 |   180.65 | 0.00 B | 0.0000
+  acos                                1 |     3.84 | 0.00 B | 0.0000
+  exp                                 1 |     3.54 | 0.00 B | 0.0000
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 183809024 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+== crackdown-math
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+operation latencies, ns: fma 0.800, mul 0.746, add 0.750, div 3.253, sqrt 5.268, convert (to integer and back) 3.025, bit operation 0.237
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+  acos   |x| at most 0.5                                      |   16.64 ->   12.34 ( 1.35x) |  1.21 |  10.67 |  11.88 |   96% |   1.40x
+  acos   |x| above 0.5 (the square root)                      |   19.07 ->   12.40 ( 1.54x) |  1.21 |  13.72 |  14.93 |  120% |   1.28x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 48742400 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+== crackdown-strchr
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+strchr (not found) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       3.06 ->      1.85 (   1.65x) |    1.22 |      3.32 |      3.32 |   179% |     0.92x
+         1 |       4.49 ->      1.89 (   2.38x) |    1.23 |      3.52 |      3.52 |   186% |     1.28x
+         4 |       8.83 ->      2.00 (   4.41x) |    1.23 |      3.98 |      3.98 |   199% |     2.22x
+         7 |      13.21 ->      2.12 (   6.22x) |    1.23 |      3.75 |      3.75 |   177% |     3.52x
+         8 |      14.49 ->      2.19 (   6.61x) |    1.22 |      3.91 |      3.91 |   179% |     3.70x
+        15 |      24.51 ->      2.45 (  10.02x) |    1.22 |      3.72 |      3.72 |   152% |     6.59x
+        16 |      25.81 ->      2.48 (  10.39x) |    1.22 |      4.09 |      4.09 |   165% |     6.31x
+        31 |      46.97 ->      2.93 (  16.03x) |    1.22 |      3.52 |      3.52 |   120% |    13.35x
+        33 |      50.36 ->      2.89 (  17.43x) |    1.23 |      3.70 |      3.70 |   128% |    13.60x
+        64 |      93.34 ->      3.77 (  24.73x) |    1.22 |      4.02 |      4.02 |   107% |    23.22x
+       128 |     190.17 ->      5.27 (  36.10x) |    1.21 |      4.19 |      4.19 |    80% |    45.36x
+       256 |     367.84 ->      8.64 (  42.57x) |    1.23 |      4.66 |      4.66 |    54% |    78.93x
+       512 |     728.91 ->     15.25 (  47.80x) |    1.22 |      6.32 |      6.32 |    41% |   115.30x
+      1024 |    1479.27 ->     34.73 (  42.60x) |    1.25 |     10.31 |     10.31 |    30% |   143.44x
+      2048 |    2931.24 ->     59.98 (  48.87x) |    1.25 |     17.77 |     17.77 |    30% |   164.93x
+strchr (found at the first byte) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.06 ->      2.89 (   1.06x) |    1.23 |      3.63 |      3.63 |   126% |     0.84x
+        10 |       3.09 ->      2.90 (   1.06x) |    1.24 |      4.39 |      4.39 |   152% |     0.70x
+        64 |       3.08 ->      2.90 (   1.07x) |    1.22 |      3.98 |      3.98 |   137% |     0.78x
+strchr (cold, not found) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       7.89 ->      6.70 (   1.18x) |    1.21 |      7.22 |      7.22 |   108% |     1.09x
+         1 |      13.93 ->      7.85 (   1.77x) |    1.23 |      6.85 |      6.85 |    87% |     2.03x
+         4 |      41.89 ->     17.82 (   2.35x) |    1.22 |     15.34 |     15.34 |    86% |     2.73x
+        10 |      42.20 ->     12.46 (   3.39x) |    1.21 |      9.53 |      9.53 |    76% |     4.43x
+        16 |      58.44 ->     10.54 (   5.54x) |    1.21 |     12.04 |     12.04 |   114% |     4.85x
+strchr (cold, found at the first byte) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       7.83 ->      6.64 (   1.18x) |    1.23 |      8.11 |      8.11 |   122% |     0.97x
+        10 |       7.50 ->      6.70 (   1.12x) |    1.25 |      9.73 |      9.73 |   145% |     0.77x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 2636297412 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+== crackdown-strlen
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+strlen (words) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       3.96 ->      2.94 (   1.35x) |    1.24 |      3.35 |      3.35 |   114% |     1.18x
+         1 |       5.69 ->      2.99 (   1.91x) |    1.23 |      3.61 |      3.61 |   121% |     1.58x
+         4 |       8.12 ->      3.76 (   2.16x) |    1.24 |      4.08 |      4.08 |   108% |     1.99x
+         7 |       9.06 ->      4.29 (   2.11x) |    1.23 |      3.73 |      3.73 |    87% |     2.43x
+         8 |       9.51 ->      4.51 (   2.11x) |    1.24 |      3.94 |      3.94 |    87% |     2.41x
+        15 |      11.71 ->      5.21 (   2.25x) |    1.25 |      3.93 |      3.93 |    75% |     2.98x
+        16 |      11.90 ->      4.89 (   2.43x) |    1.23 |      3.95 |      3.95 |    81% |     3.01x
+        31 |      16.63 ->      4.88 (   3.41x) |    1.24 |      3.53 |      3.53 |    72% |     4.71x
+        33 |      17.21 ->      5.16 (   3.34x) |    1.25 |      3.79 |      3.79 |    73% |     4.54x
+        64 |      27.05 ->      5.27 (   5.13x) |    1.23 |      3.98 |      3.98 |    75% |     6.80x
+       128 |      47.09 ->      6.27 (   7.51x) |    1.23 |      4.08 |      4.08 |    65% |    11.55x
+       256 |      87.64 ->      9.96 (   8.80x) |    1.24 |      4.80 |      4.80 |    48% |    18.27x
+       512 |     173.35 ->     16.61 (  10.43x) |    1.24 |      6.37 |      6.37 |    38% |    27.21x
+      1024 |     333.87 ->     37.06 (   9.01x) |    1.24 |     10.31 |     10.31 |    28% |    32.39x
+      2048 |     654.37 ->     67.68 (   9.67x) |    1.23 |     18.07 |     18.07 |    27% |    36.21x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 667050594 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+== crackdown-wcschr
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+wcschr (not found) (elements), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       3.95 ->      2.28 (   1.74x) |    1.24 |      3.52 |      3.52 |   155% |     1.12x
+         1 |       5.19 ->      2.54 (   2.05x) |    1.24 |      3.90 |      3.90 |   154% |     1.33x
+         4 |       9.36 ->      3.61 (   2.59x) |    1.25 |      4.13 |      4.13 |   114% |     2.26x
+         7 |      13.69 ->      4.52 (   3.03x) |    1.24 |      3.76 |      3.76 |    83% |     3.65x
+         8 |      15.02 ->      5.24 (   2.87x) |    1.24 |      4.14 |      4.14 |    79% |     3.63x
+        15 |      25.17 ->      5.25 (   4.80x) |    1.24 |      3.52 |      3.52 |    67% |     7.15x
+        16 |      26.51 ->      5.54 (   4.79x) |    1.23 |      3.72 |      3.72 |    67% |     7.12x
+        31 |      48.30 ->      5.86 (   8.24x) |    1.23 |      3.77 |      3.77 |    64% |    12.80x
+        33 |      51.10 ->      6.22 (   8.21x) |    1.23 |      3.93 |      3.93 |    63% |    12.99x
+        64 |     100.59 ->      7.73 (  13.02x) |    1.22 |      3.96 |      3.96 |    51% |    25.41x
+       128 |     192.15 ->     11.38 (  16.89x) |    1.22 |      4.69 |      4.69 |    41% |    40.97x
+       256 |     375.34 ->     18.46 (  20.33x) |    1.23 |      6.32 |      6.32 |    34% |    59.41x
+       512 |     745.97 ->     37.98 (  19.64x) |    1.23 |     10.25 |     10.25 |    27% |    72.76x
+      1024 |    1478.59 ->     64.42 (  22.95x) |    1.24 |     17.97 |     17.97 |    28% |    82.28x
+      2048 |    2940.81 ->    116.88 (  25.16x) |    1.29 |     31.35 |     31.35 |    27% |    93.82x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 667095744 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+== crackdown-wcsstr
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+wcsstr (not found) (elements), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       4.69 ->      3.75 (   1.25x) |    1.24 |      3.51 |      3.51 |    94% |     1.33x
+         1 |       8.76 ->      6.40 (   1.37x) |    1.23 |      3.87 |      3.87 |    60% |     2.27x
+         4 |      19.83 ->     13.50 (   1.47x) |    1.23 |      4.19 |      4.19 |    31% |     4.74x
+         7 |      29.34 ->     16.78 (   1.75x) |    1.24 |      3.76 |      3.76 |    22% |     7.81x
+         8 |      32.78 ->     16.90 (   1.94x) |    1.24 |      4.14 |      4.14 |    24% |     7.92x
+        15 |      56.36 ->     16.42 (   3.43x) |    1.24 |      3.54 |      3.54 |    22% |    15.91x
+        16 |      59.11 ->     16.89 (   3.50x) |    1.22 |      3.71 |      3.71 |    22% |    15.95x
+        31 |     111.06 ->     19.12 (   5.81x) |    1.24 |      3.75 |      3.75 |    20% |    29.59x
+        33 |     116.21 ->     13.81 (   8.42x) |    1.24 |      3.95 |      3.95 |    29% |    29.45x
+        64 |     216.71 ->     21.70 (   9.98x) |    1.24 |      3.96 |      3.96 |    18% |    54.74x
+       128 |     427.61 ->     27.02 (  15.83x) |    1.22 |      4.71 |      4.71 |    17% |    90.70x
+       256 |     865.31 ->     38.60 (  22.42x) |    1.22 |      6.40 |      6.40 |    17% |   135.22x
+       512 |    1713.70 ->     74.61 (  22.97x) |    1.24 |     10.36 |     10.36 |    14% |   165.47x
+      1024 |    3461.77 ->    133.10 (  26.01x) |    1.23 |     18.02 |     18.02 |    14% |   192.13x
+      2048 |    6815.24 ->    243.77 (  27.96x) |    1.29 |     31.47 |     31.47 |    13% |   216.56x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 667095744 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+== mirrorsedge
+xdk_crt_limit_bench: mirrorsedge's recompiled functions against the natives, fastest of 7 runs
+floor (Mirror's Edge's build) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.55 ->      1.24 (   2.88x) |    1.24 |      0.00 |      1.24 |   100% |     2.88x
+ceil (Mirror's Edge's build) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.52 ->      1.44 (   2.44x) |    1.24 |      0.00 |      1.24 |    86% |     2.85x
+host C library, ns a call (bytes, allocations a call)
+  strlen                             16 |     4.07 | 0.00 B | 0.0000
+  wcschr (not found)                 16 |     3.48 | 0.00 B | 0.0000
+  wcsstr (not found)                 16 |     3.31 | 0.00 B | 0.0000
+  strlen                            256 |    14.66 | 0.00 B | 0.0000
+  wcschr (not found)                256 |    18.28 | 0.00 B | 0.0000
+  wcsstr (not found)                256 |    23.28 | 0.00 B | 0.0000
+  strlen                           2048 |   107.60 | 0.00 B | 0.0000
+  wcschr (not found)               2048 |   140.67 | 0.00 B | 0.0000
+  wcsstr (not found)               2048 |   182.48 | 0.00 B | 0.0000
+  acos                                1 |     3.89 | 0.00 B | 0.0000
+  exp                                 1 |     3.60 | 0.00 B | 0.0000
+operation latencies, ns: fma 0.821, mul 0.619, add 0.769, div 3.117, sqrt 4.944, convert (to integer and back) 3.064, bit operation 0.205
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+  exp    x in [-20, 20]                                       |   29.15 ->   17.78 ( 1.64x) |  1.21 |  13.47 |  14.69 |   83% |   1.98x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 277781504 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+== simpsons
+xdk_crt_limit_bench: simpsons's recompiled functions against the natives, fastest of 7 runs
+unsigned 64-bit to double (10 instructions) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.94 ->      1.68 (   1.75x) |    1.45 |      0.00 |      1.45 |    86% |     2.03x
+host C library, ns a call (bytes, allocations a call)
+  strlen                             16 |     3.81 | 0.00 B | 0.0000
+  wcschr (not found)                 16 |     3.44 | 0.00 B | 0.0000
+  wcsstr (not found)                 16 |     3.07 | 0.00 B | 0.0000
+  strlen                            256 |    14.01 | 0.00 B | 0.0000
+  wcschr (not found)                256 |    17.83 | 0.00 B | 0.0000
+  wcsstr (not found)                256 |    22.48 | 0.00 B | 0.0000
+  strlen                           2048 |   106.38 | 0.00 B | 0.0000
+  wcschr (not found)               2048 |   141.02 | 0.00 B | 0.0000
+  wcsstr (not found)               2048 |   179.65 | 0.00 B | 0.0000
+  acos                                1 |     3.86 | 0.00 B | 0.0000
+  exp                                 1 |     3.56 | 0.00 B | 0.0000
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 226494464 timed calls (at most 0.00 B a call in a run)
+compared: 0 different

@@ -17,6 +17,7 @@
 #include <xmmintrin.h>
 
 #include "any360/host/xdk_natives.h"
+#include "any360/xdk/crt_math_reference.h"
 #include "any360/xdk/crt_reference.h"
 
 namespace {
@@ -493,6 +494,113 @@ void VerifyAndBench() {
   g_mode = Mode::kNative;
 }
 
+// strlen (words), wcschr, wcsstr, the asin / acos core and exp through their registers against their models; with
+// any360_xdk_unchecked off each runs the title's own code with nothing written.
+void PutDouble(uint32_t address, double v) { Put64(g_arena, address, std::bit_cast<uint64_t>(v)); }
+void PutSingle(uint32_t address, float v) { Put32(g_arena, address, std::bit_cast<uint32_t>(v)); }
+void Batch2() {
+  std::mt19937_64 rng(17);
+  const ax::Memory memory{g_arena.data() - kArena, 0};
+  constexpr uint32_t kAsinTable = kArena + 0x5000, kExpTable = kArena + 0x5200;
+  const ax::CrtAsinBuild asin{kAsinTable};
+  const ax::CrtExpBuild exp{kExpTable};
+  const float asin_singles[4] = {0.0f, 1.0f, 2.0f, 0.5f};
+  for (int i = 0; i < 4; ++i) PutSingle(kAsinTable + 4 * i, asin_singles[i]);
+  const double asin_doubles[15] = {0.0, 1.5707963267948966, 1.5707963267948966, 3.141592653589793, 0.0,
+                                   0.16666666666666666, -0.3255658186224009, 0.20121253213486293, -0.040055534500679,
+                                   0.0, -2.403394911734414, 2.0209457602335057, -0.6882839716054533, 0.07703815055590194, 0.0};
+  for (int i = 0; i < 15; ++i) PutDouble(kAsinTable + 16 + 8 * i, asin_doubles[i]);
+  const double exp_doubles[13] = {709.782712893385, -708.396418532265, std::numeric_limits<double>::infinity(), 0.0,
+                                  1.4426950408896342, 0.693359375, -2.1219444005469057e-4, 0.25, 6.9436000151179e-3,
+                                  1.6520330026828e-5, 0.5, 5.5553866696900e-2, 4.9586288490544e-4};
+  for (int i = 0; i < 13; ++i) PutDouble(kExpTable + 8 * i, exp_doubles[i]);
+  PutSingle(kExpTable + 104, 0.0f);
+  PutSingle(kExpTable + 108, 0.5f);
+  for (int i = 0; i < 4000; ++i) {
+    // Narrow and wide strings of random letters from a small alphabet (so needles are found), each terminated.
+    const uint32_t length = uint32_t(rng() % 70), offset = uint32_t(rng() % 8);
+    const uint32_t narrow = kStrings + offset, wide = kStrings + 0x400 + 2 * offset, needle = kStrings + 0x800;
+    for (uint32_t k = 0; k < length; ++k) {
+      At(narrow)[k] = uint8_t('a' + rng() % 3);
+      At(wide)[2 * k] = uint8_t(rng() % 2);
+      At(wide)[2 * k + 1] = uint8_t('a' + rng() % 3);
+    }
+    At(narrow)[length] = 0;
+    At(wide)[2 * length] = At(wide)[2 * length + 1] = 0;
+    const uint32_t needle_length = uint32_t(rng() % 4);
+    for (uint32_t k = 0; k < needle_length; ++k) {
+      At(needle)[2 * k] = uint8_t(rng() % 2);
+      At(needle)[2 * k + 1] = uint8_t('a' + rng() % 3);
+    }
+    At(needle)[2 * needle_length] = At(needle)[2 * needle_length + 1] = 0;
+    const std::vector<uint8_t> before = g_arena;
+    g_original_calls = 0;
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = narrow;
+    CrtStrlenWordsNative(ctx, nullptr, &Original);
+    CHECK(ctx.r3.u64 == ax::reference::StrlenWords(memory, narrow) && ctx.r3.u64 == length);
+    const uint32_t character = uint32_t(rng() % 3 ? (rng() % 2) << 8 | ('a' + rng() % 3) : 0) | uint32_t(rng() << 16);
+    ctx = Entry(rng);
+    ctx.r3.u64 = (rng() & ~0xFFFFFFFFull) | wide;
+    ctx.r4.u64 = character;
+    const uint64_t wide_register = ctx.r3.u64;
+    CrtWcschrNative(ctx, nullptr, &Original);
+    CHECK(ctx.r3.u64 == ax::reference::Wcschr(memory, wide_register, character));
+    ctx = Entry(rng);
+    ctx.r3.u64 = wide_register;
+    ctx.r4.u64 = needle;
+    CrtWcsstrNative(ctx, nullptr, &Original);
+    CHECK(ctx.r3.u64 == ax::reference::Wcsstr(memory, wide_register, needle));
+    CHECK(g_original_calls == 0 && g_arena == before);
+  }
+  for (int i = 0; i < 20000; ++i) {
+    const double x = i % 2 ? std::bit_cast<double>(rng()) : (double(rng() % 4000001) - 2000000.0) / 1000000.0;
+    for (uint32_t r4 = 0; r4 < 2; ++r4) {
+      PPCContext ctx = Entry(rng);
+      ctx.f1.f64 = x;
+      ctx.r4.u64 = r4;
+      const std::vector<uint8_t> before = g_arena;
+      g_original_calls = 0;
+      CrtAsinAcosNative(ctx, nullptr, &Original, &asin);
+      if (std::isnan(x)) {
+        CHECK(g_original_calls == 1 && ctx.f1.u64 == std::bit_cast<uint64_t>(x));
+      } else {
+        CHECK(g_original_calls == 0 && ctx.f1.u64 == std::bit_cast<uint64_t>(ax::reference::CrtAsinAcos(memory, asin, x, r4)));
+      }
+      CHECK(g_arena == before);
+    }
+    const double e = i % 2 ? std::bit_cast<double>(rng()) : (double(rng() % 3000001) - 1500000.0) / 1000.0;
+    PPCContext ctx = Entry(rng);
+    ctx.f1.f64 = e;
+    g_original_calls = 0;
+    std::vector<uint8_t> expected = g_arena;
+    CrtExpNative(ctx, nullptr, &Original, &exp);
+    if (std::isnan(e)) {
+      CHECK(g_original_calls == 1 && g_arena == expected);
+      continue;
+    }
+    const ax::Memory model{expected.data() - kArena, 0};
+    const double want = ax::reference::CrtExp(model, exp, kStack, e);
+    CHECK(g_original_calls == 0 && ctx.f1.u64 == std::bit_cast<uint64_t>(want) && g_arena == expected);
+  }
+  g_unchecked = false;
+  {
+    const std::vector<uint8_t> before = g_arena;
+    g_original_calls = 0;
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = kStrings;
+    CrtStrlenWordsNative(ctx, nullptr, &Original);
+    CrtWcschrNative(ctx, nullptr, &Original);
+    CrtWcsstrNative(ctx, nullptr, &Original);
+    ctx.f1.f64 = 0.25;
+    CrtAsinAcosNative(ctx, nullptr, &Original, &asin);
+    CHECK(ctx.f1.f64 == 0.25);
+    CrtExpNative(ctx, nullptr, &Original, &exp);
+    CHECK(ctx.f1.f64 == 0.25 && ctx.r3.u64 == kSentinel && g_original_calls == 5 && g_arena == before);
+  }
+  g_unchecked = true;
+}
+
 }  // namespace
 
 int main() {
@@ -506,6 +614,7 @@ int main() {
   Floats();
   Copies();
   Wide();
+  Batch2();
   VerifyAndBench();
   std::printf("host_xdk_crt_tests: %ld checks, %d failing\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

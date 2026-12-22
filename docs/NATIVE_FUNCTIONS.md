@@ -908,19 +908,24 @@ function leaves below r1 (its saved registers, return address and back chain) an
 
 | Function | Library | Handler | Declines | Bound in (by instructions) |
 |---|---|---|---|---|
-| `floor`, `ceil` | CRT | `CrtFloorNative`, `CrtCeilNative` | nothing | Crackdown |
-| unsigned 64-bit to double | CRT | `CrtUint64ToDoubleNative` | a stack that is not plain memory | Crackdown |
+| `floor`, `ceil` | CRT | `CrtFloorNative`, `CrtCeilNative` | nothing | floor: Crackdown, The Simpsons Game, Mirror's Edge, Split/Second, SvR 2009; ceil: Crackdown, Black Ops, Mirror's Edge, Split/Second, SvR 2009 |
+| unsigned 64-bit to double | CRT | `CrtUint64ToDoubleNative` | a stack that is not plain memory | Crackdown (71 instructions); The Simpsons Game, Test Drive Unlimited, Mirror's Edge, SvR 2009 (10 instructions) |
 | `memcpy_s`, `memmove_s` | CRT | `CrtMemcpySNative`, `CrtMemmoveSNative` | a null pointer or a size under the count (the invalid parameter handler), what `memcpy` / `memmove` decline | memcpy_s: Crackdown, The Simpsons Game, Test Drive Unlimited; memmove_s: Crackdown |
 | `_wcsicmp` | CRT | `CrtWcsicmpNative` | a null string, a string in the register window | Crackdown, Test Drive Unlimited, Forza Motorsport 2 |
 | `isdigit`, `isalpha`, `isspace`, `isalnum`, `isxdigit`, `islower`, `ispunct`, `isprint`, `isgraph`, `iscntrl` | CRT | `CrtCtypeNative` (the build's locale and bits) | a table word that is not plain memory | 9 of the 10 titles (not Split/Second) |
 | `strtol` core and `atoi`, `strtol`, `strtoul` | CRT | `CrtParseNative` | a null string, a bad base, flags past 1, a multibyte locale, overflow (errno), a string, end pointer or frame that overlap or are not plain memory | Crackdown, The Simpsons Game, Test Drive Unlimited, Forza Motorsport 2, Mirror's Edge, Call of Duty: Black Ops |
 | `_strtoi64` core and `_atoi64`, `_strtoi64`, `_strtoui64` | CRT | `CrtParseNative` (64-bit) | the same | Crackdown, The Simpsons Game, Test Drive Unlimited, Forza Motorsport 2 |
+| `strlen` (the build that reads words) | CRT | `CrtStrlenWordsNative` | a string that does not end in plain memory | Crackdown, The Simpsons Game, Split/Second |
+| `wcschr`, `wcsstr` | CRT | `CrtWcschrNative`, `CrtWcsstrNative` | a string (and needle) that do not end in plain memory | Crackdown, Mirror's Edge |
+| asin / acos core (`asin`, `acos` reach it by their tail branch) | CRT | `CrtAsinAcosNative` (the build's table) | a NaN, r4 other than 0 and 1, a table that is not plain memory | Crackdown, Mirror's Edge, Split/Second, SvR 2009 |
+| `exp` (the build of 55 instructions) | CRT | `CrtExpNative` (the build's table) | a NaN, a stack or table that is not plain memory | Black Ops, Mirror's Edge, Split/Second, SvR 2009 |
 
 - Run as host routines only with `--any360_xdk_unchecked=true` (off by default: the title's own code runs). The
   in-game check (`--any360_xdk_verify=true`, 0 different) is pending in every title.
 - `xdk_crt_tests` (the parsers against branch-by-branch models of the cores, the classes), `host_xdk_crt_tests` (the
   handlers through their registers, every byte, verify and bench modes), `xdk_crt_limit_bench_check` (the natives
-  against Crackdown's recompiled functions, frames included), `tools_xdk_crt_tests` (the recognizer).
+  against Crackdown's recompiled functions, frames included; `xdk_crt_limit_bench_mirrorsedge_check` and
+  `_simpsons_check` for the builds Crackdown does not have), `tools_xdk_crt_tests` (the recognizer).
 - Measured (docs/perf/archive/2026-12-18-crt-batch1/): atoi 29-53 -> 13-19 ns (2.2-2.8x), strtol 34-57 -> 15-22 ns,
   isdigit 2.2 -> 1.4 ns; 0 allocations. The parsers are open: the host's atoi/strtol are 1.3-1.6x faster.
 - Crackdown's 0x82AB61E0 is `_wtoi`, not `_atoi64`; the wide parsers (`_wtoi`, `wcstol`) and the builds that do not

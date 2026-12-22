@@ -54,7 +54,8 @@ enum class Function : uint32_t {
   kD3dSamplerFilter, kD3dSetVertexDeclaration, kD3dSetShader, kD3dFlushCpuRange, kInflateFast, kPngFilterRow, kXMemSet, kSin, kCos, kAsin,
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kD3dViewport, kD3dQuery,
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
-  kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64, kCount
+  kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
+  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -708,6 +709,41 @@ inline bool Parse(PPCContext& ctx, const CrtParseBuild& build) {
   ctx.r3.u64 = r3;
   return true;
 }
+// strlen (the build that reads words), wcschr, wcsstr: r3 (and r4) in, r3 out.
+inline bool StrlenWords(PPCContext& ctx) {
+  uint64_t r3;
+  if (!any360::xdk::CrtStrlen(g_memory, ctx.r3.u32, r3)) return false;
+  ctx.r3.u64 = r3;
+  return true;
+}
+inline bool Wcschr(PPCContext& ctx) {
+  uint64_t r3;
+  if (!any360::xdk::CrtWcschr(g_memory, ctx.r3.u64, ctx.r4.u32, r3)) return false;
+  ctx.r3.u64 = r3;
+  return true;
+}
+inline bool Wcsstr(PPCContext& ctx) {
+  uint64_t r3;
+  if (!any360::xdk::CrtWcsstr(g_memory, ctx.r3.u64, ctx.r4.u32, r3)) return false;
+  ctx.r3.u64 = r3;
+  return true;
+}
+// The asin / acos core: f1 and r4 (0 asin, 1 acos) in, f1 out.
+inline bool AsinAcos(PPCContext& ctx, const any360::xdk::CrtAsinBuild& build) {
+  double result;
+  ctx.fpscr.disableFlushMode();
+  if (!any360::xdk::CrtAsinAcos(g_memory, build, ctx.f1.f64, ctx.r4.u32, result)) return false;
+  ctx.f1.f64 = result;
+  return true;
+}
+// exp (the build of 55 instructions): f1 in, f1 out, a double left at r1 - 16.
+inline bool Exp(PPCContext& ctx, const any360::xdk::CrtExpBuild& build) {
+  double result;
+  ctx.fpscr.disableFlushMode();
+  if (!any360::xdk::CrtExp(g_memory, build, ctx.r1.u32, ctx.f1.f64, result)) return false;
+  ctx.f1.f64 = result;
+  return true;
+}
 // Whether each takes a call, with nothing written (the verify and bench modes ask before either side runs).
 inline bool Takes(Function function, const PPCContext& ctx, const void* build) {
   const uint32_t r1 = ctx.r1.u32;
@@ -729,6 +765,19 @@ inline bool Takes(Function function, const PPCContext& ctx, const void* build) {
                               any360::xdk::CrtMemmoveAccepts(ctx.r3.u32, ctx.r5.u32, ctx.r6.u32)));
     case Function::kCtype:
       return any360::xdk::CrtCtype(g_memory, *static_cast<const any360::xdk::CrtCtypeBuild*>(build), ctx.r3.u32, r3);
+    case Function::kStrlenWords: return any360::xdk::CrtStrlen(g_memory, ctx.r3.u32, r3);
+    case Function::kWcschr: return any360::xdk::CrtWcschr(g_memory, ctx.r3.u64, ctx.r4.u32, r3);
+    case Function::kWcsstr: return any360::xdk::CrtWcsstr(g_memory, ctx.r3.u64, ctx.r4.u32, r3);
+    case Function::kAsinAcos: {
+      double result;
+      return any360::xdk::CrtAsinAcos(g_memory, *static_cast<const any360::xdk::CrtAsinBuild*>(build), ctx.f1.f64,
+                                      ctx.r4.u32, result);
+    }
+    case Function::kExp: {
+      const auto& b = *static_cast<const any360::xdk::CrtExpBuild*>(build);
+      return !std::isnan(ctx.f1.f64) && r1 >= 16 && any360::xdk::IsPlainMemory(r1 - 16, 8) &&
+             any360::xdk::IsPlainMemory(b.table, 112);
+    }
     default: {
       const auto& b = *static_cast<const CrtParseBuild*>(build);
       any360::xdk::detail::ParsedNumber parsed;
@@ -757,7 +806,27 @@ ANY360_XDK_CRT_HANDLER(CrtUint64ToDoubleNative, kUint64ToDouble, crt::Uint64ToDo
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp, true)
 ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS, false)
 ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS, false)
+ANY360_XDK_CRT_HANDLER(CrtStrlenWordsNative, kStrlenWords, crt::StrlenWords, false)
+ANY360_XDK_CRT_HANDLER(CrtWcschrNative, kWcschr, crt::Wcschr, false)
+ANY360_XDK_CRT_HANDLER(CrtWcsstrNative, kWcsstr, crt::Wcsstr, false)
 #undef ANY360_XDK_CRT_HANDLER
+inline void CrtAsinAcosNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
+                              const any360::xdk::CrtAsinBuild* build) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && crt::AsinAcos(ctx, *build)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunCrtSlow(Function::kAsinAcos, ctx, base, original, build);
+}
+inline void CrtExpNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::xdk::CrtExpBuild* build) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && crt::Exp(ctx, *build)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunCrtSlow(Function::kExp, ctx, base, original, build);
+}
 inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
                            const any360::xdk::CrtCtypeBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {

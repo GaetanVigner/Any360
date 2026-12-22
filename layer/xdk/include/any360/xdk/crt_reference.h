@@ -257,6 +257,66 @@ inline uint64_t Strstr(const Memory& memory, uint64_t r3, uint32_t r4) {
   }
 }
 
+// strlen, the C runtime's own (bytes to a word boundary, then whole words): r3 counts the bytes before the first
+// zero one, the words tested with ((w & 0x7F7F7F7F) + 0x7F7F7F7F | w | 0x7F7F7F7F) inverted, a zero byte's place in
+// the word by its leading zeros.
+inline uint64_t StrlenWords(const Memory& memory, uint32_t r3) {
+  auto byte = [&](uint32_t at) { return uint32_t(*memory.Host(at)); };
+  uint32_t r7 = r3 + 1;
+  uint64_t count = 0;
+  if (byte(r3) == 0) return 0;
+  while (r7 & 3) {
+    const uint32_t r4 = byte(r7);
+    ++r7;
+    ++count;
+    if (r4 == 0) return count;
+  }
+  ++count;
+  for (;;) {
+    const uint32_t w = byte(r7) << 24 | byte(r7 + 1) << 16 | byte(r7 + 2) << 8 | byte(r7 + 3);
+    const uint32_t r8 = ~(((w & 0x7F7F7F7Fu) + 0x7F7F7F7Fu) | w | 0x7F7F7F7Fu);
+    if (r8) return count + uint32_t(__builtin_clz(r8)) / 8;
+    r7 += 4;
+    count += 4;
+  }
+}
+
+// wcschr: r3 walks the halfwords while its element is not zero and not the low half of r4; r3 when it stops on
+// that value (the terminator when r4's low half is 0), else 0. r3 moves by 64-bit adds.
+inline uint64_t Wcschr(const Memory& memory, uint64_t r3, uint32_t r4) {
+  auto half = [&](uint64_t at) { return uint32_t(*memory.Host(uint32_t(at))) << 8 | *memory.Host(uint32_t(at) + 1); };
+  const uint32_t r10 = r4 & 0xFFFF;
+  uint32_t r11 = half(r3);
+  while (r11 != 0 && r11 != r10) {
+    r3 += 2;
+    r11 = half(r3);
+  }
+  return half(r3) == r10 ? r3 : 0;
+}
+
+// wcsstr: r3 as it came for an empty needle; 0 for an empty string; from each place of the string (r3 moved by
+// 64-bit adds), the needle's halfwords against the string's until one differs or either ends; found when the
+// needle has ended.
+inline uint64_t Wcsstr(const Memory& memory, uint64_t r3, uint32_t r4) {
+  auto half = [&](uint32_t at) { return uint32_t(*memory.Host(at)) << 8 | *memory.Host(at + 1); };
+  if (half(r4) == 0) return r3;
+  if (half(uint32_t(r3)) == 0) return 0;
+  for (;;) {
+    uint32_t r11 = r4;
+    const uint32_t r9 = uint32_t(r3) - r4;
+    for (;;) {
+      const uint32_t r10 = half(r11);
+      if (r10 == 0) break;
+      if (half(r9 + r11) != r10) break;
+      r11 += 2;
+      if (half(r9 + r11) == 0) break;
+    }
+    if (half(r11) == 0) return r3;
+    r3 += 2;
+    if (half(uint32_t(r3)) == 0) return 0;
+  }
+}
+
 // The helpers on a double's bits, each after its instructions: the double stored at r1 + 16, then read back in
 // halfwords and words.
 namespace doubles {

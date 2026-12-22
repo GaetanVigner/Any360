@@ -67,32 +67,43 @@ target_link_libraries(xdk_crt_bench PRIVATE any360_xdk)
 target_compile_options(xdk_crt_bench PRIVATE -Wall -Wextra)
 # xdk_crt_limit_bench <image.bin> [repeats]: the C runtime's natives against a title's recompiled functions (models
 # made by tools/crt_reference_models.py into the build folder) and against the host's call and bandwidth floors.
-set(XDK_CRT_REF_PIPELINE ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/crackdown/pipeline.json)
+# Crackdown's (xdk_crt_limit_bench) has most of them; another title's (xdk_crt_limit_bench_<title>) has the builds
+# Crackdown does not have.
 find_package(Python3 QUIET COMPONENTS Interpreter)
-if(Python3_Interpreter_FOUND AND EXISTS ${XDK_CRT_REF_PIPELINE})
+foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons)
+  set(XDK_CRT_REF_PIPELINE ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/${XDK_CRT_REF_TITLE}/pipeline.json)
+  if(NOT Python3_Interpreter_FOUND OR NOT EXISTS ${XDK_CRT_REF_PIPELINE})
+    continue()
+  endif()
   file(READ ${XDK_CRT_REF_PIPELINE} XDK_CRT_REF_JSON)
   string(JSON XDK_CRT_REF_SOURCE ERROR_VARIABLE XDK_CRT_REF_NO_SOURCE GET "${XDK_CRT_REF_JSON}" generated)
-  if(NOT XDK_CRT_REF_NO_SOURCE AND EXISTS ${XDK_CRT_REF_SOURCE})
-    set(XDK_CRT_REF_OUT ${CMAKE_CURRENT_BINARY_DIR}/crt_reference)
-    add_custom_command(
-      OUTPUT ${XDK_CRT_REF_OUT}/crt_reference_models.h
-      COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py crackdown ${XDK_CRT_REF_OUT}
-      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py
-              ${CMAKE_CURRENT_SOURCE_DIR}/../../db/xdk.json ${XDK_CRT_REF_PIPELINE}
-      VERBATIM)
-    add_executable(xdk_crt_limit_bench tests/xdk_crt_limit_bench.cpp ${XDK_CRT_REF_OUT}/crt_reference_models.h)
-    target_include_directories(xdk_crt_limit_bench PRIVATE ${XDK_CRT_REF_OUT})
-    target_link_libraries(xdk_crt_limit_bench PRIVATE any360_xdk)
-    target_compile_options(xdk_crt_limit_bench PRIVATE -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable
-                           -Wno-unused-but-set-variable -Wno-unused-parameter)
-    # The same calls through the PowerPC ABI on the title's own functions and on the natives, every byte and
-    # register compared (end to end, the title's image needed).
-    string(JSON XDK_CRT_REF_IMAGE ERROR_VARIABLE XDK_CRT_REF_NO_IMAGE GET "${XDK_CRT_REF_JSON}" image)
-    if(NOT XDK_CRT_REF_NO_IMAGE AND EXISTS ${XDK_CRT_REF_IMAGE})
-      add_test(NAME xdk_crt_limit_bench_check COMMAND xdk_crt_limit_bench ${XDK_CRT_REF_IMAGE} 1 check)
-    endif()
+  if(XDK_CRT_REF_NO_SOURCE OR NOT EXISTS ${XDK_CRT_REF_SOURCE})
+    continue()
   endif()
-endif()
+  if(XDK_CRT_REF_TITLE STREQUAL "crackdown")
+    set(XDK_CRT_REF_TARGET xdk_crt_limit_bench)
+  else()
+    set(XDK_CRT_REF_TARGET xdk_crt_limit_bench_${XDK_CRT_REF_TITLE})
+  endif()
+  set(XDK_CRT_REF_OUT ${CMAKE_CURRENT_BINARY_DIR}/crt_reference_${XDK_CRT_REF_TITLE})
+  add_custom_command(
+    OUTPUT ${XDK_CRT_REF_OUT}/crt_reference_models.h
+    COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py ${XDK_CRT_REF_TITLE} ${XDK_CRT_REF_OUT}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/xdk_crt.py ${CMAKE_CURRENT_SOURCE_DIR}/../../db/xdk.json ${XDK_CRT_REF_PIPELINE}
+    VERBATIM)
+  add_executable(${XDK_CRT_REF_TARGET} tests/xdk_crt_limit_bench.cpp ${XDK_CRT_REF_OUT}/crt_reference_models.h)
+  target_include_directories(${XDK_CRT_REF_TARGET} PRIVATE ${XDK_CRT_REF_OUT})
+  target_link_libraries(${XDK_CRT_REF_TARGET} PRIVATE any360_xdk)
+  target_compile_options(${XDK_CRT_REF_TARGET} PRIVATE -msse4.1 -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function)
+  # The same calls through the PowerPC ABI on the title's own functions and on the natives, every byte and
+  # register compared (end to end, the title's image needed).
+  string(JSON XDK_CRT_REF_IMAGE ERROR_VARIABLE XDK_CRT_REF_NO_IMAGE GET "${XDK_CRT_REF_JSON}" image)
+  if(NOT XDK_CRT_REF_NO_IMAGE AND EXISTS ${XDK_CRT_REF_IMAGE})
+    add_test(NAME ${XDK_CRT_REF_TARGET}_check COMMAND ${XDK_CRT_REF_TARGET} ${XDK_CRT_REF_IMAGE} 1 check)
+  endif()
+endforeach()
 add_executable(xdk_xapi_bench tests/xdk_xapi_bench.cpp)
 target_link_libraries(xdk_xapi_bench PRIVATE any360_xdk)
 target_compile_options(xdk_xapi_bench PRIVATE -Wall -Wextra)
