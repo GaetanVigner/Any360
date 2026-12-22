@@ -13,7 +13,8 @@
 # SHA-256. Its install (Debug, Release and RelWithDebInfo, as the release archive) is the
 # shared install (built without the release's tests, whose PowerPC assembler needs glibc 2.33); its unit tests tagged
 # [any360] must pass. The code generator tree is the release with only
-# Any360's series (sdk/rexglue-sdk/patches); its Release rexglue replaces bin/rexglue.
+# Any360's series (sdk/rexglue-sdk/patches); its Release rexglue replaces bin/rexglue. The install patches
+# (sdk/rexglue-sdk/install, paths of the install) apply to the installed files last.
 # --mirror is a local clone of the release with its submodules (the Windows <shared>/src): the source is cloned from
 # it instead of the network. --work (default ~/.cache/any360-rexglue) holds both trees and their builds; keep it on a
 # Linux file system. The build host's glibc is the install's floor (Ubuntu 20.04: 2.31). Needs git, clang-20,
@@ -64,6 +65,7 @@ SDK_REPO="$(baseline SDK_REPO)" BUILD_FLAGS="$(baseline BUILD_FLAGS)"
 
 mapfile -t BASE < <(cd "$BASE_PATCHES" && ls -1 | grep -E '^[0-9]{4}-[a-z0-9-]+(\.linux)?\.patch$' | LC_ALL=C sort)
 mapfile -t RUNTIME < <(cd "$SERIES/runtime-linux" && ls -1 *.patch | LC_ALL=C sort)
+mapfile -t INSTALLED < <(cd "$SERIES/install" && ls -1 *.patch | LC_ALL=C sort)
 mapfile -t CODEGEN < <(cd "$SERIES/patches" && ls -1 *.patch | LC_ALL=C sort)
 [ "${#BASE[@]}" -gt 0 ] || fail "no patches in $BASE_PATCHES"
 
@@ -90,6 +92,7 @@ inputs() {
   for name in "${BASE[@]}"; do echo "base $name=$(sha "$BASE_PATCHES/$name")"; done
   for name in "${RUNTIME[@]}"; do echo "runtime-linux $name=$(sha "$SERIES/runtime-linux/$name")"; done
   for name in "${CODEGEN[@]}"; do echo "patch $name=$(sha "$SERIES/patches/$name")"; done
+  for name in "${INSTALLED[@]}"; do echo "install $name=$(sha "$SERIES/install/$name")"; done
   echo "toolchain=$("$CXX" --version | sed -n 1p); flags $BUILD_FLAGS"
   echo "glibc=$(ldd --version | sed -n '1s/.* //p')"
 }
@@ -178,6 +181,10 @@ rm -rf "$NEXT"
 mkdir -p "$SHARED"
 cp -a "$RT/out/install/linux-amd64" "$NEXT"
 cp "$BUILT" "$NEXT/bin/rexglue"
+for name in "${INSTALLED[@]}"; do
+  (cd "$NEXT" && GIT_CEILING_DIRECTORIES="$SHARED" git apply "$SERIES/install/$name") ||
+    fail "$name does not apply to the install"
+done
 sed -i -e 's|^prefix=.*|prefix=${pcfiledir}/../..|' -e 's|^exec_prefix=.*|exec_prefix=${prefix}|' "$NEXT"/lib/pkgconfig/*.pc
 if grep -rlI -e "$WORK" -e "$SHARED" "$NEXT/lib/cmake" "$NEXT/lib/pkgconfig" "$NEXT/share" ||
    readelf -d "$NEXT/bin/rexglue" | grep -E 'R(UN)?PATH' | grep -v "\[\$ORIGIN"; then

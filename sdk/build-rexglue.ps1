@@ -5,8 +5,9 @@
 
 .DESCRIPTION
   The shared SDK is a copy of -Base (the SDK install the ports build against today: include\, lib\, bin\, its
-  runtime and GPU plugin) with bin\rexglue.exe replaced by the patched build. Only the code generator changes; the
-  runtime a port links stays the one of -Base.
+  runtime and GPU plugin) with bin\rexglue.exe replaced by the patched build and the install patches
+  (sdk\rexglue-sdk\install, paths of the install) applied to its files. The runtime a port links stays the one of
+  -Base.
   The ReXGlue source is a clone of the release tag kept in <shared>\src (fetched once from the network); every run
   resets it to the pinned commit and applies the series in name order. The build tree (src\out) is kept.
   -Check runs tools\test_sdk_series.py (the series applies to the pinned commit, in a scratch index: no network, no
@@ -27,6 +28,7 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $SeriesDir = Join-Path $PSScriptRoot 'rexglue-sdk'
 $PatchDir = Join-Path $SeriesDir 'patches'
+$InstallPatchDir = Join-Path $SeriesDir 'install'
 if (-not $Shared) { $Shared = if ($env:ANY360_REXGLUE_DIR) { $env:ANY360_REXGLUE_DIR } else { Join-Path (Split-Path $Root) 'rexglue-sdk' } }
 $Src = Join-Path $Shared 'src'
 $Install = Join-Path $Shared 'win-amd64'
@@ -63,6 +65,7 @@ function Get-Inputs([string]$BaseSdk) {
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add("baseline=$($Baseline['SDK_TAG']) $($Baseline['SDK_COMMIT'])")
     foreach ($patch in $Patches) { $lines.Add("patch $($patch.Name)=$(Get-Sha256 $patch.FullName)") }
+    foreach ($patch in $InstallPatches) { $lines.Add("install $($patch.Name)=$(Get-Sha256 $patch.FullName)") }
     $lines.Add("base=$BaseSdk")
     foreach ($leaf in @('bin\rexruntime.dll', 'bin\rexgpu-xenos.dll', 'lib\rexruntime.lib')) {
         $lines.Add("base $leaf=$(Get-Sha256 (Join-Path $BaseSdk $leaf))")
@@ -143,6 +146,11 @@ function Install-Sdk([string]$BaseSdk, [string]$Built, $Inputs) {
     & robocopy $BaseSdk $next /E /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Copying $BaseSdk failed (robocopy $LASTEXITCODE)" }
     Remove-Item -LiteralPath (Join-Path $next 'rexruntime-patch*.txt') -ErrorAction SilentlyContinue
+    $ceiling = $env:GIT_CEILING_DIRECTORIES
+    $env:GIT_CEILING_DIRECTORIES = $Shared
+    try {
+        foreach ($patch in $InstallPatches) { Invoke-Native "git apply $($patch.Name)" { git -C $next apply $patch.FullName } }
+    } finally { $env:GIT_CEILING_DIRECTORIES = $ceiling }
     $exe = Join-Path $next 'bin\rexglue.exe'
     Copy-Item -LiteralPath $Built -Destination $exe -Force
     if ((Get-Sha256 $exe) -ne (Get-Sha256 $Built)) { throw 'The copy of rexglue.exe does not match its build output' }
@@ -174,6 +182,7 @@ function Get-InstallProblems([string]$BaseSdk) {
 
 $Baseline = Read-KeyValueFile (Join-Path $SeriesDir 'baseline.env')
 $Patches = @(Get-ChildItem -LiteralPath $PatchDir -Filter '*.patch' | Sort-Object Name)
+$InstallPatches = @(Get-ChildItem -LiteralPath $InstallPatchDir -Filter '*.patch' | Sort-Object Name)
 if (-not $Patches.Count) { throw "No patches in $PatchDir" }
 
 if ($Check) {

@@ -8,7 +8,12 @@ The Linux runtime patches (sdk/rexglue-sdk/runtime-linux, applied after the base
 sdk/build-rexglue-linux.sh) are numbered in order, apply in order to the release with the base runtime's set before
 them (taken from the Crackdown port's repository, the parent of port_src in titles/crackdown/pipeline.json, at the
 commit sdk/rexglue-sdk/base/base.env names), and each adds a unit test to the release's unit_tests. The base folder's patches are those windows-base.txt lists, with the same SHA-256.
+The install patches (sdk/rexglue-sdk/install, applied to an installed SDK by both build scripts) change only
+lib/cmake/rexglue and apply to the release's files at their installed paths. The x86-64-v3 check the series adds to
+the translated code's header refuses, with the suite's C++ compiler ($ANY360_CXX, else clang++ on the PATH), code
+compiled with -msse4.1 or for x86-64-v2 and accepts the options the install patch gives translated code.
 """
+import shutil
 import hashlib
 import io
 import json
@@ -77,17 +82,84 @@ def base_series(scratch):
     return [p for p in sorted(out.glob('*.patch')) if not p.name.endswith('.windows.patch')]
 
 
+INSTALLED_FILES = {'lib/cmake/rexglue/': 'cmake/'}
+
+
+def added_lines(patch, path):
+    """The lines a patch adds to path, in order."""
+    lines, current = [], None
+    for line in patch.read_text(encoding='utf-8').splitlines():
+        if line.startswith('+++ '):
+            current = line[6:] if line.startswith('+++ b/') else None
+        elif current == path and line.startswith('+'):
+            lines.append(line[1:])
+    return lines
+
+
+def compiler():
+    return os.environ.get('ANY360_CXX') or shutil.which('clang++')
+
+
 def changed_paths(patch):
     return re.findall(r'^diff --git a/(\S+) ', patch.read_text(encoding='utf-8'), re.M)
 
 
 class Series(unittest.TestCase):
     def test_names_are_numbered_in_order(self):
-        for folder in ('patches', 'runtime-linux'):
+        for folder in ('patches', 'runtime-linux', 'install'):
             names = [p.name for p in patches(folder)]
             self.assertTrue(names, folder)
             numbers = [int(re.match(r'(\d{4})-', n).group(1)) for n in names]
             self.assertEqual(numbers, list(range(1, len(names) + 1)), names)
+
+    def test_install_patches_change_only_the_cmake_package(self):
+        self.assertTrue(patches('install'))
+        for patch in patches('install'):
+            for path in changed_paths(patch):
+                self.assertTrue(path.startswith(tuple(INSTALLED_FILES)), f'{patch.name} changes {path}')
+
+    def test_install_patches_apply_to_the_release_files(self):
+        src = source_clone()
+        self.assertTrue((src / '.git').exists(), f'no ReXGlue source at {src}: run sdk/build-rexglue.ps1 once')
+        with tempfile.TemporaryDirectory() as scratch:
+            for patch in patches('install'):
+                for path in changed_paths(patch):
+                    prefix = next(p for p in INSTALLED_FILES if path.startswith(p))
+                    source = INSTALLED_FILES[prefix] + path[len(prefix):]
+                    blob = subprocess.run(['git', '-C', str(src), 'show', f'{baseline()["SDK_COMMIT"]}:{source}'],
+                                          capture_output=True, check=True).stdout
+                    target = Path(scratch) / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(blob)
+            env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(Path(scratch).parent))
+            for patch in patches('install'):
+                run = subprocess.run(['git', 'apply', str(patch)], cwd=scratch, env=env, capture_output=True,
+                                     text=True)
+                self.assertEqual(run.returncode, 0, f'{patch.name}: {run.stderr.strip()}')
+
+    def test_translated_code_requires_x86_64_v3(self):
+        cxx = compiler()
+        self.assertTrue(cxx, 'no C++ compiler: set ANY360_CXX or put clang++ on the PATH')
+        guard = added_lines(SERIES / 'patches' / '0003-translated-code-x86-64-v3-check.patch',
+                            'resources/templates/codegen/pch_h.inja')
+        self.assertIn('#error "translated code is compiled for x86-64-v3 (-march=x86-64-v3)"', guard)
+        options = None
+        for line in added_lines(patches('install')[0], 'lib/cmake/rexglue/rexglue_helpers.cmake'):
+            match = re.search(r'target_compile_options\(\$\{target_name\} PRIVATE (-march=[^)]*)\)', line)
+            if match:
+                options = match.group(1).split()
+        self.assertEqual(options, ['-march=x86-64-v3', '-ffp-contract=off'])
+        with tempfile.TemporaryDirectory() as scratch:
+            source = Path(scratch) / 'guard.cpp'
+            source.write_text('\n'.join(guard) + '\nint main() { return 0; }\n', encoding='utf-8')
+            def compile_with(flags):
+                return subprocess.run([cxx, '-fsyntax-only', *flags, str(source)], capture_output=True, text=True)
+            accepted = compile_with(options)
+            self.assertEqual(accepted.returncode, 0, accepted.stderr)
+            for flags in (['-msse4.1'], ['-march=x86-64-v2'], ['-march=x86-64-v3', '-mno-movbe']):
+                refused = compile_with(flags)
+                self.assertNotEqual(refused.returncode, 0, flags)
+                self.assertIn('x86-64-v3', refused.stderr, flags)
 
     def test_linux_runtime_patches_add_a_unit_test(self):
         for patch in patches('runtime-linux'):

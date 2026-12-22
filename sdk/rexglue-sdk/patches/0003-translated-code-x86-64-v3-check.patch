@@ -1,0 +1,22 @@
+diff --git a/resources/templates/codegen/pch_h.inja b/resources/templates/codegen/pch_h.inja
+index 68274d2..ee6fd69 100644
+--- a/resources/templates/codegen/pch_h.inja
++++ b/resources/templates/codegen/pch_h.inja
+@@ -8,6 +8,17 @@
+ 
+ #define REX_CONFIG_H_INCLUDED
+ 
++#if defined(__x86_64__) || defined(_M_X64)
++#if defined(__clang__) || defined(__GNUC__)
++#if !defined(__AVX2__) || !defined(__BMI2__) || !defined(__FMA__) || !defined(__F16C__) || \
++    !defined(__LZCNT__) || !defined(__MOVBE__)
++#error "translated code is compiled for x86-64-v3 (-march=x86-64-v3)"
++#endif
++#elif !defined(__AVX2__)
++#error "translated code is compiled for x86-64-v3 (/arch:AVX2)"
++#endif
++#endif
++
+ {% if config_flags.skip_lr %}#define REX_CONFIG_SKIP_LR
+ {% endif %}{% if config_flags.ctr_as_local %}#define REX_CONFIG_CTR_AS_LOCAL
+ {% endif %}{% if config_flags.xer_as_local %}#define REX_CONFIG_XER_AS_LOCAL

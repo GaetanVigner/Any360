@@ -9,6 +9,7 @@ plugin, are not part of it.
 |---|---|---|
 | `0001-vpkd3d128-in-place-source` | `vpkd3d128` formats 3, 4 and 5 into their own source register read the source after writing part of it. Formats 3 and 5 (two or four halves) wrote IEEE halves (denormals, saturation at 65504) instead of GPU halves (no denormal, truncated, extended range up to 131008, as `rex::float_to_xenos_half`). | Crackdown's `0005` (also in Split/Second's series) |
 | `0002-vpk-unsigned-saturate-alias` | `vpkuhus` / `vpkuwus` and their 128 forms with vD = vA or vB: each lane of vD was stored while the sources were still being read (`vpkuhus vD,vD,vZero` gave guest elements 4-7 as 0: Burnout Paradise's green video streaks). | Crackdown's `0133` |
+| `0003-translated-code-x86-64-v3-check` | Translated title code is built for x86-64-v3 (AVX2, BMI2, FMA, F16C, LZCNT, MOVBE), with no CPUID fallback. The translated code's header (`<project>_pch.h`) stops its build with an `#error` when it is compiled for less on x86-64 (clang/GCC: the six features; MSVC: AVX2). | Any360 |
 
 The checks:
 
@@ -92,13 +93,33 @@ through `${pcfiledir}`, and the script refuses an install that names a path of t
 glibc than the build host's (2.31 on Ubuntu 20.04; the install needs 2.30). The release's PowerPC instruction tests are
 not built: their prebuilt assembler needs glibc 2.33.
 
+### The install patches
+
+`sdk/rexglue-sdk/install/` holds patches to an installed SDK's own files, at their installed paths. Both
+`sdk/build-rexglue.ps1` (on its copy of the base) and `sdk/build-rexglue-linux.sh` apply them last, and record their
+hashes in the install's stamp.
+
+- `0001-translated-code-x86-64-v3`: `rexglue_apply_target_settings` (`lib/cmake/rexglue/rexglue_helpers.cmake`, which
+  every port's recompiled-code target and host target go through) gave x86-64 targets `-msse4.1`. It now gives
+  `-march=x86-64-v3 -ffp-contract=off` (clang-cl: the same through `/clang:`; MSVC: `/arch:AVX2`). The
+  translated code writes PowerPC's fused multiply-adds as `std::fma` (a library call on SSE4.1, one instruction on
+  x86-64-v3, the same exact result); `-ffp-contract=off` keeps the compiler from fusing any other multiply and add,
+  so a translated function computes what it computed with `-msse4.1`. The runtime and the GPU plugin are not rebuilt:
+  they keep their own CPU dispatch.
+
+`sdk_series_tests` checks that the install patches change only `lib/cmake/rexglue/` and apply to the release's
+files, and compiles `0003`'s check with the suite's C++ compiler: the options of the install patch pass, and
+`-msse4.1`, `-march=x86-64-v2` and x86-64-v3 without MOVBE are refused.
+
 ## A port on the shared SDK
 
 1. Point the port's SDK at `F:\Any360\rexglue-sdk\win-amd64`. That means its `-Sdk` (or its build script's SDK
    path), and `rexglue_DIR=F:\Any360\rexglue-sdk\win-amd64\lib\cmake\rexglue` in CMake.
 2. Reconfigure. An existing `CMakeCache.txt` keeps the old `rexglue_DIR`, and the build then reruns the stock
    codegen. Delete the cache, or pass `-Drexglue_DIR=...` again.
-3. Regenerate the guest code (`rexglue.exe codegen --force --ignore-stamp <manifest>`, or the port's `codegen.ps1`),
+3. Regenerate the guest code. Its translated code then builds only for x86-64-v3: a port whose own CMake still
+   gives its recompiled target `-msse4.1` (and not `rexglue_apply_target_settings`'s options) stops at
+   `<project>_pch.h`'s `#error`. Regenerate (`rexglue.exe codegen --force --ignore-stamp <manifest>`, or the port's `codegen.ps1`),
    with the port's own post-generation steps (hand patches) as usual, then build.
 4. Check that the generated code came from the patched codegen. Run
    `python -I tools/vector_alias_check.py <port>\generated\default`, which must say `none`, and look for the GPU half
