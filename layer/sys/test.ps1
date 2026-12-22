@@ -78,7 +78,7 @@ try {
         'host_keyboard_tests', 'host_xdk_sides_tests', 'host_d3d_ring_tests', 'host_module_imports_tests', 'xma_tests',
         'ffmpeg_glue_tests', 'bench_xma_tests', 'bench_xma_voices_tests', 'tools_frame_lows_tests', 'tools_cpu_e2e_tests',
         'tools_ppc_translate_tests', 'tools_ppc_discover_tests', 'tools_inventory_modules_tests',
-        'tools_any360_version_tests')
+        'tools_any360_version_tests', 'tools_library_inventory_tests')
     $suitePrefixes = @('cpu_e2e_tests')
     $unrun = Get-SuiteUnrunPrograms (Get-SuiteTestPrograms $BuildDir) $suiteRegistered $suiteCovered $suitePrefixes
     if ($unrun.Count) { throw "built, never run (no add_test, not in test.ps1): $($unrun -join ', ')" }
@@ -385,6 +385,8 @@ try {
     Invoke-PythonTest 'test_d3d_layout_map.py' 'tools_d3d_layout_map_tests'
     # The functions blocking a port: the list's format, marking done with a version, the reports (tools/coverage.py).
     Invoke-PythonTest 'test_coverage_blockers.py' 'tools_coverage_blockers_tests'
+    # The library functions in the database: identity, the matched step and its copy filter (tools/library_inventory.py).
+    Invoke-PythonTest 'test_library_inventory.py' 'tools_library_inventory_tests'
     # CTest's tests none of the above runs by name.
     $rest = Get-SuiteUncoveredTests $suiteRegistered $suiteCovered $suitePrefixes
     if ($rest.Count) {
