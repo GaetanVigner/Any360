@@ -1419,9 +1419,7 @@ struct SamplerScaled {
     if (stage >= 32 || !any360::xdk::detail::DeviceAccepts(l, device)) return false;
     const uint32_t scale_at = any360::xdk::SamplerScaledScale(l, kWhich);
     if (!any360::xdk::IsPlainMemory(scale_at, 4) || any360::xdk::detail::Overlap(scale_at, 4, device, l.device_bytes) ||
-        !any360::xdk::IsPlainMemory(r1 + 36, 4) || !any360::xdk::IsPlainMemory(r1 - 16, 4) ||
-        any360::xdk::detail::Overlap(r1 + 36, 4, device, l.device_bytes) ||
-        any360::xdk::detail::Overlap(r1 - 16, 4, device, l.device_bytes))
+        !any360::xdk::IsPlainMemory(r1 - 16, 56) || any360::xdk::detail::Overlap(r1 - 16, 56, device, l.device_bytes))
       return false;
     AddRange(w, device + l.fetch_constants + 24 * stage + any360::xdk::SamplerScaledField(kWhich).word, 4);
     AddRange(w, device + l.fetch_dirty, 8);

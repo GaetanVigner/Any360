@@ -7,6 +7,7 @@
 // own code runs. The rule this follows: docs/NATIVE_FUNCTIONS.md; the plan: docs/D3D.md (phase D1).
 #pragma once
 
+#include <immintrin.h>
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -437,18 +438,18 @@ inline uint32_t SamplerScaledScale(const D3dLayout& l, D3dSamplerScaled which) {
 // the LOD bias, x 32.0 into word 4 bits 12-21; sub_826B15F8: the anisotropy bias, x -8.0 into word 5 bits 5-8): the
 // value's bits (r5) times the scale in single precision, truncated to a 64-bit integer, its low bits in the field; the
 // stage's fetch dirty bit. The value's bits are left at r1 + 36 (the caller's parameter slot) and the integer's low word
-// at r1 - 16, as the runtime's code leaves them. Declined: stage past 31, the scale or the two stack words not plain
-// memory, or the stack words over the device.
+// at r1 - 16, as the runtime's code leaves them. Declined: stage past 31, the scale or the stack from r1 - 16 to
+// r1 + 40 not plain memory or over the device.
 inline bool D3dSetSamplerScaled(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t bits,
                                 uint32_t r1, D3dSamplerScaled which) {
   if (stage >= 32 || !detail::DeviceAccepts(l, device)) return false;
   const uint32_t scale_at = SamplerScaledScale(l, which);
   if (!IsPlainMemory(scale_at, 4) || detail::Overlap(scale_at, 4, device, l.device_bytes)) return false;
-  if (!IsPlainMemory(r1 + 36, 4) || !IsPlainMemory(r1 - 16, 4) || detail::Overlap(r1 + 36, 4, device, l.device_bytes) ||
-      detail::Overlap(r1 - 16, 4, device, l.device_bytes))
-    return false;
+  if (!IsPlainMemory(r1 - 16, 56) || detail::Overlap(r1 - 16, 56, device, l.device_bytes)) return false;
   const float product = std::bit_cast<float>(bits) * std::bit_cast<float>(detail::Get32(m, scale_at));
-  const uint32_t value = uint32_t(uint64_t(detail::ConvertToInt64Truncated(double(product))));
+  int64_t whole = _mm_cvttss_si64(_mm_set_ss(product));
+  if (whole == INT64_MIN && product > 0.0f) whole = INT64_MAX;
+  const uint32_t value = uint32_t(uint64_t(whole));
   const D3dSamplerScaledField field = SamplerScaledField(which);
   uint8_t* f = m.Host(device) + l.fetch_constants + 24 * stage;
   detail::InsertBits(f + field.word, ((1u << field.width) - 1u) << field.shift, value << field.shift);
