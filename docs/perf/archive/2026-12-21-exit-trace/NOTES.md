@@ -39,3 +39,24 @@ GPU failure then exit 0, return 5 from main.
 ## Cost
 
 Nothing per frame. The install walks the import tables once (every loaded module), and each line opens the file once.
+
+## Addition (2026-12-22): DLLs loaded later, and unhandled exceptions
+
+Mirror's Edge on a Radeon (0.1.983) hit a GPU hang, then a TDR (Windows Application log: LiveKernelEvent 141,
+VIDEO_ENGINE_TIMEOUT_DETECTED). The process was then gone with no any360_exit.txt, no last line and no Application
+Error. The install patched only the modules loaded at that moment. vulkan-1.dll and the GPU's ICD (amdvlk64,
+nvoglv64) load later, at device creation, so an ExitProcess or TerminateProcess they called was never seen.
+
+- `LdrRegisterDllNotification` (ntdll): every DLL loaded after the install gets its import table patched as it loads.
+- A last-chance unhandled-exception filter, chained to the one it replaces, writes
+  "unhandled exception 0x<code> at <module>+0x<offset>" and the last line. C++ exceptions (0xE06D7363) are left to
+  the std::terminate handler, which names the exception.
+
+Still invisible from inside the process: a caller of NtTerminateProcess straight from ntdll, __fastfail
+(RaiseFailFastException), and a termination from the kernel (the graphics kernel ending a process after repeated
+TDRs). In every other case the line's stack names the module that ended the process.
+
+Tests (`sys_exit_trace_tests`, 13 cases): `sys_exit_trace_late.dll`, loaded after the install, calls TerminateProcess(self, 12) and
+ExitProcess(13) through its own import table; both lines are written, with the DLL in the stack. A null write gives
+"unhandled exception 0xC0000005 at sys_exit_trace_tests.exe+0x...". An uncaught C++ exception still reads
+"std::terminate (uncaught boom)".

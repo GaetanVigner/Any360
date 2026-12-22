@@ -2,6 +2,8 @@
 // line (cause, code, a stack with module offsets) and the last line in the trace file, on disk once the child is gone:
 // exit, _exit, quick_exit, ExitProcess, TerminateProcess of itself, an uncaught exception (std::terminate), abort, a
 // cause noted by the caller (a guest title's end), a GPU failure note, and a return from main (the C runtime's exit, with main's value).
+// On Windows also: TerminateProcess and ExitProcess called by a DLL loaded after the trace was installed (as the Vulkan
+// loader and a GPU driver are), and an unhandled exception.
 // Run: sys_exit_trace_tests
 #include <cstdio>
 #include <cstdlib>
@@ -43,6 +45,19 @@ int Child(const std::string& mode, const std::string& path) {
 #if defined(_WIN32)
   if (mode == "ExitProcess") ExitProcess(10);
   if (mode == "TerminateProcess") TerminateProcess(GetCurrentProcess(), 11);
+  if (mode == "late_terminate" || mode == "late_exit") {
+    char exe[MAX_PATH];
+    GetModuleFileNameA(nullptr, exe, MAX_PATH);
+    const std::string dll = (fs::path(exe).parent_path() / "sys_exit_trace_late.dll").string();
+    HMODULE late = LoadLibraryA(dll.c_str());
+    if (!late) return 90;
+    using Call = void (*)(unsigned);
+    auto call = reinterpret_cast<Call>(reinterpret_cast<void*>(
+        GetProcAddress(late, mode == "late_terminate" ? "LateTerminateProcess" : "LateExitProcess")));
+    if (!call) return 91;
+    call(mode == "late_terminate" ? 12 : 13);
+  }
+  if (mode == "unhandled") *static_cast<volatile int*>(nullptr) = 1;
 #endif
   if (mode == "terminate") throw std::runtime_error("boom");
   if (mode == "abort") std::abort();
@@ -111,6 +126,14 @@ int main(int argc, char** argv) {
   cases.push_back({"TerminateProcess", 11,
                    {"exit: TerminateProcess of this process, code 11 (0xB)",
                     "exit: last line, TerminateProcess of this process, code 11"}});
+  cases.push_back({"late_terminate", 12,
+                   {"exit: TerminateProcess of this process, code 12 (0xC)", "sys_exit_trace_late.dll+0x",
+                    "exit: last line, TerminateProcess of this process, code 12"}});
+  cases.push_back({"late_exit", 13,
+                   {"exit: ExitProcess, code 13 (0xD)", "sys_exit_trace_late.dll+0x", "exit: last line, ExitProcess, code 13"}});
+  cases.push_back({"unhandled", int(0xC0000005),
+                   {"exit: unhandled exception 0xC0000005 at sys_exit_trace_tests.exe+0x",
+                    "exit: last line, unhandled exception 0xC0000005"}});
 #endif
   int failures = 0;
   for (const Case& c : cases) {

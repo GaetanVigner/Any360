@@ -177,6 +177,10 @@ struct Swap {
   void* hook;
 };
 
+Swap g_swaps[7] = {};
+HMODULE g_kernel32 = nullptr, g_kernelbase = nullptr;
+LPTOP_LEVEL_EXCEPTION_FILTER g_previous_filter = nullptr;
+
 void PatchModule(HMODULE module, const Swap* swaps, size_t count) {
   auto* base = reinterpret_cast<uint8_t*>(module);
   auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
@@ -198,8 +202,48 @@ void PatchModule(HMODULE module, const Swap* swaps, size_t count) {
   }
 }
 
+struct DllLoaded {
+  ULONG flags;
+  const void* full_name;
+  const void* base_name;
+  void* base;
+  ULONG size;
+};
+using DllNotification = void(CALLBACK*)(ULONG reason, const DllLoaded* data, void* context);
+using RegisterDllNotification = LONG(NTAPI*)(ULONG flags, DllNotification callback, void* context, void** cookie);
+
+void CALLBACK OnDllLoaded(ULONG reason, const DllLoaded* data, void*) {
+  constexpr ULONG kLoaded = 1;
+  if (reason != kLoaded || !data || !data->base) return;
+  const auto module = static_cast<HMODULE>(data->base);
+  if (module == g_kernel32 || module == g_kernelbase) return;
+  PatchModule(module, g_swaps, sizeof g_swaps / sizeof g_swaps[0]);
+}
+
+LONG WINAPI OnUnhandled(EXCEPTION_POINTERS* info) {
+  constexpr DWORD kCppException = 0xE06D7363;
+  const EXCEPTION_RECORD* record = info ? info->ExceptionRecord : nullptr;
+  if (record && record->ExceptionCode != kCppException) {
+    HMODULE module = nullptr;
+    char name[MAX_PATH] = "?";
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           static_cast<LPCSTR>(record->ExceptionAddress), &module) && module) {
+      GetModuleFileNameA(module, name, sizeof name);
+    }
+    const char* leaf = std::strrchr(name, '\\');
+    char cause[MAX_PATH + 96];
+    std::snprintf(cause, sizeof cause, "unhandled exception 0x%08lX at %s+0x%llX", record->ExceptionCode,
+                  leaf ? leaf + 1 : name, (unsigned long long)(uintptr_t(record->ExceptionAddress) - uintptr_t(module)));
+    Record(cause, int64_t(record->ExceptionCode), 1);
+    LastLine();
+  }
+  return g_previous_filter ? g_previous_filter(info) : EXCEPTION_CONTINUE_SEARCH;
+}
+
 void PatchImports() {
   HMODULE kernel32 = GetModuleHandleA("kernel32.dll"), kernelbase = GetModuleHandleA("kernelbase.dll");
+  g_kernel32 = kernel32;
+  g_kernelbase = kernelbase;
   HMODULE ucrt = GetModuleHandleA("ucrtbase.dll");
   g_exit_process = reinterpret_cast<ExitProcessFn>(GetProcAddress(kernel32, "ExitProcess"));
   g_terminate_process = reinterpret_cast<TerminateProcessFn>(GetProcAddress(kernel32, "TerminateProcess"));
@@ -220,13 +264,20 @@ void PatchImports() {
       {reinterpret_cast<void*>(g_capital_exit), reinterpret_cast<void*>(&HookCapitalExit)},
       {reinterpret_cast<void*>(g_quick_exit), reinterpret_cast<void*>(&HookQuickExit)},
   };
+  std::copy(std::begin(swaps), std::end(swaps), g_swaps);
+  if (HMODULE ntdll = GetModuleHandleA("ntdll.dll")) {
+    auto reg = reinterpret_cast<RegisterDllNotification>(
+        reinterpret_cast<void*>(GetProcAddress(ntdll, "LdrRegisterDllNotification")));
+    void* cookie = nullptr;
+    if (reg) reg(0, &OnDllLoaded, nullptr, &cookie);
+  }
   HMODULE modules[1024];
   DWORD needed = 0;
   if (!EnumProcessModules(GetCurrentProcess(), modules, sizeof modules, &needed)) return;
   const size_t n = std::min<size_t>(needed / sizeof(HMODULE), 1024);
   for (size_t i = 0; i < n; ++i) {
     if (modules[i] == kernel32 || modules[i] == kernelbase) continue;
-    PatchModule(modules[i], swaps, sizeof swaps / sizeof swaps[0]);
+    PatchModule(modules[i], g_swaps, sizeof g_swaps / sizeof g_swaps[0]);
   }
 }
 #endif
@@ -275,6 +326,7 @@ void InstallExitTrace(ExitTraceOptions options) {
   std::signal(SIGABRT, &OnAbort);
 #if defined(_WIN32)
   PatchImports();
+  g_previous_filter = SetUnhandledExceptionFilter(&OnUnhandled);
 #endif
 }
 
