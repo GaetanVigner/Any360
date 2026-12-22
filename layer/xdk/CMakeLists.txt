@@ -49,6 +49,13 @@ target_link_libraries(xdk_d3d_tests PRIVATE any360_xdk)
 target_compile_options(xdk_d3d_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_d3d_tests COMMAND xdk_d3d_tests)
 
+# The D3D GPU wait step of every XDK build the titles link, in its caller's loop, with and without the
+# binding's sleep; --bench: processor time and wake latency, spinning against sleeping.
+add_executable(xdk_d3d_wait_forms_tests tests/xdk_d3d_wait_forms_tests.cpp)
+target_link_libraries(xdk_d3d_wait_forms_tests PRIVATE any360_xdk)
+target_compile_options(xdk_d3d_wait_forms_tests PRIVATE -Wall -Wextra)
+add_test(NAME xdk_d3d_wait_forms_tests COMMAND xdk_d3d_wait_forms_tests)
+
 add_executable(xdk_d3d_state_tests tests/xdk_d3d_state_tests.cpp)
 target_link_libraries(xdk_d3d_state_tests PRIVATE any360_xdk)
 target_compile_options(xdk_d3d_state_tests PRIVATE -Wall -Wextra)

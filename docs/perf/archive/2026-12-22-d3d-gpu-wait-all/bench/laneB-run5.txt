@@ -1,0 +1,26 @@
+row stop 100 spin 100.43 12097.5 0.10 0.10 0 0
+row stop 100 native 3.99 1.0 4.90 6.50 400 0
+row stop 1000 spin 1000.51 152088.2 0.10 0.30 0 0
+row stop 1000 native 4.06 1.0 5.10 8.10 400 0
+row stop 5000 spin 4994.83 738775.1 0.10 0.60 0 0
+row stop 5000 native 8.40 1.2 19.70 25.10 121 21
+row retry 100 spin 100.56 15339.7 0.10 0.20 0 0
+row retry 100 native 3.93 1.0 4.80 8.00 400 0
+row retry 1000 spin 1001.29 139974.4 0.10 0.40 0 0
+row retry 1000 native 4.12 1.0 5.10 7.40 400 0
+row retry 5000 spin 4994.28 758780.5 0.10 0.90 0 0
+row retry 5000 native 7.23 1.2 6.80 22.70 118 18
+row word 100 spin 100.52 14520.8 0.10 0.20 0 0
+row word 100 native 4.01 1.0 4.90 7.90 400 0
+row word 1000 spin 1001.94 143549.9 0.10 0.50 0 0
+row word 1000 native 4.18 1.0 5.10 8.80 400 0
+row word 5000 spin 4987.86 707638.8 0.10 0.50 0 0
+row word 5000 native 7.12 1.2 6.80 24.00 122 22
+row caller 100 spin 100.72 12314.8 0.10 0.20 0 0
+row caller 100 native 4.01 1.0 5.40 8.10 400 0
+row caller 1000 spin 1000.83 130447.0 0.10 0.60 0 0
+row caller 1000 native 4.33 1.0 4.90 22.30 400 0
+row caller 5000 spin 4999.66 604791.9 0.20 0.70 0 0
+row caller 5000 native 5.75 1.1 5.40 23.90 112 12
+bare-wake median 7.60 p99 40.00 cpu 5.26
+xdk_d3d_wait_forms_tests: 112 checks, 0 failing
