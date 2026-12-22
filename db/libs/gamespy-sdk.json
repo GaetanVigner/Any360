@@ -1,0 +1,7 @@
+{
+ "_comment": "GameSpy SDK functions of the titles fable2, one entry a function shared by every title that has the same code (tools/library_inventory.py: identity, rank and status rules). titles: the addresses; where: matched (outside the title's ranges, the same code as a ranged one) or inlined (library code in a title function); sites: direct call sites in the title's code; measured: the title's profile (ms: own ms a second, calls: calls a second).",
+ "library": "GameSpy SDK",
+ "functions": [
+  {"id": "gamespy-sdk:e8bbe16353027428", "name": "", "library": "GameSpy SDK", "status": "not ported", "instructions": 24, "titles": {"fable2": ["0x82A0FDF0"], "svr2009": ["0x8263C9D0", "0x82648320", "0x82678D00"]}, "where": {"fable2": "matched", "svr2009": "matched"}}
+ ]
+}

@@ -1,0 +1,6 @@
+{
+ "_comment": "Fable II functions of its own code that hold library code inlined (tools/library_inventory.py enters them as inlined library functions; the D3D PM4 packets a title function builds are found without a list). address: the title function; library: tools/library_progress.py's category; what: the inlined code and its evidence.",
+ "functions": [
+  {"address": "0x8220BE78", "library": "D3D runtime", "what": "D3DQuery_GetData inlined: the occlusion query's result poll (Fable II port's profile and reading of the function; callers 0x8220BDD8 and 0x82B26AE0)"}
+ ]
+}
