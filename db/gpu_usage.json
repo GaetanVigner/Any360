@@ -2,6 +2,7 @@
  "_comment": "Uses of each GPU unit in the reference captures (gfx_replay --features), by title. Made by tools/native_roadmap.py --features (each run replaces the counts of the titles it has outputs for); counts only.",
  "titles": [
   "codbo",
+  "forza2",
   "mirrorsedge",
   "simpsons",
   "splitsecond",
@@ -11,6 +12,7 @@
  "units": {
   "command processor:DRAW_INDX": {
    "codbo": 21423,
+   "forza2": 18717,
    "mirrorsedge": 34740,
    "simpsons": 12354,
    "splitsecond": 14328,
@@ -19,6 +21,7 @@
   },
   "command processor:DRAW_INDX_2": {
    "codbo": 1122,
+   "forza2": 1778,
    "mirrorsedge": 1089,
    "simpsons": 464,
    "splitsecond": 12676,
@@ -27,6 +30,7 @@
   },
   "command processor:EVENT_WRITE": {
    "codbo": 574,
+   "forza2": 1639,
    "mirrorsedge": 10379,
    "simpsons": 360,
    "splitsecond": 4271,
@@ -34,12 +38,14 @@
    "tdu": 5829
   },
   "command processor:EVENT_WRITE_EXT": {
+   "forza2": 1152,
    "mirrorsedge": 9895,
    "splitsecond": 1835,
    "tdu": 5566
   },
   "command processor:EVENT_WRITE_SHD": {
    "codbo": 484,
+   "forza2": 238,
    "mirrorsedge": 254,
    "simpsons": 502,
    "splitsecond": 1875,
@@ -52,6 +58,7 @@
   },
   "command processor:IM_LOAD": {
    "codbo": 5231,
+   "forza2": 17404,
    "mirrorsedge": 37073,
    "simpsons": 9311,
    "splitsecond": 25963,
@@ -60,6 +67,7 @@
   },
   "command processor:IM_LOAD_IMMEDIATE": {
    "codbo": 445,
+   "forza2": 1075,
    "mirrorsedge": 757,
    "simpsons": 5929,
    "splitsecond": 4201,
@@ -68,6 +76,7 @@
   },
   "command processor:INDIRECT_BUFFER": {
    "codbo": 751,
+   "forza2": 5592,
    "mirrorsedge": 549,
    "simpsons": 4118,
    "splitsecond": 4563,
@@ -76,6 +85,7 @@
   },
   "command processor:INTERRUPT": {
    "codbo": 8,
+   "forza2": 44,
    "mirrorsedge": 37,
    "simpsons": 26,
    "splitsecond": 280,
@@ -84,6 +94,7 @@
   },
   "command processor:INVALIDATE_STATE": {
    "codbo": 574,
+   "forza2": 941,
    "mirrorsedge": 672,
    "simpsons": 6050,
    "splitsecond": 3565,
@@ -92,6 +103,7 @@
   },
   "command processor:LOAD_ALU_CONSTANT": {
    "codbo": 4074,
+   "forza2": 16133,
    "mirrorsedge": 31395,
    "simpsons": 8645,
    "splitsecond": 22342,
@@ -102,6 +114,7 @@
    "mirrorsedge": 444
   },
   "command processor:REG_RMW": {
+   "forza2": 11,
    "mirrorsedge": 12,
    "simpsons": 26,
    "splitsecond": 47,
@@ -109,6 +122,7 @@
   },
   "command processor:SET_BIN_MASK_HI": {
    "codbo": 11,
+   "forza2": 26508,
    "mirrorsedge": 20513,
    "simpsons": 24,
    "splitsecond": 5269,
@@ -117,6 +131,7 @@
   },
   "command processor:SET_BIN_MASK_LO": {
    "codbo": 19,
+   "forza2": 56662,
    "mirrorsedge": 70377,
    "simpsons": 180,
    "splitsecond": 23781,
@@ -125,6 +140,7 @@
   },
   "command processor:SET_BIN_SELECT_HI": {
    "codbo": 11,
+   "forza2": 5388,
    "mirrorsedge": 13,
    "simpsons": 24,
    "splitsecond": 49,
@@ -133,6 +149,7 @@
   },
   "command processor:SET_BIN_SELECT_LO": {
    "codbo": 11,
+   "forza2": 65,
    "mirrorsedge": 50,
    "simpsons": 24,
    "splitsecond": 109,
@@ -141,12 +158,14 @@
   },
   "command processor:SET_CONSTANT": {
    "codbo": 8286,
+   "forza2": 16871,
    "mirrorsedge": 10250,
    "splitsecond": 105472,
    "tdu": 270
   },
   "command processor:WAIT_REG_MEM": {
    "codbo": 665,
+   "forza2": 2968,
    "mirrorsedge": 2000,
    "simpsons": 5235,
    "splitsecond": 4452,
@@ -155,6 +174,7 @@
   },
   "command processor:XE_SWAP": {
    "codbo": 8,
+   "forza2": 11,
    "mirrorsedge": 12,
    "simpsons": 26,
    "splitsecond": 47,
@@ -169,18 +189,21 @@
   },
   "primitive types:kPointList": {
    "codbo": 764,
+   "forza2": 1176,
    "mirrorsedge": 576,
    "simpsons": 28,
    "splitsecond": 10936,
    "svr2009": 5760
   },
   "primitive types:kQuadList": {
+   "forza2": 155,
    "simpsons": 252,
    "splitsecond": 1197,
    "svr2009": 4017
   },
   "primitive types:kRectangleList": {
    "codbo": 156,
+   "forza2": 389,
    "mirrorsedge": 240,
    "simpsons": 294,
    "splitsecond": 1630,
@@ -188,16 +211,19 @@
    "tdu": 91
   },
   "primitive types:kTriangleFan": {
+   "forza2": 72,
    "tdu": 7
   },
   "primitive types:kTriangleList": {
    "codbo": 21415,
+   "forza2": 8736,
    "mirrorsedge": 34723,
    "simpsons": 96,
    "splitsecond": 1213,
    "tdu": 2072
   },
   "primitive types:kTriangleStrip": {
+   "forza2": 9634,
    "mirrorsedge": 5,
    "simpsons": 11866,
    "splitsecond": 10746,
@@ -216,15 +242,21 @@
    "splitsecond": 5
   },
   "texture formats:k_16_16_16_16_EXPAND": {
+   "forza2": 3784,
    "splitsecond": 4137,
    "tdu": 151
   },
   "texture formats:k_16_16_16_16_FLOAT": {
+   "forza2": 42,
    "mirrorsedge": 372,
    "splitsecond": 779,
    "tdu": 272
   },
+  "texture formats:k_1_REVERSE": {
+   "forza2": 1502
+  },
   "texture formats:k_24_8": {
+   "forza2": 907,
    "mirrorsedge": 480,
    "splitsecond": 2958
   },
@@ -235,9 +267,11 @@
    "splitsecond": 1257
   },
   "texture formats:k_2_10_10_10": {
+   "forza2": 56,
    "simpsons": 170
   },
   "texture formats:k_2_10_10_10_AS_16_16_16_16": {
+   "forza2": 629,
    "simpsons": 683
   },
   "texture formats:k_32_32_32_32_FLOAT": {
@@ -252,6 +286,7 @@
   },
   "texture formats:k_8": {
    "codbo": 401,
+   "forza2": 1691,
    "mirrorsedge": 160,
    "simpsons": 293,
    "splitsecond": 3746,
@@ -262,6 +297,7 @@
   },
   "texture formats:k_8_8_8_8": {
    "codbo": 3073,
+   "forza2": 13304,
    "mirrorsedge": 806,
    "simpsons": 3659,
    "splitsecond": 7920,
@@ -277,6 +313,7 @@
   },
   "texture formats:k_DXT1": {
    "codbo": 14272,
+   "forza2": 10444,
    "mirrorsedge": 85005,
    "simpsons": 1990,
    "splitsecond": 1403,
@@ -292,6 +329,7 @@
   },
   "texture formats:k_DXT4_5": {
    "codbo": 13372,
+   "forza2": 20769,
    "mirrorsedge": 16660,
    "simpsons": 491,
    "splitsecond": 1159,
@@ -301,31 +339,43 @@
   "texture formats:k_DXT4_5_AS_16_16_16_16": {
    "splitsecond": 5143
   },
+  "texture formats:k_DXT5A": {
+   "forza2": 2540
+  },
+  "vertex formats:k_10_11_11": {
+   "forza2": 38685
+  },
   "vertex formats:k_16_16": {
+   "forza2": 12412,
    "splitsecond": 919
   },
   "vertex formats:k_16_16_16_16": {
    "codbo": 88,
+   "forza2": 22036,
    "splitsecond": 976
   },
   "vertex formats:k_16_16_16_16_FLOAT": {
+   "forza2": 9623,
    "splitsecond": 8935,
    "tdu": 5256
   },
   "vertex formats:k_16_16_FLOAT": {
    "codbo": 3121,
+   "forza2": 7246,
    "mirrorsedge": 34816,
    "splitsecond": 5736,
    "tdu": 3012
   },
   "vertex formats:k_2_10_10_10": {
    "codbo": 7070,
+   "forza2": 2697,
    "simpsons": 7442,
    "splitsecond": 5094,
    "tdu": 598
   },
   "vertex formats:k_32_32_32_32_FLOAT": {
    "codbo": 24322,
+   "forza2": 269,
    "mirrorsedge": 394,
    "simpsons": 4225,
    "splitsecond": 6411,
@@ -334,6 +384,7 @@
   },
   "vertex formats:k_32_32_32_FLOAT": {
    "codbo": 156,
+   "forza2": 7953,
    "mirrorsedge": 34814,
    "simpsons": 17745,
    "splitsecond": 9363,
@@ -342,6 +393,7 @@
   },
   "vertex formats:k_32_32_FLOAT": {
    "codbo": 655,
+   "forza2": 1337,
    "mirrorsedge": 9886,
    "simpsons": 13070,
    "splitsecond": 2369,
@@ -349,12 +401,14 @@
    "tdu": 6645
   },
   "vertex formats:k_32_FLOAT": {
+   "forza2": 8683,
    "simpsons": 995,
    "splitsecond": 1182,
    "tdu": 5379
   },
   "vertex formats:k_8_8_8_8": {
    "codbo": 5831,
+   "forza2": 1646,
    "mirrorsedge": 96570,
    "simpsons": 10078,
    "splitsecond": 6948,
