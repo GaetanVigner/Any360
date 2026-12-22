@@ -144,7 +144,7 @@ endforeach()
 # ramp the mix calls, "bound" where its form is the native ramp's, else "own"), as tools/xaudio_bindings.py finds them
 # (tools_xaudio_bindings_tests checks the two agree).
 set(XDK_I3DL2_BUILDS
-    "fable2 82CD6010 kA kSplit"
+    "fable2 82CD6010 kA kFused"
     "svr2009 8275DD78 kA kSplit"
     "crackdown 82A4DCF0 kB kFused"
     "forza2 823EFE68 kB kSplit"
@@ -159,7 +159,7 @@ set(XDK_MIX_BUILDS
     "sonic06 82565760 0x82D3B048 kSplit 82565638 bound"
     "tdu 826B5240 0x82C20700 kSplit 826B50B8 bound"
     "simpsons 82C3DC08 0x82E2D980 kSplit 82C3DA80 own"
-    "fable2 82CD8F58 0x83337070 kSplit 82CD8E38 own"
+    "fable2 82CD8F58 0x83337070 kFused 82CD8E38 own"
     "svr2009 82760980 0x82CDB0D0 kSplit 82760860 own"
     "mirrorsedge 82824990 0x8310CAC0 kSplit 82824D10 own"
     "gta4 8216D7E0 0x8314749C kSplit 8216DBB0 own")
