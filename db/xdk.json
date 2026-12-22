@@ -3379,7 +3379,7 @@
    "burnoutparadise": "0x827A4310",
    "nfsmw": "0x8284ECC8"
   },
-  "note": "NtYieldExecution, then r3 = status != STATUS_NO_YIELD_PERFORMED (0x40000024); 96-byte frame, lr at r1 - 8. Two builds: cntlzw/rlwinm/xori (Fable II, The Simpsons Game, Forza Motorsport 2, NFS Most Wanted, Burnout Paradise, also its update module 0x88873CB8) and addic/subfe (Black Ops, Far Cry 3, Split/Second, also its modules 0x92007E50 and 0x980D7BD8). Not native: it only wraps the kernel export; the time profiles give it (Fable II 8.0%) is any360::sys NtYieldExecution under the callers' polling loops (docs/perf/archive/2026-12-22-xapi-spin)"
+  "note": "NtYieldExecution, then r3 = status != STATUS_NO_YIELD_PERFORMED (0x40000024); 96-byte frame, lr at r1 - 8. Two builds: cntlzw/rlwinm/xori (Fable II, The Simpsons Game, Forza Motorsport 2, NFS Most Wanted, Burnout Paradise, also its update module 0x88873CB8) and addic/subfe (Black Ops, Far Cry 3, Split/Second, also its modules 0x92007E50 and 0x980D7BD8). Not native: it only wraps the kernel export; the time profiles give it (Fable II 8.0%) is any360::sys NtYieldExecution under the callers' polling loops (docs/perf/archive/2026-12-22-xapi-spin). Since 0.1.1018, any360::sys NtYieldExecution returns STATUS_NO_YIELD_PERFORMED when no other thread was ready (Windows; Linux returns STATUS_SUCCESS), so its r3 matches the console's"
  },
  {
   "name": "XMemCpy",

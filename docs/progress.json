@@ -455,7 +455,7 @@
    "burnoutparadise": {
     "D3D runtime": {
      "total": 1042,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
@@ -467,9 +467,9 @@
     },
     "CRT": {
      "total": 924,
-     "ported": 13,
+     "ported": 15,
      "100x": 0,
-     "limit": 3
+     "limit": 4
     },
     "XAPI": {
      "total": 560,
@@ -479,7 +479,7 @@
     },
     "audio (XAudio, XMA)": {
      "total": 1038,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
@@ -511,7 +511,7 @@
     },
     "CRT": {
      "total": 568,
-     "ported": 19,
+     "ported": 17,
      "100x": 0,
      "limit": 5
     },
@@ -745,9 +745,9 @@
   },
   "all": {
    "total": 80532,
-   "ported": 507,
+   "ported": 510,
    "100x": 2,
-   "limit": 67
+   "limit": 68
   }
  },
  "titles": {
