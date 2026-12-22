@@ -1057,6 +1057,10 @@ inline void CrtPow(PPCContext& ctx, uint8_t* base, GuestFunction original, const
   }
   RunCrtMath2Slow(Function::kPow, ctx, base, original, {}, build);
 }
+// pow as tools/xdk_crt.py binds it: the build given by address (ANY360_XDK_BIND_WITH).
+inline void CrtPowNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::xdk::CrtPowBuild* build) {
+  CrtPow(ctx, base, original, *build);
+}
 
 // The D3D runtime's GPU wait step (any360/xdk/d3d.h): r3 the wait's state; returns nonzero while the wait goes on.
 // Its own code runs; then, while the graphics are bound to Any360 and any360_d3d_wait_sleep is on, the thread sleeps

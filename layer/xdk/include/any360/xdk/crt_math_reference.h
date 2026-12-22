@@ -225,7 +225,7 @@ inline int32_t IntegerKind(const Memory& m, const CrtPowBuild& b, double f1) {
   }
   double f0 = Fcfid(detail::Fctid(f1));
   if (f0 != f1) return 0;
-  f0 = f1 * D(m, b.half);
+  f0 = f1 * (b.half ? D(m, b.half) : 0.5);
   const double f13 = Fcfid(detail::Fctid(f0));
   return f13 == f0 ? 2 : 1;
 }
@@ -285,7 +285,7 @@ inline double Log(const Memory& m, const CrtPowBuild& b, double f1) {
   const uint32_t r = t + 344;
   double f13 = D(m, r + 0);
   const bool above = f0 > f13;
-  f13 = D(m, b.half);
+  f13 = (b.half ? D(m, b.half) : 0.5);
   if (above) {
     const double f12 = f0 - f13, f11 = f0 + f8;
     f0 = f12 - f13;
@@ -354,7 +354,7 @@ inline double CrtPow(const Memory& m, const CrtPowBuild& b, uint32_t r1, double 
   double f29 = Frexp(m, b, f28, r80);
   double f31;
   int32_t r4;
-  bool general = f30 > D(m, r31 + 336);
+  bool general = f30 > (b.integer_limit ? D(m, b.integer_limit) : D(m, r31 + 336));
   if (!general) general = IntegerKind(m, b, f28) == 0;
   if (!general) general = IntegerKind(m, b, f30) == 0;
   if (!general) general = !(f30 > f27);

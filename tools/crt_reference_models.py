@@ -5,7 +5,8 @@ Usage: crt_reference_models.py <title> <out folder>
 Nothing of the title is kept in the repository: the headers go to the build folder. Crackdown's list is FUNCTIONS
 and CRACKDOWN_MORE; another title's is its entry in TITLE_FUNCTIONS (builds Crackdown does not have). For a function
 whose native reads its build's table, the header also defines ANY360_CRT_REF_<KEY>_TABLE (tools/xdk_crt.py's
-table_base on the title's instructions).
+table_base on the title's instructions); for another title's pow, ANY360_CRT_REF_POW_BUILD (tools/xdk_crt.py's
+pow_build).
 """
 import json
 import subprocess
@@ -34,7 +35,8 @@ CRACKDOWN_MORE = [('strlen_words', 'strlen (words)'), ('wcschr', 'wcschr'), ('wc
 TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos core'), ('floor_fsel', 'floor'),
                                    ('ceil_fsel', 'ceil'), ('wcsicmp', '_wcsicmp')],
                    'simpsons': [('ultod_short', 'unsigned 64-bit to double')],
-                   'codbo': [('asin_acos', 'asin / acos core')]}
+                   'codbo': [('asin_acos', 'asin / acos core')],
+                   'fable2': [('pow', 'pow')], 'forza2': [('pow', 'pow')]}
 TABLES = {'asin_acos', 'exp'}
 
 # The error reports of the checked functions (titles/<title>/crt_names.json): their models trap, the inputs never
@@ -72,12 +74,19 @@ def main():
     lines += ['#define ANY360_CRT_REF_%s any360::xdk::reference::crt_%s::sub_%s' % (key.upper(), key, root)
               for key, root in roots]
     tabled = {int(root, 16): key for key, root in roots if key in TABLES}
-    if tabled:
+    powed = {int(root, 16) for key, root in roots if key == 'pow'} if title != 'crackdown' else set()
+    if tabled or powed:
         sys.path.insert(0, str(ROOT / 'tools'))
         import xdk_crt
         for address, body in xdk_crt.functions(pipeline['generated']):
             if address in tabled:
                 lines.append('#define ANY360_CRT_REF_%s_TABLE 0x%08Xu' % (tabled[address].upper(), xdk_crt.table_base(body)))
+            if address in powed:
+                b = xdk_crt.pow_build(body)
+                lines.append('#define ANY360_CRT_REF_POW_BUILD 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu, 0u, 0x%08Xu, 0x%08Xu, 0x%08Xu, '
+                             '0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu'
+                             % (b['table'], b['zero'], b['one'], b['minus_one'], b['sixteenth'], b['two'], b['sixteen'],
+                                b['y_limit'], b['huge'], b['nan'], b['integer_limit']))
     with open(out / "crt_reference_models.h", "w", encoding="utf-8", newline="\n") as f:
         f.write('\n'.join(lines) + '\n')
 

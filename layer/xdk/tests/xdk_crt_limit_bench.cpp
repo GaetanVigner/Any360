@@ -1502,7 +1502,7 @@ struct MathCase {
   double (*ops)(const Latency&);
 };
 
-uint64_t g_stack_ref[4], g_stack_nat[4];
+uint64_t g_stack_ref[8], g_stack_nat[8];
 
 double RefMath(void (*f)(Ctx&, const Memory&), double x, double y) {
   Ctx& c = Fresh();
@@ -1541,6 +1541,37 @@ NOINLINE double NatExp(double x, double, bool& ok) {
   double r = 0;
   ok = xdk::CrtExp(g_memory, {ANY360_CRT_REF_EXP_TABLE}, kStack, x, r);
   return r;
+}
+#endif
+#ifdef ANY360_CRT_REF_POW_BUILD
+// Another title's pow: its build read from its code by tools/xdk_crt.py's pow_build.
+const xdk::CrtPowBuild kTitlePow{ANY360_CRT_REF_POW_BUILD};
+NOINLINE double RefTitlePow(double x, double y) { return RefMath(ANY360_CRT_REF_POW, x, y); }
+NOINLINE double NatTitlePow(double x, double y, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtPow(g_memory, kTitlePow, kStack, x, y, r);
+  return r;
+}
+// pow's arguments that take each path: integer powers (small and past the integer path's limit), negative x with
+// integer y, y near and past the build's limit, results past the double's range; none the native declines.
+std::vector<std::pair<double, double>> PowEdges() {
+  std::vector<std::pair<double, double>> edges;
+  const double xs[] = {0.5, -0.5, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 10.0, -7.0, 0.999, 1.0000000000000002, 1e-300, 1e300,
+                       -1e300, 1e-310, 123.456, -123.0, 4096.0, 0.0625};
+  const double ys[] = {0.0, -0.0, 1.0, -1.0, 2.0, 3.0, -3.0, 0.5, -0.5, 127.0, 128.0, 129.0, 255.0, -128.0, 1e20,
+                       1.1e20, -1e21, 300.0, -300.0, 1023.5, 1e-5, 2.5, -2.5};
+  for (double x : xs) {
+    for (double y : ys) edges.push_back({x, y});
+  }
+  xdk_bench::Random random(29);
+  for (int i = 0; i < 8192; ++i) {
+    const double x = (double(random.Next()) / 4294967296.0) * 64.0 + 1e-9;
+    const double y = (double(random.Next()) / 4294967296.0 - 0.5) * 200.0;
+    edges.push_back({x, y});
+    edges.push_back({-std::floor(x), std::floor(y)});
+    edges.push_back({std::floor(x) + 1.0, double(random.Next() % 200)});
+  }
+  return edges;
 }
 #endif
 NOINLINE double NatSin(double x, double, bool& ok) {
@@ -1616,6 +1647,12 @@ std::vector<MathCase> MathCases() {
   cases.push_back({"exp", "x in [-20, 20]", Uniform(-20, 20, 0, 0, 12), RefExp, NatExp,
                    [](const Latency& l) { return 3 * l.bits + 3 * l.mul + l.convert + 4 * l.fma + 2 * l.add + l.div; }});
 #endif
+#ifdef ANY360_CRT_REF_POW_BUILD
+  cases.push_back({"pow", "x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)", Uniform(1e-3, 8, -4, 4, 6),
+                   RefTitlePow, NatTitlePow, [](const Latency& l) {
+                     return 8 * l.bits + 7 * l.add + 13 * l.mul + 13 * l.fma + l.div + 3 * l.convert;
+                   }});
+#endif
   return cases;
 }
 
@@ -1644,11 +1681,11 @@ void CheckMath(const MathCase& m) {
   for (const auto& [x, y] : m.args) {
     std::memset(H(kStack - 64), 0, 128);
     const double r = m.reference(x, y);
-    std::memcpy(g_stack_ref, H(kStack - 16), 32);
+    std::memcpy(g_stack_ref, H(kStack - 16), sizeof g_stack_ref);
     std::memset(H(kStack - 64), 0, 128);
     bool ok = false;
     const double n = m.native(x, y, ok);
-    std::memcpy(g_stack_nat, H(kStack - 16), 32);
+    std::memcpy(g_stack_nat, H(kStack - 16), sizeof g_stack_nat);
     if (!ok || std::bit_cast<uint64_t>(r) != std::bit_cast<uint64_t>(n) ||
         std::memcmp(g_stack_ref, g_stack_nat, sizeof g_stack_ref)) {
       if (g_failures < 20) std::printf("DIFFERENT: %s(%.17g, %.17g): %.17g / %.17g%s\n", m.name, x, y, r, n, ok ? "" : " (declined)");
@@ -1683,6 +1720,9 @@ std::vector<MathCase> MathEdges() {
 #endif
 #ifdef ANY360_CRT_REF_EXP
   cases.push_back({"exp", "edges", edges, RefExp, NatExp, nullptr});
+#endif
+#ifdef ANY360_CRT_REF_POW_BUILD
+  cases.push_back({"pow", "edges", PowEdges(), RefTitlePow, NatTitlePow, nullptr});
 #endif
   return cases;
 }
