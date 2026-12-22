@@ -22,7 +22,7 @@ In Desktop Mode (Steam button > Power > Switch to Desktop):
 1. Download the `.flatpak` (the launcher's from its release, a title's from the title's release).
 2. Open it with Discover, or in Konsole (for bundles made before the AppStream fix, see Known limits):
 
-       flatpak install --user ./any360-launcher-0.3.3-linux-x86_64.flatpak
+       flatpak install --user ./any360-launcher-0.3.5-linux-x86_64.flatpak
        flatpak install --user ./MirrorsEdgeRewrite-v0.1.865.1-linux-x64.flatpak
 
    The runtime (`org.gnome.Platform//51` for the launcher, `org.freedesktop.Platform//26.08` for a title) and the
@@ -99,11 +99,15 @@ Titles the launcher starts run **inside the launcher's sandbox**, on its runtime
   needs `--game_data_root=` (or `ANY360_GAME_DIR`) and a `flatpak override` for that folder.
 - Two sets of saves (launcher and title Flatpak), see above.
 - Launcher 0.3.2's AppImage and `.deb` do not start (the library path above); 0.3.3's do.
-- Discover's Launch button does nothing for launcher 0.3.3 and the title bundles published on 2026-12-21 (seen
-  on a Deck, 2026-12-22): they carry no AppStream data, so Discover finds no desktop entry to start. Start them
-  from the application menu, Steam, or `flatpak run <app id>`. The bundles built since carry it (the title tool
-  and the launcher's `build-linux.sh` write the catalog themselves, as `appstream-compose` is off for Ubuntu
-  22.04's flatpak-builder); a title's next release and the next launcher release bring it.
+- Discover's Launch button does nothing for launchers 0.3.3 and 0.3.4 and the title bundles published on
+  2026-12-21 (seen on a Deck, 2026-12-22): they carry no AppStream data, so Discover finds no desktop entry to start.
+  Start them from the application menu, Steam, or `flatpak run <app id>`. Launcher 0.3.5 carries it (its
+  `build-linux.sh` writes the catalog itself, as `appstream-compose` is off for Ubuntu 22.04's flatpak-builder), and
+  so do title bundles built since by the title tool; a title's next release brings it. Not yet checked on a Deck.
+- Launchers up to 0.3.4 cannot activate a disc whose entry XEX is not written `default.xex` (Crackdown's
+  `Default.xex`, Split/Second's `DEFAULT.XEX`: "Could not find file .../default.xex" on a Deck, 2026-12-22): they
+  copy it under the disc's name, and Linux file names keep their case. 0.3.5 writes it as `default.xex` and finds it
+  in any case.
 
 ## Checks on the Deck (with the owner's hands)
 
