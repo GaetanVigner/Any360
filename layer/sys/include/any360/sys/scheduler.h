@@ -130,6 +130,9 @@ class Scheduler {
   // render thread waiting for its commands) sleeps in short slices once a wait has gone on for SpinPacer::kIdleAfter
   // (spin_pacer.h); off: it yields.
   void SetIdleBackoff(bool on) { idle_backoff_.store(on, std::memory_order_relaxed); }
+  // NtYieldExecution through the same pacer as a zero delay (with spin pacing on): a thread that yields in a loop
+  // with no other thread ready sleeps in slices once its wait has gone on (the idle back-off), as Sleep(0) does.
+  void SetYieldPacing(bool on) { yield_pacing_.store(on, std::memory_order_relaxed); }
 
   // KeSetCurrentStackPointers: the thread's stack allocation base, base and limit, and the PCR's stack base and end,
   // replaced (a title switching stacks); the caller sets r1.
@@ -222,13 +225,14 @@ class Scheduler {
   std::chrono::milliseconds stack_interval_{0};
   bool log_creation_ = false;
   std::atomic<int64_t> next_stack_report_{0};  // steady-clock milliseconds
-  std::atomic<bool> spin_pacing_{false}, idle_backoff_{false};
+  std::atomic<bool> spin_pacing_{false}, idle_backoff_{false}, yield_pacing_{false};
   std::atomic<uint64_t> spin_idle_sleeps_{0}, spin_idle_ns_{0};
   std::function<void(const std::string&)> spin_log_;
   // Totals over every thread since the last report (each thread adds its own once a second).
   std::atomic<uint64_t> spin_calls_{0}, spin_sleeps_{0}, spin_slept_ns_{0}, spin_unsafe_{0};
   std::atomic<int64_t> next_spin_report_{0};  // steady-clock milliseconds
-  void ZeroDelay(Guest g, uint32_t kthread);
+  // True when another thread ran meanwhile (a sleep, or a yield the host says gave the processor away).
+  bool ZeroDelay(Guest g, uint32_t kthread);
   uint32_t first_thread_id_ = 1, next_thread_id_ = 1;
   uint8_t next_cpu_ = 0;  // the hardware thread a new thread without a processor mask gets (round-robin)
   struct Apc {

@@ -1,0 +1,20 @@
+--any360_sys_yield_pacing=false: 5 launches
+  fable2_002.log: dip 1% low 27 FPS, slowest 49.2 ms, 202 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 33-69
+  fable2_004.log: dip 1% low 27 FPS, slowest 39.2 ms, 172 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 34-70
+  fable2_006.log: dip 1% low 31 FPS, slowest 32.9 ms, 176 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 36-70
+  fable2_008.log: dip 1% low 31 FPS, slowest 32.4 ms, 173 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 46-71
+  fable2_010.log: dip 1% low 30 FPS, slowest 35.5 ms, 135 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 35-69
+  steady (45 periods): FPS mean 54.0 (median 57.3, min 33.4), 10% low mean 45.7 (median 44.1, min 31.1), 1% low mean 40.8 (median 36.8, min 28.7); process private memory mean 2830 MB, max 2869 MB
+  usage: CPU% of a core mean 239 (median 240) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 30 (median 30); GPU% mean 28 (median 29); FPS per CPU% mean 0.23 (median 0.23); FPS per GPU% mean 1.89 (median 1.93)
+  dips (5): 1% low mean 29.1, slowest frame mean 37.8 ms, over 16.7 ms mean 171.6, texture loading mean 0.00 ms a frame
+--any360_sys_yield_pacing=true: 5 launches
+  fable2_003.log: dip 1% low 31 FPS, slowest 35.2 ms, 199 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 35-71
+  fable2_005.log: dip 1% low 29 FPS, slowest 34.8 ms, 180 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 38-69
+  fable2_007.log: dip 1% low 33 FPS, slowest 31.8 ms, 103 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 36-70
+  fable2_009.log: dip 1% low 32 FPS, slowest 32.1 ms, 200 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 36-72
+  fable2_011.log: dip 1% low 29 FPS, slowest 37.6 ms, 197 over 16.7 ms, texture loading up to 0.00 ms a frame; steady FPS 35-72
+  steady (45 periods): FPS mean 53.9 (median 57.3, min 34.6), 10% low mean 45.1 (median 41.6, min 32.5), 1% low mean 41.3 (median 35.8, min 30.8); process private memory mean 2834 MB, max 2870 MB
+  usage: CPU% of a core mean 163 (median 161) [8 processors allowed, mask 0xFF]; CPU% of the allowed mean 20 (median 20); GPU% mean 28 (median 30); FPS per CPU% mean 0.33 (median 0.33); FPS per GPU% mean 1.88 (median 1.92)
+  dips (5): 1% low mean 30.7, slowest frame mean 34.3 ms, over 16.7 ms mean 175.8, texture loading mean 0.00 ms a frame
+--any360_sys_yield_pacing=false against --any360_sys_yield_pacing=true: steady fps z -0.05, p10 z +0.33, p1 z -0.58; dips 1% low z -0.94, slowest z +1.15
+--any360_sys_yield_pacing=false against --any360_sys_yield_pacing=true: usage cpu z +8.17, gpu z -1.21, fps_per_cpu z -6.73, fps_per_gpu z +0.41

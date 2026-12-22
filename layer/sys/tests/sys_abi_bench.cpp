@@ -106,7 +106,7 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(NetDll_XHttpShutdown) X(NetDll_XHttpCloseHandle) X(NetDll_XHttpConnect) X(NetDll_XHttpSetStatusCallback)          \
   X(NetDll_XHttpOpenRequest) X(NetDll_XHttpSendRequest) X(NetDll_XHttpReceiveResponse) X(NetDll_XHttpQueryHeaders)    \
   X(NetDll_XHttpReadData) X(NetDll_XHttpWriteData) X(NetDll_XHttpSetOption) X(NetDll_XHttpDoWork)                      \
-  X(NetDll_XHttpCrackUrl)
+  X(NetDll_XHttpCrackUrl) X(NtYieldExecution)
 STEP12_CALLS(REFERENCE)
 
 namespace {
@@ -798,6 +798,7 @@ int main(int argc, char** argv) {
       // reference's KeDelayExecutionThread needs a thread of its own runtime (it faults on the bench's): no original
       // here; the host's yield alone is printed after the table (the floor of any Sleep(0)).
       {"KeDelayExecutionThread (0)", nullptr, Args({1, 0, kDelayZero}), 20000, nullptr, 0},
+      {"NtYieldExecution", __imp__NtYieldExecution, Args({}), 20000, nullptr, -1},
       {"KeDelayExecutionThread (0, alertable)", nullptr, Args({1, 1, kDelayZero}), 20000, nullptr, 0},
   };
   std::printf("sys_abi_bench: ns a call through the PowerPC ABI (fastest of %u runs), hashes and ciphers on %u bytes; "
@@ -862,6 +863,13 @@ int main(int argc, char** argv) {
     any360::sys::Threads().SetSpinPacing(false);
     std::printf("  KeDelayExecutionThread (0), spin pacing on: %.1f ns a call, %.1f B and %.2f allocations\n", paced.ns,
                 paced.bytes, paced.allocations);
+    any360::sys::Threads().SetSpinPacing(true);
+    any360::sys::Threads().SetYieldPacing(true);
+    const Measure yield_paced = Time(Native("NtYieldExecution"), Args({}), 20000, true);
+    any360::sys::Threads().SetYieldPacing(false);
+    any360::sys::Threads().SetSpinPacing(false);
+    std::printf("  NtYieldExecution, yield pacing on: %.1f ns a call, %.1f B and %.2f allocations\n", yield_paced.ns,
+                yield_paced.bytes, yield_paced.allocations);
   }
   // Physical allocation on a fragmented view, as a title's loading leaves it (Crackdown: ~1,100 live blocks of 4 to
   // 12 KB in the 4 KB view, 2026-12-15-guest-heap-profile): 2,000 pages taken one by one, every third given back, so

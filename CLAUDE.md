@@ -36,10 +36,6 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   zlib, libpng: anything another title can link) goes into Any360's database and is ported in Any360 under the same
   rules as every native (`docs/NATIVE_FUNCTIONS.md`: 100x, or a measured proof of its limit), never written in the port.
   Only the title's own code is rewritten in the port.
-- A studio's engine code that several of its titles share (Lionhead's `lhaudio`, Unreal Engine 3, RAGE, EA's
-  engines...) is ported in Any360 too, kept apart from the XDK and the shared middleware: `layer/engines/<engine>/`,
-  keyed by the engine and its version, never by a title, under the same native rules and database. A title binds it
-  like any other native.
 - Input and glyphs are part of every port's migration: the title reads its controllers, keyboard and mouse through
   `any360::sys`'s input (the bindings file and `InputMapper`, device detection, nothing hard-wired to a physical
   control), and its button prompts go through Any360's glyphs (`docs/GLYPHS.md`: a title adapter on the mechanism its

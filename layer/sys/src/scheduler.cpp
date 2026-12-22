@@ -603,11 +603,21 @@ void Scheduler::SetSpinPacing(bool on, std::function<void(const std::string&)> l
   spin_pacing_.store(on, std::memory_order_relaxed);
 }
 
-void Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
-  if (!spin_pacing_.load(std::memory_order_relaxed)) {
-    std::this_thread::yield();
-    return;
-  }
+namespace {
+
+bool HostYield() {
+#if defined(_WIN32)
+  return SwitchToThread() != 0;
+#else
+  sched_yield();
+  return true;
+#endif
+}
+
+}  // namespace
+
+bool Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
+  if (!spin_pacing_.load(std::memory_order_relaxed)) return HostYield();
   struct Local {
     SpinPacer pacer;
     SpinPacer::Stats added{};  // what this thread has added to the totals so far
@@ -621,15 +631,16 @@ void Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
   static thread_local Local local;
   const auto start = SpinPacer::Clock::now();
   if (start - local.last_back > SpinPacer::kStreakGap) local.streak_start = start;
+  bool ran = true;
   if (local.no_timer) {
-    std::this_thread::yield();
+    ran = HostYield();
   } else {
     local.pacer.set_idle_backoff(idle_backoff_.load(std::memory_order_relaxed));
     const std::chrono::nanoseconds sleep = local.pacer.Delay(start);
     if (sleep > std::chrono::nanoseconds::zero()) {
       if (!PreciseSleep(sleep)) local.no_timer = true;  // this thread yields from now on
     } else {
-      std::this_thread::yield();
+      ran = HostYield();
     }
   }
   const auto back = SpinPacer::Clock::now();
@@ -640,7 +651,7 @@ void Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
   local.last_back = back;
   // This thread's counts into the totals once a second; the totals reported every 10 s by whichever thread passes.
   const int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(back.time_since_epoch()).count();
-  if (ms < local.next_flush_ms) return;
+  if (ms < local.next_flush_ms) return ran;
   // A thread that spent more than a tenth of the last second inside zero delays is named in the log (which thread
   // spins, and how: its share of a processor, its calls, its longest run of zero delays).
   if (spin_log_ && local.next_flush_ms != 0 && local.inside_ns > 100'000'000) {
@@ -665,8 +676,8 @@ void Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
   spin_idle_ns_.fetch_add(s.idle_slept_ns - local.added.idle_slept_ns, std::memory_order_relaxed);
   local.added = s;
   int64_t next = next_spin_report_.load(std::memory_order_relaxed);
-  if (ms < next || !next_spin_report_.compare_exchange_strong(next, ms + 10000)) return;
-  if (next == 0 || !spin_log_) return;  // the first pass: the report starts in 10 s
+  if (ms < next || !next_spin_report_.compare_exchange_strong(next, ms + 10000)) return ran;
+  if (next == 0 || !spin_log_) return ran;  // the first pass: the report starts in 10 s
   const uint64_t calls = spin_calls_.exchange(0), sleeps = spin_sleeps_.exchange(0);
   const uint64_t slept = spin_slept_ns_.exchange(0), unsafe = spin_unsafe_.exchange(0);
   const uint64_t idle = spin_idle_sleeps_.exchange(0), idle_ns = spin_idle_ns_.exchange(0);
@@ -677,6 +688,7 @@ void Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
                 (unsigned long long)calls, (unsigned long long)sleeps, slept / 1e6, (unsigned long long)unsafe,
                 (unsigned long long)idle, idle_ns / 1e6);
   spin_log_(line);
+  return ran;
 }
 
 uint32_t Scheduler::Delay(Guest g, uint32_t pcr, int64_t interval, bool alertable) {
@@ -737,13 +749,10 @@ uint32_t Scheduler::Delay(Guest g, uint32_t pcr, int64_t interval, bool alertabl
 
 uint32_t Scheduler::Yield(Guest g, uint32_t pcr) {
   constexpr uint32_t kStatusNoYieldPerformed = 0x40000024;
-  if (Thread* t = Find(g.Load32(pcr + kPrcbCurrentThread))) PauseWhileSuspended(g, t);
-#if defined(_WIN32)
-  return SwitchToThread() ? kStatusSuccess : kStatusNoYieldPerformed;
-#else
-  sched_yield();
-  return kStatusSuccess;
-#endif
+  const uint32_t kthread = g.Load32(pcr + kPrcbCurrentThread);
+  if (Thread* t = Find(kthread)) PauseWhileSuspended(g, t);
+  const bool ran = yield_pacing_.load(std::memory_order_relaxed) ? ZeroDelay(g, kthread) : HostYield();
+  return ran ? kStatusSuccess : kStatusNoYieldPerformed;
 }
 
 void Scheduler::SetCurrentStackPointers(Guest g, uint32_t pcr, uint32_t kthread, uint32_t alloc_base, uint32_t base,

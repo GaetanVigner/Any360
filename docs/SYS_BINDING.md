@@ -192,6 +192,10 @@ What the game found that the tests could not:
   command queue (74% of a processor). `--any360_sys_idle_backoff` (on by default since a played-route A/B: 1.575 -> 1.37 cores, lows the same) sleeps such waits without cadence
   in 0.5-1 ms slices once they pass 2 ms; a wider prediction of roughly periodic waits was rejected for its 1% low
   (2026-11-24, `docs/perf/archive/2026-11-24-idle-backoff/`).
+  `NtYieldExecution` (XAPI `SwitchToThread`, a lock's spin) goes through the same pacer
+  (`--any360_sys_yield_pacing`, on by default since 2026-12-22); without it, a host yield. Fable II's Bowerstone walk:
+  the dev PC 239% -> 163% of a core with the same frame rate and lows; 2 cores and the Radeon, FPS and lows +5-8% and
+  180% -> 136% (`docs/perf/archive/2026-12-22-yield-pacing/`).
 - Waking every wait on each signal (one condition for all) cost 17-22% of the frame rate: a dozen of the title's
   threads woke and queued on the lock for each event. A wait now sleeps on its thread's own condition, listed under
   the objects it waits on, and a signal wakes only those. Same city route, files only against files and objects:

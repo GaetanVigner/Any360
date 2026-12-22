@@ -220,8 +220,7 @@
    "forza2": "0x82415FC8",
    "mirrorsedge": "0x829E6C30",
    "simpsons": "0x82A3C638",
-   "tdu": "0x82640E38",
-   "splitsecond": "0x980C79D0"
+   "tdu": "0x82640E38"
   },
   "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68)"
  },
@@ -236,8 +235,7 @@
    "codbo": "0x825FAC10",
    "mirrorsedge": "0x829E6438",
    "splitsecond": "0x888BCD80",
-   "svr2009": "0x8257E258",
-   "simpsons": "0x82A3FE50"
+   "svr2009": "0x8257E258"
   },
   "note": "as floor, 1 added where the truncation moved a positive x down (a ceil in (-1, 0) is +0). Any360: xdk::CrtCeil; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -290,8 +288,7 @@
    "mirrorsedge": "0x829E7C80",
    "simpsons": "0x82A401F8",
    "svr2009": "0x8257E5E8",
-   "tdu": "0x8264CDA8",
-   "splitsecond": "0x888C0860"
+   "tdu": "0x8264CDA8"
   },
   "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x107. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
@@ -307,8 +304,7 @@
    "mirrorsedge": "0x829E7C00",
    "simpsons": "0x82A3FF90",
    "svr2009": "0x8257E508",
-   "tdu": "0x8264CB40",
-   "splitsecond": "0x888C07C0"
+   "tdu": "0x8264CB40"
   },
   "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 0x103. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
@@ -399,8 +395,7 @@
    "mirrorsedge": "0x829E7C60",
    "simpsons": "0x82A40148",
    "svr2009": "0x8257E5A8",
-   "tdu": "0x8264CCF8",
-   "splitsecond": "0x888C0840"
+   "tdu": "0x8264CCF8"
   },
   "note": "the static locale's class table (its + 200) word for c, an unmasked 32-bit index, & 8. Any360: xdk::CrtCtype; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
@@ -684,8 +679,7 @@
    "forza2": "0x824167F8",
    "mirrorsedge": "0x829E81A0",
    "simpsons": "0x82A415D8",
-   "tdu": "0x8264E498",
-   "svr2009": "0x82580498"
+   "tdu": "0x8264E498"
   },
   "note": "the strtol core with the global locale, signed. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A415F8; tdu 0x8264E4B8)"
  },
@@ -728,8 +722,7 @@
    "forza2": "0x82416818",
    "mirrorsedge": "0x829E81C0",
    "simpsons": "0x82A41618",
-   "tdu": "0x8264E4D8",
-   "svr2009": "0x825804B8"
+   "tdu": "0x8264E4D8"
   },
   "note": "the strtol core with the global locale, unsigned. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A41638; tdu 0x8264E4F8)"
  },
@@ -902,8 +895,7 @@
    "crackdown": "0x826B3F30",
    "mirrorsedge": "0x82806CE8",
    "fable2": "0x82B93150",
-   "sonic06": "0x825455F0",
-   "simpsons": "0x824429B8"
+   "sonic06": "0x825455F0"
   },
   "note": "the D3D runtime's append to a recording buffer (data, used, capacity, most used, error): the bytes copied when they fit, E_FAIL past a capacity, the count grown either way; the same instructions in both titles; named after what it does. Any360: xdk::D3dBufferAppend, bound in Mirror's Edge (in-game check pending)"
  },
@@ -1031,8 +1023,7 @@
    "forza2": "0x8236BEA0",
    "gta4": "0x829D3400",
    "nfsmw": "0x82589EA8",
-   "sonic06": "0x8253A8D8",
-   "mirrorsedge": "0x82812418"
+   "sonic06": "0x8253A8D8"
   },
   "note": "not native: allocates the texture header and its memory through the title's allocator (sub_8243F928); same reason as CreateShaderA (writes the title's heap)"
  },
@@ -1104,11 +1095,7 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "crackdown": "0x826AF9D0",
-   "mirrorsedge": "0x82800450",
-   "codbo": "0x824A7D30",
-   "tdu": "0x826658D8",
-   "simpsons": "0x8243A090"
+   "crackdown": "0x826AF9D0"
   },
   "note": "the blend flags bit 31"
  },
@@ -1118,10 +1105,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826AFE00",
-   "tdu": "0x82665D08",
-   "mirrorsedge": "0x82800878",
-   "codbo": "0x824A8158",
-   "simpsons": "0x8243A4C0"
+   "tdu": "0x82665D08"
   },
   "note": "RB_COLORCONTROL bits 0-2"
  },
@@ -1131,10 +1115,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826AF940",
-   "tdu": "0x826657D0",
-   "mirrorsedge": "0x828003C0",
-   "codbo": "0x824A7CA0",
-   "simpsons": "0x82439F88"
+   "tdu": "0x826657D0"
   },
   "note": "RB_COLORCONTROL bit 3"
  },
@@ -1144,10 +1125,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0F08",
-   "tdu": "0x82666FB0",
-   "mirrorsedge": "0x82801978",
-   "codbo": "0x824A9250",
-   "simpsons": "0x8243B7C8"
+   "tdu": "0x82666FB0"
   },
   "note": "returns ALPHA_TO_MASK_ENABLE (RB_COLORCONTROL)"
  },
@@ -1162,8 +1140,7 @@
    "forza2": "0x8236F058",
    "gta4": "0x829C83B0",
    "nfsmw": "0x8258B5D0",
-   "sonic06": "0x825419F8",
-   "simpsons": "0x8243A570"
+   "sonic06": "0x825419F8"
   },
   "note": "RB_BLEND_RED-ALPHA back to a D3DCOLOR (fmadds, fctidz)"
  },
@@ -1172,11 +1149,7 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "crackdown": "0x826AFA60",
-   "mirrorsedge": "0x828004E0",
-   "codbo": "0x824A7DC0",
-   "tdu": "0x82665968",
-   "simpsons": "0x8243A120"
+   "crackdown": "0x826AFA60"
   },
   "note": "returns COLOR_COMB_FCN (the blend word as set)"
  },
@@ -1185,11 +1158,7 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "crackdown": "0x826AFBF0",
-   "mirrorsedge": "0x82800670",
-   "codbo": "0x824A7F50",
-   "tdu": "0x82665AF8",
-   "simpsons": "0x8243A2B0"
+   "crackdown": "0x826AFBF0"
   },
   "note": "returns ALPHA_COMB_FCN (the blend word as set)"
  },
@@ -1199,10 +1168,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0220",
-   "tdu": "0x826660B0",
-   "mirrorsedge": "0x82800CA8",
-   "codbo": "0x824A8588",
-   "simpsons": "0x8243A910"
+   "tdu": "0x826660B0"
   },
   "note": "returns STENCILFAIL_BF (RB_DEPTHCONTROL)"
  },
@@ -1212,10 +1178,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B01E8",
-   "tdu": "0x82666070",
-   "mirrorsedge": "0x82800C70",
-   "codbo": "0x824A8550",
-   "simpsons": "0x8243A8D8"
+   "tdu": "0x82666070"
   },
   "note": "returns STENCILFUNC_BF (RB_DEPTHCONTROL)"
  },
@@ -1225,10 +1188,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0288",
-   "tdu": "0x82666120",
-   "mirrorsedge": "0x82800D10",
-   "codbo": "0x824A85F0",
-   "simpsons": "0x8243A978"
+   "tdu": "0x82666120"
   },
   "note": "returns STENCILZPASS_BF (RB_DEPTHCONTROL)"
  },
@@ -1238,10 +1198,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0258",
-   "tdu": "0x826660F0",
-   "mirrorsedge": "0x82800CE0",
-   "codbo": "0x824A85C0",
-   "simpsons": "0x8243A948"
+   "tdu": "0x826660F0"
   },
   "note": "returns STENCILZFAIL_BF (RB_DEPTHCONTROL)"
  },
@@ -1287,10 +1244,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826AF8D8",
-   "tdu": "0x82665760",
-   "mirrorsedge": "0x82800358",
-   "codbo": "0x824A7C38",
-   "simpsons": "0x82439F20"
+   "tdu": "0x82665760"
   },
   "note": "PA_SU_SC_MODE_CNTL bits 0-2"
  },
@@ -1299,11 +1253,7 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "crackdown": "0x826AFB80",
-   "mirrorsedge": "0x82800600",
-   "codbo": "0x824A7EE0",
-   "tdu": "0x82665A88",
-   "simpsons": "0x8243A240"
+   "crackdown": "0x826AFB80"
   },
   "note": "the blend word as set, bits 8-12"
  },
@@ -1313,10 +1263,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826AF908",
-   "tdu": "0x82665790",
-   "mirrorsedge": "0x82800388",
-   "codbo": "0x824A7C68",
-   "simpsons": "0x82439F50"
+   "tdu": "0x82665790"
   },
   "note": "returns POLYMODE, FRONT_PTYPE, BACK_PTYPE (PA_SU_SC_MODE_CNTL)"
  },
@@ -1362,10 +1309,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0550",
-   "tdu": "0x826663D8",
-   "mirrorsedge": "0x82800FD8",
-   "codbo": "0x824A88B0",
-   "simpsons": "0x8243AC30"
+   "tdu": "0x826663D8"
   },
   "note": "returns MSAA_ENABLE (PA_SU_SC_MODE_CNTL)"
  },
@@ -1375,10 +1319,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0EB0",
-   "tdu": "0x82666F60",
-   "mirrorsedge": "0x82801920",
-   "codbo": "0x824A91F8",
-   "simpsons": "0x8243B770"
+   "tdu": "0x82666F60"
   },
   "note": "returns MULTI_PRIM_IB_ENA (PA_SU_SC_MODE_CNTL)"
  },
@@ -1406,11 +1347,7 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "crackdown": "0x826AFAF0",
-   "mirrorsedge": "0x82800570",
-   "codbo": "0x824A7E50",
-   "tdu": "0x826659F8",
-   "simpsons": "0x8243A1B0"
+   "crackdown": "0x826AFAF0"
   },
   "note": "the blend word as set, bits 0-4"
  },
@@ -1429,10 +1366,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0150",
-   "tdu": "0x82665FD0",
-   "mirrorsedge": "0x82800BD8",
-   "codbo": "0x824A84B8",
-   "simpsons": "0x8243A840"
+   "tdu": "0x82665FD0"
   },
   "note": "returns STENCILFAIL (RB_DEPTHCONTROL)"
  },
@@ -1442,10 +1376,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0118",
-   "tdu": "0x82665F90",
-   "mirrorsedge": "0x82800BA0",
-   "codbo": "0x824A8480",
-   "simpsons": "0x8243A808"
+   "tdu": "0x82665F90"
   },
   "note": "returns STENCILFUNC (RB_DEPTHCONTROL)"
  },
@@ -1455,10 +1386,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B01B8",
-   "tdu": "0x82666040",
-   "mirrorsedge": "0x82800C40",
-   "codbo": "0x824A8520",
-   "simpsons": "0x8243A8A8"
+   "tdu": "0x82666040"
   },
   "note": "returns STENCILZPASS (RB_DEPTHCONTROL)"
  },
@@ -1468,10 +1396,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0188",
-   "tdu": "0x82666010",
-   "mirrorsedge": "0x82800C10",
-   "codbo": "0x824A84F0",
-   "simpsons": "0x8243A878"
+   "tdu": "0x82666010"
   },
   "note": "returns STENCILZFAIL (RB_DEPTHCONTROL)"
  },
@@ -1481,10 +1406,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B00E8",
-   "tdu": "0x82665F60",
-   "mirrorsedge": "0x82800B70",
-   "codbo": "0x824A8450",
-   "simpsons": "0x8243A7D8"
+   "tdu": "0x82665F60"
   },
   "note": "returns BACKFACE_ENABLE (RB_DEPTHCONTROL)"
  },
@@ -1494,10 +1416,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A10",
-   "tdu": "0x82666990",
-   "mirrorsedge": "0x82801480",
-   "codbo": "0x824A8D58",
-   "simpsons": "0x8243B170"
+   "tdu": "0x82666990"
   },
   "note": "returns PARAM_WRAP_1 (SQ_WRAPPING_0/1)"
  },
@@ -1507,10 +1426,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A20",
-   "tdu": "0x826669A0",
-   "mirrorsedge": "0x82801490",
-   "codbo": "0x824A8D68",
-   "simpsons": "0x8243B180"
+   "tdu": "0x826669A0"
   },
   "note": "returns PARAM_WRAP_2 (SQ_WRAPPING_0/1)"
  },
@@ -1520,10 +1436,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A30",
-   "tdu": "0x826669B0",
-   "mirrorsedge": "0x828014A0",
-   "codbo": "0x824A8D78",
-   "simpsons": "0x8243B190"
+   "tdu": "0x826669B0"
   },
   "note": "returns PARAM_WRAP_3 (SQ_WRAPPING_0/1)"
  },
@@ -1533,10 +1446,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A50",
-   "tdu": "0x826669D0",
-   "mirrorsedge": "0x828014C0",
-   "codbo": "0x824A8D98",
-   "simpsons": "0x8243B1B0"
+   "tdu": "0x826669D0"
   },
   "note": "returns PARAM_WRAP_5 (SQ_WRAPPING_0/1)"
  },
@@ -1546,10 +1456,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A70",
-   "tdu": "0x826669F0",
-   "mirrorsedge": "0x828014E0",
-   "codbo": "0x824A8DB8",
-   "simpsons": "0x8243B1D0"
+   "tdu": "0x826669F0"
   },
   "note": "returns PARAM_WRAP_7 (SQ_WRAPPING_0/1)"
  },
@@ -1568,10 +1475,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0070",
-   "tdu": "0x82665ED8",
-   "mirrorsedge": "0x82800AF8",
-   "codbo": "0x824A83D8",
-   "simpsons": "0x8243A760"
+   "tdu": "0x82665ED8"
   },
   "note": "returns ZFUNC (RB_DEPTHCONTROL)"
  },
@@ -1581,10 +1485,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B0038",
-   "tdu": "0x82665E98",
-   "mirrorsedge": "0x82800AC0",
-   "codbo": "0x824A83A0",
-   "simpsons": "0x8243A728"
+   "tdu": "0x82665E98"
   },
   "note": "RB_DEPTHCONTROL bit 2"
  },
@@ -1633,9 +1534,7 @@
    "gta4": "0x829C9E20",
    "nfsmw": "0x8258D140",
    "sonic06": "0x82543358",
-   "svr2009": "0x8225A230",
-   "mirrorsedge": "0x82802348",
-   "simpsons": "0x8243C160"
+   "svr2009": "0x8225A230"
   },
   "note": "returns border_color (the stage's fetch constant)"
  },
@@ -1644,11 +1543,7 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "crackdown": "0x826B15E8",
-   "mirrorsedge": "0x828020A0",
-   "codbo": "0x824A9968",
-   "tdu": "0x826675F8",
-   "simpsons": "0x8243BEB8"
+   "crackdown": "0x826B15E8"
   },
   "note": "returns the stage's index (the stage's byte)"
  },
@@ -1657,11 +1552,7 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "crackdown": "0x826B17B0",
-   "mirrorsedge": "0x82802268",
-   "codbo": "0x824A9B30",
-   "tdu": "0x826677C0",
-   "simpsons": "0x8243C080"
+   "crackdown": "0x826B17B0"
   },
   "note": "returns the stage's floor (the stage's byte)"
  },
@@ -1704,8 +1595,7 @@
    "crackdown": "0x826B2698",
    "tdu": "0x82668368",
    "gta4": "0x829CA608",
-   "sonic06": "0x82543CF0",
-   "simpsons": "0x8243CB00"
+   "sonic06": "0x82543CF0"
   },
   "note": "a user clip plane (16 bytes at +10144); dirty bit 54 - index of +32"
  },
@@ -1735,9 +1625,7 @@
    "gta4": "0x829D14E0",
    "sonic06": "0x825429F0",
    "splitsecond": "0x888DBC78",
-   "svr2009": "0x82260DA0",
-   "tdu": "0x82666F70",
-   "simpsons": "0x82445798"
+   "svr2009": "0x82260DA0"
   },
   "note": "the index buffer bound (+11540); dirty 0x80000"
  },
@@ -1809,10 +1697,7 @@
    "forza2": "0x8236EAF8",
    "gta4": "0x829C7E50",
    "sonic06": "0x825414A0",
-   "svr2009": "0x822582C8",
-   "mirrorsedge": "0x828003D0",
-   "tdu": "0x82665858",
-   "simpsons": "0x8243A010"
+   "svr2009": "0x822582C8"
   },
   "note": "blend flags bit 31; render targets' blend words"
  },
@@ -1822,10 +1707,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826AFDE0",
-   "tdu": "0x82665CE8",
-   "mirrorsedge": "0x82800858",
-   "codbo": "0x824A8138",
-   "simpsons": "0x8243A4A0"
+   "tdu": "0x82665CE8"
   },
   "note": "RB_COLORCONTROL bits 0-2; dirty 0x200"
  },
@@ -1834,10 +1716,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AF918",
-   "mirrorsedge": "0x82800398",
-   "codbo": "0x824A7C78",
-   "simpsons": "0x82439F60"
+   "crackdown": "0x826AF918"
   },
   "note": "RB_COLORCONTROL bit 3; dirty 0x200, 0x40000"
  },
@@ -1847,10 +1726,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0EE8",
-   "tdu": "0x82666F90",
-   "mirrorsedge": "0x82801958",
-   "codbo": "0x824A9230",
-   "simpsons": "0x8243B7A8"
+   "tdu": "0x82666F90"
   },
   "note": "sets ALPHA_TO_MASK_ENABLE (RB_COLORCONTROL) and its dirty bits"
  },
@@ -1860,10 +1736,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0F18",
-   "tdu": "0x82666FC0",
-   "mirrorsedge": "0x82801988",
-   "codbo": "0x824A9260",
-   "simpsons": "0x8243B7D8"
+   "tdu": "0x82666FC0"
   },
   "note": "sets ALPHA_TO_MASK_OFFSET0-3 (RB_COLORCONTROL) and its dirty bits"
  },
@@ -1876,9 +1749,7 @@
    "burnoutparadise": "0x88686890",
    "forza2": "0x8236EFB8",
    "gta4": "0x829C8310",
-   "sonic06": "0x82541960",
-   "tdu": "0x82665D18",
-   "simpsons": "0x8243A4D0"
+   "sonic06": "0x82541960"
   },
   "note": "a D3DCOLOR into RB_BLEND_RED-ALPHA as floats; dirty bits 33-36"
  },
@@ -1887,9 +1758,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AF9E0",
-   "tdu": "0x826658E8",
-   "simpsons": "0x8243A0A0"
+   "crackdown": "0x826AF9E0"
   },
   "note": "blend word bits 5-7"
  },
@@ -1898,9 +1767,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AFB90",
-   "tdu": "0x82665A98",
-   "simpsons": "0x8243A250"
+   "crackdown": "0x826AFB90"
   },
   "note": "blend word bits 21-23"
  },
@@ -1909,10 +1776,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B01F8",
-   "mirrorsedge": "0x82800C80",
-   "codbo": "0x824A8560",
-   "simpsons": "0x8243A8E8"
+   "crackdown": "0x826B01F8"
   },
   "note": "sets STENCILFAIL_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -1922,10 +1786,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B01C8",
-   "tdu": "0x82666050",
-   "mirrorsedge": "0x82800C50",
-   "codbo": "0x824A8530",
-   "simpsons": "0x8243A8B8"
+   "tdu": "0x82666050"
   },
   "note": "sets STENCILFUNC_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -1944,10 +1805,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0268",
-   "tdu": "0x82666100",
-   "mirrorsedge": "0x82800CF0",
-   "codbo": "0x824A85D0",
-   "simpsons": "0x8243A958"
+   "tdu": "0x82666100"
   },
   "note": "sets STENCILZPASS_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -1974,10 +1832,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0230",
-   "mirrorsedge": "0x82800CB8",
-   "codbo": "0x824A8598",
-   "simpsons": "0x8243A920"
+   "crackdown": "0x826B0230"
   },
   "note": "sets STENCILZFAIL_BF (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -1987,8 +1842,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0358",
-   "forza2": "0x8236F500",
-   "simpsons": "0x8243AA48"
+   "forza2": "0x8236F500"
   },
   "note": "PA_CL_CLIP_CNTL low 6 bits, the word 10292 0x1000; dirty 0x80, bit 44"
  },
@@ -1998,10 +1852,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826AF8B8",
-   "tdu": "0x82665740",
-   "mirrorsedge": "0x82800338",
-   "codbo": "0x824A7C18",
-   "simpsons": "0x82439F00"
+   "tdu": "0x82665740"
   },
   "note": "PA_SU_SC_MODE_CNTL bits 0-2; dirty 0x40"
  },
@@ -2015,8 +1866,7 @@
    "forza2": "0x8236F620",
    "gta4": "0x829C89A8",
    "sonic06": "0x82541F58",
-   "burnoutparadise": "0x88686F28",
-   "simpsons": "0x8243AB68"
+   "burnoutparadise": "0x88686F28"
   },
   "note": "both polygon offsets and their enables"
  },
@@ -2025,9 +1875,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AFB00",
-   "tdu": "0x82665A08",
-   "simpsons": "0x8243A1C0"
+   "crackdown": "0x826AFB00"
   },
   "note": "blend word bits 8-12"
  },
@@ -2036,9 +1884,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AFC70",
-   "tdu": "0x82665B78",
-   "simpsons": "0x8243A330"
+   "crackdown": "0x826AFC70"
   },
   "note": "blend word bits 24-28"
  },
@@ -2048,10 +1894,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826AF8E8",
-   "tdu": "0x82665770",
-   "mirrorsedge": "0x82800368",
-   "codbo": "0x824A7C48",
-   "simpsons": "0x82439F30"
+   "tdu": "0x82665770"
   },
   "note": "sets POLYMODE, FRONT_PTYPE, BACK_PTYPE (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2061,10 +1904,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0530",
-   "tdu": "0x826663B8",
-   "mirrorsedge": "0x82800FB8",
-   "codbo": "0x824A8890",
-   "simpsons": "0x8243AC10"
+   "tdu": "0x826663B8"
   },
   "note": "sets MSAA_ENABLE (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2074,10 +1914,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0E90",
-   "tdu": "0x82666F40",
-   "mirrorsedge": "0x82801900",
-   "codbo": "0x824A91D8",
-   "simpsons": "0x8243B750"
+   "tdu": "0x82666F40"
   },
   "note": "sets MULTI_PRIM_IB_ENA (PA_SU_SC_MODE_CNTL) and its dirty bits"
  },
@@ -2094,10 +1931,7 @@
    "gta4": "0x829C9440",
    "sonic06": "0x825470F8",
    "splitsecond": "0x888D55C8",
-   "svr2009": "0x82259818",
-   "mirrorsedge": "0x82801930",
-   "codbo": "0x824A9208",
-   "simpsons": "0x8243B780"
+   "svr2009": "0x82259818"
   },
   "note": "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits"
  },
@@ -2116,9 +1950,7 @@
    "forza2": "0x8236EE88",
    "gta4": "0x829C81E0",
    "sonic06": "0x82541830",
-   "svr2009": "0x82258658",
-   "mirrorsedge": "0x82800760",
-   "simpsons": "0x8243A3A0"
+   "svr2009": "0x82258658"
   },
   "note": "blend flags bit 30; render targets' blend words"
  },
@@ -2131,8 +1963,7 @@
    "tdu": "0x82666248",
    "forza2": "0x8236F558",
    "gta4": "0x829C88E0",
-   "sonic06": "0x82541E90",
-   "simpsons": "0x8243AAA0"
+   "sonic06": "0x82541E90"
   },
   "note": "both polygon offset scales (times the runtime factor) and their enables; dirty bits 45, 43, 0x40"
  },
@@ -2141,9 +1972,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AFA70",
-   "tdu": "0x82665978",
-   "simpsons": "0x8243A130"
+   "crackdown": "0x826AFA70"
   },
   "note": "blend word bits 0-4"
  },
@@ -2152,9 +1981,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AFC00",
-   "tdu": "0x82665B08",
-   "simpsons": "0x8243A2C0"
+   "crackdown": "0x826AFC00"
   },
   "note": "blend word bits 16-20"
  },
@@ -2163,10 +1990,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0128",
-   "mirrorsedge": "0x82800BB0",
-   "codbo": "0x824A8490",
-   "simpsons": "0x8243A818"
+   "crackdown": "0x826B0128"
   },
   "note": "sets STENCILFAIL (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2176,10 +2000,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B00F8",
-   "tdu": "0x82665F70",
-   "mirrorsedge": "0x82800B80",
-   "codbo": "0x824A8460",
-   "simpsons": "0x8243A7E8"
+   "tdu": "0x82665F70"
   },
   "note": "sets STENCILFUNC (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2198,10 +2019,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0198",
-   "tdu": "0x82666020",
-   "mirrorsedge": "0x82800C20",
-   "codbo": "0x824A8500",
-   "simpsons": "0x8243A888"
+   "tdu": "0x82666020"
   },
   "note": "sets STENCILZPASS (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2228,10 +2046,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0160",
-   "mirrorsedge": "0x82800BE8",
-   "codbo": "0x824A84C8",
-   "simpsons": "0x8243A850"
+   "crackdown": "0x826B0160"
   },
   "note": "sets STENCILZFAIL (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2240,10 +2055,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B00C0",
-   "mirrorsedge": "0x82800B48",
-   "codbo": "0x824A8428",
-   "simpsons": "0x8243A7B0"
+   "crackdown": "0x826B00C0"
   },
   "note": "sets BACKFACE_ENABLE (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2263,8 +2075,7 @@
    "farcry3": "0x83660020",
    "forza2": "0x8236FC38",
    "gta4": "0x829C9020",
-   "sonic06": "0x825425D0",
-   "simpsons": "0x8243B260"
+   "sonic06": "0x825425D0"
   },
   "note": "PA_CL_VTE_CNTL and the clip disable"
  },
@@ -2273,10 +2084,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B07A0",
-   "mirrorsedge": "0x82801210",
-   "codbo": "0x824A8AE8",
-   "simpsons": "0x8243AF00"
+   "crackdown": "0x826B07A0"
   },
   "note": "sets PARAM_WRAP_0 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2285,8 +2093,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B07C0",
-   "simpsons": "0x8243AF20"
+   "crackdown": "0x826B07C0"
   },
   "note": "sets PARAM_WRAP_1 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2349,8 +2156,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B07E8",
-   "simpsons": "0x8243AF48"
+   "crackdown": "0x826B07E8"
   },
   "note": "sets PARAM_WRAP_2 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2359,8 +2165,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0810",
-   "simpsons": "0x8243AF70"
+   "crackdown": "0x826B0810"
   },
   "note": "sets PARAM_WRAP_3 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2369,8 +2174,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0838",
-   "simpsons": "0x8243AF98"
+   "crackdown": "0x826B0838"
   },
   "note": "sets PARAM_WRAP_4 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2379,8 +2183,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0860",
-   "simpsons": "0x8243AFC0"
+   "crackdown": "0x826B0860"
   },
   "note": "sets PARAM_WRAP_5 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2389,8 +2192,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0888",
-   "simpsons": "0x8243AFE8"
+   "crackdown": "0x826B0888"
   },
   "note": "sets PARAM_WRAP_6 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2399,10 +2201,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B08B0",
-   "mirrorsedge": "0x82801320",
-   "codbo": "0x824A8BF8",
-   "simpsons": "0x8243B010"
+   "crackdown": "0x826B08B0"
   },
   "note": "sets PARAM_WRAP_7 (SQ_WRAPPING_0/1) and its dirty bits"
  },
@@ -2438,10 +2237,7 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0048",
-   "mirrorsedge": "0x82800AD0",
-   "codbo": "0x824A83B0",
-   "simpsons": "0x8243A738"
+   "crackdown": "0x826B0048"
   },
   "note": "sets ZFUNC (RB_DEPTHCONTROL) and its dirty bits"
  },
@@ -2451,10 +2247,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0018",
-   "tdu": "0x82665E78",
-   "mirrorsedge": "0x82800AA0",
-   "codbo": "0x824A8380",
-   "simpsons": "0x8243A708"
+   "tdu": "0x82665E78"
   },
   "note": "RB_DEPTHCONTROL bit 2; dirty 0x800"
  },
@@ -2503,8 +2296,7 @@
   "titles": {
    "crackdown": "0x826B1840",
    "forza2": "0x823709D8",
-   "sonic06": "0x82543308",
-   "tdu": "0x82667850"
+   "sonic06": "0x82543308"
   },
   "note": "sets border_color (the stage's fetch constant) and its dirty bits"
  },
@@ -2630,8 +2422,7 @@
    "forza2": "0x82370F68",
    "sonic06": "0x82543AC8",
    "burnoutparadise": "0x88688918",
-   "gta4": "0x829CA360",
-   "simpsons": "0x8243C768"
+   "gta4": "0x829CA360"
   },
   "note": "declaration kept at +12156; old one released"
  },
@@ -2673,8 +2464,7 @@
    "crackdown": "0x826B1C60",
    "burnoutparadise": "0x88688F48",
    "forza2": "0x823715C0",
-   "gta4": "0x829CA9C8",
-   "simpsons": "0x8243D0F8"
+   "gta4": "0x829CA9C8"
   },
   "note": "a D3DVIEWPORT9 (words to floats) into the viewport function"
  },
@@ -2721,8 +2511,7 @@
    "farcry3": "0x83653FF8",
    "forza2": "0x82369D90",
    "gta4": "0x829D92C0",
-   "sonic06": "0x8253B3C0",
-   "simpsons": "0x82441690"
+   "sonic06": "0x8253B3C0"
   },
   "note": "reference count + 1, a type-4 resource's parent too at 1"
  },
@@ -2741,8 +2530,7 @@
    "farcry3": "0x83653CD0",
    "forza2": "0x823697D8",
    "gta4": "0x829D8D00",
-   "sonic06": "0x8253AE08",
-   "simpsons": "0x82440AF0"
+   "sonic06": "0x8253AE08"
   },
   "note": "the resource's type: textures by dimension (line, 2D, array, volume, cube), a volume texture's surface a volume"
  },
@@ -2775,8 +2563,7 @@
    "farcry3": "0x83654E48",
    "forza2": "0x82369E08",
    "gta4": "0x829D9338",
-   "sonic06": "0x8253B438",
-   "simpsons": "0x82441708"
+   "sonic06": "0x8253B438"
   },
   "note": "reference count - 1; at 0 the parent released, the resource destroyed"
  },
@@ -2788,8 +2575,7 @@
    "simpsons": "0x824418A0",
    "burnoutparadise": "0x8868E538",
    "forza2": "0x82369FA0",
-   "gta4": "0x829D9480",
-   "crackdown": "0x826ACE40"
+   "gta4": "0x829D9480"
   },
   "note": "d3d_draw::VertexBufferLock (any360/host/d3d_draw.h): the register shuffle in front of D3DResource_LockCpu, which runs as Any360's ResourceLock on the title's D3dLayout (owner_thread, pending_range) (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
@@ -2835,8 +2621,7 @@
    "crackdown": "0x826B1B60",
    "burnoutparadise": "0x88688670",
    "forza2": "0x82370CF8",
-   "gta4": "0x829CA0F0",
-   "simpsons": "0x8243C430"
+   "gta4": "0x829CA0F0"
   },
   "note": "the scissor as set (+12396), the viewport clipped to it, the window scissor mirror (+10308), its packets"
  },
@@ -2906,8 +2691,7 @@
    "burnoutparadise": "0x88690B68",
    "forza2": "0x8272F940",
    "gta4": "0x829D3B98",
-   "sonic06": "0x82554EA8",
-   "simpsons": "0x82452CB0"
+   "sonic06": "0x82554EA8"
   },
   "note": "a clear rect split into an inside aligned to the EDRAM tiles (drawn at their scale) and its edges"
  },
@@ -2945,8 +2729,7 @@
    "burnoutparadise": "0x88698050",
    "forza2": "0x82383440",
    "gta4": "0x829DA748",
-   "sonic06": "0x8253FD30",
-   "simpsons": "0x8245F3D8"
+   "sonic06": "0x8253FD30"
   },
   "note": "an unread output's export instructions emptied"
  },
@@ -2990,8 +2773,7 @@
    "burnoutparadise": "0x88697780",
    "forza2": "0x82382B68",
    "gta4": "0x829D9E78",
-   "sonic06": "0x8253F458",
-   "simpsons": "0x8245EB08"
+   "sonic06": "0x8253F458"
   },
   "note": "the draws' fetch constants (6 dwords a slot) and 0x5000-0x5002"
  },
@@ -3014,8 +2796,7 @@
    "crackdown": "0x826C5768",
    "burnoutparadise": "0x886971A8",
    "forza2": "0x82382590",
-   "gta4": "0x829D98A0",
-   "simpsons": "0x8245E530"
+   "gta4": "0x829D98A0"
   },
   "note": "the draws' state group: 0x2203 per tile under its bins, 0x2000, 0x2104"
  },
@@ -3039,10 +2820,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B10F0",
-   "tdu": "0x82667100",
-   "mirrorsedge": "0x82801B60",
-   "codbo": "0x824A9428",
-   "simpsons": "0x8243B9B0"
+   "tdu": "0x82667100"
   },
   "note": "returns bit 2 (RB_HIZCONTROL)"
  },
@@ -3052,10 +2830,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B10C0",
-   "tdu": "0x826670D0",
-   "mirrorsedge": "0x82801B30",
-   "codbo": "0x824A93F8",
-   "simpsons": "0x8243B980"
+   "tdu": "0x826670D0"
   },
   "note": "returns bit 3 (RB_HIZCONTROL)"
  },
@@ -3065,10 +2840,7 @@
   "any360": "todo",
   "titles": {
    "crackdown": "0x826B1120",
-   "tdu": "0x82667130",
-   "mirrorsedge": "0x82801B90",
-   "codbo": "0x824A9458",
-   "simpsons": "0x8243B9E0"
+   "tdu": "0x82667130"
   },
   "note": "returns bit 5 (RB_HIZCONTROL)"
  },
@@ -3088,8 +2860,7 @@
    "forza2": "0x8236A340",
    "gta4": "0x829D1AC0",
    "nfsmw": "0x82587C80",
-   "sonic06": "0x82538DD0",
-   "simpsons": "0x8243E2A8"
+   "sonic06": "0x82538DD0"
   },
   "note": "a GPU texture format's block in texels (4x4 compressed, 4x1, 2x1, 1x1)"
  },
@@ -3153,8 +2924,7 @@
    "forza2": "0x823835C8",
    "gta4": "0x829DA8D0",
    "sonic06": "0x8253FEB8",
-   "svr2009": "0x8225D750",
-   "simpsons": "0x8245F560"
+   "svr2009": "0x8225D750"
   },
   "note": "the vertex shader's exports matched to the pixel shader's inputs (unread ones emptied, registers remapped)"
  },
@@ -3192,8 +2962,7 @@
    "forza2": "0x82382E38",
    "burnoutparadise": "0x88697A40",
    "gta4": "0x829DA138",
-   "sonic06": "0x8253F728",
-   "simpsons": "0x8245EDC8"
+   "sonic06": "0x8253F728"
   },
   "note": "a vertex shader's fetches remade from the declaration, swizzled, sorted and merged into mini-fetches"
  },
@@ -3220,8 +2989,7 @@
    "burnoutparadise": "0x88698120",
    "forza2": "0x82383510",
    "gta4": "0x829DA818",
-   "sonic06": "0x8253FE00",
-   "simpsons": "0x8245F4A8"
+   "sonic06": "0x8253FE00"
   },
   "note": "an output's export instructions given the input's register"
  },
@@ -3246,9 +3014,7 @@
    "forza2": "0x82373280",
    "gta4": "0x829D8780",
    "nfsmw": "0x82595D88",
-   "sonic06": "0x8253E260",
-   "crackdown": "0x826BA458",
-   "tdu": "0x826809C8"
+   "sonic06": "0x8253E260"
   },
   "note": "the command buffer's reservation: the cursor when cursor + 4 * dwords is at or below +52, else room made (the kick) first; the same instructions as Crackdown's sub_826BA458. Any360: xdk::D3dReserve (d3d_buffer.h), bound in The Simpsons Game (declines where room is made); self-test 0 different, 1.9-2.5x"
  },
@@ -3324,10 +3090,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B10D0",
-   "tdu": "0x826670E0",
-   "mirrorsedge": "0x82801B40",
-   "codbo": "0x824A9408",
-   "simpsons": "0x8243B990"
+   "tdu": "0x826670E0"
   },
   "note": "sets bit 2 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -3337,10 +3100,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B10A0",
-   "tdu": "0x826670B0",
-   "mirrorsedge": "0x82801B10",
-   "codbo": "0x824A93D8",
-   "simpsons": "0x8243B960"
+   "tdu": "0x826670B0"
   },
   "note": "sets bit 3 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -3350,10 +3110,7 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1100",
-   "tdu": "0x82667110",
-   "mirrorsedge": "0x82801B70",
-   "codbo": "0x824A9438",
-   "simpsons": "0x8243B9C0"
+   "tdu": "0x82667110"
   },
   "note": "sets bit 5 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -3370,9 +3127,7 @@
    "farcry3": "0x83660640",
    "forza2": "0x823702C8",
    "gta4": "0x829C96B0",
-   "splitsecond": "0x888D5828",
-   "mirrorsedge": "0x82801BA0",
-   "simpsons": "0x8243B9F0"
+   "splitsecond": "0x888D5828"
   },
   "note": "sets bits 8-15 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -3393,8 +3148,7 @@
    "crackdown": "0x826AF650",
    "burnoutparadise": "0x88688CD0",
    "forza2": "0x82371348",
-   "gta4": "0x829CA750",
-   "simpsons": "0x8243CE80"
+   "gta4": "0x829CA750"
   },
   "note": "the viewport as set (+12368, clamped to the surface or the tiling), its scale and offset (+10376), the scissor; dirty bits 21-26"
  },
@@ -3407,8 +3161,7 @@
    "burnoutparadise": "0x88688FE8",
    "forza2": "0x82371660",
    "gta4": "0x829CAA68",
-   "sonic06": "0x82543E38",
-   "simpsons": "0x8243D198"
+   "sonic06": "0x82543E38"
   },
   "note": "a surface into SURFACE_INFO and the multisample word, the runtime's scissor and viewport; dirty bits 57 and 36"
  },
@@ -3439,9 +3192,7 @@
    "forza2": "0x8236A1F8",
    "gta4": "0x829D19A0",
    "nfsmw": "0x82588790",
-   "sonic06": "0x82538C98",
-   "mirrorsedge": "0x82810C50",
-   "simpsons": "0x8243DED8"
+   "sonic06": "0x82538C98"
   },
   "note": "a texture's width, height and depth in texels from its fetch constant, by dimension"
  },
@@ -3455,9 +3206,7 @@
    "sonic06": "0x82538F78",
    "burnoutparadise": "0x88689EF0",
    "gta4": "0x829D1BE0",
-   "nfsmw": "0x82588068",
-   "tdu": "0x826710D0",
-   "simpsons": "0x8243E520"
+   "nfsmw": "0x82588068"
   },
   "note": "a texture level's sizes aligned to the format's blocks and pitch, and its bytes (4 KB rounded)"
  },
@@ -3494,8 +3243,7 @@
    "sonic06": "0x8253EE08",
    "burnoutparadise": "0x88696FA8",
    "gta4": "0x829D96A0",
-   "svr2009": "0x8225C538",
-   "mirrorsedge": "0x828157E8"
+   "svr2009": "0x8225C538"
   },
   "note": "the shader control bits (+10432) and the EVENT_WRITE that follows a change"
  },

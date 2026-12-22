@@ -6,6 +6,7 @@
 #include <rex/ppc.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -629,6 +630,41 @@ void InputNetNotifyAdapters() {
     CHECK(statuses_known == 100);
     std::printf("sys_adapter_tests: NtYieldExecution beside a spinner on its processor: %d of 100 yielded\n", yielded);
 #endif
+  }
+  // Yield pacing: a thread that keeps yielding with nothing else ready (a lock's spin) goes through the zero-delay
+  // pacer. After aperiodic short waits (no cadence), a 20 ms streak of yields sleeps idle back-off slices of at least
+  // 100 us once it has gone on for 2 ms; off, the same streak only yields.
+  {
+    auto longest_call = [&](bool pacing) {
+      any360::sys::Threads().SetSpinPacing(true);
+      any360::sys::Threads().SetIdleBackoff(true);
+      any360::sys::Threads().SetYieldPacing(pacing);
+      for (int i = 0; i < 48; ++i) {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(200);
+        while (std::chrono::steady_clock::now() < end) Call("NtYieldExecution", {});
+        const auto gap = std::chrono::steady_clock::now() + std::chrono::milliseconds(i % 2 ? 9 : 3);
+        while (std::chrono::steady_clock::now() < gap) {
+        }
+      }
+      std::chrono::nanoseconds longest{0};
+      uint64_t calls = 0;
+      const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(20);
+      while (std::chrono::steady_clock::now() < end) {
+        const auto start = std::chrono::steady_clock::now();
+        const uint32_t status = Call("NtYieldExecution", {});
+        longest = std::max(longest, std::chrono::steady_clock::now() - start);
+        CHECK(status == 0 || status == 0x40000024);
+        ++calls;
+      }
+      any360::sys::Threads().SetYieldPacing(false);
+      any360::sys::Threads().SetSpinPacing(false);
+      any360::sys::Threads().SetIdleBackoff(false);
+      std::printf("sys_adapter_tests: a 20 ms yield streak, pacing %s: %llu calls, longest %.0f us\n", pacing ? "on" : "off",
+                  (unsigned long long)calls, longest.count() / 1e3);
+      return longest;
+    };
+    longest_call(false);
+    CHECK(longest_call(true) >= std::chrono::microseconds(100));
   }
   // Network storage: off unless the user's preference says on (user 0 only).
   CHECK(Call("XamNetworkStorageHasUserEnabledStorage", {0}) == 0 && Call("XamNetworkStorageHasUserEnabledStorage", {4}) == 0);

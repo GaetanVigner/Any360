@@ -6,11 +6,5 @@
  "port_src": "F:/FarCry3/FarCry3Rewrite/src",
  "sdk": "F:/Any360/rexglue-sdk/src",
  "bind_macro": "ANY360_XDK_BIND",
- "image_base": "0x82000000",
- "ghidra": "C:/Tools/ghidra_12.1.4_PUBLIC",
- "language": "PowerPC:BE:64:A2ALT-32addr",
- "project_dir": "F:/FarCry3/re/ghidra-project",
- "project_name": "farcry3-seeded",
- "decomp_dir": "F:/FarCry3/FarCry3Rewrite/decomp",
- "max_cpu": 4
+ "image_base": "0x82000000"
 }
