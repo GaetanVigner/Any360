@@ -63,7 +63,15 @@
   "native": 290,
   "ported": 0,
   "unnamed_by_title": {
-   "burnoutparadise": {},
+   "burnoutparadise": {
+    "XDK audio (XAudio, XMA)": 1038,
+    "C runtime (CRT)": 924,
+    "XDK D3D runtime": 1042,
+    "XDK Xbox Live and voice (XOnline, XHV)": 696,
+    "XAPI (Win32 layer over the kernel and XAM)": 560,
+    "XDK D3DX and XGraphics (shader compiler)": 601,
+    "zlib 1.1.3": 34
+   },
    "codbo": {},
    "crackdown": {
     "XDK D3DX and XGraphics (shader compiler)": 4171,
@@ -779,9 +787,9 @@
    "mvp_total": 256,
    "mvp_native": 256,
    "mnemonics": 379,
-   "instructions": 3900156,
+   "instructions": 3900166,
    "sdk": "0.10.0",
-   "unnamed_library_functions": 0,
+   "unnamed_library_functions": 4895,
    "source": "",
    "description": "",
    "sites": 4270,
