@@ -1,0 +1,54 @@
+100% tests passed, 0 tests failed out of 1
+The following tests passed:
+100% tests passed, 0 tests failed out of 1
+gfx_vulkan_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_render_tests: validation layer on NVIDIA GeForce RTX 5070 Ti , 0 validation messages
+gfx_bind_bench: validation layer on NVIDIA GeForce RTX 5070 Ti; heap 1048576 images, 0 validation messages
+gfx_submit_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_draw_bench: validation layer on NVIDIA, 0 validation messages
+gfx_resource_tests: validation layer on NVIDIA, 0 validation messages
+gfx_overlay_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_texture_watch_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_present_queue_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_fsr_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_render_tests with D32S8 depth: validation layer on NVIDIA, 0 validation messages
+any360_bench city: validation layer on NVIDIA, 0 validation messages
+any360_bench msaa --samples 2: validation layer on NVIDIA, 0 validation messages
+any360_bench msaa --samples 4: validation layer on NVIDIA, 0 validation messages
+any360_bench xma: validation layer on NVIDIA, 0 validation messages
+any360_bench stream: validation layer on NVIDIA, 0 validation messages
+any360_bench jobs: validation layer on NVIDIA, 0 validation messages
+any360_bench hdr: validation layer on NVIDIA, 0 validation messages
+any360_bench hdr --hdr-format 16: validation layer on NVIDIA, 0 validation messages
+any360_bench records: validation layer on NVIDIA, 0 validation messages
+any360_bench city --memexport: validation layer on NVIDIA, 0 validation messages
+any360_bench exports --bench v2: validation layer on NVIDIA, 0 validation messages
+any360_bench exports-stream --bench v2 --warmup 2 --frames 8: validation layer on NVIDIA, 0 validation messages
+any360_bench gpu --bench v2: validation layer on NVIDIA, 0 validation messages
+gfx_vulkan_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_render_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_bind_bench: validation layer on AMD Radeon, 0 validation messages
+gfx_submit_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_draw_bench: validation layer on Radeon, 0 validation messages
+gfx_resource_tests: validation layer on Radeon, 0 validation messages
+gfx_overlay_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_texture_watch_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_present_queue_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_fsr_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_render_tests with D32S8 depth: validation layer on Radeon, 0 validation messages
+any360_bench city: validation layer on Radeon, 0 validation messages
+any360_bench msaa --samples 2: validation layer on Radeon, 0 validation messages
+any360_bench msaa --samples 4: validation layer on Radeon, 0 validation messages
+any360_bench xma: validation layer on Radeon, 0 validation messages
+any360_bench stream: validation layer on Radeon, 0 validation messages
+any360_bench jobs: validation layer on Radeon, 0 validation messages
+any360_bench hdr: validation layer on Radeon, 0 validation messages
+any360_bench hdr --hdr-format 16: validation layer on Radeon, 0 validation messages
+any360_bench records: validation layer on Radeon, 0 validation messages
+any360_bench city --memexport: validation layer on Radeon, 0 validation messages
+any360_bench exports --bench v2: validation layer on Radeon, 0 validation messages
+any360_bench exports-stream --bench v2 --warmup 2 --frames 8: validation layer on Radeon, 0 validation messages
+any360_bench gpu --bench v2: validation layer on Radeon, 0 validation messages
+100% tests passed, 0 tests failed out of 1
+100% tests passed, 0 tests failed out of 42
+suite exit 0

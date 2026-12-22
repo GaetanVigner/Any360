@@ -2,6 +2,7 @@
 #include "any360/gfx/vulkan/guest_indices.h"
 #include "any360/gfx/vulkan/write_back.h"
 #include "any360/gfx/vulkan/draw_extent.h"
+#include "any360/gfx/vulkan/system_constants.h"
 #include "fsr1_shaders.h"
 
 #include <algorithm>
@@ -184,8 +185,15 @@ struct VulkanRenderer::TranslatedShader {
   std::map<uint64_t, VkShaderModule> modules;  // by modification (VK_NULL_HANDLE: translation failed)
 };
 
+struct VulkanRenderer::SystemMemo {
+  SystemInputs in{};
+  SpirvShaderTranslator::SystemConstants constants{};
+  bool valid = false;
+};
+
 VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirror_bytes, uint32_t resolution_scale)
     : device_(device), physical_(physical), mirror_bytes_(mirror_bytes), scale_(std::clamp(resolution_scale, 1u, 4u)) {
+  system_memo_ = std::make_unique<SystemMemo>();
   // Every translator feature on (what desktop Vulkan 1.3 drivers and RADV offer), but the float controls, as the
   // device reports them: a shader declaring a mode the device lacks is invalid (NVIDIA has no 32-bit denormal flush).
   SpirvShaderTranslator::Features features(true);
@@ -817,6 +825,7 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
   if (slot) return slot->image.image ? slot.get() : nullptr;
   slot = std::make_unique<Surface>();
   slot->key = key;
+  EdramChanged();
   // A colour surface made over EDRAM that depth was written to holds the depth words (SyncDepthIntoColour).
   slot->depth_over_row = key.depth ? SIZE_MAX : 0;
   // A depth surface made over EDRAM a colour surface wrote holds its words (SyncColourIntoDepth).
@@ -925,49 +934,61 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
   const int32_t row_height = 16 * int32_t(scale_);
   const int32_t first = std::max(top, 0) / row_height;
   const int32_t last = std::min((std::max(bottom, 0) + row_height - 1) / row_height, int32_t(s->have.size()));
-  if (first < last) {
+  if (first >= last) return;
+  ++stats_.edram_marks;
+  if (s->marked_epoch == edram_epoch_ && s->marked_changes == g.changes && first >= s->marked_first && last <= s->marked_last) {
+    ++stats_.edram_marks_skipped;
+    return;
+  }
+  {
     // One write: every row it covers gets the same new version.
     const uint64_t version = ++edram_version_;
     const size_t row = s->row0 + size_t(first), rows = size_t(last - first);
     std::fill_n(g.version.begin() + ptrdiff_t(row), rows, version);
     std::fill_n(g.writer.begin() + ptrdiff_t(row), rows, s);
     std::fill_n(s->have.begin() + first, rows, version);
+    ++g.changes;
   }
-  if (s->key.depth && first < last) {
-    // The colour surfaces of this pitch over these tile rows read the depth words from now on (SyncDepthIntoColour).
-    const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
-    for (auto& [key, other] : surfaces_) {
-      if (!other || key.depth || key.pitch != s->key.pitch || key.base % tiles_per_row != s->key.base % tiles_per_row) continue;
-      const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
-      if (to > 0 && from < int64_t(other->have.size())) other->depth_over_row = std::min(other->depth_over_row, size_t(std::max<int64_t>(from, 0)));
-    }
-  } else if (first < last && !Is64bpp(s->key.format)) {
-    // The depth surfaces of this pitch over these tile rows read the colour words from now on (SyncColourIntoDepth).
-    const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
-    for (auto& [key, other] : surfaces_) {
-      if (!other || !key.depth || key.pitch != s->key.pitch || key.base % tiles_per_row != s->key.base % tiles_per_row) continue;
-      const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
-      if (to > 0 && from < int64_t(other->have.size())) other->colour_over_row = std::min(other->colour_over_row, size_t(std::max<int64_t>(from, 0)));
-    }
+  s->marked_first = first, s->marked_last = last;
+  if (!s->key.depth && Is64bpp(s->key.format)) {
+    EdramChanged();
+    s->marked_epoch = edram_epoch_, s->marked_changes = g.changes;
+    return;
   }
-  if (first < last && !s->key.depth && !Is64bpp(s->key.format)) {
-    // The 32-bit colour surfaces of other formats (or of depth words) over these tile rows read these words from now
-    // on (SyncFormatsIntoColour).
+  if (s->neighbours_of != surfaces_.size()) {
     const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
+    s->neighbours.clear();
     for (auto& [key, other] : surfaces_) {
-      if (!other || key.depth || other->group == s->group || Is64bpp(key.format) || key.pitch != s->key.pitch ||
-          key.base % tiles_per_row != s->key.base % tiles_per_row) {
-        continue;
+      if (other && other.get() != s && key.pitch == s->key.pitch && key.base % tiles_per_row == s->key.base % tiles_per_row) {
+        s->neighbours.push_back(other.get());
       }
-      const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
-      if (to > 0 && from < int64_t(other->have.size())) other->format_over_row = std::min(other->format_over_row, size_t(std::max<int64_t>(from, 0)));
+    }
+    s->neighbours_of = surfaces_.size();
+  }
+  for (Surface* other : s->neighbours) {
+    const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
+    if (to <= 0 || from >= int64_t(other->have.size())) continue;
+    if (other->group) ++other->group->changes;
+    const size_t row = size_t(std::max<int64_t>(from, 0));
+    if (s->key.depth) {
+      // The colour surfaces of this pitch over these tile rows read the depth words from now on (SyncDepthIntoColour).
+      if (!other->key.depth) other->depth_over_row = std::min(other->depth_over_row, row);
+    } else if (other->key.depth) {
+      // The depth surfaces of this pitch over these tile rows read the colour words from now on (SyncColourIntoDepth).
+      other->colour_over_row = std::min(other->colour_over_row, row);
+    } else if (other->group != s->group && !Is64bpp(other->key.format)) {
+      // The 32-bit colour surfaces of other formats (or of depth words) over these tile rows read these words from now
+      // on (SyncFormatsIntoColour).
+      other->format_over_row = std::min(other->format_over_row, row);
     }
   }
+  s->marked_epoch = edram_epoch_, s->marked_changes = g.changes;
 }
 
 void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t top, int32_t right, int32_t bottom,
                                           uint32_t word, const Surface* skip) {
   if (colour.key.depth || Is64bpp(colour.key.format)) return;
+  EdramChanged();
   // The EDRAM tiles (80 x 16 samples at 32 bpp) the clear covers whole: columns [c0, c1) of tile rows [r0, r1), the
   // last column whole when the clear reaches the end of the row.
   const int32_t pitch = int32_t(colour.key.pitch), colour_tiles = (pitch + 79) / 80;
@@ -1125,6 +1146,7 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
   }
   // The cleared colour holds the same word: a depth surface of its pitch marked over it above has nothing to convert.
   colour.depth_over_row = colour_depth_over;
+  EdramChanged();
   target_memo_.valid = false;
 }
 
@@ -1133,6 +1155,7 @@ bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bott
                           (ColourOver(&s, need_bottom) && SyncColourIntoDepth(s, need_bottom, skip_top, skip_bottom)) |
                           (FormatOver(&s, need_bottom) && SyncFormatsIntoColour(s, need_bottom, skip_top, skip_bottom));
   if (!GroupNewer(&s, need_bottom)) return from_depth;
+  EdramChanged();
   EdramGroup& g = *s.group;
   const Functions& f = device_.fn();
   const VkImageAspectFlags aspect =
@@ -1415,6 +1438,7 @@ bool VulkanRenderer::DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& f
 }
 
 bool VulkanRenderer::SyncDepthIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
+  EdramChanged();
   s.depth_over_row = SIZE_MAX;
   if (s.key.depth || !s.group) return false;
   // Host texels whose bytes are the EDRAM word: k_8_8_8_8 (R in the low byte) and k_2_10_10_10 (R in the low bits).
@@ -1593,6 +1617,7 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
 }
 
 bool VulkanRenderer::SyncColourIntoDepth(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
+  EdramChanged();
   s.colour_over_row = SIZE_MAX;
   if (!s.key.depth || !s.group || !s.image.image) return false;
   const uint32_t tiles_per_row = (s.key.pitch + 79) / 80;
@@ -1783,6 +1808,7 @@ void VulkanRenderer::DepthWordsDraw(VkCommandBuffer cb, Surface& depth, VkPipeli
 }
 
 bool VulkanRenderer::SyncFormatsIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
+  EdramChanged();
   s.format_over_row = SIZE_MAX;
   if (s.key.depth || Is64bpp(s.key.format) || !s.group || !s.image.image) return false;
   const uint32_t tiles_per_row = (s.key.pitch + 79) / 80;
@@ -2584,6 +2610,7 @@ bool VulkanRenderer::ClearColor(const SurfaceKey& key, const float rgba[4]) {
   if (!s || key.depth) return false;
   if (s->group) MarkWritten(s, 0, int32_t(s->image.height));
   s->depth_over_row = s->format_over_row = SIZE_MAX;
+  EdramChanged();
   const Functions& f = device_.fn();
   return device_.Submit([&](VkCommandBuffer cb) {
     Transition(cb, s->image, s->layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -2612,6 +2639,7 @@ bool VulkanRenderer::ClearDepthStencil(const SurfaceKey& key, float depth, uint3
   WaitIdle();  // and the submitter thread is done with the queue the one-time submit below uses
   if (!s || !key.depth) return false;
   if (s->group) MarkWritten(s, 0, int32_t(s->image.height));
+  EdramChanged();
   const Functions& f = device_.fn();
   return device_.Submit([&](VkCommandBuffer cb) {
     const VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
@@ -3176,10 +3204,156 @@ void VulkanRenderer::PipelineStats(const PipelineKey& key, VkPipeline pipeline) 
   }
 }
 
+void VulkanRenderer::NoteShaderPair(Batch& b, uint64_t vs, uint64_t ps) {
+  static_assert(sizeof(b.shader_pair_slots) / sizeof(b.shader_pair_slots[0]) >= 2 * 256);
+  if (b.shader_pairs.size() >= 256) return;
+  constexpr uint32_t kMask = uint32_t(sizeof(b.shader_pair_slots) / sizeof(b.shader_pair_slots[0])) - 1;
+  for (uint32_t slot = uint32_t(((vs * 0x9E3779B97F4A7C15ull) ^ ps) * 0xC2B2AE3D27D4EB4Full >> 40) & kMask;;
+       slot = (slot + 1) & kMask) {
+    const uint16_t at = b.shader_pair_slots[slot];
+    if (!at) {
+      b.shader_pairs.push_back({vs, ps});
+      b.shader_pair_slots[slot] = uint16_t(b.shader_pairs.size());
+      return;
+    }
+    if (b.shader_pairs[at - 1].first == vs && b.shader_pairs[at - 1].second == ps) return;
+  }
+}
+
+SystemInputs SystemInputsOf(const uint32_t* regs, const SystemDraw& d) {
+  SystemInputs in{};
+  in.flags = uint32_t(d.polygonal) | uint32_t(d.line) << 1 | uint32_t(d.point_list) << 2 | uint32_t(d.as_views) << 3 |
+             uint32_t(d.tessellated) << 4 | uint32_t(d.index_load) << 5 | uint32_t(d.index_load && d.index_32) << 6;
+  const uint32_t vte = regs[kPaClVteCntl];
+  in.vte = vte & 0x73F;
+  for (uint32_t i = 0; i < 6; ++i) in.vport[i] = vte & (1u << i) ? regs[kPaClVportXScale + i] : 0;
+  if ((regs[kPaSuScModeCntl] >> 16) & 1) in.window_shift[0] = d.offset_x, in.window_shift[1] = d.offset_y;
+  in.half_pixel = (regs[kPaSuVtxCntl] & 1) ^ 1;
+  in.sample_x = d.sample_x, in.pass_sample_y = d.pass_sample_y;
+  in.size[0] = d.size[0], in.size[1] = d.size[1];
+  if (d.point_list) in.point_size = regs[kPaSuPointSize], in.point_minmax = regs[kPaSuPointMinmax];
+  in.index_offset = regs[kVgtIndxOffset], in.index_min = regs[kVgtMinVtxIndx], in.index_max = regs[kVgtMaxVtxIndx];
+  if (d.tessellated) in.tess_min = regs[kVgtHosMinTessLevel], in.tess_max = regs[kVgtHosMaxTessLevel];
+  if (d.index_load) {
+    // 16-bit indices swap within 16 bits (as the reference normalizes 32-bit swap modes for them).
+    Endian endian = Endian(d.index_endian);
+    if (!d.index_32) endian = endian == Endian::k8in32 ? Endian::k8in16 : endian == Endian::k16in32 ? Endian::kNone : endian;
+    in.index_base = d.index_base, in.index_endian = uint32_t(endian);
+  }
+  std::memcpy(in.swizzled_signs, d.swizzled_signs, sizeof(in.swizzled_signs));
+  in.textures_scaled = d.textures_scaled, in.textures_whole_target = d.textures_whole_target;
+  const uint32_t color_control = regs[kRbColorControl];
+  in.alpha_func = (color_control & (1u << 3)) ? (color_control & 7) : 7;
+  in.alpha_ref = regs[kRbAlphaRef];
+  in.alpha_to_mask = (color_control & (1u << 4)) ? (color_control >> 24) | (1u << 8) : 0;
+  in.msaa = (regs[kRbSurfaceInfo] >> 16) & 3;
+  for (uint32_t bits = d.clip_planes, n = 0; bits; bits &= bits - 1, ++n) {
+    std::memcpy(in.user_clip_planes[n], regs + kPaClUcp0X + 4 * std::countr_zero(bits), 16);
+  }
+  for (uint32_t i = 0; i < 4; ++i) in.color_infos[i] = (regs[kRbColorInfo[i]] >> 16) & 0x3FF;  // format, exponent bias
+  in.colors = d.colors & 0xF;
+  return in;
+}
+
+void BuildSystemConstants(const SystemInputs& in, SpirvShaderTranslator::SystemConstants& out) {
+  using T = SpirvShaderTranslator;
+  out = {};
+  auto* system = &out;
+  const uint32_t vte = in.vte;
+  const bool polygonal = in.flags & 1, line = (in.flags >> 1) & 1, point_list = (in.flags >> 2) & 1,
+             as_views = (in.flags >> 3) & 1, tessellated = (in.flags >> 4) & 1, index_load = (in.flags >> 5) & 1,
+             index_32 = (in.flags >> 6) & 1;
+  if (vte & (1u << 8)) system->flags |= T::kSysFlag_XYDividedByW;
+  if (vte & (1u << 9)) system->flags |= T::kSysFlag_ZDividedByW;
+  if (vte & (1u << 10)) system->flags |= T::kSysFlag_WNotReciprocal;
+  // The primitive class, for pixel parameter generation (back-facing only means something for polygons).
+  if (polygonal) system->flags |= T::kSysFlag_PrimitivePolygonal;
+  if (line) system->flags |= T::kSysFlag_PrimitiveLine;
+  // Points: PA_SU_POINT_SIZE (half width and height) and PA_SU_POINT_MINMAX (the radius a vertex shader's size is
+  // clamped to), both 12.4 fixed point, as diameters in guest pixels; and how a guest pixel diameter becomes a
+  // radius in host normalized device coordinates (a guest pixel is `sample` host pixels).
+  if (point_list) {
+    system->point_constant_diameter[0] = float(in.point_size >> 16) * 0.125f;
+    system->point_constant_diameter[1] = float(in.point_size & 0xFFFF) * 0.125f;
+    system->point_vertex_diameter_min = float(in.point_minmax & 0xFFFF) * 0.125f;
+    system->point_vertex_diameter_max = float(in.point_minmax >> 16) * 0.125f;
+    system->point_screen_diameter_to_ndc_radius[0] = float(in.sample_x) / in.size[0];
+    system->point_screen_diameter_to_ndc_radius[1] = float(in.pass_sample_y) / in.size[1];
+  }
+  // The window offset moves vertices too when PA_SU_SC_MODE_CNTL asks for it.
+  // D3D's pixel centres (PA_SU_VTX_CNTL pix_center 0) are at integer window coordinates, the host's at .5: the
+  // reference moves the window coordinates by half a pixel then.
+  const float half_pixel = in.half_pixel ? 0.5f : 0.0f;
+  const float window_shift[2] = {float(in.window_shift[0]), float(in.window_shift[1])};
+  for (int i = 0; i < 3; ++i) {
+    // Guest window coordinate = position * scale + offset (pixels for x and y, depth for z).
+    const float scale = (vte & (1u << (2 * i))) ? AsFloat(in.vport[2 * i]) : 1.0f;
+    const float offset = (vte & (1u << (2 * i + 1))) ? AsFloat(in.vport[2 * i + 1]) : 0.0f;
+    if (i < 2) {
+      const float samples = float(i ? in.pass_sample_y : in.sample_x);  // guest pixels to surface samples
+      system->ndc_scale[i] = scale * samples * 2.0f / in.size[i];
+      if (as_views) {
+        // Each view (sample) sees the scene at its position in the pixel: the geometry moved the other way. The
+        // console's samples of a 2x pixel lie at (-0.25, +0.25) and (+0.25, -0.25) from its centre (window
+        // coordinates, y down); a title that moves its viewport by a sample's offset sees there what a 1x pass sees
+        // at the pixel's centre, to the bit (quarters: exact sums).
+        constexpr float kSample[2][2] = {{-0.25f, 0.25f}, {0.25f, -0.25f}};
+        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel - kSample[0][i]) * samples * 2.0f / in.size[i] - 1.0f;
+        system->ndc_offset_view1[i] = (offset + window_shift[i] + half_pixel - kSample[1][i]) * samples * 2.0f / in.size[i] - 1.0f;
+      } else {
+        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel) * samples * 2.0f / in.size[i] - 1.0f;
+      }
+    } else {
+      system->ndc_scale[i] = scale;
+      system->ndc_offset[i] = system->ndc_offset_view1[i] = offset;
+    }
+  }
+  // Index offset and clamp (VGT_INDX_OFFSET, VGT_MIN_VTX_INDX, VGT_MAX_VTX_INDX), applied by the vertex shader.
+  system->vertex_base_index = int32_t(in.index_offset);
+  system->vertex_index_min = in.index_min;
+  system->vertex_index_max = in.index_max;
+  // Tessellation factors: VGT_HOS_MIN_TESS_LEVEL / VGT_HOS_MAX_TESS_LEVEL + 1.
+  if (tessellated) {
+    system->tessellation_factor_range_min = AsFloat(in.tess_min) + 1.0f;
+    system->tessellation_factor_range_max = AsFloat(in.tess_max) + 1.0f;
+  }
+  // A rectangle or point list's vertex shader loads its guest indices itself (from the strip vertex it runs for).
+  if (index_load) {
+    system->flags |= T::kSysFlag_ComputeOrPrimitiveVertexIndexLoad;
+    if (index_32) system->flags |= T::kSysFlag_ComputeOrPrimitiveVertexIndexLoad32Bit;
+    system->vertex_index_load_address = in.index_base;
+    system->vertex_index_endian = decltype(system->vertex_index_endian)(in.index_endian);
+  }
+  std::memcpy(system->texture_swizzled_signs, in.swizzled_signs, sizeof(in.swizzled_signs));
+  system->textures_resolution_scaled = in.textures_scaled;
+  system->textures_whole_target = in.textures_whole_target;
+  // Alpha test (RB_COLORCONTROL): the compare function's less / equal / greater bits are the pass flags; a disabled
+  // test is "always" (with none of them set, every pixel would be discarded).
+  system->flags |= in.alpha_func << T::kSysFlag_AlphaPassIfLess_Shift;
+  system->alpha_test_reference = AsFloat(in.alpha_ref);
+  // Alpha to coverage (RB_COLORCONTROL alpha_to_mask_enable, the dither offsets in bits 24-31) as the reference
+  // passes it, with the guest MSAA mode that places each fragment's guest sample.
+  system->alpha_to_mask = in.alpha_to_mask;
+  system->flags |= in.msaa << T::kSysFlag_MsaaSamples_Shift;
+  if (as_views) system->flags |= T::kSysFlag_MsaaSamplesAsViews;
+  // The enabled user clip planes (PA_CL_UCP_n), packed in order.
+  std::memcpy(system->user_clip_planes, in.user_clip_planes, sizeof(in.user_clip_planes));
+  // Per colour target: the exponent bias of RB_COLOR_INFO as a 2^bias multiplier (the fixed-point 16-bit formats'
+  // -32...32 range scaled into the host's -1...1 by 2^-5 more, as the reference does), and the gamma conversion
+  // of k_8_8_8_8_GAMMA targets.
+  for (uint32_t i = 0; i < 4; ++i) {
+    int32_t bias = int32_t(in.color_infos[i] << 22) >> 26;  // bits 20-25 of RB_COLOR_INFO, signed
+    const uint32_t format = in.color_infos[i] & 0xF;
+    if (format == 4 || format == 5) bias -= 5;
+    system->color_exp_bias[i] = std::bit_cast<float>(uint32_t(int32_t(0x3F800000) + bias * (1 << 23)));
+    if (((in.colors >> i) & 1) && format == 1) system->flags |= T::kSysFlag_ConvertColor0ToGamma << i;
+  }
+}
+
 void VulkanRenderer::Draw(const DrawCall& draw) {
   Timer draw_timer(stats_.ns_draws);
   const bool timing = draw_timer.on;
-  uint64_t section = timing ? ClockNow() : 0;
+  uint64_t section = draw_timer.start;
   auto mark = [&](uint64_t& total) {
     if (!timing) return;
     const uint64_t now = ClockNow();
@@ -3815,19 +3989,6 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     last.offset = offsets[index];
     last.valid = true;
   };
-  // System constants: the guest viewport transform (PA_CL_VTE_CNTL, PA_CL_VPORT_*) folded into the NDC scale and
-  // offset for a host viewport covering the target.
-  SpirvShaderTranslator::SystemConstants system_constants{};
-  auto* system = &system_constants;
-  const uint32_t vte = regs[kPaClVteCntl];
-  if (vte & (1u << 8)) system->flags |= SpirvShaderTranslator::kSysFlag_XYDividedByW;
-  if (vte & (1u << 9)) system->flags |= SpirvShaderTranslator::kSysFlag_ZDividedByW;
-  if (vte & (1u << 10)) system->flags |= SpirvShaderTranslator::kSysFlag_WNotReciprocal;
-  // The primitive class, for pixel parameter generation (back-facing only means something for polygons).
-  if (polygonal) system->flags |= SpirvShaderTranslator::kSysFlag_PrimitivePolygonal;
-  if (topology == VK_PRIMITIVE_TOPOLOGY_LINE_LIST || topology == VK_PRIMITIVE_TOPOLOGY_LINE_STRIP) {
-    system->flags |= SpirvShaderTranslator::kSysFlag_PrimitiveLine;
-  }
   // The host viewport the guest's window coordinates are mapped through: one size for every draw, a power of two,
   // not the bound targets' (which differ between passes over the same geometry: a depth-only pass on a depth surface
   // of 2048 rows, its colour pass with a 1024-row colour target too). Window y -> y * 2 / size - 1 -> back rounds by
@@ -3835,107 +3996,52 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   // over their depth pre-pass (GEQUAL) failed in flickering horizontal stripes on large flat surfaces.
   const float size[2] = {width <= viewport_extent_ ? float(viewport_extent_) : float(width),
                          pass_height <= viewport_extent_ ? float(viewport_extent_) : float(pass_height)};
-  // Points: PA_SU_POINT_SIZE (half width and height) and PA_SU_POINT_MINMAX (the radius a vertex shader's size is
-  // clamped to), both 12.4 fixed point, as diameters in guest pixels; and how a guest pixel diameter becomes a
-  // radius in host normalized device coordinates (a guest pixel is `sample` host pixels).
-  if (point_list) {
-    const uint32_t point_size = regs[kPaSuPointSize], point_minmax = regs[kPaSuPointMinmax];
-    system->point_constant_diameter[0] = float(point_size >> 16) * 0.125f;
-    system->point_constant_diameter[1] = float(point_size & 0xFFFF) * 0.125f;
-    system->point_vertex_diameter_min = float(point_minmax & 0xFFFF) * 0.125f;
-    system->point_vertex_diameter_max = float(point_minmax >> 16) * 0.125f;
-    system->point_screen_diameter_to_ndc_radius[0] = float(sample_x) / size[0];
-    system->point_screen_diameter_to_ndc_radius[1] = float(pass_sample_y) / size[1];
-  }
-  // The window offset moves vertices too when PA_SU_SC_MODE_CNTL asks for it.
-  // D3D's pixel centres (PA_SU_VTX_CNTL pix_center 0) are at integer window coordinates, the host's at .5: the
-  // reference moves the window coordinates by half a pixel then.
-  const float half_pixel = (regs[kPaSuVtxCntl] & 1) ? 0.0f : 0.5f;
-  const float window_shift[2] = {(mode_cntl >> 16) & 1 ? float(offset_x) : 0.0f, (mode_cntl >> 16) & 1 ? float(offset_y) : 0.0f};
-  for (int i = 0; i < 3; ++i) {
-    // Guest window coordinate = position * scale + offset (pixels for x and y, depth for z).
-    const float scale = (vte & (1u << (2 * i))) ? AsFloat(regs[kPaClVportXScale + 2 * i]) : 1.0f;
-    const float offset = (vte & (1u << (2 * i + 1))) ? AsFloat(regs[kPaClVportXScale + 2 * i + 1]) : 0.0f;
-    if (i < 2) {
-      const float samples = float(i ? pass_sample_y : sample_x);  // guest pixels to surface samples
-      system->ndc_scale[i] = scale * samples * 2.0f / size[i];
-      if (as_views) {
-        // Each view (sample) sees the scene at its position in the pixel: the geometry moved the other way. The
-        // console's samples of a 2x pixel lie at (-0.25, +0.25) and (+0.25, -0.25) from its centre (window
-        // coordinates, y down); a title that moves its viewport by a sample's offset sees there what a 1x pass sees
-        // at the pixel's centre, to the bit (quarters: exact sums).
-        constexpr float kSample[2][2] = {{-0.25f, 0.25f}, {0.25f, -0.25f}};
-        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel - kSample[0][i]) * samples * 2.0f / size[i] - 1.0f;
-        system->ndc_offset_view1[i] = (offset + window_shift[i] + half_pixel - kSample[1][i]) * samples * 2.0f / size[i] - 1.0f;
+  // System constants (the guest viewport transform folded into the NDC scale and offset for a host viewport covering
+  // the target, and the rest of what the translated shaders read): built again only when their inputs changed.
+  {
+    SystemDraw sd;
+    sd.polygonal = polygonal;
+    sd.line = topology == VK_PRIMITIVE_TOPOLOGY_LINE_LIST || topology == VK_PRIMITIVE_TOPOLOGY_LINE_STRIP;
+    sd.point_list = point_list, sd.as_views = as_views, sd.tessellated = tessellated;
+    sd.index_load = (rectangle_list || point_list) && draw.source == DrawSource::kDma;
+    sd.index_32 = draw.index_32, sd.index_base = draw.index_base, sd.index_endian = uint32_t(draw.index_endian);
+    sd.sample_x = sample_x, sd.pass_sample_y = pass_sample_y, sd.offset_x = offset_x, sd.offset_y = offset_y;
+    sd.size[0] = size[0], sd.size[1] = size[1];
+    std::memcpy(sd.swizzled_signs, swizzled_signs, sizeof(swizzled_signs));
+    sd.textures_scaled = textures_scaled;
+    // A texture the size of the scissor (in guest pixels): a pass over the whole target (a colour grading table built
+    // from an identity table), whose reads of one texel a guest pixel are data, made at the guest pixel's centre.
+    // Text, sprites and patched pages drawn 1:1 over part of a target keep the host's resolution
+    // (spirv_translator_fetch.cpp).
+    if (scale_ > 1) {
+      const uint32_t scissor_w = uint32_t((right - left) / sample_x), scissor_h = uint32_t((bottom - top) / sample_y);
+      for (uint32_t bits = textures_guest; bits;) {
+        const uint32_t i = uint32_t(std::countr_zero(bits));
+        bits &= bits - 1;
+        const TextureFetch t = TextureFetch::Parse(regs + reg::kFetchConstants + 6 * i);
+        if (t.width == scissor_w && t.height == scissor_h) sd.textures_whole_target |= 1u << i;
+      }
+    }
+    sd.clip_planes = clip_planes;
+    for (uint32_t i = 0; i < 4; ++i) sd.colors |= uint32_t(colors[i] != nullptr) << i;
+    if (sd.index_load) ReadsGuestMemory(draw.index_base, draw.index_count * (draw.index_32 ? 4 : 2));
+    const SystemInputs in = SystemInputsOf(regs, sd);
+    SystemMemo& memo = *system_memo_;
+    const LastConstants& last = last_constants_[SpirvShaderTranslator::kConstantBufferSystem];
+    if (memo.valid && std::memcmp(&memo.in, &in, sizeof(in)) == 0) {
+      ++stats_.system_constants_reused;
+      if (last.valid) {
+        offsets[SpirvShaderTranslator::kConstantBufferSystem] = last.offset;
       } else {
-        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel) * samples * 2.0f / size[i] - 1.0f;
+        put(SpirvShaderTranslator::kConstantBufferSystem, &memo.constants, sizeof(memo.constants));
       }
     } else {
-      system->ndc_scale[i] = scale;
-      system->ndc_offset[i] = system->ndc_offset_view1[i] = offset;
+      memo.in = in;
+      BuildSystemConstants(in, memo.constants);
+      memo.valid = true;
+      put(SpirvShaderTranslator::kConstantBufferSystem, &memo.constants, sizeof(memo.constants));
     }
   }
-  // Index offset and clamp (VGT_INDX_OFFSET, VGT_MIN_VTX_INDX, VGT_MAX_VTX_INDX), applied by the vertex shader.
-  system->vertex_base_index = int32_t(regs[kVgtIndxOffset]);
-  system->vertex_index_min = regs[kVgtMinVtxIndx];
-  system->vertex_index_max = regs[kVgtMaxVtxIndx];
-  // Tessellation factors: VGT_HOS_MIN_TESS_LEVEL / VGT_HOS_MAX_TESS_LEVEL + 1.
-  if (tessellated) {
-    system->tessellation_factor_range_min = AsFloat(regs[kVgtHosMinTessLevel]) + 1.0f;
-    system->tessellation_factor_range_max = AsFloat(regs[kVgtHosMaxTessLevel]) + 1.0f;
-  }
-  // A rectangle or point list's vertex shader loads its guest indices itself (from the strip vertex it runs for).
-  if ((rectangle_list || point_list) && draw.source == DrawSource::kDma) {
-    system->flags |= SpirvShaderTranslator::kSysFlag_ComputeOrPrimitiveVertexIndexLoad;
-    if (draw.index_32) system->flags |= SpirvShaderTranslator::kSysFlag_ComputeOrPrimitiveVertexIndexLoad32Bit;
-    system->vertex_index_load_address = draw.index_base;
-    ReadsGuestMemory(draw.index_base, draw.index_count * (draw.index_32 ? 4 : 2));
-    // 16-bit indices swap within 16 bits (as the reference normalizes 32-bit swap modes for them).
-    Endian endian = draw.index_endian;
-    if (!draw.index_32) endian = endian == Endian::k8in32 ? Endian::k8in16 : endian == Endian::k16in32 ? Endian::kNone : endian;
-    system->vertex_index_endian = decltype(system->vertex_index_endian)(uint32_t(endian));
-  }
-  std::memcpy(system->texture_swizzled_signs, swizzled_signs, sizeof(swizzled_signs));
-  system->textures_resolution_scaled = textures_scaled;
-  // A texture the size of the scissor (in guest pixels): a pass over the whole target (a colour grading table built
-  // from an identity table), whose reads of one texel a guest pixel are data, made at the guest pixel's centre. Text,
-  // sprites and patched pages drawn 1:1 over part of a target keep the host's resolution (spirv_translator_fetch.cpp).
-  system->textures_whole_target = 0;
-  if (scale_ > 1) {
-    const uint32_t scissor_w = uint32_t((right - left) / sample_x), scissor_h = uint32_t((bottom - top) / sample_y);
-    for (uint32_t bits = textures_guest; bits;) {
-      const uint32_t i = uint32_t(std::countr_zero(bits));
-      bits &= bits - 1;
-      const TextureFetch t = TextureFetch::Parse(regs + reg::kFetchConstants + 6 * i);
-      if (t.width == scissor_w && t.height == scissor_h) system->textures_whole_target |= 1u << i;
-    }
-  }
-  // Alpha test (RB_COLORCONTROL): the compare function's less / equal / greater bits are the pass flags; a disabled
-  // test is "always" (with none of them set, every pixel would be discarded).
-  const uint32_t color_control = regs[kRbColorControl];
-  const uint32_t alpha_func = (color_control & (1u << 3)) ? (color_control & 7) : 7;
-  system->flags |= alpha_func << SpirvShaderTranslator::kSysFlag_AlphaPassIfLess_Shift;
-  system->alpha_test_reference = AsFloat(regs[kRbAlphaRef]);
-  // Alpha to coverage (RB_COLORCONTROL alpha_to_mask_enable, the dither offsets in bits 24-31) as the reference
-  // passes it, with the guest MSAA mode that places each fragment's guest sample.
-  system->alpha_to_mask = (color_control & (1u << 4)) ? (color_control >> 24) | (1u << 8) : 0;
-  system->flags |= ((regs[kRbSurfaceInfo] >> 16) & 3) << SpirvShaderTranslator::kSysFlag_MsaaSamples_Shift;
-  if (as_views) system->flags |= SpirvShaderTranslator::kSysFlag_MsaaSamplesAsViews;
-  // The enabled user clip planes (PA_CL_UCP_n), packed in order.
-  for (uint32_t bits = clip_planes, n = 0; bits; bits &= bits - 1, ++n) {
-    std::memcpy(system->user_clip_planes[n], regs + kPaClUcp0X + 4 * std::countr_zero(bits), 16);
-  }
-  // Per colour target: the exponent bias of RB_COLOR_INFO as a 2^bias multiplier (the fixed-point 16-bit formats'
-  // -32...32 range scaled into the host's -1...1 by 2^-5 more, as the reference does), and the gamma conversion
-  // of k_8_8_8_8_GAMMA targets.
-  for (uint32_t i = 0; i < 4; ++i) {
-    int32_t bias = int32_t(color_infos[i] << 6) >> 26;  // bits 20-25, signed
-    const uint32_t format = (color_infos[i] >> 16) & 0xF;
-    if (format == 4 || format == 5) bias -= 5;
-    system->color_exp_bias[i] = std::bit_cast<float>(uint32_t(int32_t(0x3F800000) + bias * (1 << 23)));
-    if (colors[i] && format == 1) system->flags |= SpirvShaderTranslator::kSysFlag_ConvertColor0ToGamma << i;
-  }
-  put(SpirvShaderTranslator::kConstantBufferSystem, system, sizeof(*system));
   // Float constants, packed as each shader uses them (all 256 when it addresses them dynamically).
   auto pack_floats = [&](uint32_t index, const TranslatedShader* shader, uint32_t first_register) {
     // Only the constants the shader uses take room (the descriptor's 4 KB range reads past them harmlessly).
@@ -4021,9 +4127,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   job.timing = UINT32_MAX;
   {
     // For the stall report: the shaders the batch draws with, once each.
-    const std::pair<uint64_t, uint64_t> pair{draw.vertex_shader->hash, draw.pixel_shader ? draw.pixel_shader->hash : 0};
-    auto& shaders = batch().shader_pairs;
-    if (shaders.size() < 256 && std::find(shaders.begin(), shaders.end(), pair) == shaders.end()) shaders.push_back(pair);
+    NoteShaderPair(batch(), draw.vertex_shader->hash, draw.pixel_shader ? draw.pixel_shader->hash : 0);
   }
   if (draw_timing_ && batch().timing_keys.size() < kDrawTimings) {
     job.timing = kDrawTimings * current_ + uint32_t(batch().timing_keys.size());
@@ -4148,8 +4252,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   std::memcpy(job.blend, blend_constants, sizeof(job.blend));
   job.stencil[0] = stencil_front, job.stencil[1] = stencil_back;
 
+  const uint64_t submit_start = timing ? ClockNow() : 0;
   {
-    Timer submit_timer(stats_.ns_submit);
     const VkCommandBuffer cb = Record();
     // The render pass: kept open while this draw's targets are the open pass's; otherwise ended, the targets moved
     // to attachment layouts (outside any pass) and a new one begun.
@@ -4338,7 +4442,12 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
       RecordJob(cb, job, recorded_, index_scratch_);
     }
   }
-  mark(stats_.ns_draw_record);
+  if (timing) {
+    const uint64_t now = ClockNow();
+    stats_.ns_submit += ClockNs(now - submit_start);
+    stats_.ns_draw_record += ClockNs(now - section);
+    section = now;
+  }
   ++stats_.draws;
   if (!exports.empty()) {
     ++stats_.memexport_sync_drawn;
@@ -4534,9 +4643,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   ++memexport_dispatches_;
   ++batch().memexport_dispatches;
   {
-    const std::pair<uint64_t, uint64_t> pair{draw.vertex_shader->hash, 0};
-    auto& shaders = batch().shader_pairs;
-    if (shaders.size() < 256 && std::find(shaders.begin(), shaders.end(), pair) == shaders.end()) shaders.push_back(pair);
+    NoteShaderPair(batch(), draw.vertex_shader->hash, 0);
   }
   if (logged) {
     ++stats_.memexports;
@@ -4943,6 +5050,7 @@ VkCommandBuffer VulkanRenderer::Record() {
       f.vkCmdWriteTimestamp2(b.cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, timestamps_, 4 * index);
     }
     b.shader_pairs.clear();
+    b.shader_pair_slots.fill(0);
     b.memexport_dispatches = 0;
     b.checkpoints.clear();
     if (gpu_marks_) {

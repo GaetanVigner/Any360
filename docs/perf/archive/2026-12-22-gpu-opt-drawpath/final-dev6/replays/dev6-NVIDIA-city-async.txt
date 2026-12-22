@@ -1,0 +1,22 @@
+﻿gfx_replay: swap 0 2560x1440 digest 07ec59c9cdbbed41
+gfx_replay: swap 1 2560x1440 digest 0f836e7e9b11be2d
+gfx_replay: swap 2 2560x1440 digest 739be1a58891e806
+gfx_replay: swap 3 2560x1440 digest 83918d1de33435b3
+gfx_replay: swap 4 2560x1440 digest 21d798a752809297
+gfx_replay: swap 5 2560x1440 digest 345d3cde45da0119
+gfx_replay: swap 6 2560x1440 digest d130199292928afb
+gfx_replay: swap 7 2560x1440 digest b443daf48044b263
+gfx_replay: swap 8 2560x1440 digest 8abbc83e5bfd6584
+gfx_replay: swap 9 2560x1440 digest d55fee099e53b525
+gfx_replay: swap 10 2560x1440 digest ef4e38ff52e702fa
+gfx_replay: swap 11 2560x1440 digest e714d684daf25866
+gfx_replay: swap 12 2560x1440 digest ce5134b91f21bf72
+gfx_replay: swap 13 2560x1440 digest cfea369d46328bde
+gfx_replay: swap 14 2560x1440 digest 111568cbaa6beed4
+gfx_replay: swap 15 2560x1440 digest 31d40aa75d48e36c
+gfx_replay: swap 16 2560x1440 digest 7e707fa100869f46
+gfx_replay: swap 17 2560x1440 digest 5071c43fb95af014
+gfx_replay: swap 18 2560x1440 digest fb79dc3b605d3671
+gfx_replay: swap 19 2560x1440 digest 4e5ab0f134c49f69
+gfx_replay: swap 20 2560x1440 digest da056142dbf5fbbb
+gfx_replay: 60 kicks (0 stopped early), 75349 pages (0 outside), 0 reference frames, 0 compared, 21 presented

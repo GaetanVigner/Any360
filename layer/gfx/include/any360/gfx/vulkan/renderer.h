@@ -179,6 +179,9 @@ struct RendererStats {
   // Draws in four parts: shaders, textures and fixed state; targets, scissor and pipeline; constants and indices;
   // descriptor sets and recording.
   uint64_t ns_draw_setup = 0, ns_draw_targets = 0, ns_draw_constants = 0, ns_draw_record = 0;
+  uint64_t system_constants_reused = 0;  // draws whose system constants were built from the last draw's inputs
+  uint64_t edram_marks = 0, edram_marks_skipped = 0;  // MarkWritten calls; those whose rows already were as written
+  uint64_t edram_changes = 0;  // EDRAM state changes outside MarkWritten (surfaces made, syncs, clears)
   uint64_t ns_draw_indices = 0;  // in recording: the DMA indices copied and swapped (ConvertGuestIndices)
   uint64_t draw_index_bytes = 0, draw_index_draws = 0;  // their bytes and draws
 };
@@ -220,7 +223,11 @@ struct Fsr1Constants {
 Fsr1Constants Fsr1Setup(uint32_t frame_width, uint32_t frame_height, uint32_t image_width, uint32_t image_height,
                         uint32_t out_width, uint32_t out_height, float sharpness);
 
+struct RendererProbe;  // tests: the renderer's private state and functions
+
 class VulkanRenderer : public gfx::Renderer {
+  friend struct RendererProbe;
+
  public:
   // `physical`: guest physical memory; the first `mirror_bytes` of it are visible to shaders. `resolution_scale`: host
   // pixels a guest pixel along each axis (1-4).
@@ -320,6 +327,7 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<uint64_t> version;  // by tile row
     std::vector<Surface*> writer;   // by tile row (null: none yet)
     uint32_t members = 0;
+    uint64_t changes = 0;  // MarkWritten calls that changed its rows or told its surfaces about writes over them
   };
   struct Surface {
     SurfaceKey key;
@@ -356,6 +364,15 @@ class VulkanRenderer : public gfx::Renderer {
     // A 32-bit colour surface: the first of its tile rows a colour surface of another format wrote over since it last
     // looked at them (SyncFormatsIntoColour); SIZE_MAX when none.
     size_t format_over_row = SIZE_MAX;
+    // The other surfaces of this pitch whose bases are a whole number of 32-bit tile rows from this one's (the
+    // surfaces MarkWritten tells about its writes), as of `neighbours_of` surfaces made.
+    std::vector<Surface*> neighbours;
+    size_t neighbours_of = 0;
+    // The tile rows [marked_first, marked_last) of its last MarkWritten, its group's `changes` and the renderer's
+    // `edram_epoch_` right after it: while both stay, the EDRAM state already is what writing those rows again makes,
+    // up to the versions' numbering.
+    int32_t marked_first = 0, marked_last = 0;
+    uint64_t marked_changes = 0, marked_epoch = UINT64_MAX;
     // Guest 2x MSAA drawn at the console's sample positions (UseViews): two layers of a pixel each (sample 0, then 1,
     // the pass's views), each drawn with its sample's offset. The image keeps its rows (a pixel's samples one under the
     // other, as EDRAM holds them) for everything else: the layers are copied into them before they are read
@@ -675,6 +692,8 @@ class VulkanRenderer : public gfx::Renderer {
                             uint32_t word, const Surface* skip);
   std::map<std::array<uint32_t, 4>, std::unique_ptr<EdramGroup>> edram_groups_;
   uint64_t edram_version_ = 0;
+  uint64_t edram_epoch_ = 0;  // changes to the EDRAM state other than MarkWritten's (surfaces made, syncs, clears)
+  void EdramChanged() { ++edram_epoch_, ++stats_.edram_changes; }
   uint32_t viewport_extent_ = 4096;  // the host viewport's size for every draw (a power of two: Draw)
   // What a surface's samples or layers hold newer, less a rectangle its single-sample image now holds the same: by
   // the band rule of ResolveSamples (only a band across what was drawn takes it in).
@@ -909,6 +928,7 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<std::pair<uint64_t, uint64_t>> timing_keys;  // ANY360_DRAW_TIMING: each draw's pixel / vertex hash
     std::vector<uint32_t> timing_indices;                     // and its index count
     std::vector<std::pair<uint64_t, uint64_t>> shader_pairs;  // the vertex / pixel shaders it draws with (stall report)
+    std::array<uint16_t, 512> shader_pair_slots{};  // shader_pairs by hash (open addressing): index + 1, 0 empty
     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
     std::vector<std::string> checkpoints;  // its draws marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
     std::array<uint8_t, kGpuMarks> mark_kinds{};
@@ -968,6 +988,8 @@ class VulkanRenderer : public gfx::Renderer {
   std::array<Batch, kBatches> batches_;
   uint32_t current_ = 0;  // the batch being recorded (not in flight)
   Batch& batch() { return batches_[current_]; }
+  // Notes a draw's vertex / pixel shader pair in the batch's list (once each, the first 256).
+  void NoteShaderPair(Batch& b, uint64_t vs, uint64_t ps);
   void FinishBatch(Batch& b);  // on the completion thread
   void FinishMemExportLogs(Batch& b);
   void FinishWriteBacks(Batch& b);
@@ -1230,6 +1252,9 @@ class VulkanRenderer : public gfx::Renderer {
     bool valid = false;
   };
   std::array<LastConstants, 8> last_constants_;  // by constant buffer (fewer than 8)
+  // The last draw's system constants and what they were built from (SystemInputs).
+  struct SystemMemo;
+  std::unique_ptr<SystemMemo> system_memo_;
   uint32_t last_fetch_slots_ = 0;  // the fetch constants the last fetch block holds (the others: whatever was there)
   std::vector<uint8_t> float_scratch_;  // a stage's float constants packed, before they are compared
   static constexpr uint32_t kDrawSets = 8192, kDrawDescriptors = 32768;  // texture sets and descriptors a batch holds

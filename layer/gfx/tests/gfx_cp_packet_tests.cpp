@@ -19,6 +19,7 @@
 // address) whose register file, draws and shaders the test computes on its own; every draw and copy is compared with
 // it, the whole register file from 0x2000 on and the special registers the stream wrote.
 #include <algorithm>
+#include <utility>
 #include <array>
 #include <functional>
 #include <bit>
@@ -32,8 +33,10 @@
 #include <string>
 #include <vector>
 
-#if defined(_MSC_VER) || defined(__x86_64__) || defined(_M_X64)
+#if defined(_MSC_VER)
 #include <intrin.h>
+#elif defined(__x86_64__)
+#include <x86intrin.h>
 #endif
 
 #include "any360/gfx/async_renderer.h"
@@ -79,6 +82,7 @@ constexpr uint32_t kFirstCompared = 0x2000;
 struct Expected {
   bool copy = false;
   DrawCall draw;
+  std::vector<uint32_t> immediate;      // the draw's immediate indices (draw.immediate is not kept)
   std::vector<uint32_t> vertex, pixel;  // host-order microcode
   std::vector<uint32_t> registers;      // the model's whole file
 };
@@ -119,7 +123,9 @@ struct ModelRecorder : Renderer {
         if (d->index_bytes != w.index_bytes) Report("index_bytes", 0, d->index_bytes, w.index_bytes);
         if (d->index_endian != w.index_endian) Report("index_endian", 0, uint32_t(d->index_endian), uint32_t(w.index_endian));
       }
-      if (d->immediate != w.immediate) Report("immediate indices", 0, uint32_t(d->immediate.size()), uint32_t(w.immediate.size()));
+      if (!std::equal(d->immediate.begin(), d->immediate.end(), e.immediate.begin(), e.immediate.end())) {
+        Report("immediate indices", 0, uint32_t(d->immediate.size()), uint32_t(e.immediate.size()));
+      }
       for (int type = 0; type < 2; ++type) {
         const Shader* s = type ? d->pixel_shader : d->vertex_shader;
         const std::vector<uint32_t>& want = type ? e.pixel : e.vertex;
@@ -172,10 +178,13 @@ struct ModelStream {
   bool Excluded(uint32_t index) const { return index == reg::RB_MODECONTROL || index == reg::PA_SC_VIZ_QUERY; }
   uint32_t Value() { return Chance(10) ? 0 : uint32_t(rng()); }
 
+  std::vector<uint32_t> snapshot_immediate_;  // the immediate indices of the draw being modelled
   void Snapshot(bool copy, const DrawCall& d) {
     Expected e;
     e.copy = copy;
     e.draw = d;
+    e.draw.immediate = {};
+    e.immediate = std::exchange(snapshot_immediate_, {});
     e.vertex = slot_microcode[0];
     e.pixel = slot_microcode[1];
     e.registers = model;
@@ -198,7 +207,7 @@ struct ModelStream {
       d.index_endian = Endian(size >> 30);
       d.index_bytes = (size & 0x00FFFFFF) * (d.index_32 ? 4 : 2);
     }
-    d.immediate = immediate;
+    snapshot_immediate_ = immediate;
     const uint32_t viz = model[reg::PA_SC_VIZ_QUERY];
     if ((viz & 1) && (viz & 0x80)) return;
     const uint32_t mode = model[reg::RB_MODECONTROL] & 7;
@@ -979,10 +988,15 @@ int main(int argc, char** argv) {
   if (!profile.empty()) Profile(profile);
   for (uint32_t i = 0; long_bench && i < repeat; ++i) Benches(true, only_case, timers);
   if (!only) {
-    for (uint32_t seed : {1u, 2u, 3u}) RunModel(false, seed, 400);
-    for (uint32_t seed : {1u, 4u}) RunModel(true, seed, 400);
-    RunModel(false, 5, 600, true);
-    RunModel(true, 6, 600, true);
+    // With the diagnostics (timers, recent packets) and without them: the packets take other paths.
+    for (const bool diagnostics : {true, false}) {
+      g_diagnostics = diagnostics;
+      for (uint32_t seed : {1u, 2u, 3u}) RunModel(false, seed, 400);
+      for (uint32_t seed : {1u, 4u}) RunModel(true, seed, 400);
+      RunModel(false, 5, 600, true);
+      RunModel(true, 6, 600, true);
+    }
+    g_diagnostics = true;
     FullQueue();
     for (const std::string& path : Split(std::getenv("ANY360_CP_CAPTURES"))) CaptureDigests(path, "", "");
     Benches(false);

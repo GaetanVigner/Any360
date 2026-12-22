@@ -1,0 +1,10 @@
+gfx_draw_bench: flat     2000 draws x 29 frames: Draw 394 ns a draw (setup 25, targets 34, constants 74, record 245), 495 ns a draw from the ring to the GPU's end; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 2000 draws x 29 frames: Draw 510 ns a draw (setup 83, targets 34, constants 82, record 296), 1018 ns a draw from the ring to the GPU's end; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: same     2000 draws x 29 frames: Draw 406 ns a draw (setup 42, targets 33, constants 70, record 245), 650 ns a draw from the ring to the GPU's end; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: flat     2000 draws x 29 frames, timers off: 357 ns a draw in the command processor and Draw; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 2000 draws x 29 frames, timers off: 979 ns a draw in the command processor and Draw; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: same     2000 draws x 29 frames, timers off: 599 ns a draw in the command processor and Draw; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: mixed    textured, flat, textured draws: 0 wrong pixels of 32768
+gfx_draw_bench: flat     2000 draws x 29 frames, floor (the Vulkan calls and constant bytes of an unchanged draw): 55 ns a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 2000 draws x 29 frames, floor (the Vulkan calls and constant bytes of an unchanged draw): 57 ns a draw; 0 wrong pixels of 4096
+gfx_draw_bench: 0 failures

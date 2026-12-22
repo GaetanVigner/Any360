@@ -1,0 +1,95 @@
+== scene city Radeon exit 0
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene msaa --samples 2 Radeon exit 0
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 2 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene msaa --samples 4 Radeon exit 0
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 2 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene stream Radeon exit 0
+any360_bench: check the streamed textures were uploaded again (1.983740 a frame): ok
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene hdr Radeon exit 0
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene hdr --hdr-format 16 Radeon exit 0
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene records Radeon exit 0
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check the last frame matches the city's expected picture (largest difference 1 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene city --memexport Radeon exit 0
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check every frame's memexport buffer read back as written (238 frames, 0 wrong elements): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene exports --bench v2 Radeon exit 0
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check every frame's exports as written: (a) read by the GPU, (b) by the CPU, (c)'s window, the CPU's words around it (238 frames, wrong 0/0/0/0): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene exports-stream --bench v2 Radeon exit 0
+any360_bench: check the last frame matches the expected picture (largest difference 1 of 255): ok
+any360_bench: check every frame's stream exports as written and the CPU's guard words kept (10 frames, wrong 0/0/0): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== scene gpu --bench v2 Radeon exit 0
+any360_bench: check the render-target probe shows every texel as drawn (one draw into k_8_8_8_8, k_2_10_10_10, k_16_16_16_16_FLOAT and k_32_FLOAT targets, the last fetched as a texture; D24S8 read as k_8_8_8_8; texels wrong: 0 0 0 0 0): ok
+any360_bench: check the last frame matches the city's expected picture (largest difference 1 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+== gfx_draw_path_tests Radeon exit 0
+gfx_draw_path_tests: system constants: 200000 random draws, 0 differ from the reference, 0 memo misses missed
+gfx_draw_path_tests: shader pairs: 180000 notes in 60 batches, 0 batches differ from the reference
+gfx_draw_path_tests: GroupNewer: 60000 asked, 0 differ from the rows'
+gfx_draw_path_tests: MarkWritten: 20000 random writes (13334 to the last target again) over 44 surfaces, 0 differ from the reference
+gfx_draw_path_tests: GroupNewer: 60000 asked, 0 differ from the rows'
+gfx_draw_path_tests: MarkWritten: 20000 random writes (13334 to the last target again) over 44 surfaces, 0 differ from the reference
+gfx_draw_path_tests: ok
+== gfx_draw_bench Radeon exit 0
+gfx_draw_bench: flat     500 draws x 9 frames: Draw 391 ns a draw (setup 34, targets 34, constants 70, record 244), 1068 ns a draw from the ring to the GPU's end; 0.006 allocations (0.1 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 500 draws x 9 frames: Draw 510 ns a draw (setup 90, targets 42, constants 81, record 289), 1106 ns a draw from the ring to the GPU's end; 0.002 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: same     500 draws x 9 frames: Draw 404 ns a draw (setup 59, targets 40, constants 72, record 224), 699 ns a draw from the ring to the GPU's end; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: flat     500 draws x 9 frames, timers off: 335 ns a draw in the command processor and Draw; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 500 draws x 9 frames, timers off: 684 ns a draw in the command processor and Draw; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: same     500 draws x 9 frames, timers off: 438 ns a draw in the command processor and Draw; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: mixed    textured, flat, textured draws: 0 wrong pixels of 32768
+gfx_draw_bench: flat     500 draws x 9 frames, floor (the Vulkan calls and constant bytes of an unchanged draw): 53 ns a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 500 draws x 9 frames, floor (the Vulkan calls and constant bytes of an unchanged draw): 56 ns a draw; 0 wrong pixels of 4096
+gfx_draw_bench: 0 failures
+== gfx_submit_tests Radeon exit 0
+gfx_submit_tests: 0 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3204 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: 2 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: 4 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 78cd51fefcb71b33
+gfx_submit_tests: textured draws, 0 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: textured draws, 2 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: textured draws, 4 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: kept texture sets, 0 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1056 made, 0 flushes
+gfx_submit_tests: kept texture sets, 2 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 743 made, 22 flushes
+gfx_submit_tests: kept texture sets, 4 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1045 made, 44 flushes
+gfx_submit_tests: kept texture sets, 2 recording thread(s), 16 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1400 made, 103 flushes
+== gfx_cp_tests exit 0
+gfx_cp_tests: capture started on the command processor's thread, 2 kicks recorded
+gfx_cp_tests: capture waits for the renderer's writes (600DF00D recorded)
+gfx_cp_tests: 0 failing checks
+
+== gfx_cp_packet_tests exit 0
+  DRAW_INDX DMA (asynchronous renderer)                  46.72    50.07   (5 dwords, 9.34 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    63.50    69.96   (23 dwords, 2.76 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+

@@ -188,6 +188,13 @@ target_link_libraries(gfx_draw_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_draw_bench PRIVATE -Wall -Wextra)
 add_test(NAME gfx_draw_bench COMMAND gfx_draw_bench)
 
+# The renderer's per-draw bookkeeping (MarkWritten, ...) against reference models of its earlier code, random states;
+# --bench: ns and allocations a call of each against its reference model.
+add_executable(gfx_draw_path_tests tests/gfx_draw_path_tests.cpp)
+target_link_libraries(gfx_draw_path_tests PRIVATE any360_gfx_vulkan)
+target_compile_options(gfx_draw_path_tests PRIVATE -Wall -Wextra)
+add_test(NAME gfx_draw_path_tests COMMAND gfx_draw_path_tests)
+
 # Thousands of frames (textures changing and coming and going, a resolve, a swap): nothing the renderer holds grows
 # without bound, the process's memory stops growing; CPU and GPU time a frame reported as a baseline.
 add_executable(gfx_resource_tests tests/gfx_resource_tests.cpp)

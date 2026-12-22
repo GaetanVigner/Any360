@@ -1,0 +1,1962 @@
+﻿diff --git a/bench/src/gpu.cpp b/bench/src/gpu.cpp
+index 03aa2b2c..8eb57c13 100644
+--- a/bench/src/gpu.cpp
++++ b/bench/src/gpu.cpp
+@@ -447,17 +447,21 @@ RunSummary BenchGpu::Summary() {
+   r.shaders_ms = (b.ns_shaders - a.ns_shaders) / ms, r.pipelines_ms = (b.ns_pipelines - a.ns_pipelines) / ms;
+   r.memory_ms = (b.ns_memory - a.ns_memory) / ms, r.submit_ms = (b.ns_submit - a.ns_submit) / ms;
+   {
+-    char parts[640];
++    char parts[1024];
+     std::snprintf(parts, sizeof parts,
+                   "draw_handoff %.4f; flush_wait %.4f; flush_upload %.4f; flush_end_rendering %.4f; flush_pools_reset %.4f; submit_thread %.4f (record_wait %.4f, vkQueueSubmit %.4f x %.2f); "
+-                  "record_threads %.4f (%.1f tasks); texture_sets %.1f (%.1f made, %.2f flushes)",
++                  "record_threads %.4f (%.1f tasks); texture_sets %.1f (%.1f made, %.2f flushes); targets_reused %.1f; "
++                  "system_constants_reused %.1f; edram_marks %.1f (%.1f skipped); edram_changes %.1f",
+                   ((b.ns_submit - b.ns_flush) - (a.ns_submit - a.ns_flush)) / ms, (b.ns_flush_wait - a.ns_flush_wait) / ms,
+                   (b.ns_flush_upload - a.ns_flush_upload) / ms, (b.ns_flush_end_rendering - a.ns_flush_end_rendering) / ms,
+                   (b.ns_flush_reset - a.ns_flush_reset) / ms, (b.ns_submit_thread - a.ns_submit_thread) / ms,
+                   (b.ns_submit_record_wait - a.ns_submit_record_wait) / ms, (b.ns_queue_submit - a.ns_queue_submit) / ms,
+                   double(b.queue_submits - a.queue_submits) / n, (b.ns_record_threads - a.ns_record_threads) / ms,
+                   double(b.record_tasks - a.record_tasks) / n, double(b.texture_sets - a.texture_sets) / n,
+-                  double(b.texture_sets_made - a.texture_sets_made) / n, double(b.texture_set_flushes - a.texture_set_flushes) / n);
++                  double(b.texture_sets_made - a.texture_sets_made) / n, double(b.texture_set_flushes - a.texture_set_flushes) / n,
++                  double(b.targets_reused - a.targets_reused) / n, double(b.system_constants_reused - a.system_constants_reused) / n,
++                  double(b.edram_marks - a.edram_marks) / n, double(b.edram_marks_skipped - a.edram_marks_skipped) / n,
++                  double(b.edram_changes - a.edram_changes) / n);
+     r.submit_parts = parts;
+   }
+   r.resolves_ms = (b.ns_resolves - a.ns_resolves) / ms, r.swaps_ms = (b.ns_swaps - a.ns_swaps) / ms;
+diff --git a/docs/perf/gpu-functions.md b/docs/perf/gpu-functions.md
+index 6a829314..6367b033 100644
+--- a/docs/perf/gpu-functions.md
++++ b/docs/perf/gpu-functions.md
+@@ -30,19 +30,19 @@ itself, EDRAM and resolves on the GPU, presentation.
+ 
+ | rank | function | scene / lane | ns/call x calls a frame = ms/frame | allocs / bytes a frame | method | owner | status |
+ |---|---|---|---|---|---|---|---|
+-| 1 | `VulkanRenderer::Draw` with its lambda (state, descriptors, batching of one draw), layer/gfx/src/vulkan/renderer.cpp:2426 | city A / gpu A / exports A; city B / gpu B / exports B | A: 532 ns x 2509 = 1.34 ms; 791 x 2577 = 2.04; 945 x 2629 = 2.48. B: 715 x 2509 = 1.79; 957 x 2577 = 2.47; 954 x 2629 = 2.51 | part of the frame's 54 / 75 / 904 allocs (11.5 / 14.6 / 72 KB) | renderer counter `draws` (ms and calls); sampled: Draw's own code 13.2% / 8.6% / 4.4% of the process | opt1 | in progress |
++| 1 | `VulkanRenderer::Draw` with its lambda (state, descriptors, batching of one draw), layer/gfx/src/vulkan/renderer.cpp:2426 | city A / gpu A / exports A; city B / gpu B / exports B | A: 532 ns x 2509 = 1.34 ms; 791 x 2577 = 2.04; 945 x 2629 = 2.48. B: 715 x 2509 = 1.79; 957 x 2577 = 2.47; 954 x 2629 = 2.51 | part of the frame's 54 / 75 / 904 allocs (11.5 / 14.6 / 72 KB) | renderer counter `draws` (ms and calls); sampled: Draw's own code 13.2% / 8.6% / 4.4% of the process | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22) |
+ | 2 | Command recording and submission: `RecordJob` renderer.cpp:3782, `Submit` renderer.cpp:4230 (the NVIDIA driver's recording shows as nvoglv64!vkGetInstanceProcAddr) | city / gpu / exports, lane A | submit 0.22 / 0.40 / 0.36 ms (1 a frame + batches); driver recording sampled 0.08 / 0.32 / 0.93 ms | none measured | renderer counter `submit`; sampled share x processors / FPS; split since gpu-fn-submit into `ms.submit_parts` (hand-off, flush wait/upload/reset, submit thread, recording threads) and gfx_submit_tests --bench (ns/draw against the driver's raw replay of the same calls) | gpu-fn-submit | at limit (docs/perf/archive/2026-12-10-gpu-fn-submit/NOTES.md): `submit` was the renderer thread's per-draw hand-off + Flush (B city: 3.92 of 4.28 ms = fence wait, GPU-bound). Recording 1.1-1.35x the driver's raw replay (A 208 vs 151-155 ns/draw, B 140-153 vs 127-130), vkQueueSubmit 1.3-1.6x one empty submit, hand-off 59-64 ns/draw with diagnostics on, ~45 off (~16 of it the job fill's tail, ~29 its own) against a floor of ~22 (wake 7.9 + `MarkWritten` 13-14 (row 5) + the 256 B copy ~1), the 7 ns gap itemised (key, pass check, queue: L1 loads, no atomics); 100x = 0.6 ns, below the wake alone. Jobs 768 -> 256 B: full bench -Lane AB, lane A avg FPS -0.9..+6.3% (city +6.3%), lane B within +-1.3% (GPU-bound); 1% and 10% lows by median within -2.7..+1.9% on both lanes, pooled 1% low 504 -> 511 FPS (A, 65 runs) and 113 -> 113 (B); -8 to -17 MB a scene; stream, pixels and the textured split pinned by gfx_submit_tests |
+-| 3 | Lock hand-off on the renderer thread (ntdll RtlReleaseSRWLockExclusive, 13% of that thread on city); which mutex is not attributed yet | city / gpu / exports, lane A | 0.22 / 0.21 / 0.18 ms (per draw: 89 / 81 / 67 ns) | none | sampled share x processors / FPS; needs a stack sample to name the mutex | open | open |
+-| 4 | `DRAW_INDX` packet in `CommandProcessor::ExecutePacket`, layer/gfx/src/command_processor.cpp:762 | A; B | A: 96 ns x 2504 = 0.24 ms; 111 x 2572 = 0.29; 110 x 2509 = 0.28. B: 136 / 146 / 139 ns = 0.34 / 0.38 / 0.35 ms | none | `--packet-stats` packet table | gpu-fn-packets | open, follow-up queued: async hand-off 81.0 -> 55.2 ns (1.47x), no-op renderer 12.7 -> 11.6 ns; bound 30-40 ns (queue lines back from the renderer core). Removable: one Reserve/Publish per draw (~3 ns, with rthread), Stable() skipped for unchanged shaders (~2 ns), DrawCall index span instead of a vector (~2-3 ns, with opt1), flat dispatch (~1 ns); [archive/2026-12-10-gpu-fn-packets](archive/2026-12-10-gpu-fn-packets/NOTES.md), [LIMITS](archive/2026-12-10-gpu-fn-packets/LIMITS.md) |
+-| 5 | `VulkanRenderer::MarkWritten` (surface written ranges per draw), renderer.cpp:852 | city / gpu / exports, lane A | 42 / 77 / 45 ns x ~2550 = 0.11 / 0.20 / 0.12 ms | none | sampled (1.8% / 1.8% / 0.8%) x processors / FPS, divided by draws | open | open |
+-| 6 | memmove on the renderer thread (9% of it on city: draw constants and register copies) | city / gpu / exports, lane A | 0.18 / 0.20 / 0.19 ms (70 / 77 / 72 ns a draw) | none | sampled (3.0% / 1.8% / 1.3%); attributed by line + rdtsc timers: system-constants compare (544 B) ~60 ticks, float-constant writes ~45+45, DrawJob init + hand-over 38+60 | gpu-rthread-memmove | partial ([2026-12-12-gfx-renderer-memmove](archive/2026-12-12-gfx-renderer-memmove/)): draw jobs zero only their head and hand over only used bindings, renderer thread gpu -0.07 / exports -0.11 ms a frame, city flat; register write counts tried and dropped; ceiling measured 2026-12-13 (system constants built and compared every draw, 95-99.8% unchanged, ~0.06-0.13 ms a frame; floats miss every draw): open, an input-keyed system-constants memo is next, after the freeze |
+-| 7 | `SET_CONSTANT` packet, command_processor.cpp:770 | A; B | A: 33 ns x 5046 = 0.17 ms; 26 x 4926 = 0.13; 39 x 5422 = 0.21. B: 43 / 33 / 41 ns = 0.22 / 0.16 / 0.22 ms | none | `--packet-stats` | gpu-fn-packets | open, follow-up queued: 4 / 16 / 64 dwords 17.2 / 41.7 / 140.2 -> 9.7 / 10.5 / 14.2 ns (1.8x / 4.0x / 9.9x); bound 2.6 / 3.5 / 6.5 ns. Removable: flat dispatch without ExecuteType3's frame (~1-1.4 ns), WriteConstantWords inlined (~1 ns), opcode counter under diagnostics and stopping_ per IB (~0.5 ns), bank-bound check for constant types 0-3 (~0.4 ns); [archive/2026-12-10-gpu-fn-packets](archive/2026-12-10-gpu-fn-packets/NOTES.md), [LIMITS](archive/2026-12-10-gpu-fn-packets/LIMITS.md) |
+-| 8 | Register hand-over to the renderer thread: `AsyncRenderer::SendRegisters` layer/gfx/src/async_renderer.cpp:102, `AsyncRenderer::Execute`, `Run` | city / gpu / exports, lane A | 0.09 / 0.12 / 0.10 ms (~36-47 ns a draw) | none | sampled (1.5% / 1.1% / 0.7%) | open | open |
++| 3 | Lock hand-off on the renderer thread (ntdll RtlReleaseSRWLockExclusive, 13% of that thread on city); which mutex is not attributed yet | city / gpu / exports, lane A | 0.22 / 0.21 / 0.18 ms (per draw: 89 / 81 / 67 ns) | none | sampled share x processors / FPS; needs a stack sample to name the mutex | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22) |
++| 4 | `DRAW_INDX` packet in `CommandProcessor::ExecutePacket`, layer/gfx/src/command_processor.cpp:762 | A; B | A: 96 ns x 2504 = 0.24 ms; 111 x 2572 = 0.29; 110 x 2509 = 0.28. B: 136 / 146 / 139 ns = 0.34 / 0.38 / 0.35 ms | none | `--packet-stats` packet table | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22): open, follow-up queued: async hand-off 81.0 -> 55.2 ns (1.47x), no-op renderer 12.7 -> 11.6 ns; bound 30-40 ns (queue lines back from the renderer core). Removable: one Reserve/Publish per draw (~3 ns, with rthread), Stable() skipped for unchanged shaders (~2 ns), DrawCall index span instead of a vector (~2-3 ns, with opt1), flat dispatch (~1 ns); [archive/2026-12-10-gpu-fn-packets](archive/2026-12-10-gpu-fn-packets/NOTES.md), [LIMITS](archive/2026-12-10-gpu-fn-packets/LIMITS.md) |
++| 5 | `VulkanRenderer::MarkWritten` (surface written ranges per draw), renderer.cpp:852 | city / gpu / exports, lane A | 42 / 77 / 45 ns x ~2550 = 0.11 / 0.20 / 0.12 ms | none | sampled (1.8% / 1.8% / 0.8%) x processors / FPS, divided by draws | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22) |
++| 6 | memmove on the renderer thread (9% of it on city: draw constants and register copies) | city / gpu / exports, lane A | 0.18 / 0.20 / 0.19 ms (70 / 77 / 72 ns a draw) | none | sampled (3.0% / 1.8% / 1.3%); attributed by line + rdtsc timers: system-constants compare (544 B) ~60 ticks, float-constant writes ~45+45, DrawJob init + hand-over 38+60 | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22); before: partial ([2026-12-12-gfx-renderer-memmove](archive/2026-12-12-gfx-renderer-memmove/)): draw jobs zero only their head and hand over only used bindings, renderer thread gpu -0.07 / exports -0.11 ms a frame, city flat; register write counts tried and dropped; ceiling measured 2026-12-13 (system constants built and compared every draw, 95-99.8% unchanged, ~0.06-0.13 ms a frame; floats miss every draw): open, an input-keyed system-constants memo is next, after the freeze |
++| 7 | `SET_CONSTANT` packet, command_processor.cpp:770 | A; B | A: 33 ns x 5046 = 0.17 ms; 26 x 4926 = 0.13; 39 x 5422 = 0.21. B: 43 / 33 / 41 ns = 0.22 / 0.16 / 0.22 ms | none | `--packet-stats` | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22): open, follow-up queued: 4 / 16 / 64 dwords 17.2 / 41.7 / 140.2 -> 9.7 / 10.5 / 14.2 ns (1.8x / 4.0x / 9.9x); bound 2.6 / 3.5 / 6.5 ns. Removable: flat dispatch without ExecuteType3's frame (~1-1.4 ns), WriteConstantWords inlined (~1 ns), opcode counter under diagnostics and stopping_ per IB (~0.5 ns), bank-bound check for constant types 0-3 (~0.4 ns); [archive/2026-12-10-gpu-fn-packets](archive/2026-12-10-gpu-fn-packets/NOTES.md), [LIMITS](archive/2026-12-10-gpu-fn-packets/LIMITS.md) |
++| 8 | Register hand-over to the renderer thread: `AsyncRenderer::SendRegisters` layer/gfx/src/async_renderer.cpp:102, `AsyncRenderer::Execute`, `Run` | city / gpu / exports, lane A | 0.09 / 0.12 / 0.10 ms (~36-47 ns a draw) | none | sampled (1.5% / 1.1% / 0.7%) | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22) |
+ | 9 | Shader loads: `IM_LOAD` command_processor.cpp:800, `LOAD_ALU_CONSTANT` :783, `VulkanRenderer::GetModule` renderer.cpp:1955 | gpu, A; B | A: IM_LOAD 48 ns x 1531 = 0.07 ms, LOAD_ALU_CONSTANT 39 ns x 1836 = 0.07, GetModule 0.06 ms (sampled), shaders 0.024 ms. B: 62 / 53 ns = 0.10 / 0.10 ms | none | `--packet-stats`, renderer counter `shaders`, sampled | gpu-fn-packets | at limit (gap itemised): LOAD_ALU_CONSTANT 16 / 64 dwords 20.5 / 45.3 -> 12.1 / 15.6 ns (1.7x / 2.9x); IM_LOAD reloads 64 / 256 dwords 24.3 / 41.1 -> 17.9 / 35.9 ns, bound = the guest compare (no generic write-watch); immediate loads by content in a follow-up (2.4-3.9x on the captures); [archive/2026-12-10-gpu-fn-packets](archive/2026-12-10-gpu-fn-packets/NOTES.md), [LIMITS](archive/2026-12-10-gpu-fn-packets/LIMITS.md) |
+ | 10 | Resolves on the GPU: `ResolveOnGpu` renderer.cpp:5090 (recording; MSAA sample copies excluded, see below) | city / gpu / exports, A; B | A: 16 us x 2 = 0.03 ms; 11.7 us x 10 = 0.12; 21 us x 2 = 0.04. B: 22 / 15 / 28 us = 0.04 / 0.15 / 0.06 ms; GPU ms (city, B) 0.94 | none | renderer counters `resolves` (CPU) and GPU timestamps | open | open |
+-| 11 | Pipeline lookup: `BytesHash<PipelineKey>`, pipeline map, `CreatePipeline` renderer.cpp:2228 (no creation once warm) | gpu, A; B | A: 0.056 ms (22 ns a draw); B: 0.074 ms | none warm | renderer counter `pipelines`; sampled hash 0.3% | open | open |
+-| 12 | `GetSurface` renderer.cpp:744 (the surfaces' unordered_map) | gpu, A | 0.055 ms (21 ns a draw) | none | sampled (0.5%) | open | open |
+-| 13 | `TextureSetLayout` renderer.cpp:1987 (std::map lookup a draw) | city, A | 0.018 ms (7 ns a draw) | none | sampled (0.3%) | open | open |
++| 11 | Pipeline lookup: `BytesHash<PipelineKey>`, pipeline map, `CreatePipeline` renderer.cpp:2228 (no creation once warm) | gpu, A; B | A: 0.056 ms (22 ns a draw); B: 0.074 ms | none warm | renderer counter `pipelines`; sampled hash 0.3% | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22) |
++| 12 | `GetSurface` renderer.cpp:744 (the surfaces' unordered_map) | gpu, A | 0.055 ms (21 ns a draw) | none | sampled (0.5%) | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22) |
++| 13 | `TextureSetLayout` renderer.cpp:1987 (std::map lookup a draw) | city, A | 0.018 ms (7 ns a draw) | none | sampled (0.3%) | gpu-opt-drawpath | in progress (gpu-opt-drawpath, 2026-12-22) |
+ | 14 | Present: `Swap` renderer.cpp:6636 and the presenter | all, A; B | < 0.001 ms CPU (counter `swaps`); driver present 0.2% sampled | none | renderer counter `swaps` | open | open |
+ 
+ Lane A = NVIDIA RTX 5070 Ti with cores 0-7; lane B = the Radeon iGPU with cores 14-15. Measured 2026-12-10 at Any360 0.1.622
+diff --git a/layer/gfx/CMakeLists.txt b/layer/gfx/CMakeLists.txt
+index aac0da77..a266e9a7 100644
+--- a/layer/gfx/CMakeLists.txt
++++ b/layer/gfx/CMakeLists.txt
+@@ -182,6 +182,13 @@ target_link_libraries(gfx_draw_bench PRIVATE any360_gfx_vulkan)
+ target_compile_options(gfx_draw_bench PRIVATE -Wall -Wextra)
+ add_test(NAME gfx_draw_bench COMMAND gfx_draw_bench)
+ 
++# The renderer's per-draw bookkeeping (MarkWritten, ...) against reference models of its earlier code, random states;
++# --bench: ns and allocations a call of each against its reference model.
++add_executable(gfx_draw_path_tests tests/gfx_draw_path_tests.cpp)
++target_link_libraries(gfx_draw_path_tests PRIVATE any360_gfx_vulkan)
++target_compile_options(gfx_draw_path_tests PRIVATE -Wall -Wextra)
++add_test(NAME gfx_draw_path_tests COMMAND gfx_draw_path_tests)
++
+ # Thousands of frames (textures changing and coming and going, a resolve, a swap): nothing the renderer holds grows
+ # without bound, the process's memory stops growing; CPU and GPU time a frame reported as a baseline.
+ add_executable(gfx_resource_tests tests/gfx_resource_tests.cpp)
+diff --git a/layer/gfx/include/any360/gfx/async_renderer.h b/layer/gfx/include/any360/gfx/async_renderer.h
+index 6abb7a9c..2b683e4b 100644
+--- a/layer/gfx/include/any360/gfx/async_renderer.h
++++ b/layer/gfx/include/any360/gfx/async_renderer.h
+@@ -71,8 +71,21 @@ class AsyncRenderer : public Renderer {
+   // Until the worker is done with `target` bytes: a short spin, then asleep until the worker frees room.
+   void WaitConsumed(size_t target);
+   void WakeProducer();
+-  void SendRegisters();  // the register blocks written since the last call that reads them
++  // The register blocks written since the last call that reads them: CollectRuns takes them as runs (the payload's
++  // bytes, 0 when none), WriteRuns writes those runs at `out` (returns their end), SendRegisters queues them alone.
++  uint32_t CollectRuns();
++  uint8_t* WriteRuns(uint8_t* out) const;
++  void SendRegisters();
++  void ApplyRuns(const uint8_t* payload, uint32_t bytes);  // the worker's: runs into its register file
+   const Shader* Stable(const Shader* shader);  // a copy that stays while the worker may use it
++  // Stable, first against the shader of the last draw in that stage.
++  struct LastShader {
++    uint64_t hash = 0;
++    uint32_t type = 0;
++    const Shader* stable = nullptr;
++  };
++  const Shader* StableLast(const Shader* shader, LastShader& last);
++  LastShader last_shaders_[2];
+   void Run();
+   void Execute(Op op, const uint8_t* payload, uint32_t bytes);
+ 
+@@ -107,6 +120,7 @@ class AsyncRenderer : public Renderer {
+   std::array<RecentShader, 1u << kRecentShadersLog2> recent_shaders_{};
+   // SendRegisters' runs of written blocks (first block, blocks), the most a register file can have.
+   uint32_t runs_[CommandProcessor::kDirtyWords * 64][2];
++  uint32_t run_count_ = 0;
+ };
+ 
+ }  // namespace any360::gfx
+diff --git a/layer/gfx/include/any360/gfx/command_processor.h b/layer/gfx/include/any360/gfx/command_processor.h
+index f89d797b..ae5be4f3 100644
+--- a/layer/gfx/include/any360/gfx/command_processor.h
++++ b/layer/gfx/include/any360/gfx/command_processor.h
+@@ -47,6 +47,17 @@ struct Shader {
+ 
+ enum class DrawSource : uint32_t { kDma = 0, kImmediate = 1, kAuto = 2 };
+ 
++// 32-bit words another object holds, valid during the call they are passed to.
++struct WordSpan {
++  const uint32_t* words = nullptr;
++  uint32_t count = 0;
++  const uint32_t* data() const { return words; }
++  size_t size() const { return count; }
++  bool empty() const { return count == 0; }
++  const uint32_t* begin() const { return words; }
++  const uint32_t* end() const { return words + count; }
++};
++
+ struct DrawCall {
+   uint32_t primitive_type = 0;  // VGT_DRAW_INITIATOR bits 0-5
+   uint32_t index_count = 0;
+@@ -57,7 +68,7 @@ struct DrawCall {
+   uint32_t index_base = 0;   // kDma: guest physical address of the indices
+   uint32_t index_bytes = 0;  // kDma: their length
+   Endian index_endian = Endian::kNone;
+-  std::vector<uint32_t> immediate;  // kImmediate: the packet's index dwords, host order
++  WordSpan immediate;  // kImmediate: the packet's index dwords, host order
+   const Shader* vertex_shader = nullptr;
+   const Shader* pixel_shader = nullptr;
+   const uint32_t* registers = nullptr;  // the register file at the draw (reg::kRegisterCount dwords)
+@@ -271,6 +282,8 @@ class CommandProcessor : public sys::GpuBackend {
+   bool ExecutePacket(Reader& r, int depth);
+   bool ExecuteType0(Reader& r, uint32_t packet);
+   bool ExecuteType3(Reader& r, uint32_t packet, int depth);
++  // A SET_CONSTANT packet that is not predicated (ExecuteType3's case, without its frame).
++  bool SetConstant(Reader& r, uint32_t packet);
+   // An indirect buffer run as INDIRECT_BUFFER runs it (`depth` the caller's).
+   void RunIndirect(uint32_t address, uint32_t dwords, int depth);
+   void SetRegister(uint32_t index, uint32_t value);
+@@ -311,6 +324,7 @@ class CommandProcessor : public sys::GpuBackend {
+     opcode_ticks_[opcode].store(opcode_ticks_[opcode].load(std::memory_order_relaxed) + ticks, std::memory_order_relaxed);
+   }
+   std::vector<uint32_t> wrapped_shader_;  // an immediate load gathered across the ring's end
++  std::vector<uint32_t> immediate_;       // the immediate indices of the draw being submitted (DrawCall::immediate)
+   void Interrupt(uint32_t source, uint32_t cpu);
+ 
+   uint8_t* Host(uint32_t address) const { return physical_ + (address & 0x1FFFFFFF); }
+diff --git a/layer/gfx/include/any360/gfx/vulkan/renderer.h b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+index 7f4fa6fa..103fc58d 100644
+--- a/layer/gfx/include/any360/gfx/vulkan/renderer.h
++++ b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+@@ -178,6 +178,9 @@ struct RendererStats {
+   // Draws in four parts: shaders, textures and fixed state; targets, scissor and pipeline; constants and indices;
+   // descriptor sets and recording.
+   uint64_t ns_draw_setup = 0, ns_draw_targets = 0, ns_draw_constants = 0, ns_draw_record = 0;
++  uint64_t system_constants_reused = 0;  // draws whose system constants were built from the last draw's inputs
++  uint64_t edram_marks = 0, edram_marks_skipped = 0;  // MarkWritten calls; those whose rows already were as written
++  uint64_t edram_changes = 0;  // EDRAM state changes outside MarkWritten (surfaces made, syncs, clears)
+   uint64_t ns_draw_indices = 0;  // in recording: the DMA indices copied and swapped (ConvertGuestIndices)
+   uint64_t draw_index_bytes = 0, draw_index_draws = 0;  // their bytes and draws
+ };
+@@ -219,7 +222,11 @@ struct Fsr1Constants {
+ Fsr1Constants Fsr1Setup(uint32_t frame_width, uint32_t frame_height, uint32_t image_width, uint32_t image_height,
+                         uint32_t out_width, uint32_t out_height, float sharpness);
+ 
++struct RendererProbe;  // tests: the renderer's private state and functions
++
+ class VulkanRenderer : public gfx::Renderer {
++  friend struct RendererProbe;
++
+  public:
+   // `physical`: guest physical memory; the first `mirror_bytes` of it are visible to shaders. `resolution_scale`: host
+   // pixels a guest pixel along each axis (1-4).
+@@ -319,6 +326,7 @@ class VulkanRenderer : public gfx::Renderer {
+     std::vector<uint64_t> version;  // by tile row
+     std::vector<Surface*> writer;   // by tile row (null: none yet)
+     uint32_t members = 0;
++    uint64_t changes = 0;  // MarkWritten calls that changed its rows or told its surfaces about writes over them
+   };
+   struct Surface {
+     SurfaceKey key;
+@@ -355,6 +363,19 @@ class VulkanRenderer : public gfx::Renderer {
+     // A 32-bit colour surface: the first of its tile rows a colour surface of another format wrote over since it last
+     // looked at them (SyncFormatsIntoColour); SIZE_MAX when none.
+     size_t format_over_row = SIZE_MAX;
++    // The other surfaces of this pitch whose bases are a whole number of 32-bit tile rows from this one's (the
++    // surfaces MarkWritten tells about its writes), as of `neighbours_of` surfaces made.
++    std::vector<Surface*> neighbours;
++    size_t neighbours_of = 0;
++    // The tile rows [marked_first, marked_last) of its last MarkWritten, its group's `changes` and the renderer's
++    // `edram_epoch_` right after it: while both stay, the EDRAM state already is what writing those rows again makes,
++    // up to the versions' numbering.
++    int32_t marked_first = 0, marked_last = 0;
++    uint64_t marked_changes = 0, marked_epoch = UINT64_MAX;
++    // GroupNewer found none of its first `current_rows` tile rows newer elsewhere in its group, at its group's
++    // `changes` and the renderer's `edram_epoch_` of then.
++    mutable size_t current_rows = 0;
++    mutable uint64_t current_changes = 0, current_epoch = UINT64_MAX;
+     // Guest 2x MSAA drawn at the console's sample positions (UseViews): two layers of a pixel each (sample 0, then 1,
+     // the pass's views), each drawn with its sample's offset. The image keeps its rows (a pixel's samples one under the
+     // other, as EDRAM holds them) for everything else: the layers are copied into them before they are read
+@@ -655,9 +676,14 @@ class VulkanRenderer : public gfx::Renderer {
+   bool GroupNewer(const Surface* surface, int32_t need_bottom = INT32_MAX) const {
+     if (!surface || !surface->group || surface->group->members < 2) return false;
+     const EdramGroup& g = *surface->group;
+-    for (size_t i = 0, rows = RowsAbove(*surface, need_bottom); i < rows; ++i) {
++    const size_t rows = RowsAbove(*surface, need_bottom);
++    if (surface->current_epoch == edram_epoch_ && surface->current_changes == g.changes && rows <= surface->current_rows) {
++      return false;
++    }
++    for (size_t i = 0; i < rows; ++i) {
+       if (g.version[surface->row0 + i] > surface->have[i] && g.writer[surface->row0 + i] != surface) return true;
+     }
++    surface->current_rows = rows, surface->current_changes = g.changes, surface->current_epoch = edram_epoch_;
+     return false;
+   }
+   // The tile rows of `surface` host rows [top, bottom) cover, written by it now.
+@@ -674,6 +700,8 @@ class VulkanRenderer : public gfx::Renderer {
+                             uint32_t word, const Surface* skip);
+   std::map<std::array<uint32_t, 4>, std::unique_ptr<EdramGroup>> edram_groups_;
+   uint64_t edram_version_ = 0;
++  uint64_t edram_epoch_ = 0;  // changes to the EDRAM state other than MarkWritten's (surfaces made, syncs, clears)
++  void EdramChanged() { ++edram_epoch_, ++stats_.edram_changes; }
+   uint32_t viewport_extent_ = 4096;  // the host viewport's size for every draw (a power of two: Draw)
+   // What a surface's samples or layers hold newer, less a rectangle its single-sample image now holds the same: by
+   // the band rule of ResolveSamples (only a band across what was drawn takes it in).
+@@ -908,6 +936,7 @@ class VulkanRenderer : public gfx::Renderer {
+     std::vector<std::pair<uint64_t, uint64_t>> timing_keys;  // ANY360_DRAW_TIMING: each draw's pixel / vertex hash
+     std::vector<uint32_t> timing_indices;                     // and its index count
+     std::vector<std::pair<uint64_t, uint64_t>> shader_pairs;  // the vertex / pixel shaders it draws with (stall report)
++    std::array<uint16_t, 512> shader_pair_slots{};  // shader_pairs by hash (open addressing): index + 1, 0 empty
+     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
+     std::vector<std::string> checkpoints;  // its draws marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
+     std::array<uint8_t, kGpuMarks> mark_kinds{};
+@@ -967,6 +996,8 @@ class VulkanRenderer : public gfx::Renderer {
+   std::array<Batch, kBatches> batches_;
+   uint32_t current_ = 0;  // the batch being recorded (not in flight)
+   Batch& batch() { return batches_[current_]; }
++  // Notes a draw's vertex / pixel shader pair in the batch's list (once each, the first 256).
++  void NoteShaderPair(Batch& b, uint64_t vs, uint64_t ps);
+   void FinishBatch(Batch& b);  // on the completion thread
+   void FinishMemExportLogs(Batch& b);
+   void FinishWriteBacks(Batch& b);
+@@ -1229,6 +1260,9 @@ class VulkanRenderer : public gfx::Renderer {
+     bool valid = false;
+   };
+   std::array<LastConstants, 8> last_constants_;  // by constant buffer (fewer than 8)
++  // The last draw's system constants and what they were built from (SystemInputs).
++  struct SystemMemo;
++  std::unique_ptr<SystemMemo> system_memo_;
+   uint32_t last_fetch_slots_ = 0;  // the fetch constants the last fetch block holds (the others: whatever was there)
+   std::vector<uint8_t> float_scratch_;  // a stage's float constants packed, before they are compared
+   static constexpr uint32_t kDrawSets = 8192, kDrawDescriptors = 32768;  // texture sets and descriptors a batch holds
+diff --git a/layer/gfx/include/any360/gfx/vulkan/system_constants.h b/layer/gfx/include/any360/gfx/vulkan/system_constants.h
+new file mode 100644
+index 00000000..031560e3
+--- /dev/null
++++ b/layer/gfx/include/any360/gfx/vulkan/system_constants.h
+@@ -0,0 +1,49 @@
++// A draw's system constants (the translated shaders' viewport transform, index load, alpha test, clip planes, colour
++// target biases): built by BuildSystemConstants from SystemInputs alone, and SystemInputs from the registers and the
++// draw's state alone, so that a draw whose inputs equal the last draw's reuses its constants.
++#pragma once
++
++#include <cstdint>
++
++#include <rex/graphics/pipeline/shader/spirv_translator.h>
++
++namespace any360::gfx::vk {
++
++// The draw's state the system constants depend on besides the registers (VulkanRenderer::Draw's).
++struct SystemDraw {
++  bool polygonal = false, line = false, point_list = false, as_views = false, tessellated = false;
++  // A rectangle or point list of DMA indices: its vertex shader loads the guest indices itself.
++  bool index_load = false, index_32 = false;
++  uint32_t index_base = 0, index_endian = 0;  // as the draw gives them (index_endian: the guest's Endian)
++  int32_t sample_x = 1, pass_sample_y = 1, offset_x = 0, offset_y = 0;  // offset: PA_SC_WINDOW_OFFSET's
++  float size[2] = {};                                                    // the host viewport
++  uint32_t swizzled_signs[8] = {}, textures_scaled = 0, textures_whole_target = 0;
++  uint32_t clip_planes = 0;  // PA_CL_CLIP_CNTL ucp_ena_0-5, unless clip_disable
++  uint32_t colors = 0;       // the colour targets bound, a bit each
++};
++
++// Everything BuildSystemConstants reads, zero where it reads nothing (equal inputs, equal constants).
++struct SystemInputs {
++  uint32_t flags;  // SystemDraw's bools (polygonal, line, point_list, as_views, tessellated, index_load, index_32)
++  uint32_t vte;
++  uint32_t vport[6];  // PA_CL_VPORT_* where PA_CL_VTE_CNTL enables it
++  int32_t window_shift[2];
++  uint32_t half_pixel;
++  int32_t sample_x, pass_sample_y;
++  float size[2];
++  uint32_t point_size, point_minmax;
++  uint32_t index_offset, index_min, index_max;
++  uint32_t tess_min, tess_max;
++  uint32_t index_base, index_endian;
++  uint32_t swizzled_signs[8];
++  uint32_t textures_scaled, textures_whole_target;
++  uint32_t alpha_func, alpha_ref, alpha_to_mask, msaa;
++  uint32_t user_clip_planes[6][4];  // the enabled planes, packed in order
++  uint32_t color_infos[4];
++  uint32_t colors;
++};
++
++SystemInputs SystemInputsOf(const uint32_t* registers, const SystemDraw& draw);
++void BuildSystemConstants(const SystemInputs& in, rex::graphics::SpirvShaderTranslator::SystemConstants& out);
++
++}  // namespace any360::gfx::vk
+diff --git a/layer/gfx/src/async_renderer.cpp b/layer/gfx/src/async_renderer.cpp
+index 571555f7..eb51caa3 100644
+--- a/layer/gfx/src/async_renderer.cpp
++++ b/layer/gfx/src/async_renderer.cpp
+@@ -11,9 +11,11 @@ constexpr uint32_t kBlockWords = CommandProcessor::kBlockRegisters;
+ constexpr uint32_t kBlocks = CommandProcessor::kDirtyWords * 64;
+ constexpr uint32_t Align8(uint32_t bytes) { return (bytes + 7) & ~7u; }
+ 
++// A draw's command: this, then the register runs written since the last call (register_bytes of them, as kRegisters
++// carries them), then the immediate indices.
+ struct DrawPayload {
+-  uint32_t primitive_type, index_count, source, index_32, major_mode_explicit, edram_mode, index_base, index_bytes,
+-      index_endian, immediate_count;
++  uint32_t register_bytes, primitive_type, index_count, source, index_32, major_mode_explicit, edram_mode, index_base,
++      index_bytes, index_endian, immediate_count, unused;
+   const Shader* vertex_shader;
+   const Shader* pixel_shader;
+ };
+@@ -110,10 +112,11 @@ void AsyncRenderer::Announce() {
+   }
+ }
+ 
+-void AsyncRenderer::SendRegisters() {
++uint32_t AsyncRenderer::CollectRuns() {
+   uint64_t dirty[CommandProcessor::kDirtyWords];
+   const uint64_t words = cp_.TakeDirtyBlocks(dirty);
+-  if (!words) return;
++  run_count_ = 0;
++  if (!words) return 0;
+   // Runs of consecutive written blocks, found by set bits (most draws write a few blocks).
+   uint32_t (&runs)[kBlocks][2] = runs_;
+   uint32_t run_count = 0, payload = 0;
+@@ -132,12 +135,14 @@ void AsyncRenderer::SendRegisters() {
+       bits = first + length >= 64 ? 0 : bits & ~(((uint64_t(1) << length) - 1) << first);
+     }
+   }
+-  if (!run_count) return;
+-  payload += 8 * run_count;
+-  uint8_t* at = Reserve(Align8(uint32_t(sizeof(Header)) + payload));
+-  uint8_t* out = at + sizeof(Header);
++  run_count_ = run_count;
++  return run_count ? payload + 8 * run_count : 0;
++}
++
++uint8_t* AsyncRenderer::WriteRuns(uint8_t* out) const {
++  const uint32_t (&runs)[kBlocks][2] = runs_;
+   const uint32_t* registers = cp_.registers();
+-  for (uint32_t r = 0; r < run_count; ++r) {
++  for (uint32_t r = 0; r < run_count_; ++r) {
+     std::memcpy(out, runs[r], 8);
+     out += 8;
+     // The file's last block runs past its end: what is beyond stays zero.
+@@ -151,9 +156,27 @@ void AsyncRenderer::SendRegisters() {
+     }
+     out += size_t(words) * 4;
+   }
++  return out;
++}
++
++void AsyncRenderer::SendRegisters() {
++  const uint32_t payload = CollectRuns();
++  if (!payload) return;
++  uint8_t* at = Reserve(Align8(uint32_t(sizeof(Header)) + payload));
++  WriteRuns(at + sizeof(Header));
+   Publish(at, Op::kRegisters, payload);
+ }
+ 
++void AsyncRenderer::ApplyRuns(const uint8_t* payload, uint32_t bytes) {
++  for (const uint8_t* p = payload; p < payload + bytes;) {
++    uint32_t run[2];
++    std::memcpy(run, p, 8);
++    const size_t words = size_t(run[1]) * kBlockWords;
++    std::memcpy(shadow_.data() + size_t(run[0]) * kBlockWords, p + 8, words * 4);
++    p += 8 + words * 4;
++  }
++}
++
+ const Shader* AsyncRenderer::Stable(const Shader* shader) {
+   if (!shader) return nullptr;
+   const uint64_t key = shader->hash ^ (uint64_t(shader->type & 1) << 63);
+@@ -170,15 +193,27 @@ void AsyncRenderer::ShaderLoaded(const Shader& shader) {
+   Stable(&shader);
+ }
+ 
++const Shader* AsyncRenderer::StableLast(const Shader* shader, LastShader& last) {
++  if (!shader) return nullptr;
++  if (shader->hash == last.hash && shader->type == last.type && last.stable) return last.stable;
++  last = {shader->hash, shader->type, Stable(shader)};
++  return last.stable;
++}
++
+ void AsyncRenderer::Draw(const DrawCall& draw) {
+-  SendRegisters();
+-  const DrawPayload p{draw.primitive_type, draw.index_count, uint32_t(draw.source), draw.index_32, draw.major_mode_explicit,
+-                      draw.edram_mode, draw.index_base, draw.index_bytes, uint32_t(draw.index_endian),
+-                      uint32_t(draw.immediate.size()), Stable(draw.vertex_shader), Stable(draw.pixel_shader)};
+-  const uint32_t payload = uint32_t(sizeof(p) + draw.immediate.size() * 4);
++  // One command: the register blocks written since the last call, then the draw.
++  const uint32_t register_bytes = CollectRuns();
++  const DrawPayload p{register_bytes, draw.primitive_type, draw.index_count, uint32_t(draw.source), draw.index_32,
++                      draw.major_mode_explicit, draw.edram_mode, draw.index_base, draw.index_bytes,
++                      uint32_t(draw.index_endian), uint32_t(draw.immediate.size()), 0,
++                      StableLast(draw.vertex_shader, last_shaders_[0]), StableLast(draw.pixel_shader, last_shaders_[1])};
++  const uint32_t payload = uint32_t(register_bytes + sizeof(p) + draw.immediate.size() * 4);
+   uint8_t* at = Reserve(Align8(uint32_t(sizeof(Header)) + payload));
+-  std::memcpy(at + sizeof(Header), &p, sizeof(p));
+-  if (!draw.immediate.empty()) std::memcpy(at + sizeof(Header) + sizeof(p), draw.immediate.data(), draw.immediate.size() * 4);
++  uint8_t* out = at + sizeof(Header);
++  std::memcpy(out, &p, sizeof(p));
++  out += sizeof(p);
++  if (register_bytes) out = WriteRuns(out);
++  if (!draw.immediate.empty()) std::memcpy(out, draw.immediate.data(), draw.immediate.size() * 4);
+   Publish(at, Op::kDraw, payload);
+ }
+ 
+@@ -283,16 +318,9 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
+   switch (op) {
+     case Op::kWrap:
+       break;
+-    case Op::kRegisters: {
+-      for (const uint8_t* p = payload; p < payload + bytes;) {
+-        uint32_t run[2];
+-        std::memcpy(run, p, 8);
+-        const size_t words = size_t(run[1]) * kBlockWords;
+-        std::memcpy(shadow_.data() + size_t(run[0]) * kBlockWords, p + 8, words * 4);
+-        p += 8 + words * 4;
+-      }
++    case Op::kRegisters:
++      ApplyRuns(payload, bytes);
+       break;
+-    }
+     case Op::kShaderLoaded: {
+       const Shader* shader;
+       std::memcpy(&shader, payload, sizeof(shader));
+@@ -302,6 +330,9 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
+     case Op::kDraw: {
+       DrawPayload p;
+       std::memcpy(&p, payload, sizeof(p));
++      payload += sizeof(p);
++      if (p.register_bytes) ApplyRuns(payload, p.register_bytes);
++      payload += p.register_bytes;
+       DrawCall draw;
+       draw.primitive_type = p.primitive_type;
+       draw.index_count = p.index_count;
+@@ -312,10 +343,7 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
+       draw.index_base = p.index_base;
+       draw.index_bytes = p.index_bytes;
+       draw.index_endian = Endian(p.index_endian);
+-      if (p.immediate_count) {
+-        draw.immediate.resize(p.immediate_count);
+-        std::memcpy(draw.immediate.data(), payload + sizeof(p), size_t(p.immediate_count) * 4);
+-      }
++      draw.immediate = {reinterpret_cast<const uint32_t*>(payload), p.immediate_count};
+       draw.vertex_shader = p.vertex_shader;
+       draw.pixel_shader = p.pixel_shader;
+       draw.registers = shadow_.data();
+diff --git a/layer/gfx/src/command_processor.cpp b/layer/gfx/src/command_processor.cpp
+index 74892b37..279c1990 100644
+--- a/layer/gfx/src/command_processor.cpp
++++ b/layer/gfx/src/command_processor.cpp
+@@ -647,9 +647,10 @@ bool CommandProcessor::ExecutePacket(Reader& r, int depth) {
+       return true;
+     default: {
+       const uint32_t opcode = (packet >> 8) & 0x7F;
+-      if (opcode == pm4::INDIRECT_BUFFER || opcode == pm4::INDIRECT_BUFFER_PFD || !Diagnosing()) {
+-        return ExecuteType3(r, packet, depth);
++      if (!Diagnosing()) {
++        return opcode == pm4::SET_CONSTANT && !(packet & 1) ? SetConstant(r, packet) : ExecuteType3(r, packet, depth);
+       }
++      if (opcode == pm4::INDIRECT_BUFFER || opcode == pm4::INDIRECT_BUFFER_PFD) return ExecuteType3(r, packet, depth);
+       const uint64_t start = __rdtsc();
+       const bool ok = ExecuteType3(r, packet, depth);
+       AddTicks(opcode, __rdtsc() - start);
+@@ -695,6 +696,27 @@ void CommandProcessor::LoadConstants(uint32_t type, uint32_t index, uint32_t add
+   }
+ }
+ 
++bool CommandProcessor::SetConstant(Reader& r, uint32_t packet) {
++  const uint32_t count = ((packet >> 16) & 0x3FFF) + 1;
++  if (count > r.remaining) return false;
++  ++opcode_counts_[pm4::SET_CONSTANT];
++  const uint32_t end = r.offset + count;
++  const uint32_t offset_type = Next(r), n = end - r.offset;
++  const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
++  if (at + n <= r.capacity) {
++    WriteConstantWords((offset_type >> 16) & 0xFF, offset_type & 0x7FF, reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at)), n);
++    r.remaining -= n;
++    r.offset = end;
++  } else {
++    WriteConstants((offset_type >> 16) & 0xFF, offset_type & 0x7FF, n, [&](uint32_t) { return Next(r); });
++    if (r.offset < end) {  // a constant type past the last: nothing read
++      r.remaining -= end - r.offset;
++      r.offset = end;
++    }
++  }
++  return true;
++}
++
+ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
+   const uint32_t opcode = (packet >> 8) & 0x7F, count = ((packet >> 16) & 0x3FFF) + 1;
+   if (count > r.remaining) return false;
+@@ -1016,7 +1038,9 @@ void CommandProcessor::Draw(Reader& r, uint32_t opcode, uint32_t end) {
+   } else if (draw.source == DrawSource::kImmediate) {
+     // Indices inside the packet (no known title emits them; the reference does not draw them): the renderer stages
+     // them as DMA indices.
+-    while (r.offset < end) draw.immediate.push_back(Next(r));
++    immediate_.clear();
++    while (r.offset < end) immediate_.push_back(Next(r));
++    draw.immediate = {immediate_.data(), uint32_t(immediate_.size())};
+   } else if (draw.source != DrawSource::kAuto) {
+     return;
+   }
+diff --git a/layer/gfx/src/vulkan/renderer.cpp b/layer/gfx/src/vulkan/renderer.cpp
+index 88b4c6f0..aadb80d7 100644
+--- a/layer/gfx/src/vulkan/renderer.cpp
++++ b/layer/gfx/src/vulkan/renderer.cpp
+@@ -2,6 +2,7 @@
+ #include "any360/gfx/vulkan/guest_indices.h"
+ #include "any360/gfx/vulkan/write_back.h"
+ #include "any360/gfx/vulkan/draw_extent.h"
++#include "any360/gfx/vulkan/system_constants.h"
+ #include "fsr1_shaders.h"
+ 
+ #include <algorithm>
+@@ -184,8 +185,15 @@ struct VulkanRenderer::TranslatedShader {
+   std::map<uint64_t, VkShaderModule> modules;  // by modification (VK_NULL_HANDLE: translation failed)
+ };
+ 
++struct VulkanRenderer::SystemMemo {
++  SystemInputs in{};
++  SpirvShaderTranslator::SystemConstants constants{};
++  bool valid = false;
++};
++
+ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirror_bytes, uint32_t resolution_scale)
+     : device_(device), physical_(physical), mirror_bytes_(mirror_bytes), scale_(std::clamp(resolution_scale, 1u, 4u)) {
++  system_memo_ = std::make_unique<SystemMemo>();
+   // Every translator feature on (what desktop Vulkan 1.3 drivers and RADV offer), but the float controls, as the
+   // device reports them: a shader declaring a mode the device lacks is invalid (NVIDIA has no 32-bit denormal flush).
+   SpirvShaderTranslator::Features features(true);
+@@ -817,6 +825,7 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
+   if (slot) return slot->image.image ? slot.get() : nullptr;
+   slot = std::make_unique<Surface>();
+   slot->key = key;
++  EdramChanged();
+   // A colour surface made over EDRAM that depth was written to holds the depth words (SyncDepthIntoColour).
+   slot->depth_over_row = key.depth ? SIZE_MAX : 0;
+   // A depth surface made over EDRAM a colour surface wrote holds its words (SyncColourIntoDepth).
+@@ -925,49 +934,61 @@ void VulkanRenderer::MarkWritten(Surface* s, int32_t top, int32_t bottom) {
+   const int32_t row_height = 16 * int32_t(scale_);
+   const int32_t first = std::max(top, 0) / row_height;
+   const int32_t last = std::min((std::max(bottom, 0) + row_height - 1) / row_height, int32_t(s->have.size()));
+-  if (first < last) {
++  if (first >= last) return;
++  ++stats_.edram_marks;
++  if (s->marked_epoch == edram_epoch_ && s->marked_changes == g.changes && first >= s->marked_first && last <= s->marked_last) {
++    ++stats_.edram_marks_skipped;
++    return;
++  }
++  {
+     // One write: every row it covers gets the same new version.
+     const uint64_t version = ++edram_version_;
+     const size_t row = s->row0 + size_t(first), rows = size_t(last - first);
+     std::fill_n(g.version.begin() + ptrdiff_t(row), rows, version);
+     std::fill_n(g.writer.begin() + ptrdiff_t(row), rows, s);
+     std::fill_n(s->have.begin() + first, rows, version);
++    ++g.changes;
+   }
+-  if (s->key.depth && first < last) {
+-    // The colour surfaces of this pitch over these tile rows read the depth words from now on (SyncDepthIntoColour).
+-    const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
+-    for (auto& [key, other] : surfaces_) {
+-      if (!other || key.depth || key.pitch != s->key.pitch || key.base % tiles_per_row != s->key.base % tiles_per_row) continue;
+-      const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
+-      if (to > 0 && from < int64_t(other->have.size())) other->depth_over_row = std::min(other->depth_over_row, size_t(std::max<int64_t>(from, 0)));
+-    }
+-  } else if (first < last && !Is64bpp(s->key.format)) {
+-    // The depth surfaces of this pitch over these tile rows read the colour words from now on (SyncColourIntoDepth).
+-    const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
+-    for (auto& [key, other] : surfaces_) {
+-      if (!other || !key.depth || key.pitch != s->key.pitch || key.base % tiles_per_row != s->key.base % tiles_per_row) continue;
+-      const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
+-      if (to > 0 && from < int64_t(other->have.size())) other->colour_over_row = std::min(other->colour_over_row, size_t(std::max<int64_t>(from, 0)));
+-    }
++  s->marked_first = first, s->marked_last = last;
++  if (!s->key.depth && Is64bpp(s->key.format)) {
++    EdramChanged();
++    s->marked_epoch = edram_epoch_, s->marked_changes = g.changes;
++    return;
+   }
+-  if (first < last && !s->key.depth && !Is64bpp(s->key.format)) {
+-    // The 32-bit colour surfaces of other formats (or of depth words) over these tile rows read these words from now
+-    // on (SyncFormatsIntoColour).
++  if (s->neighbours_of != surfaces_.size()) {
+     const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
++    s->neighbours.clear();
+     for (auto& [key, other] : surfaces_) {
+-      if (!other || key.depth || other->group == s->group || Is64bpp(key.format) || key.pitch != s->key.pitch ||
+-          key.base % tiles_per_row != s->key.base % tiles_per_row) {
+-        continue;
++      if (other && other.get() != s && key.pitch == s->key.pitch && key.base % tiles_per_row == s->key.base % tiles_per_row) {
++        s->neighbours.push_back(other.get());
+       }
+-      const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
+-      if (to > 0 && from < int64_t(other->have.size())) other->format_over_row = std::min(other->format_over_row, size_t(std::max<int64_t>(from, 0)));
++    }
++    s->neighbours_of = surfaces_.size();
++  }
++  for (Surface* other : s->neighbours) {
++    const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
++    if (to <= 0 || from >= int64_t(other->have.size())) continue;
++    if (other->group) ++other->group->changes;
++    const size_t row = size_t(std::max<int64_t>(from, 0));
++    if (s->key.depth) {
++      // The colour surfaces of this pitch over these tile rows read the depth words from now on (SyncDepthIntoColour).
++      if (!other->key.depth) other->depth_over_row = std::min(other->depth_over_row, row);
++    } else if (other->key.depth) {
++      // The depth surfaces of this pitch over these tile rows read the colour words from now on (SyncColourIntoDepth).
++      other->colour_over_row = std::min(other->colour_over_row, row);
++    } else if (other->group != s->group && !Is64bpp(other->key.format)) {
++      // The 32-bit colour surfaces of other formats (or of depth words) over these tile rows read these words from now
++      // on (SyncFormatsIntoColour).
++      other->format_over_row = std::min(other->format_over_row, row);
+     }
+   }
++  s->marked_epoch = edram_epoch_, s->marked_changes = g.changes;
+ }
+ 
+ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t top, int32_t right, int32_t bottom,
+                                           uint32_t word, const Surface* skip) {
+   if (colour.key.depth || Is64bpp(colour.key.format)) return;
++  EdramChanged();
+   // The EDRAM tiles (80 x 16 samples at 32 bpp) the clear covers whole: columns [c0, c1) of tile rows [r0, r1), the
+   // last column whole when the clear reaches the end of the row.
+   const int32_t pitch = int32_t(colour.key.pitch), colour_tiles = (pitch + 79) / 80;
+@@ -1125,6 +1146,7 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
+   }
+   // The cleared colour holds the same word: a depth surface of its pitch marked over it above has nothing to convert.
+   colour.depth_over_row = colour_depth_over;
++  EdramChanged();
+   target_memo_.valid = false;
+ }
+ 
+@@ -1133,6 +1155,7 @@ bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bott
+                           (ColourOver(&s, need_bottom) && SyncColourIntoDepth(s, need_bottom, skip_top, skip_bottom)) |
+                           (FormatOver(&s, need_bottom) && SyncFormatsIntoColour(s, need_bottom, skip_top, skip_bottom));
+   if (!GroupNewer(&s, need_bottom)) return from_depth;
++  EdramChanged();
+   EdramGroup& g = *s.group;
+   const Functions& f = device_.fn();
+   const VkImageAspectFlags aspect =
+@@ -1415,6 +1438,7 @@ bool VulkanRenderer::DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& f
+ }
+ 
+ bool VulkanRenderer::SyncDepthIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
++  EdramChanged();
+   s.depth_over_row = SIZE_MAX;
+   if (s.key.depth || !s.group) return false;
+   // Host texels whose bytes are the EDRAM word: k_8_8_8_8 (R in the low byte) and k_2_10_10_10 (R in the low bits).
+@@ -1593,6 +1617,7 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
+ }
+ 
+ bool VulkanRenderer::SyncColourIntoDepth(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
++  EdramChanged();
+   s.colour_over_row = SIZE_MAX;
+   if (!s.key.depth || !s.group || !s.image.image) return false;
+   const uint32_t tiles_per_row = (s.key.pitch + 79) / 80;
+@@ -1783,6 +1808,7 @@ void VulkanRenderer::DepthWordsDraw(VkCommandBuffer cb, Surface& depth, VkPipeli
+ }
+ 
+ bool VulkanRenderer::SyncFormatsIntoColour(Surface& s, int32_t need_bottom, int32_t skip_top, int32_t skip_bottom) {
++  EdramChanged();
+   s.format_over_row = SIZE_MAX;
+   if (s.key.depth || Is64bpp(s.key.format) || !s.group || !s.image.image) return false;
+   const uint32_t tiles_per_row = (s.key.pitch + 79) / 80;
+@@ -2584,6 +2610,7 @@ bool VulkanRenderer::ClearColor(const SurfaceKey& key, const float rgba[4]) {
+   if (!s || key.depth) return false;
+   if (s->group) MarkWritten(s, 0, int32_t(s->image.height));
+   s->depth_over_row = s->format_over_row = SIZE_MAX;
++  EdramChanged();
+   const Functions& f = device_.fn();
+   return device_.Submit([&](VkCommandBuffer cb) {
+     Transition(cb, s->image, s->layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+@@ -2612,6 +2639,7 @@ bool VulkanRenderer::ClearDepthStencil(const SurfaceKey& key, float depth, uint3
+   WaitIdle();  // and the submitter thread is done with the queue the one-time submit below uses
+   if (!s || !key.depth) return false;
+   if (s->group) MarkWritten(s, 0, int32_t(s->image.height));
++  EdramChanged();
+   const Functions& f = device_.fn();
+   return device_.Submit([&](VkCommandBuffer cb) {
+     const VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+@@ -3176,10 +3204,156 @@ void VulkanRenderer::PipelineStats(const PipelineKey& key, VkPipeline pipeline)
+   }
+ }
+ 
++void VulkanRenderer::NoteShaderPair(Batch& b, uint64_t vs, uint64_t ps) {
++  static_assert(sizeof(b.shader_pair_slots) / sizeof(b.shader_pair_slots[0]) >= 2 * 256);
++  if (b.shader_pairs.size() >= 256) return;
++  constexpr uint32_t kMask = uint32_t(sizeof(b.shader_pair_slots) / sizeof(b.shader_pair_slots[0])) - 1;
++  for (uint32_t slot = uint32_t(((vs * 0x9E3779B97F4A7C15ull) ^ ps) * 0xC2B2AE3D27D4EB4Full >> 40) & kMask;;
++       slot = (slot + 1) & kMask) {
++    const uint16_t at = b.shader_pair_slots[slot];
++    if (!at) {
++      b.shader_pairs.push_back({vs, ps});
++      b.shader_pair_slots[slot] = uint16_t(b.shader_pairs.size());
++      return;
++    }
++    if (b.shader_pairs[at - 1].first == vs && b.shader_pairs[at - 1].second == ps) return;
++  }
++}
++
++SystemInputs SystemInputsOf(const uint32_t* regs, const SystemDraw& d) {
++  SystemInputs in{};
++  in.flags = uint32_t(d.polygonal) | uint32_t(d.line) << 1 | uint32_t(d.point_list) << 2 | uint32_t(d.as_views) << 3 |
++             uint32_t(d.tessellated) << 4 | uint32_t(d.index_load) << 5 | uint32_t(d.index_load && d.index_32) << 6;
++  const uint32_t vte = regs[kPaClVteCntl];
++  in.vte = vte & 0x73F;
++  for (uint32_t i = 0; i < 6; ++i) in.vport[i] = vte & (1u << i) ? regs[kPaClVportXScale + i] : 0;
++  if ((regs[kPaSuScModeCntl] >> 16) & 1) in.window_shift[0] = d.offset_x, in.window_shift[1] = d.offset_y;
++  in.half_pixel = (regs[kPaSuVtxCntl] & 1) ^ 1;
++  in.sample_x = d.sample_x, in.pass_sample_y = d.pass_sample_y;
++  in.size[0] = d.size[0], in.size[1] = d.size[1];
++  if (d.point_list) in.point_size = regs[kPaSuPointSize], in.point_minmax = regs[kPaSuPointMinmax];
++  in.index_offset = regs[kVgtIndxOffset], in.index_min = regs[kVgtMinVtxIndx], in.index_max = regs[kVgtMaxVtxIndx];
++  if (d.tessellated) in.tess_min = regs[kVgtHosMinTessLevel], in.tess_max = regs[kVgtHosMaxTessLevel];
++  if (d.index_load) {
++    // 16-bit indices swap within 16 bits (as the reference normalizes 32-bit swap modes for them).
++    Endian endian = Endian(d.index_endian);
++    if (!d.index_32) endian = endian == Endian::k8in32 ? Endian::k8in16 : endian == Endian::k16in32 ? Endian::kNone : endian;
++    in.index_base = d.index_base, in.index_endian = uint32_t(endian);
++  }
++  std::memcpy(in.swizzled_signs, d.swizzled_signs, sizeof(in.swizzled_signs));
++  in.textures_scaled = d.textures_scaled, in.textures_whole_target = d.textures_whole_target;
++  const uint32_t color_control = regs[kRbColorControl];
++  in.alpha_func = (color_control & (1u << 3)) ? (color_control & 7) : 7;
++  in.alpha_ref = regs[kRbAlphaRef];
++  in.alpha_to_mask = (color_control & (1u << 4)) ? (color_control >> 24) | (1u << 8) : 0;
++  in.msaa = (regs[kRbSurfaceInfo] >> 16) & 3;
++  for (uint32_t bits = d.clip_planes, n = 0; bits; bits &= bits - 1, ++n) {
++    std::memcpy(in.user_clip_planes[n], regs + kPaClUcp0X + 4 * std::countr_zero(bits), 16);
++  }
++  for (uint32_t i = 0; i < 4; ++i) in.color_infos[i] = (regs[kRbColorInfo[i]] >> 16) & 0x3FF;  // format, exponent bias
++  in.colors = d.colors & 0xF;
++  return in;
++}
++
++void BuildSystemConstants(const SystemInputs& in, SpirvShaderTranslator::SystemConstants& out) {
++  using T = SpirvShaderTranslator;
++  out = {};
++  auto* system = &out;
++  const uint32_t vte = in.vte;
++  const bool polygonal = in.flags & 1, line = (in.flags >> 1) & 1, point_list = (in.flags >> 2) & 1,
++             as_views = (in.flags >> 3) & 1, tessellated = (in.flags >> 4) & 1, index_load = (in.flags >> 5) & 1,
++             index_32 = (in.flags >> 6) & 1;
++  if (vte & (1u << 8)) system->flags |= T::kSysFlag_XYDividedByW;
++  if (vte & (1u << 9)) system->flags |= T::kSysFlag_ZDividedByW;
++  if (vte & (1u << 10)) system->flags |= T::kSysFlag_WNotReciprocal;
++  // The primitive class, for pixel parameter generation (back-facing only means something for polygons).
++  if (polygonal) system->flags |= T::kSysFlag_PrimitivePolygonal;
++  if (line) system->flags |= T::kSysFlag_PrimitiveLine;
++  // Points: PA_SU_POINT_SIZE (half width and height) and PA_SU_POINT_MINMAX (the radius a vertex shader's size is
++  // clamped to), both 12.4 fixed point, as diameters in guest pixels; and how a guest pixel diameter becomes a
++  // radius in host normalized device coordinates (a guest pixel is `sample` host pixels).
++  if (point_list) {
++    system->point_constant_diameter[0] = float(in.point_size >> 16) * 0.125f;
++    system->point_constant_diameter[1] = float(in.point_size & 0xFFFF) * 0.125f;
++    system->point_vertex_diameter_min = float(in.point_minmax & 0xFFFF) * 0.125f;
++    system->point_vertex_diameter_max = float(in.point_minmax >> 16) * 0.125f;
++    system->point_screen_diameter_to_ndc_radius[0] = float(in.sample_x) / in.size[0];
++    system->point_screen_diameter_to_ndc_radius[1] = float(in.pass_sample_y) / in.size[1];
++  }
++  // The window offset moves vertices too when PA_SU_SC_MODE_CNTL asks for it.
++  // D3D's pixel centres (PA_SU_VTX_CNTL pix_center 0) are at integer window coordinates, the host's at .5: the
++  // reference moves the window coordinates by half a pixel then.
++  const float half_pixel = in.half_pixel ? 0.5f : 0.0f;
++  const float window_shift[2] = {float(in.window_shift[0]), float(in.window_shift[1])};
++  for (int i = 0; i < 3; ++i) {
++    // Guest window coordinate = position * scale + offset (pixels for x and y, depth for z).
++    const float scale = (vte & (1u << (2 * i))) ? AsFloat(in.vport[2 * i]) : 1.0f;
++    const float offset = (vte & (1u << (2 * i + 1))) ? AsFloat(in.vport[2 * i + 1]) : 0.0f;
++    if (i < 2) {
++      const float samples = float(i ? in.pass_sample_y : in.sample_x);  // guest pixels to surface samples
++      system->ndc_scale[i] = scale * samples * 2.0f / in.size[i];
++      if (as_views) {
++        // Each view (sample) sees the scene at its position in the pixel: the geometry moved the other way. The
++        // console's samples of a 2x pixel lie at (-0.25, +0.25) and (+0.25, -0.25) from its centre (window
++        // coordinates, y down); a title that moves its viewport by a sample's offset sees there what a 1x pass sees
++        // at the pixel's centre, to the bit (quarters: exact sums).
++        constexpr float kSample[2][2] = {{-0.25f, 0.25f}, {0.25f, -0.25f}};
++        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel - kSample[0][i]) * samples * 2.0f / in.size[i] - 1.0f;
++        system->ndc_offset_view1[i] = (offset + window_shift[i] + half_pixel - kSample[1][i]) * samples * 2.0f / in.size[i] - 1.0f;
++      } else {
++        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel) * samples * 2.0f / in.size[i] - 1.0f;
++      }
++    } else {
++      system->ndc_scale[i] = scale;
++      system->ndc_offset[i] = system->ndc_offset_view1[i] = offset;
++    }
++  }
++  // Index offset and clamp (VGT_INDX_OFFSET, VGT_MIN_VTX_INDX, VGT_MAX_VTX_INDX), applied by the vertex shader.
++  system->vertex_base_index = int32_t(in.index_offset);
++  system->vertex_index_min = in.index_min;
++  system->vertex_index_max = in.index_max;
++  // Tessellation factors: VGT_HOS_MIN_TESS_LEVEL / VGT_HOS_MAX_TESS_LEVEL + 1.
++  if (tessellated) {
++    system->tessellation_factor_range_min = AsFloat(in.tess_min) + 1.0f;
++    system->tessellation_factor_range_max = AsFloat(in.tess_max) + 1.0f;
++  }
++  // A rectangle or point list's vertex shader loads its guest indices itself (from the strip vertex it runs for).
++  if (index_load) {
++    system->flags |= T::kSysFlag_ComputeOrPrimitiveVertexIndexLoad;
++    if (index_32) system->flags |= T::kSysFlag_ComputeOrPrimitiveVertexIndexLoad32Bit;
++    system->vertex_index_load_address = in.index_base;
++    system->vertex_index_endian = decltype(system->vertex_index_endian)(in.index_endian);
++  }
++  std::memcpy(system->texture_swizzled_signs, in.swizzled_signs, sizeof(in.swizzled_signs));
++  system->textures_resolution_scaled = in.textures_scaled;
++  system->textures_whole_target = in.textures_whole_target;
++  // Alpha test (RB_COLORCONTROL): the compare function's less / equal / greater bits are the pass flags; a disabled
++  // test is "always" (with none of them set, every pixel would be discarded).
++  system->flags |= in.alpha_func << T::kSysFlag_AlphaPassIfLess_Shift;
++  system->alpha_test_reference = AsFloat(in.alpha_ref);
++  // Alpha to coverage (RB_COLORCONTROL alpha_to_mask_enable, the dither offsets in bits 24-31) as the reference
++  // passes it, with the guest MSAA mode that places each fragment's guest sample.
++  system->alpha_to_mask = in.alpha_to_mask;
++  system->flags |= in.msaa << T::kSysFlag_MsaaSamples_Shift;
++  if (as_views) system->flags |= T::kSysFlag_MsaaSamplesAsViews;
++  // The enabled user clip planes (PA_CL_UCP_n), packed in order.
++  std::memcpy(system->user_clip_planes, in.user_clip_planes, sizeof(in.user_clip_planes));
++  // Per colour target: the exponent bias of RB_COLOR_INFO as a 2^bias multiplier (the fixed-point 16-bit formats'
++  // -32...32 range scaled into the host's -1...1 by 2^-5 more, as the reference does), and the gamma conversion
++  // of k_8_8_8_8_GAMMA targets.
++  for (uint32_t i = 0; i < 4; ++i) {
++    int32_t bias = int32_t(in.color_infos[i] << 22) >> 26;  // bits 20-25 of RB_COLOR_INFO, signed
++    const uint32_t format = in.color_infos[i] & 0xF;
++    if (format == 4 || format == 5) bias -= 5;
++    system->color_exp_bias[i] = std::bit_cast<float>(uint32_t(int32_t(0x3F800000) + bias * (1 << 23)));
++    if (((in.colors >> i) & 1) && format == 1) system->flags |= T::kSysFlag_ConvertColor0ToGamma << i;
++  }
++}
++
+ void VulkanRenderer::Draw(const DrawCall& draw) {
+   Timer draw_timer(stats_.ns_draws);
+   const bool timing = draw_timer.on;
+-  uint64_t section = timing ? ClockNow() : 0;
++  uint64_t section = draw_timer.start;
+   auto mark = [&](uint64_t& total) {
+     if (!timing) return;
+     const uint64_t now = ClockNow();
+@@ -3414,6 +3588,12 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+   // Fetch constants bound to textures at the guest's resolution with no detail of their own (neither scaled nor
+   // patched): those the size of the draw's scissor are passes over the whole target (textures_whole_target).
+   uint32_t textures_guest = 0;
++  // The texture cache's state a memo hit needs, read again after each View().
++  bool textures_settled = !textures_->changes_queued();
++  uint64_t textures_version = textures_->version(), textures_epoch = textures_->epoch();
++  const bool textures_watching = textures_->watching();
++  const uint64_t patches = textures_->patches_generation();
++  std::string error;
+   for (uint32_t stage = 0; stage < 2; ++stage) {
+     TranslatedShader* shader = stage ? ps : vs;
+     if (!shader) continue;
+@@ -3424,7 +3604,6 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+       const uint32_t* fetch = regs + reg::kFetchConstants + 6 * binding.fetch_constant;
+       const uint32_t fetch_signs = (fetch[0] >> 2) & 0xFF;
+       const bool signed_view = binding.is_signed && ((fetch_signs & 0x55) & ~(fetch_signs >> 1)) != 0;
+-      std::string error;
+       const TextureCache::ViewType view_type =
+           binding.dimension == rg::xenos::FetchOpDimension::kCube           ? TextureCache::ViewType::kCube
+           : binding.dimension == rg::xenos::FetchOpDimension::k3DOrStacked ? TextureCache::ViewType::k3D
+@@ -3434,11 +3613,11 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+       bool scaled = false, patched = false;
+       TextureMemo* memo =
+           binding.fetch_constant < 32 ? &texture_memo_[(binding.fetch_constant * 3 + uint32_t(view_type)) * 2 + signed_view] : nullptr;
+-      if (memo && memo->view && !textures_->changes_queued() && memo->version == textures_->version() &&
+-          (textures_->watching() || memo->epoch == textures_->epoch()) && std::memcmp(memo->fetch, fetch, sizeof(memo->fetch)) == 0) {
++      if (memo && memo->view && textures_settled && memo->version == textures_version &&
++          (textures_watching || memo->epoch == textures_epoch) && std::memcmp(memo->fetch, fetch, sizeof(memo->fetch)) == 0) {
+         view = memo->view;
+         signs = memo->signs;
+-        if (memo->used) *memo->used = textures_->epoch();
++        if (memo->used) *memo->used = textures_epoch;
+         scaled = memo->scaled;
+         patched = memo->patched;
+       } else {
+@@ -3447,6 +3626,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+           view = textures_->View(fetch, view_type, error, signed_view);
+           scaled = textures_->last_view_scaled();
+           patched = textures_->last_view_patched();
++          textures_settled = !textures_->changes_queued();
++          textures_version = textures_->version(), textures_epoch = textures_->epoch();
+         }
+         if (!view) {
+           Fail("texture " + std::to_string(binding.fetch_constant) + ": " + error);
+@@ -3476,7 +3657,6 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+       const uint32_t* fetch = regs + reg::kFetchConstants + 6 * binding.fetch_constant;
+       // Without texture patches the sampler reads the base and mip addresses only as present or not (the levels):
+       // textures that differ only in where they are share the memo.
+-      const uint64_t patches = textures_->patches_generation();
+       const auto address = [&](uint32_t dword) { return patches ? dword : (dword & 0xFFF) | uint32_t((dword & 0xFFFFF000) != 0) << 12; };
+       const uint32_t key[10] = {fetch[0], address(fetch[1]), fetch[2], fetch[3], fetch[4], address(fetch[5]),
+                                 uint32_t(binding.mag_filter), uint32_t(binding.min_filter), uint32_t(binding.mip_filter),
+@@ -3815,19 +3995,6 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+     last.offset = offsets[index];
+     last.valid = true;
+   };
+-  // System constants: the guest viewport transform (PA_CL_VTE_CNTL, PA_CL_VPORT_*) folded into the NDC scale and
+-  // offset for a host viewport covering the target.
+-  SpirvShaderTranslator::SystemConstants system_constants{};
+-  auto* system = &system_constants;
+-  const uint32_t vte = regs[kPaClVteCntl];
+-  if (vte & (1u << 8)) system->flags |= SpirvShaderTranslator::kSysFlag_XYDividedByW;
+-  if (vte & (1u << 9)) system->flags |= SpirvShaderTranslator::kSysFlag_ZDividedByW;
+-  if (vte & (1u << 10)) system->flags |= SpirvShaderTranslator::kSysFlag_WNotReciprocal;
+-  // The primitive class, for pixel parameter generation (back-facing only means something for polygons).
+-  if (polygonal) system->flags |= SpirvShaderTranslator::kSysFlag_PrimitivePolygonal;
+-  if (topology == VK_PRIMITIVE_TOPOLOGY_LINE_LIST || topology == VK_PRIMITIVE_TOPOLOGY_LINE_STRIP) {
+-    system->flags |= SpirvShaderTranslator::kSysFlag_PrimitiveLine;
+-  }
+   // The host viewport the guest's window coordinates are mapped through: one size for every draw, a power of two,
+   // not the bound targets' (which differ between passes over the same geometry: a depth-only pass on a depth surface
+   // of 2048 rows, its colour pass with a 1024-row colour target too). Window y -> y * 2 / size - 1 -> back rounds by
+@@ -3835,107 +4002,52 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+   // over their depth pre-pass (GEQUAL) failed in flickering horizontal stripes on large flat surfaces.
+   const float size[2] = {width <= viewport_extent_ ? float(viewport_extent_) : float(width),
+                          pass_height <= viewport_extent_ ? float(viewport_extent_) : float(pass_height)};
+-  // Points: PA_SU_POINT_SIZE (half width and height) and PA_SU_POINT_MINMAX (the radius a vertex shader's size is
+-  // clamped to), both 12.4 fixed point, as diameters in guest pixels; and how a guest pixel diameter becomes a
+-  // radius in host normalized device coordinates (a guest pixel is `sample` host pixels).
+-  if (point_list) {
+-    const uint32_t point_size = regs[kPaSuPointSize], point_minmax = regs[kPaSuPointMinmax];
+-    system->point_constant_diameter[0] = float(point_size >> 16) * 0.125f;
+-    system->point_constant_diameter[1] = float(point_size & 0xFFFF) * 0.125f;
+-    system->point_vertex_diameter_min = float(point_minmax & 0xFFFF) * 0.125f;
+-    system->point_vertex_diameter_max = float(point_minmax >> 16) * 0.125f;
+-    system->point_screen_diameter_to_ndc_radius[0] = float(sample_x) / size[0];
+-    system->point_screen_diameter_to_ndc_radius[1] = float(pass_sample_y) / size[1];
+-  }
+-  // The window offset moves vertices too when PA_SU_SC_MODE_CNTL asks for it.
+-  // D3D's pixel centres (PA_SU_VTX_CNTL pix_center 0) are at integer window coordinates, the host's at .5: the
+-  // reference moves the window coordinates by half a pixel then.
+-  const float half_pixel = (regs[kPaSuVtxCntl] & 1) ? 0.0f : 0.5f;
+-  const float window_shift[2] = {(mode_cntl >> 16) & 1 ? float(offset_x) : 0.0f, (mode_cntl >> 16) & 1 ? float(offset_y) : 0.0f};
+-  for (int i = 0; i < 3; ++i) {
+-    // Guest window coordinate = position * scale + offset (pixels for x and y, depth for z).
+-    const float scale = (vte & (1u << (2 * i))) ? AsFloat(regs[kPaClVportXScale + 2 * i]) : 1.0f;
+-    const float offset = (vte & (1u << (2 * i + 1))) ? AsFloat(regs[kPaClVportXScale + 2 * i + 1]) : 0.0f;
+-    if (i < 2) {
+-      const float samples = float(i ? pass_sample_y : sample_x);  // guest pixels to surface samples
+-      system->ndc_scale[i] = scale * samples * 2.0f / size[i];
+-      if (as_views) {
+-        // Each view (sample) sees the scene at its position in the pixel: the geometry moved the other way. The
+-        // console's samples of a 2x pixel lie at (-0.25, +0.25) and (+0.25, -0.25) from its centre (window
+-        // coordinates, y down); a title that moves its viewport by a sample's offset sees there what a 1x pass sees
+-        // at the pixel's centre, to the bit (quarters: exact sums).
+-        constexpr float kSample[2][2] = {{-0.25f, 0.25f}, {0.25f, -0.25f}};
+-        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel - kSample[0][i]) * samples * 2.0f / size[i] - 1.0f;
+-        system->ndc_offset_view1[i] = (offset + window_shift[i] + half_pixel - kSample[1][i]) * samples * 2.0f / size[i] - 1.0f;
++  // System constants (the guest viewport transform folded into the NDC scale and offset for a host viewport covering
++  // the target, and the rest of what the translated shaders read): built again only when their inputs changed.
++  {
++    SystemDraw sd;
++    sd.polygonal = polygonal;
++    sd.line = topology == VK_PRIMITIVE_TOPOLOGY_LINE_LIST || topology == VK_PRIMITIVE_TOPOLOGY_LINE_STRIP;
++    sd.point_list = point_list, sd.as_views = as_views, sd.tessellated = tessellated;
++    sd.index_load = (rectangle_list || point_list) && draw.source == DrawSource::kDma;
++    sd.index_32 = draw.index_32, sd.index_base = draw.index_base, sd.index_endian = uint32_t(draw.index_endian);
++    sd.sample_x = sample_x, sd.pass_sample_y = pass_sample_y, sd.offset_x = offset_x, sd.offset_y = offset_y;
++    sd.size[0] = size[0], sd.size[1] = size[1];
++    std::memcpy(sd.swizzled_signs, swizzled_signs, sizeof(swizzled_signs));
++    sd.textures_scaled = textures_scaled;
++    // A texture the size of the scissor (in guest pixels): a pass over the whole target (a colour grading table built
++    // from an identity table), whose reads of one texel a guest pixel are data, made at the guest pixel's centre.
++    // Text, sprites and patched pages drawn 1:1 over part of a target keep the host's resolution
++    // (spirv_translator_fetch.cpp).
++    if (scale_ > 1) {
++      const uint32_t scissor_w = uint32_t((right - left) / sample_x), scissor_h = uint32_t((bottom - top) / sample_y);
++      for (uint32_t bits = textures_guest; bits;) {
++        const uint32_t i = uint32_t(std::countr_zero(bits));
++        bits &= bits - 1;
++        const TextureFetch t = TextureFetch::Parse(regs + reg::kFetchConstants + 6 * i);
++        if (t.width == scissor_w && t.height == scissor_h) sd.textures_whole_target |= 1u << i;
++      }
++    }
++    sd.clip_planes = clip_planes;
++    for (uint32_t i = 0; i < 4; ++i) sd.colors |= uint32_t(colors[i] != nullptr) << i;
++    if (sd.index_load) ReadsGuestMemory(draw.index_base, draw.index_count * (draw.index_32 ? 4 : 2));
++    const SystemInputs in = SystemInputsOf(regs, sd);
++    SystemMemo& memo = *system_memo_;
++    const LastConstants& last = last_constants_[SpirvShaderTranslator::kConstantBufferSystem];
++    if (memo.valid && std::memcmp(&memo.in, &in, sizeof(in)) == 0) {
++      ++stats_.system_constants_reused;
++      if (last.valid) {
++        offsets[SpirvShaderTranslator::kConstantBufferSystem] = last.offset;
+       } else {
+-        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel) * samples * 2.0f / size[i] - 1.0f;
++        put(SpirvShaderTranslator::kConstantBufferSystem, &memo.constants, sizeof(memo.constants));
+       }
+     } else {
+-      system->ndc_scale[i] = scale;
+-      system->ndc_offset[i] = system->ndc_offset_view1[i] = offset;
++      memo.in = in;
++      BuildSystemConstants(in, memo.constants);
++      memo.valid = true;
++      put(SpirvShaderTranslator::kConstantBufferSystem, &memo.constants, sizeof(memo.constants));
+     }
+   }
+-  // Index offset and clamp (VGT_INDX_OFFSET, VGT_MIN_VTX_INDX, VGT_MAX_VTX_INDX), applied by the vertex shader.
+-  system->vertex_base_index = int32_t(regs[kVgtIndxOffset]);
+-  system->vertex_index_min = regs[kVgtMinVtxIndx];
+-  system->vertex_index_max = regs[kVgtMaxVtxIndx];
+-  // Tessellation factors: VGT_HOS_MIN_TESS_LEVEL / VGT_HOS_MAX_TESS_LEVEL + 1.
+-  if (tessellated) {
+-    system->tessellation_factor_range_min = AsFloat(regs[kVgtHosMinTessLevel]) + 1.0f;
+-    system->tessellation_factor_range_max = AsFloat(regs[kVgtHosMaxTessLevel]) + 1.0f;
+-  }
+-  // A rectangle or point list's vertex shader loads its guest indices itself (from the strip vertex it runs for).
+-  if ((rectangle_list || point_list) && draw.source == DrawSource::kDma) {
+-    system->flags |= SpirvShaderTranslator::kSysFlag_ComputeOrPrimitiveVertexIndexLoad;
+-    if (draw.index_32) system->flags |= SpirvShaderTranslator::kSysFlag_ComputeOrPrimitiveVertexIndexLoad32Bit;
+-    system->vertex_index_load_address = draw.index_base;
+-    ReadsGuestMemory(draw.index_base, draw.index_count * (draw.index_32 ? 4 : 2));
+-    // 16-bit indices swap within 16 bits (as the reference normalizes 32-bit swap modes for them).
+-    Endian endian = draw.index_endian;
+-    if (!draw.index_32) endian = endian == Endian::k8in32 ? Endian::k8in16 : endian == Endian::k16in32 ? Endian::kNone : endian;
+-    system->vertex_index_endian = decltype(system->vertex_index_endian)(uint32_t(endian));
+-  }
+-  std::memcpy(system->texture_swizzled_signs, swizzled_signs, sizeof(swizzled_signs));
+-  system->textures_resolution_scaled = textures_scaled;
+-  // A texture the size of the scissor (in guest pixels): a pass over the whole target (a colour grading table built
+-  // from an identity table), whose reads of one texel a guest pixel are data, made at the guest pixel's centre. Text,
+-  // sprites and patched pages drawn 1:1 over part of a target keep the host's resolution (spirv_translator_fetch.cpp).
+-  system->textures_whole_target = 0;
+-  if (scale_ > 1) {
+-    const uint32_t scissor_w = uint32_t((right - left) / sample_x), scissor_h = uint32_t((bottom - top) / sample_y);
+-    for (uint32_t bits = textures_guest; bits;) {
+-      const uint32_t i = uint32_t(std::countr_zero(bits));
+-      bits &= bits - 1;
+-      const TextureFetch t = TextureFetch::Parse(regs + reg::kFetchConstants + 6 * i);
+-      if (t.width == scissor_w && t.height == scissor_h) system->textures_whole_target |= 1u << i;
+-    }
+-  }
+-  // Alpha test (RB_COLORCONTROL): the compare function's less / equal / greater bits are the pass flags; a disabled
+-  // test is "always" (with none of them set, every pixel would be discarded).
+-  const uint32_t color_control = regs[kRbColorControl];
+-  const uint32_t alpha_func = (color_control & (1u << 3)) ? (color_control & 7) : 7;
+-  system->flags |= alpha_func << SpirvShaderTranslator::kSysFlag_AlphaPassIfLess_Shift;
+-  system->alpha_test_reference = AsFloat(regs[kRbAlphaRef]);
+-  // Alpha to coverage (RB_COLORCONTROL alpha_to_mask_enable, the dither offsets in bits 24-31) as the reference
+-  // passes it, with the guest MSAA mode that places each fragment's guest sample.
+-  system->alpha_to_mask = (color_control & (1u << 4)) ? (color_control >> 24) | (1u << 8) : 0;
+-  system->flags |= ((regs[kRbSurfaceInfo] >> 16) & 3) << SpirvShaderTranslator::kSysFlag_MsaaSamples_Shift;
+-  if (as_views) system->flags |= SpirvShaderTranslator::kSysFlag_MsaaSamplesAsViews;
+-  // The enabled user clip planes (PA_CL_UCP_n), packed in order.
+-  for (uint32_t bits = clip_planes, n = 0; bits; bits &= bits - 1, ++n) {
+-    std::memcpy(system->user_clip_planes[n], regs + kPaClUcp0X + 4 * std::countr_zero(bits), 16);
+-  }
+-  // Per colour target: the exponent bias of RB_COLOR_INFO as a 2^bias multiplier (the fixed-point 16-bit formats'
+-  // -32...32 range scaled into the host's -1...1 by 2^-5 more, as the reference does), and the gamma conversion
+-  // of k_8_8_8_8_GAMMA targets.
+-  for (uint32_t i = 0; i < 4; ++i) {
+-    int32_t bias = int32_t(color_infos[i] << 6) >> 26;  // bits 20-25, signed
+-    const uint32_t format = (color_infos[i] >> 16) & 0xF;
+-    if (format == 4 || format == 5) bias -= 5;
+-    system->color_exp_bias[i] = std::bit_cast<float>(uint32_t(int32_t(0x3F800000) + bias * (1 << 23)));
+-    if (colors[i] && format == 1) system->flags |= SpirvShaderTranslator::kSysFlag_ConvertColor0ToGamma << i;
+-  }
+-  put(SpirvShaderTranslator::kConstantBufferSystem, system, sizeof(*system));
+   // Float constants, packed as each shader uses them (all 256 when it addresses them dynamically).
+   auto pack_floats = [&](uint32_t index, const TranslatedShader* shader, uint32_t first_register) {
+     // Only the constants the shader uses take room (the descriptor's 4 KB range reads past them harmlessly).
+@@ -4021,9 +4133,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+   job.timing = UINT32_MAX;
+   {
+     // For the stall report: the shaders the batch draws with, once each.
+-    const std::pair<uint64_t, uint64_t> pair{draw.vertex_shader->hash, draw.pixel_shader ? draw.pixel_shader->hash : 0};
+-    auto& shaders = batch().shader_pairs;
+-    if (shaders.size() < 256 && std::find(shaders.begin(), shaders.end(), pair) == shaders.end()) shaders.push_back(pair);
++    NoteShaderPair(batch(), draw.vertex_shader->hash, draw.pixel_shader ? draw.pixel_shader->hash : 0);
+   }
+   if (draw_timing_ && batch().timing_keys.size() < kDrawTimings) {
+     job.timing = kDrawTimings * current_ + uint32_t(batch().timing_keys.size());
+@@ -4148,8 +4258,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+   std::memcpy(job.blend, blend_constants, sizeof(job.blend));
+   job.stencil[0] = stencil_front, job.stencil[1] = stencil_back;
+ 
++  const uint64_t submit_start = timing ? ClockNow() : 0;
+   {
+-    Timer submit_timer(stats_.ns_submit);
+     const VkCommandBuffer cb = Record();
+     // The render pass: kept open while this draw's targets are the open pass's; otherwise ended, the targets moved
+     // to attachment layouts (outside any pass) and a new one begun.
+@@ -4338,7 +4448,12 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+       RecordJob(cb, job, recorded_, index_scratch_);
+     }
+   }
+-  mark(stats_.ns_draw_record);
++  if (timing) {
++    const uint64_t now = ClockNow();
++    stats_.ns_submit += ClockNs(now - submit_start);
++    stats_.ns_draw_record += ClockNs(now - section);
++    section = now;
++  }
+   ++stats_.draws;
+   if (!exports.empty()) {
+     ++stats_.memexport_sync_drawn;
+@@ -4534,9 +4649,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
+   ++memexport_dispatches_;
+   ++batch().memexport_dispatches;
+   {
+-    const std::pair<uint64_t, uint64_t> pair{draw.vertex_shader->hash, 0};
+-    auto& shaders = batch().shader_pairs;
+-    if (shaders.size() < 256 && std::find(shaders.begin(), shaders.end(), pair) == shaders.end()) shaders.push_back(pair);
++    NoteShaderPair(batch(), draw.vertex_shader->hash, 0);
+   }
+   if (logged) {
+     ++stats_.memexports;
+@@ -4943,6 +5056,7 @@ VkCommandBuffer VulkanRenderer::Record() {
+       f.vkCmdWriteTimestamp2(b.cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, timestamps_, 4 * index);
+     }
+     b.shader_pairs.clear();
++    b.shader_pair_slots.fill(0);
+     b.memexport_dispatches = 0;
+     b.checkpoints.clear();
+     if (gpu_marks_) {
+diff --git a/layer/gfx/tests/gfx_cp_packet_tests.cpp b/layer/gfx/tests/gfx_cp_packet_tests.cpp
+index c381f19e..c1b3c7e6 100644
+--- a/layer/gfx/tests/gfx_cp_packet_tests.cpp
++++ b/layer/gfx/tests/gfx_cp_packet_tests.cpp
+@@ -19,6 +19,7 @@
+ // address) whose register file, draws and shaders the test computes on its own; every draw and copy is compared with
+ // it, the whole register file from 0x2000 on and the special registers the stream wrote.
+ #include <algorithm>
++#include <utility>
+ #include <array>
+ #include <functional>
+ #include <bit>
+@@ -79,6 +80,7 @@ constexpr uint32_t kFirstCompared = 0x2000;
+ struct Expected {
+   bool copy = false;
+   DrawCall draw;
++  std::vector<uint32_t> immediate;      // the draw's immediate indices (draw.immediate is not kept)
+   std::vector<uint32_t> vertex, pixel;  // host-order microcode
+   std::vector<uint32_t> registers;      // the model's whole file
+ };
+@@ -119,7 +121,9 @@ struct ModelRecorder : Renderer {
+         if (d->index_bytes != w.index_bytes) Report("index_bytes", 0, d->index_bytes, w.index_bytes);
+         if (d->index_endian != w.index_endian) Report("index_endian", 0, uint32_t(d->index_endian), uint32_t(w.index_endian));
+       }
+-      if (d->immediate != w.immediate) Report("immediate indices", 0, uint32_t(d->immediate.size()), uint32_t(w.immediate.size()));
++      if (!std::equal(d->immediate.begin(), d->immediate.end(), e.immediate.begin(), e.immediate.end())) {
++        Report("immediate indices", 0, uint32_t(d->immediate.size()), uint32_t(e.immediate.size()));
++      }
+       for (int type = 0; type < 2; ++type) {
+         const Shader* s = type ? d->pixel_shader : d->vertex_shader;
+         const std::vector<uint32_t>& want = type ? e.pixel : e.vertex;
+@@ -172,10 +176,13 @@ struct ModelStream {
+   bool Excluded(uint32_t index) const { return index == reg::RB_MODECONTROL || index == reg::PA_SC_VIZ_QUERY; }
+   uint32_t Value() { return Chance(10) ? 0 : uint32_t(rng()); }
+ 
++  std::vector<uint32_t> snapshot_immediate_;  // the immediate indices of the draw being modelled
+   void Snapshot(bool copy, const DrawCall& d) {
+     Expected e;
+     e.copy = copy;
+     e.draw = d;
++    e.draw.immediate = {};
++    e.immediate = std::exchange(snapshot_immediate_, {});
+     e.vertex = slot_microcode[0];
+     e.pixel = slot_microcode[1];
+     e.registers = model;
+@@ -198,7 +205,7 @@ struct ModelStream {
+       d.index_endian = Endian(size >> 30);
+       d.index_bytes = (size & 0x00FFFFFF) * (d.index_32 ? 4 : 2);
+     }
+-    d.immediate = immediate;
++    snapshot_immediate_ = immediate;
+     const uint32_t viz = model[reg::PA_SC_VIZ_QUERY];
+     if ((viz & 1) && (viz & 0x80)) return;
+     const uint32_t mode = model[reg::RB_MODECONTROL] & 7;
+@@ -979,10 +986,15 @@ int main(int argc, char** argv) {
+   if (!profile.empty()) Profile(profile);
+   for (uint32_t i = 0; long_bench && i < repeat; ++i) Benches(true, only_case, timers);
+   if (!only) {
+-    for (uint32_t seed : {1u, 2u, 3u}) RunModel(false, seed, 400);
+-    for (uint32_t seed : {1u, 4u}) RunModel(true, seed, 400);
+-    RunModel(false, 5, 600, true);
+-    RunModel(true, 6, 600, true);
++    // With the diagnostics (timers, recent packets) and without them: the packets take other paths.
++    for (const bool diagnostics : {true, false}) {
++      g_diagnostics = diagnostics;
++      for (uint32_t seed : {1u, 2u, 3u}) RunModel(false, seed, 400);
++      for (uint32_t seed : {1u, 4u}) RunModel(true, seed, 400);
++      RunModel(false, 5, 600, true);
++      RunModel(true, 6, 600, true);
++    }
++    g_diagnostics = true;
+     FullQueue();
+     for (const std::string& path : Split(std::getenv("ANY360_CP_CAPTURES"))) CaptureDigests(path, "", "");
+     Benches(false);
+diff --git a/layer/gfx/tests/gfx_cp_tests.cpp b/layer/gfx/tests/gfx_cp_tests.cpp
+index 0511f7e6..d91dc155 100644
+--- a/layer/gfx/tests/gfx_cp_tests.cpp
++++ b/layer/gfx/tests/gfx_cp_tests.cpp
+@@ -69,11 +69,15 @@ void SetBig(uint32_t address, uint32_t value) {
+ 
+ struct Recorder : Renderer {
+   std::vector<DrawCall> draws;
++  std::vector<std::vector<uint32_t>> immediates;  // each draw's immediate indices, kept
+   int copies = 0, swaps = 0, shaders = 0, invalidations = 0;
+   uint32_t frontbuffer = 0, width = 0, height = 0, invalid_base = 0, invalid_size = 0;
+   uint64_t last_hash = 0;
+   void ShaderLoaded(const Shader& s) override { ++shaders, last_hash = s.hash; }
+-  void Draw(const DrawCall& d) override { draws.push_back(d); }
++  void Draw(const DrawCall& d) override {
++    draws.push_back(d);
++    immediates.emplace_back(d.immediate.begin(), d.immediate.end());
++  }
+   void Copy(const uint32_t*) override { ++copies; }
+   void Swap(uint32_t f, uint32_t w, uint32_t h, const uint32_t*) override { ++swaps, frontbuffer = f, width = w, height = h; }
+   void Invalidate(uint32_t b, uint32_t s) override { ++invalidations, invalid_base = b, invalid_size = s; }
+@@ -293,7 +297,7 @@ void IndirectAndShaders() {
+     const DrawCall& a = recorder.draws[1];
+     CHECK(a.primitive_type == 8 && a.index_count == 4 && a.source == DrawSource::kAuto && a.index_32);
+     const DrawCall& im = recorder.draws[2];
+-    CHECK(im.source == DrawSource::kImmediate && im.index_count == 3 && im.immediate == std::vector<uint32_t>({0x00010002, 0x00030000}));
++    CHECK(im.source == DrawSource::kImmediate && im.index_count == 3 && recorder.immediates[2] == std::vector<uint32_t>({0x00010002, 0x00030000}));
+   }
+   CHECK(cp.reg(reg::VGT_DMA_BASE) == (0xA0000000u | 0x40000) && cp.reg(reg::VGT_DRAW_INITIATOR) == auto_initiator);
+   // The a2xx packets Mesa's freedreno driver emits: DRAW_INDX_BIN (DRAW_INDX with two binning dwords after the
+diff --git a/layer/gfx/tests/gfx_draw_path_tests.cpp b/layer/gfx/tests/gfx_draw_path_tests.cpp
+new file mode 100644
+index 00000000..101bb01f
+--- /dev/null
++++ b/layer/gfx/tests/gfx_draw_path_tests.cpp
+@@ -0,0 +1,702 @@
++// The renderer's per-draw bookkeeping functions against reference models of their earlier code, on a real device
++// (skipped without a Vulkan 1.3 device):
++// - MarkWritten: random surfaces of a few pitches, formats and bases (colour 32 and 64 bpp, depth), random writes
++//   over them, the over-rows of every other surface reset at random as the Sync* functions do: after each write the
++//   EDRAM versions, writers, each surface's rows held and its depth/colour/format over-rows equal the reference's
++//   (every surface of the map walked for each write).
++// - System constants: random registers and draw states; BuildSystemConstants(SystemInputsOf(...)) equals, byte for
++//   byte, the constants Draw built inline before (the reference model below); draws differing in one input alone
++//   give different inputs whenever the reference's constants differ (nothing read outside the inputs).
++// - The batch's shader pairs (stall report): random draws' pairs from pools of 4 to 600 shaders, batches reset at
++//   random: the list equals the reference's (each pair once, in first-draw order, the first 256).
++//
++// --bench: ns and allocations a call of each function against its reference model, on the same state, and the cost of
++// handing a chunk to a sleeping recording thread against one awake.
++#include <algorithm>
++#include <atomic>
++#include <bit>
++#include <condition_variable>
++#include <mutex>
++#include <thread>
++#include <iterator>
++#include <chrono>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <map>
++#include <memory>
++#include <utility>
++#include <random>
++#include <vector>
++
++#include "any360/gfx/vulkan/renderer.h"
++#include "any360/gfx/vulkan/system_constants.h"
++#include "any360/sys/alloc_meter.h"
++
++namespace any360::gfx::vk {
++
++struct RendererProbe {
++  using Surface = VulkanRenderer::Surface;
++  VulkanRenderer& r;
++  Surface* GetSurface(const SurfaceKey& key) { return r.GetSurface(key); }
++  void MarkWritten(Surface* s, int32_t top, int32_t bottom) { r.MarkWritten(s, top, bottom); }
++  bool GroupNewer(const Surface* s, int32_t need_bottom) const { return r.GroupNewer(s, need_bottom); }
++  // GroupNewer as of Any360 0.1.983: every row looked at.
++  bool GroupNewerReference(const Surface* s, int32_t need_bottom) const {
++    if (!s || !s->group || s->group->members < 2) return false;
++    for (size_t i = 0, rows = r.RowsAbove(*s, need_bottom); i < rows; ++i) {
++      if (s->group->version[s->row0 + i] > s->have[i] && s->group->writer[s->row0 + i] != s) return true;
++    }
++    return false;
++  }
++  auto& surfaces() { return r.surfaces_; }
++  auto& groups() { return r.edram_groups_; }
++  uint64_t& version() { return r.edram_version_; }
++  uint32_t scale() const { return r.scale_; }
++  using Batch = VulkanRenderer::Batch;
++  void NoteShaderPair(Batch& b, uint64_t vs, uint64_t ps) { r.NoteShaderPair(b, vs, ps); }
++  static void NoteShaderPairReference(Batch& b, uint64_t vs, uint64_t ps) {  // as of Any360 0.1.983
++    const std::pair<uint64_t, uint64_t> pair{vs, ps};
++    auto& shaders = b.shader_pairs;
++    if (shaders.size() < 256 && std::find(shaders.begin(), shaders.end(), pair) == shaders.end()) shaders.push_back(pair);
++  }
++
++  static bool Is64bpp(uint32_t f) { return f == 5 || f == 7 || f == 15; }
++  // MarkWritten as of Any360 0.1.983: every surface of the map walked for each write.
++  void MarkWrittenReference(Surface* s, int32_t top, int32_t bottom) {
++    auto& g = *s->group;
++    const int32_t row_height = 16 * int32_t(r.scale_);
++    const int32_t first = std::max(top, 0) / row_height;
++    const int32_t last = std::min((std::max(bottom, 0) + row_height - 1) / row_height, int32_t(s->have.size()));
++    if (first < last) {
++      const uint64_t version = ++r.edram_version_;
++      const size_t row = s->row0 + size_t(first), rows = size_t(last - first);
++      std::fill_n(g.version.begin() + ptrdiff_t(row), rows, version);
++      std::fill_n(g.writer.begin() + ptrdiff_t(row), rows, s);
++      std::fill_n(s->have.begin() + first, rows, version);
++    }
++    if (s->key.depth && first < last) {
++      const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
++      for (auto& [key, other] : r.surfaces_) {
++        if (!other || key.depth || key.pitch != s->key.pitch || key.base % tiles_per_row != s->key.base % tiles_per_row) continue;
++        const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
++        if (to > 0 && from < int64_t(other->have.size())) other->depth_over_row = std::min(other->depth_over_row, size_t(std::max<int64_t>(from, 0)));
++      }
++    } else if (first < last && !Is64bpp(s->key.format)) {
++      const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
++      for (auto& [key, other] : r.surfaces_) {
++        if (!other || !key.depth || key.pitch != s->key.pitch || key.base % tiles_per_row != s->key.base % tiles_per_row) continue;
++        const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
++        if (to > 0 && from < int64_t(other->have.size())) other->colour_over_row = std::min(other->colour_over_row, size_t(std::max<int64_t>(from, 0)));
++      }
++    }
++    if (first < last && !s->key.depth && !Is64bpp(s->key.format)) {
++      const uint32_t tiles_per_row = (s->key.pitch + 79) / 80;
++      for (auto& [key, other] : r.surfaces_) {
++        if (!other || key.depth || other->group == s->group || Is64bpp(key.format) || key.pitch != s->key.pitch ||
++            key.base % tiles_per_row != s->key.base % tiles_per_row) {
++          continue;
++        }
++        const int64_t from = int64_t(s->row0) + first - other->row0, to = int64_t(s->row0) + last - other->row0;
++        if (to > 0 && from < int64_t(other->have.size())) other->format_over_row = std::min(other->format_over_row, size_t(std::max<int64_t>(from, 0)));
++      }
++    }
++  }
++
++  // Everything MarkWritten may change.
++  struct State {
++    uint64_t version = 0;
++    std::vector<std::vector<uint64_t>> group_versions;
++    std::vector<std::vector<Surface*>> group_writers;
++    std::vector<std::vector<uint64_t>> have;
++    std::vector<size_t> over;  // depth, colour, format over-rows a surface
++    bool operator==(const State&) const = default;
++  };
++  State Save() {
++    State st;
++    st.version = r.edram_version_;
++    for (auto& [k, g] : r.edram_groups_) st.group_versions.push_back(g->version), st.group_writers.push_back(g->writer);
++    for (Surface* s : Ordered()) {
++      st.have.push_back(s->have);
++      st.over.insert(st.over.end(), {s->depth_over_row, s->colour_over_row, s->format_over_row});
++    }
++    return st;
++  }
++  void Restore(const State& st) {
++    r.edram_version_ = st.version;
++    size_t i = 0;
++    for (auto& [k, g] : r.edram_groups_) g->version = st.group_versions[i], g->writer = st.group_writers[i], ++i;
++    i = 0;
++    for (Surface* s : Ordered()) {
++      s->have = st.have[i];
++      s->depth_over_row = st.over[3 * i], s->colour_over_row = st.over[3 * i + 1], s->format_over_row = st.over[3 * i + 2];
++      ++i;
++    }
++  }
++  // The state with each version replaced by its rank among the versions of the same EDRAM tile row (same pitch and
++  // base alignment, the rows MarkWritten and the Sync* functions compare): equal when every comparison the renderer
++  // makes between them comes out the same.
++  State Canonical() {
++    State st = Save();
++    st.version = 0;
++    std::map<std::array<uint64_t, 3>, std::vector<uint64_t>> pools;
++    auto pool_key = [](const std::array<uint32_t, 4>& group, size_t row) {
++      return std::array<uint64_t, 3>{group[0], group[3], row};
++    };
++    std::vector<std::array<uint32_t, 4>> group_keys;
++    for (auto& [k, g] : r.edram_groups_) group_keys.push_back(k);
++    auto key_of = [&](const VulkanRenderer::EdramGroup* group) {
++      for (auto& [k, g] : r.edram_groups_) {
++        if (g.get() == group) return k;
++      }
++      return std::array<uint32_t, 4>{};
++    };
++    const std::vector<Surface*> ordered = Ordered();
++    for (size_t gi = 0; gi < group_keys.size(); ++gi) {
++      for (size_t row = 0; row < st.group_versions[gi].size(); ++row) pools[pool_key(group_keys[gi], row)].push_back(st.group_versions[gi][row]);
++    }
++    for (size_t si = 0; si < ordered.size(); ++si) {
++      if (!ordered[si]->group) continue;
++      const auto k = key_of(ordered[si]->group);
++      for (size_t i = 0; i < st.have[si].size(); ++i) pools[pool_key(k, ordered[si]->row0 + i)].push_back(st.have[si][i]);
++    }
++    for (auto& [k, v] : pools) std::sort(v.begin(), v.end()), v.erase(std::unique(v.begin(), v.end()), v.end());
++    auto rank = [&](const std::array<uint64_t, 3>& k, uint64_t value) {
++      const auto& v = pools[k];
++      return uint64_t(std::lower_bound(v.begin(), v.end(), value) - v.begin());
++    };
++    for (size_t gi = 0; gi < group_keys.size(); ++gi) {
++      for (size_t row = 0; row < st.group_versions[gi].size(); ++row) {
++        st.group_versions[gi][row] = rank(pool_key(group_keys[gi], row), st.group_versions[gi][row]);
++      }
++    }
++    for (size_t si = 0; si < ordered.size(); ++si) {
++      if (!ordered[si]->group) continue;
++      const auto k = key_of(ordered[si]->group);
++      for (size_t i = 0; i < st.have[si].size(); ++i) st.have[si][i] = rank(pool_key(k, ordered[si]->row0 + i), st.have[si][i]);
++    }
++    return st;
++  }
++  // What the Sync* functions, clears and new surfaces tell MarkWritten: the EDRAM state changed under it.
++  void Touched() { ++r.edram_epoch_; }
++  std::vector<Surface*> Ordered() {
++    std::vector<std::pair<SurfaceKey, Surface*>> all;
++    for (auto& [k, s] : r.surfaces_) all.push_back({k, s.get()});
++    std::sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
++    std::vector<Surface*> out;
++    for (auto& [k, s] : all) out.push_back(s);
++    return out;
++  }
++};
++
++}  // namespace any360::gfx::vk
++
++namespace {
++
++using namespace any360::gfx;
++
++int g_failures = 0;
++#define CHECK(condition)                                          \
++  do {                                                            \
++    if (!(condition)) {                                           \
++      std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); \
++      ++g_failures;                                               \
++    }                                                             \
++  } while (0)
++
++constexpr uint32_t kMemory = 0x200000;
++uint8_t* const g_memory = [] {
++  auto* p = static_cast<uint8_t*>(::operator new(kMemory, std::align_val_t(65536)));
++  std::memset(p, 0, kMemory);
++  return p;
++}();
++
++// Surfaces as titles make them: a few pitches, colour targets of 32 and 64 bpp and depth over the same EDRAM.
++std::vector<vk::RendererProbe::Surface*> MakeSurfaces(vk::RendererProbe& p, std::mt19937& rng, uint32_t count) {
++  static constexpr uint32_t kPitches[] = {1280, 640, 320};
++  static constexpr uint32_t kColour[] = {0, 2, 3, 4, 5, 6, 7};
++  std::vector<vk::RendererProbe::Surface*> out;
++  for (uint32_t i = 0; out.size() < count && i < 20 * count; ++i) {
++    const uint32_t pitch = kPitches[rng() % 3], depth = rng() % 3 == 0;
++    const uint32_t tiles = (pitch + 79) / 80;
++    // Bases mostly whole tile rows apart (one group), some not (the over-rows of other phases must stay).
++    const uint32_t base = (rng() % 4 ? tiles * (rng() % 40) : rng() % 2000) % 2048;
++    const vk::SurfaceKey key{base, pitch, depth ? uint32_t(rng() % 2) : kColour[rng() % 7], depth};
++    if (vk::RendererProbe::Surface* s = p.GetSurface(key)) {
++      if (std::find(out.begin(), out.end(), s) == out.end()) out.push_back(s);
++    }
++  }
++  return out;
++}
++
++void MarkWrittenMatchesReference(vk::VulkanRenderer& renderer) {
++  vk::RendererProbe p{renderer};
++  std::mt19937 rng(0xD7A3);
++  auto surfaces = MakeSurfaces(p, rng, 28);
++  CHECK(surfaces.size() >= 20);
++  // Two states of the same renderer, swapped in and out: the reference's writes and MarkWritten's, from the same start.
++  uint32_t mismatches = 0, writes = 0, repeats = 0, group_newer_asked = 0, group_newer_wrong = 0;
++  auto reference = p.Save(), mine = reference;
++  vk::RendererProbe::Surface* last = nullptr;
++  int32_t last_top = 0, last_bottom = 0;
++  for (uint32_t i = 0; i < 20000; ++i) {
++    if (i % 2500 == 1200) {
++      // Surfaces made between writes: the neighbours known so far are no longer all of them. Made on MarkWritten's
++      // state (equal to the reference's up to the versions' numbering), which both continue from.
++      p.Restore(mine);
++      auto more = MakeSurfaces(p, rng, 2);
++      for (auto* s : more) {
++        if (std::find(surfaces.begin(), surfaces.end(), s) == surfaces.end()) surfaces.push_back(s);
++      }
++      reference = mine = p.Save();
++    }
++    if (rng() % 8 == 0) {
++      // The Sync* functions take what is over a surface and reset its over-row.
++      auto* s = surfaces[rng() % surfaces.size()];
++      const uint32_t which = rng() % 3;
++      const size_t value = rng() % 2 ? SIZE_MAX : rng() % (s->have.size() + 1);
++      for (auto* st : {&reference, &mine}) {
++        p.Restore(*st);
++        (which == 0 ? s->depth_over_row : which == 1 ? s->colour_over_row : s->format_over_row) = value;
++        *st = p.Save();
++      }
++      p.Touched();
++    }
++    // Draws as titles issue them: mostly the last target again, over the same rows or fewer; else any surface.
++    auto* s = surfaces[rng() % surfaces.size()];
++    const int32_t height = int32_t(s->image.height);
++    int32_t top = int32_t(rng() % uint32_t(height + 64)) - 32, bottom = top + int32_t(rng() % uint32_t(height / 2 + 1));
++    if (last && rng() % 3) {
++      s = last;
++      top = last_top + (rng() % 2 ? 0 : int32_t(rng() % 64));
++      bottom = last_bottom - (rng() % 2 ? 0 : int32_t(rng() % 64));
++      ++repeats;
++    }
++    last = s, last_top = top, last_bottom = bottom;
++    p.Restore(reference);
++    p.MarkWrittenReference(s, top, bottom);
++    reference = p.Save();
++    p.Restore(mine);
++    p.MarkWritten(s, top, bottom);
++    mine = p.Save();
++    ++writes;
++    p.Restore(reference);
++    const auto expected = p.Canonical();
++    p.Restore(mine);
++    const auto got = p.Canonical();
++    // Draws ask whether their targets' groups hold newer rows (the target memo, SyncAliases): the cached answer is the
++    // rows' own, on MarkWritten's state.
++    for (uint32_t k = 0; k < 3; ++k) {
++      auto* t = k ? surfaces[rng() % surfaces.size()] : s;
++      const int32_t need = int32_t(rng() % uint32_t(t->image.height + 64));
++      if (p.GroupNewer(t, need) != p.GroupNewerReference(t, need)) ++group_newer_wrong;
++      ++group_newer_asked;
++    }
++    if (!(got == expected)) {
++      if (!mismatches) std::printf("gfx_draw_path_tests: MarkWritten differs at write %u (surface pitch %u base %u depth %u)\n", i, s->key.pitch, s->key.base, s->key.depth);
++      ++mismatches;
++    }
++  }
++  CHECK(mismatches == 0);
++  CHECK(group_newer_wrong == 0);
++  std::printf("gfx_draw_path_tests: GroupNewer: %u asked, %u differ from the rows'\n", group_newer_asked, group_newer_wrong);
++  std::printf("gfx_draw_path_tests: MarkWritten: %u random writes (%u to the last target again) over %zu surfaces, %u "
++              "differ from the reference\n", writes, repeats, surfaces.size(), mismatches);
++}
++
++template <class F>
++double NsPerCall(uint32_t calls, F&& f) {
++  double best = 1e30;
++  for (int pass = 0; pass < 7; ++pass) {
++    const auto start = std::chrono::steady_clock::now();
++    for (uint32_t i = 0; i < calls; ++i) f(i);
++    best = std::min(best, std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / calls);
++  }
++  return best;
++}
++
++using SystemConstants = rex::graphics::SpirvShaderTranslator::SystemConstants;
++using T = rex::graphics::SpirvShaderTranslator;
++float AsFloat(uint32_t bits) { return std::bit_cast<float>(bits); }
++constexpr uint32_t kRbAlphaRef = 0x210E, kPaClUcp0X = 0x2388, kPaSuPointSize = 0x2280, kPaSuPointMinmax = 0x2281,
++                   kPaClVportXScale = 0x210F, kRbColorControl = 0x2202, kPaSuScModeCntl = 0x2205, kPaClVteCntl = 0x2206,
++                   kPaSuVtxCntl = 0x2302, kRbSurfaceInfo = 0x2000, kVgtMaxVtxIndx = 0x2100, kVgtMinVtxIndx = 0x2101,
++                   kVgtIndxOffset = 0x2102, kVgtHosMaxTessLevel = 0x2286, kVgtHosMinTessLevel = 0x2287;
++constexpr uint32_t kRbColorInfo[4] = {0x2001, 0x2003, 0x2004, 0x2005};
++
++// The system constants as VulkanRenderer::Draw built them inline as of Any360 0.1.983 (`d` its locals).
++void SystemConstantsReference(const uint32_t* regs, const vk::SystemDraw& d, SystemConstants& out) {
++  out = {};
++  auto* system = &out;
++  const uint32_t vte = regs[kPaClVteCntl], mode_cntl = regs[kPaSuScModeCntl];
++  if (vte & (1u << 8)) system->flags |= T::kSysFlag_XYDividedByW;
++  if (vte & (1u << 9)) system->flags |= T::kSysFlag_ZDividedByW;
++  if (vte & (1u << 10)) system->flags |= T::kSysFlag_WNotReciprocal;
++  if (d.polygonal) system->flags |= T::kSysFlag_PrimitivePolygonal;
++  if (d.line) system->flags |= T::kSysFlag_PrimitiveLine;
++  const float* size = d.size;
++  if (d.point_list) {
++    const uint32_t point_size = regs[kPaSuPointSize], point_minmax = regs[kPaSuPointMinmax];
++    system->point_constant_diameter[0] = float(point_size >> 16) * 0.125f;
++    system->point_constant_diameter[1] = float(point_size & 0xFFFF) * 0.125f;
++    system->point_vertex_diameter_min = float(point_minmax & 0xFFFF) * 0.125f;
++    system->point_vertex_diameter_max = float(point_minmax >> 16) * 0.125f;
++    system->point_screen_diameter_to_ndc_radius[0] = float(d.sample_x) / size[0];
++    system->point_screen_diameter_to_ndc_radius[1] = float(d.pass_sample_y) / size[1];
++  }
++  const float half_pixel = (regs[kPaSuVtxCntl] & 1) ? 0.0f : 0.5f;
++  const float window_shift[2] = {(mode_cntl >> 16) & 1 ? float(d.offset_x) : 0.0f, (mode_cntl >> 16) & 1 ? float(d.offset_y) : 0.0f};
++  for (int i = 0; i < 3; ++i) {
++    const float scale = (vte & (1u << (2 * i))) ? AsFloat(regs[kPaClVportXScale + 2 * i]) : 1.0f;
++    const float offset = (vte & (1u << (2 * i + 1))) ? AsFloat(regs[kPaClVportXScale + 2 * i + 1]) : 0.0f;
++    if (i < 2) {
++      const float samples = float(i ? d.pass_sample_y : d.sample_x);
++      system->ndc_scale[i] = scale * samples * 2.0f / size[i];
++      if (d.as_views) {
++        constexpr float kSample[2][2] = {{-0.25f, 0.25f}, {0.25f, -0.25f}};
++        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel - kSample[0][i]) * samples * 2.0f / size[i] - 1.0f;
++        system->ndc_offset_view1[i] = (offset + window_shift[i] + half_pixel - kSample[1][i]) * samples * 2.0f / size[i] - 1.0f;
++      } else {
++        system->ndc_offset[i] = (offset + window_shift[i] + half_pixel) * samples * 2.0f / size[i] - 1.0f;
++      }
++    } else {
++      system->ndc_scale[i] = scale;
++      system->ndc_offset[i] = system->ndc_offset_view1[i] = offset;
++    }
++  }
++  system->vertex_base_index = int32_t(regs[kVgtIndxOffset]);
++  system->vertex_index_min = regs[kVgtMinVtxIndx];
++  system->vertex_index_max = regs[kVgtMaxVtxIndx];
++  if (d.tessellated) {
++    system->tessellation_factor_range_min = AsFloat(regs[kVgtHosMinTessLevel]) + 1.0f;
++    system->tessellation_factor_range_max = AsFloat(regs[kVgtHosMaxTessLevel]) + 1.0f;
++  }
++  if (d.index_load) {
++    system->flags |= T::kSysFlag_ComputeOrPrimitiveVertexIndexLoad;
++    if (d.index_32) system->flags |= T::kSysFlag_ComputeOrPrimitiveVertexIndexLoad32Bit;
++    system->vertex_index_load_address = d.index_base;
++    Endian endian = Endian(d.index_endian);
++    if (!d.index_32) endian = endian == Endian::k8in32 ? Endian::k8in16 : endian == Endian::k16in32 ? Endian::kNone : endian;
++    system->vertex_index_endian = decltype(system->vertex_index_endian)(uint32_t(endian));
++  }
++  std::memcpy(system->texture_swizzled_signs, d.swizzled_signs, sizeof(d.swizzled_signs));
++  system->textures_resolution_scaled = d.textures_scaled;
++  system->textures_whole_target = d.textures_whole_target;
++  const uint32_t color_control = regs[kRbColorControl];
++  const uint32_t alpha_func = (color_control & (1u << 3)) ? (color_control & 7) : 7;
++  system->flags |= alpha_func << T::kSysFlag_AlphaPassIfLess_Shift;
++  system->alpha_test_reference = AsFloat(regs[kRbAlphaRef]);
++  system->alpha_to_mask = (color_control & (1u << 4)) ? (color_control >> 24) | (1u << 8) : 0;
++  system->flags |= ((regs[kRbSurfaceInfo] >> 16) & 3) << T::kSysFlag_MsaaSamples_Shift;
++  if (d.as_views) system->flags |= T::kSysFlag_MsaaSamplesAsViews;
++  for (uint32_t bits = d.clip_planes, n = 0; bits; bits &= bits - 1, ++n) {
++    std::memcpy(system->user_clip_planes[n], regs + kPaClUcp0X + 4 * std::countr_zero(bits), 16);
++  }
++  for (uint32_t i = 0; i < 4; ++i) {
++    const uint32_t color_info = regs[kRbColorInfo[i]];
++    int32_t bias = int32_t(color_info << 6) >> 26;
++    const uint32_t format = (color_info >> 16) & 0xF;
++    if (format == 4 || format == 5) bias -= 5;
++    system->color_exp_bias[i] = std::bit_cast<float>(uint32_t(int32_t(0x3F800000) + bias * (1 << 23)));
++    if (((d.colors >> i) & 1) && format == 1) system->flags |= T::kSysFlag_ConvertColor0ToGamma << i;
++  }
++}
++
++// A random draw: registers as titles set them (viewport floats, flags), occasionally garbage, and the draw's state.
++struct RandomDraw {
++  std::vector<uint32_t> regs = std::vector<uint32_t>(0x5000);
++  vk::SystemDraw d;
++};
++uint32_t RandomFloat(std::mt19937& rng) {
++  static constexpr float kCommon[] = {0.0f, -0.0f, 1.0f, 0.5f, 640.0f, -360.0f, 1280.0f, 720.0f, 0.25f, 1e-7f};
++  return rng() % 4 ? std::bit_cast<uint32_t>(kCommon[rng() % 10]) : uint32_t(rng());
++}
++RandomDraw MakeRandomDraw(std::mt19937& rng) {
++  RandomDraw r;
++  auto& g = r.regs;
++  g[kPaClVteCntl] = rng() % 3 ? 0x43F : uint32_t(rng());
++  for (uint32_t i = 0; i < 6; ++i) g[kPaClVportXScale + i] = RandomFloat(rng);
++  g[kPaSuScModeCntl] = uint32_t(rng());
++  g[kPaSuVtxCntl] = uint32_t(rng());
++  g[kPaSuPointSize] = uint32_t(rng()), g[kPaSuPointMinmax] = uint32_t(rng());
++  g[kVgtIndxOffset] = rng() % 2 ? 0 : uint32_t(rng()), g[kVgtMinVtxIndx] = rng() % 2 ? 0 : uint32_t(rng());
++  g[kVgtMaxVtxIndx] = rng() % 2 ? 0xFFFFFF : uint32_t(rng());
++  g[kVgtHosMinTessLevel] = RandomFloat(rng), g[kVgtHosMaxTessLevel] = RandomFloat(rng);
++  g[kRbColorControl] = uint32_t(rng()), g[kRbAlphaRef] = RandomFloat(rng), g[kRbSurfaceInfo] = uint32_t(rng());
++  for (uint32_t i = 0; i < 24; ++i) g[kPaClUcp0X + i] = RandomFloat(rng);
++  for (uint32_t i = 0; i < 4; ++i) g[kRbColorInfo[i]] = uint32_t(rng());
++  auto& d = r.d;
++  d.polygonal = rng() & 1, d.line = rng() & 1, d.point_list = rng() % 4 == 0, d.as_views = rng() % 4 == 0;
++  d.tessellated = rng() % 8 == 0, d.index_load = rng() % 4 == 0, d.index_32 = rng() & 1;
++  d.index_base = uint32_t(rng()), d.index_endian = rng() % 4;
++  d.sample_x = 1 + int32_t(rng() % 8), d.pass_sample_y = 1 + int32_t(rng() % 8);
++  d.offset_x = int32_t(rng() % 64) - 32, d.offset_y = int32_t(rng() % 64) - 32;
++  d.size[0] = float(1u << (8 + rng() % 6)), d.size[1] = float(1u << (8 + rng() % 6));
++  for (uint32_t& s : d.swizzled_signs) s = rng() % 2 ? 0 : uint32_t(rng());
++  d.textures_scaled = rng() % 2 ? 0 : uint32_t(rng()), d.textures_whole_target = rng() % 2 ? 0 : uint32_t(rng());
++  d.clip_planes = rng() % 2 ? 0 : rng() % 64;
++  d.colors = rng() % 16;
++  return r;
++}
++
++void SystemConstantsMatchReference() {
++  std::mt19937 rng(0x5C5C);
++  uint32_t differ = 0, leaks = 0;
++  constexpr uint32_t kDraws = 200000;
++  for (uint32_t i = 0; i < kDraws; ++i) {
++    RandomDraw a = MakeRandomDraw(rng);
++    SystemConstants expected, got;
++    SystemConstantsReference(a.regs.data(), a.d, expected);
++    vk::BuildSystemConstants(vk::SystemInputsOf(a.regs.data(), a.d), got);
++    if (std::memcmp(&expected, &got, sizeof(got))) {
++      if (!differ) std::printf("gfx_draw_path_tests: system constants differ from the reference at draw %u\n", i);
++      ++differ;
++    }
++    // One input changed alone: whenever the reference's constants change, the inputs do (a memo keyed by them is exact).
++    RandomDraw b = a;
++    const RandomDraw c = MakeRandomDraw(rng);
++    const uint32_t pick = rng() % 40;
++    const uint32_t kRegs[] = {kPaClVteCntl, kPaClVportXScale, kPaClVportXScale + 1, kPaClVportXScale + 2,
++                                         kPaClVportXScale + 3, kPaClVportXScale + 4, kPaClVportXScale + 5, kPaSuScModeCntl,
++                                         kPaSuVtxCntl, kPaSuPointSize, kPaSuPointMinmax, kVgtIndxOffset, kVgtMinVtxIndx,
++                                         kVgtMaxVtxIndx, kVgtHosMinTessLevel, kVgtHosMaxTessLevel, kRbColorControl,
++                                         kRbAlphaRef, kRbSurfaceInfo, kRbColorInfo[0], kRbColorInfo[1], kRbColorInfo[2],
++                                         kRbColorInfo[3], kPaClUcp0X + uint32_t(rng() % 24)};
++    if (pick < std::size(kRegs)) {
++      b.regs[kRegs[pick]] = c.regs[kRegs[pick]];
++    } else {
++      switch (pick - std::size(kRegs)) {
++        case 0: b.d.polygonal = c.d.polygonal; break;
++        case 1: b.d.line = c.d.line; break;
++        case 2: b.d.point_list = c.d.point_list; break;
++        case 3: b.d.as_views = c.d.as_views; break;
++        case 4: b.d.tessellated = c.d.tessellated; break;
++        case 5: b.d.index_load = c.d.index_load; break;
++        case 6: b.d.index_32 = c.d.index_32; break;
++        case 7: b.d.index_base = c.d.index_base, b.d.index_endian = c.d.index_endian; break;
++        case 8: b.d.sample_x = c.d.sample_x, b.d.pass_sample_y = c.d.pass_sample_y; break;
++        case 9: b.d.offset_x = c.d.offset_x, b.d.offset_y = c.d.offset_y; break;
++        case 10: b.d.size[0] = c.d.size[0], b.d.size[1] = c.d.size[1]; break;
++        case 11: std::memcpy(b.d.swizzled_signs, c.d.swizzled_signs, sizeof(c.d.swizzled_signs)); break;
++        case 12: b.d.textures_scaled = c.d.textures_scaled, b.d.textures_whole_target = c.d.textures_whole_target; break;
++        case 13: b.d.clip_planes = c.d.clip_planes; break;
++        case 14: b.d.colors = c.d.colors; break;
++        default: break;
++      }
++    }
++    SystemConstants expected_b;
++    SystemConstantsReference(b.regs.data(), b.d, expected_b);
++    const vk::SystemInputs in_a = vk::SystemInputsOf(a.regs.data(), a.d), in_b = vk::SystemInputsOf(b.regs.data(), b.d);
++    if (std::memcmp(&in_a, &in_b, sizeof(in_a)) == 0 && std::memcmp(&expected, &expected_b, sizeof(expected))) {
++      if (!leaks) std::printf("gfx_draw_path_tests: system inputs equal but constants differ (input %u) at draw %u\n", pick, i);
++      ++leaks;
++    }
++  }
++  CHECK(differ == 0);
++  CHECK(leaks == 0);
++  std::printf("gfx_draw_path_tests: system constants: %u random draws, %u differ from the reference, %u memo misses missed\n",
++              kDraws, differ, leaks);
++}
++
++void BenchSystemConstants() {
++  // A draw of the bench scenes: a D3D viewport, no points, no clip planes, one colour target; the same draw again (the
++  // memo's hit: inputs gathered and compared) and the reference (built and compared with the last block, as before).
++  std::mt19937 rng(7);
++  RandomDraw a = MakeRandomDraw(rng);
++  a.regs[kPaClVteCntl] = 0x43F;
++  a.d.point_list = a.d.tessellated = a.d.index_load = a.d.as_views = false;
++  a.d.clip_planes = 0;
++  constexpr uint32_t kCalls = 1000000;
++  SystemConstants last{}, built{};
++  SystemConstantsReference(a.regs.data(), a.d, last);
++  volatile uint32_t sink = 0;
++  const double reference = NsPerCall(kCalls, [&](uint32_t) {
++    SystemConstantsReference(a.regs.data(), a.d, built);
++    sink = sink + uint32_t(std::memcmp(&built, &last, sizeof(built)) == 0);
++  });
++  vk::SystemInputs memo = vk::SystemInputsOf(a.regs.data(), a.d);
++  const double hit = NsPerCall(kCalls, [&](uint32_t) {
++    const vk::SystemInputs in = vk::SystemInputsOf(a.regs.data(), a.d);
++    sink = sink + uint32_t(std::memcmp(&in, &memo, sizeof(in)) == 0);
++  });
++  const double miss = NsPerCall(kCalls, [&](uint32_t i) {
++    a.regs[kVgtIndxOffset] = i;
++    const vk::SystemInputs in = vk::SystemInputsOf(a.regs.data(), a.d);
++    if (std::memcmp(&in, &memo, sizeof(in))) memo = in, vk::BuildSystemConstants(in, built);
++    sink = sink + uint32_t(std::memcmp(&built, &last, sizeof(built)) == 0);
++  });
++  std::printf("gfx_draw_path_tests --bench: system constants: reference (build + compare) %.2f ns, memo hit %.2f ns, "
++              "memo miss (inputs + build + compare) %.2f ns a draw; %zu bytes of inputs, %zu of constants; no allocations\n",
++              reference, hit, miss, sizeof(vk::SystemInputs), sizeof(SystemConstants));
++}
++
++void ShaderPairsMatchReference(vk::VulkanRenderer& renderer) {
++  vk::RendererProbe p{renderer};
++  auto mine = std::make_unique<vk::RendererProbe::Batch>(), ref = std::make_unique<vk::RendererProbe::Batch>();
++  std::mt19937 rng(0x5AA5);
++  uint32_t differ = 0, notes = 0;
++  for (uint32_t round = 0; round < 60; ++round) {
++    mine->shader_pairs.clear(), mine->shader_pair_slots.fill(0), ref->shader_pairs.clear();
++    const uint32_t pool = 4u << (round % 8);  // 4 to 512 shaders a stage
++    for (uint32_t i = 0; i < 3000; ++i, ++notes) {
++      const uint64_t vs = (rng() % pool) * 0x100000001B3ull + 7, ps = rng() % 5 == 0 ? 0 : (rng() % pool) * 0xCBF29CE484222325ull;
++      p.NoteShaderPair(*mine, vs, ps);
++      vk::RendererProbe::NoteShaderPairReference(*ref, vs, ps);
++    }
++    differ += mine->shader_pairs != ref->shader_pairs;
++  }
++  CHECK(differ == 0);
++  std::printf("gfx_draw_path_tests: shader pairs: %u notes in 60 batches, %u batches differ from the reference\n", notes, differ);
++}
++
++void BenchShaderPairs(vk::VulkanRenderer& renderer) {
++  vk::RendererProbe p{renderer};
++  auto b = std::make_unique<vk::RendererProbe::Batch>();
++  for (uint32_t distinct : {8u, 64u, 200u}) {
++    std::vector<std::pair<uint64_t, uint64_t>> draws;
++    std::mt19937 rng(distinct);
++    for (uint32_t i = 0; i < 2500; ++i) {
++      const uint64_t k = rng() % distinct;
++      draws.push_back({k * 0x100000001B3ull + 1, k * 0xCBF29CE484222325ull});
++    }
++    for (bool reference : {true, false}) {
++      const double ns = NsPerCall(uint32_t(draws.size()) * 40, [&](uint32_t i) {
++        if (i % draws.size() == 0) b->shader_pairs.clear(), b->shader_pair_slots.fill(0);  // a batch of 2500 draws
++        const auto& d = draws[i % draws.size()];
++        if (reference) vk::RendererProbe::NoteShaderPairReference(*b, d.first, d.second);
++        else p.NoteShaderPair(*b, d.first, d.second);
++      });
++      std::printf("gfx_draw_path_tests --bench: shader pairs %-9s %3u pairs a batch: %6.2f ns a draw (batch reset included)\n",
++                  reference ? "reference" : "now", distinct, ns);
++    }
++  }
++}
++
++void BenchMarkWritten(vk::VulkanRenderer& renderer, uint32_t surface_count) {
++  vk::RendererProbe p{renderer};
++  std::mt19937 rng(0xBE7C + surface_count);
++  while (p.surfaces().size() < surface_count) MakeSurfaces(p, rng, 1);
++  // A frame's targets: a 1280-pitch colour target and its depth, written over their top 720 guest rows; the depth
++  // either after the colour in EDRAM (45 tile rows on), as titles place it, or over the same EDRAM.
++  auto* colour = p.GetSurface({0, 1280, 0, 0});
++  const int32_t bottom = 720 * int32_t(p.scale());
++  constexpr uint32_t kCalls = 200000;
++  for (const uint32_t depth_base : {720u, 0u}) {
++  auto* depth = p.GetSurface({depth_base, 1280, 0, 1});
++  auto run = [&](bool reference) {
++    const auto alloc_before = any360::sys::ThreadAllocations();
++    const double ns = NsPerCall(kCalls, [&](uint32_t i) {
++      auto* s = i & 1 ? depth : colour;
++      if (reference) p.MarkWrittenReference(s, 0, bottom);
++      else p.MarkWritten(s, 0, bottom);
++    });
++    const auto spent = any360::sys::ThreadAllocations() - alloc_before;
++    std::printf("gfx_draw_path_tests --bench: MarkWritten %-9s %3zu surfaces, depth %s: %7.2f ns a call, %.4f allocations "
++                "(%.2f bytes) a call\n", reference ? "reference" : "now", p.surfaces().size(),
++                depth_base ? "after the colour" : "over the colour", ns, double(spent.count) / (7.0 * kCalls),
++                double(spent.bytes) / (7.0 * kCalls));
++  };
++  run(true);
++  run(false);
++  run(true);
++  run(false);
++  }
++}
++
++// The hand-off of a chunk to a recording thread (DispatchChunk's shape: a mutex-guarded queue, a condition variable
++// notified when a thread is idle), producer side only: to a thread asleep in the wait (the kernel wake) and to one
++// not waiting (no notify). The waiter is let fall asleep before each timed hand-off.
++void BenchWake() {
++  std::mutex mutex;
++  std::condition_variable cv;
++  std::vector<int> queue;
++  queue.reserve(16);
++  int idle = 0;
++  std::atomic<bool> stop{false};
++  std::atomic<uint32_t> taken{0};
++  std::thread waiter([&] {
++    std::unique_lock lock(mutex);
++    while (!stop.load()) {
++      ++idle;
++      cv.wait(lock, [&] { return !queue.empty() || stop.load(); });
++      --idle;
++      queue.clear();
++      taken.fetch_add(1);
++    }
++  });
++  constexpr uint32_t kHandOffs = 4000;
++  for (bool asleep : {true, false}) {
++    double total_ns = 0;
++    for (uint32_t i = 0; i < kHandOffs; ++i) {
++      const uint32_t before = taken.load();
++      if (asleep) {
++        for (;;) {
++          std::this_thread::sleep_for(std::chrono::microseconds(50));
++          std::lock_guard lock(mutex);
++          if (idle) break;
++        }
++      }
++      const auto start = std::chrono::steady_clock::now();
++      bool wake;
++      {
++        std::lock_guard lock(mutex);
++        queue.push_back(int(i));
++        wake = asleep && idle > 0;
++      }
++      if (wake) cv.notify_one();
++      total_ns += std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
++      if (!asleep) {
++        std::lock_guard lock(mutex);
++        queue.clear();
++      } else {
++        while (taken.load() == before) std::this_thread::yield();
++      }
++    }
++    std::printf("gfx_draw_path_tests --bench: chunk hand-off, recording thread %-9s %8.1f ns a hand-off (producer side)\n",
++                asleep ? "asleep:" : "awake:", total_ns / kHandOffs);
++  }
++  stop.store(true);
++  {
++    std::lock_guard lock(mutex);
++    queue.push_back(0);
++  }
++  cv.notify_one();
++  waiter.join();
++}
++
++}  // namespace
++
++int main(int argc, char** argv) {
++  std::setvbuf(stdout, nullptr, _IONBF, 0);
++  bool bench = false;
++  vk::DeviceOptions options;
++  for (int i = 1; i < argc; ++i) {
++    if (!std::strcmp(argv[i], "--bench")) bench = true;
++    else options.prefer = argv[i];
++  }
++  vk::Device device;
++  if (!device.Create(options)) {
++    std::printf("gfx_draw_path_tests: skipped (%s)\n", device.error().c_str());
++    return 0;
++  }
++  if (bench) BenchSystemConstants(), BenchWake();
++  else SystemConstantsMatchReference();
++  for (uint32_t scale : {1u, 2u}) {
++    vk::VulkanRenderer renderer(device, g_memory, kMemory, scale);
++    CHECK(renderer.Initialize());
++    if (bench) {
++      for (uint32_t count : {8u, 32u}) BenchMarkWritten(renderer, count);
++      if (scale == 1) BenchShaderPairs(renderer);
++    } else {
++      if (scale == 1) ShaderPairsMatchReference(renderer);
++      MarkWrittenMatchesReference(renderer);
++    }
++    renderer.WaitIdle();
++  }
++  if (g_failures) {
++    std::printf("gfx_draw_path_tests: %d failures\n", g_failures);
++    return 1;
++  }
++  std::printf("gfx_draw_path_tests: ok\n");
++  return 0;
++}

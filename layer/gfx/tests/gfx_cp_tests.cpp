@@ -69,11 +69,15 @@ void SetBig(uint32_t address, uint32_t value) {
 
 struct Recorder : Renderer {
   std::vector<DrawCall> draws;
+  std::vector<std::vector<uint32_t>> immediates;  // each draw's immediate indices, kept
   int copies = 0, swaps = 0, shaders = 0, invalidations = 0;
   uint32_t frontbuffer = 0, width = 0, height = 0, invalid_base = 0, invalid_size = 0;
   uint64_t last_hash = 0;
   void ShaderLoaded(const Shader& s) override { ++shaders, last_hash = s.hash; }
-  void Draw(const DrawCall& d) override { draws.push_back(d); }
+  void Draw(const DrawCall& d) override {
+    draws.push_back(d);
+    immediates.emplace_back(d.immediate.begin(), d.immediate.end());
+  }
   void Copy(const uint32_t*) override { ++copies; }
   void Swap(uint32_t f, uint32_t w, uint32_t h, const uint32_t*) override { ++swaps, frontbuffer = f, width = w, height = h; }
   void Invalidate(uint32_t b, uint32_t s) override { ++invalidations, invalid_base = b, invalid_size = s; }
@@ -293,7 +297,7 @@ void IndirectAndShaders() {
     const DrawCall& a = recorder.draws[1];
     CHECK(a.primitive_type == 8 && a.index_count == 4 && a.source == DrawSource::kAuto && a.index_32);
     const DrawCall& im = recorder.draws[2];
-    CHECK(im.source == DrawSource::kImmediate && im.index_count == 3 && im.immediate == std::vector<uint32_t>({0x00010002, 0x00030000}));
+    CHECK(im.source == DrawSource::kImmediate && im.index_count == 3 && recorder.immediates[2] == std::vector<uint32_t>({0x00010002, 0x00030000}));
   }
   CHECK(cp.reg(reg::VGT_DMA_BASE) == (0xA0000000u | 0x40000) && cp.reg(reg::VGT_DRAW_INITIATOR) == auto_initiator);
   // The a2xx packets Mesa's freedreno driver emits: DRAW_INDX_BIN (DRAW_INDX with two binning dwords after the

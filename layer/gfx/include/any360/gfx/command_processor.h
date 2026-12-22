@@ -47,6 +47,17 @@ struct Shader {
 
 enum class DrawSource : uint32_t { kDma = 0, kImmediate = 1, kAuto = 2 };
 
+// 32-bit words another object holds, valid during the call they are passed to.
+struct WordSpan {
+  const uint32_t* words = nullptr;
+  uint32_t count = 0;
+  const uint32_t* data() const { return words; }
+  size_t size() const { return count; }
+  bool empty() const { return count == 0; }
+  const uint32_t* begin() const { return words; }
+  const uint32_t* end() const { return words + count; }
+};
+
 struct DrawCall {
   uint32_t primitive_type = 0;  // VGT_DRAW_INITIATOR bits 0-5
   uint32_t index_count = 0;
@@ -57,7 +68,7 @@ struct DrawCall {
   uint32_t index_base = 0;   // kDma: guest physical address of the indices
   uint32_t index_bytes = 0;  // kDma: their length
   Endian index_endian = Endian::kNone;
-  std::vector<uint32_t> immediate;  // kImmediate: the packet's index dwords, host order
+  WordSpan immediate;  // kImmediate: the packet's index dwords, host order
   const Shader* vertex_shader = nullptr;
   const Shader* pixel_shader = nullptr;
   const uint32_t* registers = nullptr;  // the register file at the draw (reg::kRegisterCount dwords)
@@ -271,6 +282,8 @@ class CommandProcessor : public sys::GpuBackend {
   bool ExecutePacket(Reader& r, int depth);
   bool ExecuteType0(Reader& r, uint32_t packet);
   bool ExecuteType3(Reader& r, uint32_t packet, int depth);
+  // A SET_CONSTANT packet that is not predicated (ExecuteType3's case, without its frame).
+  bool SetConstant(Reader& r, uint32_t packet);
   // An indirect buffer run as INDIRECT_BUFFER runs it (`depth` the caller's).
   void RunIndirect(uint32_t address, uint32_t dwords, int depth);
   void SetRegister(uint32_t index, uint32_t value);
@@ -311,6 +324,7 @@ class CommandProcessor : public sys::GpuBackend {
     opcode_ticks_[opcode].store(opcode_ticks_[opcode].load(std::memory_order_relaxed) + ticks, std::memory_order_relaxed);
   }
   std::vector<uint32_t> wrapped_shader_;  // an immediate load gathered across the ring's end
+  std::vector<uint32_t> immediate_;       // the immediate indices of the draw being submitted (DrawCall::immediate)
   void Interrupt(uint32_t source, uint32_t cpu);
 
   uint8_t* Host(uint32_t address) const { return physical_ + (address & 0x1FFFFFFF); }

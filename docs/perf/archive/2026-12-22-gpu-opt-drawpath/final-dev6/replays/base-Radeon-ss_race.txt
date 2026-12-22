@@ -1,0 +1,6 @@
+﻿gfx_replay: swap 0 2560x1344 digest 7e16dc4cebc279ae
+gfx_replay: swap 1 1280x672 digest 21a2307270467dc4
+gfx_replay: swap 2 2560x1344 digest c66fa8c8725646e7
+gfx_replay: swap 3 2560x1344 digest e4488ea382c16078
+gfx_replay: swap 4 2560x1344 digest a99b3693ff2e983a
+gfx_replay: 30 kicks (0 stopped early), 100936 pages (0 outside), 0 reference frames, 0 compared, 5 presented

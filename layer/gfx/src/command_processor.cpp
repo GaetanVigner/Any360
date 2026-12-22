@@ -647,9 +647,10 @@ bool CommandProcessor::ExecutePacket(Reader& r, int depth) {
       return true;
     default: {
       const uint32_t opcode = (packet >> 8) & 0x7F;
-      if (opcode == pm4::INDIRECT_BUFFER || opcode == pm4::INDIRECT_BUFFER_PFD || !Diagnosing()) {
-        return ExecuteType3(r, packet, depth);
+      if (!Diagnosing()) {
+        return opcode == pm4::SET_CONSTANT && !(packet & 1) ? SetConstant(r, packet) : ExecuteType3(r, packet, depth);
       }
+      if (opcode == pm4::INDIRECT_BUFFER || opcode == pm4::INDIRECT_BUFFER_PFD) return ExecuteType3(r, packet, depth);
       const uint64_t start = __rdtsc();
       const bool ok = ExecuteType3(r, packet, depth);
       AddTicks(opcode, __rdtsc() - start);
@@ -693,6 +694,27 @@ void CommandProcessor::LoadConstants(uint32_t type, uint32_t index, uint32_t add
   } else {
     WriteConstants(type, index, dwords, [&](uint32_t i) { return LoadBig(address + 4 * i); });
   }
+}
+
+bool CommandProcessor::SetConstant(Reader& r, uint32_t packet) {
+  const uint32_t count = ((packet >> 16) & 0x3FFF) + 1;
+  if (count > r.remaining) return false;
+  ++opcode_counts_[pm4::SET_CONSTANT];
+  const uint32_t end = r.offset + count;
+  const uint32_t offset_type = Next(r), n = end - r.offset;
+  const uint32_t at = r.offset >= r.capacity ? r.offset - r.capacity : r.offset;
+  if (at + n <= r.capacity) {
+    WriteConstantWords((offset_type >> 16) & 0xFF, offset_type & 0x7FF, reinterpret_cast<const uint32_t*>(Host(r.base + 4 * at)), n);
+    r.remaining -= n;
+    r.offset = end;
+  } else {
+    WriteConstants((offset_type >> 16) & 0xFF, offset_type & 0x7FF, n, [&](uint32_t) { return Next(r); });
+    if (r.offset < end) {  // a constant type past the last: nothing read
+      r.remaining -= end - r.offset;
+      r.offset = end;
+    }
+  }
+  return true;
 }
 
 bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
@@ -1016,7 +1038,9 @@ void CommandProcessor::Draw(Reader& r, uint32_t opcode, uint32_t end) {
   } else if (draw.source == DrawSource::kImmediate) {
     // Indices inside the packet (no known title emits them; the reference does not draw them): the renderer stages
     // them as DMA indices.
-    while (r.offset < end) draw.immediate.push_back(Next(r));
+    immediate_.clear();
+    while (r.offset < end) immediate_.push_back(Next(r));
+    draw.immediate = {immediate_.data(), uint32_t(immediate_.size())};
   } else if (draw.source != DrawSource::kAuto) {
     return;
   }

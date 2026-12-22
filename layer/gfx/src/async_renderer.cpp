@@ -11,9 +11,11 @@ constexpr uint32_t kBlockWords = CommandProcessor::kBlockRegisters;
 constexpr uint32_t kBlocks = CommandProcessor::kDirtyWords * 64;
 constexpr uint32_t Align8(uint32_t bytes) { return (bytes + 7) & ~7u; }
 
+// A draw's command: this, then the register runs written since the last call (register_bytes of them, as kRegisters
+// carries them), then the immediate indices.
 struct DrawPayload {
-  uint32_t primitive_type, index_count, source, index_32, major_mode_explicit, edram_mode, index_base, index_bytes,
-      index_endian, immediate_count;
+  uint32_t register_bytes, primitive_type, index_count, source, index_32, major_mode_explicit, edram_mode, index_base,
+      index_bytes, index_endian, immediate_count, unused;
   const Shader* vertex_shader;
   const Shader* pixel_shader;
 };
@@ -110,10 +112,11 @@ void AsyncRenderer::Announce() {
   }
 }
 
-void AsyncRenderer::SendRegisters() {
+uint32_t AsyncRenderer::CollectRuns() {
   uint64_t dirty[CommandProcessor::kDirtyWords];
   const uint64_t words = cp_.TakeDirtyBlocks(dirty);
-  if (!words) return;
+  run_count_ = 0;
+  if (!words) return 0;
   // Runs of consecutive written blocks, found by set bits (most draws write a few blocks).
   uint32_t (&runs)[kBlocks][2] = runs_;
   uint32_t run_count = 0, payload = 0;
@@ -132,12 +135,14 @@ void AsyncRenderer::SendRegisters() {
       bits = first + length >= 64 ? 0 : bits & ~(((uint64_t(1) << length) - 1) << first);
     }
   }
-  if (!run_count) return;
-  payload += 8 * run_count;
-  uint8_t* at = Reserve(Align8(uint32_t(sizeof(Header)) + payload));
-  uint8_t* out = at + sizeof(Header);
+  run_count_ = run_count;
+  return run_count ? payload + 8 * run_count : 0;
+}
+
+uint8_t* AsyncRenderer::WriteRuns(uint8_t* out) const {
+  const uint32_t (&runs)[kBlocks][2] = runs_;
   const uint32_t* registers = cp_.registers();
-  for (uint32_t r = 0; r < run_count; ++r) {
+  for (uint32_t r = 0; r < run_count_; ++r) {
     std::memcpy(out, runs[r], 8);
     out += 8;
     // The file's last block runs past its end: what is beyond stays zero.
@@ -151,7 +156,25 @@ void AsyncRenderer::SendRegisters() {
     }
     out += size_t(words) * 4;
   }
+  return out;
+}
+
+void AsyncRenderer::SendRegisters() {
+  const uint32_t payload = CollectRuns();
+  if (!payload) return;
+  uint8_t* at = Reserve(Align8(uint32_t(sizeof(Header)) + payload));
+  WriteRuns(at + sizeof(Header));
   Publish(at, Op::kRegisters, payload);
+}
+
+void AsyncRenderer::ApplyRuns(const uint8_t* payload, uint32_t bytes) {
+  for (const uint8_t* p = payload; p < payload + bytes;) {
+    uint32_t run[2];
+    std::memcpy(run, p, 8);
+    const size_t words = size_t(run[1]) * kBlockWords;
+    std::memcpy(shadow_.data() + size_t(run[0]) * kBlockWords, p + 8, words * 4);
+    p += 8 + words * 4;
+  }
 }
 
 const Shader* AsyncRenderer::Stable(const Shader* shader) {
@@ -170,15 +193,27 @@ void AsyncRenderer::ShaderLoaded(const Shader& shader) {
   Stable(&shader);
 }
 
+const Shader* AsyncRenderer::StableLast(const Shader* shader, LastShader& last) {
+  if (!shader) return nullptr;
+  if (shader->hash == last.hash && shader->type == last.type && last.stable) return last.stable;
+  last = {shader->hash, shader->type, Stable(shader)};
+  return last.stable;
+}
+
 void AsyncRenderer::Draw(const DrawCall& draw) {
-  SendRegisters();
-  const DrawPayload p{draw.primitive_type, draw.index_count, uint32_t(draw.source), draw.index_32, draw.major_mode_explicit,
-                      draw.edram_mode, draw.index_base, draw.index_bytes, uint32_t(draw.index_endian),
-                      uint32_t(draw.immediate.size()), Stable(draw.vertex_shader), Stable(draw.pixel_shader)};
-  const uint32_t payload = uint32_t(sizeof(p) + draw.immediate.size() * 4);
+  // One command: the register blocks written since the last call, then the draw.
+  const uint32_t register_bytes = CollectRuns();
+  const DrawPayload p{register_bytes, draw.primitive_type, draw.index_count, uint32_t(draw.source), draw.index_32,
+                      draw.major_mode_explicit, draw.edram_mode, draw.index_base, draw.index_bytes,
+                      uint32_t(draw.index_endian), uint32_t(draw.immediate.size()), 0,
+                      StableLast(draw.vertex_shader, last_shaders_[0]), StableLast(draw.pixel_shader, last_shaders_[1])};
+  const uint32_t payload = uint32_t(register_bytes + sizeof(p) + draw.immediate.size() * 4);
   uint8_t* at = Reserve(Align8(uint32_t(sizeof(Header)) + payload));
-  std::memcpy(at + sizeof(Header), &p, sizeof(p));
-  if (!draw.immediate.empty()) std::memcpy(at + sizeof(Header) + sizeof(p), draw.immediate.data(), draw.immediate.size() * 4);
+  uint8_t* out = at + sizeof(Header);
+  std::memcpy(out, &p, sizeof(p));
+  out += sizeof(p);
+  if (register_bytes) out = WriteRuns(out);
+  if (!draw.immediate.empty()) std::memcpy(out, draw.immediate.data(), draw.immediate.size() * 4);
   Publish(at, Op::kDraw, payload);
 }
 
@@ -283,16 +318,9 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
   switch (op) {
     case Op::kWrap:
       break;
-    case Op::kRegisters: {
-      for (const uint8_t* p = payload; p < payload + bytes;) {
-        uint32_t run[2];
-        std::memcpy(run, p, 8);
-        const size_t words = size_t(run[1]) * kBlockWords;
-        std::memcpy(shadow_.data() + size_t(run[0]) * kBlockWords, p + 8, words * 4);
-        p += 8 + words * 4;
-      }
+    case Op::kRegisters:
+      ApplyRuns(payload, bytes);
       break;
-    }
     case Op::kShaderLoaded: {
       const Shader* shader;
       std::memcpy(&shader, payload, sizeof(shader));
@@ -302,6 +330,9 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
     case Op::kDraw: {
       DrawPayload p;
       std::memcpy(&p, payload, sizeof(p));
+      payload += sizeof(p);
+      if (p.register_bytes) ApplyRuns(payload, p.register_bytes);
+      payload += p.register_bytes;
       DrawCall draw;
       draw.primitive_type = p.primitive_type;
       draw.index_count = p.index_count;
@@ -312,10 +343,7 @@ void AsyncRenderer::Execute(Op op, const uint8_t* payload, uint32_t bytes) {
       draw.index_base = p.index_base;
       draw.index_bytes = p.index_bytes;
       draw.index_endian = Endian(p.index_endian);
-      if (p.immediate_count) {
-        draw.immediate.resize(p.immediate_count);
-        std::memcpy(draw.immediate.data(), payload + sizeof(p), size_t(p.immediate_count) * 4);
-      }
+      draw.immediate = {reinterpret_cast<const uint32_t*>(payload), p.immediate_count};
       draw.vertex_shader = p.vertex_shader;
       draw.pixel_shader = p.pixel_shader;
       draw.registers = shadow_.data();

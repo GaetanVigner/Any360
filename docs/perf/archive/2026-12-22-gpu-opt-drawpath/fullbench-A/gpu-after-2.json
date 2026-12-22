@@ -1,0 +1,10 @@
+{
+  "bench": "v2", "any360": "0.1.983 (7cbdb7ca, modified)",
+  "scene": "gpu", "device": "NVIDIA GeForce RTX 5070 Ti", "frames": 1200, "objects": 2000,
+  "fps": 500.205, "median_ms": 1.9724, "p10_fps": 478.904, "p1_fps": 383.406, "slowest_ms": 5.4327,
+  "cpu_pct": 367.239, "cpu_allowed_pct": 91.8098, "cores": 4, "gpu_pct": 26.3945, "gpu_batches_pct": 25.65, "private_mb": 1101.58, "peak_private_mb": 1101.58,
+  "ms": {"title_main": 0.786944, "title_render": 0.37428, "command_processor": 0.607488, "packets": "DRAW_INDX 0.210 (2549.4); SET_CONSTANT 0.119 (4877.5); IM_LOAD 0.066 (1503.9); LOAD_ALU_CONSTANT 0.057 (1813.0); registers 0.013; DRAW_INDX_2 0.001 (10.0); MEM_WRITE 0.001 (2.0); WAIT_REG_MEM 0.000 (1.0); XE_SWAP 0.000 (1.0); REG_RMW 0.000 (1.0); INVALIDATE_STATE 0.000 (1.0); SET_BIN_SELECT_HI 0.000 (1.0); SET_BIN_SELECT_LO 0.000 (1.0); SET_BIN_MASK_HI 0.000 (1.0); SET_BIN_MASK_LO 0.000 (1.0)", "renderer_thread": 2.00008, "draws": 1.66526, "draw_setup": 0.416698, "draw_targets": 0.377714, "draw_constants": 0.469046, "draw_indices": 0.0549723, "draw_record": 0.357614, "textures": 0.078716, "shaders": 0, "pipelines": 0.0648514, "guest_memory": 0, "submit": 0.318519, "submit_parts": "draw_handoff 0.2729; flush_wait 0.0001; flush_upload 0.0243; flush_end_rendering 0.0000; flush_pools_reset 0.0155; submit_thread 0.1283 (record_wait 0.0002, vkQueueSubmit 0.0796 x 1.00); record_threads 1.3411 (29.1 tasks); texture_sets 2501.7 (0.0 made, 0.00 flushes); targets_reused 1048.5; system_constants_reused 2541.7; edram_marks 4428.5 (4402.5 skipped); edram_changes 7.0", "resolves": 0.158503, "swaps": 0.000307993, "gpu": 0.516895},
+  "per_frame": {"draws": 2551.73, "resolves": 10, "texture_uploads": 1.11656, "system_calls": 6619.45, "watched_writes": 1.11917, "host_allocations": 74.8011, "host_allocated_bytes": 12816.5, "occlusion_queries_timed": 0, "occlusion_queries_read": 0, "audio_callback_ms": 0.0226011, "occlusion_queries_answered_next_frame": 0},
+  "occlusion_query_latency_ms": {"median": 0, "max": 0},
+  "pm4_hash": "b526e29d3a88db1e", "audio_hash": "d690b21f714a3ae8"
+}

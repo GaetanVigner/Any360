@@ -71,8 +71,21 @@ class AsyncRenderer : public Renderer {
   // Until the worker is done with `target` bytes: a short spin, then asleep until the worker frees room.
   void WaitConsumed(size_t target);
   void WakeProducer();
-  void SendRegisters();  // the register blocks written since the last call that reads them
+  // The register blocks written since the last call that reads them: CollectRuns takes them as runs (the payload's
+  // bytes, 0 when none), WriteRuns writes those runs at `out` (returns their end), SendRegisters queues them alone.
+  uint32_t CollectRuns();
+  uint8_t* WriteRuns(uint8_t* out) const;
+  void SendRegisters();
+  void ApplyRuns(const uint8_t* payload, uint32_t bytes);  // the worker's: runs into its register file
   const Shader* Stable(const Shader* shader);  // a copy that stays while the worker may use it
+  // Stable, first against the shader of the last draw in that stage.
+  struct LastShader {
+    uint64_t hash = 0;
+    uint32_t type = 0;
+    const Shader* stable = nullptr;
+  };
+  const Shader* StableLast(const Shader* shader, LastShader& last);
+  LastShader last_shaders_[2];
   void Run();
   void Execute(Op op, const uint8_t* payload, uint32_t bytes);
 
@@ -107,6 +120,7 @@ class AsyncRenderer : public Renderer {
   std::array<RecentShader, 1u << kRecentShadersLog2> recent_shaders_{};
   // SendRegisters' runs of written blocks (first block, blocks), the most a register file can have.
   uint32_t runs_[CommandProcessor::kDirtyWords * 64][2];
+  uint32_t run_count_ = 0;
 };
 
 }  // namespace any360::gfx

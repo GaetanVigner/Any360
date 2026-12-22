@@ -1,0 +1,42 @@
+gfx_draw_path_tests --bench: system constants: reference (build + compare) 20.21 ns, memo hit 12.23 ns, memo miss (inputs + build + compare) 34.07 ns a draw; 268 bytes of inputs, 544 of constants; no allocations
+gfx_draw_path_tests --bench: chunk hand-off, recording thread asleep:     6851.2 ns a hand-off (producer side)
+gfx_draw_path_tests --bench: chunk hand-off, recording thread awake:        32.9 ns a hand-off (producer side)
+gfx_draw_path_tests --bench: MarkWritten reference  10 surfaces, depth after the colour:   27.35 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        10 surfaces, depth after the colour:    2.87 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  10 surfaces, depth after the colour:   27.21 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        10 surfaces, depth after the colour:    2.88 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  11 surfaces, depth over the colour:   28.63 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        11 surfaces, depth over the colour:   20.04 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  11 surfaces, depth over the colour:   29.11 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        11 surfaces, depth over the colour:   20.34 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  32 surfaces, depth after the colour:   61.46 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        32 surfaces, depth after the colour:   30.16 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  32 surfaces, depth after the colour:   61.66 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        32 surfaces, depth after the colour:   30.62 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  32 surfaces, depth over the colour:   62.10 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        32 surfaces, depth over the colour:   32.34 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  32 surfaces, depth over the colour:   62.15 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        32 surfaces, depth over the colour:   29.84 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: shader pairs reference   8 pairs a batch:   2.19 ns a draw (batch reset included)
+gfx_draw_path_tests --bench: shader pairs now         8 pairs a batch:   2.49 ns a draw (batch reset included)
+gfx_draw_path_tests --bench: shader pairs reference  64 pairs a batch:  10.41 ns a draw (batch reset included)
+gfx_draw_path_tests --bench: shader pairs now        64 pairs a batch:   2.65 ns a draw (batch reset included)
+gfx_draw_path_tests --bench: shader pairs reference 200 pairs a batch:  27.00 ns a draw (batch reset included)
+gfx_draw_path_tests --bench: shader pairs now       200 pairs a batch:   2.84 ns a draw (batch reset included)
+gfx_draw_path_tests --bench: MarkWritten reference  10 surfaces, depth after the colour:   28.12 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        10 surfaces, depth after the colour:    2.94 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  10 surfaces, depth after the colour:   28.00 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        10 surfaces, depth after the colour:    2.94 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  11 surfaces, depth over the colour:   29.50 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        11 surfaces, depth over the colour:   22.03 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  11 surfaces, depth over the colour:   29.64 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        11 surfaces, depth over the colour:   21.93 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  32 surfaces, depth after the colour:   62.62 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        32 surfaces, depth after the colour:   31.82 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  32 surfaces, depth after the colour:   63.03 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        32 surfaces, depth after the colour:   31.05 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  32 surfaces, depth over the colour:   62.20 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        32 surfaces, depth over the colour:   30.27 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten reference  32 surfaces, depth over the colour:   62.28 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests --bench: MarkWritten now        32 surfaces, depth over the colour:   30.61 ns a call, 0.0000 allocations (0.00 bytes) a call
+gfx_draw_path_tests: ok
