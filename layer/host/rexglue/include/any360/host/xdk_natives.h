@@ -936,7 +936,7 @@ inline void CrtExpNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
 inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
                            const any360::xdk::CrtCtypeBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (crt::Ctype(ctx, base, *build)) [[likely]] return;
+    if (g_unchecked && crt::Ctype(ctx, base, *build)) [[likely]] return;
     original(ctx, base);
     return;
   }
