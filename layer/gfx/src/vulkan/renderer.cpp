@@ -1982,6 +1982,19 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   DropSamples(depth, depth_top, depth_top + height, width >= depth.image.width);
   EndRendering();
   const VkCommandBuffer cb = Record();
+  // With resolve timing: each step timed apart (as other work), under a name of its own.
+  const uint16_t outer_tag = gpu_tag_;
+  const std::string words_tag = resolve_timing_ ? "colour words into depth " + std::to_string(depth.key.base) + "/" +
+                                                      std::to_string(depth.key.format) + " rows " + std::to_string(depth_row) +
+                                                      "-" + std::to_string(depth_row + rows) +
+                                                      (gpu_tag_path_ ? " (a resolve's clear)" : "") + " |"
+                                                : std::string();
+  auto part = [&](const char* name) {
+    if (!resolve_timing_) return;
+    gpu_tag_ = GpuTag(words_tag + name);
+    GpuMark(batch(), cb, kGpuOther);
+  };
+  part("colour out");
   // The colour surface's samples into its single-sample image, then its words copied out.
   ResolveSamples(cb, colour, 0, colour_top, int32_t(width), colour_top + height);
   Transition(cb, colour.image, colour.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -2008,12 +2021,14 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   const bool host_unorm = depth.image.format == VK_FORMAT_D24_UNORM_S8_UINT, float24 = depth.key.format == 1;
   const uint32_t push[5] = {uint32_t(texels), host_unorm ? (float24 ? 7u : 4u) : (float24 ? 6u : 5u), 0u,
                             uint32_t(depth_bytes / 4), uint32_t((depth_bytes + stencil_bytes) / 4)};
+  part("compute");
   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_);
   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_layout_, 0, 1, &depth_word_set_, 0, nullptr);
   f.vkCmdPushConstants(cb, depth_word_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), push);
   f.vkCmdDispatch(cb, uint32_t((texels + 63) / 64), 1, 1);
   // The depth and stencil into the depth surface's rows, each tile's halves swapped (a depth tile's layout): by a draw
   // where the device exports stencil, else copied.
+  part("into depth");
   const VkPipeline words_pipeline = depth_copy_draw_ && device_.stencil_export() ? DepthWordsPipeline(depth.image.format) : VK_NULL_HANDLE;
   if (words_pipeline) {
     barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
@@ -2050,6 +2065,7 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   w[3] = std::max(w[3], depth_top + height);
   ++stats_.edram_alias_copies;
   ++stats_.edram_colour_to_depth;
+  gpu_tag_ = outer_tag;
   return true;
 }
 
@@ -6386,6 +6402,7 @@ void VulkanRenderer::GpuMark(Batch& b, VkCommandBuffer cb, GpuKind kind) {
   const uint32_t n = b.marks.fetch_add(1, std::memory_order_relaxed);
   if (n >= kGpuMarks) return;  // the rest of the batch counted with the last kind
   b.mark_kinds[n] = kind;
+  b.mark_tags[n] = kind == kGpuDraws ? 0 : gpu_tag_;
   device_.fn().vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, gpu_marks_,
                                     kGpuMarks * uint32_t(&b - batches_.data()) + n);
 }
@@ -6413,11 +6430,25 @@ void VulkanRenderer::FinishBatch(Batch& b) {
       if (device_.fn().vkGetQueryPoolResults(device_.device(), gpu_marks_, kGpuMarks * index, marks, marks * 8,
                                              values.data(), 8, VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
         std::vector<std::pair<uint64_t, uint8_t>> order(marks);
-        for (uint32_t i = 0; i < marks; ++i) order[i] = {values[i], b.mark_kinds[i]};
+        std::vector<std::pair<uint64_t, uint16_t>> tagged;
+        for (uint32_t i = 0; i < marks; ++i) {
+          order[i] = {values[i], b.mark_kinds[i]};
+          if (resolve_timing_) tagged.push_back({values[i], b.mark_tags[i]});
+        }
         std::sort(order.begin(), order.end());
         for (uint32_t i = 0; i < marks; ++i) {
           const uint64_t end = i + 1 < marks ? order[i + 1].first : stamps[1];
           if (end > order[i].first) stats_.ns_gpu_kind[order[i].second] += uint64_t(double(end - order[i].first) * period);
+        }
+        if (!tagged.empty()) {
+          std::sort(tagged.begin(), tagged.end());
+          std::lock_guard lock(gpu_tag_mutex_);
+          for (size_t i = 0; i < tagged.size(); ++i) {
+            const uint64_t end = i + 1 < tagged.size() ? tagged[i + 1].first : stamps[1];
+            if (!tagged[i].second || end <= tagged[i].first) continue;
+            if (gpu_tag_ns_.size() <= tagged[i].second) gpu_tag_ns_.resize(tagged[i].second + 1);
+            gpu_tag_ns_[tagged[i].second] += uint64_t(double(end - tagged[i].first) * period);
+          }
         }
         // ANY360_DRAW_TIMING: each draw's interval, to the next time stamp of any kind, by its pixel shader.
         const uint32_t draws = uint32_t(b.timing_keys.size());
@@ -6872,6 +6903,31 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
   return true;
 }
 
+uint16_t VulkanRenderer::GpuTag(const std::string& name) {
+  std::lock_guard lock(gpu_tag_mutex_);
+  const auto known = std::find(gpu_tag_names_.begin(), gpu_tag_names_.end(), name);
+  if (known != gpu_tag_names_.end()) return uint16_t(known - gpu_tag_names_.begin());
+  if (gpu_tag_names_.size() >= UINT16_MAX) return 0;
+  gpu_tag_names_.push_back(name);
+  return uint16_t(gpu_tag_names_.size() - 1);
+}
+
+void VulkanRenderer::GpuPart(VkCommandBuffer cb, GpuKind kind, const char* part, bool mark) {
+  if (resolve_timing_ && gpu_tag_path_) {
+    gpu_tag_ = GpuTag(gpu_tag_names_[gpu_tag_path_] + " |" + part);
+  } else if (!mark) {
+    return;
+  }
+  GpuMark(batch(), cb, kind);
+}
+
+std::map<std::string, uint64_t> VulkanRenderer::ResolvePathGpuNs() const {
+  std::map<std::string, uint64_t> out;
+  std::lock_guard lock(gpu_tag_mutex_);
+  for (size_t i = 1; i < gpu_tag_ns_.size() && i < gpu_tag_names_.size(); ++i) out[gpu_tag_names_[i]] += gpu_tag_ns_[i];
+  return out;
+}
+
 void VulkanRenderer::Copy(const uint32_t* regs) {
   Timer resolve_timer(stats_.ns_resolves);
   struct PathTimer {
@@ -6881,6 +6937,10 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       if (ns) *ns += ClockNs(ClockNow() - start);
     }
   } path_timer;
+  struct TagEnd {
+    uint16_t &tag, &path;
+    ~TagEnd() { tag = path = 0; }
+  } tag_end{gpu_tag_, gpu_tag_path_};
   ApplyCpuWrites();  // before a new resolve joins an earlier one's rectangle
   WritingGuestMemoryScope writing;  // what a resolve writes into guest memory is not the CPU's
   const Functions& f = device_.fn();
@@ -7070,7 +7130,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
   // A depth resolve: one sample a pixel, the depth value for the depth texture formats, on the GPU too.
   const bool depth_on_gpu = is_depth && (dest_format == 6 || dest_format == 22 || dest_format == 23 || dest_format == 36);
   const bool on_gpu = gpu_format != VK_FORMAT_UNDEFINED || depth_on_gpu;
-  if (Diagnosing()) {
+  if (Diagnosing() || resolve_timing_) {
     char path[192];
     std::snprintf(path, sizeof(path), "%s %s target format %u (host %d) to format %u%s%s%s, %ux%u",
                   on_gpu ? "GPU" : "CPU", is_depth ? "depth" : "colour", source_key.format, int(host_format), dest_format,
@@ -7078,6 +7138,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                   !msaa ? "" : sample_count == sample_x * sample_y ? ", samples averaged" : ", one sample", width, height);
     ++resolve_paths_[path];
     path_timer.ns = &resolve_path_ns_[path];
+    if (resolve_timing_) gpu_tag_ = gpu_tag_path_ = GpuTag(path);
   }
   if (depth_on_gpu) {
     // Within an earlier depth resolve's image at a whole tile of it: stored there (JoinContainingResolve), at the
@@ -7090,6 +7151,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
                            dest_endian, (regs[kPaSuVtxCntl] & 1) == 0, dest_dx, dest_dy)) {
       return;
     }
+    if (resolve_timing_ && gpu_tag_path_ && batch_open_) GpuPart(Record(), kGpuDepthResolves, "after return");
   }
   if (gpu_format != VK_FORMAT_UNDEFINED) {
     // A destination within one an earlier resolve kept on the GPU, at a whole tile of it: that image at the tile's
@@ -7198,6 +7260,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     Surface* depth_target =
         clear_depth ? GetSurface({depth_info & 0xFFF, pitch * sample_x, (depth_info >> 16) & 1, 1}) : nullptr;
     if (depth_target) {
+      if (resolve_timing_ && gpu_tag_path_ && batch_open_) GpuPart(Record(), kGpuResolves, "clear: alias sync");
       // The rows the clear leaves keep what is over them; those it covers whole need nothing.
       const bool whole_rows = x0 == 0 && (x0 + int32_t(width)) * int32_t(host_x) >= int32_t(depth_target->image.width);
       SyncAliases(*depth_target, whole_rows ? y0 * int32_t(host_y) : 0, whole_rows ? (y0 + int32_t(height)) * int32_t(host_y) : 0);
@@ -7248,6 +7311,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       const bool as_views = views_2x_ && msaa == 1;
       const int32_t cleared[4] = {x0 * int32_t(host_x), y0 * int32_t(host_y), (x0 + int32_t(width)) * int32_t(host_x),
                                   (y0 + int32_t(height)) * int32_t(host_y)};
+      if (resolve_timing_ && gpu_tag_path_ && batch_open_ && !rendering_open_) GpuPart(Record(), kGpuResolves, "clear: layers");
       for (Surface* t : {color_target, depth_target}) {
         if (t && !UseViews(*t, as_views)) return;
         // Cleared as rows over rows its layers hold newer, the layers not cleared with them (not whole pixel rows):
@@ -7261,7 +7325,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       }
       EndRendering();
       VkCommandBuffer cb = Record();
-      GpuMark(batch(), cb, kGpuResolves);  // a resolve clearing its targets
+      GpuPart(cb, kGpuResolves, "clear", true);  // a resolve clearing its targets
       const int32_t area[4] = {x0 * int32_t(host_x), y0 * int32_t(host_y), (x0 + int32_t(width)) * int32_t(host_x),
                                (y0 + int32_t(height)) * int32_t(host_y)};
       // A clear over all a target holds: one drawn back at one sample may have its samples again.
@@ -7319,6 +7383,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
       // Targets drawn as views: their rows cleared too (the same value in both samples' rows), so the rectangle is
       // no longer something the layers hold newer: what reads the rows next copies none of the clear back.
       if (as_views) {
+        GpuPart(cb, kGpuResolves, "clear rows");
         VkRenderingInfo rows{VK_STRUCTURE_TYPE_RENDERING_INFO};
         rows.renderArea = {{area[0], area[1]}, {width * host_x, height * host_y}};
         rows.layerCount = 1;
@@ -7373,6 +7438,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
     }
     // The depth surfaces, and the colour surfaces of other pitches and formats, over the EDRAM tiles the colour clear
     // covers hold its word now.
+    if (resolve_timing_ && gpu_tag_path_ && batch_open_) GpuPart(Record(), kGpuResolves, "after clear");
     if (color_target) {
       ClearColourOverDepth(*color_target, x0 * int32_t(sample_x), y0 * int32_t(sample_y),
                            (x0 + int32_t(width)) * int32_t(sample_x), (y0 + int32_t(height)) * int32_t(sample_y),
@@ -8991,7 +9057,15 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   // After the draws in the batch. The sample's position in its pixel: bit 0 down, bit 1 right.
   EndRendering();
   VkCommandBuffer cb = Record();
-  GpuMark(batch(), cb, kGpuDepthResolves);
+  {
+    char facts[160] = "source";
+    if (resolve_timing_ && gpu_tag_path_) {
+      std::snprintf(facts, sizeof(facts), "source (layer %d, scale %u, fused %zu, stencil %d, joined %d, layout %d)",
+                    from_views ? int(layer) : -1, s, fused.size(), int(r.stencil.image != VK_NULL_HANDLE), int(keep),
+                    int(from_views ? surface.views_layout : surface.layout));
+    }
+    GpuPart(cb, kGpuDepthResolves, facts, true);
+  }
   if (from_views) {
     // Read in the layer itself (the rows get the layers when something else reads them).
     Transition(cb, surface.views, surface.views_layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
@@ -9003,6 +9077,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
     Transition(cb, surface.image, surface.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
   }
+  GpuPart(cb, kGpuDepthResolves, "dest layout");
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
   // The stencil of the same texels, stored by the same dispatch at the guest's resolution (one host pixel of each
   // guest pixel, as the depth at scale 1): kept beside the depth for the depth words a texture or the write-back makes
@@ -9166,6 +9241,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
     const int32_t stencil_region[6] = {from_views ? centre : 0, from_views ? centre : 0, dx0, dy0, rs, rs};
     f.vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 56, sizeof(stencil_region), stencil_region);
   }
+  GpuPart(cb, kGpuDepthResolves, "dispatch");
   for (size_t i = 0; i < std::max<size_t>(fused.size(), 1); ++i) {
     if (fuse) {
       // Where the resolve's texel (x0, y0) lands in the texture and the texture's size, then the first store's
@@ -9193,6 +9269,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   // A tile joining an earlier one keeps that one's stencil only if it had one. The image stays in GENERAL: the
   // depth words and the write-back that read it take it to TRANSFER_SRC (a full barrier, only when read).
   r.stencil_valid = with_stencil && (!keep || had_stencil);
+  GpuPart(cb, kGpuDepthResolves, "after");
   if (with_stencil) stencil_stored();
   if (fuse) {
     fused_barrier(VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
