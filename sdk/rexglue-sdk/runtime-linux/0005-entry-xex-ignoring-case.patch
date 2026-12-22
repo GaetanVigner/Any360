@@ -1,0 +1,159 @@
+diff --git a/include/rex/filesystem.h b/include/rex/filesystem.h
+index 2b9a384..64afd0c 100644
+--- a/include/rex/filesystem.h
++++ b/include/rex/filesystem.h
+@@ -126,6 +126,10 @@ struct FileInfo {
+ bool GetInfo(const std::filesystem::path& path, FileInfo* out_info);
+ std::vector<FileInfo> ListFiles(const std::filesystem::path& path);
+ 
++// The file or folder `relative` ('/'-separated) names under `root`: each part as written when it exists, else the
++// entry of its folder whose name matches it in any case. Empty when a part matches nothing.
++std::filesystem::path FindIgnoringCase(const std::filesystem::path& root, std::string_view relative);
++
+ #if REX_PLATFORM_ANDROID
+ void AndroidInitialize();
+ void AndroidShutdown();
+diff --git a/src/core/filesystem.cpp b/src/core/filesystem.cpp
+index 42b0468..1110b1c 100644
+--- a/src/core/filesystem.cpp
++++ b/src/core/filesystem.cpp
+@@ -12,6 +12,7 @@
+ #include <algorithm>
+ 
+ #include <rex/filesystem.h>
++#include <rex/string/utf8.h>
+ 
+ namespace rex {
+ namespace filesystem {
+@@ -26,5 +27,29 @@ bool CreateParentFolder(const std::filesystem::path& path) {
+   return true;
+ }
+ 
++std::filesystem::path FindIgnoringCase(const std::filesystem::path& root, std::string_view relative) {
++  std::filesystem::path found = root;
++  std::error_code error;
++  while (!relative.empty()) {
++    const size_t slash = relative.find('/');
++    const std::string_view part = relative.substr(0, slash);
++    relative = slash == std::string_view::npos ? std::string_view{} : relative.substr(slash + 1);
++    if (part.empty() || part == ".") continue;
++    std::filesystem::path next = found / to_path(part);
++    if (!std::filesystem::exists(next, error)) {
++      next.clear();
++      for (const auto& entry : std::filesystem::directory_iterator(found, error)) {
++        if (rex::string::utf8_equal_case(path_to_utf8(entry.path().filename()), part)) {
++          next = entry.path();
++          break;
++        }
++      }
++      if (next.empty()) return {};
++    }
++    found = std::move(next);
++  }
++  return found;
++}
++
+ }  // namespace filesystem
+ }  // namespace rex
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index b94fe9e..908cbff 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -275,6 +275,16 @@ bool ReXApp::ConstructRuntime(const PathConfig& paths) {
+     std::string host_tail{tail};
+     std::replace(host_tail.begin(), host_tail.end(), '\\', '/');
+     auto xex_host = paths.game_data_root / host_tail;
++    if (!std::filesystem::is_regular_file(xex_host)) {
++      const auto found = rex::filesystem::FindIgnoringCase(paths.game_data_root, host_tail);
++      if (!found.empty() && std::filesystem::is_regular_file(found)) {
++        std::string found_tail = rex::path_to_utf8(found.lexically_relative(paths.game_data_root));
++        std::replace(found_tail.begin(), found_tail.end(), '/', '\\');
++        const size_t device_length = xex_image.size() - tail.size();
++        xex_image = xex_image.substr(0, device_length) + found_tail;
++        xex_host = found;
++      }
++    }
+     if (!std::filesystem::is_regular_file(xex_host)) {
+       auto msg = fmt::format("Entrypoint XEX not found: {}", xex_host.string());
+       REXLOG_ERROR("{}", msg);
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index f0b35da..b39311f 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -8,6 +8,7 @@ add_executable(unit_tests
+     core/dynlib_module_test.cpp
+     core/fiber_test.cpp
+     core/filesystem_test.cpp
++    core/filesystem_case_test.cpp
+     core/hash_test.cpp
+     core/stream_test.cpp
+     core/chrono_test.cpp
+diff --git a/tests/unit/core/filesystem_case_test.cpp b/tests/unit/core/filesystem_case_test.cpp
+new file mode 100644
+index 0000000..9316979
+--- /dev/null
++++ b/tests/unit/core/filesystem_case_test.cpp
+@@ -0,0 +1,63 @@
++#include <atomic>
++#include <filesystem>
++#include <string>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/filesystem.h>
++
++namespace {
++
++class ScopedTempFolder {
++ public:
++  ScopedTempFolder() {
++    static std::atomic<int> counter{0};
++    path_ = std::filesystem::temp_directory_path() /
++            ("rexglue_filesystem_case_test_" + std::to_string(counter++));
++    std::filesystem::remove_all(path_);
++    std::filesystem::create_directories(path_ / "Media" / "Sub");
++    rex::filesystem::CreateEmptyFile(path_ / "DEFAULT.XEX");
++    rex::filesystem::CreateEmptyFile(path_ / "Media" / "Sub" / "Track.BIN");
++  }
++  ~ScopedTempFolder() {
++    std::error_code error;
++    std::filesystem::remove_all(path_, error);
++  }
++  const std::filesystem::path& path() const { return path_; }
++
++ private:
++  std::filesystem::path path_;
++};
++
++bool CaseSensitive(const std::filesystem::path& folder) {
++  return !std::filesystem::exists(folder / "default.xex");
++}
++
++}  // namespace
++
++TEST_CASE("FindIgnoringCase finds a disc's upper-case entry executable", "[filesystem][any360]") {
++  ScopedTempFolder folder;
++  const auto found = rex::filesystem::FindIgnoringCase(folder.path(), "default.xex");
++  REQUIRE(std::filesystem::is_regular_file(found));
++  if (CaseSensitive(folder.path())) CHECK(found.filename() == "DEFAULT.XEX");
++}
++
++TEST_CASE("FindIgnoringCase matches every part of a nested path", "[filesystem][any360]") {
++  ScopedTempFolder folder;
++  const auto found = rex::filesystem::FindIgnoringCase(folder.path(), "media/SUB/track.bin");
++  REQUIRE(std::filesystem::is_regular_file(found));
++  if (CaseSensitive(folder.path())) CHECK(found == folder.path() / "Media" / "Sub" / "Track.BIN");
++}
++
++TEST_CASE("FindIgnoringCase keeps a part that exists as written", "[filesystem][any360]") {
++  ScopedTempFolder folder;
++  CHECK(rex::filesystem::FindIgnoringCase(folder.path(), "DEFAULT.XEX") == folder.path() / "DEFAULT.XEX");
++  CHECK(rex::filesystem::FindIgnoringCase(folder.path(), "") == folder.path());
++}
++
++TEST_CASE("FindIgnoringCase returns nothing when a part is missing", "[filesystem][any360]") {
++  ScopedTempFolder folder;
++  CHECK(rex::filesystem::FindIgnoringCase(folder.path(), "missing.xex").empty());
++  CHECK(rex::filesystem::FindIgnoringCase(folder.path(), "nowhere/default.xex").empty());
++  CHECK(rex::filesystem::FindIgnoringCase(folder.path(), "media/sub/other.bin").empty());
++}

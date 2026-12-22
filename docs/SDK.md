@@ -80,6 +80,13 @@ release source, with the same runtime patches:
     `librexgpu-xenos.so` kept an undefined symbol and did not load. The flag is defined in the shared command
     processor. Its test loads the GPU plugin library beside `unit_tests` with every symbol resolved (`RTLD_NOW`), and
     the script loads every library of the install the same way before installing it.
+  - `0005-entry-xex-ignoring-case`: before loading the title, `ReXApp` checks that its entry executable
+    (`game:\default.xex`) is a file under the game folder with the name as written, so a disc copied to a
+    case-sensitive file system with `DEFAULT.XEX` (Split/Second on Linux) stopped with "Entrypoint XEX not found".
+    `rex::filesystem::FindIgnoringCase` takes each part as written when it exists, else the folder's entry matching it
+    in any case; the check uses it after a miss and loads the executable by the name found. The runtime's own file
+    system and Any360's `FileSystem` already match guest paths in any case. Its test builds a folder with
+    `DEFAULT.XEX` and `Media/Sub/Track.BIN` and finds both in other cases.
 - `bin/rexglue` is built from the release with only `sdk/rexglue-sdk/patches`, as on Windows.
 
 ```bash
