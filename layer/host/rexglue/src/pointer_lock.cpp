@@ -31,7 +31,8 @@ struct Held {
 };
 Held g_held;
 
-// The runtimes titles build on differ here: ReXGlue 0.8 has neither the relative mouse nor the question about dialogs.
+// The runtimes titles build on differ here: ReXGlue 0.8 has neither the relative mouse nor the question about dialogs
+// (The Simpsons Game's GTK window holds a captured pointer in its middle itself).
 template <typename Drawer>
 bool OverlayOpen(Drawer* drawer) {
   if constexpr (requires { drawer->HasDialogs(); }) return drawer && drawer->HasDialogs();
@@ -71,6 +72,15 @@ bool HoldPointer(Window* window, bool hold) {
       FencePointer(true);
       return true;
     }
+    window->SetCursorVisibility(Cursor::kAutoHidden);
+  } else if constexpr (requires { window->ReportsRelativeMouseMotion(); }) {
+    using Cursor = typename Window::CursorVisibility;
+    if (hold) {
+      window->SetCursorVisibility(Cursor::kHidden);  // first: the grab takes the cursor as it is
+      window->CaptureMouse();
+      if (window->ReportsRelativeMouseMotion()) return true;
+    }
+    window->ReleaseMouse();
     window->SetCursorVisibility(Cursor::kAutoHidden);
   }
   return false;

@@ -206,7 +206,8 @@ void ObservePlayer(rex::input::InputSystem* input, uint32_t user, const sys::Gam
     }
     pad = read ? FromX(alone) : sys::GamepadState{};
   }
-  if (pad_local != sys::PlayerSlots::kNone) PadPolled(rex::Runtime::instance(), pad);
+  // Without the device hook the pads are not known apart: the user's merged state stands for its pad.
+  if (pad_local != sys::PlayerSlots::kNone || !ANY360_DEVICE_ASSIGNMENT) PadPolled(rex::Runtime::instance(), pad);
   const auto now = Clock::now();
   std::lock_guard lock(g_players);
   UserSeen& seen = g_seen[user];
