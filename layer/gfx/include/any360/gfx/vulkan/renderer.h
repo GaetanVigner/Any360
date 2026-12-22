@@ -69,6 +69,7 @@ namespace any360::gfx::vk {
 enum GpuKind : uint8_t {
   kGpuOther, kGpuDraws, kGpuResolves, kGpuSampleResolves, kGpuDepthResolves, kGpuTextureCopies, kGpuWriteBacks,
   kGpuLayerCopies,  // 2x MSAA as views: rows copied into the layers and back (CopyViews), apart from the other MSAA work
+  kGpuMemExports,   // memory exports drawn without rasterization: the log's clear, the dispatch and their barriers
   kGpuKinds
 };
 
@@ -79,6 +80,7 @@ struct RendererStats {
   uint32_t memexports = 0;  // draws whose shaders export to memory
   uint64_t memexport_bytes = 0;  // the bytes of their streams' ranges sent to the GPU again and read back
   uint32_t memexports_logged = 0;   // of them, their stores logged by the shader and written once their batch has run
+  uint32_t memexports_before_pass = 0;  // of them, recorded before the open pass (its prologue): the pass kept open
   uint64_t memexport_logged_stores = 0;  // the stores those wrote into guest memory
   uint32_t memexport_waits = 0;  // times the renderer waited for a batch's logged exports before reading that memory
   uint32_t memexport_sync_drawn = 0;      // synchronous (Flush + wait) because the exporting draw rasterizes
@@ -154,6 +156,7 @@ struct RendererStats {
   uint32_t ring_growths = 0;  // a ring of constants or indices doubled for the next batches (GrowRing)
   // Time spent (nanoseconds, summed): draws in all, of which copying guest memory and submitting; resolves; swaps.
   uint64_t ns_draws = 0, ns_memory = 0, ns_submit = 0, ns_resolves = 0, ns_swaps = 0;
+  uint64_t ns_swap_calls = 0;  // Swap after its flush: the frame's upkeep and the front buffer
   // Submit in parts: within ns_submit, the flush (the rest is the draws' hand-off to the recording threads: render
   // pass, job queued), of which its waits for the oldest batch's fence and its copies of guest memory for the upload;
   // on the thread that submits (its own, or the renderer's), Submit in all, of which waiting for the recording
@@ -170,7 +173,7 @@ struct RendererStats {
   uint64_t ns_gpu = 0, ns_gpu_latency = 0, gpu_batches = 0;
   uint64_t ns_gpu_upload = 0;  // the GPU's time copying guest memory into video memory before batches
   // The GPU's time by kind of work (GpuKind), from time stamps at each piece of work's start.
-  uint64_t ns_gpu_kind[8] = {};
+  uint64_t ns_gpu_kind[kGpuKinds] = {};
   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
   uint64_t ns_guest_upload_pages = 0;    // their ranges merged and pages walked, marked current and watched
   uint64_t ns_guest_upload_staging = 0;  // their copy into the batch's staging buffer
@@ -810,7 +813,9 @@ class VulkanRenderer : public gfx::Renderer {
   VkPipeline memexport_apply_pipeline_ = VK_NULL_HANDLE;
   VkDescriptorPool memexport_apply_pool_ = VK_NULL_HANDLE;
   VkDescriptorSet memexport_apply_set_ = VK_NULL_HANDLE;
-  std::vector<MemExport> MemExportRanges(const uint32_t* regs, const TranslatedShader* vs, const TranslatedShader* ps) const;
+  void MemExportRanges(const uint32_t* regs, const TranslatedShader* vs, const TranslatedShader* ps,
+                       std::vector<MemExport>& exports) const;
+  std::vector<MemExport> memexport_ranges_;  // MemExportWithoutRasterization's, reused
   // A draw nothing of which reaches a target (EDRAM mode other than 4 or 5, no target, an empty scissor): a vertex
   // shader exporting to memory still runs, as a compute dispatch of its translation for memexport (one invocation a
   // guest vertex). False when the vertex shader exports nothing.
@@ -956,6 +961,7 @@ class VulkanRenderer : public gfx::Renderer {
     std::vector<LoggedExport> memexport_logs;  // its logged exports, in order
     std::vector<MemExport> memexport_ranges;   // the streams they may write
     Buffer memexport_log_readback;             // its log region, read back at its end
+    uint32_t memexport_log_used = 0;           // dwords of its log region filled the last time it ran, cleared next time
     bool memexport_landed = false;             // its logged stores are in guest memory (memexport_land_mutex_)
     std::vector<std::function<void()>> actions;
     bool done = true;  // run, and what follows it done (guarded by done_mutex_)
@@ -1453,6 +1459,21 @@ class VulkanRenderer : public gfx::Renderer {
   bool submitting_ = false, submit_stopping_ = false;
   uint32_t submitting_index_ = 0;  // the batch being submitted, while submitting_
   bool segment_secondary_ = false;  // the open pass takes secondary command buffers
+  // Memory exports drawn without rasterization while a pass on the recording threads is open, recorded into a piece
+  // before that pass (its prologue) when none of the pass's draws reads what they write: the pass stays open.
+  struct GuestRange {
+    uint32_t begin, end;
+  };
+  static constexpr uint32_t kSegmentReadRanges = 64;
+  std::vector<GuestRange> segment_reads_;  // guest memory the open pass's shaders read (vertex buffers, DMA indices)
+  uint32_t segment_read_hit_ = 0;
+  size_t segment_entry_ = 0;  // the open pass's entry in order_
+  bool segment_tracked_ = false;  // segment_reads_ holds every read of the open pass
+  uint32_t export_frames_ = 0;  // frames left to track the passes' reads in since the last memexport dispatch
+  VkCommandBuffer prologue_ = VK_NULL_HANDLE;
+  void SegmentReads(uint32_t begin, uint32_t end);
+  static bool Overlaps(const std::vector<GuestRange>& ranges, uint32_t begin, uint32_t end);
+  void ClosePrologue();
   VkFormat segment_formats_[4] = {};
   VkFormat segment_depth_ = VK_FORMAT_UNDEFINED;
   VkSampleCountFlagBits segment_samples_ = VK_SAMPLE_COUNT_1_BIT;

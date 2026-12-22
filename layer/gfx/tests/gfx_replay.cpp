@@ -903,7 +903,7 @@ int main(int argc, char** argv) {
         static uint64_t last_kind[vk::kGpuKinds] = {};
         static const char* const kKindNames[vk::kGpuKinds] = {"other", "draws", "resolves", "MSAA resolves",
                                                               "depth resolves", "texture copies", "write-backs",
-                                                              "2x layer copies"};
+                                                              "2x layer copies", "memexports"};
         std::printf("gfx_replay: pass %d: GPU ms a frame by kind:", pass);
         for (int k = 0; k < vk::kGpuKinds; ++k) {
           std::printf(" %s %.3f", kKindNames[k], (g.ns_gpu_kind[k] - last_kind[k]) / 1e6 / frames);

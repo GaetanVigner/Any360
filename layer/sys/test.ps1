@@ -256,9 +256,9 @@ try {
                 foreach ($test in @('gfx_vulkan_tests', 'gfx_render_tests', 'gfx_bind_bench', 'gfx_submit_tests', 'gfx_draw_bench', 'gfx_resource_tests', 'gfx_overlay_tests', 'gfx_texture_watch_tests', 'gfx_present_queue_tests', 'gfx_fsr_tests') | Where-Object { Test-Path (Join-Path $BuildDir "gfx/$_.exe") }) {
                     $suiteCovered += $test
                     $test_args = @(); if ($gpu) { $test_args += $gpu }
-                    # gfx_render_tests under synchronization validation too: a missing barrier is reported every time
+                    # gfx_render_tests and gfx_submit_tests under synchronization validation too: a missing barrier is reported every time
                     # rather than showing as a race now and then.
-                    if ($test -eq 'gfx_render_tests') { $env:VK_LAYER_VALIDATE_SYNC = '1'; $env:VK_LAYER_SYNCVAL_SHADER_ACCESSES_HEURISTIC = '1' }
+                    if ($test -in @('gfx_render_tests', 'gfx_submit_tests')) { $env:VK_LAYER_VALIDATE_SYNC = '1'; $env:VK_LAYER_SYNCVAL_SHADER_ACCESSES_HEURISTIC = '1' }
                     try {
                         $out = & (Join-Path $BuildDir "gfx/$test.exe") @test_args 2>&1 | ForEach-Object { "$_" }
                     } finally {

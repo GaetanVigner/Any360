@@ -1,0 +1,65 @@
+﻿Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkCreateInstance which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumerateInstanceLayerProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumerateInstanceVersion which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkDestroyInstance which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumeratePhysicalDevices which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceFeatures2 which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceQueueFamilyProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceMemoryProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+(Warning - This VUID has now been reported 10 times, which is the duplicate_message_limit value, this will be the last time reporting it).
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceFormatProperties which is an instance level function
+
+Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 4 recording thread(s), headless
+Any360: 11.9 FPS; per frame: 2597 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 1001.3 host allocations (1607152 bytes); ms: draws 19.51 (textures 0.38, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 2.65), resolves 4.83, swaps 0.00; command processor 0.41, GPU 0.70; CPU 259% of a core, 16% of the 16 allowed (mask 0xFFFF); GPU 1% (system), 1% (batches)
+Any360: 11.9 FPS with the diagnostics off (bench); frame times: median 82.53 ms (12.1 FPS), 10% low 10.3 FPS, 1% low 9.4 FPS; slowest frame 108.9 ms, 60 over 16.7 ms; 1119 MB private; CPU 259% of a core, 16% of the 16 allowed (mask 0xFFFF); GPU 1% (system), 1% (batches)
+Any360 bench: batches: 119, submit to completion 61.51 ms on average; swapchain made 0 times
+Any360: 11.6 FPS; per frame: 2610 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 651.8 host allocations (51982 bytes); ms: draws 19.63 (textures 0.40, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 2.72), resolves 3.71, swaps 0.00; command processor 0.40, GPU 0.96; CPU 261% of a core, 16% of the 16 allowed (mask 0xFFFF); GPU 1% (system), 1% (batches)
+Any360: 11.6 FPS with the diagnostics off (bench); frame times: median 86.31 ms (11.6 FPS), 10% low 10.7 FPS, 1% low 10.2 FPS; slowest frame 103.8 ms, 59 over 16.7 ms; 1113 MB private; CPU 261% of a core, 16% of the 16 allowed (mask 0xFFFF); GPU 1% (system), 1% (batches)
+Any360 bench: batches: 118, submit to completion 63.16 ms on average; swapchain made 0 times
+Any360: 11.2 FPS; per frame: 2635 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 758.7 host allocations (51256 bytes); ms: draws 20.64 (textures 0.39, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 2.78), resolves 3.90, swaps 0.00; command processor 0.51, GPU 1.57; CPU 273% of a core, 17% of the 16 allowed (mask 0xFFFF); GPU 2% (system), 2% (batches)
+Any360: 11.2 FPS with the diagnostics off (bench); frame times: median 87.90 ms (11.4 FPS), 10% low 9.8 FPS, 1% low 9.0 FPS; slowest frame 120.4 ms, 57 over 16.7 ms; 1139 MB private; CPU 273% of a core, 17% of the 16 allowed (mask 0xFFFF); GPU 2% (system), 2% (batches)
+Any360 bench: batches: 114, submit to completion 65.08 ms on average; swapchain made 0 times
+Any360: 10.7 FPS; per frame: 2662 draws, 0 skipped, 0 failed, 2 resolves, 1.0 texture uploads, 0.0 pipelines, 833.2 host allocations (55106 bytes); ms: draws 20.70 (textures 0.39, shaders 0.00, pipelines 0.00, guest memory 0.00, submit 2.82), resolves 3.88, swaps 0.00; command processor 0.48, GPU 1.00; CPU 259% of a core, 16% of the 16 allowed (mask 0xFFFF); GPU 1% (system), 1% (batches)
+Any360: 10.7 FPS with the diagnostics off (bench); frame times: median 88.78 ms (11.3 FPS), 10% low 8.4 FPS, 1% low 7.8 FPS; slowest frame 135.1 ms, 54 over 16.7 ms; 1129 MB private; CPU 259% of a core, 16% of the 16 allowed (mask 0xFFFF); GPU 1% (system), 1% (batches)
+Any360 bench: batches: 108, submit to completion 69.28 ms on average; swapchain made 0 times
+any360_bench: load: 10.5 ms from the title's start to its first frame, 9993.3 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.983 (7cbdb7ca, modified)
+any360_bench: scene exports, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 11.0 FPS, median 87.93 ms, 10% low 9.3 FPS, 1% low 7.8 FPS, slowest 135.1 ms, 122 over 16.7 ms
+any360_bench: CPU 265% of a core, 17% of the 16 allowed (mask 0xFFFF); GPU 2% (system), 1% (batches); 0.04 FPS per CPU%, 6.36 FPS per GPU%; private 1144 MB (peak 1144, 778 before the title)
+any360_bench: ms a frame: title main 0.520, title render 88.225, command processor 0.495, renderer thread 27.090, draws 20.663 (textures 0.411: hash 0.007, load 0.013, staging 0.000; shaders 0.000, pipelines 0.001, guest memory 0.000, submit 2.799), resolves 3.914, swaps 0.001, GPU 1.252; recording: indices 0.153 (182030 bytes, 2530 draws); guest memory into video memory: pages 0.008, staging 0.000 (0 bytes)
+any360_bench: a frame: 2650 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 426380 system calls, 1.0 watched writes (and 0.0 ranges the layer told before writing), 82855 PM4 dwords, 808.0 host allocations (56019 bytes); 3970 audio frames, 1272 vertical blanks, 0 draws failed
+any360_bench: memexports a frame: 125.0, 1 MB of their streams sent again and read back, 2.00 batches submitted, 0.00 waits for every batch
+any360_bench: exports: 125 memexport draws a frame ((a) 120 read by the GPU, (b) 4 read by the CPU, (c) 1 into a range the CPU writes); a frame: 125.0 memexports, 2.00 batches submitted, 0.00 waits for every batch; 238 frames checked; wrong: (a) 0, (b) 0, (c) 0 exported and 0 CPU words
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.030 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 1.0, depth into colour 0.0; GPU ms: draws 0.239, resolves 0.063, sample resolves 0.000, depth resolves 0.000, texture copies 0.046, write-backs 0.041, memexports 0.673, other 0.175; swap calls 0.0012 ms; memexports before the pass 125.0; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream d2ab8b1bdc085450, audio d690b21f714a3ae8
+any360_bench: check the expected file's run (exports 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check every frame's exports as written: (a) read by the GPU, (b) by the CPU, (c)'s window, the CPU's words around it (238 frames, wrong 0/0/0/0): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks

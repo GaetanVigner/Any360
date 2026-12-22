@@ -1,0 +1,3 @@
+scene lane variant n fps p1 p10 med cpu gpu mb allocs abytes gpu_ms rthread draws memx other hoist
+exports-stream B instr 10 102.228 67.851 91.546 9.580 63.820 86.635 1022.300 561.281 45692.450 8.353 1.328 5.514 0.914 0.159 0.000
+exports-stream B pro4 10 101.478 69.423 91.601 9.578 63.901 86.488 1024.110 301.317 33748.700 8.376 1.356 5.498 0.925 0.160 1.000

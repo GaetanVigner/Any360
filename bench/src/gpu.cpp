@@ -512,7 +512,7 @@ RunSummary BenchGpu::Summary() {
                   "MSAA: sample resolves %.1f (%.0f host pixels), samples dropped %.2f / given back %.2f, "
                   "2x as views: rows into layers %.1f, layers into rows %.1f (%.0f host pixels, %.1f by rows), resolves "
                   "from the layers %.1f; EDRAM alias copies %.1f, depth into colour %.1f; GPU ms: draws %.3f, resolves %.3f, "
-                  "sample resolves %.3f, depth resolves %.3f, texture copies %.3f, write-backs %.3f, other %.3f",
+                  "sample resolves %.3f, depth resolves %.3f, texture copies %.3f, write-backs %.3f, memexports %.3f, other %.3f",
                   per(&vk::RendererStats::resolves), per(&vk::RendererStats::resolves_on_gpu),
                   per(&vk::RendererStats::resolves_read_back), per(&vk::RendererStats::resolves_depth),
                   per(&vk::RendererStats::resolve_write_backs), double(b.ns_write_backs - a.ns_write_backs) / ms,
@@ -524,8 +524,11 @@ RunSummary BenchGpu::Summary() {
                   per(&vk::RendererStats::view_direct_resolves), per(&vk::RendererStats::edram_alias_copies),
                   per(&vk::RendererStats::edram_depth_to_colour), gpu_kind(vk::kGpuDraws), gpu_kind(vk::kGpuResolves),
                   gpu_kind(vk::kGpuSampleResolves) + gpu_kind(vk::kGpuLayerCopies), gpu_kind(vk::kGpuDepthResolves), gpu_kind(vk::kGpuTextureCopies),
-                  gpu_kind(vk::kGpuWriteBacks), gpu_kind(vk::kGpuOther));
+                  gpu_kind(vk::kGpuWriteBacks), gpu_kind(vk::kGpuMemExports), gpu_kind(vk::kGpuOther));
     r.profile = line;
+    std::snprintf(line, sizeof(line), "; swap calls %.4f ms; memexports before the pass %.1f", double(b.ns_swap_calls - a.ns_swap_calls) / ms,
+                  per(&vk::RendererStats::memexports_before_pass));
+    r.profile += line;
     std::snprintf(line, sizeof(line), "; host occlusion queries %.1f; 2x as views: alias copies layers into layers %.1f", per(&vk::RendererStats::host_queries),
                   per(&vk::RendererStats::view_alias_copies));
     r.profile += line;

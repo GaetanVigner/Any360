@@ -1,0 +1,7 @@
+cap lane var n gpu_ms run_ms memx other draws (pass 2 totals, medians)
+city A instr 5 187.90 352.78 0.00 2.23 74.82
+city A pro4 5 187.92 353.57 0.00 2.22 74.83
+fc3 A instr 5 87.53 502.24 0.00 17.97 34.11
+fc3 A pro4 5 87.45 495.00 0.00 17.96 34.06
+race A instr 5 71.51 159.56 1.74 13.45 22.17
+race A pro4 5 71.55 156.49 1.36 13.45 22.13

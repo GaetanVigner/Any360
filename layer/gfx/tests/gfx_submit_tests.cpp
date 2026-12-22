@@ -16,11 +16,14 @@
 // - texture sets kept across batches by the recording threads: cycles of textured draws, the textures evicted after
 //   each (their view handles free for later views), give the CPU model's pixels with 0, 2 and 4 threads and with a
 //   cap of 16 kept sets; the kept sets are dropped after each eviction.
+// - memory exports without rasterization between a pass's draws: recorded before the pass when no draw of it reads
+//   what they write (the pass kept open), ending it otherwise; pixels and exported elements checked.
 //
 // --bench: the same scene without the log, 2500 draws a frame: ns a draw of the hand-off, the flush, the submitting
 // thread and the recording threads, allocations and bytes a frame, for 0, 2 and 4 recording threads; then the
 // driver's floor: ns a vkCmd* call (state calls into a primary command buffer) and an empty vkQueueSubmit.
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <cctype>
 #include <chrono>
@@ -327,7 +330,9 @@ VKAPI_ATTR void VKAPI_CALL HookDrawIndexed(VkCommandBuffer cb, uint32_t n, uint3
   if (g_capturing) { RawCmd c{}; c.op = kDrawIndexed; c.u[0] = n, c.u[1] = inst, c.u[2] = first, c.u[3] = first_inst; c.vertex_offset = offset; Raw(cb, c); }
   g_real.vkCmdDrawIndexed(cb, n, inst, first, offset, first_inst);
 }
+std::atomic<uint32_t> g_begin_rendering{0};
 VKAPI_ATTR void VKAPI_CALL HookBeginRendering(VkCommandBuffer cb, const VkRenderingInfo* r) {
+  g_begin_rendering.fetch_add(1, std::memory_order_relaxed);
   if (g_logging) {
     std::string text = "begin_rendering " + std::to_string(r->renderArea.extent.width) + "x" +
                        std::to_string(r->renderArea.extent.height) + " views " + std::to_string(r->viewMask);
@@ -385,6 +390,7 @@ VKAPI_ATTR VkResult VKAPI_CALL HookSubmit(VkQueue queue, uint32_t count, const V
 
 void InstallHooks(vk::Device& device) {
   vk::Functions& f = device.mutable_fn_for_tests();
+  if (f.vkBeginCommandBuffer == HookBegin) return;  // installed already
   g_real = f;
   f.vkBeginCommandBuffer = HookBegin;
   f.vkCmdBindPipeline = HookBindPipeline;
@@ -613,6 +619,136 @@ int RunChecks(vk::Device& device) {
 // bindings, at its own index): runs of textured draws (16 solid-colour textures, two sampler states) between runs of
 // untextured ones, so the draws' binding indices skip those with none. Each draw fills its scissor rectangle with
 // its texture's colour (or its constant colour); the target must equal the CPU model with 0, 2 and 4 threads.
+// Memory exports drawn without rasterization between the draws of one pass: with recording threads, each recorded
+// before the pass (its prologue) when no draw of the pass reads what it writes, so the pass is not ended for it; an
+// export over vertices a draw of the open pass fetched ends the pass first. Three exports of (i, 10, 20, 30) for
+// i < 4: two into streams no draw reads, then one into the vertices the third rectangle was drawn from. The target
+// equals the CPU model of the rectangles, every stream holds its elements, and the passes begun are 1 with threads
+// (the third export ends it), 3 without (each export ends the pass).
+void RunMemExportPrologueChecks(vk::Device& device) {
+  InstallHooks(device);
+  const vk::SurfaceKey color0{0, kSize, 0, 0};
+  constexpr uint32_t kStreams[3] = {0x1F0000, 0x1F1000, 0x1F2000}, kWarmUp = 0x1F3000;
+  std::vector<uint32_t> words;
+  t::VertexFetch position;
+  t::PushVertexFetch(words, position);
+  t::Alu out_position;
+  out_position.vector_mask = 0b1111, out_position.is_export = true;
+  out_position.dest = uint32_t(uc::ExportRegister::kVSPosition), out_position.src1 = out_position.src2 = {1, true};
+  t::PushAlu(words, out_position);
+  const uint32_t xxxx = 0 | 3u << 2 | 2u << 4 | 1u << 6;
+  t::Alu address, data;
+  address.vector = data.vector = uc::AluVectorOpcode::kMad;
+  address.vector_mask = data.vector_mask = 0b1111, address.is_export = data.is_export = true;
+  address.dest = uint32_t(uc::ExportRegister::kExportAddress), data.dest = uint32_t(uc::ExportRegister::kExportData0);
+  address.src1 = data.src1 = {0, true}, address.src1_swizzle = data.src1_swizzle = xxxx;
+  address.src2 = {0, false}, address.src3 = {1, false};
+  data.src2 = {3, false}, data.src3 = {4, false};
+  t::PushAlu(words, address);
+  t::PushAlu(words, data);
+  const std::vector<uint32_t> exporter = t::BuildCfShader({t::CfAlloc(uc::AllocType::kVsPosition, 0),
+                                                           t::CfExec(uc::ControlFlowOpcode::kExec, 2, 2, 0b0001),
+                                                           t::CfAlloc(uc::AllocType::kMemory, 0),
+                                                           t::CfExec(uc::ControlFlowOpcode::kExecEnd, 4, 2, 0)},
+                                                          words);
+  const Rect rects[3] = {{0, 0, kSize, kSize, Rgba(40, 80, 120, 255), false},
+                         {16, 16, 96, 96, Rgba(200, 30, 60, 255), false},
+                         {128, 128, 240, 200, Rgba(10, 220, 90, 255), false}};
+  // Saturated: more vertex ranges read in the pass than it keeps apart (64), the first where the second export writes.
+  constexpr uint32_t kSaturated = 0x1E0000, kSaturatedDraws = 70;
+  for (const bool saturated : {false, true})
+  for (uint32_t threads : {0u, 2u}) {
+    const std::vector<uint32_t> model =
+        saturated ? Model({rects[0], rects[2], rects[1]}) : Model({rects[0], rects[1], rects[2]});
+    const uint32_t streams[3] = {kStreams[0], saturated ? kSaturated : kStreams[1], kStreams[2]};
+    // The vertices read where an export writes: the full-target quad, copied there.
+    std::memcpy(g_memory + kStreams[2], g_memory + kVertices, 64);
+    for (uint32_t i = 0; i < kSaturatedDraws; ++i) std::memcpy(g_memory + kSaturated + 0x100 * i, g_memory + kVertices, 64);
+    for (uint32_t i : {0u, 1u}) {
+      if (streams[i] != kSaturated) std::memset(g_memory + streams[i], 0xCD, 64);
+    }
+    Variant v = MakeVariant(device, threads);
+    const float black[4] = {0, 0, 0, 1};
+    CHECK(v.renderer->ClearColor(color0, black));
+    v.renderer->Flush();
+    v.renderer->WaitIdle();
+    Scene& s = *v.scene;
+    auto rect = [&](const Rect& r, uint32_t vertices) {
+      s.Put({Type0(0x2081, 2), r.x0 | r.y0 << 16, r.x1 | r.y1 << 16});
+      s.Color(r.color);
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, vertices | 3, 2u | 16u << 2});
+      s.DrawAuto(kTriangleStrip, 4);
+    };
+    auto memexport = [&](uint32_t dest) {
+      s.Shader(0, exporter);
+      s.Put({Type3(pm4::SET_CONSTANT, 21), 0u << 16 | 0, Bits(0), Bits(1), Bits(0), Bits(0),
+             1u << 30 | dest >> 2, 0x4B000000u, 0x4B0u << 20 | 7u << 16 | 38u << 8, 0x96u << 23 | 4u,
+             0, 0, 0, 0, Bits(1), Bits(0), Bits(0), Bits(0), Bits(0), Bits(10), Bits(20), Bits(30)});
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, kVertices | 3, 2u | 16u << 2});
+      s.Reg(0x2208, 0);
+      s.DrawAuto(1, 4);
+      s.Reg(0x2208, 4);
+      s.Shader(0, t::BuildFetchPositionShader());
+    };
+    // A memexport seen first: the passes' reads are tracked from then on.
+    s.Defaults();
+    memexport(kWarmUp);
+    s.Run();
+    v.renderer->Flush();
+    v.renderer->WaitIdle();
+    const vk::RendererStats before = v.renderer->stats();
+    g_begin_rendering = 0;
+    rect(rects[0], kVertices);
+    if (saturated) {
+      for (uint32_t i = 0; i < kSaturatedDraws; ++i) rect(rects[2], kSaturated + 0x100 * i);
+      memexport(kStreams[0]);
+      memexport(kSaturated);
+      rect(rects[1], kVertices);
+    } else {
+      memexport(kStreams[0]);
+      rect(rects[1], kVertices);
+      memexport(kStreams[1]);
+      rect(rects[2], kStreams[2]);
+      memexport(kStreams[2]);
+    }
+    s.Run();
+    v.renderer->Flush();
+    v.renderer->WaitIdle();
+    const uint32_t passes = g_begin_rendering.load();
+    const vk::RendererStats after = v.renderer->stats();
+    std::vector<uint8_t> bytes;
+    CHECK(v.renderer->ReadBack(color0, kSize, kSize, bytes));
+    uint32_t wrong = bytes.size() == model.size() * 4 ? 0 : uint32_t(model.size());
+    for (size_t i = 0; !wrong && i < model.size(); ++i) {
+      uint32_t p;
+      std::memcpy(&p, bytes.data() + 4 * i, 4);
+      wrong += p != model[i];
+    }
+    uint32_t streams_ok = 0;
+    for (uint32_t k = 0; k < (saturated ? 2u : 3u); ++k) {
+      bool ok = true;
+      for (uint32_t i = 0; i < 4; ++i) {
+        float e[4];
+        std::memcpy(e, g_memory + streams[k] + 16 * i, 16);
+        ok = ok && e[0] == float(i) && e[1] == 10 && e[2] == 20 && e[3] == 30;
+      }
+      streams_ok |= uint32_t(ok) << k;
+    }
+    const uint32_t hoisted = after.memexports_before_pass - before.memexports_before_pass;
+    std::printf("gfx_submit_tests: memexports between draws%s, %u recording thread(s): %u before the pass, %u passes, "
+                "streams %X, %u pixels wrong\n", saturated ? " (saturated reads)" : "", threads, hoisted, passes,
+                streams_ok, wrong);
+    CHECK(wrong == 0 && streams_ok == (saturated ? 3u : 7u));
+    if (saturated) {
+      CHECK(hoisted == (threads ? 1u : 0u) && passes == 2u);
+    } else {
+      CHECK(hoisted == (threads ? 2u : 0u) && passes == (threads ? 1u : 3u));
+    }
+    CHECK(after.failed == before.failed);
+  }
+  UninstallHooks(device);
+}
+
 void RunTextureChecks(vk::Device& device) {
   CHECK(vk::VulkanRenderer::DrawJobCoreBytes() <= 256);  // the bytes a draw hands over
   constexpr uint32_t kTextures = 16, kTextureBase = 0x100000, kTextureStride = 0x2000, kQuad = kVertices + 0x400;
@@ -1075,6 +1211,7 @@ int main(int argc, char** argv) {
     RunChecks(device);
     RunTextureChecks(device);
     RunKeptSetChecks(device);
+    RunMemExportPrologueChecks(device);
   }
   if (g_failures) {
     std::printf("gfx_submit_tests: %d failure(s)\n", g_failures);

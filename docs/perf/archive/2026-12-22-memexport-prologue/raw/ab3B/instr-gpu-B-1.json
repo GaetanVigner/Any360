@@ -1,0 +1,10 @@
+{
+  "bench": "v2", "any360": "0.1.983 (7cbdb7ca, modified)",
+  "scene": "gpu", "device": "AMD Radeon(TM) Graphics", "frames": 3000, "objects": 2000,
+  "fps": 116.965, "median_ms": 8.5296, "p10_fps": 104.817, "p1_fps": 94.4608, "slowest_ms": 14.3129,
+  "cpu_pct": 195.696, "cpu_allowed_pct": 97.8478, "cores": 2, "gpu_pct": 99.8661, "gpu_batches_pct": 99.6815, "private_mb": 1058.26, "peak_private_mb": 1058.46,
+  "ms": {"title_main": 0.4894, "title_render": 0.309431, "command_processor": 0.367771, "packets": "DRAW_INDX 0.146 (2549.9); SET_CONSTANT 0.060 (4880.9); IM_LOAD 0.031 (1506.1); LOAD_ALU_CONSTANT 0.026 (1812.9); registers 0.008; MEM_WRITE 0.001 (2.0); DRAW_INDX_2 0.001 (10.0); WAIT_REG_MEM 0.000 (1.0); XE_SWAP 0.000 (1.0); REG_RMW 0.000 (1.0); SET_BIN_SELECT_LO 0.000 (1.0); SET_BIN_SELECT_HI 0.000 (1.0); INVALIDATE_STATE 0.000 (1.0); SET_BIN_MASK_LO 0.000 (1.0); SET_BIN_MASK_HI 0.000 (1.0)", "renderer_thread": 1.77531, "draws": 1.39419, "draw_setup": 0.256442, "draw_targets": 0.223003, "draw_constants": 0.366081, "draw_indices": 0.0383335, "draw_record": 0.506338, "textures": 0.0657636, "shaders": 0, "pipelines": 0.0425603, "guest_memory": 0, "submit": 0.506821, "submit_parts": "draw_handoff 0.4429; flush_wait 0.0002; flush_upload 0.0177; flush_end_rendering 0.0000; flush_pools_reset 0.0261; submit_thread 0.0840 (record_wait 0.0003, vkQueueSubmit 0.0199 x 1.00); record_threads 0.9305 (29.1 tasks); texture_sets 2499.9 (0.0 made, 0.00 flushes)", "resolves": 0.13922, "swaps": 0.000285045, "gpu": 8.53925},
+  "per_frame": {"draws": 2549.85, "resolves": 10, "texture_uploads": 1.11979, "system_calls": 54988.2, "watched_writes": 1.12033, "host_allocations": 74.6733, "host_allocated_bytes": 12773.2, "occlusion_queries_timed": 0, "occlusion_queries_read": 0, "audio_callback_ms": 0.010398, "occlusion_queries_answered_next_frame": 0},
+  "occlusion_query_latency_ms": {"median": 0, "max": 0},
+  "pm4_hash": "e92826a34d507d04", "audio_hash": "d690b21f714a3ae8"
+}

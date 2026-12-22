@@ -1,0 +1,43 @@
+﻿Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkCreateInstance which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumerateInstanceLayerProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumerateInstanceVersion which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkDestroyInstance which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkEnumeratePhysicalDevices which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceFeatures2 which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceQueueFamilyProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceMemoryProperties which is an instance level function
+
+Validation Warning: [ WARNING-vkGetDeviceProcAddr-device ] | MessageID = 0x22b1fbac
+(Warning - This VUID has now been reported 10 times, which is the duplicate_message_limit value, this will be the last time reporting it).
+vkGetDeviceProcAddr(): pName is trying to grab vkGetPhysicalDeviceFormatProperties which is an instance level function
+
+Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 4 recording thread(s), headless
+any360_bench: load: 15.9 ms from the title's start to its first frame, 0.8 ms of warm-up (2 frames)
+any360_bench: bench v2 on Any360 0.1.983 (7cbdb7ca, modified)
+any360_bench: scene exports-stream, 8 frames (2 warm-up), 2000 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 10.0 FPS, median 111.17 ms, 10% low 8.3 FPS, 1% low 8.3 FPS, slowest 119.8 ms, 6 over 16.7 ms
+any360_bench: CPU 256% of a core, 16% of the 16 allowed (mask 0xFFFF); GPU 3% (system), 2% (batches); 0.04 FPS per CPU%, 3.02 FPS per GPU%; private 1143 MB (peak 1143, 730 before the title)
+any360_bench: ms a frame: title main 0.450, title render 112.475, command processor 0.249, renderer thread 60.243, draws 34.767 (textures 0.242: hash 0.004, load 0.007, staging 0.000; shaders 0.000, pipelines 0.001, guest memory 0.000, submit 4.350), resolves 2.877, swaps 0.001, GPU 2.906; recording: indices 0.142 (171972 bytes, 2390 draws); guest memory into video memory: pages 0.091, staging 0.025 (102400 bytes)
+any360_bench: a frame: 2492 draws, 2.0 resolves, 0.67 texture uploads, 0.00 pipelines, 549734 system calls, 15.6 watched writes (and 0.0 ranges the layer told before writing), 78841 PM4 dwords, 837.7 host allocations (2006045 bytes); 166 audio frames, 55 vertical blanks, 0 draws failed
+any360_bench: memexports a frame: 130.0, 2 MB of their streams sent again and read back, 2.00 batches submitted, 0.00 waits for every batch
+any360_bench: exports-stream: 130 memexport draws a frame into one 32 MB stream, 128 elements each (20 drawn as points, 110 read by the CPU), 16 guard elements after each; 6 frames checked; wrong: 0 read, 0 guard words, 0 drawn
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.025 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 1.0, depth into colour 0.0; GPU ms: draws 1.260, resolves 0.388, sample resolves 0.000, depth resolves 0.000, texture copies 0.039, write-backs 0.046, memexports 0.957, other 0.180; swap calls 0.0009 ms; memexports before the pass 1.0; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 965c906306605725, audio d690b21f714a3ae8
