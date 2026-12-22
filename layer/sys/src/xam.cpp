@@ -1496,9 +1496,9 @@ void Xam::Sample(uint32_t user, std::chrono::steady_clock::time_point at) {
   const auto clock = input_clock_.At(at);
   if (user == 0 && replaying_ && clock >= replay_from_) pad = replay_.StateAt(clock - replay_from_);
   // The input script's presses join the first controller's samples: its state and its keystrokes both see them.
-  if (user == 0 && !input_script_.empty()) {
-    pad.buttons |= input_script_.ButtonsAt(at - input_script_start_);
-    const uint8_t triggers = input_script_.TriggersAt(at - input_script_start_);
+  if (user == 0 && !input_script_.empty() && clock >= input_script_from_) {
+    pad.buttons |= input_script_.ButtonsAt(clock - input_script_from_);
+    const uint8_t triggers = input_script_.TriggersAt(clock - input_script_from_);
     if (triggers & InputScript::kLeftTrigger) pad.left_trigger = 255;
     if (triggers & InputScript::kRightTrigger) pad.right_trigger = 255;
   }

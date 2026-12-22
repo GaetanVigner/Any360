@@ -386,7 +386,8 @@ from the same second on, through the same queue as a player's (keystrokes includ
 Both count from the input script's clock: the same `--any360_input_script` takes the title to the same point (a menu
 into a level), then the route starts. A title is not deterministic to the frame (loading times, physics): a long route
 may drift from the recording, so a measure is best taken over its first minute or so.
-`--any360_input_frame_cap_ms=<ms>` (2026-12-03) runs the replay and the recording on the title's presented frames
+`--any360_input_frame_cap_ms=<ms>` (2026-12-03; the input script too since 2026-12-22) runs the input script, the
+replay and the recording on the title's presented frames
 instead of the wall clock (`InputClock`): each frame counts its time up to the cap, and time with no frame counts at
 most the cap, so a slow machine, a pipeline warm-up or a stall in the menus delays the presses with the title instead
 of sending them before it is ready. Mirror's Edge's route2 on the Radeon with cores 8-13 (menus at ~8-20 FPS): with

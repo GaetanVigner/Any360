@@ -3082,6 +3082,44 @@ void XamTests() {
     while (XamState().InputGetKeystroke(g, 0, 0, buf) == 0) {
     }
   }
+  // The input script on the title's frames (a 20 ms cap): A pressed 100 ms in, held 2 s. With no frame presented
+  // for 400 ms the script's clock is at 20 ms and A is up; frames every 10 ms bring it to A. On the wall clock (no
+  // cap) the same script presses A after 100 ms with no frame.
+  {
+    XamState().host().controller_state = [](uint32_t, GamepadState& s) {
+      s = GamepadState{};
+      return true;
+    };
+    auto pressed = [&] { return XamState().InputGetState(g, 0, 0, buf) == 0 && (g.Load16(buf + 4) & 0x1000) != 0; };
+    XamState().SetInputScript(InputScript::Parse("0.1:a/2000"));
+    XamState().SetInputClock(std::chrono::milliseconds(20));
+    std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    bool early = false;
+    for (int i = 0; i < 10; ++i) {
+      early |= pressed();
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    CHECK(!early);
+    bool seen = false;
+    for (int i = 0; i < 100 && !seen; ++i) {
+      XamState().NoteFrame(std::chrono::steady_clock::now());
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      seen = pressed();
+    }
+    CHECK(seen);
+    XamState().SetInputClock(std::chrono::milliseconds(0));
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    bool wall = false;
+    for (int i = 0; i < 20 && !wall; ++i) {
+      wall = pressed();
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    CHECK(wall);
+    XamState().SetInputScript(InputScript{});
+    XamState().host().controller_state = nullptr;
+    while (XamState().InputGetKeystroke(g, 0, 0, buf) == 0) {
+    }
+  }
   CHECK(XamState().WsaStartup(g, 0x0202, buf) == 0 && g.Load16(buf) == 0x0202);
   CHECK(XamState().NetStartup() == 0);
   CHECK(XamState().Socket() == 0xFFFFFFFF && XamState().WsaGetLastError() == 10050);

@@ -164,9 +164,10 @@ REXCVAR_DEFINE_STRING(any360_input_replay, "", "Kernel",
 REXCVAR_DEFINE_DOUBLE(any360_input_record_from, 0.0, "Kernel",
                       "Any360: the seconds after the start a recording or a replay begins (the input script's clock)");
 REXCVAR_DEFINE_INT32(any360_input_frame_cap_ms, 0, "Kernel",
-                     "Any360 input group: a replay and a recording run on the title's presented frames, each counting "
-                     "its time up to this many milliseconds, so a slow frame, a stall or a load adds at most this much "
-                     "(a slow machine reaches the same menu with the same presses); 0: the wall clock");
+                     "Any360 input group: the input script, a replay and a recording run on the title's presented "
+                     "frames, each counting its time up to this many milliseconds, so a slow frame, a stall or a load "
+                     "adds at most this much (a slow machine reaches the same menu with the same presses); 0: the wall "
+                     "clock");
 REXCVAR_DEFINE_DOUBLE(any360_input_record_seconds, 0.0, "Kernel",
                       "Any360: how long a recording lasts (a neutral state closes it); 0: until the title ends");
 REXCVAR_DEFINE_BOOL(any360_input_players, true, "Kernel",
@@ -690,7 +691,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
       }
       any360::sys::XamState().SetInputClock(std::chrono::milliseconds(std::max(0, REXCVAR_GET(any360_input_frame_cap_ms))));
       if (REXCVAR_GET(any360_input_frame_cap_ms) > 0) {
-        REXLOG_INFO("Any360 system: input replay and recording on the title's frames, {} ms a frame at most",
+        REXLOG_INFO("Any360 system: input script, replay and recording on the title's frames, {} ms a frame at most",
                     REXCVAR_GET(any360_input_frame_cap_ms));
       }
       const auto from = std::chrono::duration_cast<std::chrono::steady_clock::duration>(

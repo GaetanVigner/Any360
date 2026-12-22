@@ -442,12 +442,12 @@ class Xam {
   void StartInputSampling(std::chrono::microseconds period = std::chrono::microseconds(1000));
   void StopInputSampling();
   void SetInputStep(std::chrono::steady_clock::duration step) { input_step_ = step; }
-  // Button presses added to the first controller's samples (InputScript: its state and keystrokes), timed from this
-  // call.
+  // Button presses added to the first controller's samples (InputScript: its state and keystrokes), timed on the
+  // input clock (SetInputClock) from this call, or from SetInputClock when that comes later.
   void SetInputScript(InputScript script) {
     std::lock_guard lock(pads_mutex_);
     input_script_ = std::move(script);
-    input_script_start_ = std::chrono::steady_clock::now();
+    input_script_from_ = input_clock_.At(std::chrono::steady_clock::now());
   }
   // Recording a run (InputRecording, input.h): the first controller's states as the title receives them, from `from`
   // after this call, for `length` (zero: until the title ends), appended to `path` every half second by the
@@ -463,11 +463,13 @@ class Xam {
     replay_from_ = input_clock_.At(std::chrono::steady_clock::now()) + from;
     replaying_ = !replay_.empty();
   }
-  // The clock the replay and the recorder run on (InputClock): zero `frame_cap`, the wall clock; else the title's
-  // presented frames, each counting at most `frame_cap`. Set before SetInputReplay and SetInputRecorder.
+  // The clock the input script, the replay and the recorder run on (InputClock): zero `frame_cap`, the wall clock;
+  // else the title's presented frames, each counting at most `frame_cap`. Set before SetInputReplay and
+  // SetInputRecorder; the input script restarts from this call.
   void SetInputClock(std::chrono::steady_clock::duration frame_cap) {
     std::lock_guard lock(pads_mutex_);
     input_clock_.Start(std::chrono::steady_clock::now(), frame_cap);
+    input_script_from_ = std::chrono::steady_clock::duration::zero();
   }
   // A frame the title presented (the host's swap), for the title's clock.
   void NoteFrame(std::chrono::steady_clock::time_point at) {
@@ -730,7 +732,7 @@ class Xam {
   bool space_known_ = false;
   std::chrono::steady_clock::duration input_step_ = InputQueue::kConsoleFrame;
   InputScript input_script_;
-  std::chrono::steady_clock::time_point input_script_start_{};
+  std::chrono::steady_clock::duration input_script_from_{};  // on input_clock_
   // The recorder (pads_mutex_): its events, their start, length, how many are written to its file.
   InputRecording recording_;
   std::string recording_path_;
