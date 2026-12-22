@@ -215,7 +215,7 @@ NOINLINE bool CrtPow(const Memory& memory, const CrtPowBuild& b, uint32_t r1, do
     const int32_t d = int32_t(uint32_t(e) << 4) - i;
     double hi, lo;
     if ((d < 0 ? i - int32_t(uint32_t(e) << 4) : d) == 1) {
-      hi = PowLog(t, one, c(b.half), zero, ax) * GuestDouble(t + 216);
+      hi = PowLog(memory, b, one, c(b.half), zero, ax) * GuestDouble(t + 216);
       lo = zero;
     } else {
       const double a = GuestDouble(t + 8 + 8 * i);
