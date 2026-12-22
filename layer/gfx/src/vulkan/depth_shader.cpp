@@ -1,15 +1,17 @@
 // The compute shader that copies a depth resolve on the GPU: the depth of the surface's samples over the resolve
 // rectangle (one sample a pixel: depth is never averaged) into an R32F image textures then copy from, built as SPIR-V
-// with the vendored glslang builder like the gamma pass. In GLSL terms:
+// with the vendored glslang builder like the gamma pass. At a resolution scale above 1 the destination keeps every
+// host pixel of the sample (`host` of them a guest pixel along each axis). In GLSL terms:
 //
 //   layout(local_size_x = 8, local_size_y = 8) in;
 //   layout(set = 0, binding = 0) uniform texture2D depth;           // the depth surface, depth aspect
 //   layout(set = 0, binding = 1, r32f) writeonly uniform image2D dest;
-//   layout(push_constant) uniform Region { ivec2 source; ivec2 dest; uvec2 size; ivec2 scale; };
+//   layout(push_constant) uniform Region { ivec2 source; ivec2 dest; uvec2 size; ivec2 step; ivec2 host; };
 //   void main() {
 //     uvec2 p = gl_GlobalInvocationID.xy;
 //     if (p.x < size.x && p.y < size.y) {
-//       float d = texelFetch(depth, source + ivec2(p) * scale, 0).r;   // the pixel's sample (samples as texels)
+//       // The pixel's sample (samples as texels, `step` host texels a guest pixel), at the host pixel's place in it.
+//       float d = texelFetch(depth, source + ivec2(p) / host * step + ivec2(p) % host, 0).r;
 //       imageStore(dest, dest + ivec2(p), vec4(d));
 //     }
 //   }
@@ -43,8 +45,8 @@ std::vector<uint32_t> BuildDepthCopyShader() {
   b.addDecoration(dest, spv::DecorationDescriptorSet, 0);
   b.addDecoration(dest, spv::DecorationBinding, 1);
   b.addDecoration(dest, spv::DecorationNonReadable);
-  const spv::Id t_region = b.makeStructType({t_ivec2, t_ivec2, t_uvec2, t_ivec2}, "Region");
-  for (unsigned i = 0; i < 4; ++i) b.addMemberDecoration(t_region, i, spv::DecorationOffset, int(8 * i));
+  const spv::Id t_region = b.makeStructType({t_ivec2, t_ivec2, t_uvec2, t_ivec2, t_ivec2}, "Region");
+  for (unsigned i = 0; i < 5; ++i) b.addMemberDecoration(t_region, i, spv::DecorationOffset, int(8 * i));
   b.addDecoration(t_region, spv::DecorationBlock);
   const spv::Id region = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_region, "region");
 
@@ -66,7 +68,14 @@ std::vector<uint32_t> BuildDepthCopyShader() {
   spv::Builder::If if_inside(inside, spv::SelectionControlMaskNone, b);
   {
     const spv::Id p_int = b.createUnaryOp(spv::OpBitcast, t_ivec2, p);
-    const spv::Id source = b.createBinOp(spv::OpIAdd, t_ivec2, member(0), b.createBinOp(spv::OpIMul, t_ivec2, p_int, member(3)));
+    // The destination's host pixel p: its guest pixel's sample (p / host, `step` apart), and within the sample the
+    // host pixel's own place (p % host).
+    const spv::Id host = member(4);
+    const spv::Id source = b.createBinOp(
+        spv::OpIAdd, t_ivec2, member(0),
+        b.createBinOp(spv::OpIAdd, t_ivec2,
+                      b.createBinOp(spv::OpIMul, t_ivec2, b.createBinOp(spv::OpSDiv, t_ivec2, p_int, host), member(3)),
+                      b.createBinOp(spv::OpSMod, t_ivec2, p_int, host)));
     const spv::Id texel = b.createOp(spv::OpImageFetch, t_vec4,
                                      std::vector<spv::IdImmediate>{{true, b.createLoad(depth, spv::NoPrecision)},
                                                                    {true, source},

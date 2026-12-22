@@ -5578,7 +5578,7 @@ bool VulkanRenderer::DepthPass() {
   layout_info.bindingCount = 2;
   layout_info.pBindings = bindings;
   if (f.vkCreateDescriptorSetLayout(d, &layout_info, nullptr, &depth_layout_) != VK_SUCCESS) return Fail("depth copy set layout");
-  const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 32};
+  const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, 40};
   VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
   pipeline_layout_info.setLayoutCount = 1;
   pipeline_layout_info.pSetLayouts = &depth_layout_;
@@ -5648,11 +5648,13 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   }
   const uint32_t pitch = (dest_pitch + 31) & ~31u, rows = uint32_t(y0) + height;  // rows as resolved (see ResolveOnGpu)
   Resolved& r = resolved_[dest_base];
-  // At the guest resolution whatever the resolution scale (one host pixel of each guest pixel or sample): a depth
-  // texture is data a title samples texel by texel, a shadow map's percentage-closer filter with offsets of one guest
-  // texel and getWeights2D's weights on the guest grid. Scaled, the point fetches landed on host texels off that grid
-  // and light leaked along shadow edges (Call of Duty: Black Ops's stairs at 2x: thin lit streaks).
-  const uint32_t s = 1;
+  // At the resolution scale, every host pixel of the sample kept. A title restores depth from such a texture and then
+  // tests geometry against it (Mirror's Edge: the scene's depth resolved, drawn back through a 4x MSAA surface over
+  // the same EDRAM, then its characters lit with a GEQUAL test): one depth a guest pixel (the top-left host pixel's,
+  // as this was) failed the test on the host pixels the geometry is nearer at, a grid over the characters at 2x.
+  // Point fetches of a scaled texture stay within the guest texel the console reads (the translator's snap), so a
+  // shadow map's percentage-closer filter keeps the guest grid.
+  const uint32_t s = scale_;
   if (r.image.image && r.scale != s) {
     Record();
     RetireResolveImage(r.image);  // another scale: nothing of it is kept
@@ -5697,12 +5699,12 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_);
   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_pipeline_layout_, 0, 1, &set, 0, nullptr);
-  // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them (its top-left one read).
+  // `sample_x` / `sample_y`: host pixels a guest pixel; a sample is scale x scale of them, all copied.
   const int32_t sc = int32_t(scale_), rs = int32_t(s);
-  const int32_t region[8] = {x0 * int32_t(sample_x) + (int32_t(sample_x) > sc ? int32_t(sample >> 1) * sc : 0),
-                             y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0),
-                             x0 * rs, y0 * rs, int32_t(width) * rs, int32_t(height) * rs,
-                             rs > 1 ? 1 : int32_t(sample_x), rs > 1 ? 1 : int32_t(sample_y)};
+  const int32_t region[10] = {x0 * int32_t(sample_x) + (int32_t(sample_x) > sc ? int32_t(sample >> 1) * sc : 0),
+                              y0 * int32_t(sample_y) + (int32_t(sample_y) > sc ? int32_t(sample & 1) * sc : 0),
+                              x0 * rs, y0 * rs, int32_t(width) * rs, int32_t(height) * rs,
+                              int32_t(sample_x), int32_t(sample_y), rs, rs};
   f.vkCmdPushConstants(cb, depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(region), region);
   f.vkCmdDispatch(cb, (width * s + 7) / 8, (height * s + 7) / 8, 1);
   Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);

@@ -1224,6 +1224,23 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
             spv::OpLogicalAnd, type_bool_, texture_resolution_scaled,
             builder_->createBinOp(spv::OpIEqual, type_bool_, mag_filter,
                                   builder_->makeUintConstant(uint32_t(xenos::TextureFilter::kPoint))));
+        // A depth texture (k_24_8, k_24_8_FLOAT: a scaled depth resolve's copy).
+        id_vector_temp_.clear();
+        id_vector_temp_.push_back(const_int_0_);
+        id_vector_temp_.push_back(builder_->makeIntConstant(int((fetch_constant_word_0_index + 1) >> 2)));
+        id_vector_temp_.push_back(builder_->makeIntConstant(int((fetch_constant_word_0_index + 1) & 3)));
+        spv::Id fetch_format = builder_->createBinOp(
+            spv::OpBitwiseAnd, type_uint_,
+            builder_->createLoad(
+                builder_->createAccessChain(spv::StorageClassUniform, uniform_fetch_constants_, id_vector_temp_),
+                spv::NoPrecision),
+            builder_->makeUintConstant(0x3F));
+        spv::Id depth_format = builder_->createBinOp(
+            spv::OpLogicalOr, type_bool_,
+            builder_->createBinOp(spv::OpIEqual, type_bool_, fetch_format,
+                                  builder_->makeUintConstant(uint32_t(xenos::TextureFormat::k_24_8))),
+            builder_->createBinOp(spv::OpIEqual, type_bool_, fetch_format,
+                                  builder_->makeUintConstant(uint32_t(xenos::TextureFormat::k_24_8_FLOAT))));
         spv::Id sub[2];
         for (uint32_t i = 0; i < 2; ++i) {
           // Where the host pixel's centre lies from its guest pixel's centre, in host pixels.
@@ -1264,6 +1281,12 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
         // Duty: Black Ops's grading turned black pink at 2x). Such a fetch is made at the guest pixel's centre, the
         // console's value; the host has no more detail to show there anyway.
         spv::Id one_to_one = spv::NoResult;
+        // any360: a scaled depth texture read by any other point fetch (a shadow map's percentage-closer filter, its
+        // offsets and weights on the guest's texel grid) takes the guest texel's top-left host texel, the one depth a
+        // guest texel: host texels that differ within it made lit streaks along shadow edges and grids in lit areas
+        // (Call of Duty: Black Ops at 2x). Read 1:1 along the screen (a depth restore: Mirror's Edge draws the scene's
+        // depth back from it, then tests its characters GEQUAL against that), each host pixel keeps its own texel.
+        spv::Id depth_fixed = spv::NoResult;
         if (t[0] != spv::NoResult && t[1] != spv::NoResult) {
           auto near_value = [&](spv::Id value, float target) {
             spv::Id distance = builder_->createUnaryBuiltinCall(
@@ -1284,6 +1307,8 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
               spv::OpLogicalAnd, type_bool_,
               builder_->createBinOp(spv::OpLogicalAnd, type_bool_, near_value(per_guest[0][0], 1.0f), near_value(per_guest[0][1], 0.0f)),
               builder_->createBinOp(spv::OpLogicalAnd, type_bool_, near_value(per_guest[1][0], 0.0f), near_value(per_guest[1][1], 1.0f)));
+          depth_fixed = builder_->createBinOp(spv::OpLogicalAnd, type_bool_, depth_format,
+                                              builder_->createUnaryOp(spv::OpLogicalNot, type_bool_, one_to_one));
           one_to_one = builder_->createBinOp(spv::OpLogicalAnd, type_bool_, one_to_one,
                                              builder_->createUnaryOp(spv::OpLogicalNot, type_bool_, texture_resolution_scaled));
         }
@@ -1313,6 +1338,9 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
           id_vector_temp_.push_back(first);
           id_vector_temp_.push_back(last);
           host_texel = builder_->createBuiltinCall(type_float_, ext_inst_glsl_std_450_, GLSLstd450FClamp, id_vector_temp_);
+          if (depth_fixed != spv::NoResult) {
+            host_texel = builder_->createTriOp(spv::OpSelect, type_float_, depth_fixed, first, host_texel);
+          }
           spv::Id snapped = builder_->createNoContractionBinOp(
               spv::OpFDiv, type_float_,
               builder_->createNoContractionBinOp(spv::OpFAdd, type_float_, host_texel, builder_->makeFloatConstant(0.5f)),

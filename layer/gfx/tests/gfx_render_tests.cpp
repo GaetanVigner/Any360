@@ -3011,9 +3011,9 @@ int main(int argc, char** argv) {
     CHECK(copies >= 2);
     std::printf("gfx_render_tests: EDRAM aliasing: rows 32 on drawn at base 2 read at base 0 (%u copies)\n", copies);
   }
-  // At a resolution scale of 2, a depth resolve kept on the GPU stays at the guest resolution (a title samples a depth
-  // texture texel by texel: a shadow map's filter with offsets of one guest texel and weights on the guest grid leaked
-  // light along shadow edges when it was scaled), a colour resolve is scaled.
+  // At a resolution scale of 2, depth and colour resolves kept on the GPU are both scaled (every host pixel kept: a
+  // title that restores depth from such a texture tests geometry against it per host pixel; point fetches stay on
+  // the guest's texel grid through the translator's snap).
   {
     vk::VulkanRenderer scaled(device, g_memory, kMemory, 2);
     CHECK(scaled.Initialize());
@@ -3041,7 +3041,7 @@ int main(int argc, char** argv) {
     w.Reg(0x2208, 4);
     w.Run();
     CHECK(scaled.stats().failed == 0);
-    CHECK(scaled.resolve_scale(depth_dest) == 1 && scaled.resolve_scale(colour_dest) == 2);
+    CHECK(scaled.resolve_scale(depth_dest) == 2 && scaled.resolve_scale(colour_dest) == 2);
     std::printf("gfx_render_tests: resolves at scale 2: depth held at %ux, colour at %ux\n", scaled.resolve_scale(depth_dest),
                 scaled.resolve_scale(colour_dest));
     // Polygon offset's slope at scale 2: the guest's unit is 1/16 of a guest pixel, and a host pixel is half of one,
@@ -3143,6 +3143,63 @@ int main(int argc, char** argv) {
       }
       std::printf("gfx_render_tests: a texture read 1:1 at 2x, written back: %u of 4096 texels exact, %u grey\n", exact, grey);
       CHECK(exact == 4096 && grey == 0);
+    }
+    // A depth resolve at 2x keeps every host pixel's depth. A plane whose depth goes from 0 to 1 across the 64 guest
+    // pixels (about 2 of 255 a host pixel) drawn with depth writes, its depth resolved (k_24_8), then read back 1:1 as
+    // a texture with point filtering into red: in each guest pixel the right host pixel is deeper than the left one.
+    // One depth a guest pixel (the top-left host pixel's, as depth resolves were held) gave none: a title restoring
+    // depth from it and testing its characters GEQUAL against it failed on a host pixel in four (Mirror's Edge: a grid
+    // over the faces at 2x).
+    {
+      const uint32_t plane = kVertices + 0x500, quad = kVertices + 0x600, plane_depth = 0x1C0000;
+      const float h = 0.5f / 64.0f;
+      const float pv[4][6] = {{-1, -1, 0, 1, 0, 0}, {1, -1, 1, 1, 0, 0}, {-1, 1, 0, 1, 0, 0}, {1, 1, 1, 1, 0, 0}};
+      const float qv[4][6] = {{-1, -1, 0, 1, h, 1 + h}, {1, -1, 0, 1, 1 + h, 1 + h}, {-1, 1, 0, 1, h, h}, {1, 1, 0, 1, 1 + h, h}};
+      for (uint32_t i = 0; i < 4; ++i) {
+        for (uint32_t c = 0; c < 6; ++c) {
+          SetBig(plane + 24 * i + 4 * c, Bits(pv[i][c]));
+          SetBig(quad + 24 * i + 4 * c, Bits(qv[i][c]));
+        }
+      }
+      CHECK(scaled.ClearColor(color0, clear));
+      CHECK(scaled.ClearDepthStencil(depth, 1.0f, 0));
+      w.Defaults();
+      w.Shader(0, t::BuildTexturedVertexShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(kRbDepthControl, 1u << 1 | 1u << 2 | 7u << 4);  // z_enable, z_write, ALWAYS
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, plane | 3, 2u | 24u << 2});
+      w.Color(255, 255, 255, 255);
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      w.Put({Type0(0x2318, 4), 4u, plane_depth, 64u | 64u << 16, 2u | 22u << 7});  // depth, k_24_8, 8-in-32
+      w.Reg(0x2208, 6);
+      w.DrawAuto(8, 3);
+      w.Reg(0x2208, 4);
+      w.Reg(kRbDepthControl, 0);
+      w.Shader(0, t::BuildTexturedVertexShader());
+      w.Shader(1, t::BuildTexturedPixelShader(1));
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+      // tf1: clamp to edge, pitch 64, tiled, k_24_8 8-in-32; 64x64; RGBA, point mag and min filters; 2D.
+      w.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+             22u | 2u << 6 | plane_depth, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Run();
+      CHECK(scaled.stats().failed == 0);
+      std::vector<uint8_t> host;
+      CHECK(scaled.ReadBack(color0, 128, 128, host));
+      uint32_t deeper = 0, blocks = 0;
+      if (host.size() == 128 * 128 * 4) {
+        for (uint32_t y = 0; y < 128; y += 2) {
+          for (uint32_t x = 2; x < 126; x += 2) {  // the edge columns left out (clamped)
+            deeper += host[(y * 128 + x + 1) * 4] > host[(y * 128 + x) * 4];
+            ++blocks;
+          }
+        }
+      }
+      std::printf("gfx_render_tests: a depth resolve at 2x read back 1:1: %u of %u guest pixels deeper on their right host "
+                  "pixel (depth held at %ux)\n", deeper, blocks, scaled.resolve_scale(plane_depth));
+      CHECK(scaled.resolve_scale(plane_depth) == 2 && blocks && deeper * 10 >= blocks * 9);
     }
   }
   // The queue from two threads at once: one-time submits on a thread of their own while the renderer draws and its
