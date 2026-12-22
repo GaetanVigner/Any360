@@ -32,7 +32,7 @@ FUNCTIONS = [
 CRACKDOWN_MORE = [('strlen_words', 'strlen (words)'), ('wcschr', 'wcschr'), ('wcsstr', 'wcsstr'),
                   ('asin_acos', 'asin / acos core')]
 TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos core'), ('floor_fsel', 'floor'),
-                                   ('ceil_fsel', 'ceil'), ('wcsicmp', '_wcsicmp')],
+                                   ('ceil_fsel', 'ceil'), ('wcsicmp_unchecked', '_wcsicmp')],
                    'simpsons': [('ultod_short', 'unsigned 64-bit to double')],
                    'codbo': [('asin_acos', 'asin / acos core')]}
 TABLES = {'asin_acos', 'exp'}
