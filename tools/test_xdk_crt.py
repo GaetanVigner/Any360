@@ -193,7 +193,8 @@ class XdkCrtTests(unittest.TestCase):
 
     def test_pow_build(self):
         # pow's pool constants in the order of their first loads (Fable II's head), the table its first lis / addi;
-        # a load repeated or through a register an addi moved is not a new constant.
+        # a load repeated or through a register an addi moved is not a new constant. Bound with the log it calls (a
+        # known build, its constants named by their order of loads); a pow whose log is not known is not bound.
         pool = [(-32256, 3376), (-32256, 3248), (-31953, -3216), (-31953, -3208), (-32256, 3240), (-31953, -5088),
                 (-32256, 3536), (-32256, 3520), (-32256, 3552), (-32256, 3544)]
         body = ['fmr f31,f1']
@@ -201,23 +202,35 @@ class XdkCrtTests(unittest.TestCase):
             body += ['lis r%d,%d' % (10 + i % 2, hi), 'lfd f0,%d(r%d)' % (lo, 10 + i % 2)]
             if i == 6:
                 body += ['lis r31,-32255', 'addi r31,r31,3360', 'lfd f12,72(r31)', 'lfd f0,%d(r%d)' % (lo, 10 + i % 2)]
-        body += ['blr']
-        sig = {'functions': [{'kind': 'pow', 'sha256': xdk_crt.digest(xdk_crt.normalize(0x82000900,
-                                                                                      [[x, None] for x in body]))}],
+        body += ['bl 0x82000a00', 'blr']
+        log = ['stfd f1,16(r1)', 'lis r11,-32255', 'addi r11,r11,3736', 'lfd f13,0(r11)', 'lfd f12,8(r11)',
+               'lfd f11,40(r11)', 'lfd f10,64(r11)', 'lis r10,-32256']
+        log += ['lfd f%d,%d(r10)' % (i, at) for i, at in enumerate((3704, 3696, 3672, 3688, 3640))]
+        log += ['lis r11,-32255', 'lfd f0,3816(r11)', 'addi r11,r3,1', 'lfd f9,0(r11)', 'lfd f0,3632(r10)', 'lfd f0,3368(r10)', 'blr']
+        roles = ['sqrt_half', 'ln2_hi', 'p0', 'q0', 'q1', 'p1', 'ln2_lo', 'q2', 'p2', 'two53', 'min', 'half']
+        digest = lambda a, b: xdk_crt.digest(xdk_crt.normalize(a, [[x, None] for x in b]))
+        sig = {'functions': [{'kind': 'pow', 'sha256': digest(0x82000900, body)},
+                             {'kind': 'pow_log', 'sha256': digest(0x82000A00, log), 'roles': roles}],
                'character_class': []}
-        self.write([(0x82000900, body)])
+        self.write([(0x82000900, body), (0x82000A00, log)])
         found = xdk_crt.recognise(str(self.dir), sig)
         self.assertEqual(found, [(0x82000900, 'pow', {
             'table': 0x82010D20, 'zero': 0x82000D30, 'one': 0x82000CB0, 'huge': 0x832EF370, 'nan': 0x832EF378,
             'minus_one': 0x82000CA8, 'y_limit': 0x832EEC20, 'integer_limit': 0x82000DD0, 'sixteenth': 0x82000DC0,
-            'two': 0x82000DE0, 'sixteen': 0x82000DD8})])
+            'two': 0x82000DE0, 'sixteen': 0x82000DD8, 'log': {
+                'sqrt_half': 0x82010E98, 'ln2_hi': 0x82010EA0, 'p0': 0x82010EC0, 'q0': 0x82010ED8, 'q1': 0x82000E78,
+                'p1': 0x82000E70, 'ln2_lo': 0x82000E58, 'q2': 0x82000E68, 'p2': 0x82000E38, 'two53': 0x82010EE8,
+                'min': 0x82000E30, 'half': 0x82000D28}})])
         text = xdk_crt.render(found)
         self.assertIn('static const ::any360::xdk::CrtPowBuild kPow_82000900{0x82010D20, 0x82000D30, 0x82000CB0, '
                       '0x82000CA8, 0, 0x82000DC0, 0x82000DE0, 0x82000DD8, 0x832EEC20, 0x832EF370, 0x832EF378, '
-                      '0x82000DD0};', text)
+                      '0x82000DD0, {0x82010E98, 0x82010EA0, 0x82010EC0, 0x82010ED8, 0x82000E78, 0x82000E70, '
+                      '0x82000E58, 0x82000E68, 0x82000E38, 0x82010EE8, 0x82000E30, 0x82000D28}};', text)
         self.assertIn('ANY360_XDK_BIND_WITH(82000900, CrtPowNative, &kPow_82000900)', text)
         with self.assertRaises(xdk_crt.Unrecognised):
             xdk_crt.pow_build([['lis r10,-32768', None], ['lfd f0,3376(r10)', None]])
+        self.write([(0x82000900, body)])
+        self.assertEqual(xdk_crt.recognise(str(self.dir), sig), [])
 
     def test_merged_build(self):
         # A known build the recompiler merged with the code after it (Test Drive Unlimited's and Black Ops' asin / acos
@@ -247,7 +260,7 @@ class XdkCrtTests(unittest.TestCase):
 
     def test_signatures_file(self):
         sig = xdk_crt.load_signatures()
-        kinds = set(xdk_crt.HANDLERS) | set(xdk_crt.TABLES) | {'strtol', '_strtoi64', 'pow'}
+        kinds = set(xdk_crt.HANDLERS) | set(xdk_crt.TABLES) | {'strtol', '_strtoi64', 'pow', 'pow_log'}
         hashes = [s['sha256'] for s in sig['functions'] + sig['character_class']]
         self.assertEqual(len(hashes), len(set(hashes)))
         for s in sig['functions']:

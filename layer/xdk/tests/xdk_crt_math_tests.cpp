@@ -29,10 +29,14 @@ const xdk::CrtAsinBuild kAsinBuild{kAsin};
 const xdk::CrtAtan2Build kAtan2Build{kAtan2};
 const xdk::CrtPowBuild kPowBuild{kPow,       kPool,      kPool + 8,  kPool + 16, kPool + 24, kPool + 32,
                                  kPool + 40, kPool + 48, kPool + 56, kPool + 64, kPool + 72};
-// A build as Fable II's: the integer test's 0.5 not given, the integer path's limit in the pool (and table + 336 a
-// value it must not read).
-const xdk::CrtPowBuild kPowPoolBuild{kPow,       kPool,      kPool + 8,  kPool + 16, 0, kPool + 32,
-                                     kPool + 40, kPool + 48, kPool + 56, kPool + 64, kPool + 72, kPool + 80};
+// A build as Fable II's: the integer test's 0.5 not given, the integer path's limit and the log's constants in the
+// pool (and the table's places for them values it must not read).
+constexpr uint32_t kPowLogOffsets[11] = {344, 352, 384, 408, 424, 432, 440, 448, 456, 464, 472};
+const xdk::CrtPowBuild kPowPoolBuild{
+    kPow,       kPool,      kPool + 8,  kPool + 16, 0, kPool + 32, kPool + 40, kPool + 48, kPool + 56, kPool + 64,
+    kPool + 72, kPool + 80,
+    {kPool + 88, kPool + 96, kPool + 104, kPool + 112, kPool + 120, kPool + 128, kPool + 136, kPool + 144, kPool + 152,
+     kPool + 160, kPool + 168, kPool + 24}};
 const xdk::CrtPowBuild* g_pow_build = &kPowBuild;
 
 void PutD(std::vector<uint8_t>& m, uint32_t at, double v) {
@@ -236,9 +240,12 @@ int main() {
     Compare2(1, positive(rng) / 50.0, unit(rng) * 2e20);
     Compare2(1, 2.0, 1023.0 + unit(rng) * 4.0);
   }
-  g_pow_build = &kPowPoolBuild;  // the same paths through a build that keeps 128 in the pool, table + 336 changed
-  PutD(g_pair->native, kPow + 336, 4.0);
-  PutD(g_pair->model, kPow + 336, 4.0);
+  g_pow_build = &kPowPoolBuild;  // the same paths through a build that keeps 128 and the log's constants in the pool
+  std::vector<uint8_t> saved(g_pair->native.begin() + kPow + 336, g_pair->native.begin() + kPow + 480);
+  for (std::vector<uint8_t>* m : {&g_pair->native, &g_pair->model}) {
+    for (int i = 0; i < 11; ++i) std::memcpy(&(*m)[kPool + 88 + 8 * i], &saved[kPowLogOffsets[i] - 336], 8);
+    for (uint32_t at = 336; at < 480; at += 8) PutD(*m, kPow + at, 4.0);
+  }
   for (int i = 0; i < 20000; ++i) {
     const double base = double(int64_t(rng() % 41) - 20), power = double(int64_t(rng() % 300) - 20);
     Compare2(1, base, power);
@@ -246,8 +253,9 @@ int main() {
     Compare2(1, positive(rng), exponent(rng));
     Compare2(1, near_one(rng), wide(rng));
   }
-  PutD(g_pair->native, kPow + 336, 128.0);
-  PutD(g_pair->model, kPow + 336, 128.0);
+  for (std::vector<uint8_t>* m : {&g_pair->native, &g_pair->model}) {
+    std::memcpy(&(*m)[kPow + 336], saved.data(), saved.size());
+  }
   g_pow_build = &kPowBuild;
   // The asin / acos core (r4 0 and 1; asin's path must match CrtAsin's model too) and exp.
   uint64_t core = 0, exps = 0, exp_declined = 0;

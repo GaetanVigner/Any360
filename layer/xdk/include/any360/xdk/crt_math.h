@@ -43,12 +43,20 @@ struct CrtAtan2Build {
 // polynomials, the limits, its log's coefficients) and the constants it loads from the runtime's shared pool. half 0:
 // the integer test's 0.5 is not read from memory (the value is the same in every build); integer_limit 0: the
 // largest y of the integer path is at table + 336 (a build that keeps it in the pool gives its address).
+// Where the log pow calls keeps its constants: 0 everywhere means at the pow table's + 344 to + 479 (half: pow's).
+struct CrtPowLogBuild {
+  uint32_t sqrt_half = 0, ln2_hi = 0, p0 = 0, q0 = 0, q1 = 0, p1 = 0, ln2_lo = 0, q2 = 0, p2 = 0, two53 = 0, min = 0;
+  uint32_t half = 0;
+};
 struct CrtPowBuild {
   uint32_t table = 0;
   uint32_t zero = 0, one = 0, minus_one = 0, half = 0, sixteenth = 0, two = 0, sixteen = 0;
   uint32_t y_limit = 0, huge = 0, nan = 0;
   uint32_t integer_limit = 0;
+  CrtPowLogBuild log{};
 };
+// The address of one of the log's constants: its own, else its place in the pow table.
+inline uint32_t PowLogAt(const CrtPowBuild& b, uint32_t at, uint32_t offset) { return b.log.sqrt_half ? at : b.table + offset; }
 // Where a build of 55 instructions keeps exp's coefficients and limits (+0 to +111).
 struct CrtExpBuild {
   uint32_t table = 0;
@@ -288,11 +296,14 @@ inline double PowSetExp(double v, int32_t e) {
 }
 // log(v) for v positive and finite (all pow gives it: its first tests, for 1, infinities, NaNs and v <= 0, are not
 // reached).
-inline double PowLog(const uint8_t* t, double one, double half, double zero, double v) {
+inline double PowLog(const Memory& memory, const CrtPowBuild& b, double one, double half, double zero, double v) {
   if (v == one) return zero;
+  const CrtPowLogBuild& l = b.log;
+  const auto k = [&](uint32_t at, uint32_t offset) { return GuestDouble(memory.Host(PowLogAt(b, at, offset))); };
+  if (l.half) half = GuestDouble(memory.Host(l.half));
   int32_t e;
-  if (v < GuestDouble(t + 472)) {  // subnormal: scaled by 2^52 first
-    v = v * GuestDouble(t + 464);
+  if (v < k(l.min, 472)) {  // subnormal: scaled by 2^52 first
+    v = v * k(l.two53, 464);
     e = int32_t(std::bit_cast<uint64_t>(v) >> 52 & 0x7FF) - 1075;
   } else {
     e = int32_t(std::bit_cast<uint64_t>(v) >> 52 & 0x7FF) - 1022;
@@ -300,7 +311,7 @@ inline double PowLog(const uint8_t* t, double one, double half, double zero, dou
   const double m =
       std::bit_cast<double>((std::bit_cast<uint64_t>(v) & 0x800FFFFFFFFFFFFFull) | 0x3FE0000000000000ull);
   double z, d;
-  if (m > GuestDouble(t + 344)) {
+  if (m > k(l.sqrt_half, 344)) {
     z = (m - half) - half;
     d = (m + one) * half;
   } else {
@@ -310,20 +321,27 @@ inline double PowLog(const uint8_t* t, double one, double half, double zero, dou
   }
   z = z / d;
   const double w = z * z, fe = double(int64_t(e));
-  const double ln2_lo = fe * GuestDouble(t + 440);
-  double p = -std::fma(w, GuestDouble(t + 456), -GuestDouble(t + 384));
-  double q = std::fma(w - GuestDouble(t + 448), w, GuestDouble(t + 408));
-  p = std::fma(p, w, -GuestDouble(t + 432));
-  q = std::fma(q, w, -GuestDouble(t + 424));
+  const double ln2_lo = fe * k(l.ln2_lo, 440);
+  double p = -std::fma(w, k(l.p2, 456), -k(l.p0, 384));
+  double q = std::fma(w - k(l.q2, 448), w, k(l.q0, 408));
+  p = std::fma(p, w, -k(l.p1, 432));
+  q = std::fma(q, w, -k(l.q1, 424));
   const double r = std::fma((p * w) / q + one, z, -ln2_lo);
-  return std::fma(fe, GuestDouble(t + 352), r);
+  return std::fma(fe, k(l.ln2_hi, 352), r);
 }
 inline bool PowPlain(const CrtPowBuild& b, uint32_t r1) {
   if (!IsPlainMemory(r1 + 16, 16) || !IsPlainMemory(b.table, 488)) return false;
   for (uint32_t at : {b.zero, b.one, b.minus_one, b.sixteenth, b.two, b.sixteen, b.y_limit, b.huge, b.nan}) {
     if (!IsPlainMemory(at, 8)) return false;
   }
-  return (!b.half || IsPlainMemory(b.half, 8)) && (!b.integer_limit || IsPlainMemory(b.integer_limit, 8));
+  const CrtPowLogBuild& l = b.log;
+  if (l.sqrt_half) {
+    for (uint32_t at : {l.sqrt_half, l.ln2_hi, l.p0, l.q0, l.q1, l.p1, l.ln2_lo, l.q2, l.p2, l.two53, l.min}) {
+      if (!IsPlainMemory(at, 8)) return false;
+    }
+  }
+  return (!b.half || IsPlainMemory(b.half, 8)) && (!b.integer_limit || IsPlainMemory(b.integer_limit, 8)) &&
+         (!l.half || IsPlainMemory(l.half, 8));
 }
 
 }  // namespace detail
@@ -399,7 +417,7 @@ inline bool CrtPow(const Memory& memory, const CrtPowBuild& b, uint32_t r1, doub
     const int32_t d = int32_t(uint32_t(e) << 4) - i;
     double hi, lo;
     if ((d < 0 ? i - int32_t(uint32_t(e) << 4) : d) == 1) {
-      hi = PowLog(t, one, half, zero, ax) * GuestDouble(t + 216);
+      hi = PowLog(memory, b, one, half, zero, ax) * GuestDouble(t + 216);
       lo = zero;
     } else {
       const double a = GuestDouble(t + 8 + 8 * i);

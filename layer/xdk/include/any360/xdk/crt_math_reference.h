@@ -269,23 +269,22 @@ inline double SetExp(double f1, int32_t r4) {
 }
 // sub_82AB5CF8: log, from where pow calls it (a positive finite value).
 inline double Log(const Memory& m, const CrtPowBuild& b, double f1) {
-  const uint32_t t = b.table;
   const double f8 = D(m, b.one);
   if (f1 == f8) return D(m, b.zero);
   uint16_t r11 = Hi16(f1);
   int32_t r10;
-  if (f1 < D(m, t + 472)) {
-    f1 = f1 * D(m, t + 464);
+  const CrtPowLogBuild& l = b.log;
+  if (f1 < D(m, PowLogAt(b, l.min, 472))) {
+    f1 = f1 * D(m, PowLogAt(b, l.two53, 464));
     r11 = Hi16(f1);
     r10 = int32_t((r11 >> 4) & 0x7FF) - 1075;
   } else {
     r10 = int32_t((r11 & 0x7FF0) >> 4) - 1022;
   }
   double f0 = WithHi16(f1, uint16_t((r11 & 0x800F) | 0x3FE0));
-  const uint32_t r = t + 344;
-  double f13 = D(m, r + 0);
+  double f13 = D(m, PowLogAt(b, l.sqrt_half, 344));
   const bool above = f0 > f13;
-  f13 = (b.half ? D(m, b.half) : 0.5);
+  f13 = l.half ? D(m, l.half) : (b.half ? D(m, b.half) : 0.5);
   if (above) {
     const double f12 = f0 - f13, f11 = f0 + f8;
     f0 = f12 - f13;
@@ -297,21 +296,21 @@ inline double Log(const Memory& m, const CrtPowBuild& b, double f1) {
     f13 = f12 * f13;
   }
   f13 = f0 / f13;
-  const double f10 = D(m, r + 8);
-  double f11 = D(m, t + 456);
+  const double f10 = D(m, PowLogAt(b, l.ln2_hi, 352));
+  double f11 = D(m, PowLogAt(b, l.p2, 456));
   f0 = f13 * f13;
-  double f9 = D(m, t + 448);
+  double f9 = D(m, PowLogAt(b, l.q2, 448));
   double f7 = f0 - f9;
-  f9 = D(m, t + 440);
+  f9 = D(m, PowLogAt(b, l.ln2_lo, 440));
   const double f12 = Fcfid(int64_t(r10));
   const double f6 = f12 * f9;
-  f9 = D(m, r + 40);
+  f9 = D(m, PowLogAt(b, l.p0, 384));
   f9 = -std::fma(f0, f11, -f9);
-  f11 = D(m, r + 64);
+  f11 = D(m, PowLogAt(b, l.q0, 408));
   f7 = std::fma(f7, f0, f11);
-  f11 = D(m, t + 432);
+  f11 = D(m, PowLogAt(b, l.p1, 432));
   f9 = std::fma(f9, f0, -f11);
-  f11 = D(m, t + 424);
+  f11 = D(m, PowLogAt(b, l.q1, 424));
   f11 = std::fma(f7, f0, -f11);
   f0 = f9 * f0;
   f0 = f0 / f11;
