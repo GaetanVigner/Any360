@@ -5152,9 +5152,13 @@ void VulkanRenderer::Submit(uint32_t index) {
     static bool told = false;
     if (!told) {
       told = true;
-      Fail("batch submission failed first with VkResult " + std::to_string(int(result)) +
-           (result == VK_ERROR_DEVICE_LOST ? " (device lost; " + device_.DescribeFault() + ")" : std::string()));
-      if (result == VK_ERROR_DEVICE_LOST && stall_log_) ReportCheckpoints();
+      const std::string first = "batch submission failed first with VkResult " + std::to_string(int(result)) +
+                                (result == VK_ERROR_DEVICE_LOST ? " (device lost; " + device_.DescribeFault() + ")" : std::string());
+      Fail(first);
+      if (stall_log_) {
+        stall_log_("Any360: " + first);
+        if (result == VK_ERROR_DEVICE_LOST) ReportCheckpoints();
+      }
     } else {
       Fail("batch submission");
     }
@@ -5689,7 +5693,7 @@ void VulkanRenderer::Complete() {
         }
         stall_log_("Any360: batch " + std::to_string(index) + " not finished by the GPU after 1 s; " +
                    std::to_string(b.memexport_dispatches) + " memexport dispatches; its shaders (vertex/pixel):" + shaders);
-        ReportCheckpoints();
+        if (device_.buffer_markers()) ReportCheckpoints();
       }
       // A driver may report a lost device's fences as signalled: the checkpoints are read whatever the wait says.
       const VkResult waited = device_.fn().vkWaitForFences(device_.device(), 1, &b.fence, VK_TRUE, UINT64_MAX);
