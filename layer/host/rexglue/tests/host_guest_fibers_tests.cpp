@@ -33,6 +33,7 @@
 #endif
 
 #include "any360/host/guest_fibers.h"
+#include "any360/host/guest_fpscr.h"
 #include "any360/sys/alloc_meter.h"
 
 namespace {
@@ -503,6 +504,44 @@ void Bench(PPCContext& ctx, bool long_run) {
 
 }  // namespace
 
+using Fpscr = decltype(PPCContext::fpscr);
+
+// An FPSCR register as ReXGlue 0.8 has it (no restoreGuestBits), on a control word of its own.
+struct FpscrWithoutRestore {
+  uint32_t csr = 0;
+  static constexpr size_t RoundMaskVal = Fpscr::RoundMaskVal;
+  static constexpr size_t FlushMask = Fpscr::FlushMask;
+  static inline uint32_t host = 0;
+  uint32_t getcsr() noexcept { return host; }
+  void setcsr(uint32_t value) noexcept { host = value; }
+};
+
+// RestoreGuestFpscr without restoreGuestBits gives the same control word as the runtime's restoreGuestBits.
+int RestoreFallbackDifferences() {
+  int bad = 0;
+  Fpscr real{};
+  const uint32_t original = real.getcsr();
+  const uint32_t mask = uint32_t(Fpscr::GuestMask);
+  for (const uint32_t host : {original, original | mask, original & ~mask}) {
+    for (const uint32_t saved : {0u, 0xFFFFFFFFu, mask, uint32_t(Fpscr::RoundMaskVal),
+                                 uint32_t(Fpscr::FlushMask)}) {
+      real.setcsr(host);
+      real.restoreGuestBits(saved);
+      const uint32_t expected = real.getcsr();
+      FpscrWithoutRestore old;
+      FpscrWithoutRestore::host = host;
+      any360::host::rexglue::RestoreGuestFpscr(old, saved);
+      if (FpscrWithoutRestore::host != expected || old.csr != expected) {
+        std::printf("FAILED: fpscr fallback host %08X saved %08X: %08X, expected %08X\n", host, saved,
+                    FpscrWithoutRestore::host, expected);
+        ++bad;
+      }
+    }
+  }
+  real.setcsr(original);
+  return bad;
+}
+
 int main(int argc, char** argv) {
   std::setvbuf(stdout, nullptr, _IONBF, 0);
   const bool long_bench = argc > 1 && std::strcmp(argv[1], "--bench") == 0;
@@ -512,6 +551,8 @@ int main(int argc, char** argv) {
   SetFiberHostStackSize(1u << 20);
   G().Store32(kPcr + 256, kThread);
   G().Store32(kThread + 356, kMainFiber);
+
+  CHECK(RestoreFallbackDifferences() == 0);
 
   alignas(64) PPCContext ctx{};
   ctx.r13.u64 = kPcr;

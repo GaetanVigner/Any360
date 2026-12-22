@@ -10,6 +10,7 @@
 #include <exception>
 #include <stdexcept>
 
+#include "any360/host/guest_fpscr.h"
 #include "any360/host/system.h"
 
 extern "C" void any360_KeSetCurrentStackPointers(PPCContext& ctx, uint8_t* base);
@@ -72,7 +73,7 @@ void RunGuest(GuestFiber& self) {
     for (uint32_t i = 0; i < 16; ++i) (&ctx.v0)[n].u8[15 - i] = src[i];
   }
   ctx.lr = g.Load32(f + l.lr);
-  ctx.fpscr.restoreGuestBits(ctx.fpscr.csr);
+  RestoreGuestFpscr(ctx.fpscr, ctx.fpscr.csr);
   const GuestFunction entry = g_lookup.load()(uint32_t(ctx.lr));
   if (!entry) throw std::runtime_error("guest fiber start address has no function");
   entry(ctx, base);
@@ -113,11 +114,11 @@ void XapiSwitchToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original, c
     if (g.Load32(thread + l.kthread_fiber)) g.Store32(thread + l.kthread_fiber, from_guest);
     SetStackPointers(ctx, base, g, thread, from_guest, saved.r1.u32, l);
     ctx = saved;
-    ctx.fpscr.restoreGuestBits(ctx.fpscr.csr);
+    RestoreGuestFpscr(ctx.fpscr, ctx.fpscr.csr);
     std::rethrow_exception(error);
   }
   ctx = saved;
-  ctx.fpscr.restoreGuestBits(ctx.fpscr.csr);
+  RestoreGuestFpscr(ctx.fpscr, ctx.fpscr.csr);
 }
 
 void XapiSwitchToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original) {
