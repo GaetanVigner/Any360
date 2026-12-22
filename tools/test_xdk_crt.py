@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import xdk_crt  # noqa: E402
+import test_xdk_d3d_wait as forms  # noqa: E402
 
 CORE, ENTRY, ATOI, BAD_END, BAD_STRING, BAD_FLAGS, OTHER = (0x82000400, 0x82000300, 0x82000200, 0x82000500,
                                                             0x82000600, 0x82000700, 0x82000800)
@@ -147,26 +148,18 @@ class XdkCrtTests(unittest.TestCase):
         self.assertIn('ANY360_XDK_BIND(82000900, CrtStricmp)  // _stricmp', xdk_crt.render(found))
 
     def test_d3d_wait_step(self):
-        # Two builds of the XDK D3D runtime's GPU wait step (Mirror's Edge's: priority lowered, counter in ctr, time-out
-        # 5000; Crackdown's: counter on the stack, other device offsets, another flag bit), and near misses refused.
-        delay = ['db16cyc'] * 8
-        me = (['mflr r12', 'stwu r1,-112(r1)', 'mr r31,r3', 'li r11,4', 'lwz r29,0(r31)', 'cctpl'] + delay +
-              ['addic. r11,r11,-1', 'bne 0x82000a1c', 'cctpm', 'lbz r11,10941(r29)', 'rlwinm. r11,r11,0,30,30',
-               'bne 0x82000ac0', 'lwz r11,10896(r29)', 'lwz r10,256(r13)', 'lwz r30,88(r10)', 'stw r30,12(r31)',
-               'lwz r11,12(r31)', 'subf r11,r11,r30', 'cmplwi cr6,r11,5000', 'bge cr6,0x82000ab0', 'li r3,1', 'blr'])
-        cd = (['mflr r12', 'stwu r1,-128(r1)', 'mr r31,r3', 'li r11,4', 'lwz r29,0(r31)', 'stw r11,80(r1)'] + delay +
-              ['lwz r11,80(r1)', 'addi r11,r11,-1', 'stw r11,80(r1)', 'cmplwi cr6,r11,0', 'bne cr6,0x82000b18',
-               'lbz r11,10813(r29)', 'rlwinm. r11,r11,0,29,29', 'bne 0x82000bc0', 'lwz r10,256(r13)',
-               'lwz r11,10768(r29)', 'lwz r30,88(r10)', 'lwz r10,12(r31)', 'subf r10,r10,r30', 'lwz r11,-3720(r11)',
-               'cmplw cr6,r10,r11', 'bge cr6,0x82000bb0', 'li r3,1', 'blr'])
-        seven = [i for i in me if i != 'db16cyc'] + delay[:7]                  # not the eight-word delay
-        no_limit = [i for i in me if not i.startswith('cmplwi cr6,r11,5000')]  # no time-out
-        no_flag = [i for i in me if not i.startswith('rlwinm.')]               # no device flag bit
-        self.write([(0x82000A00, me), (0x82000B00, cd), (0x82000C00, seven), (0x82000D00, no_limit),
-                    (0x82000E00, no_flag)])
-        found = xdk_crt.recognise(str(self.dir), {'functions': [], 'character_class': []})
-        self.assertEqual([(a, k) for a, k, _ in found], [(0x82000A00, 'd3d_wait_step'), (0x82000B00, 'd3d_wait_step')])
-        self.assertIn('ANY360_XDK_BIND(82000A00, D3dGpuWaitStep)  // d3d_wait_step', xdk_crt.render(found))
+        # The GPU wait step of two runtimes with a wait looping on it (Mirror's Edge's step, which pauses; Need for
+        # Speed: Most Wanted's 2005 step, whose caller pauses): bound. The 2005 step with a caller that does not pause,
+        # or a lock's spin: nothing bound (tools/xdk_d3d_wait.py's forms, never a guess).
+        for name, pauses, bound in (('pause-ctr+priority', 0, True), ('caller-pause', 100, True),
+                                    ('caller-pause', 0, False), ('not-lock-spin', 0, False)):
+            with self.subTest(name, pauses=pauses):
+                step = forms.address(name)
+                self.write([(step, forms.body(name)), (0x82F00000, forms.caller(0x82F00000, step, pauses))])
+                found = xdk_crt.recognise(str(self.dir), {'functions': [], 'character_class': []})
+                self.assertEqual([(a, k) for a, k, _ in found], [(step, 'd3d_wait_step')] if bound else [])
+                if bound:
+                    self.assertIn('ANY360_XDK_BIND(%08X, D3dGpuWaitStep)  // d3d_wait_step' % step, xdk_crt.render(found))
 
     def test_bound_in_title_sources(self):
         # A function the title binds itself (its own macro, a hook, the weak symbol defined) is left out of the file;

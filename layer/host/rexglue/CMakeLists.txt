@@ -56,6 +56,30 @@ function(any360_bind_xdk_crt target generated)
     COMMENT "C runtime natives of ${target} (tools/xdk_crt.py)" VERBATIM)
   target_sources(${target} PRIVATE "${_out}")
 endfunction()
+# any360_bind_d3d_gpu_wait(<target> <generated folder> MODULE [EXCEPT <address>...]): a guest DLL module's copy of the
+# D3D runtime's GPU wait step, found in the module's generated code by its instructions (tools/xdk_d3d_wait.py) and
+# bound on the executable's D3dGpuWaitStep (module_imports.h; any360_bind_module_targets first), written at build time
+# into <target>_d3d_gpu_wait.cpp. The executable's own step is bound by any360_bind_xdk_crt. EXCEPT: a step the title
+# still binds by hand, left out. No step: no binding.
+set(ANY360_XDK_D3D_WAIT_TOOL "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xdk_d3d_wait.py" CACHE INTERNAL
+    "tools/xdk_d3d_wait.py")
+function(any360_bind_d3d_gpu_wait target generated)
+  cmake_parse_arguments(ARG "MODULE" "" "EXCEPT" ${ARGN})
+  if(NOT ARG_MODULE)
+    message(FATAL_ERROR "any360_bind_d3d_gpu_wait(${target}): MODULE only; the executable's step is bound by any360_bind_xdk_crt")
+  endif()
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_gpu_wait.cpp")
+  string(REPLACE ";" "," _except "${ARG_EXCEPT}")
+  file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
+  add_custom_command(OUTPUT "${_out}"
+    COMMAND Python3::Interpreter -I "${ANY360_XDK_D3D_WAIT_TOOL}" --generated "${generated}" --out "${_out}"
+            --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_gpu_wait.json" "--except=${_except}" --module
+    DEPENDS "${ANY360_XDK_D3D_WAIT_TOOL}" ${_sources}
+    COMMENT "D3D GPU wait step of ${target} (tools/xdk_d3d_wait.py)" VERBATIM)
+  target_sources(${target} PRIVATE "${_out}")
+  set_source_files_properties("${_out}" TARGET_DIRECTORY ${target} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+endfunction()
 # The renderer stays private: its vendored headers (fmt among them) must not reach the title's sources.
 target_link_libraries(any360_host_rexglue PUBLIC any360_sys_ppc any360_host_diagnostics any360_gfx PRIVATE any360_gfx_vulkan)
 target_compile_options(any360_host_rexglue PRIVATE -Wall -Wextra)
@@ -103,7 +127,7 @@ function(any360_bind_module_targets executable)
         return()
     endif()
     set(_dir "${ANY360_HOST_REXGLUE_DIR}")
-    target_sources(${executable} PRIVATE "${_dir}/src/module_exports.cpp")
+    target_sources(${executable} PRIVATE "${_dir}/src/module_exports.cpp" "${_dir}/src/module_natives.cpp")
     set_target_properties(${executable} PROPERTIES ENABLE_EXPORTS ON)
     foreach(_module IN LISTS _modules)
         target_sources(${_module} PRIVATE "${_dir}/src/module_forward.cpp")
@@ -118,7 +142,7 @@ endfunction()
 # The binding inside a running reference runtime (tool mode), with a ring, interrupts and vertical blanks.
 if(WIN32)
     enable_testing()
-    add_executable(host_rexglue_tests tests/host_rexglue_tests.cpp)
+    add_executable(host_rexglue_tests tests/host_rexglue_tests.cpp src/module_natives.cpp)
     target_link_libraries(host_rexglue_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_rexglue_tests PRIVATE -Wall -Wextra)

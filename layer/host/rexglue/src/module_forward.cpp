@@ -56,6 +56,24 @@ GuestFunction Resolve(const char* name) {
 
 }  // namespace
 
+namespace any360::host::rexglue {
+ModuleNativeHandler ExecutableNative(const char* name) {
+  using NativesFn = const ModuleNative* (*)(uint32_t*);
+#if defined(_WIN32)
+  auto fn = reinterpret_cast<NativesFn>(GetProcAddress(GetModuleHandleW(nullptr), "any360_module_natives"));
+#else
+  auto fn = reinterpret_cast<NativesFn>(dlsym(RTLD_DEFAULT, "any360_module_natives"));
+#endif
+  uint32_t count = 0;
+  const ModuleNative* table = fn ? fn(&count) : nullptr;
+  const ModuleNative* entry = FindModuleNative(table, count, name);
+  if (!entry || !entry->handler) {
+    rex::FatalError(std::string("Any360: the executable's module natives (any360_bind_module_targets) have no ") + name);
+  }
+  return entry->handler;
+}
+}  // namespace any360::host::rexglue
+
 #define ANY360_MODULE_IMPORT(symbol, text)                                  \
   extern "C" void symbol(PPCContext& __restrict ctx, uint8_t* base) {      \
     static const GuestFunction target = Resolve(text);                     \

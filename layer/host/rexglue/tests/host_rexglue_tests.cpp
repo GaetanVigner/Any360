@@ -26,6 +26,7 @@
 #include <string>
 #include <thread>
 
+#include "any360/host/module_imports.h"
 #include "any360/host/rexglue.h"
 
 namespace any360::host::rexglue::d3d_draw {
@@ -164,6 +165,12 @@ void Entry(PPCContext& ctx, uint8_t* base) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  // The natives the executable gives guest DLL modules (module_natives.cpp): the D3D GPU wait step's.
+  {
+    uint32_t count = 0;
+    const auto* natives = any360_module_natives(&count);
+    CHECK(any360::host::rexglue::FindModuleNative(natives, count, "D3dGpuWaitStep") != nullptr);
+  }
   for (int i = 1; i + 1 < argc; ++i) {
     if (!std::strcmp(argv[i], "--gpu")) g_gpu = argv[++i];
   }

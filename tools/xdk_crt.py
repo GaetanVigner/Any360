@@ -32,6 +32,7 @@ Standard library only, Python 3.8.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import sys
@@ -56,31 +57,20 @@ MASK_RLWINM = re.compile(r'^rlwinm r3,r11,0,(\d+),(\d+)$')
 MASK_ANDI = re.compile(r'^andi\. r3,r11,(\d+)$')
 
 
-# The XDK D3D runtime's GPU wait step (any360/xdk/d3d.h, D3dGpuWaitStep): one look of the BlockOnFence /
-# BlockUntilIdle loop. Its builds differ (the device offsets of its flag byte and ring read pointer from one XDK to the
-# next, the delay loop's counter in a register or on the stack, the time-out a constant or a global), so it is found
-# by its shape, not a hash: a delay of eight db16cyc in a loop of four (li r11,4), a device flag bit tested (lbz, then
-# rlwinm. of one bit of it), the processor block's thread (256(r13)) and its time base (88), and the time since the
-# last look compared with the time-out (subf, then cmplw / cmplwi on cr6).
-WAIT_STEP_MARKS = (re.compile(r'^li r11,4$'), re.compile(r'^lwz r\d+,256\(r13\)$'), re.compile(r'^lwz r\d+,88\(r\d+\)$'))
-WAIT_STEP_FLAG = re.compile(r'^lbz (r\d+),\d+\(r\d+\)$')
-WAIT_STEP_BIT = re.compile(r'^rlwinm\. (r\d+),(r\d+),0,(\d+),(\d+)$')
-WAIT_STEP_TIME = re.compile(r'^subf (r\d+),(r\d+),(r\d+)$')
-WAIT_STEP_LIMIT = re.compile(r'^cmplwi? cr6,(r\d+),')
+# The XDK D3D runtime's GPU wait step (any360/xdk/d3d.h, D3dGpuWaitStep), every form of it: tools/xdk_d3d_wait.py.
+_spec = importlib.util.spec_from_file_location('xdk_d3d_wait', Path(__file__).resolve().parent / 'xdk_d3d_wait.py')
+xdk_d3d_wait = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(xdk_d3d_wait)
 
 
-def wait_step(body):
-    """Whether a function is the D3D runtime's GPU wait step (WAIT_STEP_MARKS and the flag / time-out pairs)."""
-    ins = [i for i, _ in body]
-    if len(ins) > 80 or ins.count('db16cyc') != 8:
-        return False
-    if not all(any(m.match(i) for i in ins) for m in WAIT_STEP_MARKS):
-        return False
-    flag = any(WAIT_STEP_FLAG.match(a) and WAIT_STEP_BIT.match(b) and WAIT_STEP_BIT.match(b).group(2) == WAIT_STEP_FLAG.match(a).group(1)
-               and WAIT_STEP_BIT.match(b).group(3) == WAIT_STEP_BIT.match(b).group(4) for a, b in zip(ins, ins[1:]))
-    limit = any(WAIT_STEP_TIME.match(ins[k]) and any(WAIT_STEP_LIMIT.match(x) and WAIT_STEP_LIMIT.match(x).group(1) == WAIT_STEP_TIME.match(ins[k]).group(1)
-                                                   for x in ins[k + 1:k + 3]) for k in range(len(ins)))
-    return flag and limit
+def wait_step(generated):
+    """The GPU wait step's address in the generated code, or None (none, or one no form fits: never guessed)."""
+    try:
+        step, _ = xdk_d3d_wait.recognise(generated)
+    except xdk_d3d_wait.Unrecognised as e:
+        print('xdk_crt: GPU wait step not bound: ' + str(e), file=sys.stderr)
+        return None
+    return step['address'] if step else None
 
 
 class Unrecognised(Exception):
@@ -237,9 +227,6 @@ def recognise(generated, signatures=None):
         text = ' '.join(i for i, _ in body)
         if not any(k in text for k in KEYS):
             continue
-        if wait_step(body):
-            found.append((address, 'd3d_wait_step', {}))
-            continue
         norm = normalize(address, body)
         c = ctype_lines(norm)
         if c and digest(c[0]) in ctype_hashes:
@@ -291,6 +278,9 @@ def recognise(generated, signatures=None):
             parse[address] = build
             found.append((address, ('_strtoi64' if build['wide64'] else 'strtol') + ' entry', build))
             changed = True
+    step = wait_step(generated)
+    if step is not None:
+        found.append((step, 'd3d_wait_step', {}))
     return sorted(found)
 
 
