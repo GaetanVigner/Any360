@@ -65,3 +65,29 @@ Lane B (Radeon iGPU, 2 cores):
   prologue; they are required (each dispatch reads and writes the shared log).
 - Not at 100x: the SS race replay spends 255 ms of its 1794 ms pass (14%, lane B) waiting on 40 memexports drawn with
   rasterization (Flush + wait idle each). That synchronous chain is the next step on row G4c.
+
+## Addendum: CPU time a call, and Mirror's Edge (2026-12-22, later the same day)
+
+`memexport calls` (bench profile, added with this addendum) times `MemExportWithoutRasterization` from the point its
+vertex shader is known to export. Both variants carry the timer: `base` = 0.1.1020 + the timer, `new` = 0.1.1021 +
+the timer. 5 alternating runs a variant, `--scale 2`, uncapped, `--bench v2`, on the machine's resource lots (lot G:
+NVIDIA, cores 0x0F00; lot R: Radeon, cores 0xF000), so the frame rates are not comparable with the tables above.
+
+| scene | lane | variant | FPS | 1% low | 10% low | ns a dispatch | allocs/frame | bytes/frame |
+|---|---|---|---|---|---|---|---|---|
+| exports | G (NVIDIA) | base | 164.0 | 138.2 | 152.5 | 7447 | 894 | 61033 |
+| exports | G (NVIDIA) | new | 334.1 | 274.1 | 307.1 | 1448 | 644 | 45093 |
+| exports-stream | G (NVIDIA) | base | 245.8 | 195.4 | 227.5 | 2989 | 548 | 38142 |
+| exports-stream | G (NVIDIA) | new | 297.6 | 240.4 | 277.2 | 2167 | 288 | 32457 |
+| exports | R (Radeon) | base | 78.7 | 62.6 | 73.5 | 6023 | 882 | 61516 |
+| exports | R (Radeon) | new | 144.3 | 108.4 | 128.4 | 802 | 631 | 44518 |
+| exports-stream | R (Radeon) | base | 103.1 | 86.3 | 95.5 | 1934 | 561 | 39106 |
+| exports-stream | R (Radeon) | new | 138.0 | 115.2 | 127.2 | 1536 | 301 | 33522 |
+
+(raw/tA, raw/tB). The call is 5.1x (NVIDIA) and 7.5x (Radeon) faster on exports, where the old call ended the pass
+each time; 1.3-1.4x on exports-stream, where it rarely did. What is left a call (0.8-1.4 us): the ring writes, the
+barriers and the dispatch's vkCmd calls.
+
+Mirror's Edge elevator replay (elev_s1_multi.cap, no memexports; raw/me, pass 2 totals): GPU 113.7 -> 113.6 ms
+(NVIDIA), 2254 -> 2259 ms (Radeon), unchanged. 5 of its 20 runs exited -1 with no output, in both variants alike
+(2 NVIDIA, 3 Radeon); the medians use the runs that finished.

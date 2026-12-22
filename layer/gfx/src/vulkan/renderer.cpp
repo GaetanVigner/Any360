@@ -4807,6 +4807,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   if (!draw.vertex_shader || draw.vertex_shader->microcode.empty()) return false;
   TranslatedShader* vs = GetShader(*draw.vertex_shader);
   if (!vs || !vs->shader->memexport_eM_written()) return false;
+  Timer call_timer(stats_.ns_memexport_calls);
   const uint32_t* regs = draw.registers;
   std::vector<MemExport>& exports = memexport_ranges_;
   MemExportRanges(regs, vs, nullptr, exports);

@@ -526,7 +526,7 @@ RunSummary BenchGpu::Summary() {
                   gpu_kind(vk::kGpuSampleResolves) + gpu_kind(vk::kGpuLayerCopies), gpu_kind(vk::kGpuDepthResolves), gpu_kind(vk::kGpuTextureCopies),
                   gpu_kind(vk::kGpuWriteBacks), gpu_kind(vk::kGpuMemExports), gpu_kind(vk::kGpuOther));
     r.profile = line;
-    std::snprintf(line, sizeof(line), "; swap calls %.4f ms; memexports before the pass %.1f", double(b.ns_swap_calls - a.ns_swap_calls) / ms,
+    std::snprintf(line, sizeof(line), "; swap calls %.4f ms; memexport calls %.4f ms; memexports before the pass %.1f", double(b.ns_swap_calls - a.ns_swap_calls) / ms, double(b.ns_memexport_calls - a.ns_memexport_calls) / ms,
                   per(&vk::RendererStats::memexports_before_pass));
     r.profile += line;
     std::snprintf(line, sizeof(line), "; host occlusion queries %.1f; 2x as views: alias copies layers into layers %.1f", per(&vk::RendererStats::host_queries),
