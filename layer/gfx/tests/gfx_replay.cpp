@@ -891,14 +891,23 @@ int main(int argc, char** argv) {
       }
     }
     if (bench) {
+      // A frame: a reference frame of the capture, or a presented one when it holds none.
+      static uint64_t last_presented = 0;
+      const uint64_t presented = renderer.frame().number - last_presented;
+      last_presented = renderer.frame().number;
+      const uint32_t pass_frames = stats.frames ? stats.frames : uint32_t(presented);
       {
-        static uint64_t last_gpu = 0, last_upload = 0, last_bytes = 0;
+        static uint64_t last_gpu = 0, last_upload = 0, last_bytes = 0, last_uploads = 0, last_untimed = 0;
         const vk::RendererStats& g = renderer.stats();
-        const double frames = std::max(1u, stats.frames);
-        std::printf("gfx_replay: pass %d: GPU %.3f ms a frame running batches, %.3f copying %.2f MB of guest memory%c", pass,
-                    (g.ns_gpu - last_gpu) / 1e6 / frames, (g.ns_gpu_upload - last_upload) / 1e6 / frames,
-                    (g.guest_upload_bytes - last_bytes) / 1e6 / frames, 10);
+        const double frames = std::max(1u, pass_frames);
+        const uint64_t uploads = g.gpu_uploads - last_uploads, untimed = g.gpu_uploads_untimed - last_untimed;
+        std::printf("gfx_replay: pass %d: GPU %.3f ms a frame running batches, %.3f copying %.2f MB of guest memory "
+                    "(%llu of %llu copies timed)%c",
+                    pass, (g.ns_gpu - last_gpu) / 1e6 / frames, (g.ns_gpu_upload - last_upload) / 1e6 / frames,
+                    (g.guest_upload_bytes - last_bytes) / 1e6 / frames, (unsigned long long)(uploads - untimed),
+                    (unsigned long long)uploads, 10);
         last_gpu = g.ns_gpu, last_upload = g.ns_gpu_upload, last_bytes = g.guest_upload_bytes;
+        last_uploads = g.gpu_uploads, last_untimed = g.gpu_uploads_untimed;
         // By kind of work (vk::GpuKind order).
         static uint64_t last_kind[vk::kGpuKinds] = {};
         static const char* const kKindNames[vk::kGpuKinds] = {"other", "draws", "resolves", "MSAA resolves",
@@ -914,16 +923,16 @@ int main(int argc, char** argv) {
       if (async_renderer) {
         static uint64_t last_busy = 0, last_bytes = 0;
         const uint64_t busy = async_renderer->busy_ns(), bytes = async_renderer->queued_bytes();
-        std::printf("gfx_replay: pass %d: %.2f MB queued a frame%c", pass, (bytes - last_bytes) / 1e6 / std::max(1u, stats.frames), 10);
+        std::printf("gfx_replay: pass %d: %.2f MB queued a frame%c", pass, (bytes - last_bytes) / 1e6 / std::max(1u, pass_frames), 10);
         last_bytes = bytes;
         std::printf("gfx_replay: pass %d: %.3f ms a frame on the command processor's thread, %.3f on the renderer's, %.3f waiting for it%c",
-                    pass, stats.ns_kicks / 1e6 / std::max(1u, stats.frames), (busy - last_busy) / 1e6 / std::max(1u, stats.frames),
-                    drain_ns / 1e6 / std::max(1u, stats.frames), 10);
+                    pass, stats.ns_kicks / 1e6 / std::max(1u, pass_frames), (busy - last_busy) / 1e6 / std::max(1u, pass_frames),
+                    drain_ns / 1e6 / std::max(1u, pass_frames), 10);
         last_busy = busy;
       }
       stats.ns_kicks += drain_ns;  // with --async: the kicks and the waits for the renderer's thread to finish them
       std::printf("gfx_replay: pass %d: %.2f ms running the kicks (%.3f ms a frame over %u frames)\n", pass, stats.ns_kicks / 1e6,
-                  stats.frames ? stats.ns_kicks / 1e6 / stats.frames : 0.0, stats.frames);
+                  pass_frames ? stats.ns_kicks / 1e6 / pass_frames : 0.0, pass_frames);
     }
     renderer.Flush();
     renderer.WaitIdle();

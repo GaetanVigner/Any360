@@ -125,6 +125,256 @@ std::vector<uint32_t> BuildDepthStencilCopyFragmentShader() {
   return std::vector<uint32_t>(words.begin(), words.end());
 }
 
+// The pass that loads a depth surface's rows into its two layers (2x MSAA drawn as views) by a draw, where the device
+// exports stencil: a triangle over the layers' rows, each fragment of layer v writing the depth and stencil of its
+// sample's row in the rows image (a pixel row is 2 x scale host rows: sample 0's scale rows, then sample 1's). In GLSL
+// terms:
+//
+//   layout(set = 0, binding = 0) uniform texture2D depth;     // the rows image, depth aspect
+//   layout(set = 0, binding = 1) uniform utexture2D stencil;  // the same, stencil aspect
+//   layout(push_constant) uniform Scale { int scale; };
+//   void main() {
+//     ivec2 p = ivec2(gl_FragCoord.xy);
+//     ivec2 at = ivec2(p.x, (p.y / scale) * 2 * scale + gl_ViewIndex * scale + p.y % scale);
+//     gl_FragDepth = texelFetch(depth, at, 0).r;
+//     gl_FragStencilRefARB = int(texelFetch(stencil, at, 0).r);
+//   }
+std::vector<uint32_t> BuildDepthStencilViewsLoadFragmentShader() {
+  spv::SpvBuildLogger logger;
+  spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
+  b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
+  b.addCapability(spv::CapabilityShader);
+  b.addCapability(spv::CapabilityMultiView);
+  b.addCapability(spv::CapabilityStencilExportEXT);
+  b.addExtension("SPV_KHR_multiview");
+  b.addExtension("SPV_EXT_shader_stencil_export");
+
+  const spv::Id t_int = b.makeIntType(32), t_uint = b.makeUintType(32), t_float = b.makeFloatType(32);
+  const spv::Id t_vec4 = b.makeVectorType(t_float, 4);
+  const spv::Id t_ivec2 = b.makeVectorType(t_int, 2);
+  const spv::Id t_uvec4 = b.makeVectorType(t_uint, 4);
+
+  const spv::Id frag_coord = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_vec4, "gl_FragCoord");
+  b.addDecoration(frag_coord, spv::DecorationBuiltIn, spv::BuiltInFragCoord);
+  const spv::Id view_index = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_int, "gl_ViewIndex");
+  b.addDecoration(view_index, spv::DecorationBuiltIn, spv::BuiltInViewIndex);
+  b.addDecoration(view_index, spv::DecorationFlat);
+  const spv::Id frag_depth = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_float, "gl_FragDepth");
+  b.addDecoration(frag_depth, spv::DecorationBuiltIn, spv::BuiltInFragDepth);
+  const spv::Id frag_stencil = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_int, "gl_FragStencilRefARB");
+  b.addDecoration(frag_stencil, spv::DecorationBuiltIn, spv::BuiltInFragStencilRefEXT);
+
+  const spv::Id t_depth = b.makeImageType(t_float, spv::Dim2D, false, false, false, 1, spv::ImageFormatUnknown);
+  const spv::Id depth = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_depth, "depth");
+  b.addDecoration(depth, spv::DecorationDescriptorSet, 0);
+  b.addDecoration(depth, spv::DecorationBinding, 0);
+  const spv::Id t_stencil = b.makeImageType(t_uint, spv::Dim2D, false, false, false, 1, spv::ImageFormatUnknown);
+  const spv::Id stencil = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_stencil, "stencil");
+  b.addDecoration(stencil, spv::DecorationDescriptorSet, 0);
+  b.addDecoration(stencil, spv::DecorationBinding, 1);
+  const spv::Id t_scale = b.makeStructType({t_int}, "Scale");
+  b.addMemberDecoration(t_scale, 0, spv::DecorationOffset, 0);
+  b.addDecoration(t_scale, spv::DecorationBlock);
+  const spv::Id scale_block = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_scale, "scale");
+
+  spv::Function* main = b.makeEntryPoint("main");
+  spv::Instruction* entry = b.addEntryPoint(spv::ExecutionModelFragment, main, "main");
+  for (spv::Id v : {frag_coord, view_index, frag_depth, frag_stencil}) entry->addIdOperand(v);
+  b.addExecutionMode(main, spv::ExecutionModeOriginUpperLeft);
+  b.addExecutionMode(main, spv::ExecutionModeDepthReplacing);
+  b.addExecutionMode(main, spv::ExecutionModeStencilRefReplacingEXT);
+
+  auto op = [&](spv::Op o, spv::Id l, spv::Id r) { return b.createBinOp(o, t_int, l, r); };
+  const spv::Id coord = b.createLoad(frag_coord, spv::NoPrecision);
+  const spv::Id x = b.createUnaryOp(spv::OpConvertFToS, t_int, b.createCompositeExtract(coord, t_float, 0));
+  const spv::Id y = b.createUnaryOp(spv::OpConvertFToS, t_int, b.createCompositeExtract(coord, t_float, 1));
+  const spv::Id scale =
+      b.createLoad(b.createAccessChain(spv::StorageClassPushConstant, scale_block, {b.makeIntConstant(0)}), spv::NoPrecision);
+  const spv::Id view = b.createLoad(view_index, spv::NoPrecision);
+  const spv::Id pixel_row = op(spv::OpIMul, op(spv::OpIMul, op(spv::OpSDiv, y, scale), b.makeIntConstant(2)), scale);
+  const spv::Id row = op(spv::OpIAdd, op(spv::OpIAdd, pixel_row, op(spv::OpIMul, view, scale)), op(spv::OpSMod, y, scale));
+  const spv::Id at = b.createCompositeConstruct(t_ivec2, {x, row});
+  const spv::Id zero = b.makeIntConstant(0);
+  const spv::Id d = b.createOp(spv::OpImageFetch, t_vec4,
+                               std::vector<spv::IdImmediate>{{true, b.createLoad(depth, spv::NoPrecision)}, {true, at},
+                                                             {false, spv::ImageOperandsLodMask}, {true, zero}});
+  const spv::Id st = b.createOp(spv::OpImageFetch, t_uvec4,
+                                std::vector<spv::IdImmediate>{{true, b.createLoad(stencil, spv::NoPrecision)}, {true, at},
+                                                              {false, spv::ImageOperandsLodMask}, {true, zero}});
+  b.createStore(b.createCompositeExtract(d, t_float, 0), frag_depth);
+  b.createStore(b.createUnaryOp(spv::OpBitcast, t_int, b.createCompositeExtract(st, t_uint, 0)), frag_stencil);
+  b.makeReturn(true);
+  b.leaveFunction();
+  std::vector<unsigned int> words;
+  b.dump(words);
+  return std::vector<uint32_t>(words.begin(), words.end());
+}
+
+// The pass that copies a depth surface's two layers back into its rows (2x MSAA drawn as views) by a draw, where the
+// device exports stencil: a triangle over the rows, each fragment writing the depth and stencil of its sample's layer
+// (`layer_mask` 0 when both samples read layer 0). In GLSL terms:
+//
+//   layout(set = 0, binding = 0) uniform texture2DArray depth;     // the layers, depth aspect
+//   layout(set = 0, binding = 1) uniform utexture2DArray stencil;  // the same, stencil aspect
+//   layout(push_constant) uniform Scale { int scale, layer_mask; };
+//   void main() {
+//     ivec2 p = ivec2(gl_FragCoord.xy);
+//     int within = p.y % (2 * scale);
+//     ivec3 at = ivec3(p.x, p.y / (2 * scale) * scale + within % scale, (within / scale) & layer_mask);
+//     gl_FragDepth = texelFetch(depth, at, 0).r;
+//     gl_FragStencilRefARB = int(texelFetch(stencil, at, 0).r);
+//   }
+std::vector<uint32_t> BuildDepthStencilViewsBackFragmentShader() {
+  spv::SpvBuildLogger logger;
+  spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
+  b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
+  b.addCapability(spv::CapabilityShader);
+  b.addCapability(spv::CapabilityStencilExportEXT);
+  b.addExtension("SPV_EXT_shader_stencil_export");
+
+  const spv::Id t_int = b.makeIntType(32), t_uint = b.makeUintType(32), t_float = b.makeFloatType(32);
+  const spv::Id t_vec4 = b.makeVectorType(t_float, 4);
+  const spv::Id t_ivec3 = b.makeVectorType(t_int, 3);
+  const spv::Id t_uvec4 = b.makeVectorType(t_uint, 4);
+
+  const spv::Id frag_coord = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_vec4, "gl_FragCoord");
+  b.addDecoration(frag_coord, spv::DecorationBuiltIn, spv::BuiltInFragCoord);
+  const spv::Id frag_depth = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_float, "gl_FragDepth");
+  b.addDecoration(frag_depth, spv::DecorationBuiltIn, spv::BuiltInFragDepth);
+  const spv::Id frag_stencil = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_int, "gl_FragStencilRefARB");
+  b.addDecoration(frag_stencil, spv::DecorationBuiltIn, spv::BuiltInFragStencilRefEXT);
+
+  const spv::Id t_depth = b.makeImageType(t_float, spv::Dim2D, false, true, false, 1, spv::ImageFormatUnknown);
+  const spv::Id depth = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_depth, "depth");
+  b.addDecoration(depth, spv::DecorationDescriptorSet, 0);
+  b.addDecoration(depth, spv::DecorationBinding, 0);
+  const spv::Id t_stencil = b.makeImageType(t_uint, spv::Dim2D, false, true, false, 1, spv::ImageFormatUnknown);
+  const spv::Id stencil = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_stencil, "stencil");
+  b.addDecoration(stencil, spv::DecorationDescriptorSet, 0);
+  b.addDecoration(stencil, spv::DecorationBinding, 1);
+  const spv::Id t_scale = b.makeStructType({t_int, t_int}, "Scale");
+  b.addMemberDecoration(t_scale, 0, spv::DecorationOffset, 0);
+  b.addMemberDecoration(t_scale, 1, spv::DecorationOffset, 4);
+  b.addDecoration(t_scale, spv::DecorationBlock);
+  const spv::Id scale_block = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_scale, "scale");
+
+  spv::Function* main = b.makeEntryPoint("main");
+  spv::Instruction* entry = b.addEntryPoint(spv::ExecutionModelFragment, main, "main");
+  for (spv::Id v : {frag_coord, frag_depth, frag_stencil}) entry->addIdOperand(v);
+  b.addExecutionMode(main, spv::ExecutionModeOriginUpperLeft);
+  b.addExecutionMode(main, spv::ExecutionModeDepthReplacing);
+  b.addExecutionMode(main, spv::ExecutionModeStencilRefReplacingEXT);
+
+  auto op = [&](spv::Op o, spv::Id l, spv::Id r) { return b.createBinOp(o, t_int, l, r); };
+  auto member = [&](int i) {
+    return b.createLoad(b.createAccessChain(spv::StorageClassPushConstant, scale_block, {b.makeIntConstant(i)}), spv::NoPrecision);
+  };
+  const spv::Id coord = b.createLoad(frag_coord, spv::NoPrecision);
+  const spv::Id x = b.createUnaryOp(spv::OpConvertFToS, t_int, b.createCompositeExtract(coord, t_float, 0));
+  const spv::Id y = b.createUnaryOp(spv::OpConvertFToS, t_int, b.createCompositeExtract(coord, t_float, 1));
+  const spv::Id scale = member(0), layer_mask = member(1);
+  const spv::Id pixel_rows = op(spv::OpIMul, scale, b.makeIntConstant(2));
+  const spv::Id within = op(spv::OpSMod, y, pixel_rows);
+  const spv::Id row = op(spv::OpIAdd, op(spv::OpIMul, op(spv::OpSDiv, y, pixel_rows), scale), op(spv::OpSMod, within, scale));
+  const spv::Id layer = op(spv::OpBitwiseAnd, op(spv::OpSDiv, within, scale), layer_mask);
+  const spv::Id at = b.createCompositeConstruct(t_ivec3, {x, row, layer});
+  const spv::Id zero = b.makeIntConstant(0);
+  const spv::Id d = b.createOp(spv::OpImageFetch, t_vec4,
+                               std::vector<spv::IdImmediate>{{true, b.createLoad(depth, spv::NoPrecision)}, {true, at},
+                                                             {false, spv::ImageOperandsLodMask}, {true, zero}});
+  const spv::Id st = b.createOp(spv::OpImageFetch, t_uvec4,
+                                std::vector<spv::IdImmediate>{{true, b.createLoad(stencil, spv::NoPrecision)}, {true, at},
+                                                              {false, spv::ImageOperandsLodMask}, {true, zero}});
+  b.createStore(b.createCompositeExtract(d, t_float, 0), frag_depth);
+  b.createStore(b.createUnaryOp(spv::OpBitcast, t_int, b.createCompositeExtract(st, t_uint, 0)), frag_stencil);
+  b.makeReturn(true);
+  b.leaveFunction();
+  std::vector<unsigned int> words;
+  b.dump(words);
+  return std::vector<uint32_t>(words.begin(), words.end());
+}
+
+// The same copies between a colour surface's rows and its layers, for unsigned normalized formats (a texel read as
+// floats and written back is the same texel): into the layers (multiview, as BuildDepthStencilViewsLoadFragmentShader
+// maps rows) or back into the rows (as BuildDepthStencilViewsBackFragmentShader). In GLSL terms:
+//
+//   layout(set = 0, binding = 0) uniform texture2D rows;      // into the layers
+//   layout(set = 0, binding = 0) uniform texture2DArray layers;  // back into the rows
+//   layout(push_constant) uniform Scale { int scale, layer_mask; };
+//   layout(location = 0) out vec4 colour;
+//   void main() { colour = texelFetch(<source>, <the texel as the depth passes map it>, 0); }
+std::vector<uint32_t> BuildColourViewsCopyFragmentShader(bool into_views) {
+  spv::SpvBuildLogger logger;
+  spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
+  b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
+  b.addCapability(spv::CapabilityShader);
+  if (into_views) {
+    b.addCapability(spv::CapabilityMultiView);
+    b.addExtension("SPV_KHR_multiview");
+  }
+  const spv::Id t_int = b.makeIntType(32), t_float = b.makeFloatType(32);
+  const spv::Id t_vec4 = b.makeVectorType(t_float, 4);
+  const spv::Id t_ivec2 = b.makeVectorType(t_int, 2), t_ivec3 = b.makeVectorType(t_int, 3);
+
+  const spv::Id frag_coord = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_vec4, "gl_FragCoord");
+  b.addDecoration(frag_coord, spv::DecorationBuiltIn, spv::BuiltInFragCoord);
+  spv::Id view_index = 0;
+  if (into_views) {
+    view_index = b.createVariable(spv::NoPrecision, spv::StorageClassInput, t_int, "gl_ViewIndex");
+    b.addDecoration(view_index, spv::DecorationBuiltIn, spv::BuiltInViewIndex);
+    b.addDecoration(view_index, spv::DecorationFlat);
+  }
+  const spv::Id colour = b.createVariable(spv::NoPrecision, spv::StorageClassOutput, t_vec4, "colour");
+  b.addDecoration(colour, spv::DecorationLocation, 0);
+  const spv::Id t_image = b.makeImageType(t_float, spv::Dim2D, false, !into_views, false, 1, spv::ImageFormatUnknown);
+  const spv::Id source = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_image, "source");
+  b.addDecoration(source, spv::DecorationDescriptorSet, 0);
+  b.addDecoration(source, spv::DecorationBinding, 0);
+  const spv::Id t_scale = b.makeStructType({t_int, t_int}, "Scale");
+  b.addMemberDecoration(t_scale, 0, spv::DecorationOffset, 0);
+  b.addMemberDecoration(t_scale, 1, spv::DecorationOffset, 4);
+  b.addDecoration(t_scale, spv::DecorationBlock);
+  const spv::Id scale_block = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_scale, "scale");
+
+  spv::Function* main = b.makeEntryPoint("main");
+  spv::Instruction* entry = b.addEntryPoint(spv::ExecutionModelFragment, main, "main");
+  entry->addIdOperand(frag_coord);
+  if (into_views) entry->addIdOperand(view_index);
+  entry->addIdOperand(colour);
+  b.addExecutionMode(main, spv::ExecutionModeOriginUpperLeft);
+
+  auto op = [&](spv::Op o, spv::Id l, spv::Id r) { return b.createBinOp(o, t_int, l, r); };
+  auto member = [&](int i) {
+    return b.createLoad(b.createAccessChain(spv::StorageClassPushConstant, scale_block, {b.makeIntConstant(i)}), spv::NoPrecision);
+  };
+  const spv::Id coord = b.createLoad(frag_coord, spv::NoPrecision);
+  const spv::Id x = b.createUnaryOp(spv::OpConvertFToS, t_int, b.createCompositeExtract(coord, t_float, 0));
+  const spv::Id y = b.createUnaryOp(spv::OpConvertFToS, t_int, b.createCompositeExtract(coord, t_float, 1));
+  const spv::Id scale = member(0);
+  spv::Id at;
+  if (into_views) {
+    const spv::Id view = b.createLoad(view_index, spv::NoPrecision);
+    const spv::Id pixel_row = op(spv::OpIMul, op(spv::OpIMul, op(spv::OpSDiv, y, scale), b.makeIntConstant(2)), scale);
+    const spv::Id row = op(spv::OpIAdd, op(spv::OpIAdd, pixel_row, op(spv::OpIMul, view, scale)), op(spv::OpSMod, y, scale));
+    at = b.createCompositeConstruct(t_ivec2, {x, row});
+  } else {
+    const spv::Id pixel_rows = op(spv::OpIMul, scale, b.makeIntConstant(2));
+    const spv::Id within = op(spv::OpSMod, y, pixel_rows);
+    const spv::Id row = op(spv::OpIAdd, op(spv::OpIMul, op(spv::OpSDiv, y, pixel_rows), scale), op(spv::OpSMod, within, scale));
+    const spv::Id layer = op(spv::OpBitwiseAnd, op(spv::OpSDiv, within, scale), member(1));
+    at = b.createCompositeConstruct(t_ivec3, {x, row, layer});
+  }
+  const spv::Id texel = b.createOp(spv::OpImageFetch, t_vec4,
+                                   std::vector<spv::IdImmediate>{{true, b.createLoad(source, spv::NoPrecision)}, {true, at},
+                                                                 {false, spv::ImageOperandsLodMask}, {true, b.makeIntConstant(0)}});
+  b.createStore(texel, colour);
+  b.makeReturn(true);
+  b.leaveFunction();
+  std::vector<unsigned int> words;
+  b.dump(words);
+  return std::vector<uint32_t>(words.begin(), words.end());
+}
+
 // The pass that writes depth words into a depth surface's rows by a draw (CopyColourWords), where the device exports
 // stencil. Its input is the depth word pass's buffer (depth_word_shader.cpp): 4 bytes a texel (the host's D24 in the
 // low 24 bits, or a float) from word 0, a stencil byte a texel from word `stencil`, `width` texels a

@@ -359,6 +359,9 @@ VulkanRenderer::~VulkanRenderer() {
   for (auto& [format, pipeline] : depth_words_pipelines_) {
     if (pipeline) f.vkDestroyPipeline(d, pipeline, nullptr);
   }
+  for (auto& [key, pipeline] : views_copy_pipelines_) {
+    if (pipeline) f.vkDestroyPipeline(d, pipeline, nullptr);
+  }
   if (depth_words_pipeline_layout_) f.vkDestroyPipelineLayout(d, depth_words_pipeline_layout_, nullptr);
   if (depth_copy_layout_) f.vkDestroyDescriptorSetLayout(d, depth_copy_layout_, nullptr);
   if (memexport_apply_pipeline_) f.vkDestroyPipeline(d, memexport_apply_pipeline_, nullptr);
@@ -476,6 +479,7 @@ bool VulkanRenderer::Initialize() {
   if (one_sample_2x_) views_2x_ = true;
   if (const char* rows = std::getenv("ANY360_VIEWS_RESOLVE_ROWS"); rows && *rows == '1') views_resolve_ = false;  // A/B
   if (const char* image = std::getenv("ANY360_DEPTH_COPY_IMAGE"); image && *image == '1') depth_copy_draw_ = false;  // A/B
+  if (const char* load = std::getenv("ANY360_VIEWS_LOAD_COPY"); load && *load == '1') views_load_draw_ = false;  // A/B
   if (const char* two = std::getenv("ANY360_HALF_BIAS_TWO_PASSES"); two && *two == '1') half_bias_one_pass_ = false;  // A/B
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
@@ -1262,6 +1266,9 @@ bool VulkanRenderer::AliasLayers(Surface& s, Surface& writer, int32_t top, int32
 std::vector<uint32_t> BuildDepthStencilCopyVertexShader();    // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildDepthStencilCopyFragmentShader();  // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildDepthWordsFragmentShader();        // depth_stencil_copy_shader.cpp
+std::vector<uint32_t> BuildDepthStencilViewsLoadFragmentShader();  // depth_stencil_copy_shader.cpp
+std::vector<uint32_t> BuildDepthStencilViewsBackFragmentShader();  // depth_stencil_copy_shader.cpp
+std::vector<uint32_t> BuildColourViewsCopyFragmentShader(bool into_views);  // depth_stencil_copy_shader.cpp
 
 VkPipeline VulkanRenderer::DepthStencilCopyPipeline(VkFormat format) {
   if (const auto known = depth_copy_pipelines_.find(format); known != depth_copy_pipelines_.end()) return known->second;
@@ -1343,14 +1350,25 @@ VkPipeline VulkanRenderer::DepthReplacePipeline(VkFormat format, VkPipelineLayou
   depth.stencilTestEnable = VK_TRUE;
   depth.front = {VK_STENCIL_OP_REPLACE, VK_STENCIL_OP_REPLACE, VK_STENCIL_OP_REPLACE, VK_COMPARE_OP_ALWAYS, 0xFF, 0xFF, 0};
   depth.back = depth.front;
+  // A colour format: the fragment's colour written as it is, no depth or stencil.
+  const bool colour = format != VK_FORMAT_D32_SFLOAT_S8_UINT && format != VK_FORMAT_D24_UNORM_S8_UINT;
+  if (colour) depth = {VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
+  VkPipelineColorBlendAttachmentState write_all{};
+  write_all.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
   VkPipelineColorBlendStateCreateInfo blend{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
+  if (colour) blend.attachmentCount = 1, blend.pAttachments = &write_all;
   const VkDynamicState dynamic[2] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
   VkPipelineDynamicStateCreateInfo dynamic_state{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
   dynamic_state.dynamicStateCount = 2;
   dynamic_state.pDynamicStates = dynamic;
   VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
   rendering.viewMask = view_mask;
-  rendering.depthAttachmentFormat = rendering.stencilAttachmentFormat = format;
+  if (colour) {
+    rendering.colorAttachmentCount = 1;
+    rendering.pColorAttachmentFormats = &format;
+  } else {
+    rendering.depthAttachmentFormat = rendering.stencilAttachmentFormat = format;
+  }
   VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO, &rendering};
   info.stageCount = 2;
   info.pStages = stages;
@@ -1431,6 +1449,102 @@ bool VulkanRenderer::DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& f
   f.vkCmdEndRendering(cb);
   recorded_.valid = false;  // its pipeline, set and static state replaced what the draws had bound
   ++stats_.depth_copy_draws;
+  return true;
+}
+
+bool VulkanRenderer::ViewsCopyDraw(VkCommandBuffer cb, Surface& s, int32_t left, int32_t top, int32_t right, int32_t bottom,
+                                   bool into_views) {
+  const bool depth = s.key.depth != 0;
+  if (!depth_copy_draw_ || right <= left || bottom <= top) return false;
+  if (depth ? !device_.stencil_export()
+            : s.image.format != VK_FORMAT_R8G8B8A8_UNORM && s.image.format != VK_FORMAT_A2B10G10R10_UNORM_PACK32) {
+    return false;
+  }
+  if (!(s.views.usage & VK_IMAGE_USAGE_SAMPLED_BIT) || !(s.image.usage & VK_IMAGE_USAGE_SAMPLED_BIT)) return false;
+  if (!DepthStencilCopyPipeline(depth_format_)) return false;  // the set and pipeline layouts
+  const uint32_t mask = into_views ? (one_sample_2x_ ? 0b01 : 0b11) : 0;
+  VkPipeline& pipeline = views_copy_pipelines_[uint32_t(s.views.format) << 3 | (into_views ? 0u : 4u) | mask];
+  if (!pipeline) {
+    pipeline = DepthReplacePipeline(s.views.format, depth_copy_pipeline_layout_,
+                                    !depth       ? BuildColourViewsCopyFragmentShader(into_views)
+                                    : into_views ? BuildDepthStencilViewsLoadFragmentShader()
+                                                 : BuildDepthStencilViewsBackFragmentShader(),
+                                    mask);
+    if (!pipeline) return false;
+  }
+  if (!DepthPass()) return false;
+  const Functions& f = device_.fn();
+  const VkDevice d = device_.device();
+  for (uint32_t i = 0; i < 2 && depth; ++i) {
+    VkImageView& view = into_views ? (i ? s.stencil_view : s.depth_view) : s.views_copy[i];
+    if (view) continue;
+    VkImageViewCreateInfo vi{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+    vi.image = into_views ? s.image.image : s.views.image;
+    vi.viewType = into_views ? VK_IMAGE_VIEW_TYPE_2D : VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+    vi.format = s.image.format;
+    vi.subresourceRange = {VkImageAspectFlags(i ? VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_DEPTH_BIT), 0, 1, 0,
+                           into_views ? 1u : 2u};
+    if (f.vkCreateImageView(d, &vi, nullptr, &view) != VK_SUCCESS) return false;
+  }
+  VkDescriptorSet set = VK_NULL_HANDLE;
+  VkDescriptorSetAllocateInfo alloc{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+  alloc.descriptorPool = batch().depth_pool;
+  alloc.descriptorSetCount = 1;
+  alloc.pSetLayouts = &depth_copy_layout_;
+  if (depth_sets_ + 2 > kDepthSets || f.vkAllocateDescriptorSets(d, &alloc, &set) != VK_SUCCESS) return false;
+  depth_sets_ += 2;
+  const VkImageAspectFlags aspect = depth ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+  const VkImageLayout read = depth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  const VkImageLayout write = depth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+  Image& from = into_views ? s.image : s.views;
+  Image& to = into_views ? s.views : s.image;
+  Transition(cb, from, into_views ? s.layout : s.views_layout, read, aspect);
+  Transition(cb, to, into_views ? s.views_layout : s.layout, write, aspect);
+  VkImageView sources[2] = {from.view, from.view};
+  if (depth) {
+    sources[0] = into_views ? s.depth_view : s.views_copy[0];
+    sources[1] = into_views ? s.stencil_view : s.views_copy[1];
+  }
+  const VkDescriptorImageInfo infos[2] = {{VK_NULL_HANDLE, sources[0], read}, {VK_NULL_HANDLE, sources[1], read}};
+  VkWriteDescriptorSet writes[2] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
+  for (uint32_t i = 0; i < 2; ++i) {
+    writes[i].dstSet = set;
+    writes[i].dstBinding = i;
+    writes[i].descriptorCount = 1;
+    writes[i].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+    writes[i].pImageInfo = &infos[i];
+  }
+  f.vkUpdateDescriptorSets(d, 2, writes, 0, nullptr);
+  const int32_t sc = int32_t(scale_), dest_rows = into_views ? sc : 2 * sc;
+  const int32_t row0 = top * dest_rows, row1 = std::min(bottom * dest_rows, int32_t(to.height));
+  if (row1 <= row0) return false;
+  VkRenderingAttachmentInfo a{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+  a.imageView = to.view;
+  a.imageLayout = write;
+  a.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+  a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+  VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+  rendering.renderArea = {{left, row0}, {uint32_t(right - left), uint32_t(row1 - row0)}};
+  rendering.layerCount = 1;
+  rendering.viewMask = mask;
+  if (depth) {
+    rendering.pDepthAttachment = rendering.pStencilAttachment = &a;
+  } else {
+    rendering.colorAttachmentCount = 1;
+    rendering.pColorAttachments = &a;
+  }
+  f.vkCmdBeginRendering(cb, &rendering);
+  f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+  f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, depth_copy_pipeline_layout_, 0, 1, &set, 0, nullptr);
+  const int32_t push[2] = {sc, one_sample_2x_ ? 0 : 1};
+  f.vkCmdPushConstants(cb, depth_copy_pipeline_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), push);
+  const VkViewport vp{0, 0, float(to.width), float(to.height), 0, 1};
+  f.vkCmdSetViewport(cb, 0, 1, &vp);
+  f.vkCmdSetScissor(cb, 0, 1, &rendering.renderArea);
+  f.vkCmdDraw(cb, 3, 1, 0, 0);
+  f.vkCmdEndRendering(cb);
+  recorded_.valid = false;
+  ++(depth ? stats_.depth_copy_draws : stats_.colour_copy_draws);
   return true;
 }
 
@@ -2270,10 +2384,7 @@ bool VulkanRenderer::UseViews(Surface& s, bool views) {
   if (s.StaleViews()) {
     // The rows written outside the layers since they matched, into the layers.
     EndRendering();
-    // Depth: all its rows. A copy into part of a depth layer left the next pass's depth test on stale tiles on AMD
-    // (random 8x8 blocks rejected, a frame never the same twice); the whole layer written is the same everywhere.
-    const bool all = s.key.depth;
-    CopyViews(Record(), s, 0, all ? 0 : s.views_stale[0], int32_t(s.image.width), all ? INT32_MAX : s.views_stale[1], true);
+    CopyViews(Record(), s, 0, s.views_stale[0], int32_t(s.image.width), s.views_stale[1], true);
     s.FreshViews();
     s.drawn[0] = s.drawn[1] = INT32_MAX, s.drawn[2] = s.drawn[3] = INT32_MIN;
   }
@@ -2306,6 +2417,21 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
   dependency.memoryBarrierCount = 1;
   dependency.pMemoryBarriers = &barrier;
   f.vkCmdPipelineBarrier2(cb, &dependency);
+  if (batch_open_ && cb == current_piece_ && views_load_draw_ && ViewsCopyDraw(cb, s, left, top, right, bottom, into_views)) {
+    ++(into_views ? stats_.view_loads : stats_.view_resolves);
+    stats_.view_resolve_pixels += uint64_t(right - left) * uint64_t(bottom - top) * uint64_t(pixel_rows);
+    f.vkCmdPipelineBarrier2(cb, &dependency);
+    return;
+  }
+  if (into_views && s.key.depth) {
+    // Copied: all its rows, what its layers hold newer copied into them first.
+    const int32_t* d = s.drawn;
+    if (d[2] > d[0] && d[3] > d[1]) {
+      CopyViews(cb, s, d[0], d[1], d[2], d[3], false);
+      s.drawn[0] = s.drawn[1] = INT32_MAX, s.drawn[2] = s.drawn[3] = INT32_MIN;
+    }
+    left = 0, right = int32_t(s.image.width), top = 0, bottom = (int32_t(s.image.height) + pixel_rows - 1) / pixel_rows;
+  }
   Image& from = into_views ? s.image : s.views;
   Image& to = into_views ? s.views : s.image;
   Transition(cb, from, into_views ? s.layout : s.views_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, aspect);
@@ -6063,9 +6189,16 @@ void VulkanRenderer::FinishBatch(Batch& b) {
         }
       }
     }
-    if (b.uploaded && device_.fn().vkGetQueryPoolResults(device_.device(), timestamps_, 4 * index + 2, 2, 16, stamps + 2, 8,
-                                                         VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && stamps[3] > stamps[2]) {
-      stats_.ns_gpu_upload += uint64_t(double(stamps[3] - stamps[2]) * period);
+    // The upload's time when its stamps are valid: both set, in order, before the batch's start.
+    if (b.uploaded) {
+      ++stats_.gpu_uploads;
+      if (device_.fn().vkGetQueryPoolResults(device_.device(), timestamps_, 4 * index + 2, 2, 16, stamps + 2, 8,
+                                             VK_QUERY_RESULT_64_BIT) == VK_SUCCESS &&
+          stamps[2] && stamps[3] > stamps[2] && stamps[3] <= stamps[0]) {
+        stats_.ns_gpu_upload += uint64_t(double(stamps[3] - stamps[2]) * period);
+      } else {
+        ++stats_.gpu_uploads_untimed;
+      }
     }
   }
   ++stats_.gpu_batches;

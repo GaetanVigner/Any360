@@ -109,8 +109,9 @@ struct RendererStats {
   uint32_t view_resolves = 0;          // and their layers copied into their rows for a read
   uint64_t view_resolve_pixels = 0;    // the host pixels of those copies (both ways)
   uint64_t half_bias_resolves = 0;     // half-float resolves with an exponent bias, in one compute pass
-  uint64_t view_alias_copies = 0;
-  uint64_t depth_copy_draws = 0;       // depth and stencil copied between layers by a draw (stencil export)      // EDRAM alias copies from one surface's layers into another's (AliasLayers)
+  uint64_t view_alias_copies = 0;     // EDRAM alias copies from one surface's layers into another's (AliasLayers)
+  uint64_t depth_copy_draws = 0;       // depth and stencil copied between layers, or rows and layers, by a draw (stencil export)
+  uint64_t colour_copy_draws = 0;      // colour copied between a 2x surface's rows and its layers by a draw (ViewsCopyDraw)
   uint64_t depth_word_draws = 0;       // colour words written into depth by a draw (stencil export, CopyColourWords)
   uint64_t host_queries = 0;  // host occlusion queries begun: one for a guest query's consecutive draws in a command buffer
   uint32_t view_copies_by_rows = 0;    // of those, copies outside a batch (a region a pixel row's sample: slow)
@@ -172,6 +173,7 @@ struct RendererStats {
   // to its completion seen on the CPU.
   uint64_t ns_gpu = 0, ns_gpu_latency = 0, gpu_batches = 0;
   uint64_t ns_gpu_upload = 0;  // the GPU's time copying guest memory into video memory before batches
+  uint64_t gpu_uploads = 0, gpu_uploads_untimed = 0;  // those copies; of them, the ones whose time stamps were not valid
   // The GPU's time by kind of work (GpuKind), from time stamps at each piece of work's start.
   uint64_t ns_gpu_kind[kGpuKinds] = {};
   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
@@ -1144,6 +1146,9 @@ class VulkanRenderer : public gfx::Renderer {
   // Depth and stencil copied between layers by a draw (stencil export) instead of vkCmdCopyImage, and colour words
   // written into depth by a draw instead of vkCmdCopyBufferToImage; ANY360_DEPTH_COPY_IMAGE=1: always the copies (A/B).
   bool depth_copy_draw_ = true;
+  // A depth surface's rows and layers copied into each other by a draw (DepthStencilViewsCopy), loads of only the
+  // stale rows; ANY360_VIEWS_LOAD_COPY=1: the copies through the buffer, loads of all the rows (A/B).
+  bool views_load_draw_ = true;
   VkDescriptorSetLayout depth_copy_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_copy_pipeline_layout_ = VK_NULL_HANDLE;
   std::map<VkFormat, VkPipeline> depth_copy_pipelines_;
@@ -1158,6 +1163,10 @@ class VulkanRenderer : public gfx::Renderer {
                       uint32_t stencil_word, bool unorm);
   bool DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& from, int32_t dest_row, int32_t source_row, uint32_t width,
                         uint32_t rows);
+  // A 2x surface's pixel rows [top, bottom) copied by a draw between its rows and its layers (into the layers or
+  // back): depth and stencil where the device exports stencil, unsigned normalized colour; false otherwise.
+  bool ViewsCopyDraw(VkCommandBuffer cb, Surface& s, int32_t left, int32_t top, int32_t right, int32_t bottom, bool into_views);
+  std::map<uint32_t, VkPipeline> views_copy_pipelines_;  // by format << 3 | back << 2 | view mask
   VkPipelineLayout depth_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline depth_pipeline_ = VK_NULL_HANDLE;
   // The depth resolve also storing into a texture's image (TextureCache::FusedDepthTarget): binding 2, 48 bytes of

@@ -6518,16 +6518,25 @@ int main(int argc, char** argv) {
     CHECK(failed == 0 && differ == 0 && untouched == 0 && depths > kSize && top[1] > kSize && draws[1] == 0);
     CHECK(!device.stencil_export() || draws[0] > 0);
   }
-  // A 2x depth surface drawn as views, a band of its rows written by a 1x pass over the same EDRAM, then drawn as
-  // views again with the depth test (its rows loaded into the layers first), several rounds: every resolved depth
-  // word the same from round to round and between two renderers, at resolution scales 1 and 2.
+  // A 2x depth surface drawn as views, a band of its rows written by a 1x pass over the same EDRAM (sloped along x),
+  // then drawn as views again with the depth test (its rows loaded into the layers first), several rounds: every
+  // resolved depth word the same from round to round and between two renderers, the second loading the rows by the
+  // copies through the buffer (ANY360_VIEWS_LOAD_COPY=1) where the first draws them, at resolution scales 1 and 2.
   for (const uint32_t scale : {1u, 2u}) {
+    auto set_env = [](const char* name, const char* value) {
+#ifdef _WIN32
+      _putenv_s(name, value);
+#else
+      if (*value) setenv(name, value, 1);
+      else unsetenv(name);
+#endif
+    };
     const uint32_t quads = kVertices + 0x3200, rect = kVertices + 0x3100;
-    const float depth_of[3] = {0.5f, 0.9f, 0.7f}, bottom_of[3] = {-1, 0, -1};  // full, top half, full
+    const float depth_of[3] = {0.5f, 0.65f, 0.7f}, bottom_of[3] = {-1, 0, -1};  // full, top half, full
     for (uint32_t q = 0; q < 3; ++q) {
       const float xs[4] = {-1, 1, -1, 1}, ys[4] = {bottom_of[q], bottom_of[q], 1, 1};
       for (uint32_t i = 0; i < 4; ++i) {
-        const float v[4] = {xs[i], ys[i], depth_of[q], 1};
+        const float v[4] = {xs[i], ys[i], depth_of[q] + (q == 1 ? 0.1f * xs[i] : 0.0f), 1};
         for (uint32_t k = 0; k < 4; ++k) SetBig(quads + 64 * q + 16 * i + 4 * k, Bits(v[k]));
       }
     }
@@ -6537,21 +6546,25 @@ int main(int argc, char** argv) {
       SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
     }
     constexpr uint32_t kRounds = 4;
-    const uint32_t dest = 0x1A0000;  // each round's two samples, one after the other
-    std::vector<uint32_t> words[2];  // [renderer]
+    const uint32_t dest = 0x1A0000, colour_dest = 0x1C0000;  // each round's two samples, one after the other
+    std::vector<uint32_t> words[2], colour_words[2];  // [renderer]
     uint32_t loads = 0, failed = 0;
+    uint64_t load_draws[2] = {}, colour_draws[2] = {};
     for (const uint32_t run : {0u, 1u}) {
+      set_env("ANY360_VIEWS_LOAD_COPY", run ? "1" : "");
       vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
       CHECK(r2.Initialize());
+      set_env("ANY360_VIEWS_LOAD_COPY", "");
       CommandProcessor c(g_memory);
       c.SetRenderer(&r2);
       c.InitializeRingBuffer({}, kRing, 12);
       Scene w{c};
       std::memset(g_memory + dest, 0xCD, kRounds * 2 * kSize * kSize * 4);
+      std::memset(g_memory + colour_dest, 0xCD, kRounds * 2 * kSize * kSize * 4);
       w.Defaults();
       w.Shader(0, t::BuildFetchPositionShader());
       w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
-      w.Reg(kRbColorMask, 0);
+      w.Reg(kRbColorMask, 0xF);
       w.Reg(0x2002, 1024);
       w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f), Bits(-float(kSize) / 2.0f), Bits(kSize / 2.0f),
              Bits(1), Bits(0)});
@@ -6559,6 +6572,8 @@ int main(int argc, char** argv) {
         auto quad = [&](uint32_t q, uint32_t msaa, uint32_t depth_control) {
           w.Reg(0x2000, kSize | msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
           w.Reg(kRbDepthControl, depth_control);
+          const float colour[4] = {0.1f + 0.3f * float(q), 0.5f + 0.01f * float(round), 1.0f - 0.25f * float(q), 1.0f};
+          w.Put({Type3(pm4::SET_CONSTANT, 5), 0u << 16 | 1024, Bits(colour[0]), Bits(colour[1]), Bits(colour[2]), Bits(colour[3])});
           w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (quads + 64 * q) | 3, 2u | 16u << 2});
           w.DrawAuto(kTriangleStrip, 4);
         };
@@ -6574,17 +6589,30 @@ int main(int argc, char** argv) {
           w.Reg(0x2208, 6);
           w.DrawAuto(8, 3);
           w.Reg(0x2208, 4);
+          // Colour 0, the sample; k_8_8_8_8.
+          w.Put({Type0(0x2318, 4), sample << 4, colour_dest + (2 * round + sample) * kSize * kSize * 4,
+                 kSize | kSize << 16, 2u | 6u << 7});
+          w.Reg(0x2208, 6);
+          w.DrawAuto(8, 3);
+          w.Reg(0x2208, 4);
         }
       }
       w.Run();
-      for (uint32_t i = 0; i < 2 * kRounds; ++i) r2.WriteBackForTools(dest + i * kSize * kSize * 4);
+      for (uint32_t i = 0; i < 2 * kRounds; ++i) {
+        r2.WriteBackForTools(dest + i * kSize * kSize * 4);
+        r2.WriteBackForTools(colour_dest + i * kSize * kSize * 4);
+      }
       r2.WaitIdle();
       for (uint32_t i = 0; i < kRounds * 2 * kSize * kSize; ++i) {
         uint32_t word;
         std::memcpy(&word, g_memory + dest + 4 * i, 4);
         words[run].push_back(word);
+        std::memcpy(&word, g_memory + colour_dest + 4 * i, 4);
+        colour_words[run].push_back(word);
       }
       loads += r2.stats().view_loads;
+      load_draws[run] = r2.stats().depth_copy_draws;
+      colour_draws[run] = r2.stats().colour_copy_draws;
       failed += r2.stats().failed;
     }
     const size_t round_words = 2 * kSize * kSize;
@@ -6596,10 +6624,34 @@ int main(int argc, char** argv) {
       untouched += words[0][i] == 0xCDCDCDCDu;
       ++values[std::byteswap(words[0][i]) >> 8];
     }
+    uint32_t colour_differ = 0, colour_untouched = 0;
+    std::set<uint32_t> colours;
+    for (size_t i = 0; i < colour_words[0].size(); ++i) {
+      colour_differ += colour_words[0][i] != colour_words[1][i];
+      colour_untouched += colour_words[0][i] == 0xCDCDCDCDu;
+      colours.insert(colour_words[0][i]);
+    }
+    std::printf("gfx_render_tests: 2x colour layers loaded again over a band at scale %u: %u of %zu words differ between "
+                "the draw (%llu) and the copies (%llu); %zu colours, %u untouched\n",
+                scale, colour_differ, colour_words[0].size(), (unsigned long long)colour_draws[0],
+                (unsigned long long)colour_draws[1], colours.size(), colour_untouched);
+    CHECK(colour_differ == 0 && colour_untouched == 0 && colours.size() >= 3 && colour_draws[0] >= kRounds && colour_draws[1] == 0);
+    // The rows below the 1x pass's band, which only the 2x passes reach: 0.5 (the 0.7 pass fails LESS there), in
+    // both renderers.
+    uint32_t lower_wrong = 0;
+    for (uint32_t run = 0; run < 2; ++run) {
+      for (size_t i = 0; i < words[run].size(); ++i) {
+        if ((i / kSize) % kSize >= kSize * 5 / 8) lower_wrong += (std::byteswap(words[run][i]) >> 8) != 0x800000u;
+      }
+    }
     std::printf("gfx_render_tests: 2x depth layers loaded again over a band at scale %u: %u of %zu words differ "
-                "between two renderers, %u from round to round (%u loads, %zu depth values, %u untouched, %u failed)\n",
-                scale, differ, words[0].size(), rounds_differ, loads, values.size(), untouched, failed);
-    CHECK(failed == 0 && differ == 0 && rounds_differ == 0 && untouched == 0 && values.size() >= 2 && loads >= 2 * kRounds);
+                "between the draw (%llu) and the copies (%llu), %u from round to round, %u below the band not 0.5 "
+                "(%u loads, %zu depth values, %u untouched, %u failed)\n",
+                scale, differ, words[0].size(), (unsigned long long)load_draws[0], (unsigned long long)load_draws[1],
+                rounds_differ, lower_wrong, loads, values.size(), untouched, failed);
+    CHECK(failed == 0 && differ == 0 && rounds_differ == 0 && lower_wrong == 0 && untouched == 0 && values.size() > kSize / 2 &&
+          loads >= 2 * kRounds);
+    CHECK(load_draws[1] == 0 && (!device.stencil_export() || load_draws[0] >= kRounds));
   }
   // 2x MSAA sample positions. The console's sample 0 of a 2x pixel lies at (-0.25, +0.25) of a pixel from its centre
   // (window coordinates, y down), sample 1 at (+0.25, -0.25). A title that moves its 2x viewport by the sample's
