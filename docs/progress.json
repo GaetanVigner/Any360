@@ -353,13 +353,37 @@
    },
    "splitsecond": {
     "D3D runtime": {
-     "total": 600,
+     "total": 1231,
      "ported": 0,
      "100x": 0,
      "limit": 0
     },
     "CRT": {
-     "total": 354,
+     "total": 861,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 4308,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 373,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 1768,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 257,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -402,10 +426,276 @@
      "100x": 0,
      "limit": 0
     }
+   },
+   "burnoutparadise": {
+    "D3D runtime": {
+     "total": 1042,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 601,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 924,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 560,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 1038,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 696,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "fable2": {
+    "D3D runtime": {
+     "total": 408,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 4253,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 568,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 280,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 478,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 387,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 346,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "farcry3": {
+    "D3D runtime": {
+     "total": 639,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 357,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 516,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 410,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 950,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 213,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "forza2": {
+    "D3D runtime": {
+     "total": 571,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 1116,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 564,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 225,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 505,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 373,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "gta4": {
+    "D3D runtime": {
+     "total": 531,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 21,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 256,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 295,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 459,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 360,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "nfsmw": {
+    "D3D runtime": {
+     "total": 1237,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 1837,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 699,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 313,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 1104,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "Xbox Live and voice (XOnline, XHV)": {
+     "total": 886,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
+   },
+   "sonic06": {
+    "D3D runtime": {
+     "total": 626,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "D3DX / XGraphics": {
+     "total": 4161,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "CRT": {
+     "total": 513,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "XAPI": {
+     "total": 134,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "audio (XAudio, XMA)": {
+     "total": 462,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    }
    }
   },
   "all": {
-   "total": 39468,
+   "total": 79226,
    "ported": 361,
    "100x": 2,
    "limit": 32

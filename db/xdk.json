@@ -6,7 +6,12 @@
   "titles": {
    "crackdown": "0x82AC4470",
    "simpsons": "0x82A48B48",
-   "tdu": "0x8264C938"
+   "tdu": "0x8264C938",
+   "burnoutparadise": "0x888679D0",
+   "forza2": "0x8241CFF8",
+   "gta4": "0x82995D58",
+   "nfsmw": "0x826C0598",
+   "sonic06": "0x826E7D08"
   },
   "note": "the double with r4 added to its exponent field. Any360: xdk::CrtAddExp, bound in no title (Test Drive Unlimited's self-test: right, 0.86x; Crackdown keeps its own copy)"
  },
@@ -29,7 +34,9 @@
    "crackdown": "0x82AB9C18",
    "simpsons": "0x82A42E88",
    "tdu": "0x82654358",
-   "mirrorsedge": "0x829E8DB8"
+   "mirrorsedge": "0x829E8DB8",
+   "nfsmw": "0x826BB0B0",
+   "sonic06": "0x826F1330"
   },
   "note": "1 unless the double's exponent is all ones. Any360: xdk::CrtFinite, bound in The Simpsons Game; not in Test Drive Unlimited (self-test: right, 0.67x); Crackdown: no run has called it"
  },
@@ -43,7 +50,13 @@
    "tdu": "0x8264C920",
    "mirrorsedge": "0x829EE070",
    "codbo": "0x82600200",
-   "svr2009": "0x82586940"
+   "svr2009": "0x82586940",
+   "burnoutparadise": "0x888679B8",
+   "farcry3": "0x8361A2E0",
+   "forza2": "0x8241CFE0",
+   "gta4": "0x82995D40",
+   "sonic06": "0x826E7CF0",
+   "splitsecond": "0x888C5DC0"
   },
   "note": "the exponent field less 1022 (in the image twice in Test Drive Unlimited and The Simpsons Game). Any360: xdk::CrtGetExp, bound in the three"
  },
@@ -56,7 +69,9 @@
    "simpsons": "0x82A42EA8",
    "tdu": "0x82654378",
    "mirrorsedge": "0x829E8DD8",
-   "splitsecond": "0x888BE8B0"
+   "splitsecond": "0x888BE8B0",
+   "nfsmw": "0x826BB0D0",
+   "sonic06": "0x826F1350"
   },
   "note": "Any360: xdk::CrtIsnan, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it)"
  },
@@ -67,7 +82,11 @@
   "titles": {
    "crackdown": "0x82AC4430",
    "simpsons": "0x82A43B50",
-   "tdu": "0x826467A0"
+   "tdu": "0x826467A0",
+   "burnoutparadise": "0x88867990",
+   "forza2": "0x8241CFB8",
+   "gta4": "0x82995D18",
+   "sonic06": "0x826E7CC8"
   },
   "note": "the double with its exponent field made r4 + 1022 (in the image twice in Test Drive Unlimited and The Simpsons Game). Any360: xdk::CrtSetExp, bound in the three"
  },
@@ -78,7 +97,12 @@
   "titles": {
    "crackdown": "0x82AC44A8",
    "simpsons": "0x82A48BA8",
-   "tdu": "0x8264C998"
+   "tdu": "0x8264C998",
+   "burnoutparadise": "0x88867A08",
+   "forza2": "0x8241D030",
+   "gta4": "0x82995D90",
+   "nfsmw": "0x826C05F8",
+   "sonic06": "0x826E7D40"
   },
   "note": "1 plus infinity, 2 minus infinity, 3 quiet NaN, 4 signalling NaN, 0 otherwise. Any360: xdk::CrtSptype, bound in Test Drive Unlimited (checked by the self-test, 1.25x: its runs do not call it)"
  },
@@ -92,7 +116,12 @@
    "tdu": "0x827834F0",
    "mirrorsedge": "0x829E9650",
    "codbo": "0x825FD3B0",
-   "splitsecond": "0x888C2410"
+   "splitsecond": "0x888C2410",
+   "burnoutparadise": "0x8885CEE0",
+   "fable2": "0x82CA6320",
+   "farcry3": "0x83610150",
+   "nfsmw": "0x828501A0",
+   "sonic06": "0x826E6BB0"
   },
   "note": "the same instructions in the three titles: the difference of the first bytes that differ, A to Z lowered; at the second string's end the first's byte as it is. Any360: xdk::CrtStricmp, bound in the three"
  },
@@ -115,7 +144,10 @@
    "crackdown": "0x82AC4618",
    "forza2": "0x82416D30",
    "simpsons": "0x82A486E0",
-   "tdu": "0x8264E518"
+   "tdu": "0x8264E518",
+   "burnoutparadise": "0x88867BB0",
+   "nfsmw": "0x826C31B0",
+   "sonic06": "0x826F2F78"
   },
   "note": "_strtoi64_l's core: strtol's branches into 64 bits. Any360: xdk::CrtStrtoi64 (declines as strtol); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -178,7 +210,9 @@
   "library": "CRT",
   "any360": "native",
   "titles": {
-   "crackdown": "0x82AB5FD0"
+   "crackdown": "0x82AB5FD0",
+   "burnoutparadise": "0x8885D380",
+   "gta4": "0x82990D60"
   },
   "note": "as floor, 1 added where the truncation moved a positive x down (a ceil in (-1, 0) is +0). Any360: xdk::CrtCeil; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -196,7 +230,8 @@
   "library": "CRT",
   "any360": "native",
   "titles": {
-   "crackdown": "0x82AB5EC8"
+   "crackdown": "0x82AB5EC8",
+   "burnoutparadise": "0x8885DA40"
   },
   "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -350,7 +385,13 @@
    "mirrorsedge": "0x829F4F48",
    "codbo": "0x82609B58",
    "svr2009": "0x8258F980",
-   "splitsecond": "0x888CEDC8"
+   "splitsecond": "0x888CEDC8",
+   "burnoutparadise": "0x88870BC0",
+   "fable2": "0x82CB81C8",
+   "farcry3": "0x83625210",
+   "forza2": "0x82424ED8",
+   "gta4": "0x8299C248",
+   "sonic06": "0x826F9F60"
   },
   "note": "the same instructions in the three titles: the C locale's, a byte is a character. Any360: xdk::CrtMbtowc, bound in Crackdown; not in Test Drive Unlimited (39 calls checked, 0.8x); The Simpsons Game: no run has called it"
  },
@@ -361,7 +402,10 @@
   "titles": {
    "crackdown": "0x82ABDF90",
    "simpsons": "0x82A3CD80",
-   "tdu": "0x82645BF0"
+   "tdu": "0x82645BF0",
+   "forza2": "0x82413620",
+   "nfsmw": "0x826BDBA0",
+   "sonic06": "0x826DF680"
   },
   "note": "the long forward copy; leaves its destination register (64 bits) at r1 - 8. Any360: xdk::CrtMemcpy, the one function the three titles bind (docs/NATIVE_FUNCTIONS.md)"
  },
@@ -373,7 +417,11 @@
    "crackdown": "0x82ABE3B0",
    "simpsons": "0x82A3D1D8",
    "tdu": "0x82646010",
-   "mirrorsedge": "0x829E3C48"
+   "mirrorsedge": "0x829E3C48",
+   "burnoutparadise": "0x88860CA8",
+   "fable2": "0x82CA30E8",
+   "farcry3": "0x8360D938",
+   "gta4": "0x82990CB8"
   },
   "note": "bytes to alignment, then words; the same instructions in the three titles. Any360: xdk::CrtCopyForward, bound in the three"
  },
@@ -384,7 +432,8 @@
   "titles": {
    "crackdown": "0x82AB61F0",
    "simpsons": "0x82A44170",
-   "tdu": "0x82658AF8"
+   "tdu": "0x82658AF8",
+   "burnoutparadise": "0x88869538"
   },
   "note": "destination, size, source, count: 0 for a count of 0, memcpy from its 112-byte frame then 0; EINVAL / ERANGE through _invalid_parameter otherwise. Any360: xdk::CrtMemcpyS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -398,7 +447,12 @@
    "tdu": "0x82644930",
    "mirrorsedge": "0x829E67A0",
    "svr2009": "0x8257DDC0",
-   "splitsecond": "0x888C0700"
+   "splitsecond": "0x888C0700",
+   "fable2": "0x82CAA2E0",
+   "farcry3": "0x8360D9E0",
+   "forza2": "0x82417AF0",
+   "gta4": "0x82991F30",
+   "nfsmw": "0x826B99B0"
   },
   "note": "the same instructions in the three titles: memcpy below the source (signed compare), a backward copy above it. Any360: xdk::CrtMemmove, bound in the three"
  },
@@ -407,7 +461,8 @@
   "library": "CRT",
   "any360": "native",
   "titles": {
-   "crackdown": "0x82AB62C8"
+   "crackdown": "0x82AB62C8",
+   "nfsmw": "0x826B7358"
   },
   "note": "as memcpy_s with memmove from a 96-byte frame. Any360: xdk::CrtMemmoveS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -421,7 +476,10 @@
    "tdu": "0x826460C0",
    "mirrorsedge": "0x829E55B0",
    "codbo": "0x825FB2D0",
-   "splitsecond": "0x888BCCE0"
+   "splitsecond": "0x888BCCE0",
+   "burnoutparadise": "0x88860D50",
+   "fable2": "0x82CA3190",
+   "farcry3": "0x8360DD80"
   },
   "note": "Any360: xdk::CrtMemset, the one function the three titles bind (docs/NATIVE_FUNCTIONS.md)"
  },
@@ -430,7 +488,8 @@
   "library": "CRT",
   "any360": "native",
   "titles": {
-   "crackdown": "0x82AB57F8"
+   "crackdown": "0x82AB57F8",
+   "forza2": "0x82415758"
   },
   "note": "The C runtime's pow (Cephes' algorithm): integer powers by squaring, otherwise log2 in sixteenths against a 2^(-i/16) table and exp2 by a polynomial, through its own frexp, integer test, log, _get_exp and _set_exp; the build's table (Crackdown: 0x82063B38) and constants from the runtime's pool. Any360: xdk::CrtPow (the same bits; x = 0, infinities and NaNs declined), bound in Crackdown; TDU has the same function at 0x82642460 (not bound)"
  },
@@ -453,7 +512,12 @@
    "tdu": "0x82641450",
    "mirrorsedge": "0x829E7BC0",
    "svr2009": "0x8257EC00",
-   "splitsecond": "0x888BF930"
+   "splitsecond": "0x888BF930",
+   "burnoutparadise": "0x8278F150",
+   "fable2": "0x82CA3980",
+   "forza2": "0x82417180",
+   "nfsmw": "0x826BC0C0",
+   "sonic06": "0x826E49D0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrchr, bound in the three"
  },
@@ -465,7 +529,13 @@
    "crackdown": "0x82AB97F8",
    "simpsons": "0x82A3F030",
    "tdu": "0x82640228",
-   "svr2009": "0x82580678"
+   "svr2009": "0x82580678",
+   "burnoutparadise": "0x8885DA80",
+   "fable2": "0x82CA99C8",
+   "forza2": "0x82758708",
+   "gta4": "0x82991E00",
+   "nfsmw": "0x826BB468",
+   "sonic06": "0x826E54B8"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncat, bound in the three"
  },
@@ -479,7 +549,13 @@
    "tdu": "0x8263FF40",
    "mirrorsedge": "0x829E7E60",
    "svr2009": "0x8257C510",
-   "splitsecond": "0x888BE110"
+   "splitsecond": "0x888BE110",
+   "burnoutparadise": "0x8885D9F0",
+   "fable2": "0x82CA3920",
+   "farcry3": "0x83610210",
+   "forza2": "0x82416150",
+   "nfsmw": "0x826B9A70",
+   "sonic06": "0x826E3030"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncmp, bound in the three"
  },
@@ -492,7 +568,10 @@
    "simpsons": "0x82A3D280",
    "tdu": "0x826401C8",
    "mirrorsedge": "0x829E6738",
-   "svr2009": "0x8257C560"
+   "svr2009": "0x8257C560",
+   "burnoutparadise": "0x8885CF38",
+   "forza2": "0x82415C58",
+   "nfsmw": "0x826B9470"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrncpy, bound in the three"
  },
@@ -507,7 +586,12 @@
    "mirrorsedge": "0x829F40C0",
    "codbo": "0x825FB0C0",
    "svr2009": "0x8257E4B0",
-   "splitsecond": "0x888BD660"
+   "splitsecond": "0x888BD660",
+   "burnoutparadise": "0x88864CB0",
+   "fable2": "0x82CA70C0",
+   "farcry3": "0x83611AA0",
+   "forza2": "0x82416970",
+   "gta4": "0x829915A0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrrchr, bound in the three"
  },
@@ -520,7 +604,10 @@
    "simpsons": "0x82A3EFB0",
    "tdu": "0x82644078",
    "mirrorsedge": "0x829E7000",
-   "svr2009": "0x8257E940"
+   "svr2009": "0x8257E940",
+   "forza2": "0x82416B60",
+   "nfsmw": "0x826B9330",
+   "sonic06": "0x826E2278"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtStrstr (the host's search once both strings end in plain memory), bound in the three"
  },
@@ -548,7 +635,14 @@
    "forza2": "0x82416500",
    "mirrorsedge": "0x829E7EB0",
    "simpsons": "0x82A412E0",
-   "tdu": "0x8264E1A0"
+   "tdu": "0x8264E1A0",
+   "burnoutparadise": "0x88862428",
+   "fable2": "0x82CA5FF0",
+   "farcry3": "0x83610FF0",
+   "gta4": "0x829928A0",
+   "nfsmw": "0x826C2E38",
+   "sonic06": "0x826E4BD0",
+   "svr2009": "0x825801A8"
   },
   "note": "_strtol_l's core: string, end pointer, base, flags (1 unsigned); spaces, a sign, 0x for base 16 (base 0: 16, 8 or 10), digits below the base, classes from the current locale's table (spaces 8, digits 4, letters 0x103); EINVAL / ERANGE through errno. Any360: xdk::CrtStrtol (the errno paths, multibyte locales and aliased end pointers declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
  },
@@ -614,7 +708,10 @@
    "simpsons": "0x82CADF80",
    "tdu": "0x82783FC8",
    "mirrorsedge": "0x829E5DD0",
-   "svr2009": "0x8257E8F8"
+   "svr2009": "0x8257E8F8",
+   "fable2": "0x82CA9A18",
+   "forza2": "0x824171C0",
+   "nfsmw": "0x82850588"
   },
   "note": "the same instructions in the three titles: -1, 0 or 1. Any360: xdk::CrtWcscmp, bound in the three titles (Test Drive Unlimited checked by the self-test: its runs do not call it)"
  },
@@ -626,7 +723,11 @@
    "crackdown": "0x82ABBCE8",
    "simpsons": "0x82A41268",
    "tdu": "0x82640DC0",
-   "mirrorsedge": "0x829E3F18"
+   "mirrorsedge": "0x829E3F18",
+   "fable2": "0x82CAAB60",
+   "forza2": "0x82416D10",
+   "nfsmw": "0x82850568",
+   "sonic06": "0x826E44D0"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtWcscpy, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it)"
  },
@@ -640,7 +741,14 @@
    "tdu": "0x826431B0",
    "mirrorsedge": "0x829E3F38",
    "codbo": "0x825FD628",
-   "svr2009": "0x8257E628"
+   "svr2009": "0x8257E628",
+   "burnoutparadise": "0x88861208",
+   "farcry3": "0x83611B70",
+   "forza2": "0x82416948",
+   "gta4": "0x82993598",
+   "nfsmw": "0x828501F8",
+   "sonic06": "0x826E2100",
+   "splitsecond": "0x888BDB30"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtWcslen, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it)"
  },
@@ -653,7 +761,11 @@
    "simpsons": "0x82CADFC8",
    "tdu": "0x82644158",
    "mirrorsedge": "0x829E8940",
-   "svr2009": "0x8257E6B0"
+   "svr2009": "0x8257E6B0",
+   "fable2": "0x82CAAAC8",
+   "forza2": "0x82803CE8",
+   "nfsmw": "0x828502F8",
+   "sonic06": "0x82914C78"
   },
   "note": "the same instructions in the three titles. Any360: xdk::CrtWcsncpy, bound in Crackdown and Test Drive Unlimited (The Simpsons Game: no run has called it)"
  },
@@ -668,7 +780,11 @@
    "mirrorsedge": "0x827FF5D0",
    "codbo": "0x824B3F38",
    "svr2009": "0x82257958",
-   "splitsecond": "0x888E0A70"
+   "splitsecond": "0x888E0A70",
+   "fable2": "0x82B9BF90",
+   "forza2": "0x82369340",
+   "sonic06": "0x8253EA08",
+   "farcry3": "0x83657888"
   },
   "note": "the step every wait of the D3D runtime for the GPU loops on (eight db16cyc, the device's stop flag, the ring's read pointer, the hang check after about five seconds); named after what it does. Call of Duty: Black Ops has it at 0x824B3F38. Any360: xdk::D3dGpuWait (sleeps on the GPU's progress count after the step's own code), bound in Test Drive Unlimited, The Simpsons Game, Call of Duty: Black Ops and Mirror's Edge; Crackdown's port keeps its own hook (blocks on the words the GPU writes) The Simpsons Game's plan names it D3D_PollGpuProgress (the same address, 0x82452018)."
  },
@@ -678,7 +794,9 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B3F30",
-   "mirrorsedge": "0x82806CE8"
+   "mirrorsedge": "0x82806CE8",
+   "fable2": "0x82B93150",
+   "sonic06": "0x825455F0"
   },
   "note": "the D3D runtime's append to a recording buffer (data, used, capacity, most used, error): the bytes copied when they fit, E_FAIL past a capacity, the count grown either way; the same instructions in both titles; named after what it does. Any360: xdk::D3dBufferAppend, bound in Mirror's Edge (in-game check pending)"
  },
@@ -688,7 +806,9 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826C5EA0",
-   "tdu": "0x8268DEF0"
+   "tdu": "0x8268DEF0",
+   "forza2": "0x82382CC8",
+   "sonic06": "0x8253F5B8"
   },
   "note": "the upload of the shader constants a 64-bit mask marks as changed into the command buffer: per run of set bits, type-2 pads to 16 bytes, a header ((words - 1) << 16 | index) and the run's 64-byte constants; the runtime's function that makes room for a run that does not fit. The same steps in both runtimes, the buffer's pointer at device + 48 (Crackdown) and + 40 (Test Drive Unlimited); The Simpsons Game's runtime has another one. Named after what it does. Any360: xdk::D3dDirtyConstants (a call without room for every run declined), bound in both"
  },
@@ -701,7 +821,13 @@
    "tdu": "0x8268DB50",
    "simpsons": "0x8245E8C8",
    "codbo": "0x824B20F0",
-   "splitsecond": "0x888EF190"
+   "splitsecond": "0x888EF190",
+   "burnoutparadise": "0x88697540",
+   "farcry3": "0x83667A38",
+   "forza2": "0x82382928",
+   "gta4": "0x829D9C38",
+   "nfsmw": "0x825A28A8",
+   "sonic06": "0x8253F218"
   },
   "note": "the same upload for the constants of 4 bytes a bit: per run a header and the words, no pads; the room test leaves the header out. The same steps in Crackdown, Test Drive Unlimited and Call of Duty: Black Ops (sub_824B20F0); The Simpsons Game's port patched its copy by hand (it makes each page writable before writing). Any360: xdk::D3dDirtyWords, bound in Crackdown and Test Drive Unlimited, not in The Simpsons Game (the port's patch would be bypassed)"
  },
@@ -711,7 +837,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B2F68",
-   "tdu": "0x8266B808"
+   "tdu": "0x8266B808",
+   "forza2": "0x8236D958"
   },
   "note": "the copy of a title's shader constants into the device: count vectors from any alignment (lvlx, lvrx) to device + (first + 112) * 16, four then one at a time, then the dirty bits or-ed into the device's first doubleword; saves r7 at r1 + 48. The same steps in another order in both runtimes. Named after what it does. Any360: xdk::D3dSetShaderConstants, bound in both"
  },
@@ -720,7 +847,8 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B96D0"
+   "crackdown": "0x826B96D0",
+   "forza2": "0x82730DC0"
   },
   "note": "flushes, takes vertex and index blocks, writes the fetch constant and an indexed draw; returns an HRESULT"
  },
@@ -740,7 +868,10 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x8244C450",
-   "crackdown": "0x826B91E0"
+   "crackdown": "0x826B91E0",
+   "forza2": "0x827308A8",
+   "burnoutparadise": "0x8868BBF8",
+   "gta4": "0x829CC660"
   },
   "note": ""
  },
@@ -750,7 +881,10 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x82453478",
-   "crackdown": "0x826BFD88"
+   "crackdown": "0x826BFD88",
+   "burnoutparadise": "0x88691358",
+   "forza2": "0x82730068",
+   "gta4": "0x829D4360"
   },
   "note": ""
  },
@@ -759,7 +893,8 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "simpsons": "0x82448178"
+   "simpsons": "0x82448178",
+   "forza2": "0x8236E538"
   },
   "note": "not native: a shader container's creation through the title's callback (+5444), heap allocations (sub_8238E880) and physical memory, called 4 times by load code; it writes the title's heap, which the self-test's device copy cannot hold (docs/D3D.md: a case never reaches the title's real state); needs a run-restore-run check like D5's resource lock"
  },
@@ -768,7 +903,8 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "simpsons": "0x82448308"
+   "simpsons": "0x82448308",
+   "forza2": "0x8236E648"
   },
   "note": "not native: as CreateShaderA, plus the pixel shader's setup (sub_82445480); Crackdown's sub_826B3748 is the same function (94%), not native there either"
  },
@@ -781,7 +917,14 @@
    "tdu": "0x82672FF0",
    "codbo": "0x824A1D10",
    "svr2009": "0x82254EF0",
-   "splitsecond": "0x888D37D8"
+   "splitsecond": "0x888D37D8",
+   "burnoutparadise": "0x8868B700",
+   "fable2": "0x82B923B8",
+   "farcry3": "0x836572A0",
+   "forza2": "0x8236BEA0",
+   "gta4": "0x829D3400",
+   "nfsmw": "0x82589EA8",
+   "sonic06": "0x8253A8D8"
   },
   "note": "not native: allocates the texture header and its memory through the title's allocator (sub_8243F928); same reason as CreateShaderA (writes the title's heap)"
  },
@@ -791,7 +934,10 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x8244D360",
-   "crackdown": "0x826B9FF8"
+   "crackdown": "0x826B9FF8",
+   "burnoutparadise": "0x8868C490",
+   "forza2": "0x827317A0",
+   "gta4": "0x829CCEF8"
   },
   "note": ""
  },
@@ -801,7 +947,10 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x8244CF78",
-   "crackdown": "0x826B9C08"
+   "crackdown": "0x826B9C08",
+   "burnoutparadise": "0x8868C0A8",
+   "forza2": "0x827313B0",
+   "gta4": "0x829CCB10"
   },
   "note": ""
  },
@@ -814,7 +963,8 @@
    "crackdown": "0x826B9688",
    "mirrorsedge": "0x82804DD0",
    "tdu": "0x82676C48",
-   "splitsecond": "0x888E4418"
+   "splitsecond": "0x888E4418",
+   "forza2": "0x82730D60"
   },
   "note": "DrawPrimitiveUP's body: BeginVertices, the vertices copied into its block, EndVertices"
  },
@@ -824,7 +974,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826BDA38",
-   "simpsons": "0x82467B50"
+   "simpsons": "0x82467B50",
+   "burnoutparadise": "0x886921D8",
+   "gta4": "0x829CD958",
+   "sonic06": "0x82559480"
   },
   "note": "the predicated tiling bracket closed: each tile resolved under its predication, the DPC's fence and ops, the tiled recording ended"
  },
@@ -833,7 +986,8 @@
   "library": "D3D",
   "any360": "todo",
   "titles": {
-   "simpsons": "0x8244CEA0"
+   "simpsons": "0x8244CEA0",
+   "forza2": "0x82730D40"
   },
   "note": "not native: Any360's xdk::D3dEndVertices is exact (self-test 0 different) but 0.60-0.67x the original's 6 instructions with the layout read at run time; not bound"
  },
@@ -882,7 +1036,12 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826AFEB0",
-   "tdu": "0x82665DB0"
+   "tdu": "0x82665DB0",
+   "burnoutparadise": "0x88686930",
+   "forza2": "0x8236F058",
+   "gta4": "0x829C83B0",
+   "nfsmw": "0x8258B5D0",
+   "sonic06": "0x825419F8"
   },
   "note": "RB_BLEND_RED-ALPHA back to a D3DCOLOR (fmadds, fctidz)"
  },
@@ -1257,7 +1416,9 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1988",
-   "tdu": "0x82667998"
+   "tdu": "0x82667998",
+   "forza2": "0x82370B20",
+   "sonic06": "0x82543450"
   },
   "note": "returns CLAMP_Z (the stage's fetch constant)"
  },
@@ -1267,7 +1428,14 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1890",
-   "tdu": "0x826678A0"
+   "tdu": "0x826678A0",
+   "burnoutparadise": "0x886883A0",
+   "fable2": "0x82B91878",
+   "forza2": "0x82370A28",
+   "gta4": "0x829C9E20",
+   "nfsmw": "0x8258D140",
+   "sonic06": "0x82543358",
+   "svr2009": "0x8225A230"
   },
   "note": "returns border_color (the stage's fetch constant)"
  },
@@ -1305,7 +1473,8 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x82444BD8",
-   "tdu": "0x8266B6D0"
+   "tdu": "0x8266B6D0",
+   "sonic06": "0x825466E8"
   },
   "note": "reserves 4 * count + 4 dwords, three type-2 words and a SET_CONSTANT header on 16 bytes, hands back the device's copy of the constants and where the caller writes them, clears their dirty bits. Any360: xdk::D3dGpuBeginShaderConstantF4 (float_constant_base 120/376 read in The Simpsons Game's code), bound there; self-test 0 different, 1.7-1.9x; Test Drive Unlimited's copy not checked"
  },
@@ -1325,7 +1494,9 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B2698",
-   "tdu": "0x82668368"
+   "tdu": "0x82668368",
+   "gta4": "0x829CA608",
+   "sonic06": "0x82543CF0"
   },
   "note": "a user clip plane (16 bytes at +10144); dirty bit 54 - index of +32"
  },
@@ -1334,7 +1505,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B2218"
+   "crackdown": "0x826B2218",
+   "forza2": "0x82371A30",
+   "burnoutparadise": "0x886893E8",
+   "gta4": "0x829CAE68",
+   "sonic06": "0x82544210"
   },
   "note": "the depth surface and its registers; the runtime's viewport function without target 0"
  },
@@ -1344,7 +1519,14 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B3A98",
-   "codbo": "0x824A3018"
+   "codbo": "0x824A3018",
+   "burnoutparadise": "0x8868D830",
+   "farcry3": "0x8365E578",
+   "forza2": "0x8236E228",
+   "gta4": "0x829D14E0",
+   "sonic06": "0x825429F0",
+   "splitsecond": "0x888DBC78",
+   "svr2009": "0x82260DA0"
   },
   "note": "the index buffer bound (+11540); dirty 0x80000"
  },
@@ -1354,7 +1536,8 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x82445278",
-   "crackdown": "0x826B3458"
+   "crackdown": "0x826B3458",
+   "forza2": "0x8236DD10"
   },
   "note": ""
  },
@@ -1372,7 +1555,8 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B3070"
+   "crackdown": "0x826B3070",
+   "forza2": "0x8236DA60"
   },
   "note": "16-byte registers at (first + 368) * 16, dirty bits at +8"
  },
@@ -1393,7 +1577,11 @@
    "simpsons": "0x82467450",
    "crackdown": "0x826BD300",
    "codbo": "0x824BDB70",
-   "splitsecond": "0x888D7510"
+   "splitsecond": "0x888D7510",
+   "farcry3": "0x836697E0",
+   "forza2": "0x827321E0",
+   "sonic06": "0x82558E00",
+   "burnoutparadise": "0x88691BD0"
   },
   "note": ""
  },
@@ -1404,7 +1592,13 @@
   "titles": {
    "crackdown": "0x826AF950",
    "codbo": "0x824A7CB0",
-   "splitsecond": "0x888D4070"
+   "splitsecond": "0x888D4070",
+   "burnoutparadise": "0x886863D0",
+   "farcry3": "0x8365EE88",
+   "forza2": "0x8236EAF8",
+   "gta4": "0x829C7E50",
+   "sonic06": "0x825414A0",
+   "svr2009": "0x822582C8"
   },
   "note": "blend flags bit 31; render targets' blend words"
  },
@@ -1452,7 +1646,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AFE10"
+   "crackdown": "0x826AFE10",
+   "burnoutparadise": "0x88686890",
+   "forza2": "0x8236EFB8",
+   "gta4": "0x829C8310",
+   "sonic06": "0x82541960"
   },
   "note": "a D3DCOLOR into RB_BLEND_RED-ALPHA as floats; dirty bits 33-36"
  },
@@ -1544,7 +1742,8 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0358"
+   "crackdown": "0x826B0358",
+   "forza2": "0x8236F500"
   },
   "note": "PA_CL_CLIP_CNTL low 6 bits, the word 10292 0x1000; dirty 0x80, bit 44"
  },
@@ -1564,7 +1763,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B0488",
-   "tdu": "0x82666310"
+   "tdu": "0x82666310",
+   "forza2": "0x8236F620",
+   "gta4": "0x829C89A8",
+   "sonic06": "0x82541F58",
+   "burnoutparadise": "0x88686F28"
   },
   "note": "both polygon offsets and their enables"
  },
@@ -1621,7 +1824,15 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B0EC0"
+   "crackdown": "0x826B0EC0",
+   "burnoutparadise": "0x886879C0",
+   "fable2": "0x82B91278",
+   "farcry3": "0x836603E0",
+   "forza2": "0x82370058",
+   "gta4": "0x829C9440",
+   "sonic06": "0x825470F8",
+   "splitsecond": "0x888D55C8",
+   "svr2009": "0x82259818"
   },
   "note": "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits"
  },
@@ -1633,7 +1844,14 @@
    "crackdown": "0x826AFCE0",
    "tdu": "0x82665BE8",
    "codbo": "0x824A8040",
-   "splitsecond": "0x888D4400"
+   "splitsecond": "0x888D4400",
+   "burnoutparadise": "0x88686760",
+   "fable2": "0x82B908D0",
+   "farcry3": "0x8365F218",
+   "forza2": "0x8236EE88",
+   "gta4": "0x829C81E0",
+   "sonic06": "0x82541830",
+   "svr2009": "0x82258658"
   },
   "note": "blend flags bit 30; render targets' blend words"
  },
@@ -1643,7 +1861,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B03C0",
-   "tdu": "0x82666248"
+   "tdu": "0x82666248",
+   "forza2": "0x8236F558",
+   "gta4": "0x829C88E0",
+   "sonic06": "0x82541E90"
   },
   "note": "both polygon offset scales (times the runtime factor) and their enables; dirty bits 45, 43, 0x40"
  },
@@ -1749,7 +1970,13 @@
    "tdu": "0x82666A50",
    "codbo": "0x824A8E48",
    "svr2009": "0x82259458",
-   "splitsecond": "0x888D5208"
+   "splitsecond": "0x888D5208",
+   "burnoutparadise": "0x886875A0",
+   "fable2": "0x82B90FC0",
+   "farcry3": "0x83660020",
+   "forza2": "0x8236FC38",
+   "gta4": "0x829C9020",
+   "sonic06": "0x825425D0"
   },
   "note": "PA_CL_VTE_CNTL and the clip disable"
  },
@@ -1930,7 +2157,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B1EE0"
+   "crackdown": "0x826B1EE0",
+   "forza2": "0x823716F8",
+   "sonic06": "0x82543EE0"
   },
   "note": "a render target's surface and registers; the runtime's viewport function for target 0"
  },
@@ -1966,7 +2195,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B1840"
+   "crackdown": "0x826B1840",
+   "forza2": "0x823709D8",
+   "sonic06": "0x82543308"
   },
   "note": "sets border_color (the stage's fetch constant) and its dirty bits"
  },
@@ -1984,7 +2215,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B13F8"
+   "crackdown": "0x826B13F8",
+   "forza2": "0x82370590",
+   "sonic06": "0x82542EC0"
   },
   "note": "the stage LOD byte bit 0 (+11722), fetch constant word 4 low bits"
  },
@@ -2011,7 +2244,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B1580"
+   "crackdown": "0x826B1580",
+   "forza2": "0x82370718",
+   "sonic06": "0x82543048"
   },
   "note": "the stage byte at +11644; with a filter flag, fetch constant word 3 bits 25-27 from the table"
  },
@@ -2057,7 +2292,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1D30",
-   "tdu": "0x82667EA0"
+   "tdu": "0x82667EA0",
+   "forza2": "0x82370E48",
+   "sonic06": "0x82543918",
+   "burnoutparadise": "0x88688770",
+   "gta4": "0x829CA240"
   },
   "note": "stream's vertex fetch constant, stride byte; old buffer released"
  },
@@ -2068,7 +2307,9 @@
   "titles": {
    "simpsons": "0x824408E0",
    "crackdown": "0x826AF038",
-   "tdu": "0x82673358"
+   "tdu": "0x82673358",
+   "forza2": "0x8236C208",
+   "sonic06": "0x8253AC40"
   },
   "note": ""
  },
@@ -2078,7 +2319,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826B1E50",
-   "tdu": "0x82668050"
+   "tdu": "0x82668050",
+   "forza2": "0x82370F68",
+   "sonic06": "0x82543AC8",
+   "burnoutparadise": "0x88688918",
+   "gta4": "0x829CA360"
   },
   "note": "declaration kept at +12156; old one released"
  },
@@ -2088,7 +2333,9 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x82445578",
-   "crackdown": "0x826B3848"
+   "crackdown": "0x826B3848",
+   "forza2": "0x8236E010",
+   "sonic06": "0x82546EE0"
   },
   "note": ""
  },
@@ -2115,7 +2362,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B1C60"
+   "crackdown": "0x826B1C60",
+   "burnoutparadise": "0x88688F48",
+   "forza2": "0x823715C0",
+   "gta4": "0x829CA9C8"
   },
   "note": "a D3DVIEWPORT9 (words to floats) into the viewport function"
  },
@@ -2142,7 +2392,8 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826C0B38"
+   "crackdown": "0x826C0B38",
+   "forza2": "0x8237ED10"
   },
   "note": "r3 a query, r4 D3DISSUE_BEGIN (2) / END (1): occlusion queries (type 9) through sub_826C05C8, event queries (10) as EVENT_WRITE / EVENT_WRITE_EXT"
  },
@@ -2156,7 +2407,12 @@
    "tdu": "0x82679150",
    "codbo": "0x824A4810",
    "svr2009": "0x822525A0",
-   "splitsecond": "0x888D8720"
+   "splitsecond": "0x888D8720",
+   "burnoutparadise": "0x8868E378",
+   "farcry3": "0x83653FF8",
+   "forza2": "0x82369D90",
+   "gta4": "0x829D92C0",
+   "sonic06": "0x8253B3C0"
   },
   "note": "reference count + 1, a type-4 resource's parent too at 1"
  },
@@ -2170,7 +2426,12 @@
    "tdu": "0x826786D0",
    "codbo": "0x824A4518",
    "svr2009": "0x82251DD0",
-   "splitsecond": "0x888D8428"
+   "splitsecond": "0x888D8428",
+   "burnoutparadise": "0x8868DDB8",
+   "farcry3": "0x83653CD0",
+   "forza2": "0x823697D8",
+   "gta4": "0x829D8D00",
+   "sonic06": "0x8253AE08"
   },
   "note": "the resource's type: textures by dimension (line, 2D, array, volume, cube), a volume texture's surface a volume"
  },
@@ -2180,7 +2441,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826AC8F0",
-   "simpsons": "0x82441238"
+   "simpsons": "0x82441238",
+   "burnoutparadise": "0x8868E030",
+   "forza2": "0x82369A50",
+   "gta4": "0x829D8F78",
+   "sonic06": "0x8253B080"
   },
   "note": "CPU lock of a resource: its fence waited, the locked pages' cache flushed (or the range added to the device's pending one from another thread), the locked lines widened, the lock count raised; Simpsons: Any360's ResourceLock (any360/host/d3d_draw.h) runs inside D3DVertexBuffer_Lock, direct calls stay on the title's code (0.95x in game: 420 against 400 ns, a GPU fence wait; docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks)"
  },
@@ -2194,7 +2459,12 @@
    "tdu": "0x826791C8",
    "codbo": "0x824A5638",
    "svr2009": "0x82252618",
-   "splitsecond": "0x888D9838"
+   "splitsecond": "0x888D9838",
+   "burnoutparadise": "0x8868E3F0",
+   "farcry3": "0x83654E48",
+   "forza2": "0x82369E08",
+   "gta4": "0x829D9338",
+   "sonic06": "0x8253B438"
   },
   "note": "reference count - 1; at 0 the parent released, the resource destroyed"
  },
@@ -2203,7 +2473,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "simpsons": "0x824418A0"
+   "simpsons": "0x824418A0",
+   "burnoutparadise": "0x8868E538",
+   "forza2": "0x82369FA0",
+   "gta4": "0x829D9480"
   },
   "note": "d3d_draw::VertexBufferLock (any360/host/d3d_draw.h): the register shuffle in front of D3DResource_LockCpu, which runs as Any360's ResourceLock on the title's D3dLayout (owner_thread, pending_range) (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
@@ -2214,7 +2487,15 @@
   "titles": {
    "simpsons": "0x824419A0",
    "tdu": "0x82679470",
-   "svr2009": "0x82252818"
+   "svr2009": "0x82252818",
+   "burnoutparadise": "0x8868E588",
+   "fable2": "0x82B98750",
+   "farcry3": "0x836541A0",
+   "forza2": "0x82369FF0",
+   "gta4": "0x829D94D0",
+   "nfsmw": "0x82595498",
+   "sonic06": "0x8253B630",
+   "splitsecond": "0x888D88C8"
   },
   "note": "D3dVertexBufferUnlock (any360/xdk/d3d.h): the resource unlock (Simpsons sub_82441470; TDU, SvR 2009 and Crackdown's sub_826ACB80 the same) with no mip tail: the lock count (bits 8-11, 256 a lock) lowered by one atomic CAS, and on the last unlock the locked lines at +20 reset; their dcbf write-back emits no code in recompiled titles; Simpsons binds it through d3d_draw::VertexBufferUnlock"
  },
@@ -2224,7 +2505,12 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x82456E68",
-   "tdu": "0x8267FAD0"
+   "tdu": "0x8267FAD0",
+   "burnoutparadise": "0x8868F000",
+   "forza2": "0x823724C8",
+   "gta4": "0x829D7828",
+   "nfsmw": "0x82596A20",
+   "sonic06": "0x8253D510"
   },
   "note": "the primary ring's INDIRECT_BUFFER submit (64% Crackdown's sub_826BAD58): ring space, the packets, CP_RB_WPTR, the capture interface and ring callback. Any360: d3d_draw RingSubmit on D3dLayout (ring_write, capture_interface, ring_callback, direct_scratch_mask), the segment handed to the command processor directly (D6); declines more than one segment and the capture paths; bound in The Simpsons Game behind simpsons_ready_natives + simpsons_ring_natives; host_d3d_ring_tests; in game 420 -> 210 ns a call (2.0x), 5.9 command buffers a frame handed over, none through the ring (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
@@ -2233,7 +2519,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826B1B60"
+   "crackdown": "0x826B1B60",
+   "burnoutparadise": "0x88688670",
+   "forza2": "0x82370CF8",
+   "gta4": "0x829CA0F0"
   },
   "note": "the scissor as set (+12396), the viewport clipped to it, the window scissor mirror (+10308), its packets"
  },
@@ -2260,7 +2549,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "simpsons": "0x824574B8"
+   "simpsons": "0x824574B8",
+   "burnoutparadise": "0x8868F568",
+   "forza2": "0x823729E0",
+   "gta4": "0x829D7D90"
   },
   "note": "d3d_draw::BlockOnFence (any360/host/d3d_draw.h) on the title's D3dLayout: the kick, then the runtime's GPU wait (begin, step, end); a GPU-bound wait (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
@@ -2271,7 +2563,13 @@
   "titles": {
    "simpsons": "0x82458080",
    "codbo": "0x824A7490",
-   "splitsecond": "0x888E6C88"
+   "splitsecond": "0x888E6C88",
+   "burnoutparadise": "0x8868FE48",
+   "farcry3": "0x8365CF48",
+   "forza2": "0x823732E8",
+   "gta4": "0x829D87E8",
+   "sonic06": "0x8253E2C8",
+   "svr2009": "0x82256BE0"
   },
   "note": "d3d_draw::BlockUntilIdle (any360/host/d3d_draw.h) on the title's D3dLayout: a fence written (two words at the cursor), BlockOnFence on it, then pending_segments spun down to 0; a GPU-bound wait (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
@@ -2280,7 +2578,8 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826BA5C8"
+   "crackdown": "0x826BA5C8",
+   "nfsmw": "0x82595FA0"
   },
   "note": "a segment's 16-byte header written and linked after the last pending one"
  },
@@ -2289,7 +2588,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826BF670"
+   "crackdown": "0x826BF670",
+   "burnoutparadise": "0x88690B68",
+   "forza2": "0x8272F940",
+   "gta4": "0x829D3B98",
+   "sonic06": "0x82554EA8"
   },
   "note": "a clear rect split into an inside aligned to the EDRAM tiles (drawn at their scale) and its edges"
  },
@@ -2298,7 +2601,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826BF380"
+   "crackdown": "0x826BF380",
+   "burnoutparadise": "0x88690878",
+   "forza2": "0x8272F650",
+   "gta4": "0x829D38A8",
+   "sonic06": "0x82554BB0"
   },
   "note": "clear rects as rect-list vertices in an allocator block, the clear registers and a predicated auto draw"
  },
@@ -2307,7 +2614,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826C68E0"
+   "crackdown": "0x826C68E0",
+   "forza2": "0x82383718",
+   "sonic06": "0x82540008"
   },
   "note": "a vertex shader copy into the command buffer (IM_LOAD_IMMEDIATE), linked and patched there"
  },
@@ -2317,7 +2626,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826C6618",
-   "tdu": "0x8268E638"
+   "tdu": "0x8268E638",
+   "burnoutparadise": "0x88698050",
+   "forza2": "0x82383440",
+   "gta4": "0x829DA748",
+   "sonic06": "0x8253FD30"
   },
   "note": "an unread output's export instructions emptied"
  },
@@ -2345,7 +2658,9 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826C4C70",
-   "tdu": "0x8268F160"
+   "tdu": "0x8268F160",
+   "forza2": "0x82376FE8",
+   "sonic06": "0x8253E798"
   },
   "note": "dcbf over [r3, r4) then sync (no-ops recompiled)"
  },
@@ -2355,7 +2670,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826C5D40",
-   "tdu": "0x8268DD90"
+   "tdu": "0x8268DD90",
+   "burnoutparadise": "0x88697780",
+   "forza2": "0x82382B68",
+   "gta4": "0x829D9E78",
+   "sonic06": "0x8253F458"
   },
   "note": "the draws' fetch constants (6 dwords a slot) and 0x5000-0x5002"
  },
@@ -2364,7 +2683,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826C6C48"
+   "crackdown": "0x826C6C48",
+   "forza2": "0x82383A70",
+   "sonic06": "0x82540360"
   },
   "note": "the draws' shader flush: constant lists, IM_LOAD, the programs, the patched vertex shader copies"
  },
@@ -2373,7 +2694,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826C5768"
+   "crackdown": "0x826C5768",
+   "burnoutparadise": "0x886971A8",
+   "forza2": "0x82382590",
+   "gta4": "0x829D98A0"
   },
   "note": "the draws' state group: 0x2203 per tile under its bins, 0x2000, 0x2104"
  },
@@ -2383,7 +2707,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826C5BC0",
-   "tdu": "0x8268DC10"
+   "tdu": "0x8268DC10",
+   "burnoutparadise": "0x88697600",
+   "forza2": "0x823829E8",
+   "gta4": "0x829D9CF8",
+   "sonic06": "0x8253F2D8"
   },
   "note": "the draws' wait group: VGT 0x2007, the copy registers, a wait, the group's registers"
  },
@@ -2427,7 +2755,13 @@
    "tdu": "0x82670E48",
    "codbo": "0x824A0378",
    "svr2009": "0x82253350",
-   "splitsecond": "0x888D1B28"
+   "splitsecond": "0x888D1B28",
+   "burnoutparadise": "0x88689DD0",
+   "farcry3": "0x83655798",
+   "forza2": "0x8236A340",
+   "gta4": "0x829D1AC0",
+   "nfsmw": "0x82587C80",
+   "sonic06": "0x82538DD0"
   },
   "note": "a GPU texture format's block in texels (4x4 compressed, 4x1, 2x1, 1x1)"
  },
@@ -2436,7 +2770,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826C8488"
+   "crackdown": "0x826C8488",
+   "burnoutparadise": "0x8869C170",
+   "forza2": "0x823789D0",
+   "gta4": "0x829DC848",
+   "sonic06": "0x8254CA58"
   },
   "note": "the GPU profiling ring's timestamp (EVENT_WRITE_SHD)"
  },
@@ -2445,7 +2783,8 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826BB5C8"
+   "crackdown": "0x826BB5C8",
+   "forza2": "0x82372AA8"
   },
   "note": "fence and CP interrupt"
  },
@@ -2454,7 +2793,8 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826BF8C0"
+   "crackdown": "0x826BF8C0",
+   "forza2": "0x8272FBA0"
   },
   "note": ""
  },
@@ -2463,7 +2803,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "simpsons": "0x824572F8"
+   "simpsons": "0x824572F8",
+   "burnoutparadise": "0x8868F490",
+   "gta4": "0x829D7CB8"
   },
   "note": "Simpsons' segment submit (72% Crackdown's sub_826BB348): the segment to AddCallsToPrimaryBuffer with nothing pending, else chained under the kernel's lock. Any360: d3d_draw SegmentSubmit on D3dLayout (pending_segments, segment_tag_mask 0x81000000), bound in The Simpsons Game behind simpsons_ready_natives + simpsons_ring_natives (declines with segments pending); host_d3d_ring_tests against its code line by line; in game 490 -> 240 ns a call (2.0x, its AddCallsToPrimaryBuffer included), nothing allocated (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
@@ -2476,7 +2818,14 @@
    "mirrorsedge": "0x82816A00",
    "tdu": "0x8268E7C0",
    "codbo": "0x824B2D88",
-   "splitsecond": "0x888EFE28"
+   "splitsecond": "0x888EFE28",
+   "burnoutparadise": "0x886981D8",
+   "fable2": "0x82B9D618",
+   "farcry3": "0x836686D0",
+   "forza2": "0x823835C8",
+   "gta4": "0x829DA8D0",
+   "sonic06": "0x8253FEB8",
+   "svr2009": "0x8225D750"
   },
   "note": "the vertex shader's exports matched to the pixel shader's inputs (unread ones emptied, registers remapped)"
  },
@@ -2486,7 +2835,11 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x8245F810",
-   "crackdown": "0x826C6A50"
+   "crackdown": "0x826C6A50",
+   "forza2": "0x82383878",
+   "sonic06": "0x82540168",
+   "burnoutparadise": "0x88698488",
+   "gta4": "0x829DAB80"
   },
   "note": ""
  },
@@ -2496,7 +2849,8 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826C05C8",
-   "tdu": "0x82679F88"
+   "tdu": "0x82679F88",
+   "forza2": "0x8237DFD8"
   },
   "note": "an occlusion query's begin or end: its result address per tile, EVENT_WRITE_ZPD"
  },
@@ -2505,7 +2859,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826C6010"
+   "crackdown": "0x826C6010",
+   "forza2": "0x82382E38",
+   "burnoutparadise": "0x88697A40",
+   "gta4": "0x829DA138",
+   "sonic06": "0x8253F728"
   },
   "note": "a vertex shader's fetches remade from the declaration, swizzled, sorted and merged into mini-fetches"
  },
@@ -2514,7 +2872,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826C6B00"
+   "crackdown": "0x826C6B00",
+   "forza2": "0x82383928",
+   "sonic06": "0x82540218",
+   "burnoutparadise": "0x88698538",
+   "gta4": "0x829DAC30"
   },
   "note": "a vertex shader's patched copy for the device's state: cache hit, still in use, or patched again"
  },
@@ -2524,7 +2886,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826C66E8",
-   "tdu": "0x8268E708"
+   "tdu": "0x8268E708",
+   "burnoutparadise": "0x88698120",
+   "forza2": "0x82383510",
+   "gta4": "0x829DA818",
+   "sonic06": "0x8253FE00"
   },
   "note": "an output's export instructions given the input's register"
  },
@@ -2533,7 +2899,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826C3750"
+   "crackdown": "0x826C3750",
+   "forza2": "0x82375ED0",
+   "sonic06": "0x8253C188"
   },
   "note": "a recorded command buffer's dirty state and replay"
  },
@@ -2542,7 +2910,12 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "simpsons": "0x82457F50"
+   "simpsons": "0x82457F50",
+   "burnoutparadise": "0x8868FDE0",
+   "forza2": "0x82373280",
+   "gta4": "0x829D8780",
+   "nfsmw": "0x82595D88",
+   "sonic06": "0x8253E260"
   },
   "note": "the command buffer's reservation: the cursor when cursor + 4 * dwords is at or below +52, else room made (the kick) first; the same instructions as Crackdown's sub_826BA458. Any360: xdk::D3dReserve (d3d_buffer.h), bound in The Simpsons Game (declines where room is made); self-test 0 different, 1.9-2.5x"
  },
@@ -2552,7 +2925,14 @@
   "any360": "native",
   "titles": {
    "simpsons": "0x82457CC8",
-   "codbo": "0x824A71E0"
+   "codbo": "0x824A71E0",
+   "farcry3": "0x8365CC90",
+   "burnoutparadise": "0x8868FBC8",
+   "forza2": "0x82373078",
+   "gta4": "0x829D8568",
+   "sonic06": "0x8253E060",
+   "splitsecond": "0x888E69E0",
+   "svr2009": "0x82256938"
   },
   "note": "d3d_draw::Kick (any360/host/d3d_draw.h) on the title's D3dLayout: the pending segment's flush packets, KickOff, SegmentClose, the frame's fence wait through the runtime's GPU wait; the port's hand patch guard kept (docs/perf/archive/2026-12-14-d3d7-simpsons-waits-locks, limit proof)"
  },
@@ -2571,7 +2951,11 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826BB1A0",
-   "simpsons": "0x82457B40"
+   "simpsons": "0x82457B40",
+   "forza2": "0x82372ED0",
+   "burnoutparadise": "0x8868FA40",
+   "gta4": "0x829D83E0",
+   "sonic06": "0x8253DEC0"
   },
   "note": "the kick's segment closed (its end packets, its submit) and the next one opened, or a new one from the allocator. Any360: d3d_draw SegmentClose on D3dLayout; The Simpsons Game: host_d3d_ring_tests against its code, in game 370 -> 290 ns a call (1.28x, its submit included) (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
@@ -2582,7 +2966,9 @@
   "titles": {
    "crackdown": "0x826BB0C0",
    "tdu": "0x8267FE48",
-   "simpsons": "0x82457210"
+   "simpsons": "0x82457210",
+   "forza2": "0x82372840",
+   "sonic06": "0x8253D888"
   },
   "note": "a segment's end packets: INVALIDATE_STATE, the segment's end and count into the device's scratch (EVENT_WRITE_SHD). Any360: d3d_draw SegmentEnd on D3dLayout; The Simpsons Game: self-test 0 different, 1.59x (PM4) / 1.43x (records), nothing allocated (docs/perf/archive/2026-12-03-d3d7-simpsons-ring)"
  },
@@ -2592,7 +2978,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x826BB348",
-   "tdu": "0x8267FF28"
+   "tdu": "0x8267FF28",
+   "forza2": "0x82372920",
+   "nfsmw": "0x82596FB0",
+   "sonic06": "0x8253D968"
   },
   "note": "a segment submitted: straight to the ring's submit, or chained after the pending ones under the kernel's lock"
  },
@@ -2634,7 +3023,12 @@
    "crackdown": "0x826B1130",
    "tdu": "0x82667140",
    "codbo": "0x824A9468",
-   "svr2009": "0x82259A88"
+   "svr2009": "0x82259A88",
+   "burnoutparadise": "0x88687C30",
+   "farcry3": "0x83660640",
+   "forza2": "0x823702C8",
+   "gta4": "0x829C96B0",
+   "splitsecond": "0x888D5828"
   },
   "note": "sets bits 8-15 (RB_HIZCONTROL) and its dirty bits"
  },
@@ -2652,7 +3046,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AF650"
+   "crackdown": "0x826AF650",
+   "burnoutparadise": "0x88688CD0",
+   "forza2": "0x82371348",
+   "gta4": "0x829CA750"
   },
   "note": "the viewport as set (+12368, clamped to the surface or the tiling), its scale and offset (+10376), the scissor; dirty bits 21-26"
  },
@@ -2661,7 +3058,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AF2D8"
+   "crackdown": "0x826AF2D8",
+   "burnoutparadise": "0x88688FE8",
+   "forza2": "0x82371660",
+   "gta4": "0x829CAA68",
+   "sonic06": "0x82543E38"
   },
   "note": "a surface into SURFACE_INFO and the multisample word, the runtime's scissor and viewport; dirty bits 57 and 36"
  },
@@ -2670,7 +3071,10 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826BC568"
+   "crackdown": "0x826BC568",
+   "forza2": "0x8236C688",
+   "burnoutparadise": "0x88699238",
+   "gta4": "0x829D4EE0"
   },
   "note": "the swap's PM4"
  },
@@ -2683,7 +3087,13 @@
    "tdu": "0x82670A80",
    "codbo": "0x824A01B8",
    "svr2009": "0x82253178",
-   "splitsecond": "0x888D19C0"
+   "splitsecond": "0x888D19C0",
+   "burnoutparadise": "0x88689D20",
+   "farcry3": "0x83655630",
+   "forza2": "0x8236A1F8",
+   "gta4": "0x829D19A0",
+   "nfsmw": "0x82588790",
+   "sonic06": "0x82538C98"
   },
   "note": "a texture's width, height and depth in texels from its fetch constant, by dimension"
  },
@@ -2692,7 +3102,12 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AD108"
+   "crackdown": "0x826AD108",
+   "forza2": "0x8236A460",
+   "sonic06": "0x82538F78",
+   "burnoutparadise": "0x88689EF0",
+   "gta4": "0x829D1BE0",
+   "nfsmw": "0x82588068"
   },
   "note": "a texture level's sizes aligned to the format's blocks and pitch, and its bytes (4 KB rounded)"
  },
@@ -2701,7 +3116,9 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826CDAF8"
+   "crackdown": "0x826CDAF8",
+   "forza2": "0x823818D8",
+   "sonic06": "0x82553C60"
   },
   "note": "the DPC's tile ops interpreter: each recorded segment submitted once a tile, each tile's bin select, the resources' visibility (any360/xdk/d3d_tiling.h)"
  },
@@ -2721,7 +3138,13 @@
   "titles": {
    "crackdown": "0x826C5580",
    "codbo": "0x824B1B60",
-   "splitsecond": "0x888EEC00"
+   "splitsecond": "0x888EEC00",
+   "farcry3": "0x836674B0",
+   "forza2": "0x823823A8",
+   "sonic06": "0x8253EE08",
+   "burnoutparadise": "0x88696FA8",
+   "gta4": "0x829D96A0",
+   "svr2009": "0x8225C538"
   },
   "note": "the shader control bits (+10432) and the EVENT_WRITE that follows a change"
  },
@@ -2730,7 +3153,11 @@
   "library": "D3D",
   "any360": "native",
   "titles": {
-   "crackdown": "0x826AF370"
+   "crackdown": "0x826AF370",
+   "burnoutparadise": "0x88686058",
+   "forza2": "0x8236E780",
+   "gta4": "0x829C7AD8",
+   "sonic06": "0x82541120"
   },
   "note": "the window scissor registers 0x2080-0x2082 (a tile at a time when tiled: bin mask, window offset, rect)"
  },
@@ -2752,7 +3179,8 @@
   "titles": {
    "crackdown": "0x8294DFF8",
    "simpsons": "0x82233B00",
-   "tdu": "0x82545950"
+   "tdu": "0x82545950",
+   "forza2": "0x82755D28"
   },
   "note": "Havok's own, inside its code in the three titles: the bytes before the terminator. Any360: xdk::CrtStrlen (model, xdk_crt_tests, xdk_crt_bench; checked in Crackdown); not bound, the middleware kept as it is until per-title fine-tuning"
  },
@@ -2806,7 +3234,15 @@
    "tdu": "0x82697068",
    "mirrorsedge": "0x82A012C8",
    "codbo": "0x824DD628",
-   "svr2009": "0x8224D028"
+   "svr2009": "0x8224D028",
+   "burnoutparadise": "0x8867B3B0",
+   "fable2": "0x82CC1C70",
+   "farcry3": "0x82346D00",
+   "forza2": "0x82411820",
+   "gta4": "0x829A92A0",
+   "nfsmw": "0x8262ECF0",
+   "sonic06": "0x82537D98",
+   "splitsecond": "0x888FD588"
   },
   "note": "the thread's last error (thread + 352, the thread named by r13 + 256; 0 while r13 + 336 is not zero). Any360: xdk::XapiGetLastError, checked in the three and bound in none: five instructions, no gain as a host routine"
  },
@@ -2820,7 +3256,15 @@
    "tdu": "0x82697018",
    "mirrorsedge": "0x82A01278",
    "codbo": "0x824DD5D8",
-   "svr2009": "0x8224CFD8"
+   "svr2009": "0x8224CFD8",
+   "burnoutparadise": "0x8867B360",
+   "fable2": "0x82CC1C20",
+   "farcry3": "0x82346CB0",
+   "forza2": "0x824117D0",
+   "gta4": "0x829A9250",
+   "nfsmw": "0x8262ECA0",
+   "sonic06": "0x82537D48",
+   "splitsecond": "0x888FD538"
   },
   "note": "stores the thread's last error (nothing while r13 + 336 is not zero). Any360: xdk::XapiSetLastError, checked in the three and bound in none: no gain as a host routine"
  },
@@ -2841,7 +3285,9 @@
   "titles": {
    "crackdown": "0x827427F0",
    "simpsons": "0x82B74110",
-   "tdu": "0x82696950"
+   "tdu": "0x82696950",
+   "gta4": "0x829A0EA8",
+   "sonic06": "0x826FC568"
   },
   "note": "the XDK's vector copy next to XAPI: 16-byte vectors, dcbt ahead of the source, dcbz128 ahead of the destination; named after what it does (its name is not in the titles). Three builds of the same steps. Any360: xdk::XMemCpy for ranges that do not overlap, bound in the three"
  },
@@ -2850,7 +3296,8 @@
   "library": "XAPI",
   "any360": "native",
   "titles": {
-   "crackdown": "0x82742E80"
+   "crackdown": "0x82742E80",
+   "nfsmw": "0x8289DB70"
   },
   "note": "The XDK's vector fill (XMemCpy's counterpart): the low byte of r4 into r5 bytes at r3, returns r3; bytes below 16, then stvlx, 16-byte vectors stepped by a global of the title (16), 128-byte lines zeroed (dcbz128) then filled, stvrx. Named after what it does. Any360: xdk::XMemSet, bound in Crackdown (base guest, its step global at 0x82B84FE8)"
  },
@@ -2915,7 +3362,9 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x82A4B6A0",
-   "tdu": "0x826B50B8"
+   "tdu": "0x826B50B8",
+   "forza2": "0x823F2880",
+   "sonic06": "0x82565638"
   },
   "note": "XAudio's mix of a source into a destination with a volume ramp: four vectors of four samples at a time, vmaddfp with the gains kept in four running sums of four steps; named after what it does. Any360: xdk::XAudioMixRamp (fused, as the console and Crackdown's recompiled code), bound in Crackdown and Test Drive Unlimited (its recompiled vmaddfp is a multiply then an add, yet 269,904 mixes while driving were the same as the fused replacement's)"
  },
@@ -2924,7 +3373,8 @@
   "library": "XAudio",
   "any360": "native",
   "titles": {
-   "crackdown": "0x82A4DCF0"
+   "crackdown": "0x82A4DCF0",
+   "forza2": "0x823EFE68"
   },
   "note": "XAudio's I3DL2 reverb: one frame (256 samples, two channels in, four out) through ten stages (crossfading delay lines, early reflections, all-pass and comb filters, the late mix); its state in line (0x4B9D0 bytes). Any360: xdk::XAudioReverb, the function's own statements as one leaf (tools/ppc_model.py --native; hardware FMA where the build calls the C library's fma): the same bits, bound in Crackdown. The Simpsons Game has a function with the same 17,888-byte frame at 0x82C50660, likely the same (not bound: its leaf would be made from its own build)"
  },
@@ -2934,7 +3384,10 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x82A7F5D0",
-   "simpsons": "0x82BFA728"
+   "simpsons": "0x82BFA728",
+   "forza2": "0x823B1050",
+   "nfsmw": "0x8267BB08",
+   "sonic06": "0x82723230"
   },
   "note": "libpng 1.0.5's png_read_filter_row (pngrutil.c): undoes a row's filter (Sub, Up, Average, Paeth); the same instructions in Crackdown's two copies (0x82A7F5D0, the PNG loader's; 0x8280F5C8, D3DX's) and The Simpsons Game's. Any360: xdk::PngReadFilterRow (Paeth a pixel at a time in SSE2), bound in Crackdown at 0x82A7F5D0 (D3DX's copy not bound); The Simpsons Game's is D3DX's, read and not called in two scripted runs: not bound"
  },
@@ -2944,7 +3397,9 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x82A88378",
-   "simpsons": "0x82C16628"
+   "simpsons": "0x82C16628",
+   "forza2": "0x823C58B8",
+   "sonic06": "0x8272F088"
   },
   "note": "zlib 1.1.4's inflate_fast (inffast.c), the decoding loop under inflate_codes: the same instructions in Crackdown's two copies (0x82A88378, under libpng 1.0.5 in the PNG loader; 0x8281BE00, the copy D3DX links) and The Simpsons Game's. Any360: xdk::InflateFast (invalid codes handed back to the function's own code), bound in Crackdown at 0x82A88378 (D3DX's copy not called on the route: not bound); The Simpsons Game's is D3DX's, read and not called in two scripted runs: not bound"
  }

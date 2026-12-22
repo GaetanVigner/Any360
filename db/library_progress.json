@@ -1,6 +1,12 @@
 {
  "_comment": "Library functions of each title, by category: total (in its library ranges), bound (native in its port), verified, and the bound functions. Made by tools/library_progress.py --refresh from the title repositories (repo: the commit read).",
  "titles": {
+  "burnoutparadise": {
+   "date": "2026-12-22", "repo": "6b10294 2026-12-22",
+   "counts": {"D3D runtime": {"total": 1042}, "D3DX / XGraphics": {"total": 601}, "CRT": {"total": 924}, "XAPI": {"total": 560}, "audio (XAudio, XMA)": {"total": 1038}, "Xbox Live and voice (XOnline, XHV)": {"total": 696}},
+   "bound": [
+   ]
+  },
   "codbo": {
    "date": "2026-12-22", "repo": "7c50a92 2026-12-22",
    "counts": {"D3D runtime": {"total": 564, "bound": 10}, "D3DX / XGraphics": {"total": 272}, "CRT": {"total": 359, "bound": 6}, "XAPI": {"total": 388}, "audio (XAudio, XMA)": {"total": 668}, "Xbox Live and voice (XOnline, XHV)": {"total": 142}},
@@ -265,6 +271,30 @@
     {"address": "0x82AC4458", "category": "CRT", "name": "_get_exp", "handler": "CrtGetExp"}
    ]
   },
+  "fable2": {
+   "date": "2026-12-22", "repo": "9cc2f95 2026-12-22",
+   "counts": {"D3D runtime": {"total": 408}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568}, "XAPI": {"total": 280}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 346}},
+   "bound": [
+   ]
+  },
+  "farcry3": {
+   "date": "2026-12-22", "repo": "4296088 2026-12-22",
+   "counts": {"D3D runtime": {"total": 639}, "D3DX / XGraphics": {"total": 357}, "CRT": {"total": 516}, "XAPI": {"total": 410}, "audio (XAudio, XMA)": {"total": 950}, "Xbox Live and voice (XOnline, XHV)": {"total": 213}},
+   "bound": [
+   ]
+  },
+  "forza2": {
+   "date": "2026-12-22", "repo": "4c5256b 2026-12-22",
+   "counts": {"D3D runtime": {"total": 571}, "D3DX / XGraphics": {"total": 1116}, "CRT": {"total": 564}, "XAPI": {"total": 225}, "audio (XAudio, XMA)": {"total": 505}, "Xbox Live and voice (XOnline, XHV)": {"total": 373}},
+   "bound": [
+   ]
+  },
+  "gta4": {
+   "date": "2026-12-22", "repo": "06c0801 2026-12-22",
+   "counts": {"D3D runtime": {"total": 531}, "D3DX / XGraphics": {"total": 21}, "CRT": {"total": 256}, "XAPI": {"total": 295}, "audio (XAudio, XMA)": {"total": 459}, "Xbox Live and voice (XOnline, XHV)": {"total": 360}},
+   "bound": [
+   ]
+  },
   "mirrorsedge": {
    "date": "2026-12-22", "repo": "4c68704 2026-12-17",
    "counts": {"D3D runtime": {"total": 538, "bound": 9}, "D3DX / XGraphics": {"total": 4134}, "CRT": {"total": 389, "bound": 14}, "XAPI": {"total": 195}, "audio (XAudio, XMA)": {"total": 331}, "Xbox Live and voice (XOnline, XHV)": {"total": 333}, "libpng / zlib": {"total": 84}},
@@ -292,6 +322,12 @@
     {"address": "0x829EE070", "category": "CRT", "name": "_get_exp", "handler": "CrtGetExp"},
     {"address": "0x829F40C0", "category": "CRT", "name": "strrchr", "handler": "CrtStrrchr"},
     {"address": "0x829F4F48", "category": "CRT", "name": "mbtowc", "handler": "CrtMbtowc"}
+   ]
+  },
+  "nfsmw": {
+   "date": "2026-12-22", "repo": "f7be119 2026-12-22",
+   "counts": {"D3D runtime": {"total": 1237}, "D3DX / XGraphics": {"total": 1837}, "CRT": {"total": 699}, "XAPI": {"total": 313}, "audio (XAudio, XMA)": {"total": 1104}, "Xbox Live and voice (XOnline, XHV)": {"total": 886}},
+   "bound": [
    ]
   },
   "simpsons": {
@@ -328,9 +364,15 @@
     {"address": "0x82B766A8", "category": "XAPI", "name": "", "handler": ""}
    ]
   },
+  "sonic06": {
+   "date": "2026-12-22", "repo": "ad53bc0 2026-12-22",
+   "counts": {"D3D runtime": {"total": 626}, "D3DX / XGraphics": {"total": 4161}, "CRT": {"total": 513}, "XAPI": {"total": 134}, "audio (XAudio, XMA)": {"total": 462}},
+   "bound": [
+   ]
+  },
   "splitsecond": {
    "date": "2026-12-22", "repo": "af9693d 2026-12-17",
-   "counts": {"D3D runtime": {"total": 600}, "CRT": {"total": 354}},
+   "counts": {"D3D runtime": {"total": 1231}, "D3DX / XGraphics": {"total": 4308}, "CRT": {"total": 861}, "XAPI": {"total": 373}, "audio (XAudio, XMA)": {"total": 1768}, "Xbox Live and voice (XOnline, XHV)": {"total": 257}},
    "bound": [
    ]
   },
