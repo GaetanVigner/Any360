@@ -27,6 +27,8 @@ struct PipelineRecipe {
   uint32_t color_formats[4], blend_controls[4], color_masks, primitive_restart;
   uint32_t samples;    // 0 one sample with host MSAA on, 1 the host MSAA, 2 not known (recorded without host MSAA)
   uint32_t view_mask;  // PipelineKey::view_mask
+  uint32_t ps_texture_signs[8];  // PipelineKey::ps_texture_signs to ps_textures_point
+  uint32_t ps_textures_3d, ps_textures_scaled, ps_textures_whole, ps_textures_point;
 };
 // PipelineRecipe::polygon_mode's top bit: PipelineKey::depth_clamp (stores of earlier versions read as no clamp).
 inline constexpr uint32_t kRecipeDepthClamp = 1u << 31;

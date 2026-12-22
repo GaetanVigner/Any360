@@ -1,0 +1,10 @@
+crackdown-city missing
+simpsons-street: draws GPU ms/pass  jumps-off-B median 96.87 [96.36-98.92]  jumps-on-B median 96.34 [96.07-97.05]  ratio 1.005x; all GPU work 105.33 vs 104.78
+    ps 988E9512ACADBAB9:  15591.33 ->  15564.33 us a draw (1.002x), 93.5 ms in the run
+    ps A5AE89199CFCE1D0:   8796.67 ->   8807.00 us a draw (0.999x), 52.8 ms in the run
+    ps A22FE0F87A0F048D:     55.87 ->     54.72 us a draw (1.021x), 49.9 ms in the run
+    ps 42444F7176BF2326:   6011.50 ->   5996.83 us a draw (1.002x), 36.1 ms in the run
+    ps F358BCB1A7A70FB5:     22.40 ->     22.41 us a draw (0.999x), 30.2 ms in the run
+    ps 81BD4F028234FF53:      9.23 ->      9.22 us a draw (1.001x), 10.5 ms in the run
+splitsecond-race missing
+farcry3-ingame missing

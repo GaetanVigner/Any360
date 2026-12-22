@@ -263,6 +263,8 @@ class VulkanRenderer : public gfx::Renderer {
   // it), and what reads sample 1 reads sample 0 (a resolve averaging the two gives sample 0). Half the pixels a 2x
   // pass shades. Before Initialize.
   void SetGuestMsaaOneSample(bool on) { one_sample_2x_ = on; }
+  // Texture signs and data dimensions read at run time instead of specialized per pipeline (A/B and tests).
+  void SetTextureSignsDynamic(bool on) { texture_signs_dynamic_ = on; }
   bool guest_msaa_one_sample() const { return one_sample_2x_; }
   uint32_t msaa() const { return uint32_t(samples_); }
   // Pipelines compiled on threads of their own: a draw waits a millisecond at most for its pipeline, then is not
@@ -566,6 +568,11 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t patch_control_points;  // tessellated: control points a patch (vs_module is then the evaluation stage)
     uint32_t depth_clamp;           // PA_CL_CLIP_CNTL clip_disable: no near/far clipping, depth clamped to 0-1
     uint64_t tess_vertex_module, tess_control_module;  // tessellated: the helper vertex and control shaders
+    // The pixel shader's texture specialization constants (SpirvShaderTranslator::TextureSpecialization): post-swizzle
+    // signs, a byte a fetch constant, and a bit a fetch constant for 3D data, resolution-scaled textures, textures the
+    // size of the scissor (textures_whole_target) and point magnification of resolution-scaled textures.
+    uint32_t ps_texture_signs[8];
+    uint32_t ps_textures_3d, ps_textures_scaled, ps_textures_whole, ps_textures_point;
     bool operator<(const PipelineKey& other) const { return std::memcmp(this, &other, sizeof(*this)) < 0; }
     bool operator==(const PipelineKey& other) const { return std::memcmp(this, &other, sizeof(*this)) == 0; }
   };
@@ -651,6 +658,7 @@ class VulkanRenderer : public gfx::Renderer {
   // Guest 2x MSAA drawn as views (the default; ANY360_2X_AS_ROWS=1: as rows, both samples at the pixel's x).
   bool views_2x_ = true;
   bool one_sample_2x_ = false;  // SetGuestMsaaOneSample
+  bool texture_signs_dynamic_ = false;  // ANY360_TEXTURE_SIGNS_DYNAMIC=1: texture signs read at run time
   // The views a 2x pass draws: both samples' layers, or sample 0's alone (SetGuestMsaaOneSample).
   uint32_t ViewMask() const { return one_sample_2x_ ? 0b01u : 0b11u; }
   // The layer holding a sample.
@@ -1360,13 +1368,14 @@ class VulkanRenderer : public gfx::Renderer {
     VkPipelineLayout layout = VK_NULL_HANDLE;
   } layout_memo_;
   struct TargetMemo {
-    static constexpr uint32_t kWords = 30;
+    static constexpr uint32_t kWords = 40;
     uint32_t key[kWords] = {};
     bool valid = false;
     void* colors[4] = {};
     void* depth = nullptr;
     uint32_t width = 0, height = 0, depth_control = 0;
     int32_t left = 0, top = 0, right = 0, bottom = 0;
+    uint32_t textures_whole = 0;  // PipelineKey::ps_textures_whole, from the scissor above
     VkPipeline pipeline = VK_NULL_HANDLE;
   } target_memo_;
   struct TranslatedShader* last_shader_[2] = {};

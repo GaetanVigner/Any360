@@ -1,0 +1,74 @@
+gfx_replay: renderer state (129641 KB): not put back
+gfx_replay: state: saved at resolution scale 1, replayed at 2: not put back (replay at the capture's scale)
+gfx_replay: pass 0: GPU 3290.864 ms a frame running batches, 1.917 copying 14.02 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 196.492 draws 454.246 resolves 2492.754 MSAA resolves 0.000 depth resolves 14.197 texture copies 71.509 write-backs 60.650 2x layer copies 0.000
+gfx_replay: pass 0: 4238.81 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 1: GPU 3478.628 ms a frame running batches, 3.416 copying 39.24 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 177.799 draws 449.258 resolves 2715.228 MSAA resolves 0.000 depth resolves 11.326 texture copies 60.661 write-backs 63.385 2x layer copies 0.000
+gfx_replay: pass 1: 4007.15 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 2: GPU 3475.911 ms a frame running batches, 4.046 copying 45.59 MB of guest memory
+gfx_replay: pass 2: GPU ms a frame by kind: other 179.251 draws 449.766 resolves 2710.152 MSAA resolves 0.000 depth resolves 11.804 texture copies 60.311 write-backs 63.645 2x layer copies 0.000
+gfx_replay: pass 2: 4029.87 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: draw time by pixel shader (1314.64 ms in all, 151 shaders):
+gfx_replay:   ps 25153FB78296722F (vs 06797096A0F733E7)  11.42%  150.117 ms     21 draws 7148.42 us a draw, 3 indices a draw
+gfx_replay:   ps 8391FFB8F4EA66F3 (vs DCB0A10386B81456)   7.42%   97.539 ms  12269 draws    7.95 us a draw, 1576 indices a draw
+gfx_replay:   ps 002E012DC2551AC8 (vs 48973394D75D3091)   7.17%   94.250 ms     21 draws 4488.08 us a draw, 3 indices a draw
+gfx_replay:   ps 09DA63A2140B4CB7 (vs 72C310DED11266E5)   6.70%   88.126 ms   1458 draws   60.44 us a draw, 783 indices a draw
+gfx_replay:   ps DDDD7341083E28CE (vs 45EC123DCCBEBFD8)   6.13%   80.604 ms     60 draws 1343.40 us a draw, 257 indices a draw
+gfx_replay:   ps BF989D8FB5FB2A5C (vs 4005A1D874CEADDF)   4.65%   61.148 ms   1026 draws   59.60 us a draw, 815 indices a draw
+gfx_replay:   ps 7CA12CB2DAE8F123 (vs 68EC57B211ECDDBB)   3.59%   47.199 ms     21 draws 2247.57 us a draw, 3 indices a draw
+gfx_replay:   ps F75AB74BD9EE8EAE (vs 68EC57B211ECDDBB)   3.54%   46.483 ms     21 draws 2213.49 us a draw, 3 indices a draw
+gfx_replay:   ps 209DC7859EA11E70 (vs EC7715352BE8512D)   3.03%   39.784 ms     24 draws 1657.66 us a draw, 3 indices a draw
+gfx_replay:   ps 775B91297B6C8415 (vs 48973394D75D3091)   2.95%   38.832 ms     21 draws 1849.13 us a draw, 3 indices a draw
+gfx_replay:   ps 9B39940BD7D75B75 (vs AC48492C917836C8)   2.52%   33.081 ms   1489 draws   22.22 us a draw, 932 indices a draw
+gfx_replay:   ps 929CBA6D86810113 (vs 676BB25626843D70)   2.09%   27.418 ms   1245 draws   22.02 us a draw, 286 indices a draw
+gfx_replay:   ps A3E080D97C438ECE (vs 8DB43C25C6F3F633)   1.86%   24.454 ms     21 draws 1164.46 us a draw, 3 indices a draw
+gfx_replay:   ps 4587C45019C9A6BE (vs 0C62B9A7DAA26485)   1.81%   23.814 ms     21 draws 1134.01 us a draw, 3 indices a draw
+gfx_replay:   ps 3BDEB3B6B7F203CE (vs 45EC123DCCBEBFD8)   1.79%   23.577 ms    108 draws  218.31 us a draw, 101 indices a draw
+gfx_replay:   ps A0673BA090D96709 (vs AF2CD55EBE6DAA37)   1.61%   21.112 ms     21 draws 1005.35 us a draw, 96 indices a draw
+gfx_replay:   ps 448F9118D85ED194 (vs BD2AE6BB2DA50673)   1.59%   20.902 ms   1854 draws   11.27 us a draw, 409 indices a draw
+gfx_replay:   ps 2CE432F885D08CE7 (vs B51CD5A4D1980B66)   1.55%   20.349 ms    645 draws   31.55 us a draw, 1803 indices a draw
+gfx_replay:   ps 29440B63071B8ABD (vs E0CD6F9EB7843657)   1.44%   18.919 ms    168 draws  112.61 us a draw, 709 indices a draw
+gfx_replay:   ps 3139F87E71A26C57 (vs 16982D5A42940179)   1.27%   16.735 ms    210 draws   79.69 us a draw, 384 indices a draw
+gfx_replay:   ps DEE094E5D3DB8FF1 (vs 8C7382060A6328E0)   1.25%   16.396 ms   2034 draws    8.06 us a draw, 514 indices a draw
+gfx_replay:   ps 7571EE508FF9367B (vs D400081E062E4261)   1.23%   16.145 ms     63 draws  256.27 us a draw, 3 indices a draw
+gfx_replay:   ps 3CF74DDC07BEFF76 (vs 577B5F65CC809457)   1.08%   14.245 ms   2076 draws    6.86 us a draw, 1349 indices a draw
+gfx_replay:   ps 71A8B31BD745ED67 (vs EF32FF17E59B257C)   1.07%   14.111 ms    261 draws   54.06 us a draw, 21 indices a draw
+gfx_replay:   ps 253FAABE90DCE3E6 (vs 649D815C19C24B39)   1.01%   13.311 ms    126 draws  105.64 us a draw, 3 indices a draw
+gfx_replay: 30 kicks (0 stopped early), 95230 pages (0 outside), 0 reference frames, 0 compared, 24 presented
+gfx_replay: 1005 waits on the CPU passed
+gfx_replay: 4186.5 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 16.3, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 9531 looked up, 4166 made (43.7%), 520.8 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 42354 draws, 3411 skipped, 0 failed; 1362 resolves, 284 shaders, 238 pipelines, 31 render targets, 1972 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 544 EDRAM alias copies (140 depth into colour, 196 between colour formats, 574 colour clears into depth, 65920 rectangles); 516 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 0 times, copied back 0 (0.0 Mpixels; 0 copies a row), 0 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 54 idle waits
+gfx_replay: synchronous memexports (last pass): 0 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.00 ms, 0.0 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.00 ms, flush 0.00, wait 0.00, write-back 0.00; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 4826692 (1771.0 MB requested); process peak working set 3090 MB, peak private 3591 MB
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+     56466  SET_BIN_MASK_LO
+     52845  IM_LOAD
+     50673  LOAD_ALU_CONSTANT
+     42153  DRAW_INDX
+     12501  EVENT_WRITE
+     10152  EVENT_WRITE_EXT
+      9786  SET_BIN_MASK_HI
+      9501  INDIRECT_BUFFER
+      8220  WAIT_REG_MEM
+      4974  DRAW_INDX_2
+      4368  SET_CONSTANT2
+      3591  INVALIDATE_STATE
+      2904  EVENT_WRITE_SHD
+      2880  REG_TO_MEM
+      2733  IM_LOAD_IMMEDIATE
+      2562  EVENT_WRITE_ZPD
+      2004  SET_BIN_SELECT_HI
+      1407  NOP
+      1026  INDIRECT_BUFFER_PFD
+       891  INTERRUPT
+        87  SET_BIN_SELECT_LO
+        24  XE_SWAP
+        24  REG_RMW

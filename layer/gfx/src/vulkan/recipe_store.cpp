@@ -11,7 +11,9 @@ namespace any360::gfx::vk {
 namespace {
 constexpr char kMagicV1[8] = {'A', '3', '6', '0', 'R', 'C', 'P', '1'};
 constexpr char kMagicV2[8] = {'A', '3', '6', '0', 'R', 'C', 'P', '2'};
-static_assert(sizeof(PipelineRecipe) == 128 && sizeof(PipelineRecipeStore::Entry) == 144);
+static_assert(sizeof(PipelineRecipe) == 176 && sizeof(PipelineRecipeStore::Entry) == 192);
+// Recipes before the texture specialization (PipelineRecipe up to view_mask): read with the rest zero.
+constexpr uint32_t kRecipeBytesBeforeSpecialization = 128;
 }  // namespace
 
 bool PipelineRecipeStore::Key::operator==(const Key& o) const { return std::memcmp(this, &o, sizeof(*this)) == 0; }
@@ -38,7 +40,7 @@ bool PipelineRecipeStore::Load(const std::string& path, uint64_t settings) {
   uint32_t recipe_bytes = 0, stored_launch = 0, shader_count = 0;
   bool ok = read(magic, 8);
   const bool v2 = ok && !std::memcmp(magic, kMagicV2, 8), v1 = ok && !std::memcmp(magic, kMagicV1, 8);
-  ok = (v1 || v2) && read(&recipe_bytes, 4) && recipe_bytes == sizeof(PipelineRecipe) && (!v2 || read(&stored_launch, 4)) &&
+  ok = (v1 || v2) && read(&recipe_bytes, 4) && (recipe_bytes == sizeof(PipelineRecipe) || recipe_bytes == kRecipeBytesBeforeSpecialization) && (!v2 || read(&stored_launch, 4)) &&
        read(&shader_count, 4);
   launch_ = stored_launch + 1;
   for (uint32_t i = 0; ok && i < shader_count; ++i) {
@@ -53,10 +55,10 @@ bool PipelineRecipeStore::Load(const std::string& path, uint64_t settings) {
   ok = ok && read(&count, 4);
   for (uint32_t i = 0; ok && i < count; ++i) {
     Entry e{};
+    ok = read(&e.recipe, recipe_bytes);
     if (v2) {
-      ok = read(&e, sizeof(e));
+      ok = ok && read(&e.settings, 8) && read(&e.last_launch, 4) && read(&e.pad, 4);
     } else {
-      ok = read(&e.recipe, sizeof(e.recipe));
       e.settings = settings, e.last_launch = launch_ - 1;
     }
     if (ok && index_.emplace(Key{e.recipe, e.settings}, entries_.size()).second) entries_.push_back(e);

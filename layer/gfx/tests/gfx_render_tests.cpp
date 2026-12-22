@@ -4965,6 +4965,7 @@ int main(int argc, char** argv) {
       std::vector<uint32_t> ps = {}, vs = {};  // whole shaders instead of `alus` (and the default vertex shader)
       uint32_t bools = 0, loop0 = 0;          // bool constants 0-31 and loop constant 0
       std::function<void()> setup = {};       // after the default vertices: other vertices, textures
+      bool signs_both = false;  // drawn with texture signs specialized and read at run time: the same bits
     };
     std::vector<Case> cases;
     const t::AluOperand c0{0, false}, c1{1, false}, c2{2, false}, c3{3, false};
@@ -5521,8 +5522,10 @@ int main(int argc, char** argv) {
       out_zw.src1_swizzle = out_zw.src2_swizzle = 2 | 2 << 2;  // x <- z, y <- w
       uint32_t address = 0x100000;
       // `unit`: the host bytes of one texel or block; `block`: 1 or 4 texels; `swap`: 2 (8-in-16) or 4 (8-in-32).
+      // `data_dimension` 1 (2D or stacked) or 2 (3D, one slice): with `stacked_fetch`, fetched as k3DOrStacked.
       auto texture_case = [&](uint32_t format, std::vector<uint8_t> unit, uint32_t block, uint32_t swap, uint32_t swizzle,
-                              uint32_t signs, std::array<float, 4> expected, float tolerance) {
+                              uint32_t signs, std::array<float, 4> expected, float tolerance, bool signs_both = false,
+                              uint32_t data_dimension = 1, bool stacked_fetch = false) {
         const uint32_t base = address;
         address += 0x1000;
         // Rows of 32 texels (the pitch's unit): units of `unit` bytes, 32 / block of them a row, rows 256-byte aligned
@@ -5538,18 +5541,28 @@ int main(int argc, char** argv) {
         const uint32_t endian = swap == 2 ? 1 : 2;
         for (bool zw : {false, true}) {
           std::vector<uint32_t> words;
-          t::PushTex(words, fetch);
+          t::Tex case_fetch = fetch;
+          if (stacked_fetch) case_fetch.dimension = rex::graphics::xenos::FetchOpDimension::k3DOrStacked;
+          t::PushTex(words, case_fetch);
           t::PushAlu(words, zw ? out_zw : out_xy);
-          Case k{std::string("texture formats:") + names[format], {}, {}, expected[zw ? 2 : 0], expected[zw ? 3 : 1],
-                 tolerance};
+          std::string unit_name = std::string("texture formats:") + names[format];
+          if (signs_both) {
+            char suffix[64];
+            std::snprintf(suffix, sizeof(suffix), " signs %02X swizzle %03X%s", signs, swizzle,
+                          !stacked_fetch ? "" : data_dimension == 2 ? " 3D" : " stacked");
+            unit_name = std::string("texture signs:") + names[format] + suffix;
+          }
+          Case k{unit_name, {}, {}, expected[zw ? 2 : 0], expected[zw ? 3 : 1], tolerance};
+          k.signs_both = signs_both;
           k.ps = t::BuildCfShader({t::CfAlloc(uc::AllocType::kPsColors, 0),
                                    t::CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 2, 0b01)},
                                   words);
-          k.setup = [&s, quad, base, format, endian, swizzle, signs] {
+          const uint32_t size = data_dimension == 2 ? 3u | 3u << 11 : 3u | 3u << 13;
+          k.setup = [&s, quad, base, format, endian, swizzle, signs, size, data_dimension] {
             s.Shader(0, t::BuildTexturedVertexShader());
             s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
             s.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | signs << 2 | 2u << 10 | 2u << 13 | 1u << 22,
-                   format | endian << 6 | base, 3u | 3u << 13, swizzle << 1, 0, 1u << 9});
+                   format | endian << 6 | base, size, swizzle << 1, 0, data_dimension << 9});
           };
           cases.push_back(k);
         }
@@ -5593,6 +5606,23 @@ int main(int argc, char** argv) {
       // Signed x and y (fetch constant sign 1 each): the same bits as -1...1.
       texture_case(25, le16({0x4000, 0xC000}), 1, 2, rg01, 1 | 1 << 2, {16384.0f / 32767, -16384.0f / 32767, 0, 1}, kUnorm16);
       texture_case(26, le16({0x4000, 0xC000, 0xFFFF, 0}), 1, 2, rgba, 0, {16384 * u16, 49152 * u16, 1, 0}, kUnorm16);
+      // Every sign (unsigned, signed, biased 2x - 1, gamma), alone and mixed per component, before and after a swizzle,
+      // fetched as 2D, stacked and 3D: specialized per pipeline, the same bits as the signs read at run time.
+      {
+        const std::vector<uint8_t> texel = le16({0x4000, 0xC000, 0xFFFF, 0});
+        const uint32_t wzyx = sw(3, 2, 1, 0), mixed = 0 | 1 << 2 | 2 << 4 | 3 << 6;
+        const float snorm = 1.0f / 32767;
+        texture_case(26, texel, 1, 2, rgba, 0x55, {16384 * snorm, -16384 * snorm, -1 * snorm, 0}, kUnorm16, true);
+        texture_case(26, texel, 1, 2, rgba, 0xAA, {2 * 16384 * u16 - 1, 2 * 49152 * u16 - 1, 1, -1}, kUnorm16, true);
+        texture_case(26, texel, 1, 2, rgba, 0xFF, {0.0f, 0.0f, 1, 0}, 1.0f, true);
+        texture_case(26, texel, 1, 2, rgba, mixed, {16384 * u16, -16384 * snorm, 1, 0}, kUnorm16, true);
+        texture_case(26, texel, 1, 2, wzyx, mixed, {0, 1, -16384 * snorm, 16384 * u16}, kUnorm16, true);
+        for (uint32_t dimension : {1u, 2u}) {
+          texture_case(26, texel, 1, 2, rgba, mixed, {16384 * u16, -16384 * snorm, 1, 0}, kUnorm16, true, dimension, true);
+          texture_case(26, texel, 1, 2, rgba, 0x55, {16384 * snorm, -16384 * snorm, -1 * snorm, 0}, kUnorm16, true,
+                       dimension, true);
+        }
+      }
       texture_case(30, le16({0x3800}), 1, 2, r001, 0, {0.5f, 0, 0, 1}, 0.0f);
       texture_case(31, le16({0x3800, 0xC000}), 1, 2, rg01, 0, {0.5f, -2, 0, 1}, 0.0f);
       texture_case(32, le16({0x3800, 0xC000, 0x6400, 0x3000}), 1, 2, rgba, 0, {0.5f, -2, 1024, 0.125f}, 0.0f);
@@ -5886,6 +5916,9 @@ int main(int argc, char** argv) {
     const float clear[4] = {kKilled, kKilled, 0, 0};
     std::vector<std::string> passed;
     for (const Case& k : cases) {
+     std::vector<uint8_t> dynamic_bytes;
+     for (const bool dynamic : k.signs_both ? std::vector<bool>{true, false} : std::vector<bool>{false}) {
+      renderer.SetTextureSignsDynamic(dynamic);
       const uint32_t failed_before = renderer.stats().failed;
       CHECK(renderer.ClearColor(target, clear));
       s.Defaults();
@@ -5903,6 +5936,14 @@ int main(int argc, char** argv) {
       s.Run();
       std::vector<uint8_t> bytes;
       CHECK(renderer.ReadBack(target, kSize, kSize, bytes));
+      if (dynamic) {
+        dynamic_bytes = bytes;
+        continue;
+      }
+      if (k.signs_both && bytes != dynamic_bytes) {
+        std::printf("gfx_render_tests: %s: specialized signs differ from the signs read at run time\n", k.unit.c_str());
+        ++g_failures;
+      }
       float got[2] = {};
       if (bytes.size() == size_t(kSize) * kSize * 8) std::memcpy(got, bytes.data() + (32 * kSize + 32) * 8, 8);
       auto near = [&](float g, float e) {
@@ -5916,7 +5957,9 @@ int main(int argc, char** argv) {
                     k.y, renderer.stats().failed != failed_before ? ": " : "",
                     renderer.stats().failed != failed_before ? renderer.last_error().c_str() : "");        ++g_failures;
       }
+     }
     }
+    renderer.SetTextureSignsDynamic(false);
     std::printf("gfx_render_tests: shader opcodes: %zu of %zu cases right\n", passed.size(), cases.size());
     s.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
   }
@@ -6230,26 +6273,33 @@ int main(int argc, char** argv) {
         SetBig(rect + 8 * i, Bits(rv[i][0]));
         SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
       }
-      std::memset(g_memory + written_back, 0x55, 64 * 64 * 4);
-      CHECK(scaled.ClearColor(color0, clear));
-      w.Defaults();
-      w.Shader(0, t::BuildTexturedVertexShader());
-      w.Shader(1, t::BuildTexturedPixelShader(1));
-      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
-      // tf1: clamp to edge, pitch 64, tiled, k_8_8_8_8 8-in-32; 64x64; RGBA, linear mag and min filters; 2D.
-      w.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
-             6u | 2u << 6 | texture, 63u | 63u << 13, 0x688u << 1 | 1u << 19 | 1u << 21, 0, 1u << 9});
-      w.DrawAuto(kTriangleStrip, 4);
-      w.Shader(0, t::BuildFetchPositionShader());
-      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
-      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
-      w.Put({Type0(0x2318, 4), 0u, written_back, 64u | 64u << 16, 2u | 6u << 7});  // colour 0, k_8_8_8_8
-      w.Reg(0x2208, 6);
-      w.DrawAuto(8, 3);
-      w.Reg(0x2208, 4);
-      w.Run();
-      scaled.WriteBackForTools(written_back);
-      scaled.WaitIdle();
+      std::vector<uint8_t> dynamic_bytes;
+      for (const bool dynamic : {true, false}) {
+        scaled.SetTextureSignsDynamic(dynamic);
+        std::memset(g_memory + written_back, 0x55, 64 * 64 * 4);
+        CHECK(scaled.ClearColor(color0, clear));
+        w.Defaults();
+        w.Shader(0, t::BuildTexturedVertexShader());
+        w.Shader(1, t::BuildTexturedPixelShader(1));
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+        // tf1: clamp to edge, pitch 64, tiled, k_8_8_8_8 8-in-32; 64x64; RGBA, linear mag and min filters; 2D.
+        w.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+               6u | 2u << 6 | texture, 63u | 63u << 13, 0x688u << 1 | 1u << 19 | 1u << 21, 0, 1u << 9});
+        w.DrawAuto(kTriangleStrip, 4);
+        w.Shader(0, t::BuildFetchPositionShader());
+        w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+        w.Put({Type0(0x2318, 4), 0u, written_back, 64u | 64u << 16, 2u | 6u << 7});  // colour 0, k_8_8_8_8
+        w.Reg(0x2208, 6);
+        w.DrawAuto(8, 3);
+        w.Reg(0x2208, 4);
+        w.Run();
+        scaled.WriteBackForTools(written_back);
+        scaled.WaitIdle();
+        if (dynamic) dynamic_bytes.assign(g_memory + written_back, g_memory + written_back + 64 * 64 * 4);
+      }
+      scaled.SetTextureSignsDynamic(false);
+      const bool same = std::equal(dynamic_bytes.begin(), dynamic_bytes.end(), g_memory + written_back);
       uint32_t exact = 0, grey = 0;
       for (uint32_t y = 0; y < 64; ++y) {
         for (uint32_t x = 0; x < 64; ++x) {
@@ -6261,8 +6311,9 @@ int main(int argc, char** argv) {
           grey += r > 16 && r < 240;
         }
       }
-      std::printf("gfx_render_tests: a texture read 1:1 at 2x, written back: %u of 4096 texels exact, %u grey\n", exact, grey);
-      CHECK(exact == 4096 && grey == 0);
+      std::printf("gfx_render_tests: a texture read 1:1 at 2x, written back: %u of 4096 texels exact, %u grey, %s read at "
+                  "run time and specialized\n", exact, grey, same ? "the same" : "DIFFERENT");
+      CHECK(exact == 4096 && grey == 0 && same);
     }
     // Four quads of 32x32 guest pixels side by side, each reading its part of a 64x64 texture of its own one texel a
     // guest pixel with point sampling, their edges half a pixel before D3D's pixel centres (as D3D titles draw 1:1),
@@ -6327,6 +6378,80 @@ int main(int argc, char** argv) {
       std::printf("gfx_render_tests: four 1:1 quads at 2x, written back: %u of 4096 texels exact, %u wrong where quads meet\n",
                   exact, seam);
       CHECK(scaled.stats().failed == 0 && exact == 4096);
+    }
+    // A copy of a render target at 2x (a colour resolve held scaled) read back one texel a guest pixel with point
+    // sampling, its coordinates on the texel edges at D3D's pixel centres: every host pixel keeps to the texel the
+    // console fetches at its guest pixel's centre, so the resolve written back holds the drawn texels. Drawn with the
+    // resolution scale, whole-target and magnification bits read at run time and as the pipeline's specialization
+    // constants: the same bytes both ways.
+    {
+      const uint32_t source = 0x1A0000, copy = 0x1A4000, written_back = 0x1A8000, quad = kVertices + 0xA00;
+      auto texel = [](uint32_t x, uint32_t y) {
+        const uint32_t v = (x * 2654435761u) ^ (y * 40503u + 0x9E37u);
+        return Rgba(uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), 255);
+      };
+      for (uint32_t y = 0; y < 64; ++y) {
+        for (uint32_t x = 0; x < 64; ++x) SetBig(source + uint32_t(vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2)), texel(x, y));
+      }
+      const float corner[4][2] = {{0, 64}, {64, 64}, {0, 0}, {64, 0}};
+      for (uint32_t i = 0; i < 4; ++i) {
+        const float px = corner[i][0] - 0.5f, py = corner[i][1] - 0.5f;
+        const float v[6] = {px / 32.0f - 1, 1 - py / 32.0f, 0, 1, corner[i][0] / 64.0f, corner[i][1] / 64.0f};
+        for (uint32_t c = 0; c < 6; ++c) SetBig(quad + 24 * i + 4 * c, Bits(v[c]));
+      }
+      // tf1: clamp to edge, pitch 64, tiled, k_8_8_8_8 8-in-32; 64x64; RGBA, point mag and min filters; 2D.
+      auto fetch = [&](uint32_t address) {
+        w.Put({Type3(pm4::SET_CONSTANT, 7), 1u << 16 | 6, 2u | 2u << 10 | 2u << 13 | 2u << 22 | 1u << 31,
+               6u | 2u << 6 | address, 63u | 63u << 13, 0x688u << 1, 0, 1u << 9});
+      };
+      auto resolve = [&](uint32_t address) {
+        w.Shader(0, t::BuildFetchPositionShader());
+        w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+        w.Put({Type0(0x2318, 4), 0u, address, 64u | 64u << 16, 2u | 6u << 7});  // colour 0, k_8_8_8_8
+        w.Reg(0x2208, 6);
+        w.DrawAuto(8, 3);
+        w.Reg(0x2208, 4);
+      };
+      auto draw = [&](bool dynamic) {
+        scaled.SetTextureSignsDynamic(dynamic);
+        std::memset(g_memory + written_back, 0x55, 64 * 64 * 4);
+        CHECK(scaled.ClearColor(color0, clear));
+        w.Defaults();
+        w.Shader(0, t::BuildTexturedVertexShader());
+        w.Shader(1, t::BuildTexturedPixelShader(1));
+        fetch(source);
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+        w.DrawAuto(kTriangleStrip, 4);
+        resolve(copy);
+        CHECK(scaled.ClearColor(color0, clear));
+        w.Shader(0, t::BuildTexturedVertexShader());
+        w.Shader(1, t::BuildTexturedPixelShader(1));
+        fetch(copy);
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, quad | 3, 2u | 24u << 2});
+        w.DrawAuto(kTriangleStrip, 4);
+        resolve(written_back);
+        w.Run();
+        scaled.WriteBackForTools(written_back);
+        scaled.WaitIdle();
+        return std::vector<uint8_t>(g_memory + written_back, g_memory + written_back + 64 * 64 * 4);
+      };
+      const std::vector<uint8_t> dynamic_bytes = draw(true), specialized_bytes = draw(false);
+      scaled.SetTextureSignsDynamic(false);
+      uint32_t exact = 0;
+      for (uint32_t y = 0; y < 64; ++y) {
+        for (uint32_t x = 0; x < 64; ++x) {
+          uint32_t got, want;
+          std::memcpy(&got, specialized_bytes.data() + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+          std::memcpy(&want, g_memory + source + vk::TiledOffset2D(int32_t(x), int32_t(y), 64, 2), 4);
+          exact += got == want;
+        }
+      }
+      std::printf("gfx_render_tests: a 2x copy of a target read 1:1 with point sampling, written back: %u of 4096 texels "
+                  "exact, %s read at run time and specialized\n",
+                  exact, dynamic_bytes == specialized_bytes ? "the same" : "DIFFERENT");
+      CHECK(scaled.stats().failed == 0 && scaled.resolve_scale(copy) == 2 && exact == 4096 &&
+            dynamic_bytes == specialized_bytes);
     }
     // A depth resolve at 2x written back for the guest: 16 quads of 16x16 guest pixels at 16 depths, their edges on
     // whole pixels, with D3D's pixel centres (pix_center 0) and the host's (1). Each texel holds the depth of the quad

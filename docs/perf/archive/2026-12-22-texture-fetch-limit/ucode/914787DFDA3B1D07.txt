@@ -1,0 +1,108 @@
+/*    0.0 */       exec
+/*    7   */          tfetch2D r9.xyz_, r3.zw, tf7, LODBias=-1.125
+/*    8   */          tfetch2D r10, r0.xy, tf1, LODBias=-2
+/*    9   */          tfetch2D r3, r3.xy, tf6, LODBias=-2
+/*   10   */          tfetch2D r12, r0.zw, tf4, LODBias=-2
+/*   11   */          serialize
+                      add r9.xyz_, r9.yxzz, c253.wwww
+/*   12   */          add_sat r11.xyz_, r9.yyyy, r10.xyzz
+              +       maxs r0.x___, r12.ww
+/*    0.1 */       exec
+/*   13   */          add_sat r12.xyz_, r9.xxxx, r12.xyzz
+              +       mulsc r0._y__, c254.w, r0.x
+/*   14   */          add_sat r9.xyz_, r9.zzzz, r3.xyzz
+              +       maxs r0.x___, r3.ww
+/*   15   */          dp3 r3.x___, r9.zxyy, c12.zzzz
+              +       mulsc r0.__z_, c254.w, r0.x
+/*   16   */          dp3 r3._y__, r12.zxyy, c12.yyyy
+              +       maxs r0.x___, r10.ww
+/*   17   */          dp3 r3.__z_, r11.zxyy, c12.xxxx
+              +       mulsc r0.___w, c254.w, r0.x
+/*   18   */          add r0.xyz_, r0.yzww, r6.xyzz
+/*    1.0 */       exec
+/*   19   */          mul_sat r0.x_zw, r0.zyyx, c13.xyyx
+/*   20   */          mad r0._y__, r0.wwww, c254.zzzz, c253.zzzz
+/*   21   */          add_sat r3._yzw, r3.xxyz, c11.zzyx
+              +       subsc r9.___w, c253.z, r0.x
+/*   22   */          mul r9, r0.zzzw, r9.zxyw
+/*   23   */          mad r10.xy__, r0.zzzz, -r0.ywww, r0.ywww
+/*   24   */          dp2add r0._y__, r3.wzzz, r10.xyyy, c253.xxxx
+/*    1.1 */       exec    // PredicateClean=false
+/*   25   */          add r0.x___, r0.xxxx, r9.wwww
+/*   26   */          mul r6.xyz_, r12.zxyy, r10.yyyy
+              +       subsc r3.x___, c253.z, r0.x
+/*   27   */          mad r6.xyz_, r11.yzxx, r10.xxxx, r6.zxyy
+/*   28   */          add r6.xyz_, r6.zyxx, r9.yxzz
+              +       setp_ne r0._, r4.x
+/*   29   */          mad r0.xy__, r0.zzzz, r3.yxxx, r0.yxxx
+/*    2.0 */  (p0) exec
+/*   30   */     (p0) tfetch2D r4._x__, r4.xy, tf3, LODBias=-2
+/*   31   */          serialize
+                      max r0._, c0, c0
+/*    2.1 */       exec
+/*   32   */          mul r0.__zw, r_abs[8].yyyx, c255.xxxy
+/*   33   */          tfetch2D r0.___w, r0.wz, tf15
+/*    3.0 */       alloc colors
+/*    3.1 */       exec
+/*   34   */          mad r4.x_zw, r4.yyyy, c147.zyyx, c148.zyyx
+/*   35   */          mad r9.xyz_, r4.yyyy, c141.zyxx, c142.zyxx
+/*   36   */          min oC0.___w, r0.yyyy, c2.wwww
+/*   37   */          dp3 r2.___w, r2.zxyy, r2.zxyy
+/*   38   */          dp3 r0._y__, r6.yxzz, r6.yxzz
+/*   39   */          dp3 r0.__z_, r1.zxyy, r1.zxyy
+              +       subsc_sat r1.___w, c253.z, r0.w
+/*    4.0 */       exec
+/*   40   */          add r10.___w, -r1.wwww, c253.zzzz
+              +       rsq r0.__z_, r_abs[0].z
+/*   41   */          add r0._y__, r0.yyyy, r4.yyyy
+              +       rsq r0.___w, r_abs[2].w
+/*   42   */          mad r10.xyz_, -r0.wwww, r2.xyzz, c133.xyzz
+/*   43   */          mul r8.xyz_, -r0.zzzz, r1.xyzz
+/*   44   */          add r0._y__, r0.yyyy, r7.wwww
+/*   45   */          mul r3.xyz_, r0.yyyy, r7.zxyy
+/*    4.1 */       exec
+/*   46   */          dp3 r0.__z_, r8.zxyy, c146.zxyy
+/*   47   */          dp3 r1.__z_, r10.zxyy, r10.zxyy
+              +       mulsc r0._y__, c255.z, r0.x
+/*   48   */          dp3 r1.x___, r8.zxyy, c129.zxyy
+              +       mulsc r1._y__, c255.w, r0.x
+/*   49   */          max r0.___w, r1.xxxx, c253.xxxx
+              +       rsq r0.x___, r_abs[1].z
+/*   50   */          mad r2.xyz_, r0.wwww, c151.zxyy, c150.zxyy
+/*   51   */          mul r7.xyz_, r10.yxzz, r0.xxxx
+              +       subsc_sat r0.___w, -c254.y, -r0.z
+/*    5.0 */       exec
+/*   52   */          dp3_sat r0.x___, r7.zyxx, r8.zxyy
+              +       mulsc r10.x___, c153.x, r0.w
+/*   53   */          mul r2.xyz_, r6.yzxx, r2.xzyy
+              +       mulsc r10._y__, c153.y, r0.w
+/*   54   */          max r8.xyz_, r2.xyzz, c253.xxxx
+              +       mulsc r10.__z_, c153.z, r0.w
+/*   55   */          mul r7, r10.yzxw, r6.zyxw
+              +       addsc r0.__z_, c254.x, r4.y
+/*   56   */          mul r2.xyz_, r7.xyzz, r0.zzzz
+              +       log r0.x___, r0.x
+/*   57   */          mad r3.xyz_, r9.xzyy, r8.xzyy, r3.xyzz
+/*    5.1 */       exec
+/*   58   */          mul r0._y__, r0.yyyy, r0.xxxx
+              +       mulsc_sat r0.__z_, c253.y, r1.x
+/*   59   */          add r0.x___, r1.wwww, r7.wwww
+              +       exp r0._y__, r0.y
+/*   60   */          mul_sat r0.___w, r1.yyyy, r0.yyyy
+              +       subsc r0._y__, c253.z, r0.x
+/*   61   */          mul r1.xyz_, r0.wwww, c152.xyzz
+              +       mulsc r0._y__, c254.x, r0.y
+/*   62   */          max r0._y__, r0.yyyy, r0.zzzz
+/*   63   */          mad r0._yzw, -r0.yyyy, c135.yyzx, c253.zzzz
+/*    6.0 */       exec
+/*   64   */          mad r0._yzw, r3.xxzy, r0.zzyw, r2.yyxz
+/*   65   */          mad r0.xyz_, r1.xzyy, r0.xxxx, r0.wyzz
+/*   66   */          mad r1.xyz_, r6.xyzz, r4.wxzz, -r0.xyzz
+/*   67   */          mad r0.xyz_, r1.yxzz, r6.wwww, r0.yxzz
+/*   68   */          mul r0.xyz_, r0.xzyy, c131.zyxx
+/*   69   */          mad r1.xyz_, r0.yzxx, r5.wwww, r5.yxzz
+/*    6.1 */       exece
+/*   70   */          dp3 r0._y__, r1.zyxx, c253.zzzz
+/*   71   */          mulsc r0.x___, c252.x, r0.y
+/*   72   */          add r0._yzw, r1.zzxy, -r0.xxxx
+/*   73   */          mad oC0.xyz_, r0.wzyy, c252.yyyy, r0.xxxx

@@ -94,9 +94,11 @@ class SpirvShaderTranslator : public ShaderTranslator {
       // every hidden pixel is shaded; with neither, early depth tests apply.
       uint32_t no_alpha_test : 1;
       uint32_t no_alpha_to_coverage : 1;
-      // any360: every texture the draw's pixel shader fetches has unsigned components only (fetch constant signs 0):
-      // the signs are constants, so the driver drops the signed samples and the per-component sign switches.
-      uint32_t textures_unsigned : 1;
+      // any360: the post-swizzle signs, the data dimension, the resolution scale, whether the texture covers the
+      // draw's scissor and the point magnification of each fetch constant the pixel shader samples are
+      // specialization constants (kTextureSpecializationId), set when the pipeline is created, instead of system and
+      // fetch constant reads: the driver drops the samples, sign switches and branches the draw cannot take.
+      uint32_t textures_specialized : 1;
     } pixel;
     uint64_t value = 0;
 
@@ -112,6 +114,13 @@ class SpirvShaderTranslator : public ShaderTranslator {
              vertex.vertex_kill_and;
     }
   };
+
+  // any360: the SpecId of fetch constant N's specialization constant is kTextureSpecializationId + N.
+  static constexpr uint32_t kTextureSpecializationId = 0;
+  static constexpr uint32_t kTextureSpecialization3D = 1u << 8;
+  static constexpr uint32_t kTextureSpecializationResolutionScaled = 1u << 9;  // kSystemConstantTexturesResolutionScaled
+  static constexpr uint32_t kTextureSpecializationWholeTarget = 1u << 10;      // kSystemConstantTexturesWholeTarget
+  static constexpr uint32_t kTextureSpecializationMagPoint = 1u << 11;        // fetch constant mag filter is point
 
   enum : uint32_t {
     kSysFlag_VertexIndexLoad_Shift,
@@ -786,6 +795,12 @@ class SpirvShaderTranslator : public ShaderTranslator {
   // set internally, optionally doing linear interpolation between the an
   // existing value and the new one (the result location may be the same as for
   // the first lerp endpoint, but not across signedness).
+  // any360: the specialization constant of a fetch constant (Modification::pixel::textures_specialized): its
+  // post-swizzle signs in bits 0-7 (2 bits a result component, xenos::TextureSign), then the kTextureSpecialization*
+  // bits.
+  spv::Id TextureSpecialization(uint32_t fetch_constant_index);
+  // any360: a bit of the specialization constant of a fetch constant, as a specialization constant bool.
+  spv::Id TextureSpecializationBit(uint32_t fetch_constant_index, uint32_t bit);
   void SampleTexture(spv::Builder::TextureParameters& texture_parameters,
                      spv::ImageOperandsMask image_operands_mask, spv::Id image_unsigned,
                      spv::Id image_signed, spv::Id sampler, spv::Id is_any_unsigned,
@@ -1006,6 +1021,7 @@ class SpirvShaderTranslator : public ShaderTranslator {
   // are, for regular fetches, two bindings (unsigned and signed).
   std::vector<TextureBinding> texture_bindings_;
   std::vector<SamplerBinding> sampler_bindings_;
+  std::array<spv::Id, 32> texture_specializations_;
 
   // VS as VS only - int, or VS as compute (kMemExportCompute) only - uint3.
   spv::Id input_vertex_index_;

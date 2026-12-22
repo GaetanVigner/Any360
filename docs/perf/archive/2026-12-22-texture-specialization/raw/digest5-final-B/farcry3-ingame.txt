@@ -1,0 +1,14 @@
+gfx_replay: F:\FarCry3\captures\fc3-0.1.968\fc3_ingame_0.1.968.a360cap
+gfx_replay: 0 kicks (0 stopped early), 0 pages (0 outside), 0 reference frames, 0 compared, 0 presented
+gfx_replay: 0.2 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 0.0, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 0 looked up, 0 made (0.0%), 0.0 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 0 draws, 0 skipped, 0 failed; 0 resolves, 0 shaders, 0 pipelines, 0 render targets, 0 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 0 EDRAM alias copies (0 depth into colour, 0 between colour formats, 0 colour clears into depth, 0 rectangles); 0 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 0 times, copied back 0 (0.0 Mpixels; 0 copies a row), 0 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 2 idle waits
+gfx_replay: synchronous memexports (last pass): 0 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.00 ms, 0.0 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.00 ms, flush 0.00, wait 0.00, write-back 0.00; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 673 (0.2 MB requested); process peak working set 487 MB, peak private 1120 MB
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+gfx_replay: cannot open F:\FarCry3\captures\fc3-0.1.968\fc3_ingame_0.1.968.a360cap

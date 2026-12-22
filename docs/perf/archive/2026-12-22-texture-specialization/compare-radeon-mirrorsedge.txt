@@ -1,0 +1,13 @@
+mirrorsedge-elevator: draws GPU ms/pass  time4-base-B median 1524.92 [1523.05-1548.57]  time4-final-B median 1172.79 [1170.19-1187.01]  ratio 1.300x; all GPU work 3315.92 vs 2963.96
+    ps 7C3D42C452ACE709:  11750.42 ->   5813.83 us a draw (2.021x), 423.0 ms in the run
+    ps 2F97DCEA91AE8085:   3040.73 ->   2250.27 us a draw (1.351x), 319.3 ms in the run
+    ps 4109953C5F909087:     13.90 ->     13.90 us a draw (1.000x), 285.0 ms in the run
+    ps 630A5D989B7FA5A8:   2627.35 ->   1637.79 us a draw (1.604x), 281.1 ms in the run
+    ps 91FDFE9A20521704:   2129.29 ->   1887.09 us a draw (1.128x), 274.7 ms in the run
+    ps 8E5885013AB1B275:   1940.06 ->   1379.95 us a draw (1.406x), 256.1 ms in the run
+    ps 791C17EFC0DD7143:    789.07 ->    542.46 us a draw (1.455x), 201.2 ms in the run
+    ps 51C42346F781BCBA:   5314.19 ->   4126.39 us a draw (1.288x), 191.3 ms in the run
+    ps EE07FE3337F921CD:   5312.47 ->   4395.83 us a draw (1.209x), 191.2 ms in the run
+    ps 947DF360BB0CA93D:    826.54 ->    489.58 us a draw (1.688x), 178.5 ms in the run
+    ps 5BBD5743C6135A62:     13.22 ->     13.22 us a draw (1.000x), 144.5 ms in the run
+    ps FC036F487B68AA93:   2934.19 ->   1659.17 us a draw (1.768x), 105.6 ms in the run

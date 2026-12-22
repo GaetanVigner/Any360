@@ -1,0 +1,52 @@
+crackdown-city: draws GPU ms/pass  time-base-B median 2762.01 [2760.29-2835.35]  time-spec-B median 2725.58 [2719.43-2825.10]  ratio 1.013x; all GPU work 4360.37 vs 4322.50
+    ps 6A6AA56007BC90BF:     55.30 ->     55.16 us a draw (1.003x), 2360.7 ms in the run
+    ps F97FFAB436756000:   9934.80 ->   9764.60 us a draw (1.017x), 1251.1 ms in the run
+    ps B3D1B16292C5D46B:   9763.74 ->   9074.83 us a draw (1.076x), 1229.3 ms in the run
+    ps 914787DFDA3B1D07:   5534.67 ->   5530.30 us a draw (1.001x), 697.0 ms in the run
+    ps 694ECE4C71D9AE20:      8.95 ->      8.83 us a draw (1.015x), 688.9 ms in the run
+    ps DA2A82D431A9042D:     23.90 ->     23.88 us a draw (1.001x), 273.8 ms in the run
+    ps 81BD4F028234FF53:      5.42 ->      5.34 us a draw (1.014x), 201.6 ms in the run
+    ps BB6555641939D209:   1377.38 ->   1376.91 us a draw (1.000x), 173.5 ms in the run
+    ps F5D81FD5CB373DDB:     75.59 ->     75.48 us a draw (1.001x), 133.1 ms in the run
+    ps 9017D139D09621E4:    615.44 ->    641.67 us a draw (0.959x), 118.1 ms in the run
+    ps DEDF139CFA7248A4:     75.08 ->     75.00 us a draw (1.001x), 103.8 ms in the run
+    ps 0035D25D6E9B7870:    372.57 ->    372.28 us a draw (1.001x), 91.5 ms in the run
+simpsons-street: draws GPU ms/pass  time-base-B median 96.50 [96.17-98.87]  time-spec-B median 96.47 [95.98-100.76]  ratio 1.000x; all GPU work 104.50 vs 104.57
+    ps 988E9512ACADBAB9:  15604.17 ->  15572.50 us a draw (1.002x), 93.6 ms in the run
+    ps A5AE89199CFCE1D0:   8809.00 ->   8820.33 us a draw (0.999x), 52.9 ms in the run
+    ps A22FE0F87A0F048D:     55.94 ->     55.87 us a draw (1.001x), 50.0 ms in the run
+    ps 42444F7176BF2326:   6003.33 ->   5994.17 us a draw (1.002x), 36.0 ms in the run
+    ps F358BCB1A7A70FB5:     22.47 ->     22.34 us a draw (1.006x), 30.3 ms in the run
+    ps 81BD4F028234FF53:      9.72 ->      9.03 us a draw (1.076x), 11.0 ms in the run
+    ps 96ED848952F58DDB:      6.05 ->      6.04 us a draw (1.002x), 3.6 ms in the run
+    ps 51D94661F0591795:    767.25 ->    768.25 us a draw (0.999x), 3.1 ms in the run
+    ps FA02F9C4228B3B9D:      5.53 ->      5.67 us a draw (0.976x), 2.9 ms in the run
+    ps B9D4AF8D00F86595:      3.55 ->      3.65 us a draw (0.973x), 2.6 ms in the run
+    ps E6EBFCC63D47F31E:     55.83 ->     55.67 us a draw (1.003x), 0.3 ms in the run
+    ps 579F62A14EF928B8:     22.25 ->     22.17 us a draw (1.004x), 0.3 ms in the run
+splitsecond-race: draws GPU ms/pass  time-base-B median 450.29 [446.76-471.08]  time-spec-B median 437.59 [436.95-438.28]  ratio 1.029x; all GPU work 1099.75 vs 1080.00
+    ps 511753CCBD5D7721:   7369.80 ->   7268.53 us a draw (1.014x), 110.2 ms in the run
+    ps 327FCAE278D1EAFE:    467.33 ->    443.54 us a draw (1.054x), 84.1 ms in the run
+    ps B5EEDB7DA7DAB71B:   5223.73 ->   5216.13 us a draw (1.001x), 78.3 ms in the run
+    ps 5FA2A82976D41614:    140.90 ->    131.99 us a draw (1.068x), 62.2 ms in the run
+    ps 1E7E3902F7F066C2:   3277.60 ->   2918.73 us a draw (1.123x), 48.6 ms in the run
+    ps A62CCF00A4255BB1:   3063.73 ->   3127.80 us a draw (0.980x), 45.9 ms in the run
+    ps 8391FFB8F4EA66F3:      9.85 ->      9.70 us a draw (1.015x), 44.7 ms in the run
+    ps 713FF2209FB20652:     86.77 ->     83.71 us a draw (1.037x), 31.1 ms in the run
+    ps 1D881DDDD45F9506:    115.47 ->    114.95 us a draw (1.005x), 31.1 ms in the run
+    ps 1F8A77C13FC4FB2E:    128.91 ->    122.53 us a draw (1.052x), 23.2 ms in the run
+    ps DF058E48345ADAE4:    115.90 ->    114.32 us a draw (1.014x), 20.9 ms in the run
+    ps EAEE2839767BA537:   1354.40 ->   1351.53 us a draw (1.002x), 20.3 ms in the run
+farcry3-ingame: draws GPU ms/pass  time-base-B median 722.72 [719.90-747.20]  time-spec-B median 693.53 [692.67-695.30]  ratio 1.042x; all GPU work 3776.52 vs 3750.35
+    ps 25153FB78296722F:   9446.14 ->   9155.55 us a draw (1.032x), 198.4 ms in the run
+    ps 09DA63A2140B4CB7:     99.72 ->     95.47 us a draw (1.045x), 145.4 ms in the run
+    ps 002E012DC2551AC8:   6030.48 ->   6177.55 us a draw (0.976x), 126.6 ms in the run
+    ps DDDD7341083E28CE:   2082.53 ->   1790.28 us a draw (1.163x), 125.0 ms in the run
+    ps BF989D8FB5FB2A5C:    103.99 ->     92.53 us a draw (1.124x), 106.7 ms in the run
+    ps 209DC7859EA11E70:   4405.71 ->   4403.19 us a draw (1.001x), 105.7 ms in the run
+    ps 7CA12CB2DAE8F123:   4920.29 ->   5014.64 us a draw (0.981x), 103.3 ms in the run
+    ps F75AB74BD9EE8EAE:   4903.10 ->   4979.86 us a draw (0.985x), 103.0 ms in the run
+    ps 8391FFB8F4EA66F3:      7.98 ->      7.98 us a draw (1.001x), 97.9 ms in the run
+    ps 4587C45019C9A6BE:   3246.00 ->   3248.60 us a draw (0.999x), 68.2 ms in the run
+    ps 775B91297B6C8415:   2543.57 ->   2386.76 us a draw (1.066x), 53.4 ms in the run
+    ps 9B39940BD7D75B75:     33.68 ->     31.81 us a draw (1.059x), 50.1 ms in the run

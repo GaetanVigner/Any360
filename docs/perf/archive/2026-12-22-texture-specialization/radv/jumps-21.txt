@@ -1,0 +1,21 @@
+1CBD off:  | on: 
+25CF off: VGPRs=40 VGPRs=0 Instructions=864 Branches=18  | on: VGPRs=32 VGPRs=0 Instructions=649 Branches=14 
+2656 off:  | on: 
+3047 off: VGPRs=16 VGPRs=0 Instructions=283 Branches=3  | on: VGPRs=16 VGPRs=0 Instructions=288 Branches=5 
+30B7 off:  | on: 
+31DE off:  | on: 
+3B34 off:  | on: 
+4A5F off:  | on: 
+579F off: VGPRs=32 VGPRs=0 Instructions=820 Branches=18  | on: VGPRs=40 VGPRs=0 Instructions=634 Branches=12 
+5954 off:  | on: 
+695F off: VGPRs=16 VGPRs=0 Instructions=283 Branches=3  | on: VGPRs=16 VGPRs=0 Instructions=288 Branches=5 
+735C off:  | on: 
+79F0 off:  | on: 
+96ED off: VGPRs=40 VGPRs=0 Instructions=1106 Branches=16  | on: VGPRs=32 VGPRs=0 Instructions=886 Branches=15 
+A22F off: VGPRs=40 VGPRs=0 Instructions=1354 Branches=20  | on: VGPRs=32 VGPRs=0 Instructions=1086 Branches=18 
+B15F off:  | on: 
+BFD6 off:  | on: 
+D71E off:  | on: 
+E808 off: VGPRs=40 VGPRs=0 Instructions=874 Branches=13  | on: VGPRs=32 VGPRs=0 Instructions=690 Branches=10 
+F358 off: VGPRs=40 VGPRs=0 Instructions=996 Branches=16  | on: VGPRs=32 VGPRs=0 Instructions=856 Branches=15 
+FA02 off: VGPRs=40 VGPRs=0 Instructions=1117 Branches=16  | on: VGPRs=32 VGPRs=0 Instructions=904 Branches=15 

@@ -137,6 +137,33 @@ int main() {
     CHECK(again.Load(v1, kMsaa4) && again.size() == 3 && again.launch() == 2);
   }
 
+  // A store written before the texture specialization (128-byte recipes): read with the specialization zero (every
+  // texture unsigned and 2D), its settings and launches kept.
+  {
+    const std::string old_path = (dir / "v2-128.recipes").string();
+    std::FILE* f = std::fopen(old_path.c_str(), "wb");
+    const char magic[8] = {'A', '3', '6', '0', 'R', 'C', 'P', '2'};
+    const uint32_t bytes = 128, launch = 4, shaders = 0, count = 2;
+    std::fwrite(magic, 1, 8, f), std::fwrite(&bytes, 4, 1, f), std::fwrite(&launch, 4, 1, f), std::fwrite(&shaders, 4, 1, f);
+    std::fwrite(&count, 4, 1, f);
+    for (uint32_t n = 0; n < count; ++n) {
+      const PipelineRecipe r = Recipe(n);
+      const uint64_t settings = kMsaa4;
+      const uint32_t last = 4, pad = 0;
+      std::fwrite(&r, bytes, 1, f), std::fwrite(&settings, 8, 1, f), std::fwrite(&last, 4, 1, f), std::fwrite(&pad, 4, 1, f);
+    }
+    std::fclose(f);
+    PipelineRecipeStore old;
+    CHECK(old.Load(old_path, kMsaa4));
+    CHECK(old.size() == 2 && old.launch() == 5 && old.warm().size() == 2);
+    for (uint32_t n = 0; n < 2; ++n) {
+      PipelineRecipe expected = Recipe(n);
+      std::memset(reinterpret_cast<char*>(&expected) + 128, 0, sizeof(expected) - 128);
+      CHECK(std::memcmp(&old.entry(n).recipe, &expected, sizeof(expected)) == 0 && old.entry(n).last_launch == 4);
+    }
+    std::printf("gfx_recipe_store_tests: a store of 128-byte recipes read with the texture specialization zero\n");
+  }
+
   // An unreadable file: an empty store, Load false.
   {
     const std::string bad = (dir / "bad.recipes").string();

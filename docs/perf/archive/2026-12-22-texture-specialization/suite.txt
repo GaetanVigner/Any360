@@ -1,0 +1,1482 @@
+-- any360 cpu: no mirrorsedge files on this machine, cpu_e2e_tests not built
+-- any360 cpu: no crackdown files on this machine, cpu_e2e_tests_crackdown not built
+-- title_icon_probe: title icon up to date (F:\Any360\any360-gpu-opt-shaders\layer\gfx\tests\data\title_icon_fixture.png)
+-- title_icon_own_probe: keeps the icon of F:/Any360/any360-gpu-opt-shaders/out/final/gfx/title_icon_own.rc (Any360's title icon skipped; drop that ICON line to get it)
+-- Any360 FFmpeg: x86 assembly on the XMA path (F:/Crackdown/tools/nasm/nasm-2.16.03/nasm.exe)
+-- Configuring done (5.2s)
+-- Generating done (0.2s)
+-- Build files have been written to: F:/Any360/any360-gpu-opt-shaders/out/final
+[0/2] Re-checking globbed directories...
+[1/73] C:\WINDOWS\system32\cmd.exe /C "cd /D F:\Any360\any360-gpu-opt-shaders\out\final && F:\VisualStudio\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe -DROOT=F:/Any360/any360-gpu-opt-shaders/layer/sys/../.. -DOUT=F:/Any360/any360-gpu-opt-shaders/out/final/generated/any360/sys/version_generated.h -P F:/Any360/any360-gpu-opt-shaders/layer/sys/cmake/any360_version.cmake"
+suite_coverage_tests: 6 checks passed
+sys_object_tests: pool: 23 slabs after the rounds, 1 double frees seen
+sys_object_tests: file lookups: 4 directory listings
+sys_object_tests: process allocations: 12 calls and 1088 bytes while the other thread runs, 12 and 1088 after it ends; this thread's own 1
+sys_object_tests: mount lookups: 40000 paths, 10405 on a mount, 3738 resolved against the model, 412 mounts and unmounts
+sys_object_tests: mount lookups under a writer: 30003 reads, 0 wrong
+sys_object_tests: profile open + close: 0.0 allocations, 0 bytes a pair
+sys_object_tests: input recording: 3 changes, at 0, 218, 437 ms
+sys_object_tests: allocation search on random fragmentation: 921 bottom up, 910 top down (bounded, aligned), 1123 failed, 0 missed windows, 0 out of bounds
+sys_object_tests: allocation search beside a shared owner: 999 allocations, 0 missed windows, 0 in its ranges
+sys_object_tests: physical exhaustion and 4 threads: 7478 allocations, 0 overlaps, 63 pages free after
+sys_object_tests: zero delays: 103 before the suspend, 0 spins while suspended (30 ms), 100 after the resume
+sys_object_tests: thread ids from the host's first id: 1000, 1001
+sys_object_tests: KeSetAffinityThread on itself, ns / B / allocations a call: moving 7.4 / 0 / 0, staying 7.5 / 0 / 0; on a simulated 2-processor host with the system's hint, moving 399.2 / 0 / 0, staying 5.3 / 0 / 0; on a simulated 6-processor host (no hint), moving 4.9 / 0 / 0; the system's hint alone (bound when moving on fewer than 6): 397.2 ns; the console runtime's work a call (two stores, the host thread pinned): 43228.0 ns
+sys_object_tests: spin pacer at 62 FPS: 0 of 280 frames late (worst 0.000 ms), 88% of the wait slept, margin 0.80 ms, 291 sleeps, 0 unsafe ends
+sys_object_tests: spin pacer with 3 ms overshoots: 3 spikes, 1 of 380 frames late (worst 2.000 ms), 59% slept, margin 0.78 ms
+sys_object_tests: spin pacer on a job system's yields: 0 sleeps over 51584 zero delays
+sys_object_tests: spin pacer from 30 to 62 FPS: 0 late before, 1 of the 30 frames after the switch (worst 16.64 ms), 0 late later with 82% slept
+sys_object_tests: spin pacer with heavy stretches: 0 of 280 frames late, 42% slept
+sys_object_tests: spin pacer, back-off on, Windows sleeps: 0 of 260 frames late, 86% of the wait slept, margin 1.01 ms, 0 back-off slices
+sys_object_tests: spin pacer on a render thread's waits (16.13 ms +- 1 ms): 0% of the idle time slept, 0 of 560 frames' work seen late (worst 0.000 ms)
+sys_object_tests: idle back-off off: 3900 jobs, 0% of the idle time slept, work seen at worst 0.000 ms late (0.000 ms after waits under 2 ms), 0 slices over 21379521 zero delays
+sys_object_tests: idle back-off on: 3900 jobs, 84% of the idle time slept, work seen at worst 1.358 ms late (0.000 ms after waits under 2 ms), 22518 slices over 4710041 zero delays
+sys_object_tests: 0 failing checks
+sys_version_tests: Any360 0.1.984 (8f37ad23, modified), passed
+sys_dispatch_table_tests: 0 failing checks
+sys_processor_tests: 0 failing checks
+sys_guest_write_tests: a 256 KB read into watched pages without the hook: 2 host reads, 64 faults
+sys_guest_write_tests: with the hook: 1 host reads, 0 faults, 1 range(s) told, 1 reported
+sys_guest_write_tests: LDI into 32 KB of watched pages with the hook: 0 faults, 1 told, 1 reported
+sys_guest_write_tests: 0 failing checks
+sys_async_io_tests: 85 reads went to the I/O threads
+sys_async_io_tests: 0 failing checks
+sys_input_tests: (expected) gamepad.xbox:q: unknown Xbox control
+sys_input_tests: (expected) gamepad.jump: a target is xbox:<control> or action:<name>
+sys_input_tests: (expected) gamepad.xbox:x: unknown control "nowhere"
+sys_input_tests: (expected) gamepad.xbox:x: a source is a control name or an object with "control"
+sys_input_tests: (expected) gamepad.xbox:x: a source is a control name or an object with "control"
+sys_input_tests: (expected) gamepad.base: a profile's base is a profile name
+sys_input_tests: (expected) bad: a profile is an object
+sys_input_tests: 0 failing checks
+sys_png_tests: 0 failing checks
+cab: 94 streams decoded, 66 with E8 translation
+sys_ldi_tests: all passed
+sys_adapter_tests: all passed
+sys_net_tests: 0 failing checks
+xdk_crt_tests: 6786587 checks, 0 failing
+xdk_xapi_tests: XMemSet: 15998 fills compared with the model
+xdk_xapi_tests: 1812296 checks, 0 failing
+xdk_xaudio_tests: 28307 checks, 0 failing
+xdk_zlib_tests: inflate_fast: 6770 calls compared (1500 valid streams taken whole; 1505 handed back, 45 declined; 3901 with corrupted tables); skipped: 90 model runs that do not end, 9 handed back with a wrapped bit count
+xdk_zlib_tests: 13553 checks, 0 failing
+xdk_libpng_tests: png_read_filter_row: 3757 calls compared, 143 declined (Average and Paeth with bpp above rowbytes), then the declines asked for
+xdk_libpng_tests: 11577 checks, 0 failing
+xdk_crt_math_tests: sin, cos, asin: 372058 calls compared with their models (result bits and memory), 20 NaN arguments declined by sin and cos; atan2, pow: 319790 compared, 1562 declined (NaN, infinity, pow of 0)
+xdk_crt_math_tests: 1385286 checks, 0 failing
+xdk_xaudio_reverb_tests: 336 frames compared with the model (state, outputs, stack) in 29 sequences; 6869 denormal words left in the dying-out states; the loop promoted on 312 frames, plain on the 24 forced
+xdk_xaudio_reverb_tests: 681 checks, 0 failing
+xdk_d3d_tests: buffer append: 19617 calls compared (8369 copied, 4016 past their capacity)
+xdk_d3d_tests: resource AddRef + Release: 5.4 ns a pair (atomic), reference 1.2 ns; 0 bytes allocated
+xdk_d3d_tests: vertex buffer unlock: 20000 compared (7122 last unlocks, 7054 write-backs); a lock + unlock 4.75 ns (4.50 the last), lock + one CAS floor 4.35, reference without the atomic 0.00 (0.00); 0 bytes, 0 allocations a call
+xdk_d3d_tests: GetType 1.05 ns a call (reference 0.99), format block 0.24 ns (reference 2.13); 0 bytes, 0 allocations
+xdk_d3d_tests: texture sizes 0.08 ns a call (reference 0.08), level bytes 2.37 ns (reference 2.19), 177661 level calls compared, 22339 declined; 0 bytes, 0 allocations
+xdk_d3d_tests: 1376844 checks, 0 failing
+xdk_d3d_state_tests: codbo's binding layout: 800 of 800 calls of 4 bound natives taken
+xdk_d3d_state_tests: mirrorsedge's binding layout: 400 of 400 calls of 2 bound natives taken
+xdk_d3d_state_tests: simpsons's binding layout: 200 of 200 calls of 4 bound natives taken
+xdk_d3d_state_tests: state fields on a title's binding layout: 31 functions, 93000 calls compared, 0 declined
+xdk_d3d_state_tests: state fields: 94 functions, 279041 calls compared, 2959 declined; 2.44 ns a call (reference 5.78); 0 bytes, 0 allocations
+xdk_d3d_state_tests: GetData 17495 calls compared (event 3426, occlusion 6225, extent 5565, other 2279), 2320 kicks, 2505 declined
+xdk_d3d_state_tests: 1852787 checks, 0 failing
+cpu_isa_tests: fmadds 641 * 6700417 * 2^-56 + 1: 3F800000 (rounded to double, then to single), the ISA 3F800001 (rounded once)
+cpu_isa_tests: fadd inf + -inf: FFF8000000000000 (the host's default NaN), the ISA 7FF8000000000000
+cpu_isa_tests: fmuls of two NaNs, frA 7FF8000020000000 and frB FFF8000040000000: FFF8000040000000 (the host compiler's operand order picks it), the ISA 7FF8000020000000 (frA's)
+cpu_isa_tests: stfs of the double 1/3: 3EAAAAAB (rounded to single), the ISA 3EAAAAAA (truncated)
+cpu_isa_tests: mtmsrd r4,1 of 0xFFFFFFFF: msr 8020 (EE and IR) and the global lock released (any register but r13), the ISA 8002 (EE and RI), the lock's state not an MSR bit
+cpu_isa_tests: fctidz of 2^63: 7FFFFFFFFFFFFFFF, the ISA 7FFFFFFFFFFFFFFF (saturated; ReXGlue 8000000000000000)
+cpu_isa_tests: fctid of 2^63: 7FFFFFFFFFFFFFFF, the ISA 7FFFFFFFFFFFFFFF (saturated; ReXGlue 8000000000000000)
+cpu_isa_tests: sraw of 0x80000000 by 32: CA 0 (the amount taken as 31), the ISA 1
+cpu_isa_tests: srad of 2^63 by 64: CA 0 (the amount taken as 63), the ISA 1
+cpu_isa_tests: fnmadds of a NaN frA 7FF8000000000000: FFF8000000000000 (negated), the ISA 7FF8000000000000 (the NaN)
+cpu_isa_tests: fsqrt of -1: FFF8000000000000 (the host's default NaN), the ISA 7FF8000000000000
+cpu_isa_tests: stwcx. with no lwarx before it, the word 40007320 equal to the context's reserved value: stores (12345678, eq 1), the ISA does not (no reservation, eq 0)
+cpu_isa_tests: vaddfp inf + -inf: FFC00000 (the host's default NaN), the ISA 7FC00000
+cpu_isa_tests: vaddfp of the denormal 00000001 and 0, entered with the flush mode off: 00000000 (non-Java mode, flushed), Java mode 00000001
+cpu_isa_tests: vmaddfp (1 + 2^-12)^2 - 1: 3A000400 (rounded once, as the ISA), 3A000000 rounded twice (the older recompiler's, Mirror's Edge's reference)
+cpu_isa_tests: mtfsf 255 of 0xF9 then mffs: 1 (only RN kept), the ISA F9 (the enables kept)
+cpu_isa_tests: mtfsf 1 (field 7, RN) of 3 then mffs: RN 0 (FM read from the other end, field 0 written), the ISA 3
+cpu_isa_tests: vmaxfp of the NaN 7FC00001 and 1.0: 3F800000 (the host's maxps gives vB), the ISA 7FC00001 (the NaN)
+cpu_isa_tests: vrefp of 3.0: 3EAAAAAB (1 / 3 rounded once), the ISA an estimate within 1/4096 of it
+cpu_isa_tests: vcmpbfp of a NaN against 1.0: 00000000 (the host's compares are false), the ISA C0000000; vcmpbfp. of 3.0 against 1.0 in every element: cr6 lt 1 (every element out of bounds), the ISA 0 (lt not set by vcmpbfp.)
+cpu_isa_tests: vrsqrtefp over 1,048,576 positive normals: relative error at most 0.000196 (the ISA allows 1/4096), 774937 estimates above 1 / sqrt(x)
+cpu_isa_tests: vexptefp over [-126, 127) in steps of 1/4096: relative error at most 2.03e-07 (the ISA allows 1/16)
+cpu_isa_tests: aimed draws: 15 of 28 registers and 357 of 1024 words of a page from the values
+cpu_isa_tests: 194 cases, 794624 states, all match the ISA
+cpu_imports_tests: 832 imports, 832 resolved to kExports (834 exports), xboxkrnl 131 through CallImport 50000000: all match
+cpu_isa_tests: fmadds 641 * 6700417 * 2^-56 + 1: 3F800000 (rounded to double, then to single), the ISA 3F800001 (rounded once)
+cpu_isa_tests: fadd inf + -inf: FFF8000000000000 (the host's default NaN), the ISA 7FF8000000000000
+cpu_isa_tests: fmuls of two NaNs, frA 7FF8000020000000 and frB FFF8000040000000: 7FF8000020000000 (the host compiler's operand order picks it), the ISA 7FF8000020000000 (frA's)
+cpu_isa_tests: stfs of the double 1/3: 3EAAAAAB (rounded to single), the ISA 3EAAAAAA (truncated)
+cpu_isa_tests: mtmsrd r4,1 of 0xFFFFFFFF: msr 8020 (EE and IR) and the global lock released (any register but r13), the ISA 8002 (EE and RI), the lock's state not an MSR bit
+cpu_isa_tests: fctidz of 2^63: 7FFFFFFFFFFFFFFF, the ISA 7FFFFFFFFFFFFFFF (saturated; ReXGlue 8000000000000000)
+cpu_isa_tests: fctid of 2^63: 7FFFFFFFFFFFFFFF, the ISA 7FFFFFFFFFFFFFFF (saturated; ReXGlue 8000000000000000)
+cpu_isa_tests: sraw of 0x80000000 by 32: CA 0 (the amount taken as 31), the ISA 1
+cpu_isa_tests: srad of 2^63 by 64: CA 0 (the amount taken as 63), the ISA 1
+cpu_isa_tests: fnmadds of a NaN frA 7FF8000000000000: FFF8000000000000 (negated), the ISA 7FF8000000000000 (the NaN)
+cpu_isa_tests: fsqrt of -1: FFF8000000000000 (the host's default NaN), the ISA 7FF8000000000000
+cpu_isa_tests: stwcx. with no lwarx before it, the word 40007320 equal to the context's reserved value: stores (12345678, eq 1), the ISA does not (no reservation, eq 0)
+cpu_isa_tests: vaddfp inf + -inf: FFC00000 (the host's default NaN), the ISA 7FC00000
+cpu_isa_tests: vaddfp of the denormal 00000001 and 0, entered with the flush mode off: 00000000 (non-Java mode, flushed), Java mode 00000001
+cpu_isa_tests: vmaddfp (1 + 2^-12)^2 - 1: 3A000400 (rounded once, as the ISA), 3A000000 rounded twice (the older recompiler's, Mirror's Edge's reference)
+cpu_isa_tests: mtfsf 255 of 0xF9 then mffs: 1 (only RN kept), the ISA F9 (the enables kept)
+cpu_isa_tests: mtfsf 1 (field 7, RN) of 3 then mffs: RN 0 (FM read from the other end, field 0 written), the ISA 3
+cpu_isa_tests: vmaxfp of the NaN 7FC00001 and 1.0: 3F800000 (the host's maxps gives vB), the ISA 7FC00001 (the NaN)
+cpu_isa_tests: vrefp of 3.0: 3EAAAAAB (1 / 3 rounded once), the ISA an estimate within 1/4096 of it
+cpu_isa_tests: vcmpbfp of a NaN against 1.0: 00000000 (the host's compares are false), the ISA C0000000; vcmpbfp. of 3.0 against 1.0 in every element: cr6 lt 1 (every element out of bounds), the ISA 0 (lt not set by vcmpbfp.)
+cpu_isa_tests: vrsqrtefp over 1,048,576 positive normals: relative error at most 0.000196 (the ISA allows 1/4096), 774937 estimates above 1 / sqrt(x)
+cpu_isa_tests: vexptefp over [-126, 127) in steps of 1/4096: relative error at most 2.03e-07 (the ISA allows 1/16)
+cpu_isa_tests: aimed draws: 15 of 28 registers and 357 of 1024 words of a page from the values
+cpu_isa_tests: on the runtime's PPCContext, volatile memory: 194 cases, 794624 states, all match the ISA
+cpu_scalar_fma_tests: fmadd    97336 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 28895 NaN results, 920 differ, the ISA's NaN: C runtime 26675, FMA unit 27595
+cpu_scalar_fma_tests: fmsub    97336 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 28895 NaN results, 9325 differ, the ISA's NaN: C runtime 18270, FMA unit 27595
+cpu_scalar_fma_tests: fnmsub   97336 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 28895 NaN results, 9325 differ, the ISA's NaN: C runtime 8885, FMA unit 480
+cpu_scalar_fma_tests: fnmadd   97336 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 28895 NaN results, 920 differ, the ISA's NaN: C runtime 480, FMA unit 480
+cpu_scalar_fma_tests: fmadds   97336 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 28895 NaN results, 828 differ, the ISA's NaN: C runtime 26849, FMA unit 27677
+cpu_scalar_fma_tests: fmsubs   97336 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 28895 NaN results, 9233 differ, the ISA's NaN: C runtime 18444, FMA unit 27677
+cpu_scalar_fma_tests: fnmsubs  97336 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 28895 NaN results, 9233 differ, the ISA's NaN: C runtime 9233, FMA unit 644
+cpu_scalar_fma_tests: fnmadds  97336 cases: 0 numbers differ, 0 blocks of 64 differ, 0 flags differ; 28895 NaN results, 828 differ, the ISA's NaN: C runtime 828, FMA unit 644
+cpu_scalar_fma_tests: 1881424 cases, 0 differ in a number or the flags
+cpu_scalar_exact_tests: fadd     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fsub     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmul     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmadd    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmsub    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fnmsub   97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fnmadd   97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fadds    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fsubs    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmuls    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmadds   97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmsubs   97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fnmsubs  97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fnmadds  97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fmr      97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fneg     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fabs     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fcmpu    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: frsp     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fcfid    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fdivs    97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fsel     97336 cases: 0 differ from ReXGlue's statements
+cpu_scalar_exact_tests: fctiwz   97336 cases: 0 differ from ReXGlue's statements; differ from the ISA's integer: 0, ReXGlue's 0
+cpu_scalar_exact_tests: fctidz differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 0x0.0000000000000p+0
+cpu_scalar_exact_tests: fctidz differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 -0x0.0000000000000p+0
+cpu_scalar_exact_tests: fctidz differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 0x1.0000000000000p+0
+cpu_scalar_exact_tests: fctidz   97336 cases: 2116 differ from ReXGlue's statements (the ISA's, not ReXGlue's); differ from the ISA's integer: 0, ReXGlue's 2116
+cpu_scalar_exact_tests: fctiw    97336 cases: 0 differ from ReXGlue's statements; differ from the ISA's integer: 0, ReXGlue's 0
+cpu_scalar_exact_tests: fctid differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 0x0.0000000000000p+0
+cpu_scalar_exact_tests: fctid differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 -0x0.0000000000000p+0
+cpu_scalar_exact_tests: fctid differs for 0x1.0000000000000p+63 0x0.0000000000000p+0 0x1.0000000000000p+0
+cpu_scalar_exact_tests: fctid    97336 cases: 2116 differ from ReXGlue's statements (the ISA's, not ReXGlue's); differ from the ISA's integer: 0, ReXGlue's 2116
+cpu_scalar_exact_tests: 2530736 cases, 0 instructions differ
+
+    Start 45: cpu_scalar_vex_isolation
+1/1 Test #45: cpu_scalar_vex_isolation .........   Passed    0.81 sec
+100% tests passed, 0 tests failed out of 1
+
+
+gfx_cp_tests: the asynchronous renderer's draw handoff: 200000 draws, 27.6 ns a draw on the producer, 0 shaders wrong
+gfx_cp_tests: a draw through the command processor and the asynchronous renderer (unpinned): 135.3 ns (minimum), 167.7 ns (median of 5 passes of 38400 draws)
+gfx_cp_tests: capture started on the command processor's thread, 2 kicks recorded
+gfx_cp_tests: capture waits for the renderer's writes (600DF00D recorded)
+gfx_cp_tests: 0 failing checks
+gfx_cp_packet_tests: model (synchronous, seed 1): 26411 packets, 1517 draws, 845 copies, 210 ring wraps, 121 indirect buffers, 688 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (synchronous, seed 2): 26571 packets, 1670 draws, 845 copies, 211 ring wraps, 121 indirect buffers, 572 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (synchronous, seed 3): 26655 packets, 1238 draws, 668 copies, 212 ring wraps, 129 indirect buffers, 640 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (asynchronous renderer, seed 1): 26411 packets, 1517 draws, 845 copies, 210 ring wraps, 121 indirect buffers, 688 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (asynchronous renderer, seed 4): 26250 packets, 1426 draws, 1087 copies, 210 ring wraps, 112 indirect buffers, 707 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (synchronous, immediate shader loads, seed 5): 22866 packets, 784 draws, 446 copies, 367 ring wraps, 109 indirect buffers, 618 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: model (asynchronous renderer, immediate shader loads, seed 6): 23560 packets, 937 draws, 461 copies, 369 ring wraps, 132 indirect buffers, 782 predicated packets skipped: 0 differences
+gfx_cp_packet_tests: full queue, 60 draws of 2 ms through 512 bytes: 120.2 ms (the target's 120 ms)
+gfx_cp_packet_tests: micro-benches (ns a packet, minimum of 3 passes; timers off / on):
+  NOP (1 dword)                                           4.37    14.77   (2 dwords, 2.19 ns a dword)
+  type-0 run (4 dwords)                                  15.06    15.77   (5 dwords, 3.01 ns a dword)
+  type-0 run (16 dwords)                                 12.35    14.61   (17 dwords, 0.73 ns a dword)
+  type-0 run (64 dwords)                                 12.42    17.09   (65 dwords, 0.19 ns a dword)
+  SET_CONSTANT (4 dwords)                                 9.78    17.15   (6 dwords, 1.63 ns a dword)
+  SET_CONSTANT (16 dwords)                               10.20    18.12   (18 dwords, 0.57 ns a dword)
+  SET_CONSTANT (64 dwords)                               16.80    21.11   (66 dwords, 0.25 ns a dword)
+  LOAD_ALU_CONSTANT (16 dwords)                          12.03    19.64   (4 dwords, 3.01 ns a dword)
+  LOAD_ALU_CONSTANT (64 dwords)                          15.24    22.70   (4 dwords, 3.81 ns a dword)
+  IM_LOAD (64 dwords, reloaded)                          17.43    25.02   (3 dwords, 5.81 ns a dword)
+  IM_LOAD (256 dwords, reloaded)                         36.15    45.71   (3 dwords, 12.05 ns a dword)
+  DRAW_INDX_2 auto (no-op renderer)                      10.99    15.96   (2 dwords, 5.49 ns a dword)
+  DRAW_INDX DMA (no-op renderer)                         13.56    18.89   (5 dwords, 2.71 ns a dword)
+  DRAW_INDX DMA (asynchronous renderer)                  52.06    55.50   (5 dwords, 10.41 ns a dword)
+  SET_CONSTANT 16 + DRAW_INDX (asynchronous renderer)    65.35    75.31   (23 dwords, 2.84 ns a dword)
+gfx_cp_packet_tests: 0 failing checks
+gfx_flat_key_map_tests: 400 keys refilled after a clear: 0 allocations, 0 bytes
+gfx_flat_key_map_tests: a batch of 2500 lookups over 80 sets: FlatKeyMap 39.5 us and 0.30 allocations, unordered_map of vectors 68.2 us and 160.1 allocations (1.73x)
+gfx_flat_key_map_tests: 0 failing checks
+gfx_recipe_store_tests: after 22 launches drawing 5 of the 4x recipes: 5 entries, 5 warmed, 0 dropped at this launch
+gfx_recipe_store_tests: 4596 more recipes over two launches: 4096 entries kept (bound 4096), 505 dropped
+gfx_recipe_store_tests: a store of 128-byte recipes read with the texture specialization zero
+gfx_recipe_store_tests: 0 failing checks
+gfx_patch_tests: compose at 1x: region 0 texels wrong, enlargement 0 components off by more than 2
+gfx_patch_tests: compose at 2x: region 0 texels wrong, enlargement 0 components off by more than 2
+gfx_patch_tests: compose at 3x: region 0 texels wrong, enlargement 0 components off by more than 2
+gfx_patch_tests: compose at 4x: region 0 texels wrong, enlargement 0 components off by more than 2
+gfx_patch_tests: 0 failing checks
+gfx_index_tests: 208 combinations, 85728 indices against the reference
+gfx_index_tests: 6144 bytes: memcpy 6.551 ns a KB (156.3 GB/s)
+gfx_index_tests: 6144 bytes: 16-bit copy          6.532 ns a KB (156.8 GB/s), 1.00x memcpy; before 6.643 ns a KB (1.01x memcpy), 1.0x faster
+gfx_index_tests: 6144 bytes: 16-bit swap          14.555 ns a KB (70.4 GB/s), 2.22x memcpy; before 17.474 ns a KB (2.67x memcpy), 1.2x faster
+gfx_index_tests: 6144 bytes: 16-bit swap + reset  17.866 ns a KB (57.3 GB/s), 2.73x memcpy; before 32.703 ns a KB (4.99x memcpy), 1.8x faster
+gfx_index_tests: 6144 bytes: 32-bit copy          6.575 ns a KB (155.7 GB/s), 1.00x memcpy; before 6.625 ns a KB (1.01x memcpy), 1.0x faster
+gfx_index_tests: 6144 bytes: 32-bit swap          13.288 ns a KB (77.1 GB/s), 2.03x memcpy; before 37.501 ns a KB (5.72x memcpy), 2.8x faster
+gfx_index_tests: 6144 bytes: 32-bit swap + reset  18.019 ns a KB (56.8 GB/s), 2.75x memcpy; before 262.343 ns a KB (40.04x memcpy), 14.6x faster
+gfx_index_tests: 6144 bytes: 32-bit 8in16         13.657 ns a KB (75.0 GB/s), 2.08x memcpy; before 261.121 ns a KB (39.86x memcpy), 19.1x faster
+gfx_index_tests: 6144 bytes: 32-bit 16in32 + reset 20.517 ns a KB (49.9 GB/s), 3.13x memcpy; before 265.194 ns a KB (40.48x memcpy), 12.9x faster
+gfx_index_tests: 4194304 bytes: memcpy 32.359 ns a KB (31.6 GB/s)
+gfx_index_tests: 4194304 bytes: 16-bit copy          32.253 ns a KB (31.7 GB/s), 1.00x memcpy; before 32.336 ns a KB (1.00x memcpy), 1.0x faster
+gfx_index_tests: 4194304 bytes: 16-bit swap          16.682 ns a KB (61.4 GB/s), 0.52x memcpy; before 17.901 ns a KB (0.55x memcpy), 1.1x faster
+gfx_index_tests: 4194304 bytes: 16-bit swap + reset  24.903 ns a KB (41.1 GB/s), 0.77x memcpy; before 61.806 ns a KB (1.91x memcpy), 2.5x faster
+gfx_index_tests: 4194304 bytes: 32-bit copy          32.316 ns a KB (31.7 GB/s), 1.00x memcpy; before 32.207 ns a KB (1.00x memcpy), 1.0x faster
+gfx_index_tests: 4194304 bytes: 32-bit swap          18.253 ns a KB (56.1 GB/s), 0.56x memcpy; before 37.881 ns a KB (1.17x memcpy), 2.1x faster
+gfx_index_tests: 4194304 bytes: 32-bit swap + reset  18.396 ns a KB (55.7 GB/s), 0.57x memcpy; before 263.599 ns a KB (8.15x memcpy), 14.3x faster
+gfx_index_tests: 4194304 bytes: 32-bit 8in16         17.122 ns a KB (59.8 GB/s), 0.53x memcpy; before 267.776 ns a KB (8.28x memcpy), 15.6x faster
+gfx_index_tests: 4194304 bytes: 32-bit 16in32 + reset 19.846 ns a KB (51.6 GB/s), 0.61x memcpy; before 260.959 ns a KB (8.06x memcpy), 13.1x faster
+gfx_index_tests: 0 failing checks
+gfx_write_back_tests: depth with stencil, endian 0: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 1: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 2: 0 of 3737 words wrong
+gfx_write_back_tests: depth with stencil, endian 3: 0 of 3737 words wrong
+gfx_write_back_tests: 3300 checks, 0 failing
+gfx_watch_spans_tests: 89867 checks, 0 failing
+gfx_shader_tests: SPIR-V words vs=1699 vs_reg=1910 ps=2366 (min: vs=1686 ps=1925) ps_fsi=22283, written to F:\Any360\any360-gpu-opt-shaders\out\final\gfx
+gfx_shader_tests: 0 failing checks
+gfx_vulkan_tests: NVIDIA GeForce RTX 5070 Ti, Vulkan 1.4.341, max storage buffer range 4095 MB
+gfx_vulkan_tests: clear read back 51 102 153 255
+gfx_vulkan_tests: 0 failing checks
+gfx_render_tests: k_8_8 on a device without R8G8_UNORM: refused, 0 images in it (texture format 10: host format 16 not sampleable on this device)
+gfx_render_tests: k_4_4_4_4 on a device without A4B4G4R4: viewed, 0 images in it
+gfx_render_tests: triangles 2016 + 2080 pixels
+gfx_render_tests: ring growth: 1 growths, 2080 of 2048 pixels
+gfx_render_tests: primitive reset and index offset: 4096 of 4096 pixels
+gfx_render_tests: immediate indices: 16-bit triangle 2080, 32-bit quad 4096, strip with reset 4096 pixels
+gfx_render_tests: rectangle list: 4096 of 4096 pixels
+gfx_render_tests: quad list: 4096 of 4096 pixels
+gfx_render_tests: tessellation:quad list continuous: 2681 pixels, 0 of 7 checks wrong
+gfx_render_tests: tessellation:quad list continuous 2.5: 2240 pixels, 0 of 3 checks wrong
+gfx_render_tests: tessellation:quad list discrete 2.5: 2394 pixels, 0 of 4 checks wrong
+gfx_render_tests: tessellation:culling: cull front 0, cull back 2681 pixels
+gfx_render_tests: tessellation:triangle list discrete: 1323 pixels, 0 of 5 checks wrong
+gfx_render_tests: tessellation:triangle list continuous: 1322 pixels, 0 of 5 checks wrong
+gfx_render_tests: tessellation:quad patch continuous: 2681 pixels, 0 of 7 checks wrong
+gfx_render_tests: tessellation:triangle patch continuous: 1322 pixels, 0 of 5 checks wrong
+gfx_render_tests: tessellation:quad patch adaptive top 1: 2016 pixels, 0 of 4 checks wrong
+gfx_render_tests: tessellation:quad patch adaptive top 14: 2681 pixels, 0 of 3 checks wrong
+gfx_render_tests: tessellation:quad patch adaptive clamped: 2016 pixels, 0 of 4 checks wrong
+gfx_render_tests: tessellation:triangle patch adaptive: 1322 pixels, 0 of 5 checks wrong
+gfx_render_tests: tessellation:triangle patch adaptive curved edge 1: 992 pixels, 0 of 4 checks wrong
+gfx_render_tests: tessellation:quad patch adaptive min clamped: 2681 pixels, 0 of 3 checks wrong
+gfx_render_tests: tessellation:2x as views: 2080 samples, 0 differ from the plain draw (32 of 64 column 32 samples lit)
+gfx_render_tests: MSAA as samples: 4096 of 4096 samples
+gfx_render_tests: depth below the scissor: 7 of 8 draws took the targets as they were, 4096 of 4096 pixels
+gfx_render_tests: depth front 2016, middle 2080, back 0
+gfx_render_tests: float24 depth front 2016, middle 2080, back 0
+gfx_render_tests: depth pre-pass then EQUAL with a shorter colour target: 4096 of 4096 pixels pass
+gfx_render_tests: triangle fan: 4096 of 4096 pixels
+gfx_render_tests: polygon: 4096 of 4096 pixels
+gfx_render_tests: quad strip: 4096 of 4096 pixels
+gfx_render_tests: line list 90, strip 133, loop 176 pixels
+gfx_render_tests: points: 256 pixels
+gfx_render_tests: point sprites: square at (6, 6), S,T corners 13,13 236,13 13,236 236,236
+gfx_render_tests: logged memexport: 3 dispatches submitted in 0 ms (completion held 300 ms), elements written at submission 0, fence saw them 1, texture read waited 1 time(s) and saw them 1, CPU write beside them kept 1, 0 idle waits, 3 logged (24 stores)
+gfx_render_tests: batches with unlanded memexports: 1 in flight, 0 after WaitIdle
+gfx_render_tests: memexport log grown for 43691 vertices: region 65536 -> 1310720 dwords a batch, 1 growth(s), 2 logged, 0 synchronous, elements written F
+gfx_render_tests: logged memexport under a later upload: submitted in 0 ms, 1 written again, 0 waits; video memory 1, guest memory 1
+gfx_render_tests: deferred writes in order: 1 batch(es) released, first started 1 on another thread 1; order 1 then 2
+gfx_render_tests: memexport: drawn F, without rasterization F, from DMA indices C (elements written), 2 dispatches
+gfx_render_tests: centroid: FF7F0000 FF7F00F9 FF7F5481
+gfx_render_tests: target k_8_8_8_8_GAMMA: 255 0 255 0
+gfx_render_tests: target k_2_10_10_10: 205 614 1023 1
+gfx_render_tests: target k_2_10_10_10_AS_10_10_10_10: 205 614 1023 1
+gfx_render_tests: target k_2_10_10_10_FLOAT: 14336 49152 25600 12288
+gfx_render_tests: target k_2_10_10_10_FLOAT_AS_16_16_16_16: 14336 49152 25600 12288
+gfx_render_tests: target k_16_16: 8192 -16383 0 0
+gfx_render_tests: target k_16_16_16_16: 8192 -16383 16383 -8192
+gfx_render_tests: target k_16_16_FLOAT: 14336 49152 0 0
+gfx_render_tests: target k_32_FLOAT: 1078984704 0 0 0
+gfx_render_tests: k_16_16_16_16 resolve, bias -4: 0 wrong words
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias 0, on the GPU: 51 153 255 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias -1, on the CPU: 26 77 128 43, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias 0, on the GPU: 255 153 51 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias -1, on the CPU: 128 77 26 43, 0 wrong
+gfx_render_tests: resolve on the CPU over a GPU resolve (kept 1): 77 77 77 128, 0 wrong
+gfx_render_tests: k_16_16_16_16 resolves on the GPU (1x and 2x MSAA, bias -6, 0, 1): 0 of 73728 words differ from the CPU path's, 6 on the GPU
+gfx_render_tests: k_16_16_16_16 resolves to k_16_16_16_16_FLOAT and k_8_8_8_8 (54, 0 refused): 0 of 589824 values differ from the reference's, 36 converted on the GPU (of 36)
+gfx_render_tests: resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16 (240, 0 refused): 0 of 2424832 values differ from the reference's, 240 converted
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 64x64 (1 on the GPU, 1 in one pass): 0 wrong halves
+gfx_render_tests: k_32_FLOAT resolve read back by the CPU, 64x64: 0 wrong floats
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 256x256 on the GPU (70 in one batch): 0 wrong halves
+gfx_render_tests: screen bands: the band below joins the image above, 0 texels wrong of both
+gfx_render_tests: texture around a resolve: 0 waits, 0 write-backs, 0 of 4608 words written ()
+gfx_render_tests: a queued write-back of an image superseded in its batch: 3 write-backs, 0 texels wrong
+gfx_render_tests: k_8_8_8_8_GAMMA resolved as k_8_8_8_8: 0 wrong bytes
+gfx_render_tests: a read of a resolve still in flight: waited 150 ms, 1 wait for its batch, 0 for every batch, 1 batch(es) still in flight after it, 0 wrong bytes
+gfx_render_tests: cull pixels cw+back 0, cw+front 2016, ccw+back 2016, both 0
+gfx_render_tests: rectangle list with cull mode 2: 4096 of 4096 pixels
+gfx_render_tests: rectangle list with cull mode 1: 4096 of 4096 pixels
+gfx_render_tests: rectangle list with cull mode 3: 4096 of 4096 pixels
+gfx_render_tests: rectangle list with cull mode 7: 4096 of 4096 pixels
+gfx_render_tests: D24S8 1.0 / 5A under k_8_8_8_8: FFFFFF5A
+gfx_render_tests: D24FS8 0.25 / 33 under k_8_8_8_8: D0000033
+gfx_render_tests: D24S8 restored as colour words: 4096 of 4096 pixels pass LESS at 0.5, 0 at 0.75; 4096 pass stencil EQUAL 5A; 2 conversions
+gfx_render_tests: D24FS8 restored as colour words: 4096 of 4096 pixels pass LESS at 0.5, 0 at 0.75; 4096 pass stencil EQUAL 5A; 2 conversions
+gfx_render_tests: depth over half a tile: 384 of 384 words at columns 40-63 hold it, 384 of 384 at 0-23 the cleared depth (FFFFFF00 8000005A)
+gfx_render_tests: colour words over half a depth tile: 384 pixels pass stencil EQUAL 33, 384 of them at columns 40-63 of the first 16 rows (of 384)
+gfx_render_tests: k_2_10_10_10_FLOAT 1.5 0.125 31.875 1 read as k_2_10_10_10: FFF101C0
+gfx_render_tests: k_2_10_10_10_FLOAT -2 100 0.251 0.4 read as k_2_10_10_10: 480FFC00
+gfx_render_tests: 7e3 codes as k_2_10_10_10_FLOAT and back: 0 wrong values, 0 wrong words
+gfx_render_tests: colour formats over the same EDRAM: 687 conversions
+gfx_render_tests: depth past the end of EDRAM: 4096 of 4096 pixels at 0.5, 0 at 0.75 (rows 32-63: 2048, 0)
+gfx_render_tests: colour clear over D24FS8 of pitch 80: 7680 of 7680 words right (5120 carried, 2560 kept; held E000005A), 1 surfaces cleared
+gfx_render_tests: colour clear over D24S8 of pitch 240: 23040 of 23040 words right (5120 carried, 17920 kept; held 0000005A), 1 surfaces cleared
+gfx_render_tests: narrow colour clear over D24S8 of pitch 80: 7680 of 7680 words right (2560 carried, 5120 kept; held 0000005A), 1 surfaces cleared
+gfx_render_tests: colour clear over k_8_8_8_8 of pitch 240: 23040 of 23040 words right (5120 cleared), 1 surfaces cleared
+gfx_render_tests: colour clear over k_2_10_10_10 of pitch 160: 15360 of 15360 words right (5120 cleared), 4 surfaces cleared
+gfx_render_tests: colour source over a depth source 32 rows down, 32 rows written in a 64-row image: depth source kept
+gfx_render_tests: colour source over a depth source 32 rows down, the same at scale 2: depth source kept
+gfx_render_tests: colour source over a depth source 32 rows down, 40 rows written (a 32-row tile reaching it): depth source kept overlaid
+gfx_render_tests: colour source over a depth source 32 rows down, rows written unknown: the image's: depth source dropped
+gfx_render_tests: colour source over a depth source 64 rows down, 64 rows written over a source 64 rows down: depth source kept
+gfx_render_tests: miss noted: fmt 6 64x64 depth 1 dim 1 tiled 1 levels 0-0 pitch 64 at 001E8000: no source: dropped by a CPU write 0 frame(s) before x1, frames 1-1, memory: no resolve there x1 (dropped 001E8000-001EC000 dropped by a CPU write 0 frame(s) ago)
+gfx_render_tests: miss noted: fmt 6 64x64 depth 1 dim 1 tiled 1 levels 0-0 pitch 64/128 at 001E4000, source 001E4000 (+0) colour host 37 128x32 scale 1: pitch 128, the texture's 64 x1, frames 1-1, source set 0-0 frame(s) and 1-1 resolve(s) before, memory: no resolve there x1 (sources 001E4000 colour host 37 128x32 pitch 128 written 64 rows set 0 frame(s) ago)
+gfx_render_tests: unclipped rectangle: 1 extents estimated, colour at its base: 1024 depth words over its first 16 rows, 3072 red below; a tile row down: 4096 red
+gfx_render_tests: unclipped rectangle behind the near plane: 1024 depth words 0, 0 others
+gfx_render_tests: unclipped colour rectangle behind the near plane: 1024 green in its 16 rows, 0 below
+gfx_render_tests: stencil 2016 pixels, 0 off the triangle
+gfx_render_tests: back-face stencil 2016 pixels, 0 off the triangle
+gfx_render_tests: blend constants: FFC83264
+gfx_render_tests: alpha test: GREATER 0, LESS 4096 pixels
+gfx_render_tests: wireframe: 190 pixels
+gfx_render_tests: polygon offset: 0 red pixels without, 4096 with
+gfx_render_tests: window offset: 3072 pixels, first column 16
+gfx_render_tests: MSAA 2x as samples: 4096 of 4096 samples
+gfx_render_tests: alpha to coverage: 1x 1024, 2x 2048, 4x 2048 of 4096 samples
+gfx_render_tests: occlusion queries: 4096 and 0 samples passed
+gfx_render_tests: occlusion query latencies 73 and 65 us (bound 519 us)
+gfx_render_tests: occlusion queries at 2x MSAA: 4096 and 4096 of 4096 samples
+gfx_render_tests: occlusion query over three draws at 1x: 8192 and 4096 samples (full quad 4096), 2 host queries
+gfx_render_tests: occlusion query over three draws at 2x: 8192 and 4096 samples (full quad 4096), 2 host queries
+gfx_render_tests: occlusion query over two passes: 8192 samples (two full quads 8192), 2 host queries
+gfx_render_tests: occlusion counts off: Total 1000, ZPass 1000 (counts off)
+gfx_render_tests: user clip plane: 2048 pixels
+gfx_render_tests: colour 1 first pixel 3800 C000 6400 3000
+gfx_render_tests: two targets: colour 1 (16_16_16_16_FLOAT) 4096 of 4096 pixels exact
+gfx_render_tests: parameter generation: 4096 of 4096 pixels with their own position, 0 back-facing
+gfx_render_tests: parameter generation at 2x MSAA: 4096 of 4096 samples with their pixel's position
+gfx_render_tests: parameter generation at 4x MSAA: 4096 of 4096 samples with their pixel's position
+gfx_render_tests: fresh render targets: 0 nonzero bytes
+gfx_render_tests: exponent bias +1: FF00CC66
+gfx_render_tests: texture 8888 linear: 0 of 4096 pixels wrong (top-left FF0000FF, bottom-right FFFFFFFF)
+gfx_render_tests: texture 8888 tiled: 0 of 4096 pixels wrong (top-left FF0000FF, bottom-right FFFFFFFF)
+gfx_render_tests: texture DXT1 tiled: 0 of 4096 pixels wrong (top-left FF0000FF, bottom-right FFFFFFFF)
+gfx_render_tests: mip levels: 4096 of 4096 pixels from level 1
+gfx_render_tests: packed mip tail: 4096 of 4096 pixels from level 1
+gfx_render_tests: signed texture: 4096 of 4096 pixels right (0.504 -0.504 0.504 1.000)
+gfx_render_tests: resolve: target after clear 4096 of 4096 green
+gfx_render_tests: resolve: 0 of 4096 texels wrong in guest memory
+gfx_render_tests: resolve: sampled back, 0 of 4096 pixels wrong
+gfx_render_tests: resolve chain: 5 steps and a swapped one at one address, 0 pixels wrong, 12 sampled in place, 0 copies
+gfx_render_tests: new texture while the cache is walked: 1 walks, 4096 of 4096 pixels
+gfx_render_tests: patched texture over new content: shown 1 frames later
+gfx_render_tests: patch changed over the same memory: 1024 blue, shown 1 frames later
+gfx_render_tests: patch removed while composing: nothing queued after, 4096 light grey
+gfx_render_tests: patched texture: 1024 red, 3072 grey of 4096; 1 uploads for two draws; removed: 4096 grey; over new content: 1024 red, 3072 light grey
+gfx_render_tests: patched texture minified 4x: 4096 of 4096 pixels grey (its mips)
+gfx_render_tests: texture of 64 rows over a 40-row resolve: 0 of 4096 pixels wrong, 1 copies
+gfx_render_tests: swap: frame held on the GPU (the resolve's source)
+gfx_render_tests: swap: frame 1, 64x64, 0 pixels wrong
+gfx_render_tests: window path through the gamma ramp: 0 of 4096 pixels differ from ReadFrame (first FFFFFF00)
+gfx_render_tests: FSR 1 window path, GPU frame 64x64 -> 128x128: at most 1 of 255 from the model
+gfx_render_tests: FSR 1 window path 64x64 -> 128x128: 0 of 13456 pixels inside the quadrants wrong; at the edges 46086 of channel distance to the nearest pure colour (linear blit 65408)
+gfx_render_tests: FSR 1 window path, GPU frame 64x64 -> 96x96: at most 0 of 255 from the model
+gfx_render_tests: FSR 1 window path 64x64 -> 96x96: 0 of 7569 pixels inside the quadrants wrong; at the edges 17251 of channel distance to the nearest pure colour (linear blit 32968)
+gfx_render_tests: swap: swizzled front buffer read on the CPU, 0 pixels wrong
+gfx_render_tests: CPU frame through the window path: 0 pixels wrong 1:1; FSR 1 64x64 -> 128x128 at most 1 of 255 from the model
+gfx_render_tests: NVIDIA GeForce RTX 5070 Ti (depth D24S8), 488 draws, 0 skipped, 0 failed, 26 shaders, 72 pipelines, 46 render targets, 19 texture uploads, 400 resolves
+gfx_render_tests: 7e3 resolve clear: 0 wrong texels
+gfx_render_tests: 16_16_16_16 resolve clear: 0 wrong texels ()
+gfx_render_tests: resolves to a format they cannot write: 0 wrong, 0 refused, 4 not written (of 4)
+gfx_render_tests: depth resolve: 0 of 4096 words wrong (80000000)
+gfx_render_tests: depth resolve with stencil 5A: texture 0, memory 0 of 4096 words wrong (8000005A)
+gfx_render_tests: depth texture (k_24_8): 0 of 4096 pixels not 0.5
+gfx_render_tests: depth resolved in tiles side by side: texture 0, memory 0 of 4096 pixels wrong, 0 uploads, 0 bytes below changed; the left tile again: 0, 0 wrong, 0 uploads, 0 below
+gfx_render_tests: depth words as a k_8_8_8_8 texture: 0 of 4096 pixels wrong, 0 uploads, 1 made on the GPU
+gfx_render_tests: depth texture over two bands: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: after a CPU write over a held depth resolve: one band 0, both bands 0 of 4096 pixels wrong; resolved again 0 wrong (copied yes); 2 sources dropped by the writes
+gfx_render_tests: depth texture over two bands resolved again: 0 + 0 of 4096 pixels wrong, 2 copies skipped (stored by the resolves), 0 made
+gfx_render_tests: fused depth after a CPU write over both bands: 0 + 0 of 4096 pixels wrong, copied first yes, then 1 skipped
+gfx_render_tests: stacked depth texture over two bands a slice: 0 of 4 samples wrong, 1 copies from the resolves
+gfx_render_tests: depth texture over a band from above: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: depth texture over three overlapping bands: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: stacked texture over a joined resolve: 0 of 2 slices wrong, 1 copies, 2 of 2 resolves on the GPU
+gfx_render_tests: MSAA resolves: 0 / 0 / 0 of 1024 texels wrong (averaged, sample 1, sample 2), diagonal FF001932
+gfx_render_tests: 2x MSAA one-sample resolves: 0 / 0 of 2048 texels wrong (sample 0, sample 1), 2 on the GPU (of 2)
+gfx_render_tests: capture: 1195 KB, 2 kicks, 274 pages, 1 frame; replay: 2 draws, 0 failed, 0 of 4096 pixels differ from the reference
+gfx_render_tests: shader opcodes: 309 of 309 cases right
+gfx_render_tests: EDRAM aliasing: rows 32 on drawn at base 2 read at base 0 (7 copies)
+gfx_render_tests: EDRAM aliasing: writes over many rows: red 2048, green 512, blue 1536 pixels
+gfx_render_tests: EDRAM aliasing: rows below the scissor: 2 copies over 8 rounds
+gfx_render_tests: EDRAM aliasing: 40 more rounds of 8: process memory +0.00 MB
+gfx_render_tests: resolves at scale 2: depth held at 1x, colour at 2x
+gfx_render_tests: at scale 2, depth then k_32_FLOAT colour resolved to one place, read back: 0 wrong floats
+gfx_render_tests: at scale 2, 8 resolves k_16_16_16_16 to k_16_16_16_16_FLOAT (16 in a compute pass), their first row and column filled: 0 texels unlike the rest (0 in the first row or column), runs the same
+gfx_render_tests: at scale 2, 8 resolves k_16_16_16_16_FLOAT, bias -3 (16 in a compute pass), their first row and column filled: 0 texels unlike the rest (0 in the first row or column), runs the same
+gfx_render_tests: polygon offset slope at scale 2: 16129 of 16384 host pixels in front
+gfx_render_tests: a texture read 1:1 at 2x, written back: 4096 of 4096 texels exact, 0 grey, the same read at run time and specialized
+gfx_render_tests: four 1:1 quads at 2x, written back: 4096 of 4096 texels exact, 0 wrong where quads meet
+gfx_render_tests: a 2x copy of a target read 1:1 with point sampling, written back: 4096 of 4096 texels exact, the same read at run time and specialized
+gfx_render_tests: depth resolve at 2x written back, pix_center 0: 4096 of 4096 texels their quad's depth (0 wrong on quads' first rows and columns), 16 distinct depths
+gfx_render_tests: depth resolve at 2x written back, pix_center 1: 4096 of 4096 texels their quad's depth (0 wrong on quads' first rows and columns), 16 distinct depths
+gfx_render_tests: a font-page-like texture drawn 1:1 over part of the target at 2x: 1800 of 1800 guest pixels with their own host detail
+gfx_render_tests: a patched texture drawn 1:1 over part of the target at 2x: 1800 of 1800 guest pixels show its host texels
+gfx_render_tests: depth and stencil between 2x surfaces' layers at scale 1: 0 of 12288 words differ between the draw (0) and the image copy (0); 501 depth values, the two stencil colours 1988 and 1540 pixels, 0 untouched (0 failed)
+gfx_render_tests: depth and stencil between 2x surfaces' layers at scale 2: 0 of 12288 words differ between the draw (0) and the image copy (0); 511 depth values, the two stencil colours 1989 and 1540 pixels, 0 untouched (0 failed)
+gfx_render_tests: 2x depth layers loaded again over a band at scale 1: 0 of 32768 words differ between two renderers, 0 from round to round (10 loads, 4 depth values, 0 untouched, 0 failed)
+gfx_render_tests: 2x depth layers loaded again over a band at scale 2: 0 of 32768 words differ between two renderers, 0 from round to round (10 loads, 3 depth values, 0 untouched, 0 failed)
+gfx_render_tests: 2x sample positions at scale 1: 0 (sample 0) and 0 (sample 1) of 4096 depth words differ from 1x (599999 at the corner, 4032 steps); layers loaded 1 times, copied back 0
+gfx_render_tests: 2x, 1x depth test, 2x at scale 1: 0 depth words differ, layers loaded 0 times, copied back 1 (0 failed)
+gfx_render_tests: 2x sample positions at scale 2: 0 (sample 0) and 0 (sample 1) of 4096 depth words differ from 1x (59E666 at the corner, 4032 steps); layers loaded 1 times, copied back 0
+gfx_render_tests: 2x, 1x depth test, 2x at scale 2: 0 depth words differ, layers loaded 0 times, copied back 1 (0 failed)
+gfx_render_tests: 2x k_16_16_16_16_FLOAT resolve, bias -3, from the layers: 0 of 4096 words differ from the copy through the rows at scale 1 (2026 of one colour, 1853 of the other, 217 averaged at edges); 1 resolves from the layers, 0 copies into the rows; at scale 2, 0 of 3176 texels away from the edges differ from scale 1 (0 failed)
+gfx_render_tests: 2x k_8_8_8_8 resolve from the layers: 0 of 4096 words differ from the copy through the rows (5 distinct, the two colours 2026 and 1853 texels); 1 resolves from the layers, 0 copies into the rows (0 failed)
+gfx_render_tests: 2x k_8_8_8_8 one-sample resolves at scale 1 from the layers: 0 of 8192 words differ from the copy through the rows (3 distinct, samples 0 and 1 differ at 216); resolves from the layers 1 and 1, copies into the rows 0 and 0 (through the rows: 1 and 1) (0 failed)
+gfx_render_tests: 2x k_8_8_8_8 one-sample resolves at scale 2 from the layers: 0 of 8192 words differ from the copy through the rows (5 distinct, samples 0 and 1 differ at 215); resolves from the layers 1 and 1, copies into the rows 0 and 0 (through the rows: 1 and 1) (0 failed)
+gfx_render_tests: queue from two threads: 100 of 100 frames right, 652 one-time submits beside them, 0 failed
+gfx_render_tests: pipeline warm-up: 2 recipes, 4 pipelines compiled ahead at 4x MSAA; the frame made 0 and waited for 0
+gfx_render_tests: pipeline warm-up back at one sample: 2 recipes of 2 warmed
+gfx_render_tests: pipeline warm-up with D32S8 depth: 2 recipes warmed, the frame made 0
+gfx_render_tests: host MSAA samples pooled: 2 dropped (1 at the swap), 2 taken from the pool by new targets; red 4096 pixels at one sample; with pooled samples 0 of 16384 bytes differ from fresh ones
+gfx_render_tests: vertex fetch past 512 MB: 4096 of 4096 pixels drawn from the wrapped address (copied)
+gfx_render_tests: texture loads into reused buffers: 0 of 12 differ from fresh ones; past guest memory's end: zeros
+gfx_render_tests: texture loads: 48 of 48 right (tiled and linear; 1, 2 and 4-byte texels, 4 byte orders; 0 texels wrong); 1280x720 k_8 in 0.079 ms (texel by texel, like the old code: 2.474 ms, 31.2x), allocated 0 B in 0 a load into a reused buffer; linear: 0.028 ms (texel by texel 0.544 ms, 19.5x)
+gfx_render_tests: video memory copy of guest memory: 4096 then 4096 pixels of the quad (of 4096)
+gfx_render_tests: two front buffers back to back, presented in turn: 0 of 5 frames wrong
+gfx_render_tests: resolves at a tiled offset of a kept image: 64 wide at x 64 row 64 apart, 128 wide at x 128 joined
+gfx_render_tests: capture start state: 22 resolves and 13 GPU sources (2029 KB); put back: layout the same, 0 of 147456 pixels differ from the capture's frames; ignored: 147456 differ
+gfx_render_tests: 2x MSAA drawn as one sample: column 32 alternating 32 of 32 rows with both samples, lit 32 of 32 with one; 2048 of 2048 pixels' samples alike; 0 other samples and 0 other resolved pixels differ; column 32 resolved between 32, as lit 32 of 32
+gfx_render_tests: D24S8 drawn, then restored as colour words, 640x352: 225280 of 225280 pixels pass LESS at 0.5, 0 at 0.75
+gfx_render_tests: D24FS8 drawn, then restored as colour words, 640x352: 225280 of 225280 pixels pass LESS at 0.5, 0 at 0.75
+gfx_render_tests: guest memory copied per draw
+gfx_render_tests: 0 failing checks
+gfx_fsr_tests: Fsr1Setup's layout of FsrEasuCon/FsrRcasCon: 7 cases checked
+gfx_fsr_tests: NVIDIA GeForce RTX 5070 Ti
+gfx_fsr_tests: edges       64x64   ->  128x128  sharpness 0.0: EASU max 1 (483 px), RCAS max 1 (1337 px), chained max 3 (1821 px) of 16384
+gfx_fsr_tests: edges       64x64   ->  128x128  sharpness 0.2: EASU max 1 (483 px), RCAS max 1 (1330 px), chained max 2 (1679 px) of 16384
+gfx_fsr_tests: gradients   64x64   ->  128x128  sharpness 0.0: EASU max 1 (1251 px), RCAS max 1 (2385 px), chained max 5 (5262 px) of 16384
+gfx_fsr_tests: gradients   64x64   ->  128x128  sharpness 0.2: EASU max 1 (1251 px), RCAS max 1 (625 px), chained max 3 (3211 px) of 16384
+gfx_fsr_tests: noise       64x64   ->  128x128  sharpness 0.0: EASU max 1 (1433 px), RCAS max 1 (1525 px), chained max 3 (3073 px) of 16384
+gfx_fsr_tests: noise       64x64   ->  128x128  sharpness 0.2: EASU max 1 (1433 px), RCAS max 1 (1504 px), chained max 2 (2961 px) of 16384
+gfx_fsr_tests: edges       64x64   ->   96x96   sharpness 0.0: EASU max 1 (247 px), RCAS max 1 (895 px), chained max 3 (1103 px) of 9216
+gfx_fsr_tests: edges       64x64   ->   96x96   sharpness 0.2: EASU max 1 (247 px), RCAS max 1 (831 px), chained max 3 (1033 px) of 9216
+gfx_fsr_tests: gradients   64x64   ->   96x96   sharpness 0.0: EASU max 1 (622 px), RCAS max 1 (799 px), chained max 5 (2345 px) of 9216
+gfx_fsr_tests: gradients   64x64   ->   96x96   sharpness 0.2: EASU max 1 (622 px), RCAS max 1 (300 px), chained max 3 (1642 px) of 9216
+gfx_fsr_tests: noise       64x64   ->   96x96   sharpness 0.0: EASU max 1 (826 px), RCAS max 1 (879 px), chained max 3 (1709 px) of 9216
+gfx_fsr_tests: noise       64x64   ->   96x96   sharpness 0.2: EASU max 1 (826 px), RCAS max 1 (838 px), chained max 3 (1657 px) of 9216
+gfx_fsr_tests: edges     1280x720  -> 1920x1080 sharpness 0.0: EASU max 1 (59826 px), RCAS max 1 (187107 px), chained max 4 (241891 px) of 2073600
+gfx_fsr_tests: edges     1280x720  -> 1920x1080 sharpness 0.2: EASU max 1 (59826 px), RCAS max 1 (192409 px), chained max 3 (244482 px) of 2073600
+gfx_fsr_tests: gradients 1280x720  -> 1920x1080 sharpness 0.0: EASU max 1 (199038 px), RCAS max 1 (327526 px), chained max 5 (808438 px) of 2073600
+gfx_fsr_tests: gradients 1280x720  -> 1920x1080 sharpness 0.2: EASU max 1 (199038 px), RCAS max 1 (51894 px), chained max 3 (456697 px) of 2073600
+gfx_fsr_tests: noise     1280x720  -> 1920x1080 sharpness 0.0: EASU max 1 (181933 px), RCAS max 1 (195401 px), chained max 4 (383572 px) of 2073600
+gfx_fsr_tests: noise     1280x720  -> 1920x1080 sharpness 0.2: EASU max 1 (181933 px), RCAS max 1 (197357 px), chained max 3 (378091 px) of 2073600
+gfx_fsr_tests: all checks passed
+gfx_bind_bench: NVIDIA GeForce RTX 5070 Ti; heap 1048576 images, 1048576 samplers; push descriptors yes; buffer device address yes; descriptor buffer yes
+gfx_bind_bench: sets-hit  500 draws x 3 frames: 63.4 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: sets-miss 500 draws x 3 frames: 138.4 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: push      500 draws x 3 frames: 78.1 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap      500 draws x 3 frames: 62.9 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap-bda  500 draws x 3 frames: 64.5 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: descbuf   500 draws x 3 frames: 96.7 ns a draw; 0 wrong pixels of 4096
+gfx_bind_bench: heap slot write: 11.2 ns
+gfx_bind_bench: 0 failures
+gfx_submit_tests: NVIDIA GeForce RTX 5070 Ti
+gfx_submit_tests: 0 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3204 vkCmd calls, stream hash 635196defeab6c97
+gfx_submit_tests: 0 recording thread(s): 4.0 allocations (144 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 2 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 635196defeab6c97
+gfx_submit_tests: 2 recording thread(s): 4.2 allocations (148 bytes) a frame once warm, 0.0 of them on the thread that draws
+gfx_submit_tests: 4 recording thread(s): 0 pixels wrong, 300 draws in the stream, 3209 vkCmd calls, stream hash 635196defeab6c97
+gfx_submit_tests: 4 recording thread(s): 4.5 allocations (150 bytes) a frame once warm, 0.2 of them on the thread that draws
+gfx_submit_tests: textured draws, 0 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: textured draws, 2 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: textured draws, 4 recording thread(s): 0 pixels wrong ()
+gfx_submit_tests: kept texture sets, 0 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1056 made, 0 flushes
+gfx_submit_tests: kept texture sets, 2 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 744 made, 22 flushes
+gfx_submit_tests: kept texture sets, 4 recording thread(s), 8192 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1031 made, 44 flushes
+gfx_submit_tests: kept texture sets, 2 recording thread(s), 16 kept at most: 12 cycles, 0 pixels wrong (); 1440 sets looked up, 1404 made, 106 flushes
+gfx_submit_tests: passed
+gfx_draw_bench: flat     200 draws x 3 frames: Draw 502 ns a draw (setup 36, targets 41, constants 90, record 316), 1554 ns a draw from the ring to the GPU's end; 0.020 allocations (0.3 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 200 draws x 3 frames: Draw 721 ns a draw (setup 82, targets 35, constants 84, record 506), 1924 ns a draw from the ring to the GPU's end; 0.018 allocations (0.3 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: same     200 draws x 3 frames: Draw 482 ns a draw (setup 56, targets 41, constants 85, record 281), 761 ns a draw from the ring to the GPU's end; 0.005 allocations (0.2 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: flat     200 draws x 3 frames, timers off: 384 ns a draw in the command processor and Draw; 0.005 allocations (0.2 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 200 draws x 3 frames, timers off: 508 ns a draw in the command processor and Draw; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: same     200 draws x 3 frames, timers off: 375 ns a draw in the command processor and Draw; 0.000 allocations (0.0 bytes) a draw; 0 wrong pixels of 4096
+gfx_draw_bench: mixed    textured, flat, textured draws: 0 wrong pixels of 32768
+gfx_draw_bench: flat     200 draws x 3 frames, floor (the Vulkan calls and constant bytes of an unchanged draw): 53 ns a draw; 0 wrong pixels of 4096
+gfx_draw_bench: textured 200 draws x 3 frames, floor (the Vulkan calls and constant bytes of an unchanged draw): 50 ns a draw; 0 wrong pixels of 4096
+gfx_draw_bench: 0 failures
+gfx_overlay_tests: NVIDIA GeForce RTX 5070 Ti
+gfx_overlay_tests: 1059 checks, 0 failing checks
+gfx_texture_watch_tests: a 64 KB texture rewritten a page at a time, used 8 times a frame: kick-ordered 1.00 uploads and 52.2 us a frame, applied at once 8.02 uploads and 399.4 us a frame
+gfx_texture_watch_tests: passed on NVIDIA GeForce RTX 5070 Ti
+tiled offsets: 3686400 decompositions exact
+content hash: 35120 single-bit changes seen, 4200 zero lengths apart
+texture loads: 46500 levels (1997.4 MB) the same as the oracle
+1D textures: 86 levels at the reference's addresses
+gfx_texture_load_tests: all passed
+
+gfx_render_tests: 0 failing checks
+
+
+
+gfx_render_tests: 0 failing checks
+
+
+
+gfx_render_tests: 0 failing checks
+
+
+
+gfx_render_tests: 0 failing checks
+
+
+
+gfx_render_tests: 0 failing checks
+
+
+
+gfx_render_tests: 0 failing checks
+
+
+
+any360_bench: scene city, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 1052.8 FPS, median 0.89 ms, 10% low 940.8 FPS, 1% low 674.6 FPS, slowest 1.6 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (city 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene msaa, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 618.4 FPS, median 1.55 ms, 10% low 578.0 FPS, 1% low 321.5 FPS, slowest 4.2 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (msaa 2x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every occlusion query answered and read by the title: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 2 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene msaa, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 632.8 FPS, median 1.44 ms, 10% low 459.9 FPS, 1% low 440.8 FPS, slowest 2.3 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (msaa 4x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every occlusion query answered and read by the title: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 2 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene xma, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 1049.6 FPS, median 0.92 ms, 10% low 960.1 FPS, 1% low 781.1 FPS, slowest 1.5 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (xma 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check every XMA voice had its 256 samples every audio frame (0 short): ok
+any360_bench: check the streaming voices refilled their input buffers: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene stream, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 1078.9 FPS, median 0.90 ms, 10% low 1018.6 FPS, 1% low 757.6 FPS, slowest 2.2 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (stream 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check every stream read, wait, completion, decompression and churn call succeeded (0 failures): ok
+any360_bench: check four reads and an LZX texture every measured frame: ok
+any360_bench: check every byte the title received is the expected one: ok
+any360_bench: check the streamed textures were uploaded again (1.967480 a frame): ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene jobs, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 928.6 FPS, median 0.93 ms, 10% low 678.8 FPS, 1% low 219.0 FPS, slowest 4.6 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (jobs 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check every job of every frame done, no allocation refused (15360 jobs): ok
+any360_bench: check every job's result the same as computed without the job system: ok
+any360_bench: check the periodic timer expired and its thread saw it: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene hdr, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 941.9 FPS, median 1.00 ms, 10% low 900.3 FPS, 1% low 500.6 FPS, slowest 2.0 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (hdr 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene hdr, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 1036.1 FPS, median 0.96 ms, 10% low 995.9 FPS, 1% low 913.7 FPS, slowest 1.3 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (hdr 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene records, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 1090.5 FPS, median 0.91 ms, 10% low 1043.6 FPS, 1% low 883.6 FPS, slowest 1.2 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (records 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the last frame matches the city's expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene city, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 865.1 FPS, median 1.11 ms, 10% low 851.1 FPS, 1% low 354.7 FPS, slowest 2.9 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (city 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check every frame's memexport buffer read back as written (238 frames, 0 wrong elements): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene exports, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 193.9 FPS, median 4.96 ms, 10% low 164.2 FPS, 1% low 151.9 FPS, slowest 9.1 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (exports 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check every frame's exports as written: (a) read by the GPU, (b) by the CPU, (c)'s window, the CPU's 
+words around it (238 frames, wrong 0/0/0/0): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene exports-stream, 12 frames (2 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, 
+headless
+any360_bench: 248.1 FPS, median 4.24 ms, 10% low 207.5 FPS, 1% low 202.5 FPS, slowest 4.9 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (exports-stream 1x, 12 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (12): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check every frame's stream exports as written and the CPU's guard words kept (10 frames, wrong 0/0/0): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+
+any360_bench: scene gpu, 240 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 647.1 FPS, median 1.48 ms, 10% low 587.8 FPS, 1% low 450.1 FPS, slowest 2.6 ms, 0 over 16.7 ms
+any360_bench: check the expected file's run (gpu 1x, 240 frames, 2000 objects) is this run's: ok
+any360_bench: check every frame swapped (240): ok
+any360_bench: check no draw failed: ok
+any360_bench: check the command stream is the expected one (deterministic title): ok
+any360_bench: check the audio is the expected one: ok
+any360_bench: check the texture writes (the title's, and the layer's for it) reached the renderer through the write 
+watch: ok
+any360_bench: check the last frame matches the expected picture (largest difference 0 of 255): ok
+any360_bench: check the GPU wrote every frame's fence (MEM_WRITE, 240 of 240): ok
+any360_bench: check the texture probe shows every texel as its texture holds it (k_8, k_5_6_5, k_16_16, DXT2_3, DXN, 
+the k_24_8_FLOAT depth resolve, cube faces 0-5, 3D slices 0-3; texels wrong: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0): ok
+any360_bench: check the render-target probe shows every texel as drawn (one draw into k_8_8_8_8, k_2_10_10_10, 
+k_16_16_16_16_FLOAT and k_32_FLOAT targets, the last fetched as a texture; D24S8 read as k_8_8_8_8; texels wrong: 0 0 
+0 0 0): ok
+any360_bench: check the last frame matches the city's expected picture (largest difference 0 of 255): ok
+any360_bench: check the process's memory stays bounded: ok
+any360_bench: 0 failing checks
+
+
+gfx_render_tests: k_8_8 on a device without R8G8_UNORM: refused, 0 images in it (texture format 10: host format 16 not sampleable on this device)
+gfx_render_tests: k_4_4_4_4 on a device without A4B4G4R4: viewed, 0 images in it
+gfx_render_tests: triangles 2016 + 2080 pixels
+gfx_render_tests: ring growth: 1 growths, 2080 of 2048 pixels
+gfx_render_tests: primitive reset and index offset: 4096 of 4096 pixels
+gfx_render_tests: immediate indices: 16-bit triangle 2080, 32-bit quad 4096, strip with reset 4096 pixels
+gfx_render_tests: rectangle list: 4096 of 4096 pixels
+gfx_render_tests: quad list: 4096 of 4096 pixels
+gfx_render_tests: tessellation:quad list continuous: 2681 pixels, 0 of 7 checks wrong
+gfx_render_tests: tessellation:quad list continuous 2.5: 2240 pixels, 0 of 3 checks wrong
+gfx_render_tests: tessellation:quad list discrete 2.5: 2394 pixels, 0 of 4 checks wrong
+gfx_render_tests: tessellation:culling: cull front 0, cull back 2681 pixels
+gfx_render_tests: tessellation:triangle list discrete: 1323 pixels, 0 of 5 checks wrong
+gfx_render_tests: tessellation:triangle list continuous: 1322 pixels, 0 of 5 checks wrong
+gfx_render_tests: tessellation:quad patch continuous: 2681 pixels, 0 of 7 checks wrong
+gfx_render_tests: tessellation:triangle patch continuous: 1322 pixels, 0 of 5 checks wrong
+gfx_render_tests: tessellation:quad patch adaptive top 1: 2016 pixels, 0 of 4 checks wrong
+gfx_render_tests: tessellation:quad patch adaptive top 14: 2681 pixels, 0 of 3 checks wrong
+gfx_render_tests: tessellation:quad patch adaptive clamped: 2016 pixels, 0 of 4 checks wrong
+gfx_render_tests: tessellation:triangle patch adaptive: 1322 pixels, 0 of 5 checks wrong
+gfx_render_tests: tessellation:triangle patch adaptive curved edge 1: 992 pixels, 0 of 4 checks wrong
+gfx_render_tests: tessellation:quad patch adaptive min clamped: 2681 pixels, 0 of 3 checks wrong
+gfx_render_tests: tessellation:2x as views: 2080 samples, 0 differ from the plain draw (32 of 64 column 32 samples lit)
+gfx_render_tests: MSAA as samples: 4096 of 4096 samples
+gfx_render_tests: depth below the scissor: 7 of 8 draws took the targets as they were, 4096 of 4096 pixels
+gfx_render_tests: depth front 2016, middle 2080, back 0
+gfx_render_tests: float24 depth front 2016, middle 2080, back 0
+gfx_render_tests: depth pre-pass then EQUAL with a shorter colour target: 4096 of 4096 pixels pass
+gfx_render_tests: triangle fan: 4096 of 4096 pixels
+gfx_render_tests: polygon: 4096 of 4096 pixels
+gfx_render_tests: quad strip: 4096 of 4096 pixels
+gfx_render_tests: line list 90, strip 133, loop 176 pixels
+gfx_render_tests: points: 256 pixels
+gfx_render_tests: point sprites: square at (6, 6), S,T corners 13,13 236,13 13,236 236,236
+gfx_render_tests: logged memexport: 3 dispatches submitted in 0 ms (completion held 300 ms), elements written at submission 0, fence saw them 1, texture read waited 1 time(s) and saw them 1, CPU write beside them kept 1, 0 idle waits, 3 logged (24 stores)
+gfx_render_tests: batches with unlanded memexports: 1 in flight, 0 after WaitIdle
+gfx_render_tests: memexport log grown for 43691 vertices: region 65536 -> 1310720 dwords a batch, 1 growth(s), 2 logged, 0 synchronous, elements written F
+gfx_render_tests: logged memexport under a later upload: submitted in 0 ms, 1 written again, 0 waits; video memory 1, guest memory 1
+gfx_render_tests: deferred writes in order: 1 batch(es) released, first started 1 on another thread 1; order 1 then 2
+gfx_render_tests: memexport: drawn F, without rasterization F, from DMA indices C (elements written), 2 dispatches
+gfx_render_tests: centroid: FF7F0000 FF7F00F9 FF7F5481
+gfx_render_tests: target k_8_8_8_8_GAMMA: 255 0 255 0
+gfx_render_tests: target k_2_10_10_10: 205 614 1023 1
+gfx_render_tests: target k_2_10_10_10_AS_10_10_10_10: 205 614 1023 1
+gfx_render_tests: target k_2_10_10_10_FLOAT: 14336 49152 25600 12288
+gfx_render_tests: target k_2_10_10_10_FLOAT_AS_16_16_16_16: 14336 49152 25600 12288
+gfx_render_tests: target k_16_16: 8192 -16383 0 0
+gfx_render_tests: target k_16_16_16_16: 8192 -16383 16383 -8192
+gfx_render_tests: target k_16_16_FLOAT: 14336 49152 0 0
+gfx_render_tests: target k_32_FLOAT: 1078984704 0 0 0
+gfx_render_tests: k_16_16_16_16 resolve, bias -4: 0 wrong words
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias 0, on the GPU: 51 153 255 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 0, bias -1, on the CPU: 26 77 128 43, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias 0, on the GPU: 255 153 51 85, 0 wrong
+gfx_render_tests: k_2_10_10_10 to k_8_8_8_8 resolve, swap 1, bias -1, on the CPU: 128 77 26 43, 0 wrong
+gfx_render_tests: resolve on the CPU over a GPU resolve (kept 1): 77 77 77 128, 0 wrong
+gfx_render_tests: k_16_16_16_16 resolves on the GPU (1x and 2x MSAA, bias -6, 0, 1): 0 of 73728 words differ from the CPU path's, 6 on the GPU
+gfx_render_tests: k_16_16_16_16 resolves to k_16_16_16_16_FLOAT and k_8_8_8_8 (54, 0 refused): 0 of 589824 values differ from the reference's, 36 converted on the GPU (of 36)
+gfx_render_tests: resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16 (240, 0 refused): 0 of 2424832 values differ from the reference's, 240 converted
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 64x64 (1 on the GPU, 1 in one pass): 0 wrong halves
+gfx_render_tests: k_32_FLOAT resolve read back by the CPU, 64x64: 0 wrong floats
+gfx_render_tests: k_16_16_16_16_FLOAT resolve, bias -3, 256x256 on the GPU (70 in one batch): 0 wrong halves
+gfx_render_tests: screen bands: the band below joins the image above, 0 texels wrong of both
+gfx_render_tests: texture around a resolve: 0 waits, 0 write-backs, 0 of 4608 words written ()
+gfx_render_tests: a queued write-back of an image superseded in its batch: 3 write-backs, 0 texels wrong
+gfx_render_tests: k_8_8_8_8_GAMMA resolved as k_8_8_8_8: 0 wrong bytes
+gfx_render_tests: a read of a resolve still in flight: waited 151 ms, 1 wait for its batch, 0 for every batch, 1 batch(es) still in flight after it, 0 wrong bytes
+gfx_render_tests: cull pixels cw+back 0, cw+front 2016, ccw+back 2016, both 0
+gfx_render_tests: rectangle list with cull mode 2: 4096 of 4096 pixels
+gfx_render_tests: rectangle list with cull mode 1: 4096 of 4096 pixels
+gfx_render_tests: rectangle list with cull mode 3: 4096 of 4096 pixels
+gfx_render_tests: rectangle list with cull mode 7: 4096 of 4096 pixels
+gfx_render_tests: D24S8 1.0 / 5A under k_8_8_8_8: FFFFFF5A
+gfx_render_tests: D24FS8 0.25 / 33 under k_8_8_8_8: D0000033
+gfx_render_tests: D24S8 restored as colour words: 4096 of 4096 pixels pass LESS at 0.5, 0 at 0.75; 4096 pass stencil EQUAL 5A; 2 conversions
+gfx_render_tests: D24FS8 restored as colour words: 4096 of 4096 pixels pass LESS at 0.5, 0 at 0.75; 4096 pass stencil EQUAL 5A; 2 conversions
+gfx_render_tests: depth over half a tile: 384 of 384 words at columns 40-63 hold it, 384 of 384 at 0-23 the cleared depth (FFFFFF00 8000005A)
+gfx_render_tests: colour words over half a depth tile: 384 pixels pass stencil EQUAL 33, 384 of them at columns 40-63 of the first 16 rows (of 384)
+gfx_render_tests: k_2_10_10_10_FLOAT 1.5 0.125 31.875 1 read as k_2_10_10_10: FFF101C0
+gfx_render_tests: k_2_10_10_10_FLOAT -2 100 0.251 0.4 read as k_2_10_10_10: 480FFC00
+gfx_render_tests: 7e3 codes as k_2_10_10_10_FLOAT and back: 0 wrong values, 0 wrong words
+gfx_render_tests: colour formats over the same EDRAM: 687 conversions
+gfx_render_tests: depth past the end of EDRAM: 4096 of 4096 pixels at 0.5, 0 at 0.75 (rows 32-63: 2048, 0)
+gfx_render_tests: colour clear over D24FS8 of pitch 80: 7680 of 7680 words right (5120 carried, 2560 kept; held E000005A), 1 surfaces cleared
+gfx_render_tests: colour clear over D24S8 of pitch 240: 23040 of 23040 words right (5120 carried, 17920 kept; held 0000005A), 1 surfaces cleared
+gfx_render_tests: narrow colour clear over D24S8 of pitch 80: 7680 of 7680 words right (2560 carried, 5120 kept; held 0000005A), 1 surfaces cleared
+gfx_render_tests: colour clear over k_8_8_8_8 of pitch 240: 23040 of 23040 words right (5120 cleared), 1 surfaces cleared
+gfx_render_tests: colour clear over k_2_10_10_10 of pitch 160: 15360 of 15360 words right (5120 cleared), 4 surfaces cleared
+gfx_render_tests: colour source over a depth source 32 rows down, 32 rows written in a 64-row image: depth source kept
+gfx_render_tests: colour source over a depth source 32 rows down, the same at scale 2: depth source kept
+gfx_render_tests: colour source over a depth source 32 rows down, 40 rows written (a 32-row tile reaching it): depth source kept overlaid
+gfx_render_tests: colour source over a depth source 32 rows down, rows written unknown: the image's: depth source dropped
+gfx_render_tests: colour source over a depth source 64 rows down, 64 rows written over a source 64 rows down: depth source kept
+gfx_render_tests: miss noted: fmt 6 64x64 depth 1 dim 1 tiled 1 levels 0-0 pitch 64 at 001E8000: no source: dropped by a CPU write 0 frame(s) before x1, frames 1-1, memory: no resolve there x1 (dropped 001E8000-001EC000 dropped by a CPU write 0 frame(s) ago)
+gfx_render_tests: miss noted: fmt 6 64x64 depth 1 dim 1 tiled 1 levels 0-0 pitch 64/128 at 001E4000, source 001E4000 (+0) colour host 37 128x32 scale 1: pitch 128, the texture's 64 x1, frames 1-1, source set 0-0 frame(s) and 1-1 resolve(s) before, memory: no resolve there x1 (sources 001E4000 colour host 37 128x32 pitch 128 written 64 rows set 0 frame(s) ago)
+gfx_render_tests: unclipped rectangle: 1 extents estimated, colour at its base: 1024 depth words over its first 16 rows, 3072 red below; a tile row down: 4096 red
+gfx_render_tests: unclipped rectangle behind the near plane: 1024 depth words 0, 0 others
+gfx_render_tests: unclipped colour rectangle behind the near plane: 1024 green in its 16 rows, 0 below
+gfx_render_tests: stencil 2016 pixels, 0 off the triangle
+gfx_render_tests: back-face stencil 2016 pixels, 0 off the triangle
+gfx_render_tests: blend constants: FFC83264
+gfx_render_tests: alpha test: GREATER 0, LESS 4096 pixels
+gfx_render_tests: wireframe: 190 pixels
+gfx_render_tests: polygon offset: 0 red pixels without, 4096 with
+gfx_render_tests: window offset: 3072 pixels, first column 16
+gfx_render_tests: MSAA 2x as samples: 4096 of 4096 samples
+gfx_render_tests: alpha to coverage: 1x 1024, 2x 2048, 4x 2048 of 4096 samples
+gfx_render_tests: occlusion queries: 4096 and 0 samples passed
+gfx_render_tests: occlusion query latencies 66 and 63 us (bound 463 us)
+gfx_render_tests: occlusion queries at 2x MSAA: 4096 and 4096 of 4096 samples
+gfx_render_tests: occlusion query over three draws at 1x: 8192 and 4096 samples (full quad 4096), 2 host queries
+gfx_render_tests: occlusion query over three draws at 2x: 8192 and 4096 samples (full quad 4096), 2 host queries
+gfx_render_tests: occlusion query over two passes: 8192 samples (two full quads 8192), 2 host queries
+gfx_render_tests: occlusion counts off: Total 1000, ZPass 1000 (counts off)
+gfx_render_tests: user clip plane: 2048 pixels
+gfx_render_tests: colour 1 first pixel 3800 C000 6400 3000
+gfx_render_tests: two targets: colour 1 (16_16_16_16_FLOAT) 4096 of 4096 pixels exact
+gfx_render_tests: parameter generation: 4096 of 4096 pixels with their own position, 0 back-facing
+gfx_render_tests: parameter generation at 2x MSAA: 4096 of 4096 samples with their pixel's position
+gfx_render_tests: parameter generation at 4x MSAA: 4096 of 4096 samples with their pixel's position
+gfx_render_tests: fresh render targets: 0 nonzero bytes
+gfx_render_tests: exponent bias +1: FF00CC66
+gfx_render_tests: texture 8888 linear: 0 of 4096 pixels wrong (top-left FF0000FF, bottom-right FFFFFFFF)
+gfx_render_tests: texture 8888 tiled: 0 of 4096 pixels wrong (top-left FF0000FF, bottom-right FFFFFFFF)
+gfx_render_tests: texture DXT1 tiled: 0 of 4096 pixels wrong (top-left FF0000FF, bottom-right FFFFFFFF)
+gfx_render_tests: mip levels: 4096 of 4096 pixels from level 1
+gfx_render_tests: packed mip tail: 4096 of 4096 pixels from level 1
+gfx_render_tests: signed texture: 4096 of 4096 pixels right (0.504 -0.504 0.504 1.000)
+gfx_render_tests: resolve: target after clear 4096 of 4096 green
+gfx_render_tests: resolve: 0 of 4096 texels wrong in guest memory
+gfx_render_tests: resolve: sampled back, 0 of 4096 pixels wrong
+gfx_render_tests: resolve chain: 5 steps and a swapped one at one address, 0 pixels wrong, 12 sampled in place, 0 copies
+gfx_render_tests: new texture while the cache is walked: 1 walks, 4096 of 4096 pixels
+gfx_render_tests: patched texture over new content: shown 1 frames later
+gfx_render_tests: patch changed over the same memory: 1024 blue, shown 1 frames later
+gfx_render_tests: patch removed while composing: nothing queued after, 4096 light grey
+gfx_render_tests: patched texture: 1024 red, 3072 grey of 4096; 1 uploads for two draws; removed: 4096 grey; over new content: 1024 red, 3072 light grey
+gfx_render_tests: patched texture minified 4x: 4096 of 4096 pixels grey (its mips)
+gfx_render_tests: texture of 64 rows over a 40-row resolve: 0 of 4096 pixels wrong, 1 copies
+gfx_render_tests: swap: frame held on the GPU (the resolve's source)
+gfx_render_tests: swap: frame 1, 64x64, 0 pixels wrong
+gfx_render_tests: window path through the gamma ramp: 0 of 4096 pixels differ from ReadFrame (first FFFFFF00)
+gfx_render_tests: FSR 1 window path, GPU frame 64x64 -> 128x128: at most 1 of 255 from the model
+gfx_render_tests: FSR 1 window path 64x64 -> 128x128: 0 of 13456 pixels inside the quadrants wrong; at the edges 46086 of channel distance to the nearest pure colour (linear blit 65408)
+gfx_render_tests: FSR 1 window path, GPU frame 64x64 -> 96x96: at most 0 of 255 from the model
+gfx_render_tests: FSR 1 window path 64x64 -> 96x96: 0 of 7569 pixels inside the quadrants wrong; at the edges 17251 of channel distance to the nearest pure colour (linear blit 32968)
+gfx_render_tests: swap: swizzled front buffer read on the CPU, 0 pixels wrong
+gfx_render_tests: CPU frame through the window path: 0 pixels wrong 1:1; FSR 1 64x64 -> 128x128 at most 1 of 255 from the model
+gfx_render_tests: NVIDIA GeForce RTX 5070 Ti (depth D24S8), 488 draws, 0 skipped, 0 failed, 26 shaders, 72 pipelines, 46 render targets, 19 texture uploads, 400 resolves
+gfx_render_tests: 7e3 resolve clear: 0 wrong texels
+gfx_render_tests: 16_16_16_16 resolve clear: 0 wrong texels ()
+gfx_render_tests: resolves to a format they cannot write: 0 wrong, 0 refused, 4 not written (of 4)
+gfx_render_tests: depth resolve: 0 of 4096 words wrong (80000000)
+gfx_render_tests: depth resolve with stencil 5A: texture 0, memory 0 of 4096 words wrong (8000005A)
+gfx_render_tests: depth texture (k_24_8): 0 of 4096 pixels not 0.5
+gfx_render_tests: depth resolved in tiles side by side: texture 0, memory 0 of 4096 pixels wrong, 0 uploads, 0 bytes below changed; the left tile again: 0, 0 wrong, 0 uploads, 0 below
+gfx_render_tests: depth words as a k_8_8_8_8 texture: 0 of 4096 pixels wrong, 0 uploads, 1 made on the GPU
+gfx_render_tests: depth texture over two bands: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: after a CPU write over a held depth resolve: one band 0, both bands 0 of 4096 pixels wrong; resolved again 0 wrong (copied yes); 2 sources dropped by the writes
+gfx_render_tests: depth texture over two bands resolved again: 0 + 0 of 4096 pixels wrong, 2 copies skipped (stored by the resolves), 0 made
+gfx_render_tests: fused depth after a CPU write over both bands: 0 + 0 of 4096 pixels wrong, copied first yes, then 1 skipped
+gfx_render_tests: stacked depth texture over two bands a slice: 0 of 4 samples wrong, 1 copies from the resolves
+gfx_render_tests: depth texture over a band from above: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: depth texture over three overlapping bands: 0 of 4096 pixels wrong, 1 copies from the resolves
+gfx_render_tests: stacked texture over a joined resolve: 0 of 2 slices wrong, 1 copies, 2 of 2 resolves on the GPU
+gfx_render_tests: MSAA resolves: 0 / 0 / 0 of 1024 texels wrong (averaged, sample 1, sample 2), diagonal FF001932
+gfx_render_tests: 2x MSAA one-sample resolves: 0 / 0 of 2048 texels wrong (sample 0, sample 1), 2 on the GPU (of 2)
+gfx_render_tests: capture: 1195 KB, 2 kicks, 274 pages, 1 frame; replay: 2 draws, 0 failed, 0 of 4096 pixels differ from the reference
+gfx_render_tests: shader opcodes: 309 of 309 cases right
+gfx_render_tests: EDRAM aliasing: rows 32 on drawn at base 2 read at base 0 (7 copies)
+gfx_render_tests: EDRAM aliasing: writes over many rows: red 2048, green 512, blue 1536 pixels
+gfx_render_tests: EDRAM aliasing: rows below the scissor: 2 copies over 8 rounds
+gfx_render_tests: EDRAM aliasing: 40 more rounds of 8: process memory +0.00 MB
+gfx_render_tests: resolves at scale 2: depth held at 1x, colour at 2x
+gfx_render_tests: at scale 2, depth then k_32_FLOAT colour resolved to one place, read back: 0 wrong floats
+gfx_render_tests: at scale 2, 8 resolves k_16_16_16_16 to k_16_16_16_16_FLOAT (16 in a compute pass), their first row and column filled: 0 texels unlike the rest (0 in the first row or column), runs the same
+gfx_render_tests: at scale 2, 8 resolves k_16_16_16_16_FLOAT, bias -3 (16 in a compute pass), their first row and column filled: 0 texels unlike the rest (0 in the first row or column), runs the same
+gfx_render_tests: polygon offset slope at scale 2: 16129 of 16384 host pixels in front
+gfx_render_tests: a texture read 1:1 at 2x, written back: 4096 of 4096 texels exact, 0 grey, the same read at run time and specialized
+gfx_render_tests: four 1:1 quads at 2x, written back: 4096 of 4096 texels exact, 0 wrong where quads meet
+gfx_render_tests: a 2x copy of a target read 1:1 with point sampling, written back: 4096 of 4096 texels exact, the same read at run time and specialized
+gfx_render_tests: depth resolve at 2x written back, pix_center 0: 4096 of 4096 texels their quad's depth (0 wrong on quads' first rows and columns), 16 distinct depths
+gfx_render_tests: depth resolve at 2x written back, pix_center 1: 4096 of 4096 texels their quad's depth (0 wrong on quads' first rows and columns), 16 distinct depths
+gfx_render_tests: a font-page-like texture drawn 1:1 over part of the target at 2x: 1800 of 1800 guest pixels with their own host detail
+gfx_render_tests: a patched texture drawn 1:1 over part of the target at 2x: 1800 of 1800 guest pixels show its host texels
+gfx_render_tests: depth and stencil between 2x surfaces' layers at scale 1: 0 of 12288 words differ between the draw (0) and the image copy (0); 501 depth values, the two stencil colours 1988 and 1540 pixels, 0 untouched (0 failed)
+gfx_render_tests: depth and stencil between 2x surfaces' layers at scale 2: 0 of 12288 words differ between the draw (0) and the image copy (0); 511 depth values, the two stencil colours 1989 and 1540 pixels, 0 untouched (0 failed)
+gfx_render_tests: 2x depth layers loaded again over a band at scale 1: 0 of 32768 words differ between two renderers, 0 from round to round (10 loads, 4 depth values, 0 untouched, 0 failed)
+gfx_render_tests: 2x depth layers loaded again over a band at scale 2: 0 of 32768 words differ between two renderers, 0 from round to round (10 loads, 3 depth values, 0 untouched, 0 failed)
+gfx_render_tests: 2x sample positions at scale 1: 0 (sample 0) and 0 (sample 1) of 4096 depth words differ from 1x (599999 at the corner, 4032 steps); layers loaded 1 times, copied back 0
+gfx_render_tests: 2x, 1x depth test, 2x at scale 1: 0 depth words differ, layers loaded 0 times, copied back 1 (0 failed)
+gfx_render_tests: 2x sample positions at scale 2: 0 (sample 0) and 0 (sample 1) of 4096 depth words differ from 1x (59E666 at the corner, 4032 steps); layers loaded 1 times, copied back 0
+gfx_render_tests: 2x, 1x depth test, 2x at scale 2: 0 depth words differ, layers loaded 0 times, copied back 1 (0 failed)
+gfx_render_tests: 2x k_16_16_16_16_FLOAT resolve, bias -3, from the layers: 0 of 4096 words differ from the copy through the rows at scale 1 (2026 of one colour, 1853 of the other, 217 averaged at edges); 1 resolves from the layers, 0 copies into the rows; at scale 2, 0 of 3176 texels away from the edges differ from scale 1 (0 failed)
+gfx_render_tests: 2x k_8_8_8_8 resolve from the layers: 0 of 4096 words differ from the copy through the rows (5 distinct, the two colours 2026 and 1853 texels); 1 resolves from the layers, 0 copies into the rows (0 failed)
+gfx_render_tests: 2x k_8_8_8_8 one-sample resolves at scale 1 from the layers: 0 of 8192 words differ from the copy through the rows (3 distinct, samples 0 and 1 differ at 216); resolves from the layers 1 and 1, copies into the rows 0 and 0 (through the rows: 1 and 1) (0 failed)
+gfx_render_tests: 2x k_8_8_8_8 one-sample resolves at scale 2 from the layers: 0 of 8192 words differ from the copy through the rows (5 distinct, samples 0 and 1 differ at 215); resolves from the layers 1 and 1, copies into the rows 0 and 0 (through the rows: 1 and 1) (0 failed)
+gfx_render_tests: queue from two threads: 100 of 100 frames right, 642 one-time submits beside them, 0 failed
+gfx_render_tests: pipeline warm-up: 2 recipes, 4 pipelines compiled ahead at 4x MSAA; the frame made 0 and waited for 0
+gfx_render_tests: pipeline warm-up back at one sample: 2 recipes of 2 warmed
+gfx_render_tests: pipeline warm-up with D32S8 depth: 2 recipes warmed, the frame made 0
+gfx_render_tests: host MSAA samples pooled: 2 dropped (1 at the swap), 2 taken from the pool by new targets; red 4096 pixels at one sample; with pooled samples 0 of 16384 bytes differ from fresh ones
+gfx_render_tests: vertex fetch past 512 MB: 4096 of 4096 pixels drawn from the wrapped address (copied)
+gfx_render_tests: texture loads into reused buffers: 0 of 12 differ from fresh ones; past guest memory's end: zeros
+gfx_render_tests: texture loads: 48 of 48 right (tiled and linear; 1, 2 and 4-byte texels, 4 byte orders; 0 texels wrong); 1280x720 k_8 in 0.092 ms (texel by texel, like the old code: 2.438 ms, 26.4x), allocated 0 B in 0 a load into a reused buffer; linear: 0.028 ms (texel by texel 0.544 ms, 19.2x)
+gfx_render_tests: video memory copy of guest memory: 4096 then 4096 pixels of the quad (of 4096)
+gfx_render_tests: two front buffers back to back, presented in turn: 0 of 5 frames wrong
+gfx_render_tests: resolves at a tiled offset of a kept image: 64 wide at x 64 row 64 apart, 128 wide at x 128 joined
+gfx_render_tests: capture start state: 22 resolves and 13 GPU sources (2029 KB); put back: layout the same, 0 of 147456 pixels differ from the capture's frames; ignored: 147456 differ
+gfx_render_tests: 2x MSAA drawn as one sample: column 32 alternating 32 of 32 rows with both samples, lit 32 of 32 with one; 2048 of 2048 pixels' samples alike; 0 other samples and 0 other resolved pixels differ; column 32 resolved between 32, as lit 32 of 32
+gfx_render_tests: D24S8 drawn, then restored as colour words, 640x352: 225280 of 225280 pixels pass LESS at 0.5, 0 at 0.75
+gfx_render_tests: D24FS8 drawn, then restored as colour words, 640x352: 225280 of 225280 pixels pass LESS at 0.5, 0 at 0.75
+gfx_render_tests: guest memory copied per draw
+gfx_render_tests: 0 failing checks
+gfx_replay: frame 0: 64x64, 0.00% of pixels off, mean difference 0.00 per channel
+gfx_replay: gfx_render_tests
+gfx_replay: 2 kicks (0 stopped early), 274 pages (0 outside), 1 reference frames, 1 compared, 1 presented
+gfx_replay: 21.9 ms in all; renderer ms: draws 17.5 (setup 3.3 with textures 0.0 and their hashing 0.0, targets 13.9, constants 0.0 with indices 0.2, record 0.3), submit 1.2, resolves 0.8, swaps 0.2; 8769.17 us a draw
+gfx_replay: texture sets: 0 looked up, 0 made (0.0%), 0.0 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 2 draws, 0 skipped, 0 failed; 1 resolves, 2 shaders, 1 pipelines, 1 render targets, 0 texture uploads; 13.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 0 EDRAM alias copies (0 depth into colour, 0 between colour formats, 0 colour clears into depth, 0 rectangles); 0 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 0 times, copied back 0 (0.0 Mpixels; 0 copies a row), 0 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 6 idle waits
+gfx_replay: synchronous memexports (last pass): 0 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.00 ms, 0.0 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.00 ms, flush 0.00, wait 0.00, write-back 0.00; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 5072 (1.6 MB requested); process peak working set 196 MB, peak private 1194 MB
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, 64x64 x1
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+         4  SET_CONSTANT
+         2  DRAW_INDX_2
+         1  XE_SWAP
+         1  IM_LOAD_IMMEDIATE
+         1  DRAW_INDX
+
+70: -- gfx_replay_determinism: gfx_render_tests.a360cap on 'NVIDIA' at scale 1: 1 of 1 frames the same in two runs
+70: -- gfx_replay_determinism: gfx_render_tests.a360cap on 'NVIDIA' at scale 2: 1 of 1 frames the same in two runs
+70: -- gfx_replay_determinism: gfx_render_tests.a360cap on 'Radeon' at scale 1: 1 of 1 frames the same in two runs
+70: -- gfx_replay_determinism: gfx_render_tests.a360cap on 'Radeon' at scale 2: 1 of 1 frames the same in two runs
+The following tests passed:
+100% tests passed, 0 tests failed out of 1
+
+
+gfx_vulkan_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_render_tests: validation layer on NVIDIA GeForce RTX 5070 Ti , 0 validation messages
+gfx_bind_bench: validation layer on NVIDIA GeForce RTX 5070 Ti; heap 1048576 images, 0 validation messages
+gfx_submit_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_draw_bench: validation layer on NVIDIA, 0 validation messages
+gfx_resource_tests: validation layer on NVIDIA, 0 validation messages
+gfx_overlay_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_texture_watch_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_present_queue_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_fsr_tests: validation layer on NVIDIA GeForce RTX 5070 Ti, 0 validation messages
+gfx_render_tests with D32S8 depth: validation layer on NVIDIA, 0 validation messages
+any360_bench city: validation layer on NVIDIA, 0 validation messages
+any360_bench msaa --samples 2: validation layer on NVIDIA, 0 validation messages
+any360_bench msaa --samples 4: validation layer on NVIDIA, 0 validation messages
+any360_bench xma: validation layer on NVIDIA, 0 validation messages
+any360_bench stream: validation layer on NVIDIA, 0 validation messages
+any360_bench jobs: validation layer on NVIDIA, 0 validation messages
+any360_bench hdr: validation layer on NVIDIA, 0 validation messages
+any360_bench hdr --hdr-format 16: validation layer on NVIDIA, 0 validation messages
+any360_bench records: validation layer on NVIDIA, 0 validation messages
+any360_bench city --memexport: validation layer on NVIDIA, 0 validation messages
+any360_bench exports --bench v2: validation layer on NVIDIA, 0 validation messages
+any360_bench exports-stream --bench v2 --warmup 2 --frames 8: validation layer on NVIDIA, 0 validation messages
+any360_bench gpu --bench v2: validation layer on NVIDIA, 0 validation messages
+gfx_vulkan_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_render_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_bind_bench: validation layer on AMD Radeon, 0 validation messages
+gfx_submit_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_draw_bench: validation layer on Radeon, 0 validation messages
+gfx_resource_tests: validation layer on Radeon, 0 validation messages
+gfx_overlay_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_texture_watch_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_present_queue_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_fsr_tests: validation layer on AMD Radeon, 0 validation messages
+gfx_render_tests with D32S8 depth: validation layer on Radeon, 0 validation messages
+any360_bench city: validation layer on Radeon, 0 validation messages
+any360_bench msaa --samples 2: validation layer on Radeon, 0 validation messages
+any360_bench msaa --samples 4: validation layer on Radeon, 0 validation messages
+any360_bench xma: validation layer on Radeon, 0 validation messages
+any360_bench stream: validation layer on Radeon, 0 validation messages
+any360_bench jobs: validation layer on Radeon, 0 validation messages
+any360_bench hdr: validation layer on Radeon, 0 validation messages
+any360_bench hdr --hdr-format 16: validation layer on Radeon, 0 validation messages
+any360_bench records: validation layer on Radeon, 0 validation messages
+any360_bench city --memexport: validation layer on Radeon, 0 validation messages
+any360_bench exports --bench v2: validation layer on Radeon, 0 validation messages
+any360_bench exports-stream --bench v2 --warmup 2 --frames 8: validation layer on Radeon, 0 validation messages
+any360_bench gpu --bench v2: validation layer on Radeon, 0 validation messages
+RtlCompareMemoryUlong: 64 trials equal
+RtlFillMemoryUlong: 64 trials equal
+RtlUpperChar: 64 trials equal
+RtlLowerChar: 64 trials equal
+RtlCompareString: 64 trials equal
+RtlCompareStringN: 64 trials equal
+RtlInitAnsiString: 64 trials equal
+RtlInitUnicodeString: 64 trials equal
+RtlMultiByteToUnicodeN: 64 trials equal
+RtlUnicodeToMultiByteN: 64 trials equal
+RtlTimeToTimeFields: 64 trials equal
+RtlTimeFieldsToTime: 64 trials equal
+RtlComputeCrc32: 64 trials equal
+XGetAVPack: 64 trials equal
+XGetGameRegion: 64 trials equal
+XGetLanguage: 64 trials equal
+XamGetSystemVersion: 64 trials equal
+RtlNtStatusToDosError: 64 trials equal
+ExGetXConfigSetting: 64 trials equal
+RtlInitializeCriticalSection: 64 trials equal
+RtlInitializeCriticalSectionAndSpinCount: 64 trials equal
+VdQueryVideoMode: 64 trials equal
+XGetVideoMode: 64 trials equal
+VdQueryVideoFlags: 64 trials equal
+VdGetCurrentDisplayInformation: 64 trials equal
+VdGetCurrentDisplayGamma: 64 trials equal
+VdSetDisplayMode: 64 trials equal
+VdEnableDisableClockGating: 64 trials equal
+VdIsHSIOTrainingSucceeded: 64 trials equal
+VdRetrainEDRAM: 64 trials equal
+VdRetrainEDRAMWorker: 64 trials equal
+VdGetGraphicsAsicID: 64 trials equal
+XGetVideoCapabilities: 64 trials equal
+VdGetSystemCommandBuffer: 64 trials equal
+VdCallGraphicsNotificationRoutines: 64 trials equal
+VdInitializeScalerCommandBuffer: 64 trials equal
+NetDll_inet_addr: 64 trials equal
+NetDll_XNetInAddrToString: 64 trials equal
+NetDll_XNetXnAddrToInAddr: 64 trials equal
+NetDll_XNetInAddrToXnAddr: 64 trials equal
+NetDll___WSAFDIsSet: 64 trials equal
+sprintf: 64 trials equal
+_snprintf: 64 trials equal
+swprintf: 64 trials equal
+_snwprintf: 64 trials equal
+vsprintf: 64 trials equal
+_vsnprintf: 64 trials equal
+vswprintf: 64 trials equal
+_vsnwprintf: 64 trials equal
+_vscwprintf: 64 trials equal
+DbgPrint: 64 trials equal
+RtlCompareMemory: 64 trials equal
+RtlCaptureContext: 64 trials equal
+RtlUnwind: 64 trials equal
+__C_specific_handler: 64 trials equal
+VdShutdownEngines: 64 trials equal
+VdSetSystemCommandBufferGpuIdentifierAddress: 64 trials equal
+XeCryptSha: 64 trials equal
+XeCryptShaInit: 64 trials equal
+XeCryptShaUpdate: 64 trials equal
+XeCryptShaFinal: 64 trials equal
+XeCryptSha256Init: 64 trials equal
+XeCryptSha256Update: 64 trials equal
+XeCryptSha256Final: 64 trials equal
+XeCryptHmacSha: 64 trials equal
+XeCryptRc4Key: 64 trials equal
+XeCryptRc4Ecb: 64 trials equal
+XeCryptRc4: 64 trials equal
+XeCryptAesKey: 64 trials equal
+XeCryptAesEcb: 64 trials equal
+XeCryptAesCbc: 64 trials equal
+XeCryptDes3Key: 64 trials equal
+XeCryptDes3Ecb: 64 trials equal
+XeCryptDes3Cbc: 64 trials equal
+XeCryptDesParity: 64 trials equal
+XeCryptBnQw_SwapDwQwLeBe: 64 trials equal
+XeCryptBnDwLePkcs1Verify: 64 trials equal
+XamQueryLiveHiveW: 64 trials equal
+XamSwapDisc: 64 trials equal
+XAudioEnableDucker: 64 trials equal
+XCustomRegisterDynamicActions: 64 trials equal
+XCustomSetAction: 64 trials equal
+XeCryptBnQwNeRsaPubCrypt: 64 trials equal
+XamNuiGetDeviceStatus: 64 trials equal
+HidReadKeys: 64 trials equal
+HidGetCapabilities: 64 trials equal
+HidReadMouseChanges: 64 trials equal
+HidGetLastInputTime: 64 trials equal
+XUsbcamCreate: 64 trials equal
+XUsbcamDestroy: 64 trials equal
+XUsbcamGetState: 64 trials equal
+XUsbcamSetCaptureMode: 64 trials equal
+XUsbcamGetConfig: 64 trials equal
+XUsbcamSetConfig: 64 trials equal
+XUsbcamReadFrame: 64 trials equal
+XUsbcamSnapshot: 64 trials equal
+XUsbcamSetView: 64 trials equal
+XUsbcamGetView: 64 trials equal
+XUsbcamReset: 64 trials equal
+OutputDebugStringA: 64 trials equal
+OutputDebugStringW: 64 trials equal
+RtlOutputDebugString: 64 trials equal
+RtlDebugTrace: 64 trials equal
+NetDll_XNetSetSystemLinkPort: 64 trials equal
+XamUserGetMembershipTier: 64 trials equal
+XamUserContentRestrictionGetFlags: 64 trials equal
+XamUserContentRestrictionGetRating: 64 trials equal
+XamUserGetDeviceContext: 64 trials equal
+XamPartyGetUserList: 64 trials equal
+XamPartySendGameInvites: 64 trials equal
+XamPartySetCustomData: 64 trials equal
+XamPartyGetBandwidth: 64 trials equal
+XamShowPartyUI: 64 trials equal
+XamShowCommunitySessionsUI: 64 trials equal
+XamShowNuiTroubleshooterUI: 64 trials equal
+XamAvatarInitialize: 64 trials equal
+XamAvatarShutdown: 64 trials equal
+XamIsUIActive: 64 trials equal
+XamFeatureEnabled: 64 trials equal
+XamVoiceIsActiveProcess: 64 trials equal
+XamGetLocale: 64 trials equal
+XamGetLocaleEx: 64 trials equal
+XamGetOnlineCountryFromLocale: 64 trials equal
+XamGetLocaleFromOnlineCountry: 64 trials equal
+XamGetLanguageFromOnlineLanguage: 64 trials equal
+XamGetCountryFromOnlineCountry: 64 trials equal
+XamGetOnlineCountryString: 64 trials equal
+XamGetCountryString: 64 trials equal
+XamGetLanguageString: 64 trials equal
+XamGetLocaleString: 64 trials equal
+XamGetOnlineLanguageString: 64 trials equal
+XamGetLanguageLocaleString: 64 trials equal
+XamGetOnlineLanguageAndCountryString: 64 trials equal
+XamBuildResourceLocator: 64 trials equal
+XamBuildGamercardResourceLocator: 64 trials equal
+XamBuildSharedSystemResourceLocator: 64 trials equal
+XamBuildLegacySystemResourceLocator: 64 trials equal
+XamBuildXamResourceLocator: 64 trials equal
+XeKeysHmacSha: 64 trials equal
+XeKeysObscureKey: 64 trials equal
+XeKeysAesCbcUsingKey: 64 trials equal
+XeKeysHmacShaUsingKey: 64 trials equal
+camera scenario: fake device equal to the model
+sys_io_tests: 142 system calls, 0 failing
+sys_runtime_tests: blocks 30006000 3000A000, pcr 30005000, thread 30001018, process 30000188
+KeGetCurrentProcessType: 64 trials equal
+KeSetCurrentProcessType: 64 trials equal
+KeRaiseIrqlToDpcLevel: 64 trials equal
+KfRaiseIrql: 64 trials equal
+KfLowerIrql: 64 trials equal
+KfAcquireSpinLock: 64 trials equal
+KfReleaseSpinLock: 64 trials equal
+KeAcquireSpinLockAtRaisedIrql: 64 trials equal
+KeTryToAcquireSpinLockAtRaisedIrql: 64 trials equal
+KeReleaseSpinLockFromRaisedIrql: 64 trials equal
+RtlEnterCriticalSection: 64 trials equal
+RtlTryEnterCriticalSection: 64 trials equal
+RtlLeaveCriticalSection: 64 trials equal
+KeEnterCriticalRegion: 64 trials equal
+KeLeaveCriticalRegion: 64 trials equal
+KeTlsAlloc: 64 trials equal
+KeTlsFree: 64 trials equal
+KeTlsGetValue: 64 trials equal
+KeTlsSetValue: 64 trials equal
+KeQueryPerformanceFrequency: 64 trials equal
+KeGetImagePageTableEntry: 64 trials equal
+RtlCopyString: 64 trials equal
+RtlCopyUnicodeString: 64 trials equal
+RtlImageNtHeader: 64 trials equal
+ExTryToAcquireReadWriteLockExclusive: 64 trials equal
+ExTryToAcquireReadWriteLockShared: 64 trials equal
+ExAcquireReadWriteLockExclusive: 64 trials equal
+ExAcquireReadWriteLockShared: 64 trials equal
+ExReleaseReadWriteLock: 64 trials equal
+InterlockedPushEntrySList: 64 trials equal
+InterlockedPopEntrySList: 64 trials equal
+InterlockedFlushSList: 64 trials equal
+sys_runtime_tests: 32 system calls, 0 failing
+host_rexglue_tests: ring FFC9F000, write-back FFC9E000
+host_rexglue_tests: 1 ring interrupts, 6 vertical blanks, user data 1234, read pointer written back 08000000 (raw), placeholder MMIO writes 0
+host_rexglue_tests: 0 failing checks
+host_players_tests: Steam Deck (steam_deck, 28DE:1205, GUID 03000000de2800000512000000000000) is player 1
+host_players_tests: Steam Controller (steam_controller, 28DE:1142, GUID 03000000de2800004211000000000000) is player 2
+host_players_tests: Steam Deck left (player 1)
+host_players_tests: Steam Deck (steam_deck, 28DE:1205, GUID 03000000de2800000512000000000000) is player 1
+host_players_tests: Keyboard and mouse (keyboard and mouse) is player 1
+host_players_tests: player 1's prompts now keyboard_mouse
+host_players_tests: player 1's prompts now steam_deck
+host_players_tests: 0 failing checks
+host_system_tests: group settings parsed
+host_system_tests: 0 failing checks
+host_direct_calls_tests: 0 failing checks
+host_direct_calls_tests kept: 0 failing checks
+host_abi_bench --check-pin: process mask ffff, pinned 1: inside, lowest
+host_crypt_bench --check: all digests match CNG and ReXGlue
+host_diagnostics_tests: sampled 30 rounds in 226 ms; the busiest thread found in SpinInKnownFunction
+host_diagnostics_tests: profiled 100 samples in 356 ms (4194904 cycles a ms); sub_8200ABCD's own time 292 ms
+host_diagnostics_tests: one thread spinning 400 ms reads as CPU 97% of a core, 6% of the 16 allowed (mask 0xFFFF); GPU 0% (system)
+host_diagnostics_tests: mask 0x1 kept against a reset to 0xFFFF: CPU 0% of a core, 0% of the 1 allowed (mask 0x1, set again 1 time); GPU 0% (system)
+host_diagnostics_tests: GPU work the device timed at 110.9 ms, the system counted 118.1 ms (CPU 46% of a core, 3% of the 16 allowed (mask 0xFFFF); GPU 33% (system)), try 1
+host_diagnostics_tests: entry affinity: confined to 0x3 of 0xFFFF, a call for all kept 0x3, a new thread on 0x3
+host_diagnostics_tests: 0 failing checks
+host_thread_stacks_tests: named beside another session: 00007FF7F09B1464 host_thread_stacks_tests!`anonymous namespace'::LargeFrame+0x4 (host_thread_stacks_tests.cpp:31)
+host_thread_stacks_tests: stopped at LargeFrame+0xD, stack pointer 0x18072900FC0
+host_thread_stacks_tests: unreadable frame: 1 frame(s), at LargeFrame+0xD
+host_thread_stacks_tests: 0 failing checks
+host_hotkeys_tests: 43 checks, 0 failing checks
+host_title_window_tests: 12 checks, 0 failures
+host_keyboard_tests: 25 checks, 0 failing checks
+host_xdk_sides_tests: 6 bench calls ran the replacement again, 0 failing checks
+  crackdown SegmentEnd     taken 1298 declined  202
+  crackdown SegmentClose   taken 1208 declined  292
+  crackdown SegmentSubmit  taken  954 declined  546
+  crackdown RingSubmit     taken  212 declined 1288
+  simpsons  SegmentEnd     taken 1300 declined  200
+  simpsons  SegmentClose   taken 1249 declined  251
+  simpsons  SegmentSubmit  taken  995 declined  505
+  simpsons  RingSubmit     taken  256 declined 1244
+  simpsons  Kick 6000  BlockOnFence 6000  BlockUntilIdle 6000 taken, 2759 wait steps
+  simpsons  LockCpu 1500  VertexBuffer_Lock 1500  unlock 1500  VertexBuffer_Unlock 1500 taken; 114 kicks, 110 merges, 857 flushes
+host_d3d_ring_tests: 170676 checks, 0 failed
+  constant offsets past their field: 0
+  relocation: 73 windows
+  relocated  WindowScissor<false>                 taken 149 of 150
+  relocated  WindowScissor<true>                  taken 149 of 150
+  relocated  ResourceRefCountCase<false>          taken 150 of 150
+  relocated  ResourceRefCountCase<true>           taken 150 of 150
+  relocated  DrawIndexed<false>                   taken 150 of 150
+  relocated  DrawIndexed<true>                    taken 150 of 150
+  relocated  DrawIndexed<false, true>             taken 150 of 150
+  relocated  DrawIndexed<false, true, false>      taken 150 of 150
+  relocated  DrawIndexed<true, true, false>       taken 150 of 150
+  relocated  Begin<false, false>                  taken 150 of 150
+  relocated  Begin<false, true>                   taken 150 of 150
+  relocated  Begin<true, false>                   taken 150 of 150
+  relocated  Begin<true, true>                    taken 150 of 150
+  relocated  Predication<false>                   taken 150 of 150
+  relocated  Predication<true>                    taken 150 of 150
+  relocated  Query<false>                         taken 150 of 150
+  relocated  Query<true>                          taken 150 of 150
+  relocated  ClearCase<false>                     taken 150 of 150
+  relocated  ClearCase<true>                      taken 150 of 150
+  relocated  ClearTargetCase<false>               taken 148 of 150
+  relocated  SwapPacketCase<false>                taken 146 of 150
+  relocated  FenceCase<false>                     taken 150 of 150
+  relocated  FenceCase<true>                      taken 150 of 150
+  relocated  SegmentEndCase<false>                taken 150 of 150
+  relocated  ChainSegmentCase                     taken 150 of 150
+  relocated  ReplayCase<false>                    taken 150 of 150
+  relocated  ResolveCase<false>                   taken 150 of 150
+  relocated  ResolveCase<true>                    taken 150 of 150
+  relocated  GroupHelper<false, false>            taken 150 of 150
+  relocated  GroupHelper<false, true>             taken 150 of 150
+  relocated  GroupHelper<true, false>             taken 150 of 150
+  relocated  GroupHelper<true, true>              taken 150 of 150
+  relocated  StateHelper<false>                   taken 149 of 150
+  relocated  OcclusionHelper<false>               taken 149 of 150
+  relocated  OcclusionHelper<true>                taken 146 of 150
+  relocated  ShaderLink                           taken 150 of 150
+  relocated  FetchPatch                           taken 150 of 150
+  relocated  ShaderHelper<false>                  taken 150 of 150
+  relocated  ConstantListCase<false>              taken 150 of 150
+  relocated  ResourceLock                         taken 150 of 150
+  relocated  TileSelect                           taken  74 of 150
+  relocated  BeginTiledRecording                  taken 150 of 150
+  relocated  EndTiledRecording                    taken 150 of 150
+  relocated  BeginTiling (PM4)                    taken 150 of 150
+  relocated  BeginTiling (records)                taken 150 of 150
+  relocated  EndTiling                            taken 149 of 150
+  relocated  RingSubmit                           taken  42 of 150
+  relocated  SegmentSubmit                        taken  90 of 150
+  relocated  SegmentClose                         taken  56 of 150
+  fields read by d3d_draw.h: 108, noticed when moved: 108, not: 0
+host_d3d_layout_tests: 7835 checks, 0 failed
+host_module_imports_tests bench: direct 1.10 ns/call, through the module's forwarder 1.49 ns/call (+0.40 ns), 0 allocations per call
+host_module_imports_tests: 769 names, 0 failing checks
+xma_tests: FFmpeg heap: 200 threads each leaving 224 cached blocks, held +0 B, private bytes +72 KB
+xma_tests: FFmpeg SIMD flags 0x1FD3DB
+xma_tests: 0 failing checks
+
+    Start 25: ffmpeg_glue_tests
+1/1 Test #25: ffmpeg_glue_tests ................   Passed   18.57 sec
+100% tests passed, 0 tests failed out of 1
+
+
+xma_encoder_tests: noise         25 packets,  95 frames,  409.6 kbit/s; frames: delay 512, gain 1.0002, SNR 37.9 dB; context: 48128 samples in 35 kicks, delay 320, SNR 37.9 dB; two buffers: 48128 samples, SNR 37.9 dB
+xma_encoder_tests: tone 440 Hz    6 packets,  95 frames,   98.3 kbit/s; frames: delay 512, gain 1.0000, SNR 53.7 dB; context: 48128 samples in 35 kicks, delay 320, SNR 53.7 dB; two buffers: 48128 samples, SNR 53.7 dB
+xma_encoder_tests: tone 5 kHz     5 packets,  95 frames,   81.9 kbit/s; frames: delay 512, gain 1.0003, SNR 47.7 dB; context: 48128 samples in 35 kicks, delay 320, SNR 47.7 dB; two buffers: 48128 samples, SNR 47.7 dB
+xma_encoder_tests: mix           17 packets,  95 frames,  278.5 kbit/s; frames: delay 512, gain 1.0001, SNR 40.3 dB; context: 48128 samples in 35 kicks, delay 320, SNR 40.3 dB; two buffers: 48128 samples, SNR 40.3 dB
+xma_encoder_tests: silence        5 packets,  95 frames,   81.9 kbit/s; frames: delay 512, gain 0.0000, SNR 0.0 dB; context: 48128 samples in 35 kicks, delay 320, SNR 0.0 dB; two buffers: 48128 samples, SNR 0.0 dB
+xma_encoder_tests: loop of 16384 samples x3: 73728 samples out (once: 24576), SNR against the tone running on 53.4 dB
+xma_encoder_tests: 0 failing checks
+xma_voices_tests: 32 voices, 600 audio frames: 0 short reads, 421 buffer refills, mix peak 0.151
+xma_voices_tests: lowest SNR against the clips: streaming voices 31.9 dB, looping voices 47.5 dB
+xma_voices_tests: mix hash a7681c0d43707d77, again a7681c0d43707d77
+xma_voices_tests: 0 failing checks
+test_frame_lows: 0 failing checks
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+test_ppc_translate: 0 failing checks
+test_ppc_discover: 0 failing checks
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.018s
+
+OK
+inventory modules: all checks passed
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 3.108s
+
+OK
+tools/test_perf_index.py: all checks passed
+codbo: 77 fields committed, 98 read now; missing []; changed []; new 21
+mirrorsedge: 83 fields committed, 112 read now; missing []; changed []; new 29
+simpsons: 114 fields committed, 142 read now; missing []; changed []; new 28
+tdu: 84 fields committed, 110 read now; missing []; changed []; new 26
+test_d3d_layout_map: 4 titles, 0 failing
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.297s
+
+OK
+ctest runs the tests not run by name: sys_dispatcher_watch_tests, sys_fiber_tests, sys_host_names_tests, sys_exit_trace_tests, sys_user_data_copy_tests, sys_timer_resolution_tests, sys_window_titles_tests, sys_dispatch_table_tests, sys_stop_signals_tests, sys_stop_signals_sdl_tests, tools_xapi_fibers_tests, tools_xdk_crt_tests, sys_guest_write_tests, sys_async_io_tests, xdk_crt_tests_sse, xdk_crt_limit_bench_check, cpu_scalar_fma_tests, cpu_scalar_exact_tests, cpu_scalar_vex_isolation, tools_vector_alias_tests, sdk_series_tests, gfx_cp_packet_tests, gfx_watch_spans_tests, gfx_index_tests, gfx_render_tests_checkpoints, gfx_texture_load_tests, gfx_replay_determinism, tools_title_icon_tests, tools_title_metadata_tests, host_clock_tests, host_abi_bench_pin, host_crypt_bench_check, host_thread_stacks_tests, host_xdk_crt_tests, host_guest_fibers_tests, host_d3d_ring_bench, host_d3d_layout_tests, any360_bench_kernel, any360_bench_xdk, any360_bench_load, any360_bench_xma_call_stats
+Test project F:/Any360/any360-gpu-opt-shaders/out/final
+      Start   2: sys_dispatcher_watch_tests
+ 1/41 Test   #2: sys_dispatcher_watch_tests .......   Passed    1.17 sec
+      Start   3: sys_fiber_tests
+ 2/41 Test   #3: sys_fiber_tests ..................   Passed    0.14 sec
+      Start   5: sys_host_names_tests
+ 3/41 Test   #5: sys_host_names_tests .............   Passed    0.03 sec
+      Start   6: sys_exit_trace_tests
+ 4/41 Test   #6: sys_exit_trace_tests .............   Passed    0.18 sec
+      Start   7: sys_user_data_copy_tests
+ 5/41 Test   #7: sys_user_data_copy_tests .........   Passed    0.05 sec
+      Start   8: sys_timer_resolution_tests
+ 6/41 Test   #8: sys_timer_resolution_tests .......   Passed    1.19 sec
+      Start   9: sys_window_titles_tests
+ 7/41 Test   #9: sys_window_titles_tests ..........   Passed    0.08 sec
+      Start  10: sys_dispatch_table_tests
+ 8/41 Test  #10: sys_dispatch_table_tests .........   Passed    0.01 sec
+      Start  12: sys_stop_signals_tests
+ 9/41 Test  #12: sys_stop_signals_tests ...........   Passed    0.35 sec
+      Start  13: sys_stop_signals_sdl_tests
+10/41 Test  #13: sys_stop_signals_sdl_tests .......   Passed    0.36 sec
+      Start  17: tools_xapi_fibers_tests
+11/41 Test  #17: tools_xapi_fibers_tests ..........   Passed    0.37 sec
+      Start  18: tools_xdk_crt_tests
+12/41 Test  #18: tools_xdk_crt_tests ..............   Passed    0.31 sec
+      Start  22: sys_guest_write_tests
+13/41 Test  #22: sys_guest_write_tests ............   Passed    0.03 sec
+      Start  23: sys_async_io_tests
+14/41 Test  #23: sys_async_io_tests ...............   Passed    0.03 sec
+      Start  31: xdk_crt_tests_sse
+15/41 Test  #31: xdk_crt_tests_sse ................   Passed   12.92 sec
+      Start  40: xdk_crt_limit_bench_check
+16/41 Test  #40: xdk_crt_limit_bench_check ........   Passed    0.63 sec
+      Start  43: cpu_scalar_fma_tests
+17/41 Test  #43: cpu_scalar_fma_tests .............   Passed    0.19 sec
+      Start  44: cpu_scalar_exact_tests
+18/41 Test  #44: cpu_scalar_exact_tests ...........   Passed    0.21 sec
+      Start  45: cpu_scalar_vex_isolation
+19/41 Test  #45: cpu_scalar_vex_isolation .........   Passed    0.70 sec
+      Start  47: tools_vector_alias_tests
+20/41 Test  #47: tools_vector_alias_tests .........   Passed   21.10 sec
+      Start  48: sdk_series_tests
+21/41 Test  #48: sdk_series_tests .................   Passed    4.38 sec
+      Start  51: gfx_cp_packet_tests
+22/41 Test  #51: gfx_cp_packet_tests ..............   Passed    0.77 sec
+      Start  57: gfx_watch_spans_tests
+23/41 Test  #57: gfx_watch_spans_tests ............   Passed    0.11 sec
+      Start  58: gfx_index_tests
+24/41 Test  #58: gfx_index_tests ..................   Passed    3.02 sec
+      Start  64: gfx_render_tests_checkpoints
+25/41 Test  #64: gfx_render_tests_checkpoints .....   Passed    5.03 sec
+      Start  68: gfx_texture_load_tests
+26/41 Test  #68: gfx_texture_load_tests ...........   Passed    2.41 sec
+      Start  70: gfx_replay_determinism
+27/41 Test  #70: gfx_replay_determinism ...........   Passed    1.21 sec
+      Start  72: tools_title_icon_tests
+28/41 Test  #72: tools_title_icon_tests ...........   Passed    1.33 sec
+      Start  73: tools_title_metadata_tests
+29/41 Test  #73: tools_title_metadata_tests .......   Passed    0.45 sec
+      Start  76: host_clock_tests
+30/41 Test  #76: host_clock_tests .................   Passed    0.07 sec
+      Start  80: host_abi_bench_pin
+31/41 Test  #80: host_abi_bench_pin ...............   Passed    0.02 sec
+      Start  81: host_crypt_bench_check
+32/41 Test  #81: host_crypt_bench_check ...........   Passed    0.06 sec
+      Start  83: host_thread_stacks_tests
+33/41 Test  #83: host_thread_stacks_tests .........   Passed    0.03 sec
+      Start  85: host_xdk_crt_tests
+34/41 Test  #85: host_xdk_crt_tests ...............   Passed    0.70 sec
+      Start  86: host_guest_fibers_tests
+35/41 Test  #86: host_guest_fibers_tests ..........   Passed    0.69 sec
+      Start  88: host_d3d_ring_bench
+36/41 Test  #88: host_d3d_ring_bench ..............   Passed    0.68 sec
+      Start  89: host_d3d_layout_tests
+37/41 Test  #89: host_d3d_layout_tests ............   Passed   14.08 sec
+      Start  99: any360_bench_kernel
+38/41 Test  #99: any360_bench_kernel ..............   Passed    0.68 sec
+      Start 100: any360_bench_xdk
+39/41 Test #100: any360_bench_xdk .................   Passed    0.66 sec
+      Start 101: any360_bench_load
+40/41 Test #101: any360_bench_load ................   Passed    0.69 sec
+      Start 102: any360_bench_xma_call_stats
+41/41 Test #102: any360_bench_xma_call_stats ......   Passed    1.79 sec
+
+100% tests passed, 0 tests failed out of 41
+
+Total Test time (real) =  78.94 sec
+suite exit 0
+
+[exited with code 0]
+﻿host_dispatch_table_tests: skipped (the reference runtime has no compact function table)
+0

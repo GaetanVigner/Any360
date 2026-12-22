@@ -1,0 +1,9 @@
+﻿gpu_rates: AMD Radeon(TM) Graphics, 2560x1440
+taps RGBA8   point   :  8 taps    1.752 ms, 32 taps    6.819 ms; 57270.417 ns a megatap -> 17.46 Gtaps/s (17.46 taps a clock at 1 GHz)
+taps RGBA8   bilinear:  8 taps    1.749 ms, 32 taps    6.804 ms; 57140.661 ns a megatap -> 17.50 Gtaps/s (17.50 taps a clock at 1 GHz)
+taps RGBA16F point   :  8 taps    1.786 ms, 32 taps    6.905 ms; 57858.615 ns a megatap -> 17.28 Gtaps/s (17.28 taps a clock at 1 GHz)
+taps RGBA16F bilinear:  8 taps    1.783 ms, 32 taps    6.923 ms; 58095.974 ns a megatap -> 17.21 Gtaps/s (17.21 taps a clock at 1 GHz)
+taps R32F    point   :  8 taps    1.772 ms, 32 taps    6.812 ms; 56964.337 ns a megatap -> 17.55 Gtaps/s (17.55 taps a clock at 1 GHz)
+taps R32F    bilinear:  8 taps    1.754 ms, 32 taps    6.806 ms; 57108.109 ns a megatap -> 17.51 Gtaps/s (17.51 taps a clock at 1 GHz)
+alu fma      :  64 fma    0.856 ms, 256 fma    3.368 ms; 281.78 G fma/s (563.6 GFLOPS)
+empty pass   : 0.217 ms (writes only)

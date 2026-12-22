@@ -1,0 +1,38 @@
+gfx_replay: swap 0 2560x1440 digest fcce2a956f78b00d
+gfx_replay: swap 1 2560x1440 digest 8816e7c6a9ebca7d
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 3 kicks (0 stopped early), 55508 pages (0 outside), 0 reference frames, 0 compared, 2 presented
+gfx_replay: 4 waits on the CPU passed
+gfx_replay: 690.0 ms in all; renderer ms: draws 169.3 (setup 131.6 with textures 93.7 and their hashing 1.1, targets 33.9, constants 0.8 with indices 0.5, record 2.9), submit 25.2, resolves 18.6, swaps 10.2; 82.57 us a draw
+gfx_replay: texture sets: 1408 looked up, 292 made (20.7%), 146.0 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 2050 draws, 0 skipped, 0 failed; 20 resolves, 58 shaders, 45 pipelines, 3 render targets, 118 texture uploads; 17.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 0 EDRAM alias copies (0 depth into colour, 0 between colour formats, 0 colour clears into depth, 0 rectangles); 14 draw extents from their vertices (0.518 ms); 2x as views: layers loaded 0 times, copied back 0 (0.0 Mpixels; 0 copies a row), 0 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 7 idle waits
+gfx_replay: synchronous memexports (last pass): 0 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.00 ms, 0.0 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.00 ms, flush 0.00, wait 0.00, write-back 0.00; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 567939 (269.5 MB requested); process peak working set 1170 MB, peak private 1677 MB
+gfx_replay: texture over a GPU resolve, not using it: fmt 54 64x64 depth 1 dim 1 tiled 1 levels 0-0 pitch 64/64 at 04F6C000, source 04F6C000 (+0) colour host 58 64x8 scale 2: it holds rows 0-8 of the texture's 64, no source the rest x4, frames 1-2, source set 0-0 frame(s) and 1-1 resolve(s) before, memory: write-back pending x2 write-back landed x2 (sources 04F6C000 colour host 58 64x8 pitch 64 written 8 rows set 0 frame(s) ago)
+gfx_replay: resolve path GPU colour target format 2 (host 64) to format 7, red/blue swap, 1280x720 x8
+gfx_replay: resolve path GPU colour target format 2 (host 64) to format 7, red/blue swap, 64x8 x4
+gfx_replay: resolve path GPU depth target format 1 (host 130) to format 6, 1024x1024 x4
+gfx_replay: resolve path GPU depth target format 1 (host 130) to format 6, 1280x720 x4
+gfx_replay: texture uploads by texture (117 textures, 0.6 ms loading): 04F6C000 fmt 54 64x64 x2; 1079A000 fmt 6 512x512 x1; 100C9000 fmt 18 256x256 x1; 0F964000 fmt 18 256x256 x1; 0F953000 fmt 18 256x256 x1; 0F920000 fmt 18 256x256 x1; 0F8F7000 fmt 18 512x256 x1; 0EE4A000 fmt 18 512x128 x1; 0EDDE000 fmt 6 256x256 x1; 0ED87000 fmt 6 256x256 x1; 0E94B000 fmt 18 512x128 x1; 0E937000 fmt 18 128x128 x1;
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+      2036  DRAW_INDX
+      1770  LOAD_ALU_CONSTANT
+      1548  IM_LOAD
+      1232  INVALIDATE_STATE
+      1196  IM_LOAD_IMMEDIATE
+      1026  WAIT_REG_MEM
+       980  INDIRECT_BUFFER
+        92  EVENT_WRITE_SHD
+        34  DRAW_INDX_2
+        26  EVENT_WRITE
+        14  SET_BIN_MASK_LO
+         2  XE_SWAP
+         2  SET_BIN_SELECT_HI
+         2  SET_BIN_SELECT_LO
+         2  SET_BIN_MASK_HI
+         2  INTERRUPT
+         2  REG_RMW

@@ -197,6 +197,7 @@ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirro
   // Every translator feature on (what desktop Vulkan 1.3 drivers and RADV offer), but the float controls, as the
   // device reports them: a shader declaring a mode the device lacks is invalid (NVIDIA has no 32-bit denormal flush).
   SpirvShaderTranslator::Features features(true);
+  bool radv = false;
   if (device_.fn().vkGetPhysicalDeviceProperties2) {
     VkPhysicalDeviceVulkan12Properties v12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES};
     VkPhysicalDeviceProperties2 props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &v12};
@@ -209,6 +210,7 @@ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirro
     const bool folds_zero_multiply = v12.driverID == VK_DRIVER_ID_MESA_RADV || v12.driverID == VK_DRIVER_ID_MESA_TURNIP ||
                                      v12.driverID == VK_DRIVER_ID_MESA_NVK;
     features.zero_multiply_by_comparisons = !folds_zero_multiply;
+    radv = v12.driverID == VK_DRIVER_ID_MESA_RADV;
     // Dot products plain, the rule only where their sum is zero or NaN: where the rule is not one instruction.
     features.dot_product_rule_on_zero_or_nan = !folds_zero_multiply;
   }
@@ -225,10 +227,10 @@ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirro
   // switch, for A/B runs and image comparisons.
   const char* structured_loops = std::getenv("ANY360_STRUCTURED_LOOPS");
   features.structured_loops = !(structured_loops && *structured_loops == '0');
-  // Forward jumps as guards on the pending target where the shader allows it, with ANY360_STRUCTURED_JUMPS=1 (off by
-  // default: the program counter switch).
+  // Forward jumps as guards on the pending target where the shader allows it: on RADV, elsewhere the program counter
+  // switch; ANY360_STRUCTURED_JUMPS=0 or 1 forces either, for A/B runs and image comparisons.
   const char* structured_jumps = std::getenv("ANY360_STRUCTURED_JUMPS");
-  features.structured_jumps = structured_jumps && *structured_jumps == '1';
+  features.structured_jumps = structured_jumps ? *structured_jumps == '1' : radv;
   translator_ = std::make_unique<SpirvShaderTranslator>(features, true, true, false, scale_, scale_);
   translator_->SetSamplesAsPixels(true);  // guest samples are pixels of the host targets
   UpscaleFromEnvironment(upscale_, fsr_sharpness_);
@@ -483,6 +485,7 @@ bool VulkanRenderer::Initialize() {
   MeasureTickRate();  // the diagnostics' clock rate, once
   if (const char* rows = std::getenv("ANY360_2X_AS_ROWS"); rows && *rows == '1') views_2x_ = false;  // A/B
   if (const char* one = std::getenv("ANY360_GUEST_MSAA_ONE_SAMPLE"); one && *one == '1') one_sample_2x_ = true;
+  if (const char* dynamic = std::getenv("ANY360_TEXTURE_SIGNS_DYNAMIC"); dynamic && *dynamic == '1') texture_signs_dynamic_ = true;  // A/B
   if (one_sample_2x_) views_2x_ = true;
   if (const char* rows = std::getenv("ANY360_VIEWS_RESOLVE_ROWS"); rows && *rows == '1') views_resolve_ = false;  // A/B
   if (const char* image = std::getenv("ANY360_DEPTH_COPY_IMAGE"); image && *image == '1') depth_copy_draw_ = false;  // A/B
@@ -3176,6 +3179,9 @@ void VulkanRenderer::RecordRecipe(const PipelineKey& key) {
   r.color_masks = key.color_masks, r.primitive_restart = key.primitive_restart;
   r.samples = samples_ == VK_SAMPLE_COUNT_1_BIT ? 2 : key.samples > 1 ? 1 : 0;
   r.view_mask = key.view_mask;
+  std::memcpy(r.ps_texture_signs, key.ps_texture_signs, sizeof(r.ps_texture_signs));
+  r.ps_textures_3d = key.ps_textures_3d, r.ps_textures_scaled = key.ps_textures_scaled;
+  r.ps_textures_whole = key.ps_textures_whole, r.ps_textures_point = key.ps_textures_point;
   if (key.depth_clamp) r.polygon_mode |= kRecipeDepthClamp;
   std::lock_guard lock(recipes_mutex_);
   recipes_.Record(r, vs->second.first->microcode, key.ps_module ? &ps->second.first->microcode : nullptr);
@@ -3236,6 +3242,9 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
     std::memcpy(key.blend_controls, r.blend_controls, sizeof(key.blend_controls));
     key.color_masks = r.color_masks, key.primitive_restart = r.primitive_restart;
     key.view_mask = r.view_mask;
+    std::memcpy(key.ps_texture_signs, r.ps_texture_signs, sizeof(key.ps_texture_signs));
+    key.ps_textures_3d = r.ps_textures_3d, key.ps_textures_scaled = r.ps_textures_scaled;
+    key.ps_textures_whole = r.ps_textures_whole, key.ps_textures_point = r.ps_textures_point;
     key.polygon_mode = r.polygon_mode & ~kRecipeDepthClamp;
     key.depth_clamp = (r.polygon_mode & kRecipeDepthClamp) && device_.depth_clamp() ? 1u : 0u;
     // The sample counts this run draws the recipe with: one recorded without host MSAA may be either now.
@@ -3276,7 +3285,23 @@ VkPipeline VulkanRenderer::CreatePipeline(const PipelineKey& key) {
   } else {
     add_stage(VK_SHADER_STAGE_VERTEX_BIT, key.vs_module);
   }
-  if (key.ps_module) add_stage(VK_SHADER_STAGE_FRAGMENT_BIT, key.ps_module);
+  // The pixel shader's texture specialization constants: one a fetch constant, ids ignored where the shader has none.
+  VkSpecializationMapEntry specialization_entries[32];
+  uint32_t specialization_values[32];
+  VkSpecializationInfo specialization{32, specialization_entries, sizeof(specialization_values), specialization_values};
+  if (key.ps_module) {
+    for (uint32_t i = 0; i < 32; ++i) {
+      specialization_entries[i] = {SpirvShaderTranslator::kTextureSpecializationId + i, 4 * i, 4};
+      specialization_values[i] =
+          ((key.ps_texture_signs[i / 4] >> (8 * (i % 4))) & 0xFF) |
+          ((key.ps_textures_3d >> i) & 1 ? SpirvShaderTranslator::kTextureSpecialization3D : 0) |
+          ((key.ps_textures_scaled >> i) & 1 ? SpirvShaderTranslator::kTextureSpecializationResolutionScaled : 0) |
+          ((key.ps_textures_whole >> i) & 1 ? SpirvShaderTranslator::kTextureSpecializationWholeTarget : 0) |
+          ((key.ps_textures_point >> i) & 1 ? SpirvShaderTranslator::kTextureSpecializationMagPoint : 0);
+    }
+    add_stage(VK_SHADER_STAGE_FRAGMENT_BIT, key.ps_module);
+    stages[stage_count - 1].pSpecializationInfo = &specialization;
+  }
   VkPipelineTessellationStateCreateInfo tessellation{VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO};
   tessellation.patchControlPoints = key.patch_control_points;
   VkPipelineVertexInputStateCreateInfo vertex_input{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
@@ -3722,21 +3747,10 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   // (a shader that may discard loses the early depth test).
   const bool alpha_tested = (regs[kRbColorControl] & (1u << 3)) && (regs[kRbColorControl] & 7) != 7;
   const bool alpha_to_coverage = (regs[kRbColorControl] >> 4) & 1;
-  // Every texture the pixel shader fetches unsigned (fetch constant signs, bits 2-9 of word 0, all 0): its variant
-  // without the per-component sign handling.
-  bool textures_unsigned = wants_ps && draw.pixel_shader;
-  if (textures_unsigned) {
-    TranslatedShader* ps_shader = shader_memo_.valid && shader_memo_.ps && shader_memo_.key[1] == draw.pixel_shader->hash
-                                      ? shader_memo_.ps
-                                      : GetShader(*draw.pixel_shader);
-    if (!ps_shader || !ps_shader->shader->is_ucode_analyzed()) {
-      textures_unsigned = false;
-    } else {
-      for (const auto& binding : ps_shader->shader->texture_bindings()) {
-        if ((regs[reg::kFetchConstants + 6 * binding.fetch_constant] >> 2) & 0xFF) textures_unsigned = false;
-      }
-    }
-  }
+  // The pixel shader's texture signs, data dimensions, resolution scale, whole-target and point magnification bits
+  // as specialization constants of the pipeline (PipelineKey::ps_texture_signs to ps_textures_point), unless
+  // ANY360_TEXTURE_SIGNS_DYNAMIC=1 (read at run time).
+  const bool textures_specialized = wants_ps && !texture_signs_dynamic_;
   const uint64_t shader_key[4] = {draw.vertex_shader->hash, wants_ps ? draw.pixel_shader->hash : 0,
                                   uint64_t(regs[kSqProgramCntl]) << 32 | regs[kSqContextMisc],
                                   uint64_t(wants_ps) | uint64_t(rectangle_list) << 1 |
@@ -3744,7 +3758,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
                                       uint64_t(clip_planes) << 3 | uint64_t(clip_cull) << 9 |
                                       uint64_t(guest_msaa) << 10 | uint64_t(regs[kSqInterpolatorCntl] >> 16) << 12 |
                                       uint64_t(alpha_tested) << 28 | uint64_t(alpha_to_coverage) << 29 |
-                                      uint64_t(textures_unsigned) << 30 | uint64_t(tess_type) << 31 |
+                                      uint64_t(textures_specialized) << 30 | uint64_t(tess_type) << 31 |
                                       uint64_t(tessellated ? tess_mode : 0) << 36};
   const bool shaders_known = shader_memo_.valid && std::memcmp(shader_memo_.key, shader_key, sizeof(shader_key)) == 0;
   TranslatedShader* vs = shaders_known ? shader_memo_.vs : GetShader(*draw.vertex_shader);
@@ -3803,7 +3817,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     ps_modification.pixel.interpolator_mask = interpolators;
     ps_modification.pixel.no_alpha_test = !alpha_tested;
     ps_modification.pixel.no_alpha_to_coverage = !alpha_to_coverage;
-    ps_modification.pixel.textures_unsigned = textures_unsigned;
+    ps_modification.pixel.textures_specialized = textures_specialized;
     ps_modification.pixel.interpolators_centroid =
         CentroidInterpolators(interpolators, regs[kRbSurfaceInfo], regs[kSqContextMisc], regs[kSqInterpolatorCntl]);
     if (param_gen < 16) {
@@ -3839,6 +3853,8 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   StageTextures (&stage_textures)[2] = stage_textures_;
   for (StageTextures& st : stage_textures) st.views.clear(), st.samplers.clear();
   uint32_t swizzled_signs[8] = {};
+  // The pixel shader's specialization (textures_specialized).
+  uint32_t ps_texture_signs[8] = {}, ps_textures_3d = 0, ps_textures_scaled = 0, ps_textures_point = 0;
   uint32_t textures_scaled = 0;  // fetch constants bound to resolution-scaled textures
   // Fetch constants bound to textures at the guest's resolution with no detail of their own (neither scaled nor
   // patched): those the size of the draw's scissor are passes over the whole target (textures_whole_target).
@@ -3898,6 +3914,14 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
       }
       stage_textures[stage].views.push_back(view);
       swizzled_signs[binding.fetch_constant / 4] |= signs << (8 * (binding.fetch_constant % 4));
+      if (stage && textures_specialized && binding.fetch_constant < 32) {
+        ps_texture_signs[binding.fetch_constant / 4] |= signs << (8 * (binding.fetch_constant % 4));
+        if (((fetch[5] >> 9) & 3) == uint32_t(rg::xenos::DataDimension::k3D)) ps_textures_3d |= 1u << binding.fetch_constant;
+        if (scaled) {
+          ps_textures_scaled |= 1u << binding.fetch_constant;
+          if (((fetch[3] >> 19) & 3) == uint32_t(rg::xenos::TextureFilter::kPoint)) ps_textures_point |= 1u << binding.fetch_constant;
+        }
+      }
       if (scaled && binding.fetch_constant < 32) textures_scaled |= 1u << binding.fetch_constant;
       if (!scaled && !patched && stage && binding.fetch_constant < 32) textures_guest |= 1u << binding.fetch_constant;
     }
@@ -3958,12 +3982,16 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
       regs[kRbColorInfo[2]], regs[kRbColorInfo[3]], regs[kRbDepthInfo], regs[kPaScWindowOffset],
       regs[kPaScWindowScissorTl], regs[kPaScWindowScissorBr], regs[kPaScScreenScissorTl], regs[kPaScScreenScissorBr],
       mode_cntl, regs[kRbBlendControl[0]], regs[kRbBlendControl[1]], regs[kRbBlendControl[2]], regs[kRbBlendControl[3]],
-      uint32_t(topology), uint32_t(restart), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+      uint32_t(topology), uint32_t(restart)};
   std::memcpy(target_key + 20, &vs_module, 8);
   std::memcpy(target_key + 22, &ps_module, 8);
   std::memcpy(target_key + 24, &pipeline_layout, 8);
   std::memcpy(target_key + 26, &ps, sizeof(ps));
-  static_assert(sizeof(ps) <= 8 && 28 <= TargetMemo::kWords);
+  std::memcpy(target_key + 28, ps_texture_signs, sizeof(ps_texture_signs));
+  target_key[36] = ps_textures_3d;
+  target_key[37] = ps_textures_scaled;
+  target_key[38] = ps_textures_point;
+  static_assert(sizeof(ps) <= 8 && 39 <= TargetMemo::kWords);
   Surface* colors[4] = {};
   uint32_t color_infos[4] = {};
   Surface* depth_surface = nullptr;
@@ -4013,10 +4041,31 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
       extent_bottom,
       std::min(int32_t((regs[kPaScWindowScissorBr] >> 16) & 0x3FFF) + (regs[kPaScWindowScissorTl] >> 31 ? 0 : offset_y),
                int32_t((regs[kPaScScreenScissorBr] >> 16) & 0x7FFF)) * sample_y);
+  // A texture the size of the scissor (in guest pixels): a pass over the whole target (a colour grading table built
+  // from an identity table), whose reads of one texel a guest pixel are data, made at the guest pixel's centre. Text,
+  // sprites and patched pages drawn 1:1 over part of a target keep the host's resolution (spirv_translator_fetch.cpp).
+  const auto whole_target_textures = [&](int32_t l, int32_t t, int32_t r, int32_t b) {
+    uint32_t whole = 0;
+    if (scale_ > 1) {
+      const uint32_t scissor_w = uint32_t((r - l) / sample_x), scissor_h = uint32_t((b - t) / sample_y);
+      for (uint32_t bits = textures_guest; bits;) {
+        const uint32_t i = uint32_t(std::countr_zero(bits));
+        bits &= bits - 1;
+        const TextureFetch fetch = TextureFetch::Parse(regs + reg::kFetchConstants + 6 * i);
+        if (fetch.width == scissor_w && fetch.height == scissor_h) whole |= 1u << i;
+      }
+    }
+    return whole;
+  };
+  uint32_t textures_whole = 0;
   bool memo_ok = target_memo_.valid && std::memcmp(target_memo_.key, target_key, sizeof(target_key)) == 0;
   if (memo_ok) {
     for (uint32_t i = 0; i < 4 && memo_ok; ++i) memo_ok = !AliasesNewer(static_cast<Surface*>(target_memo_.colors[i]), scissor_rows);
     memo_ok = memo_ok && !AliasesNewer(static_cast<Surface*>(target_memo_.depth), scissor_rows);
+  }
+  if (memo_ok) {
+    textures_whole = whole_target_textures(target_memo_.left, target_memo_.top, target_memo_.right, target_memo_.bottom);
+    memo_ok = !textures_specialized || textures_whole == target_memo_.textures_whole;
   }
   if (memo_ok) {
     ++stats_.targets_reused;
@@ -4117,6 +4166,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     ++stats_.skipped;
     return;
   }
+  textures_whole = whole_target_textures(left, top, right, bottom);
 
   // The pipeline state from the registers.
   PipelineKey key{};
@@ -4145,6 +4195,11 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   key.depth_clamp = ((regs[kPaClClipCntl] >> 16) & 1) && device_.depth_clamp() ? 1u : 0u;
   key.samples = uint32_t(pass_samples);
   key.view_mask = as_views ? ViewMask() : 0u;
+  std::memcpy(key.ps_texture_signs, ps_texture_signs, sizeof(key.ps_texture_signs));
+  key.ps_textures_3d = ps_textures_3d;
+  key.ps_textures_scaled = ps_textures_scaled;
+  key.ps_textures_whole = textures_specialized ? textures_whole : 0;
+  key.ps_textures_point = ps_textures_point;
   if (tessellated) {
     if (as_views && !device_.multiview_tessellation()) {
       Fail("tessellation in a 2x MSAA pass drawn as views: no multiview tessellation on this device");
@@ -4178,6 +4233,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   target_memo_.depth = depth_surface;
   target_memo_.width = width, target_memo_.height = height, target_memo_.depth_control = depth_control;
   target_memo_.left = left, target_memo_.top = top, target_memo_.right = right, target_memo_.bottom = bottom;
+  target_memo_.textures_whole = textures_whole;
   target_memo_.pipeline = pipeline;
   target_memo_.valid = true;
   }
@@ -4264,19 +4320,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
     sd.size[0] = size[0], sd.size[1] = size[1];
     std::memcpy(sd.swizzled_signs, swizzled_signs, sizeof(swizzled_signs));
     sd.textures_scaled = textures_scaled;
-    // A texture the size of the scissor (in guest pixels): a pass over the whole target (a colour grading table built
-    // from an identity table), whose reads of one texel a guest pixel are data, made at the guest pixel's centre.
-    // Text, sprites and patched pages drawn 1:1 over part of a target keep the host's resolution
-    // (spirv_translator_fetch.cpp).
-    if (scale_ > 1) {
-      const uint32_t scissor_w = uint32_t((right - left) / sample_x), scissor_h = uint32_t((bottom - top) / sample_y);
-      for (uint32_t bits = textures_guest; bits;) {
-        const uint32_t i = uint32_t(std::countr_zero(bits));
-        bits &= bits - 1;
-        const TextureFetch t = TextureFetch::Parse(regs + reg::kFetchConstants + 6 * i);
-        if (t.width == scissor_w && t.height == scissor_h) sd.textures_whole_target |= 1u << i;
-      }
-    }
+    sd.textures_whole_target = textures_whole;
     sd.clip_planes = clip_planes;
     for (uint32_t i = 0; i < 4; ++i) sd.colors |= uint32_t(colors[i] != nullptr) << i;
     if (sd.index_load) ReadsGuestMemory(draw.index_base, draw.index_count * (draw.index_32 ? 4 : 2));
