@@ -248,16 +248,23 @@ inline bool D3dSetShaderConstantsAccepts(uint64_t device, uint64_t first, uint32
          detail::Disjoint(dest, write.size, d, 8) && detail::Disjoint(dest, write.size, stack_pointer + 48, 8) &&
          detail::Disjoint(d, 8, stack_pointer + 48, 8);
 }
+namespace detail {
+// The copy once checked: the dirty bits saved at `saved` (r1 + 48), the vectors copied, the dirty bits ORed in.
+inline void ShaderConstants(uint8_t* to, const uint8_t* from, uint32_t bytes, uint8_t* saved, uint8_t* bits,
+                            uint64_t dirty) {
+  Store64(saved, ByteSwap64(dirty));
+  std::memcpy(to, from, bytes);
+  Store64(bits, ByteSwap64(ByteSwap64(Load64(bits)) | dirty));
+}
+}  // namespace detail
 inline bool D3dSetShaderConstants(const Memory& memory, uint64_t device, uint64_t first, uint32_t source, uint32_t count,
                                   uint64_t dirty, uint32_t stack_pointer, uint32_t vector_base = 112,
                                   uint32_t dirty_offset = 0) {
   Range write;
   if (!D3dSetShaderConstantsAccepts(device, first, source, count, stack_pointer, write, vector_base, dirty_offset))
     return false;
-  detail::Store64(memory.Host(stack_pointer + 48), detail::ByteSwap64(dirty));
-  std::memcpy(memory.Host(write.at), memory.Host(source), write.size);
-  uint8_t* bits = memory.Host(uint32_t(device + dirty_offset));
-  detail::Store64(bits, detail::ByteSwap64(detail::ByteSwap64(detail::Load64(bits)) | dirty));
+  detail::ShaderConstants(memory.Host(write.at), memory.Host(source), write.size, memory.Host(stack_pointer + 48),
+                          memory.Host(uint32_t(device + dirty_offset)), dirty);
   return true;
 }
 
@@ -486,22 +493,18 @@ inline bool D3dTextureDimensions(const Memory& m, uint32_t texture, uint32_t wid
 // turn (width, height, depth), the width and height read again after (the runtime's order, its pointers may meet).
 // Declined (false): an output word not plain memory, or a block of 0 bytes without fixed_pitch (the runtime traps on
 // its division by 0).
-inline bool D3dTextureLevelBytes(const Memory& m, uint32_t width_at, uint32_t height_at, uint32_t depth_at,
-                                 uint32_t bits, uint32_t format, uint32_t kind, uint32_t fixed_pitch, uint64_t& bytes) {
-  if (!IsPlainMemory(width_at, 4) || !IsPlainMemory(height_at, 4) || !IsPlainMemory(depth_at, 4)) [[unlikely]]
-    return false;
-  uint32_t block_w, block_h;
-  D3dFormatBlock(format, block_w, block_h);
+namespace detail {
+// The bytes once the outputs are plain and, without fixed_pitch, the block's bytes not 0.
+inline uint64_t TextureLevelBytes(const Memory& m, uint32_t width_at, uint32_t height_at, uint32_t depth_at,
+                                  uint32_t bits, uint32_t block_w, uint32_t block_h, uint32_t kind, uint32_t fixed_pitch) {
   uint32_t pitch = 32;
   if (!fixed_pitch) {
-    const uint32_t block_bytes = (block_w * block_h * bits) >> 3;
-    if (!block_bytes) [[unlikely]] return false;
-    if (const uint32_t fit = 256 / block_bytes; fit >= 32) pitch = fit;
+    if (const uint32_t fit = 256 / ((block_w * block_h * bits) >> 3); fit >= 32) pitch = fit;
   }
-  const auto get = [&](uint32_t at) { return detail::ResourceWord(m, at); };
+  const auto get = [&](uint32_t at) { return ResourceWord(m, at); };
   const auto align = [&](uint32_t at, uint32_t unit) {
     const uint32_t v = (get(at) + unit - 1) & ~(unit - 1);
-    detail::Store32(m.Host(at), std::byteswap(v));
+    Store32(m.Host(at), std::byteswap(v));
     return v;
   };
   align(width_at, block_w * pitch);
@@ -509,8 +512,18 @@ inline bool D3dTextureLevelBytes(const Memory& m, uint32_t width_at, uint32_t he
   const uint32_t depth = align(depth_at, kind == 2 ? 4 : 1);
   const uint32_t slice = ((get(width_at) * bits) >> 3) * get(height_at);
   // The volume's size in 32 bits; the others' a signed 64-bit product (the runtime's mullw into r3).
-  bytes = kind == 2 ? uint64_t((depth * slice + 4095) & ~4095u)
-                    : uint64_t(int64_t(int32_t((slice + 4095) & ~4095u)) * int64_t(int32_t(depth)));
+  return kind == 2 ? uint64_t((depth * slice + 4095) & ~4095u)
+                   : uint64_t(int64_t(int32_t((slice + 4095) & ~4095u)) * int64_t(int32_t(depth)));
+}
+}  // namespace detail
+inline bool D3dTextureLevelBytes(const Memory& m, uint32_t width_at, uint32_t height_at, uint32_t depth_at,
+                                 uint32_t bits, uint32_t format, uint32_t kind, uint32_t fixed_pitch, uint64_t& bytes) {
+  if (!IsPlainMemory(width_at, 4) || !IsPlainMemory(height_at, 4) || !IsPlainMemory(depth_at, 4)) [[unlikely]]
+    return false;
+  uint32_t block_w, block_h;
+  D3dFormatBlock(format, block_w, block_h);
+  if (!fixed_pitch && !((block_w * block_h * bits) >> 3)) [[unlikely]] return false;
+  bytes = detail::TextureLevelBytes(m, width_at, height_at, depth_at, bits, block_w, block_h, kind, fixed_pitch);
   return true;
 }
 

@@ -259,6 +259,143 @@ template <const any360::xdk::D3dField& F>
 struct WorkOf<xs::Field<F>> {
   static constexpr Hook kHook = &WorkField<F>;
 };
+// The work floors of the rows with more work than a field: the native's own work once its checks passed (the
+// detail:: functions of d3d_state.h and d3d.h its native calls, or for the resource rows the native's steps without
+// their checks), on the device's host pointer, through the same signature.
+namespace work {
+namespace dt = any360::xdk::detail;
+inline const D3dLayout& Lay() { return hx::g_d3d_layout; }
+template <any360::xdk::D3dBlendField kField>
+NOINLINE void BlendField(PPCContext& c, uint8_t* b) { dt::BlendField(b + c.r3.u32, Lay(), kField, c.r4.u32); }
+NOINLINE void BlendEnable(PPCContext& c, uint8_t* b) { dt::BlendEnable(b + c.r3.u32, Lay(), c.r4.u32); }
+NOINLINE void SeparateAlphaBlend(PPCContext& c, uint8_t* b) { dt::SeparateAlphaBlend(b + c.r3.u32, Lay(), c.r4.u32); }
+template <bool kPixel>
+NOINLINE void BoolConstants(PPCContext& c, uint8_t* b) {
+  const D3dLayout& l = Lay();
+  const uint32_t device = c.r3.u32, first = c.r4.u32;
+  const uint32_t at = uint32_t(device + ((((first >> 5) + l.bool_constants[kPixel] / 4) << 2)));
+  dt::BoolConstants(b + at, b + c.r5.u32, b + device + l.constant_dirty, first, c.r6.u32);
+}
+template <bool kPixel>
+NOINLINE void IntConstants(PPCContext& c, uint8_t* b) {
+  const D3dLayout& l = Lay();
+  const uint32_t device = c.r3.u32;
+  const uint32_t at = uint32_t(device + (((c.r4.u32 + l.int_constants[kPixel] / 4) << 2) & 0xFFFFFFFCu));
+  dt::IntConstants(b + at, b + c.r5.u32, b + device + l.constant_dirty, c.r6.u32);
+}
+NOINLINE void PixelConstants(PPCContext& c, uint8_t* b) {
+  const D3dLayout& l = Lay();
+  const uint32_t dest = uint32_t(c.r3.u64 + ((uint32_t(c.r4.u64 + l.float_constant_base[1]) << 4) & 0xFFFFFFF0u)) & ~0xFu;
+  dt::ShaderConstants(b + dest, b + c.r5.u32, c.r6.u32 * 16, b + c.r1.u32 + 48, b + uint32_t(c.r3.u64 + l.float_dirty[1]),
+                      c.r7.u64);
+}
+NOINLINE void ViewportEnable(PPCContext& c, uint8_t* b) { dt::ViewportEnable(b + c.r3.u32, Lay(), c.r4.u32); }
+NOINLINE void DepthBias(PPCContext& c, uint8_t* b) {
+  c.fpscr.disableFlushMode();
+  dt::DepthBias(b + c.r3.u32, Lay(), c.r4.u32, b + c.r1.u32 + 28, b + Lay().zero_float);
+}
+NOINLINE void BlendFactor(PPCContext& c, uint8_t* b) {
+  c.fpscr.disableFlushMode();
+  dt::BlendFactor(b + c.r3.u32, Lay(), c.r4.u32, b + Lay().blend_byte_scale);
+}
+NOINLINE void ZEnable(PPCContext& c, uint8_t* b) { dt::ZEnable(b + c.r3.u32, Lay(), c.r4.u32); }
+NOINLINE void SlopeScaleDepthBias(PPCContext& c, uint8_t* b) {
+  c.fpscr.disableFlushMode();
+  const D3dLayout& l = Lay();
+  dt::SlopeScaleDepthBias(b + c.r3.u32, l, c.r4.u32, b + c.r1.u32 + 28, b + l.slope_scale_factor, b + l.zero_float);
+}
+NOINLINE void SetClipPlane(PPCContext& c, uint8_t* b) { dt::ClipPlane(b + c.r3.u32, Lay(), c.r4.u32, b + c.r5.u32); }
+NOINLINE void GetBlendFactor(PPCContext& c, uint8_t* b) {
+  c.fpscr.disableFlushMode();
+  const D3dLayout& l = Lay();
+  c.r3.u64 = dt::BlendFactorOf(b + c.r3.u32, l, b + l.blend_float_scale, b + l.blend_rounding);
+}
+NOINLINE void SamplerAnisotropy(PPCContext& c, uint8_t* b) {
+  dt::SamplerAnisotropy(b + c.r3.u32, Lay(), c.r4.u32, c.r5.u32, b + dt::AnisotropyEntry(Lay(), c.r5.u32));
+}
+template <uint32_t kBit>
+NOINLINE void SamplerLodFlag(PPCContext& c, uint8_t* b) { dt::SamplerLodFlag(b + c.r3.u32, Lay(), c.r4.u32, c.r5.u32, kBit); }
+template <bool kMagnification>
+NOINLINE void SamplerFilter(PPCContext& c, uint8_t* b) {
+  const D3dLayout& l = Lay();
+  uint8_t* d = b + c.r3.u32;
+  const uint32_t stage = c.r4.u32;
+  dt::SamplerFilter(d, l, stage, c.r5.u32, kMagnification, b + l.sampler_filter_table + 4 * uint32_t(d[l.stage_filter_index + stage]));
+}
+NOINLINE void ResourceType(PPCContext& c, uint8_t* b) {
+  const auto word = [&](uint32_t at) { return dt::At32(b + at); };
+  const uint32_t resource = c.r3.u32, first = word(resource);
+  uint32_t t = first & 0xF;
+  if (t == 3) {
+    constexpr uint32_t kByDimension = 20u | 0u << 8 | 17u << 16 | 18u << 24;
+    const uint32_t dimension = (word(resource + 48) >> 9) & 3;
+    t = dimension == 1 ? (word(resource + 32) & 0x400 ? 19 : 3) : (kByDimension >> (8 * dimension)) & 0xFF;
+  } else if (t == 4 && (first & 0x40000000u)) {
+    if ((word(word(resource + 24) + 48) & 0x600) == 0x400) t = 16;
+  }
+  c.r3.u64 = t;
+}
+NOINLINE void FormatBlock(PPCContext& c, uint8_t* b) {
+  uint32_t width, height;
+  any360::xdk::D3dFormatBlock(c.r3.u32, width, height);
+  dt::Set32(b + c.r4.u32, width), dt::Set32(b + c.r5.u32, height);
+}
+NOINLINE void TextureDimensions(PPCContext& c, uint8_t* b) {
+  const auto get = [&](uint32_t at) { return dt::At32(b + at); };
+  const uint32_t texture = c.r3.u32;
+  const uint32_t sizes = get(texture + 36), extra = (get(texture + 40) >> 31) * 2 + 1;
+  const uint32_t dimension = (get(texture + 48) >> 9) & 3;
+  uint32_t width, height, depth = 1;
+  if (dimension == 0) {
+    width = (sizes & 0xFFFFFF) + extra, height = 1;
+  } else if (dimension == 2) {
+    width = (sizes & 0x7FF) + extra, height = ((sizes >> 11) & 0x7FF) + extra, depth = (sizes >> 22) + extra;
+  } else {
+    width = (sizes & 0x1FFF) + extra, height = ((sizes >> 13) & 0x1FFF) + extra;
+  }
+  dt::Set32(b + c.r4.u32, width), dt::Set32(b + c.r5.u32, height), dt::Set32(b + c.r6.u32, depth);
+}
+NOINLINE void TextureLevelBytes(PPCContext& c, uint8_t* b) {
+  uint32_t block_w, block_h;
+  any360::xdk::D3dFormatBlock(c.r7.u32, block_w, block_h);
+  c.r3.u64 = dt::TextureLevelBytes(hx::g_memory, c.r3.u32, c.r4.u32, c.r5.u32, c.r6.u32, block_w, block_h, c.r8.u32, c.r9.u32);
+}
+}  // namespace work
+template <any360::xdk::D3dBlendField kField>
+struct WorkOf<xs::BlendField<kField>> { static constexpr Hook kHook = &work::BlendField<kField>; };
+template <> struct WorkOf<xs::BlendEnable> { static constexpr Hook kHook = &work::BlendEnable; };
+template <> struct WorkOf<xs::SeparateAlphaBlend> { static constexpr Hook kHook = &work::SeparateAlphaBlend; };
+template <bool kPixel>
+struct WorkOf<xs::BoolConstants<kPixel>> { static constexpr Hook kHook = &work::BoolConstants<kPixel>; };
+template <bool kPixel>
+struct WorkOf<xs::IntConstants<kPixel>> { static constexpr Hook kHook = &work::IntConstants<kPixel>; };
+template <> struct WorkOf<xs::PixelConstants> { static constexpr Hook kHook = &work::PixelConstants; };
+template <> struct WorkOf<xs::ViewportEnable> { static constexpr Hook kHook = &work::ViewportEnable; };
+template <> struct WorkOf<xs::DepthBias> { static constexpr Hook kHook = &work::DepthBias; };
+template <> struct WorkOf<xs::BlendFactor> { static constexpr Hook kHook = &work::BlendFactor; };
+template <> struct WorkOf<xs::ZEnable> { static constexpr Hook kHook = &work::ZEnable; };
+template <> struct WorkOf<xs::SlopeScaleDepthBias> { static constexpr Hook kHook = &work::SlopeScaleDepthBias; };
+template <> struct WorkOf<xs::SetClipPlane> { static constexpr Hook kHook = &work::SetClipPlane; };
+template <> struct WorkOf<xs::GetBlendFactor> { static constexpr Hook kHook = &work::GetBlendFactor; };
+template <> struct WorkOf<xs::SamplerAnisotropy> { static constexpr Hook kHook = &work::SamplerAnisotropy; };
+template <uint32_t kBit>
+struct WorkOf<xs::SamplerLodFlag<kBit>> { static constexpr Hook kHook = &work::SamplerLodFlag<kBit>; };
+template <bool kMagnification>
+struct WorkOf<xs::SamplerFilter<kMagnification>> { static constexpr Hook kHook = &work::SamplerFilter<kMagnification>; };
+template <> struct WorkOf<xs::ResourceType> { static constexpr Hook kHook = &work::ResourceType; };
+template <> struct WorkOf<xs::FormatBlock> { static constexpr Hook kHook = &work::FormatBlock; };
+template <> struct WorkOf<xs::TextureDimensions> { static constexpr Hook kHook = &work::TextureDimensions; };
+template <> struct WorkOf<xs::TextureLevelBytes> { static constexpr Hook kHook = &work::TextureLevelBytes; };
+// Memory the native accepts over every timed call, set once the inputs are built: for the binders a fence pending, so
+// that the old resource takes the fence and the release list (32 records of room) never fills.
+template <class Kind>
+struct TimingMemory {
+  static constexpr void (*kPrepare)() = nullptr;
+};
+inline void FencePending() { any360::xdk::detail::Set32(g_base + g_device + hx::g_d3d_layout.resource_fence, 0x00C0FFEEu); }
+template <> struct TimingMemory<xs::SetTexture> { static constexpr void (*kPrepare)() = &FencePending; };
+template <> struct TimingMemory<xs::SetStreamSource> { static constexpr void (*kPrepare)() = &FencePending; };
+template <> struct TimingMemory<xs::SetVertexDeclaration> { static constexpr void (*kPrepare)() = &FencePending; };
 // An empty function of the models' signature: the title's side's call floor.
 NOINLINE void BareModel(any360::xdk::ppc_model::Ctx&, const any360::xdk::Memory&) { asm volatile(""); }
 
@@ -271,12 +408,13 @@ struct Row {
   Model model;
   Hook work;
   bool bound;
+  void (*prepare)();
 };
 #define ANY360_STRIP(...) __VA_ARGS__
 #define ROW(name, address, kind, inputs)                                                                           \
   Row{name, 0x##address##u, &Bound<ANY360_STRIP kind>, &d3d::State<ANY360_STRIP kind, ANY360_STRIP inputs>::Setup, \
       hx::KeepsR3<ANY360_STRIP kind>(), &ANY360_D3D_REF(address), WorkOf<ANY360_STRIP kind>::kHook,  \
-      !hx::RunsTitleCode<ANY360_STRIP kind>()},
+      !hx::RunsTitleCode<ANY360_STRIP kind>(), TimingMemory<ANY360_STRIP kind>::kPrepare},
 const Row kRows[] = {
 #include "d3d_limit_rows.inc"
 };
@@ -312,6 +450,16 @@ any360::xdk::ppc_model::Ctx ModelContext(const PPCContext& c) {
   ANY360_PPC_MODEL_REGS(ANY360_COPY)
 #undef ANY360_COPY
   return m;
+}
+
+// The title's window scissor packets (sub_826AF370), which the viewport and scissor natives call as their bl does: its
+// model on the registers the native passes, the registers back.
+void ScissorPacketsModel(PPCContext& c, uint8_t*) {
+  any360::xdk::ppc_model::Ctx m = ModelContext(c);
+  ANY360_D3D_REF(826AF370)(m, hx::g_memory);
+#define ANY360_COPY(n) c.r##n.u64 = m.r##n.u64, c.f##n.u64 = m.f##n.u64;
+  ANY360_PPC_MODEL_REGS(ANY360_COPY)
+#undef ANY360_COPY
 }
 
 int g_failures = 0;
@@ -473,6 +621,7 @@ Timed Time(const Row& row, int runs) {
     calls.push_back(call);
   }
   if (calls.empty()) return t;
+  if (row.prepare) row.prepare();
   for (size_t i = 0; calls.size() < kInputs; ++i) calls.push_back(calls[i]);
   std::vector<Arguments> arguments;
   for (const PPCContext& c : calls) arguments.push_back(ArgumentsOf(c));
@@ -543,6 +692,7 @@ int main(int argc, char** argv) {
   d3d::g_selftest_memory = hx::g_memory;
   hx::g_mode = hx::Mode::kNative;
   hx::SetD3dLayout(D3dLayout{});
+  hx::g_scissor_packets = &ScissorPacketsModel;
 
   std::printf("host_d3d_limit_bench: %s's D3D state natives through the binding (D3dState<Kind>) against its recompiled "
               "code (%s), %zu rows, device at %08X; core %.2f GHz (dependent adds); median of %d alternating runs "
