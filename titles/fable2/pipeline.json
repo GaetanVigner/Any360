@@ -1,10 +1,16 @@
 {
- "_comment": "Where the Fable II pipeline finds the title (nothing of it is in this repository): the ReXGlue codegen output of default.xex in the Fable2Rewrite checkout, generated from the player's own disc (USA/Europe Rev 2). The image is what the repository's fable2_dump_image target writes.",
+ "_comment": "Where the Fable II pipeline finds the title (nothing of it is in this repository): the ReXGlue codegen output of default.xex in the Fable2Rewrite checkout, generated from the player's own disc (USA/Europe Rev 2). The image is what the repository's fable2_dump_image target writes. project_dir: the Ghidra project; decomp_dir: where decompiled C and bindings are written, inside the title's repository.",
  "xex": "F:/Fable2/game/default.xex",
  "image": "F:/Fable2/Fable2Rewrite/out/image/default_image.bin",
  "generated": "F:/Fable2/Fable2Rewrite/generated/default",
  "port_src": "F:/Fable2/Fable2Rewrite/src",
  "sdk": "F:/Any360/rexglue-sdk/src",
  "bind_macro": "ANY360_XDK_BIND",
- "image_base": "0x82000000"
+ "image_base": "0x82000000",
+ "ghidra": "C:/Tools/ghidra_12.1.4_PUBLIC",
+ "language": "PowerPC:BE:64:A2ALT-32addr",
+ "project_dir": "F:/Fable2/re/ghidra-project",
+ "project_name": "fable2-seeded",
+ "decomp_dir": "F:/Fable2/Fable2Rewrite/decomp",
+ "max_cpu": 4
 }

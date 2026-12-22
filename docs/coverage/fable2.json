@@ -1,6 +1,6 @@
 {
  "name": "fable2",
- "date": "2026-12-19",
+ "date": "2026-12-22",
  "sdk": {
   "path": "F:\\Any360\\rexglue-sdk\\src",
   "version": "0.10.0",
@@ -3637,9 +3637,16 @@
  "unimplemented_markers": {},
  "functions": {
   "total": 60355,
-  "hooked": 0,
+  "hooked": 6,
   "sources": 291,
-  "hooked_addresses": []
+  "hooked_addresses": [
+   "82B90FC0",
+   "82B93150",
+   "82CA70C0",
+   "82CA99C8",
+   "82CA9A18",
+   "82CAAAC8"
+  ]
  },
  "families": {
   "load / store / cache": 1515640,

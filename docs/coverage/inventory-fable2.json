@@ -1,26 +1,177 @@
 {
  "name": "fable2",
- "date": "2026-12-18",
+ "date": "2026-12-22",
  "functions": 60355,
  "instructions": 4500085,
- "native": 0,
+ "native": 6,
  "verified": 0,
- "library": 0,
+ "library": 12548,
  "modules": {
   "default.xex (the game)": {
    "kind": "game",
-   "functions": 60355,
-   "instructions": 4500085,
+   "functions": 47801,
+   "instructions": 3435525,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK D3DX and XGraphics (shader compiler)": {
+   "kind": "library",
+   "functions": 4253,
+   "instructions": 517222,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Havok Physics 5.1.0": {
+   "kind": "middleware",
+   "functions": 4885,
+   "instructions": 309946,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Lua 5.1.2": {
+   "kind": "middleware",
+   "functions": 808,
+   "instructions": 54395,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "libpng and zlib": {
+   "kind": "library",
+   "functions": 346,
+   "instructions": 34216,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK audio (XAudio, XMA)": {
+   "kind": "library",
+   "functions": 478,
+   "instructions": 33716,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "C runtime (CRT)": {
+   "kind": "library",
+   "functions": 568,
+   "instructions": 31476,
+   "native": 4,
+   "verified": 0,
+   "native_instructions": 81
+  },
+  "XDK D3D runtime": {
+   "kind": "library",
+   "functions": 408,
+   "instructions": 24280,
+   "native": 2,
+   "verified": 0,
+   "native_instructions": 49
+  },
+  "XDK Xbox Live and voice (XOnline, XHV)": {
+   "kind": "library",
+   "functions": 387,
+   "instructions": 22831,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Bink video": {
+   "kind": "middleware",
+   "functions": 104,
+   "instructions": 15089,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XAPI (Win32 layer over the kernel and XAM)": {
+   "kind": "library",
+   "functions": 280,
+   "instructions": 14601,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "zlib 1.2.3": {
+   "kind": "library",
+   "functions": 37,
+   "instructions": 6788,
    "native": 0,
    "verified": 0,
    "native_instructions": 0
   }
  },
- "translated": [],
- "translated_by_file": {},
+ "translated": [
+  {
+   "address": "82B90FC0",
+   "instructions": 16,
+   "handler": "D3dState",
+   "file": "xdk_natives.cpp",
+   "purpose": "Fable II's XDK library functions done by Any360's host code (any360/host/xdk_natives.h), beside the C runtime functions and the D3D GPU wait step that any360_bind_xdk_crt finds on its own (CMakeLists.txt). Each binding keeps the function's ",
+   "impl": ""
+  },
+  {
+   "address": "82B93150",
+   "instructions": 33,
+   "handler": "D3dBufferAppend",
+   "file": "xdk_natives.cpp",
+   "purpose": "Fable II's XDK library functions done by Any360's host code (any360/host/xdk_natives.h), beside the C runtime functions and the D3D GPU wait step that any360_bind_xdk_crt finds on its own (CMakeLists.txt). Each binding keeps the function's ",
+   "impl": ""
+  },
+  {
+   "address": "82CA70C0",
+   "instructions": 22,
+   "handler": "CrtStrrchr",
+   "file": "xdk_natives.cpp",
+   "purpose": "Fable II's XDK library functions done by Any360's host code (any360/host/xdk_natives.h), beside the C runtime functions and the D3D GPU wait step that any360_bind_xdk_crt finds on its own (CMakeLists.txt). Each binding keeps the function's ",
+   "impl": ""
+  },
+  {
+   "address": "82CA99C8",
+   "instructions": 19,
+   "handler": "CrtStrncat",
+   "file": "xdk_natives.cpp",
+   "purpose": "Fable II's XDK library functions done by Any360's host code (any360/host/xdk_natives.h), beside the C runtime functions and the D3D GPU wait step that any360_bind_xdk_crt finds on its own (CMakeLists.txt). Each binding keeps the function's ",
+   "impl": ""
+  },
+  {
+   "address": "82CA9A18",
+   "instructions": 17,
+   "handler": "CrtWcscmp",
+   "file": "xdk_natives.cpp",
+   "purpose": "Fable II's XDK library functions done by Any360's host code (any360/host/xdk_natives.h), beside the C runtime functions and the D3D GPU wait step that any360_bind_xdk_crt finds on its own (CMakeLists.txt). Each binding keeps the function's ",
+   "impl": ""
+  },
+  {
+   "address": "82CAAAC8",
+   "instructions": 23,
+   "handler": "CrtWcsncpy",
+   "file": "xdk_natives.cpp",
+   "purpose": "Fable II's XDK library functions done by Any360's host code (any360/host/xdk_natives.h), beside the C runtime functions and the D3D GPU wait step that any360_bind_xdk_crt finds on its own (CMakeLists.txt). Each binding keeps the function's ",
+   "impl": ""
+  }
+ ],
+ "translated_by_file": {
+  "xdk_natives": 6
+ },
  "imports": {
-  "total": 0,
-  "by_state": {},
-  "by_library": {}
+  "total": 254,
+  "by_state": {
+   "implemented": 232,
+   "stub": 22
+  },
+  "by_library": {
+   "xam": {
+    "implemented": 81,
+    "stub": 13
+   },
+   "xboxkrnl": {
+    "implemented": 151,
+    "stub": 9
+   }
+  }
  }
 }
