@@ -1,0 +1,16 @@
+ns a call (XAudio mix, forza2) |  average   median  10% low   1% low |  CPU%
+run 1 native      |      275      269      294      350 | 121.2
+run 1 recompiled  |     2604     2512     2781     3694 | 110.2   (9.35x on the median)
+run 2 native      |      240      238      244      306 |  69.8
+run 2 recompiled  |     2503     2469     2525     2969 |  98.5   (10.39x on the median)
+run 3 native      |      242      238      250      269 |  70.0
+run 3 recompiled  |     2730     2506     3606     4394 | 105.6   (10.55x on the median)
+run 4 native      |      252      238      269      344 | 134.5
+run 4 recompiled  |     2503     2469     2525     3338 |  98.6   (10.39x on the median)
+run 5 native      |      253      238      269      362 |  66.2
+run 5 recompiled  |     2504     2475     2531     3031 |  98.5   (10.42x on the median)
+run 6 native      |      241      238      250      331 | 139.8
+run 6 recompiled  |     2510     2469     2538     3706 |  98.3   (10.39x on the median)
+XAudio mix (forza2), ns a call:
+       1 |   2468.8 ->    237.5 (10.39x) |
+XAudio mix: allocated per call 0.00 B in 0.0000 allocations over 384000 timed calls (at most 0.00 B a call in a run)

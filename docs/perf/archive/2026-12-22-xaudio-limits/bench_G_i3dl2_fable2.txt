@@ -1,0 +1,16 @@
+ns a call (XAudio I3DL2 reverb, fable2) |  average   median  10% low   1% low |  CPU%
+run 1 native      |    16562    15200    21300    25800 | 117.5
+run 1 recompiled  |    91848    85600   106800   155900 | 107.7   (5.63x on the median)
+run 2 native      |    15588    15100    17700    22800 |  62.2
+run 2 recompiled  |    95990    85900   139400   189200 | 103.5   (5.69x on the median)
+run 3 native      |    21482    22000    25500    30900 |  94.7
+run 3 recompiled  |    94494    87600   106300   169600 |  89.8   (3.98x on the median)
+run 4 native      |    18841    19800    22400    27900 | 105.3
+run 4 recompiled  |   102690    89600   153600   184800 |  96.9   (4.53x on the median)
+run 5 native      |    15543    15100    15400    22400 | 125.6
+run 5 recompiled  |    94405    86000   123300   174100 |  90.0   (5.70x on the median)
+run 6 native      |    15642    15100    15300    23500 | 124.5
+run 6 recompiled  |    88485    85700    90900   128100 |  95.5   (5.68x on the median)
+XAudio I3DL2 reverb (fable2), ns a call:
+       1 |  85600.0 ->  15100.0 ( 5.67x) |
+XAudio I3DL2 reverb: allocated per call 0.00 B in 0.0000 allocations over 12000 timed calls (at most 0.00 B a call in a run)
