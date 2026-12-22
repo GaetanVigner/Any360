@@ -7,7 +7,8 @@
 // The semantics follow the recompiler's (ReXGlue): a condition field's compare, the host's flush-to-zero mode as the
 // floating-point status word's flush bit, vmaddfp rounded once (FMA3 when the processor has it, else the same result
 // from doubles rounded to odd), the save and restore helpers of the PowerPC ABI (__savegprlr_N stores r_N..r31 below
-// r1 and lr at r1 - 8; __savefpr_N stores f_N..f31 below r12).
+// r1 and lr at r1 - 8; __savefpr_N stores f_N..f31 below r12, __restfpr_N loads them, and both turn the flush mode
+// off as the recompiler's lfd and stfd do).
 #pragma once
 
 #include <atomic>
@@ -283,11 +284,13 @@ ANY360_PPC_MODEL_HELPER void RestGprLr(C& ctx, const Memory& m, int first) {
 }
 template <typename C>
 ANY360_PPC_MODEL_HELPER void SaveFpr(C& ctx, const Memory& m, int first) {
+  ctx.fpscr.disableFlushMode();
 #pragma GCC unroll 32
   for (int i = first; i < 32; ++i) Store64(m, ctx.r12.u32 - 8 * (32 - i), FprOf(ctx, i).u64);
 }
 template <typename C>
 ANY360_PPC_MODEL_HELPER void RestFpr(C& ctx, const Memory& m, int first) {
+  ctx.fpscr.disableFlushMode();
 #pragma GCC unroll 32
   for (int i = first; i < 32; ++i) FprOf(ctx, i).u64 = Load64(m, ctx.r12.u32 - 8 * (32 - i));
 }

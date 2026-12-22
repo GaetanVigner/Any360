@@ -129,3 +129,15 @@ step that archive names), not a measure of the current native; its proof stays o
   not applied): `--any360_xdk_verify=true` over the city route, 0 different, then `--any360_xdk_bench=true`.
 - The Simpsons Game and Test Drive Unlimited bindings (their lock addresses above, XMemSet's step global of each
   build).
+
+## Fix: the flush mode the mix leaves (with the I3DL2 reverb's, 0.1.1033 or later)
+
+The recompiled `sub_82A4B7C8` saves f26-f31 through `__savefpr_26` on entry and restores them through
+`__restfpr_26` before its only return; ReXGlue's helpers begin with `stfd` / `lfd`, emitted behind
+`ctx.fpscr.disableFlushMode()`. Every call therefore returns with the flush mode off, format errors included.
+`ppc_model`'s `SaveFpr` / `RestFpr` did not turn it off, so the model, the hand-written reference and the native all
+left it on after a mix without a matrix (and as entered on a format error). Now the model's helpers turn it off,
+`xdk::XAudioMix` and `reference::XAudioMix` end with it off on every path, and `xdk_xaudio_mix_original_tests`
+(the title's own code against both) checks it. The same cause gave the I3DL2 reverb's 39,003 of 39,003 calls
+different in Fable II (`docs/perf/archive/2026-12-22-xdk-audio-82CD6010/NOTES.md`). The test's report no longer
+reads guest memory at an address it did not find different (it crashed on a difference in the control word only).

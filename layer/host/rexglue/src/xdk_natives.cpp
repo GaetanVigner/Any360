@@ -1330,8 +1330,8 @@ void XAudioI3dl2Reverb(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
     return;
   }
-  // What either side leaves for its caller: the state, the four outputs, the caller's word; registers: none (the
-  // nonvolatile ones come back as they were).
+  // What either side leaves for its caller: the state, the four outputs, the caller's word; registers: the flush
+  // mode (the nonvolatile ones come back as they were).
   Sides sides;
   sides.f = f;
   sides.writes.assign(std::begin(plan.writes), std::end(plan.writes));
@@ -1373,14 +1373,16 @@ void XAudioReverb(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
     return;
   }
-  // What either side leaves for its caller: the state, the four outputs, the caller's word; registers: none (the
-  // nonvolatile ones come back as they were).
+  // What either side leaves for its caller: the state, the four outputs, the caller's word; registers: the flush
+  // mode (the nonvolatile ones come back as they were).
   Sides sides;
   sides.f = f;
   sides.writes.assign(std::begin(plan.writes), std::end(plan.writes));
   sides.work = 1;
   sides.native = [native, plan](PPCContext& c) { native(c, &plan); };
-  sides.differs = [](const PPCContext&, const PPCContext&) -> const char* { return nullptr; };
+  sides.differs = [](const PPCContext& a, const PPCContext& b) -> const char* {
+    return (a.fpscr.csr ^ b.fpscr.csr) & any360::xdk::kXAudioI3dl2FlushMask ? "flush mode" : nullptr;
+  };
   sides.call = fmt::format("state {:08X}, inputs {:08X} {:08X}", ctx.r3.u32, plan.inputs[0], plan.inputs[1]);
   RunSides(mode, sides, ctx, base, original);
 }

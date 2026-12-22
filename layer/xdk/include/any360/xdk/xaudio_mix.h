@@ -336,14 +336,11 @@ __attribute__((always_inline)) inline void XAudioMixWork(const Memory& m, const 
               XAudioMixRamp{std::bit_cast<float>(now_bits), steps[i][0], steps[i][1]}, mode == 0);
       StoreBE32(m, e + E::kGainNow, wanted);
     }
-    csr = off;
   } else if (p.source != p.destination && p.destination_channels != 0) {
-    bool mixed = false;
     for (uint32_t c = 0; c < p.destination_channels; ++c) {
       if (c < p.source_channels) {
         if (mode == 0) {
           set(on);
-          mixed = true;
           channel(block(p.destination_samples, c), block(p.source_samples, c), XAudioMixRamp{1.0f, 0.0f, 0.0f}, true);
         } else {
           XMemCpy(m, p.destination_samples + (c << 10), p.source_samples + (c << 10), kXAudioMixBlock, true);
@@ -354,9 +351,8 @@ __attribute__((always_inline)) inline void XAudioMixWork(const Memory& m, const 
         break;
       }
     }
-    // Without a matrix, the last mix leaves the vector unit's mode; a call that mixed nothing ends in the scalar's.
-    csr = mixed ? on : off;
   }
+  csr = off;
   set(csr);
 }
 
@@ -385,8 +381,8 @@ __attribute__((target("avx,fma"))) inline void XAudioMixWorkAvx(const Memory& m,
 }  // namespace detail
 
 // Step 3 under the lock: false declines (nothing written; the caller gives the lock back). `csr` the host's control
-// word as the caller keeps it (the host's own word on entry); it comes back as the function leaves it (its flush bit
-// the guest's mode), and the host's word is written only where it changes.
+// word as the caller keeps it (the host's own word on entry); it comes back as the function leaves it (flush off, as
+// its register restore leaves it), and the host's word is written only where it changes.
 inline bool XAudioMixLocked(const Memory& m, const XAudioMixPlan& p, uint32_t& csr, HostSimd simd = HostSimd::kAuto) {
   using X = XAudioMixLayout;
   const uint8_t mode = *m.Host(p.mix + X::kMode), entries = *m.Host(p.mix + X::kEntries);
@@ -414,6 +410,10 @@ template <class Kernel>
 inline bool XAudioMix(const Memory& m, const XAudioMixPlan& p, uint32_t pcr, Kernel& kernel, uint32_t& csr,
                       uint32_t& r3, HostSimd simd = HostSimd::kAuto) {
   if (p.error) {
+#ifdef ANY360_XDK_XAUDIO_X64
+    csr &= ~detail::kFlushMode;
+    detail::SetCsr(csr);
+#endif
     r3 = p.error;
     return true;
   }

@@ -240,6 +240,16 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_xdk_xaudio_mix_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_xdk_xaudio_mix_tests COMMAND host_xdk_xaudio_mix_tests)
+    add_executable(host_xdk_xaudio_i3dl2_tests tests/host_xdk_xaudio_i3dl2_tests.cpp)
+    target_link_libraries(host_xdk_xaudio_i3dl2_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_include_directories(host_xdk_xaudio_i3dl2_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/tests")
+    target_compile_options(host_xdk_xaudio_i3dl2_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_xdk_xaudio_i3dl2_tests COMMAND host_xdk_xaudio_i3dl2_tests)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_xdk_xaudio_i3dl2_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_xdk_xaudio_i3dl2_tests>")
+    endforeach()
     # Crackdown's bindings written by any360_bind_xdk_crt and compiled against the handlers, when its generated
     # code is on this machine (titles/crackdown/pipeline.json).
     file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/crackdown/pipeline.json" _crt_pipeline)

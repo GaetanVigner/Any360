@@ -105,7 +105,8 @@ inline void FirstGains(Vector& g0, uint32_t step, uint32_t now) {
 }  // namespace detail_xaudio_mix
 
 // The whole function: r3 the mix, r4 and r5 the voices, `lock` the build's lock, `pcr` r13; `csr` the host's control
-// word as the call finds it and leaves it. Returns r3. Takes the calls its plan accepts (XAudioMixPlanned).
+// word as the call finds it and leaves it (flush off: the function saves and restores f26-f31 through the ABI's
+// helpers, whose lfd and stfd turn it off). Returns r3. Takes the calls its plan accepts (XAudioMixPlanned).
 template <class Kernel>
 inline uint32_t XAudioMix(const Memory& m, uint32_t r3, uint32_t r4, uint32_t r5, uint32_t lock, uint32_t pcr,
                           Kernel& kernel, uint32_t& csr) {
@@ -114,6 +115,7 @@ inline uint32_t XAudioMix(const Memory& m, uint32_t r3, uint32_t r4, uint32_t r5
   using X = XAudioMixLayout;
   using E = XAudioMixEntryLayout;
   using L = XAudioMixLockLayout;
+  FlushOff(csr);  // __savefpr_26's stfd
   // The two buffers' descriptions (sub_82A4FB20): channels (+21) and samples (+28) of the voices' objects.
   const uint32_t source_voice = r4 - 8, destination_voice = r5 - 8;
   const uint8_t source_channels = *m.Host(source_voice + V::kChannels);
@@ -202,6 +204,7 @@ inline uint32_t XAudioMix(const Memory& m, uint32_t r3, uint32_t r4, uint32_t r5
       kernel.LowerIrql(old);
     }
   }
+  FlushOff(csr);  // __restfpr_26's lfd
   return 0;
 }
 #endif

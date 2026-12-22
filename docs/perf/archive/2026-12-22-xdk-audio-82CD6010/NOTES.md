@@ -149,3 +149,29 @@ Per-title notes in `F:\Crackdown\scratch\xdk-audio-82CD6010\<title>.md`:
 The host handler (`layer/host/rexglue/src/xdk_natives.cpp`, `XAudioI3dl2Reverb`, function "XAudio I3DL2 reverb")
 has the native, verify (`--any360_xdk_verify`: both sides on the plan's writes, flush mode compared) and bench modes;
 declined calls run the original. The in-game check (0 different) and measure are the ports' next step.
+
+## Fix: the flush mode the frame leaves (0.1.1033 or later)
+
+Fable II in game (0.1.1023, Radeon lane B, Bowerstone, `--any360_xdk_verify=true --any360_xdk_unchecked=true`,
+`F:\Crackdown\scratch\port-fable-2\i3dl2-verify.log`): 39,003 of 39,003 calls different, every one on the register
+check "flush mode" only; the bytes written were the same. The bench in the same run: 137.2 -> 25.7 µs (5.3x).
+
+Cause: every build's frame returns through `__restfpr_14` (`bl` before its `b __restgprlr_14`), and ReXGlue's
+recompiled `__restfpr_N` / `__savefpr_N` begin with `lfd` / `stfd`, which it emits behind
+`ctx.fpscr.disableFlushMode()`. The recompiled frame therefore returns with the flush mode off. `ppc_model`'s
+`RestFpr` / `SaveFpr` did not do it, so the model returned flush on (its last vector loop's), the native was written
+to match the model (`csr |= flush`), and the unit tests, which do compare the control word with the model's, passed.
+
+Fix, generic (all five builds end the same way; checked in each title's model):
+- `ppc_model.h`: `SaveFpr` and `RestFpr` turn the flush mode off, as the recompiler's helpers do. This also corrects
+  `xdk::XAudioReverb` (Crackdown 82A4DCF0, built from the model), which left flush on the same way; its handler did
+  not compare the flush mode at all and now does.
+- `xaudio_i3dl2.h`: `XAudioI3dl2Reverb` leaves the flush mode off.
+- New `host_xdk_xaudio_i3dl2_tests`: the handler in native and verify modes, the title's function a stand-in running
+  the model; the flush mode the context ends with compared, entered with it off and on. On the code before the fix
+  it fails (see below); after, 0 different.
+
+On the console `lfd` / `stfd` do not touch the VSCR's NJ bit (it is the vector unit's): leaving flush off is the
+recompiler's behaviour, which is the oracle here, not the console's. Noted for the CPU handler: ReXGlue turns the
+flush mode on and off around scalar and vector instructions (`enableFlushMode` / `disableFlushMode`), so the mode a
+function returns with depends on its last floating-point instruction, here the register restore helper.

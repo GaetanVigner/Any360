@@ -102,12 +102,15 @@ Out Model(Side& s, const Call& c) {
 
 bool Same(const Side& a, const Side& b, const Out& x, const Out& y, const char* what) {
   uint32_t where = 0;
-  const bool same = SameMemory(a, b, kTitleLock, &where) && x.r3 == y.r3 && x.csr == y.csr && x.log == y.log;
+  const bool memory = SameMemory(a, b, kTitleLock, &where);
+  const bool same = memory && x.r3 == y.r3 && x.csr == y.csr && x.log == y.log;
   if (!same) {
     static int shown = 0;
     if (shown++ < 8) {
-      std::printf("  %s differs: byte %08X %02X / %02X; r3 %08X / %08X; csr %04X / %04X; kernel %s / %s\n", what,
-                  where, *a.m.Host(where), *b.m.Host(where), x.r3, y.r3, x.csr, y.csr, x.log.c_str(), y.log.c_str());
+      std::printf("  %s differs: ", what);
+      if (!memory) std::printf("byte %08X %02X / %02X; ", where, *a.m.Host(where), *b.m.Host(where));
+      std::printf("r3 %08X / %08X; csr %04X / %04X; kernel %s / %s\n", x.r3, y.r3, x.csr, y.csr, x.log.c_str(),
+                  y.log.c_str());
     }
   }
   return same;

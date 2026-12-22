@@ -871,8 +871,8 @@ inline void FramePlain(const Memory& memory, uint32_t r1, uint32_t r3, const XAu
 }  // namespace i3dl2
 
 // One frame, from a plan XAudioI3dl2Planned made. `csr` the host's floating-point control word as the caller keeps it
-// (its flush bits are the guest's mode); it comes back as the title's code leaves it (flush on), and the host's is
-// set to it.
+// (its flush bits are the guest's mode); it comes back as the title's code leaves it (flush off: its epilogue's
+// __restfpr_14 turns it off), and the host's is set to it.
 inline void XAudioI3dl2Reverb(const Memory& memory, uint32_t r1, uint32_t r3, const XAudioI3dl2Plan& plan,
                               uint32_t& csr, bool use_fma = i3dl2::kHostRunsFrameFma) {
   _mm_setcsr(csr & ~kXAudioI3dl2FlushMask);
@@ -881,7 +881,7 @@ inline void XAudioI3dl2Reverb(const Memory& memory, uint32_t r1, uint32_t r3, co
   } else {
     i3dl2::FramePlain(memory, r1, r3, plan);
   }
-  csr |= kXAudioI3dl2FlushMask;
+  csr &= ~kXAudioI3dl2FlushMask;
   _mm_setcsr(csr);
 }
 
