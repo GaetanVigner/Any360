@@ -180,17 +180,17 @@
       "estimated": false,
       "counts": {
         "system calls": [254, 254],
-        "D3D runtime": [408, 2],
+        "D3D runtime": [408, 3],
         "D3DX / XGraphics": [4253, 0],
-        "CRT": [568, 15],
+        "CRT": [568, 14],
         "XAPI": [280, 0],
         "audio (XAudio, XMA)": [478, 0],
         "Xbox Live and voice (XOnline, XHV)": [387, 0],
         "libpng / zlib": [346, 0]
       },
-      "proofs": {"D3D runtime": {"unmeasured": 2}, "CRT": {"limit": 4, "open": 7, "unmeasured": 4}},
+      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 4, "open": 6, "unmeasured": 4}},
       "counted": "2026-12-22",
-      "repo": "a77cd32 2026-12-22",
+      "repo": "584a90e 2026-12-22",
       "note": "Library ranges from titles/fable2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here."
     },
     "farcry3": {
@@ -262,14 +262,14 @@
       "counts": {
         "system calls": [156, 156],
         "D3D runtime": [626, 0],
-        "D3DX / XGraphics": [4161, 0],
+        "D3DX / XGraphics": [4179, 0],
         "CRT": [513, 17],
         "XAPI": [134, 0],
-        "audio (XAudio, XMA)": [462, 0]
+        "audio (XAudio, XMA)": [474, 0]
       },
       "proofs": {"CRT": {"limit": 1, "open": 3, "unmeasured": 13}},
       "counted": "2026-12-22",
-      "repo": "ad53bc0 2026-12-22",
+      "repo": "2070a4a 2026-12-22",
       "note": "Library ranges from titles/sonic06/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 17 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here."
     }
   }

@@ -285,16 +285,16 @@
    ]
   },
   "fable2": {
-   "date": "2026-12-22", "repo": "a77cd32 2026-12-22",
-   "counts": {"D3D runtime": {"total": 408, "bound": 2}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568, "bound": 15}, "XAPI": {"total": 280}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 346}},
+   "date": "2026-12-22", "repo": "584a90e 2026-12-22",
+   "counts": {"D3D runtime": {"total": 408, "bound": 3}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568, "bound": 14}, "XAPI": {"total": 280}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 346}},
    "bound": [
+    {"address": "0x82B90FC0", "category": "D3D runtime", "name": "D3DDevice_SetRenderState_ViewportEnable", "handler": "D3dState"},
     {"address": "0x82B93150", "category": "D3D runtime", "name": "D3D buffer append", "handler": "D3dBufferAppend"},
     {"address": "0x82B9BF90", "category": "D3D runtime", "name": "D3D GPU wait step", "handler": "D3dGpuWaitStep"},
     {"address": "0x82CA2C60", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
     {"address": "0x82CA30E8", "category": "CRT", "name": "memcpy (plain forward copy)", "handler": "CrtCopyForward"},
     {"address": "0x82CA3190", "category": "CRT", "name": "memset", "handler": "CrtMemset"},
     {"address": "0x82CA3920", "category": "CRT", "name": "strncmp", "handler": "CrtStrncmp"},
-    {"address": "0x82CA3980", "category": "CRT", "name": "strchr", "handler": "CrtStrchr"},
     {"address": "0x82CA6320", "category": "CRT", "name": "_stricmp", "handler": "CrtStricmp"},
     {"address": "0x82CA6B70", "category": "CRT", "name": "ispunct", "handler": "CrtCtypeNative"},
     {"address": "0x82CA6B90", "category": "CRT", "name": "isalnum", "handler": "CrtCtypeNative"},
@@ -439,8 +439,8 @@
    ]
   },
   "sonic06": {
-   "date": "2026-12-22", "repo": "ad53bc0 2026-12-22",
-   "counts": {"D3D runtime": {"total": 626}, "D3DX / XGraphics": {"total": 4161}, "CRT": {"total": 513, "bound": 17}, "XAPI": {"total": 134}, "audio (XAudio, XMA)": {"total": 462}},
+   "date": "2026-12-22", "repo": "2070a4a 2026-12-22",
+   "counts": {"D3D runtime": {"total": 626}, "D3DX / XGraphics": {"total": 4179}, "CRT": {"total": 513, "bound": 17}, "XAPI": {"total": 134}, "audio (XAudio, XMA)": {"total": 474}},
    "bound": [
     {"address": "0x826DF680", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
     {"address": "0x826E1CE8", "category": "CRT", "name": "", "handler": "CrtCtypeNative"},
