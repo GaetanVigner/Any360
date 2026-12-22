@@ -32,6 +32,11 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   recognised, and library functions with no Any360 native yet (ranked by calls, for the library owner), plus what it
   still takes from ReXGlue (`tools/coverage.py`).
 - No game run that does not measure a change or prove a status step.
+- Input and glyphs are part of every port's migration: the title reads its controllers, keyboard and mouse through
+  `any360::sys`'s input (the bindings file and `InputMapper`, device detection, nothing hard-wired to a physical
+  control), and its button prompts go through Any360's glyphs (`docs/GLYPHS.md`: a title adapter on the mechanism its
+  title needs, glyph pages, tokens or a declared prompt function), so the prompts follow the player's device and
+  bindings.
 
 ## Doing the work
 
