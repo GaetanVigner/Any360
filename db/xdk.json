@@ -169,9 +169,11 @@
   "titles": {
    "crackdown": "0x82ABAED0",
    "forza2": "0x82416438",
-   "tdu": "0x82784130"
+   "tdu": "0x82784130",
+   "mirrorsedge": "0x829E3F60",
+   "fable2": "0x83002710"
   },
-  "note": "16-bit elements, A-Z lowered; the difference of the first lowered elements that differ; EINVAL and 0x7FFFFFFF for a null string. Any360: xdk::CrtWcsicmp (null strings declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
+  "note": "16-bit elements, A-Z lowered; the difference of the first lowered elements that differ; EINVAL and 0x7FFFFFFF for a null string. Any360: xdk::CrtWcsicmp (null strings declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different); Mirror's Edge's and Fable II's build (its null string's error path in another order, declined like the others) bound as _wcsicmp_unchecked, run with any360_xdk_unchecked until checked in game"
  },
  {
   "name": "asin",
@@ -193,7 +195,9 @@
    "svr2009": "0x8257CB30",
    "fable2": "0x82CA3FC8",
    "farcry3": "0x8360FAD0",
-   "forza2": "0x82417208"
+   "forza2": "0x82417208",
+   "tdu": "0x82641280",
+   "codbo": "0x825F90C0"
   },
   "note": "asin (r4 0) and acos (r4 1), which branch to it with r4 set: asin's rational polynomial and square root on the build's table, acos's ends from its + 16 and + 32 entries. Any360: xdk::CrtAsinAcos (NaN declined); the core bound by tools/xdk_crt.py (by its instructions) in every title listed (its entries reach it by their tail branch), run with any360_xdk_unchecked until checked in game"
  },
@@ -470,7 +474,8 @@
    "crackdown": "0x82AB61F0",
    "simpsons": "0x82A44170",
    "tdu": "0x82658AF8",
-   "burnoutparadise": "0x88869538"
+   "burnoutparadise": "0x88869538",
+   "forza2": "0x82412F68"
   },
   "note": "destination, size, source, count: 0 for a count of 0, memcpy from its 112-byte frame then 0; EINVAL / ERANGE through _invalid_parameter otherwise. Any360: xdk::CrtMemcpyS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -499,7 +504,9 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x82AB62C8",
-   "nfsmw": "0x826B7358"
+   "nfsmw": "0x826B7358",
+   "forza2": "0x82413040",
+   "burnoutparadise": "0x8885EFE0"
   },
   "note": "as memcpy_s with memmove from a 96-byte frame. Any360: xdk::CrtMemmoveS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -570,7 +577,7 @@
    "burnoutparadise": "0x82795FE0",
    "forza2": "0x82803690"
   },
-  "note": "the C runtime's strlen of 31 instructions: bytes up to a word boundary, then words tested for a zero byte ((w & 0x7F7F7F7F) + 0x7F7F7F7F | w | 0x7F7F7F7F), the zero's place by cntlzw. Any360: xdk::CrtStrlen (the host's memchr once the string ends in plain memory); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the C runtime's strlen of 31 instructions: bytes up to a word boundary, then words tested for a zero byte ((w & 0x7F7F7F7F) + 0x7F7F7F7F | w | 0x7F7F7F7F), the zero's place by cntlzw. Any360: xdk::CrtStrlen (the guest's aligned blocks from the one holding the first byte: 16 bytes, then 32 and whole 64-byte lines with AVX2; the string in plain memory); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
  {
   "name": "strncat",
@@ -756,7 +763,10 @@
    "forza2": "0x82415E70",
    "gta4": "0x829939F0",
    "nfsmw": "0x82850270",
-   "sonic06": "0x826E3080"
+   "sonic06": "0x826E3080",
+   "codbo": "0x825FA6B0",
+   "fable2": "0x82FFFB40",
+   "splitsecond": "0x888BC6E0"
   },
   "note": "the compiler's helper in the CRT's range: the leading bit made the implicit one, the next 52 bits kept, the rest dropped (no rounding); the bits also at r1 - 8. Any360: xdk::CrtUint64ToDouble; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
@@ -768,9 +778,10 @@
    "crackdown": "0x82AB9D58",
    "mirrorsedge": "0x829E8420",
    "fable2": "0x82CA64D0",
-   "forza2": "0x82803C98"
+   "forza2": "0x82803C98",
+   "tdu": "0x826446A0"
   },
-  "note": "16-bit elements up to the one equal to the low 16 bits of r4 or the terminator; that element's address if it equals them (the terminator's for 0), else 0. Any360: xdk::CrtWcschr (SSE2 blocks, the string in plain memory); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "16-bit elements up to the one equal to the low 16 bits of r4 or the terminator; that element's address if it equals them (the terminator's for 0), else 0. Any360: xdk::CrtWcschr (an even string by the guest's aligned blocks as strlen; the string in plain memory); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
  {
   "name": "wcscmp",
@@ -849,9 +860,10 @@
   "titles": {
    "crackdown": "0x82ABCFB8",
    "mirrorsedge": "0x829E5E18",
-   "fable2": "0x82CA3BF0"
+   "fable2": "0x82CA3BF0",
+   "tdu": "0x826441B8"
   },
-  "note": "the first place of a 16-bit string in another: r3 for an empty one, 0 when the string is empty or it is not found. Any360: xdk::CrtWcsstr (both strings in plain memory, first element then memcmp); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "the first place of a 16-bit string in another: r3 for an empty one, 0 when the string is empty or it is not found. Any360: xdk::CrtWcsstr (one pass on the string's aligned blocks for its end and the places of the needle's first two elements, the needle compared at each element by element; declined past a plain span); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
  },
  {
   "name": "D3D GPU wait step",

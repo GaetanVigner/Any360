@@ -479,7 +479,7 @@
     },
     "audio (XAudio, XMA)": {
      "total": 1038,
-     "ported": 2,
+     "ported": 0,
      "100x": 0,
      "limit": 0
     },
@@ -745,7 +745,7 @@
   },
   "all": {
    "total": 80532,
-   "ported": 510,
+   "ported": 508,
    "100x": 2,
    "limit": 141
   }

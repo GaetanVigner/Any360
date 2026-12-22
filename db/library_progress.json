@@ -2,12 +2,11 @@
  "_comment": "Library functions of each title, by category: total (in its library ranges), bound (native in its port), verified, and the bound functions. Made by tools/library_progress.py --refresh from the title repositories (repo: the commit read).",
  "titles": {
   "burnoutparadise": {
-   "date": "2026-12-22", "repo": "6b10294 2026-12-22",
-   "counts": {"D3D runtime": {"total": 1042, "bound": 1}, "D3DX / XGraphics": {"total": 601}, "CRT": {"total": 924, "bound": 15}, "XAPI": {"total": 560}, "audio (XAudio, XMA)": {"total": 1038, "bound": 2}, "Xbox Live and voice (XOnline, XHV)": {"total": 696}, "libpng / zlib": {"total": 34}},
+   "date": "2026-12-22", "repo": "be60631 2026-12-22",
+   "counts": {"D3D runtime": {"total": 1042, "bound": 1}, "D3DX / XGraphics": {"total": 601}, "CRT": {"total": 924, "bound": 15}, "XAPI": {"total": 560}, "audio (XAudio, XMA)": {"total": 1038}, "Xbox Live and voice (XOnline, XHV)": {"total": 696}, "libpng / zlib": {"total": 34}},
    "middleware": {"Lua": 1131},
    "bound": [
     {"address": "0x825C1FD8", "category": "D3D runtime", "name": "D3D GPU wait step", "handler": "D3dGpuWaitStep"},
-    {"address": "0x825D6298", "category": "audio (XAudio, XMA)", "name": "", "handler": "XAudioI3dl2Reverb"},
     {"address": "0x8278DB10", "category": "CRT", "name": "_stricmp", "handler": "CrtStricmp"},
     {"address": "0x8278DB68", "category": "CRT", "name": "CrtParseNative", "handler": "CrtParseNative"},
     {"address": "0x82791330", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
@@ -22,8 +21,7 @@
     {"address": "0x82793B98", "category": "CRT", "name": "CrtParseNative", "handler": "CrtParseNative"},
     {"address": "0x82793BB8", "category": "CRT", "name": "CrtParseNative", "handler": "CrtParseNative"},
     {"address": "0x82795FE0", "category": "CRT", "name": "strlen (words)", "handler": "CrtStrlenWordsNative"},
-    {"address": "0x8279B9C0", "category": "CRT", "name": "memcpy_s", "handler": "CrtMemcpySNative"},
-    {"address": "0x886A4538", "category": "audio (XAudio, XMA)", "name": "XAudio I3DL2 reverb", "handler": "XAudioI3dl2Reverb"}
+    {"address": "0x8279B9C0", "category": "CRT", "name": "memcpy_s", "handler": "CrtMemcpySNative"}
    ]
   },
   "codbo": {
@@ -430,7 +428,7 @@
    ]
   },
   "nfsmw": {
-   "date": "2026-12-22", "repo": "c9219c5 2026-12-22",
+   "date": "2026-12-22", "repo": "66c6680 2026-12-22",
    "counts": {"D3D runtime": {"total": 1237, "bound": 1}, "D3DX / XGraphics": {"total": 1841}, "CRT": {"total": 700, "bound": 32}, "XAPI": {"total": 313}, "audio (XAudio, XMA)": {"total": 1131}, "Xbox Live and voice (XOnline, XHV)": {"total": 887}},
    "middleware": {"Lua": 306},
    "bound": [
