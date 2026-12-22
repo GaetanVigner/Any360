@@ -36,8 +36,9 @@
   "taking a driver photo with the host camera (--any360_camera)"
  ],
  "open": [
-  "on Any360 0.1.936: the launcher (DEFAULT.XEX) loads the game module (BURNOUTUPDATE.XEX); title screen, menus, the intro and the DMV license, then drivable in Paradise City (a car in Motor City and the Waterfront, a bike) at 60 FPS with no failed draw; the save reloads; the VP6 videos are clean with the shared ReXGlue SDK's codegen series; the host camera is taken as the Vision camera with no hang (taking a photo not checked)",
-  "in 3D gameplay the last 16 rows of the 1280x720 frame (one EDRAM tile row) show a stale blurred band; menus and videos are clean",
+  "on Any360 0.1.1025 (x86-64-v3 build): the launcher (DEFAULT.XEX) loads the game module (BURNOUTUPDATE.XEX); title screen, menus, the intro and the DMV license, then drivable in Paradise City (a car in Motor City and the Waterfront, a bike) with no failed draw; the save reloads; the VP6 videos are clean; the stale 16-row band at the bottom of 3D gameplay is gone (scripted drive screenshots); all 294 system imports are native; library calls checked both ways (--any360_xdk_verify) with no difference",
+  "Linux: builds on the shared linux-amd64 SDK and starts both modules (WSL smoke test); raw zip and Flatpak built locally",
+  "the host camera is taken as the Vision camera and frames arrive, but the Photo Booth picture is not right yet (black or tinted)",
   "catalog features: no uncapped frame rate (vertical blank above 60 Hz), simulation stepped per vblank; decoupling it is a later title adapter"
  ]
 }
