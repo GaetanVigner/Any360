@@ -23,6 +23,17 @@
 //   ends before its prediction, or a period off the cadence, also clears it. Threads that yield without a cadence (a
 //   job system, a lock's spin) only ever yield.
 //
+// Zero-delay pacing (set_zero_delay_pacing; it replaces the idle back-off below while on): a streak that has gone on
+// for kSpinAfter and kSpinCalls zero delays sleeps a slice of what it has waited (as the back-off does), whatever the
+// thread's waits look like, except:
+// - a thread whose streak ends are not yet known (fewer than kPeriods periods) sleeps only past kMaxPeriod;
+// - a thread whose waits end roughly at a cadence (each period within kLooseJitter and an eighth of the median) sleeps
+//   only until a margin before the earliest end the cadence allows (the last end plus the median, less the periods'
+//   spread and two margins), then yields, so an end at its cadence is seen at once and a frame limiter's ends stay
+//   exact enough for its cadence to be predicted; once that end has passed (later than the cadence) it sleeps again.
+// An end outside those windows is seen at most a slice late. A wait that blocked (RealWait: a non-zero delay, an
+// object wait that slept) ends the streak.
+//
 // The class takes the time from its caller (tests drive it with a simulated clock); Scheduler::Delay gives it the
 // steady clock and sleeps what it says.
 #pragma once
@@ -37,6 +48,11 @@ namespace any360::sys {
 // A sleep of `d` as precise as the host allows (Windows: a high-resolution waitable timer a thread; elsewhere
 // nanosleep). False: no precise sleep on this host (the caller yields instead). precise_sleep.cpp.
 bool PreciseSleep(std::chrono::nanoseconds d);
+
+// Waits on this thread that blocked (a non-zero delay, an object wait that slept); the zero-delay pacer's streak ends
+// at the next zero delay after one.
+inline thread_local uint64_t t_real_waits = 0;
+inline void NoteRealWait() { ++t_real_waits; }
 
 class SpinPacer {
  public:
@@ -59,6 +75,8 @@ class SpinPacer {
   static constexpr int kIdleShare = 8;
   static constexpr Duration kLooseJitter = std::chrono::milliseconds(2);
   static constexpr uint32_t kAperiodicEnds = 16;
+  static constexpr Duration kSpinAfter = std::chrono::milliseconds(1);
+  static constexpr uint32_t kSpinCalls = 64;
 
   struct Stats {
     uint64_t calls = 0, sleeps = 0, slept_ns = 0, unsafe_ends = 0, streaks = 0;
@@ -68,6 +86,7 @@ class SpinPacer {
   // `idle_backoff`: long streaks without a predicted end sleep in slices (off: they yield).
   explicit SpinPacer(bool idle_backoff = false) : idle_backoff_(idle_backoff) {}
   void set_idle_backoff(bool on) { idle_backoff_ = on; }
+  void set_zero_delay_pacing(bool on) { zero_delay_pacing_ = on; }
 
   // A zero delay starts at `now`: how long to sleep (zero: yield).
   Duration Delay(Clock::time_point now) {
@@ -75,11 +94,16 @@ class SpinPacer {
     if (has_return_ && now - last_return_ > kStreakGap) EndStreak();
     // A streak (and the back-off's wait) starts again whenever the thread did anything between two zero delays (an
     // empty poll takes a few microseconds): work it found, however short, ends its idleness.
-    if (!in_streak_) idle_start_ = now;
+    if (!in_streak_) idle_start_ = now, streak_calls_ = 0;
     in_streak_ = true;
+    ++streak_calls_;
     sleep_started_ = now;
     if (!predicted_) {
       const Duration waited = now - idle_start_;
+      if (zero_delay_pacing_) {
+        idle_asked_ = SpinSlice(now, waited);
+        return idle_asked_;
+      }
       if (!idle_backoff_ || aperiodic_ends_ < kAperiodicEnds || waited < kIdleAfter) return Duration::zero();
       idle_asked_ = std::clamp(waited / kIdleShare, kMinIdleSleep, kMaxIdleSleep);
       return idle_asked_;
@@ -116,16 +140,36 @@ class SpinPacer {
     has_return_ = true;
   }
 
+  // A wait that blocked since the last zero delay: the streak ends there.
+  void RealWait() {
+    EndStreak();
+    has_return_ = false;
+  }
+
   Duration margin() const { return margin_; }
   bool predicting() const { return predicted_; }
   bool backing_off() const { return idle_backoff_ && !predicted_ && aperiodic_ends_ >= kAperiodicEnds; }
   Duration period() const { return period_; }
   const Stats& stats() const { return stats_; }
+  bool roughly_periodic() const { return loose_; }
 
  private:
+  Duration SpinSlice(Clock::time_point now, Duration waited) const {
+    if (streak_calls_ < kSpinCalls || waited < kSpinAfter) return Duration::zero();
+    const Duration slice = std::clamp(waited / kIdleShare, kMinIdleSleep, kMaxIdleSleep);
+    if (count_ < kPeriods) return waited >= kMaxPeriod ? slice : Duration::zero();
+    if (loose_) {
+      const Clock::time_point expected = last_end_ + loose_median_;
+      const bool past = now > expected + loose_spread_;
+      if (!past && now + slice + margin_ > expected - loose_spread_ - margin_) return Duration::zero();
+    }
+    return slice;
+  }
+
   void EndStreak() {
     if (!in_streak_) return;
     in_streak_ = false;
+    loose_ = false;
     ++stats_.streaks;
     const Clock::time_point end = last_return_;
     if (last_was_sleep_) {
@@ -171,6 +215,9 @@ class SpinPacer {
     const bool in_range = median >= kMinPeriod && median <= kMaxPeriod;
     const bool loose = in_range && spread <= kLooseJitter && spread * 8 <= median;
     aperiodic_ends_ = loose ? 0 : std::min<uint32_t>(aperiodic_ends_ + 1, kAperiodicEnds);
+    loose_ = loose;
+    loose_median_ = median;
+    loose_spread_ = spread;
     if (!in_range || spread > kJitter) return;
     period_ = median;
     next_end_ = end + median;
@@ -181,7 +228,9 @@ class SpinPacer {
   bool has_return_ = false, in_streak_ = false, last_was_sleep_ = false, has_end_ = false, predicted_ = false;
   Clock::time_point last_return_{}, last_end_{}, next_end_{}, sleep_started_{}, idle_start_{};
   Duration sleep_asked_{0}, idle_asked_{0}, period_{0}, margin_{kMinMargin}, margin_floor_{kMinMargin};
-  bool idle_backoff_ = false;
+  bool idle_backoff_ = false, zero_delay_pacing_ = false, loose_ = false;
+  Duration loose_median_{0}, loose_spread_{0};
+  uint32_t streak_calls_ = 0;
   std::array<Duration, kPeriods> periods_{};
   std::array<Duration, 16> overshoots_{};
   uint32_t count_ = 0, overshoot_next_ = 0, clean_ends_ = 0, aperiodic_ends_ = 0;

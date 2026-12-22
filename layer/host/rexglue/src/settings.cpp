@@ -134,6 +134,11 @@ REXCVAR_DEFINE_BOOL(any360_sys_yield_pacing, true, "Kernel",
                     "Any360 threads group, with any360_sys_spin_pacing: NtYieldExecution (XAPI SwitchToThread, a "
                     "lock's spin) goes through the same pacer as Sleep(0), so a thread that keeps yielding with nothing "
                     "else ready sleeps in slices like the idle back-off; off: it yields");
+REXCVAR_DEFINE_BOOL(any360_sys_zero_delay_pacing, true, "Kernel",
+                    "Any360 threads group, with any360_sys_spin_pacing: a run of Sleep(0) / NtYieldExecution calls with "
+                    "nothing else between sleeps in slices once it has gone on for 1 ms and 64 calls, whatever the "
+                    "thread's waits look like (a wait at a rough cadence yields again near its expected end); replaces "
+                    "the idle back-off; off: the idle back-off as any360_sys_idle_backoff says");
 REXCVAR_DEFINE_BOOL(any360_sys_async_io, true, "Kernel",
                     "Any360: an NtReadFile on a handle opened for overlapped reads, given its offset, completes on the "
                     "layer's I/O thread, in the order asked (STATUS_PENDING at once, then the status block, event, "
@@ -660,6 +665,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
       any360::sys::Threads().SetDefaultStackSize(uint32_t(std::max(0, REXCVAR_GET(any360_sys_default_stack_kb))) * 1024);
       any360::sys::Threads().SetIdleBackoff(REXCVAR_GET(any360_sys_idle_backoff));
       any360::sys::Threads().SetYieldPacing(REXCVAR_GET(any360_sys_yield_pacing));
+      any360::sys::Threads().SetZeroDelayPacing(REXCVAR_GET(any360_sys_zero_delay_pacing));
       any360::sys::Threads().SetSpinPacing(REXCVAR_GET(any360_sys_spin_pacing),
                                            [](const std::string& line) { REXLOG_INFO("Any360 system: {}", line); });
       any360::sys::Threads().SetStackLog([](const std::string& line) { REXLOG_WARN("Any360 system: {}", line); },

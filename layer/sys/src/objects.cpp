@@ -2,6 +2,7 @@
 #include "any360/sys/activity.h"
 #include "any360/sys/guest_writes.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/spin_pacer.h"
 
 #include <algorithm>
 #include <bit>
@@ -858,6 +859,7 @@ bool ObjectManager::SleepInWait(Guest g, std::unique_lock<std::recursive_mutex>&
     const auto at = now + std::chrono::nanoseconds(ahead * 100);
     if (at < until) until = at;
   }
+  NoteRealWait();
   const bool woken = registration.Sleep(lock, until);
   ++wait_counts_.looks;
   look = woken ? first_look_ : std::min(look * 2, longest_look_);
@@ -1070,6 +1072,7 @@ uint32_t ObjectManager::RemoveIoCompletion(Guest g, uint32_t handle, uint32_t ke
       return it != ports_.end() && !it->second.empty();
     };
     const auto limit = WaitLimit(timeout);
+    if (!ready() && limit != std::chrono::nanoseconds::zero()) NoteRealWait();
     if (limit == std::chrono::nanoseconds::max()) {
       ports_ready_.wait(lock, ready);
       taken = true;
