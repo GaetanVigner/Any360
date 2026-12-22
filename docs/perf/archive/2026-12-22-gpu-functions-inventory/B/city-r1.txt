@@ -1,0 +1,10 @@
+Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
+any360_bench: load: 10.8 ms from the title's start to its first frame, 760.0 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.983 (7cbdb7ca)
+any360_bench: scene city, 600 frames (120 warm-up), 2000 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 165.3 FPS, median 5.88 ms, 10% low 127.8 FPS, 1% low 57.1 FPS, slowest 34.9 ms, 6 over 16.7 ms
+any360_bench: CPU 104% of a core, 52% of the 2 allowed (mask 0x5000); GPU 100% (system), 100% (batches); 1.59 FPS per CPU%, 1.65 FPS per GPU%; private 959 MB (peak 959, 720 before the title)
+any360_bench: ms a frame: title main 0.746, title render 6.113, command processor 0.393, renderer thread 5.753, draws 1.749 (textures 0.118: hash 0.027, load 0.017, staging 0.001; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 4.119), resolves 0.103, swaps 0.000, GPU 6.095; recording: indices 0.056 (180533 bytes, 2509 draws); guest memory into video memory: pages 0.008, staging 0.000 (0 bytes)
+any360_bench: a frame: 2509 draws, 2.0 resolves, 1.02 texture uploads, 0.00 pipelines, 8804 system calls, 1.0 watched writes (and 0.0 ranges the layer told before writing), 73077 PM4 dwords, 41.1 host allocations (10609 bytes); 681 audio frames, 222 vertical blanks, 0 draws failed
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.073 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 1.0, depth into colour 0.0; GPU ms: draws 4.663, resolves 1.364, sample resolves 0.000, depth resolves 0.000, texture copies 0.020, write-backs 0.044, other 0.003; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 2732c6fec7991564, audio d690b21f714a3ae8

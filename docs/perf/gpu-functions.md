@@ -23,6 +23,128 @@ Columns:
 - **owner**: the session working on it; **status**: open, in progress, 100x (with the archive), at limit (with the
   proof's archive).
 
+## Ranking at 0.1.983 (2026-12-22): the whole render pipeline, GPU and CPU
+
+Inventory owner: gpu-opt-inventory. Row owners: gpu-opt-drawpath (renderer-thread draw path, packets, submit),
+gpu-opt-resolves (EDRAM and MSAA resolves on the GPU), gpu-opt-shaders (shader translation, per-shader GPU time),
+gpu-opt-datapath (textures, uploads, write-backs, memexports), hdr-resolves (Far Cry 3's HDR EDRAM resolves; the
+resolves session coordinates with it before touching the same functions). Rows are ranked by ms a frame on lane B
+(Radeon iGPU, the small-hardware target), lane A beside it; a row's earlier rank is in the old tables below.
+
+Measured at Any360 0.1.983 (7cbdb7ca), `--scale 2`, uncapped, 5 alternating runs a scene or capture (medians):
+- Lane A: RTX 5070 Ti, cores 8-11 (0xF00, the lane rule's bench mask; 0.1.622 ran on cores 0-7, so lane A FPS and
+  CPU ms are not comparable with the old rows: the sampled run, with the whole lane held, gave city 685 FPS against
+  548 in the 5 runs beside unlocked builds).
+- Lane B: Radeon iGPU (2 RDNA 2 CUs, the 7800X3D's; a Steam Deck has 8 at a lower clock, about 3x the shader
+  throughput), cores 12 and 14 (0x5000) for the bench, 0xF000 for replays.
+- Bench title v2: city, gpu, exports. Capture replays (`gfx_replay --bench --async --repeat 3`, last pass, ms a frame =
+  the pass's GPU time / the frames it presents): Crackdown city (21 frames), Mirror's Edge elevator (12), Split/Second
+  race (5), Far Cry 3 in game 0.1.968 (8). GPU time by kind from the renderer's timestamps; per-shader time from
+  `ANY360_DRAW_TIMING=1` (separate runs: timing slows the GPU); CPU parts from a diagnostics run (no `--bench`) and a
+  15 s `tools/cpu_profile.ps1` sample of each bench scene (lane A).
+- Raw files: [archive/2026-12-22-gpu-functions-inventory](archive/2026-12-22-gpu-functions-inventory/NOTES.md).
+
+### GPU time by kind of work (capture replays, scale 2)
+
+| rank | work | where | lane B ms/frame (city / ME / SS race / FC3) | lane A ms/frame (same order) | owner | status |
+|---|---|---|---|---|---|---|
+| G1 | Resolves (colour, on the GPU) | `ResolveOnGpu` and the resolve passes, renderer.cpp | 10.7 / 19.4 / 28.4 / **344.9** | 0.79 / 0.59 / 1.20 / 1.35 | gpu-opt-resolves with hdr-resolves (FC3) | open. FC3 on Radeon is 255x its NVIDIA time (draws are 21x): a Radeon-only path to find first. FC3 also resolves three HDR formats on the CPU (row C1) |
+| G2 | Draws: the translated shaders | the pipelines' shaders (per shader: table below) | 120.4 / 105.7 / 84.0 / 90.2 | 3.56 / 3.44 / 4.42 / 4.25 | gpu-opt-shaders | open |
+| G3 | 2x layer copies (the title's 2x MSAA drawn as views: copies between a surface's layers and rows) | `CopyViews`, `SyncAliases`, `AliasLayers`, renderer.cpp | 49.5 / 46.8 / 65.3 / 0 | 3.73 / 3.59 / 4.24 / 0 | gpu-opt-resolves | open; as much GPU as the draws on lane A in three captures of four |
+| G4 | Other, split below by the interval it falls in (lane B, SS race / FC3 ms/frame, the old 22.3 / 22.4 shared by the split's proportions) | renderer.cpp | 2.9 / 2.2 / 22.3 / 22.4 | 0.11 / 0.18 / 3.02 / 2.25 | see G4a-G4d | split 2026-12-22 (NOTES.md, "G4 split") |
+| G4a | Between a pass's end and the next timed work: the targets' layout transitions and barriers after `vkCmdEndRendering` | renderer.cpp EndRendering, Transition | - / - / ~8.0 / ~9.5 | | gpu-opt-drawpath | open |
+| G4b | From a batch's start to its first timed work: the batch's opening barrier and the first pass's transitions | renderer.cpp batch open (~4950), Transition | - / - / ~8.0 / ~7.5 | | gpu-opt-drawpath | open |
+| G4c | Memexport dispatches without rasterization | renderer.cpp MemExportWithoutRasterization | - / - / ~6.2 / 0 | | gpu-opt-datapath | open |
+| G4d | EDRAM words copied between formats | renderer.cpp CopyFormatWords | - / - / 0 / ~5.4 | | gpu-opt-resolves (with hdr-resolves) | open |
+| G5 | Depth resolves | the depth resolve passes, renderer.cpp, textures.cpp (band compose) | 7.0 / 8.0 / 4.0 / 1.5 | 0.32 / 0.85 / 0.15 / 0.06 | gpu-opt-resolves | open |
+| G6 | Write-backs into guest memory (GPU copies) | `FinishWriteBacks` renderer.cpp, write_back.cpp | 0.6 / 2.4 / 0.7 / 8.1 | 0.22 / 0.31 / 0.29 / 1.34 | gpu-opt-datapath | CPU part at limit (old data-path row 4); the GPU copies open |
+| G7 | Texture copies (staging into images) | `TextureCache` uploads, textures.cpp | 4.2 / 4.6 / 7.9 / 7.7 | 0.19 / 0.42 / 0.57 / 1.46 | gpu-opt-datapath | open (bandwidth-bound copies; how many are reloads of resolved textures: row C3) |
+| | all GPU work | | 195.1 / 189.2 / 212.9 / 474.7 | 8.94 / 9.47 / 14.24 / 10.90 | | |
+
+Lane B is GPU-bound on every capture at scale 2 (and the bench scenes: GPU 99-100%, 71% on exports).
+
+### Per-shader GPU time (ANY360_DRAW_TIMING, scale 2, the five costliest a capture)
+
+| rank | pixel shader | capture | lane B ms/frame (draws a frame, us a draw) | lane A ms/frame | owner | status |
+|---|---|---|---|---|---|---|
+| S1 | 6A6AA56007BC90BF | Crackdown city | 18.70 (339, 55.2) | 0.87 | gpu-opt-shaders | open |
+| S2 | F97FFAB436756000 (shadows, full screen) | Crackdown city | 9.93 (1, 9930) | 0.29 | gpu-opt-shaders | open (fetch specialization: old shader-translation row) |
+| S3 | B3D1B16292C5D46B (full screen) | Crackdown city | 9.73 (1, 9733) | 0.33 | gpu-opt-shaders | open (same) |
+| S4 | 7C3D42C452ACE709 | Mirror's Edge | 5.85 (0.5, 11700) | 0.14 | gpu-opt-shaders | open |
+| S5 | 914787DFDA3B1D07 (full screen) | Crackdown city | 5.52 (1, 5523) | 0.08 | gpu-opt-shaders | open |
+| S6 | 694ECE4C71D9AE20 | Crackdown city | 5.43 (615, 8.8) | 0.91 | gpu-opt-shaders | open |
+| S7 | 2F97DCEA91AE8085 | Mirror's Edge | 4.42 (1.5, 3032) | 0.09 | gpu-opt-shaders | open |
+| S8 | 25153FB78296722F | Far Cry 3 | 4.13 (0.4, 9442) | 0.09 | gpu-opt-shaders | open |
+| S9 | 630A5D989B7FA5A8 | Mirror's Edge | 3.96 (1.5, 2639) | 0.10 | gpu-opt-shaders | open |
+| S10 | 91FDFE9A20521704 | Mirror's Edge | 3.81 (1.8, 2125) | 0.07 | gpu-opt-shaders | open |
+| S11 | 511753CCBD5D7721 | Split/Second race | 3.68 (0.5, 7366) | 0.09 | gpu-opt-shaders | open |
+| S12 | 8E5885013AB1B275 | Mirror's Edge | 3.55 (1.8, 1938) | 0.07 | gpu-opt-shaders | open |
+| S13 | 09DA63A2140B4CB7 | Far Cry 3 | 2.99 (30, 98) | 0.08 | gpu-opt-shaders | open |
+| S14 | 327FCAE278D1EAFE | Split/Second race | 2.80 (6, 467) | 0.06 | gpu-opt-shaders | open |
+
+The timed draw time a frame (all shaders) is below the "draws" kind of G2 (city 65 of 120 ms on lane B): timing
+serialises draws, and the kind also holds the passes' load and store of their targets. Lists of 25 shaders a capture
+on each lane are in the raw files (`replay-<capture>-timing.txt`).
+
+### CPU functions (render pipeline threads)
+
+| rank | function | where | lane A ms/frame | lane B ms/frame | method | owner | status |
+|---|---|---|---|---|---|---|---|
+| C1 | Resolves done on the CPU for HDR formats (k_2_10_10_10_FLOAT and k_16_16_16_16 with an exponent bias to formats 7 and 26; 3 paths x 7 a pass) | resolve path selection, renderer.cpp | FC3: 61.7 (renderer `resolves` counter, diagnostics run) | FC3: 211 | renderer counters | hdr-resolves (with gpu-opt-resolves) | in progress (hdr-resolves) |
+| C2 | Synchronous waits in the race: submit with its fence waits (memexports drawn and read back, 40 a pass; waits on logged exports, 117 a pass) | `Submit`, `MemExportWithoutRasterization`, `LandMemExports` | SS race: submit 133 (diagnostics); bench mode: renderer thread 29.1 against GPU 14.2, so the replay is held by the CPU-GPU chain | GPU-bound | renderer counters, memexport phases | gpu-opt-datapath (memexports) with gpu-opt-drawpath (submit) | open |
+| C3 | Texture setup in titles' frames: textures read over a GPU resolve they cannot use (offset, pitch, format, rows), loaded again from guest memory | `TextureCache::View` / `LoadLevel`, textures.cpp | FC3 9.9, SS race 10.3, ME 3.0, city 2.9 | FC3 45, SS (no output), ME 4.4, city 3.6 | renderer `textures` counter (diagnostics run) and the replay's "texture over a GPU resolve, not using it" lines | gpu-opt-datapath | open |
+| C4 | `VulkanRenderer::Draw` with its lambda (state, descriptors, batching of one draw), renderer.cpp | bench | 0.81 / 1.01 / 0.53 (sampled: Draw + lambda; counter `draws` 1.49 / 2.20 / 2.92) | counter 1.17 / 1.67 / 1.80 | sampled share x processors / FPS; renderer counter | gpu-opt-drawpath | in progress (draws counter, lane B: 1.79 / 2.47 / 2.51 at 0.1.622, -33%) |
+| C5 | GPU driver command recording (nvoglv64 on the recording threads and submit) | `RecordJob`, `Submit` | 0.12 / 0.35 / 1.16 (sampled); counter `submit` 0.45 / 0.75 / 0.70 | counter `submit` 4.76 (city: fence wait, GPU-bound) / 0.78 / 0.64 | sampled | gpu-opt-drawpath | at limit (old row 2, archive 2026-12-10-gpu-fn-submit); exports' 1.16 ms is the memexport batches |
+| C6 | `VulkanRenderer::MarkWritten` | renderer.cpp | 0.13 / 0.26 / 0.11 | | sampled | gpu-opt-drawpath | open |
+| C7 | memmove on the renderer thread (draw constants, register copies) | renderer.cpp | 0.12 / 0.17 / 0.11 | | sampled | gpu-opt-drawpath | partial (old row 6) |
+| C8 | `DRAW_INDX` packet | command_processor.cpp | 0.208 / 0.255 / 0.201 (83 / 99 / 80 ns x ~2500) | 0.122 / 0.135 / 0.143 | `--packet-stats` | gpu-opt-drawpath | open (old row 4, follow-up queued) |
+| C9 | `IM_LOAD_IMMEDIATE` packet with 367 shader loads a frame in the exports scene | command_processor.cpp | exports 0.174 (474 ns a call) | exports 0.116 (316 ns) | `--packet-stats` | gpu-opt-drawpath | open (new: 4 a frame in city) |
+| C10 | `SET_CONSTANT` packet | command_processor.cpp | 0.124 / 0.120 / 0.128 | 0.057 / 0.060 / 0.070 | `--packet-stats` | gpu-opt-drawpath | open (old row 7) |
+| C11 | Memexport logs: host allocations a frame on exports (896 allocs, 63 KB; city 38) | `MemExportWithoutRasterization`, `FinishMemExportLogs` | exports | exports | host allocation counter | gpu-opt-datapath | open (old data-path row 1) |
+| C12 | `TiledOffset2D` and the texture untiling the bench's CPU-written textures need | textures.cpp | 0.07 / 0.08 / 0.04 | | sampled | gpu-opt-datapath | at limit (old data-path row 2) |
+| C13 | Shader loads: `IM_LOAD`, `LOAD_ALU_CONSTANT` (gpu scene) | command_processor.cpp | 0.068 + 0.056 | 0.030 + 0.026 | `--packet-stats` | gpu-opt-drawpath | at limit (old row 9) |
+| C14 | Pipeline lookup and surface map (`BytesHash<PipelineKey>`, `GetSurface`) | renderer.cpp | gpu: 0.03 + 0.03 | | sampled | gpu-opt-drawpath | open (old rows 11-12) |
+
+Below the sampling floor at 0.1.983 (each < 0.3% of the process): the renderer thread's lock hand-off (old row 3,
+0.18-0.22 ms at 0.1.622), `TextureSetLayout` (old row 13), the register hand-over (old row 8, 0.3-0.4%).
+
+Bench scenes at 0.1.983 (FPS, median ms, 10% / 1% lows, CPU%, GPU%, private MB):
+
+| scene | lane A | lane B |
+|---|---|---|
+| city | 548.2, 1.74, 455.0 / 356.8, 285%, 15%, 997 | 167.7, 5.91, 152.8 / 87.0, 119%, 100%, 948 |
+| gpu | 373.0, 2.58, 318.0 / 238.4, 308%, 20%, 1108 | 164.8, 6.00, 142.5 / 111.3, 184%, 99%, 1056 |
+| exports | 128.7, 7.50, 112.1 / 82.5, 174%, 33%, 1094 | 80.9, 11.98, 70.6 / 51.6, 124%, 71%, 1219 |
+
+### Mirror's Edge in game (lane B, Radeon, cores 0xF000, route2, 130 s launches)
+
+Why the Deck runs it at 22-30 FPS with "uncapped" chosen: the catalog has no `options` for mirrorsedge, so the
+launcher's frame limit, vsync, scale and MSAA never reach the title. It runs its defaults: the guest vblank at 60 Hz
+(the title presents every second vblank: 30 FPS), `--mirrorsedge_frame_rate=-1` (UE3 smoothing) and render targets
+at 1x. The catalog fix is the Release handler's; the launcher side ("unlimited" passes `--any360_gpu_vblank_hz=1000`)
+is the Steam Deck session's. Measured here, periods after the first (load) one, median over the periods:
+
+| Variant | Launches (periods) | FPS | Median frame | 10% / 1% low (median) | Worst 1% low | Peak private MB |
+|---|---|---|---|---|---|---|
+| default (30 FPS cap) | 1 (11) | 30.0 | 33.3 ms | 29.3 / 28.6 | 18.5 | 2366 |
+| `--mirrorsedge_frame_rate=0 --any360_gpu_vblank_hz=1000` | 5 (13) | 27.1 | 30.1 ms | 22.6 / 18.5 | 3.9 | 2454-2872 |
+| the same plus `--any360_gpu_scale=2` | 5 (18) | 6.3 | 158.7 ms | 5.2 / 4.7 | 2.8 | 3212-3627 |
+
+- The cap goes: no variant sits on 30/60 once uncapped. On this 2-CU iGPU the title is GPU-bound (the report names
+  the command processor's thread, which waits on the GPU) at about 30 ms a frame at scale 1 and 159 ms at scale 2,
+  in line with the replay (44 / 189 ms of GPU time a frame, above). A Deck (8 CUs) has about 3x the shader
+  throughput, which puts scale 2 near 50-60 ms: scale 2 stays out of reach of 30 FPS until G2/G3/G1 come down.
+- Uncapped launches on the Radeon are not stable: 5 of 10 logged "batch N not finished by the GPU after 1 s" with a
+  renderer stall (1% lows of 3.9 FPS), and 7 of 10 ended before the 130 s with no error line, no exit trace and no
+  Windows crash event. The default launch did neither. Rerun on 0.1.995 (3 launches): 2 of 3 lost the device
+  (`vkQueueSubmit` returned VK_ERROR_DEVICE_LOST, 46 s in, a GPU hang the driver reset), logged in `any360_exit.txt`.
+  An open GPU blocker of the GPU handler.
+
+## Rows as measured 2026-12-10 (0.1.622 / 0.1.625): detail and status history
+
+The tables below keep each row's detail, archive links and statuses; their ranks are those of 2026-12-10. New
+measurements go to the ranking above.
+
 ## Draw path (owner of the inventory: opt1)
 
 PM4 and packet processing, shader translation, pipeline lookup and creation, state and descriptor binding, the draw

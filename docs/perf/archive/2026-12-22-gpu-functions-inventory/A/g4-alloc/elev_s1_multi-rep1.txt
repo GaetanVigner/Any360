@@ -1,0 +1,40 @@
+gfx_replay: pass 0: GPU 516.534 ms a frame running batches, 3.250 copying 20.77 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 0.000 draws 7.924 resolves 2.825 MSAA resolves 0.000 depth resolves 6.384 texture copies 0.020 write-backs 0.138 2x layer copies 22.746 d:ApplyMemExportLogs 0.000 d:ClearColor 0.000 d:ClearDepthStencil 0.000 d:CopyFormatWords 0.000 d:Flush 0.000 d:GetSurface 0.000 d:MemExportWithoutRasterization 0.000 d:ReadBack 0.000 d:ReadVideoMemory 0.000 d:RecordFrameBlit 0.000 d:BatchStart 0.575 d:PassEnd 0.536 d:SegmentEnd 0.000
+gfx_replay: pass 0: 25.92 MB queued a frame
+gfx_replay: pass 0: 20.429 ms a frame on the command processor's thread, 20275.514 on the renderer's, 20637.167 waiting for it
+gfx_replay: pass 0: 20657.60 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 40 kicks (0 stopped early), 63696 pages (0 outside), 0 reference frames, 0 compared, 12 presented
+gfx_replay: 49 waits on the CPU passed
+gfx_replay: 20761.1 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 4.3, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 22051 looked up, 8747 made (39.7%), 728.9 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: NVIDIA GeForce RTX 5070 Ti: 34967 draws, 577 skipped, 0 failed; 285 resolves, 444 shaders, 423 pipelines, 11 render targets, 584 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 74 EDRAM alias copies (0 depth into colour, 16 between colour formats, 59 colour clears into depth, 92 rectangles); 228 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 50 times, copied back 0 (424.0 Mpixels; 0 copies a row), 24 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 46 idle waits
+gfx_replay: synchronous memexports (last pass): 0 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.00 ms, 0.0 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.00 ms, flush 0.00, wait 0.00, write-back 0.00; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 6314692 (596.5 MB requested); process peak working set 998 MB, peak private 2806 MB
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+     70377  SET_BIN_MASK_LO
+     37073  IM_LOAD
+     34740  DRAW_INDX
+     31395  LOAD_ALU_CONSTANT
+     20513  SET_BIN_MASK_HI
+     10379  EVENT_WRITE
+     10250  SET_CONSTANT
+      9895  EVENT_WRITE_EXT
+      6852  EVENT_WRITE_ZPD
+      2000  WAIT_REG_MEM
+      1089  DRAW_INDX_2
+       757  IM_LOAD_IMMEDIATE
+       672  INVALIDATE_STATE
+       549  INDIRECT_BUFFER
+       444  MEM_WRITE
+       254  EVENT_WRITE_SHD
+        50  SET_BIN_SELECT_LO
+        37  INTERRUPT
+        13  SET_BIN_SELECT_HI
+        12  XE_SWAP
+        12  REG_RMW

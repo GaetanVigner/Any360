@@ -1,0 +1,13 @@
+default r1 log mirrorsedge_001.log exited=False peak=2366 MB 2026-12-22T03:12:42
+done 2026-12-22T03:12:42
+uncapped-s1 r1 log mirrorsedge_002.log exited=True peak=2872 MB 2026-12-22T03:13:50
+uncapped-s2 r1 log mirrorsedge_003.log exited=True peak=3627 MB 2026-12-22T03:14:35
+uncapped-s1 r2 log mirrorsedge_004.log exited=False peak=2782 MB 2026-12-22T03:16:48
+uncapped-s2 r2 log mirrorsedge_005.log exited=True peak=3560 MB 2026-12-22T03:17:55
+uncapped-s1 r3 log mirrorsedge_006.log exited=False peak=2783 MB 2026-12-22T03:20:08
+uncapped-s2 r3 log mirrorsedge_007.log exited=True peak=3237 MB 2026-12-22T03:20:28
+uncapped-s1 r4 log mirrorsedge_008.log exited=True peak=2454 MB 2026-12-22T03:20:56
+uncapped-s2 r4 log mirrorsedge_009.log exited=False peak=3212 MB 2026-12-22T03:23:09
+uncapped-s1 r5 log mirrorsedge_010.log exited=True peak=2780 MB 2026-12-22T03:24:44
+uncapped-s2 r5 log mirrorsedge_011.log exited=True peak=3478 MB 2026-12-22T03:25:35
+done 2026-12-22T03:25:35

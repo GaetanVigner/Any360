@@ -1,0 +1,11 @@
+Any360 bench: AMD Radeon(TM) Graphics, asynchronous renderer, 2 recording thread(s), headless
+any360_bench: load: 7.0 ms from the title's start to its first frame, 643.3 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.983 (7cbdb7ca)
+any360_bench: scene city, 600 frames (120 warm-up), 2000 objects, 2 workers, AMD Radeon(TM) Graphics, headless
+any360_bench: 171.1 FPS, median 5.80 ms, 10% low 162.9 FPS, 1% low 113.0 FPS, slowest 17.6 ms, 1 over 16.7 ms
+any360_bench: CPU 126% of a core, 63% of the 2 allowed (mask 0x5000); GPU 100% (system), 99% (batches); 1.35 FPS per CPU%, 1.71 FPS per GPU%; private 949 MB (peak 949, 710 before the title)
+any360_bench: ms a frame: title main 0.465, title render 5.759, command processor 0.241, renderer thread 5.854, draws 0.987 (textures 0.053: hash 0.009, load 0.010, staging 0.000; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 5.114), resolves 0.047, swaps 0.000, GPU 5.878; recording: indices 0.035 (180533 bytes, 2509 draws); guest memory into video memory: pages 0.005, staging 0.000 (0 bytes)
+any360_bench: a frame: 2509 draws, 2.0 resolves, 1.01 texture uploads, 0.00 pipelines, 22207 system calls, 1.0 watched writes (and 0.0 ranges the layer told before writing), 73077 PM4 dwords, 41.0 host allocations (10333 bytes); 651 audio frames, 209 vertical blanks, 0 draws failed
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.033 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 1.0, depth into colour 0.0; GPU ms: draws 4.586, resolves 1.231, sample resolves 0.000, depth resolves 0.000, texture copies 0.017, write-backs 0.039, other 0.003; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: command processor ms a frame by packet (packets a frame): DRAW_INDX 0.122 (2503.9); SET_CONSTANT 0.057 (5045.7); MEM_WRITE 0.001 (1.0); IM_LOAD_IMMEDIATE 0.001 (4.0); registers 0.000; XE_SWAP 0.000 (1.0); DRAW_INDX_2 0.000 (2.0)
+any360_bench: hashes: command stream 2732c6fec7991564, audio d690b21f714a3ae8

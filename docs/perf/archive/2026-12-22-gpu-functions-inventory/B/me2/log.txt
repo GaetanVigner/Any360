@@ -1,0 +1,4 @@
+r1 log mirrorsedge_012.log exited=False after 131s code=-1 (0xFFFFFFFF) exit_trace=False peak=2457 MB 2026-12-22T04:28:57
+r2 log mirrorsedge_013.log exited=False after 130s code=-1 (0xFFFFFFFF) exit_trace=True peak=2784 MB 2026-12-22T04:31:10
+r3 log mirrorsedge_014.log exited=False after 131s code=-1 (0xFFFFFFFF) exit_trace=True peak=2813 MB 2026-12-22T04:33:23
+done 2026-12-22T04:33:23

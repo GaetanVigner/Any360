@@ -1,0 +1,116 @@
+gfx_replay: renderer state (129641 KB): not put back
+gfx_replay: state: saved at resolution scale 1, replayed at 2: not put back (replay at the capture's scale)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 30 kicks (0 stopped early), 95230 pages (0 outside), 0 reference frames, 0 compared, 16 presented
+gfx_replay: 670 waits on the CPU passed
+gfx_replay: 4839.7 ms in all; renderer ms: draws 406.6 (setup 368.2 with textures 360.0 and their hashing 28.5, targets 6.2, constants 4.7 with indices 3.5, record 27.1), submit 340.6, resolves 1688.9, swaps 0.0; 28.80 us a draw
+gfx_replay: texture sets: 9531 looked up, 4166 made (43.7%), 520.8 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 28236 draws, 2274 skipped, 0 failed; 908 resolves, 284 shaders, 220 pipelines, 31 render targets, 1307 texture uploads; 69.7 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 363 EDRAM alias copies (93 depth into colour, 130 between colour formats, 378 colour clears into depth, 43366 rectangles); 344 draw extents from their vertices (0.699 ms); 2x as views: layers loaded 0 times, copied back 0 (0.0 Mpixels; 0 copies a row), 0 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 54 idle waits
+gfx_replay: synchronous memexports (last pass): 0 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.00 ms, 0.0 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.00 ms, flush 0.00, wait 0.00, write-back 0.00; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 4790183 (1332.8 MB requested); process peak working set 3075 MB, peak private 3573 MB
+gfx_replay: texture over a GPU resolve, not using it: fmt 22 2304x768 depth 1 dim 1 tiled 1 levels 0-0 pitch 2304/2304 at 12D04000, source 12D1C000 (+98304) depth host 100 2304x736 scale 1: starting 98304 bytes in, not at a 32-row tile of the texture x36, frames 3-15, source set 0-0 frame(s) and 29-29 resolve(s) before, memory: kept on the GPU only x6 write-back landed x30 (sources 12D1C000 depth host 100 2304x736 pitch 2304 written 768 rows set 0 frame(s) ago; dropped 12D04000-133C4000 trimmed away by a resolve at its first row 0 frame(s) ago)
+gfx_replay: texture over a GPU resolve, not using it: fmt 23 1280x704 depth 1 dim 1 tiled 1 levels 0-0 pitch 1280/1280 at 147C0000, source 147C0000 (+0) colour host 44 1280x720 scale 2: host format 44, the texture's 100 x3, frames 9-9, source set 2-2 frame(s) and 66-69 resolve(s) before, memory: kept on the GPU only x1 write-back landed x2 (sources 147C0000 colour host 44 1280x720 pitch 1280 written 720 rows set 2 frame(s) ago)
+gfx_replay: texture over a GPU resolve, not using it: fmt 54 1280x704 depth 1 dim 1 tiled 1 levels 0-0 pitch 1280/640 at 133C4000, source 1357C000 (+1802240) colour host 44 640x704 scale 2: host format 44, the texture's 64 x24, frames 2-16, source set 0-0 frame(s) and 1-1 resolve(s) before, memory: write-back landed x24 (sources 1357C000 colour host 44 640x704 pitch 640 written 696 rows set 0 frame(s) ago)
+gfx_replay: texture over a GPU resolve, not using it: fmt 6 1024x1024 depth 1 dim 1 tiled 1 levels 0-0 pitch 1024/1024 at 12373000, source 123C5000 (+335872) colour host 44 1024x64 scale 2: starting 335872 bytes in, not at a 32-row tile of the texture x42, frames 8-16, source set 0-8 frame(s) and 33-431 resolve(s) before, memory: write-back landed x42 (sources 123C5000 colour host 44 1024x64 pitch 1024 written 64 rows set 0 frame(s) ago, 125BB000 colour host 44 1024x64 pitch 1024 written 64 rows set 4 frame(s) ago, 125C7000 colour host 44 1024x64 pitch 1024 written 64 rows set 6 frame(s) ago overlaid, 12647000 colour host 44 1024x64 pitch 1024 written 64 rows set 2 frame(s) ago)
+gfx_replay: texture over a GPU resolve, not using it: fmt 6 1024x1024 depth 1 dim 1 tiled 1 levels 0-0 pitch 1024/1024 at 12373000, source 125BB000 (+2392064) colour host 44 1024x64 scale 2: starting 2392064 bytes in, not at a 32-row tile of the texture x22, frames 4-8, source set 0-4 frame(s) and 33-237 resolve(s) before, memory: write-back landed x22 (sources 125BB000 colour host 44 1024x64 pitch 1024 written 64 rows set 0 frame(s) ago, 125C7000 colour host 44 1024x64 pitch 1024 written 64 rows set 2 frame(s) ago overlaid)
+gfx_replay: texture over a GPU resolve, not using it: fmt 6 1024x1024 depth 1 dim 1 tiled 1 levels 0-0 pitch 1024/1024 at 12373000, source 125C7000 (+2441216) colour host 44 1024x64 scale 2: starting 2441216 bytes in, not at a 32-row tile of the texture x9, frames 2-4, source set 0-2 frame(s) and 33-122 resolve(s) before, memory: write-back landed x9 (sources 125C7000 colour host 44 1024x64 pitch 1024 written 64 rows set 0 frame(s) ago)
+gfx_replay: texture over a GPU resolve, not using it: fmt 6 128x64 depth 1 dim 1 tiled 1 levels 0-1 pitch 128/128 at 12C93000, source 12C93000 (+0) colour host 44 128x64 scale 2: it holds all the base level's rows (levels 0-1, or a layout no path takes) x2, frames 2-2, source set 0-0 frame(s) and 0-0 resolve(s) before, memory: write-back pending x1 write-back landed x1 (sources 12C93000 colour host 44 128x64 pitch 128 written 64 rows set 0 frame(s) ago)
+gfx_replay: texture over a GPU resolve, not using it: fmt 6 128x64 depth 1 dim 1 tiled 1 levels 0-1 pitch 128/64 at 12C93000, source 12C91000 (-8192) colour host 44 64x32 scale 2: pitch 64, the texture's 128 x38, frames 2-17, source set 0-1 frame(s) and 11-62 resolve(s) before, memory: write-back landed x38 (sources 12C91000 colour host 44 64x32 pitch 64 written 32 rows set 0 frame(s) ago, 12C93000 colour host 44 128x64 pitch 128 written 64 rows set 0 frame(s) ago)
+gfx_replay: texture over a GPU resolve, not using it: fmt 6 640x352 depth 1 dim 1 tiled 1 levels 0-0 pitch 640/640 at 14260000, source 14184000 (-901120) colour host 44 640x592 scale 2: it holds rows -352-240 of the texture's 352, no source the rest x3, frames 2-2, source set 0-0 frame(s) and 0-1 resolve(s) before, memory: kept on the GPU only x1 write-back landed x2 (sources 14184000 colour host 44 640x592 pitch 640 written 592 rows set 0 frame(s) ago; dropped 14260000-1433C000 superseded by a containing resolve 0 frame(s) ago)
+gfx_replay: texture over a GPU resolve, not using it: fmt 6 640x352 depth 1 dim 1 tiled 1 levels 0-0 pitch 640/640 at 14260000, source 14184000 (-901120) colour host 44 640x664 scale 2: it holds rows -352-312 of the texture's 352, no source the rest x2, frames 2-2, source set 0-0 frame(s) and 0-1 resolve(s) before, memory: write-back pending x2 (sources 14184000 colour host 44 640x664 pitch 640 written 664 rows set 0 frame(s) ago; dropped 14260000-1433C000 superseded by a containing resolve 0 frame(s) ago)
+gfx_replay: resolve path CPU colour target format 12 (host 97) to format 7, exponent bias, 1280x704 x14
+gfx_replay: resolve path CPU colour target format 3 (host 97) to format 26, exponent bias, samples averaged, 640x352 x14
+gfx_replay: resolve path CPU colour target format 3 (host 97) to format 7, exponent bias, 1280x704 x14
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 1280x704 x28
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 1280x720 x16
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 128x64 x16
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 160x88 x56
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 200x72 x8
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 208x64 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 208x72 x16
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 216x88 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 224x80 x2
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 224x88 x8
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 256x256 x8
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 280x224 x12
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 280x256 x8
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 288x216 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 288x248 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 296x240 x6
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 296x248 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 296x272 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 304x216 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 304x232 x2
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 304x240 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 304x264 x2
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 312x216 x8
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 312x232 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 312x240 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 312x264 x2
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 320x176 x116
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 320x232 x2
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 320x256 x2
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 328x232 x4
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 328x248 x2
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 328x256 x2
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 40x24 x56
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 416x704 x42
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 640x352 x70
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 64x32 x16
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 64x64 x16
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 80x48 x42
+gfx_replay: resolve path GPU colour target format 0 (host 37) to format 6, red/blue swap, 864x704 x42
+gfx_replay: resolve path GPU colour target format 14 (host 100) to format 36, 640x352 x42
+gfx_replay: resolve path GPU colour target format 2 (host 64) to format 7, 1280x704 x14
+gfx_replay: resolve path GPU colour target format 5 (host 92) to format 32, 640x352 x14
+gfx_replay: resolve path GPU colour target format 6 (host 83) to format 31, 160x88 x14
+gfx_replay: resolve path GPU colour target format 6 (host 83) to format 31, 320x176 x14
+gfx_replay: resolve path GPU colour target format 6 (host 83) to format 31, 80x48 x14
+gfx_replay: resolve path GPU depth target format 0 (host 130) to format 6, 256x256 x12
+gfx_replay: resolve path GPU depth target format 0 (host 130) to format 6, 320x320 x16
+gfx_replay: resolve path GPU depth target format 0 (host 130) to format 6, 768x768 x48
+gfx_replay: resolve path GPU depth target format 1 (host 130) to format 6, 416x704 x14
+gfx_replay: resolve path GPU depth target format 1 (host 130) to format 6, 864x704 x14
+gfx_replay: texture uploads by texture (380 textures, 33.4 ms loading): 0C8F0000 fmt 18 512x512 x22; 1C3F0000 fmt 19 128x128 x16; 19440000 fmt 18 256x256 x16; 0E96F000 fmt 19 512x512 x16; 0E88F000 fmt 19 512x512 x16; 1C790000 fmt 19 128x128 x14; 1C540000 fmt 19 256x256 x14; 1C530000 fmt 19 128x128 x14; 1B9B0000 fmt 18 256x256 x14; 1B940000 fmt 18 256x256 x14; 1B900000 fmt 18 256x256 x14; 1B8F0000 fmt 18 256x256 x14;
+gfx_replay: copied out of a GPU resolve, not sampled in place: below another: 1 of 1 sources changed x138 (0.0 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: below another: 1 of 1 sources changed (first copy or other sources) x6 (0.0 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: below another: fmt 6 (vk 37) 1280x704 depth 1 from colour source vk 44 2560x4224 scale 2, 1 sources x48 (173.0 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: below another: fmt 6 (vk 37) 640x352 depth 1 from colour source vk 44 1280x1408 scale 2, 1 sources x96 (86.5 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: format: 1 of 1 sources changed x12 (0.0 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: format: 1 of 1 sources changed (first copy or other sources) x2 (0.0 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: format: fmt 6 (vk 37) 1280x704 depth 1 from depth source vk 100 1280x704 scale 1, 1 sources x14 (12.6 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: size: 1 of 1 sources changed x200 (0.0 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: size: 1 of 1 sources changed (first copy or other sources) x8 (0.0 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: size: fmt 6 (vk 37) 1280x704 depth 1 from colour source vk 44 2560x4224 scale 2, 1 sources x14 (50.5 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: size: fmt 6 (vk 37) 320x176 depth 1 from colour source vk 44 2560x1408 scale 2, 1 sources x14 (3.2 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: size: fmt 6 (vk 37) 40x22 depth 1 from colour source vk 44 128x48 scale 2, 1 sources x56 (0.2 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: size: fmt 6 (vk 37) 640x352 depth 1 from colour source vk 44 1280x1408 scale 2, 1 sources x82 (73.9 Mtexels)
+gfx_replay: copied out of a GPU resolve, not sampled in place: size: fmt 6 (vk 37) 80x44 depth 1 from colour source vk 44 192x96 scale 2, 1 sources x42 (0.6 Mtexels)
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+     37644  SET_BIN_MASK_LO
+     35230  IM_LOAD
+     33782  LOAD_ALU_CONSTANT
+     28102  DRAW_INDX
+      8334  EVENT_WRITE
+      6768  EVENT_WRITE_EXT
+      6524  SET_BIN_MASK_HI
+      6334  INDIRECT_BUFFER
+      5480  WAIT_REG_MEM
+      3316  DRAW_INDX_2
+      2912  SET_CONSTANT2
+      2394  INVALIDATE_STATE
+      1936  EVENT_WRITE_SHD
+      1920  REG_TO_MEM
+      1822  IM_LOAD_IMMEDIATE
+      1708  EVENT_WRITE_ZPD
+      1336  SET_BIN_SELECT_HI
+       938  NOP
+       684  INDIRECT_BUFFER_PFD
+       594  INTERRUPT
+        58  SET_BIN_SELECT_LO
+        16  XE_SWAP
+        16  REG_RMW

@@ -1,0 +1,50 @@
+gfx_replay: pass 0: GPU 2303.783 ms a frame running batches, 1498441315.939 copying 20.77 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 47.918 draws 1270.870 resolves 235.037 MSAA resolves 0.000 depth resolves 87.403 texture copies 57.658 write-backs 30.331 2x layer copies 573.929
+gfx_replay: pass 0: 25.92 MB queued a frame
+gfx_replay: pass 0: 17.372 ms a frame on the command processor's thread, 1472.995 on the renderer's, 3188.708 waiting for it
+gfx_replay: pass 0: 3206.08 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 1: GPU 2273.072 ms a frame running batches, 1756181485.129 copying 10.16 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 26.179 draws 1268.047 resolves 232.792 MSAA resolves 0.000 depth resolves 96.688 texture copies 55.649 write-backs 28.286 2x layer copies 564.836
+gfx_replay: pass 1: 25.92 MB queued a frame
+gfx_replay: pass 1: 15.540 ms a frame on the command processor's thread, 459.387 on the renderer's, 2322.302 waiting for it
+gfx_replay: pass 1: 2337.84 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 2: GPU 2266.661 ms a frame running batches, 2669657386.089 copying 10.35 MB of guest memory
+gfx_replay: pass 2: GPU ms a frame by kind: other 26.086 draws 1267.029 resolves 232.040 MSAA resolves 0.000 depth resolves 96.084 texture copies 55.504 write-backs 28.189 2x layer copies 561.155
+gfx_replay: pass 2: 25.92 MB queued a frame
+gfx_replay: pass 2: 15.201 ms a frame on the command processor's thread, 456.158 on the renderer's, 2304.499 waiting for it
+gfx_replay: pass 2: 2319.70 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 40 kicks (0 stopped early), 63696 pages (0 outside), 0 reference frames, 0 compared, 36 presented
+gfx_replay: 147 waits on the CPU passed
+gfx_replay: 2391.1 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 0.1, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 22051 looked up, 8747 made (39.7%), 728.9 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 104901 draws, 1731 skipped, 0 failed; 855 resolves, 444 shaders, 423 pipelines, 11 render targets, 592 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 226 EDRAM alias copies (0 depth into colour, 48 between colour formats, 179 colour clears into depth, 284 rectangles); 684 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 148 times, copied back 2 (1265.8 Mpixels; 0 copies a row), 72 resolves from the layers
+gfx_replay: memexports 0 (last pass 0): 0 logged (0 stores), 0 waits for logged exports, 0 written again after an upload, 42 idle waits
+gfx_replay: synchronous memexports (last pass): 0 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 0.00 ms, 0.0 MB (0 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.00 ms, flush 0.00, wait 0.00, write-back 0.00; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 0.2 MB, grown 0 time(s))
+gfx_replay: host allocations 6343416 (965.9 MB requested); process peak working set 2131 MB, peak private 2594 MB
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+    211131  SET_BIN_MASK_LO
+    111219  IM_LOAD
+    104220  DRAW_INDX
+     94185  LOAD_ALU_CONSTANT
+     61539  SET_BIN_MASK_HI
+     31137  EVENT_WRITE
+     30750  SET_CONSTANT
+     29685  EVENT_WRITE_EXT
+     20556  EVENT_WRITE_ZPD
+      6000  WAIT_REG_MEM
+      3267  DRAW_INDX_2
+      2271  IM_LOAD_IMMEDIATE
+      2016  INVALIDATE_STATE
+      1647  INDIRECT_BUFFER
+      1332  MEM_WRITE
+       762  EVENT_WRITE_SHD
+       150  SET_BIN_SELECT_LO
+       111  INTERRUPT
+        39  SET_BIN_SELECT_HI
+        36  XE_SWAP
+        36  REG_RMW

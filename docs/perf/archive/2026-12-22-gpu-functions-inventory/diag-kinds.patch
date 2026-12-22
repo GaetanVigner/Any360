@@ -1,0 +1,207 @@
+diff --git a/layer/gfx/include/any360/gfx/vulkan/renderer.h b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+index 7f4fa6fa..8b66a03a 100644
+--- a/layer/gfx/include/any360/gfx/vulkan/renderer.h
++++ b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+@@ -69,6 +69,7 @@ namespace any360::gfx::vk {
+ enum GpuKind : uint8_t {
+   kGpuOther, kGpuDraws, kGpuResolves, kGpuSampleResolves, kGpuDepthResolves, kGpuTextureCopies, kGpuWriteBacks,
+   kGpuLayerCopies,  // 2x MSAA as views: rows copied into the layers and back (CopyViews), apart from the other MSAA work
++  kGpuDiag_ApplyMemExportLogs, kGpuDiag_ClearColor, kGpuDiag_ClearDepthStencil, kGpuDiag_CopyFormatWords, kGpuDiag_Flush, kGpuDiag_GetSurface, kGpuDiag_MemExportWithoutRasterization, kGpuDiag_ReadBack, kGpuDiag_ReadVideoMemory, kGpuDiag_RecordFrameBlit, kGpuDiag_BatchStart, kGpuDiag_PassEnd, kGpuDiag_SegmentEnd,
+   kGpuKinds
+ };
+ 
+@@ -169,7 +170,7 @@ struct RendererStats {
+   uint64_t ns_gpu = 0, ns_gpu_latency = 0, gpu_batches = 0;
+   uint64_t ns_gpu_upload = 0;  // the GPU's time copying guest memory into video memory before batches
+   // The GPU's time by kind of work (GpuKind), from time stamps at each piece of work's start.
+-  uint64_t ns_gpu_kind[8] = {};
++  uint64_t ns_gpu_kind[32] = {};
+   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
+   uint64_t ns_guest_upload_pages = 0;    // their ranges merged and pages walked, marked current and watched
+   uint64_t ns_guest_upload_staging = 0;  // their copy into the batch's staging buffer
+diff --git a/layer/gfx/src/vulkan/renderer.cpp b/layer/gfx/src/vulkan/renderer.cpp
+index 88b4c6f0..6d899135 100644
+--- a/layer/gfx/src/vulkan/renderer.cpp
++++ b/layer/gfx/src/vulkan/renderer.cpp
+@@ -870,9 +870,11 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
+       Transition(cb, image, layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspect);
+       if (key.depth) {
+         const VkClearDepthStencilValue zero{0.0f, 0};
++        GpuMark(batch(), cb, kGpuDiag_GetSurface);
+         f.vkCmdClearDepthStencilImage(cb, image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &zero, 1, &range);
+       } else {
+         const VkClearColorValue zero{};
++        GpuMark(batch(), cb, kGpuDiag_GetSurface);
+         f.vkCmdClearColorImage(cb, image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &zero, 1, &range);
+       }
+     }
+@@ -1884,6 +1886,7 @@ bool VulkanRenderer::CopyFormatWords(Surface& from, Surface& to, uint32_t from_r
+     region.srcOffset = {0, from_top, 0};
+     region.dstOffset = {0, to_top, 0};
+     region.extent = {width, uint32_t(height), 1};
++    GpuMark(batch(), cb, kGpuDiag_CopyFormatWords);
+     f.vkCmdCopyImage(cb, from.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, to.image.image,
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+   } else {
+@@ -1903,6 +1906,7 @@ bool VulkanRenderer::CopyFormatWords(Surface& from, Surface& to, uint32_t from_r
+     copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     copy.imageOffset = {0, from_top, 0};
+     copy.imageExtent = {width, uint32_t(height), 1};
++    GpuMark(batch(), cb, kGpuDiag_CopyFormatWords);
+     f.vkCmdCopyImageToBuffer(cb, from.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &copy);
+     barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+             VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+@@ -1911,12 +1915,14 @@ bool VulkanRenderer::CopyFormatWords(Surface& from, Surface& to, uint32_t from_r
+     f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_);
+     f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, depth_word_pipeline_layout_, 0, 1, &depth_word_set_, 0, nullptr);
+     f.vkCmdPushConstants(cb, depth_word_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), push);
++    GpuMark(batch(), cb, kGpuDiag_CopyFormatWords);
+     f.vkCmdDispatch(cb, uint32_t((texels + 63) / 64), 1, 1);
+     barrier(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+             VK_ACCESS_2_TRANSFER_READ_BIT);
+     Transition(cb, to.image, to.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+     copy.bufferOffset = to_halves ? 0 : half_bytes;
+     copy.imageOffset = {0, to_top, 0};
++    GpuMark(batch(), cb, kGpuDiag_CopyFormatWords);
+     f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, to.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+     recorded_.valid = false;  // the compute pipeline replaced what the draws had bound
+   }
+@@ -2590,15 +2596,18 @@ bool VulkanRenderer::ClearColor(const SurfaceKey& key, const float rgba[4]) {
+     VkClearColorValue color;
+     std::memcpy(color.float32, rgba, sizeof(color.float32));
+     VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
++    GpuMark(batch(), cb, kGpuDiag_ClearColor);
+     f.vkCmdClearColorImage(cb, s->image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
+     if (s->ms.image) {
+       Transition(cb, s->ms, s->ms_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
++      GpuMark(batch(), cb, kGpuDiag_ClearColor);
+       f.vkCmdClearColorImage(cb, s->ms.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
+       s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+     }
+     if (s->views.image) {
+       Transition(cb, s->views, s->views_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+       const VkImageSubresourceRange layers{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, s->views.layers};
++      GpuMark(batch(), cb, kGpuDiag_ClearColor);
+       f.vkCmdClearColorImage(cb, s->views.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &layers);
+       s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+       s->FreshViews();
+@@ -2618,15 +2627,18 @@ bool VulkanRenderer::ClearDepthStencil(const SurfaceKey& key, float depth, uint3
+     Transition(cb, s->image, s->layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspects);
+     const VkClearDepthStencilValue value{depth, stencil};
+     VkImageSubresourceRange range{aspects, 0, 1, 0, 1};
++    GpuMark(batch(), cb, kGpuDiag_ClearDepthStencil);
+     f.vkCmdClearDepthStencilImage(cb, s->image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1, &range);
+     if (s->ms.image) {
+       Transition(cb, s->ms, s->ms_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspects);
++      GpuMark(batch(), cb, kGpuDiag_ClearDepthStencil);
+       f.vkCmdClearDepthStencilImage(cb, s->ms.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1, &range);
+       s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+     }
+     if (s->views.image) {
+       Transition(cb, s->views, s->views_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspects);
+       const VkImageSubresourceRange layers{aspects, 0, 1, 0, s->views.layers};
++      GpuMark(batch(), cb, kGpuDiag_ClearDepthStencil);
+       f.vkCmdClearDepthStencilImage(cb, s->views.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1, &layers);
+       s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+       s->FreshViews();
+@@ -2661,6 +2673,7 @@ bool VulkanRenderer::ReadBack(const SurfaceKey& key, uint32_t width, uint32_t he
+     VkBufferImageCopy region{};
+     region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     region.imageExtent = {width, height, 1};
++    GpuMark(batch(), cb, kGpuDiag_ReadBack);
+     f.vkCmdCopyImageToBuffer(cb, s->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
+   });
+   if (ok) {
+@@ -4503,6 +4516,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
+   sets[SpirvShaderTranslator::kDescriptorSetTexturesPixel] = empty_set_;
+   if (logged) {
+     // Its entries cleared (an entry no store filled has no bits to replace), then filled by the dispatch.
++    GpuMark(batch(), cb, kGpuDiag_MemExportWithoutRasterization);
+     f.vkCmdFillBuffer(cb, memexport_log_.buffer, VkDeviceSize(log_first) * 4, log_dwords * 4, 0);
+     VkMemoryBarrier2 cleared{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+     cleared.srcStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
+@@ -4518,6 +4532,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
+   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, SpirvShaderTranslator::kDescriptorSetCount, sets,
+                             SpirvShaderTranslator::kConstantBufferCount, offsets);
+   const uint32_t width = SpirvShaderTranslator::kMemExportComputeDispatchX;
++  GpuMark(batch(), cb, kGpuDiag_MemExportWithoutRasterization);
+   f.vkCmdDispatch(cb, std::min(draw.index_count, width), (draw.index_count + width - 1) / width, 1);
+   if (logged) {
+     // What it wrote, visible to the batch's later work (draws fetching it, other dispatches, the log's readback).
+@@ -4948,7 +4963,7 @@ VkCommandBuffer VulkanRenderer::Record() {
+     if (gpu_marks_) {
+       f.vkCmdResetQueryPool(b.cb, gpu_marks_, kGpuMarks * uint32_t(&b - batches_.data()), kGpuMarks);
+       b.marks = 0;
+-      GpuMark(b, b.cb, kGpuOther);
++      GpuMark(b, b.cb, kGpuDiag_BatchStart);
+     }
+     if (draw_timing_) {
+       f.vkCmdResetQueryPool(b.cb, draw_timing_, kDrawTimings * uint32_t(&b - batches_.data()), kDrawTimings);
+@@ -5007,7 +5022,7 @@ void VulkanRenderer::EndRendering() {
+   }
+   EndQuery(current_piece_, recorded_);
+   device_.fn().vkCmdEndRendering(current_piece_);
+-  GpuMark(batch(), current_piece_, kGpuOther);
++  GpuMark(batch(), current_piece_, kGpuDiag_PassEnd);
+ }
+ 
+ uint32_t VulkanRenderer::AutoRecordThreads(uint32_t allowed) {
+@@ -5127,7 +5142,7 @@ void VulkanRenderer::Submit(uint32_t index) {
+       seg.tasks.clear();
+       if (!s.segment_cbs.empty()) f.vkCmdExecuteCommands(entry.cb, uint32_t(s.segment_cbs.size()), s.segment_cbs.data());
+       f.vkCmdEndRendering(entry.cb);
+-      GpuMark(b, entry.cb, kGpuOther);
++      GpuMark(b, entry.cb, kGpuDiag_SegmentEnd);
+       f.vkEndCommandBuffer(entry.cb);
+     }
+     s.segment_count = 0;
+@@ -7520,6 +7535,7 @@ bool VulkanRenderer::ReadVideoMemory(uint32_t address, uint32_t bytes, std::vect
+   dependency.pMemoryBarriers = &barrier;
+   f.vkCmdPipelineBarrier2(cb, &dependency);
+   const VkBufferCopy region{address, 0, bytes};
++  GpuMark(batch(), cb, kGpuDiag_ReadVideoMemory);
+   f.vkCmdCopyBuffer(cb, vram_guest_.buffer, host.buffer, 1, &region);
+   barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+   barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+@@ -7998,6 +8014,7 @@ void VulkanRenderer::ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<ui
+           const uint32_t apply[6] = {e.first_dword, invocations, e.stride, k, uint32_t(region.dstOffset / 4),
+                                      uint32_t((region.dstOffset + region.size) / 4)};
+           f.vkCmdPushConstants(cb, memexport_apply_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof apply, apply);
++          GpuMark(batch(), cb, kGpuDiag_ApplyMemExportLogs);
+           f.vkCmdDispatch(cb, (invocations + 63) / 64, 1, 1);
+         }
+         f.vkCmdPipelineBarrier2(cb, &dependency);  // an invocation's later entries after its earlier ones
+@@ -8875,6 +8892,7 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
+     VkBufferImageCopy region{};
+     region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     region.imageExtent = {frame_.width, frame_.height, 1};
++    GpuMark(batch(), cb, kGpuDiag_RecordFrameBlit);
+     f.vkCmdCopyBufferToImage(cb, g.upload.buffer, g.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+   }
+   Transition(cb, g.image, g.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+@@ -8886,10 +8904,12 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
+   blit.dstOffsets[1] = dst1;
+   if (fsr && RecordFsr(cb, index, out_width, out_height)) {
+     blit.srcOffsets[1] = {int32_t(out_width), int32_t(out_height), 1};
++    GpuMark(batch(), cb, kGpuDiag_RecordFrameBlit);
+     f.vkCmdBlitImage(cb, fsr_rcas_.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                      1, &blit, VK_FILTER_NEAREST);
+     return;
+   }
++  GpuMark(batch(), cb, kGpuDiag_RecordFrameBlit);
+   f.vkCmdBlitImage(cb, g.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
+                    &blit, VK_FILTER_LINEAR);
+ }
+diff --git a/layer/gfx/tests/gfx_replay.cpp b/layer/gfx/tests/gfx_replay.cpp
+index 07472765..e62e4ce3 100644
+--- a/layer/gfx/tests/gfx_replay.cpp
++++ b/layer/gfx/tests/gfx_replay.cpp
+@@ -903,7 +903,7 @@ int main(int argc, char** argv) {
+         static uint64_t last_kind[vk::kGpuKinds] = {};
+         static const char* const kKindNames[vk::kGpuKinds] = {"other", "draws", "resolves", "MSAA resolves",
+                                                               "depth resolves", "texture copies", "write-backs",
+-                                                              "2x layer copies"};
++                                                              "2x layer copies", "d:ApplyMemExportLogs", "d:ClearColor", "d:ClearDepthStencil", "d:CopyFormatWords", "d:Flush", "d:GetSurface", "d:MemExportWithoutRasterization", "d:ReadBack", "d:ReadVideoMemory", "d:RecordFrameBlit", "d:BatchStart", "d:PassEnd", "d:SegmentEnd", };
+         std::printf("gfx_replay: pass %d: GPU ms a frame by kind:", pass);
+         for (int k = 0; k < vk::kGpuKinds; ++k) {
+           std::printf(" %s %.3f", kKindNames[k], (g.ns_gpu_kind[k] - last_kind[k]) / 1e6 / frames);

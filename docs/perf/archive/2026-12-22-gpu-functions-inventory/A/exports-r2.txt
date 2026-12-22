@@ -1,0 +1,12 @@
+Any360 bench: NVIDIA GeForce RTX 5070 Ti, asynchronous renderer, 2 recording thread(s), headless
+any360_bench: load: 9.8 ms from the title's start to its first frame, 919.8 ms of warm-up (120 frames)
+any360_bench: bench v2 on Any360 0.1.983 (7cbdb7ca)
+any360_bench: scene exports, 600 frames (120 warm-up), 2000 objects, 2 workers, NVIDIA GeForce RTX 5070 Ti, headless
+any360_bench: 128.7 FPS, median 7.50 ms, 10% low 113.2 FPS, 1% low 83.4 FPS, slowest 15.5 ms, 0 over 16.7 ms
+any360_bench: CPU 174% of a core, 43% of the 4 allowed (mask 0xF00); GPU 33% (system), 33% (batches); 0.74 FPS per CPU%, 3.92 FPS per GPU%; private 1093 MB (peak 1093, 762 before the title)
+any360_bench: ms a frame: title main 0.719, title render 7.786, command processor 0.642, renderer thread 3.349, draws 2.915 (textures 0.098: hash 0.018, load 0.016, staging 0.000; shaders 0.000, pipelines 0.000, guest memory 0.000, submit 0.704), resolves 0.093, swaps 0.000, GPU 2.542; recording: indices 0.052 (180535 bytes, 2509 draws); guest memory into video memory: pages 0.009, staging 0.000 (0 bytes)
+any360_bench: a frame: 2629 draws, 2.0 resolves, 1.10 texture uploads, 0.00 pipelines, 18027 system calls, 1.1 watched writes (and 0.0 ranges the layer told before writing), 82768 PM4 dwords, 895.7 host allocations (64369 bytes); 876 audio frames, 281 vertical blanks, 0 draws failed
+any360_bench: memexports a frame: 125.0, 1 MB of their streams sent again and read back, 2.00 batches submitted, 0.00 waits for every batch
+any360_bench: exports: 125 memexport draws a frame ((a) 120 read by the GPU, (b) 4 read by the CPU, (c) 1 into a range the CPU writes); a frame: 125.0 memexports, 2.00 batches submitted, 0.00 waits for every batch; 598 frames checked; wrong: (a) 0, (b) 0, (c) 0 exported and 0 CPU words
+any360_bench: a frame's renderer paths: resolves 2.0 (on the GPU 2.0, read back 1.0, depth 0.0, written back later 1.0 in 0.044 ms; texture reads waiting for one 0.00, waits for every batch 0.00), MSAA: sample resolves 0.0 (0 host pixels), samples dropped 0.00 / given back 0.00, 2x as views: rows into layers 0.0, layers into rows 0.0 (0 host pixels, 0.0 by rows), resolves from the layers 0.0; EDRAM alias copies 1.0, depth into colour 0.0; GPU ms: draws 0.787, resolves 0.103, sample resolves 0.000, depth resolves 0.000, texture copies 0.014, write-backs 0.013, other 1.618; host occlusion queries 0.0; 2x as views: alias copies layers into layers 0.0
+any360_bench: hashes: command stream 787ef1ea02437235, audio d690b21f714a3ae8

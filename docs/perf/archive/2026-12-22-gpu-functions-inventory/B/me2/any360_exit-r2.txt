@@ -1,0 +1,1 @@
+[2026-12-22 04:29:45.177 pid 56892 thread 38736] GPU failure: vkQueueSubmit returned VK_ERROR_DEVICE_LOST; stack mirrorsedge.exe+0x4BBC0BC < mirrorsedge.exe+0x4BF3A55 < mirrorsedge.exe+0x4BF2F77 < mirrorsedge.exe+0x4C1B7BE < ucrtbase.dll+0x2CD30 < KERNEL32.DLL+0x2DDA7 < ntdll.dll+0xC9C6C
