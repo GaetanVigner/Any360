@@ -1,0 +1,252 @@
+{
+ "_comment": "Candidate split of Sonic the Hedgehog (2006)'s own code between Sonic Team's SoX engine (Sonicteam::SoX::*, for layer/engines/sox/), its CSD UI library (Chao::*) and the game (other Sonicteam::*), 2026-12-22. Not proven ranges: not read by the inventory tools, and modules.json gets kind engine ranges only once the boundaries are checked in the decompilation. Method: MSVC RTTI type descriptors -> complete object locators -> vtables -> virtual functions, each labelled by its class namespace (a SoX method a game class inherits stays SoX), then labels spread to unlabelled functions over the direct calls of the generated code until a fixed point; runs of one label in address order are merged. counts: functions of the title's own code (outside modules.json's library and middleware ranges) by label. ranges: the runs labelled sox or chao, with each run's functions by label (the game runs between them are the rest). Not identified yet: the RTTI-less block 0x82738000-0x82827A18 (1,320 functions).",
+ "counts": {
+  "unknown": 9583,
+  "game": 16824,
+  "sox": 1304,
+  "chao": 135,
+  "kynapse": 12
+ },
+ "ranges": [
+  {
+   "start": "0x82559C18",
+   "end": "0x8257F5C8",
+   "label": "sox",
+   "functions": 12,
+   "by_label": {
+    "sox": 1,
+    "unknown": 11
+   }
+  },
+  {
+   "start": "0x82580A30",
+   "end": "0x82581090",
+   "label": "sox",
+   "functions": 21,
+   "by_label": {
+    "sox": 9,
+    "unknown": 5,
+    "game": 7
+   }
+  },
+  {
+   "start": "0x82581C88",
+   "end": "0x82586158",
+   "label": "sox",
+   "functions": 128,
+   "by_label": {
+    "sox": 71,
+    "unknown": 17,
+    "game": 40
+   }
+  },
+  {
+   "start": "0x82589580",
+   "end": "0x82593E68",
+   "label": "sox",
+   "functions": 189,
+   "by_label": {
+    "sox": 140,
+    "unknown": 16,
+    "game": 33
+   }
+  },
+  {
+   "start": "0x82596130",
+   "end": "0x8259A5D0",
+   "label": "sox",
+   "functions": 142,
+   "by_label": {
+    "sox": 94,
+    "unknown": 24,
+    "game": 24
+   }
+  },
+  {
+   "start": "0x8259C398",
+   "end": "0x8259D0A8",
+   "label": "sox",
+   "functions": 25,
+   "by_label": {
+    "sox": 20,
+    "unknown": 2,
+    "game": 3
+   }
+  },
+  {
+   "start": "0x8259D828",
+   "end": "0x8259EB20",
+   "label": "sox",
+   "functions": 36,
+   "by_label": {
+    "sox": 30,
+    "unknown": 3,
+    "game": 3
+   }
+  },
+  {
+   "start": "0x8259FA30",
+   "end": "0x825A16B8",
+   "label": "sox",
+   "functions": 24,
+   "by_label": {
+    "sox": 14,
+    "unknown": 7,
+    "game": 3
+   }
+  },
+  {
+   "start": "0x825B0300",
+   "end": "0x825B37C0",
+   "label": "sox",
+   "functions": 51,
+   "by_label": {
+    "sox": 45,
+    "unknown": 3,
+    "game": 3
+   }
+  },
+  {
+   "start": "0x825B9630",
+   "end": "0x825C0B78",
+   "label": "sox",
+   "functions": 158,
+   "by_label": {
+    "sox": 86,
+    "unknown": 42,
+    "game": 30
+   }
+  },
+  {
+   "start": "0x825C1720",
+   "end": "0x825C3518",
+   "label": "sox",
+   "functions": 31,
+   "by_label": {
+    "sox": 16,
+    "unknown": 9,
+    "game": 6
+   }
+  },
+  {
+   "start": "0x825C3E70",
+   "end": "0x825C71F0",
+   "label": "sox",
+   "functions": 103,
+   "by_label": {
+    "sox": 59,
+    "unknown": 13,
+    "game": 27,
+    "chao": 4
+   }
+  },
+  {
+   "start": "0x825C8500",
+   "end": "0x825C9338",
+   "label": "chao",
+   "functions": 21,
+   "by_label": {
+    "chao": 15,
+    "unknown": 1,
+    "game": 5
+   }
+  },
+  {
+   "start": "0x826518A0",
+   "end": "0x82651B28",
+   "label": "sox",
+   "functions": 16,
+   "by_label": {
+    "sox": 13,
+    "game": 3
+   }
+  },
+  {
+   "start": "0x8289C368",
+   "end": "0x828A0678",
+   "label": "sox",
+   "functions": 142,
+   "by_label": {
+    "sox": 110,
+    "unknown": 22,
+    "game": 10
+   }
+  },
+  {
+   "start": "0x828A7F78",
+   "end": "0x828AC6E8",
+   "label": "sox",
+   "functions": 72,
+   "by_label": {
+    "sox": 70,
+    "game": 1,
+    "unknown": 1
+   }
+  },
+  {
+   "start": "0x828B2AA8",
+   "end": "0x828BA508",
+   "label": "sox",
+   "functions": 151,
+   "by_label": {
+    "sox": 113,
+    "game": 31,
+    "unknown": 7
+   }
+  },
+  {
+   "start": "0x828BBED0",
+   "end": "0x828C0140",
+   "label": "sox",
+   "functions": 120,
+   "by_label": {
+    "sox": 101,
+    "game": 17,
+    "unknown": 2
+   }
+  },
+  {
+   "start": "0x828C0E48",
+   "end": "0x828C6CF0",
+   "label": "sox",
+   "functions": 97,
+   "by_label": {
+    "sox": 47,
+    "unknown": 22,
+    "game": 15,
+    "chao": 13
+   }
+  },
+  {
+   "start": "0x828C8188",
+   "end": "0x828C95E8",
+   "label": "chao",
+   "functions": 44,
+   "by_label": {
+    "chao": 23,
+    "unknown": 11,
+    "game": 10
+   }
+  },
+  {
+   "start": "0x828F1E60",
+   "end": "0x828F5B60",
+   "label": "sox",
+   "functions": 141,
+   "by_label": {
+    "sox": 2,
+    "unknown": 139
+   }
+  },
+  {
+   "start": "0x828FE030",
+   "end": "0x82915748",
+   "label": "sox",
+   "functions": 28,
+   "by_label": {
+    "sox": 3,
+    "unknown": 25
+   }
+  }
+ ]
+}
