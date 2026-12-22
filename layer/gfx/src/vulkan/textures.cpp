@@ -1,4 +1,6 @@
 #include "any360/gfx/vulkan/textures.h"
+#include <cstdint>
+uint64_t g_dbg_tex[8];
 
 #include <algorithm>
 #include <chrono>
@@ -1685,7 +1687,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
       if (fused) {
         ++fused_skips_;
       } else if (recorder_) {
-        copy(recorder_());
+        { VkCommandBuffer dbg_cb = recorder_(); copy(dbg_cb); ++g_dbg_tex[0]; g_dbg_tex[1] += uint64_t(t.width) * t.height * uint64_t(sources.size()); if (recorded_) recorded_(dbg_cb); }
       } else if (!device_.Submit(copy)) {
         return error = "texture copy from a resolve", VK_NULL_HANDLE;
       }
@@ -1810,7 +1812,7 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
       f.vkCmdPipelineBarrier2(cb, &dependency);
     };
     if (recorder_) {
-      record(recorder_());
+      { VkCommandBuffer dbg_cb = recorder_(); record(dbg_cb); ++g_dbg_tex[2]; g_dbg_tex[3] += upload_bytes; if (recorded_) recorded_(dbg_cb); }
       pending_staging_.push_back(staging);  // freed when the batch has run
     } else {
       const bool ok = device_.Submit(record);
@@ -1988,7 +1990,7 @@ VkImageView TextureCache::PatchedView(const uint32_t fetch[6], const TextureFetc
       f.vkCmdPipelineBarrier2(cb, &dependency);
     };
     if (recorder_) {
-      record(recorder_());
+      { VkCommandBuffer dbg_cb = recorder_(); record(dbg_cb); ++g_dbg_tex[4]; g_dbg_tex[5] += blocks.size(); if (recorded_) recorded_(dbg_cb); }
       pending_staging_.push_back(staging);
     } else {
       const bool ok = device_.Submit(record);

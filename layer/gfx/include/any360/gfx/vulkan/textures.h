@@ -420,6 +420,9 @@ class TextureCache {
   };
   std::unordered_map<std::array<uint32_t, 8>, FastView, FastKeyHash> fast_;
   std::function<VkCommandBuffer()> recorder_;
+ public:
+  std::function<void(VkCommandBuffer)> recorded_;
+ private:
   std::vector<Buffer> pending_staging_;  // staging buffers of uploads recorded in the open batch
   // Staging buffers free for uploads (a video plane each frame would otherwise allocate device memory each frame).
   bool AcquireStaging(VkDeviceSize size, Buffer& out);

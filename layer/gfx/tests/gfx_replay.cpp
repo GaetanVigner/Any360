@@ -1013,10 +1013,12 @@ int main(int argc, char** argv) {
               r.render_targets, r.texture_uploads, r.ns_pipelines / 1e6, r.sample_resolves, r.sample_resolve_pixels / 1e6,
               r.samples_dropped, r.samples_given_back, r.samples_reused, r.edram_alias_copies, r.edram_depth_to_colour, r.edram_colour_formats, r.edram_colour_clears_into_depth, r.edram_colour_clear_rects, r.extents_estimated, r.ns_extents / 1e6,
               r.view_loads, r.view_resolves, r.view_resolve_pixels / 1e6, r.view_copies_by_rows, r.view_direct_resolves);
-  std::printf("gfx_replay: memexports %u (last pass %u): %u logged (%llu stores), %u waits for logged exports, %u written again after an upload, %u idle waits\n",
+  std::printf("gfx_replay: memexports %u (last pass %u): %u logged (%llu stores), %u waits for logged exports (%.2f ms), %u written again after an upload, %u idle waits (%.2f ms)\n",
               r.memexports, r.memexports - before.memexports, r.memexports_logged - before.memexports_logged,
               (unsigned long long)(r.memexport_logged_stores - before.memexport_logged_stores),
-              r.memexport_waits - before.memexport_waits, r.memexport_reapplied - before.memexport_reapplied, r.idle_waits - before.idle_waits);
+              r.memexport_waits - before.memexport_waits, (r.ns_memexport_waits - before.ns_memexport_waits) / 1e6,
+              r.memexport_reapplied - before.memexport_reapplied, r.idle_waits - before.idle_waits,
+              (r.ns_idle_waits - before.ns_idle_waits) / 1e6);
   std::printf("gfx_replay: synchronous memexports (last pass): %u drawn, %u unbounded, %u oversized\n",
               r.memexport_sync_drawn - before.memexport_sync_drawn, r.memexport_sync_unbounded - before.memexport_sync_unbounded,
               r.memexport_sync_oversized - before.memexport_sync_oversized);

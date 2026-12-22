@@ -160,6 +160,8 @@ struct RendererStats {
   uint64_t ns_draws = 0, ns_memory = 0, ns_submit = 0, ns_resolves = 0, ns_swaps = 0;
   uint64_t ns_swap_calls = 0;  // Swap after its flush: the frame's upkeep and the front buffer
   uint64_t ns_memexport_calls = 0;  // MemExportWithoutRasterization once its vertex shader exports
+  uint64_t ns_memexport_waits = 0;  // LandMemExports waiting for batches with logged exports
+  uint64_t ns_idle_waits = 0;       // WaitIdle
   // Submit in parts: within ns_submit, the flush (the rest is the draws' hand-off to the recording threads: render
   // pass, job queued), of which its waits for the oldest batch's fence and its copies of guest memory for the upload;
   // on the thread that submits (its own, or the renderer's), Submit in all, of which waiting for the recording

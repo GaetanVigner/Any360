@@ -22,6 +22,9 @@
 #include <rex/graphics/pipeline/shader/spirv.h>
 #include <rex/graphics/pipeline/shader/spirv_translator.h>
 #include <rex/string/buffer.h>
+#include <cstdio>
+#include <cstdlib>
+extern uint64_t g_dbg_tex[8];
 
 namespace any360::gfx::vk {
 namespace {
@@ -260,6 +263,10 @@ uint32_t CentroidInterpolators(uint32_t interpolators, uint32_t surface_info, ui
 }
 
 VulkanRenderer::~VulkanRenderer() {
+  std::fprintf(stderr, "DBG_TEX copies %llu (%llu px), uploads %llu (%llu B), async uploads %llu (%llu B), pass breaks %llu\n",
+               (unsigned long long)g_dbg_tex[0], (unsigned long long)g_dbg_tex[1], (unsigned long long)g_dbg_tex[2],
+               (unsigned long long)g_dbg_tex[3], (unsigned long long)g_dbg_tex[4], (unsigned long long)g_dbg_tex[5],
+               (unsigned long long)g_dbg_tex[6]);
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
   if (!d) return;
@@ -560,8 +567,12 @@ bool VulkanRenderer::Initialize() {
     if (r.write_back->pending.load(std::memory_order_acquire)) return 2;
     return r.write_back->landed.load(std::memory_order_acquire) == r.Signature() ? 3 : 4;
   });
+  textures_->recorded_ = [this](VkCommandBuffer cb) {
+    if (std::getenv("DBG_TEX_MARK")) GpuMark(batch(), cb, kGpuOther);
+  };
   textures_->SetRecorder([this] {
     VkCommandBuffer cb = Record();
+    if (rendering_open_) ++g_dbg_tex[6];
     EndRendering();  // transfers and barriers are recorded outside rendering
     cb = Record();
     GpuMark(batch(), cb, kGpuTextureCopies);
@@ -6146,7 +6157,9 @@ void VulkanRenderer::WaitBatch(uint32_t index) {
 
 void VulkanRenderer::WaitIdle() {
   ++stats_.idle_waits;
+  const uint64_t start = ClockNow();
   for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+  stats_.ns_idle_waits += ClockNs(ClockNow() - start);
 }
 
 size_t VulkanRenderer::batches_in_flight() {
@@ -8026,6 +8039,11 @@ void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
     }
     return false;
   };
+  struct WaitClock {
+    uint64_t& total;
+    uint64_t start = ClockNow();
+    ~WaitClock() { total += ClockNs(ClockNow() - start); }
+  } clock{stats_.ns_memexport_waits};
   // The open batch's: submitted, then awaited like the others (not from within its own flush, which lands none).
   if (batch_open_ && !memexport_logs_.empty() && over(memexport_log_ranges_)) {
     const uint32_t index = current_;
