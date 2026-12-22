@@ -189,6 +189,36 @@ def table_base(body):
     raise Unrecognised('no table load through r11')
 
 
+# pow's constants in the order every known build first loads them from the runtime's pool (lis + lfd).
+POW_CONSTANTS = ('zero', 'one', 'huge', 'nan', 'minus_one', 'y_limit', 'integer_limit', 'sixteenth', 'two', 'sixteen')
+
+
+def pow_build(body):
+    """pow's table (its first lis / addi address) and constants (the first ten distinct lis + lfd addresses)."""
+    regs, table, loads = {}, None, []
+    for ins, _ in body:
+        m = LIS.match(ins)
+        if m:
+            regs[m.group(1)] = (int(m.group(2)) << 16) & 0xFFFFFFFF
+            continue
+        m = ADDI.match(ins)
+        if m and m.group(2) in regs:
+            if table is None:
+                table = (regs[m.group(2)] + int(m.group(3))) & 0xFFFFFFFF
+            regs.pop(m.group(1), None)
+            continue
+        m = re.match(r'^lfd f\d+,(-?\d+)\((r\d+)\)$', ins)
+        if m and m.group(2) in regs:
+            at = (regs[m.group(2)] + int(m.group(1))) & 0xFFFFFFFF
+            if at not in loads:
+                loads.append(at)
+    if table is None or len(loads) != len(POW_CONSTANTS):
+        raise Unrecognised('pow: %d pool constants, not %d' % (len(loads), len(POW_CONSTANTS)))
+    build = dict(zip(POW_CONSTANTS, loads))
+    build['table'] = table
+    return build
+
+
 def locale_pointer(body):
     """The word a strtol core loads the current locale's info from: the load whose result's + 172 it reads."""
     regs = {}
@@ -296,6 +326,8 @@ def recognise(generated, signatures=None):
                 found.append((address, s['kind'] + ' core', build))
             elif s['kind'] in TABLES:
                 found.append((address, s['kind'], {'table': table_base(body)}))
+            elif s['kind'] == 'pow':
+                found.append((address, 'pow', pow_build(body)))
             else:
                 found.append((address, s['kind'], {}))
             continue
@@ -362,6 +394,12 @@ def render(found):
                          % (a, p['locale_pointer'], 'true' if p['wide64'] else 'false', regs[0], regs[1], regs[2],
                             regs[3], p['base'], p['flags'], p['save_first']))
             lines.append('ANY360_XDK_BIND_WITH(%s, CrtParseNative, &kParse_%s)' % (a, a))
+        elif kind == 'pow':
+            lines.append('static const ::any360::xdk::CrtPowBuild kPow_%s{0x%08X, 0x%08X, 0x%08X, 0x%08X, 0, 0x%08X, 0x%08X, '
+                         '0x%08X, 0x%08X, 0x%08X, 0x%08X, 0x%08X};'
+                         % (a, p['table'], p['zero'], p['one'], p['minus_one'], p['sixteenth'], p['two'], p['sixteen'],
+                            p['y_limit'], p['huge'], p['nan'], p['integer_limit']))
+            lines.append('ANY360_XDK_BIND_WITH(%s, CrtPowNative, &kPow_%s)' % (a, a))
         elif kind in TABLES:
             handler, build = TABLES[kind]
             lines.append('static const ::any360::xdk::%s kTable_%s{0x%08X};  // %s' % (build, a, p['table'], kind))

@@ -29,6 +29,11 @@ const xdk::CrtAsinBuild kAsinBuild{kAsin};
 const xdk::CrtAtan2Build kAtan2Build{kAtan2};
 const xdk::CrtPowBuild kPowBuild{kPow,       kPool,      kPool + 8,  kPool + 16, kPool + 24, kPool + 32,
                                  kPool + 40, kPool + 48, kPool + 56, kPool + 64, kPool + 72};
+// A build as Fable II's: the integer test's 0.5 not given, the integer path's limit in the pool (and table + 336 a
+// value it must not read).
+const xdk::CrtPowBuild kPowPoolBuild{kPow,       kPool,      kPool + 8,  kPool + 16, 0, kPool + 32,
+                                     kPool + 40, kPool + 48, kPool + 56, kPool + 64, kPool + 72, kPool + 80};
+const xdk::CrtPowBuild* g_pow_build = &kPowBuild;
 
 void PutD(std::vector<uint8_t>& m, uint32_t at, double v) {
   const uint64_t b = std::byteswap(std::bit_cast<uint64_t>(v));
@@ -102,6 +107,7 @@ void Tables(std::vector<uint8_t>& m) {
   const double pool[10] = {0.0, 1.0, -1.0, 0.5, 0.0625, 2.0, 16.0, 1e20, std::numeric_limits<double>::infinity(),
                            -std::numeric_limits<double>::quiet_NaN()};
   for (int i = 0; i < 10; ++i) PutD(m, kPool + 8 * i, pool[i]);
+  PutD(m, kPool + 80, 128.0);
   // asin / acos core: the acos ends (pi/2 and pi less the asin offsets) after asin's two offsets.
   PutD(m, kAsin + 32, pi / 2);
   PutD(m, kAsin + 40, pi);
@@ -157,7 +163,7 @@ void Compare2(int f, double a, double b) {
   xdk_test::Pair& pair = *g_pair;
   double native = 0;
   const bool taken = f == 0 ? xdk::CrtAtan2(pair.a, kAtan2Build, kStack, a, b, native)
-                            : xdk::CrtPow(pair.a, kPowBuild, kStack, a, b, native);
+                            : xdk::CrtPow(pair.a, *g_pow_build, kStack, a, b, native);
   const bool finite = std::isfinite(a) && std::isfinite(b);
   const bool declines = f == 0 ? std::isnan(a) || std::isnan(b) : b != 0.0 && (a == 0.0 || !finite);
   CHECK(taken == !declines);
@@ -166,7 +172,7 @@ void Compare2(int f, double a, double b) {
     return;
   }
   const double model = f == 0 ? xdk::reference::CrtAtan2(pair.b, kAtan2Build, kStack, a, b)
-                              : xdk::reference::CrtPow(pair.b, kPowBuild, kStack, a, b);
+                              : xdk::reference::CrtPow(pair.b, *g_pow_build, kStack, a, b);
   const bool same = std::bit_cast<uint64_t>(native) == std::bit_cast<uint64_t>(model) &&
                     std::memcmp(&pair.native[kStack - 64], &pair.model[kStack - 64], 128) == 0 &&
                     (g_compared2 % 1000 || pair.SameEverywhere());
@@ -230,6 +236,19 @@ int main() {
     Compare2(1, positive(rng) / 50.0, unit(rng) * 2e20);
     Compare2(1, 2.0, 1023.0 + unit(rng) * 4.0);
   }
+  g_pow_build = &kPowPoolBuild;  // the same paths through a build that keeps 128 in the pool, table + 336 changed
+  PutD(g_pair->native, kPow + 336, 4.0);
+  PutD(g_pair->model, kPow + 336, 4.0);
+  for (int i = 0; i < 20000; ++i) {
+    const double base = double(int64_t(rng() % 41) - 20), power = double(int64_t(rng() % 300) - 20);
+    Compare2(1, base, power);
+    Compare2(1, base, power + 0.5);
+    Compare2(1, positive(rng), exponent(rng));
+    Compare2(1, near_one(rng), wide(rng));
+  }
+  PutD(g_pair->native, kPow + 336, 128.0);
+  PutD(g_pair->model, kPow + 336, 128.0);
+  g_pow_build = &kPowBuild;
   // The asin / acos core (r4 0 and 1; asin's path must match CrtAsin's model too) and exp.
   uint64_t core = 0, exps = 0, exp_declined = 0;
   auto compare_core = [&](double x) {

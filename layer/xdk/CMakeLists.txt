@@ -84,7 +84,7 @@ target_compile_options(xdk_crt_bench PRIVATE -Wall -Wextra)
 # Crackdown's (xdk_crt_limit_bench) has most of them; another title's (xdk_crt_limit_bench_<title>) has the builds
 # Crackdown does not have.
 find_package(Python3 QUIET COMPONENTS Interpreter)
-foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo)
+foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2)
   set(XDK_CRT_REF_PIPELINE ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/${XDK_CRT_REF_TITLE}/pipeline.json)
   if(NOT Python3_Interpreter_FOUND OR NOT EXISTS ${XDK_CRT_REF_PIPELINE})
     continue()

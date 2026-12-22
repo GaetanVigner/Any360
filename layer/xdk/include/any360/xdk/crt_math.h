@@ -40,11 +40,14 @@ struct CrtAtan2Build {
   uint32_t table = 0;
 };
 // Where a build keeps pow's: the table (+0 to +487: the powers 2^(-i/16) and their corrections, the log2 and exp2
-// polynomials, the limits, its log's coefficients) and the constants it loads from the runtime's shared pool.
+// polynomials, the limits, its log's coefficients) and the constants it loads from the runtime's shared pool. half 0:
+// the integer test's 0.5 is not read from memory (the value is the same in every build); integer_limit 0: the
+// largest y of the integer path is at table + 336 (a build that keeps it in the pool gives its address).
 struct CrtPowBuild {
   uint32_t table = 0;
   uint32_t zero = 0, one = 0, minus_one = 0, half = 0, sixteenth = 0, two = 0, sixteen = 0;
   uint32_t y_limit = 0, huge = 0, nan = 0;
+  uint32_t integer_limit = 0;
 };
 // Where a build of 55 instructions keeps exp's coefficients and limits (+0 to +111).
 struct CrtExpBuild {
@@ -317,10 +320,10 @@ inline double PowLog(const uint8_t* t, double one, double half, double zero, dou
 }
 inline bool PowPlain(const CrtPowBuild& b, uint32_t r1) {
   if (!IsPlainMemory(r1 + 16, 16) || !IsPlainMemory(b.table, 488)) return false;
-  for (uint32_t at : {b.zero, b.one, b.minus_one, b.half, b.sixteenth, b.two, b.sixteen, b.y_limit, b.huge, b.nan}) {
+  for (uint32_t at : {b.zero, b.one, b.minus_one, b.sixteenth, b.two, b.sixteen, b.y_limit, b.huge, b.nan}) {
     if (!IsPlainMemory(at, 8)) return false;
   }
-  return true;
+  return (!b.half || IsPlainMemory(b.half, 8)) && (!b.integer_limit || IsPlainMemory(b.integer_limit, 8));
 }
 
 }  // namespace detail
@@ -332,7 +335,7 @@ inline bool CrtPow(const Memory& memory, const CrtPowBuild& b, uint32_t r1, doub
   using namespace detail;
   if (!PowPlain(b, r1)) return false;
   const auto c = [&](uint32_t at) { return GuestDouble(memory.Host(at)); };
-  const double zero = c(b.zero), one = c(b.one);
+  const double zero = c(b.zero), one = c(b.one), half = b.half ? c(b.half) : 0.5;
   if (y != zero) {
     if (x == zero) return false;
     if ((std::bit_cast<uint64_t>(x) & 0x7FF0000000000000ull) == 0x7FF0000000000000ull ||
@@ -349,7 +352,7 @@ inline bool CrtPow(const Memory& memory, const CrtPowBuild& b, uint32_t r1, doub
   const uint8_t* t = memory.Host(b.table);
   double sign = one, ax = x;
   if (x < zero) {  // only an integer power: odd ones keep the sign
-    const int kind = PowIntegerKind(y, c(b.half));
+    const int kind = PowIntegerKind(y, half);
     if (kind == 0) {
       result = c(b.nan);
       return true;
@@ -366,7 +369,8 @@ inline bool CrtPow(const Memory& memory, const CrtPowBuild& b, uint32_t r1, doub
   double m = PowFrexp(ax, e);
   int32_t exponent;  // the result's, with w its fraction
   double w;
-  if (!(y > GuestDouble(t + 336)) && PowIntegerKind(ax, c(b.half)) != 0 && PowIntegerKind(y, c(b.half)) != 0 &&
+  const double integer_limit = b.integer_limit ? c(b.integer_limit) : GuestDouble(t + 336);
+  if (!(y > integer_limit) && PowIntegerKind(ax, half) != 0 && PowIntegerKind(y, half) != 0 &&
       y > zero) {
     // An integer to a small positive integer power: the fraction squared and multiplied, the exponents apart.
     int32_t n = Fctiwz(y);
@@ -395,7 +399,7 @@ inline bool CrtPow(const Memory& memory, const CrtPowBuild& b, uint32_t r1, doub
     const int32_t d = int32_t(uint32_t(e) << 4) - i;
     double hi, lo;
     if ((d < 0 ? i - int32_t(uint32_t(e) << 4) : d) == 1) {
-      hi = PowLog(t, one, c(b.half), zero, ax) * GuestDouble(t + 216);
+      hi = PowLog(t, one, half, zero, ax) * GuestDouble(t + 216);
       lo = zero;
     } else {
       const double a = GuestDouble(t + 8 + 8 * i);
