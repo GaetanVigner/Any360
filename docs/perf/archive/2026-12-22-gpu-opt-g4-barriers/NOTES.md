@@ -45,3 +45,12 @@ read-back), ~0.55 ms each at either scale: memexport data path, not barriers (gp
   draws and resolves. The fix is depth rows <-> layers copied by draws (depth/stencil export), which gpu-opt-edram
   is writing ("2x layer copies 355 -> 127 ms" in its notes); measurements sent to it.
 - The inventory's 1051 ms base was machine state, not code: 0.1.983 and 7a6b021f alternated 3x3 both gave ~1678 ms.
+
+## Addendum: already fixed on main (v0.1.1031+)
+
+These measurements were taken on 7a6b021f (v0.1.1020). gpu-opt-edram's change on main (ef03a0c2, past v0.1.1031)
+loads 2x depth layers by draws; on that build, ss_race at scale 2 on the Radeon makes no transition of a 2x depth
+layer image into or out of TRANSFER_DST (its trace of every Transition on those images). Main at 44b4b693, lot R,
+3 runs (`raw/g4main2`; "ms a frame" is now per presented frame): 139-144 ms a frame (~700 ms a pass, against
+1084-1131 ms a pass above), 2x layer copies 7.3 ms a frame (~36 ms a pass, against ~300). The depth transition
+cost described above no longer exists on main; the barriers result (0 cost) stands.

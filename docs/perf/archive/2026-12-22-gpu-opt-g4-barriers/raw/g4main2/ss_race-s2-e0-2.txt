@@ -1,0 +1,54 @@
+gfx_replay: pass 0: GPU 149.760 ms a frame running batches, 2.527 copying 29.30 MB of guest memory (454 of 459 copies timed)
+gfx_replay: pass 0: GPU ms a frame by kind: other 16.199 draws 67.793 resolves 32.743 MSAA resolves 0.082 depth resolves 4.084 texture copies 11.490 write-backs 1.762 2x layer copies 8.595 memexports 5.926
+gfx_replay: pass 0: 2.18 MB queued a frame
+gfx_replay: pass 0: 1.962 ms a frame on the command processor's thread, 243.980 on the renderer's, 279.565 waiting for it
+gfx_replay: pass 0: 1407.64 ms running the kicks (281.527 ms a frame over 5 frames)
+gfx_replay: pass 1: GPU 139.158 ms a frame running batches, 14.434 copying 41.14 MB of guest memory (592 of 596 copies timed)
+gfx_replay: pass 1: GPU ms a frame by kind: other 14.188 draws 66.817 resolves 29.549 MSAA resolves 0.105 depth resolves 4.005 texture copies 8.802 write-backs 0.771 2x layer copies 7.225 memexports 6.267
+gfx_replay: pass 1: 2.18 MB queued a frame
+gfx_replay: pass 1: 1.699 ms a frame on the command processor's thread, 123.362 on the renderer's, 158.437 waiting for it
+gfx_replay: pass 1: 800.68 ms running the kicks (160.135 ms a frame over 5 frames)
+gfx_replay: pass 2: GPU 139.707 ms a frame running batches, 4.465 copying 58.88 MB of guest memory (600 of 604 copies timed)
+gfx_replay: pass 2: GPU ms a frame by kind: other 14.431 draws 66.924 resolves 29.759 MSAA resolves 0.105 depth resolves 4.022 texture copies 8.684 write-backs 0.780 2x layer copies 7.306 memexports 6.276
+gfx_replay: pass 2: 2.18 MB queued a frame
+gfx_replay: pass 2: 1.863 ms a frame on the command processor's thread, 119.026 on the renderer's, 154.432 waiting for it
+gfx_replay: pass 2: 781.48 ms running the kicks (156.296 ms a frame over 5 frames)
+gfx_replay: pass 3: GPU 140.871 ms a frame running batches, 32.782 copying 349.20 MB of guest memory (611 of 618 copies timed)
+gfx_replay: pass 3: GPU ms a frame by kind: other 14.803 draws 67.160 resolves 29.868 MSAA resolves 0.105 depth resolves 4.064 texture copies 8.823 write-backs 0.792 2x layer copies 7.425 memexports 6.294
+gfx_replay: pass 3: 2.18 MB queued a frame
+gfx_replay: pass 3: 1.872 ms a frame on the command processor's thread, 158.943 on the renderer's, 194.714 waiting for it
+gfx_replay: pass 3: 982.93 ms running the kicks (196.586 ms a frame over 5 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 30 kicks (0 stopped early), 100936 pages (0 outside), 0 reference frames, 0 compared, 20 presented
+gfx_replay: 216 waits on the CPU passed
+gfx_replay: 1128.5 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 1.8, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 10004 looked up, 3475 made (34.7%), 695.0 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 43264 draws, 37476 skipped, 0 failed; 1840 resolves, 410 shaders, 289 pipelines, 27 render targets, 814 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 294 EDRAM alias copies (136 depth into colour, 0 between colour formats, 762 colour clears into depth, 2770 rectangles); 520 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 120 times, copied back 78 (439.1 Mpixels; 0 copies a row), 360 resolves from the layers
+gfx_replay: memexports 648 (last pass 162): 122 logged (3277120 stores), 116 waits for logged exports, 0 written again after an upload, 72 idle waits
+gfx_replay: synchronous memexports (last pass): 40 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 114.96 ms, 1.0 MB (40 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.08 ms, flush 1.36, wait 112.68, write-back 0.70; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 12.0 MB, grown 3 time(s))
+gfx_replay: host allocations 4418428 (1336.4 MB requested); process peak working set 4006 MB, peak private 4469 MB
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+    157728  SET_CONSTANT
+     85812  IM_LOAD
+     77692  LOAD_ALU_CONSTANT
+     71380  SET_BIN_MASK_LO
+     43512  DRAW_INDX
+     39556  DRAW_INDX_2
+     16328  INDIRECT_BUFFER
+     12260  SET_BIN_MASK_HI
+     10392  EVENT_WRITE
+      8164  IM_LOAD_IMMEDIATE
+      7268  WAIT_REG_MEM
+      6660  EVENT_WRITE_EXT
+      6504  INVALIDATE_STATE
+      6476  EVENT_WRITE_SHD
+       176  INTERRUPT
+       100  SET_BIN_SELECT_LO
+        20  XE_SWAP
+        20  SET_BIN_SELECT_HI
+        20  REG_RMW
+exit 
