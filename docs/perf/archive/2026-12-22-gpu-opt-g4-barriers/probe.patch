@@ -1,0 +1,1397 @@
+diff --git a/layer/gfx/include/any360/gfx/vulkan/renderer.h b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+index c8271005..46b39ede 100644
+--- a/layer/gfx/include/any360/gfx/vulkan/renderer.h
++++ b/layer/gfx/include/any360/gfx/vulkan/renderer.h
+@@ -68,7 +68,7 @@ namespace any360::gfx::vk {
+ // Kinds of GPU work, timed apart (RendererStats::ns_gpu_kind).
+ enum GpuKind : uint8_t {
+   kGpuOther, kGpuDraws, kGpuResolves, kGpuSampleResolves, kGpuDepthResolves, kGpuTextureCopies, kGpuWriteBacks,
+-  kGpuLayerCopies,  // 2x MSAA as views: rows copied into the layers and back (CopyViews), apart from the other MSAA work
++  kGpuLayerCopies, kGpuTransitions, kGpuBatchStart, kGpuPassEnd, kGpuMemExportApply,  // 2x MSAA as views: rows copied into the layers and back (CopyViews), apart from the other MSAA work
+   kGpuKinds
+ };
+ 
+@@ -170,7 +170,7 @@ struct RendererStats {
+   uint64_t ns_gpu = 0, ns_gpu_latency = 0, gpu_batches = 0;
+   uint64_t ns_gpu_upload = 0;  // the GPU's time copying guest memory into video memory before batches
+   // The GPU's time by kind of work (GpuKind), from time stamps at each piece of work's start.
+-  uint64_t ns_gpu_kind[8] = {};
++  uint64_t ns_gpu_kind[12] = {};
+   uint64_t guest_upload_bytes = 0;  // guest memory copied into video memory for the shaders
+   uint64_t ns_guest_upload_pages = 0;    // their ranges merged and pages walked, marked current and watched
+   uint64_t ns_guest_upload_staging = 0;  // their copy into the batch's staging buffer
+@@ -596,7 +596,7 @@ class VulkanRenderer : public gfx::Renderer {
+   bool ImportGuestMemory();
+   VkCommandBuffer Record();  // the batch's command buffer, begun when needed
+   void EndRendering();
+-  void Transition(VkCommandBuffer cb, Image& image, VkImageLayout& layout, VkImageLayout to, VkImageAspectFlags aspect);
++  void Transition(VkCommandBuffer cb, Image& image, VkImageLayout& layout, VkImageLayout to, VkImageAspectFlags aspect, int probe_line = __builtin_LINE());
+ 
+   Device& device_;
+   uint8_t* physical_;  // written by resolves
+@@ -932,6 +932,8 @@ class VulkanRenderer : public gfx::Renderer {
+     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
+     std::vector<std::string> checkpoints;  // its draws marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
+     std::array<uint8_t, kGpuMarks> mark_kinds{};
++    std::array<int32_t, kGpuMarks> probe_tags{};
++    int32_t probe_flush_site = 0;
+     VkCommandBuffer upload_cb = VK_NULL_HANDLE;  // guest memory the batch's shaders read, copied into video memory first
+     // With recording threads, the batch is several primary command buffers run in order: pieces this thread records
+     // (cb the first), and a render pass's buffer each, recorded at the flush around its chunks.
+diff --git a/layer/gfx/src/vulkan/renderer.cpp b/layer/gfx/src/vulkan/renderer.cpp
+index ac3d7275..14330245 100644
+--- a/layer/gfx/src/vulkan/renderer.cpp
++++ b/layer/gfx/src/vulkan/renderer.cpp
+@@ -22,8 +22,49 @@
+ #include <rex/graphics/pipeline/shader/spirv.h>
+ #include <rex/graphics/pipeline/shader/spirv_translator.h>
+ #include <rex/string/buffer.h>
++#include <map>
++#include <unordered_set>
++#include <mutex>
++#include <tuple>
++#include <cstdio>
++#include <cstdlib>
++namespace any360_probe {
++struct Probe {
++  std::map<std::tuple<int, int, int>, std::pair<uint64_t, uint64_t>> transitions;
++  std::map<std::string, uint64_t> events;
++  bool on = std::getenv("ANY360_BARRIER_PROBE") != nullptr;
++  ~Probe() {
++    if (!on) return;
++    for (auto& [k, v] : transitions)
++      std::printf("probe: transition line %d %d->%d count %llu value %.1f\n", std::get<0>(k), std::get<1>(k), std::get<2>(k),
++                  (unsigned long long)v.first, v.second / 1e3);
++    for (auto& [k, v] : events) std::printf("probe: %s %llu\n", k.c_str(), (unsigned long long)v);
++    std::fflush(stdout);
++  }
++};
++inline Probe& P() { static Probe p; return p; }
++inline unsigned Exp() { static unsigned e = std::getenv("ANY360_EXP") ? unsigned(std::atoi(std::getenv("ANY360_EXP"))) : 0u; return e; }
++inline std::mutex& DepthM() { static std::mutex m; return m; }
++inline std::unordered_set<VkImage>& DepthImages() { static std::unordered_set<VkImage> d; return d; }
++inline VkImageLayout DL(VkImageLayout l) { return (Exp() & 128) ? VK_IMAGE_LAYOUT_GENERAL : l; }
++inline VkImageLayout VL(VkImage image, VkImageLayout l) {
++  if (!(Exp() & 128)) return l;
++  std::lock_guard g(DepthM());
++  return DepthImages().count(image) ? VK_IMAGE_LAYOUT_GENERAL : l;
++}
++inline int& Site() { thread_local int site = 0; return site; }
++inline std::mutex& M() { static std::mutex m; return m; }
++inline void Event(const char* name, int line) { if (!P().on) return; std::lock_guard l(M()); ++P().events[std::string(name) + " line " + std::to_string(line)]; }
++}  // namespace any360_probe
+ 
+ namespace any360::gfx::vk {
++#define ProbeStorage(fmt, depth) ProbeStorageImpl(device_, fmt, depth)
++static VkImageUsageFlags ProbeStorageImpl(Device& device, VkFormat format, bool depth) {
++  if (depth || !(any360_probe::Exp() & 8)) return 0;
++  VkFormatProperties props{};
++  device.fn().vkGetPhysicalDeviceFormatProperties(device.physical(), format, &props);
++  return (props.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) ? VK_IMAGE_USAGE_STORAGE_BIT : 0;
++}
+ namespace {
+ // Bytes a texel of a resolve image: the four-component 16-bit formats 8, the others 4.
+ uint32_t ResolveElementBytes(VkFormat format) {
+@@ -262,7 +303,7 @@ VulkanRenderer::~VulkanRenderer() {
+   VkDevice d = device_.device();
+   if (!d) return;
+   if (batches_[0].cb) {
+-    Flush();
++    (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+     WaitIdle();
+   }
+   if (submitter_.joinable()) {
+@@ -532,7 +573,7 @@ bool VulkanRenderer::Initialize() {
+         } else {
+           // Its write is recorded in a batch: done once that batch has run (the batches after it may still run).
+           const uint32_t index = r.pending_batch;
+-          if (index == current_ && batch_open_) Flush();
++          if (index == current_ && batch_open_) (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+           WaitBatch(index);
+         }
+       }
+@@ -560,7 +601,7 @@ bool VulkanRenderer::Initialize() {
+     return SourceView(s.base, s.image, format, components);
+   });
+   textures_->SetSourceForCopy([this](const TextureCache::GpuSource& s) {
+-    SourceLayout(s.base, s.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
++    SourceLayout(s.base, s.image, any360_probe::VL(s.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL));
+   });
+   textures_->SetDepthWords(
+       [this](const TextureCache::GpuSource& s, uint32_t width, uint32_t height) { return PrepareDepthWords(s, width, height); },
+@@ -848,7 +889,7 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
+   // Depth surfaces too: depth resolves read them on the GPU.
+   const VkImageUsageFlags usage = (key.depth ? VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
+                                              : VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) | VK_IMAGE_USAGE_SAMPLED_BIT |
+-                                  VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
++                                  VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | ProbeStorage(format, key.depth);
+   const VkImageAspectFlags aspect =
+       key.depth ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+   // With host MSAA, a colour surface also takes an integer view (resolves of one sample).
+@@ -879,10 +920,10 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
+       Transition(cb, image, layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspect);
+       if (key.depth) {
+         const VkClearDepthStencilValue zero{0.0f, 0};
+-        f.vkCmdClearDepthStencilImage(cb, image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &zero, 1, &range);
++        f.vkCmdClearDepthStencilImage(cb, image.image, any360_probe::VL(image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &zero, 1, &range);
+       } else {
+         const VkClearColorValue zero{};
+-        f.vkCmdClearColorImage(cb, image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &zero, 1, &range);
++        f.vkCmdClearColorImage(cb, image.image, any360_probe::VL(image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &zero, 1, &range);
+       }
+     }
+     // The clears before whatever writes or reads the image next (a copy into it in the same layout gets no
+@@ -896,7 +937,7 @@ VulkanRenderer::Surface* VulkanRenderer::GetSurface(const SurfaceKey& requested)
+       VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+       dependency.memoryBarrierCount = 1;
+       dependency.pMemoryBarriers = &cleared;
+-      f.vkCmdPipelineBarrier2(cb, &dependency);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+     }
+   }
+   // Its EDRAM group: same pitch, format and kind, bases a whole number of tile rows apart.
+@@ -1089,9 +1130,9 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
+       rendering.layerCount = 1;
+       rendering.colorAttachmentCount = 1;
+       rendering.pColorAttachments = &attachment;
+-      device_.fn().vkCmdBeginRendering(cb, &rendering);
++      any360_probe::Event("vkCmdBeginRendering", __LINE__); device_.fn().vkCmdBeginRendering(cb, &rendering);
+       device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+-      device_.fn().vkCmdEndRendering(cb);
++      any360_probe::Event("vkCmdEndRendering", __LINE__); device_.fn().vkCmdEndRendering(cb);
+       ++stats_.edram_colour_clears_into_colour;
+     }
+     if (!into_colour) {
+@@ -1099,7 +1140,7 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
+       Transition(cb, d->image, d->layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspects);
+       VkRenderingAttachmentInfo attachment{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+       attachment.imageView = d->image.view;
+-      attachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
++      attachment.imageLayout = any360_probe::DL(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+       attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+       attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+       VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+@@ -1110,9 +1151,9 @@ void VulkanRenderer::ClearColourOverDepth(Surface& colour, int32_t left, int32_t
+       VkClearAttachment clear{};
+       clear.aspectMask = aspects;
+       clear.clearValue.depthStencil = {key.format ? Float20e4ToFloat(word >> 8) : float(word >> 8) / float(0xFFFFFF), word & 0xFF};
+-      device_.fn().vkCmdBeginRendering(cb, &rendering);
++      any360_probe::Event("vkCmdBeginRendering", __LINE__); device_.fn().vkCmdBeginRendering(cb, &rendering);
+       device_.fn().vkCmdClearAttachments(cb, 1, &clear, uint32_t(rects.size()), rects.data());
+-      device_.fn().vkCmdEndRendering(cb);
++      any360_probe::Event("vkCmdEndRendering", __LINE__); device_.fn().vkCmdEndRendering(cb);
+       ++stats_.edram_colour_clears_into_depth;
+     }
+     int32_t* w = d->written;
+@@ -1200,8 +1241,8 @@ bool VulkanRenderer::SyncAliases(Surface& s, int32_t skip_top, int32_t skip_bott
+       region.srcOffset = {0, source_top, 0};
+       region.dstOffset = {0, top, 0};
+       region.extent = {uint32_t(width), uint32_t(height), 1};
+-      f.vkCmdCopyImage(cb, writer->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, s.image.image,
+-                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
++      f.vkCmdCopyImage(cb, writer->image.image, any360_probe::VL(writer->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), s.image.image,
++                       any360_probe::VL(s.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &region);
+       int32_t* w = s.written;
+       w[0] = std::min(w[0], 0), w[1] = std::min(w[1], top), w[2] = std::max(w[2], width), w[3] = std::max(w[3], top + height);
+       ++stats_.edram_alias_copies;
+@@ -1238,7 +1279,7 @@ bool VulkanRenderer::AliasLayers(Surface& s, Surface& writer, int32_t top, int32
+   VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+   dependency.memoryBarrierCount = 1;
+   dependency.pMemoryBarriers = &barrier;
+-  f.vkCmdPipelineBarrier2(cb, &dependency);
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   const VkImageAspectFlags aspect =
+       s.key.depth ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+   if (!(s.key.depth && DepthStencilCopy(cb, s, writer, top / pixel_rows * sc, source_top / pixel_rows * sc, uint32_t(width),
+@@ -1251,10 +1292,10 @@ bool VulkanRenderer::AliasLayers(Surface& s, Surface& writer, int32_t top, int32
+   region.srcOffset = {0, source_top / pixel_rows * sc, 0};
+   region.dstOffset = {0, top / pixel_rows * sc, 0};
+   region.extent = {uint32_t(width), uint32_t(height / pixel_rows * sc), 1};
+-  f.vkCmdCopyImage(cb, writer.views.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, s.views.image,
+-                   VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
++  f.vkCmdCopyImage(cb, writer.views.image, any360_probe::VL(writer.views.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), s.views.image,
++                   any360_probe::VL(s.views.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &region);
+   }
+-  f.vkCmdPipelineBarrier2(cb, &dependency);
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   std::copy(drawn, drawn + 4, s.drawn);
+   int32_t* w = s.written;
+   w[0] = std::min(w[0], 0), w[1] = std::min(w[1], top), w[2] = std::max(w[2], width), w[3] = std::max(w[3], top + height);
+@@ -1401,8 +1442,8 @@ bool VulkanRenderer::DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& f
+   const VkImageAspectFlags aspect = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+   Transition(cb, from.views, from.views_layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, aspect);
+   Transition(cb, s.views, s.views_layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspect);
+-  const VkDescriptorImageInfo infos[2] = {{VK_NULL_HANDLE, from.views_copy[0], VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL},
+-                                          {VK_NULL_HANDLE, from.views_copy[1], VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL}};
++  const VkDescriptorImageInfo infos[2] = {{VK_NULL_HANDLE, from.views_copy[0], any360_probe::DL(VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL)},
++                                          {VK_NULL_HANDLE, from.views_copy[1], any360_probe::DL(VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL)}};
+   VkWriteDescriptorSet writes[2] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}, {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}};
+   for (uint32_t i = 0; i < 2; ++i) {
+     writes[i].dstSet = set;
+@@ -1414,7 +1455,7 @@ bool VulkanRenderer::DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& f
+   f.vkUpdateDescriptorSets(d, 2, writes, 0, nullptr);
+   VkRenderingAttachmentInfo a{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+   a.imageView = s.views.view;
+-  a.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
++  a.imageLayout = any360_probe::DL(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+   a.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+   a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+   VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+@@ -1422,7 +1463,7 @@ bool VulkanRenderer::DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& f
+   rendering.layerCount = 1;
+   rendering.viewMask = 0b11;
+   rendering.pDepthAttachment = rendering.pStencilAttachment = &a;
+-  f.vkCmdBeginRendering(cb, &rendering);
++  any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(cb, &rendering);
+   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, depth_copy_pipeline_layout_, 0, 1, &set, 0, nullptr);
+   const int32_t shift[2] = {0, source_row - dest_row};
+@@ -1431,7 +1472,7 @@ bool VulkanRenderer::DepthStencilCopy(VkCommandBuffer cb, Surface& s, Surface& f
+   f.vkCmdSetViewport(cb, 0, 1, &vp);
+   f.vkCmdSetScissor(cb, 0, 1, &rendering.renderArea);
+   f.vkCmdDraw(cb, 3, 1, 0, 0);
+-  f.vkCmdEndRendering(cb);
++  any360_probe::Event("vkCmdEndRendering", __LINE__); f.vkCmdEndRendering(cb);
+   recorded_.valid = false;  // its pipeline, set and static state replaced what the draws had bound
+   ++stats_.depth_copy_draws;
+   return true;
+@@ -1566,7 +1607,7 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.memoryBarrierCount = 1;
+     dependency.pMemoryBarriers = &b;
+-    f.vkCmdPipelineBarrier2(cb, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   };
+   // After whatever read or wrote the buffer before (an earlier copy of this batch).
+   barrier(VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+@@ -1578,7 +1619,7 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
+   regions[1] = regions[0];
+   regions[1].bufferOffset = depth_bytes;
+   regions[1].imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
+-  f.vkCmdCopyImageToBuffer(cb, depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 2, regions);
++  f.vkCmdCopyImageToBuffer(cb, depth.image.image, any360_probe::VL(depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), depth_word_buffer_.buffer, 2, regions);
+   barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+           VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+   // Mode: the host's D24 unorm as it is (0) or to float24 (3); a host float to unorm24 (1) or to float24 (2).
+@@ -1605,7 +1646,7 @@ bool VulkanRenderer::CopyDepthWords(Surface& depth, Surface& colour, uint32_t de
+     words[i].imageExtent = {runs[i].width, uint32_t(height), 1};
+   }
+   if (!words.empty()) {
+-    f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, colour.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
++    f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, colour.image.image, any360_probe::VL(colour.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL),
+                              uint32_t(words.size()), words.data());
+   }
+   int32_t* w = colour.written;
+@@ -1718,7 +1759,7 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.memoryBarrierCount = 1;
+     dependency.pMemoryBarriers = &b;
+-    f.vkCmdPipelineBarrier2(cb, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   };
+   barrier(VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+           VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
+@@ -1727,7 +1768,7 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
+   words.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+   words.imageOffset = {0, colour_top, 0};
+   words.imageExtent = {width, uint32_t(height), 1};
+-  f.vkCmdCopyImageToBuffer(cb, colour.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &words);
++  f.vkCmdCopyImageToBuffer(cb, colour.image.image, any360_probe::VL(colour.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), depth_word_buffer_.buffer, 1, &words);
+   barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+           VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+   // Mode (depth_word_shader.cpp): to the host's D24 unorm (4) or a float (5) from unorm24; from float24 (D24FS8) to a
+@@ -1767,7 +1808,7 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
+       st.imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
+     }
+     if (!regions.empty()) {
+-      f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
++      f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, depth.image.image, any360_probe::VL(depth.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL),
+                                uint32_t(regions.size()), regions.data());
+     }
+   }
+@@ -1787,14 +1828,14 @@ void VulkanRenderer::DepthWordsDraw(VkCommandBuffer cb, Surface& depth, VkPipeli
+              VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+   VkRenderingAttachmentInfo a{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+   a.imageView = depth.image.view;
+-  a.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
++  a.imageLayout = any360_probe::DL(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+   a.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+   a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+   VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+   rendering.renderArea = {{0, top}, {width, height}};
+   rendering.layerCount = 1;
+   rendering.pDepthAttachment = rendering.pStencilAttachment = &a;
+-  f.vkCmdBeginRendering(cb, &rendering);
++  any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(cb, &rendering);
+   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, depth_words_pipeline_layout_, 0, 1, &depth_word_set_, 0, nullptr);
+   const uint32_t push[5] = {width, uint32_t(top), 40 * scale_, stencil_word, unorm ? 1u : 0u};
+@@ -1803,7 +1844,7 @@ void VulkanRenderer::DepthWordsDraw(VkCommandBuffer cb, Surface& depth, VkPipeli
+   f.vkCmdSetViewport(cb, 0, 1, &vp);
+   f.vkCmdSetScissor(cb, 0, 1, &rendering.renderArea);
+   f.vkCmdDraw(cb, 3, 1, 0, 0);
+-  f.vkCmdEndRendering(cb);
++  any360_probe::Event("vkCmdEndRendering", __LINE__); f.vkCmdEndRendering(cb);
+   ++stats_.depth_word_draws;
+ }
+ 
+@@ -1910,8 +1951,8 @@ bool VulkanRenderer::CopyFormatWords(Surface& from, Surface& to, uint32_t from_r
+     region.srcOffset = {0, from_top, 0};
+     region.dstOffset = {0, to_top, 0};
+     region.extent = {width, uint32_t(height), 1};
+-    f.vkCmdCopyImage(cb, from.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, to.image.image,
+-                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
++    f.vkCmdCopyImage(cb, from.image.image, any360_probe::VL(from.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), to.image.image,
++                     any360_probe::VL(to.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &region);
+   } else {
+     auto barrier = [&](VkPipelineStageFlags2 src, VkAccessFlags2 src_access, VkPipelineStageFlags2 dst, VkAccessFlags2 dst_access) {
+       VkMemoryBarrier2 b{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+@@ -1919,7 +1960,7 @@ bool VulkanRenderer::CopyFormatWords(Surface& from, Surface& to, uint32_t from_r
+       VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+       dependency.memoryBarrierCount = 1;
+       dependency.pMemoryBarriers = &b;
+-      f.vkCmdPipelineBarrier2(cb, &dependency);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+     };
+     // The buffer: the halves (8 bytes a texel), then the words.
+     barrier(VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+@@ -1929,7 +1970,7 @@ bool VulkanRenderer::CopyFormatWords(Surface& from, Surface& to, uint32_t from_r
+     copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     copy.imageOffset = {0, from_top, 0};
+     copy.imageExtent = {width, uint32_t(height), 1};
+-    f.vkCmdCopyImageToBuffer(cb, from.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &copy);
++    f.vkCmdCopyImageToBuffer(cb, from.image.image, any360_probe::VL(from.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), depth_word_buffer_.buffer, 1, &copy);
+     barrier(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+             VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+     // Mode (depth_word_shader.cpp): halves to 7e3 words (8), words to halves (9).
+@@ -1943,7 +1984,7 @@ bool VulkanRenderer::CopyFormatWords(Surface& from, Surface& to, uint32_t from_r
+     Transition(cb, to.image, to.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+     copy.bufferOffset = to_halves ? 0 : half_bytes;
+     copy.imageOffset = {0, to_top, 0};
+-    f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, to.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
++    f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, to.image.image, any360_probe::VL(to.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &copy);
+     recorded_.valid = false;  // the compute pipeline replaced what the draws had bound
+   }
+   int32_t* w = to.written;
+@@ -1957,7 +1998,7 @@ bool VulkanRenderer::CopyFormatWords(Surface& from, Surface& to, uint32_t from_r
+ bool VulkanRenderer::EnsureDepthWordBuffer(VkDeviceSize total) {
+   if (depth_word_buffer_.size >= total) return true;
+   // Grown (rarely): the batches that use the old one run first.
+-  Flush();
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   WaitIdle();
+   DestroyBuffer(device_, depth_word_buffer_);
+   if (!CreateBuffer(device_, std::max<VkDeviceSize>(total, 4u << 20),
+@@ -2009,7 +2050,7 @@ void VulkanRenderer::RecordDepthWords(VkCommandBuffer cb, const TextureCache::Gp
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.memoryBarrierCount = 1;
+     dependency.pMemoryBarriers = &b;
+-    f.vkCmdPipelineBarrier2(cb, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   };
+   // After whatever read or wrote the buffer before (an earlier copy of this batch).
+   barrier(VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+@@ -2018,7 +2059,7 @@ void VulkanRenderer::RecordDepthWords(VkCommandBuffer cb, const TextureCache::Gp
+   VkBufferImageCopy floats{};
+   floats.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+   floats.imageExtent = {width, height, 1};
+-  f.vkCmdCopyImageToBuffer(cb, source.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &floats);
++  f.vkCmdCopyImageToBuffer(cb, source.image, any360_probe::VL(source.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), depth_word_buffer_.buffer, 1, &floats);
+   // The resolve's stencil below the depth when it kept one (else 0).
+   if (it != resolved_.end() && it->second.stencil_valid && it->second.stencil.width >= width &&
+       it->second.stencil.height >= height) {
+@@ -2028,7 +2069,7 @@ void VulkanRenderer::RecordDepthWords(VkCommandBuffer cb, const TextureCache::Gp
+     stencil.bufferOffset = parts.depth_bytes;
+     stencil.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     stencil.imageExtent = {width, height, 1};
+-    f.vkCmdCopyImageToBuffer(cb, r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, depth_word_buffer_.buffer, 1, &stencil);
++    f.vkCmdCopyImageToBuffer(cb, r.stencil.image, any360_probe::VL(r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), depth_word_buffer_.buffer, 1, &stencil);
+   } else {
+     f.vkCmdFillBuffer(cb, depth_word_buffer_.buffer, parts.depth_bytes, parts.stencil_bytes, 0);
+   }
+@@ -2049,7 +2090,7 @@ void VulkanRenderer::RecordDepthWords(VkCommandBuffer cb, const TextureCache::Gp
+   words.bufferOffset = parts.depth_bytes + parts.stencil_bytes;
+   words.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+   words.imageExtent = {width, height, 1};
+-  f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &words);
++  f.vkCmdCopyBufferToImage(cb, depth_word_buffer_.buffer, image, any360_probe::VL(image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &words);
+   ++stats_.depth_word_textures;
+ }
+ 
+@@ -2122,7 +2163,7 @@ void VulkanRenderer::ResolveSamples(VkCommandBuffer cb, Surface& s, int32_t x0,
+   VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+   dependency.memoryBarrierCount = 1;
+   dependency.pMemoryBarriers = &barrier;
+-  f.vkCmdPipelineBarrier2(cb, &dependency);
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   Transition(cb, s.ms, s.ms_layout, attachment, aspect);
+   Transition(cb, s.image, s.layout, attachment, aspect);
+   // An empty pass whose attachment resolves at its end: colour averaged, depth and stencil sample 0.
+@@ -2144,9 +2185,9 @@ void VulkanRenderer::ResolveSamples(VkCommandBuffer cb, Surface& s, int32_t x0,
+   rendering.pColorAttachments = depth ? nullptr : &a;
+   rendering.pDepthAttachment = depth ? &a : nullptr;
+   rendering.pStencilAttachment = depth ? &a : nullptr;
+-  f.vkCmdBeginRendering(cb, &rendering);
+-  f.vkCmdEndRendering(cb);
+-  f.vkCmdPipelineBarrier2(cb, &dependency);  // the passes after it may draw the samples again
++  any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(cb, &rendering);
++  any360_probe::Event("vkCmdEndRendering", __LINE__); f.vkCmdEndRendering(cb);
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);  // the passes after it may draw the samples again
+ }
+ 
+ bool VulkanRenderer::CreateSamples(Surface& s) {
+@@ -2257,7 +2298,7 @@ bool VulkanRenderer::UseViews(Surface& s, bool views) {
+     const VkImageUsageFlags usage = (s.key.depth ? VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
+                                                  : VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) |
+                                     VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+-                                    VK_IMAGE_USAGE_SAMPLED_BIT;  // depth resolves read a layer
++                                    VK_IMAGE_USAGE_SAMPLED_BIT | ProbeStorage(s.image.format, s.key.depth);  // depth resolves read a layer
+     if (!CreateImage2DArray(device_, s.image.width, s.image.height / 2, 2, s.image.format, usage, aspect, s.views)) {
+       DestroyImage(device_, s.views);
+       return Fail("2x MSAA layers");
+@@ -2308,7 +2349,7 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
+   VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+   dependency.memoryBarrierCount = 1;
+   dependency.pMemoryBarriers = &barrier;
+-  f.vkCmdPipelineBarrier2(cb, &dependency);
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   Image& from = into_views ? s.image : s.views;
+   Image& to = into_views ? s.views : s.image;
+   Transition(cb, from, into_views ? s.layout : s.views_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, aspect);
+@@ -2335,7 +2376,7 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
+       VkDependencyInfo d{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+       d.memoryBarrierCount = 1;
+       d.pMemoryBarriers = &b;
+-      f.vkCmdPipelineBarrier2(cb, &d);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &d);
+     };
+     VkDeviceSize at = 0;
+     VkDeviceSize rows_at[2], layers_at[2];
+@@ -2367,21 +2408,21 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
+         }
+       }
+       if (into_views) {
+-        f.vkCmdCopyImageToBuffer(cb, from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, view_rows_buffer_.buffer, part_count, rows_copies);
++        f.vkCmdCopyImageToBuffer(cb, from.image, any360_probe::VL(from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), view_rows_buffer_.buffer, part_count, rows_copies);
+       } else {
+-        f.vkCmdCopyImageToBuffer(cb, from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, view_rows_buffer_.buffer, 2 * part_count, layer_copies);
++        f.vkCmdCopyImageToBuffer(cb, from.image, any360_probe::VL(from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), view_rows_buffer_.buffer, 2 * part_count, layer_copies);
+       }
+       memory(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+              VK_ACCESS_2_TRANSFER_READ_BIT);
+       if (into_views && one_sample_2x_) {
+         const VkBufferImageCopy sample0[2] = {layer_copies[0], layer_copies[2]};  // each part's layer 0 alone
+-        f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, part_count, sample0);
++        f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, any360_probe::VL(to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), part_count, sample0);
+       } else if (into_views) {
+-        f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 2 * part_count, layer_copies);
++        f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, any360_probe::VL(to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 2 * part_count, layer_copies);
+       } else {
+-        f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, part_count, rows_copies);
++        f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, any360_probe::VL(to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), part_count, rows_copies);
+       }
+-      f.vkCmdPipelineBarrier2(cb, &dependency);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+       return;
+     }
+     // The source's copy: the rows image's band, or each layer's.
+@@ -2401,7 +2442,7 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
+         }
+       }
+     }
+-    f.vkCmdCopyImageToBuffer(cb, from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, view_rows_buffer_.buffer, count, copies);
++    f.vkCmdCopyImageToBuffer(cb, from.image, any360_probe::VL(from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), view_rows_buffer_.buffer, count, copies);
+     memory(VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+            VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+     f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, view_rows_pipeline_);
+@@ -2439,8 +2480,8 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
+         }
+       }
+     }
+-    f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, count, copies);
+-    f.vkCmdPipelineBarrier2(cb, &dependency);  // before what draws or reads either image (or the buffer) next
++    f.vkCmdCopyBufferToImage(cb, view_rows_buffer_.buffer, to.image, any360_probe::VL(to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), count, copies);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);  // before what draws or reads either image (or the buffer) next
+     return;
+   }
+   // Elsewhere (a one-time command buffer: a read-back, the presenter): a copy a pixel row's sample.
+@@ -2458,9 +2499,9 @@ void VulkanRenderer::CopyViews(VkCommandBuffer cb, Surface& s, int32_t left, int
+       view_regions_.push_back(region);
+     }
+   }
+-  f.vkCmdCopyImage(cb, from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
++  f.vkCmdCopyImage(cb, from.image, any360_probe::VL(from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), to.image, any360_probe::VL(to.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL),
+                    uint32_t(view_regions_.size()), view_regions_.data());
+-  f.vkCmdPipelineBarrier2(cb, &dependency);  // before what draws or reads either image next
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);  // before what draws or reads either image next
+ }
+ 
+ uint32_t VulkanRenderer::ViewTexelBytes(const Surface& s) const {
+@@ -2525,7 +2566,7 @@ bool VulkanRenderer::ViewRowsPass(VkDeviceSize need) {
+   }
+   if (view_rows_buffer_.size >= need) return true;
+   // Grown (when a larger surface takes layers): the batches that use the old one run first.
+-  Flush();
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   WaitIdle();
+   DestroyBuffer(device_, view_rows_buffer_);
+   if (!CreateBuffer(device_, std::max<VkDeviceSize>(need, 8u << 20),
+@@ -2546,8 +2587,13 @@ bool VulkanRenderer::ViewRowsPass(VkDeviceSize need) {
+ }
+ 
+ void VulkanRenderer::Transition(VkCommandBuffer cb, Image& image, VkImageLayout& layout, VkImageLayout to,
+-                                VkImageAspectFlags aspect) {
++                                VkImageAspectFlags aspect, int probe_line) {
+   if (layout == to) return;
++  if (any360_probe::P().on) {
++    std::lock_guard l(any360_probe::M());
++    auto& e = any360_probe::P().transitions[{probe_line, int(layout), int(to)}];
++    ++e.first, e.second += uint64_t(image.width) * image.height * std::max(1u, image.layers);
++  }
+   VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+   // The stages and accesses an image in `layout` is used by: waited for (their writes made available), and those of
+   // `to` made to wait. Not every stage of the GPU: a resolve, a copy or a write-back between two render passes no
+@@ -2593,19 +2639,51 @@ void VulkanRenderer::Transition(VkCommandBuffer cb, Image& image, VkImageLayout&
+   if (barrier.dstStageMask == VK_PIPELINE_STAGE_2_NONE) barrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+   barrier.oldLayout = layout;
+   barrier.newLayout = to;
++  if ((any360_probe::Exp() & 128) && (aspect & VK_IMAGE_ASPECT_DEPTH_BIT)) {
++    { std::lock_guard g(any360_probe::DepthM()); any360_probe::DepthImages().insert(image.image); }
++    if (layout != VK_IMAGE_LAYOUT_UNDEFINED) barrier.oldLayout = VK_IMAGE_LAYOUT_GENERAL;
++    barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL;
++  }
+   barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+   barrier.image = image.image;
+   barrier.subresourceRange = {aspect, 0, 1, 0, image.layers};
+   VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+   dependency.imageMemoryBarrierCount = 1;
+   dependency.pImageMemoryBarriers = &barrier;
+-  device_.fn().vkCmdPipelineBarrier2(cb, &dependency);
++  const bool probe_mark = batch_open_ && cb == current_piece_ && gpu_marks_;
++  GpuKind probe_prev = kGpuOther;
++  if (probe_mark) {
++    Batch& pb = batch();
++    const uint32_t n = pb.marks.load(std::memory_order_relaxed);
++    if (n && n < kGpuMarks) probe_prev = GpuKind(pb.mark_kinds[n - 1]);
++    if (n < kGpuMarks) pb.probe_tags[n] = probe_line * 256 + (int(barrier.oldLayout) & 15) * 16 + (int(barrier.newLayout) & 15);
++    GpuMark(pb, cb, kGpuTransitions);
++  }
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); device_.fn().vkCmdPipelineBarrier2(cb, &dependency);
++  if (probe_mark) {
++    Batch& pb = batch();
++    const uint32_t n = pb.marks.load(std::memory_order_relaxed);
++    if (n < kGpuMarks) pb.probe_tags[n] = -(probe_line * 256 + (int(barrier.oldLayout) & 15) * 16 + (int(barrier.newLayout) & 15)) - 2;
++    GpuMark(pb, cb, probe_prev);
++  }
++  if (probe_mark && (any360_probe::Exp() & 64) && to == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL && barrier.oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
++    VkImageMemoryBarrier2 extra = barrier;
++    for (int k = 0; k < 2; ++k) {
++      std::swap(extra.oldLayout, extra.newLayout);
++      std::swap(extra.srcStageMask, extra.dstStageMask);
++      extra.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT, extra.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
++      VkDependencyInfo d{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
++      d.imageMemoryBarrierCount = 1;
++      d.pImageMemoryBarriers = &extra;
++      device_.fn().vkCmdPipelineBarrier2(cb, &d);
++    }
++  }
+   layout = to;
+ }
+ 
+ bool VulkanRenderer::ClearColor(const SurfaceKey& key, const float rgba[4]) {
+   Surface* s = GetSurface(key);  // first: a new surface's zeros are recorded in the batch the flush submits
+-  Flush();     // what was drawn before comes first
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());     // what was drawn before comes first
+   WaitIdle();  // and the submitter thread is done with the queue the one-time submit below uses
+   if (!s || key.depth) return false;
+   if (s->group) MarkWritten(s, 0, int32_t(s->image.height));
+@@ -2617,16 +2695,16 @@ bool VulkanRenderer::ClearColor(const SurfaceKey& key, const float rgba[4]) {
+     VkClearColorValue color;
+     std::memcpy(color.float32, rgba, sizeof(color.float32));
+     VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+-    f.vkCmdClearColorImage(cb, s->image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
++    f.vkCmdClearColorImage(cb, s->image.image, any360_probe::VL(s->image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &color, 1, &range);
+     if (s->ms.image) {
+       Transition(cb, s->ms, s->ms_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+-      f.vkCmdClearColorImage(cb, s->ms.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
++      f.vkCmdClearColorImage(cb, s->ms.image, any360_probe::VL(s->ms.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &color, 1, &range);
+       s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+     }
+     if (s->views.image) {
+       Transition(cb, s->views, s->views_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+       const VkImageSubresourceRange layers{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, s->views.layers};
+-      f.vkCmdClearColorImage(cb, s->views.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &layers);
++      f.vkCmdClearColorImage(cb, s->views.image, any360_probe::VL(s->views.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &color, 1, &layers);
+       s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+       s->FreshViews();
+     }
+@@ -2635,7 +2713,7 @@ bool VulkanRenderer::ClearColor(const SurfaceKey& key, const float rgba[4]) {
+ 
+ bool VulkanRenderer::ClearDepthStencil(const SurfaceKey& key, float depth, uint32_t stencil) {
+   Surface* s = GetSurface(key);  // first: a new surface's zeros are recorded in the batch the flush submits
+-  Flush();     // what was drawn before comes first
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());     // what was drawn before comes first
+   WaitIdle();  // and the submitter thread is done with the queue the one-time submit below uses
+   if (!s || !key.depth) return false;
+   if (s->group) MarkWritten(s, 0, int32_t(s->image.height));
+@@ -2646,16 +2724,16 @@ bool VulkanRenderer::ClearDepthStencil(const SurfaceKey& key, float depth, uint3
+     Transition(cb, s->image, s->layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspects);
+     const VkClearDepthStencilValue value{depth, stencil};
+     VkImageSubresourceRange range{aspects, 0, 1, 0, 1};
+-    f.vkCmdClearDepthStencilImage(cb, s->image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1, &range);
++    f.vkCmdClearDepthStencilImage(cb, s->image.image, any360_probe::VL(s->image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &value, 1, &range);
+     if (s->ms.image) {
+       Transition(cb, s->ms, s->ms_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspects);
+-      f.vkCmdClearDepthStencilImage(cb, s->ms.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1, &range);
++      f.vkCmdClearDepthStencilImage(cb, s->ms.image, any360_probe::VL(s->ms.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &value, 1, &range);
+       s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+     }
+     if (s->views.image) {
+       Transition(cb, s->views, s->views_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, aspects);
+       const VkImageSubresourceRange layers{aspects, 0, 1, 0, s->views.layers};
+-      f.vkCmdClearDepthStencilImage(cb, s->views.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1, &layers);
++      f.vkCmdClearDepthStencilImage(cb, s->views.image, any360_probe::VL(s->views.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &value, 1, &layers);
+       s->drawn[0] = s->drawn[1] = INT32_MAX, s->drawn[2] = s->drawn[3] = INT32_MIN;
+       s->FreshViews();
+     }
+@@ -2666,11 +2744,11 @@ bool VulkanRenderer::ReadBack(const SurfaceKey& key, uint32_t width, uint32_t he
+   // A surface made here is cleared in the open batch: made before the flush, so that its clear runs before the
+   // copy below (a separate submission).
+   Surface* s = GetSurface(key);
+-  Flush();  // what was drawn before comes first
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());  // what was drawn before comes first
+   WaitIdle();  // and guest memory has what the batches write into it
+   if (!s || key.depth || width > s->image.width || height > s->image.height) return false;
+   if (SyncAliases(*s, 0, 0, int32_t(height))) {  // what was drawn over the same EDRAM at another base, in it before it is read
+-    Flush();
++    (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+     WaitIdle();
+   }
+   const Functions& f = device_.fn();
+@@ -2689,7 +2767,7 @@ bool VulkanRenderer::ReadBack(const SurfaceKey& key, uint32_t width, uint32_t he
+     VkBufferImageCopy region{};
+     region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     region.imageExtent = {width, height, 1};
+-    f.vkCmdCopyImageToBuffer(cb, s->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
++    f.vkCmdCopyImageToBuffer(cb, s->image.image, any360_probe::VL(s->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), readback.buffer, 1, &region);
+   });
+   if (ok) {
+     bytes.resize(size_t(size));
+@@ -3960,7 +4038,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+     // A ring too small for the frames drawn: the batches grow (each when it is next free), up to their ceiling.
+     if (constants_full) GrowRing(constants_capacity_, most, kConstantRingMost);
+     if (indices_full) GrowRing(indices_capacity_, index_need + immediate_need, kIndexRingMost);
+-    Flush();
++    (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   }
+   if (!batch_open_) SizeBatchRings(batch());  // nothing recorded in it yet, and the GPU is done with it
+   draw_images_ += images_need;
+@@ -4297,7 +4375,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+         Transition(cb, depth_surface->target(), depth_surface->target_layout(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+                    VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+         depth.imageView = depth_surface->target().view;
+-        depth.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
++        depth.imageLayout = any360_probe::DL(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+         depth.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+         depth.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+       }
+@@ -4327,7 +4405,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
+         order_.push_back({VK_NULL_HANDLE, int32_t(segment_count_++)});
+       } else {
+         GpuMark(batch(), cb, kGpuDraws);
+-        f.vkCmdBeginRendering(cb, &rendering);
++        any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(cb, &rendering);
+       }
+       rendering_open_ = true;
+       rendering_key_ = key;
+@@ -4535,7 +4613,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
+     if (want > memexport_log_batch_dwords_) {
+       logged = GrowMemExportLog(want);
+     } else {
+-      Flush();
++      (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+     }
+   }
+   // The guest memory it reads: its vertex buffers and DMA indices.
+@@ -4553,7 +4631,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
+                         kFetchBytes + 6 * constant_alignment_ + kFloatBufferBytes;
+   if (constant_head_ + need > batch().constants.size) {
+     GrowRing(constants_capacity_, need, kConstantRingMost);
+-    Flush();
++    (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   }
+   if (!batch_open_) SizeBatchRings(batch());
+   uint8_t* base = static_cast<uint8_t*>(batch().constants.mapped);
+@@ -4621,7 +4699,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.memoryBarrierCount = 1;
+     dependency.pMemoryBarriers = &cleared;
+-    f.vkCmdPipelineBarrier2(cb, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   }
+   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
+   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, SpirvShaderTranslator::kDescriptorSetCount, sets,
+@@ -4638,7 +4716,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.memoryBarrierCount = 1;
+     dependency.pMemoryBarriers = &written;
+-    f.vkCmdPipelineBarrier2(cb, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   }
+   ++memexport_dispatches_;
+   ++batch().memexport_dispatches;
+@@ -4712,7 +4790,7 @@ void VulkanRenderer::MemExported(std::vector<MemExport> exports) {
+   // readback buffer: it copied an earlier export's data, and Call of Duty: Black Ops's textures, which it copies into
+   // place with memexport, turned to noise.
+   phase_done(stats_.ns_memexport_sync_prepare);
+-  Flush();  // the batch with the draw and the ranges' upload, submitted
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());  // the batch with the draw and the ranges' upload, submitted
+   phase_done(stats_.ns_memexport_sync_flush);
+   WaitIdle();
+   phase_done(stats_.ns_memexport_sync_wait);
+@@ -5003,7 +5081,7 @@ void VulkanRenderer::RecordLoop(uint32_t index) {
+     begin.pInheritanceInfo = &inheritance;
+     {
+     SharedTimer record_timer(stats_.ns_record_threads);
+-    f.vkBeginCommandBuffer(cb, &begin);
++    any360_probe::Event("vkBeginCommandBuffer", __LINE__); f.vkBeginCommandBuffer(cb, &begin);
+     RecordedState rs;  // a secondary command buffer starts with no state
+     for (DrawJobCore& job : task->jobs) {
+       // Its texture sets made in place: the task is this thread's until it is marked done.
+@@ -5033,7 +5111,7 @@ VkCommandBuffer VulkanRenderer::Record() {
+     f.vkResetCommandBuffer(b.cb, 0);
+     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+-    f.vkBeginCommandBuffer(b.cb, &begin);
++    any360_probe::Event("vkBeginCommandBuffer", __LINE__); f.vkBeginCommandBuffer(b.cb, &begin);
+     // After everything submitted before (batches overlap on the queue otherwise).
+     VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+     barrier.srcStageMask = barrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+@@ -5042,7 +5120,7 @@ VkCommandBuffer VulkanRenderer::Record() {
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.memoryBarrierCount = 1;
+     dependency.pMemoryBarriers = &barrier;
+-    f.vkCmdPipelineBarrier2(b.cb, &dependency);
++    if (!(any360_probe::Exp() & 2)) f.vkCmdPipelineBarrier2(b.cb, &dependency);
+     if (query_pool_) f.vkCmdResetQueryPool(b.cb, query_pool_, kQueriesPerBatch * uint32_t(&b - batches_.data()), kQueriesPerBatch);
+     if (timestamps_) {
+       const uint32_t index = uint32_t(&b - batches_.data());
+@@ -5056,7 +5134,7 @@ VkCommandBuffer VulkanRenderer::Record() {
+     if (gpu_marks_) {
+       f.vkCmdResetQueryPool(b.cb, gpu_marks_, kGpuMarks * uint32_t(&b - batches_.data()), kGpuMarks);
+       b.marks = 0;
+-      GpuMark(b, b.cb, kGpuOther);
++      GpuMark(b, b.cb, kGpuBatchStart);
+     }
+     if (draw_timing_) {
+       f.vkCmdResetQueryPool(b.cb, draw_timing_, kDrawTimings * uint32_t(&b - batches_.data()), kDrawTimings);
+@@ -5096,7 +5174,7 @@ VkCommandBuffer VulkanRenderer::NextPiece(Batch& b) {
+   f.vkResetCommandBuffer(cb, 0);
+   VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+   begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+-  f.vkBeginCommandBuffer(cb, &begin);
++  any360_probe::Event("vkBeginCommandBuffer", __LINE__); f.vkBeginCommandBuffer(cb, &begin);
+   return cb;
+ }
+ 
+@@ -5114,8 +5192,8 @@ void VulkanRenderer::EndRendering() {
+     return;
+   }
+   EndQuery(current_piece_, recorded_);
+-  device_.fn().vkCmdEndRendering(current_piece_);
+-  GpuMark(batch(), current_piece_, kGpuOther);
++  any360_probe::Event("vkCmdEndRendering", __LINE__); device_.fn().vkCmdEndRendering(current_piece_);
++  GpuMark(batch(), current_piece_, kGpuPassEnd);
+ }
+ 
+ uint32_t VulkanRenderer::AutoRecordThreads(uint32_t allowed) {
+@@ -5215,7 +5293,7 @@ void VulkanRenderer::Submit(uint32_t index) {
+       f.vkResetCommandBuffer(entry.cb, 0);
+       VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+       begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+-      f.vkBeginCommandBuffer(entry.cb, &begin);
++      any360_probe::Event("vkBeginCommandBuffer", __LINE__); f.vkBeginCommandBuffer(entry.cb, &begin);
+       GpuMark(b, entry.cb, kGpuDraws);
+       VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+       rendering.flags = VK_RENDERING_CONTENTS_SECONDARY_COMMAND_BUFFERS_BIT;
+@@ -5226,7 +5304,7 @@ void VulkanRenderer::Submit(uint32_t index) {
+       rendering.pColorAttachments = seg.color;
+       rendering.pDepthAttachment = seg.has_depth ? &seg.depth : nullptr;
+       rendering.pStencilAttachment = seg.has_depth ? &seg.depth : nullptr;
+-      f.vkCmdBeginRendering(entry.cb, &rendering);
++      any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(entry.cb, &rendering);
+       s.segment_cbs.clear();
+       for (auto& task : seg.tasks) {
+         s.segment_cbs.push_back(task->cb);
+@@ -5234,8 +5312,8 @@ void VulkanRenderer::Submit(uint32_t index) {
+       }
+       seg.tasks.clear();
+       if (!s.segment_cbs.empty()) f.vkCmdExecuteCommands(entry.cb, uint32_t(s.segment_cbs.size()), s.segment_cbs.data());
+-      f.vkCmdEndRendering(entry.cb);
+-      GpuMark(b, entry.cb, kGpuOther);
++      any360_probe::Event("vkCmdEndRendering", __LINE__); f.vkCmdEndRendering(entry.cb);
++      GpuMark(b, entry.cb, kGpuPassEnd);
+       f.vkEndCommandBuffer(entry.cb);
+     }
+     s.segment_count = 0;
+@@ -5372,6 +5450,8 @@ bool VulkanRenderer::SizeBatchRings(Batch& b) {
+ }
+ 
+ void VulkanRenderer::Flush() {
++  any360_probe::Event(batch_open_ ? "Flush entered open" : "Flush entered closed", __LINE__);
++  if (batch_open_) batch().probe_flush_site = std::exchange(any360_probe::Site(), 0);
+   if (!batch_open_) return;
+   Timer submit_timer(stats_.ns_submit);
+   Timer flush_timer(stats_.ns_flush);
+@@ -5382,6 +5462,7 @@ void VulkanRenderer::Flush() {
+   EndRendering();
+   if (Diagnosing()) stats_.ns_flush_end_rendering += ClockNs(ClockNow() - end_rendering_start);
+   const VkCommandBuffer last = Record();  // after the last render pass
++  b.probe_flush_site = b.probe_flush_site * 16 + (memexport_logs_.empty() ? 0 : 1) + (memexports_.empty() ? 0 : 2) + (b.marks.load() > 1 ? 4 : 0);
+   b.memexport_logs.clear();
+   b.memexport_ranges.clear();
+   if (!memexport_logs_.empty()) {
+@@ -5403,14 +5484,14 @@ void VulkanRenderer::Flush() {
+       VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+       dependency.memoryBarrierCount = 1;
+       dependency.pMemoryBarriers = &barrier;
+-      f.vkCmdPipelineBarrier2(last, &dependency);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(last, &dependency);
+       const VkBufferCopy region{VkDeviceSize(memexport_logs_.front().first_dword) * 4, 0, bytes};
+       f.vkCmdCopyBuffer(last, memexport_log_.buffer, b.memexport_log_readback.buffer, 1, &region);
+       barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+       barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+       barrier.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
+       barrier.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
+-      f.vkCmdPipelineBarrier2(last, &dependency);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(last, &dependency);
+       b.memexport_logs = memexport_logs_;
+       b.memexport_ranges = memexport_log_ranges_;
+       b.memexport_landed = false;
+@@ -5431,7 +5512,7 @@ void VulkanRenderer::Flush() {
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.memoryBarrierCount = 1;
+     dependency.pMemoryBarriers = &barrier;
+-    f.vkCmdPipelineBarrier2(last, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(last, &dependency);
+     if (vram_guest_on_) {
+       std::vector<VkBufferCopy> regions;
+       for (const MemExport& e : memexports_) regions.push_back({e.base, e.readback, e.bytes});
+@@ -5440,7 +5521,7 @@ void VulkanRenderer::Flush() {
+       barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+       barrier.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
+       barrier.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
+-      f.vkCmdPipelineBarrier2(last, &dependency);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(last, &dependency);
+     }
+     memexports_.clear();
+   }
+@@ -5535,7 +5616,7 @@ void VulkanRenderer::Flush() {
+   if (vram_guest_on_ && !upload_regions_.empty()) {
+     VkCommandBufferBeginInfo begin_info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+     begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+-    f.vkBeginCommandBuffer(b.upload_cb, &begin_info);
++    any360_probe::Event("vkBeginCommandBuffer", __LINE__); f.vkBeginCommandBuffer(b.upload_cb, &begin_info);
+     // After the batches before (they may still read these ranges); the batch's own barrier orders its draws after.
+     VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+     barrier.srcStageMask = barrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+@@ -5549,7 +5630,7 @@ void VulkanRenderer::Flush() {
+       f.vkCmdResetQueryPool(b.upload_cb, timestamps_, stamp, 2);
+       f.vkCmdWriteTimestamp2(b.upload_cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, timestamps_, stamp);
+     }
+-    f.vkCmdPipelineBarrier2(b.upload_cb, &dependency);
++    if (!(any360_probe::Exp() & 4)) f.vkCmdPipelineBarrier2(b.upload_cb, &dependency);
+     // Copied from guest memory now, into the batch's staging buffer (the GPU copies from it): the batch reads no guest
+     // memory once submitted. Too much for the buffer: copied from guest memory when the batch runs.
+     VkDeviceSize total = 0;
+@@ -5690,7 +5771,7 @@ void VulkanRenderer::WhenDone(std::function<void()> action) {
+   if (batch_open_) {
+     // After the draws recorded so far: with the batch that holds them.
+     batch().actions.push_back(std::move(action));
+-    Flush();
++    (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+     return;
+   }
+   {
+@@ -5921,11 +6002,39 @@ void VulkanRenderer::FinishBatch(Batch& b) {
+                                              values.data(), 8, VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+         std::vector<std::pair<uint64_t, uint8_t>> order(marks);
+         for (uint32_t i = 0; i < marks; ++i) order[i] = {values[i], b.mark_kinds[i]};
++        if (any360_probe::P().on) {
++          std::vector<std::pair<uint64_t, int32_t>> tagged(marks);
++          for (uint32_t i = 0; i < marks; ++i) tagged[i] = {values[i], (b.mark_kinds[i] == kGpuTransitions || b.probe_tags[i] < -1) ? b.probe_tags[i] : -1};
++          std::sort(tagged.begin(), tagged.end());
++          std::lock_guard l(any360_probe::M());
++          for (uint32_t i = 0; i + 1 < marks; ++i) {
++            if (tagged[i].second == -1) continue;
++            const bool restore = tagged[i].second < -1;
++            const int32_t t = restore ? -(tagged[i].second + 2) : tagged[i].second;
++            auto& e = any360_probe::P().transitions[{(restore ? -200000 : -3000) - (t >> 8), (t >> 4) & 15, t & 15}];
++            ++e.first, e.second += uint64_t(double(tagged[i + 1].first - tagged[i].first) * period) / 1000;
++          }
++          if (marks == 1) {
++            auto& e = any360_probe::P().transitions[{-100000 - (b.probe_flush_site >> 4), b.probe_flush_site & 3, (b.probe_flush_site >> 2) & 1}];
++            ++e.first, e.second += uint64_t(double(stamps[1] - values[0]) * period) / 1000;
++          }
++        }
+         std::sort(order.begin(), order.end());
+         for (uint32_t i = 0; i < marks; ++i) {
+           const uint64_t end = i + 1 < marks ? order[i + 1].first : stamps[1];
+           if (end > order[i].first) stats_.ns_gpu_kind[order[i].second] += uint64_t(double(end - order[i].first) * period);
+         }
++        if (any360_probe::P().on) {
++          std::lock_guard l(any360_probe::M());
++          for (uint32_t i = 0; i < marks; ++i) {
++            if (order[i].second != kGpuBatchStart && order[i].second != kGpuPassEnd) continue;
++            const uint64_t end = i + 1 < marks ? order[i + 1].first : stamps[1];
++            const int next = i + 1 < marks ? int(order[i + 1].second) : -1;
++            const int prev = i ? int(order[i - 1].second) : -2;
++            auto& e = any360_probe::P().transitions[{order[i].second == kGpuBatchStart ? -1000 : -2000, prev, next}];
++            ++e.first, e.second += uint64_t(double(end - order[i].first) * period) / 1000;
++          }
++        }
+         // ANY360_DRAW_TIMING: each draw's interval, to the next time stamp of any kind, by its pixel shader.
+         const uint32_t draws = uint32_t(b.timing_keys.size());
+         std::vector<uint64_t> draw_stamps(draws);
+@@ -6078,7 +6187,7 @@ bool VulkanRenderer::ResolveDepth(Surface& surface, bool float24, int32_t x0, in
+     regions[1] = regions[0];
+     regions[1].bufferOffset = depth_bytes;
+     regions[1].imageSubresource.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
+-    f.vkCmdCopyImageToBuffer(cb, surface.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 2, regions);
++    f.vkCmdCopyImageToBuffer(cb, surface.image.image, any360_probe::VL(surface.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), readback.buffer, 2, regions);
+   });
+   if (ok) {
+     const uint8_t* depth = static_cast<const uint8_t*>(readback.mapped);
+@@ -6182,7 +6291,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
+     if (!from_views && !(fixed16 || half_bias ? Fixed16Pass(half_bias ? kHalfToHalf : fixed16_mode) : ScalePass())) {
+       return false;
+     }
+-    if (depth_sets_ >= kDepthSets) Flush();
++    if (depth_sets_ >= kDepthSets) (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   }
+   // After the draws in the batch: the surface's samples over the rectangle into the destination's texels, one sample
+   // copied as it is, or the samples averaged (a linear blit to half the size averages each 2x2 or 1x2 block).
+@@ -6240,7 +6349,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
+     VkDependencyInfo done{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     done.memoryBarrierCount = 1;
+     done.pMemoryBarriers = &written;
+-    f.vkCmdPipelineBarrier2(cb, &done);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &done);
+     ++stats_.view_direct_resolves;
+   } else if (fixed16 || half_bias) {
+     // The samples averaged (and for k_16_16_16_16 converted: the CPU path's words) in a compute pass, the bias with
+@@ -6298,8 +6407,8 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
+     region.srcOffsets[1] = {(x0 + int32_t(width)) * s, (y0 + int32_t(height)) * s, 1};
+     region.dstOffsets[0] = {dx0 * s, dy0 * s, 0};
+     region.dstOffsets[1] = {(dx0 + int32_t(width)) * s, (dy0 + int32_t(height)) * s, 1};
+-    f.vkCmdBlitImage(cb, surface.views.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.image.image,
+-                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST);
++    f.vkCmdBlitImage(cb, surface.views.image, any360_probe::VL(surface.views.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), r.image.image,
++                     any360_probe::VL(r.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &region, VK_FILTER_NEAREST);
+     ++stats_.resolves_one_sample_on_gpu, ++stats_.view_direct_resolves;
+   } else {
+   Transition(cb, surface.image, surface.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+@@ -6322,12 +6431,12 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
+       row.srcOffsets[0].y = top, row.srcOffsets[1].y = top + s;
+       row.dstOffsets[0].y = (dy0 + int32_t(y)) * s, row.dstOffsets[1].y = (dy0 + int32_t(y) + 1) * s;
+     }
+-    f.vkCmdBlitImage(cb, surface.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.image.image,
+-                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, height, rows_blit.data(), VK_FILTER_NEAREST);
++    f.vkCmdBlitImage(cb, surface.image.image, any360_probe::VL(surface.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), r.image.image,
++                     any360_probe::VL(r.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), height, rows_blit.data(), VK_FILTER_NEAREST);
+     ++stats_.resolves_one_sample_on_gpu;
+   } else {
+-  f.vkCmdBlitImage(cb, surface.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.image.image,
+-                   VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region,
++  f.vkCmdBlitImage(cb, surface.image.image, any360_probe::VL(surface.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), r.image.image,
++                   any360_probe::VL(r.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &region,
+                    sample_x * sample_y > 1 ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
+   }
+   }
+@@ -6348,7 +6457,7 @@ bool VulkanRenderer::ResolveOnGpu(Surface& surface, int32_t x0, int32_t y0, uint
+       VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+       dependency.memoryBarrierCount = 1;
+       dependency.pMemoryBarriers = &between;
+-      f.vkCmdPipelineBarrier2(cb, &dependency);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+     };
+     const bool was_general = r.layout == VK_IMAGE_LAYOUT_GENERAL;
+     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT);
+@@ -6653,7 +6762,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
+     // The draws before the resolve must be in the surface, and the submitter thread done with the queue: the copy
+     // below is a one-time submit that waits for the queue to be idle, and a queue used from two threads at once is
+     // undefined (Call of Duty: Black Ops's first resolve on this path hung the renderer there for good).
+-    Flush();
++    (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+     WaitIdle();
+   }
+   if (!on_gpu && writes && textures_) textures_->DropGpuSources(dest_base, dest_base + 1, "written by a resolve on the CPU", true);
+@@ -6717,7 +6826,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
+       region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+       region.imageOffset = {x0 * int32_t(host_x), y0 * int32_t(host_y), 0};
+       region.imageExtent = {samples_wide, samples_high, 1};
+-      f.vkCmdCopyImageToBuffer(cb, surface->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
++      f.vkCmdCopyImageToBuffer(cb, surface->image.image, any360_probe::VL(surface->image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), readback.buffer, 1, &region);
+     });
+     std::vector<uint8_t> resolved;
+     if (ok && unorm_convert) {
+@@ -7041,7 +7150,7 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
+         Transition(cb, depth_target->target(), depth_target->target_layout(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+                    VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+         depth.imageView = depth_target->target().view;
+-        depth.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
++        depth.imageLayout = any360_probe::DL(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+         depth.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+         depth.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+         depth.clearValue = depth_value;
+@@ -7066,15 +7175,15 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
+       if (color_target) {
+         rendering.colorAttachmentCount = 1;
+         rendering.pColorAttachments = &color;
+-        f.vkCmdBeginRendering(cb, &rendering);
+-        f.vkCmdEndRendering(cb);
++        any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(cb, &rendering);
++        any360_probe::Event("vkCmdEndRendering", __LINE__); f.vkCmdEndRendering(cb);
+       }
+       if (depth_target) {
+         rendering.colorAttachmentCount = 0;
+         rendering.pColorAttachments = nullptr;
+         rendering.pDepthAttachment = rendering.pStencilAttachment = &depth;
+-        f.vkCmdBeginRendering(cb, &rendering);
+-        f.vkCmdEndRendering(cb);
++        any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(cb, &rendering);
++        any360_probe::Event("vkCmdEndRendering", __LINE__); f.vkCmdEndRendering(cb);
+       }
+       // Targets drawn as views: their rows cleared too (the same value in both samples' rows), so the rectangle is
+       // no longer something the layers hold newer: what reads the rows next copies none of the clear back.
+@@ -7094,8 +7203,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
+           rows.colorAttachmentCount = is_depth ? 0 : 1;
+           rows.pColorAttachments = is_depth ? nullptr : &a;
+           rows.pDepthAttachment = rows.pStencilAttachment = is_depth ? &a : nullptr;
+-          f.vkCmdBeginRendering(cb, &rows);
+-          f.vkCmdEndRendering(cb);
++          any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(cb, &rows);
++          any360_probe::Event("vkCmdEndRendering", __LINE__); f.vkCmdEndRendering(cb);
+           ShrinkDrawn(*t, area[0], area[1], area[2], area[3]);
+         }
+       }
+@@ -7121,8 +7230,8 @@ void VulkanRenderer::Copy(const uint32_t* regs) {
+           layers.colorAttachmentCount = is_depth ? 0 : 1;
+           layers.pColorAttachments = is_depth ? nullptr : &a;
+           layers.pDepthAttachment = layers.pStencilAttachment = is_depth ? &a : nullptr;
+-          f.vkCmdBeginRendering(cb, &layers);
+-          f.vkCmdEndRendering(cb);
++          any360_probe::Event("vkCmdBeginRendering", __LINE__); f.vkCmdBeginRendering(cb, &layers);
++          any360_probe::Event("vkCmdEndRendering", __LINE__); f.vkCmdEndRendering(cb);
+           // All its rows held outside the layers within the rectangle, across the whole width: none left.
+           if (area[0] <= 0 && area[2] >= int32_t(t->image.width) && area[1] <= t->views_stale[0] &&
+               area[3] >= t->views_stale[1]) {
+@@ -7326,7 +7435,7 @@ bool VulkanRenderer::EnsureResolveImage(Resolved& r, VkFormat format, uint32_t p
+     Transition(cb, grown, grown_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+     const VkClearColorValue zero{};
+     VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+-    device_.fn().vkCmdClearColorImage(cb, grown.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &zero, 1, &range);
++    device_.fn().vkCmdClearColorImage(cb, grown.image, any360_probe::VL(grown.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &zero, 1, &range);
+     // The clears before whatever writes or reads the image next (a copy into it in the same layout gets no
+     // transition, so no barrier of its own).
+     {
+@@ -7338,7 +7447,7 @@ bool VulkanRenderer::EnsureResolveImage(Resolved& r, VkFormat format, uint32_t p
+       VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+       dependency.memoryBarrierCount = 1;
+       dependency.pMemoryBarriers = &cleared;
+-      device_.fn().vkCmdPipelineBarrier2(cb, &dependency);
++      any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); device_.fn().vkCmdPipelineBarrier2(cb, &dependency);
+     }
+   }
+   if (keep) {
+@@ -7350,8 +7459,8 @@ bool VulkanRenderer::EnsureResolveImage(Resolved& r, VkFormat format, uint32_t p
+     VkImageCopy region{};
+     region.srcSubresource = region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     region.extent = {r.image.width, r.image.height, 1};
+-    device_.fn().vkCmdCopyImage(cb, r.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, grown.image,
+-                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
++    device_.fn().vkCmdCopyImage(cb, r.image.image, any360_probe::VL(r.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), grown.image,
++                                any360_probe::VL(grown.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &region);
+     // The copy before the resolve's blit into it, in the same layout (no transition, so no barrier of its own).
+     VkMemoryBarrier2 copied{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+     copied.srcStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
+@@ -7361,7 +7470,7 @@ bool VulkanRenderer::EnsureResolveImage(Resolved& r, VkFormat format, uint32_t p
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.memoryBarrierCount = 1;
+     dependency.pMemoryBarriers = &copied;
+-    device_.fn().vkCmdPipelineBarrier2(cb, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); device_.fn().vkCmdPipelineBarrier2(cb, &dependency);
+   }
+   if (r.image.image) {
+     Record();
+@@ -7424,7 +7533,7 @@ VkImageView VulkanRenderer::SourceView(uint32_t base, VkImage image, VkFormat fo
+ bool VulkanRenderer::WriteBackResolved(uint32_t base, Resolved& r) {
+   if (!QueueWriteBack(base, r)) return false;
+   const uint32_t index = current_;
+-  Flush();
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   WaitBatch(index);
+   return true;
+ }
+@@ -7447,7 +7556,7 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
+   const bool depth_down = w.depth && r.scale > 1;
+   if (depth_down) {
+     if (!DepthPass()) return false;
+-    if (depth_sets_ >= kDepthSets) Flush();  // resets the pool
++    if (depth_sets_ >= kDepthSets) (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());  // resets the pool
+   }
+   if (!r.width || !AcquireReadback(VkDeviceSize(r.width) * r.height * (w.element + (w.stencil ? 1 : 0)), w.buffer)) {
+     return false;
+@@ -7529,8 +7638,8 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
+     blit.srcOffsets[1] = {int32_t(r.x + r.width) * s, int32_t(r.y + r.height) * s, 1};
+     blit.dstOffsets[0] = {int32_t(r.x), int32_t(r.y), 0};
+     blit.dstOffsets[1] = {int32_t(r.x + r.width), int32_t(r.y + r.height), 1};
+-    device_.fn().vkCmdBlitImage(cb, r.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r.small.image,
+-                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, w.depth ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
++    device_.fn().vkCmdBlitImage(cb, r.image.image, any360_probe::VL(r.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), r.small.image,
++                                any360_probe::VL(r.small.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &blit, w.depth ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
+     Transition(cb, r.small, r.small_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+     source = &r.small;
+   }
+@@ -7538,12 +7647,12 @@ bool VulkanRenderer::QueueWriteBack(uint32_t base, Resolved& r) {
+   region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+   region.imageOffset = {int32_t(r.x), int32_t(r.y), 0};
+   region.imageExtent = {r.width, r.height, 1};
+-  device_.fn().vkCmdCopyImageToBuffer(cb, source->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, w.buffer.buffer, 1, &region);
++  device_.fn().vkCmdCopyImageToBuffer(cb, source->image, any360_probe::VL(source->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), w.buffer.buffer, 1, &region);
+   if (w.stencil) {
+     Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+     VkBufferImageCopy stencil = region;
+     stencil.bufferOffset = VkDeviceSize(r.width) * r.height * w.element;
+-    device_.fn().vkCmdCopyImageToBuffer(cb, r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, w.buffer.buffer, 1, &stencil);
++    device_.fn().vkCmdCopyImageToBuffer(cb, r.stencil.image, any360_probe::VL(r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), w.buffer.buffer, 1, &stencil);
+   }
+   if (sampled == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
+     Transition(cb, r.image, r.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+@@ -7601,7 +7710,7 @@ void VulkanRenderer::LandMemExports(uint32_t begin, uint32_t end) {
+   if (batch_open_ && !memexport_logs_.empty() && over(memexport_log_ranges_)) {
+     const uint32_t index = current_;
+     ++stats_.memexport_waits;
+-    Flush();
++    (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+     WaitBatch(index);
+   }
+   for (;;) {
+@@ -7637,15 +7746,15 @@ bool VulkanRenderer::ReadVideoMemory(uint32_t address, uint32_t bytes, std::vect
+   VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+   dependency.memoryBarrierCount = 1;
+   dependency.pMemoryBarriers = &barrier;
+-  f.vkCmdPipelineBarrier2(cb, &dependency);
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   const VkBufferCopy region{address, 0, bytes};
+   f.vkCmdCopyBuffer(cb, vram_guest_.buffer, host.buffer, 1, &region);
+   barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+   barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+   barrier.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
+   barrier.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
+-  f.vkCmdPipelineBarrier2(cb, &dependency);
+-  Flush();
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   WaitIdle();
+   const uint8_t* data = static_cast<const uint8_t*>(host.mapped);
+   out.assign(data, data + bytes);
+@@ -7752,7 +7861,7 @@ void VulkanRenderer::FinishWriteBacks(Batch& b) {
+ 
+ bool VulkanRenderer::ReadImageRGBA8(Image& image, VkImageLayout& layout, uint32_t x, uint32_t y, uint32_t width,
+                                     uint32_t height, std::vector<uint32_t>& pixels) {
+-  Flush();
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   WaitIdle();
+   Buffer readback;
+   if (!CreateBuffer(device_, VkDeviceSize(width) * height * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback)) return false;
+@@ -7762,7 +7871,7 @@ bool VulkanRenderer::ReadImageRGBA8(Image& image, VkImageLayout& layout, uint32_
+     region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     region.imageOffset = {int32_t(x), int32_t(y), 0};
+     region.imageExtent = {width, height, 1};
+-    device_.fn().vkCmdCopyImageToBuffer(cb, image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
++    device_.fn().vkCmdCopyImageToBuffer(cb, image.image, any360_probe::VL(image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), readback.buffer, 1, &region);
+   });
+   if (ok) {
+     pixels.resize(size_t(width) * height);
+@@ -7802,7 +7911,7 @@ bool VulkanRenderer::ReadResolvedRawForTools(uint32_t dest_base, uint32_t& width
+       return false;
+   }
+   width = r.width * r.scale, height = r.height * r.scale;
+-  Flush();
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   WaitIdle();
+   Buffer readback;
+   if (!CreateBuffer(device_, VkDeviceSize(width) * height * bytes_per_texel, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true,
+@@ -7815,7 +7924,7 @@ bool VulkanRenderer::ReadResolvedRawForTools(uint32_t dest_base, uint32_t& width
+     region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     region.imageOffset = {int32_t(r.x * r.scale), int32_t(r.y * r.scale), 0};
+     region.imageExtent = {width, height, 1};
+-    device_.fn().vkCmdCopyImageToBuffer(cb, r.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer, 1, &region);
++    device_.fn().vkCmdCopyImageToBuffer(cb, r.image.image, any360_probe::VL(r.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), readback.buffer, 1, &region);
+   });
+   if (ok) {
+     bytes.resize(size_t(width) * height * bytes_per_texel);
+@@ -7848,7 +7957,7 @@ void VulkanRenderer::TexelsToRGBA8(VkFormat format, std::vector<uint32_t>& pixel
+ }
+ 
+ void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint32_t* regs) {
+-  Flush();  // a frame boundary: nothing stays pending across it
++  (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());  // a frame boundary: nothing stays pending across it
+   // Pages written often are forgotten slowly: one the title stops writing is watched again after a while.
+   if (vram_writes_ && ++hot_decay_frames_ >= 600) {
+     hot_decay_frames_ = 0;
+@@ -8080,7 +8189,7 @@ bool VulkanRenderer::GrowMemExportLog(uint64_t dwords) {
+   constexpr uint32_t kStep = 1u << 18;  // 1 MB
+   const uint32_t before = memexport_log_batch_dwords_;
+   const uint32_t want = std::min(std::max(AlignUp(uint32_t(dwords), kStep), before * 2), kMemExportLogMostDwords);
+-  if (batch_open_) Flush();
++  if (batch_open_) (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());
+   for (uint32_t i = 0; i < kBatches; ++i) WaitBatch(i);
+   if (CreateMemExportLog(want)) {
+     ++stats_.memexport_log_grows;
+@@ -8092,6 +8201,14 @@ bool VulkanRenderer::GrowMemExportLog(uint64_t dwords) {
+ 
+ void VulkanRenderer::ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<uint32_t>& batches) {
+   const Functions& f = device_.fn();
++  const bool probe_mark = batch_open_ && cb == current_piece_ && gpu_marks_;
++  GpuKind probe_prev = kGpuOther;
++  if (probe_mark) {
++    const uint32_t n = batch().marks.load(std::memory_order_relaxed);
++    if (n && n < kGpuMarks) probe_prev = GpuKind(batch().mark_kinds[n - 1]);
++    GpuMark(batch(), cb, kGpuMemExportApply);
++  }
++  struct ProbeEnd { VulkanRenderer* r; VkCommandBuffer cb; bool on; GpuKind k; ~ProbeEnd() { if (on) r->GpuMark(r->batch(), cb, k); } } probe_end{this, cb, probe_mark, probe_prev};
+   VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+   barrier.srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+   barrier.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+@@ -8100,7 +8217,7 @@ void VulkanRenderer::ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<ui
+   VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+   dependency.memoryBarrierCount = 1;
+   dependency.pMemoryBarriers = &barrier;
+-  f.vkCmdPipelineBarrier2(cb, &dependency);
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   f.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, memexport_apply_pipeline_);
+   f.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, memexport_apply_pipeline_layout_, 0, 1,
+                             &memexport_apply_set_, 0, nullptr);
+@@ -8119,13 +8236,13 @@ void VulkanRenderer::ApplyMemExportLogs(VkCommandBuffer cb, const std::vector<ui
+           f.vkCmdPushConstants(cb, memexport_apply_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof apply, apply);
+           f.vkCmdDispatch(cb, (invocations + 63) / 64, 1, 1);
+         }
+-        f.vkCmdPipelineBarrier2(cb, &dependency);  // an invocation's later entries after its earlier ones
++        if (!(any360_probe::Exp() & 1)) f.vkCmdPipelineBarrier2(cb, &dependency);  // an invocation's later entries after its earlier ones
+       }
+     }
+   }
+   barrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+   barrier.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+-  f.vkCmdPipelineBarrier2(cb, &dependency);
++  any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+ }
+ 
+ bool VulkanRenderer::DepthWordPass() {
+@@ -8645,7 +8762,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
+   if (textures_ && s == 1) textures_->FusedDepthTargets(dest_base, pitch, r.image.image, fused);
+   const bool fuse = !fused.empty();
+   // One set a dispatch: the resolve's (with the first texture), one more a further texture.
+-  if (depth_sets_ + std::max<size_t>(fused.size(), 1) > kDepthSets) Flush();  // resets the pool
++  if (depth_sets_ + std::max<size_t>(fused.size(), 1) > kDepthSets) (any360_probe::Event("Flush", __LINE__), any360_probe::Site() = __LINE__, Flush());  // resets the pool
+   // After the draws in the batch. The sample's position in its pixel: bit 0 down, bit 1 right.
+   EndRendering();
+   VkCommandBuffer cb = Record();
+@@ -8680,7 +8797,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
+         Transition(cb, grown, grown_layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+         const VkClearColorValue zero{};
+         const VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+-        f.vkCmdClearColorImage(cb, grown.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &zero, 1, &range);
++        f.vkCmdClearColorImage(cb, grown.image, any360_probe::VL(grown.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), &zero, 1, &range);
+         if (keep && had_stencil && r.stencil.image) {
+           // The earlier tile's stencil stays with its depth (kept above).
+           VkMemoryBarrier2 cleared{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+@@ -8689,13 +8806,13 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
+           VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+           dependency.memoryBarrierCount = 1;
+           dependency.pMemoryBarriers = &cleared;
+-          f.vkCmdPipelineBarrier2(cb, &dependency);
++          any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+           Transition(cb, r.stencil, r.stencil_layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+           VkImageCopy copy{};
+           copy.srcSubresource = copy.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+           copy.extent = {std::min(r.stencil.width, stencil_width), std::min(r.stencil.height, stencil_height), 1};
+-          f.vkCmdCopyImage(cb, r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, grown.image,
+-                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
++          f.vkCmdCopyImage(cb, r.stencil.image, any360_probe::VL(r.stencil.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), grown.image,
++                           any360_probe::VL(grown.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &copy);
+         }
+         if (r.stencil.image) batch().retired.push_back(r.stencil);
+         r.stencil = grown;
+@@ -8730,13 +8847,13 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
+   }
+   const VkDescriptorSet set = sets[0];
+   const VkDescriptorImageInfo source{VK_NULL_HANDLE, from_views ? surface.views_depth[layer] : surface.depth_view,
+-                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
++                                     any360_probe::DL(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)};
+   const VkDescriptorImageInfo dest{VK_NULL_HANDLE, r.image.view, VK_IMAGE_LAYOUT_GENERAL};
+   const VkDescriptorImageInfo dest2{VK_NULL_HANDLE, fuse ? fused[0].view : VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL};
+   const VkDescriptorImageInfo stencil_source{VK_NULL_HANDLE,
+                                              with_stencil ? (from_views ? surface.views_stencil[layer] : surface.stencil_view)
+                                                           : VK_NULL_HANDLE,
+-                                             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
++                                             any360_probe::DL(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)};
+   const VkDescriptorImageInfo stencil_dest{VK_NULL_HANDLE, with_stencil ? r.stencil.view : VK_NULL_HANDLE,
+                                            VK_IMAGE_LAYOUT_GENERAL};
+   // Bindings 0-1, 2 when fused, 3-4 with the stencil.
+@@ -8778,7 +8895,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.imageMemoryBarrierCount = uint32_t(fused.size());
+     dependency.pImageMemoryBarriers = barriers;
+-    f.vkCmdPipelineBarrier2(cb, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   };
+   if (fuse) {
+     fused_barrier(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+@@ -8816,7 +8933,7 @@ bool VulkanRenderer::ResolveDepthOnGpu(Surface& surface, int32_t x0, int32_t y0,
+     VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+     dependency.imageMemoryBarrierCount = 1;
+     dependency.pImageMemoryBarriers = &stored;
+-    f.vkCmdPipelineBarrier2(cb, &dependency);
++    any360_probe::Event("vkCmdPipelineBarrier2", __LINE__); f.vkCmdPipelineBarrier2(cb, &dependency);
+   };
+   if (with_stencil) {
+     // The stencil read at the depth's texel (from a layer: the one `centre` picks in each guest pixel's scale x scale),
+@@ -8994,7 +9111,7 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
+     VkBufferImageCopy region{};
+     region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+     region.imageExtent = {frame_.width, frame_.height, 1};
+-    f.vkCmdCopyBufferToImage(cb, g.upload.buffer, g.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
++    f.vkCmdCopyBufferToImage(cb, g.upload.buffer, g.image.image, any360_probe::VL(g.image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), 1, &region);
+   }
+   Transition(cb, g.image, g.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+   VkImageBlit blit{};
+@@ -9005,11 +9122,11 @@ void VulkanRenderer::RecordFrameBlit(VkCommandBuffer cb, VkImage target, VkOffse
+   blit.dstOffsets[1] = dst1;
+   if (fsr && RecordFsr(cb, index, out_width, out_height)) {
+     blit.srcOffsets[1] = {int32_t(out_width), int32_t(out_height), 1};
+-    f.vkCmdBlitImage(cb, fsr_rcas_.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
++    f.vkCmdBlitImage(cb, fsr_rcas_.image, any360_probe::VL(fsr_rcas_.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                      1, &blit, VK_FILTER_NEAREST);
+     return;
+   }
+-  f.vkCmdBlitImage(cb, g.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
++  f.vkCmdBlitImage(cb, g.image.image, any360_probe::VL(g.image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL), target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
+                    &blit, VK_FILTER_LINEAR);
+ }
+ 
+diff --git a/layer/gfx/tests/gfx_replay.cpp b/layer/gfx/tests/gfx_replay.cpp
+index 07472765..51abb771 100644
+--- a/layer/gfx/tests/gfx_replay.cpp
++++ b/layer/gfx/tests/gfx_replay.cpp
+@@ -903,7 +903,7 @@ int main(int argc, char** argv) {
+         static uint64_t last_kind[vk::kGpuKinds] = {};
+         static const char* const kKindNames[vk::kGpuKinds] = {"other", "draws", "resolves", "MSAA resolves",
+                                                               "depth resolves", "texture copies", "write-backs",
+-                                                              "2x layer copies"};
++                                                              "2x layer copies", "p:transitions", "p:batch start", "p:pass end", "p:memexport apply"};
+         std::printf("gfx_replay: pass %d: GPU ms a frame by kind:", pass);
+         for (int k = 0; k < vk::kGpuKinds; ++k) {
+           std::printf(" %s %.3f", kKindNames[k], (g.ns_gpu_kind[k] - last_kind[k]) / 1e6 / frames);

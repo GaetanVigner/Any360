@@ -1,0 +1,295 @@
+﻿gfx_replay: pass 0: GPU 1875.177 ms a frame running batches, 321883453.004 copying 146.51 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 0.000 draws 513.065 resolves 268.978 MSAA resolves 0.376 depth resolves 33.149 texture copies 111.541 write-backs 22.692 2x layer copies 506.367 p:transitions 218.753 p:batch start 124.236 p:pass end 74.598 p:memexport apply 0.000
+gfx_replay: pass 0: 10.89 MB queued a frame
+gfx_replay: pass 0: 10.932 ms a frame on the command processor's thread, 2575.448 on the renderer's, 3032.105 waiting for it
+gfx_replay: pass 0: 3043.04 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 1: GPU 1678.952 ms a frame running batches, 257516370.242 copying 205.69 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 0.000 draws 507.995 resolves 199.179 MSAA resolves 0.466 depth resolves 32.167 texture copies 93.805 write-backs 6.921 2x layer copies 482.320 p:transitions 187.157 p:batch start 95.510 p:pass end 72.161 p:memexport apply 0.000
+gfx_replay: pass 1: 10.89 MB queued a frame
+gfx_replay: pass 1: 9.702 ms a frame on the command processor's thread, 1335.133 on the renderer's, 1957.765 waiting for it
+gfx_replay: pass 1: 1967.47 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 2: GPU 1677.276 ms a frame running batches, 257524337.347 copying 294.38 MB of guest memory
+gfx_replay: pass 2: GPU ms a frame by kind: other 0.000 draws 507.594 resolves 200.341 MSAA resolves 0.464 depth resolves 32.246 texture copies 93.305 write-backs 6.884 2x layer copies 481.144 p:transitions 186.926 p:batch start 95.104 p:pass end 71.973 p:memexport apply 0.000
+gfx_replay: pass 2: 10.89 MB queued a frame
+gfx_replay: pass 2: 9.131 ms a frame on the command processor's thread, 1174.641 on the renderer's, 1798.211 waiting for it
+gfx_replay: pass 2: 1807.34 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 3: GPU 1683.982 ms a frame running batches, 450681447.734 copying 1746.01 MB of guest memory
+gfx_replay: pass 3: GPU ms a frame by kind: other 0.000 draws 508.671 resolves 202.800 MSAA resolves 0.460 depth resolves 32.655 texture copies 93.406 write-backs 6.899 2x layer copies 484.716 p:transitions 185.739 p:batch start 95.179 p:pass end 72.168 p:memexport apply 0.000
+gfx_replay: pass 3: 10.89 MB queued a frame
+gfx_replay: pass 3: 9.731 ms a frame on the command processor's thread, 1407.956 on the renderer's, 2035.602 waiting for it
+gfx_replay: pass 3: 2045.33 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 30 kicks (0 stopped early), 100936 pages (0 outside), 0 reference frames, 0 compared, 20 presented
+gfx_replay: 216 waits on the CPU passed
+gfx_replay: 2179.4 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 1.6, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 10004 looked up, 3475 made (34.7%), 695.0 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 43264 draws, 37476 skipped, 0 failed; 1840 resolves, 412 shaders, 235 pipelines, 27 render targets, 814 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 294 EDRAM alias copies (136 depth into colour, 0 between colour formats, 762 colour clears into depth, 2770 rectangles); 520 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 120 times, copied back 78 (922.7 Mpixels; 0 copies a row), 360 resolves from the layers
+gfx_replay: memexports 648 (last pass 162): 122 logged (3277120 stores), 117 waits for logged exports, 0 written again after an upload, 72 idle waits
+gfx_replay: synchronous memexports (last pass): 40 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 259.99 ms, 1.0 MB (40 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.06 ms, flush 1.22, wait 258.12, write-back 0.55; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 12.0 MB, grown 3 time(s))
+gfx_replay: host allocations 4460936 (1340.2 MB requested); process peak working set 3921 MB, peak private 4383 MB
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+    157728  SET_CONSTANT
+     85812  IM_LOAD
+     77692  LOAD_ALU_CONSTANT
+     71380  SET_BIN_MASK_LO
+     43512  DRAW_INDX
+     39556  DRAW_INDX_2
+     16328  INDIRECT_BUFFER
+     12260  SET_BIN_MASK_HI
+     10392  EVENT_WRITE
+      8164  IM_LOAD_IMMEDIATE
+      7268  WAIT_REG_MEM
+      6660  EVENT_WRITE_EXT
+      6504  INVALIDATE_STATE
+      6476  EVENT_WRITE_SHD
+       176  INTERRUPT
+       100  SET_BIN_SELECT_LO
+        20  XE_SWAP
+        20  SET_BIN_SELECT_HI
+        20  REG_RMW
+probe: transition line -208963 1->6 count 201 value 4.8
+probe: transition line -208821 7->1 count 15 value 6.7
+probe: transition line -208783 0->7 count 11 value 0.3
+probe: transition line -208767 6->1 count 213 value 121.1
+probe: transition line -208767 7->1 count 37 value 16.0
+probe: transition line -208764 3->5 count 102 value 1.1
+probe: transition line -208758 3->5 count 72 value 0.3
+probe: transition line -207644 6->5 count 9 value 4.1
+probe: transition line -207629 7->6 count 923 value 34.1
+probe: transition line -207620 0->7 count 29 value 13.6
+probe: transition line -207620 6->7 count 812 value 58.2
+probe: transition line -207554 5->6 count 32 value 2.1
+probe: transition line -207491 6->5 count 483 value 11.9
+probe: transition line -207421 0->7 count 228 value 176.7
+probe: transition line -207184 6->2 count 75 value 19.6
+probe: transition line -207127 6->2 count 272 value 284.8
+probe: transition line -206481 1->6 count 909 value 44.6
+probe: transition line -206481 7->6 count 862 value 30.3
+probe: transition line -206449 7->1 count 695 value 57.5
+probe: transition line -206401 5->7 count 349 value 72.8
+probe: transition line -206401 6->7 count 609 value 52.3
+probe: transition line -206400 2->6 count 987 value 28.3
+probe: transition line -206400 7->6 count 38 value 0.2
+probe: transition line -206388 6->7 count 480 value 167.5
+probe: transition line -206387 2->6 count 261 value 21.0
+probe: transition line -206362 5->1 count 119 value 48.5
+probe: transition line -206362 6->1 count 169 value 20.3
+probe: transition line -206362 7->1 count 39 value 33.9
+probe: transition line -206361 2->5 count 314 value 18.3
+probe: transition line -204361 5->3 count 93 value 5.7
+probe: transition line -204361 7->3 count 266 value 17.4
+probe: transition line -204347 5->2 count 296 value 7.7
+probe: transition line -204347 6->2 count 840 value 46.5
+probe: transition line -204347 7->2 count 222 value 25.6
+probe: transition line -202347 0->7 count 6 value 49.0
+probe: transition line -202347 2->7 count 51 value 82.6
+probe: transition line -202347 6->7 count 276 value 1791.2
+probe: transition line -202346 3->6 count 81 value 2.1
+probe: transition line -202346 5->6 count 84 value 7.0
+probe: transition line -202346 7->6 count 97 value 3.4
+probe: transition line -201818 6->3 count 86 value 20.5
+probe: transition line -201818 7->3 count 2 value 0.5
+probe: transition line -201746 2->6 count 138 value 143.2
+probe: transition line -201627 2->7 count 99 value 72.3
+probe: transition line -201627 6->7 count 76 value 13.2
+probe: transition line -201594 3->6 count 158 value 125.2
+probe: transition line -201279 2->7 count 24 value 4.9
+probe: transition line -201278 2->6 count 25 value 0.0
+probe: transition line -201229 3->7 count 34 value 30.3
+probe: transition line -201229 6->7 count 35 value 28.8
+probe: transition line -201228 2->6 count 34 value 40.1
+probe: transition line -201228 3->6 count 37 value 5.4
+probe: transition line -201228 7->6 count 53 value 4.6
+probe: transition line -201131 5->3 count 23 value 6.9
+probe: transition line -201131 6->3 count 69 value 106.5
+probe: transition line -201113 6->2 count 161 value 31.2
+probe: transition line -200911 0->7 count 43 value 23.3
+probe: transition line -105760 1->0 count 469 value 253.8
+probe: transition line -11963 1->6 count 180 value 0.7
+probe: transition line -11821 7->1 count 9 value 0.1
+probe: transition line -11783 0->7 count 9 value 0.0
+probe: transition line -11767 6->1 count 152 value 0.0
+probe: transition line -11767 7->1 count 28 value 0.0
+probe: transition line -11764 3->5 count 60 value 0.0
+probe: transition line -11758 3->5 count 60 value 0.0
+probe: transition line -10644 6->5 count 20 value 0.1
+probe: transition line -10629 7->6 count 728 value 0.1
+probe: transition line -10620 0->7 count 21 value 0.0
+probe: transition line -10620 6->7 count 707 value 0.0
+probe: transition line -10554 5->6 count 20 value 0.0
+probe: transition line -10491 6->5 count 379 value 0.0
+probe: transition line -10421 0->7 count 128 value 0.0
+probe: transition line -10184 6->2 count 60 value 0.2
+probe: transition line -10127 6->2 count 180 value 0.1
+probe: transition line -9481 1->6 count 680 value 1.3
+probe: transition line -9481 7->6 count 680 value 0.0
+probe: transition line -9449 7->1 count 440 value 1.6
+probe: transition line -9401 5->7 count 253 value 0.0
+probe: transition line -9401 6->7 count 470 value 0.0
+probe: transition line -9400 2->6 count 712 value 0.2
+probe: transition line -9400 7->6 count 28 value 0.0
+probe: transition line -9388 6->7 count 324 value 0.1
+probe: transition line -9387 2->6 count 180 value 0.2
+probe: transition line -9362 5->1 count 76 value 0.0
+probe: transition line -9362 6->1 count 137 value 0.0
+probe: transition line -9362 7->1 count 27 value 0.0
+probe: transition line -9361 2->5 count 240 value 0.1
+probe: transition line -7361 5->3 count 40 value 0.0
+probe: transition line -7361 7->3 count 145 value 558.0
+probe: transition line -7347 5->2 count 234 value 0.0
+probe: transition line -7347 6->2 count 637 value 0.0
+probe: transition line -7347 7->2 count 146 value 0.0
+probe: transition line -5347 0->7 count 4 value 0.2
+probe: transition line -5347 2->7 count 38 value 0.0
+probe: transition line -5347 6->7 count 156 value 165.9
+probe: transition line -5346 3->6 count 60 value 0.0
+probe: transition line -5346 5->6 count 59 value 0.0
+probe: transition line -5346 7->6 count 59 value 0.0
+probe: transition line -4818 6->3 count 58 value 0.0
+probe: transition line -4818 7->3 count 2 value 9.3
+probe: transition line -4746 2->6 count 79 value 0.1
+probe: transition line -4627 2->7 count 57 value 0.0
+probe: transition line -4627 6->7 count 60 value 0.0
+probe: transition line -4594 3->6 count 98 value 0.0
+probe: transition line -4279 2->7 count 19 value 0.0
+probe: transition line -4278 2->6 count 19 value 0.0
+probe: transition line -4229 3->7 count 19 value 17.2
+probe: transition line -4229 6->7 count 19 value 15.0
+probe: transition line -4228 2->6 count 20 value 0.0
+probe: transition line -4228 3->6 count 20 value 0.0
+probe: transition line -4228 7->6 count 19 value 2.8
+probe: transition line -4131 5->3 count 19 value 0.0
+probe: transition line -4131 6->3 count 59 value 0.0
+probe: transition line -4113 6->2 count 118 value 0.0
+probe: transition line -3911 0->7 count 27 value 1.7
+probe: transition line -2000 1->-1 count 1864 value 7.8
+probe: transition line -2000 1->1 count 881 value 0.4
+probe: transition line -2000 1->2 count 947 value 0.1
+probe: transition line -2000 1->4 count 38 value 0.0
+probe: transition line -2000 1->5 count 496 value 0.5
+probe: transition line -2000 1->6 count 17 value 0.0
+probe: transition line -2000 1->7 count 40 value 0.0
+probe: transition line -2000 1->8 count 259 value 0.0
+probe: transition line -2000 8->-1 count 2 value 4.2
+probe: transition line -2000 8->1 count 124 value 18.6
+probe: transition line -2000 8->2 count 93 value 64.3
+probe: transition line -2000 8->4 count 22 value 5.1
+probe: transition line -2000 8->7 count 18 value 45.1
+probe: transition line -2000 8->8 count 156 value 143.9
+probe: transition line -1000 -2->-1 count 469 value 253.8
+probe: transition line -1000 -2->1 count 1818 value 0.0
+probe: transition line -1000 -2->5 count 101 value 0.0
+probe: transition line -1000 -2->6 count 1 value 0.0
+probe: transition line -1000 -2->7 count 42 value 0.0
+probe: transition line -1000 -2->8 count 88 value 0.0
+probe: transition line -1000 8->1 count 83 value 86.7
+probe: transition line -1000 8->2 count 5 value 21.0
+probe: transition line -1000 8->8 count 73 value 48.0
+probe: transition line 911 0->7 count 27 value 213381.1
+probe: transition line 1113 6->2 count 118 value 1109135.4
+probe: transition line 1131 5->3 count 19 value 198548.5
+probe: transition line 1131 6->3 count 59 value 592445.4
+probe: transition line 1228 2->6 count 20 value 209715.2
+probe: transition line 1228 3->6 count 20 value 209715.2
+probe: transition line 1228 7->6 count 19 value 199229.4
+probe: transition line 1229 3->7 count 19 value 199229.4
+probe: transition line 1229 6->7 count 19 value 199229.4
+probe: transition line 1278 2->6 count 19 value 199229.4
+probe: transition line 1279 2->7 count 19 value 199229.4
+probe: transition line 1594 3->6 count 98 value 845414.4
+probe: transition line 1627 2->7 count 57 value 572784.6
+probe: transition line 1627 6->7 count 60 value 471859.2
+probe: transition line 1746 2->6 count 79 value 670310.4
+probe: transition line 1818 6->3 count 58 value 457441.3
+probe: transition line 1818 7->3 count 2 value 14417.9
+probe: transition line 2346 3->6 count 60 value 629145.6
+probe: transition line 2346 5->6 count 59 value 618659.8
+probe: transition line 2346 7->6 count 59 value 618659.8
+probe: transition line 2347 0->7 count 4 value 41943.0
+probe: transition line 2347 2->7 count 38 value 398458.9
+probe: transition line 2347 6->7 count 156 value 1635778.6
+probe: transition line 4347 5->2 count 234 value 914298.9
+probe: transition line 4347 6->2 count 637 value 2837913.6
+probe: transition line 4347 7->2 count 146 value 1322368.0
+probe: transition line 4361 5->3 count 40 value 417996.8
+probe: transition line 4361 7->3 count 145 value 1520317.4
+probe: transition line 6361 2->5 count 240 value 943104.0
+probe: transition line 6362 5->1 count 76 value 105723.9
+probe: transition line 6362 6->1 count 137 value 36413.4
+probe: transition line 6362 7->1 count 27 value 76056.6
+probe: transition line 6387 2->6 count 180 value 1887436.8
+probe: transition line 6388 6->7 count 324 value 3582197.8
+probe: transition line 6400 2->6 count 712 value 3513978.9
+probe: transition line 6400 7->6 count 28 value 256901.1
+probe: transition line 6401 5->7 count 253 value 227035.1
+probe: transition line 6401 6->7 count 470 value 217014.3
+probe: transition line 6449 7->1 count 440 value 3910533.1
+probe: transition line 6481 1->6 count 680 value 4128727.0
+probe: transition line 6481 7->6 count 680 value 373268.5
+probe: transition line 7127 6->2 count 180 value 1887436.8
+probe: transition line 7184 6->2 count 60 value 629145.6
+probe: transition line 7421 0->7 count 128 value 363561.0
+probe: transition line 7491 6->5 count 379 value 478306.3
+probe: transition line 7554 5->6 count 20 value 23593.0
+probe: transition line 7620 0->7 count 21 value 7529.5
+probe: transition line 7620 6->7 count 707 value 17681.4
+probe: transition line 7629 7->6 count 728 value 25210.9
+probe: transition line 7644 6->5 count 20 value 23593.0
+probe: transition line 8758 3->5 count 60 value 629145.6
+probe: transition line 8764 3->5 count 60 value 626995.2
+probe: transition line 8767 6->1 count 152 value 170590.2
+probe: transition line 8767 7->1 count 28 value 29950.0
+probe: transition line 8783 0->7 count 9 value 4866.0
+probe: transition line 8821 7->1 count 9 value 4866.0
+probe: transition line 8963 1->6 count 180 value 200540.2
+probe: Flush entered closed line 5439 478
+probe: Flush entered open line 5439 2519
+probe: Flush line 1992 3
+probe: Flush line 2560 2
+probe: Flush line 297 1
+probe: Flush line 4779 160
+probe: Flush line 567 20
+probe: Flush line 5760 2280
+probe: Flush line 7522 46
+probe: Flush line 7946 20
+probe: Flush line 8178 1
+probe: vkBeginCommandBuffer line 5100 2519
+probe: vkBeginCommandBuffer line 5605 2277
+probe: vkCmdBeginRendering line 1124 782
+probe: vkCmdBeginRendering line 1145 762
+probe: vkCmdBeginRendering line 1829 79
+probe: vkCmdBeginRendering line 4394 4542
+probe: vkCmdBeginRendering line 7164 180
+probe: vkCmdBeginRendering line 7192 180
+probe: vkCmdEndRendering line 1126 782
+probe: vkCmdEndRendering line 1147 762
+probe: vkCmdEndRendering line 1838 79
+probe: vkCmdEndRendering line 5181 4542
+probe: vkCmdEndRendering line 7165 180
+probe: vkCmdEndRendering line 7193 180
+probe: vkCmdPipelineBarrier2 line 1273 19
+probe: vkCmdPipelineBarrier2 line 1289 19
+probe: vkCmdPipelineBarrier2 line 1601 408
+probe: vkCmdPipelineBarrier2 line 1753 237
+probe: vkCmdPipelineBarrier2 line 2343 198
+probe: vkCmdPipelineBarrier2 line 2370 515
+probe: vkCmdPipelineBarrier2 line 2475 198
+probe: vkCmdPipelineBarrier2 line 2648 9278
+probe: vkCmdPipelineBarrier2 line 4688 488
+probe: vkCmdPipelineBarrier2 line 4705 488
+probe: vkCmdPipelineBarrier2 line 5473 488
+probe: vkCmdPipelineBarrier2 line 5480 488
+probe: vkCmdPipelineBarrier2 line 5501 160
+probe: vkCmdPipelineBarrier2 line 5510 160
+probe: vkCmdPipelineBarrier2 line 6446 560
+probe: vkCmdPipelineBarrier2 line 7436 128
+probe: vkCmdPipelineBarrier2 line 7459 30
+probe: vkCmdPipelineBarrier2 line 8206 63
+probe: vkCmdPipelineBarrier2 line 8231 63
+probe: vkCmdPipelineBarrier2 line 8884 76
+probe: vkCmdPipelineBarrier2 line 8922 180
+probe: vkCmdPipelineBarrier2 line 931 27

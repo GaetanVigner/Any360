@@ -1,0 +1,149 @@
+﻿gfx_replay: pass 0: GPU 1888.225 ms a frame running batches, 300417594.208 copying 146.51 MB of guest memory
+gfx_replay: pass 0: GPU ms a frame by kind: other 261.587 draws 521.861 resolves 273.925 MSAA resolves 0.449 depth resolves 33.817 texture copies 124.047 write-backs 22.683 2x layer copies 648.294
+gfx_replay: pass 0: 10.89 MB queued a frame
+gfx_replay: pass 0: 9.838 ms a frame on the command processor's thread, 20523.929 on the renderer's, 20940.784 waiting for it
+gfx_replay: pass 0: 20950.62 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 1: GPU 1688.224 ms a frame running batches, 240346095.091 copying 205.69 MB of guest memory
+gfx_replay: pass 1: GPU ms a frame by kind: other 204.818 draws 511.653 resolves 200.676 MSAA resolves 0.558 depth resolves 33.079 texture copies 94.166 write-backs 7.008 2x layer copies 635.003
+gfx_replay: pass 1: 10.89 MB queued a frame
+gfx_replay: pass 1: 9.306 ms a frame on the command processor's thread, 1353.956 on the renderer's, 1981.252 waiting for it
+gfx_replay: pass 1: 1990.56 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 2: GPU 1697.511 ms a frame running batches, 240354060.238 copying 294.38 MB of guest memory
+gfx_replay: pass 2: GPU ms a frame by kind: other 204.906 draws 513.712 resolves 202.931 MSAA resolves 0.573 depth resolves 33.153 texture copies 93.806 write-backs 7.058 2x layer copies 640.092
+gfx_replay: pass 2: 10.89 MB queued a frame
+gfx_replay: pass 2: 9.262 ms a frame on the command processor's thread, 1178.359 on the renderer's, 1811.266 waiting for it
+gfx_replay: pass 2: 1820.53 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: pass 3: GPU 1701.531 ms a frame running batches, 420633659.085 copying 1746.01 MB of guest memory
+gfx_replay: pass 3: GPU ms a frame by kind: other 206.937 draws 513.740 resolves 204.057 MSAA resolves 0.571 depth resolves 33.226 texture copies 93.796 write-backs 7.035 2x layer copies 640.848
+gfx_replay: pass 3: 10.89 MB queued a frame
+gfx_replay: pass 3: 9.318 ms a frame on the command processor's thread, 1441.926 on the renderer's, 2073.351 waiting for it
+gfx_replay: pass 3: 2082.67 ms running the kicks (0.000 ms a frame over 0 frames)
+gfx_replay: any360::host::rexglue binding
+gfx_replay: 30 kicks (0 stopped early), 100936 pages (0 outside), 0 reference frames, 0 compared, 20 presented
+gfx_replay: 216 waits on the CPU passed
+gfx_replay: 2219.4 ms in all; renderer ms: draws 0.0 (setup 0.0 with textures 0.0 and their hashing 1.9, targets 0.0, constants 0.0 with indices 0.0, record 0.0), submit 0.0, resolves 0.0, swaps 0.0; 0.00 us a draw
+gfx_replay: texture sets: 10004 looked up, 3475 made (34.7%), 695.0 made a frame; 0 flushes of the recording threads' kept sets
+gfx_replay: AMD Radeon(TM) Graphics: 43264 draws, 37476 skipped, 0 failed; 1840 resolves, 412 shaders, 235 pipelines, 27 render targets, 814 texture uploads; 0.0 ms creating pipelines; 0 sample resolves (0.0 Mpixels), 0 surfaces back to one sample (0 given samples again, 0 of them from the pool); 294 EDRAM alias copies (136 depth into colour, 0 between colour formats, 762 colour clears into depth, 2770 rectangles); 520 draw extents from their vertices (0.000 ms); 2x as views: layers loaded 120 times, copied back 78 (922.7 Mpixels; 0 copies a row), 360 resolves from the layers
+gfx_replay: memexports 648 (last pass 162): 122 logged (3277120 stores), 116 waits for logged exports, 0 written again after an upload, 72 idle waits
+gfx_replay: synchronous memexports (last pass): 40 drawn, 0 unbounded, 0 oversized
+gfx_replay: synchronous memexport cost (last pass): drawn 263.03 ms, 1.0 MB (40 from pixel shaders, 0 from textured vertex shaders); compute 0.00 ms, 0.0 MB
+gfx_replay: synchronous memexport phases (last pass): prepare 0.07 ms, flush 1.44, wait 260.80, write-back 0.67; largest oversized log 0.0 MB (0 invocations x 0 stores x 3 dwords; a batch region 12.0 MB, grown 3 time(s))
+gfx_replay: host allocations 4471368 (1339.6 MB requested); process peak working set 4011 MB, peak private 4470 MB
+gfx_replay: texture uploads by texture (0 textures, 0.0 ms loading):
+gfx_replay: depth resolves stored in place, copies not made: 0
+gfx_replay: PM4 packets executed:
+    157728  SET_CONSTANT
+     85812  IM_LOAD
+     77692  LOAD_ALU_CONSTANT
+     71380  SET_BIN_MASK_LO
+     43512  DRAW_INDX
+     39556  DRAW_INDX_2
+     16328  INDIRECT_BUFFER
+     12260  SET_BIN_MASK_HI
+     10392  EVENT_WRITE
+      8164  IM_LOAD_IMMEDIATE
+      7268  WAIT_REG_MEM
+      6660  EVENT_WRITE_EXT
+      6504  INVALIDATE_STATE
+      6476  EVENT_WRITE_SHD
+       176  INTERRUPT
+       100  SET_BIN_SELECT_LO
+        20  XE_SWAP
+        20  SET_BIN_SELECT_HI
+        20  REG_RMW
+probe: transition line 902 0->7 count 27 mpixels 213.4
+probe: transition line 1104 6->2 count 118 mpixels 1109.1
+probe: transition line 1122 5->3 count 19 mpixels 198.5
+probe: transition line 1122 6->3 count 59 mpixels 592.4
+probe: transition line 1219 2->6 count 20 mpixels 209.7
+probe: transition line 1219 3->6 count 20 mpixels 209.7
+probe: transition line 1219 7->6 count 19 mpixels 199.2
+probe: transition line 1220 3->7 count 19 mpixels 199.2
+probe: transition line 1220 6->7 count 19 mpixels 199.2
+probe: transition line 1269 2->6 count 19 mpixels 199.2
+probe: transition line 1270 2->7 count 19 mpixels 199.2
+probe: transition line 1585 3->6 count 98 mpixels 845.4
+probe: transition line 1618 2->7 count 57 mpixels 572.8
+probe: transition line 1618 6->7 count 60 mpixels 471.9
+probe: transition line 1737 2->6 count 79 mpixels 670.3
+probe: transition line 1809 6->3 count 58 mpixels 457.4
+probe: transition line 1809 7->3 count 2 mpixels 14.4
+probe: transition line 2337 3->6 count 60 mpixels 629.1
+probe: transition line 2337 5->6 count 59 mpixels 618.7
+probe: transition line 2337 7->6 count 59 mpixels 618.7
+probe: transition line 2338 0->7 count 4 mpixels 41.9
+probe: transition line 2338 2->7 count 38 mpixels 398.5
+probe: transition line 2338 6->7 count 156 mpixels 1635.8
+probe: transition line 4311 5->2 count 234 mpixels 914.3
+probe: transition line 4311 6->2 count 637 mpixels 2837.9
+probe: transition line 4311 7->2 count 146 mpixels 1322.4
+probe: transition line 4325 5->3 count 40 mpixels 418.0
+probe: transition line 4325 7->3 count 145 mpixels 1520.3
+probe: transition line 6294 2->5 count 240 mpixels 943.1
+probe: transition line 6295 5->1 count 76 mpixels 105.7
+probe: transition line 6295 6->1 count 137 mpixels 36.4
+probe: transition line 6295 7->1 count 27 mpixels 76.1
+probe: transition line 6320 2->6 count 180 mpixels 1887.4
+probe: transition line 6321 6->7 count 324 mpixels 3582.2
+probe: transition line 6333 2->6 count 712 mpixels 3514.0
+probe: transition line 6333 7->6 count 28 mpixels 256.9
+probe: transition line 6334 5->7 count 253 mpixels 227.0
+probe: transition line 6334 6->7 count 470 mpixels 217.0
+probe: transition line 6382 7->1 count 440 mpixels 3910.5
+probe: transition line 6414 1->6 count 680 mpixels 4128.7
+probe: transition line 6414 7->6 count 680 mpixels 373.3
+probe: transition line 7060 6->2 count 180 mpixels 1887.4
+probe: transition line 7117 6->2 count 60 mpixels 629.1
+probe: transition line 7354 0->7 count 128 mpixels 363.6
+probe: transition line 7424 6->5 count 379 mpixels 478.3
+probe: transition line 7487 5->6 count 20 mpixels 23.6
+probe: transition line 7553 0->7 count 21 mpixels 7.5
+probe: transition line 7553 6->7 count 707 mpixels 17.7
+probe: transition line 7562 7->6 count 728 mpixels 25.2
+probe: transition line 7577 6->5 count 20 mpixels 23.6
+probe: transition line 8683 3->5 count 60 mpixels 629.1
+probe: transition line 8689 3->5 count 60 mpixels 627.0
+probe: transition line 8692 6->1 count 152 mpixels 170.6
+probe: transition line 8692 7->1 count 28 mpixels 29.9
+probe: transition line 8708 0->7 count 9 mpixels 4.9
+probe: transition line 8746 7->1 count 9 mpixels 4.9
+probe: transition line 8888 1->6 count 180 mpixels 200.5
+probe: vkBeginCommandBuffer line 5064 2519
+probe: vkBeginCommandBuffer line 5566 2277
+probe: vkCmdBeginRendering line 1115 782
+probe: vkCmdBeginRendering line 1136 762
+probe: vkCmdBeginRendering line 1820 79
+probe: vkCmdBeginRendering line 4358 4542
+probe: vkCmdBeginRendering line 7097 180
+probe: vkCmdBeginRendering line 7125 180
+probe: vkCmdEndRendering line 1117 782
+probe: vkCmdEndRendering line 1138 762
+probe: vkCmdEndRendering line 1829 79
+probe: vkCmdEndRendering line 5145 4542
+probe: vkCmdEndRendering line 7098 180
+probe: vkCmdEndRendering line 7126 180
+probe: vkCmdPipelineBarrier2 line 1264 19
+probe: vkCmdPipelineBarrier2 line 1280 19
+probe: vkCmdPipelineBarrier2 line 1592 408
+probe: vkCmdPipelineBarrier2 line 1744 237
+probe: vkCmdPipelineBarrier2 line 2334 198
+probe: vkCmdPipelineBarrier2 line 2361 515
+probe: vkCmdPipelineBarrier2 line 2466 198
+probe: vkCmdPipelineBarrier2 line 2630 9278
+probe: vkCmdPipelineBarrier2 line 4652 488
+probe: vkCmdPipelineBarrier2 line 4669 488
+probe: vkCmdPipelineBarrier2 line 5073 2519
+probe: vkCmdPipelineBarrier2 line 5434 488
+probe: vkCmdPipelineBarrier2 line 5441 488
+probe: vkCmdPipelineBarrier2 line 5462 160
+probe: vkCmdPipelineBarrier2 line 5471 160
+probe: vkCmdPipelineBarrier2 line 5580 2277
+probe: vkCmdPipelineBarrier2 line 6379 560
+probe: vkCmdPipelineBarrier2 line 7369 128
+probe: vkCmdPipelineBarrier2 line 7392 30
+probe: vkCmdPipelineBarrier2 line 8131 62
+probe: vkCmdPipelineBarrier2 line 8150 11304
+probe: vkCmdPipelineBarrier2 line 8156 62
+probe: vkCmdPipelineBarrier2 line 8809 76
+probe: vkCmdPipelineBarrier2 line 8847 180
+probe: vkCmdPipelineBarrier2 line 922 27
