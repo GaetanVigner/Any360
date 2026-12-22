@@ -5,7 +5,8 @@ A title's statically linked XDK libraries (D3D runtime, CRT, XAPI, audio, D3DX /
 zlib) are replaced function by function with Any360's natives (docs/NATIVE_FUNCTIONS.md). For each title this
 counts, by category:
 - total: the title's functions inside its library ranges (titles/<title>/modules.json, kind library);
-- bound: those the title's port binds to a native of Any360 (its sources, as tools/title_progress.py reads them);
+- bound: those the title's port binds to a native of Any360 (its sources, as tools/title_progress.py reads them, and
+  the binding files its build writes from Any360's generators, out/build/<title>_xdk_*.cpp and _xapi_*.cpp);
   title_local: those it binds to its own decompiled copy (`decomp::`), which Any360's shared native is to replace
   (docs/DESIGN.md: a library is not decompiled per title), counted apart and not as bound;
 - 100x / limit / open / unmeasured: the bound functions by their proof in docs/perf/functions.json
@@ -165,6 +166,23 @@ def repo_commit(path):
         return ''
 
 
+def build_bindings(cfg):
+    """address -> {handler, file} of the bindings a title's build writes from Any360's generators (tools/xdk_crt.py,
+    tools/xapi_fibers.py: `<repo>/out/build/<title>_xdk_*.cpp`, `<title>_xapi_*.cpp`), which its sources only include."""
+    import inventory
+    bound = {}
+    for src in cfg.get('port_src', []):
+        build = Path(src).parent / 'out' / 'build'
+        for path in sorted(build.glob('*_xdk_*.cpp')) + sorted(build.glob('*_xapi_*.cpp')) if build.exists() else []:
+            for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+                m = inventory.BIND.search(line)
+                if m and m.group('handler'):
+                    name = line.split('//', 1)[1].strip() if '//' in line else ''
+                    bound.setdefault(int(m.group('address'), 16),
+                                     {'handler': m.group('handler'), 'file': path.name, 'name': name})
+    return bound
+
+
 def title_local(row):
     """A function the port binds to its own decompiled copy, not to a native of Any360."""
     return row['handler'].startswith('decomp::') or '/decomp/' in '/' + row['file'].replace('\\', '/')
@@ -180,7 +198,15 @@ def refresh_title(title, seed):
     if not all(Path(g).exists() for g in generated):
         return None
     rows = title_progress.functions(cfg, title)
+    generated_bound = build_bindings(cfg)
+    for r in rows:
+        b = generated_bound.get(int(r['address'], 16))
+        if b and r['state'] != 'native':
+            r['state'], r['handler'], r['file'] = 'native', b['handler'], b['file']
     names = names_by_address(title, seed)
+    for a, b in generated_bound.items():
+        if b['name']:
+            names.setdefault(a, b['name'])
     counts = defaultdict(Counter)
     bound = []
     for r in rows:

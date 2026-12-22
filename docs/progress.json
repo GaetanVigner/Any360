@@ -442,9 +442,9 @@
     },
     "CRT": {
      "total": 924,
-     "ported": 0,
+     "ported": 13,
      "100x": 0,
-     "limit": 0
+     "limit": 3
     },
     "XAPI": {
      "total": 560,
@@ -468,7 +468,7 @@
    "fable2": {
     "D3D runtime": {
      "total": 408,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
@@ -480,9 +480,9 @@
     },
     "CRT": {
      "total": 568,
-     "ported": 0,
+     "ported": 15,
      "100x": 0,
-     "limit": 0
+     "limit": 4
     },
     "XAPI": {
      "total": 280,
@@ -524,13 +524,13 @@
     },
     "CRT": {
      "total": 516,
-     "ported": 0,
+     "ported": 14,
      "100x": 0,
-     "limit": 0
+     "limit": 5
     },
     "XAPI": {
      "total": 410,
-     "ported": 0,
+     "ported": 3,
      "100x": 0,
      "limit": 0
     },
@@ -562,13 +562,13 @@
     },
     "CRT": {
      "total": 564,
-     "ported": 0,
+     "ported": 15,
      "100x": 0,
-     "limit": 0
+     "limit": 3
     },
     "XAPI": {
      "total": 225,
-     "ported": 0,
+     "ported": 3,
      "100x": 0,
      "limit": 0
     },
@@ -600,9 +600,9 @@
     },
     "CRT": {
      "total": 256,
-     "ported": 0,
+     "ported": 9,
      "100x": 0,
-     "limit": 0
+     "limit": 3
     },
     "XAPI": {
      "total": 295,
@@ -676,9 +676,9 @@
     },
     "CRT": {
      "total": 513,
-     "ported": 0,
+     "ported": 17,
      "100x": 0,
-     "limit": 0
+     "limit": 1
     },
     "XAPI": {
      "total": 134,
@@ -696,9 +696,9 @@
   },
   "all": {
    "total": 79226,
-   "ported": 361,
+   "ported": 452,
    "100x": 2,
-   "limit": 32
+   "limit": 51
   }
  },
  "titles": {
