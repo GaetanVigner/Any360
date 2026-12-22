@@ -1,0 +1,6 @@
+power1_cap 15000000 power2_cap 15000000 dpm_level auto
+governor powersave epp balance_performance cpu_max_khz 3501250
+power_profile none
+ac 1 battery 98% steam_running 2
+display 800x1280@90.00*
+screenlock autolock false timeout 0; idle inhibited by systemd-inhibit for each launch
