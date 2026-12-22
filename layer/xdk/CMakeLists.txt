@@ -151,7 +151,7 @@ set(XDK_I3DL2_BUILDS
     "simpsons 82C50660 kC kSplit"
     "tdu 826B2260 kD kSplit"
     "sonic06 82562E70 kD kSplit"
-    "mirrorsedge 82826620 kE kSplit"
+    "mirrorsedge 82826620 kE kFused"
     "gta4 8216EC60 kE kSplit")
 set(XDK_MIX_BUILDS
     "crackdown 82A4B7C8 0x82D2AF58 kFused 82A4B6A0 bound"
@@ -161,7 +161,7 @@ set(XDK_MIX_BUILDS
     "simpsons 82C3DC08 0x82E2D980 kSplit 82C3DA80 own"
     "fable2 82CD8F58 0x83337070 kFused 82CD8E38 own"
     "svr2009 82760980 0x82CDB0D0 kSplit 82760860 own"
-    "mirrorsedge 82824990 0x8310CAC0 kSplit 82824D10 own"
+    "mirrorsedge 82824990 0x8310CAC0 kFused 82824D10 own"
     "gta4 8216D7E0 0x8314749C kSplit 8216DBB0 own")
 foreach(_build ${XDK_MIX_BUILDS} ${XDK_I3DL2_BUILDS})
   string(REPLACE " " ";" _build "${_build}")
