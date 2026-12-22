@@ -12,7 +12,7 @@
 A release passes when:
 - its tag is v<Any360 version>.<iteration> (v0.1.847.1: the first release on Any360 0.1.847, .2 a re-release on the
   same version). Date tags up to v2026.12.15 are legacy: only the packages, the Latest flag, the catalog entry and
-  LICENSE are refused; the rest is reported;
+  LICENSE are refused (and a held version, when --inspect reads it); the rest is reported;
 - it has exactly 4 assets, no other file: <Repo>-<tag>-windows-x64-standalone.zip, <Repo>-<tag>-windows-x64.zip,
   <Repo>-<tag>-linux-x64-standalone.zip and <Repo>-<tag>-linux-x64.zip;
 - the Any360 version the build shows is the tag's: the game exe of the Windows raw zip holds version.cpp's
@@ -24,6 +24,8 @@ A release passes when:
 - the repository has a LICENSE file at the tag (the default branch for a legacy tag or a tag not pushed yet), and
   the README a License line ("## License" or a line starting with "License") naming that file's license (AGPL-3.0
   for a new port; a repository's existing license, GPL-2.0, GPL-3.0, BSD-3-Clause..., stays);
+- its Any360 version (the tag's; a legacy tag: the one the build shows) is not held (tools/release_holds.json), or
+  every zip read ships <game exe>.toml next to the game exe with the hold's override line;
 - the published release is the repository's Latest (the launcher's store installs releases/latest);
 - its title is in the catalog, each catalog asset pattern (the store's download) picks the raw zip of its OS, and
   the entry has "glyphs" (true/false), "state" (alpha, beta or release) and a Windows and a Linux pattern.
@@ -37,7 +39,7 @@ import struct
 import subprocess
 import sys
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 OWNER = 'GaetanVigner'
@@ -52,6 +54,7 @@ WINDOWS = ('windows-x64', 'windows-x64-standalone')
 # version.cpp's two strings as MSVC lays them out: "0.1.810\0" then the commit "08b8b750\0".
 VERSION_STAMP = re.compile(rb'(?<![0-9.])(\d+\.\d+\.\d+)\x00{1,8}([0-9a-f]{7,40})\x00')
 RT_GROUP_ICON = 14
+HOLDS = Path(__file__).resolve().parent / 'release_holds.json'
 LICENSE_FILE = re.compile(r'^(LICENSE|LICENCE|COPYING)(\.md|\.txt)?$', re.IGNORECASE)
 README_LICENSE = re.compile(r'^[ \t]*(#+[ \t]*)?(\*\*)?Licen[cs]e\b', re.IGNORECASE | re.MULTILINE)
 # SPDX id -> (how its text starts or reads, how a README names it)
@@ -167,7 +170,7 @@ def read_binaries(zips, exe):
     out = {}
     for path in zips:
         path = Path(path)
-        info = {'exe': None, 'icon': None, 'stamps': set(), 'blobs': [], 'launchers': {}}
+        info = {'exe': None, 'icon': None, 'stamps': set(), 'blobs': [], 'launchers': {}, 'configs': {}}
         out[path.name] = info
         if not zipfile.is_zipfile(path):
             info['bad'] = True
@@ -182,7 +185,15 @@ def read_binaries(zips, exe):
                     info['stamps'] = stamps(data)
                 tops = [n for n in z.namelist() if n.count('/') == 1 and n.lower().endswith('.exe') and n != member]
                 info['launchers'] = {n: has_group_icon(z.read(n)) for n in tops}
+                if member:
+                    config = member[:-len(PurePosixPath(member).suffix)] + '.toml'
+                    if config in z.namelist():
+                        info['configs'][config] = z.read(config).decode('utf-8', 'replace')
             else:
+                stem = PurePosixPath(exe or '').stem
+                for n in z.namelist():
+                    if stem and n.count('/') == 1 and n.split('/')[-1] == f'{stem}.toml':
+                        info['configs'][n] = z.read(n).decode('utf-8', 'replace')
                 for i in z.infolist():
                     leaf = i.filename.split('/')[-1]
                     if not i.is_dir() and i.file_size > 4096 and ('.' not in leaf or leaf.endswith('.so')):
@@ -270,8 +281,46 @@ def windows_exe(entry):
 
 # ---- the check -----------------------------------------------------------------------------------------------------
 
+def version_key(version):
+    return tuple(int(p) for p in version.split('.'))
+
+
+def holds_on(version, holds):
+    """The holds whose ranges hold version."""
+    out = []
+    for hold in holds or []:
+        for low, high, *_ in hold.get('ranges', []):
+            if version_key(low) <= version_key(version) and (high is None or version_key(version) <= version_key(high)):
+                out.append(hold)
+                break
+    return out
+
+
+def overrides(config, line):
+    """True when a TOML text sets the override line (key = value, comments and spacing aside)."""
+    key, value = (part.strip() for part in line.split('=', 1))
+    return re.search(rf'^[ \t]*{re.escape(key)}[ \t]*=[ \t]*{re.escape(value)}[ \t]*(#.*)?$', config, re.MULTILINE) is not None
+
+
+def check_holds(version, holds, binaries):
+    """(errors, notes): a release on a held Any360 version passes only when every zip read ships the override."""
+    errors, notes = [], []
+    for hold in holds_on(version, holds):
+        what = f'Any360 {version} is held ({hold["name"]}: {hold["reason"]})'
+        if not binaries:
+            errors.append(f'{what}; the zips were not read to look for the override (pass --work)')
+            continue
+        missing = [name for name, info in sorted(binaries.items())
+                   if not any(overrides(text, hold['override']) for text in info.get('configs', {}).values())]
+        if missing:
+            errors += [f'{what}: {name} ships no <game exe>.toml with "{hold["override"]}"' for name in missing]
+        else:
+            notes.append(f'{what}; every zip read ships "{hold["override"]}"')
+    return errors, notes
+
+
 def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_notes=(), binaries=None, latest=None,
-          readme=None, readme_cfg=None, license_files=None, license_ref=None, license_id=None):
+          readme=None, readme_cfg=None, license_files=None, license_ref=None, license_id=None, holds=()):
     """(errors, notes) for one release.
 
     shown: the Any360 version the build shows (None: not read); binaries: read_binaries() of the Windows zips (None:
@@ -352,6 +401,14 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
             soft.append(f'the README License line does not name {license_id}, the LICENSE file\'s license')
         else:
             notes.append(f'LICENSE is {license_id}, and the README says so')
+
+    version = detail if kind == 'new' else shown
+    if version:
+        hold_errors, hold_notes = check_holds(version, holds, binaries)
+        hard += hold_errors
+        notes += hold_notes
+    elif holds:
+        notes.append('held Any360 versions not checked: the version was not read (--inspect --work <folder>)')
 
     if kind == 'legacy':
         notes.insert(0, f'legacy date tag {tag}: only the packages, Latest, the catalog entry and LICENSE are refused')
@@ -462,7 +519,8 @@ def main(argv=None):
                           version_notes=version_notes, binaries=binaries, latest=latest,
                           readme=load_readme(args.readme, full_repo), readme_cfg=readme_cfg,
                           license_files=license_files, license_ref=license_ref,
-                          license_id=license_spdx(full_repo, license_ref, license_files))
+                          license_id=license_spdx(full_repo, license_ref, license_files),
+                          holds=json.loads(HOLDS.read_text(encoding='utf-8'))['holds'])
     print(f'{full_repo} {args.tag}: ' + ('PASS' if not errors else f'FAIL ({len(errors)})'))
     for line in notes:
         print(f'  note: {line}')
