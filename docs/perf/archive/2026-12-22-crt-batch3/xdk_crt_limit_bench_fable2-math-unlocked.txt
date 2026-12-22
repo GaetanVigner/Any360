@@ -1,0 +1,13 @@
+﻿
+== xdk_crt_limit_bench_fable2.exe math
+xdk_crt_limit_bench: fable2's recompiled functions against the natives, fastest of 3 runs
+[case] operation latencies
+operation latencies, ns: fma 0.825, mul 0.626, add 0.619, div 2.701, sqrt 4.445, convert (to integer and back) 2.475, bit operation 0.407
+[case] check pow, edges
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2) |  127.36 ->   63.22 ( 2.01x) |  1.26 |  36.57 |  37.84 |   60% |   3.37x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 8601600 timed calls (at most 0.00 B a call in a run)
+compared: 0 different
+exit : math
