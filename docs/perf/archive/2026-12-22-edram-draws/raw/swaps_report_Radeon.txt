@@ -1,0 +1,7 @@
+
+race scale 1 Radeon: 5 frames base / 5 new; new = base: 5; new = new again: 5
+race scale 2 Radeon: 5 frames base / 5 new; new = base: 5; new = new again: 5
+city scale 1 Radeon: 21 frames base / 21 new; new = base: 21; new = new again: 21
+city scale 2 Radeon: 21 frames base / 21 new; new = base: 21; new = new again: 21
+fc3 scale 1 Radeon: 8 frames base / 8 new; new = base: 8; new = new again: 8
+fc3 scale 2 Radeon: 8 frames base / 8 new; new = base: 8; new = new again: 8
