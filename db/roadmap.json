@@ -19262,6 +19262,16 @@
 }
 },
 {
+"id":"D3DQuery_GetData (later runtime)",
+"family":"D3D",
+"state":"missing",
+"uses":4,
+"source":"static call sites",
+"titles":{
+"fable2":4
+}
+},
+{
 "id":"D3D tiling GPU wait",
 "family":"D3D",
 "state":"missing",

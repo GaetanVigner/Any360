@@ -2822,6 +2822,15 @@
   "note": "an event, occlusion (its blocks summed) or extent query's result, S_FALSE while the GPU is behind its frame (the command buffer kicked when issued this frame)"
  },
  {
+  "name": "D3DQuery_GetData (later runtime)",
+  "library": "D3D",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x8220BE78"
+  },
+  "note": "IDirect3DQuery9::GetData of the later D3D runtime, inlined into Fable II's own code (outside its modules.json D3D range; Black Ops' sub_824B8170 is the same code, read by hand): a status byte at +20 (bit 6 issued, bit 7 set by an occlusion answer), D3DERR_NOTAVAILABLE when not issued, frame +24, blocks +28 summed (count +148, bytes +152), the unwritten test on the last block's words 4-5 after the sums; device +10896, +10908, +10941 bit 1, +10376. No native: the variant of D3DQuery_GetData written for it was dropped unbuilt (branch d3d-query-fable2-dropped). Fable II's 45 s spin here waits on GPU result latency (sub_8220BDD8 over the lists of sub_8220BCF8 and sub_82B26AE0), not on GetData's own work"
+ },
+ {
   "name": "D3DQuery_Issue",
   "library": "D3D",
   "any360": "native",
