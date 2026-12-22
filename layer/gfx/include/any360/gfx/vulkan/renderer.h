@@ -1170,6 +1170,7 @@ class VulkanRenderer : public gfx::Renderer {
   VkDescriptorSetLayout depth_copy_layout_ = VK_NULL_HANDLE;
   VkPipelineLayout depth_copy_pipeline_layout_ = VK_NULL_HANDLE;
   std::map<VkFormat, VkPipeline> depth_copy_pipelines_;
+  bool DepthCopyLayouts();  // depth_copy_layout_ and depth_copy_pipeline_layout_, made once
   VkPipeline DepthStencilCopyPipeline(VkFormat format);
   VkPipelineLayout depth_words_pipeline_layout_ = VK_NULL_HANDLE;
   std::map<VkFormat, VkPipeline> depth_words_pipelines_;

@@ -1308,9 +1308,7 @@ std::vector<uint32_t> BuildDepthStencilViewsLoadFragmentShader();  // depth_sten
 std::vector<uint32_t> BuildDepthStencilViewsBackFragmentShader();  // depth_stencil_copy_shader.cpp
 std::vector<uint32_t> BuildColourViewsCopyFragmentShader(bool into_views);  // depth_stencil_copy_shader.cpp
 
-VkPipeline VulkanRenderer::DepthStencilCopyPipeline(VkFormat format) {
-  if (const auto known = depth_copy_pipelines_.find(format); known != depth_copy_pipelines_.end()) return known->second;
-  VkPipeline& pipeline = depth_copy_pipelines_[format];
+bool VulkanRenderer::DepthCopyLayouts() {
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
   if (!depth_copy_layout_) {
@@ -1319,15 +1317,22 @@ VkPipeline VulkanRenderer::DepthStencilCopyPipeline(VkFormat format) {
     VkDescriptorSetLayoutCreateInfo layout_info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
     layout_info.bindingCount = 2;
     layout_info.pBindings = bindings;
-    if (f.vkCreateDescriptorSetLayout(d, &layout_info, nullptr, &depth_copy_layout_) != VK_SUCCESS) return VK_NULL_HANDLE;
+    if (f.vkCreateDescriptorSetLayout(d, &layout_info, nullptr, &depth_copy_layout_) != VK_SUCCESS) return false;
     const VkPushConstantRange push{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 8};
     VkPipelineLayoutCreateInfo pipeline_layout_info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     pipeline_layout_info.setLayoutCount = 1;
     pipeline_layout_info.pSetLayouts = &depth_copy_layout_;
     pipeline_layout_info.pushConstantRangeCount = 1;
     pipeline_layout_info.pPushConstantRanges = &push;
-    if (f.vkCreatePipelineLayout(d, &pipeline_layout_info, nullptr, &depth_copy_pipeline_layout_) != VK_SUCCESS) return VK_NULL_HANDLE;
+    if (f.vkCreatePipelineLayout(d, &pipeline_layout_info, nullptr, &depth_copy_pipeline_layout_) != VK_SUCCESS) return false;
   }
+  return true;
+}
+
+VkPipeline VulkanRenderer::DepthStencilCopyPipeline(VkFormat format) {
+  if (const auto known = depth_copy_pipelines_.find(format); known != depth_copy_pipelines_.end()) return known->second;
+  VkPipeline& pipeline = depth_copy_pipelines_[format];
+  if (!device_.stencil_export() || !DepthCopyLayouts()) return VK_NULL_HANDLE;
   pipeline = DepthReplacePipeline(format, depth_copy_pipeline_layout_, BuildDepthStencilCopyFragmentShader(true), 0b11);
   return pipeline;
 }
@@ -1514,7 +1519,7 @@ bool VulkanRenderer::RowsCopyDraw(VkCommandBuffer cb, Surface& s, Surface& from,
       !(from.image.usage & VK_IMAGE_USAGE_SAMPLED_BIT)) {
     return false;
   }
-  if (!DepthStencilCopyPipeline(depth_format_)) return false;  // the set and pipeline layouts
+  if (!DepthCopyLayouts()) return false;
   VkPipeline& pipeline = rows_copy_pipelines_[s.image.format];
   if (!pipeline) {
     pipeline = DepthReplacePipeline(s.image.format, depth_copy_pipeline_layout_, BuildDepthStencilCopyFragmentShader(false), 0);
@@ -1587,7 +1592,7 @@ bool VulkanRenderer::ViewsCopyDraw(VkCommandBuffer cb, Surface& s, int32_t left,
     return false;
   }
   if (!(s.views.usage & VK_IMAGE_USAGE_SAMPLED_BIT) || !(s.image.usage & VK_IMAGE_USAGE_SAMPLED_BIT)) return false;
-  if (!DepthStencilCopyPipeline(depth_format_)) return false;  // the set and pipeline layouts
+  if (!DepthCopyLayouts()) return false;
   const uint32_t mask = into_views ? (one_sample_2x_ ? 0b01 : 0b11) : 0;
   VkPipeline& pipeline = views_copy_pipelines_[uint32_t(s.views.format) << 3 | (into_views ? 0u : 4u) | mask];
   if (!pipeline) {
