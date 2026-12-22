@@ -1568,7 +1568,7 @@ std::vector<std::pair<double, double>> PowEdges() {
     const double x = (double(random.Next()) / 4294967296.0) * 64.0 + 1e-9;
     const double y = (double(random.Next()) / 4294967296.0 - 0.5) * 200.0;
     edges.push_back({x, y});
-    edges.push_back({-std::floor(x), std::floor(y)});
+    edges.push_back({-std::floor(x) - 1.0, std::floor(y)});
     edges.push_back({std::floor(x) + 1.0, double(random.Next() % 200)});
   }
   return edges;
