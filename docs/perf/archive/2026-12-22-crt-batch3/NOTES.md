@@ -124,6 +124,27 @@ left for the next pass on the binding.
 mbtowc (Fable II's 82CB81C8, 1.0x on 0.1.983 and 0.6x on 0.1.1019 over 36 calls): its kernel did not change between
 the two versions; the bind bench times it warm and cold through the binding (below).
 
+## pow in Fable II and Forza 2
+
+Fable II's pow (sub_821FE378, 104 call sites, 5.4 s of the Bowerstone profile) was not bound: tools/xdk_crt.py did
+not know pow at all (Crackdown's was bound by its own sources). It now recognises pow by its instructions (three
+builds: Crackdown's, Forza 2's, Fable II's) and reads its build from them: the table at its first lis / addi, the
+ten pool constants in the order every build first loads them.
+
+Two places differ between the builds, both found by the check against each title's recompiled code
+(`xdk_crt_limit_bench_fable2_check` / `_forza2_check`, 208 different before):
+
+- Fable II keeps 128 (the integer path's largest y) in the pool, not at table + 336: `CrtPowBuild::integer_limit`
+  (0: table + 336). The integer test's 0.5 is not loaded by Fable II's pow: `half` 0 means the value 0.5.
+- The log pow calls near 1 (log2 of x when x is within a sixteenth of 1) keeps its constants elsewhere in each
+  build: Crackdown's at table + 344 to + 479, Forza 2's 8 bytes on, Fable II's mostly in the pool in another order.
+  `CrtPowBuild::log` (`CrtPowLogBuild`) names its twelve constants by address (all 0: Crackdown's places). The three
+  logs are known builds (their own signatures in tools/xdk_crt_signatures.json, kind `pow_log`), each naming the role
+  of each distinct load in order; a pow whose log is no known build is not bound.
+
+`xdk_crt_math_tests` runs the integer, log and general paths through a build that keeps 128 and the log's constants
+in the pool (the table's places for them overwritten). The pow rows of the limit bench run on each title's image.
+
 ## A bug found on the way
 
 `OddPageCut` (the end of the AVX2 lines of an odd wide string, before its page's last line) took `last_line -
@@ -137,6 +158,9 @@ binding used it.
 - The newer sin / cos / atan2 / log builds and `_fpclass`: not reached in this batch.
 - `_output_l` (the printf family): its own batch.
 - The other `Run*Slow` paths still time the replacement through a switch (above).
+- pow in the other titles (Mirror's Edge, SvR 2009, GTA IV, Far Cry 3, The Simpsons, Burnout Paradise,
+  Split/Second, Black Ops): their pow and log builds are learned (branch crt-batch3-dropped) but not checked
+  against their recompiled code; pow's lane timing.
 - The gates of 0.1.1032 (strchr, mbtowc, the character class) are reverted only where the bind bench shows >= 1x
   on lanes; an in-game re-bench of Forza 2, Far Cry 3 and Fable II is for their port sessions.
 
@@ -149,3 +173,19 @@ u64 to double 1.07x, the character class 1.13x, asin / acos 1.63-1.95x, strchr 1
 cold; the empty string cold 1.03x), mbtowc 1.08x warm, 1.01x cold. The bench mode's rows of the smallest kinds sit
 at 0.94-1.06x: the clock's own cost (about 20 ns fenced) is most of each side there. The lane runs, the limit bench
 and the gates follow.
+
+The bind bench on the lanes (5 runs alternating A and B, 500000 calls a case, medians), with the handlers reading
+through the call's base:
+
+| kind | through the ABI, A / B | gate |
+|---|---|---|
+| unsigned 64-bit to double | 0.95x / 0.95x | kept (bench mode 1.10x) |
+| character class | 0.89x / 1.00x | kept |
+| strchr, 0 to 200 bytes warm and cold | 1.00-15x on both lanes (0 bytes warm 1.02x, 1 byte cold 1.00x) | lifted |
+| mbtowc | warm 1.07x, cold 0.99x / 1.00x | kept |
+| asin / acos core | 1.11-2.0x | (not gated) |
+
+pow in Fable II and Forza 2: `xdk_crt_limit_bench_fable2_check` and `_forza2_check` compare 24,600 pairs each (the
+edges of every path and a uniform range) with the titles' recompiled pow: 0 different once the log's constants are
+read from their own places (208 different before). Not timed on the lanes: the machine's lanes were held when the
+handler was wound down.
