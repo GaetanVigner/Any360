@@ -59,7 +59,10 @@ using xdk_bench::Call;
 using xdk_bench::kStack;
 namespace xdk = any360::xdk;
 
-constexpr uint32_t kImageBase = 0x82000000u;
+#ifndef ANY360_CRT_REF_IMAGE_BASE
+#define ANY360_CRT_REF_IMAGE_BASE 0x82000000u
+#endif
+constexpr uint32_t kImageBase = ANY360_CRT_REF_IMAGE_BASE;
 Memory g_memory;
 
 bool MapGuest(const char* image_path) {
@@ -235,6 +238,7 @@ uint64_t Returned(F&& f) {
 }
 
 int g_failures = 0;
+int g_declined = 0;
 
 // Every case (a line's sizes, a math case, the host's rows, a check) names itself as it starts and runs under a
 // watchdog: a case still running after kCaseSeconds stops the bench (exit 3), so a run never holds a lane for long.
@@ -1491,7 +1495,75 @@ const xdk::CrtTrigBuild kTrig{0x82BA3AF0, 0x820ED510, 0x82BA4308};
 const xdk::CrtAsinBuild kAsin{0x82BA3C20};
 const xdk::CrtAtan2Build kAtan2{0x82BA3B68};
 const xdk::CrtPowBuild kPow{0x82063B38, 0x820ED4C0, 0x820ED510, 0x820EDA50, 0x820ED868, 0x820EE230,
-                            0x820ED708, 0x820ED4F0, 0x82BA3AE8, 0x82063D18, 0x82BA4308};
+                            0x820ED708, 0x820ED4F0, 0x82BA3AE8, 0x82BA4300, 0x82BA4308};
+
+// pow: the calls its native leaves to the function's own code (x = 0 with y not 0, an infinite or NaN argument), the
+// host's pow, and arguments that reach every path of the function, those included.
+bool PowDeclines(double x, double y) { return y != 0.0 && (x == 0.0 || !std::isfinite(x) || !std::isfinite(y)); }
+NOINLINE double HostPow(double x, double y) { return std::pow(x, y); }
+std::vector<std::pair<double, double>> PowSpecials() {
+  const double inf = INFINITY;
+  const double v[] = {0.0, -0.0, 1.0, -1.0, 0.5, -0.5, 2.0, -2.0, 3.0, -3.0, 0.25, 10.0, -10.0, 1.5, -1.5, 7.0, 64.0,
+                      127.0, 128.0, 129.0, -127.0, -128.0, -129.0, 0.1, -0.1, 1023.0, 1024.0, 1025.0, -1074.0, -1075.0,
+                      1e20, -1e20, 1.0000000000000002e20, 1e300, -1e300, 1e-300, 2.2250738585072014e-308,
+                      2.2250738585072009e-308, 4.9406564584124654e-324, -4.9406564584124654e-324, 1e-310, -1e-310,
+                      1.7976931348623157e308, -1.7976931348623157e308, 0.9999999999999999, 1.0000000000000002,
+                      4503599627370496.0, 4503599627370497.0, 9007199254740992.0, 9007199254740994.0,
+                      9.2233720368547758e18, -9.2233720368547758e18, 3.0e19, inf, -inf,
+                      std::bit_cast<double>(0x7FF8000000000001ull), std::bit_cast<double>(0xFFF4000000000123ull),
+                      std::bit_cast<double>(0x7FF0000000000001ull)};
+  std::vector<std::pair<double, double>> out;
+  for (double x : v)
+    for (double y : v) out.push_back({x, y});
+  return out;
+}
+std::vector<std::pair<double, double>> PowRandomBits() {
+  std::vector<std::pair<double, double>> out;
+  xdk_bench::Random random(31);
+  for (int i = 0; i < 20000; ++i) {
+    const uint64_t a = uint64_t(random.Next()) << 32 | random.Next(), b = uint64_t(random.Next()) << 32 | random.Next();
+    out.push_back({std::bit_cast<double>(a), std::bit_cast<double>(b)});
+    out.push_back({std::bit_cast<double>(a), std::bit_cast<double>((b & 0x800FFFFFFFFFFFFFull) | (uint64_t(1016 + b % 16) << 52))});
+  }
+  return out;
+}
+std::vector<std::pair<double, double>> PowPaths() {
+  std::vector<std::pair<double, double>> out;
+  xdk_bench::Random random(37);
+  const auto u = [&](double lo, double hi) { return lo + (hi - lo) * (random.Next() / 4294967296.0); };
+  for (int i = 0; i < 4000; ++i) {
+    out.push_back({-u(1e-3, 100.0), std::floor(u(-40, 40))});        // negative x, integer y
+    out.push_back({-u(1e-3, 100.0), u(-40, 40)});                    // negative x, y not an integer
+    out.push_back({u(1e-3, 100.0), std::floor(u(-40, 40)) + 0.5});   // halves
+    out.push_back({std::floor(u(-50, 50)), std::floor(u(1, 140))});  // integer powers, past 128 too
+    out.push_back({u(0.5, 2.0), u(-1100, 1100)});                    // overflow, underflow, subnormal results
+    out.push_back({u(-2.0, 2.0) * 1e-308, u(-1.5, 1.5)});            // subnormal and smallest x
+    out.push_back({u(1.0, 1e300), u(-3, 3) * 1e20});                 // |y| past its limit
+    out.push_back({u(0.999, 1.001), u(-1e6, 1e6)});                  // x near 1, large y
+    out.push_back({std::bit_cast<double>(0x7FF0000000000001ull | (uint64_t(random.Next()) << 20)), u(-4, 4)});  // NaN payloads
+    out.push_back({u(-8, 8), std::bit_cast<double>(0xFFF0000000000001ull | uint64_t(random.Next()))});
+  }
+  return out;
+}
+std::vector<std::pair<double, double>> PowNearOne() {
+  std::vector<std::pair<double, double>> out(1024);
+  xdk_bench::Random random(13);
+  for (auto& [a, b] : out) {
+    a = 0.9 + 0.2 * (random.Next() / 4294967296.0);
+    b = -4.0 + 8.0 * (random.Next() / 4294967296.0);
+  }
+  return out;
+}
+std::vector<std::pair<double, double>> PowIntegers() {
+  std::vector<std::pair<double, double>> out(1024);
+  xdk_bench::Random random(14);
+  for (auto& [a, b] : out) {
+    a = double(int32_t(random.Next() % 2000u) - 999) + (random.Next() & 1 ? 0.0 : 0.25);
+    if (a == 0.0) a = 1000.0;
+    b = double(1 + random.Next() % 8u);
+  }
+  return out;
+}
 
 struct MathCase {
   const char* name;
@@ -1500,6 +1572,8 @@ struct MathCase {
   double (*reference)(double, double);
   double (*native)(double, double, bool&);
   double (*ops)(const Latency&);
+  bool (*may_decline)(double, double) = nullptr;  // the calls the native leaves to the function's own code
+  double (*host)(double, double) = nullptr;       // the host C library's function, timed and compared beside
 };
 
 uint64_t g_stack_ref[8], g_stack_nat[8];
@@ -1648,10 +1722,13 @@ std::vector<MathCase> MathCases() {
                    [](const Latency& l) { return 3 * l.bits + 3 * l.mul + l.convert + 4 * l.fma + 2 * l.add + l.div; }});
 #endif
 #ifdef ANY360_CRT_REF_POW_BUILD
+  const auto pow_ops = [](const Latency& l) { return 8 * l.bits + 7 * l.add + 13 * l.mul + 13 * l.fma + l.div + 3 * l.convert; };
   cases.push_back({"pow", "x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)", Uniform(1e-3, 8, -4, 4, 6),
-                   RefTitlePow, NatTitlePow, [](const Latency& l) {
-                     return 8 * l.bits + 7 * l.add + 13 * l.mul + 13 * l.fma + l.div + 3 * l.convert;
-                   }});
+                   RefTitlePow, NatTitlePow, pow_ops, PowDeclines, HostPow});
+  cases.push_back({"pow", "x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)", PowNearOne(), RefTitlePow, NatTitlePow,
+                   pow_ops, PowDeclines, HostPow});
+  cases.push_back({"pow", "x in [-999, 1000], y in 1..8 (integer powers)", PowIntegers(), RefTitlePow, NatTitlePow,
+                   [](const Latency& l) { return 4 * l.bits + 6 * l.mul + 2 * l.convert; }, PowDeclines, HostPow});
 #endif
   return cases;
 }
@@ -1677,6 +1754,37 @@ double Chain(const std::vector<std::pair<double, double>>& args, F&& f) {
   return best;
 }
 
+// pow's own code entered with the flush-to-zero and denormals-are-zero bits set (in the host's MXCSR and the
+// context's copy), as a title's vector code can leave them: what it leaves in the MXCSR on return, and its result
+// against a run entered with the bits clear. CrtPowNative clears them before anything else and leaves them clear
+// (host_xdk_crt_tests), so each title's code must too, with the same result.
+void CheckPowFlush(const char* name, void (*f)(Ctx&, const Memory&), const std::vector<std::pair<double, double>>& args) {
+  constexpr uint32_t kFlush = 0x8040;
+  const uint32_t csr = _mm_getcsr() & ~kFlush;
+  for (const auto& [x, y] : args) {
+    _mm_setcsr(csr);
+    Ctx& clear = Fresh();
+    clear.fpscr.csr = csr;
+    clear.f1.f64 = x, clear.f2.f64 = y;
+    f(clear, g_memory);
+    const uint64_t want = clear.f1.u64;
+    _mm_setcsr(csr | kFlush);
+    Ctx& flushed = Fresh();
+    flushed.fpscr.csr = csr | kFlush;
+    flushed.f1.f64 = x, flushed.f2.f64 = y;
+    f(flushed, g_memory);
+    const uint32_t left = _mm_getcsr();
+    _mm_setcsr(csr);
+    if ((left & kFlush) != 0 || flushed.f1.u64 != want) {
+      if (g_failures < 20) {
+        std::printf("DIFFERENT: %s(%.17g, %.17g) entered with flush set: MXCSR %04X on return, %016llX / %016llX\n", name,
+                    x, y, left, (unsigned long long)flushed.f1.u64, (unsigned long long)want);
+      }
+      ++g_failures;
+    }
+  }
+}
+
 void CheckMath(const MathCase& m) {
   for (const auto& [x, y] : m.args) {
     std::memset(H(kStack - 64), 0, 128);
@@ -1686,6 +1794,10 @@ void CheckMath(const MathCase& m) {
     bool ok = false;
     const double n = m.native(x, y, ok);
     std::memcpy(g_stack_nat, H(kStack - 16), sizeof g_stack_nat);
+    if (!ok && m.may_decline && m.may_decline(x, y)) {
+      ++g_declined;
+      continue;
+    }
     if (!ok || std::bit_cast<uint64_t>(r) != std::bit_cast<uint64_t>(n) ||
         std::memcmp(g_stack_ref, g_stack_nat, sizeof g_stack_ref)) {
       if (g_failures < 20) std::printf("DIFFERENT: %s(%.17g, %.17g): %.17g / %.17g%s\n", m.name, x, y, r, n, ok ? "" : " (declined)");
@@ -1723,6 +1835,17 @@ std::vector<MathCase> MathEdges() {
 #endif
 #ifdef ANY360_CRT_REF_POW_BUILD
   cases.push_back({"pow", "edges", PowEdges(), RefTitlePow, NatTitlePow, nullptr});
+  cases.push_back({"pow", "special values against each other", PowSpecials(), RefTitlePow, NatTitlePow, nullptr, PowDeclines});
+  cases.push_back({"pow", "random bits", PowRandomBits(), RefTitlePow, NatTitlePow, nullptr, PowDeclines});
+  cases.push_back({"pow", "paths (negative x, subnormals, overflow, underflow, |y| past its limit)", PowPaths(),
+                   RefTitlePow, NatTitlePow, nullptr, PowDeclines});
+#elif defined(ANY360_CRT_REF_SIN)
+  cases.push_back({"pow", "special values against each other", PowSpecials(), RefPow,
+                   [](double x, double y, bool& ok) { return NatPow(x, y, ok); }, nullptr, PowDeclines});
+  cases.push_back({"pow", "random bits", PowRandomBits(), RefPow, [](double x, double y, bool& ok) { return NatPow(x, y, ok); },
+                   nullptr, PowDeclines});
+  cases.push_back({"pow", "paths (negative x, subnormals, overflow, underflow, |y| past its limit)", PowPaths(), RefPow,
+                   [](double x, double y, bool& ok) { return NatPow(x, y, ok); }, nullptr, PowDeclines});
 #endif
   return cases;
 }
@@ -1748,8 +1871,17 @@ void MeasureMath(const Latency& l) {
       return m.native(x, y, ok);
     });
     const double ops = m.ops(l), bound = floor + ops;
-    std::printf("  %-6s %-52s | %7.2f -> %7.2f (%5.2fx) | %5.2f | %6.2f | %6.2f | %4.0f%% | %6.2fx\n", m.name, m.path, t_ref,
-                t_nat, t_ref / t_nat, floor, ops, bound, 100.0 * bound / t_nat, t_ref / bound);
+    const std::string title = ANY360_CRT_REF_TITLE;
+    const std::string path = title == "crackdown" ? std::string(m.path) : std::string(m.path) + ", " + title + "'s build";
+    std::printf("  %-6s %-52s | %7.2f -> %7.2f (%5.2fx) | %5.2f | %6.2f | %6.2f | %4.0f%% | %6.2fx\n", m.name, path.c_str(),
+                t_ref, t_nat, t_ref / t_nat, floor, ops, bound, 100.0 * bound / t_nat, t_ref / bound);
+    if (m.host) {
+      const double t_host = Chain(m.args, m.host);
+      size_t differ = 0;
+      for (const auto& [x, y] : m.args) differ += std::bit_cast<uint64_t>(m.host(x, y)) != std::bit_cast<uint64_t>(m.reference(x, y));
+      std::printf("  %-6s %-52s | host C library %7.2f ns (%5.2fx the native), %.1f%% of its results not the title's\n",
+                  m.name, "", t_host, t_nat / t_host, 100.0 * double(differ) / double(m.args.size()));
+    }
   }
 }
 
@@ -1829,7 +1961,15 @@ int main(int argc, char** argv) {
       const CaseClock clock(std::string("check ") + m.name + ", " + m.path);
       CheckMath(m);
     }
-    std::printf("compared: %d different\n", g_failures);
+#ifdef ANY360_CRT_REF_POW
+    {
+      const CaseClock clock("check pow entered with flush set");
+      CheckPowFlush("pow", ANY360_CRT_REF_POW, PowSpecials());
+      CheckPowFlush("pow", ANY360_CRT_REF_POW, PowPaths());
+      Fresh().fpscr.csr = _mm_getcsr();
+    }
+#endif
+    std::printf("compared: %d different, %d declined as documented\n", g_failures, g_declined);
     return g_failures ? 1 : 0;
   }
   const std::string only = argc > 3 && !math_only ? argv[3] : "";
@@ -1842,7 +1982,7 @@ int main(int argc, char** argv) {
         if (c.name.find(only) != std::string::npos) Measure(c, repeats);
     }
     xdk_bench::PrintAllocated("xdk_crt_limit_bench");
-    std::printf("compared: %d different\n", g_failures);
+    std::printf("compared: %d different, %d declined as documented\n", g_failures, g_declined);
     return g_failures ? 1 : 0;
   }
   if (!math_only) {
@@ -1859,6 +1999,6 @@ int main(int argc, char** argv) {
     MeasureMath(latency);
   }
   xdk_bench::PrintAllocated("xdk_crt_limit_bench");
-  std::printf("compared: %d different\n", g_failures);
+  std::printf("compared: %d different, %d declined as documented\n", g_failures, g_declined);
   return g_failures ? 1 : 0;
 }

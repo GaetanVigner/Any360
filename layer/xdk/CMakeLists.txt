@@ -84,13 +84,19 @@ target_compile_options(xdk_crt_bench PRIVATE -Wall -Wextra)
 # Crackdown's (xdk_crt_limit_bench) has most of them; another title's (xdk_crt_limit_bench_<title>) has the builds
 # Crackdown does not have.
 find_package(Python3 QUIET COMPONENTS Interpreter)
-foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2)
+foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2 svr2009 gta4 farcry3 splitsecond
+        burnoutparadise)
   set(XDK_CRT_REF_PIPELINE ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/${XDK_CRT_REF_TITLE}/pipeline.json)
   if(NOT Python3_Interpreter_FOUND OR NOT EXISTS ${XDK_CRT_REF_PIPELINE})
     continue()
   endif()
   file(READ ${XDK_CRT_REF_PIPELINE} XDK_CRT_REF_JSON)
-  string(JSON XDK_CRT_REF_SOURCE ERROR_VARIABLE XDK_CRT_REF_NO_SOURCE GET "${XDK_CRT_REF_JSON}" generated)
+  string(JSON XDK_CRT_REF_SOURCE_TYPE ERROR_VARIABLE XDK_CRT_REF_NO_SOURCE TYPE "${XDK_CRT_REF_JSON}" generated)
+  if(XDK_CRT_REF_SOURCE_TYPE STREQUAL "ARRAY")
+    string(JSON XDK_CRT_REF_SOURCE ERROR_VARIABLE XDK_CRT_REF_NO_SOURCE GET "${XDK_CRT_REF_JSON}" generated 0)
+  else()
+    string(JSON XDK_CRT_REF_SOURCE ERROR_VARIABLE XDK_CRT_REF_NO_SOURCE GET "${XDK_CRT_REF_JSON}" generated)
+  endif()
   if(XDK_CRT_REF_NO_SOURCE OR NOT EXISTS ${XDK_CRT_REF_SOURCE})
     continue()
   endif()
@@ -104,7 +110,8 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2)
     OUTPUT ${XDK_CRT_REF_OUT}/crt_reference_models.h
     COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py ${XDK_CRT_REF_TITLE} ${XDK_CRT_REF_OUT}
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/crt_reference_models.py ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py
-            ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/xdk_crt.py ${CMAKE_CURRENT_SOURCE_DIR}/../../db/xdk.json ${XDK_CRT_REF_PIPELINE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/xdk_crt.py ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/xdk_crt_signatures.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../db/xdk.json ${XDK_CRT_REF_PIPELINE}
     VERBATIM)
   add_executable(${XDK_CRT_REF_TARGET} tests/xdk_crt_limit_bench.cpp ${XDK_CRT_REF_OUT}/crt_reference_models.h)
   target_include_directories(${XDK_CRT_REF_TARGET} PRIVATE ${XDK_CRT_REF_OUT})

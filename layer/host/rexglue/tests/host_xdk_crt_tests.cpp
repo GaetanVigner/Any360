@@ -615,6 +615,63 @@ void Batch2() {
   g_unchecked = true;
 }
 
+// pow through its registers (CrtPowNative, the binding tools/xdk_crt.py writes) against its model: x in f1, y in f2,
+// both left in the caller's parameter words, f1 the result. Entered with the flush-to-zero and denormals-are-zero
+// bits set, as a title's vector code leaves them, and left with them clear, as the function's own scalar code leaves
+// them; subnormal arguments and results give the model's bits (computed with the bits clear). The declined calls
+// (x = 0 with y not 0, an infinite or NaN argument) run the function's own code with nothing written.
+void PowHandler() {
+  std::mt19937_64 rng(23);
+  constexpr uint32_t kPowTable = kArena + 0x5400, kPowPool = kArena + 0x5600;
+  const ax::CrtPowBuild pow{kPowTable,     kPowPool,      kPowPool + 8,  kPowPool + 16, kPowPool + 24, kPowPool + 32,
+                            kPowPool + 40, kPowPool + 48, kPowPool + 56, kPowPool + 64, kPowPool + 72};
+  for (int i = 0; i <= 16; ++i) PutDouble(kPowTable + 8 + 8 * i, std::exp2(-i / 16.0));
+  for (int i = 1; i <= 8; ++i) PutDouble(kPowTable + 144 + 8 * i, (i % 3 - 1) * 1.7e-17 * i);
+  const double rest[14] = {1.4426950408889634, 0.4426950408889634, 0.0833333333333332, 0.0125000000005, 0.00223214212859,
+                           0.000434457756722, 0.6931471805599453, 0.2402265069590954, 0.0555041086640856,
+                           0.00961812905951724, 0.00133335413135858, 0.000154002904409898, 1.49288526805956e-05, 40960.0};
+  for (int i = 0; i < 14; ++i) PutDouble(kPowTable + 216 + 8 * i, rest[i]);
+  PutDouble(kPowTable + 328, -40928.0);
+  PutDouble(kPowTable + 336, 128.0);
+  const double log[17] = {0.7071067811865476, 0.693359375, -2.121944400546906e-4, 0.4342944819032518, -64.12, 16.38,
+                          -0.7896, -769.5, 312.0, -35.67, 769.5, 64.12, 2.12e-4, 35.67, 0.7896, 9007199254740992.0,
+                          std::numeric_limits<double>::min()};
+  for (int i = 0; i < 17; ++i) PutDouble(kPowTable + 344 + 8 * i, log[i]);
+  const double pool[10] = {0.0, 1.0, -1.0, 0.5, 0.0625, 2.0, 16.0, 1e20, std::numeric_limits<double>::infinity(),
+                           -std::numeric_limits<double>::quiet_NaN()};
+  for (int i = 0; i < 10; ++i) PutDouble(kPowPool + 8 * i, pool[i]);
+  constexpr uint32_t kFlush = 0x8040;
+  const uint32_t csr = _mm_getcsr();
+  for (int i = 0; i < 40000; ++i) {
+    double x, y;
+    switch (i % 5) {
+      case 0: x = std::bit_cast<double>(rng()), y = std::bit_cast<double>(rng()); break;
+      case 1: x = (double(rng() % 2000001) - 1000000.0) / 1000.0, y = (double(rng() % 80001) - 40000.0) / 1000.0; break;
+      case 2: x = double(int64_t(rng() % 201) - 100), y = double(rng() % 140); break;
+      case 3: x = std::bit_cast<double>(rng() & 0x800FFFFFFFFFFFFFull), y = (double(rng() % 4001) - 2000.0) / 1000.0; break;
+      default: x = (double(rng() % 2001) + 1.0) / 1000.0, y = (double(rng() % 4001) - 2000.0) * 0.6; break;
+    }
+    PPCContext ctx = Entry(rng);
+    _mm_setcsr(csr | kFlush);
+    ctx.fpscr.csr = csr | kFlush;
+    ctx.f1.f64 = x;
+    ctx.f2.f64 = y;
+    g_original_calls = 0;
+    std::vector<uint8_t> expected = g_arena;
+    CrtPowNative(ctx, nullptr, &Original, &pow);
+    const uint32_t left = _mm_getcsr();
+    _mm_setcsr(csr);
+    CHECK((left & kFlush) == 0);
+    if (y != 0.0 && (x == 0.0 || !std::isfinite(x) || !std::isfinite(y))) {
+      CHECK(g_original_calls == 1 && g_arena == expected && ctx.r3.u64 == kSentinel);
+      continue;
+    }
+    const ax::Memory model{expected.data() - kArena, 0};
+    const double want = ax::reference::CrtPow(model, pow, kStack, x, y);
+    CHECK(g_original_calls == 0 && ctx.f1.u64 == std::bit_cast<uint64_t>(want) && g_arena == expected);
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -629,6 +686,7 @@ int main() {
   Copies();
   Wide();
   Batch2();
+  PowHandler();
   VerifyAndBench();
   std::printf("host_xdk_crt_tests: %ld checks, %d failing\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
