@@ -26,9 +26,10 @@ using namespace xaudio_i3dl2_test;
 
 constexpr int kStages = 16;
 constexpr const char* kNames[kStages] = {
-    "inputs a",       "crossfade a",  "low-pass a",   "taps 512 a",   "all-pass 128 a", "taps 2048 a",
-    "all-pass 256+512 a", "taps 1024 a", "channel b (all its stages)", "early mix", "late reverb",
-    "tail all-passes", "tail crossfades", "output mix", "flush switch", "frame"};
+    "inputs and crossfades a, b", "low-passes a+b", "taps 512 a",      "all-pass 128 a", "taps 2048 a",
+    "all-pass 256+512 a",         "taps 1024 a",    "channel b rest",  "early mix",      "late reverb",
+    "tail all-passes",            "tail crossfades", "output mix",     "flush switch",   "(unused)",
+    "frame"};
 
 template <i3::Form kForm>
 __attribute__((target("avx2,fma,movbe"), noinline)) void Frame(const xdk::Memory& memory, uint32_t r1, uint32_t r3,
@@ -43,10 +44,11 @@ __attribute__((target("avx2,fma,movbe"), noinline)) void Frame(const xdk::Memory
   };
   mark();
   load_input(plan.inputs[0]);
-  mark();
   i3::CrossfadeDelay<16384, true, kForm.delay>(s + 0x68, input, a.delayed);
+  load_input(plan.inputs[1]);
+  i3::CrossfadeDelay<16384, true, kForm.delay>(s + 0x10088, input, b.delayed);
   mark();
-  i3::LowPass2<kForm.low_pass_by_8>(s + 0x200A8, a.delayed, a.low);
+  i3::LowPass2Pair<kForm.low_pass_by_8>(s + 0x200A8, a.delayed, a.low, s + 0x200C8, b.delayed, b.low);
   mark();
   i3::TapDelay3<512, kForm.tap_a_first>(s + 0x200F0, a.low, a.early_a, a.early_b);
   mark();
@@ -59,9 +61,6 @@ __attribute__((target("avx2,fma,movbe"), noinline)) void Frame(const xdk::Memory
   mark();
   i3::TapDelay2<1024>(s + 0x23790, a.diffused, a.late_a, a.late_b);
   mark();
-  load_input(plan.inputs[1]);
-  i3::CrossfadeDelay<16384, true, kForm.delay>(s + 0x10088, input, b.delayed);
-  i3::LowPass2<kForm.low_pass_by_8>(s + 0x200C8, b.delayed, b.low);
   i3::TapDelay3<512, kForm.tap_a_first>(s + 0x247B8, b.low, b.early_a, b.early_b);
   i3::AllPass128(s + 0x24FE4, b.early_a);
   i3::TapDelay3<2048, kForm.tap_a_first>(s + 0x251FC, b.early_a, b.mid_a, b.mid_b);
@@ -72,7 +71,7 @@ __attribute__((target("avx2,fma,movbe"), noinline)) void Frame(const xdk::Memory
   i3::EarlyMix(s, a, b, e1, e2);
   mark();
   if (i3::LateLinesInBlocks(s)) {
-    i3::LateReverb<true, kForm>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
+    i3::LateReverbBlocks<kForm>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
   } else {
     i3::LateReverb<false, kForm>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
   }
@@ -89,6 +88,7 @@ __attribute__((target("avx2,fma,movbe"), noinline)) void Frame(const xdk::Memory
   i3::OutputMix<false>(memory, s, plan.inputs[0], plan.inputs[1], plan.outputs, a.late_a, b.late_a, a.tail, b.tail);
   mark();
   _mm_setcsr(_mm_getcsr() & ~xdk::kXAudioI3dl2FlushMask);
+  mark();
   mark();
   i3::Guest{memory.Host(r1 + 20)}.SetW(0, r3);
 }
