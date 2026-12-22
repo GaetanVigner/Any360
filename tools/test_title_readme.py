@@ -135,6 +135,38 @@ class KeepEditsTest(unittest.TestCase):
         out = tr.merge(lines, fresh())
         self.assertEqual(out, tr.merge(None, fresh()))
 
+    def test_icon_first_and_license_last(self):
+        cfg = dict(CFG, icon='docs/icon.png', license={'name': 'AGPL-3.0', 'file': 'LICENSE'})
+        lines = tr.render('game', cfg, PROGRESS, BENCH)
+        text = '\n'.join(lines)
+        icon = '<img src="docs/icon.png" alt="Game icon" width="128" height="128" align="right"/>'
+        self.assertLess(text.index(icon), text.index('# Game (Xbox 360)'))  # above the title, so before any "## "
+        self.assertTrue(lines[0].startswith('<!-- title_readme:icon begin'))
+        self.assertIn('## License', lines)
+        self.assertIn('Licensed under AGPL-3.0. See [LICENSE](LICENSE). Third-party code keeps its own notice.', lines)
+        self.assertGreater(text.index('## License'), text.index('## Legal and licence'))
+        plain = '\n'.join(tr.render('game', CFG, PROGRESS, BENCH))  # neither field: neither section
+        self.assertNotIn('<img src="docs/icon.png"', plain)
+        self.assertNotIn('## License', plain)
+
+    def test_icon_and_license_added_to_a_readme_with_markers(self):
+        cfg = dict(CFG, icon='docs/icon.png', license={'name': 'GPL-3.0', 'file': 'LICENSE'})
+        before = self.readme_with_edits()  # markers, a user line above the header, a footer
+        out = tr.merge(before, fresh(cfg))
+        self.assertEqual(out[0], 'A line of my own above everything.')  # user lines outside the markers kept
+        self.assertEqual(out[-1], 'My footer.')
+        start = out.index([l for l in out if 'title_readme:icon begin' in l][0])
+        self.assertLess(start, out.index([l for l in out if 'title_readme:header begin' in l][0]))
+        self.assertIn('## License', out)
+        self.assertEqual(tr.merge(out, fresh(cfg)), out)
+
+    def test_release_check_accepts_the_readme(self):
+        import release_check as rc
+        cfg = dict(CFG, icon='docs/icon.png', license={'name': 'AGPL-3.0', 'file': 'LICENSE'})
+        text = '\n'.join(tr.render('game', cfg, PROGRESS, BENCH))
+        self.assertTrue(rc.readme_shows_icon(text, 'docs/icon.png'))
+        self.assertIsNotNone(rc.README_LICENSE.search(text))
+
     def test_playported_and_platforms(self):
         cfg = dict(CFG, playported='https://playported.com/ports/1-game/', platforms=['Windows', 'Linux'])
         text = '\n'.join(tr.render('game', cfg, PROGRESS, BENCH))

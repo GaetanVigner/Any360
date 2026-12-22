@@ -2,6 +2,7 @@
  "_comment": "The texts of Split/Second's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/Split-Second/SplitSecondRewrite/README.md",
  "game": "Split/Second (Xbox 360, 2010)",
+ "icon": "docs/icon.png",
  "release": {
   "any360": "0.1.808 (846d19f5)"
  },
@@ -50,5 +51,9 @@
  ],
  "platforms": [
   "Windows"
- ]
+ ],
+ "license": {
+  "name": "AGPL-3.0",
+  "file": "LICENSE"
+ }
 }

@@ -28,6 +28,10 @@ bench.json:
                   "cpu_pct": 245, "gpu_pct": 62, "memory_gb": 3.1, "raw": "docs/perf/<dir>/README.md", "note": ""}]}
 Any figure may be missing (shown as a dash).
 
+readme.json, besides the texts: "icon", the path of the game's icon in the title repository (docs/icon.png, its XEX
+title image, tools/title_icon.py), shown at the top of the README; "license": {"name": "AGPL-3.0", "file": "LICENSE"},
+the "## License" section at the end. A section is left out while its field is missing.
+
 readme.json "release": {"any360": "0.1.824 (781573ef)"}, the Any360 version the title's latest release was built on:
 the Any360 badge shows it (the bench columns keep their own versions). Without it the badge falls back to the newest
 bench column's version. readme.json "platforms" (default ["Windows"]) fills the platform badge; "playported", the
@@ -133,6 +137,10 @@ def sections(title, cfg, progress, bench):
 
     def add(*lines):
         out[-1][1].extend(lines)
+
+    section('icon')  # readme.json "icon": the game's icon (its XEX title image), committed in the title repository
+    if cfg.get('icon'):
+        add(f'<img src="{cfg["icon"]}" alt="{name} icon" width="128" height="128" align="right"/>', '')
 
     section('header')
     add(f'# {name} (Xbox 360) — native PC recompilation (static recomp) on Any360', '')
@@ -253,6 +261,11 @@ def sections(title, cfg, progress, bench):
         'of the game.', '',
         'AI tools (Claude Code) are used for code analysis, development, testing and documentation of this rewrite; '
         'changes are directed and tested by the maintainer.', '')
+    section('license')  # readme.json "license": {"name": ..., "file": "LICENSE"}, the repository's own licence
+    licence = cfg.get('license')
+    if licence:
+        add('## License', '', f"Licensed under {licence['name']}. See [{licence.get('file', 'LICENSE')}]"
+            f"({licence.get('file', 'LICENSE')}). Third-party code keeps its own notice.", '')
     return out
 
 

@@ -2,6 +2,7 @@
  "_comment": "The texts of Crackdown's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/Crackdown/crackdown-any360-sys/README.md",
  "game": "Crackdown (Xbox 360, 2007)",
+ "icon": "docs/icon.png",
  "release": {
   "any360": "0.1.810 (08b8b750)"
  },
@@ -55,5 +56,9 @@
  "platforms": [
   "Windows",
   "Linux"
- ]
+ ],
+ "license": {
+  "name": "GPL-2.0",
+  "file": "LICENSE"
+ }
 }

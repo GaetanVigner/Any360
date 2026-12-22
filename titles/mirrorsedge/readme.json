@@ -2,6 +2,7 @@
  "_comment": "The texts of Mirror's Edge's README that are its own (tools/title_readme.py has the common ones).",
  "readme": "F:/Mirrorsedge/MirrorsEdgeRewrite/README.md",
  "game": "Mirror's Edge (Xbox 360, 2008)",
+ "icon": "docs/icon.png",
  "release": {
   "any360": "0.1.824 (781573ef)"
  },
@@ -62,5 +63,9 @@
  ],
  "platforms": [
   "Windows"
- ]
+ ],
+ "license": {
+  "name": "AGPL-3.0",
+  "file": "LICENSE"
+ }
 }

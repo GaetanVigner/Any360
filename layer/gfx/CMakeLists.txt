@@ -247,3 +247,30 @@ endif()
 add_executable(gfx_texture_view_bench tests/gfx_texture_view_bench.cpp)
 target_link_libraries(gfx_texture_view_bench PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_texture_view_bench PRIVATE -Wall -Wextra)
+
+# The title's icon in its Windows executable (cmake/any360_title_icon.cmake): every title including layer/sys gets
+# it. Any360's own build checks it on three probes: the helper's .res linked in, the helper's .rc compiled by the
+# resource compiler (the same icon, byte for byte), and a target with an icon of its own that the helper leaves alone.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/any360_title_icon.cmake)
+if(_any360_top_dir STREQUAL _any360_sys_dir)  # Any360's own build, not a title's
+  find_package(Python3 QUIET COMPONENTS Interpreter)
+  if(WIN32 AND Python3_Interpreter_FOUND)
+    enable_language(RC)
+    set(_icon_fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/title_icon_fixture.png)
+    add_executable(title_icon_probe tests/title_icon_probe.cpp)
+    any360_title_icon(title_icon_probe PNG ${_icon_fixture})
+    add_executable(title_icon_rc_probe tests/title_icon_probe.cpp
+                   ${CMAKE_BINARY_DIR}/any360_title_icon/title_icon_probe/title_icon.rc)
+    file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/title_icon_own.rc
+         CONTENT "1 ICON \"${CMAKE_CURRENT_SOURCE_DIR}/tests/data/title_icon_own.ico\"\n")
+    add_executable(title_icon_own_probe tests/title_icon_probe.cpp ${CMAKE_CURRENT_BINARY_DIR}/title_icon_own.rc)
+    any360_title_icon(title_icon_own_probe PNG ${_icon_fixture})
+  endif()
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME tools_title_icon_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_title_icon.py)
+    if(TARGET title_icon_probe)
+      set_tests_properties(tools_title_icon_tests PROPERTIES ENVIRONMENT
+        "ANY360_TITLE_ICON_EXE=$<TARGET_FILE:title_icon_probe>;ANY360_TITLE_ICON_RC_EXE=$<TARGET_FILE:title_icon_rc_probe>;ANY360_TITLE_ICON_OWN_EXE=$<TARGET_FILE:title_icon_own_probe>")
+    endif()
+  endif()
+endif()
