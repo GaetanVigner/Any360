@@ -1043,6 +1043,7 @@ VkImageView TextureCache::Empty(ViewType type, std::string& error) {
   VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
   alloc.allocationSize = req.size;
   alloc.memoryTypeIndex = device_.MemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+  const Device::BindingLabel label(device_, "empty texture type %u", unsigned(type));
   if (alloc.memoryTypeIndex == UINT32_MAX || f.vkAllocateMemory(device_.device(), &alloc, nullptr, &image.memory) != VK_SUCCESS) {
     return error = "empty texture memory", VK_NULL_HANDLE;
   }
@@ -1510,6 +1511,8 @@ VkImageView TextureCache::ViewMiss(const uint32_t fetch[6], ViewType type, std::
     VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
     alloc.allocationSize = req.size;
     alloc.memoryTypeIndex = device_.MemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    const Device::BindingLabel label(device_, "texture %ux%ux%u format %u levels %u at guest 0x%08X", info_ci.extent.width,
+                                     info_ci.extent.height, info_ci.extent.depth, unsigned(info_ci.format), levels, t.base);
     if (alloc.memoryTypeIndex == UINT32_MAX || f.vkAllocateMemory(device_.device(), &alloc, nullptr, &slot->image.memory) != VK_SUCCESS) {
       return error = "texture memory", VK_NULL_HANDLE;
     }
@@ -1897,6 +1900,7 @@ VkImageView TextureCache::PatchedView(const uint32_t fetch[6], const TextureFetc
     VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
     alloc.allocationSize = req.size;
     alloc.memoryTypeIndex = device_.MemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    const Device::BindingLabel label(device_, "patched texture %ux%u levels %u at guest 0x%08X", width, height, levels, t.base);
     if (alloc.memoryTypeIndex == UINT32_MAX || f.vkAllocateMemory(device_.device(), &alloc, nullptr, &slot->image.memory) != VK_SUCCESS) {
       f.vkDestroyImage(device_.device(), slot->image.image, nullptr);
       slot.reset();

@@ -452,8 +452,15 @@ any360::gfx and on ReXGlue's own Vulkan backend alike, never on its Direct3D 12 
   `VK_AMD_device_coherent_memory` where offered); after a lost device, and as soon as a batch is not finished after
   1 s, the stall log names the draw each pipeline stage last passed, with its shaders, index range, vertex buffers and
   textures. The 1 s report matters on Windows: after a TDR the driver may end the process before the fence wait
-  returns (Mirror's Edge uncapped on the Radeon, 2026-12-22), so nothing after the wait is written. Test:
-  `gfx_vulkan_tests` (a marker read back once its command buffer ran).
+  returns (Mirror's Edge uncapped on the Radeon, 2026-12-22), so nothing after the wait is written. The same switch
+  turns on `VK_EXT_device_address_binding_report`: every GPU range still bound and the last 65536 bind and unbind
+  events are kept, each labelled with the allocation made on that thread (buffer or image with its caller, texture
+  with its guest address, the guest memory mirror), and the device fault line (`VK_EXT_device_fault`) names the
+  allocation at the faulting address, that it was freed, or the nearest ranges below and above it. The Radeon's
+  driver reports only its own internal bindings, so under the switch buffers also get a device address recorded at
+  creation and destruction; images stay unnamed there. Test: `gfx_vulkan_tests` (a marker read back once its command
+  buffer ran; a buffer found at its address with its label, as the range below an address past its end, and as
+  unbound once destroyed).
 
 Tests: `gfx_shader_tests` (the jump's selection, the address mask), `gfx_render_tests` (control flow cases, a
 vertex fetch past 512 MB drawn from the wrapped address), `gfx_render_tests_checkpoints` (every scene with the

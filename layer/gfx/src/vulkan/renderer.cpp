@@ -750,7 +750,8 @@ bool VulkanRenderer::ImportGuestMemory() {
   external.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT;
   VkBufferCreateInfo info{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, &external};
   info.size = mirror_bytes_;
-  info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+  info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT |
+               (device_.records_buffer_addresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0);
   if (f.vkCreateBuffer(device_.device(), &info, nullptr, &shared_memory_.buffer) != VK_SUCCESS) return false;
   VkMemoryRequirements req;
   f.vkGetBufferMemoryRequirements(device_.device(), shared_memory_.buffer, &req);
@@ -764,15 +765,20 @@ bool VulkanRenderer::ImportGuestMemory() {
   VkImportMemoryHostPointerInfoEXT import{VK_STRUCTURE_TYPE_IMPORT_MEMORY_HOST_POINTER_INFO_EXT};
   import.handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT;
   import.pHostPointer = physical_;
+  VkMemoryAllocateFlagsInfo address{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO};
+  address.flags = VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT;
+  if (device_.records_buffer_addresses()) import.pNext = &address;
   VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, &import};
   alloc.allocationSize = mirror_bytes_;
   alloc.memoryTypeIndex = types ? uint32_t(std::countr_zero(types)) : UINT32_MAX;
+  const Device::BindingLabel label(device_, "guest memory mirror %llu B", static_cast<unsigned long long>(mirror_bytes_));
   if (alloc.memoryTypeIndex == UINT32_MAX ||
       f.vkAllocateMemory(device_.device(), &alloc, nullptr, &shared_memory_.memory) != VK_SUCCESS ||
       f.vkBindBufferMemory(device_.device(), shared_memory_.buffer, shared_memory_.memory, 0) != VK_SUCCESS) {
     DestroyBuffer(device_, shared_memory_);
     return false;
   }
+  device_.RecordBuffer(shared_memory_.buffer, mirror_bytes_);
   shared_memory_.size = mirror_bytes_;
   return true;
 }

@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <source_location>
 #include <mutex>
@@ -95,6 +96,44 @@ class Device {
   // its high 32 bits' low 8 bits and its low 24 bits with AMD's 32-bit markers.
   bool checkpoints() const { return set_checkpoint_ != nullptr || write_marker_ != nullptr; }
   bool buffer_markers() const { return write_marker_ != nullptr; }
+  // Diagnostics (ANY360_GPU_CHECKPOINTS=1, VK_EXT_device_address_binding_report): the GPU address ranges the driver
+  // bound and unbound, each with the label of the allocation that was being made on that thread (BindingLabel), so a
+  // fault's address names what it was in (DescribeFault) or that it was freed. Every range still bound is kept, and
+  // the last 65536 events.
+  struct AddressBinding {
+    uint64_t base = 0, size = 0, handle = 0, serial = 0;
+    VkObjectType type = VK_OBJECT_TYPE_UNKNOWN;
+    uint32_t flags = 0;  // VkDeviceAddressBindingFlagsEXT
+    bool bound = false;
+    char label[80] = {};
+  };
+  // Labels the bindings the calling thread's allocations make while it lives (formatted only when the device reports
+  // bindings).
+  class BindingLabel {
+   public:
+    BindingLabel(const Device& d, const char* format, ...);
+    ~BindingLabel();
+    BindingLabel(const BindingLabel&) = delete;
+    BindingLabel& operator=(const BindingLabel&) = delete;
+
+   private:
+    bool set_ = false;
+  };
+  bool address_bindings() const { return binding_log_ != nullptr; }
+  // Buffers then carry a device address, recorded at creation and destruction (drivers that report only their own
+  // bindings).
+  bool records_buffer_addresses() const { return record_buffer_addresses_; }
+  void RecordBuffer(VkBuffer buffer, VkDeviceSize size) const;
+  void ForgetBuffer(VkBuffer buffer) const;
+  uint64_t binding_events() const;
+  // The ranges still bound, then the latest events (at most `count` in all, newest first), that meet
+  // [address - precision, address + precision].
+  std::vector<AddressBinding> BindingsAt(uint64_t address, uint64_t precision, size_t count) const;
+  // The still-bound ranges nearest below and above `address` (size 0 when none).
+  void NearestBindings(uint64_t address, AddressBinding& below, AddressBinding& above) const;
+  // The events since serial `first`, oldest first.
+  std::vector<AddressBinding> BindingsSince(uint64_t first) const;
+  static std::string DescribeBinding(const AddressBinding& b);
   // Diagnostics: with ANY360_PIPELINE_STATS=<file> (VK_KHR_pipeline_executable_properties), what the driver made of
   // each pipeline's shaders (registers, instructions, spills...) can be asked for (renderer: one line a pipeline).
   bool pipeline_stats() const { return get_executables_ != nullptr; }
@@ -184,6 +223,21 @@ class Device {
   VkBuffer marker_buffer_ = VK_NULL_HANDLE;
   VkDeviceMemory marker_memory_ = VK_NULL_HANDLE;
   const volatile uint32_t* markers_ = nullptr;  // top of pipe, bottom of pipe
+  struct BindingLog {
+    std::mutex mutex;
+    std::vector<AddressBinding> ring;
+    std::map<std::pair<uint64_t, uint64_t>, AddressBinding> live;  // by base, then object
+    std::map<uint64_t, uint64_t> recorded;                          // recorded buffer -> its base
+    uint64_t next = 0;
+  };
+  std::unique_ptr<BindingLog> binding_log_;
+  bool record_buffer_addresses_ = false;
+  static void Log(BindingLog& log, AddressBinding b);
+  VkDebugUtilsMessengerEXT binding_messenger_ = VK_NULL_HANDLE;
+  PFN_vkDestroyDebugUtilsMessengerEXT destroy_messenger_ = nullptr;
+  static VKAPI_ATTR VkBool32 VKAPI_CALL OnAddressBinding(VkDebugUtilsMessageSeverityFlagBitsEXT,
+                                                         VkDebugUtilsMessageTypeFlagsEXT,
+                                                         const VkDebugUtilsMessengerCallbackDataEXT* data, void* user);
   std::mutex one_time_mutex_;                         // guards the two lists below (not held while recording)
   std::vector<std::unique_ptr<OneTime>> one_times_;  // every one made, destroyed with the device
   std::vector<OneTime*> idle_one_times_;              // those no submit is using

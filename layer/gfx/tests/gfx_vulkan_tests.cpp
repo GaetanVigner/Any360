@@ -280,6 +280,7 @@ int main(int argc, char** argv) {
 #else
     setenv("ANY360_GPU_CHECKPOINTS", "1", 1);
 #endif
+    std::fflush(stdout);
     vk::Device marked;
     CHECK(marked.Create(options));
     const uint64_t marker = uint64_t(3) << 32 | 0x123456;
@@ -292,6 +293,31 @@ int main(int argc, char** argv) {
     std::printf("gfx_vulkan_tests: GPU checkpoints %s, %zu read back\n",
                 marked.buffer_markers() ? "VK_AMD_buffer_marker" : marked.checkpoints() ? "VK_NV_device_diagnostic_checkpoints" : "none",
                 passed.size());
+    // Address bindings (the driver's report, and buffers' recorded device addresses): a buffer, bound then freed, is
+    // found at its address with the label of its allocation (still bound, then unbound), and as the range below an
+    // address just past its end.
+    if (marked.address_bindings()) {
+      const uint64_t first = marked.binding_events();
+      vk::Buffer probe;
+      CHECK(vk::CreateBuffer(marked, 1 << 16, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, probe));
+      vk::Device::AddressBinding bound;
+      for (const auto& e : marked.BindingsSince(first)) {
+        if (e.bound && e.size >= (1 << 16) && std::strstr(e.label, "gfx_vulkan_tests.cpp")) bound = e;
+      }
+      CHECK(bound.size >= (1 << 16));
+      auto at = marked.BindingsAt(bound.base + 0x100, 0, 1);
+      CHECK(at.size() == 1 && at[0].bound && at[0].base == bound.base && std::strstr(at[0].label, "gfx_vulkan_tests.cpp"));
+      vk::Device::AddressBinding below, above;
+      marked.NearestBindings(bound.base + bound.size + 0x40, below, above);
+      CHECK(below.base == bound.base && below.size == bound.size);
+      vk::DestroyBuffer(marked, probe);
+      at = marked.BindingsAt(bound.base + 0x100, 0, 1);
+      CHECK(at.size() == 1 && !at[0].bound);
+      std::printf("gfx_vulkan_tests: address bindings: %s; after its destruction: %s\n", vk::Device::DescribeBinding(bound).c_str(),
+                  at.empty() ? "none" : vk::Device::DescribeBinding(at[0]).c_str());
+    } else {
+      std::printf("gfx_vulkan_tests: address bindings: not offered\n");
+    }
 #if defined(_WIN32)
     _putenv_s("ANY360_GPU_CHECKPOINTS", "");
 #else

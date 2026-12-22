@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdarg>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <set>
@@ -102,6 +104,9 @@ bool Device::Create(const DeviceOptions& options) {
   bool names = options.validation;
   if (const char* env = std::getenv("ANY360_GPU_NAMES"); env && *env == '1') names = true;
   if (const char* env = std::getenv("VK_INSTANCE_LAYERS"); env && std::strstr(env, "validation")) names = true;
+  const char* bindings_env = std::getenv("ANY360_GPU_CHECKPOINTS");
+  const bool bindings_wanted = bindings_env && *bindings_env == '1';
+  if (bindings_wanted) names = true;
   if (names) {
     names = false;
     if (auto enumerate = reinterpret_cast<PFN_vkEnumerateInstanceExtensionProperties>(
@@ -369,6 +374,45 @@ bool Device::Create(const DeviceOptions& options) {
       }
     }
   }
+  bool address_binding = false;
+  VkPhysicalDeviceAddressBindingReportFeaturesEXT binding_report{
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ADDRESS_BINDING_REPORT_FEATURES_EXT};
+  if (bindings_wanted && names) {
+    uint32_t count = 0;
+    fn_.vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, nullptr);
+    std::vector<VkExtensionProperties> available(count);
+    fn_.vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, available.data());
+    for (const VkExtensionProperties& e : available) {
+      if (std::strcmp(e.extensionName, VK_EXT_DEVICE_ADDRESS_BINDING_REPORT_EXTENSION_NAME) != 0) continue;
+      VkPhysicalDeviceAddressBindingReportFeaturesEXT has{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ADDRESS_BINDING_REPORT_FEATURES_EXT};
+      VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &has};
+      fn_.vkGetPhysicalDeviceFeatures2(physical_, &features);
+      address_binding = has.reportAddressBinding;
+    }
+  }
+  if (address_binding) {
+    auto create = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(get(instance_, "vkCreateDebugUtilsMessengerEXT"));
+    destroy_messenger_ = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(get(instance_, "vkDestroyDebugUtilsMessengerEXT"));
+    binding_log_ = std::make_unique<BindingLog>();
+    binding_log_->ring.resize(65536);
+    VkDebugUtilsMessengerCreateInfoEXT messenger{VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT};
+    messenger.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
+                                VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    messenger.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_DEVICE_ADDRESS_BINDING_BIT_EXT;
+    messenger.pfnUserCallback = &Device::OnAddressBinding;
+    messenger.pUserData = binding_log_.get();
+    if (!create || create(instance_, &messenger, nullptr, &binding_messenger_) != VK_SUCCESS) {
+      binding_log_.reset();
+      address_binding = false;
+    } else {
+      device_extensions.push_back(VK_EXT_DEVICE_ADDRESS_BINDING_REPORT_EXTENSION_NAME);
+      binding_report.reportAddressBinding = VK_TRUE;
+      record_buffer_addresses_ = v12_supported.bufferDeviceAddress;
+      v12.bufferDeviceAddress = v12.bufferDeviceAddress || record_buffer_addresses_;
+      binding_report.pNext = enabled.pNext;
+      enabled.pNext = &binding_report;
+    }
+  }
   buffer_marker = buffer_marker && !checkpoints;
   coherent_memory = coherent_memory && buffer_marker;
   if (buffer_marker) device_extensions.push_back(VK_AMD_BUFFER_MARKER_EXTENSION_NAME);
@@ -481,6 +525,20 @@ std::string Device::DescribeFault() const {
     std::snprintf(line, sizeof(line), "; %s at 0x%llX (+-0x%llX)", a.addressType < 7 ? kTypes[a.addressType] : "?",
                   (unsigned long long)a.reportedAddress, (unsigned long long)a.addressPrecision);
     text += line;
+    for (const AddressBinding& b : BindingsAt(a.reportedAddress, a.addressPrecision, 4)) text += " [" + DescribeBinding(b) + "]";
+    if (binding_log_ && BindingsAt(a.reportedAddress, a.addressPrecision, 1).empty()) {
+      text += " [no binding recorded there]";
+      AddressBinding below, above;
+      NearestBindings(a.reportedAddress, below, above);
+      if (below.size) {
+        std::snprintf(line, sizeof(line), " [0x%llX past the end of: ", (unsigned long long)(a.reportedAddress - below.base - below.size));
+        text += line + DescribeBinding(below) + "]";
+      }
+      if (above.size) {
+        std::snprintf(line, sizeof(line), " [0x%llX before: ", (unsigned long long)(above.base - a.reportedAddress));
+        text += line + DescribeBinding(above) + "]";
+      }
+    }
   }
   for (const VkDeviceFaultVendorInfoEXT& v : vendor) {
     char line[320];
@@ -488,6 +546,156 @@ std::string Device::DescribeFault() const {
                   (unsigned long long)v.vendorFaultCode, (unsigned long long)v.vendorFaultData);
     text += line;
   }
+  return text;
+}
+
+namespace {
+thread_local char t_binding_label[80];
+}  // namespace
+
+VKAPI_ATTR VkBool32 VKAPI_CALL Device::OnAddressBinding(VkDebugUtilsMessageSeverityFlagBitsEXT,
+                                                         VkDebugUtilsMessageTypeFlagsEXT type,
+                                                         const VkDebugUtilsMessengerCallbackDataEXT* data, void* user) {
+  if (!(type & VK_DEBUG_UTILS_MESSAGE_TYPE_DEVICE_ADDRESS_BINDING_BIT_EXT) || !data || !user) return VK_FALSE;
+  const VkDeviceAddressBindingCallbackDataEXT* binding = nullptr;
+  for (auto* next = static_cast<const VkBaseInStructure*>(data->pNext); next; next = next->pNext) {
+    if (next->sType == VK_STRUCTURE_TYPE_DEVICE_ADDRESS_BINDING_CALLBACK_DATA_EXT) {
+      binding = reinterpret_cast<const VkDeviceAddressBindingCallbackDataEXT*>(next);
+    }
+  }
+  if (!binding) return VK_FALSE;
+  AddressBinding b;
+  b.base = binding->baseAddress, b.size = binding->size, b.flags = binding->flags;
+  b.bound = binding->bindingType == VK_DEVICE_ADDRESS_BINDING_TYPE_BIND_EXT;
+  if (data->objectCount && data->pObjects) b.type = data->pObjects[0].objectType, b.handle = data->pObjects[0].objectHandle;
+  Log(*static_cast<BindingLog*>(user), b);
+  return VK_FALSE;
+}
+
+void Device::Log(BindingLog& log, AddressBinding b) {
+  std::memcpy(b.label, t_binding_label, sizeof(b.label));
+  std::lock_guard lock(log.mutex);
+  b.serial = log.next;
+  if (b.bound) {
+    log.live[{b.base, b.handle}] = b;
+  } else if (auto it = log.live.find({b.base, b.handle}); it != log.live.end()) {
+    if (!b.label[0]) std::memcpy(b.label, it->second.label, sizeof(b.label));
+    log.live.erase(it);
+  } else if (!b.label[0]) {
+    const uint64_t kept = std::min<uint64_t>({log.next, log.ring.size(), 4096});
+    for (uint64_t i = 0; i < kept; ++i) {
+      const AddressBinding& e = log.ring[(log.next - 1 - i) % log.ring.size()];
+      if (e.handle != b.handle || e.base != b.base) continue;
+      std::memcpy(b.label, e.label, sizeof(b.label));
+      break;
+    }
+  }
+  log.ring[log.next++ % log.ring.size()] = b;
+}
+
+void Device::RecordBuffer(VkBuffer buffer, VkDeviceSize size) const {
+  if (!record_buffer_addresses_ || !buffer) return;
+  VkBufferDeviceAddressInfo info{VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO};
+  info.buffer = buffer;
+  AddressBinding b;
+  b.base = fn_.vkGetBufferDeviceAddress(device_, &info), b.size = size, b.handle = uint64_t(buffer);
+  b.type = VK_OBJECT_TYPE_BUFFER, b.bound = true;
+  {
+    std::lock_guard lock(binding_log_->mutex);
+    binding_log_->recorded[b.handle] = b.base;
+  }
+  Log(*binding_log_, b);
+}
+
+void Device::ForgetBuffer(VkBuffer buffer) const {
+  if (!record_buffer_addresses_ || !buffer) return;
+  AddressBinding b;
+  b.handle = uint64_t(buffer), b.type = VK_OBJECT_TYPE_BUFFER;
+  {
+    std::lock_guard lock(binding_log_->mutex);
+    const auto it = binding_log_->recorded.find(b.handle);
+    if (it == binding_log_->recorded.end()) return;
+    b.base = it->second;
+    binding_log_->recorded.erase(it);
+    if (const auto live = binding_log_->live.find({b.base, b.handle}); live != binding_log_->live.end()) b.size = live->second.size;
+  }
+  Log(*binding_log_, b);
+}
+
+Device::BindingLabel::BindingLabel(const Device& d, const char* format, ...) {
+  if (!d.address_bindings()) return;
+  va_list args;
+  va_start(args, format);
+  std::vsnprintf(t_binding_label, sizeof(t_binding_label), format, args);
+  va_end(args);
+  set_ = true;
+}
+
+Device::BindingLabel::~BindingLabel() {
+  if (set_) t_binding_label[0] = 0;
+}
+
+void Device::NearestBindings(uint64_t address, AddressBinding& below, AddressBinding& above) const {
+  below = above = {};
+  if (!binding_log_) return;
+  std::lock_guard lock(binding_log_->mutex);
+  const auto& live = binding_log_->live;
+  const auto it = live.upper_bound({address, UINT64_MAX});
+  if (it != live.end()) above = it->second;
+  for (auto back = it; back != live.begin();) {
+    const AddressBinding& b = (--back)->second;
+    if (b.base + b.size <= address && (!below.size || b.base + b.size > below.base + below.size)) below = b;
+    if (b.base + (uint64_t(1) << 32) < address) break;
+  }
+}
+
+uint64_t Device::binding_events() const {
+  if (!binding_log_) return 0;
+  std::lock_guard lock(binding_log_->mutex);
+  return binding_log_->next;
+}
+
+std::vector<Device::AddressBinding> Device::BindingsSince(uint64_t first) const {
+  std::vector<AddressBinding> found;
+  if (!binding_log_) return found;
+  std::lock_guard lock(binding_log_->mutex);
+  const std::vector<AddressBinding>& ring = binding_log_->ring;
+  const uint64_t next = binding_log_->next;
+  for (uint64_t i = std::max(first, next > ring.size() ? next - ring.size() : 0); i < next; ++i) found.push_back(ring[i % ring.size()]);
+  return found;
+}
+
+std::vector<Device::AddressBinding> Device::BindingsAt(uint64_t address, uint64_t precision, size_t count) const {
+  std::vector<AddressBinding> found;
+  if (!binding_log_) return found;
+  const uint64_t low = address > precision ? address - precision : 0, high = address + precision;
+  std::lock_guard lock(binding_log_->mutex);
+  const auto& live = binding_log_->live;
+  for (auto it = live.upper_bound({high, UINT64_MAX}); it != live.begin() && found.size() < count;) {
+    const AddressBinding& b = (--it)->second;
+    if (low < b.base + b.size) found.push_back(b);
+    if (b.base + (uint64_t(1) << 32) < low) break;
+  }
+  const std::vector<AddressBinding>& ring = binding_log_->ring;
+  const uint64_t next = binding_log_->next, kept = std::min<uint64_t>(next, ring.size());
+  for (uint64_t i = 0; i < kept && found.size() < count; ++i) {
+    const AddressBinding& b = ring[(next - 1 - i) % ring.size()];
+    if (b.bound || b.base > high || b.base + b.size <= low) continue;
+    found.push_back(b);
+  }
+  return found;
+}
+
+std::string Device::DescribeBinding(const AddressBinding& b) {
+  const char* type = b.type == VK_OBJECT_TYPE_BUFFER         ? "buffer"
+                     : b.type == VK_OBJECT_TYPE_IMAGE        ? "image"
+                     : b.type == VK_OBJECT_TYPE_DEVICE_MEMORY ? "memory"
+                                                              : "object";
+  char text[256];
+  std::snprintf(text, sizeof(text), "%s %s%s 0x%llX: 0x%llX bytes at 0x%llX (event %llu)%s%s", b.bound ? "still bound" : "unbound",
+                b.flags & VK_DEVICE_ADDRESS_BINDING_INTERNAL_OBJECT_BIT_EXT ? "driver-internal " : "", type,
+                (unsigned long long)b.handle, (unsigned long long)b.size, (unsigned long long)b.base,
+                (unsigned long long)b.serial, b.label[0] ? ", made during " : "", b.label);
   return text;
 }
 
@@ -508,6 +716,9 @@ void Device::Destroy() {
     marker_buffer_ = VK_NULL_HANDLE, marker_memory_ = VK_NULL_HANDLE, markers_ = nullptr, write_marker_ = nullptr;
     fn_.vkDestroyDevice(device_, nullptr);
   }
+  if (binding_messenger_ && instance_ && destroy_messenger_) destroy_messenger_(instance_, binding_messenger_, nullptr);
+  binding_messenger_ = VK_NULL_HANDLE;
+  binding_log_.reset();
   if (surface_ && instance_) fn_.vkDestroySurfaceKHR(instance_, surface_, nullptr);
   surface_ = VK_NULL_HANDLE;
   if (instance_) fn_.vkDestroyInstance(instance_, nullptr);
@@ -642,13 +853,15 @@ bool CreateBuffer(const Device& d, VkDeviceSize size, VkBufferUsageFlags usage, 
   const Functions& f = d.fn();
   VkBufferCreateInfo info{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
   info.size = size;
-  info.usage = usage;
+  info.usage = usage | (d.records_buffer_addresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0);
   if (f.vkCreateBuffer(d.device(), &info, nullptr, &out.buffer) != VK_SUCCESS) return false;
   VkMemoryRequirements req;
   f.vkGetBufferMemoryRequirements(d.device(), out.buffer, &req);
   const VkMemoryPropertyFlags flags = host_visible ? VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
                                                    : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
-  VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+  VkMemoryAllocateFlagsInfo address{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO};
+  address.flags = VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT;
+  VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, d.records_buffer_addresses() ? &address : nullptr};
   alloc.allocationSize = req.size;
   alloc.memoryTypeIndex = UINT32_MAX;
   // Readbacks (the CPU reads what the GPU wrote) want cached memory: reading write-combined memory is orders of
@@ -657,8 +870,12 @@ bool CreateBuffer(const Device& d, VkDeviceSize size, VkBufferUsageFlags usage, 
     alloc.memoryTypeIndex = d.MemoryType(req.memoryTypeBits, flags | VK_MEMORY_PROPERTY_HOST_CACHED_BIT);
   }
   if (alloc.memoryTypeIndex == UINT32_MAX) alloc.memoryTypeIndex = d.MemoryType(req.memoryTypeBits, flags);
+  const std::string_view source = where.file_name();
+  const Device::BindingLabel label(d, "buffer %llu B usage 0x%X at %s:%u", static_cast<unsigned long long>(size), usage,
+                                   source.substr(source.find_last_of("/\\") + 1).data(), unsigned(where.line()));
   if (alloc.memoryTypeIndex == UINT32_MAX || f.vkAllocateMemory(d.device(), &alloc, nullptr, &out.memory) != VK_SUCCESS) return false;
   f.vkBindBufferMemory(d.device(), out.buffer, out.memory, 0);
+  d.RecordBuffer(out.buffer, size);
   if (d.naming()) {
     std::string file = where.file_name();
     char name[160];
@@ -672,6 +889,7 @@ bool CreateBuffer(const Device& d, VkDeviceSize size, VkBufferUsageFlags usage, 
 }
 
 void DestroyBuffer(const Device& d, Buffer& b) {
+  d.ForgetBuffer(b.buffer);
   if (b.buffer) d.fn().vkDestroyBuffer(d.device(), b.buffer, nullptr);
   if (b.memory) d.fn().vkFreeMemory(d.device(), b.memory, nullptr);
   b = {};
@@ -708,6 +926,9 @@ bool CreateImageLayers(const Device& d, uint32_t width, uint32_t height, uint32_
   VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
   alloc.allocationSize = req.size;
   alloc.memoryTypeIndex = d.MemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+  const std::string_view source = where.file_name();
+  const Device::BindingLabel label(d, "image %ux%u format %u samples %u at %s:%u", width, height, unsigned(format), unsigned(samples),
+                                   source.substr(source.find_last_of("/\\") + 1).data(), unsigned(where.line()));
   if (alloc.memoryTypeIndex == UINT32_MAX || f.vkAllocateMemory(d.device(), &alloc, nullptr, &out.memory) != VK_SUCCESS) return false;
   f.vkBindImageMemory(d.device(), out.image, out.memory, 0);
   Created("image", req.size, width, height, uint32_t(format), usage, where);
