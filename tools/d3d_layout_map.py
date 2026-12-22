@@ -163,6 +163,9 @@ def layout_defaults():
 
 # The layout's values (bits, roundings), not offsets: never paired, only read by hand.
 VALUES = {'direct_scratch_mask', 'no_segment_mask', 'top_round_mask', 'segment_tag_mask'}
+# The binders' frames (values): never paired; a title whose binders' frames differ from the reference's has them read
+# by hand (d3d_layout_read.json), the others keep the default (neither read nor unknown).
+FRAMES = {'texture_record', 'stream_record', 'stream_offset'}
 
 
 def main():
@@ -224,6 +227,8 @@ def main():
     for f, v in fields.items():
         if f in VALUES:
             unknown.append(f)
+            continue
+        if f in FRAMES:
             continue
         kind = 'image' if v >= 0x80000000 else 'disp'
         c = (image if kind == 'image' else disp).get(v, Counter())

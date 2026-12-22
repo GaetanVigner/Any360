@@ -1,0 +1,33 @@
+host_d3d_texture_tests --bench lane-A-run-1: ns a call (average, median, 10% low, 1% low over batches of 256), 200000 calls a variant a run; original = the title's recompiled CreateTexture through the ABI; bound = its three allocator calls and the guest bytes it writes, its layout computed beforehand
+    burnoutparadise default       run 1 | original   290.3   283.6   293.4   421.5 | Any360    51.8    51.2    51.6    73.4 | bound   27.2   27.0 | 105.6% |  0.000 B 0.0000 allocs |  5.54x (median) at 1.90x the bound
+  CreateTexture (burnoutparadise default)  |     283.59 |      51.17     0.000  0.0000 |      5.54x
+    burnoutparadise burnoutupdate run 1 | original   291.0   284.4   294.1   427.0 | Any360    52.5    52.7    53.1    59.0 | bound   29.2   29.3 | 104.6% |  0.000 B 0.0000 allocs |  5.39x (median) at 1.80x the bound
+  CreateTexture (burnoutparadise burnoutupdate) |     284.38 |      52.73     0.000  0.0000 |      5.39x
+    codbo        default       run 1 | original   285.6   278.9   288.7   388.7 | Any360    53.5    52.3    54.3    72.3 | bound   30.6   30.9 | 105.5% |  0.000 B 0.0000 allocs |  5.33x (median) at 1.70x the bound
+  CreateTexture (codbo default)            |     278.91 |      52.34     0.000  0.0000 |      5.33x
+    crackdown    default       run 1 | original   288.3   280.1   287.1   477.0 | Any360    53.1    51.6    52.0    81.6 | bound   27.0   26.6 |  84.7% |  0.000 B 0.0000 allocs |  5.43x (median) at 1.94x the bound
+  CreateTexture (crackdown default)        |     280.08 |      51.56     0.000  0.0000 |      5.43x
+    fable2       default       run 1 | original   293.1   285.9   303.9   478.9 | Any360    53.4    52.7    54.3    66.0 | bound   30.8   30.9 | 103.4% |  0.000 B 0.0000 allocs |  5.42x (median) at 1.71x the bound
+  CreateTexture (fable2 default)           |     285.94 |      52.73     0.000  0.0000 |      5.42x
+    farcry3      default       run 1 | original   286.3   281.6   285.9   437.9 | Any360    53.3    52.3    54.3    73.0 | bound   31.0   31.2 | 105.2% |  0.000 B 0.0000 allocs |  5.38x (median) at 1.68x the bound
+  CreateTexture (farcry3 default)          |     281.64 |      52.34     0.000  0.0000 |      5.38x
+    forza2       default       run 1 | original   291.6   287.9   297.7   400.0 | Any360    52.8    51.6    53.1    79.3 | bound   29.2   28.9 | 104.4% |  0.000 B 0.0000 allocs |  5.58x (median) at 1.78x the bound
+  CreateTexture (forza2 default)           |     287.89 |      51.56     0.000  0.0000 |      5.58x
+    gta4         default       run 1 | original   285.3   282.4   284.4   403.5 | Any360    52.6    52.3    52.7    58.2 | bound   30.1   29.3 |  84.8% |  0.000 B 0.0000 allocs |  5.40x (median) at 1.79x the bound
+  CreateTexture (gta4 default)             |     282.42 |      52.34     0.000  0.0000 |      5.40x
+    mirrorsedge  default       run 1 | original   289.9   287.1   295.3   358.2 | Any360    51.9    51.6    52.7    61.7 | bound   29.2   29.3 | 105.1% |  0.000 B 0.0000 allocs |  5.57x (median) at 1.76x the bound
+  CreateTexture (mirrorsedge default)      |     287.11 |      51.56     0.000  0.0000 |      5.57x
+    simpsons     default       run 1 | original   348.1   290.6   495.7   548.8 | Any360    53.5    51.6    52.7    94.1 | bound   29.5   27.0 | 108.6% |  0.000 B 0.0000 allocs |  5.64x (median) at 1.91x the bound
+  CreateTexture (simpsons default)         |     290.62 |      51.56     0.000  0.0000 |      5.64x
+    sonic06      default       run 1 | original   287.1   282.4   291.8   446.5 | Any360    52.9    52.3    54.3    61.7 | bound   29.3   29.3 | 105.6% |  0.000 B 0.0000 allocs |  5.40x (median) at 1.79x the bound
+  CreateTexture (sonic06 default)          |     282.42 |      52.34     0.000  0.0000 |      5.40x
+    splitsecond  skipper       run 1 | original   290.0   280.1   295.3   483.2 | Any360    52.2    51.6    52.0    74.2 | bound   29.0   29.3 |  84.0% |  0.000 B 0.0000 allocs |  5.43x (median) at 1.76x the bound
+  CreateTexture (splitsecond skipper)      |     280.08 |      51.56     0.000  0.0000 |      5.43x
+    splitsecond  splitsecond1  run 1 | original   290.3   278.9   293.8   373.8 | Any360    56.2    52.0    58.2   103.5 | bound   30.2   28.9 | 103.5% |  0.000 B 0.0000 allocs |  5.37x (median) at 1.80x the bound
+  CreateTexture (splitsecond splitsecond1) |     278.91 |      51.95     0.000  0.0000 |      5.37x
+    svr2009      default       run 1 | original   294.5   287.5   296.5   474.6 | Any360    53.7    52.3    52.7    88.3 | bound   28.0   27.7 | 103.7% |  0.000 B 0.0000 allocs |  5.49x (median) at 1.89x the bound
+  CreateTexture (svr2009 default)          |     287.50 |      52.34     0.000  0.0000 |      5.49x
+    tdu          default       run 1 | original   286.2   273.4   289.5   503.5 | Any360    52.4    51.6    52.0    72.3 | bound   27.9   27.7 | 106.4% |  0.000 B 0.0000 allocs |  5.30x (median) at 1.86x the bound
+  CreateTexture (tdu default)              |     273.44 |      51.56     0.000  0.0000 |      5.30x
+host_d3d_texture_tests: 15 title modules, 0 checks, 0 failing
+process: exit 0, CPU 36.2% of one core over 3.15 s, private memory peak 12.9 MB (sampled every 50 ms), lane A, cores 0x0F00

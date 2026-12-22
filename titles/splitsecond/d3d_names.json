@@ -80,6 +80,11 @@
   "",
   "the same instructions as codbo's"
  ],
+ "0x888E7338": [
+  "D3D tiling GPU wait",
+  "the tiling's wait for the GPU: KeGetCurrentProcessType picks the device, each of its 6 tiling slots runs the GPU wait's begin, step (D3D GPU wait step) and end with the time accounting (device + 11340, slots 108 bytes apart; SKIPPER.DLL's copy at 0x980669B0)",
+  "read by hand: crackdown's sub_826CD950 with the slots moved (F:/Crackdown/scratch/d3d-texture-variants/splitsecond.md)"
+ ],
  "0x888EEC00": [
   "D3D_UpdateShaderControl",
   "the shader control bits (+10432) and the EVENT_WRITE that follows a change",

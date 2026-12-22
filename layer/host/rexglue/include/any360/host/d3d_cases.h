@@ -1698,6 +1698,58 @@ struct EndVertices {
   static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = &NoRegisterDiffers;
 };
 
+// D3DDevice_CreateTexture (xdk_natives.h texture::CreateTexture) on the title's own allocator: both sides allocate,
+// so each call is settled where it returns (Settle, on both sides, timed with them): the header's 52 bytes copied into
+// the scratch with its memory's address bits cleared (+32 and +48 keep their low 12 bits), whether it has mip memory,
+// then the header, its base memory and its mips given back through the title's free; r3 left 1 (made) or 0. Small
+// textures of the formats and types the titles create. Registered with ANY360_D3D_TEXTURE_CASE.
+template <const xdk::D3dTextureBuild* kBuild>
+struct CreateTexture {
+  static inline uint32_t g_scratch = 0;
+  static void Settle(PPCContext& ctx, uint8_t* base) {
+    const uint32_t header = ctx.r3.u32;
+    if (!header) return;
+    const any360::xdk::Memory& m = SelfTestMemory();
+    uint8_t* to = m.Host(g_scratch);
+    std::memcpy(to, m.Host(header), any360::xdk::kD3dTextureHeaderBytes);
+    const uint32_t memory = any360::xdk::detail::GuestWord(m, header + 32) & 0xFFFFF000u;
+    const uint32_t mips = any360::xdk::detail::GuestWord(m, header + 48) & 0xFFFFF000u;
+    for (const uint32_t at : {32u, 48u}) to[at] = 0, to[at + 1] = 0, to[at + 2] &= 0x0F;
+    to[52] = mips != 0;
+    PPCContext call = ctx;
+    call.r1.u32 = ctx.r1.u32 - 1024;
+    if (mips) xdk::texture::Free(call, base, *kBuild, 0, mips, kBuild->memory_free_tag);
+    xdk::texture::Free(call, base, *kBuild, 0, memory, kBuild->memory_free_tag);
+    xdk::texture::Free(call, base, *kBuild, 0, header, kBuild->header_free_tag);
+    ctx.r3.u64 = 1;
+  }
+  template <GuestFunction kOriginal>
+  static void Original(PPCContext& ctx, uint8_t* base) {
+    kOriginal(ctx, base);
+    Settle(ctx, base);
+  }
+  static bool Native(PPCContext& ctx, uint8_t* base) {
+    if (!xdk::texture::CreateTexture(ctx, base, *kBuild)) return false;
+    Settle(ctx, base);
+    return true;
+  }
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    g_scratch = s.scratch;
+    static constexpr uint32_t kTypes[] = {3, 3, 3, 3, 18, 17, 19};
+    static constexpr uint32_t kFormats[] = {6, 6, 2, 0x12, 0x13, 0x14, 0x1A, 0x31, 0x86, 0x106};
+    const uint32_t type = kTypes[rng() % std::size(kTypes)];
+    ctx.r3.u64 = 1 + rng() % 256;
+    ctx.r4.u64 = type == 18 ? ctx.r3.u64 : 1 + rng() % 256;
+    ctx.r5.u64 = type == 17 ? 1 + rng() % 16 : type == 19 ? 1 + rng() % 6 : 1;
+    ctx.r6.u64 = rng() % 3 ? 0 : 1 + rng() % 4;
+    ctx.r7.u64 = rng() % 4 ? 0 : 4;
+    ctx.r8.u64 = kFormats[rng() % std::size(kFormats)];
+    ctx.r10.u64 = type;
+  }
+  static constexpr const char* (*Differs)(const PPCContext&, const PPCContext&) = nullptr;
+};
+
 template <uint32_t kCursor, bool kWords, bool kRecords>
 void DirtyUpload<kCursor, kWords, kRecords>::Normalize(CallSetup& s, PPCContext&) {
   if constexpr (kRecords) {
@@ -1708,3 +1760,11 @@ void DirtyUpload<kCursor, kWords, kRecords>::Normalize(CallSetup& s, PPCContext&
 
 
 }  // namespace any360::host::rexglue::d3d
+
+// A CreateTexture case `id` of the title's `original_function` and its build (tools/d3d_textures.py's bindings):
+// the original settled as the native is (CreateTexture<build>::Original).
+#define ANY360_D3D_TEXTURE_CASE(id, name_text, original_function, build)                                       \
+  [[maybe_unused]] static const bool any360_d3d_case_##id = ::any360::host::rexglue::d3d::Register(             \
+      {name_text, &::any360::host::rexglue::d3d::CreateTexture<&build>::Original<&original_function>,           \
+       &::any360::host::rexglue::d3d::CreateTexture<&build>::Native,                                             \
+       &::any360::host::rexglue::d3d::CreateTexture<&build>::Setup, nullptr, nullptr})

@@ -225,6 +225,50 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_xaudio_bindings_tests
            COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xaudio_bindings.py --titles)
 endif()
+# The D3D binders' natives on Crackdown's and Mirror's Edge's layouts against those titles' own functions (their
+# recompiled statements made into models by tools/ppc_model.py into the build folder): the end-to-end test of the
+# binder variants (Mirror's Edge's SetTexture frame and SetStreamSource without its offset) and the original side of
+# their benchmark (xdk_d3d_binder_variants_tests --bench).
+set(XDK_BINDER_OUT ${CMAKE_CURRENT_BINARY_DIR}/d3d_binder_originals)
+set(XDK_BINDER_HEADERS)
+set(XDK_BINDER_INCLUDES)
+foreach(_binder "crackdown|826C3440|826AF038 826B1D30 826B1180 826B1308"
+                "mirrorsedge|828030F8|828127E0 82802790 82801BF0 82801D98")
+  string(REPLACE "|" ";" _binder "${_binder}")
+  list(GET _binder 0 _title)
+  list(GET _binder 1 _full)
+  list(GET _binder 2 _roots)
+  separate_arguments(_roots)
+  set(_pipeline ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/${_title}/pipeline.json)
+  if(NOT Python3_Interpreter_FOUND OR NOT EXISTS ${_pipeline})
+    continue()
+  endif()
+  file(READ ${_pipeline} _json)
+  string(JSON _generated ERROR_VARIABLE _no_generated GET "${_json}" generated)
+  if(_no_generated OR NOT EXISTS ${_generated})
+    continue()
+  endif()
+  add_custom_command(
+    OUTPUT ${XDK_BINDER_OUT}/d3d_binders_${_title}.h
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${XDK_BINDER_OUT}
+    COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py --external ${_full} ${_generated}
+            d3d_binders_${_title} ${XDK_BINDER_OUT}/d3d_binders_${_title}.h ${_roots}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_pipeline}
+    VERBATIM)
+  list(APPEND XDK_BINDER_HEADERS ${XDK_BINDER_OUT}/d3d_binders_${_title}.h)
+  string(APPEND XDK_BINDER_INCLUDES "#include \"d3d_binders_${_title}.h\"\n")
+endforeach()
+list(LENGTH XDK_BINDER_HEADERS _binder_count)
+if(_binder_count EQUAL 2)
+  file(WRITE ${XDK_BINDER_OUT}/d3d_binder_originals.h.in "#pragma once\n${XDK_BINDER_INCLUDES}")
+  configure_file(${XDK_BINDER_OUT}/d3d_binder_originals.h.in ${XDK_BINDER_OUT}/d3d_binder_originals.h COPYONLY)
+  add_executable(xdk_d3d_binder_variants_tests tests/xdk_d3d_binder_variants_tests.cpp ${XDK_BINDER_HEADERS})
+  target_include_directories(xdk_d3d_binder_variants_tests PRIVATE ${XDK_BINDER_OUT})
+  target_link_libraries(xdk_d3d_binder_variants_tests PRIVATE any360_xdk)
+  target_compile_options(xdk_d3d_binder_variants_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
+  add_test(NAME xdk_d3d_binder_variants_tests COMMAND xdk_d3d_binder_variants_tests)
+endif()
 add_executable(xdk_xapi_bench tests/xdk_xapi_bench.cpp)
 target_link_libraries(xdk_xapi_bench PRIVATE any360_xdk)
 target_compile_options(xdk_xapi_bench PRIVATE -Wall -Wextra)

@@ -139,6 +139,8 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(tools_any360_version_tests PROPERTIES ENVIRONMENT "ANY360_CMAKE=${CMAKE_COMMAND}")
   # XAPI's fiber functions found in a title's generated code, their bindings written (tools/xapi_fibers.py).
   add_test(NAME tools_xapi_fibers_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xapi_fibers.py)
+  # D3DDevice_CreateTexture found in a title's generated code, its binding written (tools/d3d_textures.py).
+  add_test(NAME tools_d3d_textures_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_textures.py)
   # The C runtime functions found in a title's generated code, their bindings written (tools/xdk_crt.py).
   add_test(NAME tools_xdk_crt_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xdk_crt.py)
   # The D3D runtime's GPU wait step found in a title's generated code, its binding written (tools/xdk_d3d_wait.py).

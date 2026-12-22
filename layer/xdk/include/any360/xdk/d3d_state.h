@@ -48,6 +48,10 @@ struct D3dLayout {
   // A replaced resource's release (D3dSetTexture): the pending fence, the busy mask, the release list's cursor and
   // end.
   uint32_t resource_fence = 10780, resource_busy_mask = 10784, release_cursor = 13148, release_end = 13152;
+  // The binders' own frames (values, not device offsets): the release record's word below the caller's stack pointer
+  // (SetTexture's, SetStreamSource's), and whether SetStreamSource applies its offset to the buffer's address and size
+  // (1) or binds the buffer from its start (0).
+  uint32_t texture_record = 80, stream_record = 64, stream_offset = 1;
   // The sampler filters (D3dSetSamplerFilter): the runtime's table of anisotropic bits (a guest address in the
   // title's image), each stage's index into it and its LOD limit (a byte each).
   uint32_t sampler_filter_table = 0x820E9E30u, stage_filter_index = 11644, stage_lod_limit = 11722;
@@ -778,7 +782,8 @@ inline uint32_t GpuAddress(uint32_t cpu, uint32_t low_mask) { return (((cpu >> 2
 }  // namespace detail
 
 // SetTexture: r4 the stage, r5 the texture (its fetch constant's six words at +28, as built at its creation) or 0,
-// r6 the fetch constants' dirty bits; r1 the caller's stack pointer (the function's own record word at r1 - 80).
+// r6 the fetch constants' dirty bits; r1 the caller's stack pointer (the function's own record word at r1 less the
+// layout's texture_record).
 // The stage's fetch constant takes the texture's, keeping some of the slot's own bits (the sampler state's), the
 // mip range clamped by the stage's limits; the slot's pointer takes the texture, the old one is released.
 inline bool D3dSetTexture(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stage, uint32_t texture,
@@ -787,7 +792,7 @@ inline bool D3dSetTexture(const Memory& m, const D3dLayout& l, uint32_t device, 
   if (texture && (!IsPlainMemory(texture + 28, 24) || detail::Overlap(texture + 28, 24, device, l.device_bytes)))
     return false;
   uint8_t* d = m.Host(device);
-  const uint32_t stack_word = stack_pointer - 80;
+  const uint32_t stack_word = stack_pointer - l.texture_record;
   const uint32_t slot = l.texture_bound + 4 * stage;
   detail::Release release;
   if (!detail::PlanRelease(m, l, d, device, detail::At32(d + slot), stack_word, release)) return false;
@@ -817,15 +822,17 @@ inline bool D3dSetTexture(const Memory& m, const D3dLayout& l, uint32_t device, 
 
 // SetStreamSource: r4 the stream (0-15), r5 the vertex buffer (its address and size at +24 and +28) or 0, r6 the
 // offset into it, r7 the stride, r8 the fetch constants' dirty bits; r1 the caller's stack pointer (record word at
-// r1 - 64). The stream's vertex fetch constant (two words, the last stream's first) takes the buffer's GPU address
-// from the offset and the size left; the stream's stride in words is kept (and the vertex shader's stride bit of
+// r1 less the layout's stream_record). The stream's vertex fetch constant (two words, the last stream's first) takes
+// the buffer's GPU address from the offset and the size left (the address and the size as they are where the
+// layout's stream_offset is 0); the stream's stride in words is kept (and the vertex shader's stride bit of
 // the render state's dirty bits set when it differs from the shader's); the old buffer is released.
 inline bool D3dSetStreamSource(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t stream, uint32_t buffer,
                                uint32_t offset, uint32_t stride, uint64_t dirty, uint32_t stack_pointer) {
   if (stream > 15 || !IsPlainMemory(device, l.device_bytes)) return false;
   if (buffer && (!IsPlainMemory(buffer + 24, 8) || detail::Overlap(buffer + 24, 8, device, l.device_bytes))) return false;
   uint8_t* d = m.Host(device);
-  const uint32_t stack_word = stack_pointer - 64;
+  const uint32_t stack_word = stack_pointer - l.stream_record;
+  if (!l.stream_offset) offset = 0;
   const uint32_t slot = l.stream_bound + 4 * stream;
   detail::Release release;
   if (!detail::PlanRelease(m, l, d, device, detail::At32(d + slot), stack_word, release)) return false;

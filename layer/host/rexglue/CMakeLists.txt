@@ -32,6 +32,21 @@ function(any360_bind_xapi_fibers target generated)
     COMMENT "XAPI fibers of ${target} (tools/xapi_fibers.py)" VERBATIM)
   target_sources(${target} PRIVATE "${_out}")
 endfunction()
+# any360_bind_d3d_textures(<title target> <title's generated folder>): D3DDevice_CreateTexture found in the title's
+# generated code (tools/d3d_textures.py) and bound on Any360's native (any360/host/xdk_natives.h D3dCreateTexture),
+# written at build time into <target>_d3d_textures.cpp. A folder with no CreateTexture gets no binding.
+set(ANY360_D3D_TEXTURES_TOOL "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_textures.py" CACHE INTERNAL "tools/d3d_textures.py")
+function(any360_bind_d3d_textures target generated)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_textures.cpp")
+  file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
+  add_custom_command(OUTPUT "${_out}"
+    COMMAND Python3::Interpreter -I "${ANY360_D3D_TEXTURES_TOOL}" --generated "${generated}" --out "${_out}"
+            --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_textures.json"
+    DEPENDS "${ANY360_D3D_TEXTURES_TOOL}" ${_sources}
+    COMMENT "D3D CreateTexture of ${target} (tools/d3d_textures.py)" VERBATIM)
+  target_sources(${target} PRIVATE "${_out}")
+endfunction()
 # any360_bind_xdk_crt(<title target> <title's generated folder> [<addresses left out>]): the C runtime functions
 # Any360 has natives for, found in the title's generated code by their instructions (tools/xdk_crt.py), bound at
 # build time into <target>_xdk_crt.cpp. They run as host routines with --any360_xdk_unchecked=true. The optional list
@@ -314,6 +329,67 @@ if(WIN32)
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_xapi_fiber_create_tests>")
     endforeach()
     add_test(NAME host_xapi_fiber_create_tests COMMAND host_xapi_fiber_create_tests)
+    # D3DDevice_CreateTexture's native against the titles' own functions through the ABI (every module's recompiled
+    # CreateTexture made into a model by tools/d3d_texture_models.py into the build folder, for the titles whose
+    # generated code is on this machine), the handler's modes; --bench times them. Each module's binding
+    # (any360_bind_d3d_textures) compiled against the handler.
+    set(_texture_models_out "${CMAKE_CURRENT_BINARY_DIR}/d3d_texture_models")
+    file(GLOB _texture_titles LIST_DIRECTORIES true "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/*")
+    set(_texture_inputs)
+    foreach(_t_dir ${_texture_titles})
+      get_filename_component(_t "${_t_dir}" NAME)
+      set(_pipeline "${_t_dir}/pipeline.json")
+      if(NOT EXISTS "${_pipeline}")
+        set(_pipeline "${_t_dir}/progress.json")
+      endif()
+      if(NOT EXISTS "${_pipeline}")
+        continue()
+      endif()
+      file(READ "${_pipeline}" _texture_pipeline)
+      string(JSON _texture_kind ERROR_VARIABLE _texture_no_generated TYPE "${_texture_pipeline}" generated)
+      if(_texture_no_generated)
+        continue()
+      endif()
+      set(_texture_folders)
+      if(_texture_kind STREQUAL "ARRAY")
+        string(JSON _n LENGTH "${_texture_pipeline}" generated)
+        math(EXPR _last "${_n} - 1")
+        foreach(_i RANGE ${_last})
+          string(JSON _g GET "${_texture_pipeline}" generated ${_i})
+          list(APPEND _texture_folders "${_g}")
+        endforeach()
+      else()
+        string(JSON _g GET "${_texture_pipeline}" generated)
+        list(APPEND _texture_folders "${_g}")
+      endif()
+      foreach(_g ${_texture_folders})
+        if(EXISTS "${_g}")
+          list(APPEND _texture_inputs "${_pipeline}")
+          get_filename_component(_m "${_g}" NAME)
+          add_library(host_d3d_textures_${_t}_${_m} OBJECT)
+          target_link_libraries(host_d3d_textures_${_t}_${_m} PRIVATE any360_host_rexglue)
+          target_compile_options(host_d3d_textures_${_t}_${_m} PRIVATE -Wall -Wextra)
+          any360_bind_d3d_textures(host_d3d_textures_${_t}_${_m} "${_g}")
+        endif()
+      endforeach()
+    endforeach()
+    list(REMOVE_DUPLICATES _texture_inputs)
+    add_custom_command(OUTPUT "${_texture_models_out}/d3d_texture_models.h"
+      COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_texture_models.py" "${_texture_models_out}"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_texture_models.py" "${ANY360_D3D_TEXTURES_TOOL}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" ${_texture_inputs}
+      COMMENT "The titles' CreateTexture models (tools/d3d_texture_models.py)" VERBATIM)
+    add_executable(host_d3d_texture_tests tests/host_d3d_texture_tests.cpp "${_texture_models_out}/d3d_texture_models.h")
+    target_include_directories(host_d3d_texture_tests PRIVATE "${_texture_models_out}")
+    target_link_libraries(host_d3d_texture_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_d3d_texture_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_d3d_texture_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_d3d_texture_tests>")
+    endforeach()
+    add_test(NAME host_d3d_texture_tests COMMAND host_d3d_texture_tests)
     add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
     target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")

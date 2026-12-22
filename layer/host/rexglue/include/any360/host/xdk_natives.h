@@ -33,6 +33,7 @@
 #include "any360/xdk/d3d.h"
 #include "any360/xdk/d3d_buffer.h"
 #include "any360/xdk/d3d_state.h"
+#include "any360/xdk/d3d_texture.h"
 #include "any360/xdk/xaudio.h"
 #include "any360/xdk/xaudio_mix.h"
 #include "any360/xdk/libpng.h"
@@ -56,7 +57,7 @@ enum class Function : uint32_t {
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kXAudioI3dl2Reverb, kD3dViewport, kD3dQuery,
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
-  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kCount
+  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kD3dCreateTexture, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -1867,7 +1868,7 @@ struct SetTexture {
                     any360::xdk::detail::Overlap(texture + 28, 24, ctx.r3.u32, l.device_bytes)))
       return false;
     AddRange(w, ctx.r3.u32 + l.fetch_constants + 24 * stage, 24);
-    return BinderWrites(ctx, w, l.texture_bound + 4 * stage, ctx.r1.u32 - 80);
+    return BinderWrites(ctx, w, l.texture_bound + 4 * stage, ctx.r1.u32 - l.texture_record);
   }
 };
 // SetStreamSource: r4 the stream, r5 the buffer, r6 the offset, r7 the stride, r8 the dirty bits.
@@ -1888,7 +1889,7 @@ struct SetStreamSource {
     AddRange(w, ctx.r3.u32 + l.vertex_fetch_last - 8 * stream, 8);
     AddRange(w, ctx.r3.u32 + l.stream_stride + stream, 1);
     AddRange(w, ctx.r3.u32 + l.state_dirty, 8);
-    return BinderWrites(ctx, w, l.stream_bound + 4 * stream, ctx.r1.u32 - 64);
+    return BinderWrites(ctx, w, l.stream_bound + 4 * stream, ctx.r1.u32 - l.stream_record);
   }
 };
 // SetSamplerState for a stage's minification or magnification filter: r4 the stage, r5 the filter.
@@ -2103,6 +2104,120 @@ inline void XapiConvertThreadToFiber(PPCContext& ctx, uint8_t* base, GuestFuncti
     return;
   }
   RunFiberSlow(Function::kConvertThreadToFiber, ctx, base, original, *build);
+}
+
+// D3DDevice_CreateTexture in a title's build, as tools/d3d_textures.py finds it: the allocator it calls (XMemAlloc or
+// the title's own), how its failure paths free (the free with a tag, or a scoped object at `scope_object` in its
+// frame that `scope_put` fills and `scope_end` releases), its header function (run in place of the native fill when
+// the header the allocator gave is not plain memory), the table of texel bits (any360/xdk/d3d_texture.h), its frame,
+// the return addresses of its calls and the tags of its frees.
+struct D3dTextureBuild {
+  GuestFunction alloc, free, scope_put, scope_end, header;
+  uint32_t function, frame, table, scope_object;
+  uint32_t header_alloc, base_alloc, mip_alloc, header_call;
+  uint32_t first_free[2], second_free[2];  // a scoped free: [put, end]; else [free, 0]
+  uint32_t header_free_tag, memory_free_tag;
+  uint32_t line_as_2d;  // the runtime lays a line texture out as a 2D one: those calls declined (d3d_texture.h)
+};
+
+void RunTextureSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, const D3dTextureBuild& b);
+
+namespace texture {
+inline void Call(GuestFunction function, PPCContext& ctx, uint8_t* base, uint32_t return_address) {
+  ctx.lr = return_address;
+  function(ctx, base);
+}
+// One of the failure paths' frees: `site` 0 the first (the header when the base memory is refused, the base memory when
+// the mips are), 1 the second (the header when the mips are refused).
+inline void Free(PPCContext& ctx, uint8_t* base, const D3dTextureBuild& b, int site, uint32_t pointer, uint32_t tag) {
+  const uint32_t* returns = site ? b.second_free : b.first_free;
+  if (b.scope_put) {
+    const uint32_t object = ctx.r1.u32 + b.scope_object;
+    ctx.r3.u64 = object, ctx.r4.u64 = pointer, ctx.r5.u64 = 0;
+    Call(b.scope_put, ctx, base, returns[0]);
+    ctx.r3.u64 = object;
+    Call(b.scope_end, ctx, base, returns[1]);
+    return;
+  }
+  ctx.r3.u64 = pointer, ctx.r4.s64 = int32_t(tag);
+  Call(b.free, ctx, base, returns[0]);
+}
+
+// CreateTexture (r3 width, r4 height, r5 depth, r6 levels, r7 usage, r8 format, r10 type): its frame (r22-r31 and
+// the return address saved, the back chain, the header function's stack arguments and the two sizes), the header
+// from the allocator (52 bytes, 0x64800000), its layout and fill (any360/xdk/d3d_texture.h), the base level's memory
+// and the mips' (when there are any) from the allocator with the attributes of the usage, their addresses into the
+// header; a refusal frees what was had and returns 0. Returns r3 the header or 0, r12 and lr the return address, r1
+// as it came. Declines (false, before anything) what D3dTextureLayoutOf declines and a frame that is not plain memory.
+inline bool CreateTexture(PPCContext& ctx, uint8_t* base, const D3dTextureBuild& b) {
+  using any360::xdk::detail::StoreBig32;
+  const any360::xdk::Memory m = g_memory;
+  const uint32_t r1 = ctx.r1.u32;
+  if (r1 < b.frame || !any360::xdk::IsPlainMemory(r1 - b.frame, b.frame)) return false;
+  const any360::xdk::D3dTextureRequest q{ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32,
+                                         ctx.r7.u32, ctx.r8.u32, ctx.r10.u32};
+  any360::xdk::D3dTextureLayout l;
+  if (!any360::xdk::D3dTextureLayoutOf(m, b.table, q, l, b.line_as_2d)) return false;
+  const uint64_t entry_r1 = ctx.r1.u64, lr = ctx.lr;
+  SaveGprLr(ctx, 22);
+  const uint32_t f = r1 - b.frame;
+  StoreBig32(m, f, r1);
+  ctx.r1.u32 = f;
+  ctx.r3.u64 = any360::xdk::kD3dTextureHeaderBytes, ctx.r4.s64 = int32_t(any360::xdk::kD3dTextureHeaderAttributes);
+  Call(b.alloc, ctx, base, b.header_alloc);
+  const uint32_t header = ctx.r3.u32;
+  uint32_t result = 0;
+  if (header) {
+    StoreBig32(m, f + 84, 0), StoreBig32(m, f + 92, 0), StoreBig32(m, f + 100, 0);
+    StoreBig32(m, f + 108, header), StoreBig32(m, f + 116, f + 128), StoreBig32(m, f + 124, f + 132);
+    if (any360::xdk::IsPlainMemory(header, any360::xdk::kD3dTextureHeaderBytes)) [[likely]] {
+      any360::xdk::D3dTextureHeaderFill(m, header, q, l);
+      StoreBig32(m, f + 128, l.base_bytes), StoreBig32(m, f + 132, l.mip_bytes);
+    } else {
+      ctx.r3.u64 = q.type, ctx.r4.u64 = q.width, ctx.r5.u64 = q.height, ctx.r6.u64 = q.depth;
+      ctx.r7.u64 = q.levels, ctx.r8.u64 = q.usage, ctx.r9.u64 = q.format, ctx.r10.u64 = 2;
+      Call(b.header, ctx, base, b.header_call);
+      l.base_bytes = any360::xdk::detail::GuestWord(m, f + 128), l.mip_bytes = any360::xdk::detail::GuestWord(m, f + 132);
+    }
+    const uint32_t attributes = any360::xdk::D3dTextureMemoryAttributes(q.usage);
+    ctx.r3.u64 = l.base_bytes, ctx.r4.s64 = int32_t(attributes);
+    Call(b.alloc, ctx, base, b.base_alloc);
+    const uint32_t memory = ctx.r3.u32;
+    if (!memory) {
+      Free(ctx, base, b, 0, header, b.header_free_tag);
+    } else {
+      uint32_t mips = 0;
+      if (l.mip_bytes) {
+        ctx.r3.u64 = l.mip_bytes, ctx.r4.s64 = int32_t(attributes);
+        Call(b.alloc, ctx, base, b.mip_alloc);
+        mips = ctx.r3.u32;
+      }
+      if (l.mip_bytes && !mips) {
+        Free(ctx, base, b, 1, header, b.header_free_tag);
+        Free(ctx, base, b, 0, memory, b.memory_free_tag);
+      } else {
+        any360::xdk::D3dTextureHeaderAddresses(m, header, memory, mips);
+        result = header;
+      }
+    }
+  }
+  ctx.r1.u64 = entry_r1;
+  ctx.r3.u64 = result;
+  ctx.r12.u64 = uint32_t(lr);
+  ctx.lr = uint32_t(lr);
+  return true;
+}
+}  // namespace texture
+
+// The handler a title's CreateTexture binding uses (tools/d3d_textures.py). Bound while its in-game check is pending:
+// it runs as a host routine with any360_xdk_unchecked, its own code otherwise.
+inline void D3dCreateTexture(PPCContext& ctx, uint8_t* base, GuestFunction original, const D3dTextureBuild* build) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && texture::CreateTexture(ctx, base, *build)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunTextureSlow(ctx, base, original, *build);
 }
 
 // Calls verified against the functions' own code and found different, since the start (any360_xdk_verify).

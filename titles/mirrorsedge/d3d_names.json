@@ -1,0 +1,8 @@
+{
+ "_comment": "Names of Mirror's Edge's XDK D3D runtime functions read by hand against Crackdown's (docs/perf/archive/2026-12-22-d3d-texture-variants): address -> [name, what it does, how it was read].",
+ "0x82801BF0": ["D3DDevice_SetSamplerState_MinFilter", "the stage's fetch constant words 3-4: minification filter and anisotropy (table 0x821CD2D8)", "the same instructions as crackdown's sub_826B1180, registers renamed, fields moved"],
+ "0x82801D98": ["D3DDevice_SetSamplerState_MagFilter", "the stage's fetch constant words 3-4: magnification filter and anisotropy (table 0x821CD2D8)", "the same instructions as crackdown's sub_826B1308, registers renamed, fields moved"],
+ "0x82802790": ["D3DDevice_SetStreamSource", "the stream's vertex fetch constant from the buffer's address and size (no offset in this build), stride byte; old buffer released", "crackdown's sub_826B1D30 without the offset's add and subtract"],
+ "0x82812418": ["D3DDevice_CreateTexture", "allocates the 52-byte header (0x64800000), fills it through XGSetTextureHeaderEx, allocates the base level's and the mips' memory with the usage's attributes and puts their addresses in the header; a refusal frees what it had and returns 0", "tools/d3d_textures.py (the root shape of Fable II's)"],
+ "0x828127E0": ["D3DDevice_SetTexture", "the stage's fetch constant from the texture's, mip range clamped; old texture released (fence or release list); 192-byte frame", "crackdown's sub_826AF038 with its frame 32 bytes larger, fields moved"]
+}

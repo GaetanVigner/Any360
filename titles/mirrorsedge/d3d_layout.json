@@ -688,6 +688,49 @@
    "value": 16384,
    "reference": 16384,
    "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_top, at 14916)"
+  },
+  "fetch_constants": {
+   "value": 1152,
+   "evidence": "read in the title's code: the stage's fetch constant at (stage + 48) * 24 from the device (addi r11,r4,48; mulli r11,r11,24; add r11,r11,r3)",
+   "functions": [
+    "sub_828127E0",
+    "sub_82801BF0",
+    "sub_82801D98"
+   ],
+   "reference": 1024
+  },
+  "vertex_fetch_last": {
+   "value": 1912,
+   "evidence": "read in the title's code: SetStreamSource's first word at ((17 - stream) + 222) * 8 and its second at 1780 + (17 - stream) * 8 from the device: stream 0's at 1912 and 1916",
+   "functions": [
+    "sub_82802790"
+   ],
+   "reference": 1784
+  },
+  "sampler_filter_table": {
+   "value": 2182927064,
+   "evidence": "read in the title's code: the filters' table of anisotropic bits at lis r8,-32227 + addi r8,r8,-11560 (0x821CD2D8), indexed by the stage's byte at 11924",
+   "functions": [
+    "sub_82801BF0",
+    "sub_82801D98"
+   ],
+   "reference": 2181996080
+  },
+  "texture_record": {
+   "value": 112,
+   "evidence": "read in the title's code: SetTexture's frame is 192 bytes (stwu r1,-192(r1); Crackdown's 160): its release record at 80(r1), 112 below the caller's stack pointer",
+   "functions": [
+    "sub_828127E0"
+   ],
+   "reference": 80
+  },
+  "stream_offset": {
+   "value": 0,
+   "evidence": "read in the title's code: SetStreamSource never reads r6: the fetch constant takes the buffer's address (lwz r9,24(r30)) and size (lwz r7,28(r30)) as they are",
+   "functions": [
+    "sub_82802790"
+   ],
+   "reference": 1
   }
  },
  "unknown": [
@@ -697,9 +740,6 @@
   "int_constants[1]",
   "float_constant_base[0]",
   "float_constant_base[1]",
-  "fetch_constants",
-  "vertex_fetch_last",
-  "sampler_filter_table",
   "zero_float",
   "clip_planes",
   "index_buffer",
@@ -738,9 +778,6 @@
   "int_constants[1]": 10080,
   "float_constant_base[0]": 112,
   "float_constant_base[1]": 368,
-  "fetch_constants": 1024,
-  "vertex_fetch_last": 1784,
-  "sampler_filter_table": 2181996080,
   "zero_float": 2181505756,
   "clip_planes": 10144,
   "index_buffer": 11540,

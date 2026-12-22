@@ -332,10 +332,11 @@ inline void Release(const Memory& m, const D3dLayout& l, uint32_t r31, uint32_t 
   std_(m, r3, ld(m, r1 + 80));
   stw(m, r31 + l.release_cursor, r3 + 8);
 }
-// sub_826AF038 (SetTexture): r3 device, r4 stage, r5 texture, r6 dirty bits; r1 the caller's stack pointer.
+// sub_826AF038 (SetTexture): r3 device, r4 stage, r5 texture, r6 dirty bits; r1 the caller's stack pointer (the
+// frame 160 bytes, its record word at 80(r1): the layout's texture_record moves the frame).
 inline void SetTexture(const Memory& m, const D3dLayout& l, uint32_t r3, uint64_t r4, uint32_t r5, uint64_t r6,
                        uint32_t caller_r1) {
-  const uint32_t r1 = caller_r1 - 160;
+  const uint32_t r1 = caller_r1 - 80 - l.texture_record;
   const uint32_t r31 = r3;
   const uint32_t r29 = rlwinm(uint32_t(r4 + l.texture_bound / 4), 2, 0, 29);
   const uint32_t r28 = lwz(m, r29 + r31);
@@ -392,10 +393,13 @@ inline void SetTexture(const Memory& m, const D3dLayout& l, uint32_t r3, uint64_
   stw(m, r29 + r31, r5);
   Release(m, l, r31, r28, r1);
 }
-// sub_826B1D30 (SetStreamSource): r3 device, r4 stream, r5 buffer, r6 offset, r7 stride, r8 dirty bits.
+// sub_826B1D30 (SetStreamSource): r3 device, r4 stream, r5 buffer, r6 offset, r7 stride, r8 dirty bits (the frame
+// 144 bytes, its record word at 80(r1): the layout's stream_record moves the frame; a layout's stream_offset 0 is the
+// build that loads no offset, Mirror's Edge sub_82802790).
 inline void SetStreamSource(const Memory& m, const D3dLayout& l, uint32_t r3, uint64_t r4, uint32_t r5, uint64_t r6,
                             uint64_t r7, uint64_t r8, uint32_t caller_r1) {
-  const uint32_t r1 = caller_r1 - 144;
+  const uint32_t r1 = caller_r1 - 80 - l.stream_record;
+  if (!l.stream_offset) r6 = 0;
   const uint32_t r30 = r5, r31 = r3;
   const uint64_t r29 = r4, r26 = r7;
   if (r30 != 0) {

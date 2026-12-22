@@ -1,0 +1,19 @@
+xdk_d3d_binder_variants_tests --bench lane-B-run-2: ns a call (average, median, 10% low, 1% low over batches of 256), 2000000 calls a variant; original = the title's recompiled function through the ABI
+    crackdown    SetTexture       | original   25.93   25.00   26.17   39.45 | Any360   11.67   10.55   17.19   19.53 |  0.000 B 0.0000 allocs |   2.37x (median)
+  SetTexture (crackdown)                   |      25.00 |      10.55     0.000  0.0000 |      2.37x
+    crackdown    SetStreamSource  | original   18.41   17.58   17.58   38.28 | Any360    9.90    8.20   18.36   19.92 |  0.000 B 0.0000 allocs |   2.14x (median)
+  SetStreamSource (crackdown)              |      17.58 |       8.20     0.000  0.0000 |      2.14x
+    crackdown    MinFilter        | original    9.37    8.98    9.77   19.53 | Any360    7.20    6.64    8.98    9.77 |  0.000 B 0.0000 allocs |   1.35x (median)
+  MinFilter (crackdown)                    |       8.98 |       6.64     0.000  0.0000 |      1.35x
+    crackdown    MagFilter        | original    8.74    8.59    8.98   12.50 | Any360    7.04    6.64    6.64   12.11 |  0.000 B 0.0000 allocs |   1.29x (median)
+  MagFilter (crackdown)                    |       8.59 |       6.64     0.000  0.0000 |      1.29x
+    mirrorsedge  SetTexture       | original   31.29   28.91   40.23   61.72 | Any360   10.51   10.55   10.55   16.02 |  0.000 B 0.0000 allocs |   2.74x (median)
+  SetTexture (mirrorsedge)                 |      28.91 |      10.55     0.000  0.0000 |      2.74x
+    mirrorsedge  SetStreamSource  | original   17.92   16.80   17.19   39.45 | Any360    8.23    8.20    8.20   10.55 |  0.000 B 0.0000 allocs |   2.05x (median)
+  SetStreamSource (mirrorsedge)            |      16.80 |       8.20     0.000  0.0000 |      2.05x
+    mirrorsedge  MinFilter        | original   11.52   11.33   11.72   11.72 | Any360    6.74    6.64    6.64   11.33 |  0.000 B 0.0000 allocs |   1.71x (median)
+  MinFilter (mirrorsedge)                  |      11.33 |       6.64     0.000  0.0000 |      1.71x
+    mirrorsedge  MagFilter        | original   11.73   11.33   11.72   11.72 | Any360    6.63    6.64    6.64    6.64 |  0.000 B 0.0000 allocs |   1.71x (median)
+  MagFilter (mirrorsedge)                  |      11.33 |       6.64     0.000  0.0000 |      1.71x
+xdk_d3d_binder_variants_tests: 0 checks, 0 failing
+process: exit 0, CPU 90.6% of one core over 0.47 s, private memory peak 8.8 MB (sampled every 50 ms), lane B, cores 0xF000

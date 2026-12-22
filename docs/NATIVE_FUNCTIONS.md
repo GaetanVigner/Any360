@@ -962,6 +962,40 @@ family, so a title that has the line gets them on its next build.
   the refusals).
 - Measured: docs/perf/archive/2026-12-22-xapi-fiber-create/ (NOTES.md, LIMITS.md).
 
+### D3DDevice_CreateTexture, and Mirror's Edge's binders (2026-12-22)
+
+CreateTexture does not only wrap a system call: it takes its 52-byte header (attributes 0x64800000), the base level's
+memory and the mips' from the title's own allocator, and its header function (XGSetTextureHeaderEx: the levels count,
+the size function, a level's bytes, the format's block) computes the sizes and fills the header. The native
+(`texture::CreateTexture`, any360/host/xdk_natives.h; the layout and the fill in `any360/xdk/d3d_texture.h`) computes
+them itself and calls the same allocator (and, on a refusal, the same free) with the frame, registers and return
+addresses the title's own calls have. `tools/d3d_textures.py` finds it in the generated code by its instructions: three
+root shapes (Crackdown's frees through a scoped object), six header functions, two levels functions, five size
+functions, five level-bytes functions, each shape checked against the native by `host_d3d_texture_tests`; anything
+else is refused. `any360_bind_d3d_textures(<target> <generated folder>)` writes the binding and registers the
+self-test case (`ANY360_D3D_TEXTURE_CASE`, d3d_cases.h: each call settled on both sides, the header compared with its
+memory's address bits cleared, then given back through the title's free).
+
+| Function | Library | Handler | Declines | Read in (by instructions) |
+|---|---|---|---|---|
+| `D3DDevice_CreateTexture` | D3D | `D3dCreateTexture` (`D3dTextureBuild`) | a type it does not handle (not 2D, volume, cube, array, line), more than 32 levels, a format whose block holds less than a byte (the original traps), a frame or table not plain memory, a line texture in Test Drive Unlimited's runtime (laid out as 2D) | Crackdown 0x826AEC58, The Simpsons Game 0x82440578, Test Drive Unlimited 0x82672FF0, Black Ops 0x824A1D10, Mirror's Edge 0x82812418, GTA IV 0x829D3400, Burnout Paradise 0x825BDF18, Far Cry 3 0x836572A0, Forza Motorsport 2 0x8236BEA0, Fable II 0x82B923B8, Sonic 0x8253A8D8, SvR 2009 0x82254EF0; modules (not bindable yet): Split/Second 0x888D37D8 and 0x9804E5F8, Burnout Paradise 0x8868B700 |
+
+- Need for Speed: Most Wanted's 0x82589EA8 is the 2005 runtime (a 40-byte header): not read, its own code runs.
+- Run as a host routine only with `--any360_xdk_unchecked=true`; verify runs the title's call and checks the native's
+  fill on its header and whether it asked for mip memory. The in-game check is pending everywhere.
+- A guest DLL module's copy needs a module native that carries its build (`ANY360_MODULE_XDK_BIND` passes no value):
+  not bound.
+- Mirror's Edge's SetTexture (0x828127E0), SetStreamSource (0x82802790) and sampler filters (0x82801BF0, 0x82801D98)
+  are the existing natives on its layout: `D3dLayout` gained `texture_record` (SetTexture's release record below the
+  caller's stack pointer: 80, Mirror's Edge 112), `stream_record` (64) and `stream_offset` (1; Mirror's Edge 0: its
+  SetStreamSource binds from the buffer's start), and Mirror's Edge's layout its fetch constants (1152), vertex fetch
+  constants (1912) and filters' table (0x821CD2D8), read by hand (titles/mirrorsedge/d3d_layout_read.json).
+- Tests: `host_d3d_texture_tests` (every title module's recompiled CreateTexture, `tools/d3d_texture_models.py`: 3,000
+  calls a module, every byte, r1, r3, r12, r13, r14-r31, lr and every allocator and free call; the handler's modes),
+  `xdk_d3d_binder_variants_tests` (the binders against Crackdown's and Mirror's Edge's recompiled functions on each
+  layout), `tools_d3d_textures_tests`.
+- Measured: docs/perf/archive/2026-12-22-d3d-texture-variants/ (NOTES.md, LIMITS.md).
+
 ### XAudio's mix of one voice into another (2026-12-22)
 
 Crackdown's city spent 17.2 ms of a core a second in `sub_82A4B7C8`, half in the mix ramp already native, half in

@@ -54,6 +54,7 @@
   "DeleteFiber",
   "ConvertFiberToThread",
   "CreateFiber",
+  "D3DDevice_CreateTexture",
   "ConvertThreadToFiber",
   "_stricmp",
   "strstr",

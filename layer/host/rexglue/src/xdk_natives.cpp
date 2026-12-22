@@ -81,7 +81,7 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "unsigned 64-bit to double", "memcpy_s", "memmove_s", "_wcsicmp",
                                             "character class", "strtol", "_strtoi64",
                                             "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp", "CreateFiber",
-                                            "ConvertThreadToFiber", "XAudio mix"};
+                                            "ConvertThreadToFiber", "XAudio mix", "D3D CreateTexture"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -1548,6 +1548,53 @@ const D3dWaitSettings& D3dWait() {
 // CreateFiber's kernel stack) is freed with the title's own calls once compared. Compared: r3 (zero or not), r12,
 // the frame below r1, the last error, and for two structures the words each wrote, those that hold its own stack
 // taken relative to that stack (CreateFiber) or to the structure (the thread's fiber word).
+// CreateTexture allocates, so verify does not run it twice: the title's own call runs, then the native layout and
+// fill are applied to a copy of the header it made (the fill keeps the bits it does not set, so on its own result it
+// gives that result again when both agree) with the addresses the title's call put in it; whether it asked for mip
+// memory must match the native layout's mips.
+void RunTextureSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, const D3dTextureBuild& b) {
+  const uint32_t f = uint32_t(Function::kD3dCreateTexture);
+  const Mode mode = SlowMode(f, base);
+  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked)) {
+    original(ctx, base);
+    return;
+  }
+  if (mode == Mode::kNative) {
+    if (!texture::CreateTexture(ctx, base, b)) original(ctx, base);
+    return;
+  }
+  const PPCContext entry = ctx;
+  const any360::xdk::D3dTextureRequest q{entry.r3.u32, entry.r4.u32, entry.r5.u32, entry.r6.u32,
+                                         entry.r7.u32, entry.r8.u32, entry.r10.u32};
+  any360::xdk::D3dTextureLayout l;
+  const bool taken = any360::xdk::D3dTextureLayoutOf(g_memory, b.table, q, l, b.line_as_2d);
+  original(ctx, base);
+  const uint32_t own = ctx.r3.u32;
+  if (!taken) {
+    g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  if (!own || !any360::xdk::IsPlainMemory(own, any360::xdk::kD3dTextureHeaderBytes)) return;
+  uint8_t copy[any360::xdk::kD3dTextureHeaderBytes];
+  std::memcpy(copy, g_memory.Host(own), sizeof copy);
+  const any360::xdk::Memory local{copy - own, 0};
+  const uint32_t memory = any360::xdk::detail::LoadBig32(copy + 32), mips = any360::xdk::detail::LoadBig32(copy + 48);
+  any360::xdk::D3dTextureHeaderFill(local, own, q, l);
+  any360::xdk::D3dTextureHeaderAddresses(local, own, memory, mips);
+  const char* differs = nullptr;
+  if (std::memcmp(copy, g_memory.Host(own), sizeof copy) != 0) {
+    differs = "header";
+  } else if ((l.mip_bytes != 0) != ((mips & 0xFFFFF000u) != 0)) {
+    differs = "mip memory";
+  }
+  g_verified_by[f].fetch_add(1, std::memory_order_relaxed);
+  g_verified.fetch_add(1, std::memory_order_relaxed);
+  if (differs && g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
+    REXLOG_WARN("Any360 xdk verify: {} differs ({}): {}x{}x{} levels {} usage {:08X} format {:08X} type {}", kNames[f],
+                differs, q.width, q.height, q.depth, q.levels, q.usage, q.format, q.type);
+  }
+}
+
 void RunFiberSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const XapiFiberBuild& b) {
   const uint32_t f = uint32_t(function);
   const Mode mode = SlowMode(f, base);

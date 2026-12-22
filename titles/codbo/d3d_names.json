@@ -68,6 +68,10 @@
   "D3D GPU wait step",
   ""
  ],
+ "0x824B5770": [
+  "D3D tiling GPU wait",
+  "the tiling's wait for the GPU: KeGetCurrentProcessType picks the device, each of its 6 tiling slots runs the GPU wait's begin, step (D3D GPU wait step) and end with the time accounting"
+ ],
  "0x824BDB70": [
   "D3DDevice_SetPredication",
   "the bins a predicated packet runs for (SET_BIN_SELECT); tile zero by default"
