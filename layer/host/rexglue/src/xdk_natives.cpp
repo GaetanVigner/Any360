@@ -36,10 +36,11 @@ REXCVAR_DEFINE_STRING(any360_xdk_skip, "", "Kernel",
                       "by name, comma-separated (memcpy, forward copy, memset, memmove, XMemCpy, wcslen, strchr, "
                       "strncmp, strncpy, strrchr, tolower, toupper, wcsncpy, wcscpy, strncat, wcscmp, strlen, strcmp, "
                       "mbtowc, GetLastError, SetLastError, _stricmp, strstr, _finite, _isnan, _sptype, _get_exp, "
-                      "_set_exp, _add_exp, XAudio mix ramp, D3D dirty constants, D3D dirty words, D3D set shader constants, XAudio fill)");
+                      "_set_exp, _add_exp, XAudio mix ramp, D3D dirty constants, D3D dirty words, D3D set shader constants, XAudio fill, "
+                      "CreateFiber, ConvertThreadToFiber)");
 REXCVAR_DEFINE_BOOL(any360_xdk_unchecked, false, "Kernel",
                     "Any360: the bound library functions whose in-game check is pending (the C runtime's floor, ceil, "
-                    "unsigned 64-bit to double, memcpy_s, memmove_s and _strtoi64) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
+                    "unsigned 64-bit to double, memcpy_s, memmove_s and _strtoi64, XAPI's CreateFiber and ConvertThreadToFiber) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
                     "both sides whatever this says)");
 REXCVAR_DEFINE_BOOL(any360_xdk_bench, false, "Kernel",
                     "Any360: every call of a bound library function is timed both ways, its own code and the host "
@@ -78,7 +79,8 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "D3D vertex buffer unlock", "floor", "ceil",
                                             "unsigned 64-bit to double", "memcpy_s", "memmove_s", "_wcsicmp",
                                             "character class", "strtol", "_strtoi64",
-                                            "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp"};
+                                            "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp", "CreateFiber",
+                                            "ConvertThreadToFiber"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -1389,6 +1391,128 @@ const D3dWaitSettings& D3dWait() {
     return s;
   }();
   return settings;
+}
+
+// CreateFiber and ConvertThreadToFiber in the verify and bench modes. Both functions allocate, so their two sides
+// cannot both stand: the function's own code runs first and stands; the thread's fiber word, the last error and the
+// frame are put back as they were at the entry, the host routine runs on the entry registers, and its structure (and
+// CreateFiber's kernel stack) is freed with the title's own calls once compared. Compared: r3 (zero or not), r12,
+// the frame below r1, the last error, and for two structures the words each wrote, those that hold its own stack
+// taken relative to that stack (CreateFiber) or to the structure (the thread's fiber word).
+void RunFiberSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const XapiFiberBuild& b) {
+  const uint32_t f = uint32_t(function);
+  const Mode mode = SlowMode(f, base);
+  const bool create = function == Function::kCreateFiber;
+  const auto native = [&](PPCContext& c) {
+    return create ? fiber::CreateFiber(c, base, b) : fiber::ConvertThreadToFiber(c, base, b);
+  };
+  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked)) {
+    original(ctx, base);
+    return;
+  }
+  if (mode == Mode::kNative) {
+    if (!native(ctx)) original(ctx, base);
+    return;
+  }
+  using any360::xdk::detail::GuestWord;
+  using any360::xdk::detail::StoreBig32;
+  const uint32_t r1 = ctx.r1.u32, frame = create ? fiber::kCreateFrame : fiber::kConvertFrame;
+  const uint32_t pcr = ctx.r13.u32;
+  const bool readable = r1 >= frame && any360::xdk::IsPlainMemory(r1 - frame, frame) &&
+                        any360::xdk::XapiThreadFiberReadable(g_memory, pcr) &&
+                        any360::xdk::IsPlainMemory(pcr + 336, 4) &&
+                        (!create || any360::xdk::XapiCreateFiberReadable(g_memory, pcr, ctx.r3.u32));
+  if (!readable) {
+    original(ctx, base);
+    g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  const uint32_t thread = GuestWord(g_memory, pcr + 256);
+  const uint32_t error_at = thread + 352, fiber_at = thread + any360::xdk::kXapiThreadFiber;
+  const PPCContext entry = ctx;
+  const uint32_t entry_error = GuestWord(g_memory, error_at), entry_fiber = GuestWord(g_memory, fiber_at);
+  std::vector<uint8_t> entry_frame(g_memory.Host(r1 - frame), g_memory.Host(r1));
+
+  const uint64_t a = Ticks();
+  original(ctx, base);
+  const uint64_t original_ticks = Ticks() - a;
+  const uint32_t own_error = GuestWord(g_memory, error_at), own_fiber = GuestWord(g_memory, fiber_at);
+  const std::vector<uint8_t> own_frame(g_memory.Host(r1 - frame), g_memory.Host(r1));
+  const uint32_t own = ctx.r3.u32;
+  uint8_t own_words[296];
+  if (own) std::memcpy(own_words, g_memory.Host(own), create ? 296 : 16);
+
+  StoreBig32(g_memory, error_at, entry_error);
+  StoreBig32(g_memory, fiber_at, entry_fiber);
+  std::memcpy(g_memory.Host(r1 - frame), entry_frame.data(), frame);
+  PPCContext mine = entry;
+  const uint64_t c = Ticks();
+  const bool taken = native(mine);
+  const uint64_t native_ticks = Ticks() - c;
+  const uint32_t made = taken ? mine.r3.u32 : 0;
+
+  const char* differs = nullptr;
+  if (!taken) {
+    differs = "declined";
+  } else if ((own != 0) != (made != 0)) {
+    differs = "r3";
+  } else if (mine.r12.u64 != ctx.r12.u64) {
+    differs = "r12";
+  } else if (std::memcmp(g_memory.Host(r1 - frame), own_frame.data(), frame) != 0) {
+    differs = "frame";
+  } else if (GuestWord(g_memory, error_at) != own_error) {
+    differs = "last error";
+  } else if (GuestWord(g_memory, fiber_at) != (own_fiber == own && own ? made : own_fiber)) {
+    differs = "thread's fiber";
+  } else if (own && create) {
+    const auto word = [](const uint8_t* p, uint32_t at) { return any360::xdk::detail::LoadBig32(p + at); };
+    const uint8_t* m = g_memory.Host(made);
+    const uint32_t own_top = word(own_words, 4), top = word(m, 4);
+    bool zero = true;
+    for (uint32_t i = 0; i < 80; ++i) zero = zero && *g_memory.Host(top - 80 + i) == 0;
+    if (word(m, 0) != word(own_words, 0) || word(m, 8) != top || word(own_words, 8) != own_top ||
+        top - word(m, 12) != own_top - word(own_words, 12) || word(m, 28) != word(own_words, 28) ||
+        word(m, 48) != word(own_words, 48) || word(m, 52) - top != word(own_words, 52) - own_top ||
+        std::memcmp(m + 288, own_words + 288, 8) != 0 || !zero) {
+      differs = "structure";
+    }
+  } else if (own && std::memcmp(g_memory.Host(made), own_words, 16) != 0) {
+    differs = "structure";
+  }
+
+  if (made) {
+    PPCContext release = entry;
+    release.r1.u32 = r1 - frame;
+    if (create) {
+      release.r3.u64 = GuestWord(g_memory, made + 4);
+      release.r4.u64 = GuestWord(g_memory, made + 12);
+      fiber::Call(b.delete_stack, release, base, b.create_fiber + fiber::kCreateFree);
+    }
+    release.r3.u64 = made;
+    release.r4.s64 = fiber::Tag(b);
+    fiber::Call(b.free, release, base, create ? b.create_fiber + fiber::kCreateFree : b.convert_thread + fiber::kConvertAlloc);
+  }
+  StoreBig32(g_memory, error_at, own_error);
+  StoreBig32(g_memory, fiber_at, own_fiber);
+  std::memcpy(g_memory.Host(r1 - frame), own_frame.data(), frame);
+
+  if (mode == Mode::kVerify) {
+    g_verified_by[f].fetch_add(1, std::memory_order_relaxed);
+    g_verified.fetch_add(1, std::memory_order_relaxed);
+    if (differs && g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
+      REXLOG_WARN("Any360 xdk verify: {} differs ({}): r3 {:08X} r4 {:08X} r5 {:08X}, its own code gave {:08X}, the "
+                  "host routine {:08X}",
+                  kNames[f], differs, entry.r3.u32, entry.r4.u32, entry.r5.u32, own, made);
+    }
+    return;
+  }
+  const uint64_t timed_call = g_timed_calls.fetch_add(1, std::memory_order_relaxed) + 1;
+  Timed& timed = g_timed[f][1];
+  timed.calls.fetch_add(1, std::memory_order_relaxed);
+  timed.original.fetch_add(original_ticks, std::memory_order_relaxed);
+  timed.native.fetch_add(native_ticks, std::memory_order_relaxed);
+  g_exact[f][1].fetch_add(1, std::memory_order_relaxed);
+  if (timed_call == 200000 || timed_call % 2000000 == 0) ReportTimes();
 }
 
 namespace {

@@ -51,6 +51,8 @@
   "SwitchToFiber",
   "DeleteFiber",
   "ConvertFiberToThread",
+  "CreateFiber",
+  "ConvertThreadToFiber",
   "_stricmp",
   "strstr",
   "strlen (loop of bytes)",

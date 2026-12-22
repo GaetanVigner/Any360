@@ -254,6 +254,42 @@ if(WIN32)
                            "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_guest_fibers_tests>")
     endforeach()
     add_test(NAME host_guest_fibers_tests COMMAND host_guest_fibers_tests)
+    # XAPI's CreateFiber and ConvertThreadToFiber natives against the titles' own functions through the ABI (their
+    # recompiled code made into models by tools/xapi_fiber_models.py into the build folder, for the titles whose
+    # generated code is on this machine), the handlers' modes; --bench times them. The titles' fiber bindings
+    # (any360_bind_xapi_fibers) compiled against the handlers.
+    set(_fiber_models_out "${CMAKE_CURRENT_BINARY_DIR}/xapi_fiber_models")
+    set(_fiber_titles forza2 farcry3)
+    set(_fiber_inputs)
+    foreach(_t ${_fiber_titles})
+      file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_t}/pipeline.json" _fiber_pipeline)
+      string(JSON _fiber_generated ERROR_VARIABLE _fiber_no_generated GET "${_fiber_pipeline}" generated)
+      if(NOT _fiber_no_generated AND EXISTS "${_fiber_generated}")
+        list(APPEND _fiber_inputs "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_t}/pipeline.json")
+        add_library(host_xapi_fibers_${_t} OBJECT)
+        target_link_libraries(host_xapi_fibers_${_t} PRIVATE any360_host_rexglue)
+        target_compile_options(host_xapi_fibers_${_t} PRIVATE -Wall -Wextra)
+        any360_bind_xapi_fibers(host_xapi_fibers_${_t} "${_fiber_generated}")
+      endif()
+    endforeach()
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_custom_command(OUTPUT "${_fiber_models_out}/xapi_fiber_models.h"
+      COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xapi_fiber_models.py" "${_fiber_models_out}"
+              ${_fiber_titles}
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xapi_fiber_models.py" "${ANY360_XAPI_FIBERS_TOOL}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py" ${_fiber_inputs}
+      COMMENT "The titles' CreateFiber and ConvertThreadToFiber models (tools/xapi_fiber_models.py)" VERBATIM)
+    add_executable(host_xapi_fiber_create_tests tests/host_xapi_fiber_create_tests.cpp "${_fiber_models_out}/xapi_fiber_models.h")
+    target_include_directories(host_xapi_fiber_create_tests PRIVATE "${_fiber_models_out}")
+    target_link_libraries(host_xapi_fiber_create_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_xapi_fiber_create_tests PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                           -Wno-unused-but-set-variable -Wno-unused-parameter)
+    foreach(_dll rexruntimerd.dll TracyClientrd.dll)
+        add_custom_command(TARGET host_xapi_fiber_create_tests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                           "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:host_xapi_fiber_create_tests>")
+    endforeach()
+    add_test(NAME host_xapi_fiber_create_tests COMMAND host_xapi_fiber_create_tests)
     add_executable(host_d3d_ring_tests tests/host_d3d_ring_tests.cpp)
     target_link_libraries(host_d3d_ring_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")

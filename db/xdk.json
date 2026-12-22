@@ -3284,22 +3284,22 @@
  {
   "name": "ConvertThreadToFiber",
   "library": "XAPI",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "forza2": "0x82754CD0",
    "farcry3": "0x8362B0E0"
   },
-  "note": "a 2640-byte structure for the running thread: +0 the parameter, +4/+8/+12 from KTHREAD + 208/+92/+96, set as KTHREAD + 356; 1280 (ERROR_ALREADY_FIBER) when there is one. Kept as the title's code: Any360 makes the host thread a host fiber at its first switch"
+  "note": "a 2640-byte structure from the title's allocator for the running thread: +0 the parameter, +4/+8/+12 from KTHREAD + 208/+92/+96, set as KTHREAD + 356; SetLastError(1280, ERROR_ALREADY_FIBER) when there is one, 8 when the allocator gives none. Any360: xdk::XapiConvertThreadToFiber (any360/host/xdk_natives.h, xapi.h); found and bound by tools/xapi_fibers.py (any360_bind_xapi_fibers); runs with any360_xdk_unchecked until its in-game check; Any360's guest fibers make the host thread a host fiber at its first switch"
  },
  {
   "name": "CreateFiber",
   "library": "XAPI",
-  "any360": "todo",
+  "any360": "native",
   "titles": {
    "forza2": "0x82754DB0",
    "farcry3": "0x8362B1C0"
   },
-  "note": "a 2640-byte structure and a kernel stack (MmCreateKernelStack, 16 KB at least): +0 the parameter, +4/+8 the stack top, +12 the limit, r1 80 bytes under the top, r31 the start routine, the lr slot XAPI's start thunk (Forza Motorsport 2 0x82756580, Far Cry 3 0x8363CE40: mr r3,r31; bl the dispatcher; KeBugCheck(14)). Kept as the title's code: Any360's first switch to the fiber starts from what it leaves"
+  "note": "a 2640-byte structure from the title's allocator (XMemAlloc, tag 0x64830000) and a kernel stack (MmCreateKernelStack: r3 rounded up to 4 KB, 0 the process's default at KTHREAD + 132 then + 28, 16 KB at least; none: the structure freed): +0 the parameter, +4/+8 the stack top, +12 the limit, +48 r1 80 bytes under the top (zeroed), +288 r31 the start routine, +28 the lr slot XAPI's start thunk (Forza Motorsport 2 0x82756580, Far Cry 3 0x8363CE40: mr r3,r31; bl the dispatcher; KeBugCheck(14)); SetLastError(8) on a failure. Two orders of the last stores (Forza Motorsport 2, Far Cry 3). Any360: xdk::XapiCreateFiber (any360/host/xdk_natives.h, xapi.h), the same calls with the registers the code gives them; found and bound by tools/xapi_fibers.py (any360_bind_xapi_fibers); runs with any360_xdk_unchecked until its in-game check"
  },
  {
   "name": "DeleteFiber",

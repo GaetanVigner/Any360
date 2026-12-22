@@ -158,4 +158,81 @@ inline void SetLastError(const Memory& memory, uint32_t r13, uint32_t r3) {
   for (uint32_t i = 0; i < 4; ++i) *memory.Host(r11 + 352 + i) = uint8_t(r3 >> (24 - 8 * i));
 }
 
+// CreateFiber, step by step as its code goes (r3 stack size, r4 start routine, r5 parameter; returns r3): the
+// structure from the allocator (2640 bytes, `tag`), 0 and the last error 8 when there is none; the stack size (r3
+// rounded up to 4 KB, 0 the process's default at the thread's +132, then +28; 16 KB at least); the kernel stack, and
+// when there is none the structure freed, the last error 8 and 0; then the stores in the code's order and the 80
+// bytes under the top zeroed by memset. `calls` gives alloc(size, tag), create_stack(size), free(pointer, tag) and
+// set_last_error(code).
+template <typename Calls>
+uint32_t CreateFiber(const Memory& memory, uint32_t r13, uint32_t r3, uint32_t r4, uint32_t r5, uint32_t tag,
+                     uint32_t thunk, Calls& calls) {
+  const auto word = [&](uint32_t at) {
+    return uint32_t(*memory.Host(at)) << 24 | uint32_t(*memory.Host(at + 1)) << 16 | uint32_t(*memory.Host(at + 2)) << 8 |
+           *memory.Host(at + 3);
+  };
+  const auto store = [&](uint32_t at, uint32_t v) {
+    for (uint32_t i = 0; i < 4; ++i) *memory.Host(at + i) = uint8_t(v >> (24 - 8 * i));
+  };
+  const uint32_t r31 = calls.alloc(2640, tag);
+  if (r31 == 0) {
+    calls.set_last_error(8);
+    return 0;
+  }
+  uint32_t r29;
+  if (r3 == 0) {
+    r29 = word(word(word(r13 + 256) + 132) + 28);
+  } else {
+    r29 = (r3 + 4095) & 0xFFFFF000u;
+  }
+  if (r29 < 16384) r29 = 16384;
+  const uint32_t top = calls.create_stack(r29);
+  if (top == 0) {
+    calls.free(r31, tag);
+    calls.set_last_error(8);
+    return 0;
+  }
+  store(r31 + 4, top);
+  store(r31 + 8, top);
+  store(r31 + 0, r5);
+  store(r31 + 12, top - r29);
+  for (uint32_t i = 0; i < 80; ++i) *memory.Host(top - 80 + i) = 0;
+  store(r31 + 48, 0);
+  store(r31 + 52, top - 80);
+  store(r31 + 288, 0);
+  store(r31 + 292, r4);
+  store(r31 + 28, thunk);
+  return r31;
+}
+
+// ConvertThreadToFiber, step by step (r3 parameter; returns r3): the thread (the word at r13 + 256) already has a
+// fiber (+356): the last error 1280 and 0. Otherwise the structure from the allocator, 0 and the last error 8 when
+// there is none; its +0 the parameter, +4, +8, +12 the thread's +208, +92, +96, and the thread's +356 the structure.
+template <typename Calls>
+uint32_t ConvertThreadToFiber(const Memory& memory, uint32_t r13, uint32_t r3, uint32_t tag, Calls& calls) {
+  const auto word = [&](uint32_t at) {
+    return uint32_t(*memory.Host(at)) << 24 | uint32_t(*memory.Host(at + 1)) << 16 | uint32_t(*memory.Host(at + 2)) << 8 |
+           *memory.Host(at + 3);
+  };
+  const auto store = [&](uint32_t at, uint32_t v) {
+    for (uint32_t i = 0; i < 4; ++i) *memory.Host(at + i) = uint8_t(v >> (24 - 8 * i));
+  };
+  const uint32_t thread = word(r13 + 256);
+  if (word(thread + 356) != 0) {
+    calls.set_last_error(1280);
+    return 0;
+  }
+  const uint32_t fiber = calls.alloc(2640, tag);
+  if (fiber == 0) {
+    calls.set_last_error(8);
+    return 0;
+  }
+  store(fiber + 0, r3);
+  store(fiber + 4, word(thread + 208));
+  store(fiber + 8, word(thread + 92));
+  store(fiber + 12, word(thread + 96));
+  store(thread + 356, fiber);
+  return fiber;
+}
+
 }  // namespace any360::xdk::reference

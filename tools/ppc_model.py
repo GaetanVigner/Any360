@@ -11,6 +11,10 @@ without the runtime's volatile accesses. The same operations in the same order, 
 recompiled code's traffic through the shared context. A header so made is a native function's first version, kept
 only when the benchmark and the check in game say so (docs/NATIVE_FUNCTIONS.md).
 
+With --external <address> (repeatable), that callee is not taken along either: its model calls
+ANY360_PPC_MODEL_EXTERNAL(ctx, base, 0x<address>), which the includer defines (a test's stand-in for a title's
+allocator, say).
+
 With --stub <address> (repeatable), that callee is not taken along: its model traps. For the error reports a
 function's checked paths reach (the C runtime's _invalid_parameter), which a model's inputs must not take.
 
@@ -44,7 +48,8 @@ access, the written ones for a read). When it fails the plain copy runs the rema
 original's for every input. any360::xdk::ppc_model::g_promoted_loops / g_plain_loops count which path ran, and
 g_force_plain_loops makes every check fail (the tests run the plain copies with it).
 
-usage: python -I tools/ppc_model.py [--native] [--promote <label>]... [--promote-memory <label>]... <generated dir>
+usage: python -I tools/ppc_model.py [--native] [--promote <label>]... [--promote-memory <label>]... [--stub <address>]...
+       [--external <address>]... <generated dir>
        <namespace> <out header> <root address> [...]
   e.g. python -I tools/ppc_model.py F:/Crackdown/crackdown-any360-sys/generated/default xaudio_reverb \\
            layer/xdk/include/any360/xdk/xaudio_reverb_reference.h 82A4DCF0
@@ -1036,10 +1041,10 @@ def main():
     native = args[:1] == ['--native']
     if native:
         args = args[1:]
-    promote, promote_memory_at, stubs = [], [], set()
-    while args[:1] in (['--promote'], ['--promote-memory'], ['--stub']):
-        if args[0] == '--stub':
-            stubs.add(args[1].upper().replace('0X', ''))
+    promote, promote_memory_at, stubs, externals = [], [], set(), set()
+    while args[:1] in (['--promote'], ['--promote-memory'], ['--stub'], ['--external']):
+        if args[0] in ('--stub', '--external'):
+            (stubs if args[0] == '--stub' else externals).add(args[1].upper().replace('0X', ''))
         else:
             (promote if args[0] == '--promote' else promote_memory_at).append(args[1])
         args = args[2:]
@@ -1057,10 +1062,10 @@ def main():
     def walk(address):
         if address in seen:
             return
-        if address not in found:
+        if address not in found and address not in externals:
             sys.exit('sub_%s: not in the generated code' % address)
         seen.add(address)
-        if address in stubs:
+        if address in stubs or address in externals:
             order.append(address)
             return
         for callee in re.findall(r'\bsub_([0-9A-F]{8})\(ctx, base\)', found[address]):
@@ -1077,6 +1082,10 @@ def main():
     for address in order:
         if address in stubs:
             text += '%s void sub_%s(Ctx&, const Memory&) { __builtin_trap(); }\n\n' % (qualifier, address)
+            continue
+        if address in externals:
+            text += '%s void sub_%s(Ctx& ctx, const Memory& base) { ANY360_PPC_MODEL_EXTERNAL(ctx, base, 0x%s); }\n\n' % (
+                qualifier, address, address)
             continue
         body = found[address]
         for line in body.splitlines():

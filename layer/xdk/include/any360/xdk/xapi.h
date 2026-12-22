@@ -89,4 +89,85 @@ inline bool XapiSetLastError(const Memory& memory, uint32_t pcr, uint32_t error)
   return true;
 }
 
+// CreateFiber (r3 stack size, r4 start routine, r5 parameter) and ConvertThreadToFiber (r3 parameter): XAPI's fiber
+// is a 2640-byte structure from the title's allocator (XMemAlloc, its tag in r4). These are the functions' own work
+// between their calls (the allocator, MmCreateKernelStack, the allocator's free, SetLastError), which the binding
+// (any360/host/xdk_natives.h) makes as the functions do.
+constexpr uint32_t kXapiFiberSize = 2640;
+constexpr uint32_t kXapiFiberLeastStack = 16384;
+// The thread (the word at r13 + 256): its fiber at +356, its stack's base and limits at +208, +92, +96, its process
+// at +132, whose +28 is the default stack size.
+constexpr uint32_t kXapiThreadFiber = 356, kXapiThreadProcess = 132, kXapiProcessStackSize = 28;
+
+namespace detail {
+inline void StoreBig32(const Memory& memory, uint32_t at, uint32_t v) { Store32(memory.Host(at), __builtin_bswap32(v)); }
+inline uint32_t GuestWord(const Memory& memory, uint32_t at) {
+  uint32_t v;
+  std::memcpy(&v, memory.Host(at), 4);
+  return __builtin_bswap32(v);
+}
+}  // namespace detail
+
+// Whether CreateFiber's reads can be made: the thread's word in the control region (r13 + 256), and for a stack size
+// of 0 the thread's process (+132) and the process's default stack size (+28).
+inline bool XapiCreateFiberReadable(const Memory& memory, uint32_t pcr, uint32_t requested) {
+  if (requested) return true;
+  if (!IsPlainMemory(pcr + 256, 4)) return false;
+  const uint32_t thread = detail::GuestWord(memory, pcr + 256);
+  if (!IsPlainMemory(thread + kXapiThreadProcess, 4)) return false;
+  return IsPlainMemory(detail::GuestWord(memory, thread + kXapiThreadProcess) + kXapiProcessStackSize, 4);
+}
+// The kernel stack CreateFiber asks for: the size rounded up to 4 KB (in 32 bits), 0 the process's default, and 16 KB
+// at least. The caller has checked XapiCreateFiberReadable.
+inline uint32_t XapiFiberStackSize(const Memory& memory, uint32_t pcr, uint32_t requested) {
+  uint32_t size;
+  if (requested) {
+    size = (requested + 4095u) & 0xFFFFF000u;
+  } else {
+    const uint32_t thread = detail::GuestWord(memory, pcr + 256);
+    size = detail::GuestWord(memory, detail::GuestWord(memory, thread + kXapiThreadProcess) + kXapiProcessStackSize);
+  }
+  return size < kXapiFiberLeastStack ? kXapiFiberLeastStack : size;
+}
+// CreateFiber's stores once it has the structure and the stack (`top`, from MmCreateKernelStack, `size` bytes): +0
+// the parameter, +4 and +8 the top, +12 the limit (top - size), the 80 bytes below the top zeroed, +48 the fiber's
+// r1 (top - 80) and +288 its r31 (the start routine) as doublewords, +28 its lr (the start thunk). Each word is placed
+// as the function's own stores place it (the physical view's offset taken per word).
+inline void XapiCreateFiberFill(const Memory& memory, uint32_t fiber, uint32_t top, uint32_t size, uint32_t parameter,
+                                uint32_t start, uint32_t thunk) {
+  using detail::StoreBig32;
+  StoreBig32(memory, fiber + 4, top);
+  StoreBig32(memory, fiber + 8, top);
+  StoreBig32(memory, fiber + 0, parameter);
+  StoreBig32(memory, fiber + 12, top - size);
+  const uint32_t frame = top - 80;
+  if (IsPlainMemory(frame, 80)) {
+    std::memset(memory.Host(frame), 0, 80);
+  } else {
+    for (uint32_t i = 0; i < 80; ++i) *memory.Host(frame + i) = 0;
+  }
+  StoreBig32(memory, fiber + 48, 0);
+  StoreBig32(memory, fiber + 52, frame);
+  StoreBig32(memory, fiber + 288, 0);
+  StoreBig32(memory, fiber + 292, start);
+  StoreBig32(memory, fiber + 28, thunk);
+}
+// Whether ConvertThreadToFiber's reads and its thread's store can be made: the control region's thread word, and the
+// thread from +92 to its fiber word at +356.
+inline bool XapiThreadFiberReadable(const Memory& memory, uint32_t pcr) {
+  if (!IsPlainMemory(pcr + 256, 4)) return false;
+  return IsPlainMemory(detail::GuestWord(memory, pcr + 256) + 92, kXapiThreadFiber + 4 - 92);
+}
+// ConvertThreadToFiber's stores once it has the structure: +0 the parameter, +4, +8 and +12 the thread's +208, +92
+// and +96, and the structure made the thread's fiber (+356).
+inline void XapiThreadFiberFill(const Memory& memory, uint32_t thread, uint32_t fiber, uint32_t parameter) {
+  using detail::GuestWord;
+  using detail::StoreBig32;
+  StoreBig32(memory, fiber + 0, parameter);
+  StoreBig32(memory, fiber + 4, GuestWord(memory, thread + 208));
+  StoreBig32(memory, fiber + 8, GuestWord(memory, thread + 92));
+  StoreBig32(memory, fiber + 12, GuestWord(memory, thread + 96));
+  StoreBig32(memory, thread + kXapiThreadFiber, fiber);
+}
+
 }  // namespace any360::xdk

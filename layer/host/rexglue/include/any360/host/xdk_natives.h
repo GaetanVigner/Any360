@@ -55,7 +55,7 @@ enum class Function : uint32_t {
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kD3dViewport, kD3dQuery,
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
-  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCount
+  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -1856,6 +1856,148 @@ struct VertexBufferUnlock {
   }
 };
 }  // namespace d3d_state
+
+// XAPI's CreateFiber and ConvertThreadToFiber in a title's build, as tools/xapi_fibers.py finds them: the functions'
+// addresses (their calls' return addresses follow from them), the allocator (XMemAlloc) and its free, the last
+// error's setter, the kernel's MmCreateKernelStack and MmDeleteKernelStack (the verify and bench modes free their
+// second fiber with it), the tag both functions pass the allocator and the start thunk CreateFiber leaves in a
+// fiber's lr slot.
+struct XapiFiberBuild {
+  GuestFunction alloc, free, set_last_error, create_stack, delete_stack;
+  uint32_t tag, start_thunk, create_fiber, convert_thread;
+};
+
+void RunFiberSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const XapiFiberBuild& b);
+
+namespace fiber {
+// The two functions' frames, and their calls' return addresses from the function's address.
+constexpr uint32_t kCreateFrame = 128, kConvertFrame = 112;
+constexpr uint32_t kCreateAlloc = 36, kCreateError = 52, kCreateStack = 116, kCreateFree = 136;
+constexpr uint32_t kConvertError = 48, kConvertAlloc = 68;
+
+inline void Call(GuestFunction function, PPCContext& ctx, uint8_t* base, uint32_t return_address) {
+  ctx.lr = return_address;
+  function(ctx, base);
+}
+inline int64_t Tag(const XapiFiberBuild& b) { return int64_t(int32_t(b.tag)); }
+
+// CreateFiber (r3 stack size, r4 start routine, r5 parameter): its frame (r27-r31 and the return address saved, the
+// back chain at r1 - 128), the allocator for the structure, MmCreateKernelStack for the stack (the structure freed when
+// there is none), SetLastError(8) on either failure, and its stores (any360::xdk::XapiCreateFiberFill). Each call gets
+// the registers the function's own code has at that point (r27 the parameter, r28 the start routine, r29 the size, r30
+// the size asked, r31 the structure, lr its return address in the function). Returns r3 the structure or 0, r12 and
+// lr the return address, r1 and r27-r31 as they came. Declines (false, before anything) a frame, control region,
+// thread or process that is not plain memory.
+inline bool CreateFiber(PPCContext& ctx, uint8_t* base, const XapiFiberBuild& b) {
+  const uint32_t r1 = ctx.r1.u32;
+  const any360::xdk::Memory m = g_memory;
+  if (r1 < kCreateFrame || !any360::xdk::IsPlainMemory(r1 - kCreateFrame, kCreateFrame) ||
+      !any360::xdk::XapiCreateFiberReadable(m, ctx.r13.u32, ctx.r3.u32)) {
+    return false;
+  }
+  const uint64_t entry_r1 = ctx.r1.u64, lr = ctx.lr, asked = ctx.r3.u64, start = ctx.r4.u64, parameter = ctx.r5.u64;
+  const uint64_t r27 = ctx.r27.u64, r28 = ctx.r28.u64, r29 = ctx.r29.u64, r30 = ctx.r30.u64, r31 = ctx.r31.u64;
+  SaveGprLr(ctx, 27);
+  any360::xdk::detail::StoreBig32(m, r1 - kCreateFrame, r1);
+  ctx.r1.u32 = r1 - kCreateFrame;
+  ctx.r30.u64 = asked, ctx.r28.u64 = start, ctx.r27.u64 = parameter;
+  ctx.r4.s64 = Tag(b);
+  ctx.r3.s64 = any360::xdk::kXapiFiberSize;
+  Call(b.alloc, ctx, base, b.create_fiber + kCreateAlloc);
+  ctx.r31.u64 = ctx.r3.u64;
+  uint64_t result = 0;
+  if (ctx.r31.u32) {
+    const uint32_t size = any360::xdk::XapiFiberStackSize(m, ctx.r13.u32, uint32_t(asked));
+    ctx.r29.u64 = size, ctx.r3.u64 = size, ctx.r4.s64 = 0;
+    Call(b.create_stack, ctx, base, b.create_fiber + kCreateStack);
+    if (const uint32_t top = ctx.r3.u32) {
+      any360::xdk::XapiCreateFiberFill(m, ctx.r31.u32, top, size, uint32_t(parameter), uint32_t(start),
+                                       b.start_thunk);
+      result = ctx.r31.u64;
+    } else {
+      ctx.r4.s64 = Tag(b), ctx.r3.u64 = ctx.r31.u64;
+      Call(b.free, ctx, base, b.create_fiber + kCreateFree);
+    }
+  }
+  if (!result) {
+    ctx.r3.s64 = 8;
+    Call(b.set_last_error, ctx, base, b.create_fiber + kCreateError);
+  }
+  ctx.r27.u64 = r27, ctx.r28.u64 = r28, ctx.r29.u64 = r29, ctx.r30.u64 = r30, ctx.r31.u64 = r31;
+  ctx.r1.u64 = entry_r1;
+  ctx.r3.u64 = result;
+  ctx.r12.u64 = uint32_t(lr);
+  ctx.lr = uint32_t(lr);
+  return true;
+}
+
+// ConvertThreadToFiber (r3 parameter): its frame (the return address at r1 - 8, r30 and r31 at r1 - 24 and r1 - 16,
+// the back chain at r1 - 112), SetLastError(1280) when the thread (r13 + 256) has a fiber (+356), the allocator for
+// the structure (r30 the parameter, r31 the thread), SetLastError(8) when there is none, and its stores
+// (any360::xdk::XapiThreadFiberFill). Returns r3 the structure or 0, r12 and lr the return address, r1, r30, r31 as
+// they came. Declines (false, before anything) a frame, control region or thread that is not plain memory.
+inline bool ConvertThreadToFiber(PPCContext& ctx, uint8_t* base, const XapiFiberBuild& b) {
+  const uint32_t r1 = ctx.r1.u32;
+  const any360::xdk::Memory m = g_memory;
+  if (r1 < kConvertFrame || !any360::xdk::IsPlainMemory(r1 - kConvertFrame, kConvertFrame) ||
+      !any360::xdk::XapiThreadFiberReadable(m, ctx.r13.u32)) {
+    return false;
+  }
+  using any360::xdk::detail::ByteSwap64;
+  using any360::xdk::detail::GuestWord;
+  using any360::xdk::detail::StoreBig32;
+  const uint64_t entry_r1 = ctx.r1.u64, lr = ctx.lr, parameter = ctx.r3.u64, r30 = ctx.r30.u64, r31 = ctx.r31.u64;
+  ctx.r12.u64 = lr;
+  StoreBig32(m, r1 - 8, uint32_t(lr));
+  any360::xdk::detail::Store64(m.Host(r1 - 24), ByteSwap64(r30));
+  any360::xdk::detail::Store64(m.Host(r1 - 16), ByteSwap64(r31));
+  StoreBig32(m, r1 - kConvertFrame, r1);
+  ctx.r1.u32 = r1 - kConvertFrame;
+  const uint32_t thread = GuestWord(m, ctx.r13.u32 + 256);
+  ctx.r31.u64 = thread, ctx.r30.u64 = parameter;
+  uint64_t result = 0;
+  if (GuestWord(m, thread + any360::xdk::kXapiThreadFiber)) {
+    ctx.r3.s64 = 1280;
+    Call(b.set_last_error, ctx, base, b.convert_thread + kConvertError);
+  } else {
+    ctx.r4.s64 = Tag(b), ctx.r3.s64 = any360::xdk::kXapiFiberSize;
+    Call(b.alloc, ctx, base, b.convert_thread + kConvertAlloc);
+    if (const uint32_t fiber = ctx.r3.u32) {
+      any360::xdk::XapiThreadFiberFill(m, thread, fiber, uint32_t(parameter));
+      result = ctx.r3.u64;
+    } else {
+      ctx.r3.s64 = 8;
+      Call(b.set_last_error, ctx, base, b.convert_thread + kConvertError);
+    }
+  }
+  ctx.r30.u64 = r30, ctx.r31.u64 = r31;
+  ctx.r1.u64 = entry_r1;
+  ctx.r3.u64 = result;
+  ctx.r12.u64 = uint32_t(lr);
+  ctx.lr = uint32_t(lr);
+  return true;
+}
+}  // namespace fiber
+
+// The handlers a title's fiber bindings use (tools/xapi_fibers.py). Bound while their in-game check is pending: they
+// run as host routines with any360_xdk_unchecked, their own code otherwise.
+inline void XapiCreateFiber(PPCContext& ctx, uint8_t* base, GuestFunction original, const XapiFiberBuild* build) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && fiber::CreateFiber(ctx, base, *build)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunFiberSlow(Function::kCreateFiber, ctx, base, original, *build);
+}
+inline void XapiConvertThreadToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original,
+                                     const XapiFiberBuild* build) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (g_unchecked && fiber::ConvertThreadToFiber(ctx, base, *build)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunFiberSlow(Function::kConvertThreadToFiber, ctx, base, original, *build);
+}
 
 // Calls verified against the functions' own code and found different, since the start (any360_xdk_verify).
 struct Counters {

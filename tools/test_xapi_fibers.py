@@ -1,5 +1,7 @@
 """XAPI's fiber functions found in generated code (tools/xapi_fibers.py), on generated sources written here: both
-SwitchToFiber variants, the bindings written, a title with no fibers, a VMX set with no layout, two candidates."""
+SwitchToFiber variants, the bindings written, a title with no fibers, a VMX set with no layout, two candidates;
+CreateFiber and ConvertThreadToFiber in both shapes read (their build: what they call, the tag, the start thunk), a
+shape not read, one without the other, a fill that is not memset."""
 
 import pathlib
 import sys
@@ -10,6 +12,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import xapi_fibers  # noqa: E402
 
 KSP, CREATE_STACK, DELETE_STACK = 0x83000100, 0x83000110, 0x83000120
+SAVE27, REST27, ALLOC, FREE, LAST_ERROR, MEMSET = 0x83000200, 0x83000250, 0x82000500, 0x82000540, 0x82000580, 0x82000A00
 
 
 def function(address, asm):
@@ -35,10 +38,36 @@ DELETE = ['mflr r12', 'lwz r11,256(r13)', 'mr r31,r3', 'lwz r11,356(r11)', 'cmpl
           'blr']
 TO_THREAD = ['lwz r11,256(r13)', 'lwz r3,356(r11)', 'cmplwi cr6,r3,0', 'beq cr6,0x82000320', 'li r10,0',
              'stw r10,356(r11)', 'li r3,1', 'blr', 'li r3,1281', 'blr']
-CREATE = ['li r3,2640', 'bl 0x82000500', 'bl 0x%08x' % CREATE_STACK, 'lis r11,-31900', 'addi r11,r11,-12736',
-          'std r10,48(r31)', 'std r9,288(r31)', 'stw r11,28(r31)', 'blr']
-TO_FIBER = ['lwz r31,256(r13)', 'lwz r11,356(r31)', 'li r3,1280', 'li r3,2640', 'bl 0x82000500', 'stw r3,356(r31)',
-            'blr']
+
+
+def instantiate(shape, address, calls, constants):
+    """A shape of xapi_fibers back to instructions at `address`: X the next of `calls`, K the next of `constants`."""
+    calls, constants, out = list(calls), list(constants), []
+    for i in shape:
+        if '@' in i:
+            head, index = i.split('@')
+            i = head + '0x%08x' % (address + 4 * int(index))
+        elif i.endswith(' X'):
+            i = i[:-1] + '0x%08x' % calls.pop(0)
+        elif i.endswith(',K'):
+            i = i[:-1] + str(constants.pop(0))
+        out.append(i)
+    assert not calls and not constants
+    return out
+
+
+CREATE_AT, TO_FIBER_AT = 0x82000400, 0x82000300 + 0x1000
+TAG = 25731  # lis r4,25731: 0x64830000
+
+
+def create(order=0, memset=MEMSET, alloc=ALLOC):
+    return instantiate(xapi_fibers.CREATE_FIBER[order], CREATE_AT,
+                       [SAVE27, alloc, LAST_ERROR, CREATE_STACK, FREE, memset, REST27],
+                       [TAG, TAG, -31900, -12736])
+
+
+TO_FIBER = instantiate(xapi_fibers.CONVERT_THREAD, TO_FIBER_AT, [LAST_ERROR, ALLOC], [TAG])
+MEMSET_BODY = instantiate(xapi_fibers.MEMSET, MEMSET, [], [])
 
 
 class XapiFibersTests(unittest.TestCase):
@@ -52,7 +81,8 @@ class XapiFibersTests(unittest.TestCase):
     def write(self, functions, imports=True):
         table = ['\t{ 0x%08X, __imp__KeSetCurrentStackPointers },' % KSP,
                  '\t{ 0x%08X, __imp__MmCreateKernelStack },' % CREATE_STACK,
-                 '\t{ 0x%08X, __imp__MmDeleteKernelStack },' % DELETE_STACK] if imports else []
+                 '\t{ 0x%08X, __imp__MmDeleteKernelStack },' % DELETE_STACK,
+                 '\t{ 0x%08X, __savegprlr_27 },' % SAVE27, '\t{ 0x%08X, __restgprlr_27 },' % REST27] if imports else []
         (self.dir / 'title_init.cpp').write_text('\n'.join(table) + '\n')
         (self.dir / 'title_recomp.0.cpp').write_text(''.join(function(a, asm) for a, asm in functions))
 
@@ -61,10 +91,11 @@ class XapiFibersTests(unittest.TestCase):
         code = xapi_fibers.main(['--generated', str(self.dir), '--out', str(out)])
         return code, out.read_text() if out.exists() else ''
 
-    def family(self, vmx):
-        return [(0x82000100, switch(vmx)), (0x82000200, DELETE), (0x82000300, TO_THREAD), (0x82000400, CREATE),
-                (0x82000500, TO_FIBER), (0x82000600, ['mr r3,r31', 'bl 0x82000700', 'li r3,14', 'bl 0x82000800'] +
-                                          switch(vmx))]
+    def family(self, vmx, create_body=None):
+        return [(0x82000100, switch(vmx)), (0x82000200, DELETE), (0x82000300, TO_THREAD),
+                (CREATE_AT, create() if create_body is None else create_body),
+                (TO_FIBER_AT, TO_FIBER), (MEMSET, MEMSET_BODY),
+                (0x82000600, ['mr r3,r31', 'bl 0x82000700', 'li r3,14', 'bl 0x82000800'] + switch(vmx))]
 
     def test_vmx64_variant(self):
         self.write(self.family(range(64, 128)))
@@ -74,7 +105,35 @@ class XapiFibersTests(unittest.TestCase):
         self.assertIn('ANY360_XDK_BIND(82000200, XapiDeleteFiber)', text)
         self.assertIn('ANY360_XDK_BIND(82000300, XapiConvertFiberToThread)', text)
         self.assertIn('fiber start thunk (CreateFiber\'s lr slot): 0x8363CE40', text)
-        self.assertIn('ConvertThreadToFiber: 0x82000500', text)
+        self.assertIn('ConvertThreadToFiber: 0x82001300', text)
+        self.assertIn('extern "C" void sub_82000500(PPCContext& __restrict ctx, uint8_t* base);', text)
+        self.assertIn('&sub_82000500, &sub_82000540, &sub_82000580, &__imp__MmCreateKernelStack, '
+                      '&__imp__MmDeleteKernelStack,', text)
+        self.assertIn('0x64830000u, 0x8363CE40u, 0x82000400u, 0x82001300u};', text)
+        self.assertIn('ANY360_XDK_BIND_WITH(82000400, XapiCreateFiber, &kXapiFiberBuild)', text)
+        self.assertIn('ANY360_XDK_BIND_WITH(82001300, XapiConvertThreadToFiber, &kXapiFiberBuild)', text)
+
+    def test_create_fiber_second_order(self):
+        self.write(self.family(range(14, 32), create(order=1)))
+        code, text = self.run_tool()
+        self.assertEqual(code, 0)
+        self.assertIn('XapiCreateFiber, &kXapiFiberBuild', text)
+
+    def test_create_fiber_refused(self):
+        other = create()
+        other[other.index('li r29,16384')] = 'li r29,8192'
+        for body in (other, create(memset=0x82000A40), create(alloc=0x82000520)):
+            self.write(self.family(range(14, 32), body))
+            self.assertEqual(self.run_tool()[0], 1)
+        self.write([f for f in self.family(range(14, 32)) if f[0] != TO_FIBER_AT])
+        self.assertEqual(self.run_tool()[0], 1)
+
+    def test_no_creation(self):
+        self.write([f for f in self.family(range(14, 32)) if f[0] not in (TO_FIBER_AT, CREATE_AT)])
+        code, text = self.run_tool()
+        self.assertEqual(code, 0)
+        self.assertIn('XapiSwitchToFiber', text)
+        self.assertNotIn('XapiCreateFiber', text)
 
     def test_vmx14_and_none_variants(self):
         self.write(self.family(range(14, 32)))

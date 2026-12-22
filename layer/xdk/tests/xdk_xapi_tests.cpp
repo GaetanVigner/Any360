@@ -191,10 +191,117 @@ void Fill() {
   std::printf("xdk_xapi_tests: XMemSet: %u fills compared with the model\n", compared);
 }
 
+// CreateFiber and ConvertThreadToFiber: the natives' work between their calls (xapi.h) put together the way the
+// binding does it, against the functions' step-by-step models, on random stack sizes (0: the process's default), a
+// thread made up in the arena, allocations that fail, kernel stacks that fail; the whole memory compared and the value
+// returned. The calls each side makes (allocator, kernel stack, free, last error) are recorded and compared too.
+struct FiberCalls {
+  uint32_t next_fiber, next_stack, fail_alloc, fail_stack;
+  std::vector<uint32_t> log;
+  uint32_t alloc(uint32_t size, uint32_t tag) {
+    log.insert(log.end(), {1, size, tag});
+    if (fail_alloc) return 0;
+    const uint32_t at = next_fiber;
+    next_fiber += size;
+    return at;
+  }
+  uint32_t create_stack(uint32_t size) {
+    log.insert(log.end(), {2, size});
+    if (fail_stack) return 0;
+    next_stack += 0x1000;
+    return next_stack;
+  }
+  void free(uint32_t at, uint32_t tag) { log.insert(log.end(), {3, at, tag}); }
+  void set_last_error(uint32_t code) { log.insert(log.end(), {4, code}); }
+};
+
+uint32_t NativeCreateFiber(const Memory& m, uint32_t r13, uint32_t r3, uint32_t r4, uint32_t r5, uint32_t tag,
+                           uint32_t thunk, FiberCalls& calls) {
+  if (!xdk::XapiCreateFiberReadable(m, r13, r3)) return ~0u;
+  const uint32_t fiber = calls.alloc(xdk::kXapiFiberSize, tag);
+  if (!fiber) {
+    calls.set_last_error(8);
+    return 0;
+  }
+  const uint32_t size = xdk::XapiFiberStackSize(m, r13, r3);
+  const uint32_t top = calls.create_stack(size);
+  if (!top) {
+    calls.free(fiber, tag);
+    calls.set_last_error(8);
+    return 0;
+  }
+  xdk::XapiCreateFiberFill(m, fiber, top, size, r5, r4, thunk);
+  return fiber;
+}
+
+uint32_t NativeConvertThreadToFiber(const Memory& m, uint32_t r13, uint32_t r3, uint32_t tag, FiberCalls& calls) {
+  if (!xdk::XapiThreadFiberReadable(m, r13)) return ~0u;
+  const uint32_t thread = xdk::detail::GuestWord(m, r13 + 256);
+  if (xdk::detail::GuestWord(m, thread + xdk::kXapiThreadFiber)) {
+    calls.set_last_error(1280);
+    return 0;
+  }
+  const uint32_t fiber = calls.alloc(xdk::kXapiFiberSize, tag);
+  if (!fiber) {
+    calls.set_last_error(8);
+    return 0;
+  }
+  xdk::XapiThreadFiberFill(m, thread, fiber, r3);
+  return fiber;
+}
+
+void Fibers() {
+  std::mt19937 rng(0xF1BE);
+  uint32_t compared = 0;
+  const uint32_t sizes[] = {0, 1, 4095, 4096, 4097, 16383, 16384, 16385, 65536, 0xFFFFF000u, 0xFFFFF001u, 0xFFFFFFFFu};
+  for (uint32_t round = 0; round < 1500; ++round) {
+    Pair p(round);
+    const auto put = [&](uint32_t at, uint32_t value) {
+      for (uint32_t i = 0; i < 4; ++i) p.native[at + i] = p.model[at + i] = uint8_t(value >> (24 - 8 * i));
+    };
+    const uint32_t pcr = 0x4000 + (rng() % 0x100) * 4, thread = 0x8000 + (rng() % 0x100) * 4;
+    const uint32_t process = 0xC000 + (rng() % 0x100) * 4;
+    put(pcr + 336, 0);
+    put(pcr + 256, thread);
+    put(thread + 132, process);
+    put(process + 28, round % 3 ? 0x10000 : rng() % 0x8000);
+    put(thread + 356, round % 4 == 0 ? 0x5000 : 0);
+    const uint32_t r3 = round < 12 ? sizes[round] : (round % 5 == 0 ? 0 : rng() % 0x20000);
+    const uint32_t r4 = rng(), r5 = rng(), tag = 0x64830000, thunk = 0x82756580;
+    const uint32_t fail_alloc = round % 7 == 1, fail_stack = round % 11 == 2;
+    FiberCalls a{0x20000 + (rng() % 64) * 16, 0x40000 + (rng() % 32) * 0x1000, fail_alloc, fail_stack, {}};
+    FiberCalls b = a;
+    const uint32_t native = NativeCreateFiber(p.a, pcr, r3, r4, r5, tag, thunk, a);
+    const uint32_t model = xdk::reference::CreateFiber(p.b, pcr, r3, r4, r5, tag, thunk, b);
+    CHECK(native == model && a.log == b.log && p.SameEverywhere());
+    const uint32_t native2 = NativeConvertThreadToFiber(p.a, pcr, r5, tag, a);
+    const uint32_t model2 = xdk::reference::ConvertThreadToFiber(p.b, pcr, r5, tag, b);
+    CHECK(native2 == model2 && a.log == b.log && p.SameEverywhere());
+    compared += 2;
+  }
+  // Declined before anything: a control region, thread or process that is not plain memory.
+  {
+    Pair p(5);
+    const auto put = [&](uint32_t at, uint32_t value) {
+      for (uint32_t i = 0; i < 4; ++i) p.native[at + i] = p.model[at + i] = uint8_t(value >> (24 - 8 * i));
+    };
+    CHECK(xdk::XapiCreateFiberReadable(p.a, 0x7EFFFF00, 4096));
+    CHECK(!xdk::XapiCreateFiberReadable(p.a, 0x7EFFFF00, 0) && !xdk::XapiThreadFiberReadable(p.a, 0x7EFFFF00));
+    put(0x4000 + 256, 0x7EFFFFF0);
+    CHECK(!xdk::XapiCreateFiberReadable(p.a, 0x4000, 0) && !xdk::XapiThreadFiberReadable(p.a, 0x4000));
+    put(0x4000 + 256, 0x8000);
+    put(0x8000 + 132, 0x7EFFFFF0);
+    CHECK(!xdk::XapiCreateFiberReadable(p.a, 0x4000, 0) && xdk::XapiThreadFiberReadable(p.a, 0x4000));
+    CHECK(p.SameEverywhere());
+  }
+  std::printf("xdk_xapi_tests: CreateFiber / ConvertThreadToFiber: %u calls compared with the models\n", compared);
+}
+
 int main() {
   Predicates();
   Fill();
   LastError();
+  Fibers();
   Apart();
   Overlapping();
   Declined();

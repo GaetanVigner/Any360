@@ -18578,17 +18578,6 @@
 }
 },
 {
-"id":"ConvertThreadToFiber",
-"family":"XAPI",
-"state":"missing",
-"uses":4,
-"source":"static call sites",
-"titles":{
-"forza2":2,
-"farcry3":2
-}
-},
-{
 "id":"D3DDevice_Swap",
 "family":"D3D",
 "state":"missing",
@@ -18596,17 +18585,6 @@
 "source":"static call sites",
 "titles":{
 "simpsons":4
-}
-},
-{
-"id":"CreateFiber",
-"family":"XAPI",
-"state":"missing",
-"uses":3,
-"source":"static call sites",
-"titles":{
-"forza2":1,
-"farcry3":2
 }
 }
 ]

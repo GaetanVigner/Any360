@@ -1,0 +1,11 @@
+host_xapi_fiber_create_tests --bench: ns a call, best of 5 runs of 1000000 calls; original = the title's recompiled function through the ABI; speed = original / Any360
+  call                               |   original |     Any360    B/call  allocs |      speed
+  CreateFiber (forza2)               |      47.43 |      25.69     0.000  0.0000 |      1.85x
+  CreateFiber (forza2)                 bound 7.89 ns (the stand-ins' calls alone), 31% of the native's time
+  ConvertThreadToFiber (forza2)      |      15.01 |      14.15     0.000  0.0000 |      1.06x
+  ConvertThreadToFiber (forza2)        bound 6.71 ns (the stand-ins' calls alone), 47% of the native's time
+  CreateFiber (farcry3)              |      47.34 |      25.49     0.000  0.0000 |      1.86x
+  CreateFiber (farcry3)                bound 8.07 ns (the stand-ins' calls alone), 32% of the native's time
+  ConvertThreadToFiber (farcry3)     |      15.22 |      14.50     0.000  0.0000 |      1.05x
+  ConvertThreadToFiber (farcry3)       bound 6.75 ns (the stand-ins' calls alone), 47% of the native's time
+host_xapi_fiber_create_tests: 2 titles, 0 checks, 0 failing

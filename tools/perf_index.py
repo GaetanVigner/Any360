@@ -27,6 +27,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   reference runtime's statements for it.
 - host_guest_fibers*.txt: XAPI's SwitchToFiber on Any360's guest fibers (host_guest_fibers_tests' benchmark), ns and
   host memory a switch; the title's own code has no time (recompiled, it does not switch).
+- host_xapi_fiber_create_run*.txt: XAPI's CreateFiber and ConvertThreadToFiber against each title's recompiled
+  function through the ABI (host_xapi_fiber_create_tests --bench).
 For each function (and measure: input size, path), the latest folder that measured it wins; within a folder the fastest
 of its runs is kept. Writes docs/perf/FUNCTIONS.md and docs/perf/functions.json.
 
@@ -322,7 +324,7 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('xdk_crt_limit_bench*.txt', crt_limit_rows),
            ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),
            ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows),
-           ('host_guest_fibers*.txt', fiber_rows)]
+           ('host_guest_fibers*.txt', fiber_rows), ('host_xapi_fiber_create_run*.txt', abi_rows)]
 
 
 def limit_rows(path):

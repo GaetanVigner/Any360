@@ -931,6 +931,37 @@ function leaves below r1 (its saved registers, return address and back chain) an
 - Crackdown's 0x82AB61E0 is `_wtoi`, not `_atoi64`; the wide parsers (`_wtoi`, `wcstol`) and the builds that do not
   match yet (SvR 2009 and Far Cry 3's strtol, three titles' memcpy_s, two titles' _wcsicmp...) are next.
 
+### XAPI's CreateFiber and ConvertThreadToFiber (2026-12-22)
+
+The two fiber functions left beside the guest fibers (2026-12-17: SwitchToFiber, DeleteFiber,
+ConvertFiberToThread). Neither only wraps a kernel export: CreateFiber takes a 2640-byte structure from the title's
+allocator (XMemAlloc, tag 0x64830000), a stack from MmCreateKernelStack (the structure freed when there is none),
+zeroes the 80 bytes under the stack top and fills the structure; ConvertThreadToFiber takes the structure for the
+running thread, copies three of its words and makes it the thread's fiber (SetLastError 1280 when there is one).
+`tools/xapi_fibers.py` finds both in the generated code by their instructions (two builds of CreateFiber: the last
+stores in two orders) and cross-checks what they call (one allocator, its free, the last error's setter,
+MmCreateKernelStack, memset, one tag, the start thunk); `any360_bind_xapi_fibers` binds them with the rest of the
+family, so a title that has the line gets them on its next build.
+
+| Function | Library | Handler | Declines | Bound in (by instructions) |
+|---|---|---|---|---|
+| `CreateFiber` | XAPI | `XapiCreateFiber` | a frame, control region, thread or process that is not plain memory | Forza Motorsport 2 (0x82754DB0), Far Cry 3 (0x8362B1C0) |
+| `ConvertThreadToFiber` | XAPI | `XapiConvertThreadToFiber` | a frame, control region or thread that is not plain memory | Forza Motorsport 2 (0x82754CD0), Far Cry 3 (0x8362B0E0) |
+
+- The natives call the title's own allocator, free and setter through the hookable `sub_` symbols, each with the
+  registers and return address the function's code has at that call (the callees save them in their frames), and
+  write the function's frame below r1 and r12.
+- Run as host routines only with `--any360_xdk_unchecked=true` (off by default). The verify mode runs the original,
+  puts the thread's fiber word, last error and frame back, runs the native, compares the result, r12, the frame,
+  the last error, the thread's fiber word and the structure (each side against its own stack top), releases the
+  native's structure and stack and keeps the original's. The in-game check is pending in both titles.
+- `xdk_xapi_tests` (the composed native against a step-by-step model, xapi_reference.h, 3,000 calls with edge
+  sizes and failures), `host_xapi_fiber_create_tests` (the handlers against both titles' recompiled functions,
+  `tools/xapi_fiber_models.py`: every byte of an 8 MB arena, r1, r3, r12, r13, r27-r31 and lr, the calls they
+  make, 400 calls a function a title; the verify mode), `tools_xapi_fibers_tests` (the recognizer, both orders,
+  the refusals).
+- Measured: docs/perf/archive/2026-12-22-xapi-fiber-create/ (NOTES.md, LIMITS.md).
+
 ### Found on the way
 
 - Crackdown crashed after 40 to 55 seconds with a gamepad connected and the input group on `any360::sys`: its
