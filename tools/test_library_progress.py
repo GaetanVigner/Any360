@@ -85,10 +85,39 @@ def test_database():
               f'{title}: the bound list and the counts differ')
 
 
+def test_build_bindings():
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=ROOT / 'tools') as tmp:
+        repo = Path(tmp)
+        (repo / 'src').mkdir()
+        build = repo / 'out' / 'build'
+        build.mkdir(parents=True)
+        (build / 't_xdk_crt.cpp').write_text(
+            'ANY360_XDK_BIND(82990830, CrtMemcpy)  // memcpy\n'
+            'ANY360_XDK_BIND_WITH(8298F378, CrtParseNative, &kParse_8298F378)\n'
+            '// ANY360_XDK_BIND is the macro\n', encoding='utf-8')
+        (build / 't_xapi_fibers.cpp').write_text('ANY360_XDK_BIND(82754CD0, XapiCreateFiber)  // CreateFiber\n',
+                                                  encoding='utf-8')
+        (build / 't_other.cpp').write_text('ANY360_XDK_BIND(82000000, NotScanned)\n', encoding='utf-8')
+        bound = lp.build_bindings({'port_src': [str(repo / 'src')]})
+        check(bound.get(0x82990830, {}).get('name') == 'memcpy', 'a bind line\'s comment names it')
+        check(bound.get(0x8298F378, {}).get('handler') == 'CrtParseNative', 'ANY360_XDK_BIND_WITH is counted')
+        check(bound.get(0x8298F378, {}).get('name') == 'CrtParseNative', 'an unnamed bind is named by its handler')
+        check(0x82754CD0 in bound, 'the xapi generator\'s file is scanned')
+        check(0x82000000 not in bound, 'only the generators\' files are scanned')
+        check(len(bound) == 3, f'3 generated bindings, not {len(bound)}')
+    for title in ('burnoutparadise', 'gta4', 'fable2', 'forza2', 'farcry3', 'sonic06'):
+        cfg = json.loads((ROOT / 'titles' / title / 'progress.json').read_text(encoding='utf-8'))
+        build = [Path(s).parent / 'out' / 'build' for s in cfg.get('port_src', [])]
+        if any(b.exists() and any(b.glob('*_xdk_crt.cpp')) for b in build):
+            check(lp.build_bindings(cfg), f'{title}: its build\'s xdk_crt bindings are not found')
+
+
 def main():
     test_proof_rule()
     test_categories()
     test_perf_variants()
+    test_build_bindings()
     test_database()
     print('library_progress tests: ' + ('FAILED' if FAILURES else 'passed'))
     return 1 if FAILURES else 0

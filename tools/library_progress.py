@@ -177,7 +177,7 @@ def build_bindings(cfg):
             for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
                 m = inventory.BIND.search(line)
                 if m and m.group('handler'):
-                    name = line.split('//', 1)[1].strip() if '//' in line else ''
+                    name = line.split('//', 1)[1].strip() if '//' in line else m.group('handler')
                     bound.setdefault(int(m.group('address'), 16),
                                      {'handler': m.group('handler'), 'file': path.name, 'name': name})
     return bound

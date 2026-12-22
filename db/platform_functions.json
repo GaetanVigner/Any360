@@ -180,7 +180,7 @@
       "estimated": false,
       "counts": {
         "system calls": [254, 254],
-        "D3D runtime": [408, 3],
+        "D3D runtime": [408, 2],
         "D3DX / XGraphics": [4253, 0],
         "CRT": [568, 14],
         "XAPI": [280, 0],
@@ -188,7 +188,7 @@
         "Xbox Live and voice (XOnline, XHV)": [387, 0],
         "libpng / zlib": [346, 0]
       },
-      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 4, "open": 6, "unmeasured": 4}},
+      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 1}, "CRT": {"limit": 4, "open": 6, "unmeasured": 4}},
       "counted": "2026-12-22",
       "repo": "584a90e 2026-12-22",
       "note": "Library ranges from titles/fable2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here."
@@ -197,14 +197,14 @@
       "estimated": false,
       "counts": {
         "system calls": [326, 326],
-        "D3D runtime": [639, 0],
+        "D3D runtime": [639, 1],
         "D3DX / XGraphics": [357, 0],
         "CRT": [516, 14],
         "XAPI": [410, 3],
         "audio (XAudio, XMA)": [950, 0],
         "Xbox Live and voice (XOnline, XHV)": [213, 0]
       },
-      "proofs": {"CRT": {"limit": 5, "open": 2, "unmeasured": 7}, "XAPI": {"unmeasured": 3}},
+      "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 5, "open": 2, "unmeasured": 7}, "XAPI": {"unmeasured": 3}},
       "counted": "2026-12-22",
       "repo": "4296088 2026-12-22",
       "note": "Library ranges from titles/farcry3/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 14 CRT functions (tools/xdk_crt.py) and 3 XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here."
@@ -213,14 +213,14 @@
       "estimated": false,
       "counts": {
         "system calls": [265, 265],
-        "D3D runtime": [571, 0],
+        "D3D runtime": [571, 1],
         "D3DX / XGraphics": [1116, 0],
         "CRT": [564, 15],
         "XAPI": [225, 3],
         "audio (XAudio, XMA)": [505, 0],
         "Xbox Live and voice (XOnline, XHV)": [373, 0]
       },
-      "proofs": {"CRT": {"limit": 3, "open": 5, "unmeasured": 7}, "XAPI": {"unmeasured": 3}},
+      "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 3, "open": 5, "unmeasured": 7}, "XAPI": {"unmeasured": 3}},
       "counted": "2026-12-22",
       "repo": "4c5256b 2026-12-22",
       "note": "Library ranges from titles/forza2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 15 CRT functions (tools/xdk_crt.py) and 3 XAPI fiber functions (tools/xapi_fibers.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here."
@@ -229,14 +229,14 @@
       "estimated": false,
       "counts": {
         "system calls": [237, 237],
-        "D3D runtime": [531, 0],
+        "D3D runtime": [531, 1],
         "D3DX / XGraphics": [21, 0],
         "CRT": [256, 9],
         "XAPI": [295, 0],
         "audio (XAudio, XMA)": [459, 0],
         "Xbox Live and voice (XOnline, XHV)": [360, 0]
       },
-      "proofs": {"CRT": {"limit": 3, "unmeasured": 6}},
+      "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 3, "unmeasured": 6}},
       "counted": "2026-12-22",
       "repo": "06c0801 2026-12-22",
       "note": "Library ranges from titles/gta4/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here."
@@ -247,29 +247,29 @@
         "system calls": [353, 353],
         "D3D runtime": [1237, 0],
         "D3DX / XGraphics": [1837, 0],
-        "CRT": [699, 0],
+        "CRT": [699, 31],
         "XAPI": [313, 0],
         "audio (XAudio, XMA)": [1104, 0],
         "Xbox Live and voice (XOnline, XHV)": [886, 0]
       },
-      "proofs": {},
+      "proofs": {"CRT": {"limit": 3, "open": 3, "unmeasured": 25}},
       "counted": "2026-12-22",
-      "repo": "f7be119 2026-12-22",
+      "repo": "b394250 2026-12-22",
       "note": "Library ranges from titles/nfsmw/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default."
     },
     "sonic06": {
       "estimated": false,
       "counts": {
         "system calls": [156, 156],
-        "D3D runtime": [626, 0],
+        "D3D runtime": [626, 1],
         "D3DX / XGraphics": [4179, 0],
         "CRT": [513, 17],
         "XAPI": [134, 0],
         "audio (XAudio, XMA)": [474, 0]
       },
-      "proofs": {"CRT": {"limit": 1, "open": 3, "unmeasured": 13}},
+      "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 1, "open": 3, "unmeasured": 13}},
       "counted": "2026-12-22",
-      "repo": "2070a4a 2026-12-22",
+      "repo": "3e8b9fe 2026-12-22",
       "note": "Library ranges from titles/sonic06/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 17 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here."
     }
   }

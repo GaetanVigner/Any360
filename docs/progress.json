@@ -469,7 +469,7 @@
    "fable2": {
     "D3D runtime": {
      "total": 408,
-     "ported": 3,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
@@ -513,7 +513,7 @@
    "farcry3": {
     "D3D runtime": {
      "total": 639,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
@@ -551,7 +551,7 @@
    "forza2": {
     "D3D runtime": {
      "total": 571,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
@@ -589,7 +589,7 @@
    "gta4": {
     "D3D runtime": {
      "total": 531,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
@@ -639,9 +639,9 @@
     },
     "CRT": {
      "total": 699,
-     "ported": 0,
+     "ported": 31,
      "100x": 0,
-     "limit": 0
+     "limit": 3
     },
     "XAPI": {
      "total": 313,
@@ -665,7 +665,7 @@
    "sonic06": {
     "D3D runtime": {
      "total": 626,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
@@ -697,9 +697,9 @@
   },
   "all": {
    "total": 79256,
-   "ported": 452,
+   "ported": 486,
    "100x": 2,
-   "limit": 51
+   "limit": 54
   }
  },
  "titles": {
