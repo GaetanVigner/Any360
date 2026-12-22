@@ -30,7 +30,7 @@ GROUPS = {
     'user': 'kXam', 'content': 'kXam', 'content device': 'kXam', 'content aggregate': 'kXam', 'notify': 'kXam',
     'ui': 'kXam', 'enum': 'kXam', 'msg': 'kXam', 'modules': 'kXam', 'net': 'kXam', 'task': 'kXam', 'other': 'kXam',
     'input': 'kInput',
-    'audio': 'kAudio', 'audio xma': 'kAudio',
+    'audio': 'kAudio', 'audio xma': 'kAudio', 'background download': 'kStateless',
     'win32': 'kThreads', 'media': 'kXam', 'devices': 'kInput',
     'video': None,
 }

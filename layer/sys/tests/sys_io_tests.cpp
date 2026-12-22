@@ -318,6 +318,19 @@ void UsbcamArguments(Scene&, PPCContext& ctx, std::mt19937& rng) {
 }
 #define USBCAM_CASE(name, status) {#name, Native(#name), &UsbcamModel<status>, UsbcamArguments}
 
+// Xbox Live's background download queue, empty on a console that never signed in (the reference library lacks these
+// exports): ERROR_NOT_FOUND, nothing written. The arguments are Burnout Paradise's GetStatus call (sub_88677B58: an
+// item, a 592-byte block, 0, 1, then three outputs) and its history call (an item, the block, 1).
+void BackgroundDownloadArguments(Scene&, PPCContext& ctx, std::mt19937& rng) {
+  ctx.r3.u64 = rng() % 4 ? kBlockB + 4 * (rng() % 64) : rng() % 8;
+  ctx.r4.u64 = rng() % 4 ? kBlockB + 0x100 : 0;
+  ctx.r5.u64 = rng() % 2;
+  ctx.r6.u64 = 1;
+  ctx.r7.u64 = rng() % 4 ? kBlockA + 0x100 : 0;
+  ctx.r8.u64 = rng() % 4 ? kBlockA + 0x104 : 0;
+  ctx.r9.u64 = rng() % 4 ? kBlockA + 0x108 : 0;
+}
+
 // The kernel's RtlCompareMemoryUlong, where the reference runtime differs (it counts the equal words of the whole
 // block): the bytes of the leading words equal to the pattern, up to the first that differs, the length cut to a
 // multiple of four, any alignment.
@@ -723,6 +736,10 @@ const Case kCases[] = {
     USBCAM_CASE(XUsbcamSetView, 0xC000009D),
     USBCAM_CASE(XUsbcamGetView, 0xC000009D),
     USBCAM_CASE(XUsbcamReset, 0xC000009D),
+    {"XamBackgroundDownloadItemGetStatus", Native("XamBackgroundDownloadItemGetStatus"), &UsbcamModel<1168>,
+     BackgroundDownloadArguments},
+    {"XamBackgroundDownloadItemGetHistoryStatus", Native("XamBackgroundDownloadItemGetHistoryStatus"), &UsbcamModel<1168>,
+     BackgroundDownloadArguments},
     CASE(OutputDebugStringA, [](Scene& s, PPCContext& ctx, std::mt19937& rng) {
       s.Text(kString1, rng, rng() % 40);
       ctx.r3.u64 = kString1;

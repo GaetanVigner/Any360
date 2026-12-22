@@ -1119,6 +1119,12 @@ ANY360_REXGLUE_BIND_SYSTEM(XamEnableInactivityProcessing, kInput)
 #ifndef ANY360_REXGLUE_SKIP_XamResetInactivity
 ANY360_REXGLUE_BIND_SYSTEM(XamResetInactivity, kInput)
 #endif
+#ifndef ANY360_REXGLUE_SKIP_XamBackgroundDownloadItemGetStatus
+ANY360_REXGLUE_BIND_SYSTEM(XamBackgroundDownloadItemGetStatus, kStateless)
+#endif
+#ifndef ANY360_REXGLUE_SKIP_XamBackgroundDownloadItemGetHistoryStatus
+ANY360_REXGLUE_BIND_SYSTEM(XamBackgroundDownloadItemGetHistoryStatus, kStateless)
+#endif
 #ifndef ANY360_REXGLUE_SKIP_IoCreateDevice
 ANY360_REXGLUE_BIND_SYSTEM(IoCreateDevice, kFiles)
 #endif

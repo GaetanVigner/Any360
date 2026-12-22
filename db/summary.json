@@ -7,9 +7,9 @@
  "titles": {
   "burnoutparadise": {
    "imports": 294,
-   "imports_native": 292,
+   "imports_native": 294,
    "mvp_total": 256,
-   "mvp_native": 254,
+   "mvp_native": 256,
    "mnemonics": 379,
    "instructions": 3900156,
    "sdk": "0.10.0",
@@ -17,9 +17,9 @@
    "source": "",
    "description": "",
    "sites": 4270,
-   "sites_native": 4266,
+   "sites_native": 4270,
    "mvp_sites": 4139,
-   "mvp_sites_native": 4135
+   "mvp_sites_native": 4139
   },
   "codbo": {
    "imports": 255,
@@ -210,8 +210,8 @@
   "total": 2914,
   "used": 436,
   "any360": {
-   "native": 861,
-   "todo": 2053
+   "native": 863,
+   "todo": 2051
   },
   "reference": {
    "implemented": 493,

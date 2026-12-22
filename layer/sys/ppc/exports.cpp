@@ -896,6 +896,10 @@ ANY360_SYS_EXPORT(NtReadFileScatter) {
 }
 ANY360_SYS_EXPORT(XamEnableInactivityProcessing) { ctx.r3.u64 = 0; }
 ANY360_SYS_EXPORT(XamResetInactivity) {}
+// Xbox Live's background download queue, which a console that never signed in holds empty: an item's status and its
+// history status are ERROR_NOT_FOUND (1168), nothing written.
+ANY360_SYS_EXPORT(XamBackgroundDownloadItemGetStatus) { ctx.r3.u64 = 1168; }
+ANY360_SYS_EXPORT(XamBackgroundDownloadItemGetHistoryStatus) { ctx.r3.u64 = 1168; }
 ANY360_SYS_EXPORT(IoCreateDevice) { ctx.r3.u64 = XamState().CreateDevice({base}, ctx.r8.u32); }
 ANY360_SYS_EXPORT(IoDeleteDevice) {}
 ANY360_SYS_EXPORT(IoCheckShareAccess) { ctx.r3.u64 = 0; }
@@ -2440,6 +2444,8 @@ const Export kExports[] = {
     ANY360_SYS_ENTRY(RtlUpcaseUnicodeChar),
     ANY360_SYS_ENTRY(NtReadFileScatter),
     ANY360_SYS_ENTRY(XamEnableInactivityProcessing),
+    ANY360_SYS_ENTRY(XamBackgroundDownloadItemGetStatus),
+    ANY360_SYS_ENTRY(XamBackgroundDownloadItemGetHistoryStatus),
     ANY360_SYS_ENTRY(XamResetInactivity),
     ANY360_SYS_ENTRY(IoCreateDevice),
     ANY360_SYS_ENTRY(IoDeleteDevice),

@@ -923,9 +923,9 @@
  {
   "date": "2026-12-22",
   "system_calls": {
-   "native": 861,
+   "native": 863,
    "ported": 0,
-   "runnable": 861,
+   "runnable": 863,
    "total": 2914
   },
   "instructions": {

@@ -101,7 +101,8 @@ using Function = void (*)(PPCContext& ctx, uint8_t* base);
   X(XamNetworkStorageHasUserEnabledStorage) X(XNotifyBroadcast) X(XNotifyQueueUI)                                      \
   X(XAutomationpUnbindController) X(XamVoiceGetMicArrayStatus) X(MicDeviceRequest) X(HalOpenCloseODDTray)              \
   X(HalSendSMCMessage) X(NtCancelIoFile) X(RtlRip) X(KeDelayExecutionThread) X(RmcDeviceRequest)   \
-  X(CurlOpenTitleBackingFile) X(RtlCompareMemoryUlong) X(NtCancelTimer)
+  X(CurlOpenTitleBackingFile) X(RtlCompareMemoryUlong) X(NtCancelTimer)                                              \
+  X(XamBackgroundDownloadItemGetStatus) X(XamBackgroundDownloadItemGetHistoryStatus)
 STEP12_CALLS(REFERENCE)
 
 namespace {
@@ -740,6 +741,12 @@ int main(int argc, char** argv) {
       {"HalOpenCloseODDTray (close)", __imp__HalOpenCloseODDTray, Args({0}), 20000, nullptr, -1},
       {"NtCancelIoFile (not a file)", __imp__NtCancelIoFile, Args({0x12345678}), 20000, nullptr, 0xC0000008},
       {"RtlRip", __imp__RtlRip, Args({kIn, kIn}), 20000, nullptr, -1},
+      // Xbox Live's background download queue, empty: Burnout Paradise's arguments (an item, a block, 0, 1, three
+      // outputs; the history call: the item, the block, 1).
+      {"XamBackgroundDownloadItemGetStatus", __imp__XamBackgroundDownloadItemGetStatus,
+       Args({0x11, kOut + 0x600, 0, 1, kOut + 0x900, kOut + 0x904, kOut + 0x908}), 20000, nullptr, 1168},
+      {"XamBackgroundDownloadItemGetHistoryStatus", __imp__XamBackgroundDownloadItemGetHistoryStatus,
+       Args({0x11, kOut + 0x600, 1}), 20000, nullptr, 1168},
       // A zero delay: Sleep(0) / SleepEx(0, ...), what a title's spin loops call (a frame limiter waiting for its
       // time, a job system yielding): the host thread yields at once. The stack monitor on, as in a title. The
       // reference's KeDelayExecutionThread needs a thread of its own runtime (it faults on the bench's): no original
