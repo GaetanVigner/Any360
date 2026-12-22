@@ -48,5 +48,30 @@
   "to": "82A138C8",
   "evidence": "functions identical (14+ instructions) to functions found beside the same library's strings in at least two other titles (matches: svr2009 60, forza2 47, tdu 33, crackdown 30, fable2 8, mirrorsedge 8, codbo 5, splitsecond 5, farcry3 2)",
   "proof": "\"Error\\ reading\\ Bink\\ header\\.\"|\"Not\\ a\\ Bink\\ file\\.\"|\"The\\ file\\ doesn't\\ contain\\ any\\ compressed\\ frames\\ yet\\.\"|codbo\\ 826137B0|codbo\\ 82614DA0|codbo\\ 82617010|codbo\\ 826170B8|codbo\\ 8261CD00|crackdown\\ 82B68000|crackdown\\ 82B68708|crackdown\\ 82B687A0|crackdown\\ 82B69A48|crackdown\\ 82B69FA0|crackdown\\ 82B6B110|crackdown\\ 82B6B4B0|crackdown\\ 82B6B558|crackdown\\ 82B6B5B0|crackdown\\ 82B6B8A8|crackdown\\ 82B6BCE0|crackdown\\ 82B6BD80|crackdown\\ 82B6BDE8|crackdown\\ 82B6C018|crackdown\\ 82B6C1B8|crackdown\\ 82B6C228|crackdown\\ 82B6C3D0|crackdown\\ 82B6C7F0|crackdown\\ 82B71530|crackdown\\ 82B71A20|crackdown\\ 82B71CA0|crackdown\\ 82B72D00|crackdown\\ 82B750F8|crackdown\\ 82B751C8|crackdown\\ 82B754A8|crackdown\\ 82B75D20|crackdown\\ 82B75E00|crackdown\\ 82B764A0|crackdown\\ 82B767F8|crackdown\\ 82B76F30|fable2\\ 832B3C30|fable2\\ 832B6440|fable2\\ 832B6838|fable2\\ 832B8690|fable2\\ 832B8960|fable2\\ 832B8DA8|fable2\\ 832B9098|fable2\\ 832BF9D0|farcry3\\ 83DE27A8|farcry3\\ 83DECB40|forza2\\ 8294FE00|forza2\\ 8294FE58|forza2\\ 8294FF00|forza2\\ 829504D0|forza2\\ 82950528|forza2\\ 829505C0|forza2\\ 82951838|forza2\\ 82951F88|forza2\\ 82952C78|forza2\\ 82952DF0|forza2\\ 829530B0|forza2\\ 82953118|forza2\\ 829534F8|forza2\\ 82953550|forza2\\ 829537B0|forza2\\ 82953850|forza2\\ 82953B90|forza2\\ 82953C88|forza2\\ 82953D28|forza2\\ 82953D90|forza2\\ 82953FC0|forza2\\ 82954160|forza2\\ 829541D0|forza2\\ 82954248|forza2\\ 82954370|forza2\\ 82954790|forza2\\ 82955800|forza2\\ 82959468|forza2\\ 829598D8|forza2\\ 82959968|forza2\\ 82959C38|forza2\\ 82959CF8|forza2\\ 82959DE8|forza2\\ 8295A008|forza2\\ 8295AC58|forza2\\ 8295D400|forza2\\ 8295D4A0|forza2\\ 8295D878|forza2\\ 8295DC78|forza2\\ 8295DD58|forza2\\ 8295DE30|forza2\\ 8295E178|forza2\\ 8295E3F8|forza2\\ 8295E750|forza2\\ 8295E7A0|forza2\\ 8295EAC8|forza2\\ 8295EE80|mirrorsedge\\ 82EB74D8|mirrorsedge\\ 82EB8788|mirrorsedge\\ 82EBA340|mirrorsedge\\ 82EBC4C8|mirrorsedge\\ 82EBC7B8|mirrorsedge\\ 82EC14A8|mirrorsedge\\ 82EC1778|mirrorsedge\\ 82EC3B60|splitsecond\\ 88E6B778|splitsecond\\ 88E6CE38|splitsecond\\ 88E6F1B0|splitsecond\\ 88E6F258|splitsecond\\ 88E74F30|svr2009\\ 8278F5F8|svr2009\\ 8278FDA8|svr2009\\ 8278FF58|svr2009\\ 8278FFB0|svr2009\\ 82790008|svr2009\\ 827900B0|svr2009\\ 82790648|svr2009\\ 827906A0|svr2009\\ 82790738|svr2009\\ 82790788|svr2009\\ 82790860|svr2009\\ 82791F50|svr2009\\ 82792918|svr2009\\ 82792A90|svr2009\\ 82792D50|svr2009\\ 82792DB8|svr2009\\ 82793198|svr2009\\ 827931F0|svr2009\\ 82793450|svr2009\\ 827934F0|svr2009\\ 82793830|svr2009\\ 82793928|svr2009\\ 827939C8|svr2009\\ 82793A30|svr2009\\ 82793C60|svr2009\\ 82793D08|svr2009\\ 82793E58|svr2009\\ 82793EC8|svr2009\\ 82793F40|svr2009\\ 82793FC0|svr2009\\ 82794090|svr2009\\ 82794138|svr2009\\ 827941E8|svr2009\\ 82794488|svr2009\\ 827951E8|svr2009\\ 82795288|svr2009\\ 82795A88|svr2009\\ 82795D90|svr2009\\ 82796040|svr2009\\ 827962D8|svr2009\\ 82796508|svr2009\\ 827966F8|svr2009\\ 82796990|svr2009\\ 82796CB8|svr2009\\ 82799338|svr2009\\ 82799558|svr2009\\ 8279A1A8|svr2009\\ 8279C950|svr2009\\ 8279C9F0|svr2009\\ 8279CDC8|svr2009\\ 8279D1C8|svr2009\\ 8279D2A8|svr2009\\ 8279D380|svr2009\\ 8279D6C8|svr2009\\ 8279D948|svr2009\\ 8279DCA0|svr2009\\ 8279DCF0|svr2009\\ 8279E018|svr2009\\ 8279E3D0|svr2009\\ 8279F0F0|tdu\\ 82B7FC00|tdu\\ 82B7FCA8|tdu\\ 82B804F0|tdu\\ 82B80588|tdu\\ 82B81C18|tdu\\ 82B82190|tdu\\ 82B83010|tdu\\ 82B84490|tdu\\ 82B845E0|tdu\\ 82B84918|tdu\\ 82B849C0|tdu\\ 82B84A18|tdu\\ 82B84D10|tdu\\ 82B85140|tdu\\ 82B851E0|tdu\\ 82B852C8|tdu\\ 82B854F8|tdu\\ 82B85698|tdu\\ 82B85708|tdu\\ 82B859A8|tdu\\ 82B85E10|tdu\\ 82B8AE80|tdu\\ 82B8B370|tdu\\ 82B8B5F0|tdu\\ 82B8D430|tdu\\ 82B8FA30|tdu\\ 82B8FB00|tdu\\ 82B8FDE0|tdu\\ 82B90700|tdu\\ 82B907E0|tdu\\ 82B90E80|tdu\\ 82B911D8|tdu\\ 82B91928"
+ },
+ {
+  "name": "zlib 1.2.3",
+  "kind": "library",
+  "from": "827FFB00",
+  "to": "82803A48",
+  "proof": "crackdown\\ 826ABDC0",
+  "evidence": "strings of its own referenced by its code (0 distinct); functions identical (14+ instructions, rare shapes) to the same library in other titles (matches: crackdown 1)"
+ },
+ {
+  "name": "zlib 1.2.3",
+  "kind": "library",
+  "from": "82803AB0",
+  "to": "828071D0",
+  "proof": "\"incorrect\\ header\\ check\"|\"incorrect\\ length\\ check\"|\"invalid\\ bit\\ length\\ repeat\"|\"invalid\\ block\\ type\"|\"invalid\\ code\\ lengths\\ set\"|\"invalid\\ distance\\ code\"|\"invalid\\ distance\\ too\\ far\\ back\"|\"invalid\\ distances\\ set\"|\"invalid\\ literal/length\\ code\"|\"invalid\\ literal/lengths\\ set\"|\"invalid\\ stored\\ block\\ lengths\"|\"invalid\\ window\\ size\"|\"too\\ many\\ length\\ or\\ distance\\ symbols\"|\"unknown\\ compression\\ method\"|\"unknown\\ header\\ flags\\ set\"|codbo\\ 823C9500|codbo\\ 823CADA0|crackdown\\ 826A9990|crackdown\\ 826AB510|crackdown\\ 826AB5A8|fable2\\ 82B55128|fable2\\ 82B58830|fable2\\ 82B59600|farcry3\\ 83C35FA0|forza2\\ 827FEB50|mirrorsedge\\ 827F2028|mirrorsedge\\ 827FC678|mirrorsedge\\ 827FD1E8|splitsecond\\ 88886DD8|splitsecond\\ 88D9E758|svr2009\\ 8246DEC8|svr2009\\ 8246E3E0|tdu\\ 826080F0|tdu\\ 8260EFB8|tdu\\ 8260F0F8",
+  "evidence": "strings of its own referenced by its code (15 distinct); functions identical (14+ instructions, rare shapes) to the same library in other titles (matches: splitsecond 4, crackdown 3, tdu 3, fable2 3, mirrorsedge 3, codbo 2, svr2009 2, forza2 1, farcry3 1)"
+ },
+ {
+  "name": "zlib 1.2.3",
+  "kind": "library",
+  "from": "828087F0",
+  "to": "82809220",
+  "proof": "\"invalid\\ distance\\ code\"|\"invalid\\ distance\\ too\\ far\\ back\"|\"invalid\\ literal/length\\ code\"",
+  "evidence": "strings of its own referenced by its code (3 distinct); taken exact: inflate_fast 0x828087F0 (zlib 1.2.3 messages) and inflate_table 0x82808CC8, which inflate 0x82803DC0 calls three times",
+  "exact": true
  }
 ]

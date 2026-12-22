@@ -1,10 +1,28 @@
 {
- "_comment": "Named address ranges of the Grand Theft Auto IV (USA, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/gta4/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/gta4/library_evidence.json gives each range its evidence and version).",
+ "_comment": "Named address ranges of the Grand Theft Auto IV (USA, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/gta4/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/gta4/library_evidence.json gives each range its evidence and version). N1 naming pass (2026-12-22, docs/perf/archive/2026-12-22-n1-library-naming/NOTES.md): zlib 1.2.3 in three ranges (0x827FFBB8 identical to Crackdown's zlib; inflate 0x82803DC0 with its messages and the functions identical to the other titles' zlib; inflate_fast 0x828087F0 and inflate_table 0x82808CC8, which inflate calls), the game's XML parser between them.",
  "modules": [
   {
    "start": "0x82167678",
    "end": "0x8218BCF0",
    "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x827FFBB8",
+   "end": "0x827FFF58",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
+   "start": "0x82803AB0",
+   "end": "0x828071D0",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
+   "start": "0x828087F0",
+   "end": "0x82809220",
+   "name": "zlib 1.2.3",
    "kind": "library"
   },
   {

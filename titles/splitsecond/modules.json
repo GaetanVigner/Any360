@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of Split/Second's three code modules: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000) for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/splitsecond/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 5.5.0, libpng 1.2.35, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/splitsecond/library_evidence.json gives each range its evidence and version).",
+ "_comment": "Named address ranges of Split/Second's three code modules: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000) for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/splitsecond/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 5.5.0, libpng 1.2.35, zlib 1.2.3 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/splitsecond/library_evidence.json gives each range its evidence and version). N1 naming pass (2026-12-22, docs/perf/archive/2026-12-22-n1-library-naming/NOTES.md): Quazal Net-Z by its source paths ('contrib\\\\Quazal\\\\NetZ\\\\...') and messages and by functions identical to Far Cry 3's Quazal Rendez-Vous (three ranges around the two zlib copies Net-Z links); FMOD Ex 4.28.00 by its source paths ('contrib/FmodEx/42800/src/...') and by functions identical to SvR 2009's and Forza 2's FMOD Ex.",
  "modules": [
   {
    "start": "0x8886DB70",
@@ -44,6 +44,12 @@
    "kind": "library"
   },
   {
+   "start": "0x88B40C30",
+   "end": "0x88C13620",
+   "name": "FMOD Ex 4.28.00",
+   "kind": "middleware"
+  },
+  {
    "start": "0x88C23AF8",
    "end": "0x88C64E18",
    "name": "Havok Physics 5.5.0",
@@ -74,16 +80,34 @@
    "kind": "library"
   },
   {
+   "start": "0x88D33368",
+   "end": "0x88D7D288",
+   "name": "Quazal Net-Z",
+   "kind": "middleware"
+  },
+  {
    "start": "0x88D7DA50",
    "end": "0x88D818D8",
    "name": "zlib 1.2.3",
    "kind": "library"
   },
   {
+   "start": "0x88D818D8",
+   "end": "0x88D9D330",
+   "name": "Quazal Net-Z",
+   "kind": "middleware"
+  },
+  {
    "start": "0x88D9D330",
    "end": "0x88D9FBC8",
    "name": "zlib 1.2.3",
    "kind": "library"
+  },
+  {
+   "start": "0x88DA0B80",
+   "end": "0x88DB11E0",
+   "name": "Quazal Net-Z",
+   "kind": "middleware"
   },
   {
    "start": "0x88DB35B4",

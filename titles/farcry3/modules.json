@@ -1,5 +1,5 @@
 {
- "_comment": "Named address ranges of the Far Cry 3 (USA/Europe, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/farcry3/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 2010.2.0, Lua 5.1, libpng 1.2.15, zlib 1.2.3, zlib 1.2.5 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/farcry3/library_evidence.json gives each range its evidence and version).",
+ "_comment": "Named address ranges of the Far Cry 3 (USA/Europe, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/farcry3/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. Middleware recognition pass (2026-12-22, docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md): Bink video, Havok Physics 2010.2.0, Lua 5.1, libpng 1.2.15, zlib 1.2.3, zlib 1.2.5 by the strings their own code refers to (Lua's, zlib's and libpng's messages, Havok's timer names and source paths, Bink's header errors, CRI's E<date> error codes) and by functions identical to the same library's functions in another title (titles/farcry3/library_evidence.json gives each range its evidence and version). N1 naming pass (2026-12-22, docs/perf/archive/2026-12-22-n1-library-naming/NOTES.md): Quazal Rendez-Vous (its source paths '.../technology-group/online/RendezVous/OnlineCore/...' and '.../RendezVous/Core/src/Client/...', 'Copyright (c) 1998-2009 Quazal Technologies Inc, 2009-2012 Ubisoft Entertainment'; functions identical to Split/Second's Quazal Net-Z), three ranges around the zlib 1.2.5 and Xbox Live ranges; libcurl at 0x83C7D5F8 by its messages ('Re-using existing connection! (#%ld)', 'CURLOPT_CONV_ callback options', 'Curl_ipv4_resolve_r failed'). Ubisoft's storm:: / Echo session library (0x83AA8000-0x83B67000) is not ranged.",
  "modules": [
   {
    "start": "0x82342638",
@@ -74,16 +74,40 @@
    "kind": "middleware"
   },
   {
+   "start": "0x83B6AB98",
+   "end": "0x83C2FDC0",
+   "name": "Quazal Rendez-Vous (OnlineCore and Rendez-Vous client)",
+   "kind": "middleware"
+  },
+  {
    "start": "0x83C31680",
    "end": "0x83C39630",
    "name": "zlib 1.2.5",
    "kind": "library"
   },
   {
+   "start": "0x83C459A8",
+   "end": "0x83C60798",
+   "name": "Quazal Rendez-Vous (OnlineCore and Rendez-Vous client)",
+   "kind": "middleware"
+  },
+  {
    "start": "0x83C60798",
    "end": "0x83C6D888",
    "name": "XDK Xbox Live and voice (XOnline, XHV)",
    "kind": "library"
+  },
+  {
+   "start": "0x83C72D08",
+   "end": "0x83C75510",
+   "name": "Quazal Rendez-Vous (OnlineCore and Rendez-Vous client)",
+   "kind": "middleware"
+  },
+  {
+   "start": "0x83C7D5F8",
+   "end": "0x83C93448",
+   "name": "libcurl (version not established)",
+   "kind": "middleware"
   },
   {
    "start": "0x83D46E78",

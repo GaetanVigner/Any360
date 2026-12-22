@@ -39,6 +39,7 @@
 "gta4":25837,
 "mirrorsedge":36777,
 "simpsons":36630,
+"sonic06":32627,
 "splitsecond":47988,
 "svr2009":26269
 }
@@ -115,6 +116,7 @@
 "gta4":225033,
 "mirrorsedge":314733,
 "simpsons":290986,
+"sonic06":265906,
 "splitsecond":368045,
 "svr2009":151934
 }
@@ -135,6 +137,7 @@
 "gta4":612,
 "mirrorsedge":5287,
 "simpsons":5059,
+"sonic06":4076,
 "splitsecond":8875,
 "svr2009":3750
 }
@@ -155,6 +158,7 @@
 "gta4":914,
 "mirrorsedge":917,
 "simpsons":798,
+"sonic06":702,
 "splitsecond":1414,
 "svr2009":1370
 }
@@ -219,6 +223,7 @@
 "gta4":544,
 "mirrorsedge":1670,
 "simpsons":493,
+"sonic06":601,
 "splitsecond":990,
 "svr2009":527
 }
@@ -303,6 +308,7 @@
 "gta4":1191,
 "mirrorsedge":3259,
 "simpsons":2880,
+"sonic06":1733,
 "splitsecond":6089,
 "svr2009":1363
 }
@@ -323,6 +329,7 @@
 "gta4":1132,
 "mirrorsedge":1468,
 "simpsons":1313,
+"sonic06":618,
 "splitsecond":1060,
 "svr2009":567
 }
@@ -343,6 +350,7 @@
 "gta4":1104,
 "mirrorsedge":619,
 "simpsons":810,
+"sonic06":391,
 "splitsecond":390,
 "svr2009":199
 }
@@ -370,6 +378,7 @@
 "gta4":3,
 "mirrorsedge":17,
 "simpsons":32,
+"sonic06":28,
 "splitsecond":19,
 "svr2009":6
 }
@@ -430,6 +439,7 @@
 "gta4":53367,
 "mirrorsedge":71965,
 "simpsons":81476,
+"sonic06":58339,
 "splitsecond":87786,
 "svr2009":49206
 }
@@ -730,6 +740,7 @@
 "gta4":1554,
 "mirrorsedge":1264,
 "simpsons":2342,
+"sonic06":1081,
 "splitsecond":1516,
 "svr2009":2037
 }
@@ -750,6 +761,7 @@
 "gta4":14154,
 "mirrorsedge":40894,
 "simpsons":21186,
+"sonic06":22670,
 "splitsecond":26284,
 "svr2009":11995
 }
@@ -802,6 +814,7 @@
 "gta4":778,
 "mirrorsedge":4106,
 "simpsons":1147,
+"sonic06":1055,
 "splitsecond":7262,
 "svr2009":1031
 }
@@ -830,6 +843,7 @@
 "gta4":5,
 "mirrorsedge":5,
 "simpsons":6,
+"sonic06":6,
 "splitsecond":13,
 "svr2009":6
 }
@@ -979,6 +993,7 @@
 "gta4":2,
 "mirrorsedge":2,
 "simpsons":2,
+"sonic06":2,
 "splitsecond":743,
 "svr2009":2
 }
@@ -1075,6 +1090,7 @@
 "gta4":2,
 "mirrorsedge":2,
 "simpsons":2,
+"sonic06":2,
 "splitsecond":6,
 "svr2009":2
 }
@@ -1183,6 +1199,7 @@
 "gta4":83275,
 "mirrorsedge":110179,
 "simpsons":103559,
+"sonic06":115480,
 "splitsecond":117912,
 "svr2009":65755
 }
@@ -1243,6 +1260,7 @@
 "gta4":1230,
 "mirrorsedge":2219,
 "simpsons":3593,
+"sonic06":1117,
 "splitsecond":2110,
 "svr2009":1009
 }
@@ -1351,6 +1369,7 @@
 "gta4":10169,
 "mirrorsedge":12599,
 "simpsons":12423,
+"sonic06":11057,
 "splitsecond":17030,
 "svr2009":7783
 }
@@ -1411,6 +1430,7 @@
 "gta4":170,
 "mirrorsedge":112,
 "simpsons":416,
+"sonic06":110,
 "splitsecond":262,
 "svr2009":149
 }
@@ -1455,6 +1475,7 @@
 "gta4":6156,
 "mirrorsedge":6182,
 "simpsons":6970,
+"sonic06":6320,
 "splitsecond":8149,
 "svr2009":4948
 }
@@ -1515,6 +1536,7 @@
 "gta4":102,
 "mirrorsedge":69,
 "simpsons":172,
+"sonic06":53,
 "splitsecond":145,
 "svr2009":130
 }
@@ -1559,6 +1581,7 @@
 "gta4":135767,
 "mirrorsedge":181126,
 "simpsons":173381,
+"sonic06":173917,
 "splitsecond":216136,
 "svr2009":130321
 }
@@ -1587,6 +1610,7 @@
 "gta4":12792,
 "mirrorsedge":17996,
 "simpsons":14276,
+"sonic06":11549,
 "splitsecond":19259,
 "svr2009":9217
 }
@@ -1647,6 +1671,7 @@
 "gta4":226,
 "mirrorsedge":159,
 "simpsons":511,
+"sonic06":110,
 "splitsecond":398,
 "svr2009":162
 }
@@ -1691,6 +1716,7 @@
 "gta4":28127,
 "mirrorsedge":36247,
 "simpsons":60553,
+"sonic06":25330,
 "splitsecond":42718,
 "svr2009":23332
 }
@@ -1711,6 +1737,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":1,
+"sonic06":1,
 "splitsecond":1
 }
 },
@@ -1730,6 +1757,7 @@
 "gta4":14252,
 "mirrorsedge":23865,
 "simpsons":22471,
+"sonic06":22044,
 "splitsecond":28651,
 "svr2009":13641
 }
@@ -1790,6 +1818,7 @@
 "gta4":94,
 "mirrorsedge":96,
 "simpsons":229,
+"sonic06":81,
 "splitsecond":184,
 "svr2009":147
 }
@@ -1834,6 +1863,7 @@
 "gta4":47630,
 "mirrorsedge":76157,
 "simpsons":66766,
+"sonic06":49668,
 "splitsecond":81856,
 "svr2009":39178
 }
@@ -1861,6 +1891,7 @@
 "forza2":1,
 "mirrorsedge":1,
 "simpsons":1,
+"sonic06":1,
 "splitsecond":2,
 "svr2009":1
 }
@@ -1905,6 +1936,7 @@
 "gta4":583,
 "mirrorsedge":1863,
 "simpsons":1358,
+"sonic06":355,
 "splitsecond":646,
 "svr2009":497
 }
@@ -2579,6 +2611,7 @@
 "gta4":512,
 "mirrorsedge":1165,
 "simpsons":1770,
+"sonic06":3632,
 "splitsecond":1446,
 "svr2009":717
 }
@@ -2599,6 +2632,7 @@
 "gta4":36451,
 "mirrorsedge":24101,
 "simpsons":36750,
+"sonic06":24469,
 "splitsecond":37888,
 "svr2009":9543
 }
@@ -2635,6 +2669,7 @@
 "gta4":126,
 "mirrorsedge":186,
 "simpsons":206,
+"sonic06":109,
 "splitsecond":174,
 "svr2009":181
 }
@@ -2655,6 +2690,7 @@
 "gta4":76,
 "mirrorsedge":161,
 "simpsons":186,
+"sonic06":88,
 "splitsecond":196,
 "svr2009":220
 }
@@ -2691,6 +2727,7 @@
 "gta4":121,
 "mirrorsedge":120,
 "simpsons":151,
+"sonic06":170,
 "splitsecond":298,
 "svr2009":224
 }
@@ -2711,6 +2748,7 @@
 "gta4":348,
 "mirrorsedge":1062,
 "simpsons":545,
+"sonic06":399,
 "splitsecond":523,
 "svr2009":463
 }
@@ -2739,6 +2777,7 @@
 "gta4":11155,
 "mirrorsedge":32050,
 "simpsons":33254,
+"sonic06":25301,
 "splitsecond":34433,
 "svr2009":8923
 }
@@ -2759,6 +2798,7 @@
 "gta4":98356,
 "mirrorsedge":117252,
 "simpsons":107625,
+"sonic06":120108,
 "splitsecond":126458,
 "svr2009":50618
 }
@@ -2779,6 +2819,7 @@
 "gta4":12338,
 "mirrorsedge":14832,
 "simpsons":9132,
+"sonic06":6887,
 "splitsecond":13966,
 "svr2009":7182
 }
@@ -2799,6 +2840,7 @@
 "gta4":36922,
 "mirrorsedge":45359,
 "simpsons":46345,
+"sonic06":34822,
 "splitsecond":58532,
 "svr2009":60127
 }
@@ -2827,6 +2869,7 @@
 "gta4":13,
 "mirrorsedge":23,
 "simpsons":190,
+"sonic06":151,
 "splitsecond":32,
 "svr2009":173
 }
@@ -2847,6 +2890,7 @@
 "gta4":3200,
 "mirrorsedge":4976,
 "simpsons":3895,
+"sonic06":8158,
 "splitsecond":2206,
 "svr2009":2586
 }
@@ -2922,7 +2966,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":4
+"burnoutparadise":4,
+"sonic06":2
 }
 },
 {
@@ -2932,7 +2977,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":4
+"burnoutparadise":4,
+"sonic06":2
 }
 },
 {
@@ -3115,6 +3161,7 @@
 "gta4":56,
 "mirrorsedge":74,
 "simpsons":48,
+"sonic06":44,
 "splitsecond":50,
 "svr2009":41
 }
@@ -3191,6 +3238,7 @@
 "gta4":3,
 "mirrorsedge":2,
 "simpsons":4,
+"sonic06":2,
 "splitsecond":4,
 "svr2009":2
 }
@@ -3219,6 +3267,7 @@
 "gta4":37,
 "mirrorsedge":34,
 "simpsons":63,
+"sonic06":52,
 "splitsecond":64,
 "svr2009":40
 }
@@ -3431,6 +3480,7 @@
 "gta4":10,
 "mirrorsedge":34,
 "simpsons":29,
+"sonic06":16,
 "splitsecond":61,
 "svr2009":41
 }
@@ -3459,6 +3509,7 @@
 "gta4":23,
 "mirrorsedge":32,
 "simpsons":43,
+"sonic06":17,
 "splitsecond":132,
 "svr2009":82
 }
@@ -3511,6 +3562,7 @@
 "gta4":906,
 "mirrorsedge":1173,
 "simpsons":760,
+"sonic06":322,
 "splitsecond":1222,
 "svr2009":616
 }
@@ -3539,6 +3591,7 @@
 "gta4":436,
 "mirrorsedge":736,
 "simpsons":1219,
+"sonic06":520,
 "splitsecond":1288,
 "svr2009":709
 }
@@ -4327,6 +4380,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":5,
+"sonic06":2,
 "splitsecond":3,
 "svr2009":1
 }
@@ -4345,6 +4399,7 @@
 "forza2":1,
 "mirrorsedge":4,
 "simpsons":14,
+"sonic06":1,
 "splitsecond":106
 }
 },
@@ -5964,6 +6019,7 @@
 "gta4":1683,
 "mirrorsedge":905,
 "simpsons":3189,
+"sonic06":2042,
 "splitsecond":2568,
 "svr2009":1896
 }
@@ -5984,6 +6040,7 @@
 "gta4":3481,
 "mirrorsedge":1530,
 "simpsons":1763,
+"sonic06":3169,
 "splitsecond":3419,
 "svr2009":2012
 }
@@ -6004,6 +6061,7 @@
 "gta4":2320,
 "mirrorsedge":2517,
 "simpsons":1954,
+"sonic06":1673,
 "splitsecond":4063,
 "svr2009":3400
 }
@@ -6032,6 +6090,7 @@
 "gta4":1121,
 "mirrorsedge":1855,
 "simpsons":864,
+"sonic06":364,
 "splitsecond":661,
 "svr2009":121
 }
@@ -6052,6 +6111,7 @@
 "gta4":37,
 "mirrorsedge":163,
 "simpsons":140,
+"sonic06":263,
 "splitsecond":250,
 "svr2009":59
 }
@@ -6072,6 +6132,7 @@
 "gta4":6132,
 "mirrorsedge":23123,
 "simpsons":5842,
+"sonic06":2712,
 "splitsecond":6873,
 "svr2009":5193
 }
@@ -6092,6 +6153,7 @@
 "gta4":4016,
 "mirrorsedge":4349,
 "simpsons":3523,
+"sonic06":2210,
 "splitsecond":5506,
 "svr2009":4807
 }
@@ -6136,6 +6198,7 @@
 "gta4":14425,
 "mirrorsedge":14452,
 "simpsons":10489,
+"sonic06":7832,
 "splitsecond":12760,
 "svr2009":6518
 }
@@ -6164,6 +6227,7 @@
 "gta4":10,
 "mirrorsedge":10,
 "simpsons":12,
+"sonic06":9,
 "splitsecond":19,
 "svr2009":10
 }
@@ -6184,6 +6248,7 @@
 "gta4":736,
 "mirrorsedge":310,
 "simpsons":527,
+"sonic06":446,
 "splitsecond":758,
 "svr2009":633
 }
@@ -6214,6 +6279,7 @@
 "gta4":1454,
 "mirrorsedge":1235,
 "simpsons":1193,
+"sonic06":980,
 "splitsecond":1920,
 "svr2009":1653
 }
@@ -6242,6 +6308,7 @@
 "gta4":54,
 "mirrorsedge":723,
 "simpsons":127,
+"sonic06":134,
 "splitsecond":177,
 "svr2009":62
 }
@@ -6262,6 +6329,7 @@
 "gta4":1995,
 "mirrorsedge":2944,
 "simpsons":2146,
+"sonic06":1279,
 "splitsecond":3185,
 "svr2009":1098
 }
@@ -6298,6 +6366,7 @@
 "gta4":356,
 "mirrorsedge":233,
 "simpsons":148,
+"sonic06":141,
 "splitsecond":248,
 "svr2009":80
 }
@@ -6318,6 +6387,7 @@
 "gta4":11774,
 "mirrorsedge":22392,
 "simpsons":5870,
+"sonic06":2577,
 "splitsecond":6282,
 "svr2009":3396
 }
@@ -6338,6 +6408,7 @@
 "gta4":17464,
 "mirrorsedge":15087,
 "simpsons":8706,
+"sonic06":10042,
 "splitsecond":18920,
 "svr2009":5220
 }
@@ -6366,6 +6437,7 @@
 "gta4":12,
 "mirrorsedge":96,
 "simpsons":37,
+"sonic06":93,
 "splitsecond":97,
 "svr2009":14
 }
@@ -6386,6 +6458,7 @@
 "gta4":820,
 "mirrorsedge":5529,
 "simpsons":747,
+"sonic06":350,
 "splitsecond":869,
 "svr2009":472
 }
@@ -6406,6 +6479,7 @@
 "gta4":782,
 "mirrorsedge":821,
 "simpsons":722,
+"sonic06":560,
 "splitsecond":787,
 "svr2009":438
 }
@@ -6426,6 +6500,7 @@
 "gta4":18031,
 "mirrorsedge":55076,
 "simpsons":13587,
+"sonic06":7275,
 "splitsecond":14427,
 "svr2009":9788
 }
@@ -6463,6 +6538,7 @@
 "gta4":2118,
 "mirrorsedge":3062,
 "simpsons":1108,
+"sonic06":1010,
 "splitsecond":1569,
 "svr2009":1007
 }
@@ -6501,6 +6577,7 @@
 "gta4":135,
 "mirrorsedge":137,
 "simpsons":19,
+"sonic06":9,
 "splitsecond":16,
 "svr2009":19
 }
@@ -6529,6 +6606,7 @@
 "gta4":295,
 "mirrorsedge":33,
 "simpsons":33,
+"sonic06":24,
 "splitsecond":37,
 "svr2009":22
 }
@@ -6549,6 +6627,7 @@
 "gta4":1025,
 "mirrorsedge":2918,
 "simpsons":694,
+"sonic06":428,
 "splitsecond":1056,
 "svr2009":589
 }
@@ -6620,6 +6699,7 @@
 "gta4":6286,
 "mirrorsedge":6006,
 "simpsons":4212,
+"sonic06":3024,
 "splitsecond":6535,
 "svr2009":5313
 }
@@ -6674,6 +6754,7 @@
 "gta4":4762,
 "mirrorsedge":2794,
 "simpsons":549,
+"sonic06":144,
 "splitsecond":1239,
 "svr2009":46
 }
@@ -6694,6 +6775,7 @@
 "gta4":3,
 "mirrorsedge":618,
 "simpsons":15,
+"sonic06":18,
 "splitsecond":25,
 "svr2009":3
 }
@@ -6714,6 +6796,7 @@
 "gta4":1368,
 "mirrorsedge":1331,
 "simpsons":688,
+"sonic06":423,
 "splitsecond":781,
 "svr2009":100
 }
@@ -6734,6 +6817,7 @@
 "gta4":584,
 "mirrorsedge":177,
 "simpsons":109,
+"sonic06":158,
 "splitsecond":200,
 "svr2009":55
 }
@@ -6754,6 +6838,7 @@
 "gta4":10815,
 "mirrorsedge":20481,
 "simpsons":7648,
+"sonic06":3747,
 "splitsecond":7741,
 "svr2009":4467
 }
@@ -6934,6 +7019,7 @@
 "gta4":30656,
 "mirrorsedge":22319,
 "simpsons":23679,
+"sonic06":21205,
 "splitsecond":32655,
 "svr2009":18653
 }
@@ -6970,6 +7056,7 @@
 "gta4":14,
 "mirrorsedge":14,
 "simpsons":22,
+"sonic06":15,
 "splitsecond":1553,
 "svr2009":13
 }
@@ -7018,6 +7105,7 @@
 "gta4":3913,
 "mirrorsedge":1169,
 "simpsons":2094,
+"sonic06":2008,
 "splitsecond":2374,
 "svr2009":1680
 }
@@ -7046,6 +7134,7 @@
 "gta4":21210,
 "mirrorsedge":34909,
 "simpsons":34723,
+"sonic06":29583,
 "splitsecond":33262,
 "svr2009":27365
 }
@@ -7066,6 +7155,7 @@
 "gta4":2,
 "mirrorsedge":3,
 "simpsons":2,
+"sonic06":2,
 "splitsecond":48,
 "svr2009":2
 }
@@ -7110,6 +7200,7 @@
 "gta4":3,
 "mirrorsedge":3,
 "simpsons":5,
+"sonic06":3,
 "splitsecond":134,
 "svr2009":3
 }
@@ -7156,6 +7247,7 @@
 "gta4":49,
 "mirrorsedge":215,
 "simpsons":385,
+"sonic06":187,
 "splitsecond":221,
 "svr2009":234
 }
@@ -7184,6 +7276,7 @@
 "gta4":13110,
 "mirrorsedge":11972,
 "simpsons":12740,
+"sonic06":9344,
 "splitsecond":15355,
 "svr2009":8804
 }
@@ -7266,6 +7359,7 @@
 "gta4":41,
 "mirrorsedge":180,
 "simpsons":209,
+"sonic06":80,
 "splitsecond":159,
 "svr2009":18
 }
@@ -7334,6 +7428,7 @@
 "gta4":80646,
 "mirrorsedge":103184,
 "simpsons":59339,
+"sonic06":39715,
 "splitsecond":74531,
 "svr2009":36296
 }
@@ -7402,6 +7497,7 @@
 "gta4":2450,
 "mirrorsedge":1663,
 "simpsons":1694,
+"sonic06":1060,
 "splitsecond":3137,
 "svr2009":1584
 }
@@ -7430,6 +7526,7 @@
 "gta4":33,
 "mirrorsedge":67,
 "simpsons":415,
+"sonic06":109,
 "splitsecond":144,
 "svr2009":49
 }
@@ -7493,6 +7590,7 @@
 "gta4":16,
 "mirrorsedge":56,
 "simpsons":135,
+"sonic06":72,
 "splitsecond":66
 }
 },
@@ -7512,6 +7610,7 @@
 "any360":"todo",
 "titles":{
 "crackdown":10,
+"sonic06":24,
 "splitsecond":8
 }
 },
@@ -7539,6 +7638,7 @@
 "gta4":13162,
 "mirrorsedge":7219,
 "simpsons":11226,
+"sonic06":7341,
 "splitsecond":11531,
 "svr2009":6276
 }
@@ -7615,6 +7715,7 @@
 "gta4":1039,
 "mirrorsedge":989,
 "simpsons":929,
+"sonic06":1050,
 "splitsecond":973,
 "svr2009":835
 }
@@ -7643,6 +7744,7 @@
 "gta4":146571,
 "mirrorsedge":168704,
 "simpsons":171275,
+"sonic06":123373,
 "splitsecond":204590,
 "svr2009":132662
 }
@@ -7671,6 +7773,7 @@
 "gta4":100444,
 "mirrorsedge":113692,
 "simpsons":95196,
+"sonic06":74848,
 "splitsecond":104857,
 "svr2009":52585
 }
@@ -7793,6 +7896,7 @@
 "fable2":88,
 "farcry3":101,
 "simpsons":278,
+"sonic06":64,
 "splitsecond":85
 }
 },
@@ -7823,6 +7927,7 @@
 "gta4":4238,
 "mirrorsedge":511,
 "simpsons":2532,
+"sonic06":1635,
 "splitsecond":634,
 "svr2009":44
 }
@@ -7843,6 +7948,7 @@
 "gta4":1,
 "mirrorsedge":711,
 "simpsons":4,
+"sonic06":1,
 "splitsecond":1893,
 "svr2009":800
 }
@@ -7878,6 +7984,7 @@
 "gta4":306,
 "mirrorsedge":372,
 "simpsons":129,
+"sonic06":354,
 "splitsecond":6
 }
 },
@@ -7932,6 +8039,7 @@
 "gta4":10,
 "mirrorsedge":124,
 "simpsons":274,
+"sonic06":167,
 "splitsecond":53,
 "svr2009":22
 }
@@ -7958,6 +8066,7 @@
 "gta4":2,
 "mirrorsedge":6,
 "simpsons":91,
+"sonic06":8,
 "splitsecond":34,
 "svr2009":7
 }
@@ -7986,6 +8095,7 @@
 "gta4":180,
 "mirrorsedge":180,
 "simpsons":180,
+"sonic06":225,
 "splitsecond":360,
 "svr2009":180
 }
@@ -8006,6 +8116,7 @@
 "gta4":37416,
 "mirrorsedge":5928,
 "simpsons":21258,
+"sonic06":18601,
 "splitsecond":29707,
 "svr2009":6108
 }
@@ -8046,6 +8157,7 @@
 "gta4":11,
 "mirrorsedge":61,
 "simpsons":197,
+"sonic06":116,
 "splitsecond":89,
 "svr2009":54
 }
@@ -8066,6 +8178,7 @@
 "gta4":48,
 "mirrorsedge":196,
 "simpsons":146,
+"sonic06":43,
 "splitsecond":914,
 "svr2009":36
 }
@@ -8102,6 +8215,7 @@
 "gta4":1,
 "mirrorsedge":7,
 "simpsons":10,
+"sonic06":9,
 "splitsecond":7,
 "svr2009":2
 }
@@ -8122,6 +8236,7 @@
 "gta4":18,
 "mirrorsedge":28,
 "simpsons":71,
+"sonic06":248,
 "splitsecond":52,
 "svr2009":22
 }
@@ -8165,6 +8280,7 @@
 "gta4":208651,
 "mirrorsedge":434861,
 "simpsons":342633,
+"sonic06":305518,
 "splitsecond":410351,
 "svr2009":191226
 }
@@ -8201,6 +8317,7 @@
 "gta4":7,
 "mirrorsedge":7,
 "simpsons":24,
+"sonic06":7,
 "splitsecond":1727,
 "svr2009":7
 }
@@ -8248,6 +8365,7 @@
 "gta4":11723,
 "mirrorsedge":19372,
 "simpsons":13450,
+"sonic06":10899,
 "splitsecond":19431,
 "svr2009":8914
 }
@@ -8754,6 +8872,7 @@
 "farcry3":9,
 "forza2":3,
 "mirrorsedge":1,
+"sonic06":1,
 "splitsecond":2,
 "svr2009":1
 }
@@ -9206,6 +9325,7 @@
 "gta4":5,
 "mirrorsedge":5,
 "simpsons":5,
+"sonic06":5,
 "splitsecond":10,
 "svr2009":5
 }
@@ -9546,6 +9666,7 @@
 "gta4":24217,
 "mirrorsedge":41163,
 "simpsons":33865,
+"sonic06":27837,
 "splitsecond":40576,
 "svr2009":21556
 }
@@ -9758,6 +9879,7 @@
 "gta4":50,
 "mirrorsedge":199,
 "simpsons":148,
+"sonic06":45,
 "splitsecond":962,
 "svr2009":38
 }
@@ -9793,6 +9915,7 @@
 "gta4":559,
 "mirrorsedge":227,
 "simpsons":12,
+"sonic06":105,
 "splitsecond":30,
 "svr2009":53
 }
@@ -10125,6 +10248,7 @@
 "gta4":74,
 "mirrorsedge":17,
 "simpsons":667,
+"sonic06":494,
 "splitsecond":853,
 "svr2009":12
 }
@@ -10329,6 +10453,7 @@
 "gta4":174838,
 "mirrorsedge":264130,
 "simpsons":267093,
+"sonic06":233443,
 "splitsecond":298852,
 "svr2009":139812
 }
@@ -10573,6 +10698,7 @@
 "gta4":1,
 "mirrorsedge":2,
 "simpsons":2,
+"sonic06":2,
 "splitsecond":3,
 "svr2009":1
 }
@@ -10617,6 +10743,7 @@
 "gta4":16473,
 "mirrorsedge":46255,
 "simpsons":24670,
+"sonic06":24798,
 "splitsecond":35651,
 "svr2009":15163
 }
@@ -11021,6 +11148,7 @@
 "gta4":5,
 "mirrorsedge":5,
 "simpsons":5,
+"sonic06":5,
 "splitsecond":9,
 "svr2009":4
 }
@@ -11337,6 +11465,7 @@
 "gta4":14884,
 "mirrorsedge":24510,
 "simpsons":22860,
+"sonic06":17345,
 "splitsecond":22584,
 "svr2009":15020
 }
@@ -11413,6 +11542,7 @@
 "gta4":113,
 "mirrorsedge":465,
 "simpsons":323,
+"sonic06":99,
 "splitsecond":2022,
 "svr2009":88
 }
@@ -11913,6 +12043,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":1,
+"sonic06":1,
 "splitsecond":1
 }
 },
@@ -11948,6 +12079,7 @@
 "any360":"todo",
 "titles":{
 "mirrorsedge":1,
+"sonic06":5,
 "splitsecond":9,
 "svr2009":2
 }
@@ -11993,6 +12125,7 @@
 "gta4":436,
 "mirrorsedge":29,
 "simpsons":150,
+"sonic06":809,
 "splitsecond":101,
 "svr2009":272
 }
@@ -12013,6 +12146,7 @@
 "gta4":158,
 "mirrorsedge":64,
 "simpsons":48,
+"sonic06":47,
 "splitsecond":71,
 "svr2009":281
 }
@@ -12041,6 +12175,7 @@
 "gta4":309,
 "mirrorsedge":44,
 "simpsons":75,
+"sonic06":111,
 "splitsecond":324,
 "svr2009":60
 }
@@ -12085,6 +12220,7 @@
 "gta4":4418,
 "mirrorsedge":3168,
 "simpsons":4742,
+"sonic06":2726,
 "splitsecond":4403,
 "svr2009":2612
 }
@@ -12105,6 +12241,7 @@
 "gta4":3693,
 "mirrorsedge":3260,
 "simpsons":3282,
+"sonic06":3916,
 "splitsecond":5392,
 "svr2009":2680
 }
@@ -12196,6 +12333,7 @@
 "gta4":503,
 "mirrorsedge":718,
 "simpsons":369,
+"sonic06":516,
 "splitsecond":710,
 "svr2009":435
 }
@@ -12328,6 +12466,7 @@
 "gta4":2,
 "mirrorsedge":14,
 "simpsons":14,
+"sonic06":8,
 "splitsecond":10
 }
 },
@@ -12347,6 +12486,7 @@
 "gta4":178,
 "mirrorsedge":738,
 "simpsons":686,
+"sonic06":563,
 "splitsecond":615,
 "svr2009":301
 }
@@ -12367,6 +12507,7 @@
 "gta4":2249,
 "mirrorsedge":4916,
 "simpsons":5460,
+"sonic06":4119,
 "splitsecond":6209,
 "svr2009":2788
 }
@@ -12387,6 +12528,7 @@
 "gta4":1,
 "mirrorsedge":37,
 "simpsons":20,
+"sonic06":7,
 "splitsecond":61,
 "svr2009":33
 }
@@ -12407,6 +12549,7 @@
 "gta4":10083,
 "mirrorsedge":10577,
 "simpsons":16724,
+"sonic06":9623,
 "splitsecond":13705,
 "svr2009":9219
 }
@@ -12435,6 +12578,7 @@
 "gta4":929,
 "mirrorsedge":2453,
 "simpsons":2118,
+"sonic06":1324,
 "splitsecond":1701,
 "svr2009":307
 }
@@ -12567,6 +12711,7 @@
 "gta4":419,
 "mirrorsedge":115,
 "simpsons":110,
+"sonic06":870,
 "splitsecond":290,
 "svr2009":101
 }
@@ -12587,6 +12732,7 @@
 "gta4":690,
 "mirrorsedge":1951,
 "simpsons":1124,
+"sonic06":1998,
 "splitsecond":1035,
 "svr2009":547
 }
@@ -12607,6 +12753,7 @@
 "gta4":14,
 "mirrorsedge":1653,
 "simpsons":76,
+"sonic06":57,
 "splitsecond":132,
 "svr2009":45
 }
@@ -12659,6 +12806,7 @@
 "gta4":2656,
 "mirrorsedge":5151,
 "simpsons":5677,
+"sonic06":4804,
 "splitsecond":5252,
 "svr2009":1206
 }
@@ -12679,6 +12827,7 @@
 "gta4":46632,
 "mirrorsedge":73952,
 "simpsons":73032,
+"sonic06":55524,
 "splitsecond":83270,
 "svr2009":36198
 }
@@ -12715,6 +12864,7 @@
 "gta4":13,
 "mirrorsedge":11,
 "simpsons":4,
+"sonic06":10,
 "splitsecond":18,
 "svr2009":16
 }
@@ -12733,6 +12883,7 @@
 "farcry3":6,
 "mirrorsedge":3,
 "simpsons":4,
+"sonic06":3,
 "splitsecond":12,
 "svr2009":2
 }
@@ -12753,6 +12904,7 @@
 "gta4":4243,
 "mirrorsedge":9416,
 "simpsons":5582,
+"sonic06":6396,
 "splitsecond":7382,
 "svr2009":2807
 }
@@ -12917,6 +13069,7 @@
 "gta4":95,
 "mirrorsedge":161,
 "simpsons":403,
+"sonic06":1876,
 "splitsecond":186,
 "svr2009":187
 }
@@ -12993,6 +13146,7 @@
 "gta4":1102,
 "mirrorsedge":2536,
 "simpsons":2640,
+"sonic06":2244,
 "splitsecond":3231,
 "svr2009":823
 }
@@ -13029,6 +13183,7 @@
 "gta4":3,
 "mirrorsedge":8,
 "simpsons":223,
+"sonic06":9,
 "splitsecond":71,
 "svr2009":7
 }
@@ -13049,6 +13204,7 @@
 "gta4":65,
 "mirrorsedge":75,
 "simpsons":96,
+"sonic06":146,
 "splitsecond":61,
 "svr2009":87
 }
@@ -13093,6 +13249,7 @@
 "gta4":65,
 "mirrorsedge":93,
 "simpsons":193,
+"sonic06":196,
 "splitsecond":466,
 "svr2009":111
 }
@@ -13113,6 +13270,7 @@
 "gta4":3218,
 "mirrorsedge":5688,
 "simpsons":4002,
+"sonic06":6954,
 "splitsecond":4545,
 "svr2009":2039
 }
@@ -13133,6 +13291,7 @@
 "gta4":56,
 "mirrorsedge":251,
 "simpsons":764,
+"sonic06":1610,
 "splitsecond":380,
 "svr2009":58
 }
@@ -13209,6 +13368,7 @@
 "gta4":346,
 "mirrorsedge":1378,
 "simpsons":1317,
+"sonic06":1058,
 "splitsecond":1777,
 "svr2009":398
 }
@@ -13237,6 +13397,7 @@
 "gta4":22150,
 "mirrorsedge":15857,
 "simpsons":15834,
+"sonic06":20253,
 "splitsecond":28827,
 "svr2009":14155
 }
@@ -13281,6 +13442,7 @@
 "gta4":5,
 "mirrorsedge":5,
 "simpsons":9,
+"sonic06":5,
 "splitsecond":960,
 "svr2009":5
 }
@@ -13329,6 +13491,7 @@
 "gta4":1779,
 "mirrorsedge":656,
 "simpsons":1043,
+"sonic06":812,
 "splitsecond":1618,
 "svr2009":805
 }
@@ -13357,6 +13520,7 @@
 "gta4":23576,
 "mirrorsedge":37380,
 "simpsons":34538,
+"sonic06":29986,
 "splitsecond":37966,
 "svr2009":31026
 }
@@ -13393,6 +13557,7 @@
 "gta4":4,
 "mirrorsedge":5,
 "simpsons":4,
+"sonic06":4,
 "splitsecond":94,
 "svr2009":4
 }
@@ -13429,6 +13594,7 @@
 "gta4":3,
 "mirrorsedge":3,
 "simpsons":3,
+"sonic06":3,
 "splitsecond":189,
 "svr2009":3
 }
@@ -13476,6 +13642,7 @@
 "gta4":65,
 "mirrorsedge":142,
 "simpsons":224,
+"sonic06":114,
 "splitsecond":231,
 "svr2009":103
 }
@@ -13504,6 +13671,7 @@
 "gta4":5981,
 "mirrorsedge":5612,
 "simpsons":4026,
+"sonic06":4653,
 "splitsecond":9850,
 "svr2009":4231
 }
@@ -13584,6 +13752,7 @@
 "gta4":28,
 "mirrorsedge":88,
 "simpsons":100,
+"sonic06":43,
 "splitsecond":82,
 "svr2009":6
 }
@@ -13612,6 +13781,7 @@
 "gta4":1462,
 "mirrorsedge":323,
 "simpsons":1498,
+"sonic06":1215,
 "splitsecond":279,
 "svr2009":482
 }
@@ -13672,6 +13842,7 @@
 "gta4":45715,
 "mirrorsedge":70693,
 "simpsons":42502,
+"sonic06":30783,
 "splitsecond":60248,
 "svr2009":30434
 }
@@ -13741,6 +13912,7 @@
 "gta4":1185,
 "mirrorsedge":757,
 "simpsons":929,
+"sonic06":628,
 "splitsecond":1614,
 "svr2009":942
 }
@@ -13769,6 +13941,7 @@
 "gta4":7999,
 "mirrorsedge":5833,
 "simpsons":9385,
+"sonic06":4878,
 "splitsecond":7605,
 "svr2009":4741
 }
@@ -13786,6 +13959,7 @@
 "forza2":3,
 "mirrorsedge":3,
 "simpsons":4,
+"sonic06":3,
 "splitsecond":8,
 "svr2009":3
 }
@@ -13870,6 +14044,7 @@
 "gta4":427,
 "mirrorsedge":284,
 "simpsons":410,
+"sonic06":518,
 "splitsecond":463,
 "svr2009":464
 }
@@ -13975,6 +14150,7 @@
 "forza2":4,
 "mirrorsedge":1,
 "simpsons":5,
+"sonic06":1,
 "splitsecond":1,
 "svr2009":7
 }
@@ -13994,6 +14170,7 @@
 "gta4":156,
 "mirrorsedge":130,
 "simpsons":3960,
+"sonic06":1197,
 "splitsecond":815,
 "svr2009":1
 }
@@ -14030,6 +14207,7 @@
 "gta4":49,
 "mirrorsedge":3,
 "simpsons":82,
+"sonic06":139,
 "splitsecond":6,
 "svr2009":7
 }
@@ -14087,6 +14265,7 @@
 "gta4":49,
 "mirrorsedge":7,
 "simpsons":82,
+"sonic06":131,
 "splitsecond":6,
 "svr2009":7
 }
@@ -14140,6 +14319,7 @@
 "gta4":179,
 "mirrorsedge":179,
 "simpsons":179,
+"sonic06":12387,
 "splitsecond":358,
 "svr2009":179
 }
@@ -14160,6 +14340,7 @@
 "gta4":25459,
 "mirrorsedge":3969,
 "simpsons":13729,
+"sonic06":3073,
 "splitsecond":23345,
 "svr2009":5334
 }
@@ -14198,6 +14379,7 @@
 "gta4":99401,
 "mirrorsedge":224081,
 "simpsons":192092,
+"sonic06":166404,
 "splitsecond":210096,
 "svr2009":108428
 }
@@ -14218,6 +14400,7 @@
 "gta4":3,
 "mirrorsedge":5,
 "simpsons":10,
+"sonic06":4,
 "splitsecond":11,
 "svr2009":4
 }
@@ -14254,6 +14437,7 @@
 "gta4":59,
 "mirrorsedge":261,
 "simpsons":171,
+"sonic06":50,
 "splitsecond":966,
 "svr2009":46
 }
@@ -14290,6 +14474,7 @@
 "gta4":25130,
 "mirrorsedge":42300,
 "simpsons":35057,
+"sonic06":28674,
 "splitsecond":45497,
 "svr2009":22658
 }
@@ -14318,6 +14503,7 @@
 "gta4":279,
 "mirrorsedge":110,
 "simpsons":26,
+"sonic06":6,
 "splitsecond":83,
 "svr2009":29
 }
@@ -14346,6 +14532,7 @@
 "gta4":2974,
 "mirrorsedge":4560,
 "simpsons":5051,
+"sonic06":3184,
 "splitsecond":5117,
 "svr2009":3414
 }
@@ -14406,6 +14593,7 @@
 "gta4":7542,
 "mirrorsedge":13463,
 "simpsons":13790,
+"sonic06":18150,
 "splitsecond":15425,
 "svr2009":6880
 }
@@ -14426,6 +14614,7 @@
 "gta4":302,
 "mirrorsedge":339,
 "simpsons":311,
+"sonic06":743,
 "splitsecond":591,
 "svr2009":95
 }
@@ -14454,6 +14643,7 @@
 "gta4":905,
 "mirrorsedge":676,
 "simpsons":742,
+"sonic06":1073,
 "splitsecond":3844,
 "svr2009":371
 }
@@ -14498,6 +14688,7 @@
 "gta4":1181,
 "mirrorsedge":1254,
 "simpsons":1387,
+"sonic06":2422,
 "splitsecond":3038,
 "svr2009":991
 }
@@ -14774,6 +14965,7 @@
 "gta4":4,
 "mirrorsedge":10,
 "simpsons":3,
+"sonic06":9,
 "splitsecond":17,
 "svr2009":15
 }
@@ -14818,6 +15010,7 @@
 "gta4":13,
 "mirrorsedge":25,
 "simpsons":32,
+"sonic06":23,
 "splitsecond":107,
 "svr2009":71
 }
@@ -15382,6 +15575,7 @@
 "gta4":5,
 "mirrorsedge":7,
 "simpsons":491,
+"sonic06":5922,
 "splitsecond":1630,
 "svr2009":7
 }
@@ -15426,6 +15620,7 @@
 "gta4":884,
 "mirrorsedge":246,
 "simpsons":170,
+"sonic06":149,
 "splitsecond":272,
 "svr2009":380
 }
@@ -15470,6 +15665,7 @@
 "gta4":1269,
 "mirrorsedge":764,
 "simpsons":1082,
+"sonic06":564,
 "splitsecond":846,
 "svr2009":939
 }
@@ -15610,6 +15806,7 @@
 "gta4":1742,
 "mirrorsedge":118,
 "simpsons":1896,
+"sonic06":1054,
 "splitsecond":736,
 "svr2009":10
 }
@@ -15630,6 +15827,7 @@
 "gta4":240,
 "mirrorsedge":150,
 "simpsons":106,
+"sonic06":68,
 "splitsecond":823,
 "svr2009":148
 }
@@ -15642,7 +15840,8 @@
 "any360":"todo",
 "titles":{
 "burnoutparadise":40,
-"forza2":25
+"forza2":25,
+"sonic06":26
 }
 },
 {
@@ -15653,7 +15852,8 @@
 "any360":"todo",
 "titles":{
 "burnoutparadise":5864,
-"simpsons":212
+"simpsons":212,
+"sonic06":1305
 }
 },
 {
@@ -15669,6 +15869,7 @@
 "farcry3":2,
 "forza2":54,
 "simpsons":193,
+"sonic06":45,
 "splitsecond":2
 }
 },
@@ -15686,6 +15887,7 @@
 "gta4":72,
 "mirrorsedge":72,
 "simpsons":160,
+"sonic06":85,
 "svr2009":72
 }
 },
@@ -15699,6 +15901,7 @@
 "burnoutparadise":16,
 "crackdown":9,
 "forza2":65,
+"sonic06":8,
 "splitsecond":9
 }
 },
@@ -15714,6 +15917,7 @@
 "fable2":3,
 "farcry3":4,
 "simpsons":3,
+"sonic06":775,
 "splitsecond":3
 }
 },
@@ -15743,6 +15947,7 @@
 "gta4":196,
 "mirrorsedge":196,
 "simpsons":196,
+"sonic06":196,
 "splitsecond":28,
 "svr2009":196
 }
@@ -15763,6 +15968,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":1,
+"sonic06":1,
 "svr2009":1
 }
 },
@@ -15781,6 +15987,7 @@
 "gta4":1540,
 "mirrorsedge":44,
 "simpsons":332,
+"sonic06":330,
 "splitsecond":200,
 "svr2009":2
 }
@@ -15800,6 +16007,7 @@
 "gta4":88,
 "mirrorsedge":6,
 "simpsons":3,
+"sonic06":2,
 "splitsecond":64,
 "svr2009":3
 }
@@ -15818,7 +16026,8 @@
 "forza2":7,
 "gta4":156,
 "mirrorsedge":166,
-"simpsons":106
+"simpsons":106,
+"sonic06":126
 }
 },
 {
@@ -15853,6 +16062,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":2,
+"sonic06":1,
 "svr2009":1
 }
 },
@@ -15870,6 +16080,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":2,
+"sonic06":3,
 "svr2009":1
 }
 },
@@ -15898,7 +16109,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":32
+"burnoutparadise":32,
+"sonic06":16
 }
 },
 {
@@ -15937,6 +16149,7 @@
 "fable2":1,
 "farcry3":12,
 "mirrorsedge":31,
+"sonic06":9,
 "svr2009":5
 }
 },
@@ -15955,6 +16168,7 @@
 "gta4":784,
 "mirrorsedge":15,
 "simpsons":1411,
+"sonic06":721,
 "splitsecond":3,
 "svr2009":20
 }
@@ -15974,6 +16188,7 @@
 "gta4":77,
 "mirrorsedge":4,
 "simpsons":272,
+"sonic06":153,
 "splitsecond":2,
 "svr2009":16
 }
@@ -16020,6 +16235,7 @@
 "gta4":1190,
 "mirrorsedge":32,
 "simpsons":279,
+"sonic06":213,
 "splitsecond":27,
 "svr2009":3
 }
@@ -16040,6 +16256,7 @@
 "gta4":68,
 "mirrorsedge":10,
 "simpsons":43,
+"sonic06":1,
 "splitsecond":663,
 "svr2009":32
 }
@@ -16053,7 +16270,8 @@
 "titles":{
 "burnoutparadise":4,
 "fable2":1,
-"gta4":1
+"gta4":1,
+"sonic06":2
 }
 },
 {
@@ -16063,7 +16281,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":48
+"burnoutparadise":48,
+"sonic06":25
 }
 },
 {
@@ -16081,6 +16300,7 @@
 "gta4":50,
 "mirrorsedge":51,
 "simpsons":57,
+"sonic06":4,
 "splitsecond":50
 }
 },
@@ -16099,6 +16319,7 @@
 "gta4":1,
 "mirrorsedge":83,
 "simpsons":37,
+"sonic06":1,
 "splitsecond":17,
 "svr2009":26
 }
@@ -16118,6 +16339,7 @@
 "gta4":173,
 "mirrorsedge":9,
 "simpsons":70,
+"sonic06":23,
 "splitsecond":64
 }
 },
@@ -16152,6 +16374,7 @@
 "gta4":345,
 "mirrorsedge":312,
 "simpsons":199,
+"sonic06":31,
 "splitsecond":82
 }
 },
@@ -16171,6 +16394,7 @@
 "gta4":19,
 "mirrorsedge":37,
 "simpsons":73,
+"sonic06":2,
 "splitsecond":36,
 "svr2009":9
 }
@@ -16190,7 +16414,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":172
+"burnoutparadise":172,
+"sonic06":78
 }
 },
 {
@@ -16200,7 +16425,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":96
+"burnoutparadise":96,
+"sonic06":48
 }
 },
 {
@@ -16212,7 +16438,8 @@
 "titles":{
 "burnoutparadise":20,
 "fable2":2,
-"gta4":2
+"gta4":2,
+"sonic06":10
 }
 },
 {
@@ -16227,6 +16454,7 @@
 "fable2":4,
 "farcry3":5,
 "simpsons":4,
+"sonic06":102,
 "splitsecond":4
 }
 },
@@ -16257,6 +16485,7 @@
 "gta4":22,
 "mirrorsedge":396,
 "simpsons":23,
+"sonic06":15,
 "splitsecond":413,
 "svr2009":401
 }
@@ -16276,6 +16505,7 @@
 "forza2":18,
 "gta4":15,
 "simpsons":416,
+"sonic06":177,
 "splitsecond":57
 }
 },
@@ -16291,7 +16521,8 @@
 "farcry3":2,
 "forza2":8,
 "gta4":8,
-"simpsons":29
+"simpsons":29,
+"sonic06":63
 }
 },
 {
@@ -16308,6 +16539,7 @@
 "farcry3":38,
 "mirrorsedge":121,
 "simpsons":27,
+"sonic06":8,
 "splitsecond":27,
 "svr2009":87
 }
@@ -16325,6 +16557,7 @@
 "forza2":17,
 "gta4":16,
 "simpsons":25,
+"sonic06":3,
 "svr2009":12
 }
 },
@@ -16357,6 +16590,7 @@
 "forza2":3,
 "gta4":137,
 "simpsons":20,
+"sonic06":1,
 "svr2009":1
 }
 },
@@ -16392,6 +16626,7 @@
 "gta4":53,
 "mirrorsedge":4,
 "simpsons":183,
+"sonic06":27,
 "splitsecond":287
 }
 },
@@ -16411,6 +16646,7 @@
 "gta4":5363,
 "mirrorsedge":503,
 "simpsons":4140,
+"sonic06":1929,
 "splitsecond":4221,
 "svr2009":372
 }
@@ -16431,6 +16667,7 @@
 "gta4":366,
 "mirrorsedge":67,
 "simpsons":261,
+"sonic06":218,
 "splitsecond":266
 }
 },
@@ -16449,6 +16686,7 @@
 "gta4":114,
 "mirrorsedge":135,
 "simpsons":66,
+"sonic06":70,
 "splitsecond":95
 }
 },
@@ -16468,6 +16706,7 @@
 "gta4":2,
 "mirrorsedge":9,
 "simpsons":17,
+"sonic06":6,
 "splitsecond":114,
 "svr2009":6
 }
@@ -16487,7 +16726,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":554
+"burnoutparadise":554,
+"sonic06":231
 }
 },
 {
@@ -16504,6 +16744,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":1,
+"sonic06":1,
 "svr2009":1
 }
 },
@@ -16562,6 +16803,7 @@
 "gta4":113,
 "mirrorsedge":137,
 "simpsons":69,
+"sonic06":74,
 "splitsecond":116
 }
 },
@@ -16580,6 +16822,7 @@
 "gta4":4,
 "mirrorsedge":9,
 "simpsons":17,
+"sonic06":6,
 "splitsecond":104,
 "svr2009":6
 }
@@ -16599,7 +16842,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":216
+"burnoutparadise":216,
+"sonic06":88
 }
 },
 {
@@ -16660,6 +16904,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":2,
+"sonic06":388,
 "svr2009":1
 }
 },
@@ -16679,6 +16924,7 @@
 "gta4":2,
 "mirrorsedge":5,
 "simpsons":2,
+"sonic06":160,
 "svr2009":1
 }
 },
@@ -16697,6 +16943,7 @@
 "gta4":8530,
 "mirrorsedge":28,
 "simpsons":1164,
+"sonic06":352,
 "splitsecond":207,
 "svr2009":3
 }
@@ -16717,6 +16964,7 @@
 "gta4":313,
 "mirrorsedge":4971,
 "simpsons":89,
+"sonic06":3,
 "splitsecond":196,
 "svr2009":2766
 }
@@ -16735,6 +16983,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":2,
+"sonic06":245,
 "svr2009":1
 }
 },
@@ -16753,6 +17002,7 @@
 "gta4":1,
 "mirrorsedge":1,
 "simpsons":2,
+"sonic06":144,
 "svr2009":1
 }
 },
@@ -16771,6 +17021,7 @@
 "gta4":2814,
 "mirrorsedge":18,
 "simpsons":351,
+"sonic06":105,
 "svr2009":3
 }
 },
@@ -16810,6 +17061,7 @@
 "gta4":4975,
 "mirrorsedge":564,
 "simpsons":2140,
+"sonic06":962,
 "splitsecond":2942,
 "svr2009":138
 }
@@ -16830,6 +17082,7 @@
 "gta4":1465,
 "mirrorsedge":4925,
 "simpsons":1408,
+"sonic06":342,
 "splitsecond":414,
 "svr2009":1725
 }
@@ -16930,6 +17183,7 @@
 "gta4":7079,
 "mirrorsedge":614,
 "simpsons":7559,
+"sonic06":2804,
 "splitsecond":6887,
 "svr2009":454
 }
@@ -16982,6 +17236,7 @@
 "gta4":1878,
 "mirrorsedge":76,
 "simpsons":847,
+"sonic06":411,
 "splitsecond":811,
 "svr2009":8
 }
@@ -17001,6 +17256,7 @@
 "gta4":34,
 "mirrorsedge":1,
 "simpsons":43,
+"sonic06":50,
 "splitsecond":196
 }
 },
@@ -17045,6 +17301,7 @@
 "gta4":4246,
 "mirrorsedge":623,
 "simpsons":2418,
+"sonic06":1520,
 "splitsecond":415,
 "svr2009":43
 }
@@ -17065,6 +17322,7 @@
 "gta4":778,
 "mirrorsedge":419,
 "simpsons":3414,
+"sonic06":419,
 "splitsecond":2803,
 "svr2009":572
 }
@@ -17085,6 +17343,7 @@
 "gta4":166,
 "mirrorsedge":91,
 "simpsons":1305,
+"sonic06":777,
 "splitsecond":25,
 "svr2009":8
 }
@@ -17125,6 +17384,7 @@
 "gta4":2200,
 "mirrorsedge":368,
 "simpsons":2482,
+"sonic06":924,
 "splitsecond":2791,
 "svr2009":714
 }
@@ -17145,6 +17405,7 @@
 "gta4":6,
 "mirrorsedge":3,
 "simpsons":12,
+"sonic06":4,
 "splitsecond":106,
 "svr2009":13
 }
@@ -17164,7 +17425,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":14
+"burnoutparadise":14,
+"sonic06":7
 }
 },
 {
@@ -17183,7 +17445,8 @@
 "any360":"todo",
 "titles":{
 "burnoutparadise":1228,
-"simpsons":152
+"simpsons":152,
+"sonic06":248
 }
 },
 {
@@ -17207,7 +17470,8 @@
 "crackdown":2,
 "forza2":2,
 "gta4":2,
-"simpsons":37
+"simpsons":37,
+"sonic06":76
 }
 },
 {
@@ -17232,7 +17496,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":56
+"burnoutparadise":56,
+"sonic06":12
 }
 },
 {
@@ -17266,7 +17531,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":44
+"burnoutparadise":44,
+"sonic06":6
 }
 },
 {
@@ -17336,6 +17602,7 @@
 "gta4":274,
 "mirrorsedge":5,
 "simpsons":215,
+"sonic06":213,
 "splitsecond":48,
 "svr2009":2
 }
@@ -17356,6 +17623,7 @@
 "gta4":4,
 "mirrorsedge":23,
 "simpsons":3,
+"sonic06":1,
 "splitsecond":10,
 "svr2009":23
 }
@@ -17372,7 +17640,8 @@
 "fable2":4,
 "forza2":3,
 "gta4":3,
-"simpsons":5
+"simpsons":5,
+"sonic06":3
 }
 },
 {
@@ -17402,7 +17671,8 @@
 "fable2":5,
 "forza2":9,
 "gta4":2,
-"simpsons":46
+"simpsons":46,
+"sonic06":3
 }
 },
 {
@@ -17451,7 +17721,8 @@
 "fable2":4,
 "forza2":8,
 "gta4":17,
-"simpsons":29
+"simpsons":29,
+"sonic06":5
 }
 },
 {
@@ -17486,7 +17757,8 @@
 "any360":"todo",
 "titles":{
 "burnoutparadise":66,
-"fable2":1
+"fable2":1,
+"sonic06":9
 }
 },
 {
@@ -17505,6 +17777,7 @@
 "gta4":217,
 "mirrorsedge":294,
 "simpsons":1053,
+"sonic06":397,
 "splitsecond":323,
 "svr2009":240
 }
@@ -17541,6 +17814,7 @@
 "gta4":984,
 "mirrorsedge":11,
 "simpsons":77,
+"sonic06":10,
 "splitsecond":14
 }
 },
@@ -17560,6 +17834,7 @@
 "gta4":2,
 "mirrorsedge":2,
 "simpsons":4,
+"sonic06":1,
 "splitsecond":618,
 "svr2009":27
 }
@@ -17580,6 +17855,7 @@
 "gta4":1122,
 "mirrorsedge":184,
 "simpsons":728,
+"sonic06":274,
 "splitsecond":733,
 "svr2009":22
 }
@@ -17600,6 +17876,7 @@
 "gta4":15,
 "mirrorsedge":8,
 "simpsons":157,
+"sonic06":5,
 "splitsecond":39,
 "svr2009":1
 }
@@ -17630,6 +17907,7 @@
 "gta4":18,
 "mirrorsedge":18,
 "simpsons":74,
+"sonic06":66,
 "splitsecond":3,
 "svr2009":18
 }
@@ -17650,6 +17928,7 @@
 "gta4":247,
 "mirrorsedge":356,
 "simpsons":1178,
+"sonic06":444,
 "splitsecond":17,
 "svr2009":3
 }
@@ -17670,6 +17949,7 @@
 "gta4":4,
 "mirrorsedge":269,
 "simpsons":5,
+"sonic06":22,
 "splitsecond":64,
 "svr2009":246
 }
@@ -17681,7 +17961,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":6050
+"burnoutparadise":6050,
+"sonic06":874
 }
 },
 {
@@ -17693,7 +17974,8 @@
 "titles":{
 "burnoutparadise":42,
 "forza2":35,
-"simpsons":21
+"simpsons":21,
+"sonic06":6
 }
 },
 {
@@ -17717,7 +17999,8 @@
 "forza2":59,
 "gta4":179,
 "mirrorsedge":70,
-"simpsons":243
+"simpsons":243,
+"sonic06":48
 }
 },
 {
@@ -17756,6 +18039,7 @@
 "gta4":2,
 "mirrorsedge":3,
 "simpsons":2,
+"sonic06":16,
 "splitsecond":4,
 "svr2009":2
 }
@@ -17775,6 +18059,7 @@
 "forza2":6,
 "mirrorsedge":1,
 "simpsons":7,
+"sonic06":23,
 "splitsecond":5,
 "svr2009":9
 }
@@ -17795,6 +18080,7 @@
 "gta4":58,
 "mirrorsedge":58,
 "simpsons":160,
+"sonic06":116,
 "splitsecond":3,
 "svr2009":58
 }
@@ -17809,7 +18095,8 @@
 "burnoutparadise":1538,
 "fable2":2,
 "farcry3":1,
-"gta4":12
+"gta4":12,
+"sonic06":330
 }
 },
 {
@@ -17828,6 +18115,7 @@
 "gta4":1620,
 "mirrorsedge":71,
 "simpsons":645,
+"sonic06":295,
 "splitsecond":105,
 "svr2009":2
 }
@@ -17848,6 +18136,7 @@
 "gta4":184,
 "mirrorsedge":168,
 "simpsons":29,
+"sonic06":31,
 "splitsecond":901,
 "svr2009":318
 }
@@ -17868,6 +18157,7 @@
 "gta4":6921,
 "mirrorsedge":492,
 "simpsons":5471,
+"sonic06":3030,
 "splitsecond":2410,
 "svr2009":4
 }
@@ -17888,6 +18178,7 @@
 "gta4":232,
 "mirrorsedge":685,
 "simpsons":774,
+"sonic06":105,
 "splitsecond":4033,
 "svr2009":556
 }
@@ -17906,6 +18197,7 @@
 "gta4":40,
 "mirrorsedge":40,
 "simpsons":192,
+"sonic06":112,
 "svr2009":40
 }
 },
@@ -17916,7 +18208,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":20
+"burnoutparadise":20,
+"sonic06":6
 }
 },
 {
@@ -17926,7 +18219,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":2684
+"burnoutparadise":2684,
+"sonic06":541
 }
 },
 {
@@ -17940,7 +18234,8 @@
 "crackdown":2,
 "forza2":2,
 "gta4":1,
-"simpsons":254
+"simpsons":254,
+"sonic06":29
 }
 },
 {
@@ -17974,7 +18269,8 @@
 "any360":"todo",
 "titles":{
 "burnoutparadise":32,
-"farcry3":2
+"farcry3":2,
+"sonic06":10
 }
 },
 {
@@ -18010,6 +18306,7 @@
 "gta4":50,
 "mirrorsedge":10,
 "simpsons":95,
+"sonic06":53,
 "splitsecond":1
 }
 },
@@ -18056,6 +18353,7 @@
 "gta4":3943,
 "mirrorsedge":210,
 "simpsons":2865,
+"sonic06":1222,
 "splitsecond":1262,
 "svr2009":32
 }
@@ -18076,6 +18374,7 @@
 "gta4":689,
 "mirrorsedge":250,
 "simpsons":476,
+"sonic06":124,
 "splitsecond":1704,
 "svr2009":195
 }
@@ -18100,6 +18399,7 @@
 "burnoutparadise":2662,
 "codbo":9,
 "farcry3":1,
+"sonic06":522,
 "splitsecond":1
 }
 },
@@ -18112,7 +18412,8 @@
 "titles":{
 "burnoutparadise":816,
 "fable2":38,
-"simpsons":159
+"simpsons":159,
+"sonic06":26
 }
 },
 {
@@ -18122,7 +18423,8 @@
 "reference":"handled",
 "any360":"todo",
 "titles":{
-"burnoutparadise":70
+"burnoutparadise":70,
+"sonic06":7
 }
 },
 {
@@ -18145,6 +18447,7 @@
 "fable2":1,
 "farcry3":1,
 "simpsons":1,
+"sonic06":325,
 "splitsecond":1
 }
 },
@@ -18233,6 +18536,7 @@
 "gta4":16,
 "mirrorsedge":59,
 "simpsons":276,
+"sonic06":203,
 "splitsecond":74,
 "svr2009":136
 }
@@ -18256,7 +18560,8 @@
 "crackdown":72,
 "forza2":72,
 "gta4":83,
-"simpsons":161
+"simpsons":161,
+"sonic06":88
 }
 },
 {
@@ -18291,6 +18596,7 @@
 "gta4":585,
 "mirrorsedge":4,
 "simpsons":451,
+"sonic06":250,
 "splitsecond":1
 }
 },
@@ -18313,7 +18619,8 @@
 "crackdown":30,
 "forza2":30,
 "gta4":30,
-"simpsons":61
+"simpsons":61,
+"sonic06":46
 }
 },
 {
@@ -18347,6 +18654,7 @@
 "forza2":98,
 "gta4":92,
 "simpsons":244,
+"sonic06":142,
 "splitsecond":1
 }
 },
@@ -18365,6 +18673,7 @@
 "gta4":6,
 "mirrorsedge":110,
 "simpsons":985,
+"sonic06":571,
 "splitsecond":462
 }
 },
@@ -18383,6 +18692,7 @@
 "forza2":14,
 "mirrorsedge":51,
 "simpsons":85,
+"sonic06":28,
 "splitsecond":559,
 "svr2009":11
 }
@@ -18419,6 +18729,7 @@
 "gta4":671,
 "mirrorsedge":1704,
 "simpsons":731,
+"sonic06":508,
 "splitsecond":1779,
 "svr2009":513
 }
@@ -18439,6 +18750,7 @@
 "gta4":1943,
 "mirrorsedge":1890,
 "simpsons":1597,
+"sonic06":3139,
 "splitsecond":281,
 "svr2009":1101
 }
@@ -18466,6 +18778,7 @@
 "gta4":8,
 "mirrorsedge":25,
 "simpsons":34,
+"sonic06":22,
 "splitsecond":57,
 "svr2009":3
 }

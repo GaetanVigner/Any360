@@ -59,8 +59,8 @@
   }
  },
  "xdk": {
-  "total": 296,
-  "native": 240,
+  "total": 298,
+  "native": 290,
   "ported": 0,
   "unnamed_by_title": {
    "burnoutparadise": {},
@@ -77,9 +77,18 @@
    },
    "fable2": {},
    "farcry3": {},
-   "forza2": {},
+   "forza2": {
+    "XDK D3DX and XGraphics (shader compiler)": 1116,
+    "XDK audio (XAudio, XMA)": 505,
+    "C runtime (CRT)": 564,
+    "XDK D3D runtime": 571,
+    "XDK Xbox Live and voice (XOnline, XHV)": 373,
+    "XAPI (Win32 layer over the kernel and XAM)": 225,
+    "zlib 1.2.3": 30
+   },
    "gta4": {},
    "mirrorsedge": {},
+   "nfsmw": {},
    "simpsons": {
     "XDK D3DX and XGraphics (shader compiler)": 10871,
     "C runtime (CRT)": 1091,
@@ -89,12 +98,19 @@
     "XAPI (Win32 layer over the kernel and XAM)": 348,
     "kernel import thunks": 96
    },
+   "sonic06": {
+    "XDK D3DX and XGraphics (shader compiler)": 4179,
+    "XDK audio (XAudio, XMA)": 474,
+    "C runtime (CRT)": 513,
+    "XDK D3D runtime": 626,
+    "XAPI (Win32 layer over the kernel and XAM)": 134,
+    "zlib 1.2.3": 8
+   },
    "splitsecond": {
     "XDK D3D runtime (SPLITSECOND1.DLL)": 600,
     "C runtime (SPLITSECOND1.DLL)": 354
    },
    "svr2009": {},
-   "sonic06": {},
    "tdu": {}
   }
  },
@@ -511,19 +527,19 @@
     },
     "CRT": {
      "total": 568,
-     "ported": 17,
+     "ported": 18,
      "100x": 0,
      "limit": 5
     },
     "XAPI": {
      "total": 280,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
     "audio (XAudio, XMA)": {
      "total": 478,
-     "ported": 1,
+     "ported": 0,
      "100x": 0,
      "limit": 0
     },
@@ -611,7 +627,7 @@
     },
     "audio (XAudio, XMA)": {
      "total": 505,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
@@ -661,6 +677,12 @@
     },
     "Xbox Live and voice (XOnline, XHV)": {
      "total": 360,
+     "ported": 0,
+     "100x": 0,
+     "limit": 0
+    },
+    "libpng / zlib": {
+     "total": 23,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -731,7 +753,7 @@
     },
     "audio (XAudio, XMA)": {
      "total": 474,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
@@ -744,8 +766,8 @@
    }
   },
   "all": {
-   "total": 80532,
-   "ported": 458,
+   "total": 80555,
+   "ported": 462,
    "100x": 2,
    "limit": 139
   }
@@ -839,7 +861,7 @@
    "mnemonics": 326,
    "instructions": 1951981,
    "sdk": "0.10.0",
-   "unnamed_library_functions": 0,
+   "unnamed_library_functions": 3384,
    "source": "",
    "description": "",
    "sites": 3549,
@@ -879,6 +901,22 @@
    "mvp_sites": 1642,
    "mvp_sites_native": 1642
   },
+  "nfsmw": {
+   "imports": 0,
+   "imports_native": 0,
+   "mvp_total": 0,
+   "mvp_native": 0,
+   "mnemonics": 0,
+   "instructions": 0,
+   "sdk": "",
+   "unnamed_library_functions": 0,
+   "source": "",
+   "description": "",
+   "sites": 0,
+   "sites_native": 0,
+   "mvp_sites": 0,
+   "mvp_sites_native": 0
+  },
   "simpsons": {
    "imports": 317,
    "imports_native": 317,
@@ -894,6 +932,22 @@
    "sites_native": 4697,
    "mvp_sites": 4635,
    "mvp_sites_native": 4635
+  },
+  "sonic06": {
+   "imports": 156,
+   "imports_native": 156,
+   "mvp_total": 134,
+   "mvp_native": 134,
+   "mnemonics": 352,
+   "instructions": 2515907,
+   "sdk": "0.10.0",
+   "unnamed_library_functions": 5934,
+   "source": "",
+   "description": "",
+   "sites": 3339,
+   "sites_native": 3339,
+   "mvp_sites": 3309,
+   "mvp_sites_native": 3309
   },
   "splitsecond": {
    "imports": 245,
@@ -926,18 +980,6 @@
    "sites_native": 2165,
    "mvp_sites": 2114,
    "mvp_sites_native": 2114
-  },
-  "sonic06": {
-   "imports": 200,
-   "imports_native": 200,
-   "mvp_total": 178,
-   "mvp_native": 178,
-   "mnemonics": 0,
-   "instructions": 0,
-   "sdk": "",
-   "unnamed_library_functions": 0,
-   "source": "https://github.com/sonicnext-dev/MarathonRecomp",
-   "description": "Sonic the Hedgehog (2006), MarathonRecomp (XenonRecomp; its own minimal kernel)"
   },
   "tdu": {
    "imports": 278,
