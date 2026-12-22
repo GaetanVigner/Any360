@@ -1385,8 +1385,37 @@ void TestEndVerticesDevice() {
   CHECK(fast > 1000 && full > 1000 && declined > 1000);
 }
 
+// The state setters' device address (d3d_state.h detail::DeviceHost): its plain-memory path and its full check
+// decide as DeviceAccepts does and give the same host address, around every edge of plain memory (0x7F000000,
+// 0x80000000, 0xE0000000, 2^32), on the standard and shifted layouts. No memory is touched.
+void TestDeviceHost() {
+  xdk::Memory m;
+  m.base = reinterpret_cast<uint8_t*>(uintptr_t(1) << 40);
+  m.physical_offset = 0x1000;
+  const xdk::D3dLayout layouts[] = {xdk::D3dLayout{}, Shifted()};
+  std::mt19937 rng(3200);
+  uint64_t low = 0, high = 0, physical = 0, declined = 0;
+  for (const xdk::D3dLayout& l : layouts) {
+    for (uint32_t edge : {0x0u, 0x7F000000u, 0x80000000u, 0xE0000000u, 0u - 0x10000u}) {
+      for (int i = 0; i < 4000; ++i) {
+        const uint32_t device = edge + uint32_t(int32_t(rng() % 0x20000) - 0x10000);
+        const bool accepts = xdk::detail::DeviceAccepts(l, device);
+        uint8_t* d = xdk::detail::DeviceHost(m, l, device);
+        CHECK((d != nullptr) == accepts);
+        if (d) CHECK(d == m.Host(device));
+        if (!d) ++declined;
+        else if (device >= 0xE0000000u) ++physical;
+        else if (device >= 0x80000000u) ++high;
+        else ++low;
+      }
+    }
+  }
+  CHECK(low > 1000 && high > 1000 && physical > 1000 && declined > 1000);
+}
+
 int main() {
   const xdk::D3dLayout standard, shifted = Shifted();
+  TestDeviceHost();
   TestTitleLayouts();
   TestTitleBindings();
   TestStateFields(2800);

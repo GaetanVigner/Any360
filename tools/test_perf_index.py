@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/perf_index.py's limit labels on made-up rows: an original that is a stub, a row slower than its reference, a
 LIMITS.md row that states how the two sides differ, a measure within and beyond the limit factor of its bound, 100x, a
-row without a bound, a bound without a reference, host_crypt_bench rows read back; and LIMITS.md's Differs column read back. Exits 1 on a failure.
+row without a bound, a bound without a reference, host_crypt_bench and host_d3d_limit_bench rows read back; and LIMITS.md's Differs column read back. Exits 1 on a failure.
 
   python -I tools/test_perf_index.py
 """
@@ -88,6 +88,18 @@ def main():
               f'a host_crypt_bench row read back: {sha}')
         inv = got.get(('XeCryptBnQwNeModInv', '8 bytes, without the ABI'), {})
         check(inv.get('versus') is None and inv.get('versus_ns') is None, f'a row with nothing to compare with: {inv}')
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'host_d3d_limit_bench_run1.txt'
+        path.write_text('| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) |\n|---|---:|---:|---|---:|\n'
+                        '| Field_SetRenderState_ZFunc | 1.500 | 1.250 | 0.00 B / 0.0000 | 1.000 |\n'
+                        '| SetTexture | - | - | - | - |\n', encoding='utf-8')
+        got = dict(perf_index.d3d_rows(path))
+        z = got.get(('Field_SetRenderState_ZFunc', 'D3D native against the title'), {})
+        check(z.get('ns') == 1.25 and z.get('versus_ns') == 1.5 and z.get('allocs') == 0.0,
+              f'a host_d3d_limit_bench row read back: {z}')
+        check(len(got) == 1, f'a row the bench could not time is left out: {sorted(got)}')
+        check(any(p == 'host_d3d_limit_bench_run*.txt' for p, _ in perf_index.SOURCES), 'the host bench is a source')
 
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / 'LIMITS.md'

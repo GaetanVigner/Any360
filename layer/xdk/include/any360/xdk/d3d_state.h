@@ -159,10 +159,8 @@ namespace detail {
 
 inline uint32_t Get32(const Memory& m, uint32_t address) { return std::byteswap(Load32(m.Host(address))); }
 inline void Put32(const Memory& m, uint32_t address, uint32_t v) { Store32(m.Host(address), std::byteswap(v)); }
-inline void Or64(const Memory& m, uint32_t address, uint64_t bits) {
-  uint8_t* p = m.Host(address);
-  Store64(p, ByteSwap64(ByteSwap64(Load64(p)) | bits));
-}
+inline void Or64(uint8_t* p, uint64_t bits) { Store64(p, ByteSwap64(ByteSwap64(Load64(p)) | bits)); }
+inline void Or64(const Memory& m, uint32_t address, uint64_t bits) { Or64(m.Host(address), bits); }
 
 // With separate alpha off, the alpha half of the blend word follows the color half: the color fields copied up
 // (source to alpha source, operation to alpha operation, destination to alpha destination) and two bits cleared.
@@ -224,7 +222,7 @@ inline bool D3dSetViewportEnable(const Memory& m, const D3dLayout& l, uint32_t d
   uint8_t* d = m.Host(device);
   detail::Set32(d + l.vte_control, value ? 0x43Fu : 0x400u);
   detail::Set32(d + l.clip_control, (detail::At32(d + l.clip_control) & ~0x10000u) | (value ? 0u : 0x10000u));
-  detail::Or64(m, device + l.state_dirty, 0xA0);
+  detail::Or64(d + l.state_dirty, 0xA0);
   return true;
 }
 
@@ -254,8 +252,8 @@ inline bool D3dSetDepthBias(const Memory& m, const D3dLayout& l, uint32_t device
   const bool back = !(back_scale == zero) || !(bias == zero);
   detail::Set32(d + l.mode_control,
                 (detail::At32(d + l.mode_control) & ~0x1800u) | (front ? 0x800u : 0u) | (back ? 0x1000u : 0u));
-  detail::Or64(m, device + l.constant_dirty, (uint64_t(1) << 44) | (uint64_t(1) << 42));
-  detail::Or64(m, device + l.state_dirty, 0x40);
+  detail::Or64(d + l.constant_dirty, (uint64_t(1) << 44) | (uint64_t(1) << 42));
+  detail::Or64(d + l.state_dirty, 0x40);
   return true;
 }
 
@@ -264,6 +262,13 @@ inline bool D3dSetDepthBias(const Memory& m, const D3dLayout& l, uint32_t device
 // bits; each getter reads them back. Declined: the device's fields not plain memory (and what each one says).
 namespace detail {
 inline bool DeviceAccepts(const D3dLayout& l, uint32_t device) { return IsPlainMemory(device, l.device_bytes); }
+// The device's host pointer when DeviceAccepts, else null: base + device for a device below the GPU's register window
+// or between it and the physical view at 0xE0000000, the full check otherwise.
+inline uint8_t* DeviceHost(const Memory& m, const D3dLayout& l, uint32_t device) {
+  const uint64_t end = uint64_t(device) + l.device_bytes;
+  if (end <= 0x7F000000ull || (device >= 0x80000000u && end <= 0xE0000000ull)) [[likely]] return m.base + device;
+  return DeviceAccepts(l, device) ? m.Host(device) : nullptr;
+}
 inline void InsertBits(uint8_t* word, uint32_t mask, uint32_t bits) { Set32(word, (At32(word) & ~mask) | (bits & mask)); }
 // fctidz as the recompiled code runs it: NaN to the most negative integer, past the largest to it, and the host's
 // truncating conversion otherwise (the most negative integer for what it cannot hold).
@@ -328,23 +333,26 @@ inline uint32_t D3dTilingExtent(const D3dLayout& l) {
 
 // SetRenderState_CullMode (sub_826AF8B8): PA_SU_SC_MODE_CNTL bits 0-2 from `value`; dirty 0x40.
 inline bool D3dSetCullMode(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::DeviceAccepts(l, device)) return false;
-  detail::InsertBits(m.Host(device + l.mode_control), 7u, value);
-  detail::Or64(m, device + l.state_dirty, 0x40);
+  uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) return false;
+  detail::InsertBits(d + l.mode_control, 7u, value);
+  detail::Or64(d + l.state_dirty, 0x40);
   return true;
 }
 // SetRenderState_AlphaTestEnable (sub_826AF918): RB_COLORCONTROL bit 3 from `value` bit 0; dirty 0x200 and 0x40000.
 inline bool D3dSetAlphaTestEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::DeviceAccepts(l, device)) return false;
-  detail::InsertBits(m.Host(device + l.color_control), 8u, value << 3);
-  detail::Or64(m, device + l.state_dirty, 0x40200);
+  uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) return false;
+  detail::InsertBits(d + l.color_control, 8u, value << 3);
+  detail::Or64(d + l.state_dirty, 0x40200);
   return true;
 }
 // SetRenderState_AlphaFunc (sub_826AFDE0): RB_COLORCONTROL bits 0-2 from `value`; dirty 0x200.
 inline bool D3dSetAlphaFunc(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::DeviceAccepts(l, device)) return false;
-  detail::InsertBits(m.Host(device + l.color_control), 7u, value);
-  detail::Or64(m, device + l.state_dirty, 0x200);
+  uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) return false;
+  detail::InsertBits(d + l.color_control, 7u, value);
+  detail::Or64(d + l.state_dirty, 0x200);
   return true;
 }
 // SetRenderState_BlendFactor (sub_826AFE10): a D3DCOLOR (A8R8G8B8) into RB_BLEND_RED-ALPHA, each byte times the
@@ -353,41 +361,42 @@ inline bool D3dSetAlphaFunc(const Memory& m, const D3dLayout& l, uint32_t device
 inline bool D3dSetBlendFactor(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t color) {
   if (!detail::DeviceAccepts(l, device) || !IsPlainMemory(l.blend_byte_scale, 4)) return false;
   const double scale = double(std::bit_cast<float>(detail::Get32(m, l.blend_byte_scale)));
-  uint8_t* d = m.Host(device + l.blend_color);
+  uint8_t* d = m.Host(device);
   const uint32_t shifts[4] = {16, 8, 0, 24};  // red, green, blue, alpha
   for (uint32_t k = 0; k < 4; ++k) {
     const double channel = double(float(double((color >> shifts[k]) & 0xFFu)));
-    detail::Set32(d + 4 * k, std::bit_cast<uint32_t>(float(channel * scale)));
+    detail::Set32(d + l.blend_color + 4 * k, std::bit_cast<uint32_t>(float(channel * scale)));
   }
-  detail::Or64(m, device + l.state_dirty, uint64_t(15) << 33);
+  detail::Or64(d + l.state_dirty, uint64_t(15) << 33);
   return true;
 }
 // SetRenderState_ZEnable (sub_826AFFD8): `value` kept as the title set it; RB_DEPTHCONTROL bit 1 from its bit 0 with a
 // depth surface bound, else 0; dirty 0x800 and 0x20000.
 inline bool D3dSetZEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::DeviceAccepts(l, device)) return false;
-  uint8_t* d = m.Host(device);
+  uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) return false;
   detail::Set32(d + l.depth_enable_set, value);
   const uint32_t z = detail::At32(d + l.surfaces + 16) ? value : 0u;
   detail::InsertBits(d + l.depth_control, 2u, z << 1);
-  detail::Or64(m, device + l.state_dirty, 0x20800);
+  detail::Or64(d + l.state_dirty, 0x20800);
   return true;
 }
 // SetRenderState_ZWriteEnable (sub_826B0018): RB_DEPTHCONTROL bit 2 from `value` bit 0; dirty 0x800.
 inline bool D3dSetZWriteEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::DeviceAccepts(l, device)) return false;
-  detail::InsertBits(m.Host(device + l.depth_control), 4u, value << 2);
-  detail::Or64(m, device + l.state_dirty, 0x800);
+  uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) return false;
+  detail::InsertBits(d + l.depth_control, 4u, value << 2);
+  detail::Or64(d + l.state_dirty, 0x800);
   return true;
 }
 // SetRenderState_ClipPlaneEnable (sub_826B0358): the clip plane word 0x1000 with any plane on (`value` not 0), and
 // PA_CL_CLIP_CNTL's low 6 bits cleared and `value` ORed in (all of it, as the runtime does); dirty 0x80 and bit 44.
 inline bool D3dSetClipPlaneEnable(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t value) {
-  if (!detail::DeviceAccepts(l, device)) return false;
-  uint8_t* d = m.Host(device);
+  uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) return false;
   detail::Set32(d + l.clip_plane_flag, value ? 0x1000u : 0u);
   detail::Set32(d + l.clip_control, (detail::At32(d + l.clip_control) & 0xFFFFFFC0u) | value);
-  detail::Or64(m, device + l.state_dirty, 0x80 | (uint64_t(1) << 44));
+  detail::Or64(d + l.state_dirty, 0x80 | (uint64_t(1) << 44));
   return true;
 }
 // SetRenderState_SlopeScaleDepthBias (sub_826B03C0): `value` a float's bits, kept in the caller's parameter area
@@ -415,15 +424,16 @@ inline bool D3dSetSlopeScaleDepthBias(const Memory& m, const D3dLayout& l, uint3
   const bool front = !(scale == zero) || !(front_offset == zero);
   const bool back = !(scale == zero) || !(back_offset == zero);
   detail::InsertBits(d + l.mode_control, 0x1800u, (front ? 0x800u : 0u) | (back ? 0x1000u : 0u));
-  detail::Or64(m, device + l.constant_dirty, (uint64_t(1) << 45) | (uint64_t(1) << 43));
-  detail::Or64(m, device + l.state_dirty, 0x40);
+  detail::Or64(d + l.constant_dirty, (uint64_t(1) << 45) | (uint64_t(1) << 43));
+  detail::Or64(d + l.state_dirty, 0x40);
   return true;
 }
 // SetIndices (sub_826B3A98): the index buffer bound; dirty 0x80000.
 inline bool D3dSetIndices(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t buffer) {
-  if (!detail::DeviceAccepts(l, device)) return false;
-  detail::Set32(m.Host(device + l.index_buffer), buffer);
-  detail::Or64(m, device + l.state_dirty, 0x80000);
+  uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) return false;
+  detail::Set32(d + l.index_buffer, buffer);
+  detail::Or64(d + l.state_dirty, 0x80000);
   return true;
 }
 // SetClipPlane (sub_826B2698): plane `index` (0-5) from the 16 bytes at `plane`; its dirty bit (54 - index) in the
@@ -433,8 +443,9 @@ inline bool D3dSetClipPlane(const Memory& m, const D3dLayout& l, uint32_t device
       detail::Overlap(plane, 16, device, l.device_bytes)) {
     return false;
   }
-  std::memcpy(m.Host(device + l.clip_planes + 16 * index), m.Host(plane), 16);
-  detail::Or64(m, device + l.constant_dirty, uint64_t(1) << (54 - index));
+  uint8_t* d = m.Host(device);
+  std::memcpy(d + l.clip_planes + 16 * index, m.Host(plane), 16);
+  detail::Or64(d + l.constant_dirty, uint64_t(1) << (54 - index));
   return true;
 }
 
@@ -446,8 +457,8 @@ enum class D3dRenderStateRead : uint32_t {
 };
 inline bool D3dGetRenderState(const Memory& m, const D3dLayout& l, uint32_t device, D3dRenderStateRead state,
                               uint32_t& value) {
-  if (!detail::DeviceAccepts(l, device)) return false;
-  const uint8_t* d = m.Host(device);
+  const uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) return false;
   switch (state) {
     case D3dRenderStateRead::kCullMode: value = detail::At32(d + l.mode_control) & 7u; break;
     case D3dRenderStateRead::kAlphaTestEnable: value = (detail::At32(d + l.color_control) >> 3) & 1u; break;
@@ -488,7 +499,7 @@ inline bool D3dSetSamplerAnisotropy(const Memory& m, const D3dLayout& l, uint32_
     const uint32_t table_at = l.sampler_filter_table + ((index << 2) & 0xFFFFFFFCu);
     if (!IsPlainMemory(table_at, 4) || detail::Overlap(table_at, 4, device, l.device_bytes)) return false;
     detail::InsertBits(f + 12, 0x0E000000u, std::rotl(detail::Get32(m, table_at), 25));
-    detail::Or64(m, device + l.fetch_dirty, uint64_t(1) << (31 - stage));
+    detail::Or64(d + l.fetch_dirty, uint64_t(1) << (31 - stage));
   }
   d[l.stage_filter_index + stage] = uint8_t(index);
   return true;
@@ -508,7 +519,7 @@ inline bool D3dSetSamplerLodFlag(const Memory& m, const D3dLayout& l, uint32_t d
   const uint32_t low = (((mixed >> 19) & 0xFFFu) & mask) + (limit & ~mask);
   detail::InsertBits(f + 16, 3u, low);
   d[l.stage_lod_limit + stage] = uint8_t(limit);
-  detail::Or64(m, device + l.fetch_dirty, uint64_t(1) << (31 - stage));
+  detail::Or64(d + l.fetch_dirty, uint64_t(1) << (31 - stage));
   return true;
 }
 
@@ -1649,15 +1660,15 @@ inline constexpr D3dField kGetWrap7 = Get(&D3dLayout::wrapping, 28, 4);  // GetR
 template <const D3dField& F>
 inline bool D3dSetField(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t r4, uint64_t r5) {
   using Op = D3dField::Op;
-  if (!detail::DeviceAccepts(l, device)) [[unlikely]] return false;
-  uint8_t* d = m.Host(device);
+  uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) [[unlikely]] return false;
   if constexpr (F.op == Op::kSet) {
     uint8_t* w = d + l.*F.field + F.offset;
     detail::Set32(w, (detail::At32(w) & F.keep) | (std::rotl(uint32_t(r4), int(F.rotate)) & F.take));
-    detail::Or64(m, device + l.state_dirty, F.dirty);
+    detail::Or64(d + l.state_dirty, F.dirty);
   } else if constexpr (F.op == Op::kSetByte) {
     d[l.*F.field + F.offset] = uint8_t(r4);
-    detail::Or64(m, device + l.state_dirty, F.dirty);
+    detail::Or64(d + l.state_dirty, F.dirty);
   } else {
     static_assert(F.op == Op::kStageSet || F.op == Op::kStageBorder);
     if (r4 >= 32) [[unlikely]] return false;
@@ -1667,15 +1678,15 @@ inline bool D3dSetField(const Memory& m, const D3dLayout& l, uint32_t device, ui
       detail::Set32(w, (detail::At32(w) & F.keep) | (std::rotl(uint32_t(r5), int(F.rotate)) & F.take));
     else
       detail::Set32(w, (detail::At32(w) & F.keep) | (uint32_t(r5) != 0 ? 1u : 0u));
-    detail::Or64(m, device + l.fetch_dirty, uint64_t(1) << (31 - stage));
+    detail::Or64(d + l.fetch_dirty, uint64_t(1) << (31 - stage));
   }
   return true;
 }
 template <const D3dField& F>
 inline bool D3dGetField(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t r4, uint64_t& value) {
   using Op = D3dField::Op;
-  if (!detail::DeviceAccepts(l, device)) [[unlikely]] return false;
-  const uint8_t* d = m.Host(device);
+  const uint8_t* d = detail::DeviceHost(m, l, device);
+  if (!d) [[unlikely]] return false;
   if constexpr (F.op == Op::kGet) {
     value = (detail::At32(d + l.*F.field + F.offset) >> F.rotate) & F.take;
   } else {

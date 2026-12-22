@@ -10,7 +10,9 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
 - sys_step12_bench_run*.txt: a system call against what the host offers for the same work;
 - sys_kernel_bench_run*.txt (and any *_run*.txt with a bounds table): a call through the ABI and without it, against
   the original, with its lower bound on this host, the share of it reached and the verdict (100x, limit, open);
-- D3D_PERF.md: a D3D native against the title's own function;
+- D3D_PERF.md: a D3D native against the title's own function (the in-game self-test);
+- host_d3d_limit_bench_run*.txt: the same measure on the host, a D3D state native through its binding against the
+  title's recompiled function (the median of alternating runs), superseding the self-test's row of an older folder;
 - cpu_e2e_bench_run*.txt, cpu_e2e_bench_<title>_run*.txt: a title's functions translated by Any360 against the
   reference runtime's recompilation (the set's total a call of each function);
 - xdk_crt_limit_bench*.txt: a C runtime native against the title's recompiled code, with its lower bound (the
@@ -322,7 +324,7 @@ def fiber_rows(path):
             ns = None
 
 
-SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
+SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows), ('host_d3d_limit_bench_run*.txt', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
            ('xdk_crt_limit_bench*.txt', crt_limit_rows), ('xdk_xaudio_mix_bench_run*.txt', crt_limit_rows),
            ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),

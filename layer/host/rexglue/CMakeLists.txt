@@ -307,6 +307,35 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_d3d_ring_bench PRIVATE -Wall -Wextra)
     add_test(NAME host_d3d_ring_bench COMMAND host_d3d_ring_bench 65536)
+    # host_d3d_limit_bench <image.bin> [check | <row>] [runs]: the D3D state natives through their binding against
+    # Crackdown's recompiled functions (models made by tools/d3d_reference_models.py into the build folder) and the
+    # bare call floor; its check (every byte and r3 on 256 calls a row) runs in the suite when the title's image and
+    # generated code are on this machine.
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/crackdown/pipeline.json" _d3d_ref_pipeline)
+    string(JSON _d3d_ref_generated ERROR_VARIABLE _d3d_ref_no_generated GET "${_d3d_ref_pipeline}" generated)
+    string(JSON _d3d_ref_image ERROR_VARIABLE _d3d_ref_no_image GET "${_d3d_ref_pipeline}" image)
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(WIN32 AND Python3_Interpreter_FOUND AND NOT _d3d_ref_no_generated AND EXISTS "${_d3d_ref_generated}")
+      set(_d3d_ref_out ${CMAKE_CURRENT_BINARY_DIR}/d3d_reference)
+      set(_d3d_ref_rows ${CMAKE_CURRENT_SOURCE_DIR}/tests/d3d_limit_rows.inc)
+      add_custom_command(
+        OUTPUT ${_d3d_ref_out}/d3d_reference_models.h
+        COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py crackdown
+                ${_d3d_ref_rows} ${_d3d_ref_out}
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py ${_d3d_ref_rows}
+        VERBATIM)
+      add_executable(host_d3d_limit_bench tests/host_d3d_limit_bench.cpp ${_d3d_ref_out}/d3d_reference_models.h)
+      target_include_directories(host_d3d_limit_bench PRIVATE ${_d3d_ref_out})
+      target_link_libraries(host_d3d_limit_bench PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                            "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+      target_compile_options(host_d3d_limit_bench PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                             -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-value)
+      if(NOT _d3d_ref_no_image AND EXISTS "${_d3d_ref_image}")
+        add_test(NAME host_d3d_limit_bench_check COMMAND host_d3d_limit_bench ${_d3d_ref_image} check)
+        add_test(NAME host_d3d_limit_bench_check_high COMMAND host_d3d_limit_bench ${_d3d_ref_image} check 1 A0010000)
+      endif()
+    endif()
     add_executable(host_d3d_layout_tests tests/host_d3d_layout_tests.cpp)
     target_link_libraries(host_d3d_layout_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
