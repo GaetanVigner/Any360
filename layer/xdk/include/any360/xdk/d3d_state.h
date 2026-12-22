@@ -263,7 +263,8 @@ inline bool D3dSetDepthBias(const Memory& m, const D3dLayout& l, uint32_t device
 
 // The render state fields set and read as the runtime keeps them in the device's mirror (Crackdown's runtime from
 // sub_826AF8B8 to sub_826B03C0, sub_826B3A98, sub_826B2698): each setter writes its register's bits and its dirty
-// bits; each getter reads them back. Declined: the device's fields not plain memory (and what each one says).
+// bits; each getter reads them back. Declined: the device's fields not plain memory, a field the layout leaves
+// unknown (0xFFFFFFFF) (and what each one says).
 namespace detail {
 inline bool DeviceAccepts(const D3dLayout& l, uint32_t device) { return IsPlainMemory(device, l.device_bytes); }
 // The device's host pointer when DeviceAccepts, else null: base + device for a device below the GPU's register window
@@ -434,6 +435,7 @@ inline bool D3dSetSlopeScaleDepthBias(const Memory& m, const D3dLayout& l, uint3
 }
 // SetIndices (sub_826B3A98): the index buffer bound; dirty 0x80000.
 inline bool D3dSetIndices(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t buffer) {
+  if (l.index_buffer == 0xFFFFFFFFu) [[unlikely]] return false;
   uint8_t* d = detail::DeviceHost(m, l, device);
   if (!d) return false;
   detail::Set32(d + l.index_buffer, buffer);
@@ -1667,6 +1669,7 @@ inline constexpr D3dField kGetWrap7 = Get(&D3dLayout::wrapping, 28, 4);  // GetR
 template <const D3dField& F>
 inline bool D3dSetField(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t r4, uint64_t r5) {
   using Op = D3dField::Op;
+  if (l.*F.field == 0xFFFFFFFFu) [[unlikely]] return false;
   uint8_t* d = detail::DeviceHost(m, l, device);
   if (!d) [[unlikely]] return false;
   if constexpr (F.op == Op::kSet) {
@@ -1692,6 +1695,7 @@ inline bool D3dSetField(const Memory& m, const D3dLayout& l, uint32_t device, ui
 template <const D3dField& F>
 inline bool D3dGetField(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t r4, uint64_t& value) {
   using Op = D3dField::Op;
+  if (l.*F.field == 0xFFFFFFFFu) [[unlikely]] return false;
   const uint8_t* d = detail::DeviceHost(m, l, device);
   if (!d) [[unlikely]] return false;
   if constexpr (F.op == Op::kGet) {

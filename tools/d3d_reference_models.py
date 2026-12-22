@@ -2,8 +2,14 @@
 host_d3d_limit_bench: one header, every function a row of the rows file names (`ROW(<name>, <address>, ...)`).
 
 Usage: d3d_reference_models.py <title> <rows file> <out folder>
-Nothing of the title is kept in the repository: the header goes to the build folder. It defines
-ANY360_D3D_REF(<address>), the model of the function at that address.
+The rows file gives Crackdown's addresses. For another title each row is moved to the title's own function of the
+same name (titles/crackdown/d3d_names.json -> titles/<title>/d3d_names.json) and named with the title after Crackdown's
+name (NAME_SUFFIX); a row whose name the title does not have is left out. The rows so made go to
+<out>/d3d_limit_rows.inc, and the title's D3D layout (titles/<title>/d3d_layout.json through tools/d3d_layout_header.py,
+unread fields 0xFFFFFFFF as in the title's binding) to <out>/d3d_title_layout.h.
+Nothing of the title is kept in the repository: the headers go to the build folder. It defines
+ANY360_D3D_REF(<address>), the model of the function at that address, and for another title than Crackdown
+ANY360_D3D_REF_ROWS (the rows file to include) and ANY360_D3D_REF_LAYOUT (the layout to set).
 """
 import json
 import re
@@ -12,14 +18,44 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+ROW = re.compile(r'^(\s*ROW\("[^"]*)(",\s*)([0-9A-F]{8})(,.*)$')
+# Another title's rows are named with this after Crackdown's name, so docs/perf/FUNCTIONS.md keeps both.
+NAME_SUFFIX = {'fable2': ' (Fable II)'}
+
+
+def names(title):
+    data = json.loads((ROOT / 'titles' / title / 'd3d_names.json').read_text(encoding='utf-8'))
+    return {a[2:].upper(): v[0] for a, v in data.items() if a.startswith('0x')}
+
+
+def title_rows(title, text):
+    """The rows moved to the title's functions of the same names (Crackdown's rows as they are)."""
+    if title == 'crackdown':
+        return text
+    reference = names('crackdown')
+    own = {}
+    for address, name in names(title).items():
+        own.setdefault(name, []).append(address)
+    lines = []
+    for line in text.splitlines():
+        m = ROW.match(line)
+        if not m:
+            lines.append(line)
+            continue
+        found = own.get(reference.get(m.group(3), ''), [])
+        if len(found) == 1:
+            lines.append(m.group(1) + NAME_SUFFIX.get(title, ' (%s)' % title) + m.group(2) + found[0] + m.group(4))
+    return '\n'.join(lines) + '\n'
 
 
 def main():
     title, rows, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
     pipeline = json.loads((ROOT / 'titles' / title / 'pipeline.json').read_text(encoding='utf-8'))
-    addresses = re.findall(r'^\s*ROW\("[^"]*",\s*([0-9A-F]{8}),', rows.read_text(encoding='utf-8'), re.M)
+    text = title_rows(title, rows.read_text(encoding='utf-8'))
+    addresses = re.findall(r'^\s*ROW\("[^"]*",\s*([0-9A-F]{8}),', text, re.M)
     if not addresses:
-        sys.exit('%s: no ROW lines' % rows)
+        sys.exit('%s: no ROW lines for %s' % (rows, title))
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), pipeline['generated'], 'd3d_limit',
                     str(out / 'd3d_ref_models.h'), *addresses], check=True)
@@ -27,6 +63,14 @@ def main():
              '#pragma once', '', '#include "d3d_ref_models.h"', '',
              '#define ANY360_D3D_REF_TITLE "%s"' % title,
              '#define ANY360_D3D_REF(address) any360::xdk::reference::d3d_limit::sub_##address', '']
+    if title != 'crackdown':
+        import d3d_layout_header
+        with open(out / 'd3d_limit_rows.inc', 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
+        with open(out / 'd3d_title_layout.h', 'w', encoding='utf-8', newline='\n') as f:
+            f.write(d3d_layout_header.title_header(title))
+        lines += ['#include "d3d_title_layout.h"', '#define ANY360_D3D_REF_ROWS "%s"' % (out / 'd3d_limit_rows.inc').as_posix(),
+                  '#define ANY360_D3D_REF_LAYOUT %s_d3d::kLayout' % title, '']
     with open(out / 'd3d_reference_models.h', 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
 

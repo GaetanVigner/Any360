@@ -1696,7 +1696,9 @@ struct Field {
     using Op = any360::xdk::D3dField::Op;
     const any360::xdk::D3dLayout& l = g_d3d_layout;
     const uint32_t device = ctx.r3.u32;
-    if (!any360::xdk::detail::DeviceAccepts(l, device) || (F.Staged() && ctx.r4.u64 >= 32)) return false;
+    if (l.*F.field == 0xFFFFFFFFu || !any360::xdk::detail::DeviceAccepts(l, device) || (F.Staged() && ctx.r4.u64 >= 32)) {
+      return false;
+    }
     if constexpr (F.op == Op::kSet) {
       AddRange(w, device + l.*F.field + F.offset, 4), AddRange(w, device + l.state_dirty, 8);
     } else if constexpr (F.op == Op::kSetByte) {
@@ -1708,7 +1710,7 @@ struct Field {
   }
 };
 // The render state fields' setters (any360/xdk/d3d_state.h): r4 the value; each writes its fields and the state's
-// dirty bits.
+// dirty bits, and declines when the layout leaves one of its fields unknown (0xFFFFFFFF).
 struct DeviceField {
   uint32_t any360::xdk::D3dLayout::*field;
   uint32_t size;
@@ -1717,11 +1719,14 @@ template <bool (*kSet)(const any360::xdk::Memory&, const any360::xdk::D3dLayout&
           DeviceField... kFields>
 struct RenderStateField {
   static constexpr Function kFunction = Function::kD3dRenderState;
-  static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) { return kSet(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32); }
+  static bool Known(const any360::xdk::D3dLayout& l) { return ((l.*(kFields.field) != 0xFFFFFFFFu) && ...); }
+  static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
+    return Known(g_d3d_layout) && kSet(m, g_d3d_layout, ctx.r3.u32, ctx.r4.u32);
+  }
   static bool Writes(const PPCContext& ctx, std::vector<any360::xdk::Range>& w) {
     const any360::xdk::D3dLayout& l = g_d3d_layout;
     const uint32_t device = ctx.r3.u32;
-    if (!any360::xdk::detail::DeviceAccepts(l, device)) return false;
+    if (!Known(l) || !any360::xdk::detail::DeviceAccepts(l, device)) return false;
     (AddRange(w, device + l.*(kFields.field), kFields.size), ...);
     AddRange(w, device + l.state_dirty, 8);
     return true;

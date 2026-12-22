@@ -1233,7 +1233,7 @@ struct TitleBinding {
 };
 const TitleBinding kTitleBindings[] = {
     {"codbo", {Bound::kViewportEnable, Bound::kBlendEnable, Bound::kSeparateAlphaBlend, Bound::kHiZControlByte1}},
-    {"fable2", {Bound::kViewportEnable}},
+    {"fable2", {Bound::kViewportEnable, Bound::kBlendEnable, Bound::kSeparateAlphaBlend, Bound::kHiZControlByte1}},
     {"mirrorsedge", {Bound::kViewportEnable, Bound::kDirtyWords}},
     {"simpsons", {Bound::kSetShader, Bound::kDirtyWords, Bound::kBufferWriters, Bound::kRing}},
 };
@@ -1413,8 +1413,36 @@ void TestDeviceHost() {
   CHECK(low > 1000 && high > 1000 && physical > 1000 && declined > 1000);
 }
 
+// A field the layout leaves unknown (0xFFFFFFFF, as a title's binding sets every field its runtime was not read
+// for): the setters and getters on it decline and write nothing; on a known layout the same calls are taken.
+void TestUnknownFieldsDecline(uint32_t seed) {
+  xdk::D3dLayout l;
+  l.index_buffer = l.reset_index = l.depth_control = l.depth_word = 0xFFFFFFFFu;
+  std::mt19937_64 rng(seed);
+  for (int i = 0; i < 64; ++i) {
+    Pair p(seed + i);
+    const uint64_t r4 = rng(), r5 = rng();
+    uint64_t value = 0xDEADu;
+    CHECK(!xdk::D3dSetIndices(p.a, l, kDevice, uint32_t(r4)));
+    CHECK(!xdk::D3dSetField<xdk::d3d_fields::kPrimitiveResetIndex>(p.a, l, kDevice, r4, r5));
+    CHECK(!xdk::D3dSetField<xdk::d3d_fields::kZFunc>(p.a, l, kDevice, r4, r5));
+    CHECK(!xdk::D3dSetField<xdk::d3d_fields::kHiZControlByte1>(p.a, l, kDevice, r4, r5));
+    CHECK(!xdk::D3dGetField<xdk::d3d_fields::kGetZFunc>(p.a, l, kDevice, r4, value));
+    CHECK(value == 0xDEADu);
+    CHECK(p.SameEverywhere());
+  }
+  const xdk::D3dLayout known;
+  Pair p(seed);
+  uint64_t value = 0;
+  CHECK(xdk::D3dSetIndices(p.a, known, kDevice, 5));
+  CHECK(xdk::D3dSetField<xdk::d3d_fields::kPrimitiveResetIndex>(p.a, known, kDevice, 7, 0));
+  CHECK(xdk::D3dSetField<xdk::d3d_fields::kZFunc>(p.a, known, kDevice, 3, 0));
+  CHECK(xdk::D3dGetField<xdk::d3d_fields::kGetZFunc>(p.a, known, kDevice, 0, value) && value == 3);
+}
+
 int main() {
   const xdk::D3dLayout standard, shifted = Shifted();
+  TestUnknownFieldsDecline(7100);
   TestDeviceHost();
   TestTitleLayouts();
   TestTitleBindings();

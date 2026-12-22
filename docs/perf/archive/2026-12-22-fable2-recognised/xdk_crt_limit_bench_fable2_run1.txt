@@ -1,0 +1,260 @@
+xdk_crt_limit_bench: fable2's recompiled functions against the natives, fastest of 7 runs
+[case] wcslen (Fable II)
+wcslen (Fable II) (elements), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       2.95 ->      1.58 (   1.86x) |    1.24 |      3.58 |      3.58 |   227% |     0.82x
+    reference: avg 3.07, median 2.93, 10% low 3.03, 1% low 6.05 ns over 14336 passes, cpu 69.2%
+    native   : avg 1.66, median 1.66, 10% low 1.76, 1% low 1.76 ns over 14336 passes, cpu 128.1%
+         1 |       3.76 ->      1.68 (   2.24x) |    1.24 |      3.85 |      3.85 |   229% |     0.98x
+    reference: avg 4.02, median 3.81, 10% low 3.81, 1% low 7.81 ns over 13895 passes, cpu 109.3%
+    native   : avg 1.95, median 1.66, 10% low 3.32, 1% low 3.81 ns over 13895 passes, cpu 112.7%
+         4 |       6.23 ->      2.09 (   2.98x) |    1.23 |      4.17 |      4.17 |   199% |     1.50x
+    reference: avg 7.40, median 6.25, 10% low 12.89, 1% low 15.33 ns over 12740 passes, cpu 113.3%
+    native   : avg 2.54, median 2.15, 10% low 4.69, 1% low 5.76 ns over 12740 passes, cpu 47.1%
+         7 |       8.72 ->      2.48 (   3.52x) |    1.22 |      3.78 |      3.78 |   153% |     2.30x
+    reference: avg 9.99, median 8.69, 10% low 12.99, 1% low 21.97 ns over 11760 passes, cpu 90.9%
+    native   : avg 2.59, median 2.44, 10% low 2.54, 1% low 5.37 ns over 11760 passes, cpu 100.1%
+         8 |       9.57 ->      5.42 (   1.76x) |    1.24 |      3.98 |      3.98 |    73% |     2.40x
+    reference: avg 11.40, median 9.47, 10% low 19.63, 1% low 22.95 ns over 11466 passes, cpu 93.4%
+    native   : avg 6.57, median 5.47, 10% low 10.84, 1% low 12.30 ns over 11466 passes, cpu 81.0%
+        15 |      15.30 ->      5.41 (   2.83x) |    1.22 |      3.61 |      3.61 |    67% |     4.23x
+    reference: avg 16.35, median 15.23, 10% low 15.92, 1% low 34.47 ns over 9758 passes, cpu 124.4%
+    native   : avg 5.43, median 5.37, 10% low 5.47, 1% low 6.15 ns over 9758 passes, cpu 28.8%
+        16 |      16.37 ->      5.82 (   2.81x) |    1.23 |      3.83 |      3.83 |    66% |     4.28x
+    reference: avg 17.09, median 16.02, 10% low 16.50, 1% low 33.79 ns over 9555 passes, cpu 84.1%
+    native   : avg 6.81, median 5.76, 10% low 10.94, 1% low 12.99 ns over 9555 passes, cpu 140.7%
+        31 |      28.87 ->      6.12 (   4.71x) |    1.21 |      3.98 |      3.98 |    65% |     7.25x
+    reference: avg 33.82, median 28.52, 10% low 58.98, 1% low 68.16 ns over 7280 passes, cpu 99.2%
+    native   : avg 7.40, median 6.15, 10% low 13.87, 1% low 16.41 ns over 7280 passes, cpu 113.3%
+        33 |      30.24 ->      6.37 (   4.75x) |    1.22 |      4.03 |      4.03 |    63% |     7.51x
+    reference: avg 34.62, median 30.08, 10% low 56.45, 1% low 77.05 ns over 7056 passes, cpu 99.9%
+    native   : avg 6.68, median 6.35, 10% low 6.64, 1% low 10.06 ns over 7056 passes, cpu 97.0%
+        64 |      56.36 ->      8.29 (   6.80x) |    1.24 |      4.25 |      4.25 |    51% |    13.28x
+    reference: avg 64.35, median 55.57, 10% low 107.91, 1% low 138.77 ns over 4774 passes, cpu 94.4%
+    native   : avg 9.79, median 8.11, 10% low 16.70, 1% low 18.85 ns over 4774 passes, cpu 130.6%
+       128 |     116.90 ->     10.99 (  10.64x) |    1.23 |      4.97 |      4.97 |    45% |    23.54x
+    reference: avg 128.95, median 115.51, 10% low 188.77, 1% low 248.60 ns over 3584 passes, cpu 99.1%
+    native   : avg 13.29, median 11.11, 10% low 21.61, 1% low 29.06 ns over 3584 passes, cpu 120.2%
+       256 |     228.95 ->     17.60 (  13.01x) |    1.23 |      6.77 |      6.77 |    38% |    33.84x
+    reference: avg 245.16, median 224.84, 10% low 279.78, 1% low 473.41 ns over 3584 passes, cpu 101.6%
+    native   : avg 23.65, median 17.80, 10% low 38.46, 1% low 42.20 ns over 3584 passes, cpu 81.0%
+       512 |     438.68 ->     35.36 (  12.41x) |    2.20 |     10.39 |     10.39 |    29% |    42.24x
+    reference: avg 456.34, median 439.58, 10% low 457.50, 1% low 852.92 ns over 3598 passes, cpu 103.1%
+    native   : avg 43.93, median 35.83, 10% low 69.58, 1% low 76.67 ns over 3598 passes, cpu 82.4%
+      1024 |     868.06 ->     62.51 (  13.89x) |    1.23 |     18.12 |     18.12 |    29% |    47.90x
+    reference: avg 961.23, median 868.55, 10% low 1276.61, 1% low 1949.19 ns over 3584 passes, cpu 102.4%
+    native   : avg 63.63, median 62.90, 10% low 63.71, 1% low 91.13 ns over 3584 passes, cpu 55.3%
+      2048 |    1749.75 ->    117.51 (  14.89x) |    1.29 |     32.10 |     32.10 |    27% |    54.52x
+    reference: avg 1851.16, median 1757.14, 10% low 1879.37, 1% low 3328.57 ns over 3584 passes, cpu 89.7%
+    native   : avg 120.32, median 117.46, 10% low 120.63, 1% low 182.54 ns over 3584 passes, cpu 230.1%
+[case] wcscpy (Fable II)
+wcscpy (Fable II) (elements), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       3.45 ->      6.01 (   0.57x) |    1.22 |      3.81 |      3.81 |    63% |     0.91x
+    reference: avg 4.00, median 3.52, 10% low 6.54, 1% low 7.91 ns over 14336 passes, cpu 106.6%
+    native   : avg 6.08, median 6.05, 10% low 6.35, 1% low 10.25 ns over 14336 passes, cpu 87.6%
+         1 |       5.12 ->      6.14 (   0.83x) |    1.24 |      3.66 |      3.66 |    60% |     1.40x
+    reference: avg 5.17, median 5.18, 10% low 5.27, 1% low 5.96 ns over 13895 passes, cpu 63.8%
+    native   : avg 6.36, median 6.35, 10% low 6.54, 1% low 8.01 ns over 13895 passes, cpu 120.9%
+         4 |      10.66 ->      6.18 (   1.72x) |    1.23 |      3.83 |      3.83 |    62% |     2.79x
+    reference: avg 10.99, median 10.64, 10% low 11.13, 1% low 16.11 ns over 12740 passes, cpu 98.1%
+    native   : avg 6.87, median 6.54, 10% low 7.03, 1% low 14.55 ns over 12740 passes, cpu 104.6%
+         7 |      15.34 ->      6.03 (   2.55x) |    1.23 |      3.76 |      3.76 |    62% |     4.08x
+    reference: avg 17.13, median 15.43, 10% low 24.02, 1% low 28.71 ns over 11760 passes, cpu 90.9%
+    native   : avg 7.87, median 6.93, 10% low 13.18, 1% low 16.02 ns over 11760 passes, cpu 115.4%
+         8 |      17.03 ->      8.90 (   1.91x) |    1.23 |      3.71 |      3.71 |    42% |     4.58x
+    reference: avg 19.31, median 16.99, 10% low 27.73, 1% low 32.32 ns over 11466 passes, cpu 103.4%
+    native   : avg 9.57, median 8.89, 10% low 10.64, 1% low 16.11 ns over 11466 passes, cpu 97.3%
+        15 |      27.26 ->      8.83 (   3.09x) |    1.22 |      3.82 |      3.82 |    43% |     7.13x
+    reference: avg 29.52, median 27.34, 10% low 31.45, 1% low 53.32 ns over 9758 passes, cpu 95.3%
+    native   : avg 11.65, median 9.38, 10% low 19.73, 1% low 23.14 ns over 9758 passes, cpu 94.0%
+        16 |      28.98 ->     10.01 (   2.90x) |    1.22 |      4.32 |      4.32 |    43% |     6.71x
+    reference: avg 29.86, median 28.81, 10% low 29.39, 1% low 46.88 ns over 9555 passes, cpu 107.0%
+    native   : avg 10.80, median 10.06, 10% low 11.13, 1% low 22.66 ns over 9555 passes, cpu 88.8%
+        31 |      49.39 ->     11.65 (   4.24x) |    1.21 |      5.33 |      5.33 |    46% |     9.26x
+    reference: avg 52.56, median 49.12, 10% low 52.73, 1% low 101.17 ns over 7280 passes, cpu 95.7%
+    native   : avg 12.86, median 11.82, 10% low 15.33, 1% low 26.37 ns over 7280 passes, cpu 114.1%
+        33 |      51.97 ->     11.85 (   4.39x) |    1.22 |      4.97 |      4.97 |    42% |    10.47x
+    reference: avg 60.20, median 51.95, 10% low 99.41, 1% low 117.38 ns over 7056 passes, cpu 93.4%
+    native   : avg 15.30, median 11.82, 10% low 25.20, 1% low 29.49 ns over 7056 passes, cpu 113.1%
+        64 |      96.61 ->     13.38 (   7.22x) |    1.20 |      6.05 |      6.05 |    45% |    15.96x
+    reference: avg 107.97, median 96.09, 10% low 157.52, 1% low 219.24 ns over 4774 passes, cpu 97.7%
+    native   : avg 16.01, median 14.36, 10% low 25.29, 1% low 32.32 ns over 4774 passes, cpu 79.9%
+       128 |     187.75 ->     17.84 (  10.52x) |    1.22 |      7.95 |      7.95 |    45% |    23.63x
+    reference: avg 199.63, median 187.18, 10% low 202.20, 1% low 394.99 ns over 3584 passes, cpu 98.7%
+    native   : avg 19.90, median 18.19, 10% low 21.98, 1% low 38.46 ns over 3584 passes, cpu 80.3%
+       256 |     365.32 ->     26.58 (  13.74x) |    1.21 |     11.49 |     11.49 |    43% |    31.78x
+    reference: avg 382.49, median 369.67, 10% low 386.81, 1% low 666.37 ns over 3584 passes, cpu 97.7%
+    native   : avg 27.08, median 26.37, 10% low 28.35, 1% low 39.78 ns over 3584 passes, cpu 141.5%
+       512 |     764.92 ->     48.41 (  15.80x) |    2.22 |     18.27 |     18.27 |    38% |    41.86x
+    reference: avg 785.83, median 732.08, 10% low 977.50, 1% low 1375.42 ns over 3598 passes, cpu 101.3%
+    native   : avg 66.31, median 52.50, 10% low 99.17, 1% low 109.17 ns over 3598 passes, cpu 81.9%
+      1024 |    1502.02 ->     89.74 (  16.74x) |    1.24 |     32.45 |     32.45 |    36% |    46.29x
+    reference: avg 1613.79, median 1450.81, 10% low 2423.39, 1% low 2815.32 ns over 3584 passes, cpu 100.2%
+    native   : avg 102.12, median 89.52, 10% low 145.16, 1% low 168.55 ns over 3584 passes, cpu 103.3%
+      2048 |    2892.43 ->    159.61 (  18.12x) |    1.30 |     60.23 |     60.23 |    38% |    48.03x
+    reference: avg 3153.40, median 2879.37, 10% low 4455.56, 1% low 5625.40 ns over 3584 passes, cpu 100.9%
+    native   : avg 162.55, median 158.73, 10% low 163.49, 1% low 223.81 ns over 3584 passes, cpu 85.1%
+[case] strncpy (count past the end) (Fable II)
+strncpy (count past the end) (Fable II) (bytes), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         0 |       5.53 ->      3.01 (   1.84x) |    1.23 |      3.78 |      3.78 |   125% |     1.47x
+    reference: avg 5.82, median 5.47, 10% low 5.86, 1% low 12.21 ns over 14336 passes, cpu 91.5%
+    native   : avg 3.73, median 3.03, 10% low 6.64, 1% low 7.91 ns over 14336 passes, cpu 114.0%
+         1 |       7.00 ->      3.22 (   2.17x) |    1.24 |      3.71 |      3.71 |   115% |     1.89x
+    reference: avg 7.62, median 7.42, 10% low 7.91, 1% low 12.79 ns over 13895 passes, cpu 100.9%
+    native   : avg 3.41, median 3.22, 10% low 3.42, 1% low 6.05 ns over 13895 passes, cpu 96.7%
+         4 |      12.63 ->      3.89 (   3.24x) |    1.21 |      3.97 |      3.97 |   102% |     3.18x
+    reference: avg 13.72, median 12.99, 10% low 13.87, 1% low 24.32 ns over 12740 passes, cpu 87.3%
+    native   : avg 4.13, median 4.10, 10% low 4.39, 1% low 4.79 ns over 12740 passes, cpu 144.9%
+         7 |      18.88 ->      4.86 (   3.88x) |    1.22 |      3.92 |      3.92 |    81% |     4.81x
+    reference: avg 21.28, median 18.65, 10% low 25.00, 1% low 48.34 ns over 11760 passes, cpu 115.9%
+    native   : avg 5.82, median 4.69, 10% low 9.86, 1% low 12.89 ns over 11760 passes, cpu 44.6%
+         8 |      21.02 ->      5.01 (   4.20x) |    1.22 |      3.83 |      3.83 |    77% |     5.48x
+    reference: avg 24.61, median 20.61, 10% low 41.21, 1% low 54.10 ns over 11466 passes, cpu 91.9%
+    native   : avg 6.40, median 5.18, 10% low 11.04, 1% low 13.38 ns over 11466 passes, cpu 104.0%
+        15 |      34.69 ->      6.87 (   5.05x) |    1.22 |      3.78 |      3.78 |    55% |     9.18x
+    reference: avg 37.95, median 34.18, 10% low 38.57, 1% low 84.47 ns over 9758 passes, cpu 103.0%
+    native   : avg 7.09, median 6.64, 10% low 8.01, 1% low 10.45 ns over 9758 passes, cpu 88.2%
+        16 |      37.63 ->      7.07 (   5.32x) |    1.21 |      3.81 |      3.81 |    54% |     9.88x
+    reference: avg 40.75, median 36.43, 10% low 44.24, 1% low 89.94 ns over 9555 passes, cpu 94.0%
+    native   : avg 8.19, median 7.13, 10% low 12.40, 1% low 18.16 ns over 9555 passes, cpu 117.0%
+        31 |      66.30 ->     10.89 (   6.09x) |    1.21 |      3.89 |      3.89 |    36% |    17.05x
+    reference: avg 69.84, median 66.31, 10% low 75.98, 1% low 137.40 ns over 7280 passes, cpu 99.0%
+    native   : avg 12.86, median 11.82, 10% low 18.55, 1% low 28.42 ns over 7280 passes, cpu 114.1%
+        33 |      71.02 ->     16.97 (   4.18x) |    1.23 |      4.25 |      4.25 |    25% |    16.70x
+    reference: avg 77.79, median 72.27, 10% low 85.35, 1% low 164.55 ns over 7056 passes, cpu 97.3%
+    native   : avg 18.14, median 17.48, 10% low 19.73, 1% low 34.38 ns over 7056 passes, cpu 107.3%
+        64 |     136.23 ->     17.92 (   7.60x) |    1.21 |      5.32 |      5.32 |    30% |    25.62x
+    reference: avg 146.28, median 135.84, 10% low 150.59, 1% low 302.54 ns over 4774 passes, cpu 98.3%
+    native   : avg 20.67, median 19.82, 10% low 21.97, 1% low 46.68 ns over 4774 passes, cpu 108.3%
+       128 |     264.12 ->     18.73 (  14.10x) |    1.22 |      5.92 |      5.92 |    32% |    44.63x
+    reference: avg 272.53, median 259.08, 10% low 276.37, 1% low 623.93 ns over 2863 passes, cpu 97.8%
+    native   : avg 21.96, median 21.88, 10% low 22.75, 1% low 45.70 ns over 2863 passes, cpu 121.4%
+       256 |     527.10 ->     22.65 (  23.27x) |    2.02 |      7.71 |      7.71 |    34% |    68.33x
+    reference: avg 560.37, median 510.13, 10% low 632.60, 1% low 1119.54 ns over 1988 passes, cpu 99.3%
+    native   : avg 28.39, median 23.93, 10% low 41.76, 1% low 54.95 ns over 1988 passes, cpu 101.4%
+       512 |    1049.27 ->     29.56 (  35.50x) |    1.24 |     11.61 |     11.61 |    39% |    90.39x
+    reference: avg 1102.98, median 1026.81, 10% low 1220.44, 1% low 2032.97 ns over 1897 passes, cpu 101.8%
+    native   : avg 31.46, median 29.67, 10% low 32.09, 1% low 40.88 ns over 1897 passes, cpu 0.0%
+      1024 |    2194.27 ->     48.49 (  45.25x) |    1.22 |     17.51 |     17.51 |    36% |   125.32x
+    reference: avg 2332.78, median 2107.08, 10% low 2853.75, 1% low 4368.75 ns over 1848 passes, cpu 98.2%
+    native   : avg 52.11, median 49.58, 10% low 57.08, 1% low 81.67 ns over 1848 passes, cpu 0.0%
+      2048 |    4668.42 ->     88.25 (  52.90x) |    1.22 |     31.95 |     31.95 |    36% |   146.10x
+    reference: avg 4975.18, median 4469.35, 10% low 7066.94, 1% low 8922.58 ns over 1820 passes, cpu 101.6%
+    native   : avg 95.97, median 88.71, 10% low 116.13, 1% low 135.48 ns over 1820 passes, cpu 72.1%
+[case] _finite (Fable II)
+_finite (Fable II) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.53 ->      1.26 (   2.01x) |    1.24 |      0.00 |      1.24 |    98% |     2.04x
+    reference: avg 2.70, median 2.54, 10% low 2.64, 1% low 5.66 ns over 13895 passes, cpu 162.7%
+    native   : avg 1.43, median 1.27, 10% low 2.34, 1% low 3.03 ns over 13895 passes, cpu 0.0%
+[case] _isnan (Fable II)
+_isnan (Fable II) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       4.53 ->      1.44 (   3.15x) |    1.22 |      0.00 |      1.22 |    85% |     3.70x
+    reference: avg 4.69, median 4.59, 10% low 4.98, 1% low 5.27 ns over 13895 passes, cpu 117.2%
+    native   : avg 1.67, median 1.46, 10% low 1.95, 1% low 2.54 ns over 13895 passes, cpu 65.7%
+[case] _get_exp (Fable II)
+_get_exp (Fable II) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       2.38 ->      1.26 (   1.89x) |    1.23 |      0.00 |      1.23 |    98% |     1.93x
+    reference: avg 2.52, median 2.34, 10% low 2.54, 1% low 5.47 ns over 13895 passes, cpu 0.0%
+    native   : avg 1.35, median 1.27, 10% low 1.66, 1% low 2.54 ns over 13895 passes, cpu 244.1%
+[case] atoi (Fable II)
+atoi (Fable II) (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      30.57 ->     12.04 (   2.54x) |    1.22 |      0.00 |      1.22 |    10% |    24.96x
+    reference: avg 35.10, median 29.69, 10% low 58.59, 1% low 72.17 ns over 11186 passes, cpu 101.1%
+    native   : avg 15.11, median 12.01, 10% low 26.17, 1% low 35.35 ns over 11186 passes, cpu 90.2%
+    work floor 1: 6.91 ns, native / work floor 57%, reference / work floor 4.43x
+         2 |      32.24 ->     13.23 (   2.44x) |    1.23 |      0.00 |      1.23 |     9% |    26.26x
+    reference: avg 34.18, median 32.13, 10% low 34.47, 1% low 65.92 ns over 10920 passes, cpu 102.2%
+    native   : avg 13.74, median 13.28, 10% low 14.16, 1% low 24.02 ns over 10920 passes, cpu 101.7%
+    work floor 2: 7.96 ns, native / work floor 60%, reference / work floor 4.05x
+         4 |      38.86 ->     14.95 (   2.60x) |    1.21 |      0.00 |      1.21 |     8% |    32.16x
+    reference: avg 42.72, median 39.26, 10% low 45.51, 1% low 91.41 ns over 10423 passes, cpu 99.4%
+    native   : avg 15.43, median 14.84, 10% low 15.72, 1% low 27.64 ns over 10423 passes, cpu 94.9%
+    work floor 4: 9.59 ns, native / work floor 64%, reference / work floor 4.05x
+         6 |      43.53 ->     16.72 (   2.60x) |    1.23 |      0.00 |      1.23 |     7% |    35.32x
+    reference: avg 52.39, median 44.24, 10% low 89.26, 1% low 111.91 ns over 9968 passes, cpu 93.5%
+    native   : avg 19.54, median 16.89, 10% low 31.25, 1% low 41.60 ns over 9968 passes, cpu 109.7%
+    work floor 6: 11.71 ns, native / work floor 70%, reference / work floor 3.72x
+         9 |      56.17 ->     18.87 (   2.98x) |    1.21 |      0.00 |      1.21 |     6% |    46.60x
+    reference: avg 60.03, median 55.08, 10% low 60.64, 1% low 137.40 ns over 9359 passes, cpu 100.5%
+    native   : avg 21.47, median 19.34, 10% low 25.98, 1% low 47.56 ns over 9359 passes, cpu 91.1%
+    work floor 9: 13.45 ns, native / work floor 71%, reference / work floor 4.18x
+[case] strtol (base 16, end pointer) (Fable II)
+strtol (base 16, end pointer) (Fable II) (digits), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      33.79 ->     14.11 (   2.39x) |    1.22 |      0.00 |      1.22 |     9% |    27.70x
+    reference: avg 36.23, median 32.81, 10% low 39.84, 1% low 80.08 ns over 11186 passes, cpu 101.7%
+    native   : avg 14.85, median 14.06, 10% low 14.65, 1% low 25.68 ns over 11186 passes, cpu 91.9%
+    work floor 1: 8.92 ns, native / work floor 63%, reference / work floor 3.79x
+         2 |      36.17 ->     15.37 (   2.35x) |    1.23 |      0.00 |      1.23 |     8% |    29.51x
+    reference: avg 41.36, median 35.64, 10% low 65.92, 1% low 89.36 ns over 10920 passes, cpu 101.4%
+    native   : avg 16.63, median 15.04, 10% low 17.58, 1% low 36.43 ns over 10920 passes, cpu 92.4%
+    work floor 2: 9.90 ns, native / work floor 64%, reference / work floor 3.65x
+         4 |      42.57 ->     17.00 (   2.50x) |    1.22 |      0.00 |      1.22 |     7% |    34.87x
+    reference: avg 46.15, median 41.41, 10% low 51.76, 1% low 93.16 ns over 10423 passes, cpu 98.3%
+    native   : avg 20.07, median 16.99, 10% low 31.15, 1% low 40.62 ns over 10423 passes, cpu 94.8%
+    work floor 4: 11.98 ns, native / work floor 70%, reference / work floor 3.55x
+         6 |      49.85 ->     18.96 (   2.63x) |    1.22 |      0.00 |      1.22 |     6% |    40.87x
+    reference: avg 53.56, median 46.78, 10% low 69.63, 1% low 120.90 ns over 9968 passes, cpu 102.9%
+    native   : avg 21.23, median 18.65, 10% low 26.86, 1% low 46.78 ns over 9968 passes, cpu 86.5%
+    work floor 6: 14.08 ns, native / work floor 74%, reference / work floor 3.54x
+         9 |      56.34 ->     21.12 (   2.67x) |    1.22 |      0.00 |      1.22 |     6% |    46.35x
+    reference: avg 59.49, median 56.74, 10% low 59.57, 1% low 138.28 ns over 9359 passes, cpu 98.7%
+    native   : avg 22.72, median 21.78, 10% low 23.24, 1% low 49.12 ns over 9359 passes, cpu 107.6%
+    work floor 9: 16.36 ns, native / work floor 77%, reference / work floor 3.44x
+[case] strtol (edge strings, bases 0-36) (Fable II)
+strtol (edge strings, bases 0-36) (Fable II) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |      48.69 ->     30.31 (   1.61x) |    1.21 |      0.00 |      1.21 |     4% |    40.23x
+    reference: avg 54.01, median 48.44, 10% low 75.00, 1% low 103.71 ns over 4774 passes, cpu 100.6%
+    native   : avg 34.43, median 29.79, 10% low 51.27, 1% low 62.21 ns over 4774 passes, cpu 102.1%
+    work floor 1: 23.21 ns, native / work floor 77%, reference / work floor 2.10x
+[case] _finite (edge doubles) (Fable II)
+[case] _isnan (edge doubles) (Fable II)
+[case] _get_exp (edge doubles) (Fable II)
+[case] strncpy (edge counts) (Fable II)
+[case] GetLastError (Fable II)
+GetLastError (Fable II) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.54 ->      3.02 (   1.17x) |    1.21 |      0.00 |      1.21 |    40% |     2.92x
+    reference: avg 4.22, median 3.52, 10% low 5.96, 1% low 7.32 ns over 14336 passes, cpu 50.5%
+    native   : avg 3.52, median 3.03, 10% low 4.98, 1% low 5.96 ns over 14336 passes, cpu 151.0%
+[case] GetLastError (a DPC running or not) (Fable II)
+[case] SetLastError (Fable II)
+SetLastError (Fable II) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.59 ->      3.03 (   1.18x) |    1.20 |      0.00 |      1.20 |    40% |     2.98x
+    reference: avg 3.82, median 3.61, 10% low 3.81, 1% low 6.45 ns over 14336 passes, cpu 167.0%
+    native   : avg 3.28, median 3.12, 10% low 3.22, 1% low 5.76 ns over 14336 passes, cpu 32.4%
+[case] SetLastError (a DPC running or not) (Fable II)
+[case] floor (Mirror's Edge's build) (Fable II)
+floor (Mirror's Edge's build) (Fable II) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.90 ->      1.25 (   3.13x) |    1.21 |      0.00 |      1.21 |    97% |     3.22x
+    reference: avg 4.00, median 3.91, 10% low 4.20, 1% low 4.69 ns over 13895 passes, cpu 137.3%
+    native   : avg 1.44, median 1.27, 10% low 1.86, 1% low 1.95 ns over 13895 passes, cpu 0.0%
+[case] ceil (Mirror's Edge's build) (Fable II)
+ceil (Mirror's Edge's build) (Fable II) (call), ns a call: reference -> native (speed), call floor, bandwidth floor, bound, native / bound, reachable
+         1 |       3.94 ->      1.45 (   2.71x) |    1.22 |      0.00 |      1.22 |    84% |     3.23x
+    reference: avg 5.19, median 4.10, 10% low 8.98, 1% low 10.55 ns over 13895 passes, cpu 63.4%
+    native   : avg 2.18, median 1.46, 10% low 3.61, 1% low 4.10 ns over 13895 passes, cpu 151.4%
+[case] floor and ceil (Mirror's Edge's builds), every bit pattern (Fable II)
+[case] host C library
+host C library, ns a call (bytes, allocations a call)
+  atoi                                1 |     8.18 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       1 |     9.21 | 0.00 B | 0.0000
+  atoi                                2 |     9.08 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       2 |    10.17 | 0.00 B | 0.0000
+  atoi                                4 |    11.11 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       4 |    12.11 | 0.00 B | 0.0000
+  atoi                                6 |    13.52 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       6 |    14.27 | 0.00 B | 0.0000
+  atoi                                9 |    15.79 | 0.00 B | 0.0000
+  strtol (base 16, end pointer)       9 |    16.40 | 0.00 B | 0.0000
+  isdigit                             1 |     0.13 | 0.00 B | 0.0000
+  strlen                             16 |     3.98 | 0.00 B | 0.0000
+  wcschr (not found)                 16 |     3.70 | 0.00 B | 0.0000
+  wcsstr (not found)                 16 |     3.24 | 0.00 B | 0.0000
+  strlen                            256 |    14.50 | 0.00 B | 0.0000
+  wcschr (not found)                256 |    19.10 | 0.00 B | 0.0000
+  wcsstr (not found)                256 |    22.10 | 0.00 B | 0.0000
+  strlen                           2048 |   111.62 | 0.00 B | 0.0000
+  wcschr (not found)               2048 |   139.50 | 0.00 B | 0.0000
+  wcsstr (not found)               2048 |   177.28 | 0.00 B | 0.0000
+  acos                                1 |     3.89 | 0.00 B | 0.0000
+  exp                                 1 |     3.54 | 0.00 B | 0.0000
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 2930917346 timed calls (at most 0.00 B a call in a run)
+compared: 0 different

@@ -23,6 +23,8 @@ def generated(title):
         path = ROOT / 'titles' / title / config
         if path.exists():
             folder = json.loads(path.read_text(encoding='utf-8')).get('generated')
+            if isinstance(folder, list):
+                return False
             if folder:
                 return bool(inventory.generated_files(folder, '*recomp*.cpp'))
     return False

@@ -17,6 +17,9 @@
 // printed: the median (the table's Title / Any360 / Floor / Work), the mean and the fastest, the bytes and
 // allocations a native call made.
 // A row past 60 s of wall clock (check and timing) stops the run with exit code 4; runs are capped at 25.
+// Another title's bench (host_d3d_limit_bench_<title>) runs the rows tools/d3d_reference_models.py moved to the title's
+// own functions of the same names, on the title's layout (its binding's: unread fields 0xFFFFFFFF). A row is proven
+// when it is bound, some of its calls were taken by the native (not declined) and none differs.
 // Run: host_d3d_limit_bench <image.bin of the title> [check | all | <part of a row's name>] [runs] [device, hex]
 #include <algorithm>
 #include <atomic>
@@ -278,7 +281,11 @@ struct Row {
       hx::KeepsR3<ANY360_STRIP kind>(), &ANY360_D3D_REF(address), WorkOf<ANY360_STRIP kind>::kHook,  \
       !hx::RunsTitleCode<ANY360_STRIP kind>()},
 const Row kRows[] = {
+#ifdef ANY360_D3D_REF_ROWS
+#include ANY360_D3D_REF_ROWS
+#else
 #include "d3d_limit_rows.inc"
+#endif
 };
 #undef ROW
 
@@ -542,7 +549,11 @@ int main(int argc, char** argv) {
   hx::g_memory.physical_offset = 0;
   d3d::g_selftest_memory = hx::g_memory;
   hx::g_mode = hx::Mode::kNative;
+#ifdef ANY360_D3D_REF_LAYOUT
+  hx::SetD3dLayout(ANY360_D3D_REF_LAYOUT);
+#else
   hx::SetD3dLayout(D3dLayout{});
+#endif
 
   std::printf("host_d3d_limit_bench: %s's D3D state natives through the binding (D3dState<Kind>) against its recompiled "
               "code (%s), %zu rows, device at %08X; core %.2f GHz (dependent adds); median of %d alternating runs "
@@ -554,17 +565,22 @@ int main(int argc, char** argv) {
                 "fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | "
                 "Escaped | Different | Model floor (ns) | Bound |\n"
                 "|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|\n");
+  int proven = 0, unproven = 0;
   for (const Row& row : kRows) {
     if (!check_only && !filter.empty() && std::string(row.name).find(filter) == std::string::npos) continue;
     const auto row_start = std::chrono::steady_clock::now();
     StartRow(row.name);
     std::fprintf(stderr, "%s\n", row.name);
     const Checked c = Check(row);
+    const bool row_proven = row.bound && c.calls > c.declined && c.different == 0;
+    (row_proven ? proven : unproven) += 1;
     if (check_only) {
-      std::printf("%-44s %3u calls, %3u declined, %3u past the model, %u different, %u with a signaling NaN the model "
-                  "quieted, %llu B in %llu allocations\n",
-                  row.name, c.calls, c.declined, c.escaped, c.different, c.quieted, (unsigned long long)c.alloc_bytes,
-                  (unsigned long long)c.alloc_count);
+      std::printf("%-44s %08X %3u calls, %3u declined, %3u past the model, %u different, %u with a signaling NaN the "
+                  "model quieted, %llu B in %llu allocations: %s\n",
+                  row.name, row.address, c.calls, c.declined, c.escaped, c.different, c.quieted,
+                  (unsigned long long)c.alloc_bytes, (unsigned long long)c.alloc_count,
+                  row_proven ? "proven" : !row.bound ? "not bound (the title's code runs)"
+                             : c.different ? "DIFFERENT" : "not proven (every call declined)");
       continue;
     }
     const Timed t = Time(row, runs);
@@ -587,6 +603,7 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "  %.1f s\n",
                  std::chrono::duration<double>(std::chrono::steady_clock::now() - row_start).count());
   }
-  std::printf("\nhost_d3d_limit_bench: %d failures\n", g_failures);
+  std::printf("\nhost_d3d_limit_bench: %d rows proven (native calls taken, 0 different), %d not, %d failures\n", proven,
+              unproven, g_failures);
   return g_failures ? 1 : 0;
 }

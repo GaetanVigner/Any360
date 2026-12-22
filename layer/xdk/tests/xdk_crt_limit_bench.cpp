@@ -674,9 +674,13 @@ Ctx& Fresh() {
   return ctx;
 }
 
-// Crackdown's C runtime: the word holding the current locale's info (strtol's) and the static locale info with
-// isdigit's bits (read from their code).
+// Crackdown's C runtime: the word holding the current locale's info (strtol's; another title's from its strtol core,
+// ANY360_CRT_REF_LOCALE_POINTER) and the static locale info with isdigit's bits (read from their code).
+#ifdef ANY360_CRT_REF_LOCALE_POINTER
+constexpr uint32_t kLocalePointer = ANY360_CRT_REF_LOCALE_POINTER;
+#else
 constexpr uint32_t kLocalePointer = 0x82BA44C8;
+#endif
 const xdk::CrtCtypeBuild kIsdigit{0x82BA43E8, 4};
 // What the strtol core leaves below r1 before it reads anything: __savegprlr_23 (r23-r31, lr through r12) and its
 // 160-byte frame's back chain, stored by the handler's code (any360/host/xdk_natives.h: SaveGprLr), `save_first` a
@@ -839,7 +843,7 @@ std::vector<Case> Cases() {
   auto number_calls = [](uint32_t digits) { return NumberCalls(digits); };
   auto decimal_string = [](const Call& c) { PutNumber(c, false); };
   auto hex_string = [](const Call& c) { PutNumber(c, true); };
-#ifdef ANY360_CRT_REF_MEMCPY
+#if defined(ANY360_CRT_REF_MEMCPY)
   cases.push_back({"memcpy", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -848,6 +852,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) -> uint64_t { return xdk::CrtMemcpy(g_memory, c.dest, c.source, c.size, kStack) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_COPY_FORWARD)
   cases.push_back({"memcpy (plain forward copy)", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -856,6 +862,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) -> uint64_t { return xdk::CrtCopyForward(g_memory, c.dest, c.source, c.size) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_MEMMOVE)
   cases.push_back({"memmove (destination above)", kBytes, "bytes",
                    [](uint32_t size) {
                      std::vector<Call> calls = SpreadCalls(size + 8, size * 5 + 3);
@@ -870,6 +878,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) -> uint64_t { return xdk::CrtMemmove(g_memory, c.dest, c.source, c.size, kStack) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_MEMCPY_S)
   cases.push_back({"memcpy_s", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -881,6 +891,8 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtMemcpyS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); });
                    },
                    [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, false, 128});
+#endif
+#if defined(ANY360_CRT_REF_MEMMOVE_S)
   cases.push_back({"memmove_s (destination above)", kBytes, "bytes",
                    [](uint32_t size) {
                      std::vector<Call> calls = SpreadCalls(size + 8, size * 5 + 3);
@@ -898,6 +910,8 @@ std::vector<Case> Cases() {
                      return Returned([&](uint64_t& r3) { return xdk::CrtMemmoveS(g_memory, c.dest, c.size, c.source, c.size, kStack, r3); });
                    },
                    [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, false, 128});
+#endif
+#if defined(ANY360_CRT_REF_MEMSET)
   cases.push_back({"memset", kBytes, "bytes", bytes_calls, nothing,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -906,6 +920,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) -> uint64_t { return xdk::CrtMemset(g_memory, c.dest, 0x5A, c.size) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, 0, c.size}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_XMEMCPY)
   cases.push_back({"XMemCpy", {16, 32, 64, 128, 256, 1024, 1440, 4096, 16384, 65536, 262144, 1048576}, "bytes", bytes_calls,
                    nothing,
                    [](const Call& c) {
@@ -916,6 +932,8 @@ std::vector<Case> Cases() {
                    [](const Call& c) -> uint64_t { return xdk::XMemCpy(g_memory, c.dest, c.source, c.size, true) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, c.size, 0}; }, nullptr, 0, true});
 
+#endif
+#if defined(ANY360_CRT_REF_XMEMSET)
   cases.push_back({"XMemSet", {1, 3, 8, 16, 64, 128, 256, 1024, 1440, 4096, 16384, 65536, 262144, 1048576}, "bytes",
                    bytes_calls, nothing,
                    [](const Call& c) {
@@ -926,8 +944,8 @@ std::vector<Case> Cases() {
                    [](const Call& c) -> uint64_t { return xdk::XMemSet(g_memory, c.dest, 0x5A, c.size, true) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, 0, c.size}; }, nullptr, 0, true});
 
-  // Read-only string functions over equal strings (they read to the end), a character that is not there.
 #endif
+  // Read-only string functions over equal strings (they read to the end), a character that is not there.
   auto one_string = [](uint32_t width) {
     return [width](const Call& c) { PutString(c.source, c.size, width); };
   };
@@ -940,7 +958,7 @@ std::vector<Case> Cases() {
   auto string_calls = [](uint32_t width) {
     return [width](uint32_t length) { return StringCalls(length, width, length * 3 + width); };
   };
-#ifdef ANY360_CRT_REF_WCSCMP
+#if defined(ANY360_CRT_REF_WCSCMP)
   cases.push_back({"wcscmp", kLengths, "elements", string_calls(2), two_strings(2),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -949,6 +967,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcscmp(g_memory, c.dest, c.source, r3); }); },
                    [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_WCSICMP)
   cases.push_back({"_wcsicmp", kLengths, "elements", string_calls(2), two_strings(2),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -961,6 +981,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr, 0, false, 128});
   cases.back().work = WcsicmpWork;
+#endif
+#if defined(ANY360_CRT_REF_STRICMP)
   cases.push_back({"_stricmp", kLengths, "bytes", string_calls(1), two_strings(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -969,6 +991,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStricmp(g_memory, c.dest, c.source, r3); }); },
                    [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_WCSLEN)
   cases.push_back({"wcslen", kLengths, "elements", string_calls(2), one_string(2),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -977,6 +1001,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcslen(g_memory, c.source, r3); }); },
                    [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_STRLEN)
   cases.push_back({"strlen (loop of bytes)", kLengths, "bytes", string_calls(1), one_string(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -985,6 +1011,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrlen(g_memory, c.source, r3); }); },
                    [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_STRCMP)
   cases.push_back({"strcmp (loop of bytes)", kLengths, "bytes", string_calls(1), two_strings(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -993,6 +1021,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrcmp(g_memory, c.dest, c.source, r3); }); },
                    [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_STRCHR)
   cases.push_back({"strchr (not found)", kLengths, "bytes", string_calls(1), one_string(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1002,8 +1032,10 @@ std::vector<Case> Cases() {
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrchr(g_memory, c.source, '!', r3); }); },
                    [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
   cases.back().work = [](const Call& c) { return uint64_t(LinesFloor<1, '!'>(H(c.source))); };
+#endif
   // strchr as the titles call it most: found at the first byte, short strings, cold memory; each also with the
   // batch-1 native.
+#if defined(ANY360_CRT_REF_STRCHR)
   auto strchr_case = [&](std::string name, std::vector<uint32_t> sizes, std::function<std::vector<Call>(uint32_t)> calls,
                          uint32_t character, int native) {
     cases.push_back({name, sizes, "bytes", calls, one_string(1),
@@ -1022,10 +1054,12 @@ std::vector<Case> Cases() {
                      [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
     if (character == '!') cases.back().work = [](const Call& c) { return uint64_t(LinesFloor<1, '!'>(H(c.source))); };
   };
+#endif
   const std::vector<uint32_t> kShort = {0, 1, 4, 10, 16}, kAb = {0, 16, 64, 256, 2048}, kColdLong = {64, 256, 2048};
   const auto cold_calls = [](uint32_t width) {
     return [width](uint32_t length) { return ColdStringCalls(length, width); };
   };
+#if defined(ANY360_CRT_REF_STRCHR)
   strchr_case("strchr (not found, the batch-1 native)", kLengths, string_calls(1), '!', 1);
   strchr_case("strchr (not found, the batch-2 native)", kAb, string_calls(1), '!', 2);
   strchr_case("strchr (found at the first byte)", {1, 10, 64}, string_calls(1), 'a', 0);
@@ -1036,6 +1070,8 @@ std::vector<Case> Cases() {
   strchr_case("strchr (cold, not found, long, the batch-2 native)", kColdLong, cold_calls(1), '!', 2);
   strchr_case("strchr (cold, found at the first byte)", {1, 10}, cold_calls(1), 'a', 0);
   strchr_case("strchr (cold, found at the first byte, the batch-1 native)", {1, 10}, cold_calls(1), 'a', 1);
+#endif
+#if defined(ANY360_CRT_REF_STRRCHR)
   cases.push_back({"strrchr (not found)", kLengths, "bytes", string_calls(1), one_string(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1044,6 +1080,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrrchr(g_memory, c.source, '!', r3); }); },
                    [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_STRNCMP)
   cases.push_back({"strncmp (equal, count past the end)", kLengths, "bytes", string_calls(1), two_strings(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1052,6 +1090,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrncmp(g_memory, c.dest, c.source, c.size + 1, r3); }); },
                    [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+#endif
+#if defined(ANY360_CRT_REF_STRSTR)
   cases.push_back({"strstr (not found)", kLengths, "bytes", string_calls(1),
                    [](const Call& c) {
                      PutString(c.source, c.size, 1);
@@ -1064,7 +1104,9 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrstr(g_memory, c.source, c.dest, r3); }); },
                    [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr, 4});
+#endif
   // Copies: the destination is written; it holds nothing a call needs.
+#if defined(ANY360_CRT_REF_WCSCPY)
   cases.push_back({"wcscpy", kLengths, "elements", string_calls(2), one_string(2),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1074,6 +1116,8 @@ std::vector<Case> Cases() {
                    [](const Call& c) -> uint64_t { return xdk::CrtWcscpy(g_memory, c.dest, c.source) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, 2 * (c.size + 1), 0}; }, nullptr, 0});
   cases.back().compare_span = 2 * 2048 + 2;
+#endif
+#if defined(ANY360_CRT_REF_WCSNCPY)
   cases.push_back({"wcsncpy (count past the end)", kLengths, "elements", string_calls(2), one_string(2),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1082,6 +1126,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) -> uint64_t { return xdk::CrtWcsncpy(g_memory, c.dest, c.source, c.size + 1) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, 2 * (c.size + 1), 0}; }, nullptr, 2 * 2048 + 2});
+#endif
+#if defined(ANY360_CRT_REF_STRNCPY)
   cases.push_back({"strncpy (count past the end)", kLengths, "bytes", string_calls(1), one_string(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1090,6 +1136,8 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) -> uint64_t { return xdk::CrtStrncpy(g_memory, c.dest, c.source, c.size + 1) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{0, c.size + 1, 0}; }, nullptr, 2048 + 1});
+#endif
+#if defined(ANY360_CRT_REF_STRNCAT)
   cases.push_back({"strncat (onto an empty string)", kLengths, "bytes", string_calls(1), one_string(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1099,6 +1147,7 @@ std::vector<Case> Cases() {
                    [](const Call& c) -> uint64_t { return xdk::CrtStrncat(g_memory, c.dest, c.source, c.size) ? c.dest : ~0ull; },
                    [](const Call& c) { return Moved{1, c.size + 1, 0}; }, [](const Call& c) { *H(c.dest) = 0; }, 2048 + 1});
 
+#endif
   // One-value functions: a call reads its argument and writes a few words; the floor is the call.
   auto scalar_calls = [](uint32_t) {
     std::vector<Call> calls(1024);
@@ -1109,18 +1158,22 @@ std::vector<Case> Cases() {
   auto scalar = [&](const char* name, auto reference, auto native) {
     cases.push_back({name, {1}, "call", scalar_calls, nothing, reference, native, nullptr, nullptr, 16});
   };
+#if defined(ANY360_CRT_REF_TOLOWER)
   scalar("tolower", [](const Call& c) {
            Ctx& x = Fresh();
            x.r3.u64 = 64 + (c.source & 63);
            return RunReference(ANY360_CRT_REF_TOLOWER, x);
          },
          [](const Call& c) { return xdk::CrtTolower(64 + (c.source & 63)); });
+#endif
+#if defined(ANY360_CRT_REF_TOUPPER)
   scalar("toupper", [](const Call& c) {
            Ctx& x = Fresh();
            x.r3.u64 = 64 + (c.source & 63);
            return RunReference(ANY360_CRT_REF_TOUPPER, x);
          },
          [](const Call& c) { return xdk::CrtToupper(64 + (c.source & 63)); });
+#endif
   auto dbl = [](const Call& c) {
     const uint32_t k = c.source % 8;
     const double values[8] = {1.5, -3.25e10, 0.0, 1e-310, INFINITY, -INFINITY, NAN, 123456.789};
@@ -1132,26 +1185,38 @@ std::vector<Case> Cases() {
     f(x, g_memory);
     return f1_result ? x.f1.u64 : x.r3.u64;
   };
+#if defined(ANY360_CRT_REF_FINITE)
   scalar("_finite", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_FINITE, c, false); },
          [=](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtFinite(g_memory, kStack, dbl(c), r3); }); });
+#endif
+#if defined(ANY360_CRT_REF_ISNAN)
   scalar("_isnan", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_ISNAN, c, false); },
          [=](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtIsnan(g_memory, kStack, dbl(c), r3); }); });
+#endif
+#if defined(ANY360_CRT_REF_SPTYPE)
   scalar("_sptype", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_SPTYPE, c, false); },
          [=](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtSptype(g_memory, kStack, dbl(c), r3); }); });
+#endif
+#if defined(ANY360_CRT_REF_GET_EXP)
   scalar("_get_exp", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_GET_EXP, c, false); },
          [=](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtGetExp(g_memory, kStack, dbl(c), r3); }); });
+#endif
+#if defined(ANY360_CRT_REF_SET_EXP)
   scalar("_set_exp", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_SET_EXP, c, true); },
          [=](const Call& c) {
            return Returned([&](uint64_t& f1) {
              return xdk::CrtSetExp(g_memory, kStack, dbl(c), uint32_t(int32_t(c.source >> 8) % 64), f1);
            });
          });
+#endif
+#if defined(ANY360_CRT_REF_ADD_EXP)
   scalar("_add_exp", [=](const Call& c) { return dbl_ref(ANY360_CRT_REF_ADD_EXP, c, true); },
          [=](const Call& c) {
            return Returned([&](uint64_t& f1) {
              return xdk::CrtAddExp(g_memory, kStack, dbl(c), uint32_t(int32_t(c.source >> 8) % 64), f1);
            });
          });
+#endif
   auto mixed = [](const Call& c) {
     const double values[8] = {1.5, -2.25, 0.3, -0.7, 123456.789, -1e17 + 0.5, 3e18, -0.0};
     return std::bit_cast<uint64_t>(values[c.source % 8]);
@@ -1162,11 +1227,16 @@ std::vector<Case> Cases() {
     f(x, g_memory);
     return x.f1.u64;
   };
+#if defined(ANY360_CRT_REF_FLOOR)
   scalar("floor", [=](const Call& c) { return mixed_ref(ANY360_CRT_REF_FLOOR, c); },
          [=](const Call& c) { return xdk::CrtFloor(mixed(c)); });
+#endif
+#if defined(ANY360_CRT_REF_CEIL)
   scalar("ceil", [=](const Call& c) { return mixed_ref(ANY360_CRT_REF_CEIL, c); },
          [=](const Call& c) { return xdk::CrtCeil(mixed(c)); });
+#endif
   auto wide = [](const Call& c) { return (uint64_t(c.source) << 32 | c.dest * 2654435761u) >> (c.source % 64); };
+#if defined(ANY360_CRT_REF_ULTOD)
   scalar("unsigned 64-bit to double",
          [=](const Call& c) {
            Ctx& x = Fresh();
@@ -1175,9 +1245,11 @@ std::vector<Case> Cases() {
            return x.f1.u64;
          },
          [=](const Call& c) { return Returned([&](uint64_t& f1) { return xdk::CrtUint64ToDouble(g_memory, kStack, wide(c), f1); }); });
+#endif
   // The strtol core (atoi and strtol of Crackdown's build reach it by tail branches): decimal and hexadecimal
   // numbers of 1 to 9 digits after spaces and a sign, read from the guest's own locale; the native side leaves what
   // the core leaves below r1 (r23-r31 and lr, its frame's back chain) before its own work.
+#if defined(ANY360_CRT_REF_ATOI)
   cases.push_back({"atoi", kDigits, "digits", number_calls, decimal_string,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1191,6 +1263,8 @@ std::vector<Case> Cases() {
                    nullptr, nullptr, 16});
   cases.back().work = [](const Call& c) { return ParseWork<23, uint32_t>(c, 10, 0); };
   cases.back().frame_span = 192;
+#endif
+#if defined(ANY360_CRT_REF_ATOI64)
   cases.push_back({"_atoi64", kDigits, "digits", number_calls, decimal_string,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1204,6 +1278,8 @@ std::vector<Case> Cases() {
                    nullptr, nullptr, 16});
   cases.back().work = [](const Call& c) { return ParseWork<24, uint64_t>(c, 10, 0); };
   cases.back().frame_span = 192;
+#endif
+#if defined(ANY360_CRT_REF_STRTOL)
   cases.push_back({"strtol (base 16, end pointer)", kDigits, "digits", number_calls, hex_string,
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -1217,8 +1293,10 @@ std::vector<Case> Cases() {
                    nullptr, nullptr, 16});
   cases.back().work = [](const Call& c) { return ParseWork<23, uint32_t>(c, 16, c.dest); };
   cases.back().frame_span = 192;
+#endif
   // The edge cases against the title's code: prefixes with nothing after them, digits at and past the base, the
   // ends of the ranges, every base the core takes, the end pointer (timed too, as one mix).
+#if defined(ANY360_CRT_REF_STRTOL)
   cases.push_back({"strtol (edge strings, bases 0-36)", {1}, "call",
                    [](uint32_t) { return StringCalls(64, 1, 977); },
                    [](const Call& c) { PutEdge(c); },
@@ -1234,6 +1312,139 @@ std::vector<Case> Cases() {
                    nullptr, nullptr, 16});
   cases.back().frame_span = 192;
   cases.back().work = [](const Call& c) { return ParseWork<23, uint32_t>(c, EdgeBase(c), c.dest); };
+#endif
+  // Edge inputs, compared only (not timed): 64 seeds of 64 calls each.
+  std::vector<uint32_t> edge_seeds(64);
+  for (uint32_t i = 0; i < 64; ++i) edge_seeds[i] = i + 1;
+  (void)edge_seeds;
+#if defined(ANY360_CRT_REF_FINITE) || defined(ANY360_CRT_REF_ISNAN) || defined(ANY360_CRT_REF_GET_EXP)
+  // Doubles of every class: a fixed list (zeros, denormals, normals, infinities, quiet NaNs, signaling NaNs with their
+  // payload in the high word only or the low word only, either sign), random bits with the exponent all ones, random
+  // bits with the exponent zero, random bits.
+  auto edge_double = [](const Call& c) -> uint64_t {
+    static constexpr uint64_t kFixed[] = {
+        0, 0x8000000000000000ull, 1, 0x800FFFFFFFFFFFFFull, 0x0010000000000000ull, 0x3FF0000000000000ull,
+        0xBFF8000000000000ull, 0x7FEFFFFFFFFFFFFFull, 0x7FF0000000000000ull, 0xFFF0000000000000ull,
+        0x7FF8000000000000ull, 0xFFF8000000000000ull, 0x7FF8000000000001ull, 0x7FF0000000000001ull,
+        0xFFF0000000000001ull, 0x7FF0000080000000ull, 0x7FF0000100000000ull, 0x7FF4000000000000ull,
+        0x7FF7FFFFFFFFFFFFull, 0x7FFFFFFFFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull, 0x7FE0000000000000ull};
+    const uint64_t bits = uint64_t(c.source) << 32 | c.size;
+    switch (c.size % 4) {
+      case 0: return kFixed[c.source % std::size(kFixed)];
+      case 1: return bits | 0x7FF0000000000000ull;
+      case 2: return bits & 0x800FFFFFFFFFFFFFull;
+      default: return bits;
+    }
+  };
+  auto edge_double_calls = [](uint32_t seed) {
+    std::vector<Call> calls(64);
+    xdk_bench::Random random(seed * 7919u + 3);
+    for (Call& c : calls) c.dest = 0x1000 + (random.Next() & 0xFF0), c.source = random.Next(), c.size = random.Next();
+    return calls;
+  };
+  auto double_edges = [&](const char* name, void (*reference)(Ctx&, const Memory&),
+                          bool (*native)(const Memory&, uint32_t, uint64_t, uint64_t&)) {
+    cases.push_back({std::string(name) + " (edge doubles)", edge_seeds, "check", edge_double_calls, nothing,
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.f1.u64 = edge_double(c);
+                       reference(x, g_memory);
+                       return x.r3.u64;
+                     },
+                     [=](const Call& c) {
+                       return Returned([&](uint64_t& r3) { return native(g_memory, kStack, edge_double(c), r3); });
+                     },
+                     nullptr, nullptr, 16});
+  };
+#endif
+#if defined(ANY360_CRT_REF_FINITE)
+  double_edges("_finite", ANY360_CRT_REF_FINITE, xdk::CrtFinite);
+#endif
+#if defined(ANY360_CRT_REF_ISNAN)
+  double_edges("_isnan", ANY360_CRT_REF_ISNAN, xdk::CrtIsnan);
+#endif
+#if defined(ANY360_CRT_REF_GET_EXP)
+  double_edges("_get_exp", ANY360_CRT_REF_GET_EXP, xdk::CrtGetExp);
+#endif
+#if defined(ANY360_CRT_REF_STRNCPY)
+  // strncpy's count against the string's length: 0, below it (no terminator written), at it, one past it, far past
+  // it (the padding loop); the destination's bytes past what the call writes compared too.
+  cases.push_back({"strncpy (edge counts)", edge_seeds, "check",
+                   [](uint32_t seed) {
+                     static constexpr uint32_t kLengthsOf[] = {0, 1, 3, 15, 16, 40, 200};
+                     std::vector<Call> calls(64);
+                     xdk_bench::Random random(seed * 31u + 7);
+                     for (uint32_t i = 0; i < 64; ++i) {
+                       const uint32_t length = kLengthsOf[random.Next() % std::size(kLengthsOf)];
+                       const uint32_t counts[] = {0, 1, length / 2, length, length + 1, length + 2, length + 37, 300};
+                       const uint32_t count = counts[random.Next() % std::size(counts)];
+                       calls[i] = {0x100000 + i * 1024 + random.Next() % 16, 0x200000 + i * 1024 + random.Next() % 16,
+                                   length | count << 16};
+                     }
+                     return calls;
+                   },
+                   [](const Call& c) {
+                     std::memset(H(c.dest), 0xCC, 400);
+                     PutString(c.source, c.size & 0xFFFF, 1);
+                   },
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source, x.r5.u64 = c.size >> 16;
+                     return RunReference(ANY360_CRT_REF_STRNCPY, x);
+                   },
+                   [](const Call& c) -> uint64_t { return xdk::CrtStrncpy(g_memory, c.dest, c.source, c.size >> 16) ? c.dest : ~0ull; },
+                   nullptr, nullptr, 400});
+#endif
+#if defined(ANY360_CRT_REF_GET_LAST_ERROR) || defined(ANY360_CRT_REF_SET_LAST_ERROR)
+  // XAPI's last error: each call its own control region (r13, at the call's destination) naming its own thread 512
+  // bytes on, the error at the thread's +352; a call of size 1 finds the region's +336 set (a DPC runs: GetLastError
+  // gives 0, SetLastError stores nothing). Timed on the common path, compared on both.
+  auto pcr_calls = [](bool dpc) {
+    return [dpc](uint32_t seed) {
+      std::vector<Call> calls(1024);
+      xdk_bench::Random random(seed * 977u + 5);
+      for (uint32_t i = 0; i < 1024; ++i) calls[i] = {0x100000 + i * 1024, random.Next(), dpc && (random.Next() & 1) ? 1u : 0u};
+      return calls;
+    };
+  };
+  auto put_pcr = [](const Call& c) {
+    std::memset(H(c.dest), 0, 1024);
+    any360::xdk::ppc_model::Store32(g_memory, c.dest + 256, c.dest + 512);
+    any360::xdk::ppc_model::Store32(g_memory, c.dest + 336, c.size ? c.source | 1 : 0);
+    any360::xdk::ppc_model::Store32(g_memory, c.dest + 512 + 352, c.source);
+  };
+  (void)pcr_calls, (void)put_pcr;
+#endif
+#if defined(ANY360_CRT_REF_GET_LAST_ERROR)
+  {
+    auto reference = [](const Call& c) {
+      Ctx& x = Fresh();
+      x.r13.u64 = c.dest;
+      return RunReference(ANY360_CRT_REF_GET_LAST_ERROR, x);
+    };
+    auto native = [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::XapiGetLastError(g_memory, c.dest, r3); }); };
+    cases.push_back({"GetLastError", {1}, "call", pcr_calls(false), put_pcr, reference, native, nullptr, nullptr, 1024});
+    cases.push_back({"GetLastError (a DPC running or not)", edge_seeds, "check", pcr_calls(true), put_pcr, reference, native,
+                     nullptr, nullptr, 1024});
+  }
+#endif
+#if defined(ANY360_CRT_REF_SET_LAST_ERROR)
+  {
+    auto reference = [](const Call& c) {
+      Ctx& x = Fresh();
+      x.r13.u64 = c.dest, x.r3.u64 = c.source ^ 0x5A5A5A5Au;
+      return RunReference(ANY360_CRT_REF_SET_LAST_ERROR, x);
+    };
+    auto native = [](const Call& c) -> uint64_t {
+      const uint32_t error = c.source ^ 0x5A5A5A5Au;
+      return xdk::XapiSetLastError(g_memory, c.dest, error) ? error : ~0ull;
+    };
+    cases.push_back({"SetLastError", {1}, "call", pcr_calls(false), put_pcr, reference, native, nullptr, nullptr, 1024});
+    cases.push_back({"SetLastError (a DPC running or not)", edge_seeds, "check", pcr_calls(true), put_pcr, reference, native,
+                     nullptr, nullptr, 1024});
+  }
+#endif
+#if defined(ANY360_CRT_REF_ISDIGIT)
   scalar("isdigit", [](const Call& c) {
            Ctx& x = Fresh();
            x.r3.u64 = c.source & 0xFF;
@@ -1241,7 +1452,7 @@ std::vector<Case> Cases() {
          },
          [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtCtype(g_memory, kIsdigit, c.source & 0xFF, r3); }); });
 #endif
-#if defined(ANY360_CRT_REF_WCSICMP) && !defined(ANY360_CRT_REF_WCSCMP)
+#if defined(ANY360_CRT_REF_WCSICMP_UNCHECKED)
   // Another title's _wcsicmp build (Mirror's Edge's): equal strings, the second with its letters upper case at every
   // other place.
   cases.push_back({"_wcsicmp (Mirror's Edge's build)", kLengths, "elements",
@@ -1254,7 +1465,7 @@ std::vector<Case> Cases() {
                    [](const Call& c) {
                      Ctx& x = Fresh();
                      x.r3.u64 = c.dest, x.r4.u64 = c.source;
-                     return RunReference(ANY360_CRT_REF_WCSICMP, x);
+                     return RunReference(ANY360_CRT_REF_WCSICMP_UNCHECKED, x);
                    },
                    [](const Call& c) {
                      WcsicmpFrame();
@@ -1420,6 +1631,9 @@ std::vector<Case> Cases() {
                    },
                    [=](const Call& c) { return Returned([&](uint64_t& f1) { return xdk::CrtUint64ToDouble(g_memory, kStack, wide_value(c), f1); }); },
                    nullptr, nullptr, 16});
+#endif
+#ifdef ANY360_CRT_REF_NAME_SUFFIX
+  for (Case& c : cases) c.name += ANY360_CRT_REF_NAME_SUFFIX;
 #endif
   return cases;
 }

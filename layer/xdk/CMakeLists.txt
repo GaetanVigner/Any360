@@ -82,7 +82,7 @@ target_compile_options(xdk_crt_bench PRIVATE -Wall -Wextra)
 # xdk_crt_limit_bench <image.bin> [repeats]: the C runtime's natives against a title's recompiled functions (models
 # made by tools/crt_reference_models.py into the build folder) and against the host's call and bandwidth floors.
 # Crackdown's (xdk_crt_limit_bench) has most of them; another title's (xdk_crt_limit_bench_<title>) has the builds
-# Crackdown does not have.
+# Crackdown does not have, or (Fable II) the title's own copies of the functions it is to bind.
 find_package(Python3 QUIET COMPONENTS Interpreter)
 foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2)
   set(XDK_CRT_REF_PIPELINE ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/${XDK_CRT_REF_TITLE}/pipeline.json)

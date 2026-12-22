@@ -3,10 +3,12 @@ xdk_crt_limit_bench: one header a function, from the addresses db/xdk.json gives
 
 Usage: crt_reference_models.py <title> <out folder>
 Nothing of the title is kept in the repository: the headers go to the build folder. Crackdown's list is FUNCTIONS
-and CRACKDOWN_MORE; another title's is its entry in TITLE_FUNCTIONS (builds Crackdown does not have). For a function
+and CRACKDOWN_MORE; another title's is its entry in TITLE_FUNCTIONS (builds Crackdown does not have, or the title's
+own copies of the functions it is to bind). For a function
 whose native reads its build's table, the header also defines ANY360_CRT_REF_<KEY>_TABLE (tools/xdk_crt.py's
 table_base on the title's instructions); for another title's pow, ANY360_CRT_REF_POW_BUILD (the build tools/xdk_crt.py
-binds, the log it calls with it).
+binds, the log it calls with it); for another title's strtol, ANY360_CRT_REF_LOCALE_POINTER (the word its core loads
+the current locale's info from, tools/xdk_crt.py's locale_pointer on the core the entry branches to).
 """
 import json
 import subprocess
@@ -33,17 +35,24 @@ FUNCTIONS = [
 CRACKDOWN_MORE = [('strlen_words', 'strlen (words)'), ('wcschr', 'wcschr'), ('wcsstr', 'wcsstr'),
                   ('asin_acos', 'asin / acos core')]
 TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos core'), ('floor_fsel', 'floor'),
-                                   ('ceil_fsel', 'ceil'), ('wcsicmp', '_wcsicmp')],
+                                   ('ceil_fsel', 'ceil'), ('wcsicmp_unchecked', '_wcsicmp')],
                    'simpsons': [('ultod_short', 'unsigned 64-bit to double')],
                    'codbo': [('asin_acos', 'asin / acos core')],
-                   'fable2': [('pow', 'pow')], 'forza2': [('pow', 'pow')]}
+                   'fable2': [('pow', 'pow'), ('finite', '_finite'), ('isnan', '_isnan'), ('get_exp', '_get_exp'),
+                              ('floor_fsel', 'floor'), ('ceil_fsel', 'ceil'), ('strncpy', 'strncpy'),
+                              ('wcscpy', 'wcscpy'), ('wcslen', 'wcslen'), ('strtol', 'strtol'), ('atoi', 'atoi'),
+                              ('get_last_error', 'GetLastError'), ('set_last_error', 'SetLastError')],
+                   'forza2': [('pow', 'pow')]}
 TABLES = {'asin_acos', 'exp'}
+# A title whose list proves its own copies of functions another title's bench already names: its lines are named with
+# this after the function's (ANY360_CRT_REF_NAME_SUFFIX), so docs/perf/FUNCTIONS.md keeps both.
+NAME_SUFFIX = {'fable2': ' (Fable II)'}
 
 # The error reports of the checked functions (titles/<title>/crt_names.json): their models trap, the inputs never
 # take them.
 STUBBED = {'_invalid_parameter', '_errno'}
 # The same two in the titles with no crt_names.json: _errno, then _invalid_parameter.
-TITLE_STUBS = {'mirrorsedge': ['829EA9A0', '829EAB68']}
+TITLE_STUBS = {'mirrorsedge': ['829EA9A0', '829EAB68'], 'fable2': ['82CAB770', '82CAB630']}
 
 
 def main():
@@ -71,16 +80,25 @@ def main():
              '#pragma once', '']
     lines += ['#include "crt_ref_%s.h"' % key for key, _ in roots] + ['']
     lines.append('#define ANY360_CRT_REF_TITLE "%s"' % title)
+    if title in NAME_SUFFIX:
+        lines.append('#define ANY360_CRT_REF_NAME_SUFFIX "%s"' % NAME_SUFFIX[title])
     lines += ['#define ANY360_CRT_REF_%s any360::xdk::reference::crt_%s::sub_%s' % (key.upper(), key, root)
               for key, root in roots]
     tabled = {int(root, 16): key for key, root in roots if key in TABLES}
     powed = {int(root, 16) for key, root in roots if key == 'pow'} if title != 'crackdown' else set()
-    if tabled or powed:
+    entry = int(dict(roots)['strtol'], 16) if title != 'crackdown' and 'strtol' in dict(roots) else None
+    if tabled or powed or entry is not None:
         sys.path.insert(0, str(ROOT / 'tools'))
         import xdk_crt
+        core = None
         for address, body in xdk_crt.functions(pipeline['generated']):
             if address in tabled:
                 lines.append('#define ANY360_CRT_REF_%s_TABLE 0x%08Xu' % (tabled[address].upper(), xdk_crt.table_base(body)))
+            if address == entry:
+                core = xdk_crt.wrapper_moves(body)[0]
+        if entry is not None:
+            body = next(b for a, b in xdk_crt.functions(pipeline['generated']) if a == core)
+            lines.append('#define ANY360_CRT_REF_LOCALE_POINTER 0x%08Xu' % xdk_crt.locale_pointer(body))
         for address, kind, b in xdk_crt.recognise(pipeline['generated']) if powed else []:
             if kind == 'pow' and address in powed:
                 lines.append('#define ANY360_CRT_REF_POW_BUILD 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu, 0u, 0x%08Xu, 0x%08Xu, 0x%08Xu, '

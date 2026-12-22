@@ -1,0 +1,96 @@
+host_d3d_limit_bench: fable2's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (fable2), 43 rows, device at 40010000; core 0.00 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+
+host_d3d_limit_bench_fable2.exe : blend enable (Fable II)
+Au caractère Ligne:1 : 1023
++ ... ct -Last 1; & .\host\rexglue\host_d3d_limit_bench_fable2.exe F:/Fable ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (blend enable (Fable II):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+blend enable (Fable II)                      821DC600 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+separate alpha blend (Fable II)
+separate alpha blend (Fable II)              82B908D0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+ViewportEnable (Fable II)
+ViewportEnable (Fable II)                    82B90FC0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+SetRenderState_ZWriteEnable (Fable II)
+SetRenderState_ZWriteEnable (Fable II)       8226B018 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+SetIndices (Fable II)
+SetIndices (Fable II)                        822225C8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+GetRenderState_SrcBlend (Fable II)
+GetRenderState_SrcBlend (Fable II)           82B90760 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+GetRenderState_DestBlend (Fable II)
+GetRenderState_DestBlend (Fable II)          82B90770 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+GetRenderState_ZWriteEnable (Fable II)
+GetRenderState_ZWriteEnable (Fable II)       82B90AF0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+D3DResource GetType (Fable II)
+D3DResource GetType (Fable II)               821FABA0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Format block (Fable II)
+Format block (Fable II)                      821FAFF8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Texture dimensions (Fable II)
+Texture dimensions (Fable II)                821FAA08 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_PrimitiveResetIndex (Fable II)
+Field_SetRenderState_PrimitiveResetIndex (Fable II) 82B91278 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_ZFunc (Fable II)
+Field_SetRenderState_ZFunc (Fable II)        821BFFF0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_TwoSidedStencilMode (Fable II)
+Field_SetRenderState_TwoSidedStencilMode (Fable II) 82B90B18 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_StencilFunc (Fable II)
+Field_SetRenderState_StencilFunc (Fable II)  822A5F40 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_StencilFail (Fable II)
+Field_SetRenderState_StencilFail (Fable II)  82188388 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_StencilPass (Fable II)
+Field_SetRenderState_StencilPass (Fable II)  8229A778 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_StencilZFail (Fable II)
+Field_SetRenderState_StencilZFail (Fable II) 821883B0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_CCW_StencilFunc (Fable II)
+Field_SetRenderState_CCW_StencilFunc (Fable II) 82B90B90 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_CCW_StencilFail (Fable II)
+Field_SetRenderState_CCW_StencilFail (Fable II) 82B90BC0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_CCW_StencilPass (Fable II)
+Field_SetRenderState_CCW_StencilPass (Fable II) 82B90C30 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_CCW_StencilZFail (Fable II)
+Field_SetRenderState_CCW_StencilZFail (Fable II) 82B90BF8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_GetRenderState_ZFunc (Fable II)
+Field_GetRenderState_ZFunc (Fable II)        82B90B00 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_TwoSidedStencilMode (Fable II)
+Field_GetRenderState_TwoSidedStencilMode (Fable II) 82B90B40 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_StencilFunc (Fable II)
+Field_GetRenderState_StencilFunc (Fable II)  82B90B50 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_StencilFail (Fable II)
+Field_GetRenderState_StencilFail (Fable II)  82B90B60 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_StencilPass (Fable II)
+Field_GetRenderState_StencilPass (Fable II)  82B90B80 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_StencilZFail (Fable II)
+Field_GetRenderState_StencilZFail (Fable II) 82B90B70 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_CCW_StencilFunc (Fable II)
+Field_GetRenderState_CCW_StencilFunc (Fable II) 82B90BB0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_CCW_StencilFail (Fable II)
+Field_GetRenderState_CCW_StencilFail (Fable II) 82B90BE8 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_CCW_StencilPass (Fable II)
+Field_GetRenderState_CCW_StencilZFail (Fable II)
+Field_GetRenderState_CCW_StencilPass (Fable II) 82B90C50 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_CCW_StencilZFail (Fable II) 82B90C20 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_D3D_SetHiZControlByte1 (Fable II)
+Field_D3D_SetHiZControlByte1 (Fable II)      822C0948 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_GetRenderState_BlendOp (Fable II)
+Field_GetRenderState_BlendOp (Fable II)      82B90750 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_BlendOpAlpha (Fable II)
+Field_GetRenderState_BlendOpAlpha (Fable II) 82B907E0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetSamplerState_BorderColor (Fable II)
+Field_GetSamplerState_BorderColor (Fable II) 82B91878 256 calls,  16 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_SetRenderState_Wrap0 (Fable II)
+Field_SetRenderState_Wrap0 (Fable II)        822C08C0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_SetRenderState_Wrap7 (Fable II)
+Field_SetRenderState_Wrap7 (Fable II)        821884C0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: proven
+Field_GetRenderState_Wrap1 (Fable II)
+Field_GetRenderState_Wrap1 (Fable II)        82B90ED0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_Wrap2 (Fable II)
+Field_GetRenderState_Wrap2 (Fable II)        82B90EE0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_Wrap3 (Fable II)
+Field_GetRenderState_Wrap3 (Fable II)        82B90EF0 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_Wrap5 (Fable II)
+Field_GetRenderState_Wrap5 (Fable II)        82B90F10 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+Field_GetRenderState_Wrap7 (Fable II)
+Field_GetRenderState_Wrap7 (Fable II)        82B90F30 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations: not bound (the title's code runs)
+
+host_d3d_limit_bench: 22 rows proven (native calls taken, 0 different), 21 not, 0 failures
