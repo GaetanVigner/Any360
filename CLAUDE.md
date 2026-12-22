@@ -32,6 +32,10 @@ owner adds a rule, it goes here (or into a skill under `.claude/skills/`) in the
   recognised, and library functions with no Any360 native yet (ranked by calls, for the library owner), plus what it
   still takes from ReXGlue (`tools/coverage.py`).
 - No game run that does not measure a change or prove a status step.
+- Every function a port finds that is not the title's own (XDK libraries, D3DX, middleware such as Havok, Lua, Bink,
+  zlib, libpng: anything another title can link) goes into Any360's database and is ported in Any360 under the same
+  rules as every native (`docs/NATIVE_FUNCTIONS.md`: 100x, or a measured proof of its limit), never written in the port.
+  Only the title's own code is rewritten in the port.
 - Input and glyphs are part of every port's migration: the title reads its controllers, keyboard and mouse through
   `any360::sys`'s input (the bindings file and `InputMapper`, device detection, nothing hard-wired to a physical
   control), and its button prompts go through Any360's glyphs (`docs/GLYPHS.md`: a title adapter on the mechanism its
