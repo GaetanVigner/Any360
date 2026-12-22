@@ -968,6 +968,7 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t memexport_dispatches = 0;                        // compute dispatches for memexport it records
     std::vector<std::string> checkpoints;  // its draws and other work (GpuMark) marked for the GPU, described (ANY360_GPU_CHECKPOINTS)
     std::array<uint8_t, kGpuMarks> mark_kinds{};
+    std::array<uint16_t, kGpuMarks> mark_tags{};  // with resolve timing: the resolve path each mark is of, 0 none
     VkCommandBuffer upload_cb = VK_NULL_HANDLE;  // guest memory the batch's shaders read, copied into video memory first
     // With recording threads, the batch is several primary command buffers run in order: pieces this thread records
     // (cb the first), and a render pass's buffer each, recorded at the flush around its chunks.
@@ -1276,9 +1277,23 @@ class VulkanRenderer : public gfx::Renderer {
  public:
   // For diagnostics: resolves by path taken (GPU or CPU, source and destination formats, what kept it off the GPU).
   std::map<std::string, uint32_t>& resolve_paths() { return resolve_paths_; }
+  // Resolve timing: the GPU time of each resolve path (ns, from its first mark to the next mark of other work), with
+  // or without diagnostics.
+  void SetResolveTiming(bool on) { resolve_timing_ = on; }
+  std::map<std::string, uint64_t> ResolvePathGpuNs() const;
 
  private:
   std::map<std::string, uint32_t> resolve_paths_;
+  bool resolve_timing_ = false;
+  uint16_t gpu_tag_ = 0;  // the resolve path being recorded (an index into gpu_tag_names_), 0 none
+  uint16_t gpu_tag_path_ = 0;  // its path without a part (GpuPart)
+  uint16_t GpuTag(const std::string& name);
+  // With resolve timing: a mark that times what follows as `part` of the resolve path being recorded.
+  // `mark`: a mark of `kind` without resolve timing too.
+  void GpuPart(VkCommandBuffer cb, GpuKind kind, const char* part, bool mark = false);
+  std::vector<std::string> gpu_tag_names_{std::string()};
+  std::vector<uint64_t> gpu_tag_ns_;
+  mutable std::mutex gpu_tag_mutex_;
   uint64_t resolve_generation_ = 0;
   // Readback buffers of resolve write-backs (a score a frame): back from the completion thread, kept for the next.
   bool AcquireReadback(VkDeviceSize size, Buffer& out);

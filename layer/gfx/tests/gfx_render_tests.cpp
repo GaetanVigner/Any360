@@ -7143,6 +7143,107 @@ int main(int argc, char** argv) {
             after.failed == 0);
     }
   }
+  // One sample of a 2x D24FS8 surface drawn as views, resolved on the GPU as k_8_8_8_8 (depth << 8 | stencil) in two
+  // bands into one destination: a sloped plane at stencil 5A, drawn at 1x and resolved whole, then at 2x moved by
+  // sample 0's offset and by sample 1's, each sample's two bands resolved. Every word of either sample is the 1x
+  // word (float24 depth and stencil), at resolution scales 1 and 2, and nothing is copied back into the rows.
+  for (const uint32_t scale : {1u, 2u}) {
+    vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+    CHECK(r2.Initialize());
+    CommandProcessor c(g_memory);
+    c.SetRenderer(&r2);
+    c.InitializeRingBuffer({}, kRing, 12);
+    Scene w{c};
+    r2.SetResolveTiming(true);
+    const uint32_t plane = kVertices + 0x3000, bands = kVertices + 0x3200;
+    const uint32_t dests[3] = {0x1D0000, 0x1D4000, 0x1D8000};  // 1x, 2x sample 0, 2x sample 1
+    const float xs[4] = {-1, 1, -1, 1}, ys[4] = {-1, -1, 1, 1};
+    for (uint32_t i = 0; i < 4; ++i) {
+      const float v[4] = {xs[i], ys[i], 0.5f + 0.3f * xs[i] + 0.15f * ys[i], 1};
+      for (uint32_t k = 0; k < 4; ++k) SetBig(plane + 16 * i + 4 * k, Bits(v[k]));
+    }
+    // Rectangles: the whole surface, its upper half, its lower half.
+    const float rv[3][3][2] = {{{0, 0}, {float(kSize), 0}, {float(kSize), float(kSize)}},
+                               {{0, 0}, {float(kSize), 0}, {float(kSize), kSize / 2.0f}},
+                               {{0, kSize / 2.0f}, {float(kSize), kSize / 2.0f}, {float(kSize), float(kSize)}}};
+    for (uint32_t r = 0; r < 3; ++r) {
+      for (uint32_t i = 0; i < 3; ++i) {
+        SetBig(bands + 24 * r + 8 * i, Bits(rv[r][i][0]));
+        SetBig(bands + 24 * r + 8 * i + 4, Bits(rv[r][i][1]));
+      }
+    }
+    const struct {
+      uint32_t msaa, sample;
+      float dx, dy;
+    } passes[3] = {{0, 0, 0, 0}, {1, 0, -0.25f, 0.25f}, {1, 1, 0.25f, -0.25f}};
+    for (uint32_t p = 0; p < 3; ++p) {
+      std::memset(g_memory + dests[p], 0xCD, kSize * kSize * 4);
+      CHECK(r2.ClearDepthStencil({1024, kSize, 1, 1}, 1.0f, 0));
+      w.Defaults();
+      w.Reg(0x2000, kSize | passes[p].msaa << 16);  // RB_SURFACE_INFO: pitch, MSAA
+      w.Reg(0x2002, 1u << 16 | 1024);              // RB_DEPTH_INFO: D24FS8 at EDRAM tile 1024
+      w.Shader(0, t::BuildFetchPositionShader());
+      w.Shader(1, t::BuildSingleExportShader(uc::AllocType::kPsColors, uint32_t(uc::ExportRegister::kPSColor0), {0, false}));
+      w.Reg(kRbColorMask, 0);
+      w.Reg(kRbStencilRefMask, 0xFFu << 16 | 0xFFu << 8 | 0x5A);
+      // stencil on, ALWAYS, REPLACE on pass; z_enable, z_write, ALWAYS
+      w.Reg(kRbDepthControl, 1u | 1u << 1 | 1u << 2 | 7u << 4 | 7u << 8 | 2u << 14);
+      w.Put({Type0(0x210F, 6), Bits(kSize / 2.0f), Bits(kSize / 2.0f + passes[p].dx), Bits(-float(kSize) / 2.0f),
+             Bits(kSize / 2.0f + passes[p].dy), Bits(1), Bits(0)});
+      w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, plane | 3, 2u | 16u << 2});
+      w.DrawAuto(kTriangleStrip, 4);
+      w.Reg(kRbDepthControl, 0);
+      // The 1x pass resolved whole, a 2x one in its two bands. Control: depth, the sample; k_8_8_8_8, 8-in-32.
+      for (uint32_t band = p ? 1 : 0; band <= (p ? 2u : 0u); ++band) {
+        w.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, (bands + 24 * band) | 3, 2u | 6u << 2});
+        w.Put({Type0(0x2318, 4), 4u | passes[p].sample << 4, dests[p], kSize | kSize << 16, 2u | 6u << 7});
+        w.Reg(0x2208, 6);
+        w.DrawAuto(8, 3);
+        w.Reg(0x2208, 4);
+      }
+      w.Reg(kRbColorMask, 0xF);
+      w.Run();
+      r2.WriteBackForTools(dests[p]);
+      r2.WaitIdle();
+    }
+    CHECK(r2.stats().failed == 0);
+    uint32_t differ[2] = {}, stencil_wrong = 0, sloped = 0, first = 0, previous = 0;
+    for (uint32_t y = 0; y < kSize; ++y) {
+      for (uint32_t x = 0; x < kSize; ++x) {
+        uint32_t words[3];
+        for (uint32_t p = 0; p < 3; ++p) {
+          std::memcpy(&words[p], g_memory + dests[p] + vk::TiledOffset2D(int32_t(x), int32_t(y), kSize, 2), 4);
+          words[p] = std::byteswap(words[p]);
+          stencil_wrong += (words[p] & 0xFF) != 0x5A;
+        }
+        differ[0] += words[1] != words[0];
+        differ[1] += words[2] != words[0];
+        if (x == 0 && y == 0) first = words[0];
+        sloped += x > 0 && words[0] != previous;
+        previous = words[0];
+      }
+    }
+    const vk::RendererStats& st = r2.stats();
+    std::printf("gfx_render_tests: 2x D24FS8 one-sample depth resolve in bands at scale %u: %u (sample 0) and %u "
+                "(sample 1) of %u words differ from 1x, %u stencil bytes wrong (%08X at the corner, %u steps); copied "
+                "back %u\n", scale, differ[0], differ[1], kSize * kSize, stencil_wrong, first, sloped, st.view_resolves);
+    CHECK(differ[0] == 0 && differ[1] == 0 && stencil_wrong == 0 && sloped > kSize * kSize / 2 && first != 0xCDCDCDCD);
+    CHECK(st.view_resolves == 0 && st.view_copies_by_rows == 0);
+    // Resolve timing: the four band resolves under their path, its dispatch timed apart.
+    uint32_t bands_resolved = 0;
+    for (const auto& [path, count] : r2.resolve_paths()) {
+      if (path.find("depth target format 1 ") != std::string::npos && path.find("one sample, 64x32") != std::string::npos) {
+        bands_resolved += count;
+      }
+    }
+    uint64_t dispatch_ns = 0;
+    for (const auto& [name, ns] : r2.ResolvePathGpuNs()) {
+      if (name.find("one sample, 64x32 |dispatch") != std::string::npos) dispatch_ns += ns;
+    }
+    std::printf("gfx_render_tests: resolve timing at scale %u: %u band resolves, their dispatches %llu ns\n", scale,
+                bands_resolved, (unsigned long long)dispatch_ns);
+    CHECK(bands_resolved == 4 && dispatch_ns > 0);
+  }
   // A 2x k_16_16_16_16_FLOAT target resolved to a k_16_16_16_16_FLOAT texture with an exponent bias of -3, straight
   // from its layers (one compute pass: the two samples averaged, times 2^bias) and through its rows (ANY360_VIEWS_
   // RESOLVE_ROWS=1: the layers copied into the rows, blitted, scaled). A full quad in one colour, then a sloped

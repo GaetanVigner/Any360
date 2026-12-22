@@ -581,6 +581,7 @@ int main(int argc, char** argv) {
   uint32_t watch = 0;
   int32_t pick_x = -1, pick_y = -1;
   bool bench = false;
+  bool resolve_times = false;
   bool async = false;
   bool late_reads = false;
   bool no_state = false;  // --no-state: the renderer's state a capture starts from is ignored (as before it was kept)
@@ -619,6 +620,7 @@ int main(int argc, char** argv) {
     else if (!std::strcmp(argv[i], "--profile") && i + 1 < argc) profile = argv[++i];
     else if (!std::strcmp(argv[i], "--profile-cp")) profile_cp = true;
     else if (!std::strcmp(argv[i], "--bench")) bench = true;
+    else if (!std::strcmp(argv[i], "--resolve-times")) resolve_times = true;
     else if (!std::strcmp(argv[i], "--fences-after-gpu")) fences_after_gpu = true;
     else if (!std::strcmp(argv[i], "--async")) async = true;
     else if (!std::strcmp(argv[i], "--late-reads")) late_reads = true;
@@ -850,6 +852,7 @@ int main(int argc, char** argv) {
     });
   }
 #endif
+  renderer.SetResolveTiming(resolve_times);
   if (bench) {
     g_diagnostics = false;
     // Watched: textures are checked again only when the replay rewrites their memory (as a title's write watch).
@@ -921,6 +924,16 @@ int main(int argc, char** argv) {
           last_kind[k] = g.ns_gpu_kind[k];
         }
         std::printf("%c", 10);
+        // --resolve-times: each resolve path's GPU time in this pass, ms a frame (its parts after " |").
+        if (resolve_times) {
+          static std::map<std::string, uint64_t> last_paths;
+          const std::map<std::string, uint64_t> paths = renderer.ResolvePathGpuNs();
+          for (const auto& [name, ns] : paths) {
+            const uint64_t delta = ns - last_paths[name];
+            if (delta) std::printf("gfx_replay: pass %d: resolve GPU %.3f ms a frame: %s%c", pass, delta / 1e6 / frames, name.c_str(), 10);
+          }
+          last_paths = paths;
+        }
       }
       if (async_renderer) {
         static uint64_t last_busy = 0, last_bytes = 0;
@@ -1063,6 +1076,13 @@ int main(int argc, char** argv) {
                   (unsigned long long)renderer.texture_cache()->source_misses_over());
     }
     for (const auto& [path, count] : renderer.resolve_paths()) std::printf("gfx_replay: resolve path %s x%u\n", path.c_str(), count);
+    // --resolve-times: each path's GPU time over the whole run (every pass).
+    for (const auto& [path, ns] : renderer.ResolvePathGpuNs()) {
+      const auto count = renderer.resolve_paths().find(path.substr(0, path.find(" |")));
+      const uint32_t n = count == renderer.resolve_paths().end() ? 0 : count->second;
+      std::printf("gfx_replay: resolve path GPU %s: %.3f ms over %u, %.1f us each\n", path.c_str(), ns / 1e6, n,
+                  n ? ns / 1e3 / n : 0.0);
+    }
     // The textures uploaded most often from guest memory (whole run): base, format, size, uploads, load time.
     std::vector<std::pair<uint32_t, std::array<uint32_t, 5>>> uploaded;
     uint64_t upload_ns = 0;
