@@ -1,0 +1,417 @@
+{
+ "title": "simpsons",
+ "tag": "p",
+ "fps": 475.1111111111111,
+ "procs": 2.390087230373166,
+ "shares": {
+  "(a) title code": {
+   "pct": 22.077035975987254,
+   "ms_frame": 1.1106042468107231
+  },
+  "(b1) D3D runtime": {
+   "pct": 3.1169420998886457,
+   "ms_frame": 0.15680044807485352
+  },
+  "(b2) command processor": {
+   "pct": 0.533285221330688,
+   "ms_frame": 0.02682737085791124
+  },
+  "(c) spin waits": {
+   "pct": 9.953743740433612,
+   "ms_frame": 0.5007316236570508
+  },
+  "(c) waits": {
+   "pct": 46.16685947258644,
+   "ms_frame": 2.3224634977239287
+  },
+  "(d) host": {
+   "pct": 8.250979428155853,
+   "ms_frame": 0.41507260318934275
+  },
+  "(r) renderer + GPU driver": {
+   "pct": 9.901154061617504,
+   "ms_frame": 0.4980860547185797
+  }
+ },
+ "threads": [
+  {
+   "tid": 58836,
+   "name": "Main XThread (F8000030)",
+   "core": 0.7224353296023314,
+   "ms_frame": 1.5205607966372738,
+   "kinds": {
+    "(c) waits": 0.18108675267422972,
+    "(a) title code": 0.673982201869698,
+    "(b1) D3D runtime": 0.10304406273450248,
+    "(d) host": 0.02903531293768947,
+    "(c) spin waits": 0.012821245730341097,
+    "(b2) command processor": 3.0424053539145423e-05
+   }
+  },
+  {
+   "tid": 46592,
+   "name": "",
+   "core": 0.6685344224831187,
+   "ms_frame": 1.407111740493,
+   "kinds": {
+    "(d) host": 0.21658084018432777,
+    "(c) waits": 0.22604662685987795,
+    "(c) spin waits": 0.2673166130621444,
+    "(r) renderer + GPU driver": 0.28967585600619883,
+    "(b2) command processor": 0.0003800638874510521
+   }
+  },
+  {
+   "tid": 34548,
+   "name": "",
+   "core": 0.1895171924371192,
+   "ms_frame": 0.3988902553634408,
+   "kinds": {
+    "(c) waits": 0.8176167417493988,
+    "(b2) command processor": 0.06545465967922727,
+    "(d) host": 0.05659237913500674,
+    "(r) renderer + GPU driver": 0.06028786408038802,
+    "(b1) D3D runtime": 4.835535597914506e-05
+   }
+  },
+  {
+   "tid": 54068,
+   "name": "XThreadD334 (F8000070)",
+   "core": 0.16156183142863348,
+   "ms_frame": 0.3400506274222875,
+   "kinds": {
+    "(c) waits": 0.8318013809946566,
+    "(a) title code": 0.16452225304278345,
+    "(d) host": 0.003676365962559892
+   }
+  },
+  {
+   "tid": 26628,
+   "name": "",
+   "core": 0.14748478105901305,
+   "ms_frame": 0.31042166265928844,
+   "kinds": {
+    "(c) waits": 0.8705622576682496,
+    "(r) renderer + GPU driver": 0.08320585623206811,
+    "(d) host": 0.045745508355659,
+    "(b2) command processor": 0.00048637774402330696
+   }
+  },
+  {
+   "tid": 48364,
+   "name": "",
+   "core": 0.10287994043300369,
+   "ms_frame": 0.21653869595346897,
+   "kinds": {
+    "(r) renderer + GPU driver": 0.09576169416686446,
+    "(c) waits": 0.8938534691524327,
+    "(d) host": 0.01038483668070285
+   }
+  },
+  {
+   "tid": 55436,
+   "name": "",
+   "core": 0.1021448766475505,
+   "ms_frame": 0.21499155515153284,
+   "kinds": {
+    "(r) renderer + GPU driver": 0.09025966116664255,
+    "(c) waits": 0.8993035258233335,
+    "(d) host": 0.010436813010023993
+   }
+  },
+  {
+   "tid": 58900,
+   "name": "XThreadE614 (F8000050)",
+   "core": 0.08391691481620916,
+   "ms_frame": 0.1766258730930502,
+   "kinds": {
+    "(c) waits": 0.7757431608981663,
+    "(d) host": 0.05721409002398853,
+    "(a) title code": 0.16677953868345996,
+    "(b1) D3D runtime": 0.0002632103943851715
+   }
+  },
+  {
+   "tid": 46748,
+   "name": "",
+   "core": 0.033394811224200065,
+   "ms_frame": 0.07028842399855018,
+   "kinds": {
+    "(c) waits": 0.9882467415575815,
+    "(r) renderer + GPU driver": 0.006117822947740158,
+    "(d) host": 0.005635435494678349
+   }
+  },
+  {
+   "tid": 51572,
+   "name": "XThreadC974 (F8000028)",
+   "core": 0.014868438192064124,
+   "ms_frame": 0.03129465475411065,
+   "kinds": {
+    "(c) waits": 0.9980121088907604,
+    "(d) host": 0.001492097189754513,
+    "(a) title code": 0.0001525778841893441,
+    "(b1) D3D runtime": 0.0003076818922891078,
+    "(b2) command processor": 3.55341430065691e-05
+   }
+  },
+  {
+   "tid": 42132,
+   "name": "",
+   "core": 0.012025142612826443,
+   "ms_frame": 0.025310169203797472,
+   "kinds": {
+    "(c) spin waits": 0.9819164390168197,
+    "(c) waits": 0.01662838199783392,
+    "(b2) command processor": 3.400145851655183e-05,
+    "(d) host": 0.0014211775268298625
+   }
+  },
+  {
+   "tid": 50916,
+   "name": "",
+   "core": 0.011251222515844587,
+   "ms_frame": 0.02368124477142219,
+   "kinds": {
+    "(c) spin waits": 0.9969160933020008,
+    "(d) host": 0.002971091719023816,
+    "(c) waits": 0.00011281497897539028
+   }
+  },
+  {
+   "tid": 7144,
+   "name": "XThread1BE8 (F8000044)",
+   "core": 0.010537927490401782,
+   "ms_frame": 0.022179922220209553,
+   "kinds": {
+    "(c) waits": 0.9845468550711634,
+    "(d) host": 0.0018130890367613441,
+    "(a) title code": 0.0002994048317466226,
+    "(c) spin waits": 0.013340651060328645
+   }
+  },
+  {
+   "tid": 45052,
+   "name": "XThreadAFFC (F800004C)",
+   "core": 0.009981527716988793,
+   "ms_frame": 0.021008828216300082,
+   "kinds": {
+    "(c) waits": 0.9953166144153336,
+    "(d) host": 0.0015294483551578715,
+    "(a) title code": 0.0031539372295085223
+   }
+  }
+ ],
+ "shares_redistributed": {
+  "(a) title code": {
+   "pct": 34.51670561403799,
+   "ms_frame": 1.736392506791295
+  },
+  "(b1) D3D runtime": {
+   "pct": 3.906992710313465,
+   "ms_frame": 0.19654462225147648
+  },
+  "(b2) command processor": {
+   "pct": 2.8931733177144383,
+   "ms_frame": 0.1455435673931965
+  },
+  "(c) spin waits": {
+   "pct": 12.610847478391566,
+   "ms_frame": 0.6343995081865902
+  },
+  "(c) waits (thread never seen running)": {
+   "pct": 0.22621319037698912,
+   "ms_frame": 0.011379848734700986
+  },
+  "(d) host": {
+   "pct": 19.765076303697253,
+   "ms_frame": 0.9942991307936451
+  },
+  "(r) renderer + GPU driver": {
+   "pct": 26.08099138546829,
+   "ms_frame": 1.3120266608814843
+  }
+ },
+ "library": [
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B2C150",
+   "pct": 0.7647719078493006,
+   "ms_frame": 0.03847250734305106
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8245EDC8",
+   "pct": 0.6512700076221232,
+   "ms_frame": 0.03276269681637989
+  },
+  {
+   "library": "XDK D3DX and XGraphics (shader compiler)",
+   "function": "sub_82C1DBA0",
+   "pct": 0.4635858676958082,
+   "ms_frame": 0.023321085039875906
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B3AAC8",
+   "pct": 0.4371060421034052,
+   "ms_frame": 0.021988994681835215
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8245E8C8",
+   "pct": 0.2711462139234824,
+   "ms_frame": 0.013640243056975948
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B4ED90",
+   "pct": 0.14497315343287218,
+   "ms_frame": 0.007292998935691155
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B3FBD0",
+   "pct": 0.14318497113370052,
+   "ms_frame": 0.007203042890065651
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8244D360",
+   "pct": 0.14095003172699255,
+   "ms_frame": 0.007090612344626749
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8245EC68",
+   "pct": 0.12359835910425676,
+   "ms_frame": 0.006217721557791042
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8245FA00",
+   "pct": 0.12058655115131393,
+   "ms_frame": 0.006066209973230741
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8245C7A0",
+   "pct": 0.11962842027076993,
+   "ms_frame": 0.006018010376777209
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82AFD228",
+   "pct": 0.09970729112089098,
+   "ms_frame": 0.005015860873592779
+  },
+  {
+   "library": "XDK D3DX and XGraphics (shader compiler)",
+   "function": "sub_8247F498",
+   "pct": 0.08906977256767357,
+   "ms_frame": 0.004480731370991929
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B47EA8",
+   "pct": 0.07331201265895862,
+   "ms_frame": 0.003688023731529926
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B39B70",
+   "pct": 0.06937752907373365,
+   "ms_frame": 0.0034900961572164758
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8243C5C0",
+   "pct": 0.06499786183873545,
+   "ms_frame": 0.0032697732372331343
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_82455570",
+   "pct": 0.0567343763584841,
+   "ms_frame": 0.0028540715063573034
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B04430",
+   "pct": 0.056727138452773836,
+   "ms_frame": 0.0028537073972971666
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_82444BD8",
+   "pct": 0.05076897838983317,
+   "ms_frame": 0.0025539770405465004
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B5E230",
+   "pct": 0.05017956111177572,
+   "ms_frame": 0.0025243258983883667
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8245F3D8",
+   "pct": 0.04316823331939977,
+   "ms_frame": 0.0021716150349162804
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8245EB08",
+   "pct": 0.04164187439200805,
+   "ms_frame": 0.0020948302387705244
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_82457F50",
+   "pct": 0.041047422049108676,
+   "ms_frame": 0.002064925803353165
+  },
+  {
+   "library": "C runtime (CRT)",
+   "function": "sub_82A3CD80",
+   "pct": 0.04012065542664246,
+   "ms_frame": 0.0020183040128268948
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B1D038",
+   "pct": 0.03961305795226623,
+   "ms_frame": 0.0019927688861311826
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82A9DCC8",
+   "pct": 0.03943158582358864,
+   "ms_frame": 0.0019836397749132483
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8245F810",
+   "pct": 0.039078082312812054,
+   "ms_frame": 0.001965856477338429
+  },
+  {
+   "library": "Havok Physics",
+   "function": "sub_82B3E998",
+   "pct": 0.03883587471447878,
+   "ms_frame": 0.001953672016181082
+  },
+  {
+   "library": "XDK D3DX and XGraphics (shader compiler)",
+   "function": "sub_8248F6A8",
+   "pct": 0.038472196176834145,
+   "ms_frame": 0.0019353768551449103
+  },
+  {
+   "library": "XDK D3D runtime",
+   "function": "sub_8244CF78",
+   "pct": 0.03835869742352249,
+   "ms_frame": 0.0019296672029265264
+  }
+ ]
+}

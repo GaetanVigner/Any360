@@ -1,0 +1,45 @@
+simpsons p: exe samples 139077068760 cycles; guest functions 81039735000 (58.3% of the exe's)
+
+class            at the sampled instruction   at the one before (skid)
+  alu                36.7%                      26.4%
+  bswap              20.1%                       5.6%
+  ctx load/store     19.5%                      19.7%
+  other memory        7.4%                       6.0%
+  guest access        6.7%                      34.1%
+  vector/float        5.2%                       5.7%
+  call/ret/jmp        2.8%                       1.1%
+  window check        1.4%                       0.9%
+  stack               0.3%                       0.3%
+  fp control          0.0%                       0.2%
+
+rex::ppc / simde helpers called by them: 18.9% of guest code + helpers
+  12.15%  rex::ppc::CRRegister::compare
+   1.77%  simde_mm_shuffle_epi8
+   1.24%  rex::ppc::FPSCRRegister::disableFlushMode
+   0.84%  simde_mm_store_si128
+   0.67%  simde_mm_store_ps
+   0.49%  simde_mm_load_ps
+   0.39%  simde_mm_mul_ps
+   0.32%  simde_mm_load_si128
+
+hottest guest functions (% of the guest functions' cycles):
+   3.78%  sub_82B2C150
+   3.22%  sub_8245EDC8
+   2.29%  sub_82C1DBA0
+   2.16%  sub_82B3AAC8
+   1.69%  sub_826B5770
+   1.16%  sub_8245DF88
+   0.93%  sub_8270E3E8
+   0.93%  sub_82A3C410
+   0.92%  sub_8270A7A0
+   0.80%  sub_82723D80
+   0.74%  sub_826BA7B8
+   0.72%  sub_82B4ED90
+   0.71%  sub_82723C80
+   0.71%  sub_82B3FBD0
+   0.68%  sub_8244BF68
+   0.64%  sub_823F2D98
+   0.64%  sub_82A3C418
+   0.64%  sub_82690168
+   0.62%  sub_82A3C41C
+   0.61%  sub_8245EC68

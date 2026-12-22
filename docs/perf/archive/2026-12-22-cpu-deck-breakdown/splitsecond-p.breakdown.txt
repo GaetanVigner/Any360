@@ -1,0 +1,144 @@
+splitsecond p: 30.0 s sampled, 8500 addresses, exe F:\Split-Second\SplitSecondRewrite\out\build-patchset\splitsecond.exe
+process: 2.82 processors on average (84.7 s of CPU), 4.25 G thread-cycles a CPU second
+window: 8.7 FPS average of 5 periods: 70s 20.7 2085dr; 75s 1.8 command processor cpu198 gpu18; 80s 4.2 1213dr; 85s 6.8 command processor cpu335 gpu64; 90s 10.2 2187dr
+
+shares of the sampled cycles (ms a frame = CPU time a frame, all threads):
+   15.7%   50.71 ms/f  (a) title code
+            12.8%  SPLITSECOND1.DLL (the game)
+             2.8%  XAPI (Win32 layer over the kernel and XAM)
+   38.9%  125.64 ms/f  (b1) D3D runtime
+            38.9%  recompiled XDK D3D runtime
+    0.2%    0.64 ms/f  (b2) command processor
+   17.4%   56.28 ms/f  (c) waits
+            12.5%  ZwWaitForAlertByThreadId
+             2.7%  ZwDelayExecution
+             1.1%  ZwWaitForSingleObject
+             0.7%  ZwWaitForMultipleObjects
+   18.2%   58.77 ms/f  (d) host
+            15.0%  DLL VCRUNTIME140.dll
+             2.0%  DLL ntdll.dll
+             0.5%  exe C++ (std, other)
+             0.4%  DLL win32u.dll
+    9.5%   30.64 ms/f  (r) renderer + GPU driver
+             7.0%  Any360 gfx/renderer
+             2.5%  nvoglv64.dll
+
+shares with a parked thread's cycles given back to its own work (see the profiler note):
+   20.6%   66.43 ms/f  (a) title code
+   39.7%  128.16 ms/f  (b1) D3D runtime
+    0.6%    1.89 ms/f  (b2) command processor
+    0.5%    1.51 ms/f  (c) waits (thread never seen running)
+   24.4%   78.73 ms/f  (d) host
+   14.2%   45.97 ms/f  (r) renderer + GPU driver
+
+threads, whole window (busy share of one core; busy ms a frame; what it runs):
+   93.3% 106.76 ms/f  t57428 "Main XThread (F8000030)"  [(b1)68%, (a) 29%, (d) 1%, (c) 1%]
+   77.1%  88.25 ms/f  t57804 ""  [(d) 63%, (r) 30%, (c) 6%, (b2)0%]
+   51.3%  58.67 ms/f  t7768 "XThread1E58 (F8000050)"  [(b1)74%, (a) 25%, (c) 2%, (d) 0%]
+   11.9%  13.60 ms/f  t51832 "XThreadCA78 (F800004C)"  [(b1)68%, (a) 23%, (c) 9%, (d) 0%]
+    4.7%   5.42 ms/f  t31136 "XThread79A0 (F800006C)"  [(c) 70%, (a) 21%, (d) 8%]
+    4.5%   5.13 ms/f  t48396 ""  [(c) 72%, (r) 27%, (d) 1%, (b2)0%]
+    3.8%   4.38 ms/f  t51748 ""  [(c) 73%, (r) 18%, (d) 9%, (b2)0%]
+    2.9%   3.27 ms/f  t53044 ""  [(c) 62%, (b2)19%, (r) 12%, (d) 8%]
+    2.2%   2.52 ms/f  t57232 ""  [(c) 92%, (r) 7%, (d) 1%]
+    2.2%   2.47 ms/f  t45884 ""  [(c) 90%, (r) 8%, (d) 1%]
+    1.4%   1.64 ms/f  t50876 "XThreadC6BC (F8000074)"  [(c) 78%, (a) 22%, (d) 0%]
+    1.3%   1.43 ms/f  t51924 ""  [(c) 100%, (d) 0%, (b2)0%]
+    1.1%   1.31 ms/f  t57512 "XThreadE0A8 (F8000028)"  [(c) 100%, (d) 0%, (a) 0%, (b1)0%]
+    1.1%   1.25 ms/f  t47828 "XThreadBAD4 (F8000068)"  [(c) 93%, (a) 5%, (d) 2%, (b1)0%]
+
+functions that asked for the DLL time (waits, driver calls), share of all sampled cycles:
+   30.9%  any360_XexGetProcedureAddress
+   17.8%  any360::sys::ObjectManager::DereferenceObject(struct any360::sys::Guest, unsigned int)
+   12.9%  any360::gfx::vk::VulkanRenderer::Flush(void)
+    6.7%  _Cnd_timedwait_for_unchecked
+    3.8%  any360_KeGetCurrentProcessType
+    3.4%  std::_Uninitialized_copy_n
+    2.1%  std::chrono::steady_clock::now
+    1.2%  std::condition_variable::wait
+    0.9%  any360_NtWaitForSingleObjectEx
+    0.7%  any360::gfx::vk::VulkanRenderer::RecordLoop(unsigned int)
+    0.6%  std::_Vector_const_iterator<std::_Vector_val<std::_Simple_types<VkBufferCopy> > >::operator++
+    0.6%  std::_Func_class<void>::_Set
+    0.4%  any360::host::rexglue::`anonymous namespace'::InterruptThread::Run::<lambda_1>::operator()
+    0.4%  any360::sys::ObjectManager::SleepInWait(struct any360::sys::Guest, class std::unique_lock<class std::recursive
+    0.4%  any360::sys::ObjectManager::ReleaseMutant(struct any360::sys::Guest, unsigned int, unsigned int, unsigned int 
+
+top functions:
+  26.36%  sub_888E0A70
+  14.93%  VCRUNTIME140.dll!__NLG_Return2
+  12.49%  ntdll.dll!ZwWaitForAlertByThreadId
+  11.29%  sub_888E5A18
+   6.09%  sub_888BBA8C
+   3.86%  sub_888BBA3C
+   3.20%  any360::gfx::vk::VulkanRenderer::MemExported(class std::vector<struct any360::gfx::vk::VulkanRenderer::MemExport, class 
+   2.77%  sub_888FCB38
+   2.74%  ntdll.dll!ZwDelayExecution
+   2.45%  nvoglv64.dll!None
+   1.16%  ntdll.dll!ZwFreeVirtualMemory
+   1.14%  ntdll.dll!ZwWaitForSingleObject
+   0.90%  sub_888E7338
+   0.75%  std::_Tree_val<std::_Tree_simple_types<std::pair<const std::array<unsigned int,5>,std::unique_ptr<any360::gfx::vk::Textu
+   0.71%  ntdll.dll!ZwWaitForMultipleObjects
+   0.59%  any360::gfx::vk::TextureCache::MemoryChanged(unsigned int, unsigned int)
+   0.39%  ntdll.dll!ZwQueryVirtualMemory
+   0.35%  any360::gfx::vk::VulkanRenderer::FinishMemExportLogs(struct any360::gfx::vk::VulkanRenderer::Batch &)
+   0.28%  sub_888AC3B8
+   0.28%  any360::gfx::vk::TextureCache::CachedOver
+   0.24%  any360::gfx::vk::VulkanRenderer::Draw(struct any360::gfx::DrawCall const &)
+   0.20%  win32u.dll!NtGdiDdDDICreateAllocation
+   0.19%  rexruntime.dll!None
+   0.16%  ntdll.dll!ZwAlertThreadByThreadId
+   0.15%  std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const std::array<unsigned int,5>,st
+   0.13%  ntdll.dll!RtlSizeHeap
+   0.13%  any360::gfx::vk::VulkanRenderer::Flush(void)
+   0.10%  ntdll.dll!RtlSleepConditionVariableSRW
+   0.10%  sub_885E9190
+   0.09%  sub_88810598
+   0.09%  any360::gfx::vk::`anonymous namespace'::HashMemoryAvx2
+   0.08%  std::upper_bound
+   0.08%  any360::gfx::CommandProcessor::ExecutePacket(struct any360::gfx::CommandProcessor::Reader &, int)
+   0.07%  win32u.dll!NtGdiDdDDISubmitCommandToHwQueue
+   0.07%  ntdll.dll!ZwProtectVirtualMemory
+   0.07%  std::unique_ptr<any360::gfx::vk::VulkanRenderer::Surface,std::default_delete<any360::gfx::vk::VulkanRenderer::Surface> >
+   0.07%  sub_888B2A98
+   0.07%  sub_888BC0D0
+   0.07%  any360::gfx::vk::`anonymous namespace'::WriteGroup
+   0.07%  ntdll.dll!ZwAlertThreadByThreadIdEx
+   0.07%  sub_888F0350
+   0.06%  VCRUNTIME140.dll!memmove
+   0.06%  std::unique_ptr<any360::gfx::vk::TextureCache::Texture,std::default_delete<any360::gfx::vk::TextureCache::Texture> >::op
+   0.05%  nvgpucomp64.dll!None
+   0.05%  sub_88DE50F8
+
+XDK library functions (modules.json ranges; % of all sampled cycles, CPU ms a frame):
+  26.36%  85.075 ms/f  sub_888E0A70  XDK D3D runtime
+  11.29%  36.419 ms/f  sub_888E5A18  XDK D3D runtime
+   6.09%  19.641 ms/f  sub_888BBA8C  SPLITSECOND1.DLL (the game)
+   3.86%  12.444 ms/f  sub_888BBA3C  SPLITSECOND1.DLL (the game)
+   2.77%   8.945 ms/f  sub_888FCB38  XAPI (Win32 layer over the kernel and XAM)
+   0.90%   2.918 ms/f  sub_888E7338  XDK D3D runtime
+   0.28%   0.915 ms/f  sub_888AC3B8  SPLITSECOND1.DLL (the game)
+   0.10%   0.308 ms/f  sub_885E9190  SPLITSECOND1.DLL (the game)
+   0.09%   0.298 ms/f  sub_88810598  SPLITSECOND1.DLL (the game)
+   0.07%   0.217 ms/f  sub_888B2A98  SPLITSECOND1.DLL (the game)
+   0.07%   0.214 ms/f  sub_888BC0D0  C runtime (CRT)
+   0.07%   0.210 ms/f  sub_888F0350  XDK D3D runtime
+   0.05%   0.152 ms/f  sub_88DE50F8  SPLITSECOND1.DLL (the game)
+   0.04%   0.137 ms/f  sub_888E4E08  XDK D3D runtime
+   0.04%   0.127 ms/f  sub_888BBA24  SPLITSECOND1.DLL (the game)
+   0.04%   0.122 ms/f  sub_884D5558  SPLITSECOND1.DLL (the game)
+   0.03%   0.102 ms/f  sub_8860A498  SPLITSECOND1.DLL (the game)
+   0.03%   0.101 ms/f  sub_88607AF8  SPLITSECOND1.DLL (the game)
+   0.03%   0.096 ms/f  sub_888EF3D0  XDK D3D runtime
+   0.02%   0.079 ms/f  sub_88667A20  SPLITSECOND1.DLL (the game)
+   0.02%   0.079 ms/f  sub_887FFD50  SPLITSECOND1.DLL (the game)
+   0.02%   0.076 ms/f  sub_883DDAC8  SPLITSECOND1.DLL (the game)
+   0.02%   0.073 ms/f  sub_888EF190  XDK D3D runtime
+   0.02%   0.068 ms/f  sub_88811768  SPLITSECOND1.DLL (the game)
+   0.02%   0.067 ms/f  sub_883F6088  SPLITSECOND1.DLL (the game)
+   0.02%   0.064 ms/f  sub_8880EE08  SPLITSECOND1.DLL (the game)
+   0.02%   0.063 ms/f  sub_888D63E8  XDK D3D runtime
+   0.02%   0.058 ms/f  sub_8834ED68  SPLITSECOND1.DLL (the game)
+   0.02%   0.057 ms/f  sub_884D4C50  SPLITSECOND1.DLL (the game)
+   0.02%   0.056 ms/f  sub_887FD048  SPLITSECOND1.DLL (the game)

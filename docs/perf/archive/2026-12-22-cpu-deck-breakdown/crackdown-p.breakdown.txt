@@ -1,0 +1,189 @@
+crackdown p: 40.0 s sampled, 38123 addresses, exe F:\Crackdown\crackdown-any360-sys\build-release\crackdown.exe
+process: 3.30 processors on average (131.9 s of CPU), 4.12 G thread-cycles a CPU second
+window: 121.4 FPS average of 10 periods: 79s 126.9 3747dr; 84s 130.4 command processor cpu323 gpu38; 89s 122.5 3766dr; 94s 125.7 command processor cpu322 gpu37; 99s 113.8 3755dr; 104s 117.7 command processor cpu311 gpu35; 109s 113.6 3791dr; 114s 120.2 command processor cpu330 gpu36; 119s 115.7 3824dr; 124s 127.4 command processor cpu336 gpu38
+
+shares of the sampled cycles (ms a frame = CPU time a frame, all threads):
+   20.7%    5.61 ms/f  (a) title code
+            10.9%  game code
+             6.6%  rex::ppc / simde helpers
+             1.0%  Havok Physics
+             0.7%  register save/restore helpers
+             0.6%  Kynapse (AI)
+             0.4%  Lua
+    2.8%    0.76 ms/f  (b1) D3D runtime
+             2.4%  Any360 natives
+             0.4%  recompiled XDK D3D runtime
+    7.8%    2.13 ms/f  (b2) command processor
+             3.2%  any360::gfx::CommandProcessor::ExecutePacket
+             0.9%  any360::gfx::CommandProcessor::ExecuteType3
+             0.9%  any360::gfx::CommandProcessor::Next
+             0.9%  any360::gfx::CommandProcessor::ExecuteType0
+             0.4%  any360::gfx::CommandProcessor::ExecuteRecord
+    1.0%    0.27 ms/f  (c) spin waits
+             1.0%  ZwDelayExecution
+   35.7%    9.70 ms/f  (c) waits
+            33.4%  ZwWaitForAlertByThreadId
+             1.1%  ZwWaitForSingleObject
+             0.6%  ZwAlertThreadByThreadId
+             0.3%  ZwWaitForMultipleObjects
+   12.1%    3.28 ms/f  (d) host
+             4.8%  exe C++ (std, other)
+             4.3%  DLL VCRUNTIME140.dll
+             1.2%  DLL win32u.dll
+             1.1%  DLL ntdll.dll
+   19.9%    5.40 ms/f  (r) renderer + GPU driver
+            14.8%  Any360 gfx/renderer
+             5.1%  nvoglv64.dll
+
+shares with a parked thread's cycles given back to its own work (see the profiler note):
+   31.5%    8.55 ms/f  (a) title code
+    3.9%    1.07 ms/f  (b1) D3D runtime
+   10.0%    2.72 ms/f  (b2) command processor
+    1.2%    0.32 ms/f  (c) spin waits
+    0.3%    0.09 ms/f  (c) waits (thread never seen running)
+   19.1%    5.18 ms/f  (d) host
+   33.9%    9.21 ms/f  (r) renderer + GPU driver
+
+threads, whole window (busy share of one core; busy ms a frame; what it runs):
+   85.3%   7.03 ms/f  t37512 ""  [(r) 58%, (d) 32%, (c) 11%, (c) 0%]
+   54.3%   4.48 ms/f  t56368 ""  [(b2)48%, (c) 22%, (r) 16%, (d) 14%]
+   50.2%   4.14 ms/f  t30304 "XThread7660 (F800005C)"  [(a) 62%, (c) 18%, (b1)17%, (d) 3%]
+   42.7%   3.52 ms/f  t53000 "Main XThread (F8000030)"  [(a) 65%, (c) 31%, (d) 3%, (b1)1%]
+   18.9%   1.56 ms/f  t51724 ""  [(c) 83%, (r) 15%, (d) 2%]
+   18.8%   1.55 ms/f  t49508 ""  [(c) 81%, (r) 17%, (d) 2%]
+   15.2%   1.26 ms/f  t51812 "XThreadCA64 (F8000044)"  [(a) 50%, (c) 46%, (d) 2%, (b1)1%]
+    8.3%   0.68 ms/f  t48260 ""  [(c) 78%, (r) 13%, (d) 9%]
+    8.2%   0.67 ms/f  t55320 ""  [(c) 92%, (r) 5%, (d) 2%]
+    6.4%   0.53 ms/f  t59292 "XThreadE79C (F8000048)"  [(c) 87%, (a) 11%, (d) 1%, (c) 1%]
+    6.0%   0.50 ms/f  t52036 "XThreadCB44 (F800004C)"  [(c) 87%, (a) 11%, (d) 1%, (c) 1%]
+    1.7%   0.14 ms/f  t42812 "XThreadA73C (F8000028)"  [(c) 100%, (d) 0%, (b1)0%, (a) 0%]
+    1.2%   0.10 ms/f  t40996 "XThreadA024 (F8000040)"  [(c) 98%, (b1)1%, (d) 0%, (a) 0%]
+    1.1%   0.09 ms/f  t56168 ""  [(c) 99%, (c) 1%, (d) 0%]
+
+functions that asked for the DLL time (waits, driver calls), share of all sampled cycles:
+    9.3%  _Cnd_timedwait_for_unchecked
+    4.9%  any360::gfx::vk::VulkanRenderer::RecordLoop(unsigned int)
+    2.0%  guest_base_sub_825F0B50
+    2.0%  guest_base_sub_826CFCE0
+    2.0%  crackdown::hooks::GpuPoll(struct PPCContext &, unsigned char *, void (__cdecl *)(struct PPCContext &, unsigned
+    1.7%  any360::gfx::AsyncRenderer::Execute(enum any360::gfx::AsyncRenderer::Op, unsigned char const *, unsigned int)
+    1.6%  std::condition_variable::wait
+    0.8%  any360::gfx::vk::VulkanRenderer::Draw(struct any360::gfx::DrawCall const &)
+    0.8%  any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator()
+    0.6%  any360::gfx::AsyncRenderer::SendRegisters(void)
+    0.5%  any360::gfx::vk::VulkanRenderer::Flush(void)
+    0.4%  any360::gfx::vk::VulkanRenderer::RecordJob(struct VkCommandBuffer_T *, struct any360::gfx::vk::VulkanRenderer:
+    0.4%  any360::gfx::vk::VulkanRenderer::Record(void)
+    0.4%  any360::gfx::vk::Presenter::PresentWith(unsigned int const *, class std::function<(struct VkCommandBuffer_T *,
+    0.3%  std::vector<std::unique_ptr<any360::gfx::vk::VulkanRenderer::RecordTask,std::default_delete<any360::gfx::vk::V
+
+top functions:
+  33.39%  ntdll.dll!ZwWaitForAlertByThreadId
+   5.07%  nvoglv64.dll!None
+   4.02%  any360::gfx::vk::VulkanRenderer::Draw(struct any360::gfx::DrawCall const &)
+   3.20%  any360::gfx::CommandProcessor::ExecutePacket(struct any360::gfx::CommandProcessor::Reader &, int)
+   2.91%  VCRUNTIME140.dll!__NLG_Return2
+   2.34%  rex::ppc::CRRegister::compare
+   1.34%  VCRUNTIME140.dll!memmove
+   1.21%  guest_base_sub_82252150
+   1.20%  simde_mm_shuffle_epi8
+   1.14%  guest_base_sub_823B3328
+   1.11%  ntdll.dll!ZwWaitForSingleObject
+   1.00%  ntdll.dll!ZwDelayExecution
+   0.94%  any360::gfx::CommandProcessor::ExecuteType3(struct any360::gfx::CommandProcessor::Reader &, unsigned int, int)
+   0.90%  guest_base_sub_825BB3B8
+   0.87%  any360::gfx::CommandProcessor::Next
+   0.85%  any360::gfx::CommandProcessor::ExecuteType0(struct any360::gfx::CommandProcessor::Reader &, unsigned int)
+   0.78%  any360::gfx::AsyncRenderer::SendRegisters(void)
+   0.71%  any360::gfx::vk::VulkanRenderer::Draw::<lambda_0>::operator()
+   0.71%  guest_base_sub_825AA008
+   0.64%  ntdll.dll!ZwAlertThreadByThreadId
+   0.57%  std::fill_n
+   0.53%  any360::gfx::vk::`anonymous namespace'::ClockNow
+   0.48%  std::_Atomic_storage<unsigned long long,8>::store
+   0.46%  any360::gfx::`anonymous namespace'::SwapWordsSsse3
+   0.41%  any360::gfx::CommandProcessor::ExecuteRecord(struct any360::gfx::CommandProcessor::Reader &, unsigned int, int)
+   0.38%  win32u.dll!NtGdiDdDDICreateAllocation
+   0.37%  any360::gfx::AsyncRenderer::Execute(enum any360::gfx::AsyncRenderer::Op, unsigned char const *, unsigned int)
+   0.36%  std::unique_ptr<any360::gfx::vk::VulkanRenderer::Surface,std::default_delete<any360::gfx::vk::VulkanRenderer::Surface> >
+   0.35%  rex::ppc::vrsqrtefp_bits
+   0.33%  any360::gfx::`anonymous namespace'::SameWords
+   0.33%  any360::gfx::vk::VulkanRenderer::GroupNewer
+   0.33%  win32u.dll!NtDxgkSubmitPresentToHwQueue
+   0.32%  any360::gfx::vk::`anonymous namespace'::Place::<lambda_0>::operator()
+   0.31%  simde_mm_store_si128
+   0.31%  ntdll.dll!ZwWaitForMultipleObjects
+   0.30%  std::_Byteswap_ulong
+   0.30%  std::_Tree_val<std::_Tree_simple_types<std::pair<const std::array<unsigned int,5>,std::unique_ptr<any360::gfx::vk::Textu
+   0.27%  ntdll.dll!RtlQueryPerformanceCounter
+   0.27%  any360::gfx::vk::`anonymous namespace'::ClockNs
+   0.27%  `anonymous namespace'::_Mismatching::_Mismatch_impl<unsigned int>
+   0.27%  simde_mm_load_ps
+   0.26%  any360::gfx::CountSwapped
+   0.25%  ntdll.dll!RtlSizeHeap
+   0.25%  any360::gfx::vk::VulkanRenderer::MarkWritten(struct any360::gfx::vk::VulkanRenderer::Surface *, int, int)
+   0.25%  any360::gfx::`anonymous namespace'::SwapWords
+
+(d) host, top functions (% of all sampled cycles):
+   2.91%  VCRUNTIME140.dll!__NLG_Return2
+   1.34%  VCRUNTIME140.dll!memmove
+   0.57%  std::fill_n
+   0.48%  std::_Atomic_storage<unsigned long long,8>::store
+   0.38%  win32u.dll!NtGdiDdDDICreateAllocation
+   0.33%  win32u.dll!NtDxgkSubmitPresentToHwQueue
+   0.30%  std::_Byteswap_ulong
+   0.27%  ntdll.dll!RtlQueryPerformanceCounter
+   0.27%  `anonymous namespace'::_Mismatching::_Mismatch_impl<unsigned int>
+   0.25%  ntdll.dll!RtlSizeHeap
+   0.22%  rexruntime.dll!None
+   0.22%  isinf
+   0.21%  ntdll.dll!ZwQueryVirtualMemory
+   0.19%  std::_Find_unchecked
+   0.16%  std::equal
+   0.15%  win32u.dll!NtGdiDdDDIDestroyAllocation2
+   0.13%  std::_Atomic_integral<unsigned long long,8>::fetch_add
+   0.12%  std::_Partition_by_pivot_unchecked<struct std::pair<unsigned int, unsigned int> *, struct std::less<void>>(struct std::p
+   0.11%  std::_Atomic_storage<bool,1>::load
+   0.11%  ntdll.dll!RtlFreeHeap
+   0.10%  std::operator<=>
+   0.09%  std::_Tree<std::_Tmap_traits<unsigned int,VkImageView_T *,std::less<unsigned int>,std::allocator<std::pair<const unsigne
+   0.09%  std::vector<unsigned long long,std::allocator<unsigned long long> >::_Emplace_one_at_back
+   0.09%  std::_Tree<std::_Tmap_traits<std::array<unsigned int,10>,VkSampler_T *,std::less<std::array<unsigned int,10> >,std::allo
+   0.08%  std::vector<unsigned long long,std::allocator<unsigned long long> >::_Emplace_back_with_unused_capacity
+   0.08%  std::upper_bound
+   0.08%  win32u.dll!NtGdiDdDDISubmitSignalSyncObjectsToHwQueue
+   0.08%  memcpy
+   0.07%  std::swap
+   0.07%  std::lexicographical_compare_three_way
+
+XDK library functions (modules.json ranges; % of all sampled cycles, CPU ms a frame):
+   0.20%   0.054 ms/f  sub_82AE3680  Lua
+   0.15%   0.040 ms/f  sub_829A9F38  Havok Physics
+   0.11%   0.030 ms/f  sub_829C0C30  Havok Physics
+   0.10%   0.026 ms/f  sub_82AE1FC8  Lua
+   0.09%   0.025 ms/f  sub_829BF8F8  Havok Physics
+   0.08%   0.021 ms/f  sub_82A220D0  Kynapse (AI)
+   0.07%   0.020 ms/f  sub_82A13D68  Kynapse (AI)
+   0.07%   0.020 ms/f  sub_82A14048  Kynapse (AI)
+   0.06%   0.017 ms/f  sub_829A93D8  Havok Physics
+   0.06%   0.017 ms/f  sub_826B9FF8  XDK D3D runtime
+   0.06%   0.015 ms/f  sub_829AAFF0  Havok Physics
+   0.05%   0.013 ms/f  sub_82719CA0  SpeedTree
+   0.04%   0.011 ms/f  sub_829BF190  Havok Physics
+   0.04%   0.010 ms/f  sub_826C0D38  XDK D3D runtime
+   0.03%   0.009 ms/f  sub_829B8378  Havok Physics
+   0.03%   0.009 ms/f  sub_82AE0740  Lua
+   0.03%   0.009 ms/f  sub_82A22188  Kynapse (AI)
+   0.03%   0.009 ms/f  sub_82958390  Havok Physics
+   0.03%   0.009 ms/f  sub_82A11980  Kynapse (AI)
+   0.03%   0.007 ms/f  sub_82A15398  Kynapse (AI)
+   0.03%   0.007 ms/f  sub_8298D220  Havok Physics
+   0.03%   0.007 ms/f  sub_82A140F8  Kynapse (AI)
+   0.03%   0.007 ms/f  sub_826B3070  XDK D3D runtime
+   0.03%   0.007 ms/f  sub_82A13110  Kynapse (AI)
+   0.02%   0.006 ms/f  sub_82A21920  Kynapse (AI)
+   0.02%   0.006 ms/f  sub_826BA730  XDK D3D runtime
+   0.02%   0.006 ms/f  sub_82A243A0  Kynapse (AI)
+   0.02%   0.005 ms/f  sub_8271FB68  SpeedTree
+   0.02%   0.005 ms/f  sub_82A24700  Kynapse (AI)
+   0.02%   0.005 ms/f  sub_829A28F0  Havok Physics

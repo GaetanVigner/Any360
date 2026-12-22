@@ -1,0 +1,45 @@
+mirrorsedge p: exe samples 252827953980 cycles; guest functions 145728397080 (57.6% of the exe's)
+
+class            at the sampled instruction   at the one before (skid)
+  alu                29.3%                      20.0%
+  bswap              27.6%                       4.0%
+  ctx load/store     17.6%                      17.5%
+  other memory        8.0%                       4.8%
+  vector/float        7.4%                       7.1%
+  guest access        6.2%                      44.5%
+  call/ret/jmp        2.1%                       0.8%
+  window check        1.4%                       0.7%
+  stack               0.4%                       0.5%
+  fp control          0.0%                       0.1%
+
+rex::ppc / simde helpers called by them: 15.1% of guest code + helpers
+  10.00%  rex::ppc::CRRegister::compare
+   1.30%  simde_mm_shuffle_epi8
+   0.89%  simde_mm_store_si128
+   0.59%  rex::ppc::FPSCRRegister::disableFlushMode
+   0.40%  simde_mm_load_si128
+   0.34%  simde_mm_store_ps
+   0.27%  simde_mm_add_ps
+   0.17%  simde_mm_mul_ps
+
+hottest guest functions (% of the guest functions' cycles):
+   7.87%  sub_8278B508
+   2.89%  sub_822B7AA8
+   2.62%  sub_8272E2F0
+   2.32%  sub_82703910
+   2.02%  sub_82732AF8
+   1.91%  sub_829E37C0
+   1.68%  sub_8244B6F0
+   1.57%  sub_82573C88
+   1.55%  sub_823734B0
+   1.24%  sub_82817158
+   1.11%  sub_828127E0
+   1.08%  sub_82805728
+   1.02%  sub_829E40B0
+   0.95%  sub_82816110
+   0.84%  sub_82732268
+   0.82%  sub_829E4060
+   0.75%  sub_82732768
+   0.71%  sub_82826620
+   0.70%  sub_829E40B8
+   0.65%  sub_829E40BC
