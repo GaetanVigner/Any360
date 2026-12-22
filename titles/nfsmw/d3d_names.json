@@ -1,0 +1,48 @@
+{
+ "_comment": "Names of nfsmw's XDK D3D runtime functions, matched to the named functions of crackdown, codbo by instructions with addresses and numbers masked (tools/d3d_names_map.py): the same instructions, or at least 85% the same with the next closest candidate 10 points behind; a name matched to two functions, or a function to two names, left out. Address -> [name, description, how it was matched].",
+ "0x82587C80": [
+  "D3D_GpuFormatBlock",
+  "a GPU texture format's block width and height in texels, to *r4 then *r5",
+  "the same instructions as crackdown's"
+ ],
+ "0x82588068": [
+  "D3D_TextureLevelBytes",
+  "r3-r5 a level's sizes aligned in place to the format's blocks (sub_826ACFE8), the pitch and the depth; r3 its bytes, 4 KB rounded",
+  "96% the same as crackdown's"
+ ],
+ "0x82588790": [
+  "D3D_TextureDimensions",
+  "the width, height and depth from the fetch constant's +36 by its dimension (+48), +1 (or +3 with +40 bit 31), to *r4, *r5, *r6",
+  "the same instructions as crackdown's"
+ ],
+ "0x82589EA8": [
+  "D3DDevice_CreateTexture",
+  "",
+  "94% the same as codbo's"
+ ],
+ "0x8258B5D0": [
+  "D3DDevice_GetRenderState_BlendFactor",
+  "RB_BLEND_RED-ALPHA back to a D3DCOLOR (fmadds, fctidz)",
+  "the same instructions as crackdown's"
+ ],
+ "0x8258D140": [
+  "D3DDevice_GetSamplerState_BorderColor",
+  "returns border_color (the stage's fetch constant)",
+  "the same instructions as crackdown's"
+ ],
+ "0x82595FA0": [
+  "D3D_ChainSegment",
+  "a segment's 16-byte header written and linked after the last pending one",
+  "the same instructions as crackdown's"
+ ],
+ "0x82596FB0": [
+  "D3D_SegmentSubmit",
+  "a segment submitted: straight to the ring's submit, or chained after the pending ones under the kernel's lock",
+  "the same instructions as crackdown's"
+ ],
+ "0x8259C278": [
+  "D3DDevice_CreateVertexDeclaration",
+  "builds a declaration object",
+  "87% the same as crackdown's"
+ ]
+}

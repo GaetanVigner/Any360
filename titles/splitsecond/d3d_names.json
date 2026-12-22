@@ -1,0 +1,93 @@
+{
+ "_comment": "Names of splitsecond's XDK D3D runtime functions, matched to the named functions of crackdown, codbo by instructions with addresses and numbers masked (tools/d3d_names_map.py): the same instructions, or at least 85% the same with the next closest candidate 10 points behind; a name matched to two functions, or a function to two names, left out. Address -> [name, description, how it was matched].",
+ "0x888D19C0": [
+  "D3D_TextureDimensions",
+  "the width, height and depth from the fetch constant's +36 by its dimension (+48), +1 (or +3 with +40 bit 31), to *r4, *r5, *r6",
+  "95% the same as crackdown's"
+ ],
+ "0x888D1B28": [
+  "D3D_GpuFormatBlock",
+  "a GPU texture format's block width and height in texels, to *r4 then *r5",
+  "the same instructions as crackdown's"
+ ],
+ "0x888D37D8": [
+  "D3DDevice_CreateTexture",
+  "",
+  "the same instructions as codbo's"
+ ],
+ "0x888D4070": [
+  "D3DDevice_SetRenderState_AlphaBlendEnable",
+  "blend flags bit 31; render targets' blend words",
+  "94% the same as crackdown's"
+ ],
+ "0x888D4400": [
+  "D3DDevice_SetRenderState_SeparateAlphaBlendEnable",
+  "blend flags bit 30; render targets' blend words",
+  "91% the same as crackdown's"
+ ],
+ "0x888D5208": [
+  "D3DDevice_SetRenderState_ViewportEnable",
+  "PA_CL_VTE_CNTL 0x43F or 0x400, PA_CL_CLIP_CNTL clip_disable with the viewport off; dirty 0x20, 0x80",
+  "the same instructions as crackdown's"
+ ],
+ "0x888D55C8": [
+  "D3DDevice_SetRenderState_PrimitiveResetIndex",
+  "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits",
+  "the same instructions as crackdown's"
+ ],
+ "0x888D5828": [
+  "D3D_SetHiZControlByte1",
+  "sets bits 8-15 (RB_HIZCONTROL) and its dirty bits",
+  "the same instructions as crackdown's"
+ ],
+ "0x888D8428": [
+  "D3DResource_GetType",
+  "the common word's type, a texture's refined by its dimension (+48 bits 9-10, the array bit at +32), a surface of a volume texture 16",
+  "the same instructions as crackdown's"
+ ],
+ "0x888D8720": [
+  "D3DResource_AddRef",
+  "atomic increment of the resource's count (+4); at 1, a parent resource of type 4 is referenced too",
+  "97% the same as crackdown's"
+ ],
+ "0x888D9838": [
+  "D3DResource_Release",
+  "atomic decrement of the count; at 0, the parent released and the resource destroyed (sub_826AC6C8)",
+  "94% the same as crackdown's"
+ ],
+ "0x888DBC78": [
+  "D3DDevice_SetIndices",
+  "the index buffer bound (+11540); dirty 0x80000",
+  "the same instructions as crackdown's"
+ ],
+ "0x888E0A70": [
+  "D3D GPU wait step",
+  "",
+  "the same instructions as codbo's"
+ ],
+ "0x888E4418": [
+  "D3DDevice_DrawVerticesUP",
+  "BeginVertices (sub_826B91E0), the vertices memcpy'd into its block, the cursor moved past the draw (+48 = +13076)",
+  "89% the same as crackdown's"
+ ],
+ "0x888E69E0": [
+  "D3D_RingMakeSpace",
+  "",
+  "98% the same as codbo's"
+ ],
+ "0x888E6C88": [
+  "D3D_BlockUntilIdle",
+  "",
+  "the same instructions as codbo's"
+ ],
+ "0x888EEC00": [
+  "D3D_UpdateShaderControl",
+  "the shader control bits (+10432) and the EVENT_WRITE that follows a change",
+  "87% the same as crackdown's"
+ ],
+ "0x888EFE28": [
+  "D3D_LinkShaders",
+  "the vertex shader's exports matched to the pixel shader's inputs (unread ones emptied, registers remapped)",
+  "96% the same as crackdown's"
+ ]
+}
