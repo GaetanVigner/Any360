@@ -348,6 +348,119 @@ inline __m128i LowerAscii(__m128i v) {
   const __m128i upper = _mm_cmplt_epi8(shifted, _mm_set1_epi8(char(0x80 + 26)));
   return _mm_or_si128(v, _mm_and_si128(upper, _mm_set1_epi8(0x20)));
 }
+
+// The scans on the guest's aligned blocks. From byte offset `at` of p (its guest address 16-byte aligned) up to
+// `span` (from p, ending on a 64-byte guest boundary: the plain spans' ends are): each block holds a byte of the
+// string and lies in one cache line, so no block reads a line, a page or a span past the line of the byte that
+// stops. The offset of the first byte `stops` flags, or span when none does.
+inline const bool kScanAvx2 = HostHasAvx2();
+template <class Stops>
+[[gnu::always_inline]] inline uint32_t ScanAligned16(const uint8_t* p, uint32_t at, uint32_t span, const Stops& stops) {
+  for (; at < span; at += 16) {
+    if (const uint32_t stop = stops.Mask16(Block(p + at))) return at + uint32_t(__builtin_ctz(stop));
+  }
+  return span;
+}
+// The same with AVX2: one 16-byte block and one 32-byte block up to a line's start, then whole 64-byte lines, two
+// loads and one test a line.
+template <class Stops>
+[[gnu::always_inline, gnu::target("avx2")]] inline uint32_t ScanAligned64(const uint8_t* p, uint32_t guest, uint32_t at,
+                                                                         uint32_t span, const Stops& stops) {
+  if (at < span && ((guest + at) & 16u)) {
+    if (const uint32_t stop = stops.Mask16(Block(p + at))) return at + uint32_t(__builtin_ctz(stop));
+    at += 16;
+  }
+  if (at < span && ((guest + at) & 32u)) {
+    const uint32_t stop = uint32_t(_mm256_movemask_epi8(stops.Hits32(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(p + at)))));
+    if (stop) return at + uint32_t(__builtin_ctz(stop));
+    at += 32;
+  }
+  for (; at < span; at += 64) {
+    const __m256i low = stops.Hits32(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(p + at)));
+    const __m256i high = stops.Hits32(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(p + at + 32)));
+    const __m256i any = _mm256_or_si256(low, high);
+    if (!_mm256_testz_si256(any, any)) {
+      const uint32_t stop = uint32_t(_mm256_movemask_epi8(low));
+      return stop ? at + uint32_t(__builtin_ctz(stop)) : at + 32 + uint32_t(__builtin_ctz(uint32_t(_mm256_movemask_epi8(high))));
+    }
+  }
+  return span;
+}
+// What stops each scan: a zero byte (strlen); a zero byte or `match` (strchr: its character, 0 when no byte can
+// equal it); a zero 16-bit element or `element` (wcschr, the element as the host loads it).
+struct ZeroByteStops {
+  uint32_t Mask16(__m128i v) const { return ZeroBytes(v); }
+  [[gnu::always_inline, gnu::target("avx2")]] __m256i Hits32(__m256i v) const {
+    return _mm256_cmpeq_epi8(v, _mm256_setzero_si256());
+  }
+};
+struct ByteStops {
+  uint8_t match;
+  uint32_t Mask16(__m128i v) const { return ZeroBytes(v) | Mask(_mm_cmpeq_epi8(v, _mm_set1_epi8(char(match)))); }
+  [[gnu::always_inline, gnu::target("avx2")]] __m256i Hits32(__m256i v) const {
+    return _mm256_or_si256(_mm256_cmpeq_epi8(v, _mm256_setzero_si256()), _mm256_cmpeq_epi8(v, _mm256_set1_epi8(char(match))));
+  }
+};
+struct ElementStops {
+  uint16_t element;
+  uint32_t Mask16(__m128i v) const { return ZeroElements(v) | Mask(_mm_cmpeq_epi16(v, _mm_set1_epi16(short(element)))); }
+  [[gnu::always_inline, gnu::target("avx2")]] __m256i Hits32(__m256i v) const {
+    return _mm256_or_si256(_mm256_cmpeq_epi16(v, _mm256_setzero_si256()),
+                           _mm256_cmpeq_epi16(v, _mm256_set1_epi16(short(element))));
+  }
+};
+// Each scan's rest, built once for AVX2 and once for SSE2.
+[[gnu::noinline, gnu::target("avx2")]] inline uint32_t ScanZeroBytesAvx2(const uint8_t* p, uint32_t guest, uint32_t at,
+                                                                        uint32_t span) {
+  return ScanAligned64(p, guest, at, span, ZeroByteStops{});
+}
+[[gnu::noinline]] inline uint32_t ScanZeroBytesSse(const uint8_t* p, uint32_t at, uint32_t span) {
+  return ScanAligned16(p, at, span, ZeroByteStops{});
+}
+[[gnu::noinline, gnu::target("avx2")]] inline uint32_t ScanBytesAvx2(const uint8_t* p, uint32_t guest, uint32_t at,
+                                                                    uint32_t span, ByteStops stops) {
+  return ScanAligned64(p, guest, at, span, stops);
+}
+[[gnu::noinline]] inline uint32_t ScanBytesSse(const uint8_t* p, uint32_t at, uint32_t span, ByteStops stops) {
+  return ScanAligned16(p, at, span, stops);
+}
+[[gnu::noinline, gnu::target("avx2")]] inline uint32_t ScanElementsAvx2(const uint8_t* p, uint32_t guest, uint32_t at,
+                                                                       uint32_t span, ElementStops stops) {
+  return ScanAligned64(p, guest, at, span, stops);
+}
+[[gnu::noinline]] inline uint32_t ScanElementsSse(const uint8_t* p, uint32_t at, uint32_t span, ElementStops stops) {
+  return ScanAligned16(p, at, span, stops);
+}
+// From offset `at` (16-byte aligned in the guest) on: the 16-byte blocks up to the end of the 64-byte line after the
+// one holding `at` inline, then `rest(offset)`, the noinline AVX2 or SSE2 body, for the remainder.
+template <class Stops, class Rest>
+[[gnu::always_inline]] inline uint32_t ScanFrom(const uint8_t* p, uint32_t guest, uint32_t at, uint32_t span,
+                                               const Stops& stops, Rest&& rest) {
+  const uint32_t inline_end = at + ((0u - (guest + at)) & 63u) + 64u, head = inline_end < span ? inline_end : span;
+  const uint32_t i = ScanAligned16(p, at, head, stops);
+  return i < head || head == span ? i : rest(head);
+}
+// A string at an odd guest address read in the guest's aligned blocks one byte on (each block's lanes are its
+// elements, and each reads the first byte of the block after it): from offset `at` (its block aligned), the offset
+// of the start of the last 64-byte line of that block's page, up to which no such block reads into the next page
+// (`at` itself when the block is in that line).
+inline uint32_t OddPageCut(uint32_t string, uint32_t at) {
+  const uint32_t block = string - 1 + at, last_line = (block | 4095u) - 63u;
+  return last_line > block ? last_line - (string - 1) : at;
+}
+// From offset `at` of an odd string: one 16-byte block from `at` up to the next such aligned block (inside the page
+// and the span), then those blocks with AVX2 up to the page's last line. The offset of the first element `stops`
+// flags, or where they end.
+[[gnu::noinline]] inline uint32_t OddLines(const uint8_t* p, uint32_t string, uint32_t at, uint32_t span,
+                                           ElementStops stops) {
+  if (const uint32_t skew = (string - 1 + at) & 15u) {
+    if (PageRoom(p + at) < 16 || at + 16 > span) return at;
+    if (const uint32_t stop = stops.Mask16(Block(p + at))) return at + uint32_t(__builtin_ctz(stop));
+    at += 16 - skew;
+  }
+  const uint32_t cut = OddPageCut(string, at);
+  return at < cut ? ScanElementsAvx2(p, string - 1, at, cut, stops) : at;
+}
 #endif
 // The index of the first zero 16-bit element of the `count` elements at p (count when there is none), all of them
 // plain memory, read 16 bytes at a time where a block stays inside its first byte's page.
@@ -429,25 +542,25 @@ namespace detail {
   const uint32_t string = uint32_t(string_register), span = PlainSpan(string);
   if (!span) return false;
   const uint8_t* bytes = memory.Host(string);
-#if ANY360_XDK_CRT_SSE2
-  // The guest's aligned 16-byte blocks, the first one holding the first byte (its bytes before the string dropped): a
-  // block reads only the cache line, the page and the plain span of a byte of the string, and no line past the one
-  // that stops.
-  const __m128i wanted = _mm_set1_epi8(char(character));
-  const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
-  const auto stops = [&](const uint8_t* block) {
-    const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(block));
-    return detail::ZeroBytes(v) | (detail::Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
-  };
-  const uint32_t skew = string & 15u;
-  uint32_t at = 0, stop = stops(bytes - skew) >> skew;
-  if (!stop) {
-    for (at = 16 - skew; at < span; at += 16) {
-      if ((stop = stops(bytes + at))) break;
-    }
-    if (!stop) return false;
+  if (const uint8_t head = bytes[0]; !head || head == character) {
+    r3 = head == character ? (string_register & 0xFFFFFFFF00000000ull) | string : 0;
+    return true;
   }
-  const uint32_t i = at + uint32_t(__builtin_ctz(stop));
+#if ANY360_XDK_CRT_SSE2
+  // The guest's aligned 16-byte block holding the first byte (its bytes before the string dropped), then the aligned
+  // blocks of ScanAligned16 / ScanAligned64: a block reads only the cache line, the page and the plain span of a byte
+  // of the string, and no line past the one that stops.
+  const detail::ByteStops stops{uint8_t(character - 1u < 255u ? character : 0u)};
+  const uint32_t skew = string & 15u;
+  const uint32_t first = stops.Mask16(detail::Block(bytes - skew)) >> skew;
+  uint32_t i = uint32_t(__builtin_ctz(first | 0x10000u));
+  if (!first) {
+    i = detail::ScanFrom(bytes, string, 16 - skew, span, stops, [&](uint32_t from) {
+      return detail::kScanAvx2 ? detail::ScanBytesAvx2(bytes, string, from, span, stops)
+                               : detail::ScanBytesSse(bytes, from, span, stops);
+    });
+    if (i >= span) return false;
+  }
   const uint8_t byte = bytes[i];
   r3 = (character ? byte == character : byte == 0) ? (string_register & 0xFFFFFFFF00000000ull) | (string + i) : 0;
   return true;
@@ -989,11 +1102,26 @@ inline bool CrtStrlen(const Memory& memory, uint32_t string, uint64_t& r3) {
   const uint32_t span = PlainSpan(string);
   if (!span) return false;
   const uint8_t* bytes = memory.Host(string);
-  // The host's search for the terminator: it looks at no byte past the first zero's own aligned block.
+#if ANY360_XDK_CRT_SSE2
+  // As strchr reads: the aligned block holding the first byte, then ScanAligned16 / ScanAligned64.
+  const uint32_t skew = string & 15u;
+  const uint32_t first = detail::ZeroBytes(detail::Block(bytes - skew)) >> skew;
+  uint32_t i = uint32_t(__builtin_ctz(first | 0x10000u));
+  if (!first) {
+    i = detail::ScanFrom(bytes, string, 16 - skew, span, detail::ZeroByteStops{}, [&](uint32_t from) {
+      return detail::kScanAvx2 ? detail::ScanZeroBytesAvx2(bytes, string, from, span)
+                               : detail::ScanZeroBytesSse(bytes, from, span);
+    });
+    if (i >= span) return false;
+  }
+  r3 = i;
+  return true;
+#else
   const void* end = std::memchr(bytes, 0, span);
   if (!end) return false;
   r3 = uint32_t(static_cast<const uint8_t*>(end) - bytes);
   return true;
+#endif
 }
 namespace detail {
 [[gnu::noinline]] inline bool StrcmpBlocks(const Memory& memory, uint64_t left_right, uint64_t& r3) {
@@ -1268,16 +1396,23 @@ inline uint64_t CrtCeil(uint64_t f1) { return detail::RoundBySse41(f1, true); }
 // The compiler's unsigned 64-bit to double helper (in the C runtime's range): the value's leading bit becomes the
 // implicit one, the next 52 bits are kept and the rest dropped (no rounding); 0 for 0. The double's bits are left at
 // r1 - 8 too. Declines a stack that is not plain memory.
-inline bool CrtUint64ToDouble(const Memory& memory, uint32_t stack_pointer, uint64_t r3, uint64_t& f1) {
-  if (stack_pointer < 8 || !IsPlainMemory(stack_pointer - 8, 8)) return false;
+// The same, with r5 as the function leaves it: 1086 less the leading zeros, 64 for 0.
+inline bool CrtUint64ToDouble(const Memory& memory, uint32_t stack_pointer, uint64_t r3, uint64_t& f1, uint64_t& r5) {
+  if (stack_pointer - 8u > 0x7F000000u - 8u && (stack_pointer < 8 || !IsPlainMemory(stack_pointer - 8, 8))) return false;
   uint64_t bits = 0;
+  r5 = 64;
   if (r3) {
     const uint32_t shift = uint32_t(__builtin_clzll(r3));
     bits = ((r3 << shift) >> 11 & 0xFFFFFFFFFFFFFull) | uint64_t(1086 - shift) << 52;
+    r5 = 1086 - shift;
   }
   detail::StoreBig64(memory.Host(stack_pointer - 8), bits);
   f1 = bits;
   return true;
+}
+inline bool CrtUint64ToDouble(const Memory& memory, uint32_t stack_pointer, uint64_t r3, uint64_t& f1) {
+  uint64_t r5;
+  return CrtUint64ToDouble(memory, stack_pointer, r3, f1, r5);
 }
 
 // The C runtime's character classes (isdigit, isalpha, isspace, isalnum, isxdigit...): the 16-bit word of the
@@ -1300,7 +1435,7 @@ inline void BigStore32(const Memory& memory, uint32_t address, uint32_t value) {
 inline bool CrtCtype(const Memory& memory, const CrtCtypeBuild& build, uint32_t c, uint64_t& r3) {
   if (!IsPlainMemory(build.locale + 200, 4)) return false;
   const uint32_t at = detail::BigLoad32(memory, build.locale + 200) + (c << 1);
-  if (!IsPlainMemory(at, 2)) return false;
+  if (at - 0x80000000u > 0x60000000u - 2u && !IsPlainMemory(at, 2)) return false;
   r3 = detail::BigLoad16(memory, at) & build.mask;
   return true;
 }
@@ -1448,36 +1583,38 @@ inline bool CrtWcschr(const Memory& memory, uint64_t string_register, uint32_t c
   if (!count) return false;
   const uint8_t* p = memory.Host(string);
   const uint32_t wanted = character & 0xFFFFu;
+  if (const uint32_t head = uint32_t(p[0]) << 8 | p[1]; head == wanted || !head) {
+    r3 = head == wanted ? string_register : 0;
+    return true;
+  }
 #if ANY360_XDK_CRT_SSE2
-  const __m128i w = _mm_set1_epi16(short(((wanted & 0xFF) << 8) | (wanted >> 8)));
+  const detail::ElementStops stops{uint16_t(((wanted & 0xFF) << 8) | (wanted >> 8))};
   if (!(string & 1u)) {
-    // An even string: the guest's aligned 16-byte blocks, whose lanes are its elements, the first one holding the
-    // first element (the bytes before the string dropped), as CrtStrchr reads.
-    const auto stops = [&](const uint8_t* block) {
-      const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(block));
-      return detail::ZeroElements(v) | detail::Mask(_mm_cmpeq_epi16(v, w));
-    };
-    const uint32_t skew = string & 15u;
-    uint32_t at = 0, stop = stops(p - skew) >> skew;
-    if (!stop) {
-      for (at = 16 - skew; at < 2 * count; at += 16) {
-        if ((stop = stops(p + at))) break;
-      }
-      if (!stop) return false;
+    // An even string: the guest's aligned blocks, whose lanes are its elements, as CrtStrchr reads.
+    const uint32_t skew = string & 15u, span = 2 * count;
+    const uint32_t first = stops.Mask16(detail::Block(p - skew)) >> skew;
+    uint32_t at = uint32_t(__builtin_ctz(first | 0x10000u));
+    if (!first) {
+      at = detail::ScanFrom(p, string, 16 - skew, span, stops, [&](uint32_t from) {
+        return detail::kScanAvx2 ? detail::ScanElementsAvx2(p, string, from, span, stops)
+                                 : detail::ScanElementsSse(p, from, span, stops);
+      });
+      if (at >= span) return false;
     }
-    const uint32_t i = (at + uint32_t(__builtin_ctz(stop))) / 2;
+    const uint32_t i = at / 2;
     const uint32_t element = uint32_t(p[2 * i]) << 8 | p[2 * i + 1];
     r3 = element == wanted ? string_register + 2 * uint64_t(i) : 0;
     return true;
   }
 #endif
+  // An odd string: element by element, past the guest's aligned blocks read one byte on (AVX2, up to the last line
+  // of each page) and the 16-byte blocks inside a page that hold no stop.
   for (uint32_t i = 0; i < count; ++i) {
 #if ANY360_XDK_CRT_SSE2
     if (2 * i >= detail::kWideHead) {
-      i = detail::SkipBlocks(p, p, 2 * i, 2 * count, [&](uint32_t at) {
-            const __m128i v = detail::Block(p + at);
-            return detail::ZeroElements(v) | detail::Mask(_mm_cmpeq_epi16(v, w));
-          }) / 2;
+      uint32_t at = 2 * i;
+      if (detail::kScanAvx2) at = detail::OddLines(p, string, at, 2 * count, stops);
+      i = detail::SkipBlocks(p, p, at, 2 * count, [&](uint32_t b) { return stops.Mask16(detail::Block(p + b)); }) / 2;
       if (i >= count) break;
     }
 #endif
@@ -1495,54 +1632,219 @@ inline bool CrtWcschr(const Memory& memory, uint64_t string_register, uint32_t c
 }
 
 // wcsstr: r3 for an empty needle; else the first place of the string where the needle's 16-bit elements all are,
-// r3 + 2 * its index (a 64-bit add), or 0. Declines a needle, and a string with a needle, that do not end within their
-// plain spans.
+// r3 + 2 * its index (a 64-bit add), or 0. Declines a search that reaches past a plain span: the string's before it
+// ends or the place is found, the needle's before it ends at a place.
+// The string is read once, as wcschr reads it: its aligned blocks give the places where it ends or where the needle's
+// first element is (and, read from the same block, its second element after it, when the needle's second element is
+// in the first one's page); the needle is compared at each such place element by element, as its code compares it.
+namespace detail {
+inline uint32_t Element(const uint8_t* p) { return uint32_t(p[0]) << 8 | p[1]; }
+// The string (its elements in its plain span) and the needle (its elements in its plain span).
+struct WcsstrSearch {
+  const uint8_t* s;
+  uint32_t count;
+  const uint8_t* needle;
+  uint32_t needle_count;
+};
+// The needle against the string from element `at`, which is the needle's first: the needle's next elements against
+// the string's in turn until the needle ends (1, found), one differs (0) or the next element is past a plain span
+// (-1, declined).
+inline int WcsstrMatch(const WcsstrSearch& w, uint32_t at) {
+  for (uint32_t i = 1;; ++i) {
+    if (i >= w.needle_count) return -1;
+    const uint32_t wanted = Element(w.needle + 2 * i);
+    if (!wanted) return 1;
+    if (at + i >= w.count) return -1;
+    if (Element(w.s + 2 * (at + i)) != wanted) return 0;
+  }
+}
+// Element by element (a string at an odd address), past what `lines(b)` reads from byte offset b (it moves b on
+// and gives 2, or ends the search with its result) and the 16-byte blocks inside a page with no zero element and no
+// element equal to the needle's first, as wcschr's odd path reads: 1 found at `found`, 0 not found, -1 declined.
+template <class Lines>
+inline int WcsstrElements(const WcsstrSearch& w, uint32_t& found, Lines&& lines) {
+  const uint32_t first = Element(w.needle);
+#if ANY360_XDK_CRT_SSE2
+  const __m128i f = _mm_set1_epi16(short(first >> 8 | (first & 0xFF) << 8));
+#endif
+  for (uint32_t at = 0; at < w.count; ++at) {
+#if ANY360_XDK_CRT_SSE2
+    if (2 * at >= kWideHead) {
+      uint32_t b = 2 * at;
+      if (const int result = lines(b); result != 2) return result;
+      at = SkipBlocks(w.s, w.s, b, 2 * w.count, [&](uint32_t i) {
+             const __m128i v = Block(w.s + i);
+             return ZeroElements(v) | Mask(_mm_cmpeq_epi16(v, f));
+           }) / 2;
+      if (at >= w.count) break;
+    }
+#else
+    (void)lines;
+#endif
+    const uint32_t e = Element(w.s + 2 * at);
+    if (!e) return 0;
+    if (e == first) {
+      if (const int match = WcsstrMatch(w, at)) {
+        found = at;
+        return match;
+      }
+    }
+  }
+  return -1;
+}
+#if ANY360_XDK_CRT_SSE2
+// The stops of a block at byte offset `base` of the string, two bits an element (`zeros` its zero elements): the
+// first zero element ends the search (0); each place before it is tried (1 found, -1 declined); 2 when none ends it.
+template <typename Bits>
+[[gnu::always_inline]] inline int WcsstrStops(const WcsstrSearch& w, Bits stop, Bits zeros, uint32_t base, uint32_t& found) {
+  while (stop) {
+    const uint32_t bit = uint32_t(std::countr_zero(stop));
+    if ((zeros >> bit) & 1u) return 0;
+    const uint32_t at = (base + bit) / 2;
+    if (const int match = WcsstrMatch(w, at)) {
+      found = at;
+      return match;
+    }
+    stop &= ~(Bits(3) << bit);
+  }
+  return 2;
+}
+// A 16-byte block's stops: its zero elements, and the elements equal to `first` whose next element is `second` (or
+// any next element: `any_second` 0xFFFF, or the block's last element, whose next one is in the next block).
+inline uint32_t WcsstrMask16(__m128i v, __m128i first, __m128i second, uint32_t any_second, uint32_t& zeros) {
+  zeros = ZeroElements(v);
+  const uint32_t one = Mask(_mm_cmpeq_epi16(v, first)), two = Mask(_mm_cmpeq_epi16(v, second)) | any_second;
+  return zeros | (one & ((two >> 2) | 0xC000u));
+}
+// From byte offset `at` (16-byte aligned in the guest) to the end of the string's span: 1 found at `found`, 0 not
+// found, -1 declined (no zero element in the span, or a match reaching past one).
+[[gnu::noinline]] inline int WcsstrScanSse(const WcsstrSearch& w, uint32_t at, uint16_t first, uint16_t second,
+                                           uint32_t any_second, uint32_t& found) {
+  const __m128i f = _mm_set1_epi16(short(first)), s = _mm_set1_epi16(short(second));
+  for (const uint32_t span = 2 * w.count; at < span; at += 16) {
+    uint32_t zeros = 0;
+    if (const uint32_t stop = WcsstrMask16(Block(w.s + at), f, s, any_second, zeros)) {
+      const int result = WcsstrStops(w, stop, zeros, at, found);
+      if (result != 2) return result;
+    }
+  }
+  return -1;
+}
+// The same with AVX2 up to byte offset `limit` (2 when it is short of the span and nothing ended the search there): a
+// 16-byte block and a 32-byte block up to a line's start, then whole 64-byte lines, the next element's match moved
+// down one element across the line's two halves.
+[[gnu::noinline, gnu::target("avx2")]] inline int WcsstrScanAvx2(const WcsstrSearch& w, uint32_t guest, uint32_t at,
+                                                                 uint32_t limit, uint16_t first, uint16_t second,
+                                                                 uint32_t any_second, uint32_t& found) {
+  const uint32_t span = limit;
+  if (at < span && ((guest + at) & 16u)) {
+    uint32_t zeros = 0;
+    if (const uint32_t stop = WcsstrMask16(Block(w.s + at), _mm_set1_epi16(short(first)), _mm_set1_epi16(short(second)),
+                                           any_second, zeros)) {
+      const int result = WcsstrStops(w, stop, zeros, at, found);
+      if (result != 2) return result;
+    }
+    at += 16;
+  }
+  const __m256i zero = _mm256_setzero_si256(), f = _mm256_set1_epi16(short(first)), s = _mm256_set1_epi16(short(second));
+  const __m256i any = _mm256_set1_epi32(any_second ? -1 : 0), last = _mm256_set_epi16(-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  if (at < span && ((guest + at) & 32u)) {
+    const __m256i v = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(w.s + at));
+    const __m256i zeros = _mm256_cmpeq_epi16(v, zero), two = _mm256_or_si256(_mm256_cmpeq_epi16(v, s), any);
+    const __m256i next = _mm256_or_si256(_mm256_alignr_epi8(_mm256_permute2x128_si256(two, two, 0x81), two, 2), last);
+    const __m256i hits = _mm256_or_si256(zeros, _mm256_and_si256(_mm256_cmpeq_epi16(v, f), next));
+    if (const uint32_t stop = uint32_t(_mm256_movemask_epi8(hits))) {
+      const int result = WcsstrStops(w, stop, uint32_t(_mm256_movemask_epi8(zeros)), at, found);
+      if (result != 2) return result;
+    }
+    at += 32;
+  }
+  for (; at < span; at += 64) {
+    const __m256i low = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(w.s + at));
+    const __m256i high = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(w.s + at + 32));
+    const __m256i zeros_low = _mm256_cmpeq_epi16(low, zero), zeros_high = _mm256_cmpeq_epi16(high, zero);
+    const __m256i two_low = _mm256_or_si256(_mm256_cmpeq_epi16(low, s), any);
+    const __m256i two_high = _mm256_or_si256(_mm256_cmpeq_epi16(high, s), any);
+    const __m256i next_low = _mm256_alignr_epi8(_mm256_permute2x128_si256(two_low, two_high, 0x21), two_low, 2);
+    const __m256i next_high =
+        _mm256_or_si256(_mm256_alignr_epi8(_mm256_permute2x128_si256(two_high, two_high, 0x81), two_high, 2), last);
+    const __m256i hits_low = _mm256_or_si256(zeros_low, _mm256_and_si256(_mm256_cmpeq_epi16(low, f), next_low));
+    const __m256i hits_high = _mm256_or_si256(zeros_high, _mm256_and_si256(_mm256_cmpeq_epi16(high, f), next_high));
+    const __m256i hits = _mm256_or_si256(hits_low, hits_high);
+    if (_mm256_testz_si256(hits, hits)) continue;
+    const uint64_t stop = uint64_t(uint32_t(_mm256_movemask_epi8(hits_low))) |
+                          uint64_t(uint32_t(_mm256_movemask_epi8(hits_high))) << 32;
+    const uint64_t zeros = uint64_t(uint32_t(_mm256_movemask_epi8(zeros_low))) |
+                           uint64_t(uint32_t(_mm256_movemask_epi8(zeros_high))) << 32;
+    const int result = WcsstrStops(w, stop, zeros, at, found);
+    if (result != 2) return result;
+  }
+  return limit < 2 * w.count ? 2 : -1;
+}
+#endif
+}  // namespace detail
+namespace detail {
+// The search past the string's first element: 1 found at `found`, 0 not found, -1 declined.
+[[gnu::noinline]] inline int WcsstrFind(const WcsstrSearch& w, uint32_t string, uint32_t needle, uint32_t& found) {
+#if ANY360_XDK_CRT_SSE2
+  const uint32_t first = Element(w.needle);
+  const uint32_t second = w.needle_count >= 2 && ((needle + 1) & 0xFFFu) <= 0xFFDu ? Element(w.needle + 2) : 0;
+  const uint32_t any_second = second ? 0u : 0xFFFFu;
+  const uint16_t f = uint16_t(first >> 8 | (first & 0xFF) << 8), s = uint16_t(second >> 8 | (second & 0xFF) << 8);
+  if (string & 1u) {
+    // The guest's aligned blocks read one byte on, whose lanes are the string's elements, up to each page's last line.
+    return WcsstrElements(w, found, [&](uint32_t& b) {
+      if (!kScanAvx2) return 2;
+      if (const uint32_t skew = (string - 1 + b) & 15u) {
+        if (PageRoom(w.s + b) < 16 || b + 16 > 2 * w.count) return 2;
+        uint32_t zeros = 0;
+        if (const uint32_t stop = WcsstrMask16(Block(w.s + b), _mm_set1_epi16(short(f)), _mm_set1_epi16(short(s)),
+                                               any_second, zeros)) {
+          if (const int result = WcsstrStops(w, stop, zeros, b, found); result != 2) return result;
+        }
+        b += 16 - skew;
+      }
+      const uint32_t cut = OddPageCut(string, b), limit = cut < 2 * w.count ? cut : 2 * w.count;
+      if (b >= limit) return 2;
+      const int result = WcsstrScanAvx2(w, string - 1, b, limit, f, s, any_second, found);
+      b = limit;
+      return result;
+    });
+  }
+  const uint32_t skew = string & 15u;
+  uint32_t zeros = 0;
+  const uint32_t stop =
+      WcsstrMask16(Block(w.s - skew), _mm_set1_epi16(short(f)), _mm_set1_epi16(short(s)), any_second, zeros) >> skew;
+  if (stop) {
+    if (const int result = WcsstrStops(w, stop, zeros >> skew, 0, found); result != 2) return result;
+  }
+  return kScanAvx2 ? WcsstrScanAvx2(w, string, 16 - skew, 2 * w.count, f, s, any_second, found)
+                   : WcsstrScanSse(w, 16 - skew, f, s, any_second, found);
+#else
+  (void)string, (void)needle;
+  return WcsstrElements(w, found, [](uint32_t&) { return 2; });
+#endif
+}
+}  // namespace detail
 inline bool CrtWcsstr(const Memory& memory, uint64_t string_register, uint32_t needle, uint64_t& r3) {
   const uint32_t needle_count = PlainSpan(needle) / 2;
   if (!needle_count) return false;
   const uint8_t* wanted = memory.Host(needle);
-  if (!(wanted[0] | wanted[1])) {
+  if (!detail::Element(wanted)) {
     r3 = string_register;
     return true;
   }
-  const uint32_t string = uint32_t(string_register), string_count = PlainSpan(string) / 2;
-  if (!string_count) return false;
-  const uint8_t* bytes = memory.Host(string);
-  if (!(bytes[0] | bytes[1])) {
+  const uint32_t string = uint32_t(string_register), count = PlainSpan(string) / 2;
+  if (!count) return false;
+  const detail::WcsstrSearch w{memory.Host(string), count, wanted, needle_count};
+  if (!detail::Element(w.s)) {
     r3 = 0;
     return true;
   }
-  const uint32_t n = detail::ZeroElementIndex(wanted, needle_count);
-  if (n == needle_count) return false;
-  const uint32_t m = detail::ZeroElementIndex(bytes, string_count);
-  if (m == string_count) return false;
-  if (n > m) {
-    r3 = 0;
-    return true;
-  }
-  const uint32_t last = m - n;
-#if ANY360_XDK_CRT_SSE2
-  const __m128i first = _mm_set1_epi16(short(wanted[1] << 8 | wanted[0]));
-  const __m128i second = n > 1 ? _mm_set1_epi16(short(wanted[3] << 8 | wanted[2])) : first;
-  const uint32_t step = n > 1 ? 2 : 0;
-#endif
-  for (uint32_t at = 0; at <= last; ++at) {
-#if ANY360_XDK_CRT_SSE2
-    if (last - at >= 8) {
-      at = detail::SkipBlocks(bytes, bytes + step, 2 * at, 2 * (last + 1), [&](uint32_t i) {
-             return detail::Mask(_mm_and_si128(_mm_cmpeq_epi16(detail::Block(bytes + i), first),
-                                               _mm_cmpeq_epi16(detail::Block(bytes + step + i), second)));
-           }) / 2;
-      if (at > last) break;
-    }
-#endif
-    if (bytes[2 * at] == wanted[0] && bytes[2 * at + 1] == wanted[1] &&
-        std::memcmp(bytes + 2 * at, wanted, 2 * size_t(n)) == 0) {
-      r3 = string_register + 2 * uint64_t(at);
-      return true;
-    }
-  }
-  r3 = 0;
+  uint32_t found = 0;
+  const int result = detail::WcsstrFind(w, string, needle, found);
+  if (result < 0) return false;
+  r3 = result ? string_register + 2 * uint64_t(found) : 0;
   return true;
 }
 

@@ -68,6 +68,12 @@ extern any360::xdk::Memory g_memory;
 // Every mode but the plain native one: resolves the mode, runs the function's own code, verifies or times.
 // `value` is the function's parameter of the title, if it has one (XMemCpy: the address of its byte step).
 void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t value = 0);
+// RunSlow out of line with the handlers' own arguments (all in registers): the native path of a handler that reaches
+// it by a tail call needs no frame of its own.
+template <Function F>
+[[gnu::noinline, gnu::cold]] void SlowCall(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  RunSlow(F, ctx, base, original);
+}
 // The same for XAudio's mix (its own registers and memory: XAudioMixRamp below).
 void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original);
 // And for the D3D runtime's upload of the dirty shader constants (D3dDirtyConstants below).
@@ -124,7 +130,7 @@ inline void CrtMemcpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kMemcpy, ctx, base, original);
+  SlowCall<Function::kMemcpy>(ctx, base, original);
 }
 inline void CrtCopyForward(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
@@ -132,7 +138,7 @@ inline void CrtCopyForward(PPCContext& ctx, uint8_t* base, GuestFunction origina
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kCopyForward, ctx, base, original);
+  SlowCall<Function::kCopyForward>(ctx, base, original);
 }
 // r3 destination, r4 fill byte, r5 size; returns the destination.
 inline void CrtMemset(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -141,7 +147,7 @@ inline void CrtMemset(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kMemset, ctx, base, original);
+  SlowCall<Function::kMemset>(ctx, base, original);
 }
 
 // r3 destination, r4 source, r5 size; returns the destination. Below the source it is memcpy.
@@ -151,7 +157,7 @@ inline void CrtMemmove(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kMemmove, ctx, base, original);
+  SlowCall<Function::kMemmove>(ctx, base, original);
 }
 // Whether the 32-bit global at `address` is 1: the count XMemCpy's byte loop subtracts in the title's build
 // (0: not given, taken as not 1).
@@ -210,7 +216,7 @@ inline void CrtWcslen(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kWcslen, ctx, base, original);
+  SlowCall<Function::kWcslen>(ctx, base, original);
 }
 extern bool g_unchecked;
 // strchr: r3 string, r4 character; returns the address of its first occurrence or 0.
@@ -224,7 +230,7 @@ inline void CrtStrchr(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStrchr, ctx, base, original);
+  SlowCall<Function::kStrchr>(ctx, base, original);
 }
 // strncmp: r3 and r4 strings, r5 count; returns the difference of the first bytes that differ.
 inline void CrtStrncmp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -237,7 +243,7 @@ inline void CrtStrncmp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStrncmp, ctx, base, original);
+  SlowCall<Function::kStrncmp>(ctx, base, original);
 }
 // strncpy: r3 destination, r4 source, r5 count; returns the destination.
 inline void CrtStrncpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -246,7 +252,7 @@ inline void CrtStrncpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStrncpy, ctx, base, original);
+  SlowCall<Function::kStrncpy>(ctx, base, original);
 }
 // strrchr: r3 string, r4 character; returns the address of its last occurrence or 0.
 inline void CrtStrrchr(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -259,7 +265,7 @@ inline void CrtStrrchr(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStrrchr, ctx, base, original);
+  SlowCall<Function::kStrrchr>(ctx, base, original);
 }
 // tolower and toupper: r3 the character, changed in place.
 inline void CrtTolower(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -267,14 +273,14 @@ inline void CrtTolower(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     ctx.r3.u64 = any360::xdk::CrtTolower(ctx.r3.u64);
     return;
   }
-  RunSlow(Function::kTolower, ctx, base, original);
+  SlowCall<Function::kTolower>(ctx, base, original);
 }
 inline void CrtToupper(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
     ctx.r3.u64 = any360::xdk::CrtToupper(ctx.r3.u64);
     return;
   }
-  RunSlow(Function::kToupper, ctx, base, original);
+  SlowCall<Function::kToupper>(ctx, base, original);
 }
 // wcsncpy: r3 destination, r4 source, r5 count of 16-bit elements; returns the destination.
 inline void CrtWcsncpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -283,7 +289,7 @@ inline void CrtWcsncpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kWcsncpy, ctx, base, original);
+  SlowCall<Function::kWcsncpy>(ctx, base, original);
 }
 // wcscpy: r3 destination, r4 source; returns the destination.
 inline void CrtWcscpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -292,7 +298,7 @@ inline void CrtWcscpy(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kWcscpy, ctx, base, original);
+  SlowCall<Function::kWcscpy>(ctx, base, original);
 }
 // strncat: r3 destination, r4 source, r5 count; returns the destination.
 inline void CrtStrncat(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -301,7 +307,7 @@ inline void CrtStrncat(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStrncat, ctx, base, original);
+  SlowCall<Function::kStrncat>(ctx, base, original);
 }
 
 // wcscmp: r3 and r4 strings of 16-bit elements; returns -1, 0 or 1.
@@ -315,7 +321,7 @@ inline void CrtWcscmp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kWcscmp, ctx, base, original);
+  SlowCall<Function::kWcscmp>(ctx, base, original);
 }
 // strlen and strcmp, the builds that are loops of bytes (Havok's own in the titles read: checked and measured
 // through these, bound in no title): r3 string (and r4); return the length, the difference of the first bytes
@@ -330,7 +336,7 @@ inline void CrtStrlen(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStrlen, ctx, base, original);
+  SlowCall<Function::kStrlen>(ctx, base, original);
 }
 inline void CrtStrcmp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
@@ -342,7 +348,7 @@ inline void CrtStrcmp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStrcmp, ctx, base, original);
+  SlowCall<Function::kStrcmp>(ctx, base, original);
 }
 // _stricmp: r3 and r4 strings; returns the difference of the first bytes that differ, letters lowered.
 inline void CrtStricmp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -355,7 +361,7 @@ inline void CrtStricmp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStricmp, ctx, base, original);
+  SlowCall<Function::kStricmp>(ctx, base, original);
 }
 // strstr: r3 string, r4 the string looked for; returns the address of its first occurrence or 0.
 inline void CrtStrstr(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -368,7 +374,7 @@ inline void CrtStrstr(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kStrstr, ctx, base, original);
+  SlowCall<Function::kStrstr>(ctx, base, original);
 }
 // mbtowc: r3 destination (or 0), r4 source, r5 count; returns 1 for a character, 0 for none or the terminator.
 inline void CrtMbtowc(PPCContext& ctx, uint8_t* base, GuestFunction original) {
@@ -381,7 +387,7 @@ inline void CrtMbtowc(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kMbtowc, ctx, base, original);
+  SlowCall<Function::kMbtowc>(ctx, base, original);
 }
 // XAPI's GetLastError (returns the thread's last error) and SetLastError (r3 the error, left as it came): the
 // thread is the one the control region in r13 names.
@@ -395,7 +401,7 @@ inline void XapiGetLastError(PPCContext& ctx, uint8_t* base, GuestFunction origi
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kGetLastError, ctx, base, original);
+  SlowCall<Function::kGetLastError>(ctx, base, original);
 }
 inline void XapiSetLastError(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
@@ -403,7 +409,7 @@ inline void XapiSetLastError(PPCContext& ctx, uint8_t* base, GuestFunction origi
     original(ctx, base);
     return;
   }
-  RunSlow(Function::kSetLastError, ctx, base, original);
+  SlowCall<Function::kSetLastError>(ctx, base, original);
 }
 
 // The C runtime's helpers on a double's bits: f1 the double (r4 an exponent for the last two). The first four
@@ -421,7 +427,7 @@ inline void XapiSetLastError(PPCContext& ctx, uint8_t* base, GuestFunction origi
       original(ctx, base);                                                                          \
       return;                                                                                       \
     }                                                                                               \
-    RunSlow(Function::function, ctx, base, original);                                               \
+    SlowCall<Function::function>(ctx, base, original);                                              \
   }
 ANY360_XDK_DOUBLE_TO_R3(CrtFinite, kFinite)
 ANY360_XDK_DOUBLE_TO_R3(CrtIsnan, kIsnan)
@@ -440,7 +446,7 @@ ANY360_XDK_DOUBLE_TO_R3(CrtGetExp, kGetExp)
       original(ctx, base);                                                                          \
       return;                                                                                       \
     }                                                                                               \
-    RunSlow(Function::function, ctx, base, original);                                               \
+    SlowCall<Function::function>(ctx, base, original);                                              \
   }
 ANY360_XDK_DOUBLE_TO_F1(CrtSetExp, kSetExp)
 ANY360_XDK_DOUBLE_TO_F1(CrtAddExp, kAddExp)
@@ -675,6 +681,11 @@ struct CrtParseBuild {
 // The slow modes (verify, bench, unchecked off, any360_xdk_skip) of the functions below; `build` the binding's
 // parameter (CrtCtypeBuild, CrtParseBuild) or null.
 void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build);
+// RunCrtSlow out of line with the handlers' own arguments (SlowCall's).
+template <Function F>
+[[gnu::noinline, gnu::cold]] void CrtSlowCall(PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build) {
+  RunCrtSlow(F, ctx, base, original, build);
+}
 
 // Each does the whole call on the title's registers and leaves what the function's own code leaves (the frame it
 // builds below r1, r12 the return address where it saves lr), or returns false before writing anything.
@@ -692,10 +703,9 @@ inline bool Ceil(PPCContext& ctx) {
 }
 // The unsigned 64-bit to double helper: r3 in, the bits in f1, at r1 - 8 and in r3; r5 the shift's complement.
 inline bool Uint64ToDouble(PPCContext& ctx) {
-  uint64_t f1;
-  if (!any360::xdk::CrtUint64ToDouble(g_memory, ctx.r1.u32, ctx.r3.u64, f1)) return false;
-  const uint64_t shift = ctx.r3.u64 ? uint64_t(__builtin_clzll(ctx.r3.u64)) : 64;
-  ctx.r5.u64 = ctx.r3.u64 ? 1086 - shift : 64;
+  uint64_t f1, r5;
+  if (!any360::xdk::CrtUint64ToDouble(g_memory, ctx.r1.u32, ctx.r3.u64, f1, r5)) return false;
+  ctx.r5.u64 = r5;
   ctx.r3.u64 = f1;
   ctx.fpscr.disableFlushMode();
   ctx.f1.u64 = f1;
@@ -874,12 +884,13 @@ inline bool Takes(Function function, const PPCContext& ctx, const void* build) {
       original(ctx, base);                                                               \
       return;                                                                            \
     }                                                                                    \
-    RunCrtSlow(Function::function, ctx, base, original, nullptr);                        \
+    CrtSlowCall<Function::function>(ctx, base, original, nullptr);                       \
   }
 ANY360_XDK_CRT_HANDLER(CrtFloorNative, kFloor, crt::Floor, false)
 ANY360_XDK_CRT_HANDLER(CrtCeilNative, kCeil, crt::Ceil, false)
 ANY360_XDK_CRT_HANDLER(CrtUint64ToDoubleNative, kUint64ToDouble, crt::Uint64ToDouble, false)
 ANY360_XDK_CRT_HANDLER(CrtWcsicmpNative, kWcsicmp, crt::Wcsicmp, true)
+ANY360_XDK_CRT_HANDLER(CrtWcsicmpUncheckedNative, kWcsicmp, crt::Wcsicmp, false)
 ANY360_XDK_CRT_HANDLER(CrtMemcpySNative, kMemcpyS, crt::MemcpyS, false)
 ANY360_XDK_CRT_HANDLER(CrtMemmoveSNative, kMemmoveS, crt::MemmoveS, false)
 ANY360_XDK_CRT_HANDLER(CrtStrlenWordsNative, kStrlenWords, crt::StrlenWords, false)
@@ -893,7 +904,7 @@ inline void CrtAsinAcosNative(PPCContext& ctx, uint8_t* base, GuestFunction orig
     original(ctx, base);
     return;
   }
-  RunCrtSlow(Function::kAsinAcos, ctx, base, original, build);
+  CrtSlowCall<Function::kAsinAcos>(ctx, base, original, build);
 }
 inline void CrtExpNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::xdk::CrtExpBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
@@ -901,7 +912,7 @@ inline void CrtExpNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
     original(ctx, base);
     return;
   }
-  RunCrtSlow(Function::kExp, ctx, base, original, build);
+  CrtSlowCall<Function::kExp>(ctx, base, original, build);
 }
 inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
                            const any360::xdk::CrtCtypeBuild* build) {
@@ -910,7 +921,7 @@ inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction origina
     original(ctx, base);
     return;
   }
-  RunCrtSlow(Function::kCtype, ctx, base, original, build);
+  CrtSlowCall<Function::kCtype>(ctx, base, original, build);
 }
 inline void CrtParseNative(PPCContext& ctx, uint8_t* base, GuestFunction original, const CrtParseBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {

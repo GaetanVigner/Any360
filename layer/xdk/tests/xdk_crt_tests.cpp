@@ -851,7 +851,10 @@ void WordsAndWide() {
     for (uint32_t i = 0; i < length; ++i) *m.Host(at + i) = uint8_t("AbcDeFghIjKlmnOp\x80\xFF"[rng() % 18]);
     *m.Host(at + length) = 0;
     CHECK(xdk::CrtStrlen(m, at, r3) && r3 == xdk::reference::StrlenWords(m, at) && r3 == length);
-    if (at % 2 || (at - kGuest) < 0x400) return;
+    for (uint32_t character : {0u, uint32_t('b'), uint32_t('z'), uint32_t(*m.Host(at + length / 2)), 0x1FFu}) {
+      CHECK(xdk::CrtStrchr(m, at, character, r3) && r3 == xdk::reference::Strchr(m, at, character));
+    }
+    if ((at - kGuest) < 0x400 || limit - at < 2) return;
     const uint32_t wide_length = (limit - at) / 2 - 1 < length ? (limit - at) / 2 - 1 : length;
     put_wide(at, wide_length, 3);
     const uint64_t reg = (uint64_t(rng()) << 32) | at;
@@ -881,7 +884,7 @@ void WordsAndWide() {
   }
   // Random strings over two or three elements, short needles, the empty string and the empty needle.
   for (uint32_t round = 0; round < 100000; ++round) {
-    const uint32_t at = kGuest + 0x400 + 2 * (round & 31), length = rng() % 40, alphabet = 2 + rng() % 2;
+    const uint32_t at = kGuest + 0x400 + (round & 63), length = rng() % 40, alphabet = 2 + rng() % 2;
     put_wide(at, length, alphabet);
     const uint32_t size = rng() % 5;
     put_wide(needle, size, alphabet);
@@ -890,6 +893,38 @@ void WordsAndWide() {
     const uint32_t high = uint32_t(rng()) & 0xFFFF0000u;
     const uint32_t character = rng() % 8 == 0 ? high : high | element(alphabet);
     CHECK(xdk::CrtWcschr(m, reg, character, r3) && r3 == xdk::reference::Wcschr(m, reg, character));
+  }
+  // Long strings over two or three elements at any address, across the page between the two pages, needles taken
+  // from them (one element changed in some): every block and line a match can start in, and the page's last line.
+  for (uint32_t round = 0; round < 20000; ++round) {
+    const uint32_t at = kGuest + kPage - 1 - rng() % 700, length = rng() % 600, alphabet = 2 + rng() % 2;
+    put_wide(at, length, alphabet);
+    const uint32_t size = 1 + rng() % 4;
+    if (size <= length && rng() % 4) {
+      std::memcpy(m.Host(needle), m.Host(at + 2 * (rng() % (length - size + 1))), 2 * size);
+      if (rng() % 3 == 0) *m.Host(needle + 2 * (rng() % size) + 1) ^= 1;
+      *m.Host(needle + 2 * size) = *m.Host(needle + 2 * size + 1) = 0;
+    } else {
+      put_wide(needle, size, alphabet);
+    }
+    const uint64_t reg = (uint64_t(rng()) << 32) | at;
+    CHECK(xdk::CrtWcsstr(m, reg, needle, r3) && r3 == xdk::reference::Wcsstr(m, reg, needle));
+    const uint32_t character = element(alphabet + 1);
+    CHECK(xdk::CrtWcschr(m, reg, character, r3) && r3 == xdk::reference::Wcschr(m, reg, character));
+  }
+  // A needle whose first element is the last one before the page that cannot be read (its second element, which the
+  // function reads only where the first is found, past it), not in the string: neither side reads past the needle's
+  // first element.
+  for (const uint32_t at_needle : {limit - 2, limit - 3}) {
+    for (uint32_t length : {0u, 1u, 7u, 8u, 15u, 16u, 31u, 33u, 64u, 200u, 1000u}) {
+      for (uint32_t align = 0; align < 64; align += 2) {
+        const uint32_t at = kGuest + 0x400 + align;
+        put_wide(at, length, 3);
+        *m.Host(at_needle) = 0x01, *m.Host(at_needle + 1) = 'z';
+        const uint64_t reg = (uint64_t(rng()) << 32) | at;
+        CHECK(xdk::CrtWcsstr(m, reg, at_needle, r3) && r3 == 0 && xdk::reference::Wcsstr(m, reg, at_needle) == 0);
+      }
+    }
   }
   // Declined: no terminator before the register window, a string or needle in it.
   {

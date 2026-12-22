@@ -18,6 +18,10 @@ struct Sides {
   std::vector<any360::xdk::Range> writes;
   uint32_t work;  // for the timings by size
   std::function<void(PPCContext&)> native;
+  // The replacement as the native mode runs it, called as the function's own code is called (the bench times it in
+  // place of `native` when set): `build` the binding's parameter.
+  void (*direct)(PPCContext&, uint8_t*, GuestFunction, const void*) = nullptr;
+  const void* build = nullptr;
   std::function<const char*(const PPCContext&, const PPCContext&)> differs;
   std::string call;  // the call's arguments, for a difference logged
 };
@@ -26,5 +30,7 @@ struct Sides {
 // timed in alternating order, the side that ran last stands; a replacement ten times slower than the function's own
 // code runs once more on the call's entry registers, and the standing side's bytes are put back after it.
 void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFunction original);
+// The bench's totals of function `f` over every size: the calls timed and the ticks of each side.
+void BenchTotals(uint32_t f, uint64_t& calls, uint64_t& original_ticks, uint64_t& native_ticks);
 
 }  // namespace any360::host::rexglue::xdk

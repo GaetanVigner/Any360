@@ -32,13 +32,16 @@ FUNCTIONS = [
 CRACKDOWN_MORE = [('strlen_words', 'strlen (words)'), ('wcschr', 'wcschr'), ('wcsstr', 'wcsstr'),
                   ('asin_acos', 'asin / acos core')]
 TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos core'), ('floor_fsel', 'floor'),
-                                   ('ceil_fsel', 'ceil')],
-                   'simpsons': [('ultod_short', 'unsigned 64-bit to double')]}
+                                   ('ceil_fsel', 'ceil'), ('wcsicmp', '_wcsicmp')],
+                   'simpsons': [('ultod_short', 'unsigned 64-bit to double')],
+                   'codbo': [('asin_acos', 'asin / acos core')]}
 TABLES = {'asin_acos', 'exp'}
 
 # The error reports of the checked functions (titles/<title>/crt_names.json): their models trap, the inputs never
 # take them.
 STUBBED = {'_invalid_parameter', '_errno'}
+# The same two in the titles with no crt_names.json: _errno, then _invalid_parameter.
+TITLE_STUBS = {'mirrorsedge': ['829EA9A0', '829EAB68']}
 
 
 def main():
@@ -52,6 +55,8 @@ def main():
     for address, entry in names.items():
         if address.startswith('0x') and entry[0] in STUBBED:
             stubs += ['--stub', address[2:].upper()]
+    for address in TITLE_STUBS.get(title, []):
+        stubs += ['--stub', address]
     roots = []
     listed = FUNCTIONS + CRACKDOWN_MORE if title == 'crackdown' else TITLE_FUNCTIONS[title]
     for key, name in listed:

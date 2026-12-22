@@ -405,6 +405,11 @@ void Wide() {
     CHECK((int32_t(ctx.r3.u32) > 0) == (want > 0) && (int32_t(ctx.r3.u32) < 0) == (want < 0));
     CHECK(ctx.r12.u64 == uint32_t(entry.lr));
     CHECK(g_arena == expected);
+    // The kind Mirror's Edge's build is bound as (its in-game check pending): the same call.
+    PPCContext unchecked = entry;
+    CrtWcsicmpUncheckedNative(unchecked, nullptr, &Original);
+    CHECK(g_original_calls == 0 && unchecked.r3.u64 == ctx.r3.u64 && unchecked.r12.u64 == ctx.r12.u64);
+    CHECK(g_arena == expected);
   }
 }
 
@@ -603,6 +608,9 @@ void Batch2() {
     CHECK(ctx.f1.f64 == 0.25);
     CrtExpNative(ctx, nullptr, &Original, &exp);
     CHECK(ctx.f1.f64 == 0.25 && ctx.r3.u64 == kSentinel && g_original_calls == 5 && g_arena == before);
+    ctx.r4.u64 = kStrings;
+    CrtWcsicmpUncheckedNative(ctx, nullptr, &Original);
+    CHECK(ctx.r3.u64 == kSentinel && g_original_calls == 6 && g_arena == before);
   }
   g_unchecked = true;
 }

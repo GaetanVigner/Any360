@@ -11,7 +11,11 @@
 // every byte of the destination, the stack below r1 and the caller's home words. A difference fails the run.
 // Run: xdk_crt_limit_bench <image.bin of the title> [repeats] [check | math | host | <part of a line's name>]
 #include <algorithm>
+#include <atomic>
 #include <cctype>
+#include <chrono>
+#include <thread>
+#include <tuple>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -150,6 +154,35 @@ AVX2 NOINLINE uint32_t ReadAvx2(const uint8_t* s, size_t n) {
   for (size_t i = 0; i < n; ++i) r |= s[i];
   return r;
 }
+// The least a scan for a terminator can read when it reads no cache line past the one that stops it: the 64-byte
+// lines from the one holding s to the one holding the terminator, each tested (bytes, or 16-bit elements for
+// width 2; for kStop also against that byte or element, as strchr and wcschr test their character) before the
+// next is read; a wide string at an odd address in the lines read one byte on, whose lanes are its elements. Gives
+// the offset of the stopping line.
+template <uint32_t kWidth, uint16_t kStop>
+AVX2 __attribute__((always_inline)) inline __m256i ZeroHits(const uint8_t* p) {
+  const __m256i v = _mm256_loadu_si256((const __m256i*)p);
+  if (kWidth == 2) {
+    const __m256i zero = _mm256_cmpeq_epi16(v, _mm256_setzero_si256());
+    return kStop ? _mm256_or_si256(zero, _mm256_cmpeq_epi16(v, _mm256_set1_epi16(short(kStop >> 8 | (kStop & 0xFF) << 8))))
+                 : zero;
+  }
+  const __m256i zero = _mm256_cmpeq_epi8(v, _mm256_setzero_si256());
+  return kStop ? _mm256_or_si256(zero, _mm256_cmpeq_epi8(v, _mm256_set1_epi8(char(kStop)))) : zero;
+}
+template <uint32_t kWidth, uint16_t kStop = 0>
+AVX2 NOINLINE uint32_t LinesFloor(const uint8_t* s) {
+  const uint32_t shift = kWidth == 2 ? uint32_t(reinterpret_cast<uintptr_t>(s) & 1u) : 0u;
+  const uint32_t skew = uint32_t((reinterpret_cast<uintptr_t>(s) - shift) & 63u);
+  const uint8_t* line = s - skew;
+  const uint64_t first = (uint64_t(uint32_t(_mm256_movemask_epi8(ZeroHits<kWidth, kStop>(line)))) |
+                          uint64_t(uint32_t(_mm256_movemask_epi8(ZeroHits<kWidth, kStop>(line + 32)))) << 32) >> skew;
+  if (first) return 0;
+  for (line += 64;; line += 64) {
+    const __m256i hit = _mm256_or_si256(ZeroHits<kWidth, kStop>(line), ZeroHits<kWidth, kStop>(line + 32));
+    if (!_mm256_testz_si256(hit, hit)) return uint32_t(line - s);
+  }
+}
 NOINLINE void CopyRep(uint8_t* d, const uint8_t* s, size_t n) {
 #if defined(_WIN32)
   __movsb(d, s, n);
@@ -202,6 +235,42 @@ uint64_t Returned(F&& f) {
 }
 
 int g_failures = 0;
+
+// Every case (a line's sizes, a math case, the host's rows, a check) names itself as it starts and runs under a
+// watchdog: a case still running after kCaseSeconds stops the bench (exit 3), so a run never holds a lane for long.
+constexpr int64_t kCaseSeconds = 60;
+constexpr uint32_t kMaxRepeats = 50;
+std::atomic<int64_t> g_case_started{0};
+std::atomic<const char*> g_case_name{""};
+int64_t NowNs() {
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+void StartWatchdog() {
+  std::thread([] {
+    for (;;) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(250));
+      const int64_t started = g_case_started.load();
+      if (started && NowNs() - started > kCaseSeconds * 1000000000ll) {
+        std::printf("ABORTED: case \"%s\" ran past %lld s\n", g_case_name.load(), static_cast<long long>(kCaseSeconds));
+        std::fflush(stdout);
+        std::_Exit(3);
+      }
+    }
+  }).detach();
+}
+struct CaseClock {
+  explicit CaseClock(const std::string& name) : name_(name) {
+    std::printf("[case] %s\n", name_.c_str());
+    std::fflush(stdout);
+    g_case_name = name_.c_str();
+    g_case_started = NowNs();
+  }
+  ~CaseClock() {
+    g_case_started = 0;
+    std::fflush(stdout);
+  }
+  std::string name_;
+};
 
 // Both sides from the same memory: r3 and the bytes a call may write.
 void Check(const Case& c, const std::vector<Call>& calls, uint32_t size) {
@@ -258,7 +327,72 @@ double FloorBandwidth(const std::vector<Call>& calls, uint32_t repeats, const Ca
   return best;
 }
 
+// The process's processor time (user and kernel), ns.
+double ProcessCpuNs() {
+#if defined(_WIN32)
+  FILETIME created, exited, kernel, user;
+  GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user);
+  const auto ns = [](FILETIME t) { return double((uint64_t(t.dwHighDateTime) << 32) | t.dwLowDateTime) * 100.0; };
+  return ns(kernel) + ns(user);
+#else
+  timespec t{};
+  clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t);
+  return double(t.tv_sec) * 1e9 + double(t.tv_nsec);
+#endif
+}
+
+// Every pass over the calls of every run of one side (ns a call), and the processor time over the wall time of its
+// runs.
+struct Samples {
+  std::vector<double> ns;
+  double cpu_ns = 0, wall_ns = 0;
+  double Percentile(double p) const {
+    std::vector<double> sorted = ns;
+    std::sort(sorted.begin(), sorted.end());
+    return sorted.empty() ? 0.0 : sorted[std::min(sorted.size() - 1, size_t(p * double(sorted.size() - 1) + 0.5))];
+  }
+  double Average() const {
+    double sum = 0;
+    for (double v : ns) sum += v;
+    return ns.empty() ? 0.0 : sum / double(ns.size());
+  }
+};
+
+// xdk_bench::Run, each pass over the calls timed on its own into `samples` (reserved before the run, so the
+// allocations it counts are the calls').
+template <typename F>
+double RunSampled(const std::vector<Call>& calls, uint32_t rounds, F&& f, Samples& samples) {
+  uint32_t done = 0;
+  samples.ns.reserve(samples.ns.size() + rounds);
+  const double cpu0 = ProcessCpuNs();
+  const any360::sys::AllocCounts before = any360::sys::ThreadAllocations();
+  const auto start = std::chrono::steady_clock::now();
+  auto pass_start = start;
+  for (uint32_t round = 0; round < rounds; ++round) {
+    for (const Call& c : calls) done += f(c);
+    const auto pass_end = std::chrono::steady_clock::now();
+    samples.ns.push_back(std::chrono::duration<double, std::nano>(pass_end - pass_start).count() / double(calls.size()));
+    pass_start = pass_end;
+  }
+  const double ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
+  const any360::sys::AllocCounts spent = any360::sys::ThreadAllocations() - before;
+  samples.cpu_ns += ProcessCpuNs() - cpu0, samples.wall_ns += ns;
+  const uint64_t n = uint64_t(rounds) * calls.size();
+  auto& a = xdk_bench::g_allocated;
+  a.calls += n, a.bytes += spent.bytes, a.count += spent.count;
+  a.max_bytes_a_call = std::max(a.max_bytes_a_call, n ? double(spent.bytes) / double(n) : 0.0);
+  xdk_bench::g_sink = xdk_bench::g_sink + done;
+  return ns / (double(rounds) * double(calls.size()));
+}
+
+void PrintSamples(const char* side, const Samples& s) {
+  std::printf("    %s: avg %.2f, median %.2f, 10%% low %.2f, 1%% low %.2f ns over %zu passes, cpu %.1f%%\n", side,
+              s.Average(), s.Percentile(0.5), s.Percentile(0.9), s.Percentile(0.99), s.ns.size(),
+              s.wall_ns > 0 ? 100.0 * s.cpu_ns / s.wall_ns : 0.0);
+}
+
 void Measure(const Case& c, uint32_t repeats) {
+  const CaseClock clock(c.name);
   if (std::string(c.unit) == "check") {
     for (uint32_t size : c.sizes) Check(c, c.calls(size), size);
     return;
@@ -277,7 +411,15 @@ void Measure(const Case& c, uint32_t repeats) {
       if (c.reset) c.reset(call);
       return uint32_t(c.native(call));
     };
-    const auto [t_ref, t_nat] = xdk_bench::FastestOfBoth(calls, repeats, ref, nat);
+    Samples s_ref, s_nat;
+    double t_ref = 1e30, t_nat = 1e30;
+    {
+      const uint32_t rounds = xdk_bench::Rounds(calls);
+      for (uint32_t r = 0; r < repeats; ++r) {
+        t_ref = std::min(t_ref, RunSampled(calls, rounds, ref, s_ref));
+        t_nat = std::min(t_nat, RunSampled(calls, rounds, nat, s_nat));
+      }
+    }
     const std::function<uint64_t(const Call&)> empty = Empty;
     const double t_call = xdk_bench::Fastest(calls, repeats, [&](const Call& call) -> uint32_t {
       if (c.reset) c.reset(call);
@@ -287,6 +429,8 @@ void Measure(const Case& c, uint32_t repeats) {
     const double bound = std::max(t_call, t_bw);
     std::printf("  %8u | %10.2f -> %9.2f (%7.2fx) | %7.2f | %9.2f | %9.2f | %5.0f%% | %8.2fx\n", size, t_ref, t_nat,
                 t_ref / t_nat, t_call, t_bw, bound, 100.0 * bound / t_nat, t_ref / bound);
+    PrintSamples("reference", s_ref);
+    PrintSamples("native   ", s_nat);
     if (c.work) {
       const double t_work = xdk_bench::Fastest(calls, repeats, [&](const Call& call) -> uint32_t { return uint32_t(c.work(call)); });
       std::printf("    work floor %u: %.2f ns, native / work floor %.0f%%, reference / work floor %.2fx\n", size, t_work,
@@ -321,16 +465,18 @@ std::vector<Call> StringCalls(uint32_t length, uint32_t width, uint32_t seed) {
   return calls;
 }
 
-// Strings spread over 44 MB, one every 128 bytes, each one's first byte in the last 16 bytes of a cache line, called
-// in a shuffled order: the lines the calls read do not stay in the caches from one pass over the calls to the next,
-// and the processor's prefetch cannot guess the next one.
-std::vector<Call> ColdStringCalls(uint32_t length) {
-  const uint32_t count = (44u << 20) / 128;
+// Strings spread over 44 MB, one every 128 bytes (or every whole number of lines a longer string takes), each one's
+// first byte in the last 16 bytes of a cache line (an even byte for wide strings), called in a shuffled order: the
+// lines the calls read do not stay in the caches from one pass over the calls to the next, and the processor's
+// prefetch cannot guess the next one.
+std::vector<Call> ColdStringCalls(uint32_t length, uint32_t width = 1) {
+  const uint32_t stride = std::max<uint32_t>(128, ((length + 1) * width + 64 + 63) & ~63u);
+  const uint32_t count = (44u << 20) / stride;
   std::vector<Call> calls(count);
   for (uint32_t i = 0; i < count; ++i) {
     calls[i].size = length;
     calls[i].dest = 4096;
-    calls[i].source = (16u << 20) + i * 128 + 48 + (i * 7) % 16;
+    calls[i].source = (16u << 20) + i * stride + 48 + ((i * 7) % 16) / width * width;
   }
   xdk_bench::Random random(length * 131 + 7);
   for (uint32_t i = count - 1; i > 0; --i) std::swap(calls[i], calls[random.Next() % (i + 1)]);
@@ -400,6 +546,127 @@ namespace previous {
   return StrchrBlocks(memory, string_register, character, r3);
 }
 }  // namespace previous
+
+// The batch-2 natives of the scans this batch changed (16-byte aligned blocks; strlen by the host's memchr; wcsstr
+// after both terminators), kept to time against the new ones on the same calls.
+namespace batch2 {
+inline bool CrtStrlen(const Memory& memory, uint32_t string, uint64_t& r3) {
+  const uint32_t span = xdk::PlainSpan(string);
+  if (!span) return false;
+  const uint8_t* bytes = memory.Host(string);
+  const void* end = std::memchr(bytes, 0, span);
+  if (!end) return false;
+  r3 = uint32_t(static_cast<const uint8_t*>(end) - bytes);
+  return true;
+}
+[[gnu::always_inline]] inline bool CrtStrchr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+  const uint32_t string = uint32_t(string_register), span = xdk::PlainSpan(string);
+  if (!span) return false;
+  const uint8_t* bytes = memory.Host(string);
+  const __m128i wanted = _mm_set1_epi8(char(character));
+  const uint32_t can_match = character - 1u < 255u ? 0xFFFFu : 0u;
+  const auto stops = [&](const uint8_t* block) {
+    const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(block));
+    return xdk::detail::ZeroBytes(v) | (xdk::detail::Mask(_mm_cmpeq_epi8(v, wanted)) & can_match);
+  };
+  const uint32_t skew = string & 15u;
+  uint32_t at = 0, stop = stops(bytes - skew) >> skew;
+  if (!stop) {
+    for (at = 16 - skew; at < span; at += 16) {
+      if ((stop = stops(bytes + at))) break;
+    }
+    if (!stop) return false;
+  }
+  const uint32_t i = at + uint32_t(__builtin_ctz(stop));
+  const uint8_t byte = bytes[i];
+  r3 = (character ? byte == character : byte == 0) ? (string_register & 0xFFFFFFFF00000000ull) | (string + i) : 0;
+  return true;
+}
+inline bool CrtWcschr(const Memory& memory, uint64_t string_register, uint32_t character, uint64_t& r3) {
+  const uint32_t string = uint32_t(string_register), count = xdk::PlainSpan(string) / 2;
+  if (!count) return false;
+  const uint8_t* p = memory.Host(string);
+  const uint32_t wanted = character & 0xFFFFu;
+  const __m128i w = _mm_set1_epi16(short(((wanted & 0xFF) << 8) | (wanted >> 8)));
+  if (string & 1u) {
+    for (uint32_t i = 0; i < count; ++i) {
+      if (2 * i >= xdk::detail::kWideHead) {
+        i = xdk::detail::SkipBlocks(p, p, 2 * i, 2 * count, [&](uint32_t at) {
+              const __m128i v = xdk::detail::Block(p + at);
+              return xdk::detail::ZeroElements(v) | xdk::detail::Mask(_mm_cmpeq_epi16(v, w));
+            }) / 2;
+        if (i >= count) break;
+      }
+      const uint32_t element = uint32_t(p[2 * i]) << 8 | p[2 * i + 1];
+      if (element == wanted || !element) {
+        r3 = element == wanted ? string_register + 2 * uint64_t(i) : 0;
+        return true;
+      }
+    }
+    return false;
+  }
+  const auto stops = [&](const uint8_t* block) {
+    const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(block));
+    return xdk::detail::ZeroElements(v) | xdk::detail::Mask(_mm_cmpeq_epi16(v, w));
+  };
+  const uint32_t skew = string & 15u;
+  uint32_t at = 0, stop = stops(p - skew) >> skew;
+  if (!stop) {
+    for (at = 16 - skew; at < 2 * count; at += 16) {
+      if ((stop = stops(p + at))) break;
+    }
+    if (!stop) return false;
+  }
+  const uint32_t i = (at + uint32_t(__builtin_ctz(stop))) / 2;
+  const uint32_t element = uint32_t(p[2 * i]) << 8 | p[2 * i + 1];
+  r3 = element == wanted ? string_register + 2 * uint64_t(i) : 0;
+  return true;
+}
+inline bool CrtWcsstr(const Memory& memory, uint64_t string_register, uint32_t needle, uint64_t& r3) {
+  const uint32_t needle_count = xdk::PlainSpan(needle) / 2;
+  if (!needle_count) return false;
+  const uint8_t* wanted = memory.Host(needle);
+  if (!(wanted[0] | wanted[1])) {
+    r3 = string_register;
+    return true;
+  }
+  const uint32_t string = uint32_t(string_register), string_count = xdk::PlainSpan(string) / 2;
+  if (!string_count) return false;
+  const uint8_t* bytes = memory.Host(string);
+  if (!(bytes[0] | bytes[1])) {
+    r3 = 0;
+    return true;
+  }
+  const uint32_t n = xdk::detail::ZeroElementIndex(wanted, needle_count);
+  if (n == needle_count) return false;
+  const uint32_t m = xdk::detail::ZeroElementIndex(bytes, string_count);
+  if (m == string_count) return false;
+  if (n > m) {
+    r3 = 0;
+    return true;
+  }
+  const uint32_t last = m - n;
+  const __m128i first = _mm_set1_epi16(short(wanted[1] << 8 | wanted[0]));
+  const __m128i second = n > 1 ? _mm_set1_epi16(short(wanted[3] << 8 | wanted[2])) : first;
+  const uint32_t step = n > 1 ? 2 : 0;
+  for (uint32_t at = 0; at <= last; ++at) {
+    if (last - at >= 8) {
+      at = xdk::detail::SkipBlocks(bytes, bytes + step, 2 * at, 2 * (last + 1), [&](uint32_t i) {
+             return xdk::detail::Mask(_mm_and_si128(_mm_cmpeq_epi16(xdk::detail::Block(bytes + i), first),
+                                                    _mm_cmpeq_epi16(xdk::detail::Block(bytes + step + i), second)));
+           }) / 2;
+      if (at > last) break;
+    }
+    if (bytes[2 * at] == wanted[0] && bytes[2 * at + 1] == wanted[1] &&
+        std::memcmp(bytes + 2 * at, wanted, 2 * size_t(n)) == 0) {
+      r3 = string_register + 2 * uint64_t(at);
+      return true;
+    }
+  }
+  r3 = 0;
+  return true;
+}
+}  // namespace batch2
 
 Ctx& Fresh() {
   static Ctx ctx;
@@ -734,32 +1001,41 @@ std::vector<Case> Cases() {
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrchr(g_memory, c.source, '!', r3); }); },
                    [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+  cases.back().work = [](const Call& c) { return uint64_t(LinesFloor<1, '!'>(H(c.source))); };
   // strchr as the titles call it most: found at the first byte, short strings, cold memory; each also with the
   // batch-1 native.
   auto strchr_case = [&](std::string name, std::vector<uint32_t> sizes, std::function<std::vector<Call>(uint32_t)> calls,
-                         uint32_t character, bool previous_native) {
+                         uint32_t character, int native) {
     cases.push_back({name, sizes, "bytes", calls, one_string(1),
                      [character](const Call& c) {
                        Ctx& x = Fresh();
                        x.r3.u64 = c.source, x.r4.u64 = character;
                        return RunReference(ANY360_CRT_REF_STRCHR, x);
                      },
-                     [character, previous_native](const Call& c) {
+                     [character, native](const Call& c) {
                        return Returned([&](uint64_t& r3) {
-                         return previous_native ? previous::CrtStrchr(g_memory, c.source, character, r3)
-                                                : xdk::CrtStrchr(g_memory, c.source, character, r3);
+                         return native == 1   ? previous::CrtStrchr(g_memory, c.source, character, r3)
+                                : native == 2 ? batch2::CrtStrchr(g_memory, c.source, character, r3)
+                                              : xdk::CrtStrchr(g_memory, c.source, character, r3);
                        });
                      },
                      [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+    if (character == '!') cases.back().work = [](const Call& c) { return uint64_t(LinesFloor<1, '!'>(H(c.source))); };
   };
-  const std::vector<uint32_t> kShort = {0, 1, 4, 10, 16};
-  strchr_case("strchr (not found, the batch-1 native)", kLengths, string_calls(1), '!', true);
-  strchr_case("strchr (found at the first byte)", {1, 10, 64}, string_calls(1), 'a', false);
-  strchr_case("strchr (found at the first byte, the batch-1 native)", {1, 10, 64}, string_calls(1), 'a', true);
-  strchr_case("strchr (cold, not found)", kShort, ColdStringCalls, '!', false);
-  strchr_case("strchr (cold, not found, the batch-1 native)", kShort, ColdStringCalls, '!', true);
-  strchr_case("strchr (cold, found at the first byte)", {1, 10}, ColdStringCalls, 'a', false);
-  strchr_case("strchr (cold, found at the first byte, the batch-1 native)", {1, 10}, ColdStringCalls, 'a', true);
+  const std::vector<uint32_t> kShort = {0, 1, 4, 10, 16}, kAb = {0, 16, 64, 256, 2048}, kColdLong = {64, 256, 2048};
+  const auto cold_calls = [](uint32_t width) {
+    return [width](uint32_t length) { return ColdStringCalls(length, width); };
+  };
+  strchr_case("strchr (not found, the batch-1 native)", kLengths, string_calls(1), '!', 1);
+  strchr_case("strchr (not found, the batch-2 native)", kAb, string_calls(1), '!', 2);
+  strchr_case("strchr (found at the first byte)", {1, 10, 64}, string_calls(1), 'a', 0);
+  strchr_case("strchr (found at the first byte, the batch-1 native)", {1, 10, 64}, string_calls(1), 'a', 1);
+  strchr_case("strchr (cold, not found)", kShort, cold_calls(1), '!', 0);
+  strchr_case("strchr (cold, not found, the batch-1 native)", kShort, cold_calls(1), '!', 1);
+  strchr_case("strchr (cold, not found, long)", kColdLong, cold_calls(1), '!', 0);
+  strchr_case("strchr (cold, not found, long, the batch-2 native)", kColdLong, cold_calls(1), '!', 2);
+  strchr_case("strchr (cold, found at the first byte)", {1, 10}, cold_calls(1), 'a', 0);
+  strchr_case("strchr (cold, found at the first byte, the batch-1 native)", {1, 10}, cold_calls(1), 'a', 1);
   cases.push_back({"strrchr (not found)", kLengths, "bytes", string_calls(1), one_string(1),
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -965,32 +1241,122 @@ std::vector<Case> Cases() {
          },
          [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtCtype(g_memory, kIsdigit, c.source & 0xFF, r3); }); });
 #endif
-#ifdef ANY360_CRT_REF_STRLEN_WORDS
-  cases.push_back({"strlen (words)", kLengths, "bytes", string_calls(1), one_string(1),
-                   [](const Call& c) {
-                     Ctx& x = Fresh();
-                     x.r3.u64 = c.source;
-                     return RunReference(ANY360_CRT_REF_STRLEN_WORDS, x);
-                   },
-                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtStrlen(g_memory, c.source, r3); }); },
-                   [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
-#endif
-#ifdef ANY360_CRT_REF_WCSCHR
-  cases.push_back({"wcschr (not found)", kLengths, "elements", string_calls(2), one_string(2),
-                   [](const Call& c) {
-                     Ctx& x = Fresh();
-                     x.r3.u64 = c.source, x.r4.u64 = '!';
-                     return RunReference(ANY360_CRT_REF_WCSCHR, x);
-                   },
-                   [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcschr(g_memory, c.source, '!', r3); }); },
-                   [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
-#endif
-#ifdef ANY360_CRT_REF_WCSSTR
-  cases.push_back({"wcsstr (not found)", kLengths, "elements", string_calls(2),
+#if defined(ANY360_CRT_REF_WCSICMP) && !defined(ANY360_CRT_REF_WCSCMP)
+  // Another title's _wcsicmp build (Mirror's Edge's): equal strings, the second with its letters upper case at every
+  // other place.
+  cases.push_back({"_wcsicmp (Mirror's Edge's build)", kLengths, "elements",
+                   [](uint32_t length) { return StringCalls(length, 2, length * 3 + 2); },
                    [](const Call& c) {
                      PutString(c.source, c.size, 2);
-                     const uint8_t needle[6] = {0, 'a', 0, '!', 0, 0};
-                     std::memcpy(H(c.dest), needle, 6);
+                     PutString(c.dest, c.size, 2);
+                     for (uint32_t i = 1; i < c.size; i += 2) *H(c.dest + 2 * i + 1) -= 32;
+                   },
+                   [](const Call& c) {
+                     Ctx& x = Fresh();
+                     x.r3.u64 = c.dest, x.r4.u64 = c.source;
+                     return RunReference(ANY360_CRT_REF_WCSICMP, x);
+                   },
+                   [](const Call& c) {
+                     WcsicmpFrame();
+                     return Returned([&](uint64_t& r3) { return xdk::CrtWcsicmp(g_memory, c.dest, c.source, r3); });
+                   },
+                   [](const Call& c) { return Moved{2 * 2 * (c.size + 1), 0, 0}; }, nullptr, 0, false, 128});
+#endif
+  // The scans of this batch: each warm (kLengths), in cold memory, and the batch-2 native beside the new one.
+  const std::vector<uint32_t> kScanAb = {0, 16, 64, 256, 2048}, kScanCold = {0, 16, 64, 256, 2048};
+  // The wide strings warm at even addresses, or at odd ones (`odd`); cold, at even ones.
+  const auto scan_calls = [](uint32_t width, bool cold, uint32_t odd = 0) -> std::function<std::vector<Call>(uint32_t)> {
+    if (cold) return [width](uint32_t length) { return ColdStringCalls(length, width); };
+    return [width, odd](uint32_t length) {
+      std::vector<Call> calls = StringCalls(length, width, length * 3 + width);
+      if (width == 2) {
+        for (Call& c : calls) c.source = (c.source & ~1u) | odd;
+      }
+      return calls;
+    };
+  };
+  const auto scan_string = [](uint32_t width) {
+    return [width](const Call& c) { PutString(c.source, c.size, width); };
+  };
+  (void)kScanAb, (void)kScanCold, (void)scan_calls, (void)scan_string;
+#ifdef ANY360_CRT_REF_STRLEN_WORDS
+  for (const auto& [suffix, sizes, cold, old_native] :
+       {std::tuple{"", kLengths, false, false}, std::tuple{", the batch-2 native", kScanAb, false, true},
+        std::tuple{", cold", kScanCold, true, false}, std::tuple{", cold, the batch-2 native", kScanCold, true, true}}) {
+    cases.push_back({std::string("strlen (words") + suffix + ")", sizes, "bytes", scan_calls(1, cold),
+                     scan_string(1),
+                     [](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.source;
+                       return RunReference(ANY360_CRT_REF_STRLEN_WORDS, x);
+                     },
+                     [old = old_native](const Call& c) {
+                       return Returned([&](uint64_t& r3) {
+                         return old ? batch2::CrtStrlen(g_memory, c.source, r3) : xdk::CrtStrlen(g_memory, c.source, r3);
+                       });
+                     },
+                     [](const Call& c) { return Moved{c.size + 1, 0, 0}; }, nullptr});
+    cases.back().work = [](const Call& c) { return uint64_t(LinesFloor<1>(H(c.source))); };
+  }
+#endif
+#ifdef ANY360_CRT_REF_WCSCHR
+  for (const auto& [suffix, sizes, cold, old_native, odd] :
+       {std::tuple{"", kLengths, false, false, 0u}, std::tuple{", the batch-2 native", kScanAb, false, true, 0u},
+        std::tuple{", odd address", kScanAb, false, false, 1u}, std::tuple{", odd address, the batch-2 native", kScanAb, false, true, 1u},
+        std::tuple{", cold", kScanCold, true, false, 0u}, std::tuple{", cold, the batch-2 native", kScanCold, true, true, 0u}}) {
+    cases.push_back({std::string("wcschr (not found") + suffix + ")", sizes, "elements", scan_calls(2, cold, odd),
+                     scan_string(2),
+                     [](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.source, x.r4.u64 = '!';
+                       return RunReference(ANY360_CRT_REF_WCSCHR, x);
+                     },
+                     [old = old_native](const Call& c) {
+                       return Returned([&](uint64_t& r3) {
+                         return old ? batch2::CrtWcschr(g_memory, c.source, '!', r3) : xdk::CrtWcschr(g_memory, c.source, '!', r3);
+                       });
+                     },
+                     [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr});
+    cases.back().work = [](const Call& c) { return uint64_t(LinesFloor<2, '!'>(H(c.source))); };
+  }
+#endif
+#ifdef ANY360_CRT_REF_WCSSTR
+  for (const auto& [suffix, sizes, cold, old_native, odd] :
+       {std::tuple{"", kLengths, false, false, 0u}, std::tuple{", the batch-2 native", kScanAb, false, true, 0u},
+        std::tuple{", odd address", kScanAb, false, false, 1u}, std::tuple{", odd address, the batch-2 native", kScanAb, false, true, 1u},
+        std::tuple{", cold", kScanCold, true, false, 0u}, std::tuple{", cold, the batch-2 native", kScanCold, true, true, 0u}}) {
+    cases.push_back({std::string("wcsstr (not found") + suffix + ")", sizes, "elements", scan_calls(2, cold, odd),
+                     [](const Call& c) {
+                       PutString(c.source, c.size, 2);
+                       const uint8_t needle[6] = {0, 'a', 0, '!', 0, 0};
+                       std::memcpy(H(c.dest), needle, 6);
+                     },
+                     [](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.source, x.r4.u64 = c.dest;
+                       return RunReference(ANY360_CRT_REF_WCSSTR, x);
+                     },
+                     [old = old_native](const Call& c) {
+                       return Returned([&](uint64_t& r3) {
+                         return old ? batch2::CrtWcsstr(g_memory, c.source, c.dest, r3)
+                                    : xdk::CrtWcsstr(g_memory, c.source, c.dest, r3);
+                       });
+                     },
+                     [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr, 8});
+    cases.back().work = [](const Call& c) {
+      const xdk::detail::WcsstrSearch w{H(c.source), 1u << 20, H(c.dest), 1u << 20};
+      uint32_t found = 0;
+      return uint64_t(uint32_t(xdk::detail::WcsstrFind(w, c.source, c.dest, found)) + found);
+    };
+  }
+  // A needle found: in the string's middle (the first places' first element also the needle's, second not).
+  cases.push_back({"wcsstr (found in the middle)", {16, 256, 2048}, "elements", scan_calls(2, false),
+                   [](const Call& c) {
+                     PutString(c.source, c.size, 2);
+                     const uint32_t at = c.source + 2 * (c.size / 2);
+                     const uint8_t needle[8] = {0, '#', 0, '!', 0, '?', 0, 0};
+                     std::memcpy(H(at), needle, 6);
+                     std::memcpy(H(c.dest), needle, 8);
                    },
                    [](const Call& c) {
                      Ctx& x = Fresh();
@@ -998,7 +1364,7 @@ std::vector<Case> Cases() {
                      return RunReference(ANY360_CRT_REF_WCSSTR, x);
                    },
                    [](const Call& c) { return Returned([&](uint64_t& r3) { return xdk::CrtWcsstr(g_memory, c.source, c.dest, r3); }); },
-                   [](const Call& c) { return Moved{2 * (c.size + 1), 0, 0}; }, nullptr, 8});
+                   [](const Call& c) { return Moved{2 * (c.size / 2 + 3), 0, 0}; }, nullptr, 8});
 #endif
 #if defined(ANY360_CRT_REF_FLOOR_FSEL) && defined(ANY360_CRT_REF_CEIL_FSEL)
   auto mixed_value = [](const Call& c) {
@@ -1322,11 +1688,19 @@ std::vector<MathCase> MathEdges() {
 }
 
 void MeasureMath(const Latency& l) {
-  for (const MathCase& m : MathEdges()) CheckMath(m);
+  for (const MathCase& m : MathEdges()) {
+    const CaseClock clock(std::string("check ") + m.name + ", " + m.path);
+    CheckMath(m);
+  }
   std::printf("math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / "
               "bound, reachable\n");
-  const double floor = Chain(Uniform(-1, 1, 0, 0, 9), Identity);
+  double floor = 0;
+  {
+    const CaseClock clock("math call floor");
+    floor = Chain(Uniform(-1, 1, 0, 0, 9), Identity);
+  }
   for (const MathCase& m : MathCases()) {
+    const CaseClock clock(std::string("math ") + m.name + ", " + m.path);
     CheckMath(m);
     const double t_ref = Chain(m.args, m.reference);
     const double t_nat = Chain(m.args, [&](double x, double y) {
@@ -1397,21 +1771,31 @@ int main(int argc, char** argv) {
                 ANY360_CRT_REF_TITLE);
     return 2;
   }
-  const uint32_t repeats = argc > 2 ? uint32_t(std::atoi(argv[2])) : 7;
+  const uint32_t repeats = std::clamp<uint32_t>(argc > 2 ? uint32_t(std::atoi(argv[2])) : 7, 1, kMaxRepeats);
   std::printf("xdk_crt_limit_bench: %s's recompiled functions against the natives, fastest of %u runs\n",
               ANY360_CRT_REF_TITLE, repeats);
+  StartWatchdog();
   const bool math_only = argc > 3 && std::string(argv[3]) == "math";
   if (argc > 3 && std::string(argv[3]) == "check") {
-    for (const Case& c : Cases())
+    for (const Case& c : Cases()) {
+      const CaseClock clock("check " + c.name);
       for (uint32_t size : c.sizes) Check(c, c.calls(size), size);
-    for (const MathCase& m : MathCases()) CheckMath(m);
-    for (const MathCase& m : MathEdges()) CheckMath(m);
+    }
+    for (const MathCase& m : MathCases()) {
+      const CaseClock clock(std::string("check ") + m.name + ", " + m.path);
+      CheckMath(m);
+    }
+    for (const MathCase& m : MathEdges()) {
+      const CaseClock clock(std::string("check ") + m.name + ", " + m.path);
+      CheckMath(m);
+    }
     std::printf("compared: %d different\n", g_failures);
     return g_failures ? 1 : 0;
   }
   const std::string only = argc > 3 && !math_only ? argv[3] : "";
   if (!only.empty()) {
     if (only == "host") {
+      const CaseClock clock("host C library");
       MeasureHostParsers(repeats);
     } else {
       for (const Case& c : Cases())
@@ -1423,9 +1807,17 @@ int main(int argc, char** argv) {
   }
   if (!math_only) {
     for (const Case& c : Cases()) Measure(c, repeats);
+    const CaseClock clock("host C library");
     MeasureHostParsers(repeats);
   }
-  if (!MathCases().empty()) MeasureMath(MeasureLatency());
+  if (!MathCases().empty()) {
+    Latency latency;
+    {
+      const CaseClock clock("operation latencies");
+      latency = MeasureLatency();
+    }
+    MeasureMath(latency);
+  }
   xdk_bench::PrintAllocated("xdk_crt_limit_bench");
   std::printf("compared: %d different\n", g_failures);
   return g_failures ? 1 : 0;

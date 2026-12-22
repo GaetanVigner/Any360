@@ -128,7 +128,10 @@ std::chrono::steady_clock::time_point g_clock_start;
 
 uint64_t Ticks() {
 #ifdef ANY360_XDK_TSC
-  return __rdtsc();
+  _mm_lfence();
+  const uint64_t ticks = __rdtsc();
+  _mm_lfence();
+  return ticks;
 #else
   return uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
 #endif
@@ -256,7 +259,7 @@ bool ReturnsValue(Function function) {
 bool ReturnsDouble(Function function) { return function == Function::kSetExp || function == Function::kAddExp; }
 // The functions whose first instruction stores a double: the host's flush-to-zero mode is off from there on.
 bool TakesDouble(Function function) { return function >= Function::kFinite && function <= Function::kAddExp; }
-bool Pure(Function function, const Call& c, uint64_t& r3) {
+[[gnu::always_inline]] inline bool Pure(Function function, const Call& c, uint64_t& r3) {
   switch (function) {
     case Function::kWcslen: return any360::xdk::CrtWcslen(g_memory, c.dest, r3);
     case Function::kStrchr: return any360::xdk::CrtStrchr(g_memory, c.dest_register, c.second, r3);
@@ -272,8 +275,30 @@ bool Pure(Function function, const Call& c, uint64_t& r3) {
     default: return any360::xdk::CrtStrncmp(g_memory, c.dest, c.second, c.size, r3);
   }
 }
-// How much such a call had to read, for the timings by size: the length found, the distance to the character, the
-// count asked.
+// Each pure function's replacement on its own, called as the function's own code is (the bench times it).
+using PureCall = bool (*)(const Call&, uint64_t&);
+template <Function F>
+bool PureOne(const Call& c, uint64_t& r3) {
+  return Pure(F, c, r3);
+}
+PureCall PureDirect(Function function) {
+  switch (function) {
+    case Function::kWcslen: return PureOne<Function::kWcslen>;
+    case Function::kStrchr: return PureOne<Function::kStrchr>;
+    case Function::kStrrchr: return PureOne<Function::kStrrchr>;
+    case Function::kTolower: return PureOne<Function::kTolower>;
+    case Function::kToupper: return PureOne<Function::kToupper>;
+    case Function::kWcscmp: return PureOne<Function::kWcscmp>;
+    case Function::kStrlen: return PureOne<Function::kStrlen>;
+    case Function::kStrcmp: return PureOne<Function::kStrcmp>;
+    case Function::kGetLastError: return PureOne<Function::kGetLastError>;
+    case Function::kStricmp: return PureOne<Function::kStricmp>;
+    case Function::kStrstr: return PureOne<Function::kStrstr>;
+    default: return PureOne<Function::kStrncmp>;
+  }
+}
+// How much such a call had to read, for the timings by size: the length found, the distance to the character or the
+// place found (the string's length when there is none), the count asked.
 uint32_t PureWork(Function function, const Call& c, uint64_t r3) {
   switch (function) {
     case Function::kWcslen:
@@ -284,7 +309,11 @@ uint32_t PureWork(Function function, const Call& c, uint64_t r3) {
     case Function::kGetLastError: return 0;
     case Function::kStrstr:
     case Function::kStrchr:
-    case Function::kStrrchr: return r3 ? uint32_t(r3) - c.dest : 0;
+    case Function::kStrrchr: {
+      if (r3) return uint32_t(r3) - c.dest;
+      uint64_t length = 0;
+      return any360::xdk::CrtStrlen(g_memory, c.dest, length) ? uint32_t(length) : 0;
+    }
     case Function::kTolower:
     case Function::kToupper: return 0;
     default: return std::min<uint32_t>(c.size, 1u << 20);
@@ -464,16 +493,17 @@ void RunSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction or
     const uint64_t timed_call = g_timed_calls.fetch_add(1, std::memory_order_relaxed) + 1;
     uint64_t original_ticks, native_ticks;
     bool taken;
+    const PureCall pure = PureDirect(function);
     if (OriginalFirst(f)) {
       const uint64_t a = Ticks();
       original(reference, base);
       const uint64_t b = Ticks();
-      taken = Pure(function, call, r3);
+      taken = pure(call, r3);
       const uint64_t c = Ticks();
       original_ticks = b - a, native_ticks = c - b;
     } else {
       const uint64_t a = Ticks();
-      taken = Pure(function, call, r3);
+      taken = pure(call, r3);
       const uint64_t b = Ticks();
       original(reference, base);
       const uint64_t c = Ticks();
@@ -791,6 +821,13 @@ void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFu
   }
 
   // Bench: both sides timed on the same input, in alternating order; the side that ran last stands.
+  const auto run_native = [&](PPCContext& c) {
+    if (s.direct) {
+      s.direct(c, base, original, s.build);
+    } else {
+      s.native(c);
+    }
+  };
   const uint64_t timed_call = g_timed_calls.fetch_add(1, std::memory_order_relaxed) + 1;
   uint64_t original_ticks, native_ticks;
   const PPCContext entry = ctx;
@@ -802,13 +839,13 @@ void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFu
     put_back();
     at_entry();
     const uint64_t c = Ticks();
-    s.native(mine);
+    run_native(mine);
     const uint64_t d = Ticks();
     original_ticks = b - a, native_ticks = d - c;
     ctx = mine;
   } else {
     const uint64_t a = Ticks();
-    s.native(mine);
+    run_native(mine);
     const uint64_t b = Ticks();
     put_back();
     at_entry();
@@ -830,7 +867,7 @@ void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFu
     PPCContext again = entry;
     at_entry();
     const uint64_t a = Ticks();
-    s.native(again);
+    run_native(again);
     const uint64_t again_ticks = Ticks() - a;
     for (size_t i = 0; i < s.writes.size(); ++i) std::memcpy(g_memory.Host(s.writes[i].at), stood[i].data(), s.writes[i].size);
     _mm_setcsr(ctx.fpscr.csr);
@@ -843,6 +880,13 @@ void RunSides(Mode mode, const Sides& s, PPCContext& ctx, uint8_t* base, GuestFu
   timed.native.fetch_add(native_ticks, std::memory_order_relaxed);
   if (s.work < kExactSizes) g_exact[f][s.work].fetch_add(1, std::memory_order_relaxed);
   if (timed_call == 200000 || timed_call % 2000000 == 0) ReportTimes();
+}
+
+void BenchTotals(uint32_t f, uint64_t& calls, uint64_t& original_ticks, uint64_t& native_ticks) {
+  calls = original_ticks = native_ticks = 0;
+  for (const Timed& t : g_timed[f]) {
+    calls += t.calls.load(), original_ticks += t.original.load(), native_ticks += t.native.load();
+  }
 }
 
 namespace {
@@ -1161,6 +1205,36 @@ void RunPngFilterRowSlow(PPCContext& ctx, uint8_t* base, GuestFunction original)
 // thread's nested calls runs both sides, the inner ones their own code.
 thread_local bool g_in_crt_parse = false;
 
+namespace {
+template <bool (*Step)(PPCContext&)>
+void CrtStep(PPCContext& c, uint8_t* base, GuestFunction original, const void*) {
+  if (!Step(c)) original(c, base);
+}
+template <class Build, bool (*Step)(PPCContext&, const Build&)>
+void CrtStepWith(PPCContext& c, uint8_t* base, GuestFunction original, const void* build) {
+  if (!Step(c, *static_cast<const Build*>(build))) original(c, base);
+}
+// Each function's step called as the title calls the function, its own code when the step declines.
+using CrtCall = void (*)(PPCContext&, uint8_t*, GuestFunction, const void*);
+CrtCall CrtDirect(Function function) {
+  switch (function) {
+    case Function::kFloor: return CrtStep<crt::Floor>;
+    case Function::kCeil: return CrtStep<crt::Ceil>;
+    case Function::kUint64ToDouble: return CrtStep<crt::Uint64ToDouble>;
+    case Function::kMemcpyS: return CrtStep<crt::MemcpyS>;
+    case Function::kMemmoveS: return CrtStep<crt::MemmoveS>;
+    case Function::kWcsicmp: return CrtStep<crt::Wcsicmp>;
+    case Function::kCtype: return CrtStepWith<any360::xdk::CrtCtypeBuild, crt::Ctype>;
+    case Function::kStrlenWords: return CrtStep<crt::StrlenWords>;
+    case Function::kWcschr: return CrtStep<crt::Wcschr>;
+    case Function::kWcsstr: return CrtStep<crt::Wcsstr>;
+    case Function::kAsinAcos: return CrtStepWith<any360::xdk::CrtAsinBuild, crt::AsinAcos>;
+    case Function::kExp: return CrtStepWith<any360::xdk::CrtExpBuild, crt::Exp>;
+    default: return CrtStepWith<CrtParseBuild, crt::Parse>;
+  }
+}
+}  // namespace
+
 void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build) {
   const uint32_t f = uint32_t(function);
   Mode mode = SlowMode(f, base);
@@ -1170,25 +1244,9 @@ void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction
     original(ctx, base);
     return;
   }
-  const auto step = [function, build](PPCContext& c) {
-    switch (function) {
-      case Function::kFloor: return crt::Floor(c);
-      case Function::kCeil: return crt::Ceil(c);
-      case Function::kUint64ToDouble: return crt::Uint64ToDouble(c);
-      case Function::kMemcpyS: return crt::MemcpyS(c);
-      case Function::kMemmoveS: return crt::MemmoveS(c);
-      case Function::kWcsicmp: return crt::Wcsicmp(c);
-      case Function::kCtype: return crt::Ctype(c, *static_cast<const any360::xdk::CrtCtypeBuild*>(build));
-      case Function::kStrlenWords: return crt::StrlenWords(c);
-      case Function::kWcschr: return crt::Wcschr(c);
-      case Function::kWcsstr: return crt::Wcsstr(c);
-      case Function::kAsinAcos: return crt::AsinAcos(c, *static_cast<const any360::xdk::CrtAsinBuild*>(build));
-      case Function::kExp: return crt::Exp(c, *static_cast<const any360::xdk::CrtExpBuild*>(build));
-      default: return crt::Parse(c, *static_cast<const CrtParseBuild*>(build));
-    }
-  };
+  const CrtCall step = CrtDirect(function);
   if (mode == Mode::kNative) {
-    if (!step(ctx)) original(ctx, base);
+    step(ctx, base, original, build);
     return;
   }
   const bool parse = function == Function::kStrtol || function == Function::kStrtoi64;
@@ -1236,9 +1294,9 @@ void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction
     g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
     return;
   }
-  sides.native = [step, original, base](PPCContext& c) {
-    if (!step(c)) original(c, base);
-  };
+  sides.direct = step;
+  sides.build = build;
+  sides.native = [step, original, base, build](PPCContext& c) { step(c, base, original, build); };
   sides.differs = [function](const PPCContext& a, const PPCContext& b) -> const char* {
     switch (function) {
       case Function::kFloor:

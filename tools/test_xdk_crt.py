@@ -191,6 +191,26 @@ class XdkCrtTests(unittest.TestCase):
         with self.assertRaises(xdk_crt.Unrecognised):
             xdk_crt.table_base([['lis r10,-31993', None], ['lfd f0,0(r10)', None]])
 
+    def test_merged_build(self):
+        # A known build the recompiler merged with the code after it (Test Drive Unlimited's and Black Ops' asin / acos
+        # cores, a vector register save helper after them): bound as the build when its instructions are closed on
+        # themselves; not when a branch of theirs reaches the code after them or the last one falls through.
+        core = ['fabs f13,f1', 'lis r11,-32070', 'addi r11,r11,26480', 'lfs f0,12(r11)', 'fcmpu cr6,f13,f0',
+                'ble cr6,0x82000918', 'fsqrt f1,f13', 'blr']
+        helper = ['li r11,-816', 'stvx128 v77,r11,r12', 'li r11,-800', 'stvx128 v78,r11,r12', 'blr']
+        sig = {'functions': [{'kind': 'asin_acos', 'length': len(core),
+                              'sha256': xdk_crt.digest(xdk_crt.normalize(0x82000900, [[x, None] for x in core]))}],
+               'character_class': []}
+        leaving = [('ble cr6,0x82000a24' if x.startswith('ble') else x) for x in core]
+        self.write([(0x82000900, core + helper), (0x82000A00, leaving + helper)])
+        found = xdk_crt.recognise(str(self.dir), sig)
+        self.assertEqual(found, [(0x82000900, 'asin_acos', {'table': 0x82BA6770})])
+        falling = [[x, None] for x in core[:-1] + ['fneg f1,f1'] + helper]
+        self.assertIsNone(xdk_crt.closed_prefix(0x82000B00, falling, xdk_crt.normalize(0x82000B00, falling), len(core)))
+        merged = [[x, None] for x in core + helper]
+        self.assertEqual(xdk_crt.closed_prefix(0x82000900, merged, xdk_crt.normalize(0x82000900, merged), len(core)),
+                         xdk_crt.normalize(0x82000900, [[x, None] for x in core]))
+
     def test_handlers_exist(self):
         natives = (pathlib.Path(__file__).resolve().parent.parent / 'layer' / 'host' / 'rexglue' / 'include' / 'any360' /
                    'host' / 'xdk_natives.h').read_text(encoding='utf-8')
