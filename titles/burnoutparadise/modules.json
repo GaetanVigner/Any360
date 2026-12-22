@@ -1,6 +1,114 @@
 {
- "_comment": "Named address ranges of Burnout Paradise's two code modules for the inventory: DEFAULT.XEX (UltimateLauncher_X360_External.exe, the launcher, base 0x82000000) and BURNOUTUPDATE.XEX (Burnout_X360_External.dll, the game, 0x88000000). The library ranges (XDK D3D runtime, C runtime, Lua, middleware) are not found yet: each image counts as the module's own code until tools/library_ranges.py has placed them.",
+ "_comment": "Named address ranges of Burnout Paradise's two code modules: DEFAULT.XEX (UltimateLauncher_X360_External.exe, the launcher, base 0x82000000) and BURNOUTUPDATE.XEX (Burnout_X360_External.dll, the game, 0x88000000), each linking its own copy of the XDK libraries for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/burnoutparadise/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
  "modules": [
+  {
+   "start": "0x825A8A88",
+   "end": "0x825B7AD0",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x825B7AE0",
+   "end": "0x825D3EE8",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x825D4468",
+   "end": "0x825F10B8",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x825F2A40",
+   "end": "0x825F5AA0",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
+  {
+   "start": "0x8278C9E0",
+   "end": "0x827A3898",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x827A39E0",
+   "end": "0x827A4BF0",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x827A5308",
+   "end": "0x827B1050",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x827B10C8",
+   "end": "0x827B71A0",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x827B71A0",
+   "end": "0x827C8A90",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
+  {
+   "start": "0x886774A0",
+   "end": "0x88684BA8",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88686058",
+   "end": "0x886A2190",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x886A2700",
+   "end": "0x886BF358",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x886C0CE0",
+   "end": "0x886C3D40",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
+  {
+   "start": "0x8885BEC0",
+   "end": "0x88873268",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x888733B0",
+   "end": "0x88874740",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88874E58",
+   "end": "0x88880B98",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88880C10",
+   "end": "0x88886CC8",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88886CC8",
+   "end": "0x888985B8",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
   {
    "start": "0x88000000",
    "end": "0x88D70000",

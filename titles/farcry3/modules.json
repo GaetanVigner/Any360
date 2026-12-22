@@ -1,6 +1,54 @@
 {
- "_comment": "Named address ranges of the Far Cry 3 (USA/Europe, default.xex) image for the inventory. The library ranges (XDK D3D runtime, C runtime, middleware) are not found yet: the whole image counts as the game's own code until tools/library_ranges.py has placed them.",
+ "_comment": "Named address ranges of the Far Cry 3 (USA/Europe, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/farcry3/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
  "modules": [
+  {
+   "start": "0x82342638",
+   "end": "0x82346D88",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x8360D4B0",
+   "end": "0x83629254",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x836297E0",
+   "end": "0x8363D908",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x83653CD0",
+   "end": "0x8367A458",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x8369ED50",
+   "end": "0x836DF980",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x83C60798",
+   "end": "0x83C6D888",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
+  {
+   "start": "0x83D46E78",
+   "end": "0x83D57B50",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x83D59F20",
+   "end": "0x83D5A2B0",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
   {
    "start": "0x82000000",
    "end": "0x84060000",

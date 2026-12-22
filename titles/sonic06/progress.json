@@ -1,0 +1,11 @@
+{
+ "_comment": "Where tools/title_progress.py and tools/library_progress.py find Sonic the Hedgehog (2006) and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "name": "Sonic the Hedgehog (2006)",
+ "github": "GaetanVigner/SonicTheHedgehogRewrite",
+ "readme": "F:/Sonic/SonicTheHedgehogRewrite/README.md",
+ "out": "F:/Sonic/SonicTheHedgehogRewrite/docs/progress",
+ "generated": "F:/Sonic/SonicTheHedgehogRewrite/generated/default",
+ "port_src": [
+  "F:/Sonic/SonicTheHedgehogRewrite/src"
+ ]
+}

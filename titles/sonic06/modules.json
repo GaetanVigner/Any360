@@ -1,0 +1,59 @@
+{
+ "_comment": "Named address ranges of the Sonic the Hedgehog (2006) (default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/sonic06/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long. No libpng / zlib, kernel import thunk or Xbox Live range was proven.",
+ "modules": [
+  {
+   "start": "0x82533DB0",
+   "end": "0x82538C98",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82538C98",
+   "end": "0x82559C18",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x82559E90",
+   "end": "0x8257DE28",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x826DEB98",
+   "end": "0x826FC3B8",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x826FC3C8",
+   "end": "0x826FE0E0",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x826FF4C0",
+   "end": "0x8273AB18",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82914C28",
+   "end": "0x82915618",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x829159A0",
+   "end": "0x82AABAC0",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82AC66F0",
+   "end": "0x82AC9A00",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  }
+ ]
+}

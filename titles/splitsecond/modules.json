@@ -1,16 +1,82 @@
 {
- "_comment": "Named address ranges of Split/Second's three code modules for the inventory: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000). kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code. The library ranges in the game module run from the first to the last function found with the same instructions as another title's named copy (db/xdk_seed.json); SKIPPER.DLL links its own copies of the D3D runtime and the C runtime, not yet ranged.",
+ "_comment": "Named address ranges of Split/Second's three code modules: DEFAULT.XEX (the loader, base 0x92000000), SKIPPER.DLL (0x98000000) and SPLITSECOND1.DLL (the game, 0x88000000) for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/splitsecond/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
  "modules": [
   {
-   "start": "0x888D19C0",
-   "end": "0x888EFF78",
-   "name": "XDK D3D runtime (SPLITSECOND1.DLL)",
+   "start": "0x888BBBB0",
+   "end": "0x888D15F8",
+   "name": "C runtime (CRT)",
    "kind": "library"
   },
   {
-   "start": "0x888BCCE0",
-   "end": "0x888CEE10",
-   "name": "C runtime (SPLITSECOND1.DLL)",
+   "start": "0x888D19C0",
+   "end": "0x888FA3E0",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x888FA3E0",
+   "end": "0x88903310",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88903488",
+   "end": "0x88AFBF90",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88AFD1A0",
+   "end": "0x88B36E28",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88D22530",
+   "end": "0x88D32A98",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
+  {
+   "start": "0x88DB35B4",
+   "end": "0x88DB6414",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x92003E10",
+   "end": "0x92007BC0",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x92007C30",
+   "end": "0x9200AFF0",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x9804B698",
+   "end": "0x98067BB8",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x980C6040",
+   "end": "0x980D6B18",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x980D6C28",
+   "end": "0x980DDBD8",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x980DF8B0",
+   "end": "0x981195F0",
+   "name": "XDK audio (XAudio, XMA)",
    "kind": "library"
   },
   {

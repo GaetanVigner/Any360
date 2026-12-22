@@ -1,6 +1,78 @@
 {
- "_comment": "Named address ranges of the Fable II (USA/Europe Rev 2, default.xex) image for the inventory. The library ranges (XDK D3D runtime, C runtime, middleware) are not found yet: the whole image counts as the game's own code until tools/library_ranges.py has placed them.",
+ "_comment": "Named address ranges of the Fable II (USA/Europe Rev 2, default.xex) image for the inventory. kind: library = statically linked SDK code, replaced as a unit by Any360 (not decompiled); everything else is the module's own code (and its middleware, not ranged here). Evidence (tools/library_ranges.py over titles/fable2/library_evidence.json, 2026-12-22): functions with the same instructions (14 or more, operands ignored) inside the same library's range of the titles counted before (crackdown, simpsons, tdu, codbo, mirrorsedge, svr2009 modules.json), plus the system calls only that library makes (D3D: Vd*; Xbox Live: XMsg*, XNet*, XamSession*, XamVoice*, NetDll*; audio: XAudio*, XMA*). The windows were proposed from those matches: a run of one library's matches, at most 300 functions apart, with at least 5 distinct matched functions and 15% of its functions matched (or 50% of a short run); a short run of another library or a middleware between two runs of the same one is left to them. Each range runs from the first to the last proven function of its window, so it may be a little short, not long.",
  "modules": [
+  {
+   "start": "0x82170050",
+   "end": "0x82171400",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82B90780",
+   "end": "0x82BA8718",
+   "name": "XDK D3D runtime",
+   "kind": "library"
+  },
+  {
+   "start": "0x82CA2A78",
+   "end": "0x82CBB570",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82CBB580",
+   "end": "0x82CC9F68",
+   "name": "XAPI (Win32 layer over the kernel and XAM)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82CD2660",
+   "end": "0x82CF39D0",
+   "name": "XDK audio (XAudio, XMA)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82CF6AB8",
+   "end": "0x82D0D380",
+   "name": "XDK Xbox Live and voice (XOnline, XHV)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82D0D8E8",
+   "end": "0x82D2C848",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x82D2C978",
+   "end": "0x82D4E3A8",
+   "name": "libpng and zlib",
+   "kind": "library"
+  },
+  {
+   "start": "0x82FFFBA8",
+   "end": "0x83004740",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x830052A8",
+   "end": "0x830C3128",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
+  {
+   "start": "0x830F0620",
+   "end": "0x830F09F0",
+   "name": "C runtime (CRT)",
+   "kind": "library"
+  },
+  {
+   "start": "0x830F1448",
+   "end": "0x832100B8",
+   "name": "XDK D3DX and XGraphics (shader compiler)",
+   "kind": "library"
+  },
   {
    "start": "0x82000000",
    "end": "0x83618000",

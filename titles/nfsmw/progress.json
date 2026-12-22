@@ -1,0 +1,11 @@
+{
+ "_comment": "Where tools/title_progress.py and tools/library_progress.py find Need for Speed: Most Wanted and what cannot be read from its sources. Paths are this machine's checkouts; nothing of the title is in this repository.",
+ "name": "Need for Speed: Most Wanted",
+ "github": "GaetanVigner/NFSMostWantedRewrite",
+ "readme": "F:/NFSMW/NFSMostWantedRewrite/README.md",
+ "out": "F:/NFSMW/NFSMostWantedRewrite/docs/progress",
+ "generated": "F:/NFSMW/NFSMostWantedRewrite/generated/default",
+ "port_src": [
+  "F:/NFSMW/NFSMostWantedRewrite/src"
+ ]
+}
