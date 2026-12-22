@@ -6,10 +6,14 @@ share it, decompiled once. Data and tooling only: no native, no C++ build, no ga
 
 ## What was added
 
-- `titles/<title>/modules.json`: 56 new ranges in 12 titles (none in simpsons, whose Lua and Havok were already ranged, nor in nfsmw, see below), each with its
-  entry in `titles/<title>/library_evidence.json` (window, `proof` regular expression, and an `evidence` sentence with
-  the strings, the cross-title matches and the version evidence). `tools/library_ranges.py` reproduces every
-  `modules.json` range from its evidence (checked on sonic06 and splitsecond, all entries old and new).
+- `titles/<title>/modules.json`: 58 new ranges in 13 titles (none in simpsons, whose Lua and Havok were already
+  ranged), each with its entry in `titles/<title>/library_evidence.json` (window, `proof` regular expression, and an
+  `evidence` sentence with the strings, the cross-title matches and the version evidence). `tools/library_ranges.py`
+  reproduces every new range from its evidence, in every title. Over all the earlier entries the changed end rule
+  (below) moves no range; two earlier ranges were already set by hand apart from their evidence and stay as they were
+  (crackdown's D3D runtime from 0x826AC6C8, as its comment says; mirrorsedge's PhysX from 0x82B5F4A0, where its
+  evidence window would start the range at 0x82B50B38, inside the zlib 1.1.x range added here: a re-run of that
+  title's evidence has to keep PhysX's hand-set start).
 - `tools/library_progress.py`: middleware categories `Lua`, `Havok`, `Bink`, `CRI`, `Boost`, `FMOD`, `PhysX`,
   `other middleware` (SpeedTree, Kynapse, Massive, GameSpy), counted per title in `db/library_progress.json` and
   `db/platform_functions.json` under `middleware`, apart from the platform categories (the `all` row and the ported
@@ -20,7 +24,7 @@ share it, decompiled once. Data and tooling only: no native, no C++ build, no ga
 - `docs/ROADMAP.md` (tools/native_roadmap.py) shows the middleware functions by title.
 - `tools/library_ranges.py` takes several images with their load addresses (`path@0x88000000;...`: Split/Second's
   and Burnout Paradise's XEX DLLs) and, when the function after the last proven one starts beyond the window (the end
-  of a code module), ends the range at the last proven function. `tools/library_scan.py`: `string_references` takes
+  of a code module), ends the range at the last proven function; `-` for the image when none is at hand (nfsmw). `tools/library_scan.py`: `string_references` takes
   the image's base, and `ANY360_LIBRARY_SCAN_CACHE` moves the scan cache out of `out/`.
 - `tools/test_library_progress.py`: the new categories, every middleware / library range of every title has a
   category, no two ranges of a title overlap, and the middleware counts of `platform_functions.json` are the
@@ -46,13 +50,26 @@ share it, decompiled once. Data and tooling only: no native, no C++ build, no ga
    tdu, simpsons, sonic06, farcry3, splitsecond: short functions mixed with the game's own static constructors),
    Crackdown's ray-cast wrapper (the game's own `HK_TIMER` names), Split/Second's Havok settings and export user data
    (game code naming Havok), Fable II's 0x822279A0 Lua window (Lua core mixed with the game's bindings), one 9-function
-   Havok memory window in Fable II. Capped: Fable II's largest Havok window at 0x82E69FD8, where Kynapse's
-   `CFleeAgent` / `CHideAgent` start.
+   Havok memory window in Fable II. Cut after their last function proven by their own strings or by the other titles'
+   Havok: Fable II's largest Havok window at 0x82E630B0 (after it, functions matching only code outside the other
+   titles' Havok, then Kynapse's `CFleeAgent` / `CHideAgent` from 0x82E69FD8) and Sonic's first at 0x8289A0C0 (after
+   the Havok key check `CLIENT.Ph.SEGA_SONIC_04`). Split: Fable II's zlib around the game's file system (LHVFS,
+   0x82B551C0-0x82B57438) that sits between its inflate and inflate_fast.
+5. Strings of each range not matching its own library's patterns were listed, range by range, for every new range:
+   none is the game's, but for Fable II's zlib (the LHVFS code, split out) and Sonic's CRI range (one function in
+   the CRI sound renderer refers to a D3DX message by a lis/addi coincidence). Far Cry 3's Havok `CoverType` sits in
+   a Havok reflection function beside `hkpConstraintInstance` and `hasVtable` (the title's class registered with
+   Havok's serializer), left in.
+6. nfsmw: its decrypted image is not on this machine, so its evidence is shape only: 95 of 306 functions at
+   0x82368240 are identical to the Lua 5.0 copies of crackdown, simpsons and sonic06.
 
 Precision over recall: each range runs from its first to its last proven function, so the counts are a floor. The
 Havok 5.x / 2010 ranges of Fable II, Split/Second and Far Cry 3 are the least dense (11-20% of their functions proven:
 Havok 5 and 2010 share few functions with the 3.x/4.x copies of the other titles); their unproven functions carry no
-string of the game (checked window by window), only Havok's own (`ContactMgr`, `<hkpackfile`, `Debug Display`).
+string of the game, only Havok's own (`ContactMgr`, `<hkpackfile`, `Debug Display`).
+
+The refresh of `db/library_progress.json` also moved counts unrelated to this pass, read anew from the title
+repositories: fable2's D3D runtime bound 2 -> 3, crackdown's libpng / zlib 1 verified.
 
 ## Title x middleware
 
@@ -62,22 +79,22 @@ outside the middleware's ranges into them (entry functions / calling functions i
 | title | middleware | version | functions | static calls | evidence |
 |---|---|---|---:|---:|---|
 | sonic06 | Lua | 5.0 | 375 | 1,492 (52 / 467) | Lua messages; `$Lua: Lua 5.0 Copyright (C) 1994-2003`; 42% of its functions identical to other titles' Lua |
-| sonic06 | Havok | 3.x (version table 3.0.0, 3.1.0) | 2,205 | 677 (175 / 471) | timer names, `.\error\hkError.cpp`; 66% identical to Crackdown's / TDU's Havok |
+| sonic06 | Havok | 3.x (version table 3.0.0, 3.1.0) | 2,147 | 674 (170 / 466) | timer names, `.\error\hkError.cpp`; 66% identical to Crackdown's / TDU's Havok |
 | sonic06 | CRI (CRIWARE) | CRI Audio 2.02.11, criHeap 0.84.01, CRI Base 1.00.04 | 541 | 10 (10 / 9) | referenced version strings; `E2006060500A:Can not find specified cue`, `CriAuList`, `CriSrVoiceReg...` |
 | sonic06 | zlib | 1.2.3 | 8 | 3 | inflate's messages (1.2 layout); `inflate 1.2.3 Copyright 1995-2005` |
 | crackdown | Lua | 5.0.2 | 600 (earlier) | 872 (32 / 358) | earlier range |
-| crackdown | Havok | 3.x | 2,699 (earlier) | 1,650 (240 / 748) | earlier ranges |
+| crackdown | Havok | not established (no version table; 2/3 of it identical to sonic06's 3.x) | 2,699 (earlier) | 1,650 (240 / 748) | earlier ranges |
 | crackdown | Bink | | 127 (earlier) | 28 | earlier range |
 | crackdown | zlib | 1.2.3 | 9 new (+194 libpng 1.0.5 / zlib 1.1.4) | 188 | inflate 1.2.3 at 0x826A9C38, identical to GTA IV's and 8 other titles' |
 | simpsons | Lua | 5.0.2 | 883 (earlier) | 1,054 | earlier range |
 | simpsons | Havok | 4.1 (version table to 4.1.0-r1) | 6,638 (earlier) | 1,518 | earlier range |
-| tdu | Havok | 3.x | 8,156 (earlier) | 921 | earlier ranges |
+| tdu | Havok | not established (as crackdown's) | 8,156 (earlier) | 921 | earlier ranges |
 | tdu | Bink | | 205 (earlier) | 11 | earlier range |
 | tdu | zlib | 1.2.3 | 67 | 22 | inflate / inflate_fast messages, `1.2.3` referenced |
 | codbo | Bink | | 130 | 45 (19 / 8) | `Not a Bink file.`; 90% identical to the other titles' Bink |
 | codbo | zlib | 1.2.3 | 32 | 19 | inflate's messages, `1.2.3` referenced |
 | mirrorsedge | Bink | | 107 | 38 | 81% identical |
-| mirrorsedge | zlib | 1.2.3 (x2), 1.1.x | 16 + 18 + 28 (+84 libpng 1.0.5 / zlib 1.1.4 earlier) | 91 | inflate messages; the 1.1.x copy is the functions of Fable II's and SvR's libpng / zlib ranges |
+| mirrorsedge | zlib | 1.2.3 (x2), 1.1.x | 16 + 18 + 28 (+84 libpng 1.0.5 / zlib 1.1.4 earlier) | 91 | inflate messages; the 1.1.x copy is the functions of Fable II's and SvR's libpng / zlib ranges: the zlib 1.1.x that D3DX bundles with libpng 1.0.5, here just outside Mirror's Edge's D3DX range (five other titles count it inside theirs) |
 | splitsecond | Havok | 5.5.0 (newest of its version table) | 4,603 | 3,148 (434 / 1,348) | timer names, `hkClass`, packfile XML; source paths under `d:/projects/splitsecond` |
 | splitsecond | Bink | | 132 | 29 | 88% identical |
 | splitsecond | zlib | 1.2.3 | 70 + 18 + 21 | 91 (with libpng) | inflate messages, `1.2.3` referenced |
@@ -87,10 +104,10 @@ outside the middleware's ranges into them (entry functions / calling functions i
 | svr2009 | Bink | | 110 (earlier) | 16 | earlier range |
 | burnoutparadise | Lua | 5.1 (DEFAULT.XEX), 5.1.3 (BURNOUTUPDATE.XEX) | 551 + 122 + 458 | 602 (103 / 339) | Lua messages only (0% identical to the other titles: another compiler build); `$Lua: Lua 5.1.3` |
 | burnoutparadise | zlib | 1.1.3 (each image) | 17 + 17 | 10 | 1.1 layout, `1.1.3` referenced |
-| fable2 | Havok | 5.1.0 | 4,963 | 1,229 (243 / 651) | timer names, `..\ExternalLibs\Havok-5_10\Source`, `Havok-5.1.0-r1`, Havok Animation key |
+| fable2 | Havok | 5.1.0 | 4,885 | 1,372 (244 / 685) | timer names, `..\ExternalLibs\Havok-5_10\Source`, `Havok-5.1.0-r1`, Havok Animation key |
 | fable2 | Lua | 5.1.2 | 369 + 439 | 2,668 (131 / 1,685) | Lua messages, `$Lua: Lua 5.1.2` |
 | fable2 | Bink | | 104 | 19 | 84% identical |
-| fable2 | zlib | 1.2.3 | 76 (+346 libpng / zlib earlier) | 527 | inflate messages, `1.2.3` referenced |
+| fable2 | zlib | 1.2.3 | 17 + 20 (+346 libpng / zlib earlier) | 111 | inflate messages, `1.2.3` referenced |
 | farcry3 | Havok | 2010.2.0 | 2,242 | 4,180 (408 / 1,775) | `hk_2010.2.0-r1`, timer names, `System\Error\hkError.cpp` |
 | farcry3 | Lua | 5.1 (with Dunia's `__nativedata` / `compatTags`) | 552 | 4,560 (78 / 1,318) | Lua messages, `Lua 5.1` |
 | farcry3 | Bink | | 136 | 29 | Bink mutex names, header errors |
@@ -99,6 +116,7 @@ outside the middleware's ranges into them (entry functions / calling functions i
 | forza2 | Bink | | 133 | 24 | 72% identical |
 | forza2 | zlib | 1.2.3 | 30 | 10 | inflate messages |
 | gta4 | Bink | | 130 | 22 | 64% identical |
+| nfsmw | Lua | 5.0 (by shape) | 306 | 826 (35 / 276) | no image: 95 functions identical to crackdown's, simpsons' and sonic06's Lua 5.0 |
 
 Found but not ranged (evidence too thin for a range, or no code reference):
 - Boost (sonic06): only RTTI names (`boost::bad_weak_ptr`, `boost::function`, `checked_delete<...KynapseSystem>`):
@@ -114,8 +132,8 @@ Found but not ranged (evidence too thin for a range, or no code reference):
   (`Copyright (C) 1998, Thomas G. Lane`: crackdown, simpsons, sonic06, fable2, farcry3, forza2, mirrorsedge,
   splitsecond, svr2009; burnout's 1996 build), Ogg Vorbis (farcry3 `Xiph.Org libVorbis I 20070622`), RenderWare Audio
   (burnoutparadise): present by their strings, left for a later pass.
-- nfsmw: its decrypted image is not on this machine (its dumper would have to be built), so no string evidence; no
-  shape-only window passed the thresholds.
+- nfsmw: its decrypted image is not on this machine (its dumper would have to be built), so its other middleware,
+  if any, has no string evidence; only its Lua 5.0 copy is proven, by shape.
 
 ## New counts per title (db/platform_functions.json after `library_progress.py --refresh`)
 
@@ -129,29 +147,32 @@ Found but not ranged (evidence too thin for a range, or no code reference):
 | splitsecond | Havok 4,603, Bink 132 | 0 -> 416 |
 | svr2009 | Lua 547, Bink 110, FMOD 1,867, other 1,214 | 0 -> 257 (its two earlier middleware-kind ranges now counted) |
 | burnoutparadise | Lua 1,131 | 0 -> 34 |
-| fable2 | Lua 808, Havok 4,963, Bink 104 | 346 -> 422 |
+| fable2 | Lua 808, Havok 4,885, Bink 104 | 346 -> 383 |
 | farcry3 | Lua 552, Havok 2,242, Bink 136 | 0 -> 291 |
 | forza2 | Lua 475, Bink 133 | 0 -> 30 |
 | gta4 | Bink 130 | - |
-| sonic06 | Lua 375, Havok 2,205, CRI 541 | 0 -> 8 |
-| nfsmw | none | - |
+| sonic06 | Lua 375, Havok 2,147, CRI 541 | 0 -> 8 |
+| nfsmw | Lua 306 | - |
 
 ## Decompile once: ranking
 
-| rank | middleware | titles | functions (all titles) | static calls into it | copies alike? |
-|---:|---|---:|---:|---:|---|
-| 1 | Lua | 8 (2 versions: 5.0.x in crackdown, simpsons, sonic06; 5.1.x in svr2009, burnoutparadise, fable2, farcry3, forza2) | 5,371 | 19,858 | 24-46% of each copy identical to another title's (Burnout's 0%); open source (MIT) |
-| 2 | Havok | 7 (3.x crackdown, tdu, sonic06; 4.1 simpsons; 5.1 fable2; 5.5 splitsecond; 2010.2 farcry3) | 31,506 | 13,323 | 66-78% among the 3.x copies, 15-29% for 4.x/5.x/2010 |
-| 3 | zlib (and libpng) | 11 | 1,906 | 1,075 | 1.2.3 everywhere but Burnout (1.1.3), Far Cry 3 (also 1.2.5) and the 1.1.x copies; open source; `inflate_fast` already native |
-| 4 | Bink | 10 | 1,314 | 261 | 64-90% identical (Far Cry 3's newer build 28%) |
-| 5 | CRI (CRIWARE) | 1 | 541 | 10 | sonic06 only |
-| - | FMOD, PhysX, SpeedTree, Kynapse, Massive, GameSpy | 1 each ranged | | | single-title so far |
+By how many titles share it: zlib (11), Bink (10), Lua (9), Havok (7), then CRI, FMOD, PhysX and the others (1 each so
+far). By static calls into it: Lua (20,684), Havok (13,463), zlib (659), Bink (261), CRI (10).
 
-Next step, by that ranking: Lua first (most calls, most titles, two versions only, source available: a native Lua
-5.0 and 5.1 built from the reference sources, matched function by function against the titles' copies, with the
-guest's lua_State layout kept), then zlib (small, open, already started), then Bink (ten titles, nearly identical
-copies, few calls: one decompiled copy covers all but Far Cry 3). Havok is the largest but splits into five versions;
-its 3.x copies (crackdown, tdu, sonic06: 2/3 identical) are the one Havok worth doing once.
+| middleware | titles | versions | functions (all titles) | static calls | copies alike? |
+|---|---:|---|---:|---:|---|
+| Lua | 9 | 5.0 line: 5.0 (sonic06), 5.0.2 (crackdown, simpsons), 5.0 by shape (nfsmw); 5.1 line: 5.1 (svr2009, farcry3 with Dunia's own extensions, burnout's launcher), 5.1.1 (forza2), 5.1.2 (fable2), 5.1.3 (burnout's update) | 5,677 | 20,684 | 24-46% of each copy identical to another title's (Burnout's 0%: another compiler build); open source (MIT) |
+| Havok | 7 | 3.x (sonic06; crackdown and tdu alike), 4.1 (simpsons), 5.1.0 (fable2), 5.5.0 (splitsecond), 2010.2.0 (farcry3) | 31,370 | 13,463 | 66-78% among the 3.x-era copies, 15-29% for 4.x / 5.x / 2010 |
+| zlib (and libpng) | 11 | zlib 1.2.3 nearly everywhere, 1.1.3 (burnout), 1.2.5 (farcry3), 1.1.x beside libpng | 1,867 | 659 | 23-99%; open source; `inflate_fast` already native |
+| Bink | 10 | one SDK line (Far Cry 3's build newer) | 1,314 | 261 | 64-90% identical (Far Cry 3's 28%) |
+| CRI (CRIWARE) | 1 | CRI Audio 2.02.11 | 541 | 10 | sonic06 only |
+
+Next step, by that ranking: Lua first (most calls, nine titles, two release lines, source available: a native Lua 5.0
+and 5.1 built from the reference sources, matched function by function against the titles' copies, with the guest's
+lua_State layout kept; the patch versions differ little within a line), then zlib (most titles, small, open, already
+started), then Bink (ten titles, nearly identical copies, few calls: one decompiled copy covers all but Far Cry 3).
+Havok has the most functions but splits into five versions; its 3.x-era copies (crackdown, tdu, sonic06: two thirds
+identical) are the one Havok worth doing once.
 
 Scratch scripts and intermediate data (not in the repository): F:\Crackdown\scratch\middleware (recognition
 `scripts/recog3.py`, `final.py`, `gen.py`, `assemble.py`, `write.py`, call counts `calls.py`).

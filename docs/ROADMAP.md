@@ -22,23 +22,23 @@ Counted on 2026-12-22: what each title imports or links from the Xbox platform, 
 | XAPI | 3 / 194 (2 limit) | 2 / 348 | 1 / 324 (1 limit) | 0 / 388 | 0 / 195 | 0 / 373 | 0 / 356 | 0 / 560 | 0 / 280 | 3 / 410 | 3 / 225 | 0 / 295 | 0 / 313 | 0 / 134 |
 | audio (XAudio, XMA) | 11 / 484 | 0 / 1,430 | 6 / 1,388 | 0 / 668 | 0 / 331 | 0 / 1,768 | 0 / 479 | 0 / 1,038 | 0 / 478 | 0 / 950 | 0 / 505 | 0 / 459 | 0 / 1,104 | 0 / 474 |
 | Xbox Live and voice (XOnline, XHV) | 0 / 378 | 0 / 756 | 0 / 956 | 0 / 142 | 0 / 333 | 0 / 257 | 0 / 281 | 0 / 696 | 0 / 387 | 0 / 213 | 0 / 373 | 0 / 360 | 0 / 886 | - |
-| libpng / zlib | 2 / 203 | - | 0 / 67 | 0 / 32 | 0 / 146 | 0 / 416 | 0 / 257 | 0 / 34 | 0 / 422 | 0 / 291 | 0 / 30 | - | - | 0 / 8 |
+| libpng / zlib | 2 / 203 | - | 0 / 67 | 0 / 32 | 0 / 146 | 0 / 416 | 0 / 257 | 0 / 34 | 0 / 383 | 0 / 291 | 0 / 30 | - | - | 0 / 8 |
 | kernel import thunks | 0 / 2 | 0 / 96 | - | - | - | - | - | - | - | - | - | - | - | - |
-| **all** | **484 / 6,831 (7.1%)** | **345 / 16,545 (2.1%)** | **361 / 5,260 (6.9%)** | **271 / 2,680 (10.1%)** | **298 / 6,341 (4.7%)** | **0 / 9,459 (0.0%)** | **267 / 2,973 (9.0%)** | **307 / 5,189 (5.9%)** | **271 / 7,050 (3.8%)** | **344 / 3,702 (9.3%)** | **284 / 3,649 (7.8%)** | **247 / 2,159 (11.4%)** | **384 / 6,429 (6.0%)** | **174 / 6,090 (2.9%)** |
+| **all** | **484 / 6,831 (7.1%)** | **345 / 16,545 (2.1%)** | **361 / 5,260 (6.9%)** | **271 / 2,680 (10.1%)** | **298 / 6,341 (4.7%)** | **0 / 9,459 (0.0%)** | **267 / 2,973 (9.0%)** | **307 / 5,189 (5.9%)** | **271 / 7,011 (3.9%)** | **344 / 3,702 (9.3%)** | **284 / 3,649 (7.8%)** | **247 / 2,159 (11.4%)** | **384 / 6,429 (6.0%)** | **174 / 6,090 (2.9%)** |
 | bound, proof 100x / limit / open / unmeasured | 1 / 14 / 187 / 34 | 0 / 5 / 16 / 7 | 1 / 8 / 45 / 4 | 0 / 2 / 13 / 1 | 0 / 3 / 17 / 3 | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 3 / 1 / 9 | 0 / 4 / 7 / 6 | 0 / 5 / 2 / 11 | 0 / 3 / 5 / 11 | 0 / 3 / 0 / 7 | 0 / 3 / 3 / 25 | 0 / 1 / 3 / 14 |
 | covered by a bound parent | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Third-party middleware the titles link, functions by title (its ranges in each `modules.json`; not platform code, so outside the counts above). A middleware several titles share is decompiled once, not per title: docs/perf/archive/2026-12-22-middleware-recognition/NOTES.md ranks them.
 
-| middleware | crackdown | simpsons | tdu | codbo | mirrorsedge | splitsecond | svr2009 | burnoutparadise | fable2 | farcry3 | forza2 | gta4 | sonic06 | titles |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Lua | 600 | 883 | - | - | - | - | 547 | 1,131 | 808 | 552 | 475 | - | 375 | 8 |
-| Havok | 2,699 | 6,638 | 8,156 | - | - | 4,603 | - | - | 4,963 | 2,242 | - | - | 2,205 | 7 |
-| Bink | 127 | - | 205 | 130 | 107 | 132 | 110 | - | 104 | 136 | 133 | 130 | - | 10 |
-| CRI | - | - | - | - | - | - | - | - | - | - | - | - | 541 | 1 |
-| FMOD | - | - | - | - | - | - | 1,867 | - | - | - | - | - | - | 1 |
-| PhysX | - | - | - | - | 4,831 | - | - | - | - | - | - | - | - | 1 |
-| other middleware | 1,875 | - | - | - | - | - | 1,214 | - | - | - | - | - | - | 2 |
+| middleware | crackdown | simpsons | tdu | codbo | mirrorsedge | splitsecond | svr2009 | burnoutparadise | fable2 | farcry3 | forza2 | gta4 | nfsmw | sonic06 | titles |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Lua | 600 | 883 | - | - | - | - | 547 | 1,131 | 808 | 552 | 475 | - | 306 | 375 | 9 |
+| Havok | 2,699 | 6,638 | 8,156 | - | - | 4,603 | - | - | 4,885 | 2,242 | - | - | - | 2,147 | 7 |
+| Bink | 127 | - | 205 | 130 | 107 | 132 | 110 | - | 104 | 136 | 133 | 130 | - | - | 10 |
+| CRI | - | - | - | - | - | - | - | - | - | - | - | - | - | 541 | 1 |
+| FMOD | - | - | - | - | - | - | 1,867 | - | - | - | - | - | - | - | 1 |
+| PhysX | - | - | - | - | 4,831 | - | - | - | - | - | - | - | - | - | 1 |
+| other middleware | 1,875 | - | - | - | - | - | 1,214 | - | - | - | - | - | - | - | 2 |
 
 System calls are done on every title; the XDK libraries the titles link (D3D runtime first, then the CRT, XAPI and audio) are what remains. Cheapest next steps: functions Any360 already has native but a title does not bind yet, each bound after its in-game check (docs/NATIVE_FUNCTIONS.md):
 

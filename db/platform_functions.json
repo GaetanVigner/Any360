@@ -200,13 +200,13 @@
         "XAPI": [280, 0],
         "audio (XAudio, XMA)": [478, 0],
         "Xbox Live and voice (XOnline, XHV)": [387, 0],
-        "libpng / zlib": [422, 0]
+        "libpng / zlib": [383, 0]
       },
       "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 4, "open": 6, "unmeasured": 4}},
       "counted": "2026-12-22",
       "repo": "1314732 2026-12-22",
       "note": "Library ranges from titles/fable2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
-      "middleware": {"Lua": 808, "Havok": 4963, "Bink": 104}
+      "middleware": {"Lua": 808, "Havok": 4885, "Bink": 104}
     },
     "farcry3": {
       "estimated": false,
@@ -276,7 +276,7 @@
       "counted": "2026-12-22",
       "repo": "b394250 2026-12-22",
       "note": "Library ranges from titles/nfsmw/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default.",
-      "middleware": {}
+      "middleware": {"Lua": 306}
     },
     "sonic06": {
       "estimated": false,
@@ -293,7 +293,7 @@
       "counted": "2026-12-22",
       "repo": "0b4f37b 2026-12-22",
       "note": "Library ranges from titles/sonic06/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 17 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
-      "middleware": {"Lua": 375, "Havok": 2205, "CRI": 541}
+      "middleware": {"Lua": 375, "Havok": 2147, "CRI": 541}
     }
   }
 }

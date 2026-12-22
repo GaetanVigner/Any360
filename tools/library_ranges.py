@@ -10,7 +10,7 @@ titles/<title>/modules.json (whose _comment says in words what names each).
 
 The image is the decrypted image of the title's code; a title made of several code modules (an executable and its
 XEX DLLs, each loaded at its own address) gives each image with its load address, `path@0x88000000`, the images
-separated by `;`.
+separated by `;`; `-` when no decrypted image is at hand (the proofs then rest on the other titles' functions only).
 
   python tools/library_ranges.py <title> <decrypted image>[@base][;<image>@base ...] titles/<title>/library_evidence.json <out.json>
 """
@@ -52,7 +52,7 @@ class Title:
                     self.others[name][digest].append(address)
         self.texts = defaultdict(list)
         last = self.starts[-1] + 4 * self.target[self.starts[-1]][0]
-        for path, base in images(image_spec):
+        for path, base in images(image_spec) if image_spec != '-' else []:
             for at, text in ls.string_references(Path(path).read_bytes(), self.starts[0], last, base):
                 self.texts[self.starts[bisect.bisect_right(self.starts, at) - 1]].append(text)
 

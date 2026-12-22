@@ -534,7 +534,7 @@
      "limit": 0
     },
     "libpng / zlib": {
-     "total": 422,
+     "total": 383,
      "ported": 0,
      "100x": 0,
      "limit": 0
@@ -744,7 +744,7 @@
    }
   },
   "all": {
-   "total": 80538,
+   "total": 80499,
    "ported": 487,
    "100x": 2,
    "limit": 54

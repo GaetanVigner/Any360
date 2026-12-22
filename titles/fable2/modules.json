@@ -15,6 +15,12 @@
   },
   {
    "start": "0x82B51478",
+   "end": "0x82B551C0",
+   "name": "zlib 1.2.3",
+   "kind": "library"
+  },
+  {
+   "start": "0x82B57438",
    "end": "0x82B5A1D0",
    "name": "zlib 1.2.3",
    "kind": "library"
@@ -87,7 +93,7 @@
   },
   {
    "start": "0x82DAFCA0",
-   "end": "0x82E69670",
+   "end": "0x82E630B0",
    "name": "Havok Physics 5.1.0",
    "kind": "middleware"
   },

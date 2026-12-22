@@ -51,7 +51,7 @@
   },
   {
    "start": "0x82827A18",
-   "end": "0x8289D900",
+   "end": "0x8289A0C0",
    "name": "Havok Physics (3.x)",
    "kind": "middleware"
   },

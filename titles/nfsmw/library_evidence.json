@@ -75,5 +75,13 @@
   "from": "8289DB70",
   "to": "8289E110",
   "proof": "codbo 824DB848|codbo 824DB888|codbo 824DB920|codbo 824DB958|crackdown 82742480|crackdown 82742E80|crackdown 82743A88|crackdown 82743B58|crackdown 82743DB0|mirrorsedge 829FB5E0|mirrorsedge 829FB6D8|mirrorsedge 82B5EA48|simpsons 82B75720|simpsons 82B75948|simpsons 82B76220|simpsons 82B762E0|simpsons 82B76430|simpsons 82B764A0|svr2009 82756D80|svr2009 82756E18|svr2009 82756E50|svr2009 82756F08|tdu 82693FC0|tdu 82695300|tdu 82695450|tdu 826954C0|tdu 82695570|tdu 82696EA8"
+ },
+ {
+  "name": "Lua 5.0",
+  "kind": "middleware",
+  "from": "82368000",
+  "to": "82375000",
+  "evidence": "no decrypted image on this machine, so no strings: 95 of its functions are identical (14+ instructions) to functions of the Lua 5.0 ranges of crackdown (0x82AD8150-0x82AF7B88), simpsons (0x828371C8-0x82855CC8) and sonic06 (0x825D5048-0x825E6968) (fewer also match the Lua 5.1 copies of svr2009, forza2 and farcry3: functions alike in both). Version: 5.0, by those matches (most to the 5.0 copies).",
+  "proof": "crackdown 82A(D[89A-F]|E[0-9A-F]|F[0-7])[0-9A-F]{3}\\b|simpsons 828(3[7-9A-F]|4[0-9A-F]|5[0-5])[0-9A-F]{3}\\b|sonic06 825(D[5-9A-F]|E[0-6])[0-9A-F]{3}\\b"
  }
 ]

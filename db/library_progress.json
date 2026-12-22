@@ -289,8 +289,8 @@
   },
   "fable2": {
    "date": "2026-12-22", "repo": "1314732 2026-12-22",
-   "counts": {"D3D runtime": {"total": 408, "bound": 3}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568, "bound": 14}, "XAPI": {"total": 280}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 422}},
-   "middleware": {"Lua": 808, "Havok": 4963, "Bink": 104},
+   "counts": {"D3D runtime": {"total": 408, "bound": 3}, "D3DX / XGraphics": {"total": 4253}, "CRT": {"total": 568, "bound": 14}, "XAPI": {"total": 280}, "audio (XAudio, XMA)": {"total": 478}, "Xbox Live and voice (XOnline, XHV)": {"total": 387}, "libpng / zlib": {"total": 383}},
+   "middleware": {"Lua": 808, "Havok": 4885, "Bink": 104},
    "bound": [
     {"address": "0x82B90FC0", "category": "D3D runtime", "name": "D3DDevice_SetRenderState_ViewportEnable", "handler": "D3dState"},
     {"address": "0x82B93150", "category": "D3D runtime", "name": "D3D buffer append", "handler": "D3dBufferAppend"},
@@ -412,7 +412,7 @@
   "nfsmw": {
    "date": "2026-12-22", "repo": "b394250 2026-12-22",
    "counts": {"D3D runtime": {"total": 1237}, "D3DX / XGraphics": {"total": 1837}, "CRT": {"total": 699, "bound": 31}, "XAPI": {"total": 313}, "audio (XAudio, XMA)": {"total": 1104}, "Xbox Live and voice (XOnline, XHV)": {"total": 886}},
-   "middleware": {},
+   "middleware": {"Lua": 306},
    "bound": [
     {"address": "0x826B7358", "category": "CRT", "name": "memmove_s", "handler": "CrtMemmoveSNative"},
     {"address": "0x826B9330", "category": "CRT", "name": "strstr", "handler": "CrtStrstr"},
@@ -485,7 +485,7 @@
   "sonic06": {
    "date": "2026-12-22", "repo": "0b4f37b 2026-12-22",
    "counts": {"D3D runtime": {"total": 626, "bound": 1}, "D3DX / XGraphics": {"total": 4179}, "CRT": {"total": 513, "bound": 17}, "XAPI": {"total": 134}, "audio (XAudio, XMA)": {"total": 474}, "libpng / zlib": {"total": 8}},
-   "middleware": {"Lua": 375, "Havok": 2205, "CRI": 541},
+   "middleware": {"Lua": 375, "Havok": 2147, "CRI": 541},
    "bound": [
     {"address": "0x8253EA08", "category": "D3D runtime", "name": "D3D GPU wait step", "handler": "D3dGpuWaitStep"},
     {"address": "0x826DF680", "category": "CRT", "name": "memcpy", "handler": "CrtMemcpy"},
