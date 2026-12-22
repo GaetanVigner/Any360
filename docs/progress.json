@@ -60,7 +60,7 @@
  },
  "xdk": {
   "total": 297,
-  "native": 290,
+  "native": 240,
   "ported": 0,
   "unnamed_by_title": {
    "burnoutparadise": {},
@@ -147,9 +147,9 @@
    "crackdown": {
     "D3D runtime": {
      "total": 556,
-     "ported": 194,
+     "ported": 144,
      "100x": 1,
-     "limit": 61
+     "limit": 59
     },
     "D3DX / XGraphics": {
      "total": 4171,
@@ -241,7 +241,7 @@
    "tdu": {
     "D3D runtime": {
      "total": 1436,
-     "ported": 28,
+     "ported": 25,
      "100x": 1,
      "limit": 11
     },
@@ -479,7 +479,7 @@
     },
     "audio (XAudio, XMA)": {
      "total": 1038,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
@@ -523,7 +523,7 @@
     },
     "audio (XAudio, XMA)": {
      "total": 478,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
@@ -745,9 +745,9 @@
   },
   "all": {
    "total": 80532,
-   "ported": 508,
+   "ported": 458,
    "100x": 2,
-   "limit": 141
+   "limit": 139
   }
  },
  "titles": {

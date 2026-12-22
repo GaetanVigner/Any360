@@ -1093,7 +1093,7 @@
  {
   "name": "D3DDevice_GetRenderState_AlphaBlendEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AF9D0"
   },
@@ -1102,7 +1102,7 @@
  {
   "name": "D3DDevice_GetRenderState_AlphaFunc",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AFE00",
    "tdu": "0x82665D08"
@@ -1112,7 +1112,7 @@
  {
   "name": "D3DDevice_GetRenderState_AlphaTestEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AF940",
    "tdu": "0x826657D0"
@@ -1122,7 +1122,7 @@
  {
   "name": "D3DDevice_GetRenderState_AlphaToMaskEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0F08",
    "tdu": "0x82666FB0"
@@ -1147,7 +1147,7 @@
  {
   "name": "D3DDevice_GetRenderState_BlendOp",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AFA60"
   },
@@ -1156,7 +1156,7 @@
  {
   "name": "D3DDevice_GetRenderState_BlendOpAlpha",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AFBF0"
   },
@@ -1165,7 +1165,7 @@
  {
   "name": "D3DDevice_GetRenderState_CCW_StencilFail",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0220",
    "tdu": "0x826660B0"
@@ -1175,7 +1175,7 @@
  {
   "name": "D3DDevice_GetRenderState_CCW_StencilFunc",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B01E8",
    "tdu": "0x82666070"
@@ -1185,7 +1185,7 @@
  {
   "name": "D3DDevice_GetRenderState_CCW_StencilPass",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0288",
    "tdu": "0x82666120"
@@ -1195,7 +1195,7 @@
  {
   "name": "D3DDevice_GetRenderState_CCW_StencilZFail",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0258",
    "tdu": "0x826660F0"
@@ -1205,7 +1205,7 @@
  {
   "name": "D3DDevice_GetRenderState_ColorWriteEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B05B8"
   },
@@ -1214,7 +1214,7 @@
  {
   "name": "D3DDevice_GetRenderState_ColorWriteEnable1",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B05F8"
   },
@@ -1223,7 +1223,7 @@
  {
   "name": "D3DDevice_GetRenderState_ColorWriteEnable2",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0638"
   },
@@ -1232,7 +1232,7 @@
  {
   "name": "D3DDevice_GetRenderState_ColorWriteEnable3",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0678"
   },
@@ -1241,7 +1241,7 @@
  {
   "name": "D3DDevice_GetRenderState_CullMode",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AF8D8",
    "tdu": "0x82665760"
@@ -1251,7 +1251,7 @@
  {
   "name": "D3DDevice_GetRenderState_DestBlend",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AFB80"
   },
@@ -1260,7 +1260,7 @@
  {
   "name": "D3DDevice_GetRenderState_FillMode",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AF908",
    "tdu": "0x82665790"
@@ -1270,7 +1270,7 @@
  {
   "name": "D3DDevice_GetRenderState_HighPrecisionBlendEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0B98"
   },
@@ -1279,7 +1279,7 @@
  {
   "name": "D3DDevice_GetRenderState_HighPrecisionBlendEnable1",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0C48"
   },
@@ -1288,7 +1288,7 @@
  {
   "name": "D3DDevice_GetRenderState_HighPrecisionBlendEnable2",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0CF8"
   },
@@ -1297,7 +1297,7 @@
  {
   "name": "D3DDevice_GetRenderState_HighPrecisionBlendEnable3",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0DA8"
   },
@@ -1306,7 +1306,7 @@
  {
   "name": "D3DDevice_GetRenderState_MultiSampleAntiAlias",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0550",
    "tdu": "0x826663D8"
@@ -1316,7 +1316,7 @@
  {
   "name": "D3DDevice_GetRenderState_PrimitiveResetEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0EB0",
    "tdu": "0x82666F60"
@@ -1326,7 +1326,7 @@
  {
   "name": "D3DDevice_GetRenderState_PrimitiveResetIndex",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0EE0",
    "tdu": "0x82666F88"
@@ -1336,7 +1336,7 @@
  {
   "name": "D3DDevice_GetRenderState_ScissorTestEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B03B8"
   },
@@ -1345,7 +1345,7 @@
  {
   "name": "D3DDevice_GetRenderState_SrcBlend",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826AFAF0"
   },
@@ -1354,7 +1354,7 @@
  {
   "name": "D3DDevice_GetRenderState_StencilEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B00B8"
   },
@@ -1363,7 +1363,7 @@
  {
   "name": "D3DDevice_GetRenderState_StencilFail",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0150",
    "tdu": "0x82665FD0"
@@ -1373,7 +1373,7 @@
  {
   "name": "D3DDevice_GetRenderState_StencilFunc",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0118",
    "tdu": "0x82665F90"
@@ -1383,7 +1383,7 @@
  {
   "name": "D3DDevice_GetRenderState_StencilPass",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B01B8",
    "tdu": "0x82666040"
@@ -1393,7 +1393,7 @@
  {
   "name": "D3DDevice_GetRenderState_StencilZFail",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0188",
    "tdu": "0x82666010"
@@ -1403,7 +1403,7 @@
  {
   "name": "D3DDevice_GetRenderState_TwoSidedStencilMode",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B00E8",
    "tdu": "0x82665F60"
@@ -1413,7 +1413,7 @@
  {
   "name": "D3DDevice_GetRenderState_Wrap1",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A10",
    "tdu": "0x82666990"
@@ -1423,7 +1423,7 @@
  {
   "name": "D3DDevice_GetRenderState_Wrap2",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A20",
    "tdu": "0x826669A0"
@@ -1433,7 +1433,7 @@
  {
   "name": "D3DDevice_GetRenderState_Wrap3",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A30",
    "tdu": "0x826669B0"
@@ -1443,7 +1443,7 @@
  {
   "name": "D3DDevice_GetRenderState_Wrap5",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A50",
    "tdu": "0x826669D0"
@@ -1453,7 +1453,7 @@
  {
   "name": "D3DDevice_GetRenderState_Wrap7",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0A70",
    "tdu": "0x826669F0"
@@ -1463,7 +1463,7 @@
  {
   "name": "D3DDevice_GetRenderState_ZEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0010"
   },
@@ -1472,7 +1472,7 @@
  {
   "name": "D3DDevice_GetRenderState_ZFunc",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0070",
    "tdu": "0x82665ED8"
@@ -1482,7 +1482,7 @@
  {
   "name": "D3DDevice_GetRenderState_ZWriteEnable",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B0038",
    "tdu": "0x82665E98"
@@ -1492,7 +1492,7 @@
  {
   "name": "D3DDevice_GetSamplerState_AddressU",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B18E8",
    "tdu": "0x826678F8"
@@ -1502,7 +1502,7 @@
  {
   "name": "D3DDevice_GetSamplerState_AddressV",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B1938",
    "tdu": "0x82667948"
@@ -1512,7 +1512,7 @@
  {
   "name": "D3DDevice_GetSamplerState_AddressW",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B1988",
    "tdu": "0x82667998",
@@ -1524,7 +1524,7 @@
  {
   "name": "D3DDevice_GetSamplerState_BorderColor",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B1890",
    "tdu": "0x826678A0",
@@ -1541,7 +1541,7 @@
  {
   "name": "D3DDevice_GetSamplerState_MaxAnisotropy",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B15E8"
   },
@@ -1550,7 +1550,7 @@
  {
   "name": "D3DDevice_GetSamplerState_MaxMipLevel",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B17B0"
   },
@@ -1559,7 +1559,7 @@
  {
   "name": "D3DDevice_GetSamplerState_MipFilter",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B14D0",
    "tdu": "0x826674E0"
@@ -2817,7 +2817,7 @@
  {
   "name": "D3D_GetHiZControlBit2",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B10F0",
    "tdu": "0x82667100"
@@ -2827,7 +2827,7 @@
  {
   "name": "D3D_GetHiZControlBit3",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B10C0",
    "tdu": "0x826670D0"
@@ -2837,7 +2837,7 @@
  {
   "name": "D3D_GetHiZControlBit5",
   "library": "D3D",
-  "any360": "native",
+  "any360": "todo",
   "titles": {
    "crackdown": "0x826B1120",
    "tdu": "0x82667130"

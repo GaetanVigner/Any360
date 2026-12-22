@@ -204,9 +204,15 @@ void StartWatchdog() {
   }).detach();
 }
 void Declined(PPCContext&, uint8_t*) { ++g_declined; }
+// The binding's path; a kind that is not bound (kTitleCode) has its native timed on its own, as the binding ran it.
 template <class Kind>
 NOINLINE void Bound(PPCContext& ctx, uint8_t* base) {
-  hx::D3dState<Kind>(ctx, base, &Declined);
+  if constexpr (hx::RunsTitleCode<Kind>()) {
+    if (hx::g_mode == hx::Mode::kNative && Kind::Native(hx::g_memory, ctx)) [[likely]] return;
+    Declined(ctx, base);
+  } else {
+    hx::D3dState<Kind>(ctx, base, &Declined);
+  }
 }
 NOINLINE void Bare(PPCContext&, uint8_t*) { asm volatile(""); }
 
@@ -253,6 +259,8 @@ template <const any360::xdk::D3dField& F>
 struct WorkOf<xs::Field<F>> {
   static constexpr Hook kHook = &WorkField<F>;
 };
+// An empty function of the models' signature: the title's side's call floor.
+NOINLINE void BareModel(any360::xdk::ppc_model::Ctx&, const any360::xdk::Memory&) { asm volatile(""); }
 
 struct Row {
   const char* name;
@@ -262,11 +270,13 @@ struct Row {
   bool keeps_r3;
   Model model;
   Hook work;
+  bool bound;
 };
 #define ANY360_STRIP(...) __VA_ARGS__
 #define ROW(name, address, kind, inputs)                                                                           \
   Row{name, 0x##address##u, &Bound<ANY360_STRIP kind>, &d3d::State<ANY360_STRIP kind, ANY360_STRIP inputs>::Setup, \
-      hx::KeepsR3<ANY360_STRIP kind>(), &ANY360_D3D_REF(address), WorkOf<ANY360_STRIP kind>::kHook},
+      hx::KeepsR3<ANY360_STRIP kind>(), &ANY360_D3D_REF(address), WorkOf<ANY360_STRIP kind>::kHook,  \
+      !hx::RunsTitleCode<ANY360_STRIP kind>()},
 const Row kRows[] = {
 #include "d3d_limit_rows.inc"
 };
@@ -425,7 +435,7 @@ Stats Of(std::vector<double> v) {
 
 struct Timed {
   bool ok = false;
-  Stats title{}, native{}, floor{}, work{};
+  Stats title{}, native{}, floor{}, work{}, model_floor{};
   uint64_t declined = 0, escaped = 0, calls = 0;
   any360::sys::AllocCounts spent{};
 };
@@ -468,7 +478,7 @@ Timed Time(const Row& row, int runs) {
   for (const PPCContext& c : calls) arguments.push_back(ArgumentsOf(c));
   const any360::xdk::ppc_model::Ctx model_start = ModelContext(calls[0]);
   constexpr uint32_t kCalls = 1u << 20;
-  std::vector<double> title, native, floor, work;
+  std::vector<double> title, native, floor, work, model_floor;
   const uint64_t declined = g_declined;
   g_escaped = false;
   for (int r = 0; r < runs; ++r) {
@@ -479,12 +489,13 @@ Timed Time(const Row& row, int runs) {
     const any360::sys::AllocCounts spent = any360::sys::ThreadAllocations() - before;
     t.spent.bytes += spent.bytes, t.spent.count += spent.count;
     floor.push_back(RunHook(&Bare, calls[0], arguments.data(), kCalls));
+    model_floor.push_back(RunModel(&BareModel, model_start, arguments.data(), kCalls));
     if (row.work) work.push_back(RunHook(row.work, calls[0], arguments.data(), kCalls));
   }
   t.calls = uint64_t(runs) * kCalls;
   t.declined = g_declined - declined;
   t.escaped = g_escaped;
-  t.title = Of(title), t.native = Of(native), t.floor = Of(floor);
+  t.title = Of(title), t.native = Of(native), t.floor = Of(floor), t.model_floor = Of(model_floor);
   if (!work.empty()) t.work = Of(work);
   t.ok = true;
   return t;
@@ -541,8 +552,8 @@ int main(int argc, char** argv) {
   if (!check_only)
     std::printf("| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / "
                 "fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | "
-                "Escaped | Different |\n"
-                "|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n");
+                "Escaped | Different | Model floor (ns) | Bound |\n"
+                "|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|\n");
   for (const Row& row : kRows) {
     if (!check_only && !filter.empty() && std::string(row.name).find(filter) == std::string::npos) continue;
     const auto row_start = std::chrono::steady_clock::now();
@@ -566,12 +577,13 @@ int main(int argc, char** argv) {
     char work[64] = "- | -";
     if (row.work) std::snprintf(work, sizeof work, "%.3f | %.3f / %.3f", t.work.median, t.work.mean, t.work.fastest);
     std::printf("| %s | %.3f | %.3f | %.2f B / %.4f | %.3f | %.3f / %.3f | %.3f / %.3f | %.3f / %.3f | %s | %.2fx | "
-                "%.2f | %u | %u%s | %u | %u%s |\n",
+                "%.2f | %u | %u%s | %u | %u%s | %.3f | %s |\n",
                 row.name, t.title.median, t.native.median, double(t.spent.bytes) / double(t.calls),
                 double(t.spent.count) / double(t.calls), t.floor.median, t.title.mean, t.title.fastest, t.native.mean,
                 t.native.fastest, t.floor.mean, t.floor.fastest, work, t.title.median / t.native.median,
                 t.native.median / t.floor.median, c.calls, c.declined, "",
-                c.escaped, c.different, c.quieted ? (" (+" + std::to_string(c.quieted) + " signaling NaN quieted by the model)").c_str() : "");
+                c.escaped, c.different, c.quieted ? (" (+" + std::to_string(c.quieted) + " signaling NaN quieted by the model)").c_str() : "",
+                t.model_floor.median, row.bound ? "yes" : "no (the title's code runs)");
     std::fprintf(stderr, "  %.1f s\n",
                  std::chrono::duration<double>(std::chrono::steady_clock::now() - row_start).count());
   }

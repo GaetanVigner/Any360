@@ -934,7 +934,7 @@
    "total": 1842
   },
   "xdk": {
-   "native": 290,
+   "native": 240,
    "ported": 0,
    "total": 297
   },
@@ -947,9 +947,9 @@
   },
   "libraries": {
    "total": 80532,
-   "ported": 508,
+   "ported": 458,
    "100x": 2,
-   "limit": 141
+   "limit": 139
   },
   "toolkit_done": 7
  }

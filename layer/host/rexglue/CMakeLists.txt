@@ -347,7 +347,7 @@ if(WIN32)
       target_link_libraries(host_d3d_limit_bench PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                             "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
       target_compile_options(host_d3d_limit_bench PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
-                             -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-value)
+                             -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-value -falign-functions=64)
       if(NOT _d3d_ref_no_image AND EXISTS "${_d3d_ref_image}")
         add_test(NAME host_d3d_limit_bench_check COMMAND host_d3d_limit_bench ${_d3d_ref_image} check)
         add_test(NAME host_d3d_limit_bench_check_high COMMAND host_d3d_limit_bench ${_d3d_ref_image} check 1 A0010000)

@@ -1,0 +1,15 @@
+﻿gG1 exit 0 in 30 s, pinned to 0xF00, CPU 27.4 s = 91.8% of one core
+gG2 exit 0 in 32 s, pinned to 0xF00, CPU 29.1 s = 91.8% of one core
+gG3 exit 0 in 33 s, pinned to 0xF00, CPU 30.2 s = 92.6% of one core
+gG4 exit 0 in 32 s, pinned to 0xF00, CPU 29.2 s = 91.7% of one core
+gG5 exit 0 in 33 s, pinned to 0xF00, CPU 29.9 s = 91.7% of one core
+aG1 exit 0 in 55 s, pinned to 0xF00, CPU 50.2 s = 91.2% of one core
+aG2 exit 0 in 53 s, pinned to 0xF00, CPU 49.6 s = 93.2% of one core
+aG3 exit 0 in 56 s, pinned to 0xF00, CPU 52.2 s = 93.6% of one core
+aG4 exit 0 in 54 s, pinned to 0xF00, CPU 50.8 s = 94.7% of one core
+aG5 exit 0 in 66 s, pinned to 0xF00, CPU 60.5 s = 92.4% of one core
+aR1 exit 0 in 54 s, pinned to 0xF000, CPU 49.5 s = 91.6% of one core
+aR2 exit 0 in 51 s, pinned to 0xF000, CPU 49 s = 95.4% of one core
+aR3 exit 0 in 56 s, pinned to 0xF000, CPU 49.3 s = 88.2% of one core
+aR4 exit 0 in 56 s, pinned to 0xF000, CPU 49.8 s = 89.2% of one core
+aR5 exit 0 in 92 s, pinned to 0xF000, CPU 50.2 s = 54.4% of one core

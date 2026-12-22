@@ -1,0 +1,197 @@
+host_d3d_limit_bench: crackdown's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (crackdown), 143 rows, device at 40010000; core 0.00 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+
+blend color source                           256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+blend color operation                        256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+blend color destination                      256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+blend alpha source                           256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+blend alpha operation                        256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+blend alpha destination                      256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+blend enable                                 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+separate alpha blend                         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+vertex bool constants                        256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+pixel bool constants                         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+vertex int constants                         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+pixel int constants                          256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+pixel float constants                        256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetTexture                                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+ViewportEnable                               256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+DepthBias                                    256 calls,   0 declined,   0 past the model, 0 different, 11 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetRenderState_CullMode                      256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetRenderState_AlphaTestEnable               256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetRenderState_AlphaFunc                     256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetRenderState_BlendFactor                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetRenderState_ZEnable                       256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetRenderState_ZWriteEnable                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetRenderState_ClipPlaneEnable               256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetRenderState_SlopeScaleDepthBias           256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetIndices                                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetClipPlane                                 256 calls,   8 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+GetRenderState_CullMode                      256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+GetRenderState_CullMode                      256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+GetRenderState_AlphaTestEnable               256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+GetRenderState_AlphaTestEnable               256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+GetRenderState_BlendEnable                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+GetRenderState_BlendEnable                   256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+GetRenderState_SrcBlend                      256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+GetRenderState_SrcBlend                      256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+GetRenderState_DestBlend                     256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+GetRenderState_DestBlend                     256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+GetRenderState_AlphaFunc                     256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+GetRenderState_AlphaFunc                     256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+GetRenderState_ZWriteEnable                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+GetRenderState_ZWriteEnable                  256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+GetRenderState_BlendFactor                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetSamplerState anisotropy                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetSamplerState LOD flag 1                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetSamplerState LOD flag 0                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+ApplyScissor                                 256 calls, 256 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetViewport (floats)                         256 calls, 256 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetViewport                                  256 calls, 256 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Viewport of a surface                        256 calls, 256 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+D3DResource GetType                          256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Format block                                 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Texture dimensions                           256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Texture level bytes                          218 calls,   0 declined,  38 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_PrimitiveResetEnable    256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_FillMode                256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_MultiSampleAntiAlias    256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_PrimitiveResetEnable    256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_PrimitiveResetEnable    256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_FillMode                256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_FillMode                256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_MultiSampleAntiAlias    256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_MultiSampleAntiAlias    256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_SetRenderState_PrimitiveResetIndex     256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_PrimitiveResetIndex     256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_PrimitiveResetIndex     256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_SetRenderState_ZFunc                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_TwoSidedStencilMode     256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_StencilFunc             256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_StencilFail             256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_StencilPass             256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_StencilZFail            256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_CCW_StencilFunc         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_CCW_StencilFail         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_CCW_StencilPass         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_CCW_StencilZFail        256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ZFunc                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ZFunc                   256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_TwoSidedStencilMode     256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_TwoSidedStencilMode     256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_StencilFunc             256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_StencilFunc             256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_StencilFail             256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_StencilFail             256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_StencilPass             256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_StencilPass             256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_StencilZFail            256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_StencilZFail            256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_CCW_StencilFunc         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_CCW_StencilFunc         256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_CCW_StencilFail         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_CCW_StencilFail         256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_CCW_StencilPass         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_CCW_StencilPass         256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_CCW_StencilZFail        256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_CCW_StencilZFail        256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_SetRenderState_AlphaToMaskEnable       256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_AlphaToMaskOffsets      256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_AlphaToMaskEnable       256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_AlphaToMaskEnable       256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_D3D_SetHiZControlBit3                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_D3D_SetHiZControlBit2                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_D3D_SetHiZControlBit5                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_D3D_SetHiZControlByte1                 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_D3D_GetHiZControlBit3                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_D3D_GetHiZControlBit3                  256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_D3D_GetHiZControlBit2                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_D3D_GetHiZControlBit2                  256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_D3D_GetHiZControlBit5                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_D3D_GetHiZControlBit5                  256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_SetRenderState_StencilRef              256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_StencilMask             256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_StencilWriteMask        256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_CCW_StencilRef          256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_CCW_StencilMask         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_CCW_StencilWriteMask    256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ZEnable                 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ZEnable                 256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_StencilEnable           256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_StencilEnable           256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_ScissorTestEnable       256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ScissorTestEnable       256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_ColorWriteEnable        256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ColorWriteEnable        256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_ColorWriteEnable1       256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ColorWriteEnable1       256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_ColorWriteEnable2       256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ColorWriteEnable2       256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_ColorWriteEnable3       256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_ColorWriteEnable3       256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_HighPrecisionBlendEnable 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_HighPrecisionBlendEnable 256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_HighPrecisionBlendEnable1 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_HighPrecisionBlendEnable1 256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_HighPrecisionBlendEnable2 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_HighPrecisionBlendEnable2 256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_HighPrecisionBlendEnable3 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_HighPrecisionBlendEnable3 256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_BlendOp                 256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_BlendOp                 256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_BlendOpAlpha            256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_BlendOpAlpha            256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_SetSamplerState_AddressU               256 calls,  13 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetSamplerState_AddressV               256 calls,  14 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetSamplerState_AddressW               256 calls,  19 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetSamplerState_MipFilter              256 calls,  14 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetSamplerState_HGradientExpAdjust     256 calls,  17 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetSamplerState_VGradientExpAdjust     256 calls,  23 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_D3D_SetSamplerForceBorderWToMax        256 calls,  23 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetSamplerState_TrilinearThreshold     256 calls,  14 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetSamplerState_BorderColor            256 calls,  24 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetSamplerState_AddressU               256 calls,  16 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetSamplerState_AddressU               256 calls,  16 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetSamplerState_AddressV               256 calls,   6 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetSamplerState_AddressV               256 calls,   6 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetSamplerState_AddressW               256 calls,  16 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetSamplerState_AddressW               256 calls,  16 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetSamplerState_MipFilter              256 calls,  16 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetSamplerState_MipFilter              256 calls,  16 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetSamplerState_BorderColor            256 calls,  18 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetSamplerState_BorderColor            256 calls,  18 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetSamplerState_MaxAnisotropy          256 calls,  13 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetSamplerState_MaxAnisotropy          256 calls,  13 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetSamplerState_MaxMipLevel            256 calls,  15 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetSamplerState_MaxMipLevel            256 calls,  15 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_SetRenderState_Wrap0                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap1                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap2                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap3                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap4                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap5                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap6                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap7                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap8                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap9                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap10                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap11                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap12                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap13                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap14                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_SetRenderState_Wrap15                  256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_Wrap1                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_Wrap1                   256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_Wrap2                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_Wrap2                   256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_Wrap3                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_Wrap3                   256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_Wrap5                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_Wrap5                   256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+Field_GetRenderState_Wrap7                   256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+Field_GetRenderState_Wrap7                   256 calls,   0 declined,   0 past the model, 0 different (the build's layout), 0 B in 0 allocations
+SetStreamSource                              256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+sampler min filter                           256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+sampler mag filter                           256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+SetVertexDeclaration                         256 calls,   0 declined,   0 past the model, 0 different, 0 with a signaling NaN the model quieted, 0 B in 0 allocations
+
+host_d3d_limit_bench: 0 failures

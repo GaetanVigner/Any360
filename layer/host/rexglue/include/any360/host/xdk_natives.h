@@ -1086,8 +1086,17 @@ constexpr bool KeepsR3() {
   if constexpr (requires { Kind::kVoid; }) return !Kind::kVoid;
   return true;
 }
+// A kind that is not bound says so with kTitleCode: the title's own code runs, in every mode.
+template <class Kind>
+constexpr bool RunsTitleCode() {
+  if constexpr (requires { Kind::kTitleCode; }) return Kind::kTitleCode;
+  return false;
+}
 template <class Kind>
 inline void D3dState(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  if constexpr (RunsTitleCode<Kind>()) {
+    return original(ctx, base);
+  }
   if (g_mode == Mode::kNative) [[likely]] {
     if (Kind::Native(g_memory, ctx)) [[likely]] return;
     original(ctx, base);
@@ -1644,10 +1653,11 @@ struct DrawVerticesUp {
   static bool Writes(const PPCContext&, std::vector<any360::xdk::Range>&) { return false; }
 };
 // The render and sampler state fields (any360/xdk/d3d_state.h, d3d_fields): r3 the device; a setter's r4 the value
-// (a stage's: r4 the stage, r5 the value), a getter's r3 the value back.
+// (a stage's: r4 the stage, r5 the value), a getter's r3 the value back. The getters are not bound (kTitleCode).
 template <const any360::xdk::D3dField& F>
 struct Field {
   static constexpr Function kFunction = Function::kD3dField;
+  static constexpr bool kTitleCode = F.Reads();
   static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
     if constexpr (F.Reads()) {
       uint64_t value;
@@ -1762,10 +1772,11 @@ struct SetClipPlane {
     return true;
   }
 };
-// The render state getters: r3 the value.
+// The render state getters: r3 the value. Not bound (kTitleCode).
 template <any360::xdk::D3dRenderStateRead kState>
 struct GetRenderState {
   static constexpr Function kFunction = Function::kD3dRenderState;
+  static constexpr bool kTitleCode = true;
   static bool Native(const any360::xdk::Memory& m, PPCContext& ctx) {
     uint32_t value;
     if (!any360::xdk::D3dGetRenderState(m, g_d3d_layout, ctx.r3.u32, kState, value)) return false;

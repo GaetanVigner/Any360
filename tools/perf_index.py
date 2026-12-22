@@ -13,6 +13,7 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
 - D3D_PERF.md: a D3D native against the title's own function (the in-game self-test);
 - host_d3d_limit_bench_run*.txt: the same measure on the host, a D3D state native through its binding against the
   title's recompiled function (the median of alternating runs), superseding the self-test's row of an older folder;
+  a row whose Bound column says no is a native the binding does not run (status: not bound);
 - cpu_e2e_bench_run*.txt, cpu_e2e_bench_<title>_run*.txt: a title's functions translated by Any360 against the
   reference runtime's recompilation (the set's total a call of each function);
 - xdk_crt_limit_bench*.txt: a C runtime native against the title's recompiled code, with its lower bound (the
@@ -119,7 +120,8 @@ def d3d_rows(path):
         allocated = re.match(r'([0-9.]+) B / ([0-9.]+)', row.get('Any360 allocated', ''))
         yield (row['Case'], 'D3D native against the title'), {
             'ns': ns, 'bytes': float(allocated.group(1)) if allocated else None,
-            'allocs': float(allocated.group(2)) if allocated else None, 'versus': 'title', 'versus_ns': title_ns}
+            'allocs': float(allocated.group(2)) if allocated else None,
+            'versus': 'title, not bound' if row.get('Bound', 'yes').startswith('no') else 'title', 'versus_ns': title_ns}
 
 
 CPU_TOTAL = re.compile(rf'^cpu_e2e_bench: total a call of each function: Any360 {NUMBER} ns, ReXGlue {NUMBER} ns')
@@ -377,6 +379,8 @@ LIMIT_FACTOR = 1.5
 def limit_status(speed, ceiling, of_bound, versus=None, differs=''):
     if versus == 'stub':
         return 'stub'
+    if versus and versus.endswith('not bound'):
+        return 'not bound'
     if speed is not None and speed >= 100:
         return '100x'
     if differs:
@@ -393,7 +397,7 @@ def limit_status(speed, ceiling, of_bound, versus=None, differs=''):
 
 
 def status_counts(rows):
-    groups = {'100x': 0, 'limit < 100x': 0, 'at limit': 0, 'limit, no reference': 0, 'open': 0, 'differs': 0, 'stub': 0, 'without a bound': 0}
+    groups = {'100x': 0, 'limit < 100x': 0, 'at limit': 0, 'limit, no reference': 0, 'open': 0, 'differs': 0, 'stub': 0, 'not bound': 0, 'without a bound': 0}
     for r in rows:
         status = r['limit']
         key = ('without a bound' if not status else 'open' if status.startswith('open')

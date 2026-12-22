@@ -6,7 +6,8 @@ zlib) are replaced function by function with Any360's natives (docs/NATIVE_FUNCT
 counts, by category:
 - total: the title's functions inside its library ranges (titles/<title>/modules.json, kind library);
 - bound: those the title's port binds to a native of Any360 (its sources, as tools/title_progress.py reads them, and
-  the binding files its build writes from Any360's generators, out/build/<title>_xdk_*.cpp and _xapi_*.cpp);
+  the binding files its build writes from Any360's generators, out/build/<title>_xdk_*.cpp and _xapi_*.cpp), but
+  not those whose kind runs the title's own code (TITLE_CODE: the D3D render and sampler state getters);
   title_local: those it binds to its own decompiled copy (`decomp::`), which Any360's shared native is to replace
   (docs/DESIGN.md: a library is not decompiled per title), counted apart and not as bound;
 - 100x / limit / open / unmeasured: the bound functions by their proof in docs/perf/functions.json
@@ -201,6 +202,23 @@ def build_bindings(cfg):
     return bound
 
 
+# A binding whose kind runs the title's own code (any360/host/xdk_natives.h: kTitleCode, the D3D render and sampler
+# state getters): the function is not bound to a native.
+TITLE_CODE = re.compile(r'\(\s*(?:sub_|0x)?(?P<address>[0-9A-Fa-f]{8})\b[^\n]*?D3dState<[^\n]*?'
+                        r'(?:d3d_fields::kGet\w+>>|GetRenderState<[\w:]*D3dRenderStateRead::k\w+>>)')
+
+
+def title_code_bindings(cfg):
+    """Addresses the port binds to a kind that runs the title's own code (TITLE_CODE)."""
+    found = set()
+    for src in cfg.get('port_src', []):
+        for path in sorted(Path(src).rglob('*')) if Path(src).exists() else []:
+            if path.suffix in ('.cpp', '.h', '.inc', '.hpp'):
+                for m in TITLE_CODE.finditer(path.read_text(encoding='utf-8', errors='replace')):
+                    found.add(int(m.group('address'), 16))
+    return found
+
+
 def title_local(row):
     """A function the port binds to its own decompiled copy, not to a native of Any360."""
     return row['handler'].startswith('decomp::') or '/decomp/' in '/' + row['file'].replace('\\', '/')
@@ -217,10 +235,13 @@ def refresh_title(title, seed):
         return None
     rows = title_progress.functions(cfg, title)
     generated_bound = build_bindings(cfg)
+    title_code = title_code_bindings(cfg)
     for r in rows:
         b = generated_bound.get(int(r['address'], 16))
         if b and r['state'] != 'native':
             r['state'], r['handler'], r['file'] = 'native', b['handler'], b['file']
+        if r['state'] == 'native' and int(r['address'], 16) in title_code:
+            r['state'] = 'title_code'
     names = names_by_address(title, seed)
     for a, b in generated_bound.items():
         if b['name']:

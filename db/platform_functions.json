@@ -8,7 +8,7 @@
       "estimated": false,
       "counts": {
         "system calls": [248, 248],
-        "D3D runtime": [556, 194],
+        "D3D runtime": [556, 144],
         "D3DX / XGraphics": [4171, 0],
         "CRT": [595, 26],
         "XAPI": [194, 3],
@@ -25,7 +25,7 @@
         {"name": "GetLastError", "why": "1.0x in three titles, 0.5x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"},
         {"name": "SetLastError", "why": "0.9-1.0x, 0.7x in one; docs/NATIVE_FUNCTIONS.md, 2026-11-11"}
       ],
-      "proofs": {"D3D runtime": {"100x": 1, "limit": 61, "open": 108, "unmeasured": 24}, "CRT": {"limit": 12, "open": 13, "unmeasured": 1}, "XAPI": {"limit": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 6}, "libpng / zlib": {"unmeasured": 2}},
+      "proofs": {"D3D runtime": {"100x": 1, "limit": 59, "open": 60, "unmeasured": 24}, "CRT": {"limit": 12, "open": 13, "unmeasured": 1}, "XAPI": {"limit": 2, "unmeasured": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 6}, "libpng / zlib": {"unmeasured": 2}},
       "counted": "2026-12-22",
       "repo": "5db2453 2026-12-15",
       "middleware": {"Lua": 600, "Havok": 2699, "Bink": 127, "other middleware": 1875}
@@ -58,7 +58,7 @@
       "estimated": false,
       "counts": {
         "system calls": [327, 303],
-        "D3D runtime": [1436, 28],
+        "D3D runtime": [1436, 25],
         "CRT": [762, 23],
         "XAPI": [324, 1],
         "audio (XAudio, XMA)": [1388, 6],
@@ -75,7 +75,7 @@
         {"name": "GetLastError", "why": "1.0x driving; docs/NATIVE_FUNCTIONS.md, 2026-11-27"},
         {"name": "SetLastError", "why": "0.98x driving; docs/NATIVE_FUNCTIONS.md, 2026-11-27"}
       ],
-      "proofs": {"D3D runtime": {"100x": 1, "limit": 11, "open": 15, "unmeasured": 1}, "CRT": {"limit": 7, "open": 14, "unmeasured": 2}, "XAPI": {"limit": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 1}},
+      "proofs": {"D3D runtime": {"100x": 1, "limit": 11, "open": 12, "unmeasured": 1}, "CRT": {"limit": 7, "open": 14, "unmeasured": 2}, "XAPI": {"limit": 1}, "audio (XAudio, XMA)": {"open": 5, "unmeasured": 1}},
       "counted": "2026-12-22",
       "repo": "ea62690 2026-12-15",
       "middleware": {"Havok": 8156, "Bink": 205}
@@ -180,13 +180,13 @@
         "D3DX / XGraphics": [601, 0],
         "CRT": [924, 15],
         "XAPI": [560, 0],
-        "audio (XAudio, XMA)": [1038, 0],
+        "audio (XAudio, XMA)": [1038, 2],
         "Xbox Live and voice (XOnline, XHV)": [696, 0],
         "libpng / zlib": [34, 0]
       },
-      "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 4, "open": 2, "unmeasured": 9}},
+      "proofs": {"D3D runtime": {"unmeasured": 1}, "CRT": {"limit": 4, "open": 2, "unmeasured": 9}, "audio (XAudio, XMA)": {"open": 1, "unmeasured": 1}},
       "counted": "2026-12-22",
-      "repo": "be60631 2026-12-22",
+      "repo": "699e00d 2026-12-22",
       "note": "Library ranges from titles/burnoutparadise/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 13 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
       "middleware": {"Lua": 1131}
     },
@@ -198,13 +198,13 @@
         "D3DX / XGraphics": [4253, 0],
         "CRT": [568, 17],
         "XAPI": [280, 0],
-        "audio (XAudio, XMA)": [478, 0],
+        "audio (XAudio, XMA)": [478, 1],
         "Xbox Live and voice (XOnline, XHV)": [387, 0],
         "libpng / zlib": [383, 0]
       },
-      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 5, "open": 9, "unmeasured": 3}},
+      "proofs": {"D3D runtime": {"open": 1, "unmeasured": 2}, "CRT": {"limit": 5, "open": 9, "unmeasured": 3}, "audio (XAudio, XMA)": {"open": 1}},
       "counted": "2026-12-22",
-      "repo": "d9a9408 2026-12-22",
+      "repo": "209ad6d 2026-12-22",
       "note": "Library ranges from titles/fable2/modules.json (tools/library_ranges.py over library_evidence.json, 2026-12-22). System calls: the imports of its generated code, all on any360::sys by default. Its build also binds 10 CRT functions (tools/xdk_crt.py) to Any360 natives, found by instructions when the title is built (any360_bind_xdk_crt / any360_bind_xapi_fibers): not in its sources, so not counted as ported here.",
       "middleware": {"Lua": 808, "Havok": 4885, "Bink": 104}
     },
