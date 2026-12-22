@@ -162,7 +162,7 @@ bool Presenter::Resize(uint32_t width, uint32_t height) {
   info.preTransform = caps.currentTransform;
   info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
   info.presentMode = VK_PRESENT_MODE_FIFO_KHR;  // always available (see PreferPresentMode)
-  if (wanted_ != VK_PRESENT_MODE_FIFO_KHR) {
+  if (wanted_ != std::vector<VkPresentModeKHR>{VK_PRESENT_MODE_FIFO_KHR}) {
     uint32_t mode_count = 0;
     f.vkGetPhysicalDeviceSurfacePresentModesKHR(device_.physical(), device_.surface(), &mode_count, nullptr);
     std::vector<VkPresentModeKHR> modes(mode_count);

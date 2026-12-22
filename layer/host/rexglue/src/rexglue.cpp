@@ -386,13 +386,29 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                      std::function<void(const std::string&)> log, double stats_seconds, uint32_t resolution_scale)
       : VulkanRenderer(device, physical, kPhysicalBytes, resolution_scale), log_(std::move(log)), stats_seconds_(stats_seconds),
         presenter_(device), window_(window), title_(title) {
-    // ANY360_PRESENT_MODE=mailbox|immediate takes that present mode when the surface has it (FIFO otherwise: see
-    // Presenter::PreferPresentMode).
-    if (const char* mode = std::getenv("ANY360_PRESENT_MODE")) {
-      const std::string m = mode;
-      if (m == "fifo") presenter_.PreferPresentMode(VK_PRESENT_MODE_FIFO_KHR);
-      if (m == "mailbox") presenter_.PreferPresentMode(VK_PRESENT_MODE_MAILBOX_KHR);
-      if (m == "immediate") presenter_.PreferPresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR);
+    // ANY360_PRESENT_MODE=fifo|mailbox|immediate takes that present mode when the surface has it (FIFO otherwise:
+    // see Presenter::PreferPresentMode); without it, the vsync setting chooses (PresentModeOrder).
+    const char* mode = std::getenv("ANY360_PRESENT_MODE");
+    const std::string m = mode ? mode : "";
+    if (m == "fifo" || m == "mailbox" || m == "immediate") {
+      presenter_.PreferPresentMode(m == "fifo" ? VK_PRESENT_MODE_FIFO_KHR
+                                   : m == "mailbox" ? VK_PRESENT_MODE_MAILBOX_KHR
+                                                    : VK_PRESENT_MODE_IMMEDIATE_KHR);
+      if (log_) log_("Any360: present mode " + m + " asked for by ANY360_PRESENT_MODE");
+    } else {
+      const bool vsync = rex::cvar::GetFlagByName("vsync") == "true";
+#if defined(_WIN32)
+      constexpr bool windows = true;
+#else
+      constexpr bool windows = false;
+#endif
+      presenter_.PreferPresentModes(gfx::vk::PresentModeOrder(vsync, windows));
+      if (log_) {
+        log_(vsync     ? "Any360: present mode fifo (vsync on)"
+             : windows ? "Any360: present mode fifo with vsync off (Windows: mailbox and immediate show nothing on "
+                         "NVIDIA in a window the runtime's presenter drew; ANY360_PRESENT_MODE overrides)"
+                       : "Any360: vsync off: present mode immediate, else mailbox, else fifo, as the surface offers");
+      }
     }
   }
 

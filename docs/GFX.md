@@ -802,6 +802,28 @@ the first five frames the window did not get with the presenter's reason (the Vk
 frames presented and not. `--any360_gpu_screenshot=<file.png>` (Crackdown) writes the renderer's frame when
 `<file>.go` appears: the frame as rendered, without the screen.
 
+### Presents with vsync off (2026-12-22)
+
+The vsync setting now paces only the host's presents; the guest's vertical blanks are chosen apart
+(`rexglue::GuestVblankHz`: an explicit `--any360_gpu_vblank_hz` whatever vsync says, else 60 with vsync and 1000
+without). Before, every present was FIFO whatever vsync said, so `--vsync=false` still waited for the display.
+
+The binding asks for `PresentModeOrder(vsync, windows)` and the presenter takes the first mode the surface has
+(`ChoosePresentMode`, FIFO when none):
+
+| vsync | Linux (Steam Deck, gamescope, Wayland, X11) | Windows |
+|---|---|---|
+| on | FIFO | FIFO |
+| off | IMMEDIATE, else MAILBOX, else FIFO | FIFO |
+
+gamescope and most Wayland compositors offer FIFO and MAILBOX (MAILBOX taken), some only FIFO (FIFO taken).
+Windows stays FIFO because of the black window above; that is an open bug (`docs/coverage/blockers.json`,
+"MAILBOX and IMMEDIATE presents on Windows"), to be fixed by keeping the runtime's presenter off the title's window or
+presenting into a child window of our own. `ANY360_PRESENT_MODE=fifo|mailbox|immediate` overrides on every platform.
+The log says which was asked for and why ("Any360: present mode ..."), and each swapchain's line the mode taken.
+
+Tests: `gfx_vulkan_tests` (the order against the modes a RADV X11 surface, gamescope, a FIFO-only Wayland surface and
+none offer, on both platforms and both vsync settings), `host_rexglue_tests` (`GuestVblankHz`).
 ### Dot products: the rule where it can change the sum (2026-11-17)
 
 A Xenos dp4 was four products, each with the multiply rule (a multiply, two compares, an or and a select), and

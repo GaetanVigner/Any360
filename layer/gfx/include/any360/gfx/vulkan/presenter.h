@@ -12,12 +12,27 @@
 
 namespace any360::gfx::vk {
 
-// The present mode a swapchain is made with: `wanted` when the surface has it, else FIFO (the one every surface has).
-inline VkPresentModeKHR ChoosePresentMode(VkPresentModeKHR wanted, const std::vector<VkPresentModeKHR>& available) {
-  for (const VkPresentModeKHR mode : available) {
-    if (mode == wanted) return wanted;
+// The present mode a swapchain is made with: the first of `wanted` the surface has, else FIFO (the one every surface
+// has).
+inline VkPresentModeKHR ChoosePresentMode(const std::vector<VkPresentModeKHR>& wanted,
+                                          const std::vector<VkPresentModeKHR>& available) {
+  for (const VkPresentModeKHR w : wanted) {
+    for (const VkPresentModeKHR mode : available) {
+      if (mode == w) return w;
+    }
   }
   return VK_PRESENT_MODE_FIFO_KHR;
+}
+inline VkPresentModeKHR ChoosePresentMode(VkPresentModeKHR wanted, const std::vector<VkPresentModeKHR>& available) {
+  return ChoosePresentMode(std::vector<VkPresentModeKHR>{wanted}, available);
+}
+
+// The present modes asked for, in order: FIFO with vsync; without it IMMEDIATE, else MAILBOX, else FIFO, except on
+// Windows, where it stays FIFO (MAILBOX and IMMEDIATE show nothing on NVIDIA's driver in a window the runtime's D3D12
+// presenter drew first, docs/GFX.md).
+inline std::vector<VkPresentModeKHR> PresentModeOrder(bool vsync, bool windows) {
+  if (vsync || windows) return {VK_PRESENT_MODE_FIFO_KHR};
+  return {VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_KHR};
 }
 
 // The overlay's draw, recorded after the frame's blit: a `width` x `height` band of pixels (rows `width` apart, in the
@@ -55,7 +70,9 @@ class Presenter {
   // MAILBOX and IMMEDIATE show nothing on a window a D3D12 flip swapchain presented to before (the runtime's own
   // presenter draws the title's window first; docs/GFX.md, tools/present_probe.cpp). A minimized window has
   // no swapchain, so measuring runs are not held to the display's rate. Takes effect at the next Resize.
-  void PreferPresentMode(VkPresentModeKHR mode) { wanted_ = mode; }
+  void PreferPresentMode(VkPresentModeKHR mode) { wanted_ = {mode}; }
+  // The first of `modes` the surface has (FIFO when none): PresentModeOrder's list.
+  void PreferPresentModes(std::vector<VkPresentModeKHR> modes) { wanted_ = std::move(modes); }
   VkFormat format() const { return format_; }
   const std::string& error() const { return error_; }
   // The swapchain as made by the last Resize ("1280x720, format 44, mailbox, 3 images"), or why there is none.
@@ -84,7 +101,7 @@ class Presenter {
   static constexpr uint32_t kExtentCheckEvery = 16;
   uint32_t extent_checks_ = 0;
   VkPresentModeKHR mode_ = VK_PRESENT_MODE_FIFO_KHR;
-  VkPresentModeKHR wanted_ = VK_PRESENT_MODE_FIFO_KHR;
+  std::vector<VkPresentModeKHR> wanted_ = {VK_PRESENT_MODE_FIFO_KHR};
   VkCommandPool pool_ = VK_NULL_HANDLE;
   // Frames in flight: a present waits for the one three frames back, not the last (the renderer's thread otherwise
   // waits for the GPU to finish every frame before it records the next).

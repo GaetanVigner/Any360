@@ -179,6 +179,22 @@ int main(int argc, char** argv) {
     CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR, all) == VK_PRESENT_MODE_IMMEDIATE_KHR);
     CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_MAILBOX_KHR, fifo_only) == VK_PRESENT_MODE_FIFO_KHR);
     CHECK(vk::ChoosePresentMode(VK_PRESENT_MODE_IMMEDIATE_KHR, {}) == VK_PRESENT_MODE_FIFO_KHR);
+    // Vsync off: IMMEDIATE, else MAILBOX, else FIFO (Linux); FIFO on Windows; vsync on: FIFO everywhere.
+    const std::vector<VkPresentModeKHR> unsynced = vk::PresentModeOrder(false, false);
+    const std::vector<VkPresentModeKHR> radv_x11 = {VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR,
+                                                    VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR};
+    const std::vector<VkPresentModeKHR> gamescope = {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR};
+    const std::vector<VkPresentModeKHR> wayland_fifo = {VK_PRESENT_MODE_FIFO_KHR};
+    CHECK(vk::ChoosePresentMode(unsynced, radv_x11) == VK_PRESENT_MODE_IMMEDIATE_KHR);
+    CHECK(vk::ChoosePresentMode(unsynced, all) == VK_PRESENT_MODE_IMMEDIATE_KHR);
+    CHECK(vk::ChoosePresentMode(unsynced, gamescope) == VK_PRESENT_MODE_MAILBOX_KHR);
+    CHECK(vk::ChoosePresentMode(unsynced, wayland_fifo) == VK_PRESENT_MODE_FIFO_KHR);
+    CHECK(vk::ChoosePresentMode(unsynced, {}) == VK_PRESENT_MODE_FIFO_KHR);
+    for (const bool windows : {false, true}) {
+      CHECK(vk::ChoosePresentMode(vk::PresentModeOrder(true, windows), radv_x11) == VK_PRESENT_MODE_FIFO_KHR);
+      CHECK(vk::ChoosePresentMode(vk::PresentModeOrder(true, windows), gamescope) == VK_PRESENT_MODE_FIFO_KHR);
+    }
+    CHECK(vk::ChoosePresentMode(vk::PresentModeOrder(false, true), all) == VK_PRESENT_MODE_FIFO_KHR);
   }
   vk::Device device;
   vk::DeviceOptions options;
