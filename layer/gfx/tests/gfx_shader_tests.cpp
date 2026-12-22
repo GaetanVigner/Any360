@@ -14,6 +14,7 @@
 #include <cstring>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <rex/graphics/format/ucode.h>
@@ -71,8 +72,15 @@ struct Result {
     std::vector<uint32_t> spirv;
 };
 
+// Vertex shader modification beyond the default: the host vertex shader type and the user clip planes.
+struct VertexVariant {
+    Shader::HostVertexShaderType host_type = Shader::HostVertexShaderType::kVertex;
+    uint32_t user_clip_planes = 0;
+    bool user_clip_planes_cull = false;
+};
+
 Result Translate(SpirvShaderTranslator& translator, xenos::ShaderType type, const std::vector<uint32_t>& words,
-                 uint64_t hash, const std::string& name) {
+                 uint64_t hash, const std::string& name, const VertexVariant& variant = {}) {
     Result result;
     // The SDK's pipeline cache hands the guest (big-endian) ucode to the Shader; ours is host-endian.
     SpirvShader shader(type, hash, words.data(), words.size(), std::endian::native);
@@ -86,8 +94,14 @@ Result Translate(SpirvShaderTranslator& translator, xenos::ShaderType type, cons
     uint64_t modification =
         type == xenos::ShaderType::kVertex
             ? translator.GetDefaultVertexShaderModification(shader.GetDynamicAddressableRegisterCount(0),
-                                                            Shader::HostVertexShaderType::kVertex)
+                                                            variant.host_type)
             : translator.GetDefaultPixelShaderModification(shader.GetDynamicAddressableRegisterCount(0));
+    if (type == xenos::ShaderType::kVertex) {
+        SpirvShaderTranslator::Modification vertex_modification(modification);
+        vertex_modification.vertex.user_clip_plane_count = variant.user_clip_planes;
+        vertex_modification.vertex.user_clip_plane_cull = variant.user_clip_planes_cull ? 1 : 0;
+        modification = vertex_modification.value;
+    }
     Shader::Translation& translation = *shader.GetOrCreateTranslation(modification);
     result.translated = translator.TranslateAnalyzedShader(translation);
     Check(result.translated, name + ": TranslateAnalyzedShader reports success");
@@ -109,6 +123,53 @@ Result Translate(SpirvShaderTranslator& translator, xenos::ShaderType type, cons
         Check(false, name + ": SPIR-V has a 5-word header");
     }
     return result;
+}
+
+// Variables in Function and Private storage whose type is, or contains, an array decorated with ArrayStride: an
+// explicit layout decoration spirv-val refuses there (VUID-StandaloneSpirv-None-10684).
+uint32_t CountLaidOutUnlaidOutVariables(const std::vector<uint32_t>& spirv) {
+    constexpr uint32_t kOpDecorate = 71, kOpTypeArray = 28, kOpTypeStruct = 30, kOpTypePointer = 32, kOpVariable = 59;
+    constexpr uint32_t kDecorationArrayStride = 6, kStorageClassPrivate = 6, kStorageClassFunction = 7;
+    std::vector<bool> strided;
+    std::vector<std::vector<uint32_t>> contained;
+    std::vector<uint32_t> pointee;
+    std::vector<uint32_t> unlaid_out_variable_types;
+    const uint32_t bound = spirv.size() >= 5 ? spirv[3] : 0;
+    strided.resize(bound);
+    contained.resize(bound);
+    pointee.resize(bound);
+    for (size_t i = 5; i < spirv.size();) {
+        const uint32_t count = spirv[i] >> 16, opcode = spirv[i] & 0xFFFF;
+        if (!count || i + count > spirv.size()) break;
+        const uint32_t* op = &spirv[i];
+        if (opcode == kOpDecorate && count >= 3 && op[2] == kDecorationArrayStride && op[1] < bound) {
+            strided[op[1]] = true;
+        } else if (opcode == kOpTypeArray && count >= 3 && op[1] < bound) {
+            contained[op[1]].push_back(op[2]);
+        } else if (opcode == kOpTypeStruct && count >= 2 && op[1] < bound) {
+            contained[op[1]].assign(op + 2, op + count);
+        } else if (opcode == kOpTypePointer && count >= 4 && op[1] < bound) {
+            pointee[op[1]] = op[3];
+        } else if (opcode == kOpVariable && count >= 4 &&
+                   (op[3] == kStorageClassFunction || op[3] == kStorageClassPrivate) && op[1] < bound) {
+            unlaid_out_variable_types.push_back(pointee[op[1]]);
+        }
+        i += count;
+    }
+    uint32_t variables = 0;
+    for (uint32_t type : unlaid_out_variable_types) {
+        std::vector<uint32_t> pending{type};
+        bool found = false;
+        while (!pending.empty() && !found) {
+            const uint32_t id = pending.back();
+            pending.pop_back();
+            if (id >= bound) continue;
+            found = strided[id];
+            pending.insert(pending.end(), contained[id].begin(), contained[id].end());
+        }
+        variables += found ? 1 : 0;
+    }
+    return variables;
 }
 
 void WriteSpv(const std::filesystem::path& dir, const char* file, const std::vector<uint32_t>& words) {
@@ -515,6 +576,47 @@ int main(int argc, char** argv) {
         }
     }
 
+    // Rectangle lists drawn as triangle strips keep the 3 guest vertices' outputs in Function arrays (float4[3] for the
+    // position and each interpolator, float[3] for each clip or cull distance). The float constants a shader reads
+    // (here 3: float4[3]) and gl_PerVertex's clip and cull distances (here 3: float[3]) are arrays of the same shapes
+    // decorated with ArrayStride; none of those decorations may reach a Function variable.
+    std::vector<uint32_t> vs_three_constants;
+    PushCfPair(vs_three_constants, CfAlloc(uc::AllocType::kVsInterpolators, 0),
+               CfExec(uc::ControlFlowOpcode::kExecEnd, 1, 3, 0));
+    PushAluVector(vs_three_constants, uc::AluVectorOpcode::kMax, 0, false, 0b1111, AluOperand{0, false},
+                  AluOperand{1, false});
+    PushAluVector(vs_three_constants, uc::AluVectorOpcode::kMax, 0, true, 0b1111, AluOperand{0, true},
+                  AluOperand{0, true});
+    PushAluVector(vs_three_constants, uc::AluVectorOpcode::kMax, kPosition, true, 0b1111, AluOperand{0, true},
+                  AluOperand{2, false});
+    std::vector<std::pair<std::string, std::vector<uint32_t>>> rectangle_spirv;
+    {
+        struct RectangleCase {
+            const char* name;
+            uint32_t clip_planes;
+            bool cull;
+        };
+        const RectangleCase rectangle_cases[] = {{"rect", 0, false}, {"rect_clip3", 3, false}, {"rect_cull3", 3, true}};
+        for (SpirvShaderTranslator* translator : {&full, &minimal}) {
+            const bool is_full = translator == &full;
+            for (const RectangleCase& c : rectangle_cases) {
+                if (!is_full && c.clip_planes) continue;
+                VertexVariant variant;
+                variant.host_type = Shader::HostVertexShaderType::kRectangleListAsTriangleStrip;
+                variant.user_clip_planes = c.clip_planes;
+                variant.user_clip_planes_cull = c.cull;
+                const std::string name = std::string("vs_three_constants/") + c.name + (is_full ? "/full" : "/min");
+                Result rect = Translate(*translator, xenos::ShaderType::kVertex, vs_three_constants, 0x5A0040, name,
+                                        variant);
+                const uint32_t laid_out = CountLaidOutUnlaidOutVariables(rect.spirv);
+                Check(laid_out == 0, name + ": no Function or Private variable has an ArrayStride-decorated type (" +
+                                         std::to_string(laid_out) + " have)");
+                rectangle_spirv.emplace_back("smoke_vs_" + std::string(c.name) + (is_full ? "" : "_min") + ".spv",
+                                             std::move(rect.spirv));
+            }
+        }
+    }
+
     // The shaders gfx_vulkan_tests runs on whatever device it finds: every feature but the float controls, which the
     // renderer sets as each device reports them (a mode a device lacks is invalid: NVIDIA has no 32-bit denormal flush).
     SpirvShaderTranslator::Features portable_features(true);
@@ -528,6 +630,7 @@ int main(int argc, char** argv) {
     WriteSpv(out_dir, "smoke_vs.spv", Translate(portable, xenos::ShaderType::kVertex, vs_const, 0x5A0001, "vs_const/portable").spirv);
     WriteSpv(out_dir, "smoke_vs_reg.spv", Translate(portable, xenos::ShaderType::kVertex, vs_reg, 0x5A0002, "vs_reg/portable").spirv);
     WriteSpv(out_dir, "smoke_ps.spv", Translate(portable, xenos::ShaderType::kPixel, ps_const, 0x5A0003, "ps_const/portable").spirv);
+    for (const auto& [file, spirv] : rectangle_spirv) WriteSpv(out_dir, file.c_str(), spirv);
     WriteSpv(out_dir, "smoke_ps_fsi.spv", Translate(portable_fsi, xenos::ShaderType::kPixel, ps_const, 0x5A0003, "ps_const/portable fsi").spirv);
 
     std::printf("gfx_shader_tests: SPIR-V words vs=%zu vs_reg=%zu ps=%zu (min: vs=%zu ps=%zu) ps_fsi=%zu, written to %s\n",

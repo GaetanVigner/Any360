@@ -111,6 +111,14 @@ add_executable(gfx_shader_tests tests/gfx_shader_tests.cpp)
 target_link_libraries(gfx_shader_tests PRIVATE any360_xenos_shader)
 target_compile_options(gfx_shader_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_shader_tests COMMAND gfx_shader_tests)
+# The same modules through the Vulkan SDK's validator, when one is installed (the build itself needs no SDK).
+file(GLOB ANY360_VULKAN_SDK_BINS "$ENV{VULKAN_SDK}/Bin" "C:/VulkanSDK/*/Bin")
+find_program(ANY360_SPIRV_VAL spirv-val HINTS ${ANY360_VULKAN_SDK_BINS})
+if(ANY360_SPIRV_VAL)
+  add_test(NAME gfx_shader_spirv_val
+           COMMAND ${CMAKE_COMMAND} -DSHADER_TESTS=$<TARGET_FILE:gfx_shader_tests> -DSPIRV_VAL=${ANY360_SPIRV_VAL}
+                   -DOUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/spirv_val -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/spirv_val.cmake)
+endif()
 
 # any360_gfx_vulkan: the Vulkan side of the renderer. The loader is opened at run time (VK_NO_PROTOTYPES), so the
 # build needs only the vendored Khronos headers (third_party/vulkan-headers) and no Vulkan SDK.

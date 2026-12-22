@@ -72,6 +72,14 @@ Each vendored file also keeps its original header.
   gets each jump as a guard on the pending target (cleared at its label): the same results, control flow a compiler
   sees through.
 
+- `spirv_translator.h` / `spirv_translator.cpp` `MakeUndecoratedArrayType`: the rectangle-list vertex shader's
+  Function arrays (`xe_var_rectangle_per_vertex`, the interpolators' and the clip and cull distances') get array
+  types of their own, never decorated. The reference asked the builder for `float4[3]` and `float[3]` with stride 0,
+  which returns any existing array of that shape: the float constants' `float4[3]` (a shader reading 3 constants) or
+  gl_PerVertex's clip or cull distances' `float[3]`, both decorated with ArrayStride, which spirv-val refuses in
+  Function storage (VUID-StandaloneSpirv-None-10684). The clip and cull distance types are created with their stride
+  for the same reason (a stride-0 lookup could otherwise decorate a Function array's type).
+
 ## Ours: `shim/include/rex/...`
 
 Stand-ins for SDK infrastructure the translator sources include, holding only what they use:
