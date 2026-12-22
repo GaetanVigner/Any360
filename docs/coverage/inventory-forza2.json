@@ -1,44 +1,12 @@
 {
  "name": "forza2",
- "date": "2026-12-18",
+ "date": "2026-12-22",
  "functions": 50411,
  "instructions": 1951981,
- "native": 0,
+ "native": 1,
  "verified": 0,
- "library": 0,
+ "library": 3991,
  "modules": {
-  "code 824xxxxx": {
-   "kind": "game",
-   "functions": 5072,
-   "instructions": 267173,
-   "native": 0,
-   "verified": 0,
-   "native_instructions": 0
-  },
-  "code 823xxxxx": {
-   "kind": "game",
-   "functions": 4103,
-   "instructions": 261489,
-   "native": 0,
-   "verified": 0,
-   "native_instructions": 0
-  },
-  "code 825xxxxx": {
-   "kind": "game",
-   "functions": 4746,
-   "instructions": 259817,
-   "native": 0,
-   "verified": 0,
-   "native_instructions": 0
-  },
-  "code 827xxxxx": {
-   "kind": "game",
-   "functions": 5314,
-   "instructions": 259027,
-   "native": 0,
-   "verified": 0,
-   "native_instructions": 0
-  },
   "code 822xxxxx": {
    "kind": "game",
    "functions": 5695,
@@ -55,18 +23,58 @@
    "verified": 0,
    "native_instructions": 0
   },
+  "code 825xxxxx": {
+   "kind": "game",
+   "functions": 4597,
+   "instructions": 253776,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
   "code 828xxxxx": {
    "kind": "game",
-   "functions": 15830,
-   "instructions": 246281,
+   "functions": 15787,
+   "instructions": 242383,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 827xxxxx": {
+   "kind": "game",
+   "functions": 4759,
+   "instructions": 227793,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 824xxxxx": {
+   "kind": "game",
+   "functions": 3870,
+   "instructions": 185477,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK D3DX and XGraphics (shader compiler)": {
+   "kind": "library",
+   "functions": 1116,
+   "instructions": 108845,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "code 823xxxxx": {
+   "kind": "game",
+   "functions": 2193,
+   "instructions": 106478,
    "native": 0,
    "verified": 0,
    "native_instructions": 0
   },
   "code 829xxxxx": {
    "kind": "game",
-   "functions": 4671,
-   "instructions": 92869,
+   "functions": 4538,
+   "instructions": 76121,
    "native": 0,
    "verified": 0,
    "native_instructions": 0
@@ -78,13 +86,99 @@
    "native": 0,
    "verified": 0,
    "native_instructions": 0
+  },
+  "XDK audio (XAudio, XMA)": {
+   "kind": "library",
+   "functions": 505,
+   "instructions": 41685,
+   "native": 1,
+   "verified": 0,
+   "native_instructions": 63
+  },
+  "C runtime (CRT)": {
+   "kind": "library",
+   "functions": 564,
+   "instructions": 33784,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK D3D runtime": {
+   "kind": "library",
+   "functions": 571,
+   "instructions": 31111,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Lua 5.1.1": {
+   "kind": "middleware",
+   "functions": 475,
+   "instructions": 23417,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XDK Xbox Live and voice (XOnline, XHV)": {
+   "kind": "library",
+   "functions": 373,
+   "instructions": 20604,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "Bink video": {
+   "kind": "middleware",
+   "functions": 133,
+   "instructions": 16748,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "XAPI (Win32 layer over the kernel and XAM)": {
+   "kind": "library",
+   "functions": 225,
+   "instructions": 13092,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
+  },
+  "zlib 1.2.3": {
+   "kind": "library",
+   "functions": 30,
+   "instructions": 5342,
+   "native": 0,
+   "verified": 0,
+   "native_instructions": 0
   }
  },
- "translated": [],
- "translated_by_file": {},
+ "translated": [
+  {
+   "address": "823F2880",
+   "instructions": 63,
+   "handler": "XAudioMixRamp",
+   "file": "xdk_natives.cpp",
+   "purpose": "The title's XDK library functions done by Any360's host code (any360/host/xdk_natives.h), beside the C runtime functions and the D3D GPU wait step that any360_bind_xdk_crt finds on its own (CMakeLists.txt). Each binding keeps the function's",
+   "impl": ""
+  }
+ ],
+ "translated_by_file": {
+  "xdk_natives": 1
+ },
  "imports": {
-  "total": 0,
-  "by_state": {},
-  "by_library": {}
+  "total": 265,
+  "by_state": {
+   "implemented": 247,
+   "stub": 18
+  },
+  "by_library": {
+   "xam": {
+    "implemented": 80,
+    "stub": 18
+   },
+   "xboxkrnl": {
+    "implemented": 167
+   }
+  }
  }
 }

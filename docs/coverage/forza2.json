@@ -1,6 +1,6 @@
 {
  "name": "forza2",
- "date": "2026-12-19",
+ "date": "2026-12-22",
  "sdk": {
   "path": "F:\\Any360\\rexglue-sdk\\src",
   "version": "0.10.0",
@@ -3578,5 +3578,18 @@
   "compare / CR": 89714,
   "VMX / VMX128": 37741
  },
- "blockers": []
+ "blockers": [
+  {
+   "kind": "gpu",
+   "name": "half-float resolves to k_2_10_10_10 and k_8 on the CPU",
+   "library": "gpu",
+   "family": "resolves",
+   "titles": [
+    "forza2"
+   ],
+   "state": "open",
+   "symptom": "Two HDR tiles (1280x512, 1280x208) resolved on the CPU every frame with a flush and a wait: 37 resolves and 51 ms a frame, 13-16 FPS in races (0.1.938, log forza2_042.log).",
+   "note": "Performance only (the image is right): gpu-opt EDRAM/resolves, a GPU conversion as Fixed16OnGpu does for k_16_16_16_16."
+  }
+ ]
 }
