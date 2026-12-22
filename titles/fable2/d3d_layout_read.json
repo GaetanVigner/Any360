@@ -1,0 +1,11 @@
+{
+ "_comment": "Fields of Fable II's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how.",
+ "fields": {
+  "index_buffer": {"value": 11820, "functions": ["sub_822225C8"], "evidence": "SetIndices stores the buffer (stw r4,11820(r3)) and sets the state's dirty bit 0x80000 (oris r11,r11,8 on ld/std 16(r3)), as Crackdown's sub_826B3A98 does at 11540"},
+  "blend_flags": {"value": 11852, "functions": ["sub_821DC600"], "evidence": "SetRenderState_AlphaBlendEnable inserts r4 into bit 31 of the word at 11852 (lwz; rlwimi r11,r4,31,0,0; stw) and reads its bit 30 for the separate alpha path, beside blend_control at 11848 (Crackdown's 11572 beside 11568)"},
+  "reset_index": {"value": 10456, "functions": ["sub_82B91278"], "evidence": "SetRenderState_PrimitiveResetIndex stores the whole register (stw r4,10456(r3)) and sets the dirty bit 1 << 38 (Crackdown's at 10328: +128, the shift of the render state block)"},
+  "depth_word": {"value": 10560, "functions": ["sub_822C0948"], "evidence": "D3D_SetHiZControlByte1 stores r4 at depth_word + 2 (stb r4,10562(r3)) with the dirty bit 0x100 (Crackdown's 10432 + 2): 10432 + 128, the shift of depth_control (10420 -> 10548). The pairing's 10568 was sub_82B91248's word, mode_control's"},
+  "fetch_constants": {"value": 1152, "functions": ["sub_82B91878", "sub_82B918E0", "sub_82B91938", "sub_82B91990", "sub_82B919E8", "sub_82B915C0", "sub_82B91A48"], "evidence": "the sampler state getters read the stage's fetch constant at r3 + 24 * stage + 1152 + 4 * word (GetSamplerState_BorderColor: lwz 1172 = word 5, Crackdown's sub_826B1890 at 1044 on 1024): +128, the shift of the render state block. The pairing's 1024 came from sub_82B9FD98, whose r3 is not the device"},
+  "mode_control":{"value": 10568, "functions": ["sub_82B91248"], "evidence": "SetRenderState_PrimitiveResetEnable inserts r4 at bit 21 (rlwimi r11,r4,21,10,10 on lwz/stw 10568(r3)) with the dirty bit 0x40, as Crackdown's sub_826B0E90 does on mode_control at 10440: 10440 + 128"}
+ }
+}

@@ -1,43 +1,55 @@
 {
- "_comment": "Names of fable2's XDK D3D runtime functions, matched to the named functions of crackdown, codbo by instructions with addresses and numbers masked (tools/d3d_names_map.py): the same instructions, or at least 85% the same with the next closest candidate 10 points behind; a name matched to two functions, or a function to two names, left out. Address -> [name, description, how it was matched].",
- "0x82B908D0": [
-  "D3DDevice_SetRenderState_SeparateAlphaBlendEnable",
-  "blend flags bit 30; render targets' blend words",
-  "91% the same as crackdown's"
- ],
- "0x82B90FC0": [
-  "D3DDevice_SetRenderState_ViewportEnable",
-  "PA_CL_VTE_CNTL 0x43F or 0x400, PA_CL_CLIP_CNTL clip_disable with the viewport off; dirty 0x20, 0x80",
-  "the same instructions as crackdown's"
- ],
- "0x82B91278": [
-  "D3DDevice_SetRenderState_PrimitiveResetIndex",
-  "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits",
-  "the same instructions as crackdown's"
- ],
- "0x82B913D8": [
-  "D3DDevice_SetPresentInterval",
-  "the swap interval",
-  "the same instructions as crackdown's"
- ],
- "0x82B91878": [
-  "D3DDevice_GetSamplerState_BorderColor",
-  "returns border_color (the stage's fetch constant)",
-  "the same instructions as crackdown's"
- ],
- "0x82B923B8": [
-  "D3DDevice_CreateTexture",
-  "",
-  "the same instructions as codbo's"
- ],
- "0x82B9BF90": [
-  "D3D GPU wait step",
-  "",
-  "93% the same as codbo's"
- ],
- "0x82B9D618": [
-  "D3D_LinkShaders",
-  "the vertex shader's exports matched to the pixel shader's inputs (unread ones emptied, registers remapped)",
-  "the same instructions as crackdown's"
- ]
+ "_comment": "Names of fable2's XDK D3D runtime functions, matched to the named functions of crackdown, codbo by instructions with addresses and numbers masked (tools/d3d_names_map.py): the same instructions, or at least 85% the same with the next closest candidate 10 points behind; a name matched to two functions, or a function to two names, left out. Address -> [name, description, how it was matched]. Entries whose third field names tools/native_recognise.py: the same function as the named one of the titles listed, numbers included, or with only device fields both titles' layouts name moved.",
+ "0x82188388": ["D3DDevice_SetRenderState_StencilFail", "sets STENCILFAIL (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x821883B0": ["D3DDevice_SetRenderState_StencilZFail", "sets STENCILZFAIL (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x821884C0": ["D3DDevice_SetRenderState_Wrap7", "sets PARAM_WRAP_7 (SQ_WRAPPING_0/1) and its dirty bits", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: wrapping)"],
+ "0x821BFFF0": ["D3DDevice_SetRenderState_ZFunc", "sets ZFUNC (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x821DC600": ["D3DDevice_SetRenderState_AlphaBlendEnable", "blend flags bit 31; render targets' blend words", "the same instructions as svr2009's (tools/native_recognise.py)"],
+ "0x821FAA08": ["D3D_TextureDimensions", "the width, height and depth from the fetch constant's +36 by its dimension (+48), +1 (or +3 with +40 bit 31), to *r4, *r5, *r6", "the same instructions as codbo's, farcry3's, splitsecond's, svr2009's (tools/native_recognise.py)"],
+ "0x821FABA0": ["D3DResource_GetType", "the common word's type, a texture's refined by its dimension (+48 bits 9-10, the array bit at +32), a surface of a volume texture 16", "the same instructions as burnoutparadise's, codbo's, crackdown's, farcry3's, forza2's, gta4's, mirrorsedge's, simpsons's, sonic06's, splitsecond's, svr2009's, tdu's (tools/native_recognise.py)"],
+ "0x821FAFF8": ["D3D_GpuFormatBlock", "a GPU texture format's block width and height in texels, to *r4 then *r5", "the same instructions as burnoutparadise's, codbo's, crackdown's, farcry3's, forza2's, gta4's, mirrorsedge's, nfsmw's, simpsons's, sonic06's, splitsecond's, svr2009's, tdu's (tools/native_recognise.py)"],
+ "0x821FC048": ["D3DResource_AddRef", "atomic increment of the resource's count (+4); at 1, a parent resource of type 4 is referenced too", "the same instructions as burnoutparadise's, crackdown's, forza2's, gta4's, mirrorsedge's, simpsons's, sonic06's, svr2009's, tdu's (tools/native_recognise.py)"],
+ "0x821FC1F0": ["D3DResource_Release", "atomic decrement of the count; at 0, the parent released and the resource destroyed (sub_826AC6C8)", "the same instructions as burnoutparadise's, crackdown's, forza2's, gta4's, mirrorsedge's, simpsons's, sonic06's, svr2009's, tdu's (tools/native_recognise.py)"],
+ "0x8221AF48": ["D3D_UpdateShaderControl", "the shader control bits (+10432) and the EVENT_WRITE that follows a change", "the same instructions as svr2009's (tools/native_recognise.py)"],
+ "0x822225C8": ["D3DDevice_SetIndices", "the index buffer bound (+11540); dirty 0x80000", "the same instructions as burnoutparadise's, svr2009's (tools/native_recognise.py)"],
+ "0x82265C98": ["D3DDevice_DrawVerticesUP", "BeginVertices (sub_826B91E0), the vertices memcpy'd into its block, the cursor moved past the draw (+48 = +13076)", "the same instructions as mirrorsedge's (tools/native_recognise.py)"],
+ "0x8226B018": ["D3DDevice_SetRenderState_ZWriteEnable", "RB_DEPTHCONTROL bit 2; dirty 0x800", "the same instructions on moved fields as crackdown's, tdu's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x8229A778": ["D3DDevice_SetRenderState_StencilPass", "sets STENCILZPASS (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's, tdu's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x822A5F40": ["D3DDevice_SetRenderState_StencilFunc", "sets STENCILFUNC (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's, tdu's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x822C08C0": ["D3DDevice_SetRenderState_Wrap0", "sets PARAM_WRAP_0 (SQ_WRAPPING_0/1) and its dirty bits", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: wrapping)"],
+ "0x822C0948": ["D3D_SetHiZControlByte1", "sets bits 8-15 (RB_HIZCONTROL) and its dirty bits", "the same instructions as burnoutparadise's, codbo's, farcry3's, gta4's, simpsons's, splitsecond's, svr2009's (tools/native_recognise.py)"],
+ "0x82B90750": ["D3DDevice_GetRenderState_BlendOp", "returns COLOR_COMB_FCN (the blend word as set)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: blend_control)"],
+ "0x82B90760": ["D3DDevice_GetRenderState_SrcBlend", "the blend word as set, bits 0-4", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: blend_control)"],
+ "0x82B90770": ["D3DDevice_GetRenderState_DestBlend", "the blend word as set, bits 8-12", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: blend_control)"],
+ "0x82B907E0": ["D3DDevice_GetRenderState_BlendOpAlpha", "returns ALPHA_COMB_FCN (the blend word as set)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: blend_control)"],
+ "0x82B908D0": ["D3DDevice_SetRenderState_SeparateAlphaBlendEnable", "blend flags bit 30; render targets' blend words", "the same instructions as svr2009's (tools/native_recognise.py)"],
+ "0x82B90AF0": ["D3DDevice_GetRenderState_ZWriteEnable", "RB_DEPTHCONTROL bit 2", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90B00": ["D3DDevice_GetRenderState_ZFunc", "returns ZFUNC (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90B18": ["D3DDevice_SetRenderState_TwoSidedStencilMode", "sets BACKFACE_ENABLE (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90B40": ["D3DDevice_GetRenderState_TwoSidedStencilMode", "returns BACKFACE_ENABLE (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90B50": ["D3DDevice_GetRenderState_StencilFunc", "returns STENCILFUNC (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90B60": ["D3DDevice_GetRenderState_StencilFail", "returns STENCILFAIL (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90B70": ["D3DDevice_GetRenderState_StencilZFail", "returns STENCILZFAIL (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90B80": ["D3DDevice_GetRenderState_StencilPass", "returns STENCILZPASS (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90B90": ["D3DDevice_SetRenderState_CCW_StencilFunc", "sets STENCILFUNC_BF (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's, tdu's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90BB0": ["D3DDevice_GetRenderState_CCW_StencilFunc", "returns STENCILFUNC_BF (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90BC0": ["D3DDevice_SetRenderState_CCW_StencilFail", "sets STENCILFAIL_BF (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90BE8": ["D3DDevice_GetRenderState_CCW_StencilFail", "returns STENCILFAIL_BF (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90BF8": ["D3DDevice_SetRenderState_CCW_StencilZFail", "sets STENCILZFAIL_BF (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90C20": ["D3DDevice_GetRenderState_CCW_StencilZFail", "returns STENCILZFAIL_BF (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90C30": ["D3DDevice_SetRenderState_CCW_StencilPass", "sets STENCILZPASS_BF (RB_DEPTHCONTROL) and its dirty bits", "the same instructions on moved fields as crackdown's, tdu's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90C50": ["D3DDevice_GetRenderState_CCW_StencilPass", "returns STENCILZPASS_BF (RB_DEPTHCONTROL)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: depth_control)"],
+ "0x82B90ED0": ["D3DDevice_GetRenderState_Wrap1", "returns PARAM_WRAP_1 (SQ_WRAPPING_0/1)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: wrapping)"],
+ "0x82B90EE0": ["D3DDevice_GetRenderState_Wrap2", "returns PARAM_WRAP_2 (SQ_WRAPPING_0/1)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: wrapping)"],
+ "0x82B90EF0": ["D3DDevice_GetRenderState_Wrap3", "returns PARAM_WRAP_3 (SQ_WRAPPING_0/1)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: wrapping)"],
+ "0x82B90F10": ["D3DDevice_GetRenderState_Wrap5", "returns PARAM_WRAP_5 (SQ_WRAPPING_0/1)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: wrapping)"],
+ "0x82B90F30": ["D3DDevice_GetRenderState_Wrap7", "returns PARAM_WRAP_7 (SQ_WRAPPING_0/1)", "the same instructions on moved fields as crackdown's (tools/native_recognise.py: fields moved: wrapping)"],
+ "0x82B90FC0": ["D3DDevice_SetRenderState_ViewportEnable", "PA_CL_VTE_CNTL 0x43F or 0x400, PA_CL_CLIP_CNTL clip_disable with the viewport off; dirty 0x20, 0x80", "the same instructions as burnoutparadise's, codbo's, crackdown's, farcry3's, gta4's, mirrorsedge's, simpsons's, splitsecond's, svr2009's, tdu's (tools/native_recognise.py)"],
+ "0x82B91278": ["D3DDevice_SetRenderState_PrimitiveResetIndex", "sets the whole register (VGT_MULTI_PRIM_IB_RESET_INDX) and its dirty bits", "the same instructions as farcry3's, splitsecond's, svr2009's (tools/native_recognise.py)"],
+ "0x82B913D8": ["D3DDevice_SetPresentInterval", "the swap interval", "the same instructions as crackdown's"],
+ "0x82B91878": ["D3DDevice_GetSamplerState_BorderColor", "returns border_color (the stage's fetch constant)", "the same instructions as crackdown's"],
+ "0x82B923B8": ["D3DDevice_CreateTexture", "", "the same instructions as codbo's"],
+ "0x82B93150": ["D3D buffer append", "", "the same instructions as crackdown's, mirrorsedge's, sonic06's (tools/native_recognise.py)"],
+ "0x82B9BF90": ["D3D GPU wait step", "the step every wait of the D3D runtime for the GPU loops on (Simpsons' plan names it D3D_PollGpuProgress)", "the same instructions as mirrorsedge's, svr2009's (tools/native_recognise.py)"],
+ "0x82B9D618": ["D3D_LinkShaders", "the vertex shader's exports matched to the pixel shader's inputs (unread ones emptied, registers remapped)", "the same instructions as crackdown's, mirrorsedge's (tools/native_recognise.py)"]
 }

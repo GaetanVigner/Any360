@@ -258,13 +258,6 @@ def main():
             out['device_bytes'] = {'value': bound, 'reference': bound,
                                    'evidence': f'a bound, not a field: every device field read here lies below it '
                                                f'(the last, {max(read)[1]}, at {max(read)[0]})'}
-    blend = ['blend_control', 'blend_flags'] + [f'target_blend[{i}]' for i in range(4)]
-    if 'blend_extent' in unknown and all(f in out for f in blend):
-        last = max(blend, key=lambda f: out[f]['value'])
-        unknown.remove('blend_extent')
-        out['blend_extent'] = {'value': out[last]['value'] + 4, 'reference': fields['blend_extent'],
-                               'evidence': f'a bound, not a field: the end of the words the blend setters touch '
-                                           f'(the last, {last}, at {out[last]["value"]})'}
     read_path = ROOT / 'titles' / args.title / 'd3d_layout_read.json'
     if read_path.exists():
         for f, d in json.loads(read_path.read_text(encoding='utf-8'))['fields'].items():
@@ -274,6 +267,13 @@ def main():
                       'functions': d['functions'], 'reference': fields[f]}
             if f in unknown:
                 unknown.remove(f)
+    blend = ['blend_control', 'blend_flags'] + [f'target_blend[{i}]' for i in range(4)]
+    if 'blend_extent' in unknown and all(f in out for f in blend):
+        last = max(blend, key=lambda f: out[f]['value'])
+        unknown.remove('blend_extent')
+        out['blend_extent'] = {'value': out[last]['value'] + 4, 'reference': fields['blend_extent'],
+                               'evidence': f'a bound, not a field: the end of the words the blend setters touch '
+                                           f'(the last, {last}, at {out[last]["value"]})'}
     print(f'{len(pairs)} functions paired ({len(ref)} in the D3D range of {args.reference}, {len(tit)} in that of {args.title})')
     print('segments (reference offset: shift, pairings): ' + ' '.join(f'{o}:{s:+d}({n})' for o, s, n in shifts))
     print(f'{len(out)} of {len(fields)} fields read, unknown: {unknown}')

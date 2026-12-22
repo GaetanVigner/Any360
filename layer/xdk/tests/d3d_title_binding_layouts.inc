@@ -137,16 +137,17 @@
        l.target_blend[3] = 10592u;
        l.float_dirty[0] = 0u;
        l.float_dirty[1] = 8u;
-       l.fetch_constants = 1024u;
+       l.fetch_constants = 1152u;
        l.fetch_dirty = 24u;
        l.resource_fence = 10908u;
        l.resource_busy_mask = 10912u;
        l.shader_flags = 10941u;
        l.clip_control = 10564u;
+       l.mode_control = 10568u;
        l.vte_control = 10572u;
        l.color_mask = 10460u;
        l.depth_control = 10548u;
-       l.depth_word = 10568u;
+       l.depth_word = 10560u;
        l.tiling_flags = 10940u;
        l.command_cursor = 48u;
        l.command_end = 56u;
@@ -180,14 +181,16 @@
        l.ring_wrap = 14900u;
        l.tiling_bins_set = 10932u;
        l.device_bytes = 16384u;
-       l.blend_flags = 0xFFFFFFFFu;
+       l.index_buffer = 11820u;
+       l.blend_flags = 11852u;
+       l.reset_index = 10456u;
+       l.blend_extent = 11856u;
        l.bool_constants[0] = 0xFFFFFFFFu;
        l.bool_constants[1] = 0xFFFFFFFFu;
        l.int_constants[0] = 0xFFFFFFFFu;
        l.int_constants[1] = 0xFFFFFFFFu;
        l.float_constant_base[0] = 0xFFFFFFFFu;
        l.float_constant_base[1] = 0xFFFFFFFFu;
-       l.blend_extent = 0xFFFFFFFFu;
        l.vertex_fetch_last = 0xFFFFFFFFu;
        l.texture_bound = 0xFFFFFFFFu;
        l.stream_bound = 0xFFFFFFFFu;
@@ -224,7 +227,6 @@
        l.color_control = 0xFFFFFFFFu;
        l.clip_planes = 0xFFFFFFFFu;
        l.clip_plane_flag = 0xFFFFFFFFu;
-       l.index_buffer = 0xFFFFFFFFu;
        l.blend_byte_scale = 0xFFFFFFFFu;
        l.blend_float_scale = 0xFFFFFFFFu;
        l.blend_rounding = 0xFFFFFFFFu;
@@ -239,7 +241,6 @@
        l.tile_offsets = 0xFFFFFFFFu;
        l.tile_bins = 0xFFFFFFFFu;
        l.sample_control = 0xFFFFFFFFu;
-       l.reset_index = 0xFFFFFFFFu;
        l.surface_viewport = 0xFFFFFFFFu;
        l.surface_scissor = 0xFFFFFFFFu;
        l.query_block_count = 0xFFFFFFFFu;
@@ -279,7 +280,6 @@
        l.tile_lists[1] = 0xFFFFFFFFu;
        l.saved_chain = 0xFFFFFFFFu;
        l.saved_command = 0xFFFFFFFFu;
-       l.mode_control = 0xFFFFFFFFu;
        return l;
      }()},
     {"mirrorsedge", [] {

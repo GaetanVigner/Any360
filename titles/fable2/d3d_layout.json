@@ -1,5 +1,5 @@
 {
- "_comment": "D3dLayout of fable2 (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title. mode_control is left unknown: the pairings put depth_word at 10568 (2 of 2, shift +136), the very offset the +128 segment shift would give mode_control (10440 + 128), so one of the two is wrong and only mode_control rests on an inference.",
+ "_comment": "D3dLayout of fable2 (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title.",
  "reference": "crackdown",
  "fields": {
   "state_dirty": {
@@ -92,10 +92,16 @@
    "reference": 8
   },
   "fetch_constants": {
-   "value": 1024,
-   "evidence": "1 of 1 pairings",
+   "value": 1152,
+   "evidence": "read in the title's code: the sampler state getters read the stage's fetch constant at r3 + 24 * stage + 1152 + 4 * word (GetSamplerState_BorderColor: lwz 1172 = word 5, Crackdown's sub_826B1890 at 1044 on 1024): +128, the shift of the render state block. The pairing's 1024 came from sub_82B9FD98, whose r3 is not the device",
    "functions": [
-    "sub_82B9FD98"
+    "sub_82B91878",
+    "sub_82B918E0",
+    "sub_82B91938",
+    "sub_82B91990",
+    "sub_82B919E8",
+    "sub_82B915C0",
+    "sub_82B91A48"
    ],
    "reference": 1024
   },
@@ -140,6 +146,14 @@
    ],
    "reference": 10436
   },
+  "mode_control": {
+   "value": 10568,
+   "evidence": "read in the title's code: SetRenderState_PrimitiveResetEnable inserts r4 at bit 21 (rlwimi r11,r4,21,10,10 on lwz/stw 10568(r3)) with the dirty bit 0x40, as Crackdown's sub_826B0E90 does on mode_control at 10440: 10440 + 128",
+   "functions": [
+    "sub_82B91248"
+   ],
+   "reference": 10440
+  },
   "vte_control": {
    "value": 10572,
    "evidence": "1 of 1 pairings",
@@ -165,10 +179,10 @@
    "reference": 10420
   },
   "depth_word": {
-   "value": 10568,
-   "evidence": "2 of 2 pairings",
+   "value": 10560,
+   "evidence": "read in the title's code: D3D_SetHiZControlByte1 stores r4 at depth_word + 2 (stb r4,10562(r3)) with the dirty bit 0x100 (Crackdown's 10432 + 2): 10432 + 128, the shift of depth_control (10420 -> 10548). The pairing's 10568 was sub_82B91248's word, mode_control's",
    "functions": [
-    "sub_82B91248"
+    "sub_822C0948"
    ],
    "reference": 10432
   },
@@ -418,17 +432,44 @@
    "value": 16384,
    "reference": 16384,
    "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_start, at 14928)"
+  },
+  "index_buffer": {
+   "value": 11820,
+   "evidence": "read in the title's code: SetIndices stores the buffer (stw r4,11820(r3)) and sets the state's dirty bit 0x80000 (oris r11,r11,8 on ld/std 16(r3)), as Crackdown's sub_826B3A98 does at 11540",
+   "functions": [
+    "sub_822225C8"
+   ],
+   "reference": 11540
+  },
+  "blend_flags": {
+   "value": 11852,
+   "evidence": "read in the title's code: SetRenderState_AlphaBlendEnable inserts r4 into bit 31 of the word at 11852 (lwz; rlwimi r11,r4,31,0,0; stw) and reads its bit 30 for the separate alpha path, beside blend_control at 11848 (Crackdown's 11572 beside 11568)",
+   "functions": [
+    "sub_821DC600"
+   ],
+   "reference": 11572
+  },
+  "reset_index": {
+   "value": 10456,
+   "evidence": "read in the title's code: SetRenderState_PrimitiveResetIndex stores the whole register (stw r4,10456(r3)) and sets the dirty bit 1 << 38 (Crackdown's at 10328: +128, the shift of the render state block)",
+   "functions": [
+    "sub_82B91278"
+   ],
+   "reference": 10328
+  },
+  "blend_extent": {
+   "value": 11856,
+   "reference": 11576,
+   "evidence": "a bound, not a field: the end of the words the blend setters touch (the last, blend_flags, at 11852)"
   }
  },
  "unknown": [
-  "blend_flags",
   "bool_constants[0]",
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
   "float_constant_base[0]",
   "float_constant_base[1]",
-  "blend_extent",
   "vertex_fetch_last",
   "texture_bound",
   "stream_bound",
@@ -465,7 +506,6 @@
   "color_control",
   "clip_planes",
   "clip_plane_flag",
-  "index_buffer",
   "blend_byte_scale",
   "blend_float_scale",
   "blend_rounding",
@@ -480,7 +520,6 @@
   "tile_offsets",
   "tile_bins",
   "sample_control",
-  "reset_index",
   "surface_viewport",
   "surface_scissor",
   "query_block_count",
@@ -519,18 +558,15 @@
   "tile_lists[0]",
   "tile_lists[1]",
   "saved_chain",
-  "saved_command",
-  "mode_control"
+  "saved_command"
  ],
  "unknown_reference": {
-  "blend_flags": 11572,
   "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
   "float_constant_base[0]": 112,
   "float_constant_base[1]": 368,
-  "blend_extent": 11576,
   "vertex_fetch_last": 1784,
   "texture_bound": 12264,
   "stream_bound": 12180,
@@ -567,7 +603,6 @@
   "color_control": 10428,
   "clip_planes": 10144,
   "clip_plane_flag": 10292,
-  "index_buffer": 11540,
   "blend_byte_scale": 2181493716,
   "blend_float_scale": 2182009956,
   "blend_rounding": 2181497980,
@@ -582,7 +617,6 @@
   "tile_offsets": 12712,
   "tile_bins": 12428,
   "sample_control": 10556,
-  "reset_index": 10328,
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
   "query_block_count": 144,

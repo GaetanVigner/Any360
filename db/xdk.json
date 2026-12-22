@@ -36,9 +36,10 @@
    "tdu": "0x82654358",
    "mirrorsedge": "0x829E8DB8",
    "nfsmw": "0x826BB0B0",
-   "sonic06": "0x826F1330"
+   "sonic06": "0x826F1330",
+   "fable2": "0x82200D48"
   },
-  "note": "1 unless the double's exponent is all ones. Any360: xdk::CrtFinite, bound in The Simpsons Game; not in Test Drive Unlimited (self-test: right, 0.67x); Crackdown: no run has called it"
+  "note": "1 unless the double's exponent is all ones. Any360: xdk::CrtFinite, bound in The Simpsons Game; not in Test Drive Unlimited (self-test: right, 0.67x); Crackdown: no run has called it; Fable II's build: 0 different off-game (zeros, denormals, infinities, NaN payloads), 2.0x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "_get_exp",
@@ -56,9 +57,10 @@
    "forza2": "0x8241CFE0",
    "gta4": "0x82995D40",
    "sonic06": "0x826E7CF0",
-   "splitsecond": "0x888C5DC0"
+   "splitsecond": "0x888C5DC0",
+   "fable2": "0x821FE2F0"
   },
-  "note": "the exponent field less 1022 (in the image twice in Test Drive Unlimited and The Simpsons Game). Any360: xdk::CrtGetExp, bound in the three"
+  "note": "the exponent field less 1022 (in the image twice in Test Drive Unlimited and The Simpsons Game). Any360: xdk::CrtGetExp, bound in the three; Fable II's build: 0 different off-game (edge doubles), 1.9x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "_isnan",
@@ -71,9 +73,10 @@
    "mirrorsedge": "0x829E8DD8",
    "splitsecond": "0x888BE8B0",
    "nfsmw": "0x826BB0D0",
-   "sonic06": "0x826F1350"
+   "sonic06": "0x826F1350",
+   "fable2": "0x822050E0"
   },
-  "note": "Any360: xdk::CrtIsnan, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it)"
+  "note": "Any360: xdk::CrtIsnan, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); Fable II's build: 0 different off-game (edge doubles), 3.2x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "_set_exp",
@@ -221,9 +224,10 @@
    "mirrorsedge": "0x829E6C30",
    "simpsons": "0x82A3C638",
    "tdu": "0x82640E38",
-   "splitsecond": "0x980C79D0"
+   "splitsecond": "0x980C79D0",
+   "fable2": "0x82CA3B30"
   },
-  "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68)"
+  "note": "strtol(s, NULL, 10) through the global locale entry. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A3C648, 0x82A3C658, 0x82A3C668; tdu 0x82640E48, 0x82640E58, 0x82640E68); Fable II's build (not matched by tools/xdk_crt.py: its locale pointer's address-half offsets): 0 different off-game, 2.4-3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "ceil",
@@ -237,9 +241,10 @@
    "mirrorsedge": "0x829E6438",
    "splitsecond": "0x888BCD80",
    "svr2009": "0x8257E258",
-   "simpsons": "0x82A3FE50"
+   "simpsons": "0x82A3FE50",
+   "fable2": "0x822955C0"
   },
-  "note": "as floor, 1 added where the truncation moved a positive x down (a ceil in (-1, 0) is +0). Any360: xdk::CrtCeil; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "as floor, 1 added where the truncation moved a positive x down (a ceil in (-1, 0) is +0). Any360: xdk::CrtCeil; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; Fable II's build (as floor): 0 different off-game on every bit pattern, 2.5x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "cos",
@@ -274,9 +279,10 @@
    "mirrorsedge": "0x829E59A8",
    "simpsons": "0x82A3D790",
    "splitsecond": "0x888BD968",
-   "svr2009": "0x8257E470"
+   "svr2009": "0x8257E470",
+   "fable2": "0x8222C3E8"
   },
-  "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "x toward 0 through a 64-bit integer (fctidz, fcfid), 1 taken off where that moved a negative x up; zeros, NaNs and |x| above 1e18 returned as they are (fsel). Any360: xdk::CrtFloor; bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game; Fable II's build (Mirror's Edge's instructions, not matched by tools/xdk_crt.py: its address-half offsets): 0 different off-game on every bit pattern, 3.0x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "isalnum",
@@ -648,7 +654,7 @@
    "nfsmw": "0x826B9470",
    "fable2": "0x822CD828"
   },
-  "note": "the same instructions in the three titles. Any360: xdk::CrtStrncpy, bound in the three"
+  "note": "the same instructions in the three titles. Any360: xdk::CrtStrncpy, bound in the three; Fable II's build: 0 different against its recompiled code off-game (counts past the end and edge counts), 1.8-53x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "strrchr",
@@ -697,9 +703,10 @@
    "mirrorsedge": "0x829E81A0",
    "simpsons": "0x82A415D8",
    "tdu": "0x8264E498",
-   "svr2009": "0x82580498"
+   "svr2009": "0x82580498",
+   "fable2": "0x82CA62E0"
   },
-  "note": "the strtol core with the global locale, signed. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A415F8; tdu 0x8264E4B8)"
+  "note": "the strtol core with the global locale, signed. Any360: xdk::CrtStrtol; bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different) (also at: simpsons 0x82A415F8; tdu 0x8264E4B8); Fable II's build (as atoi): 0 different off-game (bases 0-36, edge strings), 1.6-2.7x, bound by a hand line (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "strtol core",
@@ -720,7 +727,7 @@
    "sonic06": "0x826E4BD0",
    "svr2009": "0x825801A8"
   },
-  "note": "_strtol_l's core: string, end pointer, base, flags (1 unsigned); spaces, a sign, 0x for base 16 (base 0: 16, 8 or 10), digits below the base, classes from the current locale's table (spaces 8, digits 4, letters 0x103); EINVAL / ERANGE through errno. Any360: xdk::CrtStrtol (the errno paths, multibyte locales and aliased end pointers declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different)"
+  "note": "_strtol_l's core: string, end pointer, base, flags (1 unsigned); spaces, a sign, 0x for base 16 (base 0: 16, 8 or 10), digits below the base, classes from the current locale's table (spaces 8, digits 4, letters 0x103); EINVAL / ERANGE through errno. Any360: xdk::CrtStrtol (the errno paths, multibyte locales and aliased end pointers declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, checked in game (Forza Motorsport 2 and Fable II with any360_xdk_verify: 0 different); Fable II's build is not matched by tools/xdk_crt.py (its locale pointer 0x832EF368's address-half offsets): bound by a hand line, proven off-game through strtol and atoi (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "strtol entry (base 0, flags 1)",
@@ -858,7 +865,7 @@
    "nfsmw": "0x82850568",
    "sonic06": "0x826E44D0"
   },
-  "note": "the same instructions in the three titles. Any360: xdk::CrtWcscpy, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it)"
+  "note": "the same instructions in the three titles. Any360: xdk::CrtWcscpy, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it); Fable II's build: 0 different off-game but 0.57x at 0 and 0.83-0.93x at 1 element (1.7-18x from 4): not bindable there (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "wcslen",
@@ -877,9 +884,10 @@
    "gta4": "0x82993598",
    "nfsmw": "0x828501F8",
    "sonic06": "0x826E2100",
-   "splitsecond": "0x888BDB30"
+   "splitsecond": "0x888BDB30",
+   "fable2": "0x8217AB30"
   },
-  "note": "the same instructions in the three titles. Any360: xdk::CrtWcslen, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it)"
+  "note": "the same instructions in the three titles. Any360: xdk::CrtWcslen, bound in Test Drive Unlimited and Crackdown (The Simpsons Game: no run has called it); Fable II's build: 0 different against its recompiled code off-game, 1.8-15x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "wcsncpy",
@@ -3719,7 +3727,7 @@
    "sonic06": "0x82537D98",
    "splitsecond": "0x888FD588"
   },
-  "note": "the thread's last error (thread + 352, the thread named by r13 + 256; 0 while r13 + 336 is not zero). Any360: xdk::XapiGetLastError, checked in the three and bound in none: five instructions, no gain as a host routine"
+  "note": "the thread's last error (thread + 352, the thread named by r13 + 256; 0 while r13 + 336 is not zero). Any360: xdk::XapiGetLastError, checked in the three and bound in none: five instructions, no gain as a host routine; Fable II's build: 0 different off-game (a DPC running or not), 1.17-1.20x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "SetLastError",
@@ -3741,7 +3749,7 @@
    "sonic06": "0x82537D48",
    "splitsecond": "0x888FD538"
   },
-  "note": "stores the thread's last error (nothing while r13 + 336 is not zero). Any360: xdk::XapiSetLastError, checked in the three and bound in none: no gain as a host routine"
+  "note": "stores the thread's last error (nothing while r13 + 336 is not zero). Any360: xdk::XapiSetLastError, checked in the three and bound in none: no gain as a host routine; Fable II's build: 0 different off-game (a DPC running or not), 1.18-1.21x (docs/perf/archive/2026-12-22-fable2-recognised)"
  },
  {
   "name": "SwitchToFiber",
