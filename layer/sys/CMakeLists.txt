@@ -23,7 +23,7 @@ endfunction()
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp
             src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
-            src/title_name.cpp src/window_titles.cpp)
+            src/title_name.cpp src/window_titles.cpp src/shared_memory.cpp)
 target_include_directories(any360_sys PUBLIC include)
 # Any360's version (VERSION + commits, tools/any360_version.py) in any360/sys/version_generated.h, refreshed at
 # every build: any360::sys::Version() (include/any360/sys/version.h).
@@ -56,6 +56,11 @@ add_executable(sys_object_tests tests/sys_object_tests.cpp tests/watched_memory.
 target_link_libraries(sys_object_tests PRIVATE any360_sys)
 target_compile_options(sys_object_tests PRIVATE -Wall -Wextra)
 add_test(NAME sys_object_tests COMMAND sys_object_tests)
+# Stale shared-memory segments of killed or crashed titles removed at start (include/any360/sys/shared_memory.h).
+add_executable(sys_shared_memory_tests tests/sys_shared_memory_tests.cpp)
+target_link_libraries(sys_shared_memory_tests PRIVATE any360_sys)
+target_compile_options(sys_shared_memory_tests PRIVATE -Wall -Wextra)
+add_test(NAME sys_shared_memory_tests COMMAND sys_shared_memory_tests)
 # Any360's version as a build reports it (include/any360/sys/version.h).
 add_executable(sys_version_tests tests/sys_version_tests.cpp)
 target_link_libraries(sys_version_tests PRIVATE any360_sys)

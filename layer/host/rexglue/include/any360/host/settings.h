@@ -52,6 +52,10 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
 // (OnShutdown): a title that exits through the runtime's shutdown needs it, one that ends the process does not.
 void StopSystemFromSettings();
 
+// Logs the stale shared-memory segments of earlier runs removed at the process's entry (any360/sys/shared_memory.h):
+// each name and the memory it held. StartSystemFromSettings calls it.
+void LogRemovedSharedMemory();
+
 // The hitch tracer's settings (any360/host/hitch_tracer.h): the frame time past which a frame's threads are sampled
 // (any360_hitch_trace_ms, 0: off) and the folder its reports go to (any360_hitch_trace_folder).
 int HitchTraceMs();

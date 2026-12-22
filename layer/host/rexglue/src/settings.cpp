@@ -360,6 +360,7 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
   REXLOG_INFO("Any360 {}", any360::sys::VersionText());
   ShowVersionInWindowTitle();
   InstallStopSignalsForTitle();
+  LogRemovedSharedMemory();
   if (const std::string affinity = REXCVAR_GET(any360_cpu_affinity); !affinity.empty()) {
     const uint64_t mask = ParseAffinityMask(affinity), before = ProcessAffinity();
     if (!mask) {
