@@ -705,8 +705,8 @@ const char* FirstDifferentRegister(const PPCContext& a, const PPCContext& b, boo
 }
 
 // The replacement on a copy of the title's registers, as the plain native path gives them back.
-bool MixNative(PPCContext& ctx, any360::xdk::VmxRegisters x, bool groups) {
-  if (!any360::xdk::XAudioMixRamp(g_memory, x)) return false;
+bool MixNative(PPCContext& ctx, any360::xdk::VmxRegisters x, bool groups, any360::xdk::VectorMultiplyAdd madd) {
+  if (!any360::xdk::XAudioMixRamp(g_memory, x, madd)) return false;
   FromVmx(x, ctx);
   if (groups) GroupVectorsFromVmx(x, ctx);
   return true;
@@ -901,7 +901,7 @@ Mode SlowMode(uint32_t f, uint8_t* base) {
 
 }  // namespace
 
-void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::VectorMultiplyAdd madd) {
   constexpr uint32_t f = uint32_t(Function::kMixRamp);
   const Mode mode = SlowMode(f, base);
   any360::xdk::VmxRegisters x;
@@ -910,7 +910,7 @@ void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const bool groups = any360::xdk::detail::MixRampGroups(samples) != 0;
   ctx.fpscr.enableFlushMode();  // as the function's first vector instruction does: both sides start so
   if (mode == Mode::kNative) {
-    if (!MixNative(ctx, x, groups)) original(ctx, base);
+    if (!MixNative(ctx, x, groups, madd)) original(ctx, base);
     return;
   }
   if (mode == Mode::kOriginal || !any360::xdk::XAudioMixRampAccepts(x)) {
@@ -923,7 +923,7 @@ void RunMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   s.f = f;
   s.writes = {any360::xdk::XAudioMixRampWrite(x), {uint32_t(x.gpr[1]) - 8, 8}};
   s.work = samples;
-  s.native = [&](PPCContext& c) { MixNative(c, x, groups); };
+  s.native = [&](PPCContext& c) { MixNative(c, x, groups, madd); };
   s.differs = [&](const PPCContext& a, const PPCContext& b) { return FirstDifferentRegister(a, b, groups); };
   s.call = fmt::format("r3 {:016X} r4 {:016X} r5 {:08X} r6 {:08X} samples {}", x.gpr[3], x.gpr[4], uint32_t(x.gpr[5]),
                        uint32_t(x.gpr[6]), samples);
@@ -1358,11 +1358,12 @@ void RunCrtMathSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunc
   RunSides(mode, sides, ctx, base, original);
 }
 
-void XAudioI3dl2Reverb(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+void XAudioI3dl2Reverb(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::XAudioI3dl2Build build,
+                       any360::xdk::VectorMultiplyAdd madd) {
   const auto native = [&](PPCContext& c, const any360::xdk::XAudioI3dl2Plan* known) {
     any360::xdk::XAudioI3dl2Plan plan;
     if (known) plan = *known;
-    if (known || any360::xdk::XAudioI3dl2Planned(g_memory, c.r1.u32, c.r3.u32, c.r4.u32, c.r5.u32, plan)) {
+    if (known || any360::xdk::XAudioI3dl2Planned(g_memory, c.r1.u32, c.r3.u32, c.r4.u32, c.r5.u32, plan, build, madd)) {
       uint32_t csr = c.fpscr.csr;
       any360::xdk::XAudioI3dl2Reverb(g_memory, c.r1.u32, c.r3.u32, plan, csr);
       c.fpscr.csr = csr;
@@ -1383,7 +1384,7 @@ void XAudioI3dl2Reverb(PPCContext& ctx, uint8_t* base, GuestFunction original) {
     return;
   }
   if (mode == Mode::kOriginal ||
-      !any360::xdk::XAudioI3dl2Planned(g_memory, ctx.r1.u32, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, plan)) {
+      !any360::xdk::XAudioI3dl2Planned(g_memory, ctx.r1.u32, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, plan, build, madd)) {
     original(ctx, base);
     if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
     return;
@@ -1446,11 +1447,11 @@ void XAudioReverb(PPCContext& ctx, uint8_t* base, GuestFunction original) {
 }
 
 void RunXAudioMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, uint32_t fill_step,
-                      const XAudioMixImports& imports) {
+                      const XAudioMixImports& imports, any360::xdk::VectorMultiplyAdd madd) {
   const uint32_t f = uint32_t(Function::kXAudioMix);
   const Mode mode = SlowMode(f, base);
   const auto native = [=, &imports](PPCContext& c) {
-    if (!XAudioMixNative(c, base, lock, fill_step, imports)) original(c, base);
+    if (!XAudioMixNative(c, base, lock, fill_step, imports, madd)) original(c, base);
   };
   if (mode == Mode::kNative) {
     native(ctx);
@@ -1459,7 +1460,7 @@ void RunXAudioMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, ui
   any360::xdk::XAudioMixPlan plan;
   if (mode == Mode::kOriginal ||
       !any360::xdk::XAudioMixPlanned(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, lock, VectorStepIs16(fill_step),
-                                     plan)) {
+                                     plan, madd)) {
     original(ctx, base);
     if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
     return;

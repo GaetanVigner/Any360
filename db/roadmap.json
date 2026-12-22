@@ -18630,20 +18630,6 @@
 }
 },
 {
-"id":"XAudio I3DL2 reverb, other builds",
-"family":"XAudio",
-"state":"missing",
-"uses":3,
-"source":"static call sites",
-"titles":{
-"simpsons":1,
-"tdu":0,
-"mirrorsedge":1,
-"gta4":1,
-"sonic06":0
-}
-},
-{
 "id":"D3DDevice_GetRenderState_AlphaBlendEnable",
 "family":"D3D",
 "state":"missing",

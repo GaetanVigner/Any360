@@ -1,0 +1,16 @@
+ns a call (XAudio mix, sonic06) |  average   median  10% low   1% low |  CPU%
+run 1 native      |      558      600      700      700 | 147.2
+run 1 recompiled  |     4017     4000     4200     5000 |  56.5   (6.67x on the median)
+run 2 native      |      451      500      600      700 | 185.8
+run 2 recompiled  |     3157     2600     4100     4400 |  71.9   (5.20x on the median)
+run 3 native      |      448      400      500      600 |  92.4
+run 3 recompiled  |     3888     4000     4400     4500 | 127.1   (10.00x on the median)
+run 4 native      |      398      300      600      700 |  94.2
+run 4 recompiled  |     4048     4000     4300     4800 |  59.1   (13.33x on the median)
+run 5 native      |      538      500      600      700 | 162.3
+run 5 recompiled  |     3248     2600     4200     5100 |  70.0   (5.20x on the median)
+run 6 native      |      334      300      400      600 | 102.1
+run 6 recompiled  |     3632     4000     4200     4500 | 129.3   (13.33x on the median)
+XAudio mix (sonic06), ns a call:
+       1 |   2600.0 ->    300.0 ( 8.67x) |
+XAudio mix: allocated per call 0.00 B in 0.0000 allocations over 24000 timed calls (at most 0.00 B a call in a run)

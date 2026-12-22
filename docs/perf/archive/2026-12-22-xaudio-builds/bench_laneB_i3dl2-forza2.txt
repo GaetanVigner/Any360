@@ -1,0 +1,16 @@
+ns a call (XAudio I3DL2 reverb, forza2) |  average   median  10% low   1% low |  CPU%
+run 1 native      |    25743    25500    28100    33600 | 124.1
+run 1 recompiled  |   140151   142700   155100   182100 | 102.1   (5.60x on the median)
+run 2 native      |    24044    24000    25500    31300 |  84.5
+run 2 recompiled  |   137537   143100   152100   166500 | 103.7   (5.96x on the median)
+run 3 native      |    24610    24500    26300    36900 |  84.4
+run 3 recompiled  |   136724   143400   154600   173900 | 104.6   (5.85x on the median)
+run 4 native      |    24086    24100    24800    29100 |  88.1
+run 4 recompiled  |   122428   139500   148800   158800 | 104.2   (5.79x on the median)
+run 5 native      |    15873    15400    15600    23500 |  59.9
+run 5 recompiled  |   140321   146300   160800   171800 | 101.4   (9.50x on the median)
+run 6 native      |    23875    24200    25500    30900 | 110.1
+run 6 recompiled  |   133115   143000   155200   169600 |  93.5   (5.91x on the median)
+XAudio I3DL2 reverb (forza2), ns a call:
+       1 | 139500.0 ->  15400.0 ( 9.06x) |
+XAudio I3DL2 reverb: allocated per call 0.00 B in 0.0000 allocations over 12000 timed calls (at most 0.00 B a call in a run)

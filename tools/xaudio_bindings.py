@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""A title's binding lines for XAudio's natives, found in its recompiled code (ReXGlue's generated C++), so that a
+port binds them without reading the code by hand:
+
+- XAudio's mix (any360/xdk/xaudio_mix.h): the function that calls KeRaiseIrqlToDpcLevel, reads the mix's bytes +25 and
+  +26 and has vmaddfp; its lock (the lis / addi pair after the KeRaiseIrqlToDpcLevel call), the mix ramp it calls (the
+  callee with four vmaddfp and no call), XMemSet (the callee that splats a byte, vspltb) and XMemSet's step global (its
+  lis / lwz pair).
+- How the build's recompiled code does vmaddfp: fused (one rounding: ReXGlue's Vmaddfp or a fused intrinsic) or split
+  (simde_mm_add_ps of simde_mm_mul_ps), read from the mix's own vmaddfp.
+- XAudio's I3DL2 reverb (any360/xdk/xaudio_i3dl2.h): the frame function (a frame of 17,600 to 18,100 bytes, ten stage
+  calls), and
+  its build (XAudioI3dl2Build) from the frame's and the stages' statements (registers renamed by first use, numbers
+  masked: tools/test_xaudio_bindings.py), and its vmaddfp.
+
+A fingerprint it does not know gives no line for that function (and says so): the lines are only written for what the
+natives were proven bit-exact against.
+
+usage: python -I tools/xaudio_bindings.py <title> [--generated <dir>] [--json]
+  <title> a folder of titles/ (its pipeline.json or progress.json says where the generated code is).
+Writes the lines (or, with --json, a JSON object) on stdout.
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import ppc_model  # noqa: E402
+
+CALL = re.compile(r'// bl 0x([0-9a-f]{8})')
+LIS = re.compile(r'// lis (r\d+),(-?\d+)')
+ADDI = re.compile(r'// addi (r\d+),(r\d+),(-?\d+)')
+LWZ = re.compile(r'// lwz (r\d+),(-?\d+)\((r\d+)\)')
+STWU = re.compile(r'// stwu r1,-(\d+)\(r1\)')
+NUMBER = re.compile(r'-?(0x[0-9a-fA-F]+|\d+)')
+REGISTER = re.compile(r'\b([rfv])(\d+)\b')
+
+
+def generated_dir(title):
+    for name in ('pipeline.json', 'progress.json'):
+        path = ROOT / 'titles' / title / name
+        if path.exists():
+            data = json.loads(path.read_text(encoding='utf-8'))
+            if data.get('generated'):
+                return data['generated']
+    sys.exit('%s: no generated code named in titles/%s' % (title, title))
+
+
+def text(found, address):
+    return found[address]
+
+
+def address_of(high, low):
+    return ((int(high) << 16) + int(low)) & 0xFFFFFFFF
+
+
+def pair_after(body, marker, second):
+    """The address a lis / <second> pair forms after `marker` (the first such pair on one register)."""
+    at = body.find(marker)
+    if at < 0:
+        return None
+    his = {}
+    for line in body[at:].splitlines():
+        m = LIS.search(line)
+        if m:
+            his[m.group(1)] = m.group(2)
+            continue
+        m = second.search(line)
+        if m:
+            if second is ADDI and m.group(2) in his:
+                return address_of(his[m.group(2)], m.group(3))
+            if second is LWZ and m.group(3) in his:
+                return address_of(his[m.group(3)], m.group(2))
+    return None
+
+
+def madd_of(body):
+    """'split', 'fused' or None from the statements under the body's vmaddfp comments."""
+    forms = set()
+    lines = body.splitlines()
+    for i, line in enumerate(lines):
+        if '// vmaddfp' not in line:
+            continue
+        statement = ''
+        for following in lines[i + 1:i + 4]:
+            if '//' in following.strip()[:2]:
+                break
+            statement += following
+        if 'simde_mm_add_ps(simde_mm_mul_ps(' in statement:
+            forms.add('split')
+        elif 'vmaddfp(' in statement.lower() or 'fmadd' in statement:
+            forms.add('fused')
+        else:
+            forms.add('unknown')
+    return forms.pop() if len(forms) == 1 else None
+
+
+def bodies(found, needles):
+    """The addresses whose body has every needle (bytes), reading each generated file once."""
+    by_path = {}
+    for address in found:
+        path, begin, end = found._ranges[address]
+        by_path.setdefault(path, []).append((begin, end, address))
+    hits = []
+    for path, spans in by_path.items():
+        data = Path(path).read_bytes()
+        if not all(n in data for n in needles):
+            continue
+        for begin, end, address in spans:
+            body = data[begin:end]
+            if all(n in body for n in needles):
+                hits.append(address)
+    return sorted(hits)
+
+
+def find_mix(found):
+    mixes = []
+    for address in bodies(found, [b'__imp__KeRaiseIrqlToDpcLevel', b'// vmaddfp', b'u32 + 26)', b'u32 + 25)']):
+        body = text(found, address)
+        callees = [c.upper() for c in CALL.findall(body)]
+        ramp = [c for c in dict.fromkeys(callees) if c in found and text(found, c).count('// vmaddfp') == 4 and
+                not CALL.search(text(found, c))]
+        fill = [c for c in dict.fromkeys(callees) if c in found and '// vspltb' in text(found, c)]
+        lock = pair_after(body, '__imp__KeRaiseIrqlToDpcLevel', ADDI)
+        step = pair_after(text(found, fill[0]), 'DEFINE', LWZ) if len(fill) == 1 else None
+        madd = madd_of(body)
+        if len(ramp) == 1 and lock and step and madd in ('split', 'fused') and madd_of(text(found, ramp[0])) == madd:
+            form = fingerprint(body)
+            mixes.append({'mix': address, 'lock': '0x%08X' % lock, 'ramp': ramp[0], 'fill': fill[0],
+                          'fill_step': '0x%08X' % step, 'madd': madd, 'form': form, 'proven': form in MIX_FORMS,
+                          'ramp_bound': fingerprint(text(found, ramp[0])) in MIX_RAMP_FORMS})
+    return mixes
+
+
+# The mix's statements fingerprinted (fingerprint below) for each build the native is proven against
+# (layer/xdk/tests/xdk_xaudio_mix_builds_tests.cpp), and the one ramp form the native ramp is proven against (the
+# other builds' ramps differ in their statements and stay the title's own code: the mix native does their work).
+MIX_FORMS = {
+    '63e8b39cada4',  # crackdown, forza2
+    '6680a9cf33a9',  # sonic06, tdu
+    'ea7c60587986',  # simpsons
+    '0a862906a1ba',  # fable2, svr2009
+    'faeab78459ce',  # mirrorsedge
+    '1054028bcd37',  # gta4
+}
+MIX_RAMP_FORMS = {
+    '998385676ef6',  # crackdown, forza2, sonic06, tdu
+}
+
+
+# XAudio's I3DL2 reverb: the frame's ten stage calls in address order, each stage's statements fingerprinted (registers,
+# numbers and call targets masked) and the fingerprints of the builds the native is proven against
+# (layer/xdk/tests/xdk_xaudio_i3dl2_builds_tests.cpp).
+I3DL2_FRAMES = range(17600, 18100)
+I3DL2_BUILDS = {
+    # fable2, svr2009
+    '76d629fff940:'
+    '787d106231c8,919f55962dba,8e39567605c9,6803ad640c72,8e39567605c9,ed6c1af2b722,ed6c1af2b722,62c70506c44b,b48ec35c64d6,fce4f233d7cb': 'A',
+    # crackdown, forza2
+    'd6a986df3b40:'
+    'a3db970ec4fd,b1424498af71,d8e5f930fdfb,a9617fd7f68c,d8e5f930fdfb,b76f66633e16,b76f66633e16,ca69cfbbb859,205462285556,09fdeeaf4d00': 'B',
+    # simpsons
+    'f928c06a2b4f:'
+    '5e1c53de5434,b1424498af71,d8e5f930fdfb,a9617fd7f68c,d8e5f930fdfb,b76f66633e16,b76f66633e16,ca69cfbbb859,205462285556,6f3d01790a73': 'C',
+    # tdu, sonic06
+    '6cbcaf44ddeb:'
+    '05b6879b5cbe,b1424498af71,e1429373acf3,a9617fd7f68c,e1429373acf3,b76f66633e16,b76f66633e16,ca69cfbbb859,205462285556,90dd30ebfcae': 'D',
+    # mirrorsedge
+    'e8aa1d263be1:'
+    '787d106231c8,c201f2953e24,8e39567605c9,6803ad640c72,8e39567605c9,ed6c1af2b722,ed6c1af2b722,62c70506c44b,b48ec35c64d6,fce4f233d7cb': 'E',
+    # gta4
+    '8f62d95a565b:'
+    'a028e2970885,0cf8ad9b0c7b,02218ed39b42,e4d7be0cff5a,02218ed39b42,f6ae3982bb45,f6ae3982bb45,ca2bea6e14b0,205462285556,93c69350ee62': 'E',
+}
+
+
+def fingerprint(body):
+    """The asm comments' statements, each register renamed by its first use (the data flow and operand order kept,
+    the allocation left out) and every number masked (offsets, constants' addresses, branch targets)."""
+    lines, names = [], {}
+
+    def rename(m):
+        key = m.group(0)
+        if key not in names:
+            n, letters = sum(1 for k in names if k[0] == m.group(1)), ''
+            while True:
+                letters, n = chr(97 + n % 26) + letters, n // 26
+                if not n:
+                    break
+            names[key] = m.group(1) + '_' + letters
+        return names[key]
+
+    for line in body.splitlines():
+        line = line.strip()
+        if not line.startswith('// ') or line.startswith('// bl '):
+            continue
+        lines.append(NUMBER.sub('N', REGISTER.sub(rename, line)))
+    return hashlib.sha1('\n'.join(lines).encode('utf-8')).hexdigest()[:12]
+
+
+def find_reverb(found):
+    reverbs = []
+    for address in bodies(found, [b'// stwu r1,-17']):
+        body = text(found, address)
+        frame = STWU.search(body)
+        if not frame or int(frame.group(1)) not in I3DL2_FRAMES:
+            continue
+        stages = sorted(set(c.upper() for c in CALL.findall(body)) & set(found))
+        if len(stages) < 10:
+            continue
+        prints = [fingerprint(text(found, s)) for s in stages]
+        key = fingerprint(body) + ':' + ','.join(prints)
+        reverbs.append({'reverb': address, 'stages': stages, 'fingerprint': key, 'build': I3DL2_BUILDS.get(key),
+                        'madd': madd_of(body)})
+    return reverbs
+
+
+def lines_for(title, mixes, reverbs):
+    out = []
+    for m in mixes:
+        if not m['proven']:
+            out.append('// XAudio\'s mix at sub_%s: a form the native is not proven against (%s), not bound.'
+                       % (m['mix'], m['form']))
+            continue
+        out.append('// XAudio\'s mix (xdk::XAudioMix): lock %s, XMemSet sub_%s steps by the global %s; vmaddfp %s.'
+                   % (m['lock'], m['fill'], m['fill_step'], m['madd']))
+        out.append('ANY360_XDK_BIND_XAUDIO_MIX(%s, %s, %s, k%s)' % (m['mix'], m['lock'], m['fill_step'],
+                                                                     m['madd'].capitalize()))
+        if m['ramp_bound']:
+            out.append('// XAudio\'s mix ramp (xdk::XAudioMixRamp), the mix\'s callee.')
+            out.append('ANY360_XDK_BIND_WITH(%s, XAudioMixRamp, ::any360::xdk::VectorMultiplyAdd::k%s)'
+                       % (m['ramp'], m['madd'].capitalize()))
+        else:
+            out.append('// The mix ramp sub_%s has another form than the native ramp\'s: left to its own code.'
+                       % m['ramp'])
+    for r in reverbs:
+        if r['build']:
+            out.append('// XAudio\'s I3DL2 reverb (xdk::XAudioI3dl2Reverb), build %s; vmaddfp %s.' % (r['build'], r['madd']))
+            out.append('ANY360_XDK_BIND_XAUDIO_I3DL2(%s, k%s, k%s)' % (r['reverb'], r['build'], r['madd'].capitalize()))
+        else:
+            out.append('// XAudio\'s I3DL2 reverb at sub_%s: a build the native is not proven against, not bound.'
+                       % r['reverb'])
+    if not mixes:
+        out.append('// XAudio\'s mix: not found (or its form is not one the native is proven against).')
+    return out
+
+
+def main(argv):
+    args = list(argv)
+    as_json = '--json' in args
+    if as_json:
+        args.remove('--json')
+    generated = None
+    if '--generated' in args:
+        i = args.index('--generated')
+        generated = args[i + 1]
+        del args[i:i + 2]
+    if len(args) != 1:
+        sys.exit(__doc__)
+    title = args[0]
+    found = ppc_model.functions(generated or generated_dir(title))
+    mixes, reverbs = find_mix(found), find_reverb(found)
+    if as_json:
+        print(json.dumps({'title': title, 'mix': mixes, 'i3dl2': reverbs}, indent=1))
+    else:
+        print('\n'.join(lines_for(title, mixes, reverbs)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

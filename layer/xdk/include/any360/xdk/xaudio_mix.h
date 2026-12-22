@@ -1,6 +1,6 @@
 // XAudio's mix of one voice's output into another voice's buffer (named after what it does; its name is not in the
-// titles): Crackdown sub_82A4B7C8, The Simpsons Game sub_82C3DC08, Test Drive Unlimited sub_826B5240, the same steps
-// in the three builds. r3 the mix, r4 and r5 the source and destination voices (each a pointer 8 bytes into the
+// titles): Crackdown sub_82A4B7C8, The Simpsons Game sub_82C3DC08, Test Drive Unlimited sub_826B5240, Forza
+// Motorsport 2 sub_823F29A8, Sonic the Hedgehog sub_82565760, the same steps in the five builds. r3 the mix, r4 and r5 the source and destination voices (each a pointer 8 bytes into the
 // voice's object); it returns r3 = 0, or the error of the destination's format step.
 //
 // What it does, in order:
@@ -22,9 +22,11 @@
 //
 // Its arithmetic, as the title's code does it: the ramp's step in single precision with the floating-point unit's
 // flush mode off ((wanted - now) x 1/256, then x 4 for a vector), the vectors (the first gains
-// step x {0, 1, 2, 3} + now fused, the mix itself) with the vector unit's flush mode on, the gain wanted stored
+// step x {0, 1, 2, 3} + now, the mix itself) with the vector unit's flush mode on, each vmaddfp fused or, where the
+// build's recompiled code splits it into a multiply then an add (Forza Motorsport 2, Sonic the Hedgehog, Test Drive
+// Unlimited, The Simpsons Game), split (`madd`, VectorMultiplyAdd::kSplit), the gain wanted stored
 // back as the scalar unit does (a signalling NaN comes back quiet). The constants 0, 1, 2, 3, 4 and 1/256 are the
-// same in the three builds' images.
+// same in the five builds' images.
 //
 // The lock is the host's part (any360/host/xdk_natives.h calls the title's kernel imports): XAudioMix takes it
 // through a `Kernel` with RaiseIrqlToDpcLevel(), AcquireSpinLockAtRaisedIrql(lock),
@@ -81,6 +83,7 @@ struct XAudioMixPlan {
   bool format = false;                                      // mode 1: the destination's channels stored
   uint32_t error = 0;                                       // the format step's error: returned, nothing else done
   bool fill_step_16 = false;
+  VectorMultiplyAdd madd = VectorMultiplyAdd::kFused;      // the build's recompiled vmaddfp
   // What it may write: the destination's samples, the matrix, the destination's channel count, the lock.
   Range writes[4] = {};
 };
@@ -128,7 +131,8 @@ inline bool XAudioMixMatrixAccepted(const XAudioMixPlan& p, uint8_t mode, uint8_
 
 // Step 1 and every check: false declines the call (nothing written).
 inline bool XAudioMixPlanned(const Memory& memory, uint32_t r3, uint32_t r4, uint32_t r5, uint32_t lock,
-                             bool fill_step_16, XAudioMixPlan& out) {
+                             bool fill_step_16, XAudioMixPlan& out,
+                             VectorMultiplyAdd madd = VectorMultiplyAdd::kFused) {
   using V = XAudioMixVoiceLayout;
   using X = XAudioMixLayout;
 #ifdef ANY360_XDK_XAUDIO_X64
@@ -139,7 +143,7 @@ inline bool XAudioMixPlanned(const Memory& memory, uint32_t r3, uint32_t r4, uin
   if (r4 == 0 || r5 == 0) return false;
   const Memory m = memory;
   XAudioMixPlan p;
-  p.mix = r3, p.source = r4, p.destination = r5, p.lock = lock, p.fill_step_16 = fill_step_16;
+  p.mix = r3, p.source = r4, p.destination = r5, p.lock = lock, p.fill_step_16 = fill_step_16, p.madd = madd;
   p.source_voice = r4 - 8, p.destination_voice = r5 - 8;
   const Range mix{r3 + X::kEntries, 11}, source_buffer{p.source_voice + 20, 12},
       dest_voice{p.destination_voice + V::kCapacityChannels, 19}, lock_range{lock, XAudioMixLockLayout::kSize};
@@ -235,14 +239,6 @@ __attribute__((target("avx"))) inline float ScalarMul(float a, float b) {
   __asm__ volatile("vmulss %2, %1, %0" : "=x"(a) : "x"(a), "x"(b));
   return a;
 }
-__attribute__((target("avx,fma"))) inline __m128 Multiply(__m128 a, __m128 b) {
-  __asm__("vmulps %2, %1, %0" : "=x"(a) : "x"(a), "x"(b));
-  return a;
-}
-__attribute__((target("avx2,fma"))) inline __m256 Multiply(__m256 a, __m256 b) {
-  __asm__("vmulps %2, %1, %0" : "=x"(a) : "x"(a), "x"(b));
-  return a;
-}
 
 // A float as the scalar unit stores what it loaded: the same bits, a signalling NaN made quiet.
 inline uint32_t ScalarStored(uint32_t bits) {
@@ -254,23 +250,25 @@ struct XAudioMixRamp {
   float now, step, step4;
 };
 
+template <bool kSplit>
 __attribute__((target("avx,fma"))) inline __m128 XAudioMixFirstGains(const XAudioMixRamp& r, __m128& step4) {
   __m128 step = _mm_set1_ps(r.step), now = _mm_set1_ps(r.now);
   step4 = _mm_set1_ps(r.step4);
   __asm__ volatile("" : "+x"(step), "+x"(now), "+x"(step4));
-  return FusedMultiplyAdd(step, _mm_setr_ps(0.0f, 1.0f, 2.0f, 3.0f), now);
+  return MultiplyAdd<kSplit>(step, _mm_setr_ps(0.0f, 1.0f, 2.0f, 3.0f), now);
 }
 
 // One block mixed in: destination = source x gain + destination (mode 0), or overwritten with source x gain.
+template <bool kSplit>
 __attribute__((target("avx2,fma"), always_inline)) inline void XAudioMixBlockAvx2(uint8_t* d, const uint8_t* s, const XAudioMixRamp& r,
                                                                   bool add) {
   const __m128i swap = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
   __m128 step4;
-  const __m128 g0 = XAudioMixFirstGains(r, step4);
+  const __m128 g0 = XAudioMixFirstGains<kSplit>(r, step4);
   if (add) {
     const MixRampGains gains = MixRampStart(g0, step4);
     __m256 g01 = Join(gains.g[0], gains.g[1]), g23 = Join(gains.g[2], gains.g[3]);
-    MixRampLoopAvx2(d, s, kXAudioMixBlock / kMixRampGroup, g01, g23, Join(gains.step4, gains.step4),
+    MixRampLoopAvx2<kSplit>(d, s, kXAudioMixBlock / kMixRampGroup, g01, g23, Join(gains.step4, gains.step4),
                     _mm256_broadcastsi128_si256(swap));
     return;
   }
@@ -280,14 +278,15 @@ __attribute__((target("avx2,fma"), always_inline)) inline void XAudioMixBlockAvx
     g = Add(g, step4);
   }
 }
+template <bool kSplit>
 __attribute__((target("avx,fma"), always_inline)) inline void XAudioMixBlock(uint8_t* d, const uint8_t* s, const XAudioMixRamp& r,
                                                              bool add) {
   const __m128i swap = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
   __m128 step4;
-  const __m128 g0 = XAudioMixFirstGains(r, step4);
+  const __m128 g0 = XAudioMixFirstGains<kSplit>(r, step4);
   if (add) {
     MixRampGains gains = MixRampStart(g0, step4);
-    MixRampLoop(d, s, kXAudioMixBlock / kMixRampGroup, gains, swap);
+    MixRampLoop<kSplit>(d, s, kXAudioMixBlock / kMixRampGroup, gains, swap);
     return;
   }
   __m128 g = g0;
@@ -356,26 +355,30 @@ __attribute__((always_inline)) inline void XAudioMixWork(const Memory& m, const 
   set(csr);
 }
 
+template <bool kSplit>
 struct XAudioMixChannelAvx2 {
-  __attribute__((target("avx2,fma"))) void operator()(uint8_t* d, const uint8_t* s,
-                                                                     const XAudioMixRamp& r, bool add) const {
-    XAudioMixBlockAvx2(d, s, r, add);
+  __attribute__((target("avx2,fma"))) void operator()(uint8_t* d, const uint8_t* s, const XAudioMixRamp& r,
+                                                      bool add) const {
+    XAudioMixBlockAvx2<kSplit>(d, s, r, add);
   }
 };
+template <bool kSplit>
 struct XAudioMixChannelAvx {
-  __attribute__((target("avx,fma"))) void operator()(uint8_t* d, const uint8_t* s,
-                                                                    const XAudioMixRamp& r, bool add) const {
-    XAudioMixBlock(d, s, r, add);
+  __attribute__((target("avx,fma"))) void operator()(uint8_t* d, const uint8_t* s, const XAudioMixRamp& r,
+                                                     bool add) const {
+    XAudioMixBlock<kSplit>(d, s, r, add);
   }
 };
+template <bool kSplit>
 __attribute__((target("avx2,fma"))) inline void XAudioMixWorkAvx2(const Memory& m, const XAudioMixPlan& p,
                                                                  uint8_t mode, uint8_t entries, uint32_t matrix,
                                                                  uint32_t& csr) {
-  XAudioMixWork(m, p, mode, entries, matrix, csr, XAudioMixChannelAvx2{});
+  XAudioMixWork(m, p, mode, entries, matrix, csr, XAudioMixChannelAvx2<kSplit>{});
 }
+template <bool kSplit>
 __attribute__((target("avx,fma"))) inline void XAudioMixWorkAvx(const Memory& m, const XAudioMixPlan& p, uint8_t mode,
                                                                 uint8_t entries, uint32_t matrix, uint32_t& csr) {
-  XAudioMixWork(m, p, mode, entries, matrix, csr, XAudioMixChannelAvx{});
+  XAudioMixWork(m, p, mode, entries, matrix, csr, XAudioMixChannelAvx<kSplit>{});
 }
 
 }  // namespace detail
@@ -391,10 +394,13 @@ inline bool XAudioMixLocked(const Memory& m, const XAudioMixPlan& p, uint32_t& c
       !detail::XAudioMixMatrixAccepted(p, mode, entries, matrix)) {
     return false;
   }
+  const bool split = p.madd == VectorMultiplyAdd::kSplit;
   if (UseAvx2(simd) && HostSimdSupport().fma) {
-    detail::XAudioMixWorkAvx2(m, p, mode, entries, matrix, csr);
+    split ? detail::XAudioMixWorkAvx2<true>(m, p, mode, entries, matrix, csr)
+          : detail::XAudioMixWorkAvx2<false>(m, p, mode, entries, matrix, csr);
   } else {
-    detail::XAudioMixWorkAvx(m, p, mode, entries, matrix, csr);
+    split ? detail::XAudioMixWorkAvx<true>(m, p, mode, entries, matrix, csr)
+          : detail::XAudioMixWorkAvx<false>(m, p, mode, entries, matrix, csr);
   }
   return true;
 }

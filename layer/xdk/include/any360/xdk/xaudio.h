@@ -23,10 +23,18 @@ struct VmxRegisters {
   uint32_t vr[32][4] = {};
 };
 
+// How a build's recompiled code does vmaddfp: rounded once (kFused, the console's instruction and Crackdown's
+// recompiled code) or a multiply rounded then an add rounded (kSplit, the recompiled code of the other titles).
+enum class VectorMultiplyAdd : uint8_t { kFused, kSplit };
+
+// The XDK builds of XAudio's I3DL2 reverb (any360/xdk/xaudio_i3dl2.h lists their titles).
+enum class XAudioI3dl2Build : uint8_t { kA, kB, kC, kD, kE };
+
 // XAudio's mix with a volume ramp (named after what it does; its name is not in the titles): r3 the destination,
 // r4 the source, r5 and r6 the addresses of the starting gains and of their step per vector of four samples, r7
 // the count of samples. For each vector k of four samples, destination[k] = source[k] * gain[k] + destination[k],
-// fused (vmaddfp, one rounding, as the console does), gain[k] = gain + k * step kept in four running sums of
+// fused (vmaddfp, one rounding, as the console does; a multiply then an add where the build's recompiled code splits
+// it, VectorMultiplyAdd::kSplit), gain[k] = gain + k * step kept in four running sums of
 // four steps each. Rounded up to sixteen samples: it goes by four vectors at a time, loading all eight before it
 // stores the four sums, and the vectors' addresses are rounded down to 16 bytes as lvx128 does. It saves r31 at
 // r1 - 8 (std r31,-8(r1)) and leaves r3-r11 and v0-v13, v29-v31 as its steps do; it runs under the vector unit's
@@ -83,6 +91,19 @@ __attribute__((target("avx,fma"))) inline __m128 Add(__m128 a, __m128 b) {
   __asm__("vaddps %2, %1, %0" : "=x"(a) : "x"(a), "x"(b));
   return a;
 }
+__attribute__((target("avx,fma"))) inline __m128 Multiply(__m128 a, __m128 b) {
+  __asm__("vmulps %2, %1, %0" : "=x"(a) : "x"(a), "x"(b));
+  return a;
+}
+// vmaddfp as the build's recompiled code does it: a * b + c rounded once, or a * b rounded then + c rounded.
+template <bool kSplit>
+__attribute__((target("avx,fma"))) inline __m128 MultiplyAdd(__m128 a, __m128 b, __m128 c) {
+  if constexpr (kSplit) {
+    return Add(Multiply(a, b), c);
+  } else {
+    return FusedMultiplyAdd(a, b, c);
+  }
+}
 
 // The mix's four running gains (the first four vectors' gains) and their step a group of four vectors (four times the
 // step a vector), made from the first gain and the step a vector by the function's own adds in their order.
@@ -97,8 +118,9 @@ __attribute__((target("avx,fma"))) inline MixRampGains MixRampStart(__m128 g0, _
   const __m128 step4 = Add(two, two);
   return {{g0, g1, Add(g0, two), Add(g0, three)}, step4};
 }
-// `groups` groups of four vectors on host pointers: destination = source * gain + destination (fused), each gain then
-// advanced by the step of a group. The gains come back advanced.
+// `groups` groups of four vectors on host pointers: destination = source * gain + destination (fused, or split with
+// kSplit), each gain then advanced by the step of a group. The gains come back advanced.
+template <bool kSplit = false>
 __attribute__((target("avx,fma"))) inline void MixRampLoop(uint8_t* d, const uint8_t* s, uint32_t groups,
                                                            MixRampGains& gains, __m128i swap) {
   __m128 g0 = gains.g[0], g1 = gains.g[1], g2 = gains.g[2], g3 = gains.g[3];
@@ -108,8 +130,8 @@ __attribute__((target("avx,fma"))) inline void MixRampLoop(uint8_t* d, const uin
     const __m128 d2 = LoadGuestVector(d + 32, swap), d3 = LoadGuestVector(d + 48, swap);
     const __m128 s0 = LoadGuestVector(s, swap), s1 = LoadGuestVector(s + 16, swap);
     const __m128 s2 = LoadGuestVector(s + 32, swap), s3 = LoadGuestVector(s + 48, swap);
-    const __m128 m3 = FusedMultiplyAdd(s3, g3, d3), m0 = FusedMultiplyAdd(s0, g0, d0);
-    const __m128 m2 = FusedMultiplyAdd(s2, g2, d2), m1 = FusedMultiplyAdd(s1, g1, d1);
+    const __m128 m3 = MultiplyAdd<kSplit>(s3, g3, d3), m0 = MultiplyAdd<kSplit>(s0, g0, d0);
+    const __m128 m2 = MultiplyAdd<kSplit>(s2, g2, d2), m1 = MultiplyAdd<kSplit>(s1, g1, d1);
     g0 = Add(g0, step4);
     g1 = Add(g1, step4);
     g2 = Add(g2, step4);
@@ -122,6 +144,7 @@ __attribute__((target("avx,fma"))) inline void MixRampLoop(uint8_t* d, const uin
   gains.g[0] = g0, gains.g[1] = g1, gains.g[2] = g2, gains.g[3] = g3;
 }
 
+template <bool kSplit = false>
 __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memory, VmxRegisters& x) {
   uint64_t* r = x.gpr;
   const __m128i swap = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
@@ -141,7 +164,7 @@ __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memor
   if (groups) {
     uint8_t* d = memory.Host(uint32_t(dest) & ~0xFu);
     const uint8_t* s = memory.Host(uint32_t(source) & ~0xFu);
-    MixRampLoop(d, s, groups - 1, gains, swap);
+    MixRampLoop<kSplit>(d, s, groups - 1, gains, swap);
     g0 = gains.g[0], g1 = gains.g[1], g2 = gains.g[2], g3 = gains.g[3];
     d += kMixRampGroup * (groups - 1), s += kMixRampGroup * (groups - 1);
     __m128 last_g0 = g0, last_g1 = g1, last_g2 = g2, last_g3 = g3;
@@ -158,10 +181,10 @@ __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memor
       const __m128 s0 = LoadGuestVector(s, swap);
       s1 = LoadGuestVector(s + 16, swap);
       const __m128 s2 = LoadGuestVector(s + 32, swap), s3 = LoadGuestVector(s + 48, swap);
-      m3 = FusedMultiplyAdd(s3, g3, d3);
-      m0 = FusedMultiplyAdd(s0, g0, d0);
-      m2 = FusedMultiplyAdd(s2, g2, d2);
-      m1 = FusedMultiplyAdd(s1, g1, d1);
+      m3 = MultiplyAdd<kSplit>(s3, g3, d3);
+      m0 = MultiplyAdd<kSplit>(s0, g0, d0);
+      m2 = MultiplyAdd<kSplit>(s2, g2, d2);
+      m1 = MultiplyAdd<kSplit>(s1, g1, d1);
       g0 = Add(g0, step4);
       g1 = Add(g1, step4);
       g2 = Add(g2, step4);
@@ -210,6 +233,18 @@ __attribute__((target("avx2,fma"))) inline __m256 Add(__m256 a, __m256 b) {
   __asm__("vaddps %2, %1, %0" : "=x"(a) : "x"(a), "x"(b));
   return a;
 }
+__attribute__((target("avx2,fma"))) inline __m256 Multiply(__m256 a, __m256 b) {
+  __asm__("vmulps %2, %1, %0" : "=x"(a) : "x"(a), "x"(b));
+  return a;
+}
+template <bool kSplit>
+__attribute__((target("avx2,fma"))) inline __m256 MultiplyAdd(__m256 a, __m256 b, __m256 c) {
+  if constexpr (kSplit) {
+    return Add(Multiply(a, b), c);
+  } else {
+    return FusedMultiplyAdd(a, b, c);
+  }
+}
 __attribute__((target("avx2,fma"))) inline __m256 LoadGuestVectors(const uint8_t* p, __m256i swap) {
   return _mm256_castsi256_ps(_mm256_shuffle_epi8(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(p)), swap));
 }
@@ -222,12 +257,13 @@ __attribute__((target("avx2,fma"))) inline __m256 Join(__m128 low, __m128 high) 
   return _mm256_insertf128_ps(_mm256_castps128_ps256(low), high, 1);
 }
 // MixRampLoop with two guest vectors a host vector: the gains [g0 g1] and [g2 g3].
+template <bool kSplit = false>
 __attribute__((target("avx2,fma"))) inline void MixRampLoopAvx2(uint8_t* d, const uint8_t* s, uint32_t groups,
                                                                 __m256& g01, __m256& g23, __m256 step4, __m256i swap) {
   for (uint32_t i = 0; i < groups; ++i, d += kMixRampGroup, s += kMixRampGroup) {
     const __m256 d01 = LoadGuestVectors(d, swap), d23 = LoadGuestVectors(d + 32, swap);
     const __m256 s01 = LoadGuestVectors(s, swap), s23 = LoadGuestVectors(s + 32, swap);
-    const __m256 m01 = FusedMultiplyAdd(s01, g01, d01), m23 = FusedMultiplyAdd(s23, g23, d23);
+    const __m256 m01 = MultiplyAdd<kSplit>(s01, g01, d01), m23 = MultiplyAdd<kSplit>(s23, g23, d23);
     g01 = Add(g01, step4);
     g23 = Add(g23, step4);
     StoreGuestVectors(d, m01, swap);
@@ -235,6 +271,7 @@ __attribute__((target("avx2,fma"))) inline void MixRampLoopAvx2(uint8_t* d, cons
   }
 }
 
+template <bool kSplit = false>
 __attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& memory, VmxRegisters& x) {
   uint64_t* r = x.gpr;
   const __m128i swap128 = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
@@ -256,7 +293,7 @@ __attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& 
   if (groups) {
     uint8_t* d = memory.Host(uint32_t(dest) & ~0xFu);
     const uint8_t* s = memory.Host(uint32_t(source) & ~0xFu);
-    MixRampLoopAvx2(d, s, groups - 1, g01, g23, step4, swap);
+    MixRampLoopAvx2<kSplit>(d, s, groups - 1, g01, g23, step4, swap);
     d += kMixRampGroup * (groups - 1), s += kMixRampGroup * (groups - 1);
     __m256 last01 = g01, last23 = g23, d01 = g01, d23 = g01, s01 = g01, m01 = g01, m23 = g01;
     {
@@ -266,8 +303,8 @@ __attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& 
       d23 = LoadGuestVectors(d + 32, swap);
       s01 = LoadGuestVectors(s, swap);
       const __m256 s23 = LoadGuestVectors(s + 32, swap);
-      m01 = FusedMultiplyAdd(s01, g01, d01);
-      m23 = FusedMultiplyAdd(s23, g23, d23);
+      m01 = MultiplyAdd<kSplit>(s01, g01, d01);
+      m23 = MultiplyAdd<kSplit>(s23, g23, d23);
       g01 = Add(g01, step4);
       g23 = Add(g23, step4);
       StoreGuestVectors(d, m01, swap);
@@ -341,20 +378,27 @@ inline Range XAudioMixRampWrite(const VmxRegisters& x) {
   return {uint32_t(x.gpr[3]) & ~0xFu, detail::MixRampGroups(uint32_t(x.gpr[7])) * detail::kMixRampGroup};
 }
 
-// On the vector path chosen by the caller: 128-bit (kSse) or 256-bit (kAvx2) host vectors.
-inline bool XAudioMixRampSimd(const Memory& memory, VmxRegisters& x, HostSimd simd) {
+// On the vector path chosen by the caller: 128-bit (kSse) or 256-bit (kAvx2) host vectors; `madd` the build's vmaddfp.
+inline bool XAudioMixRampSimd(const Memory& memory, VmxRegisters& x, HostSimd simd,
+                              VectorMultiplyAdd madd = VectorMultiplyAdd::kFused) {
 #ifdef ANY360_XDK_XAUDIO_X64
   if (!XAudioMixRampAccepts(x)) return false;
   detail::Store64(memory.Host(uint32_t(x.gpr[1]) - 8), detail::ByteSwap64(x.gpr[31]));
-  if (UseAvx2(simd) && HostSimdSupport().fma) detail::MixRampKernelAvx2(memory, x);
-  else detail::MixRampKernel(memory, x);
+  const bool split = madd == VectorMultiplyAdd::kSplit;
+  if (UseAvx2(simd) && HostSimdSupport().fma) {
+    split ? detail::MixRampKernelAvx2<true>(memory, x) : detail::MixRampKernelAvx2<false>(memory, x);
+  } else {
+    split ? detail::MixRampKernel<true>(memory, x) : detail::MixRampKernel<false>(memory, x);
+  }
   return true;
 #else
-  (void)memory, (void)x, (void)simd;
+  (void)memory, (void)x, (void)simd, (void)madd;
   return false;
 #endif
 }
-inline bool XAudioMixRamp(const Memory& memory, VmxRegisters& x) { return XAudioMixRampSimd(memory, x, HostSimd::kAuto); }
+inline bool XAudioMixRamp(const Memory& memory, VmxRegisters& x, VectorMultiplyAdd madd = VectorMultiplyAdd::kFused) {
+  return XAudioMixRampSimd(memory, x, HostSimd::kAuto, madd);
+}
 
 // XAudio's fill of a block's buffer with its value (named after what it does; five builds, one a size: 256, 512,
 // 1024, 2048 and 4096 floats, the same steps in the three titles at hand): r3 the block, a word, a float at +4, the

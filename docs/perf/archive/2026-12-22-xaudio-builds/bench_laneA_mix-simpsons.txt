@@ -1,0 +1,16 @@
+ns a call (XAudio mix, simpsons) |  average   median  10% low   1% low |  CPU%
+run 1 native      |      500      500      600      700 |  83.1
+run 1 recompiled  |     4184     3600     4600     5300 | 112.7   (7.20x on the median)
+run 2 native      |      503      500      600      700 |  86.2
+run 2 recompiled  |     2980     2600     4000     4500 |  71.4   (5.20x on the median)
+run 3 native      |      327      300      400      500 | 103.0
+run 3 recompiled  |     3741     3700     4000     4800 | 125.4   (12.33x on the median)
+run 4 native      |      537      500      600      700 |  79.5
+run 4 recompiled  |     3716     3800     4000     4500 |  64.7   (7.60x on the median)
+run 5 native      |      465      500      600      600 | 178.5
+run 5 recompiled  |     3166     2600     4100     4400 |  67.4   (5.20x on the median)
+run 6 native      |      461      500      600      700 |  87.5
+run 6 recompiled  |     4193     3800     4400     4600 | 123.7   (7.60x on the median)
+XAudio mix (simpsons), ns a call:
+       1 |   2600.0 ->    300.0 ( 8.67x) |
+XAudio mix: allocated per call 0.00 B in 0.0000 allocations over 24000 timed calls (at most 0.00 B a call in a run)

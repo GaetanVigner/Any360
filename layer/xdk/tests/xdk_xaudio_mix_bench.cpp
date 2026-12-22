@@ -155,9 +155,9 @@ NOINLINE uint32_t WorkFloor(const xdk::Memory& m, const xdk::XAudioMixPlan& plan
   uint32_t csr = kCsr;
   xdk::XAudioMixLock(m, kTitleLock, kPcr, *g_quiet);
   if (xdk::HostHasAvx2()) {
-    xdk::detail::XAudioMixWorkAvx2(m, plan, plan.mode, plan.entries, plan.matrix, csr);
+    xdk::detail::XAudioMixWorkAvx2<false>(m, plan, plan.mode, plan.entries, plan.matrix, csr);
   } else {
-    xdk::detail::XAudioMixWorkAvx(m, plan, plan.mode, plan.entries, plan.matrix, csr);
+    xdk::detail::XAudioMixWorkAvx<false>(m, plan, plan.mode, plan.entries, plan.matrix, csr);
   }
   xdk::XAudioMixUnlock(m, kTitleLock, kPcr, *g_quiet);
   _mm_setcsr(kCsr);

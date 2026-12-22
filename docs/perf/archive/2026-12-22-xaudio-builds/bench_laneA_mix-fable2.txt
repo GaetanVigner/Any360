@@ -1,0 +1,16 @@
+ns a call (XAudio mix, fable2) |  average   median  10% low   1% low |  CPU%
+run 1 native      |      678      700      700      800 | 137.0
+run 1 recompiled  |     3840     3800     4700     5300 |  62.2   (5.43x on the median)
+run 2 native      |      535      600      700      800 |  88.2
+run 2 recompiled  |     3346     3400     4100     4700 | 133.9   (5.67x on the median)
+run 3 native      |      654      700      700      800 |  77.5
+run 3 recompiled  |     3608     3700     4000     4300 | 124.0   (5.29x on the median)
+run 4 native      |      547      500      600      600 |  89.9
+run 4 recompiled  |     3564     3500     4100     4500 | 129.5   (7.00x on the median)
+run 5 native      |      613      600      700      800 |  86.1
+run 5 recompiled  |     3476     3700     4000     4300 |  64.4   (6.17x on the median)
+run 6 native      |      567      600      700      800 | 171.9
+run 6 recompiled  |     3530     3500     4100     4600 |  64.8   (5.83x on the median)
+XAudio mix (fable2), ns a call:
+       1 |   3400.0 ->    500.0 ( 6.80x) |
+XAudio mix: allocated per call 0.00 B in 0.0000 allocations over 24000 timed calls (at most 0.00 B a call in a run)

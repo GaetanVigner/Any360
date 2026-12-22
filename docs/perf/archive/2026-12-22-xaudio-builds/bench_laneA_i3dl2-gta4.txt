@@ -1,0 +1,16 @@
+ns a call (XAudio I3DL2 reverb, gta4) |  average   median  10% low   1% low |  CPU%
+run 1 native      |    25422    25300    27100    32300 | 126.4
+run 1 recompiled  |   135139   145700   155000   164100 |  95.2   (5.76x on the median)
+run 2 native      |    19629    19700    24900    27800 | 104.7
+run 2 recompiled  |   124670   138200   155500   169200 | 102.9   (7.02x on the median)
+run 3 native      |    21359    21600    24900    28900 |  97.8
+run 3 recompiled  |   124006   141800   149200   159700 | 103.4   (6.56x on the median)
+run 4 native      |    22888    21700    25500    30800 |  91.2
+run 4 recompiled  |   112142   104800   154600   171300 | 101.6   (4.83x on the median)
+run 5 native      |    21762    19600    28400    32400 |  97.0
+run 5 recompiled  |   137389   143400   153800   159900 |  93.8   (7.32x on the median)
+run 6 native      |    22482    23200    27000    30200 |  94.9
+run 6 recompiled  |   133692   140400   154600   165100 | 107.1   (6.05x on the median)
+XAudio I3DL2 reverb (gta4), ns a call:
+       1 | 104800.0 ->  19600.0 ( 5.35x) |
+XAudio I3DL2 reverb: allocated per call 0.00 B in 0.0000 allocations over 12000 timed calls (at most 0.00 B a call in a run)

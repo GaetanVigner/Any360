@@ -1,0 +1,16 @@
+ns a call (XAudio I3DL2 reverb, tdu) |  average   median  10% low   1% low |  CPU%
+run 1 native      |    23359    20400    28100    38000 |  90.7
+run 1 recompiled  |   117781    97300   160800   175000 |  97.1   (4.77x on the median)
+run 2 native      |    24941    24800    25700    30200 | 127.6
+run 2 recompiled  |   121137   133000   153700   166400 |  94.3   (5.36x on the median)
+run 3 native      |    21277    22800    26000    32000 |  96.8
+run 3 recompiled  |   125542   133300   156600   167500 | 102.6   (5.85x on the median)
+run 4 native      |    18229    15500    24400    28200 | 110.2
+run 4 recompiled  |   121997   132100   162000   174500 |  93.6   (8.52x on the median)
+run 5 native      |    21660    22200    26800    33000 |  96.9
+run 5 recompiled  |   132227   137200   155500   164700 | 108.7   (6.18x on the median)
+run 6 native      |    16800    15300    23100    26800 |  59.4
+run 6 recompiled  |   130156   140400   153700   169200 |  99.0   (9.18x on the median)
+XAudio I3DL2 reverb (tdu), ns a call:
+       1 |  97300.0 ->  15300.0 ( 6.36x) |
+XAudio I3DL2 reverb: allocated per call 0.00 B in 0.0000 allocations over 12000 timed calls (at most 0.00 B a call in a run)

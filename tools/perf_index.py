@@ -202,6 +202,30 @@ def crt_limit_rows(path):
                     'bound_ns': float(bound), 'bound_measured_ns': float(nat), 'bound_basis': 'dependency chain'})
 
 
+BUILD_HEAD = re.compile(r"^(XAudio .+?) \((\w+)\), ns a call:")
+BUILD_ROW = re.compile(rf'^\s+\d+ \|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|')
+BUILD_ALLOCATED = re.compile(rf'^XAudio .+?: allocated per call {NUMBER} B in {NUMBER} allocations')
+
+
+def build_rows(path):
+    """xdk_xaudio_*_builds_tests_<title> bench: one row a native and title build, the median over the runs."""
+    lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+    allocated = next((BUILD_ALLOCATED.match(l).groups() for l in lines if BUILD_ALLOCATED.match(l)), ('0', '0'))
+    name = None
+    for line in lines:
+        head = BUILD_HEAD.match(line)
+        if head:
+            name = head.groups()
+            continue
+        m = BUILD_ROW.match(line)
+        if m and name:
+            ref, nat, _ = m.groups()
+            yield (name[0], f'{name[1]} build, against the recompiled code'), {
+                'ns': float(nat), 'bytes': float(allocated[0]), 'allocs': float(allocated[1]), 'versus': 'title',
+                'versus_ns': float(ref)}
+            name = None
+
+
 CRYPT_ROW = re.compile(rf'^  (.+?)\s+\|\s+([0-9]+) B \|\s+{NUMBER} \|\s+{NUMBER}\s+{NUMBER} \|\s+(\S+)\s+{NUMBER} \|\s+host\s+{NUMBER}')
 
 
@@ -332,7 +356,7 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),
            ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows),
            ('host_guest_fibers*.txt', fiber_rows), ('host_xapi_fiber_create_run*.txt', abi_rows),
-           ('xdk_xaudio_i3dl2_bench_run*.txt', crt_limit_rows)]
+           ('xdk_xaudio_i3dl2_bench_run*.txt', crt_limit_rows), ('bench_lane*_*-*.txt', build_rows)]
 
 
 def limit_rows(path):

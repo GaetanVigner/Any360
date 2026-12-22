@@ -1,0 +1,16 @@
+ns a call (XAudio mix, mirrorsedge) |  average   median  10% low   1% low |  CPU%
+run 1 native      |      488      500      600      700 |  88.8
+run 1 recompiled  |     3814     3600     4000     5900 |   0.0   (7.20x on the median)
+run 2 native      |      495      500      600      700 |  91.9
+run 2 recompiled  |     3235     3300     3800     4400 | 141.9   (6.60x on the median)
+run 3 native      |      498      500      600      700 |  89.0
+run 3 recompiled  |     3686     3700     4200     5900 | 130.5   (7.40x on the median)
+run 4 native      |      494      500      600      700 |  88.5
+run 4 recompiled  |     3650     3500     4000     4700 |  65.4   (7.00x on the median)
+run 5 native      |      468      500      600      600 |  90.5
+run 5 recompiled  |     3833     3900     4100     4400 | 119.7   (7.80x on the median)
+run 6 native      |      423      400      600      600 |  93.9
+run 6 recompiled  |     3207     3400     3900     4200 | 138.2   (8.50x on the median)
+XAudio mix (mirrorsedge), ns a call:
+       1 |   3300.0 ->    400.0 ( 8.25x) |
+XAudio mix: allocated per call 0.00 B in 0.0000 allocations over 24000 timed calls (at most 0.00 B a call in a run)

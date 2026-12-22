@@ -138,6 +138,93 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo)
     add_test(NAME xdk_xaudio_mix_original_tests COMMAND xdk_xaudio_mix_original_tests)
   endif()
 endforeach()
+# XAudio's mix and I3DL2 reverb of every build at hand against the title's own recompiled code
+# (xdk_xaudio_mix_builds_tests_<title>, xdk_xaudio_i3dl2_builds_tests_<title>, built where the title's generated code
+# and image are): title, the function's address, the mix's lock or the reverb's build, the title's vmaddfp (and the mix
+# ramp the mix calls, "bound" where its form is the native ramp's, else "own"), as tools/xaudio_bindings.py finds them
+# (tools_xaudio_bindings_tests checks the two agree).
+set(XDK_I3DL2_BUILDS
+    "fable2 82CD6010 kA kSplit"
+    "svr2009 8275DD78 kA kSplit"
+    "crackdown 82A4DCF0 kB kFused"
+    "forza2 823EFE68 kB kSplit"
+    "simpsons 82C50660 kC kSplit"
+    "tdu 826B2260 kD kSplit"
+    "sonic06 82562E70 kD kSplit"
+    "mirrorsedge 82826620 kE kSplit"
+    "gta4 8216EC60 kE kSplit")
+set(XDK_MIX_BUILDS
+    "crackdown 82A4B7C8 0x82D2AF58 kFused 82A4B6A0 bound"
+    "forza2 823F29A8 0x829F102C kSplit 823F2880 bound"
+    "sonic06 82565760 0x82D3B048 kSplit 82565638 bound"
+    "tdu 826B5240 0x82C20700 kSplit 826B50B8 bound"
+    "simpsons 82C3DC08 0x82E2D980 kSplit 82C3DA80 own"
+    "fable2 82CD8F58 0x83337070 kSplit 82CD8E38 own"
+    "svr2009 82760980 0x82CDB0D0 kSplit 82760860 own"
+    "mirrorsedge 82824990 0x8310CAC0 kSplit 82824D10 own"
+    "gta4 8216D7E0 0x8314749C kSplit 8216DBB0 own")
+foreach(_build ${XDK_MIX_BUILDS} ${XDK_I3DL2_BUILDS})
+  string(REPLACE " " ";" _build "${_build}")
+  list(GET _build 0 _title)
+  list(GET _build 1 _address)
+  list(GET _build 2 _third)
+  list(GET _build 3 _madd)
+  if(_third MATCHES "^0x")
+    set(_what mix)
+    set(_defines XDK_MIX_TITLE="${_title}" XDK_MIX_HEADER="xaudio_mix_${_title}.h"
+                 XDK_MIX_FUNCTION=any360::xdk::reference::xaudio_mix_${_title}::sub_${_address}
+                 XDK_MIX_LOCK=${_third} XDK_MIX_MADD=${_madd})
+    list(GET _build 4 _ramp)
+    list(APPEND _defines XDK_MIX_RAMP=any360::xdk::reference::xaudio_mix_${_title}::sub_${_ramp})
+    list(GET _build 5 _ramp_form)
+    if(_ramp_form STREQUAL "bound")
+      list(APPEND _defines XDK_MIX_RAMP_BOUND=1)
+    endif()
+  else()
+    set(_what i3dl2)
+    set(_defines XDK_I3DL2_TITLE="${_title}" XDK_I3DL2_HEADER="xaudio_i3dl2_${_title}.h"
+                 XDK_I3DL2_FUNCTION=any360::xdk::reference::xaudio_i3dl2_${_title}::sub_${_address}
+                 XDK_I3DL2_BUILD=${_third} XDK_I3DL2_MADD=${_madd})
+  endif()
+  set(_json "")
+  foreach(_config pipeline.json progress.json)
+    set(_path ${CMAKE_CURRENT_SOURCE_DIR}/../../titles/${_title}/${_config})
+    if(_json STREQUAL "" AND EXISTS ${_path})
+      file(READ ${_path} _json)
+    endif()
+  endforeach()
+  if(NOT Python3_Interpreter_FOUND OR _json STREQUAL "")
+    continue()
+  endif()
+  string(JSON _generated ERROR_VARIABLE _no_generated GET "${_json}" generated)
+  string(JSON _image ERROR_VARIABLE _no_image GET "${_json}" image)
+  if(_no_image)
+    set(_image ${_generated}/../../out/image/default_image.bin)
+  endif()
+  if(_no_generated OR NOT EXISTS ${_generated} OR NOT EXISTS ${_image})
+    continue()
+  endif()
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/xaudio_${_what}_${_title})
+  add_custom_command(
+    OUTPUT ${_out}/xaudio_${_what}_${_title}.h
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_out}
+    COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_generated}
+            xaudio_${_what}_${_title} ${_out}/xaudio_${_what}_${_title}.h ${_address}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py
+    VERBATIM)
+  set(_target xdk_xaudio_${_what}_builds_tests_${_title})
+  add_executable(${_target} tests/xdk_xaudio_${_what}_builds_tests.cpp ${_out}/xaudio_${_what}_${_title}.h)
+  target_include_directories(${_target} PRIVATE ${_out})
+  target_compile_definitions(${_target} PRIVATE ${_defines})
+  target_link_libraries(${_target} PRIVATE any360_xdk)
+  target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter)
+  add_test(NAME ${_target} COMMAND ${_target} ${_image})
+endforeach()
+if(Python3_Interpreter_FOUND)
+  add_test(NAME tools_xaudio_bindings_tests
+           COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xaudio_bindings.py --titles)
+endif()
 add_executable(xdk_xapi_bench tests/xdk_xapi_bench.cpp)
 target_link_libraries(xdk_xapi_bench PRIVATE any360_xdk)
 target_compile_options(xdk_xapi_bench PRIVATE -Wall -Wextra)

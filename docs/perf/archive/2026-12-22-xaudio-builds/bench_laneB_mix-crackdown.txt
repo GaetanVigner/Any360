@@ -1,0 +1,16 @@
+ns a call (XAudio mix, crackdown) |  average   median  10% low   1% low |  CPU%
+run 1 native      |      509      500      600      700 |  90.5
+run 1 recompiled  |     3733     4100     4400     4700 | 132.5   (8.20x on the median)
+run 2 native      |      506      500      600      700 |  93.0
+run 2 recompiled  |     3935     4100     4300     4500 |  64.7   (8.20x on the median)
+run 3 native      |      468      500      600      600 |  85.5
+run 3 recompiled  |     3538     3900     4300     4500 | 130.5   (7.80x on the median)
+run 4 native      |      495      500      600      700 |  87.0
+run 4 recompiled  |     3776     4000     4200     4500 | 125.1   (8.00x on the median)
+run 5 native      |      527      500      600      700 |  82.2
+run 5 recompiled  |     3915     4000     4200     4400 | 120.7   (8.00x on the median)
+run 6 native      |      443      500      600      700 |  94.0
+run 6 recompiled  |     3869     4100     4300     4500 |  63.2   (8.20x on the median)
+XAudio mix (crackdown), ns a call:
+       1 |   3900.0 ->    500.0 ( 7.80x) |
+XAudio mix: allocated per call 0.00 B in 0.0000 allocations over 24000 timed calls (at most 0.00 B a call in a run)

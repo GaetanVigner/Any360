@@ -1,0 +1,16 @@
+ns a call (XAudio mix, gta4) |  average   median  10% low   1% low |  CPU%
+run 1 native      |      570      600      700      800 |  70.9
+run 1 recompiled  |     3703     3800     4200     4400 | 129.1   (6.33x on the median)
+run 2 native      |      564      600      600      700 |  84.0
+run 2 recompiled  |     3393     3800     4000     4200 | 135.2   (6.33x on the median)
+run 3 native      |      449      500      600      600 |  92.9
+run 3 recompiled  |     4007     4000     4300     4500 |  62.8   (8.00x on the median)
+run 4 native      |      509      500      600      600 | 175.8
+run 4 recompiled  |     3745     3900     4100     4400 |  64.3   (7.80x on the median)
+run 5 native      |      524      500      600      700 |  82.1
+run 5 recompiled  |     3686     3800     4100     4300 | 127.0   (7.60x on the median)
+run 6 native      |      497      500      600      600 |  93.6
+run 6 recompiled  |     3624     3800     4100     4200 | 127.2   (7.60x on the median)
+XAudio mix (gta4), ns a call:
+       1 |   3800.0 ->    500.0 ( 7.60x) |
+XAudio mix: allocated per call 0.00 B in 0.0000 allocations over 24000 timed calls (at most 0.00 B a call in a run)

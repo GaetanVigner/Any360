@@ -1,6 +1,14 @@
 // XAudio's I3DL2 reverb, one frame (256 samples, two channels in, four out), written as C++: the effect's stages as
-// the XDK build of Fable II and WWE SmackDown vs. Raw 2009 compiles them (Fable II 0x82CD6010, SvR 2009 0x8275DD78),
-// the same operations in the same order on the same values, so the same bits as the title's recompiled code.
+// each XDK build compiles them, the same operations in the same order on the same values, so the same bits as the
+// title's recompiled code. The builds (XAudioI3dl2Build) differ only in which multiplies and adds their compiler fused
+// and in which operand order:
+//   kA  Fable II 0x82CD6010, WWE SmackDown vs. Raw 2009 0x8275DD78, Burnout Paradise 0x886A4538 (and 0x825D6298)
+//   kB  Crackdown 0x82A4DCF0, Forza Motorsport 2 0x823EFE68
+//   kC  The Simpsons Game 0x82C50660
+//   kD  Test Drive Unlimited 0x826B2260, Sonic the Hedgehog 0x82562E70
+//   kE  Mirror's Edge 0x82826620, GTA IV 0x8216EC60
+// and the title's recompiled code does the output's vmaddfp fused (Crackdown) or as a multiply then an add (the
+// others): VectorMultiplyAdd.
 //
 // The frame, per input channel (state offsets from r3):
 //   crossfading delay   +0x68 / +0x10088   16384 samples, two taps faded from one to the other (CrossfadeDelay)
@@ -19,9 +27,9 @@
 // The arithmetic is the recompiled code's, not the PowerPC's: a single-precision multiply, add or subtract is the
 // host's float operation (the recompiled code computes it in double and rounds once to float: the same bits), a
 // multiply-add is a double fma rounded to float (two roundings, as the recompiled code does), and every one of them
-// keeps the operand order of its instruction. The build's compiler fused its multiplies and adds differently from
-// lane to lane of its unrolled loops (CrossfadeDelay's first stretch, LowPass2, EarlyMix): each lane keeps its own
-// form.
+// keeps the operand order of its instruction. A build's compiler fused its multiplies and adds differently from
+// lane to lane of its unrolled loops (CrossfadeDelay's stretches, LowPass2, EarlyMix): each lane keeps its own form
+// (i3dl2::Form, one a build).
 // Scalar operations run with the host's flush-to-zero off (the recompiled code turns it off before them), the output
 // vectors with it on (VMX's mode), and the frame leaves it on.
 //
@@ -40,6 +48,7 @@
 #include <type_traits>
 
 #include "any360/xdk/crt.h"
+#include "any360/xdk/xaudio.h"
 
 namespace any360::xdk {
 
@@ -49,6 +58,36 @@ inline constexpr uint32_t kXAudioI3dl2FlushMask = 0x8040;  // MXCSR flush-to-zer
 inline constexpr uint32_t kXAudioI3dl2StackBelow = 0x4800;  // what the title's frame and its stages use below r1
 
 namespace i3dl2 {
+
+// A crossfade sample's form: kB = fma(b, fade, a * w), kA = fma(a, w, b * fade), kSplit = a * w + b * fade.
+enum class Fade : uint8_t { kB, kA, kSplit };
+// The crossfade's forms: the four lanes of the unrolled stretch before the fade runs out and the samples after it
+// (one at a time), the same after the switch, and the loops of a frame where it does not run out (linear: no wrap,
+// masked: the indices wrapped).
+struct CrossfadeForm {
+  Fade seg1[4], rem1, seg2[4], rem2, linear, masked;
+};
+// A build's forms, stage by stage.
+struct Form {
+  CrossfadeForm delay, tail;        // the 16384-sample delays, the tail's 256-sample ones
+  bool low_pass_by_8;               // LowPass2 unrolled by 8 (its first lane y1 = fma(c, x, a * y1)), else by 4
+  bool tap_a_first;                 // TapDelay3: out_a = fma(a, ga, b * gb), else fma(b, gb, a * ga)
+  bool late_29ED0_m73;              // LateReverb: +0x29ED0 = fma(picked, c, m73 * c'), else fma(m73, c', c * picked)
+  bool late_m34_input_last;         // LateReverb: m34 = (fma(c, r, was49118) + was3E078) + ua
+  bool late_2EF8C_m113;             // LateReverb: +0x2EF8C = fma(m113, c, picked * c'), else fma(picked, c', m113 * c)
+  bool late_sums_late_first;        // LateReverb: s51 = (e1 + was29F10) + was45108, s59 = (e2 + was2EFCC) + was3A068
+};
+inline constexpr Fade kB = Fade::kB, kA = Fade::kA, kS = Fade::kSplit;
+inline constexpr CrossfadeForm kCrossfadeA{{kB, kA, kA, kA}, kB, {kB, kB, kB, kB}, kB, kB, kB};
+inline constexpr CrossfadeForm kCrossfadeB{{kB, kA, kA, kA}, kB, {kB, kB, kB, kB}, kB, kB, kS};
+inline constexpr CrossfadeForm kCrossfadeC{{kB, kA, kA, kS}, kS, {kB, kB, kB, kS}, kS, kS, kS};
+inline constexpr CrossfadeForm kCrossfadeD{{kB, kB, kB, kB}, kB, {kB, kB, kB, kB}, kB, kB, kS};
+inline constexpr CrossfadeForm kCrossfadeDTail{{kB, kB, kB, kB}, kA, {kB, kB, kB, kB}, kB, kB, kS};
+inline constexpr Form kFormA{kCrossfadeA, kCrossfadeA, false, false, false, false, false, false};
+inline constexpr Form kFormB{kCrossfadeB, kCrossfadeB, false, false, false, false, false, false};
+inline constexpr Form kFormC{kCrossfadeC, kCrossfadeC, false, false, true, false, false, false};
+inline constexpr Form kFormD{kCrossfadeD, kCrossfadeDTail, false, true, true, true, true, false};
+inline constexpr Form kFormE{kCrossfadeA, kCrossfadeA, true, false, false, false, false, true};
 
 // Words of the guest's memory from a host pointer, big-endian.
 struct Guest {
@@ -101,6 +140,19 @@ inline int64_t Fctidz(double v) {
   return _mm_cvttsd_si64(_mm_set_sd(v));
 }
 
+// Whether the host runs FrameFma (AVX2, FMA and MOVBE).
+inline bool HostRunsFrameFma() {
+  uint32_t r[4], s[4];
+  __asm__("cpuid" : "=a"(r[0]), "=b"(r[1]), "=c"(r[2]), "=d"(r[3]) : "a"(1u), "c"(0u));
+  __asm__("cpuid" : "=a"(s[0]), "=b"(s[1]), "=c"(s[2]), "=d"(s[3]) : "a"(7u), "c"(0u));
+  constexpr uint32_t kFmaMovbeOsxsaveAvx = (1u << 12) | (1u << 22) | (1u << 27) | (1u << 28), kAvx2 = 1u << 5;
+  if ((r[2] & kFmaMovbeOsxsaveAvx) != kFmaMovbeOsxsaveAvx || (s[1] & kAvx2) == 0) return false;
+  uint32_t xcr0[2];
+  __asm__("xgetbv" : "=a"(xcr0[0]), "=d"(xcr0[1]) : "c"(0u));
+  return (xcr0[0] & 6u) == 6u;
+}
+inline const bool kHostRunsFrameFma = HostRunsFrameFma();
+
 inline constexpr float kFadeStep = 0.0002f;   // the crossfade's change a sample
 inline constexpr float kFadeFrame = 0.0512f;  // 256 of them
 
@@ -110,7 +162,16 @@ inline constexpr float kFadeFrame = 0.0512f;  // 256 of them
 // out[1..256] this frame's; `in` holds 256 samples (260 with kLinearPaths, whose copy path reads 4 more and writes
 // them on). Stage 1 of each channel (16384 samples) has the linear paths (no wrap: indices unmasked, and a plain copy
 // when both taps are the same); the tail's (256 samples) has not.
-template <uint32_t kEntries, bool kLinearPaths>
+[[gnu::always_inline]] inline float Faded(Fade form, float a, float b, float fade, float w) {
+#pragma clang fp contract(off)
+  switch (form) {
+    case Fade::kB: return Fma(b, fade, a * w);
+    case Fade::kA: return Fma(a, w, b * fade);
+    default: return a * w + b * fade;
+  }
+}
+
+template <uint32_t kEntries, bool kLinearPaths, CrossfadeForm kForm>
 [[gnu::always_inline]] inline void CrossfadeDelay(Guest st, const float* in, float* out) {
 #pragma clang fp contract(off)
   constexpr uint32_t kMask = kEntries - 1;
@@ -131,19 +192,18 @@ template <uint32_t kEntries, bool kLinearPaths>
       for (uint32_t k = 0; k < 4; ++k) {
         const float a = st.F(masked(pos - tap_a + i + k)), b = st.F(masked(pos - tap_b + i + k));
         st.SetF(line(pos + i + k), in[i + k]);
-        out[1 + i + k] = k == 0 ? Fma(b, fade, a * w) : Fma(a, w, b * fade);
+        out[1 + i + k] = Faded(kForm.seg1[k], a, b, fade, w);
         fade = fade - kFadeStep;
         w = w + kFadeStep;
       }
     }
     st.SetF(4, fade);
     for (; i < left; ++i) {
-      const float a = st.F(masked(pos - tap_a + i));
-      const float aw = a * w;
+      const float a = st.F(masked(pos - tap_a + i)), wi = w;
       w = w + kFadeStep;
       const float b = st.F(masked(pos - tap_b + i));
       st.SetF(line(pos + i), in[i]);
-      out[1 + i] = Fma(b, fade, aw);
+      out[1 + i] = Faded(kForm.rem1, a, b, fade, wi);
       fade = fade - kFadeStep;
     }
     st.SetF(4, fade);
@@ -158,19 +218,18 @@ template <uint32_t kEntries, bool kLinearPaths>
       for (uint32_t k = 0; k < 4; ++k) {
         const float a = st.F(masked(pos - new_a + i + k)), b = st.F(masked(pos - new_b + i + k));
         st.SetF(line(pos + i + k), in[i + k]);
-        out[1 + i + k] = Fma(b, fade, a * w);
+        out[1 + i + k] = Faded(kForm.seg2[k], a, b, fade, w);
         fade = fade - kFadeStep;
         w = w + kFadeStep;
       }
     }
     st.SetF(4, fade);
     for (; i < 256; ++i) {
-      const float a = st.F(masked(pos - new_a + i));
-      const float aw = a * w;
+      const float a = st.F(masked(pos - new_a + i)), wi = w;
       w = w + kFadeStep;
       const float b = st.F(masked(pos - new_b + i));
       st.SetF(line(pos + i), in[i]);
-      out[1 + i] = Fma(b, fade, aw);
+      out[1 + i] = Faded(kForm.rem2, a, b, fade, wi);
       fade = fade - kFadeStep;
     }
     st.SetF(4, fade);
@@ -202,14 +261,20 @@ template <uint32_t kEntries, bool kLinearPaths>
     return;
   }
   float w = 1.0f - fade;
-  for (uint32_t i = 0; i < 256; ++i) {
-    const float a = st.F(linear ? line(from_a + i) : masked(from_a + i));
-    const float aw = a * w;
-    w = w + kFadeStep;
-    const float b = st.F(linear ? line(from_b + i) : masked(from_b + i));
-    st.SetF(line(pos + i), in[i]);
-    out[1 + i] = Fma(b, fade, aw);
-    fade = fade - kFadeStep;
+  const auto loop = [&]<Fade kFade>() {
+    for (uint32_t i = 0; i < 256; ++i) {
+      const float a = st.F(linear ? line(from_a + i) : masked(from_a + i)), wi = w;
+      w = w + kFadeStep;
+      const float b = st.F(linear ? line(from_b + i) : masked(from_b + i));
+      st.SetF(line(pos + i), in[i]);
+      out[1 + i] = Faded(kFade, a, b, fade, wi);
+      fade = fade - kFadeStep;
+    }
+  };
+  switch (linear ? kForm.linear : kForm.masked) {
+    case Fade::kB: loop.template operator()<Fade::kB>(); break;
+    case Fade::kA: loop.template operator()<Fade::kA>(); break;
+    default: loop.template operator()<Fade::kSplit>(); break;
   }
   st.SetF(4, fade);
   st.SetW(24, linear ? pos + 256 : (pos + 256) & kMask);
@@ -218,32 +283,45 @@ template <uint32_t kEntries, bool kLinearPaths>
 
 // Two one-pole low-passes in a row: y1 = a * y1 + (1 - a) * g * x, y2 = a * y2 + (1 - a) * g * y1 (the y1 of the
 // sample before). State: +16 y1, +20 y2, +24 g, +28 a. out[0] is the last frame's last y2, out[1..256] this frame's.
+// Unrolled by 4 (kBy8 false) or 8: the first lane of each group fused another way than the others.
+template <bool kBy8>
 [[gnu::always_inline]] inline void LowPass2(Guest st, const float* in, float* out) {
 #pragma clang fp contract(off)
+  constexpr uint32_t kLanes = kBy8 ? 8 : 4;
   float y1 = st.F(16), y2 = st.F(20);
   out[0] = y2;
   const float a = st.F(28), g = st.F(24);
   const float one_minus_a = 1.0f - a;
   const float c = g * one_minus_a;
-  for (uint32_t i = 0; i < 256; i += 4) {
-    const float x0c = in[i] * c, x1g = in[i + 1] * g, x2g = in[i + 2] * g, x3g = in[i + 3] * g;
-    y2 = Fma(c, y1, a * y2);
-    out[1 + i] = y2;
-    y1 = Fma(a, y1, x0c);
-    for (uint32_t k = 1; k < 4; ++k) {
+  for (uint32_t i = 0; i < 256; i += kLanes) {
+    float xg[kLanes];
+    for (uint32_t k = 1; k < kLanes; ++k) xg[k] = in[i + k] * g;
+    if constexpr (kBy8) {
+      const float ay1 = a * y1;
+      y2 = Fma(c, y1, a * y2);
+      out[1 + i] = y2;
+      y1 = Fma(c, in[i], ay1);
+    } else {
+      const float x0c = in[i] * c;
+      y2 = Fma(c, y1, a * y2);
+      out[1 + i] = y2;
+      y1 = Fma(a, y1, x0c);
+    }
+    for (uint32_t k = 1; k < kLanes; ++k) {
       const float ay2 = a * y2, ay1 = a * y1;
       y2 = Fma(c, y1, ay2);
       out[1 + i + k] = y2;
-      y1 = Fma(k == 1 ? x1g : k == 2 ? x2g : x3g, one_minus_a, ay1);
+      y1 = Fma(xg[k], one_minus_a, ay1);
     }
   }
   st.SetF(20, y2);
   st.SetF(16, y1);
 }
 
-// A delay line read at three taps: out_a = B * gb + A * ga, out_b = C * gc. State: +0 tap A, +4 ga, +8 the last
-// out_a, +12 tap B, +16 gb, +24 tap C, +28 gc, +32 the last out_b, +36 the write position, +44 the line (kEntries).
-template <uint32_t kEntries>
+// A delay line read at three taps: out_a = B * gb + A * ga (fused on B's product, or on A's with kAFirst), out_b =
+// C * gc. State: +0 tap A, +4 ga, +8 the last out_a, +12 tap B, +16 gb, +24 tap C, +28 gc, +32 the last out_b, +36 the
+// write position, +44 the line (kEntries).
+template <uint32_t kEntries, bool kAFirst>
 [[gnu::always_inline]] inline void TapDelay3(Guest st, const float* in, float* out_a, float* out_b) {
 #pragma clang fp contract(off)
   constexpr uint32_t kMask = kEntries - 1;
@@ -253,12 +331,11 @@ template <uint32_t kEntries>
   out_b[0] = st.F(32);
   for (uint32_t i = 0; i < 256; ++i) {
     const float a = st.F(44 + 4 * ((pos - tap_a + i) & kMask));
-    const float a_ga = a * ga;
     const float b = st.F(44 + 4 * ((pos - tap_b + i) & kMask));
     const float c = st.F(44 + 4 * ((pos - tap_c + i) & kMask));
     st.SetF(44 + 4 * (pos + i), in[i]);
     out_b[1 + i] = c * gc;
-    out_a[1 + i] = Fma(b, gb, a_ga);
+    out_a[1 + i] = kAFirst ? Fma(a, ga, b * gb) : Fma(b, gb, a * ga);
   }
   st.SetF(8, out_a[256]);
   st.SetF(32, out_b[256]);
@@ -463,7 +540,7 @@ struct History {
 // The late reverb, one sample at a time over the frame: 16 delay lines, 10 histories, the 4 wet buffers (ua, ub,
 // va, vb: the channels' last two-tap delays) read and replaced, the early mixes and the channels' second taps read.
 // Each sample reads the network's outputs of the sample before (the `was` values), then runs its units in order.
-template <bool kBlocks>
+template <bool kBlocks, Form kForm>
 [[gnu::always_inline]] inline void LateReverb(Guest s, const float* e1, const float* e2, const float* a_mid_b,
                                               const float* b_mid_b, float* ua, float* ub, float* va, float* vb) {
 #pragma clang fp contract(off)
@@ -515,13 +592,14 @@ template <bool kBlocks>
                 was420D0 = o420D0, was440E8 = o440E8, was450FC = o450FC, was45108 = o45108, was49118 = o49118;
     const float r28E90 = d28E90.template Read<0>(i);
     const float in_ua = ua[i];
-    const float m34 = (Fma(c28E80, r28E90, in_ua) + was49118) + was3E078;
+    const float m34 = kForm.late_m34_input_last ? (Fma(c28E80, r28E90, was49118) + was3E078) + in_ua
+                                                : (Fma(c28E80, r28E90, in_ua) + was49118) + was3E078;
     const float diff36 = was49118 - was3E078;
     d28E90.Write(i, m34);
     o28E84 = Fma(c28E7C, m34, r28E90);
     const float a_side = a_mid_b[i], b_side = b_mid_b[i];
-    const float s51 = (e1[i] + was45108) + was29F10;
-    const float s46 = e2[i] + was3A068;
+    const float s51 = kForm.late_sums_late_first ? (e1[i] + was29F10) + was45108 : (e1[i] + was45108) + was29F10;
+    const float s46 = kForm.late_sums_late_first ? e2[i] + was2EFCC : e2[i] + was3A068;
     const float m50 = a_side + was2969C;
     const float in_va = va[i], in_vb = vb[i];
     const float m55 = was29EE4 * kEight;
@@ -529,7 +607,7 @@ template <bool kBlocks>
     const float m57 = Fma(c29698, r296A8, was28E84);
     d296A8.Write(i, m57);
     o2969C = Fma(m57, c29694, r296A8);
-    const float s59 = s46 + was2EFCC;
+    const float s59 = kForm.late_sums_late_first ? s46 + was3A068 : s46 + was2EFCC;
     const float out_ua = s51 * kTwo;
     const float out_ub = s59 * kTwo;
     {
@@ -542,9 +620,8 @@ template <bool kBlocks>
     {
       const float picked = h29ED8.Picked();
       const float m73 = Fma(c29EC8, picked, was29EB0);
-      const float m74 = c29ECC * picked;
       h29ED8.Push(m73);
-      o29ED0 = Fma(m73, c29EC4, m74);
+      o29ED0 = kForm.late_29ED0_m73 ? Fma(picked, c29ECC, m73 * c29EC4) : Fma(m73, c29EC4, c29ECC * picked);
     }
     {
       const float m79 = Fma(h29EF4.Picked(), c29EEC, was29ED0);
@@ -577,9 +654,8 @@ template <bool kBlocks>
     {
       const float picked = h2EF94.Picked();
       const float m113 = Fma(c2EF84, picked, was2EF6C);
-      const float m114 = m113 * c2EF80;
       h2EF94.Push(m113);
-      o2EF8C = Fma(picked, c2EF88, m114);
+      o2EF8C = kForm.late_2EF8C_m113 ? Fma(m113, c2EF80, picked * c2EF88) : Fma(picked, c2EF88, m113 * c2EF80);
     }
     {
       const float m119 = Fma(h2EFB0.Picked(), c2EFA8, was2EF8C);
@@ -707,8 +783,19 @@ __attribute__((target("ssse3"))) inline void StoreGuestVector(uint8_t* p, __m128
 }
 
 // The four outputs, 4 floats at a time with VMX's flush mode on: the first two the dry input and the wet signal
-// mixed by the state's wet level (+92), the other two the wet tails at twice that level. Vectors at addresses the
-// title's lvx / stvx mask to 16 bytes (the plan declines the others).
+// mixed by the state's wet level (+92) (dry * x + wet * u, the vmaddfp fused with kFused, else a multiply then an
+// add), the other two the wet tails at twice that level. Vectors at addresses the title's lvx / stvx mask to 16 bytes
+// (the plan declines the others).
+template <bool kFused>
+__attribute__((target("ssse3"))) inline __m128 DryWet(__m128 dry, __m128 x, __m128 wet_u) {
+  if constexpr (kFused) {
+    __asm__("vfmadd213ps %2, %1, %0" : "+x"(dry) : "x"(x), "x"(wet_u));
+    return dry;
+  } else {
+    return _mm_add_ps(_mm_mul_ps(dry, x), wet_u);
+  }
+}
+template <bool kFused>
 __attribute__((target("ssse3"))) inline void OutputMix(const Memory& m, Guest s, uint32_t in_a, uint32_t in_b,
                                                        const uint32_t (&out)[4], const float* ua, const float* ub,
                                                        const float* va_tail, const float* vb_tail) {
@@ -720,8 +807,8 @@ __attribute__((target("ssse3"))) inline void OutputMix(const Memory& m, Guest s,
     for (uint32_t h = 0; h < 2; ++h) {
       const uint32_t k = j + 4 * h;
       xa[h] = LoadGuestVector(m.Host(in_a + 4 * k)), xb[h] = LoadGuestVector(m.Host(in_b + 4 * k));
-      ya[h] = _mm_add_ps(_mm_mul_ps(dry, xa[h]), _mm_mul_ps(wet, _mm_loadu_ps(ua + k)));
-      yb[h] = _mm_add_ps(_mm_mul_ps(dry, xb[h]), _mm_mul_ps(wet, _mm_loadu_ps(ub + k)));
+      ya[h] = DryWet<kFused>(dry, xa[h], _mm_mul_ps(wet, _mm_loadu_ps(ua + k)));
+      yb[h] = DryWet<kFused>(dry, xb[h], _mm_mul_ps(wet, _mm_loadu_ps(ub + k)));
       ta[h] = _mm_mul_ps(wet2, _mm_loadu_ps(va_tail + k)), tb[h] = _mm_mul_ps(wet2, _mm_loadu_ps(vb_tail + k));
     }
     for (uint32_t h = 0; h < 2; ++h) StoreGuestVector(m.Host(out[2] + 4 * (j + 4 * h)), ta[h]);
@@ -736,6 +823,8 @@ __attribute__((target("ssse3"))) inline void OutputMix(const Memory& m, Guest s,
 // What one call reads and writes, from its registers and the pointers they lead to.
 struct XAudioI3dl2Plan {
   uint32_t inputs[2] = {}, outputs[4] = {};
+  XAudioI3dl2Build build = XAudioI3dl2Build::kA;
+  VectorMultiplyAdd madd = VectorMultiplyAdd::kSplit;  // the title's recompiled vmaddfp
   // What it leaves that its caller may read: the state, the four outputs, the caller's word at r1 + 20.
   Range writes[6] = {};
 };
@@ -760,11 +849,15 @@ inline constexpr Position kPositions[] = {
 }  // namespace i3dl2
 
 // The call's plan from r1, r3 (the state), r4 (the two input pointers) and r5 (the output pointers: the first,
-// second, fourth and fifth). Declines (false) memory that is not plain, a channel buffer not 16-byte aligned (the
-// title's vector loads and stores would round it down), buffers laid over the state or the title's stack frame, and a
-// delay line's position from which the frame would write past the line.
+// second, fourth and fifth), for the title's build and its recompiled vmaddfp. Declines (false) memory that is not
+// plain, a channel buffer not 16-byte aligned (the title's vector loads and stores would round it down), buffers laid
+// over the state or the title's stack frame, a delay line's position from which the frame would write past the line,
+// and a fused vmaddfp on a host without AVX2, FMA and MOVBE.
 inline bool XAudioI3dl2Planned(const Memory& memory, uint32_t r1, uint32_t r3, uint32_t r4, uint32_t r5,
-                               XAudioI3dl2Plan& plan) {
+                               XAudioI3dl2Plan& plan, XAudioI3dl2Build build = XAudioI3dl2Build::kA,
+                               VectorMultiplyAdd madd = VectorMultiplyAdd::kSplit) {
+  plan.build = build, plan.madd = madd;
+  if (madd == VectorMultiplyAdd::kFused && !i3dl2::HostRunsFrameFma()) return false;
   if (!IsPlainMemory(r3, kXAudioI3dl2StateSize) || !IsPlainMemory(r1 + 20, 4) || !IsPlainMemory(r4, 8) ||
       !IsPlainMemory(r5, 20)) {
     return false;
@@ -806,6 +899,7 @@ inline bool XAudioI3dl2Planned(const Memory& memory, uint32_t r1, uint32_t r3, u
 }
 
 namespace i3dl2 {
+template <Form kForm, bool kFusedVectors>
 [[gnu::always_inline]] inline void Frame(const Memory& memory, uint32_t r1, uint32_t r3,
                                          const XAudioI3dl2Plan& plan) {
   const Guest s{memory.Host(r3)};
@@ -818,11 +912,11 @@ namespace i3dl2 {
                            uint32_t all_pass128, uint32_t mid, uint32_t all_pass256, uint32_t all_pass512,
                            uint32_t late) {
     load_input(at);
-    CrossfadeDelay<16384, true>(s + delay, input, c.delayed);
-    LowPass2(s + low, c.delayed, c.low);
-    TapDelay3<512>(s + early, c.low, c.early_a, c.early_b);
+    CrossfadeDelay<16384, true, kForm.delay>(s + delay, input, c.delayed);
+    LowPass2<kForm.low_pass_by_8>(s + low, c.delayed, c.low);
+    TapDelay3<512, kForm.tap_a_first>(s + early, c.low, c.early_a, c.early_b);
     AllPass128(s + all_pass128, c.early_a);
-    TapDelay3<2048>(s + mid, c.early_a, c.mid_a, c.mid_b);
+    TapDelay3<2048, kForm.tap_a_first>(s + mid, c.early_a, c.mid_a, c.mid_b);
     AllPass<256>(s + all_pass256, c.mid_a, c.mid_a);
     AllPass<512>(s + all_pass512, c.mid_a, c.diffused);
     TapDelay2<1024>(s + late, c.diffused, c.late_a, c.late_b);
@@ -832,41 +926,43 @@ namespace i3dl2 {
   EarlyMix(s, a, b, e1, e2);
   // ua, ub: the channels' first late taps; va, vb: their second.
   if (LateLinesInBlocks(s)) {
-    LateReverb<true>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
+    LateReverb<true, kForm>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
   } else {
-    LateReverb<false>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
+    LateReverb<false, kForm>(s, e1, e2, a.mid_b, b.mid_b, a.late_a, b.late_a, a.late_b, b.late_b);
   }
   AllPass<512>(s + 0x49130, a.late_a, a.late_a);
   AllPass<512>(s + 0x49948, a.late_a, a.late_a);
   AllPass<512>(s + 0x4A160, b.late_a, b.late_a);
   AllPass<512>(s + 0x4A978, b.late_a, b.late_a);
-  CrossfadeDelay<256, false>(s + 0x4B190, a.late_b, a.tail);
-  CrossfadeDelay<256, false>(s + 0x4B5B0, b.late_b, b.tail);
+  CrossfadeDelay<256, false, kForm.tail>(s + 0x4B190, a.late_b, a.tail);
+  CrossfadeDelay<256, false, kForm.tail>(s + 0x4B5B0, b.late_b, b.tail);
   _mm_setcsr(_mm_getcsr() | kXAudioI3dl2FlushMask);
-  OutputMix(memory, s, plan.inputs[0], plan.inputs[1], plan.outputs, a.late_a, b.late_a, a.tail, b.tail);
+  OutputMix<kFusedVectors>(memory, s, plan.inputs[0], plan.inputs[1], plan.outputs, a.late_a, b.late_a, a.tail, b.tail);
   Guest{memory.Host(r1 + 20)}.SetW(0, r3);
 }
 
 // The frame compiled for a host with AVX2, FMA and MOVBE (its multiply-adds one instruction each, its guest loads and
-// stores byte-swapped in the access), and for any x86-64 host.
+// stores byte-swapped in the access), and for any x86-64 host (the vmaddfp split only).
+template <Form kForm, bool kFusedVectors>
 __attribute__((target("avx2,fma,movbe"))) inline void FrameFma(const Memory& memory, uint32_t r1, uint32_t r3,
                                                               const XAudioI3dl2Plan& plan) {
-  Frame(memory, r1, r3, plan);
+  Frame<kForm, kFusedVectors>(memory, r1, r3, plan);
 }
-inline bool HostRunsFrameFma() {
-  uint32_t r[4], s[4];
-  __asm__("cpuid" : "=a"(r[0]), "=b"(r[1]), "=c"(r[2]), "=d"(r[3]) : "a"(1u), "c"(0u));
-  __asm__("cpuid" : "=a"(s[0]), "=b"(s[1]), "=c"(s[2]), "=d"(s[3]) : "a"(7u), "c"(0u));
-  constexpr uint32_t kFmaMovbeOsxsaveAvx = (1u << 12) | (1u << 22) | (1u << 27) | (1u << 28), kAvx2 = 1u << 5;
-  if ((r[2] & kFmaMovbeOsxsaveAvx) != kFmaMovbeOsxsaveAvx || (s[1] & kAvx2) == 0) return false;
-  uint32_t xcr0[2];
-  __asm__("xgetbv" : "=a"(xcr0[0]), "=d"(xcr0[1]) : "c"(0u));
-  return (xcr0[0] & 6u) == 6u;
-}
-inline const bool kHostRunsFrameFma = HostRunsFrameFma();
+template <Form kForm>
 inline void FramePlain(const Memory& memory, uint32_t r1, uint32_t r3, const XAudioI3dl2Plan& plan) {
-  Frame(memory, r1, r3, plan);
+  Frame<kForm, false>(memory, r1, r3, plan);
 }
+template <Form kForm>
+inline void FrameOf(const Memory& memory, uint32_t r1, uint32_t r3, const XAudioI3dl2Plan& plan, bool use_fma) {
+  if (plan.madd == VectorMultiplyAdd::kFused) {
+    FrameFma<kForm, true>(memory, r1, r3, plan);
+  } else if (use_fma) {
+    FrameFma<kForm, false>(memory, r1, r3, plan);
+  } else {
+    FramePlain<kForm>(memory, r1, r3, plan);
+  }
+}
+
 
 }  // namespace i3dl2
 
@@ -876,10 +972,12 @@ inline void FramePlain(const Memory& memory, uint32_t r1, uint32_t r3, const XAu
 inline void XAudioI3dl2Reverb(const Memory& memory, uint32_t r1, uint32_t r3, const XAudioI3dl2Plan& plan,
                               uint32_t& csr, bool use_fma = i3dl2::kHostRunsFrameFma) {
   _mm_setcsr(csr & ~kXAudioI3dl2FlushMask);
-  if (use_fma) {
-    i3dl2::FrameFma(memory, r1, r3, plan);
-  } else {
-    i3dl2::FramePlain(memory, r1, r3, plan);
+  switch (plan.build) {
+    case XAudioI3dl2Build::kA: i3dl2::FrameOf<i3dl2::kFormA>(memory, r1, r3, plan, use_fma); break;
+    case XAudioI3dl2Build::kB: i3dl2::FrameOf<i3dl2::kFormB>(memory, r1, r3, plan, use_fma); break;
+    case XAudioI3dl2Build::kC: i3dl2::FrameOf<i3dl2::kFormC>(memory, r1, r3, plan, use_fma); break;
+    case XAudioI3dl2Build::kD: i3dl2::FrameOf<i3dl2::kFormD>(memory, r1, r3, plan, use_fma); break;
+    case XAudioI3dl2Build::kE: i3dl2::FrameOf<i3dl2::kFormE>(memory, r1, r3, plan, use_fma); break;
   }
   csr &= ~kXAudioI3dl2FlushMask;
   _mm_setcsr(csr);
