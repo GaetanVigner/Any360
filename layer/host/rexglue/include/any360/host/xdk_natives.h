@@ -212,11 +212,12 @@ inline void CrtWcslen(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   }
   RunSlow(Function::kWcslen, ctx, base, original);
 }
+extern bool g_unchecked;
 // strchr: r3 string, r4 character; returns the address of its first occurrence or 0.
 inline void CrtStrchr(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
     uint64_t r3;
-    if (any360::xdk::CrtStrchr(g_memory, ctx.r3.u64, ctx.r4.u32, r3)) [[likely]] {
+    if (g_unchecked && any360::xdk::CrtStrchr(g_memory, ctx.r3.u64, ctx.r4.u32, r3)) [[likely]] {
       ctx.r3.u64 = r3;
       return;
     }
@@ -373,7 +374,7 @@ inline void CrtStrstr(PPCContext& ctx, uint8_t* base, GuestFunction original) {
 inline void CrtMbtowc(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (g_mode == Mode::kNative) [[likely]] {
     uint64_t r3;
-    if (any360::xdk::CrtMbtowc(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, r3)) [[likely]] {
+    if (g_unchecked && any360::xdk::CrtMbtowc(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, r3)) [[likely]] {
       ctx.r3.u64 = r3;
       return;
     }
@@ -905,7 +906,7 @@ inline void CrtExpNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
 inline void CrtCtypeNative(PPCContext& ctx, uint8_t* base, GuestFunction original,
                            const any360::xdk::CrtCtypeBuild* build) {
   if (g_mode == Mode::kNative) [[likely]] {
-    if (crt::Ctype(ctx, *build)) [[likely]] return;
+    if (g_unchecked && crt::Ctype(ctx, *build)) [[likely]] return;
     original(ctx, base);
     return;
   }

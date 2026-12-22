@@ -1164,7 +1164,7 @@ thread_local bool g_in_crt_parse = false;
 void RunCrtSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const void* build) {
   const uint32_t f = uint32_t(function);
   Mode mode = SlowMode(f, base);
-  const bool checked = function == Function::kWcsicmp || function == Function::kCtype ||
+  const bool checked = function == Function::kWcsicmp ||
                        function == Function::kStrtol;
   if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked && !checked)) {
     original(ctx, base);
