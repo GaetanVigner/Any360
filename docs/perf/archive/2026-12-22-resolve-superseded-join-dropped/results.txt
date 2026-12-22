@@ -1,0 +1,11 @@
+exe 12/22/2026 22:10:01 / 12/22/2026 22:09:41
+old NVIDIA gfx_render_tests: a resolve after a newer one, over an older image: the newer one holds 256 rows (want 288), memory in its first rows FF00FF00, its last 00000000, after it 00000000
+old NVIDIA gfx_render_tests: 1 failing checks
+old Radeon gfx_render_tests: a resolve after a newer one, over an older image: the newer one holds 256 rows (want 288), memory in its first rows FF00FF00, its last 00000000, after it 00000000
+old Radeon gfx_render_tests: 1 failing checks
+old replay exit 0 swaps 7
+new NVIDIA gfx_render_tests: a resolve after a newer one, over an older image: the newer one holds 288 rows (want 288), memory in its first rows FF00FF00, its last FF00FF00, after it FFFF0000
+new NVIDIA gfx_render_tests: 0 failing checks
+new Radeon gfx_render_tests: a resolve after a newer one, over an older image: the newer one holds 288 rows (want 288), memory in its first rows FF00FF00, its last FF00FF00, after it FFFF0000
+new Radeon gfx_render_tests: 0 failing checks
+new replay exit 0 swaps 7

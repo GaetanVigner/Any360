@@ -9068,6 +9068,14 @@ void VulkanRenderer::JoinContainingResolve(uint32_t& dest_base, VkFormat format,
     // reach below the image, which grows to hold it (Test Drive Unlimited's second screen band starts at row 352
     // of the first band's 384-row image).
     if (dx < 0 || uint32_t(dx) + width > c.image.width / c.scale) continue;
+    // Only an image whose rows above are still the newest there: its texture source, dropped or trimmed by the
+    // resolves that wrote over its memory since. Joined, the whole image is a source again, those old rows included:
+    // Far Cry 3's 320x176 resolve right after its 640x352 light buffer joined an older 320-wide image reaching into
+    // that buffer, whose last 32 rows were then cut off, never written back (a band of noise under the scene).
+    if (textures_ && !std::getenv("ANY360_TMP_OLDJOIN")) {
+      const TextureCache::GpuSource* held = textures_->FindGpuSource(it->first);
+      if (!held || held->height / std::max(held->scale, 1u) < uint32_t(dy)) continue;
+    }
     // Beside another, as the halves and tiles above: reaching the destination's right side, or right of the last
     // resolve there on its rows. A tiled offset matches other places too: Far Cry 3's 864-wide resolve to a new
     // 1280-pitch destination matched x 256, row 352 of an older 1280x1760 image below which it lies, joined there

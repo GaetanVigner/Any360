@@ -8079,6 +8079,56 @@ int main(int argc, char** argv) {
     SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
   }
 
+  // A resolve right after a newer one's end, at a row of an older image that one wrote over (Far Cry 3's 320-wide
+  // resolve after its 640x352 light buffer): not joined into the older image, whose first rows are not the newest
+  // there. Joined, that image was a source again over its whole height, and the newer resolve lost its last 32 rows
+  // (a texture over it read memory, which never got them).
+  if (vk::TextureCache* cache = renderer.texture_cache()) {
+    constexpr uint32_t kWide = 256, kTall = 288;
+    const uint32_t rect = kVertices + 0x800;
+    const uint32_t newer = 0x520000, older = newer + 256 * 512 * 4, after = newer + kTall * 512 * 4;
+    const vk::SurfaceKey key{0, kWide, 0, 0};
+    s.Put({Type0(0x2000, 2), kWide, 0u << 16 | 0});  // RB_SURFACE_INFO pitch 256, RB_COLOR_INFO k_8_8_8_8
+    s.Put({Type0(0x2080, 3), 0, 0, 512u << 16 | kWide});
+    s.Put({Type0(0x200E, 2), 0, 512u << 16 | kWide});
+    s.Run();
+    const float rv[3][2] = {{0, 0}, {float(kWide), 0}, {float(kWide), float(kTall)}};
+    for (uint32_t i = 0; i < 3; ++i) {
+      SetBig(rect + 8 * i, Bits(rv[i][0]));
+      SetBig(rect + 8 * i + 4, Bits(rv[i][1]));
+    }
+    auto resolve = [&](uint32_t base, uint32_t pitch, const float* colour) {
+      CHECK(renderer.ClearColor(key, colour));
+      s.Put({Type3(pm4::SET_CONSTANT, 3), 1u << 16 | 0, rect | 3, 2u | 6u << 2});
+      s.Put({Type0(0x2318, 4), 0u, base, pitch | kTall << 16, 6u << 7});  // k_8_8_8_8, no swap
+      s.Reg(0x2208, 6);
+      s.DrawAuto(8, 3);
+      s.Reg(0x2208, 4);
+      s.Run();
+    };
+    const float red[4] = {1, 0, 0, 1}, green[4] = {0, 1, 0, 1}, blue[4] = {0, 0, 1, 1};
+    resolve(older, kWide, red);
+    resolve(newer, 512, green);  // its rows 256-287 over the older one's rows 0-63
+    resolve(after, kWide, blue);  // the older one's row 64
+    const vk::TextureCache::GpuSource* held = cache->FindGpuSource(newer);
+    const uint32_t rows = held ? held->height : 0;
+    CHECK(renderer.WriteBackForTools(newer));
+    CHECK(renderer.WriteBackForTools(after) || cache->FindGpuSource(older));
+    auto word = [&](uint32_t base, int32_t y, uint32_t pitch) {
+      uint32_t value;
+      std::memcpy(&value, g_memory + base + uint32_t(vk::TiledOffset2D(10, y, pitch, 2)), 4);
+      return value;
+    };
+    const uint32_t top = word(newer, 10, 512), last = word(newer, 280, 512), next = word(after, 10, kWide);
+    std::printf("gfx_render_tests: a resolve after a newer one, over an older image: the newer one holds %u rows (want %u), "
+                "memory in its first rows %08X, its last %08X, after it %08X\n", rows, kTall, top, last, next);
+    CHECK(rows == kTall && top == last && next != last);
+    cache->DropGpuSources(newer, newer + 0x100000);
+    SetBig(rect + 8 * 1, Bits(float(kSize)));  // the copy rectangle as the scenarios after expect it
+    SetBig(rect + 8 * 2, Bits(float(kSize)));
+    SetBig(rect + 8 * 2 + 4, Bits(float(kSize)));
+  }
+
   // A capture's start state (Renderer::SaveState): two bands kept on the GPU (288 rows each, not read back) resolved
   // before a capture starts, then presented in turn by its kicks. Replayed into a fresh renderer with the state put
   // back: the frames the capture recorded, and the same resolve layout (every resolve and GPU source kept from the
