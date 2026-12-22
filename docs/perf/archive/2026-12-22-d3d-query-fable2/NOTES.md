@@ -32,8 +32,10 @@ loc_8220BE14: li r6,0; lwz r3,4(r31); li r5,16; addi r4,r1,80; bl 0x8220be78; cm
 ```
 
 It calls GetData until it returns S_OK, with nothing between two calls (no yield, no sleep), then turns the visible
-sample count into a percentage of the total. `sub_8220BCF8` calls it for each query of a list (its caller
-`sub_82192640`); `sub_82B84060` has the same loop on an event query (a GPU flush, size 4). Every call of the loop but
+sample count into a percentage of the total. Two callers walk a list of 12-byte entries (word 0 flags, word 1 the
+query) and wait on each in turn: `sub_8220BCF8` (its caller `sub_82192640`) and `sub_82B26AE0` (its caller
+`sub_8228D5C0`; it then hands each visible entry to `sub_82B26D68`). So each list costs one full GPU round trip per
+query, waited for one after another with the CPU spinning; `sub_82B84060` has the same loop on an event query (a GPU flush, size 4). Every call of the loop but
 the last finds the query in flight (S_FALSE: the GPU's done frame behind the query's) and costs a few loads, a compare
 and the save and restore of r15-r31 (which is why 27% of the function's time is in `__savegprlr_15` /
 `__restgprlr_15`: many very short calls). The last call reads the blocks and returns. So the time is the GPU's result
