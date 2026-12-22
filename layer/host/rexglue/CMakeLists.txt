@@ -15,7 +15,8 @@ if(WIN32)
 else()
   target_link_libraries(any360_host_diagnostics PUBLIC ${CMAKE_DL_LIBS})
 endif()
-add_library(any360_host_rexglue STATIC src/rexglue.cpp src/system.cpp src/title_window.cpp src/guest_fibers.cpp)
+add_library(any360_host_rexglue STATIC src/rexglue.cpp src/system.cpp src/title_window.cpp src/guest_fibers.cpp
+            src/pointer_lock.cpp)
 target_include_directories(any360_host_rexglue PUBLIC include)
 # any360_bind_xapi_fibers(<title target> <title's generated folder>): XAPI's fiber functions found in the title's
 # generated code (tools/xapi_fibers.py) and bound on Any360's guest fibers (any360/host/guest_fibers.h), the bindings
@@ -390,6 +391,12 @@ if(WIN32)
     target_include_directories(host_title_window_tests PRIVATE include ../../gfx/third_party/vulkan-headers/include)
     target_compile_options(host_title_window_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_title_window_tests COMMAND host_title_window_tests)
+    # The mouse pointer held while a pad is in use (pointer_lock.h): when, and how often the UI thread is asked.
+    add_executable(host_pointer_lock_tests tests/host_pointer_lock_tests.cpp)
+    target_include_directories(host_pointer_lock_tests PRIVATE include)
+    target_link_libraries(host_pointer_lock_tests PRIVATE any360_sys)
+    target_compile_options(host_pointer_lock_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_pointer_lock_tests COMMAND host_pointer_lock_tests)
     # The keyboard player's layout as the runtime's keyboard driver settings (keyboard_binds.h).
     add_executable(host_keyboard_tests tests/host_keyboard_tests.cpp)
     target_include_directories(host_keyboard_tests PRIVATE include)

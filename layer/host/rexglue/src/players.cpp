@@ -1,4 +1,5 @@
 #include "any360/host/players.h"
+#include "any360/host/pointer_lock.h"
 
 // The runtime's device assignment hook (ReXGlue 0.10). A title on an older runtime (The Simpsons Game's 0.8) has none:
 // there the runtime keeps its own order of devices and players, and the glyphs follow the default family.
@@ -9,6 +10,7 @@
 #define ANY360_DEVICE_ASSIGNMENT 0
 #endif
 #include <rex/input/input_system.h>
+#include <rex/runtime.h>
 
 #include <algorithm>
 #include <array>
@@ -204,6 +206,7 @@ void ObservePlayer(rex::input::InputSystem* input, uint32_t user, const sys::Gam
     }
     pad = read ? FromX(alone) : sys::GamepadState{};
   }
+  if (pad_local != sys::PlayerSlots::kNone) PadPolled(rex::Runtime::instance(), pad);
   const auto now = Clock::now();
   std::lock_guard lock(g_players);
   UserSeen& seen = g_seen[user];

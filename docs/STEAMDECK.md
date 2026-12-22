@@ -79,6 +79,10 @@ Titles the launcher starts run **inside the launcher's sandbox**, on its runtime
 3. Steam Input: keep the default "Gamepad" layout. The Deck's controls should reach the titles as Steam's virtual
    Xbox pad, with Any360's Steam Deck prompts (docs/GLYPHS.md); a title started by the launcher is the launcher's
    child process, so it should get the launcher's layout (check 6).
+   In Desktop Mode, Steam's desktop layout also moves the mouse with the right stick, next to the pad the title reads.
+   While a pad is in use, the title's window holds the pointer hidden in its middle (`any360_pointer_lock`, on by
+   default, titles on Any360 with this setting; `layer/host/rexglue/src/pointer_lock.cpp`): it comes back 3 seconds after
+   the pad's last input, and at once for an overlay. A title on ReXGlue 0.8 (GTK window) cannot do it.
 4. Arguments for a title (for example a game folder elsewhere): Properties > Launch Options, added after the app id
    in the target Steam wrote (`flatpak run io.github.gaetanvigner.any360.<id> --game_data_root=/run/media/...`).
 
