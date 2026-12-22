@@ -1,0 +1,451 @@
+== mix_ramp_loop_avx2 -mcpu=znver4
+Iterations:        100
+Instructions:      1900
+Total Cycles:      716
+Total uOps:        1900
+
+Dispatch Width:    6
+uOps Per Cycle:    2.65
+IPC:               2.65
+Block RThroughput: 7.0
+
+
+Cycles with backend pressure increase [ 92.32% ]
+Throughput Bottlenecks: 
+  Resource Pressure       [ 91.48% ]
+  - Zn4FP0  [ 91.06% ]
+  - Zn4FP1  [ 91.06% ]
+  - Zn4FP45  [ 1.12% ]
+  - Zn4FPSt  [ 12.99% ]
+  Data Dependencies:      [ 53.63% ]
+  - Register Dependencies [ 53.63% ]
+  - Memory Dependencies   [ 0.00% ]
+
+Critical sequence based on the simulation:
+
+              Instruction                                 Dependency Information
+ +----< 8.    vfmadd213ps	%ymm4, %ymm0, %ymm6
+ |
+ |    < loop carried > 
+ |
+ |      0.    vmovdqu	(%rcx,%rax), %ymm4
+ |      1.    vmovdqu	32(%rcx,%rax), %ymm5
+ +----> 2.    vpshufb	%ymm3, %ymm4, %ymm4               ## RESOURCE interference:  Zn4FP1 [ probability: 94% ]
+ +----> 3.    vpshufb	%ymm3, %ymm5, %ymm5               ## RESOURCE interference:  Zn4FP1 [ probability: 94% ]
+ |      4.    vmovdqu	(%rdx,%rax), %ymm6
+ |      5.    vmovdqu	32(%rdx,%rax), %ymm7
+ |      6.    vpshufb	%ymm3, %ymm6, %ymm6
+ |      7.    vpshufb	%ymm3, %ymm7, %ymm7
+ |      8.    vfmadd213ps	%ymm4, %ymm0, %ymm6
+ +----> 9.    vfmadd213ps	%ymm5, %ymm2, %ymm7       ## REGISTER dependency:  %ymm5
+ |      10.   vaddps	%ymm1, %ymm0, %ymm0
+ |      11.   vaddps	%ymm1, %ymm2, %ymm2
+ |      12.   vpshufb	%ymm3, %ymm6, %ymm4
+ |      13.   vmovdqu	%ymm4, (%rcx,%rax)
+ |      14.   vpshufb	%ymm3, %ymm7, %ymm4
+ |      15.   vmovdqu	%ymm4, 32(%rcx,%rax)
+ |      16.   addq	$64, %rax
+ |      17.   cmpl	$1024, %eax
+ |      18.   jne	""-80
+ |
+ |    < loop carried > 
+ |
+ +----> 2.    vpshufb	%ymm3, %ymm4, %ymm4               ## RESOURCE interference:  Zn4FP0 [ probability: 94% ]
+
+
+Instruction Info:
+[1]: #uOps
+[2]: Latency
+[3]: RThroughput
+[4]: MayLoad
+[5]: MayStore
+[6]: HasSideEffects (U)
+
+[1]    [2]    [3]    [4]    [5]    [6]    Instructions:
+ 1      8     0.50    *                   vmovdqu	(%rcx,%rax), %ymm4
+ 1      8     0.50    *                   vmovdqu	32(%rcx,%rax), %ymm5
+ 1      2     1.00                        vpshufb	%ymm3, %ymm4, %ymm4
+ 1      2     1.00                        vpshufb	%ymm3, %ymm5, %ymm5
+ 1      8     0.50    *                   vmovdqu	(%rdx,%rax), %ymm6
+ 1      8     0.50    *                   vmovdqu	32(%rdx,%rax), %ymm7
+ 1      2     1.00                        vpshufb	%ymm3, %ymm6, %ymm6
+ 1      2     1.00                        vpshufb	%ymm3, %ymm7, %ymm7
+ 1      4     0.50                        vfmadd213ps	%ymm4, %ymm0, %ymm6
+ 1      4     0.50                        vfmadd213ps	%ymm5, %ymm2, %ymm7
+ 1      3     0.50                        vaddps	%ymm1, %ymm0, %ymm0
+ 1      3     0.50                        vaddps	%ymm1, %ymm2, %ymm2
+ 1      2     1.00                        vpshufb	%ymm3, %ymm6, %ymm4
+ 1      1     1.00           *            vmovdqu	%ymm4, (%rcx,%rax)
+ 1      2     1.00                        vpshufb	%ymm3, %ymm7, %ymm4
+ 1      1     1.00           *            vmovdqu	%ymm4, 32(%rcx,%rax)
+ 1      1     0.25                        addq	$64, %rax
+ 1      1     0.25                        cmpl	$1024, %eax
+ 1      1     0.50                        jne	""-80
+
+
+Resources:
+[0]   - Zn4AGU0
+[1]   - Zn4AGU1
+[2]   - Zn4AGU2
+[3]   - Zn4ALU0
+[4]   - Zn4ALU1
+[5]   - Zn4ALU2
+[6]   - Zn4ALU3
+[7]   - Zn4BRU1
+[8]   - Zn4FP0
+[9]   - Zn4FP1
+[10]  - Zn4FP2
+[11]  - Zn4FP3
+[12.0] - Zn4FP45
+[12.1] - Zn4FP45
+[13]  - Zn4FPSt
+[14.0] - Zn4LSU
+[14.1] - Zn4LSU
+[14.2] - Zn4LSU
+[15.0] - Zn4Load
+[15.1] - Zn4Load
+[15.2] - Zn4Load
+[16.0] - Zn4Store
+[16.1] - Zn4Store
+
+
+Resource pressure per iteration:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12.0] [12.1] [13]   [14.0] [14.1] [14.2] [15.0] [15.1] [15.2] [16.0] [16.1] 
+ -      -      -     0.60   0.60   0.60   0.60   0.60   7.00   7.00   1.00   1.00   3.00   3.00   2.00   2.00   2.00   2.00   1.33   1.33   1.34   1.00   1.00   
+
+Resource pressure by instruction:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12.0] [12.1] [13]   [14.0] [14.1] [14.2] [15.0] [15.1] [15.2] [16.0] [16.1] Instructions:
+ -      -      -      -      -      -      -      -      -      -      -      -     0.01   0.99    -     0.02   0.95   0.03   0.33   0.33   0.34    -      -     vmovdqu	(%rcx,%rax), %ymm4
+ -      -      -      -      -      -      -      -      -      -      -      -     1.00    -      -     0.94   0.03   0.03   0.33   0.34   0.33    -      -     vmovdqu	32(%rcx,%rax), %ymm5
+ -      -      -      -      -      -      -      -      -     2.00    -      -      -      -      -      -      -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm4, %ymm4
+ -      -      -      -      -      -      -      -     2.00    -      -      -      -      -      -      -      -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm5, %ymm5
+ -      -      -      -      -      -      -      -      -      -      -      -     0.01   0.99    -     0.03   0.04   0.93   0.34   0.33   0.33    -      -     vmovdqu	(%rdx,%rax), %ymm6
+ -      -      -      -      -      -      -      -      -      -      -      -     1.00    -      -     0.03   0.93   0.04   0.33   0.33   0.34    -      -     vmovdqu	32(%rdx,%rax), %ymm7
+ -      -      -      -      -      -      -      -      -     2.00    -      -      -      -      -      -      -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm6, %ymm6
+ -      -      -      -      -      -      -      -     2.00    -      -      -      -      -      -      -      -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm7, %ymm7
+ -      -      -      -      -      -      -      -      -     1.00    -      -      -      -      -      -      -      -      -      -      -      -      -     vfmadd213ps	%ymm4, %ymm0, %ymm6
+ -      -      -      -      -      -      -      -     1.00    -      -      -      -      -      -      -      -      -      -      -      -      -      -     vfmadd213ps	%ymm5, %ymm2, %ymm7
+ -      -      -      -      -      -      -      -      -      -      -     1.00    -      -      -      -      -      -      -      -      -      -      -     vaddps	%ymm1, %ymm0, %ymm0
+ -      -      -      -      -      -      -      -      -      -     1.00    -      -      -      -      -      -      -      -      -      -      -      -     vaddps	%ymm1, %ymm2, %ymm2
+ -      -      -      -      -      -      -      -      -     2.00    -      -      -      -      -      -      -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm6, %ymm4
+ -      -      -      -      -      -      -      -      -      -      -      -      -     1.00   1.00   0.93   0.03   0.04    -      -      -      -     1.00   vmovdqu	%ymm4, (%rcx,%rax)
+ -      -      -      -      -      -      -      -     2.00    -      -      -      -      -      -      -      -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm7, %ymm4
+ -      -      -      -      -      -      -      -      -      -      -      -     0.98   0.02   1.00   0.05   0.02   0.93    -      -      -     1.00    -     vmovdqu	%ymm4, 32(%rcx,%rax)
+ -      -      -      -     0.40   0.20   0.40    -      -      -      -      -      -      -      -      -      -      -      -      -      -      -      -     addq	$64, %rax
+ -      -      -     0.20   0.20   0.40   0.20    -      -      -      -      -      -      -      -      -      -      -      -      -      -      -      -     cmpl	$1024, %eax
+ -      -      -     0.40    -      -      -     0.60    -      -      -      -      -      -      -      -      -      -      -      -      -      -      -     jne	""-80
+== mix_ramp_loop_avx2 -mcpu=alderlake
+Iterations:        100
+Instructions:      1900
+Total Cycles:      425
+Total uOps:        2000
+
+Dispatch Width:    6
+uOps Per Cycle:    4.71
+IPC:               4.47
+Block RThroughput: 4.0
+
+
+Cycles with backend pressure increase [ 52.47% ]
+Throughput Bottlenecks: 
+  Resource Pressure       [ 51.53% ]
+  - ADLPPort01  [ 50.82% ]
+  - ADLPPort02  [ 7.76% ]
+  - ADLPPort03  [ 7.76% ]
+  - ADLPPort05  [ 50.82% ]
+  - ADLPPort10  [ 7.76% ]
+  Data Dependencies:      [ 50.35% ]
+  - Register Dependencies [ 50.35% ]
+  - Memory Dependencies   [ 0.00% ]
+
+Critical sequence based on the simulation:
+
+              Instruction                                 Dependency Information
+ +----< 10.   vaddps	%ymm1, %ymm0, %ymm0
+ |
+ |    < loop carried > 
+ |
+ |      0.    vmovdqu	(%rcx,%rax), %ymm4
+ |      1.    vmovdqu	32(%rcx,%rax), %ymm5
+ +----> 2.    vpshufb	%ymm3, %ymm4, %ymm4               ## RESOURCE interference:  ADLPPort05 [ probability: 85% ]
+ |      3.    vpshufb	%ymm3, %ymm5, %ymm5
+ |      4.    vmovdqu	(%rdx,%rax), %ymm6
+ |      5.    vmovdqu	32(%rdx,%rax), %ymm7
+ |      6.    vpshufb	%ymm3, %ymm6, %ymm6
+ |      7.    vpshufb	%ymm3, %ymm7, %ymm7
+ +----> 8.    vfmadd213ps	%ymm4, %ymm0, %ymm6       ## REGISTER dependency:  %ymm4
+ |      9.    vfmadd213ps	%ymm5, %ymm2, %ymm7
+ |      10.   vaddps	%ymm1, %ymm0, %ymm0
+ |      11.   vaddps	%ymm1, %ymm2, %ymm2
+ +----> 12.   vpshufb	%ymm3, %ymm6, %ymm4               ## REGISTER dependency:  %ymm6
+ |      13.   vmovdqu	%ymm4, (%rcx,%rax)
+ |      14.   vpshufb	%ymm3, %ymm7, %ymm4
+ |      15.   vmovdqu	%ymm4, 32(%rcx,%rax)
+ |      16.   addq	$64, %rax
+ |      17.   cmpl	$1024, %eax
+ |      18.   jne	""-80
+ |
+ |    < loop carried > 
+ |
+ +----> 7.    vpshufb	%ymm3, %ymm7, %ymm7               ## RESOURCE interference:  ADLPPort01 [ probability: 85% ]
+
+
+Instruction Info:
+[1]: #uOps
+[2]: Latency
+[3]: RThroughput
+[4]: MayLoad
+[5]: MayStore
+[6]: HasSideEffects (U)
+
+[1]    [2]    [3]    [4]    [5]    [6]    Instructions:
+ 1      8     0.33    *                   vmovdqu	(%rcx,%rax), %ymm4
+ 1      8     0.33    *                   vmovdqu	32(%rcx,%rax), %ymm5
+ 1      1     0.50                        vpshufb	%ymm3, %ymm4, %ymm4
+ 1      1     0.50                        vpshufb	%ymm3, %ymm5, %ymm5
+ 1      8     0.33    *                   vmovdqu	(%rdx,%rax), %ymm6
+ 1      8     0.33    *                   vmovdqu	32(%rdx,%rax), %ymm7
+ 1      1     0.50                        vpshufb	%ymm3, %ymm6, %ymm6
+ 1      1     0.50                        vpshufb	%ymm3, %ymm7, %ymm7
+ 1      4     0.50                        vfmadd213ps	%ymm4, %ymm0, %ymm6
+ 1      4     0.50                        vfmadd213ps	%ymm5, %ymm2, %ymm7
+ 1      3     0.50                        vaddps	%ymm1, %ymm0, %ymm0
+ 1      3     0.50                        vaddps	%ymm1, %ymm2, %ymm2
+ 1      1     0.50                        vpshufb	%ymm3, %ymm6, %ymm4
+ 2      12    0.50           *            vmovdqu	%ymm4, (%rcx,%rax)
+ 1      1     0.50                        vpshufb	%ymm3, %ymm7, %ymm4
+ 2      12    0.50           *            vmovdqu	%ymm4, 32(%rcx,%rax)
+ 0      1     0.00                        addq	$64, %rax
+ 1      1     0.20                        cmpl	$1024, %eax
+ 1      1     0.50                        jne	""-80
+
+
+Resources:
+[0]   - ADLPPort00
+[1]   - ADLPPort01
+[2]   - ADLPPort02
+[3]   - ADLPPort03
+[4]   - ADLPPort04
+[5]   - ADLPPort05
+[6]   - ADLPPort06
+[7]   - ADLPPort07
+[8]   - ADLPPort08
+[9]   - ADLPPort09
+[10]  - ADLPPort10
+[11]  - ADLPPort11
+[12]  - ADLPPortInvalid
+
+
+Resource pressure per iteration:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12]   
+1.99   4.01   1.33   1.33   1.00   4.01   1.00   1.00   1.00   1.00   1.34   0.99    -     
+
+Resource pressure by instruction:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12]   Instructions:
+ -      -     0.33   0.33    -      -      -      -      -      -     0.34    -      -     vmovdqu	(%rcx,%rax), %ymm4
+ -      -     0.33   0.34    -      -      -      -      -      -     0.33    -      -     vmovdqu	32(%rcx,%rax), %ymm5
+ -     0.02    -      -      -     0.98    -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm4, %ymm4
+ -     0.97    -      -      -     0.03    -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm5, %ymm5
+ -      -     0.34   0.33    -      -      -      -      -      -     0.33    -      -     vmovdqu	(%rdx,%rax), %ymm6
+ -      -     0.33   0.33    -      -      -      -      -      -     0.34    -      -     vmovdqu	32(%rdx,%rax), %ymm7
+ -     0.03    -      -      -     0.97    -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm6, %ymm6
+ -     0.02    -      -      -     0.98    -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm7, %ymm7
+1.00    -      -      -      -      -      -      -      -      -      -      -      -     vfmadd213ps	%ymm4, %ymm0, %ymm6
+0.98   0.02    -      -      -      -      -      -      -      -      -      -      -     vfmadd213ps	%ymm5, %ymm2, %ymm7
+ -      -      -      -      -     1.00    -      -      -      -      -      -      -     vaddps	%ymm1, %ymm0, %ymm0
+ -     0.98    -      -      -     0.02    -      -      -      -      -      -      -     vaddps	%ymm1, %ymm2, %ymm2
+ -     0.99    -      -      -     0.01    -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm6, %ymm4
+ -      -      -      -      -      -      -      -     1.00   1.00    -      -      -     vmovdqu	%ymm4, (%rcx,%rax)
+ -     0.98    -      -      -     0.02    -      -      -      -      -      -      -     vpshufb	%ymm3, %ymm7, %ymm4
+ -      -      -      -     1.00    -      -     1.00    -      -      -      -      -     vmovdqu	%ymm4, 32(%rcx,%rax)
+ -      -      -      -      -      -      -      -      -      -      -      -      -     addq	$64, %rax
+0.01    -      -      -      -      -      -      -      -      -      -     0.99    -     cmpl	$1024, %eax
+ -      -      -      -      -      -     1.00    -      -      -      -      -      -     jne	""-80
+== mix_overwrite_loop -mcpu=znver4
+Iterations:        100
+Instructions:      900
+Total Cycles:      305
+Total uOps:        900
+
+Dispatch Width:    6
+uOps Per Cycle:    2.95
+IPC:               2.95
+Block RThroughput: 1.5
+
+
+Cycles with backend pressure increase [ 79.67% ]
+Throughput Bottlenecks: 
+  Resource Pressure       [ 0.00% ]
+  Data Dependencies:      [ 79.67% ]
+  - Register Dependencies [ 79.67% ]
+  - Memory Dependencies   [ 0.00% ]
+
+Critical sequence based on the simulation:
+
+              Instruction                                 Dependency Information
+ +----< 6.    addq	$16, %rax
+ |
+ |    < loop carried > 
+ |
+ +----> 0.    vmovdqu	16(%rdx,%rax), %xmm3              ## REGISTER dependency:  %rax
+ +----> 1.    vpshufb	%xmm1, %xmm3, %xmm3               ## REGISTER dependency:  %xmm3
+        2.    vmulps	%xmm0, %xmm3, %xmm3
+        3.    vpshufb	%xmm1, %xmm3, %xmm3
+        4.    vmovdqu	%xmm3, 16(%rcx,%rax)
+        5.    vaddps	%xmm2, %xmm0, %xmm0
+        6.    addq	$16, %rax
+        7.    cmpq	$1008, %rax
+        8.    jb	""-48
+
+
+Instruction Info:
+[1]: #uOps
+[2]: Latency
+[3]: RThroughput
+[4]: MayLoad
+[5]: MayStore
+[6]: HasSideEffects (U)
+
+[1]    [2]    [3]    [4]    [5]    [6]    Instructions:
+ 1      8     0.50    *                   vmovdqu	16(%rdx,%rax), %xmm3
+ 1      1     0.50                        vpshufb	%xmm1, %xmm3, %xmm3
+ 1      3     0.50                        vmulps	%xmm0, %xmm3, %xmm3
+ 1      1     0.50                        vpshufb	%xmm1, %xmm3, %xmm3
+ 1      1     1.00           *            vmovdqu	%xmm3, 16(%rcx,%rax)
+ 1      3     0.50                        vaddps	%xmm2, %xmm0, %xmm0
+ 1      1     0.25                        addq	$16, %rax
+ 1      1     0.25                        cmpq	$1008, %rax
+ 1      1     0.50                        jb	""-48
+
+
+Resources:
+[0]   - Zn4AGU0
+[1]   - Zn4AGU1
+[2]   - Zn4AGU2
+[3]   - Zn4ALU0
+[4]   - Zn4ALU1
+[5]   - Zn4ALU2
+[6]   - Zn4ALU3
+[7]   - Zn4BRU1
+[8]   - Zn4FP0
+[9]   - Zn4FP1
+[10]  - Zn4FP2
+[11]  - Zn4FP3
+[12.0] - Zn4FP45
+[12.1] - Zn4FP45
+[13]  - Zn4FPSt
+[14.0] - Zn4LSU
+[14.1] - Zn4LSU
+[14.2] - Zn4LSU
+[15.0] - Zn4Load
+[15.1] - Zn4Load
+[15.2] - Zn4Load
+[16.0] - Zn4Store
+[16.1] - Zn4Store
+
+
+Resource pressure per iteration:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12.0] [12.1] [13]   [14.0] [14.1] [14.2] [15.0] [15.1] [15.2] [16.0] [16.1] 
+ -      -      -     0.60   0.60   0.60   0.60   0.60   0.97   1.03   1.04   0.96   1.00   1.00   1.00   0.66   0.67   0.67   0.33   0.33   0.34   0.50   0.50   
+
+Resource pressure by instruction:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12.0] [12.1] [13]   [14.0] [14.1] [14.2] [15.0] [15.1] [15.2] [16.0] [16.1] Instructions:
+ -      -      -      -      -      -      -      -      -      -      -      -     0.81   0.19    -     0.34   0.36   0.30   0.33   0.33   0.34    -      -     vmovdqu	16(%rdx,%rax), %xmm3
+ -      -      -      -      -      -      -      -      -     0.13   0.87    -      -      -      -      -      -      -      -      -      -      -      -     vpshufb	%xmm1, %xmm3, %xmm3
+ -      -      -      -      -      -      -      -     0.97   0.03    -      -      -      -      -      -      -      -      -      -      -      -      -     vmulps	%xmm0, %xmm3, %xmm3
+ -      -      -      -      -      -      -      -      -     0.87   0.13    -      -      -      -      -      -      -      -      -      -      -      -     vpshufb	%xmm1, %xmm3, %xmm3
+ -      -      -      -      -      -      -      -      -      -      -      -     0.19   0.81   1.00   0.32   0.31   0.37    -      -      -     0.50   0.50   vmovdqu	%xmm3, 16(%rcx,%rax)
+ -      -      -      -      -      -      -      -      -      -     0.04   0.96    -      -      -      -      -      -      -      -      -      -      -     vaddps	%xmm2, %xmm0, %xmm0
+ -      -      -     0.03   0.37   0.23   0.37    -      -      -      -      -      -      -      -      -      -      -      -      -      -      -      -     addq	$16, %rax
+ -      -      -     0.17   0.23   0.37   0.23    -      -      -      -      -      -      -      -      -      -      -      -      -      -      -      -     cmpq	$1008, %rax
+ -      -      -     0.40    -      -      -     0.60    -      -      -      -      -      -      -      -      -      -      -      -      -      -      -     jb	""-48
+== mix_overwrite_loop -mcpu=alderlake
+Iterations:        100
+Instructions:      900
+Total Cycles:      319
+Total uOps:        900
+
+Dispatch Width:    6
+uOps Per Cycle:    2.82
+IPC:               2.82
+Block RThroughput: 1.5
+
+
+Cycles with backend pressure increase [ 51.72% ]
+Throughput Bottlenecks: 
+  Resource Pressure       [ 0.31% ]
+  - ADLPPort01  [ 0.31% ]
+  - ADLPPort05  [ 0.31% ]
+  Data Dependencies:      [ 51.72% ]
+  - Register Dependencies [ 51.72% ]
+  - Memory Dependencies   [ 0.00% ]
+
+Critical sequence based on the simulation:
+
+              Instruction                                 Dependency Information
+ +----< 6.    addq	$16, %rax
+ |
+ |    < loop carried > 
+ |
+ +----> 0.    vmovdqu	16(%rdx,%rax), %xmm3              ## REGISTER dependency:  %rax
+ +----> 1.    vpshufb	%xmm1, %xmm3, %xmm3               ## REGISTER dependency:  %xmm3
+        2.    vmulps	%xmm0, %xmm3, %xmm3
+        3.    vpshufb	%xmm1, %xmm3, %xmm3
+        4.    vmovdqu	%xmm3, 16(%rcx,%rax)
+        5.    vaddps	%xmm2, %xmm0, %xmm0
+        6.    addq	$16, %rax
+        7.    cmpq	$1008, %rax
+        8.    jb	""-48
+
+
+Instruction Info:
+[1]: #uOps
+[2]: Latency
+[3]: RThroughput
+[4]: MayLoad
+[5]: MayStore
+[6]: HasSideEffects (U)
+
+[1]    [2]    [3]    [4]    [5]    [6]    Instructions:
+ 1      7     0.33    *                   vmovdqu	16(%rdx,%rax), %xmm3
+ 1      1     0.50                        vpshufb	%xmm1, %xmm3, %xmm3
+ 1      4     0.50                        vmulps	%xmm0, %xmm3, %xmm3
+ 1      1     0.50                        vpshufb	%xmm1, %xmm3, %xmm3
+ 2      12    0.50           *            vmovdqu	%xmm3, 16(%rcx,%rax)
+ 1      3     0.50                        vaddps	%xmm2, %xmm0, %xmm0
+ 0      1     0.00                        addq	$16, %rax
+ 1      1     0.20                        cmpq	$1008, %rax
+ 1      1     0.50                        jb	""-48
+
+
+Resources:
+[0]   - ADLPPort00
+[1]   - ADLPPort01
+[2]   - ADLPPort02
+[3]   - ADLPPort03
+[4]   - ADLPPort04
+[5]   - ADLPPort05
+[6]   - ADLPPort06
+[7]   - ADLPPort07
+[8]   - ADLPPort08
+[9]   - ADLPPort09
+[10]  - ADLPPort10
+[11]  - ADLPPort11
+[12]  - ADLPPortInvalid
+
+
+Resource pressure per iteration:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12]   
+1.22   1.51   0.33   0.33   0.50   1.52   0.88   0.50   0.50   0.50   0.34   0.87    -     
+
+Resource pressure by instruction:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12]   Instructions:
+ -      -     0.33   0.33    -      -      -      -      -      -     0.34    -      -     vmovdqu	16(%rdx,%rax), %xmm3
+ -     0.49    -      -      -     0.51    -      -      -      -      -      -      -     vpshufb	%xmm1, %xmm3, %xmm3
+0.99   0.01    -      -      -      -      -      -      -      -      -      -      -     vmulps	%xmm0, %xmm3, %xmm3
+ -     0.51    -      -      -     0.49    -      -      -      -      -      -      -     vpshufb	%xmm1, %xmm3, %xmm3
+ -      -      -      -     0.50    -      -     0.50   0.50   0.50    -      -      -     vmovdqu	%xmm3, 16(%rcx,%rax)
+ -     0.48    -      -      -     0.52    -      -      -      -      -      -      -     vaddps	%xmm2, %xmm0, %xmm0
+ -      -      -      -      -      -      -      -      -      -      -      -      -     addq	$16, %rax
+0.11   0.02    -      -      -      -      -      -      -      -      -     0.87    -     cmpq	$1008, %rax
+0.12    -      -      -      -      -     0.88    -      -      -      -      -      -     jb	""-48

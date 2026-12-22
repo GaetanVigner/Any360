@@ -32,6 +32,7 @@
   "XAudio fill 2048",
   "XAudio fill 4096",
   "XAudio mix ramp",
+  "XAudio mix",
   "zlib inflate_fast",
   "png_read_filter_row",
   "strchr",

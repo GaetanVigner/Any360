@@ -84,6 +84,44 @@ __attribute__((target("avx,fma"))) inline __m128 Add(__m128 a, __m128 b) {
   return a;
 }
 
+// The mix's four running gains (the first four vectors' gains) and their step a group of four vectors (four times the
+// step a vector), made from the first gain and the step a vector by the function's own adds in their order.
+struct MixRampGains {
+  __m128 g[4];
+  __m128 step4;
+};
+__attribute__((target("avx,fma"))) inline MixRampGains MixRampStart(__m128 g0, __m128 step) {
+  const __m128 two = Add(step, step);
+  const __m128 g1 = Add(g0, step);
+  const __m128 three = Add(two, step);
+  const __m128 step4 = Add(two, two);
+  return {{g0, g1, Add(g0, two), Add(g0, three)}, step4};
+}
+// `groups` groups of four vectors on host pointers: destination = source * gain + destination (fused), each gain then
+// advanced by the step of a group. The gains come back advanced.
+__attribute__((target("avx,fma"))) inline void MixRampLoop(uint8_t* d, const uint8_t* s, uint32_t groups,
+                                                           MixRampGains& gains, __m128i swap) {
+  __m128 g0 = gains.g[0], g1 = gains.g[1], g2 = gains.g[2], g3 = gains.g[3];
+  const __m128 step4 = gains.step4;
+  for (uint32_t i = 0; i < groups; ++i, d += kMixRampGroup, s += kMixRampGroup) {
+    const __m128 d0 = LoadGuestVector(d, swap), d1 = LoadGuestVector(d + 16, swap);
+    const __m128 d2 = LoadGuestVector(d + 32, swap), d3 = LoadGuestVector(d + 48, swap);
+    const __m128 s0 = LoadGuestVector(s, swap), s1 = LoadGuestVector(s + 16, swap);
+    const __m128 s2 = LoadGuestVector(s + 32, swap), s3 = LoadGuestVector(s + 48, swap);
+    const __m128 m3 = FusedMultiplyAdd(s3, g3, d3), m0 = FusedMultiplyAdd(s0, g0, d0);
+    const __m128 m2 = FusedMultiplyAdd(s2, g2, d2), m1 = FusedMultiplyAdd(s1, g1, d1);
+    g0 = Add(g0, step4);
+    g1 = Add(g1, step4);
+    g2 = Add(g2, step4);
+    g3 = Add(g3, step4);
+    StoreGuestVector(d + 48, m3, swap);
+    StoreGuestVector(d, m0, swap);
+    StoreGuestVector(d + 32, m2, swap);
+    StoreGuestVector(d + 16, m1, swap);
+  }
+  gains.g[0] = g0, gains.g[1] = g1, gains.g[2] = g2, gains.g[3] = g3;
+}
+
 __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memory, VmxRegisters& x) {
   uint64_t* r = x.gpr;
   const __m128i swap = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
@@ -95,22 +133,20 @@ __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memor
   r[10] = lines;
   r[11] = lines;
   const __m128 step = LoadGuestVector(memory.Host(uint32_t(r[6]) & ~0xFu), swap);
-  const __m128 g0_start = LoadGuestVector(memory.Host(uint32_t(r[5]) & ~0xFu), swap);
-  const __m128 two = Add(step, step);
-  __m128 g1 = Add(g0_start, step);
-  const __m128 three = Add(two, step);
-  const __m128 step4 = Add(two, two);
-  __m128 g2 = Add(g0_start, two);
-  __m128 g3 = Add(g0_start, three);
-  __m128 g0 = g0_start;
+  MixRampGains gains = MixRampStart(LoadGuestVector(memory.Host(uint32_t(r[5]) & ~0xFu), swap), step);
+  __m128 g0 = gains.g[0], g1 = gains.g[1], g2 = gains.g[2], g3 = gains.g[3];
+  const __m128 step4 = gains.step4;
   r[11] = samples >> 2;
   const uint32_t groups = MixRampGroups(samples);
   if (groups) {
     uint8_t* d = memory.Host(uint32_t(dest) & ~0xFu);
     const uint8_t* s = memory.Host(uint32_t(source) & ~0xFu);
+    MixRampLoop(d, s, groups - 1, gains, swap);
+    g0 = gains.g[0], g1 = gains.g[1], g2 = gains.g[2], g3 = gains.g[3];
+    d += kMixRampGroup * (groups - 1), s += kMixRampGroup * (groups - 1);
     __m128 last_g0 = g0, last_g1 = g1, last_g2 = g2, last_g3 = g3;
     __m128 d0 = g0, d1 = g0, d2 = g0, s1 = g0, m0 = g0, m1 = g0, m2 = g0, m3 = g0;
-    for (uint32_t i = 0; i < groups; ++i, d += kMixRampGroup, s += kMixRampGroup) {
+    {
       last_g0 = g0;
       last_g1 = g1;
       last_g2 = g2;
@@ -185,6 +221,19 @@ __attribute__((target("avx2,fma"))) inline __m128 High(__m256 v) { return _mm256
 __attribute__((target("avx2,fma"))) inline __m256 Join(__m128 low, __m128 high) {
   return _mm256_insertf128_ps(_mm256_castps128_ps256(low), high, 1);
 }
+// MixRampLoop with two guest vectors a host vector: the gains [g0 g1] and [g2 g3].
+__attribute__((target("avx2,fma"))) inline void MixRampLoopAvx2(uint8_t* d, const uint8_t* s, uint32_t groups,
+                                                                __m256& g01, __m256& g23, __m256 step4, __m256i swap) {
+  for (uint32_t i = 0; i < groups; ++i, d += kMixRampGroup, s += kMixRampGroup) {
+    const __m256 d01 = LoadGuestVectors(d, swap), d23 = LoadGuestVectors(d + 32, swap);
+    const __m256 s01 = LoadGuestVectors(s, swap), s23 = LoadGuestVectors(s + 32, swap);
+    const __m256 m01 = FusedMultiplyAdd(s01, g01, d01), m23 = FusedMultiplyAdd(s23, g23, d23);
+    g01 = Add(g01, step4);
+    g23 = Add(g23, step4);
+    StoreGuestVectors(d, m01, swap);
+    StoreGuestVectors(d + 32, m23, swap);
+  }
+}
 
 __attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& memory, VmxRegisters& x) {
   uint64_t* r = x.gpr;
@@ -197,20 +246,20 @@ __attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& 
   r[10] = lines;
   r[11] = lines;
   const __m128 step = LoadGuestVector(memory.Host(uint32_t(r[6]) & ~0xFu), swap128);
-  const __m128 g0_start = LoadGuestVector(memory.Host(uint32_t(r[5]) & ~0xFu), swap128);
-  const __m128 two = Add(step, step);
-  const __m128 three = Add(two, step);
-  const __m128 step4_128 = Add(two, two);
+  const MixRampGains start = MixRampStart(LoadGuestVector(memory.Host(uint32_t(r[5]) & ~0xFu), swap128), step);
+  const __m128 step4_128 = start.step4;
   const __m256 step4 = Join(step4_128, step4_128);
-  __m256 g01 = Join(g0_start, Add(g0_start, step));
-  __m256 g23 = Join(Add(g0_start, two), Add(g0_start, three));
+  __m256 g01 = Join(start.g[0], start.g[1]);
+  __m256 g23 = Join(start.g[2], start.g[3]);
   r[11] = samples >> 2;
   const uint32_t groups = MixRampGroups(samples);
   if (groups) {
     uint8_t* d = memory.Host(uint32_t(dest) & ~0xFu);
     const uint8_t* s = memory.Host(uint32_t(source) & ~0xFu);
+    MixRampLoopAvx2(d, s, groups - 1, g01, g23, step4, swap);
+    d += kMixRampGroup * (groups - 1), s += kMixRampGroup * (groups - 1);
     __m256 last01 = g01, last23 = g23, d01 = g01, d23 = g01, s01 = g01, m01 = g01, m23 = g01;
-    for (uint32_t i = 0; i < groups; ++i, d += kMixRampGroup, s += kMixRampGroup) {
+    {
       last01 = g01;
       last23 = g23;
       d01 = LoadGuestVectors(d, swap);

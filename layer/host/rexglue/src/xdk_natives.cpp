@@ -37,7 +37,7 @@ REXCVAR_DEFINE_STRING(any360_xdk_skip, "", "Kernel",
                       "strncmp, strncpy, strrchr, tolower, toupper, wcsncpy, wcscpy, strncat, wcscmp, strlen, strcmp, "
                       "mbtowc, GetLastError, SetLastError, _stricmp, strstr, _finite, _isnan, _sptype, _get_exp, "
                       "_set_exp, _add_exp, XAudio mix ramp, D3D dirty constants, D3D dirty words, D3D set shader constants, XAudio fill, "
-                      "CreateFiber, ConvertThreadToFiber)");
+                      "CreateFiber, ConvertThreadToFiber, XAudio mix)");
 REXCVAR_DEFINE_BOOL(any360_xdk_unchecked, false, "Kernel",
                     "Any360: the bound library functions whose in-game check is pending (the C runtime's floor, ceil, "
                     "unsigned 64-bit to double, memcpy_s, memmove_s and _strtoi64, XAPI's CreateFiber and ConvertThreadToFiber) run as host routines; off: their own code (any360_xdk_verify and any360_xdk_bench run "
@@ -80,7 +80,7 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "unsigned 64-bit to double", "memcpy_s", "memmove_s", "_wcsicmp",
                                             "character class", "strtol", "_strtoi64",
                                             "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp", "CreateFiber",
-                                            "ConvertThreadToFiber"};
+                                            "ConvertThreadToFiber", "XAudio mix"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -1338,6 +1338,49 @@ void XAudioReverb(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   sides.differs = [](const PPCContext&, const PPCContext&) -> const char* { return nullptr; };
   sides.call = fmt::format("state {:08X}, inputs {:08X} {:08X}", ctx.r3.u32, plan.inputs[0], plan.inputs[1]);
   RunSides(mode, sides, ctx, base, original);
+}
+
+void RunXAudioMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, uint32_t fill_step,
+                      const XAudioMixImports& imports) {
+  const uint32_t f = uint32_t(Function::kXAudioMix);
+  const Mode mode = SlowMode(f, base);
+  const auto native = [=, &imports](PPCContext& c) {
+    if (!XAudioMixNative(c, base, lock, fill_step, imports)) original(c, base);
+  };
+  if (mode == Mode::kNative) {
+    native(ctx);
+    return;
+  }
+  any360::xdk::XAudioMixPlan plan;
+  if (mode == Mode::kOriginal ||
+      !any360::xdk::XAudioMixPlanned(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, lock, VectorStepIs16(fill_step),
+                                     plan)) {
+    original(ctx, base);
+    if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  // What either side leaves for its caller: the destination's samples, the matrix's gains, the destination's channel
+  // count, the lock's words; r3 and the flush mode. The stack frame is each side's own.
+  Sides sides;
+  sides.f = f;
+  sides.writes.assign(std::begin(plan.writes), std::end(plan.writes));
+  sides.work = plan.entries ? plan.entries : plan.destination_channels;
+  sides.native = native;
+  sides.differs = [](const PPCContext& a, const PPCContext& b) -> const char* {
+    if (a.r3.u32 != b.r3.u32) return "r3";
+    return (a.fpscr.csr ^ b.fpscr.csr) & 0x8040u ? "flush mode" : nullptr;
+  };
+  sides.call = fmt::format("mix {:08X} (mode {}, {} entries), voices {:08X} {:08X}, {} -> {} channels", ctx.r3.u32,
+                           plan.mode, plan.entries, ctx.r4.u32, ctx.r5.u32, plan.source_channels,
+                           plan.destination_channels);
+  // The lock held around both sides: each side takes it again as its owner, and no other thread changes the matrix,
+  // the samples or the lock's words while they are put back between the sides.
+  PPCContext held = ctx;
+  held.r1.u64 = uint32_t(ctx.r1.u32 - any360::xdk::kXAudioMixFrame);
+  XAudioMixKernel kernel{&held, base, &imports};
+  any360::xdk::XAudioMixLock(g_memory, lock, ctx.r13.u32, kernel);
+  RunSides(mode, sides, ctx, base, original);
+  any360::xdk::XAudioMixUnlock(g_memory, lock, ctx.r13.u32, kernel);
 }
 
 void RunCrtMath2Slow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original,

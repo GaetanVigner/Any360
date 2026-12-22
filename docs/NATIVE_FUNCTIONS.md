@@ -962,6 +962,34 @@ family, so a title that has the line gets them on its next build.
   the refusals).
 - Measured: docs/perf/archive/2026-12-22-xapi-fiber-create/ (NOTES.md, LIMITS.md).
 
+### XAudio's mix of one voice into another (2026-12-22)
+
+Crackdown's city spent 17.2 ms of a core a second in `sub_82A4B7C8`, half in the mix ramp already native, half in
+the function's own code: XAudio's lock, the matrix walk and its scalar steps, the overwrite mode, the copies and the
+clears. The whole function is now one native (`xdk::XAudioMix`, `layer/xdk/include/any360/xdk/xaudio_mix.h`), the
+mix ramp's loop shared with `XAudioMixRamp` (`xaudio.h`), the copies and clears through `XMemCpy` / `XMemSet`.
+
+| Function | Library | Handler | Declines | Crackdown | Test Drive Unlimited | The Simpsons Game |
+|---|---|---|---|---|---|---|
+| mix of one voice into another | XAudio | `XAudioMix` (lock, XMemSet's step global) | a null voice, no FMA3, samples off 16 bytes, memory not plain, a format step that divides by zero, writes over what it reads, a clear without a step of 16 | 0x82A4B7C8, binding prepared, in-game check pending | 0x826B5240, not bound | 0x82C3DC08, not bound |
+
+- The lock is the host's part: the native takes it through the title's own kernel imports, with r1 at the function's
+  frame; its address is a build's global (Crackdown 0x82D2AF58, Test Drive Unlimited 0x82C20700, The Simpsons Game
+  0x82E2D980), given by the binding.
+- Its arithmetic as the title's code does it: the steps in single precision with the flush mode off, the vectors with
+  it on (the host's control word written only where the mode changes), the gain wanted stored back as the scalar unit
+  stores it (a signalling NaN comes back quiet).
+- `xdk_xaudio_mix_tests` (against the model, both vector widths, declines) and `xdk_xaudio_mix_original_tests`
+  (against Crackdown's own statements made into a model by `tools/ppc_model.py` at build time, through the PowerPC
+  ABI: 2,900 calls, 0 different), `host_xdk_xaudio_mix_tests` (the binding: native path, declines, verify and bench
+  with the lock held around both sides).
+- Measured (docs/perf/archive/2026-12-22-xaudio-mix/, ten locked runs on lanes A and B): against Crackdown's own code
+  through the PowerPC ABI, one entry 351.5 -> 50.8 ns (6.9x), 12 entries 3,570 -> 274 ns (13.0x), overwrite 6.0x,
+  without a matrix 7.8-14.3x; the model 11-25x slower than the native; 0 B, 0 allocations. The bound (LIMITS.md: the
+  samples alone through a hand-written AVX2 kernel, or the call) leaves 7.3-19.0x to win at most: three shapes within
+  1.5x of it (limit), six open (155-268%: the plan's checks, about 20 ns a call, and the lock, scalar steps and flush
+  mode switches, 5-56% over the samples).
+
 ### Found on the way
 
 - Crackdown crashed after 40 to 55 seconds with a gamepad connected and the input group on `any360::sys`: its

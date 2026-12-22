@@ -3460,6 +3460,17 @@
   "note": "XAudio's fill of a block's 512 floats (from +8) with its float at +4, then 0 at +0; the same steps in the three titles. Named after what it does. Any360: xdk::XAudioFill, bound in Crackdown and Test Drive Unlimited (checked there by the self-test: its runs do not call it); not in The Simpsons Game (no run called it)"
  },
  {
+  "name": "XAudio mix",
+  "library": "XAudio",
+  "any360": "native",
+  "titles": {
+   "crackdown": "0x82A4B7C8",
+   "simpsons": "0x82C3DC08",
+   "tdu": "0x826B5240"
+  },
+  "note": "XAudio's mix of one voice's output into another's buffer: the destination's format step in mode 1, XAudio's lock (a build's global), then a matrix of entries (source channel, destination channel, gain now, gain wanted) ramping each channel's 256 samples (mode 0 adds through the mix ramp, any other mode overwrites) or, without a matrix, channel to channel; the same steps in the three builds (stack slots and lock address differ). Named after what it does. Any360: xdk::XAudioMix (reuses the mix ramp's loop, XMemCpy, XMemSet), not bound yet (Crackdown's binding prepared, its in-game check to come)"
+ },
+ {
   "name": "XAudio mix ramp",
   "library": "XAudio",
   "any360": "native",

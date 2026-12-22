@@ -15,6 +15,7 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   reference runtime's recompilation (the set's total a call of each function);
 - xdk_crt_limit_bench*.txt: a C runtime native against the title's recompiled code, with its lower bound (the
   larger of the call floor and the bandwidth floor, or for the math the chain's operation latencies);
+  xdk_xaudio_mix_bench_run*.txt: XAudio's mix the same way (its shapes by entries or channels);
 - cpu_dispatch_bench_*run*.txt: an indirect call (bctr / bctrl) through Any360's 4-byte table against the 8-byte one,
   table in cache and out of it (cold pairs).
 - cpu_reservation_bench_run*.txt: a reservation section without the global lock against the recompilation's, under it,
@@ -162,10 +163,10 @@ def glue_rows(path):
                                     'versus_ns': found[theirs][0]}
 
 
-CRT_HEAD = re.compile(r"^(\S.*?) \((bytes|elements|call|digits)\), ns a call:")
+CRT_HEAD = re.compile(r"^(\S.*?) \((bytes|elements|call|digits|entries|channels)\), ns a call:")
 CRT_ROW = re.compile(rf'^\s+(\d+) \|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|\s+{NUMBER} \|\s+{NUMBER} \|\s+{NUMBER} \|')
 CRT_MATH = re.compile(rf'^  (\S+)\s+(.+?)\s+\|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|\s+{NUMBER} \|\s+{NUMBER} \|\s+{NUMBER} \|')
-CRT_ALLOCATED = re.compile(rf'^xdk_crt_limit_bench: allocated per call {NUMBER} B in {NUMBER} allocations')
+CRT_ALLOCATED = re.compile(rf'^xdk_\w+_bench: allocated per call {NUMBER} B in {NUMBER} allocations')
 
 
 def crt_limit_rows(path):
@@ -321,7 +322,7 @@ def fiber_rows(path):
 
 SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt', glue_rows), ('cpu_dispatch_bench_*run*.txt', dispatch_rows), ('sys_abi_bench_run*.txt', abi_rows), ('xam_abi_bench_run*.txt', abi_rows), ('sys_step12_bench_run*.txt', host_rows), ('D3D_PERF.md', d3d_rows),
            ('cpu_e2e_bench_run*.txt', cpu_rows), ('cpu_e2e_bench_*_run*.txt', cpu_rows),
-           ('xdk_crt_limit_bench*.txt', crt_limit_rows),
+           ('xdk_crt_limit_bench*.txt', crt_limit_rows), ('xdk_xaudio_mix_bench_run*.txt', crt_limit_rows),
            ('sys_kernel_bench_run*.txt', bound_rows), ('cpu_reservation_bench_run*.txt', reservation_rows),
            ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows),
            ('host_guest_fibers*.txt', fiber_rows), ('host_xapi_fiber_create_run*.txt', abi_rows)]

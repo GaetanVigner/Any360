@@ -233,6 +233,13 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_xdk_crt_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_xdk_crt_tests COMMAND host_xdk_crt_tests)
+    # XAudio's mix through its binding: the native path, its declines, verify and bench with the lock held around
+    # both sides, the kernel imports as stand-ins.
+    add_executable(host_xdk_xaudio_mix_tests tests/host_xdk_xaudio_mix_tests.cpp)
+    target_link_libraries(host_xdk_xaudio_mix_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_compile_options(host_xdk_xaudio_mix_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_xdk_xaudio_mix_tests COMMAND host_xdk_xaudio_mix_tests)
     # Crackdown's bindings written by any360_bind_xdk_crt and compiled against the handlers, when its generated
     # code is on this machine (titles/crackdown/pipeline.json).
     file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/crackdown/pipeline.json" _crt_pipeline)

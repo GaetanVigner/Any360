@@ -23,6 +23,11 @@ target_link_libraries(xdk_xaudio_tests PRIVATE any360_xdk)
 target_compile_options(xdk_xaudio_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_xaudio_tests COMMAND xdk_xaudio_tests)
 
+add_executable(xdk_xaudio_mix_tests tests/xdk_xaudio_mix_tests.cpp)
+target_link_libraries(xdk_xaudio_mix_tests PRIVATE any360_xdk)
+target_compile_options(xdk_xaudio_mix_tests PRIVATE -Wall -Wextra)
+add_test(NAME xdk_xaudio_mix_tests COMMAND xdk_xaudio_mix_tests)
+
 add_executable(xdk_crt_math_tests tests/xdk_crt_math_tests.cpp)
 target_link_libraries(xdk_crt_math_tests PRIVATE any360_xdk)
 target_compile_options(xdk_crt_math_tests PRIVATE -Wall -Wextra)
@@ -102,6 +107,26 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons)
   string(JSON XDK_CRT_REF_IMAGE ERROR_VARIABLE XDK_CRT_REF_NO_IMAGE GET "${XDK_CRT_REF_JSON}" image)
   if(NOT XDK_CRT_REF_NO_IMAGE AND EXISTS ${XDK_CRT_REF_IMAGE})
     add_test(NAME ${XDK_CRT_REF_TARGET}_check COMMAND ${XDK_CRT_REF_TARGET} ${XDK_CRT_REF_IMAGE} 1 check)
+  endif()
+  # XAudio's mix as the title's code does it (sub_82A4B7C8 and its callees, tools/ppc_model.py): the end-to-end
+  # test of the native and the original side of its benchmark.
+  if(XDK_CRT_REF_TITLE STREQUAL "crackdown")
+    set(XDK_MIX_ORIGINAL_OUT ${CMAKE_CURRENT_BINARY_DIR}/xaudio_mix_original)
+    add_custom_command(
+      OUTPUT ${XDK_MIX_ORIGINAL_OUT}/xaudio_mix_original.h
+      COMMAND ${CMAKE_COMMAND} -E make_directory ${XDK_MIX_ORIGINAL_OUT}
+      COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${XDK_CRT_REF_SOURCE}
+              xaudio_mix_original ${XDK_MIX_ORIGINAL_OUT}/xaudio_mix_original.h 82A4B7C8
+      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${XDK_CRT_REF_PIPELINE}
+      VERBATIM)
+    foreach(_mix xdk_xaudio_mix_original_tests xdk_xaudio_mix_bench)
+      add_executable(${_mix} tests/${_mix}.cpp ${XDK_MIX_ORIGINAL_OUT}/xaudio_mix_original.h)
+      target_include_directories(${_mix} PRIVATE ${XDK_MIX_ORIGINAL_OUT})
+      target_link_libraries(${_mix} PRIVATE any360_xdk)
+      target_compile_options(${_mix} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                             -Wno-unused-but-set-variable -Wno-unused-parameter)
+    endforeach()
+    add_test(NAME xdk_xaudio_mix_original_tests COMMAND xdk_xaudio_mix_original_tests)
   endif()
 endforeach()
 add_executable(xdk_xapi_bench tests/xdk_xapi_bench.cpp)

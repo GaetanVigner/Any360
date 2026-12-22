@@ -34,6 +34,7 @@
 #include "any360/xdk/d3d_buffer.h"
 #include "any360/xdk/d3d_state.h"
 #include "any360/xdk/xaudio.h"
+#include "any360/xdk/xaudio_mix.h"
 #include "any360/xdk/libpng.h"
 #include "any360/xdk/zlib.h"
 #include "d3d_selftest.h"
@@ -55,7 +56,7 @@ enum class Function : uint32_t {
   kD3dRenderState, kAtan2, kPow, kD3dSurfaces, kXAudioReverb, kD3dViewport, kD3dQuery,
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
-  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kCount
+  kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -499,6 +500,77 @@ inline void XAudioMixRamp(PPCContext& ctx, uint8_t* base, GuestFunction original
     return;
   }
   RunMixSlow(ctx, base, original);
+}
+
+// XAudio's mix of one voice into another (any360/xdk/xaudio_mix.h): r3 the mix, r4 and r5 the voices; returns r3.
+// `lock` is the build's XAudio lock, `fill_step` the address of the global its XMemSet steps its vectors by (a clear
+// is the native's only where it is 16). The lock's four kernel calls are the title's own imports, made on the call's
+// context with r1 at the function's frame; a call declined after the lock was taken gives it back and runs the
+// function's own code from the start, r1, r3, r4 and r5 as they came.
+struct XAudioMixImports {
+  GuestFunction raise, acquire, release, lower;
+};
+struct XAudioMixKernel {
+  PPCContext* ctx;
+  uint8_t* base;
+  const XAudioMixImports* imports;
+  uint32_t RaiseIrqlToDpcLevel() {
+    imports->raise(*ctx, base);
+    return ctx->r3.u32;
+  }
+  void AcquireSpinLockAtRaisedIrql(uint32_t lock) {
+    ctx->r3.u64 = lock;
+    imports->acquire(*ctx, base);
+  }
+  void ReleaseSpinLockFromRaisedIrql(uint32_t lock) {
+    ctx->r3.u64 = lock;
+    imports->release(*ctx, base);
+  }
+  void LowerIrql(uint32_t irql) {
+    ctx->r3.u64 = irql;
+    imports->lower(*ctx, base);
+  }
+};
+inline bool XAudioMixNative(PPCContext& ctx, uint8_t* base, uint32_t lock, uint32_t fill_step,
+                            const XAudioMixImports& imports) {
+  any360::xdk::XAudioMixPlan plan;
+  if (!any360::xdk::XAudioMixPlanned(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, lock, VectorStepIs16(fill_step),
+                                     plan)) {
+    return false;
+  }
+  const uint64_t r1 = ctx.r1.u64, r3 = ctx.r3.u64, r4 = ctx.r4.u64, r5 = ctx.r5.u64;
+  ctx.r1.u64 = uint32_t(ctx.r1.u32 - any360::xdk::kXAudioMixFrame);
+  XAudioMixKernel kernel{&ctx, base, &imports};
+  uint32_t csr = ctx.fpscr.csr, result = 0;
+  const bool done = any360::xdk::XAudioMix(g_memory, plan, ctx.r13.u32, kernel, csr, result);
+  ctx.fpscr.csr = csr;
+  ctx.r1.u64 = r1;
+  if (done) {
+    ctx.r3.u64 = result;
+  } else {
+    ctx.r3.u64 = r3, ctx.r4.u64 = r4, ctx.r5.u64 = r5;
+  }
+  return done;
+}
+void RunXAudioMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, uint32_t fill_step,
+                      const XAudioMixImports& imports);
+}  // namespace any360::host::rexglue::xdk
+
+extern "C" void __imp__KeRaiseIrqlToDpcLevel(PPCContext& ctx, uint8_t* base);
+extern "C" void __imp__KeAcquireSpinLockAtRaisedIrql(PPCContext& ctx, uint8_t* base);
+extern "C" void __imp__KeReleaseSpinLockFromRaisedIrql(PPCContext& ctx, uint8_t* base);
+extern "C" void __imp__KfLowerIrql(PPCContext& ctx, uint8_t* base);
+
+namespace any360::host::rexglue::xdk {
+inline void XAudioMix(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, uint32_t fill_step) {
+  static constexpr XAudioMixImports kImports{&__imp__KeRaiseIrqlToDpcLevel, &__imp__KeAcquireSpinLockAtRaisedIrql,
+                                             &__imp__KeReleaseSpinLockFromRaisedIrql, &__imp__KfLowerIrql};
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (XAudioMixNative(ctx, base, lock, fill_step, kImports)) [[likely]] return;
+    original(ctx, base);
+    return;
+  }
+  RunXAudioMixSlow(ctx, base, original, lock, fill_step, kImports);
 }
 
 // The D3D runtime's upload of the shader constants a mask marks as changed (any360/xdk/d3d.h): r3 the device,

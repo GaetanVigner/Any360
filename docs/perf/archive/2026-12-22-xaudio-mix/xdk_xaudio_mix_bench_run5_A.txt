@@ -1,0 +1,24 @@
+xdk_xaudio_mix_bench: crackdown's recompiled sub_82A4B7C8 against the native, fastest of 7 runs
+XAudio mix (entries), ns a call: reference -> native (speed), call floor, work floor, bound, native / bound, reachable
+         1 |     351.46 ->     50.84 (   6.91x) |    4.11 |     30.40 |     30.40 |   167% |    11.56x
+         2 |     641.41 ->     71.92 (   8.92x) |    4.12 |     51.62 |     51.62 |   139% |    12.42x
+         6 |    1808.07 ->    152.23 (  11.88x) |    4.15 |    130.87 |    130.87 |   116% |    13.82x
+        12 |    3569.81 ->    273.60 (  13.05x) |    4.18 |    252.47 |    252.47 |   108% |    14.14x
+XAudio mix overwrite (entries), ns a call: reference -> native (speed), call floor, work floor, bound, native / bound, reachable
+         2 |     541.09 ->    109.61 (   4.94x) |    4.12 |     80.90 |     80.90 |   135% |     6.69x
+         6 |    1521.81 ->    255.28 (   5.96x) |    4.10 |    227.46 |    227.46 |   112% |     6.69x
+XAudio mix without a matrix (channels), ns a call: reference -> native (speed), call floor, work floor, bound, native / bound, reachable
+         1 |     346.08 ->     45.89 (   7.54x) |    4.10 |     27.64 |     27.64 |   166% |    12.52x
+         2 |     618.27 ->     60.84 (  10.16x) |    4.14 |     41.78 |     41.78 |   146% |    14.80x
+         6 |    1742.36 ->    124.20 (  14.03x) |    4.15 |    106.02 |    106.02 |   117% |    16.43x
+model: XAudio mix, 1 entries: 589.32 ns (native 11.59x faster); samples floor 19.28 ns
+model: XAudio mix, 2 entries: 1164.19 ns (native 16.19x faster); samples floor 35.27 ns
+model: XAudio mix, 6 entries: 3480.08 ns (native 22.86x faster); samples floor 96.62 ns
+model: XAudio mix, 12 entries: 6980.15 ns (native 25.51x faster); samples floor 191.84 ns
+model: XAudio mix overwrite, 2 entries: 1063.94 ns (native 9.71x faster); samples floor 69.96 ns
+model: XAudio mix overwrite, 6 entries: 3145.21 ns (native 12.32x faster); samples floor 207.20 ns
+model: XAudio mix without a matrix, 1 channels: 570.63 ns (native 12.43x faster); samples floor 19.94 ns
+model: XAudio mix without a matrix, 2 channels: 1147.95 ns (native 18.87x faster); samples floor 35.78 ns
+model: XAudio mix without a matrix, 6 channels: 3432.57 ns (native 27.64x faster); samples floor 97.89 ns
+xdk_xaudio_mix_bench: allocated per call 0.00 B in 0.0000 allocations over 3081596 timed calls (at most 0.00 B a call in a run)
+process: exit 0, private memory peak 0.9 MB (sampled every 50 ms), lane A, cores 0x0F00
