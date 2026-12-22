@@ -1233,6 +1233,7 @@ struct TitleBinding {
 };
 const TitleBinding kTitleBindings[] = {
     {"codbo", {Bound::kViewportEnable, Bound::kBlendEnable, Bound::kSeparateAlphaBlend, Bound::kHiZControlByte1}},
+    {"fable2", {Bound::kViewportEnable}},
     {"mirrorsedge", {Bound::kViewportEnable, Bound::kDirtyWords}},
     {"simpsons", {Bound::kSetShader, Bound::kDirtyWords, Bound::kBufferWriters, Bound::kRing}},
 };

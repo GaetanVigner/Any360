@@ -1,0 +1,626 @@
+{
+ "_comment": "D3dLayout of fable2 (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title. mode_control is left unknown: the pairings put depth_word at 10568 (2 of 2, shift +136), the very offset the +128 segment shift would give mode_control (10440 + 128), so one of the two is wrong and only mode_control rests on an inference.",
+ "reference": "crackdown",
+ "fields": {
+  "state_dirty": {
+   "value": 16,
+   "evidence": "31 of 35 pairings",
+   "functions": [
+    "sub_82B90860",
+    "sub_82B908D0",
+    "sub_82B90BF8",
+    "sub_82B90E48"
+   ],
+   "reference": 16
+  },
+  "constant_dirty": {
+   "value": 32,
+   "evidence": "15 of 20 pairings",
+   "functions": [
+    "sub_82B90A10",
+    "sub_82B90DA0",
+    "sub_82B91328",
+    "sub_82B91E58"
+   ],
+   "reference": 32
+  },
+  "blend_control": {
+   "value": 11848,
+   "evidence": "2 of 3 pairings",
+   "functions": [
+    "sub_82B90860",
+    "sub_82B908D0"
+   ],
+   "reference": 11568
+  },
+  "target_blend[0]": {
+   "value": 10552,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B90860",
+    "sub_82B908D0"
+   ],
+   "reference": 10424
+  },
+  "target_blend[1]": {
+   "value": 10584,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B90860",
+    "sub_82B908D0"
+   ],
+   "reference": 10456
+  },
+  "target_blend[2]": {
+   "value": 10588,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B90860",
+    "sub_82B908D0"
+   ],
+   "reference": 10460
+  },
+  "target_blend[3]": {
+   "value": 10592,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B90860",
+    "sub_82B908D0"
+   ],
+   "reference": 10464
+  },
+  "float_dirty[0]": {
+   "value": 0,
+   "evidence": "213 of 235 pairings",
+   "functions": [
+    "sub_82B91BA8",
+    "sub_82B91E58",
+    "sub_82B91F58",
+    "sub_82B922E8"
+   ],
+   "reference": 0
+  },
+  "float_dirty[1]": {
+   "value": 8,
+   "evidence": "41 of 49 pairings",
+   "functions": [
+    "sub_82B91E58",
+    "sub_82B91F58",
+    "sub_82B92AF0",
+    "sub_82B93150"
+   ],
+   "reference": 8
+  },
+  "fetch_constants": {
+   "value": 1024,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82B9FD98"
+   ],
+   "reference": 1024
+  },
+  "fetch_dirty": {
+   "value": 24,
+   "evidence": "9 of 14 pairings",
+   "functions": [
+    "sub_82B91E58",
+    "sub_82B924D8",
+    "sub_82B92538",
+    "sub_82B92580"
+   ],
+   "reference": 24
+  },
+  "resource_fence": {
+   "value": 10908,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82B9B970"
+   ],
+   "reference": 10780
+  },
+  "resource_busy_mask": {
+   "value": 10912,
+   "evidence": "segment +128 (fields 10760 and 10813 of the reference)",
+   "reference": 10784
+  },
+  "shader_flags": {
+   "value": 10941,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B9B408",
+    "sub_82B9BF90"
+   ],
+   "reference": 10813
+  },
+  "clip_control": {
+   "value": 10564,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B90FC0"
+   ],
+   "reference": 10436
+  },
+  "vte_control": {
+   "value": 10572,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82B90FC0"
+   ],
+   "reference": 10444
+  },
+  "color_mask": {
+   "value": 10460,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B90E48"
+   ],
+   "reference": 10332
+  },
+  "depth_control": {
+   "value": 10548,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B90BF8"
+   ],
+   "reference": 10420
+  },
+  "depth_word": {
+   "value": 10568,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B91248"
+   ],
+   "reference": 10432
+  },
+  "tiling_flags": {
+   "value": 10940,
+   "evidence": "segment +128 (fields 10760 and 10813 of the reference)",
+   "reference": 10812
+  },
+  "command_cursor": {
+   "value": 48,
+   "evidence": "17 of 23 pairings",
+   "functions": [
+    "sub_82B923B8",
+    "sub_82B925A0",
+    "sub_82B9B970",
+    "sub_82B9C9D8"
+   ],
+   "reference": 48
+  },
+  "command_end": {
+   "value": 56,
+   "evidence": "6 of 7 pairings",
+   "functions": [
+    "sub_82B9B970",
+    "sub_82B9C9D8",
+    "sub_82B9CB88",
+    "sub_82B9FD98"
+   ],
+   "reference": 56
+  },
+  "command_limit": {
+   "value": 128,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B97418",
+    "sub_82B97478"
+   ],
+   "reference": 52
+  },
+  "segment_top": {
+   "value": 14916,
+   "evidence": "segment +376 (fields 14456 and 16172 of the reference)",
+   "reference": 14540
+  },
+  "blend_color": {
+   "value": 10464,
+   "evidence": "segment +128 (fields 10332 and 10420 of the reference)",
+   "reference": 10336
+  },
+  "viewport_scale": {
+   "value": 10504,
+   "evidence": "segment +128 (fields 10332 and 10420 of the reference)",
+   "reference": 10376
+  },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "segment +128 (fields 10332 and 10420 of the reference)",
+   "reference": 10412
+  },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "segment +128 (fields 10332 and 10420 of the reference)",
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "segment +128 (fields 10332 and 10420 of the reference)",
+   "reference": 10364
+  },
+  "query_device": {
+   "value": 0,
+   "evidence": "213 of 235 pairings",
+   "functions": [
+    "sub_82B91BA8",
+    "sub_82B91E58",
+    "sub_82B91F58",
+    "sub_82B922E8"
+   ],
+   "reference": 0
+  },
+  "query_type": {
+   "value": 4,
+   "evidence": "113 of 123 pairings",
+   "functions": [
+    "sub_82B91E58",
+    "sub_82B91F58",
+    "sub_82B92538",
+    "sub_82B92AF0"
+   ],
+   "reference": 4
+  },
+  "query_state": {
+   "value": 16,
+   "evidence": "31 of 35 pairings",
+   "functions": [
+    "sub_82B90860",
+    "sub_82B908D0",
+    "sub_82B90BF8",
+    "sub_82B90E48"
+   ],
+   "reference": 16
+  },
+  "query_frame": {
+   "value": 20,
+   "evidence": "8 of 17 pairings",
+   "functions": [
+    "sub_82B91E58",
+    "sub_82B939F8",
+    "sub_82B9D618",
+    "sub_82BA21F8"
+   ],
+   "reference": 20
+  },
+  "query_blocks": {
+   "value": 24,
+   "evidence": "9 of 14 pairings",
+   "functions": [
+    "sub_82B91E58",
+    "sub_82B924D8",
+    "sub_82B92538",
+    "sub_82B92580"
+   ],
+   "reference": 24
+  },
+  "gpu_done_frame": {
+   "value": 10896,
+   "evidence": "segment +128 (fields 10760 and 10813 of the reference)",
+   "reference": 10768
+  },
+  "query_flags": {
+   "value": 10941,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82B9B408",
+    "sub_82B9BF90"
+   ],
+   "reference": 10813
+  },
+  "segment_counter": {
+   "value": 10908,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82B9B970"
+   ],
+   "reference": 10780
+  },
+  "segment_start": {
+   "value": 14928,
+   "evidence": "segment +376 (fields 14456 and 16172 of the reference)",
+   "reference": 14552
+  },
+  "segment_word": {
+   "value": 14920,
+   "evidence": "segment +376 (fields 14456 and 16172 of the reference)",
+   "reference": 14544
+  },
+  "state_busy": {
+   "value": 40,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_82B91E58",
+    "sub_82B9FD98",
+    "sub_82BA4ED8"
+   ],
+   "reference": 40
+  },
+  "mirror_2180": {
+   "value": 10528,
+   "evidence": "segment +128 (fields 10332 and 10420 of the reference)",
+   "reference": 10400
+  },
+  "owner_thread": {
+   "value": 10888,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_82B9BF90",
+    "sub_82B9C258",
+    "sub_82BA7DF0"
+   ],
+   "reference": 10760
+  },
+  "fence_scratch": {
+   "value": 10900,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82B9C530"
+   ],
+   "reference": 10772
+  },
+  "present_mode": {
+   "value": 13596,
+   "evidence": "segment +376 (fields 13160 and 14448 of the reference)",
+   "reference": 13220
+  },
+  "mark_ring": {
+   "value": 21644,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82BA7048",
+    "sub_82BA8170"
+   ],
+   "reference": 21268
+  },
+  "mark_mode": {
+   "value": 21648,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_82BA7048",
+    "sub_82BA8170"
+   ],
+   "reference": 21272
+  },
+  "mark_read": {
+   "value": 21652,
+   "evidence": "4 of 5 pairings",
+   "functions": [
+    "sub_82BA7048",
+    "sub_82BA8170"
+   ],
+   "reference": 21276
+  },
+  "mark_write": {
+   "value": 21656,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82BA7048",
+    "sub_82BA8170"
+   ],
+   "reference": 21280
+  },
+  "ring_base": {
+   "value": 14896,
+   "evidence": "segment +376 (fields 14456 and 16172 of the reference)",
+   "reference": 14520
+  },
+  "ring_wrap": {
+   "value": 14900,
+   "evidence": "segment +376 (fields 14456 and 16172 of the reference)",
+   "reference": 14524
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "segment +128 (fields 10760 and 10813 of the reference)",
+   "reference": 10804
+  },
+  "device_bytes": {
+   "value": 16384,
+   "reference": 16384,
+   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_start, at 14928)"
+  }
+ },
+ "unknown": [
+  "blend_flags",
+  "bool_constants[0]",
+  "bool_constants[1]",
+  "int_constants[0]",
+  "int_constants[1]",
+  "float_constant_base[0]",
+  "float_constant_base[1]",
+  "blend_extent",
+  "vertex_fetch_last",
+  "texture_bound",
+  "stream_bound",
+  "texture_mip_floor",
+  "texture_mip_ceiling",
+  "stream_stride",
+  "shader_stream_stride",
+  "release_cursor",
+  "release_end",
+  "sampler_filter_table",
+  "stage_filter_index",
+  "stage_lod_limit",
+  "vertex_declaration",
+  "pixel_shader",
+  "vertex_shader",
+  "poly_offset",
+  "zero_float",
+  "surfaces",
+  "tiled_surfaces",
+  "surface_info",
+  "color_info",
+  "color_mask_set",
+  "depth_enable_set",
+  "stencil_enable_set",
+  "target_as_wide",
+  "bin_mask_set",
+  "depth_flags",
+  "tiling_options",
+  "tiling_pending[0]",
+  "tiling_pending[1]",
+  "tiling_hiz_pitch",
+  "begin_end",
+  "segment",
+  "color_control",
+  "clip_planes",
+  "clip_plane_flag",
+  "index_buffer",
+  "blend_byte_scale",
+  "blend_float_scale",
+  "blend_rounding",
+  "slope_scale_factor",
+  "viewport_set",
+  "scissor_set",
+  "window_scissor",
+  "scissor_enable",
+  "tiled_size",
+  "tile_count",
+  "tile_rects",
+  "tile_offsets",
+  "tile_bins",
+  "sample_control",
+  "reset_index",
+  "surface_viewport",
+  "surface_scissor",
+  "query_block_count",
+  "query_bytes",
+  "depth_info",
+  "viz_ids",
+  "viz_depth",
+  "viz_used",
+  "viz_control",
+  "segment_saved",
+  "tiled_recording",
+  "pending_segments",
+  "segment_chain",
+  "ring_write",
+  "capture_interface",
+  "ring_callback",
+  "direct_scratch_mask",
+  "no_segment_mask",
+  "top_round_mask",
+  "segment_tag_mask",
+  "mirror_2100",
+  "mirror_2280",
+  "mirror_2300",
+  "shader_interpolation",
+  "pending_range",
+  "fence_shift",
+  "begin_counts",
+  "tile_values",
+  "tiling_hiz_height",
+  "tiling_begin_flags",
+  "clear_color",
+  "clear_depth",
+  "clear_stencil",
+  "tiled_depth",
+  "tiled_depth_state",
+  "tile_lists[0]",
+  "tile_lists[1]",
+  "saved_chain",
+  "saved_command",
+  "mode_control"
+ ],
+ "unknown_reference": {
+  "blend_flags": 11572,
+  "bool_constants[0]": 9984,
+  "bool_constants[1]": 10000,
+  "int_constants[0]": 10016,
+  "int_constants[1]": 10080,
+  "float_constant_base[0]": 112,
+  "float_constant_base[1]": 368,
+  "blend_extent": 11576,
+  "vertex_fetch_last": 1784,
+  "texture_bound": 12264,
+  "stream_bound": 12180,
+  "texture_mip_floor": 11670,
+  "texture_mip_ceiling": 11696,
+  "stream_stride": 12248,
+  "shader_stream_stride": 11552,
+  "release_cursor": 13148,
+  "release_end": 13152,
+  "sampler_filter_table": 2181996080,
+  "stage_filter_index": 11644,
+  "stage_lod_limit": 11722,
+  "vertex_declaration": 12156,
+  "pixel_shader": 12412,
+  "vertex_shader": 12416,
+  "poly_offset": 10704,
+  "zero_float": 2181505756,
+  "surfaces": 12160,
+  "tiled_surfaces": 12448,
+  "surface_info": 10240,
+  "color_info": 10244,
+  "color_mask_set": 11580,
+  "depth_enable_set": 11596,
+  "stencil_enable_set": 11600,
+  "target_as_wide": 11748,
+  "bin_mask_set": 12436,
+  "depth_flags": 10814,
+  "tiling_options": 10815,
+  "tiling_pending[0]": 11841,
+  "tiling_pending[1]": 11907,
+  "tiling_hiz_pitch": 12892,
+  "begin_end": 13076,
+  "segment": 13140,
+  "color_control": 10428,
+  "clip_planes": 10144,
+  "clip_plane_flag": 10292,
+  "index_buffer": 11540,
+  "blend_byte_scale": 2181493716,
+  "blend_float_scale": 2182009956,
+  "blend_rounding": 2181497980,
+  "slope_scale_factor": 2193262132,
+  "viewport_set": 12368,
+  "scissor_set": 12396,
+  "window_scissor": 10308,
+  "scissor_enable": 11576,
+  "tiled_size": 12900,
+  "tile_count": 12468,
+  "tile_rects": 12472,
+  "tile_offsets": 12712,
+  "tile_bins": 12428,
+  "sample_control": 10556,
+  "reset_index": 10328,
+  "surface_viewport": 2181996040,
+  "surface_scissor": 2181996064,
+  "query_block_count": 144,
+  "query_bytes": 148,
+  "depth_info": 10248,
+  "viz_ids": 4294967295,
+  "viz_depth": 4294967295,
+  "viz_used": 4294967295,
+  "viz_control": 4294967295,
+  "segment_saved": 12952,
+  "tiled_recording": 12944,
+  "pending_segments": 10872,
+  "segment_chain": 13000,
+  "ring_write": 10824,
+  "capture_interface": 21156,
+  "ring_callback": 21296,
+  "direct_scratch_mask": 4,
+  "no_segment_mask": 64,
+  "top_round_mask": 4095,
+  "segment_tag_mask": 0,
+  "mirror_2100": 10316,
+  "mirror_2280": 10468,
+  "mirror_2300": 10552,
+  "shader_interpolation": 12420,
+  "pending_range": 11544,
+  "fence_shift": 11196,
+  "begin_counts": 13080,
+  "tile_values": 12832,
+  "tiling_hiz_height": 12896,
+  "tiling_begin_flags": 12908,
+  "clear_color": 12912,
+  "clear_depth": 12928,
+  "clear_stencil": 12932,
+  "tiled_depth": 12444,
+  "tiled_depth_state": 12440,
+  "tile_lists[0]": 12960,
+  "tile_lists[1]": 12980,
+  "saved_chain": 13020,
+  "saved_command": 13040
+ }
+}
