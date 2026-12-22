@@ -8,7 +8,9 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -87,6 +89,37 @@ struct Runtime {
   GuestFunction destroy_resource = nullptr;  // r3 a resource whose count reached 0: destroyed (D3DResource_Release's)
 };
 inline Runtime g_runtime;
+// Diagnostics: how often each native handed a call back to the runtime's code (its wrapper called the original), and
+// the native segment closes that took a new segment from the allocator. Counted cheaply (relaxed), read by the host's
+// report (FallbackCounts) to tell which native's declines line up with extra segments and fences.
+struct FallbackCounter {
+  explicit FallbackCounter(const char* n) : name(n) {}
+  const char* name;
+  std::atomic<uint64_t> count{0};
+  FallbackCounter* next = nullptr;
+};
+inline std::atomic<FallbackCounter*> g_fallback_counters{nullptr};
+// The runtime's allocator called by the native SegmentClose (the command buffer full): calls, time inside it (it waits
+// for the GPU's progress past the memory it reuses), and the device's command buffer ring as last seen (+14528 its
+// start, +14532 its end, +13140 the title's allocator callback if any).
+inline std::atomic<uint64_t> g_room_calls{0}, g_room_ns{0};
+inline std::atomic<uint32_t> g_ring_start{0}, g_ring_end{0}, g_ring_callback{0};
+// At the last new segment: the cursor (+48), +52, the limit (+56), +14540 and +14552 before the allocator, and the
+// cursor and limit it left.
+inline std::atomic<uint32_t> g_room_before[5], g_room_after[2];
+inline FallbackCounter& RegisterFallbackCounter(const char* name) {
+  auto* c = new FallbackCounter(name);  // once a name, for the process's life
+  c->next = g_fallback_counters.load(std::memory_order_acquire);
+  while (!g_fallback_counters.compare_exchange_weak(c->next, c, std::memory_order_acq_rel)) {
+  }
+  return *c;
+}
+#define ANY360_COUNT_FALLBACK(name_text)    \
+  do {    \
+    static ::any360::host::rexglue::d3d_draw::FallbackCounter& counter_ =    \
+        ::any360::host::rexglue::d3d_draw::RegisterFallbackCounter(name_text);    \
+    counter_.count.fetch_add(1, std::memory_order_relaxed);    \
+  } while (0)
 // any360_d3d_native_draws and any360_d3d_records (d3d_draw.cpp).
 bool NativeDraws();
 bool DrawRecords();
@@ -288,6 +321,7 @@ inline bool DrawVertices(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
 inline void DrawIndexedOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && DrawIndexed(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("DrawIndexed");
   original(ctx, base);
 }
 
@@ -731,11 +765,13 @@ inline bool FlushWaitGroup(PPCContext& ctx, const any360::xdk::Memory& m, bool r
 inline void FlushFetchConstantsOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && FlushFetchConstants(ctx, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("FlushFetchConstants");
   original(ctx, base);
 }
 inline void FlushWaitGroupOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && FlushWaitGroup(ctx, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("FlushWaitGroup");
   original(ctx, base);
 }
 // sub_826C5768 (the draws' state group): r3 device, r4 the state's dirty bits, r5 the device's word +10432 (the
@@ -781,8 +817,11 @@ inline bool FlushState(PPCContext& ctx, const any360::xdk::Memory& m, bool recor
   }
   // Every word this writes (a bound), in the room: the runtime writes past its limit after the tiles' loop.
   const uint32_t most = 4 * ((records ? 36 : 28) + (records ? 6 : 5) * count);
-  if (!any360::xdk::IsPlainMemory(cursor + 4, most) || (records && uint64_t(cursor) + most > At32(d + 52)))
+  if (!any360::xdk::IsPlainMemory(cursor + 4, most)) return false;
+  if (records && uint64_t(cursor) + most > At32(d + 52)) {
+    ANY360_COUNT_FALLBACK("FlushState: the records' room");
     return false;
+  }
   Out out{m, cursor, records};
   uint32_t again_2203 = ~0u, again_2000 = ~0u, again_2104 = ~0u;
   if (bits & 0x100) {
@@ -832,6 +871,7 @@ inline bool FlushState(PPCContext& ctx, const any360::xdk::Memory& m, bool recor
 inline void FlushStateOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && FlushState(ctx, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("FlushState");
   original(ctx, base);
 }
 
@@ -871,6 +911,7 @@ inline bool QueryOcclusion(PPCContext& ctx, const any360::xdk::Memory& m, bool r
 inline void QueryOcclusionOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && QueryOcclusion(ctx, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("QueryOcclusion");
   original(ctx, base);
 }
 
@@ -962,6 +1003,7 @@ inline bool ConstantList(PPCContext& ctx, const any360::xdk::Memory& m, bool rec
 inline void ConstantListOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && ConstantList(ctx, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("ConstantList");
   original(ctx, base);
 }
 
@@ -1488,6 +1530,7 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
 inline void FlushShadersOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && FlushShaders(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("FlushShaders");
   original(ctx, base);
 }
 
@@ -1818,6 +1861,7 @@ inline bool ClearTarget(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
 inline void ClearTargetOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && ClearTarget(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("ClearTarget");
   original(ctx, base);
 }
 
@@ -1968,6 +2012,7 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
 inline void ReplayCommandBufferOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && ReplayCommandBuffer(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("ReplayCommandBuffer");
   original(ctx, base);
 }
 // sub_826BB5C8 (a fence): r3 device, r4 the cursor to write after, r5 the flags (bit 1 the fence, bit 2 the wait
@@ -2053,11 +2098,13 @@ inline bool WindowScissorPackets(PPCContext& ctx, const any360::xdk::Memory& m, 
 inline void WindowScissorPacketsOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && WindowScissorPackets(ctx, m, false)) return;
+  ANY360_COUNT_FALLBACK("WindowScissorPackets");
   original(ctx, base);
 }
 inline void FenceOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && Fence(ctx, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("Fence");
   original(ctx, base);
 }
 
@@ -2122,6 +2169,7 @@ inline bool SwapPacket(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
 inline void SwapPacketOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && SwapPacket(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("SwapPacket");
   original(ctx, base);
 }
 namespace detail {
@@ -2210,6 +2258,7 @@ inline bool ResourceLock(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
 inline void ResourceLockOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && ResourceLock(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("ResourceLock");
   original(ctx, base);
 }
 // sub_826BAD58 (the kick's submit to the primary ring): r3 device, r4 the segment (+0 its dwords, +4 its address). The
@@ -2232,6 +2281,7 @@ inline bool RingSubmit(PPCContext& ctx, const any360::xdk::Memory& m) {
 inline void RingSubmitOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && RingSubmit(ctx, m)) return;
+  ANY360_COUNT_FALLBACK("RingSubmit");
   original(ctx, base);
 }
 
@@ -2288,6 +2338,7 @@ inline bool SegmentEnd(PPCContext& ctx, const any360::xdk::Memory& m, bool recor
 inline void SegmentEndOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeSegments() && SegmentEnd(ctx, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("SegmentEnd");
   original(ctx, base);
 }
 // ChainSegment (sub_826BA5C8): r3 the chain ({+4 the last segment, +8 the word to link the next one through}), r4 the
@@ -2311,6 +2362,7 @@ inline bool ChainSegment(PPCContext& ctx, const any360::xdk::Memory& m) {
 inline void ChainSegmentOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeSegments() && ChainSegment(ctx, m)) return;
+  ANY360_COUNT_FALLBACK("ChainSegment");
   original(ctx, base);
 }
 // SegmentSubmit (sub_826BB348): r3 the device, r4 the segment's end (returned), r5 its address, r6 its dwords, r7
@@ -2336,6 +2388,7 @@ inline bool SegmentSubmit(PPCContext& ctx, uint8_t* base, const any360::xdk::Mem
 inline void SegmentSubmitOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeSegments() && SegmentSubmit(ctx, base, m)) return;
+  ANY360_COUNT_FALLBACK("SegmentSubmit");
   original(ctx, base);
 }
 // SegmentClose (sub_826BB1A0): r3 the device. Its segment (from +14552 to the cursor +48) ended and submitted, unless
@@ -2367,10 +2420,24 @@ inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
     ctx.r1.u64 = entry;
   }
   const uint32_t next = (cursor + 31) & ~31u;
+  ANY360_COUNT_FALLBACK("(SegmentClose native calls)");
   if (next > At32(d + 56)) {
+    ANY360_COUNT_FALLBACK("(SegmentClose: a new segment from the allocator)");
+    g_ring_start.store(At32(d + 14528), std::memory_order_relaxed);
+    g_ring_end.store(At32(d + 14532), std::memory_order_relaxed);
+    g_ring_callback.store(At32(d + 13140), std::memory_order_relaxed);
+    {
+      static constexpr uint32_t kFields[5] = {48, 52, 56, 14540, 14552};
+      for (int i = 0; i < 5; ++i) g_room_before[i].store(i == 0 ? cursor - 4 : At32(d + kFields[i]), std::memory_order_relaxed);
+    }
     Set32(d + 48, cursor - 4);
     ctx.r1.u64 = entry - 128;
+    const auto room_start = std::chrono::steady_clock::now();
     Call(ctx, base, rt.segment_room, device, 0);
+    g_room_calls.fetch_add(1, std::memory_order_relaxed);
+    g_room_after[0].store(At32(d + 48), std::memory_order_relaxed), g_room_after[1].store(At32(d + 56), std::memory_order_relaxed);
+    g_room_ns.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - room_start).count()),
+                        std::memory_order_relaxed);
     ctx.r1.u64 = entry;
     return true;
   }
@@ -2383,6 +2450,7 @@ inline bool SegmentClose(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
 inline void SegmentCloseOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeSegments() && SegmentClose(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("SegmentClose");
   original(ctx, base);
 }
 
@@ -2427,6 +2495,7 @@ inline bool TileSelect(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
 inline void TileSelectOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeTiling() && TileSelect(ctx, base, m)) return;
+  ANY360_COUNT_FALLBACK("TileSelect");
   original(ctx, base);
 }
 // BeginTiledRecording (sub_826CE1C8): r3 the device -> r3 the tile ops list's cursor. The tile ops' first op: 0x80000000,
@@ -2471,6 +2540,7 @@ inline bool BeginTiledRecording(PPCContext& ctx, uint8_t* base, const any360::xd
 inline void BeginTiledRecordingOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeTiling() && BeginTiledRecording(ctx, base, m)) return;
+  ANY360_COUNT_FALLBACK("BeginTiledRecording");
   original(ctx, base);
 }
 // EndTiledRecording (sub_826CE360): r3 the device, r5 the fence's flags -> r3 1 when the device had no segment (+10813
@@ -2532,6 +2602,7 @@ inline bool EndTiledRecording(PPCContext& ctx, uint8_t* base, const any360::xdk:
 inline void EndTiledRecordingOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeTiling() && EndTiledRecording(ctx, base, m)) return;
+  ANY360_COUNT_FALLBACK("EndTiledRecording");
   original(ctx, base);
 }
 
@@ -2694,6 +2765,7 @@ inline void BeginTilingOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction 
     return;
   }
   CountBracket(false);
+  ANY360_COUNT_FALLBACK("BeginTiling");
   original(ctx, base);
 }
 // EndTiling (Crackdown sub_826BDA38): r3 the device, r4 the resolve's flags, r5 the resolve rects (0: the tiles'), r6 the
@@ -2847,16 +2919,19 @@ inline void TileOpsOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction orig
     return;
   }
   CountTileRun(false);
+  ANY360_COUNT_FALLBACK("TileOps");
   original(ctx, base);
 }
 inline void EndTilingOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && NativeTiling() && EndTiling(ctx, base, m)) return;
+  ANY360_COUNT_FALLBACK("EndTiling");
   original(ctx, base);
 }
 inline void ClearOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && Clear(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("Clear");
   original(ctx, base);
 }
 
@@ -3150,6 +3225,7 @@ inline bool Resolve(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
 inline void ResolveOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && Resolve(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("Resolve");
   original(ctx, base);
 }
 
@@ -3248,12 +3324,14 @@ inline bool QueryIssue(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory
 inline void QueryIssueOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && QueryIssue(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("QueryIssue");
   original(ctx, base);
 }
 
 inline void SetPredicationOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && SetPredication(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("SetPredication");
   original(ctx, base);
 }
 
@@ -3261,6 +3339,7 @@ inline void SetPredicationOrOriginal(PPCContext& ctx, uint8_t* base, GuestFuncti
 inline void DrawVerticesOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && DrawVertices(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("DrawVertices");
   original(ctx, base);
 }
 
@@ -3268,11 +3347,13 @@ inline void DrawVerticesOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction
 inline void BeginVerticesOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && BeginVertices(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("BeginVertices");
   original(ctx, base);
 }
 inline void BeginIndexedVerticesOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeDraws() && BeginIndexedVertices(ctx, base, m, DrawRecords())) return;
+  ANY360_COUNT_FALLBACK("BeginIndexedVertices");
   original(ctx, base);
 }
 
@@ -3303,11 +3384,13 @@ inline bool ResourceRelease(PPCContext& ctx, uint8_t* base, const any360::xdk::M
 inline void ResourceAddRefOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeRefCounts() && ResourceAddRef(ctx, m)) return;
+  ANY360_COUNT_FALLBACK("ResourceAddRef");
   original(ctx, base);
 }
 inline void ResourceReleaseOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   const any360::xdk::Memory& m = xdk::g_memory;
   if (m.base == base && NativeRefCounts() && ResourceRelease(ctx, base, m)) return;
+  ANY360_COUNT_FALLBACK("ResourceRelease");
   original(ctx, base);
 }
 

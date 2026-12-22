@@ -95,6 +95,12 @@ struct RendererStats {
   uint64_t ns_write_backs = 0, ns_write_backs_reference = 0;
   uint64_t ns_texture_hash = 0, ns_texture_load = 0;  // within textures: hashing, loading levels for uploads
   uint32_t flushes = 0;
+  // Flushes by cause (FlushCause): a batch's buffers or descriptors full, an action after the draws (WhenDone: fences,
+  // memory writes, interrupts), a frame's swap, anything else (the command processor's kicks and waits, clears,
+  // resolves read back). And the time Flush waited for the GPU to finish the batch it reuses.
+  uint32_t flush_causes[4] = {};
+  uint64_t ns_flush_wait = 0;
+  uint64_t ns_wait_batch = 0;  // every WaitBatch (Flush's included): the renderer's thread waiting for the GPU
   // Time spent (nanoseconds, summed): draws in all, of which copying guest memory and submitting; resolves; swaps.
   uint64_t ns_draws = 0, ns_memory = 0, ns_submit = 0, ns_resolves = 0, ns_swaps = 0;
   // The GPU's time running the batches (time stamps at each batch's start and end), and from each batch's submission
@@ -178,6 +184,13 @@ class VulkanRenderer : public gfx::Renderer {
   // once the GPU has run it (as the console's GPU passes a fence once it has fetched what precedes it); resolves read
   // back into guest memory land when it has run. Off: once it has run.
   void SetFencesWhenCaptured(bool on) { fences_when_captured_ = on; }
+  // What WhenDone attaches to an open batch (the command processor's fences, memory writes and interrupts): on, it
+  // rides with the batch to its next flush (the command processor's kick end or wait, a frame's swap, the batch full),
+  // as a driver defers a fence to its next submission; off (the default), the batch is flushed there and then. A fence
+  // in the middle of a frame's draws then splits its batch, and the batches cycle faster through the ring.
+  void SetDeferActions(bool on) { defer_actions_ = on; }
+  // The causes stats().flush_causes counts flushes by.
+  enum FlushCause : uint32_t { kFlushOther, kFlushLimits, kFlushWhenDone, kFlushSwap };
   // A texture read from guest memory over a resolve kept on the GPU (one it cannot take from there: a mip chain
   // built from resolves of each level) reads what the resolve wrote a frame or so before, its write-back queued in
   // the batch, instead of the batch flushed and waited for there. Off by default: a title mixing CPU-written and
@@ -617,6 +630,7 @@ class VulkanRenderer : public gfx::Renderer {
   // A time stamp in `cb` (a batch's, run in submission order) where work of `kind` starts.
   void GpuMark(Batch& b, VkCommandBuffer cb, GpuKind kind);
   static constexpr uint32_t kBatches = 8;
+  uint32_t flush_cause_ = kFlushOther;  // the cause of the next Flush (counted in stats_.flush_causes)
   // Occlusion queries: a host query around each draw of an open guest query (so none spans command buffers or render
   // passes), a range of the pool by batch, reset when the batch begins; the guest query's count is their sum.
   static constexpr uint32_t kQueriesPerBatch = 1024;
@@ -635,6 +649,7 @@ class VulkanRenderer : public gfx::Renderer {
   // them is taken into `actions`, in order (under done_mutex_).
   void TakeReleased(std::vector<std::function<void()>>& actions);
   bool fences_when_captured_ = true;
+  bool defer_actions_ = false;
   bool late_resolve_reads_ = false;
   // CpuWrote's ranges, applied on the renderer's thread before resolves are written back or read (ApplyCpuWrites).
   std::mutex cpu_writes_mutex_;

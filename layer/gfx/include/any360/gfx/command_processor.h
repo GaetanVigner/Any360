@@ -204,6 +204,17 @@ class CommandProcessor : public sys::GpuBackend {
   uint64_t kicks() const { return kicks_; }
   uint64_t direct_kicks() const { return direct_kicks_; }  // direct submissions run (SubmitIndirect)
   uint64_t direct_bins() const { return direct_bins_; }    // bin writes handed over (SubmitBins), applied
+  // What the stream asked of the renderer, counted in every period (relaxed): the dwords the direct submissions ran,
+  // fences and other memory writes queued after the draws (StoreAfterDraws), interrupts after them (AfterDraws).
+  struct StreamCounts {
+    uint64_t direct_dwords = 0, fences = 0, stores = 0, interrupts = 0;
+    uint64_t fences_landed = 0, fence_latency_ns = 0;  // fences written after the draws, and their total delay
+  };
+  StreamCounts stream_counts() const {
+    return {direct_dwords_.load(std::memory_order_relaxed), fences_.load(std::memory_order_relaxed),
+            stores_.load(std::memory_order_relaxed), interrupts_.load(std::memory_order_relaxed),
+            fences_landed_.load(std::memory_order_relaxed), fence_latency_ns_.load(std::memory_order_relaxed)};
+  }
   uint64_t ring_writes() const { return ring_writes_; }    // the title's CP_RB_WPTR writes (its ring kicks)
   // For diagnostics: the WAIT_REG_MEM packets by what they poll (bit 4 of wait_info: memory), how often, how long
   // they held the ring, and how many a write queued after earlier draws satisfied ahead of the GPU. Taken and reset.
@@ -265,6 +276,7 @@ class CommandProcessor : public sys::GpuBackend {
   uint8_t* Host(uint32_t address) const { return physical_ + (address & 0x1FFFFFFF); }
   // What the CPU sees of the GPU's progress, once the draws so far have run (the renderer decides when).
   void AfterDraws(std::function<void()> action) {
+    interrupts_.fetch_add(1, std::memory_order_relaxed);
     if (renderer_ && writes_after_draws_) {
       renderer_->WhenDone([this, action = std::move(action)] {
         action();
@@ -341,6 +353,7 @@ class CommandProcessor : public sys::GpuBackend {
   std::atomic<bool> has_direct_{false};
   std::atomic<uint64_t> direct_kicks_{0};
   std::atomic<uint64_t> direct_bins_{0};
+  std::atomic<uint64_t> direct_dwords_{0}, fences_{0}, stores_{0}, interrupts_{0}, fences_landed_{0}, fence_latency_ns_{0};
   std::atomic<uint64_t> ring_writes_{0};
   std::mutex progress_mutex_;
   std::condition_variable progress_cv_;

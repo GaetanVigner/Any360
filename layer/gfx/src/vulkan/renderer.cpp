@@ -2057,6 +2057,7 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   if (constant_head_ + most > batch().constants.size || index_head_ + index_need + immediate_need > batch().indices.size || draw_sets_ + 2 > kDrawSets ||
       (query_open_ && queries_used_ >= kQueriesPerBatch) ||
       draw_images_ + images_need > kDrawDescriptors || draw_samplers_ + samplers_need > kDrawDescriptors) {
+    flush_cause_ = kFlushLimits;
     Flush();
   }
   draw_images_ += images_need;
@@ -2592,7 +2593,7 @@ bool VulkanRenderer::MemExportWithoutRasterization(const DrawCall& draw) {
   const uint32_t float_bytes = map.float_dynamic_addressing ? 256 * 16 : 16 * std::max(1u, map.float_count);
   const uint32_t need = uint32_t(sizeof(SpirvShaderTranslator::SystemConstants)) + float_bytes + 16 + kBoolLoopBytes +
                         kFetchBytes + 6 * constant_alignment_ + kFloatBufferBytes;
-  if (constant_head_ + need > batch().constants.size) Flush();
+  if (constant_head_ + need > batch().constants.size) flush_cause_ = kFlushLimits, Flush();
   uint8_t* base = static_cast<uint8_t*>(batch().constants.mapped);
   uint32_t offsets[SpirvShaderTranslator::kConstantBufferCount] = {};
   auto put = [&](uint32_t index, const void* data, uint32_t bytes) {
@@ -3265,7 +3266,10 @@ void VulkanRenderer::TakeReleased(std::vector<std::function<void()>>& actions) {
 }
 
 void VulkanRenderer::Flush() {
+  const uint32_t cause = flush_cause_;
+  flush_cause_ = kFlushOther;
   if (!batch_open_) return;
+  ++stats_.flush_causes[cause];
   Timer submit_timer(stats_.ns_submit);
   const Functions& f = device_.fn();
   const VkDevice d = device_.device();
@@ -3463,7 +3467,12 @@ void VulkanRenderer::Flush() {
   if (!shared_memory_imported_ && !vram_guest_on_) WaitBatch(submitted);  // the mirror is rewritten for the next batch
   // The next batch: the oldest of the ring, once the GPU has run it; what it used is free again.
   current_ = (current_ + 1) % kBatches;
-  WaitBatch(current_);
+  {
+    // Timed in every period (a few clock reads a frame): the per-frame breakdown of slow frames reads it.
+    const auto wait_start = std::chrono::steady_clock::now();
+    WaitBatch(current_);
+    stats_.ns_flush_wait += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - wait_start).count());
+  }
   Batch& next = batch();
   f.vkResetFences(d, 1, &next.fence);
   for (auto& task : submissions_[current_].spent) spare_tasks_.push_back(std::move(task));
@@ -3493,7 +3502,10 @@ void VulkanRenderer::WhenDone(std::function<void()> action) {
   if (batch_open_) {
     // After the draws recorded so far: with the batch that holds them.
     batch().actions.push_back(std::move(action));
-    Flush();
+    if (!defer_actions_) {
+      flush_cause_ = kFlushWhenDone;
+      Flush();
+    }
     return;
   }
   {
@@ -3508,6 +3520,14 @@ void VulkanRenderer::WhenDone(std::function<void()> action) {
 }
 
 void VulkanRenderer::WaitBatch(uint32_t index) {
+  const auto wait_start = std::chrono::steady_clock::now();
+  struct Timed {
+    uint64_t& total;
+    std::chrono::steady_clock::time_point start;
+    ~Timed() {
+      total += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+    }
+  } timed{stats_.ns_wait_batch, wait_start};
   std::unique_lock lock(done_mutex_);
   // A wait of more than 5 s is a stall: where the renderer's threads are is reported once (StallLog).
   bool reported = false;
@@ -4914,6 +4934,7 @@ bool VulkanRenderer::ReadImageRGBA8(Image& image, VkImageLayout& layout, uint32_
 }
 
 void VulkanRenderer::Swap(uint32_t, uint32_t width, uint32_t height, const uint32_t* regs) {
+  flush_cause_ = kFlushSwap;
   Flush();  // a frame boundary: nothing stays pending across it
   // Pages written often are forgotten slowly: one the title stops writing is watched again after a while.
   if (vram_writes_ && ++hot_decay_frames_ >= 600) {

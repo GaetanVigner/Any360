@@ -683,6 +683,167 @@ struct Predication {
   }
 };
 
+// IDirect3DQuery9::GetData (xdk_natives.h): a query in the scratch on the device copy (event, occlusion, extent and
+// other types; issued in no frame, this frame, in flight or done), its blocks in the self-test's physical memory (by
+// either physical form; written, unwritten, or only the first word unwritten; 0-4 of them, past 30 now and then), the
+// device's GPU frame word in the scratch, its frame now, the flags' bit 2, float depth or not; the data in the scratch
+// (never over the query: the timed calls run in a row, and the original's writes there would change the next call's
+// query; the unit tests check that decline), its size. No kick: a query issued this frame has the GPU done with it
+// (a title's hooks on make_room keep the real ring's segment switches, which the copy's would corrupt); the unit tests
+// check the kick, and the verify mode declines it. Should one run anyway, the copy's command buffer is in the scratch
+// and its allocation failed (+10813 bit 6, as the Replay case): make_room only rounds the cursor there.
+struct Queries {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
+    const uint32_t query = s.scratch + 0x1000 + 4 * uint32_t(rng() % 16);
+    const uint32_t pick = uint32_t(rng() % 16);
+    // Without physical memory only event queries (they read no block).
+    const uint32_t type = !s.physical || pick < 3 ? 8 : pick < 9 ? 9 : pick < 14 ? 10 : uint32_t(rng() % 32);
+    Put32(s, query + l.query_device, s.device), Put32(s, query + l.query_type, type);
+    const uint32_t cursor = s.scratch + 0x10000 + 4 * uint32_t(rng() % 64);
+    Put32(s, s.device + l.command_cursor, cursor), Put32(s, s.device + 52, s.scratch + 0x30000);
+    Put32(s, s.device + l.command_end, s.scratch + 0x2F000);
+    uint8_t& flags = s.Host(s.device + l.query_flags)[0];
+    flags = uint8_t((flags & ~0x04) | 0x40 | (rng() % 4 == 0 ? 0x04 : 0));
+    s.Host(s.device + l.depth_info + 1)[0] = uint8_t(rng());
+    const uint32_t now = rng() % 4 ? uint32_t(rng()) : uint32_t(rng() % 8);
+    Put32(s, s.device + l.resource_fence, now);
+    uint32_t stamp;
+    switch (rng() % 6) {
+      case 0: stamp = 0; break;
+      case 1: stamp = now; break;
+      case 2: stamp = now - uint32_t(rng() % 4); break;
+      default: stamp = uint32_t(rng()); break;
+    }
+    Put32(s, query + l.query_frame, stamp);
+    const uint32_t done_word = s.scratch + 0x7E00;
+    Put32(s, s.device + l.gpu_done_frame, done_word);
+    Put32(s, done_word, stamp == now ? now : rng() % 8 ? now - uint32_t(rng() % 4) : uint32_t(rng()));
+    const uint32_t count = rng() % 12 ? uint32_t(rng() % 5) : 31 + uint32_t(rng() % 4);
+    Put32(s, query + l.query_block_count, count);
+    constexpr uint32_t kBlocks = 32;
+    for (uint32_t i = 0; i < 30; ++i) {
+      const uint32_t offset = 64 * uint32_t(rng() % kBlocks);
+      uint32_t word = s.physical_address + offset;
+      if (rng() % 2 && word >= 0x1000) word = 0xE0000000u + word - 0x1000;  // the second form: 0x1000 further on
+      Put32(s, query + l.query_blocks + 4 * i, s.physical ? word : 0x1FFFFFF8u);  // none: a block not plain
+    }
+    if (s.physical) {
+      for (uint32_t k = 0; k < kBlocks; ++k) {
+        const uint32_t at = s.physical + 64 * k;
+        for (uint32_t w = 0; w < 16; ++w) Put32(s, at + 4 * w, uint32_t(rng()));
+        switch (rng() % 5) {
+          case 0: for (uint32_t w = 0; w < 4; ++w) Put32(s, at + 4 * w, any360::xdk::detail::kQueryUnwritten); break;
+          case 1: Put32(s, at, any360::xdk::detail::kQueryUnwritten); break;
+          case 2: for (uint32_t w = 0; w < 16; ++w) Put32(s, at + 4 * w, uint32_t(rng() % 4096)); break;
+          default: break;
+        }
+      }
+    }
+    const uint32_t data = s.scratch + 0x3000 + 4 * uint32_t(rng() % 64);
+    ctx.r3.u64 = query;
+    ctx.r4.u64 = data;
+    ctx.r5.u64 = rng() % 3 ? (rng() % 2 ? 16u : 4u) : uint32_t(rng() % 40);
+  }
+};
+
+// D3DResource_GetType (xdk_natives.h): a resource in the scratch, its type mostly a texture (3) or a surface (4),
+// every dimension, the array bit at +32 on or off, a surface's parent bit on or off and its parent (in the scratch)
+// of every dimension.
+struct ResourceTypes {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t resource = s.scratch + 0x1000 + 64 * uint32_t(rng() % 32);
+    const uint32_t parent = s.scratch + 0x3000 + 64 * uint32_t(rng() % 32);
+    const uint32_t pick = uint32_t(rng() % 8);
+    const uint32_t type = pick < 3 ? 3 : pick < 6 ? 4 : uint32_t(rng() % 16);
+    Put32(s, resource, (uint32_t(rng()) & ~0xFu) | type);
+    Put32(s, resource + 24, parent);
+    Put32(s, parent + 48, uint32_t(rng()));
+    ctx.r3.u64 = resource;
+  }
+};
+// The block of a GPU texture format (xdk_natives.h): formats 0-70 mostly, any 32 bits now and then; the width and
+// height words in the scratch, now and then the same word or overlapping ones.
+struct FormatBlocks {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    ctx.r3.u64 = rng() % 16 ? rng() % 71 : rng();
+    const uint32_t width = s.scratch + 0x1000 + 4 * uint32_t(rng() % 64);
+    ctx.r4.u64 = width;
+    switch (rng() % 8) {
+      case 0: ctx.r5.u64 = width; break;
+      case 1: ctx.r5.u64 = width + 2; break;
+      default: ctx.r5.u64 = s.scratch + 0x2000 + 4 * uint32_t(rng() % 64); break;
+    }
+  }
+};
+// The render and sampler state fields (xdk_natives.h, d3d_fields): the field's word (a stage's for the sampler ones)
+// random half the time; a stage 0-31 (past it now and then: declined); values small or any 64 bits.
+template <const any360::xdk::D3dField& F>
+struct FieldInputs {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    using Op = any360::xdk::D3dField::Op;
+    std::mt19937_64& rng = *s.rng;
+    const any360::xdk::D3dLayout& l = g_d3d_layout;
+    const uint64_t stage = rng() % 16 ? rng() % 32 : 32 + rng() % 8;
+    const uint32_t slot = uint32_t(stage % 32);
+    const uint32_t at = s.device + l.*F.field + F.offset +
+                        (F.op == Op::kStageByte ? slot : F.Staged() ? 24 * slot : 0);
+    if (rng() % 2) {
+      if (F.op == Op::kSetByte || F.op == Op::kStageByte) s.Host(at)[0] = uint8_t(rng());
+      else Put32(s, at, uint32_t(rng()));
+    }
+    const uint64_t value = rng() % 2 ? rng() % 16 : rng() % 4 ? rng() % 256 : rng();
+    ctx.r3.u64 = s.device;
+    if (F.Staged()) ctx.r4.u64 = stage, ctx.r5.u64 = value;
+    else ctx.r4.u64 = value;
+  }
+};
+// A texture's sizes from its fetch constant (xdk_natives.h): a texture in the scratch, every dimension, +40's bit 31
+// on or off; the three output words in the scratch, now and then one over the texture's word at +36 or over another.
+struct TextureDimensionInputs {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    const uint32_t texture = s.scratch + 0x1000 + 64 * uint32_t(rng() % 32);
+    const auto out = [&]() -> uint64_t {
+      switch (rng() % 12) {
+        case 0: return texture + 36;
+        case 1: return texture + 34;
+        default: return s.scratch + 0x3000 + 4 * uint32_t(rng() % 16);
+      }
+    };
+    ctx.r3.u64 = texture;
+    ctx.r4.u64 = out(), ctx.r5.u64 = out(), ctx.r6.u64 = out();
+  }
+};
+// A texture level's bytes (xdk_natives.h): sizes 0-4096 mostly (any 32 bits now and then), bits 4-128 or 0, formats
+// 0-70, dimensions 0-3, the fixed pitch on or off; the size words in the scratch, now and then the same word.
+struct TextureLevelInputs {
+  static void Setup(CallSetup& s, PPCContext& ctx) {
+    std::mt19937_64& rng = *s.rng;
+    uint32_t at[3];
+    for (uint32_t& a : at) {
+      a = s.scratch + 0x3000 + 4 * uint32_t(rng() % 16);
+      Put32(s, a, rng() % 8 ? uint32_t(rng() % 4097) : uint32_t(rng()));
+    }
+    if (rng() % 8 == 0) at[1] = at[0];
+    ctx.r3.u64 = at[0], ctx.r4.u64 = at[1], ctx.r5.u64 = at[2];
+    constexpr uint32_t kBits[] = {4, 8, 16, 32, 64, 128, 0, 24};
+    ctx.r6.u64 = kBits[rng() % 8];
+    ctx.r7.u64 = rng() % 71;
+    ctx.r8.u64 = rng() % 4;
+    ctx.r9.u64 = rng() % 2 ? 0 : 1 + rng() % 4;
+  }
+};
+// DrawPrimitiveUP's body (xdk_natives.h): BeginVertices' inputs (Begin), small draws half the time (the part that is
+// not BeginVertices or the copy), the vertices in the scratch at 0x34000 (up to 16 KB), r7 the stride. Both sides call
+// the title's BeginVertices entry (its binding), the copy the title's CRT memcpy (bound) or the native.
+struct DrawUps {
+  static void Setup(CallSetup& s, PPCContext& ctx);
+};
+
 // The window scissor's packets (d3d_draw.h): the viewport cases' device, the rect's corners as they set them (and any
 // 32 bits now and then); now and then a tiling past the 15 tiles the native takes (declined).
 template <bool kRecords>
@@ -1417,6 +1578,13 @@ void Begin<kRecords, kIndexed>::Setup(CallSetup& s, PPCContext& ctx) {
     ctx.r5.u64 = 1 + rng() % 256;
     ctx.r6.u64 = 4 * (1 + rng() % 16);
   }
+}
+inline void DrawUps::Setup(CallSetup& s, PPCContext& ctx) {
+  Begin<false, false>::Setup(s, ctx);
+  std::mt19937_64& rng = *s.rng;
+  ctx.r7.u64 = ctx.r6.u64;
+  if (rng() % 2) ctx.r5.u64 = 1 + rng() % 8;
+  ctx.r6.u64 = s.scratch + 0x34000 + 4 * uint32_t(rng() % 64);
 }
 // SetPixelShaderConstantF: as SetShaderConstants.
 struct PixelFloats {

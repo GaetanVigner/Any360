@@ -198,6 +198,7 @@ void AsyncRenderer::Run() {
   for (;;) {
     if (published_.load(std::memory_order_acquire) == position) {
       // Nothing queued: a short spin (the next call usually follows soon), then sleep until published.
+      const auto idle_start = std::chrono::steady_clock::now();
       bool ready = false;
       const uint32_t spin_limit = spin_.load(std::memory_order_relaxed) ? 2000 : 0;
       for (uint32_t spins = 0; spins < spin_limit && !ready; ++spins) {
@@ -212,6 +213,8 @@ void AsyncRenderer::Run() {
         }
         worker_waiting_.store(false, std::memory_order_seq_cst);
       }
+      idle_ns_.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - idle_start).count()),
+                         std::memory_order_relaxed);
       if (published_.load(std::memory_order_acquire) == position) {
         if (stopping_) return;
         continue;
@@ -227,8 +230,9 @@ void AsyncRenderer::Run() {
       position += Align8(uint32_t(sizeof(Header)) + header.bytes);
       consumed_.store(position, std::memory_order_release);
     }
-    busy_ns_.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count()),
-                       std::memory_order_relaxed);
+    const uint64_t ran = uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+    busy_ns_.fetch_add(ran, std::memory_order_relaxed);
+    busy_total_ns_.fetch_add(ran, std::memory_order_relaxed);
   }
 }
 
