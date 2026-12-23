@@ -1,7 +1,7 @@
 // Guest DLL modules' imports (any360/host/module_imports.h): a module's __imp__<name> lands on the executable's, for
 // every name of module_imports.inc, and costs one indirect call. This executable stands in for a title: it defines
 // every __imp__<name> (recording which one ran) and exports the table (module_exports.cpp, built in); the module is
-// host_module_imports_module, a shared library with module_forward.cpp.
+// host_module_imports_module, a shared library with module_forward.cpp. Natives: host_module_natives_tests.
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -32,24 +32,6 @@ uint64_t g_calls = 0;
   }
 #include "any360/host/module_imports.inc"
 #undef ANY360_MODULE_IMPORT
-
-namespace {
-any360::host::rexglue::GuestFunction g_native_original = nullptr;
-uint64_t g_native_calls = 0;
-// The executable's stand-in native: runs the module's own code, then adds 100 to r3.
-void TestNative(PPCContext& ctx, uint8_t* base, any360::host::rexglue::GuestFunction original) {
-  g_native_original = original;
-  ++g_native_calls;
-  original(ctx, base);
-  ctx.r3.u64 += 100;
-}
-const any360::host::rexglue::ModuleNative kNatives[] = {{"TestNative", &TestNative}};
-}  // namespace
-
-extern "C" const any360::host::rexglue::ModuleNative* any360_module_natives(uint32_t* count) {
-  *count = 1;
-  return kNatives;
-}
 
 namespace {
 
@@ -111,23 +93,6 @@ int main() {
     Check(g_last && std::strcmp(g_last, forwarders[i].name) == 0,
           std::string("the module's __imp__") + forwarders[i].name + " runs the executable's");
   }
-
-  // A module function bound on an executable native (ANY360_MODULE_XDK_BIND): the executable's handler runs, with the
-  // module's own code as its original.
-  using GetFn = any360::host::rexglue::GuestFunction (*)();
-  auto bound = reinterpret_cast<GetFn>(ModuleSymbol("test_module_bound"));
-  auto original = reinterpret_cast<GetFn>(ModuleSymbol("test_module_original"));
-  Check(bound && original, "the module lists its bound function");
-  if (bound && original) {
-    ctx.r3.u64 = 5;
-    bound()(ctx, base);
-    Check(ctx.r3.u64 == 106 && g_native_calls == 1, "the bound function runs the executable's native over its own code");
-    Check(g_native_original == original(), "the native's original is the module's own code");
-    ctx.r3.u64 = 1;
-    bound()(ctx, base);
-    Check(ctx.r3.u64 == 102 && g_native_calls == 2, "the handler is looked up once and called again");
-  }
-  Check(any360::host::rexglue::FindModuleNative(kNatives, 1, "NoSuchNative") == nullptr, "an unknown native: null");
 
   // Cost: a forwarder against the executable's function called directly (both an indirect call from here).
   const ModuleImport* direct = any360::host::rexglue::FindModuleImport(exe, exe_count, "KeQueryPerformanceFrequency");

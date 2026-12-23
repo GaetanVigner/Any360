@@ -6,6 +6,8 @@
 //   #include "any360/host/xdk_natives.h"
 //   ANY360_XDK_BIND(82645BF0, CrtMemcpy)      // sub_82645BF0 runs CrtMemcpy, its own code kept as the fallback
 //
+// A guest DLL module binds its own copies the same way, in a source of the module's library (module_host.h).
+//
 // A replacement does the common case and hands everything else to the function's own code: ranges that are not
 // plain memory (the GPU's registers), copies whose overlap the host routine would treat differently.
 //
@@ -42,8 +44,10 @@
 #include "any360/xdk/zlib.h"
 #include "d3d_selftest.h"
 #include "any360/xdk/xapi.h"
+#include "image_local.h"
 #include "rexglue.h"
 
+ANY360_IMAGE_LOCAL_BEGIN
 namespace any360::host::rexglue::d3d_draw {
 bool DrawRecords();  // any360_d3d_records (d3d_draw.cpp)
 }
@@ -615,12 +619,13 @@ void RunXAudioMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, ui
                       const XAudioMixImports& imports,
                       any360::xdk::VectorMultiplyAdd madd = any360::xdk::VectorMultiplyAdd::kFused);
 }  // namespace any360::host::rexglue::xdk
-
+ANY360_IMAGE_LOCAL_END
 extern "C" void __imp__KeRaiseIrqlToDpcLevel(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__KeAcquireSpinLockAtRaisedIrql(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__KeReleaseSpinLockFromRaisedIrql(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__KfLowerIrql(PPCContext& ctx, uint8_t* base);
 
+ANY360_IMAGE_LOCAL_BEGIN
 namespace any360::host::rexglue::xdk {
 inline constexpr XAudioMixImports kXAudioImports{&__imp__KeRaiseIrqlToDpcLevel, &__imp__KeAcquireSpinLockAtRaisedIrql,
                                                  &__imp__KeReleaseSpinLockFromRaisedIrql, &__imp__KfLowerIrql};
@@ -637,8 +642,9 @@ inline void XAudioMix(PPCContext& ctx, uint8_t* base, GuestFunction original, ui
 
 // XAudio's submit of its XMA contexts (any360/xdk/xaudio_xma.h): r3 the list; returns r3 = 0. `stack` the stack slots
 // its build keeps. The XMA registers are written through the runtime's MMIO handler, as the title's stores are.
+void XmaRegisterStore(uint32_t address, uint32_t value);
 struct XmaRegisterStores {
-  void Store32(uint32_t address, uint32_t value);
+  void Store32(uint32_t address, uint32_t value) { XmaRegisterStore(address, value); }
 };
 void RunXmaSubmitSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::XAudioXmaSubmitStack stack);
 inline void XAudioXmaSubmit(PPCContext& ctx, uint8_t* base, GuestFunction original,
@@ -2339,6 +2345,7 @@ struct Counters {
 Counters GetCounters();
 
 }  // namespace any360::host::rexglue::xdk
+ANY360_IMAGE_LOCAL_END
 
 // `sub_<address>` (the name the title's generated code calls) runs `handler`, with the function's own code
 // (`__imp__sub_<address>`, what the weak `sub_<address>` otherwise aliases) as its fallback.

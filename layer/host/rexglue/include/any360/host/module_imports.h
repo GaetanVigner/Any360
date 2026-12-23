@@ -21,23 +21,6 @@ struct ModuleImport {
   GuestFunction function;  // the executable's __imp__<name>
 };
 
-// A native of a library function the module links (xdk_natives.h's handlers: `original` the module's own code of the
-// function). The executable keeps their table (module_natives.cpp, exported as any360_module_natives), so that a
-// module's bound function runs with the executable's state (the graphics binding, the settings, the counters).
-using ModuleNativeHandler = void (*)(PPCContext& ctx, uint8_t* base, GuestFunction original);
-struct ModuleNative {
-  const char* name;  // the handler's name in xdk_natives.h: "D3dGpuWaitStep"
-  ModuleNativeHandler handler;
-};
-inline const ModuleNative* FindModuleNative(const ModuleNative* table, uint32_t count, const char* name) {
-  for (uint32_t i = 0; table && i < count; ++i) {
-    if (std::strcmp(table[i].name, name) == 0) return &table[i];
-  }
-  return nullptr;
-}
-// In a module (module_forward.cpp): the executable's handler named `name`; stops the title when absent.
-ModuleNativeHandler ExecutableNative(const char* name);
-
 // The entry named `name` in a table of `count` entries; null when absent. Linear search: a module looks each name up
 // once.
 inline const ModuleImport* FindModuleImport(const ModuleImport* table, uint32_t count, const char* name) {
@@ -57,15 +40,10 @@ inline const ModuleImport* FindModuleImport(const ModuleImport* table, uint32_t 
 
 // Exported by the executable (module_exports.cpp): its table, `count` set to the number of entries.
 extern "C" ANY360_MODULE_IMPORTS_EXPORT const any360::host::rexglue::ModuleImport* any360_module_imports(uint32_t* count);
-// Exported by the executable (module_natives.cpp): its natives a module binds, `count` set to the number of entries.
-extern "C" ANY360_MODULE_IMPORTS_EXPORT const any360::host::rexglue::ModuleNative* any360_module_natives(uint32_t* count);
 
-// In a module's code: `sub_<address>` runs the executable's `handler` (by name), with the module's own code of the
-// function (`__imp__sub_<address>`) as its original. The module's form of ANY360_XDK_BIND (xdk_natives.h).
-#define ANY360_MODULE_XDK_BIND(address, handler)                                                                 \
-  extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                               \
-  extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                                     \
-    static const ::any360::host::rexglue::ModuleNativeHandler native =                                           \
-        ::any360::host::rexglue::ExecutableNative(#handler);                                                     \
-    native(ctx, base, &__imp__sub_##address);                                                                    \
-  }
+// A module's natives (module_host.h) are bound by the executable's macros; this one is ANY360_XDK_BIND in a module's
+// source that includes this header.
+#if defined(ANY360_GUEST_MODULE) && !defined(ANY360_MODULE_IMPORTS_ONLY)
+#include "any360/host/xdk_natives.h"
+#endif
+#define ANY360_MODULE_XDK_BIND(address, handler) ANY360_XDK_BIND(address, handler)

@@ -25,9 +25,11 @@
 
 #include <cstdint>
 
+#include "any360/host/image_local.h"
 #include "any360/host/rexglue.h"
 #include "any360/sys/fibers.h"
 
+ANY360_IMAGE_LOCAL_BEGIN
 namespace any360::host::rexglue::xdk {
 
 // The recompiled function at a guest address, null when none. The default asks the runtime's function dispatcher.
@@ -39,7 +41,9 @@ void SetFiberLookup(FiberLookup lookup);
 void SetFiberStackPointers(GuestFunction set_stack_pointers);
 
 void XapiSwitchToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::sys::FiberLayout* layout);
-void XapiSwitchToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original);
+inline void XapiSwitchToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  XapiSwitchToFiber(ctx, base, original, &any360::sys::kXapiFiber);
+}
 void XapiDeleteFiber(PPCContext& ctx, uint8_t* base, GuestFunction original);
 void XapiConvertFiberToThread(PPCContext& ctx, uint8_t* base, GuestFunction original);
 
@@ -47,3 +51,4 @@ inline any360::sys::FiberCounters GetFiberCounters() { return any360::sys::fiber
 inline void SetFiberHostStackSize(uint32_t bytes) { any360::sys::fibers::SetHostStackSize(bytes); }
 
 }  // namespace any360::host::rexglue::xdk
+ANY360_IMAGE_LOCAL_END

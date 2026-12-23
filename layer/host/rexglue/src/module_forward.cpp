@@ -2,6 +2,7 @@
 // calling the executable's. Built into each module's shared library by any360_bind_module_targets; it defines the
 // names the runtime's import library would otherwise give the module. No host headers beyond the C library: names such
 // as RtlMoveMemory are macros in some of them.
+#define ANY360_MODULE_IMPORTS_ONLY
 #include "any360/host/module_imports.h"
 
 #include <string>
@@ -55,24 +56,6 @@ GuestFunction Resolve(const char* name) {
 }
 
 }  // namespace
-
-namespace any360::host::rexglue {
-ModuleNativeHandler ExecutableNative(const char* name) {
-  using NativesFn = const ModuleNative* (*)(uint32_t*);
-#if defined(_WIN32)
-  auto fn = reinterpret_cast<NativesFn>(GetProcAddress(GetModuleHandleW(nullptr), "any360_module_natives"));
-#else
-  auto fn = reinterpret_cast<NativesFn>(dlsym(RTLD_DEFAULT, "any360_module_natives"));
-#endif
-  uint32_t count = 0;
-  const ModuleNative* table = fn ? fn(&count) : nullptr;
-  const ModuleNative* entry = FindModuleNative(table, count, name);
-  if (!entry || !entry->handler) {
-    rex::FatalError(std::string("Any360: the executable's module natives (any360_bind_module_targets) have no ") + name);
-  }
-  return entry->handler;
-}
-}  // namespace any360::host::rexglue
 
 #define ANY360_MODULE_IMPORT(symbol, text)                                  \
   extern "C" void symbol(PPCContext& __restrict ctx, uint8_t* base) {      \

@@ -398,8 +398,6 @@ bool Start(Runner& run, const PPCContext& ctx, uint8_t* base, uint32_t device) {
 
 }  // namespace
 
-uint8_t* CallSetup::Host(uint32_t address) const { return g_mem.Host(address); }
-
 bool Register(const Case& c) {
   Cases().push_back(c);
   return true;

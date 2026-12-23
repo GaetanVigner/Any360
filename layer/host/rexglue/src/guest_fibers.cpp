@@ -121,10 +121,6 @@ void XapiSwitchToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original, c
   RestoreGuestFpscr(ctx.fpscr, ctx.fpscr.csr);
 }
 
-void XapiSwitchToFiber(PPCContext& ctx, uint8_t* base, GuestFunction original) {
-  XapiSwitchToFiber(ctx, base, original, &any360::sys::kXapiFiber);
-}
-
 void XapiDeleteFiber(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   if (ctx.r3.u32) fibers::Delete(Guest{base}, ctx.r3.u32, any360::sys::kXapiFiber);
   original(ctx, base);

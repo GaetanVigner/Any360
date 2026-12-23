@@ -17,11 +17,27 @@ else()
 endif()
 add_library(any360_host_rexglue STATIC src/rexglue.cpp src/system.cpp src/title_window.cpp src/guest_fibers.cpp)
 target_include_directories(any360_host_rexglue PUBLIC include)
-# any360_bind_xapi_fibers(<title target> <title's generated folder>): XAPI's fiber functions found in the title's
-# generated code (tools/xapi_fibers.py) and bound on Any360's guest fibers (any360/host/guest_fibers.h), the bindings
-# written at build time into <target>_xapi_fibers.cpp. A title with no fibers gets no binding.
+# The any360_bind_<library> functions below take a title's executable or, with MODULE, a guest DLL module's library that
+# any360_bind_module_targets took before (the binding is then compiled into the module: any360/host/module_host.h).
+# This adds the binding source they write to `target`, off a module's precompiled header (the generated code's).
+function(_any360_add_binding target out module)
+  if(module)
+    get_target_property(_guest ${target} ANY360_GUEST_MODULE)
+    if(NOT _guest)
+      message(FATAL_ERROR "${target}: not a guest DLL module of any360_bind_module_targets (call it first)")
+    endif()
+  endif()
+  target_sources(${target} PRIVATE "${out}")
+  if(module)
+    set_source_files_properties("${out}" TARGET_DIRECTORY ${target} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+  endif()
+endfunction()
+# any360_bind_xapi_fibers(<title target> <title's generated folder> [MODULE]): XAPI's fiber functions found in the
+# title's generated code (tools/xapi_fibers.py) and bound on Any360's guest fibers (any360/host/guest_fibers.h), the
+# bindings written at build time into <target>_xapi_fibers.cpp. A title with no fibers gets no binding.
 set(ANY360_XAPI_FIBERS_TOOL "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xapi_fibers.py" CACHE INTERNAL "tools/xapi_fibers.py")
 function(any360_bind_xapi_fibers target generated)
+  cmake_parse_arguments(ARG "MODULE" "" "" ${ARGN})
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_xapi_fibers.cpp")
   file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
@@ -30,13 +46,14 @@ function(any360_bind_xapi_fibers target generated)
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_xapi_fibers.json"
     DEPENDS "${ANY360_XAPI_FIBERS_TOOL}" ${_sources}
     COMMENT "XAPI fibers of ${target} (tools/xapi_fibers.py)" VERBATIM)
-  target_sources(${target} PRIVATE "${_out}")
+  _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
 endfunction()
-# any360_bind_d3d_textures(<title target> <title's generated folder>): D3DDevice_CreateTexture found in the title's
-# generated code (tools/d3d_textures.py) and bound on Any360's native (any360/host/xdk_natives.h D3dCreateTexture),
+# any360_bind_d3d_textures(<title target> <title's generated folder> [MODULE]): D3DDevice_CreateTexture found in the
+# title's generated code (tools/d3d_textures.py) and bound on Any360's native (any360/host/xdk_natives.h D3dCreateTexture),
 # written at build time into <target>_d3d_textures.cpp. A folder with no CreateTexture gets no binding.
 set(ANY360_D3D_TEXTURES_TOOL "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_textures.py" CACHE INTERNAL "tools/d3d_textures.py")
 function(any360_bind_d3d_textures target generated)
+  cmake_parse_arguments(ARG "MODULE" "" "" ${ARGN})
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_textures.cpp")
   file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
@@ -45,19 +62,25 @@ function(any360_bind_d3d_textures target generated)
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_textures.json"
     DEPENDS "${ANY360_D3D_TEXTURES_TOOL}" ${_sources}
     COMMENT "D3D CreateTexture of ${target} (tools/d3d_textures.py)" VERBATIM)
-  target_sources(${target} PRIVATE "${_out}")
+  _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
 endfunction()
-# any360_bind_xdk_crt(<title target> <title's generated folder> [<addresses left out>]): the C runtime functions
-# Any360 has natives for, found in the title's generated code by their instructions (tools/xdk_crt.py), bound at
+# any360_bind_xdk_crt(<title target> <title's generated folder> [MODULE] [<addresses left out>]): the C runtime
+# functions Any360 has natives for, found in the title's generated code by their instructions (tools/xdk_crt.py), bound at
 # build time into <target>_xdk_crt.cpp. They run as host routines with --any360_xdk_unchecked=true. The optional list
-# leaves out functions the title still binds to a copy of its own (semicolon- or comma-separated addresses).
+# leaves out functions the title still binds to a copy of its own (semicolon- or comma-separated addresses). An
+# executable's D3D GPU wait step is bound here too; a module's by any360_bind_d3d_gpu_wait.
 set(ANY360_XDK_CRT_TOOL "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xdk_crt.py" CACHE INTERNAL "tools/xdk_crt.py")
 set(ANY360_XDK_CRT_SIGNATURES "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xdk_crt_signatures.json" CACHE INTERNAL
     "tools/xdk_crt_signatures.json")
 function(any360_bind_xdk_crt target generated)
+  cmake_parse_arguments(ARG "MODULE" "" "" ${ARGN})
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt.cpp")
-  string(REPLACE ";" "," _except "${ARGN}")
+  string(REPLACE ";" "," _except "${ARG_UNPARSED_ARGUMENTS}")
+  set(_module)
+  if(ARG_MODULE)
+    set(_module --module)
+  endif()
   file(GLOB _sources CONFIGURE_DEPENDS "${generated}/*.cpp")
   # The title's own sources: a function they bind themselves is left out (no symbol defined twice).
   set(_own "$<FILTER:$<FILTER:$<TARGET_PROPERTY:${target},SOURCES>,INCLUDE,\\.(c|cc|cpp|cxx|h|hpp|inl)$>,EXCLUDE,(_xdk_crt\\.cpp|_recomp\\.[0-9]+\\.cpp)$>")
@@ -66,16 +89,16 @@ function(any360_bind_xdk_crt target generated)
   add_custom_command(OUTPUT "${_out}"
     COMMAND Python3::Interpreter -I "${ANY360_XDK_CRT_TOOL}" --generated "${generated}" --out "${_out}"
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_xdk_crt.json" "--except=${_except}"
-            --sources "${_list}" --source-dir "${CMAKE_CURRENT_SOURCE_DIR}"
+            --sources "${_list}" --source-dir "${CMAKE_CURRENT_SOURCE_DIR}" ${_module}
     DEPENDS "${ANY360_XDK_CRT_TOOL}" "${ANY360_XDK_CRT_SIGNATURES}" ${_sources} "${_list}" "${_own}"
     COMMENT "C runtime natives of ${target} (tools/xdk_crt.py)" VERBATIM)
-  target_sources(${target} PRIVATE "${_out}")
+  _any360_add_binding(${target} "${_out}" "${ARG_MODULE}")
 endfunction()
 # any360_bind_d3d_gpu_wait(<target> <generated folder> MODULE [EXCEPT <address>...]): a guest DLL module's copy of the
 # D3D runtime's GPU wait step, found in the module's generated code by its instructions (tools/xdk_d3d_wait.py) and
-# bound on the executable's D3dGpuWaitStep (module_imports.h; any360_bind_module_targets first), written at build time
-# into <target>_d3d_gpu_wait.cpp. The executable's own step is bound by any360_bind_xdk_crt. EXCEPT: a step the title
-# still binds by hand, left out. No step: no binding.
+# bound on D3dGpuWaitStep (any360_bind_module_targets first), written at build time into <target>_d3d_gpu_wait.cpp. The
+# executable's own step is bound by any360_bind_xdk_crt. EXCEPT: a step the title still binds by hand, left out. No
+# step: no binding.
 set(ANY360_XDK_D3D_WAIT_TOOL "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/xdk_d3d_wait.py" CACHE INTERNAL
     "tools/xdk_d3d_wait.py")
 function(any360_bind_d3d_gpu_wait target generated)
@@ -92,8 +115,7 @@ function(any360_bind_d3d_gpu_wait target generated)
             --json "${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d_gpu_wait.json" "--except=${_except}" --module
     DEPENDS "${ANY360_XDK_D3D_WAIT_TOOL}" ${_sources}
     COMMENT "D3D GPU wait step of ${target} (tools/xdk_d3d_wait.py)" VERBATIM)
-  target_sources(${target} PRIVATE "${_out}")
-  set_source_files_properties("${_out}" TARGET_DIRECTORY ${target} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+  _any360_add_binding(${target} "${_out}" TRUE)
 endfunction()
 # The renderer stays private: its vendored headers (fmt among them) must not reach the title's sources.
 target_link_libraries(any360_host_rexglue PUBLIC any360_sys_ppc any360_host_diagnostics any360_gfx PRIVATE any360_gfx_vulkan)
@@ -122,8 +144,10 @@ endif()
 
 # Guest DLL modules (include/any360/host/module_imports.h): every module of `executable` (each shared library in the
 # title's directory that links the runtime, the targets generated/rexglue.cmake makes from the manifest's [[modules]])
-# forwards its imports to the executable, which exports their table. Call after the title's targets exist; a title
-# with no DLL module needs nothing. Optional MODULES <targets...> names them instead.
+# forwards its imports to the executable, which exports their table, and can bind the library functions it links on
+# Any360's natives in its own sources (module_host.h), with the settings, counters and graphics of the executable. Call
+# after the title's targets exist; a title with no DLL module needs nothing. Optional MODULES <targets...> names them
+# instead.
 set(ANY360_HOST_REXGLUE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE INTERNAL "")
 function(any360_bind_module_targets executable)
     cmake_parse_arguments(ARG "" "" "MODULES" ${ARGN})
@@ -145,12 +169,15 @@ function(any360_bind_module_targets executable)
     target_sources(${executable} PRIVATE "${_dir}/src/module_exports.cpp" "${_dir}/src/module_natives.cpp")
     set_target_properties(${executable} PROPERTIES ENABLE_EXPORTS ON)
     foreach(_module IN LISTS _modules)
-        target_sources(${_module} PRIVATE "${_dir}/src/module_forward.cpp")
-        target_include_directories(${_module} PRIVATE "${_dir}/include")
+        target_sources(${_module} PRIVATE "${_dir}/src/module_forward.cpp" "${_dir}/src/module_host.cpp")
+        target_include_directories(${_module} PRIVATE "${_dir}/include" "${_dir}/../../sys/include"
+                                   $<TARGET_PROPERTY:any360_xdk,INTERFACE_INCLUDE_DIRECTORIES>)
+        target_compile_definitions(${_module} PRIVATE ANY360_GUEST_MODULE)
+        set_target_properties(${_module} PROPERTIES ANY360_GUEST_MODULE ON)
     endforeach()
-    # The modules' precompiled header (the generated code's) stays off the forwarders.
-    set_source_files_properties("${_dir}/src/module_forward.cpp" TARGET_DIRECTORY ${_modules}
-                                PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    # The modules' precompiled header (the generated code's) stays off Any360's sources.
+    set_source_files_properties("${_dir}/src/module_forward.cpp" "${_dir}/src/module_host.cpp"
+                                TARGET_DIRECTORY ${_modules} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
     message(STATUS "Any360: ${executable}'s modules forward their imports to it: ${_modules}")
 endfunction()
 
@@ -496,6 +523,71 @@ if(WIN32)
     add_dependencies(host_module_imports_tests host_module_imports_module)
     add_test(NAME host_module_imports_tests COMMAND host_module_imports_tests
              WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_imports_tests>)
+    # Guest DLL modules' natives (module_host.h): a stand-in title and its module, taken by any360_bind_module_targets
+    # as a title's are, with a binding of each kind; the same title without its table; a native that does not exist.
+    set(_natives_libs "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib" "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib"
+        "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    add_library(host_module_natives_module SHARED tests/host_module_natives_module.cpp
+                tests/host_module_natives_bench.cpp)
+    target_include_directories(host_module_natives_module SYSTEM PRIVATE
+                               $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_definitions(host_module_natives_module PRIVATE $<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_COMPILE_DEFINITIONS>)
+    target_compile_options(host_module_natives_module PRIVATE -Wall -Wextra)
+    target_link_libraries(host_module_natives_module PRIVATE ${_natives_libs})
+    add_executable(host_module_natives_tests tests/host_module_natives_tests.cpp tests/host_module_natives_bench.cpp)
+    target_compile_options(host_module_natives_tests PRIVATE -Wall -Wextra)
+    target_link_libraries(host_module_natives_tests PRIVATE any360_host_rexglue ${_natives_libs})
+    any360_bind_module_targets(host_module_natives_tests MODULES host_module_natives_module)
+    add_dependencies(host_module_natives_tests host_module_natives_module)
+    target_compile_definitions(host_module_natives_tests PRIVATE ANY360_TEST_MODULE="host_module_natives_module")
+    foreach(_mode native resolved original verify)
+      add_test(NAME host_module_natives_${_mode} COMMAND host_module_natives_tests ${_mode}
+               WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_natives_tests>)
+    endforeach()
+    add_test(NAME host_module_natives_bench_check COMMAND host_module_natives_tests bench 20000
+             WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_natives_tests>)
+    add_executable(host_module_natives_no_table tests/host_module_natives_tests.cpp tests/host_module_natives_bench.cpp)
+    target_compile_definitions(host_module_natives_no_table PRIVATE ANY360_TEST_NO_TABLE
+                               ANY360_TEST_MODULE="host_module_natives_module")
+    target_compile_options(host_module_natives_no_table PRIVATE -Wall -Wextra -Wno-unused-function -Wno-unneeded-internal-declaration)
+    target_link_libraries(host_module_natives_no_table PRIVATE any360_host_rexglue ${_natives_libs})
+    add_dependencies(host_module_natives_no_table host_module_natives_module)
+    add_test(NAME host_module_natives_no_table COMMAND host_module_natives_no_table
+             WORKING_DIRECTORY $<TARGET_FILE_DIR:host_module_natives_no_table>)
+    set_tests_properties(host_module_natives_no_table PROPERTIES
+                         PASS_REGULAR_EXPRESSION "the executable exports no any360_module_host")
+    add_test(NAME host_module_natives_unknown_name
+             COMMAND ${CMAKE_CXX_COMPILER} -std=c++23 -fsyntax-only -DANY360_GUEST_MODULE
+                     "-I$<JOIN:$<TARGET_PROPERTY:host_module_natives_module,INCLUDE_DIRECTORIES>,;-I>"
+                     "-D$<JOIN:$<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_COMPILE_DEFINITIONS>,;-D>"
+                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/host_module_natives_unknown.cpp"
+             COMMAND_EXPAND_LISTS)
+    set_tests_properties(host_module_natives_unknown_name PROPERTIES
+                         PASS_REGULAR_EXPRESSION "no member named 'NoSuchNative' in namespace 'any360::host::rexglue::xdk'")
+    # The titles' guest DLL modules: every binding the MODULE form of the functions above writes for them, compiled as
+    # in the module, for those whose generated code is on this machine.
+    foreach(_t burnoutparadise splitsecond)
+      file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_t}/progress.json" _module_progress)
+      string(JSON _n LENGTH "${_module_progress}" generated)
+      math(EXPR _last "${_n} - 1")
+      foreach(_i RANGE 1 ${_last})
+        string(JSON _g GET "${_module_progress}" generated ${_i})
+        if(EXISTS "${_g}")
+          get_filename_component(_m "${_g}" NAME)
+          set(_lib host_module_bindings_${_t}_${_m})
+          add_library(${_lib} OBJECT)
+          set_target_properties(${_lib} PROPERTIES ANY360_GUEST_MODULE ON)
+          target_include_directories(${_lib} SYSTEM PRIVATE
+                                     $<TARGET_PROPERTY:host_module_natives_module,INCLUDE_DIRECTORIES>)
+          target_compile_definitions(${_lib} PRIVATE $<TARGET_PROPERTY:host_module_natives_module,COMPILE_DEFINITIONS>)
+          target_compile_options(${_lib} PRIVATE -Wall -Wextra)
+          any360_bind_xdk_crt(${_lib} "${_g}" MODULE)
+          any360_bind_d3d_textures(${_lib} "${_g}" MODULE)
+          any360_bind_xapi_fibers(${_lib} "${_g}" MODULE)
+          any360_bind_d3d_gpu_wait(${_lib} "${_g}" MODULE)
+        endif()
+      endforeach()
+    endforeach()
     # Any360's keys (hotkeys.h): one each, none of the runtime's, the numbered files they write.
     add_executable(host_hotkeys_tests tests/host_hotkeys_tests.cpp)
     target_include_directories(host_hotkeys_tests PRIVATE include)
