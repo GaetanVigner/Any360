@@ -9,6 +9,7 @@
   "memmove",
   "XMemCpy",
   "XMemSet",
+  "XMemDecompressStream",
   "sin",
   "cos",
   "asin",
