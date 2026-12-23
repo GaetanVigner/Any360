@@ -92,6 +92,29 @@ round 2).
 Copies in blocks of 16 bytes kept: a byte at a time the calls of 64 symbols and more take 1.1x to 2.0x as long
 (`copy_a_byte_at_a_time.txt`; both sides of that measure took three literals a refill).
 
+### The empty call (0.92x)
+
+A call that meets the end of its block at once happens when inflate()'s input or room runs out exactly there and a later
+call goes on. In Forza 2's 270 sample streams, with the native:
+
+| Input a call of inflate() | calls of inflate_fast | empty | share of the time |
+|---|---:|---:|---:|
+| the whole stream | 474 | 0 | 0% |
+| 32 KB | 680 | 0 | 0% |
+| 4 KB | 2,512 | 0 | 0% |
+
+**Provisional**: the counter has not yet been checked against a stream built to have an empty call. The sample is Forza 2's
+files only, and says nothing of play.
+
+Entry paths tried for it, medians of Fable II and Forza 2 (the title's code: 35.0 ns):
+
+- the plain loop inlined in the native: slower on every shape (8 symbols, mostly literals: 103 -> 174 ns). Rejected.
+- the state's values passed to the plain loop, not read twice: exact on both titles, the empty call 37.5 -> 36.9 ns, still
+  under 1x; calls of 64 symbols and more 5% to 9% slower (first reading, lot C cores). Rejected.
+- the end of the block answered before the output's and the window's checks: not measured yet. A first run failed to
+  compile and timed the variant above in its place; its figures are not used. (`entry_paths_first_reading.txt`, those lines
+  marked INVALID.)
+
 ## Could a host library do the whole inflate() instead?
 
 Asked first, before the hand-written loop was optimised. `inflate_libraries.cpp` runs Forza 2's own inflate(), the same
