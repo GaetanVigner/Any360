@@ -913,17 +913,6 @@
    ],
    "reference": 21156
   },
-  "state_busy": {
-   "value": 40,
-   "evidence": "26 of 27 pairings",
-   "functions": [
-    "sub_82538C98",
-    "sub_82539568",
-    "sub_8253A110",
-    "sub_8253A420"
-   ],
-   "reference": 40
-  },
   "mirror_2100": {
    "value": 10316,
    "evidence": "1 of 1 pairings",
@@ -1102,6 +1091,250 @@
    "value": 16384,
    "reference": 16384,
    "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_start, at 13508)"
+  },
+  "dirty_word[0]": {
+   "value": 16,
+   "evidence": "the depth group (12 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 16
+  },
+  "dirty_top[0]": {
+   "value": 11,
+   "evidence": "the depth group (12 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 11
+  },
+  "dirty_word[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 16
+  },
+  "dirty_top[1]": {
+   "value": 48,
+   "evidence": "the wrap group (5 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 16
+  },
+  "dirty_word[2]": {
+   "value": 16,
+   "evidence": "the shader group (4 bits) as 5 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28"
+   ],
+   "reference": 16
+  },
+  "dirty_top[2]": {
+   "value": 52,
+   "evidence": "the shader group (4 bits) as 5 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28"
+   ],
+   "reference": 20
+  },
+  "dirty_word[3]": {
+   "value": 24,
+   "evidence": "the vgt group (21 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 16
+  },
+  "dirty_top[3]": {
+   "value": 22,
+   "evidence": "the vgt group (21 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 41
+  },
+  "dirty_word[4]": {
+   "value": 24,
+   "evidence": "the surface group (16 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 16
+  },
+  "dirty_top[4]": {
+   "value": 38,
+   "evidence": "the surface group (16 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 57
+  },
+  "dirty_word[5]": {
+   "value": 16,
+   "evidence": "the stage group (32 bits) as 5 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28"
+   ],
+   "reference": 24
+  },
+  "dirty_top[5]": {
+   "value": 43,
+   "evidence": "the stage group (32 bits) as 5 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28"
+   ],
+   "reference": 31
+  },
+  "dirty_word[6]": {
+   "value": 24,
+   "evidence": "the raster group (21 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 24
+  },
+  "dirty_top[6]": {
+   "value": 59,
+   "evidence": "the raster group (21 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8253C188",
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568"
+   ],
+   "reference": 54
+  },
+  "dirty_word[7]": {
+   "value": 32,
+   "evidence": "the filter group (38 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568",
+    "sub_825575B8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[7]": {
+   "value": 37,
+   "evidence": "the filter group (38 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82552A08",
+    "sub_82554610",
+    "sub_82555568",
+    "sub_825575B8"
+   ],
+   "reference": 37
+  },
+  "dirty_word[8]": {
+   "value": 32,
+   "evidence": "the offset group (8 bits) as 4 flushes read it",
+   "functions": [
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28",
+    "sub_826FF030"
+   ],
+   "reference": 32
+  },
+  "dirty_top[8]": {
+   "value": 45,
+   "evidence": "the offset group (8 bits) as 4 flushes read it",
+   "functions": [
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28",
+    "sub_826FF030"
+   ],
+   "reference": 45
+  },
+  "dirty_word[9]": {
+   "value": 32,
+   "evidence": "the clip group (6 bits) as 4 flushes read it",
+   "functions": [
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28",
+    "sub_826FF030"
+   ],
+   "reference": 32
+  },
+  "dirty_top[9]": {
+   "value": 54,
+   "evidence": "the clip group (6 bits) as 4 flushes read it",
+   "functions": [
+    "sub_826FE108",
+    "sub_826FE620",
+    "sub_826FEC28",
+    "sub_826FF030"
+   ],
+   "reference": 54
+  },
+  "texture_record": {
+   "value": 80,
+   "evidence": "its frame is 160 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_8253AC40"
+   ],
+   "reference": 80
+  },
+  "stream_record": {
+   "value": 64,
+   "evidence": "its frame is 144 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_82543918"
+   ],
+   "reference": 64
+  },
+  "stream_offset": {
+   "value": 1,
+   "evidence": "whether it reads r6 (the offset in the buffer) before writing it",
+   "functions": [
+    "sub_82543918"
+   ],
+   "reference": 1
   }
  },
  "unknown": [
@@ -1130,7 +1363,10 @@
   "mark_write",
   "tile_values",
   "tiling_hiz_height",
-  "clear_color"
+  "clear_color",
+  "dirty_word[10]",
+  "dirty_top[10]",
+  "state_busy"
  ],
  "unknown_reference": {
   "texture_bound": 12264,
@@ -1158,6 +1394,9 @@
   "mark_write": 21280,
   "tile_values": 12832,
   "tiling_hiz_height": 12896,
-  "clear_color": 12912
+  "clear_color": 12912,
+  "dirty_word[10]": 32,
+  "dirty_top[10]": 56,
+  "state_busy": 40
  }
 }

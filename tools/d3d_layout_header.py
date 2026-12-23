@@ -21,15 +21,34 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import d3d_dirty  # noqa: E402
+import d3d_layout_map  # noqa: E402
+
 UNKNOWN = 0xFFFFFFFF
+FRAMES = ('texture_record', 'stream_record', 'stream_offset')  # values, not offsets
 
 
 def load(title):
-    return json.loads((ROOT / 'titles' / title / 'd3d_layout.json').read_text(encoding='utf-8'))
+    """The title's layout; a field added to D3dLayout since it was read is unread."""
+    data = json.loads((ROOT / 'titles' / title / 'd3d_layout.json').read_text(encoding='utf-8'))
+    for field, value in d3d_layout_map.layout_defaults().items():
+        if field not in data['fields'] and field not in data['unknown'] and field not in d3d_layout_map.HEADER:
+            data['unknown'].append(field)
+            data.setdefault('unknown_reference', {})[field] = value
+    return data
+
+
+def variant(data):
+    """D3dLayout::variant of a title: its own fields (1), and 2 when a group of dirty bits is moved or not read."""
+    groups = {f: e for f, e in data['fields'].items() if f.startswith(('dirty_word[', 'dirty_top['))}
+    moved = any(e['value'] != e['reference'] for e in groups.values())
+    return 1 | (2 if moved or len(groups) < 2 * len(d3d_dirty.GROUPS) else 0)
 
 
 def assignments(data, unknown_value, indent):
-    lines = [f'{indent}l.{field} = {entry["value"]}u;' for field, entry in data['fields'].items()]
+    lines = [f'{indent}l.variant = {variant(data)}u;']
+    lines += [f'{indent}l.{field} = {entry["value"]}u;' for field, entry in data['fields'].items()]
     if unknown_value is not None:
         lines += [f'{indent}l.{field} = 0x{unknown_value:X}u;' for field in data['unknown']]
     return lines
@@ -61,11 +80,12 @@ inline const any360::xdk::D3dLayout kLayout = [] {{
 def test_values(data):
     """Each unread device field at its reference value moved as the nearest read field at or below it moved: the
     tests need offsets that do not overlap the title's read fields."""
-    read = sorted((e['reference'], e['value']) for e in data['fields'].values()
-                  if e['reference'] < 0x80000000 and e['value'] < 0x80000000)
+    dirty = ('dirty_word[', 'dirty_top[')
+    read = sorted((e['reference'], e['value']) for f, e in data['fields'].items()
+                  if not f.startswith(dirty) and e['reference'] < 0x80000000 and e['value'] < 0x80000000)
     out = {}
     for field, v in data.get('unknown_reference', {}).items():
-        if field.endswith('_mask'):
+        if field.endswith('_mask') or field.startswith(dirty) or field in FRAMES:
             continue
         below = [r for r in read if r[0] <= v]
         if v < 0x80000000 and below:

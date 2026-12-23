@@ -814,6 +814,17 @@
    ],
    "reference": 4
   },
+  "query_state": {
+   "value": 16,
+   "evidence": "251 of 255 pairings",
+   "functions": [
+    "sub_8243A010",
+    "sub_8243A1C0",
+    "sub_8243A330",
+    "sub_8243A3A0"
+   ],
+   "reference": 16
+  },
   "query_frame": {
    "value": 20,
    "evidence": "46 of 53 pairings",
@@ -874,47 +885,6 @@
    ],
    "reference": 10248
   },
-  "device_bytes": {
-   "value": 16384,
-   "reference": 16384,
-   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_top, at 14892)"
-  },
-  "viz_ids": {
-   "value": 12048,
-   "evidence": "read in the title's code: BeginVizQuery's stb r9,12048(r10) with r10 the device plus the new depth; EndVizQuery's lbz at the depth before and after its pop",
-   "functions": [
-    "sub_8244EEA8",
-    "sub_8244EF78"
-   ],
-   "reference": 4294967295
-  },
-  "viz_depth": {
-   "value": 12113,
-   "evidence": "read in the title's code: the byte BeginVizQuery raises by 1 and EndVizQuery lowers by 1 (lbz/stb 12113(r31))",
-   "functions": [
-    "sub_8244EEA8",
-    "sub_8244EF78"
-   ],
-   "reference": 4294967295
-  },
-  "viz_used": {
-   "value": 12040,
-   "evidence": "read in the title's code: the 64-bit word whose bit 1 << id gates VIZ_QUERY's start and is cleared by its end (ld/std 12040(r31))",
-   "functions": [
-    "sub_8244EEA8",
-    "sub_8244EF78"
-   ],
-   "reference": 4294967295
-  },
-  "viz_control": {
-   "value": 10672,
-   "evidence": "read in the title's code: the word both brackets set to the query's id << 1 | 1 (stw 10672(r31)), written with register 0x2293 (PA_SC_VIZ_QUERY)",
-   "functions": [
-    "sub_8244EEA8",
-    "sub_8244EF78"
-   ],
-   "reference": 4294967295
-  },
   "segment_counter": {
    "value": 10908,
    "evidence": "read in the title's code: SegmentEnd's counter: lwz r6,10908(r11), written into the scratch and stored back + 2 (stw r10,10908(r11))",
@@ -956,6 +926,538 @@
    ],
    "reference": 12944
   },
+  "ring_callback": {
+   "value": 21648,
+   "evidence": "read in the title's code: the ring callback AddCallsToPrimaryBuffer calls with each segment and after the write pointer (lwz r11,21648(r26); mtctr; bctrl)",
+   "functions": [
+    "sub_82456E68"
+   ],
+   "reference": 21296
+  },
+  "state_busy": {
+   "value": 40,
+   "evidence": "30 of 31 pairings",
+   "functions": [
+    "sub_8243B8F8",
+    "sub_8243DED8",
+    "sub_8243ECA0",
+    "sub_8243F068"
+   ],
+   "reference": 40
+  },
+  "mirror_2100": {
+   "value": 10444,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82465948"
+   ],
+   "reference": 10316
+  },
+  "mirror_2180": {
+   "value": 10528,
+   "evidence": "segment +128 (fields 10372 and 10416 of the reference)",
+   "reference": 10400
+  },
+  "mirror_2280": {
+   "value": 10596,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_8243AD70"
+   ],
+   "reference": 10468
+  },
+  "mirror_2300": {
+   "value": 10680,
+   "evidence": "segment +128 (fields 10478 and 10560 of the reference)",
+   "reference": 10552
+  },
+  "shader_interpolation": {
+   "value": 12692,
+   "evidence": "segment +272 (fields 12416 and 12428 of the reference)",
+   "reference": 12420
+  },
+  "owner_thread": {
+   "value": 10888,
+   "evidence": "read in the title's code: the thread that writes the command buffer: LockCpu compares it with the current thread (lwz r11,10888(r31) against sub_82432FF0's r13+256 -> +332) and writes its flush packets only then",
+   "functions": [
+    "sub_82441238",
+    "sub_82432FF0"
+   ],
+   "reference": 10760
+  },
+  "pending_range": {
+   "value": 11816,
+   "evidence": "read in the title's code: the CPU-written range pending a flush (64 bits: high end, low start): LockCpu merges a lock's physical range into it from another thread (addi r3,r31,11816; sub_82456768's ldarx/stdcx.)",
+   "functions": [
+    "sub_82441238",
+    "sub_82456768"
+   ],
+   "reference": 11544
+  },
+  "fence_scratch": {
+   "value": 10900,
+   "evidence": "11 of 11 pairings",
+   "functions": [
+    "sub_82453DB0",
+    "sub_82454048",
+    "sub_82456830",
+    "sub_82457580"
+   ],
+   "reference": 10772
+  },
+  "begin_counts": {
+   "value": 13432,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8244C450",
+    "sub_8244C970"
+   ],
+   "reference": 13080
+  },
+  "present_mode": {
+   "value": 13572,
+   "evidence": "1 of 2 pairings",
+   "functions": [
+    "sub_82454048"
+   ],
+   "reference": 13220
+  },
+  "mark_ring": {
+   "value": 21620,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_824618F8"
+   ],
+   "reference": 21268
+  },
+  "mark_mode": {
+   "value": 21624,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_824618F8"
+   ],
+   "reference": 21272
+  },
+  "mark_read": {
+   "value": 21628,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_824618F8"
+   ],
+   "reference": 21276
+  },
+  "mark_write": {
+   "value": 21632,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_824618F8"
+   ],
+   "reference": 21280
+  },
+  "ring_base": {
+   "value": 14872,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82458260"
+   ],
+   "reference": 14520
+  },
+  "ring_wrap": {
+   "value": 14876,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_824565A8",
+    "sub_82458260"
+   ],
+   "reference": 14524
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82467450",
+    "sub_82467B50"
+   ],
+   "reference": 10804
+  },
+  "tile_values": {
+   "value": 13104,
+   "evidence": "segment +272 (fields 12468 and 12892 of the reference)",
+   "reference": 12832
+  },
+  "tiling_hiz_height": {
+   "value": 13168,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82452F10",
+    "sub_8245E530"
+   ],
+   "reference": 12896
+  },
+  "tiling_begin_flags": {
+   "value": 13180,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82467B50"
+   ],
+   "reference": 12908
+  },
+  "clear_color": {
+   "value": 13184,
+   "evidence": "segment +272 (fields 12904 and 12944 of the reference)",
+   "reference": 12912
+  },
+  "clear_depth": {
+   "value": 13200,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82467B50"
+   ],
+   "reference": 12928
+  },
+  "clear_stencil": {
+   "value": 13204,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82467B50"
+   ],
+   "reference": 12932
+  },
+  "tiled_depth": {
+   "value": 12716,
+   "evidence": "segment +272 (fields 12436 and 12448 of the reference)",
+   "reference": 12444
+  },
+  "tiled_depth_state": {
+   "value": 12712,
+   "evidence": "segment +272 (fields 12436 and 12448 of the reference)",
+   "reference": 12440
+  },
+  "tile_lists[0]": {
+   "value": 13232,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82467B50"
+   ],
+   "reference": 12960
+  },
+  "saved_chain": {
+   "value": 13372,
+   "evidence": "segment +352 (fields 13008 and 13076 of the reference)",
+   "reference": 13020
+  },
+  "saved_command": {
+   "value": 13392,
+   "evidence": "segment +352 (fields 13008 and 13076 of the reference)",
+   "reference": 13040
+  },
+  "device_bytes": {
+   "value": 16384,
+   "reference": 16384,
+   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_start, at 14904)"
+  },
+  "dirty_word[0]": {
+   "value": 16,
+   "evidence": "the depth group (12 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 16
+  },
+  "dirty_top[0]": {
+   "value": 11,
+   "evidence": "the depth group (12 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 11
+  },
+  "dirty_word[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 16
+  },
+  "dirty_top[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 16
+  },
+  "dirty_word[2]": {
+   "value": 16,
+   "evidence": "the shader group (4 bits) as 8 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 16
+  },
+  "dirty_top[2]": {
+   "value": 20,
+   "evidence": "the shader group (4 bits) as 8 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 20
+  },
+  "dirty_word[3]": {
+   "value": 16,
+   "evidence": "the vgt group (21 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 16
+  },
+  "dirty_top[3]": {
+   "value": 41,
+   "evidence": "the vgt group (21 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 41
+  },
+  "dirty_word[4]": {
+   "value": 16,
+   "evidence": "the surface group (16 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 16
+  },
+  "dirty_top[4]": {
+   "value": 57,
+   "evidence": "the surface group (16 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 57
+  },
+  "dirty_word[5]": {
+   "value": 24,
+   "evidence": "the stage group (32 bits) as 6 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C970",
+    "sub_8244CF78",
+    "sub_8244D360"
+   ],
+   "reference": 24
+  },
+  "dirty_top[5]": {
+   "value": 31,
+   "evidence": "the stage group (32 bits) as 6 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C970",
+    "sub_8244CF78",
+    "sub_8244D360"
+   ],
+   "reference": 31
+  },
+  "dirty_word[6]": {
+   "value": 24,
+   "evidence": "the raster group (21 bits) as 10 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C970",
+    "sub_8244CF78",
+    "sub_8244D360"
+   ],
+   "reference": 24
+  },
+  "dirty_top[6]": {
+   "value": 54,
+   "evidence": "the raster group (21 bits) as 10 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C970",
+    "sub_8244CF78",
+    "sub_8244D360"
+   ],
+   "reference": 54
+  },
+  "dirty_word[7]": {
+   "value": 32,
+   "evidence": "the filter group (38 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 32
+  },
+  "dirty_top[7]": {
+   "value": 37,
+   "evidence": "the filter group (38 bits) as 13 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 37
+  },
+  "dirty_word[8]": {
+   "value": 32,
+   "evidence": "the offset group (8 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 32
+  },
+  "dirty_top[8]": {
+   "value": 45,
+   "evidence": "the offset group (8 bits) as 9 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 45
+  },
+  "dirty_word[9]": {
+   "value": 32,
+   "evidence": "the clip group (6 bits) as 8 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 32
+  },
+  "dirty_top[9]": {
+   "value": 54,
+   "evidence": "the clip group (6 bits) as 8 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 54
+  },
+  "dirty_word[10]": {
+   "value": 32,
+   "evidence": "the constant group (1 bits) as 8 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 32
+  },
+  "dirty_top[10]": {
+   "value": 56,
+   "evidence": "the constant group (1 bits) as 8 flushes read it",
+   "functions": [
+    "sub_8244C218",
+    "sub_8244C450",
+    "sub_8244C970",
+    "sub_8244CF78"
+   ],
+   "reference": 56
+  },
+  "texture_record": {
+   "value": 80,
+   "evidence": "its frame is 160 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_824408E0"
+   ],
+   "reference": 80
+  },
+  "stream_record": {
+   "value": 64,
+   "evidence": "its frame is 144 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_8243C5C0"
+   ],
+   "reference": 64
+  },
+  "stream_offset": {
+   "value": 1,
+   "evidence": "whether it reads r6 (the offset in the buffer) before writing it",
+   "functions": [
+    "sub_8243C5C0"
+   ],
+   "reference": 1
+  },
+  "viz_ids": {
+   "value": 12048,
+   "evidence": "read in the title's code: BeginVizQuery's stb r9,12048(r10) with r10 the device plus the new depth; EndVizQuery's lbz at the depth before and after its pop",
+   "functions": [
+    "sub_8244EEA8",
+    "sub_8244EF78"
+   ],
+   "reference": 4294967295
+  },
+  "viz_depth": {
+   "value": 12113,
+   "evidence": "read in the title's code: the byte BeginVizQuery raises by 1 and EndVizQuery lowers by 1 (lbz/stb 12113(r31))",
+   "functions": [
+    "sub_8244EEA8",
+    "sub_8244EF78"
+   ],
+   "reference": 4294967295
+  },
+  "viz_used": {
+   "value": 12040,
+   "evidence": "read in the title's code: the 64-bit word whose bit 1 << id gates VIZ_QUERY's start and is cleared by its end (ld/std 12040(r31))",
+   "functions": [
+    "sub_8244EEA8",
+    "sub_8244EF78"
+   ],
+   "reference": 4294967295
+  },
+  "viz_control": {
+   "value": 10672,
+   "evidence": "read in the title's code: the word both brackets set to the query's id << 1 | 1 (stw 10672(r31)), written with register 0x2293 (PA_SC_VIZ_QUERY)",
+   "functions": [
+    "sub_8244EEA8",
+    "sub_8244EF78"
+   ],
+   "reference": 4294967295
+  },
   "pending_segments": {
    "value": 11000,
    "evidence": "read in the title's code: KickOff's pending count (lwz/stw 11000(r30)); BlockUntilIdle spins until it is 0",
@@ -991,14 +1493,6 @@
    ],
    "reference": 21156
   },
-  "ring_callback": {
-   "value": 21648,
-   "evidence": "read in the title's code: the ring callback AddCallsToPrimaryBuffer calls with each segment and after the write pointer (lwz r11,21648(r26); mtctr; bctrl)",
-   "functions": [
-    "sub_82456E68"
-   ],
-   "reference": 21296
-  },
   "direct_scratch_mask": {
    "value": 2,
    "evidence": "read in the title's code: query_flags' bit 1 (lbz 10941; rlwinm. r11,r11,0,30,30): the capture path in AddCallsToPrimaryBuffer, the scratch written at once in SegmentEnd (Crackdown's bit 2)",
@@ -1032,24 +1526,6 @@
     "sub_824572F8"
    ],
    "reference": 0
-  },
-  "owner_thread": {
-   "value": 10888,
-   "evidence": "read in the title's code: the thread that writes the command buffer: LockCpu compares it with the current thread (lwz r11,10888(r31) against sub_82432FF0's r13+256 -> +332) and writes its flush packets only then",
-   "functions": [
-    "sub_82441238",
-    "sub_82432FF0"
-   ],
-   "reference": 10760
-  },
-  "pending_range": {
-   "value": 11816,
-   "evidence": "read in the title's code: the CPU-written range pending a flush (64 bits: high end, low start): LockCpu merges a lock's physical range into it from another thread (addi r3,r31,11816; sub_82456768's ldarx/stdcx.)",
-   "functions": [
-    "sub_82441238",
-    "sub_82456768"
-   ],
-   "reference": 11544
   }
  },
  "unknown": [
@@ -1060,7 +1536,9 @@
   "sampler_filter_table",
   "clip_planes",
   "surface_scissor",
-  "query_bytes"
+  "query_bytes",
+  "fence_shift",
+  "tile_lists[1]"
  ],
  "unknown_reference": {
   "bool_constants[0]": 9984,
@@ -1070,6 +1548,8 @@
   "sampler_filter_table": 2181996080,
   "clip_planes": 10144,
   "surface_scissor": 2181996064,
-  "query_bytes": 148
+  "query_bytes": 148,
+  "fence_shift": 11196,
+  "tile_lists[1]": 12980
  }
 }

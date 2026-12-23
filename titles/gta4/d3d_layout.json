@@ -1044,6 +1044,268 @@
    ],
    "reference": 12960
   },
+  "dirty_word[0]": {
+   "value": 16,
+   "evidence": "the depth group (12 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 16
+  },
+  "dirty_top[0]": {
+   "value": 11,
+   "evidence": "the depth group (12 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 11
+  },
+  "dirty_word[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 16
+  },
+  "dirty_top[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 16
+  },
+  "dirty_word[2]": {
+   "value": 16,
+   "evidence": "the shader group (4 bits) as 3 flushes read it",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 16
+  },
+  "dirty_top[2]": {
+   "value": 20,
+   "evidence": "the shader group (4 bits) as 3 flushes read it",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 20
+  },
+  "dirty_word[3]": {
+   "value": 16,
+   "evidence": "the vgt group (21 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 16
+  },
+  "dirty_top[3]": {
+   "value": 41,
+   "evidence": "the vgt group (21 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 41
+  },
+  "dirty_word[4]": {
+   "value": 16,
+   "evidence": "the surface group (16 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 16
+  },
+  "dirty_top[4]": {
+   "value": 57,
+   "evidence": "the surface group (16 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 57
+  },
+  "dirty_word[5]": {
+   "value": 24,
+   "evidence": "the stage group (32 bits) as 2 flushes read it",
+   "functions": [
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 24
+  },
+  "dirty_top[5]": {
+   "value": 31,
+   "evidence": "the stage group (32 bits) as 2 flushes read it",
+   "functions": [
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 31
+  },
+  "dirty_word[6]": {
+   "value": 24,
+   "evidence": "the raster group (21 bits) as 5 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CCB10",
+    "sub_829CCEF8",
+    "sub_829D4360"
+   ],
+   "reference": 24
+  },
+  "dirty_top[6]": {
+   "value": 54,
+   "evidence": "the raster group (21 bits) as 5 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CCB10",
+    "sub_829CCEF8",
+    "sub_829D4360"
+   ],
+   "reference": 54
+  },
+  "dirty_word[7]": {
+   "value": 32,
+   "evidence": "the filter group (38 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[7]": {
+   "value": 37,
+   "evidence": "the filter group (38 bits) as 6 flushes read it",
+   "functions": [
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 37
+  },
+  "dirty_word[8]": {
+   "value": 32,
+   "evidence": "the offset group (8 bits) as 3 flushes read it",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[8]": {
+   "value": 45,
+   "evidence": "the offset group (8 bits) as 3 flushes read it",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 45
+  },
+  "dirty_word[9]": {
+   "value": 32,
+   "evidence": "the clip group (6 bits) as 3 flushes read it",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[9]": {
+   "value": 54,
+   "evidence": "the clip group (6 bits) as 3 flushes read it",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 54
+  },
+  "dirty_word[10]": {
+   "value": 32,
+   "evidence": "the constant group (1 bits) as 3 flushes read it",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[10]": {
+   "value": 56,
+   "evidence": "the constant group (1 bits) as 3 flushes read it",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 56
+  },
+  "float_constant_base[0]": {
+   "value": 120,
+   "evidence": "read in the title's code: SetVertexShaderConstantF: addi r10,r4,120, times 16 (1920; dirty bits at 0)",
+   "functions": [
+    "sub_829D0D18"
+   ],
+   "reference": 112
+  },
+  "float_constant_base[1]": {
+   "value": 376,
+   "evidence": "read in the title's code: SetPixelShaderConstantF: addi r10,r4,376, times 16 (6016; dirty bits at 8); Crackdown's 368",
+   "functions": [
+    "sub_829D0E00"
+   ],
+   "reference": 368
+  },
+  "stream_record": {
+   "value": 64,
+   "evidence": "its frame is 144 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_829CA240"
+   ],
+   "reference": 64
+  },
+  "stream_offset": {
+   "value": 1,
+   "evidence": "whether it reads r6 (the offset in the buffer) before writing it",
+   "functions": [
+    "sub_829CA240"
+   ],
+   "reference": 1
+  },
   "release_cursor": {
    "value": 13508,
    "evidence": "read in the title's code: the binders write the release record at the word at 13508 and store it back + 8 (stw r10,13508), as Crackdown's do at 13148; sub_829D5B60 sets it to the new block + 8",
@@ -1123,22 +1385,6 @@
     "sub_829D1000"
    ],
    "reference": 10080
-  },
-  "float_constant_base[0]": {
-   "value": 120,
-   "evidence": "read in the title's code: SetVertexShaderConstantF: addi r10,r4,120, times 16 (1920; dirty bits at 0)",
-   "functions": [
-    "sub_829D0D18"
-   ],
-   "reference": 112
-  },
-  "float_constant_base[1]": {
-   "value": 376,
-   "evidence": "read in the title's code: SetPixelShaderConstantF: addi r10,r4,376, times 16 (6016; dirty bits at 8); Crackdown's 368",
-   "functions": [
-    "sub_829D0E00"
-   ],
-   "reference": 368
   },
   "index_buffer": {
    "value": 11812,

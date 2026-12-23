@@ -210,6 +210,11 @@ const std::vector<Word>& Offsets() {
 }
 const std::vector<Word>& Others() {
   static const std::vector<Word> words = {
+      OTHER(variant),
+      OTHER(dirty_word[0]), OTHER(dirty_word[1]), OTHER(dirty_word[2]), OTHER(dirty_word[3]), OTHER(dirty_word[4]), OTHER(dirty_word[5]),
+      OTHER(dirty_word[6]), OTHER(dirty_word[7]), OTHER(dirty_word[8]), OTHER(dirty_word[9]), OTHER(dirty_word[10]),
+      OTHER(dirty_top[0]), OTHER(dirty_top[1]), OTHER(dirty_top[2]), OTHER(dirty_top[3]), OTHER(dirty_top[4]), OTHER(dirty_top[5]),
+      OTHER(dirty_top[6]), OTHER(dirty_top[7]), OTHER(dirty_top[8]), OTHER(dirty_top[9]), OTHER(dirty_top[10]),
       OTHER(blend_extent), OTHER(device_bytes), OTHER(sampler_filter_table), OTHER(zero_float),
       OTHER(blend_byte_scale), OTHER(blend_float_scale), OTHER(blend_rounding), OTHER(slope_scale_factor),
       OTHER(surface_viewport), OTHER(surface_scissor), OTHER(query_device), OTHER(query_type), OTHER(query_state),
@@ -849,6 +854,7 @@ void TestSurfaceWrites() {
       CHECK(holds(w, kDevice + at, size));
     for (size_t i = 0; i < std::size(fields); ++i) {
       D3dLayout l;
+      l.variant = any360::xdk::kD3dVariantFields;
       l.*fields[i] = 0x7000;
       w.clear();
       CHECK(listed(l, depth, w));

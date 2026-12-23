@@ -994,6 +994,286 @@
     "sub_886921D8"
    ],
    "reference": 12960
+  },
+  "dirty_word[0]": {
+   "value": 16,
+   "evidence": "the depth group (12 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 16
+  },
+  "dirty_top[0]": {
+   "value": 11,
+   "evidence": "the depth group (12 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 11
+  },
+  "dirty_word[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 16
+  },
+  "dirty_top[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 16
+  },
+  "dirty_word[2]": {
+   "value": 16,
+   "evidence": "the shader group (4 bits) as 6 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868BBF8"
+   ],
+   "reference": 16
+  },
+  "dirty_top[2]": {
+   "value": 20,
+   "evidence": "the shader group (4 bits) as 6 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868BBF8"
+   ],
+   "reference": 20
+  },
+  "dirty_word[3]": {
+   "value": 16,
+   "evidence": "the vgt group (21 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 16
+  },
+  "dirty_top[3]": {
+   "value": 41,
+   "evidence": "the vgt group (21 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 41
+  },
+  "dirty_word[4]": {
+   "value": 16,
+   "evidence": "the surface group (16 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 16
+  },
+  "dirty_top[4]": {
+   "value": 57,
+   "evidence": "the surface group (16 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 57
+  },
+  "dirty_word[5]": {
+   "value": 24,
+   "evidence": "the stage group (32 bits) as 4 flushes read it",
+   "functions": [
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868C0A8",
+    "sub_8868C490"
+   ],
+   "reference": 24
+  },
+  "dirty_top[5]": {
+   "value": 31,
+   "evidence": "the stage group (32 bits) as 4 flushes read it",
+   "functions": [
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868C0A8",
+    "sub_8868C490"
+   ],
+   "reference": 31
+  },
+  "dirty_word[6]": {
+   "value": 24,
+   "evidence": "the raster group (21 bits) as 10 flushes read it",
+   "functions": [
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20",
+    "sub_825C4A98"
+   ],
+   "reference": 24
+  },
+  "dirty_top[6]": {
+   "value": 54,
+   "evidence": "the raster group (21 bits) as 10 flushes read it",
+   "functions": [
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20",
+    "sub_825C4A98"
+   ],
+   "reference": 54
+  },
+  "dirty_word[7]": {
+   "value": 32,
+   "evidence": "the filter group (38 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 32
+  },
+  "dirty_top[7]": {
+   "value": 37,
+   "evidence": "the filter group (38 bits) as 12 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 37
+  },
+  "dirty_word[8]": {
+   "value": 32,
+   "evidence": "the offset group (8 bits) as 6 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868BBF8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[8]": {
+   "value": 45,
+   "evidence": "the offset group (8 bits) as 6 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868BBF8"
+   ],
+   "reference": 45
+  },
+  "dirty_word[9]": {
+   "value": 32,
+   "evidence": "the clip group (6 bits) as 6 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868BBF8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[9]": {
+   "value": 54,
+   "evidence": "the clip group (6 bits) as 6 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868BBF8"
+   ],
+   "reference": 54
+  },
+  "dirty_word[10]": {
+   "value": 32,
+   "evidence": "the constant group (1 bits) as 6 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868BBF8"
+   ],
+   "reference": 32
+  },
+  "dirty_top[10]": {
+   "value": 56,
+   "evidence": "the constant group (1 bits) as 6 flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_8868BBF8"
+   ],
+   "reference": 56
+  },
+  "float_constant_base[0]": {
+   "value": 120,
+   "evidence": "as the flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 112
+  },
+  "float_constant_base[1]": {
+   "value": 376,
+   "evidence": "as the flushes read it",
+   "functions": [
+    "sub_825BB7A8",
+    "sub_825BBC58",
+    "sub_825BC040",
+    "sub_825C2E20"
+   ],
+   "reference": 368
+  },
+  "stream_record": {
+   "value": 64,
+   "evidence": "its frame is 144 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_88688770"
+   ],
+   "reference": 64
+  },
+  "stream_offset": {
+   "value": 1,
+   "evidence": "whether it reads r6 (the offset in the buffer) before writing it",
+   "functions": [
+    "sub_88688770"
+   ],
+   "reference": 1
   }
  },
  "unknown": [
@@ -1001,8 +1281,6 @@
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
-  "float_constant_base[0]",
-  "float_constant_base[1]",
   "fetch_constants",
   "vertex_fetch_last",
   "release_cursor",
@@ -1036,15 +1314,14 @@
   "clear_stencil",
   "tile_lists[1]",
   "saved_chain",
-  "saved_command"
+  "saved_command",
+  "texture_record"
  ],
  "unknown_reference": {
   "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
-  "float_constant_base[0]": 112,
-  "float_constant_base[1]": 368,
   "fetch_constants": 1024,
   "vertex_fetch_last": 1784,
   "release_cursor": 13148,
@@ -1078,6 +1355,7 @@
   "clear_stencil": 12932,
   "tile_lists[1]": 12980,
   "saved_chain": 13020,
-  "saved_command": 13040
+  "saved_command": 13040,
+  "texture_record": 80
  }
 }

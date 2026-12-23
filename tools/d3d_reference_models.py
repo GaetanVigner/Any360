@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 ROW = re.compile(r'^(\s*ROW\("[^"]*)(",\s*)([0-9A-F]{8})(,.*)$')
 # Another title's rows are named with this after Crackdown's name, so docs/perf/FUNCTIONS.md keeps both.
-NAME_SUFFIX = {'fable2': ' (Fable II)'}
+NAME_SUFFIX = {'fable2': ' (Fable II)', 'sonic06': ' (Sonic 06)', 'tdu': ' (TDU)'}
 
 
 def names(title):
@@ -51,7 +51,8 @@ def title_rows(title, text):
 
 def main():
     title, rows, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
-    pipeline = json.loads((ROOT / 'titles' / title / 'pipeline.json').read_text(encoding='utf-8'))
+    config = next(p for p in (ROOT / 'titles' / title / f for f in ('pipeline.json', 'progress.json')) if p.exists())
+    pipeline = json.loads(config.read_text(encoding='utf-8'))
     text = title_rows(title, rows.read_text(encoding='utf-8'))
     addresses = re.findall(r'^\s*ROW\("[^"]*",\s*([0-9A-F]{8}),', text, re.M)
     if not addresses:

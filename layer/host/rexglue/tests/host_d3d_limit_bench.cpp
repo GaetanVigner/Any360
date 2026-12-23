@@ -16,6 +16,8 @@
 // array for every side), 2^20 calls a run; the three ways' runs alternate, 9 runs each;
 // printed: the median (the table's Title / Any360 / Floor / Work), the mean and the fastest, the bytes and
 // allocations a native call made.
+// `check` also runs every row with each word of the layout unread in turn (0xFFFFFFFF): declined with nothing written, or
+// the same result; and holds the bytes a call changes against the ranges the native lists (its Writes).
 // A row past 60 s of wall clock (check and timing) stops the run with exit code 4; runs are capped at 25.
 // Another title's bench (host_d3d_limit_bench_<title>) runs the rows tools/d3d_reference_models.py moved to the title's
 // own functions of the same names, on the title's layout (its binding's: unread fields 0xFFFFFFFF). A row is proven
@@ -219,10 +221,6 @@ NOINLINE void Bound(PPCContext& ctx, uint8_t* base) {
 }
 NOINLINE void Bare(PPCContext&, uint8_t*) { asm volatile(""); }
 
-inline void OrDirty(uint8_t* p, uint64_t bits) {
-  namespace dt = any360::xdk::detail;
-  dt::Store64(p, dt::ByteSwap64(dt::ByteSwap64(dt::Load64(p)) | bits));
-}
 template <const any360::xdk::D3dField& F>
 NOINLINE void WorkField(PPCContext& ctx, uint8_t* base) {
   using Op = any360::xdk::D3dField::Op;
@@ -232,10 +230,10 @@ NOINLINE void WorkField(PPCContext& ctx, uint8_t* base) {
   if constexpr (F.op == Op::kSet) {
     uint8_t* w = d + l.*F.field + F.offset;
     dt::Set32(w, (dt::At32(w) & F.keep) | (std::rotl(ctx.r4.u32, int(F.rotate)) & F.take));
-    OrDirty(d + l.state_dirty, F.dirty);
+    dt::MarkDirty(d, l, F.Dirty());
   } else if constexpr (F.op == Op::kSetByte) {
     d[l.*F.field + F.offset] = uint8_t(ctx.r4.u64);
-    OrDirty(d + l.state_dirty, F.dirty);
+    dt::MarkDirty(d, l, F.Dirty());
   } else if constexpr (F.op == Op::kStageSet || F.op == Op::kStageBorder) {
     const uint32_t stage = ctx.r4.u32;
     uint8_t* w = d + l.*F.field + 24 * stage + F.offset;
@@ -243,7 +241,7 @@ NOINLINE void WorkField(PPCContext& ctx, uint8_t* base) {
       dt::Set32(w, (dt::At32(w) & F.keep) | (std::rotl(ctx.r5.u32, int(F.rotate)) & F.take));
     else
       dt::Set32(w, (dt::At32(w) & F.keep) | (ctx.r5.u32 != 0 ? 1u : 0u));
-    OrDirty(d + l.fetch_dirty, uint64_t(1) << (31 - stage));
+    dt::MarkDirty(d, l, any360::xdk::D3dStageDirty(stage));
   } else if constexpr (F.op == Op::kGet) {
     ctx.r3.u64 = (dt::At32(d + l.*F.field + F.offset) >> F.rotate) & F.take;
   } else if constexpr (F.op == Op::kStageByte) {
@@ -274,12 +272,13 @@ struct Row {
   Model model;
   Hook work;
   bool bound;
+  hx::D3dStateWrites writes;
 };
 #define ANY360_STRIP(...) __VA_ARGS__
 #define ROW(name, address, kind, inputs)                                                                           \
   Row{name, 0x##address##u, &Bound<ANY360_STRIP kind>, &d3d::State<ANY360_STRIP kind, ANY360_STRIP inputs>::Setup, \
       hx::KeepsR3<ANY360_STRIP kind>(), &ANY360_D3D_REF(address), WorkOf<ANY360_STRIP kind>::kHook,  \
-      !hx::RunsTitleCode<ANY360_STRIP kind>()},
+      !hx::RunsTitleCode<ANY360_STRIP kind>(), &ANY360_STRIP kind::Writes},
 const Row kRows[] = {
 #ifdef ANY360_D3D_REF_ROWS
 #include ANY360_D3D_REF_ROWS
@@ -396,6 +395,94 @@ Checked Check(const Row& row) {
     }
   }
   return c;
+}
+
+// What a call left: its memory, r3 and whether the native took it.
+struct Left {
+  Pages pages;
+  uint64_t r3 = 0;
+  bool declined = false;
+};
+Left RunLeft(const Row& row, const PPCContext& call, const Pages& start) {
+  PPCContext mine = call;
+  const uint64_t declined = g_declined;
+  _mm_setcsr(call.fpscr.csr);
+  row.hook(mine, g_base);
+  Left left{TakePages(), mine.r3.u64, g_declined != declined};
+  PutPages(start);
+  return left;
+}
+bool SamePages(const Pages& x, const Pages& y) {
+  static uint8_t a[kPage], b[kPage];
+  for (uint32_t page : g_touched) {
+    PageOf(x, page, a), PageOf(y, page, b);
+    if (std::memcmp(a, b, kPage)) return false;
+  }
+  return true;
+}
+
+// The layout's unread fields: each word of the layout made unread (0xFFFFFFFF) in turn, the native declines with no
+// byte written, or never needed it and leaves what it leaves with the word read. And the ranges the native says it
+// writes (Writes, what the verify mode puts back) hold every byte it changed.
+struct Unread {
+  uint32_t calls = 0, needed = 0, wrong = 0, unlisted = 0;
+};
+Unread CheckUnread(const Row& row) {
+  Unread u;
+  if (!row.bound) return u;
+  std::mt19937_64 rng(0x0F1E0000u ^ row.address);
+  const D3dLayout known = hx::g_d3d_layout;
+  constexpr size_t kWords = sizeof(D3dLayout) / 4;
+  std::vector<uint8_t> needed(kWords);
+  for (int tries = 0; tries < 64 && u.calls < 12; ++tries) {
+    WithinRow("unread fields");
+    const PPCContext call = Build(row, rng);
+    const Pages start = TakePages();
+    std::vector<any360::xdk::Range> ranges;
+    PPCContext listed = call;
+    const bool lists = row.writes(listed, ranges);
+    PutPages(start);
+    const Left whole = RunLeft(row, call, start);
+    if (whole.declined) continue;
+    ++u.calls;
+    if (lists) {
+      static uint8_t a[kPage], b[kPage];
+      for (uint32_t page : g_touched) {
+        PageOf(start, page, a), PageOf(whole.pages, page, b);
+        for (uint32_t k = 0; k < kPage; ++k) {
+          if (a[k] == b[k]) continue;
+          const uint32_t at = page * kPage + k;
+          bool in = false;
+          for (const auto& r : ranges) in |= at - r.at < r.size;
+          if (in) continue;
+          if (u.unlisted++ == 0) std::printf("NOT LISTED: %s writes %08X (device + %d)\n", row.name, at, int(at - g_device));
+          break;
+        }
+      }
+    }
+    for (size_t w = 1; w < kWords; ++w) {
+      D3dLayout one = known;
+      uint32_t value;
+      std::memcpy(&value, reinterpret_cast<uint8_t*>(&one) + 4 * w, 4);
+      if (value == any360::xdk::kD3dUnread) continue;
+      value = any360::xdk::kD3dUnread;
+      std::memcpy(reinterpret_cast<uint8_t*>(&one) + 4 * w, &value, 4);
+      one.variant |= any360::xdk::kD3dVariantFields;
+      if (w <= 2 * any360::xdk::kD3dDirtyGroupCount) one.variant |= any360::xdk::kD3dVariantDirty;
+      hx::g_d3d_layout = one;
+      const Left left = RunLeft(row, call, start);
+      hx::g_d3d_layout = known;
+      needed[w] |= left.declined;
+      const bool right = left.declined ? SamePages(left.pages, start)
+                                       : SamePages(left.pages, whole.pages) && (!row.keeps_r3 || left.r3 == whole.r3);
+      if (!right && u.wrong++ < 3)
+        std::printf("UNREAD FIELD: %s with the layout's word %zu unread: %s\n", row.name, w,
+                    left.declined ? "declined after a write" : "taken, with another result");
+    }
+  }
+  for (uint8_t n : needed) u.needed += n;
+  g_failures += (u.wrong != 0) + (u.unlisted != 0);
+  return u;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -581,6 +668,10 @@ int main(int argc, char** argv) {
                   (unsigned long long)c.alloc_bytes, (unsigned long long)c.alloc_count,
                   row_proven ? "proven" : !row.bound ? "not bound (the title's code runs)"
                              : c.different ? "DIFFERENT" : "not proven (every call declined)");
+      const Unread u = CheckUnread(row);
+      if (row.bound)
+        std::printf("%-44s          unread fields: %u calls, %u words it declines without, %u wrong; writes not listed: %u\n",
+                    "", u.calls, u.needed, u.wrong, u.unlisted);
       continue;
     }
     const Timed t = Time(row, runs);

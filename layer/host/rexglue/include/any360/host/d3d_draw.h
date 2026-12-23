@@ -168,7 +168,8 @@ inline void SetCursor(uint8_t* d, uint32_t cursor, int line) {
 }
 }  // namespace detail
 
-// The device's dirty groups as the draws flush them (Crackdown's runtime; offsets in the device): each group's
+// The device's dirty groups as the draws flush them, at the reference's places (the callers decline a runtime that keeps
+// a group elsewhere: D3dReferenceDirty): each group's
 // 64-bit dirty word zeroed after its uploads.
 inline void FlushDirtyState(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, uint32_t device) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
@@ -218,7 +219,7 @@ inline bool DrawAccepted(const any360::xdk::Memory& m, uint32_t device, uint64_t
                          uint32_t& split_at) {
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
   const Runtime& rt = g_runtime;
-  if (!rt.make_room || !any360::xdk::IsPlainMemory(device, l.device_bytes)) return false;
+  if (!rt.make_room || !any360::xdk::D3dReferenceDirty(l) || !any360::xdk::IsPlainMemory(device, l.device_bytes)) return false;
   const uint8_t* d = m.Host(device);
   if (d[l.tiling_flags] & 0x02) return false;
   if (!DrawHelpers()) {
@@ -822,7 +823,7 @@ inline bool FlushState(PPCContext& ctx, const any360::xdk::Memory& m, bool recor
   const any360::xdk::D3dLayout& l = xdk::g_d3d_layout;
   using namespace detail;
   const uint32_t device = ctx.r3.u32;
-  if (!any360::xdk::IsPlainMemory(device, l.device_bytes)) return false;
+  if (!any360::xdk::D3dReferenceDirty(l) || !any360::xdk::IsPlainMemory(device, l.device_bytes)) return false;
   uint8_t* d = m.Host(device);
   const uint32_t cursor = At32(d + l.command_cursor), limit = RoomLimit(d, records);
   if (cursor > limit) return false;
@@ -915,7 +916,7 @@ inline bool QueryOcclusion(PPCContext& ctx, const any360::xdk::Memory& m, bool r
   using namespace detail;
   using any360::xdk::IsPlainMemory;
   const uint32_t device = ctx.r3.u32, query = ctx.r4.u32, slot = ctx.r5.u32 << 5;
-  if (!IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(query, l.query_bytes)) return false;
+  if (!any360::xdk::D3dReferenceDirty(l) || !IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(query, l.query_bytes)) return false;
   uint8_t* d = m.Host(device);
   const uint8_t* q = m.Host(query);
   const uint32_t cursor = At32(d + l.command_cursor), limit = RoomLimit(d, records), tiles = At32(q + l.query_block_count);
@@ -1357,7 +1358,7 @@ inline bool FlushShaders(PPCContext& ctx, uint8_t* base, const any360::xdk::Memo
   using namespace detail;
   using any360::xdk::IsPlainMemory;
   const uint32_t device = ctx.r3.u32;
-  if (!g_runtime.constant_list || !IsPlainMemory(device, l.device_bytes)) return false;
+  if (!g_runtime.constant_list || !any360::xdk::D3dReferenceDirty(l) || !IsPlainMemory(device, l.device_bytes)) return false;
   uint8_t* d = m.Host(device);
   const auto R = [&](uint32_t a) { return At32(m.Host(a)); };
   const uint32_t cursor = At32(d + l.command_cursor), limit = RoomLimit(d, records);
@@ -1580,7 +1581,7 @@ inline bool Clear(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m, 
   const uint32_t device = ctx.r3.u32, rect = ctx.r5.u32, caller_r1 = ctx.r1.u32;
   uint32_t flags = ctx.r4.u32;
   if (!rt.make_room || !rt.clear_target || !rt.restore_viewport || !rt.clear_vertex_shader ||
-      !any360::xdk::IsPlainMemory(device, l.device_bytes) || !any360::xdk::IsPlainMemory(rect, 16) ||
+      !any360::xdk::D3dReferenceDirty(l) || !any360::xdk::IsPlainMemory(device, l.device_bytes) || !any360::xdk::IsPlainMemory(rect, 16) ||
       !any360::xdk::IsPlainMemory(caller_r1 - 256, 256))
     return false;
   uint8_t* d = m.Host(device);
@@ -1791,7 +1792,7 @@ inline bool ClearTarget(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
   const int32_t target = ctx.r5.s32, x1 = ctx.r6.s32, y1 = ctx.r7.s32, x2 = ctx.r8.s32, y2 = ctx.r9.s32;
   const double depth = ctx.f1.f64;  // the title's helpers called below may change f1
   if (!rt.make_room || !rt.flush_state || !rt.allocate || !rt.clear_color_pack || !rt.clear_depth_offset ||
-      !rt.clear_depth_scale || !IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(entry - 1200, 1300) ||
+      !rt.clear_depth_scale || !any360::xdk::D3dReferenceDirty(l) || !IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(entry - 1200, 1300) ||
       !IsPlainMemory(colors & ~15u, 16) || (target != -1 && uint32_t(target) >= 4))
     return false;
   uint8_t* d = m.Host(device);
@@ -1917,7 +1918,7 @@ inline bool ReplayCommandBuffer(PPCContext& ctx, uint8_t* base, const any360::xd
   const Runtime& rt = g_runtime;
   const uint32_t device = ctx.r3.u32, buffer = ctx.r4.u32, select = ctx.r5.u32, entry = ctx.r1.u32;
   if (!rt.make_room || !rt.restore_viewport || !rt.list_block || !rt.upload_constants || !rt.upload_words ||
-      !rt.flush_shaders || !rt.flush_state || !rt.flush_misc || !rt.flush_waits || !IsPlainMemory(device, l.device_bytes) ||
+      !rt.flush_shaders || !rt.flush_state || !rt.flush_misc || !rt.flush_waits || !any360::xdk::D3dReferenceDirty(l) || !IsPlainMemory(device, l.device_bytes) ||
       !IsPlainMemory(buffer, 124) || !IsPlainMemory(entry - 1024, 1024))
     return false;
   uint8_t* d = m.Host(device);
@@ -2852,7 +2853,7 @@ inline bool BeginTiling(PPCContext& ctx, uint8_t* base, const any360::xdk::Memor
   const double depth = ctx.f1.f64;
   if (!rt.set_predication || !rt.viewport_of || !rt.scissor_of || !rt.set_viewport || !rt.clear ||
       !rt.restore_viewport || !rt.begin_tiled_recording || !rt.list_block || !rt.make_room || !rt.tiling_surface ||
-      !rt.tiling_rect || count > 15 || !any360::xdk::IsPlainMemory(device, any360::xdk::D3dTilingExtent(l)) ||
+      !rt.tiling_rect || count > 15 || !any360::xdk::D3dReferenceDirty(l) || !any360::xdk::IsPlainMemory(device, any360::xdk::D3dTilingExtent(l)) ||
       !any360::xdk::IsPlainMemory(entry - 1024, 1024 + 40) || !any360::xdk::IsPlainMemory(rects, 16 * count + 4) ||
       any360::xdk::detail::Overlap(rects, 16 * count + 4, device, any360::xdk::D3dTilingExtent(l)) ||
       (color && !any360::xdk::IsPlainMemory(color & ~15u, 16)) || PixCallbackSet(m))
@@ -3204,7 +3205,7 @@ inline bool Resolve(PPCContext& ctx, uint8_t* base, const any360::xdk::Memory& m
   uint32_t point = ctx.r7.u32, colors = ctx.r10.u32;
   const double depth = ctx.f1.f64;
   if (!rt.make_room || !rt.surface_level || !rt.resolve_clear_color || !rt.resolve_clear_depth || !rt.allocate ||
-      !rt.restore_viewport || !rt.release_block || !IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(texture, 52) ||
+      !rt.restore_viewport || !rt.release_block || !any360::xdk::D3dReferenceDirty(l) || !IsPlainMemory(device, l.device_bytes) || !IsPlainMemory(texture, 52) ||
       !IsPlainMemory(frame, 384 + 104) || Overlap(texture, 52, device, l.device_bytes) ||
       (rect && !IsPlainMemory(rect, 16)) || (point && !IsPlainMemory(point, 8)) || (colors && !IsPlainMemory(colors & ~0xFu, 16)))
     return false;

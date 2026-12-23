@@ -126,6 +126,28 @@ another Any360, stops the title at the module's first native with what differs.
 The D3D self-test (`any360_d3d_selftest`) has one list of cases and one device, the first it sees: do not register an
 executable's and a module's cases together when both have a D3D device.
 
+## A D3D native on another build of the runtime
+
+A D3D native holds no device offset and no dirty bit of one title: both come from the title's `D3dLayout`
+(`titles/<title>/d3d_layout.json`, read from its code by `tools/d3d_layout_map.py`; the C++ of
+`tools/d3d_layout_header.py`). A title's header is made again when `D3dLayout` changes:
+`python tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h`; `SetD3dLayout` prints an error for
+one made before the layout had its dirty groups, and the natives that mark one then run the title's code.
+
+- Fields: a new native reads offsets through the layout and starts with
+  `if (!detail::LayoutHas(l, <what it marks>, l.<each field it reads or writes>...)) return false;`. A field the title's
+  code does not prove is 0xFFFFFFFF, and the native declines before its first write.
+- Dirty bits: the runtime keeps them in groups, one for each run of registers its flush uploads
+  (`kD3dDirtyGroups`); a build moves a group whole to another word or other bits. A native names what it marks once, with
+  the reference's bits (a `D3dDirty` constant), and calls `detail::MarkDirty`; `dirty_word` and `dirty_top` place it.
+- Its `Writes()` lists the dirty words with `AddDirty`.
+- The draw natives (`d3d_draw.h`: the flush, the draws, Clear, Resolve, BeginTiling) test the reference's bits
+  themselves: they decline on a runtime whose groups are elsewhere (`D3dReferenceDirty`).
+- `host_d3d_limit_bench_<title> <image> check` runs each native against the title's own function, every byte compared,
+  then with each word of the layout unread in turn: declined with nothing written, or the same result.
+
+`tools/native_recognise.py` names a setter only when it marks the same groups as its reference.
+
 ## Tracking: ported and proved, per title
 
 The table "Xbox platform functions by title" (docs/ROADMAP.md), `db/platform_functions.json`'s library counts and

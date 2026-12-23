@@ -16,6 +16,7 @@ uint64_t g_original_calls = 0;
 
 const bool g_layout_set = [] {
   any360::xdk::D3dLayout layout;
+  layout.variant = any360::xdk::kD3dVariantFields;
   layout.blend_control = 11848, layout.blend_flags = 11852;
   layout.target_blend[0] = 10552, layout.target_blend[1] = 10584, layout.target_blend[2] = 10588;
   layout.target_blend[3] = 10592;

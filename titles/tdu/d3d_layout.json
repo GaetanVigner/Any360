@@ -771,31 +771,38 @@
   },
   "segment_counter": {
    "value": 10780,
-   "evidence": "read in the title's code: SegmentEnd's lwz r7,10780(r11), written back plus 2 (as Crackdown's)",
+   "evidence": "18 of 18 pairings",
    "functions": [
-    "sub_8267FE48"
+    "sub_82667EA0",
+    "sub_82668050",
+    "sub_82673358",
+    "sub_82675508"
    ],
    "reference": 10780
   },
   "segment_start": {
    "value": 13536,
-   "evidence": "read in the title's code: SegmentClose's lwz r30,13536(r31) as the segment's start and its stw of the next start there (Crackdown: 14552)",
+   "evidence": "3 of 3 pairings",
    "functions": [
-    "sub_826805B8"
+    "sub_8267F7E0",
+    "sub_826805B8",
+    "sub_82680CD8"
    ],
    "reference": 14552
   },
   "segment_word": {
    "value": 13528,
-   "evidence": "read in the title's code: SegmentEnd's lwz r9,13528(r11), whose low 2 bits join the end word (Crackdown: 14544)",
+   "evidence": "7 of 7 pairings",
    "functions": [
-    "sub_8267FE48"
+    "sub_8267F7E0",
+    "sub_8267FE48",
+    "sub_82680CD8"
    ],
    "reference": 14544
   },
   "segment_saved": {
    "value": 12968,
-   "evidence": "read in the title's code: SegmentEnd's stw of the cursor at 12968 and of the segment word at 12972 (Crackdown: 12952, 12956)",
+   "evidence": "1 of 1 pairings",
    "functions": [
     "sub_8267FE48"
    ],
@@ -803,15 +810,17 @@
   },
   "tiled_recording": {
    "value": 12960,
-   "evidence": "read in the title's code: SegmentClose's lwz r11,12960(r31) that sends a tiled recording's close to the runtime (Crackdown: 12944)",
+   "evidence": "5 of 5 pairings",
    "functions": [
-    "sub_826805B8"
+    "sub_8267F7E0",
+    "sub_826805B8",
+    "sub_82680758"
    ],
    "reference": 12944
   },
   "pending_segments": {
    "value": 10860,
-   "evidence": "read in the title's code: SegmentSubmit's lwz/stw 10860(r31): the count it tests for zero before the ring's submit and adds r7 to (Crackdown: 10872)",
+   "evidence": "6 of 6 pairings",
    "functions": [
     "sub_8267FF28"
    ],
@@ -819,40 +828,27 @@
   },
   "segment_chain": {
    "value": 13016,
-   "evidence": "read in the title's code: SegmentClose's addi r8,r31,13016 handed to SegmentSubmit as the chain (Crackdown: 13000)",
-   "functions": [
-    "sub_826805B8"
-   ],
+   "evidence": "segment +16 (fields 12968 and 13076 of the reference)",
    "reference": 13000
   },
   "ring_write": {
    "value": 10812,
-   "evidence": "read in the title's code: AddCallsToPrimaryBuffer's lwz r29,10812(r26), the ring's write index it stores back after the segments (Crackdown: 10824)",
+   "evidence": "1 of 1 pairings",
    "functions": [
-    "sub_8267FAD0"
+    "sub_82680CD8"
    ],
    "reference": 10824
   },
   "capture_interface": {
    "value": 19956,
-   "evidence": "read in the title's code: the word SegmentEnd, SegmentClose and AddCallsToPrimaryBuffer test for zero before the direct scratch write and the ring's callbacks (Crackdown: 21156)",
+   "evidence": "7 of 7 pairings",
    "functions": [
     "sub_8267FE48",
     "sub_826805B8",
-    "sub_8267FAD0"
+    "sub_826880B0",
+    "sub_826883F0"
    ],
    "reference": 21156
-  },
-  "state_busy": {
-   "value": 40,
-   "evidence": "13 of 14 pairings",
-   "functions": [
-    "sub_8266C250",
-    "sub_82670A80",
-    "sub_82671848",
-    "sub_826723F0"
-   ],
-   "reference": 40
   },
   "mirror_2100": {
    "value": 10316,
@@ -962,46 +958,260 @@
    "reference": 16384,
    "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_start, at 13536)"
   },
-  "segment_tag_mask": {
-   "value": 0,
-   "evidence": "read in the title's code: SegmentSubmit stores the dwords (r6) into the ring submit's frame as they are, no tag bits (as Crackdown's)",
+  "dirty_word[0]": {
+   "value": 16,
+   "evidence": "the depth group (12 bits) as 15 flushes read it",
    "functions": [
-    "sub_8267FF28"
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
    ],
-   "reference": 0
+   "reference": 16
   },
-  "direct_scratch_mask": {
-   "value": 2,
-   "evidence": "read in the title's code: SegmentEnd's and AddCallsToPrimaryBuffer's rlwinm. ...,0,30,30 on the byte at query_flags (10801): bit 1 (Crackdown: bit 2, mask 4)",
+  "dirty_top[0]": {
+   "value": 11,
+   "evidence": "the depth group (12 bits) as 15 flushes read it",
    "functions": [
-    "sub_8267FE48",
-    "sub_8267FAD0"
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
    ],
-   "reference": 4
+   "reference": 11
   },
-  "ring_callback": {
-   "value": 20096,
-   "evidence": "read in the title's code: AddCallsToPrimaryBuffer's lwz r11,20096(r26), the callback it calls when set (Crackdown: 21296)",
+  "dirty_word[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 15 flushes read it",
    "functions": [
-    "sub_8267FAD0"
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
    ],
-   "reference": 21296
+   "reference": 16
   },
-  "no_segment_mask": {
+  "dirty_top[1]": {
+   "value": 48,
+   "evidence": "the wrap group (5 bits) as 15 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 16
+  },
+  "dirty_word[2]": {
+   "value": 16,
+   "evidence": "the shader group (4 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0"
+   ],
+   "reference": 16
+  },
+  "dirty_top[2]": {
+   "value": 52,
+   "evidence": "the shader group (4 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0"
+   ],
+   "reference": 20
+  },
+  "dirty_word[3]": {
+   "value": 24,
+   "evidence": "the vgt group (21 bits) as 15 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 16
+  },
+  "dirty_top[3]": {
+   "value": 22,
+   "evidence": "the vgt group (21 bits) as 15 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 41
+  },
+  "dirty_word[4]": {
+   "value": 24,
+   "evidence": "the surface group (16 bits) as 15 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 16
+  },
+  "dirty_top[4]": {
+   "value": 38,
+   "evidence": "the surface group (16 bits) as 15 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 57
+  },
+  "dirty_word[5]": {
+   "value": 16,
+   "evidence": "the stage group (32 bits) as 10 flushes read it",
+   "functions": [
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0"
+   ],
+   "reference": 24
+  },
+  "dirty_top[5]": {
+   "value": 43,
+   "evidence": "the stage group (32 bits) as 10 flushes read it",
+   "functions": [
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0"
+   ],
+   "reference": 31
+  },
+  "dirty_word[6]": {
+   "value": 24,
+   "evidence": "the raster group (21 bits) as 15 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 24
+  },
+  "dirty_top[6]": {
+   "value": 59,
+   "evidence": "the raster group (21 bits) as 15 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 54
+  },
+  "dirty_word[7]": {
+   "value": 32,
+   "evidence": "the filter group (38 bits) as 14 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 32
+  },
+  "dirty_top[7]": {
+   "value": 37,
+   "evidence": "the filter group (38 bits) as 14 flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 37
+  },
+  "dirty_word[8]": {
+   "value": 32,
+   "evidence": "the offset group (8 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0"
+   ],
+   "reference": 32
+  },
+  "dirty_top[8]": {
+   "value": 45,
+   "evidence": "the offset group (8 bits) as 9 flushes read it",
+   "functions": [
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0"
+   ],
+   "reference": 45
+  },
+  "dirty_word[9]": {
+   "value": 32,
+   "evidence": "the clip group (6 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0"
+   ],
+   "reference": 32
+  },
+  "dirty_top[9]": {
+   "value": 54,
+   "evidence": "the clip group (6 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82676528",
+    "sub_82676778",
+    "sub_82676CA8",
+    "sub_826772C0"
+   ],
+   "reference": 54
+  },
+  "float_constant_base[1]": {
+   "value": 368,
+   "evidence": "as the flushes read it",
+   "functions": [
+    "sub_82674C78",
+    "sub_82675508",
+    "sub_82676528",
+    "sub_82676778"
+   ],
+   "reference": 368
+  },
+  "texture_record": {
+   "value": 80,
+   "evidence": "its frame is 160 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_82673358"
+   ],
+   "reference": 80
+  },
+  "stream_record": {
    "value": 64,
-   "evidence": "read in the title's code: SegmentClose's rlwinm. ...,0,25,25 on the byte at query_flags: bit 6 (as Crackdown's)",
+   "evidence": "its frame is 144 bytes, its release record at 80(r1)",
    "functions": [
-    "sub_826805B8"
+    "sub_82667EA0"
    ],
    "reference": 64
   },
-  "top_round_mask": {
-   "value": 4095,
-   "evidence": "read in the title's code: SegmentClose's addi 4095 / rlwinm 0,0,19 on segment_top (13524) when the capture interface is set (as Crackdown's)",
+  "stream_offset": {
+   "value": 1,
+   "evidence": "whether it reads r6 (the offset in the buffer) before writing it",
    "functions": [
-    "sub_826805B8"
+    "sub_82667EA0"
    ],
-   "reference": 4095
+   "reference": 1
   }
  },
  "unknown": [
@@ -1009,7 +1219,6 @@
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
-  "float_constant_base[1]",
   "vertex_fetch_last",
   "texture_bound",
   "pixel_shader",
@@ -1027,6 +1236,11 @@
   "viz_depth",
   "viz_used",
   "viz_control",
+  "ring_callback",
+  "direct_scratch_mask",
+  "no_segment_mask",
+  "top_round_mask",
+  "segment_tag_mask",
   "shader_interpolation",
   "pending_range",
   "fence_shift",
@@ -1041,14 +1255,16 @@
   "tiling_begin_flags",
   "clear_color",
   "clear_depth",
-  "clear_stencil"
+  "clear_stencil",
+  "dirty_word[10]",
+  "dirty_top[10]",
+  "state_busy"
  ],
  "unknown_reference": {
   "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
-  "float_constant_base[1]": 368,
   "vertex_fetch_last": 1784,
   "texture_bound": 12264,
   "pixel_shader": 12412,
@@ -1066,6 +1282,11 @@
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
   "viz_control": 4294967295,
+  "ring_callback": 21296,
+  "direct_scratch_mask": 4,
+  "no_segment_mask": 64,
+  "top_round_mask": 4095,
+  "segment_tag_mask": 0,
   "shader_interpolation": 12420,
   "pending_range": 11544,
   "fence_shift": 11196,
@@ -1080,6 +1301,9 @@
   "tiling_begin_flags": 12908,
   "clear_color": 12912,
   "clear_depth": 12928,
-  "clear_stencil": 12932
+  "clear_stencil": 12932,
+  "dirty_word[10]": 32,
+  "dirty_top[10]": 56,
+  "state_busy": 40
  }
 }

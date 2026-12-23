@@ -147,6 +147,10 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_xdk_d3d_wait_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xdk_d3d_wait.py)
   # What a guest DLL module's natives call in the executable (module_host.inc), against the natives' headers.
   add_test(NAME tools_module_host_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_module_host.py)
+  # What native_recognise.py reads of a function: the state a D3D setter marks dirty too.
+  add_test(NAME tools_native_recognise_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_native_recognise.py)
+  # The titles' D3D layouts as their headers and the tests' files give them.
+  add_test(NAME tools_d3d_layout_header_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_d3d_layout_header.py)
   # The titles' library functions: ported and proved per title, the database kept consistent (tools/library_progress.py).
   add_test(NAME tools_library_progress_tests COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_library_progress.py)
   # Every library function a title links, one entry a function shared by the titles (tools/library_inventory.py).

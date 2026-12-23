@@ -2,17 +2,6 @@
  "_comment": "D3dLayout of nfsmw (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title.",
  "reference": "crackdown",
  "fields": {
-  "state_dirty": {
-   "value": 16,
-   "evidence": "11 of 19 pairings",
-   "functions": [
-    "sub_82589518",
-    "sub_8258CF50",
-    "sub_8258CFF0",
-    "sub_8258D070"
-   ],
-   "reference": 16
-  },
   "blend_flags": {
    "value": 11704,
    "evidence": "2 of 2 pairings",
@@ -27,37 +16,24 @@
    "reference": 10424
   },
   "float_dirty[0]": {
-   "value": 0,
-   "evidence": "232 of 234 pairings",
+   "value": 16,
+   "evidence": "as the flushes read it",
    "functions": [
-    "sub_82587C80",
-    "sub_82588068",
-    "sub_82588178",
-    "sub_82588790"
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
    ],
    "reference": 0
   },
   "float_dirty[1]": {
-   "value": 8,
-   "evidence": "44 of 45 pairings",
+   "value": 24,
+   "evidence": "as the flushes read it",
    "functions": [
-    "sub_82589518",
-    "sub_825898A0",
-    "sub_8258F278",
-    "sub_8258F478"
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
    ],
    "reference": 8
-  },
-  "fetch_dirty": {
-   "value": 24,
-   "evidence": "9 of 21 pairings",
-   "functions": [
-    "sub_8258BE00",
-    "sub_8258F478",
-    "sub_825A34B0",
-    "sub_825A5090"
-   ],
-   "reference": 24
   },
   "resource_fence": {
    "value": 10396,
@@ -349,17 +325,6 @@
    "evidence": "segment -380 (fields 10814 and 10872 of the reference)",
    "reference": 10824
   },
-  "state_busy": {
-   "value": 28,
-   "evidence": "6 of 7 pairings",
-   "functions": [
-    "sub_82588790",
-    "sub_82588A50",
-    "sub_82588F48",
-    "sub_825895C0"
-   ],
-   "reference": 40
-  },
   "mirror_2180": {
    "value": 11616,
    "evidence": "segment +1216 (fields 10348 and 10440 of the reference)",
@@ -383,6 +348,184 @@
    "value": 16384,
    "reference": 16384,
    "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_word, at 14004)"
+  },
+  "dirty_word[0]": {
+   "value": 40,
+   "evidence": "the depth group (12 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 16
+  },
+  "dirty_top[0]": {
+   "value": 37,
+   "evidence": "the depth group (12 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 11
+  },
+  "dirty_word[1]": {
+   "value": 40,
+   "evidence": "the wrap group (5 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 16
+  },
+  "dirty_top[1]": {
+   "value": 42,
+   "evidence": "the wrap group (5 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 16
+  },
+  "dirty_word[3]": {
+   "value": 40,
+   "evidence": "the vgt group (21 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 16
+  },
+  "dirty_top[3]": {
+   "value": 63,
+   "evidence": "the vgt group (21 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 41
+  },
+  "dirty_word[4]": {
+   "value": 32,
+   "evidence": "the surface group (16 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 16
+  },
+  "dirty_top[4]": {
+   "value": 29,
+   "evidence": "the surface group (16 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 57
+  },
+  "dirty_word[5]": {
+   "value": 32,
+   "evidence": "the stage group (32 bits) as 2 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A89B0"
+   ],
+   "reference": 24
+  },
+  "dirty_top[5]": {
+   "value": 63,
+   "evidence": "the stage group (32 bits) as 2 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A89B0"
+   ],
+   "reference": 31
+  },
+  "dirty_word[6]": {
+   "value": 40,
+   "evidence": "the raster group (21 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 24
+  },
+  "dirty_top[6]": {
+   "value": 25,
+   "evidence": "the raster group (21 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 54
+  },
+  "dirty_word[7]": {
+   "value": 48,
+   "evidence": "the filter group (38 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 32
+  },
+  "dirty_top[7]": {
+   "value": 63,
+   "evidence": "the filter group (38 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 37
+  },
+  "dirty_word[8]": {
+   "value": 48,
+   "evidence": "the offset group (8 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 32
+  },
+  "dirty_top[8]": {
+   "value": 25,
+   "evidence": "the offset group (8 bits) as 3 flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 45
+  },
+  "float_constant_base[0]": {
+   "value": 120,
+   "evidence": "as the flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 112
+  },
+  "float_constant_base[1]": {
+   "value": 376,
+   "evidence": "as the flushes read it",
+   "functions": [
+    "sub_825A3EC8",
+    "sub_825A40E8",
+    "sub_825A89B0"
+   ],
+   "reference": 368
   }
  },
  "unknown": [
@@ -395,8 +538,6 @@
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
-  "float_constant_base[0]",
-  "float_constant_base[1]",
   "blend_extent",
   "fetch_constants",
   "vertex_fetch_last",
@@ -490,7 +631,19 @@
   "tile_lists[0]",
   "tile_lists[1]",
   "saved_chain",
-  "saved_command"
+  "saved_command",
+  "dirty_word[2]",
+  "dirty_top[2]",
+  "dirty_word[9]",
+  "dirty_top[9]",
+  "dirty_word[10]",
+  "dirty_top[10]",
+  "state_dirty",
+  "fetch_dirty",
+  "state_busy",
+  "texture_record",
+  "stream_record",
+  "stream_offset"
  ],
  "unknown_reference": {
   "constant_dirty": 32,
@@ -502,8 +655,6 @@
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
-  "float_constant_base[0]": 112,
-  "float_constant_base[1]": 368,
   "blend_extent": 11576,
   "fetch_constants": 1024,
   "vertex_fetch_last": 1784,
@@ -597,6 +748,18 @@
   "tile_lists[0]": 12960,
   "tile_lists[1]": 12980,
   "saved_chain": 13020,
-  "saved_command": 13040
+  "saved_command": 13040,
+  "dirty_word[2]": 16,
+  "dirty_top[2]": 20,
+  "dirty_word[9]": 32,
+  "dirty_top[9]": 54,
+  "dirty_word[10]": 32,
+  "dirty_top[10]": 56,
+  "state_dirty": 16,
+  "fetch_dirty": 24,
+  "state_busy": 40,
+  "texture_record": 80,
+  "stream_record": 64,
+  "stream_offset": 1
  }
 }

@@ -179,6 +179,7 @@ Mode Resolve(uint8_t* base) {
     g_ticks_start = Ticks();
     g_clock_start = std::chrono::steady_clock::now();
   }
+  if (g_d3d_layout_stale) REXLOG_ERROR("{}", kD3dLayoutStaleText);
   REXLOG_INFO("Any360 xdk: bound library functions run {}",
               mode == Mode::kNative     ? "as host routines"
               : mode == Mode::kOriginal ? "their own code (any360_xdk_natives off)"

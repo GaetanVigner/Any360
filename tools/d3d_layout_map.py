@@ -24,6 +24,8 @@ the words the blend setters touch: the last of blend_control, blend_flags and ta
 paired, only read by hand. A field whose value equals its reference value in the paired
 code (the operand is the same in both) counts as evidence for an unchanged field.
 
+The dirty bits come from the title's flushes, not from pairings (read_flush): where each group of bits is.
+
 Writes the title's layout as JSON: each field, its value, how many pairings back it and in which functions.
 """
 import argparse
@@ -37,6 +39,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+import d3d_dirty  # noqa: E402  (the dirty groups)
 import inventory  # noqa: E402  (a title's generated folders)
 import shared_functions as sf  # noqa: E402
 
@@ -164,9 +167,101 @@ def layout_defaults():
 
 # The layout's values (bits, roundings), not offsets: never paired, only read by hand.
 VALUES = {'direct_scratch_mask', 'no_segment_mask', 'top_round_mask', 'segment_tag_mask'}
-# The binders' frames (values): never paired; a title whose binders' frames differ from the reference's has them read
-# by hand (d3d_layout_read.json), the others keep the default (neither read nor unknown).
+# The binders' frames (values): read from the title's own SetTexture and SetStreamSource (read_binders), never paired.
 FRAMES = {'texture_record', 'stream_record', 'stream_offset'}
+# Which runtime the layout is: written by d3d_layout_header.py.
+HEADER = {'variant'}
+
+
+BINDERS = {'D3DDevice_SetTexture': 'sub_826AF038', 'D3DDevice_SetStreamSource': 'sub_826B1D30'}  # in the reference
+
+
+def read_binders(fields, title, bodies, pairs, out, unknown):
+    """Where the binders keep the release record below their caller's r1 (the frame's size less the record's offset in
+    it), and whether SetStreamSource reads its offset (r6): from the functions of those names (d3d_names.json), else
+    those paired with the reference's."""
+    names_path = ROOT / 'titles' / title / 'd3d_names.json'
+    names = json.loads(names_path.read_text(encoding='utf-8')) if names_path.exists() else {}
+    paired = dict(pairs)
+
+    def put(f, value, evidence, name):
+        if value is None:
+            unknown.append(f)
+        else:
+            out[f] = {'value': value, 'evidence': evidence, 'functions': [name], 'reference': fields[f]}
+
+    for name, reference in BINDERS.items():
+        at = [f'sub_{a[2:].upper()}' for a, v in names.items() if a.startswith('0x') and v[0] == name]
+        function = next((f for f in at + [paired.get(reference)] if f in bodies), None)
+        asm = bodies.get(function, [])
+        frame = next((int(m.group(1)) for m in (re.match(r'stwu r1,-(\d+)\(r1\)', x) for x in asm) if m), None)
+        record = None
+        for x, y in zip(asm, asm[1:]):
+            load, store = re.match(r'ld (r\d+),(\d+)\(r1\)', x), re.match(r'std (r\d+),0\(r3\)', y)
+            if load and store and load.group(1) == store.group(1):
+                record = int(load.group(2))
+        below = frame - record if frame and record is not None else None
+        field = 'texture_record' if name.endswith('Texture') else 'stream_record'
+        put(field, below, f'its frame is {frame} bytes, its release record at {record}(r1)', function)
+        if field == 'stream_record':
+            put('stream_offset', None if below is None else int(reads_before_write(asm, 'r6')),
+                'whether it reads r6 (the offset in the buffer) before writing it', function)
+
+
+def reads_before_write(asm, register):
+    """Whether the function reads `register` as it came."""
+    for ins in asm:
+        name, _, rest = ins.partition(' ')
+        ops = [o.strip() for o in rest.split(',')]
+        reads = ops if name.startswith(('st', 'cmp', 'rlwimi', 'rldimi', 'tw', 'td', 'mt')) else ops[1:]
+        if any(re.search(rf'\b{register}\b', o) for o in reads):
+            return True
+        if ops[0] == register:
+            return False
+    return False
+
+
+def read_flush(fields, bodies, out, unknown):
+    """The dirty words as the title's flushes read them (d3d_dirty.groups): each group's word and top bit, the float
+    constants' dirty words and first registers, and the reference's three words where the title keeps none of its
+    float words there. The flush decides: a pairing that says otherwise is replaced, or dropped to unknown."""
+    found, floats, where = d3d_dirty.groups(bodies)
+
+    def put(f, value, evidence, functions):
+        if f in unknown:
+            unknown.remove(f)
+        out[f] = {'value': value, 'evidence': evidence, 'functions': sorted(functions)[:4], 'reference': fields[f]}
+
+    def drop(f):
+        out.pop(f, None)
+        if f not in unknown:
+            unknown.append(f)
+
+    for i, (name, _, _, width, _) in enumerate(d3d_dirty.GROUPS):
+        for f, v in zip((f'dirty_word[{i}]', f'dirty_top[{i}]'), found.get(name, ())):
+            put(f, v, f'the {name} group ({width} bits) as {len(set(where[name]))} flushes read it', set(where[name]))
+        if name not in found:
+            drop(f'dirty_word[{i}]')
+            drop(f'dirty_top[{i}]')
+    if not where:
+        return
+    flushes = {n for names in where.values() for n in names}
+    for i, upload in enumerate(d3d_dirty.FLOAT_UPLOADS):
+        if upload not in floats:
+            continue
+        word, source = floats[upload]
+        for f, v in ((f'float_dirty[{i}]', word), (f'float_constant_base[{i}]', source // 16)):
+            if f not in out or out[f]['value'] != v:
+                put(f, v, 'as the flushes read it', flushes)
+    words = {word for word, _ in floats.values()}
+    group_words = {word for word, _ in found.values()}
+    for f in ('state_dirty', 'fetch_dirty', 'constant_dirty', 'state_busy'):
+        v = out.get(f, {}).get('value')
+        read = v is None or 2 * sum(any(re.match(rf'ld r\d+,{v}\(', x) for x in bodies[n]) for n in flushes) >= len(flushes)
+        if v is not None and (v in words or not read or (f == 'state_busy' and v in group_words)):
+            drop(f)
+
+
 
 
 def main():
@@ -229,7 +324,7 @@ def main():
         if f in VALUES:
             unknown.append(f)
             continue
-        if f in FRAMES:
+        if f in FRAMES or f in HEADER or f.startswith(('dirty_word[', 'dirty_top[')):
             continue
         kind = 'image' if v >= 0x80000000 else 'disp'
         c = (image if kind == 'image' else disp).get(v, Counter())
@@ -259,6 +354,8 @@ def main():
             out['device_bytes'] = {'value': bound, 'reference': bound,
                                    'evidence': f'a bound, not a field: every device field read here lies below it '
                                                f'(the last, {max(read)[1]}, at {max(read)[0]})'}
+    read_flush(fields, tit_all, out, unknown)
+    read_binders(fields, args.title, tit_all, pairs, out, unknown)
     read_path = ROOT / 'titles' / args.title / 'd3d_layout_read.json'
     if read_path.exists():
         for f, d in json.loads(read_path.read_text(encoding='utf-8'))['fields'].items():

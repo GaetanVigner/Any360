@@ -479,10 +479,18 @@ if(WIN32)
     # generated code are on this machine. host_d3d_limit_bench_<title>: the same rows on another title's functions of
     # the same names (titles/<title>/d3d_names.json) and its layout.
     find_package(Python3 QUIET COMPONENTS Interpreter)
-    foreach(_d3d_ref_title crackdown fable2)
-      file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/pipeline.json" _d3d_ref_pipeline)
+    foreach(_d3d_ref_title crackdown fable2 sonic06 tdu)
+      set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/pipeline.json")
+      if(NOT EXISTS "${_d3d_ref_config}")
+        set(_d3d_ref_config "${CMAKE_CURRENT_SOURCE_DIR}/../../../titles/${_d3d_ref_title}/progress.json")
+      endif()
+      file(READ "${_d3d_ref_config}" _d3d_ref_pipeline)
       string(JSON _d3d_ref_generated ERROR_VARIABLE _d3d_ref_no_generated GET "${_d3d_ref_pipeline}" generated)
       string(JSON _d3d_ref_image ERROR_VARIABLE _d3d_ref_no_image GET "${_d3d_ref_pipeline}" image)
+      if(_d3d_ref_no_image AND EXISTS "${_d3d_ref_generated}/../../out/image/default_image.bin")
+        set(_d3d_ref_image "${_d3d_ref_generated}/../../out/image/default_image.bin")
+        set(_d3d_ref_no_image FALSE)
+      endif()
       if(NOT WIN32 OR NOT Python3_Interpreter_FOUND OR _d3d_ref_no_generated OR NOT EXISTS "${_d3d_ref_generated}")
         continue()
       endif()
@@ -504,7 +512,8 @@ if(WIN32)
                 ${_d3d_ref_rows} ${_d3d_ref_out}
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_reference_models.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/ppc_model.py
-                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py ${_d3d_ref_rows}
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_dirty.py ${_d3d_ref_rows}
                 ${_d3d_ref_titles}/crackdown/d3d_names.json ${_d3d_ref_titles}/${_d3d_ref_title}/d3d_names.json
                 ${_d3d_ref_layout}
         VERBATIM)

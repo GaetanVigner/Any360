@@ -70,11 +70,12 @@ inline bool D3dEndVertices(const Memory& m, const D3dLayout& l, uint32_t device,
   return r != kEndVerticesDeclined;
 }
 
+inline constexpr D3dDirty kD3dVizDirty{.fetch = uint64_t(1) << 35};
 namespace detail {
 inline bool VizFields(const Memory& m, const D3dLayout& l, uint32_t device, uint32_t& cursor) {
-  if (!DeviceField(l, device, l.viz_ids, 256) || !DeviceField(l, device, l.viz_depth, 1) ||
+  if (!LayoutHas(l, kD3dVizDirty) || !DeviceField(l, device, l.viz_ids, 256) || !DeviceField(l, device, l.viz_depth, 1) ||
       !DeviceField(l, device, l.viz_used, 8) || !DeviceField(l, device, l.viz_control, 4) ||
-      !DeviceField(l, device, l.fetch_dirty, 8) || !DeviceField(l, device, l.command_cursor, 4) ||
+      !DeviceField(l, device, DirtyWordOf(l, kD3dRasterGroup), 8) || !DeviceField(l, device, l.command_cursor, 4) ||
       !DeviceField(l, device, l.command_end, 4))
     return false;
   cursor = Get32(m, device + l.command_cursor);
@@ -86,12 +87,11 @@ inline uint64_t ShiftRight64(uint64_t v, uint64_t n) { return (n & 0x40) ? 0 : v
 inline uint64_t ShiftRightSigned64(uint64_t v, uint64_t n) {
   return uint64_t(int64_t(v) >> ((n & 0x40) ? 63 : (n & 0x3F)));
 }
-constexpr uint64_t kVizFetchBit = uint64_t(1) << 35;
 }  // namespace detail
 
 // BeginVizQuery: r3 the device, r4 the query's id, r5 its flag. A word ((r5 << 6) | r4, a byte) pushed on the open
 // queries, the mirror's word ((r5 bit 0) << 6 | id) << 1 | 1, its register write (0x2293) and, when the id is not in
-// use yet, VIZ_QUERY's start for it (the id marked in use); fetch_dirty's bit 35 cleared.
+// use yet, VIZ_QUERY's start for it (the id marked in use); the word's dirty bit (the reference's fetch bit 35) cleared.
 inline bool D3dBeginVizQuery(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t id, uint64_t flag) {
   using namespace detail;
   uint32_t cursor;
@@ -106,7 +106,7 @@ inline bool D3dBeginVizQuery(const Memory& m, const D3dLayout& l, uint32_t devic
   Put32(m, cursor + 4, 0x2293), Put32(m, cursor + 8, control);
   cursor += 8;
   const uint64_t bit = ShiftLeft64(1, uint32_t(id));
-  Store64(d + l.fetch_dirty, ByteSwap64(ByteSwap64(Load64(d + l.fetch_dirty)) & ~kVizFetchBit));
+  ClearDirty(d, l, kD3dVizDirty);
   const uint64_t used = ByteSwap64(Load64(d + l.viz_used));
   if (!(used & bit)) {
     Put32(m, cursor + 4, 0xC0002300u), Put32(m, cursor + 8, low);
@@ -119,7 +119,7 @@ inline bool D3dBeginVizQuery(const Memory& m, const D3dLayout& l, uint32_t devic
 
 // EndVizQuery: r3 the device, r4 bit 0: the query abandoned. The innermost open query popped; unless abandoned,
 // VIZ_QUERY's end for its id (0x100 | id) and the id no longer in use. The mirror's word goes back to the query now
-// innermost (its word << 1 | 1), or to (id << 1) & 0x7E with none open; fetch_dirty's bit 35 set.
+// innermost (its word << 1 | 1), or to (id << 1) & 0x7E with none open; its dirty bit set.
 inline bool D3dEndVizQuery(const Memory& m, const D3dLayout& l, uint32_t device, uint64_t abandon) {
   using namespace detail;
   uint32_t cursor;
@@ -135,7 +135,7 @@ inline bool D3dEndVizQuery(const Memory& m, const D3dLayout& l, uint32_t device,
     Store64(d + l.viz_used, ByteSwap64(ByteSwap64(Load64(d + l.viz_used)) & ~(uint64_t(1) << id)));
   }
   Set32(d + l.viz_control, now ? 1u | ((uint32_t(d[l.viz_ids + now]) << 1) & 0xFEu) : (id << 1) & 0x7Eu);
-  Store64(d + l.fetch_dirty, ByteSwap64(ByteSwap64(Load64(d + l.fetch_dirty)) | kVizFetchBit));
+  MarkDirty(d, l, kD3dVizDirty);
   return true;
 }
 
@@ -151,7 +151,8 @@ inline bool D3dGpuBeginShaderConstantF4(const Memory& m, const D3dLayout& l, uin
   const uint32_t pixel = int32_t(pixel_flag) != 0;
   const uint32_t words = uint32_t(count) << 2;
   uint32_t cursor;
-  if (!DeviceField(l, device, l.float_dirty[pixel], 8) || !IsPlainMemory(copy_out, 4) || !IsPlainMemory(write_out, 4) ||
+  if (!LayoutHas(l, {}, l.float_constant_base[0]) || !DeviceField(l, device, l.float_dirty[pixel], 8) ||
+      !IsPlainMemory(copy_out, 4) || !IsPlainMemory(write_out, 4) ||
       !D3dReserve(m, l, device, words + 4, cursor) || !IsPlainMemory(cursor + 4, 28))
     return false;
   const uint32_t register_index = ((uint32_t(pixel_flag) << 8) & 0xFFFFFF00u) + uint32_t(first);

@@ -114,6 +114,16 @@
    "evidence": "segment +280 (fields 11552 and 11596 of the reference)",
    "reference": 11576
   },
+  "fetch_constants": {
+   "value": 1152,
+   "evidence": "read in the title's code: the stage's fetch constant at (stage + 48) * 24 from the device (addi r11,r4,48; mulli r11,r11,24; add r11,r11,r3)",
+   "functions": [
+    "sub_828127E0",
+    "sub_82801BF0",
+    "sub_82801D98"
+   ],
+   "reference": 1024
+  },
   "fetch_dirty": {
    "value": 24,
    "evidence": "32 of 38 pairings",
@@ -635,6 +645,17 @@
    ],
    "reference": 4
   },
+  "query_state": {
+   "value": 16,
+   "evidence": "98 of 102 pairings",
+   "functions": [
+    "sub_828000E0",
+    "sub_828003D0",
+    "sub_82800580",
+    "sub_828006F0"
+   ],
+   "reference": 16
+  },
   "query_frame": {
    "value": 20,
    "evidence": "13 of 22 pairings",
@@ -684,20 +705,497 @@
    "evidence": "segment +128 (fields 10240 and 10332 of the reference)",
    "reference": 10248
   },
+  "segment_counter": {
+   "value": 10908,
+   "evidence": "9 of 9 pairings",
+   "functions": [
+    "sub_82802790",
+    "sub_828028A8",
+    "sub_82806490",
+    "sub_82806838"
+   ],
+   "reference": 10780
+  },
+  "segment_start": {
+   "value": 14928,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82812D20",
+    "sub_828130F0"
+   ],
+   "reference": 14552
+  },
+  "segment_word": {
+   "value": 14920,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_82812D20"
+   ],
+   "reference": 14544
+  },
+  "tiled_recording": {
+   "value": 13232,
+   "evidence": "3 of 4 pairings",
+   "functions": [
+    "sub_82812D20"
+   ],
+   "reference": 12944
+  },
+  "ring_write": {
+   "value": 10952,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82813450"
+   ],
+   "reference": 10824
+  },
+  "capture_interface": {
+   "value": 21532,
+   "evidence": "4 of 5 pairings",
+   "functions": [
+    "sub_82813450",
+    "sub_8281E2D0"
+   ],
+   "reference": 21156
+  },
+  "ring_callback": {
+   "value": 23356,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_82813450",
+    "sub_8281E2D0"
+   ],
+   "reference": 21296
+  },
+  "state_busy": {
+   "value": 40,
+   "evidence": "17 of 20 pairings",
+   "functions": [
+    "sub_82801AA8",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 40
+  },
+  "mirror_2100": {
+   "value": 10444,
+   "evidence": "segment +128 (fields 10240 and 10332 of the reference)",
+   "reference": 10316
+  },
+  "mirror_2180": {
+   "value": 10528,
+   "evidence": "segment +128 (fields 10332 and 10416 of the reference)",
+   "reference": 10400
+  },
+  "mirror_2280": {
+   "value": 10596,
+   "evidence": "segment +128 (fields 10464 and 10560 of the reference)",
+   "reference": 10468
+  },
+  "mirror_2300": {
+   "value": 10680,
+   "evidence": "segment +128 (fields 10464 and 10560 of the reference)",
+   "reference": 10552
+  },
+  "shader_interpolation": {
+   "value": 12700,
+   "evidence": "segment +280 (fields 12416 and 12428 of the reference)",
+   "reference": 12420
+  },
+  "owner_thread": {
+   "value": 10888,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_827FF5D0",
+    "sub_8281E2D0"
+   ],
+   "reference": 10760
+  },
+  "fence_scratch": {
+   "value": 10900,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82814570"
+   ],
+   "reference": 10772
+  },
+  "present_mode": {
+   "value": 13596,
+   "evidence": "segment +376 (fields 13160 and 14448 of the reference)",
+   "reference": 13220
+  },
+  "mark_ring": {
+   "value": 21644,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8281D538",
+    "sub_8281E650"
+   ],
+   "reference": 21268
+  },
+  "mark_mode": {
+   "value": 21648,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_8281D538",
+    "sub_8281E650"
+   ],
+   "reference": 21272
+  },
+  "mark_read": {
+   "value": 21652,
+   "evidence": "4 of 5 pairings",
+   "functions": [
+    "sub_8281D538",
+    "sub_8281E650"
+   ],
+   "reference": 21276
+  },
+  "mark_write": {
+   "value": 21656,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_8281D538",
+    "sub_8281E650"
+   ],
+   "reference": 21280
+  },
+  "ring_base": {
+   "value": 14896,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_82813450"
+   ],
+   "reference": 14520
+  },
+  "ring_wrap": {
+   "value": 14900,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_82813298",
+    "sub_82813450"
+   ],
+   "reference": 14524
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "segment +128 (fields 10788 and 10812 of the reference)",
+   "reference": 10804
+  },
+  "tile_values": {
+   "value": 13112,
+   "evidence": "segment +280 (fields 12464 and 12900 of the reference)",
+   "reference": 12832
+  },
+  "tiling_hiz_height": {
+   "value": 13176,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_828159E0"
+   ],
+   "reference": 12896
+  },
+  "tiled_depth": {
+   "value": 12724,
+   "evidence": "segment +280 (fields 12432 and 12448 of the reference)",
+   "reference": 12444
+  },
+  "tiled_depth_state": {
+   "value": 12720,
+   "evidence": "segment +280 (fields 12432 and 12448 of the reference)",
+   "reference": 12440
+  },
   "device_bytes": {
    "value": 16384,
    "reference": 16384,
-   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_top, at 14916)"
+   "evidence": "a bound, not a field: every device field read here lies below it (the last, segment_start, at 14928)"
   },
-  "fetch_constants": {
-   "value": 1152,
-   "evidence": "read in the title's code: the stage's fetch constant at (stage + 48) * 24 from the device (addi r11,r4,48; mulli r11,r11,24; add r11,r11,r3)",
+  "dirty_word[0]": {
+   "value": 16,
+   "evidence": "the depth group (12 bits) as 8 flushes read it",
    "functions": [
-    "sub_828127E0",
-    "sub_82801BF0",
-    "sub_82801D98"
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
    ],
-   "reference": 1024
+   "reference": 16
+  },
+  "dirty_top[0]": {
+   "value": 11,
+   "evidence": "the depth group (12 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 11
+  },
+  "dirty_word[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 16
+  },
+  "dirty_top[1]": {
+   "value": 16,
+   "evidence": "the wrap group (5 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 16
+  },
+  "dirty_word[2]": {
+   "value": 16,
+   "evidence": "the shader group (4 bits) as 4 flushes read it",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 16
+  },
+  "dirty_top[2]": {
+   "value": 20,
+   "evidence": "the shader group (4 bits) as 4 flushes read it",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 20
+  },
+  "dirty_word[3]": {
+   "value": 16,
+   "evidence": "the vgt group (21 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 16
+  },
+  "dirty_top[3]": {
+   "value": 41,
+   "evidence": "the vgt group (21 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 41
+  },
+  "dirty_word[4]": {
+   "value": 16,
+   "evidence": "the surface group (16 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 16
+  },
+  "dirty_top[4]": {
+   "value": 57,
+   "evidence": "the surface group (16 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 57
+  },
+  "dirty_word[5]": {
+   "value": 24,
+   "evidence": "the stage group (32 bits) as 3 flushes read it",
+   "functions": [
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 24
+  },
+  "dirty_top[5]": {
+   "value": 31,
+   "evidence": "the stage group (32 bits) as 3 flushes read it",
+   "functions": [
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 31
+  },
+  "dirty_word[6]": {
+   "value": 24,
+   "evidence": "the raster group (21 bits) as 7 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 24
+  },
+  "dirty_top[6]": {
+   "value": 54,
+   "evidence": "the raster group (21 bits) as 7 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 54
+  },
+  "dirty_word[7]": {
+   "value": 32,
+   "evidence": "the filter group (38 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 32
+  },
+  "dirty_top[7]": {
+   "value": 37,
+   "evidence": "the filter group (38 bits) as 8 flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 37
+  },
+  "dirty_word[8]": {
+   "value": 32,
+   "evidence": "the offset group (8 bits) as 4 flushes read it",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 32
+  },
+  "dirty_top[8]": {
+   "value": 45,
+   "evidence": "the offset group (8 bits) as 4 flushes read it",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 45
+  },
+  "dirty_word[9]": {
+   "value": 32,
+   "evidence": "the clip group (6 bits) as 4 flushes read it",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 32
+  },
+  "dirty_top[9]": {
+   "value": 54,
+   "evidence": "the clip group (6 bits) as 4 flushes read it",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 54
+  },
+  "dirty_word[10]": {
+   "value": 32,
+   "evidence": "the constant group (1 bits) as 4 flushes read it",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 32
+  },
+  "dirty_top[10]": {
+   "value": 56,
+   "evidence": "the constant group (1 bits) as 4 flushes read it",
+   "functions": [
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338",
+    "sub_82805728"
+   ],
+   "reference": 56
+  },
+  "float_constant_base[0]": {
+   "value": 120,
+   "evidence": "as the flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 112
+  },
+  "float_constant_base[1]": {
+   "value": 376,
+   "evidence": "as the flushes read it",
+   "functions": [
+    "sub_82803AA0",
+    "sub_82804938",
+    "sub_82804E18",
+    "sub_82805338"
+   ],
+   "reference": 368
+  },
+  "texture_record": {
+   "value": 112,
+   "evidence": "read in the title's code: SetTexture's frame is 192 bytes (stwu r1,-192(r1); Crackdown's 160): its release record at 80(r1), 112 below the caller's stack pointer",
+   "functions": [
+    "sub_828127E0"
+   ],
+   "reference": 80
+  },
+  "stream_record": {
+   "value": 64,
+   "evidence": "its frame is 144 bytes, its release record at 80(r1)",
+   "functions": [
+    "sub_82802790"
+   ],
+   "reference": 64
+  },
+  "stream_offset": {
+   "value": 0,
+   "evidence": "read in the title's code: SetStreamSource never reads r6: the fetch constant takes the buffer's address (lwz r9,24(r30)) and size (lwz r7,28(r30)) as they are",
+   "functions": [
+    "sub_82802790"
+   ],
+   "reference": 1
   },
   "vertex_fetch_last": {
    "value": 1912,
@@ -715,22 +1213,6 @@
     "sub_82801D98"
    ],
    "reference": 2181996080
-  },
-  "texture_record": {
-   "value": 112,
-   "evidence": "read in the title's code: SetTexture's frame is 192 bytes (stwu r1,-192(r1); Crackdown's 160): its release record at 80(r1), 112 below the caller's stack pointer",
-   "functions": [
-    "sub_828127E0"
-   ],
-   "reference": 80
-  },
-  "stream_offset": {
-   "value": 0,
-   "evidence": "read in the title's code: SetStreamSource never reads r6: the fetch constant takes the buffer's address (lwz r9,24(r30)) and size (lwz r7,28(r30)) as they are",
-   "functions": [
-    "sub_82802790"
-   ],
-   "reference": 1
   }
  },
  "unknown": [
@@ -738,8 +1220,6 @@
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
-  "float_constant_base[0]",
-  "float_constant_base[1]",
   "zero_float",
   "clip_planes",
   "index_buffer",
@@ -754,30 +1234,30 @@
   "viz_depth",
   "viz_used",
   "viz_control",
-  "segment_counter",
-  "segment_start",
-  "segment_word",
   "segment_saved",
-  "tiled_recording",
   "pending_segments",
   "segment_chain",
-  "ring_write",
-  "capture_interface",
-  "ring_callback",
   "direct_scratch_mask",
   "no_segment_mask",
   "top_round_mask",
   "segment_tag_mask",
-  "owner_thread",
-  "pending_range"
+  "pending_range",
+  "fence_shift",
+  "begin_counts",
+  "tiling_begin_flags",
+  "clear_color",
+  "clear_depth",
+  "clear_stencil",
+  "tile_lists[0]",
+  "tile_lists[1]",
+  "saved_chain",
+  "saved_command"
  ],
  "unknown_reference": {
   "bool_constants[0]": 9984,
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
-  "float_constant_base[0]": 112,
-  "float_constant_base[1]": 368,
   "zero_float": 2181505756,
   "clip_planes": 10144,
   "index_buffer": 11540,
@@ -792,21 +1272,23 @@
   "viz_depth": 4294967295,
   "viz_used": 4294967295,
   "viz_control": 4294967295,
-  "segment_counter": 10780,
-  "segment_start": 14552,
-  "segment_word": 14544,
   "segment_saved": 12952,
-  "tiled_recording": 12944,
   "pending_segments": 10872,
   "segment_chain": 13000,
-  "ring_write": 10824,
-  "capture_interface": 21156,
-  "ring_callback": 21296,
   "direct_scratch_mask": 4,
   "no_segment_mask": 64,
   "top_round_mask": 4095,
   "segment_tag_mask": 0,
-  "owner_thread": 10760,
-  "pending_range": 11544
+  "pending_range": 11544,
+  "fence_shift": 11196,
+  "begin_counts": 13080,
+  "tiling_begin_flags": 12908,
+  "clear_color": 12912,
+  "clear_depth": 12928,
+  "clear_stencil": 12932,
+  "tile_lists[0]": 12960,
+  "tile_lists[1]": 12980,
+  "saved_chain": 13020,
+  "saved_command": 13040
  }
 }
