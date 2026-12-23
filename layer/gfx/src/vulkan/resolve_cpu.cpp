@@ -449,6 +449,21 @@ void CpuResolveToGuest(uint8_t* physical, uint32_t mirror_bytes, const CpuResolv
       for (uint32_t c = 0; c < 4; ++c) table[c][t] = uint32_t(std::floor(v * UnormMax(r.dest_format, c) + 0.5f));
     }
   }
+  // One sample of a 10-bit target to 8 bits: each component's byte a function of its 10 (alpha 2) bits alone.
+  const bool ten_lut = m.ten_to_8 && r.sample_count == 1 && uint64_t(width) * r.height >= 4096;
+  uint8_t ten_table[1024], alpha_table[4];
+  if (ten_lut) {
+    for (uint32_t t = 0; t < 1024; ++t) {
+      float v = 0.0f;
+      v += float(t) * (1.0f / 1023.0f);
+      ten_table[t] = uint8_t(std::floor(std::clamp(v * factor, 0.0f, 1.0f) * 255.0f + 0.5f));
+    }
+    for (uint32_t t = 0; t < 4; ++t) {
+      float v = 0.0f;
+      v += float(t) * (1.0f / 3.0f);
+      alpha_table[t] = uint8_t(std::floor(std::clamp(v * factor, 0.0f, 1.0f) * 255.0f + 0.5f));
+    }
+  }
 
   const auto convert_row = [&](uint32_t y, uint8_t* out) {
     if (lut) {
@@ -464,6 +479,31 @@ void CpuResolveToGuest(uint8_t* physical, uint32_t mirror_bytes, const CpuResolv
         uint32_t q[4];
         for (uint32_t c = 0; c < 4; ++c) q[c] = table[c][texel[component[c]]];
         PackUnorm(q, r.dest_format, out + size_t(x) * dest_bytes);
+      }
+    } else if (m.unorm_convert && r.dest_format == 2) {
+      // k_8: the one component it keeps (the third with the swap).
+      const uint32_t c0 = component[0];
+      if (source_bytes == 4) {
+        const uint8_t* p[4];
+        for (uint32_t s = 0; s < r.sample_count; ++s) p[s] = texel_at(0, y, r.first_sample + s) + c0;
+        const size_t step = size_t(r.host_x) * 4;
+        for (uint32_t x = 0; x < width; ++x) {
+          float v = 0.0f;
+          for (uint32_t s = 0; s < r.sample_count; ++s) v += float(p[s][x * step]) * (1.0f / 255.0f);
+          v = std::clamp(v * factor, 0.0f, 1.0f);
+          out[x] = uint8_t(std::floor(v * 255.0f + 0.5f));
+        }
+      } else {
+        for (uint32_t x = 0; x < width; ++x) {
+          float v = 0.0f;
+          for (uint32_t s = 0; s < r.sample_count; ++s) {
+            uint16_t half;
+            std::memcpy(&half, texel_at(x, y, r.first_sample + s) + 2 * c0, 2);
+            v += HalfToFloat(half);
+          }
+          v = std::clamp(v * factor, 0.0f, 1.0f);
+          out[x] = uint8_t(std::floor(v * 255.0f + 0.5f));
+        }
       }
     } else if (m.unorm_convert) {
       for (uint32_t x = 0; x < width; ++x) {
@@ -512,6 +552,55 @@ void CpuResolveToGuest(uint8_t* physical, uint32_t mirror_bytes, const CpuResolv
         } else {
           for (uint32_t c = 0; c < 4; ++c) element[c] = uint8_t(std::floor(std::clamp(value[c], 0.0f, 1.0f) * 255.0f + 0.5f));
         }
+      }
+    } else if (ten_lut) {
+      const uint8_t* p = texel_at(0, y, r.first_sample);
+      const size_t step = size_t(r.host_x) * 4;
+      const uint32_t c0 = r.dest_swap ? 20 : 0, c2 = r.dest_swap ? 0 : 20;
+      for (uint32_t x = 0; x < width; ++x) {
+        uint32_t w;
+        std::memcpy(&w, p + x * step, 4);
+        uint8_t* o = out + 4 * size_t(x);
+        o[0] = ten_table[(w >> c0) & 0x3FF], o[1] = ten_table[(w >> 10) & 0x3FF], o[2] = ten_table[(w >> c2) & 0x3FF];
+        o[3] = alpha_table[w >> 30];
+      }
+    } else if (!m.ten_to_8 && r.host_x * r.host_y == 1 && source_bytes == 4 && !r.dest_bias) {
+      // 8-bit components as they are, red and blue swapped.
+      const uint8_t* p = r.samples + size_t(y) * r.width * 4;
+      std::memcpy(out, p, size_t(width) * 4);
+      if (r.dest_swap) {
+        for (uint32_t x = 0; x < width; ++x) std::swap(out[4 * size_t(x)], out[4 * size_t(x) + 2]);
+      }
+    } else if (!m.ten_to_8 && r.host_x * r.host_y > 1 && source_bytes == 4) {
+      // 8-bit components averaged as integers, a row at a time; then the bias or the swap.
+      const uint8_t* p[4];
+      for (uint32_t s = 0; s < r.sample_count; ++s) p[s] = texel_at(0, y, r.first_sample + s);
+      const size_t bytes = size_t(width) * 4;
+      if (r.sample_count == 1) {
+        if (r.host_x == 1) {
+          std::memcpy(out, p[0], bytes);
+        } else {
+          for (uint32_t x = 0; x < width; ++x) std::memcpy(out + 4 * size_t(x), p[0] + size_t(x) * r.host_x * 4, 4);
+        }
+      } else if (r.sample_count == 2 && r.host_x == 1) {
+        const uint8_t* a = p[0];
+        const uint8_t* b = p[1];
+        for (size_t i = 0; i < bytes; ++i) out[i] = uint8_t((uint32_t(a[i]) + b[i] + 1) >> 1);
+      } else {
+        const uint32_t n = r.sample_count, half = n / 2;
+        const size_t step = size_t(r.host_x) * 4;
+        for (uint32_t x = 0; x < width; ++x) {
+          for (uint32_t c = 0; c < 4; ++c) {
+            uint32_t sum = 0;
+            for (uint32_t s = 0; s < n; ++s) sum += p[s][x * step + c];
+            out[4 * size_t(x) + c] = uint8_t((sum + half) / n);
+          }
+        }
+      }
+      if (r.dest_bias) {
+        for (uint32_t x = 0; x < width; ++x) FinalElement(out + 4 * size_t(x), out + 4 * size_t(x), m, r, scale);
+      } else if (r.dest_swap) {
+        for (uint32_t x = 0; x < width; ++x) std::swap(out[4 * size_t(x)], out[4 * size_t(x) + 2]);
       }
     } else {
       for (uint32_t x = 0; x < width; ++x) {

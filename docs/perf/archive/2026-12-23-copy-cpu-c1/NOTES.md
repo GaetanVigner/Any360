@@ -52,6 +52,45 @@ the index-buffer conversion (guest_indices.cpp, SSSE3 already): no cheap win see
 - ClearColourOverDepth: its run and rectangle vectors kept across surfaces; the whole-row lookup sorted once and
   binary-searched (was std::find per row). Needs the GPU suite (gfx_render_tests) before it counts as checked.
 
+## Timed: C1 (lane AB, stack 8153ea53) and C1b (lot C cores, Invoke-Unlocked)
+
+`gfx_resolve_cpu_tests --bench`, best of 5 alternated runs, us a call; reference = the 0.1.1116 code. Raw:
+bench-c1.txt, bench-c1b.txt. Allocations a call: the reference 13-14 (thread starts, a 3.2-3.7 MB vector on the
+averaged and 10-bit paths) where it allocates; C1 and C1b 0.
+
+| case | reference | C1 | x | C1b | x |
+|---|---:|---:|---:|---:|---:|
+| 8888->k_8 1120x720 | 9427 | 381.5 | 24.7 | 376.2 | 23.7 |
+| 8888->k_8 8x8 | 0.8 | 0.8 | 0.92 | 0.2 | 3.1 |
+| 8888->k_8 16x16 | 2.8 | 3.0 | 0.94 | 0.7 | 3.8 |
+| 8888->k_8 64x64 | 46.1 | 3.4 | 13.4 | 3.3 | 13.6 |
+| 8888->k_1_5_5_5 swap 256x256 | 1204 | 124.0 | 9.7 | 136.7 | 8.4 |
+| 8888->k_1_5_5_5 swap 32x32 | 18.2 | 3.3 | 5.6 | 3.4 | 5.2 |
+| 8888->k_8_8_8_8 1280x720 | 530-962 | 101.1 | 5.2 | 103.9 | 9.0 |
+| 8888->k_8_8_8_8 swap 1280x720 | 5413 | 2838.5 | 1.91 | 499.3 | 11.1 |
+| 8888->k_8_8_8_8 2x avg 1120x720 | 5922 | 7991.1 | 0.74 | 153.7 | 39.2 |
+| 8888->k_8 2x avg 1120x720 | 10608 | 11389.6 | 0.93 | 2235.8 | 4.6 |
+| 8888->k_2_10_10_10 1280x720 | 13182 | 1301.4 | 10.1 | 1305.6 | 10.0 |
+| half->k_16_16_16_16_F bias 1280x720 | 19815 | 16421.0 | 1.21 | 16805.3 | 1.14 |
+| half->k_8_8_8_8 1280x720 | 16857 | 13132.2 | 1.28 | 12884.9 | 1.27 |
+| 1010102->k_8_8_8_8 1280x720 | 8372 | 7617.3 | 1.10 | 1077.6 | 8.3 |
+| snorm16->k_16_16_16_16 1280x720 | 27353 | 23874.5 | 1.15 | 23758.7 | 1.11 |
+
+The reference column is C1's run (C1b's own reference runs within 5%, the 1280x720 copy 530 vs 931 us: its 8
+threads on lane AB's cores against lot C's 4). Waits are in neither.
+
+C1b, for the four cases under 1x and the swap:
+- k_8 (any sample count, below the byte table's 1,024 texels or with 2+ samples): the one component it keeps
+  converted, not four.
+- 8-bit targets averaged (2x/4x, scale 1 or 2): integer sums a row at a time ((a + b + 1) >> 1 for two samples in
+  consecutive rows, which the compiler vectorizes), then the bias per texel or the swap per row.
+- 8-bit targets copied with the swap: a row's memcpy and the swap.
+- 10-bit targets to k_8_8_8_8, one sample, from 4,096 texels: tables of 1,024 and 4 bytes built with the
+  reference's expression.
+No worker threads: every case is at 1.1x or more single-threaded. Bit-exact: the random and every-byte checks pass;
+mutations (2-sample rounding, k_8 scale, 10-bit table divisor, swap inverted) fail 10-195 of the 2,500 random cases.
+The bench ran with `Invoke-Unlocked -Lot C` (`Invoke-WithMachineLock` takes no -Lot C).
+Lowest margins left: half and snorm16 sources (1.11-1.27x), per-texel float conversion.
 ## Tests (untimed, CPU only)
 
 `gfx_resolve_cpu_tests` (new, in ctest): 2,500 random resolves over every host/destination pair, 1/2/4 samples,
