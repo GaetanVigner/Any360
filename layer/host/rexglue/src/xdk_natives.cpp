@@ -14,6 +14,8 @@
 #include <bit>
 #include <chrono>
 #include <functional>
+#include <memory>
+#include <mutex>
 #include <cstring>
 #include <string>
 #include <string_view>
@@ -1407,6 +1409,12 @@ void XAudioI3dl2Reverb(PPCContext& ctx, uint8_t* base, GuestFunction original, a
     native(ctx, nullptr);
     return;
   }
+  // Called by a verified I3DL2 process: what it hands over seen, then the frame as it runs here.
+  if (I3dl2Handoff* const handoff = I3dl2HandoffEnter(ctx)) {
+    XAudioI3dl2Reverb(ctx, base, original, build, madd);
+    I3dl2HandoffLeave(handoff, ctx);
+    return;
+  }
   const uint32_t f = uint32_t(Function::kXAudioI3dl2Reverb);
   const Mode mode = SlowMode(f, base);
   any360::xdk::XAudioI3dl2Plan plan;
@@ -1448,6 +1456,12 @@ void XAudioReverb(PPCContext& ctx, uint8_t* base, GuestFunction original) {
   };
   if (g_mode == Mode::kNative) [[likely]] {
     native(ctx, nullptr);
+    return;
+  }
+  // Called by a verified I3DL2 process: what it hands over seen, then the frame as it runs here.
+  if (I3dl2Handoff* const handoff = I3dl2HandoffEnter(ctx)) {
+    XAudioReverb(ctx, base, original);
+    I3dl2HandoffLeave(handoff, ctx);
     return;
   }
   const uint32_t f = uint32_t(Function::kXAudioReverb);
@@ -1525,11 +1539,52 @@ void XmaRegisterStores::Store32(uint32_t address, uint32_t value) {
 }
 
 namespace {
-// The XMA register writes of a side that must not reach the decoder (the verify's native side): kept, not written.
+using XmaStores = std::vector<std::pair<uint32_t, uint32_t>>;
+
+// The XMA register writes of a side that must not reach the decoder: kept, in order, not written.
 struct XmaRegisterLog {
-  std::vector<std::pair<uint32_t, uint32_t>> stores;
+  XmaStores stores;
   void Store32(uint32_t address, uint32_t value) { stores.emplace_back(address, value); }
 };
+
+// The XMA registers' range in the runtime's MMIO handler, its write callback wrapped: on a thread whose verify armed
+// t_xma_kept, the title's register writes are kept there instead of reaching the decoder.
+thread_local XmaStores* t_xma_kept = nullptr;
+std::atomic<rex::runtime::MMIOWriteCallback> g_xma_write{nullptr};
+void XmaWriteKept(void* ppc_context, void* callback_context, uint32_t address, uint32_t value) {
+  if (XmaStores* kept = t_xma_kept) {
+    kept->emplace_back(address, value);
+    return;
+  }
+  g_xma_write.load(std::memory_order_acquire)(ppc_context, callback_context, address, value);
+}
+// The decoder's range with the callback above: null when the runtime has no handler or no range there.
+rex::runtime::MMIORange* XmaRangeKept() {
+  static std::mutex mutex;
+  static rex::runtime::MMIORange* range = nullptr;
+  std::lock_guard lock(mutex);
+  rex::runtime::MMIOHandler* const mmio = rex::runtime::MMIOHandler::global_handler();
+  rex::runtime::MMIORange* const now = mmio ? mmio->LookupRange(any360::xdk::kXAudioXmaKickRegister) : nullptr;
+  if (now && now != range) {
+    // A handler made since (a test's second): its callback wrapped once more.
+    if (now->write != &XmaWriteKept) {
+      g_xma_write.store(now->write, std::memory_order_release);
+      std::atomic_ref<rex::runtime::MMIOWriteCallback>(now->write).store(&XmaWriteKept, std::memory_order_release);
+    }
+    range = now;
+  }
+  return now;
+}
+
+// The title's own code run by the sides with its register writes kept (RunSides calls a GuestFunction).
+thread_local GuestFunction t_xma_original = nullptr;
+thread_local XmaStores t_xma_own;
+void XmaOriginalKept(PPCContext& ctx, uint8_t* base) {
+  t_xma_own.clear();
+  t_xma_kept = &t_xma_own;
+  t_xma_original(ctx, base);
+  t_xma_kept = nullptr;
+}
 }  // namespace
 
 void RunXmaSubmitSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, any360::xdk::XAudioXmaSubmitStack stack) {
@@ -1551,9 +1606,17 @@ void RunXmaSubmitSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, an
     original(ctx, base);
     return;
   }
-  // Verify: the native side keeps its register writes (the title's own code makes them, once); its bytes compared.
+  // Verify: both sides with their register writes kept, their bytes, r3 and register writes (address, value, order)
+  // compared; then the title's result stands and its writes reach the decoder, once.
   const uint32_t list = ctx.r3.u32, r1 = ctx.r1.u32;
-  if (!any360::xdk::XAudioXmaSubmitAccepts(g_memory, list, r1, stack)) {
+  rex::runtime::MMIORange* const range = XmaRangeKept();
+  if (!range || !any360::xdk::XAudioXmaSubmitAccepts(g_memory, list, r1, stack)) {
+    if (!range) {
+      static std::atomic<bool> told{false};
+      if (!told.exchange(true)) {
+        REXLOG_WARN("Any360 xdk: XAudio XMA submit: no XMA register range in the runtime's MMIO handler: its own code");
+      }
+    }
     original(ctx, base);
     g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
     return;
@@ -1573,26 +1636,168 @@ void RunXmaSubmitSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, an
   const uint32_t n = any360::xdk::detail::XAudioXmaStackSlots(stack, r1, slots);
   for (uint32_t s = 0; s < n; ++s) sides.writes.push_back(slots[s]);
   sides.work = count;
+  auto mine = std::make_shared<XmaStores>();
   sides.native = [=](PPCContext& c) {
     XmaRegisterLog log;
     if (any360::xdk::XAudioXmaSubmit(g_memory, c.r3.u32, c.r1.u32, stack, log)) c.r3.u64 = 0;
+    *mine = std::move(log.stores);
   };
-  sides.differs = [](const PPCContext& a, const PPCContext& b) -> const char* {
-    return a.r3.u32 != b.r3.u32 ? "r3" : nullptr;
+  sides.differs = [mine](const PPCContext& a, const PPCContext& b) -> const char* {
+    if (a.r3.u32 != b.r3.u32) return "r3";
+    return *mine != t_xma_own ? "XMA register writes" : nullptr;
   };
   sides.call = fmt::format("list {:08X}, {} entries", list, count);
-  RunSides(mode, sides, ctx, base, original);
+  t_xma_original = original;
+  RunSides(mode, sides, ctx, base, &XmaOriginalKept);
+  t_xma_original = nullptr;
+  // The title's writes, as its code made them, now that its bytes stand.
+  const rex::runtime::MMIOWriteCallback write = g_xma_write.load(std::memory_order_acquire);
+  XmaStores own;
+  own.swap(t_xma_own);
+  for (const auto& [address, value] : own) write(nullptr, range->callback_context, address, value);
 }
 
+// What the I3DL2 process hands to the reverb's frame, seen at the frame's entry: the registers, the flush mode, the
+// lock's words and the effect's bytes then; and the r3 the frame leaves.
+struct I3dl2Handoff {
+  uint32_t lock = 0, effect = 0;
+  bool seen = false;
+  uint64_t r1 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r3_after = 0;
+  uint32_t flush = 0;
+  uint8_t words[any360::xdk::XAudioMixLockLayout::kSize] = {};
+  uint8_t object[any360::xdk::XAudioI3dl2ProcessLayout::kSize] = {};
+  void Enter(const PPCContext& c) {
+    seen = true;
+    r1 = c.r1.u32, r3 = c.r3.u32, r4 = c.r4.u32, r5 = c.r5.u32, r6 = c.r6.u32;
+    flush = c.fpscr.csr & any360::xdk::kXAudioI3dl2FlushMask;
+    std::memcpy(words, g_memory.Host(lock), sizeof(words));
+    std::memcpy(object, g_memory.Host(effect), sizeof(object));
+  }
+  // The first field that differs from `o`'s, or null.
+  const char* Differs(const I3dl2Handoff& o) const {
+    if (r3 != o.r3) return "the state given to the reverb (r3)";
+    if (r4 != o.r4 || r5 != o.r5) return "the input or output given to the reverb (r4, r5)";
+    if (r6 != o.r6) return "the samples given to the reverb (r6)";
+    if (r1 != o.r1) return "the reverb's stack (r1)";
+    if (flush != o.flush) return "the flush mode given to the reverb";
+    if (std::memcmp(words, o.words, sizeof(words))) return "the lock's words";
+    if (std::memcmp(object, o.object, sizeof(object))) return "the effect's bytes";
+    return nullptr;
+  }
+};
+namespace {
+thread_local I3dl2Handoff* t_i3dl2_handoff = nullptr;
+
+// A call of function `f` verified outside RunSides: counted as RunSides counts its calls, `differs` the first thing
+// different (null: the same).
+void NoteVerified(uint32_t f, const char* differs, const std::string& call) {
+  g_verified_by[f].fetch_add(1, std::memory_order_relaxed);
+  const uint64_t verified = g_verified.fetch_add(1, std::memory_order_relaxed) + 1;
+  if (verified == 1000 || verified % 1000000 == 0) {
+    REXLOG_INFO("Any360 xdk: {} calls verified against the functions' own code ({}), {} different; left to its own "
+                "code: {}; different at first and the same when run again: {}",
+                verified, CountsByFunction(g_verified_by), g_different.load(), CountsByFunction(g_declined_by),
+                CountsByFunction(g_settled));
+  }
+  if (differs && g_different.fetch_add(1, std::memory_order_relaxed) < 20) {
+    REXLOG_ERROR("Any360 xdk: {} differs from the function's own code: {}: {}", kNames[f], call, differs);
+  }
+}
+}  // namespace
+
+I3dl2Handoff* I3dl2HandoffEnter(const PPCContext& ctx) {
+  I3dl2Handoff* const handoff = t_i3dl2_handoff;
+  if (!handoff) [[likely]] return nullptr;
+  t_i3dl2_handoff = nullptr;
+  handoff->Enter(ctx);
+  return handoff;
+}
+
+void I3dl2HandoffLeave(I3dl2Handoff* handoff, const PPCContext& ctx) { handoff->r3_after = ctx.r3.u64; }
+
 void RunI3dl2ProcessSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb) {
+  RunI3dl2ProcessSlow(ctx, base, original, lock, reverb, kXAudioImports);
+}
+
+void RunI3dl2ProcessSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t lock, GuestFunction reverb,
+                         const XAudioMixImports& imports) {
   const uint32_t f = uint32_t(Function::kXAudioI3dl2Process);
   const Mode mode = SlowMode(f, base);
   if (mode == Mode::kNative) {
     if (!XAudioI3dl2ProcessNative(ctx, base, lock, reverb)) original(ctx, base);
     return;
   }
-  // Every other mode runs the title's own code; the reverb's frame it calls is verified and timed by its own binding.
-  original(ctx, base);
+  if (mode == Mode::kBench) {
+    // The reverb's frame it calls is timed by its own binding; the process around it is four kernel calls.
+    original(ctx, base);
+    return;
+  }
+  const uint32_t effect = ctx.r3.u32;
+  using L = any360::xdk::XAudioI3dl2ProcessLayout;
+  const any360::xdk::Range object{effect, L::kSize}, words{lock, any360::xdk::XAudioMixLockLayout::kSize};
+  if (mode == Mode::kOriginal || !any360::xdk::detail::PlainRange(object) || !any360::xdk::detail::PlainRange(words) ||
+      any360::xdk::detail::Overlap(object, words) ||
+      !any360::xdk::IsPlainMemory(any360::xdk::detail::LoadBE32(g_memory, effect) + 4, 4) ||
+      any360::xdk::detail::XAudioI3dl2Pending(g_memory, effect)) {
+    original(ctx, base);
+    if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  // Verify. The lock held around both sides (each takes it again as its owner): no other thread sets a change or
+  // takes the lock between them. The native's side runs up to the reverb's frame and gives what it would hand to it;
+  // the title's side runs whole, its call of the frame seen at the frame's entry (I3dl2ReverbHandoff, in the reverb's
+  // binding): the frame runs once, the title's, and its state moves on once.
+  PPCContext held = ctx;
+  held.r1.u64 = uint32_t(ctx.r1.u32 - any360::xdk::kXAudioI3dl2ProcessFrame);
+  XAudioMixKernel held_kernel{&held, base, &imports};
+  any360::xdk::XAudioMixLock(g_memory, lock, ctx.r13.u32, held_kernel);
+
+  uint8_t words_before[sizeof(I3dl2Handoff::words)];
+  std::memcpy(words_before, g_memory.Host(lock), sizeof(words_before));
+  const uint32_t entry_csr = ctx.fpscr.csr;
+
+  I3dl2Handoff mine;
+  mine.lock = lock, mine.effect = effect;
+  PPCContext c = ctx;
+  c.r1.u64 = uint32_t(ctx.r1.u32 - any360::xdk::kXAudioI3dl2ProcessFrame);
+  XAudioMixKernel kernel{&c, base, &imports};
+  uint32_t state = 0;
+  const bool taken = any360::xdk::XAudioI3dl2ProcessLocked(g_memory, effect, lock, ctx.r13.u32, kernel, state);
+  if (taken) {
+    c.r3.u64 = state, c.r4.u64 = ctx.r4.u32, c.r5.u64 = ctx.r5.u32, c.r6.u64 = any360::xdk::kXAudioI3dl2ProcessSamples;
+    c.fpscr.csr = entry_csr;
+    mine.Enter(c);
+  }
+  std::memcpy(g_memory.Host(lock), words_before, sizeof(words_before));
+
+  I3dl2Handoff own;
+  own.lock = lock, own.effect = effect;
+  PPCContext reference = ctx;
+  _mm_setcsr(entry_csr);
+  t_i3dl2_handoff = &own;
+  original(reference, base);
+  t_i3dl2_handoff = nullptr;
+  any360::xdk::XAudioMixUnlock(g_memory, lock, ctx.r13.u32, held_kernel);
+
+  if (!own.seen || !taken) {
+    // The title's code did not call the frame through a binding that sees it (the reverb not bound, or a module's),
+    // or the native declined (a change set meanwhile): its own code ran, nothing to compare.
+    static std::atomic<bool> told{false};
+    if (!own.seen && !told.exchange(true)) {
+      REXLOG_WARN("Any360 xdk: XAudio I3DL2 process: the reverb's frame is not bound (ANY360_XDK_BIND_XAUDIO_I3DL2): "
+                  "its call is not seen, the process left to its own code");
+    }
+    g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    ctx = reference;
+    _mm_setcsr(ctx.fpscr.csr);
+    return;
+  }
+  const char* differs = mine.Differs(own);
+  if (!differs && reference.r3.u64 != own.r3_after) differs = "r3 (the reverb's result)";
+  if (!differs && reference.r1.u64 != ctx.r1.u64) differs = "r1";
+  NoteVerified(f, differs, fmt::format("effect {:08X}, state {:08X}", effect, own.r3));
+  ctx = reference;
+  _mm_setcsr(ctx.fpscr.csr);
 }
 
 void RunCrtMath2Slow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original,
