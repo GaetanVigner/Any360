@@ -3046,6 +3046,52 @@ void XamTests() {
     CHECK(frames.At(t0 + ms(9000)) == ms(132));
     frames.Frame(t0 + ms(2000));
     CHECK(frames.At(t0 + ms(2032)) == ms(82));
+    // A 16 ms step (over the cap): every frame counts it, short, long or at the time of the last; no time between.
+    InputClock steps;
+    steps.Start(t0, ms(50), ms(16));
+    CHECK(steps.At(t0 + ms(9000)) == ms(0));
+    steps.Frame(t0 + ms(1));
+    CHECK(steps.At(t0 + ms(1)) == ms(16) && steps.At(t0 + ms(900)) == ms(16));
+    steps.Frame(t0 + ms(3000));
+    steps.Frame(t0 + ms(3000));
+    CHECK(steps.At(t0 + ms(3000)) == ms(48));
+    steps.Start(t0, ms(50));
+    steps.Frame(t0 + ms(2032));
+    CHECK(steps.At(t0 + ms(2032)) == ms(50));
+  }
+  // A replay with a 16 ms step: A pressed 100 ms into the recording shows on the 7th frame, not the 6th, whether the
+  // frames come at once or 20 ms apart.
+  for (const int apart_ms : {0, 20}) {
+    XamState().host().controller_state = [](uint32_t, GamepadState& s) {
+      s = GamepadState{};
+      return true;
+    };
+    InputRecording a_at_100;
+    a_at_100.Add(std::chrono::milliseconds(0), GamepadState{});
+    GamepadState a;
+    a.buttons = 0x1000;
+    a_at_100.Add(std::chrono::milliseconds(100), a);
+    XamState().SetInputClock(std::chrono::milliseconds(0), std::chrono::milliseconds(16));
+    XamState().SetInputReplay(a_at_100, std::chrono::milliseconds(0));
+    auto pressed = [&] {
+      bool down = false;
+      for (int i = 0; i < 20; ++i) {
+        down = XamState().InputGetState(g, 0, 0, buf) == 0 && (g.Load16(buf + 4) & 0x1000) != 0;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+      return down;
+    };
+    for (int frame = 1; frame <= 7; ++frame) {
+      XamState().NoteFrame(std::chrono::steady_clock::now());
+      std::this_thread::sleep_for(std::chrono::milliseconds(apart_ms));
+      if (frame == 6) CHECK(!pressed());
+    }
+    CHECK(pressed());
+    XamState().SetInputReplay(InputRecording{}, std::chrono::milliseconds(0));
+    XamState().SetInputClock(std::chrono::milliseconds(0));
+    XamState().host().controller_state = nullptr;
+    while (XamState().InputGetKeystroke(g, 0, 0, buf) == 0) {
+    }
   }
   // A replay on the title's frames (a 20 ms cap): A pressed 100 ms into the recording. With no frame presented for
   // 400 ms the replay's clock is at 20 ms and the first controller shows nothing; frames every 10 ms bring it to A.

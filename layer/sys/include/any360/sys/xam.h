@@ -464,11 +464,13 @@ class Xam {
     replaying_ = !replay_.empty();
   }
   // The clock the input script, the replay and the recorder run on (InputClock): zero `frame_cap`, the wall clock;
-  // else the title's presented frames, each counting at most `frame_cap`. Set before SetInputReplay and
-  // SetInputRecorder; the input script restarts from this call.
-  void SetInputClock(std::chrono::steady_clock::duration frame_cap) {
+  // else the title's presented frames, each counting at most `frame_cap`; a `frame_step` above zero: exactly
+  // `frame_step` a frame, whatever the cap. Set before SetInputReplay and SetInputRecorder; the input script restarts
+  // from this call.
+  void SetInputClock(std::chrono::steady_clock::duration frame_cap,
+                     std::chrono::steady_clock::duration frame_step = std::chrono::steady_clock::duration::zero()) {
     std::lock_guard lock(pads_mutex_);
-    input_clock_.Start(std::chrono::steady_clock::now(), frame_cap);
+    input_clock_.Start(std::chrono::steady_clock::now(), frame_cap, frame_step);
     input_script_from_ = std::chrono::steady_clock::duration::zero();
   }
   // A frame the title presented (the host's swap), for the title's clock.

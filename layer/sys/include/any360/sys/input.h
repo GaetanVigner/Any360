@@ -145,32 +145,39 @@ class InputRecording {
 
 // The time an input replay or recording runs on. With no cap, the wall clock. With a cap, the title's clock: each
 // presented frame (Frame) counts its wall time up to the cap, and the time since the last frame counts up to the cap
-// too; a slow frame, a stall or a load the title spends without presenting adds at most the cap.
+// too; a slow frame, a stall or a load the title spends without presenting adds at most the cap. With a step, each
+// presented frame counts exactly the step and the time between frames nothing: the clock is the count of frames.
 class InputClock {
  public:
   using Clock = std::chrono::steady_clock;
-  void Start(Clock::time_point now, Clock::duration cap) {
-    cap_ = cap;
+  void Start(Clock::time_point now, Clock::duration cap, Clock::duration step = Clock::duration::zero()) {
+    cap_ = cap, step_ = step;
     origin_ = last_ = now;
     elapsed_ = Clock::duration::zero();
   }
   void Frame(Clock::time_point now) {
+    if (step_ > Clock::duration::zero()) {
+      elapsed_ += step_;
+      return;
+    }
     if (now <= last_) return;
     elapsed_ += Capped(now - last_);
     last_ = now;
   }
   // The clock's time at `now` (zero at Start).
   Clock::duration At(Clock::time_point now) const {
+    if (step_ > Clock::duration::zero()) return elapsed_;
     if (cap_ <= Clock::duration::zero()) return now - origin_;
     return elapsed_ + (now > last_ ? Capped(now - last_) : Clock::duration::zero());
   }
   Clock::duration cap() const { return cap_; }
+  Clock::duration step() const { return step_; }
 
  private:
   Clock::duration Capped(Clock::duration d) const {
     return cap_ > Clock::duration::zero() && d > cap_ ? cap_ : d;
   }
-  Clock::duration cap_{}, elapsed_{};
+  Clock::duration cap_{}, step_{}, elapsed_{};
   Clock::time_point origin_{}, last_{};
 };
 

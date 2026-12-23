@@ -397,6 +397,11 @@ recorded from the launch (menus, level selection, the level), played back with n
 in, the camera a few degrees apart (`docs/perf/archive/2026-11-24-input-recording/`). The text format and its tests:
 `any360/sys/input.h` (`InputRecording`), `sys_object_tests` (a recording's text, a recording made from the host's
 controller through the sampling thread and played back through `XamInputGetState`).
+`--any360_input_frame_step_ms=<ms>` (2026-12-23) goes further: every presented frame advances that clock by exactly
+this much and the time between frames by nothing, so a press falls on the same presented frame at any speed (an
+uncapped A/B whose two sides differ in frame time). It holds the menus and scripted waits together; a title that moves
+its world by real time still covers a different distance a frame, so its gameplay can drift. A recording must be made
+and replayed with the same step.
 
 ## Mirror's Edge in the database (2026-11-21)
 

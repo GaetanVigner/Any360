@@ -168,6 +168,10 @@ REXCVAR_DEFINE_INT32(any360_input_frame_cap_ms, 0, "Kernel",
                      "frames, each counting its time up to this many milliseconds, so a slow frame, a stall or a load "
                      "adds at most this much (a slow machine reaches the same menu with the same presses); 0: the wall "
                      "clock");
+REXCVAR_DEFINE_INT32(any360_input_frame_step_ms, 0, "Kernel",
+                     "Any360 input group: the input script, a replay and a recording advance exactly this many "
+                     "milliseconds each frame the title presents, whatever the frame's real time (the same press on the "
+                     "same frame at any speed); over any360_input_frame_cap_ms; 0: off");
 REXCVAR_DEFINE_DOUBLE(any360_input_record_seconds, 0.0, "Kernel",
                       "Any360: how long a recording lasts (a neutral state closes it); 0: until the title ends");
 REXCVAR_DEFINE_BOOL(any360_input_players, true, "Kernel",
@@ -689,8 +693,12 @@ bool StartSystemFromSettings(const std::filesystem::path& game_data_root, const 
         REXLOG_INFO("Any360 system: input script of {} presses on the first controller", script.presses().size());
         any360::sys::XamState().SetInputScript(std::move(script));
       }
-      any360::sys::XamState().SetInputClock(std::chrono::milliseconds(std::max(0, REXCVAR_GET(any360_input_frame_cap_ms))));
-      if (REXCVAR_GET(any360_input_frame_cap_ms) > 0) {
+      any360::sys::XamState().SetInputClock(std::chrono::milliseconds(std::max(0, REXCVAR_GET(any360_input_frame_cap_ms))),
+                                            std::chrono::milliseconds(std::max(0, REXCVAR_GET(any360_input_frame_step_ms))));
+      if (REXCVAR_GET(any360_input_frame_step_ms) > 0) {
+        REXLOG_INFO("Any360 system: input script, replay and recording on the title's frames, exactly {} ms a frame",
+                    REXCVAR_GET(any360_input_frame_step_ms));
+      } else if (REXCVAR_GET(any360_input_frame_cap_ms) > 0) {
         REXLOG_INFO("Any360 system: input script, replay and recording on the title's frames, {} ms a frame at most",
                     REXCVAR_GET(any360_input_frame_cap_ms));
       }
