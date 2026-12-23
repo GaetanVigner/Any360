@@ -192,3 +192,9 @@ The title's own memmove (destination above) and XMemCpy are timed against the na
 - New on this branch: SvR 2009's memmove and XMemCpy, and Black Ops' XMemCpy, through `tools/crt_reference_models.py`.
   These also add their `_check` comparisons.
 - Black Ops has no memmove address in the database.
+
+## Dropped: the small form (MoveSmall)
+
+Dropped before it was measured: with destination stores aligned as the titles write them (whole words at every
+alignment, memcpy-destination-words), it saves little over the current head/vector/tail at 0 mod 8 apart, and at
+4 mod 8 and odd apart its per-alignment shifts and up to three aligned head and three tail stores would eat the gain.
