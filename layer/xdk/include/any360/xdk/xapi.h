@@ -25,12 +25,10 @@ inline bool XMemCpyAccepts(uint32_t dest, uint32_t source, uint32_t size, bool s
   return apart && detail::ArePlain(dest, source, size);
 }
 
-// The copy is the host's memmove alone: the sizes the titles pass it are long (The Simpsons Game: 97% of 22 M
-// calls between 1 and 2 KB), where the paths crt.h writes by hand for short copies only add their tests
-// (xdk_xapi_bench: 0.97x on the titles' mixes with them).
+// The copy reads the source in aligned 16-byte vectors, as the function does (crt.h's MoveAscending).
 inline bool XMemCpy(const Memory& memory, uint32_t dest, uint32_t source, uint32_t size, bool small_sizes) {
   if (!XMemCpyAccepts(dest, source, size, small_sizes)) return false;
-  std::memmove(memory.Host(dest), memory.Host(source), size);
+  detail::MoveAscending(memory.Host(dest), memory.Host(source), size);
   return true;
 }
 

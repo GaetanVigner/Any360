@@ -70,53 +70,130 @@ inline Bytes32 Load256(const uint8_t* p) {
 }
 inline void Store256(uint8_t* p, const Bytes32& v) { std::memcpy(p, &v, 32); }
 
-// memmove for the sizes the titles copy most (up to 128 bytes: the two ends of the range, overlapping in the
-// middle, every load before any store, so overlap is as memmove's), the host's memmove above. What the benchmark
-// kept (xdk_crt_bench, memcpy on the three titles' mixes of sizes): memcpy is 1.2x its first version over the
-// three. Most of that is the one test of plain memory (ArePlain: 1.13x with the host's memmove alone behind it);
-// these paths add the rest on the title a third of whose copies are 65 to 128 bytes (1.3x against 1.1x) and
-// nothing on the two others. On the first title measured alone the part above 64 bytes had been taken out: one
-// title's sizes are not the titles' sizes. One path without a branch on the size for 16 to 64 bytes was slower
-// and stays out.
-inline void Move(uint8_t* d, const uint8_t* s, uint32_t n) {
-  if (n <= 32) {
-    if (n >= 16) {
-      const uint64_t a = Load64(s), b = Load64(s + 8), c = Load64(s + n - 16), e = Load64(s + n - 8);
-      Store64(d, a);
-      Store64(d + 8, b);
-      Store64(d + n - 16, c);
-      Store64(d + n - 8, e);
-    } else if (n >= 8) {
-      const uint64_t a = Load64(s), b = Load64(s + n - 8);
-      Store64(d, a);
-      Store64(d + n - 8, b);
-    } else if (n >= 4) {
-      const uint32_t a = Load32(s), b = Load32(s + n - 4);
-      Store32(d, a);
-      Store32(d + n - 4, b);
-    } else if (n) {
-      const uint8_t a = s[0], b = s[n >> 1], c = s[n - 1];
-      d[0] = a;
-      d[n >> 1] = b;
-      d[n - 1] = c;
-    }
-    return;
+// The copies of the XDK's CRT read their source in naturally aligned pieces: memcpy in whole aligned doublewords
+// (words when source and destination differ by 4 mod 8), the forward copy and memmove's backward copy in whole aligned
+// words, XMemCpy in aligned 16-byte vectors. MoveAscending and MoveDescending read the source the same way, in one
+// direction, each piece loaded once and stored once: bytes, halfwords, words and a doubleword up to the source's
+// 16-byte alignment, aligned 16-byte vectors (single accesses on hosts with AVX), then a doubleword, a word, a halfword
+// and a byte. A destination aligned as the source gets aligned stores of the same size (two doublewords for a vector
+// when the two differ by 8 mod 16).
+template <typename T>
+[[gnu::always_inline]] inline T LoadPiece(const uint8_t* p) {
+  return *reinterpret_cast<const volatile T*>(p);
+}
+template <typename T>
+[[gnu::always_inline]] inline void StorePiece(uint8_t* p, T v) {
+  std::memcpy(p, &v, sizeof(T));
+}
+template <typename T>
+[[gnu::always_inline]] inline void UpPiece(uint8_t*& d, const uint8_t*& s, uint32_t& n) {
+  StorePiece<T>(d, LoadPiece<T>(s));
+  d += sizeof(T), s += sizeof(T), n -= uint32_t(sizeof(T));
+}
+template <typename T>
+[[gnu::always_inline]] inline void DownPiece(uint8_t*& d, const uint8_t*& s, uint32_t& n) {
+  d -= sizeof(T), s -= sizeof(T), n -= uint32_t(sizeof(T));
+  StorePiece<T>(d, LoadPiece<T>(s));
+}
+inline uintptr_t Address(const void* p) { return reinterpret_cast<uintptr_t>(p); }
+
+#if ANY360_XDK_CRT_SSE2
+[[gnu::always_inline]] inline __m128i LoadVector(const uint8_t* p) {
+  return *reinterpret_cast<const volatile __m128i*>(p);
+}
+// One vector stored as the destination's alignment against the source allows: whole, two doublewords, or unaligned.
+template <uint32_t kApart>
+[[gnu::always_inline]] inline void StoreVector(uint8_t* d, __m128i v) {
+  if constexpr (kApart == 0) {
+    *reinterpret_cast<volatile __m128i*>(d) = v;
+  } else if constexpr (kApart == 8) {
+    *reinterpret_cast<volatile uint64_t*>(d) = uint64_t(_mm_cvtsi128_si64(v));
+    *reinterpret_cast<volatile uint64_t*>(d + 8) = uint64_t(_mm_cvtsi128_si64(_mm_unpackhi_epi64(v, v)));
+  } else {
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(d), v);
   }
-  if (n <= 64) {
-    const Bytes32 a = Load256(s), b = Load256(s + n - 32);
-    Store256(d, a);
-    Store256(d + n - 32, b);
-    return;
+}
+template <uint32_t kApart>
+inline void VectorsUp(uint8_t*& d, const uint8_t*& s, uint32_t& n) {
+  while (n >= 64) {
+    const __m128i a = LoadVector(s), b = LoadVector(s + 16), c = LoadVector(s + 32), e = LoadVector(s + 48);
+    StoreVector<kApart>(d, a);
+    StoreVector<kApart>(d + 16, b);
+    StoreVector<kApart>(d + 32, c);
+    StoreVector<kApart>(d + 48, e);
+    d += 64, s += 64, n -= 64;
   }
-  if (n <= 128) {
-    const Bytes32 a = Load256(s), b = Load256(s + 32), c = Load256(s + n - 64), e = Load256(s + n - 32);
-    Store256(d, a);
-    Store256(d + 32, b);
-    Store256(d + n - 64, c);
-    Store256(d + n - 32, e);
-    return;
+  while (n >= 16) {
+    StoreVector<kApart>(d, LoadVector(s));
+    d += 16, s += 16, n -= 16;
   }
-  std::memmove(d, s, n);
+}
+template <uint32_t kApart>
+inline void VectorsDown(uint8_t*& d, const uint8_t*& s, uint32_t& n) {
+  while (n >= 64) {
+    d -= 64, s -= 64, n -= 64;
+    const __m128i a = LoadVector(s + 48), b = LoadVector(s + 32), c = LoadVector(s + 16), e = LoadVector(s);
+    StoreVector<kApart>(d + 48, a);
+    StoreVector<kApart>(d + 32, b);
+    StoreVector<kApart>(d + 16, c);
+    StoreVector<kApart>(d, e);
+  }
+  while (n >= 16) {
+    d -= 16, s -= 16, n -= 16;
+    StoreVector<kApart>(d, LoadVector(s));
+  }
+}
+#endif
+
+// Forward: what memcpy gives for ranges apart and for a destination below its source.
+inline void MoveAscending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  if ((Address(s) & 1) && n >= 1) UpPiece<uint8_t>(d, s, n);
+  if ((Address(s) & 2) && n >= 2) UpPiece<uint16_t>(d, s, n);
+  if ((Address(s) & 4) && n >= 4) UpPiece<uint32_t>(d, s, n);
+  if ((Address(s) & 8) && n >= 8) UpPiece<uint64_t>(d, s, n);
+#if ANY360_XDK_CRT_SSE2
+  if (n >= 16) {
+    const uint32_t apart = uint32_t(Address(d) - Address(s)) & 15;
+    if (apart == 0) VectorsUp<0>(d, s, n);
+    else if (apart == 8) VectorsUp<8>(d, s, n);
+    else VectorsUp<1>(d, s, n);
+  }
+#else
+  while (n >= 16) {
+    UpPiece<uint64_t>(d, s, n);
+    UpPiece<uint64_t>(d, s, n);
+  }
+#endif
+  if (n & 8) UpPiece<uint64_t>(d, s, n);
+  if (n & 4) UpPiece<uint32_t>(d, s, n);
+  if (n & 2) UpPiece<uint16_t>(d, s, n);
+  if (n & 1) UpPiece<uint8_t>(d, s, n);
+}
+
+// Backward, from the last byte: what memmove gives for a destination above its source.
+inline void MoveDescending(uint8_t* d, const uint8_t* s, uint32_t n) {
+  d += n, s += n;
+  if ((Address(s) & 1) && n >= 1) DownPiece<uint8_t>(d, s, n);
+  if ((Address(s) & 2) && n >= 2) DownPiece<uint16_t>(d, s, n);
+  if ((Address(s) & 4) && n >= 4) DownPiece<uint32_t>(d, s, n);
+  if ((Address(s) & 8) && n >= 8) DownPiece<uint64_t>(d, s, n);
+#if ANY360_XDK_CRT_SSE2
+  if (n >= 16) {
+    const uint32_t apart = uint32_t(Address(d) - Address(s)) & 15;
+    if (apart == 0) VectorsDown<0>(d, s, n);
+    else if (apart == 8) VectorsDown<8>(d, s, n);
+    else VectorsDown<1>(d, s, n);
+  }
+#else
+  while (n >= 16) {
+    DownPiece<uint64_t>(d, s, n);
+    DownPiece<uint64_t>(d, s, n);
+  }
+#endif
+  if (n & 8) DownPiece<uint64_t>(d, s, n);
+  if (n & 4) DownPiece<uint32_t>(d, s, n);
+  if (n & 2) DownPiece<uint16_t>(d, s, n);
+  if (n & 1) DownPiece<uint8_t>(d, s, n);
 }
 
 // memset, the sizes up to 128 bytes as overlapping stores of the repeated byte (1.35x the plain memset over the
@@ -226,14 +303,14 @@ inline bool CrtMemcpy(const Memory& memory, uint64_t dest_register, uint32_t sou
   const uint32_t dest = uint32_t(dest_register);
   if (!CrtMemcpyAccepts(dest, source, size)) return false;
   detail::Store64(memory.Host(stack_pointer - 8), detail::ByteSwap64(dest_register));
-  detail::Move(memory.Host(dest), memory.Host(source), size);
+  detail::MoveAscending(memory.Host(dest), memory.Host(source), size);
   return true;
 }
 
 // The CRT's plain forward copy (bytes to alignment, then words). Declines as CrtMemcpy.
 inline bool CrtCopyForward(const Memory& memory, uint32_t dest, uint32_t source, uint32_t size) {
   if (!CrtMemcpyAccepts(dest, source, size)) return false;
-  detail::Move(memory.Host(dest), memory.Host(source), size);
+  detail::MoveAscending(memory.Host(dest), memory.Host(source), size);
   return true;
 }
 
@@ -255,7 +332,7 @@ inline bool CrtMemmove(const Memory& memory, uint64_t dest_register, uint32_t so
   if (!CrtMemmoveAccepts(dest, source, size)) return false;
   if (dest == source) return true;
   if (int32_t(dest) < int32_t(source)) return CrtMemcpy(memory, dest_register, source, size, stack_pointer);
-  detail::Move(memory.Host(dest), memory.Host(source), size);
+  detail::MoveDescending(memory.Host(dest), memory.Host(source), size);
   return true;
 }
 
