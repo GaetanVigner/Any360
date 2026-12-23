@@ -87,6 +87,40 @@ Then, and only then, optimization:
 Each title's library build differs (no function is byte-identical across the three titles so far): the address is
 per title, the native function is shared, and the check in game is run again for every title that binds it.
 
+## In a guest DLL module
+
+A title whose code is in guest DLLs (Burnout Paradise's BURNOUTUPDATE.XEX, Split/Second's SPLITSECOND1.DLL and
+SKIPPER.DLL) has one shared library a module, each with its own copy of the XDK's functions. An executable's binding
+does not replace a module's function: the module binds its own, with the same macros, in a source of its library.
+
+1. `any360_bind_module_targets(<executable>)` once, after the title's targets exist.
+2. The generated bindings, with `MODULE` and the module's generated folder:
+
+   ```cmake
+   any360_bind_xdk_crt(<module> <generated folder> MODULE)        # [addresses left out], as for an executable
+   any360_bind_d3d_textures(<module> <generated folder> MODULE)
+   any360_bind_d3d_gpu_wait(<module> <generated folder> MODULE)   # an executable's comes with any360_bind_xdk_crt
+   any360_bind_xapi_fibers(<module> <generated folder> MODULE)
+   ```
+
+3. The others in a source of the module's library (`target_sources(<module> PRIVATE ...)`, `SKIP_PRECOMPILE_HEADERS
+   ON`): `ANY360_XDK_BIND`, `ANY360_XDK_BIND_WITH`, the `ANY360_XDK_BIND_XAUDIO_*` lines `tools/xaudio_bindings.py
+   <title> --generated <generated folder>` writes, `ANY360_D3D_BIND` for the handlers of `d3d_draw.h`.
+   `ANY360_MODULE_XDK_BIND` is `ANY360_XDK_BIND`.
+4. The module's D3D runtime is not the executable's: the same source calls `SetD3dLayout` with the module's layout
+   (`tools/d3d_layout_header.py`) and fills `d3d_draw::g_runtime` and `d3d_state::g_...` with the module's functions.
+   These are the module's own; the executable's stay as they are.
+
+The handler is compiled into the module. What the process has one of (settings and mode, guest memory's base,
+counters, verify and bench, the graphics, the XMA registers, fibers) stays in the executable: the module calls it
+through the table the executable exports (`any360_module_host`, module_host.h), made from `module_host.inc`. A handler
+that calls a new function out of line needs its line there; `tools_module_host_tests` compares the list with the
+headers. An unknown handler does not compile ("no member named ..."); an executable without the table, or built from
+another Any360, stops the title at the module's first native with what differs.
+
+The D3D self-test (`any360_d3d_selftest`) has one list of cases and one device, the first it sees: do not register an
+executable's and a module's cases together when both have a D3D device.
+
 ## Tracking: ported and proved, per title
 
 The table "Xbox platform functions by title" (docs/ROADMAP.md), `db/platform_functions.json`'s library counts and
@@ -501,11 +535,10 @@ hands the target's own C/C++ sources to the tool (`--sources`). A title's guest 
 (Split/Second's SPLITSECOND1.DLL `sub_888E0A70` and SKIPPER.DLL `sub_9804B778`, Burnout Paradise's update module
 `sub_88690510`); an executable's bind does not replace a module's function, so the module's library runs
 `any360_bind_d3d_gpu_wait(<module> <generated folder> MODULE)`, which writes `ANY360_MODULE_XDK_BIND(addr,
-D3dGpuWaitStep)` (module_imports.h): the module's function calls the executable's handler through
-`any360_module_natives` (module_natives.cpp, exported by `any360_bind_module_targets`). Not covered: titles that do not
-run the CMake functions (SvR 2009 `sub_82257958`). Tests: `tools_xdk_crt_tests` (the step of two runtimes bound, a
+D3dGpuWaitStep)`: the module's own copy of the handler, on the executable's settings and graphics ("In a guest DLL
+module" above). Not covered: titles that do not run the CMake functions (SvR 2009 `sub_82257958`). Tests: `tools_xdk_crt_tests` (the step of two runtimes bound, a
 2005 step without a pausing caller and a lock's spin not), `tools_xdk_d3d_wait_tests` (every form, each fixed point
-changed, the module form), `host_module_imports_tests` (a module's function bound on an executable's native).
+changed, the module form), `host_module_natives_tests` (the step bound in a module).
 What stands for it: `xdk_d3d_tests` (every order of the look, the write and the step on one thread; 20,000 waits
 raced against a writer, with and without other progress; two waiters; a lost wake would show as a wait of five
 seconds), `gfx_cp_tests` (3,000 waits on a memory write and the read pointer, against the command processor
@@ -1001,13 +1034,11 @@ memory's address bits cleared, then given back through the title's free).
 
 | Function | Library | Handler | Declines | Read in (by instructions) |
 |---|---|---|---|---|
-| `D3DDevice_CreateTexture` | D3D | `D3dCreateTexture` (`D3dTextureBuild`) | a type it does not handle (not 2D, volume, cube, array, line), more than 32 levels, a format whose block holds less than a byte (the original traps), a frame or table not plain memory, a line texture in Test Drive Unlimited's runtime (laid out as 2D) | Crackdown 0x826AEC58, The Simpsons Game 0x82440578, Test Drive Unlimited 0x82672FF0, Black Ops 0x824A1D10, Mirror's Edge 0x82812418, GTA IV 0x829D3400, Burnout Paradise 0x825BDF18, Far Cry 3 0x836572A0, Forza Motorsport 2 0x8236BEA0, Fable II 0x82B923B8, Sonic 0x8253A8D8, SvR 2009 0x82254EF0; modules (not bindable yet): Split/Second 0x888D37D8 and 0x9804E5F8, Burnout Paradise 0x8868B700 |
+| `D3DDevice_CreateTexture` | D3D | `D3dCreateTexture` (`D3dTextureBuild`) | a type it does not handle (not 2D, volume, cube, array, line), more than 32 levels, a format whose block holds less than a byte (the original traps), a frame or table not plain memory, a line texture in Test Drive Unlimited's runtime (laid out as 2D) | Crackdown 0x826AEC58, The Simpsons Game 0x82440578, Test Drive Unlimited 0x82672FF0, Black Ops 0x824A1D10, Mirror's Edge 0x82812418, GTA IV 0x829D3400, Burnout Paradise 0x825BDF18, Far Cry 3 0x836572A0, Forza Motorsport 2 0x8236BEA0, Fable II 0x82B923B8, Sonic 0x8253A8D8, SvR 2009 0x82254EF0; modules (`any360_bind_d3d_textures(... MODULE)`): Split/Second 0x888D37D8 and 0x9804E5F8, Burnout Paradise 0x8868B700 |
 
 - Need for Speed: Most Wanted's 0x82589EA8 is the 2005 runtime (a 40-byte header): not read, its own code runs.
 - Run as a host routine only with `--any360_xdk_unchecked=true`; verify runs the title's call and checks the native's
   fill on its header and whether it asked for mip memory. The in-game check is pending everywhere.
-- A guest DLL module's copy needs a module native that carries its build (`ANY360_MODULE_XDK_BIND` passes no value):
-  not bound.
 - Mirror's Edge's SetTexture (0x828127E0), SetStreamSource (0x82802790) and sampler filters (0x82801BF0, 0x82801D98)
   are the existing natives on its layout: `D3dLayout` gained `texture_record` (SetTexture's release record below the
   caller's stack pointer: 80, Mirror's Edge 112), `stream_record` (64) and `stream_offset` (1; Mirror's Edge 0: its
