@@ -66,15 +66,21 @@ GPU (written, not run):
   resolved once with `SetCpuResolves(true)` and once on the GPU, the tiled destination compared byte for byte (plus
   the 4 KB a 2-byte tiling reaches past its rows). 48 cases: 1x, 2x averaged, 2x sample 1; 64x64 into pitch 64 and
   48x40 into pitch 160; swap on and off; byte orders 0, 1, 2 (bias -1), 3 (bias 1). The target holds 8x8 blocks
-  whose four components all vary (alpha across 127/128), each block's lower-left triangle in the complement colour,
-  so at 2x the diagonal's pixels average two samples summing to 255. Expects every case on the GPU when the device
-  converts k_1_5_5_5 there, and 0 bytes different.
+  whose four components all vary (alpha across 127/128), then, scissored to each block, the target's lower-left
+  triangle in that block's complement colour, so at 2x the pixels the triangle's edge crosses (blocks on the
+  target's diagonal) average two samples summing to 255. Expects every case on the GPU when the device converts
+  k_1_5_5_5 there, and 0 bytes different.
+- Same block, "a k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve": one 64x64 resolve (8-in-16, swapped) whose
+  write-back is not forced, then `TextureCache::View` of a k_1_5_5_5 fetch at its destination: expects one GPU copy
+  (from the R16_UINT image), no source miss, no `resolve_read_waits` and no texture upload. This is the check that
+  the wait is gone rather than moved to the sampling draw.
 - Expectations recounted, not run (derived from the conditions):
   - "resolves to k_8, k_1_5_5_5, k_2_10_10_10 and k_16_16_16_16": it checked `converted == scenarios` (all on the
     CPU). Since G7 its 6 k_8 scenarios without the swap or a bias go to the GPU (G7 left the check), and now its 48
     k_1_5_5_5 ones (2 byte orders x 3 sample choices x 2 biases x 2 swaps x 2 contents) do too. It now checks
     `converted + on_gpu == scenarios` and `on_gpu == 6 + 48` (6 without R16_UINT storage).
-  - The suite's resolve total: 405 + G7's 12 (k_8 GPU vs CPU, which G7 did not add) + this test's 96 = 513.
+  - The suite's resolve total: 405 + G7's 12 (k_8 GPU vs CPU, which G7 did not add) + this test's 96 + the one
+    under the texture = 514; texture uploads stay 19 (20 on a device without R16_UINT storage images).
 
 ## To run when the GPUs are free
 
@@ -83,21 +89,28 @@ GPU (written, not run):
       powershell -NoProfile -ExecutionPolicy Bypass -File F:\Any360\any360-fn-c2\layer\sys\test.ps1 `
         -Gpus NVIDIA,Radeon -Nasm 'F:\Crackdown\tools\nasm\nasm-2.16.03\nasm.exe' }
 
-(or only the renderer test, both GPUs, under the validation layer:
-`F:\Any360\any360-fn-c2\out\sys\gfx\gfx_render_tests.exe NVIDIA` and `... Radeon`, then a Fable II A/B for the
-waits: `resolves by path` should show the k_1_5_5_5 resolves as GPU, and the renderer's idle waits drop by four a
-frame).
+Only the renderer test, the way `test.ps1`'s validation pass runs it (the GPU as the first argument, a substring of
+the device name; any `Validation Error` line fails it), once a GPU:
+
+    $env:VK_INSTANCE_LAYERS = 'VK_LAYER_KHRONOS_validation'
+    $env:VK_LAYER_VALIDATE_SYNC = '1'; $env:VK_LAYER_SYNCVAL_SHADER_ACCESSES_HEURISTIC = '1'
+    F:\Any360\any360-fn-c2\out\sys\gfx\gfx_render_tests.exe NVIDIA 2>&1 | Select-String 'k_1_5_5_5|Validation Error|failing|\.cpp:'
+    F:\Any360\any360-fn-c2\out\sys\gfx\gfx_render_tests.exe Radeon 2>&1 | Select-String 'k_1_5_5_5|Validation Error|failing|\.cpp:'
+
+Then, for the waits in game (Ports handler): a Fable II run whose resolve report shows the k_1_5_5_5 resolves on
+the GPU and four fewer renderer waits a frame.
 
 ## Not verified
 
 - Nothing here ran on a GPU: the compute pass (modes 5 and 6) has never executed, the R16_UINT format features
   (`storage_1555_`) are assumed present on the NVIDIA and Radeon test GPUs and the Deck, the GPU-vs-CPU test and the
-  two recounted expectations (`on_gpu == 54`, `resolves == 513`) have not run, and the validation layer has not seen
+  recounted expectations (`on_gpu == 54`, `resolves == 514`, `texture_uploads == 19`) have not run, and the validation layer has not seen
   the new image usage, the 48-byte push range, the integer NEAREST blit or the R16_UINT -> A1R5G5B5 copy.
 - The pass's SPIR-V was checked with `spirv-val` (Vulkan SDK 1.4.363) only (see Results), not compiled by a driver.
-- The texture side: no test samples a k_1_5_5_5 texture over a GPU k_1_5_5_5 resolve yet (the copy from the R16_UINT
-  image into the texture's A1R5G5B5 image). If an existing render test samples k_1_5_5_5 over such a resolve, its
-  upload count changes (`texture_uploads == 19`); none was found by reading.
+- The texture side: the texture-over-resolve check (one copy, no miss, no wait, no upload) has not run, and no test
+  compares the copied texture's texels (the R16_UINT -> A1R5G5B5 copy is a raw 16-bit copy of the words the upload
+  conversion produces, by construction only). Until it runs or a Fable II run shows it, that the wait is gone rather
+  than moved to the draw sampling the texture is unproven.
 - Byte-exactness rests on the GPU recovering each byte from the fetched unorm value (an error under half a step) and
   on correctly rounded OpFMul/OpFAdd with NoContraction honoured by the driver; the CPU side is built without FMA
   (x86-64 baseline), so its expression is not contracted either.
@@ -107,7 +120,7 @@ frame).
 
 ## Results
 
-Build (`test.ps1 -BuildOnly`, lot C, 4 jobs): built, every test program runs in the suite; no new warnings.
+Build (`test.ps1 -BuildOnly`, lot C, 4 jobs): built, every test program runs in the suite; no warning in the changed lines (the log's `renderer.cpp:1221` and `write_back.cpp:442` warnings are in lines this change did not touch).
 
     gfx_resolve_cpu_tests:  random resolves: 2500, 0 differ
                             k_1_5_5_5 GPU path model against the CPU path: 1524 resolves, 0 differ
