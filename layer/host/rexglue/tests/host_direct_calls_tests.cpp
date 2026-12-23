@@ -82,10 +82,65 @@ bool OnlineOnAny360(PPCContext call, uint8_t* base) {
   return call.r3.u32 == 0;
 }
 
+// Stand-ins for a runtime export: how many threads are inside it at once.
+std::atomic<int> g_inside{0}, g_most{0}, g_calls{0};
+void CountedReference(PPCContext&, uint8_t*) {
+  const int inside = ++g_inside;
+  int most = g_most.load();
+  while (inside > most && !g_most.compare_exchange_weak(most, inside)) {
+  }
+  std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  ++g_calls;
+  --g_inside;
+}
+// Returns once two threads are inside it, or after 5 s.
+void MeetingReference(PPCContext&, uint8_t*) {
+  ++g_inside;
+  const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (g_inside.load() < 2 && std::chrono::steady_clock::now() < end) std::this_thread::yield();
+  if (g_inside.load() >= 2) ++g_calls;
+}
+void NotCalled(PPCContext&, uint8_t*) { CHECK(!"any360::sys's side called"); }
+
+// The input calls that reach the runtime run one at a time, and never while LockHostInput is held elsewhere; another
+// group's calls are not held back.
+void InputCallsOneAtATime(const PPCContext& ctx, uint8_t* base) {
+  const auto call = [&](SysGroup group, void (*reference)(PPCContext&, uint8_t*)) {
+    PPCContext own = ctx;
+    CallSystemExport(group, "XamInputGetState", &NotCalled, reference, own, base);
+  };
+  g_inside = g_most = g_calls = 0;
+  std::thread threads[4];
+  for (std::thread& t : threads)
+    t = std::thread([&] {
+      for (int i = 0; i < 25; ++i) call(SysGroup::kInput, &CountedReference);
+    });
+  for (std::thread& t : threads) t.join();
+  CHECK(g_calls.load() == 100 && g_most.load() == 1);
+
+  g_calls = 0;
+  std::thread waiting;
+  {
+    const auto held = LockHostInput();
+    waiting = std::thread([&] { call(SysGroup::kInput, &CountedReference); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    CHECK(g_calls.load() == 0 && g_inside.load() == 0);
+  }
+  waiting.join();
+  CHECK(g_calls.load() == 1);
+
+  g_inside = g_calls = 0;
+  std::thread first([&] { call(SysGroup::kStateless, &MeetingReference); });
+  call(SysGroup::kStateless, &MeetingReference);
+  first.join();
+  CHECK(g_calls.load() == 2);
+}
+
 void Entry(PPCContext& ctx, uint8_t* base) {
   const uint32_t buffer = g_runtime->memory()->SystemHeapAlloc(64);
   CHECK(direct_calls.load() == 0);
   CHECK(!RandomOnAny360(ctx, base, buffer));
+  InputCallsOneAtATime(ctx, base);
   EnableSystemGroup(SysGroup::kStateless, true);
   CHECK(direct_calls.load() == 0 && !RandomOnAny360(ctx, base, buffer));  // not started: the runtime's
   EnableSystemGroup(SysGroup::kStateless, false);

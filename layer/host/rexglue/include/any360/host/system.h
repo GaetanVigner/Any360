@@ -141,9 +141,10 @@ uint32_t BindVariables();
 bool VariableGroup(const char* name, SysGroup& group);
 
 // The runtime's input system takes one caller at a time (each of its calls refreshes its device list, a vector it
-// clears and refills, without a lock), and any360::sys calls it from its sampling thread while the input group is
-// on it. A title's host code that calls the runtime's input system itself (an overlay asking which device is in
-// use) holds this lock around its call; without it the two refreshes crash inside the runtime.
+// clears and refills, without a lock): the title's input calls that reach the runtime hold this lock, and so does
+// any360::sys when it reads the host's gamepads. A title's host code that calls the runtime's input system itself (an
+// overlay asking which device is in use) holds it around its call, and calls none of the title's input exports
+// meanwhile.
 std::unique_lock<std::mutex> LockHostInput();
 
 }  // namespace any360::host::rexglue
