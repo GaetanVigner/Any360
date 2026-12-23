@@ -162,16 +162,16 @@ set(XDK_I3DL2_BUILDS
     "fable2 82CD6010 kA kFused"
     "svr2009 8275DD78 kA kSplit"
     "crackdown 82A4DCF0 kB kFused"
-    "forza2 823EFE68 kB kSplit"
+    "forza2 823EFE68 kB kFused"
     "simpsons 82C50660 kC kSplit"
     "tdu 826B2260 kD kFused"
-    "sonic06 82562E70 kD kSplit"
+    "sonic06 82562E70 kD kFused"
     "mirrorsedge 82826620 kE kFused"
     "gta4 8216EC60 kE kSplit")
 set(XDK_MIX_BUILDS
     "crackdown 82A4B7C8 0x82D2AF58 kFused 82A4B6A0 kA"
-    "forza2 823F29A8 0x829F102C kSplit 823F2880 kA"
-    "sonic06 82565760 0x82D3B048 kSplit 82565638 kA"
+    "forza2 823F29A8 0x829F102C kFused 823F2880 kA"
+    "sonic06 82565760 0x82D3B048 kFused 82565638 kA"
     "tdu 826B5240 0x82C20700 kFused 826B50B8 kA"
     "simpsons 82C3DC08 0x82E2D980 kSplit 82C3DA80 own"
     "fable2 82CD8F58 0x83337070 kFused 82CD8E38 kB"
@@ -261,10 +261,10 @@ set(XDK_EFFECT_BUILDS
     "fable2 82CD7788 0x83337070 82CD6010 kA kFused"
     "svr2009 8275F548 0x82CDB0D0 8275DD78 kA kSplit"
     "crackdown 82A4F410 0x82D2AF58 82A4DCF0 kB kFused"
-    "forza2 823F1588 0x829F102C 823EFE68 kB kSplit"
+    "forza2 823F1588 0x829F102C 823EFE68 kB kFused"
     "simpsons 82C51D90 0x82E2D980 82C50660 kC kSplit"
     "tdu 826B39C0 0x82C20700 826B2260 kD kFused"
-    "sonic06 82564590 0x82D3B048 82562E70 kD kSplit"
+    "sonic06 82564590 0x82D3B048 82562E70 kD kFused"
     "mirrorsedge 82825B98 0x8310CAC0 82826620 kE kFused"
     "gta4 8216E1B0 0x8314749C 8216EC60 kE kSplit")
 function(any360_xaudio_title_paths title generated_var image_var index)
