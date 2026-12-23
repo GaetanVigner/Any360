@@ -757,6 +757,65 @@ double Time(Bench& b, CommandProcessor& cp, uint32_t passes, uint32_t repeat, As
   return best;
 }
 
+// IM_LOAD_IMMEDIATE: the same microcode, wherever in the stream it lands, is swapped and hashed once; other microcode
+// at the same place is loaded again; every draw sees the microcode loaded last, in both shader slots.
+void ImmediateLoads() {
+  auto b = std::make_unique<Bench>();
+  CommandProcessor cp(b->memory.data());
+  struct LastDraw : Renderer {
+    std::vector<uint32_t> vertex, pixel;
+    uint64_t vertex_hash = 0, draws = 0;
+    void Draw(const DrawCall& d) override {
+      vertex = d.vertex_shader ? d.vertex_shader->microcode : std::vector<uint32_t>{};
+      pixel = d.pixel_shader ? d.pixel_shader->microcode : std::vector<uint32_t>{};
+      vertex_hash = d.vertex_shader ? d.vertex_shader->hash : 0;
+      ++draws;
+    }
+  } last;
+  cp.SetRenderer(&last);
+  auto words_of = [](uint32_t seed) {
+    std::vector<uint32_t> words(63 + seed % 2);  // odd and even lengths
+    for (uint32_t i = 0; i < words.size(); ++i) words[i] = 0x10000u * seed + i;
+    return words;
+  };
+  auto load = [&](uint32_t type, const std::vector<uint32_t>& words) {
+    b->Put({Type3(pm4::IM_LOAD_IMMEDIATE, 2 + uint32_t(words.size())), type, uint32_t(words.size())});
+    b->ib.insert(b->ib.end(), words.begin(), words.end());
+  };
+  auto run = [&](uint32_t pad, uint32_t vertex, uint32_t pixel) {
+    b->Begin();
+    for (uint32_t i = 0; i < pad; ++i) b->Put({Type3(pm4::NOP, 1), 0});
+    load(0, words_of(vertex));
+    if (pixel) load(1, words_of(pixel));
+    b->Put({Type3(pm4::DRAW_INDX_2, 1), 3u << 16 | 2u << 6 | 4});
+    b->Store();
+    cp.ExecuteIndirect(Bench::kIbAddress, uint32_t(b->ib.size()));
+    CHECK(last.vertex == words_of(vertex));
+    CHECK(last.vertex_hash == Fnv1a(words_of(vertex)));
+    if (pixel) CHECK(last.pixel == words_of(pixel));
+  };
+  const auto misses = [&, start = cp.shader_load_misses()] { return cp.shader_load_misses() - start; };
+  for (uint32_t pad = 0; pad < 8; ++pad) run(pad, 1, 0);
+  CHECK(misses() == 1);
+  run(0, 2, 0);
+  run(3, 1, 0);
+  run(0, 2, 0);
+  CHECK(misses() == 2);
+  run(1, 1, 1);  // the same microcode in both slots
+  run(2, 2, 1);
+  run(0, 1, 2);
+  CHECK(misses() == 2);
+  CHECK(last.draws == 14);
+  // More shaders than the cache keeps: all of them right, the first loaded again after the cache was emptied.
+  for (uint32_t seed = 3; seed < 4200; ++seed) run(seed % 5, seed, 0);
+  CHECK(misses() == 4199);
+  run(0, 1, 0);
+  CHECK(misses() == 4200);
+  cp.SetRenderer(nullptr);
+  std::printf("gfx_cp_packet_tests: immediate loads: %llu draws, %llu loads swapped and hashed\n",
+              (unsigned long long)last.draws, (unsigned long long)misses());
+}
+
 // A full queue: the renderer thread takes 2 ms a draw and the queue holds about two, so the producer waits for room
 // at nearly every draw. Every draw arrives, in order, and the producer wakes as room frees: the run takes the target's
 // time, not that plus a timer's tick a wait.
@@ -810,10 +869,10 @@ void Benches(bool long_run, const std::string& only_case = "", const std::string
   for (uint32_t i = 0; i < 0x10000; ++i) SetBigAt(b->memory, Bench::kSource + 4 * i, 0x3F800000u + i);
   for (uint32_t i = 0; i < 0x4000; ++i) SetBigAt(b->memory, Bench::kShaders + 4 * i, 0x10000u * (i % 7) + i);
   std::vector<BenchRow> rows;
-  auto run = [&](const char* name, uint32_t dwords_per_packet, auto&& put_one, bool with_async) {
+  auto run = [&](const char* name, uint32_t dwords_per_packet, auto&& put_one, bool with_async, uint32_t least_packets = 0) {
     if (!only_case.empty() && std::string(name).find(only_case) == std::string::npos) return;
     b->Begin();
-    while (b->ib.size() + dwords_per_packet < target_dwords) put_one(*b, b->packets), ++b->packets;
+    while (b->ib.size() + dwords_per_packet < target_dwords || b->packets < least_packets) put_one(*b, b->packets), ++b->packets;
     const uint32_t repeat = 4;
     BenchRow row{name, 0, 0, dwords_per_packet};
     std::unique_ptr<AsyncRenderer> async;
@@ -867,6 +926,23 @@ void Benches(bool long_run, const std::string& only_case = "", const std::string
       b.Put({Type3(pm4::IM_LOAD, 2), (Bench::kShaders + 0x1000 * (which + 3 * type)) | type, n});
     }, false);
   }
+  // Immediate loads at more addresses than the shader cache keeps (4096): 6 shaders loaded again and again, and a
+  // different one every load.
+  for (uint32_t n : {64u, 128u}) {
+    static char names[4][64];
+    char* name = names[n == 64 ? 0 : 1];
+    std::snprintf(name, 64, "IM_LOAD_IMMEDIATE (%u dwords, 6 shaders)", n);
+    run(name, n + 3, [n](Bench& b, uint32_t p) {
+      b.Put({Type3(pm4::IM_LOAD_IMMEDIATE, n + 2), p & 1, n});
+      for (uint32_t i = 0; i < n; ++i) b.ib.push_back(0x10000u * (p % 6) + i);
+    }, false, 4500);
+    name = names[n == 64 ? 2 : 3];
+    std::snprintf(name, 64, "IM_LOAD_IMMEDIATE (%u dwords, all different)", n);
+    run(name, n + 3, [n](Bench& b, uint32_t p) {
+      b.Put({Type3(pm4::IM_LOAD_IMMEDIATE, n + 2), p & 1, n});
+      for (uint32_t i = 0; i < n; ++i) b.ib.push_back(0x10000u * p + i);
+    }, false, 4500);
+  }
   run("DRAW_INDX_2 auto (no-op renderer)", 2, [&](Bench& b, uint32_t) { b.Put({Type3(pm4::DRAW_INDX_2, 1), kAuto}); }, false);
   run("DRAW_INDX DMA (no-op renderer)", 5, [&](Bench& b, uint32_t p) {
     b.Put({Type3(pm4::DRAW_INDX, 4), 0, 3u << 16 | 0u << 6 | 4, 0x1000000u + 64 * (p % 64), 2u << 30 | 3});
@@ -903,6 +979,7 @@ void Profile(const std::string& path) {
   uint32_t kicks = 0, failed = 0;
   std::array<uint64_t, 129> ticks{};
   std::array<uint64_t, 128> counts{};
+  uint64_t shader_misses = 0;
   for (int timers = 1; timers >= 0; --timers) {
     std::fill(physical.begin(), physical.end(), uint8_t(0));
     CommandProcessor cp(physical.data());
@@ -913,6 +990,7 @@ void Profile(const std::string& path) {
     if (timers) {
       for (uint32_t op = 0; op < 129; ++op) ticks[op] = cp.opcode_ticks(op);
       counts = cp.opcode_counts();
+      shader_misses = cp.shader_load_misses();
     }
     cp.SetRenderer(nullptr);
   }
@@ -947,6 +1025,9 @@ void Profile(const std::string& path) {
     std::printf("  %s: %zu, dwords mean %.1f, median %u, 90%% %u, max %u\n", what, v.size(), mean / v.size(),
                 v[v.size() / 2], v[v.size() * 9 / 10], v.back());
   };
+  std::printf("  shader loads: %llu IM_LOAD, %llu IM_LOAD_IMMEDIATE, %llu of them swapped and hashed\n",
+              (unsigned long long)counts[pm4::IM_LOAD], (unsigned long long)counts[pm4::IM_LOAD_IMMEDIATE],
+              (unsigned long long)shader_misses);
   summary("IM_LOAD microcode", census.shader_dwords);
   summary("LOAD_ALU_CONSTANT", census.constant_dwords);
 }
@@ -997,6 +1078,7 @@ int main(int argc, char** argv) {
       RunModel(true, 6, 600, true);
     }
     g_diagnostics = true;
+    ImmediateLoads();
     FullQueue();
     for (const std::string& path : Split(std::getenv("ANY360_CP_CAPTURES"))) CaptureDigests(path, "", "");
     Benches(false);

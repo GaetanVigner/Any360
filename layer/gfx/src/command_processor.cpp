@@ -105,6 +105,19 @@ inline bool SameWords(const uint32_t* a, const uint32_t* b, uint32_t n) {
   return true;
 }
 
+// The key of an immediate load's microcode among the loaded shaders: bit 63 set, which no address key has.
+uint64_t ContentKey(const uint32_t* words, uint32_t n) {
+  uint64_t h = 0x9E3779B97F4A7C15ull * (uint64_t(n) + 1);
+  uint32_t i = 0;
+  for (; i + 2 <= n; i += 2) {
+    uint64_t chunk;
+    std::memcpy(&chunk, words + i, 8);
+    h = std::rotl((h ^ chunk) * 0xFF51AFD7ED558CCDull, 29);
+  }
+  if (i < n) h = std::rotl((h ^ words[i]) * 0xFF51AFD7ED558CCDull, 29);
+  return h | 1ull << 63;
+}
+
 uint64_t Fnv1a(const std::vector<uint32_t>& words) {
   uint64_t hash = 0xCBF29CE484222325ull;
   for (uint32_t w : words) {
@@ -900,13 +913,13 @@ bool CommandProcessor::ExecuteType3(Reader& r, uint32_t packet, int depth) {
         if (has(dwords)) {
           const uint32_t start = r.offset % r.capacity;
           if (start + dwords <= r.capacity) {
-            LoadShader(type, r.base + 4 * start, dwords);
+            LoadShader(type, r.base + 4 * start, dwords, nullptr, true);
           } else {
             const uint32_t first = r.capacity - start;
             wrapped_shader_.resize(dwords);
             std::memcpy(wrapped_shader_.data(), Host(r.base + 4 * start), 4 * size_t(first));
             std::memcpy(wrapped_shader_.data() + first, Host(r.base), 4 * size_t(dwords - first));
-            LoadShader(type, r.base + 4 * start, dwords, wrapped_shader_.data());
+            LoadShader(type, r.base + 4 * start, dwords, wrapped_shader_.data(), true);
           }
         }
       }
@@ -1136,13 +1149,13 @@ bool CommandProcessor::ExecuteRecord(Reader& r, uint32_t end, int depth) {
       const uint32_t dwords = end - r.offset, at = r.offset % r.capacity;
       if (argument > 1) return true;
       if (at + dwords <= r.capacity) {
-        LoadShader(argument, r.base + 4 * at, dwords);
+        LoadShader(argument, r.base + 4 * at, dwords, nullptr, true);
       } else {
         const uint32_t first = r.capacity - at;
         wrapped_shader_.resize(dwords);
         std::memcpy(wrapped_shader_.data(), Host(r.base + 4 * at), 4 * size_t(first));
         std::memcpy(wrapped_shader_.data() + first, Host(r.base), 4 * size_t(dwords - first));
-        LoadShader(argument, r.base + 4 * at, dwords, wrapped_shader_.data());
+        LoadShader(argument, r.base + 4 * at, dwords, wrapped_shader_.data(), true);
       }
       r.remaining -= dwords;
       r.offset += dwords;
@@ -1226,7 +1239,8 @@ void CommandProcessor::Show(uint32_t type, LoadedShader& known) {
   shader.hash = known.hash;
 }
 
-void CommandProcessor::LoadShader(uint32_t type, uint32_t address, uint32_t dwords, const uint32_t* words) {
+void CommandProcessor::LoadShader(uint32_t type, uint32_t address, uint32_t dwords, const uint32_t* words,
+                                  bool immediate) {
   if (type > 1) return;
   if (!words && uint64_t(address & 0x1FFFFFFF) + 4 * uint64_t(dwords) > physical_bytes_) {
     ++declined_shader_loads_;
@@ -1236,9 +1250,9 @@ void CommandProcessor::LoadShader(uint32_t type, uint32_t address, uint32_t dwor
   shader.type = type;
   shader.address = address & 0x1FFFFFFF;
   const uint32_t* guest = words ? words : reinterpret_cast<const uint32_t*>(Host(shader.address));
-  const uint64_t key = uint64_t(shader.address) << 16 | dwords;
+  const uint64_t key = immediate ? ContentKey(guest, dwords) : uint64_t(shader.address) << 16 | dwords;
   KnownSlot& slot = known_slots_[(key * 0x9E3779B97F4A7C15ull) >> (64 - kKnownSlotsLog2)];
-  if (slot.key != key) {
+  if (slot.key != key || !slot.shader) {
     if (loaded_shaders_.size() > 4096) {  // immediate loads land all over the ring
       lent_[0] = lent_[1] = nullptr;  // each slot keeps the microcode it holds
       loaded_shaders_.clear();
@@ -1251,6 +1265,7 @@ void CommandProcessor::LoadShader(uint32_t type, uint32_t address, uint32_t dwor
     // The same shader loaded before (most loads): its microcode moved into the slot, nothing copied.
     Show(type, known);
   } else {
+    ++shader_load_misses_;
     ReturnMicrocode(type);
     if (lent_[type ^ 1] == &known) lent_[type ^ 1] = nullptr;  // the other slot keeps the old microcode as its own
     known.microcode.resize(dwords);

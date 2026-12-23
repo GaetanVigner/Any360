@@ -223,6 +223,8 @@ class CommandProcessor : public sys::GpuBackend {
   static constexpr uint32_t kPhysicalBytes = 0x20000000;
   void SetPhysicalBytes(uint32_t bytes) { physical_bytes_ = bytes; }
   uint64_t declined_shader_loads() const { return declined_shader_loads_; }
+  // Shader loads whose microcode was swapped and hashed: not the bytes of a shader loaded before.
+  uint64_t shader_load_misses() const { return shader_load_misses_; }
 
   // Frame captures (capture.h): each kick of the ring is recorded into `writer` before it runs (null: none). With
   // `kicks`, the command processor lets go of the writer itself once that many kicks have run (CaptureDone()), so the
@@ -309,7 +311,8 @@ class CommandProcessor : public sys::GpuBackend {
   void SubmitDraw(struct DrawCall& draw);
   // `words`: the guest (big-endian) microcode when it is not contiguous at `address` (an immediate load wrapping
   // around the ring's end, gathered).
-  void LoadShader(uint32_t type, uint32_t address, uint32_t dwords, const uint32_t* words = nullptr);
+  void LoadShader(uint32_t type, uint32_t address, uint32_t dwords, const uint32_t* words = nullptr,
+                  bool immediate = false);
   // SET_CONSTANT's and LOAD_ALU_CONSTANT's write: `n` values (value_at(i)) to the constants of `type` (0 ALU,
   // 1 fetch, 2 bool, 3 loop, 4 registers) from `index` on.
   template <class ValueAt>
@@ -381,6 +384,7 @@ class CommandProcessor : public sys::GpuBackend {
   uint8_t* physical_;
   uint32_t physical_bytes_ = kPhysicalBytes;
   uint64_t declined_shader_loads_ = 0;
+  uint64_t shader_load_misses_ = 0;
   Renderer* renderer_ = nullptr;
   std::function<void(uint32_t, uint32_t)> memory_written_;
   InterruptHandler interrupt_;
@@ -447,8 +451,9 @@ class CommandProcessor : public sys::GpuBackend {
   uint64_t dirty_words_ = 0;  // bit w: dirty_[w] has a bit set
   std::array<std::atomic<uint64_t>, kDirtyWords> mmio_dirty_{};
   std::atomic<bool> mmio_any_{false};  // some mmio_dirty_ bit set
-  // Shaders loaded before, by address: their guest bytes as they were and their hash. A load of the same bytes reuses
-  // them (titles load the same shaders many times a frame) instead of swapping and hashing the microcode again.
+  // Shaders loaded before, by address (immediate loads, which land anywhere in the ring: by content): their guest
+  // bytes as they were and their hash. A load of the same bytes reuses them (titles load the same shaders many times a
+  // frame) instead of swapping and hashing the microcode again.
   struct LoadedShader {
     std::vector<uint32_t> raw;  // guest order
     std::vector<uint32_t> microcode;  // moved into a shader slot while that slot shows it (lent_)
