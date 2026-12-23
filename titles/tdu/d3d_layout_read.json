@@ -1,0 +1,106 @@
+{
+ "_comment": "Fields of Test Drive Unlimited's D3D device read by hand in its runtime's code (tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how. The command buffer's segment and ring fields: SegmentSubmit sub_8267FF28, SegmentEnd sub_8267FE48, SegmentClose sub_826805B8, AddCallsToPrimaryBuffer sub_8267FAD0, against Crackdown's sub_826BB348, sub_826BB0C0, sub_826BB1A0, sub_826BAD58. This build's SegmentClose and ChainSegment (sub_8267F6D8) write op 0x81 where Crackdown's write 0x82, and its AddCallsToPrimaryBuffer loops over several segments: their natives are not this build's.",
+ "fields": {
+  "pending_segments": {
+   "value": 10860,
+   "functions": [
+    "sub_8267FF28"
+   ],
+   "evidence": "SegmentSubmit's lwz/stw 10860(r31): the count it tests for zero before the ring's submit and adds r7 to (Crackdown: 10872)"
+  },
+  "segment_tag_mask": {
+   "value": 0,
+   "functions": [
+    "sub_8267FF28"
+   ],
+   "evidence": "SegmentSubmit stores the dwords (r6) into the ring submit's frame as they are, no tag bits (as Crackdown's)"
+  },
+  "segment_counter": {
+   "value": 10780,
+   "functions": [
+    "sub_8267FE48"
+   ],
+   "evidence": "SegmentEnd's lwz r7,10780(r11), written back plus 2 (as Crackdown's)"
+  },
+  "segment_word": {
+   "value": 13528,
+   "functions": [
+    "sub_8267FE48"
+   ],
+   "evidence": "SegmentEnd's lwz r9,13528(r11), whose low 2 bits join the end word (Crackdown: 14544)"
+  },
+  "segment_saved": {
+   "value": 12968,
+   "functions": [
+    "sub_8267FE48"
+   ],
+   "evidence": "SegmentEnd's stw of the cursor at 12968 and of the segment word at 12972 (Crackdown: 12952, 12956)"
+  },
+  "capture_interface": {
+   "value": 19956,
+   "functions": [
+    "sub_8267FE48",
+    "sub_826805B8",
+    "sub_8267FAD0"
+   ],
+   "evidence": "the word SegmentEnd, SegmentClose and AddCallsToPrimaryBuffer test for zero before the direct scratch write and the ring's callbacks (Crackdown: 21156)"
+  },
+  "direct_scratch_mask": {
+   "value": 2,
+   "functions": [
+    "sub_8267FE48",
+    "sub_8267FAD0"
+   ],
+   "evidence": "SegmentEnd's and AddCallsToPrimaryBuffer's rlwinm. ...,0,30,30 on the byte at query_flags (10801): bit 1 (Crackdown: bit 2, mask 4)"
+  },
+  "ring_write": {
+   "value": 10812,
+   "functions": [
+    "sub_8267FAD0"
+   ],
+   "evidence": "AddCallsToPrimaryBuffer's lwz r29,10812(r26), the ring's write index it stores back after the segments (Crackdown: 10824)"
+  },
+  "ring_callback": {
+   "value": 20096,
+   "functions": [
+    "sub_8267FAD0"
+   ],
+   "evidence": "AddCallsToPrimaryBuffer's lwz r11,20096(r26), the callback it calls when set (Crackdown: 21296)"
+  },
+  "segment_start": {
+   "value": 13536,
+   "functions": [
+    "sub_826805B8"
+   ],
+   "evidence": "SegmentClose's lwz r30,13536(r31) as the segment's start and its stw of the next start there (Crackdown: 14552)"
+  },
+  "tiled_recording": {
+   "value": 12960,
+   "functions": [
+    "sub_826805B8"
+   ],
+   "evidence": "SegmentClose's lwz r11,12960(r31) that sends a tiled recording's close to the runtime (Crackdown: 12944)"
+  },
+  "segment_chain": {
+   "value": 13016,
+   "functions": [
+    "sub_826805B8"
+   ],
+   "evidence": "SegmentClose's addi r8,r31,13016 handed to SegmentSubmit as the chain (Crackdown: 13000)"
+  },
+  "no_segment_mask": {
+   "value": 64,
+   "functions": [
+    "sub_826805B8"
+   ],
+   "evidence": "SegmentClose's rlwinm. ...,0,25,25 on the byte at query_flags: bit 6 (as Crackdown's)"
+  },
+  "top_round_mask": {
+   "value": 4095,
+   "functions": [
+    "sub_826805B8"
+   ],
+   "evidence": "SegmentClose's addi 4095 / rlwinm 0,0,19 on segment_top (13524) when the capture interface is set (as Crackdown's)"
+  }
+ }
+}
