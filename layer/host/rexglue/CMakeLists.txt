@@ -606,6 +606,31 @@ if(WIN32)
              COMMAND_EXPAND_LISTS)
     set_tests_properties(host_module_natives_unknown_name PROPERTIES
                          PASS_REGULAR_EXPRESSION "no member named 'NoSuchNative' in namespace 'any360::host::rexglue::xdk'")
+    # A title's d3d_layout.h given to SetD3dLayout: an old one builds, and the compiler names the command that makes it
+    # again; one tools/d3d_layout_header.py writes now builds without a warning.
+    set(_layout_header "${CMAKE_CURRENT_BINARY_DIR}/d3d_layout_new.h")
+    set(_layout_compile ${CMAKE_CXX_COMPILER} -std=c++23 -fsyntax-only
+        "-I$<JOIN:$<TARGET_PROPERTY:host_module_natives_module,INCLUDE_DIRECTORIES>,;-I>"
+        "-D$<JOIN:$<TARGET_PROPERTY:any360_sys_ppc,INTERFACE_COMPILE_DEFINITIONS>,;-D>")
+    set(_layout_old "-DANY360_TEST_LAYOUT_HEADER=\"d3d_layout_old.h\"" -DANY360_TEST_LAYOUT=title_d3d::kLayout)
+    set(_layout_source "${CMAKE_CURRENT_SOURCE_DIR}/tests/host_d3d_layout_header.cpp")
+    add_test(NAME host_d3d_layout_header_old_builds COMMAND ${_layout_compile} ${_layout_old} "${_layout_source}"
+             COMMAND_EXPAND_LISTS)
+    add_test(NAME host_d3d_layout_header_old_warns COMMAND ${_layout_compile} ${_layout_old} "${_layout_source}"
+             COMMAND_EXPAND_LISTS)
+    set_tests_properties(host_d3d_layout_header_old_warns PROPERTIES
+                         PASS_REGULAR_EXPRESSION "warning: [^\n]*tools/d3d_layout_header.py <title> --out")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME host_d3d_layout_header_write
+             COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/d3d_layout_header.py" gta4
+                     --out "${_layout_header}")
+    set_tests_properties(host_d3d_layout_header_write PROPERTIES FIXTURES_SETUP d3d_layout_header)
+    add_test(NAME host_d3d_layout_header_new_silent
+             COMMAND ${_layout_compile} -Werror=deprecated-declarations
+                     "-DANY360_TEST_LAYOUT_HEADER=\"${_layout_header}\"" -DANY360_TEST_LAYOUT=gta4_d3d::kLayout
+                     "${_layout_source}"
+             COMMAND_EXPAND_LISTS)
+    set_tests_properties(host_d3d_layout_header_new_silent PROPERTIES FIXTURES_REQUIRED d3d_layout_header)
     # The titles' guest DLL modules: every binding the MODULE form of the functions above writes for them, compiled as
     # in the module, for those whose generated code is on this machine.
     foreach(_t burnoutparadise splitsecond)

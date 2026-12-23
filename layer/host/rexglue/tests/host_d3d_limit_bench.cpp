@@ -499,7 +499,7 @@ bool SamePages(const Pages& x, const Pages& y) {
 
 // The layout's unread fields: each word of the layout made unread (0xFFFFFFFF) in turn, the native declines with no
 // byte written, or never needed it and leaves what it leaves with the word read; the same with the title's layout as
-// a d3d_layout.h made before the dirty groups gives it (SetD3dLayout). And the ranges the native says it
+// a d3d_layout.h made before the dirty groups gives it (TakeD3dLayout). And the ranges the native says it
 // writes (Writes, what the verify mode puts back) hold every byte it changed.
 struct Unread {
   uint32_t calls = 0, needed = 0, wrong = 0, unlisted = 0;
@@ -569,9 +569,9 @@ Unread CheckUnread(const Row& row) {
     std::copy(std::begin(reference.dirty_word), std::end(reference.dirty_word), std::begin(old.dirty_word));
     std::copy(std::begin(reference.dirty_top), std::end(reference.dirty_top), std::begin(old.dirty_top));
     if (!std::memcmp(&old, &reference, sizeof old)) continue;
-    hx::SetD3dLayout(old);
+    hx::TakeD3dLayout(old);
     const Left left = RunLeft(row, call, start);
-    hx::SetD3dLayout(known);
+    hx::TakeD3dLayout(known);
     const bool right = left.declined ? SamePages(left.pages, start)
                                      : SamePages(left.pages, whole.pages) && (!row.keeps_r3 || left.r3 == whole.r3);
     if (!right && u.wrong++ < 3) std::printf("OLD LAYOUT: %s neither declines nor gives the same result\n", row.name);
@@ -811,9 +811,9 @@ int main(int argc, char** argv) {
   xs::g_scissor_packets = &TitleScissorPackets;
 #endif
 #ifdef ANY360_D3D_REF_LAYOUT
-  hx::SetD3dLayout(ANY360_D3D_REF_LAYOUT);
+  hx::TakeD3dLayout(ANY360_D3D_REF_LAYOUT);
 #else
-  hx::SetD3dLayout(D3dLayout{});
+  hx::TakeD3dLayout(D3dLayout{});
 #endif
 
   std::printf("host_d3d_limit_bench: %s's D3D state natives through the binding (D3dState<Kind>) against its recompiled "

@@ -218,16 +218,16 @@ void DirtyWords() {
 void OldLayoutInExecutable() {
   any360::xdk::D3dLayout old;
   old.blend_flags = 11852;
-  hx::SetD3dLayout(old);
+  hx::TakeD3dLayout(old);
   CHECK(hx::GetCounters().old_layouts == 0);
   for (int i = 1; i <= 3; ++i) {
     Run(&sub_82000400, kExeDevice, 1);
     CHECK(g_own_calls == i && Get32(kExeDevice + 11852) == 0 && Get32(kExeDevice + 20) == 0);
     CHECK(hx::GetCounters().old_layouts == 1);
   }
-  hx::SetD3dLayout(old);
+  hx::TakeD3dLayout(old);
   CHECK(hx::GetCounters().old_layouts == 1);
-  hx::SetD3dLayout(any360::xdk::D3dLayout{});
+  hx::TakeD3dLayout(any360::xdk::D3dLayout{});
   Run(&sub_82000400, kExeDevice, 1);
   CHECK(g_own_calls == 3 && Get32(kExeDevice + 11572) == 0x80000000u);
 }

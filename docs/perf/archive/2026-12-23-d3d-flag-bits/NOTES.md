@@ -64,3 +64,20 @@ For the seven draw handlers `any360_xdk_verify` could cover later (offsets from 
 - ConstantList: the same.
 
 LinkShaders, SegmentEnd and ResourceUnlock are not listed yet.
+
+## A title's old d3d_layout.h warns at build
+
+A native that goes quiet because of an old header is easy to miss: until now only the title's log said so. The tool now
+writes `kLayout` as `D3dTitleLayout<version>`, and `SetD3dLayout` of anything else is `[[deprecated]]`: the title's build
+prints, at its own `SetD3dLayout` line, that the header is old, what it costs and the command that makes it again. The
+log line stays.
+
+A warning and not an error: all twelve ports that have the header have one from before the dirty groups, so an error
+would break every one of them. None of their top CMakeLists.txt has `-Werror`, `-w` or `-Wno-deprecated`.
+
+`kD3dLayoutVersion` (d3d_state.h) and `LAYOUT_VERSION` (the tool) go up together when `D3dLayout` gets a field;
+`test_layout_version` fails when a field is added and they do not. A header made again needs an Any360 that has
+`D3dTitleLayout`: update the checkout first, then the header.
+
+Tests: `host_d3d_layout_header_old_builds`, `_old_warns` and `_new_silent` compile a title's call with an old header (it
+builds, with the command in the warning) and with one the tool writes in the test (no such warning). Not run yet.

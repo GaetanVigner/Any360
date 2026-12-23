@@ -893,12 +893,12 @@ void TestLayoutWithoutBits() {
   D3dLayout l;
   l.variant = any360::xdk::kD3dVariantFields;
   l.surfaces += 8;
-  hx::SetD3dLayout(l);
+  hx::TakeD3dLayout(l);
   CHECK(hx::g_d3d_layout.surfaces == l.surfaces && hx::g_d3d_layout.device_bytes == l.device_bytes);
   CHECK(!any360::xdk::D3dReferenceBits(hx::g_d3d_layout) && any360::xdk::D3dReferenceDirty(hx::g_d3d_layout));
   for (const auto bits : any360::xdk::kD3dFlagBits) CHECK(hx::g_d3d_layout.*bits == any360::xdk::kD3dUnread);
   l.variant |= any360::xdk::kD3dVariantBits;
-  hx::SetD3dLayout(l);
+  hx::TakeD3dLayout(l);
   CHECK(!std::memcmp(&hx::g_d3d_layout, &l, sizeof l));
   hx::UseD3dLayout(D3dLayout{});
 }

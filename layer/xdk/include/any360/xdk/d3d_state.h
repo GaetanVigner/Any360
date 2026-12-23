@@ -182,6 +182,11 @@ struct D3dLayout {
 inline constexpr D3dLayout kD3dReferenceLayout{};
 inline constexpr uint32_t kD3dUnread = 0xFFFFFFFFu;
 inline constexpr uint32_t kD3dVariantFields = 1, kD3dVariantDirty = 2, kD3dVariantBits = 4, kD3dVariantBitsMoved = 8;
+// A title's layout as its d3d_layout.h gives it (tools/d3d_layout_header.py, LAYOUT_VERSION): kVersion, the fields the
+// header was made for, goes up when D3dLayout gets a field. A header without it was made before the flag bytes' bits.
+inline constexpr uint32_t kD3dLayoutVersion = 1;
+template <uint32_t kVersion>
+struct D3dTitleLayout : D3dLayout {};
 // The layout's fields for the flag bytes' bits.
 inline constexpr uint32_t D3dLayout::* kD3dFlagBits[] = {
     &D3dLayout::tiled_mask, &D3dLayout::tiled_match_mask, &D3dLayout::recording_mask, &D3dLayout::query_mask,

@@ -21,7 +21,7 @@ const bool g_layout_set = [] {
   layout.target_blend[0] = 10552, layout.target_blend[1] = 10584, layout.target_blend[2] = 10588;
   layout.target_blend[3] = 10592;
   layout.blend_extent = 11856;
-  any360::host::rexglue::xdk::SetD3dLayout(layout);
+  any360::host::rexglue::xdk::TakeD3dLayout(layout);
   return true;
 }();
 }  // namespace
@@ -46,7 +46,7 @@ namespace {
 void OldLayout() {
   any360::xdk::D3dLayout layout = any360::host::rexglue::xdk::g_d3d_layout;
   layout.variant = 0;
-  any360::host::rexglue::xdk::SetD3dLayout(layout);
+  any360::host::rexglue::xdk::TakeD3dLayout(layout);
 }
 }  // namespace
 

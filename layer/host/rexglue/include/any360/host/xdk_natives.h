@@ -1257,12 +1257,12 @@ inline void UseD3dLayout(const any360::xdk::D3dLayout& layout) {
   for (const SetterEntry* e = g_setter_entries; e; e = e->next) e->plan(g_d3d_layout);
 }
 // A layout made before D3dLayout held the dirty groups (a title's old d3d_layout.h) says nothing of them, nor of the
-// fields added since: SetD3dLayout leaves unread its device size and every value it has as the reference (one the header
+// fields added since: TakeD3dLayout leaves unread its device size and every value it has as the reference (one the header
 // gives or one it lacks: the same here), so that the natives on the device run the title's own code, and calls this,
 // which logs it once for the process with the command that makes the header again (Counters::old_layouts). One made
 // before it held the flag bytes' bits (no kD3dVariantBits) keeps its fields, and those bits are unread.
 void OldD3dLayout();
-inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
+inline void TakeD3dLayout(const any360::xdk::D3dLayout& layout) {
   if (layout.variant != 0 && !(layout.variant & any360::xdk::kD3dVariantBits)) {
     any360::xdk::D3dLayout unread = layout;
     for (const auto bits : any360::xdk::kD3dFlagBits) unread.*bits = any360::xdk::kD3dUnread;
@@ -1286,6 +1286,13 @@ inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) {
   UseD3dLayout(old);
   OldD3dLayout();
 }
+// The title's layout, from its d3d_layout.h. One made for another version of D3dLayout builds, with a warning at the
+// title's call: TakeD3dLayout leaves unread what it does not say.
+inline void SetD3dLayout(const any360::xdk::D3dTitleLayout<any360::xdk::kD3dLayoutVersion>& layout) { TakeD3dLayout(layout); }
+[[deprecated(
+    "this title's d3d_layout.h is old: D3D natives are off and the title's own code runs in their place (correct, slower). "
+    "In the Any360 checkout run: python -I tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h")]]
+inline void SetD3dLayout(const any360::xdk::D3dLayout& layout) { TakeD3dLayout(layout); }
 // A kind whose function returns nothing (its r3 left as its code last used it) says so with kVoid.
 template <class Kind>
 constexpr bool KeepsR3() {

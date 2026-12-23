@@ -25,6 +25,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_dirty  # noqa: E402
 import d3d_layout_map  # noqa: E402
 
+# any360::xdk::kD3dLayoutVersion: the version of D3dLayout the header is made for.
+LAYOUT_VERSION = 1
 UNKNOWN = 0xFFFFFFFF
 FRAMES = ('texture_record', 'stream_record', 'stream_offset')  # values, not offsets
 
@@ -72,8 +74,8 @@ def title_header(title):
 
 namespace {title}_d3d {{
 
-inline const any360::xdk::D3dLayout kLayout = [] {{
-  any360::xdk::D3dLayout l;
+inline const any360::xdk::D3dTitleLayout<{LAYOUT_VERSION}> kLayout = [] {{
+  any360::xdk::D3dTitleLayout<{LAYOUT_VERSION}> l;
 {body}
   return l;
 }}();

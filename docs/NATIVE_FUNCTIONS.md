@@ -132,8 +132,9 @@ A D3D native holds no device offset and no dirty bit of one title: both come fro
 (`titles/<title>/d3d_layout.json`, read from its code by `tools/d3d_layout_map.py`; the C++ of
 `tools/d3d_layout_header.py`). A title's header is made again when `D3dLayout` changes:
 `python tools/d3d_layout_header.py <title> --out <title repository>/src/d3d_layout.h`. With one made before the layout
-had its dirty groups the title's own code runs in place of the natives on the device, and the log says so once, with
-this command.
+had its dirty groups the title's own code runs in place of the natives on the device: the title's build warns at its
+`SetD3dLayout` line and its log says so once, both with this command. A field added to `D3dLayout` raises
+`kD3dLayoutVersion` (d3d_state.h) and `LAYOUT_VERSION` (d3d_layout_header.py) together.
 
 - Fields: a new native reads offsets through the layout. A setter says once what it needs of it, a
   `detail::SetterNeeds<what it marks, &D3dLayout::device_bytes, &D3dLayout::<each field it reads or writes>...>`, and runs

@@ -65,6 +65,14 @@ class Headers(unittest.TestCase):
         table = source[source.index('kD3dFlagBits[] = {'):]
         self.assertEqual(set(re.findall(r'D3dLayout::(\w+)', table[:table.index('};')])), set(lm.BITS))
 
+    def test_layout_version(self):
+        source = (lh.ROOT / 'layer/xdk/include/any360/xdk/d3d_state.h').read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'kD3dLayoutVersion = (\d+);', source), [str(lh.LAYOUT_VERSION)])
+        for title in TITLES:
+            self.assertEqual(lh.title_header(title).count(f'any360::xdk::D3dTitleLayout<{lh.LAYOUT_VERSION}>'), 2, title)
+        # A field added to D3dLayout: another version (d3d_state.h, d3d_layout_header.py), and its count here.
+        self.assertEqual((lh.LAYOUT_VERSION, len(lm.layout_defaults())), (1, 190))
+
     def test_groups_table(self):
         source = (lh.ROOT / 'layer/xdk/include/any360/xdk/d3d_state.h').read_text(encoding='utf-8')
         table = source[source.index('kD3dDirtyGroups[kD3dDirtyGroupCount] = {'):]

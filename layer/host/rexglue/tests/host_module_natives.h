@@ -22,7 +22,7 @@ struct ModuleNativesTest {
   any360::host::rexglue::GuestFunction i3dl2_process;
   const uint64_t* reverb_runs;
   bool* process_wrong;
-  // SetD3dLayout in the module with a layout as an old d3d_layout.h gives it.
+  // TakeD3dLayout in the module with a layout as an old d3d_layout.h gives it.
   void (*old_layout)();
 };
 
