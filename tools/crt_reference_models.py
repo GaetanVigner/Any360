@@ -38,25 +38,48 @@ FUNCTIONS = [
 CRACKDOWN_MORE = [('strlen_words', 'strlen (words)'), ('wcschr', 'wcschr'), ('wcsstr', 'wcsstr'),
                   ('asin_acos', 'asin / acos core')]
 TITLE_FUNCTIONS = {'mirrorsedge': [('exp', 'exp'), ('asin_acos', 'asin / acos core'), ('floor_fsel', 'floor'),
-                                   ('ceil_fsel', 'ceil'), ('wcsicmp_unchecked', '_wcsicmp'), ('pow', 'pow')],
-                   'simpsons': [('ultod_short', 'unsigned 64-bit to double'), ('pow', 'pow')],
-                   'codbo': [('asin_acos', 'asin / acos core'), ('pow', 'pow')],
+                                   ('ceil_fsel', 'ceil'), ('wcsicmp_unchecked', '_wcsicmp'), ('pow', 'pow'),
+                                   ('tolower', 'tolower', '0x829E7BA8')],
+                   'simpsons': [('ultod_short', 'unsigned 64-bit to double'), ('pow', 'pow'),
+                                ('memmove_s', 'memmove_s', '0x82A44248')],
+                   'codbo': [('asin_acos', 'asin / acos core'), ('pow', 'pow'),
+                             ('copy_forward', 'memcpy (plain forward copy)', '0x825F8EC8'),
+                             ('memmove', 'memmove', '0x825F8550'), ('strncmp', 'strncmp', '0x825F9A20'),
+                             ('tolower', 'tolower', '0x825F87D0')],
                    'fable2': [('pow', 'pow'), ('finite', '_finite'), ('isnan', '_isnan'), ('get_exp', '_get_exp'),
                               ('floor_fsel', 'floor'), ('ceil_fsel', 'ceil'), ('strncpy', 'strncpy'),
                               ('wcscpy', 'wcscpy'), ('wcslen', 'wcslen'), ('strtol', 'strtol'), ('atoi', 'atoi'),
-                              ('get_last_error', 'GetLastError'), ('set_last_error', 'SetLastError')],
-                   'forza2': [('pow', 'pow')],
+                              ('get_last_error', 'GetLastError'), ('set_last_error', 'SetLastError'),
+                              ('tolower', 'tolower', '0x821EE9E8'),
+                              ('ctype_103', 'isalpha', '0x82CA6AB0'), ('ctype_2', 'islower', '0x82CA6AF0'),
+                              ('ctype_4', 'isdigit', '0x82CA6B10'), ('ctype_80', 'isxdigit', '0x82CA6B30'),
+                              ('ctype_8', 'isspace', '0x82CA6B50')],
+                   'forza2': [('pow', 'pow'), ('copy_forward', 'memcpy (plain forward copy)', '0x82413A40')],
                    'svr2009': [('pow', 'pow'), ('xmemcpy', 'XMemCpy'), ('xmemset', 'XMemSet'),
-                               ('tolower', 'tolower', '0x8257E9C0'), ('sin', 'sin'), ('cos', 'cos')],
-                   'gta4': [('pow', 'pow')],
+                               ('tolower', 'tolower', '0x8257E9C0'),
+                               ('copy_forward', 'memcpy (plain forward copy)', '0x8257BCA8'), ('sin', 'sin'), ('cos', 'cos')],
+                   'gta4': [('pow', 'pow'), ('memset', 'memset', '0x8298EB90'), ('strstr', 'strstr', '0x8298EE20'),
+                            ('strncmp', 'strncmp', '0x82990020'), ('stricmp', '_stricmp', '0x8298F040')],
                    'farcry3': [('pow', 'pow'), ('strncpy', 'strncpy'), ('finite', '_finite'), ('tolower', 'tolower'),
                                ('xmemcpy', 'XMemCpy'), ('xmemset', 'XMemSet'), ('sin', 'sin'), ('cos', 'cos')],
-                   'splitsecond': [('pow', 'pow')],
-                   'burnoutparadise': [('pow', 'pow')], 'sonic06': [('pow', 'pow')], 'tdu': [('pow', 'pow')]}
+                   'splitsecond': [('pow', 'pow'), ('tolower', 'tolower', '0x888C0580'),
+                                   ('tolower_second', 'tolower', '0x980CF9E8')],
+                   'burnoutparadise': [('pow', 'pow'), ('strstr', 'strstr', '0x8278EC08'),
+                                       ('strncmp', 'strncmp', '0x8278ED90'), ('memmove', 'memmove', '0x8278EDE0')],
+                   'sonic06': [('pow', 'pow'), ('copy_forward', 'memcpy (plain forward copy)', '0x826DFAA0'),
+                               ('memmove', 'memmove', '0x826DE940'), ('memset', 'memset', '0x826DFD40')],
+                   'nfsmw': [('copy_forward', 'memcpy (plain forward copy)', '0x826BDFC0'), ('memset', 'memset', '0x826BE420')],
+                   'tdu': [('pow', 'pow')]}
 TABLES = {'asin_acos', 'exp'}
 # A title whose list proves its own copies of functions another title's bench already names: its lines are named with
 # this after the function's (ANY360_CRT_REF_NAME_SUFFIX), so docs/perf/FUNCTIONS.md keeps both.
-NAME_SUFFIX = {'fable2': ' (Fable II)', 'svr2009': ' (SvR 2009)', 'farcry3': ' (Far Cry 3)'}
+NAME_SUFFIX = {'fable2': ' (Fable II)', 'svr2009': ' (SvR 2009)', 'farcry3': ' (Far Cry 3)', 'forza2': ' (Forza 2)',
+               'sonic06': ' (Sonic 06)', 'gta4': ' (GTA IV)', 'nfsmw': ' (NFS Most Wanted)', 'codbo': ' (Black Ops)',
+               'burnoutparadise': ' (Burnout Paradise)', 'splitsecond': ' (Split/Second)'}
+# The static locale info the title's character class functions read (the bind's own: a wrong one fails the check).
+CTYPE_LOCALE = {'fable2': '0x832EF288'}
+# The functions whose reports the bench counts: their two report callees are external calls, not traps.
+REPORTED = {'memmove_s'}
 
 # The error reports of the checked functions (titles/<title>/crt_names.json): their models trap, the inputs never
 # take them.
@@ -119,10 +142,11 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     names_path = ROOT / 'titles' / title / 'crt_names.json'
     names = json.loads(names_path.read_text(encoding='utf-8')) if names_path.exists() else {}
-    stubs = []
+    stubs, errno = [], None
     for address, entry in names.items():
         if address.startswith('0x') and entry[0] in STUBBED:
             stubs += ['--stub', address[2:].upper()]
+            errno = address[2:].upper() if entry[0] == '_errno' else errno
     for address in TITLE_STUBS.get(title, []):
         stubs += ['--stub', address]
     roots = []
@@ -130,7 +154,8 @@ def main():
     for key, name, *own in listed:
         address = own[0] if own else entries[name]['titles'][title]
         root = address[2:].upper()
-        subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), *stubs, generated_of(pipeline, root),
+        reports = ['--external' if s == '--stub' else s for s in stubs] if key in REPORTED else stubs
+        subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'ppc_model.py'), *reports, generated_of(pipeline, root),
                         'crt_' + key, str(out / ('crt_ref_%s.h' % key)), root], check=True)
         roots.append((key, root))
     lines = ['// Generated by tools/crt_reference_models.py for %s: each function\'s recompiled root.' % title,
@@ -140,6 +165,10 @@ def main():
     if title in NAME_SUFFIX:
         lines.append('#define ANY360_CRT_REF_NAME_SUFFIX "%s"' % NAME_SUFFIX[title])
     lines.append('#define ANY360_CRT_REF_IMAGE_BASE %su' % pipeline.get('image_base', '0x82000000'))
+    if any(key in REPORTED for key, _ in roots):
+        lines.append('#define ANY360_CRT_REF_ERRNO 0x%su' % errno)
+    if title in CTYPE_LOCALE:
+        lines.append('#define ANY360_CRT_REF_CTYPE_LOCALE %su' % CTYPE_LOCALE[title])
     lines += ['#define ANY360_CRT_REF_%s any360::xdk::reference::crt_%s::sub_%s' % (key.upper(), key, root)
               for key, root in roots]
     tabled = {int(root, 16): key for key, root in roots if key in TABLES}

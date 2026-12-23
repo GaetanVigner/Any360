@@ -1129,7 +1129,7 @@ void Parsers() {
   const std::vector<uint8_t> c_locale = CLocaleClasses();
   put_table(c_locale);
   // Classes: the static locale's table at +200.
-  for (uint32_t mask : {4u, 8u, 0x80u, 0x103u, 0x107u, 0x10u, 0xFFFFu}) {
+  for (uint32_t mask : {2u, 4u, 8u, 0x80u, 0x103u, 0x107u, 0x10u, 0xFFFFu}) {
     const xdk::CrtCtypeBuild build{kInfo, mask};
     for (uint32_t c = 0; c < 256; ++c) {
       uint64_t r3 = 0;
