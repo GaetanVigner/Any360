@@ -28,6 +28,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "any360/xdk/crt.h"
@@ -2363,6 +2364,10 @@ struct Counters {
   uint64_t source_rewritten = 0;
 };
 Counters GetCounters();
+// What differs between the function's own bytes and the replacement's (`size` each): the offset of the first
+// different byte, how many differ, both sides' 8 bytes there and, when `source` is given, the source's 8 bytes at that
+// offset as they are now (a torn copy matches one side or the source; a wrong one matches neither).
+std::string DescribeBytes(const uint8_t* own, const uint8_t* replacement, uint32_t size, const uint8_t* source);
 
 }  // namespace any360::host::rexglue::xdk
 ANY360_IMAGE_LOCAL_END

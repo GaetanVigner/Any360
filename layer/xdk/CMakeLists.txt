@@ -154,8 +154,8 @@ foreach(XDK_CRT_REF_TITLE crackdown mirrorsedge simpsons codbo fable2 forza2 svr
 endforeach()
 # memcpy's build with the 4-byte head and the 12-byte tail against the native, through the ABI on the title's own
 # recompiled function (xdk_memcpy_builds_tests_<title>, built where the title's generated code is): title, address.
-# The same instructions are in Fable II, GTA IV, Far Cry 3, Mirror's Edge, Burnout Paradise, Split/Second and SVR 2009.
-set(XDK_MEMCPY_BUILDS "codbo 825F8A40")
+# The same instructions are in Fable II, GTA IV, Far Cry 3, Mirror's Edge, Burnout Paradise and Split/Second.
+set(XDK_MEMCPY_BUILDS "codbo 825F8A40" "svr2009 8257B820")
 foreach(_build ${XDK_MEMCPY_BUILDS})
   string(REPLACE " " ";" _build "${_build}")
   list(GET _build 0 _title)
