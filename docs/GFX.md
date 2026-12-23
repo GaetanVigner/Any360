@@ -224,7 +224,10 @@ From the Crackdown runs (each one cost a debugging session there):
    the vertex shader writes, clamped by PA_SU_POINT_MINMAX), the vertex shader expanding them as the reference does
    without geometry shaders (the renderer drew sizeless host points). Point sprite coordinates (pixel parameter
    generation on points, which the renderer refused) now come from that expansion: S and T 0 to 1 across the
-   square, rightwards and downwards, as the reference passes them. Anisotropic filtering (a 4:1 fetch constant keeps the finer level of a
+   square, rightwards and downwards, as the reference passes them. Since 2026-12-23 a list of 32 points or more runs
+   the guest's vertex shader once a point and makes the corners in a geometry shader (`point_shader.cpp`), the same
+   bits (docs/perf/archive/2026-12-23-points-once/); the strips stay for user clip planes, memory exports, devices
+   without the feature and, until measured there, RADV. `ANY360_POINT_GEOMETRY=0|1` forces either. Anisotropic filtering (a 4:1 fetch constant keeps the finer level of a
    texture read obliquely) and bin predication (gfx_cp_tests) are tested too.
    Alpha to coverage and occlusion queries (2026-11-05): RB_COLORCONTROL's alpha_to_mask_enable and dither offsets
    never reached the shader. Guest samples are host pixels here, so the translator (an any360 mode, as the reference

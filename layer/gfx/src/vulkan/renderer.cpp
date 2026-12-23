@@ -228,6 +228,7 @@ VulkanRenderer::VulkanRenderer(Device& device, uint8_t* physical, uint32_t mirro
   // switch; ANY360_STRUCTURED_JUMPS=0 or 1 forces either, for A/B runs and image comparisons.
   const char* structured_jumps = std::getenv("ANY360_STRUCTURED_JUMPS");
   features.structured_jumps = structured_jumps ? *structured_jumps == '1' : radv;
+  radv_ = radv;
   translator_ = std::make_unique<SpirvShaderTranslator>(features, true, true, false, scale_, scale_);
   translator_->SetSamplesAsPixels(true);  // guest samples are pixels of the host targets
   UpscaleFromEnvironment(upscale_, fsr_sharpness_);
@@ -498,7 +499,9 @@ bool VulkanRenderer::Initialize() {
   const Functions& f = device_.fn();
   VkDevice d = device_.device();
   const char* point_geometry = std::getenv("ANY360_POINT_GEOMETRY");
-  point_geometry_ = device_.point_geometry() && !(point_geometry && *point_geometry == '0');
+  const bool force_points = point_geometry && *point_geometry == '1';
+  point_geometry_ = device_.point_geometry() && (force_points || (!radv_ && !(point_geometry && *point_geometry == '0')));
+  point_geometry_minimum_ = force_points ? 1 : kPointGeometryMinimum;
   // Compute too: a memory-exporting vertex shader without rasterization runs as a compute dispatch.
   // Tessellated draws: the translated vertex shader runs as the evaluation stage, the helper stages read the system
   // constants.
@@ -3278,9 +3281,12 @@ size_t VulkanRenderer::WarmUpPipelines(std::chrono::microseconds budget) {
     if (!vs || (r.ps_hash && !ps) || !layout) continue;
     PipelineKey key{};
     key.vs_module = uint64_t(vs), key.ps_module = uint64_t(ps), key.layout = uint64_t(layout);
-    if (SpirvShaderTranslator::Modification(r.vs_modification).vertex.point_in_geometry_shader) {
+    if (const SpirvShaderTranslator::Modification m(r.vs_modification); m.vertex.point_in_geometry_shader) {
       // Recorded where points had their geometry shader: drawn otherwise now without it.
-      if (!point_geometry_) continue;
+      if (!point_geometry_ || uint32_t(std::popcount(uint32_t(m.vertex.interpolator_mask))) >
+                                  device_.point_geometry_interpolators()) {
+        continue;
+      }
       key.point_module = uint64_t(PointModule(r.vs_modification));
       if (!key.point_module) continue;
     }
@@ -3747,10 +3753,12 @@ void VulkanRenderer::Draw(const DrawCall& draw) {
   // (Fable II's grass, 4096 points a draw: 41% of its scene's draw time went into running it once a corner). User
   // clip planes stay with the strips (their distances are per corner), and vertex shaders that export to memory.
   bool point_geometry =
-      point_list && point_geometry_ && ((regs[kPaClClipCntl] >> 16 & 1) || !(regs[kPaClClipCntl] & 0x3F));
+      point_list && point_geometry_ && draw.index_count >= point_geometry_minimum_ &&
+      ((regs[kPaClClipCntl] >> 16 & 1) || !(regs[kPaClClipCntl] & 0x3F));
   if (point_geometry) {
     const TranslatedShader* shader = GetShader(*draw.vertex_shader);
-    point_geometry = shader && !shader->shader->memexport_eM_written();
+    point_geometry = shader && !shader->shader->memexport_eM_written() &&
+                     uint32_t(std::popcount(shader->shader->writes_interpolators())) <= device_.point_geometry_interpolators();
   }
   const VkPrimitiveTopology topology = tessellated ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST
                                        : point_geometry ? VK_PRIMITIVE_TOPOLOGY_POINT_LIST

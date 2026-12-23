@@ -1255,10 +1255,16 @@ class VulkanRenderer : public gfx::Renderer {
   VkShaderModule tess_control_modules_[8] = {};
   // Point lists whose vertex shader runs once a point: the geometry shader that makes a point's four corners
   // (point_shader.cpp), by the vertex shader's interpolators and point coordinates (its modification), made on first
-  // use. ANY360_POINT_GEOMETRY=0: the vertex shader run once a corner, as without geometry shaders.
+  // use. For lists of kPointGeometryMinimum points or more: below, the vertex runs saved are not worth the extra stage
+  // (Crackdown's city, small lists: 0.04 ms a frame slower on NVIDIA). Not on RADV by default (not measured there).
+  // ANY360_POINT_GEOMETRY=0: the vertex shader once a corner, as without geometry shaders; 1: once a point wherever
+  // the device can, any count.
+  static constexpr uint32_t kPointGeometryMinimum = 32;
   VkShaderModule PointModule(uint64_t vs_modification);
   VkShaderModule point_modules_[17][2] = {};
   bool point_geometry_ = false;
+  uint32_t point_geometry_minimum_ = kPointGeometryMinimum;
+  bool radv_ = false;
   // A resolve's exponent bias on the GPU: an RGBA16F resolve image's texels over a rectangle times 2^bias, in place
   // (scale_shader.cpp; its sets from the batch's depth pool).
   bool ScalePass();
