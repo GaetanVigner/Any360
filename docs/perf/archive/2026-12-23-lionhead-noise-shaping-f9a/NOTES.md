@@ -145,8 +145,8 @@ median of 5 alternating runs. The native allocates nothing and uses 0 bytes a ca
 - The native agrees within 8% between the two runs. The original varies more (up to 1.5x on 2 channels).
 - The suite in the same slot: exit 0, 137 of 137 tests, 0 validation messages on NVIDIA and Radeon (48 runs under
   the layer).
-- **The rows stay open against the 100x target:** 5x to 10x, with no limit proof. The next version runs the channels
-  side by side (see "Limit (open)"), and its limit analysis will count the chain across the channels in parallel.
+- **The rows stay open against the 100x target:** 5x to 10x. The bound in "Limit (open)" puts 100x out of reach for
+  an exact result.
 - The suite ran green on 6be1c9e1. The branch was then rebased over data, `tools/xdk_crt.py` and the two generated
   test tables of 2dd66600 (`layer/xdk/tests/d3d_title_layouts.inc` and `d3d_title_binding_layouts.inc`, included by
   `xdk_d3d_state_tests` and `xdk_d3d_binder_variants_tests`). This suite did not cover them.
@@ -154,16 +154,71 @@ median of 5 alternating runs. The native allocates nothing and uses 0 bytes a ca
 
 ## Limit (open)
 
-- These rows are "open": correct and faster, with no proof yet.
+- These rows are "open": correct and faster, and further from the best bound found than 1.3x.
 - Inside one channel, each sample waits on the last through about fifteen dependent floating-point steps: y, then the
   shaped value, the dither add, the scale, the half-away rounding, the conversion to an integer and back, the step,
   the error, its float rounding, h[0] e plus the partial sum, the float rounding, then the next shaped value. That is
-  roughly 60 cycles, 12 to 15 ns, which is where the native sits.
-- The next step works across channels. The only thing channels share is the generator: a linear congruential one with
-  a draw count independent of the data (the quiet flag consumes its draws too). Channel c can therefore start from a
-  jump-ahead of 2 x samples x c draws and run beside the other channels, interleaved and then in SIMD lanes. That
-  requires declining any filter, delay line or buffer shared between channels.
-- A limit proof must count the chain across all channels in parallel: LIMITS.md waits for that version.
+  roughly 60 cycles, 12 to 15 ns.
+- Channels share only the generator: a linear congruential one with a draw count independent of the data (the quiet
+  flag consumes its draws too). Channel c can therefore start from a jump-ahead of 2 x samples x c draws and run
+  beside the other channels.
+
+### Step B: channels side by side (dropped)
+
+Step B ran the later channels as lanes, interleaved sample by sample, each from the jumped-ahead generator, and
+declined any filter, delay line or buffer shared between channels. It was exact: title-free test 669 cases, 2731
+checks, 0 failing (the three overlapping layouts at 0 channels side by side); Fable II through the ABI 669 cases, 1978
+checks, 0 different. It was slower than this version on every row, so it was dropped. The code stays on the branch
+`lionhead-noise-shaping-f9b-dropped` (4864167f).
+
+Bench, ns a call, 256 samples a channel, in place, median of 5 alternating runs, 0 bytes and 0 allocations on both
+sides. One run on lot G, not an exclusive lane (`step_b_channels_side_by_side_lot_g.txt`):
+
+| Row | Original | This version (F9a) | Step B | Step B against F9a |
+|---|---|---|---|---|
+| 2 ch x 256, N 23 | 49,856 | 10,542 | 12,296 | 0.86x |
+| 2 ch x 256, N 31 | 56,933 | 10,327 | 14,335 | 0.72x |
+| 2 ch x 256, N 63 | 105,129 | 14,027 | 24,006 | 0.58x |
+| 6 ch x 256, N 23 | 156,368 | 29,059 | 39,934 | 0.73x |
+| 6 ch x 256, N 31 | 212,003 | 33,001 | 42,108 | 0.78x |
+| 6 ch x 256, N 63 | 357,468 | 45,313 | 74,377 | 0.61x |
+
+It loses at 2 and at 6 channels, so limiting it to some channel counts would not save it. The likely cost, not
+profiled: the lanes' bookkeeping, and 6 lanes' partial sums spilling to memory (about 3 memory operations a
+tap-channel).
+
+A SIMD version was not written. From the chain (latency and ports), it would gain at most 1.0x to 1.15x over the
+interleaved scalar form at 6 channels, under the 1.3x needed.
+
+### Bound
+
+This is the best bound we found for an exact result: one rounding to single per tap and sample-by-sample feedback. A
+different arrangement could hide the filter differently, so it is not a proof that nothing can do better.
+
+- The filter costs about 1.5 FP uops a tap-channel: about 36, 48 and 96 uops a channel-sample at N 23, 31 and 63. The
+  rest of the sample is about 20 uops, on a chain of about 60 cycles. The core issues about 3 FP uops a cycle.
+- With the channels interleaved: cycles a sample = max(60, C x (filter + 20) / 3), times 256 samples.
+- The clock was not measured on its own. The Ryzen 7 7800X3D reports 4.2 GHz base and boosts to about 5.05 GHz. The
+  table uses 4.2 GHz; at 5.05 GHz the bound is 17% lower in ns.
+- Measured: this version on the exclusive lane, run 1.
+
+| Row | Bound, cycles | Bound, ns at 4.2 GHz | Measured | Gap | State |
+|---|---|---|---|---|---|
+| 2 ch x 256, N 23 | 15,360 | 3,660 | 9,078 | 2.5x | open |
+| 2 ch x 256, N 31 | 15,360 | 3,660 | 10,002 | 2.7x | open |
+| 2 ch x 256, N 63 | 19,712 | 4,690 | 13,891 | 3.0x | open |
+| 6 ch x 256, N 23 | 28,672 | 6,830 | 28,533 | 4.2x | open |
+| 6 ch x 256, N 31 | 34,816 | 8,290 | 30,047 | 3.6x | open |
+| 6 ch x 256, N 63 | 59,392 | 14,140 | 40,487 | 2.9x | open |
+
+Why the rows stay open:
+
+- This version runs the channels one after another, so it pays the 60-cycle chain on every channel-sample. That form's
+  own bound, 60 x 256 x C cycles, is 7.3 us for 2 channels and 21.9 us for 6 at 4.2 GHz.
+- The native is within 1.24x (2 ch, N 23) to 1.30x (6 ch, N 23) of that bound. At N 63 it is 1.85x (6 ch), because
+  the filter is not fully hidden behind the chain.
+- Only working across channels can close the rest of the gap. Step B, the one attempt, lost.
+- 100x is out of reach by this bound: even at the bound, 6 ch, N 31 is about 25x faster than the original.
 
 ## Bind line for Fable II (not applied to the port)
 
@@ -184,3 +239,5 @@ image.
 - `lionhead_noise_shaping_bench_run1.txt`, `lionhead_noise_shaping_bench_run2.txt`: bench runs (lot C).
 - `lionhead_noise_shaping_bench_first_lot_r.txt`: the first reading (lot R, non-exclusive).
 - `lionhead_noise_shaping_bench_lane_run1.txt`, `lionhead_noise_shaping_bench_lane_run2.txt`: the exclusive lane's runs.
+- `step_b_channels_side_by_side_lot_g.txt`: step B against this version and the original (lot G, one run, not
+  exclusive).

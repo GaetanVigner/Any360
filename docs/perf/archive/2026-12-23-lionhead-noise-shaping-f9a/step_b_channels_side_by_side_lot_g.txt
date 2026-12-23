@@ -1,0 +1,25 @@
+﻿lionhead_noise_shaping_builds_tests_fable2 bench (lot of cores given by the caller)
+ns a call (256 samples a channel, in place), 5 alternating runs, the median kept:
+  (function)                           | (original) |   (Any360)  (bytes) (alloc) |  (speed)
+  Lionhead NoiseShapeBlock 2x256 N23   |    49856.2 |    12296.4      0.0     0.0 |    4.05x
+  Lionhead NoiseShapeBlock 2x256 N31   |    56932.6 |    14334.5      0.0     0.0 |    3.97x
+  Lionhead NoiseShapeBlock 2x256 N63   |   105128.6 |    24005.8      0.0     0.0 |    4.38x
+  Lionhead NoiseShapeBlock 6x256 N23   |   156368.4 |    39933.6      0.0     0.0 |    3.92x
+  Lionhead NoiseShapeBlock 6x256 N31   |   212002.8 |    42108.3      0.0     0.0 |    5.03x
+  Lionhead NoiseShapeBlock 6x256 N63   |   357467.6 |    74377.1      0.0     0.0 |    4.81x
+against F9a's native (one channel at a time), ns a call:
+  2 channels, N 23: F9a 10541.8 ns, now 12296.4 ns, 0.86x
+  2 channels, N 31: F9a 10326.8 ns, now 14334.5 ns, 0.72x
+  2 channels, N 63: F9a 14027.4 ns, now 24005.8 ns, 0.58x
+  6 channels, N 23: F9a 29058.8 ns, now 39933.6 ns, 0.73x
+  6 channels, N 31: F9a 33000.7 ns, now 42108.3 ns, 0.78x
+  6 channels, N 63: F9a 45312.9 ns, now 74377.1 ns, 0.61x
+the function's own statements on the native's context (no fast samples), ns a call, and the native a sample:
+  2 channels, N 23: statements 47281.0 ns, native 24.02 ns a sample
+  2 channels, N 31: statements 55872.8 ns, native 28.00 ns a sample
+  2 channels, N 63: statements 133180.8 ns, native 46.89 ns a sample
+  6 channels, N 23: statements 156821.0 ns, native 26.00 ns a sample
+  6 channels, N 31: statements 246009.6 ns, native 27.41 ns a sample
+  6 channels, N 63: statements 373981.8 ns, native 48.42 ns a sample
+stack: 304 bytes below r1 on both sides (the function's frame); allocations: 0 on both sides; the native's host locals: 1632 bytes (coefficients and two rows of partial sums)
+lionhead_noise_shaping_builds_tests_fable2 bench: 6 checks, 0 failing
