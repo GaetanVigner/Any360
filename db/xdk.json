@@ -483,7 +483,7 @@
    "nfsmw": "0x826BDBA0",
    "sonic06": "0x826DF680"
   },
-  "note": "the long forward copy; leaves its destination register (64 bits) at r1 - 8. Any360: xdk::CrtMemcpy, the one function the three titles bind (docs/NATIVE_FUNCTIONS.md)"
+  "note": "the long forward copy; leaves its destination register (64 bits) at r1 - 8. Any360: xdk::CrtMemcpy, the one function the three titles bind (docs/NATIVE_FUNCTIONS.md). Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, shown by xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read in overlapping pieces (both ends first, 128 bytes or less) or by the host's memmove (rep movsb from 8 KB to 1.5 MB), so with another thread writing the source a copy could return one of its aligned doublewords (words when source and destination differ by 4 mod 8) torn between two values, which the function's own code never does; every title binding it; fixed in: not yet (branch memcpy-word-order, crt.h MoveAscending / MoveDescending)"
  },
  {
   "name": "memcpy (plain forward copy)",
@@ -499,7 +499,7 @@
    "farcry3": "0x8360D938",
    "gta4": "0x82990CB8"
   },
-  "note": "bytes to alignment, then words; the same instructions in the three titles. Any360: xdk::CrtCopyForward, bound in the three"
+  "note": "bytes to alignment, then words; the same instructions in the three titles. Any360: xdk::CrtCopyForward, bound in the three. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, shown by xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read by memcpy's native copy (overlapping pieces, or the host's memmove), so with another thread writing the source a copy could return one of its aligned words torn between two values, which the function's own code never does; every title binding it; fixed in: not yet (branch memcpy-word-order, crt.h MoveAscending / MoveDescending)"
  },
  {
   "name": "memcpy_s",
@@ -512,7 +512,7 @@
    "burnoutparadise": "0x88869538",
    "forza2": "0x82412F68"
   },
-  "note": "destination, size, source, count: 0 for a count of 0, memcpy from its 112-byte frame then 0; EINVAL / ERANGE through _invalid_parameter otherwise. Any360: xdk::CrtMemcpyS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "destination, size, source, count: 0 for a count of 0, memcpy from its 112-byte frame then 0; EINVAL / ERANGE through _invalid_parameter otherwise. Any360: xdk::CrtMemcpyS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, shown by xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) its copy is memcpy's native copy, so with another thread writing the source a copy could return one of its aligned doublewords torn between two values, which the function's own code never does; every title binding it; fixed in: not yet (branch memcpy-word-order, crt.h MoveAscending / MoveDescending)"
  },
  {
   "name": "memmove",
@@ -531,7 +531,7 @@
    "gta4": "0x82991F30",
    "nfsmw": "0x826B99B0"
   },
-  "note": "the same instructions in the three titles: memcpy below the source (signed compare), a backward copy above it. Any360: xdk::CrtMemmove, bound in the three"
+  "note": "the same instructions in the three titles: memcpy below the source (signed compare), a backward copy above it. Any360: xdk::CrtMemmove, bound in the three. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, shown by xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read by memcpy's native copy on memcpy's side and, from the end, by overlapping pieces or the host's memmove, so with another thread writing the source a copy could return one of its aligned doublewords or words torn between two values, which the function's own code never does; every title binding it; fixed in: not yet (branch memcpy-word-order, crt.h MoveAscending / MoveDescending)"
  },
  {
   "name": "memmove_s",
@@ -543,7 +543,7 @@
    "forza2": "0x82413040",
    "burnoutparadise": "0x8885EFE0"
   },
-  "note": "as memcpy_s with memmove from a 96-byte frame. Any360: xdk::CrtMemmoveS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game"
+  "note": "as memcpy_s with memmove from a 96-byte frame. Any360: xdk::CrtMemmoveS (the error paths declined); bound by tools/xdk_crt.py (by its instructions) in every title listed, run with any360_xdk_unchecked until checked in game. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, shown by xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) its copy is memmove's native copy, so with another thread writing the source a copy could return one of its aligned doublewords or words torn between two values, which the function's own code never does; every title binding it; fixed in: not yet (branch memcpy-word-order, crt.h MoveAscending / MoveDescending)"
  },
  {
   "name": "memset",
@@ -4377,7 +4377,7 @@
    "farcry3": "0x8362ACA0",
    "codbo": "0x824CF050"
   },
-  "note": "the XDK's vector copy next to XAPI: 16-byte vectors, dcbt ahead of the source, dcbz128 ahead of the destination; named after what it does (its name is not in the titles). Three builds of the same steps. Any360: xdk::XMemCpy for ranges that do not overlap, bound in the three"
+  "note": "the XDK's vector copy next to XAPI: 16-byte vectors, dcbt ahead of the source, dcbz128 ahead of the destination; named after what it does (its name is not in the titles). Three builds of the same steps. Any360: xdk::XMemCpy for ranges that do not overlap, bound in the three. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, shown by xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read by the host's memmove (the first and last 32 bytes loaded first, or rep movsb), so with another thread writing the source a copy could return one of its aligned 16-byte vectors torn between two values, which the function's own code never does; every title binding it; fixed in: not yet (branch memcpy-word-order, crt.h MoveAscending / MoveDescending)"
  },
  {
   "name": "XMemSet",
