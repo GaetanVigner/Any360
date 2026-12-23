@@ -145,9 +145,15 @@ def recognise(generated, learn=False):
     return builds[0] if builds else None
 
 
+def byte(build):
+    """The byte's offset, or the value that says the function does not test it."""
+    if build['no_link_byte'] is None:
+        return '::any360::host::rexglue::d3d_draw::kNoLinkByteUnread'
+    return str(build['no_link_byte'])
+
+
 def handler(build):
-    byte = 'kNoLinkByteUnread' if build['no_link_byte'] is None else str(build['no_link_byte'])
-    return 'LinkShadersWith<%d, %s, %d, %d>' % (build['first'], byte, build['counts'], build['outputs'])
+    return 'LinkShadersWith<%d, %s, %d, %d>' % (build['first'], byte(build), build['counts'], build['outputs'])
 
 
 def main():
