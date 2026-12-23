@@ -8850,6 +8850,134 @@ int main(int argc, char** argv) {
     }
   }
 
+  // Colour words into depth (CopyColourWords) in one draw against the three passes (copy out, compute, draw in), word
+  // for word: a colour surface of varied words (every tile half different, float24 exponents 0 and 15, depth 0 and
+  // 0xFFFFFF, stencil bytes of every value) at pitch 200 (2.5 tiles: the last tile's halves not swapped), into D24S8
+  // and D24FS8 surfaces on the device's host depth format and on D32S8, from k_8_8_8_8 and k_2_10_10_10, 1x and 2x
+  // (the layers: loaded from the rows after the three passes, written by the draw), scales 1 and 2, over row ranges
+  // that start at other tile rows on each side and one cut by the end of the surface. Every depth texel and stencil
+  // byte of the rows (and of the layers) equal; each also checked against the word it came from.
+  {
+    constexpr uint32_t kPitch = 200;
+    struct Rows {
+      uint32_t colour_row, depth_row, rows;
+    };
+    const Rows cases[3] = {{0, 0, 4}, {3, 1, 5}, {254, 250, 6}};  // the last: the colour's end cuts it at 2 tile rows
+    uint32_t combos = 0, fused_draws = 0, layer_draws = 0, differ = 0, layer_differ = 0, wrong_stencil = 0, wrong_depth = 0;
+    uint32_t loads_fused = 0, failed = 0;
+    for (const uint32_t scale : {1u, 2u}) {
+      for (const bool force_d32 : {false, true}) {
+        vk::VulkanRenderer r2(device, g_memory, kMemory, scale);
+        if (force_d32) r2.SetDepthFormat(VK_FORMAT_D32_SFLOAT_S8_UINT);
+        CHECK(r2.Initialize());
+        vk::VulkanRenderer::Surface* probe = r2.GetSurface({1024, kPitch, 0, 1});
+        CHECK(probe != nullptr);
+        if (!probe) continue;
+        const bool host_unorm = probe->image.format == VK_FORMAT_D24_UNORM_S8_UINT;
+        const uint32_t width = kPitch * scale, rows_per_tile = 16 * scale, height = probe->image.height;
+        for (const uint32_t colour_format : {0u, 2u}) {
+          const vk::SurfaceKey colour_key{0, kPitch, colour_format, 0};
+          vk::VulkanRenderer::Surface* colour = r2.GetSurface(colour_key);
+          CHECK(colour != nullptr);
+          if (!colour) continue;
+          // The colour words: a hash of the texel, with chosen words in the first rows of each case's range.
+          std::vector<uint32_t> words(size_t(width) * colour->image.height);
+          for (size_t i = 0; i < words.size(); ++i) {
+            uint32_t h = uint32_t(i) * 0x9E3779B9u + colour_format * 0x85EBCA6Bu;
+            h ^= h >> 15, h *= 0x2C1B3C6Du, h ^= h >> 12;
+            words[i] = h;
+          }
+          const uint32_t chosen[] = {0x00000000u, 0xFFFFFFFFu, 0x000000FFu, 0xFFFFFF00u, 0x0FFFFF5Au, 0x00000A01u,
+                                     0xF000007Fu, 0xEFFFFF80u, 0x10000033u, 0x7FFFFFC3u, 0x80000011u, 0x00001000u};
+          for (const Rows& c : cases) {
+            const size_t first = size_t(c.colour_row) * rows_per_tile * width;
+            for (uint32_t k = 0; k < std::size(chosen); ++k) {
+              words[first + 3 * k] = chosen[k];                               // in a tile's first half
+              words[first + size_t(width) + 40 * scale + 3 * k] = chosen[k];  // in its second half, a row below
+            }
+          }
+          std::vector<uint8_t> bytes(words.size() * 4);
+          std::memcpy(bytes.data(), words.data(), bytes.size());
+          for (const uint32_t depth_format : {0u, 1u}) {
+            for (const bool views : {false, true}) {
+              // A surface of its own for each: layers made for one are not there in the others.
+              const vk::SurfaceKey depth_key{1024 + 8 * (colour_format + depth_format * 4 + (views ? 1 : 0)), kPitch, depth_format, 1};
+              for (const Rows& c : cases) {
+                std::vector<uint32_t> depth[2], layer_depth[2];
+                std::vector<uint8_t> stencil[2], layer_stencil[2];
+                for (const bool fused : {false, true}) {
+                  r2.SetColourWordsPasses(fused, fused);
+                  CHECK(r2.WriteRowsForTests(colour_key, 0, width, colour->image.height, bytes));
+                  CHECK(r2.ClearDepthStencil(depth_key, 0.375f, 0xC3));
+                  if (views) {
+                    CHECK(r2.MakeViewsForTests(depth_key));
+                  }
+                  const vk::RendererStats before = r2.stats();
+                  CHECK(r2.CopyColourWordsForTests(colour_key, depth_key, c.colour_row, c.depth_row, c.rows, views));
+                  const vk::RendererStats& after = r2.stats();
+                  failed += after.failed - before.failed;
+                  if (fused) {
+                    fused_draws += uint32_t(after.colour_words_fused - before.colour_words_fused);
+                    layer_draws += uint32_t(after.colour_words_layers - before.colour_words_layers);
+                    loads_fused += after.view_loads - before.view_loads;
+                  }
+                  CHECK(r2.ReadDepthStencilForTests(depth_key, false, depth[fused], stencil[fused]));
+                  if (views) {
+                    CHECK(r2.ReadDepthStencilForTests(depth_key, true, layer_depth[fused], layer_stencil[fused]));
+                  }
+                }
+                ++combos;
+                for (size_t i = 0; i < depth[0].size() && i < depth[1].size(); ++i) {
+                  differ += depth[0][i] != depth[1][i] || stencil[0][i] != stencil[1][i];
+                }
+                differ += depth[0].size() != depth[1].size() || depth[0].empty();
+                for (size_t i = 0; views && i < layer_depth[0].size() && i < layer_depth[1].size(); ++i) {
+                  layer_differ += layer_depth[0][i] != layer_depth[1][i] || layer_stencil[0][i] != layer_stencil[1][i];
+                }
+                layer_differ += views && (layer_depth[0].size() != layer_depth[1].size() || layer_depth[0].empty());
+                // Against the words: the texels the copy wrote, each tile's halves swapped (not past the width).
+                const uint32_t top = c.depth_row * rows_per_tile, source_top = c.colour_row * rows_per_tile;
+                const uint32_t copied = std::min({c.rows * rows_per_tile, height - top, colour->image.height - source_top});
+                const uint32_t half = 40 * scale;
+                for (uint32_t y = 0; y < copied && depth[1].size() == size_t(width) * height; ++y) {
+                  for (uint32_t x = 0; x < width; ++x) {
+                    const uint32_t within = x % (2 * half);
+                    uint32_t from = x - within + (within < half ? within + half : within - half);
+                    if (from >= width) from = x;
+                    const uint32_t word = words[size_t(source_top + y) * width + from];
+                    const size_t at = size_t(top + y) * width + x;
+                    wrong_stencil += stencil[1][at] != (word & 0xFF);
+                    const uint32_t d24 = word >> 8, got = depth[1][at];
+                    // float24: 4 exponent bits (bias 15), 20 mantissa bits, as a float (up to 2: a float depth
+                    // attachment may keep it or clamp it to 1).
+                    const uint32_t f24 = (d24 >> 20) == 0 ? std::bit_cast<uint32_t>(float(d24 & 0xFFFFF) * 0x1p-34f)
+                                                          : (d24 << 3) + 0x38000000u;
+                    bool ok;
+                    if (depth_format == 1) {
+                      const double unorm = std::min(double(std::bit_cast<float>(f24)) * 16777215.0 + 0.5, 16777215.0);
+                      ok = host_unorm ? std::abs(int64_t(got) - int64_t(unorm)) <= 1
+                                      : got == f24 || (f24 > 0x3F800000u && got == 0x3F800000u);
+                    } else {
+                      ok = host_unorm ? got == d24 : std::lround(double(std::bit_cast<float>(got)) * 16777215.0) == long(d24);
+                    }
+                    wrong_depth += !ok;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    std::printf("gfx_render_tests: colour words into depth, one draw against three passes: %u cases, %u texels differ "
+                "in the rows, %u in the layers; %u stencil bytes and %u depth texels unlike their words; %u fused draws, "
+                "%u into the layers, %u layer loads after them, %u failed\n",
+                combos, differ, layer_differ, wrong_stencil, wrong_depth, fused_draws, layer_draws, loads_fused, failed);
+    CHECK(combos == 2 * 2 * 2 * 2 * 2 * 3 && differ == 0 && layer_differ == 0 && wrong_stencil == 0 && wrong_depth == 0 &&
+          failed == 0);
+    CHECK(!device.stencil_export() || (fused_draws == combos && layer_draws == combos / 2 && loads_fused == 0));
+  }
+
   std::printf("gfx_render_tests: guest memory %s\n", renderer.guest_memory_in_place() ? "read in place" : "copied per draw");
   std::printf("gfx_render_tests: %d failing checks\n", g_failures);
   return g_failures ? 1 : 0;
