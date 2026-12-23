@@ -1,0 +1,22 @@
+scenario                           variant             slept%   late%   mean us  worst us  loose%
+frame limiter                      main                  83.2    0.05        45        72   100.0
+frame limiter                      zero-delay            83.2    0.05        45        72   100.0
+frame limiter                      zero-delay, held      83.2    0.05        45        72   100.0
+render +-0.5 ms                    main                   0.2    0.03       245       398   100.0
+render +-0.5 ms                    zero-delay            72.4    4.42       781      1471    99.2
+render +-0.5 ms                    zero-delay, held      67.3    1.41       878      1012   100.0
+render +-1 ms                      main                   0.0    0.01       792       792    88.8
+render +-1 ms                      zero-delay            78.0   36.63       529      1503    67.5
+render +-1 ms                      zero-delay, held      66.4    1.74       773      1487    99.9
+render +-1.5 ms                    main                  14.0   16.73       518      1503    30.9
+render +-1.5 ms                    zero-delay            86.6   79.46       514      1501    23.9
+render +-1.5 ms                    zero-delay, held      66.7   18.74       528      1451    83.1
+render +-2 ms                      main                  48.2   57.99       514      1498     8.5
+render +-2 ms                      zero-delay            89.9   93.85       519      1489     7.6
+render +-2 ms                      zero-delay, held      76.1   57.36       511      1512    44.7
+render +-1 ms, 2% slow frames      main                   0.1    0.15       509       967    76.0
+render +-1 ms, 2% slow frames      zero-delay            79.5   43.24       525      1444    61.1
+render +-1 ms, 2% slow frames      zero-delay, held      48.1    2.92       539      1004    99.3
+polling, no cadence                main                  46.8   30.54       433      1495     0.0
+polling, no cadence                zero-delay            65.0   55.60       365      1510     0.0
+polling, no cadence                zero-delay, held      65.0   55.60       365      1510     0.0
