@@ -1404,6 +1404,77 @@ std::vector<Case> Cases() {
                    [](const Call& c) -> uint64_t { return xdk::CrtStrncpy(g_memory, c.dest, c.source, c.size >> 16) ? c.dest : ~0ull; },
                    nullptr, nullptr, 400});
 #endif
+#if defined(ANY360_CRT_REF_XMEMCPY) && defined(ANY360_CRT_REF_XMEMSET)
+  // The vector copy and fill on every size from 0 to 639 at random alignments (then random sizes to 8 KB): the 256
+  // bytes on each side of the destination compared too (the call's dest is 256 below the one the function gets, its
+  // size in the high half). The fill's value 0 (the code's zeroing path) one call in three.
+  {
+    auto edge_calls = [](uint32_t seed) {
+      std::vector<Call> calls(64);
+      xdk_bench::Random random(seed * 4241u + 11);
+      for (uint32_t i = 0; i < 64; ++i) {
+        const uint32_t size = seed <= 40 ? (seed - 1) * 16 + i % 16 : random.Next() % 8192;
+        calls[i] = {0x100000 + random.Next() % 1024, 0x200000 + random.Next() % 1024, size};
+      }
+      return calls;
+    };
+    auto put = [](const Call& c) {
+      for (uint32_t i = 0; i < 8192 + 512; ++i) *H(c.dest + i) = uint8_t(i * 7 + 1);
+      for (uint32_t i = 0; i < c.size; ++i) *H(c.source + i) = uint8_t(i * 31 + (i >> 8) + c.size);
+    };
+    auto value = [](const Call& c) -> uint32_t { return c.source % 3 ? 0xFFFFFF00u | (c.source & 0xFF) : 0; };
+    cases.push_back({"XMemCpy (edge sizes)", edge_seeds, "check", edge_calls, put,
+                     [](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.dest + 256, x.r4.u64 = c.source, x.r5.u64 = c.size;
+                       return RunReference(ANY360_CRT_REF_XMEMCPY, x);
+                     },
+                     [](const Call& c) -> uint64_t {
+                       return xdk::XMemCpy(g_memory, c.dest + 256, c.source, c.size, true) ? c.dest + 256 : ~0ull;
+                     },
+                     nullptr, nullptr, 8192 + 448, true});
+    cases.push_back({"XMemSet (edge sizes)", edge_seeds, "check", edge_calls, put,
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = c.dest + 256, x.r4.u64 = value(c), x.r5.u64 = c.size;
+                       return RunReference(ANY360_CRT_REF_XMEMSET, x);
+                     },
+                     [=](const Call& c) -> uint64_t {
+                       return xdk::XMemSet(g_memory, c.dest + 256, value(c), c.size, true) ? c.dest + 256 : ~0ull;
+                     },
+                     nullptr, nullptr, 8192 + 448, true});
+  }
+#endif
+#if defined(ANY360_CRT_REF_TOLOWER)
+  // tolower on the whole register: every byte value, the same negative, with the upper half set, random bits.
+  {
+    auto argument = [](const Call& c) -> uint64_t {
+      const uint64_t low = c.source & 0xFF;
+      switch (c.source >> 8 & 3) {
+        case 0: return low;
+        case 1: return uint64_t(int64_t(int8_t(low)));
+        case 2: return low | uint64_t(c.size) << 32;
+        default: return uint64_t(c.size) << 32 | c.source;
+      }
+    };
+    cases.push_back({"tolower (whole register)", edge_seeds, "check",
+                     [](uint32_t seed) {
+                       std::vector<Call> calls(64);
+                       xdk_bench::Random random(seed * 131u + 17);
+                       // The first sixteen seeds: every byte value of each of the first four kinds in turn.
+                       for (uint32_t i = 0; i < 64; ++i)
+                         calls[i] = {0x1000, seed <= 16 ? (seed - 1) * 64 + i : random.Next(), random.Next()};
+                       return calls;
+                     },
+                     nothing,
+                     [=](const Call& c) {
+                       Ctx& x = Fresh();
+                       x.r3.u64 = argument(c);
+                       return RunReference(ANY360_CRT_REF_TOLOWER, x);
+                     },
+                     [=](const Call& c) { return xdk::CrtTolower(argument(c)); }, nullptr, nullptr, 16});
+  }
+#endif
 #if defined(ANY360_CRT_REF_GET_LAST_ERROR) || defined(ANY360_CRT_REF_SET_LAST_ERROR)
   // XAPI's last error: each call its own control region (r13, at the call's destination) naming its own thread 512
   // bytes on, the error at the thread's +352; a call of size 1 finds the region's +336 set (a DPC runs: GetLastError
@@ -1793,13 +1864,17 @@ struct MathCase {
   double (*ops)(const Latency&);
   bool (*may_decline)(double, double) = nullptr;  // the calls the native leaves to the function's own code
   double (*host)(double, double) = nullptr;       // the host C library's function, timed and compared beside
+  uint32_t below = 16;                            // the bytes below r1 compared (with the 48 above)
 };
 
-uint64_t g_stack_ref[8], g_stack_nat[8];
+uint64_t g_stack_ref[16], g_stack_nat[16];
+// What the caller has in f30 and f31, which a build of sin and cos saves below r1.
+const xdk::CrtTrigSaved kSaved{0x3FE123456789ABCDull, 0xC00FEDCBA9876543ull};
 
 double RefMath(void (*f)(Ctx&, const Memory&), double x, double y) {
   Ctx& c = Fresh();
   c.f1.f64 = x, c.f2.f64 = y;
+  c.f30.u64 = kSaved.f30, c.f31.u64 = kSaved.f31;
   f(c, g_memory);
   return c.f1.f64;
 }
@@ -1807,6 +1882,8 @@ double RefMath(void (*f)(Ctx&, const Memory&), double x, double y) {
 #ifdef ANY360_CRT_REF_SIN
 NOINLINE double RefSin(double x, double) { return RefMath(ANY360_CRT_REF_SIN, x, 0); }
 NOINLINE double RefCos(double x, double) { return RefMath(ANY360_CRT_REF_COS, x, 0); }
+#endif
+#ifdef ANY360_CRT_REF_ASIN
 NOINLINE double RefAsin(double x, double) { return RefMath(ANY360_CRT_REF_ASIN, x, 0); }
 NOINLINE double RefAtan2(double y, double x) { return RefMath(ANY360_CRT_REF_ATAN2, y, x); }
 NOINLINE double RefPow(double x, double y) { return RefMath(ANY360_CRT_REF_POW, x, y); }
@@ -1867,6 +1944,52 @@ std::vector<std::pair<double, double>> PowEdges() {
   return edges;
 }
 #endif
+#ifdef ANY360_CRT_REF_TRIG_BUILD
+// Another title's sin and cos: their build read from their code by tools/crt_reference_models.py.
+const xdk::CrtTrigBuild kTitleTrig{ANY360_CRT_REF_TRIG_BUILD};
+NOINLINE double NatTitleSin(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtSin(g_memory, kTitleTrig, kStack, x, r, &kSaved);
+  return r;
+}
+NOINLINE double NatTitleCos(double x, double, bool& ok) {
+  double r = 0;
+  ok = xdk::CrtCos(g_memory, kTitleTrig, kStack, x, r, &kSaved);
+  return r;
+}
+// Arguments of every exponent and sign, the special values, the ranges the functions are used on; NaNs too, which the
+// native declines.
+bool TrigDeclines(double x, double) { return std::isnan(x); }
+std::vector<std::pair<double, double>> TrigEdges() {
+  std::vector<std::pair<double, double>> out;
+  for (double x : {0.0, -0.0, double(INFINITY), -double(INFINITY), double(NAN), 0.5, -0.5, 1.0, -1.0, 1.5707963267948966,
+                   3.141592653589793, 6.283185307179586, 4.9406564584124654e-324, -4.9406564584124654e-324,
+                   2.2250738585072014e-308, 1.7976931348623157e308, 9.3e18, -9.3e18})
+    out.push_back({x, 0.0});
+  // Around the largest |x| the reduction takes (the table's + 16; cos adds the table's + 0 to |x| first).
+  const auto at = [](uint32_t offset) {
+    uint64_t v;
+    std::memcpy(&v, H(kTitleTrig.table + offset), 8);
+    return std::bit_cast<double>(std::byteswap(v));
+  };
+  for (double limit : {at(16), at(16) - at(0)}) {
+    double low = limit, high = limit;
+    for (int i = 0; i < 8; ++i) {
+      out.push_back({low, 0.0}), out.push_back({-low, 0.0}), out.push_back({high, 0.0}), out.push_back({-high, 0.0});
+      low = std::nextafter(low, 0.0), high = std::nextafter(high, double(INFINITY));
+    }
+  }
+  xdk_bench::Random random(41);
+  const auto u = [&](double lo, double hi) { return lo + (hi - lo) * (random.Next() / 4294967296.0); };
+  for (int i = 0; i < 20000; ++i) {
+    out.push_back({std::bit_cast<double>(uint64_t(random.Next()) << 32 | random.Next()), 0.0});
+    out.push_back({u(-10, 10), 0.0});
+    out.push_back({u(-1e6, 1e6), 0.0});
+    out.push_back({(int32_t(random.Next() % 4001) - 2000) * 0.7853981633974483, 0.0});  // the quadrants' ends
+  }
+  return out;
+}
+#endif
 NOINLINE double NatSin(double x, double, bool& ok) {
   double r = 0;
   ok = xdk::CrtSin(g_memory, kTrig, kStack, x, r);
@@ -1908,7 +2031,14 @@ std::vector<std::pair<double, double>> Uniform(double lo, double hi, double lo2,
 // is that order; operations that do not wait on one another are counted once, the longer of the two chains).
 std::vector<MathCase> MathCases() {
   std::vector<MathCase> cases;
-#ifdef ANY360_CRT_REF_SIN
+#ifdef ANY360_CRT_REF_TRIG_BUILD
+  cases.push_back({"sin", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 1), RefSin, NatTitleSin,
+                   [](const Latency& l) { return 2 * l.bits + 4 * l.mul + 10 * l.fma + l.convert; }, TrigDeclines, nullptr, 64});
+  cases.push_back({"cos", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 2), RefCos, NatTitleCos,
+                   [](const Latency& l) { return 2 * l.bits + 2 * l.add + 3 * l.mul + 10 * l.fma + l.convert; }, TrigDeclines,
+                   nullptr, 64});
+#endif
+#ifdef ANY360_CRT_REF_ASIN
   cases = {
       {"sin", "|x| below the reduction's limit", Uniform(-10, 10, 0, 0, 1), RefSin,
        [](double x, double y, bool& ok) { return NatSin(x, y, ok); },
@@ -1930,7 +2060,7 @@ std::vector<MathCase> MathCases() {
        [](const Latency& l) { return 8 * l.bits + 7 * l.add + 13 * l.mul + 13 * l.fma + l.div + 3 * l.convert; }},
   };
 #endif
-#if defined(ANY360_CRT_REF_ASIN_ACOS) && defined(ANY360_CRT_REF_SIN)
+#if defined(ANY360_CRT_REF_ASIN_ACOS) && defined(ANY360_CRT_REF_ASIN)
   cases.push_back({"acos", "|x| at most 0.5", Uniform(-0.5, 0.5, 0, 0, 10), RefAcos, NatAcos,
                    [](const Latency& l) { return 2 * l.bits + 3 * l.mul + 4 * l.fma + l.div + 2 * l.add; }});
   cases.push_back({"acos", "|x| above 0.5 (the square root)", Uniform(0.5, 1, 0, 0, 11), RefAcos, NatAcos,
@@ -2008,17 +2138,18 @@ void CheckMath(const MathCase& m) {
   for (const auto& [x, y] : m.args) {
     std::memset(H(kStack - 64), 0, 128);
     const double r = m.reference(x, y);
-    std::memcpy(g_stack_ref, H(kStack - 16), sizeof g_stack_ref);
+    const uint32_t span = m.below + 48;
+    std::memcpy(g_stack_ref, H(kStack - m.below), span);
     std::memset(H(kStack - 64), 0, 128);
     bool ok = false;
     const double n = m.native(x, y, ok);
-    std::memcpy(g_stack_nat, H(kStack - 16), sizeof g_stack_nat);
+    std::memcpy(g_stack_nat, H(kStack - m.below), span);
     if (!ok && m.may_decline && m.may_decline(x, y)) {
       ++g_declined;
       continue;
     }
     if (!ok || std::bit_cast<uint64_t>(r) != std::bit_cast<uint64_t>(n) ||
-        std::memcmp(g_stack_ref, g_stack_nat, sizeof g_stack_ref)) {
+        std::memcmp(g_stack_ref, g_stack_nat, span)) {
       if (g_failures < 20) std::printf("DIFFERENT: %s(%.17g, %.17g): %.17g / %.17g%s\n", m.name, x, y, r, n, ok ? "" : " (declined)");
       ++g_failures;
     }
@@ -2049,6 +2180,10 @@ std::vector<MathCase> MathEdges() {
   cases.push_back({"acos", "[-1, 1] in steps of 1/2000", unit, RefAcos, NatAcos, nullptr});
   cases.push_back({"asin (the core, r4 0)", "[-1, 1] in steps of 1/2000", unit, RefCore<0>, NatCore<0>, nullptr});
 #endif
+#ifdef ANY360_CRT_REF_TRIG_BUILD
+  cases.push_back({"sin", "edges", TrigEdges(), RefSin, NatTitleSin, nullptr, TrigDeclines, nullptr, 64});
+  cases.push_back({"cos", "edges", TrigEdges(), RefCos, NatTitleCos, nullptr, TrigDeclines, nullptr, 64});
+#endif
 #ifdef ANY360_CRT_REF_EXP
   cases.push_back({"exp", "edges", edges, RefExp, NatExp, nullptr});
 #endif
@@ -2058,7 +2193,7 @@ std::vector<MathCase> MathEdges() {
   cases.push_back({"pow", "random bits", PowRandomBits(), RefTitlePow, NatTitlePow, nullptr, PowDeclines});
   cases.push_back({"pow", "paths (negative x, subnormals, overflow, underflow, |y| past its limit)", PowPaths(),
                    RefTitlePow, NatTitlePow, nullptr, PowDeclines});
-#elif defined(ANY360_CRT_REF_SIN)
+#elif defined(ANY360_CRT_REF_ASIN)
   cases.push_back({"pow", "special values against each other", PowSpecials(), RefPow,
                    [](double x, double y, bool& ok) { return NatPow(x, y, ok); }, nullptr, PowDeclines});
   cases.push_back({"pow", "random bits", PowRandomBits(), RefPow, [](double x, double y, bool& ok) { return NatPow(x, y, ok); },
