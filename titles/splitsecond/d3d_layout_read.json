@@ -1,0 +1,6 @@
+{
+ "_comment": "Fields of Split/Second's D3D device read by hand in its runtime's code (SPLITSECOND1.DLL; tools/d3d_layout_map.py takes them over the pairings with the reference's): field -> value, the functions that read it, how.",
+ "fields": {
+  "index_buffer": {"value": 11992, "functions": ["sub_888DBC78"], "evidence": "SetIndices stores the buffer (stw r4,11992(r3)) and sets the state's dirty bit 0x80000 (oris r11,r11,8 on ld/std 16(r3)), as Crackdown's sub_826B3A98 does at 11540"}
+ }
+}
