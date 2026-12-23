@@ -1,6 +1,7 @@
-"""Tests for native_roadmap's tracked list: python -m unittest discover -s tools -p "test_*.py"."""
+"""Tests for native_roadmap (its tracked list, its count of call sites): python -m unittest discover -s tools -p "test_*.py"."""
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -93,6 +94,24 @@ class TrackedList(unittest.TestCase):
         del data['batches']['gpu']
         with self.assertRaises(ValueError):
             native_roadmap.tracked_batches(self.db, data)
+
+
+class CallSites(unittest.TestCase):
+    def test_counts_the_calls_of_every_function(self):
+        with tempfile.TemporaryDirectory() as folder:
+            first, second = Path(folder, 'default'), Path(folder, 'module')
+            first.mkdir()
+            second.mkdir()
+            (first / 'title_recomp.0.cpp').write_text(
+                'DEFINE_REX_FUNC(sub_82000100) {\n\tsub_82000200(ctx, base);\n\tsub_82000200(ctx, base);\n'
+                '\t__imp__sub_82000300(ctx, base);\n\tauto* f = &sub_82000400;\n}\n')
+            (first / 'title_recomp.1.cpp').write_text('\tsub_82000200(ctx, base);\n\tsub_8200020A(ctx, base);\n')
+            (first / 'title_init.cpp').write_text('\tsub_82000200(ctx, base);\n')
+            (second / 'module_recomp.0.cpp').write_text('\tsub_82000200(ctx, base);\n')
+            one = native_roadmap.call_sites(str(first))
+            self.assertEqual(one, {'82000200': 3, '8200020A': 1})
+            self.assertEqual(one['82000100'], 0)
+            self.assertEqual(native_roadmap.call_sites([str(first), str(second)]), {'82000200': 4, '8200020A': 1})
 
 
 if __name__ == '__main__':

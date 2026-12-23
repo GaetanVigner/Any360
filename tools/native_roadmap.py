@@ -36,6 +36,7 @@ DB = ROOT / 'db'
 TITLES = ROOT / 'titles'
 
 NOT_NATIVE_INSTRUCTION = {'handled': 'reference', 'missing': 'missing'}
+CALL = re.compile(r'\bsub_([0-9A-F]{8})\(')
 TEXTURE = re.compile(r'^feature: (?:ps|vs) texture format (\d+) .* x(\d+)$')
 RESOLVE_FORMAT = re.compile(r'^feature: resolve source \d+ msaa \d+ dest format (\d+) .* x(\d+)$')
 VERTEX = re.compile(r'^feature: vertex format (\d+) x(\d+)$')
@@ -112,12 +113,11 @@ def gpu_usage_from_features(folder):
             'titles': captures, 'units': {k: dict(v) for k, v in sorted(usage.items())}}
 
 
-def call_sites(generated, address):
-    """Calls of sub_<address> in a title's recompiled code."""
-    pattern = re.compile(rf'\bsub_{address[2:].upper() if address.startswith("0x") else address.upper()}\(')
-    count = 0
+def call_sites(generated):
+    """{address: calls of sub_<address>} of every function a title's recompiled code calls, in one reading of it."""
+    count = Counter()
     for path in inventory.generated_files(generated, '*_recomp.*.cpp'):
-        count += len(pattern.findall(path.read_text(encoding='utf-8', errors='replace')))
+        count.update(CALL.findall(path.read_text(encoding='utf-8', errors='replace')))
     return count
 
 
@@ -132,6 +132,9 @@ def profile_calls():
 
 def areas():
     pipelines = {p.parent.name: load(p) for p in TITLES.glob('*/pipeline.json')}
+    generated = {t: p['generated'] for t, p in pipelines.items()
+                 if p.get('generated') and all(d.exists() for d in inventory.generated_dirs(p['generated']))}
+    calls = {t: call_sites(folders) for t, folders in generated.items()}
     profiles = profile_calls()
     out = []
 
@@ -156,8 +159,7 @@ def areas():
             a = address[2:].upper() if address.startswith('0x') else address.upper()
             if a in profiles.get(title, {}):
                 measured += profiles[title][a]
-            generated = pipelines.get(title, {}).get('generated')
-            sites = call_sites(generated, address) if generated and all(d.exists() for d in inventory.generated_dirs(generated)) else 0
+            sites = calls[title][a] if title in calls else 0
             static += sites
             titles[title] = sites
         units.append({'id': x['name'], 'family': x['library'], 'state': 'missing', 'uses': measured or static,
