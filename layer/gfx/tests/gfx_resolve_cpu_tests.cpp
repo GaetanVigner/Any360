@@ -131,7 +131,6 @@ void Random() {
     FillSamples(rng, r, samples);
     r.samples = samples.data();
     if (!Same(r, a, b, scratch, uint8_t(rng()))) ++failed;
-    CHECK(true);
   }
   CHECK(failed == 0);
   std::printf("random resolves: 2500, %d differ\n", failed);
@@ -210,16 +209,12 @@ void Small() {
     std::memset(b.data(), fill, b.size());
     any360::gfx::vk::WriteTiledSmall(a.data(), kMemory, src.data(), w);
     for (uint32_t y = 0; y < w.height; ++y) {
-      for (uint32_t x = 0; x < w.width;) {
-        const uint32_t tx = w.x + x;
+      for (uint32_t x = 0; x < w.width; ++x) {
         const uint32_t address =
-            w.base + uint32_t(any360::gfx::vk::TiledOffset2D(int32_t(tx), int32_t(w.y + y), w.pitch, w.element == 2 ? 1 : 0));
-        // 8 elements from a multiple of 8 go as one (the whole group within memory or none of it).
-        const uint32_t n = tx % 8 == 0 && x + 8 <= w.width ? 8 : 1;
-        if (uint64_t(address) + n * w.element <= kMemory) {
-          std::memcpy(b.data() + address, src.data() + (size_t(y) * w.width + x) * w.element, n * w.element);
+            w.base + uint32_t(any360::gfx::vk::TiledOffset2D(int32_t(w.x + x), int32_t(w.y + y), w.pitch, w.element == 2 ? 1 : 0));
+        if (uint64_t(address) + w.element <= kMemory) {
+          std::memcpy(b.data() + address, src.data() + (size_t(y) * w.width + x) * w.element, w.element);
         }
-        x += n;
       }
     }
     if (a != b) ++failed;
@@ -239,6 +234,9 @@ struct Case {
 // other paths at 720p.
 constexpr Case kCases[] = {
     {"8888->k_8 1120x720 (Fable II)", ResolveHost::kRgba8, 2, 1120, 720, 0, 0, 0, false, 1},
+    {"8888->k_8 8x8 (Fable II)", ResolveHost::kRgba8, 2, 8, 8, 0, 0, 0, false, 1},
+    {"8888->k_8 16x16 (Fable II)", ResolveHost::kRgba8, 2, 16, 16, 0, 0, 0, false, 1},
+    {"8888->k_8 64x64 (Fable II)", ResolveHost::kRgba8, 2, 64, 64, 0, 0, 0, false, 1},
     {"8888->k_1_5_5_5 swap 256x256", ResolveHost::kRgba8, 3, 256, 256, 0, 1, 0, true, 1},
     {"8888->k_1_5_5_5 swap 128x128", ResolveHost::kRgba8, 3, 128, 128, 0, 1, 0, true, 1},
     {"8888->k_1_5_5_5 swap 64x64", ResolveHost::kRgba8, 3, 64, 64, 0, 1, 0, true, 1},
@@ -298,7 +296,7 @@ void Bench() {
   std::printf("%-38s %12s %12s %7s %14s %14s\n", "case", "reference us", "new us", "x", "ref alloc/B", "new alloc/B");
   for (const Case& c : kCases) {
     const CpuResolve r = Make(c, samples);
-    const int calls = c.width * c.height >= 500000 ? 20 : 400;
+    const int calls = c.width * c.height >= 500000 ? 20 : c.width * c.height <= 4096 ? 20000 : 400;
     double best[2] = {1e30, 1e30};
     any360::sys::AllocCounts spent[2];
     for (int rep = 0; rep < 5; ++rep) {
