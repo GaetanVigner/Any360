@@ -1,0 +1,8 @@
+{
+  "0x829E57B8": ["atexit", "_onexit, -1 when it returns 0; the same instructions as Forza Motorsport 2 0x82413C50 and the same callees"],
+  "0x829E6414": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes; the same instructions as Forza Motorsport 2 0x82419A74 and the same callees"],
+  "0x829FA0A0": ["GetLastError", "a branch to GetLastError; the same instructions as Forza Motorsport 2 0x8240E3D0 and the same callees; a second copy"],
+  "0x829FA190": ["SetLastError", "a branch to SetLastError; the same instructions as Forza Motorsport 2 0x824117C8 and the same callees; a second copy"],
+  "0x82A018E0": ["SetLastError from an NTSTATUS", "RtlNtStatusToDosError of r3, kept as the last error of the thread (unless a DPC runs), returned; named after what it does; the same instructions as Forza Motorsport 2 0x824117E8 and the same callees; a second copy"],
+  "_comment": "Names of Mirror's Edge's C runtime and XAPI functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
+}

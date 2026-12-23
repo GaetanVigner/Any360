@@ -25,6 +25,11 @@
   "the width, height and depth from the fetch constant's +36 by its dimension (+48), +1 (or +3 with +40 bit 31), to *r4, *r5, *r6",
   "the same instructions as crackdown's"
  ],
+ "0x8236A2A0": [
+  "D3DTexture_UnlockRect",
+  "(texture, level): the CPU access ended, the locked ranges of the base and mip addresses (+32, +48) flushed; read with its callers: the one copy for every kind of texture that has the same code",
+  "read by hand"
+ ],
  "0x8236A340": [
   "D3D_GpuFormatBlock",
   "a GPU texture format's block width and height in texels, to *r4 then *r5",
@@ -34,6 +39,16 @@
   "D3D_TextureLevelBytes",
   "r3-r5 a level's sizes aligned in place to the format's blocks (sub_826ACFE8), the pitch and the depth; r3 its bytes, 4 KB rounded",
   "the same instructions as crackdown's"
+ ],
+ "0x8236BD00": [
+  "D3DTexture_LockRect",
+  "(texture, level, D3DLOCKED_RECT*, rectangle, flags): pitch and address of the level; read with its callers: the one copy for every kind of texture that has the same code",
+  "read by hand"
+ ],
+ "0x8236BE98": [
+  "D3DTexture_GetLevelDesc",
+  "(texture, level, D3DSURFACE_DESC*): format, type, and the width and height at +24 and +28; read with its callers: the one copy for every kind of texture that has the same code",
+  "read by hand"
  ],
  "0x8236BEA0": [
   "D3DDevice_CreateTexture",

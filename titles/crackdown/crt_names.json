@@ -1,4 +1,24 @@
 {
+ "0x82742D10": [
+  "GetLastError",
+  "a branch to GetLastError; the same instructions as Forza Motorsport 2 0x8240E3D0 and the same callees; a second copy"
+ ],
+ "0x82746068": [
+  "SetLastError",
+  "a branch to SetLastError; the same instructions as Forza Motorsport 2 0x824117C8 and the same callees; a second copy"
+ ],
+ "0x827461A0": [
+  "SetLastError from an NTSTATUS",
+  "RtlNtStatusToDosError of r3, kept as the last error of the thread (unless a DPC runs), returned; named after what it does; the same instructions as Forza Motorsport 2 0x824117E8 and the same callees; a second copy"
+ ],
+ "0x82AB4340": [
+  "std::_String_base::_Xlen",
+  "throws std::length_error('string too long'); the same instructions as Forza Motorsport 2 0x82429920 and the same callees"
+ ],
+ "0x82AB43C0": [
+  "std::_String_base::_Xran",
+  "throws std::out_of_range('invalid string position'); the same instructions as Forza Motorsport 2 0x82429A58 and the same callees"
+ ],
  "0x82AB54D0": [
   "_onexit",
   "appends a function to the onexit table, growing it with _msize / realloc (2048 entries at most at a time)"
@@ -8,8 +28,8 @@
   "_onexit(f), then -1 when it gave 0, else 0"
  ],
  "0x82AB5CF8": [
-  "log (likely)",
-  "Cody-Waite logarithm: 1 gives 0, 0 gives -infinity, the infinities and NaNs through the exponent, subnormals scaled by 2^53 first, ln 2 split 0.693359375 / -2.12194440054690583e-4"
+  "log",
+  "the natural logarithm: x split by sqrt(1/2), ln 2 in two parts, a rational approximation; -inf at 0; the same instructions as Forza Motorsport 2's and the same callees"
  ],
  "0x82AB5EA8": [
   "atoi",
@@ -48,8 +68,12 @@
   "the asin/acos core with r4 = 1"
  ],
  "0x82AB67E0": [
-  "sprintf_s (likely)",
-  "buffer, size, format, ...: EINVAL for a null buffer or a size of 0, then the string output helper"
+  "sprintf",
+  "a write-only string FILE (flags 66) of 0x7FFFFFFF bytes, the output engine, _flsbuf for the ending 0; the same instructions as Forza Motorsport 2's and the same callees"
+ ],
+ "0x82AB68D0": [
+  "sprintf_s",
+  "(buffer, size, format, ...): _vsprintf_s_l with no locale; the same instructions as Forza Motorsport 2 0x82415E20 and the same callees"
  ],
  "0x82AB6A20": [
   "qsort",
@@ -143,9 +167,21 @@
   "wcstol",
   "the locale-taking wcstol core (0x82ABC5E8) with the global locale"
  ],
+ "0x82ABD030": [
+  "strcpy_s",
+  "EINVAL for a null or empty destination or a null source (the destination emptied), ERANGE when the source does not fit; the same instructions as Forza Motorsport 2 0x82415EE0 and the same callees"
+ ],
+ "0x82ABD2E8": [
+  "__ascii_strnicmp",
+  "at most count bytes, A-Z lowered; the same instructions as Forza Motorsport 2 0x824161A0 and the same callees"
+ ],
+ "0x82ABD348": [
+  "_strnicmp",
+  "EINVAL and 0x7FFFFFFF for a null string or a count over 0x7FFFFFFF, else __ascii_strnicmp; the same instructions as Forza Motorsport 2 0x82416200 and the same callees"
+ ],
  "0x82ABD620": [
-  "printf to a sized buffer (likely _snprintf)",
-  "buffer, size, format, ...: EINVAL and -1 for a null format"
+  "_snprintf",
+  "a write-only string FILE (flags 66) of count bytes; a null buffer allowed with a count of 0; the same instructions as Forza Motorsport 2's and the same callees"
  ],
  "0x82ABD768": [
   "rand",
@@ -246,6 +282,10 @@
  "0x82AC4C50": [
   "_output_l",
   "the printf format engine over a FILE: flags, width, precision, size prefixes, every conversion (floating point through _cfltcvt)"
+ ],
+ "0x82AC58F0": [
+  "_vsprintf_s_l",
+  "(buffer, size, format, locale, arguments): EINVAL checks, the checked output engine, ERANGE when the result does not fit; the same instructions as Forza Motorsport 2 0x824133E0 and the same callees"
  ],
  "0x82AC5F20": [
   "_fileno",

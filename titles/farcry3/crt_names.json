@@ -1,0 +1,7 @@
+{
+  "0x82346BF0": ["SetLastError", "a branch to SetLastError; the same instructions as Forza Motorsport 2 0x824117C8 and the same callees; a second copy"],
+  "0x82346BF8": ["GetLastError", "a branch to GetLastError; the same instructions as Forza Motorsport 2 0x8240E3D0 and the same callees; a second copy"],
+  "0x82346CC8": ["SetLastError from an NTSTATUS", "RtlNtStatusToDosError of r3, kept as the last error of the thread (unless a DPC runs), returned; named after what it does; the same instructions as Forza Motorsport 2 0x824117E8 and the same callees; a second copy"],
+  "0x83610264": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes; the same instructions as Forza Motorsport 2 0x82419A74 and the same callees"],
+  "_comment": "Names of Far Cry 3's C runtime and XAPI functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
+}

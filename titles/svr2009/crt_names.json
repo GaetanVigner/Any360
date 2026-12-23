@@ -1,0 +1,9 @@
+{
+  "0x8224D048": ["SetLastError", "a branch to SetLastError; the same instructions as Forza Motorsport 2 0x824117C8 and the same callees; a second copy"],
+  "0x8224E338": ["SetLastError from an NTSTATUS", "RtlNtStatusToDosError of r3, kept as the last error of the thread (unless a DPC runs), returned; named after what it does; the same instructions as Forza Motorsport 2 0x824117E8 and the same callees; a second copy"],
+  "0x82251DC8": ["GetLastError", "a branch to GetLastError; the same instructions as Forza Motorsport 2 0x8240E3D0 and the same callees; a second copy"],
+  "0x8257CB00": ["atexit", "_onexit, -1 when it returns 0; the same instructions as Forza Motorsport 2 0x82413C50 and the same callees"],
+  "0x8257D664": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes; the same instructions as Forza Motorsport 2 0x82419A74 and the same callees"],
+  "0x8258A8C0": ["_isctype", "the static locale's class word of a character (_pctype, +200) and a mask; the same instructions as Forza Motorsport 2 0x82420548 and the same callees"],
+  "_comment": "Names of WWE SmackDown vs. Raw 2009's C runtime and XAPI functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
+}
