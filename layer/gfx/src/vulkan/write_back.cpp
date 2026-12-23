@@ -116,7 +116,66 @@ void WriteBackBytes(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src
   }
 }
 
+// TiledOffset2D's formula, for tables built at compile time.
+constexpr uint32_t TiledOffsetConst(uint32_t x, uint32_t y, uint32_t pitch, uint32_t bpp_log2) {
+  pitch = (pitch + 31) & ~31u;
+  const uint32_t macro = ((x >> 5) + (y >> 5) * (pitch >> 5)) << (bpp_log2 + 7);
+  const uint32_t micro = ((x & 7) + ((y & 0xE) << 2)) << bpp_log2;
+  const uint32_t offset = macro + ((micro & ~0xFu) << 1) + (micro & 0xF) + ((y & 1) << 4);
+  return ((offset & ~0x1FFu) << 3) + ((y & 16) << 7) + ((offset & 0x1C0) << 2) + (((((y & 8) >> 2) + (x >> 3)) & 3) << 6) +
+         (offset & 0x3F);
+}
+// T(x, y) = T(x - x mod 32, y) - T(0, y mod 32) + T(x mod 32, y mod 32) (pitch 32 on the right), the bits of the
+// place in the tile never overlapping the tile's: [log2 bytes 0 or 1][y mod 32][x mod 32] the right-hand terms.
+struct SmallTables {
+  uint32_t offsets[2][32][32];
+};
+constexpr SmallTables MakeSmallTables() {
+  SmallTables t{};
+  for (uint32_t b = 0; b < 2; ++b) {
+    for (uint32_t y = 0; y < 32; ++y) {
+      for (uint32_t x = 0; x < 32; ++x) t.offsets[b][y][x] = TiledOffsetConst(x, y, 32, b);
+    }
+  }
+  return t;
+}
+constexpr SmallTables kSmall = MakeSmallTables();
+
+template <uint32_t kLog2>
+void WriteSmall(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+  constexpr uint32_t kElement = 1u << kLog2, kGroupBytes = 8 * kElement;
+  for (uint32_t y = 0; y < w.height; ++y) {
+    const uint32_t ty = w.y + y;
+    const uint32_t* place = kSmall.offsets[kLog2][ty & 31];
+    const uint8_t* row = src + size_t(y) * w.width * kElement;
+    for (uint32_t x = 0; x < w.width;) {
+      const uint32_t tx = w.x + x;
+      const uint32_t tile = w.base + uint32_t(TiledOffset2D(int32_t(tx & ~31u), int32_t(ty), w.pitch, kLog2)) - place[0];
+      const uint32_t end = std::min(w.width, x + (32 - (tx & 31)));
+      while (x < end) {
+        const uint32_t ux = w.x + x;
+        const uint32_t address = tile + place[ux & 31];
+        if ((ux & 7) == 0 && x + 8 <= end) {
+          if (uint64_t(address) + kGroupBytes <= mirror_bytes) std::memcpy(physical + address, row + size_t(x) * kElement, kGroupBytes);
+          x += 8;
+        } else {
+          if (uint64_t(address) + kElement <= mirror_bytes) std::memcpy(physical + address, row + size_t(x) * kElement, kElement);
+          ++x;
+        }
+      }
+    }
+  }
+}
+
 }  // namespace
+
+void WriteTiledSmall(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+  if (w.element == 2) {
+    WriteSmall<1>(physical, mirror_bytes, src, w);
+  } else {
+    WriteSmall<0>(physical, mirror_bytes, src, w);
+  }
+}
 
 void WriteBackTiledReference(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
   if (w.element == 1) return WriteBackBytes(physical, mirror_bytes, src, w, false);
@@ -294,7 +353,7 @@ ANY360_SSSE3 void WriteSpanRun(uint8_t* to, const uint8_t* from0, const uint8_t*
 // unrolled over the table with one bounds check a span, two rows at a time (WriteSpans2); depth is converted four
 // values at a time (DepthWords4).
 ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
-  if (w.element == 1) return WriteBackBytes(physical, mirror_bytes, src, w, true);
+  if (w.element == 1) return WriteSmall<0>(physical, mirror_bytes, src, w);
   const uint32_t element = w.element, bpp_log2 = element == 8 ? 3 : 2;
   const uint32_t group = 16 / element, groups_a_span = 32 / group;
   const uint32_t span_step = 1u << (bpp_log2 + 10);

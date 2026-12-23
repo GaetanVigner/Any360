@@ -1319,6 +1319,8 @@ class VulkanRenderer : public gfx::Renderer {
   std::mutex readback_mutex_;
   std::vector<Buffer> free_readbacks_;
   VkDeviceSize free_readback_bytes_ = 0;
+  // Two converted destination rows of a resolve on the CPU (CpuResolveToGuest), kept between resolves.
+  std::vector<uint8_t> resolve_scratch_;
   static constexpr uint64_t kReadBackMaxBytes = 256 * 1024;
   // `format`: the resolve image's format, the destination's bytes as a texture reads them (B8G8R8A8 for an 8-bit
   // resolve with the red/blue swap: the blit places each component, the texture copies the bytes as they are).
