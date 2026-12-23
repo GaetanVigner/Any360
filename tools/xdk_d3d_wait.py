@@ -26,8 +26,7 @@ Writes a C++ file:
   #include "any360/host/xdk_natives.h"
   ANY360_XDK_BIND(888E0A70, D3dGpuWaitStep)
 
-or, for a guest DLL module's generated code (--module), the module's form, which calls the executable's handler
-(any360/host/module_imports.h):
+or, for a guest DLL module's generated code (--module), the module's form (any360/host/module_imports.h):
 
   #include "any360/host/module_imports.h"
   ANY360_MODULE_XDK_BIND(888E0A70, D3dGpuWaitStep)

@@ -21,9 +21,11 @@
 #include "any360/xdk/d3d_records.h"
 #include "any360/xdk/d3d_state.h"
 #include "any360/xdk/d3d_tiling.h"
+#include "image_local.h"
 #include "rexglue.h"
 #include "xdk_natives.h"
 
+ANY360_IMAGE_LOCAL_BEGIN
 namespace any360::host::rexglue::d3d_draw {
 
 // The title's runtime functions the native draw calls, and its table of primitive splits. A title fills it with the
@@ -3593,3 +3595,12 @@ inline void LinkShadersOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction 
 }
 
 }  // namespace any360::host::rexglue::d3d_draw
+ANY360_IMAGE_LOCAL_END
+
+// The guest function at `address` runs the D3D handler `handler` of this file, its own code the fallback:
+//   ANY360_D3D_BIND(82816A00, LinkShadersOrOriginal)
+#define ANY360_D3D_BIND(address, handler)                                                                  \
+  extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
+  extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
+    ::any360::host::rexglue::d3d_draw::handler(ctx, base, &__imp__sub_##address);                          \
+  }

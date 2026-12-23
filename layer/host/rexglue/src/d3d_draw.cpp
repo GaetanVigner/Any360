@@ -59,7 +59,8 @@ namespace {
 using Block = std::array<uint32_t, 3>;
 struct TileListCheck {
   std::mutex mutex;
-  const any360::xdk::Memory* m = nullptr;
+  any360::xdk::Memory m;
+  bool walked = false;
   uint32_t device = 0, head = 0;
   uint64_t ended = 0;
   std::vector<Block> blocks;
@@ -127,7 +128,8 @@ void CheckTileList(const any360::xdk::Memory& m, uint32_t device) {
     REXLOG_ERROR("Any360 tile list: ended #{} broken ({}), head {}:{}", g_tile_list.ended, why, Hex(head),
                  Describe(blocks));
   }
-  g_tile_list.m = &m, g_tile_list.device = device, g_tile_list.head = head, g_tile_list.blocks = std::move(blocks);
+  g_tile_list.m = m, g_tile_list.walked = true, g_tile_list.device = device, g_tile_list.head = head;
+  g_tile_list.blocks = std::move(blocks);
 }
 
 void CursorPastLimit(int line, uint32_t cursor, uint32_t limit, uint32_t room) {
@@ -144,12 +146,12 @@ void CursorPastLimit(int line, uint32_t cursor, uint32_t limit, uint32_t room) {
 void CheckTileListAgain(const char* where) {
   if (!REXCVAR_GET(any360_d3d_check_tile_lists)) return;
   std::lock_guard lock(g_tile_list.mutex);
-  if (!g_tile_list.m || g_tile_list.reported) return;
+  if (!g_tile_list.walked || g_tile_list.reported) return;
   std::string why;
-  const std::vector<Block> now = WalkTileList(*g_tile_list.m, g_tile_list.head, why);
+  const std::vector<Block> now = WalkTileList(g_tile_list.m, g_tile_list.head, why);
   if (why.empty()) return;
   g_tile_list.reported = true;
-  const uint8_t* d = g_tile_list.m->Host(g_tile_list.device);
+  const uint8_t* d = g_tile_list.m.Host(g_tile_list.device);
   std::string device;
   for (const uint32_t at : {48u, 52u, 56u, 10872u, 12944u, 12948u, 13000u, 13004u, 13008u, 13012u, 13020u, 13024u, 13028u,
                             13032u, 14532u, 14540u, 14544u, 14548u, 14552u})
@@ -162,15 +164,15 @@ std::vector<std::string> TileListNotes() {
   std::vector<std::string> lines;
   std::unique_lock lock(g_tile_list.mutex, std::try_to_lock);
   if (!lock.owns_lock()) return {"tile list: busy"};
-  if (!g_tile_list.m) return {"tile list: none ended (any360_d3d_check_tile_lists off?)"};
+  if (!g_tile_list.walked) return {"tile list: none ended (any360_d3d_check_tile_lists off?)"};
   lines.push_back("tile list: ended #" + std::to_string(g_tile_list.ended) + ", head " + Hex(g_tile_list.head) +
                   ", at its end:" + Describe(g_tile_list.blocks));
   std::string now;
   for (const Block& b : g_tile_list.blocks) {
-    const uint32_t end = detail::At32(g_tile_list.m->Host(b[0]));
+    const uint32_t end = detail::At32(g_tile_list.m.Host(b[0]));
     uint32_t at = b[0] + 4;
     if (at < end && end - at <= 0x10000) at += (end - at + 15) & ~15u;
-    now += " [" + Hex(b[0]) + " end " + Hex(end) + " next " + (Readable(at) ? Hex(detail::At32(g_tile_list.m->Host(at))) : "?") + "]";
+    now += " [" + Hex(b[0]) + " end " + Hex(end) + " next " + (Readable(at) ? Hex(detail::At32(g_tile_list.m.Host(at))) : "?") + "]";
   }
   lines.push_back("tile list: those blocks now:" + now);
   return lines;

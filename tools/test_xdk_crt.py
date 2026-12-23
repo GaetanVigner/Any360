@@ -136,6 +136,27 @@ class XdkCrtTests(unittest.TestCase):
         self.assertNotIn('82000140', out.read_text())
         self.assertEqual([e['address'] for e in json.loads(report.read_text())], ['0x82000100'])
 
+    def test_main_module(self):
+        # A guest DLL module's generated code: the same bindings as an executable's, without the D3D GPU wait step.
+        step = forms.address('pause-ctr+priority')
+        self.write([(ISDIGIT, ISDIGIT_ASM), (step, forms.body('pause-ctr+priority')),
+                    (0x82F00000, forms.caller(0x82F00000, step, 0))])
+        original = xdk_crt.load_signatures
+        xdk_crt.load_signatures = signatures
+        texts = {}
+        try:
+            for name, extra in (('exe', []), ('module', ['--module'])):
+                out = self.dir / 'out' / (name + '.cpp')
+                self.assertEqual(xdk_crt.main(['--generated', str(self.dir), '--out', str(out)] + extra), 0)
+                texts[name] = out.read_text()
+        finally:
+            xdk_crt.load_signatures = original
+        binds = {k: [line for line in v.splitlines() if line.startswith('ANY360_XDK_BIND')] for k, v in texts.items()}
+        wait = 'ANY360_XDK_BIND(%08X, D3dGpuWaitStep)  // d3d_wait_step' % step
+        self.assertIn(wait, binds['exe'])
+        self.assertEqual(binds['module'], [line for line in binds['exe'] if line != wait])
+        self.assertEqual(len(binds['module']), 1)
+
     def test_plain_kinds_bound_by_handler(self):
         body = ['addi r9,r3,-1', 'lbzu r6,1(r4)', 'ori r6,r6,32', 'stbu r6,1(r9)', 'b 0x82000904', 'blr']
         sig = {'functions': [{'kind': kind, 'sha256': xdk_crt.digest(xdk_crt.normalize(0x82000900 + 0x100 * i,

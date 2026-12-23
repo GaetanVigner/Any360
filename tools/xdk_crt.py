@@ -26,10 +26,13 @@ The natives run only with --any360_xdk_unchecked=true until their in-game check 
       [--sources <list file> --source-dir <dir>]   the title's own sources (one path a line, relative to the dir):
                                  a function they already bind (ANY360_XDK_BIND, <TITLE>_BIND, REX_HOOK..., an
                                  extern "C" sub_<address>) is left out, so the two never define the same symbol
+      [--module]                 a guest DLL module's generated code: the D3D GPU wait step is left to
+                                 any360_bind_d3d_gpu_wait(... MODULE), which binds it there
   python -I tools/xdk_crt.py --generated <folder> --learn <kind>=<address>[:<option>=<value>,...] ...
       prints the signature of a build read by hand, to add to tools/xdk_crt_signatures.json
 
-CMake: any360_bind_xdk_crt(<target> <generated folder>) (layer/host/rexglue/CMakeLists.txt) runs it at build time.
+CMake: any360_bind_xdk_crt(<target> <generated folder> [MODULE]) (layer/host/rexglue/CMakeLists.txt) runs it at build
+time.
 Standard library only, Python 3.8.
 """
 import argparse
@@ -531,6 +534,7 @@ def main(argv=None):
     p.add_argument('--except', dest='excluded', default='')
     p.add_argument('--sources')
     p.add_argument('--source-dir', default='.')
+    p.add_argument('--module', action='store_true')
     args = p.parse_args(argv)
     try:
         if args.learn:
@@ -539,7 +543,7 @@ def main(argv=None):
         excluded = {int(a, 16) for a in args.excluded.replace(';', ',').split(',') if a.strip()}
         if args.sources:
             excluded |= bound_in(args.sources, args.source_dir, args.generated)
-        found = [f for f in found if f[0] not in excluded]
+        found = [f for f in found if f[0] not in excluded and not (args.module and f[1] == 'd3d_wait_step')]
     except Unrecognised as e:
         print('xdk_crt: ' + str(e), file=sys.stderr)
         return 1

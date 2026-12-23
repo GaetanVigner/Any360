@@ -22,7 +22,8 @@ or one with no binding when the folder has no CreateTexture.
   python -I tools/d3d_textures.py --generated <generated folder> --out <file.cpp> [--json <file.json>]
   python -I tools/d3d_textures.py --generated <generated folder> --learn   (prints the shapes found)
 
-CMake: any360_bind_d3d_textures(<target> <generated folder>) (layer/host/rexglue/CMakeLists.txt).
+CMake: any360_bind_d3d_textures(<target> <generated folder> [MODULE]) (layer/host/rexglue/CMakeLists.txt). A guest DLL
+module's file is the same: the native is compiled into the image that binds it (any360/host/module_host.h).
 Standard library only, Python 3.8.
 """
 import argparse

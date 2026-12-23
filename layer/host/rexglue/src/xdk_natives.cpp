@@ -1,3 +1,4 @@
+#include "any360/host/module_host.h"
 #include "any360/host/xdk_natives.h"
 
 #include "any360/xdk/xaudio_i3dl2.h"
@@ -1520,7 +1521,7 @@ void RunXAudioMixSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, ui
   any360::xdk::XAudioMixUnlock(g_memory, lock, ctx.r13.u32, kernel);
 }
 
-void XmaRegisterStores::Store32(uint32_t address, uint32_t value) {
+void XmaRegisterStore(uint32_t address, uint32_t value) {
   rex::runtime::MMIOHandler::global_handler()->CheckStore(address, value);
 }
 
@@ -1837,3 +1838,10 @@ void CountD3dWait(bool slept, bool moved) {
 }
 
 }  // namespace any360::host::rexglue::xdk
+
+namespace any360::host::rexglue {
+void SharedStateFor(uint8_t* base, SharedState& out) {
+  if (xdk::g_mode == xdk::Mode::kUnresolved && base) xdk::Resolve(base);
+  out = {xdk::g_mode, xdk::g_memory, xdk::g_unchecked};
+}
+}  // namespace any360::host::rexglue

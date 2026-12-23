@@ -15,8 +15,10 @@
 #include <random>
 
 #include "any360/xdk/crt.h"
+#include "image_local.h"
 #include "rexglue.h"
 
+ANY360_IMAGE_LOCAL_BEGIN
 namespace any360::host::rexglue::d3d {
 
 // What a case gets to build one call.
@@ -56,6 +58,7 @@ struct Case {
 // title's bindings run on theirs.
 inline any360::xdk::Memory g_selftest_memory;
 inline const any360::xdk::Memory& SelfTestMemory() { return g_selftest_memory; }
+inline uint8_t* CallSetup::Host(uint32_t address) const { return g_selftest_memory.Host(address); }
 
 // A kind's Normalize, when it has one.
 using NormalizeFunction = void (*)(CallSetup&, PPCContext&);
@@ -81,6 +84,7 @@ inline void SawDevice(const PPCContext& ctx, uint8_t* base, uint32_t device) {
 }
 
 }  // namespace any360::host::rexglue::d3d
+ANY360_IMAGE_LOCAL_END
 
 // A case `id` of the title's function `original_function` (its recompiled code), with the replacement and inputs
 // of the kind (a type in any360::host::rexglue::d3d with static Native, Setup and Differs: d3d_cases.h).
