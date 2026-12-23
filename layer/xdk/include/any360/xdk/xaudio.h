@@ -21,6 +21,7 @@ namespace any360::xdk {
 struct VmxRegisters {
   uint64_t gpr[32] = {};
   uint32_t vr[32][4] = {};
+  uint32_t vr61[3][4] = {};  // v61, v62, v63 (VMX128)
 };
 
 // How a build's recompiled code does vmaddfp: rounded once (kFused, the console's instruction and Crackdown's
@@ -40,8 +41,15 @@ enum class XAudioI3dl2Build : uint8_t { kA, kB, kC, kD, kE };
 // r1 - 8 (std r31,-8(r1)) and leaves r3-r11 and v0-v13, v29-v31 as its steps do; it runs under the vector unit's
 // flush mode (denormal inputs read as zero, denormal results become zero), which the caller sets on the host.
 //
+// Two forms of it, the same loads, arithmetic and stores, other registers left (XAudioMixRampForm):
+//   kA (Crackdown, Forza Motorsport 2, Sonic the Hedgehog, Test Drive Unlimited): v0 the step of a group, v13..v10 the
+//      gains, and after a group r3-r11, v1-v9, v29-v31 as above;
+//   kB (Fable II, SmackDown vs. Raw 2009): v0, v12, v11, v13 the gains, v62, v61, v63 two, three and four steps,
+//      and after a group r3 = -32, r4 = -16, r5-r11 its pointers, v1-v10 and v30, v31 its last group's vectors.
+//
 // Declined (nothing written): a host without FMA3 (the fused multiply-add the title's recompiled code uses), or
 // memory that is not plain.
+enum class XAudioMixRampForm : uint8_t { kA, kB };
 namespace detail {
 
 constexpr uint32_t kMixRampVector = 16, kMixRampGroup = 64;
@@ -110,13 +118,14 @@ __attribute__((target("avx,fma"))) inline __m128 MultiplyAdd(__m128 a, __m128 b,
 struct MixRampGains {
   __m128 g[4];
   __m128 step4;
+  __m128 two, three;
 };
 __attribute__((target("avx,fma"))) inline MixRampGains MixRampStart(__m128 g0, __m128 step) {
   const __m128 two = Add(step, step);
   const __m128 g1 = Add(g0, step);
   const __m128 three = Add(two, step);
   const __m128 step4 = Add(two, two);
-  return {{g0, g1, Add(g0, two), Add(g0, three)}, step4};
+  return {{g0, g1, Add(g0, two), Add(g0, three)}, step4, two, three};
 }
 // `groups` groups of four vectors on host pointers: destination = source * gain + destination (fused, or split with
 // kSplit), each gain then advanced by the step of a group. The gains come back advanced.
@@ -144,7 +153,51 @@ __attribute__((target("avx,fma"))) inline void MixRampLoop(uint8_t* d, const uin
   gains.g[0] = g0, gains.g[1] = g1, gains.g[2] = g2, gains.g[3] = g3;
 }
 
-template <bool kSplit = false>
+// The general registers a ramp of `groups` (at least one) groups leaves.
+template <XAudioMixRampForm kForm>
+inline void MixRampGroupRegisters(uint64_t* r, uint64_t dest, uint64_t source, uint32_t groups) {
+  const uint64_t last = 64ull * (groups - 1);
+  if constexpr (kForm == XAudioMixRampForm::kA) {
+    r[3] = source + last;
+    r[4] = source + last + 48;
+    r[5] = dest - source;
+    r[6] = (dest - source) + (source + 32 + last);
+    r[7] = dest + 48 + last - 32;
+    r[8] = dest + 48 + last - 48;
+  } else {
+    r[3] = ~uint64_t(31);
+    r[4] = ~uint64_t(15);
+    r[5] = dest - source;
+    r[6] = (dest - source) + (source + 32 + last);
+    r[7] = dest + 48 + last - 32;
+    r[8] = dest + 48 + last - 48;
+  }
+  r[9] = 0;
+  r[10] = dest + 48 + 64ull * groups;
+  r[11] = source + 32 + 64ull * groups;
+}
+// The gain registers every ramp leaves (the gains advanced past its groups).
+template <XAudioMixRampForm kForm>
+__attribute__((target("avx,fma"))) inline void MixRampGainRegisters(VmxRegisters& x, __m128 g0, __m128 g1, __m128 g2,
+                                                                    __m128 g3, const MixRampGains& start) {
+  if constexpr (kForm == XAudioMixRampForm::kA) {
+    ToRegister(x.vr[0], start.step4);
+    ToRegister(x.vr[10], g3);
+    ToRegister(x.vr[11], g2);
+    ToRegister(x.vr[12], g1);
+    ToRegister(x.vr[13], g0);
+  } else {
+    ToRegister(x.vr[0], g0);
+    ToRegister(x.vr[12], g1);
+    ToRegister(x.vr[11], g2);
+    ToRegister(x.vr[13], g3);
+    ToRegister(x.vr61[0], start.three);
+    ToRegister(x.vr61[1], start.two);
+    ToRegister(x.vr61[2], start.step4);
+  }
+}
+
+template <bool kSplit = false, XAudioMixRampForm kForm = XAudioMixRampForm::kA>
 __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memory, VmxRegisters& x) {
   uint64_t* r = x.gpr;
   const __m128i swap = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
@@ -168,7 +221,7 @@ __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memor
     g0 = gains.g[0], g1 = gains.g[1], g2 = gains.g[2], g3 = gains.g[3];
     d += kMixRampGroup * (groups - 1), s += kMixRampGroup * (groups - 1);
     __m128 last_g0 = g0, last_g1 = g1, last_g2 = g2, last_g3 = g3;
-    __m128 d0 = g0, d1 = g0, d2 = g0, s1 = g0, m0 = g0, m1 = g0, m2 = g0, m3 = g0;
+    __m128 d0 = g0, d1 = g0, d2 = g0, d3 = g0, s0 = g0, s1 = g0, s2 = g0, s3 = g0, m0 = g0, m1 = g0, m2 = g0, m3 = g0;
     {
       last_g0 = g0;
       last_g1 = g1;
@@ -177,10 +230,10 @@ __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memor
       d0 = LoadGuestVector(d, swap);
       d1 = LoadGuestVector(d + 16, swap);
       d2 = LoadGuestVector(d + 32, swap);
-      const __m128 d3 = LoadGuestVector(d + 48, swap);
-      const __m128 s0 = LoadGuestVector(s, swap);
+      d3 = LoadGuestVector(d + 48, swap);
+      s0 = LoadGuestVector(s, swap);
       s1 = LoadGuestVector(s + 16, swap);
-      const __m128 s2 = LoadGuestVector(s + 32, swap), s3 = LoadGuestVector(s + 48, swap);
+      s2 = LoadGuestVector(s + 32, swap), s3 = LoadGuestVector(s + 48, swap);
       m3 = MultiplyAdd<kSplit>(s3, g3, d3);
       m0 = MultiplyAdd<kSplit>(s0, g0, d0);
       m2 = MultiplyAdd<kSplit>(s2, g2, d2);
@@ -194,34 +247,36 @@ __attribute__((target("avx,fma"))) inline void MixRampKernel(const Memory& memor
       StoreGuestVector(d + 32, m2, swap);
       StoreGuestVector(d + 16, m1, swap);
     }
-    const uint64_t last = 64ull * (groups - 1);
-    r[3] = source + last;
-    r[4] = source + last + 48;
-    r[5] = dest - source;
-    r[6] = (dest - source) + (source + 32 + last);
-    r[7] = dest + 48 + last - 32;
-    r[8] = dest + 48 + last - 48;
-    r[9] = 0;
-    r[10] = dest + 48 + 64ull * groups;
-    r[11] = source + 32 + 64ull * groups;
-    ToRegister(x.vr[1], last_g3);
-    ToRegister(x.vr[2], d2);
-    ToRegister(x.vr[3], d1);
-    ToRegister(x.vr[4], d0);
-    ToRegister(x.vr[5], s1);
-    ToRegister(x.vr[6], m1);
-    ToRegister(x.vr[7], m0);
-    ToRegister(x.vr[8], m2);
-    ToRegister(x.vr[9], m3);
-    ToRegister(x.vr[29], last_g2);
-    ToRegister(x.vr[30], last_g1);
-    ToRegister(x.vr[31], last_g0);
+    MixRampGroupRegisters<kForm>(r, dest, source, groups);
+    if constexpr (kForm == XAudioMixRampForm::kA) {
+      ToRegister(x.vr[1], last_g3);
+      ToRegister(x.vr[2], d2);
+      ToRegister(x.vr[3], d1);
+      ToRegister(x.vr[4], d0);
+      ToRegister(x.vr[5], s1);
+      ToRegister(x.vr[6], m1);
+      ToRegister(x.vr[7], m0);
+      ToRegister(x.vr[8], m2);
+      ToRegister(x.vr[9], m3);
+      ToRegister(x.vr[29], last_g2);
+      ToRegister(x.vr[30], last_g1);
+      ToRegister(x.vr[31], last_g0);
+    } else {
+      ToRegister(x.vr[1], d2);
+      ToRegister(x.vr[2], m0);
+      ToRegister(x.vr[3], d1);
+      ToRegister(x.vr[4], d0);
+      ToRegister(x.vr[5], s1);
+      ToRegister(x.vr[6], m3);
+      ToRegister(x.vr[7], s0);
+      ToRegister(x.vr[8], s2);
+      ToRegister(x.vr[9], s3);
+      ToRegister(x.vr[10], d3);
+      ToRegister(x.vr[30], m2);
+      ToRegister(x.vr[31], m1);
+    }
   }
-  ToRegister(x.vr[0], step4);
-  ToRegister(x.vr[10], g3);
-  ToRegister(x.vr[11], g2);
-  ToRegister(x.vr[12], g1);
-  ToRegister(x.vr[13], g0);
+  MixRampGainRegisters<kForm>(x, g0, g1, g2, g3, gains);
 }
 // MixRampKernel with two guest vectors a host vector: the gains [g0 g1] and [g2 g3], the same fused multiply-add and
 // adds on each element.
@@ -271,7 +326,7 @@ __attribute__((target("avx2,fma"))) inline void MixRampLoopAvx2(uint8_t* d, cons
   }
 }
 
-template <bool kSplit = false>
+template <bool kSplit = false, XAudioMixRampForm kForm = XAudioMixRampForm::kA>
 __attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& memory, VmxRegisters& x) {
   uint64_t* r = x.gpr;
   const __m128i swap128 = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
@@ -295,14 +350,14 @@ __attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& 
     const uint8_t* s = memory.Host(uint32_t(source) & ~0xFu);
     MixRampLoopAvx2<kSplit>(d, s, groups - 1, g01, g23, step4, swap);
     d += kMixRampGroup * (groups - 1), s += kMixRampGroup * (groups - 1);
-    __m256 last01 = g01, last23 = g23, d01 = g01, d23 = g01, s01 = g01, m01 = g01, m23 = g01;
+    __m256 last01 = g01, last23 = g23, d01 = g01, d23 = g01, s01 = g01, s23 = g01, m01 = g01, m23 = g01;
     {
       last01 = g01;
       last23 = g23;
       d01 = LoadGuestVectors(d, swap);
       d23 = LoadGuestVectors(d + 32, swap);
       s01 = LoadGuestVectors(s, swap);
-      const __m256 s23 = LoadGuestVectors(s + 32, swap);
+      s23 = LoadGuestVectors(s + 32, swap);
       m01 = MultiplyAdd<kSplit>(s01, g01, d01);
       m23 = MultiplyAdd<kSplit>(s23, g23, d23);
       g01 = Add(g01, step4);
@@ -310,34 +365,36 @@ __attribute__((target("avx2,fma"))) inline void MixRampKernelAvx2(const Memory& 
       StoreGuestVectors(d, m01, swap);
       StoreGuestVectors(d + 32, m23, swap);
     }
-    const uint64_t last = 64ull * (groups - 1);
-    r[3] = source + last;
-    r[4] = source + last + 48;
-    r[5] = dest - source;
-    r[6] = (dest - source) + (source + 32 + last);
-    r[7] = dest + 48 + last - 32;
-    r[8] = dest + 48 + last - 48;
-    r[9] = 0;
-    r[10] = dest + 48 + 64ull * groups;
-    r[11] = source + 32 + 64ull * groups;
-    ToRegister(x.vr[1], High(last23));
-    ToRegister(x.vr[2], Low(d23));
-    ToRegister(x.vr[3], High(d01));
-    ToRegister(x.vr[4], Low(d01));
-    ToRegister(x.vr[5], High(s01));
-    ToRegister(x.vr[6], High(m01));
-    ToRegister(x.vr[7], Low(m01));
-    ToRegister(x.vr[8], Low(m23));
-    ToRegister(x.vr[9], High(m23));
-    ToRegister(x.vr[29], Low(last23));
-    ToRegister(x.vr[30], High(last01));
-    ToRegister(x.vr[31], Low(last01));
+    MixRampGroupRegisters<kForm>(r, dest, source, groups);
+    if constexpr (kForm == XAudioMixRampForm::kA) {
+      ToRegister(x.vr[1], High(last23));
+      ToRegister(x.vr[2], Low(d23));
+      ToRegister(x.vr[3], High(d01));
+      ToRegister(x.vr[4], Low(d01));
+      ToRegister(x.vr[5], High(s01));
+      ToRegister(x.vr[6], High(m01));
+      ToRegister(x.vr[7], Low(m01));
+      ToRegister(x.vr[8], Low(m23));
+      ToRegister(x.vr[9], High(m23));
+      ToRegister(x.vr[29], Low(last23));
+      ToRegister(x.vr[30], High(last01));
+      ToRegister(x.vr[31], Low(last01));
+    } else {
+      ToRegister(x.vr[1], Low(d23));
+      ToRegister(x.vr[2], Low(m01));
+      ToRegister(x.vr[3], High(d01));
+      ToRegister(x.vr[4], Low(d01));
+      ToRegister(x.vr[5], High(s01));
+      ToRegister(x.vr[6], High(m23));
+      ToRegister(x.vr[7], Low(s01));
+      ToRegister(x.vr[8], Low(s23));
+      ToRegister(x.vr[9], High(s23));
+      ToRegister(x.vr[10], High(d23));
+      ToRegister(x.vr[30], Low(m23));
+      ToRegister(x.vr[31], High(m01));
+    }
   }
-  ToRegister(x.vr[0], step4_128);
-  ToRegister(x.vr[10], High(g23));
-  ToRegister(x.vr[11], Low(g23));
-  ToRegister(x.vr[12], High(g01));
-  ToRegister(x.vr[13], Low(g01));
+  MixRampGainRegisters<kForm>(x, Low(g01), High(g01), Low(g23), High(g23), start);
 }
 
 __attribute__((target("avx"))) inline void FillWords32(uint8_t* to, uint32_t raw, uint32_t count) {
@@ -380,24 +437,35 @@ inline Range XAudioMixRampWrite(const VmxRegisters& x) {
 
 // On the vector path chosen by the caller: 128-bit (kSse) or 256-bit (kAvx2) host vectors; `madd` the build's vmaddfp.
 inline bool XAudioMixRampSimd(const Memory& memory, VmxRegisters& x, HostSimd simd,
-                              VectorMultiplyAdd madd = VectorMultiplyAdd::kFused) {
+                              VectorMultiplyAdd madd = VectorMultiplyAdd::kFused,
+                              XAudioMixRampForm form = XAudioMixRampForm::kA) {
 #ifdef ANY360_XDK_XAUDIO_X64
   if (!XAudioMixRampAccepts(x)) return false;
   detail::Store64(memory.Host(uint32_t(x.gpr[1]) - 8), detail::ByteSwap64(x.gpr[31]));
-  const bool split = madd == VectorMultiplyAdd::kSplit;
+  const bool split = madd == VectorMultiplyAdd::kSplit, b = form == XAudioMixRampForm::kB;
+  constexpr auto kA = XAudioMixRampForm::kA, kB = XAudioMixRampForm::kB;
   if (UseAvx2(simd) && HostSimdSupport().fma) {
-    split ? detail::MixRampKernelAvx2<true>(memory, x) : detail::MixRampKernelAvx2<false>(memory, x);
+    if (b) {
+      split ? detail::MixRampKernelAvx2<true, kB>(memory, x) : detail::MixRampKernelAvx2<false, kB>(memory, x);
+    } else {
+      split ? detail::MixRampKernelAvx2<true, kA>(memory, x) : detail::MixRampKernelAvx2<false, kA>(memory, x);
+    }
   } else {
-    split ? detail::MixRampKernel<true>(memory, x) : detail::MixRampKernel<false>(memory, x);
+    if (b) {
+      split ? detail::MixRampKernel<true, kB>(memory, x) : detail::MixRampKernel<false, kB>(memory, x);
+    } else {
+      split ? detail::MixRampKernel<true, kA>(memory, x) : detail::MixRampKernel<false, kA>(memory, x);
+    }
   }
   return true;
 #else
-  (void)memory, (void)x, (void)simd, (void)madd;
+  (void)memory, (void)x, (void)simd, (void)madd, (void)form;
   return false;
 #endif
 }
-inline bool XAudioMixRamp(const Memory& memory, VmxRegisters& x, VectorMultiplyAdd madd = VectorMultiplyAdd::kFused) {
-  return XAudioMixRampSimd(memory, x, HostSimd::kAuto, madd);
+inline bool XAudioMixRamp(const Memory& memory, VmxRegisters& x, VectorMultiplyAdd madd = VectorMultiplyAdd::kFused,
+                          XAudioMixRampForm form = XAudioMixRampForm::kA) {
+  return XAudioMixRampSimd(memory, x, HostSimd::kAuto, madd, form);
 }
 
 // XAudio's fill of a block's buffer with its value (named after what it does; five builds, one a size: 256, 512,

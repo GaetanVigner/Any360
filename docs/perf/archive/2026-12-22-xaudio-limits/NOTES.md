@@ -3,6 +3,10 @@
 State: not landed. The handler was retired before the full suite could run (lot C/P slots and the RAM start gate
 held the builds for over 2 h). Branch `xaudio-limits-dropped`.
 
+Landed 2026-12-23 under 2026-12-22-xaudio-frame (fn-handler), on Any360 0.1.1120: the full `layer\sys\test.ps1` passed
+there (107 of 107 ctest and the named tests, the mix builds tests included). The A/B against main and LIMITS.md are
+still to do.
+
 ## What it is
 - I3DL2 reverb: channel stages (tap delays, all-passes, crossfades) as array loops; the two low-passes in one pass;
   the late reverb (blocks case) as per-unit array loops with the 4 self-fed histories run side by side; frame

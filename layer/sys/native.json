@@ -34,6 +34,8 @@
   "XAudio fill 4096",
   "XAudio mix ramp",
   "XAudio mix",
+  "XAudio XMA submit",
+  "XAudio I3DL2 process",
   "zlib inflate_fast",
   "png_read_filter_row",
   "strchr",

@@ -61,5 +61,13 @@ class FunctionIndex(unittest.TestCase):
         self.assertEqual(rebuilt['82000030'], 'PPC_FUNC_IMPL(__imp__sub_82000030) {\n}\n')
 
 
+
+class Substitutions(unittest.TestCase):
+    def test_hand_patch_dropped(self):
+        body = '\tif (ctx.r3.u32 != 0) {\n\t\tHandPatchEnsureWritable65(base + ctx.r3.u32, ctx.r5.u32);\n\t}\n'
+        for pattern, replacement in ppc_model.SUBSTITUTIONS:
+            body = ppc_model.re.sub(pattern, replacement, body, flags=ppc_model.re.M)
+        self.assertEqual(body, '\tif (ctx.r3.u32 != 0) {\n\t\t;\n\t}\n')
+
 if __name__ == '__main__':
     unittest.main()

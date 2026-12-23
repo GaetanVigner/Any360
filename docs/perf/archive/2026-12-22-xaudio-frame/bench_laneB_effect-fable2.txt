@@ -1,0 +1,28 @@
+ns a call (XAudio I3DL2 process, fable2) |  average   median  10% low   1% low |  CPU%
+run 1 native      |    17152    15100    18500    51600 |  56.5
+run 1 recompiled  |    90886    87600    99800   147000 |  93.3   (5.80x on the median)
+run 2 native      |    15598    15100    15600    22200 | 123.9
+run 2 recompiled  |    89291    87200    89800   107500 |  94.5   (5.77x on the median)
+run 3 native      |    15146    15000    15100    19100 | 125.0
+run 3 recompiled  |    90584    89600    93400    97900 |  93.1   (5.97x on the median)
+run 4 native      |    15296    15100    15400    19200 | 122.2
+run 4 recompiled  |    89739    89100    91800   124800 |  93.9   (5.90x on the median)
+run 5 native      |    15174    15000    15200    19900 | 122.8
+run 5 recompiled  |    88212    87500    89900    93800 |  95.5   (5.83x on the median)
+XAudio I3DL2 process (fable2), ns a call:
+       1 |  87200.0 ->  15000.0 ( 5.81x) |
+XAudio I3DL2 process: allocated per call 0.00 B in 0.0000 allocations over 10000 timed calls (at most 0.00 B a call in a run)
+ns a call (XAudio I3DL2 process alone, fable2) |  average   median  10% low   1% low |  CPU%
+run 1 native      |       15       16       16       16 |   0.0
+run 1 recompiled  |       50       47       50       97 | 241.6   (3.00x on the median)
+run 2 native      |       19       19       19       22 |   0.0
+run 2 recompiled  |       56       47       50      672 |   0.0   (2.50x on the median)
+run 3 native      |       19       16       19       19 | 632.4
+run 3 recompiled  |       51       47       59       59 |   0.0   (3.00x on the median)
+run 4 native      |       15       16       16       16 |   0.0
+run 4 recompiled  |       48       47       50       50 |   0.0   (3.00x on the median)
+run 5 native      |       15       16       16       16 | 797.3
+run 5 recompiled  |       48       47       50       50 |   0.0   (3.00x on the median)
+XAudio I3DL2 process alone (fable2), ns a call:
+       1 |     46.9 ->     15.6 ( 3.00x) |
+XAudio I3DL2 process alone: allocated per call 0.00 B in 0.0000 allocations over 1290000 timed calls (at most 0.00 B a call in a run)

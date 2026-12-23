@@ -144,6 +144,7 @@ SUBSTITUTIONS = [
     (r'\bREX_QUERY_TIMEBASE\(\)', 'ANY360_CPU_QUERY_TIMEBASE()'),
     (r'\bppc_trap\(ctx, base, ', 'ANY360_CPU_TRAP(ctx, base, '),
     (r'\bPPCContext\b', 'Ctx'),
+    (r'\bHandPatchEnsureWritable\d*\([^;\n]*\);', ';'),  # a title's host-page hand patch: no guest effect
     (r'\bppc_setjmp\(', 'ANY360_CPU_SETJMP('),
     (r'\bppc_longjmp\(', 'ANY360_CPU_LONGJMP(ctx, base, '),
     (r'\b__imp__(?!sub_)(\w+)\(ctx, base\)', lambda m: import_call(m.group(1))),

@@ -62,18 +62,17 @@ def unit():
     check(xb.fingerprint('// lfs f0,8(r3)\n') == xb.fingerprint('// lfs f1,12(r4)\n'), 'offsets masked')
     lines = xb.lines_for('t', [{'mix': '823F29A8', 'lock': '0x829F102C', 'ramp': '823F2880', 'fill': '8240BDF0',
                                 'fill_step': '0x82997D54', 'madd': 'split', 'form': '63e8b39cada4', 'proven': True,
-                                'ramp_bound': True},
+                                'ramp_bound': 'A'},
                                {'mix': '82C3DC08', 'lock': '0x82E2D980', 'ramp': '82C3DA80', 'fill': '82B75758',
                                 'fill_step': '0x82CFE4C4', 'madd': 'split', 'form': 'ea7c60587986', 'proven': True,
-                                'ramp_bound': False},
+                                'ramp_bound': None},
                                {'mix': '82111111', 'lock': '0x82222222', 'ramp': '82333333', 'fill': '82444444',
                                 'fill_step': '0x82555555', 'madd': 'split', 'form': '000000000000', 'proven': False,
-                                'ramp_bound': False}],
+                                'ramp_bound': None}],
                          [{'reverb': '823EFE68', 'build': 'B', 'madd': 'split'},
                           {'reverb': '82000000', 'build': None, 'madd': 'split'}])
     check('ANY360_XDK_BIND_XAUDIO_MIX(823F29A8, 0x829F102C, 0x82997D54, kSplit)' in lines, 'the mix line')
-    check('ANY360_XDK_BIND_WITH(823F2880, XAudioMixRamp, ::any360::xdk::VectorMultiplyAdd::kSplit)' in lines,
-          'the ramp line')
+    check('ANY360_XDK_BIND_XAUDIO_MIX_RAMP(823F2880, kA, kSplit)' in lines, 'the ramp line')
     check('ANY360_XDK_BIND_XAUDIO_I3DL2(823EFE68, kB, kSplit)' in lines, 'the reverb line')
     check(not any('82000000' in l and l.startswith('ANY360') for l in lines), 'no line for an unknown build')
     check('ANY360_XDK_BIND_XAUDIO_MIX(82C3DC08, 0x82E2D980, 0x82CFE4C4, kSplit)' in lines, 'a mix of another ramp form')
@@ -103,7 +102,7 @@ def titles():
             continue
         found = xb.ppc_model.functions(generated)
         mixes = xb.find_mix(found)
-        check([(m['mix'], m['lock'], 'k' + m['madd'].capitalize(), m['ramp'], 'bound' if m['ramp_bound'] else 'own',
+        check([(m['mix'], m['lock'], 'k' + m['madd'].capitalize(), m['ramp'], 'k' + m['ramp_bound'] if m['ramp_bound'] else 'own',
                 m['proven']) for m in mixes] == [(address, lock, madd, ramp, ramp_form, True)],
               '%s: mix %s' % (title, json.dumps(mixes)))
         reverbs = xb.find_reverb(found)

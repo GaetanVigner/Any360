@@ -1,0 +1,14 @@
+ns a call (XAudio mix ramp, fable2) |  average   median  10% low   1% low |  CPU%
+run 1 native      |       36       34       38       50 |   0.0
+run 1 recompiled  |      286      284      294      391 |  85.1   (8.27x on the median)
+run 2 native      |       36       34       38       38 | 336.8
+run 2 recompiled  |      287      284      294      372 |  85.0   (8.27x on the median)
+run 3 native      |       40       41       41       41 |   0.0
+run 3 recompiled  |      286      284      300      366 | 127.9   (7.00x on the median)
+run 4 native      |       36       34       38       41 |   0.0
+run 4 recompiled  |      275      269      278      347 |  88.6   (7.82x on the median)
+run 5 native      |       34       34       38       38 | 351.4
+run 5 recompiled  |      268      269      272      312 |  90.9   (7.82x on the median)
+XAudio mix ramp (fable2), ns a call:
+       1 |    268.8 ->     34.4 ( 7.82x) |
+XAudio mix ramp: allocated per call 0.00 B in 0.0000 allocations over 1280000 timed calls (at most 0.00 B a call in a run)

@@ -9,7 +9,8 @@
 //   xdk_xaudio_mix_builds_tests_<title> <the title's image.bin> [bench [runs]]
 // With `bench`: a call of eight matrix entries mixed in (mode 0) timed on the native and on the title's code
 // (xdk_xaudio_builds_bench.h), 16 calls a batch (`bench runs batch` sets it; 1 times each call on its own), at
-// most 2000 batches a run and 60 s in all.
+// most 2000 batches a run and 60 s in all; with `bench-ramp`, where the ramp is bound, a ramp of 256 samples on its
+// own, 32 calls a batch.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -138,10 +139,12 @@ bool SameWorkUpToNaNs(const Side& a, const Side& b, uint32_t low_end, uint32_t h
 }
 
 #ifdef XDK_MIX_RAMP_BOUND
-// The mix ramp (XAudioMixRamp, xaudio.h) on its own, against the title's (the mix's callee): r3 the destination, r4 the
-// source, r5 and r6 the gains and their step, r7 the samples; the work region but the stack (its r31 slot at r1 - 8
-// compared), r3-r11 and the vector
-// registers the native gives back (v0, v10-v13; v1-v9 and v29-v31 when it ran a group) compared. False on a decline.
+// The mix ramp (XAudioMixRamp, xaudio.h) on its own, against the title's (the mix's callee), in the build's form
+// (XDK_MIX_RAMP_FORM): r3 the destination, r4 the source, r5 and r6 the gains and their step, r7 the samples; the
+// work region but the stack (its r31 slot at r1 - 8 compared), r3-r11 and the vector registers the form leaves
+// (form A: v0, v10-v13, and v1-v9, v29-v31 when it ran a group; form B: v0, v11-v13, v61-v63, and v1-v10, v30, v31
+// when it ran a group) compared. False on a decline.
+constexpr xdk::XAudioMixRampForm kRampForm = xdk::XAudioMixRampForm::XDK_MIX_RAMP_FORM;
 uint64_t g_ramp_declined = 0;
 bool Ramp(Side& original, Side& native, std::mt19937_64& rng, xdk::VectorMultiplyAdd madd, bool show) {
   const uint32_t samples = rng() % 5 == 0 ? uint32_t(rng() % 16) : uint32_t(rng() % 1100);
@@ -160,7 +163,7 @@ bool Ramp(Side& original, Side& native, std::mt19937_64& rng, xdk::VectorMultipl
   x.gpr[31] = r31;
   const unsigned saved = _mm_getcsr();
   _mm_setcsr(saved | 0x8040);
-  const bool accepted = xdk::XAudioMixRamp(native.m, x, madd);
+  const bool accepted = xdk::XAudioMixRamp(native.m, x, madd, kRampForm);
   any360::xdk::ppc_model::Ctx ctx;
   ctx.r1.u64 = kStack, ctx.r3.u64 = dest, ctx.r4.u64 = source, ctx.r5.u64 = gains, ctx.r6.u64 = step;
   ctx.r7.u64 = samples, ctx.r31.u64 = r31;
@@ -179,11 +182,14 @@ bool Ramp(Side& original, Side& native, std::mt19937_64& rng, xdk::VectorMultipl
   for (int r = 3; r <= 11; ++r) {
     if (ctx.Gpr(r).u64 != x.gpr[r]) registers += " r" + std::to_string(r);
   }
-  for (int v : {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 29, 30, 31}) {
-    if (!groups && v != 0 && (v < 10 || v > 13)) continue;
+  const bool b = kRampForm == xdk::XAudioMixRampForm::kB;
+  for (int v : {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 29, 30, 31, 61, 62, 63}) {
+    const bool always = b ? v == 0 || (v >= 11 && v <= 13) || v >= 61 : v == 0 || (v >= 10 && v <= 13);
+    const bool group = b ? (v >= 1 && v <= 10) || v == 30 || v == 31 : (v >= 1 && v <= 9) || (v >= 29 && v <= 31);
+    if (!always && !(groups && group)) continue;
     bool equal = true;
     for (int i = 0; i < 4; ++i) {
-      const uint32_t p = ctx.Vr(v).u32[3 - i], q = x.vr[v][i];
+      const uint32_t p = ctx.Vr(v).u32[3 - i], q = v >= 61 ? x.vr61[v - 61][i] : x.vr[v][i];
       const bool both_nan = p != q && IsNaN(p) && IsNaN(q);
       nans = nans || both_nan;
       equal = equal && (p == q || both_nan);
@@ -259,6 +265,40 @@ int main(int argc, char** argv) {
     return 2;
   }
   TitleSide original, native, other;
+#ifdef XDK_MIX_RAMP_BOUND
+  if (argc > 2 && std::string(argv[2]) == "bench-ramp") {
+    // A channel's 256 samples ramped in, on the native ramp and on the title's.
+    std::mt19937_64 rng(11);
+    std::vector<uint8_t> work(kWorkEnd - kWork);
+    for (size_t i = 0; i < work.size(); i += 4) {
+      const uint32_t v = std::byteswap(SampleBits(rng, false));
+      std::memcpy(&work[i], &v, 4);
+    }
+    for (Side* s : {(Side*)&native, (Side*)&original}) std::memcpy(s->m.Host(kWork), work.data(), work.size());
+    const unsigned saved = _mm_getcsr();
+    _mm_setcsr(saved | 0x8040);
+    const auto reset = [&](int) {};
+    const int runs = argc > 3 ? std::atoi(argv[3]) : 5;
+    const int result = xaudio_builds_bench::Bench(
+        "XAudio mix ramp", XDK_MIX_TITLE, runs, 4000, reset,
+        [&](int) {
+          xdk::VmxRegisters x;
+          x.gpr[1] = kStack, x.gpr[3] = kDestinationSamples, x.gpr[4] = kSourceSamples, x.gpr[5] = kMatrix;
+          x.gpr[6] = kMatrix + 0x100, x.gpr[7] = 256;
+          xdk::XAudioMixRamp(native.m, x, kMadd, kRampForm);
+        },
+        [&](int) {
+          any360::xdk::ppc_model::Ctx ctx;
+          ctx.r1.u64 = kStack, ctx.r3.u64 = kDestinationSamples, ctx.r4.u64 = kSourceSamples, ctx.r5.u64 = kMatrix;
+          ctx.r6.u64 = kMatrix + 0x100, ctx.r7.u64 = 256;
+          ctx.fpscr.csr = saved | 0x8040;
+          XDK_MIX_RAMP(ctx, original.m);
+        },
+        32);
+    _mm_setcsr(saved);
+    return result;
+  }
+#endif
   if (argc > 2 && std::string(argv[2]) == "bench") {
     std::mt19937_64 rng(7);
     Call c;
