@@ -13,18 +13,25 @@
 //   constexpr any360::engines::lionhead::NoiseShapingBuild kNoiseShaping{
 //       0x82000DE0, 0x82000CB0, 0x82000CA8, 0x82000D30, 0x82000D28, 0x8200DD98, 0x82000C0C};
 //   ANY360_ENGINE_BIND_LIONHEAD_NOISE_SHAPE_BLOCK(82C60180, kNoiseShaping)
+//   constexpr any360::engines::lionhead::DynamicsBuild kDynamics{0x8200DE18, 0x82000C0C, 0x82000CB0};
+//   ANY360_ENGINE_BIND_LIONHEAD_ENVELOPE(82C613D0, kDynamics)
+//   ANY360_ENGINE_BIND_LIONHEAD_CLAMP(82C5F2D8)
 #pragma once
 
 #include <cstdint>
 #include <string>
 
+#include "any360/engines/lionhead/dynamics.h"
 #include "any360/engines/lionhead/huffman_image.h"
 #include "any360/engines/lionhead/noise_shaping.h"
 #include "rexglue.h"
 
 namespace any360::host::rexglue::engines {
 
-enum class Function : uint32_t { kLionheadHuffmanDxt1Image, kLionheadHuffmanAlphaImage, kLionheadNoiseShapeBlock, kCount };
+enum class Function : uint32_t {
+  kLionheadHuffmanDxt1Image, kLionheadHuffmanAlphaImage, kLionheadNoiseShapeBlock, kLionheadEnvelope, kLionheadClamp,
+  kCount
+};
 
 // Lionhead's Huffman block image decoders as a title builds them: its globals, and its one caller's return addresses
 // with what that caller reads after the call. After a call in its loop's first pass (r20 0), with a format of 1 to 3
@@ -45,6 +52,12 @@ void LionheadHuffmanAlphaImage(PPCContext& ctx, uint8_t* base, GuestFunction ori
 // own code does (volatile registers included), so verify compares them all.
 void LionheadNoiseShapeBlock(PPCContext& ctx, uint8_t* base, GuestFunction original,
                              const any360::engines::lionhead::NoiseShapingBuild& build);
+
+// lhaudio's dynamics processor's envelope follower and clamp: as the noise-shaping block, every register and byte as
+// the function's own code leaves them.
+void LionheadEnvelope(PPCContext& ctx, uint8_t* base, GuestFunction original,
+                      const any360::engines::lionhead::DynamicsBuild& build);
+void LionheadClamp(PPCContext& ctx, uint8_t* base, GuestFunction original);
 
 // Reads the settings (the first call does it) and the guest memory's views; again for a test that changes them.
 void Resolve(uint8_t* base);
@@ -78,4 +91,14 @@ Counts GetCounts(Function f);
   extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::engines::LionheadNoiseShapeBlock(ctx, base, &__imp__sub_##address, build);    \
+  }
+#define ANY360_ENGINE_BIND_LIONHEAD_ENVELOPE(address, build)                                               \
+  extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
+  extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
+    ::any360::host::rexglue::engines::LionheadEnvelope(ctx, base, &__imp__sub_##address, build);           \
+  }
+#define ANY360_ENGINE_BIND_LIONHEAD_CLAMP(address)                                                         \
+  extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
+  extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
+    ::any360::host::rexglue::engines::LionheadClamp(ctx, base, &__imp__sub_##address);                     \
   }

@@ -22,7 +22,7 @@ namespace {
 namespace lh = any360::engines::lionhead;
 constexpr uint32_t kFunctions = uint32_t(Function::kCount);
 constexpr const char* kNames[kFunctions] = {"LionheadHuffmanDxt1Image", "LionheadHuffmanAlphaImage",
-                                            "LionheadNoiseShapeBlock"};
+                                            "LionheadNoiseShapeBlock", "LionheadEnvelope", "LionheadClamp"};
 
 enum class Mode : uint32_t { kNative, kOriginal, kVerify };
 
@@ -39,6 +39,15 @@ Mode g_modes[kFunctions] = {};
 std::atomic<bool> g_resolved{false};
 // The last noise-shaping call's shape: channels << 48 | the first filter's taps (0: none or shaping off) << 32 | samples.
 std::atomic<uint64_t> g_noise_shape{0};
+// The envelope follower's and the clamp's calls: the last call's channels << 32 | samples, and the most samples seen.
+std::atomic<uint64_t> g_envelope_shape{0}, g_clamp_shape{0};
+std::atomic<uint32_t> g_envelope_most{0}, g_clamp_most{0};
+void NoteShape(std::atomic<uint64_t>& shape, std::atomic<uint32_t>& most, uint32_t channels, uint32_t samples) {
+  shape.store(uint64_t(channels) << 32 | samples, std::memory_order_relaxed);
+  uint32_t seen = most.load(std::memory_order_relaxed);
+  while (int32_t(samples) > int32_t(seen) && !most.compare_exchange_weak(seen, samples, std::memory_order_relaxed)) {
+  }
+}
 
 Mode ModeOf(Function f, uint8_t* base) {
   if (!g_resolved.load(std::memory_order_acquire)) [[unlikely]] {
@@ -290,6 +299,90 @@ void LionheadNoiseShapeBlock(PPCContext& ctx, uint8_t* base, GuestFunction origi
   }
 }
 
+// The envelope follower and the clamp: `planned` checks the call (false: the function's own code), `native` runs it,
+// `writes` gives the ranges it writes for verify.
+template <class Planned, class Native, class Writes>
+void RunDynamics(Function f, PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t channels,
+                 uint32_t samples, Planned planned, Native native, Writes writes) {
+  Counters& c = g_counts[uint32_t(f)];
+  c.calls.fetch_add(1, std::memory_order_relaxed);
+  const Mode mode = ModeOf(f, base);
+  if (mode == Mode::kOriginal) {
+    original(ctx, base);
+    return;
+  }
+  if (!planned()) {
+    c.declined.fetch_add(1, std::memory_order_relaxed);
+    original(ctx, base);
+    return;
+  }
+  if (f == Function::kLionheadEnvelope) NoteShape(g_envelope_shape, g_envelope_most, channels, samples);
+  else NoteShape(g_clamp_shape, g_clamp_most, channels, samples);
+  if (mode == Mode::kNative) [[likely]] {
+    native(ctx);
+    return;
+  }
+  Saved before, after;
+  std::vector<std::pair<uint32_t, uint32_t>> ranges;
+  writes(ranges);
+  for (const auto& [at, size] : ranges) before.Take(at, uint64_t(at) + size);
+  const PPCContext entry = ctx;
+  original(ctx, base);
+  for (const auto& [at, size] : ranges) after.Take(at, uint64_t(at) + size);
+  before.Put();
+  PPCContext side = entry;
+  side.fpscr.setcsr(side.fpscr.csr);
+  native(side);
+  const char* differs = AllRegisterDifference(ctx, side);
+  uint32_t at = 0;
+  for (size_t i = 0; !differs && i < after.ranges.size(); ++i) {
+    const auto& [begin, bytes] = after.ranges[i];
+    const uint8_t* now = g_memory.Host(begin);
+    for (size_t k = 0; k < bytes.size(); ++k) {
+      if (now[k] != bytes[k]) {
+        differs = "memory", at = begin + uint32_t(k);
+        break;
+      }
+    }
+  }
+  after.Put();
+  ctx.fpscr.setcsr(ctx.fpscr.csr);
+  c.verified.fetch_add(1, std::memory_order_relaxed);
+  if (differs && c.different.fetch_add(1, std::memory_order_relaxed) < 20) {
+    REXLOG_WARN("Any360 engines: {}: r3 {:08X} {} channels, {} samples, lr {:08X}: the native differs ({}{})",
+                kNames[uint32_t(f)], entry.r3.u32, channels, samples, uint32_t(entry.lr), differs,
+                at ? fmt::format(" at {:08X}", at) : "");
+  }
+}
+
+void LionheadEnvelope(PPCContext& ctx, uint8_t* base, GuestFunction original, const lh::DynamicsBuild& build) {
+  bool fast = false;
+  const uint32_t r3 = ctx.r3.u32;
+  const uint32_t channels = any360::xdk::IsPlainMemory(r3, 4) ? lh::dynamics::Load32(g_memory, r3) : 0;
+  RunDynamics(
+      Function::kLionheadEnvelope, ctx, base, original, channels, ctx.r6.u32,
+      [&] { return lh::EnvelopePlanned(g_memory, build, ctx.r1.u32, r3, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, &fast); },
+      [&](PPCContext& x) { lh::Envelope(x, g_memory, build, fast); },
+      [&](std::vector<std::pair<uint32_t, uint32_t>>& w) {
+        w.emplace_back(ctx.r1.u32 - 16, 8u);
+        w.emplace_back(r3 + 28, 4u);
+        if (ctx.r6.s32 > 0) w.emplace_back(ctx.r5.u32, 4 * ctx.r6.u32);
+      });
+}
+
+void LionheadClamp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  RunDynamics(
+      Function::kLionheadClamp, ctx, base, original, ctx.r4.u32, ctx.r5.u32,
+      [&] { return lh::ClampPlanned(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); },
+      [&](PPCContext& x) { lh::Clamp(x, g_memory); },
+      [&](std::vector<std::pair<uint32_t, uint32_t>>& w) {
+        if (ctx.r5.s32 <= 0) return;
+        for (int32_t c = 0; c < ctx.r4.s32; ++c) {
+          w.emplace_back(lh::dynamics::Load32(g_memory, ctx.r3.u32 + 4 * c), 4 * ctx.r5.u32);
+        }
+      });
+}
+
 std::string TakeReport() {
   std::lock_guard<std::mutex> lock(g_report_lock);
   std::string text;
@@ -307,6 +400,12 @@ std::string TakeReport() {
       const uint64_t shape = g_noise_shape.load(std::memory_order_relaxed);
       text += fmt::format(" (last: {} channels, {} samples, {} taps)", shape >> 48, uint32_t(shape),
                           uint32_t(shape >> 32) & 0xFFFF);
+    }
+    if (f == uint32_t(Function::kLionheadEnvelope) || f == uint32_t(Function::kLionheadClamp)) {
+      const bool envelope = f == uint32_t(Function::kLionheadEnvelope);
+      const uint64_t shape = (envelope ? g_envelope_shape : g_clamp_shape).load(std::memory_order_relaxed);
+      text += fmt::format(" (last: {} channels, {} samples; most samples {})", shape >> 32, uint32_t(shape),
+                          (envelope ? g_envelope_most : g_clamp_most).load(std::memory_order_relaxed));
     }
   }
   return text;
