@@ -107,6 +107,9 @@ class Renderer {
   // command processor reports a fixed count at once.
   virtual bool CountsSamples() const { return false; }
   virtual void OcclusionQuery(bool /*end*/, uint32_t /*address*/) {}
+  // Called (any thread) once guest memory the renderer writes on its own, apart from the stream's fences and writes,
+  // has landed: occlusion counts. The command processor sets it to wake the threads waiting on its progress.
+  virtual void SetProgressListener(std::function<void()> /*listener*/) {}
   // What the renderer keeps of earlier frames that guest memory lacks (resolves kept on the GPU, the textures read
   // from them), for a capture to start from: saved once every draw so far has run (opaque to the capture; empty:
   // nothing to save) with a summary of it, and put back by a replay into a fresh renderer before its first kick
@@ -129,7 +132,10 @@ class CommandProcessor : public sys::GpuBackend {
   explicit CommandProcessor(uint8_t* physical);
   ~CommandProcessor() override;
 
-  void SetRenderer(Renderer* renderer) { renderer_ = renderer; }
+  void SetRenderer(Renderer* renderer) {
+    renderer_ = renderer;
+    if (renderer) renderer->SetProgressListener([this] { NotifyProgress(); });
+  }
   Renderer* renderer() const { return renderer_; }
   // Interrupts the command stream raises (source 1, once per CPU in INTERRUPT's mask) and vertical blanks (source 0,
   // CPU 2). The default runs the title's callback through sys::Graphics().

@@ -442,6 +442,7 @@ class VulkanRenderer : public gfx::Renderer {
   // processor, as the runtime's own GPU does (every object visible). Before the first query.
   void SetOcclusionCounts(bool counted) { occlusion_counts_ = counted; }
   void OcclusionQuery(bool end, uint32_t address) override;
+  void SetProgressListener(std::function<void()> listener) override { progress_listener_ = std::move(listener); }
 
   // The last presented frame: RGBA8 pixels (R in the low byte), row after row; `number` counts swaps.
   // A frame is either still on the GPU (the surface the front buffer was resolved from, when guest memory holds
@@ -475,6 +476,12 @@ class VulkanRenderer : public gfx::Renderer {
   // microseconds, since the last call (any thread; at most kQueryLatencies kept a period, `dropped` the rest).
   static constexpr size_t kQueryLatencies = 1 << 16;
   void TakeQueryLatencies(std::vector<uint32_t>& out, uint64_t& dropped);
+  // The same time in its stages (microseconds): from the end to its batch's submission, from there to the batch's
+  // fence seen signalled (the GPU's run, behind the batches before it), from there to the counts written.
+  struct QueryTiming {
+    uint32_t total = 0, to_submit = 0, on_gpu = 0, to_write = 0;
+  };
+  void TakeQueryTimings(std::vector<QueryTiming>& out, uint64_t& dropped);
   // With ANY360_DRAW_TIMING set: the GPU's time by pixel shader (its hash; 0: draws without one), from a time stamp
   // before each draw, nanoseconds and draws. A diagnostic: the time stamps cost a little and serialize nothing, so a
   // draw's interval may hold some of its neighbours' work.
@@ -988,6 +995,7 @@ class VulkanRenderer : public gfx::Renderer {
       std::chrono::steady_clock::time_point ended{};
     };
     std::vector<Query> queries;
+    std::chrono::steady_clock::time_point signalled{};  // when the completion thread saw its fence
     std::vector<PendingWriteBack> write_backs;
     std::vector<LoggedExport> memexport_logs;  // its logged exports, in order
     std::vector<MemExport> memexport_ranges;   // the streams they may write
@@ -1017,9 +1025,13 @@ class VulkanRenderer : public gfx::Renderer {
   // The host query the open guest query's draws share while they go into the same command buffer and render pass
   // (UINT32_MAX: the next one starts a new host query).
   uint32_t query_chain_ = UINT32_MAX;
-  void WriteQuery(const Batch::Query& query);
+  // Its counts into guest memory, and its timing kept (`submitted` and `signalled`: its batch's, or the time of the
+  // write when its draws had all run already).
+  void WriteQuery(const Batch::Query& query, std::chrono::steady_clock::time_point submitted,
+                  std::chrono::steady_clock::time_point signalled);
+  std::function<void()> progress_listener_;
   std::mutex query_latency_mutex_;
-  std::vector<uint32_t> query_latency_us_;
+  std::vector<QueryTiming> query_latency_us_;
   uint64_t query_latency_dropped_ = 0;
   int32_t last_submitted_ = -1;  // the batch submitted last (its actions take what follows it)
   std::array<Batch, kBatches> batches_;

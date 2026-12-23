@@ -22,6 +22,9 @@
 //     --msaa N    draws with N samples a host pixel (host MSAA: 2, 4, 8)
 //     --guest-msaa-one-sample  draws the title's 2x MSAA as one sample (sample 0)
 //     --pipeline-cache FILE  keeps the pipelines in FILE across runs (the time spent creating them is printed)
+//     --poll-queries  after each kick that ended occlusion queries, waits for their counts as a title's GetData
+//                 polls them (spinning on the end blocks) and reports, per such kick, the time from the kick to the
+//                 counts (the command processor's share apart), the polls, and the renderer's stages of each query
 //     --pick X,Y  with --trace, prints each draw that changes colour target 0's pixel at (X, Y) (host pixels, at --scale too):
 //                 its number, the new value, its shaders and vertex fetch constant 0, each shader's microcode once and
 //                 the texture fetch constants set (slow)
@@ -79,6 +82,45 @@ uint8_t* AllocatePhysical() {
 #endif
 }
 
+
+// --poll-queries: forwards everything; keeps where each occlusion query ending in the current kick has its counts,
+// and what its end block held there then (D3D's marker).
+class QueryWatch : public Renderer {
+ public:
+  QueryWatch(Renderer& inner, const uint8_t* physical) : r_(inner), physical_(physical) {}
+  void ShaderLoaded(const Shader& shader) override { r_.ShaderLoaded(shader); }
+  void Draw(const DrawCall& draw) override { r_.Draw(draw); }
+  void Copy(const uint32_t* registers) override { r_.Copy(registers); }
+  void Swap(uint32_t frontbuffer, uint32_t width, uint32_t height, const uint32_t* registers) override {
+    r_.Swap(frontbuffer, width, height, registers);
+  }
+  void Flush() override { r_.Flush(); }
+  void WhenDone(std::function<void()> action) override { r_.WhenDone(std::move(action)); }
+  void Invalidate(uint32_t base, uint32_t size) override { r_.Invalidate(base, size); }
+  uint64_t CpuWriteMark() const override { return r_.CpuWriteMark(); }
+  void CpuWritesVisible(uint64_t mark) override { r_.CpuWritesVisible(mark); }
+  void GammaRamp(const uint32_t* table, const uint32_t* pwl) override { r_.GammaRamp(table, pwl); }
+  bool CountsSamples() const override { return r_.CountsSamples(); }
+  void OcclusionQuery(bool end, uint32_t address) override {
+    if (end) {
+      uint32_t marker;
+      std::memcpy(&marker, physical_ + (address & 0x1FFFFFFF) + 16, 4);
+      ends_.push_back({address & 0x1FFFFFFF, marker});
+    }
+    r_.OcclusionQuery(end, address);
+  }
+  void SetProgressListener(std::function<void()> listener) override { r_.SetProgressListener(std::move(listener)); }
+  std::vector<uint8_t> SaveState(std::string& summary) override { return r_.SaveState(summary); }
+  bool RestoreState(const std::vector<uint8_t>& state, std::string& summary) override { return r_.RestoreState(state, summary); }
+  struct End {
+    uint32_t address, marker;
+  };
+  std::vector<End> ends_;
+
+ private:
+  Renderer& r_;
+  const uint8_t* physical_;
+};
 
 // --trace: forwards to the renderer and prints the order of things, draws grouped in runs of the same targets.
 class TracingRenderer : public Renderer {
@@ -590,6 +632,7 @@ int main(int argc, char** argv) {
   std::string profile;  // --profile FILE: the main thread's instruction pointer sampled during the last pass
   uint32_t scale = 1;
   bool profile_cp = false;
+  bool poll_queries = false;
   bool fences_after_gpu = false;  // --fences-after-gpu: fences once the GPU ran the batches before (not once captured)  // --profile-cp: with --async, the command processor's thread sampled (else the renderer's)
   vk::DeviceOptions options;
   std::string pipeline_cache;
@@ -618,6 +661,7 @@ int main(int argc, char** argv) {
     else if (!std::strcmp(argv[i], "--profile-cp")) profile_cp = true;
     else if (!std::strcmp(argv[i], "--bench")) bench = true;
     else if (!std::strcmp(argv[i], "--fences-after-gpu")) fences_after_gpu = true;
+    else if (!std::strcmp(argv[i], "--poll-queries")) poll_queries = true;
     else if (!std::strcmp(argv[i], "--async")) async = true;
     else if (!std::strcmp(argv[i], "--late-reads")) late_reads = true;
     else if (!std::strcmp(argv[i], "--no-state")) no_state = true;
@@ -666,7 +710,9 @@ int main(int argc, char** argv) {
   Renderer* target = trace ? static_cast<Renderer*>(&tracing) : &renderer;
   std::unique_ptr<AsyncRenderer> async_renderer;
   if (async) async_renderer = std::make_unique<AsyncRenderer>(cp, *target);
-  cp.SetRenderer(async_renderer ? static_cast<Renderer*>(async_renderer.get()) : target);
+  Renderer* fed = async_renderer ? static_cast<Renderer*>(async_renderer.get()) : target;
+  QueryWatch query_watch(*fed, physical);
+  cp.SetRenderer(poll_queries ? static_cast<Renderer*>(&query_watch) : fed);
   cp.SetMemoryWrittenHook([&renderer](uint32_t begin, uint32_t end) {
     renderer.GuestMemoryWritten(begin, end);
   });
@@ -858,7 +904,12 @@ int main(int argc, char** argv) {
   if (const char* allocations = std::getenv("ANY360_LOG_ALLOCATIONS"); allocations && *allocations == '1') {
     vk::SetAllocationLog([](const std::string& line) { std::printf("gfx_replay: %s\n", line.c_str()); });
   }
+  std::vector<std::array<double, 4>> poll_kicks;  // --poll-queries, a kick each: queries, CP us, us waited, polls
+  uint32_t poll_timeouts = 0;
+  std::vector<vk::VulkanRenderer::QueryTiming> query_timings;
+  uint64_t query_timings_dropped = 0;
   for (int pass = 0; pass < repeat && ok; ++pass) {
+    if (poll_queries) poll_kicks.clear(), poll_timeouts = 0, renderer.TakeQueryTimings(query_timings, query_timings_dropped);
     if (pass == repeat - 1) {
       before = renderer.stats();
       replay_start = std::chrono::steady_clock::now();
@@ -869,13 +920,38 @@ int main(int argc, char** argv) {
     stats = {};
     drain_ns = 0;
     // With --bench, pages the replay changes are reported as a title's write watch would (textures, vertices).
+    uint64_t kick_ns_before = 0;
+    const auto poll_kick = [&] {
+      const uint64_t cp_ns = stats.ns_kicks - kick_ns_before;
+      kick_ns_before = stats.ns_kicks;
+      if (query_watch.ends_.empty()) return;
+      const auto cp_done = std::chrono::steady_clock::now();
+      uint64_t polls = 0;
+      bool timed_out = false;
+      for (const QueryWatch::End& e : query_watch.ends_) {
+        for (;;) {
+          ++polls;
+          uint32_t word;
+          std::memcpy(&word, physical + e.address + 16, 4);
+          if (word != e.marker) break;
+          if (std::chrono::steady_clock::now() - cp_done > std::chrono::seconds(2)) {
+            timed_out = true;
+            break;
+          }
+        }
+      }
+      const double waited_us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - cp_done).count();
+      poll_kicks.push_back({double(query_watch.ends_.size()), cp_ns / 1e3, waited_us, double(polls)});
+      poll_timeouts += timed_out;
+      query_watch.ends_.clear();
+    };
     ok = capture::Replay(path, cp, physical, kPhysicalBytes, on_frame, stats, error, drain,
                          bench ? std::function<void(uint32_t, uint32_t)>([&](uint32_t begin, uint32_t end) {
                            if (renderer.texture_cache()) renderer.texture_cache()->QueueMemoryChanged(begin, end);
                            renderer.GuestMemoryWritten(begin, end);
                          })
                                : std::function<void(uint32_t, uint32_t)>(),
-                         !no_state);
+                         !no_state, poll_queries ? std::function<void()>(poll_kick) : std::function<void()>());
     drain();
     // The renderer's start state (resolves kept on the GPU, the textures read from them), put back in the first pass:
     // later ones start from what the pass before left.
@@ -977,6 +1053,32 @@ int main(int argc, char** argv) {
               stats.kicks, stats.failed_kicks, stats.pages, stats.pages_outside, stats.frames, compared,
               (unsigned long long)renderer.frame().number);
   if (cp.replay_skipped_waits()) std::printf("gfx_replay: %u waits on the CPU passed\n", cp.replay_skipped_waits());
+  if (poll_queries) {
+    renderer.TakeQueryTimings(query_timings, query_timings_dropped);
+    const auto median = [](std::vector<double> v, double at = 0.5) {
+      std::sort(v.begin(), v.end());
+      return v.empty() ? 0.0 : v[std::min(v.size() - 1, size_t(double(v.size()) * at))];
+    };
+    std::vector<double> column[4];
+    for (const auto& k : poll_kicks) {
+      for (int c = 0; c < 4; ++c) column[c].push_back(k[c]);
+    }
+    std::vector<double> kick_to_counts;
+    for (const auto& k : poll_kicks) kick_to_counts.push_back(k[1] + k[2]);
+    std::printf("gfx_replay: queries polled: %zu kicks with query ends (%.0f ends a kick), kick to counts median %.0f us "
+                "(p90 %.0f), of it the command processor's run %.0f us and then waiting %.0f us (p90 %.0f), %.0f polls; "
+                "%u waits over 2 s\n",
+                poll_kicks.size(), median(column[0]), median(kick_to_counts), median(kick_to_counts, 0.9), median(column[1]),
+                median(column[2]), median(column[2], 0.9), median(column[3]), poll_timeouts);
+    std::vector<double> stage[4];
+    for (const auto& t : query_timings) {
+      stage[0].push_back(t.total), stage[1].push_back(t.to_submit), stage[2].push_back(t.on_gpu), stage[3].push_back(t.to_write);
+    }
+    std::printf("gfx_replay: queries' renderer stages (%zu, last pass): end to counts median %.0f us (p90 %.0f): to submit %.0f, "
+                "on the GPU %.0f (p90 %.0f), to write %.0f\n",
+                query_timings.size(), median(stage[0]), median(stage[0], 0.9), median(stage[1]), median(stage[2]),
+                median(stage[2], 0.9), median(stage[3]));
+  }
   const vk::RendererStats& r = renderer.stats();
   {
     // Where the time goes in the last pass (the frames' comparisons and PNGs included in the total).
