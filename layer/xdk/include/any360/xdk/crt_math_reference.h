@@ -1,7 +1,8 @@
 // The reference models of the C runtime's sin, cos, asin, atan2 and pow (any360/xdk/crt_math.h has the native ones):
 // each function's PowerPC step by step, every load from the build's tables where the function loads it. r1 the stack
 // pointer, f1 the argument (atan2 and pow: f1 and f2); each returns f1. sin leaves |x| at r1 - 8 and its quadrant
-// (fctidz) at r1 - 16, cos the quadrant at r1 - 16, asin nothing, atan2 and pow their two arguments at r1 + 16 and
+// (fctidz) at r1 - 16, cos the quadrant at r1 - 16 (a build that saves f30 and f31: those first, at r1 - 16 and
+// r1 - 8, and sin's two words where CrtTrigBuild says), asin nothing, atan2 and pow their two arguments at r1 + 16 and
 // r1 + 24 (what they store in their own frames, below r1, is left out: nothing reads it after they return). fctid rounds as the host's rounding mode says; the caller turns flush-to-zero off
 // first, as the function's first instruction does.
 #pragma once
@@ -34,11 +35,12 @@ inline void St64(const Memory& m, uint32_t a, uint64_t v) {
 inline double Neg(double v) { return std::bit_cast<double>(std::bit_cast<uint64_t>(v) ^ 0x8000000000000000ull); }
 }  // namespace math_detail
 
-inline double CrtSin(const Memory& m, const CrtTrigBuild& b, uint32_t r1, double f1) {
+inline double CrtSin(const Memory& m, const CrtTrigBuild& b, uint32_t r1, double f1, const CrtTrigSaved& saved = {}) {
   using namespace math_detail;
+  if (b.saves) St64(m, r1 - 16, saved.f30), St64(m, r1 - 8, saved.f31);
   const uint32_t t = b.table;
   const double f12 = std::bit_cast<double>(std::bit_cast<uint64_t>(f1) & ~0x8000000000000000ull);
-  St64(m, r1 - 8, std::bit_cast<uint64_t>(f12));
+  St64(m, r1 - b.sin_value, std::bit_cast<uint64_t>(f12));
   double f0 = S(m, t + 32), f9 = S(m, t + 28);
   f9 = f1 >= 0.0 ? f9 : f0;
   f0 = D(m, t + 8) * f12;
@@ -46,7 +48,7 @@ inline double CrtSin(const Memory& m, const CrtTrigBuild& b, uint32_t r1, double
   f0 = double(detail::Fctid(f0));
   f13 = -std::fma(f13, f0, -f12);
   const int64_t f8 = detail::Fctidz(f0);
-  St64(m, r1 - 16, uint64_t(f8));
+  St64(m, r1 - b.sin_quadrant, uint64_t(f8));
   f13 = -std::fma(f11, f0, -f13);
   f11 = D(m, t + 104);
   f0 = f13 * f13;
@@ -59,8 +61,8 @@ inline double CrtSin(const Memory& m, const CrtTrigBuild& b, uint32_t r1, double
   f10 = std::fma(f10, f0, D(m, t + 56));
   f0 = std::fma(f10, f0, D(m, b.one));
   f0 = f0 * f13;
-  if (L64(m, r1 - 16) & 1) f0 = Neg(f0);
-  if (L64(m, r1 - 8) == 0) return f1;  // beqlr: sin(+-0) is its argument
+  if (L64(m, r1 - b.sin_quadrant) & 1) f0 = Neg(f0);
+  if (L64(m, r1 - b.sin_value) == 0) return f1;  // beqlr: sin(+-0) is its argument
   f13 = D(m, t + 16);
   f11 = f0 * f9;
   f13 = f12 - f13;
@@ -68,8 +70,9 @@ inline double CrtSin(const Memory& m, const CrtTrigBuild& b, uint32_t r1, double
   return f13 >= 0.0 ? f0 : f11;
 }
 
-inline double CrtCos(const Memory& m, const CrtTrigBuild& b, uint32_t r1, double f1) {
+inline double CrtCos(const Memory& m, const CrtTrigBuild& b, uint32_t r1, double f1, const CrtTrigSaved& saved = {}) {
   using namespace math_detail;
+  if (b.saves) St64(m, r1 - 8, saved.f31);
   const uint32_t t = b.table;
   double f12 = std::bit_cast<double>(std::bit_cast<uint64_t>(f1) & ~0x8000000000000000ull);
   double f0 = D(m, t + 0), f13 = S(m, t + 36), f10 = D(m, t + 40);

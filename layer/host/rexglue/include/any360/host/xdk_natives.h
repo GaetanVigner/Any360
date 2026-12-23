@@ -1098,7 +1098,8 @@ inline void CrtSin(PPCContext& ctx, uint8_t* base, GuestFunction original, const
   ctx.fpscr.disableFlushMode();
   if (g_mode == Mode::kNative) [[likely]] {
     double result;
-    if (any360::xdk::CrtSin(g_memory, build, ctx.r1.u32, ctx.f1.f64, result)) [[likely]] {
+    const any360::xdk::CrtTrigSaved saved{ctx.f30.u64, ctx.f31.u64};  // what a build that saves them stores
+    if (any360::xdk::CrtSin(g_memory, build, ctx.r1.u32, ctx.f1.f64, result, &saved)) [[likely]] {
       ctx.f1.f64 = result;
       return;
     }
@@ -1111,7 +1112,8 @@ inline void CrtCos(PPCContext& ctx, uint8_t* base, GuestFunction original, const
   ctx.fpscr.disableFlushMode();
   if (g_mode == Mode::kNative) [[likely]] {
     double result;
-    if (any360::xdk::CrtCos(g_memory, build, ctx.r1.u32, ctx.f1.f64, result)) [[likely]] {
+    const any360::xdk::CrtTrigSaved saved{ctx.f30.u64, ctx.f31.u64};  // what a build that saves them stores
+    if (any360::xdk::CrtCos(g_memory, build, ctx.r1.u32, ctx.f1.f64, result, &saved)) [[likely]] {
       ctx.f1.f64 = result;
       return;
     }

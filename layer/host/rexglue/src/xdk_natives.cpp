@@ -1359,10 +1359,12 @@ void RunCrtMathSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunc
   const uint32_t f = uint32_t(function);
   const Mode mode = SlowMode(f, base);
   const uint32_t r1 = ctx.r1.u32;
+  const uint32_t below = function == Function::kSin ? trig.sin_quadrant : 16;  // the bytes under r1 it stores in
   const auto native = [=](PPCContext& c) {
     double result = 0;
-    const bool taken = function == Function::kSin   ? any360::xdk::CrtSin(g_memory, trig, r1, c.f1.f64, result)
-                       : function == Function::kCos ? any360::xdk::CrtCos(g_memory, trig, r1, c.f1.f64, result)
+    const any360::xdk::CrtTrigSaved saved{c.f30.u64, c.f31.u64};
+    const bool taken = function == Function::kSin   ? any360::xdk::CrtSin(g_memory, trig, r1, c.f1.f64, result, &saved)
+                       : function == Function::kCos ? any360::xdk::CrtCos(g_memory, trig, r1, c.f1.f64, result, &saved)
                                                     : any360::xdk::CrtAsin(g_memory, asin, c.f1.f64, result);
     if (taken) {
       c.f1.f64 = result;
@@ -1374,15 +1376,15 @@ void RunCrtMathSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunc
     native(ctx);
     return;
   }
-  if (mode == Mode::kOriginal || !any360::xdk::IsPlainMemory(r1 - 16, 16)) {
+  if (mode == Mode::kOriginal || !any360::xdk::IsPlainMemory(r1 - below, below)) {
     original(ctx, base);
     if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
     return;
   }
-  // What either side may write: the two words below r1 (asin none); what it leaves: f1.
+  // What either side may write: the words below r1 (asin none); what it leaves: f1.
   Sides sides;
   sides.f = f;
-  sides.writes = {{r1 - 16, 16}};
+  sides.writes = {{r1 - below, below}};
   sides.work = 1;
   sides.native = native;
   sides.differs = [](const PPCContext& a, const PPCContext& b) -> const char* {
