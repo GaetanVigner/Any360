@@ -128,6 +128,27 @@ title's recompiled statements through the ABI. Each figure is the median of 5 al
 - A first reading on lot R (non-exclusive, `lionhead_noise_shaping_bench_first_lot_r.txt`) gave 5.2x to 7.9x.
 - The native runs at 18 to 29 ns a sample.
 
+## Results on an exclusive lane (cores 8-11, the 20:10 slot, nothing else timed or built)
+
+`lionhead_noise_shaping_bench_lane_run1.txt` and `_run2.txt`: 6 checks each, 0 failing. Figures are ns a call, the
+median of 5 alternating runs. The native allocates nothing and uses 0 bytes a call.
+
+| Call | Original (run 1) | Any360 (run 1) | Speed (run 1) | Original (run 2) | Any360 (run 2) | Speed (run 2) |
+|---|---:|---:|---:|---:|---:|---:|
+| 2 ch x 256, N 23 | 46,153 | 9,078 | 5.08x | 70,758 | 9,797 | 7.22x |
+| 2 ch x 256, N 31 | 58,990 | 10,002 | 5.90x | 90,335 | 10,270 | 8.80x |
+| 2 ch x 256, N 63 | 99,278 | 13,891 | 7.15x | 119,272 | 14,293 | 8.34x |
+| 6 ch x 256, N 23 | 169,570 | 28,533 | 5.94x | 184,279 | 29,347 | 6.28x |
+| 6 ch x 256, N 31 | 226,649 | 30,047 | 7.54x | 217,038 | 31,581 | 6.87x |
+| 6 ch x 256, N 63 | 400,221 | 40,487 | 9.89x | 382,300 | 40,534 | 9.43x |
+
+- The native agrees within 8% between the two runs. The original varies more (up to 1.5x on 2 channels).
+- The suite in the same slot: exit 0, 137 of 137 tests, 0 validation messages on NVIDIA and Radeon (48 runs under
+  the layer).
+- **The rows stay open against the 100x target:** 5x to 10x, with no limit proof. The next version runs the channels
+  side by side (see "Limit (open)"), and its limit analysis will count the chain across the channels in parallel.
+- Not measured in game yet, and not verified in game (`--any360_xdk_verify`).
+
 ## Limit (open)
 
 - These rows are "open": correct and faster, with no proof yet.
@@ -159,3 +180,4 @@ image.
   `host_engine_lionhead_noise_tests.txt`: test outputs (lot C).
 - `lionhead_noise_shaping_bench_run1.txt`, `lionhead_noise_shaping_bench_run2.txt`: bench runs (lot C).
 - `lionhead_noise_shaping_bench_first_lot_r.txt`: the first reading (lot R, non-exclusive).
+- `lionhead_noise_shaping_bench_lane_run1.txt`, `lionhead_noise_shaping_bench_lane_run2.txt`: the exclusive lane's runs.
