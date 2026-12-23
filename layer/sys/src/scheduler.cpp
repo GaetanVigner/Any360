@@ -623,6 +623,7 @@ bool Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
     SpinPacer::Stats added{};  // what this thread has added to the totals so far
     int64_t next_flush_ms = 0;
     bool no_timer = false;
+    uint64_t real_waits = 0;
     // Diagnostics, a second at a time: time inside zero delays, calls, the longest run of them.
     uint64_t inside_ns = 0, calls = 0;
     SpinPacer::Clock::time_point streak_start{}, last_back{};
@@ -636,6 +637,10 @@ bool Scheduler::ZeroDelay(Guest g, uint32_t kthread) {
     ran = HostYield();
   } else {
     local.pacer.set_idle_backoff(idle_backoff_.load(std::memory_order_relaxed));
+    const bool zero_delay_pacing = zero_delay_pacing_.load(std::memory_order_relaxed);
+    local.pacer.set_zero_delay_pacing(zero_delay_pacing);
+    if (zero_delay_pacing && local.real_waits != t_real_waits) local.pacer.RealWait();
+    local.real_waits = t_real_waits;
     const std::chrono::nanoseconds sleep = local.pacer.Delay(start);
     if (sleep > std::chrono::nanoseconds::zero()) {
       if (!PreciseSleep(sleep)) local.no_timer = true;  // this thread yields from now on
@@ -734,9 +739,11 @@ uint32_t Scheduler::Delay(Guest g, uint32_t pcr, int64_t interval, bool alertabl
       ZeroDelay(g, kthread);
     }
   } else if (!alertable) {
+    NoteRealWait();
     std::this_thread::sleep_for(duration);
   } else {
     // Sleeps in slices short enough for a queued APC to end the delay.
+    NoteRealWait();
     const auto end = std::chrono::steady_clock::now() + duration;
     for (auto now = std::chrono::steady_clock::now(); now < end; now = std::chrono::steady_clock::now()) {
       Objects().Poll(g);  // a timer expiring may queue an APC on this thread

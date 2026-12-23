@@ -318,6 +318,16 @@ if(ANY360_REFERENCE_SDK)
     else()
         target_link_libraries(sys_abi_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
     endif()
+    # Sleep(0) / NtYieldExecution hand-offs between thread pairs through the ABI: latency and CPU per pacer variant.
+    add_executable(sys_handoff_bench tests/sys_handoff_bench.cpp)
+    target_include_directories(sys_handoff_bench PRIVATE tests)
+    target_compile_options(sys_handoff_bench PRIVATE -Wall -Wextra)
+    if(WIN32)
+        target_link_libraries(sys_handoff_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                              "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    else()
+        target_link_libraries(sys_handoff_bench PRIVATE any360_sys_ppc "${ANY360_REFERENCE_SDK}/lib/librexruntimerd.so")
+    endif()
     # Step 12's adapters called as a title calls them (registers in, r3 and guest bytes out).
     add_executable(sys_adapter_tests tests/sys_adapter_tests.cpp)
     target_include_directories(sys_adapter_tests PRIVATE tests)
