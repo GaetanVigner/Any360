@@ -54,6 +54,11 @@ inline constexpr int32_t kMaxChannels = 64;
 inline constexpr uint32_t kMaxSamples = 0x00100000;
 inline constexpr uint32_t kFollowerBytes = 32;
 inline constexpr uint32_t kBatch = 64;
+// Calls with fewer samples than this (the envelope's count, the clamp's samples a channel) run the function's own
+// statements straight away, with no plan check: they read and write memory as the title's code does. Set from the
+// bench (the count where the fast path starts to win).
+inline constexpr int32_t kEnvelopeStatementsBelow = 4;
+inline constexpr int32_t kClampStatementsBelow = 4;
 
 inline std::atomic<uint64_t> g_fast_samples{0};
 inline std::atomic<bool> g_force_statements{false};

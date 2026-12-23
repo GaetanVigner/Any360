@@ -7,7 +7,8 @@
 //
 //   lionhead_dynamics_builds_tests_<title> <the title's image.bin> [bench [runs]]
 // With `bench`: a call timed on the native and on the title's code, each detector and the clamp, 2 and 6 channels,
-// 1 to 256 samples a call; ns a call, the bytes below r1, no allocation on either side.
+// 1 to 256 samples a call; ns a call, the bytes below r1, no allocation on either side; the plan-checked path's time
+// beside it, to set the count under which calls go straight to the statements.
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -33,7 +34,16 @@ void LoadImage(Guest& g) {
 
 int g_cases = 0, g_declined = 0;
 
+// As the binding runs a call: the smallest calls straight through the statements, the others after the plan check.
 bool RunNative(Ctx& ctx, Guest& g, bool envelope) {
+  if (envelope && ctx.r6.s32 < lh::dynamics::kEnvelopeStatementsBelow) {
+    WithCsr(ctx, [&] { lh::Envelope(ctx, g.M(), kBuild, false); });
+    return true;
+  }
+  if (!envelope && ctx.r5.s32 < lh::dynamics::kClampStatementsBelow) {
+    WithCsr(ctx, [&] { lh::Clamp(ctx, g.M()); });
+    return true;
+  }
   if (envelope) {
     bool fast = false;
     if (!lh::EnvelopePlanned(g.M(), kBuild, ctx.r1.u32, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, &fast)) return false;
@@ -43,6 +53,17 @@ bool RunNative(Ctx& ctx, Guest& g, bool envelope) {
   if (!lh::ClampPlanned(g.M(), ctx.r3.u32, ctx.r4.u32, ctx.r5.u32)) return false;
   WithCsr(ctx, [&] { lh::Clamp(ctx, g.M()); });
   return true;
+}
+// Always through the plan check and the fast path (the bench's threshold column).
+void RunPlanned(Ctx& ctx, Guest& g, bool envelope) {
+  if (envelope) {
+    bool fast = false;
+    if (lh::EnvelopePlanned(g.M(), kBuild, ctx.r1.u32, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, &fast)) {
+      WithCsr(ctx, [&] { lh::Envelope(ctx, g.M(), kBuild, fast); });
+    }
+    return;
+  }
+  if (lh::ClampPlanned(g.M(), ctx.r3.u32, ctx.r4.u32, ctx.r5.u32)) WithCsr(ctx, [&] { lh::Clamp(ctx, g.M()); });
 }
 void RunTitle(Ctx& ctx, Guest& g, bool envelope) {
   if (envelope) WithCsr(ctx, [&] { title::LDY_ENVELOPE(ctx, g.M()); });
@@ -147,13 +168,13 @@ int Bench(Guest& a, int runs) {
   struct Row {
     bool envelope;
     int mode, channels, count;
-    std::vector<double> original, native;
+    std::vector<double> original, native, planned;
   };
   std::vector<Row> rows;
-  for (int count : {1, 4, 16, 64, 256}) {
+  for (int count : {1, 2, 3, 4, 6, 8, 16, 64, 256}) {
     for (int channels : {2, 6}) {
-      for (int mode : {0, 1, 2}) rows.push_back({true, mode, channels, count, {}, {}});
-      rows.push_back({false, 0, channels, count, {}, {}});
+      for (int mode : {0, 1, 2}) rows.push_back({true, mode, channels, count, {}, {}, {}});
+      rows.push_back({false, 0, channels, count, {}, {}, {}});
     }
   }
   for (int run = 0; run < runs; ++run) {
@@ -163,6 +184,7 @@ int Bench(Guest& a, int runs) {
       const int calls = std::max(2000, 200000 / (r.count * r.channels));
       r.original.push_back(NsPerCall(a, c, r.envelope, [&](Ctx& x) { RunTitle(x, a, r.envelope); }, calls));
       r.native.push_back(NsPerCall(a, c, r.envelope, [&](Ctx& x) { RunNative(x, a, r.envelope); }, calls));
+      r.planned.push_back(NsPerCall(a, c, r.envelope, [&](Ctx& x) { RunPlanned(x, a, r.envelope); }, calls));
     }
   }
   const auto median = [](std::vector<double> v) {
@@ -180,8 +202,8 @@ int Bench(Guest& a, int runs) {
     else std::snprintf(name, sizeof name, "Lionhead Clamp %dx%d", r.channels, r.count);
     const double original = median(r.original), native = median(r.native);
     const uint32_t bytes = r.envelope && r.mode == 1 ? 16 : 0;
-    std::printf("  %-40s | %10.1f | %10.1f %8u %7.1f | %7.2fx%s\n", name, original, native, bytes, 0.0,
-                original / native, native < original ? "" : "  NOT FASTER");
+    std::printf("  %-40s | %10.1f | %10.1f %8u %7.1f | %7.2fx%s   (planned and fast: %.1f)\n", name, original, native,
+                bytes, 0.0, original / native, native < original ? "" : "  NOT FASTER", median(r.planned));
     slower += native >= original;
   }
   std::printf("rows not faster than the title's code: %d; stack: the mean square's 8 bytes 16 under r1 on both sides, "

@@ -356,6 +356,12 @@ void RunDynamics(Function f, PPCContext& ctx, uint8_t* base, GuestFunction origi
 }
 
 void LionheadEnvelope(PPCContext& ctx, uint8_t* base, GuestFunction original, const lh::DynamicsBuild& build) {
+  if (ctx.r6.s32 < lh::dynamics::kEnvelopeStatementsBelow &&
+      ModeOf(Function::kLionheadEnvelope, base) == Mode::kNative) [[unlikely]] {
+    g_counts[uint32_t(Function::kLionheadEnvelope)].calls.fetch_add(1, std::memory_order_relaxed);
+    lh::Envelope(ctx, g_memory, build, false);
+    return;
+  }
   bool fast = false;
   const uint32_t r3 = ctx.r3.u32;
   const uint32_t channels = any360::xdk::IsPlainMemory(r3, 4) ? lh::dynamics::Load32(g_memory, r3) : 0;
@@ -371,6 +377,12 @@ void LionheadEnvelope(PPCContext& ctx, uint8_t* base, GuestFunction original, co
 }
 
 void LionheadClamp(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  if (ctx.r5.s32 < lh::dynamics::kClampStatementsBelow && ModeOf(Function::kLionheadClamp, base) == Mode::kNative)
+      [[unlikely]] {
+    g_counts[uint32_t(Function::kLionheadClamp)].calls.fetch_add(1, std::memory_order_relaxed);
+    lh::Clamp(ctx, g_memory);
+    return;
+  }
   RunDynamics(
       Function::kLionheadClamp, ctx, base, original, ctx.r4.u32, ctx.r5.u32,
       [&] { return lh::ClampPlanned(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32); },
