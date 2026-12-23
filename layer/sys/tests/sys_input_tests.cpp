@@ -274,6 +274,22 @@ void GlyphTests() {
   user.Input(2, t0 + ms(3300));                                    // an unknown device's input is ignored
   CHECK(user.Shown(t0 + ms(4000)) == F::kKeyboardMouse);
 
+  // Forced (captures): shown at once, whatever the devices do meanwhile; released, the active device's again.
+  for (size_t f = 0; f < size_t(F::kCount); ++f) CHECK(FamilyNamed(Name(F(f))) == F(f));
+  CHECK(FamilyNamed("keyboard") == F::kKeyboardMouse && FamilyNamed("") == F::kCount && FamilyNamed("PS5") == F::kCount);
+  ActiveDevice forced;
+  forced.Force(F::kPs3);
+  CHECK(forced.Shown(t0) == F::kPs3 && forced.generation() == 1);
+  forced.Force(F::kPs3);
+  forced.Connected(1, F::kPs5);
+  forced.Connected(2, F::kSwitch);
+  forced.Input(2, t0);
+  CHECK(forced.Shown(t0 + ms(250)) == F::kPs3 && forced.generation() == 1);
+  forced.Force(F::kCount);
+  CHECK(forced.Shown(t0 + ms(250)) == F::kSwitch && forced.generation() == 2);
+  forced.Force(F::kSwitch);
+  CHECK(forced.Shown(t0 + ms(250)) == F::kSwitch && forced.generation() == 2);
+
   // The query.
   const InputBindings b = InputBindings::Parse(R"({"version":1,"profiles":{
     "gamepad":{"xbox:a":["east"],"xbox:b":["south"],"xbox:up":["dpad_up","left_y+"],"xbox:rt":["key:e"]},

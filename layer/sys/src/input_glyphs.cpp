@@ -26,6 +26,13 @@ bool Past(int v, int threshold) { return std::abs(v) > threshold; }
 
 std::string_view Name(ControllerFamily f) { return f < ControllerFamily::kCount ? kFamilyNames[size_t(f)] : ""; }
 
+ControllerFamily FamilyNamed(std::string_view name) {
+  if (name == "keyboard") return ControllerFamily::kKeyboardMouse;
+  for (size_t f = 0; f < std::size(kFamilyNames); ++f)
+    if (name == kFamilyNames[f]) return ControllerFamily(f);
+  return ControllerFamily::kCount;
+}
+
 std::string_view GlyphSet(ControllerFamily f) {
   return f == ControllerFamily::kGeneric ? Name(ControllerFamily::kXboxOne) : Name(f);
 }
@@ -172,7 +179,7 @@ ActiveDevice::Device* ActiveDevice::Find(uint32_t id) {
 void ActiveDevice::Show(ControllerFamily f) {
   if (f != shown_) {
     shown_ = f;
-    ++generation_;
+    if (forced_ == ControllerFamily::kCount) ++generation_;
   }
   any_shown_ = true;
   pending_ = false;
@@ -219,7 +226,13 @@ void ActiveDevice::Input(uint32_t device, Clock::time_point at) {
 
 ControllerFamily ActiveDevice::Shown(Clock::time_point at) {
   if (pending_ && at - candidate_since_ >= kDebounce) Show(candidate_);
-  return shown_;
+  return forced_ == ControllerFamily::kCount ? shown_ : forced_;
+}
+
+void ActiveDevice::Force(ControllerFamily family) {
+  const ControllerFamily before = forced_ == ControllerFamily::kCount ? shown_ : forced_;
+  forced_ = family;
+  if ((forced_ == ControllerFamily::kCount ? shown_ : forced_) != before) ++generation_;
 }
 
 void GlyphQuery::SetBindings(const InputBindings& bindings) {
