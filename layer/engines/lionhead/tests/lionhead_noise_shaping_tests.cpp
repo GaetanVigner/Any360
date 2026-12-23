@@ -33,8 +33,10 @@ void RunCase(Guest& a, Guest& b, const lh::NoiseShapingBuild& build, const Case&
   }
   // The native against the model.
   const uint64_t fast_before = lh::noise_shaping::g_fast_samples.load();
+  const uint64_t parallel_before = lh::noise_shaping::g_parallel_channels.load();
   WithCsr(ca, [&] { lh::NoiseShapeBlock(ca, a.M(), build); });
   const uint64_t fast = lh::noise_shaping::g_fast_samples.load() - fast_before;
+  const uint64_t parallel = lh::noise_shaping::g_parallel_channels.load() - parallel_before;
   Ctx unused = cb;
   unused.fpscr.csr &= ~0x8040u;  // (the function clears the flush bit first)
   WithCsr(unused, [&] { lh::reference::NoiseShapeBlock(b.M(), build, cb.r3.u32, cb.r4.u32, cb.r5.u32, cb.r6.u32); });
@@ -45,7 +47,15 @@ void RunCase(Guest& a, Guest& b, const lh::NoiseShapingBuild& build, const Case&
   if (AllFast(c)) {
     const uint64_t expected = c.count > 1 ? uint64_t(c.channels) * (c.count - 1) : 0;
     CHECK(fast == expected);
+    // Every channel after the first runs beside it.
+    const uint64_t beside = c.count > 1 && c.channels > 1 ? uint64_t(c.channels - 1) : 0;
+    CHECK(parallel == beside);
+    if (parallel != beside) std::printf("  case seed %llX: %llu channels beside, %llu expected\n", (unsigned long long)seed, (unsigned long long)parallel, (unsigned long long)beside);
     if (fast != expected) std::printf("  case seed %llX: %llu fast samples, %llu expected\n", (unsigned long long)seed, (unsigned long long)fast, (unsigned long long)expected);
+  }
+  // Channels that share a filter, or whose writes reach another channel's input or delay line, never run side by side.
+  if (c.layout == Layout::kChained || c.layout == Layout::kSharedFilter || c.layout == Layout::kOutOverNextLine) {
+    CHECK(parallel == 0);
   }
   // The native with every sample through the statements.
   b.Clear();

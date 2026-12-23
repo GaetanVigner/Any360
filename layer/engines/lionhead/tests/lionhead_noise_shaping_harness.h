@@ -112,7 +112,7 @@ inline constexpr uint32_t kState = 0x41000000, kInPointers = 0x41000200, kOutPoi
 inline constexpr uint32_t kFilters = 0x41001000, kLines = 0x41010000, kTaps = 0x41020000, kSteps = 0x41030000;
 inline constexpr uint32_t kIns = 0x42000000, kOuts = 0x43000000, kChannelStride = 0x10000;
 
-enum class Layout { kInPlace, kApart, kOutBelowIn, kOutAboveIn, kOutOverLine, kSameBuffers };
+enum class Layout { kInPlace, kApart, kOutBelowIn, kOutAboveIn, kOutOverLine, kSameBuffers, kChained, kSharedFilter, kOutOverNextLine };
 enum class Values { kAudio, kSpecial, kLoud, kTiny };
 
 struct Case {
@@ -169,6 +169,8 @@ inline void LayOut(Guest& g, const Case& c, uint64_t seed, Ctx& ctx) {
       case Layout::kOutAboveIn: out = in + 4 * uint32_t(1 + rng() % 3); break;
       case Layout::kOutOverLine: out = kLines + ch * 0x200 + 4 * uint32_t(rng() % 8); break;
       case Layout::kSameBuffers: out = kIns + 32; break;  // every channel writes the first channel's buffer
+      case Layout::kChained: out = kIns + (ch + 1) * kChannelStride + 32; break;  // the next channel's input
+      case Layout::kOutOverNextLine: out = kLines + (ch + 1) * 0x200 + 4 * uint32_t(rng() % 8); break;
       default: break;
     }
     g.Commit(in - 32, count_bytes + 64);
@@ -180,8 +182,12 @@ inline void LayOut(Guest& g, const Case& c, uint64_t seed, Ctx& ctx) {
     g.W32(kInPointers + 4 * ch, in), g.W32(kOutPointers + 4 * ch, out);
     g.WD(kState + 88 + 8 * ch, c.values == Values::kSpecial && rng() % 8 == 0 ? double(SpecialFloat(rng)) : unit(rng) * 0.01);
     const uint32_t f = kFilters + ch * 0x40;
-    if (c.null_filters && (ch == 0 || rng() & 1)) {
+    if (c.null_filters && c.layout != Layout::kSharedFilter && (ch == 0 || rng() & 1)) {
       g.W32(kState + 8 + 4 * ch, 0);
+      continue;
+    }
+    if (c.layout == Layout::kSharedFilter && ch > 0) {  // every channel on the first channel's filter
+      g.W32(kState + 8 + 4 * ch, kFilters);
       continue;
     }
     g.Commit(f, 0x40);
@@ -276,7 +282,7 @@ inline std::vector<Case> Cases() {
     }
   }
   for (Layout layout : {Layout::kInPlace, Layout::kApart, Layout::kOutBelowIn, Layout::kOutAboveIn, Layout::kOutOverLine,
-                        Layout::kSameBuffers}) {
+                        Layout::kSameBuffers, Layout::kChained, Layout::kSharedFilter, Layout::kOutOverNextLine}) {
     for (Values values : {Values::kAudio, Values::kSpecial, Values::kLoud, Values::kTiny}) {
       for (int k = 0; k < 3; ++k) {
         Case c;
