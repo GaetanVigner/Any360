@@ -22,6 +22,10 @@
   "top_round_mask": {"value": 0, "functions": ["sub_82457B40"], "evidence": "SegmentClose does not round segment_top (Crackdown's rounds it up to 4096 with a capture interface set)"},
   "segment_tag_mask": {"value": 2164260864, "functions": ["sub_824572F8"], "evidence": "KickOff hands AddCallsToPrimaryBuffer (clrlwi r10,r27,8; oris r10,r10,33024) and AddCallsToPrimaryBuffer reads the dwords back with clrlwi r5,r10,8"},
   "owner_thread": {"value": 10888, "functions": ["sub_82441238", "sub_82432FF0"], "evidence": "the thread that writes the command buffer: LockCpu compares it with the current thread (lwz r11,10888(r31) against sub_82432FF0's r13+256 -> +332) and writes its flush packets only then"},
-  "pending_range": {"value": 11816, "functions": ["sub_82441238", "sub_82456768"], "evidence": "the CPU-written range pending a flush (64 bits: high end, low start): LockCpu merges a lock's physical range into it from another thread (addi r3,r31,11816; sub_82456768's ldarx/stdcx.)"}
+  "pending_range": {"value": 11816, "functions": ["sub_82441238", "sub_82456768"], "evidence": "the CPU-written range pending a flush (64 bits: high end, low start): LockCpu merges a lock's physical range into it from another thread (addi r3,r31,11816; sub_82456768's ldarx/stdcx.)"},
+  "bool_constants[0]": {"value": 10112, "functions": ["sub_82444F20"], "evidence": "SetVertexShaderConstantB: addi r10,r10,2528, times 4 (Crackdown's sub_826B3178: 2496)"},
+  "bool_constants[1]": {"value": 10128, "functions": ["sub_82444F80"], "evidence": "SetPixelShaderConstantB: 2532 times 4 (Crackdown's sub_826B31D8: 2500)"},
+  "int_constants[0]": {"value": 10144, "functions": ["sub_82445070"], "evidence": "SetVertexShaderConstantI: addi r11,r4,2536, times 4 (Crackdown's sub_826B3238: 2504)"},
+  "int_constants[1]": {"value": 10208, "functions": ["sub_824450C8"], "evidence": "SetPixelShaderConstantI: addi r11,r4,2552, times 4 (Crackdown's sub_826B3290: 2520)"}
  }
 }
