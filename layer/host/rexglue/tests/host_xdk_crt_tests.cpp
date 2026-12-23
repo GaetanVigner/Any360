@@ -5,6 +5,7 @@
 // (not _wcsicmp, the character classes or strtol), runs the title's own function (a stand-in here)
 // with nothing written. strtol's builds read their arguments from the registers or constants the recognizer gives.
 // Run: host_xdk_crt_tests
+#include <atomic>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -12,6 +13,7 @@
 #include <cstring>
 #include <random>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <xmmintrin.h>
@@ -674,6 +676,61 @@ void PowHandler() {
 
 }  // namespace
 
+// memcpy's verify (any360_xdk_verify) with sides that differ: a wrong side and a source nobody rewrites counts as
+// different; a source rewritten between the sides, by a side here or by a second thread, counts apart.
+enum class CopySide { kRight, kWrong, kRewritesSource };
+CopySide g_copy_side = CopySide::kRight;
+void CopyOriginal(PPCContext& ctx, uint8_t*) {
+  const uint32_t dest = ctx.r3.u32, source = ctx.r4.u32, size = ctx.r5.u32;
+  if (g_copy_side == CopySide::kRewritesSource) {
+    for (uint32_t k = 0; k < size; ++k) ++At(source + k)[0];
+  }
+  std::memmove(At(dest), At(source), size);
+  if (g_copy_side == CopySide::kWrong && size) At(dest)[0] ^= 1;
+  Put64(g_arena, ctx.r1.u32 - 8, ctx.r3.u64);
+}
+
+void SourceRewritten() {
+  std::mt19937_64 rng(31);
+  const uint32_t dest = kArena + 0x9000, source = kArena + 0xA000, size = 0x3A1;
+  g_mode = Mode::kVerify;
+  const auto call = [&] {
+    PPCContext ctx = Entry(rng);
+    ctx.r3.u64 = dest, ctx.r4.u64 = source, ctx.r5.u64 = size;
+    CrtMemcpy(ctx, g_memory.base, &CopyOriginal);
+  };
+  for (CopySide side : {CopySide::kRight, CopySide::kWrong, CopySide::kRewritesSource}) {
+    g_copy_side = side;
+    for (uint32_t k = 0; k < size; ++k) At(source + k)[0] = uint8_t(rng());
+    const Counters before = GetCounters();
+    call();
+    const Counters after = GetCounters();
+    CHECK(after.verified == before.verified + 1);
+    CHECK(after.different == before.different + uint64_t(side == CopySide::kWrong));
+    CHECK(after.source_rewritten == before.source_rewritten + uint64_t(side == CopySide::kRewritesSource));
+  }
+  // A second thread rewrites the source while the calls run: no call counts as different, and some count apart.
+  g_copy_side = CopySide::kRight;
+  std::atomic<bool> stop{false};
+  std::thread writer([&] {
+    volatile uint8_t* bytes = At(source);
+    for (uint8_t n = 0; !stop.load(std::memory_order_relaxed); ++n) {
+      for (uint32_t k = 0; k < size; ++k) bytes[k] = uint8_t(n + k);
+    }
+  });
+  const Counters before = GetCounters();
+  Counters after = before;
+  for (int i = 0; i < 200000 && after.source_rewritten == before.source_rewritten; ++i) {
+    call();
+    after = GetCounters();
+  }
+  stop = true;
+  writer.join();
+  CHECK(after.different == before.different);
+  CHECK(after.source_rewritten > before.source_rewritten);
+  g_mode = Mode::kNative;
+}
+
 int main() {
   g_memory.base = g_arena.data() - kArena;
   g_memory.physical_offset = 0;
@@ -688,6 +745,7 @@ int main() {
   Batch2();
   PowHandler();
   VerifyAndBench();
+  SourceRewritten();
   std::printf("host_xdk_crt_tests: %ld checks, %d failing\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
 }
