@@ -1,0 +1,18 @@
+lionhead_noise_shaping_builds_tests_fable2 bench (lot of cores given by the caller)
+ns a call (256 samples a channel, in place), 5 alternating runs, the median kept:
+  (function)                           | (original) |   (Any360)  (bytes) (alloc) |  (speed)
+  Lionhead NoiseShapeBlock 2x256 N23   |    47183.0 |     9174.8      0.0     0.0 |    5.14x
+  Lionhead NoiseShapeBlock 2x256 N31   |    62368.6 |    10103.2      0.0     0.0 |    6.17x
+  Lionhead NoiseShapeBlock 2x256 N63   |   116834.6 |    12676.2      0.0     0.0 |    9.22x
+  Lionhead NoiseShapeBlock 6x256 N23   |   177957.6 |    27376.2      0.0     0.0 |    6.50x
+  Lionhead NoiseShapeBlock 6x256 N31   |   198080.8 |    29173.0      0.0     0.0 |    6.79x
+  Lionhead NoiseShapeBlock 6x256 N63   |   341214.8 |    38094.6      0.0     0.0 |    8.96x
+the function's own statements on the native's context (no fast samples), ns a call, and the native a sample:
+  2 channels, N 23: statements 48121.2 ns, native 17.92 ns a sample
+  2 channels, N 31: statements 70758.4 ns, native 19.73 ns a sample
+  2 channels, N 63: statements 120304.8 ns, native 24.76 ns a sample
+  6 channels, N 23: statements 161219.8 ns, native 17.82 ns a sample
+  6 channels, N 31: statements 198175.6 ns, native 18.99 ns a sample
+  6 channels, N 63: statements 332356.8 ns, native 24.80 ns a sample
+stack: 304 bytes below r1 on both sides (the function's frame); allocations: 0 on both sides; the native's host locals: 1632 bytes (coefficients and two rows of partial sums)
+lionhead_noise_shaping_builds_tests_fable2 bench: 6 checks, 0 failing
