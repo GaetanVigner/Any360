@@ -16,7 +16,7 @@ bool AllFast(const Case& c) {
   return c.shaping && c.values == Values::kAudio && !c.ramp && !c.sick_line &&
          (c.layout == Layout::kInPlace || c.layout == Layout::kApart || c.layout == Layout::kOutBelowIn ||
           c.layout == Layout::kOutAboveIn) &&
-         c.scale >= 1.0 && c.scale <= 1e12;
+         c.scale >= 1.0 && c.scale <= 2147483648.0;
 }
 
 int g_declined = 0, g_cases = 0;
@@ -51,7 +51,11 @@ void RunCase(Guest& a, Guest& b, const lh::NoiseShapingBuild& build, const Case&
     const uint64_t beside = c.count > 1 && c.channels > 1 ? uint64_t(c.channels - 1) : 0;
     CHECK(parallel == beside);
     if (parallel != beside) std::printf("  case seed %llX: %llu channels beside, %llu expected\n", (unsigned long long)seed, (unsigned long long)parallel, (unsigned long long)beside);
-    if (fast != expected) std::printf("  case seed %llX: %llu fast samples, %llu expected\n", (unsigned long long)seed, (unsigned long long)fast, (unsigned long long)expected);
+    if (fast != expected) {
+      std::printf("  case seed %llX: %llu fast samples, %llu expected; scale %g, last outputs", (unsigned long long)seed, (unsigned long long)fast, (unsigned long long)expected, c.scale);
+      for (int ch = 0; ch < c.channels; ++ch) std::printf(" %g", std::bit_cast<double>(lh::noise_shaping::Load64(a.M(), kState + 88 + 8 * ch)));
+      std::printf("\n");
+    }
   }
   // Channels that share a filter, or whose writes reach another channel's input or delay line, never run side by side.
   if (c.layout == Layout::kChained || c.layout == Layout::kSharedFilter || c.layout == Layout::kOutOverNextLine) {

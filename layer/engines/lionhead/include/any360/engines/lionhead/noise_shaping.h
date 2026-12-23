@@ -29,6 +29,12 @@
 // not depend on which operand a NaN would come from, so a run stops before a sample whose shaped value or error is not
 // finite, and the function's statements take the rest. The channel's last sample runs through the statements too, so
 // the registers, the stack's temporaries and the generator are left by the same code.
+//
+// At the first channel's first sample, the channels after it run beside it, sample by sample, each from the generator
+// jumped ahead by two draws a sample of each channel before it (the draws do not depend on the data, the quiet flag
+// included); the statements take each channel's results (its generator state, r30, r28, f1) when they reach it. When
+// two channels share a filter or a delay line, one writes another's buffers, or one touches the channels' last outputs
+// or pointers, the channels run one at a time.
 #pragma once
 
 #include <algorithm>
