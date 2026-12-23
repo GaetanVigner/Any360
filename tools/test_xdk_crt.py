@@ -143,6 +143,38 @@ class XdkCrtTests(unittest.TestCase):
                       xdk_crt.render([(0x82000000, 'floor', {})]))
         self.assertIn('None in this title.', xdk_crt.render([]))
 
+    GLUED = ['li r11,-32', 'stvx128 v126,r11,r12', 'li r11,-16', 'stvx128 v127,r11,r12', 'blr']
+
+    def test_function_end(self):
+        end = lambda asm: xdk_crt.function_end(0x82000000, asm)
+        # The first blr is passed by the beq: the function ends at the second.
+        own = ['cmpwi cr6,r3,0', 'beq cr6,0x82000010', 'li r3,1', 'blr', 'li r3,0', 'blr']
+        self.assertEqual(end(own), 6)
+        self.assertEqual(end(own + self.GLUED), 6)
+        self.assertEqual(end(own + ['mflr r12', 'bl 0x82000f00', 'blr']), 6)
+        # A tail branch, a tail bctr, and a loop's last branch back.
+        self.assertEqual(end(['li r5,10', 'b 0x82000400'] + self.GLUED), 2)
+        self.assertEqual(end(['mtctr r3', 'bctr'] + self.GLUED), 2)
+        self.assertEqual(end(['addi r3,r3,1', 'b 0x82000000'] + self.GLUED), 2)
+        # A switch: its cases follow the bctr and are the function's, the helpers after them are not.
+        switch = ['mtctr r0', 'bctr', 'li r3,1', 'blr', 'li r3,2', 'blr']
+        self.assertEqual(end(switch), 6)
+        self.assertEqual(end(switch + self.GLUED), 6)
+
+    def test_merged_body_is_found_not_bound(self):
+        asm = ['lbz r9,0(r3)', 'mr r3,r9', 'blr']
+        sig = {'functions': [{'kind': 'memset', 'sha256': xdk_crt.digest(xdk_crt.normalize(OTHER, [[i, None] for i in asm])),
+                              'length': 3}], 'character_class': signatures()['character_class']}
+        self.write([(OTHER, asm), (BAD_END, asm + self.GLUED), (ISDIGIT, ISDIGIT_ASM + self.GLUED)])
+        found = xdk_crt.recognise(str(self.dir), sig)
+        self.assertEqual({a: (k, p) for a, k, p in found},
+                         {OTHER: ('memset', {}), BAD_END: ('memset', {'merged': True}),
+                          ISDIGIT: ('ctype', {'locale': 0x82BA43E8, 'mask': 4, 'merged': True})})
+        text = xdk_crt.render(found)
+        self.assertIn('ANY360_XDK_BIND(82000800, CrtMemset)', text)
+        self.assertNotIn('ANY360_XDK_BIND(82000500', text)
+        self.assertIn('memset at 82000500', text)
+
     def test_main_except(self):
         self.write([(ISDIGIT, ISDIGIT_ASM), (ISSPACE, ISSPACE_ASM)])
         out, report = self.dir / 'out' / 'crt.cpp', self.dir / 'out' / 'crt.json'

@@ -7,7 +7,8 @@ normalized (branch targets inside the function as offsets, others as EXT, the va
 register save and restore helpers by name), with what its native needs to know about that build (where the strtol
 core finds its arguments). A function of the generated code whose first instructions are a known build closed on
 themselves (none of their branches leaves them, the last does not fall through: the recompiler merged the build with
-the code after it) is that build. From the matched body the tool reads the rest: the static locale and the class bits of a
+the code after it) is that build. A build merged that way whose native would run at once is only reported, unless
+--merged is given (GATED). From the matched body the tool reads the rest: the static locale and the class bits of a
 character class function (isdigit, isalpha, isspace...), the word holding the current locale of a strtol core, the
 first register its __savegprlr_N keeps. Entries that only move arguments and constants before a tail branch to a
 bound strtol core or to another such entry (strtol, atoi, _atoi64, _strtoi64...) are bound too, with their arguments
@@ -26,6 +27,7 @@ The natives run only with --any360_xdk_unchecked=true until their in-game check 
       [--sources <list file> --source-dir <dir>]   the title's own sources (one path a line, relative to the dir):
                                  a function they already bind (ANY360_XDK_BIND, <TITLE>_BIND, REX_HOOK..., an
                                  extern "C" sub_<address>) is left out, so the two never define the same symbol
+      [--merged]                 binds them
       [--module]                 a guest DLL module's generated code: the D3D GPU wait step is left to
                                  any360_bind_d3d_gpu_wait(... MODULE), which binds it there
   python -I tools/xdk_crt.py --generated <folder> --learn <kind>=<address>[:<option>=<value>,...] ...
@@ -319,6 +321,33 @@ def load_signatures():
     return json.loads(SIGNATURES.read_text(encoding='utf-8'))
 
 
+# The instructions of the runtime's register save and restore helpers, which the recompiler runs a function on into.
+HELPER_ASM = re.compile(r'^(?:li r1[12],-?\d+|(?:st|l)vx(?:128)? v\d+,r1[12],r1[12]|(?:st|l)fd f\d+,-?\d+\(r12\)|'
+                        r'(?:std|ld) r\d+,-?\d+\(r1\)|(?:stw|lwz) r12,-8\(r1\)|mtlr r12|blr)$')
+JUMP = re.compile(r'^b(?!l )[a-z]*[+-]? .*?0x([0-9a-f]{8})$')
+
+
+def function_end(address, asm):
+    """How many of the instructions are the function's own: up to the first blr, tail b or tail bctr that no branch
+    before it passes, when what follows is another function's code the recompiler merged with it. After a bctr the code
+    can be a switch's cases: from there on, only register save and restore helpers are left out."""
+    helpers = len(asm)
+    while helpers and HELPER_ASM.match(asm[helpers - 1]):
+        helpers -= 1
+    furthest, computed = 0, False
+    for i, ins in enumerate(asm):
+        m = JUMP.match(ins)
+        if m:
+            to = (int(m.group(1), 16) - address) // 4
+            if i < to < len(asm):
+                furthest = max(furthest, to)
+        computed = computed or ins == 'bctr'
+        if i >= furthest and (ins in ('blr', 'bctr') or ins.startswith('b 0x')) and \
+                (not computed or i + 1 >= helpers):
+            return i + 1
+    return len(asm)
+
+
 def closed_prefix(address, body, norm, length):
     """The first `length` instructions of a body when they are a function of their own that the recompiler merged
     with the code after it: no branch of theirs reaches past them and the last one does not fall through (blr, bctr
@@ -358,7 +387,7 @@ def recognise(generated, signatures=None):
             regs, _ = constants(body)
             found.append((address, 'ctype', {'locale': regs['r11'], 'mask': c[1]}))
             continue
-        s = by_hash.get(digest(norm))
+        s, merged = by_hash.get(digest(norm)), {}
         if not s:
             for length in lengths:
                 cut = closed_prefix(address, body, norm, length)
@@ -367,21 +396,35 @@ def recognise(generated, signatures=None):
                     body = body[:length]
                     break
                 s = None
+        if not s:
+            # Any other kind merged with the code after it: found, and marked so that render leaves it out.
+            end = function_end(address, [i for i, _ in body])
+            own = body[:end]
+            if end < len(body):
+                cut = normalize(address, own)
+                c = ctype_lines(cut)
+                if c and digest(c[0]) in ctype_hashes:
+                    regs, _ = constants(own)
+                    found.append((address, 'ctype', {'locale': regs['r11'], 'mask': c[1], 'merged': True}))
+                    continue
+                s = by_hash.get(digest(cut))
+                if s:
+                    body, merged = own, {} if s['kind'] in GATED else {'merged': True}
         if s:
             if s['kind'] in ('strtol', '_strtoi64'):
                 build = {'locale_pointer': locale_pointer(body), 'wide64': s['kind'] == '_strtoi64',
-                         'registers': s['registers'], 'base': 0, 'flags': 0, 'save_first': save_first(body)}
+                         'registers': s['registers'], 'base': 0, 'flags': 0, 'save_first': save_first(body), **merged}
                 parse[address] = build
                 found.append((address, s['kind'] + ' core', build))
             elif s['kind'] in TABLES:
-                found.append((address, s['kind'], {'table': table_base(body)}))
+                found.append((address, s['kind'], {'table': table_base(body), **merged}))
             elif s['kind'] == 'pow':
-                found.append((address, 'pow', pow_build(body)))
+                found.append((address, 'pow', {**pow_build(body), **merged}))
                 pow_calls[address] = [int(i[3:], 16) for i, _ in body if i.startswith('bl 0x')]
             elif s['kind'] == 'pow_log':
-                logs[address] = pow_log_build(body, s['roles'])
+                logs[address] = pow_log_build(body, s['roles']), merged
             else:
-                found.append((address, s['kind'], {}))
+                found.append((address, s['kind'], merged))
             continue
         w = wrapper_moves(body)
         if w:
@@ -427,7 +470,8 @@ def recognise(generated, signatures=None):
             print('xdk_crt: pow 0x%08X not bound: the log it calls is no known build' % address, file=sys.stderr)
             found[i] = None
             continue
-        build['log'] = log[0]
+        build['log'] = log[0][0]
+        build.update(log[0][1])
     found = [f for f in found if f]
     step = wait_step(generated)
     if step is not None:
@@ -436,11 +480,14 @@ def recognise(generated, signatures=None):
 
 
 def render(found):
+    merged = [(a, k) for a, k, p in found if p.get('merged')]
+    found = [f for f in found if not f[2].get('merged')]
     lines = ['// Generated by tools/xdk_crt.py from the title\'s generated code: the C runtime functions bound on',
              '// Any360\'s natives (any360/host/xdk_natives.h), found by their instructions. Do not edit.',
              '// floor, ceil, uint64_to_double, memcpy_s, memmove_s, _strtoi64, strlen_words, wcschr, wcsstr, asin_acos,\n'
              '// exp and _wcsicmp_unchecked run as host routines only with --any360_xdk_unchecked=true (their in-game check is\n'
              '// pending).']
+    lines += ['// Found, not bound (merged with the code after it, --merged binds it): %s at %08X.' % (k, a) for a, k in merged]
     if not found:
         lines.append('// None in this title.')
         return '\n'.join(lines) + '\n'
@@ -484,6 +531,7 @@ def learn(generated, specs):
         if address not in wanted:
             continue
         kind, options = wanted[address]
+        body = body[:function_end(address, [i for i, _ in body])]
         norm = normalize(address, body)
         if kind == 'ctype':
             c = ctype_lines(norm)
@@ -538,6 +586,8 @@ def main(argv=None):
     p.add_argument('--sources')
     p.add_argument('--source-dir', default='.')
     p.add_argument('--module', action='store_true')
+    p.add_argument('--merged', action='store_true',
+                   help='also bind the functions found merged with the code after them whose native runs at once')
     args = p.parse_args(argv)
     try:
         if args.learn:
@@ -547,6 +597,8 @@ def main(argv=None):
         if args.sources:
             excluded |= bound_in(args.sources, args.source_dir, args.generated)
         found = [f for f in found if f[0] not in excluded and not (args.module and f[1] == 'd3d_wait_step')]
+        if args.merged:
+            found = [(a, k, {n: v for n, v in b.items() if n != 'merged'}) for a, k, b in found]
     except Unrecognised as e:
         print('xdk_crt: ' + str(e), file=sys.stderr)
         return 1

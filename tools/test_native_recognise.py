@@ -34,10 +34,19 @@ class Normalize(unittest.TestCase):
         self.assertEqual(a, b)
 
     def test_cut_after_last_return(self):
-        self.assertEqual(nr.cut(['li r3,0', 'blr', 'nop', 'nop']), ['li r3,0', 'blr'])
+        self.assertEqual(nr.cut(0x82000000, ['li r3,0', 'blr', 'nop', 'nop']), ['li r3,0', 'blr'])
 
 
 class Differences(unittest.TestCase):
+    def test_cut_at_the_functions_own_end(self):
+        own = ['cmpwi cr6,r3,0', 'beq cr6,0x82000010', 'li r3,1', 'blr', 'li r3,0', 'blr']
+        glued = ['li r11,-32', 'lvx128 v126,r11,r12', 'li r11,-16', 'lvx128 v127,r11,r12', 'blr']
+        self.assertEqual(nr.cut(0x82000000, own + glued), own)
+        self.assertEqual(nr.cut(0x82000000, own), own)
+        # A patched function's comments between its instructions stay, and do not shift the branch targets.
+        patched = own[:2] + ['Patched by the title'] + own[2:]
+        self.assertEqual(nr.cut(0x82000000, patched + glued), patched)
+
     def test_addresses_and_stack(self):
         a = ['lis r11,-32000', 'addi r11,r11,100', 'lwz r10,4(r11)', 'stw r10,80(r1)', 'blr']
         b = ['lis r11,-31990', 'addi r11,r11,260', 'lwz r10,12(r11)', 'stw r10,96(r1)', 'blr']

@@ -51,6 +51,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import inventory  # noqa: E402
+import xdk_crt  # noqa: E402
 
 DEFINE = re.compile(r'^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL|REX_FUNC)\((?:__imp__)?(?:guest_[a-z0-9]+_)?sub_([0-9A-Fa-f]{8})\)')
 HEX = re.compile(r'0x[0-9a-fA-F]{6,8}')
@@ -94,12 +95,16 @@ def normalize(start, asm):
     return tuple(out), tuple(callees)
 
 
-def cut(asm):
+def cut(address, asm):
+    """A function's own lines, without the code the recompiler merged after it (xdk_crt.function_end)."""
     last = -1
     for i, ins in enumerate(asm):
         if ins.startswith(('blr', 'bctr')) or ins.startswith('b 0x'):
             last = i
-    return asm[:last + 1] if last >= 0 else asm
+    asm = asm[:last + 1] if last >= 0 else asm
+    own = [i for i, ins in enumerate(asm) if ins[0].islower()]  # not the comments a patched function holds
+    end = xdk_crt.function_end(address, [asm[i] for i in own])
+    return asm[:own[end - 1] + 1] if own else asm
 
 
 def load(title):
@@ -113,7 +118,7 @@ def load(title):
             m = DEFINE.match(line)
             if m:
                 if address is not None:
-                    bodies[address] = normalize(address, cut(asm))
+                    bodies[address] = normalize(address, cut(address, asm))
                 address, asm = int(m.group(1), 16), []
                 continue
             s = line.strip()
@@ -122,7 +127,7 @@ def load(title):
                 if s.startswith('// bl 0x'):
                     sites[int(s[6:].split()[0], 16)] += 1
         if address is not None:
-            bodies[address] = normalize(address, cut(asm))
+            bodies[address] = normalize(address, cut(address, asm))
     return bodies, sites
 
 
