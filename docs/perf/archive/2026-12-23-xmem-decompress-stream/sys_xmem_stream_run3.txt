@@ -1,0 +1,15 @@
+  text: 30979 bytes, 7 chunks, 0 CAB padding bytes taken out
+  code: 56417 bytes, 5 chunks, 0 CAB padding bytes taken out
+  repeats: 70984 bytes, 10 chunks, 1 CAB padding bytes taken out
+  texture blocks: 118547 bytes, 5 chunks, 0 CAB padding bytes taken out
+  random: 70045 bytes, 3 chunks, 0 CAB padding bytes taken out
+  one frame: 5924 bytes, 1 chunks, 0 CAB padding bytes taken out
+  small: 361 bytes, 1 chunks, 0 CAB padding bytes taken out
+XMemDecompressStream by stream: kind, bytes, MB/s (median of 7), the decoder alone, allocations a stream
+  text              200000    961.0 MB/s  alone   957.4 MB/s  0.00 allocations, 0 bytes a stream
+  code              150000    346.7 MB/s  alone   328.0 MB/s  0.00 allocations, 0 bytes a stream
+  repeats           300000   1393.7 MB/s  alone  1416.9 MB/s  0.00 allocations, 0 bytes a stream
+  texture blocks    131849    285.3 MB/s  alone   290.4 MB/s  0.00 allocations, 0 bytes a stream
+  random             70000   2720.6 MB/s  alone  2828.7 MB/s  0.00 allocations, 0 bytes a stream
+  one frame          32768   1047.8 MB/s  alone  1139.7 MB/s  0.00 allocations, 0 bytes a stream
+  small               1000    262.1 MB/s  alone   243.7 MB/s  0.00 allocations, 0 bytes a stream

@@ -318,8 +318,9 @@ if(WIN32)
     endforeach()
     # XAudio's XMA submit and I3DL2 process in verify mode: the XMA registers through the runtime's MMIO handler and a
     # stand-in decoder that moves a kicked context on, the process's lock through stand-in imports and its call of the
-    # reverb's frame seen by the frame's binding.
-    foreach(_test host_xdk_xaudio_xma_verify_tests host_xdk_xaudio_process_verify_tests)
+    # reverb's frame seen by the frame's binding. XMemDecompressStream's group through its bindings, the title's code a
+    # stand-in on a stream of its own.
+    foreach(_test host_xdk_xaudio_xma_verify_tests host_xdk_xaudio_process_verify_tests host_xdk_xmem_tests)
         add_executable(${_test} tests/${_test}.cpp)
         target_link_libraries(${_test} PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                               "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")

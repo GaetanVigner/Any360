@@ -3,6 +3,7 @@
 
 #include "any360/xdk/xaudio_i3dl2.h"
 #include "any360/xdk/xaudio_reverb.h"
+#include "any360/sys/xmem_stream.h"
 #include "xdk_sides.h"
 
 #include <rex/cvar.h>
@@ -87,7 +88,7 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "character class", "strtol", "_strtoi64",
                                             "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp", "CreateFiber",
                                             "ConvertThreadToFiber", "XAudio mix", "D3D CreateTexture",
-                                            "XAudio XMA submit", "XAudio I3DL2 process"};
+                                            "XAudio XMA submit", "XAudio I3DL2 process", "XMemDecompressStream"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -1837,6 +1838,131 @@ void RunCrtMath2Slow(Function function, PPCContext& ctx, uint8_t* base, GuestFun
   };
   sides.call = fmt::format("f1 {:016X} ({}), f2 {:016X} ({})", ctx.f1.u64, ctx.f1.f64, ctx.f2.u64, ctx.f2.f64);
   RunSides(mode, sides, ctx, base, original);
+}
+
+namespace {
+
+constexpr uint32_t kXMemFailed = 0x80004005u;
+
+uint32_t GuestWord(uint32_t address) {
+  uint32_t v;
+  std::memcpy(&v, g_memory.Host(address), 4);
+  return std::byteswap(v);
+}
+void PutGuestWord(uint32_t address, uint32_t v) {
+  v = std::byteswap(v);
+  std::memcpy(g_memory.Host(address), &v, 4);
+}
+
+}  // namespace
+
+void XMemCreateDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const uint32_t codec = ctx.r3.u32, flags = ctx.r5.u32, out = ctx.r6.u32;
+  SlowMode(uint32_t(Function::kXMemDecompressStream), base);
+  original(ctx, base);
+  if (ctx.r3.u32 != 0) return;
+  const uint32_t context = GuestWord(out);
+  any360::sys::XMemStreams& streams = any360::sys::XMemDecompressStreams();
+  if (codec != 1 || !(flags & 1)) {
+    streams.Destroy(context);
+    return;
+  }
+  const uint32_t window = GuestWord(context + 24);
+  if (!streams.Create(context, window)) {
+    static std::atomic<bool> logged{false};
+    if (!logged.exchange(true)) {
+      REXLOG_WARN("Any360 xdk: XMemDecompressStream: a context with a window of {} bytes is left to the title's code",
+                  window);
+    }
+  }
+}
+
+void XMemResetDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const uint32_t context = ctx.r3.u32;
+  original(ctx, base);
+  if (any360::sys::XMemStream* stream = any360::sys::XMemDecompressStreams().Find(context)) stream->Reset();
+}
+
+void XMemDestroyDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  any360::sys::XMemDecompressStreams().Destroy(ctx.r3.u32);
+  original(ctx, base);
+}
+
+void XMemDecompressStream(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  constexpr uint32_t f = uint32_t(Function::kXMemDecompressStream);
+  const Mode mode = g_mode == Mode::kNative ? Mode::kNative : SlowMode(f, base);
+  if (mode == Mode::kOriginal || (mode == Mode::kNative && !g_unchecked)) {
+    original(ctx, base);
+    return;
+  }
+  const uint32_t context = ctx.r3.u32, dest = ctx.r4.u32, room_at = ctx.r5.u32, source = ctx.r6.u32,
+                 available_at = ctx.r7.u32;
+  any360::sys::XMemStream* const stream = any360::sys::XMemDecompressStreams().Find(context);
+  if (!stream || stream->own_code()) {
+    original(ctx, base);
+    if (mode != Mode::kNative) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  if (GuestWord(context + 4) != 1) {
+    ctx.r3.u64 = kXMemFailed;
+    return;
+  }
+  const uint32_t room = GuestWord(room_at), available = GuestWord(available_at);
+  if (!any360::xdk::IsPlainMemory(dest, room) || !any360::xdk::IsPlainMemory(source, available)) {
+    if (stream->fresh()) {
+      stream->set_own_code();
+      original(ctx, base);
+      if (mode != Mode::kNative) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+      return;
+    }
+    static std::atomic<bool> logged{false};
+    if (!logged.exchange(true)) {
+      REXLOG_ERROR("Any360 xdk: XMemDecompressStream: a call mid-stream on memory that is not plain "
+                   "(destination {:08X} + {}, source {:08X} + {}): failed",
+                   dest, room, source, available);
+    }
+    PutGuestWord(room_at, 0);
+    PutGuestWord(available_at, 0);
+    ctx.r3.u64 = kXMemFailed;
+    return;
+  }
+  if (mode == Mode::kNative) [[likely]] {
+    uint32_t written = room, read = available;
+    stream->Decompress(g_memory.Host(dest), written, g_memory.Host(source), read);
+    PutGuestWord(room_at, written);
+    PutGuestWord(available_at, read);
+    ctx.r3.u64 = 0;
+    return;
+  }
+  thread_local std::vector<uint8_t> scratch;
+  if (scratch.size() < room) scratch.resize(room);
+  uint32_t written = room, read = available;
+  const uint64_t a = Ticks();
+  stream->Decompress(scratch.data(), written, g_memory.Host(source), read);
+  const uint64_t b = Ticks();
+  original(ctx, base);
+  const uint64_t c = Ticks();
+  const uint32_t own_written = GuestWord(room_at), own_read = GuestWord(available_at);
+  if (mode == Mode::kBench) {
+    Timed& timed = g_timed[f][std::bit_width(available)];
+    timed.calls.fetch_add(1, std::memory_order_relaxed);
+    timed.original.fetch_add(c - b, std::memory_order_relaxed);
+    timed.native.fetch_add(b - a, std::memory_order_relaxed);
+    if (available < kExactSizes) g_exact[f][available].fetch_add(1, std::memory_order_relaxed);
+    const uint64_t timed_call = g_timed_calls.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (timed_call == 200000 || timed_call % 2000000 == 0) ReportTimes();
+    return;
+  }
+  const char* differs = ctx.r3.u32 != 0                        ? "r3"
+                        : own_written != written                ? "the bytes written"
+                        : own_read != read                      ? "the bytes read"
+                        : std::memcmp(g_memory.Host(dest), scratch.data(), written) ? "the destination's bytes"
+                                                                                     : nullptr;
+  NoteVerified(f, differs,
+               differs ? fmt::format("context {:08X}, destination {:08X} room {}, source {:08X} bytes {}: own wrote {} "
+                                     "read {}, native wrote {} read {}",
+                                     context, dest, room, source, available, own_written, own_read, written, read)
+                       : std::string());
 }
 
 Counters GetCounters() { return {g_verified.load(), g_different.load()}; }

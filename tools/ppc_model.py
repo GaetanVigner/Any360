@@ -115,6 +115,7 @@ using any360::xdk::ppc_model::AddsEpu32;
 using any360::xdk::ppc_model::AvgEpi8;
 using any360::xdk::ppc_model::AvgEpi16;
 using any360::xdk::ppc_model::CmpgtEpu16;
+using any360::xdk::ppc_model::CmpgtEpu8;
 using any360::xdk::ppc_model::kPack2101010_Min10;
 using any360::xdk::ppc_model::kPack2101010_Max10;
 using any360::xdk::ppc_model::kPack2101010_Min2;
@@ -163,6 +164,7 @@ SUBSTITUTIONS = [
     (r'\brex::ppc::simde_mm_avg_epi8\(', 'AvgEpi8('),
     (r'\brex::ppc::simde_mm_avg_epi16\(', 'AvgEpi16('),
     (r'\brex::ppc::simde_mm_cmpgt_epu16\(', 'CmpgtEpu16('),
+    (r'\brex::ppc::simde_mm_cmpgt_epu8\(', 'CmpgtEpu8('),
     (r'\bPPCVRegister vTemp\{\};', 'VReg vTemp{.u64 = {}};'),
     (r'(?:\brex::ppc::)?\bsimde_mm_perm_epi8_\(', 'PermEpi8('),
     (r'\bsimde_mm_permute_ps\((simde_mm_load_ps\([^()]*\)), (\d+)\)', r'PermutePs<\2>(\1)'),
@@ -912,7 +914,7 @@ def promote_memory(body, label, slots_written):
 
 
 UNSUPPORTED = re.compile(r'\b(PPC_CALL_INDIRECT|__imp__(?!sub_)(?!\w+\(ctx, base\))|'
-                         r'rex::(?!ppc::simde_mm_(?:vmaddfp|vnmsubfp|vmsum3fp|vmsum4fp|perm_epi8_|vrsqrtefp|cvtepu32_ps_|vctsxs|vctuxs|sllv_epi8|vsr|adds_epu32|avg_epi8|avg_epi16|cmpgt_epu16)\()|REX_LOAD_STRING|'
+                         r'rex::(?!ppc::simde_mm_(?:vmaddfp|vnmsubfp|vmsum3fp|vmsum4fp|perm_epi8_|vrsqrtefp|cvtepu32_ps_|vctsxs|vctuxs|sllv_epi8|vsr|adds_epu32|avg_epi8|avg_epi16|cmpgt_epu16|cmpgt_epu8)\()|REX_LOAD_STRING|'
                          r'simde_mm_v(?!maddfp\(|nmsubfp\(|msum3fp\(|msum4fp\(|rsqrtefp\(|ctsxs\(|ctuxs\(|sr\())')
 IMPORT = re.compile(r'\b__imp__(?!sub_)(\w+)\(ctx, base\)')
 _EXPORTS = {}

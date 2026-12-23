@@ -361,7 +361,7 @@ bool LzxDecoder::Decompress(const uint8_t* source, size_t size, uint8_t* destina
         window_posn_ += run;
         // An odd block is followed by one byte of padding: in this chunk when it holds one more byte (a block that
         // ends with a frame keeps its padding in that frame's chunk), else at the next chunk's start.
-        if (run == block_remaining_ && (block_length_ & 1)) {
+        if (run == block_remaining_ && (block_length_ & 1) && odd_block_padding_) {
           if (in.pos < in.size) ++in.pos;
           else pad_pending_ = true;
         }

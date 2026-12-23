@@ -38,6 +38,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   Edge's layouts against their recompiled functions (xdk_d3d_binder_variants_tests --bench).
 - xdk_xaudio_i3dl2_bench_run*.txt: XAudio's I3DL2 reverb against the title's recompiled code, in the C runtime
   benches' form (a call, its floors: dependency chain and operations at throughput).
+- xdk_xmem_stream_run*.txt: XMemDecompressStream a stream against the title's recompiled code through the ABI
+  (xdk_xmem_stream_builds_tests_<title> <image> bench).
 - *bench.txt: the lines "<test>: <function>[, <case>]: <n> ns a call, <n> allocations and <n> bytes a call" the input and
   glyph tests print with --bench: no original to compare with.
 - lionhead_huffman_bench_run*.txt: the Lionhead engine's Huffman block image decoders against the title's recompiled
@@ -387,6 +389,7 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('host_guest_fibers*.txt', fiber_rows), ('host_xapi_fiber_create_run*.txt', abi_rows),
            ('xdk_xaudio_i3dl2_bench_run*.txt', crt_limit_rows), ('bench_lane*_*-*.txt', build_rows),
            ('host_d3d_texture_run*.txt', abi_rows), ('xdk_d3d_binder_variants_run*.txt', abi_rows),
+           ('xdk_xmem_stream_run*.txt', abi_rows),
            ('*bench.txt', call_rows), ('lionhead_huffman_bench_run*.txt', abi_rows),
            ('lionhead_noise_shaping_bench_run*.txt', abi_rows)]
 

@@ -1,0 +1,17 @@
+XMemDecompressStream, 32 KiB reads, one destination; ns a stream (median of 7), MB/s, host allocations a stream
+  data               bytes     title (ns)    native (ns)    speed  host FDI (ns)     allocs
+  text              200000         721375         216405    3.33x         330895       0.00   (title 277.2 MB/s, native 924.2 MB/s, host 604.4 MB/s)
+  code              150000        1303637         420678    3.10x         468570       0.00   (title 115.1 MB/s, native 356.6 MB/s, host 320.1 MB/s)
+  repeats           300000         471100         124077    3.80x         231500       0.00   (title 636.8 MB/s, native 2417.9 MB/s, host 1295.9 MB/s)
+  texture blocks    131849        1208123         434145    2.78x         549177       0.00   (title 109.1 MB/s, native 303.7 MB/s, host 240.1 MB/s)
+  random             70000         126437          25432    4.97x          66053       0.00   (title 553.6 MB/s, native 2752.4 MB/s, host 1059.8 MB/s)
+  one frame          32768         117473          25396    4.63x          53234       0.00   (title 278.9 MB/s, native 1290.3 MB/s, host 615.6 MB/s)
+  small               1000          13250           3651    3.63x           5684       0.00   (title 75.5 MB/s, native 273.9 MB/s, host 175.9 MB/s)
+A stream through the PowerPC ABI | the title's code (ns) | native: ns, bytes, allocations | speed
+  XMemDecompressStream (gta4, text, 200000 bytes) | 721375 | 216405 0.0 0.00 | 3.33x
+  XMemDecompressStream (gta4, code, 150000 bytes) | 1303637 | 420678 0.0 0.00 | 3.10x
+  XMemDecompressStream (gta4, repeats, 300000 bytes) | 471100 | 124077 0.0 0.00 | 3.80x
+  XMemDecompressStream (gta4, texture blocks, 131849 bytes) | 1208123 | 434145 0.0 0.00 | 2.78x
+  XMemDecompressStream (gta4, random, 70000 bytes) | 126437 | 25432 0.0 0.00 | 4.97x
+  XMemDecompressStream (gta4, one frame, 32768 bytes) | 117473 | 25396 0.0 0.00 | 4.63x
+  XMemDecompressStream (gta4, small, 1000 bytes) | 13250 | 3651 0.0 0.00 | 3.63x
