@@ -3,6 +3,7 @@
 functions in the other titles (never by address), with the evidence of each match.
 
     python -I tools/native_recognise.py <title> [--references t1 t2 ...] [--json out.json]
+    python -I tools/native_recognise.py <title> --candidates <list> [--top 4] [--references ...] [--json out.json]
 
 Anchors: every function another title has a name or a binding for that is a native in db/xdk.json (any360 native):
 db/xdk_seed.json's addresses, titles/<t>/d3d_names.json, and the bindings of each port (its sources and the binding
@@ -29,6 +30,14 @@ DISTINCT_INSTRUCTIONS or more. A name with strong matches to one function is `re
 setter) is `shared` for each. An anchor known only by its binding (`bound: <handler>`) is dropped when a native name
 is recognised at the same function. Writes a JSON report (name -> evidence) and prints a summary. Standard library
 only.
+
+--candidates checks proposed names instead, native or not: <list> is a file whose lines start with an address and a
+name (tab separated; other lines ignored) or ADDRESS=name words joined by commas. Each function is compared, operands
+included, with every function of the other titles that has the same mnemonics, the closest first and the named ones
+always shown: the operands that differ once registers are renamed (a field both layouts name with its name; the lines
+that build or use an absolute address in both left out; branch targets inside the function compared), then its
+callees. It prints evidence, never a verdict: siblings and thunks can be identical, and callers, constants and callees
+decide between them.
 """
 import argparse
 import difflib
@@ -187,6 +196,167 @@ def layout(title):
     return out
 
 
+VALUE = re.compile(r'(?<![\w.])-?(?:0x[0-9a-fA-F]+|\d+)\b')  # an operand's numbers, registers left out
+FIXED_REGISTERS = {'r1', 'r2', 'r13'}                        # the stack, the small data areas: never renamed
+
+
+def instructions(body):
+    """A body without the comments a patched function holds between its instructions."""
+    return tuple(line for line in body if line[0].islower())
+
+
+def mnemonics(body):
+    return tuple(line.split(None, 1)[0] for line in body)
+
+
+def canonical(body):
+    """The body with its general registers numbered in order of appearance: two bodies that differ only by a
+    consistent choice of registers are the same."""
+    names = {}
+
+    def rename(m):
+        r = m.group(0)
+        return r if r in FIXED_REGISTERS else names.setdefault(r, f'R{len(names)}')
+    return [re.sub(r'\br\d+\b', rename, line) for line in body]
+
+
+def address_lines(body):
+    """The indexes of the lines that build or use an absolute address of an image (lis of 0x8000-0xBFFF, then the low
+    half added, or'ed or used as an offset). Other lis are constants."""
+    high, out = set(), set()
+    for i, line in enumerate(body):
+        mnemonic, _, rest = line.partition(' ')
+        ops = [o.strip() for o in rest.split(',')]
+        if mnemonic == 'lis':
+            if -32768 <= int(ops[1], 0) < -16384:
+                high.add(ops[0])
+                out.add(i)
+            else:
+                high.discard(ops[0])
+            continue
+        m = MEMORY.search(line)
+        base = m.group(2) if m else ops[1] if mnemonic in ('addi', 'ori') and len(ops) > 2 else None
+        if base in high:
+            out.add(i)
+        if ops[0] in high and not mnemonic.startswith(('st', 'cmp', 'b')):
+            high.discard(ops[0])
+    return out
+
+
+def operand_differences(ref, title, ref_layout=None, title_layout=None):
+    """[(reference value, title value, field, reference line, title line)] of two bodies with the same mnemonics;
+    'register' or 'target' as both values where a line differs by no number."""
+    ref_layout, title_layout = ref_layout or {}, title_layout or {}
+    a_address, b_address = address_lines(ref), address_lines(title)
+    out = []
+    for i, (a, b) in enumerate(zip(canonical(ref), canonical(title))):
+        if a == b or (i in a_address and i in b_address):
+            continue
+        found = [(x, y) for x, y in zip(VALUE.findall(a), VALUE.findall(b)) if x != y]
+        memory = '(' in a or a.startswith('addi ')
+        for x, y in found or [('target', 'target') if BRANCH.match(a) else ('register', 'register')]:
+            field = next((f for f, v in ref_layout.items() if str(v) == x and str(title_layout.get(f)) == y), '') \
+                if memory else ''
+            out.append((x, y, field, ref[i], title[i]))
+    return out
+
+
+def differing(diffs):
+    return f'{len(diffs)} operand{"s differ" if len(diffs) > 1 else " differs"}'
+
+
+def callee_state(ref, title):
+    """How close two callees are: `import or none` when one has no body."""
+    if ref is None or title is None:
+        return 'import or none'
+    ref, title = instructions(ref), instructions(title)
+    if mnemonics(ref) != mnemonics(title):
+        return f'other code ({len(ref)} and {len(title)} instructions)'
+    diffs = operand_differences(ref, title)
+    return differing(diffs) if diffs else 'same'
+
+
+def read_candidates(text):
+    """address -> proposed name, from a list's text or ADDRESS=name words."""
+    out = {}
+    for line in text.splitlines() if '\t' in text or '\n' in text else text.replace('=', '\t').split(','):
+        m = re.match(r'\s*(?:0x)?([0-9A-Fa-f]{8})\t([^\t]*)', line)
+        if m:
+            out[int(m.group(1), 16)] = m.group(2).strip()
+    return out
+
+
+def compare_candidates(wanted, bodies, title_layout, references):
+    """address -> its comparisons, the closest first. references: (title, bodies, sites, names, layout) one at a time,
+    bodies as load gives them."""
+    by_shape = defaultdict(list)
+    out = {}
+    for a in wanted:
+        out[a] = []
+        if a in bodies and bodies[a][0]:
+            by_shape[mnemonics(instructions(bodies[a][0]))].append(a)
+    for reference, others, sites, names, ref_layout in references:
+        for b, (raw, ref_callees) in others.items():
+            ref = instructions(raw)
+            for a in by_shape.get(mnemonics(ref), ()):
+                title = instructions(bodies[a][0])
+                diffs = operand_differences(ref, title, ref_layout, title_layout)
+                callees = [{'title': f'0x{x:08X}', 'reference': f'0x{y:08X}', 'name': names.get(y, ''),
+                            'state': callee_state(others.get(y, (None,))[0], bodies.get(x, (None,))[0])}
+                           for x, y in zip(bodies[a][1], ref_callees)]
+                out[a].append({'reference': reference, 'address': f'0x{b:08X}', 'name': names.get(b, ''),
+                               'call_sites': sites.get(b, 0), 'differences': diffs, 'callees': callees})
+    for rows in out.values():
+        rows.sort(key=lambda r: (len(r['differences']), not r['name'], r['reference'], r['address']))
+    return out
+
+
+def print_candidates(title, wanted, names, bodies, sites, compared, top):
+    for a, proposed in wanted.items():
+        body = instructions(bodies[a][0]) if a in bodies else ()
+        print(f'\n{title} 0x{a:08X} {proposed}: {len(body)} instructions, {sites.get(a, 0)} call sites, '
+              f'named {names.get(a) or "nothing"}' + ('' if a in bodies else ': no function starts here'))
+        shown = 0
+        for i, row in enumerate(compared[a]):
+            if i >= top and not row['name']:
+                continue
+            shown += 1
+            diffs = row['differences']
+            print(f'  {row["reference"]} {row["address"]} {row["name"] or "(unnamed)"}, {row["call_sites"]} call sites: '
+                  + (differing(diffs) if diffs else 'identical'))
+            grouped = {}
+            for x, y, field, ref, line in diffs:
+                grouped.setdefault((x, y, field), []).append(line if x != y else f'{ref} there, {line} here')
+            for (x, y, field), lines in list(grouped.items())[:8]:
+                what = f'{x} -> {y}{" " + field if field else ""}' if x != y else f'another {x}'
+                print(f'      {what}, {len(lines)} time{"s" if len(lines) > 1 else ""}: {lines[0]}')
+            if len(grouped) > 8:
+                print(f'      and {len(grouped) - 8} other kinds')
+            for c in {c['title']: c for c in row['callees']}.values():
+                print(f'      calls {c["title"]}, there {c["reference"]} {c["name"] or "(unnamed)"}: {c["state"]}')
+        if len(compared[a]) > shown:
+            print(f'  and {len(compared[a]) - shown} unnamed functions with the same mnemonics')
+        if not compared[a] and body:
+            print('  no function of the other titles has these mnemonics')
+
+
+def candidates(title, wanted, references, top, json_path):
+    import library_progress as lp
+    seed = lp.load(ROOT / 'db' / 'xdk_seed.json', {'functions': []})['functions']
+    bodies, sites = load(title)
+
+    def scanned():
+        for t in references:
+            print(f'{t}: compared', file=sys.stderr)
+            yield (t, *load(t), lp.names_by_address(t, seed), layout(t))
+    compared = compare_candidates(wanted, bodies, layout(title), scanned())
+    print_candidates(title, wanted, lp.names_by_address(title, seed), bodies, sites, compared, top)
+    if json_path:
+        report = {f'0x{a:08X}': {'proposed': wanted[a], 'matches': rows} for a, rows in compared.items()}
+        Path(json_path).write_text(json.dumps(report, indent=1) + '\n', encoding='utf-8')
+    return 0
+
+
 def explained(diffs, ref_layout, title_layout):
     """The fields both layouts name for every field difference, or None when one is not named or a value differs."""
     fields = []
@@ -310,9 +480,17 @@ def main():
     parser.add_argument('--references', nargs='*')
     parser.add_argument('--json')
     parser.add_argument('--d3d-names', help='titles/<title>/d3d_names.json to add the recognised D3D functions to')
+    parser.add_argument('--candidates', help='a list of proposed names (a file, or ADDRESS=name,...) to compare')
+    parser.add_argument('--top', type=int, default=4, help='unnamed functions shown for a candidate')
     args = parser.parse_args()
     titles = sorted(p.name for p in (ROOT / 'titles').iterdir() if (p / 'modules.json').exists() and config(p.name))
     references = args.references or [t for t in titles if t != args.title]
+    if args.candidates:
+        wanted = read_candidates(args.candidates if '=' in args.candidates else
+                                 Path(args.candidates).read_text(encoding='utf-8'))
+        if not wanted:
+            parser.error('--candidates: no line with an address and a name')
+        return candidates(args.title, wanted, references, args.top, args.json)
 
     xdk = json.loads((ROOT / 'db' / 'xdk.json').read_text(encoding='utf-8'))
     native = {f['name']: f for f in xdk if f.get('any360') == 'native'}
