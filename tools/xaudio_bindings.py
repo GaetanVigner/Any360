@@ -19,6 +19,11 @@ natives were proven bit-exact against.
 usage: python -I tools/xaudio_bindings.py <title> [--generated <dir>] [--json]
   <title> a folder of titles/ (its pipeline.json or progress.json says where the generated code is).
 Writes the lines (or, with --json, a JSON object) on stdout.
+
+       python -I tools/xaudio_bindings.py --vmaddfp-form <title> <generated> <macro> <out.h> <address>...
+Writes <out.h> defining <macro> as kFused or kSplit: the vmaddfp of the functions at <address>... in <generated> (the
+build tests of layer/xdk/CMakeLists.txt, at build time). Fails, naming the title, when a function is not there, has
+no vmaddfp, has a vmaddfp of neither form or both forms, or when the functions differ.
 """
 import hashlib
 import json
@@ -77,8 +82,8 @@ def pair_after(body, marker, second):
     return None
 
 
-def madd_of(body):
-    """'split', 'fused' or None from the statements under the body's vmaddfp comments."""
+def madd_forms(body):
+    """The forms ('split', 'fused', 'unknown') of the statements under the body's vmaddfp comments."""
     forms = set()
     lines = body.splitlines()
     for i, line in enumerate(lines):
@@ -95,7 +100,48 @@ def madd_of(body):
             forms.add('fused')
         else:
             forms.add('unknown')
-    return forms.pop() if len(forms) == 1 else None
+    return forms
+
+
+def madd_of(body):
+    """'split', 'fused' or None (no vmaddfp, an unknown statement, or both forms)."""
+    forms = madd_forms(body)
+    return forms.pop() if len(forms) == 1 and forms != {'unknown'} else None
+
+
+def vmaddfp_form(title, found, addresses):
+    """'kFused' or 'kSplit' for the functions at `addresses`; raises ValueError naming the title otherwise."""
+    seen = {}
+    for address in addresses:
+        address = address.upper()
+        if address not in found:
+            raise ValueError('%s: sub_%s is not in its generated code' % (title, address))
+        forms = madd_forms(text(found, address))
+        if not forms:
+            raise ValueError('%s: sub_%s has no vmaddfp' % (title, address))
+        if 'unknown' in forms:
+            raise ValueError('%s: sub_%s has a vmaddfp neither fused nor split' % (title, address))
+        if len(forms) > 1:
+            raise ValueError('%s: sub_%s has fused and split vmaddfp both' % (title, address))
+        seen[address] = forms.pop()
+    if len(set(seen.values())) != 1:
+        raise ValueError('%s: the functions differ in their vmaddfp (%s)'
+                         % (title, ', '.join('sub_%s %s' % kv for kv in seen.items())))
+    return 'k' + next(iter(seen.values())).capitalize()
+
+
+def write_vmaddfp_form(args):
+    if len(args) < 5:
+        sys.exit(__doc__)
+    title, generated, macro, out = args[:4]
+    try:
+        form = vmaddfp_form(title, ppc_model.functions(generated), args[4:])
+    except ValueError as e:
+        sys.exit('xaudio_bindings: vmaddfp form of %s' % e)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_text('// Written by tools/xaudio_bindings.py --vmaddfp-form from %s\'s generated code.\n'
+                         '#pragma once\n#define %s %s\n' % (title, macro, form), encoding='utf-8')
+    return 0
 
 
 def bodies(found, needles):
@@ -238,7 +284,7 @@ def lines_for(title, mixes, reverbs):
             out.append('// The mix ramp sub_%s has another form than the native ramp\'s: left to its own code.'
                        % m['ramp'])
     for r in reverbs:
-        if r['build']:
+        if r['build'] and r['madd']:
             out.append('// XAudio\'s I3DL2 reverb (xdk::XAudioI3dl2Reverb), build %s; vmaddfp %s.' % (r['build'], r['madd']))
             out.append('ANY360_XDK_BIND_XAUDIO_I3DL2(%s, k%s, k%s)' % (r['reverb'], r['build'], r['madd'].capitalize()))
         else:
@@ -251,6 +297,8 @@ def lines_for(title, mixes, reverbs):
 
 def main(argv):
     args = list(argv)
+    if args[:1] == ['--vmaddfp-form']:
+        return write_vmaddfp_form(args[1:])
     as_json = '--json' in args
     if as_json:
         args.remove('--json')

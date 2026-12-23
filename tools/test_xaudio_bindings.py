@@ -2,7 +2,9 @@
 """Tests of tools/xaudio_bindings.py: its readers on statements written here (a lock's lis / addi pair, a step
 global's lis / lwz pair, a split and a fused vmaddfp, the fingerprint's register renaming), then, for every title
 whose generated code is at hand, that what it finds is what layer/xdk/CMakeLists.txt proves bit-exact (its
-XDK_MIX_BUILDS and XDK_I3DL2_BUILDS lists) and that each line it writes names a proven build. Standard library only.
+XDK_MIX_BUILDS, XDK_I3DL2_BUILDS and XDK_EFFECT_BUILDS lists: addresses, lock, ramp, ramp form and reverb build; the
+vmaddfp form is read at build time, --vmaddfp-form) and that each line it writes names a proven build. Standard library
+only.
 
   python -I tools/test_xaudio_bindings.py [--titles]   (--titles: the titles' part too; it reads their code)
 """
@@ -54,6 +56,20 @@ def unit():
     check(xb.madd_of(MIX) == 'split', 'a split vmaddfp')
     check(xb.madd_of(FUSED) == 'fused', 'a fused vmaddfp')
     check(xb.madd_of(MIX + FUSED) is None, 'both forms: none')
+    check(xb.madd_of('// vmaddfp v0,v1,v2,v3\n\tctx.v0 = other(ctx.v1);\n') is None, 'neither form: none')
+    found = {'82000000': MIX, '82000100': 'DEFINE_REX_FUNC(sub_82000100) {\n' + FUSED + '}\n',
+             '82000200': MIX + FUSED, '82000300': 'DEFINE_REX_FUNC(sub_82000300) {\n}\n',
+             '82000400': '\t// vmaddfp v0,v1,v2,v3\n\tctx.v0 = other(ctx.v1);\n'}
+    check(xb.vmaddfp_form('t', found, ['82000000']) == 'kSplit', 'the split form')
+    check(xb.vmaddfp_form('t', found, ['82000100']) == 'kFused', 'the fused form')
+    for addresses, words in ((['82000200'], 'fused and split'), (['82000300'], 'no vmaddfp'),
+                             (['82000400'], 'neither fused nor split'), (['82000000', '82000100'], 'differ'),
+                             (['82FFFFFF'], 'not in its generated code')):
+        try:
+            xb.vmaddfp_form('title9', found, addresses)
+            check(False, '%s: no error' % addresses)
+        except ValueError as e:
+            check(str(e).startswith('title9: ') and words in str(e), '%s: %s' % (addresses, e))
     a = '// lfs f1,0(r3)\n// lfs f2,4(r3)\n// fmadds f0,f1,f2,f3\n// fadds f4,f0,f5\n'
     b = '// lfs f7,0(r4)\n// lfs f8,4(r4)\n// fmadds f9,f7,f8,f6\n// fadds f1,f9,f2\n'
     swapped = '// lfs f1,0(r3)\n// lfs f2,4(r3)\n// fmadds f0,f2,f1,f3\n// fadds f4,f0,f5\n'
@@ -83,7 +99,7 @@ def unit():
 def proven():
     text = (ROOT / 'layer' / 'xdk' / 'CMakeLists.txt').read_text(encoding='utf-8')
     lists = {}
-    for name in ('XDK_MIX_BUILDS', 'XDK_I3DL2_BUILDS'):
+    for name in ('XDK_MIX_BUILDS', 'XDK_I3DL2_BUILDS', 'XDK_EFFECT_BUILDS'):
         body = re.search(r'set\(%s\s+(.*?)\)' % name, text, re.S).group(1)
         lists[name] = [tuple(entry.split()) for entry in re.findall(r'"([^"]+)"', body)]
     return lists
@@ -91,7 +107,7 @@ def proven():
 
 def titles():
     lists = proven()
-    for title, address, lock, madd, ramp, ramp_form in lists['XDK_MIX_BUILDS']:
+    for title, address, lock, ramp, ramp_form in lists['XDK_MIX_BUILDS']:
         generated = None
         try:
             generated = xb.generated_dir(title)
@@ -102,15 +118,21 @@ def titles():
             continue
         found = xb.ppc_model.functions(generated)
         mixes = xb.find_mix(found)
-        check([(m['mix'], m['lock'], 'k' + m['madd'].capitalize(), m['ramp'], 'k' + m['ramp_bound'] if m['ramp_bound'] else 'own',
-                m['proven']) for m in mixes] == [(address, lock, madd, ramp, ramp_form, True)],
-              '%s: mix %s' % (title, json.dumps(mixes)))
+        check([(m['mix'], m['lock'], m['ramp'], 'k' + m['ramp_bound'] if m['ramp_bound'] else 'own', m['proven'])
+               for m in mixes] == [(address, lock, ramp, ramp_form, True)], '%s: mix %s' % (title, json.dumps(mixes)))
+        check(all(m['madd'] in ('split', 'fused') for m in mixes), '%s: the mix\'s vmaddfp form' % title)
         reverbs = xb.find_reverb(found)
-        for t, r_address, build, r_madd in lists['XDK_I3DL2_BUILDS']:
+        for t, r_address, build in lists['XDK_I3DL2_BUILDS']:
             if t != title:
                 continue
-            got = [(r['reverb'], 'k' + (r['build'] or '?'), 'k' + r['madd'].capitalize()) for r in reverbs]
-            check(got == [(r_address, build, r_madd)], '%s: reverb %s' % (title, got))
+            got = [(r['reverb'], 'k' + (r['build'] or '?')) for r in reverbs]
+            check(got == [(r_address, build)], '%s: reverb %s' % (title, got))
+            check(all(r['madd'] in ('split', 'fused') for r in reverbs), '%s: the reverb\'s vmaddfp form' % title)
+            # The process's row names the same reverb and build.
+            for e_title, e_address, e_lock, e_reverb, e_build in lists['XDK_EFFECT_BUILDS']:
+                if e_title == title:
+                    check((e_reverb, e_build) == (r_address, build), '%s: the process\'s reverb %s %s'
+                          % (title, e_reverb, e_build))
         print('  %s: checked' % title)
 
 

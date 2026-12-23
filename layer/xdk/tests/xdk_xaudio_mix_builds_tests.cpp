@@ -44,6 +44,7 @@ inline void Import(any360::xdk::ppc_model::Ctx& ctx, uint32_t ordinal) {
 #define ANY360_CPU_CALL_IMPORT(ctx, base, library, ordinal) xaudio_mix_test::Import(ctx, ordinal)
 #define ANY360_CPU_TRAP(ctx, base, type) std::abort()
 #include XDK_MIX_HEADER
+#include "vmaddfp_form.h"  // XDK_MIX_MADD, read from the title's generated code
 
 namespace {
 
