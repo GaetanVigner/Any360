@@ -1,0 +1,64 @@
+{
+ "_comment": "Hand-kept: who owns each batch of the tracked list at the top of docs/ROADMAP.md, when a unit of it counts as done, and the rule it follows. Keyed by batch kind; tools/native_roadmap.py generates the batches and their counts from db/ and fails when a kind has no entry here.",
+ "batches": {
+  "xdk": {
+   "owner": "fn-handler (in-game proof: Ports handler)",
+   "done_when": "unit tests of every output against the title's recompiled code, a bench, 100x or an archived limit proof",
+   "rule": "docs/NATIVE_FUNCTIONS.md"
+  },
+  "cpu-used": {
+   "owner": "fn-handler (in-game proof: Ports handler)",
+   "done_when": "our translation runs in a title, 0 different",
+   "rule": "docs/CPU.md"
+  },
+  "gpu": {
+   "owner": "fn-handler (in-game proof: Ports handler)",
+   "done_when": "a native any360::gfx path with a unit test against the reference, 0 different, drawn in a title",
+   "rule": "docs/GFX.md"
+  },
+  "syscalls-used": {
+   "owner": "fn-handler (in-game proof: Ports handler)",
+   "done_when": "unit tests of every output, a bench, 100x or an archived limit proof",
+   "rule": "docs/SYS.md"
+  },
+  "network": {
+   "owner": "fn-handler (in-game proof: Ports handler)",
+   "done_when": "online play tested with two clients and a loopback server; system link tested with two instances discovering and joining each other on one network; private console functions (Xnp...) of these groups: a correct local answer with a test",
+   "rule": "docs/SYS.md",
+   "state": "scoping, survey in progress"
+  },
+  "syscalls-unused": {
+   "owner": "fn-handler",
+   "done_when": "unit tests of every output, a bench, 100x or an archived limit proof",
+   "rule": "docs/SYS.md"
+  },
+  "cpu-unused": {
+   "owner": "fn-handler",
+   "done_when": "our translation matches the reference in unit tests, 0 different; runs in a title, 0 different, once a title uses it",
+   "rule": "docs/CPU.md"
+  }
+ },
+ "offline": {
+  "_comment": "System call groups whose service cannot be replaced (Xbox Live marketplace downloads) or that talk to the debug monitor: these are done another way, in any batch they fall in.",
+  "groups": [
+   "xam background download",
+   "xam debug",
+   "xboxkrnl debug",
+   "xbdm debug monitor"
+  ],
+  "done_when": "a documented offline answer with a test, never a silent stub"
+ },
+ "network": {
+  "_comment": "System calls of the network layer (online play through Any360's own server: sessions, matchmaking, QoS, presence; system link on a real local network, no internet tunnelling), whether a known title imports them or not: these groups, and the functions of other groups whose name starts with one of the prefixes (the session part of xam user).",
+  "groups": [
+   "xam net",
+   "xboxkrnl net",
+   "xam live",
+   "xam party",
+   "xam voice"
+  ],
+  "name_prefixes": [
+   "XamSession"
+  ]
+ }
+}

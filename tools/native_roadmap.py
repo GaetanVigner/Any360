@@ -11,6 +11,10 @@ nowhere (`missing`, `stub`, `todo`). Each unit is ranked by how often titles use
   function by its call sites in the recompiled code of the title that has it, a system call by its call sites.
 Areas are ordered by their total use; within an area, units by their own.
 
+The page opens with one tracked list: every square of the progress page that is not native yet, in batches, one row
+a batch, in the order the work goes (BATCH_ORDER). Owners, "done when" and the rule of each batch come from the
+hand-kept db/roadmap_owners.json; the counts come from db/ and add up to docs/progress.json's shares.
+
   python -I tools/native_roadmap.py [--features <dir of gfx_replay --features outputs named <title>-<n>.txt>]
 """
 import argparse
@@ -27,6 +31,7 @@ import gpu_units  # noqa: E402
 import inventory  # noqa: E402
 import library_progress  # noqa: E402
 import ppc_translate  # noqa: E402
+import progress_page  # noqa: E402
 DB = ROOT / 'db'
 TITLES = ROOT / 'titles'
 
@@ -190,6 +195,154 @@ def areas():
     return out
 
 
+SECTIONS = ('system calls', 'instructions', 'xdk', 'gpu')
+BATCH_ORDER = ('xdk', 'cpu-used', 'gpu', 'syscalls-used', 'network', 'syscalls-unused', 'cpu-unused')
+LIBRARY_ORDER = {'xboxkrnl': 0, 'xam': 1, 'crt': 2, 'xbdm': 3}
+
+
+def progress_state(section, row):
+    """The state a unit is drawn with on the progress page (tools/progress_page.py), and whether it counts as done."""
+    if section == 'system calls':
+        state = progress_page.call_state(row)
+        return state, state in ('native', 'ported')
+    if section == 'instructions':
+        state = progress_page.instruction_state(row)
+        return state, state == 'native'
+    if section == 'xdk':
+        return row['any360'], row['any360'] in ('native', 'ported')
+    return row['state'], row['state'] == 'native'
+
+
+def in_network(row, network):
+    """Whether a system call belongs to the network layer (db/roadmap_owners.json "network")."""
+    return (f"{row['library']} {row['group']}" in network.get('groups', ())
+            or any(row['name'].startswith(p) for p in network.get('name_prefixes', ())))
+
+
+def batch_kind(section, row, network=None):
+    """The batch kind a unit of a section falls in, or None for a square the progress page leaves out of its share."""
+    if section == 'system calls' and network and in_network(row, network):
+        return 'network'
+    if section == 'xdk':
+        return 'xdk'
+    if section == 'gpu':
+        return None if row['state'] == 'nosource' else 'gpu'
+    if section == 'instructions':
+        return 'cpu-used' if row['titles'] else 'cpu-unused'
+    if section == 'system calls':
+        return 'syscalls-used' if row['titles'] else 'syscalls-unused'
+    return None
+
+
+def batch_key(section, row, network=None):
+    kind = batch_kind(section, row, network)
+    if kind == 'syscalls-unused':
+        return kind, f"{row['library']} {row['group']}"
+    if kind == 'cpu-unused':
+        return kind, row['family']
+    return kind, ''
+
+
+BATCH_TITLES = {'xdk': 'XDK library functions', 'cpu-used': 'CPU instructions used by a known title',
+                'gpu': 'GPU units', 'syscalls-used': 'System calls imported by a known title',
+                'network': 'Network layer: online play (sessions, matchmaking, QoS, presence) through Any360\'s own server; '
+                           'system link on a real local network',
+                'syscalls-unused': 'System calls imported by no known title: {}',
+                'cpu-unused': 'CPU instructions used by no known title: {}'}
+
+
+def tracked_batches(db, owners, profiles=None, gpu_usage=None):
+    """The tracked list: one dict a batch, in work order, and the progress page's share of each section.
+
+    db: {section: rows} with the four sections of SECTIONS. Raises when a unit falls in no batch or a batch kind has
+    no owner entry."""
+    profiles = profiles or {}
+    gpu_usage = gpu_usage or {}
+    groups = defaultdict(list)
+    shares = {}
+    for section in SECTIONS:
+        done = total = 0
+        for row in db[section]:
+            state, is_done = progress_state(section, row)
+            kind, sub = batch_key(section, row, owners.get('network'))
+            if kind is None:
+                if section == 'gpu' and state == 'nosource':
+                    continue
+                raise ValueError(f'{section} unit {row} falls in no batch')
+            groups[(kind, sub)].append((section, row, state, is_done))
+            total += 1
+            done += is_done
+        shares[section] = {'done': done, 'total': total, 'share': progress_page.pct(done, total)}
+    offline = owners.get('offline', {})
+    offline_groups = set(offline.get('groups', []))
+    out = []
+    for (kind, sub), units in groups.items():
+        if kind not in owners['batches']:
+            raise ValueError(f'batch kind {kind} has no entry in db/roadmap_owners.json')
+        entry = owners['batches'][kind]
+        left = [u for u in units if not u[3]]
+        states = Counter(u[2] for u in units)
+        if kind == 'xdk':
+            measured = any(any((a[2:] if a.startswith('0x') else a).upper() in profiles.get(title, {})
+                               for title, a in r['titles'].items()) for _, r, _, d in left)
+            source = 'measured calls (profiles)' if measured else 'static (call sites)'
+        elif kind == 'gpu':
+            source = 'measured uses (captures)' if any(gpu_usage.get(r['id']) for _, r, _, d in left) else 'static'
+        elif kind in ('cpu-used', 'syscalls-used', 'network'):
+            source = 'static (occurrences)' if kind == 'cpu-used' else 'static (imports)'
+        else:
+            source = 'none (unused)'
+        done_when = entry['done_when']
+        hit = sorted({f"{r['library']} {r['group']}" for s, r, _, d in left if s == 'system calls'} & offline_groups)
+        if hit and offline.get('done_when'):
+            done_when = (offline['done_when'] if kind == 'syscalls-unused'
+                         else f"{done_when}; {', '.join(hit)}: {offline['done_when']}")
+        if kind == 'syscalls-unused':
+            library = sub.split(' ', 1)[0]
+            order_key = (LIBRARY_ORDER.get(library, 9), -len(left), sub)
+        else:
+            order_key = (-len(left), sub)
+        out.append({'kind': kind, 'batch': BATCH_TITLES[kind].format(sub), 'left': len(left), 'total': len(units),
+                    'states': dict(sorted(states.items(), key=lambda kv: -kv[1])), 'note': entry.get('state', ''),
+                    'source': source,
+                    'owner': entry['owner'], 'done_when': done_when, 'rule': entry['rule'], '_order': order_key})
+    out.sort(key=lambda b: (BATCH_ORDER.index(b['kind']), b['_order']))
+    for n, b in enumerate(out, 1):
+        b['order'] = n
+        del b['_order']
+    return out, shares
+
+
+def tracked_db():
+    return {'system calls': load(DB / 'system_calls.json', []), 'instructions': load(DB / 'instructions.json', []),
+            'xdk': load(DB / 'xdk.json', []), 'gpu': load(DB / 'gpu.json', [])}
+
+
+SECTION_NAMES = {'system calls': 'System calls', 'instructions': 'CPU instructions', 'xdk': 'XDK library functions',
+                 'gpu': 'GPU (Xenos)'}
+
+
+def tracked_section(batches, shares):
+    md = ['## Tracked list: every square not native yet', '',
+          'Goal: every square of the progress page that is not native (purple, yellow or red) becomes native, in the '
+          'four sections. One row a batch, in work order; the counts come from db/ (the progress page\'s states), '
+          'the owners, "done when" and rules from `db/roadmap_owners.json`. GPU units without a source (grey) are '
+          'left out, as on the progress page.', '',
+          '| section | native | total | share (progress.json) |', '|---|---:|---:|---:|']
+    for section in SECTIONS:
+        s = shares[section]
+        md.append(f"| {SECTION_NAMES[section]} | {s['done']:,} | {s['total']:,} | {s['share']} |")
+    md += ['', '| order | batch | squares left / total | state | ranking source | owner | done when | rule |',
+           '|---:|---|---:|---|---|---|---|---|']
+    for b in batches:
+        states = ', '.join(f'{k} {v:,}' for k, v in b['states'].items())
+        if b['note']:
+            states = f"{b['note']}: {states}"
+        md.append(f"| {b['order']} | {b['batch']} | {b['left']:,} / {b['total']:,} | {states} | {b['source']} | "
+                  f"{b['owner']} | {b['done_when']} | {b['rule']} |")
+    return md
+
+
 def platform_functions_section():
     """The Xbox platform functions of each title, ported and remaining by category (db/platform_functions.json)."""
     data = load(DB / 'platform_functions.json')
@@ -247,7 +400,7 @@ def platform_functions_section():
     return md
 
 
-def write(result):
+def write(result, tracked=None):
     data = {'_comment': 'Every unit not yet native, by area, most used first. Made by tools/native_roadmap.py.',
             'areas': [{'area': name, 'owner': OWNERS[name], 'units': units} for name, units in result]}
     (DB / 'roadmap.json').write_text(json.dumps(data, indent=0, separators=(',', ':')) + '\n', encoding='utf-8')
@@ -259,6 +412,8 @@ def write(result):
           'use. Rules: CLAUDE.md (Doing the work).', '',
           '| area | not native | of which reference | used by a title | total use | owner |',
           '|---|---:|---:|---:|---:|---|']
+    if tracked:
+        md[3:3] = [''] + tracked_section(*tracked) + ['', '## Not native yet, by area']
     for name, units in result:
         used = [u for u in units if u['uses']]
         md.append(f'| {name} | {len(units)} | {sum(1 for u in units if u["state"].startswith("reference"))} | {len(used)} | '
@@ -301,8 +456,10 @@ def main():
     if args.features:
         merged = merge_gpu_usage(load(DB / 'gpu_usage.json', {}), gpu_usage_from_features(args.features))
         (DB / 'gpu_usage.json').write_text(json.dumps(merged, indent=1) + '\n', encoding='utf-8')
+    owners = load(DB / 'roadmap_owners.json')
+    tracked = tracked_batches(tracked_db(), owners, profile_calls(), load(DB / 'gpu_usage.json', {'units': {}})['units'])
     result = areas()
-    write(result)
+    write(result, tracked)
     print('roadmap: ' + '; '.join(f'{name} {len(units)} not native, {sum(1 for u in units if u["uses"])} used'
                                   for name, units in result))
 

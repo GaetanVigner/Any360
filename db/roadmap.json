@@ -19114,25 +19114,100 @@
 ]
 },
 {
-"area":"GPU units",
-"owner":"the GPU sessions (any360::gfx)",
-"units":[
-{
-"id":"k_1_REVERSE",
-"family":"texture formats",
-"state":"missing",
-"uses":1502,
-"source":"uses in the reference captures",
-"titles":{
-"forza2":1502
-}
-}
-]
-},
-{
 "area":"XDK library functions",
 "owner":"the title's D3D / library natives (any360::gfx, layer/xdk), bound from the title repository",
 "units":[
+{
+"id":"WaitForSingleObject",
+"family":"XAPI",
+"state":"missing",
+"uses":998,
+"source":"static call sites",
+"titles":{
+"forza2":103,
+"burnoutparadise":28,
+"codbo":57,
+"crackdown":61,
+"fable2":42,
+"farcry3":57,
+"gta4":46,
+"mirrorsedge":36,
+"nfsmw":349,
+"simpsons":50,
+"sonic06":18,
+"splitsecond":115,
+"svr2009":36,
+"tdu":0
+}
+},
+{
+"id":"WaitForSingleObjectEx",
+"family":"XAPI",
+"state":"missing",
+"uses":693.5,
+"source":"calls a second (profile)",
+"titles":{
+"forza2":2,
+"burnoutparadise":1,
+"codbo":3,
+"crackdown":1,
+"fable2":2,
+"farcry3":3,
+"gta4":1,
+"mirrorsedge":1,
+"nfsmw":1,
+"simpsons":1,
+"sonic06":1,
+"splitsecond":2,
+"svr2009":2,
+"tdu":0
+}
+},
+{
+"id":"SetEvent",
+"family":"XAPI",
+"state":"missing",
+"uses":692.4,
+"source":"calls a second (profile)",
+"titles":{
+"forza2":47,
+"burnoutparadise":13,
+"codbo":41,
+"crackdown":63,
+"fable2":29,
+"farcry3":36,
+"gta4":3,
+"mirrorsedge":4,
+"nfsmw":2,
+"simpsons":2,
+"sonic06":3,
+"splitsecond":10,
+"svr2009":18,
+"tdu":0
+}
+},
+{
+"id":"ReleaseMutex",
+"family":"XAPI",
+"state":"missing",
+"uses":505,
+"source":"static call sites",
+"titles":{
+"forza2":11,
+"burnoutparadise":4,
+"codbo":14,
+"crackdown":28,
+"fable2":22,
+"farcry3":1,
+"gta4":11,
+"mirrorsedge":20,
+"nfsmw":331,
+"simpsons":23,
+"splitsecond":29,
+"svr2009":11,
+"tdu":0
+}
+},
 {
 "id":"vector constructor iterator (candidate)",
 "family":"CRT",
@@ -19145,6 +19220,167 @@
 "nfsmw":6,
 "sonic06":1,
 "tdu":0
+}
+},
+{
+"id":"GetCurrentThreadId",
+"family":"XAPI",
+"state":"missing",
+"uses":481,
+"source":"static call sites",
+"titles":{
+"forza2":46,
+"burnoutparadise":16,
+"codbo":31,
+"crackdown":27,
+"fable2":47,
+"farcry3":114,
+"gta4":9,
+"mirrorsedge":48,
+"nfsmw":37,
+"simpsons":25,
+"sonic06":10,
+"splitsecond":25,
+"svr2009":46,
+"tdu":0
+}
+},
+{
+"id":"SetLastError from an NTSTATUS",
+"family":"XAPI",
+"state":"missing",
+"uses":397,
+"source":"static call sites",
+"titles":{
+"forza2":37,
+"burnoutparadise":34,
+"codbo":36,
+"crackdown":37,
+"fable2":19,
+"farcry3":21,
+"gta4":9,
+"mirrorsedge":38,
+"nfsmw":28,
+"simpsons":41,
+"sonic06":28,
+"splitsecond":35,
+"svr2009":34,
+"tdu":0
+}
+},
+{
+"id":"CloseHandle",
+"family":"XAPI",
+"state":"missing",
+"uses":386,
+"source":"static call sites",
+"titles":{
+"tdu":0,
+"forza2":99,
+"crackdown":180,
+"nfsmw":74,
+"sonic06":33
+}
+},
+{
+"id":"CreateEventA",
+"family":"XAPI",
+"state":"missing",
+"uses":228,
+"source":"static call sites",
+"titles":{
+"forza2":34,
+"burnoutparadise":10,
+"codbo":31,
+"crackdown":27,
+"fable2":28,
+"farcry3":25,
+"gta4":21,
+"mirrorsedge":7,
+"nfsmw":4,
+"simpsons":8,
+"sonic06":5,
+"splitsecond":11,
+"svr2009":17,
+"tdu":0
+}
+},
+{
+"id":"GetProcessHeap",
+"family":"XAPI",
+"state":"missing",
+"uses":145,
+"source":"static call sites",
+"titles":{
+"forza2":145
+}
+},
+{
+"id":"ResetEvent",
+"family":"XAPI",
+"state":"missing",
+"uses":143,
+"source":"static call sites",
+"titles":{
+"forza2":32,
+"burnoutparadise":2,
+"codbo":20,
+"crackdown":28,
+"fable2":7,
+"farcry3":26,
+"gta4":2,
+"mirrorsedge":5,
+"nfsmw":2,
+"simpsons":2,
+"splitsecond":9,
+"svr2009":8,
+"tdu":0
+}
+},
+{
+"id":"HeapFree",
+"family":"XAPI",
+"state":"missing",
+"uses":121,
+"source":"static call sites",
+"titles":{
+"forza2":102,
+"crackdown":5,
+"simpsons":14
+}
+},
+{
+"id":"ReleaseSemaphore",
+"family":"XAPI",
+"state":"missing",
+"uses":95,
+"source":"static call sites",
+"titles":{
+"forza2":45,
+"burnoutparadise":4,
+"codbo":3,
+"crackdown":1,
+"fable2":5,
+"farcry3":7,
+"gta4":1,
+"nfsmw":2,
+"simpsons":3,
+"sonic06":2,
+"splitsecond":21,
+"svr2009":1,
+"tdu":0
+}
+},
+{
+"id":"HeapAlloc",
+"family":"XAPI",
+"state":"missing",
+"uses":63,
+"source":"static call sites",
+"titles":{
+"forza2":40,
+"crackdown":6,
+"simpsons":17
 }
 },
 {
@@ -19231,6 +19467,30 @@
 }
 },
 {
+"id":"XAudio fill 128",
+"family":"XAudio",
+"state":"missing",
+"uses":8,
+"source":"static call sites",
+"titles":{
+"tdu":0,
+"simpsons":4,
+"nfsmw":4
+}
+},
+{
+"id":"XAudio fill 16384",
+"family":"XAudio",
+"state":"missing",
+"uses":8,
+"source":"static call sites",
+"titles":{
+"tdu":0,
+"simpsons":4,
+"nfsmw":4
+}
+},
+{
 "id":"D3DDevice_Swap",
 "family":"D3D",
 "state":"missing",
@@ -19248,28 +19508,6 @@
 "source":"static call sites",
 "titles":{
 "fable2":4
-}
-},
-{
-"id":"XAudio fill 128",
-"family":"XAudio",
-"state":"missing",
-"uses":4,
-"source":"static call sites",
-"titles":{
-"tdu":0,
-"simpsons":4
-}
-},
-{
-"id":"XAudio fill 16384",
-"family":"XAudio",
-"state":"missing",
-"uses":4,
-"source":"static call sites",
-"titles":{
-"tdu":0,
-"simpsons":4
 }
 },
 {
@@ -19305,6 +19543,42 @@
 "crackdown":0,
 "tdu":0,
 "simpsons":0
+}
+},
+{
+"id":"DebugBreak",
+"family":"XAPI",
+"state":"missing",
+"uses":0,
+"source":"unused",
+"titles":{
+"tdu":0
+}
+},
+{
+"id":"QueryPerformanceCounter",
+"family":"XAPI",
+"state":"missing",
+"uses":0,
+"source":"unused",
+"titles":{
+"tdu":0
+}
+}
+]
+},
+{
+"area":"GPU units",
+"owner":"the GPU sessions (any360::gfx)",
+"units":[
+{
+"id":"k_1_REVERSE",
+"family":"texture formats",
+"state":"missing",
+"uses":1502,
+"source":"uses in the reference captures",
+"titles":{
+"forza2":1502
 }
 }
 ]
