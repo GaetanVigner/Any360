@@ -13,6 +13,8 @@
   "0x826E3294": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes; the same instructions as Forza Motorsport 2 0x82419A74 and the same callees"],
   "0x826E3B10": ["strcpy_s", "EINVAL for a null or empty destination or a null source (the destination emptied), ERANGE when the source does not fit; the same instructions as Forza Motorsport 2 0x82415EE0 and the same callees"],
   "0x826E3BF8": ["_CxxThrowException", "the exception record 0xE06D7363 with the object and its throw info, then RaiseException; the same instructions as Forza Motorsport 2 0x8241DD58 and the same callees"],
+  "0x826E6C18": ["_invalid_parameter", "the registered handler, else a trap; the same instructions as WWE SmackDown vs. Raw 2009 0x825865D0 and the same callees"],
+  "0x826E7FA8": ["_unlock", "(number): the critical section of the table left; the same instructions as WWE SmackDown vs. Raw 2009 0x82589938 and the same callees"],
   "0x826F0508": ["_vsprintf_s_l", "(buffer, size, format, locale, arguments): EINVAL checks, the checked output engine, ERANGE when the result does not fit; the same instructions as Forza Motorsport 2 0x824133E0 and the same callees"],
   "0x82914F40": ["strtok", "a 256-bit delimiter map, the next token kept in the thread's data (+24); the same instructions as Forza Motorsport 2 0x82758A50 and the same callees"],
   "0x82AC61E8": ["_snprintf", "a write-only string FILE (flags 66) of count bytes; a null buffer allowed with a count of 0; the same instructions as Forza Motorsport 2 0x82415450, whose callees are another build's"],

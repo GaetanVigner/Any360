@@ -14,6 +14,7 @@
   "0x826C4BC8": ["_isctype", "the static locale's class word of a character (_pctype, +200) and a mask; the same instructions as Forza Motorsport 2 0x82420548 and the same callees"],
   "0x826C4C08": ["strcpy_s", "EINVAL for a null or empty destination or a null source (the destination emptied), ERANGE when the source does not fit; the same instructions as Forza Motorsport 2 0x82415EE0, whose callees are another build's"],
   "0x826C5018": ["_fileno", "the same instructions as Crackdown 0x82AC5F20: the FILE's descriptor, EINVAL for NULL"],
+  "0x826C57A8": ["_unlock", "(number): the critical section of the table left; the same instructions as WWE SmackDown vs. Raw 2009 0x82589938 and the same callees"],
   "0x826C5920": ["_lock", "the same instructions as Crackdown 0x82AC7CE8; the table entry made by the same _mtinitlocknum"],
   "0x8284FF60": ["__ascii_strnicmp", "at most count bytes, A-Z lowered; the same instructions as Forza Motorsport 2 0x824161A0 and the same callees"],
   "0x828500E8": ["_strnicmp", "EINVAL and 0x7FFFFFFF for a null string or a count over 0x7FFFFFFF, else __ascii_strnicmp; the same instructions as Forza Motorsport 2 0x82416200, whose callees are another build's"],

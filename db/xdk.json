@@ -211,7 +211,13 @@
   "library": "CRT",
   "any360": "native",
   "titles": {
-   "crackdown": "0x82AB64C0"
+   "crackdown": "0x82AB64C0",
+   "svr2009": "0x8257C6A8",
+   "codbo": "0x825FA300",
+   "fable2": "0x8219EC50",
+   "farcry3": "0x83610588",
+   "mirrorsedge": "0x829E6200",
+   "splitsecond": "0x888BDDB0"
   },
   "note": "The C runtime's atan2(y, x): the ratio of the smaller to the larger magnitude, past tan(pi/12) reduced by pi/6, a rational polynomial, the octant's offset; the build's table (Crackdown: 0x82BA3B68); leaves y and x in the caller's parameter words. Any360: xdk::CrtAtan2 (the same bits; NaN arguments declined), bound in Crackdown"
  },
@@ -254,7 +260,13 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x82AB60E0",
-   "forza2": "0x82413FA8"
+   "forza2": "0x82413FA8",
+   "svr2009": "0x8257C8B8",
+   "codbo": "0x825F86F0",
+   "fable2": "0x82239E88",
+   "farcry3": "0x8360FDB8",
+   "mirrorsedge": "0x829E58C8",
+   "splitsecond": "0x888BCEA0"
   },
   "note": "The C runtime's cos: sin's reduction shifted by pi/2, the same polynomial and table; leaves the quadrant below r1. Any360: xdk::CrtCos (the same bits; NaN arguments declined), bound in Crackdown"
  },
@@ -576,7 +588,13 @@
   "any360": "native",
   "titles": {
    "crackdown": "0x82AB6010",
-   "forza2": "0x82413ED8"
+   "forza2": "0x82413ED8",
+   "svr2009": "0x8257C7D8",
+   "codbo": "0x825F8610",
+   "fable2": "0x82239F68",
+   "farcry3": "0x8360FCD8",
+   "mirrorsedge": "0x829E57E8",
+   "splitsecond": "0x888BCDC0"
   },
   "note": "The C runtime's sin: reduction by pi/2 (fctid), a polynomial of fused multiply-adds on the build's table (Crackdown: 0x82BA3AF0, its constant term at 0x820ED510, the value past its range at 0x82BA4308); leaves |x| and the quadrant below r1. Any360: xdk::CrtSin (the same operations in the same order: the same bits; NaN arguments declined), bound in Crackdown"
  },
@@ -3988,7 +4006,8 @@
   "library": "XAPI",
   "any360": "todo",
   "titles": {
-   "forza2": "0x824117B8"
+   "forza2": "0x824117B8",
+   "svr2009": "0x82251D30"
   },
   "note": "the process heap from its global: the heap malloc and free pass to HeapAlloc and HeapFree"
  },
@@ -4015,11 +4034,28 @@
   "note": "(heap, flags, block): what free calls on the process heap; the block given back to its lists under the heap lock (RtlFreeHeap)"
  },
  {
+  "name": "MultiByteToWideChar",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "svr2009": "0x82593300",
+   "fable2": "0x82CBD290",
+   "mirrorsedge": "0x829F94D0"
+  },
+  "note": "(code page, flags, string, bytes, wide string, characters): the UTF-8 path for 65001, else RtlMultiByteToUnicodeN; error 122 when the buffer is short"
+ },
+ {
   "name": "QueryPerformanceCounter",
   "library": "XAPI",
   "any360": "todo",
   "titles": {
-   "tdu": "0x82692D38"
+   "tdu": "0x82692D38",
+   "svr2009": "0x8224C778",
+   "codbo": "0x824CF3F8",
+   "fable2": "0x8221EB58",
+   "farcry3": "0x8362B920",
+   "mirrorsedge": "0x829F9470",
+   "splitsecond": "0x888FC818"
   },
   "note": "the time base (mftb) stored at r3, returns 1"
  },
@@ -4153,6 +4189,28 @@
   "note": "RtlNtStatusToDosError of r3, kept as the last error of the thread (unless a DPC runs), returned; named after what it does"
  },
  {
+  "name": "Sleep",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "svr2009": "0x8224CA08",
+   "fable2": "0x82CBC6B0",
+   "mirrorsedge": "0x829FAE78"
+  },
+  "note": "(milliseconds): SleepEx, not alertable"
+ },
+ {
+  "name": "SleepEx",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "svr2009": "0x8224E648",
+   "fable2": "0x82CC2028",
+   "mirrorsedge": "0x82A01840"
+  },
+  "note": "(milliseconds, alertable): KeDelayExecutionThread, no end for -1; 192 when an APC ran"
+ },
+ {
   "name": "SwitchToFiber",
   "library": "XAPI",
   "any360": "native",
@@ -4223,6 +4281,45 @@
   "note": "the milliseconds as an NT timeout, NtWaitForSingleObjectEx (user mode), again after an APC (257) when alertable; -1 and the last error on a failing status"
  },
  {
+  "name": "XCancelOverlapped",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "svr2009": "0x825933D8",
+   "burnoutparadise": "0x825A9F58",
+   "codbo": "0x824DB6F0",
+   "crackdown": "0x82745F90",
+   "fable2": "0x82CBCF80",
+   "gta4": "0x829A4670",
+   "mirrorsedge": "0x829FAEF8",
+   "simpsons": "0x82432FA8",
+   "splitsecond": "0x888FC1A8"
+  },
+  "note": "(overlapped): XMsgCancelIORequest with wait 1, 0 returned"
+ },
+ {
+  "name": "XGetOverlappedExtendedError",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "svr2009": "0x82593400",
+   "burnoutparadise": "0x827A3C50",
+   "codbo": "0x824D4450",
+   "crackdown": "0x82744570",
+   "fable2": "0x82CBC490",
+   "farcry3": "0x83634D38",
+   "forza2": "0x8240CC98",
+   "gta4": "0x829A4648",
+   "mirrorsedge": "0x829FAED0",
+   "nfsmw": "0x8284E120",
+   "simpsons": "0x82432C68",
+   "sonic06": "0x82915720",
+   "splitsecond": "0x888FADA8",
+   "tdu": "0x82693190"
+  },
+  "note": "(overlapped): GetLastError for null, 996 (ERROR_IO_INCOMPLETE) while the status is 997, else dwExtendedError at +24"
+ },
+ {
   "name": "XMemCpy",
   "library": "XAPI",
   "any360": "native",
@@ -4232,7 +4329,10 @@
    "tdu": "0x82696950",
    "gta4": "0x829A0EA8",
    "sonic06": "0x826FC568",
-   "forza2": "0x8240BAA8"
+   "forza2": "0x8240BAA8",
+   "svr2009": "0x8224BE28",
+   "fable2": "0x822085D0",
+   "mirrorsedge": "0x829FD350"
   },
   "note": "the XDK's vector copy next to XAPI: 16-byte vectors, dcbt ahead of the source, dcbz128 ahead of the destination; named after what it does (its name is not in the titles). Three builds of the same steps. Any360: xdk::XMemCpy for ranges that do not overlap, bound in the three"
  },
@@ -4243,9 +4343,75 @@
   "titles": {
    "crackdown": "0x82742E80",
    "nfsmw": "0x8289DB70",
-   "forza2": "0x8240BDF0"
+   "forza2": "0x8240BDF0",
+   "svr2009": "0x8224C590",
+   "fable2": "0x822BA2F8",
+   "mirrorsedge": "0x82B5E690"
   },
   "note": "The XDK's vector fill (XMemCpy's counterpart): the low byte of r4 into r5 bytes at r3, returns r3; bytes below 16, then stvlx, 16-byte vectors stepped by a global of the title (16), 128-byte lines zeroed (dcbz128) then filled, stvrx. Named after what it does. Any360: xdk::XMemSet, bound in Crackdown (base guest, its step global at 0x82B84FE8)"
+ },
+ {
+  "name": "XPhysicalFree",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "svr2009": "0x8224C390",
+   "burnoutparadise": "0x825A9170",
+   "codbo": "0x824CF3E0",
+   "crackdown": "0x82742550",
+   "fable2": "0x82CBB620",
+   "farcry3": "0x82343140",
+   "forza2": "0x8240DAA8",
+   "gta4": "0x829A21E0",
+   "mirrorsedge": "0x829FB4D0",
+   "nfsmw": "0x8262CD98",
+   "simpsons": "0x82433908",
+   "sonic06": "0x82537700",
+   "splitsecond": "0x888FAB50",
+   "tdu": "0x82694728"
+  },
+  "note": "(address): MmFreePhysicalMemory of type 0"
+ },
+ {
+  "name": "XUserCheckPrivilege",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "svr2009": "0x82592E48",
+   "burnoutparadise": "0x825A8CB0",
+   "codbo": "0x824CF600",
+   "crackdown": "0x82744760",
+   "fable2": "0x82CBC160",
+   "farcry3": "0x8362D5B8",
+   "forza2": "0x8240C8C8",
+   "gta4": "0x829A1640",
+   "mirrorsedge": "0x829F9BB0",
+   "simpsons": "0x82431890",
+   "splitsecond": "0x888FA720",
+   "tdu": "0x82693850"
+  },
+  "note": "(user, privilege, result): before system 2.0.8299 error 1245 when nobody is signed in to Live, else XamUserCheckPrivilege"
+ },
+ {
+  "name": "XUserGetXUID",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "svr2009": "0x82593078",
+   "burnoutparadise": "0x825A8ED0",
+   "codbo": "0x824CF7E8",
+   "crackdown": "0x82744B50",
+   "fable2": "0x82CBC440",
+   "farcry3": "0x8362D7D8",
+   "forza2": "0x8240CB80",
+   "gta4": "0x829A1900",
+   "mirrorsedge": "0x829F9E80",
+   "nfsmw": "0x8262D470",
+   "simpsons": "0x82431F08",
+   "splitsecond": "0x888FAA60",
+   "tdu": "0x82693E98"
+  },
+  "note": "(user, xuid): XamUserGetXUID with mask 7, its HRESULT turned into a Win32 error, 1627 when it is not one"
  },
  {
   "name": "XAudio I3DL2 process",

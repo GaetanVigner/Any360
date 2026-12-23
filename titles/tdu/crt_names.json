@@ -22,6 +22,7 @@
   "0x8264C838": ["_fileno", "the same instructions as Crackdown: the FILE's descriptor, EINVAL for NULL"],
   "0x8264EA78": ["_getptd", "_getptd_noexit (0x8264E9B8), else _amsg_exit(16) (0x82647A28)"],
   "0x82650F80": ["_isctype", "the static locale's class word of a character (_pctype, +200) and a mask; the same instructions as Forza Motorsport 2 0x82420548 and the same callees"],
+  "0x826590B0": ["_unlock", "(number): the critical section of the table left; the same instructions as WWE SmackDown vs. Raw 2009 0x82589938 and the same callees"],
   "0x82659228": ["_lock", "the same instructions as Crackdown and the same callees: the CRT lock table at 0x82BA71B8"],
   "0x8265E878": ["_wcstol_l core", "the same instructions as Crackdown 0x82ABC5E8 and the same callees"],
   "0x826622E8": ["strcpy_s", "EINVAL for a null or empty destination or a null source (the destination emptied), ERANGE when the source does not fit; the same instructions as Forza Motorsport 2 0x82415EE0 and the same callees"],

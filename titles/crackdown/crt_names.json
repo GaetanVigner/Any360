@@ -191,6 +191,10 @@
   "__security_check_cookie",
   "returns when r3 is the cookie, else reports the failure"
  ],
+ "0x82ABF188": [
+  "_get_sys_err_msg",
+  "(error): the text of __sys_errlist, the last one for a number out of range; the same instructions as WWE SmackDown vs. Raw 2009 0x8257F250 and the same callees"
+ ],
  "0x82ABF2D8": [
   "_errno",
   "the thread's errno (ptd + 8), or a static one without thread data"

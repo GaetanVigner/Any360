@@ -2,6 +2,9 @@
   "0x824CFDD8": ["GetLastError", "a branch to GetLastError; the same instructions as Forza Motorsport 2 0x8240E3D0 and the same callees; a second copy"],
   "0x824DD5D0": ["SetLastError", "a branch to SetLastError; the same instructions as Forza Motorsport 2 0x824117C8 and the same callees; a second copy"],
   "0x824DDB38": ["SetLastError from an NTSTATUS", "RtlNtStatusToDosError of r3, kept as the last error of the thread (unless a DPC runs), returned; named after what it does; the same instructions as Forza Motorsport 2 0x824117E8 and the same callees; a second copy"],
+  "0x825F8FA0": ["rand", "the seed in the thread's data (+20) times 214013 plus 2531011, bits 16-30 returned; the same instructions as WWE SmackDown vs. Raw 2009 0x8257C4D0 and the same callees"],
   "0x825FB374": ["__chkstk", "touches each 4096-byte page below r1 for a frame of -r12 bytes; the same instructions as Forza Motorsport 2 0x82419A74 and the same callees"],
+  "0x825FCB80": ["_unlock_file", "(stream): the flag 0x8000 cleared and _unlock(16 + index) for the CRT's own streams, else the stream's critical section left; the same instructions as WWE SmackDown vs. Raw 2009 0x8257FF10 and the same callees"],
+  "0x82603FC8": ["_unlock", "(number): the critical section of the table left; the same instructions as WWE SmackDown vs. Raw 2009 0x82589938 and the same callees"],
   "_comment": "Names of Call of Duty: Black Ops's C runtime and XAPI functions that db/xdk_seed.json does not name, read with their operands in the generated sources' comments. Address -> [name, what it does]."
 }

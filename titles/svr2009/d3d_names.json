@@ -25,10 +25,20 @@
   "a GPU texture format's block width and height in texels, to *r4 then *r5",
   "the same instructions as crackdown's"
  ],
+ "0x82254D58": [
+  "D3DTexture_LockRect",
+  "(texture, level, D3DLOCKED_RECT*, rectangle, flags): pitch and address of the level; read with its callers and callees",
+  "read by hand"
+ ],
  "0x82254EF0": [
   "D3DDevice_CreateTexture",
   "",
   "the same instructions as codbo's"
+ ],
+ "0x82255010": [
+  "D3DDevice_CreateSurface",
+  "(width, height, format, multisample, parameters): 48 bytes allocated, the header set with the EDRAM tiles (80 by 16), the surface returned; read with its callers and callees",
+  "read by hand"
  ],
  "0x82256938": [
   "D3D_RingMakeSpace",
