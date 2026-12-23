@@ -1,0 +1,85 @@
+# D3D natives on other builds of the runtime (D1, items 1 to 3)
+
+What differs between two builds of the XDK's D3D runtime (a field's offset, a dirty bit's word and place) is read from
+the title's own code by `tools/d3d_layout_map.py` into its `D3dLayout`. A native that needs a value the code does not
+prove declines before its first write; none uses Crackdown's in its place.
+
+## The dirty groups
+
+The runtime's flush uploads one run of registers for each contiguous group of dirty bits. Between builds a group moves
+whole, to another 64-bit word or other bits, so the layout holds the word and top bit of 11 groups
+(`dirty_word`, `dirty_top`) and a native names what it marks once, with the reference's bits.
+
+Burnout Paradise, Black Ops, Fable II, Far Cry 3, Forza 2, GTA IV, Mirror's Edge, The Simpsons Game, Split/Second and
+SvR 2009 have every group where Crackdown has it. Sonic '06 and Test Drive Unlimited share an older runtime, and NFS
+Most Wanted has one of its own.
+
+## Every setter whose dirty bits differ
+
+What each setter ORs into the device (word offset and mask). "not read": the title's code does not prove a group the
+setter needs, and the native declines.
+
+| Setter | Crackdown and the newer builds | sonic06, tdu | nfsmw |
+| --- | --- | --- | --- |
+| Blend fields, AlphaBlendEnable, SeparateAlphaBlendEnable | +16 0x407 | the same | **+40 0x101C000000** |
+| ViewportEnable | +16 0xA0 | the same | **+40 0x280000000** |
+| DepthBias | +16 0x40, +32 0x140000000000 | the same | **+40 0x100000000, +48 0x1400000** |
+| SlopeScaleDepthBias | +16 0x40, +32 0x280000000000 | the same | **+40 0x100000000, +48 0x2800000** |
+| CullMode, FillMode, MultiSampleAntiAlias, PrimitiveResetEnable | +16 0x40 | the same | **+40 0x100000000** |
+| AlphaFunc, AlphaToMaskEnable, AlphaToMaskOffsets | +16 0x200 | the same | **+40 0x800000000** |
+| ZWriteEnable, StencilFunc, StencilPass, CCW_StencilFunc, CCW_StencilPass | +16 0x800 | the same | **+40 0x2000000000** |
+| HiZ control bits | +16 0x100 | the same | **+40 0x400000000** |
+| AlphaTestEnable | +16 0x40200 | **+16 0x4000000000200** | not read: declined |
+| ZEnable, ZFunc, TwoSidedStencilMode, StencilFail, StencilZFail and the CCW ones | +16 0x20800 | **+16 0x2000000000800** | not read: declined |
+| BlendFactor | +16 0x1E00000000 | **+24 0x3C000** | **+40 0x780000000000000** |
+| ClipPlaneEnable | +16 0x100000000080 | **+16 0x80, +24 0x2000000** | **+32 0x10000, +40 0x200000000** |
+| StencilRef, StencilMask, StencilWriteMask | +16 0x10000000 | **+24 0x200** | **+40 0x4000000000000** |
+| CCW_StencilRef, Mask, WriteMask | +16 0x20000000 | **+24 0x400** | **+40 0x8000000000000** |
+| Wrap0-15 | +16 0x2000 | **+16 0x200000000000** | **+40 0x8000000000** |
+| PrimitiveResetIndex | +16 0x4000000000 | **+24 0x80000** | **+40 0x1000000000000000** |
+| SetIndices, SetVertexShader | +16 0x80000 | **+16 0x8000000000000** | not read: declined |
+| SetPixelShader | +16 0x120000 | **+16 0x12000000000000** | not read: declined |
+| SetClipPlane (plane 0) | +32 0x40000000000000 | the same | not read: declined |
+| sampler states, border color, SetTexture (stage 0) | +24 0x80000000 | **+16 0x80000000000** | **+32 0x8000000000000000** |
+| SetStreamSource (stream 0: its own fetch bit) | +16 0x80000, +24 0x80000000 | **+16 0x8080000000000** | not read: declined |
+| bool and integer constants | +32 0x100000000000000 | not read: declined | not read: declined |
+| SetViewport | +16 0x7E00000 | **+24 0xFC** | **+40 0x1F80000000000** |
+| SetRenderTarget (target 0) | +16 0x100002000000000 | **+24 0x2000040000** | **+32 0x10000000, +40 0x800000000000000** |
+| SetDepthStencilSurface | +16 0x80000000020900 | **+16 0x2000000000900, +24 0x1000000000** | not read: declined |
+| surface info (pitch, MSAA) | +16 0x200000000000000, +32 0x1000000000 | **+24 0x4000000000, +32 0x1000000000** | **+32 0x20000000, +48 0x4000000000000000** |
+| BeginVizQuery, EndVizQuery | +24 0x800000000 | **+24 0x10000000000** | **+40 0x40** |
+
+PrimitiveResetIndex in NFS Most Wanted is 8258C910, first taken for a form of SetIndices: it stores +11544 and marks
+bit 60 of +40, the bit its flush uploads register 0x2103 for.
+
+Bound in a port with the wrong bits before this step: Sonic '06's BlendFactor (82541960) and BorderColor (82543308),
+unbound since by the port. Every setter Test Drive Unlimited binds is in a row marked "the same". NFS Most Wanted binds
+no setter. No port of a newer build is concerned.
+
+## A title's old d3d_layout.h
+
+A header made before this step has no dirty groups, and lacks the fields added since, which silently kept Crackdown's
+value. Built with this version and not made again, the title runs its own code in place of every native on the D3D
+device, and its log has this line once:
+
+    Any360 D3D: this title was built with an old src/d3d_layout.h, without its runtime's dirty bits: ...
+
+From the Any360 checkout, for each port that has the header:
+
+    python tools/d3d_layout_header.py codbo --out "F:/COD BO/CoDBoRewrite/src/d3d_layout.h"
+    python tools/d3d_layout_header.py fable2 --out F:/Fable2/Fable2Rewrite/src/d3d_layout.h
+    python tools/d3d_layout_header.py gta4 --out F:/GTA4/GTA4Rewrite/src/d3d_layout.h
+    python tools/d3d_layout_header.py mirrorsedge --out F:/Mirrorsedge/MirrorsEdgeRewrite/src/d3d_layout.h
+    python tools/d3d_layout_header.py sonic06 --out F:/Sonic/SonicTheHedgehogRewrite/src/d3d_layout.h
+    python tools/d3d_layout_header.py tdu --out F:/TDU/TDURewrite/src/d3d_layout.h
+    python tools/d3d_layout_header.py burnoutparadise --out F:/BurnoutParadise/BurnoutParadiseRewrite/src/d3d_layout.h
+
+Far Cry 3 and Forza 2 have no `titles/<title>/d3d_layout.json` in Any360: it is made first (their generated code must
+be on the machine; under 20 s each), then the header:
+
+    python -I tools/d3d_layout_map.py farcry3 --out titles/farcry3/d3d_layout.json
+    python tools/d3d_layout_header.py farcry3 --out F:/FarCry3/FarCry3Rewrite/src/d3d_layout.h
+    python -I tools/d3d_layout_map.py forza2 --out titles/forza2/d3d_layout.json
+    python tools/d3d_layout_header.py forza2 --out F:/Forza2/Forza2Rewrite/src/d3d_layout.h
+
+Sonic '06's `state_busy` was Crackdown's 40 in its old header, which its code does not prove: it is unread now.
