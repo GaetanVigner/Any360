@@ -295,6 +295,8 @@
   "wcschr",
   "wcsstr",
   "asin / acos core",
-  "exp"
+  "exp",
+  "Lionhead HuffmanDxt1Image",
+  "Lionhead HuffmanAlphaImage"
  ]
 }
