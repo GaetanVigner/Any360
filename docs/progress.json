@@ -254,10 +254,10 @@
      "limit": 5
     },
     "XAPI": {
-     "total": 348,
-     "ported": 2,
+     "total": 357,
+     "ported": 3,
      "100x": 0,
-     "limit": 0
+     "limit": 1
     },
     "audio (XAudio, XMA)": {
      "total": 1430,
@@ -319,9 +319,9 @@
    "codbo": {
     "D3D runtime": {
      "total": 564,
-     "ported": 10,
+     "ported": 48,
      "100x": 0,
-     "limit": 1
+     "limit": 26
     },
     "D3DX / XGraphics": {
      "total": 272,
@@ -363,9 +363,9 @@
    "mirrorsedge": {
     "D3D runtime": {
      "total": 538,
-     "ported": 9,
+     "ported": 38,
      "100x": 0,
-     "limit": 0
+     "limit": 26
     },
     "D3DX / XGraphics": {
      "total": 4134,
@@ -375,7 +375,7 @@
     },
     "CRT": {
      "total": 389,
-     "ported": 14,
+     "ported": 15,
      "100x": 0,
      "limit": 3
     },
@@ -407,7 +407,7 @@
    "splitsecond": {
     "D3D runtime": {
      "total": 1231,
-     "ported": 15,
+     "ported": 14,
      "100x": 0,
      "limit": 3
     },
@@ -451,9 +451,9 @@
    "svr2009": {
     "D3D runtime": {
      "total": 558,
-     "ported": 0,
+     "ported": 37,
      "100x": 0,
-     "limit": 0
+     "limit": 3
     },
     "D3DX / XGraphics": {
      "total": 404,
@@ -463,13 +463,13 @@
     },
     "CRT": {
      "total": 371,
-     "ported": 0,
+     "ported": 9,
      "100x": 0,
-     "limit": 0
+     "limit": 1
     },
     "XAPI": {
      "total": 356,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
@@ -495,9 +495,9 @@
    "burnoutparadise": {
     "D3D runtime": {
      "total": 1042,
-     "ported": 1,
+     "ported": 26,
      "100x": 0,
-     "limit": 0
+     "limit": 3
     },
     "D3DX / XGraphics": {
      "total": 601,
@@ -507,19 +507,19 @@
     },
     "CRT": {
      "total": 924,
-     "ported": 15,
+     "ported": 49,
      "100x": 0,
-     "limit": 4
+     "limit": 13
     },
     "XAPI": {
      "total": 560,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
     "audio (XAudio, XMA)": {
      "total": 1038,
-     "ported": 2,
+     "ported": 0,
      "100x": 0,
      "limit": 0
     },
@@ -539,9 +539,9 @@
    "fable2": {
     "D3D runtime": {
      "total": 408,
-     "ported": 3,
+     "ported": 10,
      "100x": 0,
-     "limit": 0
+     "limit": 6
     },
     "D3DX / XGraphics": {
      "total": 4253,
@@ -551,7 +551,7 @@
     },
     "CRT": {
      "total": 568,
-     "ported": 18,
+     "ported": 22,
      "100x": 0,
      "limit": 5
     },
@@ -583,9 +583,9 @@
    "farcry3": {
     "D3D runtime": {
      "total": 639,
-     "ported": 1,
+     "ported": 33,
      "100x": 0,
-     "limit": 0
+     "limit": 2
     },
     "D3DX / XGraphics": {
      "total": 357,
@@ -595,13 +595,13 @@
     },
     "CRT": {
      "total": 516,
-     "ported": 17,
+     "ported": 21,
      "100x": 0,
-     "limit": 8
+     "limit": 9
     },
     "XAPI": {
      "total": 410,
-     "ported": 5,
+     "ported": 7,
      "100x": 0,
      "limit": 2
     },
@@ -627,31 +627,31 @@
    "forza2": {
     "D3D runtime": {
      "total": 571,
-     "ported": 1,
-     "100x": 0,
-     "limit": 0
+     "ported": 99,
+     "100x": 1,
+     "limit": 59
     },
     "D3DX / XGraphics": {
      "total": 1116,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
     "CRT": {
      "total": 564,
-     "ported": 19,
+     "ported": 32,
      "100x": 0,
-     "limit": 5
+     "limit": 8
     },
     "XAPI": {
      "total": 225,
-     "ported": 5,
+     "ported": 7,
      "100x": 0,
      "limit": 2
     },
     "audio (XAudio, XMA)": {
      "total": 505,
-     "ported": 1,
+     "ported": 5,
      "100x": 0,
      "limit": 0
     },
@@ -671,9 +671,9 @@
    "gta4": {
     "D3D runtime": {
      "total": 531,
-     "ported": 1,
+     "ported": 90,
      "100x": 0,
-     "limit": 0
+     "limit": 3
     },
     "D3DX / XGraphics": {
      "total": 21,
@@ -683,15 +683,15 @@
     },
     "CRT": {
      "total": 256,
-     "ported": 10,
+     "ported": 20,
      "100x": 0,
-     "limit": 4
+     "limit": 6
     },
     "XAPI": {
      "total": 295,
-     "ported": 0,
+     "ported": 3,
      "100x": 0,
-     "limit": 0
+     "limit": 1
     },
     "audio (XAudio, XMA)": {
      "total": 459,
@@ -715,27 +715,27 @@
    "nfsmw": {
     "D3D runtime": {
      "total": 1237,
-     "ported": 1,
+     "ported": 3,
      "100x": 0,
      "limit": 0
     },
     "D3DX / XGraphics": {
      "total": 1841,
-     "ported": 0,
+     "ported": 1,
      "100x": 0,
      "limit": 0
     },
     "CRT": {
      "total": 700,
-     "ported": 32,
+     "ported": 47,
      "100x": 0,
      "limit": 4
     },
     "XAPI": {
      "total": 313,
-     "ported": 0,
+     "ported": 5,
      "100x": 0,
-     "limit": 0
+     "limit": 1
     },
     "audio (XAudio, XMA)": {
      "total": 1131,
@@ -753,31 +753,31 @@
    "sonic06": {
     "D3D runtime": {
      "total": 626,
-     "ported": 1,
-     "100x": 0,
+     "ported": 43,
+     "100x": 1,
      "limit": 0
     },
     "D3DX / XGraphics": {
      "total": 4179,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
     "CRT": {
      "total": 513,
-     "ported": 18,
+     "ported": 30,
      "100x": 0,
      "limit": 2
     },
     "XAPI": {
      "total": 134,
-     "ported": 0,
+     "ported": 3,
      "100x": 0,
-     "limit": 0
+     "limit": 1
     },
     "audio (XAudio, XMA)": {
      "total": 474,
-     "ported": 1,
+     "ported": 5,
      "100x": 0,
      "limit": 0
     },
@@ -790,10 +790,10 @@
    }
   },
   "all": {
-   "total": 80555,
-   "ported": 485,
-   "100x": 2,
-   "limit": 142
+   "total": 80564,
+   "ported": 1016,
+   "100x": 4,
+   "limit": 289
   }
  },
  "titles": {
