@@ -21,8 +21,9 @@ native now, `LinkShadersWith<first register, no-link byte, counts, outputs>`:
 
 `tools/d3d_link_shaders.py --generated <folder>` reads the four from the title's own instructions and prints the bind
 line. It refuses a function, or one of the two it calls, whose other instructions are not those of a shape this test runs.
-The byte test exists in the native because Crackdown's callers make it themselves: `LinkShadersOrOriginal` on a build
-whose function makes it would link a part that says not to.
+`LinkShadersOrOriginal`, which Call of Duty: Black Ops and Mirror's Edge bind today, is `<3, 8, 20, 9>`: Call of Duty's own
+form. On Mirror's Edge's and Crackdown's functions, which do not test the byte, it differs only on a part whose byte says
+nothing to link, which their callers do not send.
 
 ## Test
 
