@@ -3747,6 +3747,32 @@
   "note": "Havok's own, inside its code in the three titles: the bytes before the terminator. Any360: xdk::CrtStrlen (model, xdk_crt_tests, xdk_crt_bench; checked in Crackdown); not bound, the middleware kept as it is until per-title fine-tuning"
  },
  {
+  "name": "Lionhead HuffmanAlphaImage",
+  "library": "Lionhead",
+  "any360": "native",
+  "titles": {
+   "fable2": "0x82B8D010"
+  },
+  "note": "The Lionhead engine's streaming decoder (2008 build): Huffman-coded 4x4-block alpha image (runs of blocks: zero, full, one value, or DXT5's two levels and sixteen 3-bit indices) to 4-bit texels, byte-swapped DXT5 alpha blocks or 8-bit texels; the build's three alpha tables (64, 32, 64 symbols) and level tables, a 32-symbol run table. Any360: lionhead::HuffmanAlphaImage (layer/engines/lionhead), checked against Fable II's recompiled sub_82B8D010 through the ABI (lionhead_huffman_image_builds_tests_fable2), 0 different (docs/perf/archive/2026-12-23-lionhead-huffman-f17). Bound with ANY360_ENGINE_BIND_LIONHEAD_HUFFMAN_ALPHA (any360/host/engine_natives.h); not bound in the Fable II port yet",
+  "engine": {
+   "name": "lionhead",
+   "version": "2008"
+  }
+ },
+ {
+  "name": "Lionhead HuffmanDxt1Image",
+  "library": "Lionhead",
+  "any360": "native",
+  "titles": {
+   "fable2": "0x82B8C1C8"
+  },
+  "note": "The Lionhead engine's streaming decoder (2008 build): Huffman-coded 4x4-block colour image to DXT1 blocks (weights (v & 15) << (v >> 4) from the stream, trees built through the engine's own heap, 256-, 122- and 62-symbol tables, kinds copying earlier blocks with optional 565 deltas). Any360: lionhead::HuffmanDxt1Image (layer/engines/lionhead), checked against Fable II's recompiled sub_82B8C1C8 through the ABI (lionhead_huffman_image_builds_tests_fable2), 0 different (docs/perf/archive/2026-12-23-lionhead-huffman-f17). Bound with ANY360_ENGINE_BIND_LIONHEAD_HUFFMAN_DXT1 (any360/host/engine_natives.h); not bound in the Fable II port yet",
+  "engine": {
+   "name": "lionhead",
+   "version": "2008"
+  }
+ },
+ {
   "name": "ConvertFiberToThread",
   "library": "XAPI",
   "any360": "native",
