@@ -1,0 +1,17 @@
+zlib 1.2.3 inflate_fast, mostly literals (symbols), ns a call: gta4, recompiled -> native | the chain of lookups alone
+       8 |    154.4 ->    104.4 ( 1.48x) |     21.3 | 3.484 -> 2.356 ns a byte, 44 bytes, 10 lookups
+      64 |    806.3 ->    210.0 ( 3.84x) |    109.4 | 1.946 -> 0.507 ns a byte, 414 bytes, 54 lookups
+     512 |   7338.7 ->   1793.9 ( 4.09x) |   1168.2 | 2.130 -> 0.521 ns a byte, 3445 bytes, 598 lookups
+    4096 |  54537.2 ->  18332.6 ( 2.97x) |   7403.1 | 2.583 -> 0.868 ns a byte, 21111 bytes, 3789 lookups
+zlib 1.2.3 inflate_fast, half matches (symbols), ns a call: gta4, recompiled -> native | the chain of lookups alone
+       8 |    341.9 ->    175.0 ( 1.95x) |     21.3 | 1.690 -> 0.865 ns a byte, 202 bytes, 10 lookups
+      64 |   2359.6 ->    426.9 ( 5.53x) |    153.1 | 1.473 -> 0.266 ns a byte, 1602 bytes, 77 lookups
+     512 |  16342.5 ->   2563.9 ( 6.37x) |   1143.2 | 1.486 -> 0.233 ns a byte, 10998 bytes, 578 lookups
+    4096 | 164938.6 ->  40528.0 ( 4.07x) |   9694.5 | 1.815 -> 0.446 ns a byte, 90899 bytes, 4910 lookups
+zlib 1.2.3 inflate_fast, mostly matches (symbols), ns a call: gta4, recompiled -> native | the chain of lookups alone
+       8 |    555.0 ->    176.9 ( 3.14x) |     26.9 | 1.446 -> 0.461 ns a byte, 384 bytes, 12 lookups
+      64 |   3920.9 ->    675.1 ( 5.81x) |    218.1 | 1.425 -> 0.245 ns a byte, 2752 bytes, 109 lookups
+     512 |  29344.7 ->   3974.0 ( 7.38x) |   1465.7 | 1.505 -> 0.204 ns a byte, 19498 bytes, 734 lookups
+    4096 | 290141.1 ->  58783.8 ( 4.94x) |  13363.5 | 1.685 -> 0.341 ns a byte, 172163 bytes, 6775 lookups
+clock and loop taken off every time
+xdk_zlib_123_bench: allocated per call 0.00 B in 0.0000 allocations over 274464 timed calls (at most 0.00 B a call in a run)

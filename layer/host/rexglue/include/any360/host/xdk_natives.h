@@ -42,6 +42,7 @@
 #include "any360/xdk/xaudio_xma.h"
 #include "any360/xdk/libpng.h"
 #include "any360/xdk/zlib.h"
+#include "any360/xdk/zlib_123.h"
 #include "d3d_selftest.h"
 #include "any360/xdk/xapi.h"
 #include "image_local.h"
@@ -64,7 +65,7 @@ enum class Function : uint32_t {
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
   kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kD3dCreateTexture,
-  kXAudioXmaSubmit, kXAudioI3dl2Process, kCount
+  kXAudioXmaSubmit, kXAudioI3dl2Process, kInflateFast123, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -94,6 +95,9 @@ void RunFillSlow(PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_
 void RunBufferAppendSlow(PPCContext& ctx, uint8_t* base, GuestFunction original);
 // And for zlib's inflate_fast (ZlibInflateFast below).
 void RunInflateFastSlow(PPCContext& ctx, uint8_t* base, GuestFunction original);
+// And for zlib 1.2.3's (ZlibInflateFast123 below).
+void RunInflateFast123Slow(PPCContext& ctx, uint8_t* base, GuestFunction original,
+                           const any360::xdk::InflateFast123Build& build);
 // And for the C runtime's sin, cos and asin (CrtSin, CrtCos, CrtAsin below): `function` one of the three.
 void RunCrtMathSlow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original,
                     const any360::xdk::CrtTrigBuild& trig, const any360::xdk::CrtAsinBuild& asin);
@@ -776,6 +780,15 @@ inline void SaveGprLr(PPCContext& ctx, uint32_t first) {
   ctx.r12.u64 = uint32_t(ctx.lr);
 }
 inline void SaveGprLr22(PPCContext& ctx) { SaveGprLr(ctx, 22); }
+// The same for a function that keeps r16-r31 or r17-r31 (`first` 16 to 22).
+inline void SaveGprLr16(PPCContext& ctx, uint32_t first) {
+  const uint64_t gpr[6] = {ctx.r16.u64, ctx.r17.u64, ctx.r18.u64, ctx.r19.u64, ctx.r20.u64, ctx.r21.u64};
+  uint8_t* const frame = g_memory.Host(ctx.r1.u32 - 8 * (33 - first));
+  for (uint32_t n = first; n < 22; ++n) {
+    any360::xdk::detail::Store64(frame + 8 * (n - first), any360::xdk::detail::ByteSwap64(gpr[n - 16]));
+  }
+  SaveGprLr(ctx, 22);
+}
 
 // The C runtime's functions bound while their in-game check is pending (any360_xdk_unchecked, off by default: their
 // own code runs). The verify and bench modes run them whatever the setting says. Resolved with the mode.
@@ -1089,6 +1102,23 @@ inline void ZlibInflateFast(PPCContext& ctx, uint8_t* base, GuestFunction origin
     return;
   }
   RunInflateFastSlow(ctx, base, original);
+}
+
+// zlib 1.2.3's inflate_fast (any360/xdk/zlib_123.h): r3 the stream, r4 the avail_out inflate() was entered with;
+// returns nothing. `build` says what the title's build has of its own (its messages, the registers it keeps, its table
+// entries). A call declined is the function's own code from the start.
+inline bool InflateFast123Call(PPCContext& ctx, const any360::xdk::InflateFast123Build& build) {
+  if (!any360::xdk::InflateFast123(g_memory, ctx.r3.u32, ctx.r4.u32, ctx.r1.u32, build)) return false;
+  SaveGprLr16(ctx, build.save_first);
+  return true;
+}
+inline void ZlibInflateFast123(PPCContext& ctx, uint8_t* base, GuestFunction original,
+                               const any360::xdk::InflateFast123Build& build) {
+  if (g_mode == Mode::kNative) [[likely]] {
+    if (!InflateFast123Call(ctx, build)) [[unlikely]] original(ctx, base);
+    return;
+  }
+  RunInflateFast123Slow(ctx, base, original, build);
 }
 
 // The C runtime's sin, cos and asin (any360/xdk/crt_math.h): f1 the argument and the result; sin and cos leave the
@@ -2392,6 +2422,15 @@ ANY360_IMAGE_LOCAL_END
   extern "C" void sub_##reverb(PPCContext& __restrict ctx, uint8_t* base);                                 \
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
     ::any360::host::rexglue::xdk::XAudioI3dl2Process(ctx, base, &__imp__sub_##address, lock, &sub_##reverb); \
+  }
+// zlib 1.2.3's inflate_fast (ZlibInflateFast123) with its build (any360::xdk::InflateFast123Build: the messages, then
+// what is not zlib's usual; docs/NATIVE_FUNCTIONS.md has each title's line):
+//   ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(82802458, 0x8215C2FC, 0x8202DEC0, 0x8202DEA4, 17)
+#define ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(address, ...)                                                \
+  extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
+  extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
+    static constexpr ::any360::xdk::InflateFast123Build build{__VA_ARGS__};                                \
+    ::any360::host::rexglue::xdk::ZlibInflateFast123(ctx, base, &__imp__sub_##address, build);             \
   }
 // XAudio's mix ramp (XAudioMixRamp) in its build's form (kA, kB) and vmaddfp:
 //   ANY360_XDK_BIND_XAUDIO_MIX_RAMP(82CD8E38, kB, kSplit)

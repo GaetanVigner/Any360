@@ -752,6 +752,52 @@ Measured (docs/perf/archive/2026-11-16-zlib-inflate-fast):
   copy loop that never ends, a corrupted link chain: the function would not end either) and 9 handed back after
   the bit count wrapped (zlib.h says why those differ). The benchmark's mixes are synthetic streams, not a title's.
 
+### zlib 1.2.3's inflate_fast (2026-12-23)
+
+The same loop in zlib 1.2.x is another function: `inflate_fast(z_streamp strm, unsigned start)`, two arguments, 4-byte
+table entries, the state of the new inflate(). Twelve copies in ten titles; Crackdown, Forza 2 and Sonic '06 have both
+forms. One native (`any360/xdk/zlib_123.h`); what a build has of its own is `InflateFast123Build`: its three messages,
+the first register it saves, its bad mode, the order of a table entry's fields, whether it leaves the last entry below
+r1, zlib 1.2.5's `sane`.
+
+| Function | Library | Handler | Declines | Bound |
+|---|---|---|---|---|
+| `inflate_fast` | zlib 1.2.3 (and 1.2.5) | `ZlibInflateFast123` (`InflateFast123Build`) | a state inflate() does not give it (under 6 bytes of input or 258 of room, bits above the bit count, lookup bits above 10, window counts past its size, memory that is not plain, output over anything it reads) | in no title yet: the lines below |
+
+**Not bound while the empty call is under 1x**: a call that meets the end of its block at once and writes nothing takes
+about 37 ns against the title's 34 (0.92x), on the twelve builds. No port adds its line until that is settled.
+
+The line of each title, for then (`ANY360_XDK_BIND_...` in the source of its other bindings; in a guest DLL module the same macro,
+after `any360/host/module_imports.h`):
+
+| Title | Line |
+|---|---|
+| Crackdown | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(826AB8D0, 0x820E85FC, 0x820E85E4, 0x820E85C8)` |
+| Fable II | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(82B59D28, 0x820F9D10, 0x820F9CF8, 0x820F9CDC, 16, 27, false, false)` |
+| Far Cry 3 | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(8368ABE8, 0x82177C70, 0x8216E168, 0x8216E14C, 17)` |
+| Far Cry 3 | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(83C391B8, 0x83E6861C, 0x83E6863C, 0x83E68654, 16, 29, false, true, true)` |
+| Forza Motorsport 2 | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(82802458, 0x8215C2FC, 0x8202DEC0, 0x8202DEA4, 17)` |
+| GTA IV | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(828087F0, 0x8207AAB4, 0x8207AA9C, 0x8207AA80, 16, 27, true)` |
+| Mirror's Edge | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(827FDF40, 0x821CC41C, 0x821CC404, 0x821CC3E8)` |
+| Sonic '06 | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(826DD850, 0x82054D24, 0x82054D0C, 0x82054CF0, 17)` |
+| Split/Second (module splitsecond1) | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(8888A498, 0x88E9BAE4, 0x88E9BB04, 0x88E9BB1C)` |
+| Split/Second (module splitsecond1) | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(88D9F778, 0x881B15B8, 0x881498D0, 0x881498B4)` |
+| Test Drive Unlimited | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(8260C7A0, 0x82BA1860, 0x82BA1880, 0x82BA1898, 17)` |
+| SvR 2009 | `ANY360_XDK_BIND_ZLIB_INFLATE_FAST_123(8246EE60, 0x8205BCF0, 0x8205BCD8, 0x8205BCBC)` |
+
+- **It hands nothing back.** Two loops share a call: a fast one on a 64-bit bit buffer, and one that does what the
+  PowerPC does step by step, errors and messages included, for the last symbols and anything zlib's tables do not have.
+- **It keeps the function's own bit count beside its buffer.** The function reads its input two bytes at a time when it
+  holds under 15 bits, and leaves on the bytes it has read ahead: the symbol it stops at depends on that count.
+- **It writes no byte the function does not write**, not even one it would overwrite later, and allocates nothing.
+- **Tests**: `xdk_zlib_123_tests` (against the model), `xdk_zlib_123_builds_tests_<title>_<address>` (against the
+  title's recompiled function, alone and inside the title's own whole inflate(), memory below r1 included: 0 different in
+  the twelve), `host_xdk_zlib_123_verify_tests` (the binding and its verify mode).
+- **Measured** (docs/perf/archive/2026-12-23-zlib-inflate-123-f22): 1.3x to 7.5x a call of 8 to 4,096 symbols over the twelve builds,
+  1.03x to 1.8x of 1 or 2, 0.92x when the block ends at once; Forza 2's
+  whole inflate() on its own files 4.42 -> 1.70 ns a byte (streams of 64 KB and more), 12.1 -> 9.7 (under 4 KB, where
+  the time is the table building). A host library behind the whole inflate() was compared first: NOTES.md there.
+
 ### libpng's png_read_filter_row (2026-11-16)
 
 The other half of Crackdown's PNG stalls: libpng 1.0.5's `png_read_filter_row`, which undoes each row's filter

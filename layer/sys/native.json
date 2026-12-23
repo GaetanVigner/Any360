@@ -37,6 +37,7 @@
   "XAudio XMA submit",
   "XAudio I3DL2 process",
   "zlib inflate_fast",
+  "zlib 1.2.3 inflate_fast",
   "png_read_filter_row",
   "strchr",
   "strncmp",

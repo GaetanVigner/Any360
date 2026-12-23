@@ -59,6 +59,10 @@ add_executable(xdk_zlib_tests tests/xdk_zlib_tests.cpp)
 target_link_libraries(xdk_zlib_tests PRIVATE any360_xdk)
 target_compile_options(xdk_zlib_tests PRIVATE -Wall -Wextra)
 add_test(NAME xdk_zlib_tests COMMAND xdk_zlib_tests)
+add_executable(xdk_zlib_123_tests tests/xdk_zlib_123_tests.cpp)
+target_link_libraries(xdk_zlib_123_tests PRIVATE any360_xdk)
+target_compile_options(xdk_zlib_123_tests PRIVATE -Wall -Wextra)
+add_test(NAME xdk_zlib_123_tests COMMAND xdk_zlib_123_tests)
 
 add_executable(xdk_d3d_tests tests/xdk_d3d_tests.cpp)
 target_link_libraries(xdk_d3d_tests PRIVATE any360_xdk)
@@ -374,6 +378,68 @@ foreach(_build ${XDK_XMA_BUILDS} ${XDK_EFFECT_BUILDS})
   else()
     add_test(NAME ${_target} COMMAND ${_target})
   endif()
+endforeach()
+# zlib 1.2.3's inflate_fast (any360/xdk/zlib_123.h) against each title's own, alone and inside the title's own inflate()
+# (xdk_zlib_123_builds_tests_<title>_<address>; with `bench`, their times), where the title's generated code and image
+# are. A row: title, inflate_fast, inflate, inflateInit2_, the image's base, the index of the title's generated folder,
+# then InflateFast123Build's values.
+set(XDK_ZLIB_123_BUILDS
+    "crackdown 826AB8D0 826A9C38 826A9A18 0x82000000 0 0x820E85FC,0x820E85E4,0x820E85C8,16,27,false,true,false"
+    "fable2 82B59D28 82B53A40 82B537C0 0x82000000 0 0x820F9D10,0x820F9CF8,0x820F9CDC,16,27,false,false,false"
+    "farcry3 8368ABE8 83686EC0 83686C60 0x82000000 0 0x82177C70,0x8216E168,0x8216E14C,17,27,false,true,false"
+    "farcry3 83C391B8 83C34700 83C343E8 0x82000000 0 0x83E6861C,0x83E6863C,0x83E68654,16,29,false,true,true"
+    "forza2 82802458 827FEE40 827FEBD8 0x82000000 0 0x8215C2FC,0x8202DEC0,0x8202DEA4,17,27,false,true,false"
+    "gta4 828087F0 82803DC0 82803B38 0x82000000 0 0x8207AAB4,0x8207AA9C,0x8207AA80,16,27,true,true,false"
+    "mirrorsedge 827FDF40 827F0788 827F0570 0x82000000 0 0x821CC41C,0x821CC404,0x821CC3E8,16,27,false,true,false"
+    "sonic06 826DD850 826DC180 826DBF18 0x82000000 0 0x82054D24,0x82054D0C,0x82054CF0,17,27,false,true,false"
+    "splitsecond 8888A498 88885630 88885360 0x88000000 2 0x88E9BAE4,0x88E9BB04,0x88E9BB1C,16,27,false,true,false"
+    "splitsecond 88D9F778 88D7FFE0 88D7FD48 0x88000000 2 0x881B15B8,0x881498D0,0x881498B4,16,27,false,true,false"
+    "tdu 8260C7A0 82608478 826081D8 0x82000000 0 0x82BA1860,0x82BA1880,0x82BA1898,17,27,false,true,false"
+    "svr2009 8246EE60 82455618 82455380 0x82000000 0 0x8205BCF0,0x8205BCD8,0x8205BCBC,16,27,false,true,false")
+foreach(_build ${XDK_ZLIB_123_BUILDS})
+  string(REPLACE " " ";" _build "${_build}")
+  list(GET _build 0 _title)
+  list(GET _build 1 _fast)
+  list(GET _build 2 _inflate)
+  list(GET _build 3 _init)
+  list(GET _build 4 _base)
+  list(GET _build 5 _index)
+  list(GET _build 6 _values)
+  if(NOT Python3_Interpreter_FOUND)
+    continue()
+  endif()
+  any360_xaudio_title_paths(${_title} _generated _image ${_index})
+  if(_generated STREQUAL "" OR NOT EXISTS "${_generated}" OR NOT EXISTS "${_image}")
+    continue()
+  endif()
+  file(GLOB _sources CONFIGURE_DEPENDS ${_generated}/*_recomp.*.cpp)
+  set(_name zlib_inflate_${_title}_${_fast})
+  set(_out ${CMAKE_CURRENT_BINARY_DIR}/${_name})
+  foreach(_model ${_name} ${_name}_bound)
+    set(_external "")
+    if(_model STREQUAL "${_name}_bound")
+      set(_external --external ${_fast})
+    endif()
+    add_custom_command(
+      OUTPUT ${_out}/${_model}.h
+      COMMAND ${CMAKE_COMMAND} -E make_directory ${_out}
+      COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_external} ${_generated}
+              ${_model} ${_out}/${_model}.h ${_inflate} ${_init}
+      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/ppc_model.py ${_sources}
+      VERBATIM)
+  endforeach()
+  set(_target xdk_zlib_123_builds_tests_${_title}_${_fast})
+  add_executable(${_target} tests/xdk_zlib_123_builds_tests.cpp ${_out}/${_name}.h ${_out}/${_name}_bound.h)
+  target_include_directories(${_target} PRIVATE ${_out})
+  target_compile_definitions(${_target} PRIVATE XDK_ZLIB_TITLE="${_title}" XDK_ZLIB_HEADER="${_name}.h"
+                             XDK_ZLIB_BOUND_HEADER="${_name}_bound.h" XDK_ZLIB_WHOLE=any360::xdk::reference::${_name}
+                             XDK_ZLIB_BOUND=any360::xdk::reference::${_name}_bound XDK_ZLIB_INFLATE=sub_${_inflate}
+                             XDK_ZLIB_INIT=sub_${_init} XDK_ZLIB_FAST=sub_${_fast} XDK_ZLIB_IMAGE_BASE=${_base}
+                             "XDK_ZLIB_BUILD={${_values}}")
+  target_link_libraries(${_target} PRIVATE any360_xdk)
+  target_compile_options(${_target} PRIVATE -Wall -Wextra -Wno-unused-label -Wno-unused-variable
+                         -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function)
+  add_test(NAME ${_target} COMMAND ${_target} ${_image})
 endforeach()
 if(Python3_Interpreter_FOUND)
   add_test(NAME tools_xaudio_bindings_tests

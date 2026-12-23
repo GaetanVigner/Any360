@@ -38,6 +38,8 @@ Reads the bench outputs kept in the archive folders (docs/perf/archive/<date>-<s
   Edge's layouts against their recompiled functions (xdk_d3d_binder_variants_tests --bench).
 - xdk_xaudio_i3dl2_bench_run*.txt: XAudio's I3DL2 reverb against the title's recompiled code, in the C runtime
   benches' form (a call, its floors: dependency chain and operations at throughput).
+- xdk_zlib_123_bench_forza2_*_run*.txt: zlib 1.2.3's inflate_fast against Forza 2's recompiled code by the call's
+  symbols, with its lower bound (xdk_zlib_123_builds_tests_<title> bench; the other titles' files are the notes').
 - *bench.txt: the lines "<test>: <function>[, <case>]: <n> ns a call, <n> allocations and <n> bytes a call" the input and
   glyph tests print with --bench: no original to compare with.
 - lionhead_huffman_bench_run*.txt: the Lionhead engine's Huffman block image decoders against the title's recompiled
@@ -233,6 +235,29 @@ def build_rows(path):
             name = None
 
 
+ZLIB_HEAD = re.compile(r'^(zlib 1\.2\.3 .+?) \(symbols\), ns a call:')
+ZLIB_ROW = re.compile(rf'^\s+(\d+) \|\s+{NUMBER} ->\s+{NUMBER} \(\s*{NUMBER}x\) \|\s+{NUMBER} \|')
+
+
+def zlib_rows(path):
+    """xdk_zlib_123_builds_tests_<title>_<address> bench: a call by its symbols, and its chain of lookups (the bound)."""
+    lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+    allocated = next((CRT_ALLOCATED.match(l).groups() for l in lines if CRT_ALLOCATED.match(l)), ('0', '0'))
+    name = None
+    for line in lines:
+        head = ZLIB_HEAD.match(line)
+        if head:
+            name = head.group(1)
+            continue
+        m = ZLIB_ROW.match(line)
+        if m and name:
+            size, ref, nat, _, chain = m.groups()
+            yield (name, f'{size} symbols, against the recompiled code'), {
+                'ns': float(nat), 'bytes': float(allocated[0]), 'allocs': float(allocated[1]), 'versus': 'title',
+                'versus_ns': float(ref), 'limit': {'bound_ns': float(chain), 'bound_measured_ns': float(nat),
+                                                   'bound_basis': 'dependency chain'}}
+
+
 CRYPT_ROW = re.compile(rf'^  (.+?)\s+\|\s+([0-9]+) B \|\s+{NUMBER} \|\s+{NUMBER}\s+{NUMBER} \|\s+(\S+)\s+{NUMBER} \|\s+host\s+{NUMBER}')
 
 
@@ -383,6 +408,7 @@ SOURCES = [('host_crypt_bench_run*.txt', crypt_rows), ('host_abi_bench_run*.txt'
            ('sys_affinity_bench_run*.txt', affinity_rows), ('cpu_scalar_bench_run*.txt', scalar_rows),
            ('host_guest_fibers*.txt', fiber_rows), ('host_xapi_fiber_create_run*.txt', abi_rows),
            ('xdk_xaudio_i3dl2_bench_run*.txt', crt_limit_rows), ('bench_lane*_*-*.txt', build_rows),
+           ('xdk_zlib_123_bench_forza2_*_run*.txt', zlib_rows),
            ('host_d3d_texture_run*.txt', abi_rows), ('xdk_d3d_binder_variants_run*.txt', abi_rows),
            ('*bench.txt', call_rows), ('lionhead_huffman_bench_run*.txt', abi_rows)]
 

@@ -1,0 +1,49 @@
+under 4 KB, one call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  with Any360's: 1.719 ns a byte in inflate_fast, 10.339 outside it, 142 calls, 2420 ns a call
+  original                           12.535  (     14405)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.955  (     11440)   1.26x  0 B in 0.0 allocations a stream
+  zlib 1.3 (dll)                      4.114  (      4728)   3.05x  7152 B in 1.0 allocations a stream
+  miniz 1.15                          4.684  (      5383)   2.68x  43792 B in 1.0 allocations a stream
+  any360::sys::Inflate                5.091  (      5850)   2.46x  1149 B in 1.0 allocations a stream
+  stb_image                           4.534  (      5210)   2.76x  0 B in 0.0 allocations a stream
+under 4 KB, 4 KB of input a call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  original                           12.232  (     14056)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      9.824  (     11289)   1.25x  0 B in 0.0 allocations a stream
+  zlib 1.3 (dll)                      4.132  (      4748)   2.96x  39920 B in 2.0 allocations a stream
+  miniz 1.15                          4.606  (      5293)   2.66x  43792 B in 1.0 allocations a stream
+under 4 KB, 8 bytes of output a call: 174 streams, 199945 bytes, ns a byte (ns a stream)
+  original                           27.754  (     31893)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     27.884  (     32041)   1.00x  0 B in 0.0 allocations a stream
+  zlib 1.3 (dll)                      6.645  (      7636)   4.18x  39920 B in 2.0 allocations a stream
+  miniz 1.15                          5.309  (      6101)   5.23x  43792 B in 1.0 allocations a stream
+4 to 64 KB, one call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  with Any360's: 1.401 ns a byte in inflate_fast, 0.625 outside it, 125 calls, 16806 ns a call
+  original                            4.525  (    104386)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.022  (     46634)   2.24x  0 B in 0.0 allocations a stream
+  zlib 1.3 (dll)                      1.970  (     45438)   2.30x  7152 B in 1.0 allocations a stream
+  miniz 1.15                          2.055  (     47405)   2.20x  43792 B in 1.0 allocations a stream
+  any360::sys::Inflate                2.696  (     62202)   1.68x  23108 B in 1.0 allocations a stream
+  stb_image                           1.745  (     40258)   2.59x  0 B in 0.0 allocations a stream
+4 to 64 KB, 4 KB of input a call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  original                            4.943  (    114028)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.194  (     50617)   2.25x  0 B in 0.0 allocations a stream
+  zlib 1.3 (dll)                      2.042  (     47115)   2.42x  39920 B in 2.0 allocations a stream
+  miniz 1.15                          2.070  (     47743)   2.39x  43792 B in 1.0 allocations a stream
+4 to 64 KB, 8 bytes of output a call: 65 streams, 1499456 bytes, ns a byte (ns a stream)
+  original                           20.016  (    461740)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast     20.306  (    468426)   0.99x  0 B in 0.0 allocations a stream
+  zlib 1.3 (dll)                      3.758  (     86686)   5.33x  39920 B in 2.0 allocations a stream
+  miniz 1.15                          2.719  (     62723)   7.36x  43792 B in 1.0 allocations a stream
+64 KB and more, one call: 31 streams, 8946773 bytes, ns a byte (ns a stream)
+  with Any360's: 1.436 ns a byte in inflate_fast, 0.233 outside it, 207 calls, 62066 ns a call
+  original                            4.507  (   1300732)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      1.704  (    491700)   2.65x  0 B in 0.0 allocations a stream
+  zlib 1.3 (dll)                      1.628  (    469771)   2.77x  7152 B in 1.0 allocations a stream
+  miniz 1.15                          1.724  (    497432)   2.61x  43792 B in 1.0 allocations a stream
+  any360::sys::Inflate                2.462  (    710532)   1.83x  288645 B in 1.0 allocations a stream
+  stb_image                           1.825  (    526777)   2.47x  0 B in 0.0 allocations a stream
+64 KB and more, 4 KB of input a call: 9 streams, 3901090 bytes, ns a byte (ns a stream)
+  original                            5.595  (   2425133)   1.00x  0 B in 0.0 allocations a stream
+  original + Any360 inflate_fast      2.264  (    981289)   2.47x  0 B in 0.0 allocations a stream
+  zlib 1.3 (dll)                      2.111  (    914956)   2.65x  39920 B in 2.0 allocations a stream
+  miniz 1.15                          2.099  (    909900)   2.67x  43792 B in 1.0 allocations a stream

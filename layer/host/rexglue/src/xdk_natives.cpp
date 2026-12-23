@@ -87,7 +87,7 @@ constexpr const char* kNames[kFunctions] = {"memcpy", "forward copy", "memset", 
                                             "character class", "strtol", "_strtoi64",
                                             "strlen (words)", "wcschr", "wcsstr", "asin / acos", "exp", "CreateFiber",
                                             "ConvertThreadToFiber", "XAudio mix", "D3D CreateTexture",
-                                            "XAudio XMA submit", "XAudio I3DL2 process"};
+                                            "XAudio XMA submit", "XAudio I3DL2 process", "zlib 1.2.3 inflate_fast"};
 // Calls larger than this are not verified or timed (their snapshot would cost more than they tell).
 constexpr uint32_t kMostChecked = 4u << 20;
 // The bytes compared on each side of a destination, to see a write outside it.
@@ -1186,6 +1186,46 @@ void RunInflateFastSlow(PPCContext& ctx, uint8_t* base, GuestFunction original) 
   };
   sides.call = fmt::format("bl {} bd {} tl {:08X} td {:08X} s {:08X} z {:08X} window {:08X}-{:08X} in {}", call.bl,
                            call.bd, call.tl, call.td, s, z, window, end, avail_in);
+  RunSides(mode, sides, ctx, base, original);
+}
+
+void RunInflateFast123Slow(PPCContext& ctx, uint8_t* base, GuestFunction original,
+                           const any360::xdk::InflateFast123Build& build) {
+  using any360::xdk::IsPlainMemory;
+  using any360::xdk::detail::GuestLoad32;
+  constexpr uint32_t f = uint32_t(Function::kInflateFast123);
+  const Mode mode = SlowMode(f, base);
+  if (mode == Mode::kNative) {
+    if (!InflateFast123Call(ctx, build)) original(ctx, base);
+    return;
+  }
+  // What either side may write: the output's room (no more than the input can give: 258 bytes for two bits), the
+  // stream's fields and message, the state's mode and bit buffer, the last table entry and the registers below r1.
+  const uint32_t z = ctx.r3.u32, r1 = ctx.r1.u32;
+  bool readable = IsPlainMemory(z, 56) && IsPlainMemory(r1 - 144, 144);
+  const uint32_t state = readable ? GuestLoad32(g_memory, z + 28) : 0;
+  const uint32_t avail_in = readable ? GuestLoad32(g_memory, z + 4) : 0;
+  const uint32_t next_out = readable ? GuestLoad32(g_memory, z + 12) : 0;
+  const uint32_t avail_out = readable ? GuestLoad32(g_memory, z + 16) : 0;
+  const uint32_t room = uint32_t(std::min<uint64_t>(avail_out, (uint64_t(avail_in) * 8 + 32) / 2 * 258));
+  readable = readable && IsPlainMemory(state, 7108) && room <= kMostChecked && IsPlainMemory(next_out, room);
+  if (mode == Mode::kOriginal || !readable) {
+    original(ctx, base);
+    if (mode != Mode::kOriginal) g_declined_by[f].fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  Sides sides;
+  sides.f = f;
+  sides.writes = {{next_out, room}, {z, 20}, {z + 24, 4}, {state, 4}, {state + 56, 8}, {r1 - 144, 144}};
+  sides.work = avail_in;
+  sides.native = [&](PPCContext& c) {
+    if (!InflateFast123Call(c, build)) original(c, base);
+  };
+  sides.differs = [](const PPCContext& a, const PPCContext& b) -> const char* {
+    return a.r12.u32 != b.r12.u32 ? "r12" : nullptr;
+  };
+  sides.call = fmt::format("stream {:08X} state {:08X} in {} out {:08X} room {} start {}", z, state, avail_in, next_out,
+                           avail_out, ctx.r4.u32);
   RunSides(mode, sides, ctx, base, original);
 }
 

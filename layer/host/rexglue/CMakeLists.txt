@@ -309,8 +309,9 @@ if(WIN32)
     endforeach()
     # XAudio's XMA submit and I3DL2 process in verify mode: the XMA registers through the runtime's MMIO handler and a
     # stand-in decoder that moves a kicked context on, the process's lock through stand-in imports and its call of the
-    # reverb's frame seen by the frame's binding.
-    foreach(_test host_xdk_xaudio_xma_verify_tests host_xdk_xaudio_process_verify_tests)
+    # reverb's frame seen by the frame's binding. zlib 1.2.3's inflate_fast in native and verify mode, the model as the
+    # title's own code.
+    foreach(_test host_xdk_xaudio_xma_verify_tests host_xdk_xaudio_process_verify_tests host_xdk_zlib_123_verify_tests)
         add_executable(${_test} tests/${_test}.cpp)
         target_link_libraries(${_test} PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
                               "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
@@ -321,6 +322,7 @@ if(WIN32)
                                "${ANY360_REFERENCE_SDK}/bin/${_dll}" "$<TARGET_FILE_DIR:${_test}>")
         endforeach()
     endforeach()
+    target_include_directories(host_xdk_zlib_123_verify_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../xdk/tests)
     # The smallest C runtime natives through the bound function a title calls against their own code, and the bench
     # mode's two sides, compiled as the titles compile their code; the test runs it short (the same results, checked).
     add_executable(host_xdk_bind_bench tests/host_xdk_bind_bench.cpp)

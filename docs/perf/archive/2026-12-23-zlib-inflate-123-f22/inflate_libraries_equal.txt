@@ -1,0 +1,30 @@
+  zlib 1.3     one call, Z_FINISH     valid    : 250 streams, 250 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 130 (0 with a header), data_type 0, msg 0
+  zlib 1.3     one call, Z_FINISH     corrupted: 250 streams, 250 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 115 (0 with a header), data_type 0, msg 0
+  zlib 1.3     one call, exact room   valid    : 250 streams, 250 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 122 (0 with a header), data_type 0, msg 0
+  zlib 1.3     one call, exact room   corrupted: 250 streams, 250 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 123 (0 with a header), data_type 0, msg 0
+  zlib 1.3     parts                  valid    : 250 streams, 9123 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 7546 (0 with a header), data_type 0, msg 0
+  zlib 1.3     parts                  corrupted: 250 streams, 3964 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 2132 (0 with a header), data_type 0, msg 0
+  zlib 1.3     8 bytes a call         valid    : 250 streams, 515226 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 264851 (0 with a header), data_type 0, msg 0
+    first: stream 36 call 339 raw 1 flush 2 in 688 out 8: title ret -3 in left 685 out left 0; host ret 0 685 0
+    first: stream 79 call 272 raw 0 flush 2 in 1121 out 8: title ret -3 in left 1118 out left 0; host ret 0 1118 0
+  zlib 1.3     8 bytes a call         corrupted: 250 streams, 469718 calls; differ: return 5, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 261873 (0 with a header), data_type 0, msg 5
+  miniz 1.15   one call, Z_FINISH     valid    : 250 streams, 250 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 130 (0 with a header), data_type 250, msg 0
+    first: stream 0 call 0 raw 1 flush 4 in 11255 out 275421: title ret 1 in left 4443 out left 108484; host ret 1 4439 108484
+    first: stream 5 call 0 raw 0 flush 4 in 8313 out 13154: title ret -3 in left 4876 out left 9211; host ret -3 4874 9211
+  miniz 1.15   one call, Z_FINISH     corrupted: 250 streams, 250 calls; differ: return 2, input used 78, output count 5, bytes 0, past the output 5 | totals 80, adler 113 (32 with a header), data_type 250, msg 165
+  miniz 1.15   one call, exact room   valid    : 250 streams, 250 calls; differ: return 0, input used 0, output count 0, bytes 0, past the output 0 | totals 0, adler 122 (0 with a header), data_type 250, msg 0
+    first: stream 0 call 0 raw 0 flush 4 in 8833 out 213361: title ret -5 in left 5 out left 0; host ret -5 3 0
+    first: stream 3 call 0 raw 1 flush 4 in 14 out 94: title ret -3 in left 8 out left 92; host ret -3 5 92
+  miniz 1.15   one call, exact room   corrupted: 250 streams, 250 calls; differ: return 1, input used 103, output count 6, bytes 0, past the output 6 | totals 104, adler 114 (35 with a header), data_type 249, msg 161
+    first: stream 1 call 0 raw 0 flush 0 in 3150 out 2674: title ret 0 in left 862 out left 0; host ret 0 0 0
+    first: stream 2 call 0 raw 1 flush 0 in 2956 out 2903: title ret 0 in left 544 out left 0; host ret 0 0 0
+  miniz 1.15   parts                  valid    : 250 streams, 7538 calls; differ: return 0, input used 96, output count 0, bytes 0, past the output 0 | totals 96, adler 6954 (45 with a header), data_type 3391, msg 0
+    first: stream 3 call 0 raw 0 flush 0 in 2371 out 2324: title ret 0 in left 40 out left 0; host ret 0 0 0
+    first: stream 4 call 1 raw 1 flush 0 in 2486 out 7863: title ret -3 in left 1912 out left 6899; host ret 1 1889 6748
+  miniz 1.15   parts                  corrupted: 250 streams, 2468 calls; differ: return 43, input used 144, output count 44, bytes 0, past the output 44 | totals 144, adler 1017 (59 with a header), data_type 2344, msg 127
+    first: stream 0 call 0 raw 0 flush 2 in 2571 out 8: title ret 0 in left 2398 out left 0; host ret 0 0 0
+    first: stream 1 call 0 raw 0 flush 2 in 1799 out 8: title ret 0 in left 1620 out left 0; host ret 0 0 0
+  miniz 1.15   8 bytes a call         valid    : 250 streams, 261 calls; differ: return 0, input used 250, output count 1, bytes 1, past the output 0 | totals 250, adler 251 (122 with a header), data_type 235, msg 0
+    first: stream 0 call 0 raw 0 flush 2 in 4492 out 8: title ret 0 in left 4319 out left 0; host ret 0 314 0
+    first: stream 1 call 0 raw 0 flush 2 in 3216 out 8: title ret 0 in left 3041 out left 0; host ret -3 0 0
+  miniz 1.15   8 bytes a call         corrupted: 250 streams, 267 calls; differ: return 40, input used 249, output count 1, bytes 0, past the output 1 | totals 249, adler 224 (120 with a header), data_type 244, msg 21

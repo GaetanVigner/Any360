@@ -126,6 +126,23 @@ void Kinds(const ModuleNativesTest& m) {
   const PPCContext submit = Run(m.xma_submit, kList);
   CHECK(submit.r3.u64 == 0 && Get32(kList + 4) == 5 && Get32(kStack + 20) == kList);
 
+  // zlib's inflate_fast: two literals of one bit, then the end of the block; one byte of input taken.
+  constexpr uint32_t kStream = kTestArena + 0x1A000, kInput = kStream + 0x80, kState = kStream + 0x100;
+  constexpr uint32_t kLens = kTestArena + 0x1C000, kDists = kTestArena + 0x1E000, kText = kBuffer + 0x900;
+  for (uint32_t i = 0; i < 512; ++i) Put32(kLens + i * 4, i & 1 ? 0x60010000 : 0x00010041);
+  std::memset(At(kInput), 0, 16);
+  *At(kInput) = 4;
+  Put32(kStream, kInput), Put32(kStream + 4, 16), Put32(kStream + 12, kText), Put32(kStream + 16, 300);
+  Put32(kStream + 28, kState);
+  std::memset(At(kState), 0, 100);
+  Put32(kState + 76, kLens), Put32(kState + 80, kDists), Put32(kState + 84, 9), Put32(kState + 88, 6);
+  Run(m.inflate_fast, kStream, 300);
+  CHECK(!std::memcmp(At(kText), "AA\0", 3));
+  CHECK(Get32(kStream) == kInput + 1 && Get32(kStream + 4) == 15);
+  CHECK(Get32(kStream + 12) == kText + 2 && Get32(kStream + 16) == 298);
+  CHECK(Get32(kState) == 11 && Get32(kState + 60) == 5);
+  CHECK(*m.original_calls == own + 1);
+
   Put32(kPcr + 0x100, kTestArena + 0x7000);
   Run(m.set_last_error, 1234);
   CHECK(*m.original_calls == own + 1);

@@ -22,6 +22,7 @@ struct ModuleNativesTest {
   any360::host::rexglue::GuestFunction i3dl2_process;
   const uint64_t* reverb_runs;
   bool* process_wrong;
+  any360::host::rexglue::GuestFunction inflate_fast;
 };
 
 inline constexpr uint32_t kTestArena = 0x40000000u, kTestArenaSize = 0x20000u;

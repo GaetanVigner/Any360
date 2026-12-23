@@ -1,0 +1,17 @@
+zlib 1.2.3 inflate_fast, mostly literals (symbols), ns a call: svr2009, recompiled -> native | the chain of lookups alone
+       8 |    153.8 ->    106.3 ( 1.45x) |     21.3 | 3.470 -> 2.398 ns a byte, 44 bytes, 10 lookups
+      64 |    808.2 ->    217.5 ( 3.72x) |    107.5 | 1.951 -> 0.525 ns a byte, 414 bytes, 54 lookups
+     512 |   7268.8 ->   1798.9 ( 4.04x) |   1180.7 | 2.110 -> 0.522 ns a byte, 3445 bytes, 598 lookups
+    4096 |  52387.7 ->  16764.0 ( 3.13x) |   7435.0 | 2.482 -> 0.794 ns a byte, 21111 bytes, 3789 lookups
+zlib 1.2.3 inflate_fast, half matches (symbols), ns a call: svr2009, recompiled -> native | the chain of lookups alone
+       8 |    350.0 ->    176.3 ( 1.99x) |     21.9 | 1.730 -> 0.871 ns a byte, 202 bytes, 10 lookups
+      64 |   2393.3 ->    421.9 ( 5.67x) |    153.1 | 1.494 -> 0.263 ns a byte, 1602 bytes, 77 lookups
+     512 |  27544.9 ->   2607.7 (10.56x) |   1189.5 | 2.505 -> 0.237 ns a byte, 10998 bytes, 578 lookups
+    4096 | 188010.5 ->  40429.2 ( 4.65x) |   9794.6 | 2.068 -> 0.445 ns a byte, 90899 bytes, 4910 lookups
+zlib 1.2.3 inflate_fast, mostly matches (symbols), ns a call: svr2009, recompiled -> native | the chain of lookups alone
+       8 |    566.3 ->    176.3 ( 3.21x) |     26.3 | 1.475 -> 0.459 ns a byte, 384 bytes, 12 lookups
+      64 |   3944.1 ->    673.8 ( 5.85x) |    215.0 | 1.433 -> 0.245 ns a byte, 2752 bytes, 109 lookups
+     512 |  27766.2 ->   3896.6 ( 7.13x) |   1445.8 | 1.424 -> 0.200 ns a byte, 19498 bytes, 734 lookups
+    4096 | 279866.9 ->  58568.9 ( 4.78x) |  13232.4 | 1.626 -> 0.340 ns a byte, 172163 bytes, 6775 lookups
+clock and loop taken off every time
+xdk_zlib_123_bench: allocated per call 0.00 B in 0.0000 allocations over 274464 timed calls (at most 0.00 B a call in a run)

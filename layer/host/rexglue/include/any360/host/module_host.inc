@@ -12,6 +12,7 @@ ANY360_HOST_RUN(void, rexglue::xdk, RunSetConstantsSlow, (PPCContext& ctx, uint8
 ANY360_HOST_RUN(void, rexglue::xdk, RunFillSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original, uint32_t floats), (ctx, base, original, floats))
 ANY360_HOST_RUN(void, rexglue::xdk, RunBufferAppendSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))
 ANY360_HOST_RUN(void, rexglue::xdk, RunInflateFastSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))
+ANY360_HOST_RUN(void, rexglue::xdk, RunInflateFast123Slow, (PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::xdk::InflateFast123Build& build), (ctx, base, original, build))
 ANY360_HOST_RUN(void, rexglue::xdk, RunCrtMathSlow, (xdk::Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::xdk::CrtTrigBuild& trig, const any360::xdk::CrtAsinBuild& asin), (function, ctx, base, original, trig, asin))
 ANY360_HOST_RUN(void, rexglue::xdk, RunCrtMath2Slow, (xdk::Function function, PPCContext& ctx, uint8_t* base, GuestFunction original, const any360::xdk::CrtAtan2Build& atan2, const any360::xdk::CrtPowBuild& pow), (function, ctx, base, original, atan2, pow))
 ANY360_HOST_RUN(void, rexglue::xdk, RunPngFilterRowSlow, (PPCContext& ctx, uint8_t* base, GuestFunction original), (ctx, base, original))
