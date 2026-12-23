@@ -297,6 +297,7 @@
   "asin / acos core",
   "exp",
   "Lionhead HuffmanDxt1Image",
-  "Lionhead HuffmanAlphaImage"
+  "Lionhead HuffmanAlphaImage",
+  "Lionhead NoiseShapeBlock"
  ]
 }
