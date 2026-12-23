@@ -1,0 +1,27 @@
+host_d3d_limit_bench: sonic06's D3D state natives through the binding (D3dState<Kind>) against its recompiled code (sonic06), 23 rows, device at 40010000; core 4.88 GHz (dependent adds); median of 9 alternating runs of 2^20 calls
+| Case | Title (ns) | Any360 (ns) | Any360 allocated | Floor (ns) | Title mean / fastest | Any360 mean / fastest | Floor mean / fastest | Work (ns) | Work mean / fastest | Speed | Any360 / floor | Checked | Declined | Escaped | Different | Model floor (ns) | Bound |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| blend enable (Sonic 06) | 7.819 | 4.221 | 0.00 B / 0.0000 | 2.066 | 7.832 / 7.771 | 4.246 / 4.190 | 2.066 / 2.036 | - | - | 1.85x | 2.04 | 256 | 0 | 0 | 0 | 1.678 | yes |
+| separate alpha blend (Sonic 06) | 8.358 | 4.354 | 0.00 B / 0.0000 | 1.872 | 8.837 / 8.295 | 4.602 / 4.328 | 1.901 / 1.791 | - | - | 1.92x | 2.33 | 256 | 0 | 0 | 0 | 1.677 | yes |
+| SetTexture (Sonic 06) | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+| ViewportEnable (Sonic 06) | 5.044 | 4.049 | 0.00 B / 0.0000 | 2.065 | 5.046 / 5.030 | 4.043 / 3.927 | 2.000 / 1.860 | - | - | 1.25x | 1.96 | 256 | 0 | 0 | 0 | 1.670 | yes |
+| DepthBias (Sonic 06) | 13.268 | 8.533 | 0.00 B / 0.0000 | 2.062 | 13.285 / 13.211 | 8.584 / 8.472 | 2.011 / 1.846 | - | - | 1.55x | 4.14 | 256 | 0 | 0 | 0 (+14 signaling NaN quieted by the model) | 1.670 | yes |
+| SetRenderState_BlendFactor (Sonic 06) | 9.321 | 5.393 | 0.00 B / 0.0000 | 2.068 | 9.371 / 9.147 | 5.399 / 5.376 | 2.006 / 1.858 | - | - | 1.73x | 2.61 | 256 | 0 | 0 | 0 | 1.858 | yes |
+| SetRenderState_SlopeScaleDepthBias (Sonic 06) | 13.809 | 11.608 | 0.00 B / 0.0000 | 2.067 | 15.099 / 13.540 | 12.322 / 11.179 | 2.172 / 1.859 | - | - | 1.19x | 5.61 | 256 | 0 | 0 | 0 | 1.890 | yes |
+| SetIndices (Sonic 06) | 2.983 | 2.858 | 0.00 B / 0.0000 | 2.033 | 2.985 / 2.795 | 2.890 / 2.722 | 1.967 / 1.759 | - | - | 1.04x | 1.41 | 256 | 0 | 0 | 0 | 1.857 | yes |
+| SetClipPlane (Sonic 06) | 5.427 | 3.938 | 0.00 B / 0.0000 | 2.065 | 5.692 / 5.396 | 3.946 / 3.928 | 2.231 / 1.748 | - | - | 1.38x | 1.91 | 256 | 18 | 0 | 0 | 1.858 | yes |
+| GetRenderState_BlendFactor (Sonic 06) | 13.950 | 11.557 | 0.00 B / 0.0000 | 2.060 | 14.035 / 13.756 | 11.602 / 11.425 | 2.037 / 1.851 | - | - | 1.21x | 5.61 | 256 | 0 | 0 | 0 | 1.672 | yes |
+| SetSamplerState anisotropy (Sonic 06) | 5.055 | 4.277 | 0.00 B / 0.0000 | 2.065 | 5.074 / 5.027 | 4.294 / 4.251 | 1.991 / 1.858 | - | - | 1.18x | 2.07 | 256 | 0 | 0 | 0 | 1.861 | yes |
+| SetSamplerState LOD flag 0 (Sonic 06) | 6.449 | 4.601 | 0.00 B / 0.0000 | 2.075 | 6.735 / 6.420 | 4.740 / 4.558 | 2.097 / 2.065 | - | - | 1.40x | 2.22 | 256 | 0 | 0 | 0 | 1.774 | yes |
+| Viewport of a surface (Sonic 06) | - | - | - | - | - | - | - | - | - | - | - | 256 | 256 | 0 | 0 |
+| D3DResource GetType (Sonic 06) | 4.154 | 3.319 | 0.00 B / 0.0000 | 2.077 | 4.195 / 4.100 | 3.264 / 3.004 | 2.067 / 1.997 | - | - | 1.25x | 1.60 | 256 | 0 | 0 | 0 | 2.064 | yes |
+| Format block (Sonic 06) | 4.688 | 3.327 | 0.00 B / 0.0000 | 2.075 | 4.711 / 4.652 | 3.337 / 3.286 | 2.049 / 1.871 | - | - | 1.41x | 1.60 | 256 | 0 | 0 | 0 | 1.860 | yes |
+| Texture dimensions (Sonic 06) | 6.079 | 4.617 | 0.00 B / 0.0000 | 2.077 | 6.094 / 6.044 | 4.621 / 4.592 | 2.076 / 2.070 | - | - | 1.32x | 2.22 | 256 | 0 | 0 | 0 | 1.867 | yes |
+| Texture level bytes (Sonic 06) | 30.395 | 8.483 | 0.00 B / 0.0000 | 2.072 | 30.344 / 30.131 | 8.537 / 8.425 | 2.075 / 2.065 | - | - | 3.58x | 4.09 | 231 | 0 | 25 | 0 | 1.698 | yes |
+| Field_SetRenderState_PrimitiveResetIndex (Sonic 06) | 2.782 | 3.001 | 0.00 B / 0.0000 | 2.072 | 2.861 / 2.553 | 3.241 / 2.742 | 2.205 / 1.878 | 2.278 | 2.289 / 2.224 | 0.93x | 1.45 | 256 | 0 | 0 | 0 | 1.696 | yes |
+| Field_SetSamplerState_BorderColor (Sonic 06) | 3.611 | 3.537 | 0.00 B / 0.0000 | 2.068 | 3.883 / 3.594 | 3.548 / 3.528 | 2.067 / 2.015 | 2.391 | 2.397 / 2.347 | 1.02x | 1.71 | 256 | 13 | 0 | 0 | 1.854 | yes |
+| Field_GetSamplerState_AddressW (Sonic 06) | 2.197 | 2.490 | 0.00 B / 0.0000 | 2.076 | 2.209 / 2.136 | 2.496 / 2.489 | 2.038 / 1.755 | 2.241 | 2.204 / 2.077 | 0.88x | 1.20 | 256 | 11 | 0 | 0 | 1.867 | no (the title's code runs) |
+| Field_GetSamplerState_BorderColor (Sonic 06) | 2.231 | 2.490 | 0.00 B / 0.0000 | 2.075 | 2.254 / 2.227 | 2.497 / 2.488 | 2.008 / 1.861 | 2.254 | 2.201 / 2.068 | 0.90x | 1.20 | 256 | 17 | 0 | 0 | 1.864 | no (the title's code runs) |
+| SetStreamSource (Sonic 06) | 17.980 | 10.786 | 0.00 B / 0.0000 | 2.076 | 18.081 / 17.910 | 10.789 / 10.717 | 2.057 / 1.925 | - | - | 1.67x | 5.20 | 256 | 0 | 0 | 0 | 1.678 | yes |
+| SetVertexDeclaration (Sonic 06) | 9.662 | 6.968 | 0.00 B / 0.0000 | 2.075 | 9.706 / 9.642 | 6.994 / 6.942 | 2.031 / 1.869 | - | - | 1.39x | 3.36 | 256 | 0 | 0 | 0 | 1.801 | yes |
+host_d3d_limit_bench: 19 rows proven (native calls taken, 0 different), 4 not, 0 failures

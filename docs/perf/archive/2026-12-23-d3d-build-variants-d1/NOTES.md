@@ -101,3 +101,49 @@ the conflict: `D3DDevice_SetIndices: tdu 0x82666F70 marks vgt:0x20000; the other
 Same function, other marks in some titles (printed as `variant`, no name changed): SetRenderTarget in The Simpsons Game
 (8243D230, also 0x100000 of +16 for some formats), the occlusion query's begin and end there (82464268, not 0x2000 of the
 filter group), and BeginVertices in Crackdown and Forza 2 (also the first stage's bit).
+
+## What stays hard-coded
+
+- `d3d_draw.h` (the flush, SetBeginStride, ClearRects, Clear, Resolve, BeginTiling, FlushOverlayState and the draws)
+  tests and marks the reference's dirty bits in its own code. Each declines when a group is elsewhere
+  (`D3dReferenceDirty`), so on Sonic '06, Test Drive Unlimited and NFS Most Wanted the title's code runs. A *field* one
+  of these reads that the layout leaves unread is not declined one by one: open.
+- The shader object's own offsets (+872, +896, +904 of a vertex shader and the like) and the stack places the natives
+  write as the runtime does (r1 + 28, r1 + 48, r1 - 48; frames of 112, 128 and 176 bytes): not in the layout.
+- `d3d_reference.h`: the reference's literals, used by the tests only.
+
+## The cost on the title's path
+
+`OnDevice` (`d3d_state.h`) runs a setter. `variant` follows `device_bytes` in the layout and the range check on the
+device reads both as one 64-bit value: the reference's layout (variant 0) costs the check the setters had before, any
+other layout falls past the range to the path that checks its fields and groups. The natives are force-inlined in the
+bound call: with two bodies each the compiler had stopped doing it, which cost 1 ns a call.
+
+## Bench
+
+`host_d3d_limit_bench[_<title>] <image> all 9`, before (bc5b1bed, main, with this branch's build of the bench for Sonic '06 and Test Drive Unlimited) and after, one
+after the other in the same run on lot R, 2026-12-23, no game running, other builds on the machine; the lower of two
+runs. A third run stopped at the bench's 60 s wall-clock limit on a row (the machine was short of memory) and is not
+used. ns a call; every row 0 B and 0 allocations before and after. The logs are beside this file.
+
+| Title | Rows in both | After / before, median | Largest | Bound rows slower than the title's code |
+| --- | --- | --- | --- | --- |
+| Crackdown | 136 | 0.998 | 1.12 | 0 (before: 1) |
+| Fable II | 43 | 1.018 | 1.22 | 2 (before: 0) |
+| Sonic '06 | 2 (21 after) | 1.10 | 1.11 | 1 |
+| Test Drive Unlimited | 1 (58 after) | 1.09 | 1.09 | 6 |
+
+- Crackdown, slower than before by more than 0.1 ns: ClipPlaneEnable 2.59 -> 2.89 (title 4.77), blend alpha destination
+  2.73 -> 3.00 (3.06), ZEnable 2.77 -> 2.91 (5.09), HiZControlBit5's getter 2.09 -> 2.27, BlendOpAlpha's getter 2.11 ->
+  2.28, Wrap3's getter 2.15 -> 2.27, pixel int constants 9.92 -> 10.63 (17.52), pixel bool constants 46.86 -> 48.86
+  (159).
+- Fable II's one-field setters pay the check of their field: 2.3-2.5 -> 2.7-2.9. Slower than the title's code:
+  SetIndices 2.71 against 2.61, CCW_StencilPass 2.92 against 2.86.
+- Sonic '06: PrimitiveResetIndex 2.85 against 2.62. The other bound setters whose bits moved are faster than the title's:
+  SetIndices 2.86 against 2.98, BlendFactor 5.39 against 9.32, BorderColor 3.54 against 3.61, anisotropy 4.28 against
+  5.05.
+- Test Drive Unlimited: PrimitiveResetIndex 3.03 against 2.70, HiZControlByte1 2.98 against 2.70, FillMode 3.13 against
+  2.93, CCW_StencilPass 2.91 against 2.81, StencilPass 3.12 against 3.06, AlphaToMaskOffsets 3.11 against 3.06.
+
+Open: these nine are under 1x. A port can leave them unbound. What is left is the check of the field and of its group,
+which a plan made once in `SetD3dLayout` (as EndVertices has) would take out of the call.
