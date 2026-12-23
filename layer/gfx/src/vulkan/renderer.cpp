@@ -1989,12 +1989,13 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
   // The depth surface's samples and layers first (what they hold newer kept, then loaded again from the rows).
   DropSamples(depth, depth_top, depth_top + height, width >= depth.image.width);
   EndRendering();
+  VkCommandBuffer cb = Record();
   ColourWordsDraw fused;
   if (try_fused && !PrepareColourWordsDraw(colour, depth, try_layers, fused)) {
     fused = {};
     if (!EnsureDepthWordBuffer(total)) return false;
+    cb = Record();  // the buffer's growth may have submitted the batch
   }
-  const VkCommandBuffer cb = Record();
   // With resolve timing: each step timed apart (as other work), under a name of its own.
   const uint16_t outer_tag = gpu_tag_;
   const std::string words_tag = resolve_timing_ ? "colour words into depth " + std::to_string(depth.key.base) + "/" +
@@ -2022,6 +2023,7 @@ bool VulkanRenderer::CopyColourWords(Surface& colour, Surface& depth, uint32_t c
     dependency.pMemoryBarriers = &all;
     f.vkCmdPipelineBarrier2(cb, &dependency);
     Transition(cb, colour.image, colour.layout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
+    part("one pass");  // again: the sample resolve may have marked its own kind
     RecordColourWordsDraw(cb, fused, colour, depth, colour_top, depth_top, width, uint32_t(height), false);
     if (fused.layers) {
       part("one pass into layers");

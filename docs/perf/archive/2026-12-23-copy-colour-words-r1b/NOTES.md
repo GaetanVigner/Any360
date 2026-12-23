@@ -46,6 +46,9 @@ After (default, where the device exports stencil and the colour image is sampled
   (the reload stays the reference there).
 - One descriptor set (the colour view, both bindings of the depth copy layout) for both draws, taken from the batch's
   depth pool; a full memory barrier before and after the draws (passes in one layout have none between them).
+  The pool holds `kDepthSets` = 64 descriptors a batch (2 a set): 32 such calls a batch share it with the other
+  draw copies (DepthStencilCopy, RowsCopyDraw, ViewsCopyDraw); when it is spent the call takes the three passes and
+  the others their copies, as before. Mirror's Edge makes about 4 conversions a frame.
 - Fallbacks, nothing recorded first: no stencil export (NVIDIA's Windows driver), the colour image not sampled, a
   format other than k_8_8_8_8 / k_2_10_10_10, the pipeline not made, or the batch's depth sets spent: the three passes,
   as before (the word buffer is only grown on that path now).
@@ -90,7 +93,7 @@ draw, and no layer load followed any of them.
 
 - Nothing of this ran on a GPU: equality with the three passes, validation (core and synchronization) and the
   time saved are all unmeasured.
-- NVIDIA (no stencil export on its Windows driver) takes the three passes as before, so the test there compares the
+- NVIDIA (no stencil export on its Windows driver) gains nothing from this step, the layer reload included: it takes the three passes as before, so the test there compares the
   old path with itself; the one-draw path runs only on the Radeon. The Radeon's host depth is D32S8 (no D24S8
   attachment), so the shader's D24 branch (old modes 4 and 7) runs on neither GPU of this machine; the Deck (RADV)
   does D24S8 with stencil export and would cover it.
@@ -112,6 +115,8 @@ draw, and no layer load followed any of them.
   checks), gfx_cp_packet_tests, gfx_cp_tests, gfx_flat_key_map_tests, gfx_index_tests, gfx_patch_tests,
   gfx_recipe_store_tests, gfx_write_back_tests (3492 checks). None of them reaches the changed code: the change is
   GPU work only, so its checks are the GPU commands below.
+- The new render test uploads and reads back whole surfaces (up to 400 x 8192 texels) about 200 times: expect it to
+  add seconds to gfx_render_tests, more under synchronization validation.
 - Not run (GPUs reserved): gfx_render_tests and every GPU test, the full suite (CLAUDE.md asks for it before a
   commit: it is the first GPU command below), replays, games.
 
@@ -128,6 +133,7 @@ From `F:\Any360\any360-fn-r1b` after the build (`out\sys`), each under the machi
      .\out\sys\gfx\gfx_render_tests.exe $gpu *> "F:\Crackdown\scratch\fn-handler\r1b\render_$gpu.txt"; "exit $LASTEXITCODE"
      $env:ANY360_DEPTH_D32S8 = '1'; .\out\sys\gfx\gfx_render_tests.exe $gpu *> "F:\Crackdown\scratch\fn-handler\r1b\render_${gpu}_d32.txt"; "exit $LASTEXITCODE"; Remove-Item Env:ANY360_DEPTH_D32S8
    }
+   Remove-Item Env:VK_INSTANCE_LAYERS, Env:VK_LAYER_VALIDATE_SYNC, Env:VK_LAYER_SYNCVAL_SHADER_ACCESSES_HEURISTIC  # none of this under validation below
    Select-String -Path F:\Crackdown\scratch\fn-handler\r1b\render_*.txt -Pattern 'colour words into depth|failing checks|Validation Error'
    ```
 
@@ -145,7 +151,7 @@ From `F:\Any360\any360-fn-r1b` after the build (`out\sys`), each under the machi
            'F:\FarCry3\captures\fc3-0.1.968\fc3_ingame_0.1.968.a360cap', 'D:\fable2-capture\bowerstone.a360cap'
    foreach ($gpu in 'NVIDIA', 'Radeon') { foreach ($s in 1, 2) { foreach ($c in $caps) { foreach ($v in '3', '') {
      $env:ANY360_COLOUR_WORDS_PASSES = $v
-     .\out\sys\gfx\gfx_replay.exe $c --gpu $gpu --scale $s --digest *> "F:\Crackdown\scratch\fn-handler\r1b\digest_$(Split-Path $c -LeafBase)_${gpu}_s${s}_p$(if ($v) { $v } else { 1 }).txt"
+     .\out\sys\gfx\gfx_replay.exe $c --gpu $gpu --scale $s --digest *> "F:\Crackdown\scratch\fn-handler\r1b\digest_$([IO.Path]::GetFileNameWithoutExtension($c))_${gpu}_s${s}_p$(if ($v) { $v } else { 1 }).txt"
    } } } }
    Remove-Item Env:ANY360_COLOUR_WORDS_PASSES
    ```
@@ -157,7 +163,7 @@ From `F:\Any360\any360-fn-r1b` after the build (`out\sys`), each under the machi
    ```powershell
    foreach ($c in 'F:\Mirrorsedge\captures\elev_s1_multi.cap', 'D:\fable2-capture\bowerstone.a360cap') { foreach ($s in 1, 2) { foreach ($run in 1..5) { foreach ($v in '3', '2', '') {
      $env:ANY360_COLOUR_WORDS_PASSES = $v
-     .\out\sys\gfx\gfx_replay.exe $c --gpu Radeon --scale $s --bench --repeat 3 --resolve-times *> "F:\Crackdown\scratch\fn-handler\r1b\bench_$(Split-Path $c -LeafBase)_s${s}_p$(if ($v) { $v } else { 1 })_run$run.txt"
+     .\out\sys\gfx\gfx_replay.exe $c --gpu Radeon --scale $s --bench --repeat 3 --resolve-times *> "F:\Crackdown\scratch\fn-handler\r1b\bench_$([IO.Path]::GetFileNameWithoutExtension($c))_s${s}_p$(if ($v) { $v } else { 1 })_run$run.txt"
    } } } }
    Remove-Item Env:ANY360_COLOUR_WORDS_PASSES
    ```
