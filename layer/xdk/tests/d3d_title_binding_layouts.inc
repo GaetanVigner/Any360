@@ -282,6 +282,8 @@
        l.float_constant_base[1] = 376u;
        l.shader_flags = 10942u;
        l.shader_flag_mask = 128u;
+       l.stencil_ref_mask = 10496u;
+       l.stencil_ref_mask_back = 10492u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
@@ -334,8 +336,6 @@
        l.tile_offsets = 0xFFFFFFFFu;
        l.tile_bins = 0xFFFFFFFFu;
        l.sample_control = 0xFFFFFFFFu;
-       l.stencil_ref_mask = 0xFFFFFFFFu;
-       l.stencil_ref_mask_back = 0xFFFFFFFFu;
        l.surface_viewport = 0xFFFFFFFFu;
        l.surface_scissor = 0xFFFFFFFFu;
        l.query_block_count = 0xFFFFFFFFu;
@@ -1276,6 +1276,9 @@
        l.stream_offset = 0u;
        l.vertex_fetch_last = 1912u;
        l.sampler_filter_table = 2182927064u;
+       l.texture_bound = 12544u;
+       l.texture_mip_ceiling = 11976u;
+       l.stage_lod_limit = 12002u;
        l.tiled_mask = 16u;
        l.tiled_match_mask = 32u;
        l.tiling_options_mask = 32u;
@@ -1292,9 +1295,6 @@
        l.bool_constants[1] = 0xFFFFFFFFu;
        l.int_constants[0] = 0xFFFFFFFFu;
        l.int_constants[1] = 0xFFFFFFFFu;
-       l.texture_bound = 0xFFFFFFFFu;
-       l.texture_mip_ceiling = 0xFFFFFFFFu;
-       l.stage_lod_limit = 0xFFFFFFFFu;
        l.zero_float = 0xFFFFFFFFu;
        l.color_info = 0xFFFFFFFFu;
        l.color_mask_set = 0xFFFFFFFFu;
