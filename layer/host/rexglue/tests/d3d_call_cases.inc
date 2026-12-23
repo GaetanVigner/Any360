@@ -40,7 +40,7 @@ void NativeCall(PPCContext& ctx, uint8_t*) { CallStandIn(ctx); }
 
 void Declined(PPCContext&, uint8_t*);
 struct CaseDefaults {
-  static constexpr bool kKeepsR3 = true, kRefusesUnread = true, kMustCall = false;
+  static constexpr bool kKeepsR3 = true, kMustCall = false;
   static constexpr StandIn kStandIn = StandIn::kRoom;
   static constexpr hx::D3dStateWrites kWrites = nullptr;
   static constexpr void (*kNormalize)(d3d::CallSetup&, PPCContext&) = nullptr;
@@ -88,12 +88,13 @@ struct FlushRange : CaseDefaults {
 };
 
 // The self-test's shaders and releases, the release list full now and then (the title opens its next block).
-struct PixelShader : CaseDefaults {
+template <bool kVertex>
+struct SetShader : CaseDefaults {
   static constexpr bool kKeepsR3 = false;
-  static constexpr hx::D3dStateWrites kWrites = &xs::SetShader<false>::Writes;
-  static void Hook(PPCContext& ctx, uint8_t* base) { hx::D3dState<xs::SetShader<false>>(ctx, base, &Declined); }
+  static constexpr hx::D3dStateWrites kWrites = &xs::SetShader<kVertex>::Writes;
+  static void Hook(PPCContext& ctx, uint8_t* base) { hx::D3dState<xs::SetShader<kVertex>>(ctx, base, &Declined); }
   static void Setup(d3d::CallSetup& s, PPCContext& ctx) {
-    cs::Shader<false>::Setup(s, ctx);
+    cs::Shader<kVertex>::Setup(s, ctx);
     const D3dLayout& l = hx::g_d3d_layout;
     if ((*s.rng)() % 8 == 0) Put(s.device + l.release_end, s.scratch + 0x28000);
   }
@@ -103,7 +104,7 @@ struct PixelShader : CaseDefaults {
 // through its slow path.
 template <bool kWait>
 struct Group : CaseDefaults {
-  static constexpr bool kKeepsR3 = false, kRefusesUnread = false;
+  static constexpr bool kKeepsR3 = false;
   static void Hook(PPCContext& ctx, uint8_t* base) {
     if constexpr (kWait) draw::FlushWaitGroupOrOriginal(ctx, base, &Declined);
     else draw::FlushFetchConstantsOrOriginal(ctx, base, &Declined);

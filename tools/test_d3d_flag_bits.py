@@ -2,7 +2,8 @@
 """Tests of tools/d3d_flag_bits.py: the shapes on functions written here, with the bits at other places; every title whose
 generated code is on this machine gives what its layout holds, and the reference its defaults.
 
-    python tools/test_d3d_flag_bits.py
+    python tools/test_d3d_flag_bits.py [--all]
+Three titles, one of each form, and the reference; --all: every title (2 to 3 minutes).
 """
 import json
 import sys
@@ -13,6 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import d3d_flag_bits as fb  # noqa: E402
 import d3d_layout_map as lm  # noqa: E402
+
+ALL = False
 
 AT = {'tiling_flags': 100, 'tiling_pending[0]': 200, 'tiling_pending[1]': 210, 'surfaces': 300, 'tiled_surfaces': 340,
       'bin_mask_set': 400, 'segment_counter': 500, 'segment_start': 504, 'tiled_recording': 508}
@@ -78,8 +81,10 @@ class FlagBits(unittest.TestCase):
 
     def test_titles(self):
         ran = 0
-        for title in ['crackdown'] + sorted(p.parent.name for p in (ROOT / 'titles').glob('*/d3d_layout.json')):
-            pipeline = json.loads((ROOT / 'titles' / title / 'pipeline.json').read_text(encoding='utf-8'))
+        every = sorted(p.parent.name for p in (ROOT / 'titles').glob('*/d3d_layout.json'))
+        for title in ['crackdown'] + (every if ALL else ['tdu', 'sonic06', 'burnoutparadise']):
+            config = next(p for p in (ROOT / 'titles' / title / f for f in ('pipeline.json', 'progress.json')) if p.exists())
+            pipeline = json.loads(config.read_text(encoding='utf-8'))
             folders = pipeline.get('generated') or []
             folders = [folders] if isinstance(folders, str) else folders
             if not folders or not all(Path(f).exists() for f in folders):
@@ -98,4 +103,5 @@ class FlagBits(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    ALL = '--all' in sys.argv
+    unittest.main(argv=[a for a in sys.argv if a != '--all'])

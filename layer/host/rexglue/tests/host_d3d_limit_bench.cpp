@@ -298,7 +298,7 @@ struct Row {
   Hook work;
   bool bound;
   hx::D3dStateWrites writes;
-  bool refuses_unread = true, must_call = false;
+  bool must_call = false;
   StandIn stand_in = StandIn::kRoom;
   void (*normalize)(d3d::CallSetup&, PPCContext&) = nullptr;
 };
@@ -309,7 +309,7 @@ struct Row {
       !hx::RunsTitleCode<ANY360_STRIP kind>(), &ANY360_STRIP kind::Writes},
 #define CALL_ROW(name, address, kind, calls)                                                                       \
   Row{name, 0x##address##u, &ANY360_STRIP kind::Hook, &ANY360_STRIP kind::Setup, ANY360_STRIP kind::kKeepsR3,      \
-      &ANY360_D3D_CALL_REF(address), nullptr, true, ANY360_STRIP kind::kWrites, ANY360_STRIP kind::kRefusesUnread,  \
+      &ANY360_D3D_CALL_REF(address), nullptr, true, ANY360_STRIP kind::kWrites,                                      \
       ANY360_STRIP kind::kMustCall, ANY360_STRIP kind::kStandIn, ANY360_STRIP kind::kNormalize},
 const Row kRows[] = {
 #ifdef ANY360_D3D_REF_ROWS
@@ -506,7 +506,7 @@ struct Unread {
 };
 Unread CheckUnread(const Row& row) {
   Unread u;
-  if (!row.bound || !row.refuses_unread) return u;
+  if (!row.bound) return u;
   std::mt19937_64 rng(0x0F1E0000u ^ row.address);
   const D3dLayout known = hx::g_d3d_layout;
   constexpr size_t kWords = sizeof(D3dLayout) / 4;
