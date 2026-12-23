@@ -144,12 +144,19 @@ void RunAny360(SysGroup group, const char* name, GuestFunction any360, PPCContex
   if (g_log) g_log(line);
 }
 
+// The runtime's export; an input call holds LockHostInput while it runs.
+void CallReference(SysGroup group, GuestFunction reference, PPCContext& ctx, uint8_t* base) {
+  std::unique_lock<std::mutex> lock;
+  if (group == SysGroup::kInput) lock = LockHostInput();
+  reference(ctx, base);
+}
+
 // The runtime's export, reported like RunAny360's calls (marked "runtime") with every-call tracing when an argument is
 // one of any360::sys's handles: the runtime cannot use those.
-void RunReference(const char* name, GuestFunction reference, PPCContext& ctx, uint8_t* base) {
+void RunReference(SysGroup group, const char* name, GuestFunction reference, PPCContext& ctx, uint8_t* base) {
   any360::sys::ParkIfShuttingDown();
   if (!g_trace_every.load(std::memory_order_relaxed)) {
-    reference(ctx, base);
+    CallReference(group, reference, ctx, base);
     return;
   }
   // Only the calls handed one of any360::sys's handles (the runtime knows nothing of them).
@@ -157,14 +164,14 @@ void RunReference(const char* name, GuestFunction reference, PPCContext& ctx, ui
   bool ours = false;
   for (uint32_t value : registers) ours = ours || any360::sys::Objects().OwnsHandle(value);
   if (!ours) {
-    reference(ctx, base);
+    CallReference(group, reference, ctx, base);
     return;
   }
   char line[200];
   const int n = std::snprintf(line, sizeof(line), "runtime %s(%08X %08X %08X %08X %08X %08X %08X %08X) lr %08X", name,
                               ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ctx.r8.u32, ctx.r9.u32,
                               ctx.r10.u32, uint32_t(ctx.lr));
-  reference(ctx, base);
+  CallReference(group, reference, ctx, base);
   std::snprintf(line + n, sizeof(line) - n, " = %08X", ctx.r3.u32);
   if (g_log) g_log(line);
 }
@@ -176,7 +183,7 @@ void CallSystemExport(SysGroup group, const char* name, GuestFunction any360, Gu
     RunAny360(group, name, any360, ctx, base);
   } else {
     if (TracingRuntime()) TraceRuntime(name, kept ? "kept on the runtime" : std::string("group ") + kGroupNames[size_t(group)] + " off");
-    RunReference(name, reference, ctx, base);
+    RunReference(group, name, reference, ctx, base);
   }
 }
 
@@ -193,7 +200,7 @@ void CallHandleExport(SysGroup group, const char* name, GuestFunction any360, Gu
     char why[48];
     std::snprintf(why, sizeof why, "the runtime's handle %08X", handle);
     if (TracingRuntime()) TraceRuntime(name, handle >= 0xFFFFFFF0 ? std::string("group ") + kGroupNames[size_t(group)] + " off" : why);
-    RunReference(name, reference, ctx, base);
+    RunReference(group, name, reference, ctx, base);
   }
 }
 
@@ -238,14 +245,14 @@ void CallPathExport(SysGroup group, const char* name, GuestFunction any360, Gues
   } else {
     if (TracingRuntime()) TraceRuntime(name, std::string("group ") + kGroupNames[size_t(group)] + " off");
   }
-  RunReference(name, reference, ctx, base);
+  RunReference(group, name, reference, ctx, base);
 }
 
 void CallBothExport(SysGroup group, const char* name, GuestFunction any360, GuestFunction reference, PPCContext& ctx,
                     uint8_t* base) {
   if (reference && !(g_started.load(std::memory_order_relaxed) && Enabled(group))) {
     if (TracingRuntime()) TraceRuntime(name, std::string("group ") + kGroupNames[size_t(group)] + " off");
-    RunReference(name, reference, ctx, base);
+    RunReference(group, name, reference, ctx, base);
     return;
   }
   // Every path being any360::sys's, its symbolic links are too.
