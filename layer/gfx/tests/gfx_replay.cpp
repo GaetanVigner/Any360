@@ -1181,6 +1181,10 @@ int main(int argc, char** argv) {
         }
       }
     }
+    for (const auto& [key, wait] : renderer.read_waits()) {
+      std::printf("gfx_replay: texture read at %08X waited for the resolve at %08X x%llu (%llu flushed), %.3f ms\n",
+                  key.second, key.first, (unsigned long long)wait.count, (unsigned long long)wait.flushes, wait.ns / 1e6);
+    }
     for (const auto& [path, count] : renderer.resolve_paths()) {
       std::printf("gfx_replay: resolve path %s x%u, %.3f ms\n", path.c_str(), count, renderer.resolve_path_ns()[path] / 1e6);
     }

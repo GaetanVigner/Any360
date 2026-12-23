@@ -1300,11 +1300,18 @@ class VulkanRenderer : public gfx::Renderer {
   std::map<uintptr_t, FlushSite>& flush_sites() { return flush_sites_; }
   // The same for WaitIdle: its callers and the time waited there.
   std::map<uintptr_t, FlushSite>& idle_wait_sites() { return idle_wait_sites_; }
+  // With the diagnostics on: each wait of a texture read for a resolve's write-back into guest memory (the resolve's
+  // base, the read's first byte), how many flushed the open batch, and the renderer thread's time in them.
+  struct ReadWait {
+    uint64_t count = 0, flushes = 0, ns = 0;
+  };
+  std::map<std::pair<uint32_t, uint32_t>, ReadWait>& read_waits() { return read_waits_; }
 
  private:
   std::map<std::string, uint32_t> resolve_paths_;
   std::map<std::string, uint64_t> resolve_path_ns_;
   std::map<uintptr_t, FlushSite> flush_sites_, idle_wait_sites_;
+  std::map<std::pair<uint32_t, uint32_t>, ReadWait> read_waits_;
   bool cpu_resolves_ = false;
   uint64_t resolve_generation_ = 0;
   // Readback buffers of resolve write-backs (a score a frame): back from the completion thread, kept for the next.
