@@ -526,6 +526,18 @@ auto own = [&](const char* name, Function reference, Function native, const Argu
   own("XamAlloc + XamFree", AllocFreeReference, AllocFreeNative, Args({0, 64, g_pair_out}), Args({0, 64, g_pair_out}));
   OWN(XamSessionRefObjByHandle, Args({session[0], g_out}), Args({session[1], g_out}));
   ROW(XMsgInProcessCall, {0xFE, 0x58001, g_in + 0x80, 16});
+  // The message rows the titles reach (xam_messages.h), each through both exports' paths.
+  add("XMsgInProcessCall XOnlineGetNatType", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x58006, g_out, 0}));
+  add("XMsgInProcessCall XLiveBaseGetLogonId", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x58004, g_out, 4}));
+  add("XMsgInProcessCall XOnlineGetServiceInfo", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x58007, 7, g_out}));
+  add("XMsgInProcessCall XFriendsCreateEnumerator", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x58020, g_in + 0x80, 16}));
+  add("XMsgInProcessCall XInviteGetAcceptedInfo", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x58023, g_in + 0x80, 16}));
+  add("XMsgInProcessCall unknown Live id 0x5800E", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xFC, 0x5800E, g_in + 0x80, g_out}));
+  add("XMsgInProcessCall unknown app 0xF4", __imp__XMsgInProcessCall, Native("XMsgInProcessCall"), Args({0xF4, 0x50001F, g_in + 0x80, 0}));
+  add("XMsgStartIORequest XSessionStart", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0014, 0, g_in + 0x80, 16}));
+  add("XMsgStartIORequest XSessionLeave", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFB, 0xB0013, 0, g_in + 0x80, 16}));
+  add("XMsgStartIORequest unknown Live id 0x58017", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xFC, 0x58017, 0, g_in + 0x80, 16}));
+  add("XMsgStartIORequest unknown app 0xF4", __imp__XMsgStartIORequest, Native("XMsgStartIORequest"), Args({0xF4, 0x50001F, 0, g_in + 0x80, 16}));
   ROW(XamGetSystemVersion, {});
   ROW(XamUserGetSigninState, {0});
   ROW(XGetGameRegion, {});
