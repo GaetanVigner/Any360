@@ -1,0 +1,10 @@
+xdk_crt_limit_bench: forza2's recompiled functions against the natives, fastest of 1 runs
+[case] check pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+[case] check pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+[case] check pow, x in [-999, 1000], y in 1..8 (integer powers)
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+[case] check pow entered with flush set
+compared: 0 different, 8717 declined as documented

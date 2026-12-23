@@ -1,0 +1,20 @@
+xdk_crt_limit_bench: fable2's recompiled functions against the natives, fastest of 7 runs
+[case] operation latencies
+operation latencies, ns: fma 0.821, mul 0.619, add 0.727, div 2.814, sqrt 4.659, convert (to integer and back) 3.067, bit operation 0.254
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2), fable2's build |  106.32 ->   59.07 ( 1.80x) |  1.22 |  37.85 |  39.06 |   66% |   2.72x
+  pow                                                         | host C library   23.97 ns ( 2.46x the native), 29.9% of its results not the title's
+[case] math pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+  pow    x in [0.9, 1.1], y in [-4, 4] (x near 1: its log), fable2's build |  120.39 ->   58.84 ( 2.05x) |  1.22 |  37.85 |  39.06 |   66% |   3.08x
+  pow                                                         | host C library   23.97 ns ( 2.46x the native), 28.3% of its results not the title's
+[case] math pow, x in [-999, 1000], y in 1..8 (integer powers)
+  pow    x in [-999, 1000], y in 1..8 (integer powers), fable2's build |   91.11 ->   40.74 ( 2.24x) |  1.22 |  10.86 |  12.08 |   30% |   7.54x
+  pow                                                         | host C library   21.16 ns ( 1.93x the native), 13.0% of its results not the title's
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 28672000 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8717 declined as documented

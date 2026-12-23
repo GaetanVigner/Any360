@@ -1,0 +1,20 @@
+xdk_crt_limit_bench: gta4's recompiled functions against the natives, fastest of 7 runs
+[case] operation latencies
+operation latencies, ns: fma 0.815, mul 0.614, add 0.612, div 2.832, sqrt 5.312, convert (to integer and back) 2.848, bit operation 0.244
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2), gta4's build |   98.86 ->   58.49 ( 1.69x) |  1.23 |  36.20 |  37.43 |   64% |   2.64x
+  pow                                                         | host C library   24.00 ns ( 2.44x the native), 29.9% of its results not the title's
+[case] math pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+  pow    x in [0.9, 1.1], y in [-4, 4] (x near 1: its log), gta4's build |  112.01 ->   57.98 ( 1.93x) |  1.23 |  36.20 |  37.43 |   65% |   2.99x
+  pow                                                         | host C library   23.85 ns ( 2.43x the native), 28.3% of its results not the title's
+[case] math pow, x in [-999, 1000], y in 1..8 (integer powers)
+  pow    x in [-999, 1000], y in 1..8 (integer powers), gta4's build |   89.21 ->   40.80 ( 2.19x) |  1.23 |  10.36 |  11.59 |   28% |   7.70x
+  pow                                                         | host C library   20.60 ns ( 1.98x the native), 13.0% of its results not the title's
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 28672000 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8717 declined as documented

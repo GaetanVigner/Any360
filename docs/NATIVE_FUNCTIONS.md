@@ -812,7 +812,7 @@ native one does their work inline, so in game it saves more than the others.
 | Function | Library | Handler | Declines | Crackdown | Test Drive Unlimited | The Simpsons Game |
 |---|---|---|---|---|---|---|
 | `atan2` | CRT | `CrtAtan2` | a NaN argument; a stack or table that is not plain memory | bound: 185,832 calls, 0 different | not looked for | not looked for |
-| `pow` | CRT | `CrtPow` | x = 0 with y not 0, an infinite or NaN argument (its own tests and callees for those); the same | bound: 111,850 calls, 0 different | the same function at 0x82642460, not bound | not looked for |
+| `pow` | CRT | `CrtPow` | x = 0 with y not 0, an infinite or NaN argument (its own tests and callees for those); the same | bound: 111,850 calls, 0 different | 0x82642460: checked against its code, 0 different (2026-12-22, below) | 0x82A3DDA8: the same |
 
 - Both leave their two arguments in the caller's parameter words (r1 + 16, r1 + 24), as the functions store them;
   what they store in their own frames below r1 is not written (nothing reads it after they return).
@@ -822,6 +822,29 @@ native one does their work inline, so in game it saves more than the others.
   follows the function's words (its frexp's loop on 32-bit halves, its `cntlzw` pair), the native one 64-bit forms.
 - Measured: off-game as fast as the models (atan2 about 19.6 ns, pow about 56 ns); in game (title screen) atan2
   88.9 -> 56.7 ns (1.6x), pow 703 -> 190 ns (3.7x).
+
+#### pow in every title (2026-12-22)
+
+Thirteen titles link pow in six builds that differ only in scheduling, registers and where the constants sit: A
+(Crackdown, Forza 2), A with other registers (Sonic '06, Test Drive Unlimited), B (GTA IV, The Simpsons Game,
+Burnout Paradise), C (Black Ops, Far Cry 3), D (Split/Second), E (Fable II, Mirror's Edge, SvR 2009). The builds
+other than Crackdown's load their integer limit, the log's constants and its 0.5 from their pools, which
+`CrtPowBuild` names (`integer_limit`, `log`, `half`; 0 for Crackdown's layout). tools/xdk_crt.py recognises each
+build and its log by their instructions and binds `CrtPowNative` with the addresses read from the code. NFS Most
+Wanted's pow (0x826B7DB0, 386 instructions, other callees) is another build, not bound.
+
+- Checked in each of the 13 titles against its recompiled code (`xdk_crt_limit_bench_<title> <image> 1 check`):
+  uniform, x near 1, integer powers, special values against each other, random bits, every path, and the function
+  entered with the flush-to-zero and denormals-are-zero bits set (the original's state on return and its result
+  against the same call with them clear); 0 different, 8,717 declined as documented a title.
+- `host_xdk_crt_tests`' pow handler: 40,000 calls entered with the flush bits set; the bits are clear on return, a
+  declined call runs the title's code, a handled one gives the model's bits and memory.
+- Measured on lane B, one title a build (docs/perf/archive/2026-12-22-crt-pow/): 1.66-1.80x uniform (96-106 ->
+  58-59 ns), 1.91-2.05x near 1, 2.05-2.24x integer powers (83-91 -> 40.5-41.2 ns); 0 B, 0 allocations. The bound
+  (the chain's operation latencies) is 37-41 ns for the log path and 11.6-12.9 ns for integer powers, so 100x is out
+  of reach (2.4-3.1x and 6.6-7.7x at most). The log path is at its limit on four builds (68-70% of the bound) and
+  open on GTA IV's and Fable II's (64-66%); integer powers are open on every build (28-32%).
+  The host's C library takes 21-24 ns and differs from the title in 13-30% of its results.
 
 #### The host's C library beside them
 

@@ -1,0 +1,30 @@
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 7 runs
+[case] operation latencies
+operation latencies, ns: fma 0.821, mul 0.615, add 0.762, div 2.918, sqrt 4.687, convert (to integer and back) 2.471, bit operation 0.204
+[case] check acos, edges
+[case] check asin (the core, r4 0), edges
+[case] check acos, [-1, 1] in steps of 1/2000
+[case] check asin (the core, r4 0), [-1, 1] in steps of 1/2000
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math sin, |x| below the reduction's limit
+  sin    |x| below the reduction's limit                      |   22.79 ->   16.76 ( 1.36x) |  1.22 |  13.55 |  14.77 |   88% |   1.54x
+[case] math cos, |x| below the reduction's limit
+  cos    |x| below the reduction's limit                      |   24.14 ->   17.93 ( 1.35x) |  1.22 |  14.46 |  15.68 |   87% |   1.54x
+[case] math asin, |x| at most 0.5
+  asin   |x| at most 0.5                                      |   17.05 ->   11.37 ( 1.50x) |  1.22 |   9.98 |  11.20 |   98% |   1.52x
+[case] math asin, |x| above 0.5 (the square root)
+  asin   |x| above 0.5 (the square root)                      |   19.46 ->   12.31 ( 1.58x) |  1.22 |  12.35 |  13.57 |  110% |   1.43x
+[case] math atan2, y, x of either sign
+  atan2  y, x of either sign                                  |   21.03 ->   18.66 ( 1.13x) |  1.22 |  13.86 |  15.08 |   81% |   1.39x
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2) |   94.93 ->   53.56 ( 1.77x) |  1.22 |  35.97 |  37.19 |   69% |   2.55x
+[case] math acos, |x| at most 0.5
+  acos   |x| at most 0.5                                      |   16.22 ->   11.39 ( 1.42x) |  1.22 |   9.98 |  11.20 |   98% |   1.45x
+[case] math acos, |x| above 0.5 (the square root)
+  acos   |x| above 0.5 (the square root)                      |   18.84 ->   12.35 ( 1.53x) |  1.22 |  12.35 |  13.57 |  110% |   1.39x
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 48742400 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8717 declined as documented

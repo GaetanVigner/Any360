@@ -1,0 +1,20 @@
+xdk_crt_limit_bench: sonic06's recompiled functions against the natives, fastest of 7 runs
+[case] operation latencies
+operation latencies, ns: fma 0.817, mul 0.725, add 0.620, div 2.672, sqrt 4.867, convert (to integer and back) 3.027, bit operation 0.254
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2), sonic06's build |   96.13 ->   58.01 ( 1.66x) |  1.22 |  38.17 |  39.39 |   68% |   2.44x
+  pow                                                         | host C library   23.70 ns ( 2.45x the native), 29.9% of its results not the title's
+[case] math pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+  pow    x in [0.9, 1.1], y in [-4, 4] (x near 1: its log), sonic06's build |  110.90 ->   58.21 ( 1.91x) |  1.22 |  38.17 |  39.39 |   68% |   2.82x
+  pow                                                         | host C library   23.74 ns ( 2.45x the native), 28.3% of its results not the title's
+[case] math pow, x in [-999, 1000], y in 1..8 (integer powers)
+  pow    x in [-999, 1000], y in 1..8 (integer powers), sonic06's build |   83.01 ->   40.46 ( 2.05x) |  1.22 |  11.42 |  12.64 |   31% |   6.57x
+  pow                                                         | host C library   20.85 ns ( 1.94x the native), 13.0% of its results not the title's
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 28672000 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8717 declined as documented

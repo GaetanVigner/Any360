@@ -1,0 +1,24 @@
+xdk_crt_limit_bench: codbo's recompiled functions against the natives, fastest of 7 runs
+[case] operation latencies
+operation latencies, ns: fma 0.811, mul 0.759, add 0.754, div 2.696, sqrt 4.920, convert (to integer and back) 3.048, bit operation 0.253
+[case] check acos, edges
+[case] check asin (the core, r4 0), edges
+[case] check acos, [-1, 1] in steps of 1/2000
+[case] check asin (the core, r4 0), [-1, 1] in steps of 1/2000
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2), codbo's build |  102.63 ->   58.52 ( 1.75x) |  1.23 |  39.55 |  40.78 |   70% |   2.52x
+  pow                                                         | host C library   24.01 ns ( 2.44x the native), 29.9% of its results not the title's
+[case] math pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+  pow    x in [0.9, 1.1], y in [-4, 4] (x near 1: its log), codbo's build |  115.49 ->   58.80 ( 1.96x) |  1.23 |  39.55 |  40.78 |   69% |   2.83x
+  pow                                                         | host C library   24.13 ns ( 2.44x the native), 28.3% of its results not the title's
+[case] math pow, x in [-999, 1000], y in 1..8 (integer powers)
+  pow    x in [-999, 1000], y in 1..8 (integer powers), codbo's build |   88.41 ->   40.73 ( 2.17x) |  1.23 |  11.66 |  12.89 |   32% |   6.86x
+  pow                                                         | host C library   20.86 ns ( 1.95x the native), 13.0% of its results not the title's
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 28672000 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8717 declined as documented

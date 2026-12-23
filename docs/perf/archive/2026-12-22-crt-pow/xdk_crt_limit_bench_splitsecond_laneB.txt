@@ -1,0 +1,20 @@
+xdk_crt_limit_bench: splitsecond's recompiled functions against the natives, fastest of 7 runs
+[case] operation latencies
+operation latencies, ns: fma 0.816, mul 0.765, add 0.762, div 3.121, sqrt 5.359, convert (to integer and back) 2.937, bit operation 0.255
+[case] check pow, edges
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+math, a chain of calls, ns a call: reference -> native (speed), call floor, operations, bound, native / bound, reachable
+[case] math call floor
+[case] math pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+  pow    x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2), splitsecond's build |  102.58 ->   58.34 ( 1.76x) |  1.21 |  39.87 |  41.07 |   70% |   2.50x
+  pow                                                         | host C library   24.00 ns ( 2.43x the native), 29.9% of its results not the title's
+[case] math pow, x in [0.9, 1.1], y in [-4, 4] (x near 1: its log)
+  pow    x in [0.9, 1.1], y in [-4, 4] (x near 1: its log), splitsecond's build |  118.25 ->   58.62 ( 2.02x) |  1.21 |  39.87 |  41.07 |   70% |   2.88x
+  pow                                                         | host C library   24.10 ns ( 2.43x the native), 28.3% of its results not the title's
+[case] math pow, x in [-999, 1000], y in 1..8 (integer powers)
+  pow    x in [-999, 1000], y in 1..8 (integer powers), splitsecond's build |   89.12 ->   41.22 ( 2.16x) |  1.21 |  11.49 |  12.69 |   31% |   7.02x
+  pow                                                         | host C library   20.84 ns ( 1.98x the native), 13.0% of its results not the title's
+xdk_crt_limit_bench: allocated per call 0.00 B in 0.0000 allocations over 28672000 timed calls (at most 0.00 B a call in a run)
+compared: 0 different, 8717 declined as documented

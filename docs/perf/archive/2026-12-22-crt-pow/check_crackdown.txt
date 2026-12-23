@@ -1,0 +1,87 @@
+xdk_crt_limit_bench: crackdown's recompiled functions against the natives, fastest of 1 runs
+[case] check memcpy
+[case] check memcpy (plain forward copy)
+[case] check memmove (destination above)
+[case] check memcpy_s
+[case] check memmove_s (destination above)
+[case] check memset
+[case] check XMemCpy
+[case] check XMemSet
+[case] check wcscmp
+[case] check _wcsicmp
+[case] check _stricmp
+[case] check wcslen
+[case] check strlen (loop of bytes)
+[case] check strcmp (loop of bytes)
+[case] check strchr (not found)
+[case] check strchr (not found, the batch-1 native)
+[case] check strchr (not found, the batch-2 native)
+[case] check strchr (found at the first byte)
+[case] check strchr (found at the first byte, the batch-1 native)
+[case] check strchr (cold, not found)
+[case] check strchr (cold, not found, the batch-1 native)
+[case] check strchr (cold, not found, long)
+[case] check strchr (cold, not found, long, the batch-2 native)
+[case] check strchr (cold, found at the first byte)
+[case] check strchr (cold, found at the first byte, the batch-1 native)
+[case] check strrchr (not found)
+[case] check strncmp (equal, count past the end)
+[case] check strstr (not found)
+[case] check wcscpy
+[case] check wcsncpy (count past the end)
+[case] check strncpy (count past the end)
+[case] check strncat (onto an empty string)
+[case] check tolower
+[case] check toupper
+[case] check _finite
+[case] check _isnan
+[case] check _sptype
+[case] check _get_exp
+[case] check _set_exp
+[case] check _add_exp
+[case] check floor
+[case] check ceil
+[case] check unsigned 64-bit to double
+[case] check atoi
+[case] check _atoi64
+[case] check strtol (base 16, end pointer)
+[case] check strtol (edge strings, bases 0-36)
+[case] check _finite (edge doubles)
+[case] check _isnan (edge doubles)
+[case] check _get_exp (edge doubles)
+[case] check strncpy (edge counts)
+[case] check isdigit
+[case] check strlen (words)
+[case] check strlen (words, the batch-2 native)
+[case] check strlen (words, cold)
+[case] check strlen (words, cold, the batch-2 native)
+[case] check wcschr (not found)
+[case] check wcschr (not found, the batch-2 native)
+[case] check wcschr (not found, odd address)
+[case] check wcschr (not found, odd address, the batch-2 native)
+[case] check wcschr (not found, cold)
+[case] check wcschr (not found, cold, the batch-2 native)
+[case] check wcsstr (not found)
+[case] check wcsstr (not found, the batch-2 native)
+[case] check wcsstr (not found, odd address)
+[case] check wcsstr (not found, odd address, the batch-2 native)
+[case] check wcsstr (not found, cold)
+[case] check wcsstr (not found, cold, the batch-2 native)
+[case] check wcsstr (found in the middle)
+[case] check sin, |x| below the reduction's limit
+[case] check cos, |x| below the reduction's limit
+[case] check asin, |x| at most 0.5
+[case] check asin, |x| above 0.5 (the square root)
+[case] check atan2, y, x of either sign
+[case] check pow, x in (0, 8], y in [-4, 4] (log2 in sixteenths, exp2)
+[case] check acos, |x| at most 0.5
+[case] check acos, |x| above 0.5 (the square root)
+[case] check acos, edges
+[case] check asin (the core, r4 0), edges
+[case] check acos, [-1, 1] in steps of 1/2000
+[case] check asin (the core, r4 0), [-1, 1] in steps of 1/2000
+[case] check pow, special values against each other
+[case] check pow, random bits
+[case] check pow, paths (negative x, subnormals, overflow, underflow, |y| past its limit)
+[case] check pow entered with flush set
+compared: 0 different, 8717 declined as documented
