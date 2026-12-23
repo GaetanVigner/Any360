@@ -617,6 +617,12 @@ inline __m128i CmpgtEpu16(__m128i a, __m128i b) {
   return _mm_cmpgt_epi16(_mm_xor_si128(a, bias), _mm_xor_si128(b, bias));
 }
 
+// vcmpgtub: each unsigned byte of a greater than b's, as a mask.
+inline __m128i CmpgtEpu8(__m128i a, __m128i b) {
+  const __m128i bias = _mm_set1_epi8(char(0x80));
+  return _mm_cmpgt_epi8(_mm_xor_si128(a, bias), _mm_xor_si128(b, bias));
+}
+
 // vexptefp: 2^x as 2^floor(x) * a degree 5 polynomial of the fraction, each step rounded (the reference's estimate).
 __attribute__((target("sse4.1"))) inline __m128 Vexptefp(__m128 x) {
   const __m128 n = _mm_round_ps(x, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);

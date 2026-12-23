@@ -38,6 +38,9 @@ class LzxDecoder {
   // Decodes one chunk (its own bitstream, `size` bytes) into a frame of `frame` bytes (1 to 32 KiB). false on a
   // corrupt chunk, or one that asks for more than it holds; the stream should then be reset.
   bool Decompress(const uint8_t* source, size_t size, uint8_t* destination, uint32_t frame);
+  // Whether an uncompressed block of odd length is followed by a padding byte: true for CAB (the default), false for
+  // the XDK's XMemCompress streams. Kept across Init and Reset.
+  void set_odd_block_padding(bool padding) { odd_block_padding_ = padding; }
 
  private:
   struct Tree;
@@ -53,7 +56,7 @@ class LzxDecoder {
   uint64_t output_ = 0;  // bytes given before this frame
   uint32_t r0_ = 1, r1_ = 1, r2_ = 1;
   uint32_t block_type_ = 0, block_length_ = 0, block_remaining_ = 0;
-  bool header_read_ = false, intel_started_ = false, pad_pending_ = false;
+  bool header_read_ = false, intel_started_ = false, pad_pending_ = false, odd_block_padding_ = true;
   int32_t intel_filesize_ = 0, intel_curpos_ = 0;
   // How far the main and length trees' code lengths were written since the last reset: Reset clears only that much
   // (nothing for a stream of uncompressed blocks only, less for a small window).

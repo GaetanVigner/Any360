@@ -64,7 +64,7 @@ enum class Function : uint32_t {
   kD3dResourceType, kD3dFormatBlock, kD3dDrawUp, kD3dTextureSize, kD3dField, kD3dBufferAppend, kD3dCommandBuffer, kD3dVertexBufferUnlock,
   kFloor, kCeil, kUint64ToDouble, kMemcpyS, kMemmoveS, kWcsicmp, kCtype, kStrtol, kStrtoi64,
   kStrlenWords, kWcschr, kWcsstr, kAsinAcos, kExp, kCreateFiber, kConvertThreadToFiber, kXAudioMix, kD3dCreateTexture,
-  kXAudioXmaSubmit, kXAudioI3dl2Process, kCount
+  kXAudioXmaSubmit, kXAudioI3dl2Process, kXMemDecompressStream, kCount
 };
 
 // How bound functions run: resolved from the settings at the first call.
@@ -105,6 +105,19 @@ void XAudioReverb(PPCContext& ctx, uint8_t* base, GuestFunction original);
 void XAudioI3dl2Reverb(PPCContext& ctx, uint8_t* base, GuestFunction original,
                        any360::xdk::XAudioI3dl2Build build = any360::xdk::XAudioI3dl2Build::kA,
                        any360::xdk::VectorMultiplyAdd madd = any360::xdk::VectorMultiplyAdd::kSplit);
+// The XDK's XMemDecompressStream group on any360::sys::XMemStream (any360/sys/xmem_stream.h), defined in
+// xdk_natives.cpp, each bound with ANY360_XDK_BIND at the title's address. The context's create, reset and destroy run
+// the title's own code (its context stays the title's to read), then keep the context's stream beside it: made for a
+// stream context (codec 1, flags bit 0) whose window the decoder covers, reset, forgotten. XMemDecompressStream (r3
+// the context, r4 the destination, r5 its room in / bytes written out, r6 the source, r7 its bytes in / bytes read
+// out) runs the native on the context's stream, r3 0; a context whose codec word (+4) is not 1 gives 0x80004005 as the
+// title's code does; a context without a stream runs the title's code. A call whose ranges are not plain memory runs
+// the title's code for the rest of the stream when it is the stream's first, else fails (0x80004005, nothing written
+// or read). Bound while its in-game check is pending: the native runs with any360_xdk_unchecked.
+void XMemCreateDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original);
+void XMemResetDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original);
+void XMemDestroyDecompressionContext(PPCContext& ctx, uint8_t* base, GuestFunction original);
+void XMemDecompressStream(PPCContext& ctx, uint8_t* base, GuestFunction original);
 // And for the C runtime's atan2 and pow (CrtAtan2, CrtPow below): `function` one of the two.
 void RunCrtMath2Slow(Function function, PPCContext& ctx, uint8_t* base, GuestFunction original,
                      const any360::xdk::CrtAtan2Build& atan2, const any360::xdk::CrtPowBuild& pow);

@@ -1078,6 +1078,38 @@ mix ramp's loop shared with `XAudioMixRamp` (`xaudio.h`), the copies and clears 
   1.5x of it (limit), six open (155-268%: the plan's checks, about 20 ns a call, and the lock, scalar steps and flush
   mode switches, 5-56% over the samples).
 
+### The XDK's XMemDecompressStream (2026-12-23)
+
+GTA IV decodes every resource through XMemDecompressStream (0x829A4418): XMemCompress's chunks (a big-endian size,
+0xFF and the frame's size before it when the frame is not 32 KiB, then an LZX bitstream) taken in any number of input
+bytes and given in any number of output bytes. The native is `any360::sys::XMemStream`
+(`layer/sys/include/any360/sys/xmem_stream.h`) on LDIDecompress's LZX decoder, in its XMem mode: XMemCompress
+writes no padding byte after an uncompressed block of odd length, where CAB does (`set_odd_block_padding`).
+
+| Function | Library | Handler | Declines | GTA IV |
+|---|---|---|---|---|
+| `XMemCreateDecompressionContext` | XAPI | `XMemCreateDecompressionContext` (the title's code, then a host stream for a codec 1 stream context) | a window the decoder does not cover: no host stream | 0x829A4490 |
+| `XMemResetDecompressionContext` | XAPI | `XMemResetDecompressionContext` (the title's code, then the stream restarted) | - | 0x829A43F0 |
+| `XMemDestroyDecompressionContext` | XAPI | `XMemDestroyDecompressionContext` (the stream forgotten, then the title's code) | - | 0x829A4440 |
+| `XMemDecompressStream` | XAPI | `XMemDecompressStream` | no host stream; memory that is not plain at a stream's first call (the stream left to the title's code until its reset) | 0x829A4418, binding prepared, in-game check pending |
+
+- The whole group is bound together: the decompress handler finds its stream through the create binding, one host
+  stream a guest context (`XMemDecompressStreams()`, a mutex held only to find, add or forget), nothing allocated by
+  a call, history from the stream's own window, never the destination.
+- Returns: 0x80004005 when the context's codec word is not 1, else 0 on every path, as the title's code (its stream
+  layer ignores its decoder's result): the end of the data, a small output and bad data show only in the two sizes.
+  A corrupt chunk gives no output, is read whole and resets the decoder (the title's code goes on with stale state).
+- Run as host routines only with `--any360_xdk_unchecked=true`; the verify mode compares r3, both sizes and every
+  destination byte with the title's code.
+- `sys_xmem_stream_tests`, `xdk_xmem_stream_builds_tests_gta4` (GTA IV's own code in lockstep through the PowerPC
+  ABI: cuts near every chunk header, two contexts interleaved and threaded, resets, a corrupt chunk, 2,157 checks;
+  with `every`, every cut of every stream into two calls, 706,799 checks; 0 different),
+  `host_xdk_xmem_tests` (the four handlers, verify mode). Streams made by cabinet.dll, their CAB padding bytes taken
+  out; no game data in the repository.
+- Measured (docs/perf/archive/2026-12-23-xmem-decompress-stream/): 2.76-5.42x GTA IV's code (text 721 -> 213 us for
+  200 KB), 1.11-2.84x cabinet.dll's FDI, 0 B, 0 allocations; at the LZX decoder's own rate (LIMITS.md). Fable II's
+  82CBD490 is the one-shot XMemDecompress on the same decoder core, not native yet.
+
 ### Found on the way
 
 - Crackdown crashed after 40 to 55 seconds with a gamepad connected and the input group on `any360::sys`: its

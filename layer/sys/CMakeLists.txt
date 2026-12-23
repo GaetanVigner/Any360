@@ -21,7 +21,7 @@ function(any360_copy_glyphs target)
 endfunction()
 
 add_library(any360_sys STATIC src/rtl.cpp src/info.cpp src/config.cpp src/error_tables.cpp src/video.cpp src/net.cpp src/xhttp.cpp
-            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp
+            src/threading.cpp src/format.cpp src/objects.cpp src/scheduler.cpp src/processors.cpp src/precise_sleep.cpp src/timer_resolution.cpp src/user_data_copy.cpp src/exit_trace.cpp src/host_names.cpp src/memory.cpp src/pool.cpp src/files.cpp src/host_times.cpp src/xam.cpp src/win32.cpp src/input.cpp src/input_bindings.cpp src/input_glyphs.cpp src/input_players.cpp src/json.cpp src/png.cpp src/crypt.cpp src/crypt_blocks.cpp src/crypt_host.cpp src/ldi.cpp src/xmem_stream.cpp
             src/graphics.cpp src/audio.cpp src/variables.cpp src/host_sockets.cpp src/version.cpp src/stop_signals.cpp
             src/title_name.cpp src/window_titles.cpp src/fibers.cpp src/camera.cpp src/camera_mf.cpp src/camera_v4l2.cpp)
 target_include_directories(any360_sys PUBLIC include)
@@ -188,6 +188,14 @@ if(WIN32)
   target_link_libraries(sys_ldi_tests PRIVATE cabinet)
 endif()
 add_test(NAME sys_ldi_tests COMMAND sys_ldi_tests)
+add_executable(sys_xmem_stream_tests tests/sys_xmem_stream_tests.cpp)
+target_link_libraries(sys_xmem_stream_tests PRIVATE any360_sys)
+target_include_directories(sys_xmem_stream_tests PRIVATE tests)
+target_compile_options(sys_xmem_stream_tests PRIVATE -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(sys_xmem_stream_tests PRIVATE cabinet)
+endif()
+add_test(NAME sys_xmem_stream_tests COMMAND sys_xmem_stream_tests)
 # The guest write hook (any360/sys/guest_writes.h): file reads and LDI output into watched guest pages.
 add_executable(sys_guest_write_tests tests/sys_guest_write_tests.cpp)
 target_link_libraries(sys_guest_write_tests PRIVATE any360_sys)
