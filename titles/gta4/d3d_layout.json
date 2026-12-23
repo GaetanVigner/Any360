@@ -1,0 +1,1213 @@
+{
+ "_comment": "D3dLayout of gta4 (any360::xdk::D3dLayout), read by tools/d3d_layout_map.py from the functions of its D3D runtime paired with those of crackdown (whose values are the defaults). unknown: no evidence; the natives that read those fields are not bound in this title.",
+ "reference": "crackdown",
+ "fields": {
+  "state_dirty": {
+   "value": 16,
+   "evidence": "183 of 184 pairings",
+   "functions": [
+    "sub_829C7E50",
+    "sub_829C8000",
+    "sub_829C8170",
+    "sub_829C81E0"
+   ],
+   "reference": 16
+  },
+  "constant_dirty": {
+   "value": 32,
+   "evidence": "66 of 68 pairings",
+   "functions": [
+    "sub_829C88E0",
+    "sub_829C89A8",
+    "sub_829C8A80",
+    "sub_829C93D8"
+   ],
+   "reference": 32
+  },
+  "blend_control": {
+   "value": 11840,
+   "evidence": "5 of 7 pairings",
+   "functions": [
+    "sub_829C7E50",
+    "sub_829C8000",
+    "sub_829C8170",
+    "sub_829C81E0"
+   ],
+   "reference": 11568
+  },
+  "blend_flags": {
+   "value": 11844,
+   "evidence": "12 of 14 pairings",
+   "functions": [
+    "sub_829C7E50",
+    "sub_829C81E0",
+    "sub_829C9588",
+    "sub_829C95B8"
+   ],
+   "reference": 11572
+  },
+  "target_blend[0]": {
+   "value": 10552,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829C7E50",
+    "sub_829C8000",
+    "sub_829C8170",
+    "sub_829C81E0"
+   ],
+   "reference": 10424
+  },
+  "target_blend[1]": {
+   "value": 10584,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829C7E50",
+    "sub_829C8000",
+    "sub_829C8170",
+    "sub_829C81E0"
+   ],
+   "reference": 10456
+  },
+  "target_blend[2]": {
+   "value": 10588,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829C7E50",
+    "sub_829C8000",
+    "sub_829C8170",
+    "sub_829C81E0"
+   ],
+   "reference": 10460
+  },
+  "target_blend[3]": {
+   "value": 10592,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829C7E50",
+    "sub_829C8000",
+    "sub_829C8170",
+    "sub_829C81E0"
+   ],
+   "reference": 10464
+  },
+  "float_dirty[0]": {
+   "value": 0,
+   "evidence": "292 of 304 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CA0F0",
+    "sub_829CA240",
+    "sub_829CA360"
+   ],
+   "reference": 0
+  },
+  "float_dirty[1]": {
+   "value": 8,
+   "evidence": "96 of 98 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CA0F0",
+    "sub_829CA240",
+    "sub_829CA360"
+   ],
+   "reference": 8
+  },
+  "blend_extent": {
+   "value": 11848,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CA0F0",
+    "sub_829D4360"
+   ],
+   "reference": 11576
+  },
+  "device_bytes": {
+   "value": 16744,
+   "evidence": "segment +360 (fields 16352 and 21164 of the reference)",
+   "reference": 16384
+  },
+  "fetch_dirty": {
+   "value": 24,
+   "evidence": "60 of 63 pairings",
+   "functions": [
+    "sub_829C8468",
+    "sub_829C8BB0",
+    "sub_829C8C68",
+    "sub_829C9CD0"
+   ],
+   "reference": 24
+  },
+  "texture_bound": {
+   "value": 12536,
+   "evidence": "segment +272 (fields 12256 and 12368 of the reference)",
+   "reference": 12264
+  },
+  "stream_bound": {
+   "value": 12452,
+   "evidence": "segment +272 (fields 12176 and 12248 of the reference)",
+   "reference": 12180
+  },
+  "texture_mip_floor": {
+   "value": 11942,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829C9CD0"
+   ],
+   "reference": 11670
+  },
+  "texture_mip_ceiling": {
+   "value": 11968,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829C9D50"
+   ],
+   "reference": 11696
+  },
+  "stream_stride": {
+   "value": 12520,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829CA240",
+    "sub_829CC660"
+   ],
+   "reference": 12248
+  },
+  "shader_stream_stride": {
+   "value": 11824,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829CA240",
+    "sub_829CC660",
+    "sub_829DAA20",
+    "sub_829DAC30"
+   ],
+   "reference": 11552
+  },
+  "resource_fence": {
+   "value": 10908,
+   "evidence": "14 of 15 pairings",
+   "functions": [
+    "sub_829CA240",
+    "sub_829CA360",
+    "sub_829CB818",
+    "sub_829CE628"
+   ],
+   "reference": 10780
+  },
+  "resource_busy_mask": {
+   "value": 10912,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_829CA240",
+    "sub_829CA360",
+    "sub_829CB818",
+    "sub_829D1058"
+   ],
+   "reference": 10784
+  },
+  "release_end": {
+   "value": 13512,
+   "evidence": "read in the title's code: the cursor is compared with the word at 13512 (cmplw; blt), which sub_829D5B60 sets to the block + 2008. The pairing's 13508 came from the two loads being in the other order than Crackdown's",
+   "functions": [
+    "sub_829CA240",
+    "sub_829D5B60"
+   ],
+   "reference": 13152
+  },
+  "stage_filter_index": {
+   "value": 11916,
+   "evidence": "segment +272 (fields 11600 and 11907 of the reference)",
+   "reference": 11644
+  },
+  "stage_lod_limit": {
+   "value": 11994,
+   "evidence": "segment +272 (fields 11600 and 11907 of the reference)",
+   "reference": 11722
+  },
+  "vertex_declaration": {
+   "value": 12428,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_829CA360",
+    "sub_829CCEF8"
+   ],
+   "reference": 12156
+  },
+  "pixel_shader": {
+   "value": 12684,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_829D1058",
+    "sub_829D96A0"
+   ],
+   "reference": 12412
+  },
+  "vertex_shader": {
+   "value": 12688,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_829CC660",
+    "sub_829D1310"
+   ],
+   "reference": 12416
+  },
+  "shader_flags": {
+   "value": 10941,
+   "evidence": "14 of 19 pairings",
+   "functions": [
+    "sub_829CFED0",
+    "sub_829D4360",
+    "sub_829D4EE0",
+    "sub_829D5C10"
+   ],
+   "reference": 10813
+  },
+  "clip_control": {
+   "value": 10564,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829C9020"
+   ],
+   "reference": 10436
+  },
+  "mode_control": {
+   "value": 10568,
+   "evidence": "6 of 6 pairings",
+   "functions": [
+    "sub_829C88E0",
+    "sub_829C89A8"
+   ],
+   "reference": 10440
+  },
+  "vte_control": {
+   "value": 10572,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829C9020"
+   ],
+   "reference": 10444
+  },
+  "poly_offset": {
+   "value": 10832,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_829C88E0",
+    "sub_829C8988",
+    "sub_829C89A8"
+   ],
+   "reference": 10704
+  },
+  "zero_float": {
+   "value": 2181041148,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829C88E0",
+    "sub_829C89A8",
+    "sub_829D4360",
+    "sub_829E0700"
+   ],
+   "reference": 2181505756
+  },
+  "surfaces": {
+   "value": 12432,
+   "evidence": "13 of 13 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CA750",
+    "sub_829CAB00",
+    "sub_829CAE68"
+   ],
+   "reference": 12160
+  },
+  "tiled_surfaces": {
+   "value": 12720,
+   "evidence": "10 of 10 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CA750",
+    "sub_829CAB00",
+    "sub_829CAE68"
+   ],
+   "reference": 12448
+  },
+  "surface_info": {
+   "value": 10368,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_829CAA68",
+    "sub_829CAE68",
+    "sub_829D3DF8",
+    "sub_829D98A0"
+   ],
+   "reference": 10240
+  },
+  "color_info": {
+   "value": 10372,
+   "evidence": "segment +128 (fields 10240 and 10260 of the reference)",
+   "reference": 10244
+  },
+  "color_mask": {
+   "value": 10460,
+   "evidence": "7 of 7 pairings",
+   "functions": [
+    "sub_829C8B60",
+    "sub_829CAB00",
+    "sub_829D98A0"
+   ],
+   "reference": 10332
+  },
+  "depth_control": {
+   "value": 10548,
+   "evidence": "9 of 9 pairings",
+   "functions": [
+    "sub_829C85B0",
+    "sub_829C8760",
+    "sub_829CAE68",
+    "sub_829D96A0"
+   ],
+   "reference": 10420
+  },
+  "depth_word": {
+   "value": 10560,
+   "evidence": "15 of 15 pairings",
+   "functions": [
+    "sub_829C9680",
+    "sub_829CAE68",
+    "sub_829CB818",
+    "sub_829CC660"
+   ],
+   "reference": 10432
+  },
+  "color_mask_set": {
+   "value": 11852,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CAB00"
+   ],
+   "reference": 11580
+  },
+  "depth_enable_set": {
+   "value": 11868,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CAE68"
+   ],
+   "reference": 11596
+  },
+  "stencil_enable_set": {
+   "value": 11872,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_829C85B0",
+    "sub_829CAE68"
+   ],
+   "reference": 11600
+  },
+  "target_as_wide": {
+   "value": 12020,
+   "evidence": "segment +272 (fields 11600 and 11907 of the reference)",
+   "reference": 11748
+  },
+  "bin_mask_set": {
+   "value": 12708,
+   "evidence": "6 of 6 pairings",
+   "functions": [
+    "sub_829CAB00",
+    "sub_829CAE68",
+    "sub_829CB818",
+    "sub_829CD350"
+   ],
+   "reference": 12436
+  },
+  "tiling_flags": {
+   "value": 10940,
+   "evidence": "29 of 29 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CA750",
+    "sub_829CAB00",
+    "sub_829CAE68"
+   ],
+   "reference": 10812
+  },
+  "depth_flags": {
+   "value": 10942,
+   "evidence": "13 of 14 pairings",
+   "functions": [
+    "sub_829CAE68",
+    "sub_829CB818",
+    "sub_829CDE88",
+    "sub_829D7538"
+   ],
+   "reference": 10814
+  },
+  "tiling_options": {
+   "value": 10943,
+   "evidence": "9 of 9 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829C95B8",
+    "sub_829CAE68",
+    "sub_829CD958"
+   ],
+   "reference": 10815
+  },
+  "tiling_pending[0]": {
+   "value": 12113,
+   "evidence": "segment +272 (fields 11600 and 11907 of the reference)",
+   "reference": 11841
+  },
+  "tiling_pending[1]": {
+   "value": 12179,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_829CC660",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 11907
+  },
+  "tiling_hiz_pitch": {
+   "value": 13164,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CAE68",
+    "sub_829D3DF8"
+   ],
+   "reference": 12892
+  },
+  "command_cursor": {
+   "value": 48,
+   "evidence": "97 of 115 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10"
+   ],
+   "reference": 48
+  },
+  "command_end": {
+   "value": 56,
+   "evidence": "29 of 44 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CB818",
+    "sub_829CCB10",
+    "sub_829CCEF8"
+   ],
+   "reference": 56
+  },
+  "command_limit": {
+   "value": 52,
+   "evidence": "11 of 11 pairings",
+   "functions": [
+    "sub_829D38A8",
+    "sub_829D7538",
+    "sub_829D8780",
+    "sub_829D88B8"
+   ],
+   "reference": 52
+  },
+  "segment": {
+   "value": 13500,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829D5C10",
+    "sub_829D83E0"
+   ],
+   "reference": 13140
+  },
+  "segment_top": {
+   "value": 14900,
+   "evidence": "3 of 3 pairings",
+   "functions": [
+    "sub_829D7538",
+    "sub_829D88B8"
+   ],
+   "reference": 14540
+  },
+  "color_control": {
+   "value": 10556,
+   "evidence": "segment +128 (fields 10424 and 10432 of the reference)",
+   "reference": 10428
+  },
+  "blend_color": {
+   "value": 10464,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829C8310",
+    "sub_829C83B0"
+   ],
+   "reference": 10336
+  },
+  "clip_plane_flag": {
+   "value": 10420,
+   "evidence": "segment +128 (fields 10268 and 10308 of the reference)",
+   "reference": 10292
+  },
+  "blend_byte_scale": {
+   "value": 2181752576,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829C8278",
+    "sub_829C8310"
+   ],
+   "reference": 2181493716
+  },
+  "blend_float_scale": {
+   "value": 2181752140,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829C82B0",
+    "sub_829C83B0"
+   ],
+   "reference": 2182009956
+  },
+  "blend_rounding": {
+   "value": 2181041060,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829C82B0",
+    "sub_829C83B0",
+    "sub_829CA750",
+    "sub_829DEF78"
+   ],
+   "reference": 2181497980
+  },
+  "slope_scale_factor": {
+   "value": 2181121376,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829C88E0",
+    "sub_829C8C68"
+   ],
+   "reference": 2193262132
+  },
+  "viewport_set": {
+   "value": 12640,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829CA0F0",
+    "sub_829CA1F0",
+    "sub_829CA750",
+    "sub_829D4360"
+   ],
+   "reference": 12368
+  },
+  "scissor_set": {
+   "value": 12668,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CA0F0",
+    "sub_829D4360"
+   ],
+   "reference": 12396
+  },
+  "window_scissor": {
+   "value": 10436,
+   "evidence": "4 of 4 pairings",
+   "functions": [
+    "sub_829CA0F0",
+    "sub_829CB818",
+    "sub_829D4360"
+   ],
+   "reference": 10308
+  },
+  "viewport_scale": {
+   "value": 10504,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829CA750"
+   ],
+   "reference": 10376
+  },
+  "scissor_enable": {
+   "value": 11848,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CA0F0",
+    "sub_829D4360"
+   ],
+   "reference": 11576
+  },
+  "tiled_size": {
+   "value": 13172,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CA750",
+    "sub_829D49F0"
+   ],
+   "reference": 12900
+  },
+  "tile_count": {
+   "value": 12740,
+   "evidence": "12 of 12 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CB818",
+    "sub_829CD958",
+    "sub_829D3DF8"
+   ],
+   "reference": 12468
+  },
+  "tile_rects": {
+   "value": 12744,
+   "evidence": "segment +272 (fields 12468 and 12892 of the reference)",
+   "reference": 12472
+  },
+  "tile_offsets": {
+   "value": 12984,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829D3DF8"
+   ],
+   "reference": 12712
+  },
+  "tile_bins": {
+   "value": 12700,
+   "evidence": "10 of 10 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CB818",
+    "sub_829CD350",
+    "sub_829CD958"
+   ],
+   "reference": 12428
+  },
+  "sample_control": {
+   "value": 10684,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829CAA68"
+   ],
+   "reference": 10556
+  },
+  "reset_index": {
+   "value": 10456,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829C9440"
+   ],
+   "reference": 10328
+  },
+  "wrapping": {
+   "value": 10540,
+   "evidence": "segment +128 (fields 10372 and 10416 of the reference)",
+   "reference": 10412
+  },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "segment +128 (fields 10348 and 10372 of the reference)",
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "segment +128 (fields 10348 and 10372 of the reference)",
+   "reference": 10364
+  },
+  "surface_viewport": {
+   "value": 2181694372,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CAA68",
+    "sub_829CD958"
+   ],
+   "reference": 2181996040
+  },
+  "query_device": {
+   "value": 0,
+   "evidence": "292 of 304 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CA0F0",
+    "sub_829CA240",
+    "sub_829CA360"
+   ],
+   "reference": 0
+  },
+  "query_type": {
+   "value": 4,
+   "evidence": "945 of 948 pairings",
+   "functions": [
+    "sub_829C7AD8",
+    "sub_829CA090",
+    "sub_829CA0F0",
+    "sub_829CA608"
+   ],
+   "reference": 4
+  },
+  "query_state": {
+   "value": 16,
+   "evidence": "183 of 184 pairings",
+   "functions": [
+    "sub_829C7E50",
+    "sub_829C8000",
+    "sub_829C8170",
+    "sub_829C81E0"
+   ],
+   "reference": 16
+  },
+  "query_frame": {
+   "value": 20,
+   "evidence": "31 of 31 pairings",
+   "functions": [
+    "sub_829C9DD0",
+    "sub_829CA038",
+    "sub_829CA1F0",
+    "sub_829CA9C8"
+   ],
+   "reference": 20
+  },
+  "query_blocks": {
+   "value": 24,
+   "evidence": "60 of 63 pairings",
+   "functions": [
+    "sub_829C8468",
+    "sub_829C8BB0",
+    "sub_829C8C68",
+    "sub_829C9CD0"
+   ],
+   "reference": 24
+  },
+  "gpu_done_frame": {
+   "value": 10896,
+   "evidence": "11 of 11 pairings",
+   "functions": [
+    "sub_829CFED0",
+    "sub_829D86A0",
+    "sub_829D88B8",
+    "sub_829DAC30"
+   ],
+   "reference": 10768
+  },
+  "query_flags": {
+   "value": 10941,
+   "evidence": "14 of 19 pairings",
+   "functions": [
+    "sub_829CFED0",
+    "sub_829D4360",
+    "sub_829D4EE0",
+    "sub_829D5C10"
+   ],
+   "reference": 10813
+  },
+  "depth_info": {
+   "value": 10376,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829CAE68"
+   ],
+   "reference": 10248
+  },
+  "segment_counter": {
+   "value": 10908,
+   "evidence": "14 of 15 pairings",
+   "functions": [
+    "sub_829CA240",
+    "sub_829CA360",
+    "sub_829CB818",
+    "sub_829CE628"
+   ],
+   "reference": 10780
+  },
+  "segment_start": {
+   "value": 14912,
+   "evidence": "3 of 4 pairings",
+   "functions": [
+    "sub_829D7538",
+    "sub_829D83E0",
+    "sub_829D88B8"
+   ],
+   "reference": 14552
+  },
+  "segment_word": {
+   "value": 14904,
+   "evidence": "5 of 6 pairings",
+   "functions": [
+    "sub_829D7538",
+    "sub_829D88B8"
+   ],
+   "reference": 14544
+  },
+  "segment_saved": {
+   "value": 13224,
+   "evidence": "segment +272 (fields 12948 and 12968 of the reference)",
+   "reference": 12952
+  },
+  "tiled_recording": {
+   "value": 13216,
+   "evidence": "4 of 5 pairings",
+   "functions": [
+    "sub_829D7538",
+    "sub_829D83E0"
+   ],
+   "reference": 12944
+  },
+  "capture_interface": {
+   "value": 21516,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829DC4A0"
+   ],
+   "reference": 21156
+  },
+  "ring_callback": {
+   "value": 21656,
+   "evidence": "segment +360 (fields 21248 and 21896 of the reference)",
+   "reference": 21296
+  },
+  "state_busy": {
+   "value": 40,
+   "evidence": "20 of 22 pairings",
+   "functions": [
+    "sub_829C95B8",
+    "sub_829CB818",
+    "sub_829CC660",
+    "sub_829CCB10"
+   ],
+   "reference": 40
+  },
+  "mirror_2100": {
+   "value": 10444,
+   "evidence": "segment +128 (fields 10312 and 10332 of the reference)",
+   "reference": 10316
+  },
+  "mirror_2180": {
+   "value": 10528,
+   "evidence": "segment +128 (fields 10372 and 10416 of the reference)",
+   "reference": 10400
+  },
+  "mirror_2280": {
+   "value": 10596,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829C8BB0"
+   ],
+   "reference": 10468
+  },
+  "mirror_2300": {
+   "value": 10680,
+   "evidence": "segment +128 (fields 10478 and 10560 of the reference)",
+   "reference": 10552
+  },
+  "shader_interpolation": {
+   "value": 12692,
+   "evidence": "segment +272 (fields 12416 and 12428 of the reference)",
+   "reference": 12420
+  },
+  "owner_thread": {
+   "value": 10888,
+   "evidence": "5 of 5 pairings",
+   "functions": [
+    "sub_829CFED0",
+    "sub_829D0080",
+    "sub_829D8F78",
+    "sub_829DC4A0"
+   ],
+   "reference": 10760
+  },
+  "fence_scratch": {
+   "value": 10900,
+   "evidence": "9 of 9 pairings",
+   "functions": [
+    "sub_829D4C48",
+    "sub_829D4EE0",
+    "sub_829D7368",
+    "sub_829D88B8"
+   ],
+   "reference": 10772
+  },
+  "present_mode": {
+   "value": 13580,
+   "evidence": "1 of 2 pairings",
+   "functions": [
+    "sub_829D4EE0"
+   ],
+   "reference": 13220
+  },
+  "mark_ring": {
+   "value": 21628,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829DC848"
+   ],
+   "reference": 21268
+  },
+  "mark_mode": {
+   "value": 21632,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829DC848"
+   ],
+   "reference": 21272
+  },
+  "mark_read": {
+   "value": 21636,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829DC848"
+   ],
+   "reference": 21276
+  },
+  "mark_write": {
+   "value": 21640,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829DC848"
+   ],
+   "reference": 21280
+  },
+  "ring_base": {
+   "value": 14880,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829D88B8"
+   ],
+   "reference": 14520
+  },
+  "ring_wrap": {
+   "value": 14884,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829D88B8"
+   ],
+   "reference": 14524
+  },
+  "tiling_bins_set": {
+   "value": 10932,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829CD350",
+    "sub_829CD958"
+   ],
+   "reference": 10804
+  },
+  "tile_values": {
+   "value": 13104,
+   "evidence": "segment +272 (fields 12468 and 12892 of the reference)",
+   "reference": 12832
+  },
+  "tiling_hiz_height": {
+   "value": 13168,
+   "evidence": "2 of 2 pairings",
+   "functions": [
+    "sub_829D3DF8",
+    "sub_829D98A0"
+   ],
+   "reference": 12896
+  },
+  "tiling_begin_flags": {
+   "value": 13180,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829CD958"
+   ],
+   "reference": 12908
+  },
+  "clear_color": {
+   "value": 13184,
+   "evidence": "segment +272 (fields 12904 and 12944 of the reference)",
+   "reference": 12912
+  },
+  "clear_depth": {
+   "value": 13200,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829CD958"
+   ],
+   "reference": 12928
+  },
+  "clear_stencil": {
+   "value": 13204,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829CD958"
+   ],
+   "reference": 12932
+  },
+  "tiled_depth": {
+   "value": 12716,
+   "evidence": "segment +272 (fields 12436 and 12448 of the reference)",
+   "reference": 12444
+  },
+  "tiled_depth_state": {
+   "value": 12712,
+   "evidence": "segment +272 (fields 12436 and 12448 of the reference)",
+   "reference": 12440
+  },
+  "tile_lists[0]": {
+   "value": 13232,
+   "evidence": "1 of 1 pairings",
+   "functions": [
+    "sub_829CD958"
+   ],
+   "reference": 12960
+  },
+  "release_cursor": {
+   "value": 13508,
+   "evidence": "read in the title's code: the binders write the release record at the word at 13508 and store it back + 8 (stw r10,13508), as Crackdown's do at 13148; sub_829D5B60 sets it to the new block + 8",
+   "functions": [
+    "sub_829CA240",
+    "sub_829CA360",
+    "sub_829D1058",
+    "sub_829D5B60"
+   ],
+   "reference": 13148
+  },
+  "fetch_constants": {
+   "value": 1152,
+   "evidence": "read in the title's code: the sampler state functions address the stage's fetch constant at r3 + 24 * (stage + 48); FlushFetchConstants uploads from r3 + 1152 (Crackdown's 1024)",
+   "functions": [
+    "sub_829C9E20",
+    "sub_829C9A60",
+    "sub_829C9B10",
+    "sub_829D9E78"
+   ],
+   "reference": 1024
+  },
+  "vertex_fetch_last": {
+   "value": 1912,
+   "evidence": "read in the title's code: SetStreamSource stores the fetch's two words at r3 + 8 * (17 - stream) + 1776 and + 1780 (addi r5,r11,222; stw 1780(r11)): 1912 for stream 0, Crackdown's 1784 + 128",
+   "functions": [
+    "sub_829CA240"
+   ],
+   "reference": 1784
+  },
+  "texture_record": {
+   "value": 96,
+   "evidence": "read in the title's code: SetTexture's frame is 176 bytes (stwu r1,-176(r1)) and its record word at 80(r1): 96 below the caller's stack pointer (Crackdown's frame 160: 80)",
+   "functions": [
+    "sub_829D3728"
+   ],
+   "reference": 80
+  },
+  "sampler_filter_table": {
+   "value": 2181694416,
+   "evidence": "read in the title's code: lis -32246; addi 976, indexed by 4 * the anisotropy index",
+   "functions": [
+    "sub_829C9B10",
+    "sub_829C9700",
+    "sub_829C9890"
+   ],
+   "reference": 2181996080
+  },
+  "bool_constants[0]": {
+   "value": 10112,
+   "evidence": "read in the title's code: SetVertexShaderConstantB: addi r10,r10,2528, times 4 (Crackdown's sub_826B3178: 2496)",
+   "functions": [
+    "sub_829D0EE8"
+   ],
+   "reference": 9984
+  },
+  "bool_constants[1]": {
+   "value": 10128,
+   "evidence": "read in the title's code: SetPixelShaderConstantB: 2532 times 4 (Crackdown's sub_826B31D8: 2500)",
+   "functions": [
+    "sub_829D0F48"
+   ],
+   "reference": 10000
+  },
+  "int_constants[0]": {
+   "value": 10144,
+   "evidence": "read in the title's code: SetVertexShaderConstantI: addi r11,r4,2536, times 4 (Crackdown's sub_826B3238: 2504)",
+   "functions": [
+    "sub_829D0FA8"
+   ],
+   "reference": 10016
+  },
+  "int_constants[1]": {
+   "value": 10208,
+   "evidence": "read in the title's code: SetPixelShaderConstantI: addi r11,r4,2552, times 4 (Crackdown's sub_826B3290: 2520)",
+   "functions": [
+    "sub_829D1000"
+   ],
+   "reference": 10080
+  },
+  "float_constant_base[0]": {
+   "value": 120,
+   "evidence": "read in the title's code: SetVertexShaderConstantF: addi r10,r4,120, times 16 (1920; dirty bits at 0)",
+   "functions": [
+    "sub_829D0D18"
+   ],
+   "reference": 112
+  },
+  "float_constant_base[1]": {
+   "value": 376,
+   "evidence": "read in the title's code: SetPixelShaderConstantF: addi r10,r4,376, times 16 (6016; dirty bits at 8); Crackdown's 368",
+   "functions": [
+    "sub_829D0E00"
+   ],
+   "reference": 368
+  },
+  "index_buffer": {
+   "value": 11812,
+   "evidence": "read in the title's code: SetIndices stores the buffer (stw r4,11812(r3)) and sets the state's dirty bit 0x80000",
+   "functions": [
+    "sub_829D14E0"
+   ],
+   "reference": 11540
+  },
+  "clip_planes": {
+   "value": 10272,
+   "evidence": "read in the title's code: SetClipPlane: addi r11,r4,642, times 16; the wait group's flush uploads registers 0x2388 on from r3 + 10272",
+   "functions": [
+    "sub_829CA608",
+    "sub_829D9CF8"
+   ],
+   "reference": 10144
+  },
+  "surface_scissor": {
+   "value": 2181694396,
+   "evidence": "read in the title's code: a surface's viewport copies four words from lis -32246 + 956 to the scissor as set (12668)",
+   "functions": [
+    "sub_829CAA68"
+   ],
+   "reference": 2181996064
+  }
+ },
+ "unknown": [
+  "begin_end",
+  "query_block_count",
+  "query_bytes",
+  "viz_ids",
+  "viz_depth",
+  "viz_used",
+  "viz_control",
+  "pending_segments",
+  "segment_chain",
+  "ring_write",
+  "direct_scratch_mask",
+  "no_segment_mask",
+  "top_round_mask",
+  "segment_tag_mask",
+  "pending_range",
+  "fence_shift",
+  "begin_counts",
+  "tile_lists[1]",
+  "saved_chain",
+  "saved_command"
+ ],
+ "unknown_reference": {
+  "begin_end": 13076,
+  "query_block_count": 144,
+  "query_bytes": 148,
+  "viz_ids": 4294967295,
+  "viz_depth": 4294967295,
+  "viz_used": 4294967295,
+  "viz_control": 4294967295,
+  "pending_segments": 10872,
+  "segment_chain": 13000,
+  "ring_write": 10824,
+  "direct_scratch_mask": 4,
+  "no_segment_mask": 64,
+  "top_round_mask": 4095,
+  "segment_tag_mask": 0,
+  "pending_range": 11544,
+  "fence_shift": 11196,
+  "begin_counts": 13080,
+  "tile_lists[1]": 12980,
+  "saved_chain": 13020,
+  "saved_command": 13040
+ }
+}
