@@ -139,6 +139,7 @@ struct RendererStats {
   uint32_t resolves_biased_on_gpu = 0;  // GPU resolves with an exponent bias (ScaleOnGpu)
   uint32_t resolves_fixed16_on_gpu = 0;  // k_16_16_16_16 resolves converted on the GPU (Fixed16OnGpu)
   uint32_t resolves_fixed16_converted = 0;  // among them, to k_16_16_16_16_FLOAT or k_8_8_8_8 textures
+  uint32_t resolves_1555_on_gpu = 0;  // 8_8_8_8 targets into k_1_5_5_5 converted on the GPU (R16_UINT images)
   uint32_t resolves_unorm_converted = 0;  // 8_8_8_8 or half-float targets into k_8 or k_2_10_10_10 on the CPU
   uint32_t resolves_not_written = 0;  // to a format a resolve cannot write: clears only
   uint32_t resolves_empty = 0;        // a rectangle with nothing inside the scissor: no copy, no clear
@@ -321,6 +322,8 @@ class VulkanRenderer : public gfx::Renderer {
   void SetLateResolveReads(bool on) { late_resolve_reads_ = on; }
   // Every colour resolve through the CPU path (read back and packed on the CPU), as a reference for tests.
   void SetCpuResolves(bool on) { cpu_resolves_ = on; }
+  // Whether k_1_5_5_5 resolves from k_8_8_8_8 targets can be converted on the GPU (R16_UINT storage images).
+  bool Converts1555OnGpu() const { return storage_1555_; }
   // A count for this machine: what its cores leave after the title's threads and the command processor's.
   // `allowed`: the processors the process may run on (0: not known, the machine's are counted).
   static uint32_t AutoRecordThreads(uint32_t allowed = 0);
@@ -952,6 +955,7 @@ class VulkanRenderer : public gfx::Renderer {
     uint32_t base, x, y, width, height, pitch, endian, element;
     bool depth, float24;
     bool stencil = false;  // a depth resolve's stencil bytes follow the floats in the buffer (width a row)
+    bool exchange_5_bit_fields = false;  // k_1_5_5_5 from its A1R5G5B5 words (WriteBack's)
     uint64_t signature;  // the resolve's Signature when queued
   };
   // Batches in flight: each submission keeps what its commands use until the GPU has run it. A completion thread
@@ -1257,13 +1261,16 @@ class VulkanRenderer : public gfx::Renderer {
   // layout (a sampled image, a storage image), when the device stores R16G16B16A16_UNORM in storage images.
   // The modes: a half-float target into a half-float image with the bias, in one pass; a k_16_16_16_16 target into a
   // k_16_16_16_16_FLOAT image (half floats) or a k_8_8_8_8 one (8-bit unorm, red and blue swapped or not), converted
-  // as the reference's resolve converts it.
+  // as the reference's resolve converts it; a k_8_8_8_8 target into a k_1_5_5_5 image (an R16_UINT image holding
+  // A1R5G5B5 words, red and blue swapped or not), converted as the CPU path converts it.
   enum Fixed16Mode : uint32_t {
     kFixed16ToUnorm16,
     kHalfToHalf,
     kFixed16ToHalf,
     kFixed16ToUnorm8,
     kFixed16ToUnorm8Swapped,
+    kRgba8To1555,
+    kRgba8To1555Swapped,
     kFixed16Modes
   };
   bool Fixed16Pass(Fixed16Mode mode);
@@ -1277,6 +1284,7 @@ class VulkanRenderer : public gfx::Renderer {
   VkPipeline views_resolve_any_pipeline_ = VK_NULL_HANDLE;  // its destination of any storage format
   std::map<VkFormat, bool> views_resolve_formats_;  // ViewsResolveFormat's answers
   bool fixed16_storage_ = false;
+  bool storage_1555_ = false;  // R16_UINT resolve images written by a compute pass (k_1_5_5_5 on the GPU)
   VkPipelineLayout fixed16_pipeline_layout_ = VK_NULL_HANDLE;
   VkPipeline fixed16_pipelines_[kFixed16Modes] = {};
   std::vector<VkImageBlit> one_sample_regions_;  // a one-sample resolve's rows, kept between resolves

@@ -44,6 +44,23 @@
 //   vec4 value = sum * (bias / float(samples));
 //   imageStore(dest, dest + ivec2(p), value);                                          // to half floats
 //   imageStore(dest, dest + ivec2(p), floor(clamp(value, 0.0, 1.0) * 255.0 + 0.5) / 255.0);  // to 8 bits (.zyxw swapped)
+//
+// A k_8_8_8_8 target into a k_1_5_5_5 texture, as the CPU path converts it (resolve_cpu.cpp, the unorm conversion):
+// each selected sample's bytes times 1/255 summed in order, times 2^bias / samples (pushed as the CPU computes it),
+// clamped to 0...1, red and blue swapped when the destination asks for it, each component times 31 (alpha 1) rounded
+// half up; written as the A1R5G5B5 word a k_1_5_5_5 texture's image holds (dest r16ui). One host texel of each guest
+// texel is read, the first of its `scale` x `scale`, and every host texel of the guest texel takes its value.
+//
+//   layout(set = 0, binding = 1, r16ui) writeonly uniform uimage2D dest;
+//   ivec2 at = source + ivec2(p / uint(scale)) * pixel;
+//   vec4 sum = vec4(0);
+//   for (int k = 0; k < samples; ++k) {
+//     int s = first + k;                   // the push constants' last member (offset 44)
+//     sum += floor(texelFetch(source, at + ivec2(s >> 1, s & 1) * scale, 0) * 255.0 + 0.5) * (1.0 / 255.0);
+//   }
+//   vec4 value = clamp(sum * bias, 0.0, 1.0);   // `bias` holds 2^bias / samples here; .zyxw when swapped
+//   uvec4 q = uvec4(floor(value * vec4(31.0, 31.0, 31.0, 1.0) + 0.5));
+//   imageStore(dest, dest + ivec2(p), uvec4(q.z | q.y << 5 | q.x << 10 | q.w << 15));
 #include <cstdint>
 #include <vector>
 
@@ -54,8 +71,11 @@ namespace any360::gfx::vk {
 
 std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
   // Fixed16Mode (renderer.h): 0 k_16_16_16_16 to 16-bit unorm, 1 half floats, 2 k_16_16_16_16 to half floats,
-  // 3 k_16_16_16_16 to 8-bit unorm, 4 the same with red and blue swapped.
-  const bool half_float = mode == 1, fixed_float = mode >= 2, to_half = mode == 1 || mode == 2, to_8 = mode >= 3;
+  // 3 k_16_16_16_16 to 8-bit unorm, 4 the same with red and blue swapped, 5 k_8_8_8_8 to k_1_5_5_5, 6 the same with
+  // red and blue swapped.
+  const bool to_1555 = mode == 5 || mode == 6;
+  const bool half_float = mode == 1, fixed_float = mode >= 2 && !to_1555, to_half = mode == 1 || mode == 2;
+  const bool to_8 = mode == 3 || mode == 4;
   spv::SpvBuildLogger logger;
   spv::Builder b(0x10000, 0, &logger);  // SPIR-V 1.0
   b.setMemoryModel(spv::AddressingModelLogical, spv::MemoryModelGLSL450);
@@ -76,15 +96,19 @@ std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
   const spv::Id source = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_source, "source");
   b.addDecoration(source, spv::DecorationDescriptorSet, 0);
   b.addDecoration(source, spv::DecorationBinding, 0);
-  const spv::Id t_dest = b.makeImageType(t_float, spv::Dim2D, false, false, false, 2,
-                                         to_half ? spv::ImageFormatRgba16f : to_8 ? spv::ImageFormatRgba8 : spv::ImageFormatRgba16);
+  const spv::Id t_uvec4 = b.makeVectorType(t_uint, 4);
+  const spv::Id t_dest = to_1555 ? b.makeImageType(t_uint, spv::Dim2D, false, false, false, 2, spv::ImageFormatR16ui)
+                                 : b.makeImageType(t_float, spv::Dim2D, false, false, false, 2,
+                                                   to_half ? spv::ImageFormatRgba16f
+                                                   : to_8  ? spv::ImageFormatRgba8
+                                                           : spv::ImageFormatRgba16);
   const spv::Id dest = b.createVariable(spv::NoPrecision, spv::StorageClassUniformConstant, t_dest, "dest");
   b.addDecoration(dest, spv::DecorationDescriptorSet, 0);
   b.addDecoration(dest, spv::DecorationBinding, 1);
   b.addDecoration(dest, spv::DecorationNonReadable);
-  const spv::Id t_region = b.makeStructType({t_ivec2, t_ivec2, t_uvec2, t_ivec2, t_int, t_int, t_float}, "Region");
-  const int offsets[7] = {0, 8, 16, 24, 32, 36, 40};
-  for (unsigned i = 0; i < 7; ++i) b.addMemberDecoration(t_region, i, spv::DecorationOffset, offsets[i]);
+  const spv::Id t_region = b.makeStructType({t_ivec2, t_ivec2, t_uvec2, t_ivec2, t_int, t_int, t_float, t_int}, "Region");
+  const int offsets[8] = {0, 8, 16, 24, 32, 36, 40, 44};
+  for (unsigned i = 0; i < 8; ++i) b.addMemberDecoration(t_region, i, spv::DecorationOffset, offsets[i]);
   b.addDecoration(t_region, spv::DecorationBlock);
   const spv::Id region = b.createVariable(spv::NoPrecision, spv::StorageClassPushConstant, t_region, "region");
 
@@ -124,18 +148,18 @@ std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
     const spv::Id scale_uvec = b.createCompositeConstruct(t_uvec2, {scale_u, scale_u});
     const spv::Id pixel = b.createUnaryOp(spv::OpBitcast, t_ivec2, b.createBinOp(spv::OpUDiv, t_uvec2, p, scale_uvec));
     const spv::Id within = b.createUnaryOp(spv::OpBitcast, t_ivec2, b.createBinOp(spv::OpUMod, t_uvec2, p, scale_uvec));
-    const spv::Id at = b.createBinOp(spv::OpIAdd, t_ivec2, b.createBinOp(spv::OpIAdd, t_ivec2, member(0),
-                                                                         b.createBinOp(spv::OpIMul, t_ivec2, pixel, member(3))),
-                                     within);
+    const spv::Id first_pixel = b.createBinOp(spv::OpIAdd, t_ivec2, member(0), b.createBinOp(spv::OpIMul, t_ivec2, pixel, member(3)));
+    const spv::Id at = to_1555 ? first_pixel : b.createBinOp(spv::OpIAdd, t_ivec2, first_pixel, within);
     const spv::Id zero = b.makeIntConstant(0);
     b.createStore(b.makeCompositeConstant(t_ivec4, {zero, zero, zero, zero}), sum);
     b.createStore(splat(0.0f), sum_f);
     for (int k = 0; k < 4; ++k) {  // at most four samples a pixel
       spv::Builder::If if_sample(b.createBinOp(spv::OpSLessThan, t_bool, b.makeIntConstant(k), samples),
                                  spv::SelectionControlMaskNone, b);
+      const spv::Id sample = to_1555 ? b.createBinOp(spv::OpIAdd, t_int, member(7), b.makeIntConstant(k)) : b.makeIntConstant(k);
       const spv::Id offset = b.createCompositeConstruct(
-          t_ivec2, {b.createBinOp(spv::OpIMul, t_int, b.makeIntConstant(k >> 1), scale),
-                    b.createBinOp(spv::OpIMul, t_int, b.makeIntConstant(k & 1), scale)});
+          t_ivec2, {b.createBinOp(spv::OpIMul, t_int, b.createBinOp(spv::OpShiftRightArithmetic, t_int, sample, b.makeIntConstant(1)), scale),
+                    b.createBinOp(spv::OpIMul, t_int, b.createBinOp(spv::OpBitwiseAnd, t_int, sample, b.makeIntConstant(1)), scale)});
       const spv::Id texel = b.createOp(
           spv::OpImageFetch, t_vec4,
           std::vector<spv::IdImmediate>{{true, b.createLoad(source, spv::NoPrecision)},
@@ -144,6 +168,12 @@ std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
                                         {true, zero}});
       if (half_float) {
         b.createStore(exact(spv::OpFAdd, t_vec4, b.createLoad(sum_f, spv::NoPrecision), texel), sum_f);
+      } else if (to_1555) {
+        const spv::Id byte =
+            call(GLSLstd450Floor, {exact(spv::OpFAdd, t_vec4, exact(spv::OpFMul, t_vec4, texel, splat(255.0f)), splat(0.5f))});
+        b.createStore(exact(spv::OpFAdd, t_vec4, b.createLoad(sum_f, spv::NoPrecision),
+                            exact(spv::OpFMul, t_vec4, byte, splat(1.0f / 255.0f))),
+                      sum_f);
       } else if (fixed_float) {
         const spv::Id word =
             call(GLSLstd450Floor, {exact(spv::OpFAdd, t_vec4, exact(spv::OpFMul, t_vec4, texel, splat(32767.0f)), splat(0.5f))});
@@ -157,7 +187,33 @@ std::vector<uint32_t> BuildFixed16ResolveShader(uint32_t mode) {
       }
       if_sample.makeEndIf();
     }
-    if (half_float || fixed_float) {
+    if (to_1555) {
+      const spv::Id factor = member(6);
+      spv::Id value = call(GLSLstd450FClamp, {exact(spv::OpFMul, t_vec4, b.createLoad(sum_f, spv::NoPrecision),
+                                                    b.createCompositeConstruct(t_vec4, {factor, factor, factor, factor})),
+                                              splat(0.0f), splat(1.0f)});
+      if (mode == 6) {
+        value = b.createOp(spv::OpVectorShuffle, t_vec4,
+                           std::vector<spv::IdImmediate>{{true, value}, {true, value}, {false, 2}, {false, 1}, {false, 0}, {false, 3}});
+      }
+      const spv::Id c31 = b.makeFloatConstant(31.0f), c1 = b.makeFloatConstant(1.0f);
+      const spv::Id q = b.createUnaryOp(
+          spv::OpConvertFToU, t_uvec4,
+          call(GLSLstd450Floor, {exact(spv::OpFAdd, t_vec4,
+                                       exact(spv::OpFMul, t_vec4, value, b.makeCompositeConstant(t_vec4, {c31, c31, c31, c1})),
+                                       splat(0.5f))}));
+      const auto field = [&](unsigned c, unsigned shift) {
+        const spv::Id v = b.createCompositeExtract(q, t_uint, c);
+        return shift ? b.createBinOp(spv::OpShiftLeftLogical, t_uint, v, b.makeUintConstant(shift)) : v;
+      };
+      const spv::Id word = b.createBinOp(
+          spv::OpBitwiseOr, t_uint, b.createBinOp(spv::OpBitwiseOr, t_uint, field(2, 0), field(1, 5)),
+          b.createBinOp(spv::OpBitwiseOr, t_uint, field(0, 10), field(3, 15)));
+      const spv::Id u0 = b.makeUintConstant(0);
+      const spv::Id to = b.createBinOp(spv::OpIAdd, t_ivec2, member(1), b.createUnaryOp(spv::OpBitcast, t_ivec2, p));
+      b.createNoResultOp(spv::OpImageWrite, {b.createLoad(dest, spv::NoPrecision), to,
+                                             b.createCompositeConstruct(t_uvec4, {word, u0, u0, u0})});
+    } else if (half_float || fixed_float) {
       const spv::Id count = b.createUnaryOp(spv::OpConvertSToF, t_float, samples);
       const spv::Id factor = exact(spv::OpFDiv, t_float, member(6), count);
       spv::Id value = exact(spv::OpFMul, t_vec4, b.createLoad(sum_f, spv::NoPrecision),
