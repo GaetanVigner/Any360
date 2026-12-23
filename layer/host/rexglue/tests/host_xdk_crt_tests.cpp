@@ -731,6 +731,20 @@ void SourceRewritten() {
   g_mode = Mode::kNative;
 }
 
+// The error line's bytes: where the sides first differ, how many bytes differ, each side's 8 bytes there and the
+// source's.
+void DifferenceText() {
+  std::vector<uint8_t> own(40), replacement(40), source(40);
+  for (uint32_t i = 0; i < 40; ++i) own[i] = replacement[i] = source[i] = uint8_t(i);
+  CHECK(DescribeBytes(own.data(), replacement.data(), 40, source.data()) == "the same bytes");
+  replacement[17] = 0xAA, replacement[18] = 0xBB, source[17] = 0xAA, source[18] = 0xBB;
+  CHECK(DescribeBytes(own.data(), replacement.data(), 40, source.data()) ==
+        "first different byte at +0x11, 2 bytes different; own code 1112131415161718, replacement AABB131415161718, "
+        "source now AABB131415161718");
+  CHECK(DescribeBytes(own.data(), replacement.data(), 20, nullptr) ==
+        "first different byte at +0x11, 2 bytes different; own code 111213, replacement AABB13");
+}
+
 int main() {
   g_memory.base = g_arena.data() - kArena;
   g_memory.physical_offset = 0;
@@ -746,6 +760,7 @@ int main() {
   PowHandler();
   VerifyAndBench();
   SourceRewritten();
+  DifferenceText();
   std::printf("host_xdk_crt_tests: %ld checks, %d failing\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
 }
