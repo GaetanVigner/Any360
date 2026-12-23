@@ -407,15 +407,15 @@
    "splitsecond": {
     "D3D runtime": {
      "total": 1231,
-     "ported": 0,
+     "ported": 15,
      "100x": 0,
-     "limit": 0
+     "limit": 3
     },
     "CRT": {
      "total": 861,
-     "ported": 0,
+     "ported": 6,
      "100x": 0,
-     "limit": 0
+     "limit": 1
     },
     "D3DX / XGraphics": {
      "total": 4308,
@@ -425,7 +425,7 @@
     },
     "XAPI": {
      "total": 373,
-     "ported": 0,
+     "ported": 2,
      "100x": 0,
      "limit": 0
     },
@@ -791,9 +791,9 @@
   },
   "all": {
    "total": 80555,
-   "ported": 462,
+   "ported": 485,
    "100x": 2,
-   "limit": 138
+   "limit": 142
   }
  },
  "titles": {

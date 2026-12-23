@@ -486,10 +486,33 @@
    ]
   },
   "splitsecond": {
-   "date": "2026-12-22", "repo": "af9693d 2026-12-17",
-   "counts": {"D3D runtime": {"total": 1231}, "D3DX / XGraphics": {"total": 4308}, "CRT": {"total": 861}, "XAPI": {"total": 373}, "audio (XAudio, XMA)": {"total": 1768}, "Xbox Live and voice (XOnline, XHV)": {"total": 257}, "libpng / zlib": {"total": 416}},
+   "date": "2026-12-23", "repo": "c2456d2 2026-12-23",
+   "counts": {"D3D runtime": {"total": 1231, "bound": 15}, "D3DX / XGraphics": {"total": 4308}, "CRT": {"total": 861, "bound": 6}, "XAPI": {"total": 373, "bound": 2}, "audio (XAudio, XMA)": {"total": 1768}, "Xbox Live and voice (XOnline, XHV)": {"total": 257}, "libpng / zlib": {"total": 416}},
    "middleware": {"Havok": 4603, "Bink": 132, "FMOD": 2541, "other middleware": 2873},
    "bound": [
+    {"address": "0x888BD660", "category": "CRT", "name": "strrchr", "handler": "CrtStrrchr"},
+    {"address": "0x888BDB30", "category": "CRT", "name": "wcslen", "handler": "CrtWcslen"},
+    {"address": "0x888BE8B0", "category": "CRT", "name": "_isnan", "handler": "CrtIsnan"},
+    {"address": "0x888BF930", "category": "CRT", "name": "strchr", "handler": "CrtStrchr"},
+    {"address": "0x888C5DC0", "category": "CRT", "name": "_get_exp", "handler": "CrtGetExp"},
+    {"address": "0x888CEDC8", "category": "CRT", "name": "mbtowc", "handler": "CrtMbtowc"},
+    {"address": "0x888D19C0", "category": "D3D runtime", "name": "D3D_TextureDimensions", "handler": "KIND"},
+    {"address": "0x888D1B28", "category": "D3D runtime", "name": "D3D_GpuFormatBlock", "handler": "KIND"},
+    {"address": "0x888D4070", "category": "D3D runtime", "name": "D3DDevice_SetRenderState_AlphaBlendEnable", "handler": "KIND"},
+    {"address": "0x888D4400", "category": "D3D runtime", "name": "D3DDevice_SetRenderState_SeparateAlphaBlendEnable", "handler": "KIND"},
+    {"address": "0x888D5208", "category": "D3D runtime", "name": "D3DDevice_SetRenderState_ViewportEnable", "handler": "KIND"},
+    {"address": "0x888D55C8", "category": "D3D runtime", "name": "D3DDevice_SetRenderState_PrimitiveResetIndex", "handler": "FIELD"},
+    {"address": "0x888D5828", "category": "D3D runtime", "name": "D3D_SetHiZControlByte1", "handler": "FIELD"},
+    {"address": "0x888D8428", "category": "D3D runtime", "name": "D3DResource_GetType", "handler": "KIND"},
+    {"address": "0x888D8720", "category": "D3D runtime", "name": "D3DResource_AddRef", "handler": "ResourceAddRefOrOriginal"},
+    {"address": "0x888D88C8", "category": "D3D runtime", "name": "D3DVertexBuffer_Unlock", "handler": "KIND"},
+    {"address": "0x888D9838", "category": "D3D runtime", "name": "D3DResource_Release", "handler": "ResourceReleaseOrOriginal"},
+    {"address": "0x888DBC78", "category": "D3D runtime", "name": "D3DDevice_SetIndices", "handler": "KIND"},
+    {"address": "0x888E4418", "category": "D3D runtime", "name": "D3DDevice_DrawVerticesUP", "handler": "KIND"},
+    {"address": "0x888EF190", "category": "D3D runtime", "name": "D3D dirty words", "handler": "D3dDirtyWords"},
+    {"address": "0x888EFE28", "category": "D3D runtime", "name": "D3D_LinkShaders", "handler": "LinkShadersOrOriginal"},
+    {"address": "0x888FD538", "category": "XAPI", "name": "SetLastError", "handler": "XapiSetLastError"},
+    {"address": "0x888FD588", "category": "XAPI", "name": "GetLastError", "handler": "XapiGetLastError"}
    ]
   },
   "svr2009": {

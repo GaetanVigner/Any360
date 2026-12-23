@@ -19201,6 +19201,25 @@
 }
 },
 {
+"id":"zlib 1.2.3 inflate_fast",
+"family":"zlib",
+"state":"missing",
+"uses":9,
+"source":"static call sites",
+"titles":{
+"crackdown":1,
+"fable2":1,
+"farcry3":1,
+"forza2":1,
+"gta4":1,
+"mirrorsedge":1,
+"sonic06":1,
+"splitsecond":1,
+"tdu":0,
+"svr2009":1
+}
+},
+{
 "id":"D3DDevice_EndVertices",
 "family":"D3D",
 "state":"missing",
