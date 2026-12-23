@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of tools/xaudio_bindings.py: its readers on statements written here (a lock's lis / addi pair, a step
-global's lis / lwz pair, a split and a fused vmaddfp, the fingerprint's register renaming), then, for every title
+global's lis / lwz pair, a split and a fused vmaddfp, the fingerprint's register renaming), the check of a title's
+bindings (--check-binds) and a title of several modules on folders written here, then, for every title
 whose generated code is at hand, that what it finds is what layer/xdk/CMakeLists.txt proves bit-exact (its
 XDK_MIX_BUILDS, XDK_I3DL2_BUILDS and XDK_EFFECT_BUILDS lists: addresses, lock, ramp, ramp form and reverb build; the
 vmaddfp form is read at build time, --vmaddfp-form) and that each line it writes names a proven build. Standard library
@@ -11,6 +12,7 @@ only.
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -96,6 +98,79 @@ def unit():
     check(not any('82111111' in l and l.startswith('ANY360') for l in lines), 'no line for a mix of an unknown form')
 
 
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding='utf-8')
+    return path
+
+
+def binds():
+    """--check-binds on sources and generated folders written here."""
+    function = 'DEFINE_REX_FUNC(sub_%s) {\n%s}\n'
+    split = MIX.split('\n', 1)[1].rsplit('}', 1)[0]
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        generated, module, absent = root / 'generated' / 'default', root / 'generated' / 'module', root / 'absent'
+        write(generated / 't_recomp.0.cpp', function % ('82000000', split) + function % ('82000100', '\treturn;\n'))
+        write(generated / 't_recomp.1.cpp', function % ('82000200', FUSED) + function % ('82000300', split + FUSED))
+        write(module / 'm_recomp.0.cpp', function % ('82000000', FUSED))
+
+        def checked(text, where=generated):
+            return xb.check_binds('title9', str(where), [write(root / 'src' / 'natives.cpp', text)])
+
+        agree = ('ANY360_XDK_BIND_XAUDIO_MIX(82000000, 0x829F102C, 0x82997D54, kSplit)\n'
+                 'ANY360_XDK_BIND_XAUDIO_MIX_RAMP(82000200, kA, kFused)\n'
+                 'ANY360_XDK_BIND_XAUDIO_I3DL2(82000200,\n    kB, kFused)  // kSplit\n')
+        check(checked(agree) == ([], [], 3), 'bindings that agree: %s' % (checked(agree),))
+        for line, right in (('ANY360_XDK_BIND_XAUDIO_MIX(82000000, 0x829F102C, 0x82997D54, kFused)', 'kSplit'),
+                            ('ANY360_XDK_BIND_XAUDIO_MIX_RAMP(82000200, kA, kSplit)', 'kFused'),
+                            ('ANY360_XDK_BIND_XAUDIO_I3DL2(82000200, kB, kSplit)', 'kFused')):
+            errors, notes, _ = checked('\n' + line + '\n')
+            wrong = 'kSplit' if right == 'kFused' else 'kFused'
+            check(len(errors) == 1 and not notes and all(w in errors[0] for w in (
+                'natives.cpp:2: error: title9: sub_82000', 'is bound ' + wrong, 'does vmaddfp ' + right,
+                '\n  ' + line.replace(wrong, right))), 'a binding that disagrees: %s' % errors)
+        for address in ('82000100', '82000300'):
+            errors = checked('ANY360_XDK_BIND_XAUDIO_I3DL2(%s, kB, kSplit)\n' % address)[0]
+            check(len(errors) == 1 and 'sub_%s has' % address in errors[0], 'no one form: %s' % errors)
+        errors, notes, count = checked('ANY360_XDK_BIND_XAUDIO_I3DL2(82FFFFFF, kB, kSplit)\n')
+        check(not errors and count == 0 and 'sub_82FFFFFF is not in' in notes[0], 'a function of another folder')
+        for text in ('', '// ANY360_XDK_BIND_XAUDIO_I3DL2(82000000, kB, kFused)\n',
+                     '/*\nANY360_XDK_BIND_XAUDIO_I3DL2(82000000, kB, kFused)\n*/\n',
+                     '#define BIND \\\n  ANY360_XDK_BIND_XAUDIO_I3DL2(82000000, kB, kFused)\n',
+                     'ANY360_XDK_BIND_XAUDIO_I3DL2_PROCESS(82000000, 0x83337070, 82000200)\n'
+                     'ANY360_XDK_BIND_XAUDIO_XMA_SUBMIT(82000000, kNone)\n'):
+            check(checked(text) == ([], [], 0), 'no binding: %r' % text)
+        after_string = 'auto p = "shaders/*";\nANY360_XDK_BIND_XAUDIO_I3DL2(82000000, kB, kFused)\n/* */\n'
+        check(len(checked(after_string)[0]) == 1, 'a binding after a string holding /*')
+        one = 'ANY360_XDK_BIND_XAUDIO_MIX(82000000, 0x829F102C, 0x82997D54, kSplit)\n'
+        check(checked(one, absent) == ([], [], 0), 'no generated code')
+        check(checked(one)[0] == [] and len(checked(one, module)[0]) == 1, 'each module against its own folder')
+
+
+def modules():
+    """A title whose "generated" is a list, and what is written for it."""
+    root = xb.ROOT
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            xb.ROOT = Path(folder)
+            write(xb.ROOT / 'titles' / 'one' / 'pipeline.json', '{"generated": "a/default"}')
+            write(xb.ROOT / 'titles' / 'two' / 'progress.json', '{"generated": ["a/default", "a/game"]}')
+            check(xb.generated_dirs('one') == ['a/default'], 'one folder')
+            check(xb.generated_dirs('two') == ['a/default', 'a/game'], 'two folders')
+    finally:
+        xb.ROOT = root
+    reverb = {'reverb': '823EFE68', 'build': 'B', 'madd': 'split'}
+    parts = [('a/default', 0, [], []), ('a/game', 9, [], [reverb])]
+    lines = xb.render('two', parts, False).splitlines()
+    check(lines[:3] == ['// Module default (a/default):', '// No generated code here.', '// Module game (a/game):'] and
+          'ANY360_XDK_BIND_XAUDIO_I3DL2(823EFE68, kB, kSplit)' in lines[3:], 'each module\'s lines: %s' % lines)
+    check(json.loads(xb.render('two', parts, True))['modules'][1] ==
+          {'generated': 'a/game', 'mix': [], 'i3dl2': [reverb]}, 'each module\'s JSON')
+    check(json.loads(xb.render('one', parts[1:], True)) == {'title': 'one', 'mix': [], 'i3dl2': [reverb]} and
+          xb.render('one', parts[1:], False) == '\n'.join(xb.lines_for('one', [], [reverb])), 'one module: as before')
+
+
 def proven():
     text = (ROOT / 'layer' / 'xdk' / 'CMakeLists.txt').read_text(encoding='utf-8')
     lists = {}
@@ -110,7 +185,7 @@ def titles():
     for title, address, lock, ramp, ramp_form in lists['XDK_MIX_BUILDS']:
         generated = None
         try:
-            generated = xb.generated_dir(title)
+            generated = xb.generated_dirs(title)[0]
         except SystemExit:
             pass
         if not generated or not Path(generated).exists():
@@ -138,6 +213,8 @@ def titles():
 
 def main():
     unit()
+    binds()
+    modules()
     if '--titles' in sys.argv[1:]:
         titles()
     print('test_xaudio_bindings: %s' % ('FAIL (%d)' % failures if failures else 'ok'))

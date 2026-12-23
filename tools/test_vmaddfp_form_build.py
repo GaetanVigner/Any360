@@ -36,7 +36,7 @@ def check(condition, what):
 def copy_of(title, address):
     """The title's generated body of sub_<address>, renamed sub_82000000; None when its code is not here."""
     try:
-        generated = xb.generated_dir(title)
+        generated = xb.generated_dirs(title)[0]
     except SystemExit:
         return None
     if not Path(generated).exists():

@@ -426,6 +426,10 @@ if(Python3_Interpreter_FOUND)
            COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_vmaddfp_form_build.py
                    ${CMAKE_COMMAND} ${CMAKE_MAKE_PROGRAM} ${CMAKE_CURRENT_BINARY_DIR}/vmaddfp_form_build)
   set_tests_properties(tools_vmaddfp_form_build_tests PROPERTIES SKIP_RETURN_CODE 77)
+  # A title's XAudio bindings checked against its generated code's vmaddfp in its build (any360_check_xaudio_binds).
+  add_test(NAME tools_xaudio_check_build_tests
+           COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/../../tools/test_xaudio_check_build.py
+                   ${CMAKE_COMMAND} ${CMAKE_MAKE_PROGRAM} ${CMAKE_CURRENT_BINARY_DIR}/xaudio_check_build)
 endif()
 # The D3D binders' natives on Crackdown's and Mirror's Edge's layouts against those titles' own functions (their
 # recompiled statements made into models by tools/ppc_model.py into the build folder): the end-to-end test of the
