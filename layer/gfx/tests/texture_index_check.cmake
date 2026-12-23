@@ -1,0 +1,40 @@
+# <name>_texture_index_check: a GPU test run with ANY360_TEXTURE_INDEX=check (every texture lookup by address made by
+# the index and by the walk it replaces, compared). Fails when the test fails, when a lookup differed ("the walk
+# found"), when no "texture index check: <n> lookups, <m> mismatches" line was printed (a cache destroyed prints
+# one), when a line reports mismatches, or when the lookups add up to 0. A test that found no device ("<name>:
+# skipped") passes here and is reported skipped (SKIP_REGULAR_EXPRESSION).
+#
+#   cmake -DEXE=<test.exe> -DNAME=<test name> -P texture_index_check.cmake
+if(NOT EXE OR NOT NAME)
+  message(FATAL_ERROR "EXE and NAME must be set")
+endif()
+set(ENV{ANY360_TEXTURE_INDEX} check)
+execute_process(COMMAND "${EXE}" RESULT_VARIABLE result OUTPUT_VARIABLE out ERROR_VARIABLE out)
+message("${out}")
+if(NOT result EQUAL 0)
+  message(FATAL_ERROR "${NAME}_texture_index_check: ${NAME} failed (${result})")
+endif()
+if(out MATCHES "${NAME}: skipped")
+  message(STATUS "${NAME}_texture_index_check: ${NAME} skipped")
+  return()
+endif()
+if(out MATCHES "the walk found")
+  message(FATAL_ERROR "${NAME}_texture_index_check: the index and the walk found different textures")
+endif()
+string(REGEX MATCHALL "texture index check: [0-9]+ lookups, [0-9]+ mismatches" lines "${out}")
+if(NOT lines)
+  message(FATAL_ERROR "${NAME}_texture_index_check: no texture index check summary printed")
+endif()
+set(lookups 0)
+foreach(line IN LISTS lines)
+  string(REGEX MATCH "check: ([0-9]+) lookups, ([0-9]+) mismatches" _ "${line}")
+  math(EXPR lookups "${lookups} + ${CMAKE_MATCH_1}")
+  if(NOT CMAKE_MATCH_2 EQUAL 0)
+    message(FATAL_ERROR "${NAME}_texture_index_check: ${line}")
+  endif()
+endforeach()
+if(lookups EQUAL 0)
+  message(FATAL_ERROR "${NAME}_texture_index_check: no texture lookup was made")
+endif()
+list(LENGTH lines caches)
+message(STATUS "${NAME}_texture_index_check: ${lookups} lookups over ${caches} caches, 0 mismatches")

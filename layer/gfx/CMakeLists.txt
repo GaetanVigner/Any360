@@ -222,6 +222,14 @@ add_executable(gfx_texture_watch_tests tests/gfx_texture_watch_tests.cpp)
 target_link_libraries(gfx_texture_watch_tests PRIVATE any360_gfx_vulkan)
 target_compile_options(gfx_texture_watch_tests PRIVATE -Wall -Wextra)
 add_test(NAME gfx_texture_watch_tests COMMAND gfx_texture_watch_tests)
+# The same GPU tests with every texture lookup by address made by the span index and by the walk it replaces
+# (ANY360_TEXTURE_INDEX=check): any difference, no summary or no lookup at all fails (texture_index_check.cmake).
+foreach(check_test IN ITEMS gfx_render_tests gfx_texture_watch_tests gfx_resource_tests)
+  add_test(NAME ${check_test}_texture_index_check
+           COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:${check_test}> -DNAME=${check_test}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/texture_index_check.cmake)
+  set_tests_properties(${check_test}_texture_index_check PROPERTIES SKIP_REGULAR_EXPRESSION "${check_test}: skipped")
+endforeach()
 
 add_executable(gfx_texture_load_tests tests/gfx_texture_load_tests.cpp)
 target_link_libraries(gfx_texture_load_tests PRIVATE any360_gfx_vulkan)

@@ -46,7 +46,21 @@ report. The same walk was in `CachedOver` (asked per resolve), `CompressedOver` 
   in key order among equal ages: the index version breaks ties on the key (`Texture::key`, the map node's key), so it
   picks the same one.
 - Switch (`ANY360_TEXTURE_INDEX`, read at construction, or `SetSpanLookup`): unset = index; `linear` = the walk as it
-  was; `check` = both, the walk's result applied, each difference counted (`index_mismatches()`).
+  was; `check` = both, the walk's result applied, each difference counted (`index_mismatches()`), the first 16 printed
+  and `texture index check: <n> lookups, <m> mismatches` printed on stderr when the cache is destroyed. In `check`, the
+  several-ranges `MemoryChanged` compares the union of the index's lookups a range against its one pass on every call
+  (whichever side of the 16x threshold), so a cache with few textures is checked too.
+- CTest `gfx_render_tests_texture_index_check`, `gfx_texture_watch_tests_texture_index_check`,
+  `gfx_resource_tests_texture_index_check` (`tests/texture_index_check.cmake`): each test run with
+  `ANY360_TEXTURE_INDEX=check`; it fails when the test fails, when a lookup differed, when no summary line is printed,
+  when a summary reports a mismatch, or when the lookups add up to 0; a test that finds no device is reported skipped.
+  The script was checked on fake outputs (pass, mismatch, no summary, 0 lookups, skipped, failing test: the expected
+  result each). Registered like `gfx_render_tests_checkpoints`: plain CTest entries, run by the suite's CTest pass on
+  the default device (the per-GPU `-Gpus` loop runs the base tests under validation, not these).
+  Lookups expected in each, from reading the tests (not run): `gfx_render_tests` resolves (`MemoryChanged` of the
+  destination, `CachedOver`) and calls `MemoryChanged` itself; `gfx_texture_watch_tests` reports CPU writes and
+  `QueueMemoryChanged` (the several-ranges `MemoryChanged`, checked on every call in `check`); `gfx_resource_tests`
+  resolves into guest memory every frame and evicts textures.
 
 ## Tests
 
@@ -115,7 +129,8 @@ on these figures.
   `gfx_resource_tests` and a replay under `ANY360_TEXTURE_INDEX=check` must print `texture index check: <n> lookups, 0
   mismatches` when each cache is destroyed (stderr; the first 16 mismatches are printed with their range).
 - The full suite (`layer\sys\test.ps1` without `-BuildOnly`) was not run: GPUs were reserved for other sessions. Only
-  the build (`-BuildOnly`, every test program registered) and the CPU-only `gfx_span_index_tests` ran.
+  the build (`-BuildOnly`, every test program registered; rebased on 0.1.1134 and prebuilt for the suite) and the
+  CPU-only `gfx_span_index_tests` ran.
 - Fable II in game: the profile's 0.8 s is not re-measured, and which overload it is spent in is not known. Under a
   memory watch the CPU's writes arrive through `TakeChanges` into the several-ranges overload, where the index is used
   only while textures >= 16 x ranges after the merge: the gain on those 0.8 s depends on the ranges a call there.
@@ -129,16 +144,17 @@ on these figures.
 Set-Location F:\Any360\any360-fn-c3
 # The suite with the GPU tests under the validation layer on both GPUs:
 Invoke-WithMachineLock -Lot G -Name 'c3 suite' -ScriptBlock { & powershell -NoProfile -ExecutionPolicy Bypass -File .\layer\sys\test.ps1 -Gpus NVIDIA,Radeon -Nasm 'F:\Crackdown\tools\nasm\nasm-2.16.03\nasm.exe' }
-# The texture tests with the index checked against the walk on every lookup:
+# The texture tests with the index checked against the walk on every lookup (also run by the suite's CTest pass):
+$ctest = 'F:/VisualStudio/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/ctest.exe'
+Invoke-WithMachineLock -Lot G -Name 'c3 check' -ScriptBlock { & $ctest --test-dir out\sys -R '_texture_index_check$' --output-on-failure }
 $env:ANY360_TEXTURE_INDEX = 'check'
-Invoke-WithMachineLock -Lot G -Name 'c3 check' -ScriptBlock { .\out\sys\gfx\gfx_render_tests.exe; .\out\sys\gfx\gfx_texture_watch_tests.exe; .\out\sys\gfx\gfx_resource_tests.exe }
 # A replay of a capture (any title's; Fable II's for the profile) the same way:
 Invoke-WithMachineLock -Lot G -Name 'c3 replay check' -ScriptBlock { .\out\sys\gfx\gfx_replay.exe <capture> }
 Remove-Item Env:\ANY360_TEXTURE_INDEX
 ```
 
-A mismatch shows only on stderr (`texture index check: ...`); it does not change a test's exit code. Read the lines
-`texture index check: <n> lookups, <m> mismatches` and require m = 0.
+The `_texture_index_check` CTest entries fail on a mismatch. Run by hand (the replay), a mismatch shows only on stderr
+and does not change the exit code: read `texture index check: <n> lookups, <m> mismatches` and require m = 0.
 
 Then Fable II's profile again (Ports handler: game runs are theirs), `TextureCache::MemoryChanged` and `CachedOver`
 against 0.1.1116's 0.8 s, and an A/B with `ANY360_TEXTURE_INDEX=linear` as the before.

@@ -2620,19 +2620,38 @@ void TextureCache::MemoryChanged(std::vector<std::pair<uint32_t, uint32_t>>& ran
   }
   ranges.resize(merged + 1);
   bool changed = false;
-  if (!reversed && span_lookup_ != SpanLookup::kLinear && ranges.size() * kRangesPerTextureLookup <= textures_.size()) {
+  if (!reversed && span_lookup_ == SpanLookup::kIndex && ranges.size() * kRangesPerTextureLookup <= textures_.size()) {
     for (const auto& [b, e] : ranges) {
-      ForEachOver(b, e, [&](Texture* texture) { return texture->validated = 0, changed = true, false; });
+      span_index_.Visit(b, e, [&](Texture* texture) { return texture->validated = 0, changed = true, false; });
     }
     if (changed) ++version_;
     return;
   }
-  for (auto& [key, texture] : textures_) {
-    if (!texture) continue;
-    // The first range ending after the texture's start (the merged ranges' ends are sorted too).
-    const auto it = std::upper_bound(ranges.begin(), ranges.end(), texture->begin,
+  // The first range ending after the texture's start (the merged ranges' ends are sorted too).
+  const auto over = [&](const Texture& texture) {
+    const auto it = std::upper_bound(ranges.begin(), ranges.end(), texture.begin,
                                      [](uint32_t at, const std::pair<uint32_t, uint32_t>& r) { return at < r.second; });
-    if (it != ranges.end() && it->first < texture->end) texture->validated = 0, changed = true;
+    return it != ranges.end() && it->first < texture.end;
+  };
+  if (span_lookup_ == SpanLookup::kCheck && !reversed) {
+    check_walk_.clear(), check_index_.clear();
+    for (const auto& [key, texture] : textures_) {
+      if (texture && over(*texture)) check_walk_.push_back(texture.get());
+    }
+    for (const auto& [b, e] : ranges) {
+      span_index_.Visit(b, e, [&](Texture* texture) { return check_index_.push_back(texture), false; });
+    }
+    std::sort(check_walk_.begin(), check_walk_.end());
+    std::sort(check_index_.begin(), check_index_.end());
+    check_index_.erase(std::unique(check_index_.begin(), check_index_.end()), check_index_.end());
+    ++index_checks_;
+    if (check_walk_ != check_index_ && ++index_mismatches_ <= 16) {
+      std::fprintf(stderr, "texture index check: %zu ranges from [0x%X, 0x%X): the walk found %zu textures, the index %zu\n",
+                   ranges.size(), ranges.front().first, ranges.back().second, check_walk_.size(), check_index_.size());
+    }
+  }
+  for (auto& [key, texture] : textures_) {
+    if (texture && over(*texture)) texture->validated = 0, changed = true;
   }
   if (changed) ++version_;
 }
