@@ -9,6 +9,8 @@
   {"kind": "_wcsicmp", "sha256": "9566aa146ef3c007b1469bc69e2c8a93accf687e410ac1f6e589759ad8edd3ab", "length": 50, "from": "crackdown 0x82ABAED0"},
   {"kind": "_wcsicmp_unchecked", "sha256": "14d2a528f1c99dfc8a125f7d3421cf404d0c8072f9ca508b4b3b3518d6a5f8f3", "length": 49, "from": "mirrorsedge 0x829E3F60"},
   {"kind": "strtol", "sha256": "13ee78d6f7e3e684264070e6ee1e0bf32d8e0d6f225d935a7940ce1866679496", "length": 182, "from": "codbo 0x825FAC50", "registers": [3, 4, 5, 6]},
+  {"kind": "strtol", "sha256": "9cfdbddceaeb76d28364fb9e35b959475cdb30c3fb0044913675dd7e67f2ebf6", "length": 187, "from": "splitsecond 0x980CD338", "registers": [3, 4, 5, 6]},
+  {"kind": "strtol", "sha256": "f7f3da1c0beed3ae8142b27100c170f589901c50e706e339b6df69b7dca833a1", "length": 187, "from": "splitsecond 0x888BFB10", "registers": [3, 4, 5, 6]},
   {"kind": "strtol", "sha256": "ac6f7481e763b42ffa2a5f25ad59d6e4bb53f68de9e262764a175cce017f9c6c", "length": 189, "from": "crackdown 0x82ABB320", "registers": [4, 5, 6, 7]},
   {"kind": "strtol", "sha256": "3c09676544d92c92778e150e4072cf382e3323492bcebcfbc566950f3a1c44e1", "length": 188, "from": "mirrorsedge 0x829E7EB0", "registers": [4, 5, 6, 7]},
   {"kind": "_strtoi64", "sha256": "f76034b830801a29d01a33dc1e94bb853aef98b8efa9c3d74d989f4e46dcf700", "length": 182, "from": "crackdown 0x82AC4618", "registers": [4, 5, 6, 7]},

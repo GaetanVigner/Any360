@@ -291,9 +291,12 @@ def save_first(body):
 
 
 def wrapper_moves(body):
-    """For an entry made of moves and constants then a tail branch: (target, {register: ('arg', n) | ('const', v)})."""
-    if not 2 <= len(body) <= 12:
+    """For an entry made of moves and constants then a tail branch: (target, {register: ('arg', n) | ('const', v)}).
+    The entry ends at that branch: the recompiler may have merged the code after it (register save helpers)."""
+    end = next((i for i, (ins, _) in enumerate(body[:12]) if ins.startswith('b ')), 0)
+    if not end:
         return None
+    body = body[:end + 1]
     m = re.match(r'^b 0x([0-9a-f]{8})$', body[-1][0])
     if not m or body[-1][1]:
         return None

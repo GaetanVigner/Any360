@@ -100,6 +100,28 @@ class XdkCrtTests(unittest.TestCase):
         for address in (BAD_END, BAD_STRING, BAD_FLAGS, OTHER):
             self.assertNotIn(address, found)
 
+    def test_core_without_locale_argument(self):
+        # Split/Second's SKIPPER.DLL: the core takes the string first (no locale), strtol sets the flags alone and atoi
+        # goes through strtol, merged with the register save helper after it; both entries' arguments end in the
+        # core's registers.
+        sig = signatures()
+        sig['functions'][0]['registers'] = [3, 4, 5, 6]
+        self.write([(CORE, CORE_ASM), (ENTRY, ['li r6,0', 'b 0x%08x' % CORE]),
+                    (ATOI, ATOI_ASM + ['li r11,-32', 'stvx v30,r11,r12', 'blr'])])
+        found = {a: (k, p) for a, k, p in xdk_crt.recognise(str(self.dir), sig)}
+        self.assertEqual(found[ENTRY][1]['registers'], [3, 4, 5, None])
+        self.assertEqual((found[ENTRY][1]['base'], found[ENTRY][1]['flags']), (0, 0))
+        self.assertEqual(found[ATOI][1]['registers'], [3, None, None, None])
+        self.assertEqual((found[ATOI][1]['base'], found[ATOI][1]['flags']), (10, 0))
+
+    def test_split_second_core_signatures(self):
+        # The one body of SKIPPER.DLL and SPLITSECOND1.DLL has a signature a module: the low half of the locale
+        # pointer's address, in a load, is part of the hash.
+        sig = {s['from']: s for s in xdk_crt.load_signatures()['functions']}
+        for source in ('splitsecond 0x980CD338', 'splitsecond 0x888BFB10'):
+            self.assertEqual((sig[source]['kind'], sig[source]['length'], sig[source]['registers']),
+                             ('strtol', 187, [3, 4, 5, 6]))
+
     def test_core_without_locale(self):
         asm = [('mr r10,r3', None) if i[0] == 'lwz r10,17608(r10)' else i for i in CORE_ASM]
         self.write([(CORE, asm)])
