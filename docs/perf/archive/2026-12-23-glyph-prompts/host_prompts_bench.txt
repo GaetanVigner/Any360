@@ -1,0 +1,3 @@
+host_prompts_tests: the function alone: 0.40 ns a call, 0.000 allocations and 0.0 bytes a call
+host_prompts_tests: bound: 21.33 ns a call, 0.000 allocations and 0.0 bytes a call
+host_prompts_tests: 0 failing checks

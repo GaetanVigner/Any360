@@ -395,6 +395,55 @@ RGBA8, DXT1, DXT5 images (compared to golden PNGs); no change to an unlisted tex
 only. In game: side-by-side captures before/after a swap and per family, and the texture
 cache's frame cost with and without the table (against the original path).
 
+### Declared prompt functions (mechanism C, built 2026-12-23)
+
+The title draws "button N" from its own art, N one of its own ids for the controls of its controller; its adapter
+declares the ids and the art, and the title's function is called with the id of the place the bound physical control
+has on an Xbox pad.
+
+- `any360/sys/input_prompts.h`: `PromptTable`, the title's ids, each naming a control of its controller (`a`, `lb`,
+  a whole stick axis `left_y` or one half `left_y+` / `left_y-`), and its art sets, each covering some families. In code,
+  or read from a declaration file:
+
+  ```json
+  {"version": 1,
+   "controls": {"1": "a", "2": "b", "13": "left_x-", "15": "left_x+"},
+   "art": {"xenon": ["xbox360", "xbox_one", "generic"], "ps3": ["ps3", "ps4", "ps5"]}}
+  ```
+
+  `ChoosePrompt(table, asked, answer)` takes the glyph query's answer for the asked id's control
+  (`GlyphQuery::For`, the host's `PlayerGlyph`) and returns a `PromptChoice`:
+  - `kTitle`: draw `id` from the art set `art_set`. This is the id at the bound control's Xbox place (`XboxPlaceOf`:
+    `east` -> B, `left_y+` -> the left stick up). A half asked follows its axis to the axis it is bound to.
+  - `kGlyphs`: the title has no art for the shown family (Switch, Steam Deck, keyboard), or has no id for the bound
+    place (guide, touchpad). It draws the id it asked for, and its adapter's glyph pages (mechanism A) draw Any360's
+    glyph over that art.
+  - `kUnbound`: nothing of the family's kind is bound (a keyboard with no key for the control).
+
+  The device in use and the player's own profile come from the query, so the prompts follow a pad picked up, a switch to
+  the keyboard, and split-screen players. With no bindings and an Xbox pad every id is drawn as asked. No allocation a
+  call.
+- `any360/host/prompts.h`: `ANY360_PROMPT_BIND(address, PromptIdBinding{table, register, user})` binds a title function
+  that takes an id in an argument register (r3..r10), with `art_set` the title's art set the function draws from. The
+  id is replaced when the choice is `kTitle` in that set. Otherwise the function runs with its own arguments, and the
+  title's glyph pages show the bound control: a family the title has art for, but in a set this function does not
+  draw from, counts as no art. `art_set = -1` is for an adapter that switches the function's art to each choice's
+  `art_set` itself (a texture folder it points elsewhere), and declaring the sets is then its promise to do so. A function whose ids come in another shape (a record, a string, an id read
+  from memory) gets a wrapper of the title's own that calls `ChoosePromptFor(table, user, id)`.
+- **Device changes:** the title's function is asked when the title builds a prompt. A title that keeps a prompt it
+  built (a string, a texture path, a Flash variable) builds it again when `PlayerGlyphGeneration()` moves, from its
+  adapter. A prompt the title never rebuilds keeps the family it was built for. Where the title's glyph pages
+  (mechanism A) cover the same art, the rebuild is required, not optional: a prompt built with a remapped id on one
+  device and shown on a family without the title's art would have its page draw the binding of the id it was
+  remapped to. So automatic device switching holds only for prompts the adapter can make the title rebuild.
+- **Inverted axes:** an axis bound with `invert` keeps the half asked. The answer names the bound axis, not its sign.
+- Tests: `sys_input_prompts_tests` (the table and its file, every place, identity, swaps, families with and without the
+  title's art, the keyboard, halves, a button on an axis, a player's profile, the generation, no allocation; `--bench`
+  times `ChoosePrompt`); `host_prompts_tests` (the binding through the ABI, every register case; `--bench` against
+  the function alone).
+- First adapter, planned: Far Cry 3. Its repository's `docs/GLYPHS.md` has the data: Dunia's control ids, and its
+  text and QTE prompt builders. Mechanism A is the fallback for the families its art does not cover.
+
 ## 5. The test benches
 
 Surveyed 2026-11-14 (data and generated code of each title's repository). All four read the pad through
@@ -467,7 +516,7 @@ Each block gets its unit tests before it is used in game, and is turned on only 
 | 3 | Glyph sets and `GlyphFor` (section 3) | sets complete for every family; query tests; the launcher draws from the same sets |
 | 4 | Launcher controls module (section 6) | module tests; a swap made in the launcher reaches the game's input |
 | 5 | Mechanism E (font glyph records) and the first title adapter, Crackdown's (its overlay on the Any360 API) | E's tests on a synthetic font table; Crackdown's pad prompts follow a swap and a device change, side by side captures; cost measured |
-| 6 | The other adapters, each bringing the mechanism it needs: Simpsons (B, tokens; `buttons.ffn`), TDU (A, clip bitmaps; `/:WhatButton`), CoD (its binds, C7), Mirror's Edge (its prompts; its UE3 bindings), Crackdown's XUI images | each test bench's pad prompts follow the bindings and the device |
+| 6 | The other adapters, each bringing the mechanism it needs: Simpsons (B, tokens; `buttons.ffn`), TDU (A, clip bitmaps; `/:WhatButton`), CoD (its binds, C7), Mirror's Edge (its prompts; its UE3 bindings), Crackdown's XUI images, Far Cry 3 (C, declared prompt functions: built 2026-12-23) | each test bench's pad prompts follow the bindings and the device |
 | 6b | Layer 2, the title's actions (section 2): adapters declaring actions read from the title's data (Mirror's Edge's `GBA_*`, CoD's binds), Any360's bindings written into the title's table, its in-game editor synced or locked (C7, C9); the launcher shows actions | an action moved alone in game; the in-game controls screen shows the launcher's binding or points to the launcher |
 | 7 | Keyboard and mouse prompt glyphs (the Crackdown pack's keycaps) | prompts show keys when the keyboard is in use |
 | later | Fine-tuning, closer to a remaster: text fonts, higher-resolution or redrawn art for a title's own glyphs, upscaled textures, action names in the launcher | per title |
