@@ -1,0 +1,220 @@
+#include "any360/host/engine_natives.h"
+
+#include <rex/cvar.h>
+#include <rex/logging.h>
+#include <rex/system/xmemory.h>
+
+#include <atomic>
+#include <cstring>
+#include <iterator>
+#include <mutex>
+#include <string>
+#include <vector>
+
+REXCVAR_DECLARE(bool, any360_xdk_natives);
+REXCVAR_DECLARE(bool, any360_xdk_verify);
+REXCVAR_DECLARE(std::string, any360_xdk_skip);
+
+namespace any360::host::rexglue::engines {
+
+namespace {
+
+namespace lh = any360::engines::lionhead;
+constexpr uint32_t kFunctions = uint32_t(Function::kCount);
+constexpr const char* kNames[kFunctions] = {"LionheadHuffmanDxt1Image", "LionheadHuffmanAlphaImage"};
+
+enum class Mode : uint32_t { kNative, kOriginal, kVerify };
+
+struct Counters {
+  std::atomic<uint64_t> calls{0}, declined_r5{0}, declined{0}, verified{0}, different{0};
+};
+Counters g_counts[kFunctions];
+uint64_t g_reported[kFunctions][5] = {};
+std::mutex g_report_lock;
+
+any360::xdk::Memory g_memory;
+Mode g_modes[kFunctions] = {};
+
+std::atomic<bool> g_resolved{false};
+
+Mode ModeOf(Function f, uint8_t* base) {
+  if (!g_resolved.load(std::memory_order_acquire)) [[unlikely]] {
+    std::lock_guard<std::mutex> lock(g_report_lock);
+    if (!g_resolved.load(std::memory_order_relaxed)) Resolve(base);
+  }
+  return g_modes[uint32_t(f)];
+}
+
+// The registers a caller of the decoders can read after the call: the non-volatile ones, and the floating-point
+// control bits the guest owns (the alpha decoder's level setup clears the flush mode).
+constexpr PPCRegister PPCContext::* kNonVolatile[] = {
+    &PPCContext::r1, &PPCContext::r2, &PPCContext::r13, &PPCContext::r14, &PPCContext::r15, &PPCContext::r16,
+    &PPCContext::r17, &PPCContext::r18, &PPCContext::r19, &PPCContext::r20, &PPCContext::r21, &PPCContext::r22,
+    &PPCContext::r23, &PPCContext::r24, &PPCContext::r25, &PPCContext::r26, &PPCContext::r27, &PPCContext::r28,
+    &PPCContext::r29, &PPCContext::r30, &PPCContext::r31, &PPCContext::f14, &PPCContext::f15, &PPCContext::f16,
+    &PPCContext::f17, &PPCContext::f18, &PPCContext::f19, &PPCContext::f20, &PPCContext::f21, &PPCContext::f22,
+    &PPCContext::f23, &PPCContext::f24, &PPCContext::f25, &PPCContext::f26, &PPCContext::f27, &PPCContext::f28,
+    &PPCContext::f29, &PPCContext::f30, &PPCContext::f31};
+constexpr const char* kNonVolatileNames[] = {
+    "r1", "r2", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26",
+    "r27", "r28", "r29", "r30", "r31", "f14", "f15", "f16", "f17", "f18", "f19", "f20", "f21", "f22", "f23", "f24",
+    "f25", "f26", "f27", "f28", "f29", "f30", "f31"};
+const char* RegisterDifference(const PPCContext& a, const PPCContext& b) {
+  for (size_t i = 0; i < std::size(kNonVolatile); ++i) {
+    if ((a.*kNonVolatile[i]).u64 != (b.*kNonVolatile[i]).u64) return kNonVolatileNames[i];
+  }
+  const uint32_t mask = PPCFPSCRRegister::GuestMask;
+  if ((a.fpscr.csr & mask) != (b.fpscr.csr & mask)) return "fpscr";
+  return nullptr;
+}
+
+struct Saved {
+  std::vector<std::pair<uint32_t, std::vector<uint8_t>>> ranges;
+  void Take(uint64_t begin, uint64_t end) {
+    ranges.emplace_back(uint32_t(begin), std::vector<uint8_t>(g_memory.Host(uint32_t(begin)),
+                                                              g_memory.Host(uint32_t(begin)) + (end - begin)));
+  }
+  void Put() const {
+    for (const auto& [at, bytes] : ranges) std::memcpy(g_memory.Host(at), bytes.data(), bytes.size());
+  }
+};
+
+// `native(ctx, plan)`: the native on the registers (writing nothing, and giving the ranges it would write, when `plan`
+// is set); false when it declines. `frame`: the bytes below r1 the native reads (the caller's tree builder's locals).
+template <class Native>
+void Run(Function f, PPCContext& ctx, uint8_t* base, GuestFunction original, const LionheadHuffmanBuild& build,
+         uint32_t frame, Native native) {
+  Counters& c = g_counts[uint32_t(f)];
+  c.calls.fetch_add(1, std::memory_order_relaxed);
+  const Mode mode = ModeOf(f, base);
+  if (mode == Mode::kOriginal) {
+    original(ctx, base);
+    return;
+  }
+  if (LionheadHuffmanCallerReadsR5(g_memory, ctx, build)) {
+    c.declined_r5.fetch_add(1, std::memory_order_relaxed);
+    original(ctx, base);
+    return;
+  }
+  if (mode == Mode::kNative) {
+    if (!native(ctx, nullptr)) {
+      c.declined.fetch_add(1, std::memory_order_relaxed);
+      original(ctx, base);
+    }
+    return;
+  }
+  lh::huffman::Ranges plan;
+  if (!native(ctx, &plan)) {
+    c.declined.fetch_add(1, std::memory_order_relaxed);
+    original(ctx, base);
+    return;
+  }
+  // Both sides from the call's memory: the title's code, then the native on the same bytes; the title's result stands.
+  Saved before, after;
+  const uint32_t r1 = ctx.r1.u32;
+  before.Take(r1 - frame, r1);
+  for (int i = 0; i < plan.writes; ++i) before.Take(plan.written[i].begin, plan.written[i].end);
+  const PPCContext entry = ctx;
+  original(ctx, base);
+  for (int i = 0; i < plan.writes; ++i) after.Take(plan.written[i].begin, plan.written[i].end);
+  before.Put();
+  PPCContext side = entry;
+  const bool taken = native(side, nullptr);
+  const char* differs = taken ? RegisterDifference(ctx, side) : "declined on the second try";
+  uint32_t at = 0;
+  for (size_t i = 0; taken && !differs && i < after.ranges.size(); ++i) {
+    const auto& [begin, bytes] = after.ranges[i];
+    const uint8_t* now = g_memory.Host(begin);
+    for (size_t k = 0; k < bytes.size(); ++k) {
+      if (now[k] != bytes[k]) {
+        differs = "memory", at = begin + uint32_t(k);
+        break;
+      }
+    }
+  }
+  after.Put();
+  ctx.fpscr.setcsr(ctx.fpscr.csr);
+  c.verified.fetch_add(1, std::memory_order_relaxed);
+  if (differs && c.different.fetch_add(1, std::memory_order_relaxed) < 20) {
+    REXLOG_WARN("Any360 engines: {}: r3 {:08X} r4 {:08X} lr {:08X}: the native differs ({}{})", kNames[uint32_t(f)],
+                entry.r3.u32, entry.r4.u32, uint32_t(entry.lr), differs, at ? fmt::format(" at {:08X}", at) : "");
+  }
+}
+
+}  // namespace
+
+void Resolve(uint8_t* base) {
+  g_memory.base = base;
+  g_memory.physical_offset = uint32_t(rex::memory::GuestPtr<uint8_t*>(base, 0xE0000000u) - (base + 0xE0000000u));
+  const std::string skip = "," + REXCVAR_GET(any360_xdk_skip) + ",";
+  for (uint32_t i = 0; i < kFunctions; ++i) {
+    g_modes[i] = !REXCVAR_GET(any360_xdk_natives) || skip.find("," + std::string(kNames[i]) + ",") != std::string::npos
+                     ? Mode::kOriginal
+                 : REXCVAR_GET(any360_xdk_verify) ? Mode::kVerify
+                                                  : Mode::kNative;
+    REXLOG_INFO("Any360 engines: {} runs {}", kNames[i],
+                g_modes[i] == Mode::kOriginal ? "its own code"
+                : g_modes[i] == Mode::kVerify ? "both ways, compared (any360_xdk_verify)"
+                                              : "as a host routine");
+  }
+  g_resolved.store(true, std::memory_order_release);
+}
+
+bool LionheadHuffmanCallerReadsR5(const any360::xdk::Memory& m, const PPCContext& ctx, const LionheadHuffmanBuild& build) {
+  const uint32_t lr = uint32_t(ctx.lr);
+  bool known = false;
+  for (const uint32_t r : build.returns) known |= r == lr;
+  if (!known) return true;
+  if (ctx.r20.u32 != 0) return false;
+  const uint32_t format_at = ctx.r1.u32 + build.format_offset;
+  if (!any360::xdk::IsPlainMemory(format_at, 4)) return true;
+  const uint32_t format = lh::huffman::Load32(m, format_at);
+  if (format < 1 || format > 3) return false;
+  if (!any360::xdk::IsPlainMemory(ctx.r19.u32 + 12, 4)) return true;
+  const uint32_t type = lh::huffman::Load32(m, ctx.r19.u32 + 12) - 1;
+  return type < 32 && (build.r5_types >> type & 1);
+}
+
+void LionheadHuffmanDxt1Image(PPCContext& ctx, uint8_t* base, GuestFunction original, const LionheadHuffmanBuild& build) {
+  Run(Function::kLionheadHuffmanDxt1Image, ctx, base, original, build,
+      lh::huffman::kDxt1Frame + lh::huffman::kTreeFrame, [&](PPCContext& c, lh::huffman::Ranges* plan) {
+        return lh::HuffmanDxt1Image(g_memory, build.image, c.r1.u32, c.r3.u32, c.r4.u32, c.r7.u32, c.r8.u32,
+                                    c.r9.u32, c.r10.u32, plan);
+      });
+}
+
+void LionheadHuffmanAlphaImage(PPCContext& ctx, uint8_t* base, GuestFunction original, const LionheadHuffmanBuild& build) {
+  Run(Function::kLionheadHuffmanAlphaImage, ctx, base, original, build,
+      lh::huffman::kAlphaFrame + lh::huffman::kTreeFrame, [&](PPCContext& c, lh::huffman::Ranges* plan) {
+        if (!lh::HuffmanAlphaImage(g_memory, build.image, c.r1.u32, c.r3.u32, c.r4.u32, c.r5.u32, c.r6.u32, c.r7.u32,
+                                   c.r8.u32, c.r9.u32, plan)) {
+          return false;
+        }
+        if (!plan) c.fpscr.disableFlushMode();
+        return true;
+      });
+}
+
+std::string TakeReport() {
+  std::lock_guard<std::mutex> lock(g_report_lock);
+  std::string text;
+  for (uint32_t f = 0; f < kFunctions; ++f) {
+    const Counters& c = g_counts[f];
+    const uint64_t now[5] = {c.calls.load(), c.declined_r5.load(), c.declined.load(), c.verified.load(),
+                             c.different.load()};
+    uint64_t d[5];
+    for (int i = 0; i < 5; ++i) d[i] = now[i] - g_reported[f][i], g_reported[f][i] = now[i];
+    if (!d[0]) continue;
+    text += fmt::format("{}{} {} calls, {} left to its own code ({} for its caller, {} declined by the native)",
+                        text.empty() ? "Any360 engines: " : "; ", kNames[f], d[0], d[1] + d[2], d[1], d[2]);
+    if (d[3]) text += fmt::format(", {} verified, {} different", d[3], d[4]);
+  }
+  return text;
+}
+
+Counts GetCounts(Function f) {
+  const Counters& c = g_counts[uint32_t(f)];
+  return {c.calls.load(), c.declined_r5.load() + c.declined.load(), c.verified.load(), c.different.load()};
+}
+
+}  // namespace any360::host::rexglue::engines

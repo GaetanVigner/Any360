@@ -124,9 +124,10 @@ target_compile_options(any360_host_rexglue PRIVATE -Wall -Wextra)
 # renamed) so it compiles against the runtime's fmt. Titles get it with the binding. With it, the native replacements
 # of library functions (xdk_natives.h), which log and read settings the same way.
 add_library(any360_host_rexglue_settings STATIC src/settings.cpp src/crash_report.cpp src/xdk_natives.cpp
-            src/d3d_selftest.cpp src/d3d_draw.cpp src/players.cpp src/pointer_lock.cpp)
+            src/engine_natives.cpp src/d3d_selftest.cpp src/d3d_draw.cpp src/players.cpp src/pointer_lock.cpp)
 target_include_directories(any360_host_rexglue_settings PUBLIC include)
-target_link_libraries(any360_host_rexglue_settings PUBLIC any360_sys_ppc any360_xdk any360_host_diagnostics)
+target_link_libraries(any360_host_rexglue_settings PUBLIC any360_sys_ppc any360_xdk any360_engine_lionhead
+                      any360_host_diagnostics)
 target_compile_options(any360_host_rexglue_settings PRIVATE -Wall -Wextra)
 target_link_libraries(any360_host_rexglue PUBLIC any360_host_rexglue_settings)
 # The audio group's decoder and output (StartAudio), when the XMA decoder is built and the build is a title's
@@ -272,6 +273,15 @@ if(WIN32)
                           "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
     target_compile_options(host_xdk_sides_tests PRIVATE -Wall -Wextra)
     add_test(NAME host_xdk_sides_tests COMMAND host_xdk_sides_tests)
+    # Lionhead's Huffman image decoders through their binding (src/engine_natives.cpp): the native path against the
+    # reference model, the calls left to the title's code (the caller reading r5, an unknown caller, a layout the
+    # native declines), verify mode's comparison, the flush mode and the report's counts.
+    add_executable(host_engine_lionhead_tests tests/host_engine_lionhead_tests.cpp)
+    target_link_libraries(host_engine_lionhead_tests PRIVATE any360_host_rexglue "${ANY360_REFERENCE_SDK}/lib/rexruntimerd.lib"
+                          "${ANY360_REFERENCE_SDK}/lib/spdlogrd.lib" "${ANY360_REFERENCE_SDK}/lib/fmtrd.lib")
+    target_include_directories(host_engine_lionhead_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../engines/lionhead/tests")
+    target_compile_options(host_engine_lionhead_tests PRIVATE -Wall -Wextra)
+    add_test(NAME host_engine_lionhead_tests COMMAND host_engine_lionhead_tests)
     # The C runtime's handlers (floor, ceil, unsigned 64-bit to double, memcpy_s, memmove_s, _wcsicmp, the character
     # classes, strtol and _strtoi64 with their entries) through their registers: every byte of the frames they leave,
     # the registers returned, the calls handed to the title's own code, any360_xdk_unchecked off.

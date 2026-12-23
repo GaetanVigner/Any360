@@ -8,6 +8,7 @@
 #include "any360/host/rexglue.h"
 #include "any360/sys/activity.h"
 #include "any360/host/d3d_draw.h"
+#include "any360/host/engine_natives.h"
 #include "any360/host/guest_fault.h"
 #include "any360/host/hitch_tracer.h"
 #include "any360/host/profiler.h"
@@ -784,6 +785,7 @@ class PresentingRenderer : public gfx::vk::VulkanRenderer {
                     (unsigned long long)(presenter_.presented() - last_presented_),
                     (unsigned long long)(present_failures_ - last_present_failures_), usage.c_str());
       log_(off);
+      if (const std::string engines = engines::TakeReport(); !engines.empty()) log_(engines);
       last_presented_ = presenter_.presented(), last_present_failures_ = present_failures_;
       last_watch_writes_ = watch_writes, last_watch_bytes_ = watch_bytes;
       // What accumulated meanwhile is not reported: the next period starts clean.
