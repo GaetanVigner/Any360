@@ -241,7 +241,8 @@ def build_xdk(sdk, known, native):
                          'note': 'hooked by name in the reference runtime' if e['state'] == 'implemented' else 'stubbed by name in the reference runtime'})
     for f in seed['functions']:
         rows.append({'name': f['name'], 'library': f['library'], 'any360': 'native' if f['name'] in native.get('xdk', []) else
-                     f.get('any360', 'todo'), 'titles': f.get('titles', {}), 'note': f.get('note', '')})
+                     f.get('any360', 'todo'), 'titles': f.get('titles', {}), 'note': f.get('note', ''),
+                     **({'engine': f['engine']} if 'engine' in f else {})})
     rows.sort(key=lambda r: (r['library'], r['name']))
     unnamed = {}
     for t, k in known.items():
