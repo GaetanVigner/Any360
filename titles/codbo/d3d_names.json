@@ -44,6 +44,54 @@
   "D3DDevice_SetRenderState_SeparateAlphaBlendEnable",
   "blend flags bit 30; render targets' blend words"
  ],
+ "0x824A8600": [
+  "D3DDevice_SetRenderState_StencilRef",
+  "STENCILREF: the byte at +10499; dirty 0x10000000"
+ ],
+ "0x824A8620": [
+  "D3DDevice_SetRenderState_StencilMask",
+  "STENCILMASK: the byte at +10498; dirty 0x10000000"
+ ],
+ "0x824A8640": [
+  "D3DDevice_SetRenderState_StencilWriteMask",
+  "STENCILWRITEMASK: the byte at +10497; dirty 0x10000000"
+ ],
+ "0x824A8660": [
+  "D3DDevice_SetRenderState_CCW_StencilRef",
+  "STENCILREF_BF: the byte at +10495; dirty 0x20000000"
+ ],
+ "0x824A8680": [
+  "D3DDevice_SetRenderState_CCW_StencilMask",
+  "STENCILMASK_BF: the byte at +10494; dirty 0x20000000"
+ ],
+ "0x824A86A0": [
+  "D3DDevice_SetRenderState_CCW_StencilWriteMask",
+  "STENCILWRITEMASK_BF: the byte at +10493; dirty 0x20000000"
+ ],
+ "0x824A8B08": [
+  "D3DDevice_SetRenderState_Wrap1",
+  "PARAM_WRAP_1: SQ_WRAPPING_0 (+10540) nibble 1, the value ORed in from it up; dirty 0x2000"
+ ],
+ "0x824A8B30": [
+  "D3DDevice_SetRenderState_Wrap2",
+  "PARAM_WRAP_2: SQ_WRAPPING_0 (+10540) nibble 2, the value ORed in from it up; dirty 0x2000"
+ ],
+ "0x824A8B58": [
+  "D3DDevice_SetRenderState_Wrap3",
+  "PARAM_WRAP_3: SQ_WRAPPING_0 (+10540) nibble 3, the value ORed in from it up; dirty 0x2000"
+ ],
+ "0x824A8B80": [
+  "D3DDevice_SetRenderState_Wrap4",
+  "PARAM_WRAP_4: SQ_WRAPPING_0 (+10540) nibble 4, the value ORed in from it up; dirty 0x2000"
+ ],
+ "0x824A8BA8": [
+  "D3DDevice_SetRenderState_Wrap5",
+  "PARAM_WRAP_5: SQ_WRAPPING_0 (+10540) nibble 5, the value ORed in from it up; dirty 0x2000"
+ ],
+ "0x824A8BD0": [
+  "D3DDevice_SetRenderState_Wrap6",
+  "PARAM_WRAP_6: SQ_WRAPPING_0 (+10540) nibble 6, the value ORed in from it up; dirty 0x2000"
+ ],
  "0x824A8E48": [
   "D3DDevice_SetRenderState_ViewportEnable",
   "PA_CL_VTE_CNTL 0x43F or 0x400, PA_CL_CLIP_CNTL clip_disable with the viewport off; dirty 0x20, 0x80"
