@@ -71,6 +71,15 @@ bool FpsOverlay();
 // GraphicsOptions::fsr_sharpness). ANY360_UPSCALE and ANY360_FSR_SHARPNESS override both.
 std::string UpscaleSetting();
 double FsrSharpnessSetting();
+// The title's own 2x MSAA drawn as one sample, its edges not smoothed (any360_guest_msaa_one_sample: "on", "off", or
+// empty for the title's GraphicsOptions::guest_msaa_one_sample).
+std::string GuestMsaaOneSampleSetting();
+// What a setting of "on", "off" or empty gives over the title's choice; `known` is false for anything else, which
+// leaves the title's choice.
+inline bool OnOffSetting(const std::string& setting, bool title, bool& known) {
+  known = setting.empty() || setting == "on" || setting == "off";
+  return setting == "on" || (setting != "off" && title);
+}
 // The function profiler's settings (any360/host/profiler.h): how long it samples (any360_profile_seconds, 0: off)
 // and how long after the graphics start it begins (any360_profile_after); its reports go to the hitch tracer's folder.
 int ProfileSeconds();

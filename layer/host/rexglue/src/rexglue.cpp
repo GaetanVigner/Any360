@@ -1568,7 +1568,16 @@ bool StartGraphics(const GraphicsOptions& options, std::string& error) {
   }
   binding->renderer->SetAsyncPipelines(options.async_pipelines);
   binding->renderer->SetMsaa(options.msaa_samples);
-  binding->renderer->SetGuestMsaaOneSample(options.guest_msaa_one_sample);
+  {
+    bool known = true;
+    const std::string setting = GuestMsaaOneSampleSetting();
+    const bool one_sample = OnOffSetting(setting, options.guest_msaa_one_sample, known);
+    if (!known && options.log) {
+      options.log("Any360: any360_guest_msaa_one_sample=" + setting + " is neither on nor off: left as the title sets it");
+    }
+    binding->renderer->SetGuestMsaaOneSample(one_sample);
+    if (one_sample && options.log) options.log("Any360: the title's 2x MSAA drawn as one sample (edges not smoothed)");
+  }
   binding->renderer->SetOcclusionCounts(options.occlusion_counts);
   {
     using Upscale = gfx::vk::VulkanRenderer::Upscale;

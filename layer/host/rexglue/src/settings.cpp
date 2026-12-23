@@ -87,6 +87,10 @@ REXCVAR_DEFINE_STRING(any360_upscale, "", "GPU",
 REXCVAR_DEFINE_DOUBLE(any360_fsr_sharpness, -1.0, "GPU",
                       "Any360: FSR 1's sharpening, in stops of reduction (0 the sharpest, 0.2 by default); below 0: the "
                       "title's choice. ANY360_FSR_SHARPNESS overrides it");
+REXCVAR_DEFINE_STRING(any360_guest_msaa_one_sample, "", "GPU",
+                      "Any360: the title's own 2x MSAA drawn as one sample: faster on a small GPU, but the edges are no "
+                      "longer smoothed; on, off, or empty for the title's choice (off unless it sets one). "
+                      "ANY360_GUEST_MSAA_ONE_SAMPLE=1 turns it on over this");
 REXCVAR_DEFINE_INT32(any360_profile_seconds, 0, "GPU",
                      "Any360: samples where every thread spends its processor time for this many seconds and writes "
                      "profile.txt and profile.csv, function by function (any360/host/profiler.h); 0: off");
@@ -810,6 +814,7 @@ namespace any360::host::rexglue {
 bool FpsOverlay() { return REXCVAR_GET(any360_fps_overlay); }
 std::string UpscaleSetting() { return REXCVAR_GET(any360_upscale); }
 double FsrSharpnessSetting() { return REXCVAR_GET(any360_fsr_sharpness); }
+std::string GuestMsaaOneSampleSetting() { return REXCVAR_GET(any360_guest_msaa_one_sample); }
 int HitchTraceMs() { return REXCVAR_GET(any360_hitch_trace_ms); }
 std::string HitchTraceFolder() { return REXCVAR_GET(any360_hitch_trace_folder); }
 int ProfileSeconds() { return REXCVAR_GET(any360_profile_seconds); }

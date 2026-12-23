@@ -94,6 +94,14 @@ void Entry(PPCContext& ctx, uint8_t* base) {
   CHECK(ParseSysGroup("threads", group) && group == SysGroup::kThreads && !ParseSysGroup("gpu", group));
   CHECK(VariableGroup("KeTimeStampBundle", group) && group == SysGroup::kThreads && !VariableGroup("ExEventObjectType", group));
   CHECK(BindVariables() == 0);  // no executable module in this runtime
+  {  // a setting of on, off or empty over the title's choice; anything else leaves it
+    bool known = false;
+    CHECK(OnOffSetting("on", false, known) && known && OnOffSetting("on", true, known) && known);
+    CHECK(!OnOffSetting("off", true, known) && known && !OnOffSetting("off", false, known) && known);
+    CHECK(OnOffSetting("", true, known) && known && !OnOffSetting("", false, known) && known);
+    CHECK(OnOffSetting("yes", true, known) && !known && !OnOffSetting("yes", false, known) && !known);
+    CHECK(GuestMsaaOneSampleSetting().empty());
+  }
   const uint32_t buffer = g_runtime->memory()->SystemHeapAlloc(64);
   PPCContext call = ctx;
   // Left off: the runtime's exports.
