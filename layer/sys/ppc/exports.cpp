@@ -417,9 +417,13 @@ ANY360_SYS_EXPORT(ObCreateSymbolicLink) { ctx.r3.u64 = Files().CreateSymbolicLin
 ANY360_SYS_EXPORT(ObDeleteSymbolicLink) { ctx.r3.u64 = Files().DeleteSymbolicLink({base}, ctx.r3.u32); }
 
 // Batch 10: XAM, the title module, stops and the offline network (sys_object_tests).
-ANY360_SYS_EXPORT(XMsgStartIORequest) { ctx.r3.u64 = XamState().MsgStartIORequest({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32); }
-ANY360_SYS_EXPORT(XMsgStartIORequestEx) { ctx.r3.u64 = XamState().MsgStartIORequest({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32); }
-ANY360_SYS_EXPORT(XMsgInProcessCall) { ctx.r3.u64 = XamState().MsgInProcessCall(ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
+ANY360_SYS_EXPORT(XMsgStartIORequest) {
+  ctx.r3.u64 = XamState().MsgStartIORequest({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ThreadOf(ctx, base));
+}
+ANY360_SYS_EXPORT(XMsgStartIORequestEx) {
+  ctx.r3.u64 = XamState().MsgStartIORequest({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, ThreadOf(ctx, base));
+}
+ANY360_SYS_EXPORT(XMsgInProcessCall) { ctx.r3.u64 = XamState().MsgInProcessCall({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(XMsgCancelIORequest) { ctx.r3.u64 = XamState().MsgCancelIORequest({base}, ctx.r3.u32, ctx.r4.u32); }
 ANY360_SYS_EXPORT(XamNotifyCreateListener) { ctx.r3.u64 = XamState().NotifyCreateListener({base}, ctx.r3.u64, ctx.r4.u32); }
 // Step 12, the notification calls Xenia stubs too.
@@ -849,7 +853,7 @@ ANY360_SYS_EXPORT(NetDll_XNetGetOpt) { ctx.r3.u64 = XamState().XNetGetOpt({base}
 ANY360_SYS_EXPORT(NetDll_XNetSetOpt) { ctx.r3.u64 = 0; }  // accepted, no effect without a network
 ANY360_SYS_EXPORT(XNetLogonGetMachineID) { ctx.r3.u64 = XamState().LogonGetMachineId({base}, ctx.r3.u32); }
 ANY360_SYS_EXPORT(Refresh) { ctx.r3.u64 = 0; }
-ANY360_SYS_EXPORT(XMsgSystemProcessCall) { ctx.r3.u64 = XamState().MsgSystemProcessCall(ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
+ANY360_SYS_EXPORT(XMsgSystemProcessCall) { ctx.r3.u64 = XamState().MsgSystemProcessCall({base}, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32); }
 ANY360_SYS_EXPORT(XamContentCreateDeviceEnumerator) {
   // (content type, flags, count, buffer size, handle)
   ctx.r3.u64 = XamState().ContentCreateDeviceEnumerator({base}, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32);

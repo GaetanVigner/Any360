@@ -97,13 +97,18 @@ class Xam {
   void Notify(uint32_t id, uint32_t param);
 
   // Messages and notifications.
-  uint32_t MsgStartIORequest(Guest g, uint32_t, uint32_t, uint32_t overlapped, uint32_t, uint32_t) {
-    return Finish(g, overlapped, kErrorSuccess);
-  }
-  uint32_t MsgInProcessCall(uint32_t, uint32_t, uint32_t, uint32_t) const { return kErrorSuccess; }
+  // XMsgStartIORequest[Ex]: the app's answer (xam_messages.h); an unknown app is E_INVALIDARG with the thread's last
+  // error ERROR_NOT_FOUND. Through an overlapped structure the request completes at once (result and extended error
+  // the answer, length 0, or 0xFFFFFFFF on failure; its event set) and the call returns ERROR_IO_PENDING. A success
+  // or a pending call clears the last error. `kthread`: the calling thread's KTHREAD (0: no last error kept).
+  uint32_t MsgStartIORequest(Guest g, uint32_t app, uint32_t message, uint32_t overlapped, uint32_t buffer, uint32_t length,
+                             uint32_t kthread = 0);
+  // XMsgInProcessCall and XMsgSystemProcessCall: the app's answer, E_NOTFOUND for an unknown app.
+  uint32_t MsgInProcessCall(Guest g, uint32_t app, uint32_t message, uint32_t param1, uint32_t param2) const;
   uint32_t MsgCancelIORequest(Guest, uint32_t, uint32_t) { return kErrorSuccess; }
-  // XMsgSystemProcessCall: a message to a system application, answered at once as the in-process form.
-  uint32_t MsgSystemProcessCall(uint32_t, uint32_t, uint32_t, uint32_t) const { return kErrorSuccess; }
+  uint32_t MsgSystemProcessCall(Guest g, uint32_t app, uint32_t message, uint32_t buffer, uint32_t length) const {
+    return MsgInProcessCall(g, app, message, buffer, length);
+  }
   // XMsgCompleteIORequest: a request completed by the title itself (result, extended error and length).
   uint32_t MsgCompleteIORequest(Guest g, uint32_t overlapped, uint32_t result, uint32_t extended_error, uint32_t length);
   // XGetOverlappedResult: the result of a completed request (its length stored); a pending one is ERROR_IO_INCOMPLETE

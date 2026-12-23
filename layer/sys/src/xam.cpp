@@ -16,6 +16,8 @@
 #include "any360/sys/objects.h"
 #include "any360/sys/pool.h"
 #include "any360/sys/scheduler.h"
+#include "any360/sys/win32.h"
+#include "any360/sys/xam_messages.h"
 
 namespace any360::sys {
 
@@ -109,6 +111,25 @@ void Xam::Complete(Guest g, uint32_t overlapped, uint32_t result, uint32_t lengt
 }
 
 // --- messages and notifications ------------------------------------------------------------------------------------
+
+uint32_t Xam::MsgStartIORequest(Guest g, uint32_t app, uint32_t message, uint32_t overlapped, uint32_t buffer,
+                               uint32_t length, uint32_t kthread) {
+  uint32_t result = xmsg::Dispatch(g, app, message, buffer, length);
+  if (result == xmsg::kHrNotFound) {
+    result = xmsg::kHrInvalidArg;
+    SetWin32LastError(g, kthread, kErrorNotFound);
+  }
+  if (overlapped) {
+    CompleteEx(g, overlapped, result, result, result ? 0xFFFFFFFF : 0);
+    result = kErrorIoPending;
+  }
+  if (result == kErrorSuccess || result == kErrorIoPending) SetWin32LastError(g, kthread, 0);
+  return result;
+}
+
+uint32_t Xam::MsgInProcessCall(Guest g, uint32_t app, uint32_t message, uint32_t param1, uint32_t param2) const {
+  return xmsg::Dispatch(g, app, message, param1, param2);
+}
 
 uint32_t Xam::MsgCompleteIORequest(Guest g, uint32_t overlapped, uint32_t result, uint32_t extended_error, uint32_t length) {
   g.Store32(overlapped + 0x00, result);
