@@ -1,14 +1,14 @@
 ns a call (XAudio XMA submit, fable2) |  average   median  10% low   1% low |  CPU%
-run 1 native      |       70       66       69       72 | 173.5
-run 1 recompiled  |      297      269      278      941 |  82.0   (4.10x on the median)
-run 2 native      |       68       66       69      109 | 178.2
-run 2 recompiled  |      283      275      288      428 |  86.0   (4.19x on the median)
-run 3 native      |       67       66       69       72 | 179.3
-run 3 recompiled  |      272      269      278      331 |  89.6   (4.10x on the median)
-run 4 native      |       67       66       69       69 | 180.8
-run 4 recompiled  |      278      275      288      322 |  87.7   (4.19x on the median)
-run 5 native      |       68       69       69       69 |   0.0
-run 5 recompiled  |      280      275      288      425 | 130.6   (4.00x on the median)
+run 1 native      |       74       69       84      106 | 163.8
+run 1 recompiled  |      273      262      278      375 |  89.4   (3.82x on the median)
+run 2 native      |       73       69      100      128 | 165.7
+run 2 recompiled  |      313      266      478      553 |  77.9   (3.86x on the median)
+run 3 native      |      101      106      122      128 | 120.4
+run 3 recompiled  |      265      262      266      384 |  92.0   (2.47x on the median)
+run 4 native      |       68       69       69       72 | 176.6
+run 4 recompiled  |      263      262      266      309 |  92.5   (3.82x on the median)
+run 5 native      |       68       69       69       97 | 177.6
+run 5 recompiled  |      265      262      269      319 |  92.0   (3.82x on the median)
 XAudio XMA submit (fable2), ns a call:
-       1 |    268.8 ->     65.6 ( 4.10x) |
+       1 |    262.5 ->     68.8 ( 3.82x) |
 XAudio XMA submit: allocated per call 0.00 B in 0.0000 allocations over 1280000 timed calls (at most 0.00 B a call in a run)

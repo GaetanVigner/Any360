@@ -1,28 +1,28 @@
 ns a call (XAudio I3DL2 process, mirrorsedge) |  average   median  10% low   1% low |  CPU%
-run 1 native      |    15346    15100    15500    19300 |  60.9
-run 1 recompiled  |    89362    88500    91000   114100 | 109.0   (5.86x on the median)
-run 2 native      |    15566    15100    15300    22700 |  60.2
-run 2 recompiled  |    89572    89000    91300    97300 |  93.8   (5.89x on the median)
-run 3 native      |    15246    15100    15200    19800 |  61.1
-run 3 recompiled  |    91627    88200    93600   149700 | 106.9   (5.84x on the median)
-run 4 native      |    15278    15100    15300    20400 | 122.2
-run 4 recompiled  |    89997    89100    92600   103600 |  93.4   (5.90x on the median)
-run 5 native      |    15270    15100    15300    19400 | 119.9
-run 5 recompiled  |    89152    88200    90900   114100 |  93.8   (5.84x on the median)
+run 1 native      |    16774    15100    15200    22800 | 114.2
+run 1 recompiled  |    89923    87600    91300   128600 | 109.8   (5.80x on the median)
+run 2 native      |    16918    15200    18600    25100 |  58.4
+run 2 recompiled  |    89730    87900    90500   153800 | 110.3   (5.78x on the median)
+run 3 native      |    15283    15100    15200    19500 |  63.6
+run 3 recompiled  |    90932    87700    90800   149400 | 108.7   (5.81x on the median)
+run 4 native      |    17004    15200    15300    29400 |  57.2
+run 4 recompiled  |    91276    87600    90700   142900 | 107.9   (5.76x on the median)
+run 5 native      |    15728    15100    17500    24600 |  62.5
+run 5 recompiled  |    96588    88500    96000   492700 | 103.1   (5.86x on the median)
 XAudio I3DL2 process (mirrorsedge), ns a call:
-       1 |  88200.0 ->  15100.0 ( 5.84x) |
+       1 |  87600.0 ->  15100.0 ( 5.80x) |
 XAudio I3DL2 process: allocated per call 0.00 B in 0.0000 allocations over 10000 timed calls (at most 0.00 B a call in a run)
 ns a call (XAudio I3DL2 process alone, mirrorsedge) |  average   median  10% low   1% low |  CPU%
 run 1 native      |       15       16       16       16 |   0.0
-run 1 recompiled  |       49       50       50       50 | 247.2   (3.20x on the median)
+run 1 recompiled  |       48       47       50       66 | 251.7   (3.00x on the median)
 run 2 native      |       15       16       16       16 |   0.0
-run 2 recompiled  |       49       50       50       69 |   0.0   (3.20x on the median)
+run 2 recompiled  |       48       47       50       50 |   0.0   (3.00x on the median)
 run 3 native      |       15       16       16       16 |   0.0
-run 3 recompiled  |       48       47       50       50 | 249.3   (3.00x on the median)
+run 3 recompiled  |       48       47       50       50 | 252.4   (3.00x on the median)
 run 4 native      |       15       16       16       16 |   0.0
-run 4 recompiled  |       49       50       50       50 |   0.0   (3.20x on the median)
+run 4 recompiled  |       48       47       50       50 |   0.0   (3.00x on the median)
 run 5 native      |       15       16       16       16 |   0.0
-run 5 recompiled  |       49       50       50       50 | 246.0   (3.20x on the median)
+run 5 recompiled  |       49       47       50       81 | 244.4   (3.00x on the median)
 XAudio I3DL2 process alone (mirrorsedge), ns a call:
        1 |     46.9 ->     15.6 ( 3.00x) |
 XAudio I3DL2 process alone: allocated per call 0.00 B in 0.0000 allocations over 1290000 timed calls (at most 0.00 B a call in a run)

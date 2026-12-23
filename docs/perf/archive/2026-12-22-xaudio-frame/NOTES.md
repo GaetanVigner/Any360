@@ -57,21 +57,22 @@ build's differences as parameters. On top of libs' I3DL2 rewrite (xaudio-limits-
 
 ## Benchmarks (bench_table.md, LIMITS.md)
 
-Lane B (lot R; lot G was held by Fable's bench), five runs each, batches of 32 calls (the timer's 100 ns steps),
+Lane B (lot R; lot G was held by Fable's bench), 2026-12-23 02:30:16-02:30:20 (the first run, at 02:15, overlapped
+Fable II's in-game bench and was replaced; its numbers were within 3% of these), five runs each, batches of 32 calls (the timer's 100 ns steps),
 the full process frame one call a sample. 0 bytes and 0 allocations a call on every row. The CPU% column of the
 batched rows is unreliable at these call lengths (0 or over 100 in some runs).
 
 | Native | Title | Recompiled (ns) | Any360 (ns) | Speed |
 |---|---|---:|---:|---:|
 | XAudio XMA submit (16 entries, copies) | crackdown | 246.9 | 65.6 | 3.76x |
-| XAudio XMA submit | fable2 | 268.8 | 65.6 | 4.10x |
-| XAudio XMA submit | simpsons (flush locals) | 740.6 | 78.1 | 9.48x |
-| XAudio XMA submit | tdu (spills) | 275.0 | 87.5 | 3.14x |
-| XAudio I3DL2 process (a frame) | crackdown | 85,100 | 14,900 | 5.71x |
-| XAudio I3DL2 process | fable2 | 87,200 | 15,000 | 5.81x |
-| XAudio I3DL2 process | mirrorsedge | 88,200 | 15,100 | 5.84x |
+| XAudio XMA submit | fable2 | 262.5 | 68.8 | 3.82x |
+| XAudio XMA submit | simpsons (flush locals) | 743.8 | 78.1 | 9.52x |
+| XAudio XMA submit | tdu (spills) | 265.6 | 87.5 | 3.04x |
+| XAudio I3DL2 process (a frame) | crackdown | 84,200 | 15,200 | 5.54x |
+| XAudio I3DL2 process | fable2 | 86,300 | 15,000 | 5.75x |
+| XAudio I3DL2 process | mirrorsedge | 87,600 | 15,100 | 5.80x |
 | XAudio I3DL2 process alone | crackdown, fable2, mirrorsedge | 46.9 | 15.6 | 3.00x |
-| XAudio mix ramp, form B (256 samples) | fable2 | 268.8 | 34.4 | 7.82x |
+| XAudio mix ramp, form B (256 samples) | fable2 | 265.6 | 34.4 | 7.73x |
 | XAudio mix ramp, form B | svr2009 | 262.5 | 34.4 | 7.64x |
 
 No row reaches 100x and none can (LIMITS.md: 6.8-98x left by the floors); every native is open against its floor.

@@ -1,28 +1,28 @@
 ns a call (XAudio I3DL2 process, crackdown) |  average   median  10% low   1% low |  CPU%
-run 1 native      |    15144    14900    15200    19700 | 126.8
-run 1 recompiled  |    88466    85700    91500   144900 |  95.6   (5.75x on the median)
-run 2 native      |    15130    14900    15100    19000 | 126.7
-run 2 recompiled  |    97999    86700   138100   158900 |  86.4   (5.82x on the median)
-run 3 native      |    16769    15000    19100    37600 | 114.7
-run 3 recompiled  |    87829    85100    95800   124400 | 112.2   (5.67x on the median)
-run 4 native      |    15026    14900    15000    19000 |  64.0
-run 4 recompiled  |    87087    86300    90300    95700 |  97.2   (5.79x on the median)
-run 5 native      |    15612    14900    15000    19700 | 125.0
-run 5 recompiled  |    88104    85800    89400   131600 |  95.7   (5.76x on the median)
+run 1 native      |    15744    15200    16700    23000 | 123.8
+run 1 recompiled  |    86889    84200    87000   139200 |  81.0   (5.54x on the median)
+run 2 native      |    19246    15300    22000    28300 |  99.8
+run 2 recompiled  |    88323    84900    92900   145100 |  96.0   (5.55x on the median)
+run 3 native      |    15530    15200    15300    21500 | 125.6
+run 3 recompiled  |    95348    85600   106900   247000 | 104.2   (5.63x on the median)
+run 4 native      |    16837    15200    18600    25400 |  59.2
+run 4 recompiled  |    86558    84400    87300   107400 | 114.3   (5.55x on the median)
+run 5 native      |    15436    15200    15300    21800 |  63.3
+run 5 recompiled  |    85694    84400    86200   105300 |  98.8   (5.55x on the median)
 XAudio I3DL2 process (crackdown), ns a call:
-       1 |  85100.0 ->  14900.0 ( 5.71x) |
+       1 |  84200.0 ->  15200.0 ( 5.54x) |
 XAudio I3DL2 process: allocated per call 0.00 B in 0.0000 allocations over 10000 timed calls (at most 0.00 B a call in a run)
 ns a call (XAudio I3DL2 process alone, crackdown) |  average   median  10% low   1% low |  CPU%
-run 1 native      |       18       19       22       22 |   0.0
-run 1 recompiled  |       50       47       50       72 | 239.7   (2.50x on the median)
+run 1 native      |       15       16       16       16 |   0.0
+run 1 recompiled  |       48       47       50       50 | 248.6   (3.00x on the median)
 run 2 native      |       15       16       16       16 |   0.0
-run 2 recompiled  |       49       50       50       50 |   0.0   (3.20x on the median)
+run 2 recompiled  |       48       47       50       50 |   0.0   (3.00x on the median)
 run 3 native      |       15       16       16       16 |   0.0
-run 3 recompiled  |       48       47       50       50 | 249.3   (3.00x on the median)
+run 3 recompiled  |       48       47       50       56 | 248.5   (3.00x on the median)
 run 4 native      |       15       16       16       16 |   0.0
-run 4 recompiled  |       48       47       50       56 |   0.0   (3.00x on the median)
-run 5 native      |       15       16       16       16 |   0.0
-run 5 recompiled  |       48       47       50       50 | 251.0   (3.00x on the median)
+run 4 recompiled  |       48       47       50       50 |   0.0   (3.00x on the median)
+run 5 native      |       15       16       16       16 | 801.5
+run 5 recompiled  |       48       47       50       66 |   0.0   (3.00x on the median)
 XAudio I3DL2 process alone (crackdown), ns a call:
        1 |     46.9 ->     15.6 ( 3.00x) |
 XAudio I3DL2 process alone: allocated per call 0.00 B in 0.0000 allocations over 1290000 timed calls (at most 0.00 B a call in a run)

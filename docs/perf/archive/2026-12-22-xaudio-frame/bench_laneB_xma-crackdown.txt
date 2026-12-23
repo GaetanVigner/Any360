@@ -1,14 +1,14 @@
 ns a call (XAudio XMA submit, crackdown) |  average   median  10% low   1% low |  CPU%
-run 1 native      |       73       69       81      100 |   0.0
-run 1 recompiled  |      253      247      253      375 |  96.2   (3.59x on the median)
-run 2 native      |       67       66       69      103 | 180.0
-run 2 recompiled  |      256      253      259      328 |  95.1   (3.86x on the median)
-run 3 native      |       67       66       69       69 | 180.0
-run 3 recompiled  |      257      247      259      359 |  94.9   (3.76x on the median)
-run 4 native      |       67       66       69       69 |   0.0
-run 4 recompiled  |      260      253      259      366 |  93.6   (3.86x on the median)
-run 5 native      |       68       69       69       72 | 178.5
-run 5 recompiled  |      257      259      259      291 |  94.9   (3.77x on the median)
+run 1 native      |       80       66      106      116 | 150.8
+run 1 recompiled  |      262      247      253      331 |  92.9   (3.76x on the median)
+run 2 native      |       67       66       69       69 | 180.1
+run 2 recompiled  |      248      247      250      256 |  98.3   (3.76x on the median)
+run 3 native      |       67       66       69       69 |   0.0
+run 3 recompiled  |      249      247      253      278 |  97.8   (3.76x on the median)
+run 4 native      |       67       66       69       84 | 180.8
+run 4 recompiled  |      249      247      250      331 |  97.9   (3.76x on the median)
+run 5 native      |       67       66       69       69 |   0.0
+run 5 recompiled  |      248      247      250      309 | 147.5   (3.76x on the median)
 XAudio XMA submit (crackdown), ns a call:
        1 |    246.9 ->     65.6 ( 3.76x) |
 XAudio XMA submit: allocated per call 0.00 B in 0.0000 allocations over 1280000 timed calls (at most 0.00 B a call in a run)

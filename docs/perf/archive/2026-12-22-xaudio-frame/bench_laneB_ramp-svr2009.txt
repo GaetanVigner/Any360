@@ -1,14 +1,14 @@
 ns a call (XAudio mix ramp, svr2009) |  average   median  10% low   1% low |  CPU%
 run 1 native      |       38       38       41       41 |   0.0
-run 1 recompiled  |      272      269      278      341 |  89.7   (7.17x on the median)
-run 2 native      |       36       34       38       38 | 336.8
-run 2 recompiled  |      265      262      269      388 |  92.1   (7.64x on the median)
-run 3 native      |       35       34       34       38 |   0.0
-run 3 recompiled  |      263      262      266      284 |  92.8   (7.64x on the median)
-run 4 native      |       35       34       38       38 |   0.0
-run 4 recompiled  |      262      262      266      328 | 139.2   (7.64x on the median)
-run 5 native      |       35       34       38       56 |   0.0
-run 5 recompiled  |      266      262      269      353 |  91.7   (7.64x on the median)
+run 1 recompiled  |      272      269      272      397 | 134.5   (7.17x on the median)
+run 2 native      |       36       34       38       59 |   0.0
+run 2 recompiled  |      278      262      347      434 |  87.6   (7.64x on the median)
+run 3 native      |       35       34       34       56 |   0.0
+run 3 recompiled  |      281      262      350      562 | 130.0   (7.64x on the median)
+run 4 native      |       35       34       38       53 |   0.0
+run 4 recompiled  |      264      262      266      359 |  92.2   (7.64x on the median)
+run 5 native      |       35       34       34       38 | 346.3
+run 5 recompiled  |      263      262      266      325 |  92.7   (7.64x on the median)
 XAudio mix ramp (svr2009), ns a call:
        1 |    262.5 ->     34.4 ( 7.64x) |
 XAudio mix ramp: allocated per call 0.00 B in 0.0000 allocations over 1280000 timed calls (at most 0.00 B a call in a run)
