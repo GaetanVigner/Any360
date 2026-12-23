@@ -4380,6 +4380,51 @@
   "note": "the XDK's vector copy next to XAPI: 16-byte vectors, dcbt ahead of the source, dcbz128 ahead of the destination; named after what it does (its name is not in the titles). Three builds of the same steps. Any360: xdk::XMemCpy for ranges that do not overlap, bound in the three. Bug (found 2026-12-23 by reading vcruntime's memmove and the titles' code, shown by xdk_memcpy_race_tests): since the first native (2026-11-10, v0.1.568) the source read by the host's memmove (the first and last 32 bytes loaded first, or rep movsb), so with another thread writing the source a copy could return one of its aligned 16-byte vectors torn between two values, which the function's own code never does; every title binding it; fixed in: not yet (branch memcpy-word-order, crt.h MoveAscending / MoveDescending)"
  },
  {
+  "name": "XMemCreateDecompressionContext",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "gta4": "0x829A4490"
+  },
+  "note": "r3 the codec (1 LZX), r4 the parameters ({0, window 0x20000, 0x80000} by default), r5 the flags (1 a stream context), r6 where the context's address goes: the size from 829B0D98, memory from XMemAlloc (attributes 0x24830000; none: 0x8007000E), laid out by 829B0130 (magic 0x76C3F251, codec, flags | 0x40000000, the window at +24). Any360: host handler XMemCreateDecompressionContext runs the title's code, then makes the host stream XMemDecompressStream decodes with; the context stays the title's."
+ },
+ {
+  "name": "XMemDecompress",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "fable2": "0x82CBD490"
+  },
+  "note": "The one-shot form of XMemDecompressStream (82CBD490 -> 82CC8AE0 -> 82CCA920 -> 82CCAF80 -> 82CCD388, the source size by value, no pending output, no stash): the same LZX decoder core as GTA IV's 829B15B8, a different function. Called from 823971C8 <- 82310D70 <- 822C5390. Not native yet: any360::sys::XMemStream's decoder in its XMem mode is the candidate."
+ },
+ {
+  "name": "XMemDecompressStream",
+  "library": "XAPI",
+  "any360": "native",
+  "titles": {
+   "gta4": "0x829A4418"
+  },
+  "note": "The XDK's streaming LZX decompression (XMemCompress's chunks: a big-endian compressed size, 0xFF and the frame's size before it when the frame is not 32 KiB): r3 the context, r4 the destination, r5 its room (in/out), r6 the source, r7 its size (in/out). 0x80004005 when the codec word (+4) is not 1, else 0 on every path (829B01E0 maps 1 -> 0x8007000E, 6 -> 0x81DE2001, but its stream layer 829B09E0 always returns 0); pending output first, a chunk decoded only once whole (stashed and counted as read before), straight into the destination when its frame fits, else through the context's frame; no padding byte after an odd uncompressed block. Any360: any360::sys::XMemStream, host handler XMemDecompressStream, bound with its create / reset / destroy; GTA IV's code in lockstep 0 different, 2.76-5.42x (docs/perf/archive/2026-12-23-xmem-decompress-stream)."
+ },
+ {
+  "name": "XMemDestroyDecompressionContext",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "gta4": "0x829A4440"
+  },
+  "note": "r3 the context: 8272BFE8 for codec 1, the memory freed through 8218C018 (attributes 0x24830000) when flag 0x40000000 is set. Any360: host handler XMemDestroyDecompressionContext forgets the host stream, then runs the title's code."
+ },
+ {
+  "name": "XMemResetDecompressionContext",
+  "library": "XAPI",
+  "any360": "todo",
+  "titles": {
+   "gta4": "0x829A43F0"
+  },
+  "note": "r3 the context: back to the start of a stream (829B0180 -> 829B0960; 0x80004005 when the codec word is not 1). GTA IV resets before each resource (82801070). Any360: host handler XMemResetDecompressionContext runs the title's code, then restarts the host stream."
+ },
+ {
   "name": "XMemSet",
   "library": "XAPI",
   "any360": "native",
