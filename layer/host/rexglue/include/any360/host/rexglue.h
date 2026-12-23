@@ -40,6 +40,8 @@ struct GlyphPage;  // any360/gfx/glyph_pages.h (SetGlyphPages's callers include 
 #define ANY360_REXGLUE_MSAA 1
 // GraphicsOptions has guest_msaa_one_sample.
 #define ANY360_REXGLUE_GUEST_MSAA_ONE_SAMPLE 1
+// The player sets it with --any360_guest_msaa_one_sample=on|off.
+#define ANY360_REXGLUE_GUEST_MSAA_ONE_SAMPLE_SETTING 1
 // GraphicsOptions has upscale and fsr_sharpness.
 #define ANY360_REXGLUE_UPSCALE 1
 
@@ -56,7 +58,8 @@ struct GraphicsOptions {
   // Host MSAA: samples a host pixel (1, 2, 4, 8), apart from the resolution scale (supersampling).
   uint32_t msaa_samples = 1;
   // The title's own 2x MSAA drawn as one sample (sample 0; a resolve averaging the two gives it): half the pixels its
-  // 2x passes shade, its edges not smoothed. Also on with ANY360_GUEST_MSAA_ONE_SAMPLE=1.
+  // 2x passes shade, its edges not smoothed. The setting --any360_guest_msaa_one_sample=on|off (settings.h) overrides it; also on
+  // with ANY360_GUEST_MSAA_ONE_SAMPLE=1.
   bool guest_msaa_one_sample = false;
   // How frames are scaled to a window larger than them: a linear blit (the default), or FSR 1 (EASU upsampling, then
   // RCAS sharpening by `fsr_sharpness` stops, 0 the sharpest). The settings --any360_upscale and
