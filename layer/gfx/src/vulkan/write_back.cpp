@@ -101,9 +101,25 @@ void WriteOne(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* from, uin
   if (uint64_t(address) + w.element <= mirror_bytes) std::memcpy(physical + address, bytes, w.element);
 }
 
+// One-byte elements (k_8): no byte order; eight elements from an x that is a multiple of 8 are consecutive bytes of
+// the tiling (`grouped`), else one at a time.
+void WriteBackBytes(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w, bool grouped) {
+  for (uint32_t y = 0; y < w.height; ++y) {
+    const uint8_t* row = src + size_t(y) * w.width;
+    for (uint32_t x = 0; x < w.width;) {
+      const uint32_t tx = w.x + x;
+      const uint32_t address = w.base + uint32_t(TiledOffset2D(int32_t(tx), int32_t(w.y + y), w.pitch, 0));
+      const uint32_t n = grouped && tx % 8 == 0 && x + 8 <= w.width ? 8 : 1;
+      if (uint64_t(address) + n <= mirror_bytes) std::memcpy(physical + address, row + x, n);
+      x += n;
+    }
+  }
+}
+
 }  // namespace
 
 void WriteBackTiledReference(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+  if (w.element == 1) return WriteBackBytes(physical, mirror_bytes, src, w, false);
   const uint32_t element = w.element, bpp_log2 = element == 8 ? 3 : 2;
   // 16 bytes of a tiled row are contiguous from an x aligned to their element count (4 of 4 bytes, 2 of 8): one
   // tiled offset and one shuffle for them.
@@ -278,6 +294,7 @@ ANY360_SSSE3 void WriteSpanRun(uint8_t* to, const uint8_t* from0, const uint8_t*
 // unrolled over the table with one bounds check a span, two rows at a time (WriteSpans2); depth is converted four
 // values at a time (DepthWords4).
 ANY360_SSSE3 void WriteBackTiled(uint8_t* physical, uint32_t mirror_bytes, const uint8_t* src, const WriteBack& w) {
+  if (w.element == 1) return WriteBackBytes(physical, mirror_bytes, src, w, true);
   const uint32_t element = w.element, bpp_log2 = element == 8 ? 3 : 2;
   const uint32_t group = 16 / element, groups_a_span = 32 / group;
   const uint32_t span_step = 1u << (bpp_log2 + 10);
