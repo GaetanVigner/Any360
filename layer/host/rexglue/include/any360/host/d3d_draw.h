@@ -1267,6 +1267,14 @@ inline bool PatchVertexFetches(PPCContext& ctx, const any360::xdk::Memory& m) {
   return true;
 }
 
+// A shader part's layout, as D3D_LinkShaders reads it: the byte whose low 3 bits at 7 say nothing to link
+// (kNoLinkByteUnread when the runtime's function leaves that test to its callers), the word of the counts, the first
+// word of the outputs past the fetch list's own count.
+inline constexpr uint32_t kNoLinkByteUnread = ~0u;
+struct ShaderPartForm {
+  uint32_t no_link_byte = 8, counts = 20, outputs = 9;
+};
+
 namespace detail {
 // sub_826C67A0 (the shaders' link, on a vertex shader copy at `code`, `bytes` of it): `part` the vertex shader's part
 // (+8: its byte's low 3 bits 7, nothing to link; +20: its outputs' count in bits 5-9, bit 18 none to link; its outputs' words after its fetch list: byte 3 the
@@ -1276,16 +1284,18 @@ namespace detail {
 // instructions emptied (sub_826C6618); each input's output has its exports' register made the input's
 // (sub_826C66E8); the outputs past the last input are emptied; the program word gets the last interpolator in bits
 // 20-23. `write` false: only checks that every instruction it would touch is in the copy and every word it reads is
-// plain memory (nothing written).
+// plain memory (nothing written). `kForm`: where the runtime's shader parts keep the byte, the counts and the outputs'
+// words (ShaderPartForm).
+template <ShaderPartForm kForm = ShaderPartForm{}>
 inline bool LinkShaders(const any360::xdk::Memory& m, uint32_t part, uint32_t code, uint32_t bytes, uint32_t pixel,
                         uint32_t& program, bool write) {
   using any360::xdk::IsPlainMemory;
   const auto L32 = [&](uint32_t a) { return At32(m.Host(a)); };
-  if (!IsPlainMemory(part + 8, 24) || (pixel && !IsPlainMemory(pixel + 20, 4))) return false;
-  if ((m.Host(part + 8)[0] & 7) == 7) return true;
-  const uint32_t flags = L32(part + 20);
-  if ((flags & 0x40000u) || (pixel && (L32(pixel + 20) & 0x20000u))) return true;
-  const uint32_t outputs = (flags >> 5) & 0x1F, words = L32(part + 28) + L32(part + 24) + 9;
+  if (!IsPlainMemory(part, 32) || (pixel && !IsPlainMemory(pixel + kForm.counts, 4))) return false;
+  if (kForm.no_link_byte != kNoLinkByteUnread && (m.Host(part + kForm.no_link_byte)[0] & 7) == 7) return true;
+  const uint32_t flags = L32(part + kForm.counts);
+  if ((flags & 0x40000u) || (pixel && (L32(pixel + kForm.counts) & 0x20000u))) return true;
+  const uint32_t outputs = (flags >> 5) & 0x1F, words = L32(part + 28) + L32(part + 24) + kForm.outputs;
   // An output's export instructions: the list at the output word's offset, to its word with bit 12.
   const auto exports = [&](uint32_t output, auto&& each) {
     uint32_t at = part + 4 * (((L32(output) >> 16) & 0xFFF) + outputs + words);
@@ -1311,7 +1321,7 @@ inline bool LinkShaders(const any360::xdk::Memory& m, uint32_t part, uint32_t co
   };
   uint32_t output = part + 4 * words, input = pixel ? pixel + 32 : 0, inputs = 0, last = 0, done = 0;
   if (pixel) {
-    const uint32_t pf = L32(pixel + 20);
+    const uint32_t pf = L32(pixel + kForm.counts);
     last = pf & 0x1F, inputs = (pf >> 5) & 0x1F;
     if (last) --last;
   }
@@ -1334,15 +1344,21 @@ inline bool LinkShaders(const any360::xdk::Memory& m, uint32_t part, uint32_t co
 }  // namespace detail
 
 // sub_826C67A0 as a function (the self-test's): r3 the vertex shader's part, r4 the copy, r5 the program word's
-// address, r6 the pixel shader's part or 0. Declines what it cannot check (an instruction past 64 KB).
+// address, r6 the pixel shader's part or 0. Declines what it cannot check (an instruction past 64 KB). kFirst 4: the
+// runtimes whose function takes the device in r3 and these in r4-r7.
+template <uint32_t kFirst = 3, ShaderPartForm kForm = ShaderPartForm{}>
 inline bool LinkShaders(PPCContext& ctx, const any360::xdk::Memory& m) {
+  static_assert(kFirst == 3 || kFirst == 4, "the vertex shader's part comes in r3 or r4");
+  constexpr bool kDevice = kFirst == 4;
+  const uint32_t part = kDevice ? ctx.r4.u32 : ctx.r3.u32, code = kDevice ? ctx.r5.u32 : ctx.r4.u32;
+  const uint32_t word = kDevice ? ctx.r6.u32 : ctx.r5.u32, pixel = kDevice ? ctx.r7.u32 : ctx.r6.u32;
   uint32_t program = 0;
-  if (!any360::xdk::IsPlainMemory(ctx.r4.u32, 0x10000) || !any360::xdk::IsPlainMemory(ctx.r5.u32, 4) ||
-      !detail::LinkShaders(m, ctx.r3.u32, ctx.r4.u32, 0x10000, ctx.r6.u32, program, false))
+  if (!any360::xdk::IsPlainMemory(code, 0x10000) || !any360::xdk::IsPlainMemory(word, 4) ||
+      !detail::LinkShaders<kForm>(m, part, code, 0x10000, pixel, program, false))
     return false;
-  program = detail::At32(m.Host(ctx.r5.u32));
-  detail::LinkShaders(m, ctx.r3.u32, ctx.r4.u32, 0x10000, ctx.r6.u32, program, true);
-  detail::Set32(m.Host(ctx.r5.u32), program);
+  program = detail::At32(m.Host(word));
+  detail::LinkShaders<kForm>(m, part, code, 0x10000, pixel, program, true);
+  detail::Set32(m.Host(word), program);
   return true;
 }
 
@@ -3606,14 +3622,23 @@ inline void LinkShadersOrOriginal(PPCContext& ctx, uint8_t* base, GuestFunction 
   if (m.base == base && DrawHelpers() && LinkShaders(ctx, m)) return;
   original(ctx, base);
 }
+// The same for a runtime whose function takes its arguments, or lays its shader parts out, otherwise (tools/
+// d3d_link_shaders.py reads the four from the title's code and prints the line to bind).
+template <uint32_t kFirst, uint32_t kNoLinkByte, uint32_t kCounts, uint32_t kOutputs>
+inline void LinkShadersWith(PPCContext& ctx, uint8_t* base, GuestFunction original) {
+  const any360::xdk::Memory& m = xdk::g_memory;
+  if (m.base == base && DrawHelpers() && LinkShaders<kFirst, ShaderPartForm{kNoLinkByte, kCounts, kOutputs}>(ctx, m)) return;
+  original(ctx, base);
+}
 
 }  // namespace any360::host::rexglue::d3d_draw
 ANY360_IMAGE_LOCAL_END
 
 // The guest function at `address` runs the D3D handler `handler` of this file, its own code the fallback:
 //   ANY360_D3D_BIND(82816A00, LinkShadersOrOriginal)
-#define ANY360_D3D_BIND(address, handler)                                                                  \
+// (variadic: a handler's template arguments hold commas)
+#define ANY360_D3D_BIND(address, ...)                                                                      \
   extern "C" void __imp__sub_##address(PPCContext& __restrict ctx, uint8_t* base);                         \
   extern "C" void sub_##address(PPCContext& __restrict ctx, uint8_t* base) {                               \
-    ::any360::host::rexglue::d3d_draw::handler(ctx, base, &__imp__sub_##address);                          \
+    ::any360::host::rexglue::d3d_draw::__VA_ARGS__(ctx, base, &__imp__sub_##address);                      \
   }
