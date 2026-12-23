@@ -48,6 +48,7 @@
   "",
   "License: [GNU Affero General Public License v3.0](LICENSE) for this project's own code. Third-party components keep their own licences; the game's data and assets belong to their owners and are not included."
  ],
+ "playported": "https://playported.com/ports/4096-call-of-duty-black-ops/",
  "platforms": [
   "Windows",
   "Linux"

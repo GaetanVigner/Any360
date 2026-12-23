@@ -4,7 +4,7 @@
  "game": "The Simpsons Game (Xbox 360, 2007)",
  "icon": "docs/icon.png",
  "release": {
-  "any360": "0.1.808 (846d19f5)"
+  "any360": "0.1.1073 (7a2bb700)"
  },
  "playported": "https://playported.com/ports/3803-the-simpsons-game/",
  "platforms": [

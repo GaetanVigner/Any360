@@ -4,7 +4,7 @@
  "game": "Split/Second (Xbox 360, 2010)",
  "icon": "docs/icon.png",
  "release": {
-  "any360": "0.1.808 (846d19f5)"
+  "any360": "0.1.873 (7b547049)"
  },
  "screens": [
   {
@@ -51,7 +51,9 @@
   "",
   "License: [GNU Affero General Public License v3.0](LICENSE) for this project's own code. Third-party components keep their own licences; the game's data and assets belong to their owners and are not included."
  ],
+ "playported": "https://playported.com/ports/4097-split-second/",
  "platforms": [
-  "Windows"
+  "Windows",
+  "Linux"
  ]
 }

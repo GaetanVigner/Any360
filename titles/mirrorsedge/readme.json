@@ -4,7 +4,7 @@
  "game": "Mirror's Edge (Xbox 360, 2008)",
  "icon": "docs/icon.png",
  "release": {
-  "any360": "0.1.824 (781573ef)"
+  "any360": "0.1.865 (e2c8e22e)"
  },
  "screens": [
   {
@@ -64,6 +64,7 @@
   "License: [GNU Affero General Public License v3.0](LICENSE) for this project's own code. Third-party components keep their own licences; the game's data and assets belong to their owners and are not included."
  ],
  "platforms": [
-  "Windows"
+  "Windows",
+  "Linux"
  ]
 }

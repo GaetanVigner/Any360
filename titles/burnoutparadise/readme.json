@@ -3,6 +3,9 @@
  "readme": "F:/BurnoutParadise/BurnoutParadiseRewrite/README.md",
  "game": "Burnout Paradise - The Ultimate Box (Xbox 360, 2009)",
  "icon": "docs/icon.png",
+ "release": {
+  "any360": "0.1.1025 (b66f1eef)"
+ },
  "screens": [],
  "pitch": "It starts from a recompilation of the game's two code modules with ReXGlue v0.10.0, built directly on Any360 from its first day: a launcher executable that loads the game itself as a title DLL, and the first open-world racing game among the toolkit's titles.",
  "own_copy": "You need your own copy of the game (The Ultimate Box, the Japan/Europe disc, title 45410806); the recompiled C++ is generated on your machine from your disc's `DEFAULT.XEX` and `BURNOUTUPDATE.XEX`.",
@@ -37,7 +40,9 @@
   "",
   "License: [GNU Affero General Public License v3.0](LICENSE) for this project's own code. Third-party components keep their own licences; the game's data and assets belong to their owners and are not included."
  ],
+ "playported": "https://playported.com/ports/4351-burnout-paradise/",
  "platforms": [
-  "Windows"
+  "Windows",
+  "Linux"
  ]
 }

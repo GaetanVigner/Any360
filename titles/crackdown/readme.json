@@ -52,6 +52,7 @@
   "",
   "License: [GNU General Public License v2.0 only](LICENSE) for the original code in this project. Third-party components keep their licences: [packaging/licenses/ReXGlue-LICENSE.txt](packaging/licenses/ReXGlue-LICENSE.txt), [packaging/licenses/THIRD-PARTY-LICENSES.txt](packaging/licenses/THIRD-PARTY-LICENSES.txt)."
  ],
+ "playported": "https://playported.com/ports/4296-crackdown/",
  "platforms": [
   "Windows",
   "Linux"

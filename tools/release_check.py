@@ -431,6 +431,11 @@ def check(repo, tag, names, catalog, *, shown=None, version_errors=(), version_n
         soft.append(f'the README does not show {readme_cfg["icon"]} (an <img> before the first "## " heading)')
     else:
         notes.append(f'the README shows {readme_cfg["icon"]}')
+    if readme is not None and readme_cfg and readme_cfg.get('playported'):
+        if f'(https://playported.com/badge.svg)]({readme_cfg["playported"]})' in readme:
+            notes.append('the README has its PlayPorted badge')
+        else:
+            soft.append(f'the README has lost its PlayPorted badge ({readme_cfg["playported"]})')
 
     where = (' on the default branch' if license_ref == 'the default branch' else f' at {license_ref}') if license_ref else ''
     if license_files is None:

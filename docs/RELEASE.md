@@ -68,7 +68,9 @@ only), `"glyphs"` (true/false) and `"state"` (`alpha`, `beta` or `release`).
    `python3 -I tools/title_flatpak.py <dist>/<Repo>-<tag>-linux-x64.zip --id <id> --name "<Game name>" --icon <bundle>/icons/title.png`,
    which writes `<Repo>-<tag>-linux-x64.flatpak` beside the zip.
 5. README: `"release": {"any360": "<version> (<commit>)"}` in `titles/<id>/readme.json`, then
-   `python -I tools/title_readme.py <id>` and commit the README in the game repository.
+   `python -I tools/title_readme.py <id>` and commit the README in the game repository. A title listed on
+   [PlayPorted](https://playported.com) has its page in `readme.json` `"playported"`, which adds the "Listed on
+   PlayPorted" badge: add it as soon as the title is listed, and never remove it (the gate refuses a README without it).
 6. `python -I tools/release_check.py <Repo> <tag> --dist <folder with the packages>` (it also checks that the
    `.flatpak` is a Flatpak bundle).
 

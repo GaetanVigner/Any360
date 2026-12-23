@@ -257,6 +257,13 @@ class IconTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn('does not show docs/icon.png', errors[0])
 
+    def test_readme_keeps_its_playported_badge(self):
+        cfg = dict(README_CFG, playported='https://playported.com/ports/1-demo/')
+        errors, _ = run(readme_cfg=cfg)
+        self.assertEqual(errors, ['the README has lost its PlayPorted badge (https://playported.com/ports/1-demo/)'])
+        badge = '[![Listed on PlayPorted](https://playported.com/badge.svg)](https://playported.com/ports/1-demo/)'
+        self.assertEqual(run(readme_cfg=cfg, readme=README.replace('Text.', badge))[0], [])
+
     def test_readme_json_without_icon_fails(self):
         errors, _ = run(readme_cfg={})
         self.assertEqual(errors, ['titles/<id>/readme.json has no "icon"'])
