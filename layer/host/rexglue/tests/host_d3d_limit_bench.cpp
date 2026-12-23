@@ -364,11 +364,29 @@ bool MustBeProven([[maybe_unused]] uint32_t address) {
   return false;
 }
 
+// The functions whose bind runs the title's code (d3d_title_rows.json's title_code).
+bool MustRunTitleCode([[maybe_unused]] uint32_t address) {
+#ifdef ANY360_D3D_REF_TITLE_CODE
+  for (uint32_t a : {ANY360_D3D_REF_TITLE_CODE})
+    if (a == address) return true;
+#endif
+  return false;
+}
+
 struct Checked {
   uint32_t calls = 0, declined = 0, escaped = 0, different = 0, quieted = 0;
   uint32_t notes = 0;  // the calls into stand-ins both sides made alike
   uint64_t alloc_bytes = 0, alloc_count = 0;
 };
+
+#ifdef ANY360_D3D_REF_SCISSOR_PACKETS
+#define ANY360_D3D_REF_OF(address) ANY360_D3D_REF(address)
+// The title's own packets function under the native viewport and scissor, as in the title's code.
+void TitleScissorPackets(PPCContext& ctx, uint8_t*) {
+  any360::xdk::ppc_model::Ctx own = ModelContext(ctx);
+  ANY360_D3D_REF_OF(ANY360_D3D_REF_SCISSOR_PACKETS)(own, hx::g_memory);
+}
+#endif
 
 // A register holding a signaling NaN, as a single (its low word) or a double. The models (their registers in memory)
 // quiet one their code passes through a float register; the title's code keeps it, as lfs and stfs do.
@@ -786,6 +804,9 @@ int main(int argc, char** argv) {
   hx::g_mode = hx::Mode::kNative;
   draw::g_runtime.destroy_resource = &NativeCall;
   xs::g_begin_vertices = &NativeCall, xs::g_vertex_copy = &NativeCall;
+#ifdef ANY360_D3D_REF_SCISSOR_PACKETS
+  xs::g_scissor_packets = &TitleScissorPackets;
+#endif
 #ifdef ANY360_D3D_REF_LAYOUT
   hx::SetD3dLayout(ANY360_D3D_REF_LAYOUT);
 #else
@@ -816,6 +837,7 @@ int main(int argc, char** argv) {
     const bool row_proven = row.bound && reached && c.different == 0 && threads_right;
     (row_proven ? proven : unproven) += 1;
     if (check_only && !row_proven && !c.different && MustBeProven(row.address)) ++g_failures;
+    if (check_only && MustRunTitleCode(row.address) && (row.bound || !reached)) ++g_failures;
     if (check_only) {
       std::printf("%-44s %08X %3u calls, %3u declined, %3u past the model, %u different, %u with a signaling NaN the "
                   "model quieted, %llu B in %llu allocations: %s\n",

@@ -1,5 +1,5 @@
 {
- "_comment": "The D3D setters each title's port binds, or is offered, that a row of d3d_limit_rows.inc covers: title function -> Crackdown's of the same role. host_d3d_limit_bench_<title> check holds the native against the title's own code on each. calls: the same for the functions of d3d_call_rows.inc.",
+ "_comment": "The D3D setters each title's port binds, or is offered, that a row of d3d_limit_rows.inc covers: title function -> Crackdown's of the same role. host_d3d_limit_bench_<title> check holds the native against the title's own code on each. calls: the same for the functions of d3d_call_rows.inc. title_code: those of titles whose bind runs the title's own code (kTitleCode): the check compares the native on them and fails when one is bound.",
  "titles": {
   "burnoutparadise": {
    "886863D0": "826AF950", "88686760": "826AFCE0", "88686890": "826AFE10", "88686930": "826AFEB0",
@@ -166,5 +166,17 @@
   "splitsecond": {"888D8720": "826ACC90", "888D9838": "826ACD08", "888D88C8": "826ACE90", "888E4418": "826B9688"},
   "svr2009": {"822525A0": "826ACC90", "82252618": "826ACD08", "82252818": "826ACE90"},
   "tdu": {"82679150": "826ACC90", "826791C8": "826ACD08", "82679470": "826ACE90", "8268F160": "826C4C70"}
+ },
+ "title_code": {
+  "forza2": [
+   "8236EA80", "8236EAB0", "8236EAE8", "8236EB78", "8236EC08", "8236EC98", "8236ED28", "8236ED98",
+   "8236EFA8", "8236F1E0", "8236F218", "8236F290", "8236F2C0", "8236F2F8", "8236F330", "8236F360",
+   "8236F390", "8236F3C8", "8236F400", "8236F430", "8236F6E8", "8236FBA8", "8236FBB8", "8236FBC8",
+   "8236FBE8", "8236FC08", "82370048", "823700A0", "82370258", "82370288", "823702B8", "82370668",
+   "82370780", "82370948", "82370A28", "82370A80", "82370AD0", "82370B20"
+  ],
+  "tdu": [
+   "82667130", "826678F8", "82667948"
+  ]
  }
 }

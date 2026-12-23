@@ -824,6 +824,26 @@
    ],
    "reference": 10813
   },
+  "stencil_ref_mask": {
+   "value": 10496,
+   "evidence": "read in the title's code: StencilRef, StencilMask and StencilWriteMask store r4's low byte at 10499, 10498 and 10497 (stb r4,10499(r3)) and mark 0x10000000 of +16: bytes 3, 2 and 1 of the word at 10496, as Crackdown's do",
+   "functions": [
+    "sub_824A8600",
+    "sub_824A8620",
+    "sub_824A8640"
+   ],
+   "reference": 10368
+  },
+  "stencil_ref_mask_back": {
+   "value": 10492,
+   "evidence": "read in the title's code: the CCW ones store at 10495, 10494 and 10493 and mark 0x20000000 of +16: bytes 3, 2 and 1 of the word at 10492",
+   "functions": [
+    "sub_824A8660",
+    "sub_824A8680",
+    "sub_824A86A0"
+   ],
+   "reference": 10364
+  },
   "blend_extent": {
    "value": 12032,
    "reference": 11576,
@@ -870,8 +890,6 @@
   "tile_offsets",
   "tile_bins",
   "sample_control",
-  "stencil_ref_mask",
-  "stencil_ref_mask_back",
   "surface_viewport",
   "surface_scissor",
   "query_block_count",
@@ -964,8 +982,6 @@
   "tile_offsets": 12712,
   "tile_bins": 12428,
   "sample_control": 10556,
-  "stencil_ref_mask": 10368,
-  "stencil_ref_mask_back": 10364,
   "surface_viewport": 2181996040,
   "surface_scissor": 2181996064,
   "query_block_count": 144,
@@ -1098,14 +1114,6 @@
   "sample_control": {
    "value": 10684,
    "evidence": "segment +128 (fields 10464 and 10560 of the reference)"
-  },
-  "stencil_ref_mask": {
-   "value": 10496,
-   "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
-  },
-  "stencil_ref_mask_back": {
-   "value": 10492,
-   "evidence": "segment +128 (fields 10240 and 10416 of the reference)"
   },
   "query_flags": {
    "value": 10941,

@@ -12,7 +12,9 @@ Nothing of the title is kept in the repository: the headers go to the build fold
 ANY360_D3D_REF(<address>), the model of the function at that address, and for another title than Crackdown
 ANY360_D3D_REF_ROWS (the rows file to include), ANY360_D3D_REF_LAYOUT (the layout to set),
 ANY360_D3D_REF_IMAGE_BASE (pipeline.json's image_base) and ANY360_D3D_REF_PROVE (d3d_title_rows.json's addresses: the
-check fails when the native takes none of their calls). A title of several modules: the one its image is of.
+check fails when the native takes none of their calls, but for its "title_code" ones, ANY360_D3D_REF_TITLE_CODE: those
+must be left to the title's code by the binding). ANY360_D3D_REF_SCISSOR_PACKETS is the packets function ApplyScissor
+calls. A title of several modules: the one its image is of.
 
 The rows of d3d_call_rows.inc beside the rows file (`CALL_ROW(<name>, <address>, (<case>), <WHOLE or STOPS>)`) go the same
 way to <out>/d3d_call_models.h and <out>/d3d_call_rows.inc: a title other than Crackdown has those d3d_title_rows.json's
@@ -109,6 +111,19 @@ def stand_ins(bodies, addresses):
     return sorted(out)
 
 
+def scissor_packets(title, text):
+    """The packets function the title's ApplyScissor calls, its only call; None without a row for it."""
+    import d3d_layout_map
+    row = re.search(r'^\s*ROW\("[^"]*",\s*([0-9A-F]{8}), \(xs::ApplyScissor\)', text, re.M)
+    if not row:
+        return None
+    known = {n[-8:].upper(): (n, a) for n, a in d3d_layout_map.raw_bodies(title).items()}
+    found = targets(*known[row.group(1)])
+    if len(found) != 1:
+        sys.exit('%s: %s calls %d functions, not the packets one alone' % (title, row.group(1), len(found)))
+    return '%08X' % found.pop()
+
+
 def write_calls(title, rows, given, generated, out):
     import d3d_layout_map
     lines = call_rows(title, rows.read_text(encoding='utf-8'), given)
@@ -151,6 +166,9 @@ def main():
              '#define ANY360_D3D_REF(address) any360::xdk::reference::d3d_limit::sub_##address',
              '#define ANY360_D3D_CALL_REF(address) any360::xdk::reference::d3d_limit_calls::sub_##address',
              '#define ANY360_D3D_CALL_ROWS "%s"' % (out / 'd3d_call_rows.inc').as_posix(), '']
+    packets = scissor_packets(title, text)
+    if packets:
+        lines += ['#define ANY360_D3D_REF_SCISSOR_PACKETS %s' % packets, '']
     if title != 'crackdown':
         import d3d_layout_header
         with open(out / 'd3d_limit_rows.inc', 'w', encoding='utf-8', newline='\n') as f:
@@ -161,7 +179,12 @@ def main():
                   '#define ANY360_D3D_REF_LAYOUT %s_d3d::kLayout' % title,
                   '#define ANY360_D3D_REF_IMAGE_BASE %su' % pipeline.get('image_base', '0x82000000')]
         if given or calls:
-            lines.append('#define ANY360_D3D_REF_PROVE %s' % ', '.join('0x%su' % a for a in sorted({**given, **calls})))
+            left = set(known.get('title_code', {}).get(title, []))
+            if left - set(given):
+                sys.exit('%s: title_code names functions titles does not: %s' % (title, ', '.join(sorted(left - set(given)))))
+            lines.append('#define ANY360_D3D_REF_PROVE %s' % ', '.join('0x%su' % a for a in sorted({**given, **calls}.keys() - left)))
+            if left:
+                lines.append('#define ANY360_D3D_REF_TITLE_CODE %s' % ', '.join('0x%su' % a for a in sorted(left)))
         lines.append('')
     with open(out / 'd3d_reference_models.h', 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))

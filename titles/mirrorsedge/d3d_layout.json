@@ -1043,6 +1043,30 @@
    ],
    "reference": 2181996080
   },
+  "texture_bound": {
+   "value": 12544,
+   "evidence": "read in the title's code: SetTexture loads the old texture and stores the new one at the device + 4 * (stage + 3136) (addi r11,r4,3136; rlwinm r29,r11,2,0,29; lwzx r28,r29,r31; stwx r5,r29,r31)",
+   "functions": [
+    "sub_828127E0"
+   ],
+   "reference": 12264
+  },
+  "texture_mip_ceiling": {
+   "value": 11976,
+   "evidence": "read in the title's code: SetTexture clamps the texture's last mip by the byte at 11976 + the stage (add r9,r31,r4; lbz r9,11976(r9); cmplw; bge), the first by the one at 11950",
+   "functions": [
+    "sub_828127E0"
+   ],
+   "reference": 11696
+  },
+  "stage_lod_limit": {
+   "value": 12002,
+   "evidence": "read in the title's code: the minification filter recomputes the fetch word 4's low bits from the byte at 12002 + the stage (add r10,r3,r4; lbz r9,12002(r10)), as Crackdown's sub_826B1180 does",
+   "functions": [
+    "sub_82801BF0"
+   ],
+   "reference": 11722
+  },
   "blend_extent": {
    "value": 11856,
    "reference": 11576,
@@ -1054,9 +1078,6 @@
   "bool_constants[1]",
   "int_constants[0]",
   "int_constants[1]",
-  "texture_bound",
-  "texture_mip_ceiling",
-  "stage_lod_limit",
   "zero_float",
   "color_info",
   "color_mask_set",
@@ -1124,9 +1145,6 @@
   "bool_constants[1]": 10000,
   "int_constants[0]": 10016,
   "int_constants[1]": 10080,
-  "texture_bound": 12264,
-  "texture_mip_ceiling": 11696,
-  "stage_lod_limit": 11722,
   "zero_float": 2181505756,
   "color_info": 10244,
   "color_mask_set": 11580,
@@ -1190,18 +1208,6 @@
   "saved_command": 13040
  },
  "unconfirmed": {
-  "texture_bound": {
-   "value": 12544,
-   "evidence": "segment +280 (fields 12248 and 12412 of the reference)"
-  },
-  "texture_mip_ceiling": {
-   "value": 11976,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
-  },
-  "stage_lod_limit": {
-   "value": 12002,
-   "evidence": "segment +280 (fields 11596 and 12156 of the reference)"
-  },
   "color_info": {
    "value": 10372,
    "evidence": "segment +128 (fields 10240 and 10332 of the reference)"

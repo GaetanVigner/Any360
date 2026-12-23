@@ -142,11 +142,23 @@ with the native.
 setters each port binds or is offered (502 functions in eleven titles); the check fails when one differs from the title's
 code, or when the native takes none of its calls.
 
+First run on 5b24a054, 2026-12-24, lot C: 484 of the 540 functions listed (the setters and the 38 below) proven, 0
+different. The other 56:
+
+- ApplyScissor, SetViewport and its float form in Burnout Paradise, Forza 2 and The Simpsons Game (9): the bench never set
+  the packets function they call, so no title's were reached, Crackdown's included. It runs the title's own now.
+- Black Ops' six stencil reference setters: the layout had lost the two words, which main only infers. Read in the setters
+  themselves now (`titles/codbo/d3d_layout_read.json`). Mirror's Edge's three (SetTexture and the two filters:
+  `texture_bound`, `texture_mip_ceiling`, `stage_lod_limit`) the same way.
+- 41 getters (Forza 2 38, Test Drive Unlimited 3) whose bind runs the title's code on purpose: listed under `title_code`,
+  where the check fails if one is bound, is not reached or differs.
+
 ### Functions that call others
 
 `d3d_call_rows.inc` adds rows for functions whose code reaches further into the title's runtime, 38 title functions in
 ten titles (`calls` in `d3d_title_rows.json`): AddRef, Release, VertexBuffer_Unlock, FlushCpuRange, SetPixelShader,
-FlushFetchConstants, FlushWaitGroup and DrawVerticesUP. **Written, not yet compiled or run: no result yet.**
+FlushFetchConstants, FlushWaitGroup and DrawVerticesUP. First run on 5b24a054, 2026-12-24, lot C: all 38 proven, 0
+different.
 
 - The handler run is the one a title binds (`...OrOriginal`, `D3dState<...>`).
 - A callee that itself calls another function (the destroy, the kick, the slow upload, the release list's next block,
